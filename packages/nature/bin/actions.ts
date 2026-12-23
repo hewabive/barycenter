@@ -15,11 +15,14 @@ import { basename, join, resolve } from "node:path";
 import { setTimeout as paused } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { acceptedOf, type Golden } from "../gate/compare.ts";
+import { type Cut, unevenLines } from "./even.ts";
 import { type GateFound, goldenText } from "./golden.ts";
 import {
   COSTS_PATH,
   costsAfter,
   costsNow,
+  costsText,
+  fileCostsOf,
   type Job,
   type Kind,
   kindsOf,
@@ -44,6 +47,8 @@ import {
   sweepsStanding,
 } from "./records.ts";
 import { ran } from "./spawned.ts";
+import { spentIn } from "./spent.ts";
+import { STAYING } from "./tests.ts";
 import { checkUnitsNow } from "./units.ts";
 
 type Keys = Map<string, string>;
@@ -649,6 +654,18 @@ function measuredOf(results: { job: Worked; result: Result | null }[]): Map<stri
   return measured;
 }
 
+function spentOf(results: (Result | null)[], jobs: string, groups: Cut[]): Map<string, number> {
+  return new Map(
+    results.flatMap((result) =>
+      groups
+        .filter(({ name }) => result?.codes[name] === 0)
+        .flatMap(({ name }) => [
+          ...spentIn(readFileSync(join(jobs, result?.name ?? "", "units", `${name}.txt`), "utf8")),
+        ]),
+    ),
+  );
+}
+
 const kinds: Kind[] = kindsOf(values.only);
 const only = values.only.trim() === "" ? "" : kinds.join(", ");
 const accepting = namesOf(values.accept, kinds);
@@ -786,11 +803,17 @@ try {
     .sort((one, two) => one.start - two.start)
     .map(({ cells }) => rowOf(cells, width));
   const measured = measuredOf(results);
+  const groups = checkUnitsNow()
+    .filter(({ light }) => !light)
+    .map(({ name: one, passes }) => ({ name: one, files: passes }));
+  const spent = spentOf(
+    results.map(({ result }) => result),
+    jobs,
+    groups,
+  );
+  const after = costsAfter(costs, id, measured, spent);
   if (values.write && measured.size > 0) {
-    writeFileSync(
-      join(ROOT, COSTS_PATH),
-      `${JSON.stringify(costsAfter(costs, id, measured), null, 2)}\n`,
-    );
+    writeFileSync(join(ROOT, COSTS_PATH), costsText(after));
   }
   const costLines =
     measured.size === 0
@@ -798,6 +821,7 @@ try {
       : [
           `costs measured: ${[...measured].map(([name, seconds]) => `${name} ${seconds.toFixed(0)}`).join(", ")}`,
           values.write ? `written into ${COSTS_PATH}` : `--write keeps them in ${COSTS_PATH}`,
+          ...(spent.size === 0 ? [] : unevenLines(groups, new Set(STAYING), fileCostsOf(after))),
         ];
   const made: Made[] = results.flatMap(({ job, result }) =>
     (result?.made ?? []).map((path) => ({

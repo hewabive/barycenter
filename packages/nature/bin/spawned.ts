@@ -5,6 +5,7 @@ import { guardedEnv, TESTED } from "./tested.ts";
 
 export interface Group {
   threads: number;
+  alone?: number;
   kept: number;
   files: string[];
 }

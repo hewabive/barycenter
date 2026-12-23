@@ -1,10 +1,13 @@
 import { relative } from "node:path";
 import type { TestEvent } from "node:test/reporters";
+import { spentLines, spentWith } from "./spent.ts";
 
 export default async function* todosPassed(
   events: AsyncIterable<TestEvent>,
 ): AsyncGenerator<string> {
+  const spent = new Map<string, number>();
   for await (const event of events) {
+    spentWith(spent, event);
     if (event.type !== "test:pass" || event.data.todo === undefined || event.data.todo === false) {
       continue;
     }
@@ -13,4 +16,5 @@ export default async function* todosPassed(
     const where = `${relative(process.cwd(), file ?? "")}:${line ?? 0}`;
     yield `\ntodo passed: "${name}" at ${where} no longer shows its fault\n`;
   }
+  yield spentLines(spent);
 }

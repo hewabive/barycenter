@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Cut, unevenLines } from "../bin/even.ts";
+import { spentIn } from "../bin/spent.ts";
+
+const CUTS: Cut[] = [
+  { name: "one", files: ["long", "short", "tied"] },
+  { name: "two", files: ["small"] },
+  { name: "three", files: ["middle"] },
+];
+const SPENT = new Map([
+  ["long", 500],
+  ["short", 100],
+  ["tied", 400],
+  ["small", 200],
+  ["middle", 300],
+]);
+
+test("groups within 1.3 times their mean are left as they are", () => {
+  assert.deepEqual(
+    unevenLines(
+      CUTS,
+      new Set(),
+      new Map([
+        ["small", 100],
+        ["middle", 130],
+        ["long", 120],
+      ]),
+    ),
+    [],
+  );
+});
+
+test("the longest group gives files to the others until none it gives shortens it by a twentieth", () => {
+  assert.deepEqual(unevenLines(CUTS, new Set(), SPENT), [
+    "uneven: one takes 1000 s, 2.0 times the mean of the groups, 500 s",
+    "  move tied, 400 s, from one to two",
+    "  move short, 100 s, from one to three",
+    "  then the longest is two, 600 s",
+  ]);
+});
+
+test("a file that stays with those that read its systems is never moved", () => {
+  assert.deepEqual(unevenLines(CUTS, new Set(["long", "tied"]), SPENT), [
+    "uneven: one takes 1000 s, 2.0 times the mean of the groups, 500 s",
+    "  move short, 100 s, from one to two",
+    "  then the longest is one, 900 s",
+  ]);
+  assert.deepEqual(unevenLines(CUTS, new Set(SPENT.keys()), SPENT), [
+    "uneven: one takes 1000 s, 2.0 times the mean of the groups, 500 s",
+    "  no file free to move evens it",
+  ]);
+});
+
+test("the seconds of each test file are read from the log of its group", () => {
+  const log = [
+    "✔ a planet cools (12.5ms)",
+    "spent 511.3 s: test/iceball.test.ts",
+    "spent 0.0 s: test/stub.test.ts",
+    "passed in 512 s: iceball stub",
+  ].join("\n");
+  assert.deepEqual(
+    spentIn(log),
+    new Map([
+      ["iceball", 511.3],
+      ["stub", 0],
+    ]),
+  );
+});

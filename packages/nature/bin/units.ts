@@ -19,7 +19,7 @@ import { ENDING, groupsFound, HELD } from "./tests.ts";
 export interface CheckUnit extends Reaching {
   passes: string[];
   light: boolean;
-  run: (keyed: Keyed) => Promise<Ran>;
+  run: (keyed: Keyed, alone?: boolean) => Promise<Ran>;
 }
 
 interface Listed {
@@ -201,15 +201,18 @@ function packageUnits(tree: Tree): CheckUnit[] {
 
 function groupUnit(group: Group, at: number): CheckUnit {
   const tests = group.files.map((file) => `${NATURE_TESTS}${file}${ENDING}`);
-  const { threads, kept, files } = group;
+  const { threads, alone = threads, kept, files } = group;
   return {
     name: `check-${at + 1}`,
-    words: JSON.stringify({ threads, kept, flags: HELD, files }),
+    words: JSON.stringify({ threads, alone, kept, flags: HELD, files }),
     byForm: true,
     passes: files,
     light: false,
     filesOf: (tree) => tree.reachedOf([...tests, SPAWNED]),
-    run: (keyed) => guarded(keyed, (env) => groupRan(group, ENDING, HELD, env)),
+    run: (keyed, only = false) =>
+      guarded(keyed, (env) =>
+        groupRan({ ...group, threads: only ? alone : threads }, ENDING, HELD, env),
+      ),
   };
 }
 

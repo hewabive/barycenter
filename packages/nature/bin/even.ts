@@ -1,0 +1,59 @@
+export interface Cut {
+  name: string;
+  files: string[];
+}
+
+const UNEVEN = 1.3;
+const GAINED = 0.95;
+
+function longestOf(seconds: number[]): number {
+  return seconds.indexOf(Math.max(...seconds));
+}
+
+export function unevenLines(
+  cuts: Cut[],
+  staying: ReadonlySet<string>,
+  spent: ReadonlyMap<string, number>,
+): string[] {
+  const secondsOf = (file: string) => spent.get(file) ?? 0;
+  const files = cuts.map((cut) => cut.files.filter((file) => !staying.has(file)));
+  const seconds = cuts.map((cut) => cut.files.reduce((sum, file) => sum + secondsOf(file), 0));
+  const mean = seconds.reduce((sum, one) => sum + one, 0) / cuts.length;
+  const first = longestOf(seconds);
+  if (seconds[first] <= UNEVEN * mean) {
+    return [];
+  }
+  const moves: string[] = [];
+  for (;;) {
+    const from = longestOf(seconds);
+    const [best] = files[from]
+      .flatMap((file) =>
+        cuts.map((_, to) => ({
+          file,
+          to,
+          longer: Math.max(seconds[from] - secondsOf(file), seconds[to] + secondsOf(file)),
+        })),
+      )
+      .filter(({ to }) => to !== from)
+      .sort((one, two) => one.longer - two.longer);
+    if (best === undefined || best.longer > GAINED * seconds[from]) {
+      break;
+    }
+    const { file, to } = best;
+    files[from] = files[from].filter((one) => one !== file);
+    files[to].push(file);
+    seconds[from] -= secondsOf(file);
+    seconds[to] += secondsOf(file);
+    moves.push(
+      `  move ${file}, ${secondsOf(file).toFixed(0)} s, from ${cuts[from].name} to ${cuts[to].name}`,
+    );
+  }
+  const last = longestOf(seconds);
+  const before = cuts[first].files.reduce((sum, file) => sum + secondsOf(file), 0);
+  return [
+    `uneven: ${cuts[first].name} takes ${before.toFixed(0)} s, ${(before / mean).toFixed(1)} times the mean of the groups, ${mean.toFixed(0)} s`,
+    ...(moves.length === 0
+      ? ["  no file free to move evens it"]
+      : [...moves, `  then the longest is ${cuts[last].name}, ${seconds[last].toFixed(0)} s`]),
+  ];
+}

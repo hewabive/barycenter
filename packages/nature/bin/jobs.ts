@@ -75,6 +75,7 @@ export interface Sheet {
 export interface Costs {
   runs: number[];
   seconds: Record<string, number[]>;
+  files?: Record<string, number[]>;
 }
 
 export const SHEETS: Sheet[] = [
@@ -132,6 +133,7 @@ const EXAMPLES_SECONDS = 90;
 const FIRST_LEAST = 2;
 const SETUP_SECONDS = 20;
 const LIGHT_SECONDS = 30;
+const GROUP_SECONDS = 800;
 const KEPT_RUNS = 4;
 const ONLY = /^Only: (.*)$/m;
 const LEFT = /^Left: (.*)$/m;
@@ -169,25 +171,60 @@ export function costsNow(): Costs {
     : { runs: [], seconds: {} };
 }
 
-function costOf(costs: Costs, name: string, unknown: number): number {
-  const kept = costs.seconds[name] ?? [];
-  return kept.length === 0 ? unknown : summed(kept) / kept.length;
+function meanOf(kept: number[]): number | null {
+  return kept.length === 0 ? null : summed(kept) / kept.length;
 }
 
-export function costsAfter(costs: Costs, id: number, measured: Map<string, number>): Costs {
-  const seconds = { ...costs.seconds };
+function costOf(costs: Costs, name: string, unknown: number): number {
+  return meanOf(costs.seconds[name] ?? []) ?? unknown;
+}
+
+export function fileCostsOf({ files = {} }: Costs): Map<string, number> {
+  return new Map(Object.entries(files).map(([name, kept]) => [name, meanOf(kept) ?? 0]));
+}
+
+function groupCostOf(costs: Costs, name: string, files: string[]): number {
+  const known = fileCostsOf(costs);
+  return files.every((file) => known.has(file))
+    ? summed(files.map((file) => known.get(file) ?? 0))
+    : costOf(costs, name, GROUP_SECONDS);
+}
+
+function keptWith(
+  kept: Record<string, number[]>,
+  measured: ReadonlyMap<string, number>,
+): Record<string, number[]> {
+  const all = { ...kept };
   for (const [name, value] of measured) {
-    seconds[name] = [Math.round(value), ...(seconds[name] ?? [])].slice(0, KEPT_RUNS);
+    all[name] = [Math.round(value), ...(all[name] ?? [])].slice(0, KEPT_RUNS);
   }
-  const sorted = Object.fromEntries(
-    Object.keys(seconds)
+  return Object.fromEntries(
+    Object.keys(all)
       .sort()
-      .map((name) => [name, seconds[name]]),
+      .map((name) => [name, all[name]]),
   );
+}
+
+export function costsAfter(
+  costs: Costs,
+  id: number,
+  measured: ReadonlyMap<string, number>,
+  spent: ReadonlyMap<string, number>,
+): Costs {
   return {
     runs: [id, ...costs.runs.filter((one) => one !== id)].slice(0, KEPT_RUNS),
-    seconds: sorted,
+    seconds: keptWith(costs.seconds, measured),
+    files: keptWith(costs.files ?? {}, spent),
   };
+}
+
+export function costsText(costs: Costs): string {
+  const lines = (kept: Record<string, number[]>) =>
+    Object.entries(kept)
+      .map(([name, seconds]) => `    ${JSON.stringify(name)}: [${seconds.join(", ")}]`)
+      .join(",\n");
+  const { runs, seconds, files = {} } = costs;
+  return `{\n  "runs": [${runs.join(", ")}],\n  "seconds": {\n${lines(seconds)}\n  },\n  "files": {\n${lines(files)}\n  }\n}\n`;
 }
 
 function shareUnit(sheet: Sheet | null, at: number, of: number, seconds: number): Unit {
@@ -239,10 +276,12 @@ function checkUnitOf(unit: CheckUnit, costs: Costs, reads: boolean): Unit {
     kind: "check",
     reads,
     shared: false,
-    seconds: costOf(costs, unit.name, unit.light ? LIGHT_SECONDS : SHARE_SECONDS),
+    seconds: unit.light
+      ? costOf(costs, unit.name, LIGHT_SECONDS)
+      : groupCostOf(costs, unit.name, unit.passes),
     sheets: [],
     keyed: unit,
-    tasks: (_, keyed) => [unit.run(keyed ?? keyedOf(unit, treeNow()))],
+    tasks: (_, keyed) => [unit.run(keyed ?? keyedOf(unit, treeNow()), true)],
   };
 }
 
