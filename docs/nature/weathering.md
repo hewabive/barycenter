@@ -28,6 +28,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `ven
 - Each sink is read at the air the balance tries, where the water lies as a sea (`sea.md` S7): the floor under the share of the surface its climate would flood there (`seaLaid`, `sea.md` S3), the land of each band with the runoff of its climate. So none weathers where the water lies as ice, as its climate has no rain, under a sea frozen through, at 647 K or more (`CRITICAL`) or under steam.
 - Nor does carbonate settle from a sea that holds less carbon than it keeps at rest with limestone, 4.6·10^-5 mol/kg with the 0.0103 mol/kg of calcium in the Earth's sea (Korenaga and others 2017; `limestone.ts`, `settlingOf`). In the model of Krissansen-Totton and others (2018a, supplement, equation S19) it settles as its saturation less one, to a power. Here the share of the weathering that settles grows straight from none there to all of it at twice as much (chosen for play).
 - None is traded while over 10^9 Pa (`CLOSED_FLOOR`) presses the rock, under its water (`carbon.md` C8) or, under steam, its air: Kite and Ford (2018, section 2.4) stop volcanism and trade by the weight of water; it keeps its carbon.
+- A step that starts with no carbon in air and sea has no first rate to walk from (`drawnThrough`, `carbon.md` C9): what it is given in it weathers at the rate of its end.
 
 ## How close is close enough
 
@@ -35,10 +36,13 @@ In `carbon.test.ts`, by the start of its test's name: "the Earth weathers": 6.5 
 
 In `carbon.test.ts`, "a body of half and of twice the Earth's surface": as warm, as wet and with as much melt on each square meter it weathers land, sea floor and carbonate, gives its stores back, sends phosphorus and iron, lays oxide, buries and keeps carbon aloft half and twice as much, to 10^-12.
 
+In `carbon.test.ts`, "nine small cold worlds whose sea opens" on a surface with no carbon left: the mean carbon of their rock at detail 2 and 4 within a fifth of detail 8 (chosen for play). One of them alone stands up to a third off at detail 2 (computed here).
+
 In `rain.test.ts`, "land weathers by its runoff": 6 to 6.3·10^12, e-folding 22 to 45 K.
 
 ## Known wrong
 
+- A step that starts with no carbon (C7) weathers more than many short ones: where rock draws by a power of 0.5 to 4 of the carbon left, up to 21 percent less is left at its end and up to a third less halfway (computed here).
 - That the 0.47 of C6 holds on a body of another size is not checked: Krissansen-Totton and Catling (2017, equation 13) fit it to one Earth, between 0 and 1. Twice the surface with the melt of one Earth takes 1.44 times as much by it, where 0 would give 2 and 1 would give 1 (derived here).
 - The cations of rock are the Earth's: the 0.08 of regolith (C5), the 5.8 mol a kilogram of basalt (C7) and the sodium and lime of a crust under a deep sea (`carbon.md` C8). Spaargaren and others (2023, table 2) give mantles 0.61 to 1.66 times the Earth's share of calcium, aluminium and sodium among their cations at 2σ, and 0.73 to 2.2 times its sodium.
   - At those ends the lone Earth, R0 and R2 do not move, meeting none of these limits (computed here).

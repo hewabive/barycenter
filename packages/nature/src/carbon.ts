@@ -569,7 +569,7 @@ function slownessOf(one: number, other: number): number {
 export function drawnThrough({ stood, first, end, last, span }: Draw): Walk | null {
   const most = Math.max(first, last);
   const way = Math.abs(stood - end);
-  if (!(most > 0) || !(span > 0) || !(end > 0) || !(way > WALK_STILL * end)) {
+  if (!(most > 0) || !(span > 0) || !(stood > 0) || !(end > 0) || !(way > WALK_STILL * end)) {
     return null;
   }
   const [begun, met] = [first, last].map((rate) => Math.max(rate, WALK_LEAST * most));

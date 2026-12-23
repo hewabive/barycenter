@@ -840,6 +840,30 @@ test("rock that draws by a steep law of the carbon left takes in one step what i
   }
 });
 
+test("rock draws at the rate of its end from a step that starts with no carbon, and no way through a step holds what is not a number", () => {
+  const amounts = [0, 1e-30, 1, 1e18];
+  for (const stood of amounts) {
+    for (const end of amounts) {
+      for (const [first, last] of [
+        [0, 0],
+        [0, 1],
+        [1, 0],
+        [1, 1],
+      ]) {
+        const said = `${stood} at ${first} to ${end} at ${last}`;
+        const walk = drawnThrough({ stood, first, end, last, span: 1 });
+        assert.ok(stood > 0 || walk === null, said);
+        const told = [0, 0.5, 1].map((passed) =>
+          surfaceWithin({ stood, end, pace: 0, walk }, passed),
+        );
+        for (const value of walk === null ? told : [walk.mean, ...walk.reached, ...told]) {
+          assert.ok(Number.isFinite(value) && value >= 0, `${said}: ${value}`);
+        }
+      }
+    }
+  }
+});
+
 test("a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4: its class, its life and its oxygen", () => {
   const told = [1, 2, 4].map((detail) => {
     const body = probeOf({
@@ -878,6 +902,53 @@ test("a young world whose land draws its carbon down as hard light strips its ai
     const { air, heat } = strippedAt(detail);
     const told = `${air} Pa and ${heat} K at detail ${detail}, ${fine.air} Pa and ${fine.heat} K at 8`;
     assert.ok(Math.abs(air / fine.air - 1) < 0.2 && Math.abs(heat / fine.heat - 1) < 0.01, told);
+  }
+});
+
+test("nine small cold worlds whose sea opens on a surface with no carbon left keep on average as much in their rock at detail 2 and 4 as at 8, within a fifth", () => {
+  const rockAt = (light: number, carbon: number, detail: number) => {
+    const hoards: Hoard[] = [];
+    const audit = (hoard: Hoard) => hoards.push(hoard);
+    audits.push(audit);
+    try {
+      probeOf({
+        suns: 0.8,
+        age: 1.5 * GIGAYEAR,
+        light,
+        earths: 0.24,
+        water: 8e-4,
+        carbon,
+        seed: 17,
+        dimmed: { from: 0.09 * GIGAYEAR, to: 0.162 * GIGAYEAR, share: 0.45 },
+        living: () => null,
+        detail,
+      });
+    } finally {
+      audits.splice(audits.indexOf(audit), 1);
+    }
+    const { mantle, crust, store } = hoards[hoards.length - 1];
+    const empty = hoards.some(
+      ({ time, surface }, at) =>
+        time > 0.3 * GIGAYEAR && hoards[at - 1].surface === 0 && surface > 0,
+    );
+    return { rock: mantle + crust + store, empty };
+  };
+  const worlds = [0.48, 0.49, 0.5].flatMap((light) =>
+    [0.034, 0.039, 0.045].map((carbon) => ({
+      light,
+      carbon,
+      fine: rockAt(light, carbon, 8).rock,
+    })),
+  );
+  for (const detail of [2, 4]) {
+    const read = worlds.map(({ light, carbon, fine }) => {
+      const { rock, empty } = rockAt(light, carbon, detail);
+      return { off: Math.log(rock / fine), empty };
+    });
+    const mean = Math.exp(read.reduce((sum, { off }) => sum + off, 0) / read.length);
+    const starts = read.filter(({ empty }) => empty).length;
+    assert.ok(starts > 4, `${starts} worlds start a step without carbon at detail ${detail}`);
+    assert.ok(Math.abs(mean - 1) < 0.2, `${mean} times the carbon of detail 8 at detail ${detail}`);
   }
 });
 
