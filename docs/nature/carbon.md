@@ -39,21 +39,20 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 
 ### C8 Air and sea (`partitionOf`, `closedPartitionOf`)
 
-- The air holds 0.78 (`AIR_MOST`) of the carbon of air and sea, less that of caps (`caps.md`), clathrate and dry ground (`frost.md`), times that carbon over itself and 10^20 mol (`OCEAN_HELD`), 5.3 times that (`ICE_HELD`) under a sea frozen over (Foley 2019, equation 25, section 3.2), for the Earth's ocean. Only a sea laid (`sea.md` S7) and not frozen through holds carbon, as ice keeps out salt and gas. All share at once (`aloftOf`), not under ice ([page](frozen-sea.md)).
-- A step whose read turns where its water lies, or freezes its sea through, is read again with that state (`sea.md` S7), so its breath and carbon read the sea its climate lays. Where neither holds, the order of S7 stays: the sea and its carbon (chosen for play).
-- The 10^20 grows with the water (chosen for play; E5). The 0.78 is what is left aloft of much carbon: what the sea takes for each mole of the air grows with its weight on each square meter over the Earth's, by Henry's law (derived here).
-- The floor bears all the water outside the rock, liquid or frozen, by its layer ([layers](layers.md)), poured as a sea would be (`pressOn`; derived here).
-- A floor over 1 GPa: the 10^20 is replaced by as much bicarbonate and carbonate as the charge its rock gave (Kite and Ford 2018, section 3.1, equation 4): the fifth of its crust (`EXTRUDED`) gives all its sodium, 0.028 of its mass, and calcium, 10 percent as lime, 4.8 mol of charge a kilogram (`CRUST_CHARGE`).
-- Left out: carbonate settling, the warmth of the sea (section 4.1), the salt balancing part of the charge.
+- Air and sea share their carbon by the chemistry of one sea ([seawater](seawater.md)), less that of caps (`caps.md`), clathrate and dry ground (`frost.md`). Only a sea laid (`sea.md` S7) and not frozen through holds carbon, as ice keeps out salt and gas. All share at once (`aloftOf`), not under ice ([page](frozen-sea.md)).
+- A step whose read turns where its water lies, or freezes its sea through, is read again with the state that leads to (`sea.md` S7), so its breath and carbon read the sea its climate lays. Where neither state holds, as when the carbon a sea gives up in freezing through opens it again, the step keeps the order of S7: the sea, and what carbon it keeps (chosen for play).
+- The floor bears the weight of all the water outside the rock, liquid or frozen, by its layer ([layers](layers.md)), poured into its heights as a sea would be (`pressOn`), laid or not (derived here).
+- Over a floor of more than 1 GPa a sea holds its gas by Henry's law at its own heat and the partial pressure ([seawater](seawater.md)) and beside it as much bicarbonate and carbonate as the charge its rock gave (Kite and Ford 2018, section 3.1, equation 4): the fifth of its crust (`EXTRUDED`) gives all its sodium, 0.028 of its mass, and calcium, 10 percent as lime, 4.8 mol of charge a kilogram (`CRUST_CHARGE`). At little carbon the air holds that carbon squared over the charge, the form of Foley (2019, equation 25).
+- Left out over such a floor: carbonate settling, the salt balancing part of the charge.
 
 ### C9 Balance of a step (`balancedOf`)
 
 - The surface takes what mantle and crust gave since the last step and loses what weathers in it, met to 10^-3 (`BALANCE_EXACT`) of both. Of several balances it takes the first on its way from what stood, by strides of two (`BALANCE_STRIDE`; both chosen: numerical settings).
 - Rock draws at its mean rate on that way (`drawnThrough`, `weathering.md` C5). A step whose carbon falls to a tenth (`FALL_FAR`) in its first three quarters (`FALL_SOON`) ends there (chosen: numerical settings).
-- A climate is found with the last step's ice, runoff and cold trap, then with those it gives, the runoff halfway, until weathering and cold trap agree to 10^-3 (`WASH_AGREE`, `COLD_AGREE`), at most 12 times (`ROUNDS_MOST`). Its ice stays; a freeze or thaw cuts the step.
-- Rounds back at one they had, after others apart, are a cycle (`ringOf`) with no balance: it ends on the coldest of its rounds reckoned on the runoff and cold trap of the last step's branch, as a frozen sea could else never open in one; 12 rounds without one end on the last such, a step with no past on the first of all (chosen for play).
+- A climate is found with the last step's ice, runoff and cold trap, then with those it gives, the runoff halfway, until weathering and cold trap agree to 10^-3 (`WASH_AGREE`, `COLD_AGREE`) and a sea's heat to a degree ([seawater](seawater.md)), at most 12 times (`ROUNDS_MOST`). Its ice stays; a freeze or thaw cuts the step.
+- Rounds back at one they had, after others apart, are a cycle (`ringOf`) with no balance: it ends on the coldest of its rounds reckoned on the runoff and cold trap of the last step's branch, as a frozen sea could else never open in one; 12 rounds without one end on the last such whose sea is read at its own heat, a step with no past on the first of all (chosen for play).
 - A step that starts frozen over weathers no land under snow, so carbon dioxide builds up (Walker and others 1981).
-- A round leaves the last step's ice where it opens a sea frozen over or thaws over a quarter (`THAWING`) more snow; an open sea freezes over where its rounds end so (Hoffman and others 2017, figure 1).
+- A round leaves the last step's ice where it opens a sea frozen over, on that step's runoff and cold trap till it is read at its own heat, or thaws over a quarter (`THAWING`) more snow; an open sea freezes over where its rounds end so (Hoffman and others 2017, figure 1).
 - Where later rounds come back, a frozen sea that opens ends the step open: its ice goes in about 2000 years, its carbon in about 10 million (same figure). A thaw that comes back ends on the colder round, its carbon drawn down (chosen for play), as one with no warm balance is mostly frozen (E6; Menou 2015: warm for 0.8 to 28 percent of a cycle). Either counts as cycling (`zone-cycling`).
 - A ground at 647 K or more gives crust and continents back at once (`baked`): carbonate does not last on Venus (Gillmann and others 2022, section 2.4.2) and one that had a sea gives back about 20 bar in tens of millions of years (Constantinou and others 2026).
 - Carbon dioxide fleeing the air (`air-escape.md` A3) or dragged by steam (`water-loss.md` W4) is a sink of it: its parts read the surface on that way (`surfaceWithin`), less what has fled.
@@ -71,6 +70,5 @@ Gate `solar`: "Earth lifeless" 259.2 to 325 K, 0.82 to 0.95 bar of nitrogen (#78
 
 - The deep is left out: the Earth holds 530 ± 210 parts in a million of carbon (Marty 2012), 20 to 52 of which cycle (E1).
 - An Earth's carbon dioxide 2.5 billion years ago is several times the 0.004 to 0.03 bar of Catling and Zahnle (2020), within their 0.05 to 0.15 from a soil of 2.46 (E4).
-- C2 lays down no graphite; works disagree tenfold in how many bodies would (`evidence/carbon-melt.md`).
-- The 10^20 mol of C8 follows the water, not also the depth, as it should at little carbon. The 0.78 moves open bodies of half to eight Earths under 0.1 K (computed here).
+- C2 lays down no graphite, where works disagree tenfold in how many bodies would (`evidence/carbon-melt.md`).
 - A cycle that keeps the sea open or frozen ends on its coldest round (C9), true or not: 6 K, and ice on 0.3 of the ground or none, for 1.04 Earths, half a percent water, 0.37 of its light.

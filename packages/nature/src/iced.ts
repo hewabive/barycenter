@@ -1,5 +1,6 @@
 import { aloftOf, type Carried, EARTH_LAND, type Partition, stuckOf } from "./carbon.ts";
 import { YEAR } from "./physics.ts";
+import { pooledWith } from "./pool.ts";
 import { bracketedRoot } from "./solve.ts";
 
 export interface Shut {
@@ -36,9 +37,17 @@ export function sunkenOf(
   );
 }
 
-function seaOf(rest: number, passing: number, { most, held }: Partition): Omit<Parted, "aloft"> {
+function seaOf(
+  rest: number,
+  passing: number,
+  { most, held, pool }: Partition,
+): Omit<Parted, "aloft"> {
   if (!(rest > 0)) {
     return { over: 0, under: 0 };
+  }
+  if (pool !== undefined) {
+    const { aloft, under } = pooledWith(rest, pool, passing);
+    return { over: aloft, under };
   }
   const steep = 1 + (passing - 1) * most;
   const less = held - rest;

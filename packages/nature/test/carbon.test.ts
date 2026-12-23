@@ -5,6 +5,7 @@ import {
   adsorbingOf,
   aloftOf,
   balancedOf,
+  CARBONATE_WEATHERING,
   carbonateWeatheredOf,
   carriedOf,
   closedPartitionOf,
@@ -23,6 +24,7 @@ import {
   organicHeated,
   type Partition,
   partitionOf,
+  saturationOf,
   sinksOf,
   stuckOf,
   surfaceWithin,
@@ -43,7 +45,7 @@ import {
 } from "../src/iced.ts";
 import { classOf, sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
-import { settlingOf } from "../src/limestone.ts";
+import { brewAt, dissolvedOf, seaSaturation, settlingOf } from "../src/limestone.ts";
 import { redoxHeld } from "../src/oxygen.ts";
 import { mostCap } from "../src/phases.ts";
 import {
@@ -60,6 +62,16 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
+import {
+  agreedWithin,
+  type Echo,
+  headedFrom,
+  pooledOver,
+  pooledWith,
+  type Sought,
+  soakedUnder,
+  soughtBy,
+} from "../src/pool.ts";
 import { probeOf } from "../src/probe.ts";
 import type { Breath, Ledger } from "../src/redox.ts";
 import { missesOf, ringOf } from "../src/solve.ts";
@@ -114,23 +126,93 @@ test("weathering runs into the supply of fresh rock", () => {
   assert.ok(between(plates.supply / TERA, 9000, 9300), `${plates.supply / TERA} Tmol a year`);
 });
 
-test("no rock takes the carbon a sea keeps at rest with limestone", () => {
-  const kept = 4.6e-5 * EARTH_OCEAN;
-  assert.equal(settlingOf(0.99 * kept, EARTH_OCEAN), 0);
-  assert.ok(between(settlingOf(1.5 * kept, EARTH_OCEAN), 0.45, 0.55));
-  assert.equal(settlingOf(2.5e18, EARTH_OCEAN), 1, "the Earth's sea");
-  assert.equal(settlingOf(1, 0), 1, "land without a sea");
+const WEIGHED = (0.04401 * PULL) / FACE;
+const AIRLESS = { weight: 0, lean: 0 };
+const EARTHLY_AIR = { weight: 1.01e5, lean: (1.01e5 * 44.01) / 28.97 };
+
+test("limestone settles from a sea by its saturation, none of it at rest and all the rock sends where the sea stands at what that asks", () => {
+  const pool = pooledOver(EARTH_OCEAN, WEIGHED, 288, seaSaturation(), AIRLESS);
+  const kept = pool.kept;
+  assert.ok(between(kept / EARTH_OCEAN, 4e-5, 6e-5), `${kept / EARTH_OCEAN} mol/kg`);
+  assert.equal(settlingOf(0.99 * kept, kept, seaSaturation()), 0);
+  const half = settlingOf((1 + (seaSaturation() - 1) / 2) * kept, kept, seaSaturation());
+  assert.ok(Math.abs(half - 0.5 ** 1.75) < 1e-9, `${half}`);
+  assert.equal(settlingOf(2.5e18, kept, seaSaturation()), 1, "the Earth's sea");
+});
+
+test("the sea of the Earth stands four times over its rest with limestone for what its rock sends, and more for more", () => {
+  const { land, sea } = weatheredOf(
+    sinksOf(earthly(), EARTH_SEA, EARTH_MELT, FACE, false),
+    EARTH_DIOXIDE,
+    EARTH_HEAT,
+  );
+  const now = saturationOf({ land, sea }, CARBONATE_WEATHERING, 1 - EARTH_SEA, FACE);
+  assert.ok(between(now, 3.5, 4.5), `${now}`);
+  assert.ok(Math.abs(now / seaSaturation() - 1) < 0.05, `${now} for ${seaSaturation()}`);
+  const more = saturationOf({ land: 4 * land, sea }, CARBONATE_WEATHERING, 1 - EARTH_SEA, FACE);
+  assert.ok(more > now, `${more}`);
+  assert.equal(saturationOf({ land: 0, sea: 0 }, 0, 1 - EARTH_SEA, FACE), 1);
 });
 
 test("the sea holds about fifty parts of the carbon at the Earth's air for each the air holds", () => {
-  const sea = partitionOf(EARTH_OCEAN, false, FACE, PULL);
-  const surface = 2.5e18;
+  const sea = partitionOf(pooledOver(EARTH_OCEAN, WEIGHED, 288, seaSaturation(), EARTHLY_AIR));
+  const surface = 2.9e18;
   const air = aloftOf(surface, sea);
   assert.ok(between(air, 4.5e16, 5.5e16), `${air} mol aloft`);
   assert.ok(between((surface - air) / air, 40, 65), `${(surface - air) / air}`);
-  assert.ok(aloftOf(1e23, sea) / 1e23 > 0.75, "most of a thick air stays aloft");
-  assert.ok(aloftOf(1e19, partitionOf(EARTH_OCEAN, true, FACE, PULL)) < aloftOf(1e19, sea));
-  assert.equal(aloftOf(1e19, partitionOf(0, false, FACE, PULL)), 1e19);
+  assert.equal(aloftOf(1e19, partitionOf()), 1e19);
+});
+
+test("no sea holds less carbon than its gas alone would be, one under 400 K holds more the colder it is, and a kilogram holds the same in a sea of any size", () => {
+  for (const heat of [273.15, 288, 308.15, 350, 450]) {
+    for (const press of [1, 28, 1e4, 1e6, 1e7]) {
+      const aloft = press / WEIGHED;
+      const heldIn = (size: number, warm = heat) => {
+        const pool = pooledOver(size * EARTH_OCEAN, WEIGHED, warm, 4, AIRLESS);
+        return soakedUnder(aloft, pool) / (size * EARTH_OCEAN);
+      };
+      const said = `${heat} K, ${press} Pa: ${heldIn(1)} mol/kg`;
+      assert.ok(heldIn(1) > press * brewAt(heat).gas, said);
+      assert.ok(heat > 400 || heldIn(1, heat + 5) < heldIn(1), said);
+      for (const size of [0.1, 10]) {
+        assert.ok(Math.abs(heldIn(size) / heldIn(1) - 1) < 1e-9, `${said}, ${size} oceans`);
+      }
+      const deep = closedPartitionOf(EARTH_OCEAN, 0, heat, WEIGHED);
+      const under = aloft / deep.most - aloft;
+      assert.ok(Math.abs(under / EARTH_OCEAN / (press * brewAt(heat).gas) - 1) < 1e-9, said);
+    }
+  }
+});
+
+test("air and sea keep every mole, share more to both as they hold more, and the sea reads back the saturation it was laid with", () => {
+  for (const heat of [273.15, 288, 320, 500]) {
+    for (const over of [1, 4, 60]) {
+      for (const beside of [AIRLESS, EARTHLY_AIR, { weight: 1e7, lean: 1.5e7 }]) {
+        for (const water of [1e18, EARTH_OCEAN, 1e23]) {
+          const pool = pooledOver(water, WEIGHED, heat, over, beside);
+          let before = { aloft: 0, under: 0 };
+          for (let log = 10; log <= 24; log += 0.5) {
+            const whole = 10 ** log;
+            const said = `${heat} K, ${over}, ${beside.weight} Pa, ${water} kg, 1e${log} mol`;
+            const { aloft, under } = pooledWith(whole, pool, 1);
+            assert.ok(Math.abs((aloft + under) / whole - 1) < 1e-12, said);
+            assert.ok(aloft > before.aloft && under > before.under, said);
+            before = { aloft, under };
+            if (under < 1.001 * over * pool.kept) {
+              continue;
+            }
+            assert.ok(Math.abs(soakedUnder(aloft, pool) / under - 1) < 1e-10, said);
+            const own = aloft * WEIGHED;
+            const press = (own * (own + beside.weight)) / (own + beside.lean);
+            const { saturation } = dissolvedOf(press, under / water, heat);
+            if (over > 1 && press > 1e-6) {
+              assert.ok(Math.abs(saturation / over - 1) < 1e-6, `${said}: ${saturation}`);
+            }
+          }
+        }
+      }
+    }
+  }
 });
 
 test("the ground of a Mars holds about fifty millibar under its air, gives it back as it warms and keeps every mole", () => {
@@ -156,8 +238,7 @@ test("the ground of a Mars holds about fifty millibar under its air, gives it ba
   }
 });
 
-const HELD_SEA = partitionOf(EARTH_OCEAN, true, FACE, PULL);
-const WEIGHED = (0.04401 * PULL) / FACE;
+const HELD_SEA = partitionOf(pooledOver(EARTH_OCEAN, WEIGHED, 273.15, 2, AIRLESS));
 const shutOf = (brought: number, passing: number, sea: Partition = HELD_SEA): Shut => ({
   stood: brought,
   brought,
@@ -723,7 +804,7 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
 test("a sea too deep to trade with its rock holds carbon by the charge its crust gave up", () => {
   const ocean = 1.3e8 * FACE;
   const crust = 50e3 * 3000 * FACE;
-  const sea = closedPartitionOf(ocean, crust, FACE, PULL);
+  const sea = closedPartitionOf(ocean, crust, 305, WEIGHED);
   const charge = sea.held / ocean;
   assert.ok(between(charge, 1.0, 1.2), `${charge} Eq/kg over 50 km of crust under 100 km of sea`);
   const perKilometre = ((sea.held / FACE / (50 / 5)) * 0.04401 * 9.81) / 1e5;
@@ -733,12 +814,12 @@ test("a sea too deep to trade with its rock holds carbon by the charge its crust
     aloftOf(5 * sea.held, sea) < 0.1 * 5 * sea.held,
     "the sea keeps most of what it cannot charge",
   );
-  assert.equal(closedPartitionOf(0, crust, FACE, PULL).held, 0);
+  assert.equal(closedPartitionOf(0, crust, 305, WEIGHED).held, 0);
 });
 
 test("a sea over no crust holds what dissolves in it, as over the last trace of crust, and no sea holds nothing", () => {
   const ocean = 1.3e8 * FACE;
-  const sea = closedPartitionOf(ocean, 0, FACE, PULL);
+  const sea = closedPartitionOf(ocean, 0, 305, WEIGHED);
   assert.ok(sea.held === 0 && sea.most < 0.2, `${sea.most}`);
   for (const surface of [1e18, 1e21, 1e24]) {
     for (const bound of [0, adsorbingOf(212, PULL, 1)]) {
@@ -747,7 +828,7 @@ test("a sea over no crust holds what dissolves in it, as over the last trace of 
       assert.ok(Math.abs(bare / trace - 1) < 1e-12, `${surface}, ${bound}: ${bare} and ${trace}`);
       assert.ok(bare <= sea.most * surface, `${surface}, ${bound}: ${bare / surface}`);
     }
-    assert.equal(aloftOf(surface, closedPartitionOf(0, 0, FACE, PULL)), surface);
+    assert.equal(aloftOf(surface, closedPartitionOf(0, 0, 305, WEIGHED)), surface);
   }
 });
 
@@ -807,7 +888,10 @@ function tradeOf(size: number): Record<string, number> {
     "burial without": marineBuriedOf(weathering, 1e-6),
     "oxide with oxygen": oxideOf(weathering, 1),
     "oxide without": oxideOf(weathering, 1e-6),
-    "carbon in the air": aloftOf(size * 3e18, partitionOf(size * EARTH_OCEAN, false, face, PULL)),
+    "carbon in the air": aloftOf(
+      size * 3e18,
+      partitionOf(pooledOver(size * EARTH_OCEAN, WEIGHED / size, 288, 4, EARTHLY_AIR)),
+    ),
   };
 }
 
@@ -954,7 +1038,7 @@ test("a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 
   }
 });
 
-test("a young world whose land draws its carbon down as hard light strips its air holds the same air at detail 1, 2 and 4 as at 8, within a fifth, and its heat within 1 %", async (t) => {
+test("a young world whose land draws its carbon down as hard light strips its air holds the same air at detail 1, 2 and 4 as at 8, within a fifth, and its heat within 1 %", () => {
   const strippedAt = (detail: number) =>
     probeOf({
       suns: 0.8,
@@ -967,25 +1051,55 @@ test("a young world whose land draws its carbon down as hard light strips its ai
     });
   const fine = strippedAt(8);
   assert.ok(fine.air > 1e4, `${fine.air} Pa`);
-  const [coarse, ...finer] = [1, 2, 4].map((detail) => {
+  for (const detail of [1, 2, 4]) {
     const { air, heat } = strippedAt(detail);
     const told = `${air} Pa and ${heat} K at detail ${detail}, ${fine.air} Pa and ${fine.heat} K at 8`;
     assert.ok(Math.abs(air / fine.air - 1) < 0.2, told);
-    return { off: Math.abs(heat / fine.heat - 1), told };
-  });
-  for (const { off, told } of finer) {
-    assert.ok(off < 0.01, told);
+    assert.ok(Math.abs(heat / fine.heat - 1) < 0.01, told);
   }
-  await t.test(
-    "its heat at detail 1",
-    {
-      todo: "it ends 3.0 K colder than at detail 8, as the draw of rock at a step's start is read under the light of its end and the gift of the ground as steady: issue #606, weathering.md",
-    },
-    () => assert.ok(coarse.off < 0.01, coarse.told),
-  );
 });
 
-test("nine small cold worlds whose frozen sea shares its carbon between rock and hard light each keep as much in their rock at detail 2 and 4 as at 8, within a fourth", () => {
+test("rounds that head for the heat a sea settles at end within a degree of the first on their way, pass on where there is none, take no jump for one and do not creep where one side stands", () => {
+  const settledBy = (gives: (read: number) => number, from: number) => {
+    let now: Echo = { read: from, gave: gives(from) };
+    let sought: Sought | null = null;
+    for (let round = 1; round <= 12; round++) {
+      if (agreedWithin(now, sought, 1)) {
+        return { heat: now.read, round };
+      }
+      const read = headedFrom(now, sought);
+      sought = soughtBy(now, sought);
+      now = { read, gave: gives(read) };
+    }
+    return { heat: Number.NaN, round: 13 };
+  };
+  for (const back of [-3, -0.8, 0, 0.5, 0.8, 0.95]) {
+    const { heat, round } = settledBy((read) => 290 + back * (read - 290), 305);
+    assert.ok(Math.abs(heat - 290) <= 1 && round <= 6, `${back}: ${heat} K in ${round} rounds`);
+  }
+  const standing = (read: number) => read - ((read - 280) * (read - 300) * (read - 315)) / 5000;
+  for (const [from, stands] of [
+    [340, 315],
+    [303, 315],
+    [297, 280],
+    [265, 280],
+  ]) {
+    const { heat, round } = settledBy(standing, from);
+    assert.ok(Math.abs(heat - stands) <= 1, `from ${from}: ${heat} K in ${round} rounds`);
+  }
+  const sliding = (read: number) => (read > 275 ? read - 0.3 - ((read - 299) / 25) ** 2 : 273.15);
+  const slid = settledBy(sliding, 310);
+  assert.ok(slid.heat < 275, `${slid.heat} K in ${slid.round} rounds`);
+  for (const over of [2, 21, 60]) {
+    const { heat, round } = settledBy((read) => (read > 280 ? 280 : 280 + over), 280);
+    assert.ok(heat <= 281 && round <= 9, `${over} K over: ${heat} K in ${round} rounds`);
+  }
+  const jumping = (read: number) => (read > 300 ? 290 : 310);
+  const jumped = settledBy(jumping, 340);
+  assert.ok(Number.isNaN(jumped.heat), `${jumped.heat} K in ${jumped.round} rounds`);
+});
+
+test("nine small cold worlds whose frozen sea shares its carbon between rock and hard light each keep as much in their rock at detail 2 and 4 as at 8, within an eighth", () => {
   const rockAt = (light: number, carbon: number, detail: number) => {
     const hoards: Hoard[] = [];
     const audit = (hoard: Hoard) => hoards.push(hoard);
@@ -1015,7 +1129,7 @@ test("nine small cold worlds whose frozen sea shares its carbon between rock and
       for (const detail of [2, 4]) {
         const share = rockAt(light, carbon, detail) / fine;
         const told = `${share} times the carbon of detail 8 at ${detail}, light ${light}, carbon ${carbon}`;
-        assert.ok(Math.abs(share - 1) < 0.25, told);
+        assert.ok(Math.abs(share - 1) < 1 / 8, told);
       }
     }
   }
@@ -1110,10 +1224,11 @@ test("a hot young sea that could stand open or frozen on the carbon it has left 
   }
 });
 
-test("a planet whose rim of ice finds no balance keeps its rim and one heat within 2 K over five close waters at detail 1 and 2", () => {
+test("a planet whose rim of ice finds no balance keeps its rim, one heat within 2 K and its nitrogen within a factor of 2 over five close waters at detail 1 and 2", () => {
+  const nitrogens: number[] = [];
   const heats = [1, 2].flatMap((detail) =>
     [0.99, 0.995, 1, 1.005, 1.01].map((share) => {
-      const { heat, bands } = probeOf({
+      const { heat, bands, air, gases } = probeOf({
         suns: 0.0898,
         age: 7.6 * GIGAYEAR,
         light: 0.373,
@@ -1126,10 +1241,12 @@ test("a planet whose rim of ice finds no balance keeps its rim and one heat with
         (bands?.ice ?? 0) > 0.2,
         `no rim of ice at ${share} of the water, detail ${detail}`,
       );
+      nitrogens.push(air * gases[GASES.indexOf("nitrogen")]);
       return heat;
     }),
   );
   assert.ok(Math.max(...heats) - Math.min(...heats) < 2, `${heats}`);
+  assert.ok(Math.max(...nitrogens) < 2 * Math.min(...nitrogens), `${nitrogens} Pa`);
 });
 
 test("rounds that come back to one they had after others apart from it are a ring, and those that creep or close in on one value are not", () => {
@@ -1141,6 +1258,30 @@ test("rounds that come back to one they had after others apart from it are a rin
   for (let end = 1; end <= 12; end++) {
     assert.equal(ringOf(creeping.slice(0, end), alike), null, `creeping, ${end} rounds`);
     assert.equal(ringOf(closing.slice(0, end), alike), null, `closing, ${end} rounds`);
+  }
+});
+
+test("a sea whose warm state ends while only ice is left freezes over at detail 1, 2 and 4 when it does at 8, within a fifteenth of its age, and no step passes over that time", () => {
+  const frozenBy = (detail: number) => {
+    const { vent } = probeOf({
+      suns: 0.0974,
+      age: 1.1 * GIGAYEAR,
+      light: 0.25,
+      earths: 0.55,
+      water: 0.018,
+      tied: true,
+      detail,
+    });
+    const past = vent?.past ?? [];
+    const opens = past.findIndex(({ open }) => (open ?? 0) > 0);
+    assert.ok(opens >= 0, `no sea at detail ${detail}`);
+    return past.slice(opens).find(({ open }) => !((open ?? 0) > 0))?.since ?? Number.NaN;
+  };
+  const fine = frozenBy(8);
+  for (const detail of [1, 2, 4]) {
+    const time = frozenBy(detail);
+    const told = `${time / GIGAYEAR} billion years at detail ${detail}, ${fine / GIGAYEAR} at 8`;
+    assert.ok(Math.abs(time / fine - 1) < 1 / 15, told);
   }
 });
 

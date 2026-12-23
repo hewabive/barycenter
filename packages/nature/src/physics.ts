@@ -4,6 +4,7 @@ import { vaporHeat, vaporSent, vaporSlope } from "./iceball.ts";
 import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { lifeIn, mainIn, settledIn, stagesIn } from "./metals.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
+import { type Pool, soakedUnder } from "./pool.ts";
 import { coverOf, rockBedOf } from "./pour.ts";
 import * as Real from "./real.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
@@ -493,6 +494,7 @@ export interface Volatiles {
 }
 
 export interface Brine {
+  pool?: Pool;
   total: number;
   most: number;
   held: number;
@@ -2200,6 +2202,12 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.brine?.most);
   putKeyMaybe(given.brine?.held);
   putKeyMaybe(given.brine?.bound);
+  putKeyMaybe(given.brine?.pool?.water);
+  putKeyMaybe(given.brine?.pool?.weight);
+  putKeyMaybe(given.brine?.pool?.lean);
+  putKeyMaybe(given.brine?.pool?.gas);
+  putKeyMaybe(given.brine?.pool?.first);
+  putKeyMaybe(given.brine?.pool?.rest);
   putKeyMaybe(given.salt);
   putKeyMaybe(given.exact);
   putKeyMaybe(given.deck);
@@ -2597,11 +2605,13 @@ export function groundOf({ stock, brine }: Volatiles, index: number, partial: nu
   if (index !== CARBON || brine === undefined) {
     return stock[index] - partial;
   }
-  const { total, most, held, bound } = brine;
+  const { total, most, held, bound, pool } = brine;
   const both =
-    held > 0
-      ? (partial + Math.sqrt(partial * partial + 4 * most * partial * held)) / (2 * most)
-      : partial;
+    pool !== undefined
+      ? partial + soakedUnder(partial, pool)
+      : held > 0
+        ? (partial + Math.sqrt(partial * partial + 4 * most * partial * held)) / (2 * most)
+        : partial;
   const adsorbed = bound > 0 && partial > 0 ? bound * Real.pow(partial, ADSORBED_POWER) : 0;
   return Math.max(0, total - both - adsorbed);
 }

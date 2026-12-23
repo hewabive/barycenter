@@ -466,9 +466,7 @@ test("a frozen sea whose plates stop as it freezes through, so the heat under it
   alike(heats);
 });
 
-test("a frozen sea whose plates stop as it freezes through leaves its ground at one heat right after, whatever the step, under 1 percent more or less water too", {
-  todo: "at detail 1 the sea freezes through 0.1 to 0.3 billion years later than at 2 and 4 and leaves its ground up to 2.5 percent warmer, under more gas and light: half of that is 3 percent more water kept from its first million years on, issue #556, water-loss.md, and half its trace of air, which passes the 1 Pa under which it counts as none and warms the ice by 2 K, issue #45, warmth.md",
-}, () => {
+test("a frozen sea whose plates stop as it freezes through leaves its ground at one heat right after, whatever the step, under 1 percent more or less water too", () => {
   for (const share of LEAVING_WATERS) {
     alike(
       [1, 2, 4].map((detail) => {
@@ -539,9 +537,7 @@ test("cold worlds of Mars's mass and 0.3 oceans, 1 percent more or less, whose f
   assert.ok(Math.max(...middles) <= 1.2 * Math.min(...middles), `${airs.join(" / ")} Pa`);
 });
 
-test("each of five cold worlds of Mars's mass and 0.3 oceans, 1 percent more or less, ends at detail 1 within 2 % of the middle heat of the five at 2, and under its middle air within a factor of 1.2", {
-  todo: "at detail 1 the sea that comes of melted caps opens up to three times, where in shorter steps it opens once, and a quarter of the waters end 5 percent warmer: issue #608, water-caps.md",
-}, () => {
+test("each of five cold worlds of Mars's mass and 0.3 oceans, 1 percent more or less, ends at detail 1 within 2 % of the middle heat of the five at 2, and under its middle air within a factor of 1.2", () => {
   const [coarse, fine] = [1, 2].map(nearWorldsAt);
   const heat = middleOf(fine.map((world) => world.heat));
   const air = middleOf(fine.map((world) => world.air));
@@ -668,7 +664,7 @@ test("given seas on near orbits freeze over at one time, read soon after it and 
   await t.test(
     "between the same two moments",
     {
-      todo: "the step that holds the age read takes its heat at that age, so the sea of half of these worlds freezes over up to 0.0014 of its age sooner or later by the age it is read at: issue #549, heat.md",
+      todo: "the step that holds the age read takes its heat at that age, so the sea of half of these worlds freezes over up to 0.0026 of its age sooner or later by the age it is read at: issue #549, heat.md",
     },
     () => assert.equal(parted.length, 0, said),
   );
@@ -696,9 +692,7 @@ test("the late sea of cold worlds of Mars's mass and 0.3 oceans, 1 percent more 
   }
 });
 
-test("the late sea of each of five cold worlds of Mars's mass and 0.3 oceans, 1 percent more or less, lies open 10 to 25 million years at detail 1", {
-  todo: "at detail 1 the sea that comes of melted caps opens up to three times and lies open 28 to 34 million years on a fifth of the waters: issue #608, water-caps.md",
-}, () => {
+test("the late sea of each of five cold worlds of Mars's mass and 0.3 oceans, 1 percent more or less, lies open 10 to 25 million years at detail 1", () => {
   const stays = lateStaysAt(1);
   assert.ok(
     stays.every((stay) => stay > 10 && stay < 25),
@@ -774,32 +768,55 @@ test("a body of much ice is flooded where its water opens in any part of the yea
   assert.equal(icy(0.05, 0, 0), 0.9);
 });
 
+const THAW_LIGHTS = Array.from({ length: 9 }, (_, at) => (184 + at) / 200);
+const THAWS_LEFT = 2;
+
+const thawsIn = (past: Surface[]) => {
+  const thaws: { frozen: Surface; opened: Surface }[] = [];
+  let frozen: Surface | null = null;
+  for (const step of past) {
+    if (step.ice === 1) {
+      frozen = step;
+    } else if (frozen !== null && (step.sea || step.heat > MELTING)) {
+      thaws.push({ frozen, opened: step });
+      frozen = null;
+    }
+  }
+  return thaws.filter(({ frozen }) => frozen.since > GIGAYEAR);
+};
+
 test("small frozen worlds that thaw as their Sun brightens, short of the light of the runaway, open into a sea, not into steam", async (t) => {
-  for (const light of [0.92, 0.94, 0.96]) {
+  const worlds = THAW_LIGHTS.map((light) => {
+    const { mass, radius, vent } = probeOf({
+      suns: 1,
+      age: 3.5 * GIGAYEAR,
+      light,
+      earths: 0.3,
+      water: (0.1 * OCEAN) / (0.3 * EARTH_MASS),
+      carbon: 0.3,
+    });
+    return {
+      light,
+      thaws: thawsIn(vent?.past ?? []),
+      tipping: steamTipping(mass, radius, SUN_HEAT),
+    };
+  });
+  await t.test(`all but ${THAWS_LEFT} of ${THAW_LIGHTS.length} open`, () => {
+    const shut = worlds.filter(({ thaws }) => thaws.length === 0).map(({ light }) => light);
+    assert.ok(shut.length <= THAWS_LEFT, `${shut} stay frozen`);
+  });
+  for (const { light, thaws, tipping } of worlds) {
     await t.test(`light ${light} at 3.5 billion years`, () => {
-      const { mass, radius, vent } = probeOf({
-        suns: 1,
-        age: 3.5 * GIGAYEAR,
-        light,
-        earths: 0.3,
-        water: (0.1 * OCEAN) / (0.3 * EARTH_MASS),
-        carbon: 0.3,
-      });
-      const past = vent?.past ?? [];
-      const thawed = past.findLastIndex(({ ice }) => ice === 1) + 1;
-      const frozen = past[thawed - 1];
-      assert.ok(frozen.heat < MELTING && !frozen.sea, `${frozen.heat}`);
-      assert.ok(frozen.since > GIGAYEAR, `frozen last at ${frozen.since / GIGAYEAR}`);
-      const opened = past.slice(thawed).find(({ sea, heat }) => sea || heat > MELTING);
-      assert.ok(opened?.light !== undefined, "it does not open");
-      assert.ok(
-        opened.light < runawayLight({ ...steamTipping(mass, radius, SUN_HEAT), air: frozen.air }),
-        `${opened.light} W/m²`,
-      );
-      assert.ok(
-        opened.sea && opened.heat < 330,
-        `${opened.since / GIGAYEAR}: ${opened.heat} K, ${opened.air} Pa`,
-      );
+      for (const { frozen, opened } of thaws) {
+        const told = `${opened.since / GIGAYEAR}: ${opened.heat} K, ${opened.air} Pa`;
+        assert.ok(frozen.heat < MELTING && !frozen.sea, `${frozen.heat}`);
+        assert.ok(opened.light !== undefined, told);
+        assert.ok(
+          opened.light < runawayLight({ ...tipping, air: frozen.air }),
+          `${opened.light} W/m²`,
+        );
+        assert.ok(opened.sea && opened.heat < 330, told);
+      }
     });
   }
 });

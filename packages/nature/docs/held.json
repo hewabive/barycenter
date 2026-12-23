@@ -5,12 +5,12 @@
       "cause": "the first count held"
     },
     "detail-heat": {
-      "most": 138,
-      "cause": "#556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #562: Rimia, seed 159, held oval by a catch at 2:1, has a sea under its ice only in a short step, and the last steps before its age are short. #57: the air of Hatun, seed 40, and Rim, seed 129, stands at a hundredth of a bar, up to 6 percent under it at detail 1 and just over it at 2 and 4, which is a jump of 7 to 14 K. #597: the last steam of Nover, seed 157, leaves through oxygen that light has already taken in the same step, so 14 bar of it are left at detail 1 and none at 2 and 4, a gap of 592 K"
+      "most": 139,
+      "cause": "#556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #562: Rimia, seed 159, held oval by a catch at 2:1, has a sea under its ice only in a short step, and the last steps before its age are short. #57: the air of Hatun, seed 40, and Rim, seed 129, stands at a hundredth of a bar, up to 6 percent under it at detail 1 and just over it at 2 and 4, which is a jump of 7 to 14 K. #597: the last steam of Nover, seed 157, leaves through oxygen that light has already taken in the same step, so 14 bar of it are left at detail 1 and none at 2 and 4, a gap of 592 K. #45: the sea of Kenol, seed 151, stands part open near the edge of freezing over for its last 240 million years, and whether a step crosses that edge hangs on the step: it ends part open at 264 K at detail 2 and frozen over at 215 K at 1 and 4"
     },
     "detail-class": {
       "most": 9,
-      "cause": "#556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #574: Oltus, seed 145, a moon that grows as its ground sinks through 260 K, keeps or loses all the ice of the step in which it does so. #45: the frozen sea of Hanon, seed 87, leaves for its caps at one read, in the last 90 million years before its age at details 2 and 4 and not at 1. #45: Noran, seed 116, has two states under almost the same light, 2 to 7 K apart, its water on its caps or in a frozen sea, and goes from one to the other in a single step, several times in its past. It ends with a frozen sea at 184 K at detail 1 and as a desert at 186 K at 2 and 4. #597: the last steam of Nover, seed 157, leaves through oxygen that light has already taken in the same step, so 14 bar of it are left at detail 1 and none at 2 and 4"
+      "cause": "#556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #574: Oltus, seed 145, a moon that grows as its ground sinks through 260 K, keeps or loses all the ice of the step in which it does so. #45: the frozen sea of Hanon, seed 87, leaves for its caps at one read, in the last 90 million years before its age at details 2 and 4 and not at 1. #45: the sea of Kenol, seed 151, stands part open near the edge of freezing over for its last 240 million years, and whether a step crosses that edge hangs on the step: it ends part open at 264 K at detail 2 and frozen over at 215 K at 1 and 4. #597: the last steam of Nover, seed 157, leaves through oxygen that light has already taken in the same step, so 14 bar of it are left at detail 1 and none at 2 and 4"
     },
     "detail-life": {
       "most": 1,
@@ -21,12 +21,12 @@
       "cause": "the first count held. #556: Halir, seed 180, and Tashath, seed 185, begin to hold the water they gather in another step at each detail, so they are born with less at detail 1 and are dry at their age, where at 2 and 4 they keep steam and the oxygen of what is lost"
     },
     "detail-unsettled": {
-      "most": 38,
-      "cause": "#517: Modos, seed 83, and Sulir, seed 127, end with the gas their night has stored since its last pulse, and that pulse falls in another step at each detail. #548: a step takes its loss from all the gas given in it, so the late gas of Talith, seed 181, stays from the step in which light sinks under the start of the flow, another at each detail. #45: Nodom, seed 155, has a ground of 2987, 2931, 2902 and 2890 K at details 1, 2, 4 and 8, each step half the one before, and crosses the line of the count"
+      "most": 39,
+      "cause": "#517: Modos, seed 83, and Sulir, seed 127, end with the gas their night has stored since its last pulse, and that pulse falls in another step at each detail. #548: a step takes its loss from all the gas given in it, so the late gas of Talith, seed 181, stays from the step in which light sinks under the start of the flow, another at each detail. #45: Nodom, seed 155, has a ground of 2987, 2931, 2902 and 2890 K at details 1, 2, 4 and 8, each step half the one before, and crosses the line of the count. #45: the sea of Kenol, seed 151, stands part open near the edge of freezing over for its last 240 million years, and whether a step crosses that edge hangs on the step: it ends part open at 264 K at detail 2 and frozen over at 215 K at 1 and 4"
     },
     "detail-turned-1": {
-      "most": 0,
-      "cause": "none is counted"
+      "most": 1,
+      "cause": "#586: Kenol, seed 151, frozen over at 215 K, opens at 303 K for one step of 29 million years at 6.59 billion years, as all the gas its rock gives in that step meets the air at once; read over half the step it stays frozen over"
     },
     "detail-spiked-other-1": {
       "most": 87,
@@ -41,8 +41,8 @@
       "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Oll, seed 6, Rishaa, seed 34, Zetus, seed 55, Ardos, seed 83, Tamix, seed 121, Nolion, seed 131, Halix, seed 137, Talith, seed 181, Arvea, seed 191, and Nonom, seed 194. #45: Olx, seed 193, takes on its first lasting air near 3.2 billion years, and rock counts as bare under a line of pressure and sends back 0.12 of the light, and 0.25 over it, which is a jump of 34 K"
     },
     "detail-turned-4": {
-      "most": 1,
-      "cause": "#45: Noran, seed 116, near 80 million years holds 5.3 bar of carbon dioxide, just over its triple point, and stands at 187 K with most of it frozen out and its frozen sea still leaving, or at 235 to 242 K with all of it aloft and its water on its caps, and goes from one to the other for a step"
+      "most": 0,
+      "cause": "none is counted"
     },
     "detail-spiked-other-4": {
       "most": 83,

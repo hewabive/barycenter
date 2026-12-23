@@ -1063,8 +1063,8 @@ test("the rock of a steam world that keeps no past is as hot as where its climat
   }
 });
 
-const SETTLING_FROM = 4.6e-5;
-const SEA_AT_REST = { dioxide: 0.1, carbon: 1.1e-4 };
+const SETTLING_FROM = 5.6e-5;
+const SEA_AT_REST = { dioxide: 2.8e-5, carbon: 5.6e-5 };
 const SPARED_MOST = 0.1;
 const SHUT_FILLS = 5e-5 * GIGAYEAR;
 

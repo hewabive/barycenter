@@ -1,21 +1,21 @@
 import { SIZES } from "./grid.ts";
 import { ERUPTED, type Flows } from "./heat.ts";
+import { brewAt, saturationFor } from "./limestone.ts";
 import { TRAPPED } from "./nitrogen.ts";
 import {
   ADSORBED_POWER,
   type Brine,
   EARTH_AIR,
   EARTH_FACE,
-  EARTH_MASS,
   EARTH_MELT,
-  EARTH_RADIUS,
   EARTH_SEA,
-  gravityOf,
   YEAR,
 } from "./physics.ts";
+import { type Pool, pooledWith } from "./pool.ts";
 import { rainfallOf } from "./rain.ts";
 import * as Real from "./real.ts";
 import type { Solver } from "./solve.ts";
+import { FREEZING } from "./vapor.ts";
 
 export interface Hoard {
   time: number;
@@ -25,6 +25,7 @@ export interface Hoard {
   store: number;
   surface: number;
   under: number;
+  stands?: number;
   fled: number;
   organic: number;
   methane: number;
@@ -100,6 +101,7 @@ export interface Laid {
 }
 
 export interface Partition {
+  pool?: Pool;
   most: number;
   held: number;
   bound: number;
@@ -162,15 +164,11 @@ const EROSION = 0.01 / YEAR;
 const REGOLITH = 2500;
 const CATIONS = 0.08 / 0.032;
 const BASALT_DEMAND = 5.8;
-const AIR_MOST = 0.78;
-const OCEAN_HELD = 1e20;
-const ICE_HELD = 5.3;
 const EXTRUDED = 1 / 5;
 const CRUST_SODIUM = 0.028 / 0.02299;
 const CRUST_CALCIUM = 0.1 / 0.05608;
 const CRUST_CHARGE = CRUST_SODIUM + 2 * CRUST_CALCIUM;
 const EARTH_PORE = DEEP_EARTH + PORE_WARMER;
-const EARTH_PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
 const BALANCE_STEPS = 40;
 const BALANCE_EXACT = 1e-3;
 const BALANCE_DEPTH = Real.log(1e-12);
@@ -434,6 +432,18 @@ export function sinksOf(
   };
 }
 
+export function saturationOf(
+  { land, sea }: Weathered,
+  carbonate: number,
+  dry: number,
+  face: number,
+): number {
+  const shelf = (LAND_WEATHERING + CARBONATE_WEATHERING) / EARTH_LAND;
+  const floor = SEA_WEATHERING / EARTH_SEA;
+  const taking = facesOf(face) * (shelf * dry + floor * (1 - dry));
+  return saturationFor((land + sea + carbonate) / taking);
+}
+
 export function alteredOf(altered: number, melt: number, before: number): number {
   return before > 0 ? altered * Real.pow(Math.max(0, melt) / before, SPREAD_POWER) : altered;
 }
@@ -466,38 +476,21 @@ export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): Weathe
     : { land: 0, sea: 0 };
 }
 
-function mostOf(liquid: number, face: number, pull: number): number {
-  const deep = (liquid * pull) / (facesOf(face) * EARTH_PULL);
-  return 1 / (1 + ((1 / AIR_MOST - 1) * deep) / EARTH_OCEAN);
-}
-
-export function partitionOf(
-  liquid: number,
-  frozen: boolean,
-  face: number,
-  pull: number,
-): Partition {
-  if (!(liquid > 0)) {
-    return { most: 1, held: 0, bound: 0 };
-  }
-  return {
-    most: mostOf(liquid, face, pull),
-    held: ((OCEAN_HELD * liquid) / EARTH_OCEAN) * (frozen ? ICE_HELD : 1),
-    bound: 0,
-  };
+export function partitionOf(pool?: Pool): Partition {
+  return { most: 1, held: 0, bound: 0, ...(pool === undefined ? {} : { pool }) };
 }
 
 export function closedPartitionOf(
   liquid: number,
   crust: number,
-  face: number,
-  pull: number,
+  heat: number,
+  weight: number,
 ): Partition {
   if (!(liquid > 0)) {
-    return { most: 1, held: 0, bound: 0 };
+    return partitionOf();
   }
   return {
-    most: mostOf(liquid, face, pull),
+    most: 1 / (1 + liquid * brewAt(Math.max(FREEZING, heat)).gas * weight),
     held: CRUST_CHARGE * EXTRUDED * Math.max(0, crust),
     bound: 0,
   };
@@ -515,7 +508,13 @@ export function stuckOf(aloft: number, { bound }: Partition): number {
 }
 
 export function aloftOf(surface: number, partition: Partition): number {
-  const { most, held, bound } = partition;
+  const { most, held, bound, pool } = partition;
+  if (pool !== undefined) {
+    const { aloft, under } = pool.least;
+    return surface <= aloft + under + stuckOf(aloft, partition)
+      ? aloftOf(surface, { most: aloft / (aloft + under), held: 0, bound })
+      : pooledWith(surface, pool, 1, { bound, power: ADSORBED_POWER }).aloft;
+  }
   const wet = held > 0 ? (most * surface * surface) / (surface + held) : most * surface;
   if (!(bound > 0) || !(wet > 0)) {
     return wet;

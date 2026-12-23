@@ -44,9 +44,11 @@ import {
   organicHeated,
   organicPaceOf,
   organicStaying,
+  type Partition,
   partitionOf,
   returningOf,
   type Sinks,
+  saturationOf,
   shiftedFlows,
   sinksOf,
   storedOf,
@@ -169,6 +171,18 @@ import {
   yearOf,
 } from "./physics.ts";
 import {
+  agreedWithin,
+  type Beside,
+  closedIn,
+  type Echo,
+  headedFrom,
+  type Pool,
+  pooledOver,
+  pressedPool,
+  type Sought,
+  soughtBy,
+} from "./pool.ts";
+import {
   type Bed,
   coverOf,
   DRY,
@@ -266,6 +280,11 @@ interface Airing {
   lived: Lived | null;
 }
 
+interface Over {
+  climate: Pick<Climate, "air" | "gases" | "heat">;
+  stands: number;
+}
+
 interface Burying {
   buried: number;
   methane: number;
@@ -337,7 +356,9 @@ const FALL_SOON = 0.75;
 const SEALING_LOSES = 0.1;
 const SEALING_ROUNDS = 3;
 const OPEN_HELD = 8;
+const WARM_HELD = 32;
 const ROUNDS_MOST = 12;
+const SLIDE_MOST = 40;
 const WIDTH_READS = 1;
 const WASH_AGREE = 1e-3;
 const UNPLATED: Ground = { plates: false, piped: 0 };
@@ -351,6 +372,7 @@ const UNWASHED: Wash = {
 const COLD_AGREE = 1e-3;
 const REDOX_AGREE = 1e-3;
 const REDOX_ROUNDS = 40;
+const SEA_AGREE = 1;
 const PARTED_AGREE = 1e-4;
 const LOST_AGREE = 1e-3;
 const NIGHT_EDGE = 1e-3;
@@ -431,6 +453,18 @@ function calmBands(heat: number): Bands {
 
 function steamIn({ gases, air }: Pick<Climate, "gases" | "air">): number {
   return (gases[STEAM] ?? 0) * air;
+}
+
+function besideOf({ air, gases }: Pick<Climate, "air" | "gases">): Beside {
+  let weight = 0;
+  let lean = 0;
+  gases.forEach((share, index) => {
+    if (index !== DIOXIDE) {
+      weight += share * air;
+      lean += (share * air * WEIGHT_LIST[DIOXIDE]) / WEIGHT_LIST[index];
+    }
+  });
+  return { weight, lean };
 }
 
 function washOf(zoned: Zoned): Wash {
@@ -1516,8 +1550,14 @@ export function shaped(
     back: number,
     redox: number,
     edged: boolean,
+    round: Over | null,
   ): Hoarding => {
     const last = books.surfaces[books.surfaces.length - 1];
+    const begin: Over = {
+      climate: { air: last?.air ?? 0, gases: last?.gases ?? [], heat: last?.heat ?? 0 },
+      stands: books.hoard.stands ?? 0,
+    };
+    const sky = round ?? begin;
     const face = 4 * Math.PI * Real.pow(at.radius, 2);
     const column = columnOf(at.mass, at.radius);
     const boiling = at.light >= at.boil;
@@ -1543,16 +1583,10 @@ export function shaped(
     const wettable = !closed && liquid > 0;
     const adsorbing = last === undefined ? 0 : adsorbingOf(ground, pull, 1 - last.flooded);
     const frozen = last !== undefined && last.flooded > 0 && last.open <= 0;
-    const partition = {
-      ...(closed
-        ? closedPartitionOf(pooled, flows.crust, face, pull)
-        : partitionOf(pooled, frozen, face, pull)),
-      bound: adsorbing * Real.pow(pressed(1), ADSORBED_POWER - 1),
-    };
     const step = shiftedFlows(flows, books.hoard.flows);
     const melt = carried.span > 0 ? step.melted / carried.span : 0;
     const lidded = !(step.renewed > 0);
-    const sinksAt = (climate: Climate): Sinks | null => {
+    const sinksAt = (climate: Pick<Climate, "air" | "gases" | "heat">): Sinks | null => {
       if (!seaNow(trap) || trap.through || climate.heat >= CRITICAL) {
         return null;
       }
@@ -1562,6 +1596,40 @@ export function shaped(
       const abiotic = sinksOf({ ...wash, land }, laid.flooded, melt, face, lidded);
       return biotic === 1 ? abiotic : { ...abiotic, land: abiotic.land * biotic };
     };
+    let standing = sky.stands;
+    const settledUnder = ({ climate, stands }: Over): number => {
+      const sinks = last === undefined ? null : sinksAt(climate);
+      return last === undefined || sinks === null
+        ? 1
+        : saturationOf(
+            weatheredOf(sinks, stands, climate.heat),
+            carbonateWeatheredOf(books.hoard.store, wash),
+            1 - last.flooded,
+            face,
+          );
+    };
+    const bound = adsorbing * Real.pow(pressed(1), ADSORBED_POWER - 1);
+    const openUnder = (over: Over) => {
+      const saturated = settledUnder(over);
+      const { heat } = over.climate;
+      const pool = pooledOver(pooled, pressed(1), heat, saturated, besideOf(over.climate));
+      return { saturated, pool, partition: { ...partitionOf(pool), bound } };
+    };
+    const own = Math.max(1, (sky.climate.gases[DIOXIDE] ?? 0) * sky.climate.air);
+    const partial = partialWith(sky.climate, DIOXIDE, own) / own;
+    const sea: { saturated: number; pool?: Pool; partition: Partition } =
+      pooled > 0 && !closed
+        ? openUnder(sky)
+        : {
+            saturated: 1,
+            partition: closed
+              ? {
+                  ...closedPartitionOf(pooled, flows.crust, sky.climate.heat, partial * pressed(1)),
+                  bound,
+                }
+              : { ...partitionOf(), bound },
+          };
+    const { pool, partition } = sea;
     let weathered: Weathered = { land: 0, sea: 0 };
     let ending = weathered;
     const given = carried.given + back + books.hoard.methane;
@@ -1599,26 +1667,38 @@ export function shaped(
     let lost = 0;
     const leftOf = (given: number) => given * (1 - lost);
     const stoodOf = (given: number) => Math.min(given, nitrogen);
-    const drawnAt = (amount: number, gone: number, passed = 1): Weathered => {
-      const { aloft, over, under } = partedAt(free(amount), gone, passed);
+    const drawnAt = (
+      amount: number,
+      gone: number,
+      passed = 1,
+      { saturated, pool, partition } = sea,
+    ) => {
+      const { aloft, over, under } =
+        shut === null ? sharedOf(free(amount), partition) : partedAt(free(amount), gone, passed);
       const climate =
         passed === 0 ? climateBefore(pressed(aloft), stoodOf) : climateFor(pressed(aloft), leftOf);
       const sinks = sinksAt(climate);
-      const drawn =
-        sinks === null
-          ? { land: 0, sea: 0 }
-          : weatheredOf(sinks, partialUnder(climate, over), climate.heat);
-      const settling = settlingOf(shut === null ? free(amount) : under, pooled);
-      return { land: drawn.land * settling, sea: drawn.sea * settling };
+      const stands = partialUnder(climate, over);
+      const drawn = sinks === null ? { land: 0, sea: 0 } : weatheredOf(sinks, stands, climate.heat);
+      const settling =
+        pool === undefined
+          ? 1
+          : settlingOf(shut === null ? free(amount) : under, pool.kept, saturated);
+      return { stands, drawn: { land: drawn.land * settling, sea: drawn.sea * settling } };
     };
     const rateOf = (drawn: Weathered) => lastingOf(drawn, carried, lidded);
     let begun: Weathered | null = null;
     let walk: Walk | null = null;
     let pacing = 0;
     const lasting = (amount: number, gone: number) => {
-      const met = drawnAt(amount, gone);
+      const { stands, drawn: met } = drawnAt(amount, gone);
       const last = rateOf(met);
-      begun ??= drawnAt(stood, 0, 0);
+      begun ??= drawnAt(
+        stood,
+        0,
+        0,
+        pool === undefined || sky === begin ? sea : openUnder(begin),
+      ).drawn;
       walk = drawnThrough({
         stood,
         first: begun.land + begun.sea,
@@ -1626,6 +1706,7 @@ export function shaped(
         last: met.land + met.sea,
         span: carried.span,
       });
+      standing = stands;
       weathered = walk === null ? met : drawnBetween(begun, met, walk.mean);
       ending = met;
       const inorganic = rateOf(weathered);
@@ -1759,6 +1840,7 @@ export function shaped(
         store: carried.store + laid.store,
         surface: kept,
         under,
+        stands: standing,
         fled: books.hoard.fled + (holding ? fled : books.hoard.surface + given),
         organic: books.hoard.organic - back + organic,
         methane,
@@ -1770,6 +1852,7 @@ export function shaped(
       brine:
         shut === null
           ? {
+              ...(pool === undefined ? {} : { pool: pressedPool(pool, pressed(1)) }),
               total: pressed(free(kept)),
               most: partition.most,
               held: pressed(partition.held),
@@ -1814,6 +1897,7 @@ export function shaped(
       wash: Wash | null,
       coldest: number | undefined,
       wettest: number | null | undefined,
+      over: Over | null = null,
     ) => {
       const ground = Math.min(books.surfaces[books.surfaces.length - 1]?.heat ?? 0, coldest ?? 0);
       const kept =
@@ -1849,6 +1933,7 @@ export function shaped(
               back,
               redox,
               nights !== null && nights.edge > 0,
+              over,
             );
       const leaving = carbon?.fled ?? fleeing(null).within(null).gone;
       const volatiles = volatilesOf(carbon?.dioxide ?? null, leaving);
@@ -1872,11 +1957,31 @@ export function shaped(
     interface Used {
       wash: Wash | null;
       cold: number | undefined;
+      over: Over | null;
     }
+    type Drawing = Pick<Used, "wash" | "cold">;
     const frost = trap.frost;
     const from = thawedOf(frost);
     const thawing = ({ zoned }: Round) => thawedOf(zoned.frost) > from + THAWING;
-    const partedAt = (heat: number, one: Used, other: Used) => {
+    const last = books.surfaces[books.surfaces.length - 1];
+    const triedBy = ({ zoned }: Round, { over }: Used): Echo => ({
+      read: Math.max(FREEZING, over?.climate.heat ?? last?.heat ?? 0),
+      gave: Math.max(FREEZING, zoned.climate.heat),
+    });
+    const warmed = (round: Round, used: Used, sought: Sought | null) =>
+      (round.carbon?.soaked ?? 0) > 0 && !agreedWithin(triedBy(round, used), sought, SEA_AGREE);
+    const overOf = (round: Round, used: Used, sought: Sought | null): Over => {
+      const { climate } = round.zoned;
+      const tried = triedBy(round, used);
+      const heat = warmed(round, used, sought)
+        ? Math.max(FREEZING, headedFrom(tried, sought))
+        : tried.read;
+      return {
+        climate: heat > FREEZING ? { ...climate, heat } : climate,
+        stands: round.carbon?.hoard.stands ?? 0,
+      };
+    };
+    const partedAt = (heat: number, one: Drawing, other: Drawing) => {
       const before = washedOf(one.wash ?? UNWASHED, heat);
       const after = washedOf(other.wash ?? UNWASHED, heat);
       const cold = other.cold ?? 0;
@@ -1886,14 +1991,14 @@ export function shaped(
         Math.abs(cold - coldBefore) > COLD_AGREE * Math.max(cold, coldBefore, 1)
       );
     };
-    const madeOf = ({ zoned, wash }: Round): Used => ({ wash, cold: zoned.cold });
-    const moved = (round: Round, used: Used) =>
+    const madeOf = ({ zoned, wash }: Round): Drawing => ({ wash, cold: zoned.cold });
+    const moved = (round: Round, used: Used, sought: Sought | null) =>
       partedAt(
         round.zoned.climate.heat,
         { ...used, wash: { ...(used.wash ?? UNWASHED), land: round.wash.land } },
         madeOf(round),
-      );
-    const used: Used = { wash: trap.sinking, cold: trap.cold };
+      ) || warmed(round, used, sought);
+    const used: Used = { wash: trap.sinking, cold: trap.cold, over: null };
     const lone = roundOf(frost, used.wash, used.cold, trap.wet);
     if (lone.carbon === null) {
       return { ...lone, cycling: false };
@@ -1974,62 +2079,104 @@ export function shaped(
     };
     nights = nightsOf();
     const first = nights === null ? lone : roundOf(frost, used.wash, used.cold, trap.wet);
-    const last = books.surfaces[books.surfaces.length - 1];
     const frozenOver = last !== undefined && last.flooded > 0 && !last.sea;
     const opened = ({ zoned }: Round) => decidedBy(zoned.bands.open > 0, zoned.margins.open, false);
-    const leaves = (round: Round) => (frozenOver && opened(round)) || thawing(round);
+    const opening = (round: Round) => frozenOver && opened(round);
+    const leaves = (round: Round) => opening(round) || thawing(round);
     interface Rounds {
       round: Round;
       used: Used;
       count: number;
       out: boolean;
       prior: number | null;
+      sought: Sought | null;
     }
     const openOf = ({ round }: Rounds) => round.zoned.bands.open > 0;
-    const settles = ({ round, used, out }: Rounds) => out || !moved(round, used);
+    const settles = ({ round, used, out, sought }: Rounds) => out || !moved(round, used, sought);
+    const met = ({ round, used, sought }: Omit<Rounds, "out">) =>
+      !warmed(round, used, sought) || closedIn(sought, SEA_AGREE);
+    const readAlike = (one: Rounds, other: Rounds) =>
+      Math.abs(triedBy(one.round, one.used).read - triedBy(other.round, other.used).read) <=
+      SEA_AGREE;
+    const seated = (one: Rounds) => openOf(one) && one.round.zoned.climate.heat < CRITICAL;
     const alike = (one: Rounds, other: Rounds) => {
       const heat = other.round.zoned.climate.heat;
       return (
         openOf(one) === openOf(other) &&
+        readAlike(one, other) &&
         !partedAt(heat, one.used, other.used) &&
         !partedAt(heat, madeOf(one.round), madeOf(other.round))
       );
     };
     const roundsFrom = (from: Rounds, out: (round: Round) => boolean): Rounds => {
       const seen = [from];
-      const { value } = fixedPoint<Rounds>(
+      const ringed = (now: Rounds) => (met(now) ? ringOf(seen, alike) : null);
+      const { value: ended } = fixedPoint<Rounds>(
         from,
-        ({ round: { zoned, wash }, used, count, prior }) => {
+        (now) => {
+          const { round: before, used, count, prior, sought } = now;
+          const { zoned, wash } = before;
           const washed = washedOf(wash, zoned.climate.heat);
           const flat =
             prior !== null && Math.abs(washed - prior) <= WASH_AGREE * Math.max(washed, prior);
-          const next = {
-            wash: used.wash === null || flat ? wash : halfwayWash(used.wash, wash),
-            cold: zoned.cold,
+          const warming = warmed(before, used, sought);
+          const over = overOf(before, used, sought);
+          const next =
+            opening(before) && !met(now)
+              ? { ...used, over }
+              : {
+                  wash: used.wash === null || flat ? wash : halfwayWash(used.wash, wash),
+                  cold: zoned.cold,
+                  over,
+                };
+          const round = roundOf(frost, next.wash, next.cold, zoned.wet, next.over);
+          const seeking = warming ? soughtBy(triedBy(before, used), sought) : sought;
+          const made = {
+            round,
+            used: next,
+            count: warming && seeking?.far === null ? count : count + 1,
+            prior: washed,
+            sought: seeking,
           };
-          const round = roundOf(frost, next.wash, next.cold, zoned.wet);
-          const rounds = { round, used: next, count: count + 1, out: out(round), prior: washed };
+          const rounds = { ...made, out: out(round) && met(made) };
           seen.push(rounds);
           return rounds;
         },
-        (now) => settles(now) || ringOf(seen, alike) !== null,
-        ROUNDS_MOST - from.count,
-        "rounds",
+        (now) => settles(now) || now.count >= ROUNDS_MOST || ringed(now) !== null,
+        SLIDE_MOST,
+        null,
       );
-      if (settles(value)) {
-        return value;
+      const seatedOf = (one: Rounds) =>
+        !openOf(one) || seated(one)
+          ? one
+          : (seen.findLast((other) => seated(other) && readAlike(other, one)) ?? one);
+      if (settles(ended)) {
+        return seatedOf(ended);
       }
-      if (last === undefined) {
-        return from;
-      }
+      const ring = ringed(ended);
       const branched = (_: Rounds, index: number, rounds: Rounds[]) =>
-        index > 0 && openOf(rounds[index - 1]) === last.sea;
-      const [coldest] = (ringOf(seen, alike) ?? [])
+        index > 0 && openOf(rounds[index - 1]) === last?.sea;
+      const [coldest] = (ring ?? [])
         .filter(branched)
         .sort((one, other) => one.round.zoned.climate.heat - other.round.zoned.climate.heat);
-      return coldest ?? seen.findLast(branched) ?? value;
+      const standing = seen.findLast(
+        (one, index, rounds) => branched(one, index, rounds) && met(one),
+      );
+      const taken = seatedOf(
+        last === undefined ? from : (coldest ?? standing ?? seen.findLast(branched) ?? ended),
+      );
+      const { carbon } = taken.round;
+      if (carbon === null || met(taken)) {
+        if (ring === null) {
+          missedAt("rounds");
+        }
+        return taken;
+      }
+      const unmet: Solver[] = [...carbon.unmet, "sea-heat"];
+      return { ...taken, round: { ...taken.round, carbon: { ...carbon, unmet } } };
     };
-    const begun = { round: first, used, count: 0, out: leaves(first), prior: null };
+    const start = { round: first, used, count: 0, prior: null, sought: null };
+    const begun = { ...start, out: leaves(first) && met(start) };
     const kept = begun.out ? begun : roundsFrom(begun, leaves);
     const settled = settledOf<boolean, Rounds>(
       { state: true, read: kept },
@@ -2038,7 +2185,7 @@ export function shaped(
         solve: () => roundsFrom({ ...kept, out: false }, (round) => !leaves(round)),
         holds: ({ read }) => !read.out,
         standing: (start, other) =>
-          (frozenOver && opened(start.read.round)) ||
+          opening(start.read.round) ||
           other.read.round.zoned.climate.heat >= start.read.round.zoned.climate.heat
             ? start
             : other,
@@ -2752,6 +2899,7 @@ export function shaped(
       (laid && read.trap.through ? 2 : 0) +
       (flooded > 0 ? 4 : 0) +
       (openHeld(read.swung) ? OPEN_HELD : 0) +
+      (openHeld(read.swung) && read.zoned.climate.heat > FREEZING ? WARM_HELD : 0) +
       (at.open >= DAMP_LEAST * at.mass && node.light >= node.boil ? 16 : 0)
     );
   };
