@@ -25,10 +25,12 @@ import {
   Mesh,
   type PerspectiveCamera,
   type PixelFormat,
+  PlaneGeometry,
   Points,
   Quaternion,
   RedFormat,
   RGBAFormat,
+  RGFormat,
   ShaderMaterial,
   SphereGeometry,
   type Texture,
@@ -38,6 +40,7 @@ import {
   type WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
+import { createFilm, type Film, layOf } from "./dust.ts";
 import {
   HAZE_COLUMNS,
   LAMP_HEIGHT,
@@ -49,7 +52,6 @@ import {
   shadeOf,
   shadowAt,
 } from "./haze.ts";
-import { createPress, passOf } from "./press.ts";
 import {
   ARC_ROOM,
   BELT_FRAGMENT,
@@ -67,7 +69,6 @@ import {
   JET_VERTEX,
   MIST_FRAGMENT,
   MIST_VERTEX,
-  PRESSED_FRAGMENT,
   SCREEN_ROOM,
   SPIRAL_ROOM,
   SWARM_VERTEX,
@@ -124,6 +125,7 @@ export interface Lamp {
 
 export interface Haze {
   mesh: Mesh;
+  film(renderer: WebGLRenderer): Film;
   eye: Vector3;
   blockers: Vector4[];
   blockerPoles: Vector4[];
@@ -147,7 +149,6 @@ export interface Haze {
 
 export interface Veil {
   target: WebGLRenderTarget;
-  smooth: WebGLRenderTarget;
   mesh: Mesh;
 }
 
@@ -161,20 +162,17 @@ export interface Mist {
   grid: Vector2;
   frame: Vector4;
   fit(width: number, height: number, texel: number): void;
-  press(veil: Veil): void;
 }
 
 const spot = new Vector3();
 
-export function frameOver(meshes: Mesh[], wider: number[], camera: PerspectiveCamera): Vector4 {
+export function frameOver(meshes: Mesh[], camera: PerspectiveCamera): Vector4 {
   const frame = new Vector4(1, 1, 0, 0);
-  for (const [at, mesh] of meshes.entries()) {
+  for (const mesh of meshes) {
     mesh.updateWorldMatrix(true, false);
     const corners = mesh.geometry.getAttribute("position");
     for (let index = 0; index < corners.count; index++) {
       spot.fromBufferAttribute(corners, index);
-      spot.x *= wider[at];
-      spot.z *= wider[at];
       spot.applyMatrix4(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
       if (spot.z > -camera.near) {
         return new Vector4(0, 0, 1, 1);
@@ -435,9 +433,11 @@ export function createHaze(
   const shade = shadeOf(profile, LAMP_HEIGHT * lamp.girth, least > 0 ? 0 : SHADE_LEAST);
   const lanes: number[] = [];
   const tones: number[] = [];
+  const strata: number[] = [];
   let hot = 0;
   let peak = 0;
   let deep = 0;
+  let burning = BURNT_LEAST;
   profile.dense.forEach((seen, column) => {
     const far = profile.far[column];
     const ember = lamp.ember(far);
@@ -445,7 +445,10 @@ export function createHaze(
     lanes.push(profile.fine[column]);
     const burnt = lamp.burn(far, profile.fine[column]);
     tones.push(profile.ice[column], ember, Math.log(Math.max(shade.hull[column], HULL_LEAST)));
-    tones.push(Math.log(Math.max(burnt, BURNT_LEAST)));
+    tones.push(0);
+    strata.push(Math.log(Math.max(seen, 1e-13)), Math.log(profile.tall[column]));
+    strata.push(tones[4 * column + 2], Math.log(Math.max(burnt, BURNT_LEAST)));
+    burning = Math.max(burning, burnt);
     const slant = Math.min(1, seen / profile.tall[column]);
     peak = Math.max(peak, slant * (lamp.sent(far) + burnt));
     deep = Math.max(deep, slant);
@@ -531,8 +534,6 @@ export function createHaze(
         blockers: { value: blockers },
         blockerPoles: { value: blockerPoles },
         lopsided: { value: lopsided },
-        shines: { value: shines },
-        burning: { value: lamp.burning },
       },
       transparent: true,
       premultipliedAlpha: true,
@@ -542,8 +543,44 @@ export function createHaze(
     }),
   );
   mesh.frustumCulled = false;
+  const shaded = (at: number) => [
+    shade.depth[at],
+    profile.fine[Math.round(((at % SHADE_COLUMNS) * (HAZE_COLUMNS - 1)) / (SHADE_COLUMNS - 1))],
+  ];
+  const film = (renderer: WebGLRenderer) =>
+    createFilm(
+      renderer,
+      mesh.geometry,
+      layOf(profile, shade.steep, shade.deepest > SKINNED),
+      { dark: deep, burnt: burning },
+      {
+        strata: { value: chart(strata, HAZE_COLUMNS, 1, RGBAFormat) },
+        shade: {
+          value: chart(
+            Array.from(shade.depth, (_, at) => shaded(at)).flat(),
+            SHADE_COLUMNS,
+            SHADE_ROWS,
+            RGFormat,
+          ),
+        },
+        span: { value: span },
+        hull: { value: hull },
+        eye: { value: eye },
+        faint,
+        screens: { value: screens },
+        screenPoles: { value: screenPoles },
+        wraps: { value: wraps },
+        blockers: { value: blockers },
+        blockerPoles: { value: blockerPoles },
+        shines: { value: shines },
+        spirals: { value: spirals },
+        lopsided: { value: lopsided },
+        burning: { value: lamp.burning },
+      },
+    );
   return {
     mesh,
+    film,
     eye,
     blockers,
     blockerPoles,
@@ -582,30 +619,24 @@ export function createHaze(
   };
 }
 
-export function createMist(renderer: WebGLRenderer, measured: boolean): Mist {
+export function createMist(): Mist {
   const screens = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 0, 0, 0));
   const screenPoles = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 1, 0, 0));
   const wraps = Array.from({ length: SCREEN_ROOM }, () => 0);
   const lens = new Vector2(1, 1);
   const grid = new Vector2(1, 1);
   const frame = new Vector4(0, 0, 1, 1);
-  const { sheet, print } = createPress(renderer);
-  const flat = () =>
-    new WebGLRenderTarget(1, 1, {
-      depthBuffer: false,
-      ...(measured ? { type: HalfFloatType } : {}),
-    });
+  const sheet = new PlaneGeometry(2, 2);
   const veil = (behind: boolean): Veil => {
-    const target = flat();
-    const smooth = measured ? flat() : target;
+    const target = new WebGLRenderTarget(1, 1, { depthBuffer: false });
     const mesh = new Mesh(
       sheet,
       new ShaderMaterial({
         vertexShader: MIST_VERTEX,
         fragmentShader: MIST_FRAGMENT,
-        defines: { ...(measured ? { MEASURED: "" } : {}), ...(behind ? { BEHIND: "" } : {}) },
+        defines: behind ? { BEHIND: "" } : {},
         uniforms: {
-          mist: { value: smooth.texture },
+          mist: { value: target.texture },
           frame: { value: frame },
           grid: { value: grid },
           lens: { value: lens },
@@ -620,11 +651,10 @@ export function createMist(renderer: WebGLRenderer, measured: boolean): Mist {
       }),
     );
     mesh.frustumCulled = false;
-    return { target, smooth, mesh };
+    return { target, mesh };
   };
   const ahead = veil(false);
   const behind = veil(true);
-  const pressing = passOf(PRESSED_FRAGMENT, { from: { value: null } });
   return {
     ahead,
     behind,
@@ -637,17 +667,9 @@ export function createMist(renderer: WebGLRenderer, measured: boolean): Mist {
     fit(width, height, texel) {
       const wide = Math.max(1, Math.ceil(width / texel));
       const high = Math.max(1, Math.ceil(height / texel));
-      for (const { target, smooth } of [ahead, behind]) {
-        target.setSize(wide, high);
-        smooth.setSize(wide, high);
-      }
+      ahead.target.setSize(wide, high);
+      behind.target.setSize(wide, high);
       grid.set(wide, high);
-    },
-    press({ target, smooth }) {
-      if (smooth !== target) {
-        pressing.uniforms.from.value = target.texture;
-        print(pressing, smooth);
-      }
     },
   };
 }

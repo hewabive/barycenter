@@ -1,4 +1,5 @@
 const TEXELS = [2, 3];
+export const FINEST = TEXELS[0];
 const LATE_GAP = 22;
 const COUNTED = 12;
 const PAUSE = 250;
