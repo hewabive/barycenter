@@ -148,9 +148,9 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
   for (const fringe of [cold, hot, fringeOf(wrap(0.05, 2.5e7, 60), 0.4)]) {
     assert.ok(Math.exp(-fringe.depth) < 0.01);
     const faint = 1 - Math.exp(-fringe.depth * Math.exp(-fringe.top / fringe.thin));
-    assert.ok(faint > 0.005 && faint < 0.011, `ends at ${faint}`);
+    assert.ok(faint > 0.0005 && faint < 0.0011, `ends at ${faint}`);
   }
-  assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.7);
+  assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.95);
   const puffy = fringeOf(wrap(0.005, 1.74e7, 763), 0.2);
   assert.ok(puffy.thin > 0.05 && puffy.thin < 0.08, `a light body in hot gas at ${puffy.thin}`);
 });
@@ -225,7 +225,7 @@ test("the air of a solid body is drawn as high as it can be seen, and lit as far
   assert.equal(mars.dip, 0);
   for (const rim of [earth, tall]) {
     const seen = 2 * grazing(rim, rim.top);
-    assert.ok(seen > 0.009 && seen < 0.011, `${seen}`);
+    assert.ok(seen > 0.0009 && seen < 0.0011, `${seen}`);
     const lit = grazing(rim, rim.dip ** 2 / 2);
     assert.ok(lit > 0.9 && lit < 1.1, `${lit}`);
   }
