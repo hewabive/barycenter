@@ -2320,7 +2320,7 @@ export function shaped(
       held: trim(node.held),
       ...talliedOf({
         gases: climate.gases,
-        light: at.host,
+        light: at.host + at.lent,
         hue: node.hue,
         weathered: read.carbon?.weathered ?? null,
         breath: read.breath,

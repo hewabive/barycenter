@@ -33,7 +33,6 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import * as Real from "../src/real.ts";
-import { starlightAt } from "../src/record.ts";
 import { sectionOf } from "../src/section.ts";
 import {
   type Beneath,
@@ -52,7 +51,6 @@ import {
   upperAirOf,
   warmedGround,
 } from "../src/steam.ts";
-import { recordFor } from "../src/system.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
 import { examplesOf, todosOn } from "./examples.ts";
@@ -759,7 +757,7 @@ test("an icy world its giant star boils keeps its deep water cold", async (t) =>
     boiledLate.map(({ label }) => label),
     BOILED_LATE,
   );
-  for (const { seed, name, body, system, moments, label } of boiledLate) {
+  for (const { seed, name, body, moments, label } of boiledLate) {
     await t.test(label, { todo: boiledLateOf(label) }, () => {
       const [boiled, steaming, frozen] = moments;
       const oltulAt = (age: number) => {
@@ -777,8 +775,6 @@ test("an icy world its giant star boils keeps its deep water cold", async (t) =>
         assert.ok(cold, `${kind} at ${age / GIGAYEAR}`);
       }
       const { physics } = body;
-      const record = recordFor(system, name);
-      assert.ok(record !== null);
       const past = physics.vent?.past ?? [];
       const steamOf = ({ air, gases }: Surface) => (gases?.[GASES.indexOf("water")] ?? 0) * air;
       const dry = 1 - physics.ice;
@@ -795,9 +791,9 @@ test("an icy world its giant star boils keeps its deep water cold", async (t) =>
           at === first
             ? footOf(steam, Math.max(before.heat, LYING_HEAT))
             : footOf(steam, before.heat, steamOf(before));
-        assert.ok(now.hue !== undefined);
+        assert.ok(now.light !== undefined && now.hue !== undefined);
         const lit = steamedGround(
-          starlightAt(record, now.since),
+          now.light,
           steamTipping(physics.mass, physics.radius, now.hue),
           steam,
         );

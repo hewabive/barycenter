@@ -18,6 +18,7 @@ import {
   YEAR,
   yearOf,
 } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import {
   changedAt,
@@ -95,6 +96,27 @@ test("a record gives the light of every lamp at a time", () => {
   for (const time of [1e7 * YEAR, GIGAYEAR, 4.6 * GIGAYEAR]) {
     const own = lightAt(shine(time).glow, ASTRONOMICAL_UNIT);
     assert.equal(starlightAt(record, time), own + lentAt(record, time));
+  }
+});
+
+test("each step of the past keeps the light of all the stars at the body, not of its own alone", () => {
+  const orbit = 1.5;
+  const lent = 700;
+  const { vent } = probeOf({
+    suns: 1,
+    age: 4 * GIGAYEAR,
+    orbit,
+    lent,
+    earths: 0.5,
+    water: 1e-3,
+    living: () => null,
+  });
+  const steps = (vent?.past ?? []).filter(({ since }) => since > 0.1 * GIGAYEAR);
+  assert.ok(steps.length > 10, `${steps.length} steps`);
+  for (const { since, light } of steps) {
+    const own = lightAt(lifeIn(SUN_MASS, 0, since).glow, orbit * ASTRONOMICAL_UNIT);
+    const told = `${light} W/m² at ${since / GIGAYEAR} billion years, ${own} of its own star`;
+    assert.ok(light !== undefined && Math.abs(light / (own + lent) - 1) < 1e-3, told);
   }
 });
 
