@@ -87,7 +87,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` fd1be48463381dd3 and `p
 | --- | --- | --- | --- | ---: | ---: | ---: |
 | E1 | Earth | ground | 278 to 298 K | 290 | 285 to 304 | 290 |
 | E2 | Earth | nitrogen | 0.3 to 2 bar | 0.974 | 0.69 to 1.48 | 0.837 |
-| E3 | Earth | carbon dioxide | 30 to 3000 ppm | 364 | 85.5 to 2240 | 393 |
+| E3 | Earth | carbon dioxide | 30 to 3000 ppm | 364 | 85.8 to 2240 | 393 |
 | E4 | Earth | outside | 0.3 to 3 oceans | 1.54 | 0.863 to 4.92 | 1.03 |
 | E5 | Earth | land | 0.1 to 0.5 share | 0.218 | 0 to 0.358 | 0.285 |
 | E6 | Earth | heat flow | 25 to 70 TW | 37.3 | 37.2 to 37.3 | 37.3 |

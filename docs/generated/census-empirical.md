@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 7e34f5f4f6a3ad19, by the rows of `packages/nature/census` ab2ba0ec32bd09e6: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 5aca78aeaeed650b, by the rows of `packages/nature/census` 64343237cef906b8: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -13,8 +13,8 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 7e34f5f4f6a3
 | `eyeball` | 0 | 82 `sea` | Those whose class is eyeball world. |
 | `sea-m` | 27 | 82 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
 | `sea-k` | 16 | 82 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
-| `sea-g` | 14 | 82 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
-| `sea-f` | 25 | 82 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `sea-g` | 13 | 82 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `sea-f` | 26 | 82 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
 | `sea-hotter` | 0 | 82 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `frozen-sea` | 17 | 9 646 `solid` | Solid bodies whose class is frozen sea world. |
 | `snowball` | 135 | 9 646 `solid` | Solid bodies whose class is snowball world. |
@@ -43,8 +43,8 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 7e34f5f4f6a3
 | `oxygen-0.2-sea` | 7 | 134 `oxygen-0.2` | Those that are in `sea`. |
 | `methane-1` | 311 | 9 646 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 297 | 9 646 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
-| `dioxide-0.1` | 455 | 9 646 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
-| `capped` | 123 | 9 646 `solid` | Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks. |
+| `dioxide-0.1` | 459 | 9 646 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
+| `capped` | 125 | 9 646 `solid` | Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks. |
 | `thin` | 8 383 | 9 646 `solid` | Solid bodies under less than 10 mbar of air. |
 | `thin-100m` | 3 602 | 8 383 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
 | `thin-100m-iced` | 3 530 | 3 602 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
@@ -73,7 +73,7 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 7e34f5f4f6a3
 | `living-hotter` | 0 | 91 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `living-methane-10` | 73 | 91 `living` | Those holding more than 10 in a million of methane by mole. |
 | `living-methane-100` | 69 | 91 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
-| `living-haze-due` | 35 | 91 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
+| `living-haze-due` | 34 | 91 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
 | `living-oxygen` | 0 | 91 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
 | `living-oxygenic` | 8 | 91 `living` | Those whose life makes oxygen at their age. |
 | `living-oxygenic-risen` | 0 | 8 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
@@ -204,34 +204,37 @@ Tracks: the planets in gas under 0.3 Jupiters, whose heat from inside is read fr
 | lighter than its lightest | 0 |
 | next to a share of gas at which the full track finds no width | 548 |
 
-Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance in what they rest on while they were laid, at detail 1. A result taken from a store carries the solvers that missed in it, so a system counts once however often it reads one. The count is a record: no answer reads it.
+Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance, `rounds` without coming back to a round it had, in what they rest on while they were laid, at detail 1. The row `number` is no solver: it counts the systems in which a value that is not a number was read, and stays 0. A result taken from a store carries the solvers that missed in it, so a system counts once however often it reads one. The count is a record: no answer reads it.
 
 | Solver | detail 1, 1 500 systems |
 | --- | ---: |
-| `rounds` | 96 |
+| `rounds` | 48 |
 | `laying` | 0 |
 | `leaving` | 0 |
-| `width` | 20 |
+| `width` | 1 |
 | `walk-width` | 0 |
 | `crossing` | 0 |
-| `event` | 11 |
-| `settle` | 80 |
+| `event` | 12 |
+| `settle` | 79 |
 | `sending` | 0 |
 | `root` | 0 |
-| `relax` | 3 |
+| `relax` | 2 |
 | `stirring` | 0 |
 | `sharing` | 2 |
-| `cold-trap` | 269 |
-| `rime` | 228 |
-| `rise` | 81 |
+| `cold-trap` | 266 |
+| `rime` | 226 |
+| `rise` | 79 |
 | `reach` | 0 |
 | `loss-heat` | 41 |
 | `orbit` | 0 |
 | `vapor-heat` | 0 |
-| `frost` | 3 |
+| `frost` | 2 |
 | `peak` | 0 |
 | `ice-sending` | 6 |
 | `shooting` | 0 |
 | `filling` | 0 |
-| `escape` | 120 |
-| `fled-share` | 1 |
+| `escape` | 0 |
+| `fled-share` | 0 |
+| `fled-nitrogen` | 0 |
+| `nights` | 0 |
+| `number` | 0 |
