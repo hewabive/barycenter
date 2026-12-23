@@ -851,6 +851,61 @@ test("a body read over its magma ocean is steam, whatever the last bit of the li
   assert.ok(reads.some(({ physics }) => back(physics) < physics.light));
 });
 
+const steamOf = ({ air, gases }: Surface) => (gases?.[GASES.indexOf("water")] ?? 0) * air;
+
+function columnOf(physics: Physics, steps: Surface[]): { gained: number; given: number } {
+  const dry = 1 - physics.ice;
+  const shares = { iron: physics.iron / dry, rock: physics.rock / dry, ice: 0, gas: 0 };
+  const face = 4 * Math.PI * radiusOf(physics.mass * dry, shares) ** 2;
+  let gained = 0;
+  let given = 0;
+  for (let at = 1; at < steps.length; at++) {
+    const [before, now] = [steps[at - 1], steps[at]];
+    const steam = steamOf(now);
+    const from = footOf(steam, before.heat, steamOf(before));
+    const heat = (waterHeld(steam, now.heat) - waterHeld(steam, from)) / steam;
+    gained += (heat * now.water) / face;
+    given += (now.flow ?? 0) * (now.since - before.since);
+  }
+  return { gained, given };
+}
+
+const boiledLate = (age: number, detail: number) =>
+  probeOf({
+    suns: 2.5,
+    age: age * GIGAYEAR,
+    orbit: 24,
+    earths: 0.1,
+    water: 0.3,
+    marked: true,
+    living: () => null,
+    detail,
+  });
+
+test("deep water under steam keeps the same share of what its rock gives however finely its past is cut, within a tenth", () => {
+  const kept = [1, 2, 4, 8].map((detail) => {
+    const physics = boiledLate(0.9, detail);
+    const steps = (physics.vent?.past ?? []).filter(
+      (step) => step.since > 0.5 * GIGAYEAR && steamOf(step) > 1e4 * BAR,
+    );
+    assert.ok(steps.length > 8 * detail, `${steps.length} steps at detail ${detail}`);
+    const { gained, given } = columnOf(physics, steps);
+    return gained / given;
+  });
+  assert.ok(Math.min(...kept) > 0.9 * Math.max(...kept), `${kept}`);
+});
+
+test("deep water keeps one past read at two ages while the steam lies over it", () => {
+  for (const detail of [1, 8]) {
+    const [early, late] = [0.7045, 0.7085].map(
+      (age) => boiledLate(age, detail).vent?.past.slice(0, -1) ?? [],
+    );
+    const steamed = early.filter((step) => steamOf(step) > 1e4 * BAR);
+    assert.ok(steamed.length > 5 * detail, `${steamed.length} steps at detail ${detail}`);
+    assert.deepEqual(late.slice(0, early.length), early);
+  }
+});
+
 test("the water of a world that ran away after it froze warms by what its rock gives", {
   todo: "Zeliis of seed 1022 round Hashan, 2.65 Suns, and Rives of seed 1726 round Norais, 2.42 Suns, steam worlds of 0.33 and 0.46 Earths, each ran away after its last sea and over more than 4 steps after gained heat in its water within 0.85 to 1.15 of what its rock gave, the first step under 700 K; after the bound of #100 at birth Zeliis is not made and Rives, 0.13 Earths, keeps no sea in its past: issue #437, verify.md",
 }, () => {
@@ -862,23 +917,10 @@ test("the water of a world that ran away after it froze warms by what its rock g
     assert.ok(body);
     const { physics } = body;
     const past = physics.vent?.past ?? [];
-    const steamOf = ({ air, gases }: Surface) => (gases?.[GASES.indexOf("water")] ?? 0) * air;
-    const dry = 1 - physics.ice;
-    const shares = { iron: physics.iron / dry, rock: physics.rock / dry, ice: 0, gas: 0 };
-    const face = 4 * Math.PI * radiusOf(physics.mass * dry, shares) ** 2;
     const since = past.findLastIndex(({ sea }) => sea);
     const steps = past.slice(since + 1, -1);
     assert.ok(steps.length > 4, `${name} ${steps.length}`);
-    let gained = 0;
-    let given = 0;
-    for (let at = 1; at < steps.length; at++) {
-      const [before, now] = [steps[at - 1], steps[at]];
-      const steam = steamOf(now);
-      const from = footOf(steam, before.heat, steamOf(before));
-      const heat = (waterHeld(steam, now.heat) - waterHeld(steam, from)) / steam;
-      gained += (heat * now.water) / face;
-      given += (now.flow ?? 0) * (now.since - before.since);
-    }
+    const { gained, given } = columnOf(physics, steps);
     assert.ok(gained > 0.85 * given && gained < 1.15 * given, `${name} ${gained} of ${given}`);
     assert.ok(steps[0].heat < 700, `${name} ${steps[0].heat}`);
   }
