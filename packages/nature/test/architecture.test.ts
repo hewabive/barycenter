@@ -29,8 +29,6 @@ import {
   groundsOf,
   HILL_APART,
   HOT_DAYS,
-  hillDeficitOf,
-  hillStable,
   hostShareOf,
   type Inner,
   IRON_CLASSES,
@@ -44,13 +42,13 @@ import {
   type Orbiting,
   overlapOf,
   PERIOD_SPAN,
-  pairDeficitOf,
   resonantOf,
   retainedOf,
   SILICATE_LAW,
   shareOf,
   silicateOf,
   starFactorOf,
+  staysApart,
   suppressionOf,
   TRIES,
   WOLTHOFF_BELL,
@@ -72,6 +70,7 @@ import {
   SUN_MASS,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import { type Oval, stretchesOf } from "../src/secular.ts";
 import { shaped } from "../src/shaped.ts";
 import type { Site } from "../src/sites.ts";
 
@@ -260,38 +259,40 @@ test("a fixed seed gives fixed planets, and each zone its own", () => {
   );
 });
 
-test("Hill stability in the AMD form meets Petit and others 2018", () => {
+test("a pair stays apart until resonances overlap, as Petit and others 2017 give it, or orbits come within a mutual Hill radius", () => {
   const share = 1e-6;
-  const pairAt = (ratio: number) => [
-    { mass: (share / 2) * SUN_MASS, orbit: ratio * ASTRONOMICAL_UNIT },
-    { mass: (share / 2) * SUN_MASS, orbit: ASTRONOMICAL_UNIT },
+  const pairAt = (ratio: number, stretch: number): [Oval, Oval] => [
+    { mass: (share / 2) * SUN_MASS, orbit: ratio * ASTRONOMICAL_UNIT, stretch: 0 },
+    { mass: (share / 2) * SUN_MASS, orbit: ASTRONOMICAL_UNIT, stretch },
   ];
-  let [low, high] = [0.5, 1 - 1e-9];
-  for (let halving = 0; halving < 60; halving++) {
-    const ratio = (low + high) / 2;
-    const [inner, outer] = pairAt(ratio);
-    if (hillDeficitOf(inner, outer, SUN_MASS) > 0) {
-      low = ratio;
-    } else {
-      high = ratio;
+  const apartUntil = (heldAt: (at: number) => boolean) => {
+    let [low, high] = [0, 1];
+    for (let halving = 0; halving < 60; halving++) {
+      const at = (low + high) / 2;
+      [low, high] = heldAt(at) ? [at, high] : [low, at];
     }
+    return low;
+  };
+  const round = apartUntil((ratio) => staysApart(...pairAt(ratio, 0), SUN_MASS));
+  within((1 - round) / share ** (2 / 7), [1.42, 1.5], "the round spacing of their eq. 77");
+  const giant = (stretch: number): Oval => ({
+    mass: 300 * EARTH_MASS,
+    orbit: 2 * ASTRONOMICAL_UNIT,
+    stretch,
+  });
+  const inner: Oval = { mass: EARTH_MASS, orbit: 0.3 * ASTRONOMICAL_UNIT, stretch: 0 };
+  const most = apartUntil((stretch) => staysApart(inner, giant(stretch), SUN_MASS));
+  const [reached, kept] = stretchesOf(inner, giant(most));
+  const hill = Math.cbrt((301 * EARTH_MASS) / SUN_MASS / 3) * ((0.3 + 2) / 2);
+  within(
+    (2 * (1 - kept) - 0.3 * (1 + reached)) / hill,
+    [1 - 1e-9, 1 + 1e-9],
+    "a mutual Hill radius between the orbits at their most stretched",
+  );
+  for (const stretch of [0, 0.9 * most, 1.1 * most]) {
+    assert.equal(staysApart(inner, giant(stretch), SUN_MASS), stretch < most);
+    assert.equal(staysApart(giant(stretch), inner, SUN_MASS), stretch < most);
   }
-  within(
-    (1 - low) / (2.4 * Math.cbrt(share)),
-    [0.97, 1.03],
-    "the circular spacing of their eq. 29",
-  );
-  const flat = { stretch: 0, lean: 0, node: 0 };
-  const inner: Orbiting = { mass: EARTH_MASS, orbit: 0.3 * ASTRONOMICAL_UNIT, ...flat };
-  const giant: Orbiting = { mass: 300 * EARTH_MASS, orbit: 2 * ASTRONOMICAL_UNIT, ...flat };
-  within(
-    pairDeficitOf(inner, { ...giant, stretch: 0.3 }) / (1 - Math.sqrt(1 - 0.09)),
-    [1 - 1e-12, 1 + 1e-12],
-    "the relative deficit of their eq. 23",
-  );
-  assert.ok(hillStable(inner, giant, SUN_MASS));
-  assert.ok(!hillStable(inner, { ...giant, stretch: 0.3 }, SUN_MASS));
-  assert.equal(hillStable(inner, giant, SUN_MASS), hillStable(giant, inner, SUN_MASS));
 });
 
 test("inner systems beside other bodies are drawn again until one passes, and counted", () => {
@@ -332,13 +333,13 @@ test("inner systems beside other bodies are drawn again until one passes, and co
     assert.ok(beside.some(({ rejected }) => rejected.nearest > 0));
     for (const { planets } of beside) {
       const outermost = planets.at(-1);
-      assert.ok(outermost === undefined || hillStable(outermost, other, SUN_MASS));
+      assert.ok(outermost === undefined || staysApart(outermost, other, SUN_MASS));
     }
   }
   const inside = Array.from({ length: 400 }, (_, world) => innerAmongOf(star, [hot], world, 0));
   assert.ok(inside.some(({ rejected }) => rejected.inside > 0));
   assert.ok(
-    inside.every(({ planets }) => planets.every((planet) => hillStable(planet, hot, SUN_MASS))),
+    inside.every(({ planets }) => planets.every((planet) => staysApart(planet, hot, SUN_MASS))),
   );
   assert.deepEqual(innerAmongOf(star, [near], 5, 0), innerAmongOf(star, [near], 5, 0));
   const full = { mass: 0.7 * SUN_MASS, heat: 4440, glow: 0.2 * SUN_GLOW };
@@ -356,7 +357,7 @@ test("inner systems beside other bodies are drawn again until one passes, and co
 test("an inner system is held beside other bodies by what its star has left of it", () => {
   const star = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW };
   const near: Orbiting = {
-    mass: 300 * EARTH_MASS,
+    mass: 3 * EARTH_MASS,
     orbit: 1.2 * ASTRONOMICAL_UNIT,
     stretch: 0.25,
     lean: 0,
@@ -366,21 +367,24 @@ test("an inner system is held beside other bodies by what its star has left of i
     planets.map((planet) => ({ ...planet, mass: 0.6 * planet.mass }));
   const held = (planets: Inner[]) => {
     const outermost = planets.at(-1);
-    return outermost === undefined || hillStable(outermost, near, SUN_MASS);
+    return outermost === undefined || staysApart(outermost, near, SUN_MASS);
   };
-  let again = 0;
+  let [again, sooner] = [0, 0];
   for (let world = 0; world < 400; world++) {
     const drawn = innerAmongOf(star, [near], world, 0);
     const left = innerAmongOf(star, [near], world, 0, Number.POSITIVE_INFINITY, leftOf);
     assert.ok(held(left.planets), `world ${world}`);
-    if (held(leftOf(drawn.planets))) {
+    if (left.rejected.nearest === drawn.rejected.nearest) {
       assert.deepEqual(left.planets, leftOf(drawn.planets));
+    } else if (held(leftOf(drawn.planets))) {
+      sooner += 1;
+      assert.ok(left.rejected.nearest < drawn.rejected.nearest, `world ${world}`);
     } else {
       again += 1;
       assert.ok(left.rejected.nearest > drawn.rejected.nearest, `world ${world}`);
     }
   }
-  assert.ok(again > 0);
+  assert.ok(again > 0 && sooner > 0, `${again} and ${sooner}`);
 });
 
 test("clusters rise round M dwarfs by the fitted law and hold below its least star", () => {
@@ -756,14 +760,14 @@ test("giants fall past 1.68 Suns as Wolthoff and others 2022, contested, and say
   );
 });
 
-test("neighbouring giants are Hill stable, drawn again from fixed streams, and counted", () => {
+test("neighbouring giants stay apart, drawn again from fixed streams, and counted", () => {
   const heavy = { mass: 2 * SUN_MASS, heat: 9000, glow: 16 * SUN_GLOW, iron: 0.3 };
   const draws = giantsFor(heavy, 4000);
   assert.ok(draws.some(({ giants }) => giants.length >= 3));
   assert.ok(draws.some(({ redrawn }) => redrawn > 0));
   for (const { giants } of draws) {
     for (const [at, outer] of giants.slice(1).entries()) {
-      assert.ok(hillStable(giants[at], outer, heavy.mass));
+      assert.ok(staysApart(giants[at], outer, heavy.mass));
     }
   }
   const again = giantsFor(heavy, 200);
@@ -787,7 +791,7 @@ test("the inner layer drawn under a mass leaves those planets out and tests only
   }
 });
 
-test("giants drawn beside other bodies are Hill stable with their neighbours among them", () => {
+test("giants drawn beside other bodies stay apart from their neighbours among them", () => {
   const star = { mass: 0.4 * SUN_MASS, heat: 3500, glow: 0.025 * SUN_GLOW };
   const others: Orbiting[] = [0.3, 0.6, 1.2, 2.4, 4.8].map((orbit) => ({
     mass: 0.3 * EARTH_MASS,
@@ -805,7 +809,7 @@ test("giants drawn beside other bodies are Hill stable with their neighbours amo
     for (const [at, outer] of all.slice(1).entries()) {
       const pair = [all[at], outer];
       if (pair.some((body) => giants.includes(body as Giant))) {
-        assert.ok(hillStable(all[at], outer, star.mass));
+        assert.ok(staysApart(all[at], outer, star.mass));
       }
     }
   }
@@ -1037,4 +1041,57 @@ test("free planets fill only what the planets thrown out and the bodies beyond 1
     assert.equal(own.length, wanted);
     assert.deepEqual(ownOf(filled), own.slice(filled.present[dex]));
   }
+});
+
+test("neighbours of the Solar System stay apart, and Neptune and Pluto by their resonance alone", () => {
+  const orbits: Record<string, Oval> = Object.fromEntries(
+    (
+      [
+        ["Mercury", 0.0553, 0.387, 0.206],
+        ["Venus", 0.815, 0.723, 0.007],
+        ["Earth", 1, 1, 0.017],
+        ["Mars", 0.107, 1.524, 0.093],
+        ["Vesta", 4.34e-5, 2.362, 0.089],
+        ["Ceres", 1.57e-4, 2.766, 0.079],
+        ["Hygiea", 1.4e-5, 3.14, 0.112],
+        ["Jupiter", 317.8, 5.203, 0.048],
+        ["Saturn", 95.2, 9.58, 0.054],
+        ["Uranus", 14.5, 19.2, 0.047],
+        ["Neptune", 17.15, 30.07, 0.009],
+        ["Pluto", 2.18e-3, 39.5, 0.249],
+        ["Quaoar", 2e-4, 43.7, 0.041],
+        ["Makemake", 5e-4, 45.4, 0.161],
+        ["Eris", 2.8e-3, 67.9, 0.437],
+      ] as const
+    ).map(([name, mass, orbit, stretch]) => [
+      name,
+      {
+        mass: mass * EARTH_MASS,
+        orbit: orbit * ASTRONOMICAL_UNIT,
+        stretch,
+      },
+    ]),
+  );
+  const pairs = [
+    ["Mercury", "Venus"],
+    ["Venus", "Earth"],
+    ["Earth", "Mars"],
+    ["Mars", "Vesta"],
+    ["Mars", "Ceres"],
+    ["Mars", "Hygiea"],
+    ["Mars", "Jupiter"],
+    ["Vesta", "Jupiter"],
+    ["Ceres", "Jupiter"],
+    ["Hygiea", "Jupiter"],
+    ["Jupiter", "Saturn"],
+    ["Saturn", "Uranus"],
+    ["Uranus", "Neptune"],
+    ["Neptune", "Quaoar"],
+    ["Neptune", "Makemake"],
+    ["Neptune", "Eris"],
+  ];
+  for (const [inner, outer] of pairs) {
+    assert.ok(staysApart(orbits[inner], orbits[outer], SUN_MASS), `${inner} and ${outer}`);
+  }
+  assert.ok(!staysApart(orbits.Neptune, orbits.Pluto, SUN_MASS));
 });

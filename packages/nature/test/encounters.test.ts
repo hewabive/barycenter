@@ -8,7 +8,6 @@ import {
   forcedOf,
   type Grown,
   keptOf,
-  laplaceOf,
   massOf,
   mergedId,
   type Planet,
@@ -28,6 +27,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
+import { laplaceOf } from "../src/secular.ts";
 import { RUNS } from "../src/solar.ts";
 
 const AU = ASTRONOMICAL_UNIT;

@@ -13,7 +13,7 @@ Tests: `packages/nature/test/architecture.test.ts`, `empirical.sweep.ts`; formin
 - Stars with a giant inside 2.5 AU pulling over 20 m/s (`JOHNSON_COUNT`) go as their mass to the power 1 and 10 to 1.2 times their iron (`JOHNSON_POWERS`; Johnson and others 2010, equation 1), the rate over the share of drawn giants so counted, laid as the layout lays them, over a Sun's (derived here).
 - Above 1.68 Suns the mass's factor falls as the bell of Wolthoff and others (2022, equation 6), spread 0.70 Suns (`WOLTHOFF_BELL`), joined at its peak, contested by Ghezzi and others (2018); carried outside 0.2 to 3 Suns and iron −0.5 to 0.55 (`GIANT_FIT`); S_bin thins it.
 - Stretches follow the Beta law of Kipping (2013), uncapped; no lean, which no read work gives; the node even.
-- The set is drawn again until all neighbours are Hill stable, other bodies given among them, up to 100 times (`TRIES`, as in [architecture](architecture.md)), else one giant fewer, all counted.
+- The set is drawn again until all neighbours keep their orbits by [pair-test](pair-test.md), other bodies given among them, up to 100 times (`TRIES`, as in [architecture](architecture.md)), else one giant fewer, all counted.
 
 ## Free planets
 

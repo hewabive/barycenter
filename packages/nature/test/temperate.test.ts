@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hillStable, type Orbiting, silicateOf } from "../src/architecture.ts";
+import { type Orbiting, silicateOf, staysApart } from "../src/architecture.ts";
 import { EARTH_MASS, EARTH_RADIUS, SUN_GLOW, SUN_MASS } from "../src/physics.ts";
 import {
   BRYSON_FIT,
@@ -174,7 +174,7 @@ test("a power is drawn by its inverse share", () => {
   assert.ok(Math.abs(integralOf(0.2, middle, -1.19) / integralOf(0.2, 2.2, -1.19) - 0.5) < 1e-12);
 });
 
-test("the draw keeps a stream of its own and stands Hill stable beside the bodies given", () => {
+test("the draw keeps a stream of its own and stays apart from the bodies given", () => {
   assert.deepEqual(temperateOf(SUN_LIKE, [], 7, 0), temperateOf(SUN_LIKE, [], 7, 0));
   assert.notDeepEqual(temperateOf(SUN_LIKE, [], 7, 0), temperateOf(SUN_LIKE, [], 7, 1));
   const giant: Orbiting = {
@@ -189,7 +189,7 @@ test("the draw keeps a stream of its own and stands Hill stable beside the bodie
     const draw = temperateOf(SUN_LIKE, [giant], world, 0);
     beside += draw.refused.beside;
     for (const planet of draw.planets) {
-      assert.ok(hillStable(planet, giant, SUN_MASS), `${world}`);
+      assert.ok(staysApart(planet, giant, SUN_MASS), `${world}`);
     }
   }
   assert.ok(beside > 0);

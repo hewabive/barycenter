@@ -1403,7 +1403,7 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     conditioned.length === 0
       ? []
       : [
-          `Inner systems drawn again for the other bodies: ${mean(rejections).toFixed(3)} candidates rejected a system on the mean, ${byTest[0]} by their own deficit, ${byTest[1]} by Hill stability against the innermost body beyond 300 days and ${byTest[2]} against a body inside them; ${Math.max(0, ...rejections)} at most; ${((100 * rejections.filter((count) => count > 0).length) / count).toFixed(1)} % of systems rejected one or more.`,
+          `Inner systems drawn again for the other bodies: ${mean(rejections).toFixed(3)} candidates rejected a system on the mean, ${byTest[0]} by their own deficit, ${byTest[1]} beside the innermost body beyond 300 days and ${byTest[2]} beside a body inside them; ${Math.max(0, ...rejections)} at most; ${((100 * rejections.filter((count) => count > 0).length) / count).toFixed(1)} % of systems rejected one or more.`,
           `Systems left with no inner planets by the test, the first candidate having some: ${conditioned.filter(({ emptied }) => emptied).length} of ${count}, ${conditioned.filter(({ exhausted }) => exhausted).length} of them when every candidate failed.`,
         ];
   const drawnGiants = conditioned.flatMap(({ giants }) => (giants === undefined ? [] : [giants]));
@@ -1411,7 +1411,7 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     drawnGiants.length === 0
       ? []
       : [
-          `Giants of the layer drawn again until each pair of neighbours is Hill stable: ${mean(drawnGiants.map(({ count: kept }) => kept)).toFixed(3)} giants a system at every orbit, ${(100 * (drawnGiants.filter(({ count: kept }) => kept >= 2).length / count)).toFixed(1)} % of systems with two or more; ${mean(drawnGiants.map(({ redrawn }) => redrawn)).toFixed(3)} sets rejected on the mean, ${mean(drawnGiants.map(({ crowded }) => crowded)).toFixed(3)} of them by another body, ${Math.max(0, ...drawnGiants.map(({ redrawn }) => redrawn))} at most; ${drawnGiants.filter(({ lowered }) => lowered > 0).length} systems lowered by a giant or more when no set passed.`,
+          `Giants of the layer drawn again until neighbours keep their orbits beside each other: ${mean(drawnGiants.map(({ count: kept }) => kept)).toFixed(3)} giants a system at every orbit, ${(100 * (drawnGiants.filter(({ count: kept }) => kept >= 2).length / count)).toFixed(1)} % of systems with two or more; ${mean(drawnGiants.map(({ redrawn }) => redrawn)).toFixed(3)} sets rejected on the mean, ${mean(drawnGiants.map(({ crowded }) => crowded)).toFixed(3)} of them by another body, ${Math.max(0, ...drawnGiants.map(({ redrawn }) => redrawn))} at most; ${drawnGiants.filter(({ lowered }) => lowered > 0).length} systems lowered by a giant or more when no set passed.`,
         ];
   const freed = found.filter(({ free }) => free !== undefined);
   const freeLines = (() => {

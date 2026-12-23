@@ -4,9 +4,9 @@ import {
   apartOf,
   GIANT_MASSES,
   HILL_APART,
-  hillStable,
   innerEdgeOf,
   overlapOf,
+  staysApart,
 } from "../src/architecture.ts";
 import { GROWN_MOST } from "../src/disks.ts";
 import { BROWN_LEAST, jacobiOf, standingsOf, starborn, type Zoned, zonesOf } from "../src/index.ts";
@@ -29,13 +29,6 @@ const kindOf = (body: Body, host: Body, zones: Zoned[]) => {
   const inside = body.physics.orbit <= innerEdgeOf(host.physics.mass);
   return small && inside ? "inner" : small ? "ladder" : "giant";
 };
-
-const laidOf = ({ physics }: Body) => ({
-  ...physics,
-  mass: physics.mass + physics.lost,
-  lean: 0,
-  node: 0,
-});
 
 const outsideBand = (lean: number) => lean < LEAN[0] + 1e-3 || lean > LEAN[1] - 1e-3;
 
@@ -94,7 +87,7 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
           const star = host.physics.mass;
           if (pair[0] !== pair[1] && pair.some(drawn)) {
             tested += 1;
-            const stable = hillStable(laidOf(inner), laidOf(body), star);
+            const stable = staysApart(inner.physics, body.physics, star);
             assert.ok(stable, `${label} beside ${inner.name}`);
           }
           if (pair[0] === "inner" && pair[1] === "inner") {

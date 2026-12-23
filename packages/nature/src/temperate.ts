@@ -2,7 +2,6 @@ import {
   type Centre,
   criticalOf,
   deficitOf,
-  hillStable,
   mixedOf,
   type Orbiting,
   type Paced,
@@ -10,6 +9,7 @@ import {
   SILICATE_LAW,
   silicateOf,
   spaced,
+  staysApart,
   stretchedOf,
   suppressionOf,
   TRIES,
@@ -157,7 +157,7 @@ function refusalOf<T extends Orbiting>(
   if (planets.length > 1 && !(deficitOf(planets) <= critical)) {
     return "own";
   }
-  return planets.every((planet) => others.every((other) => hillStable(planet, other, star)))
+  return planets.every((planet) => others.every((other) => staysApart(planet, other, star)))
     ? null
     : "beside";
 }

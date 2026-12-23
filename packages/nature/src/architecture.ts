@@ -11,6 +11,7 @@ import {
 import { kippingStretch, touching } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
+import { type Oval, stretchesOf } from "./secular.ts";
 
 export const LAYER_SALT = 0x2b7e1516;
 export const SHARE_LINE = [0.9, 0.81, 0.88];
@@ -147,7 +148,7 @@ const NODES = 4;
 const COUNT = 1;
 const SET = 2;
 const ORBIT_STEPS = 512;
-const LEAN_HILL = Real.pow(3, 4 / 3);
+const WIDEST_RESONANCE = Real.pow(2, -2 / 3);
 
 export interface Inner {
   orbit: number;
@@ -539,13 +540,17 @@ function scaledOf(
   return null;
 }
 
+function resonantGapOf(ratio: number, share: number): number {
+  const room = 1 - ratio;
+  return (
+    (Real.pow(3, 4) * Real.pow(room, 5)) / (Real.pow(2, 9) * OVERLAP_REACH * share) -
+    (32 * OVERLAP_REACH * share) / (9 * Real.pow(room, 2))
+  );
+}
+
 export function resonantOf(inner: Paced, outer: Paced, star: number): number {
   const ratio = Real.pow(inner.period / outer.period, 2 / 3);
-  const reach = (inner.mass + outer.mass) / star;
-  const room = 1 - ratio;
-  const gap =
-    (Real.pow(3, 4) * Real.pow(room, 5)) / (Real.pow(2, 9) * OVERLAP_REACH * reach) -
-    (32 * OVERLAP_REACH * reach) / (9 * Real.pow(room, 2));
+  const gap = resonantGapOf(ratio, (inner.mass + outer.mass) / star);
   const weight = (inner.mass / outer.mass) * Math.sqrt(ratio);
   return ratio < overlapOf(inner, outer, star) ? (Real.pow(gap, 2) * weight) / (2 + 2 * weight) : 0;
 }
@@ -706,40 +711,14 @@ export function stretchedOf(
   };
 }
 
-function momentumOf({ mass, orbit, stretch, lean, node }: Orbiting): number[] {
-  const size = mass * Math.sqrt(orbit * (1 - Real.pow(stretch, 2)));
-  return [
-    size * Real.sin(lean) * Real.sin(node),
-    -size * Real.sin(lean) * Real.cos(node),
-    size * Real.cos(lean),
-  ];
-}
-
-export function pairDeficitOf(inner: Orbiting, outer: Orbiting): number {
-  const [one, two] = [momentumOf(inner), momentumOf(outer)];
-  const whole = Real.hypot(one[0] + two[0], one[1] + two[1], one[2] + two[2]);
-  return (circularOf(inner) + circularOf(outer) - whole) / circularOf(outer);
-}
-
-export function hillDeficitOf(
-  inner: Pick<Orbiting, "mass" | "orbit">,
-  outer: Pick<Orbiting, "mass" | "orbit">,
-  star: number,
-): number {
-  const ratio = inner.orbit / outer.orbit;
-  const weight = inner.mass / outer.mass;
-  const share = (inner.mass + outer.mass) / star;
-  const lift = 1 + (LEAN_HILL * Real.pow(share, 2 / 3) * weight) / Real.pow(1 + weight, 2);
-  return (
-    weight * Math.sqrt(ratio) +
-    1 -
-    Real.pow(1 + weight, 1.5) * Math.sqrt((ratio / (weight + ratio)) * lift)
-  );
-}
-
-export function hillStable(one: Orbiting, two: Orbiting, star: number): boolean {
+export function staysApart(one: Oval, two: Oval, star: number): boolean {
   const [inner, outer] = one.orbit <= two.orbit ? [one, two] : [two, one];
-  return pairDeficitOf(inner, outer) < hillDeficitOf(inner, outer, star);
+  const ratio = inner.orbit / outer.orbit;
+  const share = (inner.mass + outer.mass) / star;
+  const [first, second] = stretchesOf(inner, outer);
+  const hill = Real.cbrt(share / 3) * ((1 + ratio) / 2);
+  const overlaps = ratio > WIDEST_RESONANCE && first + second >= resonantGapOf(ratio, share);
+  return ratio * (1 + first) + hill < 1 - second && !overlaps;
 }
 
 function rejectionOf(
@@ -758,11 +737,11 @@ function rejectionOf(
   }
   const outermost = left.at(-1);
   const nearest = others.find(({ orbit }) => orbit > edge);
-  if (outermost !== undefined && nearest !== undefined && !hillStable(outermost, nearest, star)) {
+  if (outermost !== undefined && nearest !== undefined && !staysApart(outermost, nearest, star)) {
     return "nearest";
   }
   const inside = others.filter(({ orbit }) => orbit <= edge);
-  if (inside.some((other) => left.some((planet) => !hillStable(planet, other, star)))) {
+  if (inside.some((other) => left.some((planet) => !staysApart(planet, other, star)))) {
     return "inside";
   }
   return null;
@@ -956,7 +935,7 @@ function besideOf(giants: Giant[], others: Orbiting[], star: number): boolean {
   return all
     .slice(1)
     .every(
-      (outer, at) => outer.giant === all[at].giant || hillStable(all[at].body, outer.body, star),
+      (outer, at) => outer.giant === all[at].giant || staysApart(all[at].body, outer.body, star),
     );
 }
 
@@ -975,7 +954,7 @@ export function giantsOf(
   while (count > 0) {
     for (let tried = 0; tried < TRIES.giants; tried++, attempt++) {
       const giants = giantSetOf(seed, attempt, count, star, scale);
-      if (giants.slice(1).every((outer, at) => hillStable(giants[at], outer, star.mass))) {
+      if (giants.slice(1).every((outer, at) => staysApart(giants[at], outer, star.mass))) {
         if (besideOf(giants, others, star.mass)) {
           return { rate, giants, redrawn, crowded, lowered, grounds };
         }

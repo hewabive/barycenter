@@ -1,4 +1,4 @@
-import { apartOf, HILL_APART, hillStable, mixedOf, overlapOf } from "./architecture.ts";
+import { apartOf, HILL_APART, mixedOf, overlapOf, staysApart } from "./architecture.ts";
 import { type Anchor, arranged, measured, ranked } from "./arranged.ts";
 import { cloudOf, metalsOf } from "./cloud.ts";
 import { accompany, KIN_TIED, likely, NEST_ROOM, wideOf } from "./companions.ts";
@@ -454,8 +454,7 @@ function heldOf(inner: Seat, outer: Seat, star: number): boolean {
       Real.pow(one.period / two.period, 2 / 3) < overlapOf(one, two, star)
     );
   }
-  const orbiting = ({ mass, orbit, stretch }: Seat) => ({ mass, orbit, stretch, lean: 0, node: 0 });
-  return hillStable(orbiting(inner), orbiting(outer), star);
+  return staysApart(inner, outer, star);
 }
 
 function crowdedOf(inner: Row, outer: Row, born: number, now: number): boolean {

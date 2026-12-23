@@ -1,7 +1,7 @@
 # Cold planets of the empirical layout
 
 The cold planets the empirical layout draws from the mass-ratio function of Suzuki and others, with the test that holds them. The layout as a whole is in [layout](layout.md).
-Code: `packages/nature/src/cold.ts` (`coldOf`, `SUZUKI_FIT`, `COLD_LEAST`, `SNOW_PIVOT`, `COLD_APART`, `COLD_SALT`), `temperate.ts` (`lightWithin`, `rockyMassOf`), `architecture.ts` (`TRIES`, `hillStable`).
+Code: `packages/nature/src/cold.ts` (`coldOf`, `SUZUKI_FIT`, `COLD_LEAST`, `SNOW_PIVOT`, `COLD_APART`, `COLD_SALT`), `temperate.ts` (`lightWithin`, `rockyMassOf`), `architecture.ts` (`TRIES`, `staysApart`).
 Tests: `packages/nature/test/cold.test.ts`, `layouts.test.ts`; census `lenses-cold`, `lenses` (`census/targets.ts`).
 
 ## The cold planets of Suzuki and others
@@ -14,7 +14,7 @@ Tests: `packages/nature/test/cold.test.ts`, `layouts.test.ts`; census `lenses-co
 - Round a centre of 3900 to 6300 K the window of Bryson and others (2021) is cut from the span: the masses the silicate law gives 0.5 to 2.5 Earth radii, 0.10 to 27 Earths, at 0.2 to 2.2 times the light of the Earth. The mean leaves it out, and a planet drawn in it is drawn again from its own stream.
 - So the fits draw in spans apart, save the inner planets and the window between 202 and 300 days round a Sun (issue #224): `innerAmongOf` to 300 days under 30 Earths, the window round 3900 to 6300 K, `coldOf` from 300 days to s of 5 under 30 Earths outside the window, `giantsOf` from 30 Earths. Beyond 10 AU the bound planets under 30 Earths are those of Suzuki and others, to s of 5, and `freeOf` fills as free records what Sumi and others (2023) count there, free or bound, in each power of ten of mass beyond the bound bodies the zone holds ([architecture](architecture.md)).
 - A cold planet is born where it is drawn and made a body by `lotOf` of its mass at its orbit as a giant of the layer is, with the generator's own gas. Its stretch, lean and node are drawn as those of the window.
-- The set is drawn again, up to 100 times (`TRIES`; a numerical setting), until its neighbours lie apart as the inner planets must ([architecture](architecture.md)), its deficit is at most the critical one, and each of its planets is Hill stable with every body the zone keeps: the brown dwarf, the giants, the inner planets and the window's; else it draws one planet fewer, all counted. Each draw has a stream of its own (`COLD_SALT`), so no other draw of the zone moves.
+- The set is drawn again, up to 100 times (`TRIES`; a numerical setting), until its neighbours lie apart as the inner planets must ([architecture](architecture.md)), its deficit is at most the critical one, and each of its planets keeps its orbit beside every body the zone keeps ([pair-test](pair-test.md)): the brown dwarf, the giants, the inner planets and the window's; else it draws one planet fewer, all counted. Each draw has a stream of its own (`COLD_SALT`), so no other draw of the zone moves.
 
 ## How close is close enough
 

@@ -59,8 +59,7 @@ Tests: `packages/nature/test/architecture.test.ts`, `layouts.test.ts`, `empirica
 ## Beside other bodies
 
 - `innerAmongOf` draws whole candidates, without planets of a mass given or more, beside a zone's other bodies, the first from the stream of `innerOf`, each next from its own, and keeps the first that passes, none past 100 (`TRIES`; chosen: a numerical setting), rejections counted by test; an empty one passes.
-- The test holds each part stable alone, as in the Solar System (Laskar and Petit 2017, section 5.4.1; He and others 2020, section 4.4): its deficit at most the critical, its outermost planet Hill stable with the innermost body beyond 300 days, and every planet with each body inside. A pair is tested as laid, in the process layout once the star has taken its gas ([envelope-loss](envelope-loss.md)), as a lighter inner planet has a lower limit; what either loses later is not asked about.
-- Two bodies are Hill stable when the pair's deficit over the outer's round momentum is under the bound of Petit and others (2018, equation 30): sufficient, not necessary, falling with the inner's mass over the outer's, so a light planet passes a giant only on round or far orbits. It turns away a candidate round some three Suns in ten and can leave a zone with no inner planet; whether a test that also lets stable pairs pass changes the rows is not measured (issue #164).
+- The test holds each part stable alone, as in the Solar System (Laskar and Petit 2017, section 5.4.1; He and others 2020, section 4.4): its deficit at most the critical, its outermost planet apart from the innermost body beyond 300 days, and every planet from each body inside, by the rule of [pair-test](pair-test.md). A pair is tested as it is laid, in the process layout once the star has taken its gas ([envelope-loss](envelope-loss.md)).
 
 ## How close is close enough
 

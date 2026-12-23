@@ -5,6 +5,7 @@ import { radiusOf, wrapped } from "./interior.ts";
 import { EARTH_MASS, GRAVITY } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
+import { laplaceOf } from "./secular.ts";
 
 export interface Planet {
   id: number;
@@ -86,36 +87,11 @@ const HALVINGS = 80;
 const SETTLED = 1e-12;
 const HELD = 1e-9;
 const EVENTS_MOST = 400;
-const LAPLACE_POINTS = 512;
 const SWEEPS = 60;
 const MERGED = 1048576;
 const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4 };
 
 let sizes: Float64Array | undefined;
-let turns: { once: Float64Array; twice: Float64Array } | undefined;
-
-export function laplaceOf(ratio: number): [number, number] {
-  if (turns === undefined) {
-    const once = new Float64Array(LAPLACE_POINTS);
-    const twice = new Float64Array(LAPLACE_POINTS);
-    for (let step = 0; step < LAPLACE_POINTS; step++) {
-      const angle = (2 * Math.PI * step) / LAPLACE_POINTS;
-      once[step] = Real.cos(angle);
-      twice[step] = Real.cos(2 * angle);
-    }
-    turns = { once, twice };
-  }
-  const { once, twice } = turns;
-  const square = 1 + ratio * ratio;
-  let [first, second] = [0, 0];
-  for (let step = 0; step < LAPLACE_POINTS; step++) {
-    const base = square - 2 * ratio * once[step];
-    const weight = 1 / (base * Math.sqrt(base));
-    first += once[step] * weight;
-    second += twice[step] * weight;
-  }
-  return [(2 * first) / LAPLACE_POINTS, (2 * second) / LAPLACE_POINTS];
-}
 
 function pullOf(orbit: number, other: number): { own: number; forcing: number } {
   const ratio = Math.min(orbit / other, other / orbit);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hillStable, innerEdgeOf, type Orbiting } from "../src/architecture.ts";
+import { innerEdgeOf, type Orbiting, staysApart } from "../src/architecture.ts";
 import { type Cold, coldOf, coldRateOf, pivotOf } from "../src/cold.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, SUN_GLOW, SUN_MASS } from "../src/physics.ts";
 import { lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
@@ -208,7 +208,7 @@ test("a cold planet lies beyond 300 days, within a separation of 5, under 30 Ear
   }
 });
 
-test("the draw keeps a stream of its own and stands Hill stable beside the bodies given", () => {
+test("the draw keeps a stream of its own and stays apart from the bodies given", () => {
   assert.deepEqual(coldOf(DWARF, [], 7, 0), coldOf(DWARF, [], 7, 0));
   assert.notDeepEqual(coldOf(DWARF, [], 7, 0), coldOf(DWARF, [], 7, 1));
   const giant: Orbiting = {
@@ -223,7 +223,7 @@ test("the draw keeps a stream of its own and stands Hill stable beside the bodie
     const draw = coldOf(DWARF, [giant], world, 0);
     beside += draw.refused.beside;
     for (const planet of draw.planets) {
-      assert.ok(hillStable(planet, giant, DWARF.mass), `${world}`);
+      assert.ok(staysApart(planet, giant, DWARF.mass), `${world}`);
     }
   }
   assert.ok(beside > 0);

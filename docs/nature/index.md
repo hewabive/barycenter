@@ -46,7 +46,8 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [planes](planes.md): planes, leans of planets and stars, Kozai and Lidov
 - [targets](targets.md): the targets of issue #33 for giants, cold and thrown-out planets, when a target holds
 - [small-targets](small-targets.md): the targets for small planets, disks, the habitable zone and companions
-- [architecture](architecture.md): a star's inner small planets drawn from the fit to Kepler's, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing ([giant-fits](giant-fits.md)), carried to M dwarfs, A stars, iron and companions
+- [architecture](architecture.md): a star's inner small planets from the fit to Kepler's, their envelopes and loss, its giants by radial velocity and free planets by microlensing ([giant-fits](giant-fits.md)), carried to other stars
+- [pair-test](pair-test.md): whether two bodies keep their orbits
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit
 - [composition](composition.md): the share of gas and its loss, iron and water gathered
