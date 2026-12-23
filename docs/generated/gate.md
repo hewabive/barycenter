@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 984f0b6ec04ce58f and `packages/nature/gate/rows.ts` 487aaeabd78d9d7a, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` b6b10bf325739a7a and `packages/nature/gate/rows.ts` 487aaeabd78d9d7a, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -149,7 +149,7 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Kenox 2.35 | ice world | 234 | 0.0000327 | 0 | 0 | 0 | 0.0000327 | 0 | 1 | 0 |  |
 | Kenox 2.369 | steam world | 809.1 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Kenox 2.38 | steam world | 810 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
-| Norath | sea world | 268.2 | 0.0721 | 0.0379 | 0.0267 | 0 | 0.0072 | 0.404 | 0.342 | 0.0000217 |  |
+| Norath | sea world | 269.6 | 0.08 | 0.0387 | 0.0329 | 0 | 0.00805 | 0.415 | 0.333 | 0.000024 |  |
 | Norath 0.98 | steam world | 1235 | 81.7 | 0.0289 | 3.24 | 0 | 78.5 | 0 | 0 | 0.00039 |  |
 | Norath 1.1 | steam world | 1325 | 78.2 | 0.0303 | 3.92 | 1.22 | 73 | 0 | 0 | 0 |  |
 | Norath 1.15 | steam world | 1422 | 74.1 | 0.0306 | 4.64 | 0 | 69.4 | 0 | 0 | 0 |  |
@@ -158,12 +158,12 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Moliis | steam world | 1939 | 16500 | 1.03 | 0.011 | 4510 | 12000 | 0 | 0 | 0 |  |
 | Nomion | steam world | 1991 | 53200 | 0.941 | 0.00425 | 8440 | 44800 | 0 | 0 | 0 |  |
 | Vivem | steam world | 1748 | 12300 | 0.243 | 0.00435 | 3770 | 8510 | 0 | 0 | 0 |  |
-| Elves | ocean world | 354.7 | 6.88 | 2.83 | 3.27 | 0.192 | 0.597 | 1 | 0 | 0 |  |
+| Elves | ocean world | 378.9 | 15.6 | 3.11 | 10.9 | 0.000411 | 1.57 | 1 | 0 | 0 |  |
 | Hashal | oxygen world | 2261 | 163000 | 16.5 | 1500 | 105000 | 57200 | 0 | 0 | 0 |  |
-| Rimith | eyeball world | 266.7 | 2.23 | 0.998 | 1.22 | 0.000117 | 0.00763 | 0.326 | 0.674 | 0 |  |
+| Rimith | eyeball world | 235.5 | 1.49 | 0.923 | 0.564 | 0.000381 | 0.000984 | 0.139 | 0.861 | 0 |  |
 | Nomir | snowball world | 122.5 | 2.11 | 2.11 | 0 | 0 | 0 | 0 | 1 | 0.00378 |  |
 | Hadoon | snowball world | 176.9 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
-| Suis | living world | 333.9 | 5.62 | 0.0393 | 5.27 | 0 | 0.308 | 1 | 0 | 0.00221 |  |
+| Suis | snowball world | 245.2 | 2 | 0.00152 | 2 | 0 | 0.00159 | 0 | 1 | 0.000392 |  |
 | Arras | snowball world | 184.2 | 0.0000158 | 0 | 0 | 0 | 0.0000158 | 0 | 1 | 0 |  |
 
 ## made
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 8656838587b282fc4c91d10e6d433b5645d197c66c948ac9e8fc0b2d4c458096 |
-| with ages and stars | deff05e7b136b736ec930b10d2205a51e08576aea373119023d5b9f4055ae1b4 |
+| sketches | 71d7b55087827d0f8b07e8a02b5ead87f4ccf6ef81a5d4ce3430a86bd4ddd2d8 |
+| with ages and stars | 0962c7edae0fbb503dfbbe7556b32f30e46887d47d6b483dc5cef667b7340a28 |
 | solar runs | fd1be48463381dd3abbde211d35ac254f07111318dd8b1bfad37d15baef64758 |
