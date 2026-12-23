@@ -37,8 +37,6 @@ In `carbon.test.ts`, by the start of its test's name: "the Earth weathers": 6.5 
 
 In `carbon.test.ts`, "a body of half and of twice the Earth's surface": as warm, as wet and with as much melt on each square meter it weathers land, sea floor and carbonate, gives its stores back, sends phosphorus and iron, lays oxide, buries and keeps carbon aloft half and twice as much, to 10^-12.
 
-In `carbon.test.ts`, "nine small cold worlds whose sea opens" on a surface with no carbon left: the mean carbon of their rock at detail 2 and 4 within a fifth of detail 8 (chosen for play). One of them alone stands up to a third off at detail 2 (computed here).
-
 In `rain.test.ts`, "land weathers by its runoff": 6 to 6.3·10^12, e-folding 22 to 45 K.
 
 ## Known wrong

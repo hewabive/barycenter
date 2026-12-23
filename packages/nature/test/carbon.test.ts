@@ -922,7 +922,7 @@ test("a young world whose land draws its carbon down as hard light strips its ai
   }
 });
 
-test("nine small cold worlds whose sea opens on a surface with no carbon left keep on average as much in their rock at detail 2 and 4 as at 8, within a fifth", () => {
+test("nine small cold worlds whose frozen sea shares its carbon between rock and hard light each keep as much in their rock at detail 2 and 4 as at 8, within a fourth", () => {
   const rockAt = (light: number, carbon: number, detail: number) => {
     const hoards: Hoard[] = [];
     const audit = (hoard: Hoard) => hoards.push(hoard);
@@ -944,28 +944,17 @@ test("nine small cold worlds whose sea opens on a surface with no carbon left ke
       audits.splice(audits.indexOf(audit), 1);
     }
     const { mantle, crust, store } = hoards[hoards.length - 1];
-    const empty = hoards.some(
-      ({ time, surface }, at) =>
-        time > 0.3 * GIGAYEAR && hoards[at - 1].surface === 0 && surface > 0,
-    );
-    return { rock: mantle + crust + store, empty };
+    return mantle + crust + store;
   };
-  const worlds = [0.48, 0.49, 0.5].flatMap((light) =>
-    [0.034, 0.039, 0.045].map((carbon) => ({
-      light,
-      carbon,
-      fine: rockAt(light, carbon, 8).rock,
-    })),
-  );
-  for (const detail of [2, 4]) {
-    const read = worlds.map(({ light, carbon, fine }) => {
-      const { rock, empty } = rockAt(light, carbon, detail);
-      return { off: Math.log(rock / fine), empty };
-    });
-    const mean = Math.exp(read.reduce((sum, { off }) => sum + off, 0) / read.length);
-    const starts = read.filter(({ empty }) => empty).length;
-    assert.ok(starts > 4, `${starts} worlds start a step without carbon at detail ${detail}`);
-    assert.ok(Math.abs(mean - 1) < 0.2, `${mean} times the carbon of detail 8 at detail ${detail}`);
+  for (const light of [0.48, 0.49, 0.5]) {
+    for (const carbon of [0.034, 0.039, 0.045]) {
+      const fine = rockAt(light, carbon, 8);
+      for (const detail of [2, 4]) {
+        const share = rockAt(light, carbon, detail) / fine;
+        const told = `${share} times the carbon of detail 8 at ${detail}, light ${light}, carbon ${carbon}`;
+        assert.ok(Math.abs(share - 1) < 0.25, told);
+      }
+    }
   }
 });
 

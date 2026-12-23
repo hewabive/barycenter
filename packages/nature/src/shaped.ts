@@ -181,7 +181,7 @@ import {
 import { crossingOf, settledOf, type Tried } from "./settle.ts";
 import { type Site, turningAs } from "./sites.ts";
 import { bedOf, poleOf, skeletonSeedOf } from "./skeleton.ts";
-import { bracketedRoot, fixedPoint } from "./solve.ts";
+import { bracketedRoot, fixedPoint, missedAt } from "./solve.ts";
 import {
   hottest,
   ICE_LOST,
@@ -1513,14 +1513,33 @@ export function shaped(
       return { drawn, told: gone, gone: flownOf(amount, drawn * carried.span) };
     };
     let losses = 0;
+    const sharedWith = (amount: number) => {
+      let lost = losingWith(amount, flown);
+      if (shut === null) {
+        return lost;
+      }
+      const close = PARTED_AGREE * top;
+      const apart = () => {
+        const gap = lost.gone - lost.told;
+        return Math.abs(gap) <= close ? 0 : gap;
+      };
+      const answer = (told: number) => {
+        lost = losingWith(amount, told);
+        return apart();
+      };
+      bracketedRoot(answer, -close, top + close, PARTED_AGREE * close, "fled-share", {
+        start: lost.told,
+        known: apart(),
+        step: (told, over) => told + over,
+      });
+      if (apart() !== 0) {
+        missedAt("fled-share");
+        flown = lost.told;
+      }
+      return { ...lost, gone: flown };
+    };
     const losing = (amount: number) => {
-      const { drawn, gone } = fixedPoint(
-        losingWith(amount, flown),
-        (lost) => losingWith(amount, lost.gone),
-        ({ told, gone }) => shut === null || Math.abs(gone - told) <= PARTED_AGREE * top,
-        ROUNDS_MOST,
-        "rounds",
-      ).value;
+      const { drawn, gone } = sharedWith(amount);
       losses = drawn + gone / carried.span;
       return losses;
     };
