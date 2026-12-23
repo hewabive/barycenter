@@ -16,6 +16,7 @@ export interface Trap {
   sinking: Wash | null;
   laid: boolean | undefined;
   through: boolean;
+  left: number;
   bare: number | null;
 }
 

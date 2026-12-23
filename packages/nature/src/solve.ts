@@ -1,6 +1,7 @@
 export const SOLVERS = [
   "rounds",
   "laying",
+  "leaving",
   "width",
   "walk-width",
   "crossing",

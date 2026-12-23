@@ -7,16 +7,17 @@ import {
   condensesAt,
   EARTH_MASS,
   EARTH_RADIUS,
+  gravityOf,
   SUN_HEAT,
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
-import { GASES } from "../src/types.ts";
+import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { detailOf, nodesTo, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { frozenDioxide, leftUnderFrost, PICKS } from "./picks.ts";
+import { PICKS } from "./picks.ts";
 
 const SEED = 25;
 const MARS = { suns: 1, age: 4.567 * GIGAYEAR, light: 0.431, earths: 0.107, water: 1e-4 };
@@ -116,40 +117,22 @@ test("a step of the past falls where the light crosses the limit at which steam 
   assert.ok(nearest < 1e-3, `${nearest}`);
 });
 
-test("a frozen sea under more frozen carbon dioxide than its air holds leaves for its caps with that frost still lying, never opens again and ends alike at every detail", async (t) => {
-  for (const { seed, name, label } of examplesOf("seaLeftUnderFrost")) {
-    const ends = [1, 2, 4].map((detail) => {
-      const body = sketchSystem(seed, { ...PICKS.seaLeftUnderFrost.plan, detail }).bodies.find(
-        (each) => each.name === name,
-      );
-      assert.ok(body !== undefined, label);
-      return { detail, physics: body.physics };
-    });
-    for (const { detail, physics } of ends) {
-      await t.test(`${label} at detail ${detail}`, () => {
-        const past = physics.vent?.past ?? [];
-        const left = leftUnderFrost(physics);
-        assert.ok(left > 0, "its sea does not leave from under its frost");
-        const laid = past.slice(past.slice(0, left).findLastIndex((step) => !step.laid) + 1, left);
-        const frozen = laid.slice(laid.findIndex((step) => step.open === 0));
-        const opened = [...frozen, ...past.slice(left)].find((step) => step.open > 0);
-        assert.equal(opened, undefined, `open again at ${(opened?.since ?? 0) / GIGAYEAR}`);
-        const [before, after] = [frozenDioxide(past[left - 1]), frozenDioxide(past[left])];
-        assert.ok(after > 0.5 * before, `${after} of ${before} kg/m² still frozen`);
-      });
-    }
-    const [coarse, ...finer] = ends.map(({ physics }) => physics);
-    for (const fine of finer) {
-      const said = `${label}: ${classOf(coarse)} ${coarse.heat} K, ${classOf(fine)} ${fine.heat} K`;
-      assert.equal(classOf(fine), classOf(coarse), said);
-      assert.ok(Math.abs(fine.heat - coarse.heat) < 1, said);
-    }
-  }
-});
+const frozenDioxide = ({ stores }: Surface): number =>
+  stores.find(({ gas, phase }) => gas === "carbon dioxide" && phase === "ice")?.column ?? 0;
 
-test("the sea of a given cold world leaves for its caps from under frozen carbon dioxide, which neither goes into the air nor opens it as it leaves", () => {
-  for (const detail of [1, 2, 4]) {
-    const physics = probeOf({
+const leftUnderFrost = ({ mass, radius, vent }: Physics): number => {
+  const pull = gravityOf(mass, radius);
+  const past = vent?.past ?? [];
+  return past.findIndex(({ laid, ice, left }, at) => {
+    const before = past[at - 1];
+    const leaves = laid !== true || (left !== undefined && before?.left === undefined);
+    return leaves && ice > 0 && before?.laid === true && pull * frozenDioxide(before) > before.air;
+  });
+};
+
+test("the sea of a given cold world leaves for its caps from under frozen carbon dioxide, which neither goes into the air nor opens it as it leaves, and it ends alike at every detail", () => {
+  const ends = [1, 2, 4].map((detail) =>
+    probeOf({
       suns: 0.9,
       age: 2 * GIGAYEAR,
       light: 0.36,
@@ -160,14 +143,25 @@ test("the sea of a given cold world leaves for its caps from under frozen carbon
       turn: 13542,
       living: () => null,
       detail,
-    });
+    }),
+  );
+  for (const physics of ends) {
     const past = physics.vent?.past ?? [];
     const left = leftUnderFrost(physics);
-    assert.ok(left > 0, `its sea does not leave from under its frost at detail ${detail}`);
-    const [before, after] = [past[left - 1], past[left]];
-    const kept = frozenDioxide(after) / frozenDioxide(before);
-    const said = `${before.heat} to ${after.heat} K, ${kept} of its frost left, at detail ${detail}`;
-    assert.ok(after.open === 0 && after.heat < before.heat + 20 && kept > 0.25, said);
+    const read = `at detail ${detailOf(physics)}`;
+    assert.ok(left > 0, `its sea does not leave from under its frost ${read}`);
+    for (let at = left; at < past.length; at++) {
+      const [before, after] = [past[at - 1], past[at]];
+      const kept = frozenDioxide(after) / frozenDioxide(before);
+      const said = `${before.heat} to ${after.heat} K, ${kept} of its frost left, at ${after.since / GIGAYEAR} ${read}`;
+      assert.ok(after.open === 0 && after.heat < before.heat + 20 && kept > 0.25, said);
+    }
+  }
+  const [coarse, ...finer] = ends;
+  for (const fine of finer) {
+    const said = `${classOf(coarse)} ${coarse.heat} K, ${classOf(fine)} ${fine.heat} K`;
+    assert.equal(classOf(fine), classOf(coarse), said);
+    assert.ok(Math.abs(fine.heat - coarse.heat) < 1, said);
   }
 });
 

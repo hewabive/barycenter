@@ -8,6 +8,7 @@ import {
   decayOf,
   givenOf,
   keptInMelt,
+  overturnOf,
   platesOf,
   riseOf,
   SULFUR_EARTH,
@@ -37,6 +38,7 @@ import { createSystem } from "../src/stub.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
 import type { Physics, Surface } from "../src/types.ts";
 import { nodesTo } from "../src/water.ts";
+import { closingOf } from "../src/watercaps.ts";
 import { sketched } from "./systems.ts";
 
 const AGE = 4.567 * GIGAYEAR;
@@ -124,6 +126,19 @@ test("the Earth comes out with its heat, its rock, its core and its inner core",
   assert.ok(between(core.frozen, 0.3, 0.4), `frozen ${core.frozen}`);
   assert.ok(core.stirring > 0);
   assert.equal(warmth.melt, 0);
+});
+
+test("plates renew the ground of the Earth in the time its crust is sunk by, and that of a cold Mars in over ten times what 3 km of ice take to close", () => {
+  const beneath = warmthOf(earth(), null)?.beneath;
+  assert.ok(beneath);
+  const renewed = overturnOf(beneath, 288, 1e5) / (1e6 * YEAR);
+  assert.ok(between(renewed, 130, 190), `the Earth in ${renewed} million years`);
+  for (const age of [1, 2.5, 4.5]) {
+    const cold = warmthOf(mars(age * GIGAYEAR, 184), null);
+    assert.ok(cold?.beneath);
+    const [plates, ice] = [overturnOf(cold.beneath, 184, 0), closingOf(3000, 184, cold.flow)];
+    assert.ok(plates > 10 * ice, `${plates} and ${ice} s at ${age}`);
+  }
 });
 
 test("the core of the Earth is stirred through its life and freezes late", () => {

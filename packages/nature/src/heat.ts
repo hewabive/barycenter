@@ -321,11 +321,19 @@ export function subductedOf(mantle: number): number {
   return Math.min(1, Math.max(0, SUBDUCTED[0] + SUBDUCTED[1] * (EARTH_MANTLE - mantle)));
 }
 
-function wetsGround(surface: Pick<Surface, "flooded" | "through">): boolean {
-  return surface.flooded > 0 && surface.through !== true;
+function wetsGround(surface: Pick<Surface, "flooded" | "through" | "freezes">): boolean {
+  return surface.flooded > 0 && surface.through !== true && surface.freezes !== true;
 }
 
-export function platesOf(surface: Pick<Surface, "flooded" | "heat" | "through">): boolean {
+export function overturnOf({ rock, still, stir }: Beneath, ground: number, air: number): number {
+  const drop = Math.max(rockHeatAt(rock, air) - ground, 1e-3);
+  const lid = ROCK_CONDUCT / Math.max(still, stir * Real.cbrt(drop));
+  return Real.pow(lid, 2) / (UPWELLING * ROCK_SPREAD);
+}
+
+export function platesOf(
+  surface: Pick<Surface, "flooded" | "heat" | "through" | "freezes">,
+): boolean {
   return wetsGround(surface) && surface.heat < PLATES_HOTTEST;
 }
 

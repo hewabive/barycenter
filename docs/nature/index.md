@@ -94,9 +94,10 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [band-year](band-year.md): the year of a band, the coldest band
 - [band-heat](band-heat.md): heat between bands, air of steam, how close; [evidence](evidence/band-heat.md)
 - [held-bands](held-bands.md): bodies held by their star, their nights
-- [frost](frost.md): gas that lies on the ground, clathrate, carbon dioxide held in dry ground, its light, frost of a season
+- [frost](frost.md): gas that lies on the ground, clathrate, carbon dioxide in dry ground, its light, a season's frost
 - [caps](caps.md): caps and glaciers, their spread, seas of other gases, checks
 - [ice](ice.md): frozen sea, snow, ice without air, its colour; evidence with band-heat
+- [water-caps](water-caps.md): how a frozen sea leaves for caps and what comes back
 - [cloud-deck](cloud-deck.md): cloud under the star of a slow body
 - [rain](rain.md): rain, runoff and the classes of climate
 - [moons](moons.md): which are born, what they are made of, their first orbits
@@ -111,10 +112,10 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [spin-lock](spin-lock.md): one day per body, braking, resonances of spin, rounding
 - [life](life.md): when life begins, ends and comes back, the record a body keeps; [evidence](evidence/life.md)
 - [organic](organic.md): life without oxygen, the organic carbon of the crust; evidence with life
-- [oxygenic](oxygenic.md): oxygenic life, what it makes, what of it decays or is buried by the phosphorus that weathers, where the low state of oxygen ends; [evidence](evidence/oxygenic.md) and with life
+- [oxygenic](oxygenic.md): oxygenic life, what it makes, what of it decays or is buried by phosphorus, where low oxygen ends; [evidence](evidence/oxygenic.md) and with life
 - [phosphorus](phosphorus.md): the phosphorus land and sea floor send to the sea, where it is buried again, the iron oxide that takes it in an anoxic sea; evidence with life
-- [low-oxygen](low-oxygen.md): why a living Earth keeps the low state of oxygen, the clocks tried against it; evidence with life
-- [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given and its scores; [evidence](evidence/solar-system.md)
+- [low-oxygen](low-oxygen.md): why a living Earth keeps low oxygen, the clocks tried against it; evidence with life
+- [solar-system](solar-system.md): the Solar System made again from 60 million years, what is given and its scores; [evidence](evidence/solar-system.md)
 - [solar-runs](solar-runs.md): the runs that spread the Solar System over what is not known of it
-- [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; its solids and thorium make bodies, the rest not yet used
+- [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; only its solids and thorium are used yet
 - [star-metals](star-metals.md): a star shifted for the metals of its cloud

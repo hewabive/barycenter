@@ -488,6 +488,7 @@ export interface Volatiles {
   lag?: Lag;
   laid?: boolean;
   leaving?: boolean;
+  left?: number;
 }
 
 export interface Brine {
@@ -2212,6 +2213,7 @@ export function putVolatiles(given: Volatiles): void {
   putKeyFlag(given.laid !== undefined);
   putKeyFlag(given.laid === true);
   putKeyFlag(given.leaving === true);
+  putKeyMaybe(given.left);
 }
 
 export function climateOf(given: Volatiles): Climate {

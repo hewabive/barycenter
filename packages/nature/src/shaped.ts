@@ -64,6 +64,7 @@ import {
   airlessHeat,
   type Flows,
   type Ground,
+  overturnOf,
   platesOf,
   ROCK_MOLTEN,
   reducingVentedOf,
@@ -166,7 +167,16 @@ import {
   wornBetween,
   yearOf,
 } from "./physics.ts";
-import { type Bed, DRY, type Poured, pouredOf, pressOn, rockBedOf, seaLaid } from "./pour.ts";
+import {
+  type Bed,
+  coverOf,
+  DRY,
+  type Poured,
+  pouredOf,
+  pressOn,
+  rockBedOf,
+  seaLaid,
+} from "./pour.ts";
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { type Ends, gainOf, legAt, lentAt, spunAs, starlightAt } from "./record.ts";
@@ -243,6 +253,7 @@ import {
   type WalkMark,
   walkOf,
 } from "./water.ts";
+import { FUSION, meltingOf, shareAfter } from "./watercaps.ts";
 
 interface Airing {
   oxygen: number;
@@ -298,15 +309,20 @@ function sameDrive(one: Drive, other: Drive): boolean {
 interface Lying {
   laid: boolean;
   through: boolean;
+  left: number;
   bare: number | null;
   by: WaterEvent;
 }
 
+const leastLeft = ({ mass, water }: Place): number => (water > 0 ? (DAMP_LEAST * mass) / water : 1);
+
 const icedOver = (ice: number, bare: number): boolean => ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
 
-const UNLAID = { laid: false, through: false, bare: null };
-const LAID_SEA = { laid: true, through: false, bare: null };
-const FROZEN_THROUGH = { laid: true, through: true, bare: null };
+const UNLAID = { laid: false, through: false, left: 0, bare: null };
+const LAID_SEA = { laid: true, through: false, left: 1, bare: null };
+const FROZEN_THROUGH = { laid: true, through: true, left: 1, bare: null };
+const LEFT_AGREE = 1e-3;
+const CAP_WIDENS = 0.8;
 const NOT_BURYING: Burying = { buried: 0, methane: 0 };
 const NO_METHANE = { freed: 0, taking: 0 };
 
@@ -724,6 +740,7 @@ export function shaped(
       sinking: null,
       laid: undefined,
       through: false,
+      left: 0,
       bare: null,
     },
   };
@@ -846,20 +863,52 @@ export function shaped(
   const seaNow = ({ laid }: Trap): boolean => laid === true;
   const openHeld = ({ bands, margins }: Swung): boolean =>
     decidedBy(bands.open > 0, margins.open, books.surfaces[books.surfaces.length - 1]?.sea);
-  const laidGiven = ({ laid, through }: Trap): Pick<Volatiles, "laid" | "leaving"> =>
-    laid === undefined ? {} : { laid, leaving: laid && through };
+  const laidGiven = ({
+    laid,
+    through,
+    left,
+  }: Trap): Pick<Volatiles, "laid" | "leaving" | "left"> =>
+    laid === undefined
+      ? {}
+      : { laid, leaving: !laid || through, ...(laid && through && left < 1 ? { left } : {}) };
+  const basined = ({ laid, through, left }: Trap): number => (laid === true && through ? left : 1);
+  const sharedAfter = (
+    { zoned: { moving }, place }: { zoned: Zoned; place: Place },
+    from: number,
+    span: number,
+  ): number => {
+    if (moving === null) {
+      return from;
+    }
+    const { mass, radius, water, bed, rise, flow = 0 } = place;
+    const { pace, cover, held, thaw } = moving;
+    const face = 4 * Math.PI * Real.pow(radius, 2);
+    const least = leastLeft(place);
+    const gainOf = (left: number): number => {
+      const gone = (1 - left) * water;
+      const under = Math.min(1, cover * Real.pow(gone / held, CAP_WIDENS));
+      const thick = under > 0 ? gone / (under * face * ICE_DENSE) : 0;
+      const back = (under * flow * meltingOf(thick * thaw, 1).spent) / FUSION;
+      const lying = Math.max(left, least) * water;
+      return ((back - pace * coverOf(lying, mass, radius, bed, rise)) * face) / water;
+    };
+    return shareAfter(from, span, gainOf);
+  };
   const layWater = <Read extends { trap: Trap }>(
     first: Read,
     past: Trap,
     zonedIn: (read: Read) => Zoned,
     laidIn: (read: Read) => Weathered | null,
     again: (found: Weathered | null, trap: Trap) => Read,
+    leftAfter: (read: Read, from: number) => number,
+    least: number,
   ): Read => {
     const start = first.trap;
     let last: Tried<Lying, Read> | null = null;
     const solve = (lying: Lying): Read => {
       if (last?.state !== lying) {
-        const trap = { ...start, laid: lying.laid, through: lying.through, bare: lying.bare };
+        const { laid, through, left, bare } = lying;
+        const trap = { ...start, laid, through, left, bare };
         last = { state: lying, read: again(null, trap) };
       }
       return last.read;
@@ -871,19 +920,75 @@ export function shaped(
       decidedBy(zoned.through, zoned.margins.through, wasThrough);
     const laidFirst = unread && zonedIn(first).laid;
     const begun: Lying = { ...(laidFirst || start.laid === true ? LAID_SEA : UNLAID), by: "kept" };
-    const lying = { ...begun, through: begun.laid && start.through };
-    const taken = !unread && lying.laid !== (past.laid === true);
-    const leavingOf = (): Lying => {
-      const baring = (bare: number) => solve({ ...UNLAID, bare, by: "leaving" });
-      const bared = { state: 0, read: baring(0) };
-      if (meltsNow(zonedIn(bared.read))) {
-        return { ...LAID_SEA, bare: 0, by: "leaving" };
+    const taken = !unread && begun.laid !== (past.laid === true);
+    const lying = {
+      ...begun,
+      through: begun.laid && start.through,
+      left:
+        taken || begun.laid !== (start.laid === true) || (begun.laid && !start.through)
+          ? begun.left
+          : start.left,
+    };
+    const leftWith = (left: number, from: number): Lying =>
+      left < least
+        ? { ...UNLAID, left, bare: from < least ? null : 1, by: "leaving" }
+        : { ...FROZEN_THROUGH, left, bare: left < from ? 1 - left / from : null, by: "leaving" };
+    const stays = ({ laid }: Lying, read: Read): boolean =>
+      laid ? throughNow(zonedIn(read)) : !meltsNow(zonedIn(read));
+    const leavingFrom = (state: Lying, read: Read, from: number): Lying | null => {
+      const next = leftAfter(read, from);
+      if (state.laid ? Math.abs(next - state.left) <= LEFT_AGREE : next < least) {
+        return null;
       }
-      const crossing =
-        start.sunk > 0 ? crossingOf(bared, 1, baring, (read) => meltsNow(zonedIn(read))) : null;
-      return crossing === null
-        ? { ...UNLAID, bare: 1, by: "leaving" }
-        : { ...LAID_SEA, bare: crossing.after.state, by: "leaving" };
+      const falls = next < state.left;
+      let opens = true;
+      const missedAt = (left: number): number => {
+        const tried = leftWith(left, from);
+        const found = solve(tried);
+        if (!stays(tried, found)) {
+          opens &&= !tried.laid || zonedIn(found).bands.open > 0;
+          return 1;
+        }
+        return leftAfter(found, from) - tried.left;
+      };
+      const known = missedAt(next);
+      if (falls && known > 0 && next < state.left - LEFT_AGREE) {
+        const barely = leftWith(state.left - LEFT_AGREE, from);
+        const found = solve(barely);
+        if (barely.laid && !stays(barely, found) && !(zonedIn(found).bands.open > 0)) {
+          return null;
+        }
+      }
+      const { value, over } = bracketedRoot(
+        missedAt,
+        falls ? 0 : state.left,
+        falls ? state.left : 1,
+        LEFT_AGREE,
+        "leaving",
+        { start: next, known, step: (at, missed) => at + missed },
+      );
+      const settled = leftWith(value, from);
+      if (stays(settled, solve(settled))) {
+        return settled;
+      }
+      if (opens && falls) {
+        const bare = leftWith(0, from);
+        const found = solve(bare);
+        if (stays(bare, found) && leftAfter(found, from) < least) {
+          return bare;
+        }
+      }
+      if (opens) {
+        const thawed: Lying = {
+          ...LAID_SEA,
+          bare: from < least ? 0 : Math.max(0, 1 - over / from),
+          by: "leaving",
+        };
+        if (!throughNow(zonedIn(solve(thawed)))) {
+          return thawed;
+        }
+      }
+      return falls && over < state.left ? leftWith(over, from) : null;
     };
     const settled = settledOf<Lying, Read>(
       { state: lying, read: laidFirst ? solve(lying) : first },
@@ -891,7 +996,11 @@ export function shaped(
         toward: ({ state, read }) => {
           const zoned = zonedIn(read);
           if (!state.laid) {
-            return unread || taken || !meltsNow(zoned) ? null : { ...LAID_SEA, by: "melt" };
+            return unread || taken
+              ? null
+              : meltsNow(zoned)
+                ? { ...LAID_SEA, by: "melt" }
+                : leavingFrom(state, read, state.left);
           }
           if (!(zoned.bands.flooded > 0)) {
             return { ...UNLAID, by: "loss" };
@@ -904,15 +1013,15 @@ export function shaped(
               return null;
             }
             const frozen: Lying = { ...FROZEN_THROUGH, by: "freeze" };
-            const through = zonedIn(solve(frozen));
-            return through.bands.flooded > 0 && throughNow(through) && through.dries
-              ? leavingOf()
+            const through = solve(frozen);
+            return zonedIn(through).bands.flooded > 0 && throughNow(zonedIn(through))
+              ? (leavingFrom(frozen, through, 1) ?? frozen)
               : frozen;
           }
           if (!throughNow(zoned)) {
             return { ...LAID_SEA, by: "thaw" };
           }
-          return zoned.dries ? leavingOf() : null;
+          return leavingFrom(state, read, state.left);
         },
         solve,
         holds: ({ state, read }) => {
@@ -929,6 +1038,10 @@ export function shaped(
       },
     );
     const { laid, through, bare } = settled.state;
+    const left =
+      laid || taken || unread || settled.state.by !== "kept"
+        ? settled.state.left
+        : Math.min(least, leftAfter(settled.read, settled.state.left));
     interface Laying {
       read: Read;
       trap: Trap;
@@ -940,7 +1053,11 @@ export function shaped(
       return { read: next, trap: next.trap, found };
     };
     const { read, trap } = fixedPoint<Laying>(
-      { read: settled.read, trap: { ...settled.read.trap, laid, through, bare }, found: null },
+      {
+        read: settled.read,
+        trap: { ...settled.read.trap, laid, through, left, bare },
+        found: null,
+      },
       layingOf,
       ({ read, found }) => {
         const laid = laidIn(read);
@@ -959,7 +1076,7 @@ export function shaped(
     bed: Bed,
     rise: number,
   ): Poured => {
-    return seaNow(trap) ? pouredOf(liquid, mass, radius, bed, rise) : DRY;
+    return seaNow(trap) ? pouredOf(basined(trap) * liquid, mass, radius, bed, rise) : DRY;
   };
   const breathAt = (
     trap: Trap,
@@ -1235,6 +1352,8 @@ export function shaped(
     trap.coldAt < freezing && time >= freezing
       ? { ...trap, cold: undefined, wet: undefined, sunk: 0 }
       : trap;
+  const movedOver = (time: number): number =>
+    Math.max(0, time - Math.max(freezing, books.trap.coldAt));
   const nitrogenOf = (degassed: number, part: number, column: number, mass: number) =>
     (nitrogenGiven(partedAt(part * share), degassed) * column) / mass;
   const deckOver = (
@@ -2102,6 +2221,7 @@ export function shaped(
     first: Read,
     width: number,
     past: Trap,
+    span: number,
   ): Read => {
     const leaving = rimeOnly(first.swung.frost);
     return layWater(
@@ -2110,7 +2230,12 @@ export function shaped(
       (one) => one.zoned,
       laidIn,
       (found, state) =>
-        read(width, found, { ...state, frost: state.bare === null ? past.frost : leaving }),
+        read(width, found, {
+          ...state,
+          frost: state.bare === null || state.through ? past.frost : leaving,
+        }),
+      (one, from) => sharedAfter(one, from, span),
+      leastLeft(first.place),
     );
   };
   const atOf = (node: Then): At => {
@@ -2161,14 +2286,28 @@ export function shaped(
       WIDTH_READS,
       "width",
     ).value.read;
-    return { at, read: waterOn(read, first, first.place.radius, released) };
+    const span = movedOver(node.time);
+    return { at, read: waterOn(read, first, first.place.radius, released, span) };
   };
-  const surfaceOf = (node: Then, at: At, read: Read, flows: Flows): Surface => {
+  const surfaceOf = (
+    node: Then,
+    at: At,
+    read: Read,
+    flows: Flows,
+    beneath: Beneath | null = null,
+  ): Surface => {
     const span = node.time - books.ledger.time;
     const melted = shiftedFlows(flows, books.ledger.flows).melted;
     const laidNow = read.trap.laid === true;
     const throughKept = laidNow && read.trap.through;
-    const { climate } = read.zoned;
+    const lain = books.surfaces[books.surfaces.length - 1]?.laid === true;
+    const { climate, closing } = read.zoned;
+    const freezes =
+      laidNow &&
+      !throughKept &&
+      !lain &&
+      beneath !== null &&
+      closing < overturnOf(beneath, climate.heat, climate.air);
     return {
       since: trim(node.time),
       heat: trim(climate.heat),
@@ -2200,6 +2339,8 @@ export function shaped(
         : {}),
       ...(laidNow ? { laid: true } : {}),
       ...(throughKept ? { through: true } : {}),
+      ...(freezes ? { freezes: true } : {}),
+      ...(throughKept && read.trap.left < 1 ? { left: trim(read.trap.left) } : {}),
       ...trimmedBands(read.swung.bands),
     };
   };
@@ -2253,6 +2394,7 @@ export function shaped(
       sinking: washOf(zoned),
       laid: laidNow,
       through: laidNow && read.trap.through,
+      left: laidNow ? basined(read.trap) : read.trap.laid === false ? read.trap.left : 0,
       bare: null,
     };
     books.stood = standingOn(node.mass, radius);
@@ -2447,7 +2589,8 @@ export function shaped(
       WIDTH_READS,
       "width",
     ).value.read;
-    return keptOf(at, waterOn(read, first, first.place.radius, released), makeup, null);
+    const span = movedOver(site.star.age);
+    return keptOf(at, waterOn(read, first, first.place.radius, released, span), makeup, null);
   };
   const ageOf = (node: Then, drive: Drive, flows: Flows): Kept => {
     const { at, read } =
@@ -2579,7 +2722,7 @@ export function shaped(
     return { node, drive, ...stepOf(node, drive) };
   };
   const committed = ({ node, at, read, drive }: Taken) => {
-    const surface = surfaceOf(node, at, read, drive.flows);
+    const surface = surfaceOf(node, at, read, drive.flows, drive.beneath);
     commit(node, at, read, drive.degassed);
     books.surfaces.push(surface);
     books.laidAt = node.time;

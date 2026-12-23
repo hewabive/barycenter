@@ -201,6 +201,8 @@ export interface Surface extends Bands {
   struck?: number;
   laid?: boolean;
   through?: boolean;
+  freezes?: boolean;
+  left?: number;
 }
 
 export interface Biota {

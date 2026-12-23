@@ -6,11 +6,11 @@
     },
     "detail-heat": {
       "most": 140,
-      "cause": "#556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #562: Rimia, seed 159, held oval by a catch at 2:1, has a sea under its ice only in a short step, and the last steps before its age are short. #57: the air of Hatun, seed 40, and Rim, seed 129, stands at a hundredth of a bar, up to 6 percent under it at detail 1 and just over it at 2 and 4, which is a jump of 7 to 14 K. #45: the air of Nomix, seed 191, stands at the 1 Pa under which it counts as none, by its age at detail 1 and not at 2 and 4, which is a jump of 8 K. #518 and #45: the frozen sea of Hanon, seed 87, leaves for its caps at one read, in the last 90 million years before its age at details 2 and 4 and not at 1, a drop of 44 K. #597: the last steam of Nover, seed 157, leaves through oxygen that light has already taken in the same step, so 14 bar of it are left at detail 1 and none at 2 and 4, a gap of 592 K"
+      "cause": "#556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #562: Rimia, seed 159, held oval by a catch at 2:1, has a sea under its ice only in a short step, and the last steps before its age are short. #57: the air of Hatun, seed 40, and Rim, seed 129, stands at a hundredth of a bar, up to 6 percent under it at detail 1 and just over it at 2 and 4, which is a jump of 7 to 14 K. #45: the air of Nomix, seed 191, stands at the 1 Pa under which it counts as none, by its age at detail 1 and not at 2 and 4, which is a jump of 8 K. #45: the frozen sea of Hanon, seed 87, leaves for its caps at one read, in the last 90 million years before its age at details 2 and 4 and not at 1, a drop of 44 K. #597: the last steam of Nover, seed 157, leaves through oxygen that light has already taken in the same step, so 14 bar of it are left at detail 1 and none at 2 and 4, a gap of 592 K"
     },
     "detail-class": {
       "most": 8,
-      "cause": "#556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #574: Oltus, seed 145, a moon that grows as its ground sinks through 260 K, keeps or loses all the ice of the step in which it does so. #518 and #45: the frozen sea of Hanon, seed 87, leaves for its caps at one read, in the last 90 million years before its age at details 2 and 4 and not at 1. #597: the last steam of Nover, seed 157, leaves through oxygen that light has already taken in the same step, so 14 bar of it are left at detail 1 and none at 2 and 4"
+      "cause": "#556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #574: Oltus, seed 145, a moon that grows as its ground sinks through 260 K, keeps or loses all the ice of the step in which it does so. #45: the frozen sea of Hanon, seed 87, leaves for its caps at one read, in the last 90 million years before its age at details 2 and 4 and not at 1. #597: the last steam of Nover, seed 157, leaves through oxygen that light has already taken in the same step, so 14 bar of it are left at detail 1 and none at 2 and 4"
     },
     "detail-life": {
       "most": 2,
@@ -42,7 +42,7 @@
     },
     "detail-turned-4": {
       "most": 3,
-      "cause": "#517: the night of Hanon, seed 87, stays cold if it was cold and warm if it was warm, so it fills and empties in pulses, which the steps date. #314: Sulith, seed 143, turns at the edge of its ice near 65 million years, not traced"
+      "cause": "#517: the night of Hanon, seed 87, stays cold if it was cold and warm if it was warm, so it fills and empties in pulses, which the steps date. #314: Sulith, seed 143, turns at the edge of its ice near 65 million years, not traced. #45: Noran, seed 116, near 80 million years holds 5.3 bar of carbon dioxide, just over its triple point, and stands at 187 K with most of it frozen out and its frozen sea still leaving, or at 235 to 242 K with all of it aloft and its water on its caps, and goes from one to the other for a step"
     },
     "detail-spiked-other-4": {
       "most": 84,

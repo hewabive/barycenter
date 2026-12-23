@@ -39,13 +39,9 @@
     "solar": {
       "cold world of Mars's mass, 0.3 oceans": {
         "gaps": {
-          "heat": 0.066,
-          "air": 2.56,
-          "dioxide": 2.56,
-          "steam": 4.75,
-          "methane": 25.7
+          "methane": 8.47
         },
-        "cause": "#554: near 4.2 billion years its caps melt into a sea that freezes over, and its climate has more than one answer from then on, so ages 2.5 million years apart end apart"
+        "cause": "#608: near 4 billion years its caps melt into a sea that freezes over again, 62 million years sooner at detail 1 than at 2"
       }
     },
     "venus": {},

@@ -43,7 +43,7 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
-import { type Bed, rockBedOf } from "../src/pour.ts";
+import { type Bed, coverOf, rockBedOf } from "../src/pour.ts";
 import * as Real from "../src/real.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
@@ -282,8 +282,8 @@ test("a dimmer Sun freezes the Earth over, and it stays frozen when the light co
   assert.ok(back.climate.heat < 260, `${back.climate.heat}`);
 });
 
-test("a frozen Earth thaws under the carbon dioxide Turbet and others find, its poles far colder", () => {
-  const frozen = (light: number, carbon: number, before: Frost | null) =>
+const frozenEarth =
+  (white?: [ice: number, snow: number]) => (light: number, carbon: number, before: Frost | null) =>
     zonedClimate(
       {
         glow: 4 * Math.PI * light * ASTRONOMICAL_UNIT ** 2,
@@ -305,9 +305,13 @@ test("a frozen Earth thaws under the carbon dioxide Turbet and others find, its 
         water: OCEAN,
         salt: SEA_SALT * OCEAN,
         bed: EARTH_BED,
+        ...(white === undefined ? {} : { white }),
       },
       before,
     );
+
+const thawsAsFound = (white?: [ice: number, snow: number]): Frost => {
+  const frozen = frozenEarth(white);
   const { frost } = frozen(150, 1e-4, null);
   const thaws = (light: number, carbon: number) => frozen(light, carbon, frost).bands.wet > 0;
   for (const [light, under, over] of [
@@ -318,9 +322,21 @@ test("a frozen Earth thaws under the carbon dioxide Turbet and others find, its 
     assert.equal(thaws(light, under), false, `${light} W/m², ${under} bar`);
     assert.equal(thaws(light, over), true, `${light} W/m², ${over} bar`);
   }
+  return frost;
+};
+
+test("a frozen Earth thaws under the carbon dioxide Turbet and others find, its poles far colder", () => {
+  const frost = thawsAsFound();
+  const frozen = frozenEarth();
   const { profile } = frozen(808, 1, frost);
   const apart = profile.heat[BANDS / 2] - profile.heat[BANDS - 1];
   assert.ok(apart > 25 && apart < 60, `${apart}`);
+});
+
+test("a frozen Earth whose ice and snow send back the 0.6 of Turbet and others thaws under the carbon dioxide they find", {
+  todo: "it thaws at 0.23, 0.47 and 0.78 bar at 949, 874 and 808 W/m², as the sky over ice hides it too much; our brighter snow makes up for that in the test above: issue #584, bands.md",
+}, () => {
+  thawsAsFound([0.6, 0.6]);
 });
 
 test("a planet on its side has warm poles and no ice where the Earth has caps", () => {
@@ -1049,6 +1065,7 @@ interface Dry {
   mass?: number;
   radius?: number;
   day?: number;
+  left?: number | null;
 }
 
 const dry = (asked: Dry) => {
@@ -1070,6 +1087,8 @@ const dry = (asked: Dry) => {
       }),
       pool: bar,
       frozen: false,
+      ...(asked.left === undefined ? {} : { laid: true, leaving: true }),
+      ...(typeof asked.left === "number" ? { left: asked.left } : {}),
     },
     {
       sky: {
@@ -1104,6 +1123,54 @@ test("water on thin air gathers where the year takes least of it, as much as the
   const leaning = dry({ layer: 20, lean: 45 });
   assert.equal(leaning.bands.snow.length, 2);
   assert.ok(degrees(leaning.bands.snow[1]) < 10, `${degrees(leaning.bands.snow[1])}`);
+});
+
+test("a frozen sea with all its ice in its basins reads the same as one of which no share is told", () => {
+  const read = (layer: number, left: number | null) => {
+    const { climate, ...zoned } = dry({ layer, left });
+    const { heat, air, gases } = climate;
+    return { ...zoned, climate: { heat, air, gases } };
+  };
+  for (const layer of [300, 1500]) {
+    const whole = read(layer, 1);
+    assert.ok(whole.bands.flooded > 0, `${layer} m floods nothing`);
+    assert.deepEqual(whole, read(layer, null), `${layer} m`);
+  }
+});
+
+test("a frozen sea that has lost part of its ice floods what the rest fills, and its caps hold what is gone", () => {
+  const [mass, radius] = [6.42e23, 3.39e6];
+  const pull = (6.674e-11 * mass) / radius ** 2;
+  const area = 4 * Math.PI * radius ** 2;
+  const bed = rockBedOf(mass, radius, false, 0);
+  const sheet = (edge: number, apex: number) => {
+    const steps = 2000;
+    const reach = apex - Math.asin(edge);
+    const step = (Math.PI / 2 - Math.asin(edge)) / steps;
+    let volume = 0;
+    for (let at = 0; at < steps; at++) {
+      const place = Math.asin(edge) + (at + 0.5) * step;
+      const inward = Math.max(0, reach - Math.abs(place - apex));
+      const high = Math.sqrt((2 * 1e5 * radius * inward) / (930 * pull));
+      volume += high * 2 * Math.PI * radius ** 2 * Math.cos(place) * step;
+    }
+    return volume * 930;
+  };
+  const apexes = [Math.PI / 2, Math.asin(MIDDLES[BANDS - 1])];
+  for (const layer of [100, 300]) {
+    const water = layer * area * 1000;
+    for (const left of [0.9, 0.5, 0.1]) {
+      const { bands, caps } = dry({ layer, left });
+      const label = `${left} of ${layer} m`;
+      near(bands.flooded, coverOf(left * water, mass, radius, bed), 1e-3, `${label} flooded`);
+      assert.equal(caps.length, 4, label);
+      const missed = apexes.map((apex) => {
+        const gone = sheet(caps[2], apex) + sheet(-caps[1], apex);
+        return Math.abs(gone / water - (1 - left));
+      });
+      assert.ok(Math.min(...missed) < 1e-3, `${label} in caps, ${missed} off`);
+    }
+  }
 });
 
 test("an airless body keeps no ice where a billion years would take a metre, nor moves what is cold", () => {
@@ -1349,6 +1416,96 @@ test("a world lit by the planet it circles is warmest at its equator, its halves
   assert.ok(Math.abs(south - north) < 1, `${south} ${north}`);
   assert.ok(Math.max(...heat) === Math.max(heat[BANDS / 2 - 1], heat[BANDS / 2]));
   assert.ok(heat[BANDS / 2] > north + 20 && climate.heat > 260, `${heat[BANDS / 2]} ${north}`);
+});
+
+const frozenMars = (light: number, layer: number, flow: number) => {
+  const distance = Math.sqrt(1361 / light);
+  const [mass, radius] = [6.42e23, 3.39e6];
+  const area = 4 * Math.PI * radius ** 2;
+  const pull = (6.674e-11 * mass) / radius ** 2;
+  const water = layer * area * 1000;
+  const bed = rockBedOf(mass, radius, false, 0);
+  return (
+    sun: number,
+    gas: { carbon: number; nitrogen: number },
+    { laid, left }: { laid: boolean; left?: number },
+    before: Frost | null,
+  ) =>
+    zonedClimate(
+      {
+        glow: SUN_GLOW,
+        distance: Math.sqrt(1361 / sun) * ASTRONOMICAL_UNIT,
+        pull,
+        hue: SUN_HEAT,
+        stock: stocked({
+          "carbon dioxide": gas.carbon * bar,
+          nitrogen: gas.nitrogen * bar,
+          water: (water * pull) / area,
+        }),
+        pool: bar,
+        frozen: false,
+        laid,
+        leaving: true,
+        ...(left === undefined ? {} : { left }),
+      },
+      {
+        sky: {
+          lean: 25.19 * DEGREE,
+          stretch: 0.0934,
+          year: distance ** 1.5 * YEAR,
+          day: 1.026 * DAY,
+          facing: false,
+        },
+        host: sun,
+        lent: 0,
+        fall: 0,
+        mass,
+        radius,
+        water,
+        salt: SEA_SALT * water,
+        bed,
+        flow,
+      },
+      before,
+    );
+};
+
+test("ice leaves a Mars under thin air as fast from ground with no sea laid as from a sea frozen through, as it and the caps keep the heat of their own whiteness", () => {
+  for (const light of [420, 587]) {
+    const marsUnder = frozenMars(light, 640, 0.035);
+    const thin = { carbon: 0.005, nitrogen: 0 };
+    const [bare, shared] = [{ laid: false }, { laid: true, left: 0.12 }].map(
+      (lying) => marsUnder(light, thin, lying, null).moving?.pace ?? 0,
+    );
+    const said = `${light} W/m²: ${bare} and ${shared} kg/m² a second`;
+    assert.ok(bare > 0 && shared > 0, said);
+    assert.ok(Math.abs(Math.log(shared / bare)) < Math.log(4), said);
+  }
+});
+
+test("a frozen sea on a Mars under 520 W/m² opens at most once as its carbon dioxide grows from 5 to 8 bar", {
+  todo: "eight turns from 5.2 to 7 bar, as the march to the balance of the bands steps over the nearest: issue #586, bands.md",
+}, () => {
+  const light = 520;
+  const marsUnder = frozenMars(light, 3000, 0.02);
+  const { frost } = marsUnder(150, { carbon: 1e-3, nitrogen: 0.02 }, { laid: true }, null);
+  const told: string[] = [];
+  let open = false;
+  for (let carbon = 5; carbon < 8; carbon *= 1.02) {
+    const { bands, climate } = marsUnder(
+      light,
+      { carbon, nitrogen: 0.02 },
+      { laid: true, left: 0.999 },
+      frost,
+    );
+    if (bands.open > 0 !== open) {
+      open = bands.open > 0;
+      told.push(
+        `${carbon.toFixed(2)} bar ${open ? "opens" : "shuts"} at ${climate.heat.toFixed(0)} K`,
+      );
+    }
+  }
+  assert.ok(told.length <= 1, told.join(", "));
 });
 
 test("a planet with a far companion over a steep orbit keeps both its halves alike", () => {

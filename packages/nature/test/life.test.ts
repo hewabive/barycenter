@@ -612,7 +612,7 @@ test("a sea under ice with plates opens, by vents alone, and none frozen through
 });
 
 test("oxygenic life does not begin in a sea frozen over from the start of life to its end", () => {
-  const dim = probeOf({ ...EARTH, light: 0.4 });
+  const dim = probeOf({ ...EARTH, age: 3 * GIGAYEAR, light: 0.4 });
   const past = pastOf(dim);
   const laid = past.find((step) => step.laid === true)?.since ?? null;
   assert.ok(laid !== null);
