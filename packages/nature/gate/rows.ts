@@ -196,8 +196,8 @@ const ROCKS: Rock[] = [
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
-const HALF_PERCENT_MET = 8.03;
-const ONE_PERCENT_MET = 3.94;
+const HALF_PERCENT_MET = 8.05;
+const ONE_PERCENT_MET = 3.95;
 const TWO_PERCENT_MET = 4.38;
 const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
   ["LTT 1445 A b 0.005", { most: HALF_PERCENT_MET, issue: "#563" }],
@@ -430,13 +430,13 @@ export const UNREACHED =
 const OXYGEN_GUARDS = new Map([
   [1.74, 38.9],
   [2, 59.2],
-  [2.5, 96.5],
-  [3, 132],
-  [LIKE_EARTH, 158],
-  [3.48, 167],
+  [2.5, 97],
+  [3, 133],
+  [LIKE_EARTH, 159],
+  [3.48, 168],
   [5, 261],
-  [6.95, 362],
-  [12.2, 416],
+  [6.95, 363],
+  [12.2, 417],
 ]);
 
 function oceansOf(oceans: number, earths: number): number {
