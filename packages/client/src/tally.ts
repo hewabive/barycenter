@@ -25,6 +25,7 @@ const TOLD_BITS = 14;
 const TOLD_MOST = 2 ** TOLD_BITS - 1;
 const TOLD_SPAN = [-32, 32];
 const ANSWER_PACE = 4;
+const SHEAVES = 4;
 const SPOTS = METER_GRID[0] * METER_GRID[1];
 
 const COUNT_VERTEX = `
@@ -181,8 +182,21 @@ export function createTally(renderer: WebGLRenderer, spots: Texture): Tally | nu
   };
   return {
     async ask(exposure, most) {
-      renderer.setRenderTarget(counts);
-      renderer.render(crowd, eye);
+      for (let sheaf = 0; sheaf < SHEAVES; sheaf++) {
+        if (sheaf > 0) {
+          await new Promise(requestAnimationFrame);
+        }
+        if (closed) {
+          throw new Error("The graphics card gives no answer");
+        }
+        cloud.setDrawRange((sheaf * 2 * SPOTS) / SHEAVES, (2 * SPOTS) / SHEAVES);
+        const clears = renderer.autoClear;
+        renderer.autoClear = sheaf === 0;
+        renderer.setRenderTarget(counts);
+        renderer.render(crowd, eye);
+        renderer.setRenderTarget(null);
+        renderer.autoClear = clears;
+      }
       aim.uniforms.opened.value = Math.log2(exposure);
       aim.uniforms.most.value = Math.log2(most / exposure);
       print(aim, told);

@@ -24,6 +24,7 @@ import {
   GATHER_FRAGMENT,
   GHOST_FRAGMENT,
   GHOST_VERTEX,
+  GLARE_FRAGMENT,
   SLITS,
   SPREAD_FRAGMENT,
 } from "./shaders.ts";
@@ -92,6 +93,7 @@ export function createCamera(renderer: WebGLRenderer, field: number): Camera {
     veils: { value: veils },
     slits: { value: slits },
   });
+  const glare = passOf(GLARE_FRAGMENT, develop.uniforms);
   const metering = passOf(DEVELOP_FRAGMENT, develop.uniforms);
   metering.defines = { METERED: "" };
   const [across, down] = METER_GRID;
@@ -182,6 +184,10 @@ export function createCamera(renderer: WebGLRenderer, field: number): Camera {
       develop.uniforms.lens.value.set(slope * camera.aspect, slope);
       develop.uniforms.grain.value = (2 * slope) / target.height;
       develop.uniforms.flared.value = 0;
+      develop.uniforms.scatter.value.set(
+        lensed ? 2 * Math.PI * Math.LN2 * PER_TURN : 0,
+        lensed ? PER_TURN : 0,
+      );
       if (lensed && levels.length > 0) {
         levels.forEach((level, at) => {
           const from = at === 0 ? target : levels[at - 1];
@@ -190,6 +196,7 @@ export function createCamera(renderer: WebGLRenderer, field: number): Camera {
           gather.uniforms.first.value = at === 0 ? 1 : 0;
           print(gather, level);
         });
+        print(glare, flare);
         renderer.autoClear = false;
         for (let at = levels.length - 2; at >= 0; at--) {
           const from = levels[at + 1];
@@ -203,9 +210,6 @@ export function createCamera(renderer: WebGLRenderer, field: number): Camera {
             haunt.uniforms.wide.value = blaze.w;
             haunt.uniforms.tint.value = lights[at];
             renderer.setRenderTarget(flare);
-            if (develop.uniforms.flared.value === 0) {
-              renderer.clear();
-            }
             renderer.render(attic, eye);
             develop.uniforms.flared.value = 1;
           }
@@ -213,10 +217,6 @@ export function createCamera(renderer: WebGLRenderer, field: number): Camera {
         renderer.autoClear = clears;
       }
       develop.uniforms.glow.value = levels[0]?.texture ?? null;
-      develop.uniforms.scatter.value.set(
-        lensed ? 2 * Math.PI * Math.LN2 * PER_TURN : 0,
-        lensed ? PER_TURN : 0,
-      );
       print(develop, null);
     },
     meter() {
@@ -247,6 +247,7 @@ export function createCamera(renderer: WebGLRenderer, field: number): Camera {
       haunt.dispose();
       gather.dispose();
       spread.dispose();
+      glare.dispose();
       develop.dispose();
     },
   };
