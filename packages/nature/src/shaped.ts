@@ -2780,7 +2780,7 @@ export function shaped(
     now: Driving,
     met: Taken,
     end: number,
-  ): number[] => {
+  ): { events: number[]; first: Taken | null } => {
     const kept = { degassing: books.degassing, sinkAhead: books.sinkAhead };
     const leftOf = ({ read }: Taken) => read.carbon?.hoard.surface ?? 0;
     const stood = books.hoard.surface;
@@ -2789,11 +2789,13 @@ export function shaped(
       [until, leftOf(met)],
     ]);
     const sealing = ((regimeNow ?? 0) & OPEN_HELD) > 0 && (regimeOf(met) & OPEN_HELD) === 0;
+    const tries = new Map<number, Taken>();
     const takenAt = (time: number) => {
       walk.back(mark);
       walk.times.splice(walk.nodes.length, 0, time);
       const taken = triedAt(time, held, driveAt(time, aimed, now));
       left.set(time, leftOf(taken));
+      tries.set(time, taken);
       return taken;
     };
     const turned = (time: number) => time >= until || regimeOf(takenAt(time)) !== regimeNow;
@@ -2817,7 +2819,8 @@ export function shaped(
       others.every((other) => trim(other) !== trim(time));
     const last = sealing && apart(under, [start, high]) ? [under] : [];
     closingStep = last.length > 0 ? { from: under, by: high } : closingStep;
-    return high < until && apart(high, [start, until, end]) ? [...last, high] : last;
+    const events = high < until && apart(high, [start, until, end]) ? [...last, high] : last;
+    return { events, first: tries.get(events[0]) ?? null };
   };
   const advance = (
     target: number,
@@ -2828,6 +2831,7 @@ export function shaped(
   ): Taken | null => {
     let located: number | null = cutOpen === null ? cutLast : null;
     let fell: number | null = null;
+    let solved: Taken | null = null;
     const passed = new Set(walk.times.slice(walk.nodes.length).filter((time) => time < aimed));
     while (walk.nodes.length < walk.times.length && walk.times[walk.nodes.length] <= target) {
       const time = walk.times[walk.nodes.length];
@@ -2845,7 +2849,9 @@ export function shaped(
       }
       const degassing = books.degassing;
       const { sinkAhead } = books;
-      let tried = { node, drive, ...stepOf(node, drive) };
+      const again: Taken | null = solved?.node.time === time ? solved : null;
+      solved = null;
+      let tried = again === null ? { node, drive, ...stepOf(node, drive) } : { ...again, node };
       const fallen = tried.read.carbon?.fallen ?? 1;
       if (time !== fell && time !== located && start !== undefined && fallen < FALL_SOON) {
         const soon: number = start + fallen * (walk.endOf(time) - start);
@@ -2865,8 +2871,9 @@ export function shaped(
           );
           const floor: number =
             floored?.end === end ? floored.floor : eventFloor(end - start, detail);
-          const events = locate(mark, start, time, floor, held, aimed, now, tried, end);
+          const { events, first } = locate(mark, start, time, floor, held, aimed, now, tried, end);
           if (events.length > 0) {
+            solved = first;
             floored = { end, floor };
             located = events[events.length - 1];
             walk.times.splice(walk.nodes.length, 0, ...events);
