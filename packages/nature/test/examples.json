@@ -7,9 +7,7 @@
     "moonKept": [[1, "Artuon"], [2, "Kedoon"], [3, "Vishal"], [3, "Zedoon"]],
     "bigUnderSteam": [[13, "Surais"]],
     "bigPlanetLit": [[2, "Vinol"]],
-    "bigCycledMoons": [[69, "Molith"]],
     "releasedCycler": [[69, "Tam", [1.9846802767437663]]],
-    "cycledLostMoon": [[39, "Rishal", [0.3]]],
     "bigCycledEarly": [[39, "Sunol"], [39, "Rishal"]],
     "bigInBelt": [[11, "Zeshaa"]],
     "bigLosing": [[1, "Noram"], [1, "Molith"]],
@@ -24,7 +22,6 @@
       [90, "Kevem", [0.7094740177439797, 0.7198352344740178, 0.720278833967047]],
       [172, "Sutus", [0.6281685678073511, 0.6292458808618504, 0.6355513307984791]]
     ],
-    "ovalDrawn": [[12, "Susham"]],
     "rainedIce": [[2, "Sudois"], [54, "Vishax"], [76, "Tashaa"]],
     "rainedSea": [[42, "Zemis"]],
     "steamGone": [[18, "Keshais"], [34, "Nolia"]],

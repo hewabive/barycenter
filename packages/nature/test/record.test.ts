@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Plan, sketchSystem } from "../src/index.ts";
+import { sketchSystem } from "../src/index.ts";
 import { quickestOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
 import { lifeIn, stagesIn } from "../src/metals.ts";
@@ -41,10 +41,20 @@ import { recordFor } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
 import { type Body, GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
-import { examplesOf, todosOn } from "./examples.ts";
-import { PICKS, pairedOf } from "./picks.ts";
+import { examplesOf } from "./examples.ts";
+import { pairedOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
-import { HELD_STIFF, laidAs, planOf, releaseOf, tornMoons } from "./worlds.ts";
+import {
+  CYCLED_MOONS,
+  HELD_STIFF,
+  laidAs,
+  MOON_CARRIED_OFF,
+  planetOf,
+  planOf,
+  releaseOf,
+  tornMoons,
+  type World,
+} from "./worlds.ts";
 
 const AGE = 4.5 * GIGAYEAR;
 const SWING_READ = 0.02;
@@ -665,11 +675,9 @@ const READS: [seed: number, ages: [number, number]][] = [
   [552, [1, 3]],
 ];
 
-const readAlike = (
-  seed: number,
-  ages: [number, number],
-  plan: Omit<Plan, "age"> = { star: null },
-): number => {
+const readAlike = (from: number | World, ages: [number, number]): number => {
+  const given = typeof from !== "number";
+  const [seed, plan] = given ? [1, planOf(from)] : [from, { star: null }];
   let read = 0;
   const [young, old] = ages.map((age) => sketchSystem(seed, { ...plan, age: age * GIGAYEAR }));
   for (const body of young.bodies) {
@@ -679,7 +687,7 @@ const readAlike = (
       continue;
     }
     for (let time = 1e6 * YEAR; time < body.physics.age; time *= 2) {
-      const label = `${seed}, ${body.name} at ${time / GIGAYEAR}`;
+      const label = `${given ? from.label : seed}, ${body.name} at ${time / GIGAYEAR}`;
       assert.equal(starlightAt(one, time), starlightAt(other, time), label);
       assert.deepEqual(skyAt(one, time, YEAR), skyAt(other, time, YEAR), label);
       read += 1;
@@ -703,17 +711,27 @@ test("a planet its neighbor held stiff cycles from its fall on, alike at every a
   const legs = recordFor(laidAs(HELD_STIFF, young * GIGAYEAR), planet.name)?.legs ?? [];
   assert.ok(legs.length > 0 && !legs.some(({ what }) => what === "swings"));
   const after = (fall / GIGAYEAR + late) / 2;
-  assert.ok(readAlike(1, [young, late], planOf(HELD_STIFF)) > 0);
-  assert.ok(readAlike(1, [after, late], planOf(HELD_STIFF)) > 0);
+  assert.ok(readAlike(HELD_STIFF, [young, late]) > 0);
+  assert.ok(readAlike(HELD_STIFF, [after, late]) > 0);
 });
 
+const STILL_HELD = 0.3;
+
 test("a moon lost from a planet that cycles keeps the cycles of its years, alike at every age read", async (t) => {
-  for (const { seed, body: planet, moments, label } of examplesOf("cycledLostMoon")) {
-    await t.test(label, () => {
-      const { plan } = PICKS.cycledLostMoon;
-      const [then, late] = [moments[0], planet.physics.age].map((time) => time / GIGAYEAR);
-      assert.ok(readAlike(seed, [then, late], plan) > 0);
-      assert.ok(readAlike(seed, [then, (then + late) / 2], plan) > 0);
+  for (const world of MOON_CARRIED_OFF) {
+    await t.test(world.label, () => {
+      const [young, old] = [laidAs(world, STILL_HELD * GIGAYEAR), laidAs(world)];
+      const moon = young.bodies.find(({ parent }) => parent === planetOf(young).id);
+      assert.ok(moon !== undefined && planetOf(old).slanted?.by === "cycles");
+      assert.ok(!old.bodies.some(({ name }) => name === moon.name), `${moon.name} is still there`);
+      const legs = recordFor(old, moon.name)?.legs ?? [];
+      assert.ok(
+        legs.some(({ what }) => what === "swings"),
+        moon.name,
+      );
+      const late = world.age / GIGAYEAR;
+      assert.ok(readAlike(world, [STILL_HELD, late]) > 0);
+      assert.ok(readAlike(world, [STILL_HELD, (STILL_HELD + late) / 2]) > 0);
     });
   }
 });
@@ -825,22 +843,26 @@ test("a stretch that swings far enough warms the warmest band of a frozen world 
   assert.ok((far.bands?.warm ?? 0) > (calm.bands?.warm ?? 0) + 40);
 });
 
-const GAINED_LITTLE: Record<string, string> = {
-  "seed 69, Molith":
-    "Vidoa, the outer moon of Molith of seed 69, gets 1.079 of its light from its own star in its record, as the swing of Molith gains it 1.074 now, where the check asks over 1.1: the 1.1 is a bound with no source, to be replaced by the gain of its planet's swing: issue #437, verify.md",
-};
+const SWEPT = 10 ** (1 / 16);
+const SWEPT_TIMES = 400;
 
-test("the cycles of a planet reach its moons along their past, swinging through the stretch it was laid with: planes.md, as the cycles keep the root of one less the stretch squared times the cosine of the lean", async (t) => {
-  const cycledMoons = examplesOf("bigCycledMoons");
-  const gainedLittle = todosOn(
-    cycledMoons.map(({ label }) => label),
-    GAINED_LITTLE,
-  );
-  for (const { system, body: hanos, label } of cycledMoons) {
-    await t.test(label, { todo: gainedLittle(label) }, () => {
-      assert.ok(hanos.slanted?.by === "cycles");
-      const { age, stretch, light } = hanos.physics;
-      const record = recordFor(system, hanos.name);
+const meanLight = (stretch: number) => 1 / Math.sqrt(1 - stretch ** 2);
+
+function sweptLight(oval: (time: number) => number, age: number): number {
+  const from = age / SWEPT;
+  const step = (age * SWEPT - from) / SWEPT_TIMES;
+  const times = Array.from({ length: SWEPT_TIMES }, (_, at) => from + (at + 0.5) * step);
+  return times.reduce((sum, time) => sum + meanLight(oval(time)), 0) / SWEPT_TIMES;
+}
+
+test("the cycles of a planet reach its moons along their past, swinging through the stretch it was laid with: planes.md, as the cycles keep the root of one less the stretch squared times the cosine of the lean, and a moon gets the mean light of its planet's path, which goes with one over that root: light.md", async (t) => {
+  for (const world of CYCLED_MOONS) {
+    await t.test(world.label, () => {
+      const system = laidAs(world);
+      const planet = planetOf(system);
+      assert.ok(planet.slanted?.by === "cycles");
+      const { age, stretch, light } = planet.physics;
+      const record = recordFor(system, planet.name);
       const leg = record === null ? null : legAt(record, age);
       assert.ok(record !== null && leg !== null && leg.what === "swings" && leg.swing !== null);
       assert.ok(
@@ -857,7 +879,7 @@ test("the cycles of a planet reach its moons along their past, swinging through 
         `laid ${laid}, swings from ${start}`,
       );
       const { least, most } = leg.swing.ends(age);
-      assert.ok(close(most, hanos.slanted.widest ?? 0, 1e-3), `${most}`);
+      assert.ok(close(most, planet.slanted.widest ?? 0, 1e-3), `${most}`);
       assert.ok(
         least < start + SWING_READ && start < most + SWING_READ,
         `${least} ${start} ${most}`,
@@ -869,14 +891,16 @@ test("the cycles of a planet reach its moons along their past, swinging through 
         mean > low * (1 - 1e-3) && mean < high * (1 + 1e-3),
         `its mean light is ${mean} of that of its orbit now, between ${low} and ${high}`,
       );
-      const moons = system.bodies.filter(({ parent }) => parent === hanos.id);
+      const swept = sweptLight(leg.swing.oval, age) / meanLight(stretch);
+      const moons = system.bodies.filter(({ parent }) => parent === planet.id);
       for (const { name, physics } of moons) {
         const own = recordFor(system, name);
         assert.ok(own !== null && legAt(own, age).swing !== null, name);
         const lentToMoon = lentAt(own, age);
-        assert.ok(starlightAt(own, age) - lentToMoon > 1.1 * (physics.light - lentToMoon), name);
+        const gained = (starlightAt(own, age) - lentToMoon) / (physics.light - lentToMoon);
+        assert.ok(close(gained, swept, 1e-3), `${name}: ${gained} of its light now, not ${swept}`);
       }
-      assert.ok(moons.length > 2);
+      assert.equal(moons.length, 3);
     });
   }
   for (const { system: far, body, label } of examplesOf("bigCycledEarly")) {

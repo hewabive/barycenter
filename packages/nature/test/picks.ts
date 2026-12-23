@@ -109,7 +109,6 @@ const PAST_STEPS = 40;
 const ROUNDED_FIRST = GIGAYEAR;
 const ROUNDED = 0.5;
 const MELT_BEFORE = 0.0035 * GIGAYEAR;
-const CYCLED_FROM = 0.3 * GIGAYEAR;
 const REGATHERED_FROM = 0.05 * GIGAYEAR;
 export const SHAKEN_FROM = 0.2 * GIGAYEAR;
 export const SWUNG_BY = 10 * GIGAYEAR;
@@ -120,7 +119,6 @@ const MELTED = 0.5;
 const STEAM_SEA_AIR = 1e6;
 const STEAM_SEA_SHARE = 0.15;
 const STEAM_SEA_HEAT = 373;
-const OVAL = 0.5;
 export const FALL_EVE = 1e-3;
 const THIN_CRATERS = 0.4;
 const BARE_HEAT = 600;
@@ -709,27 +707,6 @@ export const PICKS = {
     count: 1,
     where: planetLit,
   },
-  bigCycledMoons: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 1,
-    where: (body, system) =>
-      cycled(body) && system.bodies.filter(({ parent }) => parent === body.id).length > 2,
-  },
-  cycledLostMoon: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 1,
-    where: (body, system, seed) =>
-      cycled(body) &&
-      laidAt(seed, BIG_LATE, CYCLED_FROM).bodies.some(
-        ({ parent, name }, _, then) =>
-          parent !== null &&
-          then[parent].name === body.name &&
-          !system.bodies.some((moon) => moon.name === name),
-      ),
-    momentsOf: () => [CYCLED_FROM],
-  },
   bigCycledEarly: {
     plan: BIG_PRIME,
     most: 200,
@@ -811,13 +788,6 @@ export const PICKS = {
     count: 3,
     where: (body) => solid(body) && boiledDeep(body) === false,
     momentsOf: (body) => boiledOf(body) ?? [],
-  },
-  ovalDrawn: {
-    plan: SUN_LATE,
-    most: 200,
-    count: 1,
-    where: (body, system) =>
-      onRoot(body, system) && body.physics.stretch > OVAL && body.drawn !== null,
   },
   rainedIce: {
     plan: WILD_LATE,

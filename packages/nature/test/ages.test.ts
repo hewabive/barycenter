@@ -31,8 +31,8 @@ import {
 import { probeOf } from "../src/probe.ts";
 import { withinOf } from "../src/stars.ts";
 import type { Body } from "../src/types.ts";
-import { examplesOf } from "./examples.ts";
 import { closestOf, girthRoomOf, SEEDS, surveyed, trimmedOf } from "./systems.ts";
+import { DRAWN_OVAL, laidAs, planetOf } from "./worlds.ts";
 
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
 const trimmedShareOf = (...values: number[]) =>
@@ -309,16 +309,15 @@ test("a planet lost from its zone changes the lean of no other", () => {
   assert.ok(lost > 0, `${lost}`);
 });
 
+const OVAL = 0.5;
+
 test("the tide of a star gives a planet on a very oval orbit no angular momentum past the trim of its stretch", async (t) => {
-  for (const { seed, name, label } of examplesOf("ovalDrawn")) {
-    await t.test(label, () => {
-      const at = (age: number) =>
-        surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) }).bodies;
-      const once = at(4.5).find((body) => body.name === name);
-      const late = at(11.42);
-      const now = late.find((body) => body.name === name);
-      assert.ok(once !== undefined && now !== undefined);
-      const wider = (girthOf(now) * late[0].physics.mass) / (girthOf(once) * SUN_MASS);
+  for (const world of DRAWN_OVAL) {
+    await t.test(world.label, () => {
+      const late = laidAs(world);
+      const [once, now] = [laidAs(world, 4.5 * GIGAYEAR), late].map(planetOf);
+      assert.ok(now.drawn !== null && once.physics.stretch > OVAL && now.physics.stretch > OVAL);
+      const wider = (girthOf(now) * late.bodies[0].physics.mass) / (girthOf(once) * SUN_MASS);
       const room = girthRoomOf(once.physics.stretch, now.physics.stretch);
       assert.ok(wider < 1 + room, `moved out ${wider}, the trim spans ${room}`);
     });

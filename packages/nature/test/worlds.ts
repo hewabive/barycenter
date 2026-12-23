@@ -1,5 +1,5 @@
 import type { Body, GivenPlanet, GivenSystem, Plan, Sketch } from "../src/index.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS } from "../src/physics.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS, starborn } from "../src/physics.ts";
 import { recordFor } from "../src/system.ts";
 import { sketched } from "./systems.ts";
 
@@ -124,4 +124,69 @@ export function releaseOf(world: World): { planet: Body; fall: number; swings: n
     fall: world.age - fallen.since,
     swings: legs.filter(({ what }) => what === "swings").map(({ from }) => from),
   };
+}
+
+function rockUnder(
+  apart: number,
+  slant: number,
+  units: number,
+  stretch: number,
+  moons: [earths: number, units: number][],
+): GivenSystem {
+  return {
+    star: {
+      mass: 1.6 * SUN_MASS,
+      kin: [{ mass: 0.4 * SUN_MASS, orbit: apart * ASTRONOMICAL_UNIT, stretch: 0.4, slant }],
+    },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: units * ASTRONOMICAL_UNIT,
+            stretch,
+            mass: 2 * EARTH_MASS,
+            made: { gas: 0 },
+            moons: moons.map(([mass, orbit]) => ({
+              mass: mass * EARTH_MASS,
+              orbit: orbit * ASTRONOMICAL_UNIT,
+              stretch: 0,
+            })),
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export const CYCLED_MOONS: World[] = [900, 1000, 1100].map((apart) => ({
+  label: `a planet with three moons that cycles under a companion at ${apart} AU`,
+  age: 2 * GIGAYEAR,
+  layout: rockUnder(apart, 1.2, 10, 0.1, [
+    [0.0003, 0.0008],
+    [0.0003, 0.0012],
+    [0.0003, 0.0018],
+  ]),
+}));
+
+export const MOON_CARRIED_OFF: World[] = [500, 600, 700].map((apart) => ({
+  label: `a moon the tide carries out past what the cycles leave, under a companion at ${apart} AU`,
+  age: 2 * GIGAYEAR,
+  layout: rockUnder(apart, 1.3, 5, 0, [[0.001, 0.0001]]),
+}));
+
+export const DRAWN_OVAL: World[] = [0.115, 0.12, 0.125].map((units) => ({
+  label: `a gas giant drawn in by a Sun from ${units} AU and a stretch of 0.7`,
+  age: 11 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [{ planets: [{ ...giantAt(units, 300), stretch: 0.7 }] }],
+  },
+}));
+
+export function planetOf(system: Sketch): Body {
+  const planets = system.bodies.filter(({ parent, physics }) => parent === 0 && !starborn(physics));
+  if (planets.length !== 1) {
+    throw new Error(`${planets.length} planets round the first star, and not one`);
+  }
+  return planets[0];
 }
