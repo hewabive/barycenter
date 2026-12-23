@@ -3659,6 +3659,7 @@ export const BLAZE_ROOM = 4;
 const COVER_WAYS = 32;
 export const SLITS = 24;
 const SLITS_NEAR = 4;
+const GLARE_NEAR = { pixels: 96, balls: 5, inner: 0.33 };
 const SLIT_WINGS = Array.from({ length: SLITS }, (_, slit) =>
   Math.sqrt(1 - ((2 * slit + 1) / SLITS - 1) ** 2),
 );
@@ -3728,14 +3729,7 @@ const METER_STEPS = [1, METER_GRID[0]].map(
     `vec2(${[0.7548776662466927, 0.5698402909980532].map((step) => (row * step) % 1).join(", ")})`,
 );
 
-export const DEVELOP_FRAGMENT = `
-${GRAINED}
-uniform sampler2D scene;
-uniform sampler2D glow;
-uniform vec2 lens;
-uniform sampler2D ghosts;
-uniform float flared;
-uniform vec3 spikes;
+const GLARING = `
 uniform vec2 scatter;
 uniform float grain;
 uniform vec4 blazes[${BLAZE_ROOM}];
@@ -3744,8 +3738,6 @@ uniform vec4 covers[${BLAZE_ROOM}];
 uniform float bared[${BLAZE_ROOM}];
 uniform vec4 veils[${BLAZE_ROOM}];
 uniform vec4 slits[${(BLAZE_ROOM * SLITS) / 4}];
-varying vec2 vAt;
-${SOUND}
 
 const vec4 SLIT_WINGS[${SLITS / 4}] = vec4[](${Array.from(
   { length: SLITS / 4 },
@@ -3754,43 +3746,6 @@ const vec4 SLIT_WINGS[${SLITS / 4}] = vec4[](${Array.from(
       .map(real)
       .join(", ")})`,
 ).join(", ")});
-const vec2 IRIS_SIDES[${BLADES / 2}] = vec2[](${IRIS_SIDES.join(", ")});
-
-vec2 spotHere() {
-#ifdef METERED
-  return fract(floor(gl_FragCoord.x) * ${METER_STEPS[0]} + floor(gl_FragCoord.y) * ${METER_STEPS[1]} + 0.5);
-#else
-  return vAt;
-#endif
-}
-
-vec2 toldOf(vec3 light) {
-  float seen = max(dot(light, vec3(${LUMA.join(", ")})), 1e-12);
-  float code = floor(0.5 + ${real(METER_CODES)} * clamp((log2(seen) - ${real(METER_SPAN[0])}) / ${real(METER_SPAN[1] - METER_SPAN[0])}, 0.0, 1.0));
-  float high = floor(code / 256.0);
-  return vec2(high, code - 256.0 * high) / 255.0;
-}
-
-vec3 litHere() {
-  vec2 cell = 1.0 / vec2(${METER_GRID.map(real).join(", ")});
-  vec3 ray = normalize(vec3((2.0 * vAt - 1.0) * lens, -1.0));
-  float near = length(2.0 * cell * lens);
-  for (int index = 0; index < ${BLAZE_ROOM}; index++) {
-    if (blazes[index].w > 0.0 && length(ray - blazes[index].xyz) < blazes[index].w + near) {
-      return vec3(0.0);
-    }
-  }
-  vec3 sum = vec3(0.0);
-  for (int tap = 0; tap < 9; tap++) {
-    vec4 found = soundOf(texture2D(scene, vAt + cell * (vec2(float(tap % 3), float(tap / 3)) - 1.0) / 3.0));
-    sum += found.rgb * found.a;
-  }
-  return sum / 9.0;
-}
-
-vec3 curved(vec3 light) {
-  return 1.0 - exp(-light);
-}
 
 float openRound(vec3 from, vec3 cover, vec3 star, float ball, float hidden) {
   float gap = length(from);
@@ -3848,28 +3803,114 @@ float slitRound(vec3 from, int index) {
   return sum * ${real(2 / (Math.PI * SLITS))} / veil.w;
 }
 
+float farOf(float off, float wide) {
+  float reach = max(${real(GLARE_NEAR.pixels)} * grain, ${real(GLARE_NEAR.balls)} * wide);
+  return smoothstep(${real(GLARE_NEAR.inner)}, 1.0, sqrt(off) / reach);
+}
+
+vec3 glareOf(int index, vec3 apart, float off) {
+  vec4 blaze = blazes[index];
+  vec4 cover = covers[index];
+  float disc = blaze.w * blaze.w;
+  float share = disc / max(off - disc, 2.0 * blaze.w * grain + grain * grain);
+  float near = veils[index].w > 0.0
+    ? slitRound(apart, index)
+    : cover.w > 0.0
+    ? openRound(apart, cover.xyz - blaze.xyz, blaze.xyz, blaze.w, cover.w) / bared[index]
+    : (share > 1e-3 ? log(1.0 + share) : share);
+  return blazeTints[index] * (scatter.y / disc) * near;
+}
+`;
+
+export const GLARE_FRAGMENT = `
+uniform vec2 lens;
+varying vec2 vAt;
+${GLARING}
+
+void main() {
+  vec3 ray = normalize(vec3((2.0 * vAt - 1.0) * lens, -1.0));
+  vec3 light = vec3(0.0);
+  for (int index = 0; index < ${BLAZE_ROOM}; index++) {
+    vec3 apart = ray - blazes[index].xyz;
+    float off = dot(apart, apart);
+    float far = farOf(off, blazes[index].w);
+    if (blazes[index].w > 0.0 && far > 0.0) {
+      light += far * glareOf(index, apart, off);
+    }
+  }
+  gl_FragColor = vec4(light, 1.0);
+}
+`;
+
+export const DEVELOP_FRAGMENT = `
+${GRAINED}
+uniform sampler2D scene;
+uniform sampler2D glow;
+uniform vec2 lens;
+uniform sampler2D ghosts;
+uniform float flared;
+uniform vec3 spikes;
+varying vec2 vAt;
+${SOUND}
+${GLARING}
+
+const vec2 IRIS_SIDES[${BLADES / 2}] = vec2[](${IRIS_SIDES.join(", ")});
+
+vec2 spotHere() {
+#ifdef METERED
+  return fract(floor(gl_FragCoord.x) * ${METER_STEPS[0]} + floor(gl_FragCoord.y) * ${METER_STEPS[1]} + 0.5);
+#else
+  return vAt;
+#endif
+}
+
+vec2 toldOf(vec3 light) {
+  float seen = max(dot(light, vec3(${LUMA.join(", ")})), 1e-12);
+  float code = floor(0.5 + ${real(METER_CODES)} * clamp((log2(seen) - ${real(METER_SPAN[0])}) / ${real(METER_SPAN[1] - METER_SPAN[0])}, 0.0, 1.0));
+  float high = floor(code / 256.0);
+  return vec2(high, code - 256.0 * high) / 255.0;
+}
+
+vec3 litHere() {
+  vec2 cell = 1.0 / vec2(${METER_GRID.map(real).join(", ")});
+  vec3 ray = normalize(vec3((2.0 * vAt - 1.0) * lens, -1.0));
+  float near = length(2.0 * cell * lens);
+  for (int index = 0; index < ${BLAZE_ROOM}; index++) {
+    if (blazes[index].w > 0.0 && length(ray - blazes[index].xyz) < blazes[index].w + near) {
+      return vec3(0.0);
+    }
+  }
+  vec3 sum = vec3(0.0);
+  for (int tap = 0; tap < 9; tap++) {
+    vec4 found = soundOf(texture2D(scene, vAt + cell * (vec2(float(tap % 3), float(tap / 3)) - 1.0) / 3.0));
+    sum += found.rgb * found.a;
+  }
+  return sum / 9.0;
+}
+
+vec3 curved(vec3 light) {
+  return 1.0 - exp(-light);
+}
+
 void main() {
   vec2 at = spotHere();
   vec4 found = soundOf(texture2D(scene, at));
   vec3 light = found.rgb + scatter.x * texture2D(glow, at).rgb;
   vec2 plate = (2.0 * at - 1.0) * lens;
   vec3 ray = normalize(vec3(plate, -1.0));
-  light += flared * texture2D(ghosts, at).rgb;
+  if (scatter.y > 0.0) {
+    light += texture2D(ghosts, at).rgb;
+  }
   for (int index = 0; index < ${BLAZE_ROOM}; index++) {
     vec4 blaze = blazes[index];
     if (blaze.w > 0.0) {
       vec3 apart = ray - blaze.xyz;
       float off = dot(apart, apart);
       float disc = blaze.w * blaze.w;
-      vec4 cover = covers[index];
-      float past = max(off - disc, 2.0 * blaze.w * grain + grain * grain);
-      float share = disc / past;
-      float near = veils[index].w > 0.0
-        ? slitRound(apart, index)
-        : cover.w > 0.0
-        ? openRound(apart, cover.xyz - blaze.xyz, blaze.xyz, blaze.w, cover.w) / bared[index]
-        : (share > 1e-3 ? log(1.0 + share) : share);
-      light += blazeTints[index] * (scatter.y / disc) * near;
+      float far = farOf(off, blaze.w);
+      if (scatter.y > 0.0 && far < 1.0) {
+        light += (1.0 - far) * glareOf(index, apart, off);
+      }
       if (blaze.z < 0.0 && flared > 0.0) {
         vec2 from = plate + blaze.xy / blaze.z;
         float least = 0.5 * disc + 0.5 * grain * grain;

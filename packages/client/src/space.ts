@@ -1935,7 +1935,7 @@ export function createSpace(
     shutter.owed = false;
   };
   const present = (now: number) => {
-    shutter.owed = !shutter.snap && now - shutter.read < METER_GAP;
+    shutter.owed = !shutter.snap && (shutter.asked || now - shutter.read < METER_GAP);
     draw(now);
     if (!auto() || shooting === null || shutter.owed) {
       return;
@@ -2196,7 +2196,7 @@ export function createSpace(
       present(now);
     } else {
       running = false;
-      if (shutter.owed && auto() && now - shutter.read >= METER_GAP) {
+      if (shutter.owed && !shutter.asked && auto() && now - shutter.read >= METER_GAP) {
         measure(now);
         sight();
       }
