@@ -32,6 +32,7 @@ import {
   DIOXIDE_WEIGHT,
   drawnBetween,
   drawnThrough,
+  FALL_FAR,
   fallenIn,
   type Hoarding,
   halfwayWash,
@@ -134,9 +135,10 @@ import {
   EARTH_SEA,
   easeOf,
   envelopeOf,
+  type Fled,
   type Fleeing,
-  fledApart,
   fledBetween,
+  fledWithin,
   frozenHeat,
   givenOff,
   glowOf,
@@ -329,6 +331,7 @@ const UNWASHED: Wash = {
 };
 const COLD_AGREE = 1e-3;
 const PARTED_AGREE = 1e-4;
+const LOST_AGREE = 1e-3;
 const NIGHT_APART = 2;
 const NIGHT_EDGE = 1e-3;
 const NIGHT_ROUNDS = 12;
@@ -347,7 +350,7 @@ interface Nights {
 }
 
 interface Escaping {
-  gone: (dissolved: Dissolved | null) => number[];
+  within: (dissolved: Dissolved | null, least?: number) => Fled;
   asked: number;
 }
 const BALANCE_CLIMATE = 1e-5;
@@ -360,10 +363,23 @@ const NITROGEN = GASES.indexOf("nitrogen");
 const HELIUM = GASES.indexOf("helium");
 const GAS_COUNT = GASES.length;
 const STAYING = GASES.map(() => 0);
+const STILL: Fled = { gone: STAYING, fallen: 1 };
 const HEAVY_WEIGHTS = WEIGHT_LIST.filter((_, index) => HEAVY[index]);
 const HEAVY_OXYGEN = GASES.filter((_, index) => HEAVY[index]).indexOf("oxygen");
 const HEAVY_METHANE = GASES.filter((_, index) => HEAVY[index]).indexOf("methane");
 const EARTH_DEGASSED = 0.25;
+
+function nitrogenIn(last: Surface | undefined): number {
+  return last === undefined ? 0 : last.air * (last.gases?.[NITROGEN] ?? 0);
+}
+
+type Remaining = (given: number) => number;
+
+const WHOLE: Remaining = (given) => given;
+
+function nitrogenWithin(stock: number[], left: Remaining): number[] {
+  return stock.map((amount, index) => (index === NITROGEN ? left(amount) : amount));
+}
 
 function layingHolds(found: Weathered, laid: Weathered): boolean {
   const holds = (was: number, now: number) => Math.abs(now - was) <= LAID_HOLDS * Math.abs(was);
@@ -1324,8 +1340,9 @@ export function shaped(
   ) => {
     let hint = books.surfaces[books.surfaces.length - 1]?.heat;
     let lifted: Lifted | null = null;
-    return (dioxide: number) => {
-      const given = volatilesOf(dioxide);
+    return (dioxide: number, left = WHOLE) => {
+      const whole = volatilesOf(dioxide);
+      const given = { ...whole, stock: nitrogenWithin(whole.stock, left) };
       lifted ??= frostedRise(given, place, before);
       const climate = climateOf({
         ...given,
@@ -1348,10 +1365,10 @@ export function shaped(
     open: number,
     flows: Flows,
     holding: boolean,
-    climateFor: (dioxide: number) => Climate,
-    climateBefore: (dioxide: number) => Climate,
+    climateFor: (dioxide: number, left?: Remaining) => Climate,
+    climateBefore: (dioxide: number, left?: Remaining) => Climate,
     wash: Wash,
-    fleeing: (dioxide: number, dissolved: Dissolved) => number[],
+    fleeing: (dioxide: number, dissolved: Dissolved, least: number) => Fled,
     rise: number,
     bed: Bed,
     biotic: number,
@@ -1439,9 +1456,13 @@ export function shaped(
     };
     const partialUnder = (climate: Climate, over: number) =>
       shut === null ? partialOf(climate, DIOXIDE) : partialWith(climate, DIOXIDE, pressed(over));
+    let lost = 0;
+    const leftOf = (given: number) => given * (1 - lost);
+    const stoodOf = (given: number) => Math.min(given, nitrogen);
     const drawnAt = (amount: number, gone: number, passed = 1): Weathered => {
       const { aloft, over, under } = partedAt(free(amount), gone, passed);
-      const climate = (passed === 0 ? climateBefore : climateFor)(pressed(aloft));
+      const climate =
+        passed === 0 ? climateBefore(pressed(aloft), stoodOf) : climateFor(pressed(aloft), leftOf);
       const sinks = sinksAt(climate);
       const drawn =
         sinks === null
@@ -1475,7 +1496,9 @@ export function shaped(
     const stood = holding ? books.hoard.surface + books.hoard.methane + carried.sudden : 0;
     const wetted = !closed && wettable;
     const drawing = carried.span > 0 && (wetted || buryingAt !== null);
-    let leaving = STAYING;
+    const nitrogen = nitrogenIn(last);
+    const least = nitrogen / FALL_FAR;
+    let { gone: leaving, fallen } = STILL;
     let flown = 0;
     let staying = top;
     const flownOf = (amount: number, drawn: number) => {
@@ -1483,9 +1506,9 @@ export function shaped(
       const pace = amount > 0 ? drawn / amount : 0;
       const met = edged ? end : top;
       const { aloft } = partedAt(free(met), 0);
-      leaving = fleeing(pressed(aloft), {
+      const dissolved = {
         total: pressed(free(met)),
-        aloftOf: (total, gone, passed) =>
+        aloftOf: (total: number, gone: number, passed: number) =>
           pressed(partedAt(total / pressed(1), gone / pressed(1), passed).aloft),
         ...(shut === null
           ? {}
@@ -1503,7 +1526,8 @@ export function shaped(
                 pressed(free(surfaceWithin({ stood, end, pace, walk }, passed))),
             }
           : {}),
-      });
+      };
+      ({ gone: leaving, fallen } = fleeing(pressed(aloft), dissolved, least));
       flown = Math.min(end, leaving[DIOXIDE] * aloft);
       staying = end - flown;
       return flown;
@@ -1514,33 +1538,47 @@ export function shaped(
     };
     let losses = 0;
     const sharedWith = (amount: number) => {
-      let lost = losingWith(amount, flown);
+      let shared = losingWith(amount, flown);
       if (shut === null) {
-        return lost;
+        return shared;
       }
       const close = PARTED_AGREE * top;
       const apart = () => {
-        const gap = lost.gone - lost.told;
+        const gap = shared.gone - shared.told;
         return Math.abs(gap) <= close ? 0 : gap;
       };
       const answer = (told: number) => {
-        lost = losingWith(amount, told);
+        shared = losingWith(amount, told);
         return apart();
       };
       bracketedRoot(answer, -close, top + close, PARTED_AGREE * close, "fled-share", {
-        start: lost.told,
+        start: shared.told,
         known: apart(),
         step: (told, over) => told + over,
       });
       if (apart() !== 0) {
         missedAt("fled-share");
-        flown = lost.told;
+        flown = shared.told;
       }
-      return { ...lost, gone: flown };
+      return { ...shared, gone: flown };
     };
-    const losing = (amount: number) => {
+    const lossesAt = (amount: number) => {
       const { drawn, gone } = sharedWith(amount);
       losses = drawn + gone / carried.span;
+      return losses;
+    };
+    const losing = (amount: number) => {
+      if (!wetted) {
+        return lossesAt(amount);
+      }
+      const missOf = (share: number) => {
+        lost = share;
+        lossesAt(amount);
+        const miss = leaving[NITROGEN] - share;
+        return Math.abs(miss) <= LOST_AGREE ? 0 : miss;
+      };
+      const step = (share: number, miss: number) => share + miss;
+      bracketedRoot(missOf, 0, 1, LOST_AGREE, "rounds", { start: lost, step });
       return losses;
     };
     const balanced =
@@ -1564,6 +1602,7 @@ export function shaped(
     const methane = sinking > 0 ? (removed * held) / sinking : 0;
     const laid = laidOf(removed - organic - methane, weathered, carried, lidded);
     const { aloft, over, under } = partedAt(free(kept), fled);
+    const thinned = wetted && nitrogen > pressed(aloft) / FALL_FAR;
     return {
       hoard: {
         time: at.time,
@@ -1591,7 +1630,7 @@ export function shaped(
             }
           : { total: pressed(free(kept) - under), most: 1, held: 0, bound: adsorbing },
       giving: carried.span > 0 ? (carried.given + laid.back) / carried.span : 0,
-      fallen: fallenIn(walk),
+      fallen: thinned ? Math.min(fallenIn(walk), fallen) : fallenIn(walk),
       fled: leaving,
       weathered: ending,
     };
@@ -1648,9 +1687,10 @@ export function shaped(
               climateFrom(volatilesOf, place, before, coldest, wettest, trap.shift),
               climateFrom(volatilesOf, place, before, trap.cold, trap.wet, trap.shift),
               wash ?? UNWASHED,
-              (dioxide, dissolved) =>
-                fleeing(dioxide, nights).gone(
+              (dioxide, dissolved, least) =>
+                fleeing(dioxide, nights).within(
                   nights === null ? dissolved : { ...dissolved, edge: nights.edge },
+                  least,
                 ),
               place.rise ?? 0,
               place.bed,
@@ -1660,7 +1700,7 @@ export function shaped(
               back,
               nights !== null && nights.edge > 0,
             );
-      const leaving = carbon?.fled ?? fleeing(null).gone(null);
+      const leaving = carbon?.fled ?? fleeing(null).within(null).gone;
       const volatiles = volatilesOf(carbon?.dioxide ?? null, leaving);
       const given = {
         ...volatiles,
@@ -1966,9 +2006,9 @@ export function shaped(
         const stock = stockAt(dioxide, leaving);
         const pulling = fleeOf(trap, stock, mass, column, nights);
         return pulling === null
-          ? { gone: () => STAYING, asked: 0 }
+          ? { within: () => STILL, asked: 0 }
           : {
-              gone: (dissolved) => fledApart(stock, pulling, dissolved),
+              within: (dissolved, least) => fledWithin(stock, pulling, dissolved, least),
               asked: nights === null ? 0 : wantedOf(stock, pulling)[DIOXIDE],
             };
       };

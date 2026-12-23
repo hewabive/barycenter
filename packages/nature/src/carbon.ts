@@ -181,7 +181,7 @@ const WALK_LEAST = 1e-9;
 const WALK_DEEPEST = 30;
 const WALK_ROUNDS = 40;
 const WALK_EVEN = 1e-6;
-const FALL_FAR = 10;
+export const FALL_FAR = 10;
 
 export function facesOf(face: number): number {
   return face / EARTH_FACE;

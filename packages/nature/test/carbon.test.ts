@@ -60,7 +60,7 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { missesOf } from "../src/solve.ts";
-import { GASES } from "../src/types.ts";
+import { GASES, type Gas, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
@@ -955,6 +955,37 @@ test("nine small cold worlds whose frozen sea shares its carbon between rock and
         assert.ok(Math.abs(share - 1) < 0.25, told);
       }
     }
+  }
+});
+
+test("a young sea whose nitrogen light takes in one long step holds the carbon dioxide at detail 1 and 2 that it holds at 8, within a fifth", () => {
+  const seaAt = (detail: number) => {
+    const { vent } = probeOf({
+      suns: 0.886,
+      age: 0.05 * GIGAYEAR,
+      light: 0.77,
+      earths: 0.45,
+      water: 8e-4,
+      whole: 0.03 * GIGAYEAR,
+      living: () => null,
+      detail,
+    });
+    const past = vent?.past ?? [];
+    const held = (gas: Gas) => (step: Surface) =>
+      step.air * (step.gases?.[GASES.indexOf(gas)] ?? 0);
+    const at = past.findIndex(({ since }) => Math.abs(since / (0.0389 * GIGAYEAR) - 1) < 1e-2);
+    assert.ok(at > 0 && past[at].open > 0, `no open sea at detail ${detail}`);
+    return {
+      dioxide: held("carbon dioxide")(past[at]),
+      nitrogen: past.slice(0, at + 1).map(held("nitrogen")),
+    };
+  };
+  const fine = seaAt(8);
+  assert.ok(Math.max(...fine.nitrogen) > 30 * (fine.nitrogen.at(-1) ?? 0), `${fine.nitrogen}`);
+  for (const detail of [1, 2]) {
+    const { dioxide } = seaAt(detail);
+    const told = `${dioxide} Pa at detail ${detail}, ${fine.dioxide} Pa at 8`;
+    assert.ok(Math.abs(dioxide / fine.dioxide - 1) < 0.2, told);
   }
 });
 

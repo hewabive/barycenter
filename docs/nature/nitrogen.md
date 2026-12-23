@@ -3,8 +3,8 @@
 Owns: the nitrogen of a solid body formed inside the frost line: what it gathers, what its magma ocean leaves in its rock, what the rock gives off.
 Not here: carbon `carbon.md`; the oxygen of its mantle and the share that has passed through melt `gases.md` G5, G6; nitrogen a wind takes `grip.md` G9, steam drags `water-loss.md` W4, hard light takes `air-escape.md`; what lies frozen or in clathrate `frost.md`; beyond the frost line it comes with the ice, `gases.md` G1.
 Comparisons, E12 to E14: `evidence/gases.md`.
-Code: `packages/nature/src/nitrogen.ts` (`frozenNitrogen`, `nitrogenGiven`), `frames.ts` (`partedAt`), `shaped.ts` (`nitrogenOf`).
-Tests: `packages/nature/test/nitrogen.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Code: `packages/nature/src/nitrogen.ts` (`frozenNitrogen`, `nitrogenGiven`), `frames.ts` (`partedAt`), `shaped.ts` (`nitrogenOf`), `physics.ts` (`fledWithin`).
+Tests: `packages/nature/test/nitrogen.test.ts`, `carbon.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 
@@ -25,6 +25,8 @@ Tests: `packages/nature/test/nitrogen.test.ts`; gate `solar`, `venus` (`rows.ts`
 ### N4 What leaves
 
 - To space by the wind of `grip.md` G9, with what the rock has given off by then, by the drag of steam and with the rest of the heavy air (`air-escape.md` A1), never before the magma ocean has frozen.
+- Over a sea, the rock that weathers in a step reads the climate of its start under the nitrogen that stood and that of its end under the nitrogen the step leaves (the two rates of `weathering.md` C5). Loss and carbon hang on each other, so they are met together, the share lost to 10^-3 (`LOST_AGREE`; chosen: a numerical setting).
+- A step that starts with nitrogen over a tenth of the carbon dioxide it leaves aloft, and in whose first three quarters that nitrogen falls to a tenth, ends there, as one whose carbon falls so far does (`carbon.md` C9; chosen: numerical settings).
 
 ## How close is close enough
 

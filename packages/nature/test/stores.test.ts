@@ -13,6 +13,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   fledApart,
+  fledWithin,
   gravityOf,
   partialOf,
   SUN_HEAT,
@@ -566,6 +567,28 @@ test("heavy air too thin to take in hard light loses less, and a trace of it is 
   const twice = 1 - (1 - first) * (1 - then);
   assert.ok(once > 0.5 && once < 0.99, `${once}`);
   assert.ok(Math.abs(once - twice) < 0.02, `${once} at once, ${twice} in two halves`);
+});
+
+test("the light of a step tells when it has left a tenth of the nitrogen, and no such time where little leaves or none stood", () => {
+  const fleeing = (lost: number) => ({
+    aloftOf: (now: number[]) => now,
+    lostAt: () => lost,
+    dragged: stocked({}),
+    recombined: stocked({}),
+    pull: 3.71,
+  });
+  const stock = stocked({ nitrogen: 1e5 });
+  for (const [lost, wanted] of [
+    [1e5, 0.9],
+    [2e5, 0.45],
+    [9e5, 0.1],
+  ]) {
+    const { fallen } = fledWithin(stock, fleeing(lost), null, 1e4);
+    assert.ok(Math.abs(fallen - wanted) < 0.05, `${lost} Pa: at ${fallen} for ${wanted}`);
+  }
+  assert.equal(fledWithin(stock, fleeing(1e4), null, 1e4).fallen, 1);
+  assert.equal(fledWithin(stocked({ "carbon dioxide": 1e5 }), fleeing(2e5), null, 0).fallen, 1);
+  assert.equal(fledWithin(stocked({}), fleeing(2e5), null, 0).fallen, 1);
 });
 
 test("heavy air lost in one step is lost alike in two halves, with the sea giving back its carbon", () => {

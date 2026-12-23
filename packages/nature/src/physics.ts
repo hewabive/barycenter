@@ -2465,6 +2465,21 @@ export function fledApart(
   fleeing: Fleeing,
   dissolved: Dissolved | null = null,
 ): number[] {
+  return fledWithin(stock, fleeing, dissolved).gone;
+}
+
+export interface Fled {
+  gone: number[];
+  fallen: number;
+}
+
+export function fledWithin(
+  stock: number[],
+  fleeing: Fleeing,
+  dissolved: Dissolved | null = null,
+  least = 0,
+): Fled {
+  let fallen = 1;
   const now = [...stock];
   const gone = stock.map(() => 0);
   const whole = heavyOf(stock);
@@ -2550,8 +2565,11 @@ export function fledApart(
       }
     }
     rest *= 1 - part;
+    if (fallen === 1 && now[NITROGEN] < least) {
+      fallen = 1 - rest;
+    }
   }
-  return stock.map((amount, index) => (amount > 0 ? gone[index] / amount : 0));
+  return { gone: stock.map((amount, index) => (amount > 0 ? gone[index] / amount : 0)), fallen };
 }
 
 export function groundOf({ stock, brine }: Volatiles, index: number, partial: number): number {
