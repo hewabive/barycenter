@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
+import { audits } from "../src/books.ts";
+import { DIOXIDE_WEIGHT, type Hoard } from "../src/carbon.ts";
 import { BANDS, MIDDLES } from "../src/grid.ts";
+import { sketchSystem } from "../src/index.ts";
 import { condensingAt, hydrateVapor, POINTS, thickestCap, vaporOf } from "../src/phases.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -26,11 +29,14 @@ import { rockBedOf } from "../src/pour.ts";
 import { missesOf } from "../src/solve.ts";
 import { sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
-import { GASES, type Gas, type Store } from "../src/types.ts";
+import { GASES, type Gas, type Store, type Surface } from "../src/types.ts";
 import { examplesOf, todosOn } from "./examples.ts";
+import { PICKS } from "./picks.ts";
 
 const BAR = 1e5;
 const DEGREE = Math.PI / 180;
+const DIGIT = 1e-4;
+const ADDED = 1e-12;
 
 interface World {
   light: number;
@@ -962,34 +968,94 @@ test("a body under the light of a Sun at 1 AU keeps no store", () => {
   assert.equal(earth.frost.rime, null);
 });
 
-test("what a frozen world buried stays below while its sea lies, and lies as frost once its sea has left for its caps", async (t) => {
-  const columnIn = (stores: Store[], asked: Store["phase"]) =>
-    stores.find(({ gas, phase }) => gas === "carbon dioxide" && phase === asked)?.column ?? 0;
-  for (const { body, label } of examplesOf("buriedFrozen")) {
+const carbonIn = (stores: Store[], phase?: Store["phase"]) =>
+  stores
+    .filter((store) => store.gas === "carbon dioxide" && (phase ?? store.phase) === store.phase)
+    .reduce((sum, { column }) => sum + column, 0);
+
+const bookedSketch = (seed: number, name: string) => {
+  const books: Hoard[] = [];
+  const audit = (hoard: Hoard) => {
+    books.push(hoard);
+  };
+  audits.push(audit);
+  try {
+    const { plan } = PICKS.buriedFrozen;
+    const body = sketchSystem(seed, plan).bodies.find((one) => one.name === name);
+    assert.ok(body !== undefined);
+    return { body, books };
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+};
+
+function buriedStretches(past: Surface[]): [formed: number, ended: number][] {
+  const stretches: [number, number][] = [];
+  for (let at = 0; at < past.length; at++) {
+    if (carbonIn(past[at].stores, "clathrate") > 0) {
+      const formed = at;
+      while (at < past.length && past[at].flooded > 0 && !(past[at].open > 0)) {
+        at++;
+      }
+      stretches.push([formed, at]);
+    }
+  }
+  return stretches;
+}
+
+test("what a frozen world buried stays below while its sea lies shut, lies as frost once its sea has left for its caps, and is all in the air, the sea, the rock or space once its sea opens", async (t) => {
+  for (const { seed, name, body, label } of examplesOf("buriedFrozen")) {
     const { bands, vent } = body.physics;
     assert.ok(vent !== undefined && bands !== undefined, label);
     assert.equal(bands.open, 0, label);
     await t.test(label, () => {
       const { past } = vent;
-      const formed = past.findIndex(({ stores }) => columnIn(stores, "clathrate") > 0);
-      const left = past.findIndex(({ flooded }, at) => at > formed && !((flooded ?? 0) > 0));
-      const sealed = past.slice(formed, left < 0 ? past.length : left);
-      const buried = sealed.map(({ stores }) => columnIn(stores, "clathrate"));
-      assert.ok(
-        formed > 0 && buried.length > 10 && Math.min(...buried) > 0,
-        `${label}: clathrate formed at step ${formed} of ${past.length}, gone ${buried.indexOf(0)} steps after, its sea left at step ${left}`,
-      );
-      if (left < 0) {
-        return;
+      const stretches = buriedStretches(past);
+      const longest = Math.max(...stretches.map(([formed, ended]) => ended - formed));
+      assert.ok(stretches[0]?.[0] > 0 && longest > 10, `${label}: ${JSON.stringify(stretches)}`);
+      for (const [formed, ended] of stretches) {
+        const buried = past.slice(formed, ended).map(({ stores }) => carbonIn(stores, "clathrate"));
+        assert.ok(
+          Math.min(...buried) > 0,
+          `${label}: clathrate formed at step ${formed}, gone ${buried.indexOf(0)} steps after, its sea shut to step ${ended}`,
+        );
+        if (ended === past.length) {
+          continue;
+        }
+        const [before, after] = [past[ended - 1], past[ended]];
+        if (after.flooded > 0) {
+          opensWhole(seed, name, ended);
+          continue;
+        }
+        assert.equal(carbonIn(after.stores, "clathrate"), 0, label);
+        const [held, bared] = [carbonIn(before.stores), carbonIn(after.stores, "ice")];
+        assert.ok(
+          Math.abs(bared / held - 1) < 0.05,
+          `${label}: ${held} kg/m² before, ${bared} after`,
+        );
       }
-      const [before, after] = [past[left - 1], past[left]];
-      const held = columnIn(before.stores, "clathrate") + columnIn(before.stores, "ice");
-      const bared = columnIn(after.stores, "ice");
-      assert.equal(columnIn(after.stores, "clathrate"), 0, label);
-      assert.ok(
-        Math.abs(bared / held - 1) < 0.05,
-        `${label}: ${held} kg/m² before, ${bared} after`,
-      );
     });
   }
 });
+
+function opensWhole(seed: number, name: string, opened: number): void {
+  const { body, books } = bookedSketch(seed, name);
+  const { mass, radius, vent } = body.physics;
+  const [before, after] = (vent?.past ?? []).slice(opened - 1);
+  const weight = DIOXIDE_WEIGHT / (4 * Math.PI * radius ** 2);
+  const lyingIn = (step: Surface) =>
+    carbonIn(step.stores) +
+    partialOf(step, GASES.indexOf("carbon dioxide")) / gravityOf(mass, radius);
+  const wholeOf = ({ mantle, crust, store, surface, fled, organic, methane }: Hoard) =>
+    mantle + crust + store + surface + fled + organic + methane;
+  const at = (step: Surface) => books.filter(({ time }) => Math.abs(time / step.since - 1) < DIGIT);
+  const shut = at(before).find(
+    ({ surface, under }) => Math.abs((weight * (surface - under)) / lyingIn(before) - 1) < DIGIT,
+  );
+  assert.ok(shut !== undefined, `${lyingIn(before)} kg/m² lie in no book`);
+  const open = at(after).find((hoard) => Math.abs(wholeOf(hoard) / wholeOf(shut) - 1) < ADDED);
+  assert.ok(open !== undefined, `the ${wholeOf(shut) * weight} kg/m² of the whole are not kept`);
+  assert.equal(carbonIn(after.stores, "clathrate"), 0);
+  const [aloft, surface] = [lyingIn(after), weight * open.surface];
+  assert.ok(aloft <= surface * (1 + DIGIT), `${aloft} of ${surface} kg/m² on the surface`);
+}

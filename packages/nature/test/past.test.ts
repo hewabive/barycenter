@@ -1020,38 +1020,81 @@ test("the rock of a steam world that keeps no past is as hot as where its climat
   }
 });
 
-test("plates, the crust that binds water and the carbon read one state of the sea at every step of the past, liquid at the rock or frozen to its floor, but that no plates begin in the one step of a melt that freezes through", () => {
-  const met = { frozen: 0, liquid: 0, closing: 0 };
-  for (const { body, label } of examplesOf("frozenToFloor")) {
-    const { mass, radius, vent } = body.physics;
-    const face = 4 * Math.PI * radius ** 2;
-    const past = vent?.past ?? [];
-    for (const [at, step] of past.entries()) {
-      if (!(step.flooded > 0)) {
-        continue;
-      }
-      const liquid = step.through !== true;
-      const told = `${label} at ${step.since / GIGAYEAR} billion years`;
-      const floor = (gravityOf(mass, radius) * step.water) / (step.flooded * face);
-      const dioxide = step.air * (step.gases?.[GASES.indexOf("carbon dioxide")] ?? 0);
-      const altering = dioxide > 0 && floor < CLOSED_FLOOR && (step.melt ?? 0) > 0;
-      const closing = step.freezes === true;
-      met[closing ? "closing" : liquid ? "liquid" : "frozen"] += 1;
-      assert.equal(platesOf(step), liquid && !closing && step.heat < PLATES_HOTTEST, told);
-      if (closing) {
-        assert.ok(liquid && past[at - 1]?.laid !== true && past[at + 1]?.through === true, told);
-      }
-      assert.equal((step.altered ?? 0) > 0, liquid && altering, `${told}: ${step.altered}`);
-      const bound = (past[at + 1]?.held ?? step.held) - step.held;
-      assert.ok((liquid && !closing) || bound <= 0, `${told}: ${bound} kg bound`);
-    }
-  }
-  assert.ok(met.frozen > 0 && met.liquid > 0 && met.closing > 0, JSON.stringify(met));
-});
+const SETTLING_FROM = 4.6e-5;
+const SEA_AT_REST = { dioxide: 0.1, carbon: 1.1e-4 };
+const SPARED_MOST = 0.1;
 
+const carbonAtRest = (dioxide: number) =>
+  SEA_AT_REST.carbon * Math.min(1, dioxide / SEA_AT_REST.dioxide);
+
+function oneSeaRead(label: string, { mass, radius, vent }: Physics) {
+  const met = { frozen: 0, liquid: 0, closing: 0, airless: 0 };
+  const face = 4 * Math.PI * radius ** 2;
+  const past = vent?.past ?? [];
+  let spared = 0;
+  for (const [at, step] of past.entries()) {
+    if (!(step.flooded > 0)) {
+      continue;
+    }
+    const liquid = step.through !== true;
+    const told = `${label} at ${step.since / GIGAYEAR} billion years`;
+    const floor = (gravityOf(mass, radius) * step.water) / (step.flooded * face);
+    const dioxide = step.air * (step.gases?.[GASES.indexOf("carbon dioxide")] ?? 0);
+    const altering = liquid && floor < CLOSED_FLOOR && (step.melt ?? 0) > 0;
+    const altered = (step.altered ?? 0) > 0;
+    const closing = step.freezes === true;
+    met[closing ? "closing" : liquid ? "liquid" : "frozen"] += 1;
+    assert.equal(platesOf(step), liquid && !closing && step.heat < PLATES_HOTTEST, told);
+    if (closing) {
+      assert.ok(liquid && past[at - 1]?.laid !== true && past[at + 1]?.through === true, told);
+    }
+    assert.ok(altering || !altered, `${told}: ${step.altered}`);
+    if (altering && !altered) {
+      const shut = step.open === 0 && past[at - 1]?.laid === true && past[at - 1].open === 0;
+      assert.ok(!shut && carbonAtRest(dioxide) < SETTLING_FROM, `${told}: ${dioxide} Pa`);
+      spared += 1;
+    }
+    met.airless += altered && step.open === 0 && dioxide === 0 ? 1 : 0;
+    const bound = (past[at + 1]?.held ?? step.held) - step.held;
+    assert.ok((liquid && !closing) || bound <= 0, `${told}: ${bound} kg bound`);
+  }
+  assert.ok(spared <= SPARED_MOST * past.length, `${label}: ${spared} steps spared`);
+  return met;
+}
+
+const SHALLOW_SEAS = [
+  { water: 3e-4, light: 0.45 },
+  { water: 3e-4, light: 0.46 },
+  { water: 3.3e-4, light: 0.45 },
+];
 const HELD_WORLD = { suns: 0.338, earths: 0.0577, kept: 0.0322, tied: true, age: 2.5 * GIGAYEAR };
 const HELD_MAKE = { iron: 0.324, carbon: 0.857, nitrogen: 1.07, redox: 0.241, vent: 40.1 };
 const HELD_LIGHTS = [0.34, 0.36, 0.38];
+
+test("plates, the crust that binds water and the carbon read one state of the sea at every step of the past, liquid at the rock or frozen to its floor, but that no plates begin in the one step of a melt that freezes through, and only a sea poor in carbon lets the rock take none", async (t) => {
+  for (const { water, light } of SHALLOW_SEAS) {
+    const label = `${water} of water under ${light} of the Earth's light`;
+    await t.test(label, () => {
+      const shallow = { suns: 1, age: 4.5 * GIGAYEAR, earths: 0.3, water, light };
+      const { frozen, liquid, closing } = oneSeaRead(label, probeOf(shallow));
+      assert.ok(frozen > 0 && liquid > 0 && closing > 0, `${frozen} ${liquid} ${closing}`);
+    });
+  }
+  for (const light of HELD_LIGHTS) {
+    const label = `a held world under ${light} of the Earth's light`;
+    await t.test(label, () => {
+      const met = oneSeaRead(label, probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
+      assert.ok(met.liquid > 0 && met.airless > 10, JSON.stringify(met));
+    });
+  }
+  for (const { body, label } of examplesOf("frozenToFloor")) {
+    await t.test(label, () => {
+      const met = oneSeaRead(label, body.physics);
+      assert.ok(met.frozen > 0 && met.liquid > 0, JSON.stringify(met));
+    });
+  }
+});
+
 const TURNED_BACK = 3;
 
 test("a given held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {

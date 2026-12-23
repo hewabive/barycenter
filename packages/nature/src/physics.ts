@@ -2682,7 +2682,9 @@ function bareClimate(given: Volatiles): Climate {
   const lit = (lightAt(given.glow, given.distance) * (1 - bright - lifted)) / (4 * shine);
   const heat = heldHeat(lit + flow / shine);
   const dark = heldHeat(flow / shine);
-  return { air: 0, gases: [], heat, dark, bright, slope: 4 * RADIATION * Real.pow(heat, 3) };
+  const slopeAt = (at: number) => 4 * RADIATION * Real.pow(at, 3);
+  const sent = { light: (at: number) => RADIATION * Real.pow(at, 4), slope: slopeAt };
+  return { air: 0, gases: [], heat, dark, bright, slope: slopeAt(heat), sent };
 }
 
 function icedClimate(given: Volatiles, iced: number): Climate {

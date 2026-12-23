@@ -39,12 +39,11 @@
     "solar": {
       "cold world of Mars's mass, 0.3 oceans": {
         "gaps": {
-          "air": 1.38,
-          "dioxide": 1.38,
-          "steam": 1.25,
-          "methane": 6.55
+          "heat": 0.039,
+          "steam": 2.29,
+          "methane": 9.52
         },
-        "cause": "#608: near 4 billion years its caps melt into a sea that freezes over again, and at detail 1 that sea opens twice more, the last time 115 million years before its age, where at detail 2 it opens once"
+        "cause": "#608: near 4 billion years its caps melt into a sea that freezes over again, at detail 1 some 220 million years sooner than at 2, and there waters within 1 percent end in two states, near 225 and 239 K, where at detail 2 all end in the lower"
       }
     },
     "venus": {

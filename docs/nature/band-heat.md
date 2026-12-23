@@ -13,7 +13,7 @@ Comparisons on the Earth, Venus, Mars, Titan and others: [evidence](evidence/ban
 
 - With little other gas air of steam is nearly even, as vapor runs from where it boils off to where it condenses: Ding and Pierrehumbert (2018) find 0.06 K from the day side to the night side of a world of water held to its star at 278 K with no other gas, and Ding and Pierrehumbert (2020, read in full, read off their figure 1), in a model of the whole air of such a world that turns in 40 days under 1200 W/m², 267 to 301 K under 0.03 bar of nitrogen and 260 to 306 K under 1 bar. Here such a planet with the carbon dioxide that keeps it at 275 K on the mean of its bands holds 262 to 296 K under 0.03 bar, where water boils at 304, and 253 to 320 under 1 bar, and under 10^-4 bar it is even to 0.03 K by the vapor alone (below). Vapor may then bear 0.99 of the pressure before the bound (above). A sea near boiling holds more vapor than 0.6, so as not to boil, and the bound of a season holds on stretched orbits and over seas near boiling all year.
 
-- Where vapor of water is more than half the air by moles, over a sea or ice over the whole body, the bands trade heat by the vapor alone, as Ding and Pierrehumbert (2018) model air of nothing but vapor, at any pressure and not by the law above ([ice](ice.md)).
+- Where vapor of water is more than half the air by moles, over a sea or ice over the whole body, the bands trade heat by the vapor alone, as Ding and Pierrehumbert (2018) model air of nothing but vapor, at any pressure and not by the law above ([ice](ice.md)). With no air above, a band sends the fourth power of its heat, so a night that never ends stays as cold as the flow of its ground keeps it.
 
 ## How close is close enough
 

@@ -53,7 +53,7 @@ import {
 } from "../src/steam.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { PICKS, steamStepOf } from "./picks.ts";
 
 const BAR = 1e5;
@@ -745,20 +745,10 @@ test("a world whose giant star boils all its water to thin steam keeps it aloft 
 
 const COLUMN_TAKES = 0.15;
 
-const BOILED_LATE: Record<string, string> = {
-  "seed 42, Arsham":
-    "Arsham of seed 42 round a star of 2.5 Suns, boiled by a companion that swells, is steam from 6.139100 to 6.174905 billion years in its past read at 12, while read at 6.177123, where that past has it frozen at 234 K, it is steam at over 280 K still; the test also asks an ice world before and after, which this body, with ice over a hundredth of it, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
-};
-
 test("an icy world its giant star boils keeps its deep water cold", async (t) => {
   const { star } = PICKS.bigBoiled.plan;
-  const boiledLate = examplesOf("bigBoiled");
-  const boiledLateOf = todosOn(
-    boiledLate.map(({ label }) => label),
-    BOILED_LATE,
-  );
-  for (const { seed, name, body, moments, label } of boiledLate) {
-    await t.test(label, { todo: boiledLateOf(label) }, () => {
+  for (const { seed, name, body, moments, label } of examplesOf("bigBoiled")) {
+    await t.test(label, () => {
       const [boiled, steaming, frozen] = moments;
       const oltulAt = (age: number) => {
         const one = sketchSystem(seed, { star, age }).bodies.find((each) => each.name === name);
@@ -904,6 +894,34 @@ test("deep water keeps one past read at two ages while the steam lies over it", 
     assert.ok(steamed.length > 5 * detail, `${steamed.length} steps at detail ${detail}`);
     assert.deepEqual(late.slice(0, early.length), early);
   }
+});
+
+test("a small icy world its star boils late reads, as its steam begins and as it ends, what its past has there", async (t) => {
+  const past = (boiledLate(0.9, 1).vent?.past ?? []).filter(({ since }) => since > 0.5 * GIGAYEAR);
+  const boiled = past.findIndex((step) => steamOf(step) > 1e4 * BAR);
+  const ended = past.findIndex((step, at) => at > boiled && steamOf(step) < 1e4 * BAR);
+  assert.ok(boiled > 0 && ended > boiled + 4, `${boiled} ${ended} of ${past.length}`);
+  assert.ok(past[boiled - 1].sea && past[ended].ice === 1, `${past[boiled - 1].heat} K`);
+  await t.test(
+    "it is no steam world a ten-thousandth of its age before its past boils",
+    {
+      todo: "a given body of 0.1 Earths, three tenths of it water, 24 AU from a star of 2.5 Suns, boils in its past at 0.699715 billion years, after a sea at 0.699430, while read at 0.699645 it is a steam world of 682 K: issue #458, steam.md",
+    },
+    () => {
+      const age = (past[boiled].since / GIGAYEAR) * (1 - 1e-4);
+      assert.notEqual(classOf(boiledLate(age, 1)), "steam world", `${age}`);
+    },
+  );
+  await t.test(
+    "it is a steam world at the last step of its past that has steam",
+    {
+      todo: "the same given body has steam at 694 K in its past at 0.709189 billion years, while read at that age it is an ice world of 153 K: issue #458, steam.md",
+    },
+    () => {
+      const age = past[ended - 1].since / GIGAYEAR;
+      assert.equal(classOf(boiledLate(age, 1)), "steam world", `${age}`);
+    },
+  );
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", {

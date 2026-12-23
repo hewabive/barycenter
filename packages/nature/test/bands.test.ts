@@ -35,6 +35,7 @@ import {
   GIGAYEAR,
   MELTING,
   meltingAt,
+  RADIATION,
   runawayLight,
   SUN_GLOW,
   SUN_HEAT,
@@ -1285,10 +1286,13 @@ interface Lone {
   radius?: number;
   layer?: number;
   sea?: boolean;
+  facing?: boolean;
 }
 
 const lone = (asked: Lone) => {
-  const { distance, nitrogen, sea = true, layer = 1500, mass = 6.42e23, radius = 3.39e6 } = asked;
+  const { distance, nitrogen, sea = true, facing = false } = asked;
+  const { layer = 1500, mass = 6.42e23, radius = 3.39e6 } = asked;
+  const year = distance ** 1.5 * YEAR;
   const area = 4 * Math.PI * radius ** 2;
   const pull = (6.674e-11 * mass) / radius ** 2;
   const water = layer * area * 1000;
@@ -1307,7 +1311,13 @@ const lone = (asked: Lone) => {
       laid: sea,
     },
     {
-      sky: { lean: 25 * DEGREE, stretch: 0, year: distance ** 1.5 * YEAR, day: DAY, facing: false },
+      sky: {
+        lean: facing ? 0 : 25 * DEGREE,
+        stretch: 0,
+        year,
+        day: facing ? year : DAY,
+        facing,
+      },
       host: 1361 / distance ** 2,
       lent: 0,
       fall: 0,
@@ -1336,6 +1346,14 @@ test("a sea frozen over sends back the light of its ice at any air, as ice over 
     const due = whole.heat * (sea.read.taken / whole.read.taken) ** 0.25;
     near(sea.heat, due, 0.01 * due, `the heat under ${nitrogen} Pa`);
   }
+});
+
+test("a frozen sea without air that always shows one face to its star has a night only its ground warms", () => {
+  const { read } = lone({ distance: 1.4, nitrogen: 0, facing: true });
+  assert.equal(read.climate.air, 0);
+  const kept = (0.03 / RADIATION) ** 0.25;
+  near(read.cold, kept, 1, "the night's heat");
+  assert.ok(read.climate.heat > 3 * kept, `${read.climate.heat} K`);
 });
 
 test("a body with a sea crosses 10 mbar of air with no jump in the light it sends back or its heat", () => {
