@@ -271,6 +271,22 @@ test("a planet in gas shows the light its moons get from it, whatever the age it
   }
 });
 
+test("a dwarf that goes round a star lights its moons at any age as one told at that age shines", () => {
+  const done = 3 * MILLION;
+  for (const jupiters of [16, 34, 66]) {
+    const mass = jupiters * JUPITER_MASS;
+    const old = laidAt(mass, GROWING, GROWING_LIT, done, AGE);
+    const past = glowingOf(old, done);
+    for (let step = 0; step <= 160; step++) {
+      const time = done + MILLION * 10 ** (step / 40);
+      const lent = past(time) - glowOf(old.radius, GROWING_LIT);
+      const share = lent / laidAt(mass, GROWING, GROWING_LIT, done, time).glow;
+      const label = `${jupiters} Jupiters at ${time / MILLION}: ${share}`;
+      assert.ok(Math.abs(share - 1) < 1e-3, label);
+    }
+  }
+});
+
 test("the moons of a giant get its light under the star of their record, whatever light it was laid in", () => {
   const done = 3 * MILLION;
   const record = recordFor(0.1 * ASTRONOMICAL_UNIT);

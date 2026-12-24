@@ -43,7 +43,7 @@ import * as Real from "./real.ts";
 import type { Site } from "./sites.ts";
 import { ironOf } from "./solids.ts";
 import { bracketedRoot } from "./solve.ts";
-import { amid, between, decades, widthsAlong } from "./spans.ts";
+import { amid, between, decades, widthsAlong, widthsHalved } from "./spans.ts";
 import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
 import { tornAt } from "./tides.ts";
 import type { Disk, Gas, Physics, Planted, Vector } from "./types.ts";
@@ -268,7 +268,8 @@ export function givingOf(
   whole: number,
   now: number,
 ): (age: number, lit: number) => number {
-  const widths = widthsAlong((inner) => radiusOf(body.mass, body, inner, now));
+  const along = body.mass < BROWN_LEAST ? widthsAlong : widthsHalved;
+  const widths = along((inner) => radiusOf(body.mass, body, inner, now));
   const shining = shiningOf(body, whole, now, widths);
   return (age, lit) => {
     const { heat, wide } = shining(age, lit);
