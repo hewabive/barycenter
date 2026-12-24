@@ -13,10 +13,12 @@ import {
   EARTH_RADIUS,
   GIGAYEAR,
   gravityOf,
+  SUN_HEAT,
   stocked,
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
+import { missesOf } from "../src/solve.ts";
 import { GASES, type Gas } from "../src/types.ts";
 
 const BAR = 1e5;
@@ -288,6 +290,100 @@ test("that sea freezes over with no jump of its heat over 3 K under three airs, 
 });
 
 const stillAt = (share: number) => seaUnder(share, 8.71, 1, 1e-4).bands.open;
+
+const OCEAN = 1.4e21;
+
+interface Falling {
+  earths: number;
+  nitrogen: number;
+  carbon: number;
+  salty: number;
+}
+
+const fallingThrough = ({ earths, nitrogen, carbon, salty }: Falling) => {
+  const water = OCEAN * earths;
+  const radius = earths ** 0.27;
+  const pull = gravityOf(earths * EARTH_MASS, radius * EARTH_RADIUS);
+  const under = (light: number) =>
+    held({
+      light,
+      day: 20,
+      mass: earths,
+      radius,
+      hue: SUN_HEAT,
+      water,
+      flow: 0.03,
+      laid: true,
+      salt: SEA_SALT * water * salty,
+      stock: {
+        nitrogen,
+        "carbon dioxide": carbon,
+        water: (water * pull) / (4 * Math.PI * (radius * EARTH_RADIUS) ** 2),
+      },
+    });
+  const opens = (light: number) => under(light).bands.open > 0;
+  let high = 1300;
+  while (high > 100 && !opens(high)) {
+    high *= 0.96;
+  }
+  while (high > 100 && opens(high)) {
+    high *= 0.96;
+  }
+  assert.ok(high > 100, `${earths} Earths, ${nitrogen} Pa, ${salty} times the salt: no edge`);
+  let [low, edge] = [high, high / 0.96];
+  while (edge - low > 5e-4 * edge) {
+    const middle = (low + edge) / 2;
+    if (opens(middle)) {
+      edge = middle;
+    } else {
+      low = middle;
+    }
+  }
+  return Array.from({ length: 25 }, (_, step) => {
+    const light = edge * (1.002 - (0.004 * step) / 24);
+    const { made, misses } = missesOf(() => under(light));
+    return { light, made, jumped: misses.has("rise-jump") };
+  });
+};
+
+test("none of twelve held seas under ten millibars to a bar opens again as its light falls past where it freezes over, by steps of a sixtieth of a percent", () => {
+  const turned: string[] = [];
+  for (const earths of [1, 2]) {
+    for (const [nitrogen, carbon] of [
+      [1e3, 10],
+      [1e4, 100],
+      [1e5, 1e3],
+    ]) {
+      for (const salty of [1, 6]) {
+        const seas = fallingThrough({ earths, nitrogen, carbon, salty });
+        const open = seas.map(({ made }) => made.bands.open > 0);
+        const turns = open.filter((now, step) => step > 0 && now !== open[step - 1]).length;
+        if (turns > 1) {
+          turned.push(`${earths} Earths, ${nitrogen} Pa, ${salty} times the salt: ${turns} times`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(turned, []);
+});
+
+test("near where a salty sea under one or two millibars freezes over, the search for its balance ends beside a jump in no more than a thirtieth of the reads", () => {
+  const jumped: string[] = [];
+  for (const earths of [0.15, 0.2, 0.25]) {
+    for (const nitrogen of [100, 200]) {
+      for (const salty of [4, 6]) {
+        for (const read of fallingThrough({ earths, nitrogen, carbon: 0, salty })) {
+          if (read.jumped) {
+            jumped.push(
+              `${earths} Earths, ${nitrogen} Pa, ${salty} times the salt, ${read.light} W/m²`,
+            );
+          }
+        }
+      }
+    }
+  }
+  assert.ok(jumped.length <= (3 * 2 * 2 * 25) / 30, `${jumped.length}: ${jumped.join("; ")}`);
+});
 
 test("a still sea under a bar of nitrogen and 0.1 millibar of carbon dioxide is frozen over on our bands at 0.4 of the light, as Taniguchi and others find", {
   todo: TOO_WARM_AT_THEIRS,

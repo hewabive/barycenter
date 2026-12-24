@@ -49,6 +49,7 @@ import { type Bed, coverOf, rockBedOf } from "../src/pour.ts";
 import * as Real from "../src/real.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
+import { missesOf } from "../src/solve.ts";
 import type { Physics } from "../src/types.ts";
 import { activityOf, freezingOf, iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
 import {
@@ -317,6 +318,43 @@ const frozenEarth =
       before,
     );
 
+const leaning = (
+  light: number,
+  [earths, nitrogen, carbon, lean]: [number, number, number, number],
+  before: Frost | null,
+) => {
+  const radius = EARTH_RADIUS * Real.pow(earths, 0.3);
+  const pull = (EARTH_GRAVITY * earths) / Real.pow(earths, 0.6);
+  const water = (OCEAN * earths * pull) / (4 * Math.PI * radius ** 2);
+  const { made, misses } = missesOf(() =>
+    zonedClimate(
+      {
+        glow: 4 * Math.PI * EARTH_LIGHT * light * ASTRONOMICAL_UNIT ** 2,
+        distance: ASTRONOMICAL_UNIT,
+        pull,
+        hue: SUN_HEAT,
+        stock: stocked({ nitrogen, "carbon dioxide": carbon, water }),
+        pool: bar,
+        frozen: false,
+        laid: true,
+      },
+      {
+        sky: { lean: lean * DEGREE, stretch: 0.0167, year: YEAR, day: DAY, facing: false },
+        host: EARTH_LIGHT * light,
+        lent: 0,
+        fall: 0,
+        mass: EARTH_MASS * earths,
+        radius,
+        water: OCEAN * earths,
+        salt: SEA_SALT * OCEAN * earths,
+        bed: EARTH_BED,
+      },
+      before,
+    ),
+  );
+  return { ...made, jumped: misses.has("rise-jump") };
+};
+
 const thawsAsFound = (white?: [ice: number, snow: number]): Frost => {
   const frozen = frozenEarth(white);
   const { frost } = frozen(150, 1e-4, null);
@@ -331,6 +369,29 @@ const thawsAsFound = (white?: [ice: number, snow: number]): Frost => {
   }
   return frost;
 };
+
+test("as the light of leaning worlds falls no more than a hundredth of the searches for their balance end beside a jump", () => {
+  const ended: string[] = [];
+  let asked = 0;
+  for (const earths of [0.1, 0.3, 1, 3]) {
+    for (const nitrogen of [1e3, 1e4]) {
+      for (const carbon of [10, 1e3]) {
+        for (const lean of [45, 60, 75]) {
+          let frost: Frost | null = null;
+          for (const light of [1.1, 1, 0.9, 0.8, 0.7, 0.6, 0.5]) {
+            const found = leaning(light, [earths, nitrogen, carbon, lean], frost);
+            frost = found.frost;
+            asked += 1;
+            if (found.jumped) {
+              ended.push(`${earths} Earths, ${nitrogen} and ${carbon} Pa, ${lean}°, ${light}`);
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.ok(ended.length <= asked / 100, `${ended.length} of ${asked}: ${ended.join("; ")}`);
+});
 
 test("a frozen Earth thaws under the carbon dioxide Turbet and others find, its poles far colder", () => {
   const frost = thawsAsFound();

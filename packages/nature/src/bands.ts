@@ -310,6 +310,7 @@ const VOLATILE = 1e-2;
 const STEADY = 1e-3;
 const RIME_ROUNDS = 4;
 const RISE_ROUNDS = 32;
+const ICE_ROUNDS = 32;
 const RISE_STRIDES = 128;
 const RIPPLE = 0.04;
 const RISE_CLOSED = 1e-5;
@@ -3970,22 +3971,73 @@ function soughtFrom(
     found: Reckoned;
     stands: boolean;
   }
-  const balanceFrom = (start: Reckoned): Balance => {
+  let restless = false;
+  const settledAt = (at: number, hint: number): Reckoned => {
+    const seen: Reckoned[] = [];
+    const turnFrom = ({ read }: Reckoned) =>
+      seen.findIndex(({ iced }) => !movedIn(iced, read.frost));
+    const { value } = fixedPoint(
+      reckon(at, at, hint),
+      (last) => {
+        seen.push(last);
+        frost = last.read.frost;
+        return reckon(at, at, last.climate.heat);
+      },
+      (last) => !movedIn(last.iced, last.read.frost) || turnFrom(last) >= 0,
+      ICE_ROUNDS,
+      null,
+    );
+    if (!movedIn(value.iced, value.read.frost)) {
+      return value;
+    }
+    const from = turnFrom(value);
+    if (from < 0) {
+      restless = true;
+      return value;
+    }
+    const sides = [...seen.slice(from), value].sort(
+      (one, other) => Math.abs(one.miss) - Math.abs(other.miss),
+    );
+    const [nearest] = sides;
+    const parted = nearest.near || sides.some(({ miss }) => miss * nearest.miss < 0);
+    const shuts = given.laid === true && sides.some(({ read }) => read.wet === null);
+    restless ||= parted && shuts;
+    return parted && !shuts ? { ...nearest, met: true } : nearest;
+  };
+  const overFrom = ({ read, climate }: Reckoned): Balance | null => {
+    const { wet, profile } = read;
+    if (given.laid !== true || (wet !== null && profile.heat.some((heat) => heat >= wet))) {
+      return null;
+    }
+    const { sea, cover } = FROZEN_OVER;
+    frost = { ...read.frost, sea, cover };
+    const at = frostedOf(given, place, frost, shape);
+    const over = reckon(at, at, climate.heat);
+    if (movedIn(over.iced, over.read.frost)) {
+      return null;
+    }
+    restless = false;
+    const { found } = balanceFrom(over, true);
+    return found.met && !movedIn(over.iced, found.read.frost) ? { found, stands: true } : null;
+  };
+  const balanceFrom = (start: Reckoned, settling = false): Balance => {
+    const weighed = settling ? settledAt : (at: number, hint: number) => reckon(at, at, hint);
+    const solver = settling ? null : "rise";
     let reach = 1;
-    const marched = fixedPoint<Marching>(
+    const march = fixedPoint<Marching>(
       { last: start, other: null, ended: false },
       ({ last }) => {
         frost = last.read.frost;
         const wide = Math.abs(last.miss) > RIPPLE;
         const stride = wide ? reach * last.miss : last.miss;
         const near = Math.max(RISES[0], Math.min(RISES[1], last.at + stride));
-        const next = reckon(near, near, last.climate.heat);
+        const next = weighed(near, last.climate.heat);
         const ringed = last.near && next.near && !movedIn(last.iced, next.read.frost);
-        if (next.met || ringed) {
+        if (next.met || ringed || (settling && restless)) {
           return { last: next, other: null, ended: true };
         }
-        const settling = last.iced === opening && movedIn(opening, last.read.frost);
-        if (!settling && !last.near && !next.near && next.miss * last.miss < 0) {
+        const first = last.iced === opening && movedIn(opening, last.read.frost);
+        if (!first && !last.near && !next.near && next.miss * last.miss < 0) {
           return { last, other: next, ended: false };
         }
         const slow = Math.abs(next.miss) > 0.5 * Math.abs(last.miss);
@@ -3994,8 +4046,10 @@ function soughtFrom(
       },
       ({ other, ended }) => ended || other !== null,
       RISE_STRIDES,
-      "rise",
-    ).value;
+      solver,
+    );
+    restless ||= settling && !march.converged;
+    const marched = march.value;
     if (marched.other === null) {
       return { found: marched.last, stands: true };
     }
@@ -4006,13 +4060,13 @@ function soughtFrom(
     const root = bracketedRoot(
       (at) => {
         frost = near.read.frost;
-        latest = reckon(at, at, near.climate.heat);
-        return latest.met ? 0 : latest.miss;
+        latest = weighed(at, near.climate.heat);
+        return latest.met || (settling && restless) ? 0 : latest.miss;
       },
       Math.min(near.at, far.at),
       Math.max(near.at, far.at),
       RISE_CLOSED,
-      "rise",
+      solver,
       {
         start: near.at,
         known: near.miss,
@@ -4030,9 +4084,23 @@ function soughtFrom(
         },
       },
     );
+    restless ||= settling && !root.converged;
     const best = root.converged && Math.abs(latest.miss) <= Math.abs(near.miss) ? latest : near;
     const back = start.near && Math.abs(best.at - start.at) <= RISE_CLOSED;
     const jumped = root.converged && !best.met && (back || !best.near);
+    if (jumped && !settling) {
+      frost = near.read.frost;
+      restless = false;
+      const settled = settledAt(near.at, near.climate.heat);
+      const second = restless ? null : balanceFrom(settled, true);
+      if (second !== null && !restless) {
+        return second;
+      }
+      const over = overFrom(near);
+      if (over !== null) {
+        return over;
+      }
+    }
     if (jumped) {
       missedAt("rise-jump");
     }
