@@ -1586,7 +1586,9 @@ export function createSpace(
       const [from, to] = [gush.giver.frame.position, gush.taker.frame.position];
       gush.place(from, to, stanceOf(from, to, gush.sweep, stance));
       gush.turn(shown);
-      whirls.find(({ giver }) => giver === gush.giver)?.place(from, to, stance);
+      const whirl = whirls.find(({ giver }) => giver === gush.giver);
+      whirl?.place(from, to, stance);
+      whirl?.turn(shown);
     }
     for (const husk of [...husks, ...nebulae]) {
       husk.mesh.position.copy(husk.owner.frame.position);

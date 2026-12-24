@@ -1,9 +1,11 @@
-import { type Body, seenGlow } from "@barycenter/nature";
+import { type Body, GRAVITY, seenGlow } from "@barycenter/nature";
 import {
   AddEquation,
+  BackSide,
   BufferAttribute,
   BufferGeometry,
   CustomBlending,
+  CylinderGeometry,
   DataTexture,
   DoubleSide,
   FloatType,
@@ -22,7 +24,7 @@ import {
   Vector4,
 } from "three";
 import { balanced, lightOf } from "./looks.ts";
-import { dustyOf, type Ledge, type Passing, type Station } from "./passing.ts";
+import type { Ledge, Passing, Station } from "./passing.ts";
 import {
   GLOW_CELLS,
   GLOW_SPAN,
@@ -30,11 +32,22 @@ import {
   LANDING_VERTEX,
   STREAM_FRAGMENT,
   STREAM_VERTEX,
-  TORUS_FRAGMENT,
-  TORUS_VERTEX,
+  SWIRL_FRAGMENT,
+  SWIRL_VERTEX,
 } from "./shaders.ts";
+import {
+  boundsOf,
+  flecksOf,
+  fleckTexture,
+  profileOf,
+  RING_ROOM,
+  SEETHING,
+  stirOf,
+  swirlsOf,
+  waveMean,
+  weaveOf,
+} from "./swirls.ts";
 
-const TURNS = 96;
 const HEAT_UNIT = 1e4;
 const THINNEST = 3e-3;
 const PAST_RIM = 8;
@@ -44,12 +57,12 @@ const TURNED = 2;
 const DARK = -60;
 const SPOT_LIFT = 1.004;
 const SPOT_WIDE = 3;
-const BRIM = 1;
-const BRIM_STEPS = 12;
+const SIDES = 32;
 
 export interface Whirls {
   group: Group;
   place(from: Vector3, to: Vector3, stance: Quaternion): void;
+  turn(seconds: number): void;
   through(at: Vector3, eye: Vector3): number;
   dispose(): void;
 }
@@ -74,80 +87,6 @@ function glowTable(): DataTexture {
   table.magFilter = NearestFilter;
   table.needsUpdate = true;
   return table;
-}
-
-function roundedOf(ledges: Ledge[]): Ledge[] {
-  const rim = ledges[ledges.length - 1];
-  const from = rim.at - BRIM * rim.high;
-  const kept = ledges.filter(({ at }) => at < from);
-  const start = kept[kept.length - 1];
-  if (start === undefined || rim.high <= 0) {
-    return ledges;
-  }
-  const round = Array.from({ length: BRIM_STEPS + 1 }, (_, step) => {
-    const bend = (0.5 * Math.PI * step) / BRIM_STEPS;
-    const at = from + (rim.at - from) * Math.sin(bend);
-    return { ...rim, at, high: step === BRIM_STEPS ? 0 : rim.high * Math.cos(bend) };
-  });
-  return [...kept, ...round];
-}
-
-function torusOf(ledges: Ledge[], apart: number, star: Body): BufferGeometry {
-  const { heat, radius } = star.physics;
-  const sent = glowOf(heat);
-  const places: number[] = [];
-  const leans: number[] = [];
-  const warmths: number[] = [];
-  const depths: number[] = [];
-  const pales: number[] = [];
-  const order: number[] = [];
-  const profile = roundedOf(ledges);
-  const rows = profile.map((ledge, at) => {
-    const [before, after] = [
-      profile[Math.max(0, at - 1)],
-      profile[Math.min(profile.length - 1, at + 1)],
-    ];
-    const [along, rise] = [after.at - before.at, after.high - before.high];
-    const long = Math.max(Math.hypot(along, rise), 1e-9);
-    const lying = at === profile.length - 1 && ledge.high === 0 && before.high > 0;
-    return { ledge, out: lying ? 1 : -rise / long, up: lying ? 0 : along / long };
-  });
-  for (const side of [1, -1]) {
-    const first = places.length / 3;
-    for (const { ledge, out, up } of rows) {
-      const { high } = ledge;
-      const facing = Math.max(0, up * (radius / ledge.at) * (4 / (3 * Math.PI)) + 0.1 * out);
-      const white = dustyOf(ledge.heat) * (radius / ledge.at) ** 2 * Math.max(0, facing);
-      for (let turn = 0; turn <= TURNS; turn++) {
-        const bend = (2 * Math.PI * turn) / TURNS;
-        const [east, south] = [Math.cos(bend), Math.sin(bend)];
-        places.push((ledge.at * east) / apart, (side * high) / apart, (ledge.at * south) / apart);
-        leans.push(out * east, side * up, out * south);
-        warmths.push(heated(ledge.heat));
-        depths.push(0.5 * ledge.depth);
-        pales.push(white * sent[0], white * sent[1], white * sent[2], dustyOf(ledge.heat));
-      }
-    }
-    for (let row = 0; row < rows.length - 1; row++) {
-      for (let turn = 0; turn < TURNS; turn++) {
-        const low = first + row * (TURNS + 1) + turn;
-        const next = low + TURNS + 1;
-        order.push(
-          ...(side > 0
-            ? [low, low + 1, next, next, low + 1, next + 1]
-            : [low, next, low + 1, next, next + 1, low + 1]),
-        );
-      }
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(new Float32Array(places), 3));
-  geometry.setAttribute("normal", new BufferAttribute(new Float32Array(leans), 3));
-  geometry.setAttribute("warmth", new BufferAttribute(new Float32Array(warmths), 1));
-  geometry.setAttribute("depth", new BufferAttribute(new Float32Array(depths), 1));
-  geometry.setAttribute("pale", new BufferAttribute(new Float32Array(pales), 4));
-  geometry.setIndex(order);
-  return geometry;
 }
 
 const smooth = (part: number): number => part * part * (3 - 2 * part);
@@ -238,7 +177,11 @@ function gushOf(passing: Passing): BufferGeometry {
   return geometry;
 }
 
-export function shadeThrough(ledges: Ledge[], from: Vector3, to: Vector3): number {
+export function shadeThrough(
+  ledges: Pick<Ledge, "at" | "high" | "depth">[],
+  from: Vector3,
+  to: Vector3,
+): number {
   const toward = to.clone().sub(from);
   const far = toward.length();
   toward.divideScalar(far);
@@ -274,6 +217,72 @@ export function shadeThrough(ledges: Ledge[], from: Vector3, to: Vector3): numbe
   return last.within && to.y * last.height < 0 && Math.hypot(to.x, to.z) < rim ? 0 : clear;
 }
 
+interface Lit {
+  glows: { value: DataTexture };
+  lamp: number[];
+  share: number;
+  foot: Vector3;
+}
+
+function swirlIn(giver: Body, taker: Body, passing: Passing, { glows, lamp, share, foot }: Lit) {
+  const { apart, ledges, landing } = passing;
+  const [first, rim] = [ledges[0], ledges[ledges.length - 1]];
+  const { mass, heat, radius } = taker.physics;
+  const pair = Math.sqrt((GRAVITY * (mass + giver.physics.mass)) / apart ** 3);
+  const swirls = swirlsOf(ledges, mass, pair);
+  const { wide, high } = boundsOf(passing, swirls);
+  const told = flecksOf();
+  const [profile, grain] = [profileOf(ledges, swirls), fleckTexture(told)];
+  const { cells, steep } = weaveOf(ledges, told.steep);
+  const stir = stirOf(ledges, taker);
+  const rings = new Float32Array(4 * RING_ROOM);
+  stir.tell(0, 0, rings);
+  const uniforms = {
+    profile: { value: profile },
+    grain: { value: grain },
+    glows,
+    eye: { value: new Vector3() },
+    shape: {
+      value: new Vector4(
+        first.at / apart,
+        rim.at / apart,
+        Math.log(rim.at / first.at),
+        ledges.length,
+      ),
+    },
+    bounds: { value: new Vector4(wide, high, radius / apart, (rim.at - rim.high) / apart) },
+    star: { value: new Vector2(heated(heat), steep) },
+    lamp: { value: new Vector3(...glowOf(heat)) },
+    donor: { value: new Vector4(...lamp, share * heated(giver.physics.heat)) },
+    spot: { value: new Vector4(foot.x, foot.y, foot.z, heated(landing.heat)) },
+    weave: { value: new Vector4(...cells, SEETHING, 1 / waveMean()) },
+    rings: { value: rings },
+    wide: { value: landing.wide },
+    foot: { value: Math.atan2(-foot.z, foot.x) },
+    ringed: { value: stir.rings },
+    pair: { value: pair / stir.slowest },
+    texel: { value: 1e-3 },
+  };
+  let last = 0;
+  return {
+    geometry: new CylinderGeometry(
+      wide / Math.cos(Math.PI / SIDES),
+      wide / Math.cos(Math.PI / SIDES),
+      2 * high,
+      SIDES,
+    ),
+    material: { vertexShader: SWIRL_VERTEX, fragmentShader: SWIRL_FRAGMENT, uniforms },
+    turn(seconds: number) {
+      stir.tell(seconds, Math.abs(seconds - last), rings);
+      last = seconds;
+    },
+    dispose() {
+      profile.dispose();
+      grain.dispose();
+    },
+  };
+}
+
 export function createWhirls(giver: Body, taker: Body, passing: Passing): Whirls {
   const { apart, level, tall, ledges, landing, stations, hits } = passing;
   const table = { value: glowTable() };
@@ -288,6 +297,7 @@ export function createWhirls(giver: Body, taker: Body, passing: Passing): Whirls
   const parts: Mesh<BufferGeometry, ShaderMaterial>[] = [];
   const eye = { value: new Vector3() };
   const seen = new Vector3();
+  const size = new Vector2();
   const add = (geometry: BufferGeometry, material: ShaderMaterial) => {
     const mesh = new Mesh(geometry, material);
     mesh.frustumCulled = false;
@@ -300,22 +310,20 @@ export function createWhirls(giver: Body, taker: Body, passing: Passing): Whirls
   const foot = new Vector3(last.x - 1, 0, -last.y);
   const share = (giver.physics.radius / apart) ** 2;
   const lamp = glowOf(giver.physics.heat).map((light) => light * share);
-  if (ledges.length > 0) {
-    const torus = add(
-      torusOf(ledges, apart, taker),
-      new ShaderMaterial({
-        vertexShader: TORUS_VERTEX,
-        fragmentShader: TORUS_FRAGMENT,
-        ...blended,
-        uniforms: {
-          glows: table,
-          donor: { value: new Vector4(...lamp, share * heated(giver.physics.heat)) },
-          spot: { value: new Vector4(foot.x, foot.y, foot.z, heated(landing.heat)) },
-          wide: { value: landing.wide },
-        },
-      }),
-    );
-    torus.position.set(1, 0, 0);
+  const swirl =
+    ledges.length === 0
+      ? null
+      : swirlIn(giver, taker, passing, { glows: table, lamp, share, foot });
+  if (swirl !== null) {
+    const { geometry, material } = swirl;
+    const disk = add(geometry, new ShaderMaterial({ ...material, ...blended, side: BackSide }));
+    disk.position.set(1, 0, 0);
+    disk.onBeforeRender = (renderer, _scene, camera) => {
+      const { projectionMatrix } = camera;
+      renderer.getDrawingBufferSize(size);
+      material.uniforms.texel.value = 2 / (projectionMatrix.elements[5] * size.y);
+      disk.worldToLocal(material.uniforms.eye.value.copy(camera.position));
+    };
   }
   const stream = add(
     gushOf(passing),
@@ -361,6 +369,9 @@ export function createWhirls(giver: Body, taker: Body, passing: Passing): Whirls
       group.quaternion.copy(stance);
       group.scale.setScalar(from.distanceTo(to));
     },
+    turn(seconds) {
+      swirl?.turn(seconds);
+    },
     through(at, from) {
       if (ledges.length === 0) {
         return 1;
@@ -377,6 +388,7 @@ export function createWhirls(giver: Body, taker: Body, passing: Passing): Whirls
         (material as Material).dispose();
       }
       table.value.dispose();
+      swirl?.dispose();
     },
   };
 }

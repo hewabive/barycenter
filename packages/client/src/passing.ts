@@ -15,7 +15,7 @@ const DALTON = 1.66053907e-27;
 const LIGHT_SPEED = 299792458;
 const WEIGHTS = [1.27, 0.61];
 const IONIZED = [7000, 11000];
-const STIRRED = 0.1;
+export const STIRRED = 0.1;
 const TRUNCATED = [0.88, 0.01];
 const LINES = 48;
 const INNERMOST = 1.02;
@@ -23,8 +23,8 @@ const FLARED = 1 / 8;
 const SETTLES = 60;
 const KINDLED = 2000;
 const SEEN_DEPTH = 2 / 3;
-const DUSTY = [1300, 1600];
-const DUST_SENT = 0.2;
+export const DUSTY = [1300, 1600];
+export const DUST_SENT = 0.2;
 const LANDS = 0.5;
 const CALMED = [6500, 8000];
 const DARKENED = [0.32, 1];
@@ -56,6 +56,8 @@ export interface Ledge {
   high: number;
   heat: number;
   depth: number;
+  own: number;
+  scale: number;
 }
 
 export interface Landing {
@@ -101,9 +103,6 @@ export function soundOf(heat: number): number {
 const skinOf = (depth: number): number =>
   Math.sqrt(1 - Math.min(1, (2 * SEEN_DEPTH) / depth) ** (1 / (STACKED + 0.5)));
 
-export const dustyOf = (heat: number): number =>
-  DUST_SENT * Math.max(0, Math.min(1, (DUSTY[1] - heat) / (DUSTY[1] - DUSTY[0])));
-
 export function whirlOf(
   { mass, radius, heat }: Pick<Physics, "mass" | "radius" | "heat">,
   rate: number,
@@ -125,18 +124,27 @@ export function whirlOf(
     let inside = kindled ? 2 * skin : skin;
     let high = 0;
     let depth = 0;
+    let scale = 0;
     for (let round = 0; round < SETTLES; round++) {
       const sound = soundOf(inside);
       const stacked = Math.sqrt(8 * (STACKED + 1)) * (sound / turn);
       high = Math.min(TALLEST * at, 0.5 * (pressed + Math.hypot(pressed, stacked)));
       const wide = high / Math.sqrt(2 * (STACKED + 1));
+      scale = wide;
       const column = (rate * held) / (3 * Math.PI * STIRRED * sound * wide);
       depth = column * opacityOf(inside, column / (Math.sqrt(2 * Math.PI) * wide));
       const wanted = ((0.375 * depth * worked + worked + lit) / RADIATION) ** 0.25;
       inside = Math.sqrt(inside * wanted);
     }
     rise = FLARED * (high / at);
-    ledges.push({ at, high: high * skinOf(depth), heat: skin, depth });
+    ledges.push({
+      at,
+      high: high * skinOf(depth),
+      heat: skin,
+      depth,
+      own: worked / (worked + lit),
+      scale,
+    });
   }
   return ledges;
 }

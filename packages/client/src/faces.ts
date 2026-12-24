@@ -46,7 +46,7 @@ const thinned = (ledges: Ledge[], apart: number): Ledge[] =>
     return { ...ledge, at: ledge.at / apart, high: ledge.high / apart };
   });
 
-export function clears(rings: Ledge[], from: Vector3, to: Vector3): boolean {
+export function clears(rings: Pick<Ledge, "at" | "high">[], from: Vector3, to: Vector3): boolean {
   const [x, z] = [from.x - 1, from.z];
   const [east, up, south] = [to.x - from.x, to.y - from.y, to.z - from.z];
   const level = Math.max(east * east + south * south, 1e-12);

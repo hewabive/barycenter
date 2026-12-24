@@ -5,7 +5,18 @@ import { BELL, HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS, TAIL } from
 import { BLADES, IRIS_FAN } from "./lens.ts";
 import { EMBER_HUE, FRINGE_FAINT, GLOW_STEEP, ICE_JITTER, LAVA_HUE, LUMA, WAVES } from "./looks.ts";
 import { METER_CODES, METER_GRID, METER_SPAN } from "./meter.ts";
+import { DUST_SENT, DUSTY } from "./passing.ts";
 import { WIEN } from "./spectra.ts";
+import {
+  FLECK_CELLS,
+  FLECK_LEAN,
+  FLECK_TEXELS,
+  FLECK_VALUE,
+  LIFE,
+  RING_ROOM,
+  WAVE_FADE,
+  WAVE_FRONT,
+} from "./swirls.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
 export const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
@@ -3750,53 +3761,239 @@ const STARTED = `
 uniform float exposure;
 #endif`;
 
-export const TORUS_VERTEX = `
-attribute float warmth;
-attribute float depth;
-attribute vec4 pale;
+const SWIRL_STEPS = 96;
+const SWIRL_FAINT = -5;
+const SWIRL_SWELL = 1.25;
+const SWIRL_BLUNT = 0.03;
+const SWIRL_SHUT = 0.01;
+const SWIRL_VEIL = 0.02;
+const SWIRL_STAR = 0.99;
+
+export const SWIRL_VERTEX = `
 varying vec3 vAt;
-varying vec3 vLean;
-varying vec3 vRay;
-varying float vWarmth;
-varying float vDepth;
-varying vec4 vPale;
 
 void main() {
-  vec4 placed = modelMatrix * vec4(position, 1.0);
   vAt = position;
-  vLean = normal;
-  vRay = (placed.xyz - cameraPosition) * mat3(modelMatrix);
-  vWarmth = warmth;
-  vDepth = log(max(depth, 1e-9));
-  vPale = pale;
-  gl_Position = projectionMatrix * viewMatrix * placed;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
 
-export const TORUS_FRAGMENT = `
+export const SWIRL_FRAGMENT = `
+uniform mat4 modelMatrix;
+uniform mat4 projectionMatrix;
+uniform sampler2D profile;
+uniform sampler2D grain;
+uniform vec3 eye;
+uniform vec4 shape;
+uniform vec4 bounds;
+uniform vec2 star;
+uniform vec3 lamp;
 uniform vec4 donor;
 uniform vec4 spot;
+uniform vec4 weave;
+uniform vec4 rings[${RING_ROOM}];
 uniform float wide;
+uniform float foot;
+uniform float ringed;
+uniform float pair;
+uniform float texel;
 varying vec3 vAt;
-varying vec3 vLean;
-varying vec3 vRay;
-varying float vWarmth;
-varying float vDepth;
-varying vec4 vPale;
 ${GLOWING}
 ${STARTED}
 
+vec4 ringAt(float at, float row) {
+  float seat = clamp(log(at / shape.x) / shape.z, 0.0, 1.0);
+  return texture2D(profile, vec2((seat * (shape.w - 1.0) + 0.5) / shape.w, row));
+}
+
+float armAt(float phase, float share) {
+  float part = fract(phase);
+  float front = smoothstep(0.0, ${real(WAVE_FRONT)}, part);
+  float spent = ${real(WAVE_FADE)};
+  float gone = mix(exp(-spent * (part + 1.0)), exp(-spent * part), front);
+  return 1.0 - share + share * gone * weave.w;
+}
+
+vec2 seatOf(vec2 off, float at, float tall) {
+  float rim = log(bounds.w / shape.x);
+  float down = off.y > 0.0 ? acos(clamp(off.x / max(length(off), 1e-9), -1.0, 1.0)) : (off.x < 0.0 ? ${real(Math.PI)} : 0.0);
+  float along = off.y > 0.0 ? rim : log(at / shape.x);
+  return vec2(off.x < 0.0 && off.y <= 0.0 ? 2.0 * rim - along + ${real(Math.PI)} * tall : along + down * tall, cos(down));
+}
+
+vec4 stirred(vec2 seat, float at, float bend, float far) {
+  vec2 cells = weave.xy;
+  float level = clamp(1.5 * log2(shape.y / at), 0.0, ringed - 1.001);
+  float low = floor(level);
+  float part = level - low;
+  vec3 sum = vec3(0.0);
+  float kept = 0.0;
+  for (int side = 0; side < 2; side++) {
+    vec4 ring = rings[int(low) + side];
+    float share = ring.w * (side == 0 ? cos(${real(Math.PI / 2)} * part) : sin(${real(Math.PI / 2)} * part));
+    float quick = exp2(level - low - float(side));
+    float still = exp2(-low - float(side)) * pair;
+    kept += share * share;
+    for (int turn = 0; turn < 2; turn++) {
+      float age = turn == 0 ? ring.x : fract(ring.x + 0.5);
+      float seed = turn == 0 ? ring.y : ring.z;
+      float slid = ${real(LIFE)} * age * quick;
+      vec2 spot = vec2(cells.x * seat.x + 37.0 * seed, cells.y * (bend - slid + ${real(LIFE)} * age * still) + 61.0 * seed);
+      float shear = 1.5 * slid * cells.y * seat.y;
+      float fine = log2(max(far / at * length(vec2(cells.x + abs(shear), cells.y)) * ${real(FLECK_TEXELS / FLECK_CELLS)}, 1e-6));
+      vec3 told = textureLod(grain, spot / ${real(FLECK_CELLS)}, fine).xyz - 0.5;
+      float weight = share * sin(${real(Math.PI)} * age);
+      vec2 lean = ${real(FLECK_LEAN)} * told.yz;
+      sum += weight * vec3(${real(FLECK_VALUE)} * told.x, lean.x * cells.x + lean.y * shear, lean.y * cells.y);
+    }
+  }
+  return vec4(sum, kept);
+}
+
+float entry(vec3 from, vec3 ray, float ball) {
+  float toward = dot(from, ray);
+  float inside = toward * toward - dot(from, from) + ball * ball;
+  return inside > 0.0 ? -toward - sqrt(inside) : 1e9;
+}
+
+vec3 shaded(vec3 whole, vec4 sum, vec3 ray) {
+  vec3 place = whole / sum.w;
+  float far = length(place.xz);
+  float ring = clamp(far, shape.x, bounds.w);
+  float past = max(far - bounds.w, 0.0);
+  vec4 gas = ringAt(ring, 0.25);
+  vec4 work = ringAt(ring, 0.75);
+  float bend = atan(-place.z, place.x);
+  vec2 seat = seatOf(vec2(place.y, past), ring, gas.w);
+  vec4 told = stirred(seat, ring, bend, texel * (length(place - eye)) / sqrt(max(abs(dot(ray, normalize(vec3(place.x / far * past, place.y, place.z / far * past)))), 0.1)));
+  float phase = (bend - foot) / ${real(Math.PI)} - gas.z;
+  float arm = armAt(phase, work.z);
+  float next = armAt(phase + 0.02, work.z);
+  float flux = arm * exp(weave.z * told.x - 0.5 * weave.z * weave.z * told.w);
+  float climb = 6.25 * log(next / arm);
+  float rise = 0.125 * gas.w;
+  float slope = gas.w * (climb * work.w / ${real(Math.PI)} * seat.y + 0.125 * weave.z * told.y);
+  float aside = gas.w * (climb / ${real(Math.PI)} + 0.125 * weave.z * told.z);
+  vec2 out2 = vec2(past, place.y) / max(length(vec2(past, place.y)), 1e-9);
+  vec2 lying = out2 - vec2(abs(out2.y) * (gas.w + rise), 0.0) - slope * vec2(out2.y, -out2.x);
+  float dip = 0.5 * bounds.z / ring;
+  float grazed = 0.42 * bounds.z / ring;
+  float tilted = -dot(lying, vec2(1.0, place.y / ring));
+  float facing = abs(out2.y) * grazed + 0.5 * (tilted + sqrt(tilted * tilted + dip * dip));
+  float spread = gas.w * 0.125 * weave.z * sqrt(told.w) * star.y;
+  float usual = grazed + 0.5 * (rise + sqrt(rise * rise + dip * dip + 0.64 * spread * spread));
+  float caught = facing / usual;
+  vec3 round = vec3(place.x, 0.0, place.z) / max(far, 1e-6);
+  vec3 onward = vec3(round.z, 0.0, -round.x);
+  vec3 lean = normalize(lying.x * round + vec3(0.0, lying.y, 0.0) - aside * onward);
+  vec3 mate = vec3(-1.0, 0.0, 0.0) - place;
+  float near = dot(mate, mate);
+  float given = max(dot(lean, mate) / sqrt(near), 0.0) / near;
+  vec3 off = place - spot.xyz;
+  float warmth = pow(work.x, 4.0) * flux + pow(work.y, 4.0) * caught
+    + donor.w * given + spot.w * exp(-0.5 * dot(off, off) / (wide * wide));
+  float limb = sum.x > 0.0 ? min(sum.y / sum.x, 1.25) : 0.5;
+  float thin = max(star.x * pow(0.5 * bounds.z / length(place), 2.0), 0.5 * warmth);
+  float heat = 1e4 * pow(warmth, 0.25);
+  float dusty = ${real(DUST_SENT)} * clamp((${real(DUSTY[1])} - heat) / ${real(DUSTY[1] - DUSTY[0])}, 0.0, 1.0);
+  vec3 light = glowAt(warmth * limb) * sum.x + glowAt(thin) * sum.z;
+  return light + sum.w * dusty * (lamp * pow(bounds.z / ring, 2.0) * facing + donor.rgb * given);
+}
+
 void main() {
-  vec3 lean = normalize(vLean);
-  vec3 toward = vec3(-1.0, 0.0, 0.0) - vAt;
-  float near = dot(toward, toward);
-  float facing = max(dot(lean, toward) / sqrt(near), 0.0) / near;
-  vec3 off = vAt - spot.xyz;
-  float warmth = vWarmth + donor.w * facing + spot.w * exp(-0.5 * dot(off, off) / (wide * wide));
-  float front = abs(dot(lean, normalize(vRay)));
-  float cover = 1.0 - exp(-exp(min(vDepth, 9.0)) / max(front, 1e-3));
-  vec3 light = glowAt(limbed(warmth, front, cover)) + vPale.rgb + vPale.a * donor.rgb * facing;
-  gl_FragColor = vec4(light * cover, cover);
+  float reach = length(vAt - eye);
+  vec3 ray = (vAt - eye) / reach;
+  float level = max(dot(ray.xz, ray.xz), 1e-9);
+  float toward = dot(vAt.xz, ray.xz);
+  float inside = toward * toward - level * (dot(vAt.xz, vAt.xz) - bounds.x * bounds.x);
+  float steep = abs(ray.y) > 1e-6 ? ray.y : 1e-6;
+  float top = (sign(steep) * bounds.y - vAt.y) / steep;
+  float bottom = (-sign(steep) * bounds.y - vAt.y) / steep;
+  float root = sqrt(max(inside, 0.0));
+  float gone = max(max((-toward - root) / level, bottom), -reach);
+  float last = min((-toward + root) / level, top);
+  float met = entry(vAt, ray, ${real(SWIRL_STAR)} * bounds.z);
+  last = met > -reach ? min(last, met) : last;
+  if (inside <= 0.0 || last <= gone) {
+    discard;
+  }
+  float clear = 1.0;
+  float leap = 0.0;
+  int layerAt = 0;
+  vec3 places[2] = vec3[2](vec3(0.0), vec3(0.0));
+  vec4 sums[2] = vec4[2](vec4(0.0), vec4(0.0));
+  for (int index = 0; index < ${SWIRL_STEPS}; index++) {
+    if (gone >= last || clear < ${real(SWIRL_SHUT)}) {
+      break;
+    }
+    float haste = 1.0 + float(index) / ${real(SWIRL_STEPS / 4)};
+    vec3 at = vAt + ray * gone;
+    float far = length(at.xz);
+    float ring = clamp(far, shape.x, bounds.w);
+    vec4 gas = ringAt(ring, 0.25);
+    float past = max(far - bounds.w, 0.0);
+    float height = length(vec2(at.y, past));
+    float tall = ${real(SWIRL_SWELL)} * gas.y * ring;
+    float layer = tall * tall / max(height, 0.8 * tall);
+    float excess = gas.x - 0.5 * pow(height / tall, 2.0) + log(layer / ring);
+    bool close = excess > ${real(SWIRL_FAINT)};
+    if (close) {
+      float bend = atan(-at.z, at.x);
+      vec3 told = stirred(seatOf(vec2(at.y, past), ring, gas.w), ring, bend, max(texel * (reach + gone), ${real(SWIRL_BLUNT)} * ring)).xyz;
+      float phase = (bend - foot) / ${real(Math.PI)} - gas.z;
+      float swell = pow(armAt(phase, ringAt(ring, 0.75).z), 0.125) * exp(0.125 * weave.z * told.x);
+      tall *= min(swell / ${real(SWIRL_SWELL)}, 1.0);
+      layer = tall * tall / max(height, 0.8 * tall);
+      excess = gas.x - 0.5 * pow(height / tall, 2.0) + log(layer / ring);
+    }
+    float outward = dot(at.xz, ray.xz) / max(far, 1e-6);
+    if (excess < ${real(SWIRL_FAINT)}) {
+      float under = sqrt(max(height * height - 2.0 * tall * tall * (${real(SWIRL_FAINT)} - excess), 0.0));
+      float nearing = far < bounds.w
+        ? under / ring * outward - sign(at.y) * ray.y
+        : -(at.y * ray.y + past * outward) / max(height, 1e-6);
+      leap = min(max((height - under) / max(1.1 * nearing, 0.3), 0.5 * haste * layer), close ? ${real(SWIRL_BLUNT)} * haste * ring : 0.4 * ring + 0.5 * height);
+      gone += leap;
+      layerAt = sums[0].w > ${real(SWIRL_VEIL)} ? 1 : 0;
+      continue;
+    }
+    if (excess > 0.0 && leap > 0.1 * layer) {
+      leap *= 0.5;
+      gone -= leap;
+      continue;
+    }
+    leap = 0.0;
+    float across = abs(at.y * ray.y + past * outward) / max(height, 1e-6);
+    float pace = min(0.6 * layer / max(across, 0.15), last - gone);
+    float thick = exp(excess) / layer;
+    pace = min(pace, max(0.7 / thick, 0.08 * haste * layer));
+    vec3 mid = at + ray * 0.5 * pace;
+    float midFar = length(mid.xz);
+    float midHeight = length(vec2(mid.y, max(midFar - bounds.w, 0.0)));
+    thick = exp(gas.x - 0.5 * pow(midHeight / tall, 2.0)) / ring;
+    float took = clear * (1.0 - exp(-thick * pace));
+    float shone = abs(mid.y) * ring / max(midFar, ring);
+    float sunk = exp(gas.x - 0.5 * pow(shone / tall, 2.0)) * layer / ring;
+    float lit = exp(-sunk / (0.42 * bounds.z / ring + 0.125 * gas.w));
+    places[layerAt] += took * mid;
+    sums[layerAt] += took * vec4(1.0 - lit, (1.0 - lit) * (0.75 * thick * layer + 0.5), lit, 1.0);
+    clear -= took;
+    gone += pace;
+  }
+  float took = 1.0 - clear;
+  float cover = clear < ${real(SWIRL_SHUT)} ? 1.0 : took;
+  if (cover < 0.002) {
+    discard;
+  }
+  vec3 light = shaded(places[0], sums[0], ray);
+  if (sums[1].w > 0.0) {
+    light += shaded(places[1], sums[1], ray);
+  }
+  light *= cover / took;
+  vec3 place = (places[0] + places[1]) / took;
+  gl_FragColor = vec4(light, cover);
+  vec4 seen = projectionMatrix * viewMatrix * modelMatrix * vec4(place, 1.0);
+  gl_FragDepth = cover > 0.5 ? clamp(0.5 * seen.z / seen.w + 0.5, 0.0, 1.0) : 1.0;
   ${SENT}
 }
 `;
