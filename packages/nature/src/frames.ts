@@ -221,10 +221,15 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
     (past?.nodes ?? []).some((node) =>
       holdsGas(node.mass, node.radius, node.worst, "carbon dioxide"),
     );
-  const holding = holdingAt({ mass: born, radius: framing.radius, bare, worst }).map(
+  const water = framing.ice * born;
+  const lost = Math.min(water, past?.lost ?? 0);
+  const left = {
+    mass: born - lost,
+    radius: lost > WIDTH_LOST * born ? widthOf(share, water - lost) : framing.radius,
+  };
+  const holding = holdingAt({ ...left, bare, worst }).map(
     (held, index) => held && (lot.beyond || airy || !HEAVY[index]),
   );
-  const water = framing.ice * born;
   const frozenHeld = Math.min(water, past?.nodes.at(-1)?.held ?? 0);
   const parts = Object.values(lot.blend).reduce((sum, part) => sum + part, 0);
   const fromBlend = GASES.map((kind) => Object.hasOwn(lot.blend, kind));

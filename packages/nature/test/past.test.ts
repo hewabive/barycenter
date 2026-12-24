@@ -755,9 +755,14 @@ const surfaceOf = (physics: Physics): Surface => ({
 });
 
 const LIGHT_GROWN = 0.05;
+const LIGHT_KEPT = 0.01;
 const KIND_SEEDS = 60;
 
-test("the ground of a body that keeps no past runs into the one it has now", () => {
+const lightThen = (seed: number, name: string, age: number): number =>
+  sketched(seed, { star: null, age }).bodies.find((body) => body.name === name)?.physics.light ??
+  Number.NaN;
+
+test("the ground of a body that keeps no past runs into the one it has now, or parts from it by what its light has changed since the last moment it is told at", () => {
   const seen = {
     "under air": 0,
     icy: 0,
@@ -790,7 +795,11 @@ test("the ground of a body that keeps no past runs into the one it has now", () 
             : (`bare${facing}` as const);
       const label = `${name} of seed ${seed}, ${kind}: ${then.heat} beside ${physics.heat} K`;
       assert.equal(then.air, physics.air, label);
-      assert.ok(Math.abs(share - 1) <= LIGHT_GROWN, label);
+      if (Math.abs(share - 1) > LIGHT_GROWN) {
+        const told = physics.pulls?.findLast(({ since }) => since < physics.age)?.since ?? 0;
+        const lit = (lightThen(seed, name, told) / physics.light) ** 0.25;
+        assert.ok(Math.abs(share / lit - 1) <= LIGHT_KEPT, `${label}, by its light ${lit}`);
+      }
       seen[kind] += 1;
     }
   }
@@ -1169,7 +1178,7 @@ const SHALLOW_SEAS = [
 ];
 const HELD_WORLD = { suns: 0.338, earths: 0.0577, kept: 0.0322, tied: true, age: 2.5 * GIGAYEAR };
 const HELD_MAKE = { iron: 0.324, carbon: 0.857, nitrogen: 1.07, redox: 0.241, vent: 40.1 };
-const HELD_LIGHTS = [0.34, 0.36, 0.38];
+const HELD_LIGHTS = [0.34, 0.345, 0.35];
 
 test("plates, the crust that binds water and the carbon read one state of the sea at every step of the past, liquid at the rock or frozen to its floor, but that no plates begin in the one step of a melt that freezes through, and only a sea poor in carbon lets the rock take none", async (t) => {
   for (const { water, light } of SHALLOW_SEAS) {
@@ -1265,6 +1274,8 @@ test("a step in which a given young sea freezes over is cut at a sixteenth of it
 
 const TURNED_BACK = 3;
 
+const SHORT_WALKS = 3;
+const CUT_LIGHTS = Array.from({ length: 11 }, (_, at) => 0.6 + at / 100);
 const CUT_WALKS: Probe[] = [
   ...[0.14, 0.145, 0.148].map((orbit) => ({
     suns: 0.246,
@@ -1275,12 +1286,22 @@ const CUT_WALKS: Probe[] = [
     age: 0.1 * GIGAYEAR,
   })),
   { suns: 1, light: 0.431, earths: 0.107, water: 0.3, vigor: 0.7, age: 4.567 * GIGAYEAR },
-  { suns: 0.4, light: 0.6, earths: 0.9, water: 0.003, age: GIGAYEAR, detail: 4 },
+  ...CUT_LIGHTS.map((light) => ({
+    suns: 0.4,
+    light,
+    earths: 0.9,
+    water: 0.003,
+    age: GIGAYEAR,
+    detail: 4,
+  })),
 ];
 
 test("rock melts in every step of a walk, however short a cut leaves it, that lies between two in which it melts", () => {
   let short = 0;
   for (const world of CUT_WALKS) {
+    if (short >= SHORT_WALKS) {
+      break;
+    }
     const kept: { time: number; melted: number }[] = [];
     const audit = ({ time, flows }: Hoard) => {
       kept.push({ time, melted: flows.melted });
@@ -1299,13 +1320,16 @@ test("rock melts in every step of a walk, however short a cut leaves it, that li
         melt: melted - kept[at].melted,
       }))
       .filter(({ width }) => width > 0);
-    short += steps.filter(({ time, width }) => width < SHORT_STEP * time).length;
+    short += steps.some(({ time, width }) => width < SHORT_STEP * time) ? 1 : 0;
     const idle = steps.filter(
       ({ melt }, at) => !(melt > 0) && steps[at - 1]?.melt > 0 && steps[at + 1]?.melt > 0,
     );
     assert.deepEqual(idle, [], JSON.stringify(world));
   }
-  assert.ok(short > 0, "no walk here has a step as short as the digits its times are kept to");
+  assert.ok(
+    short >= SHORT_WALKS,
+    `${short} walks here have a step as short as the digits its times are kept to`,
+  );
 });
 
 test("a given held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {

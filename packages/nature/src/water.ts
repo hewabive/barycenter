@@ -486,8 +486,9 @@ export function walkOf(
   });
   const at = (time: number, lost = walk.lost) => {
     const lit = litAt(time);
-    const mass = Math.max(body.whole * grownShare(course, time), 1e-6 * body.whole);
-    const radius = body.widthAt(mass / body.whole, Math.max(0, gatheredAt(time) - lost));
+    const grown = Math.max(grownShare(course, time), 1e-6);
+    const mass = Math.max(body.whole * grown - lost, 1e-6 * body.whole);
+    const radius = body.widthAt(grown, Math.max(0, gatheredAt(time) - lost));
     const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
     const heat = Real.pow(lit.peaked / (4 * RADIATION), 0.25);
     const steady = holdsSteam(mass, radius, heat);
@@ -581,8 +582,7 @@ export function walkOf(
     const drainsAt = (moment: number) => {
       const state = at(moment);
       const { mass, radius, light, shine, bared } = state;
-      const kept = mass - walk.lost;
-      const steam = bared ? 0 : (columnOf(kept, radius) * bare) / kept;
+      const steam = bared ? 0 : (columnOf(mass, radius) * bare) / mass;
       const face = 4 * Math.PI * Real.pow(radius, 2);
       const beside = sightOf(moment, state);
       const { press, wet } = loadOf(steam, beside);
@@ -678,7 +678,7 @@ export function walkOf(
         }
         const time = times[nodes.length];
         const middle = Math.sqrt(before * time);
-        const share = (middle - before) / (time - before);
+        const share = time > before ? (middle - before) / (time - before) : 0;
         const lostBefore = walk.lost;
         const begun = { boiled, limit, arose, freed };
         const gathered = gatheredAt(time);
@@ -747,9 +747,8 @@ export function walkOf(
           } else if (boiling) {
             if (!molten && beneath !== undefined) {
               const foot = widthOf?.(grownShare(course, middle), kept - bare) ?? radius;
-              const left = mass - walk.lost;
-              const steam = (columnOf(left, foot) * bare) / left;
-              const under = sightOf(middle, { ...now, mass: left, radius: foot });
+              const steam = (columnOf(mass, foot) * bare) / mass;
+              const under = sightOf(middle, { ...now, radius: foot });
               const ground = steamedGround(light, under, steam, beneath);
               const { press, wet } = loadOf(steam, under);
               molten = ground >= meltingAt(press, wet);
@@ -804,7 +803,7 @@ export function walkOf(
           grown: grownShare(course, time),
           light: then.light,
           distance: then.distance,
-          mass: then.mass - walk.lost,
+          mass: body.whole * grownShare(course, time) - walk.lost,
           radius: then.radius,
           water,
           held: frozen ? Math.min(rock, water) : 0,

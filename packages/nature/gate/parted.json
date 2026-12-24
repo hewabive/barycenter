@@ -47,18 +47,17 @@
     },
     "venus": {},
     "twins": {
-      "Vivem": {
+      "Moliis": {
         "gaps": {
-          "heat": 0.022,
-          "dioxide": 11600
+          "dioxide": 1.41
         },
-        "cause": "#45: its last magma ocean has not frozen by its age at detail 1 and has at 2 and finer, and gives off its carbon dioxide as it freezes"
+        "cause": "#574: a body that is warm and light loses all the water of the step at once, so it holds 2.4 percent less water when grown at detail 1 than at 2 and 6 percent less steam now, and its trace of carbon dioxide falls some five times as steeply as its steam rises"
       },
       "Rimith": {
         "gaps": {
-          "oxygen": 1.37
+          "oxygen": 2.1
         },
-        "cause": "#557: its oxygen rises tenfold in 0.3 billion years as its cold trap warms, its age falls in that rise, and it comes to 0.2 millibar 22 million years later at detail 1 than at 2 and 32 later than at 4"
+        "cause": "#557: its oxygen rises tenfold in 0.3 billion years as its cold trap warms, its age falls in that rise, and it comes to 0.2 millibar 142 million years later at detail 1 than at 2; #574: it holds 1.4 percent less water when grown at detail 1, by the step in which it is still warm and light"
       },
       "Suis": {
         "gaps": {

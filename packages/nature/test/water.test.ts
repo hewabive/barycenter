@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { wrapped } from "../src/interior.ts";
+import { radiusOf, wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -18,12 +18,17 @@ import {
   iceOf,
   MELTING,
   SUN_GLOW,
+  SUN_HEAT,
+  SUN_MASS,
   shareOf,
   starborn,
+  YEAR,
 } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
+import { recordOf, standing } from "../src/record.ts";
 import type { Body, Physics } from "../src/types.ts";
 import { iceVaporOf, WATER_TRIPLE, waterVapor } from "../src/vapor.ts";
-import { BARE_ICE } from "../src/water.ts";
+import { BARE_ICE, type Grown, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
@@ -140,6 +145,93 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
   assert.ok(same > 250, `${same} bodies read at both ages`);
   assert.ok(steamy > 8, `${steamy} steam worlds`);
   assert.ok(dry > 15, `${dry} bodies too light for steam`);
+});
+
+const steadily = (light: number) =>
+  recordOf(
+    () => ({
+      glow: 4 * Math.PI * ASTRONOMICAL_UNIT ** 2 * light,
+      mass: SUN_MASS,
+      heat: SUN_HEAT,
+      hue: SUN_HEAT,
+      hard: 0,
+      ionizing: 0,
+      wind: 0,
+      ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
+    }),
+    [],
+    standing(ASTRONOMICAL_UNIT, YEAR),
+  );
+
+test("a melt that freezes in the last ten-thousandth of the time before a step ends", async (t) => {
+  const end = 0.1 * GIGAYEAR;
+  const readUnder = (light: number) => {
+    const { vent, whole } = probeOf({
+      suns: 0.0974,
+      age: 1.1 * GIGAYEAR,
+      light,
+      earths: 0.55,
+      water: 0.018,
+      tied: true,
+    });
+    return { held: vent?.held ?? Number.NaN, frozen: whole?.frozen ?? Number.NaN };
+  };
+  const [dim, bright] = [0.2275, 0.2285];
+  const [early, late] = [readUnder(dim), readUnder(bright)];
+  const lightAt = (time: number) =>
+    dim + ((bright - dim) * (time - early.frozen)) / (late.frozen - early.frozen);
+  const near = readUnder(lightAt((1 - 0.5e-4) * end));
+  const label = `it freezes at ${near.frozen / end} of the end of the step`;
+  assert.ok(near.frozen < end && near.frozen > (1 - 0.9e-4) * end, label);
+  await t.test(
+    "leaves its rock the water that one a little sooner or later leaves it",
+    {
+      todo: "its rock keeps none: issue #644",
+    },
+    () => {
+      assert.ok(Math.abs(early.held / late.held - 1) < 0.02, `${early.held} and ${late.held} kg`);
+      assert.ok(Math.abs(near.held / late.held - 1) < 0.02, `${near.held} for ${late.held} kg`);
+    },
+  );
+});
+
+test("a growing body holds its steam by the mass and the width it has once the water it lost is gone", () => {
+  let [parted, dried] = [0, 0];
+  for (const earths of [0.3, 1, 3]) {
+    for (const icy of [0.2, 0.5]) {
+      for (const light of [2e3, 2e4]) {
+        const whole = earths * EARTH_MASS;
+        const stony = 1 - icy;
+        const widthAt = (grown: number, lying: number) => {
+          const mass = whole * grown * stony + lying;
+          const rock = (whole * grown * stony) / mass;
+          return radiusOf(mass, { iron: 0.3 * rock, rock: 0.7 * rock, ice: lying / mass, gas: 0 });
+        };
+        const body: Grown = {
+          whole,
+          mass: whole,
+          radius: widthAt(1, whole * icy),
+          iceAt: () => icy,
+          widthAt,
+          room: 0,
+          age: 2e7 * YEAR,
+        };
+        const course = { done: 1e7 * YEAR, airborne: false, dawn: 0 };
+        const { nodes } = pastOf(body, course, steadily(light), 1);
+        const label = `${earths} Earths, ${icy} of it water, under ${light} W/m²`;
+        for (const { time, grown, mass, radius, water, bare, steady } of nodes) {
+          const at = `${label} at ${time / YEAR} years`;
+          const there = whole * grown * stony + water;
+          assert.ok(Math.abs(mass / there - 1) < 1e-9, `${at}: ${mass} of ${there} kg`);
+          assert.equal(steady, holdsSteam(mass, radius, bare), at);
+          parted += holdsSteam(whole * grown, radius, bare) === steady ? 0 : 1;
+        }
+        dried += nodes[0].water === 0 ? 1 : 0;
+        assert.ok((nodes.at(-1)?.water ?? 0) > 0, label);
+      }
+    }
+  }
+  assert.ok(parted > 0 && dried > 0, `${parted} steps part the two masses, ${dried} bodies dry`);
 });
 
 test("steam stays with a body that binds it, however hot the top of its air", () => {

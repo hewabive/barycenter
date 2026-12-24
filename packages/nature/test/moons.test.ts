@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { treeOf } from "../src/courses.ts";
+import { frameOf } from "../src/frames.ts";
 import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
@@ -100,6 +101,20 @@ const giantOf = (mass: number, distance: number, vigor: number, hot = false): Ph
 const jupiter = giantOf(JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 0.6);
 const saturn = giantOf(SATURN_MASS, 9.58 * ASTRONOMICAL_UNIT, 0.56);
 
+const besideOf = (giant: Physics, orbit: number, done: number, born = 0) => {
+  const glowing = glowingOf(giant, done * MILLION);
+  const distance = giant === jupiter ? 5.2 * ASTRONOMICAL_UNIT : 9.58 * ASTRONOMICAL_UNIT;
+  const site = siteOf(giant, distance, orbit, done);
+  return {
+    ...site,
+    lent: lightAt(glowOf(giant.radius, giant.heat), orbit),
+    record: recordFor(distance, [
+      { glow: (time) => glowing(Math.max(time, born)), far: () => orbit, slant: null },
+    ]),
+    course: born > 0 ? bornAt(site.course, born) : site.course,
+  };
+};
+
 const moonOf = (
   giant: Physics,
   mass: number,
@@ -108,21 +123,7 @@ const moonOf = (
   seed: number,
   born = 0,
 ) => {
-  const glowing = glowingOf(giant, done * MILLION);
-  const distance = giant === jupiter ? 5.2 * ASTRONOMICAL_UNIT : 9.58 * ASTRONOMICAL_UNIT;
-  const site = siteOf(giant, distance, orbit, done);
-  const moon = formed(
-    mass,
-    {
-      ...site,
-      lent: lightAt(glowOf(giant.radius, giant.heat), orbit),
-      record: recordFor(distance, [
-        { glow: (time) => glowing(Math.max(time, born)), far: () => orbit, slant: null },
-      ]),
-      course: born > 0 ? bornAt(site.course, born) : site.course,
-    },
-    createRandom(seed),
-  );
+  const moon = formed(mass, besideOf(giant, orbit, done, born), createRandom(seed));
   const water = moon.ice * moon.mass;
   return { share: moon.ice, kept: water / (water + moon.lost) };
 };
@@ -382,6 +383,23 @@ test("a moon of ice alone that hard light takes whole is left with no mass, no w
   assert.deepEqual([made.mass, radius, iron, rock, ice, gas, air], [0, 0, 0, 0, 0, 0, 0]);
   assert.equal(made.lost, lot.mass);
   assert.deepEqual([...misses], []);
+});
+
+test("a moon that lost its ice holds the gases that the mass it has left can hold: water.md", () => {
+  let parted = 0;
+  for (const earths of [0.015, 0.02, 0.025, 0.03]) {
+    const site = besideOf(jupiter, IO[1], 1);
+    const lot = { ...lotOf(earths * EARTH_MASS, site, createRandom(1), false), luck: 0 };
+    const { born, past, water, widthHeld, framing, holding, holdingAt } = frameOf(lot, site, 1, 0);
+    const lost = past?.lost ?? 0;
+    const { bare, worst } = framing;
+    const left = { mass: born - lost, radius: widthHeld(1, water - lost), bare, worst };
+    const label = `${earths} Earths that lost ${lost / born}`;
+    assert.deepEqual(holding, holdingAt(left), label);
+    const whole = holdingAt({ mass: born, radius: framing.radius, bare, worst });
+    parted += whole.some((held, index) => held !== holding[index]) ? 1 : 0;
+  }
+  assert.ok(parted > 0, `${parted} moons hold less than they held whole`);
 });
 
 const SATURN_MOONS = [
