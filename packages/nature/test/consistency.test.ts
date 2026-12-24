@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { flawsOf, GIGAYEAR, missesOf, SOLVERS, type Solver, sketchSystem } from "../src/index.ts";
 import { fledApart, stocked } from "../src/physics.ts";
-import { putKey, recallOf, sealKey, startKey } from "../src/recall.ts";
+import { putKey, recallOf, sealKey, sharedMoments, startKey } from "../src/recall.ts";
 import { fixedPoint, missedAt, secantPoint } from "../src/solve.ts";
 import { sketched } from "./systems.ts";
 
@@ -91,6 +91,30 @@ test("a chain of stored results, each read twice by the next, carries the one so
   assert.equal(made, 2 ** 40);
   assert.deepEqual([...misses], ["relax"]);
   assert.ok(performance.now() - started < 1000, `${performance.now() - started} ms`);
+});
+
+test("one store of moments for three askers answers each with its own, works out none again that it holds, and is emptied for all when it is full", () => {
+  const shared = sharedMoments(100);
+  let made = 0;
+  const asked = [1, 2, 3].map((slope) =>
+    shared((time) => {
+      made += 1;
+      return slope * time;
+    }),
+  );
+  for (const reading of ["first", "second"]) {
+    for (let time = 0; time < 30; time++) {
+      const read = asked.map((of) => of(time));
+      assert.deepEqual(read, [time, 2 * time, 3 * time], reading);
+    }
+    assert.equal(made, 90, reading);
+  }
+  for (let time = 30; time < 60; time++) {
+    assert.equal(asked[0](time), time);
+  }
+  assert.equal(made, 120);
+  assert.equal(asked[2](1), 3);
+  assert.equal(made, 121);
 });
 
 test("each solver that misses, to the last row, is counted by its own row alone and with all the others, and again from a stored result", () => {

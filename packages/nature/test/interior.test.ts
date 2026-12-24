@@ -9,6 +9,7 @@ import {
   interiorOf,
   radiusOf,
   solidOf,
+  solidWidth,
   turningOf,
   weightOf,
   wrapped,
@@ -222,6 +223,16 @@ test("a heavier body is wider and a body of more iron narrower", () => {
     const mass = earths * EARTH_MASS;
     assert.ok(solidOf(mass, rocky(0.6)).radius < solidOf(mass, rocky(0.2)).radius);
     assert.ok(solidOf(mass, icy(0.2, 0.5)).radius > solidOf(mass, rocky(0.2)).radius);
+  }
+});
+
+test("the width asked for alone is that of the interior, first and once it is kept", () => {
+  for (const mass of [0, 1e15, 1e19, 1e22, 0.1 * EARTH_MASS, EARTH_MASS, 10 * EARTH_MASS]) {
+    for (const shares of [rocky(0), rocky(0.3), icy(0.2, 0.01), icy(0.2, 0.4), icy(0, 1)]) {
+      const alone = [solidWidth(mass, shares), solidWidth(mass, shares)];
+      const { radius } = solidOf(mass, shares);
+      assert.deepEqual(alone, [radius, radius], `${mass} kg`);
+    }
   }
 });
 

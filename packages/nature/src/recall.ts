@@ -109,6 +109,34 @@ export function recallOf<T>(most: number): Recall<T> {
   };
 }
 
+export function sharedMoments(most: number): <T>(of: (time: number) => T) => (time: number) => T {
+  let held: { clear: () => void }[] = [];
+  let size = 0;
+  return <T>(of: (time: number) => T) => {
+    const kept = new Map<number, T>();
+    return (time) => {
+      const known = kept.get(time);
+      if (known !== undefined) {
+        return known;
+      }
+      const value = of(time);
+      if (size >= most) {
+        for (const times of held) {
+          times.clear();
+        }
+        held = [];
+        size = 0;
+      }
+      if (kept.size === 0) {
+        held.push(kept);
+      }
+      kept.set(time, value);
+      size += 1;
+      return value;
+    };
+  };
+}
+
 export function momentsOf<T>(of: (time: number) => T): (time: number) => T {
   const times = new Float64Array(MOMENTS).fill(Number.NaN);
   const values: T[] = [];

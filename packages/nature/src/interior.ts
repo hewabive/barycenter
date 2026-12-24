@@ -184,6 +184,7 @@ const LEAST = 1e-3;
 const SHRINKS = 0.15;
 const NARROW = 1e-9;
 const KEPT = 4096;
+const WIDTHS_KEPT = 16384;
 const ROUNDED = 1e-3;
 const THAWED = 273.16;
 const POROUS_MOST = 0.4;
@@ -792,47 +793,73 @@ function stacked(mass: number, order: { matter: Hard; share: number }[], open: b
   });
 }
 
+function settledSolid(mass: number, shares: Solids, whole: number): Interior {
+  const made = matters();
+  const order = ordered(shares);
+  const mixed = (pressure: number) =>
+    1 / order.reduce((sum, { matter, share }) => sum + share / read(made[matter][0], pressure), 0);
+  const packed = mixed(0);
+  const holes = POROUS_MOST * (1 - smooth(POROUS_SPAN[0], POROUS_SPAN[1], Real.log10(mass)));
+  const loose = Real.cbrt((3 * mass) / (4 * Math.PI * packed * (1 - holes)));
+  const round = ROUND_ROCK - (ROUND_ROCK - ROUND_ICE) * (shares.ice / whole);
+  const parts: Part[] =
+    loose >= round || order.length === 1
+      ? stacked(mass, order, true)
+      : [{ bound: Number.POSITIVE_INFINITY, phases: [blended(mixed)] }];
+  const tight = Real.cbrt((3 * mass) / (4 * Math.PI * packed));
+  const first = (4 * Math.PI * GRAVITY * Real.pow(packed, 2) * Real.pow(tight, 2)) / 3;
+  const found = solved(mass, parts, first, 0, LEAN_SOLID);
+  const swell = Real.pow(1 - holes, -1 / 3);
+  return {
+    radius: found.radius * swell,
+    centre: found.centre / Real.pow(swell, 4),
+    turning: found.turning,
+    skin: 0,
+    held: true,
+    layers: found.layers.map((layer) => ({
+      ...layer,
+      radius: layer.radius * swell,
+      pressure: layer.pressure / Real.pow(swell, 4),
+    })),
+    strata: found.strata.map((stratum) => ({
+      ...stratum,
+      radius: stratum.radius * swell,
+      pressure: stratum.pressure / Real.pow(swell, 4),
+    })),
+  };
+}
+
+const solidKey = (mass: number, { iron, ice }: Solids, whole: number) =>
+  `${mass} ${iron / whole} ${ice / whole}`;
+
+const widths = new Map<string, number>();
+
+export function solidWidth(mass: number, shares: Solids): number {
+  const whole = shares.iron + shares.rock + shares.ice;
+  if (!(mass > 0) || !(whole > 0)) {
+    return EMPTY.radius;
+  }
+  const key = solidKey(mass, shares, whole);
+  const known = widths.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const { radius } = settledSolid(mass, shares, whole);
+  if (widths.size >= WIDTHS_KEPT) {
+    widths.clear();
+  }
+  widths.set(key, radius);
+  return radius;
+}
+
 export function solidOf(mass: number, shares: Solids): Interior {
   const whole = shares.iron + shares.rock + shares.ice;
   if (!(mass > 0) || !(whole > 0)) {
     return EMPTY;
   }
-  return remembered(`hard ${mass} ${shares.iron / whole} ${shares.ice / whole}`, () => {
-    const made = matters();
-    const order = ordered(shares);
-    const mixed = (pressure: number) =>
-      1 /
-      order.reduce((sum, { matter, share }) => sum + share / read(made[matter][0], pressure), 0);
-    const packed = mixed(0);
-    const holes = POROUS_MOST * (1 - smooth(POROUS_SPAN[0], POROUS_SPAN[1], Real.log10(mass)));
-    const loose = Real.cbrt((3 * mass) / (4 * Math.PI * packed * (1 - holes)));
-    const round = ROUND_ROCK - (ROUND_ROCK - ROUND_ICE) * (shares.ice / whole);
-    const parts: Part[] =
-      loose >= round || order.length === 1
-        ? stacked(mass, order, true)
-        : [{ bound: Number.POSITIVE_INFINITY, phases: [blended(mixed)] }];
-    const tight = Real.cbrt((3 * mass) / (4 * Math.PI * packed));
-    const first = (4 * Math.PI * GRAVITY * Real.pow(packed, 2) * Real.pow(tight, 2)) / 3;
-    const found = solved(mass, parts, first, 0, LEAN_SOLID);
-    const swell = Real.pow(1 - holes, -1 / 3);
-    return {
-      radius: found.radius * swell,
-      centre: found.centre / Real.pow(swell, 4),
-      turning: found.turning,
-      skin: 0,
-      held: true,
-      layers: found.layers.map((layer) => ({
-        ...layer,
-        radius: layer.radius * swell,
-        pressure: layer.pressure / Real.pow(swell, 4),
-      })),
-      strata: found.strata.map((stratum) => ({
-        ...stratum,
-        radius: stratum.radius * swell,
-        pressure: stratum.pressure / Real.pow(swell, 4),
-      })),
-    };
-  });
+  return remembered(`hard ${solidKey(mass, shares, whole)}`, () =>
+    settledSolid(mass, shares, whole),
+  );
 }
 
 export function weightOf(water: number, stony: number, core: number): number {

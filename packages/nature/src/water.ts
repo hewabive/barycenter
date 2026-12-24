@@ -22,6 +22,7 @@ import {
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
+import { momentsOf } from "./recall.ts";
 import { type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
 import { bracketedRoot, fixedPoint } from "./solve.ts";
 import { smooth } from "./spans.ts";
@@ -474,7 +475,7 @@ export function walkOf(
     const grown = grownShare(course, time);
     return body.iceAt(grown) * body.whole * grown;
   };
-  const litAt = (time: number) => {
+  const litAt = momentsOf((time: number) => {
     const shine = record.shine(time);
     const distance = distanceAt(record, time);
     const lent = lentAt(record, time);
@@ -482,7 +483,7 @@ export function walkOf(
     const peak = peakAt(record, time);
     const peaked = peak === 1 ? starlit : peak * (starlit - lent) + lent;
     return { shine, distance, lent, starlit, peaked };
-  };
+  });
   const at = (time: number, lost = walk.lost) => {
     const lit = litAt(time);
     const mass = Math.max(body.whole * grownShare(course, time), 1e-6 * body.whole);

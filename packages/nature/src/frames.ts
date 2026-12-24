@@ -1,7 +1,7 @@
 import { FROZEN_OVER, type Frost, type Sky, vaporOpening } from "./bands.ts";
 import { CARBON_KEPT, CARBON_WEIGHT, freedOf } from "./carbon.ts";
 import { decayOf } from "./heat.ts";
-import { radiusOf, rockHeatAt, solidOf } from "./interior.ts";
+import { radiusOf, rockHeatAt, solidOf, solidWidth } from "./interior.ts";
 import { framed, grownGasOf, type Lot, sharesOf } from "./lots.ts";
 import { frozenNitrogen, type Nitrogen } from "./nitrogen.ts";
 import { heldBy, mantleOf } from "./oxygen.ts";
@@ -134,18 +134,18 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
   const rockAt = (grown: number) => makeupAt(grown).rock * lot.mass * grown;
   const wholeRadius = radiusOf(lot.mass, whole);
   const stoneless = whole.iron + whole.rock === 0;
-  const widths = new Map<string, number>();
+  const widths = new Map<number, Map<number, number>>();
   const wideAt = (share: number, wet: number) => {
-    const key = `${share} ${wet}`;
-    const known = widths.get(key);
+    const kept = widths.get(share) ?? new Map<number, number>();
+    const known = kept.get(wet);
     if (known !== undefined) {
       return known;
     }
     const { iron, rock, ice: held } = makeupAt(share);
     const dry = iron + rock;
     const ice = stoneless ? held : wet * dry;
-    const wide = Real.log(radiusOf(lot.mass * share * (dry + ice), { iron, rock, ice, gas: 0 }));
-    widths.set(key, wide);
+    const wide = Real.log(solidWidth(lot.mass * share * (dry + ice), { iron, rock, ice }));
+    widths.set(share, kept.set(wet, wide));
     return wide;
   };
   const widthOf = (grown: number, lying: number) => {

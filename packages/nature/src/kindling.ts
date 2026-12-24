@@ -24,6 +24,7 @@ import {
 } from "./physics.ts";
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
+import { sharedMoments } from "./recall.ts";
 import type { Shine } from "./record.ts";
 import { widthsHalved } from "./spans.ts";
 import type { Physics, Ultraviolet } from "./types.ts";
@@ -117,7 +118,8 @@ export function starAt(mass: number, age: number, vigor: number, luck: number): 
   return shining(life, age, vigor, starTurn(mass, age, life, luck));
 }
 
-const SHINES_KEPT = 1024;
+const SHINES_KEPT = 16384;
+const lamped = sharedMoments(SHINES_KEPT);
 
 export type Lit = Pick<Life, "glow" | "mass" | "radius">;
 
@@ -133,15 +135,7 @@ export function shineOf(
   fed: (time: number) => boolean = () => false,
   freedOf: (star: Star) => number | undefined = () => undefined,
 ): (time: number) => Shine {
-  const kept = new Map<number, Shine>();
-  return (time) => {
-    const known = kept.get(time);
-    if (known !== undefined) {
-      return known;
-    }
-    if (kept.size >= SHINES_KEPT) {
-      kept.clear();
-    }
+  return lamped((time) => {
     const sum = { glow: 0, mass: 0, heat: 0, hue: 0, hard: 0, ionizing: 0, wind: 0 };
     const parts: (() => Ultraviolet)[] = [];
     const feeding = fed(time);
@@ -180,10 +174,8 @@ export function shineOf(
       light ??= parts.reduce((total, part) => joined(total, part()), DARK);
       return light;
     };
-    const found = { ...sum, hue: sum.glow > 0 ? sum.hue / sum.glow : sum.heat, ultraviolet };
-    kept.set(time, found);
-    return found;
-  };
+    return { ...sum, hue: sum.glow > 0 ? sum.hue / sum.glow : sum.heat, ultraviolet };
+  });
 }
 
 export function glowsOf(
@@ -191,15 +183,7 @@ export function glowsOf(
   litOf: (star: Star, time: number) => Lit | null = () => null,
   metals = 0,
 ): (time: number) => number {
-  const kept = new Map<number, number>();
-  return (time) => {
-    const known = kept.get(time);
-    if (known !== undefined) {
-      return known;
-    }
-    if (kept.size >= SHINES_KEPT) {
-      kept.clear();
-    }
+  return lamped((time) => {
     let glow = 0;
     for (const star of stars) {
       const born = star.physics.mass;
@@ -212,9 +196,8 @@ export function glowsOf(
       }
       glow += (litOf(star, time) ?? lifeIn(born, metals, time)).glow;
     }
-    kept.set(time, glow);
     return glow;
-  };
+  });
 }
 
 export interface Winding {
@@ -254,16 +237,8 @@ export function windingOf(
   litOf: (star: Star, time: number) => Lit | null = () => null,
   metals = 0,
 ): Winding {
-  const kept = new Map<number, Blown>();
   const weighed = stars.reduce((sum, star) => sum + star.physics.mass, 0);
-  return windingFrom((time) => {
-    const known = kept.get(time);
-    if (known !== undefined) {
-      return known;
-    }
-    if (kept.size >= SHINES_KEPT) {
-      kept.clear();
-    }
+  const at = lamped((time) => {
     const sum = { xray: 0, ionizing: 0, far: 0, depth: 0 };
     const add = (born: number, radius: number, blown: Omit<Blown, "depth">) => {
       sum.xray += blown.xray;
@@ -289,9 +264,9 @@ export function windingOf(
       const { xray } = shiningGlare(born, time, glow, star.luck, tied, metals, own, true);
       add(born, radius, blownBy(xray, glow, radius, starHeat(glow, radius)));
     }
-    kept.set(time, sum);
     return sum;
   });
+  return windingFrom(at);
 }
 
 export function loneWindingOf(mass: number, metals = 0): Winding {
