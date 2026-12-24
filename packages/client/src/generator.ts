@@ -105,6 +105,7 @@ import {
   shownBy,
 } from "./gaze.ts";
 import { createGrader, QUALITIES, qualityNamed } from "./grade.ts";
+import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
 import {
   cloudsNamed,
   DENSE_STAR,
@@ -129,10 +130,9 @@ interface Moment {
 
 type Fact = [name: string, value: string | ((now: Moment) => string)] | string;
 
-const PACES = [0, 2, 16, 128, 1024];
+const PACES = [2, 16, 128, 1024];
 const PAST_RUNS = 5;
 const RATES: [rate: number, label: string][] = [
-  [0, "Pause"],
   [1, "1×"],
   [60, "1 min/s"],
   [HOUR, "1 h/s"],
@@ -223,6 +223,10 @@ const addressed = (next: Choice) => {
 };
 history.replaceState(null, "", addressed(choice));
 const stage = required<HTMLElement>("#stage");
+const marked = <Item extends HTMLElement>(item: Item, name: string): Item => {
+  item.classList.add(name);
+  return item;
+};
 const working = el("div", { class: "working", role: "status" }, noticeOf(choice) ?? "");
 if (noticeOf(choice) !== null) {
   stage.append(working);
@@ -1382,8 +1386,12 @@ let space = createSpace(stage, system, choice.real, gaze, grader);
 let cutting = arrival.cut;
 space.cut(cutting);
 
+const asked = (): Choice => pending ?? choice;
+const slowest = (real: boolean) => (real ? HOUR : PACES[0]);
+let pending: Choice | null = null;
 let tick = 0;
 let pace = 0;
+let chosen = slowest(choice.real);
 let weather = 0;
 let refresh = () => {};
 const dial = () => {
@@ -1403,28 +1411,41 @@ const edges = () => {
 };
 strip.addEventListener("scroll", edges, { passive: true });
 new ResizeObserver(edges).observe(strip);
-let speeds: HTMLButtonElement[] = [];
+let speeds: { rate: number; control: HTMLButtonElement }[] = [];
 const pacesOf = (real: boolean): [rate: number, label: string, title: string][] =>
   real
     ? RATES.map(([rate, label]) => [rate, label, `${figure(rate)} seconds a second`])
-    : PACES.map((rate) => [rate, `${rate / PACES[1]}×`, `${rate} ticks a second`]);
+    : PACES.map((rate) => [rate, `${rate / PACES[0]}×`, `${rate} ticks a second`]);
+const run = (next: number) => {
+  pace = next;
+  chosen = next > 0 ? next : chosen;
+  space.clock(tick, pace, choice.real ? weather : undefined);
+  paced();
+};
+const runner = button("▶", "", () => run(pace > 0 ? 0 : chosen));
+runner.classList.add("runner");
+const paced = () => {
+  const running = pace > 0;
+  write(runner, running ? "❚❚" : "▶");
+  runner.title = `${running ? "Stop time" : "Let time run"} (Space)`;
+  runner.setAttribute("aria-label", running ? "Stop time" : "Let time run");
+  runner.classList.toggle("active", running);
+  for (const { rate, control } of speeds) {
+    control.classList.toggle("chosen", rate === chosen);
+  }
+};
 const time = () => {
-  const paces = pacesOf(choice.real);
-  speeds = paces.map(([rate, label, title], index) => {
-    const control = button(rate === 0 ? "Pause" : label, rate === 0 ? "Stop time" : title, () => {
-      pace = rate;
-      space.clock(tick, pace, choice.real ? weather : undefined);
-      speeds.forEach((other, at) => {
-        other.classList.toggle("active", at === index);
-      });
+  speeds = pacesOf(choice.real).map(([rate, label, title]) => {
+    const control = button(label, title, () => {
+      run(rate);
       control.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     });
-    control.classList.toggle("active", rate === pace);
-    return control;
+    return { rate, control };
   });
-  strip.replaceChildren(...speeds);
+  strip.replaceChildren(...speeds.map(({ control }) => control));
   strip.scrollLeft = 0;
   edges();
+  paced();
 };
 
 const fps = el(
@@ -1507,14 +1528,6 @@ const AGE_TITLE =
   "The age of the system in billions of years; left empty, it is drawn with the seed";
 const SOLAR_AGE_TITLE =
   "The Solar System is shown at its present age alone: its past ages would show rows held out of its check (solar-system.md)";
-const ageLabel = el(
-  "label",
-  { class: "age", title: AGE_TITLE },
-  "Age",
-  ageField,
-  ageSlide,
-  ageRead,
-);
 const LAYOUT_TITLE =
   "How the planets are laid: by the processes that form them, or drawn from fits to the statistics of known planets";
 const layoutField = el(
@@ -1523,39 +1536,60 @@ const layoutField = el(
   el("option", { value: "process" }, "Process"),
   el("option", { value: "empirical" }, "Empirical"),
 );
-const go = (next: number, scale = choice.real, detail = choice.detail, run = choice.run) => {
-  const mass = Number.parseFloat(starField.value);
-  const age = Number.parseFloat(ageField.value);
-  const wanted = choiceOf(
-    address({
-      seed: next,
-      star: Number.isFinite(mass) && mass > 0 ? mass : null,
-      age: Number.isFinite(age) && age > 0 ? age : null,
-      real: scale,
-      detail,
-      layout: layoutNamed(layoutField.value),
-      run,
-    }),
-  );
-  if (pending === null) {
-    history.pushState(null, "", addressed(wanted));
-  } else {
-    history.replaceState(null, "", addressed(wanted));
-  }
-  open(wanted);
-};
+let seeded: Choice = { ...choice, run: null };
 const read = () => {
   const typed = Number.parseInt(seedField.value, 10);
-  return Number.isFinite(typed) ? typed : choice.seed;
+  return Number.isFinite(typed) ? typed : seeded.seed;
 };
+const typed = (field: HTMLInputElement) => {
+  const value = Number.parseFloat(field.value);
+  return Number.isFinite(value) && value > 0 ? value : null;
+};
+const go = (change: Partial<Choice> = {}) => {
+  const before = asked();
+  const fields =
+    before.run === null
+      ? {
+          seed: read(),
+          star: typed(starField),
+          age: typed(ageField),
+          layout: layoutNamed(layoutField.value),
+        }
+      : seeded;
+  const { real, detail, run } = before;
+  const next = choiceOf(address({ ...fields, real, detail, run, ...change }));
+  if (address(next) === address(before)) {
+    return;
+  }
+  if (pending === null) {
+    history.pushState(null, "", addressed(next));
+  } else {
+    history.replaceState(null, "", addressed(next));
+  }
+  open(next);
+};
+const sow = (seed: number) => go({ seed, run: null });
+const clearing = marked(
+  button("×", "Let the age be drawn with the seed again", () => {
+    ageField.value = "";
+    go();
+  }),
+  "clear",
+);
+const ageLabel = el("label", { class: "age", title: AGE_TITLE }, "Age", ageSlide, ageRead);
 const handheld = window.matchMedia("(pointer: coarse)");
-for (const field of [seedField, starField, ageField]) {
+for (const [field, taken] of [
+  [seedField, () => sow(read())],
+  [starField, () => go()],
+  [ageField, () => go()],
+] as const) {
+  field.addEventListener("change", taken);
   field.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       if (handheld.matches) {
         field.blur();
       }
-      go(read());
+      taken();
     }
   });
 }
@@ -1564,32 +1598,28 @@ ageSlide.addEventListener("input", () => {
 });
 ageSlide.addEventListener("change", () => {
   ageField.value = (10 ** Number(ageSlide.value)).toPrecision(3);
-  go(read());
+  go();
 });
-layoutField.addEventListener("change", () => go(read()));
+layoutField.addEventListener("change", () => go());
 addEventListener("popstate", () => {
   gaze = gazeOf(location.search);
   open(choiceOf(location.search));
 });
 
 const topbar = required<HTMLElement>("#topbar");
-const marked = <Item extends HTMLElement>(item: Item, name: string): Item => {
-  item.classList.add(name);
-  return item;
-};
-const scale = button("", "", () => go(read(), !choice.real));
 const finer = button(
-  "Detailed",
+  "Fine steps",
   `Make the system with the steps of its past ${DETAILED} times finer, which takes longer`,
-  () => go(read(), choice.real, choice.detail > 1 ? 1 : DETAILED),
+  () => go({ detail: asked().detail > 1 ? 1 : DETAILED }),
 );
 const cutter = button("Cut", "Show the body in focus cut open, with what lies inside it", () => {
   cutting = !cutting;
   space.cut(cutting);
   cutter.classList.toggle("active", cutting);
 });
+cutter.classList.add("cutter");
 cutter.classList.toggle("active", cutting);
-const fly = el("a", { class: "away fly", title: "Fly a ship through this system" }, "Fly");
+const fly = el("a", { class: "fly", title: "Fly a ship through this system" }, "Fly");
 const RUN_TITLE =
   "Each run lays the Solar System from other published budgets and starts; R0 to R7 are scored, tuned is the model's own Earth";
 const runField = el(
@@ -1597,21 +1627,21 @@ const runField = el(
   {},
   ...RUN_NAMES.map((name) => el("option", { value: name }, `${name}, ${RUN_TOLD[name]}`)),
 );
-runField.addEventListener("change", () =>
-  go(read(), choice.real, choice.detail, runOf(runField.value)),
+runField.addEventListener("change", () => go({ run: runOf(runField.value) }));
+const solar = marked(
+  button("Solar System", "", () => go({ run: asked().run === null ? "R0" : null })),
+  "solar",
 );
-const told = el("span", { class: "told" }, "");
 const exposed = el("input", {
   type: "range",
   step: "0.25",
 });
-const exposedRead = el("span", { class: "clock" });
+const exposedRead = el("span", { class: "read" });
 const lacking = el("div", { class: "lacking", role: "status" });
-stage.append(lacking);
 const look = (next: Gaze) => {
   gaze = next;
   space.see(gaze);
-  history.replaceState(null, "", addressed(choice));
+  history.replaceState(null, "", addressed(asked()));
   gazed();
 };
 const switched = (label: string, title: string, name: "lens" | "names" | "tracks") => {
@@ -1623,9 +1653,26 @@ const switches = [
   switched("Names", "Show the names of the bodies", "names"),
   switched("Orbits", "Show the tracks of the orbits", "tracks"),
 ];
-const realistic = button("Realistic", "", () =>
-  look(gaze.measured ? DRAWN : { ...REALISTIC, stops: gaze.stops, held: gaze.held }),
+const pick = (real: boolean, measured: boolean) => {
+  const next = !measured
+    ? DRAWN
+    : gaze.measured
+      ? gaze
+      : { ...REALISTIC, stops: gaze.stops, held: gaze.held };
+  if (real === asked().real) {
+    look(next);
+  } else {
+    gaze = next;
+    go({ real });
+  }
+};
+const drawnView = button("Drawn", "The scale of the game, squeezed to fit a screen", () =>
+  pick(false, false),
 );
+const realView = button("Real scale", "Real sizes and distances, with a clock in seconds", () =>
+  pick(true, false),
+);
+const cameraView = button("Realistic", "", () => pick(true, true));
 const automatic = button(
   "Auto",
   "Let the camera set the exposure by the picture. Off, it stays as it is wherever you go",
@@ -1651,14 +1698,34 @@ graphics.addEventListener("change", () => {
 });
 const GRAPHICS_TITLE =
   "How sharp the picture is. Auto draws it less sharp while it moves too slowly, and sharp again at rest";
-const exposing = el("label", {}, "Exposure", exposed, exposedRead);
+const exposing = el("label", { class: "exposing" }, "Exposure", exposedRead, exposed);
 const darkroom = el(
-  "span",
+  "div",
   { class: "darkroom" },
   exposing,
   automatic,
   ...switches.map(({ control }) => control),
   el("label", { title: GRAPHICS_TITLE }, "Graphics", graphics),
+);
+const camera = marked(
+  button("Camera", "Exposure, lens, names, orbits and graphics", () => {
+    camera.classList.toggle("active", darkroom.classList.toggle("open"));
+  }),
+  "camera",
+);
+const deck = el(
+  "div",
+  { class: "deck" },
+  lacking,
+  darkroom,
+  el(
+    "div",
+    { class: "timing" },
+    runner,
+    strip,
+    camera,
+    el("span", { class: "readings" }, clock, fps),
+  ),
 );
 const noted = () => {
   const { missing } = space;
@@ -1670,14 +1737,15 @@ const noted = () => {
 };
 const gazed = () => {
   const { measured } = shownBy(gaze, space.measurable);
-  realistic.disabled = !space.measurable;
-  realistic.title = !choice.real
-    ? "Only on the real scale: show the system as a camera would see it"
-    : space.measurable
-      ? "Show the system as a camera would see it, with the true light of its stars"
-      : "This graphics card cannot hold the range of light a true picture needs";
-  realistic.classList.toggle("active", measured);
+  cameraView.disabled = choice.real && !space.measurable;
+  cameraView.title = cameraView.disabled
+    ? "This graphics card cannot hold the range of light a true picture needs"
+    : "The real scale as a camera would see it, with the true light of its stars";
+  drawnView.classList.toggle("active", !choice.real);
+  realView.classList.toggle("active", choice.real && !measured);
+  cameraView.classList.toggle("active", choice.real && measured);
   darkroom.hidden = !measured;
+  camera.hidden = !measured;
   lacking.hidden = !measured;
   const { stops, held } = gaze;
   exposed.min = String(held === null ? STOPS_LEAST : HELD_LEAST);
@@ -1761,61 +1829,147 @@ const copyDetails = copier(
   "Copy the link with the speed of time, the size of the screen, the build, the graphics card and the browser, to report what is drawn",
   detailed,
 );
-topbar.append(
-  el("strong", { class: "title" }, "Generator"),
-  el(
+const bare = (hidden: boolean) => document.body.classList.toggle("bare", hidden);
+const unfolded = (name: string, label: string, title: string, ...inside: Node[]) => {
+  const root: HTMLElement = el(
     "span",
-    { class: "more" },
-    el("label", { class: "seed" }, "Seed", seedField),
+    { class: `fold-out ${name}` },
     marked(
-      button("Make", "Make the system of this seed", () => go(read())),
-      "make",
+      button(label, title, () => root.classList.toggle("open")),
+      "opener",
     ),
-    button("Random", "Make the system of a random seed", () =>
-      go(Math.floor(Math.random() * 1e6), choice.real, choice.detail, null),
-    ),
-    marked(
-      button("Solar System", "Show the Solar System as the model makes it", () =>
-        go(read(), choice.real, choice.detail, "R0"),
-      ),
-      "solar",
-    ),
-    marked(el("label", { title: RUN_TITLE }, "Run", runField), "run"),
-    told,
+    el("span", { class: "leaf" }, ...inside),
+  );
+  dismissible(root, "open");
+  return root;
+};
+const options = unfolded(
+  "options",
+  "Options",
+  "Star, age, layout and steps. Lit while one of them is set, as it then stays for every seed",
+  marked(el("label", { title: RUN_TITLE }, "Run", runField), "run"),
+  marked(
     el(
       "label",
       {
-        class: "star",
         title:
           "The mass of the centre at its birth in solar masses; below 0.075 it is a brown dwarf",
       },
       "Star",
       starField,
+      el("span", { class: "unit" }, "suns"),
     ),
-    ageLabel,
-    marked(el("label", { title: LAYOUT_TITLE }, "Layout", layoutField), "layout"),
-    scale,
-    realistic,
-    darkroom,
-    finer,
+    "star",
+  ),
+  marked(
+    el(
+      "label",
+      { title: AGE_TITLE },
+      "Age",
+      ageField,
+      el("span", { class: "unit" }, "billion years"),
+    ),
+    "exact",
+  ),
+  marked(el("label", { title: LAYOUT_TITLE }, "Layout", layoutField), "layout"),
+  finer,
+);
+topbar.append(
+  el("strong", { class: "title" }, "Generator"),
+  el(
+    "span",
+    { class: "sown" },
+    el("label", { class: "seed" }, "Seed", seedField),
+    button("Next", "Make the system of the next seed", () => sow(read() + 1)),
+    button("Random", "Make the system of a random seed; what is set in Options stays", () =>
+      sow(Math.floor(Math.random() * 1e6)),
+    ),
+  ),
+  el(
+    "span",
+    { class: "more" },
+    solar,
+    el("span", { class: "aging" }, ageLabel, clearing),
+    options,
+    el("span", { class: "views", role: "group" }, drawnView, realView, cameraView),
     cutter,
-    el("a", { class: "away", href: "atlas.html" }, "Atlas"),
-    fly,
     copyLink,
-    copyDetails,
+    unfolded(
+      "others",
+      "☰",
+      "Other pages, a report and the keys",
+      copyDetails,
+      marked(
+        button("Hide controls", "Leave the picture alone on the page (H)", () => bare(true)),
+        "hide",
+      ),
+      el("a", { href: "atlas.html" }, "Atlas"),
+      fly,
+      el(
+        "span",
+        { class: "keys" },
+        ...KEYS_TOLD.flatMap(([keys, told]) => [el("kbd", {}, keys), el("span", {}, told)]),
+      ),
+    ),
   ),
   marked(
-    button("Next", "Make the system of the next seed", () => go(read() + 1)),
-    "next",
-  ),
-  strip,
-  el("span", { class: "readings" }, clock, fps),
-  marked(
-    button("☰", "Seed, star, age, scale and other pages", () => topbar.classList.toggle("open")),
+    button("☰", "Star, age, view and other pages", () => topbar.classList.toggle("open")),
     "menu",
   ),
 );
 dismissible(topbar, "open");
+stage.append(
+  deck,
+  marked(
+    button("☰", "Show the controls again (H)", () => bare(false)),
+    "reveal",
+  ),
+);
+
+const step = (by: number) => {
+  const next = system.bodies[space.view().focus + by];
+  if (next !== undefined) {
+    space.focus(next.id);
+  }
+};
+const outward = () => {
+  const folds = [topbar, ...topbar.querySelectorAll(".fold-out")].filter((one) =>
+    one.classList.contains("open"),
+  );
+  if (folds.length > 0) {
+    for (const one of folds) {
+      one.classList.remove("open");
+    }
+  } else if (document.body.classList.contains("bare")) {
+    bare(false);
+  } else {
+    space.focus(system.bodies[space.view().focus].parent ?? 0);
+  }
+};
+const DEEDS: Record<Deed, () => void> = {
+  pace: () => run(pace > 0 ? 0 : chosen),
+  before: () => step(-1),
+  after: () => step(1),
+  out: outward,
+  bare: () => bare(!document.body.classList.contains("bare")),
+};
+addEventListener("keydown", (event) => {
+  const held = document.activeElement;
+  const deed = deedOf(
+    event,
+    held === null ? null : { tag: held.tagName, type: held.getAttribute("type") ?? "" },
+  );
+  if (deed !== null) {
+    event.preventDefault();
+    DEEDS[deed]();
+  }
+});
+document.addEventListener("click", (event) => {
+  const pressed = event.target instanceof Element ? event.target.closest("button") : null;
+  if (event.detail > 0) {
+    pressed?.blur();
+  }
+});
 
 const summary = el("section", {});
 const roster = el("table", { class: "bodies" });
@@ -1887,7 +2041,7 @@ const settle = (kept: number | null) => {
   watch();
   space.clock(tick, pace, choice.real ? weather : undefined);
 
-  seedField.value = String(choice.seed);
+  seedField.value = String(seeded.seed);
   starField.value = choice.star === null ? "" : String(choice.star);
   ageField.value =
     choice.run !== null ? String(SOLAR_AGE) : choice.age === null ? "" : String(choice.age);
@@ -1897,20 +2051,24 @@ const settle = (kept: number | null) => {
   ageField.disabled = choice.run !== null;
   ageSlide.disabled = choice.run !== null;
   ageLabel.title = choice.run !== null ? SOLAR_AGE_TITLE : AGE_TITLE;
+  clearing.classList.toggle("needed", choice.run === null && choice.age !== null);
   topbar.classList.toggle("sun", choice.run !== null);
+  solar.classList.toggle("active", choice.run !== null);
+  solar.title =
+    choice.run === null
+      ? "Show the Solar System as the model makes it"
+      : `Go back to the system of seed ${seeded.seed}`;
+  options.classList.toggle(
+    "set",
+    choice.detail > 1 ||
+      (choice.run === null &&
+        (choice.star !== null || choice.age !== null || choice.layout !== "process")),
+  );
   if (choice.run !== null) {
     runField.value = choice.run;
-    write(
-      told,
-      `Solar System as the model makes it, run ${choice.run} (${RUN_TOLD[choice.run]}), from ${RUNS[choice.run].bodies.Earth.born} million years`,
-    );
   }
   ageSlide.value = String(Math.log10(star.physics.age / GIGAYEAR));
   write(ageRead, lived(star.physics.age));
-  write(scale, choice.real ? "Drawn scale" : "Real scale");
-  scale.title = choice.real
-    ? "Show the system on the scale of the game, squeezed to fit a screen"
-    : "Show the system in its real sizes and distances, with a clock in seconds";
   finer.classList.toggle("active", choice.detail > 1);
   gazed();
   fly.href = `flight.html${address({ ...choice, real: false, detail: 1 })}`;
@@ -1931,6 +2089,13 @@ const settle = (kept: number | null) => {
         )
         .join(" with ")}, ${lived(star.physics.age)} old`,
     ),
+    choice.run === null
+      ? ""
+      : el(
+          "div",
+          { class: "hint" },
+          `As the model makes it, run ${choice.run} (${RUN_TOLD[choice.run]}), from ${RUNS[choice.run].bodies.Earth.born} million years`,
+        ),
     el(
       "div",
       { class: "hint" },
@@ -1958,28 +2123,28 @@ const settle = (kept: number | null) => {
   }
   document.body.dataset.done = "true";
 };
-const aged = (next: Choice) =>
-  next.real === choice.real &&
-  (next.run === null
+const alike = (next: Choice) =>
+  next.run === null
     ? choice.run === null &&
       next.seed === choice.seed &&
       next.star === choice.star &&
       next.layout === choice.layout
-    : choice.run !== null);
+    : choice.run !== null;
 const survivor = (body: Body, from: Body[]): Body | null =>
   system.bodies.find((other) => other.name === body.name) ??
   (body.parent === null ? null : survivor(from[body.parent], from));
-let pending: Choice | null = null;
 const build = () => {
   if (pending === null) {
     return;
   }
   const next = pending;
   pending = null;
-  if (next.real !== choice.real) {
+  const rescaled = next.real !== choice.real;
+  if (rescaled) {
     pace = 0;
+    chosen = slowest(next.real);
   }
-  const held = aged(next) ? space.view() : null;
+  const held = alike(next) ? space.view() : null;
   const before = system.bodies;
   choice = next;
   system = make(next);
@@ -1990,18 +2155,24 @@ const build = () => {
   stage.classList.remove("making");
   const kept = held === null ? null : survivor(before[held.focus], before);
   if (held !== null && kept !== null) {
-    space.resume({ focus: kept.id, camera: held.camera });
-    if (kept.name !== before[held.focus].name) {
+    const left = before[held.focus];
+    space.resume({
+      focus: kept.id,
+      camera: rescaled ? held.camera.multiplyScalar(kept.radius / left.radius) : held.camera,
+    });
+    if (kept.name !== left.name) {
       space.focus(kept.id);
     }
-  } else {
+  }
+  if (held === null || kept === null || rescaled) {
     tick = 0;
     weather = 0;
   }
   settle(kept?.id ?? null);
 };
 const open = (next: Choice) => {
-  seedField.value = String(next.seed);
+  seeded = next.run === null ? next : seeded;
+  seedField.value = String(seeded.seed);
   write(fps, "making…");
   stage.classList.add("making");
   if (noticeOf(next) !== null) {
