@@ -46,7 +46,21 @@ import {
   starJudgedOf,
   starLinesOf,
 } from "../forming/stars.ts";
-import { formingReach } from "./reach.ts";
+import {
+  basisNow,
+  carriedText,
+  carryingOf,
+  currentIn,
+  digestOf,
+  IS_CARRIED,
+  NOT_CARRIED,
+  type Part,
+  refusedBy,
+  SHARES,
+  sharesIn,
+  wholeText,
+} from "./carried.ts";
+import { formingReach, outsideHead } from "./reach.ts";
 import { bounded, watchedWorker } from "./watch.ts";
 
 interface Laying {
@@ -55,6 +69,7 @@ interface Laying {
   adapter: URL;
   diskOf: (seed: number, host?: Host) => Disk;
   forms: boolean;
+  carries: boolean;
   conserved: string[];
   command: string;
   made: string;
@@ -70,6 +85,12 @@ interface Share {
 interface Shared extends Share {
   head: string;
   disks: Disk[][];
+}
+
+interface Standing {
+  head: string;
+  reached: string;
+  key: string;
 }
 
 interface Drawing {
@@ -90,6 +111,7 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     adapter: new URL("../forming/disks.ts", import.meta.url),
     diskOf,
     forms: true,
+    carries: true,
     conserved: CONSERVED,
     command: "pnpm forming",
     made: "formed in their gas and carried by the encounters after it to 5 billion years",
@@ -103,6 +125,7 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     adapter: new URL("../forming/ladder.ts", import.meta.url),
     diskOf: ladderOf,
     forms: false,
+    carries: false,
     conserved: CONSERVED,
     command: "pnpm forming --layout ladder",
     made: "each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life",
@@ -116,6 +139,7 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     adapter: new URL("../forming/layer.ts", import.meta.url),
     diskOf: layerOf,
     forms: false,
+    carries: false,
     conserved: [...CONSERVED, "unrecorded"],
     command: "pnpm forming --layout layer",
     made: "each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `ladderOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round a Sun of 5 billion years with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life; the inner planets under 10 days and the giants are weighed by their cloud's iron; the planets free or beyond 10 AU follow Sumi and others 2023 in each power of ten of mass, free planets drawn by their law where the layer's bodies beyond 10 AU are fewer, which are so inputs here",
@@ -139,16 +163,22 @@ const HOSTS = READINGS.map(({ suns, stage }) =>
   stage === undefined ? hostOf(suns, STAR_DISKS) : stagedOf(suns, stage, STAR_DISKS),
 );
 
-function headNow(layout: LayoutName, stars = false): string {
-  const { head, declarations, files } = formingReach(LAYOUTS[layout].adapter, stars);
+function standingNow(layout: LayoutName, stars = false): Standing {
+  const reach = formingReach(LAYOUTS[layout].adapter, stars);
+  const reached = `the ${reach.declarations} declarations of ${reach.files} files it reaches, ${reach.head}`;
   const command = `${LAYOUTS[layout].command}${stars ? " --stars" : ""}`;
   const what = stars
     ? `${STAR_DISKS} disks round each of ${READINGS.length} readings of stars, ${READINGS.map(readingNamed).join(", ")} Suns, with their clouds' metals, ${LAYOUTS[layout].round}.`
     : `${DISKS} Sun disks with their clouds' metals, ${LAYOUTS[layout].made}.`;
-  return (
-    `Made by \`${command}\` from \`packages/nature/bin/forming.ts\` and the ${declarations} ` +
-    `declarations of ${files} files it reaches, ${head}: ${what}`
-  );
+  return {
+    head: `Made by \`${command}\` from \`packages/nature/bin/forming.ts\` and ${reached}: ${what}`,
+    reached,
+    key: outsideHead(reach),
+  };
+}
+
+function headNow(layout: LayoutName, stars = false): string {
+  return standingNow(layout, stars).head;
 }
 
 function partOf(part: number, parts: number, layout: LayoutName): Disk[] {
@@ -160,15 +190,15 @@ function partOf(part: number, parts: number, layout: LayoutName): Disk[] {
     );
 }
 
-function starPartOf(part: number, parts: number, layout: LayoutName): Disk[][] {
+function starPartOf(part: number, parts: number, layout: LayoutName, readings: number[]): Disk[][] {
   const command = `${LAYOUTS[layout].command} --stars`;
-  return HOSTS.map((host, at) =>
+  return readings.map((at) =>
     Array.from({ length: STAR_DISKS }, (_, seed) => seed)
       .filter((seed) => seed % parts === part)
       .map((seed) =>
         bounded(
           `the disk of seed ${seed} round ${readingNamed(READINGS[at])} Suns in ${command}`,
-          () => LAYOUTS[layout].diskOf(seed, host),
+          () => LAYOUTS[layout].diskOf(seed, HOSTS[at]),
         ),
       ),
   );
@@ -208,7 +238,7 @@ async function spread<T>(given: unknown[], here: () => T): Promise<T[]> {
 
 function inParts<T>(
   layout: LayoutName,
-  stars: boolean,
+  readings: number[],
   { at, of }: Share,
   jobs: number,
   here: (part: number, parts: number) => T,
@@ -219,7 +249,7 @@ function inParts<T>(
       part: at + of * (index + 1),
       parts,
       layout,
-      stars,
+      readings,
     })),
     () => here(at, parts),
   );
@@ -245,22 +275,86 @@ async function drawn(disks: Disk[][], stars: boolean, jobs: number): Promise<num
 }
 
 async function made(layout: LayoutName, share: Share, jobs: number): Promise<Disk[]> {
-  const parts = await inParts(layout, false, share, jobs, (part, parts) =>
+  const parts = await inParts(layout, [], share, jobs, (part, parts) =>
     partOf(part, parts, layout),
   );
   return bySeed(parts, countOf(share, DISKS));
 }
 
-async function starsMade(layout: LayoutName, share: Share, jobs: number): Promise<Disk[][]> {
-  const made = await inParts(layout, true, share, jobs, (part, parts) =>
-    starPartOf(part, parts, layout),
+async function starsMade(
+  layout: LayoutName,
+  share: Share,
+  jobs: number,
+  readings: number[] = [...READINGS.keys()],
+): Promise<Disk[][]> {
+  const made = await inParts(layout, readings, share, jobs, (part, parts) =>
+    starPartOf(part, parts, layout, readings),
   );
-  return READINGS.map((_, at) =>
+  return readings.map((_, at) =>
     bySeed(
       made.map((part) => part[at]),
       countOf(share, STAR_DISKS),
     ),
   );
+}
+
+const meanOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+function agesOf(seeds: number[]): number[] {
+  return HOSTS.map((host) => meanOf(seeds.map((seed) => hostAgeOf(seed, host))));
+}
+
+function starSaid(disks: Disk[][], seeds: number[]): string[] {
+  return [
+    ...starLinesOf(disks, agesOf(seeds)),
+    ...linesOf(disks.flat(), false).filter(
+      (line) => line.startsWith("Inner systems") || line.startsWith("Systems left"),
+    ),
+  ];
+}
+
+function shareDigestOf(
+  disks: Disk[],
+  reading: number | null,
+  at: number,
+  layout: LayoutName,
+): string {
+  const alone = READINGS.map((_, index) => (index === reading ? disks : []));
+  const stars = reading !== null;
+  const read = stars ? alone : [disks];
+  const draws = drawsOf({ from: 0, to: 1, disks: read, stars });
+  const seeds = disks.map((_, index) => at + index * SHARES);
+  return digestOf([
+    disks.map((disk) => ({ ...disk, cost: 0 })),
+    stars ? starJudgedOf(read, layout, draws) : judgedOf(disks, layout, draws),
+    stars ? starSaid(read, seeds) : linesOf(disks, LAYOUTS[layout].forms),
+    conservedOf(disks),
+  ]);
+}
+
+function digestsOf(disks: Disk[][], layout: LayoutName, stars: boolean): string[][] {
+  return Array.from({ length: SHARES }, (_, at) =>
+    disks.map((some, reading) =>
+      shareDigestOf(
+        some.filter((_, seed) => seed % SHARES === at),
+        stars ? reading : null,
+        at,
+        layout,
+      ),
+    ),
+  );
+}
+
+function keptPage(
+  page: string,
+  disks: Disk[][],
+  layout: LayoutName,
+  stars: boolean,
+  key: string,
+): string {
+  return LAYOUTS[layout].carries
+    ? wholeText(page, basisNow(), { key, digests: digestsOf(disks, layout, stars) })
+    : page;
 }
 
 const shown = (value: number) => String(Number(value.toPrecision(3)));
@@ -359,18 +453,21 @@ function brokenOf(
   });
 }
 
-function check(head: string, layout: LayoutName, stars: boolean): void {
+function check({ head, reached, key }: Standing, layout: LayoutName, stars: boolean): void {
   const shown = stars ? LAYOUTS[layout].stars : LAYOUTS[layout].shown;
   const path = sheetOf(layout, stars);
   const sheet = existsSync(path) ? readFileSync(path, "utf8") : null;
   const lines = sheet?.split("\n") ?? [];
-  const current = lines[0] === head;
+  const current = sheet !== null && currentIn(sheet, head, reached);
   if (current) {
     print(`${shown} is made from the present code.`);
   } else {
     print(sheet === null ? `${shown} is missing.` : `${shown} is not made from the present code.`);
     print(`  has:  ${lines[0] ?? "nothing"}`);
     print(`  want: ${head}`);
+    if (sheet !== null && LAYOUTS[layout].carries) {
+      print(`  ${carryingOf(sheet, key).why}`);
+    }
   }
   const broken = brokenOf(
     cellsOf(sectionOf(lines, "## Conservation")).map(({ id, cells }) => ({
@@ -415,11 +512,16 @@ function sideOf(text: string): Side {
   };
 }
 
-function compare(head: string, sha: string, layout: LayoutName, against: LayoutName): void {
+function compare(
+  { head, reached }: Standing,
+  sha: string,
+  layout: LayoutName,
+  against: LayoutName,
+): void {
   const { shown: own, command } = LAYOUTS[layout];
   const path = LAYOUTS[against].shown;
   const sheet = existsSync(sheetOf(layout)) ? readFileSync(sheetOf(layout), "utf8") : "";
-  if (sheet.split("\n")[0] !== head) {
+  if (!currentIn(sheet, head, reached)) {
     print(`${own} is not made from the present code: run ${command} first.`);
     process.exitCode = 1;
     return;
@@ -476,7 +578,7 @@ function compare(head: string, sha: string, layout: LayoutName, against: LayoutN
 }
 
 async function write(
-  head: string,
+  { head, key }: Standing,
   layout: LayoutName,
   disks: Disk[],
   start: number,
@@ -484,7 +586,8 @@ async function write(
 ): Promise<void> {
   const judged = judgedOf(disks, layout, await drawn([disks], false, jobs));
   const conserved = conservedOf(disks);
-  const sheet = pageOf(head, layout, judged, conserved, linesOf(disks, LAYOUTS[layout].forms));
+  const page = pageOf(head, layout, judged, conserved, linesOf(disks, LAYOUTS[layout].forms));
+  const sheet = keptPage(page, [disks], layout, false, key);
   if (headNow(layout) !== head) {
     throw new Error("The code changed while its disks were made; nothing is written.");
   }
@@ -574,7 +677,7 @@ function starPageOf(
 }
 
 async function writeStars(
-  head: string,
+  { head, key }: Standing,
   layout: LayoutName,
   disks: Disk[][],
   start: number,
@@ -583,22 +686,12 @@ async function writeStars(
   const judged = starJudgedOf(disks, layout, await drawn(disks, true, jobs));
   const all = disks.flat();
   const conserved = conservedOf(all);
-  const lines = [
-    ...starLinesOf(
-      disks,
-      HOSTS.map(
-        (host) =>
-          Array.from({ length: STAR_DISKS }, (_, seed) => hostAgeOf(seed, host)).reduce(
-            (sum, age) => sum + age,
-            0,
-          ) / STAR_DISKS,
-      ),
-    ),
-    ...linesOf(all, false).filter(
-      (line) => line.startsWith("Inner systems") || line.startsWith("Systems left"),
-    ),
-  ];
-  const sheet = starPageOf(head, layout, judged, conserved, lines);
+  const lines = starSaid(
+    disks,
+    disks[0].map((_, seed) => seed),
+  );
+  const page = starPageOf(head, layout, judged, conserved, lines);
+  const sheet = keptPage(page, disks, layout, true, key);
   if (headNow(layout, true) !== head) {
     throw new Error("The code changed while its disks were made; nothing is written.");
   }
@@ -627,11 +720,79 @@ async function writeStars(
   print(`${LAYOUTS[layout].stars}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
 }
 
+async function carryInto(
+  { head, key, reached }: Standing,
+  layout: LayoutName,
+  stars: boolean,
+  { at, of }: Share,
+  jobs: number,
+  into: string,
+): Promise<void> {
+  const start = performance.now();
+  const shown = stars ? LAYOUTS[layout].stars : LAYOUTS[layout].shown;
+  const sheet = readFileSync(sheetOf(layout, stars), "utf8");
+  const { share, why } = carryingOf(sheet, key);
+  const kept = share === null ? undefined : sharesIn(sheet)?.digests[share];
+  if (share === null || kept === undefined) {
+    throw new Error(`${shown}${NOT_CARRIED}${why}.`);
+  }
+  if (!stars && of > 1) {
+    throw new Error("Only a sheet of stars is carried in parts.");
+  }
+  const mine = kept.map((_, reading) => reading).filter((reading) => reading % of === at);
+  const given = { at: share, of: SHARES };
+  let [count, differs]: [number, string | null] = [0, null];
+  for (const reading of mine) {
+    const disks = stars
+      ? (await starsMade(layout, given, jobs, [reading]))[0]
+      : await made(layout, given, jobs);
+    count += disks.length;
+    if (shareDigestOf(disks, stars ? reading : null, share, layout) !== kept[reading]) {
+      differs = stars ? `round ${readingNamed(READINGS[reading])} Suns` : "round the Sun";
+      break;
+    }
+  }
+  if (headNow(layout, stars) !== head) {
+    throw new Error("The code changed while its disks were made; nothing is written.");
+  }
+  const part: Part = { shown, reached, share, at, of, count, differs };
+  writeFileSync(into, `${JSON.stringify(part)}\n`);
+  print(
+    `Share ${share} of ${SHARES} of ${shown}, part ${at} of ${of}, ${count} disks in ${((performance.now() - start) / 1000).toFixed(0)} s: ${differs === null ? "the same to the last digit" : `other disks ${differs}`}.`,
+  );
+}
+
+function carriedFrom(
+  { key, reached }: Standing,
+  layout: LayoutName,
+  stars: boolean,
+  folder: string,
+): void {
+  const shown = stars ? LAYOUTS[layout].stars : LAYOUTS[layout].shown;
+  const path = sheetOf(layout, stars);
+  const sheet = readFileSync(path, "utf8");
+  const { share, why } = carryingOf(sheet, key);
+  const parts = readdirSync(folder)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as Part)
+    .filter((part) => part.shown === shown);
+  const refused = share === null ? why : refusedBy(parts, share, reached);
+  if (refused !== null) {
+    print(`${shown}${NOT_CARRIED}${refused}.`);
+    return;
+  }
+  writeFileSync(path, carriedText(sheet, reached));
+  const count = parts.reduce((sum, part) => sum + part.count, 0);
+  print(
+    `${shown}${IS_CARRIED}its share ${share} of ${SHARES}, ${count} disks, is the same to the last digit.`,
+  );
+}
+
 function shareNamed(said: string): Share {
   const found = SHARE.exec(said);
   const [at, of] = found === null ? [0, 0] : [Number(found[1]), Number(found[2])];
   if (!(of >= 1 && at < of)) {
-    throw new Error("Use --share k/n with 0 <= k < n.");
+    throw new Error("Use k/n with 0 <= k < n.");
   }
   return { at, of };
 }
@@ -700,17 +861,21 @@ function layoutNamed(name: string): LayoutName {
 if (!isMainThread) {
   const given = workerData as
     | { drawing: Drawing }
-    | { part: number; parts: number; layout: LayoutName; stars: boolean };
+    | { part: number; parts: number; layout: LayoutName; readings: number[] };
   if ("drawing" in given) {
     parentPort?.postMessage(drawsOf(given.drawing));
   } else {
-    const { part, parts, layout, stars } = given;
-    parentPort?.postMessage(stars ? starPartOf(part, parts, layout) : partOf(part, parts, layout));
+    const { part, parts, layout, readings } = given;
+    parentPort?.postMessage(
+      readings.length > 0 ? starPartOf(part, parts, layout, readings) : partOf(part, parts, layout),
+    );
   }
 } else {
   const { values } = parseArgs({
     options: {
       check: { type: "boolean", default: false },
+      carry: { type: "string" },
+      carried: { type: "string" },
       compare: { type: "string" },
       against: { type: "string" },
       layout: { type: "string", default: "module" },
@@ -722,26 +887,35 @@ if (!isMainThread) {
     },
   });
   const layout = layoutNamed(values.layout);
-  const making = !values.check && values.compare === undefined;
+  const carrying = values.carry !== undefined || values.carried !== undefined;
+  const making = !values.check && !carrying && values.compare === undefined;
   if (
-    (values.share === undefined) !== (values.into === undefined) ||
+    ((values.share ?? values.carry) === undefined) !== (values.into === undefined) ||
     (values.share !== undefined && values.from !== undefined) ||
     (!making && (values.share !== undefined || values.from !== undefined))
   ) {
-    throw new Error("Use --share k/n with --into <file>, or --from <folder>, to make a sheet.");
+    throw new Error(
+      "Use --share k/n with --into <file>, or --from <folder>, to make a sheet, and --carry k/n with --into <file>, then --carried <folder>, to carry one.",
+    );
   }
   const jobs = Number(values.jobs);
   if (!(Number.isInteger(jobs) && jobs >= 1)) {
     throw new Error("Use --jobs with a whole number of 1 or more.");
   }
-  const head = headNow(layout, values.stars);
+  const standing = standingNow(layout, values.stars);
+  const { head } = standing;
   if (values.check) {
-    check(head, layout, values.stars);
+    check(standing, layout, values.stars);
+  } else if (values.carry !== undefined && values.into !== undefined) {
+    const part = shareNamed(values.carry);
+    await carryInto(standing, layout, values.stars, part, jobs, pathOf(values.into));
+  } else if (values.carried !== undefined) {
+    carriedFrom(standing, layout, values.stars, pathOf(values.carried));
   } else if (values.compare !== undefined) {
     if (values.stars) {
       throw new Error("--compare takes the sheet of Sun disks only.");
     }
-    compare(head, values.compare, layout, layoutNamed(values.against ?? layout));
+    compare(standing, values.compare, layout, layoutNamed(values.against ?? layout));
   } else if (values.share !== undefined && values.into !== undefined) {
     await shareInto(
       head,
@@ -760,9 +934,9 @@ if (!isMainThread) {
           ? await starsMade(layout, WHOLE, jobs)
           : [await made(layout, WHOLE, jobs)];
     if (values.stars) {
-      await writeStars(head, layout, disks, start, jobs);
+      await writeStars(standing, layout, disks, start, jobs);
     } else {
-      await write(head, layout, disks[0], start, jobs);
+      await write(standing, layout, disks[0], start, jobs);
     }
   }
 }

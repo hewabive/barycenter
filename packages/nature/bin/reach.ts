@@ -38,6 +38,7 @@ const ADAPTERS = ["disks", "ladder", "layer"].map(
 );
 const STARRED = new URL("../forming/stars.ts", import.meta.url);
 const SWEEPS = new URL("../test/", import.meta.url);
+const CORE = new URL("../src/", import.meta.url).href;
 const KEPT = 16;
 const NAMED = /["'`](\.{1,2}\/[^"'`$\s]+\.(?:ts|json))["'`]/g;
 const WORD = /[A-Za-z_$][\w$]*/y;
@@ -287,6 +288,18 @@ export function reachOf(entries: URL[], left: ReadonlySet<string> = new Set()): 
 export function formingReach(adapter: URL, stars: boolean): Reach {
   const others = ADAPTERS.filter(({ href }) => href !== adapter.href).map(({ href }) => href);
   return reachOf([FORMING], new Set(stars ? others : [...others, STARRED.href]));
+}
+
+export function outsideHead({ kept }: Reach): string {
+  const hash = createHash("sha256");
+  for (const [href, spans] of kept) {
+    if (!href.startsWith(CORE)) {
+      const text = readFileSync(new URL(href), "utf8");
+      const said = spans.map(([from, to]) => text.slice(from, to));
+      hash.update(`${relative(ROOT, fileURLToPath(href))} ${said.length}\n${said.join("\n")}\n`);
+    }
+  }
+  return hash.digest("hex").slice(0, KEPT);
 }
 
 export function sweepsReach(): Reach {

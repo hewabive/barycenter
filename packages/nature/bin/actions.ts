@@ -16,10 +16,12 @@ import { setTimeout as paused } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { acceptedOf, type Golden } from "../gate/compare.ts";
 import { SLOW_SECONDS, slowIn } from "./bounds.ts";
+import { IS_CARRIED, NOT_CARRIED, SNAPSHOT_ON, TRIED } from "./carried.ts";
 import { type Cut, unevenLines } from "./even.ts";
 import { type GateFound, goldenText } from "./golden.ts";
 import {
   COSTS_PATH,
+  carriedBy,
   costsAfter,
   costsNow,
   costsText,
@@ -34,6 +36,7 @@ import {
   SHARED,
   SHEETS,
   STAGES,
+  uncarried,
 } from "./jobs.ts";
 import { GATE, keyedOf, treeNow } from "./keys.ts";
 import { namedIn } from "./named.ts";
@@ -112,6 +115,11 @@ interface Left {
   why: string;
 }
 
+interface Standing {
+  left: Left[];
+  carry: Left[];
+}
+
 interface Row {
   start: number;
   cells: string[];
@@ -144,6 +152,7 @@ const { values } = parseArgs({
     stale: { type: "boolean", default: false },
     write: { type: "boolean", default: false },
     accept: { type: "string" },
+    whole: { type: "boolean", default: false },
     out: { type: "string" },
   },
 });
@@ -214,7 +223,7 @@ function standingLeft(kinds: Kind[], accepting: boolean): Left[] {
   ];
 }
 
-async function leftNow(kinds: Kind[], accepting: boolean): Promise<Left[]> {
+async function leftNow(kinds: Kind[], accepting: boolean): Promise<Standing> {
   const sheets = SHEETS.filter(({ kind }) => kinds.includes(kind));
   const checked = await Promise.all(
     sheets.map(({ args }) => ran("pnpm", [...args, "--check"], { cwd: ROOT })),
@@ -226,22 +235,41 @@ async function leftNow(kinds: Kind[], accepting: boolean): Promise<Left[]> {
       ? [{ name: sheet.name, why: `${sheet.path}: current, as --check says: ${said}` }]
       : [];
   });
+  const carry = sheets.flatMap((sheet, at) => {
+    const { code, told } = checked[at];
+    const said = told
+      .toString()
+      .split("\n")
+      .find((line) => line.includes(TRIED));
+    return values.whole || code === 0 || said === undefined
+      ? []
+      : [{ name: sheet.name, why: `${sheet.path}: ${said.trim()}` }];
+  });
   const sweeps = kinds.includes("sweeps") ? sweepsStanding(sweepsKeyNow()) : null;
-  return [
-    ...standingLeft(kinds, accepting),
-    ...current,
-    ...(sweeps?.kept == null ? [] : [{ name: "sweeps", why: `sweeps: ${sweeps.line}` }]),
-  ];
+  return {
+    left: [
+      ...standingLeft(kinds, accepting),
+      ...current,
+      ...(sweeps?.kept == null ? [] : [{ name: "sweeps", why: `sweeps: ${sweeps.line}` }]),
+    ],
+    carry,
+  };
 }
 
-function committed(taken: Taken, branch: string, only: string, left: Left[]): Snapshot {
+function committed(
+  taken: Taken,
+  branch: string,
+  only: string,
+  { left, carry }: Standing,
+): Snapshot {
   const message = [
     `Run the checks of ${branch} in GitHub Actions`,
     "",
-    `A snapshot of a worktree on ${taken.parent.slice(0, 12)}, pushed by pnpm actions only to`,
+    `${SNAPSHOT_ON} ${taken.parent.slice(0, 12)}, pushed by pnpm actions only to`,
     `run ${WORKFLOW}. It is never merged and is deleted when its run ends.`,
     ...(only === "" ? [] : ["", `Only: ${only}`]),
     ...(left.length === 0 ? [] : ["", `Left: ${left.map(({ name }) => name).join(", ")}`]),
+    ...(carry.length === 0 ? [] : ["", `Carry: ${carry.map(({ name }) => name).join(", ")}`]),
     "",
     TRAILER,
     "",
@@ -625,6 +653,16 @@ function planLines(planned: Job[]): string[] {
   });
 }
 
+function carriedLines(jobs: string, results: { result: Result | null }[]): string[] {
+  return results.flatMap(({ result }) =>
+    result?.stage !== "carried"
+      ? []
+      : readFileSync(join(jobs, result.name, "log.txt"), "utf8")
+          .split("\n")
+          .filter((line) => line.includes(IS_CARRIED) || line.includes(NOT_CARRIED)),
+  );
+}
+
 function measuredOf(results: { job: Worked; result: Result | null }[]): Map<string, number> {
   const measured = new Map<string, number>();
   const shares = new Map<string, { of: number; seconds: number[] }>();
@@ -633,6 +671,8 @@ function measuredOf(results: { job: Worked; result: Result | null }[]): Map<stri
       result === null ||
       result.code !== 0 ||
       result.stage === "compose" ||
+      result.stage === "carry" ||
+      result.stage === "carried" ||
       result.stage === "found"
     ) {
       continue;
@@ -684,12 +724,18 @@ const kinds: Kind[] = kindsOf(values.only).filter(
 );
 const only = values.only.trim() === "" ? "" : kinds.join(", ");
 const accepting = namesOf(values.accept, kinds);
-const left = only === "" || values.stale ? await leftNow(kinds, values.accept !== undefined) : [];
+const none: Standing = { left: [], carry: [] };
+const standingHere =
+  only === "" || values.stale ? await leftNow(kinds, values.accept !== undefined) : none;
+const { left, carry } = standingHere;
 const costs = costsNow();
-const planned = planOf(kinds, new Set(left.map(({ name }) => name)), costs);
+const [leftNames, carryNames] = [left, carry].map((some) => new Set(some.map(({ name }) => name)));
+const planned = planOf(kinds, leftNames, costs, carryNames);
 const leftLines = [
   ...(left.length === 0 ? [] : ["left out, current for the tree pushed:"]),
   ...left.map(({ why }) => `  ${why}`),
+  ...(carry.length === 0 ? [] : ["carried if a share gives what it gave, else made whole:"]),
+  ...carry.map(({ why }) => `  ${why}`),
 ];
 said("gh", ["auth", "status"]);
 if (!existsSync(join(ROOT, WORKFLOW))) {
@@ -720,7 +766,7 @@ const branch = `ci/${name}`;
 if (said("git", ["ls-remote", "--heads", "origin", `refs/heads/${branch}`]) !== "") {
   throw new Error(`${branch} stands on origin already: give another --name.`);
 }
-const final = committed(taken, branch, only, left);
+const final = committed(taken, branch, only, standingHere);
 print(`folder ${out}`);
 print(`snapshot ${final.commit.slice(0, 12)} of the worktree on ${final.parent.slice(0, 12)}`);
 print(
@@ -922,7 +968,13 @@ try {
         (result === null && job.conclusion !== "success" && job.conclusion !== "skipped")),
   );
   const refused = accepted?.refused === true ? ["--accept"] : [];
-  const missing = planned.filter(({ name: one }) => !worked.some((job) => job.name === one));
+  const carried = carriedBy(
+    results.flatMap(({ result }) => (result?.stage === "carried" ? result.made : [])),
+  );
+  const missing = planned.filter(
+    ({ name: one }) =>
+      uncarried([one], carried).length > 0 && !worked.some((job) => job.name === one),
+  );
   const summary = [
     `run ${view.url}: ${view.conclusion}, ${(wall / 60).toFixed(1)} minutes from its start to its last job's end`,
     `branch ${branch}, commit ${final.commit.slice(0, 12)} on ${final.parent.slice(0, 12)}`,
@@ -939,6 +991,7 @@ try {
     ...gateLines(jobs, found),
     ...(accepted?.told ?? []),
     ...madeLines,
+    ...carriedLines(jobs, results),
     ...censusLines(
       jobs,
       results.map(({ job }) => job.name).filter((one) => (SHARED.exec(one)?.[1] ?? one) === CENSUS),
