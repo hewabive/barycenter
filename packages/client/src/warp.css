@@ -1,0 +1,78 @@
+:root {
+  --glass: rgb(9 13 21 / 80%);
+  --edge: rgb(126 160 214 / 22%);
+  --gold: #ffd27a;
+}
+
+.card {
+  margin: 0;
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 40%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.card.time {
+  padding: 8px 10px;
+}
+
+.warp {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.warp .pause {
+  width: 30px;
+  min-height: 24px;
+  margin-right: 5px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.warp .rung {
+  width: 15px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.warp .rung::before {
+  content: "";
+  display: block;
+  width: 0;
+  height: 0;
+  margin: auto;
+  border: 7px solid transparent;
+  border-right-width: 0;
+  border-left: 11px solid rgb(126 160 214 / 30%);
+}
+
+.warp .rung.lit::before {
+  border-left-color: var(--gold);
+}
+
+.now {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.clock {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.date {
+  color: var(--muted);
+  font-size: 12px;
+}

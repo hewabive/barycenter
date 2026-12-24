@@ -6,7 +6,7 @@ body.bare {
   grid-template: "stage" 1fr / 1fr;
 }
 
-.bare :is(#topbar, #panel, .deck) {
+.bare :is(#topbar, #panel, #stage > .card, .fps, .deck) {
   display: none;
 }
 
@@ -46,11 +46,6 @@ body.bare {
   margin-left: auto;
 }
 
-.speeds button {
-  flex: none;
-  padding-inline: 7px;
-}
-
 .views button {
   border-radius: 0;
 }
@@ -75,7 +70,7 @@ body.bare {
   width: 130px;
 }
 
-.aging .clock {
+.aging .read {
   min-width: 15ch;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -179,22 +174,21 @@ body.bare {
   display: none;
 }
 
-.timing,
 .darkroom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   max-width: 100%;
   padding: 6px;
-  background: rgb(16 20 28 / 90%);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  pointer-events: auto;
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
 }
 
-.darkroom {
-  flex-wrap: wrap;
-  justify-content: center;
+:is(.darkroom, .camera) {
+  pointer-events: auto;
 }
 
 .darkroom[hidden],
@@ -220,60 +214,26 @@ body.bare {
   font-variant-numeric: tabular-nums;
 }
 
-.runner {
-  flex: none;
-  width: 40px;
-  padding-inline: 0;
-  text-align: center;
+#stage > .card {
+  position: absolute;
+  top: 10px;
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 2;
+  min-width: 216px;
 }
 
-.deck .speeds {
-  display: flex;
-  gap: 4px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.speeds .chosen {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.speeds.after {
-  mask-image: linear-gradient(to left, transparent, #000 32px);
-}
-
-.speeds.before {
-  mask-image: linear-gradient(to right, transparent, #000 32px);
-}
-
-.speeds.before.after {
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 32px,
-    #000 calc(100% - 32px),
-    transparent
-  );
-}
-
-.readings {
-  display: flex;
-  flex: none;
-  gap: 10px;
-  padding-inline: 4px;
+.fps {
+  position: absolute;
+  top: 12px;
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 2;
   color: var(--muted);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-}
-
-.readings .clock {
-  min-width: 15ch;
-}
-
-.readings .fps {
-  min-width: 7ch;
-  text-align: right;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000;
+  pointer-events: none;
 }
 
 #stage.making :is(canvas, .labels) {
@@ -346,6 +306,15 @@ body.bare {
 }
 
 @media (pointer: coarse) {
+  #stage .warp .pause {
+    width: 40px;
+  }
+
+  #stage .warp .rung {
+    width: 18px;
+    height: 36px;
+  }
+
   .bodies,
   .facts {
     font-size: 13px;
@@ -445,20 +414,10 @@ body.bare {
 
   .camera:not([hidden]) {
     display: block;
-    flex: none;
+    align-self: flex-end;
   }
 
   .darkroom:not(.open) {
-    display: none;
-  }
-}
-
-@media (max-height: 520px) {
-  .readings .clock {
-    min-width: 0;
-  }
-
-  .readings .fps {
     display: none;
   }
 }
@@ -474,25 +433,9 @@ body.bare {
   }
 
   .deck {
-    align-items: stretch;
     right: 6px;
     bottom: 6px;
     left: 6px;
-  }
-
-  .timing {
-    flex-wrap: wrap;
-  }
-
-  .deck .speeds {
-    flex: 1 1 0;
-  }
-
-  .readings {
-    flex: 1 0 100%;
-    justify-content: space-between;
-    order: -1;
-    font-size: 12px;
   }
 }
 

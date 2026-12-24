@@ -1,4 +1,5 @@
 import "./style.css";
+import "./warp.css";
 import "./generator.css";
 import {
   ASTRONOMICAL_UNIT,
@@ -118,9 +119,11 @@ import {
   shiningOf,
   shownOf,
 } from "./looks.ts";
-import { pressureOf } from "./readout.ts";
+import { dayOf, hourOf, pressureOf, spanOf } from "./readout.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
+import { createWarp, WARPS } from "./warp.ts";
+import { leave } from "./way.ts";
 
 interface Moment {
   heat: number;
@@ -130,16 +133,10 @@ interface Moment {
 
 type Fact = [name: string, value: string | ((now: Moment) => string)] | string;
 
-const PACES = [2, 16, 128, 1024];
 const PAST_RUNS = 5;
-const RATES: [rate: number, label: string][] = [
-  [1, "1×"],
-  [60, "1 min/s"],
-  [HOUR, "1 h/s"],
-  [DAY, "1 d/s"],
-  [30 * DAY, "30 d/s"],
-  [YEAR, "1 y/s"],
-];
+const REAL_PACES = [...WARPS, 1e8];
+const DRAWN_PACES = [1, 3, 10, 30, 100, 300, 1000, 3000, 1e4];
+const FIRST_LEVEL = 4;
 const WEATHER_SPAN = 72;
 const WEATHER_MOST = 16;
 const LAMPS = 2;
@@ -1387,66 +1384,34 @@ let cutting = arrival.cut;
 space.cut(cutting);
 
 const asked = (): Choice => pending ?? choice;
-const slowest = (real: boolean) => (real ? HOUR : PACES[0]);
 let pending: Choice | null = null;
 let tick = 0;
+let paused = true;
+let level = FIRST_LEVEL;
 let pace = 0;
-let chosen = slowest(choice.real);
 let weather = 0;
 let refresh = () => {};
+const clock = el("div", { class: "clock" });
+const date = el("div", { class: "date" });
 const dial = () => {
-  if (!choice.real) {
-    return `tick ${Math.floor(tick)}`;
-  }
-  const pair = (value: number) => String(Math.floor(value)).padStart(2, "0");
-  const rest = tick % DAY;
-  const days = Math.floor((tick % YEAR) / DAY);
-  return `${Math.floor(tick / YEAR)} y ${days} d ${pair(rest / HOUR)}:${pair((rest % HOUR) / 60)}:${pair(rest % 60)}`;
+  write(clock, choice.real ? hourOf(tick) : `Tick ${Math.floor(tick).toLocaleString("en")}`);
+  write(date, choice.real ? dayOf(tick) : "");
 };
-const clock = el("span", { class: "clock" }, dial());
-const strip = el("span", { class: "speeds" });
-const edges = () => {
-  strip.classList.toggle("before", strip.scrollLeft > 1);
-  strip.classList.toggle("after", strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
-};
-strip.addEventListener("scroll", edges, { passive: true });
-new ResizeObserver(edges).observe(strip);
-let speeds: { rate: number; control: HTMLButtonElement }[] = [];
-const pacesOf = (real: boolean): [rate: number, label: string, title: string][] =>
-  real
-    ? RATES.map(([rate, label]) => [rate, label, `${figure(rate)} seconds a second`])
-    : PACES.map((rate) => [rate, `${rate / PACES[0]}×`, `${rate} ticks a second`]);
-const run = (next: number) => {
-  pace = next;
-  chosen = next > 0 ? next : chosen;
+const pacesOf = (real: boolean) => (real ? REAL_PACES : DRAWN_PACES);
+const paceTold = (rate: number) =>
+  choice.real ? `${spanOf(rate)} a second` : `${figure(rate)} ticks a second`;
+const run = (rung: number, still: boolean) => {
+  level = Math.max(0, Math.min(REAL_PACES.length - 1, rung));
+  paused = still;
+  pace = paused ? 0 : pacesOf(choice.real)[level];
   space.clock(tick, pace, choice.real ? weather : undefined);
-  paced();
+  warp.show(level, paused);
 };
-const runner = button("▶", "", () => run(pace > 0 ? 0 : chosen));
-runner.classList.add("runner");
-const paced = () => {
-  const running = pace > 0;
-  write(runner, running ? "❚❚" : "▶");
-  runner.title = `${running ? "Stop time" : "Let time run"} (Space)`;
-  runner.setAttribute("aria-label", running ? "Stop time" : "Let time run");
-  runner.classList.toggle("active", running);
-  for (const { rate, control } of speeds) {
-    control.classList.toggle("chosen", rate === chosen);
-  }
-};
-const time = () => {
-  speeds = pacesOf(choice.real).map(([rate, label, title]) => {
-    const control = button(label, title, () => {
-      run(rate);
-      control.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-    });
-    return { rate, control };
-  });
-  strip.replaceChildren(...speeds.map(({ control }) => control));
-  strip.scrollLeft = 0;
-  edges();
-  paced();
-};
+const warp = createWarp(
+  () => pacesOf(choice.real).map(paceTold),
+  () => run(level, !paused),
+  (rung) => run(rung, false),
+);
 
 const fps = el(
   "span",
@@ -1467,7 +1432,7 @@ const watch = () => {
       tick += elapsed * pace;
       weather += elapsed * Math.min(pace / WEATHER_SPAN, WEATHER_MOST);
       space.clock(tick, pace, choice.real ? weather : undefined);
-      write(clock, dial());
+      dial();
       refresh();
     }
   });
@@ -1523,7 +1488,7 @@ const ageSlide = el("input", {
   max: String(Math.log10(AGE_MOST)),
   step: "0.01",
 });
-const ageRead = el("span", { class: "clock" });
+const ageRead = el("span", { class: "read" });
 const AGE_TITLE =
   "The age of the system in billions of years; left empty, it is drawn with the seed";
 const SOLAR_AGE_TITLE =
@@ -1620,6 +1585,11 @@ const cutter = button("Cut", "Show the body in focus cut open, with what lies in
 cutter.classList.add("cutter");
 cutter.classList.toggle("active", cutting);
 const fly = el("a", { class: "fly", title: "Fly a ship through this system" }, "Fly");
+fly.addEventListener("click", () => {
+  const here = shown();
+  leave(here);
+  history.replaceState(null, "", here);
+});
 const RUN_TITLE =
   "Each run lays the Solar System from other published budgets and starts; R0 to R7 are scored, tuned is the model's own Earth";
 const runField = el(
@@ -1713,20 +1683,13 @@ const camera = marked(
   }),
   "camera",
 );
-const deck = el(
-  "div",
-  { class: "deck" },
-  lacking,
-  darkroom,
-  el(
-    "div",
-    { class: "timing" },
-    runner,
-    strip,
-    camera,
-    el("span", { class: "readings" }, clock, fps),
-  ),
+const when = el(
+  "section",
+  { class: "card time" },
+  warp.line,
+  el("div", { class: "now" }, clock, date),
 );
+const deck = el("div", { class: "deck" }, lacking, darkroom, camera);
 const noted = () => {
   const { missing } = space;
   const notes = [
@@ -1762,7 +1725,7 @@ const gazed = () => {
   }
   noted();
 };
-const linked = () => {
+const shown = () => {
   const view = space.view();
   const shot: Shot = {
     focus: system.bodies[view.focus].name,
@@ -1771,12 +1734,12 @@ const linked = () => {
     weather: choice.real ? weather : null,
     cut: cutting,
   };
-  return `${location.origin}${location.pathname}${addressed(choice)}&${shotQuery(shot)}`;
+  return `${addressed(choice)}&${shotQuery(shot)}`;
 };
+const linked = () => `${location.origin}${location.pathname}${shown()}`;
 const detailed = () => {
-  const speed = pacesOf(choice.real).find(([rate]) => rate === pace)?.[1] ?? `${pace}`;
   const setting = [
-    pace === 0 ? "time paused" : `time at ${speed}`,
+    paused ? "time paused" : `time at ${paceTold(pace)}`,
     `window ${innerWidth}×${innerHeight}`,
     `scene ${stage.clientWidth}×${stage.clientHeight}`,
     `pixel ratio ${devicePixelRatio}`,
@@ -1919,6 +1882,8 @@ topbar.append(
 );
 dismissible(topbar, "open");
 stage.append(
+  when,
+  fps,
   deck,
   marked(
     button("☰", "Show the controls again (H)", () => bare(false)),
@@ -1947,7 +1912,9 @@ const outward = () => {
   }
 };
 const DEEDS: Record<Deed, () => void> = {
-  pace: () => run(pace > 0 ? 0 : chosen),
+  pace: () => run(level, !paused),
+  slower: () => run(level - 1, paused),
+  faster: () => run(level + 1, paused),
   before: () => step(-1),
   after: () => step(1),
   out: outward,
@@ -2036,10 +2003,9 @@ const depthOf = (body: Body): number =>
   body.parent === null ? 0 : 1 + depthOf(system.bodies[body.parent]);
 const settle = (kept: number | null) => {
   const star = system.bodies[0];
-  write(clock, dial());
-  time();
+  dial();
   watch();
-  space.clock(tick, pace, choice.real ? weather : undefined);
+  run(level, paused);
 
   seedField.value = String(seeded.seed);
   starField.value = choice.star === null ? "" : String(choice.star);
@@ -2141,8 +2107,7 @@ const build = () => {
   pending = null;
   const rescaled = next.real !== choice.real;
   if (rescaled) {
-    pace = 0;
-    chosen = slowest(next.real);
+    paused = true;
   }
   const held = alike(next) ? space.view() : null;
   const before = system.bodies;

@@ -1,4 +1,5 @@
 import "./style.css";
+import "./warp.css";
 import "./flight.css";
 import {
   type Berth,
@@ -46,7 +47,7 @@ import {
 } from "@barycenter/nature";
 import { Vector3 } from "three";
 import { BUGGY_REACH, createBuggy } from "./buggy.ts";
-import { layoutNamed } from "./choice.ts";
+import { choiceOf, layoutNamed } from "./choice.ts";
 import { createCourse, type Frame, type Sight } from "./course.ts";
 import { CRAFT_REACH, createCraft } from "./craft.ts";
 import { button, el, required, write } from "./dom.ts";
@@ -68,6 +69,8 @@ import {
 import { createSpace } from "./space.ts";
 import { createTerrain } from "./terrain.ts";
 import { createTumbler, type Place } from "./tumbler.ts";
+import { createWarp, WARPS } from "./warp.ts";
+import { left, wayBack } from "./way.ts";
 
 type Steering = Heading | "plan";
 type Part = "along" | "north" | "out";
@@ -103,7 +106,6 @@ interface Card {
   fold(closed: boolean): void;
 }
 
-const WARPS = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7];
 const BUDGET = 7;
 const BATCH = 6;
 const FORECAST_BUDGET = 3;
@@ -1920,20 +1922,19 @@ const clock = el("div", { class: "clock" }, hourOf(0));
 const date = el("div", { class: "date" }, dayOf(0));
 const rate = el("span", { class: "rate" }, "");
 const chaseNote = el("div", { class: "hint" }, "");
-const pauseButton = button("", "Stop or start time (Space)", () => {
-  paused = !paused;
-  warpTo = null;
-  dirty = true;
-});
-pauseButton.classList.add("pause");
-const rungs = WARPS.map((warp, index) => {
-  const control = button("", `${figure(warp)} seconds a second`, () => {
-    pick(index);
+const warp = createWarp(
+  () => WARPS.map((rate) => `${figure(rate)} seconds a second`),
+  () => {
+    paused = !paused;
+    warpTo = null;
+    dirty = true;
+  },
+  (rung) => {
+    pick(rung);
     paused = false;
-  });
-  control.classList.add("rung");
-  return control;
-});
+  },
+);
+warp.line.append(rate);
 
 const orbits = card(
   "orbit",
@@ -2233,7 +2234,7 @@ hud.append(
     el(
       "section",
       { class: "card time" },
-      el("div", { class: "warp" }, pauseButton, ...rungs, rate),
+      warp.line,
       el("div", { class: "now" }, clock, date),
       chaseNote,
     ),
@@ -2246,6 +2247,14 @@ hud.append(
     el(
       "nav",
       { class: "tabs" },
+      el(
+        "a",
+        {
+          href: wayBack(choiceOf(`?${search}`), left()),
+          title: "Back to the generator, on the view it was left on",
+        },
+        "‹ Generator",
+      ),
       button("Map", "The whole orbit, and back to the ship (M)", () => chart()),
       button("Rover", "Set the rover down by a landed ship, or switch to it and back (G)", () =>
         ride(),
@@ -2304,11 +2313,7 @@ function gauge(): void {
   if (level !== wasLevel || paused !== wasPaused) {
     wasLevel = level;
     wasPaused = paused;
-    write(pauseButton, paused ? "▶" : "❚❚");
-    pauseButton.classList.toggle("active", paused);
-    rungs.forEach((control, index) => {
-      control.classList.toggle("lit", index <= level);
-    });
+    warp.show(level, paused);
   }
   const share = burning() || throttle === 0 ? throttle : 0;
   throttleFill.style.height = `${(100 * throttle).toFixed(1)}%`;
