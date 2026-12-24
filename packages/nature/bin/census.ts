@@ -25,7 +25,6 @@ import {
 } from "../census/sheet.ts";
 import type { Found } from "../census/turned.ts";
 import { LAID_FROM, type LaidFrom } from "../src/index.ts";
-import { givenLonger } from "./longer.ts";
 import { bounded } from "./watch.ts";
 
 interface Share {
@@ -303,10 +302,7 @@ if (values.part !== undefined) {
   );
   const each = placed.map(({ seed, at }) => {
     const label = `sketchSystem(${seed}, { star: null, layout: "${layout}" }) counted by pnpm census`;
-    return bounded(label, () => {
-      givenLonger(label);
-      return countedOf(seed, at, layout);
-    });
+    return bounded(label, () => countedOf(seed, at, layout));
   });
   process.stdout.write(JSON.stringify(countedAll(each)));
 } else {

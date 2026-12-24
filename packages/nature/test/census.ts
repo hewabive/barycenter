@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { givenLonger } from "../bin/longer.ts";
 import { ASTRONOMICAL_UNIT, classOf, SUN_MASS, starborn, surveySystem } from "../src/index.ts";
 import { quickestOf } from "../src/interior.ts";
 import { lifeIn } from "../src/metals.ts";
@@ -23,7 +22,6 @@ export function censusOf(seeds: number[]): Census {
   let gassy = 0;
   let bright = 0;
   for (const seed of seeds) {
-    givenLonger(`seed ${seed} of censusOf in test/census.ts`);
     const system = surveySystem(seed, { star: null });
     const centre = system.bodies[0].physics;
     const kind = classOf(centre);
