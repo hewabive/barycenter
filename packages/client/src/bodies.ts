@@ -62,6 +62,7 @@ import {
   whiteOf,
 } from "./clouds.ts";
 import { type Cutaway, createCutaway } from "./cutaway.ts";
+import { faceOf, sentBy, unevenOf } from "./faces.ts";
 import { createFalls, type Falling, fallingOf, landingOf } from "./falls.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
 import { soilOf } from "./gaze.ts";
@@ -104,6 +105,7 @@ import {
   veilOf,
   WAVES,
 } from "./looks.ts";
+import { passingOf } from "./passing.ts";
 import { createProminences } from "./prominences.ts";
 import {
   BAKE_FRAGMENT,
@@ -931,7 +933,12 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const frame = new Group();
     const globe = new Mesh(
       mold?.geometry ?? ball,
-      new ShaderMaterial({ vertexShader: STAR_VERTEX, fragmentShader: STAR_FRAGMENT, uniforms }),
+      new ShaderMaterial({
+        vertexShader: STAR_VERTEX,
+        fragmentShader: STAR_FRAGMENT,
+        defines: mold === null ? {} : { UNEVEN: "" },
+        uniforms,
+      }),
     );
     globe.visible = false;
     globe.onBeforeRender = (_renderer, _scene, camera) => {
@@ -1034,6 +1041,11 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       warm: () => false,
       measure(on) {
         measured = on;
+        if (on && mold !== null && mate !== null && !mold.geometry.hasAttribute("uneven")) {
+          const face = faceOf(body, mate, passingOf(body, mate.body));
+          const shares = sentBy(mold.geometry, mold.mean, face);
+          mold.geometry.setAttribute("uneven", unevenOf(shares, body.physics.heat));
+        }
         tint.copy(on ? middle : hue);
         ember.copy(on ? truly : shown);
         aura();

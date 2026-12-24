@@ -723,11 +723,18 @@ float hillshade(vec3 at, vec3 slope, float depth) {
 `;
 
 export const STAR_VERTEX = `
+#ifdef UNEVEN
+attribute vec3 uneven;
+varying vec3 vUneven;
+#endif
 varying vec3 vAt;
 varying vec3 vPlace;
 varying vec3 vOut;
 
 void main() {
+#ifdef UNEVEN
+  vUneven = uneven;
+#endif
   vAt = position;
   vec4 placed = modelMatrix * vec4(position, 1.0);
   vPlace = placed.xyz;
@@ -1667,6 +1674,9 @@ uniform float coarse;
 uniform int crowd;
 uniform vec4 landing;
 uniform vec3 landed;
+#ifdef UNEVEN
+varying vec3 vUneven;
+#endif
 varying vec3 vAt;
 varying vec3 vPlace;
 varying vec3 vOut;
@@ -1767,6 +1777,9 @@ void main() {
 
   vec3 glow = tint * pow(vec3(heat), steep);
 #ifdef MEASURED
+#ifdef UNEVEN
+  glow *= vUneven;
+#endif
   float off = dot(landing.xyz, landing.xyz) > 0.0 ? 1.0 - abs(dot(at, landing.xyz)) : abs(at.y);
   float room = dot(landing.xyz, landing.xyz) > 0.0 ? 1.0 - landing.w : landing.w;
   glow += landed * (1.0 - smoothstep(0.85 * room, 1.15 * room, off)) * step(1e-9, room);

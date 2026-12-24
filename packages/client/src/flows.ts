@@ -64,6 +64,7 @@ export interface Mate {
 
 export interface Molded {
   geometry: BufferGeometry;
+  mean: number;
   girth: number;
   least: number;
 }
@@ -125,6 +126,7 @@ export function molded(body: Body, mate: Mate | null, ball: BufferGeometry): Mol
   geometry.computeBoundingSphere();
   return {
     geometry,
+    mean: lobe.mean,
     girth: full ? lobe.mean * mate.apart : body.radius,
     least: lobe.least / lobe.mean,
   };

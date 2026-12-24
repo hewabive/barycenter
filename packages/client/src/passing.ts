@@ -26,7 +26,8 @@ const SEEN_DEPTH = 2 / 3;
 const DUSTY = [1300, 1600];
 const DUST_SENT = 0.2;
 const LANDS = 0.5;
-const NECK = 3;
+const CALMED = [6500, 8000];
+const DARKENED = [0.32, 1];
 const ROOTS = 16;
 const ROOTED = 8;
 const HALVINGS = 24;
@@ -66,6 +67,7 @@ export interface Landing {
 export interface Root {
   x: number;
   wide: number;
+  heat: number;
 }
 
 export interface Passing {
@@ -139,6 +141,23 @@ export function whirlOf(
   return ledges;
 }
 
+export const calmedTo = ([cool, hot]: number[], heat: number): number =>
+  cool + (hot - cool) * Math.max(0, Math.min(1, (heat - CALMED[0]) / (CALMED[1] - CALMED[0])));
+
+export const dimmedBy = (heat: number): number => calmedTo(DARKENED, heat);
+
+export function pullIn(share: number, { x, y, z }: { x: number; y: number; z: number }): number {
+  const lead = share / (1 + share);
+  const rest = 1 - lead;
+  const own = lead / Math.hypot(x, y, z) ** 3;
+  const other = rest / Math.hypot(x - 1, y, z) ** 3;
+  return Math.hypot(
+    own * x + other * (x - 1) - (x - rest),
+    (own + other) * y,
+    (own + other - 1) * z,
+  );
+}
+
 function cooledOf(from: number, kept: number, dense: number, wide: number, time: number): number {
   const shed = 4 * dense * opacityOf(from, dense);
   const sent = shed / (1 + 0.5 * shed * wide);
@@ -188,16 +207,20 @@ export function passingOf(giver: Body, taker: Body): Passing | null {
   const bulk = give.radius / apart;
   const dimmed = (far: number, ball: number) =>
     0.5 * (1 - Math.sqrt(1 - Math.min(1, ball / far) ** 2));
+  const side = pullIn(share, { x: 0, y: 0, z: bulk });
+  const faceAt = (x: number, wide: number) =>
+    give.heat *
+    Math.min(1, pullIn(share, { x, y: 0, z: wide }) / side) ** (dimmedBy(give.heat) / 4);
+  const left = faceAt(tip - level, 0);
   const stations: Station[] = [];
   for (const [at, { x, y }] of path.entries()) {
-    const beside = Math.exp(-0.5 * ((x - tip) / (NECK * level)) ** 2);
-    const near = Math.max(dimmed(Math.hypot(x - tip + bulk, y), bulk), beside);
+    const near = dimmed(Math.hypot(x, y), bulk);
     const far = dimmed(Math.hypot(x - 1, y), core);
     const kept = (near * give.heat ** 4 + far * take.heat ** 4) ** 0.25;
     const dense = going.rate / (area * speeds[at] * turn * apart);
     const before = stations[at - 1];
     const gone = before === undefined ? 0 : Math.hypot(x - before.x, y - before.y) / speeds[at];
-    const heat = cooledOf(before?.heat ?? give.heat, kept, dense, level * apart, gone / turn);
+    const heat = cooledOf(before?.heat ?? left, kept, dense, level * apart, gone / turn);
     const depth = dense * opacityOf(heat, dense) * Math.sqrt(2 * Math.PI) * apart;
     stations.push({ x, y, heat, depth });
   }
@@ -210,7 +233,7 @@ export function passingOf(giver: Body, taker: Body): Passing | null {
       const here = inside + rest / (1 - x) - rest / Math.hypot(1 - x, middle);
       [wide, over] = here < start ? [middle, over] : [wide, middle];
     }
-    return { x, wide };
+    return { x, wide, heat: Math.max(left, faceAt(x, wide)) };
   });
   const fed = taking?.rate ?? going.rate;
   const speed = speeds[speeds.length - 1] * turn * apart;

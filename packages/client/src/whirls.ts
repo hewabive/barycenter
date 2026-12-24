@@ -178,9 +178,9 @@ function drawnOut({ stations, roots, level, tall, hits }: Passing): Bead[] {
       close: Math.sqrt(1 - gone ** 2),
     };
   });
-  const root = roots.map(({ x, wide }, step) => {
+  const root = roots.map(({ x, wide, heat }, step) => {
     const shown = smooth(step / roots.length);
-    return { ...first, x, fade: 0, swell: wide, shown, close: shown };
+    return { ...first, x, heat, fade: 0, swell: wide, shown, close: shown };
   });
   const way = stations.map((one) => ({ ...one, fade: 0, swell: 0, shown: 1, close: 1 }));
   return [...root, ...way, ...past];
