@@ -17,6 +17,8 @@ const ICE_STEEP = 24;
 const LAG_MOST = 30;
 const MOVE_MOST = 0.25;
 const LAGS_LEAST = 4;
+const HALVED_MOST = 40;
+const TICKS_MOST = 1000;
 const SOLVE_TURNS = 24;
 const SOLVE_CLOSE = 1e-10;
 const FOLD_MOST = 0.5;
@@ -367,6 +369,24 @@ function bared(shell: Shell, below: number, tick: number): void {
   shell.lost += below * tick;
 }
 
+function restless({ roof, column }: Shell, why: string): Error {
+  const { thick, pull } = column;
+  return new Error(
+    `Ice of ${thick} m under a pull of ${pull} m/s², ${roof} m of it over a sea, ${why}.`,
+  );
+}
+
+export function walkedThrough(shell: Shell, span: number, stepped: (left: number) => number): void {
+  let left = span;
+  for (let ticks = 0; left > 0; ticks++) {
+    if (ticks === TICKS_MOST) {
+      throw restless(shell, `has ${left} of ${span} s left after ${TICKS_MOST} ticks`);
+    }
+    const tick = stepped(left);
+    left = tick >= left ? 0 : left - tick;
+  }
+}
+
 export function advanced(
   shell: Shell,
   heating: (tick: number) => Heating,
@@ -416,7 +436,10 @@ export function advanced(
     };
   };
   let tick = left;
-  for (;;) {
+  for (let halved = 0; ; halved++) {
+    if (halved > HALVED_MOST) {
+      throw restless(shell, `changes by over a quarter within ${tick} s`);
+    }
     const { next, tried } = frontOf(shell, triedAt, heating(tick).below, top, tick);
     const lags = (ICE_CONDUCT * tick) / (ICE_DENSE * ICE_LATENT * next * next);
     if (Math.abs(next - roof) > MOVE_MOST * Math.max(roof, next) && lags < LAGS_LEAST && roof > 0) {

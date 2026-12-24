@@ -10,6 +10,7 @@ import {
   shellOver,
   storedIn,
   thawAt,
+  walkedThrough,
 } from "../src/shell.ts";
 import {
   afloatOn,
@@ -299,6 +300,17 @@ test("ice that a tide heats faster than it can lead the heat away melts where it
     return shell.roof;
   });
   assert.ok(between(roofs[0] / roofs[1], 0.97, 1.03), `${roofs} m`);
+});
+
+test("a walk of ice that never comes to its end is an error and does not go on", () => {
+  const shell = shellOver(columnOver(1e5, 1), 100, 5e5);
+  assert.ok(shell.wet && shell.roof > 0, `${shell.roof} m`);
+  assert.throws(() => walkedThrough(shell, YEAR, (left) => left / 10), /after 1000 ticks/);
+  const frozen = (930 * 3.34e5 * shell.roof) / 2;
+  const heating = (tick: number) => ({ below: -frozen / tick, within: 0 });
+  const above = { ground: 100, lit: null };
+  const still = new Float64Array(SHELL_LAYERS);
+  assert.throws(() => advanced(shell, heating, still, above, YEAR), /over a quarter within/);
 });
 
 test("ice at rest over a sea is as thick as it leads the heat that comes from below", () => {

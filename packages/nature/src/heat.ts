@@ -49,6 +49,7 @@ import {
   type Shell,
   THAW,
   thawAt,
+  walkedThrough,
   warmedBy,
   yieldingIn,
 } from "./shell.ts";
@@ -822,21 +823,23 @@ function tidalOf(
       const kneading = () => kneadingOf(mould, shell, { core, work, turn, sole }, above);
       let kneads = kneading();
       let found = balance(kneads.damping, shell === null ? span : 0);
-      for (let left = shell === null ? 0 : span; shell !== null && left > 0; ) {
-        const given = kneads;
-        const heating = (tick: number) => {
-          found = balance(given.damping, tick);
-          const [bed, ice] =
-            paid === null
-              ? [found.mean, found.mean]
-              : [state.core / (given.core || 1), state.shell / (given.shell || 1)];
-          const foot = given.core * bed + (given.shell - given.spread) * ice;
-          return { below: rising + foot / face, within: given.spread > 0 ? ice / face : 0 };
-        };
-        const tick = advanced(shell, heating, given.sources, above, left);
-        prior[0] = Real.pow(found.stretch, 2);
-        left = tick >= left ? 0 : left - tick;
-        kneads = kneading();
+      if (shell !== null) {
+        walkedThrough(shell, span, (left) => {
+          const given = kneads;
+          const heating = (tick: number) => {
+            found = balance(given.damping, tick);
+            const [bed, ice] =
+              paid === null
+                ? [found.mean, found.mean]
+                : [state.core / (given.core || 1), state.shell / (given.shell || 1)];
+            const foot = given.core * bed + (given.shell - given.spread) * ice;
+            return { below: rising + foot / face, within: given.spread > 0 ? ice / face : 0 };
+          };
+          const tick = advanced(shell, heating, given.sources, above, left);
+          prior[0] = Real.pow(found.stretch, 2);
+          kneads = kneading();
+          return tick;
+        });
       }
       const { rocky, stretch } = found;
       const giving = kneads === UNMOVED ? icy : kneads.core + kneads.shell;
@@ -912,9 +915,8 @@ function cooledTo(
   const span = time - cover.since();
   const shell = cover.at(time, column, above.ground);
   const heating = () => ({ below: rising, within: 0 });
-  for (let left = span; shell !== null && left > 0; ) {
-    const tick = advanced(shell, heating, NO_SOURCES, above, left);
-    left = tick >= left ? 0 : left - tick;
+  if (shell !== null) {
+    walkedThrough(shell, span, (left) => advanced(shell, heating, NO_SOURCES, above, left));
   }
 }
 

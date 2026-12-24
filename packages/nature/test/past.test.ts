@@ -924,7 +924,7 @@ const swingsOf = (list: number[]): number => {
   return swings;
 };
 
-test("the sea under the ice of a given kneaded moon comes once and goes once at most, in short steps as in long", () => {
+test("the damping of a given kneaded moon rises threefold once and falls threefold once at most, in short steps as in long", () => {
   for (const water of SWUNG_WATERS) {
     const own = icyMoonAt(water, DYING_READS[0] * GIGAYEAR);
     const planet = probeOf({ ...DYING, age: own.age, earths: MOON.planet, water: 0 });
