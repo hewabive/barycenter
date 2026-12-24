@@ -1277,6 +1277,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       thin: { value: edge?.thin ?? rim.thin },
       brimmed: { value: edge?.depth ?? 0 },
       dip: { value: rim.dip },
+      groundless: { value: rim.groundless },
       girth: { value: body.radius },
       aloft: { value: new Vector3(...rim.aloft) },
       fog: { value: new Color(skin?.fog ?? 0xffffff) },

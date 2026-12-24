@@ -1299,8 +1299,17 @@ function acidOf({ air, gases, heat }: Physics): number {
   return air > 0 ? acidShare(partials, air, heat) : 0;
 }
 
+function easedOf(physics: Physics, share: number): number {
+  const { air, radius, limb } = physics;
+  if (limb === undefined || share >= 1) {
+    return 1;
+  }
+  const climb = Math.log(share) / Math.log(upperAirOf(physics).pressure / air);
+  return (1 + Math.min(1, climb) * (radius / limb.radius - 1)) ** -2;
+}
+
 export function veilOf(physics: Physics, share = 1): number[] {
-  const depth = overheadOf(physics) * share;
+  const depth = overheadOf(physics) * share * easedOf(physics, share);
   const acid = -Math.log(1 - acidOf(physics) * (1 - Math.exp(-ACID_DEPTH)));
   const even = smogOf(physics) + acid;
   return SCATTER_SEEN.map((share) => depth * share + even);
@@ -1352,20 +1361,24 @@ export function fogOf(physics: Physics): Color {
   return new Color(red, green, blue);
 }
 
+const GROUND_LOST = [1, 4];
+
 export interface Rim {
   thin: number;
   aloft: number[];
   top: number;
   dip: number;
+  groundless: number;
 }
 
 export function rimOf(physics: Physics, veil: number[]): Rim {
   if (!(Math.max(...veil) > 0)) {
-    return { thin: 1, aloft: [0, 0, 0], top: 0, dip: 0 };
+    return { thin: 1, aloft: [0, 0, 0], top: 0, dip: 0, groundless: 0 };
   }
   const { radius, pressure, lift, scale } = upperAirOf(physics);
   const thin = scale / radius;
-  const kept = (pressure / physics.air) * Math.exp(lift / scale);
+  const share = pressure / physics.air;
+  const kept = share * easedOf(physics, share) * Math.exp(lift / scale);
   const aloft = veil.map((depth) => depth * kept);
   const grazed = Math.max(...aloft) * levelOf(thin);
   const heightAt = (depth: number) => thin * Math.max(0, Math.log(grazed / depth));
@@ -1374,6 +1387,7 @@ export function rimOf(physics: Physics, veil: number[]): Rim {
     aloft,
     top: heightAt(FRINGE_FAINT / 2),
     dip: Math.sqrt(2 * heightAt(1)),
+    groundless: smooth(GROUND_LOST[0], GROUND_LOST[1], Math.min(...veil)),
   };
 }
 

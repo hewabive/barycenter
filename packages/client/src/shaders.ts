@@ -255,6 +255,7 @@ const BLUR_MOST = 1e4;
 const SEEN_AT = 0.5;
 const GRAZED = { from: 2.6, to: 2.2, count: 10, dark: 60 };
 const RIM_BEND = 1.75;
+const RIM_SUM = [1, 3];
 const LIMB_STEPS = 4;
 const LIMB_EVEN = 0.3;
 const DECK_DEEP = 1e3;
@@ -1351,10 +1352,13 @@ float bentOf(float slant, float thin) {
   return 1.0 + ${real(RIM_BEND)} * pow(slant / levelAlong(0.0, thin), ${real(RIM_BEND)});
 }
 
-vec3 sentUp(vec3 white, vec3 held, vec3 depth, float slant, float curl, vec2 sunward, float side) {
+vec3 onceOf(vec3 depth, float slant, float curl, vec2 sunward) {
   float whole = slant + curl * sunward.x;
-  return singleOf(white) * againOf(held, slant, sunward.x, side)
-    * (slant / whole * (1.0 - exp(-depth / sunward.y * whole)));
+  return slant / whole * (1.0 - exp(-depth / sunward.y * whole));
+}
+
+vec3 sentUp(vec3 white, vec3 held, vec3 depth, float slant, vec2 sunward, float side) {
+  return singleOf(white) * againOf(held, slant, sunward.x, side) * onceOf(depth, slant, 1.0, sunward);
 }
 
 vec3 straightOf(vec3 depth, vec2 sunward) {
@@ -1395,25 +1399,31 @@ vec3 grazedOf(vec3 passed, vec3 here, float deep, vec3 foot, vec3 back, vec3 sun
     return vec3(0.0);
   }
   vec3 left = vec3(0.0);
+  vec3 lent = vec3(0.0);
   vec3 before = exp(-passed * tailOf(first, deep));
   for (int at = 0; at < ${GRAZED.count}; at++) {
     float place = first + stride * (float(at) + 0.5);
     vec3 after = exp(-passed * tailOf(place + 0.5 * stride, deep));
     float along = sunwardOf(dot(normalize(foot + back * (place * wide)), sun), thin).x;
-    left += (before - after) * exp(-min(here * (exp(min(deep * deep - place * place, ${real(ALOFT_MOST)})) * along), ${real(GRAZED.dark)}));
+    lent = exp(-min(here * (exp(min(deep * deep - place * place, ${real(ALOFT_MOST)})) * along), ${real(GRAZED.dark)}));
+    left += (before - after) * lent;
     before = after;
   }
-  return left;
+  return left + max(before - exp(-passed * exp(min(deep * deep, ${real(ALOFT_MOST)}))), 0.0) * lent;
 }
 `;
 
 const SOLID_LENT = `
 #ifdef MEASURED
     vec2 sunward = sunwardOf(dot(lofty, suns[lamp]), thin);
-    aired += shines[lamp] * open
-      * sentUp(fog, held, veil, slanted, curl, sunward, sideOf(dot(eye, suns[lamp])));
+    vec3 once = onceOf(veil, slanted, curl, sunward);
+    if (rimward > 0.0) {
+      once = mix(once, grazedOf(passed, aloft, deep, round - eye * steep, eye, suns[lamp], thin), rimward);
+    }
+    aired += shines[lamp] * open * singleOf(fog) * once
+      * againOf(held, slanted, sunward.x, sideOf(dot(eye, suns[lamp])));
     vec3 decked = shines[lamp] * open
-      * sentUp(vec3(1.0), vec3(${real(DECK_HELD)}), vec3(${real(DECK_DEEP)}), slanted, 1.0, downward, 1.0);
+      * sentUp(vec3(1.0), vec3(${real(DECK_HELD)}), vec3(${real(DECK_DEEP)}), slanted, downward, 1.0);
     veiled += decked * reachedOf(oversOne, downward);
     wisped += decked * reachedOf(oversTwo, downward);
 #else
@@ -1438,6 +1448,9 @@ const SOLID_AIR = `
   vec3 held = heldIn(fog, veil);
   float slanted = max(slant, 1e-4);
   float curl = bentOf(slanted, thin);
+  float deep = steep / sqrt(2.0 * thin);
+  vec3 passed = 2.0 * levelAlong(0.0, thin) * aloft;
+  float rimward = groundless * (1.0 - above) * (1.0 - smoothstep(${real(RIM_SUM[0])}, ${real(RIM_SUM[1])}, deep));
   vec3 wisped = vec3(0.0);
   vec3 struck = vec3(1.0);
 #endif`;
@@ -1606,6 +1619,7 @@ uniform vec3 fog;
 uniform vec3 veil;
 uniform float thin;
 uniform float dip;
+uniform float groundless;
 uniform float girth;
 uniform vec3 aloft;
 uniform vec3 suns[LAMPS];
@@ -1901,7 +1915,7 @@ void main() {
     vec3 under = max(high * high / (2.0 * thin) - max(low, 0.0) - log(veil / aloft), 0.0);
     vec3 shut = high < 0.0 ? mix(vec3(1.0), exp(-under), grazed) : vec3(1.0);
     thrown += shines[lamp] * (openAt(round * girth, lamp) * part / float(steps)) * left * shut
-      * againOf(held, path, along, sideOf(dot(ray, suns[lamp])));
+      * againOf(held, past ? 0.5 * path : path, along, sideOf(dot(back, suns[lamp])));
   }
   thrown = fog * sent * ${real(FOG_DUSK)} * dim + singleOf(fog) * thrown;
   gl_FragColor = vec4(mix(thrown, fog * sent * 0.45, chart), sent.g);
