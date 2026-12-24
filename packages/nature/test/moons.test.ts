@@ -4,7 +4,7 @@ import { treeOf } from "../src/courses.ts";
 import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
-import { coolingOf, leastWidth, lotOf } from "../src/lots.ts";
+import { coolingOf, givingOf, leastWidth, lotOf } from "../src/lots.ts";
 import { glowingOf, moonsOf } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -255,6 +255,37 @@ test("a planet in gas shows the light its moons get from it, whatever the age it
         const lent = glowingOf(read, done)(time) - glowOf(read.radius, GROWING_LIT);
         const label = `${jupiters} Jupiters, ${after} million years after, read at ${read.age / MILLION}`;
         assert.ok(Math.abs(lent / young.glow - 1) < 0.01, `${label}: ${lent / young.glow}`);
+      }
+    }
+  }
+});
+
+test("a light planet in gas gives its moons the light it shows once its star has dimmed or died", () => {
+  const done = 3 * MILLION;
+  for (const [earths, gas] of [
+    [3.4, 0.03],
+    [5.2, 0.05],
+    [15, 0.15],
+  ]) {
+    const solid = 1 - gas;
+    const make = { iron: 0.2 * solid, rock: 0.4 * solid, ice: 0.4 * solid, gas };
+    const body = { mass: earths * EARTH_MASS, vigor: 0.5, ...make };
+    const giving = givingOf(body, done, 170);
+    for (const million of [300, 3000, 10_400]) {
+      for (const [part, near] of [
+        [0, 0.002],
+        [0.001, 0.13],
+        [0.1, 0.13],
+        [0.3, 0.13],
+        [1, 0.002],
+      ]) {
+        const lit = 170 * part ** 0.25;
+        const age = million * MILLION;
+        const inner = coolingOf(body, done, 170)(age, lit);
+        const shown = glowOf(radiusOf(body.mass, make, inner, lit), inner);
+        const share = giving(age, lit) / shown;
+        const label = `${earths} Earths, ${million} million years, ${part} of its light: ${share}`;
+        assert.ok(Math.abs(share - 1) < near, label);
       }
     }
   }

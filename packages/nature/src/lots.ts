@@ -182,6 +182,7 @@ type Aging = Pick<Physics, "mass" | "vigor" | "iron" | "rock" | "ice" | "gas" | 
 
 const FORMED_KEPT = 4096;
 const GIVING_TURNS = 40;
+const DIM_LIGHT = 0.5;
 const GIVING_SAME = 1e-7;
 const GIVING_SLOPE = 4.4;
 const formedAges = new Map<string, number>();
@@ -271,7 +272,14 @@ export function givingOf(
   now: number,
 ): (age: number, lit: number) => number {
   const along = body.mass < BROWN_LEAST ? widthsAlong : widthsHalved;
-  const widths = along((inner) => radiusOf(body.mass, body, inner, now));
+  const laidUnder = (light: number) => along((inner) => radiusOf(body.mass, body, inner, light));
+  const [sunned, dark] = [laidUnder(now), laidUnder(0)];
+  const dim = Real.pow(DIM_LIGHT, 0.25) * now;
+  const warmed = (inner: number, light: number) => Real.log(1 + Real.pow(light / inner, 4));
+  const widths = (inner: number, light: number) => {
+    const share = light < dim ? warmed(inner, light) / warmed(inner, dim) : 1;
+    return share < 1 ? amid(dark(inner), sunned(inner), share) : sunned(inner);
+  };
   const shining = shiningOf(body, whole, now, widths);
   return (age, lit) => {
     const { heat, wide } = shining(age, lit);
