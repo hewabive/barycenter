@@ -7,6 +7,7 @@ export type Deed =
   | "after"
   | "fold"
   | "unfold"
+  | "settle"
   | "out"
   | "bare";
 
@@ -19,6 +20,7 @@ const DEEDS: Record<string, Deed> = {
   ArrowDown: "after",
   ArrowLeft: "fold",
   ArrowRight: "unfold",
+  Enter: "settle",
   Escape: "out",
   KeyH: "bare",
 };
@@ -28,7 +30,8 @@ export const KEYS_TOLD: [keys: string, told: string][] = [
   [", .", "time slower and faster"],
   ["0", "the clock back to zero"],
   ["↑ ↓", "the body before or after in the list"],
-  ["← →", "fold what circles the body, unfold it"],
+  ["← →", "fold what circles the body, unfold it; on a chart, step along it"],
+  ["Enter", "set the age picked on the chart"],
   ["Esc", "the body it circles"],
   ["H", "hide the controls or show them"],
 ];
@@ -51,5 +54,7 @@ export function deedOf(pressed: Pressed, held: { tag: string; type: string } | n
   }
   const typing = held !== null && ["INPUT", "SELECT", "TEXTAREA"].includes(held.tag);
   const pressing = held !== null && ["BUTTON", "A", "SUMMARY"].includes(held.tag);
-  return (typing && deed !== "out") || (pressing && deed === "pace") ? null : deed;
+  return (typing && deed !== "out") || (pressing && (deed === "pace" || deed === "settle"))
+    ? null
+    : deed;
 }

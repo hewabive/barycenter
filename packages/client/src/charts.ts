@@ -15,6 +15,8 @@ export interface Charts {
   show(name: string, chronicles: (Chronicle | Unkept)[], manner: Manner): void;
   open(which: string): void;
   shown(): string | null;
+  step(by: number): boolean;
+  settle(): boolean;
   close(): boolean;
 }
 
@@ -28,6 +30,7 @@ const TALL_MOST = 0.45;
 const SHRUNK_LEAST = 0.5;
 const HEAD = 6;
 const LETTER = 6.2;
+const RECORD = 1.8;
 
 const svg = (tag: string, given: Record<string, string | number>, text = ""): SVGElement => {
   const item = document.createElementNS(SVG, tag);
@@ -112,12 +115,18 @@ function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number, d
     for (const { values, tint } of drawn.runs) {
       const color = painted(tint);
       const dot = svg("circle", { class: "dot", r: 4, fill: color });
+      const heights = values.map(y);
       picture.append(
         svg("path", {
           class: "line",
-          d: pathOf(course(values.map(y))),
+          d: pathOf(course(heights)),
           stroke: color,
         }),
+        ...(drawn.dotted === true ? heights : []).flatMap((height, at) =>
+          Number.isFinite(height)
+            ? [svg("circle", { cx: xs[at], cy: height, r: RECORD, fill: color })]
+            : [],
+        ),
       );
       dots.push({ values, y, dot });
     }
@@ -274,8 +283,12 @@ export function createCharts(turned: () => void): Charts {
   let measure = "";
   let aiming = false;
   let waiting = () => {};
+  let picked = 0;
+  let stepping: ((by: number) => void) | null = null;
+  let settling: (() => void) | null = null;
   let manner: Manner = { tools: [], docked: false, told: () => "", take: () => {} };
   const point = (drawn: ReturnType<typeof plotOf>[], { told: lines }: Chronicle, at: number) => {
+    picked = at;
     write(told, lines[at]);
     for (const each of drawn) {
       each.point(at);
@@ -329,6 +342,7 @@ export function createCharts(turned: () => void): Charts {
       return;
     }
     const chronicle = chosen();
+    stepping = settling = null;
     bench.hidden = chronicle === undefined || "why" in chronicle || chronicle.clock === undefined;
     const kept = chronicle === undefined || "why" in chronicle ? null : chronicle;
     root.classList.toggle("docked", manner.docked);
@@ -400,6 +414,15 @@ export function createCharts(turned: () => void): Charts {
         each.aim(place);
       }
     };
+    const { clock, places } = chronicle;
+    const setting = manner.docked && clock !== undefined;
+    stepping = (by) => {
+      point(drawn, chronicle, Math.min(places.length - 1, Math.max(0, picked + by)));
+      if (setting) {
+        sight(places[picked]);
+      }
+    };
+    settling = setting ? () => manner.take(places[picked]) : null;
     plots.onpointermove = track;
     plots.onpointerdown = (event) => {
       aiming = manner.docked && chronicle.clock !== undefined;
@@ -462,6 +485,20 @@ export function createCharts(turned: () => void): Charts {
       }
     },
     open,
+    step(by) {
+      if (root.hidden || stepping === null) {
+        return false;
+      }
+      stepping(by);
+      return true;
+    },
+    settle() {
+      if (root.hidden || settling === null) {
+        return false;
+      }
+      settling();
+      return true;
+    },
     shown: () => (root.hidden ? null : (chosen()?.name ?? null)),
     close,
   };

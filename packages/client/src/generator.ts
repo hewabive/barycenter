@@ -715,8 +715,9 @@ const DEEDS: Record<Deed, () => void> = {
   zero: rewind,
   before: () => step(-1),
   after: () => step(1),
-  fold: inward,
-  unfold: outspread,
+  fold: () => annals.step(-1) || inward(),
+  unfold: () => annals.step(1) || outspread(),
+  settle: () => annals.settle(),
   out: outward,
   bare: () => bare(!document.body.classList.contains("bare")),
 };

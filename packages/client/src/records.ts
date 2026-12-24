@@ -25,7 +25,14 @@ export interface Run {
 }
 
 export type Drawn =
-  | { kind: "line"; runs: Run[]; low?: number[]; high?: number[]; scale: "even" | "tenfold" }
+  | {
+      kind: "line";
+      runs: Run[];
+      low?: number[];
+      high?: number[];
+      scale: "even" | "tenfold";
+      dotted?: boolean;
+    }
   | { kind: "stack"; runs: Run[] }
   | { kind: "blocks"; tints: (Tinted | number | null)[]; names: [string, Tinted][] };
 
@@ -306,6 +313,7 @@ function heatHistoryOf(physics: Physics, host: Physics | null, telling: Telling)
       name: "Heat from within",
       drawn: {
         kind: "line",
+        dotted: true,
         scale: widelyOf(flow),
         runs: [
           { name: "all of it", tint: "iron", values: flow },
@@ -330,6 +338,7 @@ function heatHistoryOf(physics: Physics, host: Physics | null, telling: Telling)
           name: "Steam over it",
           drawn: {
             kind: "line",
+            dotted: true,
             scale: "tenfold",
             runs: [{ name: "pressure", tint: "water", values: steam }],
           },

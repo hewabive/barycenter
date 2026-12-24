@@ -113,8 +113,22 @@ import {
 } from "./looks.ts";
 import { pressureOf } from "./readout.ts";
 import { sunny } from "./roster.ts";
+import {
+  type Beat,
+  beatOf,
+  besideOf,
+  noonOf,
+  SUN_WIDTH,
+  seaDepthOf,
+  sentBackOf,
+  spreadOf,
+} from "./skies.ts";
 
 export const LAMPS = 2;
+const MOONS_TOLD = 4;
+const PRESSED = ["II", "III", "V", "VI", "VII", "X"];
+const BEAT_EXACT = 5e-4;
+const NOON_LEAST = 0.01;
 export const HELD_OUT = "held out (solar-system.md)";
 export const HELD_OUT_BODIES = ["Venus", "Mars"];
 const HELD_OUT_TIDES = ["Titan"];
@@ -187,6 +201,7 @@ interface Subject {
   reach: number;
   family: ReturnType<typeof familyOf>;
   density: number;
+  warmth: Warmth | null;
   solar: boolean;
   tided: boolean;
   sealed: boolean;
@@ -219,14 +234,14 @@ const sunOf = (system: Sketch, body: Body): { sun: Body; reach: number } => {
 };
 const ago = (physics: Physics, time: number) => `${lived(physics.age - time)} ago`;
 
-function lockTold({ lock = 1, day, year }: Physics): string[] {
+function lockTold({ lock = 1, day }: Physics): string[] {
   if (lock === 1) {
     return ["locked to its year", "one face inward"];
   }
   const turns = Number.isInteger(2 * lock)
     ? `held ${Number.isInteger(lock) ? `${lock}:1` : `${2 * lock}:2`}, ${2 * lock} turns in two years`
     : `held by its tide, ${figure(lock, 5)} turns a year`;
-  return [span(day), turns, `from noon to noon ${span(year / (lock - 1))}`];
+  return [span(day), turns];
 }
 
 function tideTold(moon: Physics, host: Physics): string[] {
@@ -461,6 +476,8 @@ function seaFacts(physics: Physics): Fact[] {
     return [cover > 0 ? fact("Sea", `covers ${share(cover)}`) : lacks("Sea")];
   }
   const flooded = floodedOf(physics);
+  const depth = seaDepthOf(physics);
+  const pressed = interiorOf(physics)?.strata.some(({ form }) => PRESSED.includes(form));
   const { open, wet, ice, facing } = bands;
   const seaIce = spannedOf(bands.edges, facing);
   const landSnow = spannedOf(bands.snow, facing);
@@ -484,6 +501,15 @@ function seaFacts(physics: Physics): Fact[] {
             `covers ${share(flooded)}, frozen over`,
             wet > 0 ? `open part of the year on ${share(wet)} of the surface` : null,
           ),
+    ...(depth === null
+      ? []
+      : [
+          fact(
+            open > 0 ? "Depth of the sea" : "Depth of the frozen sea",
+            `${figure(depth / 1000)} km on average`,
+            pressed ? "down to its rock, with the ice its weight presses out" : null,
+          ),
+        ]),
     ice <= 0
       ? lacks(frost)
       : ice >= 0.999
@@ -577,6 +603,85 @@ function ultravioletFacts({ physics, sun, reach }: Subject): Fact[] {
   ];
 }
 
+const wideTold = (width: number) =>
+  `${degrees(width)} wide, ${figure(width / SUN_WIDTH)} times the Earth's Sun`;
+
+function moonsFacts({ system, body, physics, sun, reach }: Subject): Fact[] {
+  const lit = spreadOf(sun.physics.radius, reach);
+  const seen = system.bodies
+    .filter((moon) => moon.parent === body.id && !sunny(moon))
+    .map((moon) => ({
+      name: moon.name,
+      width: spreadOf(moon.physics.radius, moon.physics.orbit - physics.radius),
+    }))
+    .sort((left, right) => right.width - left.width);
+  const covering = seen.filter(({ width }) => width >= lit).length;
+  return seen.length === 0 || sunny(body)
+    ? []
+    : [
+        evenly(
+          seen.length > 1 ? "Moons in its sky" : "Moon in its sky",
+          ...seen
+            .slice(0, MOONS_TOLD)
+            .map(
+              ({ name, width }) =>
+                `${name}, ${degrees(width)} wide${width >= lit ? `, can hide ${sun.name}` : ""}`,
+            ),
+          seen.length > MOONS_TOLD
+            ? `${seen.length - MOONS_TOLD} more, ${covering > MOONS_TOLD ? `${covering} of all can hide ${sun.name}` : "narrower"}`
+            : null,
+        ),
+      ];
+}
+
+function hostFacts({ parent, body, physics }: Subject): Fact[] {
+  if (parent === null || sunny(parent) || sunny(body)) {
+    return [];
+  }
+  const width = spreadOf(parent.physics.radius, physics.orbit - physics.radius);
+  return [fact(`${parent.name} in its sky`, `${degrees(width)} wide`)];
+}
+
+function noonTold({ system, body, physics }: Subject): string | null {
+  const noon = sunny(body) ? null : noonOf(system, body);
+  if (noon === null || (!noon.west && Math.abs(noon.every / physics.day - 1) < NOON_LEAST)) {
+    return null;
+  }
+  return `from noon to noon ${span(noon.every)}${noon.west ? ", its star rising in the west" : ""}`;
+}
+
+const beatTold = ({ more, less, off }: Beat) =>
+  Math.abs(off) < BEAT_EXACT
+    ? `at ${more}:${less}`
+    : `${share(Math.abs(off))} ${off > 0 ? "over" : "under"} ${more}:${less}`;
+
+function besideFacts({ system, body, physics }: Subject): Fact[] {
+  const { inner, outer } = besideOf(system, body);
+  const told = (ratio: number, line: string) => {
+    const beat = beatOf(ratio);
+    return beat === null ? line : `${line}, ${beatTold(beat)}`;
+  };
+  return sunny(body) || (inner === null && outer === null)
+    ? []
+    : [
+        evenly(
+          "Against its neighbors",
+          inner === null
+            ? null
+            : told(
+                physics.year / inner.physics.year,
+                `its year is ${figure(physics.year / inner.physics.year, 4)} years of ${inner.name}`,
+              ),
+          outer === null
+            ? null
+            : told(
+                outer.physics.year / physics.year,
+                `a year of ${outer.name} is ${figure(outer.physics.year / physics.year, 4)} of its years`,
+              ),
+        ),
+      ];
+}
+
 function lampFacts({ system, body }: Subject): Fact[] {
   const lamps = lampsOf(system, body.id).slice(0, LAMPS);
   return lamps.length === 0
@@ -584,6 +689,7 @@ function lampFacts({ system, body }: Subject): Fact[] {
     : lamps.map(({ source }, at) =>
         live(at === 0 ? "Lit by" : "And by", ({ lamps: lit }) => [
           `${system.bodies[source].name}, ${lengthOf(lit[at].reach)} away`,
+          wideTold(spreadOf(system.bodies[source].physics.radius, lit[at].reach)),
           `${figure(LUMENS * lit[at].seen)} lux`,
           `${figure(lit[at].seen / EARTH_SEEN)} of daylight on the Earth`,
         ]),
@@ -814,9 +920,11 @@ function climateTopic({ physics, parent }: Subject): Topic[] {
       ? []
       : [
           fact(
-            "Sends its heat out at",
-            `${figure(physics.radiant)} K`,
-            `${figure(Math.abs(physics.heat - physics.radiant))} K ${physics.heat >= physics.radiant ? "under" : "over"} its ground`,
+            physics.radiant - physics.heat < 1 ? "Warmed by its air" : "Cooled by its air",
+            Math.abs(physics.heat - physics.radiant) < 1
+              ? "by less than 1 K"
+              : `by ${figure(Math.abs(physics.heat - physics.radiant))} K`,
+            `it sends its heat out at ${figure(physics.radiant)} K`,
           ),
         ]),
     ...rainFacts(physics),
@@ -829,11 +937,14 @@ function climateTopic({ physics, parent }: Subject): Topic[] {
 }
 
 function lightFacts(subject: Subject): Fact[] {
-  const { physics, parent, sun, reach } = subject;
+  const { physics, parent, sun, reach, family, warmth } = subject;
   const glow = (LUMENS * seenGlow(shiningOf(physics))) / Math.PI;
+  const back = sentBackOf(physics, warmth?.flow ?? 0, family === "fluid");
   const warmer = physics.light > 0 ? 1 - lightAt(sun.physics.glow, reach) / physics.light : 0;
   return [
     ...lampFacts(subject),
+    ...hostFacts(subject),
+    ...moonsFacts(subject),
     parent === null
       ? lacks("Light and heat reaching it")
       : fact(
@@ -842,6 +953,7 @@ function lightFacts(subject: Subject): Fact[] {
           `${figure(physics.light / EARTH_LIGHT)} of the Earth's`,
           warmer > 0.01 ? `${share(warmer)} of it not from ${sun.name}` : null,
         ),
+    ...(back === null ? [] : [fact("Light sent back", share(back))]),
     ...(parent === null ? [] : ultravioletFacts(subject)),
     glow >= 1e-6
       ? fact("Glow an eye sees", `${figure(glow)} candela on a square meter`)
@@ -994,9 +1106,8 @@ const ownFact = (physics: Physics): Fact =>
     counted(physics.glow / SUN_GLOW, "sun"),
   );
 
-function insideFacts({ body, physics, parent, family, solar, sealed }: Subject): Fact[] {
+function insideFacts({ body, physics, warmth, family, solar, sealed }: Subject): Fact[] {
   const inside = interiorOf(physics);
-  const warmth = warmthOf(physics, parent?.physics ?? null);
   const molten = moltenOf(physics);
   const held = physics.vent?.held ?? 0;
   const stuff = (matter: Matter) =>
@@ -1170,11 +1281,12 @@ function orbitFacts(subject: Subject, parent: Body): Fact[] {
     fact("Year", span(physics.year)),
     marked(
       physics.lock !== undefined
-        ? fact("Day", ...lockTold(physics))
+        ? fact("Day", ...lockTold(physics), noonTold(subject))
         : fact(
             "Day",
             span(physics.day),
             holder === undefined ? null : `the month of ${holder.name}, one face to it`,
+            noonTold(subject),
           ),
       turned,
     ),
@@ -1225,6 +1337,7 @@ function orbitFacts(subject: Subject, parent: Body): Fact[] {
             ...(sunny(parent) ? pulledTold(body, parent) : tideTold(physics, parent.physics)),
           ),
         ]),
+    ...besideFacts(subject),
     ...(body.freed === null
       ? []
       : [
@@ -1449,6 +1562,7 @@ function groundTopics(subject: Subject): Topic[] {
 
 export function dossierOf(system: Sketch, body: Body, run: RunName | null): Dossier {
   const { physics } = body;
+  const family = familyOf(physics);
   const solar = run !== null;
   const tided = run !== null && (tidedIn(run) as string[]).includes(body.name);
   const given = solar ? "given" : null;
@@ -1459,7 +1573,8 @@ export function dossierOf(system: Sketch, body: Body, run: RunName | null): Doss
     physics,
     parent,
     ...sunOf(system, body),
-    family: familyOf(physics),
+    family,
+    warmth: family === "star" ? null : warmthOf(physics, parent?.physics ?? null),
     density: densityOf(physics.mass, physics.radius),
     solar,
     tided,

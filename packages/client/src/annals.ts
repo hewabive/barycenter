@@ -22,6 +22,8 @@ import { starHistoryOf } from "./starlife.ts";
 export interface Annals {
   root: HTMLElement;
   show(name: string, body: Body | null, system: Sketch, choice: Choice): void;
+  step(by: number): boolean;
+  settle(): boolean;
   close(): boolean;
 }
 
@@ -228,6 +230,8 @@ export function createAnnals(
       shown = { name, body, system, choice };
       draw();
     },
+    step: charts.step,
+    settle: charts.settle,
     close: charts.close,
   };
 }

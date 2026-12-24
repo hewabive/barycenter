@@ -19,6 +19,7 @@ test("a key does its deed by its place, whatever the keyboard writes with it", (
   assert.equal(deedOf(press("Digit0"), null), "zero");
   assert.equal(deedOf(press("Digit0"), held("INPUT", "number")), null);
   assert.equal(deedOf(press("Escape"), null), "out");
+  assert.equal(deedOf(press("Enter"), null), "settle");
   assert.equal(deedOf(press("ArrowUp"), null), "before");
   assert.equal(deedOf(press("ArrowLeft"), null), "fold");
   assert.equal(deedOf(press("KeyQ"), null), null);
@@ -34,6 +35,8 @@ test("a field that takes the key keeps it", () => {
   assert.equal(deedOf(press("Space"), held("INPUT", "number")), null);
   assert.equal(deedOf(press("ArrowDown"), held("SELECT")), null);
   assert.equal(deedOf(press("Space"), held("BUTTON")), null);
+  assert.equal(deedOf(press("Enter"), held("BUTTON")), null);
+  assert.equal(deedOf(press("Enter"), held("INPUT", "number")), null);
   assert.equal(deedOf(press("ArrowLeft"), held("INPUT", "range")), null);
   assert.equal(deedOf(press("Space"), held("INPUT", "range")), "pace");
   assert.equal(deedOf(press("ArrowLeft"), held("BUTTON")), "fold");
