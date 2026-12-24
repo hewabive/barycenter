@@ -101,6 +101,7 @@ import {
   type Zoning,
   zonedOf,
 } from "./layout.ts";
+import { leanOf } from "./leans.ts";
 import { fedOf, lineageOf, woundOf } from "./life.ts";
 import {
   agingOf,
@@ -223,6 +224,7 @@ import {
   type Stage,
   shownOf,
   spaceOf,
+  strandedOf,
   type Train,
   tidedBy,
   tidedStages,
@@ -910,20 +912,24 @@ function laid(world: number, plan: Plan): Laid {
     since: number,
     born: number,
     alone: Spin | null = null,
+    tilt = 0,
   ): Sway => {
     const riders = moons
       .filter((moon) => moon.shared === null && !moon.apart)
       .sort((left, right) => left.physics.orbit - right.physics.orbit);
+    const natal = bearer.bulge?.((2 * Math.PI) / bearer.day, bearer.stages[0]) ?? 0;
+    const leanFor = ({ tip, level }: Kin) => leanOf(tilt, tip ?? 0, level(natal));
     const lead = turning
       ? riders.reduce<Kin | null>(
           (most, moon) =>
-            moon.tip === null && (most === null || moon.physics.mass > most.physics.mass)
+            moon.tip === null &&
+            (most === null || moon.physics.mass > most.physics.mass) &&
+            !strandedOf(bearer, leanFor(moon), moon.physics.orbit)
               ? moon
               : most,
           null,
         )
       : null;
-    const natal = bearer.bulge?.((2 * Math.PI) / bearer.day, bearer.stages[0]) ?? 0;
     const seats = riders.map((moon): Rider => {
       const { mass, radius, orbit, stretch } = moon.physics;
       return {
@@ -940,6 +946,7 @@ function laid(world: number, plan: Plan): Laid {
         seed: Math.floor(moon.lot.vigor * 0x7fffffff),
         regular: moon.tip === null,
         damping: dampingOf(moon.physics, groundOf(moon.site.record)),
+        lean: leanFor(moon),
       };
     });
     const train = trainOf(bearer, seats, [], alone ?? undefined);
@@ -2212,7 +2219,7 @@ function laid(world: number, plan: Plan): Laid {
       const clears = (time: number, far: number) =>
         far >= MOON_CLEAR * (gaseous ? widthAt(time) : bearer.stages[stageAt(bearer, time)].radius);
       const swayOf = (moons: Kin[]) =>
-        swayed(bearer, moons.filter(fits), true, lying, since, done, alone);
+        swayed(bearer, moons.filter(fits), true, lying, since, done, alone, tied ? 0 : tilt);
       const large = moons
         .filter(
           (moon) =>
@@ -2473,6 +2480,7 @@ function laid(world: number, plan: Plan): Laid {
               seed: Math.floor(lot.vigor * 0x7fffffff) ^ Math.imul(at + 1, 0x9e3779b1),
               regular: true,
               damping: dampingOf(stuff, groundOf(steadily(record))),
+              lean: leanOf(tied ? 0 : tilt, 0, level),
             };
             const before = gathered.flatMap((path) => {
               const fate = fateOf(bearer, path, link.born);

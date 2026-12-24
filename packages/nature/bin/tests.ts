@@ -110,6 +110,7 @@ export const GROUPS: Group[] = [
       "gate",
       "impacts",
       "infall",
+      "leans",
       "metals",
       "methane",
       "outflow",

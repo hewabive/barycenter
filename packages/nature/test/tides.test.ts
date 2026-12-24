@@ -545,10 +545,11 @@ test("a planet in gas yields and bulges as it turns then, and once its star has 
   const moon = moonOf(6e19, 2.5e5, 3e8, 1e-8, 1);
   const late = [1.9, 6, 13].map((age) => age * GIGAYEAR);
   const still = fateOf(bearer, pathOf(bearer, moon), late[1]);
-  assert.ok(still.orbit < 2.9e8, `with the yield of its birth it comes down to ${still.orbit}`);
+  assert.ok(still.orbit > 3.07e8, `with the yield of its birth it goes out to ${still.orbit}`);
   const slowed = { ...bearer, stages };
   const [early, , last] = late.map((time) => fateOf(slowed, pathOf(slowed, moon), time).orbit);
   assert.ok(Math.abs(last / early - 1) < 1e-3, `${early} ${last}`);
+  assert.ok(last > moon.orbit && last < 3.05e8, `${last}`);
   const bulges = [0, 1.5 * GIGAYEAR, tied].map((time) => bulgeAt(bearer, alone, time));
   assert.ok(Math.abs(bulges[0] / saturn.radius ** 2 / 0.0163 - 1) < 0.35, `${bulges[0]}`);
   assert.ok(bulges[1] < 0.2 * bulges[0] && bulges[2] < 1e-4 * bulges[0]);

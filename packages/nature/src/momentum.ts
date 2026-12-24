@@ -1,4 +1,5 @@
 import { breakOf, fullOf, quickenedOf, rateOf, storeOf } from "./figure.ts";
+import { WAVES_REACH } from "./leans.ts";
 import { READ_MOST } from "./physics.ts";
 import * as Real from "./real.ts";
 import { eventful } from "./record.ts";
@@ -35,6 +36,7 @@ export interface Load {
   in: number;
   torn: number;
   far: number;
+  waved: boolean;
 }
 
 export interface Strand extends Piece {
@@ -348,6 +350,15 @@ export function marched(
     stand.time = stop;
     stand.held = month >= frame.least;
   };
+  const idle = () => {
+    const { time, spin } = stand;
+    const bidden = frame.loss > 0 && Math.abs(spin - frame.least) <= CLOSE * frame.least;
+    const drain = bidden ? 0 : drainOf(frame, spin, time);
+    const even = drain === 0 ? NEVER : time + (spin - frame.least) / drain;
+    lay(0, drain, bidden ? "bid" : "free");
+    stand.spin = even <= until ? frame.least : drain === 0 ? spin : spin - drain * (until - time);
+    stand.time = Math.min(even, until);
+  };
   const sink = () => {
     const { orbit, time } = stand;
     const balance = Real.pow((swing * load.in) / (2 * POWER * frame.loss), 1 / 6);
@@ -380,6 +391,10 @@ export function marched(
     if (!outward && orbit <= torn) {
       return true;
     }
+    if (!outward && load.waved && monthOf(orbit) >= (1 + WAVES_REACH / 2) * turned(frame, spin)) {
+      idle();
+      continue;
+    }
     if (!outward && frame.loss > 0 && Math.abs(spin - frame.least) <= CLOSE * frame.least) {
       const given = (swing * load.in) / (2 * POWER * Real.pow(orbit, 6));
       if (given < frame.loss * (1 - CLOSE)) {
@@ -408,17 +423,23 @@ export function marched(
       const under = left(place) < frame.least;
       return frame.loss > 0 && !outward && under !== slow;
     };
+    const quits = (place: number) =>
+      load.waved &&
+      !outward &&
+      monthOf(place) >= (1 + WAVES_REACH / 2) * turned(frame, kept(frame, left(place)));
     const steps = Math.max(2, Math.ceil((SCAN * Real.log(end / orbit)) / Real.log(bound / orbit)));
     let stop = end;
     let met = false;
     let ebbed = false;
+    let quit = false;
     let before = orbit;
-    for (let step = 1; step <= steps && !met && !ebbed; step++) {
+    for (let step = 1; step <= steps && !met && !ebbed && !quit; step++) {
       const ahead = step === steps ? end : orbit * Real.pow(end / orbit, step / steps);
       ebbed = ebbs(ahead);
       met = !ebbed && meets(ahead);
-      if (met || ebbed) {
-        const crosses = ebbed ? ebbs : meets;
+      quit = !ebbed && !met && quits(ahead);
+      if (met || ebbed || quit) {
+        const crosses = ebbed ? ebbs : met ? meets : quits;
         let low = before;
         let high = ahead;
         for (let halving = 0; halving < HALVINGS; halving++) {
@@ -429,17 +450,17 @@ export function marched(
             low = middle;
           }
         }
-        stop = low;
+        stop = quit ? high : low;
       }
       before = ahead;
     }
     lay(pull, drain, "free");
-    const reached = met || ebbed || arrive <= until;
+    const reached = met || ebbed || quit || arrive <= until;
     stand.time = reached ? Math.max(time, when(stop)) : until;
     stand.orbit = stop;
     stand.spin = ebbed ? frame.least : met ? wound(frame, monthOf(stop)) : kept(frame, left(stop));
     stand.held = met;
-    if (reached && !met && !ebbed && !outward) {
+    if (reached && !met && !ebbed && !quit && !outward) {
       return true;
     }
   }

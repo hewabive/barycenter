@@ -40,7 +40,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as its survey measured it
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
-- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, round a star or a group whose heaviest star is over 5 Suns or a centre under 0.1, or empirically, by the layer; free planets and the ledger of each zone
+- [layout](layout.md): the process and the empirical layout, the zones of a system, which the forming module lays and which the layer; free planets and the ledger of each zone
 - [layer-ladder](layer-ladder.md): the layer, the ladder, its belts
 - [empirical](empirical.md): the window of Bryson and others, the giants in AU
 - [cold-planets](cold-planets.md): the cold planets of the empirical layout
@@ -105,6 +105,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [giant-impacts](giant-impacts.md): what an impact leaves, how planets are finished, their spin
 - [moon-tides](moon-tides.md): paths, momentum of a planet and its moon, losses, moons a scattered giant keeps
 - [gas-yield](gas-yield.md): the yield of bodies in gas to their moons and their star
+- [leaning-tides](leaning-tides.md): tides of moons on leaning orbits, and of fast ones in gas
 - [moon-resonances](moon-resonances.md): order, capture
 - [caught-moons](caught-moons.md): where caught moons lie, their heat, when they leave
 - [rings](rings.md): rings, belts
