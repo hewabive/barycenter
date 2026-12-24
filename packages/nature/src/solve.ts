@@ -60,7 +60,7 @@ const SECANT_FLATTEST = -0.5;
 export type Misses = ReadonlySet<Solver>;
 
 const NONE: Misses = new Set();
-const ALONE = new Map<Solver, Misses>(SOLVERS.map((solver) => [solver, new Set([solver])]));
+const ALONE = new Map<Solver, Misses>();
 
 let missed: Misses = NONE;
 const marks: Misses[] = [];
@@ -81,9 +81,15 @@ function joined(one: Misses, other: Misses): Misses {
   return holds(other, one) ? other : new Set([...one, ...other]);
 }
 
+function aloneOf(solver: Solver): Misses {
+  const known = ALONE.get(solver) ?? new Set([solver]);
+  ALONE.set(solver, known);
+  return known;
+}
+
 export function missedAt(solver: Solver | null): void {
   if (solver !== null) {
-    missed = joined(missed, ALONE.get(solver) ?? new Set([solver]));
+    missed = joined(missed, aloneOf(solver));
   }
 }
 

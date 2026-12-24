@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { Session } from "node:inspector/promises";
 import { test } from "node:test";
 import { formingReach, type Reach, sweepsReach } from "../bin/reach.ts";
@@ -53,6 +54,22 @@ async function ranIn(session: Session, run: () => void): Promise<Covered[]> {
   const { result } = await session.post("Profiler.takePreciseCoverage");
   return result as Covered[];
 }
+
+test("no forming sheet hashes the list of solvers, so a solver named anew leaves its head alone", () => {
+  const solve = new URL("../src/solve.ts", import.meta.url);
+  const text = readFileSync(solve, "utf8");
+  const listed = text.indexOf("const SOLVERS = [");
+  assert.ok(listed >= 0, "src/solve.ts lists the solvers");
+  for (const [name] of LAYOUTS) {
+    const adapter = new URL(`../forming/${name}.ts`, import.meta.url);
+    for (const stars of [false, true]) {
+      const spans = formingReach(adapter, stars).kept.get(solve.href) ?? [];
+      const label = `${name}${stars ? " --stars" : ""}`;
+      assert.ok(spans.length > 0, `${label} reaches src/solve.ts`);
+      assert.ok(!spans.some(([from, to]) => listed >= from && listed < to), label);
+    }
+  }
+});
 
 test("the head of each forming sheet hashes every function its disks run, and that of the sweeps every function a system runs", async () => {
   const session = new Session();
