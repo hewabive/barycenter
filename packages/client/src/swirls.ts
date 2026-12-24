@@ -1,17 +1,24 @@
-import { type Body, GRAVITY } from "@barycenter/nature";
 import {
   DataTexture,
-  DataUtils,
-  HalfFloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
+  MathUtils,
   RepeatWrapping,
-  RGBAFormat,
 } from "three";
-import { type Landing, type Ledge, type Passing, raisedBy, STIRRED, soundOf } from "./passing.ts";
+import {
+  HEAT_UNIT,
+  type Landing,
+  type Ledge,
+  type Passing,
+  raisedBy,
+  SEEN_DEPTH,
+  STIRRED,
+  soundOf,
+  turnAt,
+} from "./passing.ts";
+import { chart } from "./textures.ts";
 
 const PUFFED = 3.8;
-const SEEN_DEPTH = 2 / 3;
 const HALVINGS = 40;
 const WAVING = 0.02;
 const EVEN_MACH = 10;
@@ -61,7 +68,7 @@ export function swirlsOf(ledges: Ledge[], mass: number, pair: number): Swirl[] {
   let wound = 0;
   for (let line = ledges.length - 1; line >= 0; line--) {
     const { at, high, heat, depth, scale } = ledges[line];
-    const turn = Math.sqrt((GRAVITY * mass) / at ** 3);
+    const turn = turnAt(mass, at);
     const held = deepest(depth);
     const puffed = (PUFFED * soundOf(heat)) / turn;
     const tall = high > 0 ? Math.min(puffed, high / (Math.SQRT2 * held)) : scale;
@@ -84,24 +91,16 @@ export function swirlsOf(ledges: Ledge[], mass: number, pair: number): Swirl[] {
 }
 
 export function profileOf(ledges: Ledge[], swirls: Swirl[]): DataTexture {
-  const rows = [
-    ledges.flatMap(({ at, high }, line) => {
-      const { depth, tall, wound } = swirls[line];
-      return [depth, tall, wound / Math.PI, high / at];
-    }),
-    ledges.flatMap(({ heat, own }, line) => {
-      const { lean, arms } = swirls[line];
-      return [heat * own ** 0.25, heat * (1 - own) ** 0.25, arms, lean].map((value, seat) =>
-        seat < 2 ? value / 1e4 : value,
-      );
-    }),
-  ];
-  const data = Uint16Array.from(rows.flat(), (value) => DataUtils.toHalfFloat(value));
-  const table = new DataTexture(data, ledges.length, 2, RGBAFormat, HalfFloatType);
-  table.minFilter = LinearFilter;
-  table.magFilter = LinearFilter;
-  table.needsUpdate = true;
-  return table;
+  const wind = ledges.flatMap(({ at, high }, line) => {
+    const { depth, tall, wound } = swirls[line];
+    return [depth, tall, wound / Math.PI, high / at];
+  });
+  const work = ledges.flatMap(({ heat, own }, line) => {
+    const { lean, arms } = swirls[line];
+    const hot = heat / HEAT_UNIT;
+    return [hot * own ** 0.25, hot * (1 - own) ** 0.25, arms, lean];
+  });
+  return chart([...wind, ...work], ledges.length, 2);
 }
 
 const mixed = (seed: number): number => {
@@ -127,13 +126,14 @@ export function flecksOf(long = FLECK_CELLS): Flecks {
       { length: cells * rows },
       (_, knot) => 2 * mixed(1 + octave * 0x10000 + knot) - 1,
     );
-    const ease = (part: number) => part * part * part * (part * (6 * part - 15) + 10);
-    const eased = Float32Array.from({ length: span }, (_, step) => ease(step / span));
+    const eased = Float32Array.from({ length: span }, (_, step) =>
+      MathUtils.smootherstep(step / span, 0, 1),
+    );
     for (let y = 0; y < size; y++) {
       const row = Math.floor((y * rows) / size);
       const top = row * cells;
       const under = ((row + 1) % rows) * cells;
-      const down = ease((y * rows) / size - row);
+      const down = MathUtils.smootherstep((y * rows) / size - row, 0, 1);
       for (let left = 0; left < cells; left++) {
         const right = (left + 1) % cells;
         const from = knots[top + left] * (1 - down) + knots[under + left] * down;
@@ -160,7 +160,7 @@ export function flecksOf(long = FLECK_CELLS): Flecks {
   return { values, long, steep: Math.sqrt(steep) };
 }
 
-export function fleckTexture({ values, long }: Flecks): DataTexture {
+function texelsOf({ values, long }: Flecks): Uint8Array<ArrayBuffer> {
   const size = FLECK_TEXELS;
   const data = new Uint8Array(4 * size * size);
   const kept = (value: number, room: number) =>
@@ -182,14 +182,26 @@ export function fleckTexture({ values, long }: Flecks): DataTexture {
       );
     }
   }
-  const grain = new DataTexture(data, size, size);
+  return data;
+}
+
+const woven = new Map<number, { steep: number; texels: Uint8Array<ArrayBuffer> }>();
+
+export function grainOf(long: number): { grain: DataTexture; steep: number } {
+  let known = woven.get(long);
+  if (known === undefined) {
+    const flecks = flecksOf(long);
+    known = { steep: flecks.steep, texels: texelsOf(flecks) };
+    woven.set(long, known);
+  }
+  const grain = new DataTexture(known.texels, FLECK_TEXELS, FLECK_TEXELS);
   grain.wrapS = RepeatWrapping;
   grain.wrapT = RepeatWrapping;
   grain.generateMipmaps = true;
   grain.minFilter = LinearMipmapLinearFilter;
   grain.magFilter = LinearFilter;
   grain.needsUpdate = true;
-  return grain;
+  return { grain, steep: known.steep };
 }
 
 export interface Stir {
@@ -198,10 +210,9 @@ export interface Stir {
   tell(seconds: number, gone: number, into: Float32Array): void;
 }
 
-export function stirOf(ledges: Ledge[], { physics }: Pick<Body, "physics">): Stir {
-  const turnAt = (at: number) => Math.sqrt((GRAVITY * physics.mass) / at ** 3);
-  const slowest = turnAt(ledges[ledges.length - 1].at);
-  const rings = Math.min(RING_ROOM, Math.ceil(Math.log2(turnAt(ledges[0].at) / slowest)) + 2);
+export function stirOf(ledges: Ledge[], mass: number): Stir {
+  const slowest = turnAt(mass, ledges[ledges.length - 1].at);
+  const rings = Math.min(RING_ROOM, Math.ceil(Math.log2(turnAt(mass, ledges[0].at) / slowest)) + 2);
   return {
     rings,
     slowest,
@@ -225,8 +236,7 @@ export function waveMean(): number {
   let sum = 0;
   for (let step = 0; step < steps; step++) {
     const part = (step + 0.5) / steps;
-    const edge = Math.min(1, part / WAVE_FRONT);
-    const front = edge * edge * (3 - 2 * edge);
+    const front = MathUtils.smoothstep(part, 0, WAVE_FRONT);
     sum += (Math.exp(-WAVE_FADE * part) * (front + (1 - front) * Math.exp(-WAVE_FADE))) / steps;
   }
   return sum;

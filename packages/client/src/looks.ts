@@ -48,7 +48,7 @@ import {
 import { Color } from "three";
 import { type Cloud, cloudsOver } from "./clouds.ts";
 import { columnOf, sentOf } from "./column.ts";
-import { onScreen, shone, shoneOver, WIEN } from "./spectra.ts";
+import { lumaOf, onScreen, shone, shoneOver, WIEN } from "./spectra.ts";
 
 export type Family = "star" | "fluid" | "solid";
 
@@ -260,11 +260,6 @@ export function seasonOf(body: Body, seen: number[], heat: number, spare = 0): S
   };
 }
 
-export const LUMA = [0.2126, 0.7152, 0.0722];
-
-export const lumaOf = ([red, green, blue]: number[]): number =>
-  LUMA[0] * red + LUMA[1] * green + LUMA[2] * blue;
-
 const WHITE_HEAT = 6504;
 const WHITE_KEPT = 0.5;
 
@@ -278,6 +273,9 @@ export function lightOf(kelvin: number): Color {
 export function balanced(shade: Color): Color {
   return shade.clone().multiplyScalar(1 / lumaOf(shade.toArray()));
 }
+
+export const glowOf = (heat: number): Color =>
+  balanced(lightOf(heat)).multiplyScalar(seenGlow(heat) / Math.PI);
 
 export function measuredOf(body: Body, seen: number[], heat: number, spare = 0): Season {
   const { physics } = body;

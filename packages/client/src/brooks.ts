@@ -1,13 +1,13 @@
-import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, Vector3 } from "three";
-import type { Passing } from "./passing.ts";
+import { type DataTexture, MathUtils, Vector3 } from "three";
+import { type Passing, warmthOf } from "./passing.ts";
+import { chart } from "./textures.ts";
 
 const SPACED = 0.25;
 const SHED = 16;
 const PAST_STAR = 3;
-export const BROOK_FAINT = -6;
+const BROOK_FAINT = -6;
 const FARTHEST = 5e4;
-export const BROOK_CELLS = [160, 96];
-const HEAT_UNIT = 1e4;
+const BROOK_CELLS = [160, 96];
 const PROBES = 64;
 const AXES = ["x", "y", "z"] as const;
 
@@ -21,6 +21,7 @@ interface Drop {
 export interface Brook {
   drops: Drop[];
   brim: number;
+  faint: number;
   room: number;
   west: number;
   east: number;
@@ -29,22 +30,20 @@ export interface Brook {
   high: number;
 }
 
-const warmth = (heat: number): number => (heat / HEAT_UNIT) ** 4;
-
 function dropsOf({ stations, roots, level, hits }: Passing): Drop[] {
   const [first] = stations;
-  const tip = warmth(first.kept);
+  const tip = warmthOf(first.kept);
   const root = roots.map(({ x, heat }, step) => ({
     x,
     y: 0,
     depth: first.depth,
-    own: Math.max(0, warmth(heat) - (tip * step) / roots.length),
+    own: Math.max(0, warmthOf(heat) - (tip * step) / roots.length),
   }));
   const way = stations.map(({ x, y, heat, kept, depth }) => ({
     x,
     y,
     depth,
-    own: Math.max(0, warmth(heat) - warmth(kept)),
+    own: Math.max(0, warmthOf(heat) - warmthOf(kept)),
   }));
   const [before, last] = way.slice(-2);
   const long = Math.hypot(last.x - before.x, last.y - before.y);
@@ -86,6 +85,7 @@ export function brookOf(passing: Passing): Brook {
   return {
     drops,
     brim,
+    faint,
     room,
     west: roots[0].x,
     east: Math.max(...xs) + reach * level,
@@ -123,9 +123,9 @@ export function thicknessAt(
   return [Math.log(whole) - nearest / over, east / whole, north / whole, own / weight];
 }
 
-export function brookMap(brook: Brook, level: number): DataTexture & { thick: Float32Array } {
+export function brookMap(brook: Brook, level: number): { map: DataTexture; thick: Float32Array } {
   const [wide, long] = BROOK_CELLS;
-  const data = new Uint16Array(4 * wide * long);
+  const values = new Float32Array(4 * wide * long);
   const thick = new Float32Array(wide * long);
   for (let row = 0; row < long; row++) {
     const y = brook.south + ((row + 0.5) / long) * (brook.north - brook.south);
@@ -133,17 +133,13 @@ export function brookMap(brook: Brook, level: number): DataTexture & { thick: Fl
       const x = brook.west + ((cell + 0.5) / wide) * (brook.east - brook.west);
       const told = thicknessAt(brook, level, x, y);
       thick[row * wide + cell] = told[0];
-      data.set(
-        told.map((value) => DataUtils.toHalfFloat(Math.max(-FARTHEST, Math.min(FARTHEST, value)))),
+      values.set(
+        told.map((value) => MathUtils.clamp(value, -FARTHEST, FARTHEST)),
         4 * (row * wide + cell),
       );
     }
   }
-  const map = new DataTexture(data, wide, long, RGBAFormat, HalfFloatType);
-  map.minFilter = LinearFilter;
-  map.magFilter = LinearFilter;
-  map.needsUpdate = true;
-  return Object.assign(map, { thick });
+  return { map: chart(values, wide, long), thick };
 }
 
 export function clearThrough(
@@ -172,10 +168,8 @@ export function clearThrough(
   const step = (end - start) / PROBES;
   let depth = 0;
   for (let probe = 0; probe < PROBES; probe++) {
-    const { x, y, z } = way
-      .clone()
-      .multiplyScalar(start + (probe + 0.5) * step)
-      .add(from);
+    const gone = start + (probe + 0.5) * step;
+    const [x, y, z] = [from.x + way.x * gone, from.y + way.y * gone, from.z + way.z * gone];
     if (x < tip || Math.hypot(x - 1, y, z) < core) {
       continue;
     }

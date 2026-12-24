@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SUN_MASS, SUN_RADIUS, YEAR } from "@barycenter/nature";
-import { candelasOf, ionizing, lumaAcross, nebulaOf } from "../src/nebula.ts";
+import { LUMENS, SUN_MASS, SUN_RADIUS, YEAR } from "@barycenter/nature";
+import { ionizing, type Nebula, nebulaOf } from "../src/nebula.ts";
+import { lumaOf } from "../src/spectra.ts";
 
 const PARSEC = 3.0857e16;
 const kernel = { radius: 0.35 * SUN_RADIUS, heat: 80000 };
@@ -12,6 +13,14 @@ const shellAt = (years: number, physics: { radius: number; heat: number }) => {
   const nebula = nebulaOf({ shell, physics } as Parameters<typeof nebulaOf>[0]);
   assert.ok(nebula !== null);
   return nebula;
+};
+
+const lumaAcross = ({ reach, layers }: Nebula, off: number): number => {
+  const half = (out: number) => Math.sqrt(Math.max(0, out * out - off * off));
+  return layers.reduce((sum, { out, sent }, at) => {
+    const before = at === 0 ? 0 : half(layers[at - 1].out);
+    return sum + 2 * reach * lumaOf(sent) * (half(out) - before);
+  }, 0);
 };
 
 test("a star of 80 000 K and of 4500 Suns of light sends some 10^47.5 photons that ionize", () => {
@@ -40,6 +49,6 @@ test("a shell is a ring brighter at its rim than in its middle, and darker as it
   for (const shell of shells) {
     assert.ok(lumaAcross(shell, 0.45) > 1.5 * lumaAcross(shell, 0));
   }
-  const middles = shells.map((shell) => candelasOf(lumaAcross(shell, 0)));
+  const middles = shells.map((shell) => LUMENS * lumaAcross(shell, 0));
   assert.ok(middles[0] > 5 * middles[1] && middles[1] > 5 * middles[2], `${middles}`);
 });

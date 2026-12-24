@@ -37,9 +37,14 @@ export interface Reading {
   faced: number;
 }
 
-function passedBy(counts: Uint32Array, most: number, weights: Float64Array | null): number {
+function passedBy(
+  counts: Uint32Array,
+  most: number,
+  weights: Float64Array | null,
+  from = METER_CODES,
+): number {
   let sum = 0;
-  let code = METER_CODES;
+  let code = from;
   while (code > 0) {
     sum += counts[code] * (weights?.[code] ?? 1);
     if (sum > most) {
@@ -54,15 +59,15 @@ function whiteOf(counts: Uint32Array, exposure: number): White {
   const lights = lightsOf();
   const all = counts.reduce((sum, count, code) => sum + count * lights[code], 0);
   const white = passedBy(counts, WHITE_LIGHT * all, lights);
-  const dimmer = counts.slice();
   let room = 0;
   let sent = all;
-  for (let code = METER_CODES; code > 0 && lights[code] >= LIT_LEAST * white; code--) {
+  let code = METER_CODES;
+  while (code > 0 && lights[code] >= LIT_LEAST * white) {
     room += counts[code];
     sent -= counts[code] * lights[code];
-    dimmer[code] = 0;
+    code--;
   }
-  const rest = passedBy(dimmer, WHITE_LIGHT * sent, lights);
+  const rest = passedBy(counts, WHITE_LIGHT * Math.max(0, sent), lights, code);
   return { white: white / exposure, rest: rest / exposure, room };
 }
 

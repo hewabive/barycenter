@@ -1,7 +1,7 @@
 import { type Color, MathUtils, Vector3 } from "three";
 import type { Lent } from "./bodies.ts";
-import { lumaOf } from "./looks.ts";
 import { SLIT_LIFTS, SLIT_WINGS } from "./shaders.ts";
+import { lumaOf } from "./spectra.ts";
 
 export interface Screen extends Round {
   look: { flat: number };

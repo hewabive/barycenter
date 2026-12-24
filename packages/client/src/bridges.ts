@@ -1,15 +1,5 @@
 import { type Disk, GRAVITY } from "@barycenter/nature";
-import {
-  type Color,
-  CustomBlending,
-  DoubleSide,
-  Mesh,
-  OneFactor,
-  OneMinusSrcAlphaFactor,
-  ShaderMaterial,
-  Vector3,
-  type Vector4,
-} from "three";
+import { type Color, DoubleSide, Mesh, ShaderMaterial, Vector3, type Vector4 } from "three";
 import {
   CROSSING_LEAD,
   CROSSING_WIDE,
@@ -63,9 +53,7 @@ export function createBridge(
       fragmentShader: BRIDGE_FRAGMENT,
       uniforms,
       transparent: true,
-      blending: CustomBlending,
-      blendSrc: OneFactor,
-      blendDst: OneMinusSrcAlphaFactor,
+      premultipliedAlpha: true,
       depthWrite: false,
       side: DoubleSide,
     }),

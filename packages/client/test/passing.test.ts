@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GRAVITY, SUN_MASS, SUN_RADIUS, YEAR } from "@barycenter/nature";
 import { Vector3 } from "three";
-import { opacityOf, rimOf, soundOf, strikes, whirlOf } from "../src/passing.ts";
-import { glowOf, shadeThrough } from "../src/whirls.ts";
+import { glowOf } from "../src/looks.ts";
+import { fallTo, opacityOf, rimOf, soundOf, whirlOf } from "../src/passing.ts";
+import { RADIATION } from "../src/spectra.ts";
+import { shadeThrough } from "../src/whirls.ts";
 
-const RADIATION = 5.670374e-8;
 const sunsAYear = (rate: number) => (rate * SUN_MASS) / YEAR;
 
 test("the disk of Beta Lyrae is as thick at its rim as it is measured", () => {
@@ -48,7 +49,10 @@ test("gas is clear between the heat that burns dust and the heat that frees elec
 
 test("the stream strikes a star wide for its pair and goes round a narrow one", () => {
   for (const share of [0.3, 1, 3]) {
-    assert.ok(strikes(share, 0.2) && !strikes(share, 0.03), `at ${share} of the mass`);
+    const [wide, narrow] = [0.2, 0.03].map((core) => fallTo(share, core));
+    assert.ok(wide.hits && !narrow.hits, `at ${share} of the mass`);
+    const { x, y } = narrow.path[narrow.path.length - 1];
+    assert.ok(Math.abs(Math.hypot(x - 1, y) / rimOf(share) - 1) < 0.02, "and ends at the rim");
     assert.ok(rimOf(share) > 0.2 && rimOf(share) < 0.5, `a rim at ${rimOf(share)}`);
   }
 });
@@ -66,7 +70,7 @@ test("a disk hides its star from its edge and not from above", () => {
 });
 
 test("hotter gas is brighter and bluer", () => {
-  const [cool, hot] = [4000, 20000].map(glowOf);
+  const [cool, hot] = [4000, 20000].map((heat) => glowOf(heat).toArray());
   assert.ok(hot[1] > 30 * cool[1], `${hot[1] / cool[1]} as bright`);
   assert.ok(hot[2] / hot[0] > 1.5 * (cool[2] / cool[0]), `${hot} ${cool}`);
 });

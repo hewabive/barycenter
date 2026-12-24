@@ -5,7 +5,6 @@ import {
   fallOf,
   fieldOf,
   SUN_GLOW,
-  seenGlow,
   starborn,
 } from "@barycenter/nature";
 import {
@@ -18,7 +17,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { balanced, lightOf } from "./looks.ts";
+import { glowOf } from "./looks.ts";
 import { FALL_FRAGMENT, FALL_VERTEX } from "./shaders.ts";
 import { lineLight } from "./spectra.ts";
 
@@ -33,10 +32,14 @@ const LINES: [color: number, power: number, height: number][] = [
   [410.2, 1.07, 2.64],
 ];
 
+export interface Stream {
+  axis: Vector3;
+  path: Vector3[];
+}
+
 export interface Falling {
   fall: Fall;
-  axis: Vector3;
-  path: Vector3[] | null;
+  stream: Stream | null;
 }
 
 export function fieldAxis(lean: number, toward: number): Vector3 {
@@ -64,10 +67,11 @@ export function fallPath(hole: number, lean: number, toward: number): Vector3[] 
   });
 }
 
-export const leaningOf = (star: Body, tilt: number) => ({
-  lean: Math.min(tilt, LEAN_MOST),
-  toward: 2 * Math.PI * createRandom(star.seed + 389).next(),
-});
+export function leaningOf(star: Body, tilt: number) {
+  const random = createRandom(star.seed + 389);
+  const toward = 2 * Math.PI * random.next();
+  return { lean: Math.min(tilt, LEAN_MOST), toward, random };
+}
 
 export function fallingOf(star: Body, bodies: Body[]): Falling | null {
   const { physics } = star;
@@ -78,31 +82,25 @@ export function fallingOf(star: Body, bodies: Body[]): Falling | null {
   const field = fieldOf(physics, null);
   const hole = fall.edge / physics.radius;
   if (field === null || hole < HELD_OFF) {
-    return { fall, axis: new Vector3(0, 1, 0), path: null };
+    return { fall, stream: null };
   }
   const { lean, toward } = leaningOf(star, field.tilt);
-  return { fall, axis: fieldAxis(lean, toward), path: fallPath(hole, lean, toward) };
+  const stream = { axis: fieldAxis(lean, toward), path: fallPath(hole, lean, toward) };
+  return { fall, stream };
 }
 
-export function landingOf({ fall, path }: Falling): { place: Vector4; light: Color } {
-  const light = balanced(lightOf(fall.heat)).multiplyScalar(seenGlow(fall.heat) / Math.PI);
-  if (path === null) {
-    return { place: new Vector4(0, 0, 0, fall.spots), light };
-  }
-  const foot = path[path.length - 1].clone().normalize();
-  return { place: new Vector4(foot.x, foot.y, foot.z, 1 - fall.spots), light };
+export function landingOf({ fall, stream }: Falling): { place: Vector4; light: Color } {
+  const foot = stream?.path[stream.path.length - 1].clone().normalize() ?? new Vector3();
+  return { place: new Vector4(...foot.toArray(), fall.spots), light: glowOf(fall.heat) };
 }
 
-export function girthsOf({ fall, axis, path }: Falling): number[] {
+export function girthsOf({ spots }: Fall, { axis, path }: Stream): number[] {
   const strength = (point: Vector3) => {
     const far = point.length();
     return Math.sqrt(1 + 3 * (point.dot(axis) / far) ** 2) / far ** 3;
   };
-  if (path === null) {
-    return [];
-  }
   const foot = path[path.length - 1];
-  const wide = Math.sin(Math.acos(1 - fall.spots));
+  const wide = Math.sin(Math.acos(1 - spots));
   return path.map((point) => wide * Math.sqrt(strength(foot) / strength(point)));
 }
 
@@ -112,26 +110,21 @@ export const linesOf = (fallen: number): [color: number, light: number][] =>
     SUN_GLOW * 10 ** ((Math.log10(fallen / SUN_GLOW) - height) / power),
   ]);
 
-export function streamLight(falling: Falling, radius: number): number[] {
-  const { fall, path } = falling;
-  const girths = girthsOf(falling);
-  const skin = (path ?? []).reduce((sum, point, at) => {
-    const next = path?.[at + 1];
-    return next === undefined
-      ? sum
-      : sum + Math.PI * (girths[at] + girths[at + 1]) * point.distanceTo(next);
+export function streamLight(fall: Fall, stream: Stream, radius: number): number[] {
+  const girths = girthsOf(fall, stream);
+  const skin = stream.path.slice(1).reduce((sum, point, at) => {
+    const far = point.distanceTo(stream.path[at]);
+    return sum + Math.PI * (girths[at] + girths[at + 1]) * far;
   }, 0);
-  return skin === 0
-    ? [0, 0, 0]
-    : lineLight(linesOf(fall.light)).map((part) => part / (Math.PI * 2 * skin * radius ** 2));
+  return lineLight(linesOf(fall.light)).map((part) => part / (Math.PI * 2 * skin * radius ** 2));
 }
 
-export function createFalls(falling: Falling, radius: number): Mesh | null {
-  const { path } = falling;
-  if (path === null) {
+export function createFalls({ fall, stream }: Falling, radius: number) {
+  if (stream === null) {
     return null;
   }
-  const girths = girthsOf(falling);
+  const { path } = stream;
+  const girths = girthsOf(fall, stream);
   const places: number[] = [];
   const faces: number[] = [];
   const corners: number[] = [];
@@ -171,7 +164,7 @@ export function createFalls(falling: Falling, radius: number): Mesh | null {
     new ShaderMaterial({
       vertexShader: FALL_VERTEX,
       fragmentShader: FALL_FRAGMENT,
-      uniforms: { tint: { value: new Vector3(...streamLight(falling, radius)) } },
+      uniforms: { tint: { value: new Vector3(...streamLight(fall, stream, radius)) } },
       blending: AdditiveBlending,
       premultipliedAlpha: true,
       transparent: true,

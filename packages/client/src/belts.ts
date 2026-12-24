@@ -12,19 +12,14 @@ import {
   BackSide,
   BufferAttribute,
   BufferGeometry,
-  ClampToEdgeWrapping,
   Color,
   CylinderGeometry,
   DataTexture,
-  DataUtils,
   DoubleSide,
   FloatType,
-  HalfFloatType,
-  LinearFilter,
   Matrix4,
   Mesh,
   type PerspectiveCamera,
-  type PixelFormat,
   PlaneGeometry,
   Points,
   Quaternion,
@@ -77,6 +72,7 @@ import {
   STREAK_WIDE,
   SWARM_VERTEX,
 } from "./shaders.ts";
+import { chart } from "./textures.ts";
 
 export interface Shroud {
   lanes: Texture;
@@ -430,17 +426,6 @@ export function createSwarm(
       uniforms.guide.value = angle;
     },
   };
-}
-
-function chart(values: number[], width: number, height: number, format: PixelFormat): DataTexture {
-  const data = Uint16Array.from(values, (value) => DataUtils.toHalfFloat(value));
-  const texture = new DataTexture(data, width, height, format, HalfFloatType);
-  texture.minFilter = LinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.wrapS = ClampToEdgeWrapping;
-  texture.wrapT = ClampToEdgeWrapping;
-  texture.needsUpdate = true;
-  return texture;
 }
 
 export function createHaze(

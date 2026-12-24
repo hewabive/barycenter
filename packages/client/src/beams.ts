@@ -9,9 +9,9 @@ import {
   Vector3,
 } from "three";
 import { cloak, cloaked, outerCloak, outerCloaked, type Shroud } from "./belts.ts";
-import { lumaOf } from "./looks.ts";
-import { BEAM_FRAGMENT, BEAM_GIRTH, BEAM_LONG, BEAM_NEAR, BEAM_VERTEX } from "./shaders.ts";
-import { lineLight } from "./spectra.ts";
+import { BEAM_FRAGMENT, BEAM_GIRTH, BEAM_LONG, BEAM_NEAR, FWHM, PLAIN_VERTEX } from "./shaders.ts";
+import { keepEye } from "./sight.ts";
+import { lineLight, lumaOf } from "./spectra.ts";
 
 const RED_LINES: [number, number][] = [
   [630, 1],
@@ -19,9 +19,8 @@ const RED_LINES: [number, number][] = [
 ];
 const LINE_LIGHT = [0.75, -4.03];
 const MEASURED_OUT = 75;
-const FWHM = 2 * Math.sqrt(2 * Math.LN2);
 const BEAM_SHOWN = 250;
-export const KNOT_YEARS = 2.5;
+const KNOT_YEARS = 2.5;
 
 export const lineOf = (fallen: number): number =>
   SUN_GLOW * 10 ** (LINE_LIGHT[0] * Math.log10(fallen / SUN_GLOW) + LINE_LIGHT[1]);
@@ -67,7 +66,7 @@ export function createBeam(fallen: number, unit: number, shroud: Shroud): Beam {
   const mesh = new Mesh(
     new BoxGeometry(2 * wide, 2 * BEAM_LONG, 2 * wide),
     new ShaderMaterial({
-      vertexShader: BEAM_VERTEX,
+      vertexShader: PLAIN_VERTEX,
       fragmentShader: BEAM_FRAGMENT,
       uniforms,
       blending: AdditiveBlending,
@@ -79,9 +78,7 @@ export function createBeam(fallen: number, unit: number, shroud: Shroud): Beam {
   mesh.scale.setScalar(scale);
   mesh.frustumCulled = false;
   mesh.visible = false;
-  mesh.onBeforeRender = (_renderer, _scene, camera) => {
-    mesh.worldToLocal(uniforms.from.value.setFromMatrixPosition(camera.matrixWorld));
-  };
+  keepEye(mesh, uniforms.from.value);
   return {
     mesh,
     into: uniforms.into.value,

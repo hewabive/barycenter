@@ -12,7 +12,6 @@ import {
   BackSide,
   BufferAttribute,
   BufferGeometry,
-  type Camera,
   Color,
   CylinderGeometry,
   DoubleSide,
@@ -26,20 +25,21 @@ import {
   Vector4,
 } from "three";
 import { emberOf } from "./looks.ts";
-import { rimOf, strikes } from "./passing.ts";
+import { fallTo, openPassage, rimOf } from "./passing.ts";
 import {
   GUSH_FRAGMENT,
   GUSH_VERTEX,
   HUSK_FRAGMENT,
   HUSK_VERTEX,
+  PLAIN_VERTEX,
   WHIRL_FRAGMENT,
   WHIRL_TALL,
-  WHIRL_VERTEX,
 } from "./shaders.ts";
+import { keepEye } from "./sight.ts";
+import { RADIATION } from "./spectra.ts";
 
 const SHAPED_FROM = 0.5;
 const FULL_FROM = 0.98;
-const RADIATION = 5.670374e-8;
 const WHIRL_ROOM = 1.6;
 const WHIRL_HOLE = 0.04;
 const WHIRL_MIGHT = 5;
@@ -176,7 +176,7 @@ function gasTint(kelvin: number): Color {
 }
 
 export function createGush(giver: Body, taker: Body, girth: number, tone: Color): Gush | null {
-  const going = giver.passages.find(({ kind, until }) => kind === "gave" && until === null);
+  const going = openPassage(giver);
   const apart = taker.parent === giver.id ? taker.orbit : giver.orbit;
   if (going === undefined || apart <= 0) {
     return null;
@@ -185,7 +185,7 @@ export function createGush(giver: Body, taker: Body, girth: number, tone: Color)
   const core = taker.radius / apart;
   const reach = rimOf(share);
   const orbit = (taker.parent === giver.id ? taker : giver).physics.orbit;
-  const whirled = !strikes(share, taker.physics.radius / orbit) && reach > WHIRL_ROOM * core;
+  const whirled = !fallTo(share, taker.physics.radius / orbit).hits && reach > WHIRL_ROOM * core;
   const path = streamOf(share, whirled ? reach : core);
   const flow = { value: 0 };
   const stream = new Mesh(
@@ -224,7 +224,7 @@ export function createGush(giver: Body, taker: Body, girth: number, tone: Color)
     const whirl = new Mesh(
       new CylinderGeometry(1, 1, 2 * WHIRL_TALL, 40, 1, false),
       new ShaderMaterial({
-        vertexShader: WHIRL_VERTEX,
+        vertexShader: PLAIN_VERTEX,
         fragmentShader: WHIRL_FRAGMENT,
         blending: AdditiveBlending,
         transparent: true,
@@ -245,10 +245,7 @@ export function createGush(giver: Body, taker: Body, girth: number, tone: Color)
       }),
     );
     whirl.frustumCulled = false;
-    whirl.onBeforeRender = (_renderer, _scene, camera: Camera) => {
-      eye.copy(camera.position);
-      whirl.worldToLocal(eye);
-    };
+    keepEye(whirl, eye);
     meshes.push(whirl);
     wide = reach;
   }

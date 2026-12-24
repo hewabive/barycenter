@@ -1,18 +1,9 @@
-import {
-  type Body,
-  GRAVITY,
-  innerPoint,
-  lobeOf,
-  type Physics,
-  type Sketch,
-  starborn,
-  streamOf,
-} from "@barycenter/nature";
+import { type Body, GRAVITY, innerPoint, lobeOf, type Physics, streamOf } from "@barycenter/nature";
+import { MathUtils } from "three";
+import { BOLTZMANN, LIGHT_SPEED, RADIATION } from "./spectra.ts";
 
-export const RADIATION = 5.670374e-8;
-const BOLTZMANN = 1.380649e-23;
 const DALTON = 1.66053907e-27;
-const LIGHT_SPEED = 299792458;
+export const HEAT_UNIT = 1e4;
 const WEIGHTS = [1.27, 0.61];
 const IONIZED = [7000, 11000];
 export const STIRRED = 0.1;
@@ -22,7 +13,7 @@ const INNERMOST = 1.02;
 const FLARED = 1 / 8;
 const SETTLES = 60;
 const KINDLED = 2000;
-const SEEN_DEPTH = 2 / 3;
+export const SEEN_DEPTH = 2 / 3;
 export const DUSTY = [1300, 1600];
 export const DUST_SENT = 0.2;
 const LANDS = 0.5;
@@ -83,8 +74,6 @@ export interface Root {
 
 export interface Passing {
   apart: number;
-  rate: number;
-  fed: number;
   stations: Station[];
   level: number;
   tall: number;
@@ -93,6 +82,10 @@ export interface Passing {
   landing: Landing;
   hits: boolean;
 }
+
+export const warmthOf = (heat: number): number => (heat / HEAT_UNIT) ** 4;
+
+export const turnAt = (mass: number, at: number): number => Math.sqrt((GRAVITY * mass) / at ** 3);
 
 export function opacityOf(heat: number, density: number): number {
   const dense = density / 1000;
@@ -122,7 +115,7 @@ export function whirlOf(
   let rise = 0;
   for (let line = 0; line < LINES; line++) {
     const at = radius * INNERMOST * (outer / (INNERMOST * radius)) ** (line / (LINES - 1));
-    const turn = Math.sqrt((GRAVITY * mass) / at ** 3);
+    const turn = turnAt(mass, at);
     const held = 1 - Math.sqrt(radius / at);
     const worked = (3 * GRAVITY * mass * rate * held) / (8 * Math.PI * at ** 3);
     const flat = (4 * radius) / (3 * Math.PI * at);
@@ -191,8 +184,7 @@ export function fallIn(share: number, x: number, y: number, z: number): number {
 }
 
 export function blownAt({ front, long }: Pick<Landing, "front" | "long">, bend: number): number {
-  const part = Math.max(0, Math.min(1, 0.25 * (bend / front) + 0.5));
-  const risen = part * part * (3 - 2 * part);
+  const risen = MathUtils.smoothstep(bend, -2 * front, 2 * front);
   const [lap, here] = [bend + 2 * Math.PI, Math.max(bend, 0)];
   return Math.exp(-lap / long) * (1 - risen) + Math.exp(-here / long) * risen;
 }
@@ -228,7 +220,7 @@ export function rimStruck(
   { light, rate, fed, wide, depth }: Blow,
 ): Landing {
   const { at, high, scale } = rim;
-  const turn = Math.sqrt((GRAVITY * mass) / at ** 3);
+  const turn = turnAt(mass, at);
   const sound = turn * scale;
   const shut = depth / (1 + depth);
   const column = fed / (3 * Math.PI * STIRRED * sound * scale);
@@ -275,23 +267,33 @@ export function starStruck(
   };
 }
 
-export const rimLamp = ({ at, high, heat }: Ledge): { radius: number; heat: number } => ({
-  radius: Math.sqrt((4 * at * high) / Math.PI),
-  heat,
-});
-
 const [TIDAL, TIDAL_POWER] = TRUNCATED;
 
 export const rimOf = (share: number): number =>
   TIDAL * (1 + share) ** -TIDAL_POWER * lobeOf(1 / share);
 
-export function strikes(share: number, core: number): boolean {
-  const far = streamOf(share, core).map(({ x, y }) => Math.hypot(x - 1, y));
-  return Math.min(...far) <= INNERMOST * core;
+export function fallTo(
+  share: number,
+  core: number,
+): { path: Pick<Station, "x" | "y">[]; hits: boolean } {
+  const whole = streamOf(share, core);
+  const far = whole.map(({ x, y }) => Math.hypot(x - 1, y));
+  const hits = Math.min(...far) <= INNERMOST * core;
+  const rim = rimOf(share);
+  const met = far.findIndex((off) => off <= rim);
+  return { path: hits || met < 0 ? whole : whole.slice(0, met + 1), hits };
 }
 
+export function landedAt(stations: Pick<Station, "x" | "y">[]): number {
+  const { x, y } = stations[stations.length - 1];
+  return Math.atan2(y, x - 1);
+}
+
+export const openPassage = ({ passages }: Body) =>
+  passages.find(({ kind, until }) => kind === "gave" && until === null);
+
 export function passingOf(giver: Body, taker: Body): Passing | null {
-  const going = giver.passages.find(({ kind, until }) => kind === "gave" && until === null);
+  const going = openPassage(giver);
   const inner = taker.parent === giver.id;
   const apart = (inner ? taker : giver).physics.orbit;
   if (going === undefined || apart <= 0 || going.rate <= 0) {
@@ -302,16 +304,14 @@ export function passingOf(giver: Body, taker: Body): Passing | null {
   const share = give.mass / take.mass;
   const lead = share / (1 + share);
   const rest = 1 - lead;
-  const turn = Math.sqrt((GRAVITY * (give.mass + take.mass)) / apart ** 3);
+  const turn = turnAt(give.mass + take.mass, apart);
   const tip = innerPoint(share);
   const pull = lead / tip ** 3 + rest / (1 - tip) ** 3;
   const sound = soundOf(give.heat) / (turn * apart);
   const [level, tall] = [sound / Math.sqrt(pull - 1), sound / Math.sqrt(pull)];
   const start = fallIn(share, tip, 0, 0);
   const core = take.radius / apart;
-  const hits = strikes(share, core);
-  const stop = hits ? core : rimOf(share);
-  const path = streamOf(share, stop);
+  const { path, hits } = fallTo(share, core);
   const speeds = path.map(({ x, y }) =>
     Math.hypot(sound, Math.sqrt(Math.max(0, 2 * (start - fallIn(share, x, y, 0))))),
   );
@@ -325,12 +325,14 @@ export function passingOf(giver: Body, taker: Body): Passing | null {
     Math.min(1, pullIn(share, { x, y: 0, z: wide }) / side) ** (dimmedBy(give.heat) / 4);
   const left = faceAt(tip - level, 0);
   const fed = taking?.rate ?? going.rate;
-  const reach = stop * apart;
+  const reach = (hits ? core : rimOf(share)) * apart;
   const ledges = hits
     ? []
     : whirlOf(take, fed, reach, RADIATION * give.heat ** 4 * (give.radius / apart) ** 2);
   const rim = ledges[ledges.length - 1];
-  const other = hits ? take : rimLamp(rim);
+  const other = hits
+    ? take
+    : { radius: Math.sqrt((4 * rim.at * rim.high) / Math.PI), heat: rim.heat };
   const stations: Station[] = [];
   for (const [at, { x, y }] of path.entries()) {
     const near = dimmed(Math.hypot(x, y), bulk);
@@ -368,8 +370,6 @@ export function passingOf(giver: Body, taker: Body): Passing | null {
       });
   return {
     apart,
-    rate: going.rate,
-    fed,
     stations,
     level,
     tall,
@@ -378,14 +378,4 @@ export function passingOf(giver: Body, taker: Body): Passing | null {
     landing,
     hits,
   };
-}
-
-export function passingIn(system: Sketch): { giver: Body; taker: Body; passing: Passing }[] {
-  return system.bodies.flatMap((giver) => {
-    const going = giver.passages.find(({ kind, until }) => kind === "gave" && until === null);
-    const taker = system.bodies.find(({ name }) => name === going?.with);
-    const passing =
-      taker === undefined || !starborn(taker.physics) ? null : passingOf(giver, taker);
-    return passing === null || taker === undefined ? [] : [{ giver, taker, passing }];
-  });
 }

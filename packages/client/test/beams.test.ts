@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ASTRONOMICAL_UNIT, SUN_GLOW } from "@barycenter/nature";
 import { beamLight, girthAt, lineOf } from "../src/beams.ts";
-import { lumaOf } from "../src/looks.ts";
-import { lineLight } from "../src/spectra.ts";
+import { lineLight, lumaOf } from "../src/spectra.ts";
 
 const FWHM = 2 * Math.sqrt(2 * Math.LN2);
 const perLength = (out: number) =>

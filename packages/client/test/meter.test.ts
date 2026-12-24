@@ -56,6 +56,14 @@ test("the camera goes over to the face of a star bit by bit as it grows in the f
   assert.ok(Math.min(...falls) > -1e-3 && Math.max(...falls) < 1, `${Math.max(...falls)}`);
 });
 
+test("light that lies close about one brightness leaves nothing dimmer to open for", () => {
+  for (const step of [1.0001, 1.03, 1.1, 1.7]) {
+    const parts = Array.from({ length: 40 }, (_, at) => seen(90 + at, 0.013 * step ** (at / 40)));
+    const { lit } = read(parts);
+    assert.ok(lit.rest <= lit.white, `${lit.rest} beside ${lit.white}`);
+  }
+});
+
 test("the camera opens no further than told, and a dark frame leaves it there", () => {
   assert.equal(aimOf(read([]), 7), 7);
   near(aimOf(read([seen(400, 4)]), 0.1), 0.1);

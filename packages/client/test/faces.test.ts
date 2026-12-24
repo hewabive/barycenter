@@ -58,7 +58,7 @@ test("an uneven face sends as much light as an even one", () => {
   const body = { lobe: 1 } as Body;
   const mold = molded(body, { body, share: 0.8, apart: 1 }, new IcosahedronGeometry(1, 8));
   assert.ok(mold);
-  const face = { power: 1, sent: 0, pull: (at: Vector3) => pullIn(0.8, at), lit: () => 0 };
+  const face = { pull: (at: Vector3) => pullIn(0.8, at), lit: () => 0 };
   const shares = sentBy(mold.geometry, mold.mean, face);
   const places = mold.geometry.getAttribute("position");
   const corner = (index: number) => new Vector3().fromBufferAttribute(places, index);

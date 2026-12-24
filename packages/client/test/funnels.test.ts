@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { type Fall, SUN_GLOW, SUN_RADIUS } from "@barycenter/nature";
 import { Vector3 } from "three";
 import { bridgeDepth } from "../src/bridges.ts";
-import { type Falling, fallPath, fieldAxis, girthsOf, linesOf, streamLight } from "../src/falls.ts";
+import { fallPath, fieldAxis, girthsOf, linesOf, type Stream, streamLight } from "../src/falls.ts";
 
 test("a stream leaves the edge of the disk and lands on the star along a line of its dipole", () => {
   for (const [hole, lean, toward] of [
@@ -33,14 +33,13 @@ test("a stream leaves the edge of the disk and lands on the star along a line of
 });
 
 const fall: Fall = { rate: 1e19, edge: 0, light: SUN_GLOW, speed: 3e5, spots: 0.02, heat: 8000 };
-const falling = (hole: number): Falling => ({
-  fall,
+const streamFrom = (hole: number): Stream => ({
   axis: fieldAxis(0.2, 1),
   path: fallPath(hole, 0.2, 1),
 });
 
 test("a stream is as wide as the field lets a spot of its size be", () => {
-  const girths = girthsOf(falling(4));
+  const girths = girthsOf(fall, streamFrom(4));
   const foot = girths[girths.length - 1];
   assert.ok(Math.abs(2 * (1 - Math.sqrt(1 - foot ** 2)) - 2 * fall.spots) < 1e-9, "at its foot");
   girths.forEach((girth, at) => {
@@ -52,8 +51,8 @@ test("a fall of one Sun of light gives hydrogen the light measured for it", () =
   const [red, blue] = linesOf(SUN_GLOW).map(([, light]) => light / SUN_GLOW);
   assert.ok(Math.abs(Math.log10(red) + 1.54) < 0.01, `${red} Suns of red`);
   assert.ok(Math.abs(Math.log10(blue) + 2.27) < 0.01, `${blue} Suns of blue`);
-  const near = streamLight(falling(2), 2 * SUN_RADIUS);
-  const far = streamLight(falling(5), 2 * SUN_RADIUS);
+  const near = streamLight(fall, streamFrom(2), 2 * SUN_RADIUS);
+  const far = streamLight(fall, streamFrom(5), 2 * SUN_RADIUS);
   assert.ok(near[0] > far[0] && far[0] > 0, "a longer stream is dimmer");
 });
 

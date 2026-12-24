@@ -57,19 +57,20 @@ const seenBy = (lobes: Lobe[], color: number) =>
     return sum + height * Math.exp(-0.5 * off * off);
   }, 0);
 
-const LUMA_ROW = [0.2126, 0.7152, 0.0722];
+export const LUMA = [0.2126, 0.7152, 0.0722];
+
+export const lumaOf = ([red, green, blue]: number[]): number =>
+  LUMA[0] * red + LUMA[1] * green + LUMA[2] * blue;
+
+const screened = (seen: number[]): number[] =>
+  SCREEN.map((row) => row.reduce((sum, weight, part) => sum + weight * seen[part], 0));
 
 export function lineLight(lines: [color: number, sent: number][]): number[] {
   const seen = EYE.map((lobes) =>
     lines.reduce((sum, [color, sent]) => sum + sent * seenBy(lobes, color), 0),
   );
-  const shade = SCREEN.map((row) =>
-    Math.max(
-      0,
-      row.reduce((sum, weight, part) => sum + weight * seen[part], 0),
-    ),
-  );
-  const luma = shade.reduce((sum, part, at) => sum + LUMA_ROW[at] * part, 0);
+  const shade = screened(seen).map((part) => Math.max(0, part));
+  const luma = lumaOf(shade);
   return shade.map((part) => (luma > 0 ? (part * seen[1]) / luma : 0));
 }
 
@@ -79,8 +80,9 @@ const EYED = COLORS.map((color) => {
 });
 
 function rawScreen(sent: number[]): number[] {
-  const seen = [0, 1, 2].map((part) => sent.reduce((sum, v, at) => sum + v * EYED[at][part], 0));
-  return SCREEN.map((row) => row.reduce((sum, weight, part) => sum + weight * seen[part], 0));
+  return screened(
+    [0, 1, 2].map((part) => sent.reduce((sum, v, at) => sum + v * EYED[at][part], 0)),
+  );
 }
 
 const WHITE = rawScreen(COLORS.map(() => 1));
@@ -112,6 +114,8 @@ const METHANE_KEPT = METHANE.map(perKilogram);
 const WATER_KEPT = WATER.map(perKilogram);
 
 export const BOLTZMANN = 1.380649e-23;
+export const RADIATION = 5.670374e-8;
+export const LIGHT_SPEED = 299792458;
 const ERG = 1e7;
 const LIGHT = 2.99792458e10;
 const PER_KELVIN = 1.438777;

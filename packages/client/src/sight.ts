@@ -1,4 +1,4 @@
-import { Matrix4, type PerspectiveCamera, Vector2, Vector3, Vector4 } from "three";
+import { Matrix4, type Object3D, type PerspectiveCamera, Vector2, Vector3, Vector4 } from "three";
 
 export const SIGHT = { turns: 512, slopes: 256 };
 export const DECK = { turns: 512, reaches: 192 };
@@ -31,6 +31,12 @@ export interface Pane {
   low: number;
   wide: number;
   high: number;
+}
+
+export function keepEye(part: Object3D, eye: Vector3): void {
+  part.onBeforeRender = (_renderer, _scene, camera) => {
+    part.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
+  };
 }
 
 export function sightOf(eye: Vector3, { inner, outer, top, steep, lopsided }: Dish): Sight | null {

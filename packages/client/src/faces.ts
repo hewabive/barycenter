@@ -1,16 +1,17 @@
 import type { Body } from "@barycenter/nature";
 import { BufferAttribute, type BufferGeometry, Vector3 } from "three";
 import type { Mate } from "./flows.ts";
+import { glowOf } from "./looks.ts";
 import {
   blownAt,
   calmedTo,
   dimmedBy,
   type Ledge,
+  landedAt,
   type Passing,
   pullIn,
-  RADIATION,
 } from "./passing.ts";
-import { glowOf } from "./whirls.ts";
+import { RADIATION } from "./spectra.ts";
 
 const SENT_BACK = [0.5, 1];
 const SLICES = 15;
@@ -26,8 +27,6 @@ interface Patch {
 }
 
 export interface Face {
-  power: number;
-  sent: number;
   pull(at: Vector3): number;
   lit(at: Vector3, out: Vector3): number;
 }
@@ -112,7 +111,7 @@ export function faceOf(body: Body, mate: Mate, passing: Passing | null): Face {
   if (passing !== null) {
     const { landing, stations, hits } = passing;
     const last = stations[stations.length - 1];
-    const start = Math.atan2(last.y, last.x - 1);
+    const start = landedAt(stations);
     const far = Math.hypot(last.x - 1, last.y);
     const parts = hits
       ? [{ off: 0, blown: 1 }]
@@ -136,10 +135,10 @@ export function faceOf(body: Body, mate: Mate, passing: Passing | null): Face {
   });
   const whole = slices.reduce((sum, { chord }) => sum + chord, 0);
   const way = new Vector3();
+  const power = dimmedBy(heat);
+  const sent = calmedTo(SENT_BACK, heat) / (RADIATION * heat ** 4);
   return {
-    power: dimmedBy(heat),
-    sent: calmedTo(SENT_BACK, heat) / (RADIATION * heat ** 4),
-    pull: (at) => pullIn(mate.share, at),
+    pull: (at) => pullIn(mate.share, at) ** power,
     lit(at, out) {
       way.set(1, 0, 0).sub(at);
       const far = way.length();
@@ -152,7 +151,7 @@ export function faceOf(body: Body, mate: Mate, passing: Passing | null): Face {
               (sum, { from, chord }) => sum + (clears(rings, from, at) ? chord : 0),
               0,
             ) / whole;
-      return patches.reduce(
+      const fallen = patches.reduce(
         (sum, patch) => {
           way.copy(patch.at).sub(at);
           const gap = way.length();
@@ -163,6 +162,7 @@ export function faceOf(body: Body, mate: Mate, passing: Passing | null): Face {
         },
         bright * share * clear,
       );
+      return sent * fallen;
     },
   };
 }
@@ -176,7 +176,7 @@ export function sentBy(geometry: BufferGeometry, span: number, face: Face): numb
     let spot = known.get(key);
     if (spot === undefined) {
       const out = new Vector3().fromBufferAttribute(leans, index);
-      spot = { pull: face.pull(at) ** face.power, lit: face.sent * face.lit(at, out) };
+      spot = { pull: face.pull(at), lit: face.lit(at, out) };
       known.set(key, spot);
     }
     return { ...spot, at };
@@ -192,12 +192,14 @@ export function sentBy(geometry: BufferGeometry, span: number, face: Face): numb
 }
 
 export function unevenOf(shares: number[], heat: number): BufferAttribute {
-  const plain = glowOf(heat);
+  const plain = glowOf(heat).toArray();
   const tones = new Map<number, number[]>();
   const told = shares.flatMap((share) => {
     const tone =
       tones.get(share) ??
-      glowOf(heat * Math.max(FAINTEST, share) ** 0.25).map((light, wave) => light / plain[wave]);
+      glowOf(heat * Math.max(FAINTEST, share) ** 0.25)
+        .toArray()
+        .map((light, wave) => light / plain[wave]);
     tones.set(share, tone);
     return tone;
   });

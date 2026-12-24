@@ -12,8 +12,8 @@ import {
   starStruck,
   whirlOf,
 } from "../src/passing.ts";
+import { RADIATION } from "../src/spectra.ts";
 
-const RADIATION = 5.670374e-8;
 const [LEVEL, TALL] = [0.03, 0.028];
 
 const passingOn = (depth: number): Passing => {
@@ -24,8 +24,6 @@ const passingOn = (depth: number): Passing => {
   const apart = 1e10;
   return {
     apart,
-    rate: 1,
-    fed: 1,
     stations,
     level: LEVEL,
     tall: TALL,

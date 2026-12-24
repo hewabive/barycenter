@@ -20,7 +20,6 @@ import {
   CubeTexture,
   type Data3DTexture,
   DataTexture,
-  DataUtils,
   DoubleSide,
   Float32BufferAttribute,
   Group,
@@ -39,7 +38,6 @@ import {
   Quaternion,
   RedFormat,
   RepeatWrapping,
-  RGBAFormat,
   RingGeometry,
   Scene,
   ShaderMaterial,
@@ -80,6 +78,7 @@ import {
   fringeOf,
   type Giant,
   giantOf,
+  glowOf,
   glowShare,
   type Hoop,
   holeOf,
@@ -88,7 +87,6 @@ import {
   layersOf,
   levelOf,
   lightOf,
-  lumaOf,
   meanOf,
   measuredOf,
   mirrorOf,
@@ -105,7 +103,7 @@ import {
   veilOf,
   WAVES,
 } from "./looks.ts";
-import { passingOf } from "./passing.ts";
+import type { Passing } from "./passing.ts";
 import { createProminences } from "./prominences.ts";
 import {
   BAKE_FRAGMENT,
@@ -145,8 +143,9 @@ import {
   STAR_VERTEX,
   STORM_ROOM,
 } from "./shaders.ts";
-import { WIEN } from "./spectra.ts";
+import { lumaOf, WIEN } from "./spectra.ts";
 import { createActivity, createRoll, type Sight, sift } from "./spots.ts";
+import { chart } from "./textures.ts";
 
 export interface Look {
   body: Body;
@@ -175,7 +174,7 @@ export interface Look {
   light(rays: Vector3[], chart: number, tick: number): void;
   lend(lent: Lent[]): void;
   warm(heat: number, glare: number[]): boolean;
-  measure(on: boolean): void;
+  measure(on: boolean, passing: Passing | null): void;
   refine(size: number): void;
   recede(far: boolean): void;
   restore(): void;
@@ -472,23 +471,11 @@ function gritOf(body: Body, hoop: Hoop): DataTexture {
 }
 
 function profileTextureOf(body: Body, layers: Layer[]): DataTexture {
-  const data = Uint16Array.from(profileOf(body.physics, layers), (value) =>
-    DataUtils.toHalfFloat(value),
-  );
-  const profile = new DataTexture(data, PROFILE_TEXELS, 2, RGBAFormat, HalfFloatType);
-  profile.minFilter = LinearFilter;
-  profile.magFilter = LinearFilter;
-  profile.needsUpdate = true;
-  return profile;
+  return chart(profileOf(body.physics, layers), PROFILE_TEXELS, 2);
 }
 
 function overcastTextureOf(clouds: Cloud[]): DataTexture {
-  const data = Uint16Array.from(overcastOf(clouds), (value) => DataUtils.toHalfFloat(value));
-  const overcast = new DataTexture(data, SKY_TEXELS, 1, RGBAFormat, HalfFloatType);
-  overcast.minFilter = LinearFilter;
-  overcast.magFilter = LinearFilter;
-  overcast.needsUpdate = true;
-  return overcast;
+  return chart(overcastOf(clouds), SKY_TEXELS, 1);
 }
 
 function stormsOf(body: Body, giant: Giant, bands: Band[]): Storm[] {
@@ -884,9 +871,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     };
     const disc = (shade: number, power: number) =>
       -Math.log(1 - overDisc((facing) => glow(shade, power, facing)));
-    const surface = seenGlow(body.physics.heat) / Math.PI;
     const dimmed = (power: number) => overDisc((facing) => limb(power, facing));
-    const truly = balanced(lightOf(body.physics.heat)).multiplyScalar(surface);
+    const truly = glowOf(body.physics.heat);
     const landing = falling === null ? null : landingOf(falling);
     const middle = new Color(
       truly.r / dimmed(steep.x),
@@ -1039,10 +1025,10 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       toward: mold === null || mate === null ? null : mate.body.id,
       ...surfaced,
       warm: () => false,
-      measure(on) {
+      measure(on, passing) {
         measured = on;
         if (on && mold !== null && mate !== null && !mold.geometry.hasAttribute("uneven")) {
-          const face = faceOf(body, mate, passingOf(body, mate.body));
+          const face = faceOf(body, mate, passing);
           const shares = sentBy(mold.geometry, mold.mean, face);
           mold.geometry.setAttribute("uneven", unevenOf(shares, body.physics.heat));
         }
@@ -1085,6 +1071,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         plumes.material.dispose();
         flare.material.dispose();
         falls?.geometry.dispose();
+        falls?.material.dispose();
       },
     };
   };

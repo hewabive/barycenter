@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Body, GRAVITY, SUN_MASS, SUN_RADIUS, YEAR } from "@barycenter/nature";
+import { GRAVITY, SUN_MASS, SUN_RADIUS, YEAR } from "@barycenter/nature";
 import { whirlOf } from "../src/passing.ts";
 import { flecksOf, pastOf, RING_ROOM, stirOf, swirlsOf, weaveOf } from "../src/swirls.ts";
 
@@ -64,7 +64,7 @@ test("streaks are five scale heights long in thick and thin disks and close roun
 });
 
 test("streaks fade where they turn faster than frames follow, and stay while time stands", () => {
-  const stir = stirOf(ledges, { physics: gainer } as Body);
+  const stir = stirOf(ledges, gainer.mass);
   const [still, fast] = [0, 86400].map((gone) => {
     const rings = new Float32Array(4 * RING_ROOM);
     stir.tell(1e9, gone, rings);

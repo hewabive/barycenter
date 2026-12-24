@@ -1,4 +1,4 @@
-import { type Body, createRandom, type Fall, type Field } from "@barycenter/nature";
+import type { Body, Fall, Field } from "@barycenter/nature";
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -66,9 +66,7 @@ export function createFunnels(star: Body, fall: Fall, field: Field, hole: number
   if (hole < HELD_OFF || star.day <= 0) {
     return null;
   }
-  const random = createRandom(star.seed + 389);
-  random.next();
-  const { lean, toward } = leaningOf(star, field.tilt);
+  const { lean, toward, random } = leaningOf(star, field.tilt);
   const north = fallPath(hole, lean, toward);
   const south = north.map((point) => point.clone().negate());
   const flow = { value: 0 };

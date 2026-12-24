@@ -1,4 +1,4 @@
-import { type Body, LUMENS, type Physics, YEAR } from "@barycenter/nature";
+import { type Body, type Physics, YEAR } from "@barycenter/nature";
 import {
   AdditiveBlending,
   BackSide,
@@ -7,12 +7,11 @@ import {
   ShaderMaterial,
   Vector3,
 } from "three";
-import { NEBULA_FRAGMENT, NEBULA_ROOM, NEBULA_VERTEX } from "./shaders.ts";
-import { lineLight } from "./spectra.ts";
+import { NEBULA_FRAGMENT, NEBULA_ROOM, PLAIN_VERTEX } from "./shaders.ts";
+import { keepEye } from "./sight.ts";
+import { BOLTZMANN, LIGHT_SPEED, lineLight } from "./spectra.ts";
 
 const PLANCK = 6.62607015e-34;
-const BOLTZMANN = 1.380649e-23;
-const LIGHT_SPEED = 299792458;
 const VOLT = 1.602176634e-19;
 const HYDROGEN = 1.6735e-27;
 
@@ -140,18 +139,7 @@ export function nebulaOf({ shell, physics }: Pick<Body, "shell" | "physics">): N
   };
 }
 
-export function lumaAcross({ reach, layers }: Nebula, off: number): number {
-  const half = (out: number) => Math.sqrt(Math.max(0, out * out - off * off));
-  return layers.reduce((sum, { out, sent }, at) => {
-    const before = at === 0 ? 0 : half(layers[at - 1].out);
-    const luma = 0.2126 * sent[0] + 0.7152 * sent[1] + 0.0722 * sent[2];
-    return sum + 2 * reach * luma * (half(out) - before);
-  }, 0);
-}
-
-export const candelasOf = (light: number): number => LUMENS * light;
-
-export function createNebula(body: Body) {
+export function createNebula(body: Body): Mesh | null {
   const nebula = nebulaOf(body);
   if (nebula === null || body.shell === null) {
     return null;
@@ -159,17 +147,18 @@ export function createNebula(body: Body) {
   const { reach, layers } = nebula;
   const kept = layers.slice(0, NEBULA_ROOM);
   const outs = Array.from({ length: NEBULA_ROOM }, (_, at) => kept[Math.min(at, kept.length - 1)]);
+  const eye = new Vector3();
   const mesh = new Mesh(
     new IcosahedronGeometry(1.03, 8),
     new ShaderMaterial({
-      vertexShader: NEBULA_VERTEX,
+      vertexShader: PLAIN_VERTEX,
       fragmentShader: NEBULA_FRAGMENT,
       blending: AdditiveBlending,
       premultipliedAlpha: true,
       depthWrite: false,
       side: BackSide,
       uniforms: {
-        eye: { value: new Vector3() },
+        eye: { value: eye },
         outs: { value: outs.map(({ out }) => out) },
         sent: {
           value: outs.map(({ sent }) => new Vector3(...sent.map((part) => part * reach))),
@@ -179,16 +168,6 @@ export function createNebula(body: Body) {
   );
   mesh.scale.setScalar(body.shell.radius);
   mesh.frustumCulled = false;
-  mesh.onBeforeRender = (_renderer, _scene, camera) => {
-    const { eye } = (mesh.material as ShaderMaterial).uniforms;
-    mesh.worldToLocal(eye.value.setFromMatrixPosition(camera.matrixWorld));
-  };
-  return {
-    mesh,
-    nebula,
-    dispose() {
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-    },
-  };
+  keepEye(mesh, eye);
+  return mesh;
 }

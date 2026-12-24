@@ -98,13 +98,13 @@ import {
 import { createGrader, GRADES, type Grader } from "./grade.ts";
 import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts";
-import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
+import { balanced, fogOf, glowOf, holeOf, lightOf, shiningOf } from "./looks.ts";
 import { createIris, GLARE_SHARES } from "./meter.ts";
 import { createNebula } from "./nebula.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { createCamera, PER_TURN, slopeOf } from "./optics.ts";
 import { HEM, ORBIT, SKY } from "./palette.ts";
-import { passingIn } from "./passing.ts";
+import { type Passing, passingOf } from "./passing.ts";
 import {
   LAMP_ROOM,
   LENS_ROOM,
@@ -118,7 +118,8 @@ import {
   SPECK_VERTEX,
 } from "./shaders.ts";
 import { openFar } from "./sight.ts";
-import { createWhirls } from "./whirls.ts";
+import { lumaOf } from "./spectra.ts";
+import { createWhirls, type Whirls } from "./whirls.ts";
 
 export interface Probe {
   id: number;
@@ -245,6 +246,7 @@ const HAZE_BEHIND = -0.5;
 const MIST_LAYER = 1;
 const COCOON_LAYER = 2;
 const BELT_ORDER = 0.3;
+const WHIRL_ORDER = 0.3;
 const SWARM_HELD = [-4.5, -3.5];
 const SWARM_LEAN = 0.3;
 const SWARM_SHINE = 0.8;
@@ -432,7 +434,7 @@ export function createSpace(
     }
     const child = taker.body.parent === giver.body.id ? taker.body.id : giver.body.id;
     const head = child === taker.body.id ? giver.body.id : taker.body.id;
-    return [{ ...gush, giver, taker, sweep: sweepOf(head, child) }];
+    return [{ ...gush, giver, taker, sweep: sweepOf(head, child), whirls: null as Whirls | null }];
   });
   for (const gush of gushes) {
     for (const mesh of gush.meshes) {
@@ -440,33 +442,10 @@ export function createSpace(
       world.add(mesh);
     }
   }
-  const whirls = real
-    ? passingIn(system).map(({ giver, taker, passing }) => ({
-        ...createWhirls(giver, taker, passing),
-        giver: looks[giver.id],
-        taker: looks[taker.id],
-      }))
-    : [];
-  for (const { group } of whirls) {
-    group.renderOrder = BELT_ORDER;
-    group.visible = false;
-    world.add(group);
-  }
   const husks = looks.flatMap((owner) => {
     const husk = createHusk(owner.body);
     return husk === null ? [] : [{ ...husk, owner }];
   });
-  const nebulae = real
-    ? looks.flatMap((owner) => {
-        const nebula = createNebula(owner.body);
-        return nebula === null ? [] : [{ ...nebula, owner }];
-      })
-    : [];
-  for (const { mesh } of nebulae) {
-    mesh.renderOrder = -1;
-    mesh.visible = false;
-    world.add(mesh);
-  }
   for (const husk of husks) {
     husk.mesh.renderOrder = BELT_ORDER;
     world.add(husk.mesh);
@@ -599,11 +578,8 @@ export function createSpace(
     });
   });
   type Sheet = (typeof sheets)[number];
-  const sentFrom = ({ body }: Look) => {
-    const { physics, radius } = body;
-    const shining = shiningOf(physics);
-    return balanced(lightOf(shining)).multiplyScalar((seenGlow(shining) * radius ** 2) / Math.PI);
-  };
+  const sentFrom = ({ body }: Look) =>
+    glowOf(shiningOf(body.physics)).multiplyScalar(body.radius ** 2);
   const layered = ({ owner, about, layers, ridges, lit }: Sheet, least?: number) => {
     const { radius } = owner.body.physics;
     const shining = shiningOf(owner.body.physics);
@@ -718,6 +694,12 @@ export function createSpace(
     });
   });
   type Drift = (typeof hazes)[number];
+  interface Veil {
+    mesh: Object3D;
+    eye: Vector3;
+    reach: number;
+    passing(from: Vector3, to: Vector3): number;
+  }
   interface Dust {
     drifts: Drift[];
     films: Film[];
@@ -920,6 +902,7 @@ export function createSpace(
   ];
   let veiled = Math.max(
     0,
+    ...beams.map(({ reach }) => reach),
     ...hazes.map((haze) => span(haze.owner.body.id) + haze.reach),
     cradle === null ? 0 : span(cradle.own.owner.body.id) + cradle.reach,
   );
@@ -1029,6 +1012,47 @@ export function createSpace(
   let heaven: Points[] = [];
   let galaxy: Mesh | null = null;
   const measuring: ShaderMaterial[] = [];
+  const nebulae: { mesh: Mesh; owner: Look }[] = [];
+  const passings = new Map<Look, Passing>();
+  const swirling: Whirls[] = [];
+  const plainParts: Object3D[] = [
+    ...marks,
+    ...undrawn.flatMap(([, parts]) => parts),
+    ...gushes.flatMap(({ meshes }) => meshes),
+    ...husks.map(({ mesh }) => mesh),
+    ...[...hazes, ...strays].flatMap(({ jet, funnels }) =>
+      [jet?.mesh, funnels?.group].filter((part) => part !== undefined),
+    ),
+    ...crossings.map(({ crossing }) => crossing.mesh).filter(({ visible }) => visible),
+    ...(veils === null ? [] : [veils.ahead.mesh, veils.behind.mesh]),
+    dust,
+  ];
+  const filmedParts: Object3D[] = [
+    ...crossings.flatMap(({ bridge }) => (bridge === null ? [] : [bridge.mesh])),
+    points,
+  ];
+  const fillGas = () => {
+    for (const gush of gushes) {
+      const passing = passingOf(gush.giver.body, gush.taker.body);
+      if (passing !== null) {
+        gush.whirls = createWhirls(gush.giver.body, gush.taker.body, passing);
+        gush.whirls.mesh.renderOrder = WHIRL_ORDER;
+        world.add(gush.whirls.mesh);
+        passings.set(gush.giver, passing);
+        swirling.push(gush.whirls);
+        filmedParts.push(gush.whirls.mesh);
+      }
+    }
+    for (const owner of looks) {
+      const mesh = createNebula(owner.body);
+      if (mesh !== null) {
+        mesh.renderOrder = -1;
+        world.add(mesh);
+        nebulae.push({ mesh, owner });
+        filmedParts.push(mesh);
+      }
+    }
+  };
   const see = (asked: Gaze) => {
     const next = shownBy(asked, measurable);
     const { measured } = next;
@@ -1059,6 +1083,7 @@ export function createSpace(
           return film;
         });
         filmed = { drifts, films };
+        fillGas();
         const { seed } = system.bodies[0];
         const { scale } = moteMaterial.uniforms;
         heaven = createHeaven(seed, lenses, holes.length, exposure, scale as { value: number });
@@ -1080,42 +1105,20 @@ export function createSpace(
         material.needsUpdate = true;
       }
       for (const look of looks) {
-        look.measure(measured);
+        look.measure(measured, passings.get(look) ?? null);
       }
-      for (const part of [...marks, ...undrawn.flatMap(([, parts]) => parts)]) {
+      for (const part of plainParts) {
         part.visible = !measured;
       }
-      for (const { group } of whirls) {
-        group.visible = measured;
-      }
-      for (const mesh of [
-        ...nebulae.map((nebula) => nebula.mesh),
-        ...crossings.flatMap(({ bridge }) => (bridge === null ? [] : [bridge.mesh])),
-      ]) {
-        mesh.visible = measured;
+      for (const part of filmedParts) {
+        part.visible = measured;
       }
       for (const { mesh } of beams) {
         mesh.visible = false;
       }
-      for (const mesh of [
-        ...gushes.flatMap(({ meshes }) => meshes),
-        ...husks.map((husk) => husk.mesh),
-        ...[...hazes, ...strays].flatMap(({ jet, funnels }) =>
-          [jet?.mesh, funnels?.group].filter((part) => part !== undefined),
-        ),
-        ...crossings.map(({ crossing }) => crossing.mesh),
-      ]) {
-        mesh.visible = !measured;
-      }
       showDust(spread, false);
       spread = measured ? filmed : plain;
       showDust(spread, true);
-      if (veils !== null) {
-        veils.ahead.mesh.visible = !measured;
-        veils.behind.mesh.visible = !measured;
-      }
-      dust.visible = !measured;
-      points.visible = measured;
       scene.background = new Color(measured ? 0x000000 : SKY);
       tinge();
       if (opened !== null) {
@@ -1398,37 +1401,29 @@ export function createSpace(
     });
   };
 
-  const veilsTo = (place: Vector3, ball: number) => {
+  const gasNow = () => (gaze.measured ? swirling : []);
+  const veilsNow = (): Veil[] => [...spread.drifts, ...gasNow()];
+  const veilsTo = (place: Vector3, ball: number, all: Veil[]) => {
     sightline.set(camera.position, place);
-    return spread.drifts.flatMap((haze) => {
-      seat.setFromMatrixPosition(haze.mesh.matrixWorld);
+    return all.flatMap((veil) => {
+      seat.setFromMatrixPosition(veil.mesh.matrixWorld);
       const off = sightline.closestPointToPoint(seat, true, beside).distanceTo(seat);
-      if (off > haze.reach + ball) {
+      if (off > veil.reach + ball) {
         return [];
       }
-      const into = haze.mesh.matrixWorld.clone().invert();
+      const into = veil.mesh.matrixWorld.clone().invert();
       return [
         {
-          mesh: haze.mesh,
-          through: (at: Vector3) => haze.passing(seat.copy(at).applyMatrix4(into), haze.eye),
+          mesh: veil.mesh,
+          through: (at: Vector3) => veil.passing(seat.copy(at).applyMatrix4(into), veil.eye),
         },
       ];
     });
   };
-  const gasThrough = (place: Vector3): number =>
-    gaze.measured
-      ? whirls.reduce((left, { through }) => left * through(place, camera.position), 1)
-      : 1;
-  const clearFrom = (place: Vector3): number =>
-    veilsTo(place, 0).reduce((left, { through }) => left * through(place), gasThrough(place));
+  const clearFrom = (place: Vector3, all: Veil[]): number =>
+    veilsTo(place, 0, all).reduce((left, { through }) => left * through(place), 1);
   const veilOver = (place: Vector3, ball: number) => {
-    const veils = [
-      ...veilsTo(place, ball),
-      ...(gaze.measured ? whirls : []).map(({ group, through }) => ({
-        mesh: group,
-        through: (at: Vector3) => through(at, camera.position),
-      })),
-    ];
+    const veils = veilsTo(place, ball, veilsNow());
     const [first] = veils
       .map(({ mesh, through }) => ({ mesh, seen: through(place) }))
       .sort((left, right) => left.seen - right.seen);
@@ -1560,7 +1555,7 @@ export function createSpace(
       mesh.visible = peak * exposure.value > HAZE_SHOWN || deep > HAZE_HIDES;
     }
     for (const { mesh, peak } of beams) {
-      mesh.visible = gaze.measured && peak * exposure.value > HAZE_SHOWN;
+      mesh.visible = peak * exposure.value > HAZE_SHOWN;
     }
   };
 
@@ -1592,9 +1587,8 @@ export function createSpace(
       const [from, to] = [gush.giver.frame.position, gush.taker.frame.position];
       gush.place(from, to, stanceOf(from, to, gush.sweep, stance));
       gush.turn(shown);
-      const whirl = whirls.find(({ giver }) => giver === gush.giver);
-      whirl?.place(from, to, stance, camera.position);
-      whirl?.turn(shown);
+      gush.whirls?.place(from, to, stance);
+      gush.whirls?.turn(shown);
     }
     for (const husk of [...husks, ...nebulae]) {
       husk.mesh.position.copy(husk.owner.frame.position);
@@ -1689,6 +1683,9 @@ export function createSpace(
     looks.forEach((look, index) => {
       look.frame.getWorldPosition(places[index]);
     });
+    for (const whirls of gasNow()) {
+      whirls.watch(camera.position);
+    }
     for (const [index, look] of looks.entries()) {
       const place = places[index];
       const gap = place.distanceTo(camera.position);
@@ -1998,11 +1995,7 @@ export function createSpace(
     const grounded = real && Number.isFinite(ground);
     const least = !real ? NEAR_LEAST : grounded ? GROUND_NEAR : REAL_NEAR;
     camera.near = Math.max(least, Math.min(20, (grounded ? ground : closest) * 0.25));
-    camera.far =
-      (camera.position.distanceTo(world.position) +
-        Math.max(brim, veiled, ...beams.map(({ reach }) => reach))) *
-        1.2 +
-      50;
+    camera.far = (camera.position.distanceTo(world.position) + Math.max(brim, veiled)) * 1.2 + 50;
     openFar(camera);
     vault.position.copy(camera.position);
     vault.scale.setScalar(camera.far * 0.8);
@@ -2476,9 +2469,8 @@ export function createSpace(
           .add(place),
       );
       facing.copy(camera.position).sub(place).setLength(ball).add(place);
-      const hidden = (clear: (at: Vector3) => number) =>
-        [facing, ...sides].every((at) => clear(at) < BURIED);
-      return hidden(gasThrough) ? "Gas" : hidden(clearFrom) ? "Dust" : null;
+      const hidden = (all: Veil[]) => [facing, ...sides].every((at) => clearFrom(at, all) < BURIED);
+      return hidden(gasNow()) ? "Gas" : hidden(veilsNow()) ? "Dust" : null;
     },
     missing: undrawn.filter(([, parts]) => parts.length > 0).map(([kind]) => kind),
     cut(on) {
