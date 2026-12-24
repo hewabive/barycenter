@@ -18,6 +18,7 @@ import {
 import { Vector3 } from "three";
 import { girdlesDossier, laneOf, reachOf, warmOf, weightOf } from "./beltfacts.ts";
 import { dossierOf, HELD_OUT, HELD_OUT_BODIES, LAMPS } from "./bodyfacts.ts";
+import { createCharts } from "./charts.ts";
 import {
   AGE_LEAST,
   AGE_MOST,
@@ -51,6 +52,7 @@ import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
 import { flameOf, shownOf } from "./looks.ts";
 import { css } from "./palette.ts";
 import { dayOf, hourOf, spanOf } from "./readout.ts";
+import { chroniclesOf } from "./records.ts";
 import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./roster.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
@@ -679,6 +681,8 @@ const outward = () => {
     for (const one of folds) {
       one.classList.remove("open");
     }
+  } else if (charts.close()) {
+    return;
   } else if (document.body.classList.contains("bare")) {
     bare(false);
   } else {
@@ -802,8 +806,18 @@ const reveal = (id: number) => {
   }
   enlist();
 };
-const present = (told: Dossier) => {
+const charts = createCharts();
+stage.append(charts.root);
+const present = (told: Dossier, body: Body | null) => {
   write(heading, `${told.name} · ${told.kind}`);
+  const host = body?.parent == null ? null : system.bodies[body.parent].physics;
+  const chronicles = body === null ? [] : chroniclesOf(body.physics, host, choice.run);
+  charts.show(told.name, chronicles);
+  dossier.openers.replaceChildren(
+    ...chronicles.map(({ name, plots }) =>
+      button(name, plots.map((plot) => plot.name).join(", "), () => charts.open(name)),
+    ),
+  );
   return dossier.show(told);
 };
 const show = (id: number) => {
@@ -814,7 +828,7 @@ const show = (id: number) => {
   faced = body.name;
   light(placeOf(id));
   space.outline(id, []);
-  const tell = present(dossierOf(system, body, choice.run));
+  const tell = present(dossierOf(system, body, choice.run), body);
   refresh = () => {
     const heat = heatAt(system, id, tick);
     const lamps = lampsAt(system, id, tick).slice(0, LAMPS);
@@ -839,7 +853,7 @@ const showGirdles = ({ body, girdles }: Listed) => {
     girdles.map((disk) => body.physics.disks.indexOf(disk)),
   );
   refresh = () => {};
-  present(girdlesDossier(system, { body, girdles }));
+  present(girdlesDossier(system, { body, girdles }), null);
   write(raw, JSON.stringify(girdles, null, 1));
 };
 const attend = ({ body, girdles }: Listed) => {

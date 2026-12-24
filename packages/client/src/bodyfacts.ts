@@ -148,7 +148,7 @@ const WRECKS: Record<Wreck, string> = {
   return: "the moon it had gathered, drawn back down",
   gas: "the last moon its disk of gas dragged down",
 };
-const CLIMATES: Record<Koppen, [name: string, meaning: string]> = {
+export const CLIMATES: Record<Koppen, [name: string, meaning: string]> = {
   A: ["tropical", "its coldest month at 18 °C or more"],
   BWh: ["hot desert", "next to no rain, 18 °C or more over the year"],
   BWk: ["cold desert", "next to no rain, under 18 °C over the year"],
@@ -1057,10 +1057,12 @@ function insideFacts({ body, physics, parent, family, solar, sealed }: Subject):
   ];
 }
 
-function pastFacts({ physics, sealed }: Subject): Fact[] {
+function pastFacts({ physics, solar, sealed }: Subject): Fact[] {
   const past = physics.bands === undefined ? [] : waterPast(physics.vent?.past ?? []);
   return [
-    ...(past.length === 0 ? [] : [evenly("Water in its past", ...past)]),
+    ...(past.length === 0
+      ? []
+      : [solar ? fact("Water in its past", HELD_OUT) : evenly("Water in its past", ...past)]),
     ...(physics.lost > 0
       ? [
           sealed

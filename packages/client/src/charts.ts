@@ -1,0 +1,332 @@
+import { button, el, write } from "./dom.ts";
+import { css, SHARE_TINTS, type Tinted } from "./palette.ts";
+import type { Chronicle, Plot, Run } from "./records.ts";
+import { scaleOf } from "./scales.ts";
+
+export interface Charts {
+  root: HTMLElement;
+  show(name: string, chronicles: Chronicle[]): void;
+  open(which: string): void;
+  close(): boolean;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+const LEFT = 70;
+const RIGHT = 14;
+const TALL = { line: 78, stack: 54, blocks: 18 };
+const LANE = 16;
+const HEAD = 6;
+const LETTER = 6.2;
+
+const svg = (tag: string, given: Record<string, string | number>, text = ""): SVGElement => {
+  const item = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(given)) {
+    item.setAttribute(name, String(value));
+  }
+  item.textContent = text;
+  return item;
+};
+const painted = (tint: Tinted) => css(SHARE_TINTS[tint]);
+
+const pathOf = (points: [x: number, y: number][]) => {
+  let pen = "M";
+  let path = "";
+  for (const [x, y] of points) {
+    if (Number.isFinite(y)) {
+      path += `${pen}${x.toFixed(1)} ${y.toFixed(1)}`;
+      pen = "L";
+    } else {
+      pen = "M";
+    }
+  }
+  return path;
+};
+
+const legendOf = (names: [string, Tinted][]) =>
+  el(
+    "span",
+    { class: "legend" },
+    ...names.map(([name, tint]) => {
+      const dot = el("i");
+      dot.style.backgroundColor = painted(tint);
+      return el("span", {}, dot, name);
+    }),
+  );
+
+function plotOf(plot: Plot, chronicle: Chronicle, wide: number) {
+  const { drawn } = plot;
+  const tall = TALL[drawn.kind];
+  const x = (place: number) => LEFT + place * (wide - LEFT - RIGHT);
+  const xs = chronicle.places.map(x);
+  const picture = svg("svg", { width: wide, height: tall + 2 * HEAD, class: "plot" });
+  const floor = HEAD + tall;
+  const steps = (heights: number[]) =>
+    heights.flatMap((height, at): [number, number][] => [
+      [x(chronicle.edges[at]), height],
+      [x(chronicle.edges[at + 1]), height],
+    ]);
+  const course = (heights: number[]) =>
+    chronicle.held
+      ? steps(heights)
+      : heights.map((height, at): [number, number] => [xs[at], height]);
+  const between = (upper: [number, number][], lower: [number, number][]) =>
+    `${pathOf(upper)}${pathOf(lower.reverse()).replace("M", "L")}Z`;
+  const dots: { values: number[]; y: (value: number) => number; dot: SVGElement }[] = [];
+  for (const { at } of chronicle.ticks) {
+    picture.append(svg("line", { class: "grid", x1: x(at), x2: x(at), y1: HEAD, y2: floor }));
+  }
+  if (drawn.kind === "line") {
+    const scale = scaleOf(drawn);
+    const y = (value: number) => floor - scale.at(value) * tall;
+    for (const tick of scale.ticks) {
+      picture.append(
+        svg("line", { class: "grid", x1: LEFT, x2: wide - RIGHT, y1: y(tick), y2: y(tick) }),
+        svg(
+          "text",
+          { class: "tick", x: LEFT - 6, y: y(tick) + 4 },
+          plot.unit(tick).replace(/\.0+e/, "e"),
+        ),
+      );
+    }
+    const { low, high } = drawn;
+    if (low !== undefined && high !== undefined) {
+      picture.append(
+        svg("path", {
+          class: "reach",
+          d: between(course(high.map(y)), course(low.map(y))),
+          fill: painted(drawn.runs[0].tint),
+        }),
+      );
+    }
+    for (const { values, tint } of drawn.runs) {
+      const color = painted(tint);
+      const dot = svg("circle", { class: "dot", r: 4, fill: color });
+      picture.append(
+        svg("path", {
+          class: "line",
+          d: pathOf(course(values.map(y))),
+          stroke: color,
+        }),
+      );
+      dots.push({ values, y, dot });
+    }
+  } else if (drawn.kind === "stack") {
+    const under = xs.map(() => 0);
+    const y = (part: number) => floor - Math.min(1, part) * tall;
+    for (const { values, tint } of drawn.runs) {
+      const base = [...under];
+      values.forEach((value, at) => {
+        under[at] += value;
+      });
+      picture.append(
+        svg("path", {
+          class: "layer",
+          d: between(steps(under.map(y)), steps(base.map(y))),
+          fill: painted(tint),
+        }),
+      );
+    }
+    for (const part of [0, 1]) {
+      picture.append(svg("text", { class: "tick", x: LEFT - 6, y: y(part) + 4 }, plot.unit(part)));
+    }
+  } else {
+    drawn.tints.forEach((tint, at) => {
+      if (tint !== null) {
+        const [from, to] = [at, at + 1].map((edge) => x(chronicle.edges[edge]));
+        picture.append(
+          svg("rect", {
+            class: "block",
+            x: from,
+            y: HEAD,
+            width: to - from + 0.5,
+            height: tall,
+            fill: painted(tint),
+          }),
+        );
+      }
+    });
+  }
+  const hair = svg("line", { class: "hair", y1: 0, y2: floor + HEAD });
+  picture.append(
+    ...chronicle.events.map(({ at }) =>
+      svg("line", { class: "event", x1: x(at), x2: x(at), y1: 0, y2: floor + HEAD }),
+    ),
+    hair,
+    ...dots.map(({ dot }) => dot),
+  );
+  const told = el("span", { class: "told" });
+  const names: [string, Tinted][] =
+    drawn.kind === "blocks" ? drawn.names : drawn.runs.map(({ name, tint }: Run) => [name, tint]);
+  return {
+    item: el(
+      "figure",
+      {},
+      el(
+        "figcaption",
+        {},
+        el("b", {}, plot.name),
+        names.length > 1 || drawn.kind === "blocks" ? legendOf(names) : null,
+        told,
+      ),
+      picture as unknown as HTMLElement,
+    ),
+    point: (at: number) => {
+      write(told, plot.told[at]);
+      hair.setAttribute("x1", String(xs[at]));
+      hair.setAttribute("x2", String(xs[at]));
+      for (const { values, y, dot } of dots) {
+        const height = y(values[at]);
+        dot.setAttribute("visibility", Number.isFinite(height) ? "visible" : "hidden");
+        dot.setAttribute("cx", String(xs[at]));
+        dot.setAttribute("cy", String(Number.isFinite(height) ? height : 0));
+      }
+    },
+  };
+}
+
+function laneOf({ events }: Chronicle, wide: number): SVGElement | null {
+  if (events.length === 0) {
+    return null;
+  }
+  const ends: number[] = [];
+  const placed = events.map(({ at, name }) => {
+    const x = LEFT + at * (wide - LEFT - RIGHT);
+    const long = LETTER * name.length;
+    const leftward = x + long + 6 > wide;
+    const from = leftward ? x - long - 6 : x;
+    const row = ends.findIndex((end) => end <= from);
+    const lane = row < 0 ? ends.length : row;
+    ends[lane] = leftward ? x + 4 : x + long + 12;
+    return { x, name, leftward, lane };
+  });
+  const tall = LANE * ends.length + 2;
+  const lane = svg("svg", { width: wide, height: tall, class: "plot lane" });
+  for (const { x, name, leftward, lane: row } of placed) {
+    lane.append(
+      svg("line", { class: "event", x1: x, x2: x, y1: LANE * row + 3, y2: tall }),
+      svg(
+        "text",
+        { x: leftward ? x - 5 : x + 5, y: LANE * row + 12, class: leftward ? "ends" : "" },
+        name,
+      ),
+    );
+  }
+  return lane;
+}
+
+function axisOf({ ticks, caption }: Chronicle, wide: number): SVGElement {
+  const axis = svg("svg", { width: wide, height: 34, class: "plot axis" });
+  const laid = (names: string[]) => {
+    let free = 0;
+    return ticks.flatMap(({ at }, tick) => {
+      const half = (LETTER * names[tick].length) / 2;
+      const middle = Math.min(wide - half, Math.max(half, LEFT + at * (wide - LEFT - RIGHT)));
+      if (middle - half < free) {
+        return [];
+      }
+      free = middle + half + 8;
+      return [{ middle, name: names[tick] }];
+    });
+  };
+  const whole = laid(ticks.map(({ name }) => name));
+  const shown =
+    whole.length === ticks.length ? whole : laid(ticks.map(({ name, brief }) => brief ?? name));
+  axis.append(...shown.map(({ middle, name }) => svg("text", { x: middle, y: 13 }, name)));
+  axis.append(svg("text", { class: "caption", x: (LEFT + wide - RIGHT) / 2, y: 30 }, caption));
+  return axis;
+}
+
+export function createCharts(): Charts {
+  const name = el("h2");
+  const tabs = el("div", { class: "tabs" });
+  const told = el("div", { class: "when" });
+  const plots = el("div", { class: "plots" });
+  let chronicles: Chronicle[] = [];
+  let which = "";
+  let point = (_: number) => {};
+
+  const close = () => {
+    const was = !root.hidden;
+    root.hidden = true;
+    return was;
+  };
+  const root = el(
+    "section",
+    { class: "charts" },
+    el("header", {}, name, tabs, button("✕", "Close the charts (Esc)", close)),
+    told,
+    plots,
+  );
+  root.hidden = true;
+  for (const kind of ["pointerdown", "wheel", "dblclick"]) {
+    root.addEventListener(kind, (event) => event.stopPropagation());
+  }
+
+  const draw = () => {
+    if (root.hidden) {
+      return;
+    }
+    const chronicle = chronicles.find((other) => other.name === which) ?? chronicles[0];
+    tabs.replaceChildren(
+      ...chronicles.map((other) => {
+        const tab = button(other.name, `Show it ${other.name.toLowerCase()}`, () =>
+          open(other.name),
+        );
+        tab.classList.toggle("active", other === chronicle);
+        return tab;
+      }),
+    );
+    if (chronicle === undefined) {
+      write(told, "The model keeps no record of it.");
+      plots.replaceChildren();
+      point = () => {};
+      return;
+    }
+    const wide = plots.clientWidth;
+    const drawn = chronicle.plots.map((plot) => plotOf(plot, chronicle, wide));
+    const lane = laneOf(chronicle, wide);
+    plots.replaceChildren(
+      ...(lane === null ? [] : [lane]),
+      ...drawn.map(({ item }) => item),
+      axisOf(chronicle, wide),
+    );
+    point = (at) => {
+      write(told, chronicle.told[at]);
+      for (const each of drawn) {
+        each.point(at);
+      }
+    };
+    point(chronicle.rest);
+    plots.onpointermove = (event) => {
+      const place =
+        (event.clientX - plots.getBoundingClientRect().left - LEFT) / (wide - LEFT - RIGHT);
+      const at = chronicle.edges.findLastIndex((edge) => edge <= place);
+      point(Math.min(chronicle.places.length - 1, Math.max(0, at)));
+    };
+    plots.onpointerdown = plots.onpointermove;
+    plots.onpointerleave = () => point(chronicle.rest);
+  };
+  const open = (wanted: string) => {
+    which = wanted;
+    root.hidden = false;
+    draw();
+  };
+  let wide = 0;
+  new ResizeObserver(() => {
+    if (plots.clientWidth !== wide) {
+      wide = plots.clientWidth;
+      draw();
+    }
+  }).observe(plots);
+
+  return {
+    root,
+    show(told, given) {
+      write(name, told);
+      chronicles = given;
+      draw();
+    },
+    open,
+    close,
+  };
+}

@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { solarSurvey, surveySystem } from "@barycenter/nature";
+import { type Chronicle, chroniclesOf, historyOf, latitudesOf } from "../src/records.ts";
+import { scaleOf, stepsOf } from "../src/scales.ts";
+
+const sun = solarSurvey("R0", {});
+const earth = sun.bodies.find((body) => body.name === "Earth");
+const wet = surveySystem(65, { star: null, age: null, layout: "empirical" });
+const living = wet.bodies.find((body) => body.physics.biota?.since);
+
+const whole = (chronicle: Chronicle) => {
+  const { places, edges, plots, told, events, ticks, rest } = chronicle;
+  assert.equal(edges.length, places.length + 1);
+  assert.ok(rest < places.length);
+  assert.equal(told.length, places.length);
+  for (const [at, place] of places.entries()) {
+    assert.ok(place >= -1e-9 && place <= 1 + 1e-9);
+    assert.ok(at === 0 || place >= places[at - 1]);
+    assert.ok(place >= edges[at] - 1e-9 && place <= edges[at + 1] + 1e-9);
+  }
+  for (const { at } of [...events, ...ticks]) {
+    assert.ok(at >= -1e-9 && at <= 1 + 1e-9);
+  }
+  for (const { name, told: lines, drawn } of plots) {
+    assert.equal(lines.length, places.length, name);
+    assert.doesNotMatch(lines.join(), /NaN|undefined|Infinity/, name);
+    if (drawn.kind === "stack") {
+      for (const at of places.keys()) {
+        const sum = drawn.runs.reduce((all, { values }) => all + values[at], 0);
+        assert.ok(sum < 1.001, `${name} ${sum}`);
+        assert.ok(!name.startsWith("Ground") || sum > 0.98, `${name} ${sum}`);
+      }
+    }
+  }
+};
+
+test("the history of a world and its bands by latitude are whole records", () => {
+  assert.ok(living);
+  const history = historyOf(living.physics, null);
+  const latitudes = latitudesOf(living.physics);
+  assert.ok(history && latitudes);
+  whole(history);
+  whole(latitudes);
+  assert.ok(history.held && !latitudes.held);
+  assert.match(history.told[history.rest], /^now, at /);
+  assert.ok(history.events.some(({ name }) => name.startsWith("life began")));
+  assert.equal(latitudes.told[0], "85 to 90° south");
+});
+
+test("dry and frozen worlds have whole records too", () => {
+  const frozen = surveySystem(16, { star: null, age: null, layout: "empirical" });
+  const chronicles = [...frozen.bodies, ...sun.bodies].flatMap(({ physics }) =>
+    chroniclesOf(physics, null, null),
+  );
+  assert.ok(chronicles.length > 5);
+  chronicles.forEach(whole);
+});
+
+test("the past of the Solar System is held out and its latitudes are shown", () => {
+  assert.ok(earth);
+  assert.deepEqual(
+    chroniclesOf(earth.physics, null, "R0").map(({ name }) => name),
+    ["By latitude"],
+  );
+});
+
+test("a scale takes round steps, and one of tens stays close about its values", () => {
+  assert.deepEqual(stepsOf(0, 310), [0, 100, 200, 300]);
+  const runs = [{ name: "", tint: "D" as const, values: [1300, 300, 299, 298, 297, 296] }];
+  const even = scaleOf({ kind: "line", scale: "even", runs });
+  assert.ok(even.low === 0 && even.high > 1300);
+  const tenfold = scaleOf({ kind: "line", scale: "tenfold", runs });
+  assert.deepEqual([tenfold.low, tenfold.high, tenfold.ticks], [200, 2000, [200, 500, 1000, 2000]]);
+  const wide = [{ name: "", tint: "D" as const, values: [3e-3, 40, 0, Number.NaN, 7e5] }];
+  assert.deepEqual(
+    scaleOf({ kind: "line", scale: "tenfold", runs: wide }).ticks,
+    [1e-2, 1, 1e2, 1e4, 1e6],
+  );
+});
