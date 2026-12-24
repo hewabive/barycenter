@@ -37,7 +37,7 @@ const svg = (tag: string, given: Record<string, string | number>, text = ""): SV
   item.textContent = text;
   return item;
 };
-const painted = (tint: Tinted) => css(SHARE_TINTS[tint]);
+const painted = (tint: Tinted | number) => css(typeof tint === "number" ? tint : SHARE_TINTS[tint]);
 
 const pathOf = (points: [x: number, y: number][]) => {
   let pen = "M";
@@ -189,7 +189,7 @@ function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number, d
         "figcaption",
         {},
         el("b", {}, plot.name),
-        names.length > 1 || drawn.kind === "blocks" ? legendOf(names) : null,
+        names.length > (drawn.kind === "blocks" ? 0 : 1) ? legendOf(names) : null,
         told,
       ),
       picture as unknown as HTMLElement,
@@ -214,16 +214,18 @@ function laneOf({ events }: Chronicle, wide: number): SVGElement | null {
     return null;
   }
   const ends: number[] = [];
-  const placed = events.map(({ at, name }) => {
-    const x = LEFT + at * (wide - LEFT - RIGHT);
-    const long = LETTER * name.length;
-    const leftward = x + long + 6 > wide;
-    const from = leftward ? x - long - 6 : x;
-    const row = ends.findIndex((end) => end <= from);
-    const lane = row < 0 ? ends.length : row;
-    ends[lane] = leftward ? x + 4 : x + long + 12;
-    return { x, name, leftward, lane };
-  });
+  const placed = events
+    .filter(({ name }) => name !== "")
+    .map(({ at, name }) => {
+      const x = LEFT + at * (wide - LEFT - RIGHT);
+      const long = LETTER * name.length;
+      const leftward = x + long + 6 > wide;
+      const from = leftward ? x - long - 6 : x;
+      const row = ends.findIndex((end) => end <= from);
+      const lane = row < 0 ? ends.length : row;
+      ends[lane] = leftward ? x + 4 : x + long + 12;
+      return { x, name, leftward, lane };
+    });
   const tall = LANE * ends.length + 2;
   const lane = svg("svg", { width: wide, height: tall, class: "plot lane" });
   for (const { x, name, leftward, lane: row } of placed) {
@@ -298,7 +300,11 @@ export function createCharts(turned: () => void): Charts {
   const chosen = () => chronicles.find((other) => other.name === which) ?? chronicles[0];
   const plotsOf = (chronicle: Chronicle) =>
     manner.docked
-      ? [chronicle.plots.find((plot) => plot.name === measure) ?? chronicle.plots[0]]
+      ? [
+          chronicle.plots.find((plot) => plot.name === measure) ??
+            chronicle.plots.find(({ drawn }) => drawn.kind !== "blocks") ??
+            chronicle.plots[0],
+        ]
       : chronicle.plots;
   const tabbed = (name: string, title: string, active: boolean, press: () => void) => {
     const tab = button(name, title, press);
@@ -342,9 +348,7 @@ export function createCharts(turned: () => void): Charts {
     );
     if (chronicle === undefined || "why" in chronicle) {
       write(told, "");
-      plots.replaceChildren(
-        el("p", { class: "note" }, chronicle?.why ?? "Only planets and moons have these charts."),
-      );
+      plots.replaceChildren(el("p", { class: "note" }, chronicle?.why ?? "Belts have no charts."));
       plots.onpointermove = plots.onpointerdown = plots.onpointerleave = null;
       plots.onpointerup = plots.onpointercancel = null;
       return;

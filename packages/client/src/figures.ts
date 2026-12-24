@@ -63,13 +63,13 @@ export const massesOf = (mass: number): string[] =>
 export const massOf = (mass: number) => massesOf(mass).join(" · ");
 export const nth = (count: number) =>
   `${count}${count % 10 === 1 && count !== 11 ? "st" : count % 10 === 2 && count !== 12 ? "nd" : count % 10 === 3 && count !== 13 ? "rd" : "th"}`;
-export const lived = (seconds: number) =>
+export const lived = (seconds: number, digits = 3) =>
   seconds >= GIGAYEAR
-    ? `${figure(seconds / GIGAYEAR)} billion years`
+    ? `${figure(seconds / GIGAYEAR, digits)} billion years`
     : seconds >= 1e6 * YEAR
-      ? `${figure(seconds / (1e6 * YEAR))} million years`
+      ? `${figure(seconds / (1e6 * YEAR), digits)} million years`
       : seconds >= 1e3 * YEAR
-        ? `${figure(seconds / (1e3 * YEAR))} thousand years`
+        ? `${figure(seconds / (1e3 * YEAR), digits)} thousand years`
         : counted(seconds / YEAR, "year");
 export const degrees = (angle: number) => `${figure((angle * 180) / Math.PI)}°`;
 export const latitude = (sine: number) => {

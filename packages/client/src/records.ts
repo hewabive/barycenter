@@ -27,7 +27,7 @@ export interface Run {
 export type Drawn =
   | { kind: "line"; runs: Run[]; low?: number[]; high?: number[]; scale: "even" | "tenfold" }
   | { kind: "stack"; runs: Run[] }
-  | { kind: "blocks"; tints: (Tinted | null)[]; names: [string, Tinted][] };
+  | { kind: "blocks"; tints: (Tinted | number | null)[]; names: [string, Tinted][] };
 
 export interface Plot {
   name: string;
@@ -42,7 +42,12 @@ export interface Mark {
   brief?: string;
 }
 
-export type Line = "tenfold" | "even";
+export type Line = "tenfold" | "even" | "stages";
+
+export interface Lines {
+  body: Line;
+  star: Line;
+}
 
 export interface Clock {
   now: number;
@@ -81,7 +86,7 @@ export interface Unkept {
   why: string;
 }
 
-const HISTORY = "Through time";
+export const HISTORY = "Through time";
 const LATITUDES = "By latitude";
 const STEPS_LEAST = 4;
 const LAST = "last impact";
@@ -120,7 +125,7 @@ const toldParts = (runs: Run[], at: number): string =>
     .map(({ name, value }) => `${name} ${share(value)}`)
     .join(", ") || "none";
 
-const briefly = (time: number) => {
+const briefly = (time: number, digits: number) => {
   const years = Math.round(time / YEAR);
   const [size, letter] = [
     [1e9, "B"],
@@ -128,7 +133,7 @@ const briefly = (time: number) => {
     [1e3, "k"],
     [1, ""],
   ].find(([size]) => years >= Number(size)) ?? [1, ""];
-  return `${years / Number(size)}${letter}`;
+  return `${figure(years / Number(size), digits)}${letter}`;
 };
 
 function turningsOf(physics: Physics, host: Physics | null): Mark[] {
@@ -158,36 +163,80 @@ const decadesOf = (first: number, last: number): number[] => {
 const BIRTH = "birth";
 const TICKS_MOST = 7;
 
-const clockOf = (line: Line, first: number, now: number, last: number): Clock =>
-  line === "even"
-    ? { now, placeOf: (time) => time / last, timeAt: (place) => place * last }
-    : {
-        now,
-        placeOf: (time) => Math.log(time / first) / Math.log(last / first),
-        timeAt: (place) => first * (last / first) ** place,
-      };
+export const linesOf = (kept: string | null): Lines => {
+  const [body, star] = (kept ?? "").split("|");
+  return {
+    body: body === "even" ? "even" : "tenfold",
+    star: star === "even" || star === "tenfold" ? star : "stages",
+  };
+};
 
-const timedOf = (telling: Telling, times: number[], now: number, events: Mark[]) => {
-  const { line, later } = telling;
+const clockOf = (line: Line, now: number, bounds: number[]): Clock => {
+  const [first, last] = [bounds[0], bounds[bounds.length - 1]];
+  const count = bounds.length - 1;
+  if (line === "even") {
+    return { now, placeOf: (time) => time / last, timeAt: (place) => place * last };
+  }
+  if (line === "tenfold") {
+    return {
+      now,
+      placeOf: (time) => Math.log(time / first) / Math.log(last / first),
+      timeAt: (place) => first * (last / first) ** place,
+    };
+  }
+  return {
+    now,
+    placeOf: (time) => {
+      const at = Math.max(
+        0,
+        Math.min(
+          count - 1,
+          bounds.findLastIndex((bound) => bound <= time),
+        ),
+      );
+      return (at + (time - bounds[at]) / (bounds[at + 1] - bounds[at])) / count;
+    },
+    timeAt: (place) => {
+      const at = Math.max(0, Math.min(count - 1, Math.floor(place * count)));
+      return bounds[at] + (place * count - at) * (bounds[at + 1] - bounds[at]);
+    },
+  };
+};
+
+const CAPTIONS: Record<Line, string> = {
+  tenfold: "years since the star was born, each step tenfold",
+  even: "years since the star was born",
+  stages: "years since the star was born, all stages as wide",
+};
+
+export const timedOf = (
+  { line, gone }: { line: Line; gone: boolean },
+  times: number[],
+  now: number,
+  events: Mark[],
+  stages = [times[0], times[times.length - 1]],
+) => {
   const [first, last] = [times[0], times[times.length - 1]];
-  const clock = clockOf(line, first, now, last);
+  const bounds = stages.filter((bound, at) => at === 0 || bound > stages[at - 1]);
+  const clock = clockOf(line, now, line === "stages" ? bounds : [first, last]);
   const ticks =
     line === "even"
       ? stepsOf(0, last / YEAR, TICKS_MOST).map((years) => years * YEAR)
-      : decadesOf(first, last);
+      : line === "tenfold"
+        ? decadesOf(first, last)
+        : bounds;
+  const apart = (digits: number) => new Set(ticks.map((time) => lived(time, digits))).size;
+  const digits = [3, 4, 5, 6].find((most) => apart(most) === ticks.length) ?? 6;
   return {
     clock,
     name: HISTORY,
-    caption:
-      line === "even"
-        ? "years since its star was born"
-        : "years since its star was born, each step ten times longer",
+    caption: CAPTIONS[line],
     ticks: ticks.map((time) => ({
       at: clock.placeOf(time),
-      name: time === 0 ? BIRTH : lived(time),
-      brief: time === 0 ? "0" : briefly(time),
+      name: time === 0 ? BIRTH : lived(time, digits),
+      brief: time === 0 ? "0" : briefly(time, digits),
     })),
-    events: [...events, ...(later?.gone ? [{ at: last, name: "it is gone soon after" }] : [])]
+    events: [...events, ...(gone ? [{ at: last, name: "it is gone soon after" }] : [])]
       .filter(({ at }) => at >= first && at <= last)
       .sort((left, right) => left.at - right.at)
       .map(({ at, name }) => ({ at: clock.placeOf(at), name })),
@@ -242,7 +291,7 @@ function heatHistoryOf(physics: Physics, host: Physics | null, telling: Telling)
     ({ steamed }, at) => steamed === undefined && pulls[at - 1]?.steamed !== undefined,
   );
   const timed = timedOf(
-    telling,
+    { line: telling.line, gone: later?.gone === true },
     past.map(({ time }) => time),
     now,
     [
@@ -324,7 +373,7 @@ export function historyOf(
     return heatHistoryOf(physics, host, telling);
   }
   const timed = timedOf(
-    telling,
+    { line: telling.line, gone: later?.gone === true },
     past.map(({ since }) => since),
     now,
     eventsOf(physics, host, now, later),
@@ -595,9 +644,12 @@ export function latitudesOf({ rain, bands, winter }: Physics): Chronicle | null 
 const youngest = (physics: Physics, host: Physics | null) =>
   surfacesOf(physics).length > 0 || erasOf(physics, host).length > 0;
 
+export const HELD_PAST =
+  "The past of the Solar System is held out: the model is scored against these bodies, so what it makes of their past is not shown.";
+
 const unwrittenOf = (physics: Physics, host: Physics | null, run: RunName | null): string =>
   run !== null
-    ? "The past of the Solar System is held out: the model is scored against these bodies, so what it makes of their past is not shown."
+    ? HELD_PAST
     : warmthOf(physics, host) === null
       ? "The model follows the past of solid bodies alone, and this one has no ground."
       : youngest(physics, host)

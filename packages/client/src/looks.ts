@@ -413,11 +413,8 @@ export function cellsOf(physics: Physics): number {
   return SUN_CELLS / width;
 }
 
-export function flameOf(star: Body): Flame {
-  const kelvin = Math.max(
-    FLAMES[0].kelvin,
-    Math.min(FLAMES[FLAMES.length - 1].kelvin, star.physics.heat),
-  );
+function flamesAt(heat: number) {
+  const kelvin = Math.max(FLAMES[0].kelvin, Math.min(FLAMES[FLAMES.length - 1].kelvin, heat));
   const next = Math.max(
     1,
     FLAMES.findIndex((flame) => flame.kelvin >= kelvin),
@@ -425,6 +422,13 @@ export function flameOf(star: Body): Flame {
   const cool = FLAMES[next - 1];
   const hot = FLAMES[next];
   const share = (kelvin - cool.kelvin) / (hot.kelvin - cool.kelvin);
+  return { kelvin, cool, hot, share, tint: tone(cool.tint, hot.tint, share) };
+}
+
+export const flameTint = (heat: number): number => flamesAt(heat).tint;
+
+export function flameOf(star: Body): Flame {
+  const { kelvin, cool, hot, share, tint } = flamesAt(star.physics.heat);
   const mix = (from: number, to: number) => from + (to - from) * share;
   const cells = cellsOf(star.physics);
   const dense = denseOf(star.physics);
@@ -432,7 +436,7 @@ export function flameOf(star: Body): Flame {
   const coarse = Math.max(0, Math.min(COARSE_MOST, Math.log10(SUN_CELLS / cells)));
   return {
     kelvin,
-    tint: tone(cool.tint, hot.tint, share),
+    tint,
     grain: dense ? 0 : mix(cool.grain, hot.grain) * (1 + COARSE_GRAIN * coarse),
     chill: mix(cool.chill, hot.chill),
     poles: dense ? 0 : mix(cool.poles, hot.poles) * (1 - smooth(SWOLLEN[0], SWOLLEN[1], size)),

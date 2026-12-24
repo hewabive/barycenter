@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR, solarSurvey, surveySystem } from "@barycenter/nature";
-import { fatesOf } from "../src/fate.ts";
+import { fatesOf, sampledOf } from "../src/fate.ts";
+import { apartOf, type Doing, doingsOf, type Glimpse, glimpseOf, starsOf } from "../src/glimpse.ts";
 import {
   type Chronicle,
   chroniclesOf,
   historyOf,
   latitudesOf,
+  linesOf,
   type Unkept,
 } from "../src/records.ts";
 import { scaleOf, stepsOf } from "../src/scales.ts";
+import { starHistoryOf } from "../src/starlife.ts";
 
 const sun = solarSurvey("R0", {});
 const earth = sun.bodies.find((body) => body.name === "Earth");
@@ -156,4 +159,114 @@ test("the later life of a body is read once, or closed in on where it ends", () 
   assert.ok(last.found <= 5 && last.found > 5 / 1.011);
   assert.ok(fates.slice(0, -1).every(({ sure }) => !sure));
   assert.deepEqual([...fatesOf(until(2), 2, 2.01)], [{ found: null, gone: true, sure: true }]);
+});
+
+const star: Glimpse = {
+  age: 0.01 * GIGAYEAR,
+  mass: 2e30,
+  radius: 7e8,
+  glow: 3.8e26,
+  heat: 5800,
+  kind: "yellow star",
+  stage: "prime",
+};
+const doing = (kind: Doing["kind"], at: number, who: string | null): Doing => ({ kind, at, who });
+const spent: Glimpse[] = [
+  star,
+  { ...star, age: 9 * GIGAYEAR, radius: 9e8 },
+  { ...star, age: 10 * GIGAYEAR, radius: 7e10, stage: "climb", kind: "orange giant" },
+  { ...star, age: 11 * GIGAYEAR, radius: 1e7, glow: 1e24, stage: "ember", kind: "white dwarf" },
+  { ...star, age: 12 * GIGAYEAR, radius: 2e4, glow: 0, heat: 1e-8, stage: "black hole" },
+];
+
+test("a star is drawn through its stages with what it swallows", () => {
+  const life = {
+    name: "Star",
+    glimpses: spent,
+    doings: [
+      doing("swallowed", 10.1 * GIGAYEAR, "One"),
+      doing("swallowed", 10.2 * GIGAYEAR, "Two"),
+      doing("swallowed", 10.3 * GIGAYEAR, "Three"),
+      doing("shed", 11 * GIGAYEAR, null),
+      doing("gave", 11.5 * GIGAYEAR, "Mate"),
+    ],
+    gone: false,
+  };
+  const now = { ...star, age: 5 * GIGAYEAR };
+  for (const line of ["stages", "tenfold", "even"] as const) {
+    const past = starHistoryOf(life, now, line, false);
+    const all = starHistoryOf(life, now, line, true);
+    whole(past);
+    whole(all);
+    assert.equal(past.told.length, 2);
+    assert.equal(past.events.length, 1);
+    assert.equal(all.told.length, 6);
+    assert.match(all.told[all.rest], /^now, at 5 billion years/);
+    assert.ok(all.clock && Math.abs(all.clock.timeAt(all.clock.placeOf(now.age)) - now.age) < 1e9);
+    const names = all.events.map(({ name }) => name);
+    assert.deepEqual(
+      names.filter((name) => name.startsWith("swallows")),
+      ["swallows One and 2 more"],
+    );
+    assert.equal(names.filter((name) => name === "").length, 2);
+    assert.ok(names.includes("gives gas to Mate"));
+    const heat = all.plots.find(({ name }) => name === "Temperature")?.drawn;
+    assert.ok(heat?.kind === "line" && Number.isNaN(heat.runs[0].values[5]));
+  }
+});
+
+test("each stage of a star has the same width on the line of stages", () => {
+  const { ticks } = starHistoryOf(
+    { name: "Star", glimpses: spent, doings: [], gone: false },
+    star,
+    "stages",
+    true,
+  );
+  ticks.forEach(({ at }, order) => {
+    assert.ok(Math.abs(at - order / (ticks.length - 1)) < 1e-9);
+  });
+});
+
+test("what a star did is told once, by the first reading that knows it", () => {
+  const sun = wet.bodies[0];
+  const eaten = (since: number) => [{ name: "One", of: null, mass: 1e24, since }];
+  const readings = [
+    { ...sun, swallowed: eaten(1e9) },
+    { ...sun, swallowed: [...eaten(2e9), { name: "Moon", of: "One", mass: 1e20, since: 1e9 }] },
+  ];
+  assert.deepEqual(doingsOf(readings), [doing("swallowed", sun.physics.age - 1e9, "One")]);
+});
+
+test("a life is sampled closer where it moves, and to a hair at a leap", () => {
+  const read = (age: number): Glimpse => ({
+    ...star,
+    age,
+    radius: age < 40 ? 1 : 2,
+    heat: age < 40 ? 5000 : 5000 * (1 + (age - 40) / 60),
+  });
+  const run = sampledOf(read, apartOf, [1, 10, 100], 400);
+  let step = run.next();
+  while (!step.done) {
+    step = run.next();
+  }
+  const ages = step.value.map(({ age }) => age);
+  const after = ages.findIndex((age) => age >= 40);
+  assert.ok(ages[after] / ages[after - 1] - 1 < 1e-5);
+  assert.ok(ages.length < 60, `${ages.length}`);
+  step.value.slice(1).forEach(({ age, seen }, at) => {
+    const last = step.value as { age: number; seen: Glimpse }[];
+    assert.ok(age / last[at].age - 1 < 1e-5 || apartOf(last[at].seen, seen) <= 1);
+  });
+});
+
+test("the stars of a system are glimpsed as they are", () => {
+  const [sun] = starsOf(wet);
+  const { heat, radius, stage } = glimpseOf(sun.physics);
+  assert.deepEqual([heat, radius, stage], [sun.physics.heat, sun.physics.radius, "prime"]);
+});
+
+test("a line of time is kept for worlds and for stars", () => {
+  assert.deepEqual(linesOf(null), { body: "tenfold", star: "stages" });
+  assert.deepEqual(linesOf("even"), { body: "even", star: "stages" });
+  assert.deepEqual(linesOf("stages|even"), { body: "tenfold", star: "even" });
 });

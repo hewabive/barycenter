@@ -52,6 +52,7 @@ import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
 import { flameOf, shownOf } from "./looks.ts";
 import { css } from "./palette.ts";
 import { dayOf, hourOf, spanOf } from "./readout.ts";
+import { linesOf } from "./records.ts";
 import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./roster.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
@@ -62,6 +63,7 @@ const PACES = [...WARPS, 1e8];
 const FIRST_LEVEL = 4;
 const WEATHER_SPAN = 72;
 const WEATHER_MOST = 16;
+const NEAR_VIEW = 12;
 const GIRDLE_VIEW = 2.9;
 const DETAILED = 8;
 const FPS_SPAN = 0.5;
@@ -803,8 +805,8 @@ const reveal = (id: number) => {
 };
 const annals = createAnnals(
   dossier.openers,
-  keptOf(TIMELINE_KEPT) === "even" ? "even" : "tenfold",
-  (line) => keep(TIMELINE_KEPT, line),
+  linesOf(keptOf(TIMELINE_KEPT)),
+  (lines) => keep(TIMELINE_KEPT, lines),
   (age) => go({ age }),
 );
 document.body.append(annals.root);
@@ -1065,9 +1067,11 @@ const build = () => {
   const kept = held === null ? null : survivor(before[held.focus], before);
   if (held !== null && kept !== null) {
     const left = before[held.focus];
+    const near = held.camera.length() < NEAR_VIEW * Math.max(kept.radius, left.radius);
     space.resume({
       focus: kept.id,
-      camera: rescaled ? held.camera.multiplyScalar(kept.radius / left.radius) : held.camera,
+      camera:
+        rescaled || near ? held.camera.multiplyScalar(kept.radius / left.radius) : held.camera,
     });
     if (kept.name !== left.name) {
       space.focus(kept.id);
