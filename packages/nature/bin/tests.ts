@@ -109,6 +109,7 @@ export const GROUPS: Group[] = [
       "solids",
       "spin",
       "stores",
+      "strains",
       "temperate",
       "transfer",
       "wind",

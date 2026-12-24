@@ -6,7 +6,6 @@ import {
   type Interior,
   interiorOf,
   type Layer,
-  loveOf,
   POROUS_UNDER,
   ROCK_DEEP_FROM,
   ROCK_GRIP,
@@ -42,6 +41,7 @@ import {
 import * as Real from "./real.ts";
 import { CRUST_DENSE, SEAFLOOR, SOAKED_DENSE, serpentinizedOf, soakedTo } from "./seabed.ts";
 import { type Beneath, passedAt } from "./steam.ts";
+import { afloatOn, WATER_DENSE } from "./strains.ts";
 import { type Damping, ICE_STIFF, PULL_FIRST, PULL_NODES, yieldOf } from "./tides.ts";
 import { GASES, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
 import { detailOf, nodesTo, ROCK_WATER_MOST } from "./water.ts";
@@ -165,13 +165,11 @@ const THAW = [
 const SHELL_TURNS = 12;
 const SHELL_CLOSE = 1e-6;
 const KNEADED_LEAST = 1e-7;
-const SHELL_STRAIN = 1.17;
 const ICE_VISCOUS = 1e14;
 const ICE_STEEP = 24;
 const SHELL_SPAN = 12;
 const SHELL_STEPS = 32;
 const PORES = 0.25;
-const PORE_WATER = 1000;
 const CORE_STIFF = 1.6e7;
 const CORE_LOSS = 0.7;
 const CORE_FIT = 0.38;
@@ -647,8 +645,7 @@ interface Mould {
   ice: Layer | null;
   under: number;
   loose: number;
-  fluid: number;
-  hard: number;
+  flexing: (roof: number) => number;
 }
 
 function mouldOf(physics: Physics, layers: Layer[]): Mould {
@@ -659,18 +656,30 @@ function mouldOf(physics: Physics, layers: Layer[]): Mould {
   const stone = layers
     .filter(({ matter }) => matter === "iron" || matter === "rock")
     .reduce((sum, layer) => sum + layer.mass, 0);
+  const face = 4 * Math.PI * Real.pow(radius, 2);
   return {
     mass,
     radius,
     cold: yieldOf({ ...physics, tide: null }),
     reach: 8 * Math.PI * MELT_CARRIED * radius,
-    face: 4 * Math.PI * Real.pow(radius, 2),
+    face,
     pull,
     ice: at < 0 ? null : layers[at],
     under,
     loose: coreOf(stone, under),
-    fluid: 1 + loveOf(physics),
-    hard: (2 * ICE_STIFF) / (pull * Real.pow(radius, 2) * ICE_DENSE),
+    flexing: at < 0 ? () => 0 : flexingOf(layers[at], under, stone, pull),
+  };
+}
+
+function flexingOf(ice: Layer, under: number, stone: number, pull: number) {
+  const { radius, mass } = ice;
+  const thick = radius - under;
+  const lid = Math.min(thick, THAW[1][0] / (ICE_DENSE * pull));
+  const afloat = afloatOn({ radius, under, stone, ice: mass }, { thick, lid });
+  const face = 4 * Math.PI * Real.pow(radius, 2);
+  return (roof: number) => {
+    const ice = Math.max(1, roof);
+    return afloat(ice).reduce((sum, each) => sum + each, 0) / (ice * face);
   };
 }
 
@@ -747,7 +756,7 @@ function tidalOf(
       if (then === null) {
         return 0;
       }
-      const { mass, radius, cold, reach, face, pull, ice, under, loose, fluid, hard } =
+      const { mass, radius, cold, reach, face, pull, ice, under, loose, flexing } =
         mouldAt(surface);
       const given = paid === null ? null : paid * mass;
       kneadedMass = mass;
@@ -764,7 +773,6 @@ function tidalOf(
         Real.pow(then.orbit, 6);
       const carried = Math.max(radiant * decayOf(time, physics.thorium), reach);
       const core = loose * Real.pow(turn, 5);
-      const strain = (SHELL_STRAIN * fluid * Real.pow(turn, 2) * radius) / pull;
       const inertia = mass * Real.pow(turn, 2) * Real.pow(then.orbit, 2);
       const room =
         given === null ? Real.pow(Math.min(then.most ?? 1, 1), 2) : Number.POSITIVE_INFINITY;
@@ -810,7 +818,7 @@ function tidalOf(
             heat,
             surface,
             below,
-            (strain / (1 + fluid * hard * roof)) * stretch,
+            work * flexing(roof) * Real.pow(stretch, 2),
             turn,
           );
           top = layer.top;
@@ -893,7 +901,7 @@ function coreOf(stone: number, under: number): number {
   }
   const wide = under / Real.cbrt(1 - PORES);
   const bulk = (4 / 3) * Math.PI * Real.pow(wide, 3);
-  const mass = stone + PORES * PORE_WATER * bulk;
+  const mass = stone + PORES * WATER_DENSE * bulk;
   const ratio = (19 * CORE_STIFF * wide) / (2 * (mass / bulk) * GRAVITY * mass);
   const real = ratio * Math.sqrt(1 - Real.pow(CORE_LOSS, 2));
   const lost = ratio * CORE_LOSS;
@@ -918,10 +926,10 @@ function conducted(
   melt: number,
   ground: number,
   below: number,
-  strain: number,
+  kneaded: number,
   turn: number,
 ): { roof: number; top: number } {
-  const most = (Real.pow(strain, 2) * turn * ICE_STIFF) / 2;
+  const most = (kneaded * ICE_STIFF) / 2;
   const offset = Real.log((ICE_VISCOUS * turn) / ICE_STIFF);
   const coolest = Math.max(ground, (melt * ICE_STEEP) / (SHELL_SPAN + ICE_STEEP));
   const step = (melt - coolest) / SHELL_STEPS;
