@@ -1,6 +1,5 @@
 import type { Body, Physics } from "@barycenter/nature";
 import {
-  AdditiveBlending,
   BackSide,
   Box3,
   BoxGeometry,
@@ -66,6 +65,8 @@ export interface Whirls {
   place(from: Vector3, to: Vector3, stance: Quaternion): void;
   watch(eye: Vector3): void;
   turn(seconds: number): void;
+  measure(on: boolean): void;
+  dispose(): void;
   passing(from: Vector3, to: Vector3): number;
 }
 
@@ -138,6 +139,7 @@ const UNSTRUCK: Landing = {
 
 function swirlIn(spun: Spun, glows: Glows) {
   const { star, apart, ledges, landing, pair, donor } = spun;
+  const unlit = new Vector4(0, 0, 0, donor.w);
   const [first, rim] = [ledges[0], ledges[ledges.length - 1]];
   const { mass, heat, radius } = star;
   const swirls = swirlsOf(ledges, mass, pair);
@@ -164,8 +166,8 @@ function swirlIn(spun: Spun, glows: Glows) {
     star: {
       value: new Vector2(warmthOf(heat), steep * Math.hypot(cells[0], 0.75 * LIFE * cells[1])),
     },
-    lamp: { value: spun.dusty ? glowOf(heat) : new Color(0, 0, 0) },
-    donor: { value: donor },
+    lamp: { value: new Color(0, 0, 0) },
+    donor: { value: unlit },
     blow: {
       value: new Vector4(warmthOf(landing.heat), landing.front, landing.long, landing.wide / apart),
     },
@@ -189,11 +191,15 @@ function swirlIn(spun: Spun, glows: Glows) {
       stir.tell(seconds, Math.abs(seconds - last), rings);
       last = seconds;
     },
+    dust(on: boolean) {
+      uniforms.lamp.value = on && spun.dusty ? glowOf(heat) : new Color(0, 0, 0);
+      uniforms.donor.value = on ? donor : unlit;
+    },
   };
 }
 
-function splashOn(taker: Body, passing: Passing, glows: Glows) {
-  const { apart, stations, landing } = passing;
+function splashOn(taker: Body, passing: Passing, core: number, glows: Glows) {
+  const { stations, landing } = passing;
   const { front, long, still, light, wide, heat } = landing;
   const { radius } = taker.physics;
   const [before, last] = stations.slice(-2);
@@ -204,7 +210,7 @@ function splashOn(taker: Body, passing: Passing, glows: Glows) {
   const upright = Math.min(Math.PI / 2, (SPLASH_ROOM * wide) / radius);
   return {
     geometry: new SphereGeometry(
-      (SPOT_LIFT * radius) / apart,
+      SPOT_LIFT * core,
       96,
       32,
       0,
@@ -219,7 +225,7 @@ function splashOn(taker: Body, passing: Passing, glows: Glows) {
         glows,
         eye: { value: new Vector3() },
         blow: { value: new Vector3(warmthOf(heat), front, long) },
-        span: { value: new Vector4(landedAt(stations), swing, wide / radius, tail) },
+        span: { value: new Vector4(landedAt(stations, core), swing, wide / radius, tail) },
       },
     },
   };
@@ -328,8 +334,8 @@ export function createAnnulus(
   }
   const { radius } = star;
   const ledges = whirlOf(star, rate, dust * radius, 0, hole * radius);
-  const hottest = Math.max(...ledges.map(({ heat }) => heat));
-  const [measured, painted] = [glowTable(), glowTable(hottest)];
+  const painted = glowTable(ledges.map(({ heat }) => heat));
+  const measured = glowTable();
   const glows = { value: painted };
   const swirl = swirlIn(
     {
@@ -354,9 +360,16 @@ export function createAnnulus(
   };
 }
 
-export function createWhirls(giver: Body, taker: Body, passing: Passing): Whirls {
+export function createWhirls(
+  giver: Body,
+  taker: Body,
+  passing: Passing,
+  drawnApart: number,
+): Whirls {
   const { apart, ledges, landing, stations, hits } = passing;
-  const glows = { value: glowTable() };
+  const painted = glowTable([...ledges, ...stations, landing].map(({ heat }) => heat));
+  const measured = glowTable();
+  const glows = { value: painted };
   const layered = { transparent: true, premultipliedAlpha: true };
   const mesh = new Group();
   const add = (geometry: BufferGeometry, material: ShaderMaterial) => {
@@ -371,13 +384,12 @@ export function createWhirls(giver: Body, taker: Body, passing: Passing): Whirls
     disk.position.set(1, 0, 0);
     mesh.add(disk);
   } else {
-    const { geometry, material } = splashOn(taker, passing, glows);
+    const { geometry, material } = splashOn(taker, passing, taker.radius / drawnApart, glows);
     const splash = add(
       geometry,
       new ShaderMaterial({
         ...material,
         ...layered,
-        blending: AdditiveBlending,
         depthWrite: false,
       }),
     );
@@ -419,6 +431,18 @@ export function createWhirls(giver: Body, taker: Body, passing: Passing): Whirls
       stream.renderOrder = ahead || hits ? 1 : -1;
     },
     turn: (seconds) => swirl?.turn(seconds),
+    measure(on) {
+      glows.value = on ? measured : painted;
+      swirl?.dust(on);
+    },
+    dispose() {
+      mesh.traverse((part) => {
+        if (part instanceof Mesh) {
+          part.geometry.dispose();
+          part.material.dispose();
+        }
+      });
+    },
     passing: (from, to) =>
       brook.clear(from, to) * (hits ? 1 : shadeThrough(ledges, inDisk(from), inDisk(to), raised)),
   };

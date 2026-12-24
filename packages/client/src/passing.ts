@@ -286,8 +286,9 @@ export function fallTo(
   return { path: hits || met < 0 ? whole : whole.slice(0, met + 1), hits };
 }
 
-export function landedAt(stations: Pick<Station, "x" | "y">[]): number {
-  const { x, y } = stations[stations.length - 1];
+export function landedAt(stations: Pick<Station, "x" | "y">[], core = 0): number {
+  const { x, y } =
+    stations.find((one) => Math.hypot(one.x - 1, one.y) < core) ?? stations[stations.length - 1];
   return Math.atan2(y, x - 1);
 }
 

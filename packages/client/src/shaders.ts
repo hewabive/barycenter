@@ -425,6 +425,17 @@ const SENT = `
 #endif
   #include <colorspace_fragment>`;
 
+const POURED = `
+#ifdef MEASURED
+  gl_FragColor.rgb = min(exposure * gl_FragColor.rgb, vec3(${real(LIGHT_MOST)}));
+  #include <colorspace_fragment>
+#else
+  float laid = max(gl_FragColor.a, 1e-4);
+  gl_FragColor.rgb /= laid;
+  #include <colorspace_fragment>
+  gl_FragColor.rgb *= laid;
+#endif`;
+
 export const PLAIN_VERTEX = `
 varying vec3 vAt;
 
@@ -3698,44 +3709,6 @@ void main() {
 }
 `;
 
-export const WHIRL_TALL = 0.3;
-const WHIRL_STEPS = 16;
-const WHIRL_THICK = 0.1;
-const WHIRL_VEILED = 0.06;
-
-export const GUSH_VERTEX = `
-attribute vec3 ahead;
-attribute vec2 seat;
-uniform vec2 girth;
-varying vec2 vSeat;
-
-void main() {
-  vec4 placed = modelMatrix * vec4(position, 1.0);
-  vec3 along = normalize(mat3(modelMatrix) * ahead);
-  vec3 across = cross(along, normalize(cameraPosition - placed.xyz));
-  float lean = length(across);
-  float wide = length(modelMatrix[0].xyz) * (girth.x + girth.y * seat.y);
-  placed.xyz += (lean > 1e-4 ? across / lean : vec3(0.0)) * seat.x * wide;
-  vSeat = seat;
-  gl_Position = projectionMatrix * viewMatrix * placed;
-}
-`;
-
-export const GUSH_FRAGMENT = `
-uniform vec3 tint;
-uniform float flow;
-uniform float might;
-varying vec2 vSeat;
-
-void main() {
-  float edge = 1.0 - vSeat.x * vSeat.x;
-  float knots = 0.86 + 0.14 * sin(6.2831853 * (5.0 * vSeat.y - flow));
-  float ends = smoothstep(0.0, 0.02, vSeat.y) * (1.0 - smoothstep(0.78, 1.0, vSeat.y));
-  gl_FragColor = vec4(tint * might * edge * edge * knots * ends, 1.0);
-  #include <colorspace_fragment>
-}
-`;
-
 const BROOK_AHEAD = 0.002;
 
 const BLOWN = `
@@ -3993,7 +3966,7 @@ void main() {
   place = eye + (place - eye) * max(1.0, 1.001 * hollow / max(away, 1e-6));
   vec4 seen = projectionMatrix * (modelViewMatrix * vec4(place, 1.0));
   gl_FragDepth = clamp(0.5 * seen.z / seen.w + 0.5, 0.0, 1.0);
-  ${SENT}
+  ${POURED}
 }
 `;
 
@@ -4139,9 +4112,11 @@ void main() {
   gl_FragColor = vec4(lights[0] * sum.x + lights[1] * sum.y + lights[2] * sum.z + lights[3] * sum.w, 0.0);
 #ifndef MEASURED
   gl_FragColor.rgb = 1.0 - exp(-gl_FragColor.rgb);
-  gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
 #endif
 ${SENT}
+#ifndef MEASURED
+  gl_FragColor.a = dot(gl_FragColor.rgb, vec3(1.0 / 3.0));
+#endif
 }
 `;
 
@@ -4286,9 +4261,11 @@ void main() {
   gl_FragColor = vec4(glowAt(limbed(warm, abs(dot(lean, ray)), cover)) * cover, cover);
   vec4 seen = projectionMatrix * (modelViewMatrix * vec4(place - ${real(BROOK_AHEAD)} * ray, 1.0));
   gl_FragDepth = clamp(0.5 * seen.z / seen.w + 0.5, 0.0, 1.0);
-  ${SENT}
+  ${POURED}
 }
 `;
+
+const SPLASH_WHOLE = 0.3;
 
 export const SPLASH_FRAGMENT = `
 uniform vec3 eye;
@@ -4309,61 +4286,11 @@ void main() {
   float warm = spread * (blow.x * exp(-0.5 * side * side) + span.w * blownAt(bend, blow.y, blow.z));
   float facing = max(dot(out3, normalize(eye - vAt)), 0.0);
   gl_FragColor = vec4(glowAt(limbed(warm, facing, 1.0)), 0.0);
-  ${SENT}
-}
-`;
-
-export const WHIRL_FRAGMENT = `
-uniform vec3 eye;
-uniform vec3 hot;
-uniform vec3 cool;
-uniform vec4 screen;
-uniform vec4 spot;
-uniform float inner;
-uniform float heart;
-uniform float turn;
-uniform float might;
-varying vec3 vAt;
-
-${ENTERED}
-
-void main() {
-  vec3 ray = normalize(vAt - eye);
-  float steep = abs(ray.y) > 1e-5 ? ray.y : 1e-5;
-  float low = (-${real(WHIRL_TALL)} - eye.y) / steep;
-  float high = (${real(WHIRL_TALL)} - eye.y) / steep;
-  float level = max(dot(ray.xz, ray.xz), 1e-9);
-  float toward = dot(eye.xz, ray.xz);
-  float inside = toward * toward - level * (dot(eye.xz, eye.xz) - 1.0);
-  float first = max(max(min(low, high), (-toward - sqrt(max(inside, 0.0))) / level), 0.0);
-  float star = entry(eye, ray, vec3(0.0), heart);
-  float last = min(length(vAt - eye), min(star, entry(eye, ray, screen.xyz, screen.w)));
-  if (inside <= 0.0 || last <= first) {
-    discard;
-  }
-  float veiled = star < 1e8 ? ${real(WHIRL_VEILED)} : 1.0;
-  float pace = (last - first) / ${real(WHIRL_STEPS)};
-  float cold = pow(inner, 0.75);
-  vec3 sum = vec3(0.0);
-  for (int index = 0; index < ${WHIRL_STEPS}; index++) {
-    vec3 at = eye + ray * (first + (float(index) + 0.5) * pace);
-    float wide = length(at.xz);
-    if (wide > inner && wide < 1.0) {
-      float thick = ${real(WHIRL_THICK)} * wide * (0.5 + 0.5 * wide);
-      float dense = exp(-at.y * at.y / (thick * thick));
-      float rim = smoothstep(inner, 1.08 * inner, wide) * (1.0 - smoothstep(0.75, 1.0, wide));
-      float warmth = pow(inner / wide, 0.75);
-      vec3 hue = mix(cool, hot, clamp((warmth - cold) / max(1.0 - cold, 1e-3), 0.0, 1.0));
-      float bend = atan(at.z, at.x);
-      float arms = 0.78 + 0.22 * sin(2.0 * bend - 7.0 * log(wide) + turn)
-        + 0.08 * sin(9.0 * bend - 23.0 * log(wide) + 2.3 * turn);
-      vec2 off = at.xz - spot.xz;
-      float glint = spot.w * exp(-dot(off, off) / 0.012);
-      sum += (hue * (0.3 + 0.7 * pow(inner / wide, 1.2)) * arms + hot * glint) * dense * rim * pace;
-    }
-  }
-  gl_FragColor = vec4(sum * might * veiled, 1.0);
-  #include <colorspace_fragment>
+#ifndef MEASURED
+  gl_FragColor.a = smoothstep(0.0, ${real(SPLASH_WHOLE)}, warm / blow.x);
+  gl_FragColor.rgb *= gl_FragColor.a;
+#endif
+  ${POURED}
 }
 `;
 

@@ -80,7 +80,7 @@ import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import type { Film } from "./dust.ts";
 import { dustAt, holeIn } from "./falls.ts";
-import { createGush, createHusk, stanceOf } from "./flows.ts";
+import { createHusk, stanceOf } from "./flows.ts";
 import { createGauge, FINEST } from "./gauge.ts";
 import {
   DARKEST,
@@ -103,7 +103,7 @@ import { createNebula } from "./nebula.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { createCamera, PER_TURN, slopeOf } from "./optics.ts";
 import { HEM, ORBIT, SKY } from "./palette.ts";
-import { type Passing, passingOf } from "./passing.ts";
+import { passingOf } from "./passing.ts";
 import {
   LAMP_ROOM,
   LENS_ROOM,
@@ -118,7 +118,7 @@ import {
 } from "./shaders.ts";
 import { openFar } from "./sight.ts";
 import { lumaOf } from "./spectra.ts";
-import { createAnnulus, createWhirls, type Whirls } from "./whirls.ts";
+import { createAnnulus, createWhirls } from "./whirls.ts";
 
 export interface Probe {
   id: number;
@@ -427,21 +427,18 @@ export function createSpace(
   };
   const gushes = looks.flatMap((giver) => {
     const taker = giver.toward === null ? undefined : looks[giver.toward];
-    const gush =
-      taker === undefined ? null : createGush(giver.body, taker.body, giver.girth, giver.tone);
-    if (gush === null || taker === undefined) {
+    const passing = taker === undefined ? null : passingOf(giver.body, taker.body);
+    if (passing === null || taker === undefined) {
       return [];
     }
-    const child = taker.body.parent === giver.body.id ? taker.body.id : giver.body.id;
-    const head = child === taker.body.id ? giver.body.id : taker.body.id;
-    return [{ ...gush, giver, taker, sweep: sweepOf(head, child), whirls: null as Whirls | null }];
+    const [child, head] =
+      taker.body.parent === giver.body.id ? [taker.body, giver.body] : [giver.body, taker.body];
+    const whirls = createWhirls(giver.body, taker.body, passing, child.orbit);
+    whirls.mesh.renderOrder = WHIRL_ORDER;
+    world.add(whirls.mesh);
+    return [{ giver, taker, passing, whirls, sweep: sweepOf(head.id, child.id) }];
   });
-  for (const gush of gushes) {
-    for (const mesh of gush.meshes) {
-      mesh.renderOrder = BELT_ORDER;
-      world.add(mesh);
-    }
-  }
+  const swirling = gushes.map(({ whirls }) => whirls);
   const husks = looks.flatMap((owner) => {
     const husk = createHusk(owner.body);
     return husk === null ? [] : [{ ...husk, owner }];
@@ -1014,12 +1011,10 @@ export function createSpace(
   let galaxy: Mesh | null = null;
   const measuring: ShaderMaterial[] = [];
   const nebulae: { mesh: Mesh; owner: Look }[] = [];
-  const passings = new Map<Look, Passing>();
-  const swirling: Whirls[] = [];
+  const passings = new Map(gushes.map(({ giver, passing }) => [giver, passing]));
   const plainParts: Object3D[] = [
     ...marks,
     ...undrawn.flatMap(([, parts]) => parts),
-    ...gushes.flatMap(({ meshes }) => meshes),
     ...husks.map(({ mesh }) => mesh),
     ...[...hazes, ...strays].flatMap(({ jet }) => (jet === null ? [] : [jet.mesh])),
     ...crossings.map(({ crossing }) => crossing.mesh).filter(({ visible }) => visible),
@@ -1031,17 +1026,6 @@ export function createSpace(
     points,
   ];
   const fillGas = () => {
-    for (const gush of gushes) {
-      const passing = passingOf(gush.giver.body, gush.taker.body);
-      if (passing !== null) {
-        gush.whirls = createWhirls(gush.giver.body, gush.taker.body, passing);
-        gush.whirls.mesh.renderOrder = WHIRL_ORDER;
-        world.add(gush.whirls.mesh);
-        passings.set(gush.giver, passing);
-        swirling.push(gush.whirls);
-        filmedParts.push(gush.whirls.mesh);
-      }
-    }
     for (const owner of looks) {
       const mesh = createNebula(owner.body);
       if (mesh !== null) {
@@ -1108,6 +1092,9 @@ export function createSpace(
       }
       for (const { annulus } of hazes) {
         annulus?.measure(measured);
+      }
+      for (const whirls of swirling) {
+        whirls.measure(measured);
       }
       for (const part of plainParts) {
         part.visible = !measured;
@@ -1403,8 +1390,7 @@ export function createSpace(
     });
   };
 
-  const gasNow = () => (gaze.measured ? swirling : []);
-  const veilsNow = (): Veil[] => [...spread.drifts, ...gasNow()];
+  const veilsNow = (): Veil[] => [...spread.drifts, ...swirling];
   const veilsTo = (place: Vector3, ball: number, all: Veil[]) => {
     sightline.set(camera.position, place);
     return all.flatMap((veil) => {
@@ -1589,12 +1575,10 @@ export function createSpace(
     for (const beam of beams) {
       beam.turn(shown);
     }
-    for (const gush of gushes) {
-      const [from, to] = [gush.giver.frame.position, gush.taker.frame.position];
-      gush.place(from, to, stanceOf(from, to, gush.sweep, stance));
-      gush.turn(shown);
-      gush.whirls?.place(from, to, stance);
-      gush.whirls?.turn(shown);
+    for (const { giver, taker, whirls, sweep } of gushes) {
+      const [from, to] = [giver.frame.position, taker.frame.position];
+      whirls.place(from, to, stanceOf(from, to, sweep, stance));
+      whirls.turn(shown);
     }
     for (const husk of [...husks, ...nebulae]) {
       husk.mesh.position.copy(husk.owner.frame.position);
@@ -1689,7 +1673,7 @@ export function createSpace(
     looks.forEach((look, index) => {
       look.frame.getWorldPosition(places[index]);
     });
-    for (const whirls of gasNow()) {
+    for (const whirls of swirling) {
       whirls.watch(camera.position);
     }
     for (const [index, look] of looks.entries()) {
@@ -2475,7 +2459,7 @@ export function createSpace(
       );
       facing.copy(camera.position).sub(place).setLength(ball).add(place);
       const hidden = (all: Veil[]) => [facing, ...sides].every((at) => clearFrom(at, all) < BURIED);
-      return hidden(gasNow()) ? "Gas" : hidden(veilsNow()) ? "Dust" : null;
+      return hidden(swirling) ? "Gas" : hidden(veilsNow()) ? "Dust" : null;
     },
     missing: undrawn.filter(([, parts]) => parts.length > 0).map(([kind]) => kind),
     cut(on) {
