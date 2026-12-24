@@ -1249,6 +1249,7 @@ function laid(world: number, plan: Plan): Laid {
       pitch: null,
       berth: site.orbit,
       seed,
+      ...(lot.planted === undefined ? {} : { planted: lot.planted }),
     };
     draft.trace = (time) => {
       const fate = course(time);
@@ -1834,6 +1835,7 @@ function laid(world: number, plan: Plan): Laid {
         seed,
         ...(placed.own === undefined ? {} : { own: placed.own }),
         ...(widths.length === 0 ? {} : { widths }),
+        ...(lot.planted === undefined ? {} : { planted: lot.planted }),
       };
       const listed = done * (airborne ? Real.cbrt(BORN_SHARE) : BORN_SHARE);
       const engulfs = (time: number) => {
@@ -3808,7 +3810,10 @@ function laid(world: number, plan: Plan): Laid {
         ? {
             biota: trimmedLineage(
               lineageOf(
-                { origin: lifeSeedOf(physics.vigor) },
+                {
+                  origin: lifeSeedOf(physics.vigor),
+                  ...(draft.planted === undefined ? {} : { planted: draft.planted }),
+                },
                 kept,
                 kept[kept.length - 1].since,
                 blows,

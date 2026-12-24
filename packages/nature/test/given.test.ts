@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import type { GivenMoon } from "../src/drafts.ts";
 import { describedOf, type GivenSystem, LAID_FROM, sketchSystem } from "../src/index.ts";
+import { woundOf } from "../src/life.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -15,6 +16,7 @@ import {
 import { madeOf } from "../src/probe.ts";
 import { orbitThen, spinFor } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
+import type { Planted } from "../src/types.ts";
 import { sketched } from "./systems.ts";
 
 const AGE = 4.5 * GIGAYEAR;
@@ -299,6 +301,27 @@ test("a planet turns alone until its heaviest moon is born late, and gives it it
   );
   assert.ok(turns[2] < alone.day && turns[2] > 8 * HOUR, `${turns[2]} ${alone.day}`);
   assert.ok(turnOf(1.01 * late) > 1.2 * turns[2] && day > 2 * alone.day, `${day} ${alone.day}`);
+});
+
+test("a planet told when life is planted keeps that life once strikes have hurt it, and one told never has none", () => {
+  const mass = EARTH_MASS;
+  const since = 1.5 * GIGAYEAR;
+  const make = { kept: 7e-4, iron: 0.325, redox: 3.5, vigor: 0.7 };
+  const laid = (planted: Planted) => {
+    const told = { ...madeOf(mass, make), free: DAY, planted };
+    const zones = [{ planets: [{ orbit: ASTRONOMICAL_UNIT, mass, tilt: 0.4, told, moons: [] }] }];
+    const layout = { star: { mass: SUN_MASS, vigor: 0.5, luck: 0.5 }, cloud: cloudOf(1), zones };
+    return sketchSystem(1, { star: null, age: AGE, layout }).bodies[1].physics;
+  };
+  const never = Number.POSITIVE_INFINITY;
+  const { biota, vent, radius } = laid({ since, oxygenic: 2 * since });
+  assert.ok(
+    vent?.past.some((step) => woundOf(step, radius) !== null),
+    "no strike hurts it",
+  );
+  assert.deepEqual([biota?.since, biota?.oxygenic, biota?.origins], [since, 2 * since, 1]);
+  const lifeless = laid({ since: never, oxygenic: never }).biota;
+  assert.deepEqual([lifeless?.since, lifeless?.origins], [null, 0]);
 });
 
 test("what a given system does not tell is drawn by the seed", () => {

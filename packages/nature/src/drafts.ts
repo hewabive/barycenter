@@ -14,7 +14,7 @@ import type { Past } from "./sites.ts";
 import type { Braking } from "./spin.ts";
 import type { Swept } from "./swings.ts";
 import type { Fate, Rider, Sprung } from "./tides.ts";
-import type { Bend, Disk, Physics, Plane, Pull, Vector } from "./types.ts";
+import type { Bend, Disk, Physics, Plane, Planted, Pull, Vector } from "./types.ts";
 import type { Course } from "./water.ts";
 
 export interface Beat {
@@ -85,6 +85,7 @@ export interface Draft {
   pulls?: (age: number) => Pull[];
   path?: Path;
   lost?: Lost;
+  planted?: Planted;
 }
 
 export interface Width {
