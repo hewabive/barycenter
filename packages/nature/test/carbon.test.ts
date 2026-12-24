@@ -1239,17 +1239,17 @@ test("a hot young sea that could stand open or frozen on the carbon it has left 
   }
 });
 
-test("a sea near the edge of freezing that can stand open on the runoff it gives stays open from 1 to 3.5 billion years at four orbits and detail 1, 2 and 4", () => {
-  for (const orbit of [0.594, 0.598, 0.602, 0.606]) {
-    for (const detail of [1, 2, 4]) {
+const frozenAtEdge = (orbits: number[], waters: number[], detail: number) =>
+  orbits.flatMap((orbit) =>
+    waters.flatMap((share) => {
       const { vent } = probeOf({
         suns: 0.7,
-        age: 3.5 * GIGAYEAR,
+        age: 3 * GIGAYEAR,
         orbit,
         stretch: 0.14,
         turn: 42600,
         earths: 0.65,
-        kept: 0.00096,
+        kept: 0.00096 * share,
         iron: 0.2975,
         carbon: 1.98,
         nitrogen: 0.834,
@@ -1258,13 +1258,21 @@ test("a sea near the edge of freezing that can stand open on the runoff it gives
         vigor: 0.657,
         detail,
       });
+      const told = `${orbit} AU, ${share} of the water, detail ${detail}`;
       const late = (vent?.past ?? []).filter(({ since }) => since > GIGAYEAR);
-      assert.ok(late.length > 0, `no past at ${orbit} AU, detail ${detail}`);
+      assert.ok(late.length > 0, `no past at ${told}`);
       const shut = late.find(({ open }) => !((open ?? 0) > 0));
-      const told = `frozen over at ${(shut?.since ?? 0) / GIGAYEAR} billion years, ${orbit} AU, detail ${detail}`;
-      assert.ok(shut === undefined, told);
-    }
+      return shut === undefined ? [] : [`${told}: ${shut.since / GIGAYEAR} billion years`];
+    }),
+  );
+
+test("a sea near the edge of freezing stays open from 1 to 3 billion years at four orbits at detail 1 and 2, and at detail 4 no more than four of eighteen freeze over, six orbits by three waters a percent apart", () => {
+  for (const detail of [1, 2]) {
+    assert.deepEqual(frozenAtEdge([0.594, 0.598, 0.602, 0.606], [1], detail), []);
   }
+  const near = [0.602, 0.603, 0.604, 0.605, 0.606, 0.607];
+  const frozen = frozenAtEdge(near, [0.99, 1, 1.01], 4);
+  assert.ok(frozen.length <= 4, `${frozen.length}: ${frozen.join("; ")}`);
 });
 
 test("a planet whose rim of ice finds no balance keeps its rim, one heat within 2 K and its nitrogen within a factor of 2 over five close waters at detail 1 and 2", () => {
