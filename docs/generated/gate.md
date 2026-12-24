@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` e82e5b088ed3440b and `packages/nature/gate/rows.ts` d9d1a216b4d2f941, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 36fbbfa0e5134809 and `packages/nature/gate/rows.ts` d9d1a216b4d2f941, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -160,11 +160,11 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Vivem | steam world | 1748 | 12300 | 0.243 | 0.00435 | 3770 | 8510 | 0 | 0 | 0 |  |
 | Elves | ocean world | 378.9 | 15.6 | 3.11 | 10.9 | 0.000411 | 1.57 | 1 | 0 | 0 |  |
 | Hashal | oxygen world | 2261 | 163000 | 16.5 | 1500 | 105000 | 57200 | 0 | 0 | 0 |  |
-| Rimith | eyeball world | 233.5 | 1.49 | 0.923 | 0.564 | 0.000314 | 0.000868 | 0.12 | 0.88 | 0 |  |
+| Rimith | eyeball world | 238.9 | 1.49 | 0.923 | 0.564 | 0.00331 | 0.00124 | 0.152 | 0.848 | 0 |  |
 | Nomir | snowball world | 122.5 | 2.11 | 2.11 | 0 | 0 | 0 | 0 | 1 | 0.00378 |  |
-| Hadoon | snowball world | 176.9 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| Hadoon | snowball world | 202.6 | 0.0000159 | 0 | 0 | 0 | 0.0000159 | 0 | 1 | 0 |  |
 | Suis | snowball world | 245.2 | 2 | 0.00152 | 2 | 0 | 0.00159 | 0 | 1 | 0.000392 |  |
-| Arras | snowball world | 184.2 | 0.0000158 | 0 | 0 | 0 | 0.0000158 | 0 | 1 | 0 |  |
+| Arras | snowball world | 199.3 | 0.0000373 | 0 | 0 | 0 | 0.0000373 | 0 | 1 | 0 |  |
 
 ## made
 
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 1d5fd89b3dcb2e4709b928925732bdaf319106fce7fb4c949d92d14dd5a5430d |
-| with ages and stars | 6836790e879930318df049e319b435ee3d87370576cab1403a338e66ec070407 |
+| sketches | 23cbcdae2388f5d9d1adf404ad6a20d74009789f0047b93f06b94127e62acb82 |
+| with ages and stars | 89a103e98e6bb2c597d26be2a5d34faf8f155f7972e864954fdbbcd3952e6f39 |
 | solar runs | b46fcb45861b96d0b19cdba5c350057a7c919f7686b130ffca318033d3ec3426 |
