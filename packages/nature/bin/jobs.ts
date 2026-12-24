@@ -684,7 +684,7 @@ if (import.meta.main) {
     const asked = process.env.ONLY ?? "";
     const message = process.env.MESSAGE ?? "";
     const only = asked === "" ? onlyOf(message) : asked;
-    plan(kindsOf(only), only === "" ? leftOf(message) : new Set());
+    plan(kindsOf(only), asked === "" ? leftOf(message) : new Set());
   } else if (
     values.run !== undefined &&
     stage !== undefined &&

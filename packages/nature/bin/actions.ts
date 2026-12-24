@@ -23,6 +23,7 @@ import {
   costsAfter,
   costsNow,
   costsText,
+  examplesStale,
   fileCostsOf,
   type Job,
   type Kind,
@@ -140,6 +141,7 @@ const { values } = parseArgs({
   options: {
     name: { type: "string" },
     only: { type: "string", default: "" },
+    stale: { type: "boolean", default: false },
     write: { type: "boolean", default: false },
     accept: { type: "string" },
     out: { type: "string" },
@@ -675,10 +677,12 @@ function spentOf(results: (Result | null)[], jobs: string, groups: Cut[]): Map<s
   );
 }
 
-const kinds: Kind[] = kindsOf(values.only);
+const kinds: Kind[] = kindsOf(values.only).filter(
+  (kind) => kind !== "examples" || !values.stale || examplesStale(),
+);
 const only = values.only.trim() === "" ? "" : kinds.join(", ");
 const accepting = namesOf(values.accept, kinds);
-const left = only === "" ? await leftNow(kinds, values.accept !== undefined) : [];
+const left = only === "" || values.stale ? await leftNow(kinds, values.accept !== undefined) : [];
 const costs = costsNow();
 const planned = planOf(kinds, new Set(left.map(({ name }) => name)), costs);
 const leftLines = [
