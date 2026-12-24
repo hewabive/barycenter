@@ -310,6 +310,8 @@ const VOLATILE = 1e-2;
 const STEADY = 1e-3;
 const RIME_ROUNDS = 4;
 const RISE_ROUNDS = 32;
+const RISE_STRIDES = 128;
+const RIPPLE = 0.04;
 const RISE_CLOSED = 1e-5;
 const RIME_CLOSE = 0.02;
 const WET_BRIGHT: Partial<Record<Gas, number>> = { methane: OPEN_SEA };
@@ -3481,6 +3483,16 @@ function apartIn(before: Rime | null, after: Rime | null): boolean {
   );
 }
 
+function movedIn(before: Frost, after: Frost): boolean {
+  const apart = (one: number[], other: number[]) =>
+    one.some((share, band) => Math.abs(share - other[band]) > RIME_CLOSE);
+  return (
+    apart(before.sea, after.sea) ||
+    apart(before.cover, after.cover) ||
+    apart(before.snow, after.snow)
+  );
+}
+
 export interface Lifted {
   rise: number;
   rimed: number;
@@ -3768,6 +3780,9 @@ function soughtFrom(
     climate: Climate;
     read: Read;
     miss: number;
+    iced: Frost;
+    near: boolean;
+    met: boolean;
     cold: number;
     capped: boolean;
   }
@@ -3805,7 +3820,9 @@ function soughtFrom(
         const thin = climate.air < THICK_AIR && !snowing && !seaLit(given);
         const used = thin ? rimed : at;
         const miss = (exempt || thin ? read.rimed : read.rise) - used;
-        return { at: used, climate, read, miss, cold, capped };
+        const near = Math.abs(miss) <= SETTLED;
+        const met = near && (exempt || thin || !movedIn(frost, read.frost));
+        return { at: used, climate, read, miss, iced: frost, near, met, cold, capped };
       }
       cold = Number.isFinite(cold)
         ? nextCold({ cold, miss: found - cold }, between, facing ? CAREFUL : QUICK)
@@ -3855,71 +3872,89 @@ function soughtFrom(
     RIME_ROUNDS,
     "rime",
   ).value;
-  if (Math.abs(rimed.miss) <= SETTLED) {
-    return done(rimed);
-  }
-  const ahead = Math.sign(rimed.miss);
-  let reach = 1;
   interface Marching {
     last: Reckoned;
     other: Reckoned | null;
     ended: boolean;
   }
-  const marched = fixedPoint<Marching>(
-    { last: rimed, other: null, ended: false },
-    ({ last }) => {
-      frost = last.read.frost;
-      const near = Math.max(RISES[0], Math.min(RISES[1], last.at + reach * last.miss));
-      const next = reckon(near, near, last.climate.heat);
-      if (Math.abs(next.miss) <= SETTLED) {
-        return { last: next, other: null, ended: true };
-      }
-      if (Math.sign(next.miss) !== ahead) {
-        return { last, other: next, ended: false };
-      }
-      reach = Math.abs(next.miss) > 0.5 * Math.abs(last.miss) ? 2 * reach : reach;
-      return { last: next, other: null, ended: next.at === last.at };
-    },
-    ({ other, ended }) => ended || other !== null,
-    RISE_ROUNDS,
-    "rise",
-  ).value;
-  if (marched.other === null) {
-    return done(marched.last);
+  interface Balance {
+    found: Reckoned;
+    stands: boolean;
   }
-  let near = marched.last;
-  let far = marched.other;
-  let latest = near;
-  const root = bracketedRoot(
-    (at) => {
-      frost = near.read.frost;
-      latest = reckon(at, at, near.climate.heat);
-      return Math.abs(latest.miss) <= SETTLED ? 0 : latest.miss;
-    },
-    Math.min(near.at, far.at),
-    Math.max(near.at, far.at),
-    RISE_CLOSED,
-    "rise",
-    {
-      start: near.at,
-      known: near.miss,
-      most: RISE_ROUNDS,
-      step: (at) => {
-        if (at !== near.at) {
-          if (Math.sign(latest.miss) === ahead) {
-            near = latest;
-          } else {
-            far = latest;
-          }
+  const balanceFrom = (start: Reckoned): Balance => {
+    let reach = 1;
+    const marched = fixedPoint<Marching>(
+      { last: start, other: null, ended: false },
+      ({ last }) => {
+        frost = last.read.frost;
+        const wide = Math.abs(last.miss) > RIPPLE;
+        const stride = wide ? reach * last.miss : last.miss;
+        const near = Math.max(RISES[0], Math.min(RISES[1], last.at + stride));
+        const next = reckon(near, near, last.climate.heat);
+        const ringed = last.near && next.near && !movedIn(last.iced, next.read.frost);
+        if (next.met || ringed) {
+          return { last: next, other: null, ended: true };
         }
-        const weight = near.miss / (near.miss - far.miss);
-        return near.at + Math.max(0.1, Math.min(0.9, weight)) * (far.at - near.at);
+        if (!last.near && !next.near && next.miss * last.miss < 0) {
+          return { last, other: next, ended: false };
+        }
+        const slow = Math.abs(next.miss) > 0.5 * Math.abs(last.miss);
+        reach = wide ? (slow ? 2 * reach : reach) : 1;
+        return { last: next, other: null, ended: !last.near && next.at === last.at };
       },
-    },
+      ({ other, ended }) => ended || other !== null,
+      RISE_STRIDES,
+      "rise",
+    ).value;
+    if (marched.other === null) {
+      return { found: marched.last, stands: true };
+    }
+    let near = marched.last;
+    let far = marched.other;
+    let latest = near;
+    const ahead = Math.sign(near.miss);
+    const root = bracketedRoot(
+      (at) => {
+        frost = near.read.frost;
+        latest = reckon(at, at, near.climate.heat);
+        return latest.met ? 0 : latest.miss;
+      },
+      Math.min(near.at, far.at),
+      Math.max(near.at, far.at),
+      RISE_CLOSED,
+      "rise",
+      {
+        start: near.at,
+        known: near.miss,
+        most: RISE_ROUNDS,
+        step: (at) => {
+          if (at !== near.at) {
+            if (Math.sign(latest.miss) === ahead) {
+              near = latest;
+            } else {
+              far = latest;
+            }
+          }
+          const weight = near.miss / (near.miss - far.miss);
+          return near.at + Math.max(0.1, Math.min(0.9, weight)) * (far.at - near.at);
+        },
+      },
+    );
+    const best = root.converged && Math.abs(latest.miss) <= Math.abs(near.miss) ? latest : near;
+    const back = start.near && Math.abs(best.at - start.at) <= RISE_CLOSED;
+    const jumped = root.converged && !best.met && (back || !best.near);
+    if (jumped) {
+      missedAt("rise-jump");
+    }
+    return { found: best, stands: best.met || jumped || !best.near };
+  };
+  return done(
+    fixedPoint<Balance>(
+      { found: rimed, stands: rimed.met },
+      ({ found }) => balanceFrom(found),
+      ({ stands }) => stands,
+      RIME_ROUNDS,
+      "rise",
+    ).value.found,
   );
-  const best = root.converged && Math.abs(latest.miss) <= Math.abs(near.miss) ? latest : near;
-  if (root.converged && Math.abs(best.miss) > SETTLED) {
-    missedAt("rise-jump");
-  }
-  return done(best);
 }

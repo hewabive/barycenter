@@ -169,16 +169,31 @@ test("nitrogen holds back the collapse of carbon dioxide as Taniguchi and others
   assert.ok(at(0.5, 7.37, 1, 1e-3).bands.open > 0);
 });
 
-test("a still sea under a bar of nitrogen and 0.1 millibar of carbon dioxide is frozen over on our bands at 0.4 of the light, as Taniguchi and others find", () => {
-  const still = held({
-    light: 0.4 * 1366,
+const stillAt = (share: number) =>
+  held({
+    light: share * 1366,
     day: 8.71,
     boil: 1e9,
     water: 1.4e21,
     laid: true,
     stock: { nitrogen: BAR, "carbon dioxide": 1e-4 * BAR, water: 260 * BAR },
-  });
-  assert.equal(still.bands.open, 0);
+  }).bands.open;
+
+test("a still sea under a bar of nitrogen and 0.1 millibar of carbon dioxide is frozen over on our bands at 0.4 of the light, as Taniguchi and others find", () => {
+  assert.equal(stillAt(0.4), 0);
+});
+
+test("that still sea has one edge between 0.4025 and 0.405 of the light: frozen over at each light below, open at each above and the more so the more light", () => {
+  const frozen = [0.39, 0.395, 0.3975, 0.4, 0.4025].map(stillAt);
+  assert.ok(
+    frozen.every((open) => open === 0),
+    `${frozen}`,
+  );
+  const opened = [0.405, 0.4075, 0.41, 0.42, 0.44, 0.46, 0.5].map(stillAt);
+  assert.ok(
+    opened.every((open, at) => open > (opened[at - 1] ?? 0)),
+    `${opened}`,
+  );
 });
 
 test("ice on a dark night is as thick as Turbet and others let it be before it melts below", () => {

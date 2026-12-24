@@ -1516,9 +1516,7 @@ test("ice leaves a Mars under thin air as fast from ground with no sea laid as f
   }
 });
 
-test("a frozen sea on a Mars under 520 W/m² opens at most once as its carbon dioxide grows from 5 to 8 bar", {
-  todo: "eight turns from 5.2 to 7 bar, as the march to the balance of the bands steps over the nearest: issue #586, bands.md",
-}, () => {
+test("a frozen sea on a Mars under 520 W/m² opens at most once as its carbon dioxide grows from 5 to 8 bar", () => {
   const light = 520;
   const marsUnder = frozenMars(light, 3000, 0.02);
   const { frost } = marsUnder(150, { carbon: 1e-3, nitrogen: 0.02 }, { laid: true }, null);
@@ -1539,6 +1537,33 @@ test("a frozen sea on a Mars under 520 W/m² opens at most once as its carbon di
     }
   }
   assert.ok(told.length <= 1, told.join(", "));
+});
+
+test("an Earth under 0.6 to 0.8 of its light freezes over once as its carbon dioxide falls in small steps, and never warms on the way there", () => {
+  for (const [light, most] of [
+    [0.6, 0.62],
+    [0.7, 0.18],
+    [0.75, 0.08],
+    [0.8, 0.03],
+  ]) {
+    const { frost } = earth({ light, carbon: most });
+    const told: string[] = [];
+    let before = { heat: Number.POSITIVE_INFINITY, open: true };
+    for (let carbon = most; carbon > most / 3; carbon /= 1.005) {
+      const { climate, bands } = earth({ light, carbon }, frost);
+      const now = { heat: climate.heat, open: bands.open > 0 };
+      const said = `${now.heat.toFixed(2)} K after ${before.heat.toFixed(2)} at ${light}`;
+      assert.ok(
+        !now.open || now.heat <= before.heat + 0.1,
+        `${said} under ${carbon.toPrecision(4)} bar`,
+      );
+      if (now.open !== before.open) {
+        told.push(`${carbon.toPrecision(4)} bar`);
+      }
+      before = now;
+    }
+    assert.ok(told.length === 1 && !before.open, `turns at ${told.join(", ")} under ${light}`);
+  }
 });
 
 test("a planet with a far companion over a steep orbit keeps both its halves alike", () => {
