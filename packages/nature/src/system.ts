@@ -47,7 +47,7 @@ import {
   type Zone,
 } from "./drafts.ts";
 import { type GivenSystem, type GivenZone, givenOf, plainOf } from "./given.ts";
-import { dampingOf } from "./heat.ts";
+import { dampingOf, walkedDamping } from "./heat.ts";
 import { approachOf, aroundOf, type Flux, fluxOf, spikeOf, struckOf } from "./impacts.ts";
 import {
   type Drift,
@@ -209,6 +209,7 @@ import {
   chainOf,
   chains,
   cycleOf,
+  type Damping,
   dayOf,
   type Fate,
   type Feed,
@@ -289,6 +290,7 @@ const CYCLE_LEAST = 1e-3;
 const SWEEP_WIDE = Real.pow(10, 1 / 16);
 const HOLD_WIDE = Real.pow(10, 1 / 64);
 const HOLD_HALVINGS = 40;
+const WALKED_PASSES = 3;
 const RIGID_GAP = 1.5;
 const CLOSE_TURN = 1e-9;
 const KIN_SALT = 0x2545f491;
@@ -460,6 +462,60 @@ export function slippedAt({ from, turns, share, far, carried }: Grip, age: numbe
     return far(time) > share * hillOf(near, mass, star);
   };
   return firstOf(sweepTo(from, age, turns), slipped, HOLD_HALVINGS) ?? Number.POSITIVE_INFINITY;
+}
+
+interface Walker {
+  physics: Physics;
+  ground: (time: number) => number;
+  from: number;
+}
+
+function walkedOn(
+  bearer: Bearer,
+  { paths, locks }: Train,
+  path: Path,
+  { physics, ground, from }: Walker,
+): Damping | null {
+  const marks = [
+    ...bearer.stages.map((stage) => stage.from),
+    ...locks.flatMap((lock) => [lock.from, lock.to]),
+    path.end,
+  ];
+  const pullAt = (time: number) => {
+    const { orbit, fell, lost } = fateOf(bearer, path, time);
+    return fell || lost
+      ? null
+      : {
+          orbit,
+          around: bearer.stages[stageAt(bearer, time)].mass,
+          heat: path.heat(time),
+          rest: path.rest(time),
+          most: spaceOf(bearer, path, paths, time),
+        };
+  };
+  const pulls = pullsOf(from, READ_MOST, marks, pullAt, trim);
+  return walkedDamping(
+    physics,
+    pulls.map((pull) => ({ ...pull, airless: ground(pull.since) })),
+  );
+}
+
+function walkedTrain(
+  bearer: Bearer,
+  riders: Rider[],
+  walkers: Walker[],
+  fixed: Path[],
+  spin?: Spin,
+): Train {
+  let train = trainOf(bearer, riders, fixed, spin);
+  for (let pass = 0; pass < WALKED_PASSES && train.locks.length > 0; pass++) {
+    const damped = train.paths.map((path, at) => ({
+      ...path.rider,
+      damping: walkedOn(bearer, train, path, walkers[at]) ?? riders[at].damping,
+    }));
+    train = trainOf(bearer, damped, fixed, spin);
+  }
+  return train;
 }
 
 function heldOf(inner: Seat, outer: Seat, star: number): boolean {
@@ -951,7 +1007,12 @@ function laid(world: number, plan: Plan): Laid {
         lean: leanFor(moon),
       };
     });
-    const train = trainOf(bearer, seats, [], alone ?? undefined);
+    const walkers = riders.map(({ physics, site, locking, begun }) => ({
+      physics,
+      ground: groundOf(site.record),
+      from: Math.max(begun ?? born, locking),
+    }));
+    const train = walkedTrain(bearer, seats, walkers, [], alone ?? undefined);
     trains.push(train);
     const { paths, spin } = train;
     const ways = new Map(riders.map((moon, at) => [moon, paths[at]]));
@@ -979,7 +1040,7 @@ function laid(world: number, plan: Plan): Laid {
       bulge: (time) => bulgeAt(bearer, spin, time),
       crowd: [...paths],
       locks: train.locks,
-      seats: new Map(riders.map((moon, at) => [moon, seats[at]])),
+      seats: new Map(riders.map((moon, at) => [moon, paths[at].rider])),
       freed(moon) {
         const path = ways.get(moon);
         return path?.ending === "freed" ? path.end : null;
@@ -2478,6 +2539,8 @@ function laid(world: number, plan: Plan): Laid {
               return other.mass >= link.mass ? orbit <= below : orbit <= below || orbit >= beyond;
             });
           const gathered: Path[] = [];
+          const walkers: Walker[] = [];
+          const ground = groundOf(steadily(record));
           const made = links.map((link, at) => {
             const level = levelOf(link, link.born);
             const inside = lying && link.orbit < level;
@@ -2497,7 +2560,7 @@ function laid(world: number, plan: Plan): Laid {
               led: false,
               seed: Math.floor(lot.vigor * 0x7fffffff) ^ Math.imul(at + 1, 0x9e3779b1),
               regular: true,
-              damping: dampingOf(stuff, groundOf(steadily(record))),
+              damping: dampingOf(stuff, ground),
               lean: leanOf(tied ? 0 : tilt, 0, level),
             };
             const before = gathered.flatMap((path) => {
@@ -2512,11 +2575,13 @@ function laid(world: number, plan: Plan): Laid {
             }
             const path = pathOf(bearer, rider, sway.spin);
             gathered.push(path);
+            walkers.push({ physics: stuff, ground, from: link.born });
             return path;
           });
-          const train = trainOf(
+          const train = walkedTrain(
             bearer,
             gathered.map((path) => path.rider),
+            walkers,
             sway.paths,
             sway.spin,
           );

@@ -14,6 +14,7 @@ import {
   riseOf,
   SULFUR_EARTH,
   sulfurOf,
+  walkedDamping,
   warmthOf,
 } from "../src/heat.ts";
 import { interiorOf, radiusOf, wrapped } from "../src/interior.ts";
@@ -438,6 +439,35 @@ test("a kneaded moon with the last of its ice is heated alike however little it 
     }
   }
   assert.ok(empty > 2, `${empty} layers of no thickness`);
+});
+
+test("the damping the path of a caught moon is laid with is that of the moon walked along it, whatever detail is asked", () => {
+  const last = 4 * GIGAYEAR;
+  const { orbit } = europa;
+  const pulls = [0, 0.25, 0.5, 1].map((share) => ({
+    since: share * last,
+    orbit,
+    around: jupiter.mass,
+    heat: share === 0.5 ? 0 : 5e12,
+    airless: europa.heat,
+  }));
+  const [along, finely] = [1, 8].map((detail) => walkedDamping({ ...europa, detail }, pulls));
+  assert.ok(along && finely);
+  const past = warmthOf({ ...europa, age: last, pulls }, jupiter)?.past ?? [];
+  const read = past.filter(({ stretch }) => stretch > 0);
+  assert.ok(read.length > 20, `${read.length} steps`);
+  for (const { time, tide, stretch } of read) {
+    const damping = tide / stretch ** 2;
+    const step: number[] = Array.from({ length: 121 }, (_, at) =>
+      along(orbit, jupiter.mass, 0, time * (1 - at / 2000)),
+    );
+    const [least, most] = [Math.min(...step), Math.max(...step)];
+    assert.ok(
+      damping > 0.999 * least && damping < 1.001 * most,
+      `${damping} at ${time / GIGAYEAR}, told ${least} to ${most} over the step before`,
+    );
+    assert.equal(finely(orbit, jupiter.mass, 0, time), step[0]);
+  }
 });
 
 test("the heat a heavy body keeps of its growth melts its ice, and that a moon keeps does not", () => {

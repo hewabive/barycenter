@@ -442,6 +442,8 @@ interface Kneaded {
   stretch: number;
 }
 
+type Shedding = (time: number, share: number) => void;
+
 interface Tidal {
   within: (time: number, span: number, surface: Surface, most: number) => number;
   step: (time: number, flow: number, surface: Surface, span: number) => number;
@@ -713,6 +715,7 @@ function tidalOf(
   now: Surface,
   steady: boolean,
   cover: Cover,
+  told?: Shedding,
 ): Tidal | null {
   const laid = physics.laid ?? physics.stretch;
   const kept = physics.pulls === undefined && physics.laid !== undefined ? physics.stretch : 0;
@@ -764,7 +767,7 @@ function tidalOf(
       oval = ovalAt(time);
       const then = pullAt(time) ?? (paid === null || paid === 0 ? null : pulls[0]);
       const mould = mouldAt(surface);
-      const { mass, radius, cold, reach, face, column, loose, locked } = mould;
+      const { mass, cold, reach, face, column, loose, locked } = mould;
       const rising = flow / face;
       if (then === null) {
         cooledTo(cover, time, column, rising, aboveAt(time, surface, rising));
@@ -778,9 +781,7 @@ function tidalOf(
       const shell = cover.at(time, column, above.ground);
       prior[1] = time;
       const turn = Math.sqrt((GRAVITY * (then.around + mass)) / Real.pow(then.orbit, 3));
-      const work =
-        (TIDE * GRAVITY * Real.pow(then.around, 2) * Real.pow(radius, 5) * turn) /
-        Real.pow(then.orbit, 6);
+      const work = workOn(mould, then.orbit, then.around);
       const carried = Math.max(radiant * decayOf(time, physics.thorium), reach);
       const core = loose * Real.pow(turn, 5);
       const inertia = mass * Real.pow(turn, 2) * Real.pow(then.orbit, 2);
@@ -838,6 +839,8 @@ function tidalOf(
         kneads = kneading();
       }
       const { rocky, stretch } = found;
+      const giving = kneads === UNMOVED ? icy : kneads.core + kneads.shell;
+      told?.(time, (rocky + giving) / work);
       const squared = Real.pow(stretch, 2);
       prior[0] = squared;
       const kneaded = {
@@ -915,6 +918,53 @@ function cooledTo(
   }
 }
 
+function workOn({ mass, radius }: Pick<Physics, "mass" | "radius">, orbit: number, host: number) {
+  const turn = Math.sqrt((GRAVITY * (host + mass)) / Real.pow(orbit, 3));
+  return (TIDE * GRAVITY * Real.pow(host, 2) * Real.pow(radius, 5) * turn) / Real.pow(orbit, 6);
+}
+
+export function walkedDamping(physics: Physics, pulls: Pull[]): Damping | null {
+  const last = pulls.at(-1);
+  if (last === undefined) {
+    return null;
+  }
+  const { vent, bands, detail, ...rest } = physics;
+  const walked = {
+    ...rest,
+    age: last.since,
+    pulls,
+    laid: physics.laid ?? physics.stretch,
+    lock: physics.lock ?? 1,
+  };
+  const rows: { time: number; share: number }[] = [];
+  const told = (time: number, share: number) => {
+    while (rows.length > 0 && rows[rows.length - 1].time >= time) {
+      rows.pop();
+    }
+    rows.push({ time, share });
+  };
+  warmthOf(walked, physics, undefined, undefined, undefined, told);
+  if (rows.length === 0) {
+    return null;
+  }
+  let at = 0;
+  return (orbit, host, _, time) => {
+    while (at > 0 && rows[at].time > time) {
+      at -= 1;
+    }
+    while (at + 1 < rows.length && rows[at + 1].time <= time) {
+      at += 1;
+    }
+    const here = rows[at];
+    const next = rows[at + 1];
+    const along =
+      next === undefined || time <= here.time
+        ? 0
+        : ((time - here.time) / (next.time - here.time)) * (next.share - here.share);
+    return workOn(physics, orbit, host) * (here.share + along);
+  };
+}
+
 export function dampingOf(physics: Physics, ground?: (time: number) => number): Damping {
   const cold = yieldOf({ ...physics, tide: null });
   const radiant = radiantOf(physics);
@@ -942,9 +992,7 @@ export function dampingOf(physics: Physics, ground?: (time: number) => number): 
   };
   return (orbit, host, heat, time) => {
     const turn = Math.sqrt((GRAVITY * (host + physics.mass)) / Real.pow(orbit, 3));
-    const work =
-      (TIDE * GRAVITY * Real.pow(host, 2) * Real.pow(physics.radius, 5) * turn) /
-      Real.pow(orbit, 6);
+    const work = workOn(physics, orbit, host);
     const rising = (radiant * decayOf(time, physics.thorium) + heat) / face;
     const loose = ground === undefined || seaUnder(rising, warmedBy(ground(time), rising));
     const core = loose ? knead * Real.pow(turn, 5) : 0;
@@ -1974,6 +2022,7 @@ export function warmthOf(
   reckon?: Reckoning,
   stops?: (time: number) => number,
   cutAt: () => number | null = () => null,
+  told?: Shedding,
 ): Warmth | null {
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   if (inside === null) {
@@ -2015,7 +2064,7 @@ export function warmthOf(
   const calmed: Reckoning = (...[time, , , , , power, beneath]) => calm(time, beneath, power);
   const listed = stoneOf(physics, inside);
   const frost = coverOf(sparedIn(layers, listed));
-  const tidal = tidalOf(physics, host, layers, steady, bare, frost);
+  const tidal = tidalOf(physics, host, layers, steady, bare, frost, told);
   const stoneAt = listed === null ? null : stonesOf(physics, listed, steady);
   const first = bare ? calm(0) : (past[0] ?? steady);
   const at = layers.findIndex(({ matter }) => matter === "ice");
