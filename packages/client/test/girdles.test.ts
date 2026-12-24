@@ -8,7 +8,8 @@ import {
   SUN_GLOW,
   surveySystem,
 } from "@barycenter/nature";
-import { crossing, girdleHeat, girdleKind, girdleName, rosterOf, sweptOf } from "../src/girdles.ts";
+import { crossing, girdleHeat, girdleKind, girdleName, sweptOf } from "../src/girdles.ts";
+import { heirsOf, rosterOf, unfolded } from "../src/roster.ts";
 
 const { bodies } = surveySystem(6, { star: null, age: 0.003 * GIGAYEAR, layout: "empirical" });
 const [star, ...others] = bodies;
@@ -45,6 +46,40 @@ test("belts stand in the list by where they begin, those with no planet between 
   const at = rows.findIndex(({ girdles }) => girdles[0] === between);
   assert.equal(rows[at + 1].body.name, planets[1].name);
   assert.deepEqual(rows.at(-1)?.girdles, [beyond]);
+});
+
+test("a folded body hides what circles it, and never a star", () => {
+  const made = (id: number, name: string, parent: number | null, glows = false): Body => ({
+    ...(glows || parent === null ? star : others[0]),
+    id,
+    name,
+    parent,
+    physics: {
+      ...(glows || parent === null ? star : others[0]).physics,
+      orbit: id * ASTRONOMICAL_UNIT,
+      disks: id === 0 ? [belt(1.2 * ASTRONOMICAL_UNIT, 1.4 * ASTRONOMICAL_UNIT)] : [],
+    },
+  });
+  const pair = [
+    made(0, "Sun", null),
+    made(1, "Near", 0),
+    made(2, "Far", 0),
+    made(3, "Moon", 2),
+    made(4, "Mate", 0, true),
+    made(5, "Its", 4),
+  ];
+  const seen = (...folded: string[]) =>
+    unfolded(rosterOf(pair), pair, new Set(folded)).map(({ body, girdles }) =>
+      girdles.length > 0 ? "belt" : body.name,
+    );
+  assert.deepEqual(seen(), ["Sun", "Near", "belt", "Far", "Moon", "Mate", "Its"]);
+  assert.deepEqual(seen("Far"), ["Sun", "Near", "belt", "Far", "Mate", "Its"]);
+  assert.deepEqual(seen("Sun"), ["Sun", "Mate", "Its"]);
+  assert.deepEqual(seen("Sun", "Mate"), ["Sun", "Mate"]);
+  assert.deepEqual(
+    [0, 1, 2, 4].map((id) => heirsOf(pair, id)),
+    [3, 0, 1, 1],
+  );
 });
 
 test("a belt is as warm as a black body where it lies, colder at its outer edge", () => {

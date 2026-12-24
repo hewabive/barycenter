@@ -1,10 +1,5 @@
 import { type Body, balanceHeat, clearedBy, type Disk, starborn } from "@barycenter/nature";
 
-export interface Listed {
-  body: Body;
-  girdles: Disk[];
-}
-
 export interface Swept {
   planet: Body;
   ats: number[];
@@ -16,25 +11,6 @@ export const strewnOf = (body: Body): Disk[] =>
   body.physics.disks
     .filter((disk) => disk.lasts === 0 || body.parent === null || starborn(body.physics))
     .sort((left, right) => left.inner - right.inner);
-
-export function rosterOf(bodies: Body[]): Listed[] {
-  const under = (body: Body): Listed[] => {
-    const left = strewnOf(body);
-    const sweep = (reach: number): Listed[] => {
-      const beyond = left.findIndex((disk) => disk.inner >= reach);
-      const girdles = left.splice(0, beyond < 0 ? left.length : beyond);
-      return girdles.length === 0 ? [] : [{ body, girdles }];
-    };
-    return [
-      { body, girdles: [] },
-      ...bodies
-        .filter((other) => other.parent === body.id)
-        .flatMap((other) => [...sweep(other.physics.orbit), ...under(other)]),
-      ...sweep(Number.POSITIVE_INFINITY),
-    ];
-  };
-  return bodies.filter((body) => body.parent === null).flatMap(under);
-}
 
 export function girdleHeat(bodies: Body[], owner: Body, reach: number): number {
   const glowOf = (star: Body, within: number): number =>

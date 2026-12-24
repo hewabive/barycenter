@@ -113,8 +113,6 @@ import {
   girdleKind,
   girdleName,
   ICY,
-  type Listed,
-  rosterOf,
   type Swept,
   strewnOf,
   sweptOf,
@@ -136,6 +134,7 @@ import {
 } from "./looks.ts";
 import { css } from "./palette.ts";
 import { dayOf, hourOf, pressureOf, spanOf } from "./readout.ts";
+import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./roster.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
 import { createWarp, WARPS } from "./warp.ts";
@@ -671,7 +670,6 @@ const listed = (bodies: Body[]) =>
         .map((body) => body.name)
         .join(", ")} and ${bodies[bodies.length - 1].name}`;
 
-const sunny = (body: Body) => body.parent === null || starborn(body.physics);
 const sunOf = (body: Body): { sun: Body; reach: number } => {
   const above = body.parent === null ? body : system.bodies[body.parent];
   const reach = body.physics.orbit * (1 - body.physics.stretch ** 2) ** 0.25;
@@ -2007,6 +2005,27 @@ const outward = () => {
     space.focus(girdles.length > 0 ? body.id : (body.parent ?? 0));
   }
 };
+const inward = () => {
+  const { body, girdles } = entries[chosen];
+  if (girdles.length > 0) {
+    space.focus(body.id);
+  } else if (heirsOf(system.bodies, body.id) > 0 && !folded.has(body.name)) {
+    fold(body, true);
+  } else if (body.parent !== null) {
+    space.focus(body.parent);
+  }
+};
+const opened = () => {
+  const { body, girdles } = entries[chosen];
+  if (girdles.length > 0 || heirsOf(system.bodies, body.id) === 0) {
+    return;
+  }
+  if (folded.has(body.name)) {
+    fold(body, false);
+  } else {
+    step(1);
+  }
+};
 const DEEDS: Record<Deed, () => void> = {
   pace: () => run(level, !paused),
   slower: () => run(level - 1, paused),
@@ -2014,6 +2033,8 @@ const DEEDS: Record<Deed, () => void> = {
   zero: rewind,
   before: () => step(-1),
   after: () => step(1),
+  fold: inward,
+  unfold: opened,
   out: outward,
   bare: () => bare(!document.body.classList.contains("bare")),
 };
@@ -2042,20 +2063,15 @@ const belting = marked(
   button("Belts", "Show the belts and disks among the bodies", () => {
     belted = !belted;
     keep(BELTS_KEPT, belted ? "on" : "off");
-    const focus = space.view().focus;
-    const held = entries[chosen].girdles.length === 0;
-    enlist();
-    if (held) {
-      light(placeOf(focus));
-    } else {
-      show(focus);
-    }
+    relist();
   }),
   "belting",
 );
 let entries: Listed[] = [];
 let rows: HTMLTableRowElement[] = [];
 let chosen = 0;
+let faced = "";
+const folded = new Set<string>();
 const title = el("h3", {}, "");
 const heading = el("span", {});
 const facts = el("table", { class: "facts" });
@@ -2081,10 +2097,50 @@ const light = (place: number) => {
     row.classList.toggle("active", at === place);
   });
 };
-const placeOf = (id: number) =>
-  entries.findIndex(({ body, girdles }) => body.id === id && girdles.length === 0);
+const placeOf = (id: number): number => {
+  const place = entries.findIndex(({ body, girdles }) => body.id === id && girdles.length === 0);
+  const { parent } = system.bodies[id];
+  return place < 0 && parent !== null ? placeOf(parent) : place;
+};
+const relist = () => {
+  const { body, girdles } = entries[chosen];
+  enlist();
+  if (girdles.length === 0) {
+    light(placeOf(space.view().focus));
+    return;
+  }
+  const again = entries.findIndex((entry) => entry.girdles[0] === girdles[0]);
+  if (again < 0) {
+    show(body.id);
+  } else {
+    light(again);
+  }
+};
+const fold = (body: Body, shut: boolean) => {
+  if (shut) {
+    folded.add(body.name);
+  } else {
+    folded.delete(body.name);
+  }
+  relist();
+};
+const reveal = (id: number) => {
+  if (entries[placeOf(id)].body.id === id) {
+    return;
+  }
+  let { parent } = system.bodies[id];
+  while (parent !== null) {
+    folded.delete(system.bodies[parent].name);
+    parent = sunny(system.bodies[parent]) ? null : system.bodies[parent].parent;
+  }
+  enlist();
+};
 const show = (id: number) => {
   const body = system.bodies[id];
+  if (body.name !== faced) {
+    reveal(id);
+  }
+  faced = body.name;
   light(placeOf(id));
   space.outline(id, []);
   write(title, body.name);
@@ -2159,13 +2215,31 @@ const sparkOf = (star: Body) =>
   classOf(star.physics) === "black hole"
     ? el("span", { class: "spark hole" })
     : el("span", { class: "spark", style: `color: ${css(flameOf(star).tint)}` });
+const foldOf = (body: Body) => {
+  const heirs = heirsOf(system.bodies, body.id);
+  if (heirs === 0) {
+    return null;
+  }
+  const shut = folded.has(body.name);
+  const title = shut
+    ? `Unfold the ${heirs} that circle ${body.name} (→)`
+    : `Fold what circles ${body.name} (←)`;
+  const control = button(shut ? `▸ ${heirs}` : "▾", title, () => fold(body, !shut));
+  control.addEventListener("click", (event) => event.stopPropagation());
+  control.setAttribute("aria-expanded", String(!shut));
+  control.classList.add("tuck");
+  control.classList.toggle("shut", shut);
+  return control;
+};
 const enlist = () => {
   const all = rosterOf(system.bodies);
   const strewn = all.some(({ girdles }) => girdles.length > 0);
   belting.hidden = !strewn;
   belting.classList.toggle("active", belted);
   belting.setAttribute("aria-pressed", String(belted));
-  entries = belted ? all : all.filter(({ girdles }) => girdles.length === 0);
+  entries = openIn(all, system.bodies, folded).filter(
+    ({ girdles }) => belted || girdles.length === 0,
+  );
   rows = entries.map((entry) => {
     const { body, girdles } = entry;
     const deep = depthOf(body) + (girdles.length === 0 ? 0 : 1);
@@ -2197,6 +2271,7 @@ const enlist = () => {
           at === 0 ? { style: `padding-left: ${18 + 12 * deep}px` } : {},
           at === 0 && kind === "sun" ? sparkOf(body) : null,
           text,
+          at === 0 && girdles.length === 0 ? foldOf(body) : null,
         ),
       ),
     );
@@ -2316,6 +2391,9 @@ const build = () => {
   pending = null;
   const rescaled = next.real !== choice.real;
   const held = alike(next) ? space.view() : null;
+  if (held === null) {
+    folded.clear();
+  }
   const before = system.bodies;
   choice = next;
   system = make(next);

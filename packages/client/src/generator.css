@@ -332,8 +332,35 @@ body.bare {
   white-space: nowrap;
 }
 
+.bodies td:not(:nth-child(2)) {
+  white-space: nowrap;
+}
+
 .bodies .sun td:first-child {
   font-weight: 600;
+}
+
+.bodies .tuck {
+  margin-left: 5px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+  color: var(--muted);
+  background: none;
+  border-color: transparent;
+  border-radius: 8px;
+  opacity: 0;
+}
+
+.bodies tr:hover .tuck,
+.bodies .tuck:focus-visible {
+  opacity: 1;
+}
+
+.bodies .tuck.shut {
+  border-color: var(--line);
+  opacity: 1;
 }
 
 .facts tr.group td {
@@ -380,6 +407,17 @@ body.bare {
 
   .bodies td {
     padding-block: 7px;
+  }
+
+  .bodies .tuck {
+    margin: -8px 0 -8px 0;
+    padding: 8px 7px;
+    opacity: 1;
+  }
+
+  .bodies .tuck.shut {
+    color: var(--accent);
+    border-color: transparent;
   }
 }
 
