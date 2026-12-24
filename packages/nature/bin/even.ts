@@ -44,13 +44,15 @@ export function unevenLines(
   const files = cuts.map((cut) => cut.files.filter((file) => !staying.has(file)));
   const seconds = cuts.map((cut) => cut.files.reduce((sum, file) => sum + secondsOf(file), 0));
   const mean = seconds.reduce((sum, one) => sum + one, 0) / cuts.length;
-  const first = longestOf(seconds);
+  const held = cuts.map((cut) => cut.files.length);
+  const longest = () => longestOf(seconds.map((one, at) => (held[at] > 1 ? one : 0)));
+  const first = longest();
   if (seconds[first] <= UNEVEN * mean) {
     return [];
   }
   const moves: string[] = [];
   for (;;) {
-    const from = longestOf(seconds);
+    const from = longest();
     const [best] = files[from]
       .flatMap((file) =>
         cuts.map((_, to) => ({
@@ -69,11 +71,13 @@ export function unevenLines(
     files[to].push(file);
     seconds[from] -= secondsOf(file);
     seconds[to] += secondsOf(file);
+    held[from] -= 1;
+    held[to] += 1;
     moves.push(
       `  move ${file}, ${secondsOf(file).toFixed(0)} s, from ${cuts[from].name} to ${cuts[to].name}`,
     );
   }
-  const last = longestOf(seconds);
+  const last = longest();
   const before = cuts[first].files.reduce((sum, file) => sum + secondsOf(file), 0);
   return [
     `uneven: ${cuts[first].name} takes ${before.toFixed(0)} s, ${(before / mean).toFixed(1)} times the mean of the groups, ${mean.toFixed(0)} s`,

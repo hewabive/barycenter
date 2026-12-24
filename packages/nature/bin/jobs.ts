@@ -57,6 +57,7 @@ export interface Unit {
   kind: Kind;
   reads: boolean;
   shared: boolean;
+  beside?: boolean;
   seconds: number;
   sheets: string[];
   keyed?: Reaching;
@@ -169,6 +170,7 @@ const FIRST_LEAST = 2;
 const SETUP_SECONDS = 20;
 const LIGHT_SECONDS = 30;
 const GROUP_SECONDS = 800;
+const BESIDE = 2;
 const KEPT_RUNS = 4;
 const ONLY = /^Only: (.*)$/m;
 const LEFT = /^Left: (.*)$/m;
@@ -346,12 +348,13 @@ function readsExamples(files: string[]): boolean {
   return reachOf(entries).kept.has(READER);
 }
 
-function checkUnitOf(unit: CheckUnit, costs: Costs, reads: boolean): Unit {
+export function checkUnitOf(unit: CheckUnit, costs: Costs, reads: boolean): Unit {
   return {
     name: unit.name,
     kind: "check",
     reads,
     shared: false,
+    beside: !unit.light && unit.spreads !== true,
     seconds: unit.light
       ? costOf(costs, unit.name, LIGHT_SECONDS)
       : groupCostOf(costs, unit.name, unit.passes),
@@ -513,16 +516,30 @@ function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[]
   ];
 }
 
-function packed(units: Unit[], setup: number): Omit<Job, "stage">[] {
+type Waits = (unit: Unit) => boolean;
+
+function paired(units: Unit[], waits: Waits): Unit[][] {
+  const [waiting, others] = [true, false].map((held) =>
+    units.filter((unit) => waits(unit) === held).sort((one, two) => two.seconds - one.seconds),
+  );
+  return [waiting, others].flatMap((group) =>
+    Array.from({ length: Math.ceil(group.length / BESIDE) }, (_, at) =>
+      group.slice(BESIDE * at, BESIDE * (at + 1)),
+    ),
+  );
+}
+
+export function packed(all: Unit[], setup: number, waits: Waits): Omit<Job, "stage">[] {
   const bins: Unit[][] = [];
-  for (const unit of [...units].sort((one, two) => two.seconds - one.seconds)) {
+  const units = all.filter(({ beside }) => beside !== true);
+  for (const unit of units.sort((one, two) => two.seconds - one.seconds)) {
     const bin = unit.shared
       ? undefined
       : bins.find(
           ([head, ...rest]) =>
             !head.shared &&
             head.kind === unit.kind &&
-            head.reads === unit.reads &&
+            waits(head) === waits(unit) &&
             summed([head, ...rest, unit].map(({ seconds }) => seconds)) <= SHARE_SECONDS,
         );
     if (bin === undefined) {
@@ -531,12 +548,19 @@ function packed(units: Unit[], setup: number): Omit<Job, "stage">[] {
       bin.push(unit);
     }
   }
-  return bins.map((units) => ({
+  const jobOf = (units: Unit[], seconds: number) => ({
     name: units.map(({ name }) => name).join("+"),
     kind: units[0].kind,
-    seconds: setup + summed(units.map(({ seconds }) => seconds)),
+    seconds: setup + seconds,
     units,
-  }));
+  });
+  return [
+    ...bins.map((bin) => jobOf(bin, summed(bin.map(({ seconds }) => seconds)))),
+    ...paired(
+      all.filter(({ beside }) => beside === true),
+      waits,
+    ).map((pair) => jobOf(pair, Math.max(...pair.map(({ seconds }) => seconds)))),
+  ];
 }
 
 function carryJobs(sheets: Sheet[], costs: Costs): Job[] {
@@ -589,8 +613,9 @@ export function planOf(
 ): Job[] {
   const examples = kinds.includes("examples") ? examplesJobs(costs) : [];
   const finding = examples.filter(({ stage }) => stage === "find").length;
+  const waits = (unit: Unit) => finding > 0 && unit.reads;
   const units = unitsOf(kinds, left, costs);
-  const jobs = packed(units, costOf(costs, SETUP, SETUP_SECONDS)).sort(
+  const jobs = packed(units, costOf(costs, SETUP, SETUP_SECONDS), waits).sort(
     (one, two) => two.seconds - one.seconds,
   );
   const cut = new Set(units.map(({ name }) => SHARED.exec(name)?.[1]));
@@ -599,7 +624,7 @@ export function planOf(
   const carrying = carryJobs(tried, costs);
   const parts = carrying.filter(({ stage }) => stage === "carry").length;
   const first = jobs
-    .filter(({ units }) => units.every((unit) => !unit.shared && (finding === 0 || !unit.reads)))
+    .filter(({ units }) => units.every((unit) => !unit.shared && !waits(unit)))
     .slice(0, SLOTS - Math.max(finding, 1) - (finding === 0 ? parts : 0));
   const rest = jobs.filter((job) => !first.includes(job));
   const then = rest
@@ -774,7 +799,7 @@ async function run(
   const units: Record<string, number> = {};
   const codes: Record<string, number> = {};
   mkdirSync(join(out, "units"), { recursive: true });
-  for (const unit of job.units) {
+  const unitRan = async (unit: Unit) => {
     const begun = performance.now();
     const done = await Promise.all(unit.tasks({ out, data }, first.get(unit.name) ?? null));
     ended.push(...done);
@@ -782,6 +807,11 @@ async function run(
     codes[unit.name] = done.every((one) => one.code === 0) ? 0 : 1;
     const told = [...done.map((one) => one.told.toString().trimEnd()), ...done.map(ranLine)];
     writeFileSync(join(out, "units", `${unit.name}.txt`), `${told.join("\n")}\n`);
+  };
+  const beside = job.units.filter((unit) => unit.beside === true);
+  await Promise.all(beside.map(unitRan));
+  for (const unit of job.units.filter((unit) => unit.beside !== true)) {
+    await unitRan(unit);
   }
   const seconds = (performance.now() - start) / 1000;
   const last = keyedNow();

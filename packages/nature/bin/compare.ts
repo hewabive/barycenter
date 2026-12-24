@@ -6,7 +6,7 @@ import { setTimeout as paused } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import type { Worker } from "node:worker_threads";
 import { detailKey } from "../census/detailed.ts";
-import { acceptedLines, acceptedOf, heldNow, heldWritten, judgedOf } from "../census/held.ts";
+import { acceptedLines, acceptedOf, judgedOf } from "../census/held.ts";
 import {
   APART_AIR,
   APART_HEAT,
@@ -29,6 +29,7 @@ import {
 import { CAUSES, type Found, spikedKey, turnedKey } from "../census/turned.ts";
 import type { LaidFrom } from "../src/index.ts";
 import type { Done, Task } from "./compared.ts";
+import { heldNow, heldWritten } from "./held.ts";
 import { measured, momentNow, shareLine, shareOf } from "./machine.ts";
 import { ROOT } from "./records.ts";
 import { ran, stopOnSignals } from "./spawned.ts";

@@ -18,6 +18,7 @@ import { ENDING, groupsFound, HELD } from "./tests.ts";
 export interface CheckUnit extends Reaching {
   passes: string[];
   light: boolean;
+  spreads?: boolean;
   run: (keyed: Keyed, alone?: boolean) => Promise<Ran>;
 }
 
@@ -162,7 +163,7 @@ function packageUnits(tree: Tree): CheckUnit[] {
   });
 }
 
-function groupUnit(group: Group, at: number): CheckUnit {
+export function groupUnit(group: Group, at: number): CheckUnit {
   const tests = group.files.map((file) => `${NATURE_TESTS}${file}${ENDING}`);
   const { threads, alone = threads, kept, files } = group;
   return {
@@ -171,6 +172,7 @@ function groupUnit(group: Group, at: number): CheckUnit {
     byForm: true,
     passes: files,
     light: false,
+    spreads: group.alone !== undefined,
     filesOf: (tree) => tree.reachedOf([...tests, SPAWNED]),
     run: (keyed, only = false) =>
       guarded(keyed, (env) =>

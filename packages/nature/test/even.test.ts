@@ -52,6 +52,14 @@ test("a file that stays with those that read its systems is never moved", () => 
   ]);
 });
 
+test("a group of one file has nothing to give, and the next longest is told of in its place", () => {
+  const cuts = [...CUTS, { name: "four", files: ["alone"] }];
+  assert.deepEqual(unevenLines(cuts, new Set(SPENT.keys()), new Map([...SPENT, ["alone", 1100]])), [
+    "uneven: one takes 1000 s, 1.5 times the mean of the groups, 650 s",
+    "  no file free to move evens it",
+  ]);
+});
+
 test("the cheapest files and those not measured fill the processes evenly, and the rest are left out", () => {
   const files = [...SPENT.keys(), "new"];
   assert.deepEqual(packedFiles(files, SPENT, 2, 300), {

@@ -4,14 +4,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type Counted, countedAll, countedOf } from "../census/counted.ts";
 import { flawedOf } from "../census/flaws.ts";
-import {
-  acceptedLines,
-  acceptedOf,
-  countsIn,
-  heldNow,
-  heldWritten,
-  judgedOf,
-} from "../census/held.ts";
+import { acceptedLines, acceptedOf, countsIn, judgedOf } from "../census/held.ts";
 import { summed, type Tally } from "../census/rows.ts";
 import { DETAIL_SYSTEMS, DETAILS } from "../census/settled.ts";
 import {
@@ -26,6 +19,7 @@ import {
 import type { Found } from "../census/turned.ts";
 import { LAID_FROM, type LaidFrom, type Sketch, sketchSystem } from "../src/index.ts";
 import { basisNow } from "./carried.ts";
+import { heldNow, heldWritten } from "./held.ts";
 import {
   apartLines,
   type Life,

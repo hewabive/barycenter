@@ -1,10 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { detailKey } from "./detailed.ts";
 import type { Tally } from "./rows.ts";
 import { HELD_TURNS } from "./turned.ts";
 
 export const HELD_PATH = "packages/nature/docs/held.json";
-export const HELD = new URL("../docs/held.json", import.meta.url);
 
 export const HELD_ROWS = [
   detailKey("lone"),
@@ -35,17 +33,6 @@ export interface Accepted {
   lowered: string[];
   raised: string[];
   refused: string[];
-}
-
-export function heldNow(): Held {
-  return existsSync(HELD) ? (JSON.parse(readFileSync(HELD, "utf8")) as { held: Held }).held : {};
-}
-
-export function heldWritten(held: Held): void {
-  const ordered = Object.fromEntries(
-    HELD_ROWS.filter((row) => held[row] !== undefined).map((row) => [row, held[row]]),
-  );
-  writeFileSync(HELD, `${JSON.stringify({ held: ordered }, null, 2)}\n`);
 }
 
 export function countsIn(sheet: string): Tally {
