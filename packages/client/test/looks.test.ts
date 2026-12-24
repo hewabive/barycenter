@@ -303,7 +303,7 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
 });
 
 const REACHES = Array.from({ length: 65 }, (_, step) => 1e-6 * 2e6 ** (step / 64));
-const TURNS = 24;
+const TURNS = 48;
 
 function eased(wide: number, inward: number): number {
   const part = Math.max(0, Math.min(1, (inward + wide) / (2 * wide)));

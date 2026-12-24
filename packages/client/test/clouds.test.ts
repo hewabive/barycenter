@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Body, GASES, type Gas, MIDDLES, type Physics, solarSketch } from "@barycenter/nature";
 import { POINTS, vaporOf } from "../../nature/src/phases.ts";
-import { examplesOf } from "../../nature/test/examples.ts";
 import {
   type Cloud,
   calmEdgeOf,
@@ -100,7 +99,7 @@ test("the Earth lies under cloud where satellites see it", () => {
 });
 
 test("the cloud of a slow world gathers under its star and leaves it as the world turns faster", () => {
-  const found = examplesOf("eyed")[0].body;
+  const found = under(earth, {}, () => 310);
   const { bands } = found.physics;
   assert.ok(bands);
   const slow = (days: number, facing = false): Cloud => {
