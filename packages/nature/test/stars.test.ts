@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bulgeOf, flatOf } from "../src/interior.ts";
-import { dwarfTurn, starAt } from "../src/kindling.ts";
+import { dwarfTurn, glowsOf, starAt, starOf } from "../src/kindling.ts";
 import { lifeIn, settledIn, spanIn, wholeIn } from "../src/metals.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -22,6 +22,7 @@ import {
   starTurn,
   YEAR,
 } from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
 import { withinOf } from "../src/stars.ts";
 import { STAR_TRACKS } from "../src/tracks.ts";
 import { sketched } from "./systems.ts";
@@ -288,6 +289,21 @@ test("a giant cooler than 5000 K turns at under 10 km/s, as all but one in fifty
       if (life.radius > 5 * SUN_RADIUS && starHeat(life.glow, life.radius) < 5000) {
         const speed = (2 * Math.PI * life.radius) / day;
         assert.ok(speed < 1e4, `${suns} at ${part}: ${speed}`);
+      }
+    }
+  }
+});
+
+test("a brown dwarf shone at any age as one told at that age shines", () => {
+  for (const jupiters of [40, 66, 75]) {
+    for (const vigor of [0.1, 0.5, 0.9]) {
+      const mass = jupiters * JUPITER_MASS;
+      const past = glowsOf([{ ...starOf(mass, GIGAYEAR, createRandom(1)), vigor }]);
+      for (let step = 0; step <= 160; step++) {
+        const age = 1e6 * YEAR * 10 ** (step / 40);
+        const share = past(age) / starAt(mass, age, vigor, 0.5).glow;
+        const label = `${jupiters}, ${vigor} at ${age / YEAR}: ${share}`;
+        assert.ok(Math.abs(share - 1) < 1e-3, label);
       }
     }
   }

@@ -25,7 +25,7 @@ import {
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
 import type { Shine } from "./record.ts";
-import { widthsAlong } from "./spans.ts";
+import { widthsHalved } from "./spans.ts";
 import type { Physics, Ultraviolet } from "./types.ts";
 import { fallFarOf, farShareOf, lymanOf } from "./winds.ts";
 
@@ -49,7 +49,7 @@ const DWARF_SEEN = 1e6 * YEAR;
 const DWARF_TURNING = 0.205;
 
 const DWARFS_KEPT = 64;
-let dwarfWidths: Map<number, ReturnType<typeof widthsAlong>> | null = null;
+let dwarfWidths: Map<number, ReturnType<typeof widthsHalved>> | null = null;
 
 function dwarfWidthsOf(mass: number): (inner: number) => number {
   dwarfWidths ??= new Map();
@@ -57,7 +57,7 @@ function dwarfWidthsOf(mass: number): (inner: number) => number {
   if (known !== undefined) {
     return known;
   }
-  const widths = widthsAlong((inner) => radiusOf(mass, GAS_ALONE, inner));
+  const widths = widthsHalved((inner) => radiusOf(mass, GAS_ALONE, inner));
   if (dwarfWidths.size >= DWARFS_KEPT) {
     dwarfWidths.clear();
   }

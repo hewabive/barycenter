@@ -79,6 +79,8 @@ export interface Axis {
 
 const WIDTH_HEATS: Axis = { from: Real.log(20), step: 0.1, count: 66 };
 const WIDTH_STEEP = 1.25;
+const WIDTH_OFF = 2e-4;
+const WIDTH_FINEST = 256;
 
 export function weighed(
   { from, step, count }: Axis,
@@ -116,5 +118,42 @@ export function widthsAlong(widthAt: (inner: number) => number): (inner: number)
     return Math.max(...widths) > WIDTH_STEEP * Math.min(...widths)
       ? widthAt(inner)
       : near.reduce((sum, [width, weight]) => sum + weight * width, 0);
+  };
+}
+
+export function widthsHalved(widthAt: (inner: number) => number): (inner: number) => number {
+  const step = WIDTH_HEATS.step / WIDTH_FINEST;
+  const known = new Map<number, number>();
+  const parted = new Map<number, boolean>();
+  const nodeAt = (at: number): number => {
+    const found = known.get(at) ?? widthAt(Real.exp(WIDTH_HEATS.from + at * step));
+    known.set(at, found);
+    return found;
+  };
+  const readAt = (place: number, span: number): number => {
+    const count = ((WIDTH_HEATS.count - 1) * WIDTH_FINEST) / span + 1;
+    return weighed({ from: 0, step: span, count }, place).reduce(
+      (sum, [at, weight]) => sum + weight * nodeAt(at * span),
+      0,
+    );
+  };
+  const partsIn = (low: number, span: number): boolean => {
+    const middle = low + span / 2;
+    const found =
+      parted.get(middle) ??
+      [middle, low + span / 4, low + (3 * span) / 4].some(
+        (at) => Math.abs(readAt(at, span) / nodeAt(at) - 1) > WIDTH_OFF,
+      );
+    parted.set(middle, found);
+    return found;
+  };
+  return (inner) => {
+    const place = (Real.log(inner) - WIDTH_HEATS.from) / step;
+    for (let span = WIDTH_FINEST; span >= 4; span /= 2) {
+      if (!partsIn(Math.floor(place / span) * span, span)) {
+        return readAt(place, span);
+      }
+    }
+    return nodeAt(place);
   };
 }
