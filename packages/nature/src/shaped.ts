@@ -3503,16 +3503,16 @@ export function shaped(
     const light = starlightAt(record, time);
     const water = node?.water ?? formed.ice * formed.mass;
     const ice = water / ((1 - formed.ice) * formed.mass + water);
+    const { airless, night } = airlessHeat({
+      light,
+      lent: light > 0 ? lentAt(record, time) / light : 0,
+      facing: skyThen(time).facing,
+      frozen: icedOver(ice, heldHeat(light / 4)),
+    });
     const lit = {
       ground: trim(frozenHeat(light)),
-      airless: trim(
-        airlessHeat({
-          light,
-          lent: light > 0 ? lentAt(record, time) / light : 0,
-          facing: skyThen(time).facing,
-          frozen: icedOver(ice, heldHeat(light / 4)),
-        }),
-      ),
+      airless: trim(airless),
+      ...(night === undefined ? {} : { night: trim(night) }),
     };
     if (node === undefined) {
       return lit;

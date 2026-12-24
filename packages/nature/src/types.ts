@@ -117,6 +117,7 @@ export interface Pull {
   most?: number;
   ground?: number;
   airless?: number;
+  night?: number;
   water?: number;
   held?: number;
   steamed?: { light: number; hue: number };

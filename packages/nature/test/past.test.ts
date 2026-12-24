@@ -755,28 +755,36 @@ const LIGHT_GROWN = 0.05;
 const KIND_SEEDS = 60;
 
 test("the ground of a body that keeps no past runs into the one it has now", () => {
-  const seen = { "under air": 0, icy: 0, bare: 0, "bare with one face to its star": 0 };
+  const seen = {
+    "under air": 0,
+    icy: 0,
+    "icy with one face to its star": 0,
+    bare: 0,
+    "bare with one face to its star": 0,
+  };
   const few = () => Object.values(seen).includes(0);
   for (let seed = 1; seed <= KIND_SEEDS && few(); seed++) {
-    for (const { name, parent, physics } of sketched(seed, { star: null }).bodies) {
+    const { bodies } = sketched(seed, { star: null });
+    for (const { name, parent, physics } of bodies) {
       const last = physics.pulls?.at(-1);
-      if (parent === null || last?.airless === undefined || physics.vent?.past.length) {
+      if (last?.airless === undefined || physics.vent?.past.length || steaming(last)) {
         continue;
       }
-      if (steaming(last) || warmthOf(physics, null) === null) {
+      const warmth = warmthOf(physics, parent === null ? null : bodies[parent].physics);
+      if (warmth === null) {
         continue;
       }
       const now = surfaceOf(physics);
-      const then = calmOf(physics, now)(physics.age * (1 - 1e-9));
+      const power = warmth.flow * 4 * Math.PI * physics.radius ** 2;
+      const then = calmOf(physics, now)(physics.age * (1 - 1e-9), undefined, power);
       const share = then.heat / physics.heat;
+      const facing = last.night === undefined ? "" : " with one face to its star";
       const kind =
         physics.air > 0
           ? "under air"
           : physics.ice > ICY_SHARE
-            ? "icy"
-            : now.facing
-              ? "bare with one face to its star"
-              : "bare";
+            ? (`icy${facing}` as const)
+            : (`bare${facing}` as const);
       const label = `${name} of seed ${seed}, ${kind}: ${then.heat} beside ${physics.heat} K`;
       assert.equal(then.air, physics.air, label);
       assert.ok(Math.abs(share - 1) <= LIGHT_GROWN, label);
@@ -807,7 +815,7 @@ test("the ground of a body without air is in the mean as hot as the light on eac
   for (const { facing, lent, part } of cases) {
     for (const frozen of [false, true]) {
       const even = heldHeat((light * (1 - (frozen ? BRIGHT_ICE : BRIGHT_ROCK))) / 4);
-      const share = airlessHeat({ light, lent, facing, frozen }) / even;
+      const share = airlessHeat({ light, lent, facing, frozen }).airless / even;
       const label = `${facing ? "one face" : "turning"}, ${lent} lent: ${share} beside ${meanOver(part)}`;
       assert.ok(Math.abs(share / meanOver(part) - 1) < MEANT, label);
     }

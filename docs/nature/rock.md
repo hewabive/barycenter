@@ -25,7 +25,7 @@ Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `d
   - Ice sends back 0.55 (`BRIGHT_ICE`) of the light and rock 0.12 (`BRIGHT_ROCK`; [albedo](albedo.md)). Ice covers it by the rule its climate goes by: over 0.1 (`ICY_SHARE`) of its mass is water, and even light would hold it under 208 K if it sent none back (unchecked).
   - Turning under its star it has 0.989 (`TURNED_MEAN`) of the heat even light would give, the mean of (4/π·cos φ)^¼ over the globe, φ the latitude, each held by the light of its whole day (computed here).
   - What rises from within adds to that light, and holds the ground alone once its star is dead.
-- K5. With one face to its star it has the mean of the heat each part is held at by the light on it, the part x that other stars lend spread evenly: ½·(x^¼ + ((4 − 3x)^(5/4) − x^(5/4))/(5(1 − x))) of the heat even light would give, 0.4·√2 at no x and 0.845 at a tenth (computed here from the geometry). Icy bodies held so have a ground up to 16 percent warmer now (computed here).
+- K5. With one face to its star it has the mean of the heat each part is held at by the light on it, the part x that other stars lend spread evenly: ½·(x^¼ + ((4 − 3x)^(5/4) − x^(5/4))/(5(1 − x))) of the heat even light would give, 0.4·√2 at no x and 0.845 at a tenth (computed here from the geometry). What rises from within adds to the light of each face apart, so a far side with no light has the ground its own heat holds: at 0.04 W/m², 29 K (computed here).
 - K6. Read at two ages, before its star dies or long after, the rock of a body of K2, K4 or K5 gives off the same at one time to 10^-3 (`past.test.ts`).
 
 ## Known wrong

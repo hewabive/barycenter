@@ -1820,15 +1820,26 @@ export interface Unaired {
   frozen: boolean;
 }
 
-export function airlessHeat({ light, lent, facing, frozen }: Unaired): number {
+export interface Bared {
+  airless: number;
+  night?: number;
+}
+
+export function airlessHeat({ light, lent, facing, frozen }: Unaired): Bared {
   const even = heldHeat((light * (1 - (frozen ? BRIGHT_ICE : BRIGHT_ROCK))) / 4);
   if (!facing) {
-    return TURNED_MEAN * even;
+    return { airless: TURNED_MEAN * even };
   }
   const night = Real.pow(lent, 0.25);
   const day =
     lent < 1 ? (Real.pow(4 - 3 * lent, 1.25) - Real.pow(lent, 1.25)) / (5 * (1 - lent)) : night;
-  return ((day + night) / 2) * even;
+  return { airless: ((day + night) / 2) * even, night: night * even };
+}
+
+function bareGround(airless: number, night: number | undefined, risen: number): number {
+  return night === undefined
+    ? warmedBy(airless, risen)
+    : (warmedBy(2 * airless - night, risen) + warmedBy(night, risen)) / 2;
 }
 
 export function calmOf(
@@ -1854,7 +1865,7 @@ export function calmOf(
     if (time >= age || pull?.airless === undefined) {
       return steady;
     }
-    const { airless, held = 0, steamed } = pull;
+    const { airless, night, held = 0, steamed } = pull;
     const open = openIn(pull);
     const then = { ...steady, water: open, held };
     if (steamed !== undefined && open > 0) {
@@ -1868,7 +1879,7 @@ export function calmOf(
     if (aired) {
       return then;
     }
-    const heat = warmedBy(airless, power / face);
+    const heat = bareGround(airless, night, power / face);
     return { ...then, ...UNOPENED, heat, air: 0, gases: [] };
   };
 }
