@@ -34,6 +34,8 @@ interface Held {
   wet?: number | null;
   frost?: Frost;
   lent?: number;
+  steady?: boolean;
+  salt?: number;
   stock: Partial<Record<Gas, number>>;
 }
 
@@ -62,9 +64,10 @@ const held = (asked: Held): Zoned => {
       mass,
       radius,
       water: asked.water ?? 0,
-      salt: SEA_SALT * (asked.water ?? 0),
+      salt: asked.salt ?? SEA_SALT * (asked.water ?? 0),
       bed: rockBedOf(mass, radius, false, 0),
       flow: asked.flow ?? 0,
+      ...(asked.steady === undefined ? {} : { steady: asked.steady }),
     },
     asked.frost ?? null,
   );
@@ -131,6 +134,31 @@ test("nights under nitrogen are as cold as Turbet and others find on the outer T
     assert.ok(Math.abs(warmer - thick) < 15, `${name} ${warmer}`);
     assert.ok(aloft(under(0.025 * BAR), "nitrogen") > 0.0249 * BAR, name);
     assert.equal(under(0.004 * BAR).climate.air, 0);
+  }
+});
+
+test("the night of a held body all of ice is as even as that of dry ground under the same nitrogen, and sends out the same share of the light its body takes in, within a tenth", () => {
+  const mass = 0.245;
+  const nightly = ({ bands, taken }: Zoned) => (5.670374e-8 * bands.cold ** 4) / taken;
+  for (const light of [300, 500]) {
+    for (const pressure of [0.03, 0.1, 1, 10]) {
+      const body = { light, day: 30, mass, radius: 0.684, hue: 3300, flow: 0.03 };
+      const nitrogen = pressure * BAR;
+      const dry = held({ ...body, stock: { nitrogen } });
+      const iced = held({
+        ...body,
+        boil: 1e9,
+        steady: true,
+        water: 0.37 * mass * EARTH_MASS,
+        salt: SEA_SALT * 0.01 * mass * EARTH_MASS,
+        stock: { nitrogen, water: 1e9 },
+      });
+      const said = `${light} W/m², ${pressure} bar: ${iced.bands.cold} and ${dry.bands.cold} K`;
+      const dark = iced.profile.heat.slice(0, iced.profile.heat.length / 2);
+      assert.equal(iced.bands.open, 0, said);
+      assert.ok(Math.max(...dark) - Math.min(...dark) < 0.1, `${said}, dark bands ${dark}`);
+      assert.ok(Math.abs(nightly(iced) / nightly(dry) - 1) < 0.1, said);
+    }
   }
 });
 

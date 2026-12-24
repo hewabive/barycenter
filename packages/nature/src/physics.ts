@@ -446,7 +446,7 @@ export interface Climate {
   bright?: number;
   slope?: number;
   sent?: Sent;
-  passed?: number;
+  passed: number;
   radiant?: number;
 }
 
@@ -2706,7 +2706,12 @@ function bareClimate(given: Volatiles): Climate {
   const dark = heldHeat(flow / shine);
   const slopeAt = (at: number) => 4 * RADIATION * Real.pow(at, 3);
   const sent = { light: (at: number) => RADIATION * Real.pow(at, 4), slope: slopeAt };
-  return { air: 0, gases: [], heat, dark, bright, slope: slopeAt(heat), sent };
+  return { air: 0, gases: [], heat, dark, bright, slope: slopeAt(heat), sent, passed: 1 };
+}
+
+function passedOf(taken: number, heat: number): number {
+  const given = Real.pow(heat, 4) - SKY_FOURTH;
+  return given > taken ? taken / given : 1;
 }
 
 function icedClimate(given: Volatiles, iced: number): Climate {
@@ -2729,6 +2734,7 @@ function icedClimate(given: Volatiles, iced: number): Climate {
     dark: heldHeat(flow),
     bright: iced,
     slope: 4 * RADIATION * Real.pow(heat, 3),
+    passed: passedOf((lit + flow) / RADIATION, heat),
     sent: {
       light: (at) => vaporSent((at * bare) / heat),
       slope: (at) => (vaporSlope((at * bare) / heat) * bare) / heat,
@@ -2927,7 +2933,7 @@ function reckonedClimate(given: Volatiles): Climate {
           : (sent(settledHeat + SLOPE_STEP) - sent(settledHeat - SLOPE_STEP)) / (2 * SLOPE_STEP),
       sent: boiled ? undefined : sentAround(settledHeat, sent),
       dark: Real.pow(Math.max(0, unlit) + SKY_FOURTH, 0.25),
-      passed: Math.min(1, (lit + inner) / (Real.pow(shaded, 4) - SKY_FOURTH)),
+      passed: passedOf(lit + inner, shaded),
       gases: partials.map((part) => part / Math.max(settledAir, 1e-12)),
       radiant: heldHeat(RADIATION * lit * shine + passing),
     };
@@ -2983,7 +2989,7 @@ export function envelopeOf(mass: number, glow: number, distance: number, inner: 
         ? (1 - SUN_HYDROGEN) * light
         : kept[index],
   );
-  return { air: 0, gases, heat, dark: inner };
+  return { air: 0, gases, heat, dark: inner, passed: 1 };
 }
 
 export function cloudsOf(physics: Physics): string {

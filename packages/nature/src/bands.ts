@@ -1329,7 +1329,7 @@ function nightwardOf(
   absorbed: number,
 ): Nightward | null {
   const { air, gases, passed } = climate;
-  if (passed === undefined || !(air > 0 && passed > 0 && absorbed > 0)) {
+  if (!(air > 0 && passed > 0 && absorbed > 0)) {
     return null;
   }
   const depth = 2 * (1 / passed - 1);

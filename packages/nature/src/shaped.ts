@@ -2901,7 +2901,7 @@ export function shaped(
     const { mass } = makeup;
     const steady = steaming > 0;
     if (!(mass > 0)) {
-      const climate = { air: 0, gases: [...STAYING], heat: bare, dark: inner };
+      const climate = { air: 0, gases: [...STAYING], heat: bare, dark: inner, passed: 1 };
       return plainly(makeup, 0, climate, steady);
     }
     if (fluid) {
