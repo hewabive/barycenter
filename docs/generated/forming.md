@@ -1,4 +1,6 @@
-Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 1511 declarations of 69 files it reaches, 25516fd8aab47259: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
+Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 1552 declarations of 75 files it reaches, 0c8760ced6aff8dd: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
+
+Whole: every disk is made by the code the first line names, on a worktree over commit 630da69beba7.
 
 ## Score
 
@@ -108,3 +110,23 @@ Each row is held to the published data: their value within a factor of two, or t
 - Fallen into the star in the gas: 12.80 a disk.
 - Bodies of an Earth or more at the gas's end inside 0.03 AU: 10821 in all, 1152 inside 0.01 AU; after, planets of 1 Earth radius or more under 0.5 days: 0.033 a star.
 - The heaviest body under 100 Earths inside 1 AU of a disk, at the 99th percentile of disks: 87.2 Earths at the gas's end, 86.3 after.
+
+## Shares
+
+- Made by the code outside `src` of key 421f46c87f8ca491.
+- Share 0: ede59c83
+- Share 1: 4a0eacc1
+- Share 2: 856ce7fe
+- Share 3: d2983692
+- Share 4: 7cc0a414
+- Share 5: 3f9de4d6
+- Share 6: 68431130
+- Share 7: d55349d7
+- Share 8: 2d5e2a24
+- Share 9: 8093ae63
+- Share 10: 991ce8df
+- Share 11: 014ab8e5
+- Share 12: e7d4d52d
+- Share 13: 8b5ff3a1
+- Share 14: 232aeb01
+- Share 15: eb4308e9

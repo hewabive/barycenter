@@ -1,5 +1,5 @@
 {
-  "head": "f7c5ab5bde796691",
+  "head": "165ddd98476eb4d9",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.10228963878327]]],
     "tornFalling": [[12, "Tanor", [11.048257287705956]]],
@@ -13,13 +13,13 @@
     "bigOvalMoon": [[2, "Rirath"]],
     "bigCompanionLit": [[39, "Hadol", [1.3244384895420869]]],
     "bigShedCompanion": [[1, "Rimix", [1.7945701287360143]]],
-    "bigRounded": [[4, "Elveis"], [4, "Novem"]],
+    "bigRounded": [[7, "Han"], [28, "Elshas"]],
     "bigMelting": [[97, "Zeshal", [1.1599664131812422]]],
     "bigBoiled": [[42, "Hadom", [6.119138149556401, 6.32446134347275, 6.326679340937896]]],
     "thinBoiled": [
-      [90, "Ellis", [0.7130544993662864, 0.7198352344740178, 0.7270278833967047]],
-      [90, "Kevem", [1.0346007604562737, 1.0416666666666667, 1.0421736375158428]],
-      [280, "Vimim", [0.42284537389100124, 0.4232256020278834, 0.42747148288973386]]
+      [90, "Kevem", [0.7130544993662864, 0.7198352344740178, 0.7270278833967047]],
+      [280, "Vimim", [0.42284537389100124, 0.4232256020278834, 0.42747148288973386]],
+      [400, "Kemis", [0.6830164765525982, 0.689385297845374, 0.6962610899873257]]
     ],
     "rainedIce": [[29, "Kedoa"], [29, "Rinon"], [54, "Arshath"]],
     "rainedSea": [[42, "Rishath"]],
@@ -77,7 +77,7 @@
     "thinlyStruck": [[18, "Tadoon"], [127, "Notur"], [344, "Olshal"]],
     "shakenLoose": [[11, "Nomis", [0.2]]],
     "swungLoose": [[16, "Zetum"]],
-    "leftWithStar": [[8, "Olnor", [0.5]], [9, "Nolim", [0.5]], [73, "Ela", [0.5]]],
+    "leftWithStar": [[8, "Olnor", [0.5]], [9, "Nolim", [0.5]], [35, "Sumir", [0.5]]],
     "litByHostAlone": [
       [2, "Noraon"],
       [2, "Modoon"],
@@ -208,7 +208,6 @@
       [17, "Morax"],
       [17, "Nodos"],
       [17, "Hamis"],
-      [18, "Molion"],
       [18, "Tadoth"],
       [19, "Ris"],
       [19, "Zen"],
@@ -244,7 +243,8 @@
       [29, "Rinon"],
       [29, "Elnoth"],
       [29, "Vishar"],
-      [29, "Zemis"]
+      [29, "Zemis"],
+      [29, "Olnox"]
     ],
     "frozenAtLeast": [[19, "Ris"]],
     "carbonBooked": [[2, "Zenois"], [5, "Haveis"]]

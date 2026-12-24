@@ -1,4 +1,6 @@
-Made by `pnpm forming --stars` from `packages/nature/bin/forming.ts` and the 1564 declarations of 70 files it reaches, 23847296890caa20: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals.
+Made by `pnpm forming --stars` from `packages/nature/bin/forming.ts` and the 1605 declarations of 76 files it reaches, a72deba3826dd23b: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals.
+
+Whole: every disk is made by the code the first line names, on a worktree over commit 630da69beba7.
 
 ## Score
 
@@ -74,3 +76,23 @@ Each row is held to published data by the mass of the star, as the rows of the s
 - 2.5 Suns, HB stars, 1200 disks at 0.64 billion years on the mean: a giant of 300 Earths round 22.3 %, of 30 Earths round 26.1 %; counted as Johnson and others 2010 8.0 %; bodies 2.83 a disk, of 1 to 4 Earth radii inside 200 days 0.74.
 - 3 Suns, HB stars, 1200 disks at 0.39 billion years on the mean: a giant of 300 Earths round 25.5 %, of 30 Earths round 28.3 %; counted as Johnson and others 2010 9.0 %; bodies 3.57 a disk, of 1 to 4 Earth radii inside 200 days 0.74.
 - 4 Suns, HB stars, 1200 disks at 0.19 billion years on the mean: a giant of 300 Earths round 36.2 %, of 30 Earths round 39.8 %; counted as Johnson and others 2010 11.2 %; bodies 4.19 a disk, of 1 to 4 Earth radii inside 200 days 0.37.
+
+## Shares
+
+- Made by the code outside `src` of key fbbd10e32d45cc88.
+- Share 0: 5434deea 5d6ffc4d 3f5e057f 6fa5e9b3 f1ce7939 79f80cb4 bad52f9f 1ad25dcc ddb08ef5 653b6303 7a00920c 2613ea24 ae637c39 c44ab6d0 fe7b3179 af1710f6
+- Share 1: 5bc62fff c54a4731 8e5f592c cb78084e 4470c1fc d9a08267 5fa5dc7a 203f0288 7ecb37e4 7268eda7 2c87b623 cea4ba38 64bc5841 d1bdc797 df151a5e a8abb06d
+- Share 2: cf8219f0 440288b5 b36a29d6 5f9d7ff2 e7484a3e 7ac11ccd 7261696e de070670 ae65b76c 22d44b18 b35b30e9 a9838214 ba446128 632da527 b3881957 a2c0f170
+- Share 3: 083b6af6 857f5c6b fdb4520a cc7a75f1 aa5a11ea 032f292e 3e08d951 99da8827 554c1d9e 10f3b3d6 8daa9015 e36fd439 b550b1fc 36bb67f5 f170bb87 b8346bd5
+- Share 4: 311372fc c0d6d02c edb09f85 17d71f32 b339b839 8da2a526 bdd93ec6 d14812e8 f244e339 fc31a5ef 1b3fbf0c f581df36 50e0332f 4de26212 e37527b2 3655fd37
+- Share 5: 1ad29855 c9e763e7 4480816a c9afa2ef 182b4ec0 2c984e96 b808cfdc 8c386337 feac4b8f bb376fd0 3e602d3c 12532846 409e4048 2197424f c1dd8743 3211efa7
+- Share 6: a88b7a1f 197e5458 b2f2c049 d4c06129 3dab14d6 3617be35 4d41f7d0 adbafcf7 09d83bac 6d76eca1 062da85c d0f293a8 7766d062 eb4eb22b ffd1e7d2 a742819b
+- Share 7: 991faca9 6582c095 81c51571 ca6e9278 122ad3a8 5438420a f71a2167 c8f8fc36 b46a011a 18d76862 07aede57 586f63af 2f9f1002 0190c229 37124a12 dbac7e03
+- Share 8: eb563520 be4637b0 c3eba09f 7da102af 8ecd7be5 fbff510a b3cf9dac 6fc0ba61 90605118 330998cc 3219823c 981671e3 5a7e7caf e0105729 05727f5c 6b4fe8be
+- Share 9: a5c42fa9 4afc8bc1 059b0a92 4632f75d c19a6897 8978d34b 30326ac8 f0fc9e3f f4bb9bb5 31e67ea2 819c5573 5ab1ee9e 5b1dcb24 2dd939e1 9567318a 2f41c6ad
+- Share 10: 3f3d677a e114c1e4 af8e14ac 2484bdf2 ce40820d c72d5226 a268577e 93667d91 39b83644 51a49f64 53b90d5e 039e2b33 0d538bb1 7fd57fcc 457b4ff3 deb0dba0
+- Share 11: c3962047 bb98f84a cac4430b 6de276d5 26dd6107 bc3b4100 18394550 28f2e878 02db2be8 6a00beb8 4fb0ec20 2cc2f515 3069dc66 495e3a90 2a5adcb6 1cd0c30f
+- Share 12: a063590c ec0cab7b f70427c3 8cc50927 8c361422 e3b63f6f e0675f5f b8cd5034 23e13420 b8edd5a7 4a40770d 97747fe2 d429d325 99baea70 7c349900 c8535210
+- Share 13: 9a718426 591f419b 9a7e2f14 c118a2ec dd26cc90 a65fdd44 e9164aca 42d996e4 db7e792f f22fabab 17bc50e8 58798d79 dc177543 a7396ac0 7ce1c327 59209244
+- Share 14: 33a4060a dca49a57 4b9f2bbb f3d2e028 6f07a8ce e3927d67 63333ed4 a6117446 a39b9e51 5606eb6f 6ede5943 2a9b7ac1 017a930c 32e3b89b 492e41a4 cf37f9ac
+- Share 15: 7d9bf33f 9b525ad1 3c96bcf1 86f12863 8f1f4cb6 a5fcecad 6fdd0cbf 2a8181ce 35136c9a 5ea36668 e13bd8de 57dc1b28 a4b52efc dc5be38a ddee4b92 e2101ed5

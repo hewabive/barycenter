@@ -762,7 +762,7 @@ export const PICKS = {
   },
   thinBoiled: {
     plan: BIG_LATE,
-    most: 300,
+    most: 450,
     count: 3,
     where: (body) => solid(body) && boiledDeep(body) === false,
     momentsOf: (body) => boiledOf(body) ?? [],

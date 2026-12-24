@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 36fbbfa0e5134809 and `packages/nature/gate/rows.ts` d9d1a216b4d2f941, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` fc6edd7e34915f3b and `packages/nature/gate/rows.ts` d9d1a216b4d2f941, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 23cbcdae2388f5d9d1adf404ad6a20d74009789f0047b93f06b94127e62acb82 |
-| with ages and stars | 89a103e98e6bb2c597d26be2a5d34faf8f155f7972e864954fdbbcd3952e6f39 |
+| sketches | d7f0b024672687a7dd007264565578b2089a4129933148ddf0b9a3159d389ff0 |
+| with ages and stars | de97b0b5ab54090945a05c2f79c1f7238dfa4fbda9061ebe1f6e7d87c57f7531 |
 | solar runs | b46fcb45861b96d0b19cdba5c350057a7c919f7686b130ffca318033d3ec3426 |
