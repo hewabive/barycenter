@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` fc6edd7e34915f3b and `packages/nature/gate/rows.ts` d9d1a216b4d2f941, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` f96b67863b645739 and `packages/nature/gate/rows.ts` d9d1a216b4d2f941, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -163,7 +163,7 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Rimith | eyeball world | 238.9 | 1.49 | 0.923 | 0.564 | 0.00331 | 0.00124 | 0.152 | 0.848 | 0 |  |
 | Nomir | snowball world | 122.5 | 2.11 | 2.11 | 0 | 0 | 0 | 0 | 1 | 0.00378 |  |
 | Hadoon | snowball world | 202.6 | 0.0000159 | 0 | 0 | 0 | 0.0000159 | 0 | 1 | 0 |  |
-| Suis | snowball world | 245.2 | 2 | 0.00152 | 2 | 0 | 0.00159 | 0 | 1 | 0.000392 |  |
+| Suis | living world | 350 | 11 | 0.00326 | 10.4 | 0 | 0.606 | 1 | 0 | 0.00481 |  |
 | Arras | snowball world | 199.3 | 0.0000373 | 0 | 0 | 0 | 0.0000373 | 0 | 1 | 0 |  |
 
 ## made
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | d7f0b024672687a7dd007264565578b2089a4129933148ddf0b9a3159d389ff0 |
-| with ages and stars | de97b0b5ab54090945a05c2f79c1f7238dfa4fbda9061ebe1f6e7d87c57f7531 |
+| sketches | e55bcbc0190bdc6bcf1af581eb83a22b4b7564df590a8bd37b780b88285624c4 |
+| with ages and stars | 9258649ef65ded9de12c6dbb35184fbb6d31a5588224ae4ac3bf410cf84869b0 |
 | solar runs | b46fcb45861b96d0b19cdba5c350057a7c919f7686b130ffca318033d3ec3426 |

@@ -169,7 +169,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `p
 | J5 | Io | tide heat | 2.00e+13 to 4.00e+14 W | 1.21e+13 | 1.21e+13 to 1.25e+13 | 1.21e+13 |
 | J6 | Io | caught with Europa at 2:1 | yes | 1 | 1 | 1 |
 | J6 | Europa | caught with Ganymede at 2:1 | yes | 1 | 1 | 1 |
-| J8 | Europa | ice over its sea | 10 to 70 km | 58.5 | 52.8 to 58.5 | 58.5 |
+| J8 | Europa | ice over its sea | 10 to 70 km | 53.6 | 48.9 to 53.6 | 53.6 |
 | J9 | Ganymede | core stirred | yes | 1 | 1 | 1 |
 | J10 | Callisto | moment of inertia | 0.33 to 0.37 MR² | 0.291 | 0.291 | 0.291 |
 | J11 | Io | air | at most 1.00e-6 bar | 0 | 0 | 0 |

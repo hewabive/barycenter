@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 6fff6295433b449f, by the rows of `packages/nature/census` 464070080abf98b1: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 54c11708c76d23ab, by the rows of `packages/nature/census` 16fe06b1914a4669: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -44,7 +44,7 @@ Made by `pnpm census` from `packages/nature/src` 6fff6295433b449f, by the rows o
 | `methane-1` | 278 | 19 540 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 260 | 19 540 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
 | `dioxide-0.1` | 1 417 | 19 540 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
-| `capped` | 66 | 19 540 `solid` | Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks. |
+| `capped` | 65 | 19 540 `solid` | Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks. |
 | `thin` | 14 008 | 19 540 `solid` | Solid bodies under less than 10 mbar of air. |
 | `thin-100m` | 7 611 | 14 008 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
 | `thin-100m-iced` | 7 562 | 7 611 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
@@ -65,27 +65,27 @@ Made by `pnpm census` from `packages/nature/src` 6fff6295433b449f, by the rows o
 | `braked` | 7 100 | 19 540 `solid` | Solid bodies that circle a star, brown dwarf or remnant and whose spin it has braked to a whole or half number of turns an orbit. |
 | `braked-1` | 6 894 | 7 100 `braked` | Those that turn once an orbit. |
 | `braked-3:2` | 178 | 7 100 `braked` | Those that turn three times in two orbits. |
-| `living` | 69 | 19 540 `solid` | Solid bodies alive at their age. |
-| `living-m` | 55 | 69 `living` | Bodies in `living` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
-| `living-k` | 9 | 69 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
-| `living-g` | 0 | 69 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
-| `living-f` | 3 | 69 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
-| `living-hotter` | 2 | 69 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
-| `living-methane-10` | 20 | 69 `living` | Those holding more than 10 in a million of methane by mole. |
-| `living-methane-100` | 17 | 69 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
-| `living-haze-due` | 11 | 69 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
-| `living-oxygen` | 0 | 69 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
-| `living-oxygenic` | 4 | 69 `living` | Those whose life makes oxygen at their age. |
+| `living` | 62 | 19 540 `solid` | Solid bodies alive at their age. |
+| `living-m` | 50 | 62 `living` | Bodies in `living` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `living-k` | 7 | 62 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `living-g` | 0 | 62 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `living-f` | 3 | 62 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `living-hotter` | 2 | 62 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
+| `living-methane-10` | 19 | 62 `living` | Those holding more than 10 in a million of methane by mole. |
+| `living-methane-100` | 16 | 62 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
+| `living-haze-due` | 9 | 62 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
+| `living-oxygen` | 0 | 62 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
+| `living-oxygenic` | 4 | 62 `living` | Those whose life makes oxygen at their age. |
 | `living-oxygenic-risen` | 0 | 4 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
-| `living-ever` | 78 | 19 540 `solid` | Solid bodies in which life began at least once. |
-| `living-again` | 21 | 78 `living-ever` | Those in which it began again after an end. |
-| `living-ended-dry` | 2 | 78 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
-| `living-ended-hot` | 1 | 78 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
-| `window` | 141 | 19 540 `solid` | Solid bodies whose window to life was ever open, by the surface or by vents. |
-| `window-surface` | 0 | 141 `window` | Those open by the surface alone. |
-| `window-vents` | 126 | 141 `window` | Those open by vents alone. |
-| `window-both` | 15 | 141 `window` | Those open by both, at one time or another. |
-| `habitable-lifeless` | 33 | 19 540 `solid` | Solid bodies with a billion years or more open to life under 395 K in which life never began. |
+| `living-ever` | 71 | 19 540 `solid` | Solid bodies in which life began at least once. |
+| `living-again` | 20 | 71 `living-ever` | Those in which it began again after an end. |
+| `living-ended-dry` | 2 | 71 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
+| `living-ended-hot` | 1 | 71 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
+| `window` | 140 | 19 540 `solid` | Solid bodies whose window to life was ever open, by the surface or by vents. |
+| `window-surface` | 0 | 140 `window` | Those open by the surface alone. |
+| `window-vents` | 125 | 140 `window` | Those open by vents alone. |
+| `window-both` | 15 | 140 `window` | Those open by both, at one time or another. |
+| `habitable-lifeless` | 28 | 19 540 `solid` | Solid bodies with a billion years or more open to life under 395 K in which life never began. |
 | `stars` | 1 985 | 23 998 `bodies` | Bodies born as stars of 0.075 Suns or more, remnants among them. |
 | `stars-poor` | 433 | 1 985 `stars` | Those with [Fe/H] under −0.2, the iron of the cloud of their system. |
 | `stars-rich` | 210 | 1 985 `stars` | Those with [Fe/H] of +0.2 or more. |
@@ -273,7 +273,7 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-1`: seed 107 Tar, steam world: 2 from 13.3 Myr, 1431 / 1415 / 2742 K
 - `detail-spiked-other-1`: seed 107 Tatum, steam world: 1 from 100 Myr, 2592 / 3280 / 2617 K
 - `detail-spiked-other-1`: seed 109 Momin, snowball world: 1 from 278 Myr, 1801 / 1952 / 1912 K
-- `detail-spiked-other-1`: seed 116 Morar, ice world: 2 from 15.4 Myr, 1863 / 234 / 3473 K
+- `detail-spiked-other-1`: seed 116 Morar, ice world: 2 from 15.4 Myr, 1863 / 239 / 3473 K
 - `detail-spiked-other-1`: seed 121 Kerax, barren world: 1 from 75.0 Myr, 1400 / 1204 / 1219 K
 - `detail-spiked-other-1`: seed 121 Ketul, steam world: 2 from 75.0 Myr, 2756 / 2742 / 4173 K
 - `detail-spiked-other-1`: seed 121 Moliis, steam world: 1 from 100 Myr, 2214 / 7310 / 4245 K
@@ -432,7 +432,7 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-4`: seed 107 Tar, steam world: 1 from 100 Myr, 2823 / 4975 / 2824 K
 - `detail-spiked-other-4`: seed 107 Tatum, steam world: 1 from 100 Myr, 2592 / 3280 / 2617 K
 - `detail-spiked-other-4`: seed 109 Momin, snowball world: 1 from 278 Myr, 1989 / 1999 / 1945 K
-- `detail-spiked-other-4`: seed 116 Morar, ice world: 2 from 15.4 Myr, 1887 / 234 / 3473 K
+- `detail-spiked-other-4`: seed 116 Morar, ice world: 2 from 15.4 Myr, 1887 / 238 / 3473 K
 - `detail-spiked-other-4`: seed 121 Kerax, barren world: 1 from 75.0 Myr, 1400 / 1204 / 1219 K
 - `detail-spiked-other-4`: seed 121 Ketul, steam world: 2 from 15.4 Myr, 1443 / 1424 / 1448 K
 - `detail-spiked-other-4`: seed 121 Moliis, steam world: 1 from 100 Myr, 2214 / 7310 / 4245 K
@@ -487,22 +487,22 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 
 | Solver | detail 1, 1 500 systems | detail 1, first 200 | detail 2, first 200 | detail 4, first 200 |
 | --- | ---: | ---: | ---: | ---: |
-| `rounds` | 11 | 1 | 3 | 2 |
+| `rounds` | 10 | 1 | 2 | 2 |
 | `laying` | 0 | 0 | 0 | 0 |
 | `leaving` | 0 | 0 | 0 | 0 |
 | `width` | 34 | 5 | 5 | 5 |
 | `walk-width` | 0 | 0 | 0 | 0 |
 | `crossing` | 0 | 0 | 0 | 0 |
-| `event` | 20 | 3 | 3 | 3 |
+| `event` | 21 | 3 | 3 | 3 |
 | `sending` | 0 | 0 | 0 | 0 |
 | `root` | 0 | 0 | 0 | 0 |
 | `relax` | 2 | 0 | 0 | 0 |
 | `stirring` | 0 | 0 | 0 | 0 |
-| `sharing` | 16 | 4 | 3 | 2 |
-| `cold-trap` | 225 | 32 | 33 | 37 |
+| `sharing` | 15 | 2 | 3 | 4 |
+| `cold-trap` | 223 | 32 | 32 | 38 |
 | `rime` | 255 | 39 | 39 | 39 |
-| `rise` | 3 | 0 | 0 | 1 |
-| `rise-jump` | 51 | 7 | 8 | 8 |
+| `rise` | 2 | 0 | 0 | 1 |
+| `rise-jump` | 50 | 7 | 9 | 8 |
 | `reach` | 0 | 0 | 0 | 0 |
 | `loss-heat` | 42 | 7 | 8 | 8 |
 | `orbit` | 0 | 0 | 0 | 0 |
@@ -512,8 +512,8 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `ice-sending` | 0 | 0 | 0 | 0 |
 | `shooting` | 0 | 0 | 0 | 0 |
 | `filling` | 0 | 0 | 0 | 0 |
-| `escape` | 1 | 0 | 0 | 0 |
-| `fled-share` | 0 | 0 | 0 | 1 |
+| `escape` | 0 | 0 | 0 | 0 |
+| `fled-share` | 0 | 0 | 0 | 0 |
 | `fled-nitrogen` | 1 | 0 | 0 | 0 |
 | `nights` | 0 | 0 | 0 | 0 |
 | `number` | 0 | 0 | 0 | 0 |
