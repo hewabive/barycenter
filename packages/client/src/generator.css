@@ -222,6 +222,13 @@ body.bare {
   min-width: 216px;
 }
 
+#stage .warp .rewind {
+  min-height: 24px;
+  margin-left: auto;
+  padding: 0 8px;
+  line-height: 1;
+}
+
 .fps {
   position: absolute;
   top: 12px;
@@ -308,6 +315,12 @@ body.bare {
 @media (pointer: coarse) {
   #stage .warp .pause {
     width: 40px;
+    min-height: 36px;
+  }
+
+  #stage .warp .rewind {
+    min-height: 36px;
+    padding: 0 12px;
   }
 
   #stage .warp .rung {

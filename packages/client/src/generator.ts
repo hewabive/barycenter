@@ -1412,6 +1412,19 @@ const warp = createWarp(
   () => run(level, !paused),
   (rung) => run(rung, false),
 );
+const rewind = () => {
+  tick = 0;
+  weather = 0;
+  dial();
+  refresh();
+  run(level, paused);
+};
+warp.line.append(
+  marked(
+    button("↺", "Set the clock back to zero (0)", () => rewind()),
+    "rewind",
+  ),
+);
 
 const fps = el(
   "span",
@@ -1915,6 +1928,7 @@ const DEEDS: Record<Deed, () => void> = {
   pace: () => run(level, !paused),
   slower: () => run(level - 1, paused),
   faster: () => run(level + 1, paused),
+  zero: rewind,
   before: () => step(-1),
   after: () => step(1),
   out: outward,

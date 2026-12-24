@@ -16,6 +16,8 @@ test("a key does its deed by its place, whatever the keyboard writes with it", (
   assert.equal(deedOf(press("KeyH"), null), "bare");
   assert.equal(deedOf(press("Comma"), null), "slower");
   assert.equal(deedOf(press("Period"), null), "faster");
+  assert.equal(deedOf(press("Digit0"), null), "zero");
+  assert.equal(deedOf(press("Digit0"), held("INPUT", "number")), null);
   assert.equal(deedOf(press("Escape"), null), "out");
   assert.equal(deedOf(press("ArrowUp"), null), deedOf(press("ArrowLeft"), null));
   assert.equal(deedOf(press("KeyQ"), null), null);

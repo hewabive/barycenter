@@ -1,9 +1,10 @@
-export type Deed = "pace" | "slower" | "faster" | "before" | "after" | "out" | "bare";
+export type Deed = "pace" | "slower" | "faster" | "zero" | "before" | "after" | "out" | "bare";
 
 const DEEDS: Record<string, Deed> = {
   Space: "pace",
   Comma: "slower",
   Period: "faster",
+  Digit0: "zero",
   ArrowLeft: "before",
   ArrowUp: "before",
   ArrowRight: "after",
@@ -15,6 +16,7 @@ const DEEDS: Record<string, Deed> = {
 export const KEYS_TOLD: [keys: string, told: string][] = [
   ["Space", "stop time or let it run"],
   [", .", "time slower and faster"],
+  ["0", "the clock back to zero"],
   ["← →", "the body before or after in the list"],
   ["Esc", "the body it circles"],
   ["H", "hide the controls or show them"],
