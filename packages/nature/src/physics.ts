@@ -2616,6 +2616,10 @@ export function groundOf({ stock, brine }: Volatiles, index: number, partial: nu
   return Math.max(0, total - both - adsorbed);
 }
 
+export function staysAloft({ stock }: Volatiles, cold: number): boolean {
+  return stock.every((amount, index) => amount <= HUMIDITIES[index] * vaporAt(index, cold));
+}
+
 export function holdsAny(given: Volatiles, climate: Climate, from: number, to: number): boolean {
   if (climate.air === 0) {
     return sumOf(mixedOf(given, Math.max(from, to))) >= TRACE_AIR;

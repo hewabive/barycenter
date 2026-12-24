@@ -13,6 +13,7 @@ import {
   EARTH_RADIUS,
   SUN_GLOW,
   SUN_HEAT,
+  staysAloft,
   stocked,
   YEAR,
 } from "../src/physics.ts";
@@ -154,6 +155,32 @@ test("dense nitrogen stays in the air above 126 K, where the frost of what it ca
   const colder = aired(8, { nitrogen: 150, "carbon dioxide": 50 });
   assert.ok(colder.heat < 126, `${colder.heat}`);
   assert.ok(colder.bar("nitrogen") < 34, `${colder.bar("nitrogen")}`);
+});
+
+test("a cold trap in which no gas would freeze out leaves the climate as it is without one", () => {
+  const given = (cold: number | undefined) => ({
+    glow: SUN_GLOW,
+    distance: 1.5 * ASTRONOMICAL_UNIT,
+    pull: EARTH_GRAVITY,
+    hue: SUN_HEAT,
+    stock: stocked({ nitrogen: 0.8 * BAR, oxygen: 0.2 * BAR, "carbon dioxide": 0.05 * BAR }),
+    pool: BAR,
+    frozen: false,
+    ...(cold === undefined ? {} : { cold }),
+  });
+  const read = (cold: number | undefined) => {
+    const { heat, air, gases, radiant, slope } = climateOf(given(cold));
+    return { heat, air, gases, radiant, slope };
+  };
+  const free = read(undefined);
+  for (const cold of [170, 180, 200, 300]) {
+    assert.ok(staysAloft(given(cold), cold), `${cold}`);
+    assert.deepEqual(read(cold), free, `${cold}`);
+  }
+  for (const cold of [90, 120, 140]) {
+    assert.ok(!staysAloft(given(cold), cold), `${cold}`);
+    assert.ok(read(cold).air < 0.97 * free.air, `${cold}`);
+  }
 });
 
 const frozen = (

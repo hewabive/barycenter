@@ -159,6 +159,7 @@ import {
   partialWith,
   READ_MOST,
   recombinedBetween,
+  staysAloft,
   steamedGround,
   steamTipping,
   sumOf,
@@ -2183,7 +2184,31 @@ export function shaped(
       const unmet: Solver[] = [...carbon.unmet, "sea-heat"];
       return { ...taken, round: { ...taken.round, carbon: { ...carbon, unmet } } };
     };
-    const start = { round: first, used, count: 0, prior: null, sought: null };
+    const restedOf = (round: Round): Round | null => {
+      const { given, zoned, wash } = round;
+      const { heat } = zoned.climate;
+      const cold = Math.min(
+        zoned.cold ?? Number.POSITIVE_INFINITY,
+        used.cold ?? Number.POSITIVE_INFINITY,
+      );
+      const stood = volatilesOf((books.hoard.surface * DIOXIDE_WEIGHT * column) / at.mass);
+      const caged = typeof trap.wet === "number" || typeof zoned.wet === "number" || trap.sunk > 0;
+      return !caged &&
+        washedOf(wash, heat) === washedOf(used.wash ?? UNWASHED, heat) &&
+        !moved(round, { ...used, cold: zoned.cold }, null) &&
+        staysAloft(stood, cold) &&
+        staysAloft(given, cold)
+        ? { ...round, given: { ...given, wet: zoned.wet, cold: zoned.cold } }
+        : null;
+    };
+    const rested = moved(first, used, null) ? restedOf(first) : null;
+    const start = {
+      round: rested ?? first,
+      used: rested === null ? used : { ...used, cold: first.zoned.cold },
+      count: 0,
+      prior: null,
+      sought: null,
+    };
     const begun = { ...start, out: leaves(first) && met(start) };
     const kept = begun.out ? begun : roundsFrom(begun, leaves);
     const settled = settledOf<boolean, Rounds>(
