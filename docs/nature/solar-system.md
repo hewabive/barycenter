@@ -3,7 +3,7 @@
 The Solar System made again by the model as one system it is told, as a lasting check of its rules. What each body is given and each run changes stands in `packages/nature/src/solar.ts`, as data alone; its digest is a row of the `hash` group of `pnpm gate`, so a value is never changed for a better score: a change moves the row and gives its reason. This page holds no results.
 Parts: the runs R0 to R7 and `tuned` in [solar-runs](solar-runs.md).
 Code: `packages/nature/src/solar.ts` (`MERCURY_FIRST`, `SHRUNK`, `UNCAUGHT_STARTS`, `SUN_BIRTH`), `runs.ts` (`LIFE_AGO`, `OXYGENIC_AGO`, `WIDE`, `givenRun`, `laidRun`, `firstOrbitOf`, `solarSketch`, `solarSurvey`), `given.ts` (`GivenSystem`), `probe.ts` (`madeOf`), `spin.ts` (`brakingOf`).
-Tests: `packages/nature/test/solar.test.ts`, `runs.test.ts`, `card.test.ts`; gate `made`, `hash` (`rows.ts`).
+Tests: `packages/nature/test/solar.test.ts`, `runs.test.ts`, `card.test.ts`, `score.test.ts`; gate `made`, `hash` (`rows.ts`).
 
 ## Bodies
 

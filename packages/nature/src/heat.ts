@@ -402,7 +402,7 @@ let decayAge = Number.NaN;
 let decayThorium = Number.NaN;
 let decayFound = 0;
 
-export function radiantOf(physics: Physics): number {
+function radiantOf(physics: Physics): number {
   return physics.mass * physics.rock * (physics.decay ?? 1);
 }
 

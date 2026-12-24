@@ -28,8 +28,7 @@ import {
 } from "../src/physics.ts";
 import { coverOf, pressOn, rockBedOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
-import { remadeOf } from "../src/remade.ts";
-import { SOLAR_NOW } from "../src/runs.ts";
+import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { RUNS } from "../src/solar.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
@@ -41,9 +40,11 @@ const rocky = (iron: number) => ({ iron, rock: 1 - iron, ice: 0 });
 const icy = (iron: number, ice: number) => ({ iron, rock: 1 - iron - ice, ice });
 
 test("the water on the rock weighs what its layer weighs, on the Earth, on moons of ice and under a deep ocean", () => {
-  const made = remadeOf(RUNS.R0, SOLAR_NOW, 1);
+  const { bodies } = laidRun(RUNS.R0, SOLAR_NOW, 1);
   const worlds = (["Earth", "Europa", "Ganymede", "Titan"] as const).map((name) => {
-    const { mass, iron, rock, ice, vent } = made[name];
+    const made = bodies[name];
+    assert.ok(made !== undefined, name);
+    const { mass, iron, rock, ice, vent } = made;
     const water = ice * mass - (vent?.held ?? 0);
     return { name, mass, water, core: iron / (iron + rock) };
   });

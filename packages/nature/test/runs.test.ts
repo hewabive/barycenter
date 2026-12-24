@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED } from "../solar/card.ts";
+import { audits } from "../src/books.ts";
 import { warmthOf } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
-import { EARTH_MASS, HOUR } from "../src/physics.ts";
+import { EARTH_MASS, HOUR, YEAR } from "../src/physics.ts";
 import {
   firstOrbitOf,
   givenRun,
@@ -32,8 +33,8 @@ function physicsOf({ bodies }: LaidRun, name: Named) {
   return physics;
 }
 
-function lone(run: Run, planet: Planet, moon: Moon | null) {
-  const { zones, ...rest } = givenRun(run);
+function lone(run: Run, planet: Planet, moon: Moon | null, living = false, detail = 1) {
+  const { zones, ...rest } = givenRun(run, living);
   const mass = run.bodies[planet].earths * EARTH_MASS;
   const given = zones[0].planets.find((each) => each.mass === mass);
   assert.ok(given !== undefined, planet);
@@ -41,7 +42,7 @@ function lone(run: Run, planet: Planet, moon: Moon | null) {
   const moons = (given.moons ?? []).filter((each) => each.orbit === orbit);
   assert.equal(moons.length, moon === null ? 0 : 1);
   const layout = { ...rest, zones: [{ planets: [{ ...given, moons }] }] };
-  return (age: number) => sketchSystem(run.seed, { star: null, age, layout });
+  return (age: number) => sketchSystem(run.seed, { star: null, age, detail, layout });
 }
 
 test("a run laid whole keeps every body it is given, the same each time", () => {
@@ -63,6 +64,8 @@ test("the Moon of R0 moves outward and the day of the Earth lengthens from the f
   }
   const told = RUNS.R0.bodies.Earth.day;
   const first = typeof told === "object" ? told.first * HOUR : Number.NaN;
+  const begun = physicsOf(laidRun(RUNS.R0, born, 1), "Earth").day;
+  assert.ok(Math.abs(begun / first - 1) < 1e-6, `it turns first in ${begun / HOUR} hours`);
   const half = physicsOf(laidRun(RUNS.R0, 0.5 * SOLAR_NOW, 1), "Earth").day;
   const last = physicsOf(now, "Earth").day;
   assert.ok(first < half && half < last, `the day lengthens: ${first} ${half} ${last}`);
@@ -72,9 +75,12 @@ test("the Moon of R0 moves outward and the day of the Earth lengthens from the f
 test("Mercury slows until the Sun holds it in the lock its run draws, and the runs draw apart", () => {
   const dayAt = lone(RUNS.R0, "Mercury", null);
   const born = RUNS.R0.bodies.Mercury.born * MEGAYEAR;
-  const made = [1.01 * born, 0.1 * SOLAR_NOW, 0.4 * SOLAR_NOW, SOLAR_NOW].map(
+  const told = RUNS.R0.bodies.Mercury.day;
+  const first = typeof told === "object" ? told.first * HOUR : Number.NaN;
+  const made = [born, 0.1 * SOLAR_NOW, 0.4 * SOLAR_NOW, SOLAR_NOW].map(
     (age) => dayAt(age).bodies[1].physics,
   );
+  assert.ok(Math.abs(made[0].day / first - 1) < 1e-6, `it turns first in ${made[0].day / HOUR}`);
   for (let at = 1; at < made.length; at++) {
     assert.ok(made[at].day >= made[at - 1].day, `the day lengthens, step ${at}`);
   }
@@ -148,6 +154,23 @@ test("the living Earth of R0 lives from 3.8 and makes oxygen from 3.0 billion ye
   assert.deepEqual([biota.origins, biota.ended], [1, null]);
   assert.equal(lifeless.biota?.since ?? null, null);
   assert.notEqual(living.gases.join(), lifeless.gases.join());
+});
+
+test("the living Earth of R0 weathers carbonate now within a factor of two of the 12·10^12 mol a year of rock carbon in Kasting's 24 of bicarbonate, at detail 8", {
+  todo: "it weathers 4.9·10^12 mol a year now, its carbonate store 0.44 of the 5.0·10^21 mol of COPSE and its land under the Earth's 0.29, its organic store holding 0.013 of its carbon over the mantle: issue #387, evidence/life.md",
+}, () => {
+  let dissolving = 0;
+  const audit: (typeof audits)[number] = (_, breath) => {
+    dissolving = breath?.dissolving || dissolving;
+  };
+  audits.push(audit);
+  try {
+    lone(RUNS.R0, "Earth", "Moon", true, 8)(SOLAR_NOW);
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  const now = (dissolving * YEAR) / 1e12;
+  assert.ok(now > 12 / 2 && now < 12 * 2, `${now} Tmol a year`);
 });
 
 test("the Solar System in the generator names its planets and moons with their parents", () => {

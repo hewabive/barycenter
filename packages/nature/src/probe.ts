@@ -21,7 +21,7 @@ import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
-import { groundOf, type Site } from "./sites.ts";
+import type { Site } from "./sites.ts";
 import type { Gas, Living, Physics, Planted, Pull } from "./types.ts";
 import { type Course, detailOf, sentOf } from "./water.ts";
 
@@ -203,10 +203,6 @@ function sitedOf(probe: Probe) {
         : { hard: starSent(star.mass, probe.luck) }),
   };
   return { site, record, heft, tied, turn };
-}
-
-export function probeGroundOf(probe: Probe): (time: number) => number {
-  return groundOf(sitedOf(probe).record);
 }
 
 export type Make = Pick<

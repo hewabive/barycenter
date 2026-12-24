@@ -2,13 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED } from "../solar/card.ts";
 import { EARTH_OXYGEN, gravityOf } from "../src/physics.ts";
-import { remadeBody } from "../src/remade.ts";
-import { SOLAR_NOW } from "../src/runs.ts";
+import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { COAT_OXYGEN, leftOxygen, rustedUnder, rustOf } from "../src/rust.ts";
-import { type Named, RUNS } from "../src/solar.ts";
+import { type Named, RUNS, type RunName } from "../src/solar.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 
-const bodyOf = (name: Named, detail = 1) => remadeBody(RUNS.R0, name, SOLAR_NOW, detail);
+const laid = new Map<string, ReturnType<typeof laidRun>>();
+
+function bodyOf(name: Named, run: RunName = "R0", detail = 1): Physics {
+  const key = `${run} ${detail}`;
+  const made = laid.get(key) ?? laidRun(RUNS[run], SOLAR_NOW, detail);
+  laid.set(key, made);
+  const physics = made.bodies[name];
+  assert.ok(physics !== undefined, `${name} of ${key}`);
+  return physics;
+}
 
 const pastOf = (physics: Physics, change: (step: Surface) => Surface): Physics => {
   const { vent } = physics;
@@ -37,7 +45,7 @@ test("Mars is rusted in every run and at every detail", async (t) => {
   for (const run of COUNTED) {
     for (const detail of [1, 2, 4]) {
       const label = `${run} at detail ${detail}`;
-      const mars = remadeBody(RUNS[run], "Mars", SOLAR_NOW, detail);
+      const mars = bodyOf("Mars", run, detail);
       const gray = GRAY.get(label);
       assert.ok(gray === undefined ? mars.air > 0 : gray.met(mars.air), `${label}: ${mars.air}`);
       await t.test(label, { todo: gray?.why ?? false }, () => {

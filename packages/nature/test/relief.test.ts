@@ -27,8 +27,7 @@ import {
   warmthOf,
   wrapped,
 } from "../src/index.ts";
-import { hostOf, remadeOf } from "../src/remade.ts";
-import { SOLAR_NOW } from "../src/runs.ts";
+import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { type Named, RUNS } from "../src/solar.ts";
 import { scatter } from "../src/sphere.ts";
 import { examplesOf } from "./examples.ts";
@@ -185,12 +184,14 @@ let solarMade: Record<string, Heights> | null = null;
 
 const solarRead = () => {
   if (solarMade === null) {
-    const made = remadeOf(RUNS.R0, SOLAR_NOW, 1);
+    const { bodies } = laidRun(RUNS.R0, SOLAR_NOW, 1);
     solarMade = Object.fromEntries(
-      (Object.keys(made) as Named[]).flatMap((name) => {
-        const host = hostOf(RUNS.R0, name);
-        const physics = made[name];
-        const laid = laidOf(physics, warmthOf(physics, host === null ? null : made[host]));
+      (Object.keys(bodies) as Named[]).flatMap((name) => {
+        const { around } = RUNS.R0.bodies[name].path;
+        const physics = bodies[name];
+        assert.ok(physics !== undefined, name);
+        const host = around === "Sun" ? null : (bodies[around] ?? null);
+        const laid = laidOf(physics, warmthOf(physics, host));
         return laid === null ? [] : [[name, heightsOf(laid)]];
       }),
     );

@@ -1,7 +1,7 @@
 # Days and held spins
 
 Code: `packages/nature/src/spin.ts` (`caughtOf`, `keptOf`, `brakingOf`, `kneadsOf`, `kaulaOf`, `triaxialOf`, `fluidLock`), `tides.ts` (`lockOf`, `roundingOf`), `record.ts` (`skyAt`), `layout.ts` (`tiedFrom`, `tiedReach`, `TIED_LAID`).
-Tests: `packages/nature/test/spin.test.ts`, `spin.sweep.ts`, `record.test.ts`, `world.test.ts`, `heat.sweep.ts`, `remade.test.ts`.
+Tests: `packages/nature/test/spin.test.ts`, `spin.sweep.ts`, `record.test.ts`, `world.test.ts`, `heat.sweep.ts`, `runs.test.ts`.
 
 ## One day at a time
 

@@ -1,7 +1,7 @@
 # Tide heat and seas under ice
 
 Code: `packages/nature/src/heat.ts` (`tidalOf`, `roundingBy`, `mouldsOf`, `dampingOf`, `seaOf`, `conducted`, `coreOf`, `SEAFLOOR_HYDROGEN`), `physics.ts` (`ICE_CONDUCT`), `tides.ts` (`roundingOf`, `workOf`), `spin.ts` (`kneadsOf`).
-Tests: `packages/nature/test/heat.test.ts`, `past.test.ts`, `heat.sweep.ts`, `spin.test.ts`, `remade.test.ts`.
+Tests: `packages/nature/test/heat.test.ts`, `past.test.ts`, `heat.sweep.ts`, `spin.test.ts`, `runs.test.ts`.
 
 ## Tide heat
 
