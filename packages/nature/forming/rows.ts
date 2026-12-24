@@ -137,7 +137,6 @@ const DESERT_ISSUE = 170;
 const SCATTER_ISSUE = 198;
 const FLUNG_ISSUE = 122;
 const PATH_ISSUE = 236;
-const EDGE_GAS_ISSUE = 354;
 const IRON_SLOPE_ISSUE = 429;
 const COLD_GIANTS_ISSUE = 394;
 const HSU = {
@@ -564,7 +563,7 @@ export function targetsOf(irons: number[]): Target[] {
       [{ weight: 1, error: [HOT.error, HOT.error] }],
       "Wright and others 2012, section 4",
     ),
-    issues: { module: { high: EDGE_GAS_ISSUE } },
+    issues: { module: { high: CLOSE_IN_ISSUE } },
     says: `stars with a giant of ${HOT.jupiters} Jupiters or more on an orbit under ${HOT.days} days, hot Jupiters (Wright and others 2012: 1.2 ± 0.38 % of FGK dwarfs, of least mass)`,
   });
   const besides: Omit<Target, "shown" | "error">[] = [
