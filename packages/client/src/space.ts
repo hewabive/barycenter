@@ -59,7 +59,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { brightOf, hoodOf, lentBy, overcast, slitsOf, unhidden } from "./bared.ts";
+import { brightOf, hoodOf, lentBy, overcast, slitsOf, spreadOver, unhidden } from "./bared.ts";
 import { type Beam, createBeam } from "./beams.ts";
 import {
   createBelt,
@@ -90,6 +90,7 @@ import {
   exposedBy,
   type Gaze,
   heldOf,
+  litInView,
   sentShare,
   shownBy,
 } from "./gaze.ts";
@@ -97,10 +98,10 @@ import { createGrader, GRADES, type Grader } from "./grade.ts";
 import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts";
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
-import { createIris } from "./meter.ts";
+import { createIris, GLARE_SHARES } from "./meter.ts";
 import { createNebula } from "./nebula.ts";
 import { createNotes, roomFor } from "./notes.ts";
-import { createCamera, slopeOf } from "./optics.ts";
+import { createCamera, PER_TURN, slopeOf } from "./optics.ts";
 import { HEM, ORBIT, SKY } from "./palette.ts";
 import { passingIn } from "./passing.ts";
 import {
@@ -281,6 +282,8 @@ const SHIFT_SEEN = 0.1;
 const METER_GAP = 50;
 const SCREEN_LEAST = 0.25;
 const GALAXY_SHOWN = 3;
+const DAZZLED = 4;
+const BLINDING = 8;
 const SNAPS = 6;
 const SNAPPED = 0.01;
 
@@ -1012,6 +1015,7 @@ export function createSpace(
     round: 0,
     read: 0,
     owed: false,
+    glare: 0,
   };
   const poles = { value: polesOf(createRandom(system.bodies[0].seed)) };
   let heaven: Points[] = [];
@@ -1274,8 +1278,8 @@ export function createSpace(
 
   const beside = new Vector3();
   const sightline = new Line3();
-  const sunAngle = (id: number) => {
-    const source = lit[id][0]?.source;
+  const sunAngle = (id: number, lamp = 0) => {
+    const source = lit[id][lamp]?.source;
     return source === undefined
       ? 0
       : seat
@@ -1295,7 +1299,12 @@ export function createSpace(
     const sent = lumaOf([look.tone.r, look.tone.g, look.tone.b]) * sentShare(turn, look.soil);
     const usual = METER_USUAL * sentShare(turn, 0);
     const dark = Math.max(METER_DARK, Math.min(1, sent / usual));
-    const clear = glares[id].reduce((sum, light, at) => sum + light * bares[id][at], 0);
+    const away = camera.position.distanceTo(places[id]) / look.ball;
+    const corner = Math.atan(slopeOf(camera) * Math.hypot(1, camera.aspect));
+    const clear = glares[id].reduce(
+      (sum, light, at) => sum + light * bares[id][at] * litInView(sunAngle(id, at), away, corner),
+      0,
+    );
     return Math.max(clear * dark, luminous(look));
   };
   const luminous = ({ ember }: Look) => Math.PI * lumaOf([ember.r, ember.g, ember.b]);
@@ -1442,14 +1451,6 @@ export function createSpace(
     shutter.most = exposedBy(
       Math.exp(metered(shift.from) * (1 - share) + metered(shift.to) * share),
     );
-    exposure.value = gaze.held === null ? iris.opened() * 2 ** gaze.stops : exposedAt(gaze.held);
-    if (gaze.counted && galaxy === null && exposure.value > GALAXY_SHOWN) {
-      galaxy = createGalaxy(renderer, system.bodies[0].seed, poles.value, lenses, exposure);
-      vault.add(galaxy);
-    }
-    if (galaxy !== null) {
-      galaxy.visible = gaze.counted && exposure.value > GALAXY_SHOWN;
-    }
     looks.forEach((look, index) => {
       const { tone, shines, ember, dusk } = look;
       const place = places[index];
@@ -1490,10 +1491,32 @@ export function createSpace(
         const clear = veil?.share ?? 1;
         beside.copy(open.toward).transformDirection(camera.matrixWorldInverse);
         const hood = hoodOf(beside, Math.asin(wide), lens);
-        const light = Math.PI * wide ** 2 * open.share * clear * hood * exposure.value;
-        return { look, open, veil, wide, light };
+        const light = Math.PI * wide ** 2 * open.share * clear * hood;
+        return { look, open, veil, wide, light, toward: beside.clone() };
       })
       .sort((left, right) => right.light - left.light);
+    if (gaze.lens) {
+      const [strict, loose] = GLARE_SHARES.map((part) =>
+        found.reduce((sum, { look, light, toward }) => {
+          const sent = light * lumaOf([look.ember.r, look.ember.g, look.ember.b]);
+          return sum + (sent * PER_TURN) / spreadOver(toward, lens, part);
+        }, 0),
+      );
+      if (loose > DAZZLED * shutter.glare && loose * iris.opened() > BLINDING) {
+        shutter.aim = 1 / strict;
+        shutter.round++;
+        iris.snap(shutter.aim);
+      }
+      shutter.glare = loose;
+    }
+    exposure.value = gaze.held === null ? iris.opened() * 2 ** gaze.stops : exposedAt(gaze.held);
+    if (gaze.counted && galaxy === null && exposure.value > GALAXY_SHOWN) {
+      galaxy = createGalaxy(renderer, system.bodies[0].seed, poles.value, lenses, exposure);
+      vault.add(galaxy);
+    }
+    if (galaxy !== null) {
+      galaxy.visible = gaze.counted && exposure.value > GALAXY_SHOWN;
+    }
     shooting.blazes.forEach((blaze, at) => {
       const one = found[at];
       if (one === undefined || !(one.light > 0)) {
@@ -1523,7 +1546,7 @@ export function createSpace(
         shooting.covers[at].set(beside.x, beside.y, beside.z, reach);
       }
       const { ember } = one.look;
-      shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light);
+      shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light * exposure.value);
     });
     for (const { mesh, peak, deep } of spread.drifts) {
       mesh.visible = peak * exposure.value > HAZE_SHOWN || deep > HAZE_HIDES;

@@ -19,6 +19,7 @@ import {
   diskFrameOf,
   type Lamp,
 } from "../src/belts.ts";
+import { balanced, lightOf } from "../src/looks.ts";
 import { DUST_LOBES, STREAK_ROWS, STREAK_SCALES, STREAK_WIDE } from "../src/shaders.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -207,4 +208,15 @@ test("a jet shows its foot from near, grows whole outside its disk, and its knot
   jet.turn(36 * 400 * 2.25, 3 * span);
   assert.ok(uniforms.top.value === 1 && Math.abs(uniforms.flow.value - 0.25) < 1e-9);
   assert.equal(jet.mesh.geometry.getAttribute("position").count, 2 * 2 * 49);
+});
+
+test("the glow of dust has a color at any cold", () => {
+  for (const heat of [3, 17.6, 32, 100, 1000, 6504]) {
+    const { r, g, b } = balanced(lightOf(heat));
+    assert.ok(
+      [r, g, b].every((part) => part > 0 && part < 2),
+      `${heat} K: ${[r, g, b]}`,
+    );
+    assert.ok(r >= g && g >= b - 1e-12, `${heat} K: ${[r, g, b]}`);
+  }
 });

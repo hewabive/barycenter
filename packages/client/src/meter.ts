@@ -1,6 +1,7 @@
 export const GLARE_SHARES = [0.001, 0.02];
 export const LIT_ROOM = [0.0003, 0.003];
 export const FACE_ROOM = [0.008, 0.12];
+export const SPOT_ROOM = [0.01, 0.1];
 export const WHITE_LIGHT = 0.1;
 export const LIT_LEAST = 0.1;
 const SHUT_TIME = 0.2;
@@ -22,11 +23,17 @@ function lightsOf(): Float64Array {
   return known;
 }
 
+interface White {
+  white: number;
+  rest: number;
+  room: number;
+}
+
 export interface Reading {
   whites: number[];
-  lit: number;
-  room: number;
-  face: number;
+  beside: number;
+  lit: White;
+  face: White;
   faced: number;
 }
 
@@ -43,36 +50,49 @@ function passedBy(counts: Uint32Array, most: number, weights: Float64Array | nul
   return lightsOf()[code];
 }
 
-export function readingOf(taken: Uint8Array, exposure: number): Reading {
+function whiteOf(counts: Uint32Array, exposure: number): White {
   const lights = lightsOf();
+  const all = counts.reduce((sum, count, code) => sum + count * lights[code], 0);
+  const white = passedBy(counts, WHITE_LIGHT * all, lights);
+  const dimmer = counts.slice();
+  let room = 0;
+  let sent = all;
+  for (let code = METER_CODES; code > 0 && lights[code] >= LIT_LEAST * white; code--) {
+    room += counts[code];
+    sent -= counts[code] * lights[code];
+    dimmer[code] = 0;
+  }
+  const rest = passedBy(dimmer, WHITE_LIGHT * sent, lights);
+  return { white: white / exposure, rest: rest / exposure, room };
+}
+
+export function readingOf(taken: Uint8Array, exposure: number): Reading {
   const spots = taken.length / 4;
   const [glare, lit, face] = Array.from({ length: 3 }, () => new Uint32Array(METER_CODES + 1));
-  let sent = 0;
   let faced = 0;
-  let blazed = 0;
   for (let at = 0; at < taken.length; at += 4) {
     const whole = 256 * taken[at] + taken[at + 1];
     const code = 256 * taken[at + 2] + taken[at + 3];
     if (code === METER_CODES) {
       face[whole]++;
-      blazed += lights[whole];
       faced++;
     } else {
       glare[whole]++;
       lit[code]++;
-      sent += lights[code];
     }
   }
-  const white = passedBy(lit, WHITE_LIGHT * sent, lights);
-  let room = 0;
-  for (let code = METER_CODES; code > 0 && lights[code] >= LIT_LEAST * white; code--) {
-    room += lit[code];
+  const whites = GLARE_SHARES.map((share) => passedBy(glare, share * spots, null));
+  const lights = lightsOf();
+  let beside = 0;
+  for (let code = METER_CODES; code > 0 && lights[code] >= LIT_LEAST * whites[1]; code--) {
+    beside += lit[code];
   }
+  const [litWhite, faceWhite] = [lit, face].map((counts) => whiteOf(counts, exposure));
   return {
-    whites: GLARE_SHARES.map((share) => passedBy(glare, share * spots, null) / exposure),
-    lit: white / exposure,
-    room: room / spots,
-    face: passedBy(face, WHITE_LIGHT * blazed, lights) / exposure,
+    whites: whites.map((white) => white / exposure),
+    beside: beside / spots,
+    lit: { ...litWhite, room: litWhite.room / spots },
+    face: { ...faceWhite, room: faceWhite.room / Math.max(1, faced) },
     faced: faced / spots,
   };
 }
@@ -83,14 +103,18 @@ const grown = (room: number, [few, enough]: number[]): number =>
 const between = (from: number, to: number, share: number): number =>
   from ** (1 - share) * to ** share;
 
-export function aimOf({ whites, lit, room, face, faced }: Reading, most: number): number {
+const openedFor = ({ white, rest }: White, seen: number): number =>
+  1 / between(Math.max(rest, FAINTEST), Math.max(white, FAINTEST), seen);
+
+export function aimOf({ whites, beside, lit, face, faced }: Reading, most: number): number {
   const [strict, loose] = whites.map((white) => 1 / Math.max(white, FAINTEST));
   const open = Math.min(
     most,
-    1 / Math.max(lit, FAINTEST),
-    between(strict, loose, grown(room, LIT_ROOM)),
+    openedFor(lit, grown(lit.room, LIT_ROOM)),
+    between(strict, loose, grown(beside, LIT_ROOM)),
   );
-  return between(open, Math.min(open, 1 / Math.max(face, FAINTEST)), grown(faced, FACE_ROOM));
+  const bare = openedFor(face, grown(face.room, SPOT_ROOM));
+  return between(open, Math.min(open, bare), grown(faced, FACE_ROOM));
 }
 
 export interface Iris {

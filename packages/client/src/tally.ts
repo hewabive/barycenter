@@ -23,6 +23,7 @@ import {
   METER_CODES,
   METER_GRID,
   METER_SPAN,
+  SPOT_ROOM,
   WHITE_LIGHT,
 } from "./meter.ts";
 import { createPress, passOf } from "./press.ts";
@@ -83,39 +84,70 @@ float grown(float room, float few, float enough) {
   return clamp(log(max(room, ${real(FAINTEST)}) / few) / log(enough / few), 0.0, 1.0);
 }
 
-void main() {
-  float sent = 0.0;
-  float blazed = 0.0;
-  float faced = 0.0;
-  for (int bin = 1; bin < ${BINS}; bin++) {
-    vec2 lit = countAt(bin, 1);
-    vec2 face = countAt(bin, 2);
-    sent += lit.x * exp2(stopOf(bin, lit));
-    blazed += face.x * exp2(stopOf(bin, face));
-    faced += face.x;
-  }
+float overOf(float stop, float white) {
+  return clamp((stop - white - ${real(Math.log2(LIT_LEAST))}) / ${real(STOPS_A_BIN)} + 0.5, 0.0, 1.0);
+}
+
+vec3 whiteOf(int row) {
   float none = ${real(Math.log2(FAINTEST))} + opened;
-  vec4 stops = vec4(none);
-  vec4 pasts = vec4(vec2(${GLARE_SHARES.map((share) => real(share * SPOTS)).join(", ")}), ${real(WHITE_LIGHT)} * vec2(sent, blazed));
-  vec4 sums = vec4(0.0);
-  for (int bin = ${BINS - 1}; bin > 0; bin--) {
-    vec2 glare = countAt(bin, 0);
-    vec2 lit = countAt(bin, 1);
-    vec2 face = countAt(bin, 2);
-    vec4 heights = vec4(vec2(stopOf(bin, glare)), stopOf(bin, lit), stopOf(bin, face));
-    vec4 next = sums + vec4(vec2(glare.x), lit.x * exp2(heights.z), face.x * exp2(heights.w));
-    stops = mix(stops, heights, vec4(lessThanEqual(sums, pasts)) * vec4(greaterThan(next, pasts)));
-    sums = next;
+  float all = 0.0;
+  for (int bin = 1; bin < ${BINS}; bin++) {
+    vec2 found = countAt(bin, row);
+    all += found.x * exp2(stopOf(bin, found));
+  }
+  float white = none;
+  float sum = 0.0;
+  for (int bin = ${BINS - 1}; bin > 0 && sum <= ${real(WHITE_LIGHT)} * all; bin--) {
+    vec2 found = countAt(bin, row);
+    white = found.x > 0.0 ? stopOf(bin, found) : white;
+    sum += found.x * exp2(stopOf(bin, found));
   }
   float room = 0.0;
+  float dim = 0.0;
   for (int bin = 1; bin < ${BINS}; bin++) {
-    vec2 lit = countAt(bin, 1);
-    float over = stopOf(bin, lit) - stops.z - ${real(Math.log2(LIT_LEAST))};
-    room += lit.x * clamp(over / ${real(STOPS_A_BIN)} + 0.5, 0.0, 1.0);
+    vec2 found = countAt(bin, row);
+    float stop = stopOf(bin, found);
+    float over = overOf(stop, white);
+    room += found.x * over;
+    dim += found.x * (1.0 - over) * exp2(stop);
   }
-  float allowed = mix(-stops.x, -stops.y, grown(room / ${real(SPOTS)}, ${LIT_ROOM.map(real).join(", ")}));
-  float open = min(most, min(-stops.z, allowed));
-  float aim = mix(open, min(open, -stops.w), grown(faced / ${real(SPOTS)}, ${FACE_ROOM.map(real).join(", ")}));
+  float rest = none;
+  sum = 0.0;
+  for (int bin = ${BINS - 1}; bin > 0 && sum <= ${real(WHITE_LIGHT)} * dim; bin--) {
+    vec2 found = countAt(bin, row);
+    float stop = stopOf(bin, found);
+    float left = found.x * (1.0 - overOf(stop, white));
+    sum += left * exp2(stop);
+    rest = left > 0.0 ? stop : rest;
+  }
+  return vec3(white, rest, room);
+}
+
+void main() {
+  float none = ${real(Math.log2(FAINTEST))} + opened;
+  vec2 glares = vec2(none);
+  vec2 pasts = vec2(${GLARE_SHARES.map((share) => real(share * SPOTS)).join(", ")});
+  float over = 0.0;
+  float faced = 0.0;
+  for (int bin = ${BINS - 1}; bin > 0; bin--) {
+    vec2 glare = countAt(bin, 0);
+    float next = over + glare.x;
+    glares = mix(glares, vec2(stopOf(bin, glare)), vec2(lessThanEqual(vec2(over), pasts)) * vec2(greaterThan(vec2(next), pasts)));
+    over = next;
+    faced += countAt(bin, 2).x;
+  }
+  vec3 lit = whiteOf(1);
+  vec3 face = whiteOf(2);
+  float beside = 0.0;
+  for (int bin = 1; bin < ${BINS}; bin++) {
+    vec2 found = countAt(bin, 1);
+    beside += found.x * overOf(stopOf(bin, found), glares.y);
+  }
+  float seen = grown(lit.z / ${real(SPOTS)}, ${LIT_ROOM.map(real).join(", ")});
+  float shown = grown(beside / ${real(SPOTS)}, ${LIT_ROOM.map(real).join(", ")});
+  float open = min(most, min(-mix(lit.y, lit.x, seen), mix(-glares.x, -glares.y, shown)));
+  float bare = -mix(face.y, face.x, grown(face.z / max(faced, 1.0), ${SPOT_ROOM.map(real).join(", ")}));
+  float aim = mix(open, min(open, bare), grown(faced / ${real(SPOTS)}, ${FACE_ROOM.map(real).join(", ")}));
   float share = clamp((aim - ${real(METER_SPAN[0])}) / ${real(METER_SPAN[1] - METER_SPAN[0])}, 0.0, 1.0);
   float code = floor(0.5 + ${real(TOLD_MOST)} * share);
   float high = floor(code / 256.0);

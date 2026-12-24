@@ -45,6 +45,12 @@ export const WIEN = 14388;
 export const shone = (wave: number, heat: number) =>
   wave ** -5 / (Math.exp(WIEN / (wave * heat)) - 1);
 
+export function shoneOver(wave: number, other: number, heat: number): number {
+  const [here, there] = [wave, other].map((one) => WIEN / (one * heat));
+  const falls = Math.expm1(-there) / Math.expm1(-here);
+  return (other / wave) ** 5 * Math.exp(there - here) * falls;
+}
+
 const seenBy = (lobes: Lobe[], color: number) =>
   lobes.reduce((sum, [height, middle, short, long]) => {
     const off = (color - middle) / (color < middle ? short : long);

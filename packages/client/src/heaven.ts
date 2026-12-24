@@ -5,10 +5,13 @@ import {
   BoxGeometry,
   BufferGeometry,
   CubeCamera,
+  CustomBlending,
   Float32BufferAttribute,
   HalfFloatType,
   LinearMipmapLinearFilter,
   Mesh,
+  MinEquation,
+  OneFactor,
   Points,
   Scene,
   ShaderMaterial,
@@ -207,7 +210,9 @@ export function createHeaven(
   return skyOf(directions, shades, lenses, echoes, {
     fragmentShader: LONE_FRAGMENT,
     uniforms: { size: { value: SPLAT_ROOM }, exposure, scale },
-    blending: AdditiveBlending,
-    premultipliedAlpha: true,
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneFactor,
+    blendEquationAlpha: MinEquation,
   });
 }

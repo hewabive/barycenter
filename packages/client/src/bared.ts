@@ -42,15 +42,23 @@ export function overcast(body: Round, star: Round, { place, ball }: Round): bool
 
 const HOOD = Math.PI / 18;
 
-export function hoodOf(toward: Vector3, wide: number, lens: { x: number; y: number }): number {
+type Frame = { x: number; y: number };
+
+function outsideOf(toward: Vector3, lens: Frame): number {
   const ahead = Math.max(-toward.z, 1e-6);
   const edge = new Vector3(
     MathUtils.clamp(toward.x / ahead, -lens.x, lens.x),
     MathUtils.clamp(toward.y / ahead, -lens.y, lens.y),
     -1,
   );
-  return 1 - MathUtils.smoothstep(edge.angleTo(toward) - wide, 0, HOOD);
+  return edge.angleTo(toward);
 }
+
+export const hoodOf = (toward: Vector3, wide: number, lens: Frame): number =>
+  1 - MathUtils.smoothstep(outsideOf(toward, lens) - wide, 0, HOOD);
+
+export const spreadOver = (toward: Vector3, lens: Frame, share: number): number =>
+  (4 * lens.x * lens.y * share) / Math.PI + outsideOf(toward, lens) ** 2;
 
 const RAYS = 256;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));

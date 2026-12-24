@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EARTH_SEEN } from "@barycenter/nature";
+import { EARTH_SEEN, SKY_LIGHT } from "@barycenter/nature";
 import {
   DRAWN,
   exposedAt,
@@ -11,6 +11,7 @@ import {
   gazeQuery,
   HELD_LEAST,
   heldOf,
+  litInView,
   phaseOf,
   REALISTIC,
   STOPS_MOST,
@@ -55,8 +56,8 @@ test("a white card that faces the lamp of the body in focus reads one", () => {
   for (const lamp of [EARTH_SEEN, 40 * EARTH_SEEN, EARTH_SEEN / 900]) {
     assert.ok(Math.abs((lamp / Math.PI) * exposedBy(lamp) - 1) < 1e-12);
   }
-  assert.equal(exposedBy(0), exposedBy(EARTH_SEEN / 2 ** 10));
-  assert.ok(exposedBy(EARTH_SEEN / 2 ** 9) < exposedBy(EARTH_SEEN / 2 ** 10));
+  assert.equal(exposedBy(0), exposedBy(32 * SKY_LIGHT));
+  assert.ok(exposedBy(64 * SKY_LIGHT) < exposedBy(32 * SKY_LIGHT));
 });
 
 test("an exposure held by hand counts from a white card in the Sun at the Earth", () => {
@@ -92,4 +93,20 @@ test("bare soil dims with phase as the Moon and Mercury do", () => {
   assert.equal(sentShare(1, 0), FULL_SHARE * phaseOf(1));
   assert.equal(sentShare(1, 1), soilShare(1));
   assert.deepEqual([0.05, 0.16, 0.78, 1].map(soilOf), [1, 1, 0, 0]);
+});
+
+test("the light of a body counts while a lit part of it is in view, and goes out bit by bit", () => {
+  const seen = (degrees: number, away: number, corner = 0.6) =>
+    litInView((degrees * Math.PI) / 180, away, corner);
+  for (const away of [1.2, 3, 50]) {
+    assert.equal(seen(0, away), 1);
+    assert.equal(seen(90, away) === 1, away > 1.2, `half lit from ${away} radii`);
+    assert.ok(seen(180, away) < 2 ** -25, `the night side from ${away} radii`);
+    const stops = Array.from({ length: 361 }, (_, at) =>
+      Math.log2(Math.max(seen(at / 2, away), 2 ** -25)),
+    );
+    const falls = stops.slice(1).map((stop, at) => stops[at] - stop);
+    assert.ok(Math.min(...falls) >= 0 && Math.max(...falls) < 9, `${Math.max(...falls)}`);
+  }
+  assert.ok(seen(120, 1.05) < seen(120, 3), "the horizon hides the day from an eye close by");
 });

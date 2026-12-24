@@ -35,7 +35,7 @@ const LEVEL_LEAST = 4;
 const LEVELS_MOST = 10;
 const SCATTERED = 0.045;
 const SCATTER_SPAN = [Math.PI / 180 / 60, Math.PI / 3];
-const PER_TURN = SCATTERED / (2 * Math.PI * Math.log(SCATTER_SPAN[1] / SCATTER_SPAN[0]));
+export const PER_TURN = SCATTERED / (2 * Math.PI * Math.log(SCATTER_SPAN[1] / SCATTER_SPAN[0]));
 
 export interface Camera {
   target: WebGLRenderTarget;

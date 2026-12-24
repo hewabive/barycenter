@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Color, Vector3 } from "three";
-import { brightOf, hoodOf, lentBy, overcast, slitsOf, unhidden } from "../src/bared.ts";
+import { brightOf, hoodOf, lentBy, overcast, slitsOf, spreadOver, unhidden } from "../src/bared.ts";
 
 const eye = new Vector3(0, 0, 0);
 const star = new Vector3(0, 0, -100);
@@ -86,4 +86,12 @@ test("a star behind dust is seen strip by strip, and the strips add up to its di
   assert.deepEqual(upper.seen.slice(0, 2), [0, 0]);
   const cap = slitsOf(toward, wide, up, (ray) => (ray.y > 0.5 * wide ? 1 : 0));
   assert.ok(cap !== null && Math.abs(cap.share - 0.1955) < 0.003, `${cap?.share}`);
+});
+
+test("the glare of a star is reckoned over a share of the frame, and farther off outside it", () => {
+  const lens = { x: 0.6, y: 0.4 };
+  const aside = (angle: number) => new Vector3(Math.sin(angle), 0, -Math.cos(angle));
+  const share = (Math.PI * spreadOver(aside(0), lens, 0.02)) / (4 * lens.x * lens.y);
+  assert.ok(Math.abs(share - 0.02) < 1e-12);
+  assert.ok(spreadOver(aside(Math.atan(lens.x) + 0.1), lens, 0.02) > 0.1 ** 2);
 });

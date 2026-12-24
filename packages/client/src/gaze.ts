@@ -1,4 +1,4 @@
-import { EARTH_SEEN } from "@barycenter/nature";
+import { EARTH_SEEN, SKY_LIGHT } from "@barycenter/nature";
 
 export interface Gaze {
   measured: boolean;
@@ -36,10 +36,12 @@ export const REALISTIC: Gaze = {
 export const STOPS_LEAST = -6;
 export const STOPS_MOST = 20;
 export const HELD_LEAST = -25;
-export const HELD_MOST = 20;
+export const HELD_MOST = 30;
 const DAYLIT = Math.PI / EARTH_SEEN;
-const METERED_MOST = 10;
-export const DARKEST = EARTH_SEEN / 2 ** METERED_MOST;
+const NIGHT_ROOM = 5;
+export const DARKEST = SKY_LIGHT * 2 ** NIGHT_ROOM;
+const CRESCENT = 0.2;
+const CRESCENT_FALL = 5;
 
 export const FLAGS = ["lens", "fading", "counted", "tracks", "names"] as const;
 
@@ -78,6 +80,14 @@ export const shownBy = (asked: Gaze, measurable: boolean): Gaze =>
   asked.measured && !measurable ? DRAWN : asked;
 
 export const exposedBy = (light: number): number => Math.PI / Math.max(light, DARKEST);
+
+export function litInView(angle: number, away: number, corner: number): number {
+  const level = Math.acos(Math.min(1, 1 / away));
+  const cut = away * Math.sin(corner);
+  const reach = cut < 1 ? Math.min(level, Math.asin(cut) - corner) : level;
+  const over = Math.max(0, angle - reach);
+  return Math.min(1, Math.max(0, Math.cos(over)) / CRESCENT) ** CRESCENT_FALL;
+}
 
 export const exposedAt = (held: number): number => DAYLIT * 2 ** held;
 

@@ -2471,6 +2471,9 @@ const POINTED = [1.5, 4];
 const POINT_CORE = 1.6;
 export const SPLAT_ROOM = 5;
 
+const LONE_SEEN = 0.01;
+const UNCOUNTED = 0.75;
+
 export const LONE_FRAGMENT = `
 uniform float exposure;
 uniform float scale;
@@ -2480,7 +2483,8 @@ varying vec3 vShade;
 void main() {
   vec2 off = (gl_PointCoord - 0.5) * size;
   float spread = ${real(1 / (2 * Math.PI * SPLAT ** 2))} * exp(${real(-0.5 / SPLAT ** 2)} * dot(off, off));
-  gl_FragColor = vec4(vShade * (exposure * scale * scale * spread), 0.0);
+  vec3 light = vShade * (exposure * scale * scale * spread);
+  gl_FragColor = vec4(light, light.g > ${real(LONE_SEEN)} ? ${real(UNCOUNTED)} : 1.0);
 }
 `;
 
@@ -4259,6 +4263,10 @@ vec2 toldOf(vec3 light) {
   return vec2(high, code - 256.0 * high) / 255.0;
 }
 
+float countedOf(float cover) {
+  return clamp((cover - ${real(UNCOUNTED)}) / ${real(1 - UNCOUNTED)}, 0.0, 1.0);
+}
+
 vec3 litHere() {
   vec2 cell = 1.0 / vec2(${METER_GRID.map(real).join(", ")});
   vec3 ray = normalize(vec3((2.0 * vAt - 1.0) * lens, -1.0));
@@ -4271,7 +4279,7 @@ vec3 litHere() {
   vec3 sum = vec3(0.0);
   for (int tap = 0; tap < 9; tap++) {
     vec4 found = soundOf(texture2D(scene, vAt + cell * (vec2(float(tap % 3), float(tap / 3)) - 1.0) / 3.0));
-    sum += found.rgb * found.a;
+    sum += found.rgb * countedOf(found.a);
   }
   return sum / 9.0;
 }
@@ -4283,6 +4291,9 @@ vec3 curved(vec3 light) {
 void main() {
   vec2 at = spotHere();
   vec4 found = soundOf(texture2D(scene, at));
+#ifdef METERED
+  found.rgb *= found.a < 0.5 ? 1.0 : countedOf(found.a);
+#endif
   vec3 light = found.rgb + scatter.x * soundOf(texture2D(glow, at)).rgb;
   vec2 plate = (2.0 * at - 1.0) * lens;
   vec3 ray = normalize(vec3(plate, -1.0));

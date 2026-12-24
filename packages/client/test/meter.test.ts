@@ -39,8 +39,9 @@ test("the exposure for a lit thing does not hang on how much of the frame it fil
 test("the glare of a star is let to burn more where there is something lit beside it", () => {
   const star = [seen(5, 1e5, 0), seen(100, 50, 0), seen(1000, 2, 0)];
   near(aimOf(read(star), 1000), 1 / 50);
-  near(aimOf(read([...star, seen(400, 1e-4)]), 1000), 1 / 2);
-  const between = aimOf(read([...star, seen(9, 1e-4)]), 1000);
+  near(aimOf(read([...star, seen(400, 0.5)]), 1000), 1 / 2);
+  near(aimOf(read([...star, seen(400, 0.01)]), 1000), 1 / 50);
+  const between = aimOf(read([...star, seen(9, 0.5)]), 1000);
   assert.ok(between > 1.5 / 50 && between < 0.6 / 2, `${between}`);
 });
 
@@ -86,4 +87,23 @@ test("the iris shuts in a fifth of a second, opens in three, and then rests", ()
     frames++;
   }
   assert.ok(frames < 100 && Math.abs(Math.log2(iris.opened() / 8)) < 0.003, `${frames}`);
+});
+
+test("a sliver of light lets go of the camera bit by bit as it leaves the frame", () => {
+  const night = seen(9000, 1e-6);
+  const aims = Array.from({ length: 34 }, (_, step) => {
+    const count = Math.round(100 / 1.16 ** step);
+    return Math.log2(aimOf(read([seen(count, 1), night]), 1e9));
+  });
+  assert.ok(Math.abs(aims[0]) < 1e-3 && Math.abs(aims[33] - Math.log2(1e6)) < 1e-2, `${aims}`);
+  const opens = aims.slice(1).map((aim, at) => aim - aims[at]);
+  assert.ok(Math.min(...opens) > -1e-3 && Math.max(...opens) < 7, `${Math.max(...opens)}`);
+});
+
+test("a spot of a star that outshines its face burns until it fills enough of it", () => {
+  const starred = (spot: number) => aimOf(read([seen(4000, 1, null), seen(spot, 1000, null)]), 1e9);
+  near(starred(30), 1);
+  near(starred(600), 1 / 1000);
+  const [few, some, many] = [60, 120, 240].map(starred);
+  assert.ok(few > some && some > many && many > 1 / 1000, `${[few, some, many]}`);
 });

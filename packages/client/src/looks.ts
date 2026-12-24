@@ -48,7 +48,7 @@ import {
 import { Color } from "three";
 import { type Cloud, cloudsOver } from "./clouds.ts";
 import { columnOf, sentOf } from "./column.ts";
-import { onScreen, shone, WIEN } from "./spectra.ts";
+import { onScreen, shone, shoneOver, WIEN } from "./spectra.ts";
 
 export type Family = "star" | "fluid" | "solid";
 
@@ -269,8 +269,10 @@ const WHITE_HEAT = 6504;
 const WHITE_KEPT = 0.5;
 
 export function lightOf(kelvin: number): Color {
-  const [red, green, blue] = WAVES.map((wave) => shone(wave, kelvin) / shone(wave, WHITE_HEAT));
-  return new Color(1, green / red, blue / red).lerp(new Color(1, 1, 1), 1 - WHITE_KEPT);
+  const [red, green, blue] = WAVES.map(
+    (wave) => shoneOver(wave, WAVES[0], kelvin) / shoneOver(wave, WAVES[0], WHITE_HEAT),
+  );
+  return new Color(red, green, blue).lerp(new Color(1, 1, 1), 1 - WHITE_KEPT);
 }
 
 export function balanced(shade: Color): Color {
