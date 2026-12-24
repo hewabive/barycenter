@@ -17,7 +17,7 @@ import {
   stocked,
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
-import { probeOf } from "../src/probe.ts";
+import { type Probe, probeOf } from "../src/probe.ts";
 import { missesOf } from "../src/solve.ts";
 import { GASES, type Gas } from "../src/types.ts";
 
@@ -596,15 +596,38 @@ test("a night holds as much given at once as given bit by bit, and a world with 
   assert.ok(fresh > 0.99 * 8 * BAR, `${fresh} Pa with no night behind`);
 });
 
+const LIT_FROM = 0.8 * GIGAYEAR;
+const LIT_TO = GIGAYEAR;
+
+function litAfter(
+  world: Pick<Probe, "suns" | "earths" | "water">,
+  before: number,
+  light: number,
+  detail: number,
+) {
+  const { vent } = probeOf({
+    ...world,
+    age: 1.2 * GIGAYEAR,
+    tied: true,
+    light: before,
+    dimmed: { from: LIT_FROM, to: LIT_TO, share: light / before },
+    detail,
+  });
+  const steps = (vent?.past ?? []).filter(({ since }) => since >= LIT_FROM && since < LIT_TO);
+  assert.ok(steps.length > 0, `no step under ${light}`);
+  return steps;
+}
+
+const GROWING = { suns: 1.3, earths: 0.5, water: 4e-4 };
+const GROWING_LIGHT = 0.405;
+
 test("a growing world whose gas lay on its night has it in its air once its ocean of magma has frozen, though its light would keep a frozen one so, at detail 1, 2 and 4", () => {
   for (const detail of [1, 2, 4]) {
     const { vent } = probeOf({
-      suns: 0.8,
+      ...GROWING,
       age: 0.1 * GIGAYEAR,
-      earths: 0.5,
-      water: 3e-3,
       tied: true,
-      light: 0.6,
+      light: GROWING_LIGHT,
       detail,
     });
     const past = vent?.past ?? [];
@@ -617,26 +640,18 @@ test("a growing world whose gas lay on its night has it in its air once its ocea
     const { low, heat, open, stores } = cooled;
     const said = `detail ${detail}: ${heat} and ${low} K, ${open} open`;
     assert.ok(open > 0.9 && low > 0.9 * heat && (stores ?? []).length === 0, said);
+    const frozen = litAfter(GROWING, 0.3, GROWING_LIGHT, detail);
+    assert.ok(
+      frozen.every((step) => step.open === 0),
+      `detail ${detail}: a frozen one thaws`,
+    );
   }
 });
 
 test("a given world held to its star is as its past left it between the light that freezes it and the one that thaws it, at detail 1, 2 and 4", () => {
-  const [from, to] = [0.8 * GIGAYEAR, GIGAYEAR];
-  const opened = (before: number, light: number, detail: number) => {
-    const { vent } = probeOf({
-      suns: 0.8,
-      age: 1.2 * GIGAYEAR,
-      earths: 0.5,
-      water: 3e-3,
-      tied: true,
-      light: before,
-      dimmed: { from, to, share: light / before },
-      detail,
-    });
-    const step = (vent?.past ?? []).find(({ since }) => since >= from && since < to);
-    assert.ok(step !== undefined, `no step under ${light}`);
-    return step.open > 0;
-  };
+  const world = { suns: 0.8, earths: 0.5, water: 3e-3 };
+  const opened = (before: number, light: number, detail: number) =>
+    litAfter(world, before, light, detail)[0].open > 0;
   for (const detail of [1, 2, 4]) {
     const told = [
       opened(0.3, 0.6, detail),

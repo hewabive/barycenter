@@ -186,14 +186,16 @@ export const RETURNING: World = {
   },
 };
 
+export const RING_FED = 2e-4;
+
 const ICY_RINGED = [
-  { suns: 0.12, units: 0.15, earths: 3 },
-  { suns: 0.2, units: 0.2, earths: 2 },
-  { suns: 0.3, units: 0.3, earths: 3 },
+  { suns: 0.12, units: 0.15, earths: 3, gathers: 2.96e-4 },
+  { suns: 0.2, units: 0.2, earths: 2, gathers: 2.96e-4 },
+  { suns: 0.3, units: 0.3, earths: 3, gathers: 2.17e-4 },
 ];
 
 export const icyRinged = (hours: number): World[] =>
-  ICY_RINGED.map(({ suns, units, earths }) => ({
+  ICY_RINGED.map(({ suns, units, earths, gathers }) => ({
     label: `a planet of ${earths} Earths, ${units} AU from ${suns} Suns, that turned in ${hours} hours`,
     age: 0.3 * GIGAYEAR,
     layout: {
@@ -207,7 +209,7 @@ export const icyRinged = (hours: number): World[] =>
               made: { gas: 0 },
               told: { free: hours * HOUR, vigor: 0.5 },
               moons: [
-                { mass: 2e-4 * earths * EARTH_MASS, orbit: 0.0002 * ASTRONOMICAL_UNIT, tip: 3 },
+                { mass: gathers * earths * EARTH_MASS, orbit: 0.0002 * ASTRONOMICAL_UNIT, tip: 3 },
               ],
             },
           ],

@@ -300,7 +300,10 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     const ice = body.physics.bands?.ice ?? 1;
     assert.ok(Math.abs(lasting - ice) < 1e-4, `${label}: ${lasting} against ${ice}`);
     const [south, north] = capped.thaw;
-    const thawed = seasonal(capped) ? south > -0.9 && north < 0.9 && south < north : south === -2;
+    const [, lastSouth, lastNorth] = capped.sea;
+    const thawed = seasonal(capped)
+      ? south > lastSouth && north < lastNorth && south < north
+      : south === -2;
     assert.ok(thawed && (seasonal(capped) || north === 2), `${label}: ${capped.thaw}`);
   }
   for (const { body, label } of examplesOf("bare")) {

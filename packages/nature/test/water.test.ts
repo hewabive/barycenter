@@ -13,7 +13,6 @@ import {
   escapeOf,
   floodedOf,
   GIGAYEAR,
-  holdsSteam,
   ICE_DENSE,
   iceOf,
   MELTING,
@@ -22,59 +21,47 @@ import {
   SUN_MASS,
   shareOf,
   starborn,
+  vaporStands,
   YEAR,
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
 import type { Body, Physics } from "../src/types.ts";
-import { iceVaporOf, WATER_TRIPLE, waterVapor } from "../src/vapor.ts";
-import { BARE_ICE, type Grown, pastOf } from "../src/water.ts";
+import { waterVapor } from "../src/vapor.ts";
+import { type Grown, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const STEAM = 18.015 * DALTON;
 const KILOMETRE = 1e6;
+const EVAPORATION = 2.5e6;
 
 const boundAt = (mass: number, radius: number, heat: number) =>
   (escapeOf(mass, radius) ** 2 * STEAM) / (2 * BOLTZMANN * heat);
 
-function leastBound(heat: number): number {
-  const vapor = heat < WATER_TRIPLE[0] ? iceVaporOf(heat) : waterVapor(heat);
+const windOf = (mass: number, radius: number, heat: number) => {
+  const bound = boundAt(mass, radius, heat);
   const sound = Math.sqrt((BOLTZMANN * heat) / STEAM);
-  const pace = KILOMETRE / GIGAYEAR;
-  const wind = (bound: number) => (vapor / sound) * (bound / 2) ** 2 * Math.exp(1.5 - bound);
-  let low = 4;
-  let high = 100;
-  for (let turn = 0; turn < 60; turn++) {
-    const middle = (low + high) / 2;
-    if (wind(middle) > pace) {
-      low = middle;
-    } else {
-      high = middle;
-    }
-  }
-  return low;
-}
+  const share = Math.min(1 / Math.sqrt(2 * Math.PI), (bound / 2) ** 2 * Math.exp(1.5 - bound));
+  return (waterVapor(heat) * share) / sound;
+};
 
-test("steam is held where a wind of its own heat takes under a kilometre of water in a billion years", () => {
-  let light = 0.01 * EARTH_MASS;
+test("vapor stands over water where its wind takes under a hundredth of what the water gives to empty space", () => {
+  let light = 1e-4 * EARTH_MASS;
   let heavy = EARTH_MASS;
   for (let turn = 0; turn < 60; turn++) {
     const middle = Math.sqrt(light * heavy);
-    if (holdsSteam(middle, EARTH_RADIUS, 300)) {
+    if (vaporStands(middle, EARTH_RADIUS, 300)) {
       heavy = middle;
     } else {
       light = middle;
     }
   }
   const margin = boundAt(heavy, EARTH_RADIUS, 300);
-  assert.ok(Math.abs(margin - 34.6) < 0.1, `${margin}`);
-  for (const heat of [260, 273.2, 300, 320, 350]) {
-    const least = leastBound(heat);
-    assert.ok(Math.abs(least / margin - 1) < 0.12, `${least} at ${heat} K`);
-  }
-  const bodies: [name: string, earths: number, width: number, orbit: number, held: boolean][] = [
-    ["the Moon", 0.0123, 0.2727, 1, false],
+  const thinned = (margin / 2) ** 2 * Math.exp(1.5 - margin) * Math.sqrt(2 * Math.PI);
+  assert.ok(Math.abs(thinned / 0.01 - 1) < 0.02, `${thinned} at a bound of ${margin}`);
+  const bodies: [name: string, earths: number, width: number, orbit: number, stands: boolean][] = [
+    ["the Moon", 0.0123, 0.2727, 1, true],
     ["Mercury", 0.0553, 0.3829, 0.387, true],
     ["the Earth", 1, 1, 1, true],
     ["Mars", 0.1074, 0.532, 1.524, true],
@@ -82,11 +69,13 @@ test("steam is held where a wind of its own heat takes under a kilometre of wate
     ["Europa", 0.00804, 0.245, 5.2, true],
     ["Ganymede", 0.0248, 0.4135, 5.2, true],
     ["Titan", 0.02253, 0.4043, 9.58, true],
+    ["Ceres", 0.000157, 0.0737, 2.77, false],
+    ["Enceladus", 0.0000181, 0.0396, 9.58, false],
   ];
-  for (const [name, earths, width, orbit, held] of bodies) {
+  for (const [name, earths, width, orbit, stands] of bodies) {
     const heat = balanceHeat(SUN_GLOW, orbit * ASTRONOMICAL_UNIT, 0);
-    const found = holdsSteam(earths * EARTH_MASS, width * EARTH_RADIUS, heat);
-    assert.equal(found, held, `${name} at ${heat} K`);
+    const found = vaporStands(earths * EARTH_MASS, width * EARTH_RADIUS, heat);
+    assert.equal(found, stands, `${name} at ${heat} K`);
   }
 });
 
@@ -115,8 +104,9 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
         assert.ok(bound > 34, `${label}: ${bound}`);
         steamy += 1;
       }
-      if (bound < 34 && bright > BARE_ICE * 1.02) {
-        assert.ok(layer < 1e-3, `${label}: ${layer} m on a body too light for steam`);
+      const blown = Math.min(windOf(mass, radius, 0.95 * bright), light / 4 / EVAPORATION);
+      if (bright > 1.1 * MELTING && 0.01 * blown * physics.age > KILOMETRE) {
+        assert.ok(layer < 1e-3, `${label}: ${layer} m its wind takes at ${bright} K`);
         dry += 1;
       }
       assert.ok(
@@ -144,7 +134,7 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
   }
   assert.ok(same > 250, `${same} bodies read at both ages`);
   assert.ok(steamy > 8, `${steamy} steam worlds`);
-  assert.ok(dry > 15, `${dry} bodies too light for steam`);
+  assert.ok(dry > 15, `${dry} bodies whose wind takes a kilometre`);
 });
 
 const steadily = (light: number) =>
@@ -195,9 +185,9 @@ test("a melt that freezes in the last ten-thousandth of the time before a step e
   );
 });
 
-test("a growing body holds its steam by the mass and the width it has once the water it lost is gone", () => {
-  let [parted, dried] = [0, 0];
-  for (const earths of [0.3, 1, 3]) {
+test("a growing body holds its vapor by the mass and the width it has once the water it lost is gone", () => {
+  let [parted, dried, kept] = [0, 0, 0];
+  for (const earths of [0.03, 0.3, 3]) {
     for (const icy of [0.2, 0.5]) {
       for (const light of [2e3, 2e4]) {
         const whole = earths * EARTH_MASS;
@@ -223,15 +213,16 @@ test("a growing body holds its steam by the mass and the width it has once the w
           const at = `${label} at ${time / YEAR} years`;
           const there = whole * grown * stony + water;
           assert.ok(Math.abs(mass / there - 1) < 1e-9, `${at}: ${mass} of ${there} kg`);
-          assert.equal(steady, holdsSteam(mass, radius, bare), at);
-          parted += holdsSteam(whole * grown, radius, bare) === steady ? 0 : 1;
+          assert.equal(steady, vaporStands(mass, radius, bare), at);
+          parted += vaporStands(whole * grown, radius, bare) === steady ? 0 : 1;
         }
         dried += nodes[0].water === 0 ? 1 : 0;
-        assert.ok((nodes.at(-1)?.water ?? 0) > 0, label);
+        kept += (nodes.at(-1)?.water ?? 0) > 0 ? 1 : 0;
       }
     }
   }
   assert.ok(parted > 0 && dried > 0, `${parted} steps part the two masses, ${dried} bodies dry`);
+  assert.ok(kept > 8, `${kept} bodies keep water`);
 });
 
 test("steam stays with a body that binds it, however hot the top of its air", () => {

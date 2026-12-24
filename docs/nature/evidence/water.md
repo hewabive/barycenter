@@ -7,19 +7,20 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - An Earth of 4.26 oceans: a bound five times shorter than that of a quarter of a billion years, all steps of the sea's past at that, moves its carbon dioxide now by some 5 percent and 2.5 billion years ago by about 1, no bound by about 1 and 5 (computed here).
 - The bound lets the life to come be timed within a quarter of a billion years.
 
-## E2 Bound of steam (W2)
+## E2 The wind of steam (W2)
 
-- At that bound λ a wind of steam of one temperature blowing off water, ρc(λ/2)²e^(1.5−λ), ρ being the density of the vapor over the water and c the speed of sound in it (Lehmer and others 2017, equation A8; Arnscheidt and others 2019), takes a kilometer of water in a billion years: the bound at which it does is 30.6, 31.7, 33.6, 34.7 and 36.1 at 260, 273, 300, 320 and 350 K, and 7.4 lower for a million years (computed here; test "steam is held where a wind").
-- So a body a little lighter loses its water within a step and a little heavier one keeps it. That wind is the most there can be, as air cools by its own loss (Lehmer and others 2017).
-- λ is 22 for the Moon, 36 for Europa, 44 for Mercury, 58 for Io, 67 for Ganymede, 84 for Titan, 121 for Mars and 487 for the Earth (derived here), so only the Moon is under the bound and warmer than 260 K.
+- λ is 22 for the Moon, 36 for Europa, 44 for Mercury, 58 for Io, 67 for Ganymede, 84 for Titan, 121 for Mars and 487 for the Earth (derived here).
+- At 300 K Ganymede loses 0.4 km of water in a million years, Titan 2.5 and Callisto 72; at 260 K, frozen under its dust, 0.0005, 0.004 and 0.2 (computed here).
+- A ball of ice alone in a steady light is gone within 10^7 years if a black body there is warmer than 200 K at a radius of 100 km, or than 208 from 500 km up; within 4.5·10^9 if warmer than 172, 178 and 182 K at 100, 500 and 1000 km (computed here).
+- Published distances and masses at which water lasts, and where ours lies: `../grip.md`.
 
 ## E3 Moons of giants (W2)
 
-- Above about 260 K the steam over a moon of Jupiter holds in the heat that raises more and drives it off, below it loses almost none, so it loses all or none whatever the moon (Bierson and others 2023).
 - The heat of what falls on a growing moon is left out (W2), as beyond 300 thousand years of growth the warmth around it decides far more (Bierson and Nimmo 2020).
-- A moon like Europa keeps its ice here beyond 1.15 AU of a Sun, where Lehmer and others (2017) find it lasts a billion years beyond 1.49 AU with a Bond albedo of 0.2 and beyond 0.74 with 0.8. A growing moon keeps its ice under a disk below about 250 K and loses it all above about 300 K (Bierson and Nimmo 2020, read off their figure).
-- Moons of Jupiter as laid: whenever Jupiter is whole Io has no water; Ganymede and Callisto keep all they are drawn with, 0.3 to 0.65 of their mass where about half is measured (Ronnet and others 2017); so does Europa, as Bierson and others (2023) find under the light Jupiter has as it is whole. Its 8 percent (Ronnet and others 2017) calls for losing most of its ice under a warmer disk (Bierson and Nimmo 2020) or water its rock gives up later (Bierson and others 2023). Not run again here.
-- Moons born with Saturn keep their ice from the orbit of Tethys out, and at those of Mimas and Enceladus lose it whenever Saturn is whole, where those moons are icy; the moons its ring gathers long after, as Charnoz and others (2011) and Salmon and Canup (2017) have them, keep it (`../ring-moons.md`). Not run again here.
+- Moons laid with a Jupiter whole at 1 to 6 million years, each 0.48 to 0.5 water: Io keeps none, Europa 0.04 of its mass at 1 and none from 4.5, Ganymede 0.46 and Callisto 0.5 (computed here; test "Io is dry"). By their densities they hold 0, 0.08 and about half in the outer two (Ronnet and others 2017), or 0, 0.058, 0.29 and 0.33 with rock of 3500 kg/m³ (Bierson and Nimmo 2020, table 1), who by the same wind come out at those densities for moons that take 0.3 to 1 million years to gather. What Europa lacks its rock may give up later (Bierson and others 2023).
+- Moons born with Saturn, half water each: Rhea and Titan keep it, and Mimas, Enceladus, Tethys and Dione lose it all (test "moons born with Saturn"), where Salmon and Canup (2017, table 1) count 0.71 to 0.83, 0.39 to 0.48, 0.94 to 1 and 0.48 to 0.58 of their mass as ice.
+- The warmth of the young planet takes it, black bodies of 314 to 220 K there, and not the pace of the wind: all four lose it at a hundredth of that pace too, beside a Saturn whole at 3 million years, and keep it under 0.1, 0.2, 0.3 and 0.55 of its light, at 177 to 190 K (computed here). That light follows published tracks (test "a young Saturn").
+- The moons its ring gathers long after keep their ice (`../ring-moons.md`). Charnoz and others (2011) have all out to Rhea made so; Salmon and Canup (2017) only those out to Tethys, with Dione and Rhea born beside the planet. By them Dione should hold half its mass as ice, and here a moon born there holds none.
 
 ## E4 Hard light and dragging (W3, W4)
 

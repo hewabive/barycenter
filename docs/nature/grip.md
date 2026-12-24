@@ -1,14 +1,14 @@
 # Gas a body holds
 
 Which gas a solid body can hold: inside the frost line the gas its own wind leaves, beyond it and for light gas what its grip keeps, in the books of [gases](gases.md). Comparisons, E8 and E9: `evidence/gases.md`.
-Code: `packages/nature/src/physics.ts` (`holdsGas`, `gripOf`, `WIND_SPAN`, `WIND_UNBOUND`, `LOOSE_GRIP`, `EXOBASE`).
+Code: `packages/nature/src/blowing.ts` (`blownOver`), `physics.ts` (`holdsGas`, `windShare`, `vaporStands`, `gripOf`, `WIND_SPAN`, `WIND_UNBOUND`, `LOOSE_GRIP`, `EXOBASE`).
 Tests: `packages/nature/test/wind.test.ts`; gate `solar` (`rows.ts`).
 
 ## Rules
 
 ### G9 Gas held inside the frost line (`holdsGas`)
 
-- All but hydrogen, helium and steam (`water.md` W2) are held where their own wind leaves them 10^9 years (`WIND_SPAN`). An isothermal gas, at the black-body heat of the lamps then, blows off its ground at ρc(λ/2)²e^(1.5−λ) (Lehmer and others 2017, equation A8; Arnscheidt and others 2019), ρ its density there, c its speed of sound, λ a molecule's weight times the escape speed squared over 2kT.
+- All but hydrogen, helium and steam (G11) are held where their own wind leaves them 10^9 years (`WIND_SPAN`). An isothermal gas, at the black-body heat of the lamps then, blows off its ground at ρc(λ/2)²e^(1.5−λ) (Lehmer and others 2017, equation A8; Arnscheidt and others 2019), ρ its density there, c its speed of sound, λ a molecule's weight times the escape speed squared over 2kT.
 - It is the most there can be, as air cools. Its column is its pressure over the pull and its density its pressure over c², so the pressure drops out: it lasts 4R/(cλ³) e^(λ−1.5), R the radius (derived here; E8). Under λ 2 (`WIND_UNBOUND`), where the sonic point meets the ground, it is unbound.
 - A gas under the bound goes at once from the air and, once the last magma ocean froze, from what the rock gave off; what comes later is judged by the light of its time.
 - A body that at no step of its past holds carbon dioxide, at the hottest it has been then, keeps no such gas and its climate is not followed (chosen for play).
@@ -19,7 +19,32 @@ Tests: `packages/nature/test/wind.test.ts`; gate `solar` (`rows.ts`).
 - The exobase is 1000 K (`EXOBASE`) on the Earth (a check against the Earth) and goes with the square of the balance temperature, so with the root of the light, never below it: the line between bodies that keep a gas and lose it runs where light grows with the fourth power of the escape speed, as Zahnle and Catling (2017) find. Taken at the hottest the body has been.
 - A body keeps any gas of this rule only while its escape speed is over 6 times the speed of nitrogen there. Beyond the frost line whether it kept air at all is drawn, with a chance of that ratio over 6 less 0.6, so the more likely the better it holds nitrogen (chosen for play; E9).
 
+### G11 The wind of steam off water (`blowing.ts`)
+
+- Water outside the rock feeds a wind of its own steam at the pace of G9, p/c·(λ/2)²e^(1.5−λ), p the pressure of the steam at the ground. It is held down twice:
+  - by what ice or water gives off into empty space, p/(c√(2π)) (Hayne and Aharonson 2015, equation 15);
+  - by the light, a quarter of what falls over the orbit, over 2.5·10^6 J/kg (`EVAPORATION`) and the work against the pull (Lehmer and others 2017, equation A9).
+- p is that over water or ice ([vapor](vapor.md)) at the heat of ground without air ([rock](rock.md) K4, `airlessGround`), of ice on a body of ice alone. Past the light at which steam condenses ([steam](steam.md)), or over a magma ocean, all water is aloft: p is its weight and its warmth that of a black body.
+- The last of any water is aloft too, once it weighs less than the vapor over it would. Vapor reaches c²/g up, or the body's radius where that is less, at λ under 1 (derived here); half or twice that radius moves nothing a body keeps, as so little is gone in minutes or in hours alike (computed here).
+- Frozen water leaves its rock behind as dust and then gives off only d/(d + h) of that, h the depth of the dust and d its grain, 10^-4 m (`GRAIN`), of 1700 kg/m³ (`CRUST_DENSE`; Hayne and Aharonson 2015, equation 17 and table 1), with the rock the body was made of for its ice. Ice alone leaves none. None lies on a body still gathering, which is covered anew, nor on water that melts (chosen for play).
+- The pace is followed through a step of the past (`water.md` W1) in closed form as the water wanes. So what is lost does not hang on the step.
+  - The step is halved until the paces at the start, the middle and the end of a part lie within e^0.5 (`PACE_STEP`) or take the same water within 10^-4 of it (`LOSS_CLOSE`; numerical settings). The middle has a width between those of the ends, by its mass, as it only tells whether to halve.
+  - It is cut into 512 parts at most (`PARTS_MOST`; a numerical setting). Only a body that grows on the edge where its water goes aloft needs them.
+  - What is left goes at once when it is under 1 Pa (`TRACE_AIR`) and under 10^-6 (`LOSS_LEAST`) of all gathered. A body under 10^-6 of its whole mass (`LEAST_GROWN`) loses none, as its width is reckoned no less than at that (numerical settings).
+- Steam as warm all the way up is the most there can be: steam that stays saturated as it cools loses next to nothing (Lehmer and others 2017, section 2.2; Bierson and others 2023). So a body may keep more water than here, never less by this law.
+- Vapor stands over water where its wind takes under a hundredth (`VAPOR_THINNED`; chosen for play) of what the water gives to empty space, λ over 10.3.
+
 ## How close is close enough
 
 - `wind.test.ts`: the Moon and Charon lose nitrogen, the Moon oxygen, Ceres carbon dioxide; the Moon and Mercury keep carbon dioxide, Mercury, Mars, Ganymede, Titan, Triton and Pluto nitrogen; bounds 38 to 43, within 0.5 among the three gases.
+- `wind.test.ts`, water:
+  - "warm water leaves": Ganymede, Titan and Callisto at 275 to 300 K within 4 percent of equation A8, 0.35 to 0.47 km in a million years for Ganymede at 300 K.
+  - "the water of a moon lasts": a Europa of 2000 kg/m³ and 40 percent water keeps some for 10^9 years from within 12 percent of the 1.49 and 0.74 AU of a Sun that Lehmer and others (2017) print for Bond albedos of 0.2 and 0.8, a Ganymede at the 1.05 AU where theirs does; a sea of 273 K lasts on 0.0268 Earths, as Arnscheidt and others (2019) print, and not on half of that.
+  - "the water a wind leaves": 10^-3 of the water from detail 1 to 16, 3·10^-3 on moons of 10^-9 to 3·10^-8 Earths.
 - Gate `solar`: Mercury, the Moon, Ganymede and Europa without air, at most the 10^-6 bar the gate reads, as each holds under 10^-10 bar: Mercury under 10^-12 from Mariner 10, the Moon about 2·10^5 atoms per cm³ at night and Europa 10^7.5 (Stern 1999), Ganymede about 10^15 molecules of water per cm² (Roth and others 2021), at the temperatures they give (computed here); Titan 73 to 103 K, held down by issue #68 (`greenhouse.md`).
+
+## Known wrong
+
+- The Europa above keeps its water from 1.63 and 0.82 AU, 9 percent farther out than printed, and a sea of 273 K lasts from 0.021 Earths, where Arnscheidt and others (2019) print 0.0268, which their equation 9 does not give (computed here).
+- All water goes aloft under a black body of 291 K on Ganymede and 546 K on Europa, where Bierson and others (2023) find 260 for any moon. They leave out that the air of a light body swells and sends out more light, by which the light of a Mars grows with its heat all through (Goldblatt 2015) and nothing under about 0.1 Earths runs away (Arnscheidt and others 2019).
+- What falls on a moon does not warm it, and no dust lies on ice that has parted from its rock but the dust of the whole body.

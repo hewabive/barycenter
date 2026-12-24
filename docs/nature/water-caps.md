@@ -2,7 +2,7 @@
 
 How the ice of a sea frozen through leaves for the cold ground, how caps give it back by melting at their base, and the share of the water the sea keeps where the two meet. When a sea freezes and thaws is in [sea](sea.md), how thick caps lie in [caps](caps.md).
 Code: `packages/nature/src/watercaps.ts` (`leavingOf`, `returningOf`, `meltingOf`, `shareAfter`), `bands.ts` (`movingOf`), `shaped.ts` (`leavingFrom`, `sharedAfter`).
-Tests: `packages/nature/test/watercaps.test.ts`, the cold world of 0.3 oceans in `iceball.test.ts`, the shares in `bands.test.ts`.
+Tests: `packages/nature/test/watercaps.test.ts`, the cold world of 0.32 oceans, and of 0.28, in `iceball.test.ts`, the shares in `bands.test.ts`.
 
 ## Leaving
 
@@ -44,8 +44,9 @@ Tests: `packages/nature/test/watercaps.test.ts`, the cold world of 0.3 oceans in
 ## Known wrong
 
 - What a cold world of Mars's mass with 0.3 oceans, a layer of 2900 m, comes to under the light of Mars today no work read here says. Wordsworth and others (2013), Fastook and Head (2015) and Turbet and Forget (2019) take the dimmer Sun of early Mars and far less water, and Turbet and others (2017) an Earth. The gate holds it to its own last reading and to one state at details 1 and 2.
-- How long the late sea of that world lies open hangs on the steps. Over nine waters within 1 percent of each other it is 17.7 to 26.6 million years at detail 1, where it all falls into one step of 158 million years, 14.9 to 20.0 at detail 2, 14.6 to 19.3 at detail 4 and 14.3 to 19.0 at detail 8, with 17.7, 19.3, 17.1 and 17.7 in the middle (computed here). `iceball.test.ts`, "the late sea of", asks 10 to 25 (chosen for play) of the middle of five at details 2 and 4, and of each of five at detail 1, where three miss it, at 25.03 and 26.6.
-- The air that world ends under hangs on the steps as well. Over the same nine waters it is 3.4 to 3.6 bar at detail 1, 3.6 to 3.8 at detail 2, 3.7 to 4.1 at detail 4 and 3.8 to 4.0 at detail 8 (computed here). With 3.5 to 6 percent less water its caps melt at detail 1 and never at 2 and 4, where it ends under 4 to 11 millibar (computed here). The test asks one air within a factor of 1.2 of the middle of five (chosen for play).
+- How long the late sea of that world lies open hangs on the steps. With 0.32 oceans, over nine waters within 1 percent of each other, it is 19.6 to 28.2 million years at detail 1, 16.8 to 21.9 at detail 2, 18.7 to 22.5 at detail 4 and 16.5 to 20.0 at detail 8, with 20.6, 17.1, 19.0 and 18.1 in the middle (computed here). `iceball.test.ts`, "the late sea of", asks 10 to 25 (chosen for play) of the middle of five at details 2 and 4, and of each of five at detail 1, where one misses it, at 28.2.
+- The air that world ends under hangs on the steps as well. Over the same nine waters it is 2.5 to 2.8 bar at detail 1, 2.8 at detail 2, 2.8 to 2.9 at detail 4, and at detail 8 2.9 to 3.0 for seven and 4.1 and 4.2 for two, 12 K warmer (computed here). The test asks one air within a factor of 1.2 of the middle of five (chosen for play).
+- A sea that freezes through under about a pascal of gas does so at 1.2 to 1.3 or at 1.4 to 1.5 billion years by the last digit of its water, as that world does with 0.28 oceans: under a pascal its floor takes no carbon, and the ground under its ice is a kelvin colder ([warmth](warmth.md)).
 - No heat of flowing ice is reckoned, which Fastook and others (2012, their section 5.2) leave out as well.
 - Caps on rough ground would melt sooner, over 2 to 5 times as much of their bed (computed here from the two widths).
 - Under about 200 K the share a sea keeps hangs on the shape of the caps. It takes 70 to 200 million years to settle at 174 to 161 K (computed here).

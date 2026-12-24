@@ -655,15 +655,18 @@ test("a sea under ice with plates opens, by vents alone, and none frozen through
 test("oxygenic life does not begin in a sea frozen over from the start of life to its end", () => {
   const dim = probeOf({ ...EARTH, age: 3 * GIGAYEAR, light: 0.4 });
   const past = pastOf(dim);
-  const laid = past.find((step) => step.laid === true)?.since ?? null;
-  assert.ok(laid !== null);
-  const darkTo = (end: number) =>
-    past.filter((step) => step.since >= laid && step.since <= end).every((step) => !litOf(step));
   const quickest = originOf(past, lastOf(past), drawn(RATE_MOST), drawn(RATE_MOST));
   for (const lineage of [dim.biota ?? null, quickest]) {
     assert.ok(lineage !== null && lineage.origins >= 1);
+    const since = lineage.since ?? Number.NaN;
     const end = lineage.ended ?? lastOf(past);
-    assert.ok(darkTo(end), `${laid} to ${end}`);
+    const begun = past.findLastIndex((step) => step.since <= since);
+    const lived = past.slice(begun).filter((step) => step.since <= end);
+    assert.ok(begun >= 0 && lived.length > 4, `${lived.length} steps lived from ${since}`);
+    assert.ok(
+      lived.every((step) => step.laid === true && !litOf(step)),
+      `lit between ${since} and ${end}`,
+    );
     assert.equal(lineage.oxygenic, null);
   }
   for (const light of [0.3, 0.36, 0.44]) {

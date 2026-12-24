@@ -17,15 +17,13 @@ import {
   wrapped,
 } from "./interior.ts";
 import {
+  airlessGround,
   aloftOf,
   BAR,
-  BRIGHT_ICE,
-  BRIGHT_ROCK,
   EARTH_MASS,
   GIGAYEAR,
   GRAVITY,
   gravityOf,
-  heldHeat,
   heldOf,
   ICE_CONDUCT,
   ICE_DENSE,
@@ -1912,7 +1910,7 @@ export interface Bared {
 }
 
 export function airlessHeat({ light, lent, facing, frozen }: Unaired): Bared {
-  const even = heldHeat((light * (1 - (frozen ? BRIGHT_ICE : BRIGHT_ROCK))) / 4);
+  const even = airlessGround(light, frozen);
   if (!facing) {
     return { airless: TURNED_MEAN * even };
   }

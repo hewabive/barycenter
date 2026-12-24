@@ -4,33 +4,33 @@ Owns: the water of a solid body from birth to its age, in its rock or outside it
 Parts: water lost past the runaway, what it drags and what the mass lost does, W3 to W5, in [water-loss](water-loss.md).
 Not here: water gathered and what a core takes `composition.md`; when a body runs away `runaway.md` and when steam ends `steam.md`; the leak past the cold trap `moist-leak.md`; heavy air lost `air-escape.md`; oxygen left `oxygen.md`; melt `gases.md`; when there is sea `sea.md`.
 Comparisons, E1 to E8: `evidence/water.md`. Counts: `../generated/census.md`, `steam`, `sea` and `zone`.
-Code: `packages/nature/src/water.ts` (`walkOf`, `pastOf`), `physics.ts` (`holdsSteam`), `heat.ts` (`subductedOf`, `keptInMelt`), `shaped.ts` (`shaped`, the pass).
-Tests: `packages/nature/test/water.test.ts`, `past.test.ts`, `moons.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Code: `packages/nature/src/water.ts` (`walkOf`, `pastOf`), `blowing.ts` (`blownOver`), `physics.ts` (`vaporStands`), `heat.ts` (`subductedOf`, `keptInMelt`), `shaped.ts` (`shaped`, the pass).
+Tests: `packages/nature/test/water.test.ts`, `past.test.ts`, `moons.test.ts`, `wind.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 
 ### W1 Steps of the past (`nodesTo`, `walkOf`)
 
 - Every kilogram is in the rock, outside it or listed as lost; only what is outside is lost by W2 to W7.
-- Steps of an eighth of a power of ten (`NODES`) from 100 000 years (`FIRST`); besides, when each star it circles settles, at half, 0.9, 0.99 and the end of each later stage, at the marks of its record (`record.ts`), for a moon at each eighth of a power of ten of the mass it grows to, down to a twentieth ([growth](growth.md)), and at each least of its stars' light and each crest of their hard light, a hundredth (`LEAST_DEPTH`) under or over a step to each side (chosen: a numerical setting).
+- Steps of an eighth of a power of ten (`NODES`) from 100 000 years (`FIRST`); besides, when each star it circles settles, at half, 0.9, 0.99 and the end of each later stage, at the marks of its record (`record.ts`), for a moon at each eighth of a power of ten of the mass it grows to, down to a twentieth ([growth](growth.md)), and at each least and each crest of its stars' light and each crest of their hard light, a hundredth (`LEAST_DEPTH`) under or over a step to each side (chosen: a numerical setting), so that no step passes over the last bright days of a star (test "a moon loses its ice").
 - After a step at which a body whose climate is followed holds a sea, open or under ice, the next comes at most 2.5·10^8 years (`WET_STEP`) later, the span between two moments above cut evenly (chosen for play; E1).
 - `NODES`, `WET_STEP`, `WARMING_LEAST`, the least part of a step cut at an event (`eventFloor`; a millionth over it, `EVENT_ROUNDING`, a numerical setting, so that no rounding halves the step once more) and the heat's steps (`heat.md`) are finer by the plan's `detail`, 1 unless told, which a body keeps and is read at; these pages are of detail 1.
 - Moments above that lie closer than a ten-thousandth of the age (`SWITCHING`) are one step, the last of them. Where a cut (`heat.md`) set one of them, the step is taken only once the heat has come to its end, both to the digits a time is kept to (`trim`), so it has the melt and gas of its own width, to that rounding (test "rock melts in every step of a walk").
 - A body read between two steps is walked to the last step before its age, then to its age as the part of the step that holds it, so the steps before the age are those of any later read (test "a body read at three ages keeps one past"):
-  - That step ends at the next step above, mark or low of the light, or at the finer step a later read cuts there first (`endOf`).
+  - That step ends at the next step above, mark, low or crest of the light, or at the finer step a later read cuts there first (`endOf`).
   - Its part takes what hangs on a step's width from the whole step: the parts the heat of the last impact is spent in (`LACKED_PARTS`), the floor and halvings of an event (`heat.md`), the crossing of condensing and the steps of cooling (`steam.md`).
   - An event in it is dated as a later read dates it, and one dated at the age or after is not in the past.
   - What drives an event in it is still that of the age read. So a given sea on an orbit from 0.1395 to 0.1475 astronomical units freezes over up to 0.0026 of its age sooner or later by the age it is read at (computed here over 81 such orbits); the test allows 0.003 (chosen for play; `iceball.test.ts`).
   - These lows and crests are sought one step of their search past that step (`LEAST_GRID`), and one close to the age is a step of its own (`LEAST_SLACK`).
 - Light at a step is that of every lamp (`light.md`) at its stars' warmth then; the orbit widens as its center sheds mass, and the light of what falls on a body gathering gas is added. A body's radius at a step is the width its climate stands on, that of the make-up it holds then with the water it keeps laid on it (`deep-water.md`); a body of ice alone keeps the width of the ice it has gathered. Once all of it has fled (`meltedAt` in `system.ts` drops such a moon), it has no width, no shares and no climate (`loneOf` in `shaped.ts`).
 - A step's mass and width stand on the water the body holds through it: at its middle and its end, the water gathered by then less what earlier steps lost and the share of the step's own loss fallen by then, the loss taken straight in time and found again on the widths it gives until they agree, at most 4 times (`WIDTH_TRIES`; chosen for play).
-- Where the width of the water the step starts with loses it, and the width that loss leaves keeps it, as when only the narrower holds its steam (W2), no width agrees: the step loses only what brings it to where the two meet, halved to 10^-6 of its bare water (`JUMP_CLOSE`; chosen for play), its escape and freed oxygen in that part, and ends as the body that keeps its water. A body that wears its water away in stages (`stages.ts`) narrows as its mass to the power 1/3.7 (`WIDTH_POWER`), the fit of Zeng and others (2016) to rocky planets.
+- Where the width of the water the step starts with loses it, and the width that loss leaves keeps it, as when only the wider has run away, no width agrees: the step loses only what brings it to where the two meet, halved to 10^-6 of its bare water (`JUMP_CLOSE`; chosen for play), its escape and freed oxygen in that part, and ends as the body that keeps its water. A body that wears its water away in stages (`stages.ts`) narrows as its mass to the power 1/3.7 (`WIDTH_POWER`), the fit of Zeng and others (2016) to rocky planets.
 
-### W2 Which bodies hold steam (`holdsSteam`)
+### W2 Water a wind carries off (`blowing.ts`)
 
-- The mass of a body, here, for what light lifts (W3) and for the gases it holds ([grip](grip.md)), is all it has gathered less the water it has lost, as its width is (test "a growing body holds its steam").
-- One rule, for the air and for the water: the weight of a molecule of water times the square of the escape speed, over twice Boltzmann's constant and the warmth of a black body under its lamps' strongest light over the orbit, is 34.6 or more, an escape speed of 4.8 times that of steam (0.8, `LOOSE_GRIP`, of the 6 of `ESCAPE_MARGIN`; E2). The grip of `gases.md` G10 plays no part.
-- Under it and over 260 K (`BARE_ICE`): all water outside the rock is lost at each step; what is gathered once it is cold or heavy enough is kept. Under it and colder: ice, no vapor in the air. Over it: steam is kept however hot the top of the air, and goes only with the hydrogen that light lifts (W3).
+- The mass of a body, here, for what light lifts (W3) and for the gases it holds ([grip](grip.md)), is all it has gathered less the water it has lost, as its width is (test "a growing body holds its vapor").
+- The water outside its rock leaves in a wind of its own steam, by the law of [grip](grip.md) G11: at once from a light body in the warmth, not at all from one like the Earth. It is taken through each step before hard light lifts any (W3), at the strongest light over the orbit.
+- Vapor stands over the water, in the air, where that wind is slow beside what the water gives off (`vaporStands`, G11); only there can a body run away, and the hydrogen that light lifts (W3) leave it. The grip of G10 plays no part.
 
 ### W6 Water frozen in with the magma (`KEPT_FROZEN`, `ROCK_WATER_MOST`)
 
@@ -49,9 +49,9 @@ Tests: `packages/nature/test/water.test.ts`, `past.test.ts`, `moons.test.ts`; ga
 
 ## How close is close enough
 
-In `water.test.ts` by the start of its test's name: "steam is held where a wind": 34.6 ± 0.1, the wind's within 12 percent at 260 to 350 K, eight bodies. "the water of a solid body": 10^-4 of its water at every age. "steam stays with a body": the ten worlds its pick finds, two to each half decade of light. "a sea and the cloud": at most 2 turns in a row.
+In `water.test.ts` by the start of its test's name: "vapor stands over water": a hundredth within 2 percent, ten bodies. "the water of a solid body": 10^-4 of its water at every age. "steam stays with a body": the ten worlds its pick finds, two to each half decade of light. "a sea and the cloud": at most 2 turns in a row.
 
-Gate `venus` "free 3.36 oceans": 661.5 to 808.5 K, 44.4 to 178 bar of CO2; `solar` "Earth lifeless" 259.2 to 325 K; airless rows. `KEPT_FROZEN` is held only by these rows. No test: exchange, still lid (E7), dwarfs (E8), a giant's moons (E3).
+Gate `venus` "free 3.36 oceans": 661.5 to 808.5 K, 44.4 to 178 bar of CO2; `solar` "Earth lifeless" 259.2 to 325 K; airless rows. `KEPT_FROZEN` is held only by these rows. No test: exchange, still lid (E7), dwarfs (E8).
 
 ## Known wrong
 

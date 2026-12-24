@@ -44,7 +44,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E8 Wind of a gas (G9)
 
-- The bound is one λ for a gas and a body: 38.9 to 42.3 for nitrogen, oxygen and carbon dioxide on bodies of 260 to 6400 km, from Vesta and Pluto to the Earth, against the 34.6 of steam, which a sea or ice feeds (`../water.md` W2; computed here). The wind has its sonic point λ/2 radii out (Lehmer and others 2017).
+- The bound is one λ for a gas and a body: 38.9 to 42.3 for nitrogen, oxygen and carbon dioxide on bodies of 260 to 6400 km, from Vesta and Pluto to the Earth, and none for steam, which a sea or ice feeds (`../grip.md` G11; computed here). The wind has its sonic point λ/2 radii out (Lehmer and others 2017).
 - λ for nitrogen and carbon dioxide: 34 and 54 for the Moon, 68 and 107 for Mercury, 189 and 297 for Mars, 2.7 and 4.2 for Ceres, 1.2 and 1.9 for Vesta (computed here). So the wind bares the last two and takes nitrogen and oxygen from the Moon; the rest of what the Moon and Mercury gave off goes by the energy of hard light (`../air-escape.md`), which leaves neither any air (a check against the Moon and Mercury, laid with 10^-4 and 10^-2 of their mass in water; gate `solar`).
 
 ## E9 Grip beyond the frost line (G10)

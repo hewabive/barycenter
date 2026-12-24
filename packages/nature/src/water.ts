@@ -1,13 +1,15 @@
 import { SEA_SALT } from "./bands.ts";
+import { blownOver, type WidthOf } from "./blowing.ts";
 import { drainedOf, type Mixed, outflowOf, partOf, UNMIXED, type Upper } from "./outflow.ts";
 import {
+  airlessGround,
   type Beside,
   BRIGHT_AIR,
   columnOf,
   condensesAt,
   GRAVITY,
   gravityOf,
-  holdsSteam,
+  icedOver,
   liftable,
   loadOf,
   meltingAt,
@@ -19,6 +21,7 @@ import {
   steamedGround,
   steamTipping,
   type Tipping,
+  vaporStands,
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -116,6 +119,7 @@ export interface WalkMark {
   freezing: number;
   stored: number;
   hottest: number;
+  crust: number;
   boiled: boolean;
   limit: number;
   arose: number | null;
@@ -146,12 +150,12 @@ const COOLING_STEP = 0.01;
 const JUST_AFTER = 1e-6;
 const GOLDEN = (Math.sqrt(5) - 1) / 2;
 const LEAST_TURNS = 40;
+const LEAST_GROWN = 1e-6;
 const LEAST_GRID = 16;
 const LEAST_SLACK = 1e-3;
 const LEAST_DEPTH = 1e-2;
 export const WIDTH_POWER = 1 / 3.7;
 const SENTS_KEPT = 4096;
-export const BARE_ICE = 260;
 export const KEPT_FROZEN = 0.2;
 export const ROCK_WATER_MOST = 7e-3;
 export const IMPACT_KEPT = 0.2;
@@ -311,7 +315,7 @@ function leastBetween(glow: (time: number) => number, from: number, to: number):
       rightGlow = glow(right);
     }
   }
-  return (low + high) / 2;
+  return leftGlow < rightGlow ? left : right;
 }
 
 function lightTurnsOf(shine: (time: number) => Shine, until: number): number[] {
@@ -344,6 +348,7 @@ function lightTurnsOf(shine: (time: number) => Shine, until: number): number[] {
   };
   const found = [
     ...lowsOf((time) => shine(time).glow),
+    ...lowsOf((time) => 1 / shine(time).glow),
     ...lowsOf((time) => 1 / shine(time).hard),
   ].sort((one, other) => one - other);
   kept.set(until, found);
@@ -484,14 +489,14 @@ export function walkOf(
     const peaked = peak === 1 ? starlit : peak * (starlit - lent) + lent;
     return { shine, distance, lent, starlit, peaked };
   });
-  const at = (time: number, lost = walk.lost) => {
+  const at = (time: number, lost = walk.lost, widthBy: WidthOf | null = null) => {
     const lit = litAt(time);
-    const grown = Math.max(grownShare(course, time), 1e-6);
-    const mass = Math.max(body.whole * grown - lost, 1e-6 * body.whole);
-    const radius = body.widthAt(grown, Math.max(0, gatheredAt(time) - lost));
+    const grown = Math.max(grownShare(course, time), LEAST_GROWN);
+    const mass = Math.max(body.whole * grown - lost, LEAST_GROWN * body.whole);
+    const radius = widthBy?.(mass) ?? body.widthAt(grown, Math.max(0, gatheredAt(time) - lost));
     const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
     const heat = Real.pow(lit.peaked / (4 * RADIATION), 0.25);
-    const steady = holdsSteam(mass, radius, heat);
+    const steady = vaporStands(mass, radius, heat);
     return {
       ...lit,
       mass,
@@ -500,8 +505,28 @@ export function walkOf(
       fall,
       heat,
       steady,
-      bared: heat > BARE_ICE && !steady,
     };
+  };
+  const blowingAt = (time: number, lost: number, widthBy?: WidthOf) => {
+    const { mass, radius, heat, light, peaked, shine } = at(time, lost, widthBy);
+    const aloft = magma(time) || light >= condensesAt(mass, radius, shine.hue);
+    const gathered = gatheredAt(time);
+    const grown = grownShare(course, time);
+    const solid = body.whole * grown;
+    const share = solid > gathered ? (gathered - lost) / (solid - lost) : 1;
+    const iced = icedOver(share, heat);
+    return {
+      mass,
+      radius,
+      heat: aloft ? heat : airlessGround(peaked, iced),
+      light: grown < LEAST_GROWN ? 0 : light,
+      aloft,
+      icy: time < course.done ? 1 : body.iceAt(1),
+    };
+  };
+  const outsideAt = (time: number) => {
+    const gathered = gatheredAt(time);
+    return gathered - Math.min(rock, gathered);
   };
   for (const least of lightTurnsOf(record.shine, Real.pow(10, 1 / LEAST_GRID) * reach)) {
     if (
@@ -518,6 +543,7 @@ export function walkOf(
   }
   times.sort((left, right) => left - right);
   let hottest = litAt(course.dawn).peaked;
+  let crust = 0;
   let boiled = false;
   let limit = 0;
   let arose: number | null = null;
@@ -551,16 +577,16 @@ export function walkOf(
     return tipped({ time, light, mass, radius, hue: shine.hue, worst, bare: heat });
   };
   const boilOf = (time: number, state: ReturnType<typeof at>) => {
-    const { light, mass, radius, shine, bared } = state;
+    const { light, mass, radius, shine, steady } = state;
     const closed = !boiled && time >= freezing;
     const tips = closed ? runawayLight(sightOf(time, state)) : condensesAt(mass, radius, shine.hue);
     const boil =
       closed && opening !== null && light >= tips ? opening(light, tips, shine.hue) : tips;
     const over = light >= boil;
-    const cooling = lasting !== null && boiled && !bared && !over && time > freezing;
+    const cooling = lasting !== null && boiled && steady && !over && time > freezing;
     const lacked = cooling ? lackedBy(time, boil) : 0;
     const steamed = boiled;
-    boiled = !bared && (over || magma(time) || (cooling && lasting(lacked, mass, radius)));
+    boiled = steady && (over || magma(time) || (cooling && lasting(lacked, mass, radius)));
     limit = cooling ? light + lacked / (time - before) : boil;
     arose = !boiled ? null : steamed ? arose : time > freezing ? aroseBy(time, boil) : before;
     return boiled && !over ? 0 : boil;
@@ -581,8 +607,8 @@ export function walkOf(
     const bare = Math.max(0, gatheredAt(time) - walk.lost);
     const drainsAt = (moment: number) => {
       const state = at(moment);
-      const { mass, radius, light, shine, bared } = state;
-      const steam = bared ? 0 : (columnOf(mass, radius) * bare) / mass;
+      const { mass, radius, light, shine, steady } = state;
+      const steam = steady ? (columnOf(mass, radius) * bare) / mass : 0;
       const face = 4 * Math.PI * Real.pow(radius, 2);
       const beside = sightOf(moment, state);
       const { press, wet } = loadOf(steam, beside);
@@ -679,7 +705,9 @@ export function walkOf(
         const time = times[nodes.length];
         const middle = Math.sqrt(before * time);
         const share = time > before ? (middle - before) / (time - before) : 0;
-        const lostBefore = walk.lost;
+        const blown = blownOver(before, time, { lost: walk.lost, crust }, blowingAt, outsideAt);
+        crust = blown.crust;
+        const lostBefore = blown.lost;
         const begun = { boiled, limit, arose, freed };
         const gathered = gatheredAt(time);
         const kept = Math.max(0, gathered - lostBefore);
@@ -696,7 +724,7 @@ export function walkOf(
           walk.lost = lostBefore;
           const now = nowAt(loss);
           const then = thenAt(loss);
-          const { distance, mass, radius, light, bared } = now;
+          const { distance, mass, radius, light } = now;
           const from = Math.max(before, clear);
           const doseBetween = (start: number, to: number) =>
             sentBetween(hard, start, to) / (4 * Math.PI * Real.pow(distance, 2));
@@ -742,9 +770,7 @@ export function walkOf(
           const steamed = boiled;
           const boiling = light >= boilOf(middle, now);
           let molten = magma(time);
-          if (bared || then.bared) {
-            walk.lost += bare;
-          } else if (boiling) {
+          if (boiling) {
             if (!molten && beneath !== undefined) {
               const foot = widthOf?.(grownShare(course, middle), kept - bare) ?? radius;
               const steam = (columnOf(mass, foot) * bare) / mass;
@@ -857,6 +883,7 @@ export function walkOf(
       freezing,
       stored,
       hottest,
+      crust,
       boiled,
       limit,
       arose,
@@ -869,6 +896,7 @@ export function walkOf(
     }),
     back: (mark) => {
       ({ before, rock, frozen, freed, freezing, stored, hottest, boiled, limit, arose } = mark);
+      crust = mark.crust;
       reach = mark.reach;
       walk.lost = mark.lost;
       walk.frozen = mark.ended;

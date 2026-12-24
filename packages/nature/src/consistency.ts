@@ -6,7 +6,6 @@ import {
   classOf,
   columnOf,
   floodedOf,
-  holdsSteam,
   moltenOf,
   openOf,
   seaCover,
@@ -15,11 +14,10 @@ import {
 } from "./physics.ts";
 import { sectionOf } from "./section.ts";
 import type { Body, Physics, Sketch } from "./types.ts";
-import { BARE_ICE } from "./water.ts";
 
 export const FLAWS = [
   "ice at a ground above melting",
-  "bare ice above 260 K on a body too light to hold steam",
+  "water at a ground above melting with no vapor over it",
   "a solid lid on molten ground",
   "ice on molten ground",
   "a sea world with no sea in section",
@@ -126,9 +124,9 @@ export function flawsOfBody(body: Pick<Body, "physics" | "relief">, host: Physic
   if (top?.stuff === "ice" && physics.heat > MELTING && !(flooded > 0 && open === 0)) {
     flaws.push("ice at a ground above melting");
   }
-  const light = !holdsSteam(physics.mass, physics.radius, physics.heat);
-  if (iced && physics.air === 0 && physics.heat > BARE_ICE && light) {
-    flaws.push("bare ice above 260 K on a body too light to hold steam");
+  const wet = iced || zones.some((zone) => zone.stuff === "sea");
+  if (wet && physics.air === 0 && physics.heat > MELTING) {
+    flaws.push("water at a ground above melting with no vapor over it");
   }
   if (molten && ground !== undefined && ground === top && ground.solid && !ground.stirred) {
     flaws.push("a solid lid on molten ground");

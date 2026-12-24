@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { blownOver, crustedOver, leftOver } from "../src/blowing.ts";
+import { radiusOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
   balanceHeat,
   DALTON,
+  EARTH_MASS,
+  EARTH_RADIUS,
   escapeOf,
   GIGAYEAR,
   GRAVITY,
@@ -15,9 +19,15 @@ import {
   RADIATION,
   ROCK_MELT,
   SUN_GLOW,
+  SUN_HEAT,
+  SUN_MASS,
+  YEAR,
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
+import { recordOf, standing } from "../src/record.ts";
 import { GASES, type Gas, type Physics } from "../src/types.ts";
+import { iceVaporOf, waterVapor } from "../src/vapor.ts";
+import { type Course, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 import { LOST_SEAS, steamedLabel } from "./worlds.ts";
@@ -104,6 +114,242 @@ test("the bound of a gas is near forty for any body and lies lower for a heavier
       assert.ok(bound > 38 && bound < 43, `${name} ${bounds}`);
     }
     assert.ok(Math.max(...bounds) - Math.min(...bounds) < 0.5, `${name} ${bounds}`);
+  }
+});
+
+const STEAM = 18.015 * DALTON;
+const MILLION = 1e6 * YEAR;
+
+const EUROPA: Named = ["Europa", 4.8e22, 1.5608e6, 5.2];
+const CALLISTO: Named = ["Callisto", 1.0759e23, 2.4103e6, 5.2];
+
+test("what a wind leaves of water gathered as it blows is what small steps leave", () => {
+  const parts = 20000;
+  for (const water of [0, 0.1, 5]) {
+    for (const supply of [0, 0.3, 2]) {
+      for (const thinning of [0, 1e-12, 0.01, 0.7, 40]) {
+        for (const most of [0, 1e-9, 0.2, 1, 3, 1e9]) {
+          let left = water;
+          for (let part = 0; part < parts; part++) {
+            left += ((supply - Math.min(thinning * left, most)) * 3) / parts;
+          }
+          const found = leftOver(water, supply, thinning, most, 3);
+          const label = `${water}, ${supply}, ${thinning}, ${most}: ${found} and ${left}`;
+          assert.ok(Math.abs(found - left) < 1e-3 * (1 + left), label);
+        }
+      }
+    }
+  }
+});
+
+test("the dust that frozen water leaves on it slows its loss by its grain over its depth, in one step or in many", () => {
+  const sent = 1e-6;
+  const icy = 0.5;
+  const crusted = (span: number, parts: number, from = 0) => {
+    let crust = from;
+    for (let part = 0; part < parts; part++) {
+      crust += crustedOver(sent, span / parts, icy, crust);
+    }
+    return crust - from;
+  };
+  const [once, often] = [1, 1000].map((parts) => crusted(GIGAYEAR, parts));
+  assert.ok(Math.abs(often / once - 1) < 1e-9, `${once} and ${often} kg/m²`);
+  const metre = (1700 * icy) / (1 - icy);
+  const slowed = crusted(YEAR, 1, metre) / (sent * YEAR);
+  assert.ok(Math.abs(slowed / 1e-4 - 1) < 0.01, `${slowed} of the bare pace under a metre`);
+  assert.equal(crustedOver(sent, YEAR, 1, metre), sent * YEAR);
+});
+
+const blownIn = (
+  [, mass, radius]: Named,
+  heat: number,
+  icy: number,
+  span: number,
+  light = 4 * RADIATION * heat ** 4,
+) => {
+  const state = () => ({ mass, radius, heat, light, aloft: false, icy });
+  const { lost } = blownOver(0, span, { lost: 0, crust: 0 }, state, () => 0.4 * mass);
+  return lost / (4 * Math.PI * radius ** 2);
+};
+
+test("warm water leaves a moon at the pace of a wind of its own steam, frozen water no faster than ice gives it to empty space", () => {
+  for (const [body, heat] of [
+    [GANYMEDE, 275],
+    [GANYMEDE, 300],
+    [TITAN, 275],
+    [TITAN, 290],
+    [CALLISTO, 275],
+  ] as const) {
+    const [name, mass, radius] = body;
+    const sound = Math.sqrt((BOLTZMANN * heat) / STEAM);
+    const turn = (GRAVITY * mass) / (2 * sound ** 2);
+    const speed = (turn / radius) ** 2 * Math.exp(1.5 - (2 * turn) / radius);
+    const wind = (waterVapor(heat) * speed * MILLION) / sound;
+    const lost = blownIn(body, heat, 0.4, MILLION);
+    const label = `${name} at ${heat} K: ${lost} kg/m² for ${wind} in a million years`;
+    assert.ok(Math.abs(lost / wind - 1) < 0.04, label);
+  }
+  const deep = blownIn(GANYMEDE, 300, 0.4, MILLION) / 1e6;
+  assert.ok(deep > 0.35 && deep < 0.47, `Ganymede at 300 K loses ${deep} km of water`);
+  for (const heat of [180, 200, 220]) {
+    const free = iceVaporOf(heat) * Math.sqrt(STEAM / (2 * Math.PI * BOLTZMANN * heat));
+    const bare = blownIn(LUMP, heat, 1, YEAR, 1e5);
+    const label = `${bare} kg/m² a year from bare ice at ${heat} K`;
+    assert.ok(Math.abs(bare / (free * YEAR) - 1) < 1e-3, label);
+    const lit = (RADIATION * heat ** 4 * YEAR) / 2.5e6;
+    const held = blownIn(LUMP, heat, 1, YEAR);
+    assert.ok(held <= lit * (1 + 1e-9), `${held} for the ${lit} its light gives at ${heat} K`);
+  }
+});
+
+const lastsOf = (mass: number, widthOf: (mass: number) => number, heat: number) => {
+  const whole = 0.4 * mass;
+  const light = 4 * RADIATION * heat ** 4;
+  const state = (_: number, lost: number) => {
+    const left = mass - lost;
+    return { mass: left, radius: widthOf(left), heat, light, aloft: false, icy: 1 };
+  };
+  const { lost } = blownOver(0, GIGAYEAR, { lost: 0, crust: 0 }, state, () => whole);
+  return lost < 0.999 * whole;
+};
+
+test("the water of a moon lasts a billion years where published winds of steam leave it", () => {
+  const widthOf = (mass: number) => Math.cbrt((3 * mass) / (4 * Math.PI * 2000));
+  for (const [albedo, europa] of [
+    [0.2, 1.49],
+    [0.8, 0.74],
+  ]) {
+    const heatAt = (orbit: number) => balanceHeat(SUN_GLOW, orbit * ASTRONOMICAL_UNIT, albedo);
+    let near = 0.3;
+    let far = 4;
+    for (let turn = 0; turn < 30; turn++) {
+      const middle = (near + far) / 2;
+      if (lastsOf(EUROPA[1], widthOf, heatAt(middle))) {
+        far = middle;
+      } else {
+        near = middle;
+      }
+    }
+    assert.ok(Math.abs(far / europa - 1) < 0.12, `a Europa of albedo ${albedo} from ${far} AU`);
+  }
+  const warm = balanceHeat(SUN_GLOW, 1.05 * ASTRONOMICAL_UNIT, 0.2);
+  assert.ok(lastsOf(GANYMEDE[1], widthOf, warm), `a Ganymede at the ${warm} K of 1.05 AU`);
+  const swollen = (mass: number) => 1.258 * EARTH_RADIUS * (mass / EARTH_MASS) ** 0.302;
+  assert.ok(lastsOf(0.0268 * EARTH_MASS, swollen, 273.16), "a sea on 0.0268 Earths");
+  assert.ok(!lastsOf(0.0268 * EARTH_MASS * 0.5, swollen, 273.16), "a sea on half of that");
+});
+
+test("the water a wind leaves on a growing body does not hang on the step", () => {
+  const steadily = (light: number) =>
+    recordOf(
+      () => ({
+        glow: 4 * Math.PI * ASTRONOMICAL_UNIT ** 2 * light,
+        mass: SUN_MASS,
+        heat: SUN_HEAT,
+        hue: SUN_HEAT,
+        hard: 0,
+        ionizing: 0,
+        wind: 0,
+        ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
+      }),
+      [],
+      standing(ASTRONOMICAL_UNIT, YEAR),
+    );
+  let torn = 0;
+  const planet: Course = { done: 10 * MILLION, airborne: false, dawn: 0 };
+  const moon: Course = {
+    ...planet,
+    done: 3 * MILLION,
+    host: { ...planet, done: 3 * MILLION, airborne: true },
+  };
+  for (const [earths, icy, light, course = planet] of [
+    [1e-8, 0.47, 310, moon],
+    [1e-9, 0.47, 280, moon],
+    [3e-8, 0.47, 320, moon],
+    [0.0248, 0.45, 1100],
+    [0.0248, 0.45, 1400],
+    [0.0248, 0.45, 1800],
+    [0.3, 0.5, 2e4],
+    [1, 0.5, 2e5],
+  ] as [earths: number, icy: number, light: number, course?: Course][]) {
+    const whole = earths * EARTH_MASS;
+    const widthAt = (grown: number, lying: number) => {
+      const stony = whole * grown * (1 - icy);
+      const mass = stony + lying;
+      const rock = stony / mass;
+      return radiusOf(mass, { iron: 0.3 * rock, rock: 0.7 * rock, ice: lying / mass, gas: 0 });
+    };
+    const lefts = [1, 2, 4, 16].map((detail) => {
+      const body = {
+        whole,
+        mass: whole,
+        radius: widthAt(1, whole * icy),
+        iceAt: () => icy,
+        widthAt,
+        room: 0,
+        age: 10 * MILLION,
+      };
+      return (pastOf(body, course, steadily(light), detail).nodes.at(-1)?.water ?? 0) / whole;
+    });
+    const label = `${earths} Earths, ${icy} of it water, under ${light} W/m²: ${lefts}`;
+    const close = course === moon ? 3e-3 : 1e-3;
+    assert.ok(Math.max(...lefts) - Math.min(...lefts) < close * icy, label);
+    torn += lefts[0] > 0.01 * icy && lefts[0] < 0.9 * icy ? 1 : 0;
+  }
+  assert.ok(torn > 2, `${torn} bodies keep a part of their water`);
+});
+
+test("a body loses what the middle of a step takes, though neither end of the step takes any", () => {
+  const span = 1e5 * YEAR;
+  const [first, whole] = [2.2e19, 1.3e24];
+  const grown = (time: number) => (Math.sqrt(first / whole) + time / span) ** 2 * whole;
+  const cases = {
+    "a body that is lit once it is born and grows too heavy to lose water": {
+      massAt: grown,
+      stateAt: (time: number) => ({ heat: 860, light: time > 0 ? 1.26e5 : 0, aloft: time > 0 }),
+    },
+    "a moon that is hot for two fifths of the step": {
+      massAt: () => 0.025 * EARTH_MASS,
+      stateAt: (time: number) => {
+        const lit = time > 0.2 * span && time < 0.6 * span;
+        return { heat: lit ? 300 : 120, light: lit ? 1900 : 50, aloft: lit };
+      },
+    },
+  };
+  for (const [name, { massAt, stateAt }] of Object.entries(cases)) {
+    const waterAt = (time: number) => 0.4 * massAt(time);
+    const state = (time: number, lost: number) => {
+      const mass = massAt(time) - lost;
+      return {
+        ...stateAt(time),
+        mass,
+        radius: Math.cbrt((3 * mass) / (4 * Math.PI * 3000)),
+        icy: 1,
+      };
+    };
+    const over = (parts: number) => {
+      let blown = { lost: 0, crust: 0 };
+      for (let part = 0; part < parts; part++) {
+        const [from, to] = [(part * span) / parts, ((part + 1) * span) / parts];
+        blown = blownOver(from, to, blown, state, waterAt);
+      }
+      return blown.lost / waterAt(span);
+    };
+    const [one, many] = [over(1), over(512)];
+    assert.ok(many > 0.01, `${name}: ${many} of its water`);
+    assert.ok(Math.abs(one / many - 1) < 0.02, `${name}: ${one} in one step, ${many} in 512`);
+  }
+});
+
+test("a moon loses its ice in the last bright days of its star, however long its steps", () => {
+  for (const water of [0.2, 0.3, 0.5]) {
+    const lefts = [1, 2, 4].map(
+      (detail) =>
+        probeOf({ suns: 2.1, orbit: 15, age: 1.2 * GIGAYEAR, earths: 2.5e-4, water, detail }).ice,
+    );
+    const label = `${water} of water: ${lefts}`;
+    assert.ok(Math.max(...lefts) < 0.05 * water, label);
+    assert.ok(Math.max(...lefts) - Math.min(...lefts) < 1e-3 * water, label);
   }
 });
 

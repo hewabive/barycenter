@@ -5,32 +5,32 @@
       "cause": "the first count held"
     },
     "detail-heat": {
-      "most": 150,
-      "cause": "#574, for most: 118 of the 135 steam worlds among the 153 bodies leave the count when the rule is switched off by which a body loses all its water at once while it cannot hold steam. A growing body keeps or loses in one step all it gathered, and just after it begins to hold steam a long step throws away water it could keep. So stand Eldois, seed 169, Zeon, seed 41, Sushan, seed 158, Tavex, seed 40, Ridox, seed 178, Hais, seed 17, Tamil, seed 36, Zelith, seed 102, and Keshais, seed 55. The disks drawn anew (#100) make more steam worlds, 312 for 278 in these 200 systems, and as large a part of them is counted as before. #548: Zemix, seed 146, and Tamion, seed 181, hold the gas of their rock again from another step at each detail. #517: Sulir, seed 127, ends with the gas its night has stored since its last pulse. #57: Tas, seed 129, stands at 985 Pa at detail 1 and at 1000 at 2 and 4. #631: Ridoon, seed 58, keeps its last steam at details 1 and 2, as the step that ends when its star settles leaves out a sixth of the hard light. #634: Ris, seed 19, held to its star, whose last night band takes the frost point of the vapor or not by the last digits. Not traced: the 17 steam worlds that stay, and Sumin, seed 15, by 1.3 percent of its heat."
+      "most": 28,
+      "cause": "#548: Zemix, seed 146, and Tamion, seed 181, hold the gas of their rock again from another step at each detail. #517: Sulir, seed 127, ends with the gas its night has stored since its last pulse. #631: Ridoon, seed 58, keeps its last steam at details 1 and 2, as the step that ends when its star settles leaves out a sixth of the hard light. The other 24 are worlds of steam, and Sumin, seed 15, one of oxygen, 0.04 to 1 percent of their heat apart. Hasham, seed 7, Vilia and Taveth, seed 46, and Zeis, seed 71: the hard light of their star begins to fall within a step, which three readings sum over the bend; summed in finer parts it leaves them within 5.1 K. Twelve need no mend, as they lose 0.03 to 2 percent more water at detail 1, and the loss of a step may stand 2 percent from that of its halves; most of it goes in the step in which they begin to hold steam and the wind on them ends: Ell, seed 8, Sumin, seed 21, Momis, seed 32, Olshais, seed 35, Rin, seed 46, Tarar, seed 65, Zenol, seed 95, Moliis, seed 121, Monom, seed 128, Olvea, seed 166, Ridos, seed 182, and Vinoa, seed 197. Not traced: Talith, seed 43, Talir, seed 78, Tanoth, seed 99, and Mor, seed 104, which lose 0.2 to 1.5 percent more in one late step of detail 1, and Nolim, seed 13, Elrar, seed 43, Zelis, seed 121, and Sumin, seed 15, by 0.3 to 1 percent of their heat."
     },
     "detail-class": {
-      "most": 5,
-      "cause": "#574: Hais, seed 17, Eldois, seed 169, and Keshais, seed 55, as under detail-heat, and Oltus, seed 145. #548: Zemix, seed 146."
+      "most": 1,
+      "cause": "#548: Zemix, seed 146."
     },
     "detail-life": {
-      "most": 1,
-      "cause": "#574: Hais, seed 17, loses all it gathered at detail 1, and lives at 2 and 4."
+      "most": 0,
+      "cause": "none is counted"
     },
     "detail-oxygen": {
       "most": 0,
-      "cause": "the first count held. #556: Halir, seed 180, and Tashath, seed 185, begin to hold the water they gather in another step at each detail, so they are born with less at detail 1 and are dry at their age, where at 2 and 4 they keep steam and the oxygen of what is lost"
+      "cause": "none is counted"
     },
     "detail-unsettled": {
-      "most": 56,
-      "cause": "#574, for most: 40 of the 44 steam worlds among the 57 bodies leave the count when that rule is switched off, as under detail-heat, and so do Rituth, seed 172, Elmis, seed 29, Oltum, seed 178, and Motuon, seed 25. #548: Zemix, seed 146, and Surax, seed 83, whose rock gives it 42 bar that stay from 3.0 billion years on at detail 4 alone. #517: Sulir, seed 127, as under detail-heat. #631: Ridoon, seed 58, as under detail-heat. #562: Arn, seed 137, an icy moon held oval by a catch, has spent half its stretch at detail 4 alone, in the last 31 million years. Taveis, seed 24, holds 310, 300 and 296 Pa of air at one heat, and is named a barren world under 300 at detail 4 alone. Not traced: the 4 steam worlds that stay, and Rishaa, seed 34, and Sumin, seed 15, by 0.7 and 1.3 percent of their heat."
+      "most": 13,
+      "cause": "#548: Zemix, seed 146, and Surax, seed 83, whose rock gives it 42 bar that stay from 3.0 billion years on at detail 4 alone. #517: Sulir, seed 127, as under detail-heat. #631: Ridoon, seed 58, as under detail-heat. #562: Arn, seed 137, an icy moon held oval by a catch, has spent half its stretch at detail 4 alone, in the last 31 million years. Taveis, seed 24, holds 311, 303 and 298 Pa of air at one heat, and is named a barren world under 300 at detail 4 alone. Olshais, seed 35, and Sumin, seed 21, as under detail-heat. Not traced: Sushar, seed 12, Ell, seed 78, Elvex, seed 126, and Ardois, seed 197, worlds of steam, by 0.1 to 0.6 percent of their heat, and Rishaa, seed 34, by 0.7."
     },
     "detail-turned-1": {
       "most": 0,
       "cause": "none is counted"
     },
     "detail-spiked-other-1": {
-      "most": 80,
-      "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Rishaa, seed 34, Rituth, seed 60, and Halix, seed 137. #639: Kedoa, seed 29, has no gas but the vapor of its ice, which falls under 1 Pa, where a body counts as airless, for one step near 2.5 billion years as its star dims by 0.4 percent. From a pascal on that vapor holds back 11 percent of the light its warmest ice sends, and none under it, which is 12 K. Not traced: the other 76"
+      "most": 78,
+      "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Rishaa, seed 34, Rituth, seed 60, and Halix, seed 137. Halir, seed 180, and Kelim, seed 144, lose their last steam at every detail. The ground of Halir warms as its steam thins, from 2006 K under 5.8 kbar to 2078 under 2.3, and is at 278 when it is gone. That of Kelim cools with the dew point of its last steam to 570 K and warms by 10 to 60 when that is gone, before its oxygen and carbon dioxide go too. Hais, seed 17, is given 2.5·10^20 kg of melt in one step of 3200 years at 38.9 million years, at details 1 and 2 alone, which is not traced further. Not traced: the other 72"
     },
     "detail-turned-2": {
       "most": 0,
@@ -38,15 +38,15 @@
     },
     "detail-spiked-other-2": {
       "most": 81,
-      "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Zetus, seed 55, Rituth, seed 60, Halix, seed 137, and Nonom, seed 194. Not traced: the other 76. Vishaa, seed 25, loses all her carbon dioxide, 5164 Pa, in the step in which the light passes the 14,211 W/m² up to which she holds it (`grip.md`, G9), and cools by 11 K; then the growing light warms her by 10 K. Details 4 and 8 lose it at 5.2 million years, at a crest of the light that details 1 and 2 step over"
+      "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Zetus, seed 55, Rituth, seed 60, Halix, seed 137, and Nonom, seed 194. Hais, seed 17, Kelim, seed 144, and Halir, seed 180, as under detail-spiked-other-1. Not traced: the other 74"
     },
     "detail-turned-4": {
       "most": 0,
       "cause": "none is counted"
     },
     "detail-spiked-other-4": {
-      "most": 81,
-      "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Rituth, seed 60, Halix, seed 137, and Nonom, seed 194. Not traced: the other 78"
+      "most": 79,
+      "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Rituth, seed 60, Halix, seed 137, and Nonom, seed 194. Rinon, seed 29, cools under its steam to 1310 K and is warmed by 102 by its last blow 5400 years later, which details 1 and 2 take in one step. Kelim, seed 144, and Halir, seed 180, as under detail-spiked-other-1. Kenon, seed 191, holds 25 bar of carbon dioxide from its rock in one step of 4.5 million years after its steam is gone, and none in the steps beside it, which is not traced further. Not traced: the other 72"
     }
   }
 }

@@ -27,6 +27,7 @@ import {
   gravityOf,
   HOUR,
   hillOf,
+  ICE_HEAT,
   ICY_SHARE,
   innerHeat,
   JUPITER_MASS,
@@ -125,7 +126,6 @@ const DRY_STARS = [
   [1, 0.3],
 ];
 const DAMP_SALT = 0x6c8e9cf5;
-export const ICE_HEAT = 160;
 const REDOX = [-2, 4];
 const REDOX_SALT = 0x9e3779b9;
 const LIFE_SALT = 0xb5c0fbcf;

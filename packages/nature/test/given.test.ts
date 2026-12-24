@@ -115,7 +115,8 @@ test("a given system holds the stars, planets and moons it was told, and no othe
   assert.equal(heldBy(beside.id).length, 0);
   const [moon] = heldBy(near.id);
   assert.equal(heldBy(near.id).length, 1);
-  assert.equal(moon.physics.mass, trim(0.012 * EARTH_MASS));
+  const { mass, lost } = moon.physics;
+  assert.ok(close(mass + lost, 0.012 * EARTH_MASS), `${mass}, ${lost} lost`);
 });
 
 test("a planet, its moon and the cloud of their star keep the part of their make they are told, and the rest is drawn", () => {

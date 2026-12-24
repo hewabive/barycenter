@@ -8,7 +8,7 @@ import { type Example, examplesOf } from "./examples.ts";
 import type { Cradles, Ringed, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
 import { closestOf } from "./systems.ts";
-import { icyRinged, laidAs, RETURNING } from "./worlds.ts";
+import { icyRinged, laidAs, RETURNING, RING_FED } from "./worlds.ts";
 
 test("a giant gathers its moons in a disk of its own while it takes gas", async () => {
   const seeds = Array.from({ length: 48 }, (_, at) => at + 45);
@@ -131,6 +131,17 @@ test("a moon has its own mass on every turn of its ring, all of it in its make o
         assert.ok(step.water + step.held <= water * (1 + 1e-4), `${label}: water at ${step.since}`);
       }
     }
+  }
+});
+
+test("a moon loses some of its ice as it grows in the light of a young star, and falls and feeds a ring with 2e-4 of its planet", () => {
+  for (const world of icyRinged(14)) {
+    const { bodies } = laidAs(world);
+    const moon = bodies.find(({ gathered }) => gathered !== null);
+    assert.ok(moon?.gathered !== null && moon !== undefined, world.label);
+    const { mass, lost } = moon.physics;
+    const fell = (mass + lost) / GATHERED ** moon.gathered.turn / bodies[1].physics.mass;
+    assert.ok(Math.abs(fell / RING_FED - 1) < 0.02, `${world.label}: ${fell} of it fell`);
   }
 });
 

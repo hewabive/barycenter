@@ -102,16 +102,26 @@ const THAWED_LATE = [8.88, 8.96].flatMap((orbit) =>
   [0.04, 0.05, 0.06].map((kept) => ({ ...UNDER_GIANT, orbit, kept })),
 );
 
-test("given icy bodies whose sea a red giant boils late stand over 500 K under its steam", {
-  todo: "the ice of 4 of 6 bodies of 0.04 to 0.06 of water at 8.88 and 8.96 AU goes to steam in one step at detail 1 with no open sea between, and their ground is left at 353 to 373 K where detail 2 gives all six 725 to 871: issue #620, steam-ground.md",
+const THAWED_FROM_8_TO_10_AU = [8, 8.4, 8.8, 9.2, 9.6, 10, 10.4].map((orbit) => ({
+  ...UNDER_GIANT,
+  orbit,
+  kept: 0.05,
+}));
+
+const leftCool = (worlds: typeof THAWED_LATE) =>
+  worlds
+    .map((world) => ({ ...world, heat: probeOf(world).heat }))
+    .filter(({ heat }) => heat <= 500)
+    .map(({ orbit, kept, heat }) => `${kept} of water at ${orbit} AU: ${heat} K`);
+
+test("given icy bodies whose sea a red giant boils late stand over 500 K under its steam", () => {
+  assert.deepEqual(leftCool(THAWED_LATE), []);
+});
+
+test("given icy bodies from 8 to 10.4 AU whose sea a red giant boils late stand over 500 K too", {
+  todo: "the ice of three of the seven, at 8.4, 10 and 10.4 AU, goes to steam in one step with no open sea between at detail 1 and 2, and their ground is left at 347 to 356 K where detail 4 and 8 give 770 to 839: issue #620, steam-ground.md",
 }, () => {
-  const cool = THAWED_LATE.map((world) => ({ ...world, heat: probeOf(world).heat })).filter(
-    ({ heat }) => heat <= 500,
-  );
-  assert.deepEqual(
-    cool.map(({ orbit, kept, heat }) => `${kept} of water at ${orbit} AU: ${heat} K`),
-    [],
-  );
+  assert.deepEqual(leftCool(THAWED_FROM_8_TO_10_AU), []);
 });
 
 test("given bodies of less than a quarter of water are the same under a red giant, born beyond the frost line or inside it", async (t) => {

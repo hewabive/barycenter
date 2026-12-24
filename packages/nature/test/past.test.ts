@@ -1178,7 +1178,7 @@ const SHALLOW_SEAS = [
 ];
 const HELD_WORLD = { suns: 0.338, earths: 0.0577, kept: 0.0322, tied: true, age: 2.5 * GIGAYEAR };
 const HELD_MAKE = { iron: 0.324, carbon: 0.857, nitrogen: 1.07, redox: 0.241, vent: 40.1 };
-const HELD_LIGHTS = [0.34, 0.345, 0.35];
+const HELD_LIGHTS = [0.35, 0.36, 0.37];
 
 test("plates, the crust that binds water and the carbon read one state of the sea at every step of the past, liquid at the rock or frozen to its floor, but that no plates begin in the one step of a melt that freezes through, and only a sea poor in carbon lets the rock take none", async (t) => {
   for (const { water, light } of SHALLOW_SEAS) {

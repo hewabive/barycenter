@@ -100,7 +100,7 @@ import {
   type Weathering,
 } from "./life.ts";
 import { dissolvedOf, EARTH_CHARGE, readOf, settlingOf } from "./limestone.ts";
-import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
+import { type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
 import { type Mixed, UNMIXED } from "./outflow.ts";
@@ -148,9 +148,9 @@ import {
   HEAVY,
   heavyOf,
   heldHeat,
-  holdsSteam,
   ICE_DENSE,
   ICY_SHARE,
+  icedOver,
   lightAt,
   loadOf,
   meltingAt,
@@ -165,6 +165,7 @@ import {
   THICK_AIR,
   type Tipping,
   type Volatiles,
+  vaporStands,
   WEIGHT_LIST,
   wantedOf,
   wornBetween,
@@ -251,7 +252,6 @@ import {
 import { FREEZING, saltinessOf, waterVapor } from "./vapor.ts";
 import { LYING_HEAT, warmedOf } from "./warmed.ts";
 import {
-  BARE_ICE,
   EVENT_HALVINGS,
   eventFloor,
   frozenAt,
@@ -355,8 +355,6 @@ interface Lying {
 }
 
 const leastLeft = ({ mass, water }: Place): number => (water > 0 ? (DAMP_LEAST * mass) / water : 1);
-
-const icedOver = (ice: number, bare: number): boolean => ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
 
 const UNLAID = { laid: false, through: false, left: 0, bare: null };
 const LAID_SEA = { laid: true, through: false, left: 1, bare: null };
@@ -2870,7 +2868,7 @@ export function shaped(
     return {
       makeup: { mass, iron, rock, ice, gas, held },
       open,
-      steaming: holdsSteam(mass, wide, bare) ? open : 0,
+      steaming: vaporStands(mass, wide, bare) ? open : 0,
       frozen: icedOver(ice, bare),
       over,
     };
@@ -3013,14 +3011,8 @@ export function shaped(
     };
     return keptOf(at, read, makeup, surfaceOf(node, at, read, flows));
   };
-  const first = loneOf(Math.min(water, past?.lost ?? 0));
-  const bared =
-    past !== null &&
-    first.ice * first.mass > first.held &&
-    bare > BARE_ICE &&
-    !holdsSteam(first.mass, first.radius, bare);
-  const lostFirst = bared ? water - frozenHeld : Math.min(water, past?.lost ?? 0);
-  const settledOnce = bared ? loneOf(lostFirst) : first;
+  const lostFirst = Math.min(water, past?.lost ?? 0);
+  const settledOnce = loneOf(lostFirst);
   const innerOf = (): Physics => ({
     ...bodyOf(settledOnce, null),
     mass: born,

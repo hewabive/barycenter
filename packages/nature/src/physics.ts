@@ -216,6 +216,7 @@ export const LOOSE_GRIP = 0.8;
 const EXOBASE = 1000;
 const WIND_SPAN = 1e9 * YEAR;
 const WIND_UNBOUND = 2;
+const VAPOR_THINNED = 0.01;
 export const MELTING = 273;
 export const ICE_DENSE = 930;
 export const ICE_CONDUCT = 651;
@@ -233,6 +234,7 @@ const FLED_EDGE_NEAR = 1e-6;
 const FLED_PARTS_MOST = 400;
 export const DAMP_LEAST = 1e-5;
 export const ICY_SHARE = 0.1;
+export const ICE_HEAT = 160;
 const EARTH_OCEAN = 1.4e21;
 const HELD_ROUNDED = 1e-3;
 const EARTH_BASINS = 1.335e18;
@@ -360,7 +362,7 @@ const RICH_JUPITER = 2.4;
 const RICH_POWER = -1.11;
 const RICH_MOST = 200;
 
-const WEIGHTS: Record<Gas, number> = {
+export const WEIGHTS: Record<Gas, number> = {
   hydrogen: 2,
   helium: 4,
   methane: 16,
@@ -1741,6 +1743,14 @@ export function frozenHeat(light: number): number {
   return heldHeat((light * (1 - BRIGHT_ICE)) / 4);
 }
 
+export function icedOver(ice: number, bare: number): boolean {
+  return ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
+}
+
+export function airlessGround(light: number, iced: boolean): number {
+  return iced ? frozenHeat(light) : heldHeat((light * (1 - BRIGHT_ROCK)) / 4);
+}
+
 export function balanceHeat(glow: number, distance: number, albedo: number): number {
   return Real.pow((glow * (1 - albedo)) / (16 * Math.PI * RADIATION * Real.pow(distance, 2)), 0.25);
 }
@@ -1864,18 +1874,25 @@ export function heavyOf(stock: number[]): number {
   return sum;
 }
 
+export const EMPTY_SHARE = 1 / Math.sqrt(2 * Math.PI);
+
+export function windShare(bound: number): number {
+  return bound > WIND_UNBOUND
+    ? Math.min(EMPTY_SHARE, Real.pow(bound / 2, 2) * Real.exp(1.5 - bound))
+    : EMPTY_SHARE;
+}
+
 export function holdsGas(mass: number, radius: number, heat: number, gas: Gas): boolean {
   const speed = Math.sqrt((BOLTZMANN * heat) / (WEIGHTS[gas] * DALTON));
   const bound = Real.pow(escapeOf(mass, radius), 2) / (2 * Real.pow(speed, 2));
-  return (
-    bound > WIND_UNBOUND &&
-    (4 * radius * Real.exp(bound - 1.5)) / (speed * Real.pow(bound, 3)) >= WIND_SPAN
-  );
+  const pace = (gravityOf(mass, radius) * windShare(bound)) / speed;
+  return bound > WIND_UNBOUND && pace * WIND_SPAN <= 1;
 }
 
-export function holdsSteam(mass: number, radius: number, heat: number): boolean {
-  const thermal = Math.sqrt((3 * BOLTZMANN * heat) / (WEIGHTS.water * DALTON));
-  return escapeOf(mass, radius) >= LOOSE_GRIP * ESCAPE_MARGIN * thermal;
+export function vaporStands(mass: number, radius: number, heat: number): boolean {
+  const well = Real.pow(escapeOf(mass, radius), 2) / 2;
+  const bound = (well * WEIGHTS.water * DALTON) / (BOLTZMANN * heat);
+  return windShare(bound) <= VAPOR_THINNED * EMPTY_SHARE;
 }
 
 export function stocked(parts: Partial<Record<Gas, number>>): number[] {
