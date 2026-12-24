@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { centreOf, clearOf, holdOf, hubOf, nestOf, poleOf, swayOf } from "../src/index.ts";
-import { sharing, sketched } from "./systems.ts";
+import { sharing, sketchedNow } from "./systems.ts";
 
 test("neighbours round the first star keep their orbits apart, few of them stretched or tilted", {
   todo: "the module keeps 53 pairs of neighbours whose orbits cross in 39 of seeds 1 to 150, 253 bodies round a first star stretched above 0.15 and 274 leaning more than 0.15 radians: issue #182, layout.md",
@@ -10,7 +10,7 @@ test("neighbours round the first star keep their orbits apart, few of them stret
   let stirred = 0;
   let tilted = 0;
   for (let seed = 1; seed <= 150; seed++) {
-    const system = sketched(seed, { star: null });
+    const system = sketchedNow(seed, { star: null });
     const planets = system.bodies
       .filter((body) => body.parent === 0 && body.shared === null && body.freed === null)
       .sort((left, right) => left.physics.orbit - right.physics.orbit);
@@ -39,7 +39,7 @@ test("an orbit is an oval in a plane of its own, swept as the pull of its centre
   let tied = 0;
   let backward = 0;
   for (let seed = 1; seed <= 150; seed++) {
-    const system = sketched(seed, { star: null });
+    const system = sketchedNow(seed, { star: null });
     for (const body of system.bodies) {
       const label = `seed ${seed}, ${body.name}`;
       if (body.parent === null || sharing(system, body)) {

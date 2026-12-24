@@ -3,13 +3,13 @@ import { test } from "node:test";
 import { starborn } from "../src/physics.ts";
 import { stepsOf } from "../src/system.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
-import { sketched } from "./systems.ts";
+import { sketchedNow } from "./systems.ts";
 
 test("tides have rounded the paths of old close moons unless a catch holds them or held them lately", () => {
   let rounded = 0;
   let forced = 0;
   for (let seed = 1; seed <= 400; seed++) {
-    const system = sketched(seed, { star: null });
+    const system = sketchedNow(seed, { star: null });
     const { bodies } = system;
     for (const body of bodies) {
       const host = body.parent === null ? null : bodies[body.parent].physics;

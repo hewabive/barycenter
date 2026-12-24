@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { COUNTED } from "../solar/card.ts";
 import { audits } from "../src/books.ts";
 import { warmthOf } from "../src/heat.ts";
-import { sketchSystem } from "../src/index.ts";
 import { EARTH_MASS, HOUR, YEAR } from "../src/physics.ts";
 import {
   firstOrbitOf,
@@ -18,7 +17,7 @@ import {
   solarSurvey,
 } from "../src/runs.ts";
 import { type Moon, type Named, type Planet, RUNS, type Run } from "../src/solar.ts";
-import { orbitThen } from "../src/system.ts";
+import { orbitThen, tracedSystem } from "../src/system.ts";
 
 let laidNow: LaidRun | null = null;
 
@@ -42,7 +41,7 @@ function lone(run: Run, planet: Planet, moon: Moon | null, living = false, detai
   const moons = (given.moons ?? []).filter((each) => each.orbit === orbit);
   assert.equal(moons.length, moon === null ? 0 : 1);
   const layout = { ...rest, zones: [{ planets: [{ ...given, moons }] }] };
-  return (age: number) => sketchSystem(run.seed, { star: null, age, detail, layout });
+  return (age: number) => tracedSystem(run.seed, { star: null, age, detail, layout });
 }
 
 test("a run laid whole keeps every body it is given, the same each time", () => {

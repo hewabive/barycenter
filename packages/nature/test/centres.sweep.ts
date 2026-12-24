@@ -20,7 +20,7 @@ import {
   weightOf,
 } from "../src/index.ts";
 import { swung } from "../src/swings.ts";
-import { sketched } from "./systems.ts";
+import { sketchedNow } from "./systems.ts";
 
 test("bodies balance about shared centres, and stars stand in nested groups that hold", () => {
   const stars = [0, 0, 0, 0];
@@ -31,7 +31,7 @@ test("bodies balance about shared centres, and stars stand in nested groups that
   let nested = 0;
   let deep = 0;
   for (let seed = 1; seed <= 400; seed++) {
-    const system = sketched(seed, { star: null });
+    const system = sketchedNow(seed, { star: null });
     const whole = weightOf(system, 0);
     const widest = Math.max(...system.bodies.map((body) => body.orbit));
     for (const tick of [0, 777, 5000]) {
@@ -163,7 +163,7 @@ const leaning: Sketch[] = [];
 const leaningSample = () => {
   if (leaning.length === 0) {
     for (let seed = 1; seed <= 320; seed++) {
-      leaning.push(sketched(seed, { star: null }));
+      leaning.push(sketchedNow(seed, { star: null }));
     }
   }
   return leaning;

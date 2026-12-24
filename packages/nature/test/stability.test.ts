@@ -14,14 +14,14 @@ import {
   trial,
 } from "../src/index.ts";
 import { offsetOf } from "../src/resonance.ts";
-import { orbitThen } from "../src/system.ts";
+import { orbitThen, tracedSystem } from "../src/system.ts";
 import { surveyed } from "./systems.ts";
 import { CYCLED, LEANING_GIANT, planOf } from "./worlds.ts";
 
 test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", async (t) => {
   for (const world of CYCLED) {
     await t.test(world.label, () => {
-      const late = surveySystem(1, planOf(world));
+      const late = tracedSystem(1, planOf(world));
       const planetOf = ({ bodies }: Sketch) =>
         bodies.find(({ slanted, physics }) => slanted !== null && physics.gas > 0.1);
       const cycled = planetOf(late);

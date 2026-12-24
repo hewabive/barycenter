@@ -12,7 +12,7 @@ import { GROWN_MOST } from "../src/disks.ts";
 import { BROWN_LEAST, jacobiOf, standingsOf, starborn, type Zoned, zonesOf } from "../src/index.ts";
 import { EARTH_MASS, SUN_MASS } from "../src/physics.ts";
 import type { Body } from "../src/types.ts";
-import { surveyed } from "./systems.ts";
+import { surveyedNow } from "./systems.ts";
 
 const LEAN = [0.96, 2.269];
 const LAID_BY_THE_LAYER = [
@@ -47,7 +47,7 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
   let tested = 0;
   let spaced = 0;
   for (const seed of SWEPT) {
-    const system = surveyed(seed, { star: null });
+    const system = surveyedNow(seed, { star: null });
     const jacobi = jacobiOf(system);
     const standings = standingsOf(system, jacobi);
     const zones = zonesOf(system);
@@ -130,7 +130,7 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
 test("a moon whose planet shrinks under it keeps out of the band of the moons caught beyond its Laplace radius", () => {
   let shrunk = 0;
   for (const seed of SWEPT) {
-    const system = surveyed(seed, { star: null });
+    const system = surveyedNow(seed, { star: null });
     const standings = standingsOf(system, jacobiOf(system));
     for (const moon of system.bodies) {
       const { parent, physics, gathered, shared } = moon;

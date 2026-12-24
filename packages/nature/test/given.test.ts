@@ -14,7 +14,7 @@ import {
   SUN_MASS,
 } from "../src/physics.ts";
 import { madeOf } from "../src/probe.ts";
-import { orbitThen, spinFor } from "../src/system.ts";
+import { orbitThen, spinFor, tracedSystem } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
 import type { Planted } from "../src/types.ts";
 import { sketched } from "./systems.ts";
@@ -279,7 +279,7 @@ test("a near moon of a giant is laid when it is told to begin, once its planet h
     const star = { mass: SUN_MASS, vigor: 0.5, luck: 0.5, freed: done };
     const zones = [{ planets: [{ ...planet, moons }] }];
     const layout = { star, cloud: cloudOf(1), prime: AGE, zones };
-    const system = sketchSystem(1, { star: null, age, layout });
+    const system = tracedSystem(1, { star: null, age, layout });
     const moon = system.bodies.find(({ parent }) => parent === 1);
     return moon === undefined ? null : { ...moon.physics, at: orbitThen(system, moon.name, late) };
   };
@@ -347,7 +347,7 @@ test("a planet turns alone until its heaviest moon is born late, and gives it it
     };
     const star = { mass: SUN_MASS, vigor: 0.5, luck: 0.5, freed: done };
     const layout = { star, cloud: cloudOf(1), prime: AGE, zones: [{ planets: [planet] }] };
-    const system = sketchSystem(1, { star: null, age: AGE, layout });
+    const system = tracedSystem(1, { star: null, age: AGE, layout });
     return { spin: spinFor(system, system.bodies[1].name), day: system.bodies[1].physics.day };
   };
   const alone = laid([]);

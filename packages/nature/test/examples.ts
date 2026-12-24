@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
-import { type Body, type Sketch, sketchSystem } from "../src/index.ts";
+import type { Body, Sketch } from "../src/index.ts";
 import { GIGAYEAR } from "../src/physics.ts";
+import { tracedSystem } from "../src/system.ts";
 import { PICKS, type Pick, type Picked } from "./picks.ts";
 import { keyOf, sketched } from "./systems.ts";
 
@@ -56,7 +57,7 @@ function toldOf(pick: Pick, body: Body, system: Sketch, seed: number): Told | nu
 
 export function foundIn(key: string, seed: number): Found {
   const picks = PICKED.filter((picked) => keyOf(PICKS[picked].plan) === key);
-  const system = sketchSystem(seed, PICKS[picks[0]].plan);
+  const system = tracedSystem(seed, PICKS[picks[0]].plan);
   return Object.fromEntries(
     picks
       .filter((picked) => seed <= PICKS[picked].most)

@@ -1,6 +1,6 @@
 import { bounded } from "../bin/watch.ts";
-import { GIGAYEAR, type Sketch, SUN_MASS, sketchSystem, starborn } from "../src/index.ts";
-import { orbitThen } from "../src/system.ts";
+import { GIGAYEAR, type Sketch, SUN_MASS, starborn } from "../src/index.ts";
+import { orbitThen, tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 
 export interface Lasting {
@@ -136,7 +136,7 @@ function crossedAsGasWent(body: Seen, before: Read, after: Read): boolean {
 export function lastedOf(seed: number, star: number | null): Lasting {
   const laidAt = (age: number) =>
     bounded(`seed ${seed} at ${age / GIGAYEAR} billion years in test/lasting.ts`, () =>
-      sketchSystem(seed, { star, age }),
+      tracedSystem(seed, { star, age }),
     );
   const reads = new Map<number, Read>();
   const readAt = (age: number): Read => {

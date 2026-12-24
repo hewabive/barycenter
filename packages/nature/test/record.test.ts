@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sketchSystem } from "../src/index.ts";
+import { sketchSystem, surveySystem } from "../src/index.ts";
 import { quickestOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
 import { lifeIn, stagesIn } from "../src/metals.ts";
@@ -37,13 +37,22 @@ import {
 import { formed } from "../src/shaped.ts";
 import { fluidLock } from "../src/spin.ts";
 import { sweptOf, swung } from "../src/swings.ts";
-import { recordFor } from "../src/system.ts";
+import {
+  describedOf,
+  orbitThen,
+  recordFor,
+  ridersOf,
+  spinFor,
+  stepsOf,
+  tracedSystem,
+  zonesOf,
+} from "../src/system.ts";
 import { trim } from "../src/trims.ts";
 import { type Body, GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { pairedOf } from "./picks.ts";
-import { sketched } from "./systems.ts";
+import { sketched, trimmedOf } from "./systems.ts";
 import {
   CYCLED_MOONS,
   HELD_STIFF,
@@ -666,6 +675,41 @@ test("a system is reckoned at the age it lists", () => {
   assert.equal(sketchSystem(2, { star: null, age: asked }).bodies[0].physics.age, asked);
 });
 
+test("a system laid with its past is the one laid without, and that one names what to call when its past is asked", () => {
+  for (const [seed, plan] of [
+    [2, { star: null }],
+    [1, planOf(CYCLED_MOONS[0])],
+  ] as const) {
+    const now = sketchSystem(seed, plan);
+    const survey = surveySystem(seed, plan);
+    const traced = tracedSystem(seed, plan);
+    assert.deepEqual(traced, now);
+    for (const told of [stepsOf, zonesOf, ridersOf, describedOf]) {
+      assert.deepEqual(told(traced), told(now), told.name);
+    }
+    let answered = 0;
+    for (const { name, physics, parent } of now.bodies) {
+      for (const system of [now, survey]) {
+        for (const ask of [
+          () => orbitThen(system, name, physics.age),
+          () => recordFor(system, name),
+          () => spinFor(system, name),
+        ]) {
+          assert.throws(ask, /tracedSystem/, `seed ${seed}, ${name}`);
+        }
+      }
+      const orbit = orbitThen(traced, name, physics.age);
+      const record = recordFor(traced, name);
+      if (parent !== null && orbit !== null && record !== null) {
+        const apart = Math.abs(orbit - physics.orbit);
+        assert.ok(apart <= trimmedOf(physics.orbit), `seed ${seed}, ${name}: ${orbit}`);
+        answered += 1;
+      }
+    }
+    assert.ok(answered > 0, `seed ${seed}: ${answered} answered`);
+  }
+});
+
 const READS: [seed: number, ages: [number, number]][] = [
   [72, [2, 4.5]],
   [446, [6.5, 10]],
@@ -679,7 +723,7 @@ const readAlike = (from: number | World, ages: [number, number]): number => {
   const given = typeof from !== "number";
   const [seed, plan] = given ? [1, planOf(from)] : [from, { star: null }];
   let read = 0;
-  const [young, old] = ages.map((age) => sketchSystem(seed, { ...plan, age: age * GIGAYEAR }));
+  const [young, old] = ages.map((age) => tracedSystem(seed, { ...plan, age: age * GIGAYEAR }));
   for (const body of young.bodies) {
     const one = recordFor(young, body.name);
     const other = recordFor(old, body.name);

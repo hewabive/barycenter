@@ -18,7 +18,7 @@ import {
   starTurn,
   YEAR,
 } from "../src/physics.ts";
-import { orbitThen, recordFor, sketchSystem, slippedAt } from "../src/system.ts";
+import { orbitThen, recordFor, sketchSystem, slippedAt, tracedSystem } from "../src/system.ts";
 import { type Bearer, fateOf, pathOf } from "../src/tides.ts";
 import type { Sketch } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
@@ -243,7 +243,7 @@ test("a moon shaken loose from sixty degrees is lost at one time, whatever age i
       const { age } = planet.physics;
       const { metals = 0 } = system.bodies[0].physics;
       const ended = wholeIn(SUN_MASS, metals) * SHED;
-      const later = [2 * age, ended].map((read) => sketchSystem(seed, { star, age: read }));
+      const later = [2 * age, ended].map((read) => tracedSystem(seed, { star, age: read }));
       assert.ok(later[1].bodies[0].physics.mass < 0.6 * SUN_MASS, "its star has shed");
       for (const name of shakenLooseOf(planet, system, seed)) {
         const loss = lossIn(system, name, before, age);
@@ -284,7 +284,7 @@ test("a moon the swing of a resonance shakes loose from sixty degrees is a body 
   for (const { seed, body: moon, label } of examplesOf("swungLoose")) {
     await t.test(label, () => {
       const { name } = moon;
-      const reads = [SWUNG_BY, 1.3 * SWUNG_BY].map((age) => sketchSystem(seed, { star, age }));
+      const reads = [SWUNG_BY, 1.3 * SWUNG_BY].map((age) => tracedSystem(seed, { star, age }));
       const [loss, again] = reads.map((read) => lossIn(read, name, SHAKEN_FROM, SWUNG_BY));
       assert.ok(loss > 1.1 * SHAKEN_FROM && loss < SWUNG_BY, `lost at ${loss / GIGAYEAR}`);
       assert.equal(again, loss, "read later");
@@ -406,7 +406,7 @@ test("the planets of a star that burns hydrogen from its birth are held at one t
   let moons = 0;
   for (const seed of [3, 5, 9]) {
     const [young, old] = [0.3, 0.6].map((share) =>
-      sketchSystem(seed, { star, age: share * starLife(star) }),
+      tracedSystem(seed, { star, age: share * starLife(star) }),
     );
     for (const { name, parent } of young.bodies) {
       const [since, again] = [young, old].map(
@@ -452,7 +452,7 @@ test("a moon is torn from a planet its star draws in at the edge of the hold, by
       const falling = tornFallingOf(star);
       assert.ok(falling !== undefined);
       const { planet, torn } = falling;
-      const read = (age: number) => sketchSystem(seed, { star: SUN_MASS, age });
+      const read = (age: number) => tracedSystem(seed, { star: SUN_MASS, age });
       const [first, later] = [eve, eve + AFTER].map(read);
       for (const { name } of torn) {
         const loss = lossIn(first, name, GIGAYEAR, eve);

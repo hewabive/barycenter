@@ -11,6 +11,7 @@ import {
   type Zoned,
 } from "../src/index.ts";
 import { densityOf } from "../src/physics.ts";
+import { tracedSystem } from "../src/system.ts";
 import { tornAt } from "../src/tides.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 
@@ -66,11 +67,13 @@ export function sharing(system: Sketch, body: Body): boolean {
 interface Made {
   sketch: Sketch;
   survey: Survey;
+  traced: boolean;
 }
 
 const KEPT_MOST = Number(process.env.SYSTEMS_KEPT ?? Number.POSITIVE_INFINITY);
 
 const made = new Map<string, Made>();
+const asked = new Set<string>();
 
 function frozen<T>(value: T): T {
   if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
@@ -86,15 +89,17 @@ export function keyOf({ star, age, detail = 1, layout = "process" }: Plan): stri
   return `${star} ${age} ${detail} ${typeof layout === "object" ? JSON.stringify(layout) : layout}`;
 }
 
-function madeOf(seed: number, plan: Plan): Made {
+function madeOf(seed: number, plan: Plan, past: boolean): Made {
   const key = `${seed} ${keyOf(plan)}`;
   const known = made.get(key);
-  if (known !== undefined) {
-    made.delete(key);
+  made.delete(key);
+  if (known !== undefined && (known.traced || !past)) {
     made.set(key, known);
     return known;
   }
-  const fresh = frozen({ sketch: sketchSystem(seed, plan), survey: surveySystem(seed, plan) });
+  const traced = past || asked.has(key);
+  const sketch = traced ? tracedSystem(seed, plan) : sketchSystem(seed, plan);
+  const fresh = frozen({ sketch, survey: surveySystem(seed, plan), traced });
   made.set(key, fresh);
   for (const oldest of made.keys()) {
     if (made.size <= KEPT_MOST) {
@@ -106,11 +111,25 @@ function madeOf(seed: number, plan: Plan): Made {
 }
 
 export function sketched(seed: number, plan: Plan): Sketch {
-  return madeOf(seed, plan).sketch;
+  return madeOf(seed, plan, true).sketch;
 }
 
 export function surveyed(seed: number, plan: Plan): Survey {
-  return madeOf(seed, plan).survey;
+  return madeOf(seed, plan, true).survey;
+}
+
+export function sketchedNow(seed: number, plan: Plan): Sketch {
+  return madeOf(seed, plan, false).sketch;
+}
+
+export function surveyedNow(seed: number, plan: Plan): Survey {
+  return madeOf(seed, plan, false).survey;
+}
+
+export function willAskPast(seeds: number[], plan: Plan): void {
+  for (const seed of seeds) {
+    asked.add(`${seed} ${keyOf(plan)}`);
+  }
 }
 
 interface LaidStar {

@@ -3,15 +3,19 @@ import { test } from "node:test";
 import { starborn } from "../src/physics.ts";
 import { legAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
-import { sketched } from "./systems.ts";
+import { sketched, willAskPast } from "./systems.ts";
+
+const PLAN = { star: null };
+const SEEDS = Array.from({ length: 180 }, (_, at) => at + 121);
+willAskPast(SEEDS, PLAN);
 
 const near = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
 
 test("made planets end in the states of their orbits and turn as those say, some in 3:2 and fewer in 2:1", () => {
   const states = new Map<number, number>();
-  for (let seed = 121; seed <= 300; seed++) {
-    const system = sketched(seed, { star: null });
+  for (const seed of SEEDS) {
+    const system = sketched(seed, PLAN);
     for (const body of system.bodies) {
       const { physics } = body;
       const host = body.parent === null ? null : system.bodies[body.parent];

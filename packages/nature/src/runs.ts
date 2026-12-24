@@ -31,7 +31,7 @@ import {
 } from "./solar.ts";
 import { LONE } from "./stub.ts";
 import { tipped } from "./swings.ts";
-import { orbitThen, sketchSystem, stepsOf } from "./system.ts";
+import { orbitThen, stepsOf, tracedSystem } from "./system.ts";
 import type { Body, Physics, Plane, Planted, Sketch, Survey } from "./types.ts";
 
 export const MEGAYEAR = 1e6 * YEAR;
@@ -202,7 +202,7 @@ export interface LaidRun {
 
 export function laidRun(run: Run, age: number, detail: number, living = false): LaidRun {
   const layout = givenRun(run, living);
-  const system = sketchSystem(run.seed, { star: null, age, detail, layout });
+  const system = tracedSystem(run.seed, { star: null, age, detail, layout });
   const [sun] = system.bodies;
   const about = (parent: number) => system.bodies.filter((body) => body.parent === parent);
   const orbiting = about(sun.id).sort((one, two) => one.physics.orbit - two.physics.orbit);

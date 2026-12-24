@@ -390,6 +390,8 @@ interface Laid {
   given: GivenSystem;
 }
 
+type Past = Pick<Laid, "traces" | "records" | "spinning">;
+
 export interface Zoned {
   star: string;
   by: "module" | "layer";
@@ -411,9 +413,7 @@ export interface Stepped {
   forced: number;
 }
 
-const traced = new WeakMap<Body[], Map<string, (time: number) => number | null>>();
-const recorded = new WeakMap<Body[], Map<string, Chronicle>>();
-const spun = new WeakMap<Body[], Map<string, Spin>>();
+const pasts = new WeakMap<Body[], Past>();
 const pathed = new WeakMap<Body[], { name: string; born: number }[]>();
 const locked = new WeakMap<Body[], Stepped[]>();
 const zonings = new WeakMap<Body[], Zoned[]>();
@@ -4506,16 +4506,8 @@ function laidFor(world: number, plan: Plan, survey: boolean): Laid {
   return made;
 }
 
-export function sketchSystem(world: number, plan: Plan): Sketch {
-  const { bodies, anchor, traces, records, spinning, steps, zones, riders, given } = laidFor(
-    world,
-    plan,
-    false,
-  );
+function sketchOf({ bodies, anchor, steps, zones, riders, given }: Laid): Sketch {
   const sketch = { bodies: arranged(bodies, anchor) };
-  traced.set(sketch.bodies, traces);
-  recorded.set(sketch.bodies, records);
-  spun.set(sketch.bodies, spinning);
   locked.set(sketch.bodies, steps);
   pathed.set(sketch.bodies, riders);
   zonings.set(sketch.bodies, zones);
@@ -4523,32 +4515,47 @@ export function sketchSystem(world: number, plan: Plan): Sketch {
   return sketch;
 }
 
+export function sketchSystem(world: number, plan: Plan): Sketch {
+  return sketchOf(laidFor(world, plan, false));
+}
+
+export function tracedSystem(world: number, plan: Plan): Sketch {
+  const made = laidFor(world, plan, false);
+  const sketch = sketchOf(made);
+  const { traces, records, spinning } = made;
+  pasts.set(sketch.bodies, { traces, records, spinning });
+  return sketch;
+}
+
 export function surveySystem(world: number, plan: Plan): Survey {
-  const { bodies, anchor, traces, records, spinning, steps, zones, riders } = laidFor(
-    world,
-    plan,
-    true,
-  );
+  const { bodies, anchor, steps, zones, riders } = laidFor(world, plan, true);
   const survey = { bodies: measured(bodies, anchor.radius), unit: anchor.radius };
-  traced.set(survey.bodies, traces);
-  recorded.set(survey.bodies, records);
-  spun.set(survey.bodies, spinning);
   locked.set(survey.bodies, steps);
   pathed.set(survey.bodies, riders);
   zonings.set(survey.bodies, zones);
   return survey;
 }
 
+function pastFor({ bodies }: Sketch): Past {
+  const past = pasts.get(bodies);
+  if (past === undefined) {
+    throw new Error(
+      "This system was laid without its past; lay it with tracedSystem to ask for it.",
+    );
+  }
+  return past;
+}
+
 export function orbitThen(system: Sketch, name: string, time: number): number | null {
-  return traced.get(system.bodies)?.get(name)?.(time) ?? null;
+  return pastFor(system).traces.get(name)?.(time) ?? null;
 }
 
 export function recordFor(system: Sketch, name: string): Chronicle | null {
-  return recorded.get(system.bodies)?.get(name) ?? null;
+  return pastFor(system).records.get(name) ?? null;
 }
 
 export function spinFor(system: Sketch, name: string): Spin | null {
-  return spun.get(system.bodies)?.get(name) ?? null;
+  return pastFor(system).spinning.get(name) ?? null;
 }
 
 export function zonesOf(system: Sketch): Zoned[] {
