@@ -67,6 +67,7 @@ import {
   airlessHeat,
   type Flows,
   type Ground,
+  litThrough,
   overturnOf,
   platesOf,
   ROCK_MOLTEN,
@@ -3517,17 +3518,23 @@ export function shaped(
       ...(node.light >= node.boil ? { steamed } : {}),
     };
   };
-  const physics =
-    site.pulls === undefined || marched !== null
-      ? formed
-      : {
-          ...formed,
-          pulls: strewnOver(site.pulls, site.star.age, trim).map((pull) => ({
-            ...pull,
-            ...facedAt(pull.since),
-          })),
-        };
-  return known(physics);
+  if (marched !== null) {
+    return known(formed);
+  }
+  if (site.pulls !== undefined) {
+    const pulls = strewnOver(site.pulls, site.star.age, trim);
+    return known({
+      ...formed,
+      pulls: pulls.map((pull) => ({ ...pull, ...facedAt(pull.since) })),
+    });
+  }
+  if (formed.air > 0 || fluid) {
+    return known(formed);
+  }
+  const { age } = site.star;
+  const nodes = (past?.nodes ?? []).map(({ time }) => time).filter((time) => time < age);
+  const grounds = litThrough(age, facedAt, [...record.marks, ...nodes]);
+  return known({ ...formed, grounds });
 }
 
 export function formed(

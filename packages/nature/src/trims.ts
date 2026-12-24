@@ -163,6 +163,7 @@ export function trimmed(physics: Physics): Physics {
     ...(physics.laid === undefined ? {} : { laid: trim(physics.laid) }),
     ...(physics.lock === undefined ? {} : { lock: trim(physics.lock) }),
     ...(physics.pulls === undefined ? {} : { pulls: physics.pulls }),
+    ...(physics.grounds === undefined ? {} : { grounds: physics.grounds }),
     ...(physics.sulfur === undefined ? {} : { sulfur: trim(physics.sulfur) }),
     ...(physics.decay === undefined ? {} : { decay: physics.decay }),
     ...(physics.thorium === undefined ? {} : { thorium: trim(physics.thorium) }),

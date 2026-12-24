@@ -9,6 +9,7 @@ import {
   decayOf,
   givenOf,
   keptInMelt,
+  litThrough,
   overturnOf,
   platesOf,
   riseOf,
@@ -439,6 +440,97 @@ test("a kneaded moon with the last of its ice is heated alike however little it 
     }
   }
   assert.ok(empty > 2, `${empty} layers of no thickness`);
+});
+
+const CLIMB = [
+  [0, 81],
+  [9, 81],
+  [9.2, 111],
+  [9.25, 143],
+  [9.3, 218],
+  [9.338, 243],
+  [20, 243],
+];
+const climbedTo = (time: number) => {
+  const at = CLIMB.findIndex(([when]) => when * GIGAYEAR > time);
+  const [[from, low], [to, high]] = [CLIMB[at - 1], CLIMB[at]];
+  return low * (high / low) ** ((time / GIGAYEAR - from) / (to - from));
+};
+const facing = (time: number) => ({ airless: climbedTo(time) });
+
+const WALK_APART = 0.02;
+
+test("a star that climbs to a giant melts the ice of a body without air as fast in short steps as in long, and not at once", () => {
+  for (const [earths, iron, ice] of [
+    [0.03, 0.15, 0.3],
+    [0.0876, 0.15, 0.33],
+    [0.3, 0.2, 0.2],
+    [0.3, 0.2, 0.02],
+  ]) {
+    for (const when of [9, 9.2, 9.25, 9.3, 9.338]) {
+      const age = when * GIGAYEAR;
+      const body = made(earths * EARTH_MASS, iron, ice, climbedTo(age), age);
+      const evenly = Array.from({ length: 2000 }, (_, at) => (at / 2000) * age);
+      const [now, long, short] = [
+        body,
+        { ...body, grounds: litThrough(age, facing) },
+        { ...body, detail: 8, grounds: evenly.map((since) => ({ since, ...facing(since) })) },
+      ].map((each) => warmthOf(each, null)?.sea?.roof ?? null);
+      const told = `${earths} Earths with ${ice} of ice at ${when}: ${now}, ${long}, ${short}`;
+      assert.equal(long === null, short === null, told);
+      const apart = long === null || short === null ? 0 : Math.abs(long / short - 1);
+      assert.ok(apart < WALK_APART, told);
+      if (when === 9.3) {
+        assert.ok(now !== null && long !== null && long / now > 1 + 10 * WALK_APART, told);
+      }
+    }
+  }
+});
+
+test("the ground on the line between two rows told of a body is never far from the ground it has, and the rows are few", () => {
+  const age = 9.338 * GIGAYEAR;
+  const rows = litThrough(age, facing);
+  for (let at = 0; at < 5000; at++) {
+    const time = (at / 5000) * age;
+    const next = rows.findIndex(({ since }) => since > time);
+    const [here, there] = [rows[Math.max(0, next - 1)], rows[next]];
+    const share = Math.max(0, time - here.since) / (there.since - here.since || 1);
+    const ground = (here.airless ?? 0) + ((there.airless ?? 0) - (here.airless ?? 0)) * share;
+    assert.ok(
+      between(ground / climbedTo(time), 0.99, 1.01),
+      `${ground} told for ${climbedTo(time)} at ${time / GIGAYEAR}`,
+    );
+  }
+  assert.ok(rows.length < 25, `${rows.length} rows`);
+  assert.equal(litThrough(age, () => ({ airless: 81 })).length, 1);
+});
+
+test("the rows told of a body up to one age are those told of it later, and none but the first past its age", () => {
+  const whole = litThrough(12 * GIGAYEAR, facing);
+  for (const when of [1, 9.1, 9.2, 9.27, 9.3, 9.338, 10]) {
+    const rows = litThrough(when * GIGAYEAR, facing);
+    const past = rows.filter(({ since }) => since >= when * GIGAYEAR);
+    assert.deepEqual(whole.slice(0, rows.length), rows);
+    assert.ok(past.length <= 1, `${past.length} rows past ${when}`);
+  }
+});
+
+test("a body without air is told the ground of each time its star gave it, and one with air is not", () => {
+  const world = { suns: 1.06, orbit: 11, earths: 0.0876, water: 0.3, beyond: true };
+  const [early, late] = [4, 8.8].map((age) => probeOf({ ...world, age: age * GIGAYEAR }));
+  assert.ok(late.heat > 1.3 * early.heat, `${early.heat} to ${late.heat}`);
+  for (const [read, then, physics] of [
+    [4, early, early],
+    [4, early, late],
+    [8.8, late, late],
+  ] as const) {
+    const row = physics.grounds?.findLast(({ since }) => since <= read * GIGAYEAR);
+    assert.ok(
+      between((row?.airless ?? 0) / then.heat, 1 / 1.05, 1.05),
+      `${row?.airless} told of ${read}, where it had ${then.heat}`,
+    );
+  }
+  assert.equal(probeOf({ suns: 1, earths: 1, age: AGE }).grounds, undefined);
 });
 
 test("the damping the path of a caught moon is laid with is that of the moon walked along it, whatever detail is asked", () => {

@@ -80,6 +80,7 @@ export interface Physics {
   tide?: number;
   laid?: number;
   pulls?: Pull[];
+  grounds?: Lit[];
   sulfur?: number;
   decay?: number;
   thorium?: number;
@@ -123,6 +124,8 @@ export interface Pull {
   stretch?: number;
   rounding?: number;
 }
+
+export type Lit = Pick<Pull, "since" | "airless" | "night" | "water" | "held" | "steamed">;
 
 export interface Impacts {
   since: number;

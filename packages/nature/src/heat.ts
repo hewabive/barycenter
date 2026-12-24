@@ -54,7 +54,7 @@ import {
 import { type Beneath, passedAt } from "./steam.ts";
 import { afloatOn, easedIn, type Locked, lockedOn, type Strained, WATER_DENSE } from "./strains.ts";
 import { type Damping, ICE_STIFF, PULL_FIRST, PULL_NODES, ROCK_STIFF, yieldOf } from "./tides.ts";
-import { GASES, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
+import { GASES, type Lit, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
 import { detailOf, IMPACT_KEPT, nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
 export interface Sea {
@@ -205,6 +205,9 @@ const CORE_STEP = 1844;
 const CORE_STEP_GROWTH = 3 / 4;
 const CORE_STEP_LEAST = 400;
 const SHELLS = 32;
+const GROUND_CLOSE = 0.02;
+const GROUND_SHORTEST = 1e-3;
+const LINE_CLOSE = 0.005;
 const STEPS = 150;
 const SPAN_SHARE = 0.05;
 const SPAN_FROM = 1e5 * YEAR;
@@ -571,12 +574,20 @@ function sharedOut(kneaded: Kneaded, given: number): Kneaded {
   return { ...kneaded, rock: rock * part, core: core * part, shell: shell * part };
 }
 
+function strewnTo(age: number): number[] {
+  const times: number[] = [];
+  for (let step = 0, end = 0; end < age && end < READ_MOST; step++) {
+    end = Math.min(READ_MOST, PULL_FIRST * Real.pow(10, step / PULL_NODES));
+    times.push(end);
+  }
+  return times;
+}
+
 export function strewnOver(pulls: Pull[], age: number, trim: (value: number) => number): Pull[] {
   const pullAt = pullingOf(pulls);
   const kept = new Set(pulls.map(({ since }) => since));
   const added: Pull[] = [];
-  for (let step = 0, end = 0; end < age && end < READ_MOST; step++) {
-    end = Math.min(READ_MOST, PULL_FIRST * Real.pow(10, step / PULL_NODES));
+  for (const end of strewnTo(age)) {
     const since = trim(end);
     const then = kept.has(since) ? null : pullAt(since);
     if (then !== null) {
@@ -594,6 +605,113 @@ export function strewnOver(pulls: Pull[], age: number, trim: (value: number) => 
   return added.length === 0
     ? pulls
     : [...pulls, ...added].sort((left, right) => left.since - right.since);
+}
+
+function litBetween(here: Lit, next: Lit | undefined, time: number): Lit {
+  const share =
+    next === undefined || !(next.since > here.since)
+      ? 0
+      : Math.max(0, time - here.since) / (next.since - here.since);
+  const between = (from: number, to = from) => from + (to - from) * share;
+  const { airless, night, steamed } = here;
+  return {
+    ...here,
+    since: time,
+    ...(airless === undefined ? {} : { airless: between(airless, next?.airless) }),
+    ...(night === undefined ? {} : { night: between(night, next?.night) }),
+    ...(steamed === undefined
+      ? {}
+      : {
+          steamed: {
+            light: between(steamed.light, next?.steamed?.light),
+            hue: between(steamed.hue, next?.steamed?.hue),
+          },
+        }),
+  };
+}
+
+function strays(row: Lit, told: Lit): boolean {
+  const { airless = 0, night, steamed, water, held } = row;
+  const off = (here = 0, there = 0, width = LINE_CLOSE, whole = Math.min(here, there)) =>
+    Math.abs(here - there) > width * whole;
+  return (
+    (night === undefined) !== (told.night === undefined) ||
+    (steamed === undefined) !== (told.steamed === undefined) ||
+    off(airless, told.airless) ||
+    off(night, told.night, LINE_CLOSE, airless) ||
+    off(steamed?.light, told.steamed?.light, 4 * LINE_CLOSE) ||
+    off(water, told.water, GROUND_CLOSE) ||
+    off(held, told.held, GROUND_CLOSE)
+  );
+}
+
+function groundParts(from: number, to: number): number {
+  const most = Math.max(from, to);
+  return most > 0 ? Math.abs(to - from) / (GROUND_CLOSE * most) : 0;
+}
+
+function turnsOf({ pulls, grounds = [] }: Physics): number[] {
+  if (pulls !== undefined) {
+    return [];
+  }
+  return grounds.flatMap(({ since, airless = 0 }, at) => {
+    const next = grounds[at + 1] ?? { since, airless };
+    const { airless: ahead = airless } = next;
+    const span = next.since - since;
+    const parts = Math.min(
+      groundParts(airless, ahead),
+      next.since > 0 ? span / (GROUND_SHORTEST * next.since) : 0,
+    );
+    const steps = Math.max(1, Math.ceil(parts));
+    return Array.from({ length: steps }, (_, step) => since + (span * step) / steps);
+  });
+}
+
+export function litThrough(
+  age: number,
+  facedAt: (time: number) => Omit<Lit, "since">,
+  turned: number[] = [],
+): Lit[] {
+  const rowAt = (time: number): Lit => ({ since: trim(time), ...facedAt(time) });
+  const told: Lit[] = [];
+  let before: number | null = null;
+  const tell = (row: Lit) => {
+    const last = told.at(-1);
+    if (last !== undefined && !strays(row, last)) {
+      before = row.since;
+      return;
+    }
+    if (last !== undefined && before !== null && before > last.since) {
+      told.push({ ...last, since: before });
+    }
+    told.push(row);
+    before = null;
+  };
+  const between = (from: Lit, to: Lit) => {
+    if (!(to.since - from.since > GROUND_SHORTEST * to.since) || !strays(to, from)) {
+      return;
+    }
+    const rows = [1, 2, 3].map((part) => rowAt(from.since + ((to.since - from.since) * part) / 4));
+    if (rows.some((row) => strays(row, litBetween(from, to, row.since)))) {
+      between(from, rows[1]);
+      tell(rows[1]);
+      between(rows[1], to);
+    }
+  };
+  const strewn = strewnTo(age);
+  const last = strewn.at(-1) ?? age;
+  const times = [...strewn, ...turned.filter((time) => time > PULL_FIRST && time < last)];
+  let from: Lit | null = null;
+  for (const time of times.sort((left, right) => left - right)) {
+    const to = rowAt(time);
+    if (from !== null) {
+      between(from, to);
+    }
+    tell(to);
+    from = to;
+  }
+  const past = told.findIndex(({ since }) => since >= age);
+  return past < 0 ? told : told.slice(0, past + 1);
 }
 
 const STEAM_ALONE = GASES.map((gas) => (gas === "water" ? 1 : 0));
@@ -1930,10 +2048,11 @@ export function calmOf(
   physics: Physics,
   steady: Surface,
 ): (time: number, beneath?: Beneath, power?: number) => Surface {
-  const { mass, age, pulls = [] } = physics;
+  const { mass, age } = physics;
+  const pulls: Lit[] = physics.pulls ?? physics.grounds ?? [];
   const bareOf = bareOver(physics);
   const face = 4 * Math.PI * Real.pow(physics.radius, 2);
-  const openIn = ({ water = steady.water + steady.held, held = 0 }: Pull) => water - held;
+  const openIn = ({ water = steady.water + steady.held, held = 0 }: Lit) => water - held;
   const last = pulls.findLast(({ since }) => since <= age);
   const steaming = last?.steamed !== undefined && openIn(last) > 0;
   const aired = steady.air > 0 && !steaming;
@@ -1949,7 +2068,8 @@ export function calmOf(
     if (time >= age || pull?.airless === undefined) {
       return steady;
     }
-    const { airless, night, held = 0, steamed } = pull;
+    const next = physics.pulls === undefined ? pulls[at + 1] : undefined;
+    const { airless = 0, night, held = 0, steamed } = litBetween(pull, next, time);
     const open = openIn(pull);
     const then = { ...steady, water: open, held };
     if (steamed !== undefined && open > 0) {
@@ -2078,7 +2198,7 @@ export function warmthOf(
           tidal,
           frost,
           reckon ?? (bare ? calmed : readOf(past)),
-          stops ?? aheadOf(past.map(({ since }) => since)),
+          stops ?? aheadOf(bare ? turnsOf(physics) : past.map(({ since }) => since)),
           reckon !== undefined,
           detailOf(physics),
           cutAt,
