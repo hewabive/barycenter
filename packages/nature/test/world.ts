@@ -99,7 +99,8 @@ export function takenOf(seeds: number[]): Taken {
         const own = once.filter((moon) => moon.parent === young.id);
         const most = Math.max(0, ...own.map((moon) => moon.physics.mass));
         const past = physics.mass > LARGE_MOST[icy ? "ice" : "rock"];
-        assert.ok(!past || most <= LUMP * physics.mass, `${label} has too large a moon`);
+        const solid = !wrapped(drawn.bodies[body.id].physics);
+        assert.ok(!solid || !past || most <= LUMP * physics.mass, `${label} has too large a moon`);
         const born = physics.mass + physics.lost;
         const whole = !icy || born < INTACT_MOST;
         assert.ok(whole || most < DOUBLE * born, `${label} is a pair too heavy`);

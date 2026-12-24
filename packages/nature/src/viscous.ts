@@ -33,6 +33,8 @@ export interface ViscousSetup {
   profile: Profile;
   viscosity?: number;
   thinnest?: number;
+  gone?: number;
+  told?: (time: number, place: Float64Array, surface: Float64Array) => void;
   sink?: (orbit: number) => number;
 }
 
@@ -73,6 +75,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   const { inner } = setup;
   const viscosity = setup.viscosity ?? VISCOSITY;
   const thinnest = setup.thinnest ?? GONE_SURFACE;
+  const gone = setup.gone ?? GONE_GAS;
   const hidden = setup.hidden ?? 0;
   const edges = Float64Array.from(
     { length: cells + 1 },
@@ -249,7 +252,8 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
     masses.push(held);
     feeds.push(feed);
     reaches.push(reachOf(REACH_SHARE, held));
-    if (held < GONE_GAS || most < thinnest) {
+    setup.told?.(time, place, surface);
+    if (held < gone || most < thinnest) {
       ended = true;
       break;
     }
@@ -287,6 +291,7 @@ export function viscousDiskOf(
   cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
   luck: number,
   spin: number,
+  followed: Pick<ViscousSetup, "gone" | "thinnest" | "told"> = {},
 ): ViscousDisk {
   const born = bornDiskOf(star, cloud, luck, spin);
   return viscousOf(star, {
@@ -297,5 +302,6 @@ export function viscousDiskOf(
     inner: born.inner,
     metals: born.metals,
     profile: "similar",
+    ...followed,
   });
 }

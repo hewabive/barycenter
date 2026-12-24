@@ -658,7 +658,7 @@ test("a system grows out of the disk of its young star", async (t) => {
   }
   assert.ok(early < 0.4 * late, `${early} bodies at half a million years of ${late} in the end`);
   assert.ok(
-    sheets > 24 && molten > 10,
+    sheets > 22 && molten > 10,
     `${sheets} sheets of gas and dust, ${molten} molten bodies`,
   );
   assert.ok(

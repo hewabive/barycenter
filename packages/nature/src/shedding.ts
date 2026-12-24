@@ -3,7 +3,7 @@ import { coreRadiusOf } from "./cores.ts";
 import type { Encounters } from "./encounters.ts";
 import { lifeIn } from "./metals.ts";
 import { type GasDisk, gasOpacityOf, heatOf, heightOf } from "./nebula.ts";
-import { balanceHeat, DALTON, GAS_WEIGHT, SUN_MASS, YEAR } from "./physics.ts";
+import { balanceHeat, DALTON, GAS_WEIGHT, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import { FREEZING } from "./solids.ts";
 
@@ -32,40 +32,71 @@ export interface Place {
 const SETTLED = 1e7 * YEAR;
 const YOUNGEST = 1e4 * YEAR;
 const RAYS = 48;
-const PARTINGS = 64;
+const PARTED = 0.1;
+const PARTINGS = [64, 8, 8];
+const ROUNDS = 40;
 const CLEAR = 1e26 * GAS_WEIGHT * DALTON;
-const FADING = { time: 1.6e5 * YEAR, light: 0.9, heavy: -1 };
 const GROUND = 2.25;
 const FAINT = { gas: 1e-9, disk: 1e-12 };
 const WET = 150;
 const SOWN = 0;
 
-export const fadingOf = (star: number) => {
-  const suns = star / SUN_MASS;
-  return FADING.time * Real.pow(suns, suns < 1 ? FADING.light : FADING.heavy);
-};
+const surfaceOf = (disk: GasDisk, orbit: number) => (time: number) =>
+  time < disk.end
+    ? disk.surfaceAt(orbit, time)
+    : disk.surfaceAt(orbit, disk.end * (1 - 1e-9)) *
+      Real.exp((disk.end - time) / (PARTED * disk.end));
 
-export function partingOf(disk: GasDisk, orbit: number, fading: number): number | undefined {
-  const step = disk.end / PARTINGS;
-  let after = disk.surfaceAt(orbit, disk.end * (1 - 1e-9));
-  for (let at = PARTINGS - 1; at >= 1; at--) {
-    const before = disk.surfaceAt(orbit, at * step);
-    if (after > 0 && fading * Real.log(before / after) <= step) {
-      return (at + 1) * step * (1 - 1e-9);
+export function partingOf(disk: GasDisk, orbit: number): number | undefined {
+  let [from, to] = [0, disk.end * (1 - 1e-9)];
+  let parted: number | undefined;
+  for (const steps of PARTINGS) {
+    const step = (to - from) / steps;
+    let after = disk.surfaceAt(orbit, to);
+    let [at, slow] = [steps, false];
+    while (!slow && at > (from > 0 ? 0 : 1)) {
+      at--;
+      const time = from + at * step;
+      const before = disk.surfaceAt(orbit, time);
+      slow = after > 0 && PARTED * time * Real.log(before / after) <= step;
+      after = slow ? after : before;
     }
-    after = before;
+    if (!slow) {
+      return parted ?? (after > 0 ? from + step : undefined);
+    }
+    parted = from + (at + 1) * step;
+    [from, to] = [from + at * step, Math.min(to, parted + step)];
   }
-  return after > 0 ? step : undefined;
+  return parted;
+}
+
+export interface Parted {
+  touched: number;
+  last: number;
+  fading: number;
+}
+
+export function partedOf(disk: GasDisk, orbit: number): Parted {
+  const within = partingOf(disk, orbit);
+  const touched = within === undefined ? GROUND * disk.inner : orbit;
+  const last = within ?? partingOf(disk, touched) ?? disk.end * (1 - 1e-9);
+  const surfaceAt = surfaceOf(disk, touched);
+  const fallen = surfaceAt(last) / Math.E;
+  let [low, high] = [0, 2 * PARTED * last];
+  for (let round = 0; round < ROUNDS; round++) {
+    const middle = 0.5 * (low + high);
+    [low, high] = surfaceAt(last + middle) > fallen ? [middle, high] : [low, middle];
+  }
+  return { touched, last, fading: high };
 }
 
 export function clearingOf(
   { star, metals, disk, hardAt, glowAt }: Place,
   orbit: number,
+  { touched, last } = partedOf(disk, orbit),
 ): (time: number) => Around {
-  const fading = fadingOf(star);
-  const within = partingOf(disk, orbit, fading);
-  const touched = within === undefined ? GROUND * disk.inner : orbit;
-  const last = within ?? partingOf(disk, touched, fading) ?? disk.end * (1 - 1e-9);
+  const surfaceAt = surfaceOf(disk, touched);
+  const whole = surfaceAt(last);
   const heats = disk.heatsAt(last);
   const densityAt = (at: number) =>
     disk.surfaceAt(at, last) /
@@ -80,7 +111,7 @@ export function clearingOf(
     depth += passed * gasOpacityOf(heatOf(heats, at), densityAt(at), metals);
   }
   return (time) => {
-    const left = Real.exp(-Math.max(0, time - last) / fading);
+    const left = time > last ? surfaceAt(time) / whole : 1;
     const shaded = depth * left;
     const thinned = {
       ...heats,
@@ -110,9 +141,19 @@ function icyOf({ gathered }: Enveloped): boolean {
   return wet > 0.5 * all;
 }
 
-function shedOf<Body extends Enveloped>(body: Body, place: Place, from: number, to: number): Body {
+function shedOf<Body extends Enveloped>(
+  body: Body,
+  place: Place,
+  to: number,
+  begun?: number,
+): Body {
   const { solids, gas, orbit, warm, lost } = body;
-  if (gas >= solids || gas <= FAINT.gas * solids || from >= to) {
+  if (gas >= solids || gas <= FAINT.gas * solids) {
+    return body;
+  }
+  const parted = partedOf(place.disk, orbit);
+  const from = begun ?? parted.last;
+  if (from >= to) {
     return body;
   }
   const boiled = boiledOf(
@@ -120,8 +161,8 @@ function shedOf<Body extends Enveloped>(body: Body, place: Place, from: number, 
     {
       from,
       to,
-      around: clearingOf(place, orbit),
-      fading: fadingOf(place.star),
+      around: clearingOf(place, orbit, parted),
+      fading: parted.fading,
       begun: SOWN,
       ...(warm === undefined ? {} : { warm }),
     },
@@ -143,7 +184,7 @@ export function clearedOf<Body extends Enveloped>(
   age = Number.POSITIVE_INFINITY,
 ): Body[] {
   const { end } = place.disk;
-  return bodies.map((body) => shedOf(body, place, end, Math.min(age, end + SETTLED)));
+  return bodies.map((body) => shedOf(body, place, Math.min(age, end + SETTLED)));
 }
 
 export function strippedOf<Planet extends { mass: number; envelope: number; orbit: number }>(
@@ -154,7 +195,7 @@ export function strippedOf<Planet extends { mass: number; envelope: number; orbi
   return planets.map((planet) => {
     const { mass, envelope, orbit } = planet;
     const drawn = { solids: mass - envelope, gas: envelope, orbit, gathered: [] };
-    const { solids, gas } = shedOf(drawn, place, place.disk.end, age);
+    const { solids, gas } = shedOf(drawn, place, age);
     return { ...planet, mass: solids + gas, envelope: gas };
   });
 }
@@ -187,10 +228,10 @@ export function agedOf(
     bodies: after.bodies.map((planet) => {
       const origin = origins.get(planet.id);
       if (origin?.warm === undefined) {
-        return shedOf(planet, place, from, age);
+        return shedOf(planet, place, age, from);
       }
       const { warm, lost } = origin;
-      return shedOf({ ...planet, warm, ...(lost === undefined ? {} : { lost }) }, place, from, age);
+      return shedOf({ ...planet, warm, ...(lost === undefined ? {} : { lost }) }, place, age, from);
     }),
   };
 }
