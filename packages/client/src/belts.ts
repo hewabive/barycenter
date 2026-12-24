@@ -5,7 +5,6 @@ import {
   EARTH_MASS,
   type Lane,
   type Ridge,
-  TIME_POWER,
   type Vector,
 } from "@barycenter/nature";
 import {
@@ -19,6 +18,7 @@ import {
   DataTexture,
   DataUtils,
   DoubleSide,
+  FloatType,
   HalfFloatType,
   LinearFilter,
   Matrix4,
@@ -28,6 +28,7 @@ import {
   PlaneGeometry,
   Points,
   Quaternion,
+  RedFormat,
   RGBAFormat,
   RGFormat,
   ShaderMaterial,
@@ -39,6 +40,7 @@ import {
   type WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
+import { KEPLER } from "./clocked.ts";
 import { createFilm, type Film, layOf } from "./dust.ts";
 import {
   HAZE_COLUMNS,
@@ -70,6 +72,9 @@ import {
   MIST_VERTEX,
   SCREEN_ROOM,
   SPIRAL_ROOM,
+  STREAK_ROWS,
+  STREAK_SCALES,
+  STREAK_WIDE,
   SWARM_VERTEX,
 } from "./shaders.ts";
 
@@ -203,7 +208,6 @@ const EMBER_LEAST = 0.004;
 const HULL_LEAST = 1e-12;
 const BURNT_LEAST = 1e-9;
 const SHADE_LEAST = 1e-4;
-const STREAK_SEEDS = 64;
 const ARC_LEAST = 0.6;
 const ARC_MOST = 2;
 const ARC_GAIN = 0.9;
@@ -239,6 +243,7 @@ export function createBelt(
   shine: Color,
   sparse: boolean,
   cleared: Cleared[] = [],
+  shear = KEPLER,
 ): Belt {
   const random = createRandom(seed + 113);
   const weight = Math.log10(disk.mass / EARTH_MASS) + 5;
@@ -274,6 +279,7 @@ export function createBelt(
     tick: { value: 0 },
     year: { value: lane.year },
     middle: { value: (lane.inner + lane.outer) / 2 },
+    shear: { value: shear * power },
     dense: { value: 1 },
     scale: { value: 1 },
     room: { value: (Math.PI * (lane.outer ** 2 - lane.inner ** 2)) / count },
@@ -350,6 +356,7 @@ export function createSwarm(
   seed: number,
   shine: Color,
   sparse: boolean,
+  shear = KEPLER,
 ): Swarm {
   const random = createRandom(seed + 211);
   const wide = Math.log(lane.outer / lane.inner);
@@ -385,6 +392,7 @@ export function createSwarm(
     tick: { value: 0 },
     year: { value: lane.year },
     middle: { value: orbit },
+    shear: { value: shear },
     guide: { value: 0 },
     dense: { value: 1 },
     scale: { value: 1 },
@@ -424,6 +432,7 @@ export function createHaze(
   lamp: Lamp,
   sparse: boolean,
   least = HAZE_LEAST,
+  shear = KEPLER,
 ): Haze | null {
   const profile = profileOf(layers, ridges);
   if (profile.dense.every((seen) => seen < least)) {
@@ -460,14 +469,18 @@ export function createHaze(
   const { lane, disk } = layers[0];
   const years = Array.from(
     profile.far,
-    (far) => lane.year * ((2 * far) / (disk.inner + disk.outer)) ** (1.5 * TIME_POWER),
+    (far) => lane.year * ((2 * far) / (disk.inner + disk.outer)) ** shear,
   );
-  const turns = new Uint16Array(4 * HAZE_COLUMNS);
-  const spins = new DataTexture(turns, HAZE_COLUMNS, 1, RGBAFormat, HalfFloatType);
-  spins.minFilter = LinearFilter;
-  spins.magFilter = LinearFilter;
-  spins.wrapS = ClampToEdgeWrapping;
-  spins.wrapT = ClampToEdgeWrapping;
+  const rows = STREAK_SCALES.flatMap(([finer, off]) =>
+    Array.from({ length: STREAK_ROWS }, (_, row) => {
+      const along = (STREAK_WIDE * (row - off)) / finer / Math.log(profile.outer / profile.inner);
+      const share = (HAZE_COLUMNS - 1) * Math.max(0, Math.min(1, along));
+      const column = Math.min(HAZE_COLUMNS - 2, Math.floor(share));
+      return years[column] * (years[column + 1] / years[column]) ** (share - column);
+    }),
+  );
+  const turns = new Float32Array(rows.length);
+  const spins = new DataTexture(turns, STREAK_ROWS, STREAK_SCALES.length, RedFormat, FloatType);
   const pitch = { value: 0 };
   const faint = { value: 1 };
   const tables = chart(lanes, HAZE_COLUMNS, 1, RGBAFormat);
@@ -587,13 +600,8 @@ export function createHaze(
     passed: (at) => Math.exp(-shadowAt(profile, shade, Math.hypot(at.x, at.z), at.y)),
     passing: (from, at) => passingOf(profile, shade.top, from, at),
     turn(tick, texel) {
-      years.forEach((year, column) => {
-        const gone = tick / year;
-        const angle = 2 * Math.PI * (gone - Math.floor(gone));
-        turns[4 * column] = DataUtils.toHalfFloat(Math.cos(angle));
-        turns[4 * column + 1] = DataUtils.toHalfFloat(Math.sin(angle));
-        turns[4 * column + 2] = DataUtils.toHalfFloat(Math.floor(gone) % STREAK_SEEDS);
-        turns[4 * column + 3] = DataUtils.toHalfFloat(Math.floor(gone + 0.5) % STREAK_SEEDS);
+      rows.forEach((year, row) => {
+        turns[row] = (tick / year) % 1;
       });
       spins.needsUpdate = true;
       pitch.value = texel;

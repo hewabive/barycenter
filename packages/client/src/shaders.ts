@@ -1,11 +1,4 @@
-import {
-  LUMENS,
-  ORBIT_POWER,
-  PIT_SHAPE,
-  RELIEF_SHAPE,
-  SKY_LIGHT,
-  TIME_POWER,
-} from "@barycenter/nature";
+import { LUMENS, PIT_SHAPE, RELIEF_SHAPE, SKY_LIGHT } from "@barycenter/nature";
 import { CLEAR_LEVEL, EYE_ROOM, HEAP_EDGE, HEAP_EVEN, RARE_LEVEL } from "./clouds.ts";
 import { SOIL, SURGE, SURGED } from "./gaze.ts";
 import { BELL, HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS, TAIL } from "./haze.ts";
@@ -325,7 +318,12 @@ const SPIRAL_TWIST = 5;
 const SPIRAL_REACH = 0.5;
 const SPIRAL_WIDE = 29;
 const SPIRAL_SECOND = 0.5;
-const STREAK_WIDE = 0.04;
+export const STREAK_WIDE = 0.04;
+export const STREAK_ROWS = 256;
+export const STREAK_SCALES = [
+  [1, 0],
+  [0.57, 7.3],
+];
 const STREAK_CELLS = [40, 23];
 const STREAK_GAIN = 0.3;
 const STREAK_SHADE = 0.4;
@@ -2662,6 +2660,7 @@ attribute float grain;
 uniform float tick;
 uniform float year;
 uniform float middle;
+uniform float shear;
 uniform float dense;
 uniform float scale;
 uniform float room;
@@ -2669,13 +2668,12 @@ varying float vGlint;
 varying float vClear;
 ${SHROUD}
 void main() {
-  float turn = position.y + 6.2831853 * tick / (year * pow(position.x / middle, 1.5));
+  float turn = position.y + 6.2831853 * tick / (year * pow(position.x / middle, shear));
   vec3 at = position.x * vec3(cos(turn), position.z * sin(turn + 40.0 * grain), sin(turn));
   ${BELT_PLACED}
 }
 `;
 
-export const SWARM_TURN = (1.5 * TIME_POWER) / ORBIT_POWER;
 export const SWARM_CAMP = Math.PI / 3;
 
 export const SWARM_VERTEX = `
@@ -2684,6 +2682,7 @@ attribute float camp;
 uniform float tick;
 uniform float year;
 uniform float middle;
+uniform float shear;
 uniform float guide;
 uniform float dense;
 uniform float scale;
@@ -2692,7 +2691,7 @@ varying float vGlint;
 varying float vClear;
 ${SHROUD}
 void main() {
-  float adrift = position.y + 6.2831853 * tick / year * (pow(position.x / middle, ${real(-SWARM_TURN)}) - 1.0);
+  float adrift = position.y + 6.2831853 * tick / year * (pow(position.x / middle, -shear) - 1.0);
   float held = camp * (${real(SWARM_CAMP)} + position.y * (1.0 + 0.5 * sin(6.2831853 * tick / (${real(SWARM_SWAY)} * year) + 40.0 * grain)));
   float turn = guide + (camp == 0.0 ? adrift : held);
   vec3 at = position.x * vec3(cos(turn), position.z * sin(turn + 40.0 * grain), sin(turn));
@@ -3030,23 +3029,34 @@ float flake(vec2 cell, float seed) {
   return fract(sin(dot(cell + 19.19 * seed, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-float flock(float ring, float angle, float cells, float seed) {
-  vec2 at = vec2(ring, (angle / 6.2831853 + 0.5) * cells);
-  vec2 cell = floor(at);
-  vec2 part = at - cell;
-  vec2 soft = part * part * part * (part * (6.0 * part - 15.0) + 10.0);
-  float low = mod(cell.y, cells);
-  float high = mod(cell.y + 1.0, cells);
+float eased(float part) {
+  return part * part * part * (part * (6.0 * part - 15.0) + 10.0);
+}
+
+float strand(float row, float turn, float cells, int scale) {
+  float gone = texelFetch(spins, ivec2(min(int(row), ${STREAK_ROWS - 1}), scale), 0).r;
+  float at = fract(turn - gone) * cells;
+  float cell = floor(at);
+  float seed = 11.0 * float(scale);
   return mix(
-    mix(flake(vec2(cell.x, low), seed), flake(vec2(cell.x + 1.0, low), seed), soft.x),
-    mix(flake(vec2(cell.x, high), seed), flake(vec2(cell.x + 1.0, high), seed), soft.x),
-    soft.y
+    flake(vec2(row, cell), seed),
+    flake(vec2(row, mod(cell + 1.0, cells)), seed),
+    eased(at - cell)
   );
 }
 
-float wisp(float ring, float angle, float seed) {
-  float found = 0.6 * flock(ring, angle, ${real(STREAK_CELLS[0])}, seed)
-    + 0.4 * flock(0.57 * ring + 7.3, angle, ${real(STREAK_CELLS[1])}, seed + 11.0);
+float flock(float ring, float turn, float cells, int scale) {
+  float row = floor(ring);
+  return mix(
+    strand(row, turn, cells, scale),
+    strand(row + 1.0, turn, cells, scale),
+    eased(ring - row)
+  );
+}
+
+float wisp(float ring, float turn) {
+  float found = 0.6 * flock(ring, turn, ${real(STREAK_CELLS[0])}, 0)
+    + 0.4 * flock(${real(STREAK_SCALES[1][0])} * ring + ${real(STREAK_SCALES[1][1])}, turn, ${real(STREAK_CELLS[1])}, 1);
   return smoothstep(0.53, 0.8, found) - ${real(STREAK_SHADE)} * smoothstep(0.47, 0.2, found);
 }
 
@@ -3288,16 +3298,9 @@ void main() {
     if (seen > 0.0) {
       vec2 middle = mean / seen;
       float reach = max(length(middle), span.x);
-      vec4 spin = textureLod(spins, vec2((0.5 + ${real(HAZE_COLUMNS - 1)} * along(reach)) / ${real(HAZE_COLUMNS)}, 0.5), 0.0);
-      vec2 turned = vec2(spin.x * middle.x + spin.y * middle.y, spin.x * middle.y - spin.y * middle.x);
       float ring = log(reach / span.x) / ${real(STREAK_WIDE)};
-      float angle = atan(turned.y, turned.x);
       float coarse = pitch * away / seen / (${real(STREAK_WIDE)} * reach);
-      float streak = mix(
-        wisp(ring, angle > 0.0 ? angle - 3.1415927 : angle + 3.1415927, spin.a),
-        wisp(ring, angle, spin.b),
-        0.5 - 0.5 * spin.x
-      );
+      float streak = wisp(ring, atan(middle.y, middle.x) / 6.2831853);
       vec2 aim = middle / max(length(middle), 1e-12);
       float lift = 0.0;
       for (int index = 0; index < ${ARC_ROOM}; index++) {

@@ -9,9 +9,8 @@ import {
   planeOf,
   SUN_MASS,
   sketchSystem,
-  TIME_POWER,
 } from "@barycenter/nature";
-import { Color, DataUtils, type ShaderMaterial, Vector3 } from "three";
+import { Color, type ShaderMaterial, Vector3 } from "three";
 import {
   createBelt,
   createHaze,
@@ -20,8 +19,7 @@ import {
   diskFrameOf,
   type Lamp,
 } from "../src/belts.ts";
-import { HAZE_COLUMNS } from "../src/haze.ts";
-import { DUST_LOBES } from "../src/shaders.ts";
+import { DUST_LOBES, STREAK_ROWS, STREAK_SCALES, STREAK_WIDE } from "../src/shaders.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const lampAt = (girth: number): Lamp => ({
@@ -86,7 +84,7 @@ test("the bodies of a belt lean as its disk is thick, and show once its dust is 
   assert.equal(shown({ depth: 1e-7, gas: 1e20 }), false);
 });
 
-test("the streaks of a layer turn once in the year of their distance and are new each turn", () => {
+test("each row of the streaks of a layer goes round in the year of its distance", () => {
   const disk = belt({ inner: AU, outer: 9 * AU, depth: 50, gas: EARTH_MASS, height: 0.03 });
   const haze = createHaze(
     [{ lane: { inner: 30, outer: 70, year: 400 }, disk, thinned: 0 }],
@@ -95,25 +93,22 @@ test("the streaks of a layer turn once in the year of their distance and are new
     false,
   );
   assert.ok(haze !== null);
-  const spins = (haze.mesh.material as ShaderMaterial).uniforms.spins.value;
-  const read = (column: number) =>
-    [0, 1, 2, 3].map((part) => DataUtils.fromHalfFloat(spins.image.data[4 * column + part]));
-  const column = Math.round(
-    ((HAZE_COLUMNS - 1) * Math.log(Math.sqrt(30 * 70) / 30)) / Math.log(70 / 30),
-  );
-  const real = AU * 9 ** (Math.log(Math.sqrt(30 * 70) / 30) / Math.log(70 / 30));
-  const year = 400 * (real / (5 * AU)) ** (1.5 * TIME_POWER);
-  haze.turn(0.25 * year, 0.001);
-  const quarter = read(column);
-  assert.ok(Math.abs(quarter[0]) < 0.1 && quarter[1] > 0.95, `${quarter}`);
-  assert.deepEqual(quarter.slice(2), [0, 0]);
-  haze.turn(1.75 * year, 0.001);
-  const later = read(column);
-  assert.ok(Math.abs(later[0]) < 0.1 && later[1] < -0.95, `${later}`);
-  assert.deepEqual(later.slice(2), [1, 2]);
-  const near = read(column - 60);
-  const far = read(column + 60);
-  assert.ok(near[2] > later[2] && far[2] <= later[2]);
+  const { spins, span } = (haze.mesh.material as ShaderMaterial).uniforms;
+  const yearAt = (reach: number) => {
+    const real = AU * 9 ** (Math.log(reach / 30) / Math.log(70 / 30));
+    return 400 * (real / (5 * AU)) ** 1.5;
+  };
+  for (const [scale, [finer, off]] of STREAK_SCALES.entries()) {
+    for (const reach of [34, 46, 62]) {
+      const row = Math.round((finer * Math.log(reach / span.value.x)) / STREAK_WIDE + off);
+      const year = yearAt(span.value.x * Math.exp((STREAK_WIDE * (row - off)) / finer));
+      for (const gone of [0.25, 1.75, 1000.5]) {
+        haze.turn(gone * year, 0.001);
+        const turned = spins.value.image.data[STREAK_ROWS * scale + row];
+        assert.ok(Math.abs(turned - (gone % 1)) < 1e-3, `${reach} ${gone} ${turned}`);
+      }
+    }
+  }
 });
 
 test("a turn that grows in the frame of a disk goes round its pole as the planets of its plane do", () => {

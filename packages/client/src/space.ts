@@ -12,6 +12,7 @@ import {
   heatAt,
   inflowOf,
   midplaneOf,
+  ORBIT_POWER,
   planeOf,
   poleOf,
   poseOf,
@@ -72,6 +73,7 @@ import {
   type Mist,
 } from "./belts.ts";
 import { createLooks, type Lent, type Look, type Paint } from "./bodies.ts";
+import { shearOf } from "./clocked.ts";
 import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import type { Film } from "./dust.ts";
@@ -499,6 +501,7 @@ export function createSpace(
           (!suns || starborn(body.physics)),
       )
       .sort((left, right) => right.physics.orbit - left.physics.orbit)[0]?.id ?? null;
+  const shear = shearOf(system.bodies);
   const belts = rooted.flatMap((owner) =>
     strewn(owner).map(({ disk, index, lane }) => {
       const { radius } = owner.body.physics;
@@ -510,7 +513,7 @@ export function createSpace(
         .map((body) => body.physics);
       const cleared = disk.gas > 0 ? [] : clearedBy(disk, circling, owner.body.physics.mass);
       const seed = owner.body.seed + index;
-      const cloud = createBelt(lane, disk, seed, shine, coarse.matches, cleared);
+      const cloud = createBelt(lane, disk, seed, shine, coarse.matches, cleared, shear);
       const hub = insideOf(owner, disk, true);
       cloud.points.quaternion.copy(leanOf(owner, hub));
       cloud.points.renderOrder = BELT_ORDER;
@@ -578,6 +581,7 @@ export function createSpace(
       },
       coarse.matches,
       least,
+      shear,
     );
     if (haze === null) {
       return [];
@@ -607,6 +611,7 @@ export function createSpace(
           planet.seed,
           tintOf(owner.body).multiplyScalar(SWARM_SHINE * light),
           coarse.matches,
+          real ? shear : shear / ORBIT_POWER,
         );
         swarm.points.quaternion.copy(leanOf(owner, about));
         swarm.points.renderOrder = BELT_ORDER;

@@ -92,6 +92,7 @@ import {
   RUN_NAMES,
   runOf,
 } from "./choice.ts";
+import { clocked } from "./clocked.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
 import {
   DRAWN,
@@ -134,8 +135,7 @@ interface Moment {
 type Fact = [name: string, value: string | ((now: Moment) => string)] | string;
 
 const PAST_RUNS = 5;
-const REAL_PACES = [...WARPS, 1e8];
-const DRAWN_PACES = [1, 3, 10, 30, 100, 300, 1000, 3000, 1e4];
+const PACES = [...WARPS, 1e8];
 const FIRST_LEVEL = 4;
 const WEATHER_SPAN = 72;
 const WEATHER_MOST = 16;
@@ -181,17 +181,26 @@ const RUN_TOLD: Record<RunName, string> = {
   tuned: "the Earth by the model's defaults",
 };
 
-const make = (next: Choice) => {
+const scalesOf = (next: Choice) => {
   const plan = {
     star: next.star === null ? null : next.star * SUN_MASS,
     age: next.age === null ? null : next.age * GIGAYEAR,
     detail: next.detail,
   };
-  if (next.run !== null) {
-    return next.real ? solarSurvey(next.run, plan) : solarSketch(next.run, plan);
-  }
   const laid = { ...plan, layout: next.layout };
-  return next.real ? surveySystem(next.seed, laid) : sketchSystem(next.seed, laid);
+  const [drawn, real] =
+    next.run === null
+      ? [sketchSystem(next.seed, laid), surveySystem(next.seed, laid)]
+      : [solarSketch(next.run, plan), solarSurvey(next.run, plan)];
+  return { drawn: clocked(drawn, real), real };
+};
+let made: { from: string; scales: ReturnType<typeof scalesOf> } | null = null;
+const make = (next: Choice) => {
+  const from = address({ ...next, real: false });
+  if (made?.from !== from) {
+    made = { from, scales: scalesOf(next) };
+  }
+  return next.real ? made.scales.real : made.scales.drawn;
 };
 const noticeOf = (next: Choice) =>
   next.run !== null
@@ -817,7 +826,6 @@ function factsOf(body: Body): Fact[] {
   const within = parent === null ? [] : [parent, ...heavy(parent).filter(nearer(body))];
   const swaying = heavy(body);
   const lamps = lampsOf(system, body.id).slice(0, LAMPS);
-  const beat = choice.real ? "seconds" : "ticks";
   const facts: Fact[] = [
     "Body",
     ["Class", classOf(physics)],
@@ -1372,8 +1380,8 @@ function factsOf(body: Body): Fact[] {
     ],
     ["Radius", figure(body.radius, 4)],
     ["Orbit", parent === null ? "none" : figure(body.orbit, 4)],
-    ["Year", parent === null ? "none" : `${figure(body.year, 5)} ${beat}`],
-    ["Day", `${figure(body.day, 5)} ${beat}`],
+    ["Year", parent === null ? "none" : `${figure(body.year, 5)} seconds`],
+    ["Day", `${figure(body.day, 5)} seconds`],
     ["Seed", String(body.seed)],
   );
   return facts;
@@ -1394,21 +1402,19 @@ let refresh = () => {};
 const clock = el("div", { class: "clock" });
 const date = el("div", { class: "date" });
 const dial = () => {
-  write(clock, choice.real ? hourOf(tick) : `Tick ${Math.floor(tick).toLocaleString("en")}`);
-  write(date, choice.real ? dayOf(tick) : "");
+  write(clock, hourOf(tick));
+  write(date, dayOf(tick));
 };
-const pacesOf = (real: boolean) => (real ? REAL_PACES : DRAWN_PACES);
-const paceTold = (rate: number) =>
-  choice.real ? `${spanOf(rate)} a second` : `${figure(rate)} ticks a second`;
+const paceTold = (rate: number) => `${spanOf(rate)} a second`;
 const run = (rung: number, still: boolean) => {
-  level = Math.max(0, Math.min(REAL_PACES.length - 1, rung));
+  level = Math.max(0, Math.min(PACES.length - 1, rung));
   paused = still;
-  pace = paused ? 0 : pacesOf(choice.real)[level];
-  space.clock(tick, pace, choice.real ? weather : undefined);
+  pace = paused ? 0 : PACES[level];
+  space.clock(tick, pace, weather);
   warp.show(level, paused);
 };
 const warp = createWarp(
-  () => pacesOf(choice.real).map(paceTold),
+  () => PACES.map(paceTold),
   () => run(level, !paused),
   (rung) => run(rung, false),
 );
@@ -1444,7 +1450,7 @@ const watch = () => {
     if (pace > 0) {
       tick += elapsed * pace;
       weather += elapsed * Math.min(pace / WEATHER_SPAN, WEATHER_MOST);
-      space.clock(tick, pace, choice.real ? weather : undefined);
+      space.clock(tick, pace, weather);
       dial();
       refresh();
     }
@@ -1652,9 +1658,7 @@ const pick = (real: boolean, measured: boolean) => {
 const drawnView = button("Drawn", "The scale of the game, squeezed to fit a screen", () =>
   pick(false, false),
 );
-const realView = button("Real scale", "Real sizes and distances, with a clock in seconds", () =>
-  pick(true, false),
-);
+const realView = button("Real scale", "Real sizes and distances", () => pick(true, false));
 const cameraView = button("Realistic", "", () => pick(true, true));
 const automatic = button(
   "Auto",
@@ -1744,7 +1748,7 @@ const shown = () => {
     focus: system.bodies[view.focus].name,
     camera: [view.camera.x, view.camera.y, view.camera.z],
     tick,
-    weather: choice.real ? weather : null,
+    weather,
     cut: cutting,
   };
   return `${addressed(choice)}&${shotQuery(shot)}`;
@@ -2120,9 +2124,6 @@ const build = () => {
   const next = pending;
   pending = null;
   const rescaled = next.real !== choice.real;
-  if (rescaled) {
-    paused = true;
-  }
   const held = alike(next) ? space.view() : null;
   const before = system.bodies;
   choice = next;
@@ -2143,7 +2144,7 @@ const build = () => {
       space.focus(kept.id);
     }
   }
-  if (held === null || kept === null || rescaled) {
+  if (held === null || kept === null) {
     tick = 0;
     weather = 0;
   }
