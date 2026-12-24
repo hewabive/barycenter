@@ -43,6 +43,7 @@ import { GATE, keyedOf, treeNow } from "./keys.ts";
 import { listsIn, livesIn, livesKept, livesLine } from "./lives.ts";
 import { namedIn } from "./named.ts";
 import { flaggedIn } from "./picked.ts";
+import { type Branch, branchOf } from "./pushed.ts";
 import { sweepsKeyNow, sweepsKeyOf, sweepsReach } from "./reach.ts";
 import {
   checkStanding,
@@ -107,11 +108,6 @@ interface Viewed {
   conclusion: string;
   createdAt: string;
   jobs: Worked[];
-}
-
-interface Listed {
-  databaseId: number;
-  headSha: string;
 }
 
 interface Left {
@@ -286,29 +282,15 @@ function committed(
   return { ...taken, commit };
 }
 
-async function runOf(branch: string, commit: string): Promise<number> {
+async function runOf(pushed: Branch): Promise<number> {
   for (let tried = 0; tried < FOUND_TRIES; tried += 1) {
-    const listed = JSON.parse(
-      said("gh", [
-        "run",
-        "list",
-        "--workflow",
-        basename(WORKFLOW),
-        "--branch",
-        branch,
-        "--json",
-        "databaseId,headSha",
-        "--limit",
-        "20",
-      ]),
-    ) as Listed[];
-    const found = listed.find(({ headSha }) => headSha === commit);
+    const [found] = pushed.runs();
     if (found !== undefined) {
       return found.databaseId;
     }
     await paused(FOUND_PAUSE);
   }
-  throw new Error(`No run of ${WORKFLOW} started for ${branch}.`);
+  throw new Error(`No run of ${WORKFLOW} started for the branch pushed.`);
 }
 
 function watched(id: number, log: string): Promise<void> {
@@ -800,28 +782,23 @@ if (pinned === undefined || `v${pinned}` !== process.version) {
 }
 
 let id: number | null = null;
-let pushed = false;
+const pushed = branchOf({
+  cwd: ROOT,
+  branch,
+  commit: final.commit,
+  workflow: basename(WORKFLOW),
+});
 
 function removed(): void {
-  if (!pushed) {
-    return;
+  for (const line of pushed.remove(id)) {
+    print(line);
   }
-  pushed = false;
-  const { status } = spawnSync("git", ["push", "--quiet", "origin", "--delete", branch], {
-    cwd: ROOT,
-    stdio: "ignore",
-  });
-  print(
-    status === 0
-      ? `deleted ${branch} on origin`
-      : `could not delete ${branch}: run git push origin --delete ${branch}`,
-  );
 }
 
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
   process.on(signal, () => {
     if (id !== null) {
-      spawnSync("gh", ["run", "cancel", String(id)], { cwd: ROOT, stdio: "ignore" });
+      pushed.cancel(id);
       print(`cancelled run ${id}`);
     }
     removed();
@@ -830,10 +807,9 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
 }
 
 try {
-  said("git", ["push", "--quiet", "origin", `${final.commit}:refs/heads/${branch}`]);
-  pushed = true;
+  pushed.push();
   print(`pushed ${branch}`);
-  id = await runOf(branch, final.commit);
+  id = await runOf(pushed);
   const started = (JSON.parse(said("gh", ["run", "view", String(id), "--json", "url"])) as Viewed)
     .url;
   print(`run ${started}; its progress goes to ${join(out, "watch.log")}`);
