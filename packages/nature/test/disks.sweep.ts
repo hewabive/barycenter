@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ASTRONOMICAL_UNIT, SUN_MASS, starborn, YEAR } from "../src/index.ts";
 import { sketchSystem } from "../src/system.ts";
+import type { Body } from "../src/types.ts";
+import { starsAlone } from "./pairs.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MYR = 1e6 * YEAR;
@@ -12,8 +14,10 @@ test("two close pairs in three lose their disks within a million years, the star
   let close = 0;
   let bare = 0;
   for (let seed = 0; seed < 240; seed++) {
+    const layout = starsAlone(seed, MYR);
     for (const age of [0.2, 1]) {
-      const { bodies } = sketchSystem(seed, { star: null, age: age * MYR });
+      const plan = { star: null, age: age * MYR };
+      const { bodies } = sketchSystem(seed, { ...plan, layout });
       const kinOf = (id: number) =>
         bodies.filter((other) => other.parent === id && starborn(other.physics));
       const groupOf = (id: number): number =>
@@ -31,8 +35,14 @@ test("two close pairs in three lose their disks within a million years, the star
         const inner = kinOf(host.id).filter((other) => other.physics.orbit < apart);
         const held = inner.reduce((sum, other) => sum + groupOf(other.id), host.physics.mass);
         const lighter = groupOf(body.id) < held;
-        if (apart < 100 * AU && lighter && host.physics.disks.length > 0 && gassy(body)) {
-          assert.ok(gassy(host), `seed ${seed} at ${age} Myr: ${body.name} outlives ${host.name}`);
+        if (apart < 100 * AU && lighter && gassy(body) && !gassy(host)) {
+          const starsIn = (all: Body[]) => all.filter((other) => starborn(other.physics));
+          const whole = starsIn(sketchSystem(seed, plan).bodies)[starsIn(bodies).indexOf(host)];
+          assert.equal(
+            whole.physics.disks.length,
+            0,
+            `seed ${seed} at ${age} Myr: ${body.name} outlives ${host.name}`,
+          );
         }
       }
     }

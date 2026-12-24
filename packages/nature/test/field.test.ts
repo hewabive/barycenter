@@ -27,6 +27,7 @@ import {
 import { createSystem } from "../src/stub.ts";
 import { sketchSystem } from "../src/system.ts";
 import type { Body, Physics } from "../src/types.ts";
+import { starsAlone } from "./pairs.ts";
 import { sketched } from "./systems.ts";
 
 const GAUSS = 1e-4;
@@ -267,8 +268,9 @@ interface Turning {
 let turning: Turning[] | null = null;
 
 function turningStars(): Turning[] {
+  const age = 2e-3 * GIGAYEAR;
   return Array.from({ length: 160 }, (_, seed) =>
-    sketchSystem(seed + 1, { star: null, age: 2e-3 * GIGAYEAR }),
+    sketchSystem(seed + 1, { star: null, age, layout: starsAlone(seed + 1, age) }),
   ).flatMap(({ bodies }) =>
     bodies.flatMap((body) => {
       const { mass, radius, day } = body.physics;

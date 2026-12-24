@@ -19,7 +19,7 @@ export const GROUPS: Group[] = [
   {
     threads: 2,
     alone: 3,
-    kept: 50,
+    kept: 60,
     files: [
       "births",
       "docs",
@@ -58,7 +58,7 @@ export const GROUPS: Group[] = [
   {
     threads: 1,
     alone: 3,
-    kept: 20,
+    kept: 40,
     files: ["card", "moons", "nitrogen", "past", "real", "rings", "rows", "skeleton"],
   },
   {
@@ -83,7 +83,7 @@ export const GROUPS: Group[] = [
   { threads: 1, kept: 20, files: ["field", "reach", "stability", "viscous", "water"] },
   {
     threads: 1,
-    kept: 20,
+    kept: 30,
     files: [
       "ages",
       "architecture",
