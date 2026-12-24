@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EARTH_SEEN, SKY_LIGHT } from "@barycenter/nature";
+import { exposureTold } from "../src/figures.ts";
 import {
   DRAWN,
+  daylightsOf,
   exposedAt,
   exposedBy,
   FLAGS,
@@ -109,4 +111,12 @@ test("the light of a body counts while a lit part of it is in view, and goes out
     assert.ok(Math.min(...falls) >= 0 && Math.max(...falls) < 9, `${Math.max(...falls)}`);
   }
   assert.ok(seen(120, 1.05) < seen(120, 3), "the horizon hides the day from an eye close by");
+});
+
+test("the exposure is told in words beside that for daylight", () => {
+  const told = (stops: number) => exposureTold(daylightsOf(exposedAt(stops)));
+  assert.equal(told(-0.05), "Exposure as in daylight");
+  assert.equal(told(-11), "Exposure 1/2,000 of daylight");
+  assert.equal(told(1.8), "Exposure 3.5 × daylight");
+  assert.equal(told(24.19), "Exposure 19 million × daylight");
 });

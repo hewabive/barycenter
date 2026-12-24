@@ -33,7 +33,7 @@ import { clocked } from "./clocked.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
 import { createDossier, OPEN_FIRST } from "./dossier.ts";
 import type { Dossier } from "./facts.ts";
-import { figure, lived, massesOf, massOf } from "./figures.ts";
+import { exposureTold, figure, lived, massesOf, massOf } from "./figures.ts";
 import {
   DRAWN,
   type Gaze,
@@ -67,6 +67,7 @@ const NEAR_VIEW = 12;
 const GIRDLE_VIEW = 2.9;
 const DETAILED = 8;
 const FPS_SPAN = 0.5;
+const EXPOSED_SPAN = 0.2;
 const COPIED_FOR = 1500;
 const AT_REST = "at rest";
 const SOLAR_AGE = 4.567;
@@ -203,6 +204,7 @@ let drew = false;
 let frames = 0;
 let drawing = 0;
 let waited = 0;
+let told = 0;
 const watch = () => {
   space.onFrame((elapsed) => {
     if (pace > 0) {
@@ -218,6 +220,11 @@ const watch = () => {
     noted();
   });
   space.onFrame((elapsed) => {
+    told += elapsed;
+    if (told >= EXPOSED_SPAN && !exposureLine.hidden) {
+      write(exposureLine, exposureTold(space.daylights()));
+      told = 0;
+    }
     waited += elapsed;
     if (drew) {
       frames += 1;
@@ -384,7 +391,8 @@ const exposed = el("input", {
   step: "0.25",
 });
 const exposedRead = el("span", { class: "read" });
-const lacking = el("div", { class: "lacking", role: "status" });
+const lacking = el("div", { class: "remark", role: "status" });
+const exposureLine = el("div", { class: "remark" });
 const look = (next: Gaze) => {
   gaze = next;
   space.see(gaze);
@@ -462,7 +470,7 @@ const when = el(
   warp.line,
   el("div", { class: "now" }, clock, date),
 );
-const deck = el("div", { class: "deck" }, lacking, darkroom, camera);
+const deck = el("div", { class: "deck" }, lacking, exposureLine, darkroom, camera);
 const noted = () => {
   const { missing } = space;
   const hiding = space.buried();
@@ -484,6 +492,7 @@ const gazed = () => {
   darkroom.hidden = !measured;
   camera.hidden = !measured;
   lacking.hidden = !measured;
+  exposureLine.hidden = !measured || gaze.held !== null;
   const { stops, held } = gaze;
   exposed.min = String(held === null ? STOPS_LEAST : HELD_LEAST);
   exposed.max = String(held === null ? STOPS_MOST : HELD_MOST);

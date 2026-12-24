@@ -161,16 +161,18 @@ body.bare {
   pointer-events: none;
 }
 
-.lacking {
+.remark {
   align-self: flex-start;
-  color: var(--muted);
+  color: var(--text);
   font-size: 12px;
   text-shadow:
     0 0 3px #000,
     0 0 3px #000;
+  opacity: 0.85;
 }
 
-.lacking[hidden] {
+.remark[hidden],
+.remark:empty {
   display: none;
 }
 

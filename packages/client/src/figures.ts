@@ -21,6 +21,21 @@ export const figure = (value: number, digits = 3): string => {
     ? Math.round(value).toLocaleString("en-US")
     : String(Number(value.toPrecision(digits)));
 };
+const LARGE: [number, string][] = [
+  [1e12, "trillion"],
+  [1e9, "billion"],
+  [1e6, "million"],
+];
+export const exposureTold = (daylights: number): string => {
+  const more = daylights >= 1;
+  const times = Number((more ? daylights : 1 / daylights).toPrecision(2));
+  if (times < 1.5) {
+    return "Exposure as in daylight";
+  }
+  const [unit, name] = LARGE.find(([size]) => times >= size) ?? [1, ""];
+  const told = `${(times / unit).toLocaleString("en-US")} ${name}`.trim();
+  return more ? `Exposure ${told} × daylight` : `Exposure 1/${told} of daylight`;
+};
 export const share = (value: number) => `${figure(100 * value)}%`;
 export const counted = (count: number, unit: string) => {
   const told = figure(count);

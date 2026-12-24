@@ -86,6 +86,7 @@ import { createGauge, FINEST } from "./gauge.ts";
 import {
   DARKEST,
   DRAWN,
+  daylightsOf,
   exposedAt,
   exposedBy,
   type Gaze,
@@ -163,6 +164,7 @@ export interface Space {
   cut(on: boolean): void;
   see(gaze: Gaze): void;
   held(): number;
+  daylights(): number;
   measurable: boolean;
   missing: string[];
   buried(): string | null;
@@ -2450,6 +2452,7 @@ export function createSpace(
     },
     see,
     held: () => heldOf(exposure.value),
+    daylights: () => daylightsOf(exposure.value),
     measurable,
     buried() {
       const look = lookOf(shift.to);

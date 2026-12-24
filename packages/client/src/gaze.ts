@@ -91,8 +91,10 @@ export function litInView(angle: number, away: number, corner: number): number {
 
 export const exposedAt = (held: number): number => DAYLIT * 2 ** held;
 
+export const daylightsOf = (exposure: number): number => exposure / DAYLIT;
+
 export const heldOf = (exposure: number): number =>
-  Math.max(HELD_LEAST, Math.min(HELD_MOST, Number(Math.log2(exposure / DAYLIT).toFixed(2))));
+  Math.max(HELD_LEAST, Math.min(HELD_MOST, Number(Math.log2(daylightsOf(exposure)).toFixed(2))));
 
 export function phaseOf(angle: number): number {
   return (Math.sin(angle) + (Math.PI - angle) * Math.cos(angle)) / Math.PI;
