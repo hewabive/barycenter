@@ -17,7 +17,6 @@ import {
   BOLTZMANN,
   CRITICAL,
   classOf,
-  condensesAt,
   DALTON,
   EARTH_MASS,
   escapeOf,
@@ -381,36 +380,6 @@ function meltOf(body: Body): number | null {
     : null;
 }
 
-function litAloft({ light = 0, hue = 0 }: Surface, { mass, radius }: Body["physics"]): boolean {
-  return light >= condensesAt(mass, radius, hue);
-}
-
-function boiledOf(body: Body): number[] | null {
-  const past = pastOf(body);
-  const boiled = past.findIndex(
-    (step, at) =>
-      at > 0 &&
-      steamy(step) &&
-      litAloft(step, body.physics) &&
-      past[at - 1].ice > 0 &&
-      !past[at - 1].sea &&
-      step.water <= past[at - 1].water,
-  );
-  const ended = past.findIndex((step, at) => at > boiled && !steamy(step));
-  const frozen = past[ended];
-  return boiled > 0 && ended > boiled && frozen.ice > 0 && !frozen.sea
-    ? [past[boiled].since, past[ended - 1].since, frozen.since]
-    : null;
-}
-
-const DEEP_WATER = 1e7;
-
-function boiledDeep(body: Body): boolean | null {
-  const [since] = boiledOf(body) ?? [];
-  const step = pastOf(body).find((each) => each.since === since);
-  return step === undefined ? null : step.air * (step.gases?.[WATER] ?? 0) >= DEEP_WATER;
-}
-
 const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
 
 const BURIED_STEPS = 10;
@@ -752,13 +721,6 @@ export const PICKS = {
     count: 1,
     where: (body, _system, seed) => solid(body) && grownMelt(body, seed),
     momentsOf: (body) => [meltOf(body) ?? 0],
-  },
-  thinBoiled: {
-    plan: BIG_LATE,
-    most: 450,
-    count: 3,
-    where: (body) => solid(body) && boiledDeep(body) === false,
-    momentsOf: (body) => boiledOf(body) ?? [],
   },
   rainedIce: {
     plan: WILD_LATE,

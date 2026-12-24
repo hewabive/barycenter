@@ -708,40 +708,74 @@ test("a ground too cold for the table of water under steam stays as warm as it i
 const ALL_STEAM = 0.99;
 const THIN_REST = 0.01;
 
-test("a world whose giant star boils all its water to thin steam keeps it aloft from the first step that has it so until that star ends, and has its ground at each within 1 percent of its heat at rest under its own air and light", async (t) => {
-  for (const { body, moments, label } of examplesOf("thinBoiled")) {
-    await t.test(label, () => {
-      const [boiled, steaming] = moments;
-      const { mass, radius, vent } = body.physics;
-      const pull = gravityOf(mass, radius);
-      const steps = (vent?.past ?? []).filter(
-        ({ since }) => since === boiled || (since > boiled && since < steaming),
-      );
-      const aloftOf = ({ air, gases = [], water }: Surface) =>
-        (air * (gases[GASES.indexOf("water")] ?? 0) * 4 * Math.PI * radius ** 2) / pull / water;
-      const risen = steps.findIndex((step) => aloftOf(step) > ALL_STEAM);
-      assert.ok(risen >= 0, `aloft ${steps.map(aloftOf)}`);
-      for (const step of steps.slice(risen)) {
-        const { since, heat, air, gases, light, hue } = step;
-        assert.ok(gases !== undefined && light !== undefined && hue !== undefined);
-        const stock = gases.map((share) => share * air);
-        const aloft = aloftOf(step);
-        const rest = climateOf({
-          glow: 4 * Math.PI * light,
-          distance: 1,
-          pull,
-          hue,
-          stock,
-          pool: 0,
-          frozen: false,
-          boil: 0,
-          well: pull * radius,
-        }).heat;
-        const read = `${since / GIGAYEAR}: ${heat} K, at rest ${rest} K, ${aloft} of the water aloft`;
-        assert.ok(aloft > ALL_STEAM, read);
-        assert.ok(Math.abs(heat / rest - 1) < THIN_REST, read);
-      }
-    });
+const THIN_BOILED = [
+  {
+    told: "11 bar of steam alone",
+    world: { suns: 2.5, age: 0.9 * GIGAYEAR, orbit: 24, earths: 0.1, water: 1e-4, carbon: 1e-6 },
+    boilings: 1,
+  },
+  {
+    told: "3 bar and as much carbon dioxide",
+    world: { suns: 2.5, age: 0.9 * GIGAYEAR, orbit: 30, earths: 0.23, water: 1.6e-5, carbon: 3 },
+    boilings: 1,
+  },
+  {
+    told: "a fifth of a bar",
+    world: { suns: 2.5, age: 0.9 * GIGAYEAR, orbit: 24, earths: 0.1, water: 2e-6, carbon: 1 },
+    boilings: 1,
+  },
+  {
+    told: "3 bar twice, as its star dims and swells again",
+    world: { suns: 1.6, age: 3 * GIGAYEAR, orbit: 30, earths: 0.23, water: 1.6e-5, carbon: 3 },
+    boilings: 2,
+  },
+];
+
+test("a given icy world whose giant star boils all its water to thin steam keeps it aloft from the first step that has it so until that star dims, and has its ground at each within 1 percent of its heat at rest under its own air and light, each time it boils", async (t) => {
+  for (const { told, world, boilings } of THIN_BOILED) {
+    for (const detail of [1, 4]) {
+      await t.test(`${told}, at detail ${detail}`, () => {
+        const { mass, radius, vent } = probeOf({
+          ...world,
+          marked: true,
+          living: () => null,
+          detail,
+        });
+        const pull = gravityOf(mass, radius);
+        const past = vent?.past ?? [];
+        const steamed = past.map(
+          (step) => step.since > 0.5 * GIGAYEAR && steamOf(step) > 0.1 * BAR,
+        );
+        const firsts = past.flatMap((_, at) => (steamed[at] && !steamed[at - 1] ? [at] : []));
+        assert.equal(firsts.length, boilings);
+        for (const first of firsts) {
+          const ended = steamed.indexOf(false, first);
+          assert.ok(first > 0 && ended > first + 1, `${first} ${ended} of ${past.length}`);
+          const frozen = past.findLastIndex(({ ice }, at) => at < first && ice > 0);
+          assert.ok(frozen > 0 && past.slice(frozen, first).every(({ sea }) => !sea));
+          assert.ok(past[ended].heat < 200, `${past[ended].heat} K`);
+          for (const step of past.slice(first, ended)) {
+            const { since, heat, air, gases, light, hue } = step;
+            assert.ok(gases !== undefined && light !== undefined && hue !== undefined);
+            const aloft = (steamOf(step) * 4 * Math.PI * radius ** 2) / pull / step.water;
+            const rest = climateOf({
+              glow: 4 * Math.PI * light,
+              distance: 1,
+              pull,
+              hue,
+              stock: gases.map((share) => share * air),
+              pool: 0,
+              frozen: false,
+              boil: 0,
+              well: pull * radius,
+            }).heat;
+            const read = `${since / GIGAYEAR}: ${heat} K, at rest ${rest} K, ${aloft} of the water aloft under ${steamOf(step) / BAR} bar`;
+            assert.ok(aloft > ALL_STEAM && steamOf(step) < 100 * BAR, read);
+            assert.ok(Math.abs(heat / rest - 1) < THIN_REST, read);
+          }
+        }
+      });
+    }
   }
 });
 
