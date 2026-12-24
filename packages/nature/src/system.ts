@@ -2702,10 +2702,10 @@ function laid(world: number, plan: Plan): Laid {
           for (const [slot, moon] of (shown.length > 0 ? shown : [null]).entries()) {
             const stream = slot === 0 ? null : createRandom(mixedOf(seed, DRAWS.sprout, slot));
             const kind = stream === null ? seedling : { ...seedling, vigor: stream.next() };
-            const grown = (now: Sprung, at: Site, walks: boolean) => ({
-              ...shaped(kind, { ...at, orbit: now.orbit }, now.mass / kind.mass, 0, null, walks),
-              disks: [],
-            });
+            const grown = ({ mass, orbit }: Sprung, at: Site, walks: boolean) => {
+              const own = { ...kind, mass, gas: grownGasOf(kind.gas, mass, kind.mass) };
+              return { ...shaped(own, { ...at, orbit }, 1, 0, null, walks), disks: [] };
+            };
             const ringed = (time: number): Sprung | null => {
               if (moon === null || time < moon.born || time >= moon.end) {
                 return null;

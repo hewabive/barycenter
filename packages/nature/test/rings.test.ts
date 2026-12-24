@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { type Body, type Sketch, surveySystem } from "../src/index.ts";
 import { GIGAYEAR } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
+import { GATHERED } from "../src/tides.ts";
 import { type Example, examplesOf } from "./examples.ts";
 import type { Cradles, Ringed, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
 import { closestOf } from "./systems.ts";
-import { icyRinged, laidAs } from "./worlds.ts";
+import { icyRinged, laidAs, RETURNING } from "./worlds.ts";
 
 test("a giant gathers its moons in a disk of its own while it takes gas", async () => {
   const seeds = Array.from({ length: 48 }, (_, at) => at + 45);
@@ -104,6 +105,34 @@ const lastOrbitOf = (system: Sketch, { name, physics }: Body): number => {
   }
   return orbitThen(system, name, held) ?? 0;
 };
+
+const TURN_READS: [turn: number, ages: number[]][] = [
+  [1, [0.2, 0.4, 0.6]],
+  [2, [0.8, 1.5, 3]],
+  [3, [4, 6, 9]],
+];
+
+test("a moon has its own mass on every turn of its ring, all of it in its make or lost", () => {
+  const [fallen] = RETURNING.layout.zones[0].planets[0].moons ?? [];
+  for (const [turn, ages] of TURN_READS) {
+    const born = GATHERED ** turn * fallen.mass;
+    for (const age of ages) {
+      const { bodies } = laidAs(RETURNING, age * GIGAYEAR);
+      const moon = bodies.find(({ gathered }) => gathered !== null);
+      const label = `turn ${turn} at ${age}`;
+      assert.ok(moon !== undefined && moon.gathered?.turn === turn, label);
+      const { mass, iron, rock, ice, gas, lost, vent } = moon.physics;
+      const made = iron + rock + ice + gas;
+      assert.ok(Math.abs(made - 1) < 1e-4, `${label}: ${made} of its mass in its make`);
+      assert.ok(lost >= 0, `${label}: ${lost} kg lost`);
+      assert.ok(Math.abs((mass + lost) / born - 1) < 1e-4, `${label}: ${mass} of ${born} kg`);
+      const water = ice * mass + lost;
+      for (const step of vent?.past ?? []) {
+        assert.ok(step.water + step.held <= water * (1 + 1e-4), `${label}: water at ${step.since}`);
+      }
+    }
+  }
+});
 
 test("a moon gathered from a ring of ice is torn at the distance its own density gives", () => {
   for (const [world, least] of [

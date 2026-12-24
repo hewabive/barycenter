@@ -165,6 +165,27 @@ export const GATHERED: World = {
   },
 };
 
+export const RETURNING: World = {
+  label: "a brown dwarf of 4400 Earths that turned in 12 hours when its moon of 0.35 Earths fell",
+  age: 6 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 1.7 * ASTRONOMICAL_UNIT,
+            mass: 4400 * EARTH_MASS,
+            made: { gas: 0.99 },
+            told: { free: 12 * HOUR, shed: 0 },
+            moons: [{ mass: 0.35 * EARTH_MASS, orbit: 0.002 * ASTRONOMICAL_UNIT, stretch: 0 }],
+          },
+        ],
+      },
+    ],
+  },
+};
+
 const ICY_RINGED = [
   { suns: 0.12, units: 0.15, earths: 3 },
   { suns: 0.2, units: 0.2, earths: 2 },
