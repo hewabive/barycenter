@@ -84,6 +84,7 @@ export interface Physics {
   sulfur?: number;
   decay?: number;
   thorium?: number;
+  potassium?: number;
   limb?: Limb;
   radiant?: number;
   bands?: Bands;

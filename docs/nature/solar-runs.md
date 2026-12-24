@@ -9,7 +9,7 @@ Tests: `packages/nature/test/solar.test.ts`; the [solar sheet](../generated/sola
 - R2, wet and rich: the Earth 8 oceans, inside the 1000 to 3000 parts in a million of Marty (2012), 3.1·10^20 kg of carbon, the crust of Hayes and Waldbauer (2006) and the mantle of Le Voyer and others (2017) a sigma high, and 8.2·10^18 kg of nitrogen, Johnson and Goldblatt (2015) with their mantle a sigma high; Venus the same for its mass; Mars 320 parts in a million of its rock as water.
 - R3, early impact at 35 million years, a slow Sun, seed 2. R4, late impact at 120 million years, Venus 0.5 ocean with 130 bar, a fast Sun, seed 3.
 - R5, dry Venus: 0.1 ocean with 90 bar, the carbon of its air today, turning in 5 days; a slow Sun.
-- R6: mantles 1.5 above iron–wüstite, under the 3.5 of the others and over the 0.5 of Mars, inside the span of its lavas; decay heat 0.7 of the Earth's in Venus and Mars, in mantle and crust alike (unchecked), seed 4.
+- R6: mantles 1.5 above iron–wüstite, under the 3.5 of the others and over the 0.5 of Mars, inside the span of its lavas; decay heat 0.7 of the Earth's in Venus, in mantle and crust alike (unchecked), and in Mars that of the leaner of its two models ([rock](rock.md)), seed 4.
 - R7: the moons of Jupiter and Saturn from the orbits of the tide law without resonance, a spike of impacts, seed 5, and a ring of Saturn of 0.41 the mass of Mimas at 4400 million years.
 - The water, the carbon of Venus and the span of the runs are spread over published ranges (unchecked). Carbon dioxide over Venus is 1.416·10^18 kg of carbon a bar, from its measured mass and radius (JPL 2026).
 - A ninth run, `tuned`, lays the Earth as the model's own defaults do: 4.12 oceans delivered and its own carbon and nitrogen. It is a regression and is never counted as evidence.
@@ -23,15 +23,15 @@ Tests: `packages/nature/test/solar.test.ts`; the [solar sheet](../generated/sola
 
 | Runs   | half       | as given   | twice      |
 | ------ | ---------- | ---------- | ---------- |
-| R0, R7 | none, 0.02 | 0.08, 0.61 | 1.9, 12    |
-| R1     | none       | 0.01, none | 0.21, 0.22 |
-| R2     | 0.17, 1.2  | 3.7, 13    | 28, 58     |
-| R3, R5 | 0.75, 0.78 | 14, 13     | 1900, 1900 |
-| R4     | none       | 0.09, 0.10 | 1.9, 2.0   |
-| R6     | none       | none, 0.07 | 0.07, 2.0  |
+| R0, R7 | none, 0.01 | 0.08, 0.55 | 1.9, 12    |
+| R1     | none       | none       | 0.21, 0.20 |
+| R2     | 0.17, 1.2  | 3.7, 13    | 29, 75     |
+| R3, R5 | 0.77, 0.73 | 14, 14     | 3100, 3100 |
+| R4     | none       | 0.08, 0.08 | 1.9, 1.9   |
+| R6     | none, 0.02 | 0.13, 0.76 | 2.3, 9.7   |
 
-- Twice the carbon leaves 2 bar under a slow Sun, as its light sinks under the start of the flow ([air-escape](air-escape.md) A2) before it has taken the first air. At 2.45 times the loss past that start, what the runs for a Mars ask (Known wrong there), 68 to 69 mbar would stay, and with the carbon as given the air of R0 and R3 changes by under a tenth (computed here).
-- The answer hangs on the detail: R0 ends with 0.08, 0.61, 1.2, 1.3 and 1.3 mbar at detail 1, 2, 4, 8 and 16, R3 with 14, 13, 13, 14 and 14 (computed here). Light sinks under the start 0.83 billion years in, but a step takes its loss from all the gas it ends with. The step from 0.75 to 1 billion years so takes the 29 mbar the rock gave in it, and leaves half the free gas there would be; the ground holds gas by the 0.275th power of its pressure (`frost.md`), so half the gas is a fourteenth of the air.
+- Twice the carbon leaves 3 bar under a slow Sun, as its light sinks under the start of the flow ([air-escape](air-escape.md) A2) before it has taken the first air. At 2.45 times the loss past that start, what the runs for a Mars ask (Known wrong there), 69 to 70 mbar would stay, and with the carbon as given the air of R0 and R3 changes by under a tenth (computed here).
+- The answer hangs on the detail: R0 ends with 0.08, 0.55, 1.0, 1.2 and 1.3 mbar at detail 1, 2, 4, 8 and 16, R3 with 14, 14, 13, 14 and 15 (computed here). Light sinks under the start 0.83 billion years in, but a step takes its loss from all the gas it ends with. The step from 0.75 to 1 billion years so takes the 29 mbar the rock gave in it, and leaves half the free gas there would be; the ground holds gas by the 0.275th power of its pressure (`frost.md`), so half the gas is a fourteenth of the air.
 
 ## Known wrong
 

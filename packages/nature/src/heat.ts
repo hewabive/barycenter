@@ -157,11 +157,17 @@ export interface Warmth {
 }
 
 const BIRTH = 4.567 * GIGAYEAR;
-const DECAYS: [power: number, half: number, thorium: boolean][] = [
-  [95.13e-6 * 0.992796 * 20.3e-9, 4.468, false],
-  [568.47e-6 * 0.007204 * 20.3e-9, 0.7038, false],
-  [26.28e-6 * 79.5e-9, 14.05, true],
-  [28.47e-6 * 1.17e-4 * 240e-6, 1.277, false],
+export interface Radiants {
+  uranium: number;
+  thorium: number;
+  potassium: number;
+}
+const EARTH_RADIANTS: Radiants = { uranium: 20.3e-9, thorium: 79.5e-9, potassium: 240e-6 };
+const DECAYS: [power: number, half: number, of: keyof Radiants][] = [
+  [95.13e-6 * 0.992796 * EARTH_RADIANTS.uranium, 4.468, "uranium"],
+  [568.47e-6 * 0.007204 * EARTH_RADIANTS.uranium, 0.7038, "uranium"],
+  [26.28e-6 * EARTH_RADIANTS.thorium, 14.05, "thorium"],
+  [28.47e-6 * 1.17e-4 * EARTH_RADIANTS.potassium, 1.277, "potassium"],
 ];
 export const TIDE = 21 / 2;
 const TIDE_MOLTEN = 0.015;
@@ -397,26 +403,42 @@ function conductOf(sulfur: number): number {
 
 const DECAY_NOW = DECAYS.map(([now]) => now);
 const DECAY_HALF = DECAYS.map(([, half]) => half * GIGAYEAR);
-const DECAY_THORIUM = DECAYS.map(([, , thorium]) => thorium);
+const DECAY_OF = DECAYS.map(([, , of]) => of);
 let decayAge = Number.NaN;
 let decayThorium = Number.NaN;
+let decayPotassium = Number.NaN;
 let decayFound = 0;
 
 function radiantOf(physics: Physics): number {
   return physics.mass * physics.rock * (physics.decay ?? 1);
 }
 
-export function decayOf(age: number, thorium = 1): number {
-  if (age === decayAge && thorium === decayThorium) {
+export function decayGiven({ uranium, thorium, potassium }: Radiants): {
+  decay: number;
+  thorium: number;
+  potassium: number;
+} {
+  const decay = uranium / EARTH_RADIANTS.uranium;
+  return {
+    decay,
+    thorium: thorium / EARTH_RADIANTS.thorium / decay,
+    potassium: potassium / EARTH_RADIANTS.potassium / decay,
+  };
+}
+
+export function decayOf(age: number, thorium = 1, potassium = 1): number {
+  if (age === decayAge && thorium === decayThorium && potassium === decayPotassium) {
     return decayFound;
   }
   let sum = 0;
   for (let index = 0; index < DECAY_NOW.length; index++) {
-    const share = DECAY_THORIUM[index] ? thorium : 1;
+    const of = DECAY_OF[index];
+    const share = of === "thorium" ? thorium : of === "potassium" ? potassium : 1;
     sum = sum + share * DECAY_NOW[index] * Real.pow(2, (BIRTH - age) / DECAY_HALF[index]);
   }
   decayAge = age;
   decayThorium = thorium;
+  decayPotassium = potassium;
   decayFound = sum;
   return sum;
 }
@@ -918,7 +940,7 @@ function tidalOf(
       prior[1] = time;
       const turn = Math.sqrt((GRAVITY * (then.around + mass)) / Real.pow(then.orbit, 3));
       const work = workOn(mould, then.orbit, then.around);
-      const carried = Math.max(radiant * decayOf(time, physics.thorium), reach);
+      const carried = Math.max(radiant * decayOf(time, physics.thorium, physics.potassium), reach);
       const core = loose * Real.pow(turn, 5);
       const inertia = mass * Real.pow(turn, 2) * Real.pow(then.orbit, 2);
       const room =
@@ -1124,10 +1146,11 @@ export function dampingOf(physics: Physics, ground?: (time: number) => number): 
   return (orbit, host, heat, time) => {
     const turn = Math.sqrt((GRAVITY * (host + physics.mass)) / Real.pow(orbit, 3));
     const work = workOn(physics, orbit, host);
-    const rising = (radiant * decayOf(time, physics.thorium) + heat) / face;
+    const decay = radiant * decayOf(time, physics.thorium, physics.potassium);
+    const rising = (decay + heat) / face;
     const loose = ground === undefined || seaUnder(rising, warmedBy(ground(time), rising));
     const core = loose ? knead * Real.pow(turn, 5) : 0;
-    const carried = Math.max(radiant * decayOf(time, physics.thorium), reach);
+    const carried = Math.max(decay, reach);
     const warmed = heat > 0 ? (cold * work * heat) / (cold * work + core) : 0;
     return work * softenedOf(cold, warmed, carried) + core;
   };
@@ -1302,6 +1325,7 @@ interface Stone {
   sulfur: number;
   decay: number;
   thorium: number;
+  potassium: number;
   column: Column | null;
   ground: number;
 }
@@ -1716,7 +1740,10 @@ function cooked(
         Math.max(gap, 0) *
         Real.pow((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT), 1 / 3);
       passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
-      const decay = mantle * stone.decay * decayOf(midway ? time : time + span / 2, stone.thorium);
+      const decay =
+        mantle *
+        stone.decay *
+        decayOf(midway ? time : time + span / 2, stone.thorium, stone.potassium);
       kindled = decay * enriched;
       if (midway && tide === null) {
         const { column, ground } = cast.stone;
@@ -2128,6 +2155,7 @@ function stoneOf(physics: Physics, { layers, centre }: Interior): Stone | null {
         sulfur: physics.sulfur ?? SULFUR_EARTH,
         decay: physics.decay ?? 1,
         thorium: physics.thorium ?? 1,
+        potassium: physics.potassium ?? 1,
         column: columnIn(layers, physics.mass, physics.radius),
         ground: 4 * Math.PI * Real.pow(physics.radius, 2),
       };
@@ -2162,7 +2190,7 @@ export function warmthOf(
   if (inside === null) {
     return null;
   }
-  const decay = radiantOf(physics) * decayOf(physics.age, physics.thorium);
+  const decay = radiantOf(physics) * decayOf(physics.age, physics.thorium, physics.potassium);
   const face = 4 * Math.PI * Real.pow(physics.radius, 2);
   const { layers } = inside;
   const past = physics.vent?.past ?? [];

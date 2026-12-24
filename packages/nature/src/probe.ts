@@ -53,6 +53,8 @@ export interface Probe {
   iron?: number;
   vigor?: number;
   decay?: number;
+  thorium?: number;
+  potassium?: number;
   gas?: number;
   beyond?: boolean;
   blend?: Partial<Record<Gas, number>>;
@@ -222,6 +224,8 @@ export type Make = Pick<
   | "iron"
   | "vigor"
   | "decay"
+  | "thorium"
+  | "potassium"
   | "gas"
   | "beyond"
   | "blend"
@@ -233,7 +237,8 @@ export type Make = Pick<
 >;
 
 export function madeOf(heft: number, make: Make): Partial<Lot> {
-  const { gas = 0, beyond = false, kept, vigor, decay, vent, keeps, origin, planted } = make;
+  const { gas = 0, beyond = false, kept, vigor, vent, keeps, origin, planted } = make;
+  const { decay, thorium, potassium } = make;
   const delivered = make.water ?? WATER;
   const cored = beyond || kept !== undefined ? 0 : coredOf(delivered, heft);
   const damp = kept ?? delivered - cored;
@@ -251,6 +256,8 @@ export function madeOf(heft: number, make: Make): Partial<Lot> {
     ...(keeps === undefined ? {} : { luck: keeps }),
     ...(vent === undefined ? {} : { vent }),
     ...(decay === undefined ? {} : { decay }),
+    ...(thorium === undefined ? {} : { thorium }),
+    ...(potassium === undefined ? {} : { potassium }),
     ...(planted === undefined ? {} : { planted }),
   };
 }

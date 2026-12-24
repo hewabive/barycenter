@@ -3,6 +3,7 @@ import { letGoOf } from "./braking.ts";
 import { type Cloud, SUN_DENSITY, SUN_MIXTURE } from "./cloud.ts";
 import type { GivenMoon } from "./drafts.ts";
 import type { GivenPlanet, GivenSystem } from "./given.ts";
+import { decayGiven } from "./heat.ts";
 import { reliefOf } from "./landform.ts";
 import type { Lot } from "./lots.ts";
 import {
@@ -96,14 +97,14 @@ export function firstOrbitOf(run: Run, moon: Moon): number {
 }
 
 function lotFor(given: Given, more: Partial<Lot> = {}): Partial<Lot> {
-  const { delivered, kept, hoard, redox, iron, vigor, decay } = given;
+  const { delivered, kept, hoard, redox, iron, vigor, decay, radiants } = given;
   const { gas, beyond, blend, vent, keeps } = given;
   const mass = massOf(given);
   const make: Make = {
     iron,
     redox,
     vigor,
-    decay,
+    ...(radiants === undefined ? { decay } : decayGiven(radiants)),
     ...(delivered === undefined ? {} : { water: delivered }),
     ...(kept === undefined ? {} : { kept }),
     ...(hoard === undefined ? {} : { hoard }),

@@ -1,3 +1,4 @@
+import type { Radiants } from "./heat.ts";
 import type { Hoard } from "./probe.ts";
 import type { Gas } from "./types.ts";
 
@@ -80,6 +81,7 @@ export interface Given {
   redox: number;
   vigor: number;
   decay: number;
+  radiants?: Radiants;
   gas?: number;
   beyond?: boolean;
   blend?: Partial<Record<Gas, number>>;
@@ -149,12 +151,29 @@ function heldByMars(water: number): Pick<Given, "kept" | "hoard"> {
   };
 }
 
+const MERCURY_SURFACE: Radiants = { uranium: 90e-9, thorium: 155e-9, potassium: 1288e-6 };
+const MERCURY_ENRICHED = 3;
+const MOON_URANIUM = 25.1e-9;
+export const MERCURY_RADIANTS: Radiants = {
+  uranium: MERCURY_SURFACE.uranium / MERCURY_ENRICHED,
+  thorium: MERCURY_SURFACE.thorium / MERCURY_ENRICHED,
+  potassium: MERCURY_SURFACE.potassium / MERCURY_ENRICHED,
+};
+export const MOON_RADIANTS: Radiants = {
+  uranium: MOON_URANIUM,
+  thorium: 3.7 * MOON_URANIUM,
+  potassium: 2500 * MOON_URANIUM,
+};
+export const MARS_RADIANTS: Radiants = { uranium: 18e-9, thorium: 68e-9, potassium: 360e-6 };
+export const MARS_LEAN_RADIANTS: Radiants = { uranium: 16e-9, thorium: 56e-9, potassium: 305e-6 };
+
 const ROCKY = { redox: REDOX, vigor: VIGOR, decay: 1 };
 const ICY = { ...ROCKY, ...BEYOND_AIR, iron: 0.2, lean: 0, day: "held" as const, born: WHOLE };
 
 const R0_BODIES: Record<Named, Given> = {
   Mercury: {
     ...ROCKY,
+    radiants: MERCURY_RADIANTS,
     earths: 0.055274,
     iron: 0.7,
     kept: 1e-5,
@@ -211,6 +230,7 @@ const R0_BODIES: Record<Named, Given> = {
   },
   Moon: {
     ...ROCKY,
+    radiants: MOON_RADIANTS,
     earths: 0.0123,
     iron: 0.015,
     kept: 30e-6 * (1 - 0.015),
@@ -221,6 +241,7 @@ const R0_BODIES: Record<Named, Given> = {
   },
   Mars: {
     ...ROCKY,
+    radiants: MARS_RADIANTS,
     earths: 0.10745,
     iron: MARS_IRON,
     ...heldByMars(137e-6),
@@ -521,7 +542,7 @@ export const RUNS: Record<RunName, Run> = {
       Venus: { ...Venus, redox: 1.5, decay: 0.7 },
       Earth: { ...Earth, redox: 1.5 },
       Moon: { ...Moon, redox: 1.5 },
-      Mars: { ...Mars, redox: 1.5, decay: 0.7 },
+      Mars: { ...Mars, radiants: MARS_LEAN_RADIANTS, redox: 1.5 },
     },
   },
   R7: {

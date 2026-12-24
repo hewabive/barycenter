@@ -3343,6 +3343,7 @@ export function shaped(
       ...(site.hot ? { hot: true } : {}),
       ...(lot.decay === undefined ? {} : { decay: lot.decay }),
       ...(lot.thorium === undefined ? {} : { thorium: lot.thorium }),
+      ...(lot.potassium === undefined ? {} : { potassium: lot.potassium }),
       sulfur: lot.sulfur,
       mass: made.mass,
       radius: made.radius,

@@ -127,7 +127,7 @@ const CHANGED: Record<Exclude<RunName, "R0" | "tuned">, string[]> = {
     "Earth.redox",
     "Moon.redox",
     "Mars.redox",
-    "Mars.decay",
+    "Mars.radiants",
   ],
   R7: [
     "seed",

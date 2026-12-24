@@ -17,18 +17,18 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E3 Mars (G2 to G5)
 
-- It starts cooler, warms under its lid to about 1900 K by 0.5 billion years and melts from its start, some ten km³ a year at first and none from about 1.4; it has made two thirds of its crust by 0.5 and nearly all by 1.0 (computed here).
-- Its crust is as thick as that of Mars and holds a little more of its heat sources (computed here); that of Mars is 30 to 72 km on the mean with 30 to 70 percent of them (Wieczorek and others 2022) and 13 times as rich in them as the mantle it came from, 55 to 70 percent (Knapmeyer-Endrun and others 2021). As the mantle that rises gives up nearly all its heat sources to a small share of melt, so much rising leaves too few in the mantle.
+- It starts cooler, warms under its lid to about 1900 K by 0.5 billion years and melts from its start, some ten km³ a year at first and none from about 1.4; it has made 0.63 of its crust by 0.5 and nearly all by 1.0 (computed here).
+- Its crust, 74 km, is a little thicker than that of Mars and holds a little more of its heat sources, 77 percent (computed here); that of Mars is 30 to 72 km on the mean with 30 to 70 percent of them (Wieczorek and others 2022) and 13 times as rich in them as the mantle it came from, 55 to 70 percent (Knapmeyer-Endrun and others 2021). As the mantle that rises gives up nearly all its heat sources to a small share of melt, so much rising leaves too few in the mantle.
 - Grott and others (2011) and Morschhauser and others (2011) make over 3 km³ a year at first and next to none after 1.3 to 2.4 billion years (Lammer and others 2013), four fifths of the crust within 500 million years (Morschhauser and others 2010), and give off next to nothing after 3.5 to 2 billion years ago (Grott and others 2011).
 - The best fit of Morschhauser and others (2011) makes 59 km of crust, 93 percent within 500 million years, and stops at 970 million years. Here Mars stops some 0.4 billion years later and makes its crust later, as it starts with none and its rock is stiffer (`../heat-left-out.md`).
 
 ## E4 Mercury (G2 to G4)
 
-- It warms to about 1900 K by 0.25 billion years, melts until about 1.5 billion years and makes two thirds of its crust by 0.5, where its plains stopped about 3.5 billion years ago, a billion years after it formed (Byrne and others 2016; row H5 of the [solar sheet](../../generated/solar.md)). Its crust lies within the 35 ± 18 km inferred (Padovan and others 2015; computed here).
+- It warms to about 1900 K by 0.25 billion years, melts until about 1.4 billion years and makes three quarters of its crust by 0.5, where its plains stopped about 3.5 billion years ago, a billion years after it formed (Byrne and others 2016; row H5 of the [solar sheet](../../generated/solar.md)). Its crust, 37 km, lies within the 35 ± 18 km inferred (Padovan and others 2015; computed here).
 
 ## E5 Moon (G2 to G4)
 
-- It melts from its first 0.1 billion years as it warms, about a km³ a year from 0.25 to 1 billion years, and none from about 2.3 billion years ago (computed here). The crust its melt leaves: row M5 of the solar sheet.
+- It melts from its first 0.1 billion years as it warms, 0.3 to 0.8 km³ a year from 0.25 to 1 billion years, and none from about 2.5 billion years ago (computed here). The crust its melt leaves: row M5 of the solar sheet.
 - Its dated maria came up from 3.93 to 1.2 billion years ago, most from 3.7 to 3.3 (Hiesinger and others 2003), at about 0.01 km³ a year at their peak (Head and Wilson 1992) and 10^7 km³ in all (Head and Wilson 2017).
 - Basalts: 4.2 to 4.3 billion years ago under its later maria (Hiesinger and Head 2006), 4.35 ± 0.15 (Terada and others 2007, from the abstract), 4.37 and 4.33 (Snape and others 2018), 4.20 on its far side from a source rich in the elements of its Procellarum region (Zhang and others 2025), to 2.03 (Li and others 2021).
 

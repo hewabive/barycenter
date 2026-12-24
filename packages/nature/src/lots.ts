@@ -68,6 +68,7 @@ export interface Lot {
   uncapped?: boolean;
   decay?: number;
   thorium?: number;
+  potassium?: number;
   redox: number;
   origin: number;
   planted?: Planted;
