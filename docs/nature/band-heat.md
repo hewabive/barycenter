@@ -3,7 +3,7 @@
 How the bands spread the heat of the whole body, with its vapor, how even an air of steam is, and how close it is held. The bands themselves are in [bands](bands.md).
 Code: `packages/nature/src/bands.ts` (`carriedOf`, `TESTED_AIR`, `spreadHeat`, `stirredAt`, `engineOf`, `dampOf`, `moistened`, `MOLAR_HEAT`), `iceball.ts` (`iceballHeats`).
 Tests: `packages/nature/test/bands.test.ts`; gate `solar` (`rows.ts`).
-Comparisons on the Earth, Venus, Mars, Titan and others: [evidence](evidence/band-heat.md).
+Comparisons: [evidence](evidence/band-heat.md).
 
 ## Heat between bands
 
@@ -22,7 +22,7 @@ Comparisons on the Earth, Venus, Mars, Titan and others: [evidence](evidence/ban
 - It brings 1.93 W/m² over the year into each side poleward of 60 degrees and 2.22 poleward of 70, where Soto and others (2015, their figure 13a, converted here) carry 1.8 to 2.0 W/m² into the cap poleward of 70 and of 60 degrees north, so 0.22 W/m² above them poleward of 70, which no test holds, and Paige (1985, his page 26, from the Viking orbiters) finds about 2 ± 5 W/m² into the residual caps. Within a factor of two of these is close enough, as the law is young there.
 - Its pole falls to the frost of carbon dioxide, which `bands.test.ts` holds within 147 to 150 K, about the 148 K at the level of 6.1 mbar; Paige (1985, his pages 29 and 64) finds the frost of the residual caps at 146 ± 1 K in the north and 142 ± 1 K in the south, 2.5 and 8 km above that level, so the bound may sit 2 to 6 K warm for them.
 - The heat vapor carries beyond the range of Vladilo and others is held to Ding and Pierrehumbert (2020): its spread under 0.03 bar within 10 K of their 34 K (`bands.test.ts`).
-- Each solve stops at its tolerance or its most rounds (`bracketedRoot`, `fixedPoint` in `solve.ts`); the census counts by solver the systems in which it ran out of rounds.
+- Each solve stops at its tolerance or its most rounds (`solve.ts`), the first of the bands (`bandsAt`, before `relaxBands`) also once back at a state it had; the census counts the systems in which each ran out of rounds.
   - The heat of the bands and that of their column agree in one number, the `rise`. Where their answer jumps past it, the search is made again on ice let come to rest at each `rise`, by at most 32 readings (`ICE_ROUNDS`; chosen for play; `bands.test.ts`). Ice that turns between states that miss it to both sides has its balance between them, unless one is a sea frozen over. Where there is no balance, ice over all of a sea below its freezing point in every band is taken if it stands (`nights.test.ts`). Else the search ends beside the jump and counts apart (`rise-jump`).
   - The search walks from the ice of the step before to the nearest balance, by at most 128 strides (`RISE_STRIDES`; chosen for play) that grow while it comes no nearer. Within 0.04 (`RIPPLE`; checked against strides five times shorter) of one no stride is longer than what is missing, else it passes a shallow balance near freezing: an Earth under 0.6 to 0.85 of its light then freezes over within 4 percent of the carbon dioxide those give (computed here).
   - A balance is met only with the ice it was read with, to 0.02 of a band (`RIME_CLOSE`; chosen for play): the last leads of a sea close while its heat hardly moves (`nights.test.ts`).

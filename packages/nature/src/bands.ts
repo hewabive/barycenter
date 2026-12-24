@@ -857,6 +857,7 @@ const spreadKept = new Float64Array(BANDS);
 const spreadPush = new Float64Array(BANDS);
 const spreadGoal = new Float64Array(BANDS);
 const spreadEased = new Float64Array(BANDS);
+const spreadBefore = new Float64Array(BANDS);
 const dryLinks = new Float64Array(BANDS + 1);
 const shared = new Float64Array(BANDS);
 const vapors = new Float64Array(BANDS);
@@ -1060,6 +1061,18 @@ function heatSending(given: Spreading, band: number, light: number): number {
   ).value;
 }
 
+function heatsSending(given: Spreading, least: number, most: number): [number, number] {
+  let low = Number.POSITIVE_INFINITY;
+  let high = Number.NEGATIVE_INFINITY;
+  for (let band = 0; band < BANDS; band++) {
+    if (shining.indexOf(shining[band]) === band) {
+      low = Math.min(low, heatSending(given, band, least));
+      high = Math.max(high, heatSending(given, band, most));
+    }
+  }
+  return [low, high];
+}
+
 function energize(damp: Damp | null, heat: number): void {
   if (damp === null) {
     energyAt = heat;
@@ -1135,12 +1148,7 @@ function relaxBands(given: Spreading, whole: number): void {
     most = Math.max(most, supply);
     supplied += (supply * SIZES[band]) / BANDS;
   }
-  let low = Number.POSITIVE_INFINITY;
-  let high = Number.NEGATIVE_INFINITY;
-  for (let band = 0; band < BANDS; band++) {
-    low = Math.min(low, heatSending(given, band, least));
-    high = Math.max(high, heatSending(given, band, most));
-  }
+  const [low, high] = heatsSending(given, least, most);
   const boiling = given.damp === null ? Number.POSITIVE_INFINITY : waterBoiling(given.damp.bound);
   for (let band = 0; band < BANDS; band++) {
     placeBand(given, band, heatSending(given, band, forced[band] * whole + given.flow));
@@ -1235,9 +1243,10 @@ function bandsAt(given: Spreading, whole: number, stirring: number): void {
   for (let face = 1; face < BANDS; face++) {
     links[face] = dryLinks[face] * stirring;
   }
+  let turning = false;
   fixedPoint(
     Number.POSITIVE_INFINITY,
-    () => {
+    (_, round) => {
       for (let band = 0; band < BANDS; band++) {
         const held = spreadSlopes[band] / spreadSteep[band];
         spreadKept[band] = held;
@@ -1246,14 +1255,17 @@ function bandsAt(given: Spreading, whole: number, stirring: number): void {
       }
       solve(links, spreadKept, null, spreadPush, null, spreadGoal, null);
       let moved = 0;
+      turning = round > 1 && (SPREAD_ROUNDS - round) % 2 === 1;
       for (let band = 0; band < BANDS; band++) {
         const before = spreadHeats[band];
         settle(given, band, spreadGoal[band]);
         moved = Math.max(moved, Math.abs(spreadHeats[band] - before));
+        turning = turning && spreadHeats[band] === spreadBefore[band];
+        spreadBefore[band] = before;
       }
       return moved;
     },
-    (moved) => moved <= SPREAD_CLOSE,
+    (moved) => turning || moved <= SPREAD_CLOSE,
     SPREAD_ROUNDS,
     null,
   );
@@ -1422,12 +1434,7 @@ function poolBands(given: Shared, pace: number, grounded: number): number {
   const { damp } = given;
   const least = shared.reduce((low, light) => Math.min(low, light), Number.POSITIVE_INFINITY);
   const most = highestOf(shared);
-  let low = Number.POSITIVE_INFINITY;
-  let high = Number.NEGATIVE_INFINITY;
-  for (let band = 0; band < BANDS; band++) {
-    low = Math.min(low, heatSending(given, band, least));
-    high = Math.max(high, heatSending(given, band, most));
-  }
+  const [low, high] = heatsSending(given, least, most);
   const boiling = damp === null ? Number.POSITIVE_INFINITY : waterBoiling(damp.bound);
   const aheadOf = (common: number): number => {
     const pooled = { pace, grounded, common };
