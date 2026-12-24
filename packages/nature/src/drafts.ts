@@ -60,7 +60,7 @@ export interface Draft {
   upright: number;
   sprout: Sprung | null;
   setting: Setting | null;
-  aged: ((age: number) => void) | null;
+  aged: ((age: number, last: boolean) => void) | null;
   swings: ((age: number, now: number, spells: Spell[]) => void) | null;
   strew: ((age: number) => void) | null;
   sinking: Sinking | null;
@@ -86,6 +86,24 @@ export interface Draft {
   path?: Path;
   lost?: Lost;
   planted?: Planted;
+  walked?: (() => Physics) | null;
+}
+
+export function onceOf(shape: () => Physics): () => Physics {
+  let shaped: Physics | null = null;
+  return () => {
+    shaped ??= shape();
+    return shaped;
+  };
+}
+
+export function walkedOf({ physics, walked }: Draft): () => Physics {
+  return walked ?? (() => physics);
+}
+
+export function layBody(draft: Draft, last: boolean, shape: (walks: boolean) => Physics): void {
+  draft.physics = shape(last);
+  draft.walked = last ? null : onceOf(() => shape(true));
 }
 
 export interface Width {

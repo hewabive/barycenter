@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { wearOf } from "../src/disks.ts";
+import { type Draft, layBody, walkedOf } from "../src/drafts.ts";
 import {
   ASTRONOMICAL_UNIT,
   classOf,
@@ -19,12 +20,14 @@ import {
 import { kindled } from "../src/kindling.ts";
 import { ageIn, lifeIn } from "../src/metals.ts";
 import {
+  EARTH_MASS,
   frostOf,
   lifeOf,
   mainOf,
   SUN_RADIUS,
   starDawn,
   starHeat,
+  starLife,
   starSpan,
   YEAR,
 } from "../src/physics.ts";
@@ -32,7 +35,7 @@ import { probeOf } from "../src/probe.ts";
 import { withinOf } from "../src/stars.ts";
 import type { Body } from "../src/types.ts";
 import { closestOf, girthRoomOf, SEEDS, surveyed, trimmedOf } from "./systems.ts";
-import { DRAWN_OVAL, laidAs, planetOf } from "./worlds.ts";
+import { DRAWN_OVAL, laidAs, planetOf, type World } from "./worlds.ts";
 
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
 const trimmedShareOf = (...values: number[]) =>
@@ -671,6 +674,54 @@ test("a system grows out of the disk of its young star", async (t) => {
       assert.deepEqual(buried, []);
     },
   );
+});
+
+const [FIRST_TO_END, LAST_TO_END] = [2.2, 1.9].map((suns) => suns * SUN_MASS);
+const DRIED = 0.3 * EARTH_MASS;
+const EATEN: World = {
+  label: "0.3 Earths with 0.05 of water at 0.4 AU from the lighter of two stars",
+  age: 1.05 * starLife(LAST_TO_END),
+  layout: {
+    star: {
+      mass: FIRST_TO_END,
+      kin: [{ mass: LAST_TO_END, orbit: 400 * ASTRONOMICAL_UNIT, stretch: 0.2 }],
+    },
+    zones: [
+      { planets: [] },
+      {
+        planets: [
+          { orbit: 0.4 * ASTRONOMICAL_UNIT, mass: DRIED, made: { gas: 0, water: 0.05 }, moons: [] },
+        ],
+      },
+    ],
+  },
+};
+
+test("a swallowed planet is listed with its mass at the end of the star before", () => {
+  const end = starLife(FIRST_TO_END);
+  const [listed, ...others] = laidAs(EATEN).bodies.flatMap(({ swallowed }) => swallowed);
+  assert.ok(listed !== undefined && others.length === 0, `${others.length} others`);
+  const masses = [0.99 * end, 1.001 * end].map(
+    (age) => laidAs(EATEN, age).bodies.find(({ name }) => name === listed.name)?.physics.mass,
+  );
+  assert.deepEqual(masses, [listed.mass, listed.mass], EATEN.label);
+  assert.ok(listed.mass < 0.995 * DRIED, `${listed.mass / DRIED} of its mass at birth`);
+});
+
+test("a body laid before the last end walks its past once, and only when asked", () => {
+  const [bare, whole] = [1, 2].map((mass) => ({ mass }) as Physics);
+  const draft = { physics: bare } as Draft;
+  const walks: boolean[] = [];
+  const shape = (walked: boolean) => {
+    walks.push(walked);
+    return walked ? whole : bare;
+  };
+  layBody(draft, false, shape);
+  assert.deepEqual([draft.physics, walks], [bare, [false]]);
+  const asked = walkedOf(draft);
+  assert.deepEqual([asked(), asked(), walks], [whole, whole, [false, true]]);
+  layBody(draft, true, shape);
+  assert.deepEqual([draft.physics, walkedOf(draft)(), walks], [whole, whole, [false, true, true]]);
 });
 
 test("the air of a cold heavy giant is a thin skin and of a hot light one a deep one", () => {
