@@ -95,6 +95,7 @@ import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts";
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
 import { createIris } from "./meter.ts";
+import { createNebula } from "./nebula.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { createCamera, slopeOf } from "./optics.ts";
 import { HEM, ORBIT, SKY } from "./palette.ts";
@@ -111,6 +112,7 @@ import {
   SPECK_FRAGMENT,
   SPECK_VERTEX,
 } from "./shaders.ts";
+import { openFar } from "./sight.ts";
 import { createWhirls } from "./whirls.ts";
 
 export interface Probe {
@@ -440,6 +442,17 @@ export function createSpace(
     const husk = createHusk(owner.body);
     return husk === null ? [] : [{ ...husk, owner }];
   });
+  const nebulae = real
+    ? looks.flatMap((owner) => {
+        const nebula = createNebula(owner.body);
+        return nebula === null ? [] : [{ ...nebula, owner }];
+      })
+    : [];
+  for (const { mesh } of nebulae) {
+    mesh.renderOrder = -1;
+    mesh.visible = false;
+    world.add(mesh);
+  }
   for (const husk of husks) {
     husk.mesh.renderOrder = BELT_ORDER;
     world.add(husk.mesh);
@@ -876,7 +889,6 @@ export function createSpace(
       ],
     ],
     ["jets", [...hazes, ...strays].flatMap(({ jet }) => (jet === null ? [] : [jet.mesh]))],
-    ["shells of gas", husks.map(({ mesh }) => mesh)],
   ];
   let veiled = Math.max(
     0,
@@ -1046,7 +1058,13 @@ export function createSpace(
       for (const { group } of whirls) {
         group.visible = measured;
       }
-      for (const mesh of gushes.flatMap(({ meshes }) => meshes)) {
+      for (const { mesh } of nebulae) {
+        mesh.visible = measured;
+      }
+      for (const mesh of [
+        ...gushes.flatMap(({ meshes }) => meshes),
+        ...husks.map((husk) => husk.mesh),
+      ]) {
         mesh.visible = !measured;
       }
       showDust(spread, false);
@@ -1511,7 +1529,7 @@ export function createSpace(
       gush.turn(shown);
       whirls.find(({ giver }) => giver === gush.giver)?.place(from, to, stance);
     }
-    for (const husk of husks) {
+    for (const husk of [...husks, ...nebulae]) {
       husk.mesh.position.copy(husk.owner.frame.position);
     }
     for (const track of tracks) {
@@ -1908,7 +1926,7 @@ export function createSpace(
     const least = !real ? NEAR_LEAST : grounded ? GROUND_NEAR : REAL_NEAR;
     camera.near = Math.max(least, Math.min(20, (grounded ? ground : closest) * 0.25));
     camera.far = (camera.position.distanceTo(world.position) + Math.max(brim, veiled)) * 1.2 + 50;
-    camera.updateProjectionMatrix();
+    openFar(camera);
     vault.position.copy(camera.position);
     vault.scale.setScalar(camera.far * 0.8);
     vault.updateMatrixWorld(true);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Matrix4, PerspectiveCamera, Vector3 } from "three";
-import { deckOf, paneOf, SIGHT, sightCells, sightOf, spotOf } from "../src/sight.ts";
+import { deckOf, openFar, paneOf, SIGHT, sightCells, sightOf, spotOf } from "../src/sight.ts";
 
 const dish = { inner: 10, outer: 100, top: 20, steep: 0.2, lopsided: 0 };
 const eyes = [
@@ -79,4 +79,23 @@ test("a far disk takes a smaller map", () => {
   };
   assert.deepEqual(cells(150).toArray(), [SIGHT.turns, SIGHT.slopes]);
   assert.ok(cells(5000).x < 200 && cells(5000).y < 60, `${cells(5000).toArray()}`);
+});
+
+const kept = (camera: PerspectiveCamera, far: number) => {
+  const [deep, shift] = [10, 14].map((at) => Math.fround(camera.projectionMatrix.elements[at]));
+  return Math.fround(-far * deep) + shift <= far;
+};
+
+test("what stands before the far plane is kept, however far that is", () => {
+  for (const far of [50, 1e4, 1e7, 2.5e8, 4e8, 1e10]) {
+    const camera = new PerspectiveCamera(50, 1.5, 20, far);
+    openFar(camera);
+    assert.ok(kept(camera, 0.9 * far), `${far} away`);
+  }
+});
+
+test("a far plane that a float can tell stays where it is", () => {
+  const camera = new PerspectiveCamera(50, 1.5, 0.1, 50);
+  openFar(camera);
+  assert.ok(kept(camera, 49) && !kept(camera, 51));
 });

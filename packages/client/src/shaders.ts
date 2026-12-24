@@ -3811,6 +3811,44 @@ void main() {
 }
 `;
 
+export const NEBULA_ROOM = 6;
+
+export const NEBULA_VERTEX = `
+varying vec3 vPlace;
+
+void main() {
+  vPlace = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const NEBULA_FRAGMENT = `
+uniform vec3 eye;
+uniform float outs[${NEBULA_ROOM}];
+uniform vec3 sent[${NEBULA_ROOM}];
+varying vec3 vPlace;
+#ifdef MEASURED
+uniform float exposure;
+#endif
+
+void main() {
+  vec3 ray = normalize(vPlace - eye);
+  float along = -dot(eye, ray);
+  vec3 near = eye + along * ray;
+  float off = dot(near, near);
+  vec3 light = vec3(0.0);
+  float before = 0.0;
+  for (int at = 0; at < ${NEBULA_ROOM}; at++) {
+    float wide = sqrt(max(outs[at] * outs[at] - off, 0.0));
+    float path = max(along + wide, 0.0) - max(along - wide, 0.0);
+    light += sent[at] * max(path - before, 0.0);
+    before = path;
+  }
+  gl_FragColor = vec4(light, 0.0);
+${SENT}
+}
+`;
+
 export const SCREEN_VERTEX = `
 varying vec2 vAt;
 

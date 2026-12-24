@@ -177,3 +177,15 @@ vec3 rayOver(vec3 eye, vec2 cell) {
   return normalize(vec3(reach * way.x - eye.x, -eye.y, reach * way.y - eye.z));
 }
 `;
+
+const TOLD_APART = 1e-5;
+
+export function openFar(camera: PerspectiveCamera): void {
+  camera.updateProjectionMatrix();
+  if (camera.near < TOLD_APART * camera.far) {
+    const { projectionMatrix, projectionMatrixInverse } = camera;
+    projectionMatrix.elements[10] = -1;
+    projectionMatrix.elements[14] = -2 * camera.near;
+    projectionMatrixInverse.copy(projectionMatrix).invert();
+  }
+}
