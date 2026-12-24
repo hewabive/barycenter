@@ -20,6 +20,30 @@ export const MATTER = 0xffa64d;
 export const ENERGY = 0xfff27a;
 export const FORCE = 0xff4d79;
 
+export const SHARE_TINTS = {
+  iron: 0xe07f32,
+  rock: 0xa05a38,
+  gas: 0xbd963c,
+  water: 0x338ced,
+  nitrogen: 0x00a888,
+  oxygen: 0xeb6263,
+  "carbon dioxide": 0xd28e05,
+  hydrogen: 0xe24d8b,
+  helium: 0x0aac23,
+  methane: 0x9887ef,
+  ammonia: 0xe76624,
+  A: 0x338ced,
+  BWh: 0xeb6263,
+  BWk: 0x00a888,
+  BSh: 0xd28e05,
+  BSk: 0x9887ef,
+  C: 0x0aac23,
+  D: 0xe24d8b,
+  ET: 0x9aa4b8,
+  EF: 0xe8eef7,
+};
+export type Tinted = keyof typeof SHARE_TINTS;
+
 export function powerColor(power: number): number {
   return POWER_COLORS[power % POWER_COLORS.length];
 }

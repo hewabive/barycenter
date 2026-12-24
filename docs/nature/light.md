@@ -1,6 +1,6 @@
 # Light on a body
 
-Code: `packages/nature/src/physics.ts` (`glowFrom`, `lightAt`, `seenShare`, `shownLight`, `swingOf`, `easeOf`), `courses.ts` (`lampsOf`, `lampsAt`, `heatAt`), `packages/client/src/generator.ts` (`LAMPS`).
+Code: `packages/nature/src/physics.ts` (`glowFrom`, `lightAt`, `seenShare`, `shownLight`, `swingOf`, `easeOf`), `courses.ts` (`lampsOf`, `lampsAt`, `heatAt`), `packages/client/src/bodyfacts.ts` (`LAMPS`).
 Tests: `packages/nature/test/drawn.test.ts`, `moons.test.ts`, `sky.test.ts`, `steam.test.ts`.
 
 ## Light and lamps

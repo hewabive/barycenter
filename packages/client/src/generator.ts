@@ -2,87 +2,22 @@ import "./style.css";
 import "./warp.css";
 import "./generator.css";
 import {
-  ASTRONOMICAL_UNIT,
-  aliveOf,
   type Body,
-  balanceHeat,
-  CUTS,
   classOf,
-  climateSharesOf,
-  DAY,
-  type Disk,
-  densityOf,
-  EARTH_GRAVITY,
-  EARTH_LIGHT,
-  EARTH_MASS,
-  EARTH_RADIUS,
-  EARTH_SEEN,
-  type Ending,
-  escapeOf,
-  FLARE_ENERGIES,
-  fallOf,
-  floodedOf,
-  freezingOf,
-  frostOf,
-  GASES,
   GIGAYEAR,
-  givingOf,
-  glareOf,
-  gravityOf,
-  HOUR,
   heatAt,
-  hillOf,
-  interiorOf,
-  JUPITER_MASS,
-  KOPPEN,
-  type Koppen,
-  type Lamp,
-  LUMENS,
   lampsAt,
-  lampsOf,
-  lightAt,
-  type Matter,
-  moltenOf,
-  type Need,
-  type Physics,
-  pullOf,
   RUNS,
   type RunName,
-  rocheOf,
-  roughOf,
-  type Shown,
-  type Skewed,
-  type Slanted,
-  SUN_GLOW,
   SUN_MASS,
-  SUN_RADIUS,
-  type Surface,
-  seaCover,
-  seenGlow,
-  shieldOf,
-  shutOf,
   sketchSystem,
   solarSketch,
   solarSurvey,
-  starborn,
-  starHeat,
-  stirringOf,
   surveySystem,
-  swayOf,
-  syncOf,
-  tidedIn,
-  tornAt,
-  type Ultraviolet,
-  upperAirOf,
-  type Warmth,
-  WEIGHTS,
-  WIDTHS,
-  type Wreck,
-  warmthOf,
-  withinOf,
-  YEAR,
 } from "@barycenter/nature";
 import { Vector3 } from "three";
+import { girdlesDossier, laneOf, reachOf, warmOf, weightOf } from "./beltfacts.ts";
+import { dossierOf, HELD_OUT, HELD_OUT_BODIES, LAMPS } from "./bodyfacts.ts";
 import {
   AGE_LEAST,
   AGE_MOST,
@@ -93,8 +28,11 @@ import {
   RUN_NAMES,
   runOf,
 } from "./choice.ts";
-import { clocked, KEPLER } from "./clocked.ts";
+import { clocked } from "./clocked.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
+import { createDossier, OPEN_FIRST } from "./dossier.ts";
+import type { Dossier } from "./facts.ts";
+import { figure, lived, massesOf, massOf } from "./figures.ts";
 import {
   DRAWN,
   type Gaze,
@@ -107,85 +45,28 @@ import {
   STOPS_MOST,
   shownBy,
 } from "./gaze.ts";
-import {
-  crossing,
-  girdleHeat,
-  girdleKind,
-  girdleName,
-  ICY,
-  type Swept,
-  strewnOf,
-  sweptOf,
-} from "./girdles.ts";
+import { girdleKind, girdleName } from "./girdles.ts";
 import { createGrader, QUALITIES, qualityNamed } from "./grade.ts";
 import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
-import {
-  cloudsNamed,
-  DENSE_STAR,
-  familyOf,
-  flameOf,
-  flatnessOf,
-  holeOf,
-  livelyOf,
-  recipeOf,
-  SHADOW,
-  shiningOf,
-  shownOf,
-} from "./looks.ts";
+import { flameOf, shownOf } from "./looks.ts";
 import { css } from "./palette.ts";
-import { dayOf, hourOf, pressureOf, spanOf } from "./readout.ts";
+import { dayOf, hourOf, spanOf } from "./readout.ts";
 import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./roster.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
 import { createWarp, WARPS } from "./warp.ts";
 import { leave } from "./way.ts";
 
-interface Moment {
-  heat: number;
-  lamps: Lamp[];
-  shown: Shown;
-}
-
-type Fact = [name: string, value: string | ((now: Moment) => string)] | string;
-
-const PAST_RUNS = 5;
 const PACES = [...WARPS, 1e8];
 const FIRST_LEVEL = 4;
 const WEATHER_SPAN = 72;
 const WEATHER_MOST = 16;
-const LAMPS = 2;
-const HEAVY = 0.03;
-const ASTEROIDS: [number, string] = [4e-4, "the asteroid belt"];
-const KUIPER: [number, string] = [0.0197, "the Kuiper belt"];
 const GIRDLE_VIEW = 2.9;
-const THIN_SHELL = 1e-3;
-const EARTH_FIELD = 29.8e-6;
-const FIELD_SOURCES = {
-  core: "the stirring of its iron core",
-  metal: "hydrogen pressed into a metal, turning over",
-  water: "a shell of water that conducts, turning over",
-  shell: "the stirred shell of the star",
-  frozen: "a field kept from before, not made anew",
-};
-const SPENT_LEAST = 0.01;
-const MATTERS: Record<Matter, string> = {
-  iron: "iron",
-  rock: "rock",
-  ice: "ice",
-  blend: "mix",
-  metal: "metallic hydrogen",
-  gas: "hydrogen and helium",
-};
-const ROCK_GRAIN = 3000;
-const ICE_GRAIN = 900;
 const DETAILED = 8;
 const FPS_SPAN = 0.5;
 const COPIED_FOR = 1500;
 const AT_REST = "at rest";
 const SOLAR_AGE = 4.567;
-const HELD_OUT = "held out (solar-system.md)";
-const HELD_OUT_BODIES = ["Venus", "Mars"];
-const HELD_OUT_TIDES = ["Titan"];
 const RUN_TOLD: Record<RunName, string> = {
   R0: "published budgets",
   R1: "dry and lean",
@@ -231,6 +112,7 @@ const arrival = shotOf(location.search);
 let gaze = gazeOf(location.search);
 const QUALITY_KEPT = "barycenter:graphics";
 const BELTS_KEPT = "barycenter:belts";
+const TOPICS_KEPT = "barycenter:facts";
 const keptOf = (name: string): string | null => {
   try {
     return localStorage.getItem(name);
@@ -263,1207 +145,6 @@ if (noticeOf(choice) !== null) {
 }
 let system = make(choice);
 working.remove();
-
-const figure = (value: number, digits = 3): string => {
-  if (value === 0) {
-    return "0";
-  }
-  const size = Math.abs(value);
-  if (size >= 1e5 || size < 1e-3) {
-    return value.toExponential(digits - 1).replace("e+", "e");
-  }
-  return size >= 1000
-    ? Math.round(value).toLocaleString("en-US")
-    : String(Number(value.toPrecision(digits)));
-};
-const share = (value: number) =>
-  value >= 0.001 || value === 0 ? `${figure(100 * value)}%` : figure(value);
-const squeeze = (pascals: number) =>
-  pascals >= 1e8
-    ? `${figure(pascals / 1e9)} GPa`
-    : pascals >= 1e5
-      ? `${figure(pascals / 1e6)} MPa`
-      : `${figure(pascals / 1e3)} kPa`;
-const power = (watts: number) =>
-  watts >= 1e11
-    ? `${figure(watts / 1e12)} TW`
-    : watts >= 1e8
-      ? `${figure(watts / 1e9)} GW`
-      : `${figure(watts / 1e6)} MW`;
-const tesla = (value: number) =>
-  value >= 1
-    ? `${figure(value)} T`
-    : value >= 1e-3
-      ? `${figure(value * 1e3)} mT`
-      : value >= 1e-6
-        ? `${figure(value * 1e6)} µT`
-        : `${figure(value * 1e9)} nT`;
-const span = (seconds: number) =>
-  seconds >= 2 * YEAR
-    ? `${figure(seconds / YEAR)} years`
-    : seconds >= 3 * DAY
-      ? `${figure(seconds / DAY)} days`
-      : `${figure(seconds / HOUR)} hours`;
-const WRECKS: Record<Wreck, string> = {
-  break: "a small moon that broke up",
-  tide: "a moon that tides drew down",
-  return: "the moon it had gathered, drawn back down",
-  gas: "the last moon its disk of gas dragged down",
-};
-const nth = (count: number) =>
-  `${count}${count % 10 === 1 && count !== 11 ? "st" : count % 10 === 2 && count !== 12 ? "nd" : count % 10 === 3 && count !== 13 ? "rd" : "th"}`;
-const lockFact = ({ lock = 1, day, year }: Physics): string => {
-  if (lock === 1) {
-    return "locked to its year, one face inward";
-  }
-  const turns = Number.isInteger(2 * lock)
-    ? `held ${Number.isInteger(lock) ? `${lock}:1` : `${2 * lock}:2`}, ${2 * lock} turns in two years`
-    : `held by its tide, ${figure(lock, 5)} turns a year`;
-  return `${span(day)} · ${turns} · from noon to noon ${span(year / (lock - 1))}`;
-};
-const tideFact = (moon: Physics, host: Physics): string => {
-  const dense = densityOf(host.mass, host.radius);
-  const torn = tornAt(host.radius, dense, densityOf(moon.mass, moon.radius));
-  const pace = moon.orbit ** 6.5 / pullOf({ ...host, tide: host.tide ?? null }, moon.mass);
-  if (moon.year === host.day) {
-    return "none, it circles as its planet turns";
-  }
-  if (0.065 * pace > 10 * GIGAYEAR) {
-    return "too weak to move it";
-  }
-  return moon.orbit > syncOf(host.mass, host.day)
-    ? `push it outward, a hundredth of its distance in ${lived(0.065 * pace)}`
-    : `draw it in · torn apart at ${figure(torn / host.radius)} radii in ${lived(pace * (1 - (torn / moon.orbit) ** 6.5))}`;
-};
-const lived = (seconds: number) =>
-  seconds >= GIGAYEAR
-    ? `${figure(seconds / GIGAYEAR)} billion years`
-    : seconds >= 1e6 * YEAR
-      ? `${figure(seconds / (1e6 * YEAR))} million years`
-      : seconds >= 1e3 * YEAR
-        ? `${figure(seconds / (1e3 * YEAR))} thousand years`
-        : `${figure(seconds / YEAR)} years`;
-const platesOf = ({ plates, turned }: Warmth, age: number) =>
-  plates
-    ? `under plates that move${turned === null ? "" : `, for the last ${lived(age - turned)}`}`
-    : `under one still lid${turned === null ? "" : `, since its plates stopped ${lived(age - turned)} ago`}`;
-const ventedOf = ({ given, rate, degassed, plates }: Warmth, redox: number) => {
-  const mantle = `${share(degassed)} of the gas its rock holds given off · a mantle ${figure(Math.abs(redox))} ${
-    redox < 0 ? "below" : "above"
-  } the iron–wüstite buffer`;
-  if (given === null || rate <= 0) {
-    return `none now, no rock melts under its ${plates ? "plates" : "lid"} · ${mantle}`;
-  }
-  return `${figure(given.carbon * YEAR)} kg of carbon dioxide, ${figure(
-    given.water * YEAR,
-  )} kg of water and ${figure(given.reducing * YEAR)} mol of hydrogen and carbon monoxide a year · ${mantle}`;
-};
-const reducingOf = (physics: Physics, warmth: Warmth) => {
-  const given = givingOf(physics, warmth);
-  if (given === null || physics.vent === undefined) {
-    return null;
-  }
-  const { volcanic, serpentine, metamorphic, sulfur } = given;
-  const total = volcanic + serpentine + metamorphic + sulfur;
-  if (!(total > 0)) {
-    return `none now · ${share(physics.vent.ferric)} of the iron of its crust ferric`;
-  }
-  return `${figure(total * YEAR)} mol a year as hydrogen: ${share(volcanic / total)} from its melt, ${share(
-    serpentine / total,
-  )} from rock its sea turns to serpentine, ${share(metamorphic / total)} from its crust as it is buried and heated, ${share(
-    sulfur / total,
-  )} as sulfur · ${share(physics.vent.ferric)} of the iron of its crust ferric`;
-};
-const massOf = (mass: number) =>
-  mass >= 0.07 * SUN_MASS
-    ? `${figure(mass / SUN_MASS)} suns`
-    : mass >= 30 * EARTH_MASS
-      ? `${figure(mass / EARTH_MASS)} earths · ${figure(mass / JUPITER_MASS)} jupiters`
-      : `${figure(mass / EARTH_MASS)} earths`;
-const degrees = (angle: number) => `${figure((angle * 180) / Math.PI)}°`;
-const slantedOf = ({ by, of, lean, period, widest }: Slanted) => {
-  if (by === "disk") {
-    return "in the plane of the disk it formed in";
-  }
-  const why =
-    by === "neighbors"
-      ? "stirred by its neighbors within the room their orbits leave"
-      : by === "near"
-        ? "so near its star that it leans more, as the nearest planets do"
-        : by === "inside"
-          ? `tilted together with the other planets inside ${of}, whose orbit keeps the plane`
-          : by === "cycles"
-            ? `${of} swings it, trading its lean for a stretch of up to ${figure(widest ?? 0)}${period === null ? "" : ` and back once every ${span(period)}`}`
-            : "thrown out of it when the giants of its zone scattered one another";
-  return `${degrees(lean)} to the plane its planets share · ${why}`;
-};
-const skewedOf = ({ by, of, lean, born, period }: Skewed) => {
-  if (by === "locked") {
-    return `upright on its orbit with ${of}, held by their tides`;
-  }
-  const leaning = `${degrees(lean)} to the plane of its disk${lean > Math.PI / 2 ? ", turning backward" : ""}`;
-  return by === "birth"
-    ? `${leaning} · so it was born`
-    : `${leaning} · ${degrees(born)} at birth, since its planets turn about the orbit of ${of} once every ${span(period ?? 0)}`;
-};
-const latitude = (sine: number) => {
-  const angle = Math.round((Math.asin(sine) * 180) / Math.PI);
-  return `${Math.abs(angle)}°${angle < 0 ? "S" : angle > 0 ? "N" : ""}`;
-};
-const fromStar = (cosine: number) => `${Math.round((Math.acos(cosine) * 180) / Math.PI)}°`;
-const spannedOf = (edges: number[], facing: boolean) => {
-  const parts: string[] = [];
-  for (let at = 0; at + 1 < edges.length; at += 2) {
-    const [from, to] = [edges[at], edges[at + 1]];
-    if (from <= -1 && to >= 1) {
-      parts.push("all of it");
-    } else if (facing) {
-      parts.push(
-        from <= -1
-          ? `beyond ${fromStar(to)}`
-          : to >= 1
-            ? `within ${fromStar(from)}`
-            : `${fromStar(to)} to ${fromStar(from)}`,
-      );
-    } else {
-      parts.push(
-        from <= -1
-          ? `south of ${latitude(to)}`
-          : to >= 1
-            ? `north of ${latitude(from)}`
-            : `from ${latitude(from)} to ${latitude(to)}`,
-      );
-    }
-  }
-  return parts.join(" and ");
-};
-const percent = (part: number) =>
-  part > 0 && part < 0.005 ? "<1" : String(Math.round(100 * part));
-const stretchOf = (low: number, high: number) =>
-  percent(low) === percent(high) ? `${percent(high)}%` : `${percent(low)}–${percent(high)}%`;
-const waterPast = (past: Surface[]): string | null => {
-  const kindOf = (surface: Surface) =>
-    surface.open > 0 ? "open" : surface.flooded > 0 ? "frozen" : surface.ice > 0 ? "ice" : "dry";
-  const runs: { kind: string; from: number; open: number[]; ice: number[] }[] = [];
-  for (const surface of past) {
-    const kind = kindOf(surface);
-    const last = runs[runs.length - 1];
-    if (last?.kind === kind) {
-      last.open.push(surface.open);
-      last.ice.push(surface.ice);
-    } else {
-      runs.push({ kind, from: surface.since, open: [surface.open], ice: [surface.ice] });
-    }
-  }
-  if (runs.length === 0 || (runs.length === 1 && runs[0].kind === "dry")) {
-    return null;
-  }
-  const said = runs.slice(-PAST_RUNS).map(({ kind, from, open, ice }) => {
-    const iced = stretchOf(Math.min(...ice), Math.max(...ice));
-    const what =
-      kind === "open"
-        ? `open sea ${stretchOf(Math.min(...open), Math.max(...open))}${Math.max(...ice) > 0 ? `, ice ${iced}` : ""}`
-        : kind === "frozen"
-          ? "sea frozen over"
-          : kind === "ice"
-            ? `ice ${iced}`
-            : "dry";
-    return `${lived(from)}: ${what}`;
-  });
-  return `${runs.length > PAST_RUNS ? "… · " : ""}${said.join(" · ")}`;
-};
-const CLIMATES: Record<Koppen, string> = {
-  A: "tropical",
-  BWh: "hot desert",
-  BWk: "cold desert",
-  BSh: "hot steppe",
-  BSk: "cold steppe",
-  C: "temperate",
-  D: "cold",
-  ET: "tundra",
-  EF: "ice cap",
-};
-const rainFacts = (physics: Physics): Fact[] => {
-  const { rain, bands } = physics;
-  if (rain === undefined || bands === undefined) {
-    return [];
-  }
-  const yearly = (values: number[]) =>
-    (values.reduce((sum, value, band) => sum + value * WEIGHTS[band], 0) * YEAR) / 1000;
-  const fall = yearly(rain.fall);
-  if (!(fall > 0)) {
-    return [["Rain", "none"]];
-  }
-  const land = 1 - bands.flooded;
-  const landed = rain.land.reduce((sum, share, band) => sum + share * WEIGHTS[band], 0);
-  const drained =
-    landed > 0
-      ? (rain.land.reduce(
-          (sum, share, band) => sum + share * WEIGHTS[band] * rain.runoff[band],
-          0,
-        ) *
-          YEAR) /
-        1000 /
-        landed
-      : 0;
-  const least = (Math.min(...rain.fall) * YEAR) / 1000;
-  const most = (Math.max(...rain.fall) * YEAR) / 1000;
-  const shares = climateSharesOf(rain);
-  const climates = KOPPEN.filter((kind) => shares[kind] >= 0.005)
-    .sort((one, other) => shares[other] - shares[one])
-    .map((kind) => `${CLIMATES[kind]} (${kind}) ${share(shares[kind])}`);
-  return [
-    [
-      "Rain",
-      `${figure(fall)} m a year on average, ${figure(least)} to ${figure(most)} m between its bands${
-        land > 0 && landed > 0 ? ` · ${figure(drained)} m a year runs off its land` : ""
-      }`,
-    ],
-    ...(land > 0 ? [["Climates of its land", climates.join(" · ")] satisfies Fact] : []),
-  ];
-};
-const widthAt = (line: number) => {
-  let band = 0;
-  while (band < WIDTHS.length - 1 && CUTS[band + 1] <= line) {
-    band++;
-  }
-  return WIDTHS[band];
-};
-const gatheredOf = (spans: number[]) => {
-  const gathered: number[] = [];
-  for (let at = 0; at + 1 < spans.length; at += 2) {
-    const last = gathered[gathered.length - 1];
-    if (gathered.length > 0 && spans[at] - last < widthAt(last)) {
-      gathered[gathered.length - 1] = spans[at + 1];
-    } else {
-      gathered.push(spans[at], spans[at + 1]);
-    }
-  }
-  return gathered;
-};
-const widthOf = (spans: number[]) =>
-  spans.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0);
-const storeFacts = (physics: Physics): Fact[] => {
-  const { bands } = physics;
-  if (bands === undefined) {
-    return [];
-  }
-  const pull = gravityOf(physics.mass, physics.radius);
-  const under = bands.facing ? " from the point under its star" : "";
-  return bands.stores.map((store): Fact => {
-    const named = `${store.gas[0].toUpperCase()}${store.gas.slice(1)}`;
-    const weight = `as heavy as ${pressureOf(store.column * pull, figure)} over all of it`;
-    if (store.phase === "clathrate") {
-      return [`${named} in clathrate`, `held in the ground · ${weight}`];
-    }
-    const gathered = gatheredOf(store.spans);
-    const low = widthOf(gathered) - widthOf(store.spans) > 1e-3 ? ", in its lowest ground" : "";
-    const where = spannedOf(gathered, bands.facing);
-    return [
-      store.phase === "liquid" ? `Sea of ${store.gas}` : `${named} ice`,
-      `covers ${share(store.cover)}${where === "" ? "" : ` · ${where}${under}${low}`} · ${weight}`,
-    ];
-  });
-};
-const climateFacts = (physics: Physics): Fact[] => {
-  const { bands } = physics;
-  if (bands === undefined) {
-    const cover = seaCover(physics);
-    return [["Sea", cover > 0 ? `covers ${share(cover)}` : "none"]];
-  }
-  const flooded = floodedOf(physics);
-  const { open, wet, ice, facing } = bands;
-  const eyeball = facing && open > 0 && ice > 0;
-  const seaIce = spannedOf(bands.edges, facing);
-  const landSnow = spannedOf(bands.snow, facing);
-  const under = facing && ice < 0.999 ? " from the point under its star" : "";
-  const seasons =
-    Math.abs(bands.low - bands.cold) < 0.5 && Math.abs(bands.high - bands.warm) < 0.5
-      ? ""
-      : ` · ${figure(bands.low)} to ${figure(bands.high)} K over the seasons`;
-  const past = waterPast(physics.vent?.past ?? []);
-  const stores = storeFacts(physics);
-  const water = stores.length > 0;
-  return [
-    [
-      water ? "Sea of water" : "Sea",
-      flooded === 0
-        ? "none"
-        : open > 0
-          ? `covers ${share(flooded)} · open all year on ${share(open)} of the surface${wet > open ? `, part of the year on ${share(wet - open)} more` : ""}`
-          : `covers ${share(flooded)}, frozen over${wet > 0 ? ` · open part of the year on ${share(wet)} of the surface` : ""}`,
-    ],
-    [
-      water ? "Water ice the year round" : "Ice the year round",
-      ice <= 0
-        ? "none"
-        : ice >= 0.999
-          ? "all of the surface"
-          : `${share(ice)} of the surface${
-              flooded > 0 && seaIce !== landSnow
-                ? `${seaIce === "" ? "" : ` · on the sea ${seaIce}`}${landSnow === "" ? "" : ` · on land ${landSnow}`}`
-                : ` · ${seaIce || landSnow}`
-            }${under}`,
-    ],
-    ...stores,
-    [
-      facing ? "From under its star" : "From pole to pole",
-      `${figure(bands.cold)} to ${figure(bands.warm)} K a year${seasons}`,
-    ],
-    ...rainFacts(physics),
-    ...(flooded > 0
-      ? [
-          [
-            "Salt",
-            `${figure(1000 * bands.salt)} g/kg · freezes at ${figure(freezingOf(bands.salt) - 273.15)} °C`,
-          ] satisfies Fact,
-        ]
-      : []),
-    ...(facing
-      ? [
-          [
-            "Faces its star",
-            eyeball
-              ? "always the same side · open sea under the star, ice around it"
-              : "always the same side",
-          ] satisfies Fact,
-        ]
-      : []),
-    ...(past === null ? [] : [["Water in its past", past] satisfies Fact]),
-  ];
-};
-const lengthOf = (meters: number) =>
-  meters >= 0.01 * ASTRONOMICAL_UNIT
-    ? `${figure(meters / ASTRONOMICAL_UNIT)} AU`
-    : `${figure(meters / 1000)} km`;
-const pulledFact = (body: Body, host: Body): string => {
-  const { drawn } = body;
-  if (drawn === null) {
-    return "too weak to have moved it";
-  }
-  const oval = drawn.stretch >= 0.0005 ? `, stretched ${figure(drawn.stretch)}` : "";
-  const end =
-    drawn.falls === null
-      ? `it outlasts ${host.name}`
-      : `falls into ${host.name} in ${lived(drawn.falls)}`;
-  return `drawn in by ${host.name} from ${lengthOf(drawn.from)}${oval} · ${end}`;
-};
-const grainOf = (meters: number) =>
-  meters >= 1000
-    ? `${figure(meters / 1000)} km`
-    : meters >= 1
-      ? `${figure(meters)} m`
-      : meters >= 1e-3
-        ? `${figure(1000 * meters)} mm`
-        : `${figure(1e6 * meters)} µm`;
-
-const heavy = (body: Body) =>
-  system.bodies
-    .filter((other) => other.parent === body.id && swayOf(system, other.id) >= HEAVY)
-    .sort((left, right) => left.physics.orbit - right.physics.orbit);
-const nearer = (body: Body) => (other: Body) => other.physics.orbit < body.physics.orbit;
-const listed = (bodies: Body[]) =>
-  bodies.length < 2
-    ? bodies.map((body) => body.name).join("")
-    : `${bodies
-        .slice(0, -1)
-        .map((body) => body.name)
-        .join(", ")} and ${bodies[bodies.length - 1].name}`;
-
-const sunOf = (body: Body): { sun: Body; reach: number } => {
-  const above = body.parent === null ? body : system.bodies[body.parent];
-  const reach = body.physics.orbit * (1 - body.physics.stretch ** 2) ** 0.25;
-  return sunny(above) ? { sun: above, reach } : sunOf(above);
-};
-
-function glareFacts(physics: Physics): Fact[] {
-  const glare = glareOf(physics, physics.day);
-  if (!(glare.xray > 0)) {
-    return [["Hard light", "none"]];
-  }
-  const [often, rare] = glare.flares.map((rate) => rate * YEAR);
-  return [
-    [
-      "Hard light",
-      `${share(glare.hard / physics.glow)} of its light · ${share(glare.xray / physics.glow)} in X-rays · Rossby number ${figure(glare.rossby)} by its X-rays`,
-    ],
-    [
-      "Ultraviolet",
-      `${share(glare.far / physics.glow)} below 200 nm · ${share(glare.c / physics.glow)} at 200–280 nm · ${share(glare.b / physics.glow)} at 280–315 nm · ${share(glare.a / physics.glow)} at 315–400 nm`,
-    ],
-    ["Flares", `${figure(often)} a year above 10³² erg · ${figure(rare)} above 10³⁴ erg`],
-  ];
-}
-
-function ultravioletFacts(body: Body, sun: Body, reach: number): Fact[] {
-  const kept = body.physics.vent?.past.at(-1)?.ultraviolet;
-  const glare = glareOf(sun.physics, sun.physics.day);
-  const lit = sun.physics.glow > 0 ? body.physics.light / sun.physics.glow : 0;
-  const light: Ultraviolet = kept ?? {
-    hard: glare.hard * lit,
-    far: glare.far * lit,
-    c: glare.c * lit,
-    b: glare.b * lit,
-    a: glare.a * lit,
-    flares: glare.flares,
-  };
-  return [
-    [
-      "Ultraviolet at the top of its air",
-      `${figure(light.c)} W/m² at 200–280 nm · ${figure(light.b)} at 280–315 nm · ${figure(light.far)} below 200 nm · ${figure(light.hard)} W/m² of hard light`,
-    ],
-    [
-      "Flares reaching it",
-      `${figure(light.flares[1] * YEAR)} a year above 10³⁴ erg, each ${figure(FLARE_ENERGIES[1] / (4 * Math.PI * reach ** 2))} J/m² here`,
-    ],
-  ];
-}
-
-function impactFacts(physics: Physics): Fact[] {
-  const struck = physics.impacts;
-  if (struck === undefined) {
-    return [];
-  }
-  const ago = (time: number) => `${lived(physics.age - time)} ago`;
-  if (!(physics.age > struck.since)) {
-    return [["Impacts", "none yet, it is still growing or molten"]];
-  }
-  return [
-    [
-      "Impacts",
-      `${figure(struck.craters)} craters of 1 km or wider on a km² · struck at ${figure(struck.speed / 1000)} km/s · ${figure(struck.thrown)} kg thrown off faster than its escape in ${lived(physics.age - struck.since)}`,
-    ],
-    [
-      "Sterilising impacts",
-      [
-        struck.boiled === null
-          ? "never boiled off its water"
-          : `boiled off its water last ${ago(struck.boiled)}`,
-        struck.scorched === null
-          ? "never sterilised its surface"
-          : `sterilised its surface last ${ago(struck.scorched)}`,
-        struck.sterile === null
-          ? "never melted its crust through"
-          : `melted its crust through last ${ago(struck.sterile)}`,
-      ].join(" · "),
-    ],
-  ];
-}
-
-const ENDINGS: Record<Ending, string> = {
-  dry: "its sea was gone",
-  hot: "it grew too hot for any life",
-  struck: "an impact melted its surface",
-};
-const BEGINNINGS = ["never", "once", "twice"];
-const NEEDS: Record<Need, string> = {
-  hot: "too hot",
-  sea: "no sea",
-  open: "its sea frozen over",
-  land: "no land above its sea",
-  light: "too little ultraviolet light",
-  cold: "no place cold enough",
-  feed: "no cyanide from its air or a large impact",
-  plates: "no plates turning its floor to serpentine",
-  alkaline: "a sea as alkaline as the water of its vents",
-  oxygen: "oxygen in its air",
-};
-
-function shutText(physics: Physics): string {
-  const shut = shutOf(physics.vent?.past ?? [], physics.impacts ?? null);
-  return shut === null
-    ? "no"
-    : `no · shut on the surface by ${NEEDS[shut.surface]}, at vents by ${NEEDS[shut.vents]}`;
-}
-
-function lifeFacts(physics: Physics, given: (text: string) => string): Fact[] {
-  const record = physics.biota;
-  if (record === undefined || record.origins === 0) {
-    const open = record?.window ?? 0;
-    return [
-      [
-        "Life",
-        aliveOf(physics)
-          ? "yes"
-          : open > 0
-            ? `no, it never began in ${lived(open)} open to it`
-            : shutText(physics),
-      ],
-    ];
-  }
-  const ago = (time: number) => `${lived(physics.age - time)} ago`;
-  const { since, ended, cause, origins, oxygenic } = record;
-  return [
-    "Life",
-    ["Alive now", since === null ? "no" : `yes, since ${given(ago(since))}`],
-    ["Began", BEGINNINGS[origins] ?? `${origins} times`],
-    ...(since === null
-      ? []
-      : [
-          [
-            "Lives by",
-            oxygenic === null
-              ? "making methane of the gas that reduces"
-              : `splitting water by light for oxygen since ${given(ago(oxygenic))} · making methane where oxygen is scarce`,
-          ] satisfies Fact,
-        ]),
-    ...(ended === null
-      ? []
-      : [["Last ended", `${ago(ended)}, as ${ENDINGS[cause ?? "dry"]}`] satisfies Fact]),
-  ];
-}
-
-function factsOf(body: Body): Fact[] {
-  const { physics } = body;
-  const solar = choice.run !== null;
-  const tided = choice.run !== null && (tidedIn(choice.run) as string[]).includes(body.name);
-  const given = (text: string) => (solar ? `${text} · given` : text);
-  const made = (text: string) => (tided ? `${text} · made by tides` : given(text));
-  const reached = (text: string) => (body.parent === 0 ? given(text) : made(text));
-  const turned = (text: string) =>
-    solar && !tided ? `${text} · from the day given at its birth` : made(text);
-  const sealed = solar && HELD_OUT_BODIES.includes(body.name);
-  const { limb } = physics;
-  const parent = body.parent === null ? null : system.bodies[body.parent];
-  const { sun, reach } = sunOf(body);
-  const density = densityOf(physics.mass, physics.radius);
-  const family = familyOf(physics);
-  const moons = system.bodies.filter((other) => other.parent === body.id).length;
-  const rough = roughOf(physics);
-  const molten = moltenOf(physics);
-  const inside = interiorOf(physics);
-  const warmth = warmthOf(physics, parent?.physics ?? null);
-  const depths = family === "star" ? withinOf(physics) : null;
-  const stuff = (matter: Matter) =>
-    matter === "ice" && family === "fluid" ? "water" : MATTERS[matter];
-  const shells = (inside?.layers ?? []).filter(
-    ({ radius }, index, layers) =>
-      radius - (layers[index - 1]?.radius ?? 0) >= THIN_SHELL * physics.radius,
-  );
-  const glow = (LUMENS * seenGlow(shiningOf(physics))) / Math.PI;
-  const warmer = physics.light > 0 ? 1 - lightAt(sun.physics.glow, reach) / physics.light : 0;
-  const sway = swayOf(system, body.id);
-  const { shared } = body;
-  const sharers = system.bodies.filter((other) => other.shared?.with === body.id);
-  const within = parent === null ? [] : [parent, ...heavy(parent).filter(nearer(body))];
-  const swaying = heavy(body);
-  const lamps = lampsOf(system, body.id).slice(0, LAMPS);
-  const strewn = strewnOf(body);
-  const rings = physics.disks.filter((disk) => !strewn.includes(disk));
-  const facts: Fact[] = [
-    "Body",
-    ["Class", classOf(physics)],
-    ...(sway < HEAVY
-      ? []
-      : [
-          [
-            "Shares a centre with",
-            `${listed(within)} · has ${share(sway)} of the mass of them all`,
-          ] satisfies Fact,
-        ]),
-    ...(swaying.length === 0
-      ? []
-      : [
-          [
-            "Swayed by",
-            swaying.map((other) => `${other.name}, ${share(swayOf(system, other.id))}`).join(" · "),
-          ] satisfies Fact,
-        ]),
-    ["Mass", `${massOf(physics.mass)} · ${figure(physics.mass)} kg`],
-    [
-      "Radius",
-      family === "star"
-        ? `${figure(physics.radius / SUN_RADIUS)} suns · ${figure(physics.radius / 1000)} km`
-        : limb === undefined
-          ? `${figure(physics.radius / EARTH_RADIUS)} earths · ${figure(physics.radius / 1000)} km`
-          : `${figure(physics.radius / EARTH_RADIUS)} earths · ${figure(physics.radius / 1000)} km to its ground · ${figure((limb.radius - physics.radius) / 1000)} km of air over it, up to 0.1 bar`,
-    ],
-    ["Density", `${figure(density)} kg/m³`],
-    ["Gravity", `${figure(gravityOf(physics.mass, physics.radius) / EARTH_GRAVITY)} g`],
-    ["Escape speed", `${figure(escapeOf(physics.mass, physics.radius) / 1000)} km/s`],
-    ["Flattening", figure(flatnessOf(physics))],
-    ...(family === "fluid"
-      ? [
-          [
-            "Scale height",
-            `${figure(upperAirOf(physics).scale / 1000)} km · ${share(upperAirOf(physics).scale / physics.radius)} of the radius`,
-          ] satisfies Fact,
-        ]
-      : []),
-    [
-      "Shape",
-      rough === 0
-        ? "round"
-        : `${share(rough)} of the way from round to a lump, too small to pull itself round`,
-    ],
-    [
-      "Activity",
-      family !== "star"
-        ? figure(physics.vigor)
-        : density > DENSE_STAR
-          ? "none"
-          : `${figure(livelyOf(physics))} · Rossby number ${figure(physics.day / stirringOf(physics))}`,
-    ],
-  ];
-  if (holeOf(physics)) {
-    facts.push(
-      ["Temperature", `${figure(physics.heat, 4)} K, next to nothing`],
-      ["Light", "none: it is seen by the sky it bends and hides"],
-      [
-        "Shadow",
-        `${figure((2 * SHADOW * physics.radius) / 1000)} km across, ${SHADOW} times as wide as the horizon`,
-      ],
-    );
-  } else if (family === "star") {
-    facts.push(
-      ["Temperature", `${figure(physics.heat, 4)} K`],
-      ...(physics.metals === undefined
-        ? []
-        : [
-            [
-              "Metals",
-              `${physics.metals < 0 ? "−" : "+"}${figure(Math.abs(physics.metals))} dex against the Sun · ${figure(10 ** physics.metals)} times its share`,
-            ] satisfies Fact,
-          ]),
-      ["Light", `${figure(physics.glow / SUN_GLOW)} suns`],
-      ["Frost line", lengthOf(frostOf(physics.glow))],
-      ["Light of the Earth at", lengthOf(ASTRONOMICAL_UNIT * Math.sqrt(physics.glow / SUN_GLOW))],
-      ...glareFacts(physics),
-    );
-    if (depths !== null) {
-      const zones =
-        depths.floor < THIN_SHELL
-          ? ["stirred all the way down"]
-          : [
-              ...(depths.core >= THIN_SHELL
-                ? [`stirred at its centre, ${share(depths.core)} of its mass`]
-                : []),
-              ...(depths.spent >= SPENT_LEAST
-                ? [`spent to ${share(depths.spent)} of its mass`]
-                : []),
-              ...(1 - depths.floor >= THIN_SHELL
-                ? [
-                    `still to ${share(depths.floor)} of its radius`,
-                    `stirred above, ${share(depths.wrap)} of its mass`,
-                  ]
-                : ["still up to its surface"]),
-            ];
-      facts.push(
-        [
-          "Inside",
-          depths.spent >= 1 ? "spent matter that its own weight packs" : zones.join(" · "),
-        ],
-        ...(depths.dense > 0
-          ? [
-              [
-                "At its centre",
-                `${depths.heat > 0 ? `${figure(depths.heat / 1e6)} million K · ` : ""}${figure(depths.dense)} kg/m³`,
-              ] satisfies Fact,
-            ]
-          : []),
-        ["Moment of inertia", `${figure(depths.turning)} of its mass times its radius squared`],
-      );
-    }
-  } else {
-    facts.push(
-      [
-        "Made of",
-        `iron ${share(physics.iron)} · rock ${share(physics.rock)} · water ${share(physics.ice)} · gas ${share(physics.gas)}`,
-      ],
-      ...((physics.vent?.held ?? 0) > 0
-        ? ([
-            [
-              "Water in its rock",
-              sealed
-                ? HELD_OUT
-                : `${figure(physics.vent?.held ?? 0)} kg · ${share((physics.vent?.held ?? 0) / (physics.ice * physics.mass))} of its water`,
-            ],
-          ] as [string, string][])
-        : []),
-      ...(physics.lost > 0
-        ? ([
-            [
-              "Water lost",
-              sealed
-                ? HELD_OUT
-                : `${figure(physics.lost)} kg · ${share(physics.lost / (physics.mass + physics.lost))} of the mass it was laid with`,
-            ],
-          ] as [string, string][])
-        : []),
-      ...(inside === null
-        ? []
-        : ([
-            [
-              "Inside",
-              shells.length === 1 && shells[0].matter === "blend"
-                ? "one mix all the way down, too small to have parted into layers"
-                : shells
-                    .map(({ matter, radius }) => `${stuff(matter)} to ${figure(radius / 1000)} km`)
-                    .join(" · "),
-            ],
-            [
-              "Pressure inside",
-              [
-                `${squeeze(inside.centre)} at the centre`,
-                ...shells
-                  .slice(1)
-                  .map(({ matter, pressure }) => `${squeeze(pressure)} under the ${stuff(matter)}`),
-              ].join(" · "),
-            ],
-            ...(inside.skin > 0
-              ? [["Temperature at one bar", `${figure(inside.skin)} K`] satisfies Fact]
-              : []),
-            ["Moment of inertia", `${figure(inside.turning)} of its mass times its radius squared`],
-          ] satisfies Fact[])),
-      ["Temperature", `${figure(physics.heat)} K · ${figure(physics.heat - 273.15)} °C`],
-      ...(physics.radiant === undefined
-        ? []
-        : [
-            [
-              "Sends its heat out at",
-              `${figure(physics.radiant)} K · ${figure(Math.abs(physics.heat - physics.radiant))} K ${physics.heat >= physics.radiant ? "under" : "over"} its ground`,
-            ] satisfies Fact,
-          ]),
-      [
-        "Over its year",
-        physics.hottest - physics.coldest < 1
-          ? "the same"
-          : `from ${figure(physics.coldest)} K at its farthest to ${figure(physics.hottest)} K at its nearest`,
-      ],
-      ...(physics.hottest - physics.coldest < 1
-        ? []
-        : [
-            [
-              "Now",
-              (now) => `${figure(now.heat)} K · ${figure(now.heat - 273.15)} °C`,
-            ] satisfies Fact,
-          ]),
-      [
-        "As a black body",
-        parent === null
-          ? "none, nothing lights it"
-          : `${figure(balanceHeat(4 * Math.PI * physics.light, 1, 0))} K`,
-      ],
-      [
-        "Heat of its own",
-        physics.glow > 0
-          ? `${figure(starHeat(physics.glow, physics.radius))} K · ${figure(physics.glow)} W · ${figure(physics.glow / SUN_GLOW)} suns`
-          : "none to speak of",
-      ],
-      [
-        "Light and heat reaching it",
-        parent === null
-          ? "none"
-          : `${figure(physics.light)} W/m² · ${figure(physics.light / EARTH_LIGHT)} of the Earth's${
-              warmer > 0.01 ? ` · ${share(warmer)} of it not from ${sun.name}` : ""
-            }`,
-      ],
-      ...(parent === null ? [] : ultravioletFacts(body, sun, reach)),
-      ...impactFacts(physics),
-      ["Glow an eye sees", glow >= 1e-6 ? `${figure(glow)} candela on a square meter` : "none"],
-      ...(warmth === null
-        ? []
-        : ([
-            [
-              "Heat from within",
-              solar && HELD_OUT_TIDES.includes(body.name)
-                ? HELD_OUT
-                : `${figure(1000 * warmth.flow)} mW/m² · ${power(warmth.decay)} by decay${
-                    warmth.tide > 0.01 * warmth.decay ? ` · ${power(warmth.tide)} by its tide` : ""
-                  }`,
-            ],
-            ...(warmth.mantle === null
-              ? []
-              : [
-                  [
-                    "Rock within",
-                    `${figure(warmth.mantle)} K where it turns over · ${platesOf(
-                      warmth,
-                      physics.age,
-                    )}${
-                      warmth.crust >= 1
-                        ? ` · a crust of ${figure(warmth.crust / 1000)} km that holds ${share(warmth.enriched)} of its heat sources`
-                        : ""
-                    }${warmth.magma > 0 ? ` · ${figure(warmth.magma * YEAR)} kg of it melts a year` : ""}${
-                      warmth.melt > 0 ? ` · ${power(warmth.melt)} comes up as molten rock` : ""
-                    }`,
-                  ] satisfies Fact,
-                  ...(warmth.given === null || physics.vent === undefined
-                    ? []
-                    : [["Gas given off", ventedOf(warmth, physics.vent.redoxNow)] satisfies Fact]),
-                  ...((reduced) =>
-                    reduced === null ? [] : [["Gas that reduces", reduced] satisfies Fact])(
-                    reducingOf(physics, warmth),
-                  ),
-                ]),
-            ...(warmth.core === null
-              ? []
-              : [
-                  [
-                    "Iron core",
-                    `${share(warmth.core.sulfur)} sulfur · ${figure(warmth.core.heat)} K at its top · ${
-                      warmth.core.frozen >= 1
-                        ? `frozen through · giving off ${figure(1000 * warmth.core.flux)} mW/m²`
-                        : `${
-                            warmth.core.frozen <= 0
-                              ? "all molten"
-                              : `solid to ${share(warmth.core.frozen)} of its radius`
-                          } · ${warmth.core.stirring > 0 ? "stirred" : "still"}, giving off ${figure(
-                            1000 * warmth.core.flux,
-                          )} mW/m² where ${figure(1000 * warmth.core.steep)} would pass without stirring`
-                    }`,
-                  ] satisfies Fact,
-                ]),
-            ...(warmth.sea === null
-              ? []
-              : [
-                  [
-                    "Sea under ice",
-                    `${figure(warmth.sea.depth / 1000)} km deep under ${figure(
-                      warmth.sea.roof / 1000,
-                    )} km of ice · ${figure(warmth.sea.heat)} K${
-                      warmth.sea.hydrogen > 0
-                        ? ` · on rock that gives it ${figure(warmth.sea.hydrogen * YEAR)} mol of hydrogen a year`
-                        : ""
-                    }`,
-                  ] satisfies Fact,
-                ]),
-          ] satisfies Fact[])),
-      ["Molten rock", molten > 0 ? `${share(molten)} of the surface` : "none"],
-      [
-        "Air",
-        family === "fluid"
-          ? "all the way down"
-          : physics.air > 0
-            ? pressureOf(physics.air, figure)
-            : "none",
-      ],
-      [
-        "Air made of",
-        physics.gases.length === 0
-          ? "nothing"
-          : GASES.map((gas, index): [string, number] => [gas, physics.gases[index]])
-              .filter(([, part]) => part >= 1e-6)
-              .sort((left, right) => right[1] - left[1])
-              .map(([gas, part]) => `${gas} ${share(part)}`)
-              .join(" · "),
-      ],
-      ["Clouds of", cloudsNamed(body)],
-      ...climateFacts(physics),
-      ...lifeFacts(physics, given),
-    );
-  }
-  const { field, press, reach: held, inside: host } = shieldOf(system, body.id);
-  const wide = held / physics.radius;
-  const fall = family === "star" ? fallOf(body, system.bodies) : null;
-  const shelter =
-    host !== null
-      ? `inside the field of ${system.bodies[host].name}${
-          field === null ? "" : ` · its own holds out to ${figure(wide)} of its radii`
-        }`
-      : press <= 0 || family === "star"
-        ? null
-        : field === null || wide <= 1
-          ? `none: the wind of ${sun.name} reaches it`
-          : `holds off the wind of ${sun.name} out to ${figure(wide)} of its radii`;
-  facts.push(
-    "Field",
-    ...(field === null
-      ? ([["Field of its own", "none"]] satisfies Fact[])
-      : ([
-          [
-            "Field of its own",
-            `${tesla(field.surface)} at its equator · ${figure(field.surface / EARTH_FIELD)} of the Earth's`,
-          ],
-          ["Made by", FIELD_SOURCES[field.source]],
-          [
-            "Poles",
-            `${field.split ? "many, with a dipole" : "two, a dipole"} tilted ${figure(
-              (180 * field.tilt) / Math.PI,
-            )}° to its axis · ${figure(field.moment)} A·m²`,
-          ],
-          ...(field.source === "shell"
-            ? [["Mean over its surface", tesla(field.mean)] satisfies Fact]
-            : []),
-        ] satisfies Fact[])),
-    ...(shelter === null ? [] : [["Shelter", shelter] satisfies Fact]),
-    ...(fall === null
-      ? []
-      : [
-          [
-            "Gas falling in",
-            `${figure((fall.rate * YEAR) / SUN_MASS)} suns a year · ${
-              fall.edge > physics.radius
-                ? `stopped by the field at ${figure(fall.edge / physics.radius)} radii, it falls at ${figure(
-                    fall.speed / 1000,
-                  )} km/s onto ${share(fall.spots)} of the surface, lit to ${figure(fall.heat)} K`
-                : "straight from the disk onto the equator"
-            } · ${figure(fall.light / SUN_GLOW)} suns of light`,
-          ] satisfies Fact,
-        ]),
-  );
-  if (parent !== null) {
-    const hill = hillOf(physics.orbit, physics.mass, parent.physics.mass);
-    const holder = system.bodies.find(
-      (moon) => moon.parent === body.id && moon.physics.year === physics.day,
-    );
-    const tide =
-      shared !== null || starborn(physics)
-        ? null
-        : sunny(parent)
-          ? pulledFact(body, parent)
-          : tideFact(physics, parent.physics);
-    facts.push(
-      "Orbit",
-      [
-        "Around",
-        sway >= HEAVY
-          ? `the point it shares with ${listed(within)}, ${share(sway)} of the way from ${within.length > 1 ? "them" : parent.name}`
-          : within.length > 1
-            ? `${listed(within)} together`
-            : parent.name,
-      ],
-      [
-        "Distance",
-        reached(
-          `${lengthOf(physics.orbit)} · ${figure(physics.orbit / parent.physics.radius)} radii of ${parent.name}`,
-        ),
-      ],
-      [
-        "Shape of the orbit",
-        reached(
-          physics.stretch < 0.0005
-            ? "a circle"
-            : `an oval, stretched ${figure(physics.stretch)} · from ${lengthOf(physics.orbit * (1 - physics.stretch))} to ${lengthOf(physics.orbit * (1 + physics.stretch))}`,
-        ),
-      ],
-      [
-        "Plane of the orbit",
-        given(
-          parent.parent !== null && body.slant === parent.tilt && body.node === parent.swing
-            ? `that of the equator of ${parent.name}`
-            : `${degrees(body.slant)} to the plane of the system${body.slant > Math.PI / 2 ? ", backward" : ""}`,
-        ),
-      ],
-      ...(body.slanted === null
-        ? []
-        : [["Why it lies so", slantedOf(body.slanted)] satisfies Fact]),
-      ...(shared === null
-        ? []
-        : [
-            [
-              "Shares its orbit with",
-              shared.sway > Math.PI / 2
-                ? `${system.bodies[shared.with].name} · the two trade places every ${span(shared.chase / 2)} and come no nearer than ${degrees(Math.PI - shared.sway)} · their orbits differ by ${lengthOf(shared.lane * physics.orbit)}`
-                : `${system.bodies[shared.with].name} · keeps 60° ${shared.ahead > 0 ? "ahead of" : "behind"} it, swinging ${degrees(shared.sway)} either way every ${span(shared.chase)}`,
-            ] satisfies Fact,
-          ]),
-      ...(sharers.length === 0 ? [] : [["Shares its orbit with", listed(sharers)] satisfies Fact]),
-      ["Year", span(physics.year)],
-      [
-        "Day",
-        turned(
-          physics.lock !== undefined
-            ? lockFact(physics)
-            : holder === undefined
-              ? span(physics.day)
-              : `${span(physics.day)}, the month of ${holder.name}, one face to it`,
-        ),
-      ],
-      ...(tide === null ? [] : [["Tides", tide] satisfies Fact]),
-      ...(body.freed === null
-        ? []
-        : [
-            [
-              "Torn from",
-              `${body.freed.from} by the pull of ${parent.name} ${lived(body.freed.since)} ago${body.drawn !== null ? "" : body.freed.falls === null ? ` · it outlasts ${parent.name}` : ` · falls into ${parent.name} in ${lived(body.freed.falls)}`}`,
-            ] satisfies Fact,
-          ]),
-      ...(body.gathered === null
-        ? []
-        : [
-            [
-              "Gathered",
-              `from a ring of ${parent.name} ${lived(body.gathered.since)} ago${body.gathered.turn > 1 ? ` · the ${nth(body.gathered.turn)} moon of its line, each a fifth of the one before and made of its wreck` : ""}`,
-            ] satisfies Fact,
-          ]),
-      ["Tilt", given(`${degrees(body.tilt)} to the plane of the system`)],
-      ...(body.skewed === null ? [] : [["Axis", skewedOf(body.skewed)] satisfies Fact]),
-      ["Holds moons within", `${lengthOf(hill)} · ${figure(hill / physics.radius)} radii`],
-    );
-  } else {
-    const holder = system.bodies.find(
-      (other) => other.parent === body.id && other.physics.year === physics.day,
-    );
-    facts.push("Spin", [
-      "Day",
-      holder === undefined
-        ? span(physics.day)
-        : `${span(physics.day)}, the year of ${holder.name}, one face to it`,
-    ]);
-    if (body.skewed !== null) {
-      facts.push(["Axis", skewedOf(body.skewed)]);
-    }
-  }
-  const mate =
-    system.bodies
-      .filter((other) => other.parent === body.id && starborn(other.physics))
-      .sort((left, right) => left.physics.orbit - right.physics.orbit)[0] ?? parent;
-  if (starborn(physics) && mate !== null && (body.lobe > 0 || body.passages.length > 0)) {
-    const when = (seconds: number) => `${(seconds / GIGAYEAR).toFixed(6)} billion years`;
-    const yearly = (rate: number) => `${figure((rate * YEAR) / SUN_MASS)} suns a year`;
-    facts.push(
-      "Beside a star",
-      [
-        "Room",
-        body.lobe >= 0.999
-          ? `fills all the room it has beside ${mate.name}, and its gas spills toward it`
-          : `fills ${share(body.lobe)} of the width it may have beside ${mate.name}`,
-      ],
-      ...body.passages.map((passage): Fact => {
-        const { kind, mass, from, until, since, rate, lost } = passage;
-        const other = passage.with ?? "its companions";
-        if (kind === "shed") {
-          const close = passage.with === null ? "" : ` · ${other} was inside it and came out near`;
-          return [
-            "Threw off",
-            `its envelope, ${massOf(mass)}, ${lived(since)} ago, at ${when(from)}${close}`,
-          ];
-        }
-        const way = kind === "gave" ? "to" : "from";
-        const gone = lost === undefined ? "" : ` · ${massOf(lost)} of it left the pair`;
-        if (until === null) {
-          return [
-            kind === "gave" ? "Gives gas" : "Takes gas",
-            `${yearly(rate)} ${way} ${other} · ${massOf(mass)} since ${when(from)}, ${lived(since)} ago${gone}`,
-          ];
-        }
-        return [
-          kind === "gave" ? "Gave gas" : "Took gas",
-          `${massOf(mass)} ${way} ${other} · from ${when(from)} for ${lived(until - from)}, ended ${lived(since - (until - from))} ago${gone}`,
-        ];
-      }),
-    );
-  }
-  facts.push(
-    "Around it",
-    [sunny(body) ? "Planets" : "Moons", String(moons)],
-    ...(body.swallowed.length === 0
-      ? []
-      : [
-          [
-            "Swallowed",
-            body.swallowed
-              .map(
-                (taken) =>
-                  `${taken.name}${taken.of === null ? "" : `, a moon of ${taken.of}`}, ${massOf(taken.mass)}, ${lived(taken.since)} ago`,
-              )
-              .join(" · "),
-          ] satisfies Fact,
-        ]),
-    [
-      "Tears apart within",
-      `${figure(rocheOf(physics.radius, density, ROCK_GRAIN) / physics.radius)} radii for rock · ${figure(rocheOf(physics.radius, density, ICE_GRAIN) / physics.radius)} for ice`,
-    ],
-    ...(sunny(body) || strewn.length > 0
-      ? [
-          [
-            strewn.some((disk) => disk.gas > 0) ? "Disk" : "Belts",
-            strewn.length === 0
-              ? "none"
-              : `${strewn.length === 1 ? "" : `${strewn.length}, `}${massOf(strewn.reduce((sum, disk) => sum + disk.mass, 0))}${strewn.length === 1 ? "" : " in all"}`,
-          ] satisfies Fact,
-        ]
-      : []),
-    ...(sunny(body)
-      ? []
-      : rings.length === 0
-        ? [["Ring", "none"] satisfies Fact]
-        : rings.map(
-            (disk): Fact => [
-              "Ring",
-              `${figure(disk.inner / physics.radius)} to ${figure(disk.outer / physics.radius)} radii · density ${figure(disk.depth)} · ice ${share(disk.ice)} · ${figure(disk.mass)} kg · grains of ${grainOf(disk.grain)} · ${grainOf(disk.height * Math.sqrt(disk.inner * disk.outer))} deep · last fed ${lived(disk.since)} ago${disk.wreck === null ? "" : ` by ${WRECKS[disk.wreck]}`} · wears away by half every ${lived(Math.LN2 * disk.lasts)}`,
-            ],
-          )),
-    "Light now",
-    ...(lamps.length === 0
-      ? [["Lit by", "the stars of the sky alone"] satisfies Fact]
-      : lamps.map(
-          ({ source }, at): Fact => [
-            at === 0 ? "Lit by" : "And by",
-            ({ lamps: lit, shown }) =>
-              `${system.bodies[source].name}, ${lengthOf(lit[at].reach)} away · ${figure(LUMENS * lit[at].seen)} lux · ${figure(lit[at].seen / EARTH_SEEN)} of daylight on the Earth · drawn at ${share(shown.lamps[at])}`,
-          ],
-        )),
-    ["Sky drawn at", ({ shown }) => share(shown.sky)],
-    ["Glow drawn at", ({ shown }) => (shown.glow > 0 ? share(shown.glow) : "none")],
-    "On screen",
-    [
-      "Drawn as",
-      [
-        family === "star" ? "a star" : family === "fluid" ? "a body in gas" : "a solid body",
-        ...recipeOf(body)
-          .filter(([, part]) => part >= 0.005)
-          .sort((left, right) => right[1] - left[1])
-          .map(([name, part]) => `${name} ${Math.round(100 * part)}%`),
-      ].join(" · "),
-    ],
-    ["Radius", figure(body.radius, 4)],
-    ["Orbit", parent === null ? "none" : figure(body.orbit, 4)],
-    ["Year", parent === null ? "none" : `${figure(body.year, 5)} seconds`],
-    ["Day", `${figure(body.day, 5)} seconds`],
-    ["Seed", String(body.seed)],
-  );
-  return facts;
-}
-
-const far = (meters: number) => figure(meters / ASTRONOMICAL_UNIT, 3);
-const farOf = ({ inner, outer }: Pick<Disk, "inner" | "outer">) => {
-  const [near, wide] = [far(inner), far(outer)];
-  return near === wide ? `${near} AU` : `${near} to ${wide} AU`;
-};
-const warmOf = (owner: Body, { inner, outer }: Pick<Disk, "inner" | "outer">, between: string) => {
-  const [warm, cold] = [inner, outer].map((reach) =>
-    figure(girdleHeat(system.bodies, owner, reach), 3),
-  );
-  return warm === cold ? `${warm} K` : `${warm}${between}${cold} K`;
-};
-const dustOf = (depth: number) =>
-  depth >= 1 ? `opaque, ${figure(depth, 3)} deep` : `covers ${share(depth)} of its face`;
-const sweptFact = ({ planet, ats }: Swept) =>
-  `at ${ats.map(far).join(", ")} AU by ${planet.name}, where a body would go round ${ats
-    .map((at) => figure((planet.physics.orbit / at) ** 1.5, 2))
-    .join(", ")} times in one of its years`;
-const laneOf = (owner: Body, disk: Disk) => owner.disks[owner.physics.disks.indexOf(disk)];
-const girdleFacts = (owner: Body, disk: Disk): Fact[] => {
-  const { inner, outer, mass, gas, ice } = disk;
-  const { year } = laneOf(owner, disk);
-  const turns = [inner, outer].map((reach) =>
-    span(year * ((2 * reach) / (inner + outer)) ** KEPLER),
-  );
-  const within = crossing(system.bodies, owner, disk);
-  const swept = sweptOf(system.bodies, owner, disk);
-  const [known, name] = ice >= ICY ? KUIPER : ASTEROIDS;
-  return [
-    ["Reaches", farOf(disk)],
-    [
-      "Mass",
-      gas > 0
-        ? `${massOf(mass)} of dust in ${massOf(gas)} of gas`
-        : `${massOf(mass)} · ${figure(mass / EARTH_MASS / known, 2)} times ${name}`,
-    ],
-    ["Made of", `${share(1 - ice)} rock · ${share(ice)} ice`],
-    ["Temperature", warmOf(owner, disk, " K at its inner edge to ")],
-    ["Year", turns[0] === turns[1] ? turns[0] : `${turns[0]} to ${turns[1]}`],
-    ["Thickness", `${degrees(Math.atan(disk.height))} to either side of its middle plane`],
-    ["Dust", dustOf(disk.depth)],
-    ...(disk.fade > 0 ? [["Thins out", `beyond ${far(disk.fade)} AU`] satisfies Fact] : []),
-    ...(within.length > 0
-      ? [["Holds", within.map((body) => body.name).join(", ")] satisfies Fact]
-      : []),
-    ...(swept.length > 0 ? [["Swept clear", swept.map(sweptFact).join(" · ")] satisfies Fact] : []),
-  ];
-};
 
 let space = createSpace(stage, system, choice.real, gaze, grader);
 let cutting = arrival.cut;
@@ -2015,7 +696,7 @@ const inward = () => {
     space.focus(body.parent);
   }
 };
-const opened = () => {
+const outspread = () => {
   const { body, girdles } = entries[chosen];
   if (girdles.length > 0 || heirsOf(system.bodies, body.id) === 0) {
     return;
@@ -2034,7 +715,7 @@ const DEEDS: Record<Deed, () => void> = {
   before: () => step(-1),
   after: () => step(1),
   fold: inward,
-  unfold: opened,
+  unfold: outspread,
   out: outward,
   bare: () => bare(!document.body.classList.contains("bare")),
 };
@@ -2050,7 +731,8 @@ addEventListener("keydown", (event) => {
   }
 });
 document.addEventListener("click", (event) => {
-  const pressed = event.target instanceof Element ? event.target.closest("button") : null;
+  const pressed =
+    event.target instanceof Element ? event.target.closest<HTMLElement>("button, summary") : null;
   if (event.detail > 0) {
     pressed?.blur();
   }
@@ -2072,25 +754,10 @@ let rows: HTMLTableRowElement[] = [];
 let chosen = 0;
 let faced = "";
 const folded = new Set<string>();
-const title = el("h3", {}, "");
 const heading = el("span", {});
-const facts = el("table", { class: "facts" });
+const opened = new Set(keptOf(TOPICS_KEPT)?.split("|") ?? OPEN_FIRST);
+const dossier = createDossier(opened, () => keep(TOPICS_KEPT, [...opened].join("|")));
 const raw = el("pre", { class: "raw" });
-const told = (list: Fact[], live: ((now: Moment) => void)[]) => {
-  facts.replaceChildren(
-    ...list.map((fact) => {
-      if (typeof fact === "string") {
-        return el("tr", { class: "group" }, el("td", { colspan: "2" }, fact));
-      }
-      const [name, value] = fact;
-      const cell = el("td", {}, typeof value === "string" ? value : "");
-      if (typeof value !== "string") {
-        live.push((now) => write(cell, value(now)));
-      }
-      return el("tr", {}, el("td", {}, name), cell);
-    }),
-  );
-};
 const light = (place: number) => {
   chosen = place;
   rows.forEach((row, at) => {
@@ -2135,6 +802,10 @@ const reveal = (id: number) => {
   }
   enlist();
 };
+const present = (told: Dossier) => {
+  write(heading, `${told.name} · ${told.kind}`);
+  return dossier.show(told);
+};
 const show = (id: number) => {
   const body = system.bodies[id];
   if (body.name !== faced) {
@@ -2143,18 +814,12 @@ const show = (id: number) => {
   faced = body.name;
   light(placeOf(id));
   space.outline(id, []);
-  write(title, body.name);
-  write(heading, `${body.name} · ${classOf(body.physics)}`);
-  const live: ((now: Moment) => void)[] = [];
-  told(factsOf(body), live);
+  const tell = present(dossierOf(system, body, choice.run));
   refresh = () => {
     const heat = heatAt(system, id, tick);
     const lamps = lampsAt(system, id, tick).slice(0, LAMPS);
     const seen = lamps.map((lamp) => lamp.seen);
-    const now = { heat, lamps, shown: shownOf(body.physics, seen, heat) };
-    for (const each of live) {
-      each(now);
-    }
+    tell({ heat, lamps, shown: shownOf(body.physics, seen, heat) });
   };
   refresh();
   const hidden =
@@ -2173,16 +838,8 @@ const showGirdles = ({ body, girdles }: Listed) => {
     body.id,
     girdles.map((disk) => body.physics.disks.indexOf(disk)),
   );
-  const name = `${girdleName(girdles)} of ${body.name}`;
-  write(title, name);
-  write(heading, `${name} · ${girdleKind(girdles)}`);
   refresh = () => {};
-  told(
-    girdles.length === 1
-      ? girdleFacts(body, girdles[0])
-      : girdles.flatMap((disk) => [farOf(disk), ...girdleFacts(body, disk).slice(1)]),
-    [],
-  );
+  present(girdlesDossier(system, { body, girdles }));
   write(raw, JSON.stringify(girdles, null, 1));
 };
 const attend = ({ body, girdles }: Listed) => {
@@ -2204,7 +861,7 @@ const sheet = el(
   { class: "body" },
   summary,
   el("section", {}, el("div", { class: "headed" }, el("h3", {}, "Bodies"), belting), roster),
-  el("section", {}, title, facts),
+  dossier.root,
   el("details", {}, el("summary", {}, "Description as stored"), raw),
 );
 panel.append(handle, sheet);
@@ -2243,23 +900,19 @@ const enlist = () => {
   rows = entries.map((entry) => {
     const { body, girdles } = entry;
     const deep = depthOf(body) + (girdles.length === 0 ? 0 : 1);
-    const across = {
-      inner: girdles[0]?.inner ?? 0,
-      outer: Math.max(...girdles.map((disk) => disk.outer)),
-    };
     const cells =
       girdles.length === 0
         ? [
             body.name,
             classOf(body.physics),
-            massOf(body.physics.mass).split(" · ")[0],
+            massesOf(body.physics.mass)[0],
             `${figure(body.physics.heat)} K`,
           ]
         : [
             girdleName(girdles),
             girdleKind(girdles),
-            massOf(girdles.reduce((sum, disk) => sum + disk.mass, 0)).split(" · ")[0],
-            warmOf(body, across, "–"),
+            massesOf(weightOf(girdles))[0],
+            warmOf(system, body, reachOf(girdles)),
           ];
     const kind = girdles.length > 0 ? "girdle" : sunny(body) ? "sun" : "";
     const row = el(
