@@ -42,19 +42,20 @@ interface Curve {
   ice: number;
 }
 
-export const CURVES: Partial<Record<Gas, Curve>> = {
-  water: { weight: 18, triple: [273.16, 611.657], critical: [647.096, 22.064e6], ice: 22.43 },
-  methane: { weight: 16, triple: [90.6941, 11696], critical: [190.564, 4.5992e6], ice: 13 },
-  ammonia: { weight: 17, triple: [195.492, 6054.38], critical: [405.56, 1.13634e7], ice: 19.35 },
-  nitrogen: { weight: 28, triple: [63.151, 12519.8], critical: [126.192, 3.3958e6], ice: 13.31 },
-  oxygen: { weight: 32, triple: [54.3611, 146.28], critical: [154.581, 5.043e6], ice: 20.06 },
-  "carbon dioxide": {
-    weight: 44,
-    triple: [216.592, 517950],
-    critical: [304.1282, 7.3773e6],
-    ice: 14.59,
-  },
-};
+export const CURVES: Partial<Record<Gas, Curve>> & Record<"methane" | "ammonia" | "water", Curve> =
+  {
+    water: { weight: 18, triple: [273.16, 611.657], critical: [647.096, 22.064e6], ice: 22.43 },
+    methane: { weight: 16, triple: [90.6941, 11696], critical: [190.564, 4.5992e6], ice: 13 },
+    ammonia: { weight: 17, triple: [195.492, 6054.38], critical: [405.56, 1.13634e7], ice: 19.35 },
+    nitrogen: { weight: 28, triple: [63.151, 12519.8], critical: [126.192, 3.3958e6], ice: 13.31 },
+    oxygen: { weight: 32, triple: [54.3611, 146.28], critical: [154.581, 5.043e6], ice: 20.06 },
+    "carbon dioxide": {
+      weight: 44,
+      triple: [216.592, 517950],
+      critical: [304.1282, 7.3773e6],
+      ice: 14.59,
+    },
+  };
 
 const LIGHT: Partial<Record<Gas, number>> = { hydrogen: 2, helium: 4 };
 

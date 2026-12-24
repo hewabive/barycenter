@@ -1,6 +1,6 @@
 # Bodies wrapped in gas
 
-Code: `packages/nature/src/physics.ts` (`innerHeat`, `formedLight`, `gasAlbedo`, `tracesOf`, `RAINY_PACE`), `interior.ts` (`wrapped`, `bodyOf`, `gaseous`, `stirredBy`, `METAL_FROM`, `STIR`), `lots.ts` (`agingOf`).
+Code: `packages/nature/src/physics.ts` (`innerHeat`, `formedLight`, `gasAlbedo`, `tracesOf`, `saltedShare`, `cloudsOf`, `RAINY_PACE`), `interior.ts` (`wrapped`, `bodyOf`, `gaseous`, `stirredBy`, `METAL_FROM`, `STIR`), `lots.ts` (`agingOf`).
 Tests: `packages/nature/test/interior.test.ts`, `moons.test.ts`, `drawn.test.ts`, `orders.test.ts`.
 
 ## Heat
@@ -33,7 +33,11 @@ Tests: `packages/nature/test/interior.test.ts`, `moons.test.ts`, `drawn.test.ts`
 
 ## Upper air
 
-- The upper air of a body wrapped in gas is hydrogen and helium with methane, ammonia and water, 2.4 times as rich in them as the Sun at a Jupiter and changing with the mass to the power −1.11, as the fit of Welbanks and others (2019) to the methane of the giants of the Sun gives, so a Saturn is 9 and a Neptune 60 times as rich, and never more than 200 times, so that hydrogen and helium stay most of it (chosen for play). Each is capped by its vapor pressure at the temperature of the cloud tops. The gas that is capped is the one its clouds are made of.
+- The upper air of a body wrapped in gas is hydrogen and helium with methane, ammonia, hydrogen sulfide and water. Of all but ammonia it has 2.4 times what the Sun has at a Jupiter, changing with the mass to the power −1.11, as Welbanks and others (2019) fit the methane of the giants of the Sun, so a Saturn is 9 and a Neptune 60 times as rich, and never more than 200 times, so hydrogen and helium stay most of it (chosen for play). The Sun was born with the sulfur of Asplund and others (2009), as de Pater and others (2019) give it.
+- Ammonia stays at 2.4 times the Sun, 336 millionths, where the rest is richer. That fits three planets, none of them under 14 Earths, and is no law: deep down Jupiter has 407 (de Pater and others 2019), Uranus 170 (Molter and others 2021), Neptune 470 (Tollefson and others 2021). It does not tell Uranus from Neptune, nor why nitrogen stays behind: ices may have caught ammonia while most nitrogen stayed a gas (Molter and others 2021). Of Saturn none was read.
+- Of hydrogen sulfide the same works find 80, 870 and 1300 millionths, where the model has 60, 1840 and 1530 (computed here).
+- Ammonia and hydrogen sulfide bind one to one into a salt until their pressures multiply to 10^(14.82 − 4705/T) square atmospheres (`SALT_VAPOR`; Atreya and Wong 2005, their equation 3). Over the cloud of that salt only what one has beyond the other is left: ammonia over 67 Earths, hydrogen sulfide under (computed here). Ammonia dissolved in water is left out.
+- Each is capped by its vapor pressure at the temperature of the cloud tops and one atmosphere, hydrogen sulfide by e^(12.98 − 2707/T) bar (`SULFIDE_VAPOR`; Fray and Schmitt 2009, their table 5). The highest cloud names the body's clouds (`cloudsOf`).
 
 ## Known wrong
 

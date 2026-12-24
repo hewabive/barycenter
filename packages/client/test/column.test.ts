@@ -1,19 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Physics } from "@barycenter/nature";
+import { EARTH_MASS, type Physics } from "@barycenter/nature";
 import { vaporOver } from "../src/clouds.ts";
-import { columnOf, type Given, sentOf } from "../src/column.ts";
+import { columnOf, type Deck, type Given, sentOf } from "../src/column.ts";
 import { onScreen, shone } from "../src/spectra.ts";
 
 const BAR = 1e5;
 const JUPITER = { mass: 1.898e27, radius: 6.99e7 };
 const SATURN = { mass: 5.683e26, radius: 5.82e7 };
+const URANUS = { mass: 8.681e25, radius: 2.54e7 };
 const NEPTUNE = { mass: 1.024e26, radius: 2.46e7 };
 
 const bodyOf = (heat: number, { mass, radius } = JUPITER) => ({ mass, radius, heat }) as Physics;
 
-const warmed = (heat: number, skin: number) => (pressure: number) =>
-  Math.max(0.84 * heat, skin * (pressure / BAR) ** (2 / 7));
+const warmed =
+  (heat: number, skin: number, power = 2 / 7) =>
+  (pressure: number) =>
+    Math.max(0.84 * heat, skin * (pressure / BAR) ** power);
 
 const sunny = (rich: number) => ({
   methane: 5e-4 * rich,
@@ -82,9 +85,25 @@ test(
 test(
   "the ball of Saturn sends back each color of the light measured within a fifth",
   {
-    todo: "it sends 0.94 of the red, 1.34 of the green and 1.93 of the blue, as no veil over its clouds takes light in: issue #578, client.md",
+    todo: "it sends 0.89 of the red, 1.31 of the green and 1.93 of the blue, as no veil over its clouds takes light in: issue #578, client.md",
   },
   () => nearMeasured(bodyOf(93.5, SATURN), 126, [0.631, 0.505, 0.365]),
+);
+
+test(
+  "the ball of Uranus sends back each color of the light measured within a fifth",
+  {
+    todo: "it sends 1.3 of the red and 1.2 of the green and the blue, as its cloud of hydrogen sulfide is deep and white and no haze takes light in: issue #577, client.md",
+  },
+  () => nearMeasured(bodyOf(58, URANUS), 78, [0.31, 0.491, 0.569]),
+);
+
+test(
+  "the ball of Neptune sends back each color of the light measured within a fifth",
+  {
+    todo: "it sends 1.7 of the red, 1.4 of the green and 1.2 of the blue, as its cloud of hydrogen sulfide is deep and white and no haze takes light in: issue #577, client.md",
+  },
+  () => nearMeasured(bodyOf(60.7, NEPTUNE), 81.4, [0.265, 0.445, 0.563]),
 );
 
 test("methane takes the red out of clear gas", () => {
@@ -107,6 +126,49 @@ test("vapor too heavy to rise makes no deck but whitens where a storm lifts it",
   assert.deepEqual(sentOf(heavy, 1), sentOf(heavy, 0));
   const [red] = onScreen(sentOf(heavy, 1, 0.5));
   assert.ok(red > 0.9 && red > 2 * onScreen(sentOf(heavy, 1))[0], `${red}`);
+});
+
+test("the clouds of sulfur stand near where they are put under the giants of the Sun", () => {
+  const giants: [string, typeof JUPITER, number, number, number, Deck["gas"], number][] = [
+    ["Jupiter", JUPITER, 124, 165, 0.31, "salt", 2.5],
+    ["Jupiter", JUPITER, 124, 165, 0.31, "ammonia", 0.75],
+    ["Uranus", URANUS, 59, 76, 0.34, "salt", 35],
+    ["Neptune", NEPTUNE, 59, 72, 0.34, "salt", 50],
+    ["Neptune", NEPTUNE, 59, 72, 0.34, "sulfide", 10],
+  ];
+  for (const [name, size, heat, skin, power, gas, bars] of giants) {
+    const { decks } = columnOf(bodyOf(heat, size), { heatAt: warmed(heat, skin, power) });
+    const base = (decks.find((deck) => deck.gas === gas)?.base ?? 0) / BAR;
+    assert.ok(Math.abs(base / bars - 1) < 0.2, `${name}: ${gas} from ${base} bar`);
+  }
+});
+
+const giantAt = (heat: number, earths: number) => {
+  const radius = NEPTUNE.radius * (earths / 17.1) ** 0.523;
+  const given = { heatAt: warmed(heat, 1.4 * heat) };
+  const column = columnOf(bodyOf(heat, { mass: earths * EARTH_MASS, radius }), given);
+  const held = column.decks.some(({ gas, stalled }) => gas === "methane" && stalled);
+  return { earths, sent: onScreen(sentOf(column, 1)), held };
+};
+
+type Colored = ReturnType<typeof giantAt>;
+
+const apart = (one: Colored, other: Colored) =>
+  Math.max(...one.sent.map((share, at) => Math.abs(share - other.sent[at])));
+
+test("no step stands in the color of cold giants from 14 to 95 Earths but where methane is held", () => {
+  for (const heat of [60, 80, 95, 125, 150]) {
+    const walk = Array.from({ length: 97 }, (_, at) => giantAt(heat, 14 * (95 / 14) ** (at / 96)));
+    for (const [at, next] of walk.slice(1).entries()) {
+      let [low, high] = [walk[at], next];
+      for (let turn = 0; turn < 7 && apart(low, high) > 0.01; turn++) {
+        const middle = giantAt(heat, Math.sqrt(low.earths * high.earths));
+        [low, high] = apart(low, middle) > apart(middle, high) ? [low, middle] : [middle, high];
+      }
+      const label = `${heat} K, ${low.earths} to ${high.earths} Earths: ${apart(low, high)}`;
+      assert.ok(apart(low, high) <= 0.01 || low.held !== high.held, label);
+    }
+  }
 });
 
 const over = (sent: number[], from: number, to: number) => {

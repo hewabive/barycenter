@@ -1,4 +1,12 @@
-import { type Gas, gravityOf, interiorOf, type Physics, tracesOf } from "@barycenter/nature";
+import {
+  gravityOf,
+  interiorOf,
+  type Physics,
+  saltedShare,
+  sulfideVapor,
+  type Trace,
+  tracesOf,
+} from "@barycenter/nature";
 import { COLD_TRAP, CURVES, vaporOver } from "./clouds.ts";
 import { BOLTZMANN, GAS_WEIGHT, type Layer, MOLE, sentBy, takenBy } from "./spectra.ts";
 
@@ -12,11 +20,24 @@ const RAIN = 3;
 const SPREAD = 2;
 const MIXING_LEAST = 10;
 const REACH_LEAST = 0.1;
-const DECKS: [gas: Gas, solid: number][] = [
-  ["methane", 520],
-  ["ammonia", 840],
-  ["water", 930],
-];
+type Ice = Trace | "salt";
+interface Making {
+  gas: Ice | Mineral;
+  solid: number;
+  weight: number;
+  share: number;
+  full: number[];
+  latent: number;
+}
+const SOLIDS: Record<Ice, number> = {
+  methane: 520,
+  sulfide: 944,
+  ammonia: 840,
+  salt: 1170,
+  water: 930,
+};
+const SULFIDE = { weight: 34, latent: 2707 * GAS_CONSTANT };
+const SALT = { weight: 51, latent: 10834 * GAS_CONSTANT };
 const HYDROGEN_WIDE = 2.827e-10;
 const HYDROGEN_WELL = 59.7;
 
@@ -75,7 +96,7 @@ function dropOf(
 }
 
 export interface Deck {
-  gas: Gas | Mineral;
+  gas: Making["gas"];
   base: number;
   mass: number;
   drop: number;
@@ -89,29 +110,36 @@ interface Level {
   mass: number;
 }
 
-interface Making {
-  gas: Deck["gas"];
-  solid: number;
-  weight: number;
-  share: number;
-  full: number[];
-  latent: number;
-}
-
-function makingsOf(layers: Level[], shares: Partial<Record<Gas, number>>, rich: number): Making[] {
-  const ices = DECKS.flatMap(([gas, solid]) => {
-    const curve = CURVES[gas];
-    return curve === undefined
-      ? []
-      : {
-          gas,
-          solid,
-          weight: curve.weight,
-          share: shares[gas] ?? 0,
-          full: layers.map(({ pressure, heat }) => vaporOver(gas, heat) / pressure),
-          latent: curve.ice * GAS_CONSTANT * curve.triple[0],
-        };
-  });
+function makingsOf(layers: Level[], shares: Record<Trace, number>, rich: number): Making[] {
+  const { ammonia, sulfide } = shares;
+  const pairs = Math.min(ammonia, sulfide);
+  const iceOf = (gas: "methane" | "ammonia" | "water", share: number): Making => {
+    const { weight, ice, triple } = CURVES[gas];
+    const full = layers.map(({ pressure, heat }) => vaporOver(gas, heat) / pressure);
+    return { gas, solid: SOLIDS[gas], weight, share, full, latent: ice * GAS_CONSTANT * triple[0] };
+  };
+  const ices: Making[] = [
+    iceOf("methane", shares.methane),
+    {
+      ...SULFIDE,
+      gas: "sulfide",
+      solid: SOLIDS.sulfide,
+      share: sulfide - pairs,
+      full: layers.map(({ pressure, heat }) => sulfideVapor(heat) / pressure),
+    },
+    iceOf("ammonia", ammonia - pairs),
+    {
+      ...SALT,
+      gas: "salt",
+      solid: SOLIDS.salt,
+      share: pairs,
+      full: layers.map(({ pressure, heat }) => {
+        const salted = saltedShare(ammonia, sulfide, heat, pressure);
+        return salted > 0 ? pairs - salted : Number.POSITIVE_INFINITY;
+      }),
+    },
+    iceOf("water", shares.water),
+  ];
   const minerals = (Object.keys(MINERALS) as Mineral[]).map((gas) => {
     const { share, weight, solid, held } = MINERALS[gas];
     const [high, steep, metals] = held;
@@ -132,21 +160,22 @@ export interface Column {
 }
 
 export interface Given {
-  shares?: Partial<Record<Gas, number>>;
+  shares?: Partial<Record<Trace, number>>;
   heatAt?: (pressure: number) => number;
   rain?: number;
 }
 
 export function columnOf(
   physics: Physics,
-  { shares = tracesOf(physics.mass), heatAt, rain = RAIN }: Given = {},
+  { shares: given = tracesOf(physics.mass), heatAt, rain = RAIN }: Given = {},
 ): Column {
   const gravity = gravityOf(physics.mass, physics.radius);
   const ground = heatAt === undefined ? (interiorOf(physics)?.skin ?? physics.heat) : 0;
   const trap = COLD_TRAP * physics.heat;
   const warm = heatAt ?? ((pressure) => Math.max(trap, ground * (pressure / BAR) ** LAPSE));
   const deep = LIT * gravity;
-  const rich = (shares.water ?? 0) / SUN_WATER;
+  const shares = { methane: 0, ammonia: 0, sulfide: 0, water: 0, ...given };
+  const rich = shares.water / SUN_WATER;
   const pressures = Array.from(
     { length: LEVELS + 1 },
     (_, at) => deep * (TOP / deep) ** (at / LEVELS),
@@ -211,6 +240,14 @@ export function columnOf(
     decks.push({ gas, base: layers[base].pressure, mass, drop, stalled, parts });
   }
   const metal = (gas: Mineral, at: number) => (vapors[gas][at] > LEAST_METAL ? vapors[gas][at] : 0);
+  const loads: [vapor: number[], weight: number][] = [
+    [vapors.methane, CURVES.methane.weight],
+    [vapors.sulfide, SULFIDE.weight],
+    [vapors.ammonia, CURVES.ammonia.weight],
+    [vapors.salt, SULFIDE.weight],
+    [vapors.salt, CURVES.ammonia.weight],
+    [vapors.water, CURVES.water.weight],
+  ];
   const mixes = layers.map((_, at) => ({
     methane: vapors.methane[at],
     water: vapors.water[at],
@@ -218,9 +255,8 @@ export function columnOf(
     potassium: metal("potassium", at),
   }));
   const taken = layers.map(({ mass, heat, pressure }, at) => {
-    const heavy = DECKS.reduce(
-      (sum, [gas]) =>
-        sum + vapors[gas][at] * ((1e-3 * (CURVES[gas]?.weight ?? 0)) / GAS_WEIGHT - 1),
+    const heavy = loads.reduce(
+      (sum, [vapor, weight]) => sum + vapor[at] * ((1e-3 * weight) / GAS_WEIGHT - 1),
       1,
     );
     return takenBy(mixes[at], mass / heavy, heat, pressure);

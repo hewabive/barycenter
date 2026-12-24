@@ -433,11 +433,16 @@ const OXYGEN_TAKEN = [0.34e-6, 1.4e-6, 0.456, 3.6, 1.4];
 export const EARTH_OXYGEN = 21230;
 export const BAR = 1e5;
 
-const SUN_TRACES: Partial<Record<Gas, number>> = {
+export type Trace = "methane" | "ammonia" | "sulfide" | "water";
+
+const SUN_TRACES: Record<Trace, number> = {
   methane: 5e-4,
   ammonia: 1.4e-4,
+  sulfide: 2.5e-5,
   water: 1e-3,
 };
+const SULFIDE_VAPOR = [12.98, 2707];
+const SALT_VAPOR = [14.82, 4705];
 
 export interface Climate {
   air: number;
@@ -2973,9 +2978,32 @@ function reckonedClimate(given: Volatiles): Climate {
   };
 }
 
-export function tracesOf(mass: number): Partial<Record<Gas, number>> {
+export function tracesOf(mass: number): Record<Trace, number> {
   const rich = Math.min(RICH_MOST, RICH_JUPITER * Real.pow(mass / JUPITER_MASS, RICH_POWER));
-  return Object.fromEntries(Object.entries(SUN_TRACES).map(([gas, share]) => [gas, share * rich]));
+  return {
+    methane: SUN_TRACES.methane * rich,
+    ammonia: SUN_TRACES.ammonia * Math.min(RICH_JUPITER, rich),
+    sulfide: SUN_TRACES.sulfide * rich,
+    water: SUN_TRACES.water * rich,
+  };
+}
+
+export function sulfideVapor(heat: number): number {
+  const [most, steep] = SULFIDE_VAPOR;
+  return BAR * Real.exp(most - steep / heat);
+}
+
+export function saltedShare(
+  ammonia: number,
+  sulfide: number,
+  heat: number,
+  pressure: number,
+): number {
+  const [most, steep] = SALT_VAPOR;
+  const free = Real.pow(EARTH_AIR / pressure, 2) * Real.pow(10, most - steep / heat);
+  const over = Math.abs(ammonia - sulfide);
+  const left = (2 * free) / (over + Math.sqrt(over * over + 4 * free));
+  return Math.max(0, Math.min(ammonia, sulfide) - left);
 }
 
 export function gasAlbedo(mass: number): number {
@@ -2990,7 +3018,9 @@ export function envelopeOf(mass: number, glow: number, distance: number, inner: 
     Real.pow(balanceHeat(glow, distance, gasAlbedo(mass)), 4) + Real.pow(inner, 4),
     0.25,
   );
-  const traces = tracesOf(mass);
+  const { sulfide, ...deep } = tracesOf(mass);
+  const salted = saltedShare(deep.ammonia, sulfide, heat, EARTH_AIR);
+  const traces: Partial<Record<Gas, number>> = { ...deep, ammonia: deep.ammonia - salted };
   const broken: Partial<Record<Gas, number>> = {
     methane: smooth(900, 1300, heat),
     ammonia: smooth(500, 800, heat),
@@ -3013,11 +3043,19 @@ export function cloudsOf(physics: Physics): string {
   if (!wrapped(physics) || physics.mass >= STAR_LEAST) {
     return openOf(physics) > 0 ? "water" : "none";
   }
-  const traces = tracesOf(physics.mass);
-  const decks: Gas[] = ["methane", "ammonia", "water"];
-  const deck = decks.find((gas) => (traces[gas] ?? 0) > vaporOf(gas, physics.heat) / EARTH_AIR);
-  const dusty = physics.heat > DUST_HEAT[0] && physics.heat < DUST_HEAT[1];
-  return deck ?? (dusty ? "rock and iron" : "none");
+  const { heat, mass } = physics;
+  const { methane, ammonia, sulfide, water } = tracesOf(mass);
+  const salted = saltedShare(ammonia, sulfide, heat, EARTH_AIR);
+  const decks: [name: string, share: number, held: number][] = [
+    ["methane", methane, vaporOf("methane", heat)],
+    ["hydrogen sulfide", sulfide - salted, sulfideVapor(heat)],
+    ["ammonia", ammonia - salted, vaporOf("ammonia", heat)],
+    ["ammonium hydrosulfide", salted, 0],
+    ["water", water, vaporOf("water", heat)],
+  ];
+  const deck = decks.find(([, share, held]) => share > held / EARTH_AIR);
+  const dusty = heat > DUST_HEAT[0] && heat < DUST_HEAT[1];
+  return deck?.[0] ?? (dusty ? "rock and iron" : "none");
 }
 
 export function roughOf(physics: Physics): number {

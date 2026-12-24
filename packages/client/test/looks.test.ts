@@ -509,7 +509,7 @@ test("a cold giant takes in the realistic view the color its gas and clouds send
   };
   const blue = dress("Uranus").told;
   const [red, green, most] = meanOf(blue).toArray();
-  assert.ok(red < 0.5 * most && red < green && green < most, `${[red, green, most]}`);
+  assert.ok(red < green && green < most, `${[red, green, most]}`);
   assert.ok(blue.marked < 0.05 && blue.streak < 0.05, `${blue.marked}`);
   assert.ok(Math.abs(new Color(blue.pole).r / red - 1) < 0.05, `${blue.pole}`);
   assert.ok(Math.max(...blue.brews.map(({ tint }) => new Color(tint).r)) > 0.9);

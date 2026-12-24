@@ -15,6 +15,9 @@ import {
 } from "../src/interior.ts";
 import { bornMarks } from "../src/kindling.ts";
 import {
+  BAR,
+  cloudsOf,
+  EARTH_AIR,
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
@@ -22,8 +25,10 @@ import {
   RADIATION,
   SUN_MASS,
   SUN_RADIUS,
+  saltedShare,
   starborn,
   starHeat,
+  tracesOf,
   youngRadius,
 } from "../src/physics.ts";
 import { coverOf, pressOn, rockBedOf } from "../src/pour.ts";
@@ -535,6 +540,60 @@ test("a steam world read just after the last step of its past cools with its whi
       assert.ok(before > read && read > after, `${before} ${read} ${after}`);
     });
   }
+});
+
+test("giants hold the ammonia and the hydrogen sulfide measured under their clouds within 2.2 times", () => {
+  const measured: [name: string, earths: number, ammonia: number, sulfide: number][] = [
+    ["Jupiter", 317.8, 4.07e-4, 8e-5],
+    ["Uranus", 14.54, 1.7e-4, 8.7e-4],
+    ["Neptune", 17.15, 4.7e-4, 1.3e-3],
+  ];
+  for (const [name, earths, ammonia, sulfide] of measured) {
+    const made = tracesOf(earths * EARTH_MASS);
+    for (const share of [made.ammonia / ammonia, made.sulfide / sulfide]) {
+      assert.ok(share > 1 / 2.2 && share < 2.2, `${name}: ${share} of what is measured`);
+    }
+  }
+});
+
+test("ammonia and hydrogen sulfide bind one to one until their vapors press as their salt lets them", () => {
+  const pressing = (heat: number) => 10 ** (14.82 - 4705 / heat);
+  for (const [ammonia, sulfide] of [
+    [3e-4, 6e-5],
+    [3e-4, 3e-4],
+    [3e-4, 1.5e-3],
+  ]) {
+    const least = Math.min(ammonia, sulfide);
+    for (const [heat, bars] of [
+      [140, 1],
+      [200, 3],
+      [230, 20],
+      [260, 40],
+    ]) {
+      const bound = saltedShare(ammonia, sulfide, heat, bars * BAR);
+      const press = (ammonia - bound) * (sulfide - bound) * ((bars * BAR) / EARTH_AIR) ** 2;
+      const label = `${ammonia} and ${sulfide} at ${heat} K and ${bars} bar: ${bound}`;
+      assert.ok(bound >= 0 && bound <= least, label);
+      assert.ok(bound === 0 ? press <= pressing(heat) : press < 1.001 * pressing(heat), label);
+    }
+    assert.ok(saltedShare(ammonia, sulfide, 140, BAR) > 0.999 * least);
+    assert.equal(saltedShare(ammonia, sulfide, 400, BAR), 0);
+  }
+});
+
+test("a giant names the cloud that stands highest, of methane, sulfide, ammonia, their salt or water", () => {
+  const { bodies } = laidRun(RUNS.R0, SOLAR_NOW, 1);
+  const named = (name: "Jupiter" | "Uranus", heat: number) => {
+    const physics = bodies[name];
+    return physics && cloudsOf({ ...physics, heat });
+  };
+  assert.equal(named("Uranus", 58), "methane");
+  assert.equal(named("Uranus", 100), "hydrogen sulfide");
+  assert.equal(named("Uranus", 150), "ammonium hydrosulfide");
+  assert.equal(named("Jupiter", 124), "ammonia");
+  assert.equal(named("Jupiter", 180), "ammonium hydrosulfide");
+  assert.equal(named("Jupiter", 250), "water");
+  assert.equal(named("Jupiter", 600), "none");
 });
 
 const COOLING_READS = [1e-9, 2e-7].map((offset) => offset * GIGAYEAR);
