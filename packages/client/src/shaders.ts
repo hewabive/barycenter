@@ -1427,7 +1427,8 @@ const SOLID_LENT = `
     veiled += decked * reachedOf(oversOne, downward);
     wisped += decked * reachedOf(oversTwo, downward);
 #else
-    aired += shines[lamp] * (${real(FOG_LIGHT)} * there * open) * lentTo(seen, dot(lofty, suns[lamp]), thin, dip);
+    aired += shines[lamp] * (${real(FOG_LIGHT)} * there * open) * crossed
+      * lentTo(seen, dot(lofty, suns[lamp]), thin, dip);
 #endif`;
 
 const SOLID_AIR = `
@@ -1438,7 +1439,10 @@ const SOLID_AIR = `
   float stand = sqrt(1.0 + 2.0 * steep * away + away * away);
   float above = exp(-min((stand - 1.0) / thin, ${real(ALOFT_MOST)}));
   float slant = max(levelAlong(steep, thin) - above * levelAlong((steep + away) / stand, thin), 0.0);
-  vec3 seen = veil / (1.0 + veil * slant);
+  float deep = steep / sqrt(2.0 * thin);
+  float rimward = groundless * (1.0 - above) * (1.0 - smoothstep(${real(RIM_SUM[0])}, ${real(RIM_SUM[1])}, deep));
+  vec3 passed = 2.0 * levelAlong(0.0, thin) * aloft;
+  vec3 seen = mix(veil / (1.0 + veil * slant), aloft / (1.0 + aloft * slant), rimward);
   float loft = thin * log(max(aloft.g / max(seen.g, 1e-9), 1.0));
   float nearer = sqrt(steep * steep + loft * (2.0 + loft)) - steep;
   vec3 lofty = normalize(round + eye * min(nearer, away));
@@ -1448,11 +1452,10 @@ const SOLID_AIR = `
   vec3 held = heldIn(fog, veil);
   float slanted = max(slant, 1e-4);
   float curl = bentOf(slanted, thin);
-  float deep = steep / sqrt(2.0 * thin);
-  vec3 passed = 2.0 * levelAlong(0.0, thin) * aloft;
-  float rimward = groundless * (1.0 - above) * (1.0 - smoothstep(${real(RIM_SUM[0])}, ${real(RIM_SUM[1])}, deep));
   vec3 wisped = vec3(0.0);
   vec3 struck = vec3(1.0);
+#else
+  vec3 crossed = 1.0 - rimward * exp(-passed * exp(min(deep * deep, ${real(ALOFT_MOST)})));
 #endif`;
 
 const SKY_SIDE = [0.14, 0.3];
