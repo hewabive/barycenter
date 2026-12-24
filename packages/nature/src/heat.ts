@@ -1,3 +1,4 @@
+import { trim } from "./digits.ts";
 import {
   curveAt,
   denseAt,
@@ -1433,7 +1434,7 @@ function cooked(
     } = cast;
     if (!walking || surface.since !== since) {
       since = surface.since;
-      damp = surface.held;
+      damp = walking && trim(damp) === surface.held ? damp : surface.held;
       dampThen = damp;
       waterThen = surface.water;
     }

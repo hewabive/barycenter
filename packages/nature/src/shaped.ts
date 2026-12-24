@@ -296,6 +296,7 @@ type WaterEvent = "kept" | "melt" | "loss" | "freeze" | "thaw" | "leaving";
 interface Drove {
   time: number;
   degassed: number;
+  held: number;
   flows: Flows;
 }
 
@@ -520,7 +521,7 @@ interface Drive {
   ground: Ground;
 }
 
-type Driving = Drive & { flows: Flows; mantle: number };
+type Driving = Drive & { flows: Flows; mantle: number; held: number };
 
 interface Makeup {
   mass: number;
@@ -2928,16 +2929,17 @@ export function shaped(
     return {
       ...plated,
       degassed: drove.degassed + share * (now.degassed - drove.degassed),
+      held: drove.held + share * (now.held - drove.held),
       flows: flowsBetween(drove.flows, now.flows, share),
     };
   };
-  const walkOne = (time: number, held: number, drive: Driving): Then => {
+  const walkOne = (time: number, drive: Driving): Then => {
     books.degassing = drive.degassed;
-    walkTo(time, held, drive.flows, drive.rise, drive.beneath ?? undefined);
+    walkTo(time, drive.held, drive.flows, drive.rise, drive.beneath ?? undefined);
     return walk.nodes[walk.nodes.length - 1];
   };
-  const triedAt = (time: number, held: number, drive: Driving): Taken => {
-    const node = walkOne(time, held, drive);
+  const triedAt = (time: number, drive: Driving): Taken => {
+    const node = walkOne(time, drive);
     return { node, drive, ...stepOf(node, drive) };
   };
   const committed = ({ node, at, read, drive }: Taken) => {
@@ -2948,7 +2950,7 @@ export function shaped(
     books.laidHeat = read.zoned.climate.heat;
     books.laidSteam = steamIn(read.zoned.climate);
     walk.ahead();
-    drove = { time: node.time, degassed: drive.degassed, flows: drive.flows };
+    drove = { time: node.time, degassed: drive.degassed, held: drive.held, flows: drive.flows };
     regimeNow = regimeOf({ node, at, read });
   };
   const locate = (
@@ -2956,7 +2958,6 @@ export function shaped(
     start: number,
     until: number,
     floor: number,
-    held: number,
     aimed: number,
     now: Driving,
     met: Taken,
@@ -2974,7 +2975,7 @@ export function shaped(
     const takenAt = (time: number) => {
       walk.back(mark);
       walk.times.splice(walk.nodes.length, 0, time);
-      const taken = triedAt(time, held, driveAt(time, aimed, now));
+      const taken = triedAt(time, driveAt(time, aimed, now));
       left.set(time, leftOf(taken));
       tries.set(time, taken);
       return taken;
@@ -3005,7 +3006,6 @@ export function shaped(
   };
   const advance = (
     target: number,
-    held: number,
     aimed: number,
     now: Driving,
     ends: "kept" | "tried" | null,
@@ -3019,7 +3019,7 @@ export function shaped(
       const start = walk.nodes[walk.nodes.length - 1]?.time;
       const drive = driveAt(time, aimed, now);
       const mark = walk.mark();
-      const node = walkOne(time, held, drive);
+      const node = walkOne(time, drive);
       const ending = ends !== null && time === aimed;
       cutOpen = cutOpen !== null && time < cutOpen ? cutOpen : null;
       if (
@@ -3053,7 +3053,7 @@ export function shaped(
           );
           const floor: number =
             floored?.end === end ? floored.floor : eventFloor(end - start, detail);
-          const { events, first } = locate(mark, start, time, floor, held, aimed, now, tried, end);
+          const { events, first } = locate(mark, start, time, floor, aimed, now, tried, end);
           if (events.length > 0) {
             solved = first;
             floored = { end, floor };
@@ -3064,7 +3064,7 @@ export function shaped(
             walk.times.splice(walk.nodes.length, 0, ...events);
             continue;
           }
-          tried = { ...tried, node: walkOne(time, held, drive) };
+          tried = { ...tried, node: walkOne(time, drive) };
         }
       }
       if (ending && ends === "kept") {
@@ -3102,9 +3102,9 @@ export function shaped(
     const near = Math.min(cut ? reached : beside, cutOpen ?? Number.POSITIVE_INFINITY);
     const target = Math.max(Math.min(near, lived), walk.times[0]);
     const aimed = ends === null ? (walk.times.findLast((each) => each <= target) ?? target) : age;
-    const now = { degassed, flows, rise, power, beneath, ground, mantle: beneath.rock };
+    const now = { degassed, held, flows, rise, power, beneath, ground, mantle: beneath.rock };
     cutBehind = null;
-    advance(ends === null ? target : age, held, aimed, now, ends);
+    advance(ends === null ? target : age, aimed, now, ends);
     return books.surfaces[books.surfaces.length - 1];
   };
   const mantleHere = (): Mantle | null => {
@@ -3240,10 +3240,10 @@ export function shaped(
       ? null
       : advance(
           site.star.age,
-          marched.held,
           site.star.age,
           {
             ...driveOf(marched.degassed, power, under),
+            held: marched.held,
             flows: marched.flows,
             mantle: marched.mantle ?? 0,
           },

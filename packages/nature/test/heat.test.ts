@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EARTH_OCEAN } from "../src/carbon.ts";
+import { trim } from "../src/digits.ts";
 import {
   aheadOf,
   crustHeldOf,
@@ -812,7 +813,7 @@ test("the heat each step of the past of a given cold world was reckoned with is 
   }
 });
 
-function cooledEarth() {
+function cooledEarth(kept = (rock: number) => rock) {
   const ocean = 1.4e21;
   const total = 1.81 * ocean;
   const ice = total / EARTH_MASS;
@@ -839,7 +840,7 @@ function cooledEarth() {
       sea: true,
       air: 1e5,
       water: total - rock,
-      held: rock,
+      held: kept(rock),
       ...even(288, sea),
     });
     return surfaces[surfaces.length - 1];
@@ -871,6 +872,11 @@ test("a cooling mantle takes back half an ocean and lets the continents out of t
   assert.ok(between(1 - coverOf(now, EARTH_MASS, wet.radius, EARTH_BED), 0.25, 0.33), "land now");
   assert.ok(between(riseOf(1623 + 285, true), 1450, 1850), `${riseOf(1908, true)} m`);
   assert.equal(riseOf(1908, false), 0);
+});
+
+test("a rock under a surface that keeps five digits of its water holds as much as under one that keeps it whole", () => {
+  const [whole, rounded] = [cooledEarth(), cooledEarth(trim)].map(({ warmth }) => warmth.held);
+  assert.ok(Math.abs(rounded / whole - 1) < 1e-9, `${rounded} and ${whole} kg`);
 });
 
 test("an Earth keeps no more land than Flament and others find with the relief and ocean of today, 0.059 3.0 billion years ago and 0.085 at 2.0", {
