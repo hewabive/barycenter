@@ -31,23 +31,13 @@ test("a coat of dust that hides rock takes the oxygen of its iron, 17 to 20 perc
   assert.ok(COAT_OXYGEN > ofOxide(0.17) && COAT_OXYGEN < ofOxide(0.2), `${COAT_OXYGEN}`);
 });
 
-const BARED = {
-  met: (air: number) => air === 0,
-  why: "light takes the gas its rock gives after that light has sunk under the start of the flow, in the same step, so this Mars ends bare: issue #548, air-escape.md",
-};
-const GRAY = new Map([
-  ["R1 at detail 1", BARED],
-  ["R1 at detail 2", BARED],
-]);
-
 test("Mars is rusted in every run and at every detail", async (t) => {
   for (const run of COUNTED) {
     for (const detail of [1, 2, 4]) {
       const label = `${run} at detail ${detail}`;
       const mars = bodyOf("Mars", run, detail);
-      const gray = GRAY.get(label);
-      assert.ok(gray === undefined ? mars.air > 0 : gray.met(mars.air), `${label}: ${mars.air}`);
-      await t.test(label, { todo: gray?.why ?? false }, () => {
+      assert.ok(mars.air > 0, `${label}: ${mars.air}`);
+      await t.test(label, () => {
         const rust = rustOf(mars);
         assert.ok(rust > 0.99, `${rust}`);
       });

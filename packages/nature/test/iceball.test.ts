@@ -522,6 +522,7 @@ const cagedOf = (stores: { phase: string; column: number }[] | undefined) =>
   stores?.find(({ phase }) => phase === "clathrate")?.column ?? 0;
 
 interface Kept {
+  since: number;
   left: number;
   caged: number;
 }
@@ -545,25 +546,24 @@ const keptOver = (light: number, detail: number): Kept[] => {
   });
   const past = vent?.past ?? [];
   assert.ok(past.at(-1)?.through === true, `${said}: not frozen through`);
-  const kept = past.map(({ left = 1, stores }) => ({ left, caged: cagedOf(stores) }));
+  const kept = past.map(({ since, left = 1, stores }) => ({ since, left, caged: cagedOf(stores) }));
   keptWorlds.set(said, kept);
   return kept;
 };
 
-const keptAt = (light: number, detail: number): number => keptOver(light, detail).at(-1)?.left ?? 1;
+const keptAt = (light: number, detail: number, time = Number.POSITIVE_INFINITY): number =>
+  keptOver(light, detail).findLast(({ since }) => since <= time)?.left ?? 1;
 
-const LIT_TOO_LONG =
-  "0.425 against 0.509: hard light sinks under the start of the flow inside the step from 0.56 to 0.75 billion years, which takes the gas given after that moment too, so the sea is laid at 0.87 billion years for 0.70; at light 0.26 it is laid as late, at 0.84 for 0.77, and holds 0.311 against 0.438 at one billion years, but the two shares cross just before the age asked here: issue #548, air-escape.md";
-const KEPT_APART = new Map([["light 0.23 at detail 1", LIT_TOO_LONG]]);
-
-test("a sea frozen through keeps a share of its ice that does not hang on the step", async (t) => {
+test("a sea frozen through keeps a share of its ice that does not hang on the step, at its age and at a billion years", async (t) => {
   for (const light of [0.2, 0.23, 0.26]) {
     for (const detail of [1, 2]) {
-      const label = `light ${light} at detail ${detail}`;
-      await t.test(label, { todo: KEPT_APART.get(label) ?? false }, () => {
-        const [kept, fine] = [keptAt(light, detail), keptAt(light, 4)];
-        assert.ok(Math.abs(kept - fine) < 0.1 * fine, `${kept} against ${fine}`);
-      });
+      for (const time of [GIGAYEAR, Number.POSITIVE_INFINITY]) {
+        const label = `light ${light} at detail ${detail}${time === GIGAYEAR ? " at a billion years" : ""}`;
+        await t.test(label, () => {
+          const [kept, fine] = [keptAt(light, detail, time), keptAt(light, 4, time)];
+          assert.ok(Math.abs(kept - fine) < 0.1 * fine, `${kept} against ${fine}`);
+        });
+      }
     }
   }
 });
@@ -704,9 +704,7 @@ const nearWorldsAt = (detail: number) =>
 
 const middleOf = (five: number[]) => five.toSorted((low, high) => low - high)[2];
 
-test("a frozen sea whose ice moves gives up its store only until its ice melts back, in cold worlds of Mars's mass and 0.32 oceans, 1 percent more or less, at detail 1, 2 and 4", {
-  todo: "one of the five keeps 0.061 of its ice at detail 2 as it freezes through, where all should leave, so its sea lies there for 1.4 billion years more and gives up its whole store as it melts: issue #648, water-caps.md",
-}, () => {
+test("a frozen sea whose ice moves gives up its store only until its ice melts back, in cold worlds of Mars's mass and 0.32 oceans, 1 percent more or less, at detail 1, 2 and 4", () => {
   for (const { vent } of [1, 2, 4].flatMap(nearWorldsAt)) {
     const past = vent?.past ?? [];
     const frozen = past.findIndex(({ through }) => through === true);

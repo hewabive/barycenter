@@ -11,21 +11,19 @@
         "gaps": {
           "heat": 0.038,
           "air": 1.26,
-          "nitrogen": 1.4,
-          "dioxide": 1.26,
-          "methane": 1.24
+          "nitrogen": 1.75,
+          "dioxide": 1.26
         },
-        "cause": "#61: its air of today is the carbon its mantle holds when its first air ends, and that hangs on the steps of its growth and melt"
+        "cause": "#61: its air of today is the carbon dioxide its mantle gives once its hard light falls under the start of the flow, and that hangs on the steps of its growth and melt"
       },
       "LTT 1445 A b 0.02": {
         "gaps": {
-          "heat": 0.031,
-          "nitrogen": 1.68,
+          "heat": 0.074,
+          "air": 1.42,
           "dioxide": 1.35,
-          "oxygen": 73300,
-          "methane": 5.37
+          "methane": 3.82
         },
-        "cause": "#588: the step in which its air comes back takes the water of its melt as if there were no air, and light leaves that oxygen, so it has methane at detail 2 alone"
+        "cause": "#61: its air of today is the carbon dioxide its mantle gives once its hard light falls under the start of the flow, and that hangs on the steps of its growth and melt"
       }
     },
     "solar": {
@@ -56,21 +54,6 @@
         "cause": "#608: just after it freezes over its carbon dioxide lies caged and under a bar of air is left, for some 8 million years, and light takes its nitrogen then, by how much gas is left in the last long step of that time"
       }
     },
-    "made": {
-      "R0 Mars": {
-        "gaps": {
-          "air": 7.67,
-          "dioxide": 7.68
-        },
-        "cause": "#548: the step in which its light sinks under the start of the flow also takes the gas given off after that moment"
-      },
-      "tuned Mars": {
-        "gaps": {
-          "air": 7.67,
-          "dioxide": 7.68
-        },
-        "cause": "#548: the step in which its light sinks under the start of the flow also takes the gas given off after that moment"
-      }
-    }
+    "made": {}
   }
 }

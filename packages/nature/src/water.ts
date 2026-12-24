@@ -7,6 +7,7 @@ import {
   BRIGHT_AIR,
   columnOf,
   condensesAt,
+  cooledOf,
   GRAVITY,
   gravityOf,
   icedOver,
@@ -18,6 +19,7 @@ import {
   runawayLight,
   sentAfter,
   sentBetween,
+  shoreOf,
   steamedGround,
   steamTipping,
   type Tipping,
@@ -31,6 +33,7 @@ import { bracketedRoot, fixedPoint } from "./solve.ts";
 import { smooth } from "./spans.ts";
 import { type Beneath, letThrough } from "./steam.ts";
 import { type Seep, seepedOf } from "./trap.ts";
+import { GASES, type Gas } from "./types.ts";
 
 export interface Course {
   done: number;
@@ -907,33 +910,45 @@ export function walkOf(
     ahead: () => {
       const last = nodes[nodes.length - 1]?.time;
       const next = times[nodes.length];
-      if (last === undefined || next === undefined || !(boiled || endOf(next) <= freezing)) {
+      if (last === undefined || next === undefined) {
         return;
       }
       const end = endOf(next);
-      const condensing = (time: number) => {
-        const { mass, radius, shine, light } = at(time);
-        return light < condensesAt(mass, radius, shine.hue);
-      };
-      let fine = end;
-      const was = condensing(last);
-      if (condensing(end) !== was) {
-        let low = last;
+      const crossed = (holds: (time: number) => boolean, from: number): number => {
+        const was = holds(from);
+        if (holds(end) === was) {
+          return end;
+        }
+        let low = from;
         let high = end;
         for (let halving = 0; halving < HALVINGS; halving++) {
           const middle = (low + high) / 2;
-          if (condensing(middle) === was) {
+          if (holds(middle) === was) {
             low = middle;
           } else {
             high = middle;
           }
         }
-        if (high > last * (1 + CROSSING_SLACK) && high < end * (1 - CROSSING_SLACK)) {
-          fine = high;
+        return high > last * (1 + CROSSING_SLACK) && high < end * (1 - CROSSING_SLACK) ? high : end;
+      };
+      const condensing = (time: number) => {
+        const { mass, radius, shine, light } = at(time);
+        return light < condensesAt(mass, radius, shine.hue);
+      };
+      const { oxygen, nitrogen, carbon } = mixing();
+      const mixed: Partial<Record<Gas, number>> = { oxygen, nitrogen, "carbon dioxide": carbon };
+      const cooled = cooledOf(GASES.map((gas) => mixed[gas] ?? 0));
+      const flowing = (time: number) => {
+        const { mass, radius, distance } = at(time);
+        return hard(time) / (4 * Math.PI * Real.pow(distance, 2)) > shoreOf(mass, radius, cooled);
+      };
+      const opened = Math.max(last, clear);
+      let fine = opened < end ? crossed(flowing, opened) : end;
+      if (boiled || end <= freezing) {
+        fine = Math.min(fine, crossed(condensing, last));
+        if (boiled && last >= freezing && condensing(last * (1 + JUST_AFTER))) {
+          fine = Math.min(fine, last * (1 + COOLING_STEP));
         }
-      }
-      if (boiled && last >= freezing && condensing(last * (1 + JUST_AFTER))) {
-        fine = Math.min(fine, last * (1 + COOLING_STEP));
       }
       insert(fine, next);
     },
