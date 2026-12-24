@@ -80,7 +80,7 @@ export interface Deck {
   mass: number;
   drop: number;
   stalled: boolean;
-  parts: { at: number; depth: number; drop: number }[];
+  parts: { at: number; depth: number }[];
 }
 
 interface Level {
@@ -201,7 +201,7 @@ export function columnOf(
       mass += load;
       drop = at === base ? size : drop;
       if (dimmed > 0) {
-        parts.push({ at, depth: dimmed, drop: size });
+        parts.push({ at, depth: dimmed });
       }
       vapor[at] = Math.min(held, full[at]);
       held = Math.max(vapor[at], held - rain * wet * rise * (scale / reach));
@@ -240,21 +240,20 @@ export function sentOf(
   cover: number,
   burst = 0,
 ): number[] {
-  const clouds: Layer["clouds"][] = masses.map(() => []);
-  for (const { gas, stalled, parts } of decks) {
-    const share = stalled ? burst : cover;
-    for (const { at, depth, drop } of share > 0 ? parts : []) {
-      clouds[at].push({ dull: gas === "ammonia", depth: share * depth, drop });
+  const clouds = masses.map(() => 0);
+  for (const { stalled, parts } of decks) {
+    for (const { at, depth } of parts) {
+      clouds[at] += (stalled ? burst : cover) * depth;
     }
   }
   const layers: Layer[] = [];
   masses.forEach((mass, at) => {
     const last = layers.at(-1);
-    if (last !== undefined && alike[at] && clouds[at].length + last.clouds.length === 0) {
+    if (last !== undefined && alike[at] && clouds[at] + last.cloud === 0) {
       last.mass += mass;
       last.taken = last.taken.map((taking, color) => taking + taken[at][color]);
     } else {
-      layers.push({ mass, taken: taken[at], clouds: clouds[at] });
+      layers.push({ mass, taken: taken[at], cloud: clouds[at] });
     }
   });
   return sentBy(layers);

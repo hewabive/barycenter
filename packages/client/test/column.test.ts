@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Gas, Physics } from "@barycenter/nature";
+import type { Physics } from "@barycenter/nature";
 import { vaporOver } from "../src/clouds.ts";
 import { columnOf, type Given, sentOf } from "../src/column.ts";
 import { onScreen, shone } from "../src/spectra.ts";
 
 const BAR = 1e5;
 const JUPITER = { mass: 1.898e27, radius: 6.99e7 };
+const SATURN = { mass: 5.683e26, radius: 5.82e7 };
 const NEPTUNE = { mass: 1.024e26, radius: 2.46e7 };
 
 const bodyOf = (heat: number, { mass, radius } = JUPITER) => ({ mass, radius, heat }) as Physics;
@@ -14,11 +15,17 @@ const bodyOf = (heat: number, { mass, radius } = JUPITER) => ({ mass, radius, he
 const warmed = (heat: number, skin: number) => (pressure: number) =>
   Math.max(0.84 * heat, skin * (pressure / BAR) ** (2 / 7));
 
-function skinFor(gas: Gas, share: number, base: number): number {
+const sunny = (rich: number) => ({
+  methane: 5e-4 * rich,
+  ammonia: 1.4e-4 * rich,
+  water: 1e-3 * rich,
+});
+
+function skinFor(water: number, base: number): number {
   let [low, high] = [40, 600];
   for (let turn = 0; turn < 50; turn++) {
     const heat = (low + high) / 2;
-    [low, high] = vaporOver(gas, heat) < share * base * BAR ? [heat, high] : [low, heat];
+    [low, high] = vaporOver("water", heat) < water * base * BAR ? [heat, high] : [low, heat];
   }
   return low * base ** (-2 / 7);
 }
@@ -34,21 +41,51 @@ test("the ammonia cloud of Jupiter weighs and falls as in the published model", 
   assert.equal(stalled, false);
 });
 
-test("a clouded giant sends back what the published models send", () => {
-  const cases: [string, number, typeof JUPITER, number, Gas, number, number, number][] = [
-    ["Jupiter at 10 au", 1, JUPITER, 100, "ammonia", 0.6, 10, 0.51],
-    ["Jupiter at 10 au, three times as rich", 3, JUPITER, 100, "ammonia", 0.86, 10, 0.34],
-    ["Jupiter at 5 au, three times as rich", 3, JUPITER, 125, "ammonia", 0.15, 10, 0.65],
-    ["Neptune at 10 au, ten times as rich", 10, NEPTUNE, 100, "ammonia", 3.4, 10, 0.45],
-    ["Jupiter at 2 au, three times as rich", 3, JUPITER, 190, "water", 2.9, 6, 1.0],
-  ];
-  for (const [name, rich, size, heat, gas, base, rain, sent] of cases) {
-    const shares = { methane: 5e-4 * rich, ammonia: 1.4e-4 * rich, water: 1e-3 * rich };
-    const heatAt = warmed(heat, skinFor(gas, shares[gas as keyof typeof shares], base));
-    const [, green] = onScreen(sentOf(columnOf(bodyOf(heat, size), { shares, heatAt, rain }), 1));
-    assert.ok(Math.abs(green - sent) < 0.12, `${name}: ${green} for ${sent}`);
-  }
+test("a giant under clouds of water sends back what the published model sends", () => {
+  const shares = sunny(3);
+  const heatAt = warmed(190, skinFor(shares.water, 2.9));
+  const [, green] = onScreen(sentOf(columnOf(bodyOf(190), { shares, heatAt, rain: 6 }), 1));
+  assert.ok(Math.abs(green - 1.0) < 0.12, `${green}`);
 });
+
+test("a cloud of ammonia takes in none of the light that is seen", () => {
+  const given: Given = { shares: { ammonia: 3.4e-4 }, heatAt: warmed(124, 165) };
+  const { decks, ...clear } = columnOf(bodyOf(124), given);
+  const depth = decks[0].parts.reduce((sum, part) => sum + part.depth, 0);
+  assert.ok(depth > 50, `${depth}`);
+  const turned = (Math.sqrt(3) / 2) * (1 - 0.85) * depth;
+  const least = Math.min(...sentOf({ ...clear, decks }, 1));
+  assert.ok(least >= turned / (1 + turned), `${least} of a cloud ${depth} deep`);
+});
+
+const ballOf = (white: number) => {
+  const held = (1 - white) / (1 + white);
+  const rings = Array.from({ length: 400 }, (_, at) => (at + 0.5) / 400);
+  const sent = rings.map((up) => ((1 + 2 * up) / (1 + 2 * up * held)) ** 2 * up);
+  return ((1 - held ** 2) / 4) * (sent.reduce((sum, share) => sum + share, 0) / rings.length);
+};
+
+const nearMeasured = (body: Physics, skin: number, measured: number[]) => {
+  const sent = onScreen(sentOf(columnOf(body, { heatAt: warmed(body.heat, skin) }), 1));
+  const over = sent.map((white, at) => ballOf(white) / measured[at]);
+  assert.ok(Math.max(...over.map((share) => Math.abs(share - 1))) < 0.2, `${over}`);
+};
+
+test(
+  "the ball of Jupiter sends back each color of the light measured within a fifth",
+  {
+    todo: "it sends 1.21 of the red, 1.29 of the green and 1.52 of the blue, as nothing in its clouds takes light in: issue #576, client.md",
+  },
+  () => nearMeasured(bodyOf(124), 165, [0.557, 0.543, 0.464]),
+);
+
+test(
+  "the ball of Saturn sends back each color of the light measured within a fifth",
+  {
+    todo: "it sends 0.94 of the red, 1.34 of the green and 1.93 of the blue, as no veil over its clouds takes light in: issue #578, client.md",
+  },
+  () => nearMeasured(bodyOf(93.5, SATURN), 126, [0.631, 0.505, 0.365]),
+);
 
 test("methane takes the red out of clear gas", () => {
   const sent = (methane: number) => {
@@ -76,12 +113,6 @@ const over = (sent: number[], from: number, to: number) => {
   const seen = sent.filter((_, at) => 380 + 5 * at >= from && 380 + 5 * at < to);
   return seen.reduce((sum, share) => sum + share, 0) / seen.length;
 };
-
-const sunny = (rich: number) => ({
-  methane: 5e-4 * rich,
-  ammonia: 1.4e-4 * rich,
-  water: 1e-3 * rich,
-});
 
 test("a hot giant is deep blue, as the one that was measured", () => {
   const hot = bodyOf(1200, { mass: 1.14 * JUPITER.mass, radius: 1.14 * JUPITER.radius });

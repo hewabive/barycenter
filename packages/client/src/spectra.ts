@@ -153,22 +153,6 @@ function wingsOf({ weight, pull, turn, lines }: Metal, heat: number, pressure: n
   });
 }
 
-const AMMONIA_DULL = [
-  [320, 2.546e-6],
-  [432.6, 2.109e-5],
-  [667.7, 3.963e-5],
-  [1462, 5.817e-5],
-];
-const AMMONIA_BEND = 1.43;
-const THROUGH = (4 / 3) * ((AMMONIA_BEND ** 3 - (AMMONIA_BEND ** 2 - 1) ** 1.5) / AMMONIA_BEND);
-
-const DULL = COLORS.map((color) => {
-  const next = AMMONIA_DULL.findIndex(([at]) => at > color);
-  const [[from, low], [to, high]] = [AMMONIA_DULL[next - 1], AMMONIA_DULL[next]];
-  const dull = low + ((high - low) * (color - from)) / (to - from);
-  return (THROUGH * 2 * Math.PI * dull) / (color * 1e-9);
-});
-
 export interface Vapors {
   methane: number;
   water: number;
@@ -197,7 +181,7 @@ export function takenBy(
 export interface Layer {
   mass: number;
   taken: number[];
-  clouds: { dull: boolean; depth: number; drop: number }[];
+  cloud: number;
 }
 
 const FORWARD = 0.85;
@@ -207,17 +191,10 @@ const SLANT = Math.sqrt(3);
 export function sentBy(layers: Layer[]): number[] {
   return COLORS.map((_, at) => {
     let below = 0;
-    for (const { mass, taken, clouds } of layers) {
-      const scattered = SCATTERED[at] * mass;
-      let [cloudy, lost] = [0, taken[at]];
-      for (const { dull, depth, drop } of clouds) {
-        const kept = dull ? 0.5 * Math.exp(-2 * DULL[at] * drop) + 0.5 : 1;
-        cloudy += depth * kept;
-        lost += depth * (1 - kept);
-      }
-      const sent = scattered + cloudy;
-      const whole = sent + lost;
-      const lean = (FORWARD * cloudy) / sent;
+    for (const { mass, taken, cloud } of layers) {
+      const sent = SCATTERED[at] * mass + cloud;
+      const whole = sent + taken[at];
+      const lean = (FORWARD * cloud) / sent;
       const peak = lean ** 2;
       const share = Math.min(sent / whole, 1 - LOST_LEAST);
       const depth = (1 - share * peak) * whole;
