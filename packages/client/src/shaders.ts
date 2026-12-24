@@ -4092,11 +4092,11 @@ vec3 curved(vec3 light) {
 void main() {
   vec2 at = spotHere();
   vec4 found = soundOf(texture2D(scene, at));
-  vec3 light = found.rgb + scatter.x * texture2D(glow, at).rgb;
+  vec3 light = found.rgb + scatter.x * soundOf(texture2D(glow, at)).rgb;
   vec2 plate = (2.0 * at - 1.0) * lens;
   vec3 ray = normalize(vec3(plate, -1.0));
   if (scatter.y > 0.0) {
-    light += texture2D(ghosts, at).rgb;
+    light += soundOf(texture2D(ghosts, at)).rgb;
   }
   for (int index = 0; index < ${BLAZE_ROOM}; index++) {
     vec4 blaze = blazes[index];
