@@ -7,6 +7,7 @@ import {
   BOLTZMANN,
   classOf,
   climateOf,
+  condensesAt,
   DALTON,
   EARTH_LIGHT,
   EARTH_MASS,
@@ -742,6 +743,40 @@ test("a world whose giant star boils all its water to thin steam keeps it aloft 
         assert.ok(Math.abs(heat / rest - 1) < THIN_REST, read);
       }
     });
+  }
+});
+
+const FROZEN_MELT = 1e-3;
+const SENT_BACK = 0.3;
+
+test("the last magma ocean of a given cold Earth lifts its ice as steam that its star does not keep aloft, its ground stands at the melting point of its rock as that ocean freezes, and it is ice again at the next step, after longer than its steam takes to cool, at detail 1 and 4", () => {
+  for (const detail of [1, 4]) {
+    const { mass, radius, vent } = probeOf({
+      suns: 0.75,
+      age: 0.2 * GIGAYEAR,
+      orbit: 1.6,
+      earths: 1,
+      water: 1e-5,
+      whole: 0.08 * GIGAYEAR,
+      marked: true,
+      living: () => null,
+      detail,
+    });
+    const past = vent?.past ?? [];
+    const steamed = past.flatMap((step, at) => (steamOf(step) > BAR ? [at] : []));
+    const [first, last] = [steamed[0] ?? 0, steamed.at(-1) ?? 0];
+    assert.ok(first > 0 && last === first + steamed.length - 1, `steam at steps ${steamed}`);
+    const [before, molten, after] = [past[first - 1], past[last], past[last + 1]];
+    assert.ok(before.ice > 0 && !before.sea && after.ice > 0 && !after.sea);
+    assert.ok(molten.light !== undefined && molten.hue !== undefined);
+    const lacked = condensesAt(mass, radius, molten.hue) - molten.light;
+    assert.ok(lacked > 0, `${lacked} W/m² under the light that keeps steam aloft`);
+    const melts = meltingAt(molten.air, steamOf(molten));
+    assert.ok(Math.abs(molten.heat / melts - 1) < FROZEN_MELT, `${molten.heat} K of ${melts}`);
+    const owed = owedBy(steamOf(molten), molten.heat, gravityOf(mass, radius));
+    const cooled = owed / (((1 - SENT_BACK) * lacked) / 4);
+    const passed = after.since - molten.since;
+    assert.ok(passed > cooled, `${passed / YEAR} years, and ${cooled / YEAR} to cool`);
   }
 });
 

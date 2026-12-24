@@ -17,6 +17,7 @@ import {
   BOLTZMANN,
   CRITICAL,
   classOf,
+  condensesAt,
   DALTON,
   EARTH_MASS,
   escapeOf,
@@ -380,12 +381,17 @@ function meltOf(body: Body): number | null {
     : null;
 }
 
+function litAloft({ light = 0, hue = 0 }: Surface, { mass, radius }: Body["physics"]): boolean {
+  return light >= condensesAt(mass, radius, hue);
+}
+
 function boiledOf(body: Body): number[] | null {
   const past = pastOf(body);
   const boiled = past.findIndex(
     (step, at) =>
       at > 0 &&
       steamy(step) &&
+      litAloft(step, body.physics) &&
       past[at - 1].ice > 0 &&
       !past[at - 1].sea &&
       step.water <= past[at - 1].water,
