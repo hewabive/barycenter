@@ -1,58 +1,58 @@
-Made by `pnpm census` from `packages/nature/src` 21f0a14d78a0ed7a, by the rows of `packages/nature/census` 16fe06b1914a4669: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` ec6f94d44f0d1f2c, by the rows of `packages/nature/census` e2412f547b3bfe26: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
 | `systems` | 1 500 |  | Systems made, each read at its own age. |
-| `systems-sea` | 390 | 1 500 `systems` | Systems that hold a body counted in `sea`. |
+| `systems-sea` | 391 | 1 500 `systems` | Systems that hold a body counted in `sea`. |
 | `bodies` | 23 801 |  | Bodies of those systems, stars, brown dwarfs and remnants among them. |
 | `gas` | 2 301 | 23 801 `bodies` | Bodies with iron, rock or ice in them whose gas from the disk presses on what lies under it with 1000 bar or more: gas giants, ice giants and gas dwarfs, hot or not. |
 | `solid` | 19 343 | 23 801 `bodies` | Bodies with iron, rock or ice in them that are not in `gas`: planets, moons and lumps. |
 | `moons` | 7 619 | 19 343 `solid` | Solid bodies that circle a body with iron, rock or ice in it. |
-| `sea` | 550 | 19 343 `solid` | Solid bodies with open water now: those whose class is ocean, sea, eyeball or living world. |
-| `ocean` | 441 | 550 `sea` | Those whose class is ocean world. |
-| `eyeball` | 99 | 550 `sea` | Those whose class is eyeball world. |
-| `sea-m` | 435 | 550 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
-| `sea-k` | 60 | 550 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
-| `sea-g` | 23 | 550 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
-| `sea-f` | 26 | 550 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
-| `sea-hotter` | 6 | 550 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
+| `sea` | 551 | 19 343 `solid` | Solid bodies with open water now: those whose class is ocean, sea, eyeball or living world. |
+| `ocean` | 441 | 551 `sea` | Those whose class is ocean world. |
+| `eyeball` | 100 | 551 `sea` | Those whose class is eyeball world. |
+| `sea-m` | 436 | 551 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `sea-k` | 60 | 551 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `sea-g` | 23 | 551 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `sea-f` | 26 | 551 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `sea-hotter` | 6 | 551 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `frozen-sea` | 11 | 19 343 `solid` | Solid bodies whose class is frozen sea world. |
-| `snowball` | 106 | 19 343 `solid` | Solid bodies whose class is snowball world. |
-| `steam` | 2 295 | 19 343 `solid` | Solid bodies whose class is steam world, steam body or steam lump. |
-| `steam-m` | 1 015 | 2 295 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
-| `steam-k` | 497 | 2 295 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
-| `steam-g` | 175 | 2 295 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
-| `steam-f` | 334 | 2 295 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
-| `steam-hotter` | 274 | 2 295 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
-| `steam-bar` | 2 266 | 2 295 `steam` | Bodies in `steam` under more than 1 bar of air. |
-| `steam-mantle` | 107 | 2 266 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air. |
-| `steam-unwalked` | 1 924 | 2 266 `steam-bar` | Those whose climate is not followed through a past. |
-| `veiled` | 572 | 19 343 `solid` | Solid bodies under more than 10 atmospheres of air whose class is named by the gas that leads it by mass, or is veiled world. |
-| `lava` | 320 | 19 343 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
+| `snowball` | 105 | 19 343 `solid` | Solid bodies whose class is snowball world. |
+| `steam` | 2 294 | 19 343 `solid` | Solid bodies whose class is steam world, steam body or steam lump. |
+| `steam-m` | 1 016 | 2 294 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `steam-k` | 497 | 2 294 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `steam-g` | 175 | 2 294 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `steam-f` | 334 | 2 294 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `steam-hotter` | 272 | 2 294 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
+| `steam-bar` | 2 265 | 2 294 `steam` | Bodies in `steam` under more than 1 bar of air. |
+| `steam-mantle` | 107 | 2 265 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air. |
+| `steam-unwalked` | 1 925 | 2 265 `steam-bar` | Those whose climate is not followed through a past. |
+| `veiled` | 573 | 19 343 `solid` | Solid bodies under more than 10 atmospheres of air whose class is named by the gas that leads it by mass, or is veiled world. |
+| `lava` | 319 | 19 343 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
 | `ice` | 8 813 | 19 343 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
-| `desert` | 357 | 19 343 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
-| `barren` | 6 319 | 19 343 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
-| `molten-some` | 2 465 | 19 343 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
+| `desert` | 363 | 19 343 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
+| `barren` | 6 314 | 19 343 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
+| `molten-some` | 2 463 | 19 343 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
 | `molten-half` | 2 109 | 19 343 `solid` | Solid bodies with half of their ground molten or more. |
-| `oxygen-0.2` | 113 | 19 343 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
-| `oxygen-1` | 103 | 19 343 `solid` | Solid bodies under more than 1 bar of oxygen. |
+| `oxygen-0.2` | 116 | 19 343 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
+| `oxygen-1` | 105 | 19 343 `solid` | Solid bodies under more than 1 bar of oxygen. |
 | `oxygen-10` | 91 | 19 343 `solid` | Solid bodies under more than 10 bar of oxygen. |
 | `oxygen-100` | 84 | 19 343 `solid` | Solid bodies under more than 100 bar of oxygen. |
 | `oxygen-1000` | 67 | 19 343 `solid` | Solid bodies under more than 1000 bar of oxygen. |
 | `oxygen-10000` | 10 | 19 343 `solid` | Solid bodies under more than 10000 bar of oxygen. |
-| `oxygen-0.2-sea` | 1 | 113 `oxygen-0.2` | Those that are in `sea`. |
+| `oxygen-0.2-sea` | 1 | 116 `oxygen-0.2` | Those that are in `sea`. |
 | `methane-1` | 274 | 19 343 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 257 | 19 343 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
 | `dioxide-0.1` | 1 392 | 19 343 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
 | `capped` | 64 | 19 343 `solid` | Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks. |
-| `thin` | 13 870 | 19 343 `solid` | Solid bodies under less than 10 mbar of air. |
-| `thin-100m` | 7 302 | 13 870 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-100m-iced` | 7 243 | 7 302 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
+| `thin` | 13 867 | 19 343 `solid` | Solid bodies under less than 10 mbar of air. |
+| `thin-100m` | 7 302 | 13 867 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-100m-iced` | 7 242 | 7 302 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
 | `thin-100m-warm` | 22 | 7 302 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-1km` | 7 246 | 13 870 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-1km` | 7 246 | 13 867 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
 | `thin-1km-iced` | 7 218 | 7 246 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
 | `thin-1km-warm` | 4 | 7 246 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-10km` | 6 727 | 13 870 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-10km` | 6 727 | 13 867 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
 | `thin-10km-iced` | 6 721 | 6 727 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
 | `thin-10km-warm` | 1 | 6 727 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `walked` | 4 126 | 19 343 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
@@ -73,7 +73,7 @@ Made by `pnpm census` from `packages/nature/src` 21f0a14d78a0ed7a, by the rows o
 | `living-hotter` | 2 | 63 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `living-methane-10` | 19 | 63 `living` | Those holding more than 10 in a million of methane by mole. |
 | `living-methane-100` | 16 | 63 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
-| `living-haze-due` | 12 | 63 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
+| `living-haze-due` | 8 | 63 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
 | `living-oxygen` | 0 | 63 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
 | `living-oxygenic` | 3 | 63 `living` | Those whose life makes oxygen at their age. |
 | `living-oxygenic-risen` | 0 | 3 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
@@ -148,7 +148,7 @@ Made by `pnpm census` from `packages/nature/src` 21f0a14d78a0ed7a, by the rows o
 | `pairs-hill-10` | 12 | 2 603 `pairs` | Those whose orbits lie under 10 mutual Hill radii apart. |
 | `pairs-hill-20` | 749 | 2 603 `pairs` | Those whose orbits lie 10 to 20 mutual Hill radii apart. |
 | `pairs-hill-wide` | 1 842 | 2 603 `pairs` | Those whose orbits lie 20 or more mutual Hill radii apart. |
-| `pairs-like` | 1 855 | 2 603 `pairs` | Those whose outer planet is under 1.14 times as wide as the inner one. |
+| `pairs-like` | 1 856 | 2 603 `pairs` | Those whose outer planet is under 1.14 times as wide as the inner one. |
 | `pairs-larger` | 1 439 | 2 603 `pairs` | Those whose outer planet is the larger. |
 | `inner-many` | 3 538 | 13 832 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet around their star. |
 | `inner-many-round` | 3 046 | 3 538 `inner-many` | Those with a stretch under 0.05. |
@@ -217,32 +217,32 @@ Detail: the solid bodies of the first 200 systems, each made again at details 2 
 | --- | ---: | ---: | --- |
 | `detail-bodies` | 2 488 |  | Solid bodies found by their name in their system at detail 1 and at 2. |
 | `detail-lone` | 0 |  | Solid bodies found at detail 1 or at 2 but not at both. |
-| `detail-heat` | 28 | 2 488 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
+| `detail-heat` | 23 | 2 488 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
 | `detail-class` | 1 | 2 488 `detail-bodies` | Those of another class at detail 2 than at 1. |
 | `detail-life` | 0 | 2 488 `detail-bodies` | Those that hold life at detail 1 or at 2 but not at both. |
 | `detail-oxygen` | 0 | 2 488 `detail-bodies` | Those whose oxygen differs by more than a factor of 2 between detail 1 and 2, less than 0.01 bar counting as that. |
-| `detail-unsettled` | 12 | 2 488 `detail-bodies` | Those whose heat at detail 4 is more than 5 K from that at 2 and further from it than 0.5 of the gap between 1 and 2, or whose class at 4 is not that at 2, or that are not found at 4. |
+| `detail-unsettled` | 9 | 2 488 `detail-bodies` | Those whose heat at detail 4 is more than 5 K from that at 2 and further from it than 0.5 of the gap between 1 and 2, or whose class at 4 is not that at 2, or that are not found at 4. |
 
 Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at each detail above, read step by step (issue #530). A body counts once in a row. Those of the turned rows and of the spikes for another cause are named below with the steps that put them there, the first shown with its neighbours. `docs/held.json` in `packages/nature` holds the counts of turns, of spikes for another cause and of issue #45 above; a count over the one held fails the census.
 
 | Row | Number | What is counted |
 | --- | ---: | --- |
 | `detail-turned-1` | 0 | Bodies whose state of a step, laid, frozen through, flooded or open, differs from both its neighbours at two steps in a row, at detail 1. |
-| `detail-spiked-other-1` | 77 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, for another cause, at detail 1. |
+| `detail-spiked-other-1` | 76 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, for another cause, at detail 1. |
 | `detail-spiked-star-1` | 85 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, where the light of the step stands more than a tenth from a neighbour's, at detail 1. |
 | `detail-spiked-impact-1` | 26 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, on the step where its record of impacts begins, at detail 1. |
 | `detail-turned-2` | 0 | Bodies whose state of a step, laid, frozen through, flooded or open, differs from both its neighbours at two steps in a row, at detail 2. |
-| `detail-spiked-other-2` | 81 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, for another cause, at detail 2. |
+| `detail-spiked-other-2` | 82 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, for another cause, at detail 2. |
 | `detail-spiked-star-2` | 38 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, where the light of the step stands more than a tenth from a neighbour's, at detail 2. |
 | `detail-spiked-impact-2` | 39 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, on the step where its record of impacts begins, at detail 2. |
 | `detail-turned-4` | 0 | Bodies whose state of a step, laid, frozen through, flooded or open, differs from both its neighbours at two steps in a row, at detail 4. |
-| `detail-spiked-other-4` | 80 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, for another cause, at detail 4. |
+| `detail-spiked-other-4` | 81 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, for another cause, at detail 4. |
 | `detail-spiked-star-4` | 34 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, where the light of the step stands more than a tenth from a neighbour's, at detail 4. |
 | `detail-spiked-impact-4` | 41 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, on the step where its record of impacts begins, at detail 4. |
 
 - `detail-spiked-other-1`: seed 13 Armion, steam world: 1 from 28.2 Myr, 1942 / 3840 / 3686 K
 - `detail-spiked-other-1`: seed 13 Nonom, carbon dioxide world: 1 from 90.6 Myr, 1954 / 2953 / 1953 K
-- `detail-spiked-other-1`: seed 13 Tatus, carbon dioxide world: 1 from 33.0 Myr, 2308 / 6781 / 2333 K
+- `detail-spiked-other-1`: seed 13 Tatus, carbon dioxide world: 1 from 33.0 Myr, 2310 / 6780 / 2331 K
 - `detail-spiked-other-1`: seed 13 Vidon, carbon dioxide world: 2 from 35.2 Myr, 2094 / 2397 / 2358 K
 - `detail-spiked-other-1`: seed 17 Hais, snowball world: 1 from 39.0 Myr, 329 / 278 / 301 K
 - `detail-spiked-other-1`: seed 34 Notux, steam world: 1 from 100 Myr, 2410 / 3402 / 3075 K
@@ -251,11 +251,11 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-1`: seed 34 Rishaa, lava world: 1 from 100 Myr, 1617 / 1181 / 1201 K
 - `detail-spiked-other-1`: seed 37 Rituis, carbon dioxide world: 1 from 100 Myr, 2810 / 4525 / 2830 K
 - `detail-spiked-other-1`: seed 37 Vishan, lava world: 1 from 100 Myr, 2974 / 3627 / 2988 K
-- `detail-spiked-other-1`: seed 47 Hax, oxygen world: 2 from 1778 Myr, 1161 / 725 / 767 K
+- `detail-spiked-other-1`: seed 47 Hax, oxygen world: 2 from 1778 Myr, 1163 / 717 / 768 K
 - `detail-spiked-other-1`: seed 60 Rituth, barren world: 1 from 13.8 Myr, 1785 / 6230 / 863 K
 - `detail-spiked-other-1`: seed 62 Artux, carbon dioxide world: 1 from 18.3 Myr, 1999 / 4835 / 3893 K
 - `detail-spiked-other-1`: seed 62 Eltul, oxygen world: 2 from 20.8 Myr, 1348 / 2980 / 2383 K
-- `detail-spiked-other-1`: seed 62 Suver, barren world: 1 from 95.1 Myr, 2070 / 13281 / 2928 K
+- `detail-spiked-other-1`: seed 62 Suver, barren world: 1 from 95.1 Myr, 2070 / 13281 / 2929 K
 - `detail-spiked-other-1`: seed 72 Eltun, lava world: 1 from 60.0 Myr, 2667 / 6890 / 2670 K
 - `detail-spiked-other-1`: seed 72 Kedom, lava world: 1 from 64.1 Myr, 2126 / 2848 / 2141 K
 - `detail-spiked-other-1`: seed 72 Modois, living world: 1 from 25.5 Myr, 329 / 3160 / 2142 K
@@ -263,13 +263,13 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-1`: seed 72 Momin, desert world: 1 from 14.0 Myr, 221 / 3465 / 1391 K
 - `detail-spiked-other-1`: seed 72 Oldol, steam world: 1 from 91.0 Myr, 2568 / 3103 / 3004 K
 - `detail-spiked-other-1`: seed 81 Olmia, barren world: 1 from 14.7 Myr, 1997 / 7326 / 6184 K
-- `detail-spiked-other-1`: seed 83 Surax, barren world: 1 from 422 Myr, 574 / 1337 / 577 K
-- `detail-spiked-other-1`: seed 102 Zelith, barren world: 1 from 56.2 Myr, 885 / 924 / 911 K
+- `detail-spiked-other-1`: seed 83 Surax, carbon dioxide world: 1 from 422 Myr, 574 / 1337 / 577 K
+- `detail-spiked-other-1`: seed 102 Zelith, barren world: 2 from 23.9 Myr, 752 / 728 / 773 K
 - `detail-spiked-other-1`: seed 107 Arvem, steam world: 1 from 100 Myr, 2285 / 8080 / 2302 K
 - `detail-spiked-other-1`: seed 107 Has, steam world: 1 from 100 Myr, 3053 / 5597 / 4513 K
-- `detail-spiked-other-1`: seed 107 Molil, steam world: 2 from 10.7 Myr, 1674 / 1232 / 2212 K
+- `detail-spiked-other-1`: seed 107 Molil, steam world: 2 from 10.7 Myr, 1624 / 985 / 2213 K
 - `detail-spiked-other-1`: seed 107 Sunor, steam world: 1 from 100 Myr, 1915 / 5844 / 1935 K
-- `detail-spiked-other-1`: seed 107 Tadol, steam world: 3 from 10.2 Myr, 825 / 836 / 812 K
+- `detail-spiked-other-1`: seed 107 Tadol, steam world: 2 from 10.7 Myr, 836 / 812 / 1681 K
 - `detail-spiked-other-1`: seed 107 Tar, steam world: 1 from 100 Myr, 2818 / 4975 / 2823 K
 - `detail-spiked-other-1`: seed 107 Tatum, steam world: 1 from 100 Myr, 2592 / 3280 / 2617 K
 - `detail-spiked-other-1`: seed 116 Morar, ice world: 2 from 15.4 Myr, 1863 / 238 / 3472 K
@@ -286,41 +286,40 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-1`: seed 125 Ridoon, barren world: 1 from 319 Myr, 794 / 811 / 791 K
 - `detail-spiked-other-1`: seed 125 Vishan, barren world: 1 from 319 Myr, 808 / 824 / 805 K
 - `detail-spiked-other-1`: seed 126 Elvex, steam world: 1 from 100 Myr, 2111 / 4607 / 2133 K
-- `detail-spiked-other-1`: seed 126 Kever, lava world: 1 from 100 Myr, 2955 / 5269 / 3846 K
+- `detail-spiked-other-1`: seed 126 Kever, lava world: 1 from 100 Myr, 2955 / 5274 / 3850 K
 - `detail-spiked-other-1`: seed 126 Olnoon, steam world: 1 from 100 Myr, 2010 / 5562 / 3188 K
 - `detail-spiked-other-1`: seed 126 Sunox, steam world: 1 from 100 Myr, 2333 / 4500 / 2342 K
 - `detail-spiked-other-1`: seed 126 Tais, lava world: 5 from 100 Myr, 2343 / 20260 / 2384 K
 - `detail-spiked-other-1`: seed 127 Sulir, carbon dioxide world: 7 from 185 Myr, 979 / 1005 / 962 K
 - `detail-spiked-other-1`: seed 137 Halix, barren world: 1 from 46.3 Myr, 870 / 2204 / 2096 K
-- `detail-spiked-other-1`: seed 144 Kelim, barren world: 2 from 691 Myr, 984 / 573 / 583 K
-- `detail-spiked-other-1`: seed 146 Zemix, barren world: 3 from 100 Myr, 2566 / 15740 / 2958 K
+- `detail-spiked-other-1`: seed 146 Zemix, barren world: 3 from 100 Myr, 2566 / 15740 / 2956 K
 - `detail-spiked-other-1`: seed 149 Vis, barren world: 1 from 13.3 Myr, 601 / 343 / 418 K
 - `detail-spiked-other-1`: seed 151 Hanor, barren world: 5 from 66.0 Myr, 370 / 896 / 377 K
 - `detail-spiked-other-1`: seed 151 Riis, carbon dioxide world: 2 from 27.0 Myr, 1540 / 2800 / 2251 K
-- `detail-spiked-other-1`: seed 153 Sunois, oxygen world: 2 from 4217 Myr, 1160 / 709 / 725 K
+- `detail-spiked-other-1`: seed 153 Sunois, oxygen world: 2 from 4217 Myr, 1169 / 711 / 722 K
 - `detail-spiked-other-1`: seed 180 Halir, barren world: 1 from 750 Myr, 1999 / 2078 / 278 K
 - `detail-spiked-other-1`: seed 181 Haver, steam world: 1 from 59.2 Myr, 2468 / 3287 / 3055 K
 - `detail-spiked-other-1`: seed 181 Nol, steam world: 1 from 100 Myr, 1997 / 3726 / 3354 K
-- `detail-spiked-other-1`: seed 181 Tamion, lava world: 3 from 31.0 Myr, 2376 / 3667 / 2613 K
+- `detail-spiked-other-1`: seed 181 Tamion, lava world: 3 from 31.0 Myr, 2376 / 3667 / 2612 K
 - `detail-spiked-other-1`: seed 181 Taran, steam world: 2 from 100 Myr, 3229 / 12921 / 2984 K
 - `detail-spiked-other-1`: seed 181 Viraa, steam world: 1 from 100 Myr, 1856 / 3640 / 2285 K
 - `detail-spiked-other-1`: seed 181 Zemia, steam world: 1 from 78.2 Myr, 2360 / 5829 / 5205 K
-- `detail-spiked-other-1`: seed 181 Zenos, carbon dioxide world: 2 from 29.7 Myr, 1071 / 3649 / 1399 K
+- `detail-spiked-other-1`: seed 181 Zenos, carbon dioxide world: 1 from 29.7 Myr, 1117 / 3649 / 1398 K
 - `detail-spiked-other-1`: seed 185 Momim, ice world: 1 from 11.6 Myr, 159 / 2101 / 1788 K
 - `detail-spiked-other-1`: seed 185 Norath, carbon dioxide world: 1 from 237 Myr, 739 / 568 / 726 K
 - `detail-spiked-other-1`: seed 185 Zeveon, living world: 1 from 61.3 Myr, 290 / 3834 / 1357 K
 - `detail-spiked-other-1`: seed 191 Elnom, steam world: 1 from 67.1 Myr, 1995 / 13063 / 3998 K
 - `detail-spiked-other-1`: seed 191 Surath, carbon dioxide world: 2 from 97.8 Myr, 1999 / 7495 / 3494 K
-- `detail-spiked-other-1`: seed 191 Surax, carbon dioxide world: 2 from 18.0 Myr, 2040 / 5739 / 3269 K
+- `detail-spiked-other-1`: seed 191 Surax, carbon dioxide world: 1 from 18.0 Myr, 2040 / 5739 / 3269 K
 - `detail-spiked-other-1`: seed 194 Ellir, barren world: 2 from 14.7 Myr, 1436 / 849 / 1007 K
-- `detail-spiked-other-1`: seed 194 Tatua, barren world: 1 from 1334 Myr, 2297 / 2310 / 2242 K
+- `detail-spiked-other-1`: seed 194 Tatua, barren world: 1 from 1334 Myr, 2296 / 2309 / 2238 K
 - `detail-spiked-other-1`: seed 194 Zenoa, barren world: 1 from 48.2 Myr, 1400 / 478 / 501 K
 - `detail-spiked-other-1`: seed 198 Haven, steam world: 1 from 100 Myr, 1998 / 10500 / 3257 K
 - `detail-spiked-other-1`: seed 198 Kerath, steam world: 1 from 100 Myr, 1851 / 10234 / 2080 K
-- `detail-spiked-other-2`: seed 13 Armion, steam world: 1 from 28.2 Myr, 1950 / 3840 / 3686 K
+- `detail-spiked-other-2`: seed 13 Armion, steam world: 1 from 28.2 Myr, 1951 / 3840 / 3686 K
 - `detail-spiked-other-2`: seed 13 Havex, carbon dioxide world: 2 from 11.5 Myr, 519 / 509 / 531 K
 - `detail-spiked-other-2`: seed 13 Nonom, carbon dioxide world: 1 from 90.6 Myr, 1952 / 2953 / 1953 K
-- `detail-spiked-other-2`: seed 13 Tatus, carbon dioxide world: 1 from 33.0 Myr, 2312 / 6779 / 2336 K
+- `detail-spiked-other-2`: seed 13 Tatus, carbon dioxide world: 1 from 33.0 Myr, 2311 / 6779 / 2335 K
 - `detail-spiked-other-2`: seed 13 Vidon, carbon dioxide world: 1 from 1778 Myr, 2141 / 2173 / 1405 K
 - `detail-spiked-other-2`: seed 17 Hais, snowball world: 1 from 38.9 Myr, 321 / 283 / 295 K
 - `detail-spiked-other-2`: seed 34 Notux, steam world: 1 from 100 Myr, 2411 / 3402 / 3075 K
@@ -341,12 +340,13 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-2`: seed 72 Momin, desert world: 1 from 14.0 Myr, 221 / 3465 / 1391 K
 - `detail-spiked-other-2`: seed 72 Oldol, steam world: 1 from 91.0 Myr, 2569 / 3103 / 3004 K
 - `detail-spiked-other-2`: seed 81 Olmia, barren world: 1 from 14.7 Myr, 1997 / 7326 / 6184 K
-- `detail-spiked-other-2`: seed 83 Surax, barren world: 1 from 422 Myr, 574 / 1337 / 576 K
+- `detail-spiked-other-2`: seed 83 Surax, carbon dioxide world: 1 from 422 Myr, 574 / 1337 / 576 K
+- `detail-spiked-other-2`: seed 102 Zelith, barren world: 3 from 23.7 Myr, 737 / 752 / 728 K
 - `detail-spiked-other-2`: seed 107 Arvem, steam world: 1 from 100 Myr, 2293 / 8080 / 2302 K
 - `detail-spiked-other-2`: seed 107 Has, steam world: 1 from 100 Myr, 3053 / 5597 / 4513 K
-- `detail-spiked-other-2`: seed 107 Molil, steam world: 2 from 10.7 Myr, 1544 / 984 / 2139 K
+- `detail-spiked-other-2`: seed 107 Molil, steam world: 2 from 10.7 Myr, 1592 / 984 / 2139 K
 - `detail-spiked-other-2`: seed 107 Sunor, steam world: 1 from 100 Myr, 1925 / 5844 / 1935 K
-- `detail-spiked-other-2`: seed 107 Tadol, steam world: 3 from 10.2 Myr, 824 / 834 / 823 K
+- `detail-spiked-other-2`: seed 107 Tadol, steam world: 2 from 10.7 Myr, 834 / 823 / 1515 K
 - `detail-spiked-other-2`: seed 107 Tar, steam world: 1 from 100 Myr, 2822 / 4975 / 2824 K
 - `detail-spiked-other-2`: seed 107 Tatum, steam world: 1 from 100 Myr, 2592 / 3280 / 2617 K
 - `detail-spiked-other-2`: seed 116 Morar, ice world: 4 from 13.3 Myr, 1879 / 1863 / 1888 K
@@ -362,7 +362,7 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-2`: seed 125 Ridoon, barren world: 5 from 23.7 Myr, 2184 / 2157 / 2168 K
 - `detail-spiked-other-2`: seed 125 Vishan, barren world: 1 from 319 Myr, 808 / 824 / 805 K
 - `detail-spiked-other-2`: seed 126 Elvex, steam world: 1 from 100 Myr, 2114 / 4607 / 2133 K
-- `detail-spiked-other-2`: seed 126 Kever, lava world: 1 from 100 Myr, 2959 / 5272 / 3849 K
+- `detail-spiked-other-2`: seed 126 Kever, lava world: 1 from 100 Myr, 2958 / 5260 / 3839 K
 - `detail-spiked-other-2`: seed 126 Olnoon, steam world: 1 from 100 Myr, 2011 / 5562 / 3389 K
 - `detail-spiked-other-2`: seed 126 Sunox, steam world: 1 from 100 Myr, 2332 / 4500 / 2342 K
 - `detail-spiked-other-2`: seed 126 Tais, lava world: 4 from 100 Myr, 2363 / 20260 / 2384 K
@@ -373,22 +373,22 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-2`: seed 149 Vis, barren world: 1 from 13.3 Myr, 600 / 343 / 418 K
 - `detail-spiked-other-2`: seed 151 Hanor, barren world: 10 from 11.5 Myr, 1894 / 1879 / 4330 K
 - `detail-spiked-other-2`: seed 151 Riis, carbon dioxide world: 3 from 27.0 Myr, 1540 / 2800 / 2675 K
-- `detail-spiked-other-2`: seed 153 Sunois, oxygen world: 1 from 4217 Myr, 838 / 708 / 723 K
+- `detail-spiked-other-2`: seed 153 Sunois, oxygen world: 1 from 4217 Myr, 839 / 708 / 722 K
 - `detail-spiked-other-2`: seed 165 Olves, barren world: 1 from 19.3 Myr, 1999 / 4795 / 4023 K
 - `detail-spiked-other-2`: seed 176 Zel, barren world: 1 from 17.8 Myr, 2132 / 2146 / 2000 K
 - `detail-spiked-other-2`: seed 180 Halir, barren world: 1 from 750 Myr, 2006 / 2078 / 278 K
-- `detail-spiked-other-2`: seed 181 Haver, steam world: 1 from 59.2 Myr, 2468 / 3287 / 3125 K
+- `detail-spiked-other-2`: seed 181 Haver, steam world: 1 from 59.2 Myr, 2469 / 3287 / 3126 K
 - `detail-spiked-other-2`: seed 181 Nol, steam world: 1 from 100 Myr, 1997 / 3726 / 3480 K
-- `detail-spiked-other-2`: seed 181 Tamion, lava world: 1 from 31.0 Myr, 2418 / 3667 / 2614 K
+- `detail-spiked-other-2`: seed 181 Tamion, lava world: 1 from 31.0 Myr, 2418 / 3667 / 2612 K
 - `detail-spiked-other-2`: seed 181 Taran, steam world: 3 from 100 Myr, 3228 / 12921 / 2983 K
 - `detail-spiked-other-2`: seed 181 Viraa, steam world: 1 from 100 Myr, 1879 / 3640 / 2477 K
 - `detail-spiked-other-2`: seed 181 Zemia, steam world: 1 from 78.2 Myr, 2360 / 5829 / 5402 K
-- `detail-spiked-other-2`: seed 181 Zenos, carbon dioxide world: 2 from 29.7 Myr, 1187 / 3649 / 1404 K
+- `detail-spiked-other-2`: seed 181 Zenos, carbon dioxide world: 2 from 29.7 Myr, 1207 / 3649 / 1404 K
 - `detail-spiked-other-2`: seed 185 Momim, ice world: 1 from 11.6 Myr, 153 / 2101 / 1798 K
 - `detail-spiked-other-2`: seed 185 Norath, carbon dioxide world: 2 from 28.8 Myr, 1384 / 3448 / 2490 K
 - `detail-spiked-other-2`: seed 185 Sulin, snowball world: 1 from 13.2 Myr, 176 / 2324 / 2253 K
 - `detail-spiked-other-2`: seed 185 Zenos, desert world: 3 from 16.5 Myr, 1360 / 3177 / 2543 K
-- `detail-spiked-other-2`: seed 185 Zeveon, living world: 2 from 31.6 Myr, 242 / 284 / 263 K
+- `detail-spiked-other-2`: seed 185 Zeveon, living world: 2 from 31.6 Myr, 242 / 284 / 273 K
 - `detail-spiked-other-2`: seed 191 Elnom, steam world: 1 from 67.1 Myr, 1995 / 13063 / 3998 K
 - `detail-spiked-other-2`: seed 191 Surath, carbon dioxide world: 2 from 97.8 Myr, 1999 / 7495 / 3494 K
 - `detail-spiked-other-2`: seed 191 Surax, carbon dioxide world: 1 from 18.0 Myr, 2040 / 5739 / 3269 K
@@ -422,27 +422,28 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-4`: seed 72 Zeves, barren world: 1 from 392 Myr, 794 / 322 / 332 K
 - `detail-spiked-other-4`: seed 81 Olmia, barren world: 1 from 14.7 Myr, 1997 / 7326 / 6184 K
 - `detail-spiked-other-4`: seed 83 Surax, carbon dioxide world: 1 from 365 Myr, 574 / 1336 / 575 K
+- `detail-spiked-other-4`: seed 102 Zelith, barren world: 1 from 23.9 Myr, 752 / 728 / 773 K
 - `detail-spiked-other-4`: seed 107 Arvem, steam world: 1 from 100 Myr, 2298 / 8080 / 2302 K
 - `detail-spiked-other-4`: seed 107 Has, steam world: 1 from 100 Myr, 3054 / 5597 / 4513 K
-- `detail-spiked-other-4`: seed 107 Molil, steam world: 2 from 10.7 Myr, 1580 / 983 / 1846 K
+- `detail-spiked-other-4`: seed 107 Molil, steam world: 2 from 10.7 Myr, 1571 / 983 / 1846 K
 - `detail-spiked-other-4`: seed 107 Sunor, steam world: 1 from 100 Myr, 1930 / 5844 / 1935 K
 - `detail-spiked-other-4`: seed 107 Tadol, steam world: 2 from 10.7 Myr, 833 / 822 / 1097 K
 - `detail-spiked-other-4`: seed 107 Tar, steam world: 1 from 100 Myr, 2823 / 4975 / 2824 K
 - `detail-spiked-other-4`: seed 107 Tatum, steam world: 1 from 100 Myr, 2592 / 3280 / 2617 K
 - `detail-spiked-other-4`: seed 116 Morar, ice world: 1 from 15.4 Myr, 1888 / 238 / 3472 K
 - `detail-spiked-other-4`: seed 121 Kerax, barren world: 1 from 75.0 Myr, 1400 / 1204 / 1219 K
-- `detail-spiked-other-4`: seed 121 Ketul, steam world: 2 from 15.4 Myr, 1443 / 1424 / 1935 K
+- `detail-spiked-other-4`: seed 121 Ketul, steam world: 2 from 15.4 Myr, 1443 / 1424 / 1941 K
 - `detail-spiked-other-4`: seed 121 Moliis, steam world: 1 from 100 Myr, 2214 / 7310 / 4247 K
-- `detail-spiked-other-4`: seed 121 Molir, steam world: 2 from 15.4 Myr, 1912 / 1882 / 2628 K
+- `detail-spiked-other-4`: seed 121 Molir, steam world: 2 from 15.4 Myr, 1912 / 1882 / 2631 K
 - `detail-spiked-other-4`: seed 121 Olvem, steam world: 1 from 88.4 Myr, 2568 / 4958 / 3628 K
 - `detail-spiked-other-4`: seed 121 Ria, steam world: 1 from 100 Myr, 2177 / 3998 / 2210 K
 - `detail-spiked-other-4`: seed 121 Rix, steam world: 2 from 15.4 Myr, 1090 / 1069 / 2254 K
 - `detail-spiked-other-4`: seed 121 Sumil, steam world: 1 from 84.3 Myr, 2293 / 2866 / 2418 K
 - `detail-spiked-other-4`: seed 121 Vimion, barren world: 2 from 178 Myr, 874 / 1645 / 874 K
-- `detail-spiked-other-4`: seed 125 Ridoon, barren world: 2 from 56.2 Myr, 1168 / 1205 / 696 K
+- `detail-spiked-other-4`: seed 125 Ridoon, barren world: 2 from 56.2 Myr, 1168 / 1202 / 696 K
 - `detail-spiked-other-4`: seed 125 Vishan, barren world: 1 from 319 Myr, 808 / 824 / 805 K
 - `detail-spiked-other-4`: seed 126 Elvex, steam world: 1 from 100 Myr, 2115 / 4607 / 2112 K
-- `detail-spiked-other-4`: seed 126 Kever, lava world: 1 from 100 Myr, 2963 / 5281 / 3855 K
+- `detail-spiked-other-4`: seed 126 Kever, lava world: 1 from 100 Myr, 2963 / 5282 / 3856 K
 - `detail-spiked-other-4`: seed 126 Olnoon, steam world: 1 from 100 Myr, 2012 / 5562 / 3632 K
 - `detail-spiked-other-4`: seed 126 Sunox, steam world: 1 from 100 Myr, 2332 / 4500 / 2342 K
 - `detail-spiked-other-4`: seed 126 Tais, lava world: 4 from 100 Myr, 2373 / 20260 / 2383 K
@@ -455,9 +456,9 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-4`: seed 151 Riis, carbon dioxide world: 2 from 27.0 Myr, 1543 / 2800 / 2675 K
 - `detail-spiked-other-4`: seed 165 Olves, barren world: 1 from 19.3 Myr, 1999 / 4795 / 4023 K
 - `detail-spiked-other-4`: seed 180 Halir, barren world: 1 from 806 Myr, 2080 / 2129 / 278 K
-- `detail-spiked-other-4`: seed 181 Haver, steam world: 1 from 59.2 Myr, 2469 / 3287 / 3245 K
+- `detail-spiked-other-4`: seed 181 Haver, steam world: 1 from 59.2 Myr, 2469 / 3286 / 3245 K
 - `detail-spiked-other-4`: seed 181 Nol, steam world: 1 from 100 Myr, 1996 / 3726 / 3578 K
-- `detail-spiked-other-4`: seed 181 Tamion, lava world: 1 from 31.0 Myr, 2420 / 3667 / 2611 K
+- `detail-spiked-other-4`: seed 181 Tamion, lava world: 1 from 31.0 Myr, 2420 / 3667 / 2612 K
 - `detail-spiked-other-4`: seed 181 Taran, steam world: 2 from 100 Myr, 3228 / 12921 / 2982 K
 - `detail-spiked-other-4`: seed 181 Viraa, steam world: 1 from 100 Myr, 1890 / 3640 / 2674 K
 - `detail-spiked-other-4`: seed 181 Zemia, steam world: 1 from 78.2 Myr, 2360 / 5829 / 5630 K
@@ -467,7 +468,7 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-4`: seed 185 Norath, carbon dioxide world: 2 from 28.8 Myr, 1382 / 3448 / 2924 K
 - `detail-spiked-other-4`: seed 185 Sulin, snowball world: 1 from 13.2 Myr, 173 / 2324 / 2253 K
 - `detail-spiked-other-4`: seed 185 Zenos, desert world: 3 from 16.5 Myr, 1360 / 3177 / 3102 K
-- `detail-spiked-other-4`: seed 185 Zeveon, living world: 2 from 31.8 Myr, 251 / 283 / 266 K
+- `detail-spiked-other-4`: seed 185 Zeveon, living world: 1 from 61.3 Myr, 289 / 3834 / 1357 K
 - `detail-spiked-other-4`: seed 191 Elnom, steam world: 1 from 67.1 Myr, 1995 / 13063 / 4492 K
 - `detail-spiked-other-4`: seed 191 Kenon, barren world: 1 from 286 Myr, 1532 / 273 / 1400 K
 - `detail-spiked-other-4`: seed 191 Surath, carbon dioxide world: 2 from 97.8 Myr, 1999 / 7495 / 3494 K
@@ -483,7 +484,7 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 
 | Solver | detail 1, 1 500 systems | detail 1, first 200 | detail 2, first 200 | detail 4, first 200 |
 | --- | ---: | ---: | ---: | ---: |
-| `rounds` | 5 | 1 | 1 | 1 |
+| `rounds` | 4 | 1 | 2 | 1 |
 | `laying` | 0 | 0 | 0 | 0 |
 | `leaving` | 0 | 0 | 0 | 0 |
 | `width` | 34 | 5 | 5 | 5 |
@@ -495,19 +496,19 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `relax` | 0 | 0 | 0 | 0 |
 | `stirring` | 0 | 0 | 0 | 0 |
 | `sharing` | 11 | 3 | 3 | 4 |
-| `cold-trap` | 229 | 30 | 31 | 34 |
-| `rime` | 255 | 38 | 37 | 39 |
-| `rise` | 5 | 0 | 0 | 2 |
-| `rise-jump` | 48 | 7 | 4 | 4 |
+| `cold-trap` | 233 | 31 | 31 | 33 |
+| `rime` | 255 | 38 | 38 | 39 |
+| `rise` | 4 | 0 | 0 | 1 |
+| `rise-jump` | 49 | 6 | 3 | 4 |
 | `reach` | 0 | 0 | 0 | 0 |
-| `loss-heat` | 199 | 26 | 27 | 30 |
+| `loss-heat` | 0 | 0 | 0 | 0 |
 | `orbit` | 0 | 0 | 0 | 0 |
 | `vapor-heat` | 0 | 0 | 0 | 0 |
 | `peak` | 0 | 0 | 0 | 0 |
 | `ice-sending` | 0 | 0 | 0 | 0 |
 | `vapor-flow` | 0 | 0 | 0 | 0 |
 | `filling` | 0 | 0 | 0 | 0 |
-| `escape` | 0 | 0 | 0 | 0 |
+| `escape` | 0 | 0 | 0 | 1 |
 | `fled-share` | 0 | 0 | 0 | 0 |
 | `fled-nitrogen` | 1 | 0 | 0 | 0 |
 | `nights` | 0 | 0 | 0 | 0 |

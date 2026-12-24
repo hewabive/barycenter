@@ -44,8 +44,8 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | V9 | crust of Venus | C | 8 of 8 | held | passes |
 | V10 | lava of Venus a year | C | 6 of 8 | held | passes |
 | V11 | Bond albedo of Venus in any run | C | 3 of 8 | held | fails |
-| A1 | air of Mars | CS | 3 of 8 | set | fails |
-| A2 | nitrogen of Mars | C | 2 of 8 | fragile | fails |
+| A1 | air of Mars | CS | 4 of 8 | set | fails |
+| A2 | nitrogen of Mars | C | 3 of 8 | fragile | fails |
 | A3 | mean ground of Mars | CS | 8 of 8 | set | passes |
 | A7 | water of Mars held in its rock | CS | 8 of 8 | set | passes |
 | A9 | end of the field of Mars between 4.3 and 3.5 billion years ago | C | 7 of 8 | held | passes |
@@ -137,17 +137,17 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 8.30e+8 | 8.30e+8 to 8.31e+8 | 8.30e+8 |
 | M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
 | V1 | Venus | carbon dioxide | 30 to 300 bar | 79.8 | 37.6 to 147 | 79.8 |
-| V2 | Venus | ground | 650 to 850 K | 759 | 576 to 779 | 759 |
+| V2 | Venus | ground | 650 to 850 K | 759 | 576 to 777 | 759 |
 | V3 | Venus | nitrogen | 1 to 8 bar | 1.02 | 0.727 to 1.62 | 1.02 |
 | V4 | Venus | oxygen | at most 1 bar | 266 | 0 to 354 | 266 |
-| V5 | Venus | water | at most 0.05 bar | 6.11e-10 | 8.18e-11 to 9.43e-10 | 6.11e-10 |
+| V5 | Venus | water | at most 0.05 bar | 6.11e-10 | 8.18e-11 to 9.44e-10 | 6.11e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 5 to 80 km | 66.6 | 66.6 to 66.6 | 66.6 |
-| V10 | Venus | lava | 0.01 to 100 km³ a year | 2.76 | 0 to 4.79 | 2.76 |
+| V10 | Venus | lava | 0.01 to 100 km³ a year | 2.76 | 0 to 4.54 | 2.76 |
 | V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.38 | 0.38 to 0.758 | 0.38 |
-| A1 | Mars | air | 1 to 100 mbar | 0.0728 | 0 to 13.8 | 0.0728 |
-| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 to 0.232 | 0 |
-| A3 | Mars | ground | 200 to 230 K | 209 | 209 to 218 | 209 |
+| A1 | Mars | air | 1 to 100 mbar | 0.995 | 0.0319 to 19.7 | 0.995 |
+| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 to 0.32 | 0 |
+| A3 | Mars | ground | 200 to 230 K | 210 | 209 to 212 | 210 |
 | A7 | Mars | in the rock | 10 to 99 percent | 16.1 | 16.1 to 16.5 | 16.1 |
 | A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
 | A9 | Mars, 3.5 Gyr ago | core stirred | no | 0 | 0 to 1 | 0 |
@@ -192,7 +192,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
 | X2 | Venus over Titan | air | 1 times or more | 35300 | 3950 to 51100 | 35300 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00985 | 0.00641 to 0.0138 | 0.0114 |
-| X2 | Earth over Mars | air | 1 times or more | 13700 | 72.2 to 9.60e+5 | 11800 |
+| X2 | Earth over Mars | air | 1 times or more | 1000 | 77.8 to 30100 | 863 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |

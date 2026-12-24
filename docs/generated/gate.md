@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 048c2e4d2e4b0020 and `packages/nature/gate/rows.ts` 1ff3ac6f11e2fcbe, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 6ec7b82cedb42989 and `packages/nature/gate/rows.ts` 1ff3ac6f11e2fcbe, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -84,7 +84,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 3929 b 0.02 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
 | GJ 357 b 0.02 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.02 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
-| LTT 1445 A b 0.02 | desert world | 526.7 | 2.8 | 0.0189 | 2.06 | 0.73 | 0 | 0 | 0 | 0 | air at most 4.38 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another; air at most 0.1 bar by Ih and others 2026, at 97.5 percent; dioxide at most 0.0006 bar by Ih and others 2026, at 97.5 percent; held up to 4.38 bar of air, what the model meets, #563) |
+| LTT 1445 A b 0.02 | desert world | 511 | 2.21 | 0.0346 | 2.18 | 0 | 0 | 0 | 0 | 0.0000013 | air at most 4.38 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another; air at most 0.1 bar by Ih and others 2026, at 97.5 percent; dioxide at most 0.0006 bar by Ih and others 2026, at 97.5 percent; held up to 4.38 bar of air, what the model meets, #563) |
 | LTT 1445Ab fast 0.02 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
 | LHS 1140 c 0.02 | barren world | 246 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.02 | barren world | 234 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
@@ -151,7 +151,7 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Kenox 2.38 | steam world | 810 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Norath | sea world | 269.6 | 0.08 | 0.0387 | 0.0329 | 0 | 0.00805 | 0.415 | 0.333 | 0.000024 |  |
 | Norath 0.98 | steam world | 1235 | 81.7 | 0.0289 | 3.24 | 0 | 78.5 | 0 | 0 | 0.00039 |  |
-| Norath 1.1 | steam world | 1325 | 78.2 | 0.0303 | 3.92 | 1.22 | 73 | 0 | 0 | 0 |  |
+| Norath 1.1 | steam world | 1321 | 78.3 | 0.0305 | 4.16 | 1.64 | 72.5 | 0 | 0 | 0 |  |
 | Norath 1.15 | steam world | 1422 | 74.1 | 0.0306 | 4.64 | 0 | 69.4 | 0 | 0 | 0 |  |
 | Hal 0.01 | steam world | 3158 | 19600 | 0.424 | 0.000611 | 0 | 19600 | 0 | 0 | 0 |  |
 | Hal 0.1 | steam world | 2674 | 18900 | 0.401 | 0.00058 | 0.0002 | 18900 | 0 | 0 | 0 |  |
@@ -176,7 +176,7 @@ The Solar System of the runs R0 and `tuned` (`docs/nature/solar-system.md`), tol
 | R0 Venus | oxygen world | 758.2 | 329 | 1.03 | 80.2 | 248 | 0 | 0 | 0 | 0 |  |
 | R0 Earth | sea world | 290.5 | 0.997 | 0.974 | 0.000351 | 0 | 0.0225 | 0.676 | 0.0517 | 0.0000165 |  |
 | R0 Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Mars | barren world | 209.6 | 0.0000796 | 0 | 0.0000795 | 0 | 0 | 0 | 0.0883 | 0 |  |
+| R0 Mars | barren world | 209.8 | 0.000995 | 0 | 0.000995 | 0 | 0 | 0 | 0.0886 | 0 |  |
 | R0 Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -194,7 +194,7 @@ The Solar System of the runs R0 and `tuned` (`docs/nature/solar-system.md`), tol
 | tuned Venus | oxygen world | 758.2 | 329 | 1.03 | 80.2 | 248 | 0 | 0 | 0 | 0 |  |
 | tuned Earth | sea world | 289.6 | 0.859 | 0.837 | 0.000312 | 0 | 0.0214 | 0.619 | 0.0471 | 0.000014 |  |
 | tuned Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Mars | barren world | 209.6 | 0.0000796 | 0 | 0.0000795 | 0 | 0 | 0 | 0.0883 | 0 |  |
+| tuned Mars | barren world | 209.8 | 0.000995 | 0 | 0.000995 | 0 | 0 | 0 | 0.0886 | 0 |  |
 | tuned Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | aa823ad997dfe2f5480dbdbaf87e5a5e5ce07ab900d66cd96c1d88ba26bf2120 |
-| with ages and stars | 82a8a4fb8fde94fb3aebe633feecb25be8c6d43c799e1d3764fbc3c8ce618606 |
+| sketches | dbaca1757008d76d447dd3486852103983ad8f4a1f814384058d080773d3ee9a |
+| with ages and stars | babe90cda1142a3b86474bc1fdbde7b703af7821e2c3818a252abf9a2d891d0d |
 | solar runs | 2545fc39475b765e316fc9983e207f85a396753c771dd4d6479025e376147a3a |
