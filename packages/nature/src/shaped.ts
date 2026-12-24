@@ -29,7 +29,6 @@ import {
   CLOSED_FLOOR,
   carbonateWeatheredOf,
   carriedOf,
-  closedPartitionOf,
   DIOXIDE_WEIGHT,
   drawnBetween,
   drawnThrough,
@@ -40,14 +39,15 @@ import {
   halfwayWeathered,
   laidOf,
   lastingOf,
+  NO_SALT,
   organicBack,
   organicHeated,
   organicPaceOf,
   organicStaying,
   type Partition,
-  partitionOf,
   returningOf,
   type Sinks,
+  saltedOf,
   saturationOf,
   shiftedFlows,
   sinksOf,
@@ -99,7 +99,7 @@ import {
   oxideOf,
   type Weathering,
 } from "./life.ts";
-import { dissolvedOf, settlingOf } from "./limestone.ts";
+import { dissolvedOf, EARTH_CHARGE, readOf, settlingOf } from "./limestone.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
@@ -177,7 +177,7 @@ import {
   closedIn,
   type Echo,
   headedFrom,
-  type Pool,
+  metBy,
   pooledOver,
   pressedPool,
   reopenedBy,
@@ -1206,6 +1206,7 @@ export function shaped(
             flows,
             redox,
             closed,
+            bathed: sea > 0 && !trap.through,
             baked: false,
             face,
           });
@@ -1606,6 +1607,7 @@ export function shaped(
       flows,
       redox,
       closed,
+      bathed: pooled > 0,
       baked: ground >= CRITICAL,
       face,
     });
@@ -1637,28 +1639,25 @@ export function shaped(
             face,
           );
     };
+    const molten = last !== undefined && ground >= meltingAt(last.air, partialOf(last, STEAM));
+    const before = molten ? NO_SALT : (books.hoard.salt ?? NO_SALT);
+    const salt =
+      pooled > 0 ? saltedOf(before, { closed, water: pooled, melted: step.melted }) : null;
     const bound = adsorbing * Real.pow(pressed(1), ADSORBED_POWER - 1);
-    const openUnder = (over: Over) => {
-      const saturated = settledUnder(over);
+    const seaUnder = (over: Over): { saturated: number; partition: Partition } => {
+      if (salt === null) {
+        return { saturated: 1, partition: { bound } };
+      }
+      const saturated = closed ? 1 : settledUnder(over);
       const { heat } = over.climate;
-      const pool = pooledOver(pooled, pressed(1), heat, saturated, besideOf(over.climate));
-      return { saturated, pool, partition: { ...partitionOf(pool), bound } };
+      const rest = closed ? 0 : saturated;
+      const beside = besideOf(over.climate);
+      const pool = pooledOver(pooled, pressed(1), heat, rest, beside, salt.charge);
+      return { saturated, partition: { pool, bound } };
     };
-    const own = Math.max(1, (sky.climate.gases[DIOXIDE] ?? 0) * sky.climate.air);
-    const partial = partialWith(sky.climate, DIOXIDE, own) / own;
-    const sea: { saturated: number; pool?: Pool; partition: Partition } =
-      pooled > 0 && !closed
-        ? openUnder(sky)
-        : {
-            saturated: 1,
-            partition: closed
-              ? {
-                  ...closedPartitionOf(pooled, flows.crust, sky.climate.heat, partial * pressed(1)),
-                  bound,
-                }
-              : { ...partitionOf(), bound },
-          };
-    const { pool, partition } = sea;
+    const sea = seaUnder(sky);
+    const { partition } = sea;
+    const { pool } = partition;
     let weathered: Weathered = { land: 0, sea: 0 };
     let ending = weathered;
     const given = carried.given + back + books.hoard.methane;
@@ -1696,12 +1695,8 @@ export function shaped(
     let lost = 0;
     const leftOf = (given: number) => given * (1 - lost);
     const stoodOf = (given: number) => Math.min(given, nitrogen);
-    const drawnAt = (
-      amount: number,
-      gone: number,
-      passed = 1,
-      { saturated, pool, partition } = sea,
-    ) => {
+    const drawnAt = (amount: number, gone: number, passed = 1, { saturated, partition } = sea) => {
+      const { pool } = partition;
       const { aloft, over, under } =
         shut === null ? sharedOf(free(amount), partition) : partedAt(free(amount), gone, passed);
       const climate =
@@ -1722,12 +1717,7 @@ export function shaped(
     const lasting = (amount: number, gone: number) => {
       const { stands, drawn: met } = drawnAt(amount, gone);
       const last = rateOf(met);
-      begun ??= drawnAt(
-        stood,
-        0,
-        0,
-        pool === undefined || sky === begin ? sea : openUnder(begin),
-      ).drawn;
+      begun ??= drawnAt(stood, 0, 0, sky === begin ? sea : seaUnder(begin)).drawn;
       walk = drawnThrough({
         stood,
         first: begun.land + begun.sea,
@@ -1860,6 +1850,7 @@ export function shaped(
     const laid = laidOf(removed - organic - methane, weathered, carried, lidded);
     const { aloft, over, under } = partedAt(free(kept), fled);
     const thinned = wetted && nitrogen > pressed(aloft) / FALL_FAR;
+    const met = pool === undefined ? 0 : metBy({ aloft: over, under }, pool);
     return {
       hoard: {
         time: at.time,
@@ -1870,6 +1861,7 @@ export function shaped(
         surface: kept,
         under,
         stands: standing,
+        salt: salt === null ? before : { met, spare: salt.spare, closed },
         fled: books.hoard.fled + (holding ? fled : books.hoard.surface + given),
         organic: books.hoard.organic - back + organic,
         methane,
@@ -1878,16 +1870,16 @@ export function shaped(
       dioxide: pressed(aloft),
       over: pressed(over),
       soaked: pooled > 0 ? under / pooled : 0,
+      charge: salt?.charge ?? EARTH_CHARGE,
+      unlimed: closed && pooled > 0 ? met / pooled : null,
       brine:
         shut === null
           ? {
               ...(pool === undefined ? {} : { pool: pressedPool(pool, pressed(1)) }),
               total: pressed(free(kept)),
-              most: partition.most,
-              held: pressed(partition.held),
               bound: adsorbing,
             }
-          : { total: pressed(free(kept) - under), most: 1, held: 0, bound: adsorbing },
+          : { total: pressed(free(kept) - under), bound: adsorbing },
       giving: carried.span > 0 ? (carried.given + laid.back) / carried.span : 0,
       fallen: thinned ? Math.min(fallenIn(walk), fallen) : fallenIn(walk),
       fled: leaving,
@@ -2734,11 +2726,14 @@ export function shaped(
       ...(laidNow && !throughKept && read.carbon !== null
         ? {
             acidity: trim(
-              dissolvedOf(
-                partialWith(climate, DIOXIDE, read.carbon.over),
-                read.carbon.soaked,
-                climate.heat,
-              ).read,
+              read.carbon.unlimed === null
+                ? dissolvedOf(
+                    partialWith(climate, DIOXIDE, read.carbon.over),
+                    read.carbon.soaked,
+                    climate.heat,
+                    read.carbon.charge,
+                  ).read
+                : readOf(read.carbon.soaked, read.carbon.unlimed),
             ),
           }
         : {}),

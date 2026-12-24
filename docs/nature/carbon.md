@@ -37,13 +37,12 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 
 - All carbonate lies in the crust, which gives it back as new crust buries it below the depth where it breaks down, 835.5 K and 3.125 K more for each kilometer (`DECARBONATION`; Foley and Smye 2018, equation 20), at the pace crust is made over the crust above that depth (equation 26). The depth is where the heat leaving the ground, less what the crust makes, meets that line; crust that reaches the foot of the lid before it gets that hot sinks with its carbon.
 
-### C8 Air and sea (`partitionOf`, `closedPartitionOf`)
+### C8 Air and sea (`Partition`)
 
 - Air and sea share their carbon by the chemistry of one sea ([seawater](seawater.md)), less that of caps (`caps.md`), clathrate and dry ground (`frost.md`). Only a sea laid (`sea.md` S7) and not frozen through holds carbon, as ice keeps out salt and gas. All share at once (`aloftOf`), not under ice ([page](frozen-sea.md)).
 - A step whose read turns where its water lies, or freezes its sea through, is read again with the state that leads to (`sea.md` S7), so its breath and carbon read the sea its climate lays. Where neither state holds, as when the carbon a sea gives up in freezing through opens it again, the step keeps the order of S7: the sea, and what carbon it keeps (chosen for play).
 - The floor bears the weight of all the water outside the rock, liquid or frozen, by its layer ([layers](layers.md)), poured into its heights as a sea would be (`pressOn`), laid or not (derived here).
-- Over a floor of more than 1 GPa a sea holds its gas by Henry's law at its own heat and the partial pressure ([seawater](seawater.md)) and beside it as much bicarbonate and carbonate as the charge its rock gave (Kite and Ford 2018, section 3.1, equation 4): the fifth of its crust (`EXTRUDED`) gives all its sodium, 0.028 of its mass, and calcium, 10 percent as lime, 4.8 mol of charge a kilogram (`CRUST_CHARGE`). At little carbon the air holds that carbon squared over the charge, the form of Foley (2019, equation 25).
-- Left out over such a floor: carbonate settling, the salt balancing part of the charge.
+- A floor under more than 1 GPa is closed: no carbonate settles, and its sea holds carbon by the charge its rock gave it ([closed-floor](closed-floor.md)).
 
 ### C9 Balance of a step (`balancedOf`)
 

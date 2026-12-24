@@ -8,7 +8,6 @@ import {
   CARBONATE_WEATHERING,
   carbonateWeatheredOf,
   carriedOf,
-  closedPartitionOf,
   drawnThrough,
   EARTH_DIOXIDE,
   EARTH_HEAT,
@@ -20,14 +19,16 @@ import {
   type Hoard,
   laidOf,
   meltCarbon,
+  NO_SALT,
   OXIDATIVE,
   organicHeated,
   type Partition,
-  partitionOf,
+  saltedOf,
   saturationOf,
   sinksOf,
   stuckOf,
   surfaceWithin,
+  sweptCarbon,
   type Weathered,
   weatheredOf,
 } from "../src/carbon.ts";
@@ -45,7 +46,7 @@ import {
 } from "../src/iced.ts";
 import { classOf, sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
-import { brewAt, dissolvedOf, seaSaturation, settlingOf } from "../src/limestone.ts";
+import { brewAt, dissolvedOf, EARTH_CHARGE, seaSaturation, settlingOf } from "../src/limestone.ts";
 import { redoxHeld } from "../src/oxygen.ts";
 import { mostCap } from "../src/phases.ts";
 import {
@@ -58,6 +59,7 @@ import {
   fledApart,
   GIGAYEAR,
   gravityOf,
+  MELTING,
   partialOf,
   stocked,
   YEAR,
@@ -66,6 +68,8 @@ import {
   agreedWithin,
   type Echo,
   headedFrom,
+  metBy,
+  type Pool,
   pooledOver,
   pooledWith,
   reopenedBy,
@@ -129,6 +133,10 @@ test("weathering runs into the supply of fresh rock", () => {
 
 const WEIGHED = (0.04401 * PULL) / FACE;
 const AIRLESS = { weight: 0, lean: 0 };
+const partitionOf = (pool?: Pool): Partition => ({
+  bound: 0,
+  ...(pool === undefined ? {} : { pool }),
+});
 const EARTHLY_AIR = { weight: 1.01e5, lean: (1.01e5 * 44.01) / 28.97 };
 
 test("limestone settles from a sea by its saturation, none of it at rest and all the rock sends where the sea stands at what that asks", () => {
@@ -178,9 +186,12 @@ test("no sea holds less carbon than its gas alone would be, one under 400 K hold
       for (const size of [0.1, 10]) {
         assert.ok(Math.abs(heldIn(size) / heldIn(1) - 1) < 1e-9, `${said}, ${size} oceans`);
       }
-      const deep = closedPartitionOf(EARTH_OCEAN, 0, heat, WEIGHED);
-      const under = aloft / deep.most - aloft;
-      assert.ok(Math.abs(under / EARTH_OCEAN / (press * brewAt(heat).gas) - 1) < 1e-9, said);
+      const bare = pooledOver(EARTH_OCEAN, WEIGHED, heat, 0, AIRLESS, 0);
+      const { gas, first, water } = brewAt(heat);
+      const soured = Math.sqrt(first * press * gas + water);
+      const dissolved = press * gas * (1 + first / soured);
+      const under = soakedUnder(press / WEIGHED, bare) / EARTH_OCEAN;
+      assert.ok(Math.abs(under / dissolved - 1) < 0.02, `${said}, ${under} without a charge`);
     }
   }
 });
@@ -224,16 +235,16 @@ test("the ground of a Mars holds about fifty millibar under its air, gives it ba
   assert.ok(between(mars, 40, 60), `${mars} mbar under 6.5 mbar at 212 K`);
   assert.ok(heldAt(230, 650) < heldAt(212, 650) && heldAt(212, 650) < heldAt(190, 650));
   assert.equal(heldAt(212, 650, 0), 0);
-  for (const [surface, held] of [
+  for (const [surface, charge] of [
     [5e3, 0],
     [1e2, 0],
-    [3e4, 2e4],
+    [3e4, 0.2],
     [1e-3, 0],
   ]) {
-    const partition = { most: 0.9, held, bound: adsorbingOf(212, pull, 1) };
+    const pool = pooledOver(1e5, 1, 273.15, 0, AIRLESS, charge);
+    const partition = { pool, bound: adsorbingOf(212, pull, 1) };
     const air = aloftOf(surface, partition);
-    const sea = (air + Math.sqrt(air * air + 4 * 0.9 * air * held)) / 1.8 - air;
-    const kept = air + sea + partition.bound * air ** ADSORBED_POWER;
+    const kept = air + soakedUnder(air, pool) + partition.bound * air ** ADSORBED_POWER;
     assert.ok(Math.abs(kept / surface - 1) < 1e-9, `${surface}: ${kept}`);
     assert.ok(air < aloftOf(surface, { ...partition, bound: 0 }), `${surface}`);
   }
@@ -802,34 +813,149 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
   );
 });
 
+test("the fifth of the lava altered under a sea over a closed floor gives all its carbon and 0.09 of its sodium, and none where no sea lies on it", () => {
+  const melted = 1e23;
+  const flows = { ...NO_FLOWS, swept: 1e-3, melted };
+  const hoard: Hoard = {
+    time: 0,
+    gathered: 1e22,
+    mantle: 1e22,
+    crust: 0,
+    store: 0,
+    surface: 0,
+    under: 0,
+    fled: 0,
+    organic: 0,
+    methane: 0,
+    flows: NO_FLOWS,
+  };
+  const moment = {
+    time: 1e7 * YEAR,
+    gathered: 1e22,
+    freed: 0,
+    flows,
+    redox: EARTHLY,
+    closed: true,
+    baked: false,
+    face: FACE,
+  };
+  const whole = sweptCarbon(1e22, flows, EARTHLY);
+  const bathed = carriedOf(hoard, { ...moment, bathed: true });
+  const { spare } = saltedOf(NO_SALT, { closed: true, water: 1e21, melted });
+  assert.ok(Math.abs(bathed.given / whole - 0.2) < 1e-9, `${bathed.given / whole} of its carbon`);
+  assert.ok(Math.abs(spare / melted / (0.028 / 0.03099) - 0.2 * 0.09) < 1e-9);
+  assert.ok(Math.abs((bathed.mantle + bathed.given) / 1e22 - 1) < 1e-12);
+  assert.equal(carriedOf(hoard, moment).given, 0);
+});
+
 test("a sea too deep to trade with its rock holds carbon by the charge its crust gave up", () => {
   const ocean = 1.3e8 * FACE;
   const crust = 50e3 * 3000 * FACE;
-  const sea = closedPartitionOf(ocean, crust, 305, WEIGHED);
-  const charge = sea.held / ocean;
-  assert.ok(between(charge, 1.0, 1.2), `${charge} Eq/kg over 50 km of crust under 100 km of sea`);
-  const perKilometre = ((sea.held / FACE / (50 / 5)) * 0.04401 * 9.81) / 1e5;
-  assert.ok(perKilometre < 70, `${perKilometre} bar for each km of leached crust`);
-  assert.ok(aloftOf(0.1 * sea.held, sea) < 0.01 * aloftOf(5 * sea.held, sea));
+  const { spare, charge } = saltedOf(NO_SALT, { closed: true, water: ocean, melted: crust });
+  assert.ok(between(charge, 0.018, 0.02), `${charge} mol/kg of 50 km of crust under 130 km of sea`);
+  const sea = partitionOf(pooledOver(ocean, WEIGHED, 305, 0, AIRLESS, charge));
+  assert.ok(aloftOf(0.1 * spare, sea) < 0.01 * aloftOf(5 * spare, sea));
   assert.ok(
-    aloftOf(5 * sea.held, sea) < 0.1 * 5 * sea.held,
+    aloftOf(5 * spare, sea) < 0.1 * 5 * spare,
     "the sea keeps most of what it cannot charge",
   );
-  assert.equal(closedPartitionOf(0, crust, 305, WEIGHED).held, 0);
+});
+
+test("a sea keeps its charge as its floor closes, gains what the crust made in each step gives, loses none with the crust that sinks, and is one with limestone again once its floor opens", () => {
+  const water = 1e22;
+  const met = 0.05 * water;
+  const open = { met, spare: 0, closed: false };
+  const closing = saltedOf(open, { closed: true, water, melted: 0 });
+  assert.equal(closing.charge, 0.05);
+  const crust = 1e20;
+  const [once, sunk] = [crust, 0].map((melted, at) =>
+    saltedOf({ met, spare: closing.spare + at, closed: true }, { closed: true, water, melted }),
+  );
+  const given = once.spare - closing.spare;
+  assert.ok(between(given / crust, 0.0162, 0.0164), `${given / crust} mol of each kg of crust`);
+  assert.ok(sunk.spare >= closing.spare);
+  const deep = { met: once.spare, spare: once.spare, closed: true };
+  const opened = { spare: 0, charge: EARTH_CHARGE };
+  assert.deepEqual(saltedOf(deep, { closed: false, water, melted: crust }), opened);
+  assert.deepEqual(saltedOf(open, { closed: false, water, melted: crust }), opened);
+});
+
+const LEAN_SEAS = [
+  { suns: 0.3, orbit: 0.12, earths: 1 },
+  { suns: 0.3, orbit: 0.12, earths: 2 },
+  { suns: 0.5, orbit: 0.25, earths: 1 },
+].flatMap((world) => [0.015, 0.02, 0.03].map((kept) => ({ ...world, kept, carbon: 0.015 })));
+
+function chargedAsOpen(world: (typeof LEAN_SEAS)[number]) {
+  const books: Hoard[] = [];
+  const audit = (hoard: Hoard) => {
+    books.push(hoard);
+  };
+  audits.push(audit);
+  try {
+    const past = probeOf({ ...world, age: 12 * GIGAYEAR }).vent?.past ?? [];
+    const first = past.findIndex(({ sea }) => sea);
+    const shut = past.findIndex(({ sea }, at) => at > first && !sea);
+    const { since } = past[(shut < 0 ? past.length : shut) - 1];
+    const { salt, surface } = books.reduce((near, book) =>
+      Math.abs(book.time - since) <= Math.abs(near.time - since) ? book : near,
+    );
+    assert.ok(first > 0 && salt?.closed === true);
+    return { frozen: shut > 0 && past[shut].heat < MELTING, met: salt.spare / surface };
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+}
+
+test("a sea over a closed floor with little carbon freezes only once the sodium of its lava has met more than half of that", () => {
+  const seas = LEAN_SEAS.map((world) => ({ ...world, ...chargedAsOpen(world) }));
+  const frozen = seas.filter((sea) => sea.frozen);
+  assert.ok(frozen.length > 2 && frozen.length < seas.length - 2, `${frozen.length} freeze`);
+  for (const { suns, earths, kept, met } of frozen) {
+    assert.ok(met > 0.5, `${suns} Suns, ${earths} Earths, ${kept} of water: ${met}`);
+  }
+});
+
+test("a sea without limestone meets its charge with its carbon, keeps every mole and shares more to both as it holds more", () => {
+  for (const heat of [273.15, 305, 500]) {
+    for (const charge of [-0.02, 0, 1e-4, 0.02, 0.3, 13]) {
+      for (const beside of [AIRLESS, EARTHLY_AIR]) {
+        for (const passing of [1e-3, 1, 50]) {
+          const pool = pooledOver(EARTH_OCEAN, WEIGHED, heat, 0, beside, charge);
+          let before = { aloft: 0, under: 0 };
+          for (let log = 12; log <= 23; log += 0.5) {
+            const whole = 10 ** log;
+            const said = `${heat} K, ${charge} mol/kg, ${beside.weight} Pa, ${passing}, 1e${log} mol`;
+            const { aloft, under } = pooledWith(whole, pool, passing);
+            assert.ok(Math.abs((passing * aloft + under) / whole - 1) < 1e-12, said);
+            assert.ok(aloft >= before.aloft && under >= before.under, said);
+            before = { aloft, under };
+            if (whole <= 1.001 * (passing * pool.least.aloft + pool.least.under)) {
+              continue;
+            }
+            assert.ok(Math.abs(soakedUnder(aloft, pool) / under - 1) < 1e-10, said);
+            const met = metBy({ aloft, under }, pool) / EARTH_OCEAN;
+            assert.ok(Math.abs(met - charge) < 1e-6 + 1e-4 * Math.abs(charge), `${said}: ${met}`);
+          }
+        }
+      }
+    }
+  }
 });
 
 test("a sea over no crust holds what dissolves in it, as over the last trace of crust, and no sea holds nothing", () => {
   const ocean = 1.3e8 * FACE;
-  const sea = closedPartitionOf(ocean, 0, 305, WEIGHED);
-  assert.ok(sea.held === 0 && sea.most < 0.2, `${sea.most}`);
+  const seaWith = (charge: number, bound: number) => ({
+    ...partitionOf(pooledOver(ocean, WEIGHED, 305, 0, AIRLESS, charge)),
+    bound,
+  });
   for (const surface of [1e18, 1e21, 1e24]) {
     for (const bound of [0, adsorbingOf(212, PULL, 1)]) {
-      const bare = aloftOf(surface, { ...sea, bound });
-      const trace = aloftOf(surface, { ...sea, held: 1e-60, bound });
-      assert.ok(Math.abs(bare / trace - 1) < 1e-12, `${surface}, ${bound}: ${bare} and ${trace}`);
-      assert.ok(bare <= sea.most * surface, `${surface}, ${bound}: ${bare / surface}`);
+      const [bare, trace] = [0, 1e-12].map((charge) => aloftOf(surface, seaWith(charge, bound)));
+      assert.ok(Math.abs(bare / trace - 1) < 1e-4, `${surface}, ${bound}: ${bare} and ${trace}`);
+      assert.ok(bare <= 0.2 * surface, `${surface}, ${bound}: ${bare / surface}`);
     }
-    assert.equal(aloftOf(surface, closedPartitionOf(0, 0, 305, WEIGHED)), surface);
+    assert.equal(aloftOf(surface, partitionOf()), surface);
   }
 });
 

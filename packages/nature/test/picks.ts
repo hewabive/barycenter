@@ -753,13 +753,6 @@ export const PICKS = {
     where: (body, _system, seed) => solid(body) && grownMelt(body, seed),
     momentsOf: (body) => [meltOf(body) ?? 0],
   },
-  bigBoiled: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 1,
-    where: (body) => solid(body) && boiledDeep(body) === true,
-    momentsOf: (body) => boiledOf(body) ?? [],
-  },
   thinBoiled: {
     plan: BIG_LATE,
     most: 450,

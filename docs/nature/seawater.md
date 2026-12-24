@@ -1,7 +1,7 @@
 # Seawater
 
 Owns: the state of one sea by its heat, the carbon it holds and the pressure over it: its pH, its calcium, how far limestone stands over its rest, and by it how much carbon the sea holds for what its air holds.
-Not here: which carbon air and sea share, and a sea over a closed floor [carbon](carbon.md) C8; carbon under ice [frozen-sea](frozen-sea.md); what rock sends to settle [weathering](weathering.md); the bound the vents set [life](life.md) L1; the salt by which a sea freezes [sea](sea.md) S6.
+Not here: which carbon air and sea share [carbon](carbon.md) C8; the charge of a sea over a closed floor [closed-floor](closed-floor.md); carbon under ice [frozen-sea](frozen-sea.md); what rock sends to settle [weathering](weathering.md); the bound the vents set [life](life.md) L1; the salt by which a sea freezes [sea](sea.md) S6.
 Code: `packages/nature/src/limestone.ts` (those named below, `Dissolved`), `pool.ts` (`Pool`), `carbon.ts` (`saturationOf`), `vapor.ts` (`henryIn`), `shaped.ts` (`carbonAt`).
 Tests: `packages/nature/test/carbon.test.ts`, `life.test.ts`.
 
@@ -11,7 +11,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `life.test.ts`.
 
 - One sea has one state. Its heat, the carbon it holds and the pressure of carbon dioxide that carbon stands for fix its pH. With open water that pressure is the one at which air and sea share, before any falls as frost, under ice that of the sea alone, as frost may leave the air almost none.
 - The heat is that of the surface, where air and sea meet, and never under freezing. Carbon and alkali go down with the water, so what the vents read does not hang on their depth. The weight of 3 km of water on the constants is left out, under a tenth of a unit of pH (Pierrehumbert 2010, table 8.2).
-- Its calcium is what then meets the charge of its ions. That of all but calcium and carbon is held at the −0.0168 mol/kg of the Earth's sea (Holland 1984, table 9.3) in every sea, as Krissansen-Totton and others (2018a, equation S17) let calcium go with the alkali alone. Limestone rests with it at the constant of Pierrehumbert (2010, table 8.2), which hardly changes from 0 to 30 °C.
+- Its calcium is what then meets the charge of its ions. That of all but calcium and carbon is held at the −0.0168 mol/kg of the Earth's sea (Holland 1984, table 9.3; `EARTH_CHARGE`) in every sea whose floor has never closed, as Krissansen-Totton and others (2018a, equation S17) let calcium go with the alkali alone. Limestone rests with it at the constant of Pierrehumbert (2010, table 8.2), which hardly changes from 0 to 30 °C.
 - A sea is never read under rest with limestone. That is right where its floor carries some to dissolve. A young sea with little carbon on fresh lava has none, and there the basalt is taken to give the calcium instead (chosen for play).
 - Where the carbon is not followed, as on a body formed beyond the frost line, the sea is at rest with limestone under the carbon dioxide of the air.
 
@@ -36,7 +36,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `life.test.ts`.
 - The degree of a round is that to where the rounds head, by the last two. The first round knows of none and has to agree to a twentieth of it (`HEADING_FLAT`; chosen for play). Rounds that still go one way are not among the 12 of `carbon.md` C9, up to 40 (`SLIDE_MOST`; chosen for play).
 - As the warm state ends, open water under the star of a held world may be a third state between warm and frozen, and come only later. For a time only ice is left, and a sea stays frozen from then. So a step in which the mean heat of the open sea of a held world passes freezing is cut there, and of no other (`WARM_HELD`; [heat](heat.md), The walk), and no long step passes over that time (computed here).
 - What rock draws as a step begins (`carbon.md` C9) is read off the sea as the last step left it, by its heat, its gases and what it was sent, and not off the sea of the step's end. A young sea can cool by 50 K within one step, and at the colder heat its start would stand under too little carbon dioxide.
-- No sea is more alkaline than pH 11, the most the water of vents has (life L1). A sea with too little carbon to stand at what is asked is held there, and lets settle what the same equation gives for the saturation it has (`settlingOf`).
+- No sea is more alkaline than pH 10.5 (`SWEETEST`). Pure water of 1 to 500 times the mass of the rock beside it, rock of CI chondrites at 25 °C, stands at 10.1 to 10.6 (Zolotov 2012, figure 1a, read off). A sea with too little carbon to stand at what is asked is held there, and lets settle what the same equation gives for the saturation it has (`settlingOf`).
 
 ### As read by the vents (`readOf`)
 
@@ -55,7 +55,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `life.test.ts`.
 
 ## Known wrong
 
-- The charge of our sea is a guess for a sea over cool rock or a closed floor, over 1 GPa. The sea of Enceladus has 0.04 to 0.20 mol of carbon a liter (Postberg and others 2023), and a pH of 8.5 to 9 by its salts (Postberg and others 2009), 8.5 to 10.5 by its silica (Hsu and others 2015) and 12.2 ± 1.1 by the carbon dioxide of its plume (Glein and others 2015). With that carbon and limestone at rest the rule reads 6.1 to 5.5 (computed here).
-- Most of that gap is the charge. With the 0.07 mol/kg of carbon and the +0.14 of sodium less chlorine of Glein and others (2015, table 3) the constants here give 11.6 at 0 °C, where they have 12.1. Rock and water alone do not give that charge: all the sodium of 7.1·10^19 kg of the rock of CI chondrites (Lodders 2003, table 3) would bring 2 mol/kg to such a sea (computed here), and how much stays in clay is not followed.
+- The charge of our sea is a guess for a sea over cool rock. The sea of Enceladus has 0.04 to 0.20 mol of carbon a liter (Postberg and others 2023), and a pH of 8.5 to 9 by its salts (Postberg and others 2009), 8.5 to 10.5 by its silica (Hsu and others 2015) and 12.2 ± 1.1 by the carbon dioxide of its plume (Glein and others 2015). With that carbon and limestone at rest the rule reads 6.1 to 5.5 (computed here).
+- Most of that gap is the charge. With the 0.07 mol/kg of carbon and the +0.14 of sodium less chlorine of Glein and others (2015, table 3) the constants here give 11.6 at 0 °C, where they have 12.1. Rock and water alone do not give that charge: all the sodium of 7.1·10^19 kg of the rock of CI chondrites (Lodders 2003, table 3) would bring 2 mol/kg to such a sea (computed here), about fourteen times that charge.
 - Seas whose rock sends little for what they hold are read at once as well, though they take longer than a step to come to what is asked: about 12 million years on 0.113 Earths with 0.107 of our water, and 26 million on 0.55 Earths late in its warm state. With that time followed, the second freezes over under 0.27 to 0.29 of the light of the Earth, and at once under 0.25 to 0.26 (computed here).
-- A sea over an open floor that has lost its carbon reads pH 14 to 15, where 11 is the most a sea has. The vents ask only whether it is under 9, so no life hangs on it.
+- A sea over an open floor that has lost its carbon reads pH 14 to 15, where 10.5 is the most a sea has. The vents ask only whether it is under 9, so no life hangs on it.

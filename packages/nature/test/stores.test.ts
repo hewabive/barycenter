@@ -25,6 +25,7 @@ import {
   sumOf,
   YEAR,
 } from "../src/physics.ts";
+import { pooledOver, pooledWith, pressedPool, soakedUnder } from "../src/pool.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { missesOf } from "../src/solve.ts";
 import { filledOf, groupedBands, sealedUnder } from "../src/stores.ts";
@@ -560,25 +561,27 @@ test("a ball of ice under thick air holds every gas in the air its coldest band 
   }
 });
 
-test("a sea holds the carbon its air is in balance with, and the caps the rest", () => {
+test("a sea holds the carbon its air is in balance with and gives up some as caps draw on the air, and the caps hold the rest", () => {
   const total = 8 * BAR;
-  const held = 4 * BAR;
-  const most = 0.78;
-  const aloft = (most * total * total) / (total + held);
+  const water = 1.4e21;
+  const pull = gravityOf(EARTH_MASS, EARTH_RADIUS);
+  const weight = (0.04401 * pull) / (4 * Math.PI * EARTH_RADIUS ** 2);
+  const beside = { weight: BAR, lean: (BAR * 44.01) / 28.01 };
+  const pool = pressedPool(pooledOver(water, weight, 288, 0, beside, 0.3), weight);
+  const { aloft } = pooledWith(total, pool, 1);
   const asked: World = {
     light: 500,
     lean: 23.5,
     stock: { nitrogen: BAR, "carbon dioxide": aloft },
-    water: 1.4e21,
+    water,
     laid: true,
   };
-  const world = settled({ ...asked, brine: { total, most, held, bound: 0 } }, chilled(asked));
+  const world = settled({ ...asked, brine: { pool, total, bound: 0 } }, chilled(asked));
   const pressed = aloftIn(world, "carbon dioxide");
-  const pull = gravityOf(EARTH_MASS, EARTH_RADIUS);
   const lying = (storeIn(world, "carbon dioxide")?.column ?? 0) * pull;
-  const both = total - lying;
-  assert.ok(Math.abs((most * both * both) / (both + held) / pressed - 1) < 1e-9, `${both}`);
-  assert.ok(lying > total - aloft, `${lying}`);
+  const both = pressed + soakedUnder(pressed, pool);
+  assert.ok(Math.abs((total - lying) / both - 1) < 1e-9, `${both} beside ${lying}`);
+  assert.ok(lying > aloft - pressed, `${lying} from the ${aloft - pressed} the air lost`);
 });
 
 test("hard light takes what is in the air and leaves what lies on the ground", () => {

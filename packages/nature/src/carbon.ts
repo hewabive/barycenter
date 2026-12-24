@@ -1,6 +1,6 @@
 import { SIZES } from "./grid.ts";
 import { ERUPTED, type Flows } from "./heat.ts";
-import { brewAt, saturationFor } from "./limestone.ts";
+import { EARTH_CHARGE, saturationFor } from "./limestone.ts";
 import { TRAPPED } from "./nitrogen.ts";
 import {
   ADSORBED_POWER,
@@ -15,7 +15,6 @@ import { type Pool, pooledWith } from "./pool.ts";
 import { rainfallOf } from "./rain.ts";
 import * as Real from "./real.ts";
 import type { Solver } from "./solve.ts";
-import { FREEZING } from "./vapor.ts";
 
 export interface Hoard {
   time: number;
@@ -26,10 +25,17 @@ export interface Hoard {
   surface: number;
   under: number;
   stands?: number;
+  salt?: Salt;
   fled: number;
   organic: number;
   methane: number;
   flows: Flows;
+}
+
+export interface Salt {
+  met: number;
+  spare: number;
+  closed: boolean;
 }
 
 export interface Moment {
@@ -39,6 +45,7 @@ export interface Moment {
   flows: Flows;
   redox: number;
   closed: boolean;
+  bathed?: boolean;
   baked: boolean;
   face: number;
 }
@@ -80,6 +87,8 @@ export interface Hoarding {
   dioxide: number;
   over: number;
   soaked: number;
+  charge: number;
+  unlimed: number | null;
   brine: Brine;
   giving: number;
   fallen: number;
@@ -102,8 +111,6 @@ export interface Laid {
 
 export interface Partition {
   pool?: Pool;
-  most: number;
-  held: number;
   bound: number;
 }
 
@@ -165,9 +172,8 @@ const REGOLITH = 2500;
 const CATIONS = 0.08 / 0.032;
 const BASALT_DEMAND = 5.8;
 const EXTRUDED = 1 / 5;
-const CRUST_SODIUM = 0.028 / 0.02299;
-const CRUST_CALCIUM = 0.1 / 0.05608;
-const CRUST_CHARGE = CRUST_SODIUM + 2 * CRUST_CALCIUM;
+const CRUST_SODIUM = 0.028 / 0.03099;
+const SODIUM_GIVEN = 0.09;
 const EARTH_PORE = DEEP_EARTH + PORE_WARMER;
 const BALANCE_STEPS = 40;
 const BALANCE_EXACT = 1e-3;
@@ -236,13 +242,15 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   const freed = gathered * moment.freed;
   const mantle = gathered - freed;
   if (moment.closed) {
+    const melt = shiftedFlows(moment.flows, hoard.flows);
+    const altered = moment.bathed === true ? EXTRUDED * sweptCarbon(mantle, melt, moment.redox) : 0;
     return {
-      mantle,
+      mantle: mantle - altered,
       crust: hoard.crust,
       store: hoard.store,
-      given: freed,
+      given: freed + altered,
       sudden: freed,
-      molten: freed,
+      molten: freed + altered,
       arced: 0,
       span,
       kept: 1,
@@ -476,24 +484,18 @@ export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): Weathe
     : { land: 0, sea: 0 };
 }
 
-export function partitionOf(pool?: Pool): Partition {
-  return { most: 1, held: 0, bound: 0, ...(pool === undefined ? {} : { pool }) };
-}
+export const NO_SALT: Salt = { met: 0, spare: 0, closed: false };
 
-export function closedPartitionOf(
-  liquid: number,
-  crust: number,
-  heat: number,
-  weight: number,
-): Partition {
-  if (!(liquid > 0)) {
-    return partitionOf();
+export function saltedOf(
+  { met, spare, closed }: Salt,
+  now: { closed: boolean; water: number; melted: number },
+): { spare: number; charge: number } {
+  if (!now.closed) {
+    return { spare: 0, charge: EARTH_CHARGE };
   }
-  return {
-    most: 1 / (1 + liquid * brewAt(Math.max(FREEZING, heat)).gas * weight),
-    held: CRUST_CHARGE * EXTRUDED * Math.max(0, crust),
-    bound: 0,
-  };
+  const given = SODIUM_GIVEN * CRUST_SODIUM * EXTRUDED * Math.max(0, now.melted);
+  const offered = (closed ? spare : met) + given;
+  return { spare: offered, charge: offered / now.water };
 }
 
 export function adsorbingOf(heat: number, pull: number, dry: number): number {
@@ -508,25 +510,31 @@ export function stuckOf(aloft: number, { bound }: Partition): number {
 }
 
 export function aloftOf(surface: number, partition: Partition): number {
-  const { most, held, bound, pool } = partition;
-  if (pool !== undefined) {
-    const { aloft, under } = pool.least;
-    return surface <= aloft + under + stuckOf(aloft, partition)
-      ? aloftOf(surface, { most: aloft / (aloft + under), held: 0, bound })
-      : pooledWith(surface, pool, 1, { bound, power: ADSORBED_POWER }).aloft;
+  const { bound, pool } = partition;
+  if (!(surface > 0)) {
+    return 0;
   }
-  const wet = held > 0 ? (most * surface * surface) / (surface + held) : most * surface;
-  if (!(bound > 0) || !(wet > 0)) {
+  if (pool === undefined) {
+    return unstuckOf(surface, 1, partition);
+  }
+  const { aloft, under } = pool.least;
+  return surface <= aloft + under + stuckOf(aloft, partition)
+    ? unstuckOf(surface, aloft / (aloft + under), partition)
+    : pooledWith(surface, pool, 1, { bound, power: ADSORBED_POWER }).aloft;
+}
+
+function unstuckOf(surface: number, most: number, partition: Partition): number {
+  const { bound } = partition;
+  const wet = most * surface;
+  if (!(bound > 0)) {
     return wet;
   }
   let low = 0;
   let high = Math.min(wet, Real.pow(surface / bound, 1 / ADSORBED_POWER));
   let aloft = high;
   for (let round = 0; round < ADSORBED_ROUNDS; round++) {
-    const root = held > 0 ? Math.sqrt(aloft * aloft + 4 * most * aloft * held) : aloft;
-    const both = held > 0 ? (aloft + root) / (2 * most) : aloft / most;
     const sticking = stuckOf(aloft, partition);
-    const miss = both + sticking - surface;
+    const miss = aloft / most + sticking - surface;
     if (Math.abs(miss) <= ADSORBED_EXACT * surface) {
       break;
     }
@@ -535,8 +543,7 @@ export function aloftOf(surface: number, partition: Partition): number {
     } else {
       low = aloft;
     }
-    const steep = held > 0 ? (1 + (aloft + 2 * most * held) / root) / (2 * most) : 1 / most;
-    const next = aloft - miss / (steep + (ADSORBED_POWER * sticking) / aloft);
+    const next = aloft - miss / (1 / most + (ADSORBED_POWER * sticking) / aloft);
     aloft = next > low && next < high ? next : low > 0 ? Math.sqrt(low * high) : high / 2;
   }
   return aloft;

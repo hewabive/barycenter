@@ -98,6 +98,21 @@ test("small given bodies lose under a red giant all the ice they formed of, and 
 
 const UNDER_GIANT = { suns: 1, age: 11.39 * GIGAYEAR, orbit: 8.88, earths: 0.26 };
 const BORN_WET = [0.05, 0.1, 0.18];
+const THAWED_LATE = [8.88, 8.96].flatMap((orbit) =>
+  [0.04, 0.05, 0.06].map((kept) => ({ ...UNDER_GIANT, orbit, kept })),
+);
+
+test("given icy bodies whose sea a red giant boils late stand over 500 K under its steam", {
+  todo: "the ice of 4 of 6 bodies of 0.04 to 0.06 of water at 8.88 and 8.96 AU goes to steam in one step at detail 1 with no open sea between, and their ground is left at 353 to 373 K where detail 2 gives all six 725 to 871: issue #620, steam-ground.md",
+}, () => {
+  const cool = THAWED_LATE.map((world) => ({ ...world, heat: probeOf(world).heat })).filter(
+    ({ heat }) => heat <= 500,
+  );
+  assert.deepEqual(
+    cool.map(({ orbit, kept, heat }) => `${kept} of water at ${orbit} AU: ${heat} K`),
+    [],
+  );
+});
 
 test("given bodies of less than a quarter of water are the same under a red giant, born beyond the frost line or inside it", async (t) => {
   const pairs = BORN_WET.map((kept) => {
@@ -108,22 +123,16 @@ test("given bodies of less than a quarter of water are the same under a red gian
     assert.ok(near.light > 1e4, `${near.light} W/m²`);
     assert.ok((near.vent?.past.length ?? 0) > 20, "its steam has a past");
   }
-  await t.test(
-    "over 500 K under their steam",
-    {
-      todo: "with 0.05 of water the ice goes to steam in one step at detail 1 with no open sea between, and its ground is left at 353 K where details 2, 4 and 8 give 680 to 698: issue #620, steam-ground.md",
-    },
-    () => {
-      assert.deepEqual(
-        pairs.filter(({ near }) => near.heat <= 500).map(({ near }) => near.heat),
-        [],
-      );
-    },
-  );
+  await t.test("over 500 K under their steam", () => {
+    assert.deepEqual(
+      pairs.filter(({ near }) => near.heat <= 500).map(({ near }) => near.heat),
+      [],
+    );
+  });
   await t.test(
     "with a past of their steam and within a tenth as hot",
     {
-      todo: "the place of its birth and not its water tells whether a body gives off gas, dries and keeps a past: born beyond the frost line, 0.26 Earths with 0.1 and 0.18 of water stand 260 to 310 K colder under a red giant and keep no past: issue #210, layout.md",
+      todo: "the place of its birth and not its water tells whether a body gives off gas, dries and keeps a past: born beyond the frost line, 0.26 Earths with 0.05 to 0.18 of water stand 205 to 331 K colder under a red giant and keep no past: issue #210, layout.md",
     },
     () => {
       const unlike = pairs.filter(

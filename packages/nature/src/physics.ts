@@ -502,8 +502,6 @@ export interface Volatiles {
 export interface Brine {
   pool?: Pool;
   total: number;
-  most: number;
-  held: number;
   bound: number;
 }
 
@@ -2225,14 +2223,13 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.rimed);
   putKeyMaybe(given.shine);
   putKeyMaybe(given.brine?.total);
-  putKeyMaybe(given.brine?.most);
-  putKeyMaybe(given.brine?.held);
   putKeyMaybe(given.brine?.bound);
   putKeyMaybe(given.brine?.pool?.water);
   putKeyMaybe(given.brine?.pool?.weight);
   putKeyMaybe(given.brine?.pool?.lean);
   putKeyMaybe(given.brine?.pool?.gas);
   putKeyMaybe(given.brine?.pool?.first);
+  putKeyMaybe(given.brine?.pool?.charge);
   putKeyMaybe(given.brine?.pool?.rest);
   putKeyMaybe(given.salt);
   putKeyMaybe(given.exact);
@@ -2631,13 +2628,8 @@ export function groundOf({ stock, brine }: Volatiles, index: number, partial: nu
   if (index !== CARBON || brine === undefined) {
     return stock[index] - partial;
   }
-  const { total, most, held, bound, pool } = brine;
-  const both =
-    pool !== undefined
-      ? partial + soakedUnder(partial, pool)
-      : held > 0
-        ? (partial + Math.sqrt(partial * partial + 4 * most * partial * held)) / (2 * most)
-        : partial;
+  const { total, bound, pool } = brine;
+  const both = pool === undefined ? partial : partial + soakedUnder(partial, pool);
   const adsorbed = bound > 0 && partial > 0 ? bound * Real.pow(partial, ADSORBED_POWER) : 0;
   return Math.max(0, total - both - adsorbed);
 }

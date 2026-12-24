@@ -37,30 +37,19 @@ export function sunkenOf(
   );
 }
 
-function seaOf(
-  rest: number,
-  passing: number,
-  { most, held, pool }: Partition,
-): Omit<Parted, "aloft"> {
+function seaOf(rest: number, passing: number, { pool }: Partition): Omit<Parted, "aloft"> {
   if (!(rest > 0)) {
     return { over: 0, under: 0 };
   }
-  if (pool !== undefined) {
-    const { aloft, under } = pooledWith(rest, pool, passing);
-    return { over: aloft, under };
+  if (pool === undefined) {
+    return { over: rest / passing, under: 0 };
   }
-  const steep = 1 + (passing - 1) * most;
-  const less = held - rest;
-  const root = Math.sqrt(less * less + 4 * steep * rest * held);
-  const both = less > 0 ? (2 * rest * held) / (less + root) : (root - less) / (2 * steep);
-  return {
-    over: (most * both * both) / (both + held),
-    under: (both * ((1 - most) * both + held)) / (both + held),
-  };
+  const { aloft, under } = pooledWith(rest, pool, passing);
+  return { over: aloft, under };
 }
 
 function skyOf(air: number, { frost, sea }: Shut): number {
-  return Math.min(frost, aloftOf(air, { most: 1, held: 0, bound: sea.bound }));
+  return Math.min(frost, aloftOf(air, { bound: sea.bound }));
 }
 
 export function sharedOf(whole: number, partition: Partition): Parted {
@@ -102,7 +91,7 @@ export function partedOf(whole: number, gone: number, shut: Shut): Parted {
         }).value
       : 0;
   return {
-    aloft: aloftOf(air, { most: 1, held: 0, bound: sea.bound }),
+    aloft: aloftOf(air, { bound: sea.bound }),
     over: seaUnder(air).over,
     under: Math.max(0, whole - air),
   };

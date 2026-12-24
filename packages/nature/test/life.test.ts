@@ -60,6 +60,7 @@ import {
 } from "../src/redox.ts";
 import { trim, trimDown } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
+import { FREEZING } from "../src/vapor.ts";
 
 const MYR = GIGAYEAR / 1000;
 const EARTH = { suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1 };
@@ -536,17 +537,45 @@ test("the sea of an Earth has the acidity of ours now and of its early sea, with
   }
 });
 
-test("the sea over a closed floor holds its gas by Henry's law at the heat and the partial pressure each step ends with, from the step that lays it on ground that was molten", () => {
+function carbonMeeting(charge: number, dioxide: number, heat: number): number {
+  const { gas: held, first, second, water } = brewAt(heat);
+  const gas = held * dioxide;
+  let [low, high] = [0, 14];
+  let ions = 0;
+  for (let round = 0; round < 60; round++) {
+    const middle = (low + high) / 2;
+    const free = 10 ** -middle;
+    const bicarbonate = (first * gas) / free;
+    const carbonate = (second * bicarbonate) / free;
+    ions = bicarbonate + carbonate;
+    if (bicarbonate + 2 * carbonate + water / free - free < charge) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return gas + ions;
+}
+
+test("the sea over a closed floor holds its gas by Henry's law at the heat and the partial pressure each step ends with, and beside it the ions its salts meet, in every step it is open from the one that lays it on ground that was molten", () => {
   const water = (500 * OCEAN) / EARTH_MASS;
   const { past, bookAt } = seaOf({ ...EARTH, water, living: () => null });
   const first = past.findIndex(({ sea }) => sea);
   assert.ok(first > 0 && past[first - 1].heat > 1000, `${past[first - 1]?.heat} K before its sea`);
-  for (const step of past.slice(first, -1)) {
-    const under = bookAt(step)?.under ?? Number.NaN;
-    const gas = partialOf(step, DIOXIDE) * brewAt(step.heat).gas * step.water;
-    const said = `${step.since / MYR} Myr, ${step.heat} K: ${under / gas}`;
-    assert.ok(step.sea && Math.abs(under / gas - 1) < 0.05, said);
+  let most = 0;
+  const open = past.slice(first, -1).filter(({ sea }) => sea);
+  assert.ok(open.length > 20, `${open.length} steps with an open sea`);
+  for (const step of open) {
+    const book = bookAt(step);
+    const soaked = (book?.under ?? Number.NaN) / step.water;
+    const charge = (book?.salt?.met ?? Number.NaN) / step.water;
+    const heat = Math.max(FREEZING, step.heat);
+    const asked = carbonMeeting(charge, partialOf(step, DIOXIDE), heat);
+    const said = `${step.since / MYR} Myr, ${heat} K, charge ${charge}: ${soaked / asked}`;
+    assert.ok(Math.abs(soaked / asked - 1) < 0.05, said);
+    most = Math.max(most, asked / (partialOf(step, DIOXIDE) * brewAt(heat).gas));
   }
+  assert.ok(most > 1.1, `${most} times its gas`);
 });
 
 test("the sea of an Earth under half its light has the acidity its air gives it while it is open, a lower one while frost takes the air's gas, and its own once frozen over", () => {
