@@ -188,7 +188,7 @@ export function glowingOf(
   laid = record,
 ): (time: number) => number {
   const fluid = wrapped(host);
-  const sunned = laid === null ? 1 : starlightAt(laid, host.age);
+  const sunned = laid === null ? 1 : host.light;
   const lit = fluid
     ? Math.max(0, Real.pow(host.heat, 4) - Real.pow(starHeat(host.glow, host.radius), 4))
     : Real.pow(host.radiant ?? host.heat, 4);

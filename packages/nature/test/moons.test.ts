@@ -33,7 +33,7 @@ import {
   youngRadius,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
-import { type Beacon, recordOf, standing } from "../src/record.ts";
+import { type Beacon, recordOf, standing, starlightAt } from "../src/record.ts";
 import { heatsOf } from "../src/resonance.ts";
 import { formed, shaped } from "../src/shaped.ts";
 import { missesOf } from "../src/solve.ts";
@@ -268,6 +268,19 @@ test("a planet in gas shows the light its moons get from it, whatever the age it
         assert.ok(Math.abs(lent / young.glow - 1) < 0.01, `${label}: ${lent / young.glow}`);
       }
     }
+  }
+});
+
+test("the moons of a giant get its light under the star of their record, whatever light it was laid in", () => {
+  const done = 3 * MILLION;
+  const record = recordFor(0.1 * ASTRONOMICAL_UNIT);
+  const light = starlightAt(record, AGE);
+  for (const part of [0.5, 0.8, 1, 1.2, 2]) {
+    const lit = 1000 * part ** 0.25;
+    const giant = { ...laidAt(JUPITER_MASS, GROWING, lit, done, AGE), light: part * light };
+    const wanted = glowOf(giant.radius, 1000) + giant.glow;
+    const share = glowingOf(giant, done, record)(AGE) / wanted;
+    assert.ok(Math.abs(share - 1) < 1e-3, `laid in ${part} of its light: ${share}`);
   }
 });
 
