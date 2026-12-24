@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { type Costs, kindsOf, planOf, TWICE } from "../bin/jobs.ts";
+import {
+  apartLines,
+  type Life,
+  type Listed,
+  type Lives,
+  livesKept,
+  livesListed,
+} from "../bin/lives.ts";
+
+const COSTS: Costs = { runs: [], seconds: {} };
+const LISTED: Listed = { set: "first", systems: 2, detail: 1, code: "c0de", commit: "abcdef" };
+const SEA: Life = {
+  seed: 1,
+  name: "One",
+  kind: "sea world",
+  heat: 288,
+  air: 1,
+  oxygen: 0,
+  water: 1,
+  open: 0.7,
+  ice: 0,
+  age: 4.5,
+  since: null,
+  ended: null,
+  cause: null,
+};
+const ALIVE: Life = { ...SEA, seed: 2, name: "Two", kind: "living world", since: 0.6 };
+const DRY: Life = { ...SEA, name: "Three", kind: "desert world", water: 0, open: 0 };
+
+function told(one: Life[], two: Life[]): string[] {
+  return apartLines(livesListed(LISTED, one), livesListed(LISTED, two)).slice(3);
+}
+
+test("a list counts the living and the open seas, holds its bodies by seed and name and reads back as it was", () => {
+  const folder = mkdtempSync(join(tmpdir(), "lives-"));
+  try {
+    const listed = livesListed(LISTED, [ALIVE, DRY, SEA]);
+    assert.deepEqual([listed.living, listed.seas], [1, 2]);
+    assert.deepEqual(
+      listed.bodies.map(({ name }) => name),
+      ["One", "Three", "Two"],
+    );
+    const text = readFileSync(livesKept(listed, folder), "utf8");
+    assert.deepEqual(JSON.parse(text) as Lives, listed);
+    assert.equal(
+      text,
+      readFileSync(livesKept(livesListed(LISTED, [SEA, ALIVE, DRY]), folder), "utf8"),
+    );
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("two lists side by side name the bodies that live or have an open sea in one alone, and those missing", () => {
+  assert.deepEqual(told([SEA, ALIVE, DRY], [SEA, ALIVE, DRY]), [
+    "living in the first alone: 0",
+    "living in the second alone: 0",
+    "open seas in the first alone: 0",
+    "open seas in the second alone: 0",
+    "bodies in the first alone: 0",
+    "bodies in the second alone: 0",
+  ]);
+  const frozen: Life = {
+    ...ALIVE,
+    kind: "frozen sea world",
+    heat: 240,
+    since: null,
+    ended: 3,
+    cause: "dry",
+  };
+  const lines = told([SEA, ALIVE], [frozen, DRY]);
+  assert.deepEqual(
+    lines.filter((line) => !line.startsWith(" ")),
+    [
+      "living in the first alone: 1",
+      "living in the second alone: 0",
+      "open seas in the first alone: 2",
+      "open seas in the second alone: 0",
+      "bodies in the first alone: 1: 1 One",
+      "bodies in the second alone: 1: 1 Three",
+    ],
+  );
+  assert.match(lines[2], /first: {2}living world, 288 K, .* alive since 0\.6$/);
+  assert.match(lines[3], /second: frozen sea world, 240 K, .* life ended at 3, dry$/);
+  assert.ok(lines.includes("    second: missing"));
+});
+
+test("lists of other systems are not set side by side", () => {
+  const [one, two] = [2, 3].map((systems) => livesListed({ ...LISTED, systems }, [SEA]));
+  assert.throws(() => apartLines(one, two), /The lists are of other systems/);
+});
+
+test("a run in GitHub Actions lays the systems of the census at detail 2 only when that is named, in shares", () => {
+  assert.equal(kindsOf("").includes(TWICE), false);
+  const jobs = planOf(kindsOf(TWICE), new Set(), COSTS);
+  const shares = jobs.filter(({ units }) => units[0].shared);
+  assert.ok(shares.length > 1);
+  assert.deepEqual(
+    jobs.filter((job) => !shares.includes(job)).map(({ name, stage }) => `${name} ${stage}`),
+    [`${TWICE} compose`],
+  );
+  assert.ok(shares.every(({ name }) => name.startsWith(`${TWICE}-share-`)));
+  assert.ok(planOf(["census"], new Set(), COSTS).every(({ name }) => !name.startsWith(TWICE)));
+});

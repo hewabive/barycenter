@@ -13,7 +13,7 @@ import {
   judgedOf,
 } from "../census/held.ts";
 import { summed, type Tally } from "../census/rows.ts";
-import { DETAIL_SYSTEMS } from "../census/settled.ts";
+import { DETAIL_SYSTEMS, DETAILS } from "../census/settled.ts";
 import {
   type Chosen,
   headOf,
@@ -24,7 +24,19 @@ import {
   sourceNow,
 } from "../census/sheet.ts";
 import type { Found } from "../census/turned.ts";
-import { LAID_FROM, type LaidFrom } from "../src/index.ts";
+import { LAID_FROM, type LaidFrom, type Sketch, sketchSystem } from "../src/index.ts";
+import { basisNow } from "./carried.ts";
+import {
+  apartLines,
+  type Life,
+  type Lives,
+  livesIn,
+  livesKept,
+  livesLine,
+  livesListed,
+  livesOf,
+} from "./lives.ts";
+import { RECORDS } from "./records.ts";
 import { bounded } from "./watch.ts";
 
 interface Share {
@@ -35,6 +47,11 @@ interface Share {
 interface Laid {
   tally: Tally;
   found: Found[];
+  lives: Life[];
+}
+
+interface Part extends Counted {
+  lives: Life[];
 }
 
 interface Shared extends Share, Laid {
@@ -46,7 +63,8 @@ const SYSTEMS = 1500;
 const WHOLE: Share = { at: 0, of: 1 };
 const SHARE = /^(\d+)\/(\d+)$/;
 
-const { values } = parseArgs({
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
   options: {
     set: { type: "string", default: "first" },
     layout: { type: "string" },
@@ -60,6 +78,8 @@ const { values } = parseArgs({
     share: { type: "string" },
     into: { type: "string" },
     from: { type: "string" },
+    detail: { type: "string" },
+    apart: { type: "boolean", default: false },
     accept: { type: "boolean", default: false },
     rise: { type: "string" },
   },
@@ -69,6 +89,7 @@ const chosen = (Object.keys(SETS) as Chosen[]).find((set) => set === values.set)
 const laidFrom = LAID_FROM.find((layout) => layout === (values.layout ?? "process"));
 const systems = Number(values.systems);
 const jobs = Number(values.jobs);
+const detail = values.detail === undefined ? null : Number(values.detail);
 if (
   chosen === undefined ||
   laidFrom === undefined ||
@@ -76,6 +97,15 @@ if (
   !(Number.isInteger(jobs) && jobs >= 1 && jobs <= PARTS) ||
   (values.both && (values.layout !== undefined || values.print || values.part !== undefined)) ||
   (values.share === undefined) !== (values.into === undefined) ||
+  positionals.length !== (values.apart ? 2 : 0) ||
+  (detail !== null &&
+    (!DETAILS.includes(detail) ||
+      laidFrom !== "process" ||
+      values.both ||
+      values.print ||
+      values.check ||
+      values.accept ||
+      values.rise !== undefined)) ||
   ((values.share !== undefined || values.from !== undefined) &&
     (values.both || values.print || values.check || values.part !== undefined)) ||
   (values.share !== undefined && values.from !== undefined) ||
@@ -92,6 +122,8 @@ if (
     `Use --set ${Object.keys(SETS).join("|")} --layout ${LAID_FROM.join("|")} --systems 1.. ` +
       `--jobs 1..${PARTS} [--print] [--check], each optional, or --both in place of --layout; ` +
       "--share k/n --into <file> counts a share into a file, --from <folder> makes the sheet of the shares there; " +
+      `--detail ${DETAILS.join("|")} makes the list of lives alone, laid at that detail, and no sheet; ` +
+      "--apart <list> <list> tells which bodies live, or have an open sea, in one list alone; " +
       "--accept lowers the counts held to those of the present sheet, --rise <cause> also raises them, naming why.",
   );
 }
@@ -102,11 +134,16 @@ function sheetOf(layout: LaidFrom): URL {
   return new URL(`../../../${SHEETS[layout]}`, import.meta.url);
 }
 
+function headNow(layout: LaidFrom): string {
+  const head = headOf(sourceNow(), set, systems, layout);
+  return detail === null ? head : `${head} The lives alone, at detail ${detail}.`;
+}
+
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
-function hire(part: number, parts: number, layout: LaidFrom): Promise<Counted> {
+function hire(part: number, parts: number, layout: LaidFrom): Promise<Part> {
   const told = [
     "--set",
     set,
@@ -118,6 +155,7 @@ function hire(part: number, parts: number, layout: LaidFrom): Promise<Counted> {
     String(part),
     "--parts",
     String(parts),
+    ...(detail === null ? [] : ["--detail", String(detail)]),
   ];
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [process.argv[1], ...told], {
@@ -130,7 +168,7 @@ function hire(part: number, parts: number, layout: LaidFrom): Promise<Counted> {
     child.on("error", reject);
     child.on("close", (code) => {
       if (code === 0) {
-        resolve(JSON.parse(String(Buffer.concat(chunks))) as Counted);
+        resolve(JSON.parse(String(Buffer.concat(chunks))) as Part);
       } else {
         reject(new Error(`The worker on part ${part} stopped with code ${code}.`));
       }
@@ -140,7 +178,7 @@ function hire(part: number, parts: number, layout: LaidFrom): Promise<Counted> {
 
 async function counted(layout: LaidFrom, { at, of }: Share): Promise<Laid> {
   const waiting = Array.from({ length: PARTS }, (_, part) => at + of * part);
-  const parts: Counted[] = [];
+  const parts: Part[] = [];
   const work = async () => {
     for (let part = waiting.shift(); part !== undefined; part = waiting.shift()) {
       parts.push(await hire(part, of * PARTS, layout));
@@ -149,7 +187,7 @@ async function counted(layout: LaidFrom, { at, of }: Share): Promise<Laid> {
   await Promise.all(Array.from({ length: jobs }, work));
   const { tally, flaws, found } = countedAll(parts);
   unflawed(tally, flaws);
-  return { tally, found };
+  return { tally, found, lives: parts.flatMap(({ lives }) => lives) };
 }
 
 function guarded(layout: LaidFrom): boolean {
@@ -239,13 +277,13 @@ async function shareInto(
 ): Promise<void> {
   const start = performance.now();
   const laid = await counted(layout, share);
-  if (headOf(sourceNow(), set, systems, layout) !== head) {
+  if (headNow(layout) !== head) {
     throw new Error("The code changed while its systems were counted; nothing is written.");
   }
   const shared: Shared = { head, ...share, ...laid };
   writeFileSync(into, `${JSON.stringify(shared)}\n`);
   print(
-    `Share ${share.at} of ${share.of} of ${SHEETS[layout]} in ${into}: ${((performance.now() - start) / 1000).toFixed(0)} s`,
+    `Share ${share.at} of ${share.of} of ${detail === null ? SHEETS[layout] : `the lives at detail ${detail}`} in ${into}: ${((performance.now() - start) / 1000).toFixed(0)} s`,
   );
 }
 
@@ -267,12 +305,33 @@ function composedOf(head: string, folder: string): Laid {
   return {
     tally: summed(shares.map(({ tally }) => tally)),
     found: shares.flatMap(({ found }) => found),
+    lives: shares.flatMap(({ lives }) => lives),
   };
+}
+
+function listedOf(lives: Life[]): Lives {
+  const { code } = sourceNow();
+  return livesListed({ set, systems, detail: detail ?? 1, code, commit: basisNow() }, lives);
+}
+
+function kept(listed: Lives): void {
+  print(livesLine(listed, livesKept(listed, RECORDS)));
+}
+
+async function list(head: string): Promise<void> {
+  const { lives } =
+    values.from === undefined
+      ? await counted("process", WHOLE)
+      : composedOf(head, pathOf(values.from));
+  if (headNow("process") !== head) {
+    throw new Error("The code changed while its systems were laid; nothing is written.");
+  }
+  kept(listedOf(lives));
 }
 
 async function make(head: string, layout: LaidFrom): Promise<void> {
   const start = performance.now();
-  const { tally, found } =
+  const { tally, found, lives } =
     values.from === undefined
       ? await counted(layout, WHOLE)
       : composedOf(head, pathOf(values.from));
@@ -282,8 +341,17 @@ async function make(head: string, layout: LaidFrom): Promise<void> {
     process.stdout.write(page);
     return;
   }
-  if (headOf(sourceNow(), set, systems, layout) !== head) {
+  if (headNow(layout) !== head) {
     throw new Error("The code changed while its systems were counted; nothing is written.");
+  }
+  if (layout === "process") {
+    const listed = listedOf(lives);
+    if (listed.living !== tally.living || listed.seas !== tally.sea) {
+      throw new Error(
+        `The list holds ${listed.living} living bodies and ${listed.seas} open seas, the sheet ${tally.living} and ${tally.sea}; nothing is written.`,
+      );
+    }
+    kept(listed);
   }
   mkdirSync(new URL("./", sheetOf(layout)), { recursive: true });
   writeFileSync(sheetOf(layout), page);
@@ -300,13 +368,30 @@ if (values.part !== undefined) {
   const placed = seedsOf(set, systems).flatMap((seed, at) =>
     at % parts === part ? [{ seed, at }] : [],
   );
-  const each = placed.map(({ seed, at }) => {
-    const label = `sketchSystem(${seed}, { star: null, layout: "${layout}" }) counted by pnpm census`;
-    return bounded(label, () => countedOf(seed, at, layout));
+  const lives: Life[] = [];
+  const each = placed.flatMap(({ seed, at }) => {
+    const told = detail === null ? "" : `detail: ${detail}, `;
+    const label = `sketchSystem(${seed}, { star: null, ${told}layout: "${layout}" }) counted by pnpm census`;
+    return bounded(label, () => {
+      if (detail !== null) {
+        lives.push(...livesOf(sketchSystem(seed, { star: null, layout, detail }).bodies, seed));
+        return [];
+      }
+      const seen = ({ bodies }: Sketch) => {
+        lives.push(...livesOf(layout === "process" ? bodies : [], seed));
+      };
+      return [countedOf(seed, at, layout, seen)];
+    });
   });
-  process.stdout.write(JSON.stringify(countedAll(each)));
+  const told: Part = { ...countedAll(each), lives };
+  process.stdout.write(JSON.stringify(told));
+} else if (values.apart) {
+  const [one, two] = positionals.map((said) => livesIn(pathOf(said)));
+  for (const line of apartLines(one, two)) {
+    print(line);
+  }
 } else {
-  const heads = layouts.map((layout) => headOf(sourceNow(), set, systems, layout));
+  const heads = layouts.map(headNow);
   if (values.check) {
     for (const [at, layout] of layouts.entries()) {
       check(heads[at], layout);
@@ -315,6 +400,8 @@ if (values.part !== undefined) {
     accept(heads[0], laidFrom);
   } else if (values.share !== undefined && values.into !== undefined) {
     await shareInto(heads[0], laidFrom, shareNamed(values.share), pathOf(values.into));
+  } else if (detail !== null) {
+    await list(heads[0]);
   } else {
     await Promise.all(layouts.map((layout, at) => make(heads[at], layout)));
   }

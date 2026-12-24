@@ -12,6 +12,7 @@ import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { SHARES } from "./carried.ts";
 import { GATE, type Keyed, keyedOf, type Reaching, treeNow } from "./keys.ts";
+import { listsIn } from "./lives.ts";
 import { reachOf, sweepsKeyNow } from "./reach.ts";
 import { EXAMPLES_PATH, RECORDS, ROOT } from "./records.ts";
 import { type Ran, ran, ranLine } from "./spawned.ts";
@@ -19,7 +20,17 @@ import { type Lane, laneComposedRan, laneRan, laneShareRan, lanesFound } from ".
 import { type CheckUnit, checkUnitsNow, gateRan } from "./units.ts";
 
 export const BODIES = "gate-bodies";
-export const KINDS = ["check", "sweeps", "gate", BODIES, "census", "forming", "examples"] as const;
+export const TWICE = "census-2";
+export const KINDS = [
+  "check",
+  "sweeps",
+  "gate",
+  BODIES,
+  "census",
+  TWICE,
+  "forming",
+  "examples",
+] as const;
 
 export type Kind = (typeof KINDS)[number];
 
@@ -79,9 +90,10 @@ export interface Result {
 export interface Sheet {
   name: string;
   kind: Kind;
-  path: string;
+  path: string | null;
   args: string[];
   parted?: boolean;
+  seconds?: number;
 }
 
 export interface Costs {
@@ -89,6 +101,8 @@ export interface Costs {
   seconds: Record<string, number[]>;
   files?: Record<string, number[]>;
 }
+
+const TWICE_SECONDS = 1800;
 
 export const SHEETS: Sheet[] = [
   {
@@ -110,6 +124,13 @@ export const SHEETS: Sheet[] = [
     kind: "census",
     path: "docs/generated/census-empirical.md",
     args: ["census", "--layout", "empirical"],
+  },
+  {
+    name: TWICE,
+    kind: TWICE,
+    path: null,
+    args: ["census", "--layout", "process", "--detail", "2"],
+    seconds: TWICE_SECONDS,
   },
   {
     name: "forming-ladder",
@@ -283,6 +304,10 @@ function carryUnit(sheet: Sheet, at: number, of: number, seconds: number): Unit 
   };
 }
 
+function pathsOf({ path }: Sheet): string[] {
+  return path === null ? [] : [path];
+}
+
 function carriedUnit(sheet: Sheet): Unit {
   const name = `${sheet.name}-carried`;
   return {
@@ -291,7 +316,7 @@ function carriedUnit(sheet: Sheet): Unit {
     reads: false,
     shared: false,
     seconds: 0,
-    sheets: [sheet.path],
+    sheets: pathsOf(sheet),
     tasks: ({ data }) => [pnpmRan(name, [...sheet.args, "--carried", data])],
   };
 }
@@ -303,13 +328,13 @@ function wholeUnit(sheet: Sheet, seconds: number): Unit {
     reads: false,
     shared: false,
     seconds,
-    sheets: [sheet.path],
+    sheets: pathsOf(sheet),
     tasks: () => [pnpmRan(sheet.name, sheet.args)],
   };
 }
 
 function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
-  const seconds = costOf(costs, sheet.name, SHARE_SECONDS);
+  const seconds = costOf(costs, sheet.name, sheet.seconds ?? SHARE_SECONDS);
   const shares = Math.max(1, Math.ceil(seconds / SHARE_SECONDS));
   return shares === 1
     ? [wholeUnit(sheet, seconds)]
@@ -427,7 +452,7 @@ function composeJob(sheet: Sheet | null): Job {
         reads: false,
         shared: false,
         seconds: 0,
-        sheets: [sheet?.path ?? EXAMPLES_PATH],
+        sheets: sheet === null ? [EXAMPLES_PATH] : pathsOf(sheet),
         tasks: ({ data }) => [
           sheet === null
             ? examplesRan(name, ["--from", data, "--write"])
@@ -549,7 +574,11 @@ export function uncarried(names: string[], carried: ReadonlySet<string>): string
 }
 
 export function carriedBy(made: string[]): Set<string> {
-  return new Set(SHEETS.filter(({ path }) => made.includes(path)).map(({ name }) => name));
+  return new Set(
+    SHEETS.filter((sheet) => pathsOf(sheet).some((path) => made.includes(path))).map(
+      ({ name }) => name,
+    ),
+  );
 }
 
 export function planOf(
@@ -663,7 +692,9 @@ export function kindsOf(said: string): Kind[] {
     return kinds;
   }
   const stale = examplesStale();
-  return KINDS.filter((kind) => kind !== BODIES && (kind !== "examples" || stale));
+  return KINDS.filter(
+    (kind) => kind !== BODIES && kind !== TWICE && (kind !== "examples" || stale),
+  );
 }
 
 export function onlyOf(message: string): string {
@@ -772,6 +803,9 @@ async function run(
     for (const ending of ["json", "log"]) {
       copied(join(RECORDS, `gate-${gateKey}.${ending}`), join(out, "records"));
     }
+  }
+  for (const list of listsIn(RECORDS).filter((list) => statSync(list).mtimeMs >= since)) {
+    copied(list, join(out, "records"));
   }
   const told = [...ended.map((one) => one.told.toString()), ...lines].join("\n");
   writeFileSync(join(out, "log.txt"), `${told}\n`);

@@ -40,6 +40,7 @@ import {
   uncarried,
 } from "./jobs.ts";
 import { GATE, keyedOf, treeNow } from "./keys.ts";
+import { listsIn, livesIn, livesKept, livesLine } from "./lives.ts";
 import { namedIn } from "./named.ts";
 import { flaggedIn } from "./picked.ts";
 import { sweepsKeyNow, sweepsKeyOf, sweepsReach } from "./reach.ts";
@@ -50,6 +51,7 @@ import {
   gateStanding,
   NOT_WHOLE,
   type Passed,
+  RECORDS,
   ROOT,
   recorded,
   sweepsStanding,
@@ -638,6 +640,13 @@ function gatePlaced(jobs: string, key: string, id: number, parent: string): stri
   return `gate recorded for pnpm verify as ${key.slice(0, 8)} in .records`;
 }
 
+function livesPlaced(jobs: string, names: string[]): string[] {
+  return names
+    .flatMap((name) => listsIn(join(jobs, name, "records")))
+    .map(livesIn)
+    .map((lives) => livesLine(lives, livesKept(lives, RECORDS)));
+}
+
 function rowOf(cells: string[], width: number): string {
   const [name, ...rest] = cells;
   const [cpu, ...times] = rest.reverse();
@@ -1011,6 +1020,10 @@ try {
     ),
     ...(values.write && made.length > 0 ? ["made files written here"] : []),
     ...records,
+    ...livesPlaced(
+      jobs,
+      results.map(({ job }) => job.name),
+    ),
     ...costLines,
     ...herewith,
     ...(missing.length > 0 ? [`not run: ${missing.map(({ name: one }) => one).join(", ")}`] : []),

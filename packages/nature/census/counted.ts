@@ -3,6 +3,7 @@ import {
   GIGAYEAR,
   type LaidFrom,
   missesOf,
+  type Sketch,
   sketchSystem,
   starborn,
   wrapped,
@@ -23,12 +24,18 @@ export interface Counted {
 
 const WATCH = { classOf, starborn, wrapped, GIGAYEAR };
 
-export function countedOf(seed: number, at: number, layout: LaidFrom): Counted {
+export function countedOf(
+  seed: number,
+  at: number,
+  layout: LaidFrom,
+  seen: (system: Sketch) => void = () => {},
+): Counted {
   const { made: system, misses } = missesOf(() => sketchSystem(seed, { star: null, layout }));
   const detailed = layout === "process" && at < DETAIL_SYSTEMS;
   const tally = { ...emptyTally(), ...missedEmpty(layout === "process"), ...trackedEmpty() };
   const flaws: string[] = [];
   const found: Found[] = [];
+  seen(system);
   countedInto(system, seed, tally);
   trackedCount(system, tally);
   missedCount(misses, "all", tally);
