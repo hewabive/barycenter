@@ -68,6 +68,7 @@ import {
   headedFrom,
   pooledOver,
   pooledWith,
+  reopenedBy,
   type Sought,
   soakedUnder,
   soughtBy,
@@ -1059,7 +1060,7 @@ test("a young world whose land draws its carbon down as hard light strips its ai
   }
 });
 
-test("rounds that head for the heat a sea settles at end within a degree of the first on their way, pass on where there is none, take no jump for one and do not creep where one side stands", () => {
+test("rounds that head for the heat a sea settles at end within a degree of the first on their way, pass on where there is none, take no jump for one, do not creep where one side stands and start again where the first answer no longer holds", () => {
   const settledBy = (gives: (read: number) => number, from: number) => {
     let now: Echo = { read: from, gave: gives(from) };
     let sought: Sought | null = null;
@@ -1067,6 +1068,7 @@ test("rounds that head for the heat a sea settles at end within a degree of the 
       if (agreedWithin(now, sought, 1)) {
         return { heat: now.read, round };
       }
+      sought = reopenedBy(now, sought, 1);
       const read = headedFrom(now, sought);
       sought = soughtBy(now, sought);
       now = { read, gave: gives(read) };
@@ -1097,6 +1099,19 @@ test("rounds that head for the heat a sea settles at end within a degree of the 
   const jumping = (read: number) => (read > 300 ? 290 : 310);
   const jumped = settledBy(jumping, 340);
   assert.ok(Number.isNaN(jumped.heat), `${jumped.heat} K in ${jumped.round} rounds`);
+  for (const [first, back] of [
+    [-0.7, 0.1],
+    [-1.4, 0.8],
+    [6, -0.5],
+  ]) {
+    const stands = first < 0 ? 376 : 355;
+    let asked = 0;
+    const { heat, round } = settledBy((read) => {
+      asked += 1;
+      return asked === 1 ? read + first : stands + back * (read - stands);
+    }, 365.8);
+    assert.ok(Math.abs(heat - stands) <= 1, `${first}: ${heat} K in ${round} rounds`);
+  }
 });
 
 test("nine small cold worlds whose frozen sea shares its carbon between rock and hard light each keep as much in their rock at detail 2 and 4 as at 8, within an eighth", () => {

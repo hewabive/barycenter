@@ -47,6 +47,7 @@ export interface Sought {
   far: Echo | null;
   last: Echo;
   stood: number;
+  reopened?: boolean;
 }
 
 const LOOSE: Stuck = { bound: 0, power: 1 };
@@ -96,6 +97,12 @@ export function closedIn(sought: Sought | null, agree: number): boolean {
   return (
     sought !== null && sought.far !== null && Math.abs(sought.near.read - sought.far.read) <= agree
   );
+}
+
+export function reopenedBy(now: Echo, sought: Sought | null, agree: number): Sought | null {
+  return sought?.reopened !== true && closedIn(sought, agree) && Math.abs(missOf(now)) > agree
+    ? { near: now, far: null, last: now, stood: 0, reopened: true }
+    : sought;
 }
 
 export function agreedWithin(now: Echo, sought: Sought | null, agree: number): boolean {

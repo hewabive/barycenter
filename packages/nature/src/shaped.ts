@@ -179,6 +179,7 @@ import {
   type Pool,
   pooledOver,
   pressedPool,
+  reopenedBy,
   type Sought,
   soughtBy,
 } from "./pool.ts";
@@ -1992,12 +1993,14 @@ export function shaped(
       );
     };
     const madeOf = ({ zoned, wash }: Round): Drawing => ({ wash, cold: zoned.cold });
-    const moved = (round: Round, used: Used, sought: Sought | null) =>
+    const shifted = (round: Round, used: Used) =>
       partedAt(
         round.zoned.climate.heat,
         { ...used, wash: { ...(used.wash ?? UNWASHED), land: round.wash.land } },
         madeOf(round),
-      ) || warmed(round, used, sought);
+      );
+    const moved = (round: Round, used: Used, sought: Sought | null) =>
+      shifted(round, used) || warmed(round, used, sought);
     const used: Used = { wash: trap.sinking, cold: trap.cold, over: null };
     const lone = roundOf(frost, used.wash, used.cold, trap.wet);
     if (lone.carbon === null) {
@@ -2114,12 +2117,14 @@ export function shaped(
       const { value: ended } = fixedPoint<Rounds>(
         from,
         (now) => {
-          const { round: before, used, count, prior, sought } = now;
+          const { round: before, used, count, prior } = now;
           const { zoned, wash } = before;
           const washed = washedOf(wash, zoned.climate.heat);
           const flat =
             prior !== null && Math.abs(washed - prior) <= WASH_AGREE * Math.max(washed, prior);
-          const warming = warmed(before, used, sought);
+          const warming = warmed(before, used, now.sought);
+          const echo = triedBy(before, used);
+          const sought = warming ? reopenedBy(echo, now.sought, SEA_AGREE) : now.sought;
           const over = overOf(before, used, sought);
           const next =
             opening(before) && !met(now)
@@ -2130,7 +2135,7 @@ export function shaped(
                   over,
                 };
           const round = roundOf(frost, next.wash, next.cold, zoned.wet, next.over);
-          const seeking = warming ? soughtBy(triedBy(before, used), sought) : sought;
+          const seeking = warming ? soughtBy(echo, sought) : sought;
           const made = {
             round,
             used: next,
@@ -2167,7 +2172,9 @@ export function shaped(
       );
       const { carbon } = taken.round;
       if (carbon === null || met(taken)) {
-        if (ring === null) {
+        const { read, gave } = triedBy(taken.round, taken.used);
+        const near = Math.abs(gave - read) <= SEA_AGREE;
+        if (ring === null && !(near && !shifted(taken.round, taken.used))) {
           missedAt("rounds");
         }
         return taken;
