@@ -1,11 +1,14 @@
 import { parseArgs } from "node:util";
-import { keyedOf, treeNow } from "./keys.ts";
+import { type Keyed, keyedOf, treeNow } from "./keys.ts";
 import { recorded, recordLine } from "./records.ts";
 import { type Ran, ranLine, stopGroups, stopOnSignals } from "./spawned.ts";
-import { DOCS, stepRan } from "./tests.ts";
-import { checkUnitsNow } from "./units.ts";
+import { DOCS, GROUPS_AT_ONCE, stepRan } from "./tests.ts";
+import { type CheckUnit, checkUnitsNow } from "./units.ts";
 
 const { positionals } = parseArgs({ allowPositionals: true, options: {} });
+const waiting: (() => void)[] = [];
+let free = GROUPS_AT_ONCE;
+let stopped = false;
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
@@ -13,7 +16,29 @@ function print(line: string): void {
 
 function stopping(one: Ran): Ran {
   if (one.code !== 0) {
+    stopped = true;
     stopGroups();
+  }
+  return one;
+}
+
+async function unitRan(unit: CheckUnit, keyed: Keyed): Promise<Ran> {
+  if (unit.light) {
+    return stopping(await unit.run(keyed));
+  }
+  if (free === 0) {
+    await new Promise<void>((go) => waiting.push(go));
+  } else {
+    free -= 1;
+  }
+  const one = stopped
+    ? { files: unit.passes, code: 1, seconds: 0, told: Buffer.alloc(0) }
+    : await unit.run(keyed);
+  const next = waiting.shift();
+  if (next === undefined) {
+    free += 1;
+  } else {
+    next();
   }
   return one;
 }
@@ -33,9 +58,7 @@ const tree = treeNow();
 const before = units.map((unit) => keyedOf(unit, tree));
 const [docs, ...ended] = await Promise.all([
   whole ? stepRan(DOCS).then(stopping) : null,
-  ...units.map((unit, at) =>
-    unit.run(before[at]).then((one) => (unit.light ? stopping(one) : one)),
-  ),
+  ...units.map((unit, at) => unitRan(unit, before[at])),
 ]);
 const lines = [...(docs === null ? [] : [docs]), ...ended].map(ranLine);
 print(lines.join("\n"));

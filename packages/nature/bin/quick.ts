@@ -4,7 +4,16 @@ import { packedFiles } from "./even.ts";
 import { COSTS_PATH, costsNow, fileCostsOf } from "./jobs.ts";
 import { keyedOf, treeNow } from "./keys.ts";
 import { type Group, ranLine, stopGroups, stopOnSignals } from "./spawned.ts";
-import { DOCS, ENDING, GROUPS, STAYING, stepRan, testsFound, testsRan } from "./tests.ts";
+import {
+  DOCS,
+  ENDING,
+  GROUPS,
+  GROUPS_AT_ONCE,
+  STAYING,
+  stepRan,
+  testsFound,
+  testsRan,
+} from "./tests.ts";
 import { checkUnitsNow } from "./units.ts";
 
 const { positionals } = parseArgs({ allowPositionals: true, options: {} });
@@ -45,7 +54,7 @@ function quickGroups(): { groups: Group[]; left: string[] } {
     );
   }
   const apart = testsFound().filter((file) => !STAYING.includes(file));
-  const { groups, left } = packedFiles(apart, spent, GROUPS.length, QUICK_SECONDS);
+  const { groups, left } = packedFiles(apart, spent, GROUPS_AT_ONCE, QUICK_SECONDS);
   return {
     groups: groups.map((files) => ({ threads: 1, kept: QUICK_KEPT, files })),
     left: [...left, ...STAYING].sort(),
