@@ -173,16 +173,10 @@ test("a melt that freezes in the last ten-thousandth of the time before a step e
   const near = readUnder(lightAt((1 - 0.5e-4) * end));
   const label = `it freezes at ${near.frozen / end} of the end of the step`;
   assert.ok(near.frozen < end && near.frozen > (1 - 0.9e-4) * end, label);
-  await t.test(
-    "leaves its rock the water that one a little sooner or later leaves it",
-    {
-      todo: "its rock keeps none: issue #644",
-    },
-    () => {
-      assert.ok(Math.abs(early.held / late.held - 1) < 0.02, `${early.held} and ${late.held} kg`);
-      assert.ok(Math.abs(near.held / late.held - 1) < 0.02, `${near.held} for ${late.held} kg`);
-    },
-  );
+  await t.test("leaves its rock the water that one a little sooner or later leaves it", () => {
+    assert.ok(Math.abs(early.held / late.held - 1) < 0.02, `${early.held} and ${late.held} kg`);
+    assert.ok(Math.abs(near.held / late.held - 1) < 0.02, `${near.held} for ${late.held} kg`);
+  });
 });
 
 test("a growing body holds its vapor by the mass and the width it has once the water it lost is gone", () => {

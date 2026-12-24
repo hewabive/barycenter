@@ -3211,6 +3211,9 @@ export function shaped(
       const node = walkOne(time, drive);
       const ending = ends !== null && time === aimed;
       cutOpen = cutOpen !== null && time < cutOpen ? cutOpen : null;
+      if (time === walk.frozen && passed.has(time)) {
+        now = { ...now, held: node.held };
+      }
       if (
         passed.has(time) ||
         (!ending && books.surfaces[books.surfaces.length - 1]?.since === trim(node.time))
