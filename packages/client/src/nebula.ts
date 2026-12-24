@@ -8,6 +8,7 @@ import {
   Vector3,
 } from "three";
 import { NEBULA_FRAGMENT, NEBULA_ROOM, NEBULA_VERTEX } from "./shaders.ts";
+import { lineLight } from "./spectra.ts";
 
 const PLANCK = 6.62607015e-34;
 const BOLTZMANN = 1.380649e-23;
@@ -33,13 +34,7 @@ const RIMMED = 0.52;
 const THINNED = 0.3;
 const GATHERED = 2.1e4;
 
-const LINES = {
-  red: [0.2047, 0.0758, 0],
-  green: [0.0046, 0.335, 0.2636],
-  teal: [0.0129, 0.27, 0.3387],
-  blue: [0.0523, 0.178, 0.583],
-  violet: [0.211, 0.0862, 1.355],
-};
+const COLORS = { red: 656.3, green: 500.7, teal: 495.9, blue: 486.1, violet: 468.6 };
 const TEAL_OVER_GREEN = 0.335;
 
 export interface Layer {
@@ -69,22 +64,6 @@ export function ionizing(
   return 4 * Math.PI * radius ** 2 * flux;
 }
 
-function colorOf(sent: Record<keyof typeof LINES, number>): number[] {
-  const [x, y, z] = [0, 1, 2].map((part) =>
-    Object.entries(LINES).reduce(
-      (sum, [line, seen]) => sum + sent[line as keyof typeof LINES] * seen[part],
-      0,
-    ),
-  );
-  const shade = [
-    3.2406 * x - 1.5372 * y - 0.4986 * z,
-    -0.9689 * x + 1.8758 * y + 0.0415 * z,
-    0.0557 * x - 0.204 * y + 1.057 * z,
-  ].map((part) => Math.max(0, part));
-  const luma = 0.2126 * shade[0] + 0.7152 * shade[1] + 0.0722 * shade[2];
-  return shade.map((part) => (luma > 0 ? (part * y) / luma : 0));
-}
-
 function sentBy(dense: number, bared: boolean, oxidized: boolean, metals: number): number[] {
   const free = dense * (1 + HELIUM * (bared ? 2 : 1));
   const blue = SENT.blue * COOLED * free * dense;
@@ -92,13 +71,13 @@ function sentBy(dense: number, bared: boolean, oxidized: boolean, metals: number
   const struck = rate * Math.exp((-GREEN_VOLTS * VOLT) / (BOLTZMANN * WARM)) * GREEN_VOLTS * VOLT;
   const oxygen = oxidized && !bared ? OXYGEN * 10 ** metals * dense : 0;
   const both = (struck * free * oxygen) / (1 + free / CROWDED);
-  return colorOf({
-    red: RED_OVER_BLUE * blue,
-    blue,
-    green: both / (1 + TEAL_OVER_GREEN),
-    teal: (both * TEAL_OVER_GREEN) / (1 + TEAL_OVER_GREEN),
-    violet: bared ? SENT.violet * COOLED * free * HELIUM * dense : 0,
-  }).map((part) => part / (4 * Math.PI));
+  return lineLight([
+    [COLORS.red, RED_OVER_BLUE * blue],
+    [COLORS.blue, blue],
+    [COLORS.green, both / (1 + TEAL_OVER_GREEN)],
+    [COLORS.teal, (both * TEAL_OVER_GREEN) / (1 + TEAL_OVER_GREEN)],
+    [COLORS.violet, bared ? SENT.violet * COOLED * free * HELIUM * dense : 0],
+  ]).map((part) => part / (4 * Math.PI));
 }
 
 export function nebulaOf({ shell, physics }: Pick<Body, "shell" | "physics">): Nebula | null {

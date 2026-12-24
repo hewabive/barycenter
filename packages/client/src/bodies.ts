@@ -62,6 +62,7 @@ import {
   whiteOf,
 } from "./clouds.ts";
 import { type Cutaway, createCutaway } from "./cutaway.ts";
+import { createFalls, type Falling, fallingOf, landingOf } from "./falls.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
 import { soilOf } from "./gaze.ts";
 import {
@@ -197,7 +198,13 @@ export interface Glare {
 
 export interface Studio {
   shineOf(source: Body): Color;
-  shape(body: Body, lamps: Glare[], spare?: number, mate?: Mate | null): Look;
+  shape(
+    body: Body,
+    lamps: Glare[],
+    spare?: number,
+    mate?: Mate | null,
+    falling?: Falling | null,
+  ): Look;
 }
 
 interface Band {
@@ -554,6 +561,7 @@ export function createLooks(
       })),
       every[id].slice(LAMP_ROOM).reduce((sum, lamp) => sum + lamp.seen, 0),
       mateOf(system, body),
+      fallingOf(body, system.bodies),
     ),
   );
   return { looks, lamps, tintOf: studio.shineOf };
@@ -840,7 +848,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     return new Color(red, green, blue).lerp(new Color(0xffffff), DIM_PALE);
   };
 
-  const ignite = (body: Body, mate: Mate | null): Look => {
+  const ignite = (body: Body, mate: Mate | null, falling: Falling | null): Look => {
     const flame = flameOf(body);
     const mold = molded(body, mate, ball);
     const girth = mold?.girth ?? body.radius;
@@ -877,6 +885,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const surface = seenGlow(body.physics.heat) / Math.PI;
     const dimmed = (power: number) => overDisc((facing) => limb(power, facing));
     const truly = balanced(lightOf(body.physics.heat)).multiplyScalar(surface);
+    const landing = falling === null ? null : landingOf(falling);
     const middle = new Color(
       truly.r / dimmed(steep.x),
       truly.g / dimmed(steep.y),
@@ -911,7 +920,13 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       traits: { value: new Vector3(flame.grain, flame.chill, flame.poles) },
       coarse: { value: flame.coarse },
       cut: { value: new Vector3(0, 1, 0) },
+      landing: { value: landing?.place ?? new Vector4(0, 0, 0, 0) },
+      landed: { value: landing?.light ?? new Color(0, 0, 0) },
     };
+    if (falling !== null && landing !== null) {
+      truly.add(landing.light.clone().multiplyScalar(falling.fall.spots));
+    }
+    const falls = falling === null ? null : createFalls(falling, body.physics.radius);
     let opened: Cutaway | null = null;
     const frame = new Group();
     const globe = new Mesh(
@@ -969,11 +984,18 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const aura = () => {
       flare.material.visible = opened === null && !measured;
       plumes.material.visible = opened === null && !measured;
+      if (falls !== null) {
+        falls.visible = opened === null && measured;
+      }
     };
     const { release, ...surfaced } = baked(body, uniforms.relief, [globe, plumes]);
     globe.scale.setScalar(girth);
     plumes.scale.setScalar(brim);
     frame.add(globe, flare, plumes);
+    if (falls !== null) {
+      falls.scale.setScalar(girth);
+      frame.add(falls);
+    }
 
     const beat = (age: number) => {
       const cycle = Math.floor(age);
@@ -1050,6 +1072,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         globe.material.dispose();
         plumes.material.dispose();
         flare.material.dispose();
+        falls?.geometry.dispose();
       },
     };
   };
@@ -1112,10 +1135,16 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     };
   };
 
-  const shape = (body: Body, lamps: Glare[], spare = 0, mate: Mate | null = null): Look => {
+  const shape = (
+    body: Body,
+    lamps: Glare[],
+    spare = 0,
+    mate: Mate | null = null,
+    falling: Falling | null = null,
+  ): Look => {
     const family = familyOf(body.physics);
     if (family === "star") {
-      return holeOf(body.physics) ? hollow(body) : ignite(body, mate);
+      return holeOf(body.physics) ? hollow(body) : ignite(body, mate, falling);
     }
     const seen = lamps.map((lamp) => lamp.seen);
     const giant = family === "fluid" ? giantOf(body, seen, spare) : null;

@@ -60,6 +60,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { brightOf, hoodOf, lentBy, overcast, slitsOf, unhidden } from "./bared.ts";
+import { type Beam, createBeam } from "./beams.ts";
 import {
   createBelt,
   createCocoon,
@@ -71,8 +72,10 @@ import {
   diskFrameOf,
   frameOver,
   type Mist,
+  type Shroud,
 } from "./belts.ts";
 import { createLooks, type Lent, type Look, type Paint } from "./bodies.ts";
+import { bridgeDepth, createBridge } from "./bridges.ts";
 import { shearOf } from "./clocked.ts";
 import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
@@ -353,7 +356,7 @@ export function createSpace(
         Math.max(body.radius, body.shell?.radius ?? 0, ...body.disks.map((lane) => lane.outer)),
     ),
   );
-  const outmost = Math.max(FARTHEST, FAR_VIEW * brim);
+  let outmost = Math.max(FARTHEST, FAR_VIEW * brim);
   controls.maxDistance = outmost;
 
   let stale = true;
@@ -620,6 +623,19 @@ export function createSpace(
     const lamps = about === null ? [owner.body.id] : [owner.body.id, about];
     return [{ ...haze, about, owner, lamps }];
   };
+  const beams: Beam[] = [];
+  const beamOf = ({ body }: Look, fallen: number, shroud: Shroud, frame: Object3D): Beam | null => {
+    if (!real) {
+      return null;
+    }
+    const beam = createBeam(fallen, body.physics.radius / body.radius, shroud);
+    beam.mesh.renderOrder = BELT_ORDER;
+    frame.add(beam.mesh);
+    beams.push(beam);
+    outmost = Math.max(outmost, FAR_VIEW * beam.shown);
+    controls.maxDistance = outmost;
+    return beam;
+  };
   const hazes = sheets.flatMap((sheet) => {
     const { owner, about, layers, lanes, lit } = sheet;
     const { mass } = owner.body.physics;
@@ -676,6 +692,8 @@ export function createSpace(
       }
       const fall =
         about === null && starborn(owner.body.physics) ? fallOf(owner.body, system.bodies) : null;
+      const beam =
+        jet === null || fall === null ? null : beamOf(owner, fall.light, haze.shroud, haze.mesh);
       const field = fall === null ? null : fieldOf(owner.body.physics, null);
       const funnels =
         fall === null || field === null || fall.edge <= owner.body.physics.radius
@@ -685,7 +703,7 @@ export function createSpace(
         funnels.group.scale.setScalar(owner.girth);
         owner.frame.add(funnels.group);
       }
-      return { ...haze, sheet, swarms, jet, funnels };
+      return { ...haze, sheet, swarms, jet, beam, funnels };
     });
   });
   type Drift = (typeof hazes)[number];
@@ -710,7 +728,8 @@ export function createSpace(
       return [];
     }
     haze.jet.veilAlso(around.shroud);
-    return [{ jet: haze.jet, around }];
+    haze.beam?.veilAlso(around.shroud);
+    return [haze.jet, haze.beam].flatMap((jet) => (jet === null ? [] : [{ jet, around }]));
   });
   const strays = looks.flatMap((look) => {
     const { physics } = look.body;
@@ -745,7 +764,8 @@ export function createSpace(
       jet.mesh.renderOrder = BELT_ORDER;
       look.frame.add(jet.mesh);
     }
-    return [{ look, around, jet, funnels }];
+    const beam = jet === null ? null : beamOf(look, fall.light, around.shroud, look.frame);
+    return [{ look, around, jet, beam, funnels }];
   });
   const origin = new Vector3();
   const sloped = new Vector3();
@@ -801,10 +821,16 @@ export function createSpace(
     const own = hazes.find((haze) => haze.owner === look && haze.about === null);
     const landing =
       own === undefined ? CROSSING_LANDING * look.girth : CROSSING_REACH * own.shroud.span.y;
-    const strength = Math.max(0, Math.min(1, Math.log10(fall.rate / CROSSING_LEAST) / 2));
-    if (strength <= 0) {
-      return [];
+    const { disk } = around.sheet.layers[0];
+    const mass = around.owner.body.physics.mass + mate.physics.mass;
+    const bridge = real
+      ? createBridge(around.shroud.span.x, landing, bridgeDepth(fall.rate, mass, disk), around)
+      : null;
+    if (bridge !== null) {
+      bridge.mesh.renderOrder = BELT_ORDER;
+      around.mesh.add(bridge.mesh);
     }
+    const strength = Math.max(0, Math.min(1, Math.log10(fall.rate / CROSSING_LEAST) / 2));
     const crossing = createCrossing(
       around.shroud.span.x,
       landing,
@@ -815,7 +841,8 @@ export function createSpace(
     );
     crossing.mesh.renderOrder = BELT_ORDER;
     around.mesh.add(crossing.mesh);
-    return [{ look, around, crossing }];
+    crossing.mesh.visible = strength > 0;
+    return [{ look, around, crossing, bridge }];
   });
   for (const belt of belts) {
     world.add(belt.points);
@@ -879,16 +906,6 @@ export function createSpace(
     .filter(({ visible }) => visible);
   const undrawn: [kind: string, parts: Object3D[]][] = [
     ["shells of dust", cradle === null ? [] : [cradle.cocoon.mesh]],
-    [
-      "streams of gas",
-      [
-        ...crossings.map(({ crossing }) => crossing.mesh),
-        ...[...hazes, ...strays].flatMap(({ funnels }) =>
-          funnels === null ? [] : [funnels.group],
-        ),
-      ],
-    ],
-    ["jets", [...hazes, ...strays].flatMap(({ jet }) => (jet === null ? [] : [jet.mesh]))],
   ];
   let veiled = Math.max(
     0,
@@ -1012,6 +1029,7 @@ export function createSpace(
             sheet,
             swarms: [],
             jet: null,
+            beam: null,
             funnels: null,
           })),
         );
@@ -1058,12 +1076,22 @@ export function createSpace(
       for (const { group } of whirls) {
         group.visible = measured;
       }
-      for (const { mesh } of nebulae) {
+      for (const mesh of [
+        ...nebulae.map((nebula) => nebula.mesh),
+        ...crossings.flatMap(({ bridge }) => (bridge === null ? [] : [bridge.mesh])),
+      ]) {
         mesh.visible = measured;
+      }
+      for (const { mesh } of beams) {
+        mesh.visible = false;
       }
       for (const mesh of [
         ...gushes.flatMap(({ meshes }) => meshes),
         ...husks.map((husk) => husk.mesh),
+        ...[...hazes, ...strays].flatMap(({ jet, funnels }) =>
+          [jet?.mesh, funnels?.group].filter((part) => part !== undefined),
+        ),
+        ...crossings.map(({ crossing }) => crossing.mesh),
       ]) {
         mesh.visible = !measured;
       }
@@ -1500,6 +1528,9 @@ export function createSpace(
     for (const { mesh, peak, deep } of spread.drifts) {
       mesh.visible = peak * exposure.value > HAZE_SHOWN || deep > HAZE_HIDES;
     }
+    for (const { mesh, peak } of beams) {
+      mesh.visible = gaze.measured && peak * exposure.value > HAZE_SHOWN;
+    }
   };
 
   const arrange = (shown: number) => {
@@ -1522,6 +1553,9 @@ export function createSpace(
         axis.set(pole.x, pole.y, pole.z);
         stanceOf(look.frame.position, mate.frame.position, axis, look.frame.quaternion);
       }
+    }
+    for (const beam of beams) {
+      beam.turn(shown);
     }
     for (const gush of gushes) {
       const [from, to] = [gush.giver.frame.position, gush.taker.frame.position];
@@ -1795,21 +1829,27 @@ export function createSpace(
           ring.blockerPoles[index].set(sloped.x, sloped.y, sloped.z, angle);
         });
       }
-      for (const { look, around, crossing } of crossings) {
+      for (const { look, around, crossing, bridge } of crossings) {
         crossing.cavity.set(around.lopsided.x, around.lopsided.y, around.lopsided.z);
         crossing.place(around.mesh.worldToLocal(seat.copy(places[look.body.id])));
+        bridge?.cavity.copy(crossing.cavity);
+        bridge?.star.copy(seat);
         crossing.turn(shown);
       }
       for (const { jet, around } of wrapped) {
         jet.mesh.updateWorldMatrix(true, false);
         jet.outerInto.copy(around.mesh.matrixWorld).invert().multiply(jet.mesh.matrixWorld);
       }
-      for (const { look, around, jet, funnels } of strays) {
+      for (const { look, around, jet, beam, funnels } of strays) {
         funnels?.turn(shown);
         if (jet !== null) {
           jet.mesh.updateWorldMatrix(true, false);
           jet.into.copy(around.mesh.matrixWorld).invert().multiply(jet.mesh.matrixWorld);
           jet.turn(shown, around.eye.length());
+        }
+        if (beam !== null) {
+          beam.mesh.updateWorldMatrix(true, false);
+          beam.into.copy(around.mesh.matrixWorld).invert().multiply(beam.mesh.matrixWorld);
         }
         look.frame.updateMatrixWorld();
       }
@@ -1925,7 +1965,11 @@ export function createSpace(
     const grounded = real && Number.isFinite(ground);
     const least = !real ? NEAR_LEAST : grounded ? GROUND_NEAR : REAL_NEAR;
     camera.near = Math.max(least, Math.min(20, (grounded ? ground : closest) * 0.25));
-    camera.far = (camera.position.distanceTo(world.position) + Math.max(brim, veiled)) * 1.2 + 50;
+    camera.far =
+      (camera.position.distanceTo(world.position) +
+        Math.max(brim, veiled, ...beams.map(({ reach }) => reach))) *
+        1.2 +
+      50;
     openFar(camera);
     vault.position.copy(camera.position);
     vault.scale.setScalar(camera.far * 0.8);

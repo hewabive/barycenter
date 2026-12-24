@@ -313,6 +313,8 @@ const JET_GLOW = 0.7;
 const JET_ASIDE = [0.1, 0.35];
 const CROSSING_MIDDLE = [0.55, 0.6];
 const CROSSING_CLUMPS = 3;
+const CROSSING_NARROWS = 0.6;
+const CROSSING_FADES = [0.15, 0.85];
 const ARC_WIDE = 2.4;
 const SPIRAL_TWIST = 5;
 const SPIRAL_REACH = 0.5;
@@ -1663,6 +1665,8 @@ uniform vec3 steep;
 uniform vec3 traits;
 uniform float coarse;
 uniform int crowd;
+uniform vec4 landing;
+uniform vec3 landed;
 varying vec3 vAt;
 varying vec3 vPlace;
 varying vec3 vOut;
@@ -1763,6 +1767,9 @@ void main() {
 
   vec3 glow = tint * pow(vec3(heat), steep);
 #ifdef MEASURED
+  float off = dot(landing.xyz, landing.xyz) > 0.0 ? 1.0 - abs(dot(at, landing.xyz)) : abs(at.y);
+  float room = dot(landing.xyz, landing.xyz) > 0.0 ? 1.0 - landing.w : landing.w;
+  glow += landed * (1.0 - smoothstep(0.85 * room, 1.15 * room, off)) * step(1e-9, room);
   gl_FragColor = vec4(min(glow * exposure, vec3(${real(STAR_MOST)})), 0.0);
 #else
   gl_FragColor = vec4(1.0 - exp(-${real(EXPOSURE)} * glow), 1.0);
@@ -1969,6 +1976,13 @@ float spread(float low, float lowTail, float high, float highTail) {
 }
 `;
 
+const GLINTING = `
+float glint(float lean, float cosine) {
+  float wide = 1.0 + lean * lean - 2.0 * lean * cosine;
+  return (1.0 - lean * lean) / (wide * sqrt(wide));
+}
+`;
+
 export const SLAB = `
 ${BELLED}
 float strip(float before, float beforeLit, float after, float afterLit, float through, float gone) {
@@ -1978,11 +1992,7 @@ float strip(float before, float beforeLit, float after, float afterLit, float th
     : through * (beforeLit - afterLit * gone) / turn;
 }
 
-float glint(float lean, float cosine) {
-  float wide = 1.0 + lean * lean - 2.0 * lean * cosine;
-  return (1.0 - lean * lean) / (wide * sqrt(wide));
-}
-`;
+${GLINTING}`;
 
 export const RING_VERTEX = `
 varying vec3 vSpot;
@@ -2755,6 +2765,88 @@ void main() {
 }
 `;
 
+export const BEAM_LONG = 1000;
+export const BEAM_NEAR = 20;
+export const BEAM_GIRTH = { foot: 1, held: 15, over: 25, spread: 0.05 };
+const BEAM_FADES = 700;
+const BEAM_KNOTS = { apart: 105, dim: 0.4, aside: 0.37 };
+const BEAM_STEPS = 24;
+const BEAM_SWEEP = 3.5;
+
+export const BEAM_VERTEX = `
+varying vec3 vPlace;
+
+void main() {
+  vPlace = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const BEAM_FRAGMENT = `
+uniform vec3 from;
+uniform vec3 tint;
+uniform float flow;
+varying vec3 vPlace;
+${SHROUD}
+${OUTER_SHROUD}
+#ifdef MEASURED
+uniform float exposure;
+#endif
+
+float wideAt(float away) {
+  return (${real(BEAM_GIRTH.foot)} + ${real(BEAM_GIRTH.held)} * (1.0 - exp(-away / ${real(BEAM_GIRTH.over)})) + ${real(BEAM_GIRTH.spread)} * away) / 2.3548;
+}
+
+float glowing(vec3 at) {
+  float away = abs(at.y);
+  float wide = wideAt(away);
+  float bell = exp(-0.5 * dot(at.xz, at.xz) / (wide * wide)) / (wide * wide);
+  float far = away / ${real(BEAM_NEAR)};
+  float wave = 0.5 + 0.5 * cos(6.2831853 * (away / ${real(BEAM_KNOTS.apart)} - flow + (at.y < 0.0 ? ${real(BEAM_KNOTS.aside)} : 0.0)));
+  float knots = ${real(BEAM_KNOTS.dim)} + ${real((1 - BEAM_KNOTS.dim) / 0.375)} * wave * wave;
+  return bell * knots / (1.0 + far * far) * (1.0 - smoothstep(${real(BEAM_FADES)}, ${real(BEAM_LONG)}, away));
+}
+
+void main() {
+  vec3 ray = normalize(vPlace - from);
+  float aslant = dot(ray.xz, ray.xz);
+  float nearest = -dot(from, ray);
+  float middle = clamp(-dot(from.xz, ray.xz) / max(aslant, 1e-6), nearest - ${real(BEAM_LONG)}, nearest + ${real(BEAM_LONG)});
+  float pace = wideAt(abs(from.y + middle * ray.y)) / sqrt(max(aslant, 1e-3));
+  vec2 sums = vec2(0.0);
+  vec3 hearts[2];
+  hearts[0] = vec3(0.0);
+  hearts[1] = vec3(0.0);
+  for (int beat = 0; beat < ${BEAM_STEPS}; beat++) {
+    float way = ${real(BEAM_SWEEP)} * (2.0 * (float(beat) + 0.5) / ${real(BEAM_STEPS)} - 1.0);
+    float grown = exp(way);
+    float gone = middle + pace * 0.5 * (grown - 1.0 / grown);
+    if (gone > 0.0) {
+      vec3 at = from + gone * ray;
+      float sent = glowing(at) * pace * 0.5 * (grown + 1.0 / grown);
+      if (at.y > 0.0) {
+        sums.x += sent;
+        hearts[0] += sent * at;
+      } else {
+        sums.y += sent;
+        hearts[1] += sent * at;
+      }
+    }
+  }
+  float light = 0.0;
+  if (sums.x > 0.0) {
+    vec3 heart = hearts[0] / sums.x;
+    light += sums.x * passing(heart) * passingOuter(heart);
+  }
+  if (sums.y > 0.0) {
+    vec3 heart = hearts[1] / sums.y;
+    light += sums.y * passing(heart) * passingOuter(heart);
+  }
+  gl_FragColor = vec4(tint * light * ${real((2 * BEAM_SWEEP) / BEAM_STEPS)}, 0.0);
+${SENT}
+}
+`;
+
 export const CROSSING_VERTEX = `
 uniform vec3 star;
 uniform vec3 bend;
@@ -2763,6 +2855,8 @@ uniform float wide;
 varying float vAcross;
 varying float vAlong;
 varying float vClear;
+varying float vLean;
+varying vec3 vSpot;
 ${SHROUD}
 vec2 swept(float along, vec2 from, vec2 middle, vec2 to) {
   float rest = 1.0 - along;
@@ -2788,10 +2882,12 @@ void main() {
   vec3 line = normalize((modelViewMatrix * vec4(ahead.x, 0.0, ahead.y, 0.0)).xyz);
   vec3 across = cross(line, normalize(placed.xyz));
   float lean = length(across);
-  placed.xyz += (lean > 1e-4 ? across / lean : vec3(0.0)) * position.x * wide * (1.0 - 0.6 * along);
+  placed.xyz += (lean > 1e-4 ? across / lean : vec3(0.0)) * position.x * wide * (1.0 - ${real(CROSSING_NARROWS)} * along);
   vAcross = position.x;
   vAlong = along;
   vClear = passing(spot);
+  vLean = lean;
+  vSpot = spot;
   gl_Position = projectionMatrix * placed;
 }
 `;
@@ -2808,7 +2904,7 @@ varying float vClear;
 void main() {
   float edge = 1.0 - vAcross * vAcross;
   float clumps = 0.55 + 0.45 * sin(6.2831853 * (${real(CROSSING_CLUMPS)} * vAlong - flow));
-  float ends = smoothstep(0.0, 0.15, vAlong) * (1.0 - smoothstep(0.85, 1.0, vAlong));
+  float ends = smoothstep(0.0, ${real(CROSSING_FADES[0])}, vAlong) * (1.0 - smoothstep(${real(CROSSING_FADES[1])}, 1.0, vAlong));
   gl_FragColor = vec4(tint * strength * pulse * edge * edge * clumps * ends * vClear, 1.0);
   #include <colorspace_fragment>
 }
@@ -2948,6 +3044,36 @@ vec3 bathed(vec3 at, vec3 ray, float fine) {
     sum += shines[index] * openPast(index, toward) / far * grained(-dot(toward, ray) * inversesqrt(far), fine);
   }
   return 0.25 * sum;
+}
+`;
+
+export const BRIDGE_FRAGMENT = `
+uniform vec3 eye;
+uniform vec3 bend;
+uniform float depth;
+uniform vec4 blockers[${BLOCKER_ROOM}];
+uniform vec3 shines[${BLOCKER_ROOM}];
+varying float vAcross;
+varying float vAlong;
+varying float vClear;
+varying float vLean;
+varying vec3 vSpot;
+#ifdef MEASURED
+uniform float exposure;
+#endif
+
+float openPast(int index, vec3 toward) {
+  return 1.0;
+}
+${GLINTING}${GRAINED_LIGHT}
+void main() {
+  float edge = 1.0 - vAcross * vAcross;
+  float ends = smoothstep(0.0, ${real(CROSSING_FADES[0])}, vAlong) * (1.0 - smoothstep(${real(CROSSING_FADES[1])}, 1.0, vAlong));
+  float slower = sqrt(length(vSpot.xz) / bend.x);
+  float stopped = 1.0 - exp(-depth * edge * edge * ends * slower / ((1.0 - ${real(CROSSING_NARROWS)} * vAlong) * max(vLean, 0.1)));
+  vec3 light = ${real(DUST_KEPT[1])} * bathed(vSpot, normalize(vSpot - eye), 1.0);
+  gl_FragColor = vec4(light * stopped * vClear, stopped * vClear);
+${SENT}
 }
 `;
 
@@ -3529,6 +3655,33 @@ void main() {
   float fallen = 0.4 + 0.6 * vSeat.y * vSeat.y;
   gl_FragColor = vec4(tint * might * edge * edge * knots * risen * fallen, 1.0);
   #include <colorspace_fragment>
+}
+`;
+
+export const FALL_VERTEX = `
+varying vec3 vOut;
+varying vec3 vPlace;
+
+void main() {
+  vec4 placed = modelMatrix * vec4(position, 1.0);
+  vPlace = placed.xyz;
+  vOut = mat3(modelMatrix) * normal;
+  gl_Position = projectionMatrix * viewMatrix * placed;
+}
+`;
+
+export const FALL_FRAGMENT = `
+uniform vec3 tint;
+varying vec3 vOut;
+varying vec3 vPlace;
+#ifdef MEASURED
+uniform float exposure;
+#endif
+
+void main() {
+  float facing = dot(normalize(vOut), normalize(cameraPosition - vPlace));
+  gl_FragColor = vec4(tint * smoothstep(0.0, 0.3, facing), 0.0);
+${SENT}
 }
 `;
 

@@ -1,8 +1,9 @@
 # Jets and streams of young stars
 
 The jet of a young star that takes in gas, and the gas its field brings down onto it. How much it takes in is in [pair-disks](pair-disks.md) and [disk-gas](disk-gas.md).
-Code: `packages/nature/src/field.ts` (`fallOf`, `EDGE`, `SPOT_HEAT`, `LANDING`), `braking.ts` (`startOf`), `packages/client/src/belts.ts` (`createJet`, `JET_OPEN`, `JET_FAR`, `JET_YEARS`), `space.ts` (`JET_LEAST`, `JET_GIRTH`), `funnels.ts` (`createFunnels`).
-Tests: `packages/nature/test/field.test.ts`, `packages/client/test/belts.test.ts`, `funnels.test.ts`.
+The realistic view draws both by measured light: see [client](../client.md).
+Code: `packages/nature/src/field.ts` (`fallOf`, `EDGE`, `SPOT_HEAT`, `LANDING`), `braking.ts` (`startOf`), `packages/client/src/belts.ts` (`createJet`, `JET_OPEN`, `JET_FAR`, `JET_YEARS`), `space.ts` (`JET_LEAST`, `JET_GIRTH`), `funnels.ts` (`createFunnels`), `falls.ts` (`fallPath`), `beams.ts` (`createBeam`).
+Tests: `packages/nature/test/field.test.ts`, `packages/client/test/belts.test.ts`, `funnels.test.ts`, `beams.test.ts`.
 
 ## Jets and streams
 

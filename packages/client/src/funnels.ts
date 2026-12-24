@@ -12,16 +12,14 @@ import {
   Vector2,
   Vector3,
 } from "three";
+import { fallPath, HELD_OFF, leaningOf } from "./falls.ts";
 import { emberOf } from "./looks.ts";
 import { FUNNEL_FRAGMENT, GUSH_VERTEX, SPOT_FRAGMENT, SPOT_VERTEX } from "./shaders.ts";
 
-const FUNNEL_STEPS = 28;
 const FUNNEL_GIRTH = [0.2, -0.12];
 const FUNNEL_GLOW = [0.5, 0.125, 0.1];
 const FUNNEL_MIGHT = 0.9;
 const FUNNEL_FALL = 0.1;
-const FUNNEL_LEAN = (70 * Math.PI) / 180;
-const FUNNEL_ROOM = 1.15;
 const SPOT_LIFT = 1.006;
 const SPOT_LEAST = 0.09;
 const SPOT_MIGHT = 1.4;
@@ -31,27 +29,6 @@ export interface Funnels {
   group: Group;
   turn(tick: number): void;
   dispose(): void;
-}
-
-export function funnelPath(hole: number, lean: number, toward: number): Vector3[] {
-  const axis = new Vector3(
-    Math.sin(lean) * Math.cos(toward),
-    Math.cos(lean),
-    Math.sin(lean) * Math.sin(toward),
-  );
-  const start = new Vector3(Math.cos(toward), 0, Math.sin(toward));
-  const from = Math.PI / 2 - lean;
-  const across = start.clone().addScaledVector(axis, -Math.cos(from)).divideScalar(Math.sin(from));
-  const shell = hole / Math.sin(from) ** 2;
-  const foot = Math.asin(Math.sqrt(1 / shell));
-  return Array.from({ length: FUNNEL_STEPS + 1 }, (_, step) => {
-    const angle = from + ((foot - from) * step) / FUNNEL_STEPS;
-    const far = shell * Math.sin(angle) ** 2;
-    return axis
-      .clone()
-      .multiplyScalar(far * Math.cos(angle))
-      .addScaledVector(across, far * Math.sin(angle));
-  });
 }
 
 function ribbonOf(paths: Vector3[][]): BufferGeometry {
@@ -86,12 +63,13 @@ function ribbonOf(paths: Vector3[][]): BufferGeometry {
 }
 
 export function createFunnels(star: Body, fall: Fall, field: Field, hole: number): Funnels | null {
-  if (hole < FUNNEL_ROOM || star.day <= 0) {
+  if (hole < HELD_OFF || star.day <= 0) {
     return null;
   }
   const random = createRandom(star.seed + 389);
-  const toward = 2 * Math.PI * random.next();
-  const north = funnelPath(hole, Math.min(field.tilt, FUNNEL_LEAN), toward);
+  random.next();
+  const { lean, toward } = leaningOf(star, field.tilt);
+  const north = fallPath(hole, lean, toward);
   const south = north.map((point) => point.clone().negate());
   const flow = { value: 0 };
   const might = { value: SPOT_MIGHT };

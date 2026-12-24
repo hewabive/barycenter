@@ -219,8 +219,8 @@ const JET_FAR = [1.2, 2.5];
 const JET_FOOT = 0.5;
 const JET_YEARS = 36;
 const CROSSING_STEPS = 40;
-const CROSSING_WIDE = 0.05;
-const CROSSING_LEAD = -0.9;
+export const CROSSING_WIDE = 0.05;
+export const CROSSING_LEAD = -0.9;
 const CROSSING_YEARS = 9;
 const CROSSING_PULSE = 0.5;
 const SWARM_LEAST = 120;
@@ -300,7 +300,7 @@ export function createBelt(
   };
 }
 
-interface Cloaked {
+export interface Cloaked {
   lanes: { value: Texture | null };
   span: { value: Vector2 };
   hull: { value: Vector3 };
@@ -309,7 +309,7 @@ interface Cloaked {
   veiled: { value: number };
 }
 
-function cloaked(): Cloaked {
+export function cloaked(): Cloaked {
   return {
     lanes: { value: null },
     span: { value: new Vector2(1, 2) },
@@ -320,12 +320,29 @@ function cloaked(): Cloaked {
   };
 }
 
-function cloak(uniforms: Cloaked, shroud: Shroud): void {
+export function cloak(uniforms: Cloaked, shroud: Shroud): void {
   uniforms.lanes.value = shroud.lanes;
   uniforms.span.value = shroud.span;
   uniforms.hull.value = shroud.hull;
   uniforms.eye.value = shroud.eye;
   uniforms.veiled.value = 1;
+}
+
+export const outerCloaked = () => ({
+  outerLanes: { value: null as Texture | null },
+  outerSpan: { value: new Vector2(1, 2) },
+  outerHull: { value: new Vector3(1, 1, 1) },
+  outerEye: { value: new Vector3() },
+  outerInto: { value: new Matrix4() },
+  outerVeiled: { value: 0 },
+});
+
+export function outerCloak(uniforms: ReturnType<typeof outerCloaked>, outer: Shroud): void {
+  uniforms.outerLanes.value = outer.lanes;
+  uniforms.outerSpan.value = outer.span;
+  uniforms.outerHull.value = outer.hull;
+  uniforms.outerEye.value = outer.eye;
+  uniforms.outerVeiled.value = 1;
 }
 
 function strewn(
@@ -698,12 +715,7 @@ export function createJet(
     strength: { value: strength },
     flow: { value: 0 },
     top: { value: 1 },
-    outerLanes: { value: null as Texture | null },
-    outerSpan: { value: new Vector2(1, 2) },
-    outerHull: { value: new Vector3(1, 1, 1) },
-    outerEye: { value: new Vector3() },
-    outerInto: { value: new Matrix4() },
-    outerVeiled: { value: 0 },
+    ...outerCloaked(),
   };
   cloak(uniforms, shroud);
   const mesh = new Mesh(
@@ -723,13 +735,7 @@ export function createJet(
     mesh,
     into: uniforms.into.value,
     outerInto: uniforms.outerInto.value,
-    veilAlso(outer) {
-      uniforms.outerLanes.value = outer.lanes;
-      uniforms.outerSpan.value = outer.span;
-      uniforms.outerHull.value = outer.hull;
-      uniforms.outerEye.value = outer.eye;
-      uniforms.outerVeiled.value = 1;
-    },
+    veilAlso: (outer) => outerCloak(uniforms, outer),
     turn(tick, distance) {
       const gone = tick / (JET_YEARS * year);
       const away = distance / shroud.span.y;
@@ -742,14 +748,7 @@ export function createJet(
   };
 }
 
-export function createCrossing(
-  edge: number,
-  landing: number,
-  tint: Color,
-  strength: number,
-  pair: { year: number; phase: number },
-  shroud: Shroud,
-): Crossing {
+export function crossingRibbon(): BufferGeometry {
   const spots: number[] = [];
   const corners: number[] = [];
   for (let step = 0; step <= CROSSING_STEPS; step++) {
@@ -762,6 +761,17 @@ export function createCrossing(
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(spots), 3));
   geometry.setIndex(corners);
+  return geometry;
+}
+
+export function createCrossing(
+  edge: number,
+  landing: number,
+  tint: Color,
+  strength: number,
+  pair: { year: number; phase: number },
+  shroud: Shroud,
+): Crossing {
   const uniforms = {
     ...cloaked(),
     star: { value: new Vector3() },
@@ -775,7 +785,7 @@ export function createCrossing(
   };
   cloak(uniforms, shroud);
   const mesh = new Mesh(
-    geometry,
+    crossingRibbon(),
     new ShaderMaterial({
       vertexShader: CROSSING_VERTEX,
       fragmentShader: CROSSING_FRAGMENT,

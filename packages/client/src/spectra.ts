@@ -51,6 +51,22 @@ const seenBy = (lobes: Lobe[], color: number) =>
     return sum + height * Math.exp(-0.5 * off * off);
   }, 0);
 
+const LUMA_ROW = [0.2126, 0.7152, 0.0722];
+
+export function lineLight(lines: [color: number, sent: number][]): number[] {
+  const seen = EYE.map((lobes) =>
+    lines.reduce((sum, [color, sent]) => sum + sent * seenBy(lobes, color), 0),
+  );
+  const shade = SCREEN.map((row) =>
+    Math.max(
+      0,
+      row.reduce((sum, weight, part) => sum + weight * seen[part], 0),
+    ),
+  );
+  const luma = shade.reduce((sum, part, at) => sum + LUMA_ROW[at] * part, 0);
+  return shade.map((part) => (luma > 0 ? (part * seen[1]) / luma : 0));
+}
+
 const EYED = COLORS.map((color) => {
   const sun = shone(1e-3 * color, SUN_HEAT);
   return EYE.map((lobes) => sun * seenBy(lobes, color));
