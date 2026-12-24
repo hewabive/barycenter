@@ -80,7 +80,7 @@ test("stiff ice over a sea is strained as in a layered body, thin or half the ra
     for (const roof of roofs) {
       const { radius, under } = moon;
       const thick = radius - under;
-      const column = { thick, lid: thick, pull: 0 };
+      const column = { thick, lid: thick, pull: 0, bend: 1 / radius, icy: 0 };
       const strained = afloatOn(ballOf(moon, roof), column)(roof).layers;
       const share = (workOn(moon) * stiff[1] * sum(strained)) / layeredOver(moon, roof, [stiff]);
       assert.ok(between(share, 0.98, 1.02), `${name} under ${roof} m of ice: ${share}`);

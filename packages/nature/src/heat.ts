@@ -25,7 +25,6 @@ import {
   GRAVITY,
   gravityOf,
   heldOf,
-  ICE_CONDUCT,
   ICE_DENSE,
   READ_MOST,
   seaCover,
@@ -44,6 +43,9 @@ import {
   type Cover,
   columnOver,
   coverOf,
+  depthUnder,
+  pressedUnder,
+  roofAtRest,
   type Shell,
   THAW,
   thawAt,
@@ -166,7 +168,6 @@ const TIDE_MOLTEN = 0.015;
 export const MELT_CARRIED = 3000;
 const SEA_DENSE = 1100;
 const SEAFLOOR_HYDROGEN = 4e10 / YEAR / (4 * Math.PI * Real.pow(1.461e6, 2));
-const SHELL_TURNS = 12;
 const PORES = 0.25;
 const CORE_STIFF = 1.6e7;
 const CORE_LOSS = 0.7;
@@ -811,8 +812,14 @@ function mouldOf(physics: Physics, layers: Layer[]): Mould {
 
 function columnIn(layers: Layer[], mass: number, radius: number): Column | null {
   const at = layers.findIndex(({ matter }) => matter === "ice");
-  const thick = at < 0 ? 0 : layers[at].radius - (layers[at - 1]?.radius ?? 0);
-  return thick > 0 ? columnOver(thick, (GRAVITY * mass) / Real.pow(radius, 2)) : null;
+  const under = layers[at - 1]?.radius ?? 0;
+  const thick = at < 0 ? 0 : layers[at].radius - under;
+  if (!(thick > 0)) {
+    return null;
+  }
+  const share = layers[at].mass / mass / (1 - Real.pow(under / layers[at].radius, 3));
+  const icy = under > 0 ? Math.min(1, share) : 1;
+  return columnOver(thick, (GRAVITY * mass) / Real.pow(radius, 2), 1 / radius, icy);
 }
 
 function mouldsOf(
@@ -1100,26 +1107,20 @@ export function dampingOf(physics: Physics, ground?: (time: number) => number): 
   const radiant = radiantOf(physics);
   const reach = 8 * Math.PI * MELT_CARRIED * physics.radius;
   const face = 4 * Math.PI * Real.pow(physics.radius, 2);
-  const pull = (GRAVITY * physics.mass) / Real.pow(physics.radius, 2);
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   const layers = inside?.layers ?? [];
   const at = layers.findIndex(({ matter }) => matter === "ice");
   const under = at > 0 ? layers[at - 1].radius : 0;
-  const thick = at < 0 ? 0 : layers[at].radius - under;
+  const column = columnIn(layers, physics.mass, physics.radius);
   const stone = layers
     .filter(({ matter }) => matter === "iron" || matter === "rock")
     .reduce((sum, layer) => sum + layer.mass, 0);
   const knead = at > 0 ? coreOf(stone, under) : 0;
-  const seaUnder = (flow: number, surface: number) => {
-    if (!(flow > 0) || surface >= THAW[0][1]) {
-      return false;
-    }
-    let roof = 0;
-    for (let turn = 0; turn < SHELL_TURNS; turn++) {
-      roof = (ICE_CONDUCT * Real.log(thawAt(ICE_DENSE * pull * roof, 0) / surface)) / flow;
-    }
-    return roof < thick && ICE_DENSE * pull * roof < THAW[1][0];
-  };
+  const seaUnder = (flow: number, surface: number) =>
+    column !== null &&
+    flow > 0 &&
+    surface < THAW[0][1] &&
+    roofAtRest(column, surface, flow) < column.lid;
   return (orbit, host, heat, time) => {
     const turn = Math.sqrt((GRAVITY * (host + physics.mass)) / Real.pow(orbit, 3));
     const work = workOn(physics, orbit, host);
@@ -1150,15 +1151,17 @@ function seaOf(shell: Shell | null, under: number, kneaded: Kneaded | null): Sea
   if (shell === null || !shell.wet || !(shell.roof > 0 && shell.roof < shell.column.lid)) {
     return null;
   }
-  const { roof, foot: heat } = shell;
-  const { thick, pull } = shell.column;
-  const press = ICE_DENSE * pull * roof;
-  const most = press + SEA_DENSE * pull * (thick - roof);
+  const { roof, foot: heat, column } = shell;
+  const { thick } = column;
+  const heavier = SEA_DENSE / ICE_DENSE;
+  const press = pressedUnder(column, roof);
+  const most = press + heavier * (pressedUnder(column, thick) - press);
   let floor = THAW[1][0];
   while (floor < most && thawAt(floor, 1) < heat) {
     floor *= 1.02;
   }
-  const depth = Math.min(thick - roof, (Math.min(floor, most) - press) / (SEA_DENSE * pull));
+  const depth =
+    floor < most ? depthUnder(column, press + (floor - press) / heavier) - roof : thick - roof;
   const touching = under > 0 && depth >= (1 - ROUNDED) * (thick - roof);
   return {
     roof,

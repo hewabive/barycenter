@@ -6,6 +6,9 @@ import {
   type Column,
   columnOver,
   coverOf,
+  depthUnder,
+  meltingUnder,
+  pressedUnder,
   type Shell,
   shellOver,
   storedIn,
@@ -168,6 +171,20 @@ const TOLD: Told[] = [
     ground: () => 60,
   },
   {
+    what: "a small moon whose ice reaches half way down",
+    column: columnOver(200e3, 0.3, 1 / 400e3, 0.5),
+    kept: MOLTEN,
+    below: fading(3e-3),
+    ground: () => 70,
+  },
+  {
+    what: "a ball of ice with hardly a heart",
+    column: columnOver(499e3, 0.13, 1 / 500e3, 1),
+    kept: 2e5,
+    below: fading(1e-6),
+    ground: () => 40,
+  },
+  {
     what: "ice whose ground thaws under a brighter star",
     column: columnOver(100e3, 1.3),
     kept: 0,
@@ -311,6 +328,126 @@ test("a walk of ice that never comes to its end is an error and does not go on",
   const above = { ground: 100, lit: null };
   const still = new Float64Array(SHELL_LAYERS);
   assert.throws(() => advanced(shell, heating, still, above, YEAR), /over a quarter within/);
+});
+
+test("ice under a ball's own pull bears what lies over it", () => {
+  for (const [radius, under, stone, dense] of [
+    [2.5e5, 1.6e5, 6e19, 930],
+    [1.2e6, 6e5, 4e21, 1000],
+    [4e5, 0, 0, 930],
+  ]) {
+    const ice = massOf(radius, under, dense);
+    const whole = stone + ice;
+    const thick = radius - under;
+    const icy = ice / whole / (1 - (under / radius) ** 3);
+    const column = columnOver(thick, (GRAVITY * whole) / radius ** 2, 1 / radius, icy);
+    const parts = 4000;
+    let pressure = 0;
+    for (let part = 0; part < parts; part++) {
+      const at = radius - ((part + 0.5) * thick) / parts;
+      const within = stone + massOf(at, under, dense);
+      pressure += (930 * GRAVITY * within * thick) / parts / at ** 2;
+      const depth = ((part + 1) * thick) / parts;
+      const share = pressedUnder(column, depth) / pressure;
+      assert.ok(between(share, 0.9999, 1.0001), `${share} under ${depth} m of ${thick}`);
+      const found = depthUnder(column, pressure) / depth;
+      assert.ok(between(found, 0.999, 1.001), `${found} of ${depth} m`);
+    }
+  }
+});
+
+test("a ball of ice whose ground grows warmer warms as a ball does", () => {
+  const [radius, was, now] = [3e5, 100, 101];
+  const column = columnOver(radius, 1e-3, 1 / radius, 1);
+  const lead = 651 / 100.5 / (930 * (185 + 7.037 * 100.5));
+  const still = new Float64Array(SHELL_LAYERS);
+  for (const share of [0.03, 0.1, 0.2]) {
+    const shell = shellOver(column, was, 0);
+    const begun = storedIn(shell);
+    const steps = 200;
+    for (let step = 0; step < steps; step++) {
+      const above = { ground: now, lit: null };
+      const span = (share * radius ** 2) / lead / steps;
+      advanced(shell, () => ({ below: 0, within: 0 }), still, above, span);
+    }
+    const left = Array.from({ length: 200 }, (_, at) => at + 1).reduce(
+      (all, at) => all + (6 / (Math.PI * at) ** 2) * Math.exp(-((Math.PI * at) ** 2) * share),
+      0,
+    );
+    const taken = (storedIn(shell) - begun) / (storedIn(shellOver(column, now, 0)) - begun);
+    assert.ok(Math.abs(taken - (1 - left)) < 0.01, `${taken} of its heat, ${1 - left}`);
+  }
+});
+
+test("ice at rest over a sea in a small body is thinner than a flat plate that leads the same heat", () => {
+  const [radius, pull] = [2.5e5, 0.12];
+  const column = columnOver(1.5e5, pull, 1 / radius, 0.5);
+  for (const below of [2e-2, 1e-2, 7e-3]) {
+    const shell = walked(
+      { what: "rest", column, kept: MOLTEN, below: () => below, ground: () => 70 },
+      200,
+    );
+    const flat = (651 * Math.log(meltingUnder(column, shell.roof) / 70)) / below;
+    const share = shell.roof / (flat / (1 + flat / radius));
+    assert.ok(between(share, 0.99, 1.001), `${shell.roof} m where a plate has ${flat}`);
+  }
+});
+
+const EVEN_LEAD = 3.3;
+const ledTo = (foot: number, ground: number) => 651 * Math.log(foot / ground);
+
+function restedIn(
+  { radius, mass, water, ground }: { radius: number; mass: number; water: number; ground: number },
+  kept: number,
+  powerOver: (column: Column) => number,
+): { column: Column; shell: Shell } {
+  const ice = massOf(radius, radius - water, WATER);
+  const icy = ice / mass / (1 - (1 - water / radius) ** 3);
+  const column = columnOver(water, (GRAVITY * mass) / radius ** 2, 1 / radius, icy);
+  const below = powerOver(column) / (4 * Math.PI * radius ** 2);
+  const told = { what: "rest", column, kept, below: () => below, ground: () => ground };
+  return { column, shell: walked(told, 200) };
+}
+
+test("given the heat, the width and the ground of Hussmann and others, ice frozen through is as warm at its foot in twelve moons as they find", () => {
+  for (const [name, radius, mass, water, power, ground, foot] of [
+    ["Mimas", 198.8e3, 3.79e19, 120.7e3, 3.14e7, 80, 86],
+    ["Enceladus", 252.3e3, 1.08e20, 95e3, 2.56e8, 80, 95],
+    ["Tethys", 536.3e3, 6.18e20, 501e3, 1.61e6, 80, 81],
+    ["Dione", 562.5e3, 1.096e21, 240.2e3, 2.2e9, 80, 151],
+    ["Rhea", 764.5e3, 2.31e21, 417.3e3, 2.76e9, 80, 185],
+    ["Iapetus", 734.5e3, 1.81e21, 491.6e3, 9.46e8, 80, 143],
+    ["Miranda", 235.8e3, 6.59e19, 134.2e3, 6.92e7, 70, 79],
+    ["Ariel", 578.9e3, 1.353e21, 206.6e3, 3.4e9, 70, 149],
+    ["Umbriel", 584.7e3, 1.172e21, 267.4e3, 2.11e9, 70, 143],
+    ["Titania", 788.9e3, 3.527e21, 269.1e3, 9.26e9, 70, 217],
+    ["Oberon", 761.4e3, 3.014e21, 280.5e3, 7.36e9, 70, 205],
+    ["Charon", 603.6e3, 1.62e21, 198e3, 4.4e9, 40, 126],
+  ] as const) {
+    const { shell } = restedIn({ radius, mass, water, ground }, 0, () => power);
+    assert.ok(!shell.wet, `${name} has a sea`);
+    const theirs = ground + ledTo(shell.foot, ground) / EVEN_LEAD;
+    assert.ok(Math.abs(theirs - foot) < 1.2, `${name}: ${theirs} K for ${foot}`);
+  }
+});
+
+test("led the same heat, ice over a sea is as thick as Hussmann and others find in the six bodies where ammonia keeps one", () => {
+  for (const [name, radius, mass, water, power, ground, roof, foot] of [
+    ["Europa", 1565e3, 4.8e22, 160e3, 1.976e11, 100, 79.5e3, 263],
+    ["Rhea", 764.5e3, 2.31e21, 417.3e3, 2.76e9, 80, 400.9e3, 176],
+    ["Titania", 788.9e3, 3.527e21, 269.1e3, 9.26e9, 70, 253.1e3, 204],
+    ["Oberon", 761.4e3, 3.014e21, 280.4e3, 7.34e9, 70, 264.4e3, 194],
+    ["Triton", 1353.4e3, 2.14e22, 336.4e3, 6.94e10, 40, 200.5e3, 255],
+    ["Pluto", 1195e3, 1.314e22, 364.8e3, 3.775e10, 40, 260.6e3, 252],
+  ] as const) {
+    const { shell } = restedIn({ radius, mass, water, ground }, MOLTEN, (column) => {
+      const led = ledTo(meltingUnder(column, roof), ground);
+      return (power * led) / (EVEN_LEAD * (foot - ground));
+    });
+    assert.ok(shell.wet, `${name} has no sea`);
+    const share = shell.roof / roof;
+    assert.ok(between(share, 0.995, 1.005), `${name}: ${shell.roof} m for ${roof}`);
+  }
 });
 
 test("ice at rest over a sea is as thick as it leads the heat that comes from below", () => {

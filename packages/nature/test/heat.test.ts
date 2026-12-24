@@ -111,7 +111,7 @@ const TURNED = 0.989;
 const litAt = (away: number, albedo: number) =>
   TURNED * balanceHeat(SUN_GLOW, away * ASTRONOMICAL_UNIT, albedo);
 const [JUPITER_AWAY, SATURN_AWAY] = [5.2029, 9.5367];
-const BOND = { europa: 0.62, ganymede: 0.35, callisto: 0.11, enceladus: 0.8, black: 0 };
+const BOND = { europa: 0.62, ganymede: 0.35, callisto: 0.11, enceladus: 0.81, black: 0 };
 const TITAN_GROUND = 93.65;
 const io = held(made(8.93e22, 0.15, 0, 110), 4.217e8, 0.0041, 1.769);
 const europa = held(
@@ -358,9 +358,61 @@ test("seas lie under the ice of the large cold moons about as deep as published"
     assert.ok(between(sea.roof, least, most), `${name} roof ${sea.roof}`);
     assert.ok(sea.depth > 0 && between(sea.heat, 251, 273.16), `${name} sea ${sea.heat}`);
   }
-  const small = held(made(2.3e21, 0, 0.75, blackened), 5.27e8, 0.001, 4.52);
-  assert.equal(warmthOf(small, saturn)?.sea, null);
   assert.equal(warmthOf({ ...earth(), heat: 288 }, null)?.sea, null);
+});
+
+test("on the ground of their measured albedos Dione and Rhea had a sea, now frozen in Dione and frozen or all but frozen in Rhea", () => {
+  const dione = { mass: 1.0955e21, ice: 0.5, wide: 562e3, orbit: 3.7742e8, days: 2.7369 };
+  const rhea = { mass: 2.3066e21, ice: 0.67, wide: 764.5e3, orbit: 5.27e8, days: 4.518 };
+  for (const [name, moon, stretch, albedos, left] of [
+    ["Dione", dione, 0.0022, [0.31, 0.44, 0.57], 0],
+    ["Rhea", rhea, 0.001, [0.46, 0.58, 0.7], 20e3],
+  ] as const) {
+    for (const albedo of albedos) {
+      const [young, now] = [1, 4.567].map((age) => {
+        const { mass, ice, wide, orbit, days } = moon;
+        const body = made(mass, 0, ice, litAt(SATURN_AWAY, albedo), age * GIGAYEAR);
+        assert.ok(between(body.radius / wide, 0.995, 1.005), `${name} ${body.radius} m wide`);
+        return warmthOf(held(body, orbit, stretch, days), saturn)?.sea?.depth ?? 0;
+      });
+      assert.ok(young > 60e3, `${name} at ${albedo}: ${young} m of sea at a billion years`);
+      assert.ok(now <= left, `${name} at ${albedo}: ${now} m of sea now`);
+    }
+  }
+});
+
+test("the rock of Rhea and Titania gives off now what a ball of it conducts out", {
+  todo: "it gives off 1.6 to 1.7 times as much, as it leads its heat as through a plate as thick as its radius: issue #649, heat-checks.md",
+}, () => {
+  for (const [mass, ice, ground] of [
+    [2.3066e21, 0.67, 71.8],
+    [3.527e21, 0.373, 70],
+  ]) {
+    const body = made(mass, 0, ice, ground);
+    const warmth = warmthOf(body, null);
+    const rock = interiorOf(body)?.layers.find(({ matter }) => matter === "rock");
+    assert.ok(warmth && rock);
+    const stone = mass * (1 - ice);
+    const dense = stone / ((4 / 3) * Math.PI * rock.radius ** 3);
+    const [parts, steps] = [100, 4000];
+    const gone = Array.from({ length: parts }, () => 1550 - 270);
+    const paces = gone.map(
+      (_, at) => ((4.2 / (dense * 1265)) * ((at + 1) * Math.PI) ** 2) / rock.radius ** 2,
+    );
+    for (let step = 0; step < steps; step++) {
+      const span = AGE / steps;
+      const given = decayOf((step + 0.5) * span) / 1265;
+      paces.forEach((pace, at) => {
+        gone[at] = given / pace + (gone[at] - given / pace) * Math.exp(-pace * span);
+      });
+    }
+    const conducted = paces.reduce(
+      (all, pace, at) => all + (6 / (Math.PI * (at + 1)) ** 2) * 1265 * pace * gone[at],
+      0,
+    );
+    const share = (warmth.flow * face(body)) / stone / conducted;
+    assert.ok(between(share, 0.9, 1.1), `${mass} kg gives off ${share} of what is conducted`);
+  }
 });
 
 test("ice over the seas of the known moons is as thick in short steps as in long", () => {
@@ -670,6 +722,10 @@ test("a porous core and warm ice keep the sea of Enceladus and thin the ice of E
   assert.ok(between(given, 25e9, 40e9), `Enceladus gives off ${given}`);
   assert.ok(between(sea.core, 10e9, 30e9), `Enceladus core ${sea.core}`);
   assert.ok(sea.shell < 2e9, `Enceladus ice ${sea.shell}`);
+  for (const albedo of [BOND.enceladus - 0.04, BOND.enceladus + 0.04]) {
+    const roof = warmthOf({ ...enceladus, heat: litAt(SATURN_AWAY, albedo) }, saturn)?.sea?.roof;
+    assert.ok(between(roof ?? 0, 20e3, 30e3), `Enceladus at ${albedo}: roof ${roof}`);
+  }
   const icy = warmthOf(europa, jupiter);
   assert.ok(icy?.sea, "Europa");
   assert.ok(icy.sea.shell > icy.decay, `Europa ice ${icy.sea.shell}`);

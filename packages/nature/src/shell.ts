@@ -25,14 +25,24 @@ const FOLD_MOST = 0.5;
 const FRONT_TURNS = 40;
 const START_HALVINGS = 50;
 const FRONT_CLOSE = 1e-9;
+const DEPTH_TURNS = 60;
+const DEPTH_CLOSE = 1e-13;
+const ROOF_TURNS = 12;
 
-export interface Column {
+export interface Bent {
   thick: number;
-  lid: number;
   pull: number;
+  bend: number;
+  icy: number;
+}
+
+export interface Column extends Bent {
+  lid: number;
 }
 
 interface Bench {
+  leads: Float64Array;
+  weights: Float64Array;
   kept: Float64Array;
   logs: Float64Array;
   ratio: Float64Array;
@@ -104,17 +114,67 @@ function heatHolding(stored: number): number {
   return (Math.sqrt(first * first + 2 * slope * Math.max(0, stored)) - first) / slope;
 }
 
-export function columnOver(thick: number, pull: number): Column {
-  return { thick, lid: Math.min(thick, THAW[1][0] / (ICE_DENSE * pull)), pull };
+export function pressedUnder({ pull, bend, icy }: Bent, depth: number): number {
+  const down = bend * depth;
+  const drawn = icy < 1 ? (1 - icy) / (1 - down) : 0;
+  return ICE_DENSE * pull * depth * (drawn + icy * (1 - down / 2));
 }
 
-export function meltingUnder({ pull }: Column, roof: number): number {
-  return thawAt(ICE_DENSE * pull * roof, 0);
+export function depthUnder(body: Bent, pressure: number): number {
+  const { thick, pull, bend, icy } = body;
+  if (!(pressedUnder(body, thick) > pressure)) {
+    return thick;
+  }
+  let [low, high] = [0, thick];
+  let depth = Math.min(thick, pressure / (ICE_DENSE * pull));
+  for (let turn = 0; turn < DEPTH_TURNS; turn++) {
+    const miss = pressedUnder(body, depth) - pressure;
+    [low, high] = miss > 0 ? [low, depth] : [depth, high];
+    const along = 1 - bend * depth;
+    const drawn = icy < 1 ? (1 - icy) / (along * along) : 0;
+    const steep = ICE_DENSE * pull * (drawn + icy * along);
+    const guess = depth - miss / steep;
+    const next = guess >= low && guess <= high ? guess : (low + high) / 2;
+    if (Math.abs(next - depth) <= DEPTH_CLOSE * depth) {
+      return next;
+    }
+    depth = next;
+  }
+  return depth;
 }
 
-function deepOf({ thick, lid, pull }: Column, melting: number): number {
+export function columnOver(thick: number, pull: number, bend = 0, icy = 0): Column {
+  const body = { thick, pull, bend, icy };
+  return { ...body, lid: depthUnder(body, THAW[1][0]) };
+}
+
+function laidIn({ bend }: Column, from: number, to: number): number {
+  const outer = 1 - bend * from;
+  const inner = 1 - bend * to;
+  return ((to - from) * (outer * outer + outer * inner + inner * inner)) / 3;
+}
+
+function barredBy({ bend }: Column, from: number, to: number): number {
+  return (to - from) / ((1 - bend * from) * Math.max(0, 1 - bend * to));
+}
+
+export function meltingUnder(column: Column, roof: number): number {
+  return thawAt(pressedUnder(column, roof), 0);
+}
+
+export function roofAtRest(column: Column, ground: number, flow: number): number {
+  let roof = 0;
+  for (let turn = 0; turn < ROOF_TURNS; turn++) {
+    const flat = (ICE_CONDUCT * Real.log(meltingUnder(column, roof) / ground)) / flow;
+    roof = Math.min(column.lid, flat / (1 + column.bend * flat));
+  }
+  return roof;
+}
+
+function deepOf(column: Column, melting: number): number {
+  const { thick, lid } = column;
   return thick > lid
-    ? Math.min(ICE_DENSE * (thick - lid), Math.max(0, flooredAt(melting) - THAW[1][0]) / pull)
+    ? ICE_DENSE * laidIn(column, lid, Math.max(lid, depthUnder(column, flooredAt(melting))))
     : 0;
 }
 
@@ -126,12 +186,14 @@ function startedOn(column: Column, ground: number, kept: number): Pick<Shell, "r
     return { roof: lid, foot: heatHolding(stored) };
   }
   const heatAt = (roof: number) =>
-    ICE_DENSE * roof * storedAt(meltingUnder(column, roof)) + meltedOver(column, roof);
+    ICE_DENSE * laidIn(column, 0, roof) * storedAt(meltingUnder(column, roof)) +
+    meltedOver(column, roof);
+  const whole = ICE_DENSE * laidIn(column, 0, lid) * stored;
   let [low, high] = [0, lid];
-  if (heatAt(low) > ICE_DENSE * lid * stored) {
+  if (heatAt(low) > whole) {
     for (let halving = 0; halving < START_HALVINGS; halving++) {
       const middle = (low + high) / 2;
-      [low, high] = heatAt(middle) > ICE_DENSE * lid * stored ? [middle, high] : [low, middle];
+      [low, high] = heatAt(middle) > whole ? [middle, high] : [low, middle];
     }
   }
   return { roof: low, foot: meltingUnder(column, low) };
@@ -143,6 +205,8 @@ export function shellOver(column: Column, ground: number, kept: number): Shell {
   heats.fill(foot);
   return {
     bench: {
+      leads: new Float64Array(SHELL_LAYERS + 1),
+      weights: new Float64Array(SHELL_LAYERS),
       kept: new Float64Array(SHELL_LAYERS),
       logs: new Float64Array(SHELL_LAYERS),
       ratio: new Float64Array(SHELL_LAYERS),
@@ -183,7 +247,7 @@ export function coverOf(begun: (ground: number) => number): Cover {
         fallen = true;
       } else if (shell === null) {
         shell = shellOver(column, ground, fallen ? Number.POSITIVE_INFINITY : begun(ground));
-      } else if (column.thick !== shell.column.thick || column.pull !== shell.column.pull) {
+      } else if (!alike(column, shell.column)) {
         reshaped(shell, column);
       }
       return shell;
@@ -200,17 +264,30 @@ export function coverOf(begun: (ground: number) => number): Cover {
   };
 }
 
+function alike(one: Column, other: Column): boolean {
+  return (
+    one.thick === other.thick &&
+    one.pull === other.pull &&
+    one.bend === other.bend &&
+    one.icy === other.icy
+  );
+}
+
 function meltedOver(column: Column, roof: number): number {
   const melting = meltingUnder(column, roof);
   return (
-    ICE_DENSE * (column.lid - roof) * (ICE_LATENT + storedAt(melting)) +
+    ICE_DENSE * laidIn(column, roof, column.lid) * (ICE_LATENT + storedAt(melting)) +
     ICE_LATENT * deepOf(column, melting)
   );
 }
 
-function icyIn({ roof, heats }: Shell): number {
-  const share = (ICE_DENSE * roof) / SHELL_LAYERS;
-  return heats.reduce((sum, heat) => sum + share * storedAt(heat), 0);
+function icyIn({ column, roof, heats }: Shell): number {
+  const wide = roof / SHELL_LAYERS;
+  let sum = 0;
+  for (let at = 0; at < SHELL_LAYERS; at++) {
+    sum += laidIn(column, roof - (at + 1) * wide, roof - at * wide) * storedAt(heats[at]);
+  }
+  return ICE_DENSE * sum;
 }
 
 export function storedIn(shell: Shell): number {
@@ -227,22 +304,25 @@ export function reshaped(shell: Shell, column: Column): void {
   shell.taken += storedIn(shell) - before;
 }
 
-function relaidOver({ roof, heats, bench }: Shell, to: number, added: number): number {
-  const { kept, logs } = bench;
+function relaidOver({ column, roof, heats, bench }: Shell, to: number, added: number): number {
+  const { kept, logs, weights } = bench;
+  const laid = (low: number, high: number) => laidIn(column, roof - high, roof - low);
   const [wide, into] = [roof / SHELL_LAYERS, to / SHELL_LAYERS];
   const shift = to - roof;
   let whole = 0;
   for (let at = 0; at < SHELL_LAYERS; at++) {
     const low = at * into - shift;
     const high = low + into;
-    let sum = low < 0 ? (Math.min(high, 0) - low) * storedAt(added) : 0;
+    let sum = low < 0 ? laid(low, Math.min(high, 0)) * storedAt(added) : 0;
     const first = high > 0 ? Math.max(0, Math.floor(low / wide)) : SHELL_LAYERS;
     for (let old = first; old < SHELL_LAYERS && old * wide < high; old++) {
-      const across = Math.min(high, (old + 1) * wide) - Math.max(low, old * wide);
-      sum += across > 0 ? across * storedAt(heats[old]) : 0;
+      const foot = Math.max(low, old * wide);
+      const top = Math.min(high, (old + 1) * wide);
+      sum += top > foot ? laid(foot, top) * storedAt(heats[old]) : 0;
     }
     whole += sum;
-    kept[at] = sum / into;
+    weights[at] = ICE_DENSE * laid(low, high);
+    kept[at] = (ICE_DENSE * sum) / weights[at];
     logs[at] = Real.log(heatHolding(kept[at]));
   }
   return ICE_DENSE * whole;
@@ -257,34 +337,36 @@ function led(
   tick: number,
 ): { up: number; rising: number } {
   const layers = SHELL_LAYERS;
-  const { kept, logs, ratio, moved } = shell.bench;
+  const { leads, weights, kept, logs, ratio, moved } = shell.bench;
   const wide = roof / layers;
-  const lead = ICE_CONDUCT / wide;
-  const share = (ICE_DENSE * wide) / tick;
+  for (let at = 0; at <= layers; at++) {
+    const upper = Math.max(0, layers - at - 0.5);
+    const lower = Math.min(layers, layers - at + 0.5);
+    leads[at] = ICE_CONDUCT / barredBy(shell.column, upper * wide, lower * wide);
+  }
+  const outer = leads[layers];
   const fixed = Real.log(lit ?? ground);
   let away = fixed;
-  let passing = 2 * lead;
+  let passing = outer;
   const melted = Real.log(meltingUnder(shell.column, roof));
   const most = shell.wet ? melted : Number.POSITIVE_INFINITY;
   let dripping = 0;
   for (let turn = 0; turn < SOLVE_TURNS; turn++) {
     dripping = 0;
     if (lit !== null) {
-      away = shoneAt(logs[layers - 1], fixed, 2 * lead);
-      passing = 1 / (1 / (2 * lead) + 1 / (4 * RADIATION * Real.exp(4 * away)));
+      away = shoneAt(logs[layers - 1], fixed, outer);
+      passing = 1 / (1 / outer + 1 / (4 * RADIATION * Real.exp(4 * away)));
     }
     for (let at = 0; at < layers; at++) {
       const heat = Real.exp(logs[at]);
       const first = at === 0;
       const last = at === layers - 1;
-      const under = first ? (shell.wet ? 2 * lead : 0) : lead;
-      const over = last ? passing : lead;
-      const coming = first
-        ? shell.wet
-          ? under * (melted - logs[0])
-          : below
-        : lead * (logs[at - 1] - logs[at]);
-      const going = (last ? 2 * lead : lead) * (logs[at] - (last ? away : logs[at + 1]));
+      const share = weights[at] / tick;
+      const under = first && !shell.wet ? 0 : leads[at];
+      const over = last ? passing : leads[at + 1];
+      const coming =
+        first && !shell.wet ? below : under * ((first ? melted : logs[at - 1]) - logs[at]);
+      const going = leads[at + 1] * (logs[at] - (last ? away : logs[at + 1]));
       const made = within > 0 ? within * sources[at] : 0;
       const miss = coming - going + made - share * (storedAt(heat) - kept[at]);
       if (logs[at] >= most && miss > 0) {
@@ -294,9 +376,9 @@ function led(
         continue;
       }
       const own = share * (ICE_HEAT[0] + ICE_HEAT[1] * heat) * heat + under + over;
-      const eased = own - (first ? 0 : lead * ratio[at - 1]);
-      ratio[at] = last ? 0 : lead / eased;
-      moved[at] = (miss + (first ? 0 : lead * moved[at - 1])) / eased;
+      const eased = own - (first ? 0 : under * ratio[at - 1]);
+      ratio[at] = last ? 0 : over / eased;
+      moved[at] = (miss + (first ? 0 : under * moved[at - 1])) / eased;
     }
     let widest = 0;
     for (let at = layers - 1; at >= 0; at--) {
@@ -315,11 +397,9 @@ function led(
     }
   }
   return {
-    up: shell.wet ? 2 * lead * (melted - logs[0]) - dripping : below,
+    up: shell.wet ? leads[0] * (melted - logs[0]) - dripping : below,
     rising:
-      2 *
-      lead *
-      (logs[layers - 1] - (lit === null ? fixed : shoneAt(logs[layers - 1], fixed, 2 * lead))),
+      outer * (logs[layers - 1] - (lit === null ? fixed : shoneAt(logs[layers - 1], fixed, outer))),
   };
 }
 
@@ -407,7 +487,8 @@ export function advanced(
     const given = heating(left);
     relaidOver(shell, lid, 0);
     const { rising } = led(shell, lid, given, sources, above, left);
-    const foot = Real.exp(bench.logs[0] + (given.below * lid) / (2 * SHELL_LAYERS * ICE_CONDUCT));
+    const drop = given.below > 0 ? given.below / bench.leads[0] : 0;
+    const foot = Real.exp(bench.logs[0] + drop);
     const most = meltingUnder(column, lid);
     if (melts && foot > most) {
       return false;
