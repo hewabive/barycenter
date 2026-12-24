@@ -134,16 +134,16 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `p
 | M3 | Moon, 4 Gyr ago | core stirred | yes | 0 | 0 | 0 |
 | M4 | Moon, 3 Gyr ago | erupts | yes | 1 | 1 | 1 |
 | M4 | Moon, 1 Gyr ago | erupts | no | 0 | 0 | 0 |
-| M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.25e+9 | 1.25e+9 to 1.25e+9 | 1.25e+9 |
+| M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.23e+9 | 1.23e+9 to 1.23e+9 | 1.23e+9 |
 | M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
-| V1 | Venus | carbon dioxide | 30 to 300 bar | 79.8 | 37.7 to 147 | 79.8 |
+| V1 | Venus | carbon dioxide | 30 to 300 bar | 79.8 | 37.6 to 147 | 79.8 |
 | V2 | Venus | ground | 650 to 850 K | 759 | 576 to 779 | 759 |
 | V3 | Venus | nitrogen | 1 to 8 bar | 1.02 | 0.727 to 1.62 | 1.02 |
 | V4 | Venus | oxygen | at most 1 bar | 266 | 0 to 354 | 266 |
-| V5 | Venus | water | at most 0.05 bar | 6.69e-10 | 8.18e-11 to 9.10e-10 | 6.69e-10 |
+| V5 | Venus | water | at most 0.05 bar | 6.11e-10 | 8.18e-11 to 9.43e-10 | 6.11e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 5 to 80 km | 66.6 | 66.6 to 66.6 | 66.6 |
-| V10 | Venus | lava | 0.01 to 100 km³ a year | 2.76 | 0 to 4.8 | 2.76 |
+| V10 | Venus | lava | 0.01 to 100 km³ a year | 2.76 | 0 to 4.79 | 2.76 |
 | V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.38 | 0.38 to 0.758 | 0.38 |
 | A1 | Mars | air | 1 to 100 mbar | 0.075 | 0 to 13.8 | 0.075 |
 | A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 to 0.156 | 0 |
@@ -166,15 +166,15 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `p
 | J2 | Jupiter | 1 bar | 145 to 185 K | 155 | 155 | 155 |
 | J3 | Jupiter | radius | 64300 to 75500 km | 69000 | 69000 | 69000 |
 | J4 | Jupiter | field | 1.39 to 12.5 G | 5.12 | 5.12 | 5.12 |
-| J5 | Io | tide heat | 2.00e+13 to 4.00e+14 W | 1.21e+13 | 1.21e+13 to 1.25e+13 | 1.21e+13 |
+| J5 | Io | tide heat | 2.00e+13 to 4.00e+14 W | 1.13e+13 | 1.13e+13 to 1.31e+13 | 1.13e+13 |
 | J6 | Io | caught with Europa at 2:1 | yes | 1 | 1 | 1 |
 | J6 | Europa | caught with Ganymede at 2:1 | yes | 1 | 1 | 1 |
-| J8 | Europa | ice over its sea | 10 to 70 km | 53.6 | 48.9 to 53.6 | 53.6 |
+| J8 | Europa | ice over its sea | 10 to 70 km | 46.1 | 43.1 to 46.1 | 46.1 |
 | J9 | Ganymede | core stirred | yes | 1 | 1 | 1 |
 | J10 | Callisto | moment of inertia | 0.33 to 0.37 MR² | 0.291 | 0.291 | 0.291 |
 | J11 | Io | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | J11 | Europa | air | at most 1.00e-6 bar | 0 | 0 | 0 |
-| J11 | Ganymede | air | at most 1.00e-6 bar | 0.0108 | 0.0108 to 0.0108 | 0.0108 |
+| J11 | Ganymede | air | at most 1.00e-6 bar | 0.0108 | 0.0108 | 0.0108 |
 | J11 | Callisto | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | S1 | Saturn | own heat | 1 to 5.6 W/m² | 2.19 | 2.19 | 2.19 |
 | S2 | Saturn | 1 bar | 114 to 154 K | 126 | 126 | 126 |
@@ -196,7 +196,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `p
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |
-| X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.313 | 0.313 to 0.322 | 0.313 |
+| X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.293 | 0.293 to 0.338 | 0.293 |
 | X4 | Earth | heat flow | 31 to 276 mW/m² | 73.1 | 72.8 to 73.2 | 73.2 |
 | X4 | Mars | heat flow | 6.7 to 60 mW/m² | 25 | 19.7 to 25 | 25 |
 | X4 | Moon | heat flow | 5 to 45 mW/m² | 11.8 | 11.8 to 11.8 | 11.8 |

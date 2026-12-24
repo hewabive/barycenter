@@ -1,10 +1,10 @@
 {
-  "head": "de48f7856a868a39",
+  "head": "8a7e58d7e47ab082",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.10228963878327]]],
     "tornFalling": [[12, "Tanor", [11.048257287705956]]],
     "gatheredFalling": [[8, "Vim", [11.832826362484157]]],
-    "moonKept": [[1, "Havex"], [2, "Elvex"], [2, "Modoon"], [3, "Eltuon"]],
+    "moonKept": [[1, "Havex"], [2, "Elvex"], [2, "Modoon"], [3, "Sus"]],
     "bigUnderSteam": [[11, "Noven"]],
     "bigPlanetLit": [[7, "Sudos"]],
     "bigCycledEarly": [[39, "Hadol"], [48, "Elven"]],
@@ -15,14 +15,9 @@
     "bigShedCompanion": [[1, "Rimix", [1.7945701287360143]]],
     "bigRounded": [[7, "Han"], [28, "Elshas"]],
     "bigMelting": [[97, "Zeshal", [1.1599664131812422]]],
-    "thinBoiled": [
-      [90, "Kevem", [0.7130544993662864, 0.7198352344740178, 0.7270278833967047]],
-      [280, "Vimim", [0.42284537389100124, 0.4232256020278834, 0.42747148288973386]],
-      [400, "Kemis", [0.6830164765525982, 0.689385297845374, 0.6962610899873257]]
-    ],
     "rainedIce": [[29, "Kedoa"], [29, "Rinon"], [54, "Arshath"]],
     "rainedSea": [[42, "Rishath"]],
-    "steamGone": [[18, "Talir"], [31, "Keshas"]],
+    "steamGone": [[18, "Tamin"], [18, "Talir"]],
     "steamBound": [
       [6, "Tanoon"],
       [6, "Oldom"],
@@ -35,8 +30,8 @@
       [11, "Monon"],
       [11, "Zetum"]
     ],
-    "clouded": [[19, "Ris"], [29, "Kedoa"], [29, "Rinon"]],
-    "steamPast": [[13, "Nolim"], [13, "Armion"], [25, "Elon"], [25, "Arlion"]],
+    "clouded": [[17, "Hais"], [19, "Ris"], [29, "Kedoa"]],
+    "steamPast": [[12, "Sushar"], [13, "Nolim"], [13, "Armion"], [25, "Motuon"]],
     "underSteam": [
       [34, "Olves"],
       [107, "Keshais"],
@@ -60,10 +55,10 @@
       [181, "Motua"],
       [184, "Sun"]
     ],
-    "buriedFrozen": [[19, "Ris"]],
-    "moonHeld": [[39, "Sututh"], [177, "Molim"]],
-    "slowedWithPast": [[39, "Sututh"]],
-    "polarCapped": [[525, "Morais"]],
+    "buriedFrozen": [[17, "Hais"]],
+    "moonHeld": [[177, "Molim"], [305, "Zenol"]],
+    "slowedWithPast": [[492, "Motux"]],
+    "polarCapped": [[653, "Novea"]],
     "bare": [[1, "Keras"]],
     "eyed": [[2, "Ritul"]],
     "airlessLit": [[2, "Kemir"], [3, "Zedoon"], [3, "Elves"]],
@@ -73,7 +68,7 @@
     "sharedPlanet": [[18, "Zedon"]],
     "beyondModule": [[113, "Halir"], [218, "Rishal"], [239, "Ketus"]],
     "innerLit": [[1, "Artuon"], [2, "Sutur"], [4, "Halin"]],
-    "thinlyStruck": [[18, "Tadoon"], [127, "Notur"], [344, "Olshal"]],
+    "thinlyStruck": [[18, "Tadoon"], [75, "Zedoa"], [344, "Olshal"]],
     "shakenLoose": [[11, "Nomis", [0.2]]],
     "swungLoose": [[16, "Zetum"]],
     "leftWithStar": [[8, "Olnor", [0.5]], [9, "Nolim", [0.5]], [35, "Sumir", [0.5]]],
@@ -94,7 +89,7 @@
     "aloft": [[6, "Tanoon"]],
     "meltedGround": [[6, "Riral"], [9, "Elmir"], [13, "Nolim"]],
     "rainedFromSteam": [
-      [19, "Ris", [0.07099176172370089, 0.07170152091254753, 0.07232889733840304]]
+      [17, "Hais", [0.03576362484157161, 0.03612167300380228, 0.03636882129277567]]
     ],
     "rainFine": [[6, "Havex"]],
     "steamLimb": [[2, "Ritul"]],
@@ -193,6 +188,7 @@
       [12, "Nover"],
       [13, "Tashal"],
       [13, "Vidox"],
+      [17, "Hais"],
       [17, "Arlia"],
       [17, "Nos"],
       [17, "Hamix"],
@@ -201,13 +197,11 @@
       [17, "Noshax"],
       [17, "Sudon"],
       [17, "Hatur"],
-      [17, "Riras"],
       [17, "Oldois"],
       [17, "Noshaa"],
       [17, "Morax"],
       [17, "Nodos"],
       [17, "Hamis"],
-      [18, "Tadoth"],
       [19, "Ris"],
       [19, "Zen"],
       [19, "Halion"],
@@ -222,13 +216,13 @@
       [21, "Riraa"],
       [21, "Rituth"],
       [21, "Sushar"],
+      [21, "Ardoth"],
       [22, "Tanom"],
       [22, "Kedom"],
       [23, "Haliis"],
       [23, "Tanox"],
       [23, "Monol"],
       [23, "Modoa"],
-      [27, "Zerar"],
       [27, "Momil"],
       [27, "Sututh"],
       [27, "Tath"],
@@ -242,10 +236,11 @@
       [29, "Rinon"],
       [29, "Elnoth"],
       [29, "Vishar"],
-      [29, "Zemis"],
-      [29, "Olnox"]
+      [29, "Kemiis"],
+      [31, "Tavel"],
+      [31, "Arshax"]
     ],
-    "frozenAtLeast": [[19, "Ris"]],
+    "frozenAtLeast": [[17, "Hais"]],
     "carbonBooked": [[2, "Zenois"], [5, "Haveis"]]
   }
 }

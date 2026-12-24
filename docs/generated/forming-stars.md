@@ -1,6 +1,6 @@
-Made by `pnpm forming --stars` from `packages/nature/bin/forming.ts` and the 1605 declarations of 76 files it reaches, a72deba3826dd23b: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals.
+Made by `pnpm forming --stars` from `packages/nature/bin/forming.ts` and the 1611 declarations of 76 files it reaches, ea9d5a8168bf370f: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals.
 
-Whole: every disk is made by the code the first line names, on a worktree over commit 630da69beba7.
+Whole: every disk is made by the code the first line names, on a worktree over commit 33e6d166f016.
 
 ## Score
 
