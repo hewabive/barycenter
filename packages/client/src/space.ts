@@ -98,6 +98,7 @@ import { createIris } from "./meter.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { createCamera, slopeOf } from "./optics.ts";
 import { HEM, ORBIT, SKY } from "./palette.ts";
+import { passingIn } from "./passing.ts";
 import {
   LAMP_ROOM,
   LENS_ROOM,
@@ -110,6 +111,7 @@ import {
   SPECK_FRAGMENT,
   SPECK_VERTEX,
 } from "./shaders.ts";
+import { createWhirls } from "./whirls.ts";
 
 export interface Probe {
   id: number;
@@ -157,7 +159,7 @@ export interface Space {
   held(): number;
   measurable: boolean;
   missing: string[];
-  buried(): boolean;
+  buried(): string | null;
   plumb(up: Vector3 | null, share: number): void;
   view(): View;
   resume(view: View): void;
@@ -421,6 +423,18 @@ export function createSpace(
       mesh.renderOrder = BELT_ORDER;
       world.add(mesh);
     }
+  }
+  const whirls = real
+    ? passingIn(system).map(({ giver, taker, passing }) => ({
+        ...createWhirls(giver, taker, passing),
+        giver: looks[giver.id],
+        taker: looks[taker.id],
+      }))
+    : [];
+  for (const { group } of whirls) {
+    group.renderOrder = BELT_ORDER;
+    group.visible = false;
+    world.add(group);
   }
   const husks = looks.flatMap((owner) => {
     const husk = createHusk(owner.body);
@@ -855,7 +869,6 @@ export function createSpace(
     [
       "streams of gas",
       [
-        ...gushes.flatMap(({ meshes }) => meshes),
         ...crossings.map(({ crossing }) => crossing.mesh),
         ...[...hazes, ...strays].flatMap(({ funnels }) =>
           funnels === null ? [] : [funnels.group],
@@ -1029,6 +1042,12 @@ export function createSpace(
       }
       for (const part of [...marks, ...undrawn.flatMap(([, parts]) => parts)]) {
         part.visible = !measured;
+      }
+      for (const { group } of whirls) {
+        group.visible = measured;
+      }
+      for (const mesh of gushes.flatMap(({ meshes }) => meshes)) {
+        mesh.visible = !measured;
       }
       showDust(spread, false);
       spread = measured ? filmed : plain;
@@ -1333,10 +1352,20 @@ export function createSpace(
       ];
     });
   };
+  const gasThrough = (place: Vector3): number =>
+    gaze.measured
+      ? whirls.reduce((left, { through }) => left * through(place, camera.position), 1)
+      : 1;
   const clearFrom = (place: Vector3): number =>
-    veilsTo(place, 0).reduce((left, { through }) => left * through(place), 1);
+    veilsTo(place, 0).reduce((left, { through }) => left * through(place), gasThrough(place));
   const veilOver = (place: Vector3, ball: number) => {
-    const veils = veilsTo(place, ball);
+    const veils = [
+      ...veilsTo(place, ball),
+      ...(gaze.measured ? whirls : []).map(({ group, through }) => ({
+        mesh: group,
+        through: (at: Vector3) => through(at, camera.position),
+      })),
+    ];
     const [first] = veils
       .map(({ mesh, through }) => ({ mesh, seen: through(place) }))
       .sort((left, right) => left.seen - right.seen);
@@ -1480,6 +1509,7 @@ export function createSpace(
       const [from, to] = [gush.giver.frame.position, gush.taker.frame.position];
       gush.place(from, to, stanceOf(from, to, gush.sweep, stance));
       gush.turn(shown);
+      whirls.find(({ giver }) => giver === gush.giver)?.place(from, to, stance);
     }
     for (const husk of husks) {
       husk.mesh.position.copy(husk.owner.frame.position);
@@ -2339,11 +2369,14 @@ export function createSpace(
     buried() {
       const look = lookOf(shift.to);
       if (!gaze.measured || look === null) {
-        return false;
+        return null;
       }
       const place = places[look.body.id];
       facing.copy(camera.position).sub(place).setLength(look.body.radius).add(place);
-      return clearFrom(facing) < BURIED;
+      if (gasThrough(facing) < BURIED) {
+        return "Gas";
+      }
+      return clearFrom(facing) < BURIED ? "Dust" : null;
     },
     missing: undrawn.filter(([, parts]) => parts.length > 0).map(([kind]) => kind),
     cut(on) {

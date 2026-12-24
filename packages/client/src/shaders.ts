@@ -3556,6 +3556,150 @@ void main() {
 }
 `;
 
+export const GLOW_CELLS = 256;
+export const GLOW_SPAN = [8.5, 17.5];
+
+const GLOWING = `
+uniform sampler2D glows;
+
+vec3 glowAt(float warmth) {
+  float level = 0.25 * log2(max(warmth, 1e-20)) + ${real(Math.log2(1e4))};
+  float seat = clamp((level - ${real(GLOW_SPAN[0])}) / ${real(GLOW_SPAN[1] - GLOW_SPAN[0])}, 0.0, 1.0) * ${real(GLOW_CELLS - 1)};
+  float cell = min(floor(seat), ${real(GLOW_CELLS - 2)});
+  vec3 low = texture2D(glows, vec2((cell + 0.5) / ${real(GLOW_CELLS)}, 0.5)).rgb;
+  vec3 high = texture2D(glows, vec2((cell + 1.5) / ${real(GLOW_CELLS)}, 0.5)).rgb;
+  return exp2(mix(low, high, seat - cell));
+}
+
+float limbed(float warmth, float facing, float cover) {
+  return warmth * mix(1.0, 0.75 * facing + 0.5, cover);
+}`;
+
+const STARTED = `
+#ifdef MEASURED
+uniform float exposure;
+#endif`;
+
+export const TORUS_VERTEX = `
+attribute float warmth;
+attribute float depth;
+attribute vec4 pale;
+varying vec3 vAt;
+varying vec3 vLean;
+varying vec3 vRay;
+varying float vWarmth;
+varying float vDepth;
+varying vec4 vPale;
+
+void main() {
+  vec4 placed = modelMatrix * vec4(position, 1.0);
+  vAt = position;
+  vLean = normal;
+  vRay = (placed.xyz - cameraPosition) * mat3(modelMatrix);
+  vWarmth = warmth;
+  vDepth = log(max(depth, 1e-9));
+  vPale = pale;
+  gl_Position = projectionMatrix * viewMatrix * placed;
+}
+`;
+
+export const TORUS_FRAGMENT = `
+uniform vec4 donor;
+uniform vec4 spot;
+uniform float wide;
+varying vec3 vAt;
+varying vec3 vLean;
+varying vec3 vRay;
+varying float vWarmth;
+varying float vDepth;
+varying vec4 vPale;
+${GLOWING}
+${STARTED}
+
+void main() {
+  vec3 lean = normalize(vLean);
+  vec3 toward = vec3(-1.0, 0.0, 0.0) - vAt;
+  float near = dot(toward, toward);
+  float facing = max(dot(lean, toward) / sqrt(near), 0.0) / near;
+  vec3 off = vAt - spot.xyz;
+  float warmth = vWarmth + donor.w * facing + spot.w * exp(-0.5 * dot(off, off) / (wide * wide));
+  float front = abs(dot(lean, normalize(vRay)));
+  float cover = 1.0 - exp(-exp(min(vDepth, 9.0)) / max(front, 1e-3));
+  vec3 light = glowAt(limbed(warmth, front, cover)) + vPale.rgb + vPale.a * donor.rgb * facing;
+  gl_FragColor = vec4(light * cover, cover);
+  ${SENT}
+}
+`;
+
+export const STREAM_VERTEX = `
+attribute vec3 ahead;
+attribute float seat;
+attribute vec2 gas;
+attribute vec3 form;
+uniform vec3 eye;
+uniform vec2 wide;
+varying float vSeat;
+varying float vShown;
+varying vec2 vGas;
+
+void main() {
+  vec3 ray = normalize(position - eye);
+  vec3 across = cross(ahead, ray);
+  float lean = max(length(across), 1e-3);
+  across /= lean;
+  vec2 parts = vec2(length(across.xz), abs(across.y)) * wide;
+  float girth = length(parts);
+  vSeat = seat;
+  vShown = form.y;
+  float depth = log(gas.y * wide.x * wide.y / (girth * max(lean, 0.1)));
+  vGas = vec2(gas.x, depth);
+  float brim = sqrt(max(2.0 * depth, 0.09));
+  girth *= form.z;
+  float swell = girth * sqrt(max(2.0 * depth - seat * seat, 0.0));
+  float side = abs(seat) < brim
+    ? abs(seat) / brim * length(vec2(brim * girth, form.x))
+    : length(vec2(seat * girth, form.x));
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position + across * sign(seat) * side - ray * swell, 1.0);
+}
+`;
+
+export const STREAM_FRAGMENT = `
+varying float vSeat;
+varying float vShown;
+varying vec2 vGas;
+${GLOWING}
+${STARTED}
+
+void main() {
+  float cover = 1.0 - exp(-exp(min(vGas.y - 0.5 * vSeat * vSeat, 9.0)));
+  float front = sqrt(max(1.0 - vSeat * vSeat / max(2.0 * vGas.y, 1e-4), 0.0));
+  gl_FragColor = vec4(glowAt(limbed(vGas.x, front, cover)) * cover, cover) * vShown;
+  ${SENT}
+}
+`;
+
+export const LANDING_VERTEX = `
+uniform vec2 cap;
+varying vec2 vOff;
+
+void main() {
+  vOff = ${real(3)} * position.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(cap.y * normalize(vec3(cap.x * position.xy, 1.0)), 1.0);
+}
+`;
+
+export const LANDING_FRAGMENT = `
+uniform float peak;
+varying vec2 vOff;
+${GLOWING}
+${STARTED}
+
+void main() {
+  gl_FragColor = vec4(glowAt(peak * exp(-0.5 * dot(vOff, vOff))), 0.0);
+  ${SENT}
+}
+`;
+
 export const WHIRL_VERTEX = `
 varying vec3 vAt;
 

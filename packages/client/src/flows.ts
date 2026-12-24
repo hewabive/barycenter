@@ -1,7 +1,6 @@
 import {
   type Body,
   GRAVITY,
-  lobeOf,
   lobeShape,
   type Sketch,
   starborn,
@@ -27,6 +26,7 @@ import {
   Vector4,
 } from "three";
 import { emberOf } from "./looks.ts";
+import { rimOf, strikes } from "./passing.ts";
 import {
   GUSH_FRAGMENT,
   GUSH_VERTEX,
@@ -40,7 +40,6 @@ import {
 const SHAPED_FROM = 0.5;
 const FULL_FROM = 0.98;
 const RADIATION = 5.670374e-8;
-const WHIRL_REACH = 0.45;
 const WHIRL_ROOM = 1.6;
 const WHIRL_HOLE = 0.04;
 const WHIRL_MIGHT = 5;
@@ -50,7 +49,6 @@ const GAS_GLOW = [0.5, 0.125, 0.1];
 const GUSH_GIRTH = [0.012, 0.022];
 const GUSH_MIGHT = 0.9;
 const GUSH_KNOTS = 2;
-const GUSH_INTO = 0.7;
 const HUSK_YEARS = 2.1e4;
 const HUSK_THIN = 0.12;
 const HUSK_MIGHT = 1;
@@ -182,10 +180,11 @@ export function createGush(giver: Body, taker: Body, girth: number, tone: Color)
     return null;
   }
   const share = giver.physics.mass / taker.physics.mass;
-  const reach = WHIRL_REACH * lobeOf(1 / share);
   const core = taker.radius / apart;
-  const whirled = reach > WHIRL_ROOM * core;
-  const path = streamOf(share, whirled ? GUSH_INTO * reach : core);
+  const reach = rimOf(share);
+  const orbit = (taker.parent === giver.id ? taker : giver).physics.orbit;
+  const whirled = !strikes(share, taker.physics.radius / orbit) && reach > WHIRL_ROOM * core;
+  const path = streamOf(share, whirled ? reach : core);
   const flow = { value: 0 };
   const stream = new Mesh(
     ribbonOf(path),
@@ -211,7 +210,7 @@ export function createGush(giver: Body, taker: Body, girth: number, tone: Color)
   let wide = 0;
   if (whirled) {
     const { mass, radius, heat } = taker.physics;
-    const far = reach * (taker.parent === giver.id ? taker : giver).physics.orbit;
+    const far = reach * orbit;
     const hole = Math.max(core, WHIRL_HOLE * reach) / reach;
     const fed = going.rate;
     const warmth = (span: number) =>

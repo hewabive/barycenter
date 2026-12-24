@@ -465,8 +465,9 @@ const when = el(
 const deck = el("div", { class: "deck" }, lacking, darkroom, camera);
 const noted = () => {
   const { missing } = space;
+  const hiding = space.buried();
   const notes = [
-    space.buried() ? `Dust hides ${system.bodies[space.view().focus].name}` : null,
+    hiding === null ? null : `${hiding} hides ${system.bodies[space.view().focus].name}`,
     missing.length > 0 ? `Not drawn yet: ${missing.join(", ")}` : null,
   ];
   write(lacking, notes.filter((note) => note !== null).join(". "));
