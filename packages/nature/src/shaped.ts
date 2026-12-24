@@ -2932,7 +2932,9 @@ export function shaped(
       (laid && read.trap.through ? 2 : 0) +
       (flooded > 0 ? 4 : 0) +
       (openHeld(read.swung) ? OPEN_HELD : 0) +
-      (openHeld(read.swung) && read.zoned.climate.heat > FREEZING ? WARM_HELD : 0) +
+      (read.swung.bands.facing && openHeld(read.swung) && read.zoned.climate.heat > FREEZING
+        ? WARM_HELD
+        : 0) +
       (at.open >= DAMP_LEAST * at.mass && node.light >= node.boil ? 16 : 0)
     );
   };
