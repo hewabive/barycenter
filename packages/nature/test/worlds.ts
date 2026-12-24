@@ -165,6 +165,36 @@ export const GATHERED: World = {
   },
 };
 
+const ICY_RINGED = [
+  { suns: 0.12, units: 0.15, earths: 3 },
+  { suns: 0.2, units: 0.2, earths: 2 },
+  { suns: 0.3, units: 0.3, earths: 3 },
+];
+
+export const icyRinged = (hours: number): World[] =>
+  ICY_RINGED.map(({ suns, units, earths }) => ({
+    label: `a planet of ${earths} Earths, ${units} AU from ${suns} Suns, that turned in ${hours} hours`,
+    age: 0.3 * GIGAYEAR,
+    layout: {
+      star: { mass: suns * SUN_MASS },
+      zones: [
+        {
+          planets: [
+            {
+              orbit: units * ASTRONOMICAL_UNIT,
+              mass: earths * EARTH_MASS,
+              made: { gas: 0 },
+              told: { free: hours * HOUR, vigor: 0.5 },
+              moons: [
+                { mass: 2e-4 * earths * EARTH_MASS, orbit: 0.0002 * ASTRONOMICAL_UNIT, tip: 3 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  }));
+
 export const LOST_SEAS = [
   { suns: 0.19, orbit: 0.0683, earths: 0.344, kept: 0.02 },
   { suns: 0.19, orbit: 0.0683, earths: 0.344, kept: 0.05 },

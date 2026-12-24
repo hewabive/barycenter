@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { surveySystem } from "../src/index.ts";
-import { TORN_BY_ITS_ICE } from "./census.ts";
+import { type Body, type Sketch, surveySystem } from "../src/index.ts";
+import { GIGAYEAR } from "../src/physics.ts";
+import { orbitThen } from "../src/system.ts";
 import { type Example, examplesOf } from "./examples.ts";
 import type { Cradles, Ringed, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
-import { closestOf, sketched } from "./systems.ts";
+import { closestOf } from "./systems.ts";
+import { icyRinged, laidAs } from "./worlds.ts";
 
 test("a giant gathers its moons in a disk of its own while it takes gas", async () => {
   const seeds = Array.from({ length: 48 }, (_, at) => at + 45);
@@ -93,21 +95,28 @@ test("a moon of a pair that chases at the rim of a ring is born with its planet 
   );
 });
 
-test("a moon gathered from a ring of ice stands beyond the distance at which its own density is torn", async (t) => {
-  const { seed, name, issue } = TORN_BY_ITS_ICE;
-  const { bodies } = sketched(seed, { star: null });
-  const moon = bodies.find((body) => body.name === name);
-  const label = `seed ${seed}, ${name}`;
-  assert.ok(moon !== undefined && moon.gathered !== null && moon.parent !== null, label);
-  const near = moon.physics.orbit * (1 - moon.physics.stretch);
-  const torn = closestOf(bodies[moon.parent].physics, moon.physics);
-  await t.test(
-    label,
-    {
-      todo: `it is laid with the density of iron and rock, 2453 kg/m³, and made with the ice of its ring, 765, so it stands at 0.953 of the distance at which it is torn: issue ${issue}, ring-moons.md`,
-    },
-    () => {
-      assert.ok(near > torn, `${near / torn}`);
-    },
-  );
+const lastOrbitOf = (system: Sketch, { name, physics }: Body): number => {
+  let [held, gone] = [physics.age, 13 * GIGAYEAR];
+  assert.equal(orbitThen(system, name, gone), null, `${name} is there to the end`);
+  for (let halving = 0; halving < 60; halving++) {
+    const middle = (held + gone) / 2;
+    [held, gone] = orbitThen(system, name, middle) === null ? [held, middle] : [middle, gone];
+  }
+  return orbitThen(system, name, held) ?? 0;
+};
+
+test("a moon gathered from a ring of ice is torn at the distance its own density gives", () => {
+  for (const [world, least] of [
+    ...icyRinged(8).map((world) => [world, 3] as const),
+    ...icyRinged(14).map((world) => [world, 1] as const),
+  ]) {
+    const system = laidAs(world);
+    const moons = system.bodies.filter(({ gathered }) => gathered !== null);
+    assert.ok(moons.length >= least, `${world.label}: ${moons.length} moons`);
+    for (const moon of moons) {
+      assert.ok(moon.physics.ice > 0.4, `${world.label}: ${moon.physics.ice} of ice`);
+      const share = lastOrbitOf(system, moon) / closestOf(system.bodies[1].physics, moon.physics);
+      assert.ok(Math.abs(share - 1) < 1e-3, `${world.label}: torn at ${share} of it`);
+    }
+  }
 });

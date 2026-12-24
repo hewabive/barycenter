@@ -2341,9 +2341,10 @@ function laid(world: number, plan: Plan): Laid {
         };
         const seedling = lotOf(GATHERED * heaviest, perch, ownOf(seed, DRAWS.sprout), true);
         const whole = shaped(seedling, perch);
+        const make = chained ? sharesOf(0, rim.ice, seedling.metal) : whole;
         const grains = new Map<number, number>();
         const grainOf = (mass: number) => {
-          const known = grains.get(mass) ?? densityOf(mass, radiusOf(mass, whole));
+          const known = grains.get(mass) ?? densityOf(mass, radiusOf(mass, make));
           grains.set(mass, known);
           return known;
         };
@@ -2459,15 +2460,14 @@ function laid(world: number, plan: Plan): Laid {
               return other.mass >= link.mass ? orbit <= below : orbit <= below || orbit >= beyond;
             });
           const gathered: Path[] = [];
-          const shares = sharesOf(0, rim.ice, seedling.metal);
           const made = links.map((link, at) => {
             const level = levelOf(link, link.born);
             const inside = lying && link.orbit < level;
             const stuff = {
               ...whole,
-              ...shares,
+              ...make,
               mass: link.mass,
-              radius: radiusOf(link.mass, shares),
+              radius: radiusOf(link.mass, make),
             };
             const rider: Rider = {
               mass: link.mass,
@@ -2629,7 +2629,7 @@ function laid(world: number, plan: Plan): Laid {
             }
             loosed(member, (time) => spotOf(at, time), {
               mass: link.mass,
-              radius: radiusOf(link.mass, whole),
+              radius: radiusOf(link.mass, make),
             });
             member.retold = () => {
               const { physics, setting: stand } = drafts[id];
