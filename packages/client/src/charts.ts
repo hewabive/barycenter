@@ -1,12 +1,13 @@
 import { button, el, write } from "./dom.ts";
 import { css, SHARE_TINTS, type Tinted } from "./palette.ts";
-import type { Chronicle, Plot, Run } from "./records.ts";
+import type { Chronicle, Plot, Run, Unkept } from "./records.ts";
 import { scaleOf } from "./scales.ts";
 
 export interface Charts {
   root: HTMLElement;
-  show(name: string, chronicles: Chronicle[]): void;
+  show(name: string, chronicles: (Chronicle | Unkept)[]): void;
   open(which: string): void;
+  shown(): string | null;
   close(): boolean;
 }
 
@@ -15,6 +16,8 @@ const LEFT = 70;
 const RIGHT = 14;
 const TALL = { line: 78, stack: 54, blocks: 18 };
 const LANE = 16;
+const FOOT = 16;
+const TALL_MOST = 0.45;
 const HEAD = 6;
 const LETTER = 6.2;
 
@@ -53,9 +56,9 @@ const legendOf = (names: [string, Tinted][]) =>
     }),
   );
 
-function plotOf(plot: Plot, chronicle: Chronicle, wide: number) {
+function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number) {
   const { drawn } = plot;
-  const tall = TALL[drawn.kind];
+  const tall = Math.floor(TALL[drawn.kind] * (drawn.kind === "blocks" ? 1 : grown));
   const x = (place: number) => LEFT + place * (wide - LEFT - RIGHT);
   const xs = chronicle.places.map(x);
   const picture = svg("svg", { width: wide, height: tall + 2 * HEAD, class: "plot" });
@@ -236,18 +239,24 @@ function axisOf({ ticks, caption }: Chronicle, wide: number): SVGElement {
   return axis;
 }
 
-export function createCharts(): Charts {
+export function createCharts(turned: () => void): Charts {
   const name = el("h2");
   const tabs = el("div", { class: "tabs" });
   const told = el("div", { class: "when" });
   const plots = el("div", { class: "plots" });
-  let chronicles: Chronicle[] = [];
+  let chronicles: (Chronicle | Unkept)[] = [];
   let which = "";
-  let point = (_: number) => {};
+  const point = (drawn: ReturnType<typeof plotOf>[], { told: lines }: Chronicle, at: number) => {
+    write(told, lines[at]);
+    for (const each of drawn) {
+      each.point(at);
+    }
+  };
 
   const close = () => {
     const was = !root.hidden;
     root.hidden = true;
+    turned();
     return was;
   };
   const root = el(
@@ -262,11 +271,23 @@ export function createCharts(): Charts {
     root.addEventListener(kind, (event) => event.stopPropagation());
   }
 
+  const chosen = () => chronicles.find((other) => other.name === which) ?? chronicles[0];
+  const lay = (chronicle: Chronicle, wide: number, grown: number) => {
+    const drawn = chronicle.plots.map((plot) => plotOf(plot, chronicle, wide, grown));
+    const lane = laneOf(chronicle, wide);
+    plots.replaceChildren(
+      ...(lane === null ? [] : [lane]),
+      ...drawn.map(({ item }) => item),
+      axisOf(chronicle, wide),
+      ...(chronicle.note === undefined ? [] : [el("p", { class: "note" }, chronicle.note)]),
+    );
+    return drawn;
+  };
   const draw = () => {
     if (root.hidden) {
       return;
     }
-    const chronicle = chronicles.find((other) => other.name === which) ?? chronicles[0];
+    const chronicle = chosen();
     tabs.replaceChildren(
       ...chronicles.map((other) => {
         const tab = button(other.name, `Show it ${other.name.toLowerCase()}`, () =>
@@ -276,48 +297,53 @@ export function createCharts(): Charts {
         return tab;
       }),
     );
-    if (chronicle === undefined) {
-      write(told, "The model keeps no record of it.");
-      plots.replaceChildren();
-      point = () => {};
+    if (chronicle === undefined || "why" in chronicle) {
+      write(told, "");
+      plots.replaceChildren(
+        el("p", { class: "note" }, chronicle?.why ?? "Only planets and moons have these charts."),
+      );
+      plots.onpointermove = plots.onpointerdown = plots.onpointerleave = null;
       return;
     }
     const wide = plots.clientWidth;
-    const drawn = chronicle.plots.map((plot) => plotOf(plot, chronicle, wide));
-    const lane = laneOf(chronicle, wide);
-    plots.replaceChildren(
-      ...(lane === null ? [] : [lane]),
-      ...drawn.map(({ item }) => item),
-      axisOf(chronicle, wide),
+    let drawn = lay(chronicle, wide, 1);
+    point(drawn, chronicle, chronicle.rest);
+    const growing = chronicle.plots.reduce(
+      (sum, { drawn: { kind } }) => sum + (kind === "blocks" ? 0 : TALL[kind]),
+      0,
     );
-    point = (at) => {
-      write(told, chronicle.told[at]);
-      for (const each of drawn) {
-        each.point(at);
-      }
-    };
-    point(chronicle.rest);
+    const spare = root.clientHeight - plots.offsetTop - plots.offsetHeight - FOOT;
+    if (spare > 0) {
+      drawn = lay(
+        chronicle,
+        wide,
+        Math.max(1, Math.min((TALL_MOST * wide) / TALL.line, 1 + spare / growing)),
+      );
+      point(drawn, chronicle, chronicle.rest);
+    }
     plots.onpointermove = (event) => {
       const place =
         (event.clientX - plots.getBoundingClientRect().left - LEFT) / (wide - LEFT - RIGHT);
       const at = chronicle.edges.findLastIndex((edge) => edge <= place);
-      point(Math.min(chronicle.places.length - 1, Math.max(0, at)));
+      point(drawn, chronicle, Math.min(chronicle.places.length - 1, Math.max(0, at)));
     };
     plots.onpointerdown = plots.onpointermove;
-    plots.onpointerleave = () => point(chronicle.rest);
+    plots.onpointerleave = () => point(drawn, chronicle, chronicle.rest);
   };
   const open = (wanted: string) => {
     which = wanted;
     root.hidden = false;
     draw();
+    turned();
   };
-  let wide = 0;
+  let size = "";
   new ResizeObserver(() => {
-    if (plots.clientWidth !== wide) {
-      wide = plots.clientWidth;
+    const now = `${root.clientWidth} ${root.clientHeight}`;
+    if (now !== size) {
+      size = now;
       draw();
     }
-  }).observe(plots);
+  }).observe(root);
 
   return {
     root,
@@ -327,6 +353,7 @@ export function createCharts(): Charts {
       draw();
     },
     open,
+    shown: () => (root.hidden ? null : (chosen()?.name ?? null)),
     close,
   };
 }

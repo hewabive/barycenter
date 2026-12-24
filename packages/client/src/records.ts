@@ -52,8 +52,16 @@ export interface Chronicle {
   events: Mark[];
   plots: Plot[];
   rest: number;
+  note?: string;
 }
 
+export interface Unkept {
+  name: string;
+  why: string;
+}
+
+const HISTORY = "Through time";
+const LATITUDES = "By latitude";
 const STEPS_LEAST = 4;
 const AIR_LEAST = 1;
 const PART_LEAST = 0.005;
@@ -117,23 +125,128 @@ function turningsOf(physics: Physics, host: Physics | null): Mark[] {
     .sort((left, right) => left.at - right.at);
 }
 
-export function historyOf(physics: Physics, host: Physics | null): Chronicle | null {
-  const past = (physics.vent?.past ?? []).filter(({ since }) => since > 0);
+const decadesOf = (first: number, last: number): number[] => {
+  const decades: number[] = [];
+  for (let years = 10 ** Math.ceil(Math.log10(first / YEAR)); years * YEAR <= last; years *= 10) {
+    decades.push(years * YEAR);
+  }
+  return decades;
+};
+
+const timedOf = (first: number, last: number, events: Mark[]) => {
+  const placed = (time: number) => Math.log(time / first) / Math.log(last / first);
+  return {
+    placed,
+    name: HISTORY,
+    caption: "years since its star was born, each step ten times longer",
+    ticks: decadesOf(first, last).map((time) => ({
+      at: placed(time),
+      name: lived(time),
+      brief: briefly(time),
+    })),
+    events: events
+      .filter(({ at }) => at >= first && at <= last)
+      .map(({ at, name }) => ({ at: placed(at), name })),
+  };
+};
+
+const milliwatts = (value: number) => `${figure(value)} mW/m²`;
+
+function heatHistoryOf(physics: Physics, host: Physics | null): Chronicle | null {
+  const past = (warmthOf(physics, host)?.past ?? []).filter(({ time }) => time > 0);
   if (past.length < STEPS_LEAST) {
     return null;
   }
+  const { pulls = [], vent, radius } = physics;
+  const face = 4 * Math.PI * radius ** 2;
+  const flow = past.map((era) => 1000 * era.flow);
+  const tide = past.map((era) => (1000 * era.tide) / face);
+  const steam = past.map(({ time, air }) =>
+    (pulls.findLast(({ since }) => since <= time) ?? pulls[0])?.steamed !== undefined &&
+    air >= AIR_LEAST
+      ? air
+      : Number.NaN,
+  );
+  const cleared = pulls.findIndex(
+    ({ steamed }, at) => steamed === undefined && pulls[at - 1]?.steamed !== undefined,
+  );
+  const { placed, ...timed } = timedOf(
+    past[0].time,
+    past[past.length - 1].time,
+    [
+      ...turningsOf(physics, host),
+      ...(cleared < 0 ? [] : [{ at: pulls[cleared].since, name: "the steam over it cleared" }]),
+    ].sort((left, right) => left.at - right.at),
+  );
+  const places = past.map(({ time }) => placed(time));
+  const kneaded = tide.some((part, at) => part >= PART_LEAST * flow[at]);
+  const plots: (Plot | null)[] = [
+    {
+      name: "Heat from within",
+      drawn: {
+        kind: "line",
+        scale: widelyOf(flow),
+        runs: [
+          { name: "all of it", tint: "iron", values: flow },
+          ...(kneaded
+            ? [
+                {
+                  name: "of tides",
+                  tint: "methane" as const,
+                  values: tide.map((part) => (part > 0 ? part : Number.NaN)),
+                },
+              ]
+            : []),
+        ],
+      },
+      told: flow.map(
+        (whole, at) => `${milliwatts(whole)}${kneaded ? `, ${figure(tide[at])} of tides` : ""}`,
+      ),
+      unit: milliwatts,
+    },
+    steam.some(Number.isFinite)
+      ? {
+          name: "Steam over it",
+          drawn: {
+            kind: "line",
+            scale: "tenfold",
+            runs: [{ name: "pressure", tint: "water", values: steam }],
+          },
+          told: steam.map((air) => (Number.isFinite(air) ? pressureOf(air, figure) : "none")),
+          unit: (value) => pressureOf(value, figure),
+        }
+      : null,
+  ];
+  return {
+    ...timed,
+    places,
+    edges: [0, ...places.slice(1).map((place, at) => (places[at] + place) / 2), 1],
+    held: false,
+    told: past.map(({ time }, at) =>
+      at === past.length - 1 ? `now, at ${lived(time)}` : `at ${lived(time)}`,
+    ),
+    plots: plots.filter((plot) => plot !== null),
+    rest: past.length - 1,
+    note:
+      vent === undefined
+        ? "It formed beyond the frost line. The model follows the heat within such a body and the steam over it, but not the climate, sea and ice it had."
+        : "It never kept an air. The model follows the heat within such a body, but not its climate.",
+  };
+}
+
+export function historyOf(physics: Physics, host: Physics | null): Chronicle | null {
+  const past = (physics.vent?.past ?? []).filter(({ since }) => since > 0);
+  if (past.length < STEPS_LEAST) {
+    return heatHistoryOf(physics, host);
+  }
   const [first, last] = [past[0].since, past[past.length - 1].since];
-  const placed = (time: number) => Math.log(time / first) / Math.log(last / first);
+  const { placed, ...timed } = timedOf(first, last, turningsOf(physics, host));
   const edges = [...past.map(({ since }) => placed(since)), 1];
   const gases = gasRuns(past);
   const seas: Run[] = [
     { name: "sea", tint: "water" as const, values: past.map(({ flooded }) => flooded) },
     { name: "ice", tint: "EF" as const, values: past.map(({ ice }) => ice) },
   ].filter(({ values }) => Math.max(...values) >= PART_LEAST);
-  const decades: number[] = [];
-  for (let years = 10 ** Math.ceil(Math.log10(first / YEAR)); years * YEAR <= last; years *= 10) {
-    decades.push(years * YEAR);
-  }
   const plots: (Plot | null)[] = [
     {
       name: "Temperature",
@@ -223,8 +336,7 @@ export function historyOf(physics: Physics, host: Physics | null): Chronicle | n
     },
   ];
   return {
-    name: "Through time",
-    caption: "years since its star was born, each step ten times longer",
+    ...timed,
     places: edges.slice(1).map((edge, at) => (at === past.length - 1 ? 1 : (edges[at] + edge) / 2)),
     edges,
     held: true,
@@ -233,10 +345,6 @@ export function historyOf(physics: Physics, host: Physics | null): Chronicle | n
         ? `now, at ${lived(since)}`
         : `from ${lived(since)} to ${lived(past[at + 1].since)}`,
     ),
-    ticks: decades.map((time) => ({ at: placed(time), name: lived(time), brief: briefly(time) })),
-    events: turningsOf(physics, host)
-      .filter(({ at }) => at >= first && at <= last)
-      .map(({ at, name }) => ({ at: placed(at), name })),
     plots: plots.filter((plot) => plot !== null),
     rest: past.length - 1,
   };
@@ -369,7 +477,7 @@ export function latitudesOf({ rain, bands, winter }: Physics): Chronicle | null 
   ];
   const lines = turned(MIDDLES);
   return {
-    name: "By latitude",
+    name: LATITUDES,
     caption: facing ? "degrees from the point under its star" : "degrees of latitude",
     places: lines.map(placed),
     edges: Array.from(CUTS, placed).sort((left, right) => left - right),
@@ -391,11 +499,26 @@ export function latitudesOf({ rain, bands, winter }: Physics): Chronicle | null 
   };
 }
 
+const unwrittenOf = (physics: Physics, host: Physics | null, run: RunName | null): string =>
+  run !== null
+    ? "The past of the Solar System is held out: the model is scored against these bodies, so what it makes of their past is not shown."
+    : warmthOf(physics, host) === null
+      ? "The model follows the past of solid bodies alone, and this one has no ground."
+      : "The matter of so small a body lies mixed, and the model follows the heat only of bodies parted into layers.";
+
+const unbandedOf = ({ bands }: Physics): string =>
+  bands === undefined
+    ? "The model parts only solid ground into bands of latitude, and this body has none."
+    : "Nothing rains on it, and the model keeps the year of each band of latitude only where something does.";
+
 export const chroniclesOf = (
   physics: Physics,
   host: Physics | null,
   run: RunName | null,
-): Chronicle[] =>
-  [run === null ? historyOf(physics, host) : null, latitudesOf(physics)].filter(
-    (chronicle) => chronicle !== null,
-  );
+): (Chronicle | Unkept)[] => [
+  (run === null ? historyOf(physics, host) : null) ?? {
+    name: HISTORY,
+    why: unwrittenOf(physics, host, run),
+  },
+  latitudesOf(physics) ?? { name: LATITUDES, why: unbandedOf(physics) },
+];

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { solarSurvey, surveySystem } from "@barycenter/nature";
-import { type Chronicle, chroniclesOf, historyOf, latitudesOf } from "../src/records.ts";
+import {
+  type Chronicle,
+  chroniclesOf,
+  historyOf,
+  latitudesOf,
+  type Unkept,
+} from "../src/records.ts";
 import { scaleOf, stepsOf } from "../src/scales.ts";
 
 const sun = solarSurvey("R0", {});
@@ -48,25 +54,41 @@ test("the history of a world and its bands by latitude are whole records", () =>
   assert.equal(latitudes.told[0], "85 to 90° south");
 });
 
-test("dry and frozen worlds have whole records too", () => {
-  const frozen = surveySystem(16, { star: null, age: null, layout: "empirical" });
-  const chronicles = [...frozen.bodies, ...sun.bodies].flatMap(({ physics }) =>
+const kept = (record: Chronicle | Unkept): record is Chronicle => !("why" in record);
+
+test("dry and frozen worlds have whole records too, and what lacks one tells why", () => {
+  const mars = sun.bodies.filter(({ name }) => name === "Mars" || name === "Jupiter");
+  const records = [...wet.bodies.slice(1), ...mars].flatMap(({ physics }) =>
     chroniclesOf(physics, null, null),
   );
-  assert.ok(chronicles.length > 5);
-  chronicles.forEach(whole);
+  assert.ok(records.filter(kept).length > 5);
+  records.filter(kept).forEach(whole);
+  for (const record of records) {
+    assert.ok(kept(record) || record.why.length > 20);
+  }
+});
+
+test("a world from beyond the frost line has the history of its heat alone", () => {
+  const icy = wet.bodies.filter(({ physics }) => physics.vent === undefined && physics.rock > 0);
+  const histories = icy.flatMap(({ physics }) => historyOf(physics, null) ?? []);
+  assert.ok(histories.length > 0);
+  for (const history of histories) {
+    whole(history);
+    assert.equal(history.plots[0].name, "Heat from within");
+    assert.match(history.note ?? "", /beyond the frost line/);
+  }
 });
 
 test("the past of the Solar System is held out and its latitudes are shown", () => {
   assert.ok(earth);
-  assert.deepEqual(
-    chroniclesOf(earth.physics, null, "R0").map(({ name }) => name),
-    ["By latitude"],
-  );
+  const [history, latitudes] = chroniclesOf(earth.physics, null, "R0");
+  assert.ok(!kept(history) && kept(latitudes));
+  assert.match(history.why, /held out/);
 });
 
 test("a scale takes round steps, and one of tens stays close about its values", () => {
   assert.deepEqual(stepsOf(0, 310), [0, 100, 200, 300]);
+  assert.deepEqual(stepsOf(202, 286), [220, 240, 260, 280]);
   const runs = [{ name: "", tint: "D" as const, values: [1300, 300, 299, 298, 297, 296] }];
   const even = scaleOf({ kind: "line", scale: "even", runs });
   assert.ok(even.low === 0 && even.high > 1300);

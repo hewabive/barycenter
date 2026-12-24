@@ -9,7 +9,7 @@ export interface Scale {
 
 const ROOM = 0.06;
 const WIDE = 1.5;
-const TICKS_MOST = 4;
+const TICKS_MOST = 5;
 
 export function stepsOf(low: number, high: number, most = TICKS_MOST): number[] {
   const rough = (high - low) / most;

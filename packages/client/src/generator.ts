@@ -806,17 +806,37 @@ const reveal = (id: number) => {
   }
   enlist();
 };
-const charts = createCharts();
+const charts = createCharts(() => {
+  for (const opener of dossier.openers.querySelectorAll("button")) {
+    opener.classList.toggle("active", opener.textContent === charts.shown());
+  }
+});
 stage.append(charts.root);
 const present = (told: Dossier, body: Body | null) => {
   write(heading, `${told.name} · ${told.kind}`);
   const host = body?.parent == null ? null : system.bodies[body.parent].physics;
-  const chronicles = body === null ? [] : chroniclesOf(body.physics, host, choice.run);
+  const chronicles =
+    body === null || sunny(body) ? [] : chroniclesOf(body.physics, host, choice.run);
   charts.show(told.name, chronicles);
   dossier.openers.replaceChildren(
-    ...chronicles.map(({ name, plots }) =>
-      button(name, plots.map((plot) => plot.name).join(", "), () => charts.open(name)),
-    ),
+    ...chronicles.map((chronicle) => {
+      const { name } = chronicle;
+      const lacking = "why" in chronicle;
+      const opener = button(
+        name,
+        lacking ? chronicle.why : chronicle.plots.map((plot) => plot.name).join(", "),
+        () => {
+          if (charts.shown() === name) {
+            charts.close();
+          } else {
+            charts.open(name);
+          }
+        },
+      );
+      opener.classList.toggle("lacking", lacking);
+      opener.classList.toggle("active", charts.shown() === name);
+      return opener;
+    }),
   );
   return dossier.show(told);
 };
