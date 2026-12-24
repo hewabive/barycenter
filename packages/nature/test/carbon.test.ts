@@ -813,7 +813,7 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
   );
 });
 
-test("the fifth of the lava altered under a sea over a closed floor gives all its carbon and 0.09 of its sodium, and none where no sea lies on it", () => {
+test("the fifth of the lava altered under a sea over a closed floor gives all its carbon and 0.155 of its sodium, and none where no sea lies on it", () => {
   const melted = 1e23;
   const flows = { ...NO_FLOWS, swept: 1e-3, melted };
   const hoard: Hoard = {
@@ -843,7 +843,7 @@ test("the fifth of the lava altered under a sea over a closed floor gives all it
   const bathed = carriedOf(hoard, { ...moment, bathed: true });
   const { spare } = saltedOf(NO_SALT, { closed: true, water: 1e21, melted });
   assert.ok(Math.abs(bathed.given / whole - 0.2) < 1e-9, `${bathed.given / whole} of its carbon`);
-  assert.ok(Math.abs(spare / melted / (0.028 / 0.03099) - 0.2 * 0.09) < 1e-9);
+  assert.ok(Math.abs(spare / melted / (0.028 / 0.03099) - 0.2 * 0.155) < 1e-9);
   assert.ok(Math.abs((bathed.mantle + bathed.given) / 1e22 - 1) < 1e-12);
   assert.equal(carriedOf(hoard, moment).given, 0);
 });
@@ -852,7 +852,10 @@ test("a sea too deep to trade with its rock holds carbon by the charge its crust
   const ocean = 1.3e8 * FACE;
   const crust = 50e3 * 3000 * FACE;
   const { spare, charge } = saltedOf(NO_SALT, { closed: true, water: ocean, melted: crust });
-  assert.ok(between(charge, 0.018, 0.02), `${charge} mol/kg of 50 km of crust under 130 km of sea`);
+  assert.ok(
+    between(charge, 0.031, 0.035),
+    `${charge} mol/kg of 50 km of crust under 130 km of sea`,
+  );
   const sea = partitionOf(pooledOver(ocean, WEIGHED, 305, 0, AIRLESS, charge));
   assert.ok(aloftOf(0.1 * spare, sea) < 0.01 * aloftOf(5 * spare, sea));
   assert.ok(
@@ -872,7 +875,7 @@ test("a sea keeps its charge as its floor closes, gains what the crust made in e
     saltedOf({ met, spare: closing.spare + at, closed: true }, { closed: true, water, melted }),
   );
   const given = once.spare - closing.spare;
-  assert.ok(between(given / crust, 0.0162, 0.0164), `${given / crust} mol of each kg of crust`);
+  assert.ok(between(given / crust, 0.0279, 0.0282), `${given / crust} mol of each kg of crust`);
   assert.ok(sunk.spare >= closing.spare);
   const deep = { met: once.spare, spare: once.spare, closed: true };
   const opened = { spare: 0, charge: EARTH_CHARGE };
