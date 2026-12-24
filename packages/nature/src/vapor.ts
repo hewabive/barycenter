@@ -3,10 +3,14 @@ import * as Real from "./real.ts";
 const COLD_VAPOR = [
   54.842763, 6763.22, 4.21, 0.000367, 0.0415, 218.8, 53.878, 1331.22, 9.44523, 0.014025,
 ];
-const COLD_LEAST = 123;
-const COLD_MOST = 332;
+export const CURVE_LEAST = 123;
+const CURVE_MOST = 332;
 const LATENT = 1.91846e6;
 const LATENT_HEAT = 33.91;
+export const STEAM_GAS = 461.5;
+const STEAM_MOLE = 0.018015;
+const COOLED_LATENT = [56579, 42.212, 0.1149, 281.6];
+const COOLED_LEAST = 236;
 export const ICE_VAPOR = [9.550426, 5723.265, 3.53068, 0.00728332];
 export const WATER_TRIPLE: [heat: number, pressure: number] = [273.16, 611.657];
 export const WATER_CRITICAL: [heat: number, pressure: number] = [647.096, 22.064e6];
@@ -32,11 +36,6 @@ export function iceVaporOf(heat: number): number {
   return Real.exp(ICE_BASE - ICE_COLD / at + ICE_LOG * Real.log(at) - ICE_LINEAR * at);
 }
 
-export function latentOf(heat: number): number {
-  const part = heat / (heat - LATENT_HEAT);
-  return LATENT * part * part;
-}
-
 function fittedVaporOf(heat: number): number {
   const [base, cold, log, linear, steep, middle, splice, spliceCold, spliceLog, spliceLinear] =
     COLD_VAPOR;
@@ -50,9 +49,51 @@ function fittedVaporOf(heat: number): number {
   );
 }
 
-const vapors = Float64Array.from({ length: COLD_MOST - COLD_LEAST + 1 }, (_, step) =>
-  fittedVaporOf(COLD_LEAST + step),
+function fittedLatentOf(heat: number): number {
+  const [, cold, log, linear, steep, middle, splice, spliceCold, spliceLog, spliceLinear] =
+    COLD_VAPOR;
+  const bent = Real.tanh(steep * (heat - middle));
+  const spliced = splice - spliceCold / heat - spliceLog * Real.log(heat) + spliceLinear * heat;
+  const rise =
+    cold / (heat * heat) -
+    log / heat +
+    linear +
+    steep * (1 - bent * bent) * spliced +
+    bent * (spliceCold / (heat * heat) - spliceLog / heat + spliceLinear);
+  return STEAM_GAS * heat * heat * rise;
+}
+
+function cooledLatentOf(heat: number): number {
+  const [base, fall, steep, middle] = COOLED_LATENT;
+  return (base - fall * heat + Real.exp(steep * (middle - heat))) / STEAM_MOLE;
+}
+
+const curve = Float64Array.from({ length: CURVE_MOST - CURVE_LEAST + 1 }, (_, step) =>
+  fittedVaporOf(CURVE_LEAST + step),
 );
+const latents = Float64Array.from(
+  { length: Math.ceil(WATER_TRIPLE[0]) - CURVE_LEAST + 1 },
+  (_, step) => {
+    const heat = CURVE_LEAST + step;
+    return heat < COOLED_LEAST ? fittedLatentOf(heat) : cooledLatentOf(heat);
+  },
+);
+
+function betweenOf(knots: Float64Array, heat: number): number {
+  const at = heat > CURVE_LEAST ? heat - CURVE_LEAST : 0;
+  const step = Math.min(knots.length - 2, Math.floor(at));
+  const low = knots[step];
+  return low + (at - step) * (knots[step + 1] - low);
+}
+
+export function warmLatentOf(heat: number): number {
+  const part = heat / (heat - LATENT_HEAT);
+  return LATENT * part * part;
+}
+
+export function latentOf(heat: number): number {
+  return heat < WATER_TRIPLE[0] ? betweenOf(latents, heat) : warmLatentOf(heat);
+}
 
 function warmLog(heat: number): number {
   const [critical, pressure] = WATER_CRITICAL;
@@ -65,13 +106,7 @@ function warmLog(heat: number): number {
 }
 
 export function vaporLog(heat: number): number {
-  if (heat > COLD_MOST) {
-    return warmLog(heat);
-  }
-  const at = heat > COLD_LEAST ? heat - COLD_LEAST : 0;
-  const step = Math.min(COLD_MOST - COLD_LEAST - 1, Math.floor(at));
-  const low = vapors[step];
-  return low + (at - step) * (vapors[step + 1] - low);
+  return heat > CURVE_MOST ? warmLog(heat) : betweenOf(curve, heat);
 }
 
 export function waterVapor(heat: number): number {
@@ -92,7 +127,7 @@ export function waterBoiling(pressure: number): number {
     return critical;
   }
   const goal = Real.log(pressure);
-  let low = COLD_LEAST;
+  let low = CURVE_LEAST;
   let high = critical;
   for (let turn = 0; turn < BOILING_TURNS && high - low > BOILING_CLOSE * high; turn++) {
     const middle = (low + high) / 2;

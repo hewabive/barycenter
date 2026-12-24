@@ -26,7 +26,7 @@ import {
   rainfallOf,
 } from "../src/rain.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
-import { latentOf } from "../src/vapor.ts";
+import { latentOf, vaporLog } from "../src/vapor.ts";
 
 const bar = EARTH_AIR;
 const OCEAN = 1.4e21;
@@ -112,6 +112,27 @@ test("rain grows by two percent a kelvin and never past what the light can evapo
   assert.ok(Math.abs(rainfallOf(298, 240) / earth - 1.2) < 1e-9);
   assert.equal(rainfallOf(230, 240), 0);
   assert.ok(Math.abs(rainfallOf(450, 240) - 240 / latentOf(450)) < 1e-15);
+});
+
+test("the latent heat of water is that of the slope of its vapor, over supercooled water as Murphy and Koop give it", () => {
+  for (const [heat, mole] of [
+    [150, 49119],
+    [180, 49314],
+    [210, 48841],
+    [240, 46567],
+    [273.15, 45051],
+  ]) {
+    const latent = latentOf(heat) * 0.018015;
+    assert.ok(Math.abs(latent / mole - 1) < 1e-3, `${heat} K: ${latent} J/mol for ${mole}`);
+  }
+  for (let heat = 125; heat <= 330; heat += 5) {
+    const rise = (vaporLog(heat + 1) - vaporLog(heat - 1)) / 2;
+    const own = 461.5 * heat * heat * rise;
+    assert.ok(Math.abs(latentOf(heat) / own - 1) < 3e-3, `${heat} K: ${latentOf(heat)} ${own}`);
+  }
+  for (let heat = 1; heat <= 125; heat++) {
+    assert.ok(latentOf(heat) > 2.7e6 && latentOf(heat) < 2.72e6, `${heat} K: ${latentOf(heat)}`);
+  }
 });
 
 test("the cell carries more of the heat the slower a body turns", () => {

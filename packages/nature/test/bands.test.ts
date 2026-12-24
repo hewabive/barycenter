@@ -97,6 +97,8 @@ interface Earthly {
   lanterns?: Lantern[];
   bed?: Bed;
   rained?: boolean;
+  thin?: number;
+  iced?: number;
 }
 
 const earth = (asked: Earthly = {}, before: Frost | null = null) => {
@@ -109,14 +111,15 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
       pull: EARTH_GRAVITY,
       hue: asked.hue ?? SUN_HEAT,
       stock: stocked({
-        nitrogen: 0.78 * bar,
-        oxygen: 0.21 * bar,
+        nitrogen: (asked.thin ?? 0.78) * bar,
+        oxygen: asked.thin === undefined ? 0.21 * bar : 0,
         "carbon dioxide": carbon * bar,
         water: (OCEAN * EARTH_GRAVITY) / (4 * Math.PI * EARTH_RADIUS ** 2),
       }),
       pool: bar,
       frozen: false,
-      laid: true,
+      laid: asked.iced === undefined,
+      ...(asked.iced === undefined ? {} : { iced: asked.iced }),
       ...(asked.deck === undefined ? {} : { deck: asked.deck }),
       ...(asked.slow === undefined ? {} : { slow: asked.slow }),
       ...(asked.boil === undefined ? {} : { boil: asked.boil }),
@@ -1078,6 +1081,46 @@ test("bands under air near steam close by their fast solve, though its first ste
         assert.ok(least > 1 - 1e-3, `${label}: a band at ${least} of the least light taken in`);
         assert.ok(Math.abs(overBands(heats.map(sent.light)) / balance - 1) < 1e-3, label);
       }
+    }
+  }
+});
+
+test("ice lies bare toward the poles of a frozen body only where no vapor comes, under the 123 K at which its curve ends", () => {
+  for (const light of [0.06, 0.07, 0.08, 0.09]) {
+    const { bands, rain } = earth({ light, carbon: 0, thin: 1e-4, iced: 0.3, rained: true });
+    assert.ok(rain !== null && bands.bare.length === 6, `${light}: ${bands.bare}`);
+    const bare = rain.heat.filter((_, band) => Math.abs(MIDDLES[band]) > bands.bare[4]);
+    assert.ok(bare.length > 0 && Math.max(...bare) < 123, `${light}: ${bare}`);
+    assert.ok(Math.max(...rain.heat) > 130, `${light}: ${Math.max(...rain.heat)}`);
+  }
+});
+
+test("bands too cold for vapor share their heat alike at any heat, those under one light standing alike", () => {
+  const lit = Array.from(MIDDLES, (line) => Math.sqrt(1 - line * line));
+  const sent = {
+    light: (heat: number) => 0.7 * RADIATION * heat ** 4,
+    slope: (heat: number) => 2.8 * RADIATION * heat ** 3,
+  };
+  const share = lit.reduce((sum, light, band) => sum + light * WEIGHTS[band], 0);
+  const spreadAt = (mean: number) =>
+    spreadBands({
+      forced: lit.map((light) => (light * sent.light(mean)) / share),
+      mean,
+      slope: sent.slope(mean),
+      flow: 0,
+      sent,
+      gases: stocked({ nitrogen: 1 }),
+      air: 10,
+      transport: 3e-4 * mean ** 0.6,
+    }).map((heat) => heat / mean);
+  const even = spreadAt(100);
+  assert.ok(even[0] < 0.7 && even[BANDS / 2] > 1.02, `${even[0]} to ${even[BANDS / 2]}`);
+  for (const mean of [25, 33.5, 34, 34.5, 40, 60]) {
+    const heats = spreadAt(mean);
+    for (let band = 0; band < BANDS; band++) {
+      const label = `${mean} K, band ${band}: ${heats[band]} of the mean`;
+      assert.ok(Math.abs(heats[band] - even[band]) < 1e-3, `${label}, ${even[band]} at 100 K`);
+      assert.ok(Math.abs(heats[band] - heats[BANDS - 1 - band]) < 1e-3, label);
     }
   }
 });

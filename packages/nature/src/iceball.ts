@@ -2,7 +2,7 @@ import { faceAt, MIDDLES, SIZES } from "./grid.ts";
 import { givenOff, heldHeat, RADIATION, type Sent } from "./physics.ts";
 import * as Real from "./real.ts";
 import { bracketedRoot, fixedPoint } from "./solve.ts";
-import { ICE_VAPOR, iceVaporOf, latentOf, vaporLog, WATER_TRIPLE } from "./vapor.ts";
+import { ICE_VAPOR, iceVaporOf, latentOf, STEAM_GAS, vaporLog, WATER_TRIPLE } from "./vapor.ts";
 
 export interface Iceball {
   taken: ArrayLike<number>;
@@ -19,7 +19,6 @@ const VAPOR_SENT = [4704.16, -61.957, 0.26912, -3.7244e-4];
 const SENT_SPAN = [200, 280];
 const SENT_TURNS = 8;
 const SENT_CLOSE = 1e-12;
-const STEAM_GAS = 461.5;
 const DRAG = 0.01;
 const EDDY = 100;
 const FLOW_CLOSE = 1e-12;

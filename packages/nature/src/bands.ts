@@ -77,6 +77,7 @@ import {
 import { type Bands, GASES, type Gas, type Rain, type Store, type Winter } from "./types.ts";
 import {
   activityOf,
+  CURVE_LEAST,
   FREEZING,
   freezingOf,
   ICE_VAPOR,
@@ -882,8 +883,9 @@ function dampOf(gases: number[], air: number, mean: number, steamed: number): Da
 }
 
 function moistened(damp: Damp, heat: number): void {
-  const vapor = waterVapor(heat);
-  const rise = (vapor * latentOf(heat) * STEAM_WEIGHT) / (GAS_CONSTANT * heat * heat);
+  const lasting = Math.max(heat, CURVE_LEAST);
+  const vapor = waterVapor(lasting);
+  const rise = (vapor * latentOf(lasting) * STEAM_WEIGHT) / (GAS_CONSTANT * lasting * lasting);
   const { gain, air, bound } = damp;
   if (vapor < bound) {
     vaporAt = (gain * vapor) / (air - vapor);
@@ -893,7 +895,7 @@ function moistened(damp: Damp, heat: number): void {
     vaporSteepAt = gain * damp.slope * rise;
   }
   energyAt = heat + vaporAt;
-  steepAt = 1 + vaporSteepAt;
+  steepAt = heat > CURVE_LEAST ? 1 + vaporSteepAt : 1;
 }
 
 function weighVapor(damp: Damp): void {
