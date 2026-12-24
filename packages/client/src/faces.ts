@@ -1,15 +1,23 @@
 import type { Body } from "@barycenter/nature";
 import { BufferAttribute, type BufferGeometry, Vector3 } from "three";
 import type { Mate } from "./flows.ts";
-import { calmedTo, dimmedBy, type Ledge, type Passing, pullIn } from "./passing.ts";
+import {
+  blownAt,
+  calmedTo,
+  dimmedBy,
+  type Ledge,
+  type Passing,
+  pullIn,
+  RADIATION,
+} from "./passing.ts";
 import { glowOf } from "./whirls.ts";
 
-const RADIATION = 5.670374e-8;
 const SENT_BACK = [0.5, 1];
 const SLICES = 15;
 const RINGS = 12;
 const SPOKES = 24;
 const FAINTEST = 1e-3;
+const LANDED = Array.from({ length: 12 }, (_, step) => ((step - 5.5) * Math.PI) / 6);
 
 interface Patch {
   at: Vector3;
@@ -102,14 +110,25 @@ export function faceOf(body: Body, mate: Mate, passing: Passing | null): Face {
   const rings = thinned(passing?.ledges ?? [], apart);
   const patches = rings.length === 0 ? [] : patchesOf(rings);
   if (passing !== null) {
-    const last = passing.stations[passing.stations.length - 1];
-    const out = new Vector3(last.x - 1, 0, -last.y);
-    const at = out.clone().add(new Vector3(1, 0, 0));
-    patches.push({
-      at,
-      out: out.normalize(),
-      light: passing.landing.light / (Math.PI * apart * apart),
-    });
+    const { landing, stations, hits } = passing;
+    const last = stations[stations.length - 1];
+    const start = Math.atan2(last.y, last.x - 1);
+    const far = Math.hypot(last.x - 1, last.y);
+    const parts = hits
+      ? [{ off: 0, blown: 1 }]
+      : LANDED.map((off) => ({ off, blown: blownAt(landing, off) }));
+    const all = parts.reduce((sum, { blown }) => sum + blown, 0);
+    for (const { off, blown } of parts) {
+      const out = new Vector3(Math.cos(start + off), 0, -Math.sin(start + off));
+      patches.push({
+        at: out
+          .clone()
+          .multiplyScalar(far)
+          .add(new Vector3(1, 0, 0)),
+        out,
+        light: (landing.light * blown) / (all * Math.PI * apart * apart),
+      });
+    }
   }
   const slices = Array.from({ length: SLICES }, (_, slice) => {
     const high = (2 * (slice + 0.5)) / SLICES - 1;

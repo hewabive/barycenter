@@ -8,7 +8,7 @@ import {
   RepeatWrapping,
   RGBAFormat,
 } from "three";
-import { type Ledge, type Passing, STIRRED, soundOf } from "./passing.ts";
+import { type Landing, type Ledge, type Passing, raisedBy, STIRRED, soundOf } from "./passing.ts";
 
 const PUFFED = 3.8;
 const SEEN_DEPTH = 2 / 3;
@@ -20,7 +20,7 @@ export const WAVE_FRONT = 0.25;
 export const LIFE = 2 * Math.PI;
 export const SEETHING = 0.7;
 const BLURRED = 0.2;
-const LONG = 4;
+const LONG = 5;
 export const RING_ROOM = 12;
 export const FLECK_CELLS = 16;
 export const FLECK_TEXELS = 512;
@@ -110,24 +110,30 @@ const mixed = (seed: number): number => {
   return ((state ^ (state >>> 15)) >>> 0) / 2 ** 32;
 };
 
-export function flecksOf(): { values: Float32Array; steep: number } {
+export interface Flecks {
+  values: Float32Array;
+  long: number;
+  steep: number;
+}
+
+export function flecksOf(long = FLECK_CELLS): Flecks {
   const size = FLECK_TEXELS;
   const values = new Float32Array(size * size);
   for (const [octave, share] of OCTAVES.entries()) {
     const cells = FLECK_CELLS << octave;
     const span = size / cells;
+    const rows = long << octave;
     const knots = Float32Array.from(
-      { length: cells * cells },
+      { length: cells * rows },
       (_, knot) => 2 * mixed(1 + octave * 0x10000 + knot) - 1,
     );
-    const eased = Float32Array.from({ length: span }, (_, step) => {
-      const part = step / span;
-      return part * part * part * (part * (6 * part - 15) + 10);
-    });
+    const ease = (part: number) => part * part * part * (part * (6 * part - 15) + 10);
+    const eased = Float32Array.from({ length: span }, (_, step) => ease(step / span));
     for (let y = 0; y < size; y++) {
-      const top = Math.floor(y / span) * cells;
-      const under = (top + cells) % (cells * cells);
-      const down = eased[y % span];
+      const row = Math.floor((y * rows) / size);
+      const top = row * cells;
+      const under = ((row + 1) % rows) * cells;
+      const down = ease((y * rows) / size - row);
       for (let left = 0; left < cells; left++) {
         const right = (left + 1) % cells;
         const from = knots[top + left] * (1 - down) + knots[under + left] * down;
@@ -151,20 +157,20 @@ export function flecksOf(): { values: Float32Array; steep: number } {
     const next = at - (at % size) + ((at + 1) % size);
     steep += ((values[next] - values[at]) * cell) ** 2 / values.length;
   }
-  return { values, steep: Math.sqrt(steep) };
+  return { values, long, steep: Math.sqrt(steep) };
 }
 
-export function fleckTexture({ values }: { values: Float32Array }): DataTexture {
+export function fleckTexture({ values, long }: Flecks): DataTexture {
   const size = FLECK_TEXELS;
-  const cell = size / FLECK_CELLS;
   const data = new Uint8Array(4 * size * size);
   const kept = (value: number, room: number) =>
     Math.round(255 * Math.min(1, Math.max(0, value / room + 0.5)));
   const seat = (x: number, y: number) => ((y + size) % size) * size + ((x + size) % size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const across = 0.5 * cell * (values[seat(x + 1, y)] - values[seat(x - 1, y)]);
-      const down = 0.5 * cell * (values[seat(x, y + 1)] - values[seat(x, y - 1)]);
+      const across =
+        ((0.5 * size) / FLECK_CELLS) * (values[seat(x + 1, y)] - values[seat(x - 1, y)]);
+      const down = ((0.5 * size) / long) * (values[seat(x, y + 1)] - values[seat(x, y - 1)]);
       data.set(
         [
           kept(values[seat(x, y)], FLECK_VALUE),
@@ -228,26 +234,32 @@ export function waveMean(): number {
 
 export interface Weave {
   cells: [number, number];
-  steep: number;
+  long: number;
 }
 
-export function weaveOf(ledges: Ledge[], steep: number): Weave {
+export function weaveOf(ledges: Ledge[]): Weave {
   const { at, scale } = ledges[ledges.length - 1];
-  const cell = scale / at;
-  const across = 1 / cell;
-  const around = Math.max(1, Math.round((2 * Math.PI) / (LONG * cell * FLECK_CELLS)));
-  const along = (around * FLECK_CELLS) / (2 * Math.PI);
-  return { cells: [across, along], steep: steep * Math.hypot(across, 0.75 * LIFE * along) };
+  const across = at / scale;
+  const around = Math.max(1, (2 * Math.PI * across) / LONG);
+  const tiles = Math.ceil(around / FLECK_CELLS);
+  const long = Math.max(1, Math.round(around / tiles));
+  return { cells: [across, (tiles * long) / (2 * Math.PI)], long };
+}
+
+export function struckAt(landing: Pick<Landing, "wide">, rim: number, at: number): number {
+  return Math.exp(-0.5 * (Math.max(0, rim - at) / landing.wide) ** 2);
 }
 
 export function boundsOf(
-  { apart, ledges }: Passing,
+  { apart, ledges, landing }: Passing,
   swirls: Swirl[],
 ): { wide: number; high: number } {
   const rim = ledges[ledges.length - 1];
-  const past = swirls.map(
-    ({ tall }, line) => 0.35 * ledges[line].high + 1.2 * tall * ledges[line].at,
-  );
+  const past = swirls.map(({ tall }, line) => {
+    const { at, high } = ledges[line];
+    const raised = raisedBy(landing, struckAt(landing, rim.at - rim.high, at));
+    return raised * (1.35 * high + 1.2 * tall * at) - high;
+  });
   return {
     wide: (rim.at + past[past.length - 1]) / apart,
     high: Math.max(...ledges.map(({ high }, line) => high + past[line])) / apart,

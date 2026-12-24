@@ -279,6 +279,12 @@ const DUST_RIDES = 0.6;
 const HAZE_SHOWN = 5e-5;
 const HAZE_HIDES = 1e-3;
 const BURIED = 0.01;
+const SIGHTED = [
+  [0.9, 0],
+  [-0.9, 0],
+  [0, 0.9],
+  [0, -0.9],
+];
 const SETTLED = 200;
 const SHIFT_SEEN = 0.1;
 const METER_GAP = 50;
@@ -1587,7 +1593,7 @@ export function createSpace(
       gush.place(from, to, stanceOf(from, to, gush.sweep, stance));
       gush.turn(shown);
       const whirl = whirls.find(({ giver }) => giver === gush.giver);
-      whirl?.place(from, to, stance);
+      whirl?.place(from, to, stance, camera.position);
       whirl?.turn(shown);
     }
     for (const husk of [...husks, ...nebulae]) {
@@ -2462,11 +2468,17 @@ export function createSpace(
         return null;
       }
       const place = places[look.body.id];
-      facing.copy(camera.position).sub(place).setLength(look.body.radius).add(place);
-      if (gasThrough(facing) < BURIED) {
-        return "Gas";
-      }
-      return clearFrom(facing) < BURIED ? "Dust" : null;
+      const ball = look.body.radius;
+      const sides = SIGHTED.map(([right, up]) =>
+        new Vector3(right, up, 0)
+          .applyQuaternion(camera.quaternion)
+          .multiplyScalar(ball)
+          .add(place),
+      );
+      facing.copy(camera.position).sub(place).setLength(ball).add(place);
+      const hidden = (clear: (at: Vector3) => number) =>
+        [facing, ...sides].every((at) => clear(at) < BURIED);
+      return hidden(gasThrough) ? "Gas" : hidden(clearFrom) ? "Dust" : null;
     },
     missing: undrawn.filter(([, parts]) => parts.length > 0).map(([kind]) => kind),
     cut(on) {

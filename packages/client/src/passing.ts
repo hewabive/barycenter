@@ -9,7 +9,7 @@ import {
   streamOf,
 } from "@barycenter/nature";
 
-const RADIATION = 5.670374e-8;
+export const RADIATION = 5.670374e-8;
 const BOLTZMANN = 1.380649e-23;
 const DALTON = 1.66053907e-27;
 const LIGHT_SPEED = 299792458;
@@ -26,6 +26,10 @@ const SEEN_DEPTH = 2 / 3;
 export const DUSTY = [1300, 1600];
 export const DUST_SENT = 0.2;
 const LANDS = 0.5;
+const SLIDES = 1;
+const HELD_HEAT = 3;
+export const HEAPING = 1;
+const EVEN_STEPS = 400;
 const CALMED = [6500, 8000];
 const DARKENED = [0.32, 1];
 const ROOTS = 16;
@@ -48,6 +52,7 @@ export interface Station {
   x: number;
   y: number;
   heat: number;
+  kept: number;
   depth: number;
 }
 
@@ -64,6 +69,10 @@ export interface Landing {
   heat: number;
   light: number;
   wide: number;
+  front: number;
+  long: number;
+  raise: number;
+  still: number;
 }
 
 export interface Root {
@@ -174,6 +183,103 @@ function cooledOf(from: number, kept: number, dense: number, wide: number, time:
   return kept + (from - kept) * Math.exp(-pace * time);
 }
 
+export function fallIn(share: number, x: number, y: number, z: number): number {
+  const lead = share / (1 + share);
+  const rest = 1 - lead;
+  const [near, far] = [Math.hypot(x, y, z), Math.hypot(x - 1, y, z)];
+  return -lead / near - rest / far - 0.5 * ((x - rest) ** 2 + y ** 2);
+}
+
+export function blownAt({ front, long }: Pick<Landing, "front" | "long">, bend: number): number {
+  const part = Math.max(0, Math.min(1, 0.25 * (bend / front) + 0.5));
+  const risen = part * part * (3 - 2 * part);
+  const [lap, here] = [bend + 2 * Math.PI, Math.max(bend, 0)];
+  return Math.exp(-lap / long) * (1 - risen) + Math.exp(-here / long) * risen;
+}
+
+export function blownWhole(landing: Pick<Landing, "front" | "long">): number {
+  const step = (2 * Math.PI) / EVEN_STEPS;
+  let sum = 0;
+  for (let at = 0; at < EVEN_STEPS; at++) {
+    sum += step * blownAt(landing, (at + 0.5) * step - Math.PI);
+  }
+  return sum;
+}
+
+export function heapedAt({ front, long }: Pick<Landing, "front" | "long">, bend: number): number {
+  const late = HEAPING / 2;
+  return blownAt({ front: Math.max(front, late), long }, bend - late);
+}
+
+export const raisedBy = ({ raise }: Pick<Landing, "raise">, heaped: number): number =>
+  Math.sqrt(1 + (raise ** 2 - 1) * heaped);
+
+interface Blow {
+  light: number;
+  rate: number;
+  fed: number;
+  wide: number;
+  depth: number;
+}
+
+export function rimStruck(
+  mass: number,
+  rim: Ledge,
+  { light, rate, fed, wide, depth }: Blow,
+): Landing {
+  const { at, high, scale } = rim;
+  const turn = Math.sqrt((GRAVITY * mass) / at ** 3);
+  const sound = turn * scale;
+  const shut = depth / (1 + depth);
+  const column = fed / (3 * Math.PI * STIRRED * sound * scale);
+  const heated = (shut * light) / (rate + column * wide * turn * at);
+  const raise = Math.max(
+    1,
+    Math.min((TALLEST * at) / high, Math.sqrt(1 + heated / (HELD_HEAT * sound ** 2))),
+  );
+  const front = wide / at;
+  const long = front + shut / (6 * STIRRED);
+  const deep = Math.max(wide, high / Math.SQRT2);
+  const face = 2 * high * raise + 2 * Math.sqrt(Math.PI / 2) * deep;
+  const whole = at * blownWhole({ front, long }) * face;
+  return {
+    heat: (light / (RADIATION * whole)) ** 0.25,
+    light,
+    wide: deep,
+    front,
+    long,
+    raise,
+    still: 1,
+  };
+}
+
+export function starStruck(
+  stations: Pick<Station, "x" | "y">[],
+  core: number,
+  { light, level, tall }: { light: number; level: number; tall: number },
+): Landing {
+  const [before, last] = stations.slice(-2);
+  const [east, north] = [last.x - before.x, last.y - before.y];
+  const down = (east * (last.x - 1) + north * last.y) / Math.hypot(last.x - 1, last.y);
+  const still = Math.max(0.01, Math.min(1, (down / Math.hypot(east, north)) ** 2));
+  const front = level / Math.sqrt(still) / core;
+  const flat = 2 * Math.PI * front * core * tall;
+  return {
+    heat: ((still * light) / (RADIATION * flat)) ** 0.25,
+    light,
+    wide: tall,
+    front,
+    long: SLIDES,
+    raise: 1,
+    still,
+  };
+}
+
+export const rimLamp = ({ at, high, heat }: Ledge): { radius: number; heat: number } => ({
+  radius: Math.sqrt((4 * at * high) / Math.PI),
+  heat,
+});
+
 const [TIDAL, TIDAL_POWER] = TRUNCATED;
 
 export const rimOf = (share: number): number =>
@@ -201,15 +307,13 @@ export function passingOf(giver: Body, taker: Body): Passing | null {
   const pull = lead / tip ** 3 + rest / (1 - tip) ** 3;
   const sound = soundOf(give.heat) / (turn * apart);
   const [level, tall] = [sound / Math.sqrt(pull - 1), sound / Math.sqrt(pull)];
-  const energy = (x: number, y: number) =>
-    -lead / Math.hypot(x, y) - rest / Math.hypot(x - 1, y) - 0.5 * ((x - rest) ** 2 + y ** 2);
-  const start = energy(tip, 0);
+  const start = fallIn(share, tip, 0, 0);
   const core = take.radius / apart;
   const hits = strikes(share, core);
   const stop = hits ? core : rimOf(share);
   const path = streamOf(share, stop);
   const speeds = path.map(({ x, y }) =>
-    Math.hypot(sound, Math.sqrt(Math.max(0, 2 * (start - energy(x, y))))),
+    Math.hypot(sound, Math.sqrt(Math.max(0, 2 * (start - fallIn(share, x, y, 0))))),
   );
   const area = 2 * Math.PI * level * tall * apart ** 2;
   const bulk = give.radius / apart;
@@ -220,40 +324,48 @@ export function passingOf(giver: Body, taker: Body): Passing | null {
     give.heat *
     Math.min(1, pullIn(share, { x, y: 0, z: wide }) / side) ** (dimmedBy(give.heat) / 4);
   const left = faceAt(tip - level, 0);
+  const fed = taking?.rate ?? going.rate;
+  const reach = stop * apart;
+  const ledges = hits
+    ? []
+    : whirlOf(take, fed, reach, RADIATION * give.heat ** 4 * (give.radius / apart) ** 2);
+  const rim = ledges[ledges.length - 1];
+  const other = hits ? take : rimLamp(rim);
   const stations: Station[] = [];
   for (const [at, { x, y }] of path.entries()) {
     const near = dimmed(Math.hypot(x, y), bulk);
-    const far = dimmed(Math.hypot(x - 1, y), core);
-    const kept = (near * give.heat ** 4 + far * take.heat ** 4) ** 0.25;
+    const far = dimmed(Math.hypot(x - 1, y), other.radius / apart);
+    const kept = (near * give.heat ** 4 + far * other.heat ** 4) ** 0.25;
     const dense = going.rate / (area * speeds[at] * turn * apart);
     const before = stations[at - 1];
     const gone = before === undefined ? 0 : Math.hypot(x - before.x, y - before.y) / speeds[at];
     const heat = cooledOf(before?.heat ?? left, kept, dense, level * apart, gone / turn);
     const depth = dense * opacityOf(heat, dense) * Math.sqrt(2 * Math.PI) * apart;
-    stations.push({ x, y, heat, depth });
+    stations.push({ x, y, heat, kept, depth });
   }
   const roots = Array.from({ length: ROOTS }, (_, step) => {
     const x = tip - Math.min(ROOTED * level, tip / 2) * (1 - step / ROOTS);
     let [wide, over] = [0, tip];
     for (let halving = 0; halving < HALVINGS; halving++) {
       const middle = 0.5 * (wide + over);
-      const inside = energy(x, 0) + lead / x - lead / Math.hypot(x, middle);
-      const here = inside + rest / (1 - x) - rest / Math.hypot(1 - x, middle);
-      [wide, over] = here < start ? [middle, over] : [wide, middle];
+      [wide, over] = fallIn(share, x, 0, middle) < start ? [middle, over] : [wide, middle];
     }
     return { x, wide, heat: Math.max(left, faceAt(x, wide)) };
   });
-  const fed = taking?.rate ?? going.rate;
+  const last = stations[stations.length - 1];
   const speed = speeds[speeds.length - 1] * turn * apart;
-  const reach = stop * apart;
-  const ledges = hits
-    ? []
-    : whirlOf(take, fed, reach, RADIATION * give.heat ** 4 * (give.radius / apart) ** 2);
-  const landed = hits
+  const light = hits
     ? 0.5 * going.rate * speed ** 2
     : (LANDS * (GRAVITY * take.mass * going.rate)) / reach;
-  const brim = ledges[ledges.length - 1]?.high ?? 0;
-  const wide = Math.max(Math.sqrt(level * tall) * apart, brim / Math.SQRT2);
+  const landing = hits
+    ? starStruck(stations, core * apart, { light, level: level * apart, tall: tall * apart })
+    : rimStruck(take.mass, rim, {
+        light,
+        rate: going.rate,
+        fed,
+        wide: level * apart,
+        depth: last.depth * level,
+      });
   return {
     apart,
     rate: going.rate,
@@ -263,11 +375,7 @@ export function passingOf(giver: Body, taker: Body): Passing | null {
     tall,
     roots,
     ledges,
-    landing: {
-      heat: (landed / (RADIATION * 2 * Math.PI * wide ** 2)) ** 0.25,
-      light: landed,
-      wide: wide / apart,
-    },
+    landing,
     hits,
   };
 }

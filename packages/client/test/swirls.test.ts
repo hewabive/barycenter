@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Body, GRAVITY, SUN_MASS, SUN_RADIUS, YEAR } from "@barycenter/nature";
 import { whirlOf } from "../src/passing.ts";
-import { flecksOf, pastOf, RING_ROOM, stirOf, swirlsOf } from "../src/swirls.ts";
+import { flecksOf, pastOf, RING_ROOM, stirOf, swirlsOf, weaveOf } from "../src/swirls.ts";
 
 const gainer = { mass: 13 * SUN_MASS, radius: 6 * SUN_RADIUS, heat: 30000 };
 const ledges = whirlOf(gainer, (2.1e-5 * SUN_MASS) / YEAR, 30 * SUN_RADIUS, 0);
@@ -48,6 +48,19 @@ test("the streaks of a disk have no mean and a spread of one", () => {
   const spread = values.reduce((sum, value) => sum + value * value, 0) / values.length;
   assert.ok(Math.abs(mean) < 1e-3 && Math.abs(spread - 1) < 1e-3, `${mean}, ${spread}`);
   assert.ok(steep > 1 && steep < 5, `${steep} a cell`);
+});
+
+test("streaks are five scale heights long in thick and thin disks and close round them", () => {
+  for (const scale of [0.02, 0.03, 0.08, 0.11, 0.155]) {
+    const { cells, long } = weaveOf([{ ...ledges[0], at: 1, scale }]);
+    const tiles = (2 * Math.PI * cells[1]) / long;
+    assert.ok(Math.abs(tiles - Math.round(tiles)) < 1e-9 && long <= 16, `${tiles} of ${long}`);
+    const heights = 1 / (cells[1] * scale);
+    assert.ok(Math.abs(heights - 5) < 0.4, `${heights} at ${scale}`);
+  }
+  const { values } = flecksOf(12);
+  const spread = values.reduce((sum, value) => sum + value * value, 0) / values.length;
+  assert.ok(Math.abs(spread - 1) < 1e-3, `${spread}`);
 });
 
 test("streaks fade where they turn faster than frames follow, and stay while time stands", () => {
