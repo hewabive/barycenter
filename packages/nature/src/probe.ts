@@ -42,6 +42,7 @@ export interface Probe {
   light?: number;
   lent?: number;
   dimmed?: Dimmed;
+  ended?: number;
   earths: number;
   water?: number;
   kept?: number;
@@ -94,6 +95,7 @@ function shining(
   luck: number | undefined,
   clear: number,
   dimmed: Dimmed | undefined,
+  ended: number,
 ): (time: number) => Shine {
   const known = new Map<number, Shine>();
   return (time) => {
@@ -102,13 +104,14 @@ function shining(
       return kept;
     }
     const lived = lifeOf(mass, time);
-    const share =
-      dimmed !== undefined && time >= dimmed.from && time < dimmed.to ? dimmed.share : 1;
+    const gone = time >= ended;
+    const dim = dimmed !== undefined && time >= dimmed.from && time < dimmed.to;
+    const share = gone ? 0 : dim ? dimmed.share : 1;
     const life = { ...lived, glow: share * lived.glow };
     const heat = starHeat(life.glow, life.radius);
     const made: Shine = {
       glow: life.glow,
-      mass: life.mass,
+      mass: gone ? 0 : life.mass,
       heat,
       hue: heat,
       hard: hardOf(mass, time, life.glow, luck, null, 0, undefined, time < clear),
@@ -147,8 +150,8 @@ function sitedOf(probe: Probe) {
   const told = probe.turn ?? DAY;
   const turn = tied ? null : typeof told === "number" ? () => told : told;
   const clear = probe.clear ?? CLEAR_AGE * Real.pow(mass / SUN_MASS, -0.5);
-  const { dimmed } = probe;
-  const shine = shining(mass, probe.luck, clear, dimmed);
+  const { dimmed, ended = Number.POSITIVE_INFINITY } = probe;
+  const shine = shining(mass, probe.luck, clear, dimmed, ended);
   const { glow } = shine(probe.age);
   const star = { ...kindled(mass, probe.age, createRandom(probe.seed ?? STAR_SEED)), glow };
   const orbit =
@@ -172,7 +175,7 @@ function sitedOf(probe: Probe) {
     ...(dimmed === undefined ? [] : [dimmed.from, dimmed.to]),
   ];
   const record = recordOf(shine, marks, {
-    distance: () => distance,
+    distance: (time) => (time < ended ? distance : Number.POSITIVE_INFINITY),
     stretch: () => stretch,
     year: () => year,
     month: null,
@@ -180,7 +183,10 @@ function sitedOf(probe: Probe) {
     lean: () => lean,
     lock: tied ? () => 1 : null,
     kept: false,
-    beacons: lent > 0 ? [{ glow: () => 4 * Math.PI * lent, far: () => 1, slant: 0 }] : [],
+    beacons:
+      lent > 0
+        ? [{ glow: () => 4 * Math.PI * lent, far: (time) => (time < ended ? 1 : 0), slant: 0 }]
+        : [],
     swing: null,
   });
   const site: Site = {

@@ -583,20 +583,28 @@ function strewnTo(age: number): number[] {
   return times;
 }
 
-export function strewnOver(pulls: Pull[], age: number, trim: (value: number) => number): Pull[] {
+export function strewnOver(
+  pulls: Pull[],
+  age: number,
+  trim: (value: number) => number,
+  turned: number[] = [],
+): Pull[] {
   const pullAt = pullingOf(pulls);
   const kept = new Set(pulls.map(({ since }) => since));
   const added: Pull[] = [];
-  for (const end of strewnTo(age)) {
+  for (const end of [...strewnTo(age), ...turned].sort((left, right) => left - right)) {
     const since = trim(end);
     const then = kept.has(since) ? null : pullAt(since);
     if (then !== null) {
-      const { orbit, around, heat, stretch, rounding } = then;
+      const { orbit, around, heat, rest = 0, most, stretch, rounding } = then;
+      kept.add(since);
       added.push({
         since,
         orbit: trim(orbit),
         around: trim(around),
         heat: trim(heat),
+        ...(rest > 0 ? { rest: trim(rest) } : {}),
+        ...(most === undefined ? {} : { most: trim(most) }),
         ...(stretch === undefined ? {} : { stretch: trim(stretch) }),
         ...(rounding === undefined ? {} : { rounding }),
       });
@@ -651,11 +659,10 @@ function groundParts(from: number, to: number): number {
 }
 
 function turnsOf({ pulls, grounds = [] }: Physics): number[] {
-  if (pulls !== undefined) {
-    return [];
-  }
-  return grounds.flatMap(({ since, airless = 0 }, at) => {
-    const next = grounds[at + 1] ?? { since, airless };
+  const rows: Lit[] = pulls ?? grounds;
+  let last: number | null = null;
+  return rows.flatMap(({ since, airless = 0 }, at) => {
+    const next = rows[at + 1] ?? { since, airless };
     const { airless: ahead = airless } = next;
     const span = next.since - since;
     const parts = Math.min(
@@ -663,7 +670,12 @@ function turnsOf({ pulls, grounds = [] }: Physics): number[] {
       next.since > 0 ? span / (GROUND_SHORTEST * next.since) : 0,
     );
     const steps = Math.max(1, Math.ceil(parts));
-    return Array.from({ length: steps }, (_, step) => since + (span * step) / steps);
+    const stops = Array.from({ length: steps }, (_, step) => since + (span * step) / steps);
+    const kept = pulls === undefined || last === null || groundParts(last, airless) > 1;
+    if (kept || steps > 1) {
+      last = airless + ((ahead - airless) * (steps - 1)) / steps;
+    }
+    return kept ? stops : stops.slice(1);
   });
 }
 
@@ -2068,8 +2080,7 @@ export function calmOf(
     if (time >= age || pull?.airless === undefined) {
       return steady;
     }
-    const next = physics.pulls === undefined ? pulls[at + 1] : undefined;
-    const { airless = 0, night, held = 0, steamed } = litBetween(pull, next, time);
+    const { airless = 0, night, held = 0, steamed } = litBetween(pull, pulls[at + 1], time);
     const open = openIn(pull);
     const then = { ...steady, water: open, held };
     if (steamed !== undefined && open > 0) {

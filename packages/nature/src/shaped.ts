@@ -242,6 +242,7 @@ import {
   type Biota,
   GASES,
   type Limb,
+  type Lit,
   type Living,
   type Physics,
   type Rain,
@@ -3492,7 +3493,8 @@ export function shaped(
     }
   };
   warmable(made, formed);
-  const facedAt = (time: number) => {
+  const facedAt = (when: number) => {
+    const time = record.shine(when).mass > 0 ? when : Math.min(when, site.star.age);
     const node = past?.nodes.findLast((node) => node.time <= time) ?? past?.nodes[0];
     const light = starlightAt(record, time);
     const water = node?.water ?? formed.ice * formed.mass;
@@ -3521,8 +3523,19 @@ export function shaped(
   if (marched !== null) {
     return known(formed);
   }
+  const { age } = site.star;
   if (site.pulls !== undefined) {
-    const pulls = strewnOver(site.pulls, site.star.age, trim);
+    const lightAt = (time: number): Omit<Lit, "since"> => {
+      const { airless, night } = facedAt(time);
+      return night === undefined ? { airless } : { airless, night };
+    };
+    const turns = fluid ? [] : litThrough(age, lightAt, record.marks);
+    const pulls = strewnOver(
+      site.pulls,
+      age,
+      trim,
+      turns.map(({ since }) => since),
+    );
     return known({
       ...formed,
       pulls: pulls.map((pull) => ({ ...pull, ...facedAt(pull.since) })),
@@ -3531,7 +3544,6 @@ export function shaped(
   if (formed.air > 0 || fluid) {
     return known(formed);
   }
-  const { age } = site.star;
   const nodes = (past?.nodes ?? []).map(({ time }) => time).filter((time) => time < age);
   const grounds = litThrough(age, facedAt, [...record.marks, ...nodes]);
   return known({ ...formed, grounds });

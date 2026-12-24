@@ -14,6 +14,7 @@ import {
   platesOf,
   riseOf,
   SULFUR_EARTH,
+  strewnOver,
   sulfurOf,
   walkedDamping,
   warmthOf,
@@ -451,11 +452,18 @@ const CLIMB = [
   [9.338, 243],
   [20, 243],
 ];
-const climbedTo = (time: number) => {
-  const at = CLIMB.findIndex(([when]) => when * GIGAYEAR > time);
-  const [[from, low], [to, high]] = [CLIMB[at - 1], CLIMB[at]];
+const DEATH = [
+  [0, 100],
+  [8.5, 100],
+  [8.52, 20],
+  [20, 16],
+];
+const groundIn = (life: number[][]) => (time: number) => {
+  const at = life.findIndex(([when]) => when * GIGAYEAR > time);
+  const [[from, low], [to, high]] = [life[at - 1], life[at]];
   return low * (high / low) ** ((time / GIGAYEAR - from) / (to - from));
 };
+const climbedTo = groundIn(CLIMB);
 const facing = (time: number) => ({ airless: climbedTo(time) });
 
 const WALK_APART = 0.02;
@@ -531,6 +539,86 @@ test("a body without air is told the ground of each time its star gave it, and o
     );
   }
   assert.equal(probeOf({ suns: 1, earths: 1, age: AGE }).grounds, undefined);
+  const pulls = [{ since: 0, orbit: 1.0704e9, around: JUPITER_MASS, heat: 0 }];
+  const moon = probeOf({ ...world, age: 8.8 * GIGAYEAR, pulls });
+  const at = moon.pulls?.findIndex(({ since }) => since > 8.8 * GIGAYEAR) ?? 0;
+  for (const row of moon.pulls?.slice(at - 1, at + 1) ?? []) {
+    assert.ok(
+      between((row.airless ?? 0) / late.heat, 1 / 1.05, 1.05),
+      `${row.airless} told of a moon at ${row.since / GIGAYEAR}, where it had ${late.heat}`,
+    );
+  }
+  assert.equal(moon.grounds, undefined);
+});
+
+test("a body without air, read just before its star falls into another, has the ground of that time and none of a star that is gone", () => {
+  const age = 8.8 * GIGAYEAR;
+  const world = { suns: 1.06, orbit: 11, lent: 5, earths: 0.0876, water: 0, beyond: true, age };
+  const pulls = [{ since: 0, orbit: 1.0704e9, around: JUPITER_MASS, heat: 0 }];
+  for (const held of [{ pulls }, {}]) {
+    const [lit, last] = [{}, { ended: 1.0001 * age }].map((star) =>
+      probeOf({ ...world, ...held, ...star }),
+    );
+    const rows = last.pulls ?? last.grounds ?? [];
+    assert.ok(rows.every(({ airless = 0 }) => airless > 0));
+    const { airless = 0 } = rows.at(-1) ?? {};
+    assert.ok(between(airless / last.heat, 1 / 1.05, 1.05), `${airless} for ${last.heat}`);
+    const [flow, dimmer] = [lit, last].map((body) => warmthOf(body, jupiter)?.flow ?? Number.NaN);
+    assert.ok(between(dimmer / flow, 0.99, 1.01), `${dimmer} where the star shines on ${flow}`);
+  }
+});
+
+test("the ice of a held moon stands on the ground its star gave it then, and on none its star has yet to give it", () => {
+  for (const [life, times] of [
+    [CLIMB, [8.4, 9.2, 9.3, 9.338]],
+    [DEATH, [8.4, 9.2]],
+  ] as const) {
+    const groundAt = groundIn(life);
+    const facedAt = (since: number) => ({ since, airless: groundAt(since) });
+    for (const [name, moon] of Object.entries({ europa, ganymede, callisto })) {
+      const { orbit, stretch } = moon;
+      const pull = { since: 0, orbit, around: jupiter.mass, heat: 0, stretch };
+      for (const when of times) {
+        const age = when * GIGAYEAR;
+        const turns = litThrough(age, facedAt).map(({ since }) => since);
+        const evenly = Array.from({ length: 2000 }, (_, at) => (at / 2000) * age);
+        const [long, short] = [
+          { detail: 1, pulls: strewnOver([pull], age, trim, turns) },
+          { detail: 4, pulls: evenly.map((since) => ({ ...pull, since })) },
+        ].map(({ detail, pulls }) => {
+          const told = pulls.map((row) => ({ ...row, ...facedAt(row.since) }));
+          const then = { ...moon, age, heat: groundAt(age), detail, pulls: told };
+          return warmthOf(then, jupiter)?.sea?.roof ?? null;
+        });
+        const told = `${name} at ${when}: ${long}, in short steps ${short}`;
+        assert.equal(long === null, short === null, told);
+        assert.ok(long === null || short === null || between(long / short, 0.97, 1.03), told);
+      }
+    }
+  }
+});
+
+test("rows laid into a table of pulls keep the pull they lie in, with the damping of the moons it is in step with", () => {
+  const rows = [0, 1, 2].map((share) => ({
+    since: share * GIGAYEAR,
+    orbit: 1e9 * (1 + share),
+    around: jupiter.mass,
+    heat: 1e12 * (2 - share),
+    rest: 1e18 * (1 + share),
+    most: 0.01 * (1 + share),
+  }));
+  const strewn = strewnOver(rows, 2 * GIGAYEAR, trim, [1.5 * GIGAYEAR, 1.5 * GIGAYEAR]);
+  const laid = strewn.filter(({ since }) => since === 1.5 * GIGAYEAR);
+  assert.deepEqual(laid, [
+    {
+      since: 1.5 * GIGAYEAR,
+      orbit: 2.5e9,
+      around: trim(jupiter.mass),
+      heat: 5e11,
+      rest: 2.5e18,
+      most: 0.025,
+    },
+  ]);
 });
 
 test("the damping the path of a caught moon is laid with is that of the moon walked along it, whatever detail is asked", () => {

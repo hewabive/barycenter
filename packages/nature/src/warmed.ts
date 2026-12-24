@@ -26,6 +26,17 @@ export function rounded(
   });
 }
 
+function layInto(laid: Pull[], fresh: Pull[]): boolean {
+  let found = 0;
+  for (const { since, most, heat } of laid) {
+    const next = fresh[found];
+    if (since === next?.since && most === next.most && heat === next.heat) {
+      found += 1;
+    }
+  }
+  return found === fresh.length;
+}
+
 function heldAs(
   physics: Physics,
   host: Physics | null,
@@ -36,17 +47,8 @@ function heldAs(
   if (host === null || starborn(host) || starborn(physics) || physics.lock === undefined) {
     return physics;
   }
-  const pulls =
-    fresh !== undefined &&
-    physics.pulls?.length === fresh.length &&
-    physics.pulls.every(
-      (pull, at) =>
-        pull.since === fresh[at].since &&
-        pull.most === fresh[at].most &&
-        pull.heat === fresh[at].heat,
-    )
-      ? physics.pulls
-      : fresh;
+  const own = physics.pulls;
+  const pulls = fresh !== undefined && own !== undefined && layInto(own, fresh) ? own : fresh;
   const laid = physics.laid ?? physics.stretch;
   if (pulls !== undefined && !wrapped(physics)) {
     const tidal = { ...physics, laid: trim(laid), pulls };
