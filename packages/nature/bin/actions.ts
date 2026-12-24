@@ -20,6 +20,7 @@ import { IS_CARRIED, NOT_CARRIED, SNAPSHOT_ON, TRIED } from "./carried.ts";
 import { type Cut, unevenLines } from "./even.ts";
 import { type GateFound, goldenText } from "./golden.ts";
 import {
+  BODIES,
   COSTS_PATH,
   carriedBy,
   costsAfter,
@@ -47,6 +48,7 @@ import {
   EXAMPLES_PATH,
   GOLDEN_PATH,
   gateStanding,
+  NOT_WHOLE,
   type Passed,
   ROOT,
   recorded,
@@ -152,6 +154,7 @@ const { values } = parseArgs({
     stale: { type: "boolean", default: false },
     write: { type: "boolean", default: false },
     accept: { type: "string" },
+    bodies: { type: "boolean", default: false },
     whole: { type: "boolean", default: false },
     out: { type: "string" },
   },
@@ -396,12 +399,12 @@ function slowLineOf(jobs: string, names: string[]): string {
   return `systems over ${SLOW_SECONDS} s: ${slow.length === 0 ? "none" : slow.join("; ")}`;
 }
 
-function gateFoundOf(jobs: string): GateFound | null {
-  const path = join(jobs, "gate", "found.json");
+function gateFoundOf(jobs: string, name: string): GateFound | null {
+  const path = join(jobs, name, "found.json");
   return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as GateFound) : null;
 }
 
-function gateLines(jobs: string, found: GateFound | null): string[] {
+function gateLines(jobs: string, name: string, found: GateFound | null): string[] {
   if (found !== null) {
     const moves = found.judged.reduce((sum, { moves }) => sum + moves.length, 0);
     const out = found.judged.reduce((sum, { out }) => sum + out, 0);
@@ -410,13 +413,13 @@ function gateLines(jobs: string, found: GateFound | null): string[] {
       ...found.printed.filter((line) => GATE_LINE.test(line)),
     ];
   }
-  const path = join(jobs, "gate", "log.txt");
+  const path = join(jobs, name, "log.txt");
   if (!existsSync(path)) {
     return [];
   }
   const groups = [...readFileSync(path, "utf8").matchAll(GATE_GROUP)];
   if (groups.length === 0) {
-    return ["gate: no rows read; see gate/log.txt"];
+    return [`gate: no rows read; see ${name}/log.txt`];
   }
   const moves = groups.reduce((sum, found) => sum + Number(found[2]), 0);
   const out = groups.reduce((sum, found) => sum + Number(found[3]), 0);
@@ -719,7 +722,10 @@ function spentOf(results: (Result | null)[], jobs: string, groups: Cut[]): Map<s
   );
 }
 
-const kinds: Kind[] = kindsOf(values.only).filter(
+if (values.bodies && (values.only.trim() !== "gate" || values.accept !== undefined)) {
+  throw new Error("Use --bodies with --only gate, and with no --accept.");
+}
+const kinds: Kind[] = kindsOf(values.bodies ? BODIES : values.only).filter(
   (kind) => kind !== "examples" || !values.stale || examplesStale(),
 );
 const only = values.only.trim() === "" ? "" : kinds.join(", ");
@@ -908,7 +914,8 @@ try {
       writeFileSync(join(ROOT, path), text);
     }
   }
-  const found = kinds.includes("gate") ? gateFoundOf(jobs) : null;
+  const gated = kinds.includes(BODIES) ? BODIES : "gate";
+  const found = kinds.includes(gated) ? gateFoundOf(jobs, gated) : null;
   const gateResult = resultOf(jobs, GATE.name);
   const gateKey = expected.get(GATE.name) ?? "";
   const accepted =
@@ -988,7 +995,8 @@ try {
     ...planLines(planned),
     ...leftLines,
     "",
-    ...gateLines(jobs, found),
+    ...gateLines(jobs, gated, found),
+    ...(kinds.includes(BODIES) ? [NOT_WHOLE] : []),
     ...(accepted?.told ?? []),
     ...madeLines,
     ...carriedLines(jobs, results),

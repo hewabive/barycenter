@@ -40,7 +40,7 @@ import {
   shareOf,
   voided,
 } from "./machine.ts";
-import { lastTimedOf, recorded, recordLine, type Timing } from "./records.ts";
+import { lastTimedOf, NOT_WHOLE, recorded, recordLine, type Timing } from "./records.ts";
 
 type Group = Bodied | "hash" | "time";
 
@@ -69,6 +69,7 @@ const { values } = parseArgs({
   options: {
     group: { type: "string" },
     accept: { type: "boolean", default: false },
+    bodies: { type: "boolean", default: false },
     list: { type: "boolean", default: false },
     jobs: { type: "string", default: String(JOBS) },
     part: { type: "string" },
@@ -99,17 +100,26 @@ if (values.rise !== undefined && (!values.steps || values.rise.trim() === "")) {
   throw new Error("Use --rise with --steps and a cause.");
 }
 
+if (
+  values.bodies &&
+  [values.group, values.part, values.detail, values.sheet, values.steps, values.accept].some(
+    (value) => value !== undefined && value !== false,
+  )
+) {
+  throw new Error("Use --bodies with none but --list, --found <file> and --jobs.");
+}
+
 const jobs = Number(values.jobs);
 const detail = Number(values.detail ?? 1);
 const finer = values.detail !== undefined && values.part === undefined;
-const groups = finer ? BODIED : GROUPS;
+const groups = finer || values.bodies ? BODIED : GROUPS;
 const chosen = groups.filter((group) => values.group === undefined || values.group === group);
 const askedWell = chosen.length > 0 && jobs >= 1 && jobs <= JOBS_MOST;
 const foundWell = values.found === undefined || (values.group === undefined && !finer);
 if (!askedWell || !foundWell || (finer && (values.accept || !DETAILS.includes(detail)))) {
   throw new Error(
     `Use --group ${GROUPS.join("|")} --jobs 1..${JOBS_MOST} [--list] [--accept], each optional, ` +
-      "or --found <file> with no --group, or --steps [--accept] [--rise <cause>], " +
+      "or --found <file> with no --group, or --bodies, or --steps [--accept] [--rise <cause>], " +
       `or --detail ${DETAILS.join("|")} with --group ${BODIED.join("|")} and --jobs.`,
   );
 }
@@ -409,7 +419,7 @@ async function judgeSteps(): Promise<void> {
 async function judge(): Promise<void> {
   const start = performance.now();
   const moment = momentNow();
-  const whole = values.group === undefined;
+  const whole = values.group === undefined && !values.bodies;
   const key = whole ? gateKeyNow() : "";
   const rest = whole && values.accept ? gateRestNow() : "";
   const longestFirst = [
@@ -467,6 +477,9 @@ async function judge(): Promise<void> {
   }
   const groups = groupSecondsOf(chosen, hashParts);
   timesTold(groups, share, whole);
+  if (values.bodies) {
+    print(NOT_WHOLE);
+  }
   if (values.found !== undefined) {
     const seconds = (performance.now() - start) / 1000;
     const found: GateFound = { groups: GROUPS, judged, apart, printed: [...printed], seconds };

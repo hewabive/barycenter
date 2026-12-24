@@ -47,6 +47,9 @@ const GATE_TIMED = /^time: [\d.]+ s for \d+ systems$/m;
 const GATE_STEPPED = /^steps: \d+ rows at details 1 and \d+, \d+ apart, 0 gaps beyond those held$/m;
 const GATE_ACCEPTED = /^accepted: \d+ moves$/m;
 const ACTIONS = / of GitHub Actions$/;
+export const DIGESTS = "hash";
+export const NOT_WHOLE =
+  "not the whole gate: its digests were left out, so it cannot tell that no digit moved; it leaves no record, and pnpm verify still asks for the whole gate";
 export const GOLDEN_PATH = "packages/nature/gate/golden.json";
 export const EXAMPLES_PATH = "packages/nature/test/examples.json";
 
@@ -62,18 +65,18 @@ export function commitNow(): string {
   return said(["rev-parse", "HEAD"]).trim();
 }
 
-function fileOf(kind: string, key: string, ending: "json" | "log"): string {
-  return join(RECORDS, `${kind}-${key}.${ending}`);
+function fileOf(folder: string, kind: string, key: string, ending: "json" | "log"): string {
+  return join(folder, `${kind}-${key}.${ending}`);
 }
 
-function pruned(kind: string): void {
-  const kept = readdirSync(RECORDS)
+function pruned(folder: string, kind: string): void {
+  const kept = readdirSync(folder)
     .filter((name) => name.startsWith(`${kind}-`) && name.endsWith(".json"))
-    .map((name) => ({ name, time: statSync(join(RECORDS, name)).mtimeMs }))
+    .map((name) => ({ name, time: statSync(join(folder, name)).mtimeMs }))
     .sort((one, two) => two.time - one.time);
   for (const { name } of kept.slice(KEPT)) {
-    rmSync(join(RECORDS, name), { force: true });
-    rmSync(join(RECORDS, name.replace(/\.json$/, ".log")), { force: true });
+    rmSync(join(folder, name), { force: true });
+    rmSync(join(folder, name.replace(/\.json$/, ".log")), { force: true });
   }
 }
 
@@ -85,10 +88,11 @@ export function recorded(
   log: string,
   commit: string = commitNow(),
   timing: Timing = {},
+  folder: string = RECORDS,
 ): void {
-  mkdirSync(RECORDS, { recursive: true });
+  mkdirSync(folder, { recursive: true });
   const ended = `${command}: exit 0 after ${seconds.toFixed(0)} s`;
-  writeFileSync(fileOf(kind, key, "log"), `${log.trimEnd()}\n${ended}\n`);
+  writeFileSync(fileOf(folder, kind, key, "log"), `${log.trimEnd()}\n${ended}\n`);
   const passed: Passed = {
     kind,
     key,
@@ -98,12 +102,12 @@ export function recorded(
     seconds,
     ...timing,
   };
-  writeFileSync(fileOf(kind, key, "json"), `${JSON.stringify(passed, null, 2)}\n`);
-  pruned(kind);
+  writeFileSync(fileOf(folder, kind, key, "json"), `${JSON.stringify(passed, null, 2)}\n`);
+  pruned(folder, kind);
 }
 
-export function keptOf(kind: string, key: string): Kept | null {
-  const [json, log] = [fileOf(kind, key, "json"), fileOf(kind, key, "log")];
+export function keptOf(kind: string, key: string, folder: string = RECORDS): Kept | null {
+  const [json, log] = [fileOf(folder, kind, key, "json"), fileOf(folder, kind, key, "log")];
   if (!existsSync(json) || !existsSync(log)) {
     return null;
   }
@@ -138,8 +142,13 @@ function reusedLine({ passed }: Kept): string {
   return `reused: ${passed.command} passed on its key ${passed.key.slice(0, 8)} at ${dated(passed.at)} UTC, ${passed.seconds.toFixed(0)} s`;
 }
 
-function standingOf(kind: string, key: string, held: (log: string) => boolean): Standing {
-  const kept = keptOf(kind, key);
+function standingOf(
+  kind: string,
+  key: string,
+  held: (log: string) => boolean,
+  folder: string = RECORDS,
+): Standing {
+  const kept = keptOf(kind, key, folder);
   if (kept === null) {
     return { kept: null, line: `runs: its key ${key.slice(0, 8)} has no passing record` };
   }
@@ -162,19 +171,21 @@ export function checkStanding(name: string, key: string, passes: string[]): Stan
 export function gateHeld(log: string): boolean {
   const groups = log.split("\n").flatMap((line) => {
     const found = GATE_GROUP.exec(line);
-    return found === null ? [] : [{ moves: Number(found[2]), out: Number(found[3]) }];
+    return found === null
+      ? []
+      : [{ name: found[1], moves: Number(found[2]), out: Number(found[3]) }];
   });
   const accepted = GATE_ACCEPTED.test(log);
   return (
-    groups.length > 0 &&
+    groups.some(({ name }) => name === DIGESTS) &&
     GATE_TIMED.test(log) &&
     GATE_STEPPED.test(log) &&
     groups.every(({ moves, out }) => out === 0 && (moves === 0 || accepted))
   );
 }
 
-export function gateStanding(key: string): Standing {
-  return standingOf("gate", key, gateHeld);
+export function gateStanding(key: string, folder: string = RECORDS): Standing {
+  return standingOf("gate", key, gateHeld, folder);
 }
 
 export function fromActions({ command }: Passed): boolean {

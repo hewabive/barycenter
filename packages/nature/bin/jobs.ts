@@ -18,7 +18,8 @@ import { type Ran, ran, ranLine } from "./spawned.ts";
 import { type Lane, laneComposedRan, laneRan, laneShareRan, lanesFound } from "./sweeps.ts";
 import { type CheckUnit, checkUnitsNow, gateRan } from "./units.ts";
 
-export const KINDS = ["check", "sweeps", "gate", "census", "forming", "examples"] as const;
+export const BODIES = "gate-bodies";
+export const KINDS = ["check", "sweeps", "gate", BODIES, "census", "forming", "examples"] as const;
 
 export type Kind = (typeof KINDS)[number];
 
@@ -394,17 +395,20 @@ function sweepUnits(costs: Costs): Unit[] {
   });
 }
 
-function gateUnit(costs: Costs): Unit {
+function gateUnit(costs: Costs, kind: "gate" | typeof BODIES): Unit {
+  const args = kind === BODIES ? ["--bodies"] : [];
   return {
-    name: GATE.name,
-    kind: "gate",
-    reads: GATE.filesOf(treeNow()).includes(EXAMPLES_PATH),
+    name: kind,
+    kind,
+    get reads() {
+      return GATE.filesOf(treeNow()).includes(EXAMPLES_PATH);
+    },
     shared: false,
-    seconds: costOf(costs, GATE.name, SHARE_SECONDS),
+    seconds: costOf(costs, kind, SHARE_SECONDS),
     sheets: [],
     keyed: GATE,
     tasks: ({ out }, keyed) => [
-      gateRan(keyed ?? keyedOf(GATE, treeNow()), ["--found", join(out, "found.json")]),
+      gateRan(keyed ?? keyedOf(GATE, treeNow()), [...args, "--found", join(out, "found.json")]),
     ],
   };
 }
@@ -476,7 +480,8 @@ function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[]
   return [
     ...(kinds.includes("check") ? checkUnits(costs).filter(({ name }) => !left.has(name)) : []),
     ...(kinds.includes("sweeps") && !left.has("sweeps") ? sweepUnits(costs) : []),
-    ...(kinds.includes("gate") && !left.has(GATE.name) ? [gateUnit(costs)] : []),
+    ...(kinds.includes("gate") && !left.has(GATE.name) ? [gateUnit(costs, "gate")] : []),
+    ...(kinds.includes(BODIES) ? [gateUnit(costs, BODIES)] : []),
     ...SHEETS.filter(({ name, kind }) => kinds.includes(kind) && !left.has(name)).flatMap((sheet) =>
       sheetUnits(sheet, costs),
     ),
@@ -565,7 +570,7 @@ export function planOf(
   const carrying = carryJobs(tried, costs);
   const parts = carrying.filter(({ stage }) => stage === "carry").length;
   const first = jobs
-    .filter(({ units }) => units.every(({ reads, shared }) => !shared && (finding === 0 || !reads)))
+    .filter(({ units }) => units.every((unit) => !unit.shared && (finding === 0 || !unit.reads)))
     .slice(0, SLOTS - Math.max(finding, 1) - (finding === 0 ? parts : 0));
   const rest = jobs.filter((job) => !first.includes(job));
   const then = rest
@@ -612,8 +617,8 @@ function unitNamed(name: string): Unit {
   if (found !== undefined) {
     return found;
   }
-  if (name === GATE.name) {
-    return gateUnit(none);
+  if (name === "gate" || name === BODIES) {
+    return gateUnit(none, name);
   }
   if (sheet !== undefined) {
     return wholeUnit(sheet, 0);
@@ -658,7 +663,7 @@ export function kindsOf(said: string): Kind[] {
     return kinds;
   }
   const stale = examplesStale();
-  return KINDS.filter((kind) => kind !== "examples" || stale);
+  return KINDS.filter((kind) => kind !== BODIES && (kind !== "examples" || stale));
 }
 
 export function onlyOf(message: string): string {
