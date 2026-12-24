@@ -354,7 +354,9 @@ interface Lying {
   by: WaterEvent;
 }
 
-const leastLeft = ({ mass, water }: Place): number => (water > 0 ? (DAMP_LEAST * mass) / water : 1);
+const ROUNDED_UP = 1 + 2 * Number.EPSILON;
+const leastLeft = ({ mass, water }: Place): number =>
+  water > 0 ? ((DAMP_LEAST * mass) / water) * ROUNDED_UP : 1;
 
 const UNLAID = { laid: false, through: false, left: 0, bare: null };
 const LAID_SEA = { laid: true, through: false, left: 1, bare: null };

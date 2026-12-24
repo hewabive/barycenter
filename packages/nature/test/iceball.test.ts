@@ -663,6 +663,27 @@ test("caps that melt into a sea cold enough to freeze through leave it frozen th
   }
 });
 
+const AIRLESS_WATERS = Array.from({ length: 40 }, (_, at) => 2e-4 * (1 + at / 40));
+
+test("a small world without air whose caps melt at their base by a hair lays no sea for it, whatever the last digit of its water", () => {
+  const laid = AIRLESS_WATERS.flatMap((water) => {
+    const { vent } = probeOf({
+      suns: 1,
+      earths: 0.12,
+      light: 0.26,
+      water,
+      carbon: 0,
+      nitrogen: 0,
+      age: 1.5 * GIGAYEAR,
+      detail: 1,
+    });
+    return (vent?.past ?? [])
+      .filter((step) => step.since > 0.1 * GIGAYEAR && step.laid === true)
+      .map((step) => `${water} at ${step.since / GIGAYEAR}: ${step.left} of its ice`);
+  });
+  assert.deepEqual(laid, []);
+});
+
 test("a frozen sea whose ice goes on leaving frees of the gas it caged the share of its ice that goes", () => {
   for (const detail of [1, 2, 4]) {
     const kept = keptOver(0.2, detail);

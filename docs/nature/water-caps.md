@@ -27,7 +27,7 @@ Tests: `packages/nature/test/watercaps.test.ts`, the cold world of 0.32 oceans, 
 - Over a step the share follows both rates at the climate of that step, so the step does not set where it ends (`shareAfter`).
 - The heat of the ice and the flow from below set the share. A cold world of Mars's mass with 0.3 oceans, 1.2 billion years old and over 52 mW/m², keeps 0.62 of its ice at 162 K, 0.48 at 169 and 0.19 at 179 (computed here). Details 2 to 8 read each within a tenth of detail 4.
 - The share and the climate it gives are found together: the caps hold what has left, the rest floods what it fills, and the ground is read with both.
-- Ice moves only once the rock under it has frozen from its magma ocean, and only while the sea is frozen through. A share under the least a sea is told by ([sea](sea.md)) counts as none.
+- Ice moves only once the rock under it has frozen from its magma ocean, and only while the sea is frozen through. A share under the least a sea is told by ([sea](sea.md)) counts as none, and leaves as fast as that least would, so caps that melt by a hair lay no sea.
 - Where less ice would leave water liquid under the rest, the sea keeps the share at which its base still freezes (chosen for play).
 - Where the water would open at every lesser share, the ground is read with no ice left in the basin. If it is cold enough that no melt comes back, all the ice goes (chosen for play). Else the sea thaws and lies open with all its water. If it would freeze through again at once, it keeps its ice instead (chosen for play).
 
