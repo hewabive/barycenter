@@ -118,6 +118,7 @@ export const GROUPS: Group[] = [
       "rain",
       "remade",
       "roche",
+      "runs",
       "rust",
       "section",
       "solids",

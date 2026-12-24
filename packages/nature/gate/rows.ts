@@ -11,8 +11,8 @@ import {
 import { coredOf } from "../src/lots.ts";
 import { iceOf, openOf, partialOf } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
-import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
-import { RUNS } from "../src/solar.ts";
+import { laidRun, SOLAR_NOW } from "../src/runs.ts";
+import { type Named, RUNS } from "../src/solar.ts";
 import { createSystem } from "../src/stub.ts";
 import { GASES, type Gas, type Sketch } from "../src/types.ts";
 import type { Bound, Cell, Measure, Row } from "./compare.ts";
@@ -866,19 +866,21 @@ function twins(detail: number): Row[] {
   return TWINNED.map((planned) => rowOf(planned, detail));
 }
 
-const REMADE = ["R0", "tuned"] as const;
+const MADE = ["R0", "tuned"] as const;
 
 function made(detail: number): Row[] {
-  return REMADE.flatMap((run) =>
-    Object.entries(
-      laidFor(`the rows of run ${run}`, "made", detail, () =>
-        remadeOf(RUNS[run], SOLAR_NOW, detail),
-      ),
-    ).map(([body, physics]) => ({
-      name: `${run} ${body}`,
-      cells: read(physics),
-    })),
-  );
+  return MADE.flatMap((run) => {
+    const { bodies } = laidFor(`the rows of run ${run}`, "made", detail, () =>
+      laidRun(RUNS[run], SOLAR_NOW, detail),
+    );
+    return (Object.keys(RUNS[run].bodies) as Named[]).map((body) => {
+      const physics = bodies[body];
+      if (physics === undefined) {
+        throw new Error(`The model leaves no ${body} in run ${run}.`);
+      }
+      return { name: `${run} ${body}`, cells: read(physics) };
+    });
+  });
 }
 
 export const BODIES = {

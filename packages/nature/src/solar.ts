@@ -52,6 +52,7 @@ export interface Riding {
   ecliptic?: boolean;
   carried?: boolean;
   resonant?: Moon;
+  start?: Kilometres;
 }
 
 export interface Led {
@@ -107,6 +108,10 @@ export interface Run {
 }
 
 export const SUN = { suns: 1, age: 4567 };
+export const SUN_BIRTH = {
+  reach: 37,
+  cluster: { suns: 2000, density: 0.27, light: 460, passing: 0.5, passer: 0.5 },
+};
 export const SUN_LUCK: Record<SunClass, number> = { slow: 0.9, middle: 0.5, fast: 0.1 };
 
 const EARTH: Kilograms = 5.97217e24;
@@ -117,6 +122,7 @@ const VENUS_BAR_CARBON: Kilograms = 1.416e18;
 const IMPACT: Megayears = 60;
 const WHOLE: Megayears = 4;
 const SOLID: Megayears = 10;
+const SHRUNK: Megayears = 10;
 const REDOX = 3.5;
 const VIGOR = 0.7;
 const EARTH_WATER: Kilograms = 3.1 * OCEAN;
@@ -320,6 +326,7 @@ const R0_BODIES: Record<Named, Given> = {
     ...ICY,
     earths: 1.8089e-5,
     kept: 0.42,
+    born: SHRUNK,
     path: { around: "Saturn", reach: 238400, stretch: 0.005, slant: 0, carried: true },
   },
   Uranus: {
@@ -404,6 +411,26 @@ const R0: Run = {
 };
 
 const { Mercury, Venus, Earth, Moon, Mars } = R0_BODIES;
+
+const UNCAUGHT_STARTS: Partial<Record<Named, Kilometres>> = {
+  Io: 210900,
+  Europa: 664273,
+  Ganymede: 1068821,
+  Callisto: 1882700,
+  Titan: 1216830,
+  Enceladus: 172544,
+};
+
+function startedAt(
+  bodies: Record<Named, Given>,
+  starts: Partial<Record<Named, Kilometres>>,
+): Record<Named, Given> {
+  const told = Object.entries(starts).map(([name, start]) => {
+    const given = bodies[name as Named];
+    return [name, { ...given, path: { ...given.path, start } }];
+  });
+  return { ...bodies, ...Object.fromEntries(told) };
+}
 
 export const RUNS: Record<RunName, Run> = {
   R0,
@@ -503,6 +530,7 @@ export const RUNS: Record<RunName, Run> = {
     spike: true,
     resonant: false,
     ring: { mimases: 0.41, at: 4400 },
+    bodies: startedAt(R0_BODIES, UNCAUGHT_STARTS),
   },
   tuned: {
     ...R0,

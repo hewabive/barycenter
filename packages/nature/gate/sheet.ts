@@ -30,7 +30,7 @@ const SAYS: Record<string, string> = {
     "A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion years, made with the oceans of the Earth after its name, of which its core keeps about half, as the bounds of the free rows say, turning once in a day (free). Venus as measured is reached from at least one water inside the range published runs reach it from: each free row that meets it carries it, and the others are guards held at the oxygen they give.",
   twins:
     "Bodies of made systems at a threshold, laid alone by `probeOf` with all their system gave them, at their own age or at the age after the name in billions of years.",
-  made: "The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md`), each body read at 4.567 billion years.",
+  made: "The Solar System of the runs R0 and `tuned` (`docs/nature/solar-system.md`), told and laid as one given system, each body read at 4.567 billion years.",
   hash: "Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three ages and around three stars, and of `packages/nature/src/solar.ts`.",
 };
 

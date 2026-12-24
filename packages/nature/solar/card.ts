@@ -12,20 +12,19 @@ import {
   openOf,
   YEAR,
 } from "../src/physics.ts";
-import {
-  hostOf,
-  LIFE_AGO,
-  livingEarthOf,
-  MEGAYEAR,
-  type Paired,
-  pairedAt,
-  remadeBody,
-  SOLAR_NOW,
-} from "../src/remade.ts";
+import { type Caught, type LaidRun, LIFE_AGO, laidRun, MEGAYEAR, SOLAR_NOW } from "../src/runs.ts";
 import type { Named, Run, RunName } from "../src/solar.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 
 export type Status = "CS" | "C" | "H" | "R" | "N";
+
+export interface Paired {
+  orbit: number;
+  month: number;
+  day: number;
+  caught: Caught[];
+  orbitAgo: (ago: number) => number;
+}
 
 export interface Seen {
   physics: Physics;
@@ -109,7 +108,7 @@ function seenFrom(
 }
 
 function unpaired(): Paired {
-  throw new Error("This body is not made by tides.");
+  throw new Error("This body circles no planet.");
 }
 
 export function seenOf(physics: Physics, paired: () => Paired = unpaired): Seen {
@@ -117,32 +116,47 @@ export function seenOf(physics: Physics, paired: () => Paired = unpaired): Seen 
 }
 
 export function readerOf(run: Run, detail: number): Reader {
+  const laid = new Map<string, LaidRun>();
+  const laidAt = (ago: number, living: boolean): LaidRun => {
+    const key = `${ago} ${living}`;
+    const made = laid.get(key) ?? laidRun(run, SOLAR_NOW - ago * MEGAYEAR, detail, living);
+    laid.set(key, made);
+    return made;
+  };
   const seen = new Map<string, Seen>();
-  const read: Reader = (body, ago = 0) => {
+  return (body, ago = 0) => {
     const key = `${body} ${ago}`;
     const known = seen.get(key);
     if (known !== undefined) {
       return known;
     }
-    const time = SOLAR_NOW - ago * MEGAYEAR;
-    if (body === LIVING) {
-      const living = seenFrom(
-        once(() => livingEarthOf(run, time, detail)),
-        unpaired,
-      );
-      seen.set(key, living);
-      return living;
-    }
-    const host = hostOf(run, body);
+    const living = body === LIVING;
+    const name = living ? "Earth" : body;
+    const { around } = run.bodies[name].path;
+    const physicsOf = (of: Named): Physics => {
+      const made = laidAt(ago, living).bodies[of];
+      if (made === undefined) {
+        throw new Error(`The model leaves no ${of} ${ago} million years ago.`);
+      }
+      return made;
+    };
+    const orbitAgo = (before: number): number =>
+      laidAt(ago, living).orbitThen(name, SOLAR_NOW - before * MEGAYEAR) ?? Number.NaN;
+    const paired = (planet: Named): Paired => ({
+      orbit: orbitAgo(ago),
+      month: physicsOf(name).year,
+      day: physicsOf(planet).day,
+      caught: laidAt(ago, living).caught(name),
+      orbitAgo,
+    });
     const made = seenFrom(
-      once(() => remadeBody(run, body, time, detail)),
-      () => pairedAt(run, body, time, detail),
-      host === null ? hostless : () => read(host, ago).physics,
+      once(() => physicsOf(name)),
+      around === "Sun" ? unpaired : () => paired(around),
+      around === "Sun" ? hostless : () => physicsOf(around),
     );
     seen.set(key, made);
     return made;
   };
-  return read;
 }
 
 function bounded(least: number | undefined, most: number | undefined) {
@@ -276,8 +290,8 @@ function reach(least: number, most: number, ago = 0): Part {
 }
 
 function movedOf(read: Reader, body: Named): number {
-  const moved = read(body).paired().orbit - read(body, RECENT).paired().orbit;
-  return (moved * YEAR) / (RECENT * MEGAYEAR);
+  const { orbitAgo } = read(body).paired();
+  return ((orbitAgo(0) - orbitAgo(RECENT)) * YEAR) / (RECENT * MEGAYEAR);
 }
 
 function recession(least: number, most: number): Part {

@@ -52,9 +52,8 @@ function headNow(): string {
   return (
     `Made by \`pnpm solar\` from \`packages/nature/src/solar.ts\` ${digestOf(SOLAR)} and ` +
     `\`packages/nature/solar/card.ts\` ${digestOf(CARD_FILE)}: runs R0 to R7 scored, ` +
-    "`tuned` beside them and never counted; the Moon is made with the Earth by tides, " +
-    "the moons of Jupiter and Saturn by theirs, the spin of Mercury by the Sun's, " +
-    "Triton and Charon ride given orbits."
+    "`tuned` beside them and never counted; each run is laid whole as a given system, " +
+    "where the tides move every moon and turn every planet from what it is told at its birth."
   );
 }
 

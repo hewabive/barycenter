@@ -129,7 +129,19 @@ const CHANGED: Record<Exclude<RunName, "R0" | "tuned">, string[]> = {
     "Mars.redox",
     "Mars.decay",
   ],
-  R7: ["seed", "lockSeed", "spike", "resonant", "ring"],
+  R7: [
+    "seed",
+    "lockSeed",
+    "spike",
+    "resonant",
+    "ring",
+    "Io.path",
+    "Europa.path",
+    "Ganymede.path",
+    "Callisto.path",
+    "Titan.path",
+    "Enceladus.path",
+  ],
 };
 
 function changesOf(run: Run, from: Run): string[] {

@@ -773,13 +773,9 @@ function factsOf(body: Body): Fact[] {
   const tided = choice.run !== null && (tidedIn(choice.run) as string[]).includes(body.name);
   const given = (text: string) => (solar ? `${text} · given` : text);
   const made = (text: string) => (tided ? `${text} · made by tides` : given(text));
-  const placed = (text: string) =>
-    !solar
-      ? text
-      : starborn(physics) || body.parent === 0 || tided
-        ? `${text} · given`
-        : `${text} · orbit given, not made`;
-  const reached = (text: string) => (tided && body.parent !== 0 ? made(text) : placed(text));
+  const reached = (text: string) => (body.parent === 0 ? given(text) : made(text));
+  const turned = (text: string) =>
+    solar && !tided ? `${text} · from the day given at its birth` : made(text);
   const sealed = solar && HELD_OUT_BODIES.includes(body.name);
   const { limb } = physics;
   const parent = body.parent === null ? null : system.bodies[body.parent];
@@ -1188,7 +1184,7 @@ function factsOf(body: Body): Fact[] {
       ],
       [
         "Shape of the orbit",
-        placed(
+        reached(
           physics.stretch < 0.0005
             ? "a circle"
             : `an oval, stretched ${figure(physics.stretch)} · from ${lengthOf(physics.orbit * (1 - physics.stretch))} to ${lengthOf(physics.orbit * (1 + physics.stretch))}`,
@@ -1196,7 +1192,7 @@ function factsOf(body: Body): Fact[] {
       ],
       [
         "Plane of the orbit",
-        placed(
+        given(
           parent.parent !== null && body.slant === parent.tilt && body.node === parent.swing
             ? `that of the equator of ${parent.name}`
             : `${degrees(body.slant)} to the plane of the system${body.slant > Math.PI / 2 ? ", backward" : ""}`,
@@ -1219,7 +1215,7 @@ function factsOf(body: Body): Fact[] {
       ["Year", span(physics.year)],
       [
         "Day",
-        made(
+        turned(
           physics.lock !== undefined
             ? lockFact(physics)
             : holder === undefined

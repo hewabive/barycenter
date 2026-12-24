@@ -27,7 +27,8 @@ import {
   warmthOf,
   wrapped,
 } from "../src/index.ts";
-import { hostOf, remadeOf, SOLAR_NOW } from "../src/remade.ts";
+import { hostOf, remadeOf } from "../src/remade.ts";
+import { SOLAR_NOW } from "../src/runs.ts";
 import { type Named, RUNS } from "../src/solar.ts";
 import { scatter } from "../src/sphere.ts";
 import { examplesOf } from "./examples.ts";

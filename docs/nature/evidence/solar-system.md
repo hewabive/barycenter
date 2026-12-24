@@ -7,7 +7,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 - Status: CS, a check whose value set or chose a number of the model, so a pass is a regression and never evidence; C, a check seen but not set on; H, held out, never compared and written only by `pnpm solar --sealed` to a file no agent opens; R, recorded and not scored; N, not represented, and why.
 - A row passes in a run when each of its parts lies inside its tolerance; a joint row is one of several parts. It is held when it passes in 6 to 8 of the runs R0 to R7, fragile in 2 to 5 and failed in 0 or 1. A row read in any run is held when one passes, else failed. `tuned` is shown beside them, never counted.
 - Tolerances are wide, as a young model asks (chosen for play). A value marked unchecked was not read from a published work.
-- Bodies are read at 4567 million years, each laid alone by `remadeBody` ([solar-system](../solar-system.md)), their moving over the last thousand years, the Moon in mean radii of the Earth; the moons of Jupiter and Saturn are read with their planet, and all see the Sun at the distance of their planet.
+- Bodies are read at 4567 million years, laid together by `laidRun` ([solar-system](../solar-system.md)), their moving over the last thousand years, the Moon in mean radii of the Earth; each moon is read with its planet.
 - A row of the past reads its body laid at that age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
 
 ## Earth
@@ -102,7 +102,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 
 - S5, the air and ground of Titan: 1.467 bar and 93.7 K (unchecked); 0.5 to 4 bar and 85 to 105 K (chosen for play); CS, as its methane is set against the share Niemann and others (2010) measure and the gain of methane against Titan.
 - S6, the stretch of Titan: 0.029 (unchecked); 0.005 to 0.06 (chosen for play); H. S7, Titan moving out: 11 cm a year (Lainey and others 2020); a factor of 10 (chosen for play); C.
-- S8 to S10, the heat, ice and catch of Enceladus, U4, no catch among the moons of Uranus, and P2, Pluto and Charon held: N, as Dione and the moons of Uranus are not laid and Charon rides its given orbit.
+- S8 to S10, the heat, ice and catch of Enceladus, U4, no catch among the moons of Uranus, and P2, Pluto and Charon held: N, as Dione and the moons of Uranus are not laid and Pluto and Charon are told held.
 - T1, the air of Triton: 1.41 Pa (Marques Oliveira and others 2022); 0.2 to 10 Pa (chosen for play); C.
 - P1, the air of Pluto: 1.1 Pa (Bertrand and others 2018); 0.05 to 20 Pa (chosen for play); C. The model reads its year at its mean distance.
 

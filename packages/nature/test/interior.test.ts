@@ -28,7 +28,8 @@ import {
 } from "../src/physics.ts";
 import { coverOf, pressOn, rockBedOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
-import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
+import { remadeOf } from "../src/remade.ts";
+import { SOLAR_NOW } from "../src/runs.ts";
 import { RUNS } from "../src/solar.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";

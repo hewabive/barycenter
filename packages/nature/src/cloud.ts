@@ -108,7 +108,7 @@ const CUT = [0.28, 0.32];
 const RANKS = 512;
 
 const PULL = (GRAVITY * SUN_MASS * Real.pow(MEGAYEAR, 2)) / Real.pow(PARSEC, 3);
-const SUN_DENSITY = SUN_MASS / Real.pow(PARSEC, 3);
+export const SUN_DENSITY = SUN_MASS / Real.pow(PARSEC, 3);
 
 function bell(random: Random): number {
   const size = Math.sqrt(-2 * Real.log(1 - random.next()));

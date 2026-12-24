@@ -5,18 +5,8 @@ import { checkedOf, scored, sealedLine, sheetOf, type Told, valuesOf } from "../
 import { audits } from "../src/books.ts";
 import { warmthOf } from "../src/heat.ts";
 import { HOUR, YEAR } from "../src/physics.ts";
-import {
-  LIFE_AGO,
-  livingEarthOf,
-  MEGAYEAR,
-  OXYGENIC_AGO,
-  pairedAt,
-  remadeBody,
-  remadeOf,
-  SOLAR_NOW,
-  solarSketch,
-  solarSurvey,
-} from "../src/remade.ts";
+import { livingEarthOf, pairedAt, remadeBody, remadeOf } from "../src/remade.ts";
+import { LIFE_AGO, MEGAYEAR, OXYGENIC_AGO, SOLAR_NOW } from "../src/runs.ts";
 import { RUNS, type RunName } from "../src/solar.ts";
 
 test("a run remade names every body it is given, the same each time", () => {
@@ -100,29 +90,6 @@ test("the moons of Jupiter of R0 are caught at 2:1 twice by its tide, the same e
   );
   assert.ok(io !== null && moon !== null, "both are solid");
   assert.ok(io.tide > 0 && io.flow > moon.flow, "Io is kneaded and gives off more than the Moon");
-});
-
-test("the Solar System in the generator names its planets and moons with their parents", () => {
-  const sketch = solarSketch("R0", {});
-  const parentOf = (name: string) => {
-    const body = sketch.bodies.find((each) => each.name === name);
-    return body?.parent === null || body === undefined ? null : sketch.bodies[body.parent].name;
-  };
-  const planets = ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"];
-  for (const planet of [...planets, "Pluto"]) {
-    assert.equal(parentOf(planet), "Sun");
-  }
-  const moons = { Moon: "Earth", Io: "Jupiter", Europa: "Jupiter", Ganymede: "Jupiter" };
-  const outer = { Callisto: "Jupiter", Titan: "Saturn", Enceladus: "Saturn", Triton: "Neptune" };
-  for (const [moon, planet] of Object.entries({ ...moons, ...outer, Charon: "Pluto" })) {
-    assert.equal(parentOf(moon), planet);
-  }
-  assert.equal(sketch.bodies.length, 19);
-  assert.ok(sketch.bodies.every((body, at) => body.id === at));
-  assert.deepEqual(solarSketch("R0", {}), sketch);
-  const survey = solarSurvey("R0", {});
-  const earth = survey.bodies.find((body) => body.name === "Earth");
-  assert.ok(earth !== undefined && Math.abs(earth.orbit * survey.unit - 1.496e11) < 1e9);
 });
 
 const NOWHERE: Reader = () => {
