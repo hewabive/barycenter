@@ -16,6 +16,7 @@ import {
 } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
 import { droveBetween } from "../src/shaped.ts";
+import { bracketedRoot } from "../src/solve.ts";
 import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
@@ -1194,21 +1195,31 @@ test("what a rock gives at a falling pace is read within a step a third as far o
   }
 });
 
+test("a step is halved four times to an event in it, whatever its length and wherever the event falls", () => {
+  for (let length = 0; length <= 48; length++) {
+    const start = 1e13 * 10 ** (length / 16);
+    const end = start * 10 ** (1 / 8);
+    const floor = eventFloor(end - start, 1);
+    for (let place = 1; place < 49; place++) {
+      const event = start + (place / 49) * (end - start);
+      const { rounds } = bracketedRoot((time) => event - time, start, end, floor, null);
+      assert.equal(rounds, 4, `${start} to ${end}, event at ${event}`);
+    }
+  }
+});
+
 test("a step in which a given young sea freezes over is cut at a sixteenth of it and not again within the cut", () => {
-  const { vent } = probeOf({
-    suns: 1,
-    light: 0.55,
-    earths: 0.7,
-    water: 0.02,
-    age: 2 * GIGAYEAR,
-  });
-  const past = vent?.past ?? [];
-  const at = past.findIndex(({ sea }, step) => !sea && past[step - 1]?.sea);
-  assert.ok(at > 1 && at + 1 < past.length, `${at} of ${past.length}`);
-  const times = past.slice(at - 2, at + 2).map(({ since }) => since);
-  const least = eventFloor(times[3] - times[0], 1);
-  for (const [step, time] of times.slice(1).entries()) {
-    assert.ok(time - times[step] > 0.999 * least, `${times.map((one) => one / GIGAYEAR)}`);
+  for (const light of [0.545, 0.55, 0.555]) {
+    const { vent } = probeOf({ suns: 1, light, earths: 0.7, water: 0.02, age: 2 * GIGAYEAR });
+    const past = vent?.past ?? [];
+    const at = past.findIndex(({ sea }, step) => !sea && past[step - 1]?.sea);
+    assert.ok(at > 1 && at + 1 < past.length, `${light}: ${at} of ${past.length}`);
+    const times = past.slice(at - 2, at + 2).map(({ since }) => since);
+    const least = eventFloor(times[3] - times[0], 1);
+    const told = `${light}: ${times.map((one) => one / GIGAYEAR)}`;
+    for (const [step, time] of times.slice(1).entries()) {
+      assert.ok(time - times[step] > 0.999 * least, told);
+    }
   }
 });
 

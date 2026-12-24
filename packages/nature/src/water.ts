@@ -130,6 +130,7 @@ const FIRST = 1e5 * YEAR;
 const NODES = 8;
 const WET_STEP = 2.5e8 * YEAR;
 const EVENT_PARTS = 16;
+const EVENT_ROUNDING = 1e-6;
 export const EVENT_HALVINGS = 6;
 const NODE_SLACK = 1e-9;
 const HALVINGS = 20;
@@ -157,7 +158,8 @@ export const MOON_FROM = 0.6;
 export const BORN_SHARE = 0.05;
 
 export function eventFloor(span: number, detail: number): number {
-  return Math.min(WET_STEP / (EVENT_PARTS * detail), span / EVENT_PARTS);
+  const least = Math.min(WET_STEP / (EVENT_PARTS * detail), span / EVENT_PARTS);
+  return (1 + EVENT_ROUNDING) * least;
 }
 
 export function frozenAt(course: Course): number {
