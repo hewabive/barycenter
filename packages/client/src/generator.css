@@ -293,6 +293,22 @@ body.bare {
   font-size: 12px;
 }
 
+.spark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 0 -14px;
+  background: currentcolor;
+  border-radius: 50%;
+  box-shadow: 0 0 6px currentcolor;
+}
+
+.spark.hole {
+  color: var(--gold);
+  background: #000;
+  box-shadow: 0 0 0 1px currentcolor;
+}
+
 .bodies .girdle td {
   color: var(--muted);
 }
@@ -314,6 +330,10 @@ body.bare {
 
 .facts td:first-child {
   white-space: nowrap;
+}
+
+.bodies .sun td:first-child {
+  font-weight: 600;
 }
 
 .facts tr.group td {

@@ -125,6 +125,7 @@ import {
   cloudsNamed,
   DENSE_STAR,
   familyOf,
+  flameOf,
   flatnessOf,
   holeOf,
   livelyOf,
@@ -133,6 +134,7 @@ import {
   shiningOf,
   shownOf,
 } from "./looks.ts";
+import { css } from "./palette.ts";
 import { dayOf, hourOf, pressureOf, spanOf } from "./readout.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
@@ -2153,6 +2155,10 @@ panel.append(handle, sheet);
 
 const depthOf = (body: Body): number =>
   body.parent === null ? 0 : 1 + depthOf(system.bodies[body.parent]);
+const sparkOf = (star: Body) =>
+  classOf(star.physics) === "black hole"
+    ? el("span", { class: "spark hole" })
+    : el("span", { class: "spark", style: `color: ${css(flameOf(star).tint)}` });
 const enlist = () => {
   const all = rosterOf(system.bodies);
   const strewn = all.some(({ girdles }) => girdles.length > 0);
@@ -2181,11 +2187,17 @@ const enlist = () => {
             massOf(girdles.reduce((sum, disk) => sum + disk.mass, 0)).split(" · ")[0],
             warmOf(body, across, "–"),
           ];
+    const kind = girdles.length > 0 ? "girdle" : sunny(body) ? "sun" : "";
     const row = el(
       "tr",
-      girdles.length === 0 ? {} : { class: "girdle" },
+      { class: kind },
       ...cells.map((text, at) =>
-        el("td", at === 0 ? { style: `padding-left: ${4 + 12 * deep}px` } : {}, text),
+        el(
+          "td",
+          at === 0 ? { style: `padding-left: ${18 + 12 * deep}px` } : {},
+          at === 0 && kind === "sun" ? sparkOf(body) : null,
+          text,
+        ),
       ),
     );
     row.addEventListener("click", () => attend(entry));
