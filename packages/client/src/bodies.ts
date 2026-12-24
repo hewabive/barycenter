@@ -61,9 +61,10 @@ import {
 } from "./clouds.ts";
 import { type Cutaway, createCutaway } from "./cutaway.ts";
 import { faceOf, sentBy, unevenOf } from "./faces.ts";
-import { createFalls, type Falling, fallingOf, landingOf } from "./falls.ts";
+import { createStreams, type Falling, fallingOf, landedLight } from "./falls.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
 import { soilOf } from "./gaze.ts";
+import { glowTable } from "./glows.ts";
 import {
   airlessOf,
   balanced,
@@ -174,6 +175,7 @@ export interface Look {
   light(rays: Vector3[], chart: number, tick: number): void;
   lend(lent: Lent[]): void;
   warm(heat: number, glare: number[]): boolean;
+  hold(up: Vector3): void;
   measure(on: boolean, passing: Passing | null): void;
   refine(size: number): void;
   recede(far: boolean): void;
@@ -873,7 +875,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       -Math.log(1 - overDisc((facing) => glow(shade, power, facing)));
     const dimmed = (power: number) => overDisc((facing) => limb(power, facing));
     const truly = glowOf(body.physics.heat);
-    const landing = falling === null ? null : landingOf(falling);
+    const streams = falling === null ? null : createStreams(falling, body.physics);
     const middle = new Color(
       truly.r / dimmed(steep.x),
       truly.g / dimmed(steep.y),
@@ -908,13 +910,11 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       traits: { value: new Vector3(flame.grain, flame.chill, flame.poles) },
       coarse: { value: flame.coarse },
       cut: { value: new Vector3(0, 1, 0) },
-      landing: { value: landing?.place ?? new Vector4(0, 0, 0, 0) },
-      landed: { value: landing?.light ?? new Color(0, 0, 0) },
+      ...(streams === null ? {} : { ...streams.skin, glows: { value: glowTable() } }),
     };
-    if (falling !== null && landing !== null) {
-      truly.add(landing.light.clone().multiplyScalar(falling.fall.spots));
+    if (falling !== null) {
+      truly.add(landedLight(falling.fall, body.physics.heat));
     }
-    const falls = falling === null ? null : createFalls(falling, body.physics.radius);
     let opened: Cutaway | null = null;
     const frame = new Group();
     const globe = new Mesh(
@@ -922,7 +922,10 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       new ShaderMaterial({
         vertexShader: STAR_VERTEX,
         fragmentShader: STAR_FRAGMENT,
-        defines: mold === null ? {} : { UNEVEN: "" },
+        defines: {
+          ...(mold === null ? {} : { UNEVEN: "" }),
+          ...(falling === null ? {} : { FED: "" }),
+        },
         uniforms,
       }),
     );
@@ -977,17 +980,17 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const aura = () => {
       flare.material.visible = opened === null && !measured;
       plumes.material.visible = opened === null && !measured;
-      if (falls !== null) {
-        falls.visible = opened === null && measured;
+      if (streams?.mesh) {
+        streams.mesh.visible = opened === null;
       }
     };
     const { release, ...surfaced } = baked(body, uniforms.relief, [globe, plumes]);
     globe.scale.setScalar(girth);
     plumes.scale.setScalar(brim);
     frame.add(globe, flare, plumes);
-    if (falls !== null) {
-      falls.scale.setScalar(girth);
-      frame.add(falls);
+    if (streams?.mesh) {
+      streams.mesh.scale.setScalar(girth);
+      frame.add(streams.mesh);
     }
 
     const beat = (age: number) => {
@@ -1008,7 +1011,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       girth,
       ball: girth,
       flat: 1,
-      wrap: 0,
+      wrap: (falling?.around ?? 0) * girth,
       clear: () => 1,
       halo: girth * FLARE_REACH,
       screens,
@@ -1025,6 +1028,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       toward: mold === null || mate === null ? null : mate.body.id,
       ...surfaced,
       warm: () => false,
+      hold: (up) => {
+        streams?.hold(up);
+      },
       measure(on, passing) {
         measured = on;
         if (on && mold !== null && mate !== null && !mold.geometry.hasAttribute("uneven")) {
@@ -1034,6 +1040,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         }
         tint.copy(on ? middle : hue);
         ember.copy(on ? truly : shown);
+        streams?.measure(on);
         aura();
       },
       lend() {},
@@ -1046,6 +1053,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         uniforms.burst.value = activity.burst;
         prominences.turn(tick);
         drift.value = tick * PROMINENCE_DRIFT;
+        streams?.turn(tick / body.day);
       },
       cut(section) {
         opened?.dispose();
@@ -1070,8 +1078,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         globe.material.dispose();
         plumes.material.dispose();
         flare.material.dispose();
-        falls?.geometry.dispose();
-        falls?.material.dispose();
+        streams?.mesh?.geometry.dispose();
+        streams?.mesh?.material.dispose();
       },
     };
   };
@@ -1116,6 +1124,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       light() {},
       lend() {},
       warm: () => false,
+      hold() {},
       measure() {},
       refine(wanted) {
         shown.size = wanted;
@@ -1570,6 +1579,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         relit();
         return true;
       },
+      hold() {},
       measure(on) {
         measured = on;
         if (giant !== null && drawn !== null) {

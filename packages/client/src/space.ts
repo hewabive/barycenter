@@ -8,7 +8,6 @@ import {
   type Disk,
   dustLight,
   fallOf,
-  fieldOf,
   heatAt,
   inflowOf,
   midplaneOf,
@@ -80,8 +79,8 @@ import { shearOf } from "./clocked.ts";
 import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import type { Film } from "./dust.ts";
+import { dustAt, holeIn } from "./falls.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
-import { createFunnels } from "./funnels.ts";
 import { createGauge, FINEST } from "./gauge.ts";
 import {
   DARKEST,
@@ -119,7 +118,7 @@ import {
 } from "./shaders.ts";
 import { openFar } from "./sight.ts";
 import { lumaOf } from "./spectra.ts";
-import { createWhirls, type Whirls } from "./whirls.ts";
+import { createAnnulus, createWhirls, type Whirls } from "./whirls.ts";
 
 export interface Probe {
   id: number;
@@ -247,6 +246,7 @@ const MIST_LAYER = 1;
 const COCOON_LAYER = 2;
 const BELT_ORDER = 0.3;
 const WHIRL_ORDER = 0.3;
+const ANNULUS_ORDER = 0.1;
 const SWARM_HELD = [-4.5, -3.5];
 const SWARM_LEAN = 0.3;
 const SWARM_SHINE = 0.8;
@@ -681,16 +681,17 @@ export function createSpace(
         about === null && starborn(owner.body.physics) ? fallOf(owner.body, system.bodies) : null;
       const beam =
         jet === null || fall === null ? null : beamOf(owner, fall.light, haze.shroud, haze.mesh);
-      const field = fall === null ? null : fieldOf(owner.body.physics, null);
-      const funnels =
-        fall === null || field === null || fall.edge <= owner.body.physics.radius
+      const hole = about === null ? (holeIn(owner.body, fall) ?? 1) : null;
+      const annulus =
+        fall === null || hole === null
           ? null
-          : createFunnels(owner.body, fall, field, layers[0].lane.inner / owner.girth);
-      if (funnels !== null) {
-        funnels.group.scale.setScalar(owner.girth);
-        owner.frame.add(funnels.group);
+          : createAnnulus(owner.body.physics, fall.rate, hole, dustAt(owner.body));
+      if (annulus !== null) {
+        annulus.mesh.renderOrder = ANNULUS_ORDER;
+        annulus.mesh.scale.setScalar(owner.girth);
+        haze.mesh.add(annulus.mesh);
       }
-      return { ...haze, sheet, swarms, jet, beam, funnels };
+      return { ...haze, sheet, swarms, jet, beam, annulus };
     });
   });
   type Drift = (typeof hazes)[number];
@@ -734,13 +735,6 @@ export function createSpace(
     if (around === undefined || fall === null) {
       return [];
     }
-    const field = fieldOf(physics, null);
-    const hole = fall.edge / physics.radius;
-    const funnels = field === null ? null : createFunnels(look.body, fall, field, hole);
-    if (funnels !== null) {
-      funnels.group.scale.setScalar(look.girth);
-      look.frame.add(funnels.group);
-    }
     const mate = mateOf(look);
     const strength = Math.min(1, Math.log10(Math.max(1, fall.rate / JET_LEAST)));
     const jet =
@@ -758,8 +752,15 @@ export function createSpace(
       look.frame.add(jet.mesh);
     }
     const beam = jet === null ? null : beamOf(look, fall.light, around.shroud, look.frame);
-    return [{ look, around, jet, beam, funnels }];
+    return [{ look, around, jet, beam }];
   });
+  const fed = looks
+    .filter(({ body }) => starborn(body.physics))
+    .map((look) => {
+      const own = hazes.find((haze) => haze.owner === look && haze.about === null);
+      const stance = (own ?? enclosing(look))?.mesh.quaternion ?? leanOf(look, null);
+      return { look, pole: new Vector3(0, 1, 0).applyQuaternion(stance) };
+    });
   const origin = new Vector3();
   const sloped = new Vector3();
   const shadowOf = (haze: Drift) => {
@@ -1020,9 +1021,7 @@ export function createSpace(
     ...undrawn.flatMap(([, parts]) => parts),
     ...gushes.flatMap(({ meshes }) => meshes),
     ...husks.map(({ mesh }) => mesh),
-    ...[...hazes, ...strays].flatMap(({ jet, funnels }) =>
-      [jet?.mesh, funnels?.group].filter((part) => part !== undefined),
-    ),
+    ...[...hazes, ...strays].flatMap(({ jet }) => (jet === null ? [] : [jet.mesh])),
     ...crossings.map(({ crossing }) => crossing.mesh).filter(({ visible }) => visible),
     ...(veils === null ? [] : [veils.ahead.mesh, veils.behind.mesh]),
     dust,
@@ -1066,7 +1065,7 @@ export function createSpace(
             swarms: [],
             jet: null,
             beam: null,
-            funnels: null,
+            annulus: null,
           })),
         );
         for (const haze of thin) {
@@ -1106,6 +1105,9 @@ export function createSpace(
       }
       for (const look of looks) {
         look.measure(measured, passings.get(look) ?? null);
+      }
+      for (const { annulus } of hazes) {
+        annulus?.measure(measured);
       }
       for (const part of plainParts) {
         part.visible = !measured;
@@ -1580,6 +1582,10 @@ export function createSpace(
         stanceOf(look.frame.position, mate.frame.position, axis, look.frame.quaternion);
       }
     }
+    for (const { look, pole } of fed) {
+      twirl.copy(look.frame.quaternion).invert();
+      look.hold(axis.copy(pole).applyQuaternion(twirl));
+    }
     for (const beam of beams) {
       beam.turn(shown);
     }
@@ -1803,7 +1809,7 @@ export function createSpace(
         }
         haze.mesh.worldToLocal(haze.eye.copy(camera.position));
         haze.jet?.turn(shown, haze.eye.length());
-        haze.funnels?.turn(shown);
+        haze.annulus?.turn(shown);
         const parent = haze.owner.body.parent;
         const around = hazes.find((other) => other.owner.body.id === parent);
         if (around !== undefined) {
@@ -1870,8 +1876,7 @@ export function createSpace(
         jet.mesh.updateWorldMatrix(true, false);
         jet.outerInto.copy(around.mesh.matrixWorld).invert().multiply(jet.mesh.matrixWorld);
       }
-      for (const { look, around, jet, beam, funnels } of strays) {
-        funnels?.turn(shown);
+      for (const { look, around, jet, beam } of strays) {
         if (jet !== null) {
           jet.mesh.updateWorldMatrix(true, false);
           jet.into.copy(around.mesh.matrixWorld).invert().multiply(jet.mesh.matrixWorld);

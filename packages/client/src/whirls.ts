@@ -1,19 +1,16 @@
-import type { Body } from "@barycenter/nature";
+import type { Body, Physics } from "@barycenter/nature";
 import {
   AdditiveBlending,
   BackSide,
   Box3,
   BoxGeometry,
   type BufferGeometry,
+  Color,
   CylinderGeometry,
-  DataTexture,
-  FloatType,
   Group,
   MathUtils,
   Mesh,
-  NearestFilter,
   type Quaternion,
-  RGBAFormat,
   ShaderMaterial,
   SphereGeometry,
   Vector2,
@@ -21,27 +18,24 @@ import {
   Vector4,
 } from "three";
 import { brookMap, brookOf, clearThrough } from "./brooks.ts";
+import { reachOf } from "./falls.ts";
+import { type Glows, glowTable } from "./glows.ts";
 import { glowOf } from "./looks.ts";
 import {
   blownWhole,
   fallIn,
   HEAT_UNIT,
   heapedAt,
+  type Landing,
   type Ledge,
   landedAt,
   type Passing,
   raisedBy,
   turnAt,
   warmthOf,
+  whirlOf,
 } from "./passing.ts";
-import {
-  BROOK_FRAGMENT,
-  GLOW_CELLS,
-  GLOW_SPAN,
-  PLAIN_VERTEX,
-  SPLASH_FRAGMENT,
-  SWIRL_FRAGMENT,
-} from "./shaders.ts";
+import { BROOK_FRAGMENT, PLAIN_VERTEX, SPLASH_FRAGMENT, SWIRL_FRAGMENT } from "./shaders.ts";
 import { keepEye } from "./sight.ts";
 import { RADIATION } from "./spectra.ts";
 import {
@@ -59,8 +53,8 @@ import {
   weaveOf,
 } from "./swirls.ts";
 
-const DARK = -60;
 const SPOT_LIFT = 1.004;
+const WORTH = 1.1;
 const SPLASH_ROOM = 4;
 const SIDES = 32;
 const AXES = ["x", "y", "z"] as const;
@@ -73,31 +67,6 @@ export interface Whirls {
   watch(eye: Vector3): void;
   turn(seconds: number): void;
   passing(from: Vector3, to: Vector3): number;
-}
-
-interface Glows {
-  value: DataTexture;
-}
-
-let glowing: Float32Array | null = null;
-function glowsOf(): Float32Array {
-  const [low, high] = GLOW_SPAN;
-  glowing ??= Float32Array.from(
-    Array.from({ length: GLOW_CELLS }, (_, cell) => {
-      const heat = 2 ** (low + ((high - low) * cell) / (GLOW_CELLS - 1));
-      const told = glowOf(heat).toArray();
-      return [...told.map((light) => (light > 0 ? Math.max(DARK, Math.log2(light)) : DARK)), 1];
-    }).flat(),
-  );
-  return glowing;
-}
-
-function glowTable(): DataTexture {
-  const table = new DataTexture(glowsOf(), GLOW_CELLS, 1, RGBAFormat, FloatType);
-  table.minFilter = NearestFilter;
-  table.magFilter = NearestFilter;
-  table.needsUpdate = true;
-  return table;
 }
 
 export function shadeThrough(
@@ -145,15 +114,34 @@ export function shadeThrough(
   return last.within && to.y * last.height < 0 && Math.hypot(to.x, to.z) < rim ? 0 : clear;
 }
 
-function swirlIn(giver: Body, taker: Body, passing: Passing, glows: Glows) {
-  const { apart, ledges, landing, stations } = passing;
+interface Spun {
+  star: Pick<Physics, "mass" | "radius" | "heat">;
+  apart: number;
+  ledges: Ledge[];
+  landing: Landing;
+  pair: number | null;
+  foot: number;
+  donor: Vector4;
+  broad: number;
+  dusty: boolean;
+}
+
+const UNSTRUCK: Landing = {
+  heat: 0,
+  light: 0,
+  wide: 1,
+  front: 1,
+  long: 1,
+  raise: 1,
+  still: 1,
+};
+
+function swirlIn(spun: Spun, glows: Glows) {
+  const { star, apart, ledges, landing, pair, donor } = spun;
   const [first, rim] = [ledges[0], ledges[ledges.length - 1]];
-  const { mass, heat, radius } = taker.physics;
-  const share = (giver.physics.radius / apart) ** 2;
-  const lamp = glowOf(giver.physics.heat).multiplyScalar(share);
-  const pair = turnAt(mass + giver.physics.mass, apart);
+  const { mass, heat, radius } = star;
   const swirls = swirlsOf(ledges, mass, pair);
-  const { wide, high } = boundsOf(passing, swirls);
+  const { wide, high } = boundsOf(spun, swirls);
   const { cells, long } = weaveOf(ledges);
   const { grain, steep } = grainOf(long);
   const stir = stirOf(ledges, mass);
@@ -176,20 +164,21 @@ function swirlIn(giver: Body, taker: Body, passing: Passing, glows: Glows) {
     star: {
       value: new Vector2(warmthOf(heat), steep * Math.hypot(cells[0], 0.75 * LIFE * cells[1])),
     },
-    lamp: { value: glowOf(heat) },
-    donor: { value: new Vector4(...lamp.toArray(), share * warmthOf(giver.physics.heat)) },
+    lamp: { value: spun.dusty ? glowOf(heat) : new Color(0, 0, 0) },
+    donor: { value: donor },
     blow: {
       value: new Vector4(warmthOf(landing.heat), landing.front, landing.long, landing.wide / apart),
     },
     raise: { value: landing.raise },
-    broad: { value: 0.5 * Math.sqrt(share) },
+    broad: { value: spun.broad },
     weave: { value: new Vector4(...cells, SEETHING, 1 / waveMean()) },
     tile: { value: new Vector2(1 / FLECK_CELLS, 1 / long) },
     rings: { value: rings },
-    foot: { value: landedAt(stations) },
+    foot: { value: spun.foot },
     ringed: { value: stir.rings },
-    pair: { value: pair / stir.slowest },
+    pair: { value: (pair ?? 0) / stir.slowest },
     texel: { value: 1e-3 },
+    hollow: { value: 0 },
   };
   const across = wide / Math.cos(Math.PI / SIDES);
   let last = 0;
@@ -283,29 +272,104 @@ function brookIn(giver: Body, taker: Body, passing: Passing, glows: Glows) {
   };
 }
 
+function ringOf(giver: Body, taker: Body, passing: Passing): Spun {
+  const { apart, ledges, landing, stations } = passing;
+  const share = (giver.physics.radius / apart) ** 2;
+  const lamp = glowOf(giver.physics.heat).multiplyScalar(share);
+  return {
+    star: taker.physics,
+    apart,
+    ledges,
+    landing,
+    pair: turnAt(taker.physics.mass + giver.physics.mass, apart),
+    foot: landedAt(stations),
+    donor: new Vector4(...lamp.toArray(), share * warmthOf(giver.physics.heat)),
+    broad: 0.5 * Math.sqrt(share),
+    dusty: true,
+  };
+}
+
+function shownSwirl({ geometry, material }: ReturnType<typeof swirlIn>, within = Infinity) {
+  const disk = new Mesh(
+    geometry,
+    new ShaderMaterial({
+      ...material,
+      transparent: true,
+      premultipliedAlpha: true,
+      side: BackSide,
+    }),
+  );
+  const size = new Vector2();
+  disk.frustumCulled = false;
+  disk.onBeforeRender = (renderer, _scene, camera) => {
+    const { projectionMatrix } = camera;
+    renderer.getDrawingBufferSize(size);
+    material.uniforms.texel.value = 2 / (projectionMatrix.elements[5] * size.y);
+    const eye = disk.worldToLocal(material.uniforms.eye.value.copy(camera.position));
+    material.uniforms.hollow.value = Math.max(eye.length() - within, 0);
+  };
+  return disk;
+}
+
+export interface Annulus {
+  mesh: Mesh;
+  measure(on: boolean): void;
+  turn(seconds: number): void;
+}
+
+export function createAnnulus(
+  star: Pick<Physics, "mass" | "radius" | "heat">,
+  rate: number,
+  hole: number,
+  dust: number,
+): Annulus | null {
+  if (dust < WORTH * hole) {
+    return null;
+  }
+  const { radius } = star;
+  const ledges = whirlOf(star, rate, dust * radius, 0, hole * radius);
+  const hottest = Math.max(...ledges.map(({ heat }) => heat));
+  const [measured, painted] = [glowTable(), glowTable(hottest)];
+  const glows = { value: painted };
+  const swirl = swirlIn(
+    {
+      star,
+      apart: radius,
+      ledges,
+      landing: UNSTRUCK,
+      pair: null,
+      foot: 0,
+      donor: new Vector4(0, 0, 0, 0),
+      broad: 1,
+      dusty: false,
+    },
+    glows,
+  );
+  return {
+    mesh: shownSwirl(swirl, reachOf(hole)),
+    measure(on) {
+      glows.value = on ? measured : painted;
+    },
+    turn: swirl.turn,
+  };
+}
+
 export function createWhirls(giver: Body, taker: Body, passing: Passing): Whirls {
   const { apart, ledges, landing, stations, hits } = passing;
   const glows = { value: glowTable() };
   const layered = { transparent: true, premultipliedAlpha: true };
   const mesh = new Group();
-  const size = new Vector2();
   const add = (geometry: BufferGeometry, material: ShaderMaterial) => {
     const part = new Mesh(geometry, material);
     part.frustumCulled = false;
     mesh.add(part);
     return part;
   };
-  const swirl = hits ? null : swirlIn(giver, taker, passing, glows);
+  const swirl = hits ? null : swirlIn(ringOf(giver, taker, passing), glows);
   if (swirl !== null) {
-    const { geometry, material } = swirl;
-    const disk = add(geometry, new ShaderMaterial({ ...material, ...layered, side: BackSide }));
+    const disk = shownSwirl(swirl);
     disk.position.set(1, 0, 0);
-    disk.onBeforeRender = (renderer, _scene, camera) => {
-      const { projectionMatrix } = camera;
-      renderer.getDrawingBufferSize(size);
-      material.uniforms.texel.value = 2 / (projectionMatrix.elements[5] * size.y);
-      disk.worldToLocal(material.uniforms.eye.value.copy(camera.position));
-    };
+    mesh.add(disk);
   } else {
     const { geometry, material } = splashOn(taker, passing, glows);
     const splash = add(

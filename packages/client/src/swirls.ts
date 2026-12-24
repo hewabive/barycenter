@@ -63,7 +63,7 @@ function deepest(depth: number): number {
   return 0.5 * (low + high);
 }
 
-export function swirlsOf(ledges: Ledge[], mass: number, pair: number): Swirl[] {
+export function swirlsOf(ledges: Ledge[], mass: number, pair: number | null): Swirl[] {
   const swirls: Swirl[] = [];
   let wound = 0;
   for (let line = ledges.length - 1; line >= 0; line--) {
@@ -75,7 +75,7 @@ export function swirlsOf(ledges: Ledge[], mass: number, pair: number): Swirl[] {
     const seen = high > 0 ? 2 * SEEN_DEPTH : depth;
     const past = pastOf(high / (Math.SQRT2 * tall));
     const mach = at / scale;
-    const lean = mach * Math.sqrt(Math.max(WAVING, (1 - pair / turn) ** 2 - 0.25));
+    const lean = mach * Math.sqrt(Math.max(WAVING, (1 - (pair ?? 0) / turn) ** 2 - 0.25));
     if (line < ledges.length - 1) {
       wound += 0.5 * (lean + swirls[0].lean) * Math.log(ledges[line + 1].at / at);
     }
@@ -84,7 +84,7 @@ export function swirlsOf(ledges: Ledge[], mass: number, pair: number): Swirl[] {
       depth: Math.log(seen / (Math.sqrt(2 * Math.PI) * past * (tall / at))),
       wound,
       lean,
-      arms: 1 / (1 + mach / EVEN_MACH),
+      arms: pair === null ? 0 : 1 / (1 + mach / EVEN_MACH),
     });
   }
   return swirls;
@@ -261,7 +261,7 @@ export function struckAt(landing: Pick<Landing, "wide">, rim: number, at: number
 }
 
 export function boundsOf(
-  { apart, ledges, landing }: Passing,
+  { apart, ledges, landing }: Pick<Passing, "apart" | "ledges" | "landing">,
   swirls: Swirl[],
 ): { wide: number; high: number } {
   const rim = ledges[ledges.length - 1];

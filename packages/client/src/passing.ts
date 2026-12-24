@@ -11,7 +11,8 @@ const TRUNCATED = [0.88, 0.01];
 const LINES = 48;
 const INNERMOST = 1.02;
 const FLARED = 1 / 8;
-const SETTLES = 60;
+const SETTLES = 80;
+const SETTLED = 0.2;
 const KINDLED = 2000;
 export const SEEN_DEPTH = 2 / 3;
 export const DUSTY = [1300, 1600];
@@ -110,13 +111,14 @@ export function whirlOf(
   rate: number,
   outer: number,
   besides: number,
+  inner = radius,
 ): Ledge[] {
   const ledges: Ledge[] = [];
   let rise = 0;
   for (let line = 0; line < LINES; line++) {
-    const at = radius * INNERMOST * (outer / (INNERMOST * radius)) ** (line / (LINES - 1));
+    const at = inner * INNERMOST * (outer / (INNERMOST * inner)) ** (line / (LINES - 1));
     const turn = turnAt(mass, at);
-    const held = 1 - Math.sqrt(radius / at);
+    const held = 1 - Math.sqrt(inner / at);
     const worked = (3 * GRAVITY * mass * rate * held) / (8 * Math.PI * at ** 3);
     const flat = (4 * radius) / (3 * Math.PI * at);
     const lit = 0.5 * RADIATION * heat ** 4 * (radius / at) ** 2 * (flat + rise) + besides * rise;
@@ -136,7 +138,7 @@ export function whirlOf(
       const column = (rate * held) / (3 * Math.PI * STIRRED * sound * wide);
       depth = column * opacityOf(inside, column / (Math.sqrt(2 * Math.PI) * wide));
       const wanted = ((0.375 * depth * worked + worked + lit) / RADIATION) ** 0.25;
-      inside = Math.sqrt(inside * wanted);
+      inside *= (wanted / inside) ** SETTLED;
     }
     rise = FLARED * (high / at);
     ledges.push({

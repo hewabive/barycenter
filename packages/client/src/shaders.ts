@@ -1696,6 +1696,40 @@ ${SENT}
 `;
 }
 
+export const GLOW_CELLS = 256;
+export const GLOW_SPAN = [8.5, 17.5];
+
+const GLOWING = `
+uniform sampler2D glows;
+
+vec3 glowAt(float warmth) {
+  float level = 0.25 * log2(max(warmth, 1e-20)) + ${real(Math.log2(HEAT_UNIT))};
+  float seat = clamp((level - ${real(GLOW_SPAN[0])}) / ${real(GLOW_SPAN[1] - GLOW_SPAN[0])}, 0.0, 1.0) * ${real(GLOW_CELLS - 1)};
+  float cell = min(floor(seat), ${real(GLOW_CELLS - 2)});
+  vec3 low = texture2D(glows, vec2((cell + 0.5) / ${real(GLOW_CELLS)}, 0.5)).rgb;
+  vec3 high = texture2D(glows, vec2((cell + 1.5) / ${real(GLOW_CELLS)}, 0.5)).rgb;
+  return exp2(mix(low, high, seat - cell));
+}
+
+float limbed(float warmth, float facing, float cover) {
+  return warmth * mix(1.0, 0.75 * facing + 0.5, cover);
+}`;
+
+const FOOTED = `
+uniform mat3 pole;
+uniform vec4 foot;
+uniform vec2 slope;
+uniform vec3 level;
+
+vec3 footAt(vec3 seat, float bent) {
+  float across = max(seat.x * seat.x + seat.z * seat.z, 1e-9);
+  float turn = atan(seat.z, seat.x);
+  float middle = asin(sqrt(foot.x * slope.x / (1.0 - slope.y * seat.z * seat.z / across)));
+  float past = turn - foot.z;
+  past -= ${real(2 * Math.PI)} * floor(past / ${real(2 * Math.PI)} + 0.5);
+  return vec3((asin(sqrt(clamp(bent, 0.0, 1.0))) - middle) * foot.y, past * foot.w, turn);
+}`;
+
 export const STAR_FRAGMENT = `
 ${EXPOSED}
 uniform samplerCube relief;
@@ -1713,8 +1747,12 @@ uniform vec3 steep;
 uniform vec3 traits;
 uniform float coarse;
 uniform int crowd;
-uniform vec4 landing;
-uniform vec3 landed;
+#ifdef FED
+uniform float belt;
+uniform vec2 landed;
+${FOOTED}
+${GLOWING}
+#endif
 #ifdef UNEVEN
 varying vec3 vUneven;
 #endif
@@ -1816,13 +1854,24 @@ void main() {
     heat *= 1.0 + burst * lanes * exp(-dot(lit, lit) / (flash.w * flash.w + 1e-9));
   }
 
+#ifdef FED
+  vec3 seat = pole * at * (dot(at, level) < 0.0 ? -1.0 : 1.0);
+  vec2 off = footAt(seat, 1.0 - seat.y * seat.y).xy;
+  float fell = landed.y * (belt > 0.0
+    ? 1.0 - smoothstep(0.85 * belt, 1.15 * belt, abs(dot(at, level)))
+    : exp(-dot(off, off)));
+#ifndef MEASURED
+  heat = pow(heat * heat * heat * heat + fell / landed.x, 0.25);
+#endif
+#endif
   vec3 glow = tint * pow(vec3(heat), steep);
 #ifdef MEASURED
 #ifdef UNEVEN
   glow *= vUneven;
 #endif
-  float off = dot(landing.xyz, landing.xyz) > 0.0 ? 1.0 - abs(dot(at, landing.xyz)) : abs(at.y);
-  glow += landed * (1.0 - smoothstep(0.85 * landing.w, 1.15 * landing.w, off)) * step(1e-9, landing.w);
+#ifdef FED
+  glow += glowAt(landed.x + fell) - glowAt(landed.x);
+#endif
   gl_FragColor = vec4(min(glow * exposure, vec3(${real(STAR_MOST)})), 0.0);
 #else
   gl_FragColor = vec4(1.0 - exp(-${real(EXPOSURE)} * glow), 1.0);
@@ -3687,90 +3736,6 @@ void main() {
 }
 `;
 
-export const FUNNEL_FRAGMENT = `
-uniform vec3 tint;
-uniform float flow;
-uniform float might;
-varying vec2 vSeat;
-
-void main() {
-  float edge = 1.0 - vSeat.x * vSeat.x;
-  float knots = 0.8 + 0.2 * sin(6.2831853 * (4.0 * vSeat.y - flow));
-  float risen = smoothstep(0.0, 0.15, vSeat.y);
-  float fallen = 0.4 + 0.6 * vSeat.y * vSeat.y;
-  gl_FragColor = vec4(tint * might * edge * edge * knots * risen * fallen, 1.0);
-  #include <colorspace_fragment>
-}
-`;
-
-export const FALL_VERTEX = `
-varying vec3 vOut;
-varying vec3 vPlace;
-
-void main() {
-  vec4 placed = modelMatrix * vec4(position, 1.0);
-  vPlace = placed.xyz;
-  vOut = mat3(modelMatrix) * normal;
-  gl_Position = projectionMatrix * viewMatrix * placed;
-}
-`;
-
-export const FALL_FRAGMENT = `
-uniform vec3 tint;
-varying vec3 vOut;
-varying vec3 vPlace;
-${STARTED}
-
-void main() {
-  float facing = dot(normalize(vOut), normalize(cameraPosition - vPlace));
-  gl_FragColor = vec4(tint * smoothstep(0.0, 0.3, facing), 0.0);
-${SENT}
-}
-`;
-
-export const SPOT_VERTEX = `
-uniform vec2 cap;
-varying vec2 vAt;
-
-void main() {
-  vAt = position.xy;
-  vec3 bent = cap.y * normalize(vec3(cap.x * position.xy, 1.0));
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(bent, 1.0);
-}
-`;
-
-export const SPOT_FRAGMENT = `
-uniform vec3 tint;
-uniform float might;
-varying vec2 vAt;
-
-void main() {
-  float far = dot(vAt, vAt);
-  float glow = exp(-3.0 * far) * (1.0 - smoothstep(0.6, 1.0, far));
-  gl_FragColor = vec4(tint * might * glow, 1.0);
-  #include <colorspace_fragment>
-}
-`;
-
-export const GLOW_CELLS = 256;
-export const GLOW_SPAN = [8.5, 17.5];
-
-const GLOWING = `
-uniform sampler2D glows;
-
-vec3 glowAt(float warmth) {
-  float level = 0.25 * log2(max(warmth, 1e-20)) + ${real(Math.log2(HEAT_UNIT))};
-  float seat = clamp((level - ${real(GLOW_SPAN[0])}) / ${real(GLOW_SPAN[1] - GLOW_SPAN[0])}, 0.0, 1.0) * ${real(GLOW_CELLS - 1)};
-  float cell = min(floor(seat), ${real(GLOW_CELLS - 2)});
-  vec3 low = texture2D(glows, vec2((cell + 0.5) / ${real(GLOW_CELLS)}, 0.5)).rgb;
-  vec3 high = texture2D(glows, vec2((cell + 1.5) / ${real(GLOW_CELLS)}, 0.5)).rgb;
-  return exp2(mix(low, high, seat - cell));
-}
-
-float limbed(float warmth, float facing, float cover) {
-  return warmth * mix(1.0, 0.75 * facing + 0.5, cover);
-}`;
-
 const BROOK_AHEAD = 0.002;
 
 const BLOWN = `
@@ -3793,6 +3758,7 @@ uniform mat4 projectionMatrix;
 uniform sampler2D profile;
 uniform sampler2D grain;
 uniform vec3 eye;
+uniform float hollow;
 uniform vec4 shape;
 uniform vec4 bounds;
 uniform vec2 star;
@@ -3886,7 +3852,7 @@ vec3 shaded(vec3 whole, vec4 sum, vec3 ray) {
   vec3 place = whole / sum.w;
   float far = length(place.xz);
   float ring = clamp(far, shape.x, bounds.w);
-  float past = max(far - bounds.w, 0.0);
+  float past = max(far - bounds.w, 0.0) + min(far - shape.x, 0.0);
   vec4 gas = ringAt(ring, 0.25);
   vec4 work = ringAt(ring, 0.75);
   float bend = atan(-place.z, place.x);
@@ -3961,7 +3927,7 @@ void main() {
     float far = length(at.xz);
     float ring = clamp(far, shape.x, bounds.w);
     vec4 gas = ringAt(ring, 0.25);
-    float past = max(far - bounds.w, 0.0);
+    float past = max(far - bounds.w, 0.0) + min(far - shape.x, 0.0);
     float height = length(vec2(at.y, past));
     float bend = atan(-at.z, at.x);
     float phase = (bend - foot) / ${real(Math.PI)} - gas.z;
@@ -3980,7 +3946,7 @@ void main() {
     float outward = dot(at.xz, ray.xz) / max(far, 1e-6);
     if (excess < ${real(SWIRL_FAINT)}) {
       float under = sqrt(max(height * height - 2.0 * tall * tall * (${real(SWIRL_FAINT)} - excess), 0.0));
-      float nearing = far < bounds.w
+      float nearing = past == 0.0
         ? under / ring * outward - sign(at.y) * ray.y
         : -(at.y * ray.y + past * outward) / max(height, 1e-6);
       leap = min(max((height - under) / max(1.1 * nearing, 0.3), 0.5 * haste * layer), close ? ${real(SWIRL_BLUNT)} * haste * ring : 0.4 * ring + 0.5 * height);
@@ -4000,7 +3966,7 @@ void main() {
     pace = min(pace, max(0.7 / thick, 0.08 * haste * layer));
     vec3 mid = at + ray * 0.5 * pace;
     float midFar = length(mid.xz);
-    float midHeight = length(vec2(mid.y, max(midFar - bounds.w, 0.0)));
+    float midHeight = length(vec2(mid.y, max(midFar - bounds.w, 0.0) + min(midFar - shape.x, 0.0)));
     thick = exp(gas.x - 0.5 * pow(midHeight / tall, 2.0)) / ring;
     float took = clear * (1.0 - exp(-thick * pace));
     float shone = abs(mid.y) * ring / max(midFar, ring);
@@ -4023,6 +3989,8 @@ void main() {
   light *= cover / took;
   vec3 place = (places[0] + places[1]) / took;
   gl_FragColor = vec4(light, cover);
+  float away = distance(place, eye);
+  place = eye + (place - eye) * max(1.0, 1.001 * hollow / max(away, 1e-6));
   vec4 seen = projectionMatrix * (modelViewMatrix * vec4(place, 1.0));
   gl_FragDepth = clamp(0.5 * seen.z / seen.w + 0.5, 0.0, 1.0);
   ${SENT}
@@ -4037,6 +4005,145 @@ float entry(vec3 from, vec3 ray, vec3 middle, float ball) {
   float met = -toward - sqrt(max(inside, 0.0));
   return inside > 0.0 && met > 0.0 ? met : 1e9;
 }`;
+
+const STREAM_STEPS = 128;
+const STREAM_PACE = 0.25;
+const STREAM_FADED = 3;
+const STREAM_STRANDS = 4;
+const STREAM_KNOTS = 3;
+const STREAM_POLAR = 0.25;
+const STREAM_LEAST = 0.01;
+const STREAM_BLUNT = 0.3;
+const STREAM_FRAY = 1.6;
+export const STREAM_STIRRED = 0.05;
+
+export const STREAM_VERTEX = `
+uniform vec3 eye;
+uniform vec4 ends;
+varying vec3 vAt;
+
+void main() {
+  vAt = position;
+  vec3 ray = normalize(position - eye);
+  float near = length(eye) - ends.y;
+  vec4 placed = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 front = projectionMatrix * modelViewMatrix * vec4(eye + max(near, 1e-3) * ray, 1.0);
+  placed.z = near > 1e-3 ? front.z / front.w * placed.w : -placed.w;
+  gl_Position = placed;
+}
+`;
+
+export const STREAM_FRAGMENT = `
+uniform highp sampler3D wisps;
+uniform vec3 eye;
+uniform float flow;
+uniform vec2 field;
+uniform vec4 ends;
+uniform float shut;
+uniform vec4 depths;
+uniform vec3 lights[4];
+varying vec3 vAt;
+${FOOTED}
+${STARTED}
+${ENTERED}
+
+vec4 gasAt(vec3 at, vec3 ray) {
+  float side = dot(at, level) < 0.0 ? -1.0 : 1.0;
+  float far = length(at);
+  vec3 seat = side * (pole * at) / far;
+  float across = max(sqrt(1.0 - min(seat.y * seat.y, 1.0)), 1e-3);
+  float shell = field.x * (1.0 / far - field.y * far * far);
+  if (shell < 1e-3) {
+    return vec4(0.0, 0.05 * far, 0.0, 1.0);
+  }
+  float bent = min(across * across * shell, 0.9999);
+  vec3 off = footAt(seat, bent);
+  float up = 2.0 * seat.y * shell / (far * far);
+  float along = across * field.x * (1.0 / (far * far) + 2.0 * field.y * far) / far;
+  float strong = length(vec2(up, along));
+  float steep = far * across * strong;
+  float thin = 2.0 * sqrt(bent * (1.0 - bent)) / (steep * foot.y);
+  float broad = far * max(across, ${real(STREAM_BLUNT)}) / foot.w;
+  vec2 past = max(abs(off.xy) - ${real(STREAM_FADED)}, 0.0);
+  if (past.x + past.y > 0.0) {
+    vec2 gap = past * vec2(thin, broad);
+    if (off.x > 0.0) {
+      float edge = sin(asin(sqrt(bent)) - past.x / foot.y);
+      gap.x = (bent - edge * edge) / steep;
+    }
+    return vec4(0.0, clamp(0.7 * length(gap), ${real(STREAM_LEAST)} * far, 0.2 * far), 0.0, 1.0);
+  }
+  float quick = sqrt((max(1.0 / far - ends.x, 0.0) + ends.w) / (1.0 - ends.x + ends.w));
+  float dense = exp(-dot(off.xy, off.xy)) * strong * ends.z / quick * smoothstep(0.0, ${real(STREAM_POLAR)} * foot.x, bent);
+#ifndef MEASURED
+  float left = clamp(far * ends.x, 0.0, 1.0);
+  float gone = ${real(2 / Math.PI)} * (acos(sqrt(left)) + sqrt(left * (1.0 - left)));
+  vec3 strand = vec3(
+    off.z * ${real(STREAM_STRANDS / (2 * Math.PI))},
+    off.x * 0.09,
+    ${real(STREAM_KNOTS / 16)} * (gone - flow)
+  );
+  float wisp = 0.5 * texture(wisps, strand).r + 0.5 * texture(wisps, vec3(2.0, 3.0, 1.0) * strand + 0.37).r;
+  dense *= exp(${real(2 * STREAM_FRAY)} * (wisp - 0.5));
+  broad = min(broad, ${real((2 * Math.PI) / (16 * STREAM_STRANDS))} * far * max(across, ${real(STREAM_BLUNT)}));
+#endif
+  vec3 outward = vec3(seat.x * seat.y, -across * across, seat.z * seat.y) / across;
+  vec3 sight = side * (pole * ray);
+  float haste = -quick * dot(up * seat + along * outward, sight) / strong;
+  float through = abs(dot(along * seat - up * outward, sight)) / strong;
+  return vec4(dense, ${real(STREAM_PACE)} * min(thin / max(through, ${real(STREAM_BLUNT)}), broad), haste, 0.0);
+}
+
+void main() {
+  vec3 ray = normalize(vAt - eye);
+  float toward = dot(eye, ray);
+  float inside = toward * toward - dot(eye, eye) + ends.y * ends.y;
+  if (inside <= 0.0) {
+    discard;
+  }
+  float gone = max(-toward - sqrt(inside), 0.0);
+  float last = min(-toward + sqrt(inside), entry(eye, ray, vec3(0.0), 1.0));
+  float sinking = dot(ray, level);
+  float plane = abs(sinking) > 1e-6 ? -dot(eye, level) / sinking : 1e9;
+  float open = plane > 0.0 && plane < 1e8
+    ? 1.0 - smoothstep(0.94, 1.02, length(eye + ray * plane) * shut)
+    : 1.0;
+  float clear = plane < gone ? open : 1.0;
+  vec4 sum = vec4(0.0);
+  vec4 gas = gasAt(eye + ray * gone, ray);
+  for (int index = 0; index < ${STREAM_STEPS}; index++) {
+    if (gone >= last || clear < 0.01) {
+      break;
+    }
+    float ahead = plane - gone;
+    if (ahead > 0.0 && ahead < 2e-4) {
+      gone = plane + 1e-4;
+      gas = gasAt(eye + ray * gone, ray);
+      clear = open;
+    }
+    float pace = min(gas.y * (gas.w > 0.5 ? 1.0 : 1.0 + float(index) / ${real(STREAM_STEPS / 3)}), last - gone);
+    pace = ahead > 2e-4 ? min(pace, ahead - 1e-4) : pace;
+    vec4 next = gasAt(eye + ray * (gone + pace), ray);
+    if (gas.w > 0.5 && next.w < 0.5 && pace > 2.0 * next.y) {
+      gas.y = 0.5 * pace;
+      continue;
+    }
+    if (gas.w + next.w < 0.5) {
+      float spread = max(abs(next.z - gas.z) / pace, ${real(STREAM_STIRRED)});
+      float dense = 0.5 * (gas.x * gas.x + next.x * next.x);
+      sum += clear * pace * spread * (1.0 - exp(-min(depths * dense / spread, 60.0)));
+    }
+    gas = next;
+    gone += pace;
+  }
+  gl_FragColor = vec4(lights[0] * sum.x + lights[1] * sum.y + lights[2] * sum.z + lights[3] * sum.w, 0.0);
+#ifndef MEASURED
+  gl_FragColor.rgb = 1.0 - exp(-gl_FragColor.rgb);
+  gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+#endif
+${SENT}
+}
+`;
 
 const BROOK_STEPS = 64;
 const BROOK_GRAZED = 0.2;
