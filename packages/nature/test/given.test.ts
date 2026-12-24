@@ -232,6 +232,31 @@ test("a system told the age it is laid for moves a moon alike with every seed", 
   assert.notEqual(reachOf(1, {}), reachOf(5, {}));
 });
 
+test("a planet told its yield gives it to its moon, whatever its seed, and twice the yield moves the moon on twice as fast", () => {
+  const mass = 17 * EARTH_MASS;
+  const orbit = 2.5e8;
+  const told = {
+    ...madeOf(mass, { gas: 0.1, beyond: true, kept: 0.7, iron: 0.09, vigor: 1 }),
+    free: 0.67 * DAY,
+  };
+  const own = madeOf(0.004 * EARTH_MASS, { kept: 0.35, iron: 0.2, vigor: 0.7 });
+  const moons = [{ mass: 0.004 * EARTH_MASS, orbit, stretch: 0, told: own }];
+  const planet = { orbit: 30 * ASTRONOMICAL_UNIT, mass, tilt: 0, done: 0.004 * GIGAYEAR };
+  const star = { mass: SUN_MASS, vigor: 0.5, luck: 0.5, freed: 0.005 * GIGAYEAR };
+  const gainOf = (seed: number, tide: number) => {
+    const zones = [{ planets: [{ ...planet, begun: planet.done, told, moons, tide }] }];
+    const layout = { star, cloud: cloudOf(1), prime: AGE, zones };
+    const { bodies } = sketchSystem(seed, { star: null, age: AGE, layout });
+    const moon = bodies.find(({ parent }) => parent === 1);
+    return ((moon?.physics.orbit ?? 0) / orbit) ** 6.5 - 1;
+  };
+  const once = gainOf(1, 1e-5);
+  assert.ok(once > 0);
+  assert.equal(gainOf(5, 1e-5), once);
+  const twice = gainOf(1, 2e-5) / once;
+  assert.ok(Math.abs(twice / 2 - 1) < 0.01, `${twice}`);
+});
+
 test("a near moon of a giant is laid when it is told to begin, once its planet has shrunk, and not before", () => {
   const mass = 95 * EARTH_MASS;
   const small = 1e-4 * EARTH_MASS;

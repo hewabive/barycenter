@@ -183,6 +183,7 @@ export interface Placed {
   own?: Plane;
   tilt?: number;
   lockSeed?: number;
+  tide?: number;
   moons?: GivenMoon[];
 }
 

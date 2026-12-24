@@ -88,6 +88,7 @@ export interface Given {
   lean: Degrees;
   day: Hours | "held" | Tided | Slowed;
   born: Megayears;
+  tide?: number;
   path: Heading | Riding | Led;
 }
 
@@ -130,6 +131,8 @@ const EARTH_NITROGEN: Kilograms = 5.37e18;
 const MARS_IRON = 0.24;
 const MARS_ROCK = { water: 140, carbon: 32, nitrogen: 1.6 };
 const MERCURY_FIRST: Hours = 15;
+const NEPTUNE_LOVE = 0.41;
+const NEPTUNE_QUALITY = 18000;
 const BEYOND_AIR = {
   beyond: true,
   blend: { nitrogen: 1, methane: 0.0447, "carbon dioxide": 0.316, ammonia: 0.00316 },
@@ -357,6 +360,7 @@ const R0_BODIES: Record<Named, Given> = {
     vigor: 1,
     lean: 28.32,
     day: 16.11,
+    tide: NEPTUNE_LOVE / NEPTUNE_QUALITY,
     born: WHOLE,
     path: {
       around: "Sun",

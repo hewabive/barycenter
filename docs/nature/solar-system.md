@@ -51,7 +51,8 @@ Tests: `packages/nature/test/solar.test.ts`, `runs.test.ts`, `card.test.ts`, `sc
 ## Named assumptions
 
 - Venus turns forward in 76.83 days, the solar day of its backward 243 days with its year of 224.70 days, as a spin here has one sense; it leans 2.6°.
-- Triton and Charon start at their present orbits, as no first orbit is laid for them. Triton goes backward, and its tide carries it out to 1.37 of its distance where it should draw it in (issue #623).
+- Triton and Charon start at their present orbits, as no first orbit is laid for them. Triton goes backward, and its tide carries it out where it should draw it in (issue #623).
+- Neptune yields 2.3·10^-5, a Love number of 0.41 (`NEPTUNE_LOVE`) over a quality factor of 1.8·10^4 (`NEPTUNE_QUALITY`), the middle by the logarithm of the 9,000 to 36,000 that Zhang and Hamilton (2008) find from the way its small moons came in four billion years. The other giants draw theirs ([gas-yield](gas-yield.md)).
 - Dione and the moons of Uranus are not laid.
 
 ## Known wrong

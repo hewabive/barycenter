@@ -1756,7 +1756,7 @@ function laid(world: number, plan: Plan): Laid {
       const track = zone.sun === null ? null : trackFor(zone.sun);
       const drawnIn = track === null ? null : sinkerOf(track, pulled, orbit, stretch);
       const held = heldFrom(drawnIn);
-      const tide = tideFor({ ...planet, day: lot.free ?? planet.day });
+      const tide = placed.tide ?? tideFor({ ...planet, day: lot.free ?? planet.day });
       const tided =
         tide === null || lot.free === null
           ? undefined

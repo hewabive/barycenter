@@ -155,7 +155,7 @@ function moonFor(run: Run, moon: Moon): GivenMoon {
 
 function planetFor(run: Run, planet: Planet, living: boolean): GivenPlanet {
   const given = run.bodies[planet];
-  const { path, day, lean, gas = 0 } = given;
+  const { path, day, lean, tide, gas = 0 } = given;
   if (path.around !== "Sun") {
     throw new Error(`${planet} does not circle the Sun.`);
   }
@@ -172,6 +172,7 @@ function planetFor(run: Run, planet: Planet, living: boolean): GivenPlanet {
     told: lotFor(given, { free, ...(living && planet === "Earth" ? { planted: PLANTED } : {}) }),
     moons: moonsOf(run.bodies, planet).map((moon) => moonFor(run, moon)),
     ...(typeof day === "object" && "by" in day ? { lockSeed: run.lockSeed } : {}),
+    ...(tide === undefined ? {} : { tide }),
   };
 }
 
