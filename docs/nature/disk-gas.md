@@ -42,7 +42,7 @@ Tests: `packages/nature/test/nebula.test.ts`.
 | drawn for clouds, 1          | 26, 29, 51, 66, 133           | 29, 40, 75, 97, 207          |
 
 - Trapman and others (2025) measure that monoxide out to 74.5 AU on the median in Lupus, 1 to 3 million years old, and 109 in Upper Scorpius, 2 to 6, nine tenths of its light, round stars of type M3 to K6, some 0.3 to 1 Sun. In their lights, 3.5 and 20 Habing, ours at 0.3 Suns lies near the first and at 0.6 of the second (5 disks of 100 left), and at 0.6 and 1 Sun it lies too far out, 2.5 and 5 times in Lupus and 1.2 and 2 in Upper Scorpius. Ansdell and others (2018, their table 3) measure 68 to 462 AU for 22 disks in Lupus, by their word mostly the heaviest round the heaviest stars.
-- How many keep their gas, against the clusters of Haisch and others (2001) and the regions of Ribas and others (2015), is in [disk-end](disk-end.md).
+- How many keep their gas is held against the clusters of Haisch and others (2001) in [disk-end](disk-end.md) and against the regions of Ribas and others (2015) in [disk-regions](disk-regions.md).
 
 ## Known wrong
 

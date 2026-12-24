@@ -16,12 +16,13 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [growth](growth.md): when a body is whole, what a young system leaves out
 - [impacts](impacts.md): how often bodies strike and what that does
 - [young-disks](young-disks.md): the disk of dust and solids, its height
-- [pair-disks](pair-disks.md): lives of disks in pairs, gas each star takes in, the cut of a companion
-- [jets](jets.md): jets, gas falling onto a young star along its field
+- [pair-disks](pair-disks.md): disks in pairs, their lives, feed and cut
+- [jets](jets.md): jets, gas falling on a young star
 - [disk-birth](disk-birth.md): the mass and radius of the gas at birth, the bound of its stability, fragments and what passes onto the star
 - [disk-gas](disk-gas.md): the gas in closed form, its viscosity, life and mass against measured disks
-- [disk-winds](disk-winds.md): the winds of X-rays, ionizing light and the far ultraviolet light of its stars and its cluster
-- [disk-end](disk-end.md): the end the winds set in closed form, and the lives of disks against those measured
+- [disk-winds](disk-winds.md): the winds of X-rays, ionizing and far ultraviolet light
+- [disk-end](disk-end.md): the end the winds set in closed form, lives of disks against those measured
+- [disk-regions](disk-regions.md): the stars of young regions that keep a disk and take in gas
 - [disk-heat](disk-heat.md): the heat and height of the gas in closed form
 - [disk-1d](disk-1d.md): the gas in one dimension, the detailed level
 - [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes, its steps

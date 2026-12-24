@@ -1,6 +1,6 @@
 # The end of a disk
 
-When the winds of [disk-winds](disk-winds.md) end the gas of a disk in the closed form of [disk-gas](disk-gas.md), beside the detailed level of [disk-1d](disk-1d.md) and the lives of measured disks.
+When the winds of [disk-winds](disk-winds.md) end the gas of a disk in the closed form of [disk-gas](disk-gas.md), beside the detailed level of [disk-1d](disk-1d.md) and the lives of measured disks. The disks left in each young region are in [disk-regions](disk-regions.md).
 Code: `packages/nature/src/edged.ts` (`edgedOf`), `nebula.ts` (`thinningOf`, `windowOf`, `SELF_LIFE`, `GONE_GAS`).
 Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 
@@ -34,43 +34,8 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 - The test holds Mamajek's twentieth past 5 million years over stars of 2 to 5 Suns drawn by the masses of Kroupa, as the passing stars of [birth-cloud](birth-cloud.md) take them, half of them under 2.8 Suns; it stops at the 5 Suns of the module ([layout](layout.md)), as heavier stars keep their gas less long. Of 400 disks so drawn 65 keep gas past 5 million years in closed form, three in five of them still feeding their star (computed here), and 31 in one dimension (`nebula.test.ts`, todos of issue #464).
 - At 2 Suns alone that share hangs on when the far ultraviolet of the star rises, near 5 million years on its track: run a tenth slower or faster, 287 or 228 disks of 400 keep gas past 5 million years in closed form, where 277 do as it runs (computed here).
 
-## Checks by region
-
-Each region is held in its own light, the middle one of its stars with disks (Anania and others 2025a, their table 2), its stars drawn by the masses of Kroupa with their companions ([companions](companions.md)), whose tides and early ends count ([pair-disks](pair-disks.md)); a pair counts while either star does (`nebula.test.ts`). Close enough is twice or half the count, or its error where that is wider (chosen for play). Stars that feed, light and heavier apart:
-
-| Region, age in million years | Light, Habing | 0.25 to 2 Suns: ours, counted | 0.08 to 0.15 Suns: ours, counted |
-| ---------------------------- | ------------- | ----------------------------- | -------------------------------- |
-| Taurus, 1.5                  | 2.9           | 0.83, 0.59 ± 0.09             | 0, 0.32 ± 0.10                   |
-| Chamaeleon I, 2              | 4.6           | 0.71, 0.44 ± 0.08             | 0, 0.32 ± 0.10 with IC 348       |
-| Upper Scorpius, 5            | 20            | 0.13, 0.07 ± 0.02             | 0, 0.05 ± 0.05                   |
-
-- The shares and the ages are those Mohanty and others (2005, their section 5.4) give from the hydrogen line, ours are computed here. Their lighter bin is all of type M5 and later, brown dwarfs with it, and ours starts at 0.08 Suns. A star of ours feeds over 10^-12 Suns a year in the lighter bin, the least their line tells, and over 10^-11 in the heavier, the least Fedele and others (2010) tell.
-- Ten disks of Upper Scorpius stand in 2.5 to 12 Habing (Anania and others 2025b, their table 2).
-- Two of the six fall outside and are todos of issue #100: in the dimmest of these lights all but one disk in 300 of the smallest stars are gone before a million years and a half.
-- What they feed at 2.5 million years in the light of Chamaeleon I lies between the two fits of Manara and others (2017) for that region, within their error of a rate, from 0.25 to 0.6 and 0.6 to 2 Suns; from 0.08 to 0.15 none feeds (a todo of issue #100).
-- Stars from 1 to 3 Suns keep their gas 5.4 times as long as those from 0.1 to 0.5 on the median, where the counted lives hardly follow the mass (`nebula.test.ts`, a todo of issue #100). No one viscosity for every star mends it: a tenth of ours lets 0.67 and 0.55 of the smallest stars feed in Taurus and Chamaeleon I and 0.84 of the heavier ones in Upper Scorpius (computed here).
-
-Stars that keep a disk, 0.1 to 3 Suns:
-
-| Region, age in million years | Light, Habing | Ours, counted     |
-| ---------------------------- | ------------- | ----------------- |
-| Lupus, 1.25                  | 3.5           | 0.60, 0.53 ± 0.05 |
-| Taurus, 1.5                  | 2.9           | 0.56, 0.61 ± 0.04 |
-| Chamaeleon I, 2              | 4.6           | 0.46, 0.51 ± 0.04 |
-| Chamaeleon II, 2             | 2.8           | 0.48, 0.75 ± 0.08 |
-| Serpens, 2                   | 3.9           | 0.46, 0.57 ± 0.04 |
-| Corona Australis, 2          | 9.9           | 0.41, 0.40 ± 0.10 |
-| sigma Orionis, 2.5           | 233           | 0.18, 0.34 ± 0.06 |
-| lambda Orionis, 4            | 537           | 0.06, 0.23 ± 0.07 |
-| 25 Orionis, 8.5              | 18            | 0.03, 0.12 ± 0.07 |
-| Upper Scorpius, 11           | 20            | 0, 0.09 ± 0.02    |
-
-- The counts and ages are those of Ribas and others (2015, their tables 1 and A.1), warm dust round stars down to about 0.1 Suns; ours are 3000 stars each and gas (computed here).
-- They say their ages may be too low by a factor of two; older regions would leave ours too few in dim light, 0.36 at 3 million years in 3.5 Habing.
-- By mass, in Chamaeleon I, 0.19, 0.78 and 0.82 of ours from 0.1 to 0.3, 0.3 to 1 and 1 to 3 Suns keep a disk (computed here), where Luhman and others (2008, their table 10) count 0.43 ± 0.05, 0.64 ± 0.06 and 0.74 ± 0.10 of the types that stand for those masses.
-- The last three regions and the lightest bin fall outside and are todos of issue #100. In dim light the heavier stars come out as counted, and the lightest alone lower the sum.
-
 ## Known wrong
 
+- At one heat its edge ends disks too soon and its last stage too late, and the two cancel: it ends 72 disks at 0.98 to 1.00 of the time one dimension does. Under the light of the cluster alone it ends them at 0.73 to 0.89 of it, and its last stage lasts 14 to 15 percent too long (computed here).
 - In dim light the closed form ends some disks early. Its middle life is 0.86 to 1.04 of that of one dimension from 0.1 to 1 Sun and 0.74 and 0.76 at 2, in 1 and 4.6 Habing (computed here, 100 disks each).
 - Once a gap opens the wind of a disk with a hole (Picogna and others 2019, their section 3.2) is not taken. With it one dimension ends disks 0.99, 0.94 and 0.83 times as late in 1 Habing round 0.1 to 0.3, 0.3 to 1 and 1 to 3 Suns, and as late in 20 (computed here, 60 disks each).

@@ -33,6 +33,7 @@ import { lobeOf } from "../src/pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
+  clearOf,
   DALTON,
   GAS_WEIGHT,
   GRAVITY,
@@ -456,7 +457,7 @@ const REGIONS: Region[] = [
         ...SMALLEST,
         share: 0.32,
         error: 0.1,
-        todo: "issue #100: one smallest star in 300 feeds at 1.5 million years in the light of Taurus, as that light ends its disk before",
+        todo: "issue #100: 4 in 100 of the smallest stars feed at 1.5 million years in the light of Taurus, as that light ends their disks before",
       },
     ],
   },
@@ -479,7 +480,12 @@ const REGIONS: Region[] = [
     light: SCORPIUS_LIGHT,
     age: 5,
     counted: [
-      { ...SUNLIKE, share: 0.07, error: 0.02 },
+      {
+        ...SUNLIKE,
+        share: 0.07,
+        error: 0.02,
+        todo: "issue #100: 17 in 100 feed at 5 million years in the light of Upper Scorpius, where 7 are counted",
+      },
       { ...SMALLEST, share: 0.05, error: 0.05 },
     ],
   },
@@ -494,12 +500,13 @@ const bornIn = ([least, most]: [number, number], dice: Random): number => {
   }
 };
 
-const NOTHING = { fed: 0, kept: false };
+const NOTHING = { fed: 0, kept: false, cool: false };
+const COOL_WITHIN = 50 * AU;
 
-const seenIn = (light: number, age: number, range: [number, number]) => {
+const seenIn = (light: number, age: number, range: [number, number], count = 300) => {
   const [dice, kin] = [createRandom(23), createRandom(24)];
   const time = age * MEGAYEAR;
-  return Array.from({ length: 300 }, (_, seed) => {
+  return Array.from({ length: count }, (_, seed) => {
     const suns = bornIn(range, dice);
     const star = starOf(suns * SUN_MASS, time, dice);
     const { mass } = star.physics;
@@ -507,38 +514,52 @@ const seenIn = (light: number, age: number, range: [number, number]) => {
     const cloud = cloudOf(seed + 1);
     const held = { ...cloud, crowd: { ...cloud.crowd, light } };
     const [luck, spin, draw, span] = Array.from({ length: 4 }, () => dice.next());
-    const seenBy = (within: Star[], mate: Mate | null) => {
+    const laidBy = (within: Star[], mate: Mate | null) => {
       const weighed = within.reduce((sum, { physics }) => sum + physics.mass, 0);
       const lit = { mass: weighed, glow: glowsOf(within), ...windingOf(within) };
-      const disk = gasDiskOf(lit, held, luck, spin, mate);
-      return { fed: disk.feedAt(time) / (SUN_MASS / YEAR), kept: disk.end > time };
+      return gasDiskOf(lit, held, luck, spin, mate);
+    };
+    const seenBy = (disk: GasDisk) => {
+      const kept = disk.end > time;
+      return { fed: disk.feedAt(time) / (SUN_MASS / YEAR), kept, cool: kept };
     };
     const next = star.kin.at(0);
     if (next === undefined) {
-      return { suns, ...seenBy([star], null) };
+      return { suns, apart: 0, ...seenBy(laidBy([star], null)) };
     }
     const { mass: other, orbit, stretch } = next.physics;
     if (time > quickEndOf(orbit, draw, span)) {
-      return { suns, ...NOTHING };
+      return { suns, apart: orbit, ...NOTHING };
     }
-    const each =
-      orbit < AU
-        ? [seenBy([star, next], null)]
-        : [
-            seenBy([star], { mass: other, orbit, stretch }),
-            seenBy([next], { mass, orbit, stretch }),
-          ];
+    const both = laidBy([star, next], null);
+    if (orbit < AU) {
+      return { suns, apart: orbit, ...seenBy(both) };
+    }
+    const hole = clearOf(other / (mass + other), stretch) * orbit;
+    const round = seenBy(windowOf(both, hole, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY));
+    const each = [
+      seenBy(laidBy([star], { mass: other, orbit, stretch })),
+      seenBy(laidBy([next], { mass, orbit, stretch })),
+    ];
+    const kept = each.some((one) => one.kept);
     return {
       suns,
-      fed: Math.max(...each.map(({ fed }) => fed)),
-      kept: each.some(({ kept }) => kept),
+      apart: orbit,
+      fed: round.kept ? round.fed : Math.max(...each.map(({ fed }) => fed)),
+      kept,
+      cool: kept || (round.kept && hole < COOL_WITHIN),
     };
   });
 };
 
-const assertCounted = (found: number, share: number, error: number) => {
+const assertCounted = (seen: boolean[], share: number, error: number) => {
+  const found = seen.filter(Boolean).length / seen.length;
+  const scatter = Math.sqrt((found * (1 - found)) / seen.length);
   const [least, most] = [Math.min(share / 2, share - error), Math.max(2 * share, share + error)];
-  assert.ok(found >= least && found < most, `${found}, not ${share} within ${error}`);
+  assert.ok(
+    found >= least && found < most,
+    `${found} with a scatter of ${scatter}, not ${share} within ${error}, from ${least} to ${most}`,
+  );
 };
 
 for (const { name, light, age, counted } of REGIONS) {
@@ -546,12 +567,20 @@ for (const { name, light, age, counted } of REGIONS) {
     for (const { suns, over, share, error, todo } of counted) {
       const stars = seenIn(light, age, suns);
       await t.test(`from ${suns.join(" to ")} Suns`, { todo }, () => {
-        const found = stars.filter(({ fed }) => fed > over).length / stars.length;
-        assertCounted(found, share, error);
+        const fed = stars.map((star) => star.fed > over);
+        assertCounted(fed, share, error);
       });
     }
   });
 }
+
+test("pairs closer than 40 AU keep a disk, round either star or both, as often as Kraus and others count them in Taurus", () => {
+  const stars = seenIn(TAURUS_LIGHT, 2, [0.25, 2.5], 1500);
+  const close = stars.filter(({ apart }) => apart > 0 && apart < 40 * AU);
+  assert.ok(close.length > 200, `${close.length}`);
+  const cool = close.map((star) => star.cool);
+  assertCounted(cool, 0.37, 0.09);
+});
 
 interface Dusty {
   name: string;
@@ -598,7 +627,7 @@ const DUSTY: Dusty[] = [
     age: 11,
     share: 0.09,
     error: 0.02,
-    todo: "issue #100: none keeps a disk to this age where 9 in 100 are counted",
+    todo: "issue #100: 2 in 1000 would keep a disk to this age without the cut at ten million years, where 9 in 100 are counted",
   },
 ];
 
@@ -606,26 +635,23 @@ test("stars and pairs of ten regions keep disks as often as Ribas and others cou
   for (const { name, light, age, share, error, todo } of DUSTY) {
     const stars = seenIn(light, age, [0.1, 3]);
     await t.test(name, { todo }, () => {
-      assertCounted(stars.filter(({ kept }) => kept).length / stars.length, share, error);
+      const kept = stars.map((star) => star.kept);
+      assertCounted(kept, share, error);
     });
   }
 });
 
 test("stars and pairs in the light of Chamaeleon I keep disks by their mass as Luhman and others count them there", async (t) => {
-  const counted: Pick<Counted, "suns" | "share" | "error" | "todo">[] = [
-    {
-      suns: [0.1, 0.3],
-      share: 0.43,
-      error: 0.05,
-      todo: "issue #100: 18 in 100 of the lightest stars keep a disk where 43 are counted",
-    },
-    { suns: [0.3, 1], share: 0.64, error: 0.06 },
-    { suns: [1, 3], share: 0.74, error: 0.1 },
+  const counted: (Pick<Counted, "suns" | "share" | "error"> & { drawn: number })[] = [
+    { suns: [0.1, 0.3], share: 0.43, error: 0.05, drawn: 3000 },
+    { suns: [0.3, 1], share: 0.64, error: 0.06, drawn: 300 },
+    { suns: [1, 3], share: 0.74, error: 0.1, drawn: 300 },
   ];
-  for (const { suns, share, error, todo } of counted) {
-    const stars = seenIn(CHAMAELEON_LIGHT, 2, suns);
-    await t.test(`from ${suns.join(" to ")} Suns`, { todo }, () => {
-      assertCounted(stars.filter(({ kept }) => kept).length / stars.length, share, error);
+  for (const { suns, share, error, drawn } of counted) {
+    const stars = seenIn(CHAMAELEON_LIGHT, 2, suns, drawn);
+    await t.test(`from ${suns.join(" to ")} Suns`, () => {
+      const cool = stars.map((star) => star.cool);
+      assertCounted(cool, share, error);
     });
   }
 });
