@@ -29,7 +29,6 @@ export const GROUPS: Group[] = [
       "ground",
       "interior",
       "nbody",
-      "nebula",
       "orders",
       "redox",
       "world",
@@ -72,6 +71,7 @@ export const GROUPS: Group[] = [
       "figure",
       "iceball",
       "life",
+      "nebula",
       "nights",
       "pairs",
       "phases",
@@ -108,6 +108,7 @@ export const GROUPS: Group[] = [
       "section",
       "solids",
       "spin",
+      "steam",
       "stores",
       "strains",
       "temperate",
@@ -118,7 +119,7 @@ export const GROUPS: Group[] = [
   {
     threads: 1,
     kept: 20,
-    files: ["biota", "burning", "carbon", "cooling", "detail", "infall", "probe", "rust", "steam"],
+    files: ["biota", "burning", "carbon", "cooling", "detail", "infall", "probe", "rust"],
   },
 ];
 
