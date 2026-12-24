@@ -608,9 +608,7 @@ const alike = (heats: number[]) => {
   assert.ok(Math.max(...heats) - Math.min(...heats) < 0.01 * heats[2], `${heats} K`);
 };
 
-test("a frozen sea whose plates stop as it freezes through, so the heat under it falls to a fifth, leaves whole for its caps at once, and its ground has one heat at 1.8 billion years, whatever the step, under 1 percent more or less water too", {
-  todo: "at detail 4 one of the three waters keeps 0.070 of its ice in the step after it freezes through, where all should leave: issue #648, water-caps.md",
-}, () => {
+test("a frozen sea whose plates stop as it freezes through, so the heat under it falls to a fifth, leaves whole for its caps at once, and its ground has one heat at 1.8 billion years, whatever the step, under 1 percent more or less water too", () => {
   for (const share of LEAVING_WATERS) {
     const heats = [1, 2, 4].map((detail) => {
       const { past, at } = leavingAt(detail, share);
@@ -626,6 +624,13 @@ test("a frozen sea whose plates stop as it freezes through, so the heat under it
   }
 });
 
+test("a frozen sea with 1.5 percent less water than that leaves whole for its caps at once at detail 4 too", {
+  todo: "it keeps 0.042 of its ice in the step after it freezes through and lies beside its caps to its end: issue #648, water-caps.md",
+}, () => {
+  const { past, at } = leavingAt(4, 0.985);
+  assert.equal(past[at + 1].left, undefined);
+});
+
 const leavesAlike = (oceans: number) => {
   for (const share of LEAVING_WATERS) {
     alike(
@@ -637,13 +642,8 @@ const leavesAlike = (oceans: number) => {
   }
 };
 
-test(
-  "a frozen sea whose plates stop as it freezes through leaves its ground at one heat right after, whatever the step, under 1 percent more or less water too",
-  {
-    todo: "one of the three waters stands at 227.5 K at detail 4 for 218.7 at 1 and 2, as it keeps 0.070 of its ice there: issue #648, water-caps.md",
-  },
-  () => leavesAlike(COLD_OCEANS),
-);
+test("a frozen sea whose plates stop as it freezes through leaves its ground at one heat right after, whatever the step, under 1 percent more or less water too", () =>
+  leavesAlike(COLD_OCEANS));
 
 test("so does one that freezes through under about a pascal of gas, on either side of the line under which its air counts as none", () =>
   leavesAlike(PASCAL_OCEANS));

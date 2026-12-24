@@ -301,6 +301,9 @@ const CLIMATE_ROUNDS = 400;
 const CLIMATE_EXACT = 1e-8;
 const CLIMATE_LEAP = 2;
 const XUV_END = 1e10 * YEAR;
+const STEP_INSIDE = 1 - 1e-6;
+const POUR_CLOSE = 1e-4;
+const POUR_HALVINGS = 8;
 const XUV_STEPS = 8;
 export const XUV_SHARE = 0.1;
 const SHORE = 0.0215;
@@ -1780,6 +1783,33 @@ export function liftable(mass: number, radius: number, dose: number): number {
   return (XUV_SHARE * Math.PI * Real.pow(radius, 3) * dose) / (GRAVITY * mass);
 }
 
+function pouredBetween(rate: (time: number) => number, from: number, to: number): number {
+  if (!(to > from) || !(from > 0)) {
+    return 0;
+  }
+  const driven = (time: number) => rate(time) * time;
+  const summed = (
+    start: number,
+    end: number,
+    [first, middle, last]: [first: number, middle: number, last: number],
+    halvings: number,
+  ): number => {
+    const width = Real.log(end / start) / 6;
+    const whole = width * (first + 4 * middle + last);
+    const half = Math.sqrt(start * end);
+    const early = driven(Math.sqrt(start * half));
+    const late = driven(Math.sqrt(half * end));
+    const parted = (width / 2) * (first + 4 * early + 2 * middle + 4 * late + last);
+    return halvings === 0 || Math.abs(parted - whole) <= POUR_CLOSE * Math.abs(parted)
+      ? parted
+      : summed(start, half, [first, early, middle], halvings - 1) +
+          summed(half, end, [middle, late, last], halvings - 1);
+  };
+  const middle = Math.sqrt(from * to);
+  const inside = Math.max(middle, to * STEP_INSIDE);
+  return summed(from, to, [driven(from), driven(middle), rate(inside) * to], POUR_HALVINGS);
+}
+
 export function fledBetween(
   hard: (time: number) => number,
   from: number,
@@ -1787,15 +1817,10 @@ export function fledBetween(
   distance: number,
   body: { mass: number; radius: number; cooled: number },
 ): number {
-  if (!(to > from) || !(from > 0)) {
-    return 0;
-  }
   const shore = shoreOf(body.mass, body.radius, body.cooled);
   const face = 4 * Math.PI * Real.pow(distance, 2);
-  const driven = (time: number) => Math.max(0, hard(time) / face - shore) * time;
-  const middle = Math.sqrt(from * to);
-  const dose = (Real.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
-  return liftable(body.mass, body.radius, dose);
+  const driven = (time: number) => Math.max(0, hard(time) / face - shore);
+  return liftable(body.mass, body.radius, pouredBetween(driven, from, to));
 }
 
 export function recombinedBetween(
@@ -1806,15 +1831,9 @@ export function recombinedBetween(
   body: { mass: number; radius: number },
 ): number[] {
   const lost = new Array<number>(GAS_COUNT).fill(0);
-  if (!(to > from) || !(from > 0)) {
-    return lost;
-  }
   const share = recombiningOf(escapeOf(body.mass, body.radius)) / MARS_RECOMBINING;
   const met = Real.pow(body.radius / MARS_RADIUS, 2) * Real.pow(MARS_ORBIT / distance, 2);
-  const driven = (time: number) => ionized(time) * time;
-  const middle = Math.sqrt(from * to);
-  const lit = (Real.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
-  const atoms = RECOMBINED * share * met * lit;
+  const atoms = RECOMBINED * share * met * pouredBetween(ionized, from, to);
   lost[OXYGEN] = (atoms * WEIGHTS.oxygen * DALTON) / 2;
   lost[CARBON] = atoms * RECOMBINED_CARBON * WEIGHTS["carbon dioxide"] * DALTON;
   return lost;
@@ -1827,15 +1846,9 @@ export function wornBetween(
   distance: number,
   body: { mass: number; radius: number },
 ): number {
-  if (!(to > from) || !(from > 0)) {
-    return 0;
-  }
   const met = Real.pow(body.radius, 2) / (4 * Real.pow(distance, 2));
   const share = Math.min(1, Real.pow(WORN_ESCAPE / escapeOf(body.mass, body.radius), SHORE_POWER));
-  const driven = (time: number) => wind(time) * time;
-  const middle = Math.sqrt(from * to);
-  const blown = (Real.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
-  return met * share * blown;
+  return met * share * pouredBetween(wind, from, to);
 }
 
 export function cooledOf(stock: number[]): number {
@@ -3106,13 +3119,7 @@ export function aloftOf(
 }
 
 export function sentBetween(hard: (time: number) => number, from: number, to: number): number {
-  if (!(to > from) || !(from > 0)) {
-    return 0;
-  }
-  const middle = Math.sqrt(from * to);
-  return (
-    (Real.log(to / from) / 6) * (hard(from) * from + 4 * hard(middle) * middle + hard(to) * to)
-  );
+  return pouredBetween(hard, from, to);
 }
 
 export function sentAfter(hard: (time: number) => number, from: number): number {

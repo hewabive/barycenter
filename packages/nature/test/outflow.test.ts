@@ -17,6 +17,7 @@ import {
   liftable,
   MELTING,
   SUN_MASS,
+  sentBetween,
   YEAR,
   yearOf,
 } from "../src/physics.ts";
@@ -438,4 +439,17 @@ test("a sea that early steam rained out stays to 12 billion years", async (t) =>
       loopsOnce(body.physics, label, "sea");
     });
   }
+});
+
+test("a step takes in all the light that falls on it, though the light falls off at its end or bends within it", () => {
+  const [from, fall, to] = [6, 7.5, 9].map((at) => at * MEGAYEAR);
+  const settling = (time: number) => (time < fall ? 1 : 1e-4);
+  const until = sentBetween(settling, from, fall) / (fall - from);
+  assert.ok(Math.abs(until - 1) < 1e-3, `${until} of the light until it falls`);
+  const after = sentBetween(settling, fall, to) / (1e-4 * (to - fall));
+  assert.ok(Math.abs(after - 1) < 1e-3, `${after} of the light once it fell`);
+  const waning = (time: number) => (time < fall ? 1 : (time / fall) ** -1.2);
+  const whole = fall - from + (fall / 0.2) * (1 - (to / fall) ** -0.2);
+  const bent = sentBetween(waning, from, to) / whole;
+  assert.ok(Math.abs(bent - 1) < 1e-3, `${bent} of a light that begins to wane within the step`);
 });
