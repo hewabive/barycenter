@@ -20,7 +20,7 @@ export const LANES: Lane[] = [
   { threads: 1, kept: 400, files: ["centres", "heat", "spin", "stability"] },
   { threads: 3, kept: 20, files: ["census"], cut: true },
   { threads: 2, kept: 20, files: ["lasting"] },
-  { threads: 2, kept: 20, files: ["sharing"] },
+  { threads: 2, kept: 20, files: ["sharing"], cut: true },
   { threads: 2, kept: 20, files: ["empirical"] },
   { threads: 1, kept: 20, files: ["disks"] },
   { threads: 3, kept: 20, files: ["rings"] },

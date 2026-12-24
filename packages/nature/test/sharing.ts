@@ -10,6 +10,7 @@ import {
 } from "../src/index.ts";
 
 export interface Shares {
+  seeds: number[];
   chases: number;
   rimmed: number;
   moons: number;
@@ -98,5 +99,5 @@ export function sharesOf(seeds: number[]): Shares {
       }
     }
   }
-  return { chases, rimmed, moons, planets };
+  return { seeds, chases, rimmed, moons, planets };
 }
