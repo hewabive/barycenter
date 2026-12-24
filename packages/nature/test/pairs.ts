@@ -1,20 +1,48 @@
 import assert from "node:assert/strict";
+import {
+  type Body,
+  describedOf,
+  type GivenSystem,
+  type Plan,
+  sketchSystem,
+  surveySystem,
+} from "../src/index.ts";
 import { GIGAYEAR, starborn } from "../src/physics.ts";
-import { surveyed } from "./systems.ts";
+
+const AGES = [0.3, 1, 2, 4, 6, 8, 9, 10, 11, 12, 13];
+const OLDEST = AGES[AGES.length - 1] * GIGAYEAR;
+
+function starsOf(seed: number, plan: Plan): { stars: Body[]; hosts: (Body | null)[] } {
+  const { bodies } = surveySystem(seed, plan);
+  const stars = bodies.filter((body) => starborn(body.physics));
+  return { stars, hosts: stars.map(({ parent }) => (parent === null ? null : bodies[parent])) };
+}
+
+function withoutPlanets(seed: number): GivenSystem {
+  const plan: Plan = { star: null, age: OLDEST, layout: "empirical" };
+  const { zones, ...stars } = describedOf(sketchSystem(seed, plan)) as GivenSystem;
+  const alone = { ...stars, zones: zones.map(() => ({ planets: [] })) };
+  const read = (layout: NonNullable<Plan["layout"]>) =>
+    starsOf(seed, { ...plan, layout }).stars.map(({ lobe, passages, physics }) => {
+      const { mass, radius, orbit, stretch } = physics;
+      return { lobe, mass, radius, orbit, stretch, passages: passages.length };
+    });
+  assert.deepEqual(read(alone), read("empirical"), `seed ${seed}: its planets move its stars`);
+  return alone;
+}
 
 export function passagesOf(seeds: number[]): number {
-  const ages = [0.3, 1, 2, 4, 6, 8, 9, 10, 11, 12, 13];
   let passed = 0;
   for (const seed of seeds) {
+    const layout = withoutPlanets(seed);
     let before: { names: Set<string>; mass: number } | null = null;
-    for (const age of ages) {
-      const system = surveyed(seed, { star: null, age: age * GIGAYEAR });
-      const stars = system.bodies.filter((body) => starborn(body.physics));
+    for (const age of AGES) {
+      const { stars, hosts } = starsOf(seed, { star: null, age: age * GIGAYEAR, layout });
       const mass = stars.reduce((sum, body) => sum + body.physics.mass, 0);
       const names = new Set(stars.map((body) => body.name));
       const label = `seed ${seed} at ${age}`;
-      for (const body of stars) {
-        const host = body.parent === null ? null : system.bodies[body.parent].physics;
+      for (const [at, body] of stars.entries()) {
+        const host = hosts[at]?.physics ?? null;
         const near = body.physics.orbit * (1 - body.physics.stretch);
         assert.ok(body.lobe <= 1 && body.lobe >= 0, `${label}, ${body.name}: ${body.lobe}`);
         assert.ok(
