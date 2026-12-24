@@ -15,6 +15,7 @@ export interface Census {
 }
 
 const SPUN_PAST_FIGURE: string[] = [];
+export const TORN_BY_ITS_ICE = { seed: 758, name: "Elnoa", issue: "#627" };
 
 export function censusOf(seeds: number[]): Census {
   const seen = new Map<string, number>();
@@ -31,6 +32,11 @@ export function censusOf(seeds: number[]): Census {
       : 0;
     seen.set(kind, (seen.get(kind) ?? 0) + 1);
     const stars = system.bodies.filter((body) => starborn(body.physics));
+    const torn = seed === TORN_BY_ITS_ICE.seed ? TORN_BY_ITS_ICE.name : null;
+    assert.ok(
+      torn === null || system.bodies.some(({ name }) => name === torn),
+      `seed ${seed} no longer holds ${torn}, which passes for ${TORN_BY_ITS_ICE.issue}`,
+    );
     for (const body of system.bodies) {
       const { physics } = body;
       const label = `seed ${seed}, ${body.name}`;
@@ -53,7 +59,11 @@ export function censusOf(seeds: number[]): Census {
       const least = starborn(host.physics)
         ? PLUNGE * (host.physics.radius + physics.radius)
         : closestOf(host.physics, physics);
-      assert.ok(near > least, label);
+      assert.equal(
+        near > least,
+        body.name !== torn,
+        `${label} at ${near / least} of the least room to its host, where ${torn ?? "none"} passes`,
+      );
       const sun = host.parent === null ? null : system.bodies[host.parent].physics;
       if (sun !== null && starborn(sun) && !starborn(host.physics)) {
         const nearest = host.physics.orbit * (1 - host.physics.stretch);

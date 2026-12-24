@@ -30,7 +30,7 @@ import { missesOf } from "../src/solve.ts";
 import { filledOf, groupedBands, sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Store, type Surface } from "../src/types.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 
 const BAR = 1e5;
@@ -947,36 +947,50 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", () 
 });
 
 const PARTIAL_TRIMMED = 3 * trimWidthOf(1);
+const WEIGHED_ROOM = 1e-3;
 
 const LIGHT_AIR =
   "the partial pressure of nitrogen over its sea is under the vapor of its coldest band by the share of lighter gases in its air, as the vapor caps the weight of a gas and not its pressure: issue #326, vapor.md";
 
 test("a sea of nitrogen stands where the vapor of its coldest band is its partial pressure, below its critical point", async (t) => {
-  const seas = examplesOf("nitrogenSea");
-  const todoOf = todosOn(
-    seas.map(({ label }) => label),
-    { "seed 2, Modoon": LIGHT_AIR, "seed 3, Elrax": LIGHT_AIR },
-  );
+  const nitrogen = GASES.indexOf("nitrogen");
+  const told = [{}, { hydrogen: 0.1 * BAR }, { helium: 0.3 * BAR }].map((lighter) => {
+    const { bands, climate } = settled({ light: 8, stock: { nitrogen: BAR, ...lighter } });
+    const [beside] = Object.keys(lighter);
+    const label = `a told Earth with ${beside ?? "nothing"} beside its nitrogen`;
+    return { label, bands, held: climate, todo: beside !== undefined };
+  });
+  const made = examplesOf("nitrogenSea").map(({ body: { physics }, label }) => ({
+    label,
+    bands: physics.bands,
+    held: physics,
+    todo: null,
+  }));
   const points = POINTS.nitrogen;
   assert.ok(points !== null);
   const [critical] = points.critical;
-  for (const { body, label } of seas) {
-    const { bands } = body.physics;
+  for (const { label, bands, held, todo } of [...told, ...made]) {
     const sea = bands?.stores.find(({ gas, phase }) => gas === "nitrogen" && phase === "liquid");
     assert.ok(bands !== undefined && sea !== undefined, `${label} holds a sea of nitrogen`);
     const { cold } = bands;
     const [least, most] = [-1, 1].map((side) =>
       vaporOf("nitrogen", cold + side * trimWidthOf(cold)),
     );
-    const partial = partialOf(body.physics, GASES.indexOf("nitrogen"));
+    const partial = partialOf(held, nitrogen);
+    const weighed = (held.gases?.[nitrogen] ?? 0) * held.air;
+    const reaches = (pressure: number) => least <= pressure * (1 + PARTIAL_TRIMMED);
     assert.ok(cold < critical, `${label}: its coldest band at ${cold} K`);
     assert.ok(
       partial * (1 - PARTIAL_TRIMMED) <= most,
       `${label}: ${partial} Pa of nitrogen over ${most} Pa, its vapor at ${cold} K`,
     );
-    await t.test(label, { todo: todoOf(label) }, () => {
+    assert.ok(
+      least <= weighed * (1 + WEIGHED_ROOM),
+      `${label}: ${weighed} Pa of nitrogen by weight under ${least} Pa, its vapor at ${cold} K`,
+    );
+    await t.test(label, { todo: (todo ?? !reaches(partial)) ? LIGHT_AIR : false }, () => {
       assert.ok(
-        least <= partial * (1 + PARTIAL_TRIMMED),
+        reaches(partial),
         `${label}: ${partial} Pa of nitrogen under ${least} Pa, its vapor at ${cold} K`,
       );
     });

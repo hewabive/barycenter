@@ -16,9 +16,11 @@ import {
   ROCK_MELT,
   SUN_GLOW,
 } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 import { GASES, type Gas, type Physics } from "../src/types.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
+import { LOST_SEAS, steamedLabel } from "./worlds.ts";
 
 const WEIGHTS: Partial<Record<Gas, number>> = {
   nitrogen: 28.014,
@@ -127,7 +129,8 @@ function steamLiftedOf({ mass, lost, radius, vent }: Physics) {
     least += steam * liftable(born, radius, Math.min(...hard) * span);
     most += WATER_PER_HYDROGEN * liftable(born, radius, Math.max(...hard) * span);
   }
-  return { dropped: (past[peak]?.water ?? 0) - (past.at(-1)?.water ?? 0), least, most };
+  const held = past[peak]?.water ?? 0;
+  return { dropped: held - (past.at(-1)?.water ?? 0), least: Math.min(least, held), most };
 }
 
 function meltedLoses(body: Physics | undefined, label: string): void {
@@ -155,10 +158,17 @@ function meltedLoses(body: Physics | undefined, label: string): void {
 const MELT_UNSEEN =
   "a held body reports the mean of its bands, and its molten ground is read from 1.41 times that mean, under the 1400 K at which rock melts, where its bands reach 1979 K: issue #503, rock.md and held-bands.md";
 
-const STEAM_KEPT: Record<string, string> = {
-  "seed 2, Sudois":
-    "Sudois of seed 2 loses 2.58e22 kg of water from the most it held, where hard light lifts 4.83e22 at the least: frozen from 574 million years under 204 to 230 Pa of air over 99.5 percent steam, it keeps its water: issue #470, moist-leak.md",
-};
+const STEAM_KEPT =
+  "a world whose steam rained out and froze over keeps its water under 2 to 32 Pa of air: at 12 billion years it has lost 0.29 to 0.92 of the least that hard light lifts from it: issue #470, moist-leak.md";
+
+test("a world that froze over after its steam rained out loses water as hard light lifts it: moist-leak.md", async (t) => {
+  for (const world of LOST_SEAS) {
+    await t.test(steamedLabel(world), { todo: STEAM_KEPT }, () => {
+      const { dropped, least } = steamLiftedOf(probeOf({ ...world, age: 12 * GIGAYEAR }));
+      assert.ok(dropped >= least, `${dropped} kg of water lost where hard light lifts ${least}`);
+    });
+  }
+});
 
 test("a planet whose ground is as hot as its mantle gives off its carbon, keeps no gas its wind takes and loses steam as hard light lifts it: grip.md, water-loss.md", async (t) => {
   for (const [seed, name] of MELTED) {
@@ -168,13 +178,8 @@ test("a planet whose ground is as hot as its mantle gives off its carbon, keeps 
       meltedLoses(bodies.find((each) => each.name === name)?.physics, label);
     });
   }
-  const melted = examplesOf("meltedGround");
-  const steamKept = todosOn(
-    melted.map(({ label }) => label),
-    STEAM_KEPT,
-  );
-  for (const { body, label } of melted) {
-    await t.test(label, { todo: steamKept(label) }, () => {
+  for (const { body, label } of examplesOf("meltedGround")) {
+    await t.test(label, () => {
       meltedLoses(body.physics, label);
     });
   }

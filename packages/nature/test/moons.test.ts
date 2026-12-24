@@ -553,10 +553,8 @@ test("a moon of a planet under steam round a star of 2 to 5 Suns is made with it
   }
 });
 
-const HELD_LIT = ["seed 3, Riram"];
-
 test("a moon of a planet without air is lit by its planet's ground", () => {
-  for (const example of examplesOf("airlessLit").filter(({ label }) => !HELD_LIT.includes(label))) {
+  for (const example of examplesOf("airlessLit")) {
     const { label } = example;
     const { host, share, gets, slack } = litOf(example);
     assert.equal(host.radiant, undefined, label);
@@ -567,20 +565,13 @@ test("a moon of a planet without air is lit by its planet's ground", () => {
 });
 
 test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", async (t) => {
-  const held = examplesOf("airlessLit").filter(({ label }) => HELD_LIT.includes(label));
-  assert.deepEqual(
-    held.map(({ label }) => label),
-    HELD_LIT,
-    "the moons of planets without air that hold their heat are among the airless lit",
-  );
-  const lit = [...examplesOf("innerLit"), ...held];
   await t.test(
     "moons of planets that hold their heat",
     {
       todo: "moons of planets without air whose interior holds their heat get 0.70 to 0.88 of what their ground gives: issue #391, moons.md",
     },
     () => {
-      for (const example of lit) {
+      for (const example of examplesOf("innerLit")) {
         const { label } = example;
         const { host, share, gets, slack } = litOf(example);
         const ground = givenOff(host.heat) * share;

@@ -16,7 +16,7 @@ import {
 import { offsetOf } from "../src/resonance.ts";
 import { orbitThen } from "../src/system.ts";
 import { surveyed } from "./systems.ts";
-import { CYCLED, planOf } from "./worlds.ts";
+import { CYCLED, LEANING_GIANT, planOf } from "./worlds.ts";
 
 test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", async (t) => {
   for (const world of CYCLED) {
@@ -64,7 +64,12 @@ test("made systems keep their bodies for three hundred turns when all pull on al
 
 test("a moon of a planet in gas lies in the plane of its side of the Laplace radius the planet has then: moon-tides.md", () => {
   let [inside, beyond] = [0, 0];
-  for (const [seed, age] of [
+  const given = [0.02, LEANING_GIANT.age / GIGAYEAR].map((age) => ({
+    of: LEANING_GIANT.label,
+    age,
+    system: surveySystem(1, planOf(LEANING_GIANT, age * GIGAYEAR)),
+  }));
+  const made = [
     [9, 0.02],
     [33, 0.02],
     [37, 0.02],
@@ -72,8 +77,12 @@ test("a moon of a planet in gas lies in the plane of its side of the Laplace rad
     [8, 0.02],
     [24, 0.02],
     [26, 0.02],
-  ]) {
-    const system = surveyed(seed, { star: null, age: age * GIGAYEAR });
+  ].map(([seed, age]) => ({
+    of: `seed ${seed}`,
+    age,
+    system: surveyed(seed, { star: null, age: age * GIGAYEAR }),
+  }));
+  for (const { of, age, system } of [...given, ...made]) {
     const standings = standingsOf(system, jacobiOf(system));
     for (const { id, name, parent, gathered, shared } of system.bodies) {
       const host = parent === null ? null : system.bodies[parent];
@@ -86,7 +95,7 @@ test("a moon of a planet in gas lies in the plane of its side of the Laplace rad
         continue;
       }
       const { lean, laplace } = standings[id];
-      const label = `seed ${seed} at ${age}, ${name}: ${lean} at ${laplace}`;
+      const label = `${of} at ${age}, ${name}: ${lean} at ${laplace}`;
       if (laplace > 1.05) {
         beyond += 1;
         assert.ok(Math.abs(lean - tilt) > 1e-3, label);
@@ -103,24 +112,24 @@ const CROSSING_PLACES = 6;
 
 test("a made system keeps a body stretched across its neighbours for three hundred turns", async (t) => {
   const system = surveyed(14, { star: null });
-  const [motux, elras] = ["Motux", "Elras"].map((name) =>
+  const [rivex, nos] = ["Rivex", "Nos"].map((name) =>
     system.bodies.find((body) => body.name === name),
   );
-  assert.ok(motux !== undefined && elras !== undefined);
-  const { orbit, stretch } = motux.physics;
+  assert.ok(rivex !== undefined && nos !== undefined);
+  const { orbit, stretch } = rivex.physics;
   assert.ok(
-    orbit * (1 - stretch) < elras.physics.orbit && orbit * (1 + stretch) > elras.physics.orbit,
-    "Motux of seed 14 is stretched across Elras",
+    orbit * (1 - stretch) < nos.physics.orbit && orbit * (1 + stretch) > nos.physics.orbit,
+    "Rivex of seed 14 is stretched across Nos",
   );
   await t.test(
-    "seed 14, Motux",
+    "seed 14, Rivex",
     {
-      todo: "seed 14 loses Motux, 0.063 Earths stretched 0.971 from 2.88 to 193 AU across Elras, 6.24 Earths at 4.41 AU, which it meets within 3 of its turns from three of six places along its orbit: issue #182, layout.md",
+      todo: "seed 14 loses Rivex, 0.17 Earths stretched 0.990 from 0.227 to 45.1 AU across Nos, 2.97 Earths at 0.546 AU, which it meets within its first turn from two of six places along its orbit: issue #182, layout.md",
     },
     () => {
       for (let place = 0; place < CROSSING_PLACES; place++) {
-        const phase = motux.phase + (2 * Math.PI * place) / CROSSING_PLACES;
-        const bodies = system.bodies.map((body) => (body === motux ? { ...body, phase } : body));
+        const phase = rivex.phase + (2 * Math.PI * place) / CROSSING_PLACES;
+        const bodies = system.bodies.map((body) => (body === rivex ? { ...body, phase } : body));
         const { losses } = trial({ ...system, bodies }, 300);
         assert.deepEqual(losses, [], `from place ${place}`);
       }

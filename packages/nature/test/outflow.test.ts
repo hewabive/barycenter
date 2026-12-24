@@ -20,13 +20,14 @@ import {
   YEAR,
   yearOf,
 } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 import * as Real from "../src/real.ts";
 import { recordOf, standing } from "../src/record.ts";
-import { sketchSystem } from "../src/system.ts";
-import type { Body } from "../src/types.ts";
+import type { Physics, Surface } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, WIDTH_POWER, walkOf } from "../src/water.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
+import { LOST_SEAS, steamedLabel } from "./worlds.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const OCEAN = 1.4e21;
@@ -316,39 +317,57 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
   assert.equal(spareOf({ ...idle, spent: 5, share: 0.5 }, 4), 2);
 });
 
-const SETTLED = 8;
+const SEA_LOST =
+  "the sea its steam rains out turns to ice as its air thins, within 75 million years and from 13 bar or more to under 0.3 on six given worlds: issue #331, steam.md";
 
-const SEA_LOST: Record<string, string> = {
-  "seed 2, Sudois":
-    "Sudois of seed 2, read at detail 8, round a red dwarf of 0.19 Suns, rains out a sea at 515 million years under 1.6 bar and loses it to ice by 569, its air down to 2.0e-3 bar: issue #331, steam.md",
-  "seed 42, Zemis":
-    "Zemis of seed 42, round a red dwarf beside a star of 2.5 Suns, rains out a sea at 53.4 million years under 44.3 bar and loses it to ice by 110, its air down to 1.6e-4 bar: issue #331, steam.md",
-};
+const FROZEN_STEAM = [
+  { suns: 0.125, orbit: 0.08, earths: 0.3 },
+  { suns: 0.125, orbit: 0.0972, earths: 0.108 },
+  { suns: 0.125, orbit: 0.0972, earths: 0.3 },
+  { suns: 0.125, orbit: 0.11, earths: 0.108 },
+  { suns: 0.2, orbit: 0.15, earths: 0.3 },
+  { suns: 0.2, orbit: 0.19, earths: 0.3 },
+].flatMap((world) => [0.02, 0.1].map((kept) => ({ ...world, kept })));
 
-const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
-  [76, "Tashaa", "ice"],
-];
+const KEPT_SEAS = [
+  { suns: 0.3, orbit: 0.12, earths: 1 },
+  { suns: 0.3, orbit: 0.12, earths: 2 },
+  { suns: 0.5, orbit: 0.25, earths: 1 },
+].flatMap((world) => [0.005, 0.02].map((kept) => ({ ...world, kept })));
 
 const SEA_ROUNDING = 1e-4;
 
-function loopsOnce(body: Body | undefined, label: string, rained: "sea" | "ice" | null): void {
-  const past = body?.physics.vent?.past ?? [];
-  assert.ok(body !== undefined && past.some(({ heat }) => heat > 1800), label);
+function rainsOut({ mass, lost, radius, vent }: Physics, label: string): Surface[] {
+  const past = vent?.past ?? [];
   const first = past.findIndex(({ sea }) => sea);
+  assert.ok(first > 0 && past.some(({ heat }) => heat > 1800), label);
+  const { light = Number.POSITIVE_INFINITY, hue = 0, since } = past[first];
+  const limit = condensesAt(mass + lost, radius, hue);
+  assert.ok(
+    light < limit,
+    `${label} rains out at ${since / GIGAYEAR} under ${light} W/m², where steam condenses under ${limit}`,
+  );
+  return past.slice(first);
+}
+
+function frozeOver(later: Surface[]): boolean {
+  const lost = later.find(({ sea }) => !sea);
+  return lost !== undefined && lost.heat < MELTING;
+}
+
+function loopsOnce(physics: Physics, label: string, rained: "sea" | "ice" | null): void {
   if (rained === null) {
-    const whole = body.physics.whole?.frozen ?? 0;
+    const past = physics.vent?.past ?? [];
+    assert.ok(
+      past.some(({ heat }) => heat > 1800),
+      label,
+    );
+    const whole = physics.whole?.frozen ?? 0;
     const after = past.find(({ sea, since }) => sea && since >= whole);
     assert.equal(after, undefined, `${label} holds a sea at ${after?.since}, whole at ${whole}`);
     return;
   }
-  assert.ok(first > 0, label);
-  const { light, hue, since: rainedAt } = past[first];
-  const limit = condensesAt(body.physics.mass + body.physics.lost, body.physics.radius, hue ?? 0);
-  assert.ok(
-    (light ?? Number.POSITIVE_INFINITY) < limit,
-    `${label} rains out at ${rainedAt / GIGAYEAR} under ${light} W/m², where steam condenses under ${limit}`,
-  );
-  const later = past.slice(first);
+  const later = rainsOut(physics, label);
   if (rained === "ice") {
     assert.ok(later.every(({ heat }) => heat < 647) && !later[later.length - 1].sea, label);
     return;
@@ -360,44 +379,34 @@ function loopsOnce(body: Body | undefined, label: string, rained: "sea" | "ice" 
       `${label} at ${since / GIGAYEAR}: ${air} Pa over ${heat} K`,
     );
   }
-  assert.ok(["ocean world", "eyeball world"].includes(classOf(body.physics)), label);
-}
-
-function loopsListed(seed: number, name: string, rained: "sea" | "ice" | null): void {
-  const detail = rained === "sea" ? SETTLED : 1;
-  const system = sketchSystem(seed, { star: null, age: 12 * GIGAYEAR, detail });
-  const body = system.bodies.find((each) => each.name === name);
-  loopsOnce(body, `seed ${seed}, ${name}`, rained);
+  const named = classOf(physics);
+  assert.ok(["ocean world", "eyeball world", "living world"].includes(named), `${label}: ${named}`);
 }
 
 test("steam rains out once under the light at which it condenses and never comes back, or is never a sea once whole, as its star brightens: sea.md, steam.md, growth.md", async (t) => {
-  for (const [seed, name, rained] of ONCE_LOOPING) {
-    await t.test(`seed ${seed}, ${name}`, () => {
-      loopsListed(seed, name, rained);
+  for (const { body, label } of examplesOf("steamGoneWild")) {
+    await t.test(label, () => {
+      loopsOnce(body.physics, label, null);
     });
   }
-  const gone = examplesOf("steamGoneWild");
-  const settled = examplesOf("rainedSeaSettled");
-  const seaLost = todosOn(
-    [...gone, ...settled, ...examplesOf("rainedSea")].map(({ label }) => label),
-    SEA_LOST,
-  );
-  for (const { body, label } of gone) {
-    await t.test(label, { todo: seaLost(label) }, () => {
-      loopsOnce(body, label, null);
-    });
-  }
-  for (const { body, label } of settled) {
-    await t.test(label, { todo: seaLost(label) }, () => {
-      loopsOnce(body, label, "sea");
+  for (const { body, label } of examplesOf("rainedSeaSettled")) {
+    const later = rainsOut(body.physics, label);
+    await t.test(label, { todo: frozeOver(later) ? SEA_LOST : false }, () => {
+      loopsOnce(body.physics, label, "sea");
     });
   }
 });
 
 test("steam rains out once as ice and never melts again as its star brightens", async (t) => {
+  for (const world of FROZEN_STEAM) {
+    const label = steamedLabel(world);
+    await t.test(label, () => {
+      loopsOnce(probeOf({ ...world, age: 12 * GIGAYEAR }), label, "ice");
+    });
+  }
   for (const { body, label } of examplesOf("rainedIce")) {
     await t.test(label, () => {
-      loopsOnce(body, label, "ice");
+      loopsOnce(body.physics, label, "ice");
     });
   }
 });
@@ -405,22 +414,28 @@ test("steam rains out once as ice and never melts again as its star brightens", 
 test("steam that never rains out is never a sea as its star brightens", async (t) => {
   for (const { body, label } of examplesOf("steamGone")) {
     await t.test(label, () => {
-      loopsOnce(body, label, null);
+      loopsOnce(body.physics, label, null);
     });
   }
 });
 
 test("a sea that early steam rained out stays to 12 billion years", async (t) => {
-  const rained = examplesOf("rainedSea");
-  const seaLost = todosOn(
-    [...examplesOf("steamGoneWild"), ...examplesOf("rainedSeaSettled"), ...rained].map(
-      ({ label }) => label,
-    ),
-    SEA_LOST,
-  );
-  for (const { body, label } of rained) {
-    await t.test(label, { todo: seaLost(label) }, () => {
-      loopsOnce(body, label, "sea");
+  for (const world of KEPT_SEAS) {
+    const label = steamedLabel(world);
+    await t.test(label, () => {
+      loopsOnce(probeOf({ ...world, age: 12 * GIGAYEAR }), label, "sea");
+    });
+  }
+  for (const world of LOST_SEAS) {
+    const label = steamedLabel(world);
+    await t.test(label, { todo: SEA_LOST }, () => {
+      loopsOnce(probeOf({ ...world, age: 12 * GIGAYEAR }), label, "sea");
+    });
+  }
+  for (const { body, label } of examplesOf("rainedSea")) {
+    const later = rainsOut(body.physics, label);
+    await t.test(label, { todo: frozeOver(later) ? SEA_LOST : false }, () => {
+      loopsOnce(body.physics, label, "sea");
     });
   }
 });

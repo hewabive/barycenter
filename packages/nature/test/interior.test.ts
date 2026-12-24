@@ -13,6 +13,7 @@ import {
   weightOf,
   wrapped,
 } from "../src/interior.ts";
+import { bornMarks } from "../src/kindling.ts";
 import {
   EARTH_MASS,
   EARTH_RADIUS,
@@ -29,7 +30,7 @@ import { coverOf, pressOn, rockBedOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
 import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
 import { RUNS } from "../src/solar.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
@@ -534,27 +535,28 @@ test("a steam world read just after the last step of its past cools with its whi
   }
 });
 
-const COOLING_READS = [1e-9, 3e-8].map((offset) => offset * GIGAYEAR);
+const COOLING_READS = [1e-9, 2e-7].map((offset) => offset * GIGAYEAR);
 
-const COOLED_LATE: Record<string, string> = {
-  "seed 57, Suliis":
-    "Suliis of seed 57 holds 387.14 K at 1 year and 387.12 at 30 after its star becomes a white dwarf at 0.67651 billion years, under the same 12.583 bar, and 108.18 K under 0.0099 bar at 40, where the light it lacks takes the heat of all its steam in some 20: issue #468, steam.md",
-};
+const COOLED_LATE =
+  "at 1 year and at 200 after the star of 2.5 Suns becomes a white dwarf the ground and some 50 bar of steam are the same, and all that steam falls at once, near 310 years at 20 AU and 230 at 30, when the light it lacks has taken the heat of it all: issue #468, steam.md";
+
+const COOLED = [
+  { orbit: 20, todo: COOLED_LATE },
+  { orbit: 30, todo: COOLED_LATE },
+  { orbit: 50, todo: false },
+  { orbit: 74, todo: false },
+];
 
 test("a steam world rains out its steam while it cools under its white dwarf", async (t) => {
-  const { star } = PICKS.steamDwarfed.plan;
-  const dwarfed = examplesOf("steamDwarfed");
-  const cooledLate = todosOn(
-    dwarfed.map(({ label }) => label),
-    COOLED_LATE,
-  );
-  for (const { seed, name, moments, label } of dwarfed) {
-    const [first, last] = COOLING_READS.map((offset) => {
-      const { bodies } = sketched(seed, { star, age: moments[0] + offset });
-      return bodies.find((each) => each.name === name)?.physics.air;
-    });
-    assert.ok(first !== undefined && last !== undefined && first > 1e5, label);
-    await t.test(label, { todo: cooledLate(label) }, () => {
+  const suns = 2.5;
+  const dies = Math.max(...bornMarks(suns * SUN_MASS));
+  for (const { orbit, todo } of COOLED) {
+    const [first, last] = COOLING_READS.map(
+      (offset) =>
+        probeOf({ suns, age: dies + offset, orbit, earths: 0.342, kept: 1e-4, marked: true }).air,
+    );
+    assert.ok(first > 1e6, `${first} Pa of steam at ${orbit} AU as the star dies`);
+    await t.test(`at ${orbit} AU`, { todo }, () => {
       assert.ok(last < first / 2, `${first} ${last}`);
     });
   }

@@ -1008,10 +1008,14 @@ test("a step of the past of a steam world is what the world read at that time is
 
 test("the ground of a world that ran away warms at each read as its star brightens and melts only late: steam-ground.md", async (t) => {
   const { star } = PICKS.bigMelting.plan;
-  for (const { seed, name, moments, label } of examplesOf("bigMelting")) {
+  for (const { seed, name, body, label } of examplesOf("bigMelting")) {
     await t.test(label, () => {
-      const [from] = moments;
-      const ages = [0, 0.001, 0.002, 0.003, 0.0035].map((after) => from + after * GIGAYEAR);
+      const past = body.physics.vent?.past ?? [];
+      const melted = past.findIndex(
+        ({ heat, air, gases = [] }) => moltenOf({ ...body.physics, heat, air, gases }) > 0.5,
+      );
+      const [before, after] = [past[melted - 1].since, past[melted].since];
+      const ages = [0, 0.25, 0.5, 0.75, 1].map((share) => before + share * (after - before));
       const grounds = ages.map((age) => {
         const system = sketchSystem(seed, { star, age });
         const rishath = system.bodies.find((body) => body.name === name);

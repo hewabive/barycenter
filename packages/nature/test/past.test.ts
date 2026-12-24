@@ -19,7 +19,7 @@ import { droveBetween } from "../src/shaped.ts";
 import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
-import { GASES, type Impacts, type Physics, type Surface } from "../src/types.ts";
+import { GASES, type Impacts, type Physics, type Pull, type Surface } from "../src/types.ts";
 import { eventFloor, nodesTo } from "../src/water.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS } from "./picks.ts";
@@ -560,12 +560,14 @@ const HEATED: [seed: number, what: string][] = [
 
 const ROCK_TODO: Record<string, string> = {
   "with none and other air at a read":
-    "a held body that keeps no past and has other air than steam at one read is followed under the air and the ground of that read, so the rock of Kem of seed 5 gives off 0.371 W/m2 at 133 million years read at 0.5 billion years and 0.159 at 10: issue #184, rock.md",
+    "a held body that keeps no past and has other air than steam at one read is followed under the air and the ground of that read, so the rock of Zex of seed 35, dry under 4.9 bar, gives off 0.1558 W/m2 at 133 thousand years read at 0.5 billion years, on ground of 578 K, and 0.1555 at 10, on ground of 583: issue #184, rock.md",
 };
 
+const steaming = (pull: Pull | undefined) =>
+  pull?.steamed !== undefined && (pull.water ?? 0) > (pull.held ?? 0);
+
 const tabled = ({ air, age, pulls = [], vent }: Physics) =>
-  !vent?.past.length &&
-  (air === 0 || pulls.findLast(({ since }) => since <= age)?.steamed !== undefined);
+  !vent?.past.length && (air === 0 || steaming(pulls.findLast(({ since }) => since <= age)));
 
 test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", async (t) => {
   type Read = ReturnType<typeof sketched>;
@@ -759,8 +761,7 @@ test("the ground of a body that keeps no past runs into the one it has now", () 
       if (parent === null || last?.airless === undefined || physics.vent?.past.length) {
         continue;
       }
-      const steamed = last.steamed !== undefined && (last.water ?? 0) > (last.held ?? 0);
-      if (steamed || warmthOf(physics, null) === null) {
+      if (steaming(last) || warmthOf(physics, null) === null) {
         continue;
       }
       const now = surfaceOf(physics);

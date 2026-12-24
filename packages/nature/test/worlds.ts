@@ -137,6 +137,40 @@ export const CYCLED: World[] = [1.1, 1.2, 1.3].map((slant) => ({
   },
 }));
 
+export const LOST_SEAS = [
+  { suns: 0.19, orbit: 0.0683, earths: 0.344, kept: 0.02 },
+  { suns: 0.19, orbit: 0.0683, earths: 0.344, kept: 0.05 },
+  { suns: 0.19, orbit: 0.0683, earths: 0.344, kept: 0.1 },
+  { suns: 0.19, orbit: 0.0683, earths: 0.344, kept: 0.192 },
+  { suns: 0.425, orbit: 0.188, earths: 0.15, kept: 0.02 },
+  { suns: 0.425, orbit: 0.188, earths: 0.15, kept: 0.1 },
+];
+
+export const steamedLabel = ({ suns, orbit, earths, kept }: (typeof LOST_SEAS)[number]) =>
+  `${earths} Earths, ${kept} of it water, at ${orbit} AU from ${suns} Suns`;
+
+export const LEANING_GIANT: World = {
+  label: "a giant that leans by 0.4 with three moons inside its Laplace radius and three beyond",
+  age: GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            ...giantAt(
+              5,
+              300,
+              [0.003, 0.006, 0.009, 0.03, 0.045, 0.07].map((units) => [0.0005, units]),
+            ),
+            tilt: 0.4,
+          },
+        ],
+      },
+    ],
+  },
+};
+
 export function releaseOf(world: World): { planet: Body; fall: number; swings: number[] } {
   const system = laidAs(world);
   const [star] = system.bodies;

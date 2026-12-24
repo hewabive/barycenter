@@ -29,7 +29,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -259,20 +259,13 @@ test("a young star takes in gas while its disk reaches it, less with every year"
   assert.equal(inflowOf(star(1, []), []), 0);
 });
 
-const LEFTOVER_LATE: Record<string, string> = {
-  "seed 11, Zeshaa":
-    "Zeshaa of seed 11 round a star of 2.5 Suns grows at 43.4 AU to 0.039 of its 0.138 Earths by 20 million years with no belt round it, and its belt of 0.15 Earths is there by 100: a body the forming module lays grows by the ladder's rule while its disk comes only as the module ends: issue #444",
-};
+const LEFTOVER_LATE =
+  "it still grows at 20 million years with no belt round it, and its belt is there later: a body the forming module lays grows by the ladder's rule, while its disk comes only as the module ends: issue #444, young-disks.md";
 
 test("a body too light to clear its orbit lies in a belt and grows slowly far out", async (t) => {
   const { star } = PICKS.bigInBelt.plan;
-  const belted = examplesOf("bigInBelt");
-  const leftoverLate = todosOn(
-    belted.map(({ label }) => label),
-    LEFTOVER_LATE,
-  );
-  for (const { seed, name, label } of belted) {
-    await t.test(label, { todo: leftoverLate(label) }, () => {
+  for (const { seed, name, label } of examplesOf("bigInBelt")) {
+    await t.test(label, async (u) => {
       const at = (age: number) => sketchSystem(seed, { star, age: age * MYR }).bodies;
       const old = at(400);
       const far = old.find((body) => body.name === name);
@@ -280,10 +273,13 @@ test("a body too light to clear its orbit lies in a belt and grows slowly far ou
       const { orbit, mass } = far.physics;
       const around = old[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
       assert.ok(around !== undefined && around.ice > 0.4, "a belt of ice around it");
-      const young = at(20).find((body) => body.name === name);
+      const early = at(20);
+      const young = early.find((body) => body.name === name);
       assert.ok(young !== undefined && young.physics.mass < 0.5 * mass, "still growing at 20 Myr");
-      const ring = at(20)[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
-      assert.ok(ring !== undefined && ring.mass > 10 * around.mass, "the leftover is still there");
+      const ring = early[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
+      await u.test("the leftover is still there", { todo: LEFTOVER_LATE }, () => {
+        assert.ok(ring !== undefined && ring.mass > 10 * around.mass);
+      });
     });
   }
 });
