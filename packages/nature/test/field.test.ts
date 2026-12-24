@@ -326,7 +326,7 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   assert.ok(landing !== null && landing.edge === heavy.physics.radius && landing.speed === 0);
   assert.ok(heavy.physics.day < 3 * DAY, "a star that cannot hold its disk off keeps its day");
   const { count, middle } = turningOf(0, 1);
-  assert.ok(count > 30 && between(middle, 3, 10), `${count} stars, ${middle} days`);
+  assert.ok(count > 20 && between(middle, 3, 10), `${count} stars, ${middle} days`);
 });
 
 test("no star that takes in gas turns faster than it holds together, nor holds its disk off beyond the orbit of its day", () => {

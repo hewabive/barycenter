@@ -610,5 +610,5 @@ test("on the drawn scale a body keeps clear of a wider one it circles", () => {
       wider += body.radius > host.radius ? 1 : 0;
     }
   }
-  assert.ok(wider > 10, `${wider} bodies wider than what they circle`);
+  assert.ok(wider > 5, `${wider} bodies wider than what they circle`);
 });

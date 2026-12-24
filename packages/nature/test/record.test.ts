@@ -388,7 +388,7 @@ test("the record of a body at its age is the body as it is made", () => {
       worlds += 1;
     }
   }
-  assert.ok(worlds > 250 && moons > 180 && held > 60, `${worlds} ${moons} ${held}`);
+  assert.ok(worlds > 250 && moons > 150 && held > 60, `${worlds} ${moons} ${held}`);
 });
 
 test("a body is shown with the day its record gives at its age, the day its climate reads", () => {

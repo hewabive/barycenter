@@ -10,12 +10,11 @@ import {
 } from "../src/physics.ts";
 import {
   blackLymanOf,
+  clusterWindAt,
   fallFarOf,
-  farHoleOf,
   farShareOf,
   ionizingWindOf,
   lymanOf,
-  outsideWindOf,
   ownShareOf,
   ownWindOf,
   xrayGainOf,
@@ -47,10 +46,42 @@ test("the X-ray wind of a disk is that Picogna and Ercolano 2026 give, a tenth o
   assert.equal(xrayGainOf(SUN_MASS, 0), 0);
 });
 
-test("the wind of a cluster is that Coleman and Haworth 2022 scale with its far ultraviolet light and the edge of a disk", () => {
-  near(outsideWindOf(1e4, 100 * AU) / RATE, 1e-7, 1e-20, "10^4 G0 at 100 AU");
-  near(outsideWindOf(100, 20 * AU) / outsideWindOf(1e4, 100 * AU), 2e-3, 1e-15, "the scaling");
-  near(farHoleOf(SUN_MASS) / AU, 20.2, 0.1, "0.14 of the radius where gas at 1000 K escapes");
+const strippedAt = (suns: number, light: number, orbit: number, surface: number) =>
+  clusterWindAt(suns * SUN_MASS, light, orbit * AU)((10 * surface) / orbit) / RATE;
+
+test("the wind of a cluster is that Haworth and others 2023 give at the disks of their grid", () => {
+  for (const [suns, orbit, surface, light, told] of [
+    [0.1, 40, 1e2, 10, -7.106967],
+    [0.1, 100, 1e2, 10, -5.899246],
+    [0.3, 60, 1e3, 1e2, -7.21406],
+    [0.6, 150, 1e2, 1e3, -5.953093],
+    [1, 5, 1, 1, -17.532301],
+    [1, 100, 1e3, 1e3, -6.903053],
+    [1.5, 250, 1e4, 1e4, -5.834513],
+    [3, 500, 1e5, 1e5, -5.23271],
+  ]) {
+    const found = Math.log10(strippedAt(suns, light, orbit, surface));
+    near(found, told, 0.00501, `${suns} Suns, ${orbit} AU, ${surface} g/cm2, ${light} Habing`);
+  }
+});
+
+test("the wind of a cluster holds its light at the edges of the grid, thins with the gas under it and takes nothing inside 5 AU", () => {
+  assert.equal(strippedAt(1, 0.1, 80, 1e2), strippedAt(1, 1, 80, 1e2));
+  assert.equal(strippedAt(1, 1e7, 80, 1e2), strippedAt(1, 1e5, 80, 1e2));
+  assert.equal(strippedAt(1, 1e3, 80, 1e7), strippedAt(1, 1e3, 80, 1e5));
+  near(strippedAt(1, 1e3, 80, 0.01) / strippedAt(1, 1e3, 80, 0.1), 0.1, 1e-12, "a thin surface");
+  assert.equal(strippedAt(1, 1e5, 4.9, 1e3), 0);
+  assert.equal(strippedAt(1, 0, 100, 1e3), 0);
+  assert.equal(strippedAt(1, 1e3, 100, 0), 0);
+});
+
+test("a star off the grid of the wind of a cluster is read where the gas lies as deep in its pull", () => {
+  const windOf = (suns: number, orbit: number) =>
+    clusterWindAt(suns * SUN_MASS, 100, orbit * AU)(1);
+  near(windOf(0.05, 30) / windOf(0.1, 60), 0.5, 1e-12, "under a tenth of a Sun");
+  near(windOf(6, 200) / windOf(3, 100), 2, 1e-12, "over three Suns");
+  const between = windOf(0.2, 60);
+  assert.ok(between < windOf(0.1, 60) && between > windOf(0.3, 60), `${between}`);
 });
 
 test("the wind of the ionizing light of a hot star is that Hollenbach and others 1994 give", () => {

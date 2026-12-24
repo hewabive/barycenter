@@ -3,10 +3,9 @@ import { bornDiskOf, GONE_GAS, opacityOf, VISCOSITY } from "./nebula.ts";
 import { ASTRONOMICAL_UNIT, BOLTZMANN, DALTON, GRAVITY, RADIATION, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import {
-  farHoleOf,
+  clusterWindAt,
   ionizingReachOf,
   ionizingWindOf,
-  outsideWindOf,
   ownShareOf,
   ownWindOf,
   xrayShareOf,
@@ -32,6 +31,7 @@ export interface ViscousSetup {
   metals: number;
   profile: Profile;
   viscosity?: number;
+  thinnest?: number;
   sink?: (orbit: number) => number;
 }
 
@@ -46,20 +46,21 @@ export interface ViscousDisk {
   steps: number;
   massAt(time: number): number;
   feedAt(time: number): number;
+  reachAt(time: number): number;
 }
 
 const MEGAYEAR = 1e6 * YEAR;
 const HYDROGEN = 1.008 * DALTON;
 const REACH = 1000 * ASTRONOMICAL_UNIT;
 const WEIGHT = 2.24;
-const SMOOTHED = 20;
-const EDGE_SURFACE = 1e-3;
 const HELD_SHARE = 1 - Real.exp(-1);
+const REACH_SHARE = 0.9;
 const CLOUD_HEAT = 10;
 const FLARE = 9 / 7 - 1;
 const CUT = { at: 5.2 * ASTRONOMICAL_UNIT, power: 0.9 };
 const GONE_SURFACE = 1e-2;
 const GRID = { cells: 160, stepMost: 2000 * YEAR, stepShare: 0.02, stepLeast: 10 * YEAR };
+const STRIPPED_MOST = 0.5;
 const HEAT_EVERY = 8;
 const HEAT_ROUNDS = 4;
 export const HORIZON = 30 * MEGAYEAR;
@@ -70,6 +71,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   const { cells, stepMost, stepShare, stepLeast } = GRID;
   const { inner } = setup;
   const viscosity = setup.viscosity ?? VISCOSITY;
+  const thinnest = setup.thinnest ?? GONE_SURFACE;
   const edges = Float64Array.from(
     { length: cells + 1 },
     (_, index) => inner * Real.pow(REACH / inner, index / cells),
@@ -92,8 +94,8 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   for (let index = 0; index < cells; index++) {
     surface[index] *= setup.gas / shaped;
   }
-  const hole = farHoleOf(star.mass);
-  const smoothed = place.map((orbit) => 1 - 1 / (1 + Real.pow(orbit / hole, SMOOTHED)));
+  const windAt = Array.from(place, (orbit) => clusterWindAt(star.mass, setup.light, orbit));
+  const rates = new Float64Array(cells);
   const shares = edges.map((edge) => xrayShareOf(star.mass, edge));
   const ionized = ionizingReachOf(star.mass);
   const ionizedShares = edges.map((edge) => (edge > ionized ? 1 - Math.sqrt(ionized / edge) : 0));
@@ -101,6 +103,17 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   const given = setup.sink === undefined ? null : place.map(setup.sink);
   const sink = new Float64Array(cells);
   const winds = { xray: 0, ionizing: 0, own: 0 };
+  const reachOf = (share: number, held: number) => {
+    let [kept, index] = [0, 0];
+    while (index < cells - 1) {
+      kept += surface[index] * area[index];
+      if (kept >= share * held) {
+        break;
+      }
+      index++;
+    }
+    return edges[index + 1];
+  };
   const sinkAt = () => {
     if (given !== null) {
       sink.set(given);
@@ -110,25 +123,8 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
     for (let index = 0; index < cells; index++) {
       held += surface[index] * area[index];
     }
-    let [kept, cut, reach] = [0, edges[cells], edges[0]];
-    for (let index = 0; index < cells; index++) {
-      kept += surface[index] * area[index];
-      if (kept >= HELD_SHARE * held) {
-        cut = edges[index + 1];
-        break;
-      }
-    }
-    for (let index = cells - 1; index >= 0; index--) {
-      if (surface[index] > EDGE_SURFACE) {
-        reach = edges[index + 1];
-        break;
-      }
-    }
+    const cut = reachOf(HELD_SHARE, held);
     const cutShare = xrayShareOf(star.mass, cut);
-    const outside =
-      reach > hole
-        ? outsideWindOf(setup.light, reach) / (Math.PI * (reach * reach - hole * hole))
-        : 0;
     for (let index = 0; index < cells; index++) {
       const lower = edges[index] < cut ? shares[index] : cutShare;
       const upper = edges[index + 1] < cut ? shares[index + 1] : cutShare;
@@ -136,8 +132,33 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
         winds.xray * Math.max(0, upper - lower) +
         winds.ionizing * (ionizedShares[index + 1] - ionizedShares[index]);
       const own = winds.own * (ownShares[index + 1] - ownShares[index]);
-      sink[index] = Math.max(hard, own) / area[index] + outside * smoothed[index];
+      sink[index] = Math.max(hard, own) / area[index];
     }
+  };
+  const strippedIn = (span: number) => {
+    let [left, gone, base] = [span, 0, 0];
+    while (left > 0) {
+      for (let index = base; index < cells; index++) {
+        rates[index] = windAt[index](surface[index]);
+      }
+      base = rates.reduce((most, rate, index) => (rate > rates[most] ? index : most), 0);
+      let [beyond, taken] = [0, 0];
+      for (let index = base; index < cells; index++) {
+        beyond += surface[index] * area[index];
+        taken += rates[index] * surface[index] * area[index];
+      }
+      if (!(taken > 0)) {
+        break;
+      }
+      const rate = taken / beyond;
+      const lost = Math.min(rate * left, STRIPPED_MOST * beyond);
+      for (let index = base; index < cells; index++) {
+        surface[index] *= 1 - lost / beyond;
+      }
+      gone += lost;
+      left -= lost / rate;
+    }
+    return gone;
   };
   const across = Float64Array.from({ length: cells + 1 }, (_, index) => {
     const left = index === 0 ? inner : place[index - 1];
@@ -176,6 +197,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   const ages: number[] = [0];
   const masses: number[] = [setup.gas];
   const feeds: number[] = [0];
+  const reaches: number[] = [reachOf(REACH_SHARE, setup.gas)];
   let [time, steps, fallen, blown, escaped, held] = [0, 0, 0, 0, 0, setup.gas];
   let ended = false;
   while (time < HORIZON) {
@@ -209,6 +231,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
     const feed = across[0] * flow[0] * surface[0];
     fallen += feed * step;
     escaped += across[cells] * flow[cells - 1] * surface[cells - 1] * step;
+    blown += strippedIn(step);
     held = 0;
     let most = 0;
     for (let index = 0; index < cells; index++) {
@@ -223,7 +246,8 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
     ages.push(time);
     masses.push(held);
     feeds.push(feed);
-    if (held < GONE_GAS || most < GONE_SURFACE) {
+    reaches.push(reachOf(REACH_SHARE, held));
+    if (held < GONE_GAS || most < thinnest) {
       ended = true;
       break;
     }
@@ -252,6 +276,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
     steps,
     massAt: (age) => (age >= end ? 0 : masses[indexAt(age)]),
     feedAt: (age) => (age >= end ? 0 : feeds[Math.min(ages.length - 1, indexAt(age) + 1)]),
+    reachAt: (age) => (age >= end ? 0 : reaches[indexAt(age)]),
   };
 }
 

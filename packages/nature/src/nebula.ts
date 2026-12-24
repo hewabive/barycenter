@@ -1,4 +1,5 @@
 import { type Cloud, type Mixture, metalsOf, REACH } from "./cloud.ts";
+import { beyondOf, type Edged, edgedOf, risenOf, type Shed, type SurfaceAt } from "./edged.ts";
 import { cumulativeOf, deviateOf } from "./normal.ts";
 import { lobeOf } from "./pairs.ts";
 import {
@@ -16,10 +17,8 @@ import {
 import { RANDOM_STEP } from "./random.ts";
 import * as Real from "./real.ts";
 import {
-  farHoleOf,
   ionizingReachOf,
   ionizingWindOf,
-  outsideWindOf,
   ownShareFor,
   ownShareOf,
   ownWindOf,
@@ -65,6 +64,7 @@ export interface GasDisk {
   surfaceAt(orbit: number, time: number): number;
   lostAt(time: number): number;
   surfaceFrom(inner: number): (orbit: number, time: number) => number;
+  shutAt(orbit: number): number;
   surfaceFallAt(orbit: number, time: number): number;
   heatsAt(time: number): Heats;
   heatAt(orbit: number, time: number): number;
@@ -80,13 +80,9 @@ const FRAGMENTS = { cooling: 3, opacity: 5e-5, adiabatic: 7 / 5 };
 export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
 export const GONE_GAS = 1e-6 * SUN_MASS;
-const STALL = { peak: 1.5, flow: 2 * Real.exp(-1.5) };
-const EDGE_SURFACE = 1e-3;
 const SEARCH = { first: 1e3 * YEAR, steps: 80, rounds: 40 };
 const RINGS = 24;
 const DRAINED_MOST = 40;
-const EULER = 0.5772156649015329;
-const INTEGRAL_TERMS = 40;
 const LIT = { heat: 150, mass: -1 / 7, glow: 2 / 7, fall: 3 / 7 };
 const HARTMANN = {
   viscosity: 1e-2,
@@ -263,20 +259,6 @@ export function corotationOf(mass: number, turn = TURN): number {
   return Real.cbrt((GRAVITY * mass * turn * turn) / (4 * Math.PI * Math.PI));
 }
 
-const risenOf = (share: number) => (share > 1 ? share : 0);
-
-function beyondOf(near: number, share: number): number {
-  const risen = risenOf(share);
-  if (risen === 0) {
-    return Real.exp(-near) - 2 * Math.sqrt(Math.PI * share) * cumulativeOf(-Math.sqrt(2 * near));
-  }
-  let fraction = near + 2 * INTEGRAL_TERMS + 0.5;
-  for (let index = INTEGRAL_TERMS; index >= 1; index--) {
-    fraction = near + 2 * index - 1.5 - (index * (index - 0.5)) / fraction;
-  }
-  return Real.exp(risen - near) * (1 - Math.sqrt(share * near) / fraction);
-}
-
 function surfacingOf(
   { mass, radius, spreading }: Pick<GasDisk, "mass" | "radius" | "spreading">,
   inner: number,
@@ -393,149 +375,6 @@ export function tidalOf(mass: number, mate: Mate, heats: Heats): number {
   return lobe * (scale * Real.pow(mate.stretch, power) + calm);
 }
 
-export function exponentialIntegralOf(value: number): number {
-  if (value <= 1) {
-    let [term, sum] = [1, 0];
-    for (let index = 1; index <= INTEGRAL_TERMS; index++) {
-      term *= -value / index;
-      sum += term / index;
-    }
-    return -EULER - Real.log(value) - sum;
-  }
-  let fraction = value + 2 * INTEGRAL_TERMS + 1;
-  for (let index = INTEGRAL_TERMS; index >= 1; index--) {
-    fraction = value + 2 * index - 1 - (index * index) / fraction;
-  }
-  return Real.exp(-value) / fraction;
-}
-
-export interface Shed {
-  mass: number;
-  radius: number;
-  spreading: number;
-  light: number;
-}
-
-export interface Edged {
-  edge(time: number): number;
-  feed(time: number): number;
-  passed(time: number): number;
-  outside(time: number): number;
-}
-
-export function edgedOf(star: Pick<Hearth, "mass">, shed: Shed): Edged {
-  const { mass, radius, spreading, light } = shed;
-  const born = mass / (2 * spreading);
-  const span = (time: number) => 1 + Math.max(0, time) / spreading;
-  const fed = (time: number) => born / Real.pow(span(time), 1.5);
-  const hole = farHoleOf(star.mass);
-  const pull = outsideWindOf(light, radius);
-  const surfaceAt = (near: number, stretch: number) =>
-    (mass * Real.exp(-near / stretch)) /
-    (2 * Math.PI * radius * radius * near * Real.pow(stretch, 1.5));
-  const freeOf = (stretch: number) => {
-    let [low, high] = [1e-6, 1e3 * stretch];
-    if (surfaceAt(high, stretch) >= EDGE_SURFACE) {
-      return high * radius;
-    }
-    for (let round = 0; round < SEARCH.rounds; round++) {
-      const middle = Math.sqrt(low * high);
-      [low, high] = surfaceAt(middle, stretch) >= EDGE_SURFACE ? [middle, high] : [low, middle];
-    }
-    return low * radius;
-  };
-  const stalled =
-    pull > 0
-      ? Real.pow(born / ((STALL.peak / STALL.flow) * pull), 1 / 2.5)
-      : Number.POSITIVE_INFINITY;
-  const rootOf = (stretch: number) => {
-    const outward = (near: number) =>
-      (born / Real.pow(stretch, 1.5)) * ((2 * near) / stretch - 1) * Real.exp(-near / stretch) -
-      pull * near;
-    let [low, high] = [STALL.peak * stretch, 2 * STALL.peak * stretch];
-    while (outward(high) > 0) {
-      [low, high] = [high, 2 * high];
-    }
-    for (let round = 0; round < SEARCH.rounds; round++) {
-      const middle = (low + high) / 2;
-      [low, high] = outward(middle) > 0 ? [middle, high] : [low, middle];
-    }
-    return low * radius;
-  };
-  const start = { time: Number.POSITIVE_INFINITY, edge: Number.POSITIVE_INFINITY, cut: false };
-  const eaten = { from: 0, to: 0 };
-  if (Number.isFinite(stalled)) {
-    if (stalled > 1) {
-      const reach = freeOf(stalled);
-      start.time = spreading * (stalled - 1);
-      start.edge = Math.min(reach, Math.max(hole, STALL.peak * stalled * radius));
-      start.cut = reach > hole;
-    } else {
-      const reach = freeOf(1);
-      eaten.from = reach / radius;
-      eaten.to = Math.min(born / pull, eaten.from);
-      start.time =
-        (mass / pull) *
-        Math.max(0, exponentialIntegralOf(eaten.to) - exponentialIntegralOf(eaten.from));
-      start.edge = Math.max(hole, eaten.to * radius);
-      start.cut = reach > hole;
-    }
-  }
-  const eatenAt = (time: number) => {
-    const left = exponentialIntegralOf(eaten.from) + (time * pull) / mass;
-    let [low, high] = [eaten.to, eaten.from];
-    for (let round = 0; round < SEARCH.rounds; round++) {
-      const middle = (low + high) / 2;
-      [low, high] = exponentialIntegralOf(middle) > left ? [middle, high] : [low, middle];
-    }
-    return high * radius;
-  };
-  const late = { at: start.time + ((start.edge - hole) * spreading) / radius };
-  const edge = (time: number) => {
-    if (!start.cut) {
-      return freeOf(span(time));
-    }
-    if (time <= start.time) {
-      const held = stalled > 1 ? rootOf(span(time)) : eatenAt(time);
-      return Math.min(freeOf(span(time)), Math.max(hole, held));
-    }
-    return Math.max(hole, start.edge - ((time - start.time) * radius) / spreading);
-  };
-  return {
-    edge,
-    feed: (time) => {
-      if (!start.cut || time <= start.time) {
-        return fed(time);
-      }
-      const kept = fed(start.time) / start.edge;
-      if (time <= late.at) {
-        return kept * edge(time);
-      }
-      return kept * hole * Real.exp(-((time - late.at) * radius) / (spreading * hole));
-    },
-    passed: (time) => {
-      const freely = (at: number) => mass * (1 - 1 / Math.sqrt(span(at)));
-      if (!start.cut || time <= start.time) {
-        return freely(time);
-      }
-      const kept = fed(start.time) / start.edge;
-      const shrinking = Math.min(time, late.at) - start.time;
-      const held =
-        freely(start.time) +
-        kept * (start.edge * shrinking - (radius * shrinking * shrinking) / (2 * spreading));
-      if (time <= late.at) {
-        return held;
-      }
-      const drain = (spreading * hole) / radius;
-      return held + kept * hole * drain * -Real.expm1(-(time - late.at) / drain);
-    },
-    outside: (time) => {
-      const reach = edge(time);
-      return start.cut && reach > hole ? outsideWindOf(light, reach) : 0;
-    },
-  };
-}
-
 const ionizedWithin = (mass: number, reach: number) => {
   const ionized = ionizingReachOf(mass);
   return reach > ionized ? 1 - Math.sqrt(ionized / reach) : 0;
@@ -552,21 +391,15 @@ export function innerWindAt(star: Hearth, time: number, reach: number, feed: num
   return Math.max(hard, ownWindOf(mass, star.far(time, feed)) * ownShareOf(mass, reach));
 }
 
-export function shedEndOf(star: Hearth, shed: Shed): number {
-  const edged = edgedOf(star, shed);
-  const reach = (time: number) =>
-    Math.min(shed.radius * (1 + time / shed.spreading), edged.edge(time));
-  const whole = edged.passed(Number.POSITIVE_INFINITY);
+export function shedEndOf(star: Hearth, edged: Edged): number {
   const holds = (time: number) => {
     const feed = edged.feed(time);
-    return (
-      whole - edged.passed(time) > GONE_GAS && feed > innerWindAt(star, time, reach(time), feed)
-    );
+    return edged.held(time) > GONE_GAS && feed > innerWindAt(star, time, edged.reach(time), feed);
   };
-  const born = shed.mass / (2 * shed.spreading);
-  const blown = innerWindAt(star, 0, reach(0), born) + edged.outside(0);
-  const fromBirth = shed.mass / (born + blown);
-  if (!holds(searchedAt(0))) {
+  const early = searchedAt(0);
+  const born = edged.feed(early);
+  const fromBirth = edged.held(early) / (born + innerWindAt(star, early, edged.reach(early), born));
+  if (!holds(early)) {
     return Math.min(SELF_LIFE, fromBirth);
   }
   let found = 1;
@@ -593,15 +426,14 @@ interface Thinning {
   feedAt(time: number): number;
   massAt(time: number): number;
   lostAt(time: number): number;
-  surfaceOf(shape: GasDisk["surfaceAt"], edge: number): GasDisk["surfaceAt"];
+  surfaceOf(shape: SurfaceAt, edge: number): SurfaceAt;
   keptFallAt(orbit: number, time: number): number;
 }
 
-function thinningOf(star: Hearth, shed: Shed, inner: number): Thinning {
+function thinningOf(star: Hearth, shed: Shed, edged: Edged, inner: number): Thinning {
   const { mass } = star;
   const { radius, spreading } = shed;
-  const edged = edgedOf(star, shed);
-  const shedEnd = Math.min(SELF_LIFE, shedEndOf(star, shed));
+  const shedEnd = Math.min(SELF_LIFE, shedEndOf(star, edged));
   let nodes = 2;
   while (nodes < SEARCH.steps + 2 && searchedAt(nodes - 2) < shedEnd) {
     nodes++;
@@ -610,9 +442,7 @@ function thinningOf(star: Hearth, shed: Shed, inner: number): Thinning {
     node === 0 ? 0 : searchedAt(node - 1),
   );
   const windAt = (node: number) => times[Math.max(1, node)];
-  const reaches = times.map((_, node) =>
-    Math.min(radius * (1 + windAt(node) / spreading), edged.edge(windAt(node))),
-  );
+  const reaches = times.map((_, node) => edged.reach(windAt(node)));
   const far = Math.max(inner, ...reaches);
   const stride = Real.log(far / inner) / RINGS;
   const rings = RINGS + 1;
@@ -651,7 +481,7 @@ function thinningOf(star: Hearth, shed: Shed, inner: number): Thinning {
       }
       prior = now;
     }
-    blowing[node] = prior + edged.outside(time);
+    blowing[node] = prior;
   }
   const responses = new Float64Array(nodes * rings);
   const drains = new Float64Array(nodes * rings);
@@ -722,7 +552,7 @@ function thinningOf(star: Hearth, shed: Shed, inner: number): Thinning {
     }
     return starved.value;
   };
-  const lostAt = (time: number) => {
+  const lostWithin = (time: number) => {
     const { node, share } = placeAt(time);
     const span = times[node] - times[node - 1];
     return lost[node - 1] + share * span * 0.5 * (blowing[node - 1] + blowing[node]);
@@ -734,8 +564,9 @@ function thinningOf(star: Hearth, shed: Shed, inner: number): Thinning {
     const drainedThen =
       drained[node - 1] +
       passing * (low + 0.5 * share * (responses[node * rings + lastRing] - low));
-    return shed.mass - edged.passed(time) + drainedThen - lostAt(time);
+    return edged.held(time) + drainedThen - lostWithin(time);
   };
+  const lostAt = (time: number) => lostWithin(time) + edged.blown(time);
   const firstOf = (failing: (time: number) => boolean) => {
     for (let node = 1; node < nodes && times[node - 1] < shedEnd; node++) {
       let [low, high] = [times[node - 1], Math.min(times[node], shedEnd)];
@@ -763,7 +594,7 @@ function thinningOf(star: Hearth, shed: Shed, inner: number): Thinning {
   };
   const flowOf = (at: number, time: number) => Math.max(0, thinnedAt(time) + insideAt(at, time));
   const flowAt = (orbit: number, time: number) => flowOf(ringOf(orbit), time);
-  const surfaceOf = (shape: GasDisk["surfaceAt"], edge: number) => {
+  const surfaceOf = (shape: SurfaceAt, edge: number) => {
     const scale = { time: Number.NaN, value: 0 };
     const scaleAt = (time: number) => {
       if (time !== scale.time) {
@@ -771,16 +602,20 @@ function thinningOf(star: Hearth, shed: Shed, inner: number): Thinning {
         const base = edged.feed(time);
         const starved = (orbit: number) =>
           orbit * orbit * shape(orbit, time) * (base - flowAt(orbit, time));
+        const rim = edged.edge(time);
         let held = 0;
         for (let ring = ringOf(edge); ring < RINGS; ring = Math.floor(ring) + 1) {
           const [low, high] = [
             Math.max(edge, edges[Math.floor(ring)]),
-            edges[Math.floor(ring) + 1],
+            Math.min(rim, edges[Math.floor(ring) + 1]),
           ];
+          if (low >= high) {
+            break;
+          }
           const span = Real.log(high / low);
           held += (starved(low) + 4 * starved(Math.sqrt(low * high)) + starved(high)) * (span / 6);
         }
-        const whole = base * (shed.mass / Math.sqrt(1 + Math.max(0, time) / spreading));
+        const whole = base * edged.held(time);
         const kept = whole - 2 * Math.PI * held;
         scale.value = kept > 0 ? massAt(time) / kept : 0;
       }
@@ -895,6 +730,25 @@ export function bornDiskOf(
   return { ...laid, mass, fragments, spilled: drawn - mass - broken };
 }
 
+function shutOf(edged: Edged, orbit: number, end: number): number {
+  let found = 0;
+  while (found <= SEARCH.steps && edged.edge(searchedAt(found)) > orbit) {
+    if (searchedAt(found) >= end) {
+      return end;
+    }
+    found++;
+  }
+  if (found > SEARCH.steps) {
+    return end;
+  }
+  let [low, high] = [found === 0 ? 0 : searchedAt(found - 1), searchedAt(found)];
+  for (let round = 0; round < SEARCH.rounds; round++) {
+    const middle = (low + high) / 2;
+    [low, high] = edged.edge(middle) > orbit ? [middle, high] : [low, middle];
+  }
+  return Math.min(end, high);
+}
+
 export function gasDiskOf(
   star: Hearth,
   cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
@@ -910,12 +764,11 @@ export function gasDiskOf(
     mate,
   );
   const shed = { mass, radius, spreading, light: cloud.crowd.light };
-  const thinning = thinningOf(star, shed, inner);
+  const edged = edgedOf(star, shed);
+  const thinning = thinningOf(star, shed, edged, inner);
   const { end } = thinning;
-  const surfaceFrom = (edge: number) =>
-    thinning.surfaceOf(surfacingOf({ mass, radius, spreading }, edge), edge);
+  const surfaceFrom = (edge: number) => thinning.surfaceOf(edged.shapeFrom(edge), edge);
   const surfaceAt = surfaceFrom(inner);
-  const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
   const feedAt = (time: number) => (time < end ? thinning.feedAt(time) : 0);
   const heater = heaterOf(star.mass, metals, VISCOSITY, inner);
   const heatsAt = (time: number) => heater(star.glow(time), feedAt(time));
@@ -935,11 +788,11 @@ export function gasDiskOf(
     surfaceAt: (orbit, time) =>
       time >= end || orbit <= inner || orbit > rim ? 0 : surfaceAt(orbit, time),
     surfaceFrom: (edge) => (edge === inner ? surfaceAt : surfaceFrom(edge)),
+    shutAt: (orbit) => shutOf(edged, orbit, end),
     surfaceFallAt: (orbit, time) => {
       const root = Math.sqrt(inner / Math.max(orbit, inner));
       return (
-        1 +
-        orbit / (radius * stretched(time)) -
+        edged.fallAt(orbit, time) -
         (root < 1 ? root / (2 * (1 - root)) : 0) +
         (time < end ? thinning.keptFallAt(orbit, time) : 0)
       );
@@ -958,7 +811,7 @@ const thinningFallOf = (edge: number, orbit: number) => {
 export function windowOf(disk: GasDisk, near: number, far: number, closing: number): GasDisk {
   const inner = Math.max(disk.inner, near);
   const rim = Math.min(disk.rim, far);
-  const end = Math.min(disk.end, closing);
+  const end = Math.min(disk.end, closing, inner > disk.inner ? disk.shutAt(inner) : disk.end);
   if (inner === disk.inner && rim === disk.rim && end === disk.end) {
     return disk;
   }

@@ -262,10 +262,10 @@ test("a giant deep in its gap is driven by the gas beside it less what it takes,
 test("the winds outside a core take their gas from it once, in the surface of its disk, as Tanaka and others 2020 give it (their equations 20 and 25)", () => {
   const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
   const calm = { ...star, xray: () => 0, ionizing: () => 0, far: () => 0 };
-  const cloud = cloudOf(5);
-  const still = { ...cloud, crowd: { ...cloud.crowd, light: 0 } };
+  const drawn = cloudOf(5);
+  const cloud = { ...drawn, crowd: { ...drawn.crowd, light: 0 } };
   const disk = gasDiskOf(star, cloud, 0.5, 0.5);
-  const windless = gasDiskOf(calm, still, 0.5, 0.5);
+  const windless = gasDiskOf(calm, cloud, 0.5, 0.5);
   const time = 0.8 * disk.end;
   assert.ok(disk.lostAt(time) > 0.05 * disk.mass && windless.lostAt(time) === 0);
   for (const orbit of [2 * AU, 5 * AU]) {

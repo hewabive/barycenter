@@ -1,13 +1,6 @@
-import {
-  ASTRONOMICAL_UNIT,
-  BOLTZMANN,
-  DALTON,
-  GRAVITY,
-  LIGHT_SPEED,
-  SUN_MASS,
-  YEAR,
-} from "./physics.ts";
+import { ASTRONOMICAL_UNIT, BOLTZMANN, GRAVITY, LIGHT_SPEED, SUN_MASS, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
+import { CLUSTER_WINDS } from "./stripping.ts";
 
 const RATE = SUN_MASS / YEAR;
 const ERG = 1e-7;
@@ -25,8 +18,6 @@ const XRAY_SHAPE = { a: -1.947e17, b: -1.572e-4, c: -0.2866 };
 const XRAY_MEAN = [1.54, 30.31];
 const XRAY_RATE = 3.93e-8;
 export const XRAY_DIVIDED = 10;
-const OUTSIDE = { rate: 1e-7, light: 1e4, reach: 100 * ASTRONOMICAL_UNIT };
-export const FAR_HOLE = { share: 0.14, heat: 1e3, weight: 1.35 };
 const IONIZING = { rate: 1.3e-5, photons: 1e49, mass: 10 * SUN_MASS, reach: 1e13 };
 const LYMAN_HEATS = [
   26, 27, 29, 32, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
@@ -55,6 +46,7 @@ const FAR_SHARE = [177.14306, -4452.9922, 46546.37, -258939.74, 808484.59, -1343
 const FAR_STIRRED = Real.pow(10, -3.3);
 const FAR_FALL = 0.04 * 0.8;
 const SQUARE_CENTIMETRE = 1e-4;
+const GRAMS = 0.1;
 
 function polynomialOf(factors: number[], value: number): number {
   return factors.reduce((sum, factor) => sum * value + factor, 0);
@@ -189,13 +181,69 @@ export function fallFarOf(feed: number, depth: number): number {
   return FAR_FALL * GRAVITY * feed * depth;
 }
 
-export function outsideWindOf(light: number, edge: number): number {
-  return OUTSIDE.rate * RATE * (light / OUTSIDE.light) * (edge / OUTSIDE.reach);
+const within = (value: number, axis: number[]) =>
+  Math.min(axis[axis.length - 1], Math.max(axis[0], value));
+
+function betweenOf(value: number, axis: number[]): { below: number; part: number } {
+  const held = within(value, axis);
+  let above = 1;
+  while (axis[above] < held) {
+    above++;
+  }
+  const [low, high] = [axis[above - 1], axis[above]];
+  return { below: above - 1, part: Real.log(held / low) / Real.log(high / low) };
 }
 
-export function farHoleOf(mass: number): number {
-  const { share, heat, weight } = FAR_HOLE;
-  return (share * GRAVITY * mass * weight * DALTON) / (BOLTZMANN * heat);
+export function clusterWindAt(
+  mass: number,
+  light: number,
+  orbit: number,
+): (surface: number) => number {
+  const { suns, orbits, rates, fine } = CLUSTER_WINDS;
+  const [own, au] = [mass / SUN_MASS, orbit / ASTRONOMICAL_UNIT];
+  if (!(light > 0) || au < orbits[0]) {
+    return () => 0;
+  }
+  const lights = rates[0].map((_, power) => Real.pow(10, power));
+  const lit = betweenOf(light, lights);
+  const heft = betweenOf(own, suns);
+  const rows = [1 - heft.part, heft.part].flatMap((weight, side) => {
+    if (weight === 0) {
+      return [];
+    }
+    const row = heft.below + side;
+    const place = within((au * suns[row]) / own, orbits);
+    const { below, part } = betweenOf(place, orbits);
+    const levels = rates[row][0].map((_, surface) => {
+      const along = (power: number) => {
+        const cells = rates[row][power][surface];
+        return cells[below] + (cells[below + 1] - cells[below]) * part;
+      };
+      const [dim, bright] = [along(lit.below), along(lit.below + 1)];
+      return fine * (dim + (bright - dim) * lit.part) + Real.log10(au / place);
+    });
+    return [{ weight, levels, column: Real.log10(GRAMS * place) }];
+  });
+  return (surface) => {
+    if (!(surface > 0)) {
+      return 0;
+    }
+    const laid = Real.log10(surface);
+    let sum = 0;
+    for (const { weight, levels, column } of rows) {
+      const level = laid + column;
+      const last = levels.length - 1;
+      if (level <= 0) {
+        sum += weight * (levels[0] + level);
+      } else if (level >= last) {
+        sum += weight * levels[last];
+      } else {
+        const below = Math.floor(level);
+        sum += weight * (levels[below] + (levels[below + 1] - levels[below]) * (level - below));
+      }
+    }
+    return RATE * Real.pow(10, sum);
+  };
 }
 
 export function ionizingWindOf(mass: number, photons: number): number {
