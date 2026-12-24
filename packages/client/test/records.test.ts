@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { solarSurvey, surveySystem } from "@barycenter/nature";
+import { GIGAYEAR, solarSurvey, surveySystem } from "@barycenter/nature";
 import {
   type Chronicle,
   chroniclesOf,
@@ -55,6 +55,41 @@ test("the history of a world and its bands by latitude are whole records", () =>
 });
 
 const kept = (record: Chronicle | Unkept): record is Chronicle => !("why" in record);
+
+test("time runs evenly from birth, or by tens", () => {
+  assert.ok(living);
+  const even = historyOf(living.physics, null, { line: "even", later: null });
+  const tens = historyOf(living.physics, null);
+  assert.ok(even?.clock && tens?.clock);
+  whole(even);
+  assert.deepEqual([even.ticks[0].at, even.ticks[0].name], [0, "birth"]);
+  const middle = even.clock.timeAt(0.5);
+  assert.ok(Math.abs(middle / living.physics.age - 0.5) < 1e-3);
+  assert.ok(tens.clock.placeOf(middle) > 0.9);
+  for (const clock of [even.clock, tens.clock]) {
+    assert.ok(Math.abs(clock.timeAt(clock.placeOf(middle)) / middle - 1) < 1e-9);
+  }
+});
+
+test("a history told on past the age read is that of the greater age", () => {
+  const read = (age: number) => {
+    const { bodies } = surveySystem(65, { star: null, age, layout: "empirical" });
+    return bodies.find(({ name }) => name === living?.name)?.physics;
+  };
+  const [young, old] = [read(3 * GIGAYEAR), read(8 * GIGAYEAR)];
+  assert.ok(young && old);
+  const told = historyOf(young, null, {
+    line: "tenfold",
+    later: { physics: old, host: null, gone: true },
+  });
+  const direct = historyOf(old, null);
+  assert.ok(told?.clock && direct);
+  whole(told);
+  assert.equal(told.places.length, direct.places.length + 1);
+  assert.equal(told.clock.now, young.age);
+  assert.match(told.told[told.rest], /^now, at 3 billion years, until/);
+  assert.equal(told.events.at(-1)?.name, "it is gone soon after");
+});
 
 test("dry and frozen worlds have whole records too, and what lacks one tells why", () => {
   const mars = sun.bodies.filter(({ name }) => name === "Mars" || name === "Jupiter");

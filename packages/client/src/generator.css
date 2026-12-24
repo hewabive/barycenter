@@ -440,6 +440,15 @@ body.bare {
   gap: 14px;
 }
 
+.charts .bench {
+  display: flex;
+  gap: 6px;
+}
+
+.charts .bench[hidden] {
+  display: none;
+}
+
 .charts header > button {
   margin-left: auto;
 }

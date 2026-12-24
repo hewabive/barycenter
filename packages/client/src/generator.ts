@@ -16,9 +16,9 @@ import {
   surveySystem,
 } from "@barycenter/nature";
 import { Vector3 } from "three";
+import { createAnnals } from "./annals.ts";
 import { girdlesDossier, laneOf, reachOf, warmOf, weightOf } from "./beltfacts.ts";
 import { dossierOf, HELD_OUT, HELD_OUT_BODIES, LAMPS } from "./bodyfacts.ts";
-import { createCharts } from "./charts.ts";
 import {
   AGE_LEAST,
   AGE_MOST,
@@ -52,7 +52,6 @@ import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
 import { flameOf, shownOf } from "./looks.ts";
 import { css } from "./palette.ts";
 import { dayOf, hourOf, spanOf } from "./readout.ts";
-import { chroniclesOf } from "./records.ts";
 import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./roster.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
@@ -115,6 +114,7 @@ let gaze = gazeOf(location.search);
 const QUALITY_KEPT = "barycenter:graphics";
 const BELTS_KEPT = "barycenter:belts";
 const TOPICS_KEPT = "barycenter:facts";
+const TIMELINE_KEPT = "barycenter:timeline";
 const keptOf = (name: string): string | null => {
   try {
     return localStorage.getItem(name);
@@ -681,7 +681,7 @@ const outward = () => {
     for (const one of folds) {
       one.classList.remove("open");
     }
-  } else if (charts.close()) {
+  } else if (annals.close()) {
     return;
   } else if (document.body.classList.contains("bare")) {
     bare(false);
@@ -806,38 +806,15 @@ const reveal = (id: number) => {
   }
   enlist();
 };
-const charts = createCharts(() => {
-  for (const opener of dossier.openers.querySelectorAll("button")) {
-    opener.classList.toggle("active", opener.textContent === charts.shown());
-  }
-});
-stage.append(charts.root);
+const annals = createAnnals(
+  dossier.openers,
+  keptOf(TIMELINE_KEPT) === "even" ? "even" : "tenfold",
+  (line) => keep(TIMELINE_KEPT, line),
+);
+stage.append(annals.root);
 const present = (told: Dossier, body: Body | null) => {
   write(heading, `${told.name} · ${told.kind}`);
-  const host = body?.parent == null ? null : system.bodies[body.parent].physics;
-  const chronicles =
-    body === null || sunny(body) ? [] : chroniclesOf(body.physics, host, choice.run);
-  charts.show(told.name, chronicles);
-  dossier.openers.replaceChildren(
-    ...chronicles.map((chronicle) => {
-      const { name } = chronicle;
-      const lacking = "why" in chronicle;
-      const opener = button(
-        name,
-        lacking ? chronicle.why : chronicle.plots.map((plot) => plot.name).join(", "),
-        () => {
-          if (charts.shown() === name) {
-            charts.close();
-          } else {
-            charts.open(name);
-          }
-        },
-      );
-      opener.classList.toggle("lacking", lacking);
-      opener.classList.toggle("active", charts.shown() === name);
-      return opener;
-    }),
-  );
+  annals.show(told.name, body, system, choice);
   return dossier.show(told);
 };
 const show = (id: number) => {

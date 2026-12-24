@@ -5,7 +5,7 @@ import { scaleOf } from "./scales.ts";
 
 export interface Charts {
   root: HTMLElement;
-  show(name: string, chronicles: (Chronicle | Unkept)[]): void;
+  show(name: string, chronicles: (Chronicle | Unkept)[], tools: HTMLElement[]): void;
   open(which: string): void;
   shown(): string | null;
   close(): boolean;
@@ -242,6 +242,7 @@ function axisOf({ ticks, caption }: Chronicle, wide: number): SVGElement {
 export function createCharts(turned: () => void): Charts {
   const name = el("h2");
   const tabs = el("div", { class: "tabs" });
+  const bench = el("div", { class: "bench" });
   const told = el("div", { class: "when" });
   const plots = el("div", { class: "plots" });
   let chronicles: (Chronicle | Unkept)[] = [];
@@ -262,7 +263,7 @@ export function createCharts(turned: () => void): Charts {
   const root = el(
     "section",
     { class: "charts" },
-    el("header", {}, name, tabs, button("✕", "Close the charts (Esc)", close)),
+    el("header", {}, name, tabs, bench, button("✕", "Close the charts (Esc)", close)),
     told,
     plots,
   );
@@ -288,6 +289,7 @@ export function createCharts(turned: () => void): Charts {
       return;
     }
     const chronicle = chosen();
+    bench.hidden = chronicle === undefined || "why" in chronicle || chronicle.clock === undefined;
     tabs.replaceChildren(
       ...chronicles.map((other) => {
         const tab = button(other.name, `Show it ${other.name.toLowerCase()}`, () =>
@@ -347,9 +349,10 @@ export function createCharts(turned: () => void): Charts {
 
   return {
     root,
-    show(told, given) {
+    show(told, given, tools) {
       write(name, told);
       chronicles = given;
+      bench.replaceChildren(...tools);
       draw();
     },
     open,

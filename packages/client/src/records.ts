@@ -16,6 +16,7 @@ import { CLIMATES } from "./bodyfacts.ts";
 import { figure, lived, share } from "./figures.ts";
 import type { Tinted } from "./palette.ts";
 import { pressureOf } from "./readout.ts";
+import { stepsOf } from "./scales.ts";
 
 export interface Run {
   name: string;
@@ -41,6 +42,25 @@ export interface Mark {
   brief?: string;
 }
 
+export type Line = "tenfold" | "even";
+
+export interface Clock {
+  now: number;
+  placeOf(time: number): number;
+  timeAt(place: number): number;
+}
+
+export interface Later {
+  physics: Physics;
+  host: Physics | null;
+  gone: boolean;
+}
+
+export interface Telling {
+  line: Line;
+  later: Later | null;
+}
+
 export interface Chronicle {
   name: string;
   caption: string;
@@ -52,6 +72,7 @@ export interface Chronicle {
   events: Mark[];
   plots: Plot[];
   rest: number;
+  clock?: Clock;
   note?: string;
 }
 
@@ -133,31 +154,64 @@ const decadesOf = (first: number, last: number): number[] => {
   return decades;
 };
 
-const timedOf = (first: number, last: number, events: Mark[]) => {
-  const placed = (time: number) => Math.log(time / first) / Math.log(last / first);
+const BIRTH = "birth";
+const TICKS_MOST = 7;
+
+const clockOf = (line: Line, first: number, now: number, last: number): Clock =>
+  line === "even"
+    ? { now, placeOf: (time) => time / last, timeAt: (place) => place * last }
+    : {
+        now,
+        placeOf: (time) => Math.log(time / first) / Math.log(last / first),
+        timeAt: (place) => first * (last / first) ** place,
+      };
+
+const timedOf = (telling: Telling, times: number[], now: number, events: Mark[]) => {
+  const { line, later } = telling;
+  const [first, last] = [times[0], times[times.length - 1]];
+  const clock = clockOf(line, first, now, last);
+  const ticks =
+    line === "even"
+      ? stepsOf(0, last / YEAR, TICKS_MOST).map((years) => years * YEAR)
+      : decadesOf(first, last);
   return {
-    placed,
+    clock,
     name: HISTORY,
-    caption: "years since its star was born, each step ten times longer",
-    ticks: decadesOf(first, last).map((time) => ({
-      at: placed(time),
-      name: lived(time),
-      brief: briefly(time),
+    caption:
+      line === "even"
+        ? "years since its star was born"
+        : "years since its star was born, each step ten times longer",
+    ticks: ticks.map((time) => ({
+      at: clock.placeOf(time),
+      name: time === 0 ? BIRTH : lived(time),
+      brief: time === 0 ? "0" : briefly(time),
     })),
-    events: events
+    events: [...events, ...(later?.gone ? [{ at: last, name: "it is gone soon after" }] : [])]
       .filter(({ at }) => at >= first && at <= last)
-      .map(({ at, name }) => ({ at: placed(at), name })),
+      .sort((left, right) => left.at - right.at)
+      .map(({ at, name }) => ({ at: clock.placeOf(at), name })),
+    rest: times.indexOf(now),
   };
 };
 
 const milliwatts = (value: number) => `${figure(value)} mW/m²`;
 
-function heatHistoryOf(physics: Physics, host: Physics | null): Chronicle | null {
-  const past = (warmthOf(physics, host)?.past ?? []).filter(({ time }) => time > 0);
+const erasOf = (physics: Physics, host: Physics | null) =>
+  (warmthOf(physics, host)?.past ?? []).filter(({ time }) => time > 0);
+
+function heatHistoryOf(physics: Physics, host: Physics | null, telling: Telling): Chronicle | null {
+  const { later } = telling;
+  const own = erasOf(physics, host);
+  const now = own[own.length - 1]?.time ?? 0;
+  const past =
+    later === null || own.length === 0
+      ? own
+      : [...own, ...erasOf(later.physics, later.host).filter(({ time }) => time > now)];
   if (past.length < STEPS_LEAST) {
     return null;
   }
-  const { pulls = [], vent, radius } = physics;
+  const { vent, radius } = physics;
+  const pulls = (later?.physics ?? physics).pulls ?? [];
   const face = 4 * Math.PI * radius ** 2;
   const flow = past.map((era) => 1000 * era.flow);
   const tide = past.map((era) => (1000 * era.tide) / face);
@@ -170,15 +224,16 @@ function heatHistoryOf(physics: Physics, host: Physics | null): Chronicle | null
   const cleared = pulls.findIndex(
     ({ steamed }, at) => steamed === undefined && pulls[at - 1]?.steamed !== undefined,
   );
-  const { placed, ...timed } = timedOf(
-    past[0].time,
-    past[past.length - 1].time,
+  const timed = timedOf(
+    telling,
+    past.map(({ time }) => time),
+    now,
     [
-      ...turningsOf(physics, host),
+      ...turningsOf(later?.physics ?? physics, later === null ? host : later.host),
       ...(cleared < 0 ? [] : [{ at: pulls[cleared].since, name: "the steam over it cleared" }]),
-    ].sort((left, right) => left.at - right.at),
+    ],
   );
-  const places = past.map(({ time }) => placed(time));
+  const places = past.map(({ time }) => timed.clock.placeOf(time));
   const kneaded = tide.some((part, at) => part >= PART_LEAST * flow[at]);
   const plots: (Plot | null)[] = [
     {
@@ -220,13 +275,12 @@ function heatHistoryOf(physics: Physics, host: Physics | null): Chronicle | null
   return {
     ...timed,
     places,
-    edges: [0, ...places.slice(1).map((place, at) => (places[at] + place) / 2), 1],
+    edges: [places[0], ...places.slice(1).map((place, at) => (places[at] + place) / 2), 1],
     held: false,
     told: past.map(({ time }, at) =>
-      at === past.length - 1 ? `now, at ${lived(time)}` : `at ${lived(time)}`,
+      at === timed.rest ? `now, at ${lived(time)}` : `at ${lived(time)}`,
     ),
     plots: plots.filter((plot) => plot !== null),
-    rest: past.length - 1,
     note:
       vent === undefined
         ? "It formed beyond the frost line. The model follows the heat within such a body and the steam over it, but not the climate, sea and ice it had."
@@ -234,14 +288,31 @@ function heatHistoryOf(physics: Physics, host: Physics | null): Chronicle | null
   };
 }
 
-export function historyOf(physics: Physics, host: Physics | null): Chronicle | null {
-  const past = (physics.vent?.past ?? []).filter(({ since }) => since > 0);
+const surfacesOf = (physics: Physics) =>
+  (physics.vent?.past ?? []).filter(({ since }) => since > 0);
+
+export function historyOf(
+  physics: Physics,
+  host: Physics | null,
+  telling: Telling = { line: "tenfold", later: null },
+): Chronicle | null {
+  const { later } = telling;
+  const own = surfacesOf(physics);
+  const now = own[own.length - 1]?.since ?? 0;
+  const past =
+    later === null || own.length === 0
+      ? own
+      : [...own, ...surfacesOf(later.physics).filter(({ since }) => since > now)];
   if (past.length < STEPS_LEAST) {
-    return heatHistoryOf(physics, host);
+    return heatHistoryOf(physics, host, telling);
   }
-  const [first, last] = [past[0].since, past[past.length - 1].since];
-  const { placed, ...timed } = timedOf(first, last, turningsOf(physics, host));
-  const edges = [...past.map(({ since }) => placed(since)), 1];
+  const timed = timedOf(
+    telling,
+    past.map(({ since }) => since),
+    now,
+    turningsOf(later?.physics ?? physics, later === null ? host : later.host),
+  );
+  const edges = [...past.map(({ since }) => timed.clock.placeOf(since)), 1];
   const gases = gasRuns(past);
   const seas: Run[] = [
     { name: "sea", tint: "water" as const, values: past.map(({ flooded }) => flooded) },
@@ -337,16 +408,20 @@ export function historyOf(physics: Physics, host: Physics | null): Chronicle | n
   ];
   return {
     ...timed,
-    places: edges.slice(1).map((edge, at) => (at === past.length - 1 ? 1 : (edges[at] + edge) / 2)),
+    places: edges
+      .slice(1)
+      .map((edge, at) =>
+        at === timed.rest || at === past.length - 1 ? edges[at] : (edges[at] + edge) / 2,
+      ),
     edges,
     held: true,
-    told: past.map(({ since }, at) =>
-      at === past.length - 1
-        ? `now, at ${lived(since)}`
-        : `from ${lived(since)} to ${lived(past[at + 1].since)}`,
-    ),
+    told: past.map(({ since }, at) => {
+      const from = at === timed.rest ? `now, at ${lived(since)}` : `from ${lived(since)}`;
+      return at === past.length - 1
+        ? from.replace("from", "at")
+        : `${from}${at === timed.rest ? ", until" : " to"} ${lived(past[at + 1].since)}`;
+    }),
     plots: plots.filter((plot) => plot !== null),
-    rest: past.length - 1,
   };
 }
 
@@ -499,12 +574,17 @@ export function latitudesOf({ rain, bands, winter }: Physics): Chronicle | null 
   };
 }
 
+const youngest = (physics: Physics, host: Physics | null) =>
+  surfacesOf(physics).length > 0 || erasOf(physics, host).length > 0;
+
 const unwrittenOf = (physics: Physics, host: Physics | null, run: RunName | null): string =>
   run !== null
     ? "The past of the Solar System is held out: the model is scored against these bodies, so what it makes of their past is not shown."
     : warmthOf(physics, host) === null
       ? "The model follows the past of solid bodies alone, and this one has no ground."
-      : "The matter of so small a body lies mixed, and the model follows the heat only of bodies parted into layers.";
+      : youngest(physics, host)
+        ? "It is so young that the model has gone only a step or two with it."
+        : "The matter of so small a body lies mixed, and the model follows the heat only of bodies parted into layers.";
 
 const unbandedOf = ({ bands }: Physics): string =>
   bands === undefined
@@ -515,8 +595,9 @@ export const chroniclesOf = (
   physics: Physics,
   host: Physics | null,
   run: RunName | null,
+  telling?: Telling,
 ): (Chronicle | Unkept)[] => [
-  (run === null ? historyOf(physics, host) : null) ?? {
+  (run === null ? historyOf(physics, host, telling) : null) ?? {
     name: HISTORY,
     why: unwrittenOf(physics, host, run),
   },
