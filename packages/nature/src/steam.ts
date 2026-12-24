@@ -237,13 +237,18 @@ export function reachedUnder(steam: number, pull: number): number {
   return 1 / (1 + Real.pow((steam * EARTH_GRAVITY) / pull / half, steep));
 }
 
+export interface Floor {
+  store: number;
+  under: (store: number, press: number, wet: number) => number;
+}
+
 export interface Beneath {
   rock: number;
   own: number;
   still: number;
   stir: number;
   lid: number;
-  least?: (press: number, wet: number) => number;
+  least?: Floor;
 }
 
 export interface Lag {
@@ -334,7 +339,8 @@ export function deepGround(
   pull: number,
   load: Load = { press: steam, wet: steam },
 ): number {
-  const least = beneath.least?.(load.press, load.wet) ?? 0;
+  const floor = beneath.least;
+  const least = floor === undefined ? 0 : floor.under(floor.store, load.press, load.wet);
   return Math.max(least, heldGround(lit, beneath, steam, pull, load.press));
 }
 

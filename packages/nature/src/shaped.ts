@@ -871,14 +871,14 @@ export function shaped(
     const given = (lacked * (1 - BRIGHT_AIR)) / 4;
     return steam > 0 && given < owedBy(steam, before.heat, gravityOf(mass, radius));
   };
+  const storeFloor = (store: number, press: number, wet: number) =>
+    Math.max(meltingAt(press, wet), frame.foot(store, press, wet));
   const heldOver = (time: number, beneath: Beneath): Beneath => {
     if (!magmaAt(course, time)) {
       return beneath;
     }
     const store = past === null ? 0 : storeAt(past.nodes, time);
-    const least = (press: number, wet: number) =>
-      Math.max(meltingAt(press, wet), frame.foot(store, press, wet));
-    return { ...beneath, least };
+    return { ...beneath, least: { store, under: storeFloor } };
   };
   const meltUnder = (node: Then, beneath: Beneath, radius: number, open: number): Melt | null => {
     const ferric = laidFerric(lot.redox);

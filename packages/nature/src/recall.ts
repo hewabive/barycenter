@@ -54,6 +54,40 @@ export function putKeys(values: ArrayLike<number>): void {
   }
 }
 
+const madeKeys = new WeakMap<object, number>();
+let madeCount = 0;
+
+export function putKeyMade(value: object): void {
+  const known = madeKeys.get(value);
+  if (known !== undefined) {
+    putKey(known);
+    return;
+  }
+  madeCount += 1;
+  madeKeys.set(value, madeCount);
+  putKey(madeCount);
+}
+
+export type Keying<T> = { [K in keyof T]-?: (value: T[K]) => void };
+
+export function keyingOf<T extends object>(keying: Keying<T>): (given: T) => void {
+  const names = Object.keys(keying) as (keyof T)[];
+  return (given) => {
+    for (const name of names) {
+      keying[name](given[name]);
+    }
+  };
+}
+
+export function maybeKeyed<T>(put: (given: T) => void): (given: T | undefined) => void {
+  return (given) => {
+    putKeyFlag(given !== undefined);
+    if (given !== undefined) {
+      put(given);
+    }
+  };
+}
+
 export function sealKey(): Key {
   let hash = 0x811c9dc5;
   for (let index = 0; index < 2 * filled; index++) {

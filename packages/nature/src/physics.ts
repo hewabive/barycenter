@@ -5,10 +5,21 @@ import { vaporHeat, vaporSent, vaporSlope } from "./iceball.ts";
 import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { lifeIn, mainIn, settledIn, stagesIn } from "./metals.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
-import { type Pool, soakedUnder } from "./pool.ts";
+import { type Pool, type Pooled, soakedUnder } from "./pool.ts";
 import { coverOf, rockBedOf } from "./pour.ts";
 import * as Real from "./real.ts";
-import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
+import {
+  keyingOf,
+  maybeKeyed,
+  putKey,
+  putKeyFlag,
+  putKeyMade,
+  putKeyMaybe,
+  putKeys,
+  recallOf,
+  sealKey,
+  startKey,
+} from "./recall.ts";
 import { bracketedRoot, missedAt } from "./solve.ts";
 import { amid } from "./spans.ts";
 import { dawnShape, mainShape, type Shape, type Star, settlingOf, withinOf } from "./stars.ts";
@@ -16,6 +27,7 @@ import {
   type Beneath,
   companyOf,
   deepGround,
+  type Floor,
   type Lag,
   letThrough,
   litGround,
@@ -2235,57 +2247,83 @@ export function sumOf(parts: number[]): number {
   return sum;
 }
 
+const putPooled = keyingOf<Pooled>({ aloft: putKey, under: putKey });
+
+const putPool = keyingOf<Pool>({
+  water: putKey,
+  scale: putKey,
+  weight: putKey,
+  lean: putKey,
+  gas: putKey,
+  first: putKey,
+  second: putKey,
+  parted: putKey,
+  charge: putKey,
+  rest: putKey,
+  least: putPooled,
+  kept: putKey,
+});
+
+const putBrine = keyingOf<Brine>({ pool: maybeKeyed(putPool), total: putKey, bound: putKey });
+
+const putFloor = keyingOf<Floor>({ store: putKey, under: putKeyMade });
+
+const putBeneath = keyingOf<Beneath>({
+  rock: putKey,
+  own: putKey,
+  still: putKey,
+  stir: putKey,
+  lid: putKey,
+  least: maybeKeyed(putFloor),
+});
+
+const putLag = keyingOf<Lag>({ ground: putKey, span: putKey, limit: putKey, mass: putKey });
+
+const putReckoned = keyingOf<Omit<Volatiles, "shift">>({
+  glow: putKey,
+  distance: putKey,
+  pull: putKey,
+  hue: putKey,
+  stock: putKeys,
+  pool: putKey,
+  frozen: putKeyFlag,
+  iced: putKeyMaybe,
+  flow: putKeyMaybe,
+  hint: putKeyMaybe,
+  cold: putKeyMaybe,
+  wet: (wet) => {
+    putKeyFlag(wet === null);
+    putKeyMaybe(wet ?? undefined);
+  },
+  sunk: putKeyMaybe,
+  rise: putKeyMaybe,
+  rimed: putKeyMaybe,
+  shine: putKeyMaybe,
+  brine: maybeKeyed(putBrine),
+  salt: putKeyMaybe,
+  exact: putKeyMaybe,
+  deck: putKeyMaybe,
+  slow: putKeyMaybe,
+  boil: putKeyMaybe,
+  well: putKeyMaybe,
+  beneath: maybeKeyed(putBeneath),
+  lag: maybeKeyed(putLag),
+  laid: (laid) => {
+    putKeyFlag(laid !== undefined);
+    putKeyFlag(laid === true);
+  },
+  leaving: (leaving) => putKeyFlag(leaving === true),
+  left: putKeyMaybe,
+});
+
 export function putVolatiles(given: Volatiles): void {
-  putKey(given.glow);
-  putKey(given.distance);
-  putKey(given.pull);
-  putKey(given.hue);
-  putKeys(given.stock);
-  putKey(given.pool);
-  putKeyFlag(given.frozen);
-  putKeyMaybe(given.iced);
-  putKeyMaybe(given.flow);
-  putKeyMaybe(given.hint);
-  putKeyMaybe(given.cold);
-  putKeyFlag(given.wet === null);
-  putKeyMaybe(given.wet ?? undefined);
-  putKeyMaybe(given.sunk);
-  putKeyMaybe(given.rise);
-  putKeyMaybe(given.rimed);
-  putKeyMaybe(given.shine);
-  putKeyMaybe(given.brine?.total);
-  putKeyMaybe(given.brine?.bound);
-  putKeyMaybe(given.brine?.pool?.water);
-  putKeyMaybe(given.brine?.pool?.weight);
-  putKeyMaybe(given.brine?.pool?.lean);
-  putKeyMaybe(given.brine?.pool?.gas);
-  putKeyMaybe(given.brine?.pool?.first);
-  putKeyMaybe(given.brine?.pool?.charge);
-  putKeyMaybe(given.brine?.pool?.rest);
-  putKeyMaybe(given.salt);
-  putKeyMaybe(given.exact);
-  putKeyMaybe(given.deck);
-  putKeyMaybe(given.slow);
-  putKeyMaybe(given.boil);
-  putKeyMaybe(given.well);
-  putKeyMaybe(given.beneath?.rock);
-  putKeyMaybe(given.beneath?.own);
-  putKeyMaybe(given.beneath?.still);
-  putKeyMaybe(given.beneath?.stir);
-  putKeyMaybe(given.beneath?.lid);
-  putKeyMaybe(given.lag?.ground);
-  putKeyMaybe(given.lag?.span);
-  putKeyMaybe(given.lag?.limit);
-  putKeyMaybe(given.lag?.mass);
-  putKeyFlag(given.laid !== undefined);
-  putKeyFlag(given.laid === true);
-  putKeyFlag(given.leaving === true);
-  putKeyMaybe(given.left);
+  putReckoned(given);
+  putKeyMaybe(given.shift);
 }
 
 export function climateOf(given: Volatiles): Climate {
   startKey();
-  putVolatiles(given);
+  putReckoned(given);
   const key = sealKey();
   const found = climates.find(key) ?? climates.keep(key, reckonedClimate(given));
   return given.shift === undefined ? found : { ...found, heat: found.heat + given.shift };

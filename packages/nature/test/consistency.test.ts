@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { flawsOf, GIGAYEAR, missesOf, SOLVERS, type Solver, sketchSystem } from "../src/index.ts";
-import { fledApart, stocked } from "../src/physics.ts";
+import { rockHeatAt, solidOf } from "../src/interior.ts";
+import { heldBy, mantleOf } from "../src/oxygen.ts";
+import { climateOf, fledApart, meltingAt, stocked } from "../src/physics.ts";
 import { putKey, recallOf, sealKey, sharedMoments, startKey } from "../src/recall.ts";
 import { fixedPoint, missedAt, secantPoint } from "../src/solve.ts";
 import { sketched } from "./systems.ts";
+
+const BAR = 1e5;
 
 test("the parts of every solid body agree with each other at every age", () => {
   for (let seed = 1; seed <= 40; seed++) {
@@ -49,6 +53,43 @@ test("the record of solvers that did not converge changes no answer, and a store
     return;
   }
   assert.fail("no system of seeds 1 to 40 has a solver that did not converge");
+});
+
+test("a body of a tenth of an Earth under 1740 bar of steam over its melt, asked for its climate over no store of heat and over a full one under one set of volatiles, gets two climates, whatever the order", () => {
+  const [mass, iron, rock] = [7.81e23, 0.331, 0.656];
+  const held = heldBy(
+    mantleOf(solidOf(mass * (iron + rock), { iron, rock, ice: 0 }).layers) ?? assert.fail(),
+  );
+  const under = (store: number, press: number, wet: number) =>
+    Math.max(meltingAt(press, wet), held(store, press, wet).heat * rockHeatAt(1, press));
+  const climateOver = (store: number) =>
+    climateOf({
+      glow: 67100,
+      distance: 1,
+      pull: 4.27,
+      hue: 3170,
+      stock: stocked({ water: 1740 * BAR, nitrogen: 0.557 * BAR, "carbon dioxide": 0.11 * BAR }),
+      pool: 0,
+      frozen: false,
+      boil: 0,
+      well: 1.49e7,
+      beneath: {
+        rock: 1808,
+        own: 1.9e-4,
+        still: 2.77e-6,
+        stir: 8e-6,
+        lid: 0.015,
+        least: { store, under },
+      },
+    }).heat;
+  const [none, full] = [0, 1.37e29];
+  const first = [climateOver(none), climateOver(full)];
+  const then = [climateOver(full), climateOver(none)];
+  assert.ok(
+    first[1] > first[0] + 100,
+    `${first[0]} K over no store, ${first[1]} K over a full one`,
+  );
+  assert.deepEqual(then, [first[1], first[0]]);
 });
 
 test("an answer that swings back past its end each round is met by the line through two tries, and one that falls off a cliff between two that part it", () => {
