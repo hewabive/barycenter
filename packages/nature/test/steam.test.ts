@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { vaporSent } from "../src/iceball.ts";
 import { GIGAYEAR, sketchSystem, surveySystem } from "../src/index.ts";
 import { radiusOf, rockHeatAt, waterHeld } from "../src/interior.ts";
 import {
@@ -464,6 +465,58 @@ test("a trace of steam warms no more than a trace, and more of it warms more, at
         assert.ok(ground >= (steps[at - 1] ?? bare), `${hue} K, ${sent} W/m²: ${steps}`);
       });
     }
+  }
+});
+
+const frozenSea = (light: number, pull: number) =>
+  climateOf({
+    glow: 16 * Math.PI * light,
+    distance: 1,
+    pull,
+    hue: SUN,
+    stock: stocked({ water: 1e7 }),
+    pool: 1,
+    frozen: true,
+    laid: true,
+  });
+
+test("vapor alone over ice lets out the light that Ding and Pierrehumbert find at 200 to 280 K and that the column of Pierrehumbert has under other pulls at 270 to 290 K", () => {
+  const sentAt = (heat: number, pull: number) => {
+    const { sent } = frozenSea(330, pull);
+    assert.ok(sent !== undefined);
+    return sent.light(heat);
+  };
+  for (let heat = 200; heat <= 280; heat += 10) {
+    near(sentAt(heat, EARTH_PULL), vaporSent(heat), 0.025, `${heat} K`);
+  }
+  const columns: [pull: number, heat: number, sent: number][] = [
+    [1, 270, 231],
+    [1, 280, 233],
+    [10, 270, 270],
+    [10, 280, 284],
+    [10, 290, 290],
+    [20, 270, 278],
+    [20, 280, 298],
+    [20, 290, 309],
+    [100, 270, 290],
+    [100, 280, 323],
+  ];
+  for (const [pull, heat, sent] of columns) {
+    near(sentAt(heat, pull), sent, 0.05, `${pull} m/s², ${heat} K`);
+  }
+});
+
+test("a frozen sea is as warm just over a pascal of vapor as just under it, and a pascal of steam warms ground that has run away by nothing", () => {
+  const seas = Array.from({ length: 41 }, (_, step) => frozenSea(200 + step, EARTH_PULL));
+  const told = seas.map(({ air, heat }) => `${heat} K under ${air} Pa`).join(", ");
+  assert.ok(seas[0].air === 0 && seas[seas.length - 1].air > 1, told);
+  for (let step = 1; step < seas.length; step++) {
+    const warmed = seas[step].heat - seas[step - 1].heat;
+    assert.ok(warmed > 0 && warmed < 0.3, told);
+  }
+  for (const sent of [500, 5000, 50000]) {
+    const bare = litGround(sent, 0, EARTH_PULL, SUN);
+    near(litGround(sent, 1, EARTH_PULL, SUN), bare, 1e-3, `${sent} W/m² under a pascal`);
   }
 });
 

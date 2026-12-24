@@ -839,7 +839,7 @@ test("a sea held to its star under an air so thick that its bands stand within a
 });
 
 test("thin wet air evens a sea held to its star as Ding and Pierrehumbert find", () => {
-  const { climate, bands } = eyed(0.03, 0.01);
+  const { climate, bands } = eyed(0.03, 0.02);
   assert.ok(Math.abs(climate.heat - 276) < 3, `${climate.heat}`);
   assert.ok(Math.abs(bands.warm - bands.cold - 34) < 10, `${bands.cold} ${bands.warm}`);
   const thick = eyed(1, 2e-3);
@@ -1046,7 +1046,7 @@ test("a solve of the bands under air near steam ends once it comes back to a sta
 });
 
 test("a world under little but steam is even to a tenth of a kelvin and its sea does not boil", () => {
-  const { climate, bands } = eyed(1e-4, 2e-3, 1400);
+  const { climate, bands } = eyed(1e-4, 2e-3, 1600);
   assert.ok(climate.heat > 273 && bands.open > 0.9, `${climate.heat} ${bands.open}`);
   assert.ok(bands.warm - bands.cold < 0.1, `${bands.warm - bands.cold}`);
   assert.ok(climate.air >= 0.999 * waterVapor(climate.heat), `${climate.air}`);

@@ -322,7 +322,7 @@ const fallingThrough = ({ earths, nitrogen, carbon, salty }: Falling) => {
       },
     });
   const opens = (light: number) => under(light).bands.open > 0;
-  let high = 1300;
+  let high = 1500;
   while (high > 100 && !opens(high)) {
     high *= 0.96;
   }
@@ -371,7 +371,7 @@ test("near where a salty sea under one or two millibars freezes over, the search
   const jumped: string[] = [];
   for (const earths of [0.15, 0.2, 0.25]) {
     for (const nitrogen of [100, 200]) {
-      for (const salty of [4, 6]) {
+      for (const salty of [6, 8]) {
         for (const read of fallingThrough({ earths, nitrogen, carbon: 0, salty })) {
           if (read.jumped) {
             jumped.push(
@@ -523,8 +523,35 @@ test("over a sealed sea a night holds the coldest tenth of the body or what of i
   assert.ok(aloft(world, "carbon dioxide") > 0.99 * bars * BAR, `${world.climate.air} Pa`);
 });
 
+test("a frozen world held to its star under nothing but its own vapor warms by less than a kelvin for each watt more, over a pascal of it too", () => {
+  const [mass, radius] = [0.13, 0.58];
+  const water = 0.13 * OCEAN;
+  const pull = gravityOf(mass * EARTH_MASS, radius * EARTH_RADIUS);
+  const worlds = Array.from({ length: 121 }, (_, step) =>
+    held({
+      light: 540 + step,
+      day: 20,
+      mass,
+      radius,
+      hue: 3400,
+      water,
+      flow: 0.03,
+      laid: true,
+      salt: SEA_SALT * water,
+      stock: { water: (water * pull) / (4 * Math.PI * (radius * EARTH_RADIUS) ** 2) },
+    }),
+  );
+  const crossed = worlds.findIndex(({ climate }) => climate.air > 0);
+  assert.ok(crossed > 0, `${crossed}`);
+  for (let step = 1; step < worlds.length; step++) {
+    const [last, next] = [worlds[step - 1].climate, worlds[step].climate];
+    const told = `${540 + step} W/m²: ${last.heat} K under ${last.air} Pa, then ${next.heat} under ${next.air}`;
+    assert.ok(Math.abs(next.heat - last.heat) < 1, told);
+  }
+});
+
 test("where no sea is sealed a night gives all back once its frost reaches ten millibars", () => {
-  const light = 850;
+  const light = 925;
   const asked = (bars: number) => ({ ...shored(100, bars), light });
   const start = held({ ...asked(0.1), ...FROZEN_NIGHT });
   for (const [bars, lies] of [

@@ -1179,6 +1179,7 @@ const SHALLOW_SEAS = [
 const HELD_WORLD = { suns: 0.338, earths: 0.0577, kept: 0.0322, tied: true, age: 2.5 * GIGAYEAR };
 const HELD_MAKE = { iron: 0.324, carbon: 0.857, nitrogen: 1.07, redox: 0.241, vent: 40.1 };
 const HELD_LIGHTS = [0.35, 0.36, 0.37];
+const HELD_LIGHTS_DRAWN = [0.41, 0.43, 0.45];
 
 test("plates, the crust that binds water and the carbon read one state of the sea at every step of the past, liquid at the rock or frozen to its floor, but that no plates begin in the one step of a melt that freezes through, and only a sea poor in carbon lets the rock take none", async (t) => {
   for (const { water, light } of SHALLOW_SEAS) {
@@ -1191,6 +1192,13 @@ test("plates, the crust that binds water and the carbon read one state of the se
   }
   for (const light of HELD_LIGHTS) {
     const label = `a held world under ${light} of the Earth's light`;
+    await t.test(label, () => {
+      const met = oneSeaRead(label, () => probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
+      assert.ok(met.liquid > 0 && met.airless > 10, JSON.stringify(met));
+    });
+  }
+  for (const light of HELD_LIGHTS_DRAWN) {
+    const label = `a held world under ${light} of the Earth's light, whose sea lies open until its land has drawn the carbon`;
     await t.test(label, () => {
       const met = oneSeaRead(label, () => probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
       assert.ok(met.liquid > 0 && met.airless > 10 && met.poor > 0, JSON.stringify(met));

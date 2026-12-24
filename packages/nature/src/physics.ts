@@ -19,6 +19,7 @@ import {
   type Lag,
   letThrough,
   litGround,
+  narrowOf,
   reachedUnder,
   warmedGround,
 } from "./steam.ts";
@@ -2114,7 +2115,7 @@ function warmed(partials: number[], heat: number, pull: number, wet: boolean): n
     const path = (partials[index] / EARTH_AIR) * lifted;
     const held =
       LINED_GAIN[index] * Real.pow(index === WATER ? path * widened : path, LINED_POWER[index]);
-    depth += index === WATER ? held * wideOf(airy) : held;
+    depth += index === WATER ? held * wideOf(airy) * narrowOf(dry + partials[WATER]) : held;
   }
   return Real.pow(1 + 0.75 * depth, 0.25);
 }

@@ -98,6 +98,7 @@ const HIDDEN_AT = 1e7;
 const HIDDEN_HEAT = [1155, 4.753];
 const DEEPEST = 8.13e7;
 const THIN_POWER = 0.3;
+const NARROWED = 770;
 const FOREIGN = 0.19;
 const DILUTED = 0.13;
 const REACHED = [5e5, 1.1];
@@ -190,6 +191,10 @@ function widenedAs(steam: number, { weight, moles }: Company): number {
   return Math.sqrt(steam * widening);
 }
 
+export function narrowOf(press: number): number {
+  return press < PRESSED[0] ? (1 + NARROWED / PRESSED[0]) / (1 + NARROWED / press) : 1;
+}
+
 export function litGround(
   sent: number,
   steam: number,
@@ -222,9 +227,9 @@ export function litGround(
     next > least && least > 0
       ? Real.log(next / least) / (LOG_PRESSED[1] - LOG_PRESSED[0])
       : THIN_POWER;
-  return (
-    bare * Real.pow(1 + held * Real.pow(column / PRESSED[0], Math.max(THIN_POWER, power)), 0.25)
-  );
+  const thinned = Real.pow(column / PRESSED[0], Math.max(THIN_POWER, power));
+  const narrowed = narrowOf(steam + company.weight) / narrowOf(laid + company.weight);
+  return bare * Real.pow(1 + held * thinned * narrowed, 0.25);
 }
 
 export function reachedUnder(steam: number, pull: number): number {

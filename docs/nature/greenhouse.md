@@ -17,15 +17,16 @@ Tests: `packages/nature/test/world.test.ts`, `steam.test.ts`, `bands.test.ts`, `
 
 - Each adds its gain times its path to the power 0.3 (unchecked): 2.31 for water, set against the Earth, 0.96 for methane, set against Titan with its pull of 1.35 m/s² (a check against the Earth and Titan), 3 for ammonia (unchecked).
 
-### H3 Lines of water in other air (`wideOf`, `WIDENED`)
+### H3 Lines of water by the air around them (`wideOf`, `narrowOf`)
 
 - The lines of water widen with the air around them above an atmosphere, by all the air over its steam, so that steam is not widened again by itself, as its power is set on the Earth (chosen for play). Carbon dioxide still widens them by the power 0.3 of the pressure, set by thick carbon dioxide over a sea (E9; chosen for play).
 - With a gas other than carbon dioxide they stop widening as they come to overlap: the depth grows with p, that air, as p((1 + x/p)^½ − 1)/((1 + x)^½ − 1), the band model of Malkmus (1967, not read, as Lacis and others 1979 write it, read in their equation 2) with the width of its lines as the pressure, x being 8 (`WIDENED`), set here by the 3.3 and 5.3 K of E2. So water holds at most twice as much.
+- Under 0.1 bar of all its gases they narrow, and water holds (1 + 770/10^4)/(1 + 770/p) of that at p pascals (`NARROWED`; fitted here to the light Ding and Pierrehumbert 2018 have vapor alone over ice send out from 245 to 280 K, within 1.3 percent), so next to nothing at one. There the table of `steam-ground.md` begins (the bound chosen for play).
 
 ### H4 Nitrogen (`NITROGEN_PAIRED`)
 
 - It holds heat as pairs of its molecules collide, which grows with the square of the pressure over the pull, so its pressure counts times the root of the pull of the Earth over that of the body.
-- It holds 0.0362 times (200 K/T)^2.087 times that pressure to the power 1.438, over one and that pressure over 5.405 to the power 0.954: our fit, within a fifth on its logarithm from 150 to 330 K and 1 to 100 bar, to the light a dry column of nitrogen that turns over as it rises sends out through the absorption of colliding nitrogen listed in HITRAN (Karman and others 2019), computed here across its spectrum.
+- It holds 0.0362 times (200 K/T)^2.087 times that pressure to the power 1.438, over one and that pressure over 5.405 to the power 0.954: our fit, within a fifth on its logarithm from 150 to 330 K and 1 to 100 bar, to the light a dry column of nitrogen that turns over as it rises sends out through its absorption listed in HITRAN (Karman and others 2019), computed here.
 
 ### H5 Hydrogen (`HYDROGEN_PAIRED`)
 
@@ -34,7 +35,7 @@ Tests: `packages/nature/test/world.test.ts`, `steam.test.ts`, `bands.test.ts`, `
 ### H6 Oxygen (`OXYGEN_HELD`, `OXYGEN_HIDDEN`)
 
 - It holds the heat of the ground by the band of its pairs from 1150 to 1950 cm⁻¹: of the share of a black body's light that lies there at the heat of the ground, p/(p + 9 bar) does not pass, p counted like the pressure of nitrogen, and a share b that does not pass holds as a depth of 4/3 b/(1 − b) does.
-- That is fitted here to the ground a column of oxygen keeps that balances and turns over, light only at its ground, from 1 to 300 bar and 250 to 500 K, within 0.16 on the logarithm of its depth and 6 K at the most, through the absorption listed in HITRAN in its sets of 2024 (Karman and others 2019), measured at 193 to 353 K and held at its ends beyond. It comes to 0.14, 0.28 and 0.56 at 10, 100 and 300 bar and 308, 313 and 401 K.
+- That is fitted here to the ground a column of oxygen keeps that balances and turns over, light only at its ground, from 1 to 300 bar and 250 to 500 K, within 0.16 on the logarithm of its depth and 6 K at the most, through the absorption listed in HITRAN in its sets of 2024 (Karman and others 2019), measured at 193 to 353 K and held at its ends beyond.
 - Steam holds that band before the pairs do, so under w kg/m² of it they hold 1/(1 + (w/0.05)^0.6) of that (fitted here to the lines of water of Gordon and others 2022 from 0.001 to 30 kg/m² under 1 to 100 bar, within 0.1). Its light: `albedo.md` L8.
 
 ### H7 Light taken in aloft (`reckonedClimate`)
@@ -44,9 +45,9 @@ Tests: `packages/nature/test/world.test.ts`, `steam.test.ts`, `bands.test.ts`, `
 
 ### H8 Amount of carbon dioxide (`carbonAmount`, `crowded`)
 
-- Its pressure times the sum of it and of what the other dry gases widen its lines by, times the pull of the Earth over that of the body, as the lines of a gas widen with the pressure around it and its column grows as the pull weakens (Jeevanjee and others 2021). So the same carbon dioxide holds more under a thick air and less under a thin one. Steam does not widen its lines.
-- The other gases widen them as their pressure up to about an atmosphere and less and less beyond: as 3.11 times the hyperbolic tangent of it over 3 (`CROWDED`), and by 3.11 (1/tanh(1/3)) at the most. Between lines of one strength and one spacing a gas takes in as that strength over the spacing times the hyperbolic tangent of π times their width over the spacing (Elsasser 1938, not read; derived here from the sum of such lines), as lines that overlap leave no gap to widen into.
-- The 3 atmospheres are the spacing over π and the width of an atmosphere, 2.6 to 3.05 for the lines from 900 to 1100 cm⁻¹ in HITRAN (Gordon and others 2022), in whose windows the ground still sends out light: a mean width of 0.074 cm⁻¹ and a spacing of 0.60 to 0.71, weighed as the square of the sum of the roots of their strengths times their widths (computed here; the bands at 15 µm, where they lie closer, give 1.2 to 1.5). How it fares against columns: E7.
+- Its pressure times the sum of it and of what the other dry gases widen its lines by, times the pull of the Earth over that of the body, as lines widen with the pressure and a column grows as the pull weakens (Jeevanjee and others 2021). Steam does not widen its lines.
+- The other gases widen them as their pressure up to about an atmosphere and less and less beyond: as 3.11 times the hyperbolic tangent of it over 3 (`CROWDED`), and by 3.11 (1/tanh(1/3)) at the most. Lines of one strength and spacing take in as the strength over the spacing times the hyperbolic tangent of π times their width over the spacing (Elsasser 1938, not read; derived here).
+- The 3 atmospheres are the spacing over π and the width of an atmosphere, 2.6 to 3.05 for the lines from 900 to 1100 cm⁻¹ in HITRAN (Gordon and others 2022), in whose windows the ground still sends out light: a mean width of 0.074 cm⁻¹ and a spacing of 0.60 to 0.71, weighed as the square of the sum of the roots of their strengths times their widths (computed here). How it fares against columns: E7.
 - The pressure of carbon dioxide on itself counts in full, as its pairs and its own widening are one law here (chosen for play).
 
 ### H9 Two parts of it (`CARBON_LOG`, `CARBON_THICK`)
@@ -58,7 +59,7 @@ Tests: `packages/nature/test/world.test.ts`, `steam.test.ts`, `bands.test.ts`, `
 ### H10 Floor of the heat it holds (`CARBON_FROST`, `CARBON_WET`)
 
 - Carbon dioxide cannot make a body send out its light as if from colder than 180 K (`CARBON_FROST`), as it frosts out above a cold ground and the air there follows its frost, as in the models of Kopparapu and others (2013). Its depth is the plain one over one and the plain one over the most that leaves the light of 180 K, so none at 180 K. That floor is fitted to the fit of Kadoya and Tajika (2019) and lies at the frost point of carbon dioxide under a quarter of a bar.
-- In wet air it rises by 80 K times the steam in the air, in atmospheres, to the power 0.7, up to 265 K (`CARBON_WET`), as the heat steam gives up as it condenses keeps warm the high air from which carbon dioxide sends out its light. It so holds less the hotter and wetter a body is (fitted here, E8). 265 K is where a body sends out the 282 W/m² that Goldblatt and others (2013, read in full) find the most a wet air can send out (chosen for play).
+- In wet air it rises by 80 K times the steam in the air, in atmospheres, to the power 0.7, up to 265 K (`CARBON_WET`), as the heat steam gives up as it condenses keeps warm the high air from which carbon dioxide sends out its light. That is fitted here (E8). 265 K is where a body sends out the 282 W/m² that Goldblatt and others (2013, read in full) find the most a wet air can send out (chosen for play).
 
 ## How close is close enough
 
@@ -71,6 +72,7 @@ In `steam.test.ts`:
 
 - "thick carbon dioxide over a sea": 1 to 50 bar within 4 percent of the mean of two models; "the most carbon dioxide can do": the least light for 273 K is 0.356 within 3 percent (Sun), 0.29 within 3 (4600 K), 0.244 within 5 (3400 K) and 0.436 within 10 (7200 K) (Kopparapu and others 2014).
 - "more air warms a sea": ten times the air 1 to 30 K, thirty times under 1.5 of that. "nitrogen widens": under 46.4 bar within 8 K of 1 bar, 10 bar under 5 K over 1, and 100 bar cooler than 30 and 10.
+- "vapor alone over ice": Ding and Pierrehumbert (2018) within 2.5 percent, 200 to 280 K; Pierrehumbert (2010, read off figure 4.37) within 5, 270 to 290 K, 1 to 100 m/s².
 - "thick oxygen takes light": seven planets within 7.5 percent under 10 bar and 12 under 100, Proxima b within 4 percent of 257 and 342 K (10 bar, dry).
 
 Outside 10 percent of one work, where other works or our columns spread as much: Proxima b under 10 bar of oxygen over a sea and 90 bar, TRAPPIST-1 under 100 bar of oxygen, dry carbon dioxide of 6 bar on Proxima b (E6), 10 bar of nitrogen around a red dwarf (E3), the light for a sea at 2600 K (E10).
@@ -84,9 +86,10 @@ Gate `solar` and `venus`: 10 percent either way of what is measured, the default
 
 ## Known wrong
 
-- Thin water vapor holds too much heat over a frozen world: a sea at 273 K under its own vapor alone sends out 229 W/m², where Ding and Pierrehumbert (2018) find 269, about 11 K of it.
+- Vapor alone at 300 K, laid at 0.6 of the most, sends out 2 to 8 percent more than the full column of Pierrehumbert (2010); under 0.1 bar of nitrogen 10 to 14 less at 270 to 290 K (computed here).
+
 ## Left out
 
-- Pairs of oxygen in the far infrared, of which HITRAN lists none, pairs oxygen makes with other gases, pairs of nitrogen and hydrogen with other gases. Dense oxygen: nothing published reaches past 100 bar, so the dry ground of a Venus whose steam has escaped is held to no work; what it holds in the windows between its bands and the light it takes there are left out.
+- Pairs of oxygen in the far infrared, of which HITRAN lists none, pairs oxygen makes with other gases, pairs of nitrogen and hydrogen with other gases. What oxygen past 100 bar holds and takes between its bands, as nothing published reaches there.
 - The near infrared that carbon dioxide takes in aloft (E6).
 - Clouds of frozen carbon dioxide, as Kopparapu and others (2014) leave them out.
