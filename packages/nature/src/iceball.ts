@@ -187,7 +187,9 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
       if (kept) {
         keep(step, heat);
       }
-      carried += ((sphere * SIZES[indexOf(step)]) / bands) * (takenAt(step) - sentAt(step, heat));
+      const own = (sphere * SIZES[indexOf(step)]) / bands;
+      const brought = carried / own;
+      carried += own * (takenAt(step) - sentAt(step, heat));
       if (step === count - 1) {
         break;
       }
@@ -202,6 +204,9 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
       const next = Math.sqrt(Math.max(0, rest)) - turned;
       const astray = carried < 0 && lone(step + 1) < heat;
       if (!(next > VAPOR_LEAST) || (kept && astray)) {
+        if (kept && carried < 0 && brought > 0) {
+          keep(step, Math.min(heat, heatSending(sent, glowAt(step), takenAt(step) + brought)));
+        }
         for (let left = step + 1; kept && left < count; left++) {
           keep(left, Math.min(heat, lone(left)));
         }

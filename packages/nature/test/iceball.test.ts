@@ -42,15 +42,19 @@ const SETTLED = 1e-9;
 const VAPOR = { light: vaporSent, slope: vaporSlope };
 const LIT = new Float64Array(BANDS).fill(1);
 
+const heldLight = (light: number) => Array.from(MIDDLES, (line) => light * Math.max(0, line));
+const turningLight = (light: number) =>
+  Array.from(MIDDLES, (line) => (light * Math.sqrt(1 - line ** 2)) / Math.PI);
+
 function heldIce(light: number, radius = EARTH_RADIUS, pull = 9.81): Float64Array {
-  const taken = Array.from(MIDDLES, (line) => light * Math.max(0, line));
+  const taken = heldLight(light);
   const heats = new Float64Array(BANDS);
   iceballHeats({ taken, sent: VAPOR, shining: LIT, radius, pull, turning: 0, facing: true }, heats);
   return heats;
 }
 
 function turningIce(light: number, day: number): Float64Array {
-  const taken = Array.from(MIDDLES, (line) => (light * Math.sqrt(1 - line ** 2)) / Math.PI);
+  const taken = turningLight(light);
   const heats = new Float64Array(BANDS);
   const turning = (2 * Math.PI) / day;
   iceballHeats(
@@ -138,11 +142,17 @@ test("a held world whose sea first lies under deep steam is laid with every step
 });
 
 test("the heat vapor carries over ice is neither made nor lost", () => {
-  for (const light of [1112, 712, 360, 100]) {
-    for (const heats of [heldIce(light), turningIce(light, DAY), turningIce(light, 10 * DAY)]) {
-      const sent = heats.reduce((sum, heat, band) => sum + vaporSent(heat) * WEIGHTS[band], 0);
-      const taken = light / 4;
-      assert.ok(Math.abs(sent / taken - 1) < 0.035, `${light} W/m²: ${sent} of ${taken}`);
+  const weighed = (heats: ArrayLike<number>) =>
+    Array.from(heats).reduce((sum, heat, band) => sum + heat * WEIGHTS[band], 0);
+  for (const light of Array.from({ length: 507 }, (_, at) => 100 + 2 * at)) {
+    for (const [way, taken, heats] of [
+      ["held", heldLight(light), heldIce(light)],
+      ["turning in a day", turningLight(light), turningIce(light, DAY)],
+      ["turning in ten", turningLight(light), turningIce(light, 10 * DAY)],
+    ] as const) {
+      const [sent, given] = [weighed(heats.map(vaporSent)), weighed(taken)];
+      assert.ok(Math.abs(given / (light / 4) - 1) < 0.035, `${way} under ${light}: ${given}`);
+      assert.ok(Math.abs(sent / given - 1) < 0.001, `${way} under ${light}: ${sent} of ${given}`);
     }
   }
   for (const sent of [5, 60, 150, 240, 269]) {
