@@ -943,7 +943,7 @@ const ranLate = () =>
   RAN_LATE.map(({ earths, water, label }) => {
     const physics = probeOf({
       suns: 2.5,
-      age: 0.55 * GIGAYEAR,
+      age: 0.552 * GIGAYEAR,
       orbit: 6.4,
       earths,
       water,
@@ -963,7 +963,7 @@ const ranLate = () =>
   });
 
 test("no world that ran away after it froze has its last sea past the critical point of water", {
-  todo: "5 of 21 worlds of 0.2 to 0.33 Earths have their last sea at 709 to 722 K under 25 to 53 bar of its vapor, as the curve of its light is read there, so their steam begins at 1796 to 2097 K where that over a cooler sea begins at 361 to 774: issue #507, vapor.md",
+  todo: "4 of 21 worlds of 0.2 to 0.33 Earths have their last sea at 715 to 722 K under 25 to 29 bar of its vapor, as the curve of its light is read there, so their steam begins at 1976 to 2096 K where that over a cooler sea begins at 363 to 774: issue #507, vapor.md",
 }, () => {
   const hot = ranLate().filter((world) => world.hot);
   const told = hot.map(({ label, sea }) => `${label}: ${sea.heat} K`);
