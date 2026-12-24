@@ -13,7 +13,14 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { clearedOf, clearingOf, type Enveloped, fadingOf, strippedOf } from "../src/shedding.ts";
+import {
+  clearedOf,
+  clearingOf,
+  type Enveloped,
+  fadingOf,
+  partingOf,
+  strippedOf,
+} from "../src/shedding.ts";
 import { outflowTrackOf } from "../src/unbound.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -213,12 +220,59 @@ test("a drawn planet loses as its disk clears what a made body of its solids and
   assert.ok(stripped[2].envelope > 0.1 * planets[2].envelope);
 });
 
+test("the gas round a planet thins no faster than its pace, before its disk ends and after", () => {
+  for (const suns of [0.1, 0.3, 1, 2]) {
+    const host = hostOf(suns, 6);
+    const fading = fadingOf(host.mass);
+    for (let seed = 0; seed < host.count; seed++) {
+      const { metals, gas: disk } = sunOf(seed, host);
+      const place = { star: host.mass, metals, disk, hardAt: () => 0 };
+      for (const orbit of [0.1, 0.3, 1, 5]) {
+        const label = `${suns} Suns, disk ${seed}, ${orbit} AU`;
+        const parted = partingOf(disk, orbit * AU, fading) ?? Number.NaN;
+        assert.ok(parted > 0 && parted < disk.end, `${label}: ${parted / disk.end}`);
+        const around = clearingOf(place, orbit * AU);
+        const [held, late] = [parted, disk.end].map((time) => around(time).density);
+        assert.ok(held > 0 && late > 0, `${label}: ${held} ${late}`);
+        const pace = (disk.end - parted) / Math.log(held / late) / fading;
+        assert.ok(Math.abs(pace - 1) < 1e-6, `${label}: ${pace}`);
+        const surface = disk.surfaceAt(orbit * AU, parted);
+        const before = disk.surfaceAt(orbit * AU, parted - disk.end / 64);
+        const slowed = (fading * Math.log(before / surface)) / (disk.end / 64);
+        assert.ok(slowed < 1.01, `${label}: ${slowed}`);
+      }
+    }
+  }
+});
+
+test("a planet of 5 Earths keeps its gas as a disk clears at 0.5 AU round a Sun and at 0.1 AU round 0.3 Suns", () => {
+  for (const [suns, orbit] of [
+    [1, 0.5],
+    [0.3, 0.1],
+  ]) {
+    const host = hostOf(suns, 6);
+    for (let seed = 0; seed < host.count; seed++) {
+      const { metals, gas: disk } = sunOf(seed, host);
+      const place = { star: host.mass, metals, disk, hardAt: () => 0 };
+      const body = {
+        solids: 5 * EARTH_MASS,
+        gas: 0.25 * EARTH_MASS,
+        orbit: orbit * AU,
+        gathered: [1],
+      };
+      const [cleared] = clearedOf([body], place);
+      const kept = cleared.gas / body.gas;
+      assert.ok(kept > 0.5, `${suns} Suns, disk ${seed}: ${kept}`);
+    }
+  }
+});
+
 test("an envelope starts no older than its planet, and the gas it cannot hold so young leaves at once", () => {
   const host = hostOf(1, 8);
   const { metals, gas: disk } = sunOf(7, host);
   const place = { star: host.mass, metals, disk, hardAt: () => 0 };
   const mass = 1.2 * EARTH_MASS;
-  const body = { core: mass, radius: fortneyOf(1.2), gas: 0.04 * mass };
+  const body = { core: mass, radius: fortneyOf(1.2), gas: 0.15 * mass };
   const around = clearingOf(place, 0.2 * AU);
   const shared = { fading: fadingOf(host.mass), begun: 0 };
   const fast = boiledOf(body, { ...shared, from: disk.end, to: disk.end + YEAR, around });
@@ -251,9 +305,9 @@ test("the detailed track bursts the whole envelope of a planet whose disk has le
   const place = { star: host.mass, metals, disk, hardAt: () => 0 };
   const mass = 1.2 * EARTH_MASS;
   const body = { core: mass, radius: fortneyOf(1.2), gas: 0.04 * mass };
-  const around = clearingOf(place, 0.2 * AU);
-  assert.equal(around(disk.end).density, 0);
-  await t.test("round disk 0 of a Sun at 0.2 AU", () => {
+  const lit = clearingOf(place, 0.1 * AU);
+  const around = (time: number) => ({ ...lit(time), density: 0 });
+  await t.test("round disk 0 of a Sun at 0.1 AU", () => {
     const shared = { fading: fadingOf(host.mass), begun: 0 };
     const fast = boiledOf(body, { ...shared, from: disk.end, to: disk.end + YEAR, around });
     const { burst, ended } = outflowTrackOf({
@@ -277,7 +331,7 @@ test("the gas a body loses is booked as what leaves at the start and what flows 
   const { metals, gas: disk } = sunOf(3, host);
   const place = { star: host.mass, metals, disk, hardAt: () => 0 };
   const bodies: Enveloped[] = [
-    [1.2, 0.04, 0.2],
+    [1.2, 0.08, 0.2],
     [4, 0.1, 0.5],
     [3, 0.05, 1],
   ].map(([solids, share, orbit]) => ({

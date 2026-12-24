@@ -32,26 +32,44 @@ export interface Place {
 const SETTLED = 1e7 * YEAR;
 const YOUNGEST = 1e4 * YEAR;
 const RAYS = 48;
+const PARTINGS = 64;
 const CLEAR = 1e26 * GAS_WEIGHT * DALTON;
-const FADING = { time: 1.6e5 * YEAR, mass: 0.9 };
+const FADING = { time: 1.6e5 * YEAR, light: 0.9, heavy: -1 };
 const GROUND = 2.25;
 const FAINT = { gas: 1e-9, disk: 1e-12 };
 const WET = 150;
 const SOWN = 0;
 
-export const fadingOf = (star: number) => FADING.time * Real.pow(star / SUN_MASS, FADING.mass);
+export const fadingOf = (star: number) => {
+  const suns = star / SUN_MASS;
+  return FADING.time * Real.pow(suns, suns < 1 ? FADING.light : FADING.heavy);
+};
+
+export function partingOf(disk: GasDisk, orbit: number, fading: number): number | undefined {
+  const step = disk.end / PARTINGS;
+  let after = disk.surfaceAt(orbit, disk.end * (1 - 1e-9));
+  for (let at = PARTINGS - 1; at >= 1; at--) {
+    const before = disk.surfaceAt(orbit, at * step);
+    if (after > 0 && fading * Real.log(before / after) <= step) {
+      return (at + 1) * step * (1 - 1e-9);
+    }
+    after = before;
+  }
+  return after > 0 ? step : undefined;
+}
 
 export function clearingOf(
   { star, metals, disk, hardAt, glowAt }: Place,
   orbit: number,
 ): (time: number) => Around {
   const fading = fadingOf(star);
-  const last = disk.end * (1 - 1e-9);
+  const within = partingOf(disk, orbit, fading);
+  const touched = within === undefined ? GROUND * disk.inner : orbit;
+  const last = within ?? partingOf(disk, touched, fading) ?? disk.end * (1 - 1e-9);
   const heats = disk.heatsAt(last);
   const densityAt = (at: number) =>
     disk.surfaceAt(at, last) /
     (Math.sqrt(2 * Math.PI) * heightOf(heatOf(heats, at), at, star) * at);
-  const touched = disk.surfaceAt(orbit, last) > 0 ? orbit : GROUND * disk.inner;
   const dense = densityAt(touched);
   const step = Real.log(touched / disk.inner) / RAYS;
   let [depth, column] = [0, 0];
@@ -62,7 +80,7 @@ export function clearingOf(
     depth += passed * gasOpacityOf(heatOf(heats, at), densityAt(at), metals);
   }
   return (time) => {
-    const left = time <= disk.end ? 1 : Real.exp(-(time - disk.end) / fading);
+    const left = Real.exp(-Math.max(0, time - last) / fading);
     const shaded = depth * left;
     const thinned = {
       ...heats,

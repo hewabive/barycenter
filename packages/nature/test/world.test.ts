@@ -204,16 +204,22 @@ test("a young gas dwarf of more than 3 Earths is denser than 50 kg/m³", async (
     });
   }
 });
-test("the ring of a body its star drew in ends at 0.33 of its Hill radius where it circles now", {
-  todo: "Arven of seed 166, drawn in by its star, keeps one ring that ends at 0.33 of its Hill radius at its nearest point now; at this tree it has no ring, and no body on its star, drawn in, with a ring now whose ring read at a tenth, a quarter or half its age reached past 0.33 of its Hill radius now is made in seeds 1 to 833: issue #437, verify.md",
-}, () => {
-  const system = sketched(166, { star: null });
-  const arven = system.bodies.find((body) => body.name === "Arven");
-  assert.ok(arven !== undefined && arven.parent !== null);
-  const { orbit, stretch, mass, disks } = arven.physics;
-  const hold = hillOf(orbit * (1 - stretch), mass, system.bodies[arven.parent].physics.mass);
-  assert.equal(disks.length, 1);
-  assert.ok(Math.abs(disks[0].outer / (0.33 * hold) - 1) < 1e-3, `${disks[0].outer / hold}`);
+test("the ring of a body its star drew in ends at 0.33 of its Hill radius where it circles now", () => {
+  const readAt = (age?: number) => {
+    const system = sketched(166, { star: null, ...(age === undefined ? {} : { age }) });
+    const arven = system.bodies.find((body) => body.name === "Arven");
+    assert.ok(arven !== undefined && arven.parent !== null, "Arven of seed 166 is made");
+    return { physics: arven.physics, star: system.bodies[arven.parent].physics };
+  };
+  const { physics, star } = readAt();
+  const { orbit, stretch, mass, disks } = physics;
+  const room = 0.33 * hillOf(orbit * (1 - stretch), mass, star.mass);
+  const younger = readAt(0.5 * physics.age).physics.disks;
+  assert.ok(
+    disks.length === 1 && younger.length === 1 && younger[0].outer > 1.005 * room,
+    "it has a ring that reached farther at half its age than it has room for now",
+  );
+  assert.ok(Math.abs(disks[0].outer / room - 1) < 1e-3, `${disks[0].outer / room}`);
 });
 
 const BELTED: string[] = [];

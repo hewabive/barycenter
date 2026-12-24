@@ -139,7 +139,7 @@ const LOOKED = [...Array.from({ length: 40 }, (_, at) => at + 11), 174];
 const OUTWARD: string[] = [];
 const SPRUNG: string[] = [];
 
-test("a system is the same at every age, less what its star and its tides took", async (t) => {
+test("a system is the same at every age, less what its star and its tides took", () => {
   const outward = new Set<string>();
   const at = (seed: number, age: number) =>
     surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) });
@@ -267,15 +267,7 @@ test("a system is the same at every age, less what its star and its tides took",
   assert.ok(swallowed > 100 && kept > 100, `${swallowed} swallowed, ${kept} kept`);
   assert.ok(drawn > 5, `${drawn} moons drawn down between the ages`);
   assert.ok(crowded < 0.2 * kept, `${crowded} crowded out by a lighter star or a drawn planet`);
-  await t.test(
-    "a body of the seeds looked at is crowded out by a lighter star or a drawn planet",
-    {
-      todo: "Elshaa of seed 31, Eldois of seed 43 and Zedon and Sutux of seed 174 are crowded out by a lighter star or a drawn planet at 11.56 and 12.5 billion years: after the bound of #100 at birth no body of the seeds looked at is; to be restored by a pick: issue #437, verify.md",
-    },
-    () => {
-      assert.ok(crowded > 0, `${crowded}`);
-    },
-  );
+  assert.ok(crowded > 0, "no body is crowded out by a lighter star or a drawn planet");
   assert.deepEqual([...outward], OUTWARD, "moved out past the trim of their stretch");
 });
 
