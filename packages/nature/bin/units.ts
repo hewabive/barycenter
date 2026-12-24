@@ -1,5 +1,3 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import {
   GATE,
@@ -11,6 +9,7 @@ import {
   type Tree,
   treeNow,
 } from "./keys.ts";
+import { guarded, judged } from "./outside.ts";
 import { ROOT } from "./records.ts";
 import { type Group, groupRan, type Ran, ran } from "./spawned.ts";
 import { guardedEnv } from "./tested.ts";
@@ -43,42 +42,6 @@ const LISTED = /^ {2}- (.+)$/;
 const TYPED = ["packages/**/*.ts", "packages/**/*.mts", "packages/**/*.cts", "packages/**/*.tsx"];
 const CONFIGS = ["packages/*/tsconfig*.json", "packages/*/package.json"];
 const TESTS = /^packages\/([^/]+)\/test\/(?:.+\/)?[^/]+\.test\.ts$/;
-
-function outsideLine(name: string, outside: string[]): string {
-  return `\n${name} read ${outside.length} files of the repository outside its key: ${outside.join(", ")}\n`;
-}
-
-function judged(one: Ran, name: string, outside: string[]): Ran {
-  if (outside.length === 0) {
-    return one;
-  }
-  const said = outsideLine(name, [...new Set(outside)].sort());
-  process.stdout.write(said);
-  return {
-    ...one,
-    code: one.code === 0 ? 1 : one.code,
-    told: Buffer.concat([one.told, Buffer.from(said)]),
-  };
-}
-
-async function guarded(
-  { name, files }: Keyed,
-  run: (env: NodeJS.ProcessEnv) => Promise<Ran>,
-): Promise<Ran> {
-  const folder = mkdtempSync(join(tmpdir(), "reach-"));
-  const [keyed, seen] = [join(folder, "keyed"), join(folder, "seen")];
-  writeFileSync(keyed, files.join("\n"));
-  writeFileSync(seen, "");
-  try {
-    const one = await run({ REACH_KEYED: keyed, REACH_SEEN: seen });
-    const outside = readFileSync(seen, "utf8")
-      .split("\n")
-      .filter((line) => line !== "");
-    return judged(one, name, outside);
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
-}
 
 async function pnpmRan(name: string, args: string[], env?: NodeJS.ProcessEnv): Promise<Ran> {
   const { code, seconds, told } = await ran("pnpm", args, {

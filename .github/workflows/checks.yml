@@ -228,7 +228,7 @@ jobs:
           if-no-files-found: ignore
 
   compose:
-    needs: [plan, then, last]
+    needs: [plan, found, then, last]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.compose != '[]' }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -250,8 +250,14 @@ jobs:
           pattern: ${{ matrix.name }}-share-*-data
           path: ${{ runner.temp }}/data
           merge-multiple: true
+      - if: needs.found.result != 'skipped'
+        continue-on-error: ${{ needs.found.result != 'success' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: examples
+          path: ${{ runner.temp }}/examples
       - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage compose --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage compose --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --examples "$RUNNER_TEMP/examples/made/examples.json"
       - if: always()
         uses: actions/upload-artifact@v7
         with:

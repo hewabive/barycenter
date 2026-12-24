@@ -39,7 +39,6 @@ export interface Standing {
 export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const RECORDS = join(ROOT, ".records");
 const KEPT = 10;
-const SWEEPS_BEHIND = 10;
 const ENDED = /: exit 0 after \d+ s\n$/;
 const GROUP_PASSED = /passed in \d+ s: ([\w -]+)$/gm;
 const GROUP_FAILED = /failed in \d+ s: /;
@@ -61,14 +60,6 @@ function said(args: string[]): string {
 
 export function commitNow(): string {
   return said(["rev-parse", "HEAD"]).trim();
-}
-
-export function commitsSince(commit: string): number | null {
-  const { status, stdout } = spawnSync("git", ["rev-list", "--count", `${commit}..HEAD`], {
-    cwd: ROOT,
-    encoding: "utf8",
-  });
-  return status === 0 ? Number(stdout.trim()) : null;
 }
 
 function fileOf(kind: string, key: string, ending: "json" | "log"): string {
@@ -130,17 +121,12 @@ export function keptOf(kind: string, key: string): Kept | null {
 export function sweepsStanding(key: string): Standing {
   const kept = keptOf("sweeps", key);
   if (kept === null) {
-    return { kept: null, line: `runs: their reach ${key} has no passing record` };
-  }
-  const behind = commitsSince(kept.passed.commit);
-  if (behind === null || behind >= SWEEPS_BEHIND) {
-    const why = behind === null ? "is not behind HEAD" : `is ${behind} commits back`;
-    return { kept: null, line: `runs: the commit of their last pass ${why}` };
+    return { kept: null, line: `runs: their key ${key} has no passing record` };
   }
   const at = dated(kept.passed.at);
   return {
     kept,
-    line: `skipped: their reach ${key} passed at ${at} UTC on ${kept.passed.commit.slice(0, 8)}, ${behind} commits back`,
+    line: `skipped: their key ${key} passed at ${at} UTC on ${kept.passed.commit.slice(0, 8)}`,
   };
 }
 

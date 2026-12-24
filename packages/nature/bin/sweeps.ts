@@ -1,4 +1,5 @@
-import { sweepsKeyNow } from "./reach.ts";
+import { guarded } from "./outside.ts";
+import { sweepsFilesNow, sweepsKeyNow } from "./reach.ts";
 import { recorded, recordLine } from "./records.ts";
 import {
   type Group,
@@ -30,8 +31,9 @@ export function lanesFound(): Lane[] {
   return groupsNamed(LANES, ENDING).map(({ files }, at) => ({ ...LANES[at], files }));
 }
 
-export function laneRan(lane: Lane): Promise<Ran> {
-  return groupRan(lane, ENDING, []);
+export function laneRan(lane: Lane, env: NodeJS.ProcessEnv = {}): Promise<Ran> {
+  const keyed = { name: lane.files.join(" "), files: sweepsFilesNow() };
+  return guarded(keyed, (guard) => groupRan(lane, ENDING, [], { ...env, ...guard }));
 }
 
 function named(ended: Ran, said: string): Ran {
@@ -39,18 +41,18 @@ function named(ended: Ran, said: string): Ran {
 }
 
 export async function laneShareRan(lane: Lane, at: number, of: number, into: string): Promise<Ran> {
-  return named(await groupRan(lane, ENDING, [], sharedEnv(at, of, into)), `share ${at} of ${of}`);
+  return named(await laneRan(lane, sharedEnv(at, of, into)), `share ${at} of ${of}`);
 }
 
 export async function laneComposedRan(lane: Lane, from: string): Promise<Ran> {
-  return named(await groupRan(lane, ENDING, [], composedEnv(from)), "composed");
+  return named(await laneRan(lane, composedEnv(from)), "composed");
 }
 
 if (import.meta.main) {
   stopOnSignals("sweeps stopped", stopGroups);
   const start = performance.now();
   const key = sweepsKeyNow();
-  const ended = await Promise.all(lanesFound().map(laneRan));
+  const ended = await Promise.all(lanesFound().map((lane) => laneRan(lane)));
   const lines = ended.map(ranLine);
   process.stdout.write(`${lines.join("\n")}\n`);
   const code = ended.every((one) => one.code === 0) ? 0 : 1;
