@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 28ca12966f710a27 and `packages/nature/gate/rows.ts` 1ff3ac6f11e2fcbe, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 048c2e4d2e4b0020 and `packages/nature/gate/rows.ts` 1ff3ac6f11e2fcbe, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -158,13 +158,13 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Moliis | steam world | 1959 | 17300 | 1.02 | 0.0078 | 4410 | 12900 | 0 | 0 | 0 |  |
 | Nomion | steam world | 1991 | 53200 | 0.941 | 0.00425 | 8440 | 44800 | 0 | 0 | 0 |  |
 | Vivem | steam world | 1748 | 12300 | 0.243 | 0.00435 | 3770 | 8510 | 0 | 0 | 0 |  |
-| Elves | ocean world | 378.9 | 15.6 | 3.11 | 10.9 | 0.000411 | 1.57 | 1 | 0 | 0 |  |
+| Elves | ocean world | 378.7 | 15.4 | 3.1 | 10.7 | 0.00116 | 1.56 | 1 | 0 | 0 |  |
 | Hashal | oxygen world | 2261 | 163000 | 16.5 | 1500 | 105000 | 57200 | 0 | 0 | 0 |  |
-| Rimith | eyeball world | 238.9 | 1.49 | 0.923 | 0.565 | 0.00185 | 0.00124 | 0.152 | 0.848 | 0 |  |
+| Rimith | eyeball world | 239.2 | 1.51 | 0.922 | 0.565 | 0.0184 | 0.00126 | 0.152 | 0.848 | 0 |  |
 | Nomir | snowball world | 122.5 | 2.11 | 2.11 | 0 | 0 | 0 | 0 | 1 | 0.00378 |  |
-| Hadoon | snowball world | 202.6 | 0.0000159 | 0 | 0 | 0 | 0.0000159 | 0 | 1 | 0 |  |
+| Hadoon | snowball world | 189.6 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Suis | snowball world | 241.9 | 1.78 | 0.0017 | 1.78 | 0 | 0.00122 | 0 | 1 | 0.000348 |  |
-| Arras | snowball world | 199.3 | 0.0000373 | 0 | 0 | 0 | 0.0000373 | 0 | 1 | 0 |  |
+| Arras | snowball world | 183.9 | 0.0000226 | 0 | 0 | 0 | 0.0000226 | 0 | 1 | 0 |  |
 
 ## made
 
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 11fb462b0508b9f657a06854f5bf481cac825a81270cb2e78041559f9f51851f |
-| with ages and stars | 97262275f2a9181dd5d1074f8b104f7034b72e17104879d9ca8b4791eb3079a8 |
-| solar runs | b46fcb45861b96d0b19cdba5c350057a7c919f7686b130ffca318033d3ec3426 |
+| sketches | aa823ad997dfe2f5480dbdbaf87e5a5e5ce07ab900d66cd96c1d88ba26bf2120 |
+| with ages and stars | 82a8a4fb8fde94fb3aebe633feecb25be8c6d43c799e1d3764fbc3c8ce618606 |
+| solar runs | 2545fc39475b765e316fc9983e207f85a396753c771dd4d6479025e376147a3a |

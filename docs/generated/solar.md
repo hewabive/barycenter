@@ -1,4 +1,4 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `packages/nature/solar/card.ts` 254843758dbd6ec7: runs R0 to R7 scored, `tuned` beside them and never counted; each run is laid whole as a given system, where the tides move every moon and turn every planet from what it is told at its birth.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `packages/nature/solar/card.ts` 254843758dbd6ec7: runs R0 to R7 scored, `tuned` beside them and never counted; each run is laid whole as a given system, where the tides move every moon and turn every planet from what it is told at its birth.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |
@@ -48,7 +48,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `p
 | A2 | nitrogen of Mars | C | 2 of 8 | fragile | fails |
 | A3 | mean ground of Mars | CS | 8 of 8 | set | passes |
 | A7 | water of Mars held in its rock | CS | 8 of 8 | set | passes |
-| A9 | end of the field of Mars between 4.3 and 3.5 billion years ago | C | 0 of 8 | fails | fails |
+| A9 | end of the field of Mars between 4.3 and 3.5 billion years ago | C | 7 of 8 | held | passes |
 | A10 | heat flow of Mars | C | 8 of 8 | held | passes |
 | A11 | core and moment of inertia of Mars | C | 8 of 8 | held | passes |
 | A12 | lava of Mars now | C | 0 of 8 | fails | fails |
@@ -129,12 +129,12 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `p
 | E34 | living Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E35 | living Earth, 2.8 Gyr ago | organic burial | 0 to 0.14 of the carbon coming in | 0.00246 | 0.00238 to 0.014 | 0.002 |
 | E35 | living Earth, 2.6 Gyr ago | organic burial | 0 to 0.14 of the carbon coming in | 0.00258 | 0.0025 to 0.0156 | 0.0021 |
-| M1 | Moon | heat flow | 5 to 30 mW/m² | 11.8 | 11.8 to 11.8 | 11.8 |
+| M1 | Moon | heat flow | 5 to 30 mW/m² | 11.9 | 11.9 to 11.9 | 11.9 |
 | M2 | Moon | air | at most 1.00e-9 bar | 0 | 0 | 0 |
 | M3 | Moon, 4 Gyr ago | core stirred | yes | 0 | 0 | 0 |
 | M4 | Moon, 3 Gyr ago | erupts | yes | 1 | 1 | 1 |
 | M4 | Moon, 1 Gyr ago | erupts | no | 0 | 0 | 0 |
-| M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.23e+9 | 1.23e+9 to 1.23e+9 | 1.23e+9 |
+| M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 8.30e+8 | 8.30e+8 to 8.31e+8 | 8.30e+8 |
 | M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
 | V1 | Venus | carbon dioxide | 30 to 300 bar | 79.8 | 37.6 to 147 | 79.8 |
 | V2 | Venus | ground | 650 to 850 K | 759 | 576 to 779 | 759 |
@@ -145,18 +145,18 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `p
 | V9 | Venus | crust | 5 to 80 km | 66.6 | 66.6 to 66.6 | 66.6 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 2.76 | 0 to 4.79 | 2.76 |
 | V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.38 | 0.38 to 0.758 | 0.38 |
-| A1 | Mars | air | 1 to 100 mbar | 0.075 | 0 to 13.8 | 0.075 |
-| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 to 0.156 | 0 |
-| A3 | Mars | ground | 200 to 230 K | 210 | 210 to 218 | 210 |
-| A7 | Mars | in the rock | 10 to 99 percent | 16.4 | 16.4 to 17.4 | 16.4 |
+| A1 | Mars | air | 1 to 100 mbar | 0.0728 | 0 to 13.8 | 0.0728 |
+| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 to 0.232 | 0 |
+| A3 | Mars | ground | 200 to 230 K | 209 | 209 to 218 | 209 |
+| A7 | Mars | in the rock | 10 to 99 percent | 16.1 | 16.1 to 16.5 | 16.1 |
 | A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
-| A9 | Mars, 3.5 Gyr ago | core stirred | no | 1 | 1 | 1 |
-| A10 | Mars | heat flow | 10 to 40 mW/m² | 25 | 19.7 to 25 | 25 |
+| A9 | Mars, 3.5 Gyr ago | core stirred | no | 0 | 0 to 1 | 0 |
+| A10 | Mars | heat flow | 10 to 40 mW/m² | 24.9 | 22.4 to 24.9 | 24.9 |
 | A11 | Mars | core | 1650 to 2010 km | 1670 | 1670 to 1670 | 1670 |
 | A11 | Mars | moment of inertia | 0.328 to 0.4 MR² | 0.354 | 0.354 to 0.354 | 0.354 |
 | A12 | Mars | erupts | yes | 0 | 0 | 0 |
 | A13 | Mars, 3.8 to 3.6 Gyr ago | warmest ground | 273 K or more | 202 | 195 to 202 | 202 |
-| H1 | Mercury | dipole | 2.80e+18 to 2.80e+20 A m² | 2.32e+20 | 2.32e+20 to 2.32e+20 | 2.32e+20 |
+| H1 | Mercury | dipole | 2.80e+18 to 2.80e+20 A m² | 2.35e+20 | 2.35e+20 to 2.35e+20 | 2.35e+20 |
 | H2 | Mercury | held spin | 1.5 to 1.5 turns a year | 2 | 1.5 to 2 | 2 |
 | H3 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | H4 | Mercury | moment of inertia | 0.31 to 0.38 MR² | 0.341 | 0.341 | 0.341 |
@@ -169,7 +169,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `p
 | J5 | Io | tide heat | 2.00e+13 to 4.00e+14 W | 1.13e+13 | 1.13e+13 to 1.31e+13 | 1.13e+13 |
 | J6 | Io | caught with Europa at 2:1 | yes | 1 | 1 | 1 |
 | J6 | Europa | caught with Ganymede at 2:1 | yes | 1 | 1 | 1 |
-| J8 | Europa | ice over its sea | 10 to 70 km | 46.1 | 43.1 to 46.1 | 46.1 |
+| J8 | Europa | ice over its sea | 10 to 70 km | 44.1 | 42.4 to 44.1 | 44.1 |
 | J9 | Ganymede | core stirred | yes | 1 | 1 | 1 |
 | J10 | Callisto | moment of inertia | 0.33 to 0.37 MR² | 0.291 | 0.291 | 0.291 |
 | J11 | Io | air | at most 1.00e-6 bar | 0 | 0 | 0 |
@@ -192,12 +192,12 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` b46fcb45861b96d0 and `p
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
 | X2 | Venus over Titan | air | 1 times or more | 35300 | 3950 to 51100 | 35300 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00985 | 0.00641 to 0.0138 | 0.0114 |
-| X2 | Earth over Mars | air | 1 times or more | 13300 | 72.5 to 9.60e+5 | 11400 |
+| X2 | Earth over Mars | air | 1 times or more | 13700 | 72.2 to 9.60e+5 | 11800 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |
-| X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.293 | 0.293 to 0.338 | 0.293 |
+| X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.293 | 0.293 to 0.337 | 0.293 |
 | X4 | Earth | heat flow | 31 to 276 mW/m² | 73.1 | 72.8 to 73.2 | 73.2 |
-| X4 | Mars | heat flow | 6.7 to 60 mW/m² | 25 | 19.7 to 25 | 25 |
-| X4 | Moon | heat flow | 5 to 45 mW/m² | 11.8 | 11.8 to 11.8 | 11.8 |
+| X4 | Mars | heat flow | 6.7 to 60 mW/m² | 24.9 | 22.4 to 24.9 | 24.9 |
+| X4 | Moon | heat flow | 5 to 45 mW/m² | 11.9 | 11.9 to 11.9 | 11.9 |
 | X4 | four bodies | in that order | yes | 1 | 1 | 1 |
