@@ -277,6 +277,22 @@ body.bare {
   cursor: pointer;
 }
 
+.headed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.headed h3 {
+  margin: 0;
+}
+
+.belting {
+  padding: 1px 9px;
+  font-size: 12px;
+}
+
 .bodies .girdle td {
   color: var(--muted);
 }
@@ -317,6 +333,11 @@ body.bare {
 }
 
 @media (pointer: coarse) {
+  .belting {
+    min-height: 36px;
+    padding: 1px 14px;
+  }
+
   #stage .warp .pause {
     width: 40px;
     min-height: 36px;

@@ -229,15 +229,21 @@ let choice = choiceOf(location.search);
 const arrival = shotOf(location.search);
 let gaze = gazeOf(location.search);
 const QUALITY_KEPT = "barycenter:graphics";
-const remembered = (): string | null => {
+const BELTS_KEPT = "barycenter:belts";
+const keptOf = (name: string): string | null => {
   try {
-    return localStorage.getItem(QUALITY_KEPT);
+    return localStorage.getItem(name);
   } catch {
     return null;
   }
 };
+const keep = (name: string, value: string) => {
+  try {
+    localStorage.setItem(name, value);
+  } catch {}
+};
 const grader = createGrader(
-  qualityNamed(new URLSearchParams(location.search).get("graphics") ?? remembered()),
+  qualityNamed(new URLSearchParams(location.search).get("graphics") ?? keptOf(QUALITY_KEPT)),
 );
 const addressed = (next: Choice) => {
   const query = gazeQuery(gaze);
@@ -1750,9 +1756,7 @@ const graphics = el(
 graphics.value = grader.quality;
 graphics.addEventListener("change", () => {
   grader.quality = qualityNamed(graphics.value);
-  try {
-    localStorage.setItem(QUALITY_KEPT, grader.quality);
-  } catch {}
+  keep(QUALITY_KEPT, grader.quality);
   space.invalidate();
 });
 const GRAPHICS_TITLE =
@@ -2031,6 +2035,22 @@ document.addEventListener("click", (event) => {
 
 const summary = el("section", {});
 const roster = el("table", { class: "bodies" });
+let belted = keptOf(BELTS_KEPT) === "on";
+const belting = marked(
+  button("Belts", "Show the belts and disks among the bodies", () => {
+    belted = !belted;
+    keep(BELTS_KEPT, belted ? "on" : "off");
+    const focus = space.view().focus;
+    const held = entries[chosen].girdles.length === 0;
+    enlist();
+    if (held) {
+      light(placeOf(focus));
+    } else {
+      show(focus);
+    }
+  }),
+  "belting",
+);
 let entries: Listed[] = [];
 let rows: HTMLTableRowElement[] = [];
 let chosen = 0;
@@ -2059,9 +2079,11 @@ const light = (place: number) => {
     row.classList.toggle("active", at === place);
   });
 };
+const placeOf = (id: number) =>
+  entries.findIndex(({ body, girdles }) => body.id === id && girdles.length === 0);
 const show = (id: number) => {
   const body = system.bodies[id];
-  light(entries.findIndex((entry) => entry.body.id === id && entry.girdles.length === 0));
+  light(placeOf(id));
   space.outline(id, []);
   write(title, body.name);
   write(heading, `${body.name} · ${classOf(body.physics)}`);
@@ -2123,7 +2145,7 @@ const sheet = el(
   "div",
   { class: "body" },
   summary,
-  el("section", {}, el("h3", {}, "Bodies"), roster),
+  el("section", {}, el("div", { class: "headed" }, el("h3", {}, "Bodies"), belting), roster),
   el("section", {}, title, facts),
   el("details", {}, el("summary", {}, "Description as stored"), raw),
 );
@@ -2131,6 +2153,46 @@ panel.append(handle, sheet);
 
 const depthOf = (body: Body): number =>
   body.parent === null ? 0 : 1 + depthOf(system.bodies[body.parent]);
+const enlist = () => {
+  const all = rosterOf(system.bodies);
+  const strewn = all.some(({ girdles }) => girdles.length > 0);
+  belting.hidden = !strewn;
+  belting.classList.toggle("active", belted);
+  belting.setAttribute("aria-pressed", String(belted));
+  entries = belted ? all : all.filter(({ girdles }) => girdles.length === 0);
+  rows = entries.map((entry) => {
+    const { body, girdles } = entry;
+    const deep = depthOf(body) + (girdles.length === 0 ? 0 : 1);
+    const across = {
+      inner: girdles[0]?.inner ?? 0,
+      outer: Math.max(...girdles.map((disk) => disk.outer)),
+    };
+    const cells =
+      girdles.length === 0
+        ? [
+            body.name,
+            classOf(body.physics),
+            massOf(body.physics.mass).split(" · ")[0],
+            `${figure(body.physics.heat)} K`,
+          ]
+        : [
+            girdleName(girdles),
+            girdleKind(girdles),
+            massOf(girdles.reduce((sum, disk) => sum + disk.mass, 0)).split(" · ")[0],
+            warmOf(body, across, "–"),
+          ];
+    const row = el(
+      "tr",
+      girdles.length === 0 ? {} : { class: "girdle" },
+      ...cells.map((text, at) =>
+        el("td", at === 0 ? { style: `padding-left: ${4 + 12 * deep}px` } : {}, text),
+      ),
+    );
+    row.addEventListener("click", () => attend(entry));
+    return row;
+  });
+  roster.replaceChildren(...rows);
+};
 const settle = (kept: number | null, rescaled = false) => {
   const last = entries[chosen]?.girdles ?? [];
   const star = system.bodies[0];
@@ -2201,39 +2263,7 @@ const settle = (kept: number | null, rescaled = false) => {
       }`,
     ),
   );
-  entries = rosterOf(system.bodies);
-  rows = entries.map((entry) => {
-    const { body, girdles } = entry;
-    const deep = depthOf(body) + (girdles.length === 0 ? 0 : 1);
-    const across = {
-      inner: girdles[0]?.inner ?? 0,
-      outer: Math.max(...girdles.map((disk) => disk.outer)),
-    };
-    const cells =
-      girdles.length === 0
-        ? [
-            body.name,
-            classOf(body.physics),
-            massOf(body.physics.mass).split(" · ")[0],
-            `${figure(body.physics.heat)} K`,
-          ]
-        : [
-            girdleName(girdles),
-            girdleKind(girdles),
-            massOf(girdles.reduce((sum, disk) => sum + disk.mass, 0)).split(" · ")[0],
-            warmOf(body, across, "–"),
-          ];
-    const row = el(
-      "tr",
-      girdles.length === 0 ? {} : { class: "girdle" },
-      ...cells.map((text, at) =>
-        el("td", at === 0 ? { style: `padding-left: ${4 + 12 * deep}px` } : {}, text),
-      ),
-    );
-    row.addEventListener("click", () => attend(entry));
-    return row;
-  });
-  roster.replaceChildren(...rows);
+  enlist();
   const same =
     kept === null
       ? undefined
