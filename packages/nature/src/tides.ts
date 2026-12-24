@@ -1002,7 +1002,13 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
   const free = riders.map((rider) =>
     rider === leader && leading !== null ? leading : pathOf(bearer, rider, ground),
   );
-  const spun: { from: number; spin: Spin }[] = [{ from: -NEVER, spin: ground }];
+  const spun: { from: number; spin: Spin }[] =
+    leader === undefined || leader.born <= bearer.born
+      ? [{ from: -NEVER, spin: ground }]
+      : [
+          { from: -NEVER, spin: aloneOf(bearer) },
+          { from: leader.born, spin: ground },
+        ];
   const spinAt = (time: number) =>
     (spun.findLast(({ from }) => from <= time) ?? { spin: ground }).spin;
   const windAlone = (time: number, store: number) => {

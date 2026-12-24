@@ -929,7 +929,7 @@ function laid(world: number, plan: Plan): Laid {
       return {
         mass,
         orbit,
-        born,
+        born: moon.begun ?? born,
         stretch,
         grain: densityOf(mass, radius),
         far:
@@ -948,7 +948,7 @@ function laid(world: number, plan: Plan): Laid {
     const ways = new Map(riders.map((moon, at) => [moon, paths[at]]));
     const bodies = new Map<Kin, Stage[]>();
     const bodyThen = (moon: Kin, time: number) => {
-      const stages = bodies.get(moon) ?? stagesOf(moon.physics, born, prime, true);
+      const stages = bodies.get(moon) ?? stagesOf(moon.physics, moon.begun ?? born, prime, true);
       bodies.set(moon, stages);
       return stages[stageAt({ stages }, time)].mass;
     };
@@ -1001,7 +1001,7 @@ function laid(world: number, plan: Plan): Laid {
       orbit: orbitThen,
       month(moon, time) {
         const { mass } = bearer.stages[stageAt(bearer, time)];
-        const grown = grownShare(moon.site.course ?? WHOLE, time);
+        const grown = grownShare(moon.site.course ?? WHOLE, Math.max(time, moon.begun ?? 0));
         const own = bodyThen(moon.shared?.lead ?? moon, time);
         return yearOf(orbitThen(moon, time), mass * grown + own);
       },
@@ -1112,7 +1112,7 @@ function laid(world: number, plan: Plan): Laid {
     const fresh = worn(still ? kept : shaped(lot, moved), lot, 1, prime, [], around.mass);
     const physics = beside === null ? fresh : { ...fresh, year: beside, day: beside, lock: 1 };
     const chasing = moon.shared === null ? moon.apart : moon.shared.lead.apart;
-    const sprung = chasing ? sway.since : 0;
+    const sprung = moon.begun ?? (chasing ? sway.since : 0);
     const origin = Math.max(sway.born, sprung);
     const widths = drafts[parent].widths ?? [{ from: 0, radius: around.radius }];
     const widthAt = (time: number) =>
@@ -1304,7 +1304,7 @@ function laid(world: number, plan: Plan): Laid {
         lent: stand.lent + warmth,
         record: told(stand.record),
         past,
-        course: stand.course === undefined ? undefined : followerOf(stand.course),
+        course: stand.course === undefined ? undefined : followerOf(stand.course, moon.begun),
       };
       const place = { ...site, ...setting, around: host.physics, orbit, pulls: pullsAt?.(age) };
       const made = worn(shaped(lot, place, share), lot, share, age, [], host.physics.mass);
@@ -1343,7 +1343,7 @@ function laid(world: number, plan: Plan): Laid {
       bulge: () => bulgeOf(moon.physics),
     };
     const standing = moon.moons.filter((small) => remains(small.physics));
-    const lesser = swayed(carrier, standing, false, false, 0, sway.born);
+    const lesser = swayed(carrier, standing, false, false, 0, moon.begun ?? sway.born);
     const glimmer = glimmering(moon.physics, site.course?.done ?? 0, record);
     for (const [at, small] of moon.moons.entries()) {
       adopt(
@@ -1462,7 +1462,8 @@ function laid(world: number, plan: Plan): Laid {
           lent: ground.lent,
           record,
           past,
-          course: moon.site.course === undefined ? undefined : followerOf(moon.site.course),
+          course:
+            moon.site.course === undefined ? undefined : followerOf(moon.site.course, moon.begun),
         };
         const here = {
           ...setting,
@@ -1791,8 +1792,12 @@ function laid(world: number, plan: Plan): Laid {
           course,
         }).radius;
       };
+      const births = (placed.moons ?? []).flatMap(({ begun }) =>
+        begun !== undefined && begun > done ? [begun] : [],
+      );
       const widths = gaseous
-        ? shownFrom(done)
+        ? [...new Set([...shownFrom(done), ...births])]
+            .sort((left, right) => left - right)
             .filter(shining)
             .map((from) => ({ from, radius: frameAt(from) }))
         : [];
@@ -2158,13 +2163,15 @@ function laid(world: number, plan: Plan): Laid {
         placed.moons,
       );
       const hold = hillOf(orbit * (1 - stretch), birth.mass, star.mass);
-      const swollen = MOON_CLEAR * (widths[0]?.radius ?? planet.radius);
-      const fits = ({ shared, site, physics, apart }: Kin) => {
+      const swollenAt = (begun: number | undefined) =>
+        MOON_CLEAR *
+        (begun === undefined ? (widths[0]?.radius ?? planet.radius) : lastWidth(begun));
+      const fits = ({ shared, site, physics, apart, begun }: Kin) => {
         if (!remains(physics)) {
           return false;
         }
         const { orbit: far, stretch: oval } = shared?.lead.site ?? site;
-        if (!(shared?.lead.apart ?? apart) && far * (1 - oval) < swollen) {
+        if (!(shared?.lead.apart ?? apart) && far * (1 - oval) < swollenAt(begun)) {
           return false;
         }
         const room = MOON_REST * hillOf(orbit * (1 - stretch), birth.mass, star.mass);
@@ -2343,7 +2350,7 @@ function laid(world: number, plan: Plan): Laid {
           const fates = sway.at(time);
           const standing = sway.riders.flatMap((moon) => {
             const fate = fates.get(moon);
-            return fate === undefined || fate.fell || fate.lost || time < sway.born
+            return fate === undefined || fate.fell || fate.lost || time < (moon.begun ?? sway.born)
               ? []
               : [{ mass: moon.physics.mass, orbit: fate.orbit, stretch: moon.physics.stretch }];
           });

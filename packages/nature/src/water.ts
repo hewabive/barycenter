@@ -238,8 +238,10 @@ function growthMarks(course: Course, detail: number): number[] {
   return marks;
 }
 
-export function followerOf(host: Course): Course {
-  return { ...host, host, born: reachedAt(host, MOON_FROM) };
+export function followerOf(host: Course, begun?: number): Course {
+  return begun === undefined
+    ? { ...host, host, born: reachedAt(host, MOON_FROM) }
+    : bornAt(host, begun);
 }
 
 export function grownShare(course: Course, time: number): number {

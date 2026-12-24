@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
+import type { GivenMoon } from "../src/drafts.ts";
 import { describedOf, type GivenSystem, LAID_FROM, sketchSystem } from "../src/index.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
   EARTH_MASS,
   GIGAYEAR,
+  HOUR,
   STAR_LEAST,
   SUN_MASS,
 } from "../src/physics.ts";
 import { madeOf } from "../src/probe.ts";
+import { orbitThen, spinFor } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
 import { sketched } from "./systems.ts";
 
@@ -225,6 +228,77 @@ test("a system told the age it is laid for moves a moon alike with every seed", 
   };
   assert.equal(reachOf(1, { prime: AGE }), reachOf(5, { prime: AGE }));
   assert.notEqual(reachOf(1, {}), reachOf(5, {}));
+});
+
+test("a near moon of a giant is laid when it is told to begin, once its planet has shrunk, and not before", () => {
+  const mass = 95 * EARTH_MASS;
+  const small = 1e-4 * EARTH_MASS;
+  const orbit = 2.4e8;
+  const done = 0.004 * GIGAYEAR;
+  const late = 0.1 * GIGAYEAR;
+  const make = { gas: 0.8, beyond: true, kept: 0.2, iron: 0.1, vigor: 0.5 };
+  const planet = {
+    orbit: 9.5 * ASTRONOMICAL_UNIT,
+    mass,
+    tilt: 0.1,
+    done,
+    begun: done,
+    told: { ...madeOf(mass, make), free: 0.44 * DAY },
+  };
+  const laid = (age: number, told: object) => {
+    const own = madeOf(small, { kept: 0.4, iron: 0.2, vigor: 0.7 });
+    const moons = [{ mass: small, orbit, stretch: 0.005, told: own, ...told }];
+    const star = { mass: SUN_MASS, vigor: 0.5, luck: 0.5, freed: done };
+    const zones = [{ planets: [{ ...planet, moons }] }];
+    const layout = { star, cloud: cloudOf(1), prime: AGE, zones };
+    const system = sketchSystem(1, { star: null, age, layout });
+    const moon = system.bodies.find(({ parent }) => parent === 1);
+    return moon === undefined ? null : { ...moon.physics, at: orbitThen(system, moon.name, late) };
+  };
+  assert.equal(laid(AGE, {}), null);
+  assert.equal(laid(AGE, { begun: done }), null);
+  assert.equal(laid(0.99 * late, { begun: late }), null);
+  assert.ok(laid(AGE, { begun: 1.25 * done }) !== null);
+  const moon = laid(AGE, { begun: late });
+  const sooner = laid(AGE, { begun: late / 10 });
+  assert.ok(moon !== null && sooner !== null);
+  assert.equal(moon.at, orbit);
+  assert.equal(moon.impacts?.since, late);
+  assert.ok(moon.orbit > orbit && moon.orbit < sooner.orbit, `${moon.orbit} ${sooner.orbit}`);
+});
+
+test("a planet turns alone until its heaviest moon is born late, and gives it its spin from then on", () => {
+  const mass = 0.055 * EARTH_MASS;
+  const dry = { kept: 0, iron: 0.3, redox: 0.5, vigor: 0.7 };
+  const done = 0.06 * GIGAYEAR;
+  const late = 2 * GIGAYEAR;
+  const own = { orbit: 1.5e7, mass: 0.0123 * mass, stretch: 0, begun: late };
+  const laid = (moons: GivenMoon[]) => {
+    const told = { ...madeOf(mass, dry), free: 8 * HOUR };
+    const planet = {
+      orbit: 0.9 * ASTRONOMICAL_UNIT,
+      mass,
+      tilt: 0,
+      done,
+      begun: done,
+      told,
+      moons,
+    };
+    const star = { mass: SUN_MASS, vigor: 0.5, luck: 0.5, freed: done };
+    const layout = { star, cloud: cloudOf(1), prime: AGE, zones: [{ planets: [planet] }] };
+    const system = sketchSystem(1, { star: null, age: AGE, layout });
+    return { spin: spinFor(system, system.bodies[1].name), day: system.bodies[1].physics.day };
+  };
+  const alone = laid([]);
+  const { spin, day } = laid([{ ...own, told: madeOf(own.mass, dry) }]);
+  const turnOf = (time: number) => (spin === null ? Number.NaN : (2 * Math.PI) / spin.rate(time));
+  const turns = [done, late / 2, 0.999 * late].map(turnOf);
+  assert.ok(
+    turns.every((turn, at) => at === 0 || turn > turns[at - 1]),
+    `${turns}`,
+  );
+  assert.ok(turns[2] < alone.day && turns[2] > 8 * HOUR, `${turns[2]} ${alone.day}`);
+  assert.ok(turnOf(1.01 * late) > 1.2 * turns[2] && day > 2 * alone.day, `${day} ${alone.day}`);
 });
 
 test("what a given system does not tell is drawn by the seed", () => {

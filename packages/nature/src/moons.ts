@@ -78,6 +78,7 @@ export interface Kin {
   shared: (Share & { lead: Kin }) | null;
   apart: boolean;
   stray: boolean;
+  begun?: number;
 }
 
 export interface Seat {
@@ -292,11 +293,16 @@ export function moonsOf(
     const tip = caught ? Math.PI * by.turns.next() : (own.tip ?? null);
     const level = levelWithin(girth);
     const far = orbit > level(natal());
-    const laid = siteAt(mass, orbit, stretch);
+    const begun = own.begun === undefined ? undefined : Math.max(own.begun, course.done);
+    const grown = followerOf(course, begun);
+    const laid = {
+      ...siteAt(mass, orbit, stretch),
+      ...(begun === undefined ? {} : { course: grown }),
+    };
     const drawn = { ...lotOf(mass, laid, by.random, false, caught), ...own.told };
     const lot = bearing === null || birth === null ? drawn : brokenOff(drawn, bearing, birth, laid);
     const site = { ...laid, record: spunAs(laid.record, turningAs(lot.free)) };
-    const loose = shaped(lot, { ...site, course: moonCourse });
+    const loose = shaped(lot, { ...site, course: grown });
     const spun = { ...loose, tide: tideFor(loose), turning: turningOf(loose) };
     const locking = lockOf(spun, host.mass, orbit);
     const physics = locking > age ? loose : bornAs({ ...loose, day: loose.year, lock: 1 }, loose);
@@ -311,7 +317,7 @@ export function moonsOf(
       false,
       age,
       by,
-      moonCourse,
+      grown,
       detail,
       cloud,
       lot,
@@ -329,6 +335,7 @@ export function moonsOf(
       shared: null,
       apart: false,
       stray: false,
+      ...(begun === undefined ? {} : { begun }),
     };
   };
   const sharing = (lead: Kin, mass: number, share: Share): Kin => {

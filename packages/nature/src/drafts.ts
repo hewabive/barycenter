@@ -29,6 +29,7 @@ export interface GivenMoon {
   orbit: number;
   stretch?: number;
   tip?: number;
+  begun?: number;
   told?: Partial<Lot>;
 }
 
