@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` b6b10bf325739a7a and `packages/nature/gate/rows.ts` 487aaeabd78d9d7a, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` e82e5b088ed3440b and `packages/nature/gate/rows.ts` d9d1a216b4d2f941, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -160,7 +160,7 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Vivem | steam world | 1748 | 12300 | 0.243 | 0.00435 | 3770 | 8510 | 0 | 0 | 0 |  |
 | Elves | ocean world | 378.9 | 15.6 | 3.11 | 10.9 | 0.000411 | 1.57 | 1 | 0 | 0 |  |
 | Hashal | oxygen world | 2261 | 163000 | 16.5 | 1500 | 105000 | 57200 | 0 | 0 | 0 |  |
-| Rimith | eyeball world | 235.5 | 1.49 | 0.923 | 0.564 | 0.000381 | 0.000984 | 0.139 | 0.861 | 0 |  |
+| Rimith | eyeball world | 233.5 | 1.49 | 0.923 | 0.564 | 0.000314 | 0.000868 | 0.12 | 0.88 | 0 |  |
 | Nomir | snowball world | 122.5 | 2.11 | 2.11 | 0 | 0 | 0 | 0 | 1 | 0.00378 |  |
 | Hadoon | snowball world | 176.9 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Suis | snowball world | 245.2 | 2 | 0.00152 | 2 | 0 | 0.00159 | 0 | 1 | 0.000392 |  |
@@ -168,7 +168,7 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 
 ## made
 
-The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md`), each body read at 4.567 billion years.
+The Solar System of the runs R0 and `tuned` (`docs/nature/solar-system.md`), told and laid as one given system, each body read at 4.567 billion years.
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -181,15 +181,15 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | R0 Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | R0 Ganymede | ice world | 115.5 | 0.0108 | 0.01 | 0.0000024 | 0 | 0 | 0 | 1 | 0.000785 |  |
-| R0 Callisto | ice world | 99.94 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| R0 Callisto | ice world | 98.91 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | R0 Saturn | gas giant | 93.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Titan | ice world | 75.97 | 0.00982 | 0.00911 | 0 | 0 | 0 | 0 | 1 | 0.000713 |  |
-| R0 Enceladus | ice lump | 73.82 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| R0 Enceladus | ice lump | 73.79 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | R0 Uranus | ice giant | 58.38 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Neptune | ice giant | 60.69 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Triton | ice world | 41.69 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Pluto | ice world | 36.44 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Charon | ice body | 36.36 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| R0 Triton | ice world | 41.74 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| R0 Pluto | ice world | 36.94 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| R0 Charon | ice body | 36.67 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | tuned Mercury | barren world | 433.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Venus | oxygen world | 758.2 | 329 | 1.03 | 80.2 | 248 | 0 | 0 | 0 | 0 |  |
 | tuned Earth | sea world | 289.6 | 0.859 | 0.837 | 0.000312 | 0 | 0.0214 | 0.619 | 0.0471 | 0.000014 |  |
@@ -199,15 +199,15 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | tuned Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | tuned Ganymede | ice world | 115.5 | 0.0108 | 0.01 | 0.0000024 | 0 | 0 | 0 | 1 | 0.000785 |  |
-| tuned Callisto | ice world | 99.94 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| tuned Callisto | ice world | 98.91 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | tuned Saturn | gas giant | 93.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Titan | ice world | 75.97 | 0.00982 | 0.00911 | 0 | 0 | 0 | 0 | 1 | 0.000713 |  |
-| tuned Enceladus | ice lump | 73.82 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| tuned Enceladus | ice lump | 73.79 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | tuned Uranus | ice giant | 58.38 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Neptune | ice giant | 60.69 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Triton | ice world | 41.69 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Pluto | ice world | 36.44 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Charon | ice body | 36.36 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| tuned Triton | ice world | 41.74 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| tuned Pluto | ice world | 36.94 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| tuned Charon | ice body | 36.67 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 
 ## hash
 
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 71d7b55087827d0f8b07e8a02b5ead87f4ccf6ef81a5d4ce3430a86bd4ddd2d8 |
-| with ages and stars | 0962c7edae0fbb503dfbbe7556b32f30e46887d47d6b483dc5cef667b7340a28 |
-| solar runs | fd1be48463381dd3abbde211d35ac254f07111318dd8b1bfad37d15baef64758 |
+| sketches | 1d5fd89b3dcb2e4709b928925732bdaf319106fce7fb4c949d92d14dd5a5430d |
+| with ages and stars | 6836790e879930318df049e319b435ee3d87370576cab1403a338e66ec070407 |
+| solar runs | b46fcb45861b96d0b19cdba5c350057a7c919f7686b130ffca318033d3ec3426 |
