@@ -855,7 +855,7 @@ export function shaped(
       arose <= since
         ? footOf(steam, heat, laidSteam)
         : water > 0
-          ? footOf(steam, Math.max(heat, LYING_HEAT))
+          ? footOf(steam, Math.max(heat, LYING_HEAT), laidSteam)
           : heat;
     return {
       ground,

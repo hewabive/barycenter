@@ -3023,7 +3023,10 @@ function banded(
       const { radius } = place;
       const { pull } = given;
       const facing = sky.facing;
-      iceballHeats({ taken: shared, sent, shining: glows, radius, pull, turning, facing }, steady);
+      iceballHeats(
+        { taken: shared, sent, shining: glows, radius, pull, turning, facing, mean },
+        steady,
+      );
     } else {
       for (let band = 0; band < BANDS; band++) {
         gained[band] = warming * forced[band] + own;

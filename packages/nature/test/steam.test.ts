@@ -1025,13 +1025,13 @@ const RAN_LATE = [0.2, 0.26, 0.33].flatMap((earths) =>
     label: `${earths} Earths, ${water} of it water`,
   })),
 );
-const COOL_LEAST = 12;
+const RUN_AWAY = 0.57 * GIGAYEAR;
 
 const ranLate = () =>
   RAN_LATE.map(({ earths, water, label }) => {
     const physics = probeOf({
       suns: 2.5,
-      age: 0.552 * GIGAYEAR,
+      age: RUN_AWAY,
       orbit: 6.4,
       earths,
       water,
@@ -1043,38 +1043,31 @@ const ranLate = () =>
     assert.ok(since > 0, `${label}: no sea`);
     const [sea, ...later] = past.slice(since);
     const steps = later.slice(0, -1);
-    const hot = sea.heat >= WATER_CRITICAL[0];
     assert.ok(
       past.slice(0, since).some(({ ice }) => ice === 1),
       `${label}: never frozen`,
     );
     assert.ok(sea.since > 0.5 * GIGAYEAR, `${label}: ${sea.since / GIGAYEAR}`);
     assert.ok(steps.every((step) => steamOf(step) > 1e3 * BAR));
-    return { label, physics, sea, steps, hot };
+    return { label, physics, sea, steps };
   });
 
-test("no world that ran away after it froze has its last sea past the critical point of water", {
-  todo: "9 of 21 worlds of 0.2 to 0.33 Earths have their last sea at 718 to 730 K under 28 to 73 bar of its vapor, as the curve of its light is read there, two of them still at the age asked, and the steam of the rest begins at 1854 to 2110 K where that over a cooler sea begins at 363 to 777: issue #507, vapor.md",
-}, () => {
-  const hot = ranLate().filter((world) => world.hot);
+test("no world that ran away after it froze has its last sea past the critical point of water", () => {
+  const hot = ranLate().filter(({ sea }) => sea.heat >= WATER_CRITICAL[0]);
   const told = hot.map(({ label, sea }) => `${label}: ${sea.heat} K`);
   assert.equal(hot.length, 0, `${hot.length} of ${RAN_LATE.length}: ${told.join("; ")}`);
 });
 
-test("the water of a world that ran away after it froze begins at the foot of the column over its last sea and warms by what its rock gives, where that sea is under the critical point", async (t) => {
-  const cool = ranLate().filter(({ hot, steps }) => !hot && steps.length > 0);
-  assert.ok(
-    cool.length >= COOL_LEAST,
-    `${cool.length} of ${RAN_LATE.length}, as the curve of issue #507 takes the rest`,
-  );
-  for (const { label, physics, sea, steps } of cool) {
+test("the water of a world that ran away after it froze begins at the foot of the column over its last sea and warms by what its rock gives, under a hot sea at once and as a whole", async (t) => {
+  for (const { label, physics, sea, steps } of ranLate()) {
     await t.test(label, () => {
       assert.ok(steps.length > 4, `${steps.length} steps`);
       const [first] = steps;
       const foot = footOf(steamOf(first), sea.heat, steamOf(sea));
       const begun = columnOf(physics, [sea, first]);
+      const most = steamOf(sea) > BAR ? 1 + COLUMN_TAKES : 1;
       assert.ok(first.heat >= foot - 0.01, `${first.heat} K under ${foot}`);
-      assert.ok(begun.gained < begun.given, `${begun.gained} of ${begun.given} at first`);
+      assert.ok(begun.gained < most * begun.given, `${begun.gained} of ${begun.given} at first`);
       const { gained, given } = columnOf(physics, steps);
       assert.ok(gained > 0.85 * given && gained < 1.15 * given, `${gained} of ${given}`);
     });

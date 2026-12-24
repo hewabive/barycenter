@@ -4,7 +4,7 @@ import { FROZEN_OVER, iceAlbedo, vaporOpening, type Zoned, zonedClimate } from "
 import { audits } from "../src/books.ts";
 import type { Hoard } from "../src/carbon.ts";
 import { trim } from "../src/digits.ts";
-import { BANDS, MIDDLES, WEIGHTS } from "../src/grid.ts";
+import { BANDS, MIDDLES, SIZES, WEIGHTS } from "../src/grid.ts";
 import { iceballHeats, vaporHeat, vaporSent, vaporSlope } from "../src/iceball.ts";
 import { createSystem, GIGAYEAR, starborn } from "../src/index.ts";
 import { vaporOf } from "../src/phases.ts";
@@ -33,6 +33,7 @@ import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const BAR = 1e5;
+const DEGREE = Math.PI / 180;
 const OCEAN = 1.4e21;
 const wholly = (share: number | undefined) => share !== undefined && Math.abs(share - 1) < 1e-12;
 const STEAM = GASES.indexOf("water");
@@ -101,6 +102,44 @@ test("a band under steam that takes more than its curve sends at any heat stands
   assert.ok(Math.abs(sent / took - 1) < 1e-3, `${sent} of ${took}`);
 });
 
+const DIP = [200, 273];
+const DIP_RISE = 2.12e-5;
+const STANDING = 511;
+
+const dipped = {
+  light: (heat: number) => {
+    const [top, foot] = DIP;
+    const over = heat - foot;
+    return 49 + DIP_RISE * (over ** 3 / 3 + ((foot - top) * over ** 2) / 2);
+  },
+  slope: (heat: number) => DIP_RISE * (heat - DIP[0]) * (heat - DIP[1]),
+};
+
+test("a body whose thick air sends less from 273 K than from 200 K stands at its own mean, above that dip, and not at the top before it", () => {
+  assert.ok(dipped.light(DIP[0]) > dipped.light(DIP[1]));
+  const light = 4 * dipped.light(STANDING);
+  for (const facing of [true, false]) {
+    const taken = facing ? heldLight(light) : turningLight(light);
+    const sum = taken.reduce((all, one, band) => all + one * WEIGHTS[band], 0);
+    const heats = new Float64Array(BANDS);
+    const shares = taken.map((one) => (one * dipped.light(STANDING)) / sum);
+    const turning = (2 * Math.PI) / (30 * DAY);
+    const body = {
+      taken: shares,
+      sent: dipped,
+      shining: LIT,
+      radius: 3e6,
+      pull: 3,
+      turning,
+      facing,
+    };
+    iceballHeats({ ...body, mean: STANDING }, heats);
+    for (const heat of heats) {
+      assert.ok(Math.abs(heat - STANDING) < 1, `${facing}: ${heat}`);
+    }
+  }
+});
+
 const RAINED_HELD = [
   { light: 0.35, earths: 0.06, water: 0.02 },
   { light: 0.35, earths: 0.06, water: 0.03 },
@@ -139,6 +178,104 @@ test("a held world whose sea first lies under deep steam is laid with every step
     assert.ok(physics.heat <= warm, label);
   }
   assert.ok(steamed >= HELD_STEAM_SEAS, `${steamed} had a sea under deep steam`);
+});
+
+test("vapor evens ice whose poles take in more light than its equator as it evens ice whose equator takes in more", () => {
+  for (const poles of [-0.6, 0.6]) {
+    for (const day of [DAY, 20 * DAY]) {
+      const taken = Array.from(MIDDLES, (line) => 240 * (1 + poles * (line ** 2 - 1 / 3)));
+      const lone = taken.map(vaporHeat);
+      const heats = new Float64Array(BANDS);
+      const turning = (2 * Math.PI) / day;
+      iceballHeats(
+        {
+          taken,
+          sent: VAPOR,
+          shining: LIT,
+          radius: EARTH_RADIUS,
+          pull: 9.81,
+          turning,
+          facing: false,
+        },
+        heats,
+      );
+      const label = `poles ${poles}, a day of ${day / DAY}`;
+      assert.ok(Math.max(...lone) - Math.min(...lone) > 25, label);
+      const span = Math.max(...heats) - Math.min(...heats);
+      assert.ok(span < 4, `${label}: ${span} K`);
+      assert.equal(heats[0] > heats[BANDS / 2], poles > 0, label);
+    }
+  }
+});
+
+test("ice held to its star finds its heats though its night is too cold to send vapor", () => {
+  const moons = [
+    { radius: 1.68e6, pull: 1.73 },
+    { radius: 2.65e6, pull: 1.9 },
+  ];
+  for (const light of [30, 75, 150]) {
+    for (const night of [0.003, 0.02, 0.1]) {
+      for (const day of [48 * DAY, 78 * DAY]) {
+        for (const moon of moons) {
+          const taken = Array.from(
+            MIDDLES,
+            (line) => night * (1.3 - 0.3 * line) + light * Math.max(0, line),
+          );
+          const heats = new Float64Array(BANDS);
+          const turning = (2 * Math.PI) / day;
+          const { misses } = missesOf(() =>
+            iceballHeats(
+              { taken, sent: VAPOR, shining: LIT, ...moon, turning, facing: true },
+              heats,
+            ),
+          );
+          const label = `${light} W/m², a night of ${night}, ${moon.radius} m, ${day / DAY} days`;
+          assert.equal(misses.size, 0, `${label}: ${[...misses.keys()]}`);
+          assert.ok(heats[0] < 45, `${label}: ${heats[0]} K`);
+          const due = taken.reduce((all, lit, band) => all + lit * WEIGHTS[band], 0);
+          const sent = heats.reduce((all, heat, band) => all + vaporSent(heat) * WEIGHTS[band], 0);
+          assert.ok(Math.abs(sent / due - 1) < 1e-6, `${label}: ${sent} of ${due}`);
+        }
+      }
+    }
+  }
+});
+
+test("ice with a whiter belt under its own vapor sends the light it takes in, and no band of it more than the most any takes", () => {
+  const lights = [25, 70, 200, 470, 800, 1300];
+  const belts = [0, 10, 35].flatMap((from) => [5, 12, 40].map((wide) => [from, from + wide]));
+  for (const facing of [false, true]) {
+    for (const light of lights) {
+      for (const [from, to] of belts) {
+        const taken = (facing ? heldLight(light) : turningLight(light)).map((lit, band) => {
+          const line = Math.asin(MIDDLES[band]) / DEGREE;
+          const away = facing ? 90 - line : Math.abs(line);
+          return (lit + light / 1000) * (away > from && away < to ? 0.2 : 0.47);
+        });
+        const heats = new Float64Array(BANDS);
+        const turning = facing ? 0 : (2 * Math.PI) / DAY;
+        const body = {
+          taken,
+          sent: VAPOR,
+          shining: LIT,
+          radius: EARTH_RADIUS,
+          pull: 9.81,
+          turning,
+          facing,
+        };
+        const { misses } = missesOf(() => iceballHeats(body, heats));
+        const label = `${facing ? "held" : "turning"}, ${light} W/m², white from ${from} to ${to}`;
+        assert.equal(misses.size, 0, `${label}: ${[...misses.keys()]}`);
+        const sum = (of: (band: number) => number) =>
+          taken.reduce((all, _, band) => all + of(band) * SIZES[band], 0) / BANDS;
+        const due = sum((band) => taken[band]);
+        const given = sum((band) => vaporSent(heats[band]));
+        assert.ok(Math.abs(given - due) < 1e-6 * due, `${label}: ${given} of ${due}`);
+        const most = Math.max(...Array.from(heats, vaporSent));
+        assert.ok(most <= 1.0001 * Math.max(...taken), `${label}: ${most}`);
+      }
+    }
+  }
 });
 
 test("the heat vapor carries over ice is neither made nor lost", () => {
