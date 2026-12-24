@@ -148,16 +148,16 @@ const WRECKS: Record<Wreck, string> = {
   return: "the moon it had gathered, drawn back down",
   gas: "the last moon its disk of gas dragged down",
 };
-const CLIMATES: Record<Koppen, string> = {
-  A: "tropical",
-  BWh: "hot desert",
-  BWk: "cold desert",
-  BSh: "hot steppe",
-  BSk: "cold steppe",
-  C: "temperate",
-  D: "cold",
-  ET: "tundra",
-  EF: "ice cap",
+const CLIMATES: Record<Koppen, [name: string, meaning: string]> = {
+  A: ["tropical", "its coldest month at 18 °C or more"],
+  BWh: ["hot desert", "next to no rain, 18 °C or more over the year"],
+  BWk: ["cold desert", "next to no rain, under 18 °C over the year"],
+  BSh: ["hot steppe", "little rain, 18 °C or more over the year"],
+  BSk: ["cold steppe", "little rain, under 18 °C over the year"],
+  C: ["temperate", "its coldest month over 0 °C and under 18 °C"],
+  D: ["cold", "its coldest month at 0 °C or less, its warmest at 10 °C or more"],
+  ET: ["tundra", "its warmest month over 0 °C and under 10 °C"],
+  EF: ["ice cap", "its warmest month at 0 °C or less, or snow all year"],
 };
 const ENDINGS: Record<Ending, string> = {
   dry: "its sea was gone",
@@ -392,10 +392,11 @@ function rainFacts({ rain, bands }: Physics): Fact[] {
     ...(land > 0
       ? [
           {
-            ...fact("Climates of its land"),
+            ...lacks("Climates of its land"),
             parts: KOPPEN.filter((kind) => shares[kind] >= CLIMATE_LEAST).map(
               (kind): Part => ({
-                name: `${CLIMATES[kind]} (${kind})`,
+                name: CLIMATES[kind][0],
+                hint: `${kind}: ${CLIMATES[kind][1]}`,
                 share: shares[kind],
                 tint: kind,
               }),

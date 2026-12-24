@@ -11,6 +11,7 @@ export interface Part {
   name: string;
   share: number;
   tint: Tinted;
+  hint?: string;
 }
 
 export interface Fact {

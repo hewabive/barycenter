@@ -32,10 +32,11 @@ function sharesOf(parts: Part[]): HTMLElement[] {
   const legend = el("div", { class: "legend" });
   for (const part of parts) {
     const told = share(part.share);
-    const piece = paint(el("i", { title: `${part.name} ${told}` }), part);
+    const title = `${part.name} ${told}${part.hint === undefined ? "" : ` · ${part.hint}`}`;
+    const piece = paint(el("i", { title }), part);
     piece.style.flexGrow = String(part.share);
     bar.append(piece);
-    legend.append(el("span", {}, paint(el("i"), part), `${part.name} `, el("b", {}, told)));
+    legend.append(el("span", { title }, paint(el("i"), part), `${part.name} `, el("b", {}, told)));
   }
   return parts.length > 1 ? [bar, legend] : [legend];
 }
