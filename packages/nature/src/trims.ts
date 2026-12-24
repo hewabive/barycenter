@@ -175,6 +175,7 @@ export function trimmed(physics: Physics): Physics {
     ...(physics.biota === undefined ? {} : { biota: trimmedLineage(physics.biota) }),
     ...(physics.detail === undefined ? {} : { detail: physics.detail }),
     ...(physics.metals === undefined ? {} : { metals: trim(physics.metals) }),
+    ...(physics.hot === undefined ? {} : { hot: physics.hot }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),
     lost: trim(physics.lost),

@@ -37,6 +37,7 @@ export interface Site {
   hard?: number | undefined;
   pulls?: Pull[] | undefined;
   cloud?: Cloud | undefined;
+  hot?: boolean;
 }
 
 export interface Posted extends Site {

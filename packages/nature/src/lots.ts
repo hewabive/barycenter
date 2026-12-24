@@ -1,6 +1,6 @@
 import { CARBON_PER_WATER, CARBON_SPREAD } from "./carbon.ts";
 import { elementsOf, SUN_MIXTURE, thoriumOf } from "./cloud.ts";
-import { giantShare, ownHeat } from "./cooled.ts";
+import { giantShare, lawful, ownHeat } from "./cooled.ts";
 import { diskOf, ICE_GRAIN, ROCK_GRAIN } from "./disks.ts";
 import { breakOf, paceOf, rateOf, storeOf } from "./figure.ts";
 import { starSent } from "./glare.ts";
@@ -12,10 +12,11 @@ import {
   ASTRONOMICAL_UNIT,
   BROWN_LEAST,
   balanceHeat,
-  burningShare,
+  burntShare,
   COOLING_AGE,
   DAY,
   densityOf,
+  dwarfHeat,
   EARTH_MASS,
   formedAge,
   frostOf,
@@ -35,6 +36,7 @@ import {
   SUN_MASS,
   starborn,
   strippedShare,
+  trackedShare,
   YEAR,
   youngRadius,
 } from "./physics.ts";
@@ -176,7 +178,7 @@ export function sharesOf(gas: number, damp: number, metal: number) {
   return { iron, rock: 1 - gas - ice - iron, ice, gas };
 }
 
-type Aging = Pick<Physics, "mass" | "vigor" | "iron" | "rock" | "ice" | "gas">;
+type Aging = Pick<Physics, "mass" | "vigor" | "iron" | "rock" | "ice" | "gas" | "hot">;
 
 const FORMED_KEPT = 4096;
 const GIVING_TURNS = 40;
@@ -188,14 +190,14 @@ function usualWidth(body: Aging, lit: number): number {
   return radiusOf(body.mass, body, innerHeat(body.mass, COOLING_AGE, body.vigor), lit);
 }
 
-function formedOf(body: Aging, whole: number, lit: number): number {
+function formedOf(body: Aging, lit: number): number {
   const { mass, vigor, iron, rock, ice, gas } = body;
-  const key = `${mass} ${vigor} ${whole} ${lit} ${iron} ${rock} ${ice} ${gas}`;
+  const key = `${mass} ${vigor} ${lit} ${iron} ${rock} ${ice} ${gas}`;
   const known = formedAges.get(key);
   if (known !== undefined) {
     return known;
   }
-  const formed = formedAge(mass, usualWidth(body, lit), vigor, whole);
+  const formed = formedAge(mass, usualWidth(body, lit), vigor);
   if (formedAges.size >= FORMED_KEPT) {
     formedAges.clear();
   }
@@ -204,14 +206,12 @@ function formedOf(body: Aging, whole: number, lit: number): number {
 }
 
 export function agingOf(body: Aging, whole: number, lit = 0): (age: number) => number {
-  let formed: number | undefined;
-  return (age) => {
-    if (age < whole) {
-      return formedOf(body, age, lit);
-    }
-    formed ??= formedOf(body, whole, lit);
-    return age - whole + formed;
-  };
+  return (age) => Math.max(0, age - whole) + formedOf(body, lit);
+}
+
+export function leastWidth({ mass, hot }: Aging, age: number): number {
+  const share = hot ? 1 : burntShare(mass);
+  return share > 0 ? share * youngRadius(mass, age) : 0;
 }
 
 interface Shining {
@@ -220,8 +220,8 @@ interface Shining {
   widthAt: (inner: number) => number;
 }
 
-function lightLed(mass: number): number {
-  return giantShare(mass) * (1 - burningShare(mass));
+function lightLed({ mass, hot }: Aging): number {
+  return hot ? 0 : giantShare(mass) * (1 - trackedShare(mass));
 }
 
 function shiningOf(
@@ -230,12 +230,14 @@ function shiningOf(
   now?: number,
   sizedAt = (inner: number, lit: number) => radiusOf(body.mass, body, inner, lit),
 ): (age: number, lit: number) => Shining {
-  const aging = whole > 0 ? agingOf(body, whole, now) : (age: number) => age;
-  const led = lightLed(body.mass);
+  const { mass, hot } = body;
+  const aging = whole > 0 && lawful(mass) ? agingOf(body, whole, now) : (age: number) => age;
+  const led = lightLed(body);
   return (age, lit) => {
-    const aged = aging(age);
-    const heat = ownHeat(body, lit, { aged, since: Math.max(0, age - whole) });
-    const least = youngRadius(body.mass, aged);
+    const heat = hot
+      ? dwarfHeat(mass, age)
+      : ownHeat(body, lit, { aged: aging(age), since: Math.max(0, age - whole), age });
+    const least = leastWidth(body, age);
     const widthAt = (inner: number) => Math.max(sizedAt(inner, lit), least);
     const wide = () =>
       (led > 0 ? Real.pow(usualWidth(body, now ?? lit), led) : 1) *
@@ -283,7 +285,7 @@ export function coolingOf(
   now?: number,
 ): (age: number, lit: number) => number {
   const shining = shiningOf(body, whole, now);
-  return lightLed(body.mass) > 0
+  return lightLed(body) > 0
     ? (age, lit) => heatGiving(shining(age, lit))
     : (age, lit) => shining(age, lit).heat;
 }
@@ -315,15 +317,13 @@ export function framed(
   const fluid = wrapped({ mass, iron, rock, ice, gas });
   const whole = site.course?.done;
   const shone = balanceHeat(lit, site.distance, gasAlbedo(mass));
-  const aged =
-    fluid && whole !== undefined
-      ? agingOf({ mass, vigor: lot.vigor, ...soaked }, whole, shone)(site.star.age)
-      : site.star.age;
+  const { age } = site.star;
+  const aging = { mass, vigor: lot.vigor, ...soaked, ...(site.hot ? { hot: true } : {}) };
   const inner = fluid
-    ? coolingOf({ mass, vigor: lot.vigor, ...soaked }, whole, shone)(site.star.age, shone)
-    : innerHeat(mass, aged, lot.vigor);
+    ? coolingOf(aging, whole, shone)(age, shone)
+    : innerHeat(mass, age, lot.vigor);
   const sized = radiusOf(mass, { iron, rock, ice, gas }, inner, shone);
-  const radius = fluid ? Math.max(sized, youngRadius(mass, aged)) : sized;
+  const radius = fluid ? Math.max(sized, leastWidth(aging, age)) : sized;
   return { light, glow, bare, worst, inner, iron, rock, ice, radius, fluid };
 }
 
@@ -512,9 +512,10 @@ export function lotOf(
   const cored = beyond ? 0 : coredOf(delivered, whole);
   const damp = delivered - cored;
   const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
+  const begun = site.hot ? { hot: true } : {};
   const keptOf = (share: number) => {
     const shares = sharesOf(share, damp, metal);
-    const inner = coolingOf({ mass: whole, vigor, ...shares })(site.star.age, young);
+    const inner = coolingOf({ mass: whole, vigor, ...shares, ...begun })(site.star.age, young);
     const lost = strippedShare(
       whole,
       radiusOf(whole, shares, inner, young),
@@ -535,7 +536,7 @@ export function lotOf(
       radius,
       (share) => {
         const shares = sharesOf(share, damp, metal);
-        const inner = coolingOf({ mass: whole, vigor, ...shares })(age, shone);
+        const inner = coolingOf({ mass: whole, vigor, ...shares, ...begun })(age, shone);
         return radiusOf(whole, shares, inner, shone);
       },
       [least, most],

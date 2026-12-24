@@ -1,4 +1,5 @@
 import { letGoOf, startOf, walkedDay, walkedShare } from "./braking.ts";
+import { ballHeat, coredHeat } from "./burnt.ts";
 import { brownShare, FAINT_UNTIL, faintAt, faintShare } from "./faint.ts";
 import { vaporHeat, vaporSent, vaporSlope } from "./iceball.ts";
 import { solidusFall, solidusRise, wrapped } from "./interior.ts";
@@ -172,7 +173,7 @@ const SPIN_OLDEST = 1e11 * YEAR;
 const SPIN_ROUNDS = 48;
 const STAR_TURNING = 0.07;
 const COOLING_HEAT = 107;
-const CONTRACTING_HEAT = 2618;
+export const CONTRACTING_HEAT = 2618;
 export const COOLING_AGE = 4.5 * GIGAYEAR;
 const COOLING_PACE = 0.3;
 const RAINY_PACE = 0.267;
@@ -180,10 +181,10 @@ export const RAINY_MASS = [0.1, 0.3, 1];
 const CONVECTIVE_BINDING = 3 / 7;
 const FORMED_LIGHT = [1.2e-5 * SUN_GLOW, 1.3];
 const FORMED_SMALL = [42 * 3.35e17, 10 * EARTH_MASS, 2.1];
-const DEUTERIUM_MASS = [11.4, 20];
+const TRACKED_MASS = [1, 2.5];
+const BURNT_MASS = [20, 23];
 const COOLING_LIGHT = 0.25;
-const COOLING_HEAVY = [0.468, 20, 0.83];
-const BURNING_POWER = 8;
+const COOLING_HEAVY = 0.468;
 const DUST_HEAT = [1300, 2200];
 const SEEN_WAVES = [0.38e-6, 0.78e-6];
 const SEEN_STEPS = 80;
@@ -1549,11 +1550,7 @@ export function moodOf(mass: number, vigor: number): number {
 
 function coolingOf(mass: number, vigor: number): { heat: number; pace: number } {
   const jupiters = mass / JUPITER_MASS;
-  const [heavy, dwarf, steep] = COOLING_HEAVY;
-  const grown =
-    jupiters < 1
-      ? Real.pow(jupiters, COOLING_LIGHT)
-      : Real.pow(Math.min(jupiters, dwarf), heavy) * Real.pow(Math.max(1, jupiters / dwarf), steep);
+  const grown = Real.pow(jupiters, jupiters < 1 ? COOLING_LIGHT : COOLING_HEAVY);
   const [dry, rainiest, wet] = RAINY_MASS.map(Real.log10);
   const scale = Real.log10(jupiters);
   const rain = smooth(dry, rainiest, scale) * (1 - smooth(rainiest, wet, scale));
@@ -1572,17 +1569,23 @@ export function formedLight(mass: number): number {
   );
 }
 
-export function burningShare(mass: number): number {
-  const [from, to] = DEUTERIUM_MASS.map(Real.log10);
+function sharedOver(span: number[], mass: number): number {
+  const [from, to] = span.map(Real.log10);
   return smooth(from, to, Real.log10(mass / JUPITER_MASS));
 }
 
-export function formedAge(mass: number, radius: number, vigor: number, whole: number): number {
+export function trackedShare(mass: number): number {
+  return sharedOver(TRACKED_MASS, mass);
+}
+
+export function burntShare(mass: number): number {
+  return sharedOver(BURNT_MASS, mass);
+}
+
+export function formedAge(mass: number, radius: number, vigor: number): number {
   const { heat, pace } = coolingOf(mass, vigor);
   const shone = Real.pow(formedLight(mass) / (4 * Math.PI * Real.pow(radius, 2) * RADIATION), 0.25);
-  const formed = COOLING_AGE * Real.pow(heat / Math.min(shone, CONTRACTING_HEAT), 1 / pace);
-  const burning = burningShare(mass);
-  return Real.pow(formed, 1 - burning) * Real.pow(whole, burning);
+  return COOLING_AGE * Real.pow(heat / Math.min(shone, CONTRACTING_HEAT), 1 / pace);
 }
 
 function shiningAt(mass: number, age: number): Lit {
@@ -1591,19 +1594,33 @@ function shiningAt(mass: number, age: number): Lit {
 
 export function innerHeat(mass: number, age: number, vigor: number): number {
   const { heat, pace } = coolingOf(mass, vigor);
-  const cooling = heat * Real.pow(COOLING_AGE / age, pace);
-  const burning = CONTRACTING_HEAT * Real.pow(mass / STAR_LEAST, BURNING_POWER);
-  const law = Math.min(
-    CONTRACTING_HEAT,
-    Real.pow(Real.pow(cooling, 4) + Real.pow(burning, 4), 0.25),
-  );
-  const share = brownShare(mass / SUN_MASS);
-  if (share === 0) {
-    return law;
+  return Math.min(CONTRACTING_HEAT, heat * Real.pow(COOLING_AGE / age, pace));
+}
+
+export function passedHeat(share: number, before: () => number, after: () => number): number {
+  if (share === 0 || share === 1) {
+    return share === 0 ? before() : after();
   }
-  const { radius, glow } = shiningAt(mass, age);
-  const tracked = starHeat(glow, radius);
-  return Real.pow((1 - share) * Real.pow(law, 4) + share * Real.pow(tracked, 4), 0.25);
+  return Real.pow((1 - share) * Real.pow(before(), 4) + share * Real.pow(after(), 4), 0.25);
+}
+
+export function dwarfHeat(mass: number, age: number): number {
+  return passedHeat(
+    brownShare(mass / SUN_MASS),
+    () => ballHeat(mass / JUPITER_MASS, age / (1e6 * YEAR)),
+    () => {
+      const { radius, glow } = shiningAt(mass, age);
+      return starHeat(glow, radius);
+    },
+  );
+}
+
+export function giantHeat(mass: number, solids: number, since: number, age: number): number {
+  return passedHeat(
+    burntShare(mass),
+    () => coredHeat(mass / JUPITER_MASS, solids / EARTH_MASS, since / (1e6 * YEAR)),
+    () => dwarfHeat(mass, age),
+  );
 }
 
 export function youngRadius(mass: number, age: number): number {

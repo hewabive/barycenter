@@ -1,5 +1,15 @@
 import { GAS_COOLINGS } from "./coolings.ts";
-import { EARTH_MASS, innerHeat, JUPITER_MASS, moodOf, RAINY_MASS, YEAR } from "./physics.ts";
+import {
+  EARTH_MASS,
+  giantHeat,
+  innerHeat,
+  JUPITER_MASS,
+  moodOf,
+  passedHeat,
+  RAINY_MASS,
+  trackedShare,
+  YEAR,
+} from "./physics.ts";
 import * as Real from "./real.ts";
 import { smooth, weighed } from "./spans.ts";
 
@@ -15,6 +25,7 @@ export interface Cooling {
 export interface Clock {
   aged: number;
   since: number;
+  age: number;
 }
 
 const MOODY = 3e6 * YEAR;
@@ -53,13 +64,17 @@ export function giantShare(mass: number): number {
   return smooth(light, heavy, Real.log10(mass / JUPITER_MASS));
 }
 
-export function ownHeat(body: Cooling, lit: number, { aged, since }: Clock): number {
-  const { mass, vigor } = body;
-  const share = giantShare(mass);
-  const law = share > 0 ? innerHeat(mass, aged, vigor) : 0;
-  if (share === 1) {
-    return law;
+export function lawful(mass: number): boolean {
+  return giantShare(mass) > 0 && trackedShare(mass) < 1;
+}
+
+export function ownHeat(body: Cooling, lit: number, { aged, since, age }: Clock): number {
+  const { mass, vigor, gas } = body;
+  const law = () => innerHeat(mass, aged, vigor);
+  const tracked = trackedShare(mass);
+  if (tracked > 0) {
+    return passedHeat(tracked, law, () => giantHeat(mass, (1 - gas) * mass, since, age));
   }
-  const own = trackHeat(body, lit, since) * Real.pow(moodOf(mass, vigor), since / (since + MOODY));
-  return Real.pow(share * Real.pow(law, 4) + (1 - share) * Real.pow(own, 4), 0.25);
+  const mood = () => Real.pow(moodOf(mass, vigor), since / (since + MOODY));
+  return passedHeat(giantShare(mass), () => trackHeat(body, lit, since) * mood(), law);
 }

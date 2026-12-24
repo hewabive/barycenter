@@ -5,11 +5,11 @@ import { radiusOf } from "./interior.ts";
 import { lifeIn, stagesIn } from "./metals.ts";
 import {
   DAY,
+  dwarfHeat,
   envelopeOf,
   fastestOf,
   type Gain,
   glowOf,
-  innerHeat,
   type Life,
   lifeOf,
   STAR_LEAST,
@@ -65,34 +65,25 @@ function dwarfWidthsOf(mass: number): (inner: number) => number {
   return widths;
 }
 
-function dwarfThen(
-  { physics, vigor }: Star,
-  time: number,
-): Record<"glow" | "heat" | "radius", number> {
+function dwarfThen({ physics }: Star, time: number): Record<"glow" | "heat" | "radius", number> {
   const { mass, age, heat } = physics;
-  const inner = innerHeat(mass, time, vigor);
+  const inner = dwarfHeat(mass, time);
   const radius = Math.max(dwarfWidthsOf(mass)(inner), youngRadius(mass, time));
   return {
     glow: glowOf(radius, inner),
-    heat: (heat * inner) / innerHeat(mass, age, vigor),
+    heat: (heat * inner) / dwarfHeat(mass, age),
     radius,
   };
 }
 
-function dwarfRadius(mass: number, age: number, vigor: number): number {
-  const sized = radiusOf(mass, GAS_ALONE, innerHeat(mass, age, vigor));
+function dwarfRadius(mass: number, age: number): number {
+  const sized = radiusOf(mass, GAS_ALONE, dwarfHeat(mass, age));
   return Math.max(sized, youngRadius(mass, age));
 }
 
-export function dwarfTurn(
-  mass: number,
-  age: number,
-  vigor: number,
-  luck: number,
-  gains: Gain[] = [],
-): number {
-  const radius = dwarfRadius(mass, age, vigor);
-  const narrowed = radius / dwarfRadius(mass, DWARF_SEEN, vigor);
+export function dwarfTurn(mass: number, age: number, luck: number, gains: Gain[] = []): number {
+  const radius = dwarfRadius(mass, age);
+  const narrowed = radius / dwarfRadius(mass, DWARF_SEEN);
   const young = ((DWARF_SLOPE * mass) / SUN_MASS) * drawnFrom(DWARF_YOUNG, luck);
   const kept = young * Real.pow(narrowed, 2);
   const own = (2 * Math.PI) / (DAY * Math.max(kept, drawnFrom(DWARF_OLD, luck)));
@@ -104,8 +95,8 @@ export function dwarfTurn(
 export function starAt(mass: number, age: number, vigor: number, luck: number): Physics {
   const rest = { life: 0, vigor, age, orbit: 0, stretch: 0, year: 0, disks: [] };
   if (mass < STAR_LEAST) {
-    const inner = innerHeat(mass, age, vigor);
-    const radius = dwarfRadius(mass, age, vigor);
+    const inner = dwarfHeat(mass, age);
+    const radius = dwarfRadius(mass, age);
     const climate = envelopeOf(mass, 0, 1, inner);
     return {
       mass,
@@ -119,7 +110,7 @@ export function starAt(mass: number, age: number, vigor: number, luck: number): 
       air: 0,
       gases: climate.gases,
       ...rest,
-      day: dwarfTurn(mass, age, vigor, luck),
+      day: dwarfTurn(mass, age, luck),
     };
   }
   const life = lifeOf(mass, age);

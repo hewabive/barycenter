@@ -1,6 +1,6 @@
 # The faintest stars
 
-How stars under 0.13 Suns and brown dwarfs over 0.06 shine, shrink and settle, and which laws are carried down to them. Heavier stars are in [star-life](star-life.md), lighter brown dwarfs in [gas-bodies](gas-bodies.md).
+How stars under 0.13 Suns and brown dwarfs over 0.06 shine, shrink and settle, and which laws are carried down to them. Heavier stars are in [star-life](star-life.md), lighter brown dwarfs in [giant-light](giant-light.md).
 Code: `packages/nature/src/faint.ts` (`faintAt`, `faintShare`, `brownShare`), `faints.ts` (`FAINT_TRACKS`), `physics.ts` (`starGlow`, `starRadius`, `mainOf`, `lifeOf`, `innerHeat`, `youngRadius`).
 Tests: `packages/nature/test/ages.test.ts`, `drawn.test.ts`, `stars.test.ts`.
 
@@ -8,7 +8,7 @@ Tests: `packages/nature/test/ages.test.ts`, `drawn.test.ts`, `stars.test.ts`.
 
 - A star of up to 0.11 Suns has the light and the radius of its track in Baraffe and others (2015), young and settled, and so has a brown dwarf from 0.07 Suns up. The fits to measured stars rest on 0.18 Suns and more in light ([star-life](star-life.md)). Carried down they would give a settled star of 0.075, 0.08, 0.09 and 0.1 Suns 4.1, 2.4, 1.4 and 1.1 times the light of its track (computed here), as they know nothing of how weakly hydrogen burns near the least mass that burns it.
 - The tracks are held at eight masses from 0.07 to 0.13 Suns and at 43 ages from 10^5.8 to 10^10 years, and read by a curve through both that does not overshoot ([architecture](../architecture.md)). At those masses that is within 2 percent of the tracks in light and one in radius (`ages.test.ts`).
-- From 0.11 to 0.13 Suns they pass into the fits (`HANDED`), and from 0.07 down to 0.06 into the law of lighter brown dwarfs (`BROWN`), smoothly with the logarithm of the mass (chosen for play). Light, radius and heat have no step at these masses, nor at 0.075 Suns, where a brown dwarf ends and a star begins.
+- From 0.11 to 0.13 Suns they pass into the fits (`HANDED`), and from 0.07 down to 0.06 into the tracks of lighter brown dwarfs (`BROWN`; [giant-light](giant-light.md)), smoothly with the logarithm of the mass (chosen for play). Light, radius and heat have no step at these masses, nor at 0.075 Suns, where a brown dwarf ends and a star begins.
 - Before 10^5.8 years a body shrinks at the heat it has then, its radius falling with the cube root of its age. After 10 billion years, where the tracks are cut, a star goes on brightening as its track of MIST 2.5 does ([star-inside](star-inside.md)).
 - A brown dwarf is as wide as its gas is laid at its heat ([gas-bodies](gas-bodies.md)), or as its contraction or its track has it where that is wider: up to 0.1 billion years at 0.05 Suns, 0.2 at 0.06 and always at 0.07 (computed here).
 - The laid width of one of 0.07 Suns runs with the 0.3th power of its heat at 2000 K and with the first to third over 2400. The hotter its outer gas, the less light passes: the still layer ends at 4 bar at 2000 K and at 1 at 2700, and the gas below warms by the second to fourth power of the heat (computed here). So does a young body that still shrinks: between 1, 0.5 and 0.1 billion years the widths of Baraffe and others (2003, their tables 1 to 3) run by the powers 1.1 and 2.4.

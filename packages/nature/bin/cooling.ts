@@ -4,6 +4,7 @@ import { decayOf } from "../src/heat.ts";
 import { envelopedOf, ownOf } from "../src/interior.ts";
 import { GRAVITY, glowOf, YEAR } from "../src/physics.ts";
 import { gasDense, quietOf, rowAt, warmAt } from "../src/quiet.ts";
+import { burntAt } from "./deuterium.ts";
 
 export interface Wrapped {
   solids: number;
@@ -19,6 +20,7 @@ interface Rung {
   radius: number;
   high: number;
   deep: number;
+  burning: number;
 }
 
 export interface Ladder {
@@ -26,11 +28,12 @@ export interface Ladder {
   rock: number;
 }
 
-export type Cooled = Omit<Rung, "spent">;
+export type Cooled = Omit<Rung, "spent" | "burning">;
 
 interface Stack {
   gas: number;
   warmth: number;
+  burning: number;
   radius: number;
 }
 
@@ -48,7 +51,7 @@ const TOP = Math.log(1e3);
 const SKY = Math.log(1e5);
 const HIGH = Math.log(2e3);
 const NEAR = 0.5;
-const ENTROPY = { at: 1e8, from: Math.log(300), step: 0.02, count: 220 };
+const ENTROPY = { at: 1e8, from: Math.log(300), step: 0.02, count: 240 };
 const LADDER = { from: 1500, least: 2, stride: 0.9 };
 const FIRST = 1e4 * YEAR;
 
@@ -81,7 +84,7 @@ function stackOf(
   heats: Float64Array,
   denses: Float64Array,
 ): Stack {
-  let [radius, mass, warmth] = [under.radius, under.mass, 0];
+  let [radius, mass, warmth, burning] = [under.radius, under.mass, 0, 0];
   let depth = deep;
   while (depth > top) {
     const place = (depth - TOP) / STEP;
@@ -102,10 +105,11 @@ function stackOf(
     const shell = 4 * Math.PI * wide * wide * dense * rise;
     mass += shell;
     warmth += kelvin * shell;
+    burning += burntAt(dense, kelvin) * shell;
     radius += rise;
     depth = next;
   }
-  return { gas: mass - under.mass, warmth, radius };
+  return { gas: mass - under.mass, warmth, burning, radius };
 }
 
 function laidOf({ solids, gas, ice, lit }: Wrapped, inner: number): Laid | null {
@@ -151,7 +155,7 @@ function laidOf({ solids, gas, ice, lit }: Wrapped, inner: number): Laid | null 
   };
 }
 
-export function ladderOf(body: Wrapped): Ladder {
+export function ladderOf(body: Wrapped, { from, least, stride } = LADDER): Ladder {
   const { solids, ice } = body;
   const dry = 1 - ice;
   const heat =
@@ -159,7 +163,7 @@ export function ladderOf(body: Wrapped): Ladder {
   const rungs: Rung[] = [];
   let before: Laid | null = null;
   let spent = 0;
-  for (let inner = LADDER.from; inner > LADDER.least; inner *= LADDER.stride) {
+  for (let inner = from; inner > least; inner *= stride) {
     const now = laidOf(body, inner);
     if (now === null) {
       continue;
@@ -169,8 +173,8 @@ export function ladderOf(body: Wrapped): Ladder {
       spent +=
         (drop * (before.warmth + now.warmth)) / 2 + heat * Math.max(0, before.foot - now.foot);
     }
-    const { radius, high, deep } = now;
-    rungs.push({ inner, light: glowOf(radius, inner), spent, radius, high, deep });
+    const { radius, high, deep, burning } = now;
+    rungs.push({ inner, light: glowOf(radius, inner), spent, radius, high, deep, burning });
     before = now;
   }
   return { rungs, rock: solids * dry * (1 - IRON) };

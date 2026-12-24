@@ -57,7 +57,8 @@ Days of those of 21 to 75 Jupiters, each mass and each luck alike (computed here
 | Upper Scorpius, 16 | 0.37          | 1.1    | 1.8           |
 
 - Those of Upper Scorpius turn slower than the younger ones of σ Orionis. The authors lay no weight on it, as the shortest days may be missing there, and take its age as 5 to 12 million years.
-- With one middle day for every mass, 1.74 at a million years, one of 20 Jupiters would still turn in 0.16 days at a billion years and its slowest tenth in 0.84 (computed here), where every day measured in the field is under 0.42 (Bouvier and others 2014, their section 2.2).
+- With one middle day for every mass, 1.74 at a million years, one of 20 Jupiters would still turn in 0.17 days at a billion years and its slowest tenth in 0.85 (computed here), where every day measured in the field is under 0.42 (Bouvier and others 2014, their section 2.2).
+- By the law the slowest tenth of those of 20 to 60 Jupiters turn in 0.29 to 0.33 days at a billion years. At 13 Jupiters they take 0.425, over what is measured: at 586 K their gas is 2.5 percent wider than Marley and others (2021) have it, with whose width they would take 0.404 (computed here).
 
 ## Hot stars
 

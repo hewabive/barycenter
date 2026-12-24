@@ -107,12 +107,12 @@ import {
 import { leanOf } from "./leans.ts";
 import { fedOf, lineageOf, woundOf } from "./life.ts";
 import {
-  agingOf,
   bareOf,
   framed,
   grownGasOf,
   iceReachOf,
   type Lot,
+  leastWidth,
   lifeSeedOf,
   lotOf,
   remains,
@@ -168,7 +168,6 @@ import {
   swingOf,
   YEAR,
   yearOf,
-  youngRadius,
 } from "./physics.ts";
 import { GIANT_LEAST, momentOf } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
@@ -1766,15 +1765,13 @@ function laid(world: number, plan: Plan): Laid {
       const planet = shaped(lot, { ...stood, course, record: laidRecord }, 1, 0, null, false);
       const born = bornOf(planet);
       const fluid = wrapped(planet);
-      const aging = agingOf(planet, done);
       const pulled = {
         mass: planet.mass,
         radius: planet.radius,
         fluid,
         ...(fluid
           ? {
-              width: (time: number) =>
-                Math.max(planet.radius, youngRadius(planet.mass, aging(time))),
+              width: (time: number) => Math.max(planet.radius, leastWidth(planet, time)),
             }
           : {}),
       };
@@ -3079,7 +3076,7 @@ function laid(world: number, plan: Plan): Laid {
       }
       const born = star.physics.mass;
       if (born < STAR_LEAST) {
-        const day = dwarfTurn(born, moment, star.vigor, star.luck, gains);
+        const day = dwarfTurn(born, moment, star.luck, gains);
         draft.physics = { ...physics, day };
         continue;
       }

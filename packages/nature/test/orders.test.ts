@@ -28,7 +28,7 @@ test("the age a body has formed at rests on what it is made of", () => {
   const found = bodies.map((body) => agingOf(body, whole)(age));
   const wanted = bodies.map((body) => {
     const width = radiusOf(body.mass, body, innerHeat(body.mass, COOLING_AGE, body.vigor));
-    return age - whole + formedAge(body.mass, width, body.vigor, whole);
+    return age - whole + formedAge(body.mass, width, body.vigor);
   });
   assert.deepEqual(found, wanted);
   assert.equal(new Set(found).size, bodies.length);

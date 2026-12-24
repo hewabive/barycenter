@@ -93,6 +93,7 @@ export interface Physics {
   detail?: number;
   whole?: Whole;
   metals?: number;
+  hot?: boolean;
 }
 
 export interface Whole {

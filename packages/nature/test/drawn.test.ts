@@ -48,6 +48,7 @@ import { kindled } from "../src/kindling.ts";
 import {
   BURST_LEAST,
   densityOf,
+  dwarfHeat,
   envelopeOf,
   holeRadius,
   lifeOf,
@@ -107,23 +108,14 @@ test("a body in gas keeps heat of its own, more of it when heavy or young", () =
   };
   assert.ok(Math.abs(seen(317.8, 5.2, 0.6) / 125.6 - 1) < 0.02, `Jupiter ${seen(317.8, 5.2, 0.6)}`);
   assert.ok(Math.abs(seen(14.5, 19.2, 0) / 59.1 - 1) < 0.03, `Uranus ${seen(14.5, 19.2, 0)}`);
-  const dwarf = innerHeat(50 * JUPITER_MASS, old, 0.5);
+  const dwarf = dwarfHeat(50 * JUPITER_MASS, old);
   assert.ok(dwarf > 900 && dwarf < 1250, `brown dwarf ${dwarf}`);
-  for (const [jupiters, heat] of [
-    [2, 134],
-    [10, 284],
-    [20, 421],
-    [25, 483],
-  ]) {
-    const found = innerHeat(jupiters * JUPITER_MASS, 5 * GIGAYEAR, 0.5);
-    assert.ok(Math.abs(found / heat - 1) < 0.1, `${jupiters} Jupiters ${found}`);
-  }
-  const fifty = innerHeat(0.05 * SUN_MASS, old, 0.5);
+  const fifty = dwarfHeat(0.05 * SUN_MASS, old);
   assert.ok(Math.abs(fifty / 957 - 1) < 0.05, `a twentieth of a Sun ${fifty}`);
-  assert.ok(innerHeat(50 * JUPITER_MASS, GIGAYEAR, 0.5) > 1.3 * dwarf);
-  assert.ok(innerHeat(20 * JUPITER_MASS, old, 0.5) < 0.7 * dwarf);
+  assert.ok(dwarfHeat(50 * JUPITER_MASS, GIGAYEAR) > 1.3 * dwarf);
+  assert.ok(dwarfHeat(20 * JUPITER_MASS, old) < 0.7 * dwarf);
   const least = starHeat(starGlow(STAR_LEAST), starRadius(STAR_LEAST));
-  assert.ok(Math.abs(innerHeat(0.999 * STAR_LEAST, old, 0.5) / least - 1) < 0.06);
+  assert.ok(Math.abs(dwarfHeat(0.999 * STAR_LEAST, old) / least - 1) < 0.06);
   const gas = { iron: 0.01, rock: 0.02, ice: 0.02, gas: 0.95 };
   const cool = radiusOf(JUPITER_MASS, gas, 107, 100);
   const puffed = radiusOf(JUPITER_MASS, gas, 107, 1300) / cool;
@@ -131,6 +123,18 @@ test("a body in gas keeps heat of its own, more of it when heavy or young", () =
   const heavy =
     radiusOf(5 * JUPITER_MASS, gas, 240, 1300) / radiusOf(5 * JUPITER_MASS, gas, 240, 100);
   assert.ok(heavy > 1 && heavy < puffed, `heavy ${heavy}`);
+});
+
+test("a ball of gas that begins hot is as warm at 5 billion years as Burrows and others find one that begins so", () => {
+  for (const [jupiters, heat] of [
+    [2, 134],
+    [10, 284],
+    [20, 421],
+    [25, 483],
+  ]) {
+    const found = dwarfHeat(jupiters * JUPITER_MASS, 5 * GIGAYEAR);
+    assert.ok(Math.abs(found / heat - 1) < 0.1, `${jupiters} Jupiters ${found}`);
+  }
 });
 
 test("light is drawn on a scale that keeps what is brighter brighter", () => {

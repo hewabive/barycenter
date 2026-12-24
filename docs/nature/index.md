@@ -18,7 +18,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [young-disks](young-disks.md): the disk of dust and solids, its height
 - [pair-disks](pair-disks.md): disks in pairs, their lives, feed and cut
 - [jets](jets.md): jets, gas falling on a young star
-- [disk-birth](disk-birth.md): the mass and radius of the gas at birth, the bound of its stability, fragments and what passes onto the star
+- [disk-birth](disk-birth.md): the gas at birth: mass, radius, stability, fragments, what passes onto the star
 - [disk-gas](disk-gas.md): the gas in closed form, its viscosity, life and mass against measured disks
 - [disk-winds](disk-winds.md): the winds of X-rays, ionizing and far ultraviolet light
 - [disk-end](disk-end.md): the end the winds set in closed form, lives of disks against those measured
@@ -30,7 +30,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [core-checks](core-checks.md): one core's track against published tracks, giants by iron round made disks
 - [migration](migration.md): the torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
-- [envelope-loss](envelope-loss.md): the gas a small planet loses as its disk clears and under hard light, in one outflow, fast and detailed
+- [envelope-loss](envelope-loss.md): the gas a small planet loses as its disk clears and under hard light, fast and detailed
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, mergers
 - [chains](chains.md): cores caught in resonance in the gas: when a chain catches, stretches, lets go, and crosses without gas
 - [forming-checks](forming-checks.md): many cores in one disk against observed giants and NGPPS, the forming sheets
@@ -54,6 +54,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [composition](composition.md): the share of gas and its loss, iron and water gathered
 - [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
+- [giant-light](giant-light.md): over a Jupiter, by core or hot
 - [gas-cooling](gas-cooling.md): its still layer and tracks
 - [heat](heat.md): the walk from birth, what each step keeps
 - [rock](rock.md): decay, melt, ground of bodies not followed

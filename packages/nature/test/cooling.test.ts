@@ -273,7 +273,11 @@ test("a body in gas grows and brightens with its mass across the join of its tra
       const reads = masses.map((jupiters) => {
         const mass = jupiters * JUPITER_MASS;
         const body = { mass, vigor: 0.6, ...shared(gasShare(mass)) };
-        const clock = { aged: age * GIGAYEAR, since: (age - 0.005) * GIGAYEAR };
+        const clock = {
+          aged: age * GIGAYEAR,
+          since: (age - 0.005) * GIGAYEAR,
+          age: age * GIGAYEAR,
+        };
         const inner = ownHeat(body, lit, clock);
         const radius = radiusOf(mass, body, inner, lit);
         return { radius, light: glowOf(radius, inner) };

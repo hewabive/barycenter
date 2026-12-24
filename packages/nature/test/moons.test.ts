@@ -4,7 +4,7 @@ import { treeOf } from "../src/courses.ts";
 import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
-import { agingOf, coolingOf, lotOf } from "../src/lots.ts";
+import { coolingOf, leastWidth, lotOf } from "../src/lots.ts";
 import { glowingOf, moonsOf } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -41,7 +41,7 @@ import { orbitThen, ridersOf } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
 import { BARE_ICE, bornAt, type Course, MOON_FROM } from "../src/water.ts";
-import { type Example, examplesOf, todosOn } from "./examples.ts";
+import { type Example, examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const MILLION = 1e6 * YEAR;
@@ -87,9 +87,10 @@ const siteOf = (around: Physics, distance: number, orbit: number, done: number) 
   course: courseOf(done),
 });
 
-const giantOf = (mass: number, distance: number, vigor: number): Physics => {
+const giantOf = (mass: number, distance: number, vigor: number, hot = false): Physics => {
   for (let seed = 1; ; seed++) {
-    const giant = formed(mass, siteOf(sun, distance, distance, 2), createRandom(seed));
+    const site = { ...siteOf(sun, distance, distance, 2), hot };
+    const giant = formed(mass, site, createRandom(seed));
     if (giant.gas > 0.7) {
       return { ...giant, vigor };
     }
@@ -161,25 +162,19 @@ test("a young Saturn glows as the published tracks of its mass and keeps its pre
   assert.ok(Math.abs(now - 77.3) < 0.5, `Saturn now ${now}`);
 });
 
-type Make = Pick<Physics, "iron" | "rock" | "ice" | "gas">;
+type Make = Pick<Physics, "iron" | "rock" | "ice" | "gas" | "hot">;
 
 const laidAt = (mass: number, make: Make, lit: number, done: number, time: number): Physics => {
   const body = { mass, vigor: 0.5, ...make };
   const inner = coolingOf(body, done, lit)(time, lit);
-  const least = youngRadius(mass, agingOf(body, done, lit)(time));
-  const radius = Math.max(radiusOf(mass, make, inner, lit), least);
+  const radius = Math.max(radiusOf(mass, make, inner, lit), leastWidth(body, time));
   const heat = (inner ** 4 + lit ** 4) ** 0.25;
   return { ...jupiter, ...body, radius, heat, glow: glowOf(radius, inner), age: time };
 };
 
-const HOT_START = {
-  "10.5 Jupiters at 1 million years":
-    "it shines 0.86 of a power of ten less: these tracks begin hot, and a planet built on a core has less light as its disk clears: issue #629, gas-cooling.md",
-};
-
-test("a young brown dwarf is as bright as one contracting at the coolest heat of a star", async (t) => {
-  const gas = { iron: 0, rock: 0, ice: 0, gas: 1 };
-  const rows = [
+test("a ball of gas that begins hot, shrinking from its birth, is as bright as the published tracks that begin so", async (t) => {
+  const gas = { iron: 0, rock: 0, ice: 0, gas: 1, hot: true };
+  for (const [jupiters, million, published] of [
     [10.5, 1, -2.735],
     [31.4, 1, -2.174],
     [52.4, 1, -1.637],
@@ -188,23 +183,17 @@ test("a young brown dwarf is as bright as one contracting at the coolest heat of
     [52.4, 10, -2.233],
     [31.4, 1000, -5.071],
     [31.4, 5000, -6.008],
-  ].map(([jupiters, million, published]) => {
-    const label = `${jupiters} Jupiters at ${million} million years`;
-    return { label, jupiters, million, published };
-  });
-  const todoOf = todosOn(
-    rows.map(({ label }) => label),
-    HOT_START,
-  );
-  for (const { label, jupiters, million, published } of rows) {
-    await t.test(label, { todo: todoOf(label) }, () => {
+    [12.6, 100, -4.33],
+    [15.7, 100, -4.28],
+  ]) {
+    await t.test(`${jupiters} Jupiters at ${million} million years`, () => {
       const dwarf = laidAt(jupiters * JUPITER_MASS, gas, 0, MILLION, million * MILLION);
       const found = Math.log10(glowingOf(dwarf, MILLION)(million * MILLION) / SUN_GLOW);
       assert.ok(Math.abs(found - published) < 0.3, `${found}`);
     });
   }
   assert.ok(youngRadius(31.4 * JUPITER_MASS, 4.5 * GIGAYEAR) < 0.3 * 7.1492e7);
-  const dwarf = giantOf(31.4 * JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 0.5);
+  const dwarf = giantOf(31.4 * JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 0.5, true);
   const glowing = glowingOf(dwarf, MILLION);
   const young = Math.log10(glowing(MILLION) / SUN_GLOW);
   assert.ok(Math.abs(young + 2.174) < 0.3, `a parent of 31 Jupiters at a million years ${young}`);
@@ -273,14 +262,15 @@ test("a planet in gas shows the light its moons get from it, whatever the age it
 
 test("a dwarf that goes round a star lights its moons at any age as one told at that age shines", () => {
   const done = 3 * MILLION;
+  const make = { ...GROWING, hot: true };
   for (const jupiters of [16, 34, 66]) {
     const mass = jupiters * JUPITER_MASS;
-    const old = laidAt(mass, GROWING, GROWING_LIT, done, AGE);
+    const old = laidAt(mass, make, GROWING_LIT, done, AGE);
     const past = glowingOf(old, done);
     for (let step = 0; step <= 160; step++) {
       const time = done + MILLION * 10 ** (step / 40);
       const lent = past(time) - glowOf(old.radius, GROWING_LIT);
-      const share = lent / laidAt(mass, GROWING, GROWING_LIT, done, time).glow;
+      const share = lent / laidAt(mass, make, GROWING_LIT, done, time).glow;
       const label = `${jupiters} Jupiters at ${time / MILLION}: ${share}`;
       assert.ok(Math.abs(share - 1) < 1e-3, label);
     }

@@ -249,6 +249,7 @@ export function siteOf(
   stretch: number,
   tied: boolean,
   detail: number,
+  dwarf = false,
 ): Site {
   return {
     star: zone.centre,
@@ -262,6 +263,7 @@ export function siteOf(
     past: null,
     hard: sentOf(zone.shine, zone.airy),
     cloud: zone.cloud,
+    ...(dwarf ? { hot: true } : {}),
   };
 }
 
@@ -637,7 +639,7 @@ export function* ladderOf(
     const seed = mixedOf(bodies, slots[index]);
     const { tied, laid, site, lot, done } = boundOf(fit, star.mass, prime, (tied) => {
       const laid = easedIn(fit, wished * (tied ? TIED_LAID : 1));
-      const site = siteOf(zone, orbit, laid, tied, detail);
+      const site = siteOf(zone, orbit, laid, tied, detail, dwarf);
       const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false));
       return { laid, site, lot, done: doneOf(zone, lot, orbit, ownOf(seed, DRAWS.haste).next()) };
     });
@@ -848,7 +850,7 @@ export function placedOf(zone: Zone, body: Body, prime: number, detail: number):
   const { kind, orbit, mass, stretch, seed, born, gas, made, dwarf, own } = body;
   const { tied, laid, site, lot, done } = boundOf(body, zone.centre.mass, prime, (tied) => {
     const laid = tied ? TIED_LAID * stretch : stretch;
-    const site = siteOf(zone, orbit, laid, tied, detail);
+    const site = siteOf(zone, orbit, laid, tied, detail, dwarf);
     const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false, false, born, gas, made));
     const grown = kind === "module" ? (born ?? orbit) : orbit;
     return { laid, site, lot, done: doneOf(zone, lot, grown, ownOf(seed, DRAWS.haste).next()) };

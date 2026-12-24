@@ -3350,6 +3350,7 @@ export function shaped(
               lineageOf(lot, vent.past, vent.past[vent.past.length - 1].since, blows),
             ),
           }),
+      ...(site.hot ? { hot: true } : {}),
       ...(lot.decay === undefined ? {} : { decay: lot.decay }),
       ...(lot.thorium === undefined ? {} : { thorium: lot.thorium }),
       sulfur: lot.sulfur,

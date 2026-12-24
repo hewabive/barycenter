@@ -7,12 +7,12 @@ import {
   ASTRONOMICAL_UNIT,
   balanceHeat,
   DAY,
+  dwarfHeat,
   EARTH_MASS,
   fastestOf,
   GIGAYEAR,
   GRAVITY,
   glowOf,
-  innerHeat,
   JUPITER_MASS,
   lifeOf,
   SUN_GLOW,
@@ -140,7 +140,7 @@ test("Jupiter, the ice giants and brown dwarfs have the fields their own heat dr
   assert.ok(uranus.tilt > (30 * Math.PI) / 180);
   const hot = found(gassy(JUPITER_MASS, [0.01, 0.015, 0.015], 400, 1500));
   assert.ok(hot.surface > 2 * jupiter.surface, `a hot Jupiter ${hot.surface}`);
-  const heat = innerHeat(70 * JUPITER_MASS, GIGAYEAR, 0.5);
+  const heat = dwarfHeat(70 * JUPITER_MASS, GIGAYEAR);
   const dwarf = found(gassy(70 * JUPITER_MASS, [0, 0, 0], heat, 0));
   const within = 2 * Math.SQRT2 * dwarf.surface;
   assert.ok(between(within, 1500 * GAUSS, 4000 * GAUSS), `a brown dwarf ${within}`);
