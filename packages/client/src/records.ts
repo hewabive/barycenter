@@ -84,6 +84,7 @@ export interface Unkept {
 const HISTORY = "Through time";
 const LATITUDES = "By latitude";
 const STEPS_LEAST = 4;
+const LAST = "last impact";
 const AIR_LEAST = 1;
 const PART_LEAST = 0.005;
 const CLIMATE_TINTS = Object.fromEntries(KOPPEN.map((kind) => [kind, kind])) as Record<
@@ -134,8 +135,8 @@ function turningsOf(physics: Physics, host: Physics | null): Mark[] {
   const { impacts, biota } = physics;
   const warmth = warmthOf(physics, host);
   const given: [number | null | undefined, string][] = [
-    [impacts?.sterile, "last impact to melt its crust"],
-    [impacts?.boiled, "last impact to boil off its sea"],
+    [impacts?.sterile, `${LAST} to melt its crust`],
+    [impacts?.boiled, `${LAST} to boil off its sea`],
     [warmth?.turned, warmth?.plates ? "its plates began to move" : "its plates stopped"],
     [biota?.since, (biota?.origins ?? 0) > 1 ? "life began again" : "life began"],
     [biota?.oxygenic, "life made oxygen"],
@@ -194,6 +195,22 @@ const timedOf = (telling: Telling, times: number[], now: number, events: Mark[])
   };
 };
 
+function eventsOf(
+  physics: Physics,
+  host: Physics | null,
+  now: number,
+  later: Later | null,
+): Mark[] {
+  const own = turningsOf(physics, host);
+  if (later === null) {
+    return own;
+  }
+  const ahead = turningsOf(later.physics, later.host).filter(({ at }) => at > now);
+  const surpassed = ({ name }: Mark) =>
+    name.startsWith(LAST) && ahead.some((other) => other.name === name);
+  return [...own.filter((mark) => !surpassed(mark)), ...ahead];
+}
+
 const milliwatts = (value: number) => `${figure(value)} mW/m²`;
 
 const erasOf = (physics: Physics, host: Physics | null) =>
@@ -229,7 +246,7 @@ function heatHistoryOf(physics: Physics, host: Physics | null, telling: Telling)
     past.map(({ time }) => time),
     now,
     [
-      ...turningsOf(later?.physics ?? physics, later === null ? host : later.host),
+      ...eventsOf(physics, host, now, later),
       ...(cleared < 0 ? [] : [{ at: pulls[cleared].since, name: "the steam over it cleared" }]),
     ],
   );
@@ -310,7 +327,7 @@ export function historyOf(
     telling,
     past.map(({ since }) => since),
     now,
-    turningsOf(later?.physics ?? physics, later === null ? host : later.host),
+    eventsOf(physics, host, now, later),
   );
   const edges = [...past.map(({ since }) => timed.clock.placeOf(since)), 1];
   const gases = gasRuns(past);
@@ -415,12 +432,13 @@ export function historyOf(
       ),
     edges,
     held: true,
-    told: past.map(({ since }, at) => {
-      const from = at === timed.rest ? `now, at ${lived(since)}` : `from ${lived(since)}`;
-      return at === past.length - 1
-        ? from.replace("from", "at")
-        : `${from}${at === timed.rest ? ", until" : " to"} ${lived(past[at + 1].since)}`;
-    }),
+    told: past.map(({ since }, at) =>
+      at === timed.rest
+        ? `now, at ${lived(since)}`
+        : at === past.length - 1
+          ? `at ${lived(since)}`
+          : `from ${lived(since)} to ${lived(past[at + 1].since)}`,
+    ),
     plots: plots.filter((plot) => plot !== null),
   };
 }

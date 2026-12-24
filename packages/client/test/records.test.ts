@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR, solarSurvey, surveySystem } from "@barycenter/nature";
+import { fatesOf } from "../src/fate.ts";
 import {
   type Chronicle,
   chroniclesOf,
@@ -87,8 +88,13 @@ test("a history told on past the age read is that of the greater age", () => {
   whole(told);
   assert.equal(told.places.length, direct.places.length + 1);
   assert.equal(told.clock.now, young.age);
-  assert.match(told.told[told.rest], /^now, at 3 billion years, until/);
+  assert.match(told.told[told.rest], /^now, at 3 billion years$/);
   assert.equal(told.events.at(-1)?.name, "it is gone soon after");
+  const own = historyOf(young, null)?.events.map(({ name }) => name) ?? [];
+  assert.ok(own.length > 0);
+  for (const name of own) {
+    assert.ok(told.events.some((event) => event.name === name));
+  }
 });
 
 test("dry and frozen worlds have whole records too, and what lacks one tells why", () => {
@@ -134,4 +140,20 @@ test("a scale takes round steps, and one of tens stays close about its values", 
     scaleOf({ kind: "line", scale: "tenfold", runs: wide }).ticks,
     [1e-2, 1, 1e2, 1e4, 1e6],
   );
+});
+
+test("the later life of a body is read once, or closed in on where it ends", () => {
+  const asked: number[] = [];
+  const until = (end: number) => (age: number) => {
+    asked.push(age);
+    return age <= end ? age : null;
+  };
+  assert.deepEqual([...fatesOf(until(20), 2, 13)], [{ found: 13, gone: false, sure: true }]);
+  assert.equal(asked.length, 1);
+  const fates = [...fatesOf(until(5), 2, 13)];
+  const last = fates[fates.length - 1];
+  assert.ok(last.sure && last.gone && last.found !== null);
+  assert.ok(last.found <= 5 && last.found > 5 / 1.011);
+  assert.ok(fates.slice(0, -1).every(({ sure }) => !sure));
+  assert.deepEqual([...fatesOf(until(2), 2, 2.01)], [{ found: null, gone: true, sure: true }]);
 });

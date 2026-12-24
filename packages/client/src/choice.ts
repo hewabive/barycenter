@@ -1,4 +1,12 @@
-import { LAID_FROM, type LaidFrom, RUNS, type RunName } from "@barycenter/nature";
+import {
+  GIGAYEAR,
+  LAID_FROM,
+  type LaidFrom,
+  type Plan,
+  RUNS,
+  type RunName,
+  SUN_MASS,
+} from "@barycenter/nature";
 
 export const AGE_LEAST = 1e-4;
 export const AGE_MOST = 13;
@@ -14,6 +22,13 @@ export interface Choice {
   layout: LaidFrom;
   run: RunName | null;
 }
+
+export const planOf = ({ star, age, detail, layout }: Choice): Plan => ({
+  star: star === null ? null : star * SUN_MASS,
+  age: age === null ? null : age * GIGAYEAR,
+  detail,
+  layout,
+});
 
 export const runOf = (asked: string | null): RunName =>
   RUN_NAMES.find((name) => name === asked) ?? "R0";

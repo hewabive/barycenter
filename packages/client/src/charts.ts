@@ -3,9 +3,16 @@ import { css, SHARE_TINTS, type Tinted } from "./palette.ts";
 import type { Chronicle, Plot, Run, Unkept } from "./records.ts";
 import { scaleOf } from "./scales.ts";
 
+export interface Manner {
+  tools: HTMLElement[];
+  docked: boolean;
+  told(place: number): string;
+  take(place: number): void;
+}
+
 export interface Charts {
   root: HTMLElement;
-  show(name: string, chronicles: (Chronicle | Unkept)[], tools: HTMLElement[]): void;
+  show(name: string, chronicles: (Chronicle | Unkept)[], manner: Manner): void;
   open(which: string): void;
   shown(): string | null;
   close(): boolean;
@@ -18,6 +25,7 @@ const TALL = { line: 78, stack: 54, blocks: 18 };
 const LANE = 16;
 const FOOT = 16;
 const TALL_MOST = 0.45;
+const SHRUNK_LEAST = 0.5;
 const HEAD = 6;
 const LETTER = 6.2;
 
@@ -56,7 +64,7 @@ const legendOf = (names: [string, Tinted][]) =>
     }),
   );
 
-function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number) {
+function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number, docked: boolean) {
   const { drawn } = plot;
   const tall = Math.floor(TALL[drawn.kind] * (drawn.kind === "blocks" ? 1 : grown));
   const x = (place: number) => LEFT + place * (wide - LEFT - RIGHT);
@@ -150,6 +158,19 @@ function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number) {
     });
   }
   const hair = svg("line", { class: "hair", y1: 0, y2: floor + HEAD });
+  const veil = svg("rect", { class: "veil", y: 0, height: floor + HEAD });
+  const now = svg("line", { class: "now", y1: 0, y2: floor + HEAD });
+  const aim = (place: number) => {
+    const at = x(place);
+    now.setAttribute("x1", String(at));
+    now.setAttribute("x2", String(at));
+    veil.setAttribute("x", String(at));
+    veil.setAttribute("width", String(Math.max(0, wide - at)));
+  };
+  if (docked && chronicle.clock !== undefined) {
+    aim(chronicle.clock.placeOf(chronicle.clock.now));
+    picture.append(veil, now);
+  }
   picture.append(
     ...chronicle.events.map(({ at }) =>
       svg("line", { class: "event", x1: x(at), x2: x(at), y1: 0, y2: floor + HEAD }),
@@ -173,6 +194,7 @@ function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number) {
       ),
       picture as unknown as HTMLElement,
     ),
+    aim,
     point: (at: number) => {
       write(told, plot.told[at]);
       hair.setAttribute("x1", String(xs[at]));
@@ -247,6 +269,10 @@ export function createCharts(turned: () => void): Charts {
   const plots = el("div", { class: "plots" });
   let chronicles: (Chronicle | Unkept)[] = [];
   let which = "";
+  let measure = "";
+  let aiming = false;
+  let waiting = () => {};
+  let manner: Manner = { tools: [], docked: false, told: () => "", take: () => {} };
   const point = (drawn: ReturnType<typeof plotOf>[], { told: lines }: Chronicle, at: number) => {
     write(told, lines[at]);
     for (const each of drawn) {
@@ -268,13 +294,21 @@ export function createCharts(turned: () => void): Charts {
     plots,
   );
   root.hidden = true;
-  for (const kind of ["pointerdown", "wheel", "dblclick"]) {
-    root.addEventListener(kind, (event) => event.stopPropagation());
-  }
 
   const chosen = () => chronicles.find((other) => other.name === which) ?? chronicles[0];
+  const plotsOf = (chronicle: Chronicle) =>
+    manner.docked
+      ? [chronicle.plots.find((plot) => plot.name === measure) ?? chronicle.plots[0]]
+      : chronicle.plots;
+  const tabbed = (name: string, title: string, active: boolean, press: () => void) => {
+    const tab = button(name, title, press);
+    tab.classList.toggle("active", active);
+    return tab;
+  };
   const lay = (chronicle: Chronicle, wide: number, grown: number) => {
-    const drawn = chronicle.plots.map((plot) => plotOf(plot, chronicle, wide, grown));
+    const drawn = plotsOf(chronicle).map((plot) =>
+      plotOf(plot, chronicle, wide, grown, manner.docked),
+    );
     const lane = laneOf(chronicle, wide);
     plots.replaceChildren(
       ...(lane === null ? [] : [lane]),
@@ -290,14 +324,21 @@ export function createCharts(turned: () => void): Charts {
     }
     const chronicle = chosen();
     bench.hidden = chronicle === undefined || "why" in chronicle || chronicle.clock === undefined;
+    const kept = chronicle === undefined || "why" in chronicle ? null : chronicle;
+    root.classList.toggle("docked", manner.docked);
     tabs.replaceChildren(
-      ...chronicles.map((other) => {
-        const tab = button(other.name, `Show it ${other.name.toLowerCase()}`, () =>
-          open(other.name),
-        );
-        tab.classList.toggle("active", other === chronicle);
-        return tab;
-      }),
+      ...(manner.docked && kept !== null
+        ? kept.plots.map(({ name }) =>
+            tabbed(name, `Draw ${name.toLowerCase()}`, plotsOf(kept)[0].name === name, () => {
+              measure = name;
+              draw();
+            }),
+          )
+        : chronicles.map((other) =>
+            tabbed(other.name, `Show it ${other.name.toLowerCase()}`, other === chronicle, () =>
+              open(other.name),
+            ),
+          )),
     );
     if (chronicle === undefined || "why" in chronicle) {
       write(told, "");
@@ -305,32 +346,84 @@ export function createCharts(turned: () => void): Charts {
         el("p", { class: "note" }, chronicle?.why ?? "Only planets and moons have these charts."),
       );
       plots.onpointermove = plots.onpointerdown = plots.onpointerleave = null;
+      plots.onpointerup = plots.onpointercancel = null;
       return;
     }
     const wide = plots.clientWidth;
     let drawn = lay(chronicle, wide, 1);
     point(drawn, chronicle, chronicle.rest);
-    const growing = chronicle.plots.reduce(
+    const growing = plotsOf(chronicle).reduce(
       (sum, { drawn: { kind } }) => sum + (kind === "blocks" ? 0 : TALL[kind]),
       0,
     );
     const spare = root.clientHeight - plots.offsetTop - plots.offsetHeight - FOOT;
-    if (spare > 0) {
+    if (spare > 0 || manner.docked) {
       drawn = lay(
         chronicle,
         wide,
-        Math.max(1, Math.min((TALL_MOST * wide) / TALL.line, 1 + spare / growing)),
+        Math.max(
+          manner.docked ? SHRUNK_LEAST : 1,
+          Math.min((TALL_MOST * wide) / TALL.line, 1 + spare / growing),
+        ),
       );
       point(drawn, chronicle, chronicle.rest);
     }
-    plots.onpointermove = (event) => {
-      const place =
-        (event.clientX - plots.getBoundingClientRect().left - LEFT) / (wide - LEFT - RIGHT);
-      const at = chronicle.edges.findLastIndex((edge) => edge <= place);
-      point(drawn, chronicle, Math.min(chronicle.places.length - 1, Math.max(0, at)));
+    const placeOf = (event: PointerEvent) =>
+      Math.min(
+        1,
+        Math.max(
+          0,
+          (event.clientX - plots.getBoundingClientRect().left - LEFT) / (wide - LEFT - RIGHT),
+        ),
+      );
+    const track = (event: PointerEvent) => {
+      const place = placeOf(event);
+      point(
+        drawn,
+        chronicle,
+        Math.min(
+          chronicle.places.length - 1,
+          chronicle.edges.findLastIndex((edge) => edge <= place),
+        ),
+      );
+      if (aiming) {
+        sight(place);
+      }
     };
-    plots.onpointerdown = plots.onpointermove;
-    plots.onpointerleave = () => point(drawn, chronicle, chronicle.rest);
+    const sight = (place: number) => {
+      write(told, manner.told(place));
+      for (const each of drawn) {
+        each.aim(place);
+      }
+    };
+    plots.onpointermove = track;
+    plots.onpointerdown = (event) => {
+      aiming = manner.docked && chronicle.clock !== undefined;
+      if (aiming) {
+        plots.setPointerCapture(event.pointerId);
+      }
+      track(event);
+    };
+    plots.onpointerup = (event) => {
+      if (aiming) {
+        aiming = false;
+        manner.take(placeOf(event));
+        waiting();
+      }
+    };
+    plots.onpointercancel = () => {
+      if (aiming && chronicle.clock !== undefined) {
+        aiming = false;
+        sight(chronicle.clock.placeOf(chronicle.clock.now));
+        waiting();
+      }
+      point(drawn, chronicle, chronicle.rest);
+    };
+    plots.onpointerleave = () => {
+      if (!aiming) {
+        point(drawn, chronicle, chronicle.rest);
+      }
+    };
   };
   const open = (wanted: string) => {
     which = wanted;
@@ -349,11 +442,20 @@ export function createCharts(turned: () => void): Charts {
 
   return {
     root,
-    show(told, given, tools) {
-      write(name, told);
-      chronicles = given;
-      bench.replaceChildren(...tools);
-      draw();
+    show(told, given, held) {
+      const lay = () => {
+        waiting = () => {};
+        write(name, told);
+        chronicles = given;
+        manner = held;
+        bench.replaceChildren(...held.tools);
+        draw();
+      };
+      if (aiming) {
+        waiting = lay;
+      } else {
+        lay();
+      }
     },
     open,
     shown: () => (root.hidden ? null : (chosen()?.name ?? null)),

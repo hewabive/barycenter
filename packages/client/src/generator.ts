@@ -9,7 +9,6 @@ import {
   lampsAt,
   RUNS,
   type RunName,
-  SUN_MASS,
   sketchSystem,
   solarSketch,
   solarSurvey,
@@ -26,6 +25,7 @@ import {
   type Choice,
   choiceOf,
   layoutNamed,
+  planOf,
   RUN_NAMES,
   runOf,
 } from "./choice.ts";
@@ -81,15 +81,10 @@ const RUN_TOLD: Record<RunName, string> = {
 };
 
 const scalesOf = (next: Choice) => {
-  const plan = {
-    star: next.star === null ? null : next.star * SUN_MASS,
-    age: next.age === null ? null : next.age * GIGAYEAR,
-    detail: next.detail,
-  };
-  const laid = { ...plan, layout: next.layout };
+  const plan = planOf(next);
   const [drawn, real] =
     next.run === null
-      ? [sketchSystem(next.seed, laid), surveySystem(next.seed, laid)]
+      ? [sketchSystem(next.seed, plan), surveySystem(next.seed, plan)]
       : [solarSketch(next.run, plan), solarSurvey(next.run, plan)];
   return { drawn: clocked(drawn, real), real };
 };
@@ -810,8 +805,9 @@ const annals = createAnnals(
   dossier.openers,
   keptOf(TIMELINE_KEPT) === "even" ? "even" : "tenfold",
   (line) => keep(TIMELINE_KEPT, line),
+  (age) => go({ age }),
 );
-stage.append(annals.root);
+document.body.append(annals.root);
 const present = (told: Dossier, body: Body | null) => {
   write(heading, `${told.name} · ${told.kind}`);
   annals.show(told.name, body, system, choice);
