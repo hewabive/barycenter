@@ -97,7 +97,7 @@ import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts"
 import { createIris } from "./meter.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { createCamera, slopeOf } from "./optics.ts";
-import { ORBIT, SKY } from "./palette.ts";
+import { HEM, ORBIT, SKY } from "./palette.ts";
 import {
   LAMP_ROOM,
   LENS_ROOM,
@@ -143,6 +143,7 @@ export interface Space {
   onArrange(listener: (shown: number) => void): void;
   onClaim(listener: (x: number, y: number) => boolean): void;
   focus(id: number, reach?: number): void;
+  outline(id: number, belts: number[]): void;
   probe(radius: number): Probe;
   depth(near: number, far: number): void;
   visit(toward: Vector3): void;
@@ -192,6 +193,7 @@ const HANDHELD_LATE = 45;
 const APPROACH = 1.3;
 const FARTHEST = 1400;
 const FAR_VIEW = 2.4;
+const HEM_SHADE = 0.75;
 const HOME_VIEW = 3.3;
 const PORTRAIT = 4.5;
 const CHART_FULL = 5;
@@ -517,7 +519,7 @@ export function createSpace(
       const hub = insideOf(owner, disk, true);
       cloud.points.quaternion.copy(leanOf(owner, hub));
       cloud.points.renderOrder = BELT_ORDER;
-      return { ...cloud, about: insideOf(owner, disk, false), hub, owner };
+      return { ...cloud, about: insideOf(owner, disk, false), hub, owner, index, lane };
     }),
   );
   const sheets = rooted.flatMap((owner) => {
@@ -916,6 +918,27 @@ export function createSpace(
       drawn: Number.NaN,
     };
   };
+  const hoop = new BufferGeometry().setFromPoints(
+    Array.from({ length: ORBIT_STEPS }, (_, step) => {
+      const angle = (2 * Math.PI * step) / ORBIT_STEPS;
+      return new Vector3(Math.cos(angle), 0, Math.sin(angle));
+    }),
+  );
+  const hemMaterial = new LineBasicMaterial({ color: HEM, transparent: true, opacity: HEM_SHADE });
+  const hemmed = (belt: (typeof belts)[number]) => {
+    const rim = new Group();
+    for (const reach of [belt.lane.inner, belt.lane.outer]) {
+      const line = new LineLoop(hoop, hemMaterial);
+      line.scale.setScalar(reach);
+      line.frustumCulled = false;
+      line.renderOrder = TRACK_ORDER;
+      rim.add(line);
+    }
+    rim.quaternion.copy(belt.points.quaternion);
+    rim.position.copy(belt.points.position);
+    return { belt, rim };
+  };
+  let hems: ReturnType<typeof hemmed>[] = [];
   const tracks = looks.flatMap(({ body }) => {
     if (body.parent === null || body.shared !== null) {
       return [];
@@ -1124,9 +1147,9 @@ export function createSpace(
       shift.share = 0;
       look?.refine(fine);
       reopen();
-      for (const listener of focusListeners) {
-        listener(id);
-      }
+    }
+    for (const listener of focusListeners) {
+      listener(id);
     }
     const usual =
       look === null ? PORTRAIT * girthOf(id) : id === homeId ? HOME_VIEW : PORTRAIT * look.girth;
@@ -1479,6 +1502,9 @@ export function createSpace(
         belt.points.position.set(middle.x, middle.y, middle.z);
       }
     }
+    for (const { belt, rim } of hems) {
+      rim.position.copy(belt.points.position);
+    }
     for (const haze of spread.drifts) {
       if (haze.about === null) {
         haze.mesh.position.copy(haze.owner.frame.position);
@@ -1814,6 +1840,9 @@ export function createSpace(
           haze.spirals[swarm.slot].set(swarm.orbit, lift, Math.cos(angle), Math.sin(angle));
         }
       }
+    }
+    for (const { rim } of hems) {
+      rim.visible = gaze.tracks;
     }
     for (const track of tracks) {
       const gap = seat
@@ -2263,6 +2292,18 @@ export function createSpace(
     onArrange: (listener) => arrangeListeners.push(listener),
     onClaim: (listener) => claimListeners.push(listener),
     focus: attend,
+    outline(id, chosen) {
+      for (const { rim } of hems) {
+        world.remove(rim);
+      }
+      hems = belts
+        .filter((belt) => belt.owner.body.id === id && chosen.includes(belt.index))
+        .map(hemmed);
+      for (const { rim } of hems) {
+        world.add(rim);
+      }
+      stale = true;
+    },
     probe(radius) {
       const frame = new Group();
       world.add(frame);

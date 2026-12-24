@@ -10,6 +10,7 @@ import {
   classOf,
   climateSharesOf,
   DAY,
+  type Disk,
   densityOf,
   EARTH_GRAVITY,
   EARTH_LIGHT,
@@ -92,7 +93,7 @@ import {
   RUN_NAMES,
   runOf,
 } from "./choice.ts";
-import { clocked } from "./clocked.ts";
+import { clocked, KEPLER } from "./clocked.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
 import {
   DRAWN,
@@ -106,6 +107,18 @@ import {
   STOPS_MOST,
   shownBy,
 } from "./gaze.ts";
+import {
+  crossing,
+  girdleHeat,
+  girdleKind,
+  girdleName,
+  ICY,
+  type Listed,
+  rosterOf,
+  type Swept,
+  strewnOf,
+  sweptOf,
+} from "./girdles.ts";
 import { createGrader, QUALITIES, qualityNamed } from "./grade.ts";
 import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
 import {
@@ -141,6 +154,9 @@ const WEATHER_SPAN = 72;
 const WEATHER_MOST = 16;
 const LAMPS = 2;
 const HEAVY = 0.03;
+const ASTEROIDS: [number, string] = [4e-4, "the asteroid belt"];
+const KUIPER: [number, string] = [0.0197, "the Kuiper belt"];
+const GIRDLE_VIEW = 2.9;
 const THIN_SHELL = 1e-3;
 const EARTH_FIELD = 29.8e-6;
 const FIELD_SOURCES = {
@@ -826,6 +842,8 @@ function factsOf(body: Body): Fact[] {
   const within = parent === null ? [] : [parent, ...heavy(parent).filter(nearer(body))];
   const swaying = heavy(body);
   const lamps = lampsOf(system, body.id).slice(0, LAMPS);
+  const strewn = strewnOf(body);
+  const rings = physics.disks.filter((disk) => !strewn.includes(disk));
   const facts: Fact[] = [
     "Body",
     ["Class", classOf(physics)],
@@ -1341,20 +1359,26 @@ function factsOf(body: Body): Fact[] {
       "Tears apart within",
       `${figure(rocheOf(physics.radius, density, ROCK_GRAIN) / physics.radius)} radii for rock · ${figure(rocheOf(physics.radius, density, ICE_GRAIN) / physics.radius)} for ice`,
     ],
-    ...(physics.disks.length === 0
-      ? [[parent === null ? "Belts" : "Ring", "none"] satisfies Fact]
-      : physics.disks.map(
-          (disk): Fact =>
-            parent === null || disk.lasts === 0
-              ? [
-                  disk.gas > 0 ? "Disk" : "Belt",
-                  `${lengthOf(disk.inner)} to ${lengthOf(disk.outer)} · ${massOf(disk.mass)}${disk.gas > 0 ? ` of dust in ${massOf(disk.gas)} of gas` : ""} · ice ${share(disk.ice)} · density ${figure(disk.depth)} · grains of ${grainOf(disk.grain)} · ${figure(disk.height)} of its width in height${disk.fade > 0 ? ` · thins out beyond ${lengthOf(disk.fade)}` : ""}`,
-                ]
-              : [
-                  "Ring",
-                  `${figure(disk.inner / physics.radius)} to ${figure(disk.outer / physics.radius)} radii · density ${figure(disk.depth)} · ice ${share(disk.ice)} · ${figure(disk.mass)} kg · grains of ${grainOf(disk.grain)} · ${grainOf(disk.height * Math.sqrt(disk.inner * disk.outer))} deep · last fed ${lived(disk.since)} ago${disk.wreck === null ? "" : ` by ${WRECKS[disk.wreck]}`} · wears away by half every ${lived(Math.LN2 * disk.lasts)}`,
-                ],
-        )),
+    ...(sunny(body) || strewn.length > 0
+      ? [
+          [
+            strewn.some((disk) => disk.gas > 0) ? "Disk" : "Belts",
+            strewn.length === 0
+              ? "none"
+              : `${strewn.length === 1 ? "" : `${strewn.length}, `}${massOf(strewn.reduce((sum, disk) => sum + disk.mass, 0))}${strewn.length === 1 ? "" : " in all"}`,
+          ] satisfies Fact,
+        ]
+      : []),
+    ...(sunny(body)
+      ? []
+      : rings.length === 0
+        ? [["Ring", "none"] satisfies Fact]
+        : rings.map(
+            (disk): Fact => [
+              "Ring",
+              `${figure(disk.inner / physics.radius)} to ${figure(disk.outer / physics.radius)} radii · density ${figure(disk.depth)} · ice ${share(disk.ice)} · ${figure(disk.mass)} kg · grains of ${grainOf(disk.grain)} · ${grainOf(disk.height * Math.sqrt(disk.inner * disk.outer))} deep · last fed ${lived(disk.since)} ago${disk.wreck === null ? "" : ` by ${WRECKS[disk.wreck]}`} · wears away by half every ${lived(Math.LN2 * disk.lasts)}`,
+            ],
+          )),
     "Light now",
     ...(lamps.length === 0
       ? [["Lit by", "the stars of the sky alone"] satisfies Fact]
@@ -1386,6 +1410,54 @@ function factsOf(body: Body): Fact[] {
   );
   return facts;
 }
+
+const far = (meters: number) => figure(meters / ASTRONOMICAL_UNIT, 3);
+const farOf = ({ inner, outer }: Pick<Disk, "inner" | "outer">) => {
+  const [near, wide] = [far(inner), far(outer)];
+  return near === wide ? `${near} AU` : `${near} to ${wide} AU`;
+};
+const warmOf = (owner: Body, { inner, outer }: Pick<Disk, "inner" | "outer">, between: string) => {
+  const [warm, cold] = [inner, outer].map((reach) =>
+    figure(girdleHeat(system.bodies, owner, reach), 3),
+  );
+  return warm === cold ? `${warm} K` : `${warm}${between}${cold} K`;
+};
+const dustOf = (depth: number) =>
+  depth >= 1 ? `opaque, ${figure(depth, 3)} deep` : `covers ${share(depth)} of its face`;
+const sweptFact = ({ planet, ats }: Swept) =>
+  `at ${ats.map(far).join(", ")} AU by ${planet.name}, where a body would go round ${ats
+    .map((at) => figure((planet.physics.orbit / at) ** 1.5, 2))
+    .join(", ")} times in one of its years`;
+const laneOf = (owner: Body, disk: Disk) => owner.disks[owner.physics.disks.indexOf(disk)];
+const girdleFacts = (owner: Body, disk: Disk): Fact[] => {
+  const { inner, outer, mass, gas, ice } = disk;
+  const { year } = laneOf(owner, disk);
+  const turns = [inner, outer].map((reach) =>
+    span(year * ((2 * reach) / (inner + outer)) ** KEPLER),
+  );
+  const within = crossing(system.bodies, owner, disk);
+  const swept = sweptOf(system.bodies, owner, disk);
+  const [known, name] = ice >= ICY ? KUIPER : ASTEROIDS;
+  return [
+    ["Reaches", farOf(disk)],
+    [
+      "Mass",
+      gas > 0
+        ? `${massOf(mass)} of dust in ${massOf(gas)} of gas`
+        : `${massOf(mass)} · ${figure(mass / EARTH_MASS / known, 2)} times ${name}`,
+    ],
+    ["Made of", `${share(1 - ice)} rock · ${share(ice)} ice`],
+    ["Temperature", warmOf(owner, disk, " K at its inner edge to ")],
+    ["Year", turns[0] === turns[1] ? turns[0] : `${turns[0]} to ${turns[1]}`],
+    ["Thickness", `${degrees(Math.atan(disk.height))} to either side of its middle plane`],
+    ["Dust", dustOf(disk.depth)],
+    ...(disk.fade > 0 ? [["Thins out", `beyond ${far(disk.fade)} AU`] satisfies Fact] : []),
+    ...(within.length > 0
+      ? [["Holds", within.map((body) => body.name).join(", ")] satisfies Fact]
+      : []),
+    ...(swept.length > 0 ? [["Swept clear", swept.map(sweptFact).join(" · ")] satisfies Fact] : []),
+  ];
+};
 
 let space = createSpace(stage, system, choice.real, gaze, grader);
 let cutting = arrival.cut;
@@ -1909,9 +1981,9 @@ stage.append(
 );
 
 const step = (by: number) => {
-  const next = system.bodies[space.view().focus + by];
+  const next = entries[chosen + by];
   if (next !== undefined) {
-    space.focus(next.id);
+    attend(next);
   }
 };
 const outward = () => {
@@ -1925,7 +1997,8 @@ const outward = () => {
   } else if (document.body.classList.contains("bare")) {
     bare(false);
   } else {
-    space.focus(system.bodies[space.view().focus].parent ?? 0);
+    const { body, girdles } = entries[chosen];
+    space.focus(girdles.length > 0 ? body.id : (body.parent ?? 0));
   }
 };
 const DEEDS: Record<Deed, () => void> = {
@@ -1958,21 +2031,16 @@ document.addEventListener("click", (event) => {
 
 const summary = el("section", {});
 const roster = el("table", { class: "bodies" });
+let entries: Listed[] = [];
 let rows: HTMLTableRowElement[] = [];
+let chosen = 0;
 const title = el("h3", {}, "");
 const heading = el("span", {});
 const facts = el("table", { class: "facts" });
 const raw = el("pre", { class: "raw" });
-const show = (id: number) => {
-  const body = system.bodies[id];
-  rows.forEach((row, at) => {
-    row.classList.toggle("active", at === id);
-  });
-  write(title, body.name);
-  write(heading, `${body.name} · ${classOf(body.physics)}`);
-  const live: ((now: Moment) => void)[] = [];
+const told = (list: Fact[], live: ((now: Moment) => void)[]) => {
   facts.replaceChildren(
-    ...factsOf(body).map((fact) => {
+    ...list.map((fact) => {
       if (typeof fact === "string") {
         return el("tr", { class: "group" }, el("td", { colspan: "2" }, fact));
       }
@@ -1984,6 +2052,21 @@ const show = (id: number) => {
       return el("tr", {}, el("td", {}, name), cell);
     }),
   );
+};
+const light = (place: number) => {
+  chosen = place;
+  rows.forEach((row, at) => {
+    row.classList.toggle("active", at === place);
+  });
+};
+const show = (id: number) => {
+  const body = system.bodies[id];
+  light(entries.findIndex((entry) => entry.body.id === id && entry.girdles.length === 0));
+  space.outline(id, []);
+  write(title, body.name);
+  write(heading, `${body.name} · ${classOf(body.physics)}`);
+  const live: ((now: Moment) => void)[] = [];
+  told(factsOf(body), live);
   refresh = () => {
     const heat = heatAt(system, id, tick);
     const lamps = lampsAt(system, id, tick).slice(0, LAMPS);
@@ -2004,6 +2087,35 @@ const show = (id: number) => {
   );
 };
 
+const showGirdles = ({ body, girdles }: Listed) => {
+  light(entries.findIndex((entry) => entry.girdles === girdles));
+  space.outline(
+    body.id,
+    girdles.map((disk) => body.physics.disks.indexOf(disk)),
+  );
+  const name = `${girdleName(girdles)} of ${body.name}`;
+  write(title, name);
+  write(heading, `${name} · ${girdleKind(girdles)}`);
+  refresh = () => {};
+  told(
+    girdles.length === 1
+      ? girdleFacts(body, girdles[0])
+      : girdles.flatMap((disk) => [farOf(disk), ...girdleFacts(body, disk).slice(1)]),
+    [],
+  );
+  write(raw, JSON.stringify(girdles, null, 1));
+};
+const attend = ({ body, girdles }: Listed) => {
+  if (girdles.length === 0) {
+    space.focus(body.id);
+    return;
+  }
+  const outer = Math.max(...girdles.map((disk) => laneOf(body, disk).outer));
+  const tall = Math.max(1, stage.clientHeight / Math.max(1, stage.clientWidth));
+  space.focus(body.id, GIRDLE_VIEW * tall * outer);
+  showGirdles({ body, girdles });
+};
+
 const panel = required<HTMLElement>("#panel");
 const handle = el("button", { type: "button", class: "handle" }, heading);
 handle.addEventListener("click", () => panel.classList.toggle("folded"));
@@ -2019,7 +2131,8 @@ panel.append(handle, sheet);
 
 const depthOf = (body: Body): number =>
   body.parent === null ? 0 : 1 + depthOf(system.bodies[body.parent]);
-const settle = (kept: number | null) => {
+const settle = (kept: number | null, rescaled = false) => {
+  const last = entries[chosen]?.girdles ?? [];
   const star = system.bodies[0];
   dial();
   watch();
@@ -2088,20 +2201,56 @@ const settle = (kept: number | null) => {
       }`,
     ),
   );
-  rows = system.bodies.map((body) => {
+  entries = rosterOf(system.bodies);
+  rows = entries.map((entry) => {
+    const { body, girdles } = entry;
+    const deep = depthOf(body) + (girdles.length === 0 ? 0 : 1);
+    const across = {
+      inner: girdles[0]?.inner ?? 0,
+      outer: Math.max(...girdles.map((disk) => disk.outer)),
+    };
+    const cells =
+      girdles.length === 0
+        ? [
+            body.name,
+            classOf(body.physics),
+            massOf(body.physics.mass).split(" · ")[0],
+            `${figure(body.physics.heat)} K`,
+          ]
+        : [
+            girdleName(girdles),
+            girdleKind(girdles),
+            massOf(girdles.reduce((sum, disk) => sum + disk.mass, 0)).split(" · ")[0],
+            warmOf(body, across, "–"),
+          ];
     const row = el(
       "tr",
-      {},
-      el("td", { style: `padding-left: ${4 + 12 * depthOf(body)}px` }, body.name),
-      el("td", {}, classOf(body.physics)),
-      el("td", {}, massOf(body.physics.mass).split(" · ")[0]),
-      el("td", {}, `${figure(body.physics.heat)} K`),
+      girdles.length === 0 ? {} : { class: "girdle" },
+      ...cells.map((text, at) =>
+        el("td", at === 0 ? { style: `padding-left: ${4 + 12 * deep}px` } : {}, text),
+      ),
     );
-    row.addEventListener("click", () => space.focus(body.id));
+    row.addEventListener("click", () => attend(entry));
     return row;
   });
   roster.replaceChildren(...rows);
-  show(kept ?? star.id);
+  const same =
+    kept === null
+      ? undefined
+      : entries.find(
+          ({ body, girdles }) =>
+            body.id === kept &&
+            girdles.some((disk) =>
+              last.some(({ inner, outer }) => disk.inner < outer && disk.outer > inner),
+            ),
+        );
+  if (same === undefined) {
+    show(kept ?? star.id);
+  } else if (rescaled) {
+    attend(same);
+  } else {
+    showGirdles(same);
+  }
   if (kept === null) {
     sheet.scrollTop = 0;
   }
@@ -2148,7 +2297,7 @@ const build = () => {
     tick = 0;
     weather = 0;
   }
-  settle(kept?.id ?? null);
+  settle(kept?.id ?? null, rescaled);
 };
 const open = (next: Choice) => {
   seeded = next.run === null ? next : seeded;

@@ -277,6 +277,10 @@ body.bare {
   cursor: pointer;
 }
 
+.bodies .girdle td {
+  color: var(--muted);
+}
+
 .bodies tr.active {
   background: var(--raised);
 }

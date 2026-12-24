@@ -2,6 +2,7 @@ export const POWER_COLORS = [0x3fa7ff, 0xff5a4d, 0xffc23f, 0xb07cff, 0x4dd6a0, 0
 
 export const SKY = 0x05070c;
 export const ORBIT = 0x5a6f96;
+export const HEM = 0x3fa7ff;
 export const UNEXPLORED = 0x1b1f27;
 export const UNSEEN = 0x05070c;
 export const BORDER = 0x0a0d13;
