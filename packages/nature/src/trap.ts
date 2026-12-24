@@ -3,7 +3,7 @@ import { type Outflow, type Upper, upperOf } from "./outflow.ts";
 import { sumOf } from "./physics.ts";
 import * as Real from "./real.ts";
 import { GASES } from "./types.ts";
-import { vaporLog, WATER_CRITICAL, warmLatentOf, waterVapor } from "./vapor.ts";
+import { latentOf, vaporLog, WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
 export interface Lower {
   ground: number;
@@ -21,9 +21,9 @@ export interface Seep {
 export const TRAP_HEAT = 145;
 const OZONE_TRAP = [
   { oxygen: 6e-8, heat: TRAP_HEAT },
-  { oxygen: 7.5e-5, heat: 163 },
-  { oxygen: 2.1e-4, heat: 181 },
-  { oxygen: 8.5e-4, heat: 191 },
+  { oxygen: 7.5e-5, heat: 160.9 },
+  { oxygen: 2.1e-4, heat: 179.6 },
+  { oxygen: 8.5e-4, heat: 190.9 },
 ];
 const LIT_FROM = 10;
 const TRAP_STEPS = 16;
@@ -62,7 +62,7 @@ export function upperVapor(
     vaporLog(heat) + Real.log1p(ratio / Real.exp(log));
   const slope = (heat: number, log: number) => {
     const dense = Real.exp(log);
-    const latent = warmLatentOf(heat);
+    const latent = latentOf(heat);
     return ((dense + ratio) / heat - warmth / latent) / (dense + (constant * heat) / latent);
   };
   const lit = Real.log(LIT_FROM);

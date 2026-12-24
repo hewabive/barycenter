@@ -86,13 +86,12 @@ function betweenOf(knots: Float64Array, heat: number): number {
   return low + (at - step) * (knots[step + 1] - low);
 }
 
-export function warmLatentOf(heat: number): number {
+export function latentOf(heat: number): number {
+  if (heat < WATER_TRIPLE[0]) {
+    return betweenOf(latents, heat);
+  }
   const part = heat / (heat - LATENT_HEAT);
   return LATENT * part * part;
-}
-
-export function latentOf(heat: number): number {
-  return heat < WATER_TRIPLE[0] ? betweenOf(latents, heat) : warmLatentOf(heat);
 }
 
 function warmLog(heat: number): number {

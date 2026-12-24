@@ -18,11 +18,11 @@ Tests: `packages/nature/test/trap.test.ts`, `rust.test.ts`.
 | Oxygen, share of the dry air by number | Trap, K | Water aloft, parts in a million by number, and the runs it rests on                                  |
 | -------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
 | up to 6·10^-8                          | 145     | none warmer: alike at 4.5·10^-9 and 6·10^-8 (Deitrick and Goldblatt 2023, figure 2, read off it)     |
-| 7.5·10^-5                              | 163     | 0.024 at 20 hPa (the same figure)                                                                    |
-| 2.1·10^-4                              | 181     | 0.75 at 50 to 90 hPa over the tropics (Cooke and others 2026, figure 6, read off it)                 |
-| 8.5·10^-4                              | 191     | 4.3 at 20 hPa (Deitrick and Goldblatt 2023, figure 2)                                                |
-| 0.01                                   | 191     | 7.6, which asks 195 K (the same figure)                                                              |
-| 0.21                                   | 191     | 2.7, which asks 188 K (the same figure), and 3.8, which asks 191 K (Cooke and others 2026, figure 6) |
+| 7.5·10^-5                              | 160.9   | 0.024 at 20 hPa (the same figure)                                                                    |
+| 2.1·10^-4                              | 179.6   | 0.75 at 50 to 90 hPa over the tropics (Cooke and others 2026, figure 6, read off it)                 |
+| 8.5·10^-4                              | 190.9   | 4.3 at 20 hPa (Deitrick and Goldblatt 2023, figure 2)                                                |
+| 0.01                                   | 190.9   | 7.6, which asks 195 K (the same figure)                                                              |
+| 0.21                                   | 190.9   | 2.7, which asks 188 K (the same figure), and 3.8, which asks 190 K (Cooke and others 2026, figure 6) |
 
 - Both runs are of the Earth and the Sun of now, a bar of nitrogen and oxygen with 280 parts in a million of carbon dioxide. Neither was run for thinner or thicker air, for air mostly of carbon dioxide or for another star: there the trap hangs on the share of oxygen alone, by the same knots (chosen for play).
 - With much oxygen the last knot holds in dry air of carbon dioxide too. Meadows and others (2018, figures 5 and 7, read off them) find it coldest at 188 K under 1 bar with a sixth of oxygen, and at about 193 K at 10 Pa under 10 bar with 45 percent, both by Proxima.

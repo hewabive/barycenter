@@ -16,7 +16,7 @@ import {
 } from "../src/physics.ts";
 import { recordOf, standing, steadyShine } from "../src/record.ts";
 import { type Seep, TRAP_HEAT, trapOf, upperAir, upperVapor } from "../src/trap.ts";
-import { waterBoiling, waterVapor } from "../src/vapor.ts";
+import { latentOf, waterBoiling, waterVapor } from "../src/vapor.ts";
 import { walkOf } from "../src/water.ts";
 
 const bar = 1e5;
@@ -88,16 +88,51 @@ test("the upper air is as moist as Kleinböhl and others find as oxygen builds u
   assert.ok(within(upper(280, 218, 1.7, OXYGEN), 7e-5, 0.5));
 });
 
-test("the cold trap fails just above the line of Wordsworth and Pierrehumbert and holds below", () => {
-  for (const [air, line, moist] of [
-    [1, 340, 356],
-    [0.1, 295, 298],
-    [0.01, 255, 258],
+test("a trap of 200 K under a bar of nitrogen lets up the water Wordsworth and Pierrehumbert find over grounds of 260 to 420 K", () => {
+  for (const [ground, share] of [
+    [260, 8.45e-6],
+    [280, 1.27e-5],
+    [300, 2.55e-5],
+    [320, 1.05e-4],
+    [340, 1.92e-3],
+    [360, 7.46e-2],
+    [380, 0.293],
+    [400, 0.522],
+    [420, 0.684],
   ]) {
-    const above = rateOf(moist, { nitrogen: air * bar });
-    const below = rateOf(line, { nitrogen: air * bar });
-    assert.ok(above > 3e9, `${air} bar of nitrogen over ${moist} K loses ${above}`);
-    assert.ok(below < 2e8, `${air} bar of nitrogen over ${line} K loses ${below}`);
+    const found = upper(ground, 200, 1, NITROGEN);
+    assert.ok(within(found, share, 0.35), `${ground} K: ${found} against ${share}`);
+  }
+});
+
+test("on a dry column the water past the trap is the vapor over the dry air there, however cold the trap", () => {
+  const [weight, warmth] = NITROGEN;
+  for (const trap of [200, 180, 160, 145, 130]) {
+    const dry = 10 * bar * (trap / 220) ** ((warmth * weight) / 8.314);
+    const share = waterVapor(trap) / (waterVapor(trap) + dry);
+    const found = upper(220, trap, 10, NITROGEN);
+    assert.ok(within(found, share, 0.01), `${trap} K: ${found} against ${share}`);
+  }
+});
+
+test("the cold trap fails where steam over the ground holds about as much heat as the rest of the air", () => {
+  const [weight, warmth] = NITROGEN;
+  for (const air of [0.01, 0.1, 1]) {
+    let low = 230;
+    let high = 400;
+    while (high - low > 0.01) {
+      const middle = (low + high) / 2;
+      if (rateOf(middle, { nitrogen: air * bar }) > 3e9) {
+        high = middle;
+      } else {
+        low = middle;
+      }
+    }
+    const steam = (0.018015 * waterVapor(low) * latentOf(low)) / (weight * air * bar);
+    const heats = steam / (warmth * low);
+    assert.ok(heats > 0.2 && heats < 3.4, `${air} bar: fails at ${low} K, ${heats}`);
+    const [dry, moist] = [low - 4, low + 2].map((heat) => rateOf(heat, { nitrogen: air * bar }));
+    assert.ok(dry < 2e8 && moist > 1e11, `${air} bar: ${dry} under ${low} K, ${moist} over it`);
   }
   assert.ok(rateOf(315, { nitrogen: bar }) < 1e6);
 });
