@@ -3,11 +3,10 @@ import type { GivenMoon, Share } from "./drafts.ts";
 import { fieldOf, VACUUM } from "./field.ts";
 import { bulgeOf, turningOf, wrapped } from "./interior.ts";
 import {
-  agingOf,
   brokenOff,
-  coolingOf,
   doubleOdds,
   framed,
+  givingOf,
   ICY_MOONS,
   ICY_MOONS_MOST,
   type Lot,
@@ -33,7 +32,6 @@ import {
   starborn,
   starHeat,
   yearOf,
-  youngRadius,
 } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
@@ -195,19 +193,15 @@ export function glowingOf(
     ? Math.max(0, Real.pow(host.heat, 4) - Real.pow(starHeat(host.glow, host.radius), 4))
     : Real.pow(host.radiant ?? host.heat, 4);
   const shone = Real.pow(lit, 0.25);
-  const aging = agingOf(host, done, shone);
-  const agedAt = (time: number) => (fluid ? aging(time) : time);
-  const warmth = coolingOf(host, done, shone);
+  const giving = givingOf(host, done, shone);
   const known = new Map<number, number>();
   return (time) => {
     const found = known.get(time);
     if (found !== undefined) {
       return found;
     }
-    const since = Math.max(time, done);
-    const width = Math.max(host.radius, youngRadius(host.mass, agedAt(since)));
     const sun = record === null ? 1 : starlightAt(record, time) / sunned;
-    const kept = fluid ? glowOf(width, warmth(since, Real.pow(sun * lit, 0.25))) : 0;
+    const kept = fluid ? giving(Math.max(time, done), Real.pow(sun * lit, 0.25)) : 0;
     const glow = sun * glowOf(host.radius, shone) + kept;
     known.set(time, glow);
     return glow;

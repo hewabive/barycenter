@@ -1,6 +1,6 @@
 import { CARBON_PER_WATER, CARBON_SPREAD } from "./carbon.ts";
 import { elementsOf, SUN_MIXTURE, thoriumOf } from "./cloud.ts";
-import { ownHeat } from "./cooled.ts";
+import { giantShare, ownHeat } from "./cooled.ts";
 import { diskOf, ICE_GRAIN, ROCK_GRAIN } from "./disks.ts";
 import { breakOf, paceOf, rateOf, storeOf } from "./figure.ts";
 import { starSent } from "./glare.ts";
@@ -12,6 +12,7 @@ import {
   ASTRONOMICAL_UNIT,
   BROWN_LEAST,
   balanceHeat,
+  burningShare,
   COOLING_AGE,
   DAY,
   densityOf,
@@ -21,6 +22,7 @@ import {
   GIGAYEAR,
   gasAlbedo,
   gasShare,
+  glowOf,
   gravityOf,
   HOUR,
   hillOf,
@@ -41,7 +43,7 @@ import * as Real from "./real.ts";
 import type { Site } from "./sites.ts";
 import { ironOf } from "./solids.ts";
 import { bracketedRoot } from "./solve.ts";
-import { amid, between, decades } from "./spans.ts";
+import { amid, between, decades, widthsAlong } from "./spans.ts";
 import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
 import { tornAt } from "./tides.ts";
 import type { Disk, Gas, Physics, Planted, Vector } from "./types.ts";
@@ -177,7 +179,14 @@ export function sharesOf(gas: number, damp: number, metal: number) {
 type Aging = Pick<Physics, "mass" | "vigor" | "iron" | "rock" | "ice" | "gas">;
 
 const FORMED_KEPT = 4096;
+const GIVING_TURNS = 40;
+const GIVING_SAME = 1e-7;
+const GIVING_SLOPE = 4.4;
 const formedAges = new Map<string, number>();
+
+function usualWidth(body: Aging, lit: number): number {
+  return radiusOf(body.mass, body, innerHeat(body.mass, COOLING_AGE, body.vigor), lit);
+}
 
 function formedOf(body: Aging, whole: number, lit: number): number {
   const { mass, vigor, iron, rock, ice, gas } = body;
@@ -186,8 +195,7 @@ function formedOf(body: Aging, whole: number, lit: number): number {
   if (known !== undefined) {
     return known;
   }
-  const width = radiusOf(mass, body, innerHeat(mass, COOLING_AGE, vigor), lit);
-  const formed = formedAge(mass, width, vigor, whole);
+  const formed = formedAge(mass, usualWidth(body, lit), vigor, whole);
   if (formedAges.size >= FORMED_KEPT) {
     formedAges.clear();
   }
@@ -206,9 +214,77 @@ export function agingOf(body: Aging, whole: number, lit = 0): (age: number) => n
   };
 }
 
-export function coolingOf(body: Aging, whole = 0, now = 0): (age: number, lit: number) => number {
+interface Shining {
+  heat: number;
+  wide: () => number;
+  widthAt: (inner: number) => number;
+}
+
+function lightLed(mass: number): number {
+  return giantShare(mass) * (1 - burningShare(mass));
+}
+
+function shiningOf(
+  body: Aging,
+  whole: number,
+  now?: number,
+  sizedAt = (inner: number, lit: number) => radiusOf(body.mass, body, inner, lit),
+): (age: number, lit: number) => Shining {
   const aging = whole > 0 ? agingOf(body, whole, now) : (age: number) => age;
-  return (age, lit) => ownHeat(body, lit, { aged: aging(age), since: Math.max(0, age - whole) });
+  const led = lightLed(body.mass);
+  return (age, lit) => {
+    const aged = aging(age);
+    const heat = ownHeat(body, lit, { aged, since: Math.max(0, age - whole) });
+    const least = youngRadius(body.mass, aged);
+    const widthAt = (inner: number) => Math.max(sizedAt(inner, lit), least);
+    const wide = () =>
+      (led > 0 ? Real.pow(usualWidth(body, now ?? lit), led) : 1) *
+      (led < 1 ? Real.pow(widthAt(heat), 1 - led) : 1);
+    return { heat, wide, widthAt };
+  };
+}
+
+function heatGiving({ heat, wide, widthAt }: Shining): number {
+  let [low, high] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
+  let [last, lastMiss] = [Number.NaN, Number.NaN];
+  let at = Real.log(heat);
+  const aim = 2 * Real.log(wide()) + 4 * at;
+  for (let turn = 0; turn < GIVING_TURNS; turn++) {
+    const miss = 2 * Real.log(widthAt(Real.exp(at))) + 4 * at - aim;
+    if (Math.abs(miss) < GIVING_SAME) {
+      break;
+    }
+    [low, high] = miss > 0 ? [low, at] : [at, high];
+    const slope = (miss - lastMiss) / (at - last);
+    [last, lastMiss] = [at, miss];
+    const next = at - miss / (slope > 4 ? slope : GIVING_SLOPE);
+    at = next > low && next < high ? next : (low + high) / 2;
+  }
+  return Real.exp(at);
+}
+
+export function givingOf(
+  body: Aging,
+  whole: number,
+  now: number,
+): (age: number, lit: number) => number {
+  const widths = widthsAlong((inner) => radiusOf(body.mass, body, inner, now));
+  const shining = shiningOf(body, whole, now, widths);
+  return (age, lit) => {
+    const { heat, wide } = shining(age, lit);
+    return glowOf(wide(), heat);
+  };
+}
+
+export function coolingOf(
+  body: Aging,
+  whole = 0,
+  now?: number,
+): (age: number, lit: number) => number {
+  const shining = shiningOf(body, whole, now);
+  return lightLed(body.mass) > 0
+    ? (age, lit) => heatGiving(shining(age, lit))
+    : (age, lit) => shining(age, lit).heat;
 }
 
 export function framed(

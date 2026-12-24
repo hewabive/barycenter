@@ -1572,12 +1572,16 @@ export function formedLight(mass: number): number {
   );
 }
 
+export function burningShare(mass: number): number {
+  const [from, to] = DEUTERIUM_MASS.map(Real.log10);
+  return smooth(from, to, Real.log10(mass / JUPITER_MASS));
+}
+
 export function formedAge(mass: number, radius: number, vigor: number, whole: number): number {
   const { heat, pace } = coolingOf(mass, vigor);
   const shone = Real.pow(formedLight(mass) / (4 * Math.PI * Real.pow(radius, 2) * RADIATION), 0.25);
   const formed = COOLING_AGE * Real.pow(heat / Math.min(shone, CONTRACTING_HEAT), 1 / pace);
-  const [from, to] = DEUTERIUM_MASS.map(Real.log10);
-  const burning = smooth(from, to, Real.log10(mass / JUPITER_MASS));
+  const burning = burningShare(mass);
   return Real.pow(formed, 1 - burning) * Real.pow(whole, burning);
 }
 

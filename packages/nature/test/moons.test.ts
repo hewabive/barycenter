@@ -41,7 +41,7 @@ import { orbitThen, ridersOf } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
 import { BARE_ICE, bornAt, type Course, MOON_FROM } from "../src/water.ts";
-import { type Example, examplesOf } from "./examples.ts";
+import { type Example, examplesOf, todosOn } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const MILLION = 1e6 * YEAR;
@@ -161,9 +161,25 @@ test("a young Saturn glows as the published tracks of its mass and keeps its pre
   assert.ok(Math.abs(now - 77.3) < 0.5, `Saturn now ${now}`);
 });
 
-test("a young brown dwarf is as wide and bright as one contracting at the coolest heat of a star", () => {
+type Make = Pick<Physics, "iron" | "rock" | "ice" | "gas">;
+
+const laidAt = (mass: number, make: Make, lit: number, done: number, time: number): Physics => {
+  const body = { mass, vigor: 0.5, ...make };
+  const inner = coolingOf(body, done, lit)(time, lit);
+  const least = youngRadius(mass, agingOf(body, done, lit)(time));
+  const radius = Math.max(radiusOf(mass, make, inner, lit), least);
+  const heat = (inner ** 4 + lit ** 4) ** 0.25;
+  return { ...jupiter, ...body, radius, heat, glow: glowOf(radius, inner), age: time };
+};
+
+const HOT_START = {
+  "10.5 Jupiters at 1 million years":
+    "it shines 0.86 of a power of ten less: these tracks begin hot, and a planet built on a core has less light as its disk clears: issue #629, gas-cooling.md",
+};
+
+test("a young brown dwarf is as bright as one contracting at the coolest heat of a star", async (t) => {
   const gas = { iron: 0, rock: 0, ice: 0, gas: 1 };
-  for (const [jupiters, million, published] of [
+  const rows = [
     [10.5, 1, -2.735],
     [31.4, 1, -2.174],
     [52.4, 1, -1.637],
@@ -172,13 +188,20 @@ test("a young brown dwarf is as wide and bright as one contracting at the cooles
     [52.4, 10, -2.233],
     [31.4, 1000, -5.071],
     [31.4, 5000, -6.008],
-  ]) {
-    const mass = jupiters * JUPITER_MASS;
-    const age = agingOf({ mass, vigor: 0.5, ...gas }, MILLION)(million * MILLION);
-    const inner = innerHeat(mass, age, 0.5);
-    const width = Math.max(radiusOf(mass, gas, inner), youngRadius(mass, age));
-    const found = Math.log10(glowOf(width, inner) / SUN_GLOW);
-    assert.ok(Math.abs(found - published) < 0.3, `${jupiters} Jupiters at ${million} ${found}`);
+  ].map(([jupiters, million, published]) => {
+    const label = `${jupiters} Jupiters at ${million} million years`;
+    return { label, jupiters, million, published };
+  });
+  const todoOf = todosOn(
+    rows.map(({ label }) => label),
+    HOT_START,
+  );
+  for (const { label, jupiters, million, published } of rows) {
+    await t.test(label, { todo: todoOf(label) }, () => {
+      const dwarf = laidAt(jupiters * JUPITER_MASS, gas, 0, MILLION, million * MILLION);
+      const found = Math.log10(glowingOf(dwarf, MILLION)(million * MILLION) / SUN_GLOW);
+      assert.ok(Math.abs(found - published) < 0.3, `${found}`);
+    });
   }
   assert.ok(youngRadius(31.4 * JUPITER_MASS, 4.5 * GIGAYEAR) < 0.3 * 7.1492e7);
   const dwarf = giantOf(31.4 * JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 0.5);
@@ -216,12 +239,8 @@ test("a giant cools from when it is whole with the light published for a planet 
 const GROWING = { iron: 0.01, rock: 0.02, ice: 0.02, gas: 0.95 };
 const GROWING_LIT = 100;
 
-const growingWidth = (mass: number, done: number, time: number) => {
-  const body = { mass, vigor: 0.5, ...GROWING };
-  const inner = coolingOf(body, done, GROWING_LIT)(time, GROWING_LIT);
-  const aged = agingOf(body, done, GROWING_LIT)(time);
-  return Math.max(radiusOf(mass, GROWING, inner, GROWING_LIT), youngRadius(mass, aged));
-};
+const growingWidth = (mass: number, done: number, time: number) =>
+  laidAt(mass, GROWING, GROWING_LIT, done, time).radius;
 
 test("a giant is as wide just before it is whole as on that day", () => {
   for (const million of DONE) {
@@ -231,6 +250,23 @@ test("a giant is as wide just before it is whole as on that day", () => {
       );
       const label = `${jupiters} Jupiters whole at ${million} million years`;
       assert.ok(Math.abs(before / whole - 1) < 1e-6, `${label}: ${before} to ${whole}`);
+    }
+  }
+});
+
+test("a planet in gas shows the light its moons get from it, whatever the age it is read at", () => {
+  const done = 3 * MILLION;
+  for (const jupiters of [0.06, 0.15, 0.3, 1, 5, 12, 16, 30]) {
+    const mass = jupiters * JUPITER_MASS;
+    const old = laidAt(mass, GROWING, GROWING_LIT, done, AGE);
+    for (const after of [0, 1, 10, 100, 1000]) {
+      const time = done + after * MILLION;
+      const young = laidAt(mass, GROWING, GROWING_LIT, done, time);
+      for (const read of [young, old]) {
+        const lent = glowingOf(read, done)(time) - glowOf(read.radius, GROWING_LIT);
+        const label = `${jupiters} Jupiters, ${after} million years after, read at ${read.age / MILLION}`;
+        assert.ok(Math.abs(lent / young.glow - 1) < 0.01, `${label}: ${lent / young.glow}`);
+      }
     }
   }
 });

@@ -25,6 +25,7 @@ import {
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
 import type { Shine } from "./record.ts";
+import { widthsAlong } from "./spans.ts";
 import type { Physics, Ultraviolet } from "./types.ts";
 import { fallFarOf, farShareOf, lymanOf } from "./winds.ts";
 
@@ -46,6 +47,37 @@ const DWARF_YOUNG = { swift: 0.55, middle: 1, slow: 2.36, deviate: 0.6745 };
 const DWARF_OLD = { swift: 0.1, middle: 0.125, slow: 0.194, deviate: 0.6745 };
 const DWARF_SEEN = 1e6 * YEAR;
 const DWARF_TURNING = 0.205;
+
+const DWARFS_KEPT = 64;
+let dwarfWidths: Map<number, ReturnType<typeof widthsAlong>> | null = null;
+
+function dwarfWidthsOf(mass: number): (inner: number) => number {
+  dwarfWidths ??= new Map();
+  const known = dwarfWidths.get(mass);
+  if (known !== undefined) {
+    return known;
+  }
+  const widths = widthsAlong((inner) => radiusOf(mass, GAS_ALONE, inner));
+  if (dwarfWidths.size >= DWARFS_KEPT) {
+    dwarfWidths.clear();
+  }
+  dwarfWidths.set(mass, widths);
+  return widths;
+}
+
+function dwarfThen(
+  { physics, vigor }: Star,
+  time: number,
+): Record<"glow" | "heat" | "radius", number> {
+  const { mass, age, heat } = physics;
+  const inner = innerHeat(mass, time, vigor);
+  const radius = Math.max(dwarfWidthsOf(mass)(inner), youngRadius(mass, time));
+  return {
+    glow: glowOf(radius, inner),
+    heat: (heat * inner) / innerHeat(mass, age, vigor),
+    radius,
+  };
+}
 
 function dwarfRadius(mass: number, age: number, vigor: number): number {
   const sized = radiusOf(mass, GAS_ALONE, innerHeat(mass, age, vigor));
@@ -128,10 +160,7 @@ export function shineOf(
         if (litOf(star, time)?.mass === 0) {
           continue;
         }
-        const then = innerHeat(born, time, star.vigor);
-        const now = innerHeat(born, star.physics.age, star.vigor);
-        const glow = glowOf(Math.max(star.physics.radius, youngRadius(born, time)), then);
-        const heat = (star.physics.heat * then) / now;
+        const { glow, heat } = dwarfThen(star, time);
         sum.glow += glow;
         sum.mass += born;
         sum.heat = Math.max(sum.heat, heat);
@@ -187,8 +216,7 @@ export function glowsOf(
         if (litOf(star, time)?.mass === 0) {
           continue;
         }
-        const then = innerHeat(born, time, star.vigor);
-        glow += glowOf(Math.max(star.physics.radius, youngRadius(born, time)), then);
+        glow += dwarfThen(star, time).glow;
         continue;
       }
       glow += (litOf(star, time) ?? lifeIn(born, metals, time)).glow;
@@ -259,12 +287,9 @@ export function windingOf(
         if (litOf(star, time)?.mass === 0) {
           continue;
         }
-        const then = innerHeat(born, time, star.vigor);
-        const now = innerHeat(born, star.physics.age, star.vigor);
-        const radius = Math.max(star.physics.radius, youngRadius(born, time));
-        const glow = glowOf(radius, then);
+        const { glow, heat, radius } = dwarfThen(star, time);
         const { xray } = shiningGlare(born, time, glow, star.luck, null, 0, undefined, true);
-        add(born, radius, blownBy(xray, glow, radius, (star.physics.heat * then) / now));
+        add(born, radius, blownBy(xray, glow, radius, heat));
         continue;
       }
       const own = lifeIn(born, metals, time);

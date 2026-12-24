@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import type { Axis } from "../src/cooled.ts";
 import { EARTH_MASS, formedLight, YEAR } from "../src/physics.ts";
+import type { Axis } from "../src/spans.ts";
 import { cooledOf, ladderOf } from "./cooling.ts";
 
 const FINE = 1e-3;

@@ -1,7 +1,7 @@
 import { GAS_COOLINGS } from "./coolings.ts";
 import { EARTH_MASS, innerHeat, JUPITER_MASS, moodOf, RAINY_MASS, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
-import { smooth } from "./spans.ts";
+import { smooth, weighed } from "./spans.ts";
 
 export interface Cooling {
   mass: number;
@@ -17,31 +17,7 @@ export interface Clock {
   since: number;
 }
 
-export interface Axis {
-  from: number;
-  step: number;
-  count: number;
-}
-
 const MOODY = 3e6 * YEAR;
-
-function weighed({ from, step, count }: Axis, value: number): [at: number, weight: number][] {
-  const place = Math.max(0, Math.min(count - 1, (value - from) / step));
-  const low = Math.min(count - 2, Math.floor(place));
-  const part = place - low;
-  const passed = part * part * (3 - 2 * part);
-  const weights = [0, 1 - passed, passed, 0];
-  const lean = (at: number, by: number) => {
-    const [before, after] = [Math.max(0, at - 1), Math.min(count - 1, at + 1)];
-    weights[after - low + 1] += by / (after - before);
-    weights[before - low + 1] -= by / (after - before);
-  };
-  lean(low, part * (1 - part) * (1 - part));
-  lean(low + 1, -part * part * (1 - part));
-  return weights.flatMap((weight, index) =>
-    weight === 0 ? [] : [[low - 1 + index, weight] as [number, number]],
-  );
-}
 
 export function trackHeat(
   { mass, gas, ice }: Pick<Cooling, "mass" | "gas" | "ice">,
@@ -72,10 +48,14 @@ export function trackHeat(
   return Real.exp(sum * fine);
 }
 
+export function giantShare(mass: number): number {
+  const [light, heavy] = RAINY_MASS.map(Real.log10);
+  return smooth(light, heavy, Real.log10(mass / JUPITER_MASS));
+}
+
 export function ownHeat(body: Cooling, lit: number, { aged, since }: Clock): number {
   const { mass, vigor } = body;
-  const [light, heavy] = RAINY_MASS.map(Real.log10);
-  const share = smooth(light, heavy, Real.log10(mass / JUPITER_MASS));
+  const share = giantShare(mass);
   const law = share > 0 ? innerHeat(mass, aged, vigor) : 0;
   if (share === 1) {
     return law;

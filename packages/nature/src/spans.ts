@@ -70,3 +70,51 @@ export function firstOf(
   }
   return reached;
 }
+
+export interface Axis {
+  from: number;
+  step: number;
+  count: number;
+}
+
+const WIDTH_HEATS: Axis = { from: Real.log(20), step: 0.1, count: 66 };
+const WIDTH_STEEP = 1.25;
+
+export function weighed(
+  { from, step, count }: Axis,
+  value: number,
+): [at: number, weight: number][] {
+  const place = Math.max(0, Math.min(count - 1, (value - from) / step));
+  const low = Math.min(count - 2, Math.floor(place));
+  const part = place - low;
+  const passed = part * part * (3 - 2 * part);
+  const weights = [0, 1 - passed, passed, 0];
+  const lean = (at: number, by: number) => {
+    const [before, after] = [Math.max(0, at - 1), Math.min(count - 1, at + 1)];
+    weights[after - low + 1] += by / (after - before);
+    weights[before - low + 1] -= by / (after - before);
+  };
+  lean(low, part * (1 - part) * (1 - part));
+  lean(low + 1, -part * part * (1 - part));
+  return weights.flatMap((weight, index) =>
+    weight === 0 ? [] : [[low - 1 + index, weight] as [number, number]],
+  );
+}
+
+export function widthsAlong(widthAt: (inner: number) => number): (inner: number) => number {
+  const known = new Map<number, number>();
+  const nodeAt = (at: number): number => {
+    const found = known.get(at) ?? widthAt(Real.exp(WIDTH_HEATS.from + at * WIDTH_HEATS.step));
+    known.set(at, found);
+    return found;
+  };
+  return (inner) => {
+    const near = weighed(WIDTH_HEATS, Real.log(inner)).map(
+      ([at, weight]) => [nodeAt(at), weight] as const,
+    );
+    const widths = near.map(([width]) => width);
+    return Math.max(...widths) > WIDTH_STEEP * Math.min(...widths)
+      ? widthAt(inner)
+      : near.reduce((sum, [width, weight]) => sum + weight * width, 0);
+  };
+}

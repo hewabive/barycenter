@@ -1,7 +1,7 @@
 # How gas cools
 
-Code: `packages/nature/src/quiet.ts` (`quietOf`, `litOf`, `opacityOf`), `opacities.ts` (`GAS_OPACITIES`), `adiabats.ts` (`HYDROGEN_ADIABATS`), `interior.ts` (`gaseous`, `settled`), `cooled.ts` (`ownHeat`, `trackHeat`), `coolings.ts` (`GAS_COOLINGS`), and `packages/nature/bin/cooling.ts`, the full track.
-Tests: `packages/nature/test/interior.test.ts`, `cooling.test.ts`.
+Code: `packages/nature/src/quiet.ts` (`quietOf`, `litOf`, `opacityOf`), `opacities.ts` (`GAS_OPACITIES`), `adiabats.ts` (`HYDROGEN_ADIABATS`), `interior.ts` (`gaseous`, `settled`), `cooled.ts` (`ownHeat`, `trackHeat`), `spans.ts` (`widthsAlong`), `coolings.ts` (`GAS_COOLINGS`), `lots.ts` (`coolingOf`, `givingOf`), and `packages/nature/bin/cooling.ts`, the full track.
+Tests: `packages/nature/test/interior.test.ts`, `cooling.test.ts`, `moons.test.ts`.
 
 ## The still layer
 
@@ -16,6 +16,15 @@ Tests: `packages/nature/test/interior.test.ts`, `cooling.test.ts`.
 - At the own heat and pull of the profiles of Marley and others (2021), without a star, the gas is at one bar 2 to 10 percent cooler than theirs from 200 to 500 K, within 11 from 600 to 1200 K and 7 to 16 cooler at 1600 and 2000 K (computed here). No number is set on them.
 - At the heats and pulls measured, Jupiter, Saturn, Uranus and Neptune have 158, 130, 82 and 80 K at one bar (computed here), where Parmentier and others (2015) find 163, 131, 85 and 77 with the same ratios. Their adiabat gives the layer's Jupiter 157 K, so the rest is likely the mean opacity: the table of 2014 here, a fit to older ones there. That is inferred, not tried.
 - Against the giants themselves the layer is too cold: Jupiter as the model lays it has 156 K at one bar where 165 ± 5 K is measured, and Saturn 127 where 134 ± 4 is (Lindal 1992). The likely source is the metals of the Sun in the opacity: the air of Jupiter holds 2.4 times as many and that of Saturn 9 ([gas-bodies](gas-bodies.md)), and gas richer in them lets less heat through. That is inferred, not tried. No opacity is set on Jupiter to close it: that would warm every body in gas, and Uranus and Neptune, richer still, stand too warm as it is.
+
+## One light
+
+- From 0.3 to 11.4 Jupiters the law of [gas-bodies](gas-bodies.md) sets the light of a body: its heat over the width the body has at 4.5 billion years. The heat of the body is the one at which, as wide as it then is, it gives off that light (derived here). So a Jupiter whole at 3 million years is 850 K and 1.55 of its radii wide on that day, and 590, 405 and 316 K at an age of 10, 40 and 100 million years, where Marley and others (2021) have 518, 374 and 310 (computed here).
+- From 20 Jupiters up, where deuterium sets the light, the law sets the heat, and the light is that heat over the width the body has then. From 11.4 to 20 the one way passes into the other as the clock does. Below 0.3 the law passes into the track, which sets heat and width together.
+- The light a body shows is the light its moons get from it, and a brown dwarf's the one its planets get, whatever age they are read at. A moon that kept its ice in the past would else be bare while its giant is young and whole again later.
+- Whole at 3 million years, bodies of 0.5 to 15.7 Jupiters from 4 million to 1.2 billion years old shine within 0.12 of a power of ten of Marley and others (2021) at half of 126 ages and within 0.27 at nine in ten. The farthest is 0.66 fainter, at 15.7 Jupiters and 30 million years, while it burns its deuterium (computed here).
+- The light a planet begins with is one line through a wide cloud. Built on cores, planets of one mass begin 5 to 20 times apart by how each was built, above all by the mass of its core, and over a hundred times apart by how the gas is taken to land (Mordasini and others 2017). The tracks of Baraffe and others (2003) and Marley and others (2021) begin hot, with a planet already whole and never built: at 10.5 Jupiters and a million years the first are 7 times brighter than the line, as only the brightest of those built with hot gas are.
+- The light over the past is read from widths along the heat, a tenth of its natural logarithm apart (`WIDTH_HEATS`; chosen for play), within 0.13 percent at nine of ten heats from 30 to 2618 K (computed here). Where the widths about a heat part by over a quarter (`WIDTH_STEEP`; chosen for play) the body is laid at it.
 
 ## The track of a planet
 
