@@ -1066,20 +1066,29 @@ test("the rock of a steam world that keeps no past is as hot as where its climat
 });
 
 const SETTLING_FROM = 5.6e-5;
-const SEA_AT_REST = { dioxide: 2.8e-5, carbon: 5.6e-5 };
-const SPARED_MOST = 0.1;
-const SHUT_FILLS = 5e-5 * GIGAYEAR;
+const POOR_MOST = 0.1;
 
-const carbonAtRest = (dioxide: number) =>
-  SEA_AT_REST.carbon * Math.min(1, dioxide / SEA_AT_REST.dioxide);
+function carbonInSeas(read: () => Physics) {
+  const seas = new Map<number, number>();
+  const audit = ({ time, under }: Hoard) => {
+    seas.set(trim(time), Math.max(under, seas.get(trim(time)) ?? 0));
+  };
+  audits.push(audit);
+  try {
+    return { physics: read(), seas };
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+}
 
-function oneSeaRead(label: string, { mass, radius, vent }: Physics) {
-  const met = { frozen: 0, liquid: 0, closing: 0, airless: 0 };
+function oneSeaRead(label: string, read: () => Physics) {
+  const {
+    physics: { mass, radius, vent },
+    seas,
+  } = carbonInSeas(read);
+  const met = { frozen: 0, liquid: 0, closing: 0, airless: 0, rich: 0, poor: 0 };
   const face = 4 * Math.PI * radius ** 2;
   const past = vent?.past ?? [];
-  let spared = 0;
-  let taking = true;
-  let touched = 0;
   for (const [at, step] of past.entries()) {
     if (!(step.flooded > 0)) {
       continue;
@@ -1097,21 +1106,17 @@ function oneSeaRead(label: string, { mass, radius, vent }: Physics) {
       assert.ok(liquid && past[at - 1]?.laid !== true && past[at + 1]?.through === true, told);
     }
     assert.ok(altering || !altered, `${told}: ${step.altered}`);
-    const shut = step.open === 0 && past[at - 1]?.laid === true && past[at - 1].open === 0;
-    touched = shut ? touched : step.since;
-    if (altering && !altered) {
-      assert.ok(
-        shut ? !taking && step.since - touched < SHUT_FILLS : carbonAtRest(dioxide) < SETTLING_FROM,
-        `${told}: ${dioxide} Pa${shut ? ` over a shut sea, ${past[at - 1].altered} before` : ""}`,
-      );
-      spared += 1;
+    if (altering && at < past.length - 1) {
+      const carbon = (seas.get(step.since) ?? Number.NaN) / step.water;
+      assert.equal(altered, carbon > SETTLING_FROM, `${told}: ${carbon} mol/kg, ${step.altered}`);
+      met[altered ? "rich" : "poor"] += 1;
     }
-    taking = altered;
     met.airless += altered && step.open === 0 && dioxide === 0 ? 1 : 0;
     const bound = (past[at + 1]?.held ?? step.held) - step.held;
     assert.ok((liquid && !closing) || bound <= 0, `${told}: ${bound} kg bound`);
   }
-  assert.ok(spared <= SPARED_MOST * past.length, `${label}: ${spared} steps spared`);
+  assert.ok(met.rich > 0, label);
+  assert.ok(met.poor <= POOR_MOST * past.length, `${label}: ${met.poor} steps poor`);
   return met;
 }
 
@@ -1129,15 +1134,15 @@ test("plates, the crust that binds water and the carbon read one state of the se
     const label = `${water} of water under ${light} of the Earth's light`;
     await t.test(label, () => {
       const shallow = { suns: 1, age: 4.5 * GIGAYEAR, earths: 0.3, water, light };
-      const { frozen, liquid, closing } = oneSeaRead(label, probeOf(shallow));
+      const { frozen, liquid, closing } = oneSeaRead(label, () => probeOf(shallow));
       assert.ok(frozen > 0 && liquid > 0 && closing > 0, `${frozen} ${liquid} ${closing}`);
     });
   }
   for (const light of HELD_LIGHTS) {
     const label = `a held world under ${light} of the Earth's light`;
     await t.test(label, () => {
-      const met = oneSeaRead(label, probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
-      assert.ok(met.liquid > 0 && met.airless > 10, JSON.stringify(met));
+      const met = oneSeaRead(label, () => probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
+      assert.ok(met.liquid > 0 && met.airless > 10 && met.poor > 0, JSON.stringify(met));
     });
   }
 });
