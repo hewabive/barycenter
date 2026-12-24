@@ -1239,6 +1239,34 @@ test("a hot young sea that could stand open or frozen on the carbon it has left 
   }
 });
 
+test("a sea near the edge of freezing that can stand open on the runoff it gives stays open from 1 to 3.5 billion years at three orbits and detail 1, 2 and 4", () => {
+  for (const orbit of [0.594, 0.598, 0.602]) {
+    for (const detail of [1, 2, 4]) {
+      const { vent } = probeOf({
+        suns: 0.7,
+        age: 3.5 * GIGAYEAR,
+        orbit,
+        stretch: 0.14,
+        turn: 42600,
+        earths: 0.65,
+        kept: 0.00096,
+        iron: 0.2975,
+        carbon: 1.98,
+        nitrogen: 0.834,
+        redox: 3.86,
+        sulfur: 0.0765,
+        vigor: 0.657,
+        detail,
+      });
+      const late = (vent?.past ?? []).filter(({ since }) => since > GIGAYEAR);
+      assert.ok(late.length > 0, `no past at ${orbit} AU, detail ${detail}`);
+      const shut = late.find(({ open }) => !((open ?? 0) > 0));
+      const told = `frozen over at ${(shut?.since ?? 0) / GIGAYEAR} billion years, ${orbit} AU, detail ${detail}`;
+      assert.ok(shut === undefined, told);
+    }
+  }
+});
+
 test("a planet whose rim of ice finds no balance keeps its rim, one heat within 2 K and its nitrogen within a factor of 2 over five close waters at detail 1 and 2", () => {
   const nitrogens: number[] = [];
   const heats = [1, 2].flatMap((detail) =>

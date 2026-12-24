@@ -25,6 +25,7 @@ import {
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
+import { type Misses, missesOf } from "../src/solve.ts";
 import type { Gas, Physics, Surface } from "../src/types.ts";
 import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
@@ -344,22 +345,26 @@ test("a body keeps the branch its past held and leaves it only where that branch
 
 const MARS_EARTHS = 0.107;
 const coldWorlds = new Map<string, Physics>();
+const coldMisses = new Map<string, Misses>();
 
 const coldWorldAt = (detail: number, light = 0.431, share = 1): Physics => {
   const kept = coldWorlds.get(`${detail} ${light} ${share}`);
   if (kept !== undefined) {
     return kept;
   }
-  const made = probeOf({
-    light,
-    earths: MARS_EARTHS,
-    suns: 1,
-    age: 4.567 * GIGAYEAR,
-    vigor: 0.7,
-    detail,
-    water: (share * 0.3 * OCEAN) / (MARS_EARTHS * EARTH_MASS),
-  });
+  const { made, misses } = missesOf(() =>
+    probeOf({
+      light,
+      earths: MARS_EARTHS,
+      suns: 1,
+      age: 4.567 * GIGAYEAR,
+      vigor: 0.7,
+      detail,
+      water: (share * 0.3 * OCEAN) / (MARS_EARTHS * EARTH_MASS),
+    }),
+  );
   coldWorlds.set(`${detail} ${light} ${share}`, made);
+  coldMisses.set(`${detail} ${light} ${share}`, misses);
   return made;
 };
 
@@ -548,6 +553,15 @@ test("each of five cold worlds of Mars's mass and 0.3 oceans, 1 percent more or 
         Math.max(world.air / air, air / world.air) <= 1.2,
     ),
     `${coarse.map((world) => `${world.heat} K ${world.air} Pa`).join(", ")}, where the middle at 2 is ${heat} K and ${air} Pa`,
+  );
+});
+
+test("no value that is not a number is read as cold worlds of Mars's mass and 0.3 oceans, 1 percent more or less, are laid at detail 1, 2 and 4", () => {
+  [1, 2, 4].forEach(nearWorldsAt);
+  const read = [...coldMisses].filter(([, misses]) => misses.has("number"));
+  assert.deepEqual(
+    read.map(([world]) => world),
+    [],
   );
 });
 

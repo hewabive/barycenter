@@ -380,6 +380,11 @@ const OPEN_HELD = 8;
 const WARM_HELD = 32;
 const ROUNDS_MOST = 12;
 const SLIDE_MOST = 40;
+const EDGE_ROUNDS = 24;
+const SETTLE_ROUNDS = 8;
+const EDGE_CLOSES = 0.005;
+const EDGE_STRIDE = 0.02;
+const EDGE_WIDENS = 4;
 const WIDTH_READS = 1;
 const WASH_AGREE = 1e-3;
 const UNPLATED: Ground = { plates: false, piped: 0 };
@@ -1887,6 +1892,15 @@ export function shaped(
       unmet: [...unmet],
     };
   };
+  interface Used {
+    wash: Wash | null;
+    cold: number | undefined;
+    over: Over | null;
+  }
+  interface Template extends Used {
+    wet: number | null | undefined;
+  }
+  let edge: { near: Template; read: number } | null = null;
   const zonedFor = (
     trap: Trap,
     at: Pick<Then, "time" | "mass" | "radius" | "light" | "boil"> & { part: number },
@@ -1975,11 +1989,6 @@ export function shaped(
       return { zoned, given, carbon, fled: leaving, wash: washOf(zoned) };
     };
     type Round = ReturnType<typeof roundOf>;
-    interface Used {
-      wash: Wash | null;
-      cold: number | undefined;
-      over: Over | null;
-    }
     type Drawing = Pick<Used, "wash" | "cold">;
     const frost = trap.frost;
     const from = thawedOf(frost);
@@ -2131,6 +2140,135 @@ export function shaped(
         !partedAt(heat, madeOf(one.round), madeOf(other.round))
       );
     };
+    const amountOf = (wash: Wash | null, land: number[]) =>
+      washedOf({ ...(wash ?? UNWASHED), land }, last?.heat ?? 0);
+    const drawnOn = (land: number[], { round, used }: Rounds): Echo => ({
+      read: amountOf(used.wash, land),
+      gave: amountOf(round.wash, land),
+    });
+    const templateOf = ({ round }: Rounds): Template => ({
+      wash: round.wash,
+      cold: round.zoned.cold,
+      wet: round.zoned.wet,
+      over: { climate: round.zoned.climate, stands: round.carbon?.hoard.stands ?? 0 },
+    });
+    const laidOn = (amount: number, land: number[], from: Template, count: number): Rounds => {
+      const { value } = fixedPoint<{ from: Template; now: Rounds | null }>(
+        { from, now: null },
+        ({ from: { wash, cold, wet, over }, now }) => {
+          const drawing = wash ?? UNWASHED;
+          const share = amount / amountOf(drawing, land);
+          const used = {
+            wash: { ...drawing, bare: drawing.bare.map((bare) => share * bare) },
+            cold,
+            over,
+          };
+          const round = roundOf(frost, used.wash, cold, wet, over);
+          const turn = (now?.count ?? count) + 1;
+          const laid = { round, used, count: turn, out: false, prior: null, sought: null };
+          const next = templateOf(laid);
+          return { from: amountOf(next.wash, land) > 0 ? next : { ...next, wash }, now: laid };
+        },
+        ({ now }) => now !== null && (!openOf(now) || !warmed(now.round, now.used, null)),
+        SETTLE_ROUNDS,
+        null,
+      );
+      return value.now as Rounds;
+    };
+    interface Balancing {
+      now: Rounds;
+      open: Rounds;
+      over: Rounds | null;
+      near: Template;
+      stride: number;
+      steep: number | null;
+    }
+    const crossed = (seen: Rounds[]): Balancing | null => {
+      const [froze, now] = seen.slice(-2);
+      if (last?.sea !== true || now === undefined || !openOf(now) || openOf(froze)) {
+        return null;
+      }
+      const { land } = now.round.wash;
+      const past = { ...used, wet: trap.wet };
+      const gives = (one: Template | undefined) => amountOf(one?.wash ?? null, land) > 0;
+      const near = [edge?.near, past].find(gives) ?? templateOf(now);
+      const [shut, opened] = [drawnOn(land, froze), drawnOn(land, now)];
+      return shut.read > opened.read && opened.gave > opened.read
+        ? { now, open: now, over: froze, near, stride: EDGE_STRIDE, steep: null }
+        : null;
+    };
+    const balancedFrom = (from: Balancing): Rounds => {
+      const { land } = from.open.round.wash;
+      const drawnBy = (one: Rounds) => drawnOn(land, one);
+      const missOf = (one: Rounds) => Math.abs(drawnBy(one).gave / drawnBy(one).read - 1);
+      const touching = (low: Rounds, high: Rounds) =>
+        drawnBy(low).read >= (1 - EDGE_CLOSES * (1 + 1e-6)) * drawnBy(high).read;
+      const stands = ({ now }: Balancing) =>
+        openOf(now) &&
+        missOf(now) <= EDGE_CLOSES &&
+        !warmed(now.round, now.used, null) &&
+        Math.abs((now.round.zoned.cold ?? 0) / (now.used.cold ?? 0) - 1) <= EDGE_CLOSES;
+      const amountIn = ({ open, over, stride, steep }: Balancing) => {
+        const { read, gave } = drawnBy(open);
+        if (over === null) {
+          return read * (1 + stride);
+        }
+        const most = drawnBy(over).read;
+        if (touching(open, over)) {
+          return most;
+        }
+        const middle = (read + most) / 2;
+        const aimed = steep === null ? most * (1 - stride) : read + (gave - read) / (1 + steep);
+        return aimed > read && aimed < (1 - EDGE_CLOSES / 2) * most ? aimed : middle;
+      };
+      const { value } = fixedPoint<Balancing>(
+        from,
+        (sides) => {
+          const { open, over, steep } = sides;
+          const first = sides.now === from.now && edge !== null ? edge.read : amountIn(sides);
+          const now = laidOn(first, land, sides.near, sides.now.count);
+          const stride = sides.now === from.now ? sides.stride : EDGE_WIDENS * sides.stride;
+          if (!openOf(now)) {
+            return { ...sides, now, over: now, stride };
+          }
+          const [before, after] = [drawnBy(open), drawnBy(now)];
+          const next = {
+            now,
+            near: after.gave > 0 ? templateOf(now) : sides.near,
+            stride,
+            steep:
+              open === from.open || after.read === before.read
+                ? steep
+                : Math.max(0, (before.gave - after.gave) / (after.read - before.read)),
+          };
+          if (after.read > after.gave) {
+            return { ...next, open, over: now };
+          }
+          const [above] = [over, from.over].filter(
+            (one) => one !== null && drawnBy(one).read > after.read * (1 + 1e-9),
+          );
+          return { ...next, open: now, over: above ?? null };
+        },
+        (sides) => {
+          const { now, open, over } = sides;
+          return (
+            stands(sides) ||
+            (over !== null && touching(open, over) && (openOf(over) || now === over))
+          );
+        },
+        EDGE_ROUNDS,
+        "rounds",
+      );
+      const { now, open, over } = value;
+      const taken =
+        stands(value) || over === null
+          ? now
+          : openOf(over) && missOf(open) < missOf(over)
+            ? open
+            : over;
+      edge = { near: value.near, read: drawnBy(taken).read };
+      return taken;
+    };
     const roundsFrom = (from: Rounds, out: (round: Round) => boolean): Rounds => {
       const seen = [from];
       const ringed = (now: Rounds) => (met(now) ? ringOf(seen, alike) : null);
@@ -2167,10 +2305,19 @@ export function shaped(
           seen.push(rounds);
           return rounds;
         },
-        (now) => settles(now) || now.count >= ROUNDS_MOST || ringed(now) !== null,
+        (now) =>
+          settles(now) ||
+          crossed(seen) !== null ||
+          now.count >= ROUNDS_MOST ||
+          ringed(now) !== null,
         SLIDE_MOST,
         null,
       );
+      const sides = settles(ended) ? null : crossed(seen);
+      if (sides !== null) {
+        const balanced = balancedFrom(sides);
+        return { ...balanced, out: out(balanced.round) && met(balanced) };
+      }
       const seatedOf = (one: Rounds) =>
         !openOf(one) || seated(one)
           ? one
@@ -2524,6 +2671,7 @@ export function shaped(
     };
   };
   const stepOf = (node: Then, drive: Drive) => {
+    edge = null;
     const at = atOf(node);
     const read = readOn(at, drive);
     const released = releasedAt(books.trap, node.time);
