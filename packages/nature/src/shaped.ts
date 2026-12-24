@@ -2941,6 +2941,7 @@ export function shaped(
   let cutLast: number | null = null;
   let cutOpen: number | null = null;
   const cutTimes = new Set<number>();
+  const placed = new Set<number>();
   let closingStep: { from: number; by: number } | null = null;
   let floored: { end: number; floor: number } | null = null;
   const regimeOf = ({ node, at, read }: Pick<Taken, "node" | "at" | "read">): number => {
@@ -3092,7 +3093,7 @@ export function shaped(
           continue;
         }
       }
-      if (time !== located && start !== undefined && regimeNow !== null) {
+      if (!placed.has(time) && time !== located && start !== undefined && regimeNow !== null) {
         if (regimeOf(tried) !== regimeNow) {
           const end = Math.min(
             walk.endOf(time),
@@ -3107,6 +3108,7 @@ export function shaped(
             located = events[events.length - 1];
             for (const event of events) {
               cutTimes.add(event);
+              placed.add(event);
             }
             walk.times.splice(walk.nodes.length, 0, ...events);
             continue;

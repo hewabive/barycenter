@@ -20,7 +20,7 @@ import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
 import { GASES, type Impacts, type Physics, type Surface } from "../src/types.ts";
-import { nodesTo } from "../src/water.ts";
+import { eventFloor, nodesTo } from "../src/water.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
@@ -1187,6 +1187,24 @@ test("what a rock gives at a falling pace is read within a step a third as far o
   }
 });
 
+test("a step in which a given young sea freezes over is cut at a sixteenth of it and not again within the cut", () => {
+  const { vent } = probeOf({
+    suns: 1,
+    light: 0.55,
+    earths: 0.7,
+    water: 0.02,
+    age: 2 * GIGAYEAR,
+  });
+  const past = vent?.past ?? [];
+  const at = past.findIndex(({ sea }, step) => !sea && past[step - 1]?.sea);
+  assert.ok(at > 1 && at + 1 < past.length, `${at} of ${past.length}`);
+  const times = past.slice(at - 2, at + 2).map(({ since }) => since);
+  const least = eventFloor(times[3] - times[0], 1);
+  for (const [step, time] of times.slice(1).entries()) {
+    assert.ok(time - times[step] > 0.999 * least, `${times.map((one) => one / GIGAYEAR)}`);
+  }
+});
+
 const TURNED_BACK = 3;
 
 const CUT_WALKS: Probe[] = [
@@ -1199,6 +1217,7 @@ const CUT_WALKS: Probe[] = [
     age: 0.1 * GIGAYEAR,
   })),
   { suns: 1, light: 0.431, earths: 0.107, water: 0.3, vigor: 0.7, age: 4.567 * GIGAYEAR },
+  { suns: 0.4, light: 0.6, earths: 0.9, water: 0.003, age: GIGAYEAR, detail: 4 },
 ];
 
 test("rock melts in every step of a walk, however short a cut leaves it, that lies between two in which it melts", () => {
