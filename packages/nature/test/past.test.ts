@@ -15,6 +15,7 @@ import {
   starborn,
 } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
+import { droveBetween } from "../src/shaped.ts";
 import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
@@ -1137,6 +1138,52 @@ test("plates, the crust that binds water and the carbon read one state of the se
       const met = oneSeaRead(label, probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
       assert.ok(met.liquid > 0 && met.airless > 10, JSON.stringify(met));
     });
+  }
+});
+
+test("what a rock gives at a falling pace is read within a step a third as far off as by even shares, evenly in the first step, and never runs past the ends of a step whose pace jumps", () => {
+  const givenAt = (time: number, all: number) => ({
+    time,
+    degassed: all,
+    held: all,
+    flows: {
+      swept: all,
+      renewed: all,
+      buried: all,
+      sunk: all,
+      melted: all,
+      drawn: all,
+      vented: all,
+      crust: all,
+      metamorphosed: all,
+      serpentinized: all,
+    },
+  });
+  const falling = (time: number) => givenAt(time, 1 - Math.exp(-time));
+  for (const width of [0.1, 0.2, 0.4]) {
+    const [older, from, to] = [falling(1 - width), falling(1), falling(1 + width)];
+    for (const share of [0.25, 0.5, 0.75]) {
+      const time = 1 + share * width;
+      const right = falling(time).held;
+      const even = from.held + share * (to.held - from.held);
+      const { degassed, held, flows } = droveBetween(older, from, to, time);
+      assert.ok(
+        Math.abs(held - right) < Math.abs(even - right) / 3,
+        `${width} ${share}: ${held} and ${even} where it gives ${right}`,
+      );
+      assert.equal(degassed, held);
+      assert.equal(flows.melted, held);
+      assert.ok(Math.abs(droveBetween(null, from, to, time).held - even) < 1e-12);
+    }
+  }
+  for (const before of [-100, 0, 100]) {
+    const ends = [givenAt(0, -before), givenAt(1, 0), givenAt(2, 1)] as const;
+    const read = [1, 1.2, 1.4, 1.6, 1.8, 2].map((time) => droveBetween(...ends, time).held);
+    assert.deepEqual([read[0], read[5]], [0, 1]);
+    assert.ok(
+      read.every((held, at) => at === 0 || held > read[at - 1]),
+      `${before}: ${read}`,
+    );
   }
 });
 

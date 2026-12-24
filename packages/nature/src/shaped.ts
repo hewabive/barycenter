@@ -301,19 +301,37 @@ interface Drove {
   flows: Flows;
 }
 
-function flowsBetween(from: Flows, to: Flows, share: number): Flows {
-  const between = (start: number, end: number) => start + share * (end - start);
+export function droveBetween(older: Drove | null, from: Drove, to: Drove, time: number): Drove {
+  const span = to.time - from.time;
+  const past = time - from.time;
+  const at = (of: (one: Drove) => number) => {
+    const start = of(from);
+    const rate = (of(to) - start) / span;
+    const straight = start + rate * past;
+    if (older === null || !(from.time > older.time)) {
+      return straight;
+    }
+    const before = (start - of(older)) / (from.time - older.time);
+    const bend = (rate - before) / (to.time - older.time);
+    const most = Math.abs(rate) / span;
+    return straight + Math.max(-most, Math.min(most, bend)) * past * (past - span);
+  };
   return {
-    swept: between(from.swept, to.swept),
-    renewed: between(from.renewed, to.renewed),
-    buried: between(from.buried, to.buried),
-    sunk: between(from.sunk, to.sunk),
-    melted: between(from.melted, to.melted),
-    drawn: between(from.drawn, to.drawn),
-    vented: between(from.vented, to.vented),
-    crust: between(from.crust, to.crust),
-    metamorphosed: between(from.metamorphosed, to.metamorphosed),
-    serpentinized: between(from.serpentinized, to.serpentinized),
+    time,
+    degassed: at(({ degassed }) => degassed),
+    held: at(({ held }) => held),
+    flows: {
+      swept: at(({ flows }) => flows.swept),
+      renewed: at(({ flows }) => flows.renewed),
+      buried: at(({ flows }) => flows.buried),
+      sunk: at(({ flows }) => flows.sunk),
+      melted: at(({ flows }) => flows.melted),
+      drawn: at(({ flows }) => flows.drawn),
+      vented: at(({ flows }) => flows.vented),
+      crust: at(({ flows }) => flows.crust),
+      metamorphosed: at(({ flows }) => flows.metamorphosed),
+      serpentinized: at(({ flows }) => flows.serpentinized),
+    },
   };
 }
 
@@ -2917,6 +2935,7 @@ export function shaped(
     walk.to(time, held, beneath);
   };
   let drove: Drove | null = null;
+  let droveBefore: Drove | null = null;
   let regimeNow: number | null = null;
   let cutBehind: number | null = null;
   let cutLast: number | null = null;
@@ -2952,13 +2971,13 @@ export function shaped(
     if (drove === null || !(time < aimed) || !(aimed > drove.time)) {
       return plated;
     }
-    const share = Math.max(0, (time - drove.time) / (aimed - drove.time));
-    return {
-      ...plated,
-      degassed: drove.degassed + share * (now.degassed - drove.degassed),
-      held: drove.held + share * (now.held - drove.held),
-      flows: flowsBetween(drove.flows, now.flows, share),
-    };
+    const { degassed, held, flows } = droveBetween(
+      droveBefore,
+      drove,
+      { time: aimed, degassed: now.degassed, held: now.held, flows: now.flows },
+      Math.max(time, drove.time),
+    );
+    return { ...plated, degassed, held, flows };
   };
   const walkOne = (time: number, drive: Driving): Then => {
     books.degassing = drive.degassed;
@@ -2977,6 +2996,7 @@ export function shaped(
     books.laidHeat = read.zoned.climate.heat;
     books.laidSteam = steamIn(read.zoned.climate);
     walk.ahead();
+    droveBefore = drove;
     drove = { time: node.time, degassed: drive.degassed, held: drive.held, flows: drive.flows };
     regimeNow = regimeOf({ node, at, read });
   };
