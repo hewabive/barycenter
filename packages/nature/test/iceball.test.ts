@@ -855,7 +855,7 @@ test("the late sea of cold worlds of Mars's mass and 0.32 oceans, 1 percent more
 });
 
 test("the late sea of each of five cold worlds of Mars's mass and 0.32 oceans, 1 percent more or less, lies open 10 to 25 million years at detail 1", {
-  todo: "one of the five lies open 25.3 million, 4.8 million of them in one last step before it freezes: issue #608, water-caps.md",
+  todo: "two of the five lie open 28.2 million, 8 million of them in one last step before they freeze: issue #608, water-caps.md",
 }, () => {
   const stays = lateStaysAt(1);
   assert.ok(

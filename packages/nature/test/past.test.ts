@@ -204,7 +204,7 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
   assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);
 });
 
-const ONE_PAST_SEEDS = 28;
+const ONE_PAST_SEEDS = 29;
 const ONE_PAST = 1e-9;
 const CUT_AFTER = 0.37;
 const CUT_APART = 1.001;

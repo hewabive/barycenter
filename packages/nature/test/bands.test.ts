@@ -785,6 +785,39 @@ const eyed = (nitrogen: number, carbon: number, light = 1200, helium = 0) =>
     null,
   );
 
+test("ice on the night of a body without air is found however hot its day, past the 1118.6 K at which the fit of its vapor turns", () => {
+  for (let light = 1e5; light < 1e8; light *= 1.5) {
+    const { made, misses } = missesOf(() =>
+      zonedClimate(
+        {
+          glow: 4 * Math.PI * light * ASTRONOMICAL_UNIT ** 2,
+          distance: ASTRONOMICAL_UNIT,
+          pull: EARTH_GRAVITY,
+          hue: SUN_HEAT,
+          stock: stocked({}),
+          pool: 1e5,
+          frozen: true,
+        },
+        {
+          sky: { lean: 0, stretch: 0, year: 40 * DAY, day: 40 * DAY, facing: true },
+          host: light,
+          lent: 0,
+          fall: 0,
+          mass: EARTH_MASS,
+          radius: EARTH_RADIUS,
+          water: 1e21,
+          salt: 0,
+          bed: rockBedOf(EARTH_MASS, EARTH_RADIUS, false, 0),
+        },
+        null,
+      ),
+    );
+    const label = `${light} W/m²: ${made.bands.ice} of ice, ${[...misses]}`;
+    assert.ok(made.bands.ice > 0.1 && made.bands.ice < 0.5, label);
+    assert.equal(misses.size, 0, label);
+  }
+});
+
 test("water all aloft leaves no film of brine, whatever rounding keeps of it", async (t) => {
   for (const water of [1e15, 3.3e18, 1.4e21, 7.7e23]) {
     for (const ulps of [-4, -1, 0, 1, 4]) {
@@ -1001,9 +1034,7 @@ test("bands that take in more than their curve sends at any heat close by energy
   assert.ok(heats.every(Number.isFinite), `${heats}`);
 });
 
-test("bands that take in more than their curve sends at any heat stand past its peak, their links carrying the rest", {
-  todo: "they stand at the peak, 188.73 K, where bands of equal area close at 212.13 to 212.48 K: issue #527, band-heat.md and bands.md",
-}, () => {
+test("bands that take in more than their curve sends at any heat stand past its peak, their links carrying the rest", () => {
   const { heats, peak } = peakedRead();
   assert.ok(Math.max(...heats) > peak, `${Math.max(...heats)} at a peak of ${peak}`);
 });
@@ -1092,6 +1123,88 @@ test("ice lies bare toward the poles of a frozen body only where no vapor comes,
     const bare = rain.heat.filter((_, band) => Math.abs(MIDDLES[band]) > bands.bare[4]);
     assert.ok(bare.length > 0 && Math.max(...bare) < 123, `${light}: ${bare}`);
     assert.ok(Math.max(...rain.heat) > 130, `${light}: ${Math.max(...rain.heat)}`);
+  }
+});
+
+test("bands whose light hardly rises with their heat stand alike to 0.01 K, whether the whole is given the slope of a gray body or that of their light", () => {
+  const mean = 100;
+  const gray = 4 * RADIATION * mean ** 3;
+  const overBands = (values: number[]) =>
+    values.reduce((sum, value, band) => sum + value * WEIGHTS[band], 0);
+  const lit = Array.from(MIDDLES, (line) => Math.sqrt(1 - line * line));
+  for (const [part, turn, transport] of [
+    [0.3, 15, 0.03],
+    [0.3, 15, 0.1],
+    [0.3, 25, 0.1],
+    [0.1, 25, 0.03],
+    [0.1, 40, 0.003],
+  ]) {
+    const label = `${part} of a gray body's light, flat past ${turn} K, ${transport} W/m²/K`;
+    const most = (part * gray * mean) / 4;
+    let asked = 0;
+    const sent = {
+      light: (heat: number) => (most * heat ** 4) / (heat ** 4 + turn ** 4),
+      slope: (heat: number) => {
+        asked += 1;
+        return (4 * most * heat ** 3 * turn ** 4) / (heat ** 4 + turn ** 4) ** 2;
+      },
+    };
+    const balance = sent.light(mean);
+    const spreadAs = (slope: number) =>
+      spreadBands({
+        forced: lit.map((light) => (light * balance) / overBands(lit)),
+        mean,
+        slope,
+        flow: 0,
+        sent,
+        gases: stocked({ nitrogen: 1 }),
+        air: 1000,
+        transport,
+      });
+    const heats = spreadAs(gray);
+    const rounds = asked / BANDS;
+    spreadAs(sent.slope(mean)).forEach((heat, band) => {
+      assert.ok(Math.abs(heats[band] - heat) < 0.01, `${label}, ${band}: ${heats[band]}, ${heat}`);
+    });
+    assert.ok(Math.abs(overBands(heats.map(sent.light)) / balance - 1) < 1e-6, label);
+    assert.ok(rounds < 100, `${label}: ${rounds} rounds`);
+  }
+});
+
+test("bands of thin air near boiling end their solve, and stand as those of the same body turned upside down", () => {
+  for (const [mean, air, transport, dark] of [
+    [226, 8, 0.005, 0.05],
+    [230, 8, 0.005, 0.05],
+    [242, 44, 0.01, 0.1],
+    [246, 44, 0.01, 0.05],
+  ]) {
+    const balance = RADIATION * mean ** 4;
+    const spreadToward = (pole: number) => {
+      const lit = Array.from(MIDDLES, (line) => dark + Math.max(0, pole * line));
+      const whole = lit.reduce((sum, light, band) => sum + light * WEIGHTS[band], 0);
+      const { made, misses } = missesOf(() =>
+        spreadBands({
+          forced: lit.map((light) => (light * balance) / whole),
+          mean,
+          slope: 4 * RADIATION * mean ** 3,
+          flow: 0,
+          sent: {
+            light: (heat) => RADIATION * heat ** 4,
+            slope: (heat) => 4 * RADIATION * heat ** 3,
+          },
+          gases: stocked({ nitrogen: 1 }),
+          air,
+          transport,
+        }),
+      );
+      assert.deepEqual([...misses], [], `${mean} K under ${air} Pa`);
+      return made;
+    };
+    const turned = spreadToward(-1).toReversed();
+    spreadToward(1).forEach((heat, band) => {
+      const label = `${mean} K under ${air} Pa, ${band}: ${heat}, ${turned[band]}`;
+      assert.ok(Math.abs(heat - turned[band]) < 0.01, label);
+    });
   }
 });
 
