@@ -24,6 +24,7 @@ import {
   SHELTERED,
   SPREAD_LIT,
   TOOMRE,
+  thinningOf,
   tidalOf,
   toomreOf,
   VISCOSITY,
@@ -689,6 +690,41 @@ test("the gas a disk loses falls onto its star or is blown away, and its surface
   assert.equal(disk.massAt(disk.end), 0);
   assert.equal(disk.feedAt(disk.end), 0);
   assert.equal(disk.surfaceAt(AU, disk.end), 0);
+});
+
+test("a moment asked again after others gives the same digits and is summed over the rings once", () => {
+  const inner = 0.05 * AU;
+  const shed = {
+    mass: 0.05 * SUN_MASS,
+    radius: 30 * AU,
+    spreading: 0.1 * MEGAYEAR,
+    light: 0,
+    hidden: 0,
+  };
+  const reader = () => {
+    const edged = edgedOf(sunny, shed);
+    const shape = edged.shapeFrom(inner);
+    let asked = 0;
+    const surfaceAt = thinningOf(sunny, shed, edged, inner).surfaceOf((orbit, time) => {
+      asked++;
+      return shape(orbit, time);
+    }, inner);
+    return (time: number) => {
+      const before = asked;
+      return { surface: surfaceAt(AU, time), asked: asked - before };
+    };
+  };
+  const read = reader();
+  const [first, other, again] = [MEGAYEAR, 2 * MEGAYEAR, MEGAYEAR].map(read);
+  assert.ok(first.surface > 0 && other.surface > 0 && other.surface !== first.surface);
+  assert.ok(first.asked > 1 && other.asked > 1, `${first.asked} and ${other.asked}`);
+  assert.deepEqual(again, { surface: first.surface, asked: 1 });
+  for (let step = 1; step <= 200; step++) {
+    read(MEGAYEAR + step * YEAR);
+  }
+  assert.deepEqual(read(MEGAYEAR), first, "summed anew once many others were asked");
+  const late = reader();
+  assert.deepEqual([late(2 * MEGAYEAR), late(MEGAYEAR)], [other, first], "in the other order");
 });
 
 test("a disk spreads in the viscous time of its viscosity and its heat", () => {

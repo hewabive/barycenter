@@ -519,6 +519,8 @@ export function envelopeAfterOf(
       }
       [low, lowMiss] = [high, highMiss];
     }
+  } else if (from === least) {
+    return least;
   } else {
     [high, highMiss] = [low, lowMiss];
     const bottom = Real.log(least);

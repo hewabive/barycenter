@@ -16,6 +16,7 @@ import {
 } from "./physics.ts";
 import { RANDOM_STEP } from "./random.ts";
 import * as Real from "./real.ts";
+import { momentsOf } from "./recall.ts";
 import {
   ionizingReachOf,
   ionizingWindOf,
@@ -399,7 +400,7 @@ interface Thinning {
   keptFallAt(orbit: number, time: number): number;
 }
 
-function thinningOf(star: Hearth, shed: Shed, edged: Edged, inner: number): Thinning {
+export function thinningOf(star: Hearth, shed: Shed, edged: Edged, inner: number): Thinning {
   const { mass } = star;
   const { radius, spreading } = shed;
   let nodes = 2;
@@ -587,33 +588,28 @@ function thinningOf(star: Hearth, shed: Shed, edged: Edged, inner: number): Thin
       : inner * Real.exp(stride * (ring - 1 + shareOf(through(ring - 1), through(ring))));
   };
   const surfaceOf = (shape: SurfaceAt, edge: number) => {
-    const scale = { time: Number.NaN, value: 0 };
-    const scaleAt = (time: number) => {
-      if (time !== scale.time) {
-        scale.time = time;
-        const base = edged.feed(time);
-        const starved = (orbit: number) =>
-          orbit * orbit * shape(orbit, time) * (base - flowAt(orbit, time));
-        const rim = edged.edge(time);
-        const stilled = stilledAt(time);
-        let held = 0;
-        for (let ring = ringOf(edge); ring < RINGS; ring = Math.floor(ring) + 1) {
-          const [low, high] = [
-            Math.max(edge, edges[Math.floor(ring)]),
-            Math.min(rim, edges[Math.floor(ring) + 1]),
-          ];
-          if (low >= high) {
-            break;
-          }
-          const middle = low < stilled && stilled < high ? stilled : Math.sqrt(low * high);
-          held += summedOver(starved, low, middle) + summedOver(starved, middle, high);
+    const scaleAt = momentsOf((time) => {
+      const base = edged.feed(time);
+      const starved = (orbit: number) =>
+        orbit * orbit * shape(orbit, time) * (base - flowAt(orbit, time));
+      const rim = edged.edge(time);
+      const stilled = stilledAt(time);
+      let held = 0;
+      for (let ring = ringOf(edge); ring < RINGS; ring = Math.floor(ring) + 1) {
+        const [low, high] = [
+          Math.max(edge, edges[Math.floor(ring)]),
+          Math.min(rim, edges[Math.floor(ring) + 1]),
+        ];
+        if (low >= high) {
+          break;
         }
-        const whole = base * edged.held(time);
-        const kept = whole - 2 * Math.PI * held;
-        scale.value = kept > 0 ? massAt(time) / kept : 0;
+        const middle = low < stilled && stilled < high ? stilled : Math.sqrt(low * high);
+        held += summedOver(starved, low, middle) + summedOver(starved, middle, high);
       }
-      return scale.value;
-    };
+      const whole = base * edged.held(time);
+      const kept = whole - 2 * Math.PI * held;
+      return kept > 0 ? massAt(time) / kept : 0;
+    });
     return (orbit: number, time: number) =>
       shape(orbit, time) * flowAt(orbit, time) * scaleAt(time);
   };

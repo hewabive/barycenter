@@ -4,6 +4,8 @@ let scratch = new Float64Array(1024);
 let words = new Uint32Array(scratch.buffer);
 let filled = 0;
 
+const MOMENTS = 64;
+
 export interface Key {
   values: Float64Array;
   hash: number;
@@ -104,5 +106,28 @@ export function recallOf<T>(most: number): Recall<T> {
       size += 1;
       return value;
     },
+  };
+}
+
+export function momentsOf<T>(of: (time: number) => T): (time: number) => T {
+  const times = new Float64Array(MOMENTS).fill(Number.NaN);
+  const values: T[] = [];
+  let next = 0;
+  let last = 0;
+  return (time) => {
+    if (time === times[last]) {
+      return values[last];
+    }
+    const found = times.indexOf(time);
+    if (found >= 0) {
+      last = found;
+      return values[found];
+    }
+    const value = of(time);
+    times[next] = time;
+    values[next] = value;
+    last = next;
+    next = (next + 1) % MOMENTS;
+    return value;
   };
 }

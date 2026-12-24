@@ -1,6 +1,7 @@
 import { cumulativeOf } from "./normal.ts";
 import { ASTRONOMICAL_UNIT } from "./physics.ts";
 import * as Real from "./real.ts";
+import { momentsOf } from "./recall.ts";
 import { clusterWindAt } from "./winds.ts";
 
 export interface Shed {
@@ -280,29 +281,24 @@ export function edgedOf(star: { mass: number }, shed: Shed): Edged {
       ? passedFreely(time)
       : passedFreely(turned) + (drained[0].mass - drainedAt(time).mass) / 2;
   const shapeFrom = (inner: number): SurfaceAt => {
-    const laid = { time: Number.NaN, edge: 0, span: 1, risen: 0, scale: 0 };
-    const laidAt = (time: number) => {
-      if (time !== laid.time) {
-        laid.time = time;
-        laid.edge = edge(time);
-        laid.span = spanOf(time);
-        if (time >= turned && inner < laid.edge) {
-          const root = Math.sqrt(laid.edge);
-          laid.scale = held(time) / (4 * Math.PI * root * sineHeldOf(Math.sqrt(inner) / root));
-        } else {
-          const reach = radius * laid.span;
-          const share = inner / reach;
-          const tapered = beyondOf(share, share);
-          if (!(inner < laid.edge)) {
-            laid.edge = OPEN;
-          }
-          const beyond = laid.edge === OPEN ? 0 : beyondOf(laid.edge / reach, share);
-          laid.risen = risenOf(share);
-          laid.scale = held(time) / (2 * Math.PI * reach * (tapered - beyond));
+    const laidAt = momentsOf((time) => {
+      const laid = { edge: edge(time), span: spanOf(time), risen: 0, scale: 0 };
+      if (time >= turned && inner < laid.edge) {
+        const root = Math.sqrt(laid.edge);
+        laid.scale = held(time) / (4 * Math.PI * root * sineHeldOf(Math.sqrt(inner) / root));
+      } else {
+        const reach = radius * laid.span;
+        const share = inner / reach;
+        const tapered = beyondOf(share, share);
+        if (!(inner < laid.edge)) {
+          laid.edge = OPEN;
         }
+        const beyond = laid.edge === OPEN ? 0 : beyondOf(laid.edge / reach, share);
+        laid.risen = risenOf(share);
+        laid.scale = held(time) / (2 * Math.PI * reach * (tapered - beyond));
       }
       return laid;
-    };
+    });
     return (orbit, time) => {
       const now = laidAt(time);
       if (orbit >= now.edge) {
