@@ -1239,10 +1239,28 @@ export function spreadBands(given: Spread): number[] {
   return listOf(spreadHeats);
 }
 
+interface Coldest {
+  heat: number;
+  energy: number;
+}
+
+const UNBOUNDED: Coldest = { heat: 0, energy: Number.NEGATIVE_INFINITY };
+
+function coldestSending(given: Spreading, whole: number): Coldest {
+  let least = Number.POSITIVE_INFINITY;
+  for (let band = 0; band < BANDS; band++) {
+    least = Math.min(least, forced[band] * whole + given.flow);
+  }
+  const [heat] = heatsSending(given, least, least);
+  energize(given.damp, heat);
+  return { heat, energy: energyAt };
+}
+
 function bandsAt(given: Spreading, whole: number, stirring: number): void {
   for (let face = 1; face < BANDS; face++) {
     links[face] = dryLinks[face] * stirring;
   }
+  let coldest = UNBOUNDED;
   let turning = false;
   fixedPoint(
     Number.POSITIVE_INFINITY,
@@ -1254,11 +1272,18 @@ function bandsAt(given: Spreading, whole: number, stirring: number): void {
           forced[band] * whole + given.flow - spreadSent[band] + held * spreadEnergy[band];
       }
       solve(links, spreadKept, null, spreadPush, null, spreadGoal, null);
+      if (coldest === UNBOUNDED && spreadGoal.some((goal) => goal <= 0)) {
+        coldest = coldestSending(given, whole);
+      }
       let moved = 0;
       turning = round > 1 && (SPREAD_ROUNDS - round) % 2 === 1;
       for (let band = 0; band < BANDS; band++) {
         const before = spreadHeats[band];
-        settle(given, band, spreadGoal[band]);
+        if (spreadGoal[band] < coldest.energy) {
+          placeBand(given, band, coldest.heat);
+        } else {
+          settle(given, band, spreadGoal[band]);
+        }
         moved = Math.max(moved, Math.abs(spreadHeats[band] - before));
         turning = turning && spreadHeats[band] === spreadBefore[band];
         spreadBefore[band] = before;

@@ -1010,14 +1010,14 @@ test("bands of a sea under 10 mbar close by energy short of boiling, none sendin
   assert.ok(Math.max(...heats) < waterBoiling(NEAR_BOILING.air));
 });
 
-test("a solve of the bands under air near steam ends once it comes back to a state it had, and closes by energy", () => {
-  const mean = 245;
+test("a solve of the bands under air near steam that hardly stirs ends once it comes back to a state it had, and closes by energy", () => {
+  const mean = 240;
   const asked: number[] = [];
   const sent = {
-    light: (heat: number) => 0.7 * RADIATION * heat ** 4,
+    light: (heat: number) => RADIATION * heat ** 4,
     slope: (heat: number) => {
       asked.push(heat);
-      return 2.8 * RADIATION * heat ** 3;
+      return 4 * RADIATION * heat ** 3;
     },
   };
   const overBands = (values: number[]) =>
@@ -1031,8 +1031,8 @@ test("a solve of the bands under air near steam ends once it comes back to a sta
     flow: 0,
     sent,
     gases: stocked({ nitrogen: 1 }),
-    air: 4 * waterVapor(mean),
-    transport: 0.003,
+    air: 8 * waterVapor(mean),
+    transport: 3e-6,
   });
   let again = 0;
   let longest = 0;
@@ -1043,6 +1043,43 @@ test("a solve of the bands under air near steam ends once it comes back to a sta
   assert.ok(longest >= BANDS, `${longest} heats asked again: the solve no longer comes back`);
   assert.ok(longest < 3 * BANDS, `${longest} heats asked again`);
   assert.ok(Math.abs(overBands(heats.map(sent.light)) / balance - 1) < 1e-3);
+});
+
+test("bands under air near steam close by their fast solve, though its first step asks the cold ones for less heat than none", () => {
+  const overBands = (values: number[]) =>
+    values.reduce((sum, value, band) => sum + value * WEIGHTS[band], 0);
+  const lit = Array.from(MIDDLES, (line) => Math.sqrt(1 - line * line));
+  for (const mean of [245, 268]) {
+    for (const vapors of [2, 4, 8]) {
+      for (const transport of [0.001, 0.003]) {
+        const label = `${mean} K, ${vapors} times its vapor, ${transport} W/m²/K`;
+        const asked: number[] = [];
+        const sent = {
+          light: (heat: number) => 0.7 * RADIATION * heat ** 4,
+          slope: (heat: number) => {
+            asked.push(heat);
+            return 2.8 * RADIATION * heat ** 3;
+          },
+        };
+        const balance = sent.light(mean);
+        const forced = lit.map((light) => (light * balance) / overBands(lit));
+        const heats = spreadBands({
+          forced,
+          mean,
+          slope: sent.slope(mean),
+          flow: 0,
+          sent,
+          gases: stocked({ nitrogen: 1 }),
+          air: vapors * waterVapor(mean),
+          transport,
+        });
+        assert.ok(asked.length < 30 * BANDS, `${label}: ${asked.length} heats asked`);
+        const least = sent.light(Math.min(...asked)) / Math.min(...forced);
+        assert.ok(least > 1 - 1e-3, `${label}: a band at ${least} of the least light taken in`);
+        assert.ok(Math.abs(overBands(heats.map(sent.light)) / balance - 1) < 1e-3, label);
+      }
+    }
+  }
 });
 
 test("a world under little but steam is even to a tenth of a kelvin and its sea does not boil", () => {
