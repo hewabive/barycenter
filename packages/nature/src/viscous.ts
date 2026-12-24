@@ -1,5 +1,5 @@
 import type { Cloud, Mixture } from "./cloud.ts";
-import { bornDiskOf, GONE_GAS, opacityOf, VISCOSITY } from "./nebula.ts";
+import { bornDiskOf, GONE_GAS, opacityOf, SHELTERED, VISCOSITY } from "./nebula.ts";
 import { ASTRONOMICAL_UNIT, BOLTZMANN, DALTON, GRAVITY, RADIATION, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import {
@@ -27,6 +27,7 @@ export interface ViscousSetup {
   gas: number;
   radius: number;
   light: number;
+  hidden?: number;
   inner: number;
   metals: number;
   profile: Profile;
@@ -72,6 +73,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   const { inner } = setup;
   const viscosity = setup.viscosity ?? VISCOSITY;
   const thinnest = setup.thinnest ?? GONE_SURFACE;
+  const hidden = setup.hidden ?? 0;
   const edges = Float64Array.from(
     { length: cells + 1 },
     (_, index) => inner * Real.pow(REACH / inner, index / cells),
@@ -231,7 +233,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
     const feed = across[0] * flow[0] * surface[0];
     fallen += feed * step;
     escaped += across[cells] * flow[cells - 1] * surface[cells - 1] * step;
-    blown += strippedIn(step);
+    blown += time < hidden ? 0 : strippedIn(step);
     held = 0;
     let most = 0;
     for (let index = 0; index < cells; index++) {
@@ -291,6 +293,7 @@ export function viscousDiskOf(
     gas: born.mass,
     radius: born.radius,
     light: cloud.crowd.light,
+    hidden: SHELTERED,
     inner: born.inner,
     metals: born.metals,
     profile: "similar",

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
-import { moduledOf } from "../forming/module.ts";
-import { hostOf, SUN, sunOf } from "../forming/seen.ts";
+import { SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { mediumOf } from "../src/cores.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
@@ -422,10 +421,4 @@ test("a body the encounters merge takes the water its parts gathered and the bir
     }
   }
   assert.ok(merged > 5 && wet > 2, `${merged} ${wet}`);
-});
-
-test("a crossing in which every body falls gives the star the energy and angular momentum they leave", () => {
-  const { encounters } = moduledOf(49, hostOf(0.09, 1200)).after;
-  assert.ok(encounters.some(({ after, fallen }) => after.mass === 0 && fallen.length > 1));
-  assert.deepEqual(unheldIn(encounters), []);
 });

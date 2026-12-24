@@ -79,6 +79,7 @@ export const TOOMRE = { least: 1, step: 1.02, settled: 1e-9 };
 const FRAGMENTS = { cooling: 3, opacity: 5e-5, adiabatic: 7 / 5 };
 export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
+export const SHELTERED = 0.44 * MEGAYEAR;
 export const GONE_GAS = 1e-6 * SUN_MASS;
 const SEARCH = { first: 1e3 * YEAR, steps: 80, rounds: 40 };
 const RINGS = 24;
@@ -512,6 +513,8 @@ function thinningOf(star: Hearth, shed: Shed, edged: Edged, inner: number): Thin
   }
   const lost = new Float64Array(nodes);
   const drained = new Float64Array(nodes);
+  const bared = times.map((time) => edged.blown(time));
+  const spared = new Float64Array(nodes);
   const lastRing = rings - 1;
   for (let node = 1; node < nodes; node++) {
     const span = times[node] - times[node - 1];
@@ -519,6 +522,12 @@ function thinningOf(star: Hearth, shed: Shed, edged: Edged, inner: number): Thin
     drained[node] =
       drained[node - 1] +
       0.5 * (responses[(node - 1) * rings + lastRing] + responses[node * rings + lastRing]) * span;
+    const stripped = bared[node] - bared[node - 1];
+    const missing =
+      0.5 * (lost[node - 1] + lost[node] - drained[node - 1] - drained[node]) - spared[node - 1];
+    spared[node] =
+      spared[node - 1] +
+      (stripped > 0 ? (missing * stripped) / (stripped + edged.held(times[node])) : 0);
   }
   const placed = { time: Number.NaN, node: 1, share: 0 };
   const placeAt = (time: number) => {
@@ -557,6 +566,12 @@ function thinningOf(star: Hearth, shed: Shed, edged: Edged, inner: number): Thin
     const span = times[node] - times[node - 1];
     return lost[node - 1] + share * span * 0.5 * (blowing[node - 1] + blowing[node]);
   };
+  const sparedAt = (time: number) => {
+    const { node } = placeAt(time);
+    const [from, to] = [bared[node - 1], bared[node]];
+    const part = to > from ? Math.max(0, Math.min(1, (edged.blown(time) - from) / (to - from))) : 0;
+    return spared[node - 1] + part * (spared[node] - spared[node - 1]);
+  };
   const budgetAt = (time: number) => {
     const { node, share } = placeAt(time);
     const low = responses[(node - 1) * rings + lastRing];
@@ -564,9 +579,9 @@ function thinningOf(star: Hearth, shed: Shed, edged: Edged, inner: number): Thin
     const drainedThen =
       drained[node - 1] +
       passing * (low + 0.5 * share * (responses[node * rings + lastRing] - low));
-    return edged.held(time) + drainedThen - lostWithin(time);
+    return edged.held(time) + drainedThen - lostWithin(time) + sparedAt(time);
   };
-  const lostAt = (time: number) => lostWithin(time) + edged.blown(time);
+  const lostAt = (time: number) => lostWithin(time) + edged.blown(time) - sparedAt(time);
   const firstOf = (failing: (time: number) => boolean) => {
     for (let node = 1; node < nodes && times[node - 1] < shedEnd; node++) {
       let [low, high] = [times[node - 1], Math.min(times[node], shedEnd)];
@@ -763,7 +778,7 @@ export function gasDiskOf(
     spin,
     mate,
   );
-  const shed = { mass, radius, spreading, light: cloud.crowd.light };
+  const shed = { mass, radius, spreading, light: cloud.crowd.light, hidden: SHELTERED };
   const edged = edgedOf(star, shed);
   const thinning = thinningOf(star, shed, edged, inner);
   const { end } = thinning;

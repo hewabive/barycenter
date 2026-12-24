@@ -160,6 +160,25 @@ test("a crossing of giants that no orbits can settle leaves them on the orbits t
   }
 });
 
+test("a crossing in which every body falls, or all but one it throws out, gives the star the energy and angular momentum they leave", () => {
+  const emptied = [0.1 * AU, AU].flatMap((swollen) =>
+    Array.from({ length: 200 }, (_, run) =>
+      encountersOf(
+        {
+          bodies: [1.05, 1.15, 1.25].map((out) => rocky(30 * EARTH_MASS, out * swollen)),
+          end: 0,
+        },
+        { star: SUN_MASS, age: AGE, luck: run + 1, surfaceAt: () => swollen },
+      ),
+    ).filter(({ encounters }) =>
+      encounters.some(({ after, fallen }) => after.mass === 0 && fallen.length > 1),
+    ),
+  );
+  const throwing = emptied.filter(({ ejected }) => ejected.length > 0).length;
+  assert.ok(throwing > 5 && emptied.length - throwing > 20, `${throwing} of ${emptied.length}`);
+  assert.ok(balanced(emptied) > 0);
+});
+
 test("every encounter after the gas holds energy and angular momentum on made Sun disks", () => {
   for (const seed of MADE) {
     assert.equal(diskOf(seed).unsettled, 0, `disk ${seed}`);

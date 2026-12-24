@@ -8,6 +8,7 @@ export interface Shed {
   radius: number;
   spreading: number;
   light: number;
+  hidden: number;
 }
 
 export type SurfaceAt = (orbit: number, time: number) => number;
@@ -70,7 +71,7 @@ const sineHeldOf = (hole: number) =>
 const shareOf = (low: number, high: number) => low / (low - high);
 
 export function edgedOf(star: { mass: number }, shed: Shed): Edged {
-  const { mass, radius, spreading, light } = shed;
+  const { mass, radius, spreading, light, hidden } = shed;
   const born = mass / (2 * spreading);
   const pace = (Math.PI * Math.PI * radius) / (4 * spreading);
   const stride = Real.log(RINGS.most / RINGS.least) / (RINGS.count - 1);
@@ -80,6 +81,7 @@ export function edgedOf(star: { mass: number }, shed: Shed): Edged {
   );
   const windAt = orbits.map((orbit) => clusterWindAt(star.mass, light, orbit));
   const spanOf = (time: number) => 1 + Math.max(0, time) / spreading;
+  const bare = spanOf(hidden);
   const freelyHeld = (span: number) => mass / Math.sqrt(span);
   const freelyFed = (span: number) => born / Real.pow(span, 1.5);
   const heldWithin = (edge: number, span: number) =>
@@ -152,22 +154,22 @@ export function edgedOf(star: { mass: number }, shed: Shed): Edged {
   };
 
   const eaten: { time: number; edge: number }[] = [];
-  const birth = light > 0 ? metAt(1) : OPEN;
+  const first = light > 0 ? metAt(bare) : OPEN;
   const drains = (edge: number | null, span: number) =>
     edge === null || drainFed(heldWithin(edge, span)) >= freelyFed(span);
-  const overwhelmed = drains(birth, 1);
-  if (birth !== OPEN || overwhelmed) {
+  const overwhelmed = drains(first, bare);
+  if (first !== OPEN || overwhelmed) {
     const strongest = [0];
     for (let ring = 0; ring < RINGS.count; ring++) {
-      strongest.push(Math.max(strongest[ring], windAt[ring](spreadAt(orbits[ring], 1))));
+      strongest.push(Math.max(strongest[ring], windAt[ring](spreadAt(orbits[ring], bare))));
     }
-    let [time, held] = [0, mass];
+    let [time, held] = [hidden, freelyHeld(bare)];
     for (let ring = RINGS.count - 1; ring >= 0; ring--) {
-      const within = heldWithin(orbits[ring], 1);
+      const within = heldWithin(orbits[ring], bare);
       time += (held - within) / strongest[ring + 1];
       held = within;
       eaten.push({ time, edge: orbits[ring] });
-      if (overwhelmed ? edgeOf(within) >= orbits[ring] : orbits[ring] <= (birth ?? 0)) {
+      if (overwhelmed ? edgeOf(within) >= orbits[ring] : orbits[ring] <= (first ?? 0)) {
         break;
       }
     }
@@ -195,7 +197,7 @@ export function edgedOf(star: { mass: number }, shed: Shed): Edged {
     turned = eaten[eaten.length - 1].time;
   } else if (light > 0) {
     for (let node = 0; node < SPANS.count; node++) {
-      const span = Real.exp(node * step);
+      const span = bare * Real.exp(node * step);
       const edge = metAt(span);
       if (drains(edge, span)) {
         let [low, high] = [spans[node - 1], span];
@@ -229,8 +231,12 @@ export function edgedOf(star: { mass: number }, shed: Shed): Edged {
     const part = Real.log(span / spans[above - 1]) / Real.log(spans[above] / spans[above - 1]);
     return low * Real.pow(high / low, part);
   };
-  const spreadEdge = (time: number) =>
-    overwhelmed ? eatenAt(time) : Math.max(eatenAt(time), metOver(spanOf(time)));
+  const spreadEdge = (time: number) => {
+    if (time < hidden) {
+      return OPEN;
+    }
+    return overwhelmed ? eatenAt(time) : Math.max(eatenAt(time), metOver(spanOf(time)));
+  };
 
   const drained: Drained[] = [];
   const passedFreely = (time: number) => mass - freelyHeld(spanOf(time));

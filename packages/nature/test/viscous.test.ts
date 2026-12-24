@@ -188,6 +188,27 @@ test("the closed form ends a disk its own star blows nothing from as the level o
   assert.ok(spread < Math.log10(SWEPT_FIT), `${10 ** spread} times`);
 });
 
+test("a light star's disk that its cloud hid ends in closed form as in one dimension, within a quarter on the median, as the cluster takes only the gas the star has left", () => {
+  const random = createRandom(31);
+  for (const [suns, light] of [
+    [0.1, 100],
+    [0.24, 475],
+  ]) {
+    const star = shining(suns);
+    const logs = Array.from({ length: 40 }, (_, seed) => {
+      const drawn = cloudOf(seed + 1);
+      const cloud = { ...drawn, crowd: { ...drawn.crowd, light } };
+      const luck = random.next();
+      const [closed, level] = [gasDiskOf, viscousDiskOf].map(
+        (made) => made(star, cloud, luck, 0.5).end,
+      );
+      return Math.log(closed / level);
+    });
+    const ratio = Math.exp(middleOf(logs));
+    assert.ok(ratio > 0.8 && ratio < 1.25, `${suns} Suns in ${light} Habing: ${ratio}`);
+  }
+});
+
 test("what the closed form feeds its star at a million years is within 1.7 times the level of one dimension on the median, as its winds starve it", () => {
   const ratios = pairedLogs((disk) => disk.feedAt(MEGAYEAR));
   assert.ok(ratios.length > 400, `${ratios.length}`);
