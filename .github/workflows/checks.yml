@@ -67,7 +67,8 @@ jobs:
           path: ${{ runner.temp }}/out
           retention-days: 3
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}-data
           path: ${{ runner.temp }}/data
@@ -156,7 +157,8 @@ jobs:
           node-version: ${{ env.NODE }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: needs.found.result == 'success'
+      - if: needs.found.result != 'skipped'
+        continue-on-error: ${{ needs.found.result != 'success' }}
         uses: actions/download-artifact@v8
         with:
           name: examples
@@ -203,7 +205,8 @@ jobs:
           node-version: ${{ env.NODE }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: needs.found.result == 'success'
+      - if: needs.found.result != 'skipped'
+        continue-on-error: ${{ needs.found.result != 'success' }}
         uses: actions/download-artifact@v8
         with:
           name: examples

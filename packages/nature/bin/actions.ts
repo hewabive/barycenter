@@ -15,6 +15,7 @@ import { basename, join, resolve } from "node:path";
 import { setTimeout as paused } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { acceptedOf, type Golden } from "../gate/compare.ts";
+import { SLOW_SECONDS, slowIn } from "./bounds.ts";
 import { type Cut, unevenLines } from "./even.ts";
 import { type GateFound, goldenText } from "./golden.ts";
 import {
@@ -353,6 +354,16 @@ function censusLines(jobs: string, names: string[]): string[] {
 function weighedLines(jobs: string): string[] {
   const path = join(jobs, "examples", "log.txt");
   return existsSync(path) ? flaggedIn(readFileSync(path, "utf8")) : [];
+}
+
+function slowLineOf(jobs: string, names: string[]): string {
+  const slow = names.flatMap((name) => {
+    const path = join(jobs, name, "log.txt");
+    return existsSync(path)
+      ? slowIn(readFileSync(path, "utf8")).map((told) => `${told} in ${name}`)
+      : [];
+  });
+  return `systems over ${SLOW_SECONDS} s: ${slow.length === 0 ? "none" : slow.join("; ")}`;
 }
 
 function gateFoundOf(jobs: string): GateFound | null {
@@ -922,6 +933,10 @@ try {
       results.map(({ job }) => job.name).filter((one) => (SHARED.exec(one)?.[1] ?? one) === CENSUS),
     ),
     ...weighedLines(jobs),
+    slowLineOf(
+      jobs,
+      results.map(({ job }) => job.name),
+    ),
     ...(values.write && made.length > 0 ? ["made files written here"] : []),
     ...records,
     ...costLines,

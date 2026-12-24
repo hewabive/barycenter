@@ -4,6 +4,7 @@ export const PER = 1000;
 
 const WEIGHED = "picks weighed: ";
 const FLAGGED = "flagged: ";
+const GIVEN_UP = "given up: ";
 
 export interface PickSeen {
   name: string;
@@ -142,9 +143,22 @@ export function weighingLines({ seconds, lanes, picks }: Weighing): string[] {
   ];
 }
 
+export function givenUpLine(
+  seed: number,
+  lane: string,
+  seconds: number,
+  touched: string[],
+): string {
+  const read =
+    touched.length === 0
+      ? "no pick read past it"
+      : `these picks read past it and may lack a body of it: ${touched.join(", ")}`;
+  return `${GIVEN_UP}seed ${seed}, ${lane}, not laid within ${seconds} s; ${read}`;
+}
+
 export function flaggedIn(log: string): string[] {
   return log
     .split("\n")
-    .filter((line) => line.startsWith(WEIGHED) || line.startsWith(FLAGGED))
+    .filter((line) => [WEIGHED, FLAGGED, GIVEN_UP].some((start) => line.startsWith(start)))
     .map((line) => (line.startsWith(FLAGGED) ? `  ${line}` : line));
 }

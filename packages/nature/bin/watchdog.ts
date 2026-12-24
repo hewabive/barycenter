@@ -1,8 +1,8 @@
 import { writeSync } from "node:fs";
 import { BroadcastChannel, parentPort, workerData } from "node:worker_threads";
+import { SYSTEM_SECONDS } from "./bounds.ts";
 import type { Mark, Watched } from "./watch.ts";
 
-const SYSTEM_SECONDS = 750;
 const FILE_SECONDS = 1800;
 const SECONDS: Record<Watched, number> = { system: SYSTEM_SECONDS, file: FILE_SECONDS };
 const TICK = 1000;

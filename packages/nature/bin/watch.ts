@@ -1,5 +1,7 @@
 import { once } from "node:events";
+import { writeSync } from "node:fs";
 import { BroadcastChannel, isMainThread, threadId, Worker } from "node:worker_threads";
+import { slowLine } from "./bounds.ts";
 
 export type Watched = "system" | "file";
 
@@ -46,11 +48,20 @@ export function watchedWorker(url: URL, workerData: unknown): Worker {
   return worker;
 }
 
+export function slowTold(label: string, seconds: number): void {
+  const line = slowLine(label, seconds);
+  if (line !== null) {
+    writeSync(2, `\n${line}\n`);
+  }
+}
+
 export function bounded<T>(label: string, run: () => T): T {
-  watch("system", label);
+  const since = Date.now();
+  watch("system", label, since);
   try {
     return run();
   } finally {
     unwatch("system");
+    slowTold(label, (Date.now() - since) / 1000);
   }
 }
