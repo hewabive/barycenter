@@ -16,7 +16,7 @@ import {
   sulfurOf,
   warmthOf,
 } from "../src/heat.ts";
-import { radiusOf, wrapped } from "../src/interior.ts";
+import { interiorOf, radiusOf, wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   balanceHeat,
@@ -103,10 +103,40 @@ const jupiter = {
   radius: 6.99e7,
   day: 0.4135 * DAY,
 };
+const saturn = { ...jupiter, mass: 5.683e26, radius: 5.82e7 };
+const TURNED = 0.989;
+const litAt = (away: number, albedo: number) =>
+  TURNED * balanceHeat(SUN_GLOW, away * ASTRONOMICAL_UNIT, albedo);
+const [JUPITER_AWAY, SATURN_AWAY] = [5.2029, 9.5367];
+const BOND = { europa: 0.62, ganymede: 0.35, callisto: 0.11, enceladus: 0.8, black: 0 };
+const TITAN_GROUND = 93.65;
 const io = held(made(8.93e22, 0.15, 0, 110), 4.217e8, 0.0041, 1.769);
-const europa = held(made(4.8e22, 0.12, 0.075, 102), 6.711e8, 0.0094, 3.551);
-const ganymede = held(made(1.4815e23, 0.06, 0.45, 110), 1.0704e9, 0.0013, 7.155);
-const callisto = held(made(1.0757e23, 0, 0.5, 134), 1.8827e9, 0.0074, 16.69);
+const europa = held(
+  made(4.8e22, 0.12, 0.075, litAt(JUPITER_AWAY, BOND.europa)),
+  6.711e8,
+  0.0094,
+  3.551,
+);
+const ganymede = held(
+  made(1.4815e23, 0.06, 0.45, litAt(JUPITER_AWAY, BOND.ganymede)),
+  1.0704e9,
+  0.0013,
+  7.155,
+);
+const callisto = held(
+  made(1.0757e23, 0, 0.5, litAt(JUPITER_AWAY, BOND.callisto)),
+  1.8827e9,
+  0.0074,
+  16.69,
+);
+const titan = held(made(1.3452e23, 0, 0.48, TITAN_GROUND), 1.22187e9, 0.0288, 15.945);
+const enceladus = held(
+  made(1.08e20, 0, 0.44, litAt(SATURN_AWAY, BOND.enceladus)),
+  2.3802e8,
+  0.0047,
+  1.3702,
+);
+const blackened = litAt(SATURN_AWAY, BOND.black);
 
 test("rock gives off the heat of the decay measured in it, and five times more when new", () => {
   assert.ok(between(decayOf(AGE), 4.0e-12, 5.6e-12), `now ${decayOf(AGE)}`);
@@ -313,8 +343,6 @@ test("braked planets that lost their ice are given in all what their orbits gave
 });
 
 test("seas lie under the ice of the large cold moons about as deep as published", () => {
-  const titan = held(made(1.3452e23, 0, 0.48, 94), 1.22187e9, 0.0288, 15.945);
-  const saturn = { ...jupiter, mass: 5.683e26, radius: 5.82e7 };
   const roofs: [name: string, moon: Physics, host: Physics, least: number, most: number][] = [
     ["Europa", europa, jupiter, 19e3, 39e3],
     ["Ganymede", ganymede, jupiter, 70e3, 134e3],
@@ -327,14 +355,102 @@ test("seas lie under the ice of the large cold moons about as deep as published"
     assert.ok(between(sea.roof, least, most), `${name} roof ${sea.roof}`);
     assert.ok(sea.depth > 0 && between(sea.heat, 251, 273.16), `${name} sea ${sea.heat}`);
   }
-  const small = held(made(2.3e21, 0, 0.75, 76), 5.27e8, 0.001, 4.52);
+  const small = held(made(2.3e21, 0, 0.75, blackened), 5.27e8, 0.001, 4.52);
   assert.equal(warmthOf(small, saturn)?.sea, null);
   assert.equal(warmthOf({ ...earth(), heat: 288 }, null)?.sea, null);
 });
 
+test("ice over the seas of the known moons is as thick in short steps as in long", () => {
+  for (const [name, moon, host] of [
+    ["Europa", europa, jupiter],
+    ["Ganymede", ganymede, jupiter],
+    ["Callisto", callisto, jupiter],
+    ["Titan", titan, saturn],
+    ["Enceladus", enceladus, saturn],
+  ] as const) {
+    const [fine, ...coarser] = [8, 4, 2, 1].map((detail) => {
+      const warmth = warmthOf({ ...moon, detail }, host);
+      assert.ok(warmth?.sea, `${name} at detail ${detail}`);
+      return { detail, roof: warmth.sea.roof, flow: warmth.flow };
+    });
+    for (const { detail, roof, flow } of coarser) {
+      const told = `${name} at detail ${detail}: ${roof} m and ${flow} W/m², ${fine.roof} and ${fine.flow} at 8`;
+      assert.ok(
+        between(roof / fine.roof, 0.99, 1.01) && between(flow / fine.flow, 0.98, 1.02),
+        told,
+      );
+    }
+  }
+});
+
+test("the ice of a body alone is that of a moon hardly kneaded, and leads away the heat of its rock", () => {
+  const hardly = { ...callisto, stretch: 1e-6, laid: 1e-6 };
+  const [moon, alone] = [warmthOf(hardly, jupiter), warmthOf(hardly, null)];
+  assert.ok(moon?.sea && alone?.sea);
+  assert.ok(between(alone.sea.roof / moon.sea.roof, 0.99, 1.01), `${alone.sea.roof}`);
+  const thaw = alone.sea.heat;
+  const led = (651 * Math.log(thaw / callisto.heat)) / alone.sea.roof;
+  assert.ok(between(led / alone.flow, 0.85, 1.25), `${led} of ${alone.flow} W/m²`);
+});
+
+test("ice over a sea is the same whichever moon and whichever of its ages is read first", () => {
+  const reads = [0.02, 0.6, 4.567].flatMap((age) =>
+    [
+      [europa, jupiter],
+      [callisto, jupiter],
+      [enceladus, saturn],
+    ].map(
+      ([moon, host]) =>
+        () =>
+          warmthOf({ ...moon, age: age * GIGAYEAR }, host),
+    ),
+  );
+  const onward = reads.map((read) => read());
+  const backward = reads.toReversed().map((read) => read());
+  assert.deepEqual(backward.reverse(), onward);
+});
+
+test("a stretched moon that fell before its day was held, so with no pull in its past, is walked without a tide", () => {
+  const warmth = warmthOf({ ...europa, pulls: [] }, jupiter);
+  assert.ok(warmth !== null && warmth.flow > 0, `${warmth?.flow}`);
+  assert.equal(warmth.tide, 0);
+});
+
+test("a kneaded moon with the last of its ice is heated alike however little it is, down to a layer of no thickness", () => {
+  let empty = 0;
+  for (let step = 0; step < 12; step++) {
+    const mass = 1e22 * 1.1 ** step;
+    const [film, ...thinner] = [1e-9, 1e-12, 1e-15, 3e-17].map((ice) => {
+      const moon = held(made(mass, 0.32, ice, 110), io.orbit, io.stretch, 1.769);
+      const layers = interiorOf(moon)?.layers ?? [];
+      const at = layers.findIndex(({ matter }) => matter === "ice");
+      empty += at > 0 && layers[at].radius === layers[at - 1].radius ? 1 : 0;
+      return { ice, warmth: warmthOf(moon, jupiter) };
+    });
+    for (const { ice, warmth } of thinner) {
+      for (const what of ["tide", "flow"] as const) {
+        const share = (warmth?.[what] ?? 0) / (film.warmth?.[what] ?? 0);
+        assert.ok(
+          between(share, 0.999, 1.001),
+          `${what} of ${mass} kg with ${ice} of ice: ${share}`,
+        );
+      }
+    }
+  }
+  assert.ok(empty > 2, `${empty} layers of no thickness`);
+});
+
+test("the heat a heavy body keeps of its growth melts its ice, and that a moon keeps does not", () => {
+  const young = 1e5 * YEAR;
+  for (const earths of [0.3, 2]) {
+    const molten = warmthOf(made(earths * EARTH_MASS, 0.2, 0.4, 100, young), null);
+    assert.ok(molten?.sea && molten.sea.roof < 20e3, `${earths} Earths: roof ${molten?.sea?.roof}`);
+  }
+  assert.equal(warmthOf({ ...callisto, age: young }, jupiter)?.sea, null);
+  assert.equal(warmthOf({ ...enceladus, age: young }, saturn)?.sea, null);
+});
+
 test("a porous core and warm ice keep the sea of Enceladus and thin the ice of Europa", () => {
-  const saturn = { ...jupiter, mass: 5.683e26, radius: 5.82e7 };
-  const enceladus = held(made(1.08e20, 0, 0.44, 75), 2.3802e8, 0.0047, 1.3702);
   const warmth = warmthOf(enceladus, saturn);
   assert.ok(warmth?.sea, "Enceladus");
   const { sea } = warmth;
@@ -348,13 +464,13 @@ test("a porous core and warm ice keep the sea of Enceladus and thin the ice of E
   assert.ok(icy?.sea, "Europa");
   assert.ok(icy.sea.shell > icy.decay, `Europa ice ${icy.sea.shell}`);
   assert.ok(between(icy.flow, 0.0137, 0.0284), `Europa gives off ${icy.flow}`);
-  const mimas = held(made(3.75e19, 0, 0.6, 64), 1.8554e8, 0.0196, 0.9424);
+  const mimas = held(made(3.75e19, 0, 0.6, blackened), 1.8554e8, 0.0196, 0.9424);
   assert.equal(warmthOf(mimas, saturn)?.sea, null);
   const cold = yieldOf({ ...enceladus, tide: null });
   const left = 0.0047 * Math.exp(-AGE / roundingOf(enceladus, saturn.mass, cold));
   const loose = { ...enceladus, laid: 0.0047, stretch: left };
   assert.equal(warmthOf(loose, saturn)?.sea, null, "no neighbor holds the oval of Enceladus");
-  const dense = held(made(1.095e21, 0, 0.5, 87), 3.774e8, 0.0022, 2.7369);
+  const dense = held(made(1.095e21, 0, 0.5, blackened), 3.774e8, 0.0022, 2.7369);
   assert.equal(warmthOf(dense, saturn)?.sea?.core ?? 0, 0);
 });
 

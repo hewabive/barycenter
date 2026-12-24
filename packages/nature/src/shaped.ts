@@ -143,7 +143,6 @@ import {
   type Fleeing,
   fledBetween,
   fledWithin,
-  frozenHeat,
   glowOf,
   gravityOf,
   HEAVY,
@@ -3510,7 +3509,6 @@ export function shaped(
       frozen: icedOver(ice, heldHeat(light / 4)),
     });
     const lit = {
-      ground: trim(frozenHeat(light)),
       airless: trim(airless),
       ...(night === undefined ? {} : { night: trim(night) }),
     };

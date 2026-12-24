@@ -1,9 +1,11 @@
 import { GRAVITY, ICE_DENSE } from "./physics.ts";
 import * as Real from "./real.ts";
+import type { Column, Yielding } from "./shell.ts";
 import { ICE_STIFF, ROCK_STIFF } from "./tides.ts";
 
 export const SHELL_LAYERS = 16;
 export const WATER_DENSE = 1000;
+const STRAIN_PARTS = 8;
 const HEARTLESS = 0.01;
 const EASED = 4;
 const HELD_LEAST = 1e-6;
@@ -15,6 +17,17 @@ export interface Ball {
   under: number;
   stone: number;
   ice: number;
+}
+
+export interface Strained {
+  deep: number;
+  layers: number[];
+  held: number;
+}
+
+export interface Locked extends Strained {
+  core: number;
+  whole: number;
 }
 
 interface Matter {
@@ -104,9 +117,50 @@ function forcedOn(top: number[][], before: number): number[][] {
   ];
 }
 
-function strainedOver(ball: Ball, foot: number, roof: number, icyStiff: number): number[] {
+export function strainedBy(
+  { radius, under, stone, ice }: Ball,
+  icyStiff: number,
+): {
+  love: number;
+  within: (from: number, to: number) => number;
+} {
+  const hearted = under > 0 && stone > 0;
+  const seam = hearted ? under / radius : HEARTLESS;
+  const inner = Real.pow(seam, 3);
+  const volume = (4 / 3) * Math.PI * Real.pow(radius, 3);
+  const icy = hearted ? ice / (volume * (1 - inner)) : ice / volume;
+  const draw = drawOf(radius, icy, icyStiff);
+  const shell = { dense: 1, stiff: 1 };
+  const core = hearted
+    ? { dense: stone / (volume * inner) / icy, stiff: ROCK_STIFF / icyStiff }
+    : shell;
+  const held = (at: number) =>
+    at <= seam ? core.dense * at * at : (core.dense * inner + at * at * at - inner) / at;
+  const columnsIn = (matter: Matter, at: number) =>
+    columnsAt(at, matter, (matter.dense * draw * held(at)) / 3, draw);
+  const [low, high, top] = [columnsIn(core, seam), columnsIn(shell, seam), columnsIn(shell, 1)];
+  const joined = low.map((row, at) => [...row.slice(0, 3), ...high[at].map((each) => -each), 0]);
+  const found = solvedFor([...joined, ...forcedOn(top, 3)]);
+  const outside = top[4].reduce((sum, each, column) => sum + each * found[3 + column], 0);
+  return {
+    love: -outside - 1,
+    within(from, to) {
+      const step = (to - from) / radius / STRAIN_PARTS;
+      let sum = 0;
+      for (let part = 0; part < STRAIN_PARTS; part++) {
+        const at = from / radius + (part + 0.5) * step;
+        const [matter, shares] = at <= seam ? [core, found.slice(0, 3)] : [shell, found.slice(3)];
+        sum += strainAt(at, columnsIn(matter, at), matter.stiff, shares) * step;
+      }
+      return (draw / (5 * icyStiff)) * sum;
+    },
+  };
+}
+
+export function strainedOver(ball: Ball, foot: number, roof: number, icyStiff: number): number[] {
   const { radius } = ball;
-  const [seam, bed] = [Math.max(HEARTLESS, foot / radius), 1 - roof / radius];
+  const seam = Math.max(HEARTLESS, foot / radius);
+  const bed = Math.max(seam, 1 - roof / radius);
   const [solid, wet] = [Real.pow(seam, 3), Real.pow(bed, 3)];
   const mean = (ball.stone + ball.ice) / ((4 / 3) * Math.PI * Real.pow(radius, 3));
   const icy = Math.min(ICE_DENSE, mean);
@@ -165,12 +219,30 @@ function heldBy(stiff: number[], soft: number[]): number {
   return Math.max(0, grown - 1) / Math.max(HELD_LEAST, 1 - grown / EASED);
 }
 
-export function afloatOn(
-  ball: Ball,
-  { thick, lid }: { thick: number; lid: number },
-): (roof: number) => number[] {
+export function lockedOn(ball: Ball, { lid }: Column): Locked {
+  const { radius, under } = ball;
+  const foot = radius - lid;
+  const wide = lid / SHELL_LAYERS;
+  const [stiff, soft] = [ICE_STIFF, ICE_STIFF / EASED].map((icyStiff) => {
+    const { within } = strainedBy(ball, icyStiff);
+    return {
+      core: under > 0 ? within(0, under) : 0,
+      deep: foot > under ? within(under, foot) : 0,
+      layers: Array.from({ length: SHELL_LAYERS }, (_, at) =>
+        within(foot + at * wide, foot + (at + 1) * wide),
+      ),
+    };
+  });
+  return {
+    ...stiff,
+    held: heldBy([stiff.deep, ...stiff.layers], [soft.deep, ...soft.layers]),
+    whole: ROCK_STIFF * stiff.core + ICE_STIFF * (stiff.deep + summed(stiff.layers)),
+  };
+}
+
+export function afloatOn(ball: Ball, { thick, lid }: Column): (roof: number) => Strained {
   const foot = lid < thick ? ball.radius - lid : ball.under;
-  const nodes: { layers: number[]; held: number }[] = [];
+  const nodes: Strained[] = [];
   const nodeAt = (node: number) => {
     const roof = lid * Math.max(THINNEST, node / AFLOAT_NODES);
     const [stiff, soft] = [ICE_STIFF, ICE_STIFF / EASED].map((icyStiff) =>
@@ -178,7 +250,7 @@ export function afloatOn(
     );
     const held = heldBy(stiff, soft);
     const freed = Real.pow(1 + held, 2) / roof;
-    return { layers: stiff.map((each) => freed * each), held: held / roof };
+    return { deep: 0, layers: stiff.map((each) => freed * each), held: held / roof };
   };
   return (roof) => {
     const at = Math.min(AFLOAT_NODES, (roof / lid) * AFLOAT_NODES);
@@ -187,7 +259,22 @@ export function afloatOn(
     nodes[first + 1] ??= nodeAt(first + 1);
     const [low, high] = [nodes[first], nodes[first + 1]];
     const between = (one: number, other: number) => roof * (one + (at - first) * (other - one));
-    const bound = Real.pow(1 + between(low.held, high.held), 2);
-    return low.layers.map((each, layer) => between(each, high.layers[layer]) / bound);
+    const held = between(low.held, high.held);
+    const bound = Real.pow(1 + held, 2);
+    return {
+      deep: 0,
+      layers: low.layers.map((each, layer) => between(each, high.layers[layer]) / bound),
+      held,
+    };
   };
+}
+
+export function easedIn({ deep, layers, held }: Strained, { losses, stiffs }: Yielding): number {
+  let [stiff, loss, span] = [ICE_STIFF * deep, 0, ICE_STIFF * deep];
+  for (let at = 0; at < layers.length; at++) {
+    stiff += stiffs[at] * layers[at];
+    loss += losses[at] * layers[at];
+    span += ICE_STIFF * layers[at];
+  }
+  return Real.pow((1 + held) / Real.hypot(1 + (held * stiff) / span, (held * loss) / span), 2);
 }

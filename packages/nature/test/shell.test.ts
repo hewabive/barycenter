@@ -1,0 +1,313 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { GIGAYEAR, GRAVITY, YEAR } from "../src/physics.ts";
+import {
+  advanced,
+  type Column,
+  columnOver,
+  coverOf,
+  type Shell,
+  shellOver,
+  storedIn,
+  thawAt,
+} from "../src/shell.ts";
+import {
+  afloatOn,
+  type Ball,
+  easedIn,
+  lockedOn,
+  SHELL_LAYERS,
+  type Strained,
+} from "../src/strains.ts";
+import { type Complex, tideIn, yieldingAt } from "./layered.ts";
+
+const OVAL_TIDE = 21 / 2;
+const ICE_STIFF = 4e9;
+const ICE_VISCOUS = 1e14;
+const ICE_STEEP = 24;
+const ROCK_STIFF = 5e10;
+const [ROCK, WATER, ICE] = [3500, 1000, 930];
+
+const between = (value: number, least: number, most: number) => value >= least && value <= most;
+const sum = (list: ArrayLike<number>) => Array.from(list).reduce((all, each) => all + each, 0);
+const massOf = (outer: number, inner: number, dense: number) =>
+  (4 / 3) * Math.PI * dense * (outer ** 3 - inner ** 3);
+const evenly = (each: Complex) => new Array<Complex>(SHELL_LAYERS).fill(each);
+
+interface Moon {
+  radius: number;
+  under: number;
+  turn: number;
+  ground: number;
+}
+
+const ENCELADUS = { radius: 2.5e5, under: 1.6e5, turn: 5.308e-5, ground: 60 };
+const STRETCH = 0.0045;
+const WARM = evenly(yieldingAt(ICE_STIFF, 3e13, ENCELADUS.turn));
+const [LOCKED, LOOSE] = [0.5e9, 6.4e9];
+
+function ballOf({ radius, under }: Moon, roof: number): Ball {
+  const ice = massOf(radius - roof, under, WATER) + massOf(radius, radius - roof, ICE);
+  return { radius, under, stone: massOf(under, 0, ROCK), ice };
+}
+
+const columnOf = ({ radius, under, stone, ice }: Ball) =>
+  columnOver(radius - under, (GRAVITY * (stone + ice)) / radius ** 2);
+
+function kneadedIn({ radius, turn }: Moon, strained: Strained, parts: Complex[]): number {
+  const yielding = {
+    stiffs: Float64Array.from(parts, ([stiff]) => stiff),
+    losses: Float64Array.from(parts, ([, loss]) => loss),
+  };
+  const work = (OVAL_TIDE * radius ** 5 * turn ** 5) / GRAVITY;
+  const lost = sum(strained.layers.map((share, at) => share * yielding.losses[at]));
+  return work * easedIn(strained, yielding) * lost * STRETCH ** 2;
+}
+
+function kneadedOver(moon: Moon, roof: number, parts: Complex[]): number {
+  const ball = ballOf(moon, roof);
+  return kneadedIn(moon, afloatOn(ball, columnOf(ball))(roof), parts);
+}
+
+function layeredOver({ radius, under, turn }: Moon, roof: number, parts: Complex[]): number {
+  const bed = radius - roof;
+  const layers = [
+    { outer: under, dense: ROCK, stiff: [ROCK_STIFF, 1] as Complex },
+    { outer: bed, dense: WATER, stiff: [1, 0.01] as Complex },
+    ...parts.map((stiff, at) => ({
+      outer: bed + ((at + 1) * roof) / parts.length,
+      dense: ICE,
+      stiff,
+    })),
+  ];
+  return sum(tideIn(layers, turn, STRETCH).slice(2));
+}
+
+function ledIn({ ground, turn }: Moon): Complex[] {
+  return Array.from({ length: SHELL_LAYERS }, (_, at) => {
+    const heat = 265 * (ground / 265) ** ((at + 0.5) / SHELL_LAYERS);
+    return yieldingAt(ICE_STIFF, ICE_VISCOUS * Math.exp(ICE_STEEP * (265 / heat - 1)), turn);
+  });
+}
+
+test("warm ice of a told Enceladus is kneaded as Roberts and Nimmo find, twelve times more over a sea than locked to its core", () => {
+  const ball = ballOf(ENCELADUS, ENCELADUS.radius - ENCELADUS.under);
+  const locked = kneadedIn(ENCELADUS, lockedOn(ball, columnOf(ball)), WARM);
+  const loose = kneadedOver(ENCELADUS, ENCELADUS.radius - ENCELADUS.under - 500, WARM);
+  assert.ok(between(locked / LOCKED, 0.9, 1.1), `locked ${locked}`);
+  assert.ok(between(loose / LOOSE, 0.9, 1.1), `over a sea ${loose}`);
+});
+
+test("ice over a sea is kneaded as in a layered body, thin or half the radius thick", () => {
+  const moons: (Moon & { name: string; roofs: number[] })[] = [
+    { ...ENCELADUS, name: "Enceladus", roofs: [2e3, 20e3, 60e3, 89e3] },
+    {
+      name: "Europa",
+      radius: 1.5608e6,
+      under: 1.43e6,
+      turn: 2.0478e-5,
+      ground: 100,
+      roofs: [5e3, 25e3, 100e3],
+    },
+    {
+      name: "a dwarf of ice",
+      radius: 5e5,
+      under: 2.4e5,
+      turn: 2e-5,
+      ground: 40,
+      roofs: [20e3, 100e3, 250e3],
+    },
+  ];
+  for (const { name, roofs, ...moon } of moons) {
+    for (const roof of roofs) {
+      for (const [what, parts] of [
+        ["conducting", ledIn(moon)],
+        ["even", evenly(yieldingAt(ICE_STIFF, ICE_VISCOUS, moon.turn))],
+      ] as const) {
+        const share = kneadedOver(moon, roof, parts) / layeredOver(moon, roof, parts);
+        assert.ok(between(share, 0.95, 1.05), `${name} under ${roof} m of ${what} ice: ${share}`);
+      }
+    }
+  }
+});
+
+const MOLTEN = Number.POSITIVE_INFINITY;
+
+interface Told {
+  what: string;
+  column: Column;
+  kept: number;
+  below: (time: number) => number;
+  ground: (time: number) => number;
+}
+
+const MILLION = 1e6 * YEAR;
+const LIFE = 4.6 * GIGAYEAR;
+const fading = (now: number) => (time: number) => now * Math.exp((LIFE - time) / (2 * GIGAYEAR));
+const TOLD: Told[] = [
+  {
+    what: "a moon that begins cold and melts as its rock warms",
+    column: columnOver(350e3, 1.2),
+    kept: 0,
+    below: (time) => fading(5e-3)(time) * Math.min(1, time / (0.5 * GIGAYEAR)),
+    ground: () => 117,
+  },
+  {
+    what: "a dwarf that begins molten and keeps its sea",
+    column: columnOver(310e3, 0.62),
+    kept: MOLTEN,
+    below: fading(3e-3),
+    ground: () => 40,
+  },
+  {
+    what: "a shallow sea that freezes through",
+    column: columnOver(50e3, 0.3),
+    kept: MOLTEN,
+    below: fading(1e-3),
+    ground: () => 60,
+  },
+  {
+    what: "ice whose ground thaws under a brighter star",
+    column: columnOver(100e3, 1.3),
+    kept: 0,
+    below: () => 5e-3,
+    ground: (time) => 120 + 160 * (time / LIFE) ** 3,
+  },
+];
+
+function walked({ column, kept, below, ground }: Told, steps: number): Shell {
+  const still = new Float64Array(SHELL_LAYERS);
+  const shell = shellOver(column, ground(0), kept);
+  for (let step = 0; step < steps; step++) {
+    const [from, to] = [step, step + 1].map((at) => LIFE * (at / steps) ** 2);
+    const given = { below: below((from + to) / 2), within: 0 };
+    const above = { ground: ground((from + to) / 2), lit: null };
+    for (let left = to - from; left > 0; ) {
+      const tick = advanced(shell, () => given, still, above, left);
+      left = tick >= left ? 0 : left - tick;
+    }
+  }
+  return shell;
+}
+
+test("the heat put into ice is what it stores and gives off over its whole life, in short steps as in long", () => {
+  for (const told of TOLD) {
+    const begun = storedIn(shellOver(told.column, told.ground(0), told.kept));
+    const [coarse, fine] = [40, 320].map((steps) => {
+      const shell = walked(told, steps);
+      const kept = storedIn(shell) - begun;
+      const gap = shell.put + shell.taken - shell.lost - kept;
+      assert.ok(
+        Math.abs(gap) <= 1e-8 * (shell.put + Math.abs(kept)),
+        `${told.what} in ${steps} steps: ${gap} of ${shell.put} J/m²`,
+      );
+      return shell;
+    });
+    assert.equal(coarse.wet, fine.wet, told.what);
+    assert.ok(
+      Math.abs(coarse.roof - fine.roof) <= 0.03 * told.column.lid,
+      `${told.what}: ${coarse.roof} and ${fine.roof} m`,
+    );
+  }
+});
+
+test("thin ice over a sea that hot rock warms gives off all that comes up, by the light of its own top", () => {
+  const [below, sky] = [127, 160];
+  const still = new Float64Array(SHELL_LAYERS);
+  const top = (sky ** 4 + below / 5.670374e-8) ** 0.25;
+  for (const kept of [MOLTEN, 0]) {
+    const shell = shellOver(columnOver(24e3, 9), sky, kept);
+    for (let left = 3 * MILLION; left > 0; ) {
+      const above = { ground: sky, lit: sky };
+      const tick = advanced(shell, () => ({ below, within: 0 }), still, above, left);
+      left = tick >= left ? 0 : left - tick;
+    }
+    const steady = (651 * Math.log(273.16 / top)) / below;
+    assert.ok(between(shell.roof / steady, 0.98, 1.02), `${shell.roof} m of ${steady}`);
+  }
+});
+
+test("ice starts with the heat it is told to keep, warmed first and then melted from below", () => {
+  for (const column of [columnOver(100e3, 1.3), columnOver(900e3, 1.3)]) {
+    const cold = storedIn(shellOver(column, 100, 0));
+    const wet = [1e4, 1e5, 2e5, 3e5, 4e5, 5e5].map((kept) => {
+      const shell = shellOver(column, 100, kept);
+      const put = 930 * column.lid * kept;
+      const gap = Math.abs(storedIn(shell) - cold - put) / put;
+      assert.ok(gap < 1e-9, `${kept} J/kg over ${column.thick} m: ${gap}`);
+      assert.ok(shell.heats[0] > 100 && shell.roof > 0, `${kept} J/kg: ${shell.roof} m`);
+      return shell.wet;
+    });
+    assert.deepEqual(wet, [false, false, false, true, true, true]);
+    assert.equal(shellOver(column, 100, MOLTEN).roof, 0);
+  }
+});
+
+test("ice starts frozen through, and as a sea where its water fell from the air", () => {
+  const column = columnOver(100e3, 1.3);
+  const cold = coverOf(() => 0);
+  assert.equal(cold.at(0, column, 100)?.wet, false);
+  const aloft = coverOf(() => 0);
+  assert.equal(aloft.at(0, null, 700), null);
+  assert.equal(aloft.at(MILLION, column, 100)?.wet, true);
+});
+
+test("ice over a sea that nothing warms grows as the root of time", () => {
+  const roofs = [1, 4, 16].map((share) => {
+    const shell = shellOver(columnOver(1e6, 1e-3), 100, MOLTEN);
+    for (let left = share * 10 * MILLION; left > 0; ) {
+      const above = { ground: 100, lit: null };
+      const still = new Float64Array(SHELL_LAYERS);
+      const tick = advanced(shell, () => ({ below: 0, within: 0 }), still, above, left);
+      left = tick >= left ? 0 : left - tick;
+    }
+    return shell.roof;
+  });
+  assert.ok(between(roofs[1] / roofs[0], 1.99, 2.01), `${roofs[0]} and ${roofs[1]} m`);
+  assert.ok(between(roofs[2] / roofs[1], 1.99, 2.01), `${roofs[1]} and ${roofs[2]} m`);
+});
+
+test("ice that a tide heats faster than it can lead the heat away melts where it lies and is never warmer than that", () => {
+  const column = columnOver(430e3, 0.43);
+  const sources = Float64Array.from({ length: SHELL_LAYERS }, (_, at) => Math.max(0, 4 - at) / 10);
+  const [grown, kneaded] = [100 * MILLION, 5 * MILLION];
+  const above = { ground: 60, lit: null };
+  const roofs = [10, 160].map((steps) => {
+    const shell = shellOver(column, 60, MOLTEN);
+    const begun = storedIn(shell);
+    let ticks = 0;
+    const over = (span: number, within: number) => {
+      for (let left = span; left > 0; ticks++) {
+        assert.ok(ticks < 100 * steps, `${ticks} ticks in ${steps} steps, under ${shell.roof} m`);
+        const tick = advanced(shell, () => ({ below: 2e-3, within }), sources, above, left);
+        left = tick >= left ? 0 : left - tick;
+        const most = thawAt(930 * column.pull * shell.roof, 0) * (1 + 1e-9);
+        assert.ok(Math.max(...shell.heats) <= most, `${shell.heats} K of ${most}`);
+      }
+    };
+    for (let step = 0; step < steps; step++) {
+      over(grown / steps, 0);
+    }
+    const cold = shell.roof;
+    for (let step = 0; step < steps; step++) {
+      over(kneaded / steps, 1);
+    }
+    const kept = storedIn(shell) - begun;
+    const gap = shell.put + shell.taken - shell.lost - kept;
+    assert.ok(Math.abs(gap) <= 1e-8 * (shell.put + Math.abs(kept)), `${gap} of ${shell.put} J/m²`);
+    assert.ok(shell.wet && shell.roof < cold / 4, `${cold} to ${shell.roof} m`);
+    return shell.roof;
+  });
+  assert.ok(between(roofs[0] / roofs[1], 0.97, 1.03), `${roofs} m`);
+});
+
+test("ice at rest over a sea is as thick as it leads the heat that comes from below", () => {
+  const column = columnOver(300e3, 1.2);
+  const shell = walked(
+    { what: "rest", column, kept: MOLTEN, below: () => 5e-3, ground: () => 110 },
+    200,
+  );
+  const melting = thawAt(930 * 1.2 * shell.roof, 0);
+  const still = (651 * Math.log(melting / 110)) / 5e-3;
+  assert.ok(between(shell.roof / still, 0.97, 1), `${shell.roof} m of ${still}`);
+});

@@ -58,9 +58,10 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [gas-cooling](gas-cooling.md): its still layer and tracks
 - [heat](heat.md): the walk from birth, what each step keeps
 - [rock](rock.md): decay, melt, ground of bodies not followed
-- [heat-checks](heat-checks.md): the walk against the Earth, planets and moons
-- [heat-left-out](heat-left-out.md): what heat, stars, fields and bodies in gas leave out
-- [tide-heat](tide-heat.md): kneading and its yield, ice shells, loose cores
+- [heat-checks](heat-checks.md): the walk against known bodies
+- [heat-left-out](heat-left-out.md): what heat, stars, fields, gas bodies leave out
+- [tide-heat](tide-heat.md): kneading, its yield
+- [ice-shells](ice-shells.md): over seas, kneaded
 - [core-field](core-field.md): iron cores, the field of a body
 - [section](section.md): what the cut of a body or star shows
 - [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle; [evidence](evidence/gases.md)

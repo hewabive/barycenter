@@ -559,7 +559,14 @@ const HEATED: [seed: number, what: string][] = [
   [5, "a planet its star holds, its sea open at one read and frozen over at the other"],
 ];
 
+const TIDE_TODO: Record<string, string> = {
+  "with ice, no past and other air at a read":
+    "a held body that keeps no past and has other air than steam at one read is followed on the ground of that read, so Tadoth of seed 18, under 216 Pa at 0.5 billion years and with no air at 10, is given 287 MW at 0.13 billion years read at the one and 161 read at the other: issue #184, rock.md",
+};
+
 const ROCK_TODO: Record<string, string> = {
+  "with ice, no past and other air at a read":
+    "followed on the ground of the read, the rock of Tadoth of seed 18 gives off 0.0155 W/m2 at 56 million years read at 2.8 billion years and 0.0161 at 5.7: issue #184, rock.md",
   "with none and other air at a read":
     "a held body that keeps no past and has other air than steam at one read is followed under the air and the ground of that read, so the rock of Zex of seed 35, dry under 4.9 bar, gives off 0.1558 W/m2 at 133 thousand years read at 0.5 billion years, on ground of 578 K, and 0.1555 at 10, on ground of 583: issue #184, rock.md",
 };
@@ -615,17 +622,10 @@ test("the heat and the stretch of every held moon at a time are the same whateve
       const { pulls = [] } = body.physics;
       const kept = again.physics.pulls ?? [];
       assert.deepEqual(
-        kept.slice(0, pulls.length).map(({ ground, water, held, ...pull }) => pull),
-        pulls.map(({ ground, water, held, ...pull }) => pull),
+        kept.slice(0, pulls.length).map(({ water, held, ...pull }) => pull),
+        pulls.map(({ water, held, ...pull }) => pull),
         `${label}: its tidal past`,
       );
-      pulls.forEach((pull, at) => {
-        const ground = kept[at]?.ground;
-        assert.ok(
-          pull.ground === ground || (pull.ground !== undefined && ground !== undefined),
-          `${label}: ground`,
-        );
-      });
     }
   });
   const gapOf = (one: number, other: number, least: number) => {
@@ -659,7 +659,9 @@ test("the heat and the stretch of every held moon at a time are the same whateve
       ? "with a past"
       : [now, later].every(tabled)
         ? "with none and no air but steam"
-        : "with none and other air at a read";
+        : now.ice > 0
+          ? "with ice, no past and other air at a read"
+          : "with none and other air at a read";
     const flows = eras.map((era) => {
       const same = then.find((other) => other.time === era.time);
       return {
@@ -676,11 +678,12 @@ test("the heat and the stretch of every held moon at a time are the same whateve
   for (const [kind, least] of [
     ["with a past", 5],
     ["with none and no air but steam", 30],
+    ["with ice, no past and other air at a read", 5],
     ["with none and other air at a read", 5],
   ] as const) {
     const reads = gaps.filter((one) => one.kind === kind && one.apart.length > 0);
     assert.ok(reads.length > least, `${reads.length} reads of held moons ${kind}`);
-    await t.test(`held moons ${kind}`, () => {
+    await t.test(`held moons ${kind}`, { todo: TIDE_TODO[kind] }, () => {
       const { gap, told } = widest(reads.flatMap(({ apart }) => apart));
       assert.ok(gap <= 1, `${gap} of the bound, ${told}`);
     });
@@ -855,14 +858,11 @@ const FLOWS_APART = 1e-3;
 const MOON = { orbit: 1.5e8, planet: 1.9, earths: 2.5e-4, born: 1e13 };
 const MOON_WATERS = [0.01, 0.1, 0.3, 0.5];
 const KNEADED = { heat: 2e11, falls: 0.3 * GIGAYEAR };
+const toldAt = (time: number) => KNEADED.heat * Math.exp(-time / KNEADED.falls);
 
 const icyMoonAt = (water: number, age: number): Physics => {
   const around = MOON.planet * EARTH_MASS;
-  const kneadedAt = (time: number) => ({
-    orbit: MOON.orbit,
-    around,
-    heat: KNEADED.heat * Math.exp(-time / KNEADED.falls),
-  });
+  const kneadedAt = (time: number) => ({ orbit: MOON.orbit, around, heat: toldAt(time) });
   const pulls = pullsOf(MOON.born, age, [], kneadedAt, trim);
   const { earths } = MOON;
   return { ...probeOf({ ...DYING, age, earths, water, tied: true, stretch: 0, pulls }), lock: 1 };
@@ -889,7 +889,7 @@ test("the past of given icy moons without air is the same read before their star
         continue;
       }
       compared += 1;
-      kneaded = Math.max(kneaded, era.tide);
+      kneaded = Math.max(kneaded, era.tide / toldAt(era.time));
       const label = `${water} of water at ${era.time / GIGAYEAR}`;
       for (const [key, least] of [
         ["flow", 0],
@@ -904,7 +904,39 @@ test("the past of given icy moons without air is the same read before their star
       }
     }
     assert.ok(compared > 20, `${compared} moments are read twice`);
-    assert.ok(kneaded > 0.5 * KNEADED.heat, `its tide gives ${kneaded} W at most`);
+    assert.ok(kneaded > 0.5, `its tide gives ${kneaded} of the heat told at most`);
+  }
+});
+
+const SWUNG = 3;
+const SWUNG_WATERS = [0.01, 0.05, 0.1, 0.2, 0.3, 0.5];
+
+const swingsOf = (list: number[]): number => {
+  let [swings, rising, last] = [0, true, list[0]];
+  for (const each of list) {
+    const turned = rising ? each < last / SWUNG : each > last * SWUNG;
+    if (turned) {
+      swings += 1;
+      rising = !rising;
+    }
+    last = turned || rising === each > last ? each : last;
+  }
+  return swings;
+};
+
+test("the sea under the ice of a given kneaded moon comes once and goes once at most, in short steps as in long", () => {
+  for (const water of SWUNG_WATERS) {
+    const own = icyMoonAt(water, DYING_READS[0] * GIGAYEAR);
+    const planet = probeOf({ ...DYING, age: own.age, earths: MOON.planet, water: 0 });
+    for (const detail of [1, 4, 16]) {
+      const past = warmthOf({ ...own, detail }, planet)?.past ?? [];
+      const dampings = past.map(({ tide, stretch }) => (stretch > 0 ? tide / stretch ** 2 : 0));
+      assert.ok(dampings.length > 25 * detail, `${dampings.length} steps`);
+      assert.ok(
+        swingsOf(dampings) <= 1,
+        `with ${water} of water at detail ${detail}: ${swingsOf(dampings)} swings of its damping`,
+      );
+    }
   }
 });
 

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GRAVITY, ICE_DENSE } from "../src/physics.ts";
-import { afloatOn, WATER_DENSE } from "../src/strains.ts";
+import { columnOver } from "../src/shell.ts";
+import { afloatOn, lockedOn, WATER_DENSE } from "../src/strains.ts";
 import { type Complex, tideIn, yieldingAt } from "./layered.ts";
 
 const OVAL_TIDE = 21 / 2;
@@ -63,13 +64,24 @@ test("a layered Enceladus gives the heat that Roberts and Nimmo find locked to i
   assert.ok(between(loose / LOOSE, 0.95, 1.05), `over a sea ${loose}`);
 });
 
+test("a ball of ice alone is strained as a solid one where all but its heart is frozen", () => {
+  const radius = 5.5e5;
+  const ice = massOf(radius, 0, ICE_DENSE);
+  const ball = { radius, under: 0, stone: 0, ice };
+  const column = columnOver(radius, (GRAVITY * ice) / radius ** 2);
+  const { deep, layers } = lockedOn(ball, column);
+  const share = sum(afloatOn(ball, column)(column.lid).layers) / (deep + sum(layers));
+  assert.ok(between(share, 0.98, 1.02), `${share}`);
+});
+
 test("stiff ice over a sea is strained as in a layered body, thin or half the radius thick", () => {
   const stiff: Complex = [ICE_STIFF, ICE_STIFF / 1e3];
   for (const { name, roofs, ...moon } of MOONS) {
     for (const roof of roofs) {
       const { radius, under } = moon;
       const thick = radius - under;
-      const strained = afloatOn(ballOf(moon, roof), { thick, lid: thick })(roof);
+      const column = { thick, lid: thick, pull: 0 };
+      const strained = afloatOn(ballOf(moon, roof), column)(roof).layers;
       const share = (workOn(moon) * stiff[1] * sum(strained)) / layeredOver(moon, roof, [stiff]);
       assert.ok(between(share, 0.98, 1.02), `${name} under ${roof} m of ice: ${share}`);
     }

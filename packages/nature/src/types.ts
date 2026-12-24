@@ -115,7 +115,6 @@ export interface Pull {
   heat: number;
   rest?: number;
   most?: number;
-  ground?: number;
   airless?: number;
   night?: number;
   water?: number;

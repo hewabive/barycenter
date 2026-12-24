@@ -1,0 +1,48 @@
+# Ice over seas
+
+Code: `packages/nature/src/shell.ts` (`shellOver`, `advanced`, `yieldingIn`), `strains.ts` (`lockedOn`, `afloatOn`, `easedIn`), `heat.ts` (`kneadingOf`, `seaOf`, `coreOf`, `SEAFLOOR_HYDROGEN`), `physics.ts` (`ICE_CONDUCT`, `ICE_DENSE`).
+Tests: `packages/nature/test/shell.test.ts`, `strains.test.ts`, `heat.test.ts`, `past.test.ts`.
+
+## The ice
+
+- The ice of a body in layers is followed with its rock from its birth to its age: sixteen layers of one thickness (`SHELL_LAYERS`), each with the heat it holds, over a sea, or over the rock or the denser ice they stand on. A sea grows by the heat that comes up into it and shrinks by what the ice over it leads away, so none comes and goes from step to step. A body that is one mix has no sea.
+- Ice leads 651 W/m over its temperature (Nimmo and others 2023, read in full, their equation 1), weighs 930 kg/m³ (chosen for play), holds 185 and 7.037 times its temperature in J/kg/K (Ellsworth and Schubert 1983 as Carnahan and others 2021 give them, neither read) and takes 3.34·10^5 J/kg to melt (Goldreich, Lithwick and Luan 2025, read in full).
+- It melts at 273.16 K under no pressure and at 251.165 K under 208.566 MPa (Wagner and others 2011), straight between. Ice over a sea is no thicker than all the ice of its body nor than reaches that pressure. The denser ice under a sea melts as far down as the sea is warm enough for (below), and that melting is paid for as well.
+- Its top is the ground the climate of the body gives, or without air what the light of that time and the heat rising through it hold, from its birth on. What comes in at its foot is the heat of the rock and of a loose core; the heat of the tide is made in each layer (below). Ground warmer than 273.16 K leaves the sea bare.
+- Ice over a sea is never warmer than its foot. A layer that the tide heats faster than it leads the heat away melts where it lies, and what melts is water of the sea in the same step (chosen for play): water made within ice at its melting point sinks through the veins between its grains, as in glaciers (Kalousová and others 2018, read in part, their section 2.1).
+- A step finds the ice at its end, by conduction between the layers, and the thickness at which the heat put in is what is stored and given off. One over which the ice would change by more than a quarter is halved, unless the ice has settled within it (chosen for play). Over 4.6 billion years the heat put in is the heat stored and given off to 10^-8 of it, in 40 steps as in 320, and the ice of a known moon is the same at detail 1 as at 8 to 1 percent (`shell.test.ts`, `heat.test.ts`).
+
+## The start
+
+- Ice starts with the heat its body keeps of its growth (`sparedIn`): a fifth of three fifths of G times the square of the mass of its rock, iron and ice over its radius, what an even ball gives as it gathers. The fifth is the share the last impact leaves in a body (`IMPACT_KEPT`, [growth](growth.md)), and the one Squyres and others (1987, read in full) take for their example.
+- What its rock and its iron start with ([heat](heat.md)) is taken off first, from the ground up, so that no heat is counted twice, but not the step by which the iron starts hotter, which its sinking gives (chosen for play). What is left goes evenly to the ice, warms it from its ground and then melts it from below.
+- So the ice of a body of a fifth to three fifths ice starts as a sea from 0.19 down to 0.07 Earths up, and that of a lighter one frozen through, as cold as its ground (computed here). Callisto must have stayed cool and largely unmelted as it gathered (Schubert and others 2004, read in part, their section on Callisto), and Squyres and others warm no moon of Saturn up to Rhea nor of Uranus over 214 K by its growth.
+- The share kept is not known. Writers take 0.3 to 0.5 (Melosh 2011, his section 4.3.1), and a tenth is the least that brings Mars and Mercury to their solidus (Stevenson and others 1983). With a tenth the sea starts at 0.63 down to 0.24 Earths, with a half at 0.035 down to 0.015 (computed here). Between the two one sea in a hundred past a billion years comes or goes, and one in six of the younger (computed here).
+- The ice of a body whose water was in its air and falls starts as a sea, as it falls wet (chosen for play).
+
+## Kneaded ice
+
+- A tide kneads the ice and the loose rock of a small body under a sea. Ice is a Maxwell body of 4·10^9 Pa, as in the yield of a solid body ([tide-heat](tide-heat.md)), whose viscosity is 10^14 Pa s where it melts and grows e-fold 24 times as fast as that temperature over its own, less one (Shao and Nimmo 2022, read in part, their appendix A). Each layer gives the mean over its temperatures (derived here).
+- Ice over a sea is strained as in a body of three even parts: a solid of 5·10^10 Pa, a sea of 1000 kg/m³ that bears no shear, and the ice, elastic. It is found by the equations Roberts and Nimmo (2008, read in part, their section 2) solve, at seventeen thicknesses, and read between (`afloatOn`). Thin ice follows the tide as water does, thick ice resists it (Lithwick 2025).
+- Ice with no sea under it is strained as in an even elastic body with a core of 5·10^10 Pa (`lockedOn`). Either is solved for its stiffness and for a quarter of it, which tells how much of the tide the ice itself holds back, so that ice that yields is strained more (`easedIn`; derived here).
+- So the ice of the Enceladus of Roberts and Nimmo makes 0.5 GW locked to its core and 6.4 over a sea, as they find, to 10 percent; and beside a body whose every layer yields, solved whole, ice from 2 to 250 km thick over a sea is within 5 percent (`shell.test.ts`). Under 24.3 km of ice Europa is strained by 1.2·10^-5, for the 1.0·10^-5 Howell (2021) takes.
+- The stretch, the ice and its heat are carried together: the heat of a step is that of the ice at its start, times the mean of the square of the stretch over it. So ice settles only where a thinner shell would lose more than it makes, the stable kind of balance Shao and Nimmo (2022, their section 6 and figure 4) find for Enceladus.
+- The cycle of freezing, melting and libration Goldreich, Lithwick and Luan (2025) find for Enceladus, some ten million years long, is shorter than the late steps and is left out.
+
+## Loose cores
+
+- Rock under a sea is loose where it weighs, with any iron, less than the 3·10^20 kg under which a body is loose ([tide-heat](tide-heat.md)), as Tobie and others (2025, read in part, their section 3.4) find the cores of small icy moons porous for the low pressure in them. It is a quarter pores filled with water, as Neveu and Rhoden (2019, read in part) take for the cores of Enceladus, Dione and Rhea and within the 20 to 30 percent Choblet and others (2017, read in full with their supplementary information) find for Enceladus.
+- It is kneaded as a pile of grains, with an effective stiffness of 1.6·10^7 Pa and a dissipation function of 0.7: within the 10^7 to 10^8 Pa and 0.2 to 0.8 over which Choblet and others find 10 to 30 GW in Enceladus and the 0.6 to 0.8 that cyclic tests reach on sand and gravel (their methods), and set so that Enceladus gives off what is found ([heat-checks](heat-checks.md)).
+- Its heat is 21/2 times the imaginary part of the Love number of an even ball of that stiffness, 3/2 over one plus 19 times the stiffness over twice its density, gravity and radius (Murray and Dermott 1999), times the fifth powers of the rate of circling and of the radius and the square of the stretch, over G, and times 0.38.
+- The 0.38 is set so that the core of Enceladus as they lay it, 186 km and 2500 kg/m³, gives the 20 GW they find at 1.6·10^7 Pa and 0.5 (their supplementary section S1). The rule then follows their figure 1a, the heat of that core against its stiffness and its function, within about 2 GW from 10 to 40 GW as its contours are read (checked here), and 0.38 is near the 0.35 that the square of the density of their core less that of the sea, over its own, gives (derived here).
+- A core under ice frozen to it is hardly kneaded (Choblet and others find more than tenfold less), so it is kneaded only under a sea.
+
+## The sea
+
+- The sea, of 1100 kg/m³ (chosen for play), goes down to the rock or to where a denser ice melts at its temperature: 256.164 K under 350.1 MPa, 273.31 K under 632.4 and 355 K under 2216 (Wagner and others 2011), straight between.
+- A sea that reaches its rock is given hydrogen as the rock under it cracks and water turns its olivine to serpentine, at the 4·10^10 mol a year Vance, Hand and Pappalardo (2016, read in full, their section 3) find for Europa spread over its sea floor, 1461 km from its centre under their 100 km of water (derived here), 1.5·10^-3 mol a year on a square meter, on any such floor (chosen for play). It goes into the sea and not the air. That they find the rock under the seas of Titan, Ganymede and Callisto too pressed to crack is left out.
+
+## Known wrong
+
+- The ice of a body with no rock takes one step from its birth to its age, under its last tide. Where it starts as a sea, it is 25 percent too thin after 2.5 billion years (computed here).
+- The ice under a sea melts on straight lines between the triple points, which lie 0.1 to 7.5 percent above the curves of ice III and V (Wagner and others 2011, their equations 7 and 8) in pressure, and its floor is found in steps of 2 percent, which add up to 2 percent more: a sea under ice is about 5 percent, a median 3 km, deeper than the curves give (computed here). The line to ice VI lies 13 to 15 percent above its curve at 300 to 320 K, and only a sea warmer than 273.31 K reads it.
