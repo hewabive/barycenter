@@ -18,6 +18,7 @@ import {
   positionOf,
   type Ridge,
   ridgeOf,
+  SHELTERED,
   type Sketch,
   type StarSystem,
   SUN_GLOW,
@@ -245,7 +246,7 @@ const SHADOW_CUTS = 18;
 const CAVITY_STRETCH = 0.2;
 const CAVITY_TURNS = 1000;
 const CAVITY_SEED = 0.618034;
-const COCOON_YEARS = [1e5 * YEAR, 4.4e5 * YEAR];
+const COCOON_YEARS = [1e5 * YEAR, SHELTERED];
 const COCOON_OPEN = [(15 * Math.PI) / 180, (50 * Math.PI) / 180];
 const COCOON_REACH = 3;
 const COCOON_SHINE = 0.35;

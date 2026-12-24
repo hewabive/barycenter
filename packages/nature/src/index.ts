@@ -151,6 +151,7 @@ export {
   type Track,
   type Watch,
 } from "./nbody.ts";
+export { SHELTERED } from "./nebula.ts";
 export { type Bond, limitOf, lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
 export { coatedShare } from "./phases.ts";
 export {
