@@ -423,6 +423,7 @@ function stepOf(myr: number, heat: number, given: Partial<Surface> = {}): Surfac
     high: 0,
     edges: [],
     snow: [],
+    bare: [],
     salt: 0,
     facing: false,
     stores: [],

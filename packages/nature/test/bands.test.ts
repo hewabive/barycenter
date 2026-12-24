@@ -225,6 +225,11 @@ test("the Earth's ice begins within 6 of 72 degrees, as North and others and Wil
   }
 });
 
+test("snow covers all the ice of the Earth, as Voigt and others find on the sea ice of a turning body", () => {
+  const { bands } = earth({ rained: true });
+  assert.ok(bands.edges.length === 4 && bands.bare.length === 0, `${bands.edges} ${bands.bare}`);
+});
+
 test("a body with a sea keeps the land of each band without its rain, and its ice spans add up to its ice over that land", () => {
   const rained = earth({ rained: true });
   const { bands, winter, rain } = earth();
@@ -1349,11 +1354,13 @@ test("a sea frozen over sends back the light of its ice at any air, as ice over 
 });
 
 test("a frozen sea without air that always shows one face to its star has a night only its ground warms", () => {
-  const { read } = lone({ distance: 1.4, nitrogen: 0, facing: true });
-  assert.equal(read.climate.air, 0);
   const kept = (0.03 / RADIATION) ** 0.25;
-  near(read.cold, kept, 1, "the night's heat");
-  assert.ok(read.climate.heat > 3 * kept, `${read.climate.heat} K`);
+  for (const distance of [1.5, 1.6, 1.8, 2]) {
+    const { read } = lone({ distance, nitrogen: 0, facing: true });
+    assert.equal(read.climate.air, 0);
+    near(read.cold, kept, 1, `the night's heat at ${distance}`);
+    assert.ok(read.climate.heat > 3 * kept, `${read.climate.heat} K at ${distance}`);
+  }
 });
 
 test("a body with a sea crosses 10 mbar of air with no jump in the light it sends back or its heat", () => {

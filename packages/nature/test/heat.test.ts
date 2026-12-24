@@ -568,6 +568,7 @@ const even = (heat: number, open: number) => ({
   high: heat,
   edges: [],
   snow: [],
+  bare: [],
   salt: open > 0 ? 0.035 : 0,
   stores: [],
   facing: false,

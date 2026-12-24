@@ -145,6 +145,7 @@ export interface Bands {
   high: number;
   edges: number[];
   snow: number[];
+  bare: number[];
   salt: number;
   facing: boolean;
   stores: Store[];

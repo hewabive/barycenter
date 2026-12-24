@@ -1947,6 +1947,7 @@ export function warmthOf(
       high: physics.heat,
       edges: [],
       snow: [],
+      bare: [],
       salt: 0,
       facing: false,
       stores: [],

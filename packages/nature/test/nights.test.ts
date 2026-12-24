@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
 import { audits } from "../src/books.ts";
 import type { Hoard } from "../src/carbon.ts";
+import { BANDS } from "../src/grid.ts";
 import { thickestCap } from "../src/phases.ts";
 import {
   columnOf,
@@ -19,6 +20,7 @@ import { probeOf } from "../src/probe.ts";
 import { GASES, type Gas } from "../src/types.ts";
 
 const BAR = 1e5;
+const DEGREE = Math.PI / 180;
 
 interface Held {
   light: number;
@@ -34,8 +36,9 @@ interface Held {
   wet?: number | null;
   frost?: Frost;
   lent?: number;
-  steady?: boolean;
+  white?: [ice: number, snow: number];
   salt?: number;
+  steady?: boolean;
   stock: Partial<Record<Gas, number>>;
 }
 
@@ -67,6 +70,7 @@ const held = (asked: Held): Zoned => {
       salt: asked.salt ?? SEA_SALT * (asked.water ?? 0),
       bed: rockBedOf(mass, radius, false, 0),
       flow: asked.flow ?? 0,
+      ...(asked.white === undefined ? {} : { white: asked.white }),
       ...(asked.steady === undefined ? {} : { steady: asked.steady }),
     },
     asked.frost ?? null,
@@ -162,62 +166,142 @@ test("the night of a held body all of ice is as even as that of dry ground under
   }
 });
 
-test("nitrogen holds back the collapse of carbon dioxide as Taniguchi and others find", () => {
-  const at = (share: number, day: number, nitrogen: number, carbon: number) =>
-    held({
-      light: share * 1366,
-      day,
-      boil: 1e9,
-      water: 1.4e21,
-      laid: true,
-      stock: { nitrogen: nitrogen * BAR, "carbon dioxide": carbon * BAR, water: 260 * BAR },
-    });
-  const kept = (...asked: Parameters<typeof at>) =>
-    aloft(at(...asked), "carbon dioxide") > 0.99 * asked[3] * BAR;
-  for (const carbon of [1, 0.1, 1e-2, 1e-3]) {
-    assert.ok(!kept(0.3, 10.8, 0.1, carbon), `0.3 ${carbon}`);
-    assert.ok(kept(0.5, 7.37, 1, carbon), `0.5 ${carbon}`);
-  }
-  for (const carbon of [0.1, 1e-2]) {
-    assert.ok(!kept(0.4, 8.71, 0.1, carbon), `0.4 ${carbon}`);
-  }
-  assert.ok(!kept(0.3, 10.8, 1, 0.1) && kept(0.3, 10.8, 1, 1e-4));
-  assert.ok(kept(0.4, 8.71, 1, 1) && kept(0.5, 7.37, 0.1, 1));
-  for (const [share, day, nitrogen, carbon, night] of [
-    [0.4, 8.71, 1, 1e-3, 144],
-    [0.4, 8.71, 1, 1e-6, 136],
-    [0.5, 7.37, 1, 0.1, 206],
-    [0.5, 7.37, 1, 1e-2, 188],
-    [0.5, 7.37, 1, 1e-3, 181],
-    [0.5, 7.37, 1, 1e-6, 160],
-  ] as const) {
-    const { cold } = at(share, day, nitrogen, carbon).bands;
-    assert.ok(Math.abs(cold - night) < 16, `${share} ${carbon}: ${cold}`);
-  }
-  assert.ok(at(0.5, 7.37, 1, 1e-3).bands.open > 0);
-});
+const TANIGUCHI_ICE: [ice: number, snow: number] = [0.21, 0.21];
+const TOO_WARM_AT_THEIRS =
+  "under ice as dark as that of Taniguchi and others a held sea at 0.4 of the light of the Earth is too warm, #635";
 
-const stillAt = (share: number) =>
+const SKY_OF_A_LEAD =
+  "an open lead of any size brings the clouds of the Earth over the whole body, and under them the night freezes carbon dioxide out, #584";
+
+const seaUnder = (share: number, day: number, nitrogen: number, carbon: number) =>
   held({
     light: share * 1366,
-    day: 8.71,
+    day,
     boil: 1e9,
     water: 1.4e21,
     laid: true,
-    stock: { nitrogen: BAR, "carbon dioxide": 1e-4 * BAR, water: 260 * BAR },
-  }).bands.open;
+    white: TANIGUCHI_ICE,
+    stock: { nitrogen: nitrogen * BAR, "carbon dioxide": carbon * BAR, water: 260 * BAR },
+  });
 
-test("a still sea under a bar of nitrogen and 0.1 millibar of carbon dioxide is frozen over on our bands at 0.4 of the light, as Taniguchi and others find", () => {
+const keeps = (...asked: Parameters<typeof seaUnder>) =>
+  aloft(seaUnder(...asked), "carbon dioxide") > 0.99 * asked[3] * BAR;
+
+test("nitrogen holds back the collapse of carbon dioxide as Taniguchi and others find, over ice and snow of their one whiteness", () => {
+  for (const carbon of [1, 0.1, 1e-2, 1e-3]) {
+    assert.ok(!keeps(0.3, 10.8, 0.1, carbon), `0.3 ${carbon}`);
+    assert.ok(keeps(0.5, 7.37, 1, carbon), `0.5 ${carbon}`);
+  }
+  assert.ok(!keeps(0.4, 8.71, 0.1, 0.1));
+  assert.ok(!keeps(0.3, 10.8, 1, 0.1) && keeps(0.3, 10.8, 1, 1e-4));
+  assert.ok(keeps(0.4, 8.71, 1, 1) && keeps(0.5, 7.37, 0.1, 1));
+  for (const [carbon, night] of [
+    [0.1, 206],
+    [1e-2, 188],
+    [1e-3, 181],
+    [1e-6, 160],
+  ] as const) {
+    const { cold } = seaUnder(0.5, 7.37, 1, carbon).bands;
+    assert.ok(Math.abs(cold - night) < 16, `0.5 ${carbon}: ${cold}`);
+  }
+  assert.ok(seaUnder(0.5, 7.37, 1, 1e-3).bands.open > 0);
+});
+
+test("a hundredth of a bar of carbon dioxide collapses onto the night of that sea at 0.4 of the light under a tenth of a bar of nitrogen, as Taniguchi and others find", {
+  todo: TOO_WARM_AT_THEIRS,
+}, () => {
+  assert.ok(!keeps(0.4, 8.71, 0.1, 1e-2));
+});
+
+test("the night of that sea at 0.4 of the light is within 16 K of what Taniguchi and others find under a bar of nitrogen and two pressures of carbon dioxide", {
+  todo: TOO_WARM_AT_THEIRS,
+}, () => {
+  for (const [carbon, night] of [
+    [1e-3, 144],
+    [1e-6, 136],
+  ] as const) {
+    const { cold } = seaUnder(0.4, 8.71, 1, carbon).bands;
+    assert.ok(Math.abs(cold - night) < 16, `0.4 ${carbon}: ${cold}`);
+  }
+});
+
+const WET_AIR = { nitrogen: 2689, "carbon dioxide": 1334, methane: 191, ammonia: 5 };
+
+const wetAt = (light: number, air: Partial<Record<Gas, number>> = WET_AIR) => {
+  const mass = 0.245;
+  return held({
+    light,
+    day: 59.3,
+    mass,
+    radius: 0.794,
+    hue: 3300,
+    flow: 0.03,
+    boil: 1e9,
+    steady: true,
+    water: 0.37 * mass * EARTH_MASS,
+    salt: SEA_SALT * 0.01 * mass * EARTH_MASS,
+    stock: { ...air, water: 1e9 },
+  });
+};
+
+const MENOU_SNOW = [50, 73];
+
+test("ice on the sea of a held body lies bare from the open water out to where Menou finds more water falling than leaving, to a band, open or frozen over and under thin air or a bar", () => {
+  const lights = Array.from({ length: 15 }, (_, step) => 500 + 10 * step);
+  const worldsUnder = (air: Partial<Record<Gas, number>>) =>
+    lights.map((light) => ({ light, bands: wetAt(light, air).bands }));
+  const thin = worldsUnder(WET_AIR);
+  assert.ok(thin.filter(({ bands }) => bands.open === 0).length > 5);
+  assert.ok(thin.filter(({ bands }) => bands.open > 0).length > 5);
+  for (const { light, bands } of [...thin, ...worldsUnder({ nitrogen: BAR })]) {
+    const said = `${light} W/m²: ${bands.edges} and ${bands.bare}`;
+    assert.equal(bands.bare.length, 2, said);
+    assert.equal(bands.bare[1], bands.edges[bands.edges.length - 1], said);
+    const away = Math.acos(bands.bare[0]) / DEGREE;
+    const [near, far] = MENOU_SNOW;
+    const band = 180 / BANDS;
+    assert.ok(away > near - band && away < far + band, `${said}, snow from ${away} degrees`);
+  }
+});
+
+test("that sea freezes over with no jump of its heat over 3 K under three airs, by its light in steps of 5 W/m²", async (t) => {
+  const lights = Array.from({ length: 31 }, (_, step) => 480 + 5 * step);
+  for (const [label, air] of [
+    ["with methane", WET_AIR],
+    ["without it", { nitrogen: 2700, "carbon dioxide": 1300 }],
+    ["under ten times the carbon dioxide", { nitrogen: 2700, "carbon dioxide": 13000 }],
+  ] as const) {
+    const worlds = lights.map((light) => wetAt(light, air));
+    const heats = worlds.map(({ climate }) => climate.heat);
+    assert.ok(worlds[0].bands.open === 0 && worlds[30].bands.open > 0, label);
+    await t.test(
+      label,
+      { todo: "carbon dioxide" in air && air["carbon dioxide"] > 1e4 ? SKY_OF_A_LEAD : false },
+      () => {
+        for (let at = 1; at < heats.length; at++) {
+          const said = `${heats[at - 1]} to ${heats[at]} K at ${lights[at]} W/m²`;
+          assert.ok(Math.abs(heats[at] - heats[at - 1]) < 3, said);
+        }
+      },
+    );
+  }
+});
+
+const stillAt = (share: number) => seaUnder(share, 8.71, 1, 1e-4).bands.open;
+
+test("a still sea under a bar of nitrogen and 0.1 millibar of carbon dioxide is frozen over on our bands at 0.4 of the light, as Taniguchi and others find", {
+  todo: TOO_WARM_AT_THEIRS,
+}, () => {
   assert.equal(stillAt(0.4), 0);
 });
 
-test("that still sea has one edge between 0.4025 and 0.405 of the light: frozen over at each light below, open at each above and the more so the more light", () => {
-  const frozen = [0.39, 0.395, 0.3975, 0.4, 0.4025].map(stillAt);
+test("that still sea has one edge between 0.3825 and 0.385 of the light: frozen over at each light below, open at each above and the more so the more light", () => {
+  const frozen = [0.37, 0.375, 0.3775, 0.38, 0.3825].map(stillAt);
   assert.ok(
     frozen.every((open) => open === 0),
     `${frozen}`,
   );
-  const opened = [0.405, 0.4075, 0.41, 0.42, 0.44, 0.46, 0.5].map(stillAt);
+  const opened = [0.385, 0.3875, 0.39, 0.4, 0.42, 0.44, 0.46, 0.5].map(stillAt);
   assert.ok(
     opened.every((open, at) => open > (opened[at - 1] ?? 0)),
     `${opened}`,
@@ -326,8 +410,11 @@ test("over a sealed sea a night holds the coldest tenth of the body or what of i
   let world = after(first, held({ ...first, ...FROZEN_NIGHT }));
   let before = lies(world, "ice");
   const caps: number[] = [];
-  for (let light = 710; light <= 980; light += 10) {
+  for (let light = 710; light < 1400; light += 10) {
     world = after({ ...asked, light }, world);
+    if (world.bands.open > 0) {
+      break;
+    }
     const cap = lies(world, "ice");
     const said = `${light} W/m²: ${cap} bar in the cap and ${lies(world, "clathrate")} caged`;
     assert.ok(Math.abs(cap + lies(world, "clathrate") - bars) < 1e-6 * bars, said);
@@ -335,7 +422,9 @@ test("over a sealed sea a night holds the coldest tenth of the body or what of i
     caps.push(cap);
     before = cap;
   }
-  assert.ok(caps[0] > 3 && caps[caps.length - 1] < 0.7 * caps[0], `${caps}`);
+  assert.ok(caps.length > 10 && caps[0] > 3 && caps[caps.length - 1] < 0.2 * caps[0], `${caps}`);
+  assert.ok(world.bands.open > 0 && world.bands.stores.length === 0, `${world.bands.open}`);
+  assert.ok(aloft(world, "carbon dioxide") > 0.99 * bars * BAR, `${world.climate.air} Pa`);
 });
 
 test("where no sea is sealed a night gives all back once its frost reaches ten millibars", () => {

@@ -36,6 +36,7 @@ export function trimmedBands(bands: Bands): Bands {
     high: trim(bands.high),
     edges: bands.edges.map(trim),
     snow: bands.snow.map(trim),
+    bare: bands.bare.map(trim),
     salt: trim(bands.salt),
     facing: bands.facing,
     stores: bands.stores.map((store) => ({

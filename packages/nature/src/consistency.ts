@@ -55,6 +55,18 @@ export function groundedOf(physics: Physics): boolean {
   return !starborn(physics) && !wrapped(physics);
 }
 
+function lieWithin(spans: number[], others: number[]): boolean {
+  for (let at = 0; at + 1 < spans.length; at += 2) {
+    const holds = others.some(
+      (from, other) => other % 2 === 0 && from <= spans[at] && spans[at + 1] <= others[other + 1],
+    );
+    if (!holds) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function spansHold(physics: Physics): boolean {
   const { bands, winter } = physics;
   if (bands === undefined) {
@@ -65,7 +77,10 @@ function spansHold(physics: Physics): boolean {
     spans.every((edge, at) => edge >= -1 && edge <= 1 && (at === 0 || edge >= spans[at - 1]));
   const shares = (each: number[]) =>
     (each.length === 0 || each.length === BANDS) && each.every((share) => share >= 0 && share <= 1);
-  if (!formed(bands.edges) || !formed(bands.snow)) {
+  if (!formed(bands.edges) || !formed(bands.snow) || !formed(bands.bare)) {
+    return false;
+  }
+  if (!lieWithin(bands.bare, bands.edges)) {
     return false;
   }
   if (

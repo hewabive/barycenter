@@ -1338,9 +1338,7 @@ test("a sea whose warm state ends while only ice is left freezes over at detail 
   }
 });
 
-test("a sea whose warm state ends while only ice is left freezes over at detail 1, 2 and 4 within a fifteenth of its age at 8 under each of seven lights", {
-  todo: "up to 9.7 % late at 0.228, 0.236 and 0.24 of the light, as the time of it hangs on where the steps fall: issue #608",
-}, () => {
+test("a sea whose warm state ends while only ice is left freezes over at detail 1, 2 and 4 within a fifteenth of its age at 8 under each of seven lights", () => {
   for (const { light, timesOf } of lateFreezes) {
     const [one, two, four, fine] = timesOf();
     for (const time of [one, two, four]) {

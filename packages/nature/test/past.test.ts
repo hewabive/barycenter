@@ -736,6 +736,7 @@ const surfaceOf = (physics: Physics): Surface => ({
   high: physics.heat,
   edges: [],
   snow: [],
+  bare: [],
   salt: 0,
   facing: false,
   stores: [],
