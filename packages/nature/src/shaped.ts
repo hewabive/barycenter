@@ -383,6 +383,7 @@ const SLIDE_MOST = 40;
 const EDGE_ROUNDS = 24;
 const SETTLE_ROUNDS = 8;
 const EDGE_CLOSES = 0.005;
+const EDGE_MEETS = 0.0005;
 const EDGE_STRIDE = 0.02;
 const EDGE_WIDENS = 4;
 const WIDTH_READS = 1;
@@ -2202,7 +2203,7 @@ export function shaped(
       const drawnBy = (one: Rounds) => drawnOn(land, one);
       const missOf = (one: Rounds) => Math.abs(drawnBy(one).gave / drawnBy(one).read - 1);
       const touching = (low: Rounds, high: Rounds) =>
-        drawnBy(low).read >= (1 - EDGE_CLOSES * (1 + 1e-6)) * drawnBy(high).read;
+        drawnBy(low).read >= (1 - EDGE_MEETS * (1 + 1e-6)) * drawnBy(high).read;
       const stands = ({ now }: Balancing) =>
         openOf(now) &&
         missOf(now) <= EDGE_CLOSES &&
@@ -2219,7 +2220,7 @@ export function shaped(
         }
         const middle = (read + most) / 2;
         const aimed = steep === null ? most * (1 - stride) : read + (gave - read) / (1 + steep);
-        return aimed > read && aimed < (1 - EDGE_CLOSES / 2) * most ? aimed : middle;
+        return aimed > read && aimed < (1 - EDGE_MEETS / 2) * most ? aimed : middle;
       };
       const { value } = fixedPoint<Balancing>(
         from,

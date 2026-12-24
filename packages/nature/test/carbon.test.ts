@@ -1239,8 +1239,8 @@ test("a hot young sea that could stand open or frozen on the carbon it has left 
   }
 });
 
-test("a sea near the edge of freezing that can stand open on the runoff it gives stays open from 1 to 3.5 billion years at three orbits and detail 1, 2 and 4", () => {
-  for (const orbit of [0.594, 0.598, 0.602]) {
+test("a sea near the edge of freezing that can stand open on the runoff it gives stays open from 1 to 3.5 billion years at four orbits and detail 1, 2 and 4", () => {
+  for (const orbit of [0.594, 0.598, 0.602, 0.606]) {
     for (const detail of [1, 2, 4]) {
       const { vent } = probeOf({
         suns: 0.7,
