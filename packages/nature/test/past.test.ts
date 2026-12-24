@@ -24,7 +24,7 @@ import { eventFloor, nodesTo } from "../src/water.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
-import { laidAs, type Torn, tornMoons } from "./worlds.ts";
+import { GATHERED, laidAs, type Torn, tornMoons } from "./worlds.ts";
 
 type Reads = [seed: number, ages: number[], what: string];
 
@@ -422,16 +422,16 @@ test("a moon a ring gathers is one body from its gathering on, and once lost is 
 });
 
 test("a moon a ring gathered has no past from before it was gathered", () => {
-  for (const { seed, name, moments } of examplesOf("ringGathered")) {
-    for (const age of moments) {
-      const { bodies } = sketched(seed, { star: null, age });
-      const body = bodies.find((each) => each.name === name);
-      const past = body?.physics.vent?.past ?? [];
-      const label = `${seed}, ${name} at ${age / GIGAYEAR}`;
-      assert.ok(body !== undefined && body.gathered !== null && past.length > 1, label);
-      const born = body.physics.age - body.gathered.since;
-      assert.ok(past[0].since > (1 - 1e-4) * born, `${label}: before it was gathered`);
-    }
+  for (const age of [GATHERED.age, 0.7 * GIGAYEAR]) {
+    const { bodies } = laidAs(GATHERED, age);
+    const body = bodies.find(({ gathered }) => gathered !== null);
+    const past = body?.physics.vent?.past ?? [];
+    const label = `${GATHERED.label} at ${age / GIGAYEAR}`;
+    assert.ok(body !== undefined && body.gathered !== null && past.length > 1, label);
+    const born = body.physics.age - body.gathered.since;
+    const [before] = bodies[body.parent ?? 0].physics.vent?.past ?? [];
+    assert.ok(before.since < 0.9 * born, `${label}: its planet has no longer past`);
+    assert.ok(past[0].since > (1 - 1e-4) * born, `${label}: before it was gathered`);
   }
 });
 

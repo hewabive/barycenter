@@ -92,7 +92,6 @@ const TAKEN_RISE = 1e-3;
 const VAPOR_HELD = 34.6;
 const VAPOR_REST = 1000;
 const DWARF_EARTHS = 3;
-const GATHERED_LATER = 0.5 * GIGAYEAR;
 const STAR_LEFT = 0.5 * GIGAYEAR;
 const HOLED: Plan = { star: 20 * SUN_MASS, age: 0.03 * GIGAYEAR };
 const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
@@ -407,10 +406,6 @@ function boiledDeep(body: Body): boolean | null {
 }
 
 const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
-
-const gatheredWithPast = (body: Body) => body.gathered !== null && pastOf(body).length > 1;
-
-const ownAgeOf = ({ bodies }: Sketch) => bodies[0].physics.age;
 
 const BURIED_STEPS = 10;
 
@@ -902,18 +897,6 @@ export const PICKS = {
         ({ gas, phase }) => gas === "nitrogen" && phase === "liquid",
       ) ??
         false),
-  },
-  ringGathered: {
-    plan: WILD_OWN,
-    most: 2000,
-    count: 1,
-    where: (body, system, seed) => {
-      const later = laidAt(seed, WILD_OWN, ownAgeOf(system) + GATHERED_LATER).bodies.find(
-        ({ name }) => name === body.name,
-      );
-      return gatheredWithPast(body) && later !== undefined && gatheredWithPast(later);
-    },
-    momentsOf: (_, system) => [ownAgeOf(system), ownAgeOf(system) + GATHERED_LATER],
   },
   ringRegathered: {
     plan: WILD_RINGED,

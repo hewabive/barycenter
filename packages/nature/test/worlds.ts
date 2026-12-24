@@ -1,5 +1,12 @@
 import type { Body, GivenPlanet, GivenSystem, Plan, Sketch } from "../src/index.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS, starborn } from "../src/physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  EARTH_MASS,
+  GIGAYEAR,
+  HOUR,
+  SUN_MASS,
+  starborn,
+} from "../src/physics.ts";
 import { recordFor } from "../src/system.ts";
 import { sketched } from "./systems.ts";
 
@@ -136,6 +143,27 @@ export const CYCLED: World[] = [1.1, 1.2, 1.3].map((slant) => ({
     ],
   },
 }));
+
+export const GATHERED: World = {
+  label: "a planet of 1.7 Earths that turned in 500 hours when its moon of 0.1 Earths fell",
+  age: 0.2 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 1.5 * ASTRONOMICAL_UNIT,
+            mass: 1.7 * EARTH_MASS,
+            made: { gas: 0 },
+            told: { free: 500 * HOUR },
+            moons: [{ mass: 0.1 * EARTH_MASS, orbit: 0.0003 * ASTRONOMICAL_UNIT, stretch: 0 }],
+          },
+        ],
+      },
+    ],
+  },
+};
 
 export const LOST_SEAS = [
   { suns: 0.19, orbit: 0.0683, earths: 0.344, kept: 0.02 },
