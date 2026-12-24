@@ -35,7 +35,7 @@ export const GROUPS: Group[] = [
       "world",
     ],
   },
-  { threads: 1, kept: 300, files: ["centres", "drawn", "mix", "stars"] },
+  { threads: 1, kept: 330, files: ["centres", "drawn", "mix", "stars"] },
   {
     threads: 1,
     kept: 200,
