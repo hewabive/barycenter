@@ -482,11 +482,9 @@ export const BODY_ROWS: BodyRow[] = [
   },
   {
     id: "living-haze-due",
-    of: "living",
+    of: "living-methane-100",
     says: "Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made.",
-    holds: (seen) =>
-      moleOf(seen, "methane") > 0 &&
-      moleOf(seen, "methane") >= 0.1 * moleOf(seen, "carbon dioxide"),
+    holds: (seen) => moleOf(seen, "methane") >= 0.1 * moleOf(seen, "carbon dioxide"),
   },
   {
     id: "living-oxygen",
