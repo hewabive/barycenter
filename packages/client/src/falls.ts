@@ -1,5 +1,4 @@
 import {
-  ASTRONOMICAL_UNIT,
   type Body,
   createRandom,
   type Fall,
@@ -7,6 +6,7 @@ import {
   fieldOf,
   GRAVITY,
   type Physics,
+  rimOf,
   SUN_GLOW,
   starborn,
 } from "@barycenter/nature";
@@ -98,7 +98,6 @@ const WISPS = 16;
 const PLAIN_DEEP = 60;
 const PLAIN_LIGHT = 1.5;
 const PLAIN_DUST = 0xb39474;
-const WALL = 0.07 * ASTRONOMICAL_UNIT;
 
 export interface Footing {
   hole: number;
@@ -312,15 +311,13 @@ function shutAt(star: Physics, rate: number, hole: number, dust: number): number
   return (rings.find(({ depth }) => depth > 1)?.at ?? dust * radius) / radius;
 }
 
-export const wallAt = (glow: number): number => WALL * Math.sqrt(glow / SUN_GLOW);
-
 export function liftedOf(
   { radius, glow, disks }: Pick<Physics, "radius" | "glow" | "disks">,
   { rate, spots, speed }: Fall,
   hole: number,
 ): Lifted | null {
   const [disk] = disks;
-  const wall = wallAt(glow) / radius;
+  const wall = rimOf(glow) / radius;
   if (disk === undefined || disk.gas <= 0 || disk.depth <= 0 || wall >= hole) {
     return null;
   }

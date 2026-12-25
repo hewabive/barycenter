@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Disk, type Fall, SUN_GLOW, SUN_RADIUS, surveySystem, YEAR } from "@barycenter/nature";
+import { type Disk, type Fall, SUN_GLOW, SUN_RADIUS } from "@barycenter/nature";
 import { MathUtils, Vector3 } from "three";
 import { bridgeDepth } from "../src/bridges.ts";
 import {
@@ -18,7 +18,6 @@ import {
   reachOf,
   shellAt,
   streamLight,
-  wallAt,
 } from "../src/falls.ts";
 
 const SPOTS = 0.02;
@@ -189,11 +188,4 @@ test("no dust is carried where it turned to gas before the edge, or where no gas
   assert.equal(liftedOf({ ...star, disks: [disk] }, fall, 3), null);
   assert.equal(liftedOf({ ...star, disks: [{ ...disk, gas: 0 }] }, fall, 8.8), null);
   assert.equal(liftedOf({ ...star, disks: [] }, fall, 8.8), null);
-});
-
-test("dust turns to gas where the core begins the disk of a star with a weak field", () => {
-  const plan = { star: null, age: 6e5 * YEAR, layout: "process" as const };
-  const [{ physics }] = surveySystem(10, plan).bodies;
-  const [{ inner }] = physics.disks;
-  assert.ok(Math.abs(inner / wallAt(physics.glow) - 1) < 0.05, `${inner / wallAt(physics.glow)}`);
 });
