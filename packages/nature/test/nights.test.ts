@@ -342,7 +342,7 @@ const fallingThrough = ({ earths, nitrogen, carbon, salty }: Falling) => {
   return Array.from({ length: 25 }, (_, step) => {
     const light = edge * (1.002 - (0.004 * step) / 24);
     const { made, misses } = missesOf(() => under(light));
-    return { light, made, jumped: misses.has("rise-jump") };
+    return { light, open: made.bands.open, jumped: misses.has("rise-jump") };
   });
 };
 
@@ -355,8 +355,7 @@ test("none of twelve held seas under ten millibars to a bar opens again as its l
       [1e5, 1e3],
     ]) {
       for (const salty of [1, 6]) {
-        const seas = fallingThrough({ earths, nitrogen, carbon, salty });
-        const open = seas.map(({ made }) => made.bands.open > 0);
+        const open = fallingThrough({ earths, nitrogen, carbon, salty }).map((sea) => sea.open > 0);
         const turns = open.filter((now, step) => step > 0 && now !== open[step - 1]).length;
         if (turns > 1) {
           turned.push(`${earths} Earths, ${nitrogen} Pa, ${salty} times the salt: ${turns} times`);
@@ -367,21 +366,24 @@ test("none of twelve held seas under ten millibars to a bar opens again as its l
   assert.deepEqual(turned, []);
 });
 
-test("near where a salty sea under one or two millibars freezes over, the search for its balance ends beside a jump in no more than a thirtieth of the reads", () => {
+test("a salty sea under one or two millibars opens no more than a hundredth of itself again as its light falls past where it freezes over, and near there the search for its balance ends beside a jump in no more than a thirtieth of the reads", () => {
   const jumped: string[] = [];
+  const opened: string[] = [];
   for (const earths of [0.15, 0.2, 0.25]) {
     for (const nitrogen of [100, 200]) {
       for (const salty of [6, 8]) {
-        for (const read of fallingThrough({ earths, nitrogen, carbon: 0, salty })) {
-          if (read.jumped) {
-            jumped.push(
-              `${earths} Earths, ${nitrogen} Pa, ${salty} times the salt, ${read.light} W/m²`,
-            );
-          }
-        }
+        const reads = fallingThrough({ earths, nitrogen, carbon: 0, salty });
+        const sea = `${earths} Earths, ${nitrogen} Pa, ${salty} times the salt`;
+        jumped.push(
+          ...reads.filter((read) => read.jumped).map(({ light }) => `${sea}, ${light} W/m²`),
+        );
+        const shut = reads.findIndex(({ open }) => open === 0);
+        const again = reads.slice(shut).filter(({ open }) => open > 0.01);
+        opened.push(...again.map(({ light, open }) => `${sea}, ${light} W/m²: ${open}`));
       }
     }
   }
+  assert.deepEqual(opened, []);
   assert.ok(jumped.length <= (3 * 2 * 2 * 25) / 30, `${jumped.length}: ${jumped.join("; ")}`);
 });
 

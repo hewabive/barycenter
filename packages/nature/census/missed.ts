@@ -37,7 +37,7 @@ export function missedSheet(tally: Tally, detailed: boolean): string[] {
         ? `at detail 1 for every system and at details ${DETAILS.join(", ")} for the first ${DETAIL_SYSTEMS}. `
         : "at detail 1. ") +
       "The row `number` is no solver: it counts the systems in which a value that is not a number was read, and stays 0. " +
-      "`rise-jump` closed round a jump of the climate itself, which no more rounds would meet (#586). A result taken from a store carries the solvers that missed in it, so a system counts once however often it reads one. The count is a record: no answer reads it.",
+      "`rise-jump` closed round a jump of the climate itself, which no more rounds would meet. A result taken from a store carries the solvers that missed in it, so a system counts once however often it reads one. The count is a record: no answer reads it.",
     "",
     `| Solver | ${reads.map(said).join(" | ")} |`,
     `| --- | ${reads.map(() => "---:").join(" | ")} |`,

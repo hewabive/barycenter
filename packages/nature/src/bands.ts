@@ -3990,6 +3990,9 @@ function soughtFrom(
     stands: boolean;
   }
   let restless = false;
+  let rewalking = false;
+  let leap: Reckoned | null = null;
+  const openIn = ({ read }: Reckoned) => read.bands.open > 0;
   const settledAt = (at: number, hint: number): Reckoned => {
     const seen: Reckoned[] = [];
     const turnFrom = ({ read }: Reckoned) =>
@@ -4018,7 +4021,7 @@ function soughtFrom(
     );
     const [nearest] = sides;
     const parted = nearest.near || sides.some(({ miss }) => miss * nearest.miss < 0);
-    const shuts = given.laid === true && sides.some(({ read }) => read.wet === null);
+    const shuts = !rewalking && given.laid === true && sides.some(({ read }) => read.wet === null);
     restless ||= parted && shuts;
     return parted && !shuts ? { ...nearest, met: true } : nearest;
   };
@@ -4050,6 +4053,9 @@ function soughtFrom(
         const stride = wide ? reach * last.miss : last.miss;
         const near = Math.max(RISES[0], Math.min(RISES[1], last.at + stride));
         const next = weighed(near, last.climate.heat);
+        if (!settling && (wide || openIn(next) !== openIn(last))) {
+          leap ??= last;
+        }
         const ringed = last.near && next.near && !movedIn(last.iced, next.read.frost);
         if (next.met || ringed || (settling && restless)) {
           return { last: next, other: null, ended: true };
@@ -4119,18 +4125,27 @@ function soughtFrom(
         return over;
       }
     }
-    if (jumped) {
+    if (jumped && !rewalking) {
       missedAt("rise-jump");
     }
     return { found: best, stands: best.met || jumped || !best.near };
   };
-  return done(
-    fixedPoint<Balance>(
-      { found: rimed, stands: rimed.met },
-      ({ found }) => balanceFrom(found),
-      ({ stands }) => stands,
-      RIME_ROUNDS,
-      "rise",
-    ).value.found,
-  );
+  const { found } = fixedPoint<Balance>(
+    { found: rimed, stands: rimed.met },
+    ({ found }) => balanceFrom(found),
+    ({ stands }) => stands,
+    RIME_ROUNDS,
+    "rise",
+  ).value;
+  const from = leap ?? rimed;
+  if (!facing || !found.met || openIn(found) || !openIn(from) || found.at - from.at <= RIPPLE) {
+    return done(found);
+  }
+  cold = from.cold;
+  frost = from.read.frost;
+  restless = false;
+  rewalking = true;
+  const { found: nearer } = balanceFrom(settledAt(from.at, from.climate.heat), true);
+  const passed = nearer.met && !restless && found.at - nearer.at > RIPPLE;
+  return done(passed ? nearer : found);
 }
