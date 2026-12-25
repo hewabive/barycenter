@@ -4405,7 +4405,7 @@ vec4 thickAt(vec3 at, out float under) {
     vec3 pull = pulls.x / (near * near * near) * at + pulls.y / (far * far * far) * mate - off;
     float fallen = -pulls.x / near - pulls.y / far - 0.5 * dot(off, off);
     float fade = 1.0 - smoothstep(0.0, neck.y, neck.x - at.x);
-    vec4 held = vec4(-pull / pulls.w, neck.z * fade - (fallen - pulls.z) / pulls.w);
+    vec4 held = vec4(-pull / pulls.w, mix(ends.z, neck.z, fade) - (fallen - pulls.z) / pulls.w);
     under = at.x < neck.x ? pulls.z - fallen : 0.0;
     return mix(held, falling, past);
   }
