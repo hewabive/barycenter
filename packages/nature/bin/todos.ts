@@ -1,5 +1,6 @@
 import { relative } from "node:path";
 import type { TestEvent } from "node:test/reporters";
+import { brokenAsLoaded, filesAsked } from "./loaded.ts";
 import { spentLines, spentWith } from "./spent.ts";
 
 export default async function* todosPassed(
@@ -15,6 +16,10 @@ export default async function* todosPassed(
     const { name, file, line } = event.data;
     const where = `${relative(process.cwd(), file ?? "")}:${line ?? 0}`;
     yield `\ntodo passed: "${name}" at ${where} no longer shows its fault\n`;
+  }
+  for (const [file, why] of await brokenAsLoaded(filesAsked())) {
+    process.exitCode = 1;
+    yield `\nbroke as it loaded: ${file}, so the tests it had not declared yet did not run\n${why}\n`;
   }
   yield spentLines(spent);
 }
