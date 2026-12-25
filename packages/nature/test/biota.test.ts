@@ -64,6 +64,7 @@ import { recordOf, widening } from "../src/record.ts";
 import { type Breath, escapeOf, FERRIC_OXYGEN, PYRITE_OXYGEN, reducingOf } from "../src/redox.ts";
 import { formed } from "../src/shaped.ts";
 import type { Site } from "../src/sites.ts";
+import { type Given, RUNS } from "../src/solar.ts";
 import { type Biota, GASES, type Living, type Physics, type Surface } from "../src/types.ts";
 
 const AGE = 4.5 * GIGAYEAR;
@@ -288,7 +289,8 @@ test("oxygen of life burns its methane and stays only where life gives more than
 });
 
 test("a lone body is given life as a made one is", () => {
-  const probe = { suns: 1, age: AGE, light: 1, earths: 1 };
+  const { kept, hoard } = RUNS.R0.bodies.Earth as Required<Given>;
+  const probe = { suns: 1, age: AGE, light: 1, earths: 1, kept, hoard };
   const lifeless = probeOf({ ...probe, living: () => null });
   const drawn = probeOf(probe);
   assert.ok(drawn.biota?.since !== null && drawn.gases[HYDROGEN] === 0, "the drawn life lives");
