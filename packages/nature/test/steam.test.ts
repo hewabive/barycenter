@@ -1575,7 +1575,7 @@ test("a body is drawn no wider at once as its air or the steam in it passes 0.1 
   assert.ok(thin >= 0 && thin < 10, `${thin} m as air passes 0.1 bar`);
 });
 
-test("a steam world is drawn to the top of its steam, which lies where steam-air.md holds it, and cut with it", async (t) => {
+test("a steam world is drawn toward the top of its steam by the share of its ground it hides, and cut to that top", async (t) => {
   let topped = 0;
   for (const { seed, name, label } of examplesOf("steamLimb")) {
     await t.test(label, () => {
@@ -1594,7 +1594,8 @@ test("a steam world is drawn to the top of its steam, which lies where steam-air
       const [low, high] = [tall(limb.heat), tall(heat)];
       topped += Number.isFinite(high) ? 1 : 0;
       assert.ok(limb.radius > low && limb.radius < high, `${low} ${limb.radius} ${high}`);
-      assert.ok(Math.abs((body.radius * unit) / limb.radius - 1) < 1e-9, `${body.radius}`);
+      const drawn = radius + (limb.radius - radius) * hiddenShare(body.physics);
+      assert.ok(Math.abs((body.radius * unit) / drawn - 1) < 1e-9, `${body.radius}`);
       const section = sectionOf(body.physics, null);
       const last = section?.zones[section.zones.length - 1];
       assert.equal(section?.radius, limb.radius);
