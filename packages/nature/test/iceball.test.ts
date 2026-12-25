@@ -788,7 +788,6 @@ test("the ice of given hot deep seas under five lights within 1 percent seals th
 });
 
 const NEAR_ORBITS = Array.from({ length: 17 }, (_, at) => (279 + at) / 2000);
-const FREEZE_MOVES = 3e-3;
 
 const freezeIn = (past: Surface[]) =>
   past.findIndex(({ open }, each) => open === 0 && (past[each - 1]?.open ?? 0) > 0);
@@ -801,12 +800,11 @@ const closedAt = (orbit: number, age: number) => {
   return past[at].since;
 };
 
-test(`given seas on near orbits freeze over within ${FREEZE_MOVES} of one age, read soon after it and at a hundred million years`, () => {
+test("given seas on near orbits freeze over at one moment, read soon after it and at a hundred million years", () => {
   for (const orbit of NEAR_ORBITS) {
     const closed = closedAt(orbit, 0.1 * GIGAYEAR);
     for (const read of [1.0001, 1.01]) {
-      const moved = Math.abs(closedAt(orbit, read * closed) / closed - 1);
-      assert.ok(moved <= FREEZE_MOVES, `${orbit}: ${moved}, read at ${read} of it`);
+      assert.equal(closedAt(orbit, read * closed), closed, `${orbit}, read at ${read} of it`);
     }
   }
 });

@@ -86,7 +86,7 @@ export function standing(distance: number, year: number): Path {
 
 export function legAt({ legs }: Chronicle, time: number): Leg {
   let at = legs.length - 1;
-  while (at > 0 && legs[at].from > time) {
+  while (at > 0 && legs[at].from >= time) {
     at -= 1;
   }
   return legs[at];
@@ -100,10 +100,11 @@ export function changedAt(
 ): Chronicle {
   const before = record.legs.filter((leg) => leg.from < from);
   const after = record.legs.filter((leg) => leg.from > from);
-  const opened = { ...legAt(record, from), ...change, from, what };
+  const begun = record.legs.findLast((leg) => leg.from <= from) ?? record.legs[0];
+  const opened = { ...begun, ...change, from, what };
   return {
     ...record,
-    marks: [...record.marks, ...eventful(from)],
+    marks: from > 0 && from < Number.POSITIVE_INFINITY ? [...record.marks, from] : record.marks,
     legs: [...before, opened, ...after.map((leg) => ({ ...leg, ...change }))],
   };
 }

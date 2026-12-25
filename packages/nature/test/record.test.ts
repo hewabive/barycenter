@@ -232,15 +232,17 @@ test("an event opens a leg of a record and what it leaves alone goes on", () => 
   const laid = recordOf(shining(SUN_MASS), [], path({ distance: (time) => time }));
   const held = changedAt(laid, GIGAYEAR, "held", { lock: () => 1, stretch: () => 0.02 });
   const before = GIGAYEAR * (1 - 1e-12);
+  const after = GIGAYEAR * (1 + 1e-12);
   assert.equal(legAt(held, before).what, "laid");
-  assert.equal(legAt(held, GIGAYEAR).what, "held");
+  assert.equal(legAt(held, GIGAYEAR).what, "laid");
+  assert.equal(legAt(held, after).what, "held");
   assert.equal(distanceAt(held, 2 * GIGAYEAR), 2 * GIGAYEAR);
-  const free = skyAt(held, before, YEAR);
+  const free = skyAt(held, GIGAYEAR, YEAR);
   assert.deepEqual(free, { lean: 0.4, stretch: 0.2, year: YEAR, day: DAY, facing: false });
-  const facing = skyAt(held, GIGAYEAR, YEAR);
+  const facing = skyAt(held, after, YEAR);
   assert.deepEqual(facing, { lean: 0, stretch: 0.02, year: YEAR, day: YEAR, facing: true });
   const sped = changedAt(laid, GIGAYEAR, "held", { lock: () => 1.5 });
-  const turning = skyAt(sped, GIGAYEAR, YEAR);
+  const turning = skyAt(sped, after, YEAR);
   assert.deepEqual(turning, {
     lean: 0,
     stretch: 0.2,
@@ -261,12 +263,12 @@ test("a planet in gas held just past one turn to its year faces its star in its 
   const near = fluidLock(0.0015);
   assert.ok(near > 1 && trim(near) === 1, `a lock of ${near} is one turn in its body`);
   const held = changedAt(laid, GIGAYEAR, "held", { lock: () => near, stretch: () => 0.0015 });
-  const sky = skyAt(held, GIGAYEAR, YEAR);
+  const sky = skyAt(held, 2 * GIGAYEAR, YEAR);
   assert.equal(sky.facing, true);
   assert.equal(sky.day, YEAR);
   const far = fluidLock(0.05);
   const swinging = changedAt(laid, GIGAYEAR, "held", { lock: () => far, stretch: () => 0.05 });
-  const turning = skyAt(swinging, GIGAYEAR, YEAR);
+  const turning = skyAt(swinging, 2 * GIGAYEAR, YEAR);
   assert.equal(turning.facing, false);
   assert.equal(turning.day, YEAR / trim(far));
 });
@@ -336,16 +338,14 @@ test("an event stands between two steps of the past and is spread over neither",
   };
   const walk = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, freed, 1);
   walk.to(body.age);
-  const before = walk.nodes.filter(({ time }) => time < at);
-  const after = walk.nodes.filter(({ time }) => time >= at);
+  const before = walk.nodes.filter(({ time }) => time <= at);
+  const after = walk.nodes.filter(({ time }) => time > at);
   assert.ok(before.every(({ distance }) => distance === ASTRONOMICAL_UNIT));
   assert.ok(after.every(({ distance }) => distance === 3 * ASTRONOMICAL_UNIT));
-  assert.equal(after[0].time, at);
-  const [last] = before.slice(-1);
-  assert.ok(last.time > 0.998 * at, `${last.time / at}`);
+  assert.equal(before.at(-1)?.time, at);
   const still = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, laid, 1);
   still.to(body.age);
-  assert.equal(walk.nodes.length, still.nodes.length + 2);
+  assert.equal(walk.nodes.length, still.nodes.length + 1);
 });
 
 const planets = (bodies: Body[]) =>
@@ -568,14 +568,10 @@ test("a planet turns freely until the time that holds it to its star", () => {
       for (const { since, facing } of past) {
         const then: number = since * (1 + 1e-4);
         const faced: boolean = legAt(record, then).lock?.(then) === 1;
-        assert.equal(facing, since > held * (1 - 1e-4) && faced, `${label} ${since} ${held}`);
+        assert.equal(facing, since > held * (1 + 1e-4) && faced, `${label} ${since} ${held}`);
       }
-      assert.ok(
-        past.some(({ since }) => close(since, held, 1e-4)),
-        label,
-      );
-      const eve = past.findLast(({ since }) => since < held * (1 - 1e-4))?.since ?? 0;
-      assert.ok(eve === 0 || eve > 0.998 * held, `${label} ${eve} ${held}`);
+      const last = past.find(({ since }) => close(since, held, 1e-4));
+      assert.ok(last !== undefined && !last.facing, label);
       events += 1;
     }
   }

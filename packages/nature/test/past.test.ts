@@ -14,7 +14,7 @@ import {
   ICY_SHARE,
   starborn,
 } from "../src/physics.ts";
-import { type Probe, probeOf } from "../src/probe.ts";
+import { type Dimmed, type Probe, probeOf } from "../src/probe.ts";
 import { droveBetween } from "../src/shaped.ts";
 import { bracketedRoot } from "../src/solve.ts";
 import { orbitThen } from "../src/system.ts";
@@ -22,7 +22,7 @@ import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
 import { GASES, type Impacts, type Physics, type Pull, type Surface } from "../src/types.ts";
 import { eventFloor, nodesTo } from "../src/water.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
 import { GATHERED, laidAs, type Torn, tornMoons } from "./worlds.ts";
@@ -318,47 +318,73 @@ test("a body read at three ages keeps one past up to the step that holds the you
 
 const CLOSING_ORBITS = Array.from({ length: 8 }, (_, at) => (140 + at) / 1000);
 const CLOSED_AFTER = 1.05;
+const CHANGED_AT = 0.5;
+const CHANGED_BY = [3, 0.3];
 
-const closingAt = (orbit: number, age: number): Physics =>
-  probeOf({ suns: 0.246, orbit, earths: 0.113, water: 0.107, tied: true, age });
-
-test("a given sea keeps one past read in the step in which it freezes over and later", async (t) => {
-  const seas = CLOSING_ORBITS.map((orbit) => {
-    const later = closingAt(orbit, GIGAYEAR);
-    const past = later.vent?.past ?? [];
-    const freezes = past.find(({ open }, at) => open === 0 && (past[at - 1]?.open ?? 0) > 0);
-    assert.ok(freezes !== undefined, `at ${orbit} astronomical units it never freezes over`);
-    const [from, to] = stepAt(freezes.since);
-    const closed = freezes.since / GIGAYEAR;
-    const partedRead = (age: number) => partedAt(closingAt(orbit, age * GIGAYEAR), later);
-    return {
-      orbit,
-      from,
-      within: partedRead(closed + CUT_AFTER * (to - closed)),
-      after: partedRead(CLOSED_AFTER * to),
-    };
+const closingAt = (orbit: number, age: number, dimmed?: Dimmed): Physics =>
+  probeOf({
+    suns: 0.246,
+    orbit,
+    earths: 0.113,
+    water: 0.107,
+    tied: true,
+    age,
+    ...(dimmed === undefined ? {} : { dimmed }),
   });
-  await t.test("up to that step, and in it when read after it", () => {
-    for (const { orbit, from, within, after } of seas) {
+
+const freezingOf = (orbit: number) => {
+  const later = closingAt(orbit, GIGAYEAR);
+  const past = later.vent?.past ?? [];
+  const freezes = past.find(({ open }, at) => open === 0 && (past[at - 1]?.open ?? 0) > 0);
+  assert.ok(freezes !== undefined, `at ${orbit} astronomical units it never freezes over`);
+  const [from, to] = stepAt(freezes.since).map((each) => each * GIGAYEAR);
+  const closed = freezes.since;
+  return {
+    later,
+    closed,
+    to,
+    within: [closed - CUT_AFTER * (closed - from), closed + CUT_AFTER * (to - closed)],
+  };
+};
+
+test("a given sea keeps one past read in the step in which it freezes over, before and after it freezes, and later", () => {
+  for (const orbit of CLOSING_ORBITS) {
+    const { later, to, within } = freezingOf(orbit);
+    for (const age of [...within, CLOSED_AFTER * to]) {
       assert.deepEqual(
-        within.filter((since) => since <= from),
+        partedAt(closingAt(orbit, age), later),
         [],
-        `at ${orbit}, read in it`,
+        `at ${orbit}, read at ${age / GIGAYEAR}`,
       );
-      assert.deepEqual(after, [], `at ${orbit}, read after it`);
     }
-  });
-  await t.test(
-    "in that step when read in it",
-    {
-      todo: "an event in the step that holds the age read is laid with the drive of the march at that age, so the last open moment of these seas keeps a flow of heat up to 0.0005 apart, or stands at another time, by the age it is read at: issue #549, heat.md",
-    },
-    () =>
-      assert.deepEqual(
-        Object.fromEntries(seas.map(({ orbit, within }) => [orbit, within])),
-        Object.fromEntries(seas.map(({ orbit }) => [orbit, []])),
-      ),
-  );
+  }
+});
+
+test("a given sea read in the step in which it freezes over is the same whatever its star does after its age in that step, and holds nothing after its age", () => {
+  for (const orbit of CLOSING_ORBITS.filter((_, at) => at % 2 === 0)) {
+    const { closed, to, within } = freezingOf(orbit);
+    for (const age of within) {
+      const last = Math.max(age, closed);
+      const changed = last + CHANGED_AT * (to - last);
+      const read = (share: number) =>
+        closingAt(orbit, age, { from: changed, to: 10 * GIGAYEAR, share });
+      const kept = read(1);
+      const label = `at ${orbit}, read at ${age / GIGAYEAR}`;
+      const sinces = (kept.vent?.past ?? []).map(({ since }) => since);
+      assert.equal(sinces.at(-1), trim(age), label);
+      assert.ok(
+        sinces.slice(0, -1).every((since) => since < trim(age)),
+        label,
+      );
+      for (const share of CHANGED_BY) {
+        assert.deepEqual(
+          read(share),
+          kept,
+          `${label}, lit ${share} times from ${changed / GIGAYEAR}`,
+        );
+      }
+    }
+  }
 });
 
 const SHED_READ = 3.5;
@@ -471,11 +497,6 @@ test("a moon torn from its planet keeps the impacts of its years there, whatever
   }
 });
 
-const EVE_TODO: Record<string, string> = {
-  "two moons of a giant that falls into its swelling star of 1.5 Suns: the one of 0.02 Earths":
-    "a read in the last thousandth before an event lacks the mark a later read sets ahead of it, so the flow of heat stands 0.0004 apart at the last step before: issue #615, water.md",
-};
-
 const tornReads = ({ world, moon }: Torn) => {
   const { age } = moon.physics;
   const since = moon.freed?.since ?? 0;
@@ -489,26 +510,12 @@ const tornReads = ({ world, moon }: Torn) => {
   const later = [freed * (1 + 1e-4), freed + since / 2, age].map((then) => ({
     bodies: [read(then)],
   }));
-  return { held: read(freed * (1 - 1e-4)), later, freed };
+  return { held: read(freed * (1 - 1e-4)), later };
 };
 
-test("a moon torn from its planet keeps its steps there up to the eve of that day", async (t) => {
+test("a moon torn from its planet keeps each step it had there", async (t) => {
   for (const torn of tornMoons()) {
     await t.test(torn.label, () => {
-      const { held, later, freed } = tornReads(torn);
-      assert.ok(pastHeld(torn.label, held, later, freed * (1 - 1e-3)) > 20);
-    });
-  }
-});
-
-test("a moon torn from its planet keeps each step it had there", async (t) => {
-  const torns = tornMoons();
-  const todoOf = todosOn(
-    torns.map(({ label }) => label),
-    EVE_TODO,
-  );
-  for (const torn of torns) {
-    await t.test(torn.label, { todo: todoOf(torn.label) }, () => {
       const { held, later } = tornReads(torn);
       assert.ok(pastHeld(torn.label, held, later) > 20);
     });

@@ -21,3 +21,7 @@ Tests: `packages/nature/test/centres.sweep.ts`, `centres.test.ts`, `stability.te
 - The axis of a planet leans from its orbit by a draw with no cause: nine in ten by up to 0.45 radians (`MAX_TILT`), one in ten by 0.5 to 1.75 (chosen for play), whatever its mass, spin, moons, neighbours or past; no impact, resonance of spin and orbit or moon sets it. Kokubo and Genda (2010) find the axes giant impacts leave to point any way, so 5 percent would lean under 0.45 radians (worked out here). Issue #21.
 - Left out of the planes: the cycles of Kozai and Lidov in triples of stars, whose outer orbit [companions](companions.md) keeps within 39 degrees; planes set again by a close giant, by the bulge of a young star or by a resonance as the disk fades; passing stars; a Kuiper belt in two parts.
 - The cycle shown at the age read can pass the limit by which the moment above keeps its planet, and a moon that melts away can leave the list late, neither reproduced.
+
+## Known wrong
+
+- Past many turns of the plane its companion turns, the lean of a star stands anywhere in its cone, by the late digits of the masses of its planets: two readings may differ by up to the width of the cone, twice the lesser of the angles its axis and that plane make with the orbit of the companion. A planet whose past moves by a ten-millionth of its mass turns it so.

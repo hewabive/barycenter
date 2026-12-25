@@ -57,7 +57,7 @@ import { type Beneath, passedAt } from "./steam.ts";
 import { afloatOn, easedIn, type Locked, lockedOn, type Strained, WATER_DENSE } from "./strains.ts";
 import { type Damping, ICE_STIFF, PULL_FIRST, PULL_NODES, ROCK_STIFF, yieldOf } from "./tides.ts";
 import { GASES, type Lit, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
-import { detailOf, IMPACT_KEPT, nodesTo, ROCK_WATER_MOST } from "./water.ts";
+import { detailOf, IMPACT_KEPT, nodeAfter, nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
 export interface Sea {
   roof: number;
@@ -1518,6 +1518,7 @@ function cooked(
   walking: boolean,
   detail: number,
   cutAt: () => number | null,
+  farthest: () => number | null,
 ): Cooked {
   const { mantle, core, sulfur } = stone;
   const cored = stone.heart > 0;
@@ -1574,6 +1575,7 @@ function cooked(
   const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age, detail);
+  const after = nodeAfter(age, detail);
   let end = 0;
   const past: Omit<Era, "given">[] = [];
   const spanShare = SPAN_SHARE / detail;
@@ -1645,7 +1647,7 @@ function cooked(
       marks = [];
       continue;
     }
-    if (time >= age) {
+    if (time >= (farthest() ?? age)) {
       break;
     }
     if (walking) {
@@ -1702,13 +1704,19 @@ function cooked(
     while (end + 1 < nodes.length && nodes[end] <= time) {
       end += 1;
     }
-    const until = Math.min(nodes[end] ?? age, stops(time), age);
+    const horizon = farthest();
+    const node = nodes[end] ?? age;
+    const regular = node === age && after > time ? after : Number.POSITIVE_INFINITY;
+    const until =
+      horizon === null
+        ? Math.min(node, stops(time), age)
+        : Math.min(node === age ? regular : node, stops(time), horizon);
     const start = { rock, stored, state, shell, crust, enriched };
     const holding = mantle * ROCK_HEAT * 0.5 * (1 + lift);
     const widest = Math.min(
       until - time,
       Math.max(time, SPAN_FROM) * spanShare,
-      until < age ? age : longest,
+      horizon === null && until === age ? longest : until,
     );
     const ahead =
       tide === null || rock >= ROCK_MOLTEN
@@ -2185,6 +2193,7 @@ export function warmthOf(
   stops?: (time: number) => number,
   cutAt: () => number | null = () => null,
   told?: Shedding,
+  farthest: () => number | null = () => null,
 ): Warmth | null {
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   if (inside === null) {
@@ -2244,6 +2253,7 @@ export function warmthOf(
           reckon !== undefined,
           detailOf(physics),
           cutAt,
+          farthest,
         );
   const shed = stone?.lost ?? decay;
   if (tidal === null) {

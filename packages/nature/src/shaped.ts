@@ -3085,6 +3085,8 @@ export function shaped(
   const placed = new Set<number>();
   let closingStep: { from: number; by: number } | null = null;
   let floored: { end: number; floor: number } | null = null;
+  let beyondAge = false;
+  let settled: "walked" | "unwalked" | null = null;
   const regimeOf = ({ node, at, read }: Pick<Taken, "node" | "at" | "read">): number => {
     const laid = read.trap.laid === true;
     const { flooded } = read.swung.bands;
@@ -3226,7 +3228,8 @@ export function shaped(
       solved = null;
       let tried = again === null ? { node, drive, ...stepOf(node, drive) } : { ...again, node };
       const fallen = tried.read.carbon?.fallen ?? 1;
-      if (time !== fell && time !== located && start !== undefined && fallen < FALL_SOON) {
+      const told = settled !== null && time === site.star.age;
+      if (!told && time !== fell && time !== located && start !== undefined && fallen < FALL_SOON) {
         const soon: number = start + fallen * (walk.endOf(time) - start);
         if (trim(soon) !== trim(start) && soon < time) {
           walk.back(mark);
@@ -3237,7 +3240,13 @@ export function shaped(
           continue;
         }
       }
-      if (!placed.has(time) && time !== located && start !== undefined && regimeNow !== null) {
+      if (
+        !told &&
+        !placed.has(time) &&
+        time !== located &&
+        start !== undefined &&
+        regimeNow !== null
+      ) {
         if (regimeOf(tried) !== regimeNow) {
           const end = Math.min(
             walk.endOf(time),
@@ -3259,6 +3268,15 @@ export function shaped(
           }
           tried = { ...tried, node: walkOne(time, drive) };
         }
+      }
+      if (beyondAge && time >= site.star.age) {
+        walk.back(mark);
+        Object.assign(books, { degassing, sinkAhead });
+        walk.settle(time);
+        beyondAge = false;
+        settled = start === undefined ? "unwalked" : "walked";
+        cutBehind = start === undefined ? null : Math.max(start, trim(start));
+        return null;
       }
       if (ending && ends === "kept") {
         return tried;
@@ -3287,8 +3305,12 @@ export function shaped(
     ground: Ground,
   ): Surface => {
     const { age } = site.star;
-    const ends = time >= age ? "tried" : null;
-    const lived = walk.times[Math.max(0, walk.times.length - 2)];
+    if (settled !== null && time >= age) {
+      cutBehind = null;
+      return books.surfaces[books.surfaces.length - 1];
+    }
+    const ends = !beyondAge && time >= age ? "tried" : null;
+    const lived = walk.times[Math.max(0, walk.times.length - (beyondAge ? 1 : 2))];
     const reached = walk.times.findLast((each) => trim(each) <= time) ?? time;
     const beside = time * (1 + SWITCHING);
     const cut = walk.times.some((each) => each >= reached && each <= beside && cutTimes.has(each));
@@ -3298,6 +3320,10 @@ export function shaped(
     const now = { degassed, held, flows, rise, power, beneath, ground, mantle: beneath.rock };
     cutBehind = null;
     advance(ends === null ? target : age, aimed, now, ends);
+    if (settled === "unwalked") {
+      settled = "walked";
+      return reckon(time, degassed, held, flows, rise, power, beneath, ground);
+    }
     return books.surfaces[books.surfaces.length - 1];
   };
   const mantleHere = (): Mantle | null => {
@@ -3401,6 +3427,8 @@ export function shaped(
     return physics;
   };
   const laid = past === null || !airy || !followed ? null : innerOf();
+  const horizon = laid === null || walk.times.length === 0 ? site.star.age : walk.beyond();
+  beyondAge = horizon > site.star.age;
   const marched =
     laid === null
       ? null
@@ -3410,6 +3438,8 @@ export function shaped(
           walk.times.length === 0 ? undefined : reckon,
           stopsOf(walk.times),
           () => cutBehind,
+          undefined,
+          () => (beyondAge ? trim(walk.times.at(-1) ?? horizon) : null),
         );
   const riseNow = marched?.mantle == null ? 0 : riseOf(marched.mantle, marched.plates);
   const under = marched?.beneath ?? null;

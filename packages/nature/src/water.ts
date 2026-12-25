@@ -112,6 +112,8 @@ export interface Walk extends Past {
   ahead: () => void;
   mark: () => WalkMark;
   back: (mark: WalkMark) => void;
+  beyond: () => number;
+  settle: (end: number) => void;
 }
 
 export interface WalkMark {
@@ -374,7 +376,7 @@ export function nodesTo(age: number, detail: number, marks: number[] = []): numb
   return nodes.sort((left, right) => left - right);
 }
 
-function nodeAfter(age: number, detail: number): number {
+export function nodeAfter(age: number, detail: number): number {
   const decade = NODES * detail;
   let step = 1;
   while (FIRST * Real.pow(10, step / decade) < age) {
@@ -906,6 +908,17 @@ export function walkOf(
       nodes.length = mark.nodes;
       times.splice(0, times.length, ...mark.times);
       marked.splice(0, marked.length, ...mark.marked);
+    },
+    beyond: () => {
+      const aged = times.lastIndexOf(body.age);
+      if (aged >= nodes.length && reach > body.age) {
+        times.splice(aged, 1, reach);
+      }
+      return times.at(-1) ?? body.age;
+    },
+    settle: (end) => {
+      times.splice(nodes.length, times.length - nodes.length, body.age);
+      reach = end;
     },
     ahead: () => {
       const last = nodes[nodes.length - 1]?.time;
