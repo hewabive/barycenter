@@ -103,7 +103,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | E20 | Earth, 3.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E20 | Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E20 | Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
-| E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0943 | 0.0637 to 0.155 | 0.109 |
+| E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0944 | 0.0637 to 0.155 | 0.109 |
 | E21 | Earth, 2.5 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0602 | 0.0378 to 0.121 | 0.0675 |
 | E22 | Earth, 4.2 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E23 | Earth | oxygen | at most 1.00e-6 bar | 0 | 0 | 0 |
@@ -192,7 +192,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
 | X2 | Venus over Titan | air | 1 times or more | 37000 | 1630 to 1.06e+5 | 37000 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00991 | 0.00645 to 0.0145 | 0.0115 |
-| X2 | Earth over Mars | air | 1 times or more | 9.91e+5 | 6230 to 9.91e+5 | 8.54e+5 |
+| X2 | Earth over Mars | air | 1 times or more | 9.91e+5 | 6220 to 9.91e+5 | 8.54e+5 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |

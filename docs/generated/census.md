@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 1dcd0db7ca3d5a6a, by the rows of `packages/nature/census` 37d288599975d768: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 4a7885fe5184110a, by the rows of `packages/nature/census` 37d288599975d768: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -29,9 +29,9 @@ Made by `pnpm census` from `packages/nature/src` 1dcd0db7ca3d5a6a, by the rows o
 | `steam-unwalked` | 1 931 | 2 262 `steam-bar` | Those whose climate is not followed through a past. |
 | `veiled` | 584 | 19 340 `solid` | Solid bodies under more than 10 atmospheres of air whose class is named by the gas that leads it by mass, or is veiled world. |
 | `lava` | 336 | 19 340 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
-| `ice` | 8 729 | 19 340 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
+| `ice` | 8 728 | 19 340 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
 | `desert` | 367 | 19 340 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
-| `barren` | 6 342 | 19 340 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
+| `barren` | 6 343 | 19 340 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
 | `molten-some` | 2 465 | 19 340 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
 | `molten-half` | 2 093 | 19 340 `solid` | Solid bodies with half of their ground molten or more. |
 | `oxygen-0.2` | 139 | 19 340 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
@@ -43,14 +43,14 @@ Made by `pnpm census` from `packages/nature/src` 1dcd0db7ca3d5a6a, by the rows o
 | `oxygen-0.2-sea` | 2 | 139 `oxygen-0.2` | Those that are in `sea`. |
 | `methane-1` | 293 | 19 340 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 272 | 19 340 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
-| `dioxide-0.1` | 1 290 | 19 340 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
+| `dioxide-0.1` | 1 291 | 19 340 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
 | `capped` | 81 | 19 340 `solid` | Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks. |
 | `thin` | 13 828 | 19 340 `solid` | Solid bodies under less than 10 mbar of air. |
 | `thin-100m` | 7 206 | 13 828 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-100m-iced` | 7 154 | 7 206 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
+| `thin-100m-iced` | 7 153 | 7 206 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
 | `thin-100m-warm` | 10 | 7 206 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `thin-1km` | 7 162 | 13 828 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-1km-iced` | 7 132 | 7 162 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-1km-iced` | 7 131 | 7 162 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
 | `thin-1km-warm` | 2 | 7 162 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `thin-10km` | 6 636 | 13 828 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
 | `thin-10km-iced` | 6 627 | 6 636 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
@@ -217,7 +217,7 @@ Detail: the solid bodies of the first 200 systems, each made again at details 2 
 | --- | ---: | ---: | --- |
 | `detail-bodies` | 2 500 |  | Solid bodies found by their name in their system at detail 1 and at 2. |
 | `detail-lone` | 0 |  | Solid bodies found at detail 1 or at 2 but not at both. |
-| `detail-heat` | 35 | 2 500 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
+| `detail-heat` | 34 | 2 500 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
 | `detail-class` | 2 | 2 500 `detail-bodies` | Those of another class at detail 2 than at 1. |
 | `detail-life` | 1 | 2 500 `detail-bodies` | Those that hold life at detail 1 or at 2 but not at both. |
 | `detail-oxygen` | 0 | 2 500 `detail-bodies` | Those whose oxygen differs by more than a factor of 2 between detail 1 and 2, less than 0.01 bar counting as that. |
@@ -312,7 +312,7 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-1`: seed 185 Zeveon, living world: 1 from 61.4 Myr, 227 / 3774 / 2863 K
 - `detail-spiked-other-1`: seed 190 Elshath, barren world: 2 from 21.3 Myr, 1400 / 574 / 790 K
 - `detail-spiked-other-1`: seed 191 Elnom, steam world: 1 from 100 Myr, 1654 / 8097 / 3458 K
-- `detail-spiked-other-1`: seed 191 Kemith, snowball world: 7 from 2741 Myr, 213 / 278 / 250 K
+- `detail-spiked-other-1`: seed 191 Kemith, snowball world: 4 from 2804 Myr, 225 / 283 / 260 K
 - `detail-spiked-other-1`: seed 191 Kenon, barren world: 1 from 237 Myr, 1923 / 273 / 1401 K
 - `detail-spiked-other-1`: seed 191 Morar, carbon dioxide world: 1 from 56.2 Myr, 2359 / 559 / 1403 K
 - `detail-spiked-other-1`: seed 191 Surath, oxygen world: 3 from 97.9 Myr, 1791 / 5013 / 3518 K
@@ -404,7 +404,7 @@ Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at
 - `detail-spiked-other-2`: seed 186 Armis, barren world: 1 from 48.7 Myr, 330 / 841 / 339 K
 - `detail-spiked-other-2`: seed 190 Elshath, barren world: 2 from 21.3 Myr, 1400 / 574 / 790 K
 - `detail-spiked-other-2`: seed 191 Elnom, steam world: 1 from 100 Myr, 1654 / 8097 / 3748 K
-- `detail-spiked-other-2`: seed 191 Kemith, living world: 5 from 2723 Myr, 213 / 277 / 249 K
+- `detail-spiked-other-2`: seed 191 Kemith, living world: 6 from 2723 Myr, 213 / 277 / 249 K
 - `detail-spiked-other-2`: seed 191 Kenon, barren world: 1 from 237 Myr, 1713 / 273 / 1401 K
 - `detail-spiked-other-2`: seed 191 Morar, carbon dioxide world: 1 from 56.2 Myr, 2328 / 559 / 1408 K
 - `detail-spiked-other-2`: seed 191 Surath, oxygen world: 2 from 97.9 Myr, 1791 / 5012 / 3518 K
@@ -504,7 +504,7 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 
 | Solver | detail 1, 1 500 systems | detail 1, first 200 | detail 2, first 200 | detail 4, first 200 |
 | --- | ---: | ---: | ---: | ---: |
-| `rounds` | 14 | 2 | 2 | 1 |
+| `rounds` | 14 | 3 | 2 | 2 |
 | `laying` | 0 | 0 | 0 | 0 |
 | `leaving` | 0 | 0 | 0 | 0 |
 | `width` | 37 | 5 | 5 | 5 |
@@ -518,7 +518,7 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `sharing` | 0 | 0 | 0 | 0 |
 | `cold-trap` | 227 | 34 | 35 | 37 |
 | `rime` | 294 | 38 | 39 | 39 |
-| `rise` | 0 | 0 | 0 | 1 |
+| `rise` | 1 | 0 | 0 | 1 |
 | `rise-jump` | 52 | 5 | 6 | 5 |
 | `reach` | 0 | 0 | 0 | 0 |
 | `loss-heat` | 0 | 0 | 0 | 0 |
@@ -528,16 +528,17 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `ice-sending` | 0 | 0 | 0 | 0 |
 | `vapor-flow` | 0 | 0 | 0 | 0 |
 | `filling` | 0 | 0 | 0 | 0 |
-| `escape` | 1 | 0 | 0 | 0 |
+| `escape` | 2 | 1 | 0 | 0 |
 | `fled-share` | 0 | 0 | 0 | 0 |
 | `fled-nitrogen` | 1 | 0 | 0 | 0 |
 | `nights` | 0 | 0 | 0 | 0 |
 | `number` | 0 | 0 | 0 | 0 |
 | `mantle-oxygen` | 0 | 0 | 0 | 0 |
-| `sea-heat` | 5 | 0 | 0 | 1 |
+| `sea-heat` | 4 | 0 | 0 | 1 |
 | `steps` | 9 | 2 | 2 | 2 |
 | `wind` | 0 | 0 | 0 | 0 |
 
+- `escape`: seed 139 at detail 1
 - `escape`: seed 407 at detail 1
 - `fled-nitrogen`: seed 1232 at detail 1
 - `sea-heat`: seed 191 at detail 4
@@ -545,7 +546,6 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 - `sea-heat`: seed 707 at detail 1
 - `sea-heat`: seed 732 at detail 1
 - `sea-heat`: seed 1372 at detail 1
-- `sea-heat`: seed 1414 at detail 1
 - `steps`: seed 65 at detail 1
 - `steps`: seed 65 at detail 2
 - `steps`: seed 65 at detail 4
