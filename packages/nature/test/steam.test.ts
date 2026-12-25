@@ -1139,16 +1139,10 @@ test("a small icy world its star boils late reads, as its steam begins and as it
       assert.notEqual(classOf(boiledLate(age, 1)), "steam world", `${age}`);
     },
   );
-  await t.test(
-    "it is a steam world at the last step of its past that has steam",
-    {
-      todo: "the same given body has steam at 694 K in its past at 0.709189 billion years, while read at that age it is an ice world of 153 K: issue #458, steam.md",
-    },
-    () => {
-      const age = past[ended - 1].since / GIGAYEAR;
-      assert.equal(classOf(boiledLate(age, 1)), "steam world", `${age}`);
-    },
-  );
+  await t.test("it is a steam world at the last step of its past that has steam", () => {
+    const age = past[ended - 1].since / GIGAYEAR;
+    assert.equal(classOf(boiledLate(age, 1)), "steam world", `${age}`);
+  });
 });
 
 const RAN_LATE = [0.2, 0.26, 0.33].flatMap((earths) =>

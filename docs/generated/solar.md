@@ -87,7 +87,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | --- | --- | --- | --- | ---: | ---: | ---: |
 | E1 | Earth | ground | 278 to 298 K | 290 | 285 to 304 | 290 |
 | E2 | Earth | nitrogen | 0.3 to 2 bar | 0.976 | 0.708 to 1.48 | 0.839 |
-| E3 | Earth | carbon dioxide | 30 to 3000 ppm | 369 | 87.9 to 2230 | 398 |
+| E3 | Earth | carbon dioxide | 30 to 3000 ppm | 370 | 88 to 2230 | 398 |
 | E4 | Earth | outside | 0.3 to 3 oceans | 1.55 | 0.867 to 4.95 | 1.03 |
 | E5 | Earth | land | 0.1 to 0.5 share | 0.218 | 0 to 0.357 | 0.284 |
 | E6 | Earth | heat flow | 25 to 70 TW | 37.3 | 37.2 to 37.3 | 37.3 |
@@ -104,20 +104,20 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | E20 | Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E20 | Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.117 | 0.0762 to 0.174 | 0.135 |
-| E21 | Earth, 2.5 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0757 | 0.0443 to 0.134 | 0.0837 |
+| E21 | Earth, 2.5 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0758 | 0.0443 to 0.134 | 0.0837 |
 | E22 | Earth, 4.2 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E23 | Earth | oxygen | at most 1.00e-6 bar | 0 | 0 | 0 |
 | E25 | Earth, 3.4 Gyr ago | core stirred | yes | 1 | 1 | 1 |
 | E25 | Earth | core stirred | yes | 1 | 1 | 1 |
 | E26 | Earth | water lost | at most 0.5 oceans | 0.0612 | 0.0233 to 0.107 | 0.05 |
 | E27 | Earth | methane | 1 to 10 ppm | 16.5 | 16.1 to 25.4 | 16.4 |
-| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 934 | 869 to 1300 | 935 |
-| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 774 | 738 to 1070 | 771 |
+| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 933 | 868 to 1300 | 934 |
+| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 774 | 738 to 1060 | 770 |
 | E29 | living Earth, 2.7 Gyr ago | hydrogen | at most 0.01 bar | 0 | 0 | 0 |
-| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0845 | 0.0508 to 0.138 | 0.0971 |
+| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0845 | 0.0508 to 0.138 | 0.0972 |
 | E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0609 | 0.035 to 0.111 | 0.0682 |
-| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 7.63e-8 | 5.68e-8 to 9.12e-8 | 7.45e-8 |
-| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 9.40e-8 | 7.05e-8 to 1.12e-7 | 9.23e-8 |
+| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 7.63e-8 | 5.68e-8 to 9.13e-8 | 7.45e-8 |
+| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 9.40e-8 | 7.05e-8 to 1.12e-7 | 9.24e-8 |
 | E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.16e-7 | 8.52e-8 to 1.53e-7 | 1.12e-7 |
 | E32 | living Earth, 1 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.72e-7 | 1.21e-7 to 2.56e-7 | 1.58e-7 |
 | E33 | living Earth | first oxygen over 10^-5 of today's | 1.8 to 2.7 Gyr ago | none | none | none |
@@ -129,7 +129,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | E34 | living Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E35 | living Earth, 2.8 Gyr ago | organic burial | 0 to 0.14 of the carbon coming in | 0.00246 | 0.00239 to 0.014 | 0.002 |
 | E35 | living Earth, 2.6 Gyr ago | organic burial | 0 to 0.14 of the carbon coming in | 0.00258 | 0.00251 to 0.0156 | 0.0021 |
-| M1 | Moon | heat flow | 5 to 30 mW/m² | 14.9 | 14.9 to 14.9 | 14.9 |
+| M1 | Moon | heat flow | 5 to 30 mW/m² | 15.5 | 15.5 to 15.5 | 15.5 |
 | M2 | Moon | air | at most 1.00e-9 bar | 0 | 0 | 0 |
 | M3 | Moon, 4 Gyr ago | core stirred | yes | 0 | 0 | 0 |
 | M4 | Moon, 3 Gyr ago | erupts | yes | 1 | 1 | 1 |
@@ -140,13 +140,13 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | V2 | Venus | ground | 650 to 850 K | 756 | 573 to 777 | 756 |
 | V3 | Venus | nitrogen | 1 to 8 bar | 1.06 | 0.817 to 1.7 | 1.06 |
 | V4 | Venus | oxygen | at most 1 bar | 193 | 0 to 228 | 193 |
-| V5 | Venus | water | at most 0.05 bar | 5.28e-10 | 7.80e-11 to 7.49e-10 | 5.28e-10 |
+| V5 | Venus | water | at most 0.05 bar | 5.28e-10 | 7.80e-11 to 7.39e-10 | 5.28e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 8 to 25 km | 66.6 | 66.6 to 66.6 | 66.6 |
-| V10 | Venus | melt | 0.15 to 4 km³ a year | 41.6 | 5.01 to 43.6 | 41.6 |
+| V10 | Venus | melt | 0.15 to 4 km³ a year | 41.8 | 5.18 to 43.8 | 41.8 |
 | V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.386 | 0.382 to 0.758 | 0.386 |
 | A1 | Mars | air | 1 to 100 mbar | 1.44 | 0.0506 to 27.1 | 1.44 |
-| A2 | Mars | nitrogen | 0.005 to 5 mbar | 3.60e-5 | 0 to 1.07 | 3.60e-5 |
+| A2 | Mars | nitrogen | 0.005 to 5 mbar | 3.60e-5 | 0 to 1.05 | 3.60e-5 |
 | A3 | Mars | ground | 200 to 230 K | 210 | 209 to 213 | 210 |
 | A7 | Mars | in the rock | 10 to 99 percent | 15.3 | 15.3 to 15.7 | 15.3 |
 | A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
@@ -190,14 +190,14 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | U3 | Neptune | field | 0.0467 to 0.42 G | 0.625 | 0.625 | 0.625 |
 | T1 | Triton | air | 0.2 to 10 Pa | 0 | 0 | 0 |
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
-| X2 | Venus over Titan | air | 1 times or more | 28100 | 3870 to 37400 | 28100 |
+| X2 | Venus over Titan | air | 1 times or more | 28100 | 3870 to 37300 | 28100 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00983 | 0.0064 to 0.0134 | 0.0114 |
 | X2 | Earth over Mars | air | 1 times or more | 695 | 56.6 to 19000 | 599 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |
 | X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.294 | 0.294 to 0.334 | 0.294 |
-| X4 | Earth | heat flow | 31 to 276 mW/m² | 73.1 | 72.8 to 73.2 | 73.2 |
+| X4 | Earth | heat flow | 31 to 276 mW/m² | 73.2 | 72.8 to 73.3 | 73.3 |
 | X4 | Mars | heat flow | 6.7 to 60 mW/m² | 28.2 | 25.6 to 28.2 | 28.2 |
-| X4 | Moon | heat flow | 5 to 45 mW/m² | 14.9 | 14.9 to 14.9 | 14.9 |
+| X4 | Moon | heat flow | 5 to 45 mW/m² | 15.5 | 15.5 to 15.5 | 15.5 |
 | X4 | four bodies | in that order | yes | 1 | 1 | 1 |

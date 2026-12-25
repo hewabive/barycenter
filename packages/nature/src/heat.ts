@@ -636,7 +636,7 @@ export function strewnOver(
   const kept = new Set(pulls.map(({ since }) => since));
   const added: Pull[] = [];
   for (const end of [...strewnTo(age), ...turned].sort((left, right) => left - right)) {
-    const since = trim(end);
+    const since = end;
     const then = kept.has(since) ? null : pullAt(since);
     if (then !== null) {
       const { orbit, around, heat, rest = 0, most, stretch, rounding } = then;
@@ -727,7 +727,7 @@ export function litThrough(
   facedAt: (time: number) => Omit<Lit, "since">,
   turned: number[] = [],
 ): Lit[] {
-  const rowAt = (time: number): Lit => ({ since: trim(time), ...facedAt(time) });
+  const rowAt = (time: number): Lit => ({ since: time, ...facedAt(time) });
   const told: Lit[] = [];
   let before: number | null = null;
   const tell = (row: Lit) => {
@@ -2261,11 +2261,10 @@ export function calmOf(
   };
 }
 
-function readOf(past: Surface[], age: number): Reckoning {
+function readOf(past: Surface[]): Reckoning {
   let at = 0;
   return (time) => {
-    const upTo = time < age ? Math.min(time * (1 + ROUNDED), age * (1 - Number.EPSILON)) : time;
-    while (at + 1 < past.length && past[at + 1].since <= upTo) {
+    while (at + 1 < past.length && past[at + 1].since <= time) {
       at += 1;
     }
     return past[at];
@@ -2373,7 +2372,7 @@ export function warmthOf(
           physics.age,
           tidal,
           frost,
-          reckon ?? (bare ? calmed : readOf(past, physics.age)),
+          reckon ?? (bare ? calmed : readOf(past)),
           stops ?? aheadOf(bare ? turnsOf(physics) : past.map(({ since }) => since)),
           reckon !== undefined,
           detailOf(physics),

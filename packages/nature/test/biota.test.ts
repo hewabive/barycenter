@@ -124,9 +124,9 @@ const site: Site = {
 const made = (living: Living | null): Physics =>
   formed(EARTH_MASS, site, createRandom(1), false, living, EARTH_REDOX);
 const late =
-  (biota: Partial<Biota>): Living =>
+  (biota: Partial<Biota>, from = FROM): Living =>
   (time) =>
-    time < FROM
+    time < from
       ? null
       : {
           methane: 0,
@@ -295,6 +295,31 @@ test("a lone body is given life as a made one is", () => {
   assert.ok((drawn.gases[METHANE] ?? 0) > (lifeless.gases[METHANE] ?? 0));
   const quick = probeOf({ ...probe, living: late({ weathering: 10 }) });
   assert.ok(shareOf(quick.gases, DIOXIDE) < shareOf(lifeless.gases, DIOXIDE));
+});
+
+const TURNED_FROM = 3.17 * GIGAYEAR;
+const TURNED_TO = 3.23 * GIGAYEAR;
+const SOON = 1e-3 * GIGAYEAR;
+
+test("a sea that freezes over again soon after it opened is seen to, however late in the life of its body", () => {
+  const { vent } = probeOf({
+    suns: 1,
+    age: TURNED_TO,
+    light: 0.9,
+    earths: 1,
+    living: late({ weathering: 30 }, TURNED_FROM),
+  });
+  const past = vent?.past ?? [];
+  const turns = past.filter(
+    ({ open, since }, at) => since > TURNED_FROM && open > 0 !== past[at - 1].open > 0,
+  );
+  const spells = turns.flatMap(({ open, since }, at) =>
+    open > 0 ? [((turns[at + 1]?.since ?? TURNED_TO) - since) / GIGAYEAR] : [],
+  );
+  assert.ok(
+    spells.length >= 2 && spells.every((spell) => spell * GIGAYEAR < SOON),
+    `open for ${spells} billion years`,
+  );
 });
 
 test("darker land warms a body and brighter land cools it", () => {

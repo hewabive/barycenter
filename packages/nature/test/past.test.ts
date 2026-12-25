@@ -71,7 +71,7 @@ const pastHeld = (
   named: string,
   body: Sketched["bodies"][number],
   later: Pick<Sketched, "bodies">[],
-  until = trim(body.physics.age),
+  until = body.physics.age,
 ) => {
   let held = 0;
   const past = (body.physics.vent?.past ?? []).filter(({ since }) => since < until);
@@ -249,7 +249,7 @@ const apartOf = (one: unknown, other: unknown): number => {
 
 const readsBesideCuts = (system: Sketched): number[] => {
   const { age } = system.bodies[0].physics;
-  const grid = new Set(nodesTo(age, 1).map(trim));
+  const grid = new Set(nodesTo(age, 1));
   const cuts = system.bodies
     .flatMap(({ physics }) => {
       const past = physics.vent?.past ?? [];
@@ -281,7 +281,7 @@ const partedAt = (early: Physics, later: Physics): number[] => {
 };
 
 const stepAt = (time: number): number[] => {
-  const nodes = nodesTo(10 * GIGAYEAR, 1).map(trim);
+  const nodes = nodesTo(10 * GIGAYEAR, 1);
   const next = nodes.findIndex((node) => node > time);
   return [nodes[next - 1] / GIGAYEAR, nodes[next] / GIGAYEAR];
 };
@@ -327,6 +327,34 @@ test("a body read at three ages keeps one past up to the step that holds the you
   }
   assert.ok(held > 150, `${held} pasts read twice`);
   assert.ok(late.size <= LATE_PARTED, `part in the last step: ${[...late].join("; ")}`);
+});
+
+test("a made body's past ends at its age, begins a step at its last blow and tells each later blow in the step that holds it", () => {
+  let [ends, blows] = [0, 0];
+  for (let seed = 1; seed <= ONE_PAST_SEEDS; seed++) {
+    for (const { name, physics } of sketched(seed, { star: null }).bodies) {
+      const past = physics.vent?.past ?? [];
+      if (past.length < 2) {
+        continue;
+      }
+      const label = `seed ${seed}, ${name}`;
+      const sinces = past.map(({ since }) => since);
+      assert.equal(sinces.at(-1), physics.age, label);
+      const struck = physics.impacts?.since ?? Number.POSITIVE_INFINITY;
+      if (struck > sinces[0] && struck < physics.age) {
+        assert.ok(sinces.includes(struck), `${label}: last blow at ${struck / GIGAYEAR}`);
+        ends += 1;
+      }
+      for (const [at, { struckAt }] of past.entries()) {
+        if (at > 0 && struckAt !== undefined) {
+          const held = struckAt > sinces[at - 1] && struckAt <= sinces[at];
+          assert.ok(held, `${label}: ${struckAt} in ${sinces[at - 1]} to ${sinces[at]}`);
+          blows += 1;
+        }
+      }
+    }
+  }
+  assert.ok(ends > 40 && blows > 1000, `${ends} last blows and ${blows} later ones`);
 });
 
 const CLOSING_ORBITS = Array.from({ length: 8 }, (_, at) => (140 + at) / 1000);
@@ -384,9 +412,9 @@ test("a given sea read in the step in which it freezes over is the same whatever
       const kept = read(1);
       const label = `at ${orbit}, read at ${age / GIGAYEAR}`;
       const sinces = (kept.vent?.past ?? []).map(({ since }) => since);
-      assert.equal(sinces.at(-1), trim(age), label);
+      assert.equal(sinces.at(-1), age, label);
       assert.ok(
-        sinces.slice(0, -1).every((since) => since < trim(age)),
+        sinces.slice(0, -1).every((since) => since < age),
         label,
       );
       for (const share of CHANGED_BY) {
@@ -398,6 +426,33 @@ test("a given sea read in the step in which it freezes over is the same whatever
       }
     }
   }
+});
+
+const HELD_BY_TIDES = {
+  suns: 0.246,
+  earths: 0.113,
+  water: 0.107,
+  tied: true,
+  age: 0.3 * GIGAYEAR,
+};
+
+const JUST_AFTER = 1 + 1e-3;
+const nextTo = (time: number) => time + (time * Number.EPSILON) / 2;
+
+test("a given world whose steam falls to a sea between two moments with none between them, their middle rounded to the earlier, has the sea from the later one on", () => {
+  const world = { ...HELD_BY_TIDES, orbit: 0.145 };
+  const plain = probeOf(world).vent?.past ?? [];
+  const opened = plain.findIndex(({ sea }, at) => sea && at > 0 && !plain[at - 1].sea);
+  assert.ok(opened > 0, `${plain.map(({ sea }) => sea)}`);
+  const after = plain[opened].since * JUST_AFTER;
+  assert.ok(after < plain[opened + 1].since, `${after / GIGAYEAR}`);
+  const from = (after + nextTo(after)) / 2;
+  const to = nextTo(from);
+  assert.ok(to > from && (from + to) / 2 === from, `${from} ${to}`);
+  const past = probeOf({ ...world, dimmed: { from, to, share: 1 } }).vent?.past ?? [];
+  const at = past.findIndex(({ since }) => since === to);
+  assert.ok(at > 0, `${past.map(({ since }) => since / GIGAYEAR)}`);
+  assert.deepEqual([past[at - 1].sea, past[at].sea], [false, true]);
 });
 
 const SHED_READ = 3.5;
@@ -1235,7 +1290,7 @@ const atRestWithLimestone = (heat: number) =>
 function carbonInSeas(read: () => Physics) {
   const seas = new Map<number, number>();
   const audit = ({ time, under }: Hoard) => {
-    seas.set(trim(time), Math.max(under, seas.get(trim(time)) ?? 0));
+    seas.set(time, Math.max(under, seas.get(time) ?? 0));
   };
   audits.push(audit);
   try {
@@ -1409,6 +1464,14 @@ const TURNED_BACK = 3;
 
 const SHORT_WALKS = 3;
 const CUT_LIGHTS = Array.from({ length: 11 }, (_, at) => 0.6 + at / 100);
+const CUT_DRY: Probe[] = CUT_LIGHTS.map((light) => ({
+  suns: 0.4,
+  light,
+  earths: 0.9,
+  water: 0.003,
+  age: GIGAYEAR,
+  detail: 4,
+}));
 const CUT_WALKS: Probe[] = [
   ...[0.14, 0.145, 0.148].map((orbit) => ({
     suns: 0.246,
@@ -1419,14 +1482,7 @@ const CUT_WALKS: Probe[] = [
     age: 0.1 * GIGAYEAR,
   })),
   { suns: 1, light: 0.431, earths: 0.107, water: 0.3, vigor: 0.7, age: 4.567 * GIGAYEAR },
-  ...CUT_LIGHTS.map((light) => ({
-    suns: 0.4,
-    light,
-    earths: 0.9,
-    water: 0.003,
-    age: GIGAYEAR,
-    detail: 4,
-  })),
+  ...CUT_DRY,
 ];
 
 const COVERED_WALKS = CUT_WALKS.filter(({ orbit }) => orbit === 0.145 || orbit === 0.148);
@@ -1497,8 +1553,27 @@ test("rock that gives heat off melts in every step of a walk, however short a cu
   }
   assert.ok(
     short >= SHORT_WALKS,
-    `${short} walks here have a step as short as the digits its times are kept to`,
+    `${short} walks here have a step shorter than ${SHORT_STEP} of its time`,
   );
+});
+
+const PACED_FROM = 0.03 * GIGAYEAR;
+const PACE_APART = 0.05;
+
+test("a step of a walk melts rock at the pace of the steps beside it, however short a cut leaves it", () => {
+  for (const world of CUT_DRY) {
+    const paces = meltsIn(world)
+      .filter(({ time }) => time > PACED_FROM)
+      .map(({ time, width, melt }) => ({ time, width, pace: melt / width }));
+    for (const [at, { time, width, pace }] of paces.slice(1, -1).entries()) {
+      const beside = [paces[at].pace, paces[at + 2].pace];
+      assert.ok(
+        pace >= (1 - PACE_APART) * Math.min(...beside) &&
+          pace <= (1 + PACE_APART) * Math.max(...beside),
+        `light ${world.light}, ${width / GIGAYEAR} billion years to ${time / GIGAYEAR}: ${pace} kg/s beside ${beside}`,
+      );
+    }
+  }
 });
 
 test("rock whose lid the ground of deep steam has melted gives neither heat nor melt while that ground is hotter, and melts again in the step in which it gives heat again", () => {

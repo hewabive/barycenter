@@ -1974,7 +1974,7 @@ export function pullsOf(
       break;
     }
     const pull: Pull = {
-      since: trim(since),
+      since,
       orbit: trim(here.orbit),
       around: trim(here.around),
       heat: trim(here.heat),

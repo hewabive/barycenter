@@ -2730,7 +2730,7 @@ export function shaped(
       beneath !== null &&
       closing < overturnOf(beneath, climate.heat, climate.air);
     return {
-      since: trim(node.time),
+      since: node.time,
       heat: trim(climate.heat),
       sea: openHeld(read.swung),
       air: trim(climate.air),
@@ -3214,11 +3214,9 @@ export function shaped(
     walk.back(mark);
     books.degassing = kept.degassing;
     books.sinkAhead = kept.sinkAhead;
-    const apart = (time: number, others: number[]) =>
-      others.every((other) => trim(other) !== trim(time));
-    const last = sealing && apart(under, [start, high]) ? [under] : [];
+    const last = sealing && under > start ? [under] : [];
     closingStep = last.length > 0 ? { from: under, by: high } : closingStep;
-    const events = high < until && apart(high, [start, until, end]) ? [...last, high] : last;
+    const events = high > start && high < until ? [...last, high] : last;
     return { events, first: tries.get(events[0]) ?? null };
   };
   const advance = (
@@ -3244,7 +3242,7 @@ export function shaped(
       }
       if (
         passed.has(time) ||
-        (!ending && books.surfaces[books.surfaces.length - 1]?.since === trim(node.time))
+        (!ending && books.surfaces[books.surfaces.length - 1]?.since === node.time)
       ) {
         continue;
       }
@@ -3262,7 +3260,7 @@ export function shaped(
           stood: books.hoard.surface,
         });
         const { soon } = next;
-        if (trim(soon) !== trim(start) && soon < time) {
+        if (soon > start * (1 + SWITCHING) && soon < time) {
           falling = next;
           walk.back(mark);
           Object.assign(books, { degassing, sinkAhead });
@@ -3307,7 +3305,7 @@ export function shaped(
         walk.settle(time);
         beyondAge = false;
         settled = start === undefined ? "unwalked" : "walked";
-        cutBehind = start === undefined ? null : Math.max(start, trim(start));
+        cutBehind = start ?? null;
         return null;
       }
       if (ending && ends === "kept") {
@@ -3343,7 +3341,7 @@ export function shaped(
     }
     const ends = !beyondAge && time >= age ? "tried" : null;
     const lived = walk.times[Math.max(0, walk.times.length - (beyondAge ? 1 : 2))];
-    const reached = walk.times.findLast((each) => trim(each) <= time) ?? time;
+    const reached = walk.times.findLast((each) => each <= time) ?? time;
     const beside = time * (1 + SWITCHING);
     const cut = walk.times.some((each) => each >= reached && each <= beside && cutTimes.has(each));
     const near = Math.min(cut ? reached : beside, cutOpen ?? Number.POSITIVE_INFINITY);
@@ -3458,7 +3456,7 @@ export function shaped(
           stopsOf(walk.times),
           () => cutBehind,
           undefined,
-          () => (beyondAge ? trim(walk.times.at(-1) ?? horizon) : null),
+          () => (beyondAge ? (walk.times.at(-1) ?? horizon) : null),
         );
   const riseNow = marched?.mantle == null ? 0 : riseOf(marched.mantle, marched.plates);
   const under = marched?.beneath ?? null;

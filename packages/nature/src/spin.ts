@@ -429,8 +429,8 @@ export function kneadsOf(
   let owed = 0;
   const table = rows.flatMap((row, at): Pull[] => {
     const next = rows[at + 1];
-    const since = trim(row.time);
-    const span = next === undefined ? 0 : trim(next.time) - since;
+    const since = row.time;
+    const span = next === undefined ? 0 : next.time - since;
     owed += roundedBy(row, next);
     const rounding = span > 0 ? trim(owed / span) : 0;
     owed = span > 0 ? 0 : owed;

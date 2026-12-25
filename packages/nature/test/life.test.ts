@@ -499,8 +499,7 @@ const seaOf = (probe: Probe): { past: Surface[]; bookAt: (step: Surface) => Hoar
   audits.push(audit);
   try {
     const past = pastOf(probeOf(probe));
-    const bookAt = ({ since }: Surface) =>
-      books.findLast(({ time }) => trim(time) === since) ?? null;
+    const bookAt = ({ since }: Surface) => books.findLast(({ time }) => time === since) ?? null;
     return { past, bookAt };
   } finally {
     audits.splice(audits.indexOf(audit), 1);
@@ -893,7 +892,7 @@ const solidusUnder = (step: Surface) => meltingAt(step.air, partialOf(step, WATE
 
 test("through the last magma ocean of the lone Earth and the free Venus of 3.36 oceans their books hold the ground at or above the solidus their walk reads, and not above it once its heat is spent", () => {
   for (const { probe, body } of windowed) {
-    const frozen = trim(body.whole?.frozen ?? 0);
+    const frozen = body.whole?.frozen ?? 0;
     const past = pastOf(body);
     const inside = past.filter(({ since }) => since > probe.whole && since <= frozen);
     assert.ok(frozen > probe.whole && inside.length > 0, `${frozen / MYR} Myr`);
@@ -909,7 +908,7 @@ test("through the last magma ocean of the lone Earth and the free Venus of 3.36 
 
 test("over the last magma ocean of the free Venus of 3.36 oceans its books hold its whole rock molten while the heat of the impact covers it, and less as it is spent", () => {
   const { probe, body, breaths } = windowed[1];
-  const frozen = trim(body.whole?.frozen ?? 0);
+  const frozen = body.whole?.frozen ?? 0;
   const whole = body.rock * body.mass;
   const pools = stepsOf({ body, breaths })
     .filter(({ at, past }) => past[at].since > probe.whole && past[at].since <= frozen)
@@ -1273,7 +1272,7 @@ test("an Earth without life that its star freezes over late, dimmed to 0.6 for t
 });
 
 test("an Earth without life that its star freezes over late, dimmed to 0.6 for two million years, stays frozen as long as the shorter glaciation of the Earth", {
-  todo: "it opens after 2.2 million years where the shorter glaciation lasted 3.0 or more, at some 0.025 bar of carbon dioxide where 0.1 to 0.29 end the published snowballs, as its ice lies under the clouds of today's Earth: issue #584",
+  todo: "it opens after 2.5 million years where the shorter glaciation lasted 3.0 or more, at 0.015 to 0.030 bar of carbon dioxide where 0.1 to 0.29 end the published snowballs, as its ice lies under the clouds of today's Earth: issue #584",
 }, () => {
   const { first, after } = dimmedShortly;
   const lasted = (after?.since ?? Number.POSITIVE_INFINITY) - first.since;
@@ -1281,7 +1280,7 @@ test("an Earth without life that its star freezes over late, dimmed to 0.6 for t
 });
 
 test("rock gives an Earth held frozen over the 0.1 to 0.29 bar of carbon dioxide that end the published snowballs in the time the glaciations of the Earth lasted, what its sea takes among it", () => {
-  const { first, under } = frozenLate(20 * MYR, SETTLED * SETTLED);
+  const { first, under } = frozenLate(40 * MYR, SETTLED * SETTLED);
   const [soonest, latest] = [1e4, 2.9e4].map((wanted) => {
     const reached = under.find((step) => partialOf(step, DIOXIDE) >= wanted);
     assert.ok(reached !== undefined, `never ${wanted} Pa`);

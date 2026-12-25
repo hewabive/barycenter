@@ -38,7 +38,6 @@ import {
 import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
-import { trim } from "../src/trims.ts";
 import { GASES, type Surface } from "../src/types.ts";
 import { trimmedOf } from "./systems.ts";
 
@@ -523,7 +522,7 @@ function dwarfedOf(body: Body, system: Sketch): number | null {
   }
   const marks = record.marks.filter((mark) => mark < body.physics.age);
   const last = Math.max(...marks);
-  const step = pastOf(body).find(({ since }) => since === trim(last));
+  const step = pastOf(body).find(({ since }) => since === last);
   return step !== undefined && steamy(step) ? last : null;
 }
 

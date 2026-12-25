@@ -3957,7 +3957,7 @@ function laid(world: number, plan: Plan): Laid {
       ...step,
       thrown: trim(thrown[at]),
       struck: trim(struck[at]),
-      ...(struck[at] > 0 ? { struckAt: trim(struckAt[at]) } : {}),
+      ...(struck[at] > 0 ? { struckAt: struckAt[at] } : {}),
     }));
     const blows = {
       finished: body === draft && steam > 0 ? place.row.whole : null,

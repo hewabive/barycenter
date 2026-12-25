@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { FROZEN_OVER, iceAlbedo, vaporOpening, type Zoned, zonedClimate } from "../src/bands.ts";
 import { audits } from "../src/books.ts";
 import type { Hoard } from "../src/carbon.ts";
-import { trim } from "../src/digits.ts";
 import { BANDS, MIDDLES, SIZES, WEIGHTS } from "../src/grid.ts";
 import { iceballHeats, vaporHeat, vaporSent, vaporSlope } from "../src/iceball.ts";
 import { createSystem, GIGAYEAR } from "../src/index.ts";
@@ -513,7 +512,7 @@ test("a small world without air whose caps melt at their base by a hair lays no 
 const sealedAt = (detail: number, suns: number, light: number): number => {
   const lying = new Map<number, number>();
   const audit = ({ time, surface }: Hoard) => {
-    lying.set(trim(time), surface);
+    lying.set(time, surface);
   };
   audits.push(audit);
   try {

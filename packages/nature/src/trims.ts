@@ -80,13 +80,13 @@ export function talliedOf(record: Tally): Partial<Surface> {
 export function stopsOf(times: number[]): (time: number) => number {
   let at = 0;
   return (time) => {
-    while (at > 0 && !(trim(times[at - 1]) <= time)) {
+    while (at > 0 && !(times[at - 1] <= time)) {
       at -= 1;
     }
-    while (at < times.length && trim(times[at]) <= time) {
+    while (at < times.length && times[at] <= time) {
       at += 1;
     }
-    return at < times.length ? trim(times[at]) : Number.POSITIVE_INFINITY;
+    return times[at] ?? Number.POSITIVE_INFINITY;
   };
 }
 
@@ -122,28 +122,20 @@ export function trimmedLight(sent: Ultraviolet, distance: number): Ultraviolet {
 }
 
 function trimmedImpacts(impacts: Impacts): Impacts {
-  const kept = (time: number | null) => (time === null ? null : trim(time));
   return {
-    since: trim(impacts.since),
+    ...impacts,
     speed: trim(impacts.speed),
     ...(impacts.before === undefined
       ? {}
       : { before: { until: impacts.before.until, speed: trim(impacts.before.speed) } }),
-    boiled: kept(impacts.boiled),
-    scorched: kept(impacts.scorched),
-    sterile: kept(impacts.sterile),
     craters: trim(impacts.craters),
     thrown: trim(impacts.thrown),
   };
 }
 
 export function trimmedLineage(lineage: Lineage): Lineage {
-  const { since, ended, oxygenic } = lineage;
   return {
     ...lineage,
-    since: since === null ? null : trim(since),
-    ended: ended === null ? null : trim(ended),
-    oxygenic: oxygenic === null ? null : trim(oxygenic),
     window: trim(lineage.window),
     surface: trim(lineage.surface),
     vents: trim(lineage.vents),
