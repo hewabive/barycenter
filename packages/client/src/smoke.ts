@@ -20,7 +20,6 @@ import { LAID_FRAGMENT } from "./shaders.ts";
 
 const SIDES = [1, 1.5, 2, 3, 4];
 const SPARE = 2;
-const STILL = 4;
 
 export type Gas = Mesh<BufferGeometry, ShaderMaterial>;
 
@@ -29,12 +28,18 @@ interface Part {
   whole: ShaderMaterial;
   laid: ShaderMaterial;
   target: WebGLRenderTarget;
+  room: Room;
+}
+
+export interface Room {
   cells: number;
+  still: number;
+  ball: number;
 }
 
 export interface Smoke {
   wholes: ShaderMaterial[];
-  enroll(mesh: Gas, cells: number): void;
+  enroll(mesh: Gas, room: Room): void;
   draw(camera: PerspectiveCamera, still: boolean, share: number): void;
   rough(): boolean;
   dispose(): void;
@@ -59,7 +64,7 @@ export function createSmoke(renderer: WebGLRenderer): Smoke {
   const into = new Matrix4();
   let coarse = false;
   const lay = (
-    { mesh, whole, laid, target, cells }: Part,
+    { mesh, whole, laid, target, room }: Part,
     camera: PerspectiveCamera,
     still: boolean,
     share: number,
@@ -69,8 +74,8 @@ export function createSmoke(renderer: WebGLRenderer): Smoke {
     if (area <= 0) {
       return;
     }
-    const finest = sideFor(area, STILL * cells);
-    const side = still ? finest : sideFor(area, share ** 2 * cells);
+    const finest = sideFor(area, room.still);
+    const side = still ? finest : sideFor(area, share ** 2 * room.cells);
     coarse ||= side !== finest;
     const [wide, high] = [Math.ceil(size.x / side), Math.ceil(size.y / side)];
     target.setSize(wide, high);
@@ -112,7 +117,7 @@ export function createSmoke(renderer: WebGLRenderer): Smoke {
   };
   return {
     wholes: [],
-    enroll(mesh, cells) {
+    enroll(mesh, room) {
       const whole = mesh.material;
       const target = new WebGLRenderTarget(1, 1, {
         type: HalfFloatType,
@@ -136,6 +141,7 @@ export function createSmoke(renderer: WebGLRenderer): Smoke {
           cells: { value: new Vector2(1, 1) },
           rays: { value: new Matrix3() },
           seen: { value: new Vector3() },
+          ball: { value: room.ball },
         },
         side: whole.side,
         transparent: true,
@@ -144,7 +150,7 @@ export function createSmoke(renderer: WebGLRenderer): Smoke {
       });
       mesh.material = laid;
       this.wholes.push(whole);
-      parts.push({ mesh, whole, laid, target, cells });
+      parts.push({ mesh, whole, laid, target, room });
     },
     draw(camera, still, share) {
       coarse = false;

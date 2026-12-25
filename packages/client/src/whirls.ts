@@ -34,7 +34,13 @@ import {
   warmthOf,
   whirlOf,
 } from "./passing.ts";
-import { BROOK_FRAGMENT, PLAIN_VERTEX, SPLASH_FRAGMENT, SWIRL_FRAGMENT } from "./shaders.ts";
+import {
+  BROOK_FRAGMENT,
+  PLAIN_VERTEX,
+  SPLASH_FRAGMENT,
+  SWIRL_FRAGMENT,
+  SWIRL_STAR,
+} from "./shaders.ts";
 import { keepEye } from "./sight.ts";
 import type { Gas } from "./smoke.ts";
 import { RADIATION } from "./spectra.ts";
@@ -61,6 +67,8 @@ const AXES = ["x", "y", "z"] as const;
 
 export interface Whirls {
   mesh: Group;
+  disk: Gas | null;
+  ball: number;
   eye: Vector3;
   reach: number;
   place(from: Vector3, to: Vector3, stance: Quaternion): void;
@@ -397,8 +405,8 @@ export function createWhirls(
     return part;
   };
   const swirl = hits ? null : swirlIn(ringOf(giver, taker, passing), glows);
-  if (swirl !== null) {
-    const disk = shownSwirl(swirl);
+  const disk = swirl === null ? null : shownSwirl(swirl);
+  if (disk !== null) {
     disk.position.set(1, 0, 0);
     mesh.add(disk);
   } else {
@@ -434,6 +442,8 @@ export function createWhirls(
   const eye = new Vector3();
   const whirls: Whirls = {
     mesh,
+    disk,
+    ball: (SWIRL_STAR * taker.physics.radius) / apart,
     eye,
     reach: far,
     place(from, to, stance) {

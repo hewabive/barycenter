@@ -15,6 +15,7 @@ test("gas that fills the picture is drawn in cells wide enough to keep to its nu
 test("a picture at rest is drawn in cells no wider than one that moves", () => {
   for (const area of [1000, 200_000, 1_280_000, 5_000_000]) {
     assert.ok(sideFor(area, 600_000) <= sideFor(area, 150_000), `${area}`);
+    assert.equal(sideFor(area, Infinity), 1);
   }
 });
 

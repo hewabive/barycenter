@@ -446,6 +446,9 @@ ${SPACED}
 
 const SMALL_KEPT = 1e-3;
 const EDGE_SPARE = 2;
+const EDGE_AHEAD = 1.1;
+const EDGE_KEPT = 0.01;
+const EDGE_SURE = 4e-3;
 
 export const LAID_FRAGMENT = `
 uniform highp sampler2D small;
@@ -454,11 +457,33 @@ uniform vec2 whole;
 uniform vec2 cells;
 uniform mat3 rays;
 uniform vec3 seen;
+uniform float ball;
+
+#ifdef DEEP
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+
+float deepAt(vec2 cell) {
+  ivec2 last = ivec2(cells) - 1;
+  float depth = texelFetch(deeps, clamp(ivec2(cell + 0.5), ivec2(0), last), 0).r;
+  for (int corner = 0; corner < 4 && depth == 1.0; corner++) {
+    depth = texelFetch(deeps, clamp(ivec2(floor(cell)) + ivec2(corner & 1, corner >> 1), ivec2(0), last), 0).r;
+  }
+  return depth;
+}
+
+float aheadOf(vec2 at, float depth) {
+  vec3 ray = normalize(rays * vec3(2.0 * at - 1.0, 1.0));
+  float near = max(length(seen) - ${real(EDGE_AHEAD)} * ball, 1e-3 * ball);
+  vec4 placed = projectionMatrix * (modelViewMatrix * vec4(seen + near * ray, 1.0));
+  return min(depth, clamp(0.5 * placed.z / placed.w + 0.5, 0.0, 1.0));
+}
+#endif
 
 float edgeAt(vec2 at) {
   vec3 ray = rays * vec3(2.0 * at - 1.0, 1.0);
   float toward = min(dot(seen, ray), 0.0);
-  return toward * toward / dot(ray, ray) - dot(seen, seen) + 1.0;
+  return toward * toward / dot(ray, ray) - dot(seen, seen) + ball * ball;
 }
 
 void main() {
@@ -473,7 +498,7 @@ void main() {
     if (gl_FragColor.a < 0.002) {
       discard;
     }
-    gl_FragDepth = texelFetch(deeps, ivec2(clamp(cell + 0.5, vec2(0.0), cells - 1.0)), 0).r;
+    gl_FragDepth = edge > 0.0 ? aheadOf(at, deepAt(cell)) : deepAt(cell);
 #endif
     return;
   }
@@ -485,7 +510,8 @@ void main() {
     vec2 step = vec2(float(corner & 1), float(corner >> 1));
     vec2 found = clamp(low + step, vec2(0.0), cells - 1.0);
     vec2 near = mix(1.0 - part, part, step);
-    float share = near.x * near.y * ((edgeAt((found + 0.5) / cells) > 0.0) == (edge > 0.0) ? 1.0 : ${real(SMALL_KEPT)}) + 1e-9;
+    float beside = edgeAt((found + 0.5) / cells) * sign(edge);
+    float share = near.x * near.y * (beside > ${real(EDGE_SURE)} * ball * ball ? 1.0 : ${real(SMALL_KEPT)}) + 1e-9;
     sum += share * texelFetch(small, ivec2(found), 0);
     kept += share;
 #ifdef DEEP
@@ -500,7 +526,7 @@ void main() {
   if (gl_FragColor.a < 0.002) {
     discard;
   }
-  gl_FragDepth = depth;
+  gl_FragDepth = edge > 0.0 && kept > ${real(EDGE_KEPT)} ? aheadOf(at, depth) : depth;
 #endif
 }
 `;
@@ -3854,11 +3880,12 @@ float blownAt(float bend, float front, float spent) {
 
 const SWIRL_STEPS = 96;
 const SWIRL_FAINT = -5;
+const SWIRL_ENTERED = -3.5;
 const SWIRL_SWELL = 1.25;
 const SWIRL_BLUNT = 0.03;
 const SWIRL_SHUT = 0.01;
 const SWIRL_VEIL = 0.02;
-const SWIRL_STAR = 0.99;
+export const SWIRL_STAR = 0.99;
 
 export const SWIRL_FRAGMENT = `
 uniform mat4 modelViewMatrix;
@@ -4023,7 +4050,7 @@ void main() {
   float root = sqrt(max(inside, 0.0));
   float gone = max(max((-toward - root) / level, bottom), -reach);
   float last = min((-toward + root) / level, top);
-  float met = entry(vAt, ray, ${real(SWIRL_STAR)} * bounds.z);
+  float met = entry(eye, ray, ${real(SWIRL_STAR)} * bounds.z) - reach;
   last = met > -reach ? min(last, met) : last;
   if (inside <= 0.0 || last <= gone) {
     discard;
@@ -4070,7 +4097,7 @@ void main() {
       layerAt = sums[0].w > ${real(SWIRL_VEIL)} ? 1 : 0;
       continue;
     }
-    if (excess > 0.0 && leap > 0.1 * layer) {
+    if (excess > ${real(SWIRL_ENTERED)} && leap > 0.1 * layer) {
       leap *= 0.5;
       gone -= leap;
       continue;

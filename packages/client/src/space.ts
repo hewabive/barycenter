@@ -115,6 +115,7 @@ import {
   SLITS,
   SPECK_FRAGMENT,
   SPECK_VERTEX,
+  SWIRL_STAR,
 } from "./shaders.ts";
 import { openFar } from "./sight.ts";
 import { createSmoke } from "./smoke.ts";
@@ -249,7 +250,8 @@ const BELT_ORDER = 0.3;
 const WHIRL_ORDER = 0.3;
 const ANNULUS_ORDER = 0.1;
 const STREAM_CELLS = 100_000;
-const ANNULUS_CELLS = 150_000;
+const STREAM_STILL = 400_000;
+const SWIRL_CELLS = 150_000;
 const HEARTED = 1e-3;
 const SWARM_HELD = [-4.5, -3.5];
 const SWARM_LEAN = 0.3;
@@ -1024,12 +1026,17 @@ export function createSpace(
   const floats = defines.PACKED === undefined;
   for (const { gas } of looks) {
     if (gas && floats) {
-      smoke.enroll(gas, STREAM_CELLS);
+      smoke.enroll(gas, { cells: STREAM_CELLS, still: STREAM_STILL, ball: 1 });
     }
   }
   for (const { annulus } of hazes) {
     if (annulus !== null && floats) {
-      smoke.enroll(annulus.mesh, ANNULUS_CELLS);
+      smoke.enroll(annulus.mesh, { cells: SWIRL_CELLS, still: Infinity, ball: SWIRL_STAR });
+    }
+  }
+  for (const { disk, ball } of swirling) {
+    if (disk !== null && floats) {
+      smoke.enroll(disk, { cells: SWIRL_CELLS, still: Infinity, ball });
     }
   }
   const nebulae: { mesh: Mesh; owner: Look }[] = [];
