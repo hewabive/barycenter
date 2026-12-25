@@ -642,19 +642,19 @@ test("steam rains out under the water condensation limit of Turbet and others, w
   assert.ok(earth({ light: 1400 / 1361 }).bands.open > 0.5);
 });
 
-const lightAt = (light: number) =>
+const lightAt = (light: number, marks: number[] = [], hue = SUN_HEAT) =>
   recordOf(
     () => ({
       glow: 4 * Math.PI * ASTRONOMICAL_UNIT ** 2 * light,
       mass: SUN_MASS,
-      heat: SUN_HEAT,
-      hue: SUN_HEAT,
+      heat: hue,
+      hue,
       hard: 0,
       ionizing: 0,
       wind: 0,
       ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
     }),
-    [],
+    marks,
     standing(ASTRONOMICAL_UNIT, YEAR),
   );
 
@@ -733,6 +733,43 @@ test("the heat the impact that finishes a body leaves is spent on the light its 
     assert.ok(
       hot.nodes.filter(({ time }) => time > STRUCK_COURSE.done).every((node) => node.molten),
     );
+  }
+});
+
+test("a struck body whose light holds its ground under steam over the solidus keeps its magma ocean, whatever step of its past ends after the blow", () => {
+  const mass = 3.525 * EARTH_MASS;
+  const radius = 1.412 * EARTH_RADIUS;
+  const hue = 6229;
+  const body: Grown = {
+    whole: mass,
+    mass,
+    radius,
+    iceAt: () => 3e-5,
+    widthAt: (grown) => radius * Real.pow(grown, WIDTH_POWER),
+    room: 0,
+    age: 109.6e6 * YEAR,
+  };
+  const course: Course = { done: 1e8 * YEAR, airborne: false, dawn: 0, melts: true };
+  const steam = columnOf(mass, radius) * body.iceAt(1);
+  const mantle = mantleOf(solidOf(mass, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
+  assert.ok(mantle !== null);
+  const held = heldBy(mantle);
+  const foot = (left: number, under: number) =>
+    held(left, under, under).heat * rockHeatAt(1, under);
+  for (const light of [2e4, 5e4]) {
+    assert.equal(drainedAt(light, mass, radius, hue, steam, foot(0, steam)), 0);
+    for (const after of [null, 1.001, 1.02, 1.07]) {
+      const marks = after === null ? [] : [after * course.done];
+      const walked = pastOf(body, course, lightAt(light, marks, hue), 1, null, {
+        heat: 1.687e32,
+        foot,
+      });
+      assert.equal(
+        walked.frozen,
+        Number.POSITIVE_INFINITY,
+        `${light} W/m² with a step at ${after}: frozen at ${walked.frozen / course.done}`,
+      );
+    }
   }
 });
 

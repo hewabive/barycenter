@@ -666,12 +666,12 @@ export function walkOf(
         return;
       }
       const rate = drain(Math.max(0, stored - (top * span) / 2));
-      if (rate * span >= stored && rate > 0) {
+      if (empty > 0 && rate * span >= stored) {
         frozenBy(from + stored / rate);
         return;
       }
       let left = stored;
-      if (rate >= top / 2) {
+      if (empty > 0 && rate >= top / 2) {
         left -= rate * span;
       } else {
         let [low, high] = [0, stored];
