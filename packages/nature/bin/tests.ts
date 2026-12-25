@@ -23,7 +23,6 @@ export const GROUPS: Group[] = [
     files: ["card", "nitrogen", "orders", "pairs", "real", "rings", "rows", "skeleton"],
   },
   { threads: 1, kept: 20, files: ["iceball"] },
-  { threads: 1, kept: 330, files: ["centres", "drawn", "mix", "stars"] },
   {
     threads: 2,
     alone: 3,
@@ -53,7 +52,11 @@ export const GROUPS: Group[] = [
   },
   { threads: 1, kept: 40, files: ["given", "interior", "moons", "past"] },
   { threads: 1, kept: 20, files: ["biota", "probe"] },
-  { threads: 1, kept: 20, files: ["burning", "carbon", "cooling"] },
+  {
+    threads: 1,
+    kept: 20,
+    files: ["burning", "carbon", "centres", "cooling", "drawn", "mix", "stars"],
+  },
   { threads: 1, kept: 20, files: ["field", "reach", "stability", "viscous", "water"] },
   {
     threads: 1,
@@ -100,12 +103,9 @@ export const GROUPS: Group[] = [
 export const GROUPS_AT_ONCE = 7;
 
 export const STAYING: string[] = [
-  "centres",
   "consistency",
-  "drawn",
   "heat",
   "interior",
-  "mix",
   "moons",
   "nbody",
   "orders",
@@ -113,7 +113,6 @@ export const STAYING: string[] = [
   "past",
   "record",
   "rings",
-  "stars",
   "world",
 ];
 

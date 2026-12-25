@@ -2,7 +2,7 @@
 
 `staysApart` in `architecture.ts` says whether two bodies drawn apart from each other keep their orbits beside each other, by their masses, half-axes and stretches.
 Code: `packages/nature/src/architecture.ts` (`staysApart`, `WIDEST_RESONANCE`), `secular.ts` (`stretchesOf`, `laplaceOf`).
-Tests: `packages/nature/test/architecture.test.ts`, `secular.test.ts`, `stability.sweep.ts`.
+Tests: `packages/nature/test/architecture.test.ts`, `secular.test.ts`; census claims `census/claims/room.ts`.
 
 ## Where it is asked
 

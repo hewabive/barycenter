@@ -1,7 +1,7 @@
 # Orbits and the tree
 
 Code: `packages/nature/src/arranged.ts` (`PLANET_GAP`, `MOON_GAP`, `ranked`, `arranged`, `measured`), `trims.ts` (`SWITCHING`, `trimHeld`, `trimmed`), `courses.ts` (`treeOf`, `placesOf`, `anomalyOf`, `swayOf`), `moons.ts` (`CHASE_SHARE`, `TROJAN_MOONS`, `TROJAN_SWAY`), `system.ts` (`TROJAN_PLANETS`, `surveySystem`).
-Tests: `packages/nature/test/centres.test.ts`, `centres.sweep.ts`, `world.test.ts`, `sharing.sweep.ts`, `rings.test.ts`.
+Tests: `packages/nature/test/centres.test.ts`, `world.test.ts`, `rings.test.ts`; census claims `census/claims/centres.ts`, `shared.ts`.
 
 ## The tree
 
@@ -18,7 +18,7 @@ Tests: `packages/nature/test/centres.test.ts`, `centres.sweep.ts`, `world.test.t
 
 ## Known wrong
 
-- The number of moons at sixty degrees from a moon has no source: the sweep holds only that such moons are made (`sharing.sweep.ts`).
+- The number of moons at sixty degrees from a moon has no source: the census holds only that such moons are made (`census/claims/shared.ts`).
 
 ## Places and scales
 

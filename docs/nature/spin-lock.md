@@ -1,7 +1,7 @@
 # Days and held spins
 
 Code: `packages/nature/src/spin.ts` (`caughtOf`, `keptOf`, `brakingOf`, `kneadsOf`, `kaulaOf`, `triaxialOf`, `fluidLock`), `tides.ts` (`lockOf`, `roundingOf`), `record.ts` (`skyAt`), `layout.ts` (`tiedFrom`, `tiedReach`, `TIED_LAID`).
-Tests: `packages/nature/test/spin.test.ts`, `spin.sweep.ts`, `record.test.ts`, `world.test.ts`, `heat.sweep.ts`, `runs.test.ts`.
+Tests: `packages/nature/test/spin.test.ts`, `record.test.ts`, `world.test.ts`, `runs.test.ts`; census claims `census/claims/tides.ts`, `spins.ts`.
 
 ## One day at a time
 
@@ -31,4 +31,4 @@ Tests: `packages/nature/test/spin.test.ts`, `spin.sweep.ts`, `record.test.ts`, `
 ## Known wrong
 
 - A planet near its star would be held between the blows of its growth: an Earth at 0.05 AU of a Sun is braked in 10^4 years and grows in some 3 million (computed here). Here it turns free until whole, on warmer ground and with the winds of a short day.
-- Planets the module lays are braked rounder and so are seldom caught above 1:1, but at the same stretch they are also caught less often: from 0.02 to 0.08 less often than the lighter and faster planets [architecture](architecture.md) draws inside 300 days. Whether that is the chance of Makarov (2012) reading their size and year is not checked. The share of planets in 3:2 has no source: `spin.sweep.ts` holds only that some are made and fewer in 2:1.
+- Planets the module lays are braked rounder and so seldom caught above 1:1, but at the same stretch they are also caught less often: 0.02 to 0.08 less often than the lighter and faster planets [architecture](architecture.md) draws inside 300 days. Whether that is the chance of Makarov (2012) reading their size and year is not checked. The share of planets in 3:2 has no source: `spins.ts` holds only that some are made, fewer in 2:1.

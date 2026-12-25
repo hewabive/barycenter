@@ -3,7 +3,7 @@
 `innerOf` in `architecture.ts` draws a star's small planets inside 300 days by HM-C of He and Ford (2026), Run 1, on the AMD-stable orbits of He and others (2020), `giantsOf` its giants by radial velocity and `freeOf` its free planets by microlensing, carried to other stars, metals and companions, on streams of their own by zone, class and slot (`LAYER_SALT`), each marked fit, carried or unread (`groundsOf`). [layer-ladder](layer-ladder.md) reads them in its layer.
 Parts: the giants and the free planets in [giant-fits](giant-fits.md).
 Code: `packages/nature/src/architecture.ts` (`innerOf`, `groundsOf`, `innerAmongOf`, `LAYER_SALT`).
-Tests: `packages/nature/test/architecture.test.ts`, `layouts.test.ts`, `empirical.sweep.ts`, `rows.test.ts`; forming `hot` (`forming/rows.ts`); forming `mulders-m-f` (`forming/stars.ts`).
+Tests: `packages/nature/test/architecture.test.ts`, `layouts.test.ts`, `rows.test.ts`; census claims `census/claims/empirical.ts`; forming `hot` (`forming/rows.ts`); forming `mulders-m-f` (`forming/stars.ts`).
 
 ## A star and its clusters
 

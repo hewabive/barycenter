@@ -2,7 +2,7 @@
 
 The giants `giantsOf` draws by radial velocity and the free planets `freeOf` draws by microlensing, round each star the fits of [architecture](architecture.md) read.
 Code: `packages/nature/src/architecture.ts` (`giantsOf`, `freeOf`, `GIANT_MASSES`, `GIANT_ORBITS`, `JOHNSON_COUNT`, `WOLTHOFF_BELL`, `FREE_WIDE`).
-Tests: `packages/nature/test/architecture.test.ts`, `empirical.sweep.ts`; forming `free`, `free-slope` (`forming/rows.ts`).
+Tests: `packages/nature/test/architecture.test.ts`; census claims `census/claims/empirical.ts`; forming `free`, `free-slope` (`forming/rows.ts`).
 
 ## Giants
 

@@ -12,8 +12,6 @@ import {
   partsOf,
   planetMix,
 } from "../src/mix.ts";
-import type { Mixes } from "./mixes.ts";
-import { spread } from "./spread.ts";
 
 const PPM = 1e-6;
 const ROCK_OF_EARTH = 0.675;
@@ -128,19 +126,4 @@ test("an icy planet keeps its mix in a whole moon and gives ice alone to a disk"
   assert.deepEqual(moonMix(planetMix(pluto, 0.122, "whole"), "whole"), pluto);
   const hiiaka = moonMix(planetMix(pluto, 0.0045, "ice"), "ice");
   assert.deepEqual([hiiaka.damp, hiiaka.metal], [1, 0]);
-});
-
-test("every moon an impact left in made systems holds its part of its planet", async () => {
-  const parts = await spread<Mixes>(
-    new URL("./mixes.ts", import.meta.url),
-    "mixesOf",
-    Array.from({ length: 218 }, (_, at) => at + 105),
-    2,
-  );
-  const sum = (key: keyof Mixes) => parts.reduce((total, part) => total + part[key], 0);
-  assert.ok(sum("rocky") > 20, `moons of rock ${sum("rocky")}`);
-  assert.ok(sum("icy") > 20, `moons of ice ${sum("icy")}`);
-  assert.ok(sum("whole") > 5, `whole moons ${sum("whole")}`);
-  assert.ok(sum("debris") > sum("caught"), `lumps of their planet ${sum("debris")}`);
-  assert.ok(sum("caught") > 0, `caught ${sum("caught")}`);
 });

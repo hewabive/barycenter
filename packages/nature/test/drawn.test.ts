@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   ASTRONOMICAL_UNIT,
-  BROWN_LEAST,
   classOf,
   createSystem,
   DAY,
@@ -12,20 +11,14 @@ import {
   elevationAt,
   GASES,
   GIGAYEAR,
-  glowOf,
-  heatAt,
   innerHeat,
   JUPITER_MASS,
   LUMENS,
-  lampsAt,
-  lampsOf,
   moltenOf,
   type Physics,
-  positionOf,
   radiusOf,
   roughOf,
   SKY_LIGHT,
-  type Sketch,
   STAR_LEAST,
   SUN_GLOW,
   SUN_MASS,
@@ -38,12 +31,9 @@ import {
   starDay,
   starHeat,
   stocked,
-  swayOf,
   swingOf,
   weightOf,
-  wrapped,
 } from "../src/index.ts";
-import { rockHeatAt } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
 import {
   BURST_LEAST,
@@ -54,14 +44,13 @@ import {
   lifeOf,
   mainOf,
   SUN_RADIUS,
-  shareOf,
   starGlow,
   starLife,
   starRadius,
   starSpan,
   turnover,
 } from "../src/physics.ts";
-import { SEEDS, sketchedNow, spent } from "./systems.ts";
+import { SEEDS } from "./systems.ts";
 
 test("a system has no life and can be given its star", () => {
   for (const seed of SEEDS) {
@@ -71,27 +60,6 @@ test("a system has no life and can be given its star", () => {
     const given = sketchSystem(seed, { star: 2e30 });
     assert.equal(given.bodies[0].physics.mass, 2e30);
   }
-  const sizes = Array.from(
-    { length: 60 },
-    (_, seed) => sketchedNow(seed + 1, { star: null }).bodies.length,
-  );
-  assert.ok(Math.min(...sizes) >= 1 && Math.max(...sizes) > 12 && Math.max(...sizes) < 120);
-});
-
-test("systems differ in their stars and in what circles them", () => {
-  const systems = Array.from({ length: 60 }, (_, seed) => sketchedNow(seed + 1, { star: null }));
-  const heats = systems.map((system) => system.bodies[0].physics.heat);
-  assert.ok(Math.min(...heats) < 4200 && Math.max(...heats) > 6500);
-  const fluid = systems.filter((system) =>
-    system.bodies.some((body) => body.parent === 0 && wrapped(body.physics)),
-  );
-  assert.ok(fluid.length > 30);
-  const ringed = systems.filter((system) =>
-    system.bodies.some((body) => body.parent !== null && body.physics.disks.length > 0),
-  );
-  const belted = systems.filter((system) => system.bodies[0].physics.disks.length > 0);
-  assert.ok(ringed.length > 10);
-  assert.ok(belted.length > 15 && belted.length < 58);
 });
 
 test("a body in gas keeps heat of its own, more of it when heavy or young", () => {
@@ -174,69 +142,9 @@ test("light is drawn on a scale that keeps what is brighter brighter", () => {
   assert.ok(dark.sky > 0.08 && dark.sky < 0.2, `under the stars alone ${dark.sky}`);
   const pair = shownLight([SKY_LIGHT * 1e4, SKY_LIGHT * 10], 100);
   assert.ok(pair.lamps[0] > pair.lamps[1] && pair.lamps[1] > pair.sky);
-
-  let lit = 0;
-  let warmed = 0;
-  for (let seed = 1; seed <= 120; seed++) {
-    const system = sketchedNow(seed, { star: null });
-    for (const body of system.bodies) {
-      const lamps = lampsOf(system, body.id);
-      const label = `seed ${seed}, ${body.name}`;
-      if (body.parent === null) {
-        const suns = system.bodies.filter(
-          (other) =>
-            other.id !== body.id && other.physics.mass >= STAR_LEAST && !spent(other.physics),
-        );
-        assert.ok(
-          suns.every((other) => lamps.some((lamp) => lamp.source === other.id)),
-          label,
-        );
-        assert.ok(
-          lamps.every((lamp) => system.bodies[lamp.source].physics.heat > 500),
-          label,
-        );
-        continue;
-      }
-      const centre = system.bodies[0].physics;
-      const sun = lamps.find((lamp) => lamp.source === 0);
-      if (centre.mass >= STAR_LEAST && !spent(centre)) {
-        assert.ok(sun, label);
-      }
-      const suns = system.bodies.filter((other) => starborn(other.physics)).length;
-      if (sun && body.parent === 0 && suns === 1) {
-        const given = body.physics.light * seenShare(centre.heat);
-        assert.ok(Math.abs(sun.seen / given - 1) < 0.01, `${label}: ${sun.seen} ${given}`);
-      }
-      assert.ok(
-        lamps.every((lamp, at) => at === 0 || lamp.seen <= lamps[at - 1].seen),
-        label,
-      );
-      const host = system.bodies[body.parent];
-      if (host.parent !== null) {
-        assert.ok(body.physics.light >= host.physics.light, label);
-      }
-      const sent = host.physics.radiant ?? host.physics.heat;
-      if (host.parent !== null && sent > 900) {
-        assert.ok(
-          lamps.some((lamp) => lamp.source === host.id),
-          label,
-        );
-        const near = body.physics.orbit < 20 * host.physics.radius;
-        const fiery = glowOf(1, sent) > 4e5 * Math.PI * host.physics.light;
-        if (near && fiery) {
-          assert.ok(body.physics.light > 100 * host.physics.light, label);
-          assert.ok(body.physics.heat > 100, `${label}: ${body.physics.heat}`);
-          warmed += 1;
-        }
-        lit += 1;
-      }
-    }
-  }
-  assert.ok(lit > 5, `moons lit by what they circle ${lit}`);
-  assert.ok(warmed > 1, `moons warmed by what they circle ${warmed}`);
 });
 
-test("a world on a long oval is hot at its nearest and cold at its farthest", () => {
+test("given worlds on a long oval are hot at their nearest and cold at their farthest", () => {
   const year = 3.156e7;
   const world = (air: number, ice: number, heat: number): Physics => {
     const shares = { iron: 0.3 * (1 - ice), rock: 0.7 * (1 - ice), ice, gas: 0 };
@@ -266,119 +174,6 @@ test("a world on a long oval is hot at its nearest and cold at its farthest", ()
   const [, lent] = swingOf(bare, 1361 / 4, 0.5, year);
   assert.ok(lent < hot && lent > 280);
   assert.ok(swingOf(bare, 1361, 0.2, year)[1] < hot);
-
-  let swung = 0;
-  for (let seed = 1; seed <= 200; seed++) {
-    const system = sketchedNow(seed, { star: null });
-    for (const body of system.bodies) {
-      const { heat, coldest, hottest } = body.physics;
-      const label = `seed ${seed}, ${body.name}`;
-      const samples = Array.from({ length: 24 }, (_, step) =>
-        heatAt(system, body.id, (step * body.year) / 24),
-      );
-      assert.ok(Math.min(...samples) >= coldest - 1e-6 * heat, label);
-      assert.ok(Math.max(...samples) <= hottest + 1e-6 * heat, label);
-      if (body.parent === 0 && hottest > 1.15 * coldest) {
-        const nearest = (-body.phase * body.year) / (2 * Math.PI);
-        assert.ok(Math.abs(heatAt(system, body.id, nearest) - hottest) < 1e-6 * heat, label);
-        const farthest = nearest + body.year / 2;
-        assert.ok(Math.abs(heatAt(system, body.id, farthest) - coldest) < 1e-6 * heat, label);
-        const moons = system.bodies.filter((moon) => moon.parent === body.id);
-        assert.ok(
-          moons.every(({ physics: moon }) => {
-            const steam = shareOf(moon, "water") * moon.air;
-            const held = moon.heat >= rockHeatAt(2000, moon.air) - 1 || steam > 1e10;
-            return moon.hottest > moon.coldest || held;
-          }),
-          label,
-        );
-        swung += 1;
-      }
-    }
-  }
-  assert.ok(swung > 10, `worlds with a wide swing ${swung}`);
-});
-
-test("a lamp is as bright as it is near at the moment, and over a year as bright as counted, and on a long oval as near as its orbit says where its star swings by less than that slack", () => {
-  const reachSlack = 0.02;
-  const near = (left: number, right: number, slack: number) =>
-    Math.abs(left - right) <= slack * Math.abs(right);
-  let ovals = 0;
-  let lent = 0;
-  for (let seed = 1; seed <= 150; seed++) {
-    const system = sketchedNow(seed, { star: null });
-    const star = system.bodies[0];
-    for (const body of system.bodies) {
-      const label = `seed ${seed}, ${body.name}`;
-      const counted = lampsOf(system, body.id);
-      const now = lampsAt(system, body.id, 777);
-      assert.deepEqual(
-        now.map((lamp) => lamp.source),
-        counted.map((lamp) => lamp.source),
-        label,
-      );
-      const here = positionOf(system, body.id, 777, true);
-      for (const lamp of now) {
-        const { heat, radiant, radius } = system.bodies[lamp.source].physics;
-        const there = positionOf(system, lamp.source, 777, true);
-        const apart = Math.hypot(there.x - here.x, there.y - here.y, there.z - here.z);
-        assert.ok(near(lamp.reach, apart, 1e-9), label);
-        const shone = seenGlow(radiant ?? heat) * (radius / apart) ** 2;
-        assert.ok(near(lamp.seen, shone, 1e-9), label);
-        lent += lamp.source === star.id ? 0 : 1;
-      }
-      const heavy = system.bodies.some(
-        (other) => other.parent !== null && swayOf(system, other.id) >= 0.01,
-      );
-      if (body.parent !== star.id || heavy) {
-        continue;
-      }
-      const from = (real: boolean) => {
-        const one = positionOf(system, body.id, 777, real);
-        const sun = positionOf(system, star.id, 777, real);
-        return { x: one.x - sun.x, y: one.y - sun.y, z: one.z - sun.z };
-      };
-      const drawn = from(false);
-      const truly = from(true);
-      const span = Math.hypot(truly.x, truly.y, truly.z);
-      const scale = span / Math.hypot(drawn.x, drawn.y, drawn.z);
-      for (const axis of ["x", "y", "z"] as const) {
-        assert.ok(Math.abs(drawn[axis] * scale - truly[axis]) < 0.02 * span, label);
-      }
-      const oval = body.physics.stretch;
-      const swing = system.bodies
-        .filter((other) => other.parent === star.id && other.id !== body.id)
-        .reduce(
-          (sum, other) =>
-            sum + swayOf(system, other.id) * other.physics.orbit * (1 + other.physics.stretch),
-          0,
-        );
-      if (oval < 0.2 || swing >= reachSlack * body.physics.orbit * (1 - oval)) {
-        continue;
-      }
-      const sun = (tick: number) => {
-        const lamp = lampsAt(system, body.id, tick).find(({ source }) => source === star.id);
-        assert.ok(lamp, label);
-        return lamp;
-      };
-      const nearest = (-body.phase * body.year) / (2 * Math.PI);
-      const close = sun(nearest);
-      const far = sun(nearest + body.year / 2);
-      assert.ok(near(close.reach, body.physics.orbit * (1 - oval), reachSlack), label);
-      assert.ok(near(far.reach, body.physics.orbit * (1 + oval), reachSlack), label);
-      assert.ok(near(close.seen / far.seen, ((1 + oval) / (1 - oval)) ** 2, 0.06), label);
-      const steps = Math.max(720, 2 ** Math.ceil(Math.log2(6 * (1 - oval) ** -1.5)));
-      let sum = 0;
-      for (let step = 0; step < steps; step++) {
-        sum += sun((step * body.year) / steps).seen / steps;
-      }
-      const whole = counted.find(({ source }) => source === star.id);
-      assert.ok(whole && near(sum, whole.seen, 0.02), `${label}: ${sum} against ${whole?.seen}`);
-      ovals += 1;
-    }
-  }
-  assert.ok(ovals > 10, `worlds on long ovals ${ovals}`);
-  assert.ok(lent > 10, `lamps that are not the first star ${lent}`);
 });
 
 test("small bodies are loose and not round, and rock melts where it is hot", () => {
@@ -454,42 +249,6 @@ test("a centre too light to be a star is a brown dwarf with small worlds close t
       assert.ok(body.physics.orbit < 5 * ASTRONOMICAL_UNIT, `${label}, ${body.name}`);
     }
   }
-});
-
-test("rare bodies turn up among many systems", () => {
-  const systems = Array.from({ length: 300 }, (_, seed) => sketchedNow(seed + 1, { star: null }));
-  const having = (test: (physics: Physics, system: Sketch) => boolean) =>
-    systems.filter((system) => system.bodies.some((body) => test(body.physics, system))).length;
-  const dark = systems.filter((system) => system.bodies[0].physics.mass < STAR_LEAST).length;
-  assert.ok(dark > 5 && dark < 60, `brown centres ${dark}`);
-  const paired = having(
-    (physics) => physics.orbit > 0 && physics.mass >= BROWN_LEAST && physics.mass < STAR_LEAST,
-  );
-  assert.ok(paired > 3 && paired < 45, `companions ${paired}`);
-  const lumpy = having((physics) => roughOf(physics) > 0.5);
-  assert.ok(lumpy > 150, `lumps ${lumpy}`);
-  const glowing = having((physics) => physics.orbit > 0 && wrapped(physics) && physics.heat > 800);
-  assert.ok(glowing > 2, `glowing ${glowing}`);
-  for (const system of systems) {
-    const centre = system.bodies[0].physics;
-    assert.ok(centre.age > 0 && centre.age <= 12 * GIGAYEAR);
-    const heavy = system.bodies.filter(
-      (body) => body.physics.mass >= BROWN_LEAST && body.physics.mass < STAR_LEAST && body.id > 0,
-    );
-    const made = heavy.filter((body) => !starborn(body.physics));
-    assert.ok(made.every((body) => body.physics.mass < 0.081 * weightOf(system, 0)));
-    assert.ok(heavy.every((body) => classOf(body.physics).startsWith("brown dwarf")));
-  }
-});
-
-test("lava lies on some bodies among many systems, in few of them", {
-  todo: "155 of seeds 1 to 300 have a body with more than 0.02 of its ground molten, against at most 110: issue #236, rock.md",
-}, () => {
-  const systems = Array.from({ length: 300 }, (_, seed) => sketchedNow(seed + 1, { star: null }));
-  const molten = systems.filter((system) =>
-    system.bodies.some((body) => moltenOf(body.physics) > 0.02),
-  ).length;
-  assert.ok(molten > 8 && molten < 110, `lava ${molten}`);
 });
 
 test("relief is the same at the same place and smooth between places", () => {
@@ -596,23 +355,4 @@ test("a star lives by its mass and leaves what that mass allows", () => {
     }
     assert.equal(before.radius > 1e6, mass < BURST_LEAST, `${suns} suns leave a white dwarf`);
   }
-});
-
-test("on the drawn scale a body keeps clear of a wider one it circles", () => {
-  let wider = 0;
-  for (let seed = 1; seed <= 300; seed++) {
-    const system = sketchedNow(seed, { star: null });
-    for (const body of system.bodies) {
-      if (body.parent === null) {
-        continue;
-      }
-      const host = system.bodies[body.parent];
-      const room = host.parent === null || starborn(host.physics) ? 0.7 : 0.35;
-      const near = body.orbit * (1 - body.physics.stretch) - body.radius - host.radius;
-      const widest = Math.max(body.radius, host.radius);
-      assert.ok(near > 0.999 * room * widest, `seed ${seed}, ${body.name} passes ${near} away`);
-      wider += body.radius > host.radius ? 1 : 0;
-    }
-  }
-  assert.ok(wider > 5, `${wider} bodies wider than what they circle`);
 });

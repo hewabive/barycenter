@@ -2,7 +2,7 @@
 
 How a star is named from its physics, and how often a system meets its star at each stage of its life. The stages are in [star-life](star-life.md) and [star-end](star-end.md).
 Code: `packages/nature/src/physics.ts` (`classOf`, `DENSE_STAR`, `STAR_SIZES`), `system.ts` (`HEAVY_SHARE`, `HEAVY_STARS`, `SWOLLEN_SHARE`, `SPENT_SHARE`, `LATE_STARS`, `YOUNG_SHARE`).
-Tests: `packages/nature/test/census.sweep.ts`, `drawn.test.ts`; census `stars-white`, `stars-giant`, `stars-subgiant` (`census/targets.ts`).
+Tests: `packages/nature/test/drawn.test.ts`; census `stars-white`, `stars-giant`, `stars-subgiant` (`census/targets.ts`), census claims `census/claims/stars.ts`.
 
 ## Names and shares
 

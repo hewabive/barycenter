@@ -6,8 +6,11 @@ import {
   type Sketch,
   sketchSystem,
   starborn,
+  surveySystem,
   wrapped,
 } from "../src/index.ts";
+import { tracedSystem } from "../src/system.ts";
+import { claimed } from "./claimed.ts";
 import { settledCount, settledEmpty } from "./detailed.ts";
 import { flawsCount, flawsEmpty, YOUNG_SYSTEMS, youngOf } from "./flaws.ts";
 import { missedCount, missedEmpty } from "./missed.ts";
@@ -19,6 +22,8 @@ import { type Found, turnedCount, turnedEmpty, turnedOf } from "./turned.ts";
 export interface Counted {
   tally: Tally;
   flaws: string[];
+  broken: string[];
+  known: string[];
   found: Found[];
 }
 
@@ -30,10 +35,13 @@ export function countedOf(
   layout: LaidFrom,
   seen: (system: Sketch) => void = () => {},
 ): Counted {
-  const { made: system, misses } = missesOf(() => sketchSystem(seed, { star: null, layout }));
+  const plan = { star: null, layout };
+  const { made: system, misses } = missesOf(() => tracedSystem(seed, plan));
+  const survey = surveySystem(seed, plan);
   const detailed = layout === "process" && at < DETAIL_SYSTEMS;
   const tally = { ...emptyTally(), ...missedEmpty(layout === "process"), ...trackedEmpty() };
   const flaws: string[] = [];
+  const { broken, known } = claimed({ seed, system, survey }, layout, tally);
   const found: Found[] = [];
   seen(system);
   countedInto(system, seed, tally);
@@ -60,13 +68,15 @@ export function countedOf(
       settledCount(setsOf(reads), tally);
     }
   }
-  return { tally, flaws, found };
+  return { tally, flaws, broken, known, found };
 }
 
 export function countedAll(parts: Counted[]): Counted {
   return {
     tally: summed(parts.map(({ tally }) => tally)),
     flaws: parts.flatMap(({ flaws }) => flaws),
+    broken: parts.flatMap(({ broken }) => broken),
+    known: parts.flatMap(({ known }) => known),
     found: parts.flatMap(({ found }) => found),
   };
 }

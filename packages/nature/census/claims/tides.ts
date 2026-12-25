@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { starborn } from "../src/physics.ts";
-import { stepsOf } from "../src/system.ts";
-import { roundingOf, yieldOf } from "../src/tides.ts";
-import { sketchedNow } from "./systems.ts";
+import { starborn } from "../../src/physics.ts";
+import { stepsOf } from "../../src/system.ts";
+import { roundingOf, yieldOf } from "../../src/tides.ts";
+import type { Claim } from "../claimed.ts";
 
-test("tides have rounded the paths of old close moons unless a catch holds them or held them lately", () => {
-  let rounded = 0;
-  let forced = 0;
-  for (let seed = 1; seed <= 400; seed++) {
-    const system = sketchedNow(seed, { star: null });
+const COUNTED = 400;
+
+export const ROUNDED: Claim = {
+  id: "rounded",
+  says: "tides have rounded the paths of old close moons unless a catch holds them or held them lately",
+  layout: "process",
+  asks({ seed, system }, tell) {
+    const counted = seed <= COUNTED;
     const { bodies } = system;
     for (const body of bodies) {
       const host = body.parent === null ? null : bodies[body.parent].physics;
@@ -29,13 +31,16 @@ test("tides have rounded the paths of old close moons unless a catch holds them 
         continue;
       }
       if (stepped) {
-        forced += physics.stretch > 1e-6 ? 1 : 0;
+        tell("forced", counted && physics.stretch > 1e-6 ? 1 : 0);
       } else {
         assert.ok(physics.stretch < 1e-6, `${seed} ${body.name} ${physics.stretch}`);
-        rounded += 1;
+        tell("rounded", counted ? 1 : 0);
       }
     }
-  }
-  assert.ok(rounded > 40, `rounded ${rounded}`);
-  assert.ok(forced > 5, `forced ${forced}`);
-});
+  },
+  holds(told) {
+    const [rounded, forced] = ["rounded", "forced"].map(told);
+    assert.ok(rounded > 40, `rounded ${rounded}`);
+    assert.ok(forced > 5, `forced ${forced}`);
+  },
+};

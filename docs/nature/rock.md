@@ -2,7 +2,7 @@
 
 The heat the decay in rock gives, the heat at which rock melts at the ground, and the ground rock cools under where the climate of a body is not followed. The walk that reads them is in [heat](heat.md).
 Code: `packages/nature/src/heat.ts` (`decayOf`, `radiantOf`, `DECAYS`, `calmOf`, `airlessHeat`, `strewnOver`), `cloud.ts` (`thoriumOf`), `physics.ts` (`airlessGround`, `icedOver`, `meltingAt`, `loadOf`, `moltenOf`, `ROCK_MELT`), `interior.ts` (`solidusRise`, `solidusFall`, `WET_FALL`), `probe.ts` (`probeOf`).
-Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `drawn.test.ts`, `oxygen.test.ts`, `past.test.ts`.
+Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `drawn.test.ts`, `oxygen.test.ts`, `past.test.ts`; census claims `census/claims/drawn.ts`.
 
 ## Decay
 

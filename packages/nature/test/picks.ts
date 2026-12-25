@@ -1,3 +1,4 @@
+import { spent } from "../census/claims/measures.ts";
 import { iceAlbedo } from "../src/bands.ts";
 import { warmthOf } from "../src/heat.ts";
 import {
@@ -39,7 +40,7 @@ import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
 import { GASES, type Surface } from "../src/types.ts";
-import { spent, trimmedOf } from "./systems.ts";
+import { trimmedOf } from "./systems.ts";
 
 export interface Pick {
   plan: Plan;

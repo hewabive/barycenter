@@ -1,29 +1,15 @@
 import assert from "node:assert/strict";
-import {
-  type Physics,
-  poseOf,
-  positionOf,
-  sketchSystem,
-  starborn,
-  weightOf,
-  wrapped,
-} from "../src/index.ts";
+import { type Physics, poseOf, positionOf, starborn, weightOf, wrapped } from "../../src/index.ts";
+import type { Claim } from "../claimed.ts";
 
-export interface Shares {
-  seeds: number[];
-  chases: number;
-  rimmed: number;
-  moons: number;
-  planets: number;
-}
+const MOST = { chases: 40 / 721, moons: 2500 / 721, planets: 25 / 721 };
+const LEAST = 1 / 721;
 
-export function sharesOf(seeds: number[]): Shares {
-  let chases = 0;
-  let rimmed = 0;
-  let moons = 0;
-  let planets = 0;
-  for (const seed of seeds) {
-    const system = sketchSystem(seed, { star: null });
+export const SHARED: Claim = {
+  id: "shared",
+  says: "bodies that share an orbit keep apart and trade places",
+  layout: "process",
+  asks({ seed, system }, tell) {
     for (const body of system.bodies) {
       const { shared } = body;
       if (shared === null || body.parent === null) {
@@ -41,7 +27,7 @@ export function sharesOf(seeds: number[]): Shares {
       const circled = system.bodies
         .filter((other) => other.parent === host.id && starborn(other.physics))
         .filter((other) => other.physics.orbit < body.physics.orbit)
-        .reduce((sum, other) => sum + other.physics.mass, host.physics.mass);
+        .reduce((sum, other) => sum + weightOf(system, other.id), host.physics.mass);
       const part = (body.physics.mass + lead.physics.mass) / circled;
       assert.ok(part < (chasing ? 1 / 1200 : 1 / 27), `${label}: light enough to last`);
       assert.ok(shared.chase > 2 * body.physics.year && shared.year > body.year, label);
@@ -87,17 +73,34 @@ export function sharesOf(seeds: number[]): Shares {
         const rim = Math.max(0, ...host.physics.disks.map((disk) => disk.outer));
         const near = Math.max(4 * host.physics.radius, 1.5 * rim);
         assert.ok(body.physics.orbit > rim && body.physics.orbit < near, label);
-        rimmed += rim > 0 ? 1 : 0;
-        chases += 1;
+        tell("rimmed", rim > 0 ? 1 : 0);
+        tell("chases");
       } else {
         assert.ok(Math.abs(Math.abs(shared.ahead) - Math.PI / 3) < 1e-4, label);
         assert.ok(shared.sway < 0.36, label);
         const round = body.physics.year / Math.sqrt((27 * part) / 4);
         assert.ok(Math.abs(shared.chase / round - 1) < 1e-3, `${label}: swings by its masses`);
-        planets += starborn(host.physics) ? 1 : 0;
-        moons += starborn(host.physics) ? 0 : 1;
+        tell(starborn(host.physics) ? "planets" : "moons");
       }
     }
-  }
-  return { seeds, chases, rimmed, moons, planets };
-}
+  },
+  holds(told, systems) {
+    const [chases, rimmed, moons, planets] = ["chases", "rimmed", "moons", "planets"].map(told);
+    assert.ok(
+      chases >= LEAST * systems && chases < MOST.chases * systems,
+      `pairs that trade places ${chases}`,
+    );
+    assert.ok(
+      rimmed >= LEAST * systems && rimmed <= chases,
+      `${rimmed} of them still at the rim of a ring`,
+    );
+    assert.ok(
+      moons >= LEAST * systems && moons < MOST.moons * systems,
+      `moons at the points ahead of and behind a moon ${moons}`,
+    );
+    assert.ok(
+      planets >= LEAST * systems && planets < MOST.planets * systems,
+      `planets that share an orbit ${planets}`,
+    );
+  },
+};

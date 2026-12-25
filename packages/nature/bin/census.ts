@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { CLAIMED, claimsUnheld } from "../census/claimed.ts";
 import { type Counted, countedAll, countedOf } from "../census/counted.ts";
 import { flawedOf } from "../census/flaws.ts";
 import { acceptedLines, acceptedOf, countsIn, judgedOf } from "../census/held.ts";
@@ -179,8 +180,11 @@ async function counted(layout: LaidFrom, { at, of }: Share): Promise<Laid> {
     }
   };
   await Promise.all(Array.from({ length: jobs }, work));
-  const { tally, flaws, found } = countedAll(parts);
-  unflawed(tally, flaws);
+  const { tally, flaws, broken, known, found } = countedAll(parts);
+  for (const claim of known) {
+    print(`known: ${claim}`);
+  }
+  unflawed(tally, flaws, broken);
   return { tally, found, lives: parts.flatMap(({ lives }) => lives) };
 }
 
@@ -201,14 +205,22 @@ function judged(counts: Tally): void {
   }
 }
 
-function unflawed(tally: Tally, flaws: string[]): void {
+function unflawed(tally: Tally, flaws: string[], broken: string[]): void {
   for (const flaw of flaws) {
     print(`flawed: ${flaw}`);
+  }
+  for (const claim of broken) {
+    print(`broken: ${claim}`);
   }
   const flawed = flawedOf(tally);
   if (flaws.length > 0 || flawed > 0) {
     throw new Error(
       `${flawed} readings of solid bodies are flawed, each flaw named above by its seed and body; nothing is written.`,
+    );
+  }
+  if (broken.length > 0) {
+    throw new Error(
+      `${broken.length} answers to the claims of census/claims broke them, each named above; nothing is written.`,
     );
   }
 }
@@ -329,7 +341,12 @@ async function make(head: string, layout: LaidFrom): Promise<void> {
     values.from === undefined
       ? await counted(layout, WHOLE)
       : composedOf(head, pathOf(values.from));
-  unflawed(tally, []);
+  const unheld =
+    set === "first" && systems >= CLAIMED ? claimsUnheld(tally, layout) : { broken: [], slack: [] };
+  for (const line of unheld.slack) {
+    print(`slack: ${line}`);
+  }
+  unflawed(tally, [], unheld.broken);
   const page = pageOf(head, tally, layout, found);
   if (values.print) {
     process.stdout.write(page);

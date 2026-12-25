@@ -1,21 +1,19 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { starborn } from "../src/physics.ts";
-import { legAt } from "../src/record.ts";
-import { recordFor } from "../src/system.ts";
-import { sketched, willAskPast } from "./systems.ts";
+import { starborn } from "../../src/physics.ts";
+import { legAt } from "../../src/record.ts";
+import { recordFor } from "../../src/system.ts";
+import type { Claim } from "../claimed.ts";
 
-const PLAN = { star: null };
-const SEEDS = Array.from({ length: 180 }, (_, at) => at + 121);
-willAskPast(SEEDS, PLAN);
+const COUNTED = [121, 300];
 
 const near = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
 
-test("made planets end in the states of their orbits and turn as those say, some in 3:2 and fewer in 2:1", () => {
-  const states = new Map<number, number>();
-  for (const seed of SEEDS) {
-    const system = sketched(seed, PLAN);
+export const SPINS: Claim = {
+  id: "spins",
+  says: "made planets end in the states of their orbits and turn as those say, some in 3:2 and fewer in 2:1",
+  layout: "process",
+  asks({ seed, system }, tell) {
     for (const body of system.bodies) {
       const { physics } = body;
       const host = body.parent === null ? null : system.bodies[body.parent];
@@ -33,10 +31,11 @@ test("made planets end in the states of their orbits and turn as those say, some
       const leg = recordFor(system, body.name);
       assert.ok(leg === null || legAt(leg, physics.age).lock !== null || body.shared, label);
       if (physics.gas === 0) {
-        states.set(lock, (states.get(lock) ?? 0) + 1);
+        tell(`${lock}`, seed >= COUNTED[0] && seed <= COUNTED[1] ? 1 : 0);
       }
     }
-  }
-  const count = (lock: number) => states.get(lock) ?? 0;
-  assert.ok(count(2) > 0 && count(2) < count(1.5), `3:2 ${count(1.5)}, 2:1 ${count(2)}`);
-});
+  },
+  holds(told) {
+    assert.ok(told("2") > 0 && told("2") < told("1.5"), `3:2 ${told("1.5")}, 2:1 ${told("2")}`);
+  },
+};

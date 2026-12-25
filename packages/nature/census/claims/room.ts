@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import {
   apartOf,
   GIANT_MASSES,
@@ -7,12 +6,19 @@ import {
   innerEdgeOf,
   overlapOf,
   staysApart,
-} from "../src/architecture.ts";
-import { GROWN_MOST } from "../src/disks.ts";
-import { BROWN_LEAST, jacobiOf, standingsOf, starborn, type Zoned, zonesOf } from "../src/index.ts";
-import { EARTH_MASS, SUN_MASS } from "../src/physics.ts";
-import type { Body } from "../src/types.ts";
-import { surveyedNow } from "./systems.ts";
+} from "../../src/architecture.ts";
+import { GROWN_MOST } from "../../src/disks.ts";
+import {
+  BROWN_LEAST,
+  jacobiOf,
+  standingsOf,
+  starborn,
+  type Zoned,
+  zonesOf,
+} from "../../src/index.ts";
+import { EARTH_MASS, SUN_MASS } from "../../src/physics.ts";
+import type { Body } from "../../src/types.ts";
+import type { Claim } from "../claimed.ts";
 
 const LEAN = [0.96, 2.269];
 const LAID_BY_THE_LAYER = [
@@ -32,22 +38,26 @@ const kindOf = (body: Body, host: Body, zones: Zoned[]) => {
 
 const outsideBand = (lean: number) => lean < LEAN[0] + 1e-3 || lean > LEAN[1] - 1e-3;
 
-const SWEPT = [
+const COUNTED = new Set([
   ...Array.from({ length: 140 }, (_, at) => at + 1),
   181,
   244,
   324,
   ...LAID_BY_THE_LAYER,
-];
+]);
 
-test("neighbors keep the room of the rule that laid them and moons stay well inside the hold of their host", () => {
-  let planets = 0;
-  let moons = 0;
-  let level = 0;
-  let tested = 0;
-  let spaced = 0;
-  for (const seed of SWEPT) {
-    const system = surveyedNow(seed, { star: null });
+export const ROOM: Claim = {
+  id: "room",
+  says: "neighbors keep the room of the rule that laid them and moons stay well inside the hold of their host",
+  layout: "process",
+  known: {
+    beyond: (seed) => !COUNTED.has(seed),
+    most: 3,
+    cause:
+      "#535: two moons lie in the plane of a host taken as whole that still grows; #662: a small moon is laid beside the pair at the rim of a ring, which asks no room of it",
+  },
+  asks({ seed, survey: system }, tell) {
+    const count = (name: string, held = true) => tell(name, held && COUNTED.has(seed) ? 1 : 0);
     const jacobi = jacobiOf(system);
     const standings = standingsOf(system, jacobi);
     const zones = zonesOf(system);
@@ -66,7 +76,7 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
         const heavy = system.bodies.some(
           (other) => other.parent === parent && other.physics.mass >= BROWN_LEAST,
         );
-        planets += 1;
+        count("planets");
         const kin = system.bodies
           .filter((other) => other.parent === parent && !starborn(other.physics))
           .filter((other) => other.shared === null && other.freed === null)
@@ -86,12 +96,12 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
             kind === "inner" || (kind === "giant" && host.physics.mass < 0.5 * SUN_MASS);
           const star = host.physics.mass;
           if (pair[0] !== pair[1] && pair.some(drawn)) {
-            tested += 1;
+            count("tested");
             const stable = staysApart(inner.physics, body.physics, star);
             assert.ok(stable, `${label} beside ${inner.name}`);
           }
           if (pair[0] === "inner" && pair[1] === "inner") {
-            spaced += 1;
+            count("spaced");
             const [one, two] = [inner, body].map(({ physics }) => ({
               mass: physics.mass,
               period: physics.year,
@@ -106,7 +116,7 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
       if (host.parent === null || !starborn(system.bodies[host.parent].physics)) {
         continue;
       }
-      moons += 1;
+      count("moons");
       const sun = system.bodies[host.parent];
       const fed = sun.passages.some(({ kind }) => kind === "took");
       const growing = sun.physics.age < GROWN_MOST;
@@ -115,22 +125,32 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
       assert.ok(hold < most, `${label}: ${hold}`);
       assert.ok(led || gap > 4.99 / dried, `${label}: ${gap}`);
       if (laplace > 1.05) {
-        level += lean < 1e-3 ? 1 : 0;
+        count("level", lean < 1e-3);
         assert.ok(fed || outsideBand(lean), `${label}: ${lean}`);
       }
       const sharers = system.bodies.filter((other) => other.shared?.with === id);
       assert.ok(sharers.length === 0 || hold < 0.07, `${label}: ${hold}`);
     }
-  }
-  assert.ok(planets > 600 && moons > 600, `${planets} planets, ${moons} moons`);
-  assert.ok(tested > 50 && spaced > 50, `${tested} pairs held by Hill, ${spaced} by spacing`);
-  assert.ok(level > 0.25 * moons, `${level} of ${moons}`);
-});
+  },
+  holds(told) {
+    const [planets, moons, tested, spaced, level] = [
+      "planets",
+      "moons",
+      "tested",
+      "spaced",
+      "level",
+    ].map(told);
+    assert.ok(planets > 600 && moons > 600, `${planets} planets, ${moons} moons`);
+    assert.ok(tested > 50 && spaced > 50, `${tested} pairs held by Hill, ${spaced} by spacing`);
+    assert.ok(level > 0.25 * moons, `${level} of ${moons}`);
+  },
+};
 
-test("a moon whose planet shrinks under it keeps out of the band of the moons caught beyond its Laplace radius", () => {
-  let shrunk = 0;
-  for (const seed of SWEPT) {
-    const system = surveyedNow(seed, { star: null });
+export const SHRUNK: Claim = {
+  id: "shrunk",
+  says: "a moon whose planet shrinks under it keeps out of the band of the moons caught beyond its Laplace radius",
+  layout: "process",
+  asks({ seed, survey: system }, tell) {
     const standings = standingsOf(system, jacobiOf(system));
     for (const moon of system.bodies) {
       const { parent, physics, gathered, shared } = moon;
@@ -146,10 +166,12 @@ test("a moon whose planet shrinks under it keeps out of the band of the moons ca
       }
       const { lean, laplace } = standings[moon.id];
       if (host.physics.gas > 0 && laplace > 1.05) {
-        shrunk += 1;
+        tell("shrunk", COUNTED.has(seed) ? 1 : 0);
         assert.ok(outsideBand(lean), `seed ${seed}, ${moon.name}: ${lean} at ${laplace}`);
       }
     }
-  }
-  assert.ok(shrunk > 0, `${shrunk}`);
-});
+  },
+  holds(told) {
+    assert.ok(told("shrunk") > 0, `${told("shrunk")}`);
+  },
+};

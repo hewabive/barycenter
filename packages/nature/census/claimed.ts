@@ -1,0 +1,139 @@
+import type { LaidFrom, Sketch, Survey } from "../src/index.ts";
+import { CENTRES, CYCLES, LEANS, NEIGHBORS, OVALS } from "./claims/centres.ts";
+import { APART, LAMPS, LAVA, LIT, RARE, SWUNG, VARIED } from "./claims/drawn.ts";
+import { COINS, MADE } from "./claims/empirical.ts";
+import { MIXED } from "./claims/mixes.ts";
+import { ROOM, SHRUNK } from "./claims/room.ts";
+import { SHARED } from "./claims/shared.ts";
+import { SPINS } from "./claims/spins.ts";
+import { STARS, WITHIN } from "./claims/stars.ts";
+import { ROUNDED } from "./claims/tides.ts";
+import type { Tally } from "./rows.ts";
+
+export interface Asked {
+  seed: number;
+  system: Sketch;
+  survey: Survey;
+}
+
+export type Tell = (name: string, times?: number) => void;
+
+export interface Told {
+  (name: string): number;
+  named: (start: string) => [name: string, times: number][];
+}
+
+export interface Known {
+  beyond: (seed: number) => boolean;
+  most: number;
+  cause: string;
+}
+
+export interface Claim {
+  id: string;
+  says: string;
+  layout: LaidFrom;
+  seeds?: [first: number, last: number];
+  known?: Known;
+  todo?: string;
+  asks: (asked: Asked, tell: Tell) => void;
+  holds: (told: Told, systems: number) => void;
+}
+
+export interface Answered {
+  broken: string[];
+  known: string[];
+}
+
+export interface Unheld {
+  broken: string[];
+  slack: string[];
+}
+
+export const CLAIMS: Claim[] = [
+  STARS,
+  CENTRES,
+  LEANS,
+  CYCLES,
+  ROUNDED,
+  SPINS,
+  ROOM,
+  SHRUNK,
+  SHARED,
+  NEIGHBORS,
+  OVALS,
+  MIXED,
+  VARIED,
+  LIT,
+  SWUNG,
+  LAMPS,
+  RARE,
+  LAVA,
+  APART,
+  WITHIN,
+  MADE,
+  COINS,
+];
+
+const KNOWN = "known";
+
+export const CLAIMED = 1500;
+
+const startOf = ({ id }: Claim) => `claim-${id}-`;
+
+function failed(run: () => void): string[] {
+  try {
+    run();
+    return [];
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+}
+
+function askedOf({ seeds }: Claim, seed: number): boolean {
+  const [first, last] = seeds ?? [1, CLAIMED];
+  return seed >= first && seed <= last;
+}
+
+export function claimed(asked: Asked, layout: LaidFrom, tally: Tally): Answered {
+  const answered: Answered = { broken: [], known: [] };
+  const { seed } = asked;
+  for (const claim of CLAIMS.filter((one) => one.layout === layout && askedOf(one, seed))) {
+    const start = startOf(claim);
+    const tell: Tell = (name, times = 1) => {
+      tally[`${start}${name}`] = (tally[`${start}${name}`] ?? 0) + times;
+    };
+    for (const said of failed(() => claim.asks(asked, tell))) {
+      const beyond = claim.known?.beyond(seed) === true;
+      tell(KNOWN, beyond ? 1 : 0);
+      (beyond ? answered.known : answered.broken).push(`${claim.says}: ${said}`);
+    }
+  }
+  return answered;
+}
+
+export function claimsUnheld(tally: Tally, layout: LaidFrom): Unheld {
+  const unheld: Unheld = { broken: [], slack: [] };
+  for (const claim of CLAIMS.filter((one) => one.layout === layout)) {
+    const { says, known, todo } = claim;
+    const start = startOf(claim);
+    const named = (after: string): [string, number][] =>
+      Object.entries(tally)
+        .filter(([key]) => key.startsWith(`${start}${after}`))
+        .map(([key, times]) => [key.slice(start.length + after.length), times]);
+    const told = Object.assign((name: string) => tally[`${start}${name}`] ?? 0, { named });
+    const said = failed(() => claim.holds(told, CLAIMED));
+    if (todo === undefined) {
+      unheld.broken.push(...said.map((one) => `${says}: ${one}`));
+    } else if (said.length === 0) {
+      unheld.broken.push(`${says}: it holds, so its todo has to go: ${todo}`);
+    }
+    const [count, most] = [told(KNOWN), known?.most ?? 0];
+    if (count > most) {
+      unheld.broken.push(`${says}: ${count} systems beyond its seeds break it, ${most} held`);
+    } else if (count < most) {
+      unheld.slack.push(`${says}: ${count} systems beyond its seeds break it, ${most} held`);
+    }
+  }
+  return unheld;
+}

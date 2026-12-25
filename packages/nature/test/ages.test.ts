@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { closestOf } from "../census/claims/measures.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { wearOf } from "../src/disks.ts";
 import { type Draft, layBody, walkedOf } from "../src/drafts.ts";
@@ -34,7 +35,7 @@ import {
 import { probeOf } from "../src/probe.ts";
 import { withinOf } from "../src/stars.ts";
 import type { Body } from "../src/types.ts";
-import { closestOf, girthRoomOf, SEEDS, surveyed, trimmedOf } from "./systems.ts";
+import { girthRoomOf, SEEDS, surveyed, trimmedOf } from "./systems.ts";
 import { DRAWN_OVAL, laidAs, planetOf, type World } from "./worlds.ts";
 
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);

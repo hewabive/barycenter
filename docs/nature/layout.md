@@ -2,7 +2,7 @@
 
 Parts: the layer and the ladder in [layer-ladder](layer-ladder.md); the window of Bryson and others and the giants of the empirical layout in [empirical](empirical.md), its cold planets in [cold-planets](cold-planets.md); planes, leans and the cycles of Kozai and Lidov in [planes](planes.md); the targets of issue #33 in [targets](targets.md) and [small-targets](small-targets.md).
 Code: `packages/nature/src/layout.ts` (`MODULE_STARS`, `zonedOf`, `JACOBI`, `Ledger`, `layoutOf`, `moduleOf`), `given.ts` (`GivenSystem`, `givenOf`), `system.ts` (`Plan`, `Zoned`, `zonesOf`, `describedOf`, `heldOf`, `crowdedOf`), `lots.ts` (`lotOf`).
-Tests: `packages/nature/test/layouts.test.ts`, `given.test.ts`, `forming.test.ts`, `centres.test.ts`, `stability.test.ts`, `ages.test.ts`, `rows.test.ts`.
+Tests: `packages/nature/test/layouts.test.ts`, `given.test.ts`, `forming.test.ts`, `centres.test.ts`, `stability.test.ts`, `ages.test.ts`, `rows.test.ts`; census claims `census/claims/centres.ts`, `drawn.ts`.
 
 ## Two layouts
 

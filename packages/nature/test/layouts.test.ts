@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { coinedOf } from "../census/claims/measures.ts";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN } from "../forming/seen.ts";
 import { GIANT_ORBITS, innerEdgeOf, suppressionOf } from "../src/architecture.ts";
@@ -38,7 +39,6 @@ import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
 import { examplesOf } from "./examples.ts";
-import { coinedOf } from "./systems.ts";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 

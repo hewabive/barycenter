@@ -1,16 +1,8 @@
 import assert from "node:assert/strict";
-import { type Physics, starborn, wrapped } from "../src/index.ts";
-import { MOON_KEPT, WHOLE_LEAST } from "../src/mix.ts";
-import { MOON_LEAST } from "../src/strike.ts";
-import { sketchedNow } from "./systems.ts";
-
-export interface Mixes {
-  rocky: number;
-  icy: number;
-  whole: number;
-  caught: number;
-  debris: number;
-}
+import { type Physics, starborn, wrapped } from "../../src/index.ts";
+import { MOON_KEPT, WHOLE_LEAST } from "../../src/mix.ts";
+import { MOON_LEAST } from "../../src/strike.ts";
+import type { Claim } from "../claimed.ts";
 
 const STRAY = 3.2e18;
 const LOST_ROUNDING = 1e-14;
@@ -18,10 +10,13 @@ const LOST_ROUNDING = 1e-14;
 const bornWet = ({ ice, rock, mass, lost }: Physics) => (ice * mass + lost) / (rock * mass);
 const metalOf = ({ iron, rock }: Physics) => iron / (iron + rock);
 
-export function mixesOf(seeds: number[]): Mixes {
-  const seen: Mixes = { rocky: 0, icy: 0, whole: 0, caught: 0, debris: 0 };
-  for (const seed of seeds) {
-    const { bodies } = sketchedNow(seed, { star: null });
+export const MIXED: Claim = {
+  id: "mixed",
+  says: "every moon an impact left holds its part of its planet",
+  layout: "process",
+  seeds: [105, 322],
+  asks({ seed, system }, tell) {
+    const { bodies } = system;
     for (const body of bodies) {
       const host = bodies[body.parent ?? 0];
       const moon = body.physics;
@@ -37,17 +32,17 @@ export function mixesOf(seeds: number[]): Mixes {
       }
       if (moon.mass < Math.max(STRAY, MOON_LEAST * planet.mass)) {
         const kin = Math.abs(metalOf(moon) / metalOf(planet) - 1) < 0.02;
-        seen.debris += kin ? 1 : 0;
-        seen.caught += kin ? 0 : 1;
+        tell("debris", kin ? 1 : 0);
+        tell("caught", kin ? 0 : 1);
         continue;
       }
       const beyond = planet.vent === undefined;
       if (beyond && moon.rock === 0) {
         assert.deepEqual([moon.ice, moon.iron], [1, 0], label);
-        seen.icy += 1;
+        tell("icy");
       } else if (beyond && Math.abs(metalOf(moon) / metalOf(planet) - 1) < 1e-3) {
         assert.ok(moon.mass > 0.9 * WHOLE_LEAST * planet.mass, `${label}: too light for a mix`);
-        seen.whole += 1;
+        tell("whole");
       } else {
         if (bornWet(planet) === 0) {
           assert.equal(bornWet(moon), 0, `${label}: water of a dry planet`);
@@ -66,9 +61,18 @@ export function mixesOf(seeds: number[]): Mixes {
             bornWet(planet) * planet.rock * planet.mass + bornWet(moon) * moon.rock * moon.mass;
           assert.ok(water < moon.mass * (1 + 1e-3), `${label}: ${water / moon.mass} of its mass`);
         }
-        seen.rocky += 1;
+        tell("rocky");
       }
     }
-  }
-  return seen;
-}
+  },
+  holds(told) {
+    const [rocky, icy, whole, debris, caught] = ["rocky", "icy", "whole", "debris", "caught"].map(
+      told,
+    );
+    assert.ok(rocky > 20, `moons of rock ${rocky}`);
+    assert.ok(icy > 20, `moons of ice ${icy}`);
+    assert.ok(whole > 5, `whole moons ${whole}`);
+    assert.ok(debris > caught, `lumps of their planet ${debris}`);
+    assert.ok(caught > 0, `caught ${caught}`);
+  },
+};

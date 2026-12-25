@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { closestOf } from "../census/claims/measures.ts";
 import { type Body, type Sketch, surveySystem } from "../src/index.ts";
 import { GIGAYEAR } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
@@ -7,7 +8,6 @@ import { GATHERED } from "../src/tides.ts";
 import { type Example, examplesOf } from "./examples.ts";
 import type { Cradles, Ringed, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
-import { closestOf } from "./systems.ts";
 import { icyRinged, laidAs, RETURNING, RING_FED } from "./worlds.ts";
 
 test("a giant gathers its moons in a disk of its own while it takes gas", async () => {

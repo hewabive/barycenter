@@ -26,6 +26,7 @@ import {
   costsAfter,
   costsNow,
   costsText,
+  EMPIRICAL,
   examplesStale,
   fileCostsOf,
   type Job,
@@ -140,8 +141,8 @@ const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of boun
 const GATE_LINE = /^ {2}(moved|out of bounds|apart|slack): /;
 const SHEET = "packages/nature/bin/gate.ts";
 const DATA = "-data";
-const TOLD = /^(?:flawed|rose|slack): .*$/gm;
-const CENSUS = "census";
+const TOLD = /^(?:flawed|broken|known|rose|slack): .*$/gm;
+const COUNTED = ["census", EMPIRICAL];
 const STOPPED = 130;
 const SECOND = 1000;
 
@@ -987,7 +988,9 @@ try {
     ...carriedLines(jobs, results),
     ...censusLines(
       jobs,
-      results.map(({ job }) => job.name).filter((one) => (SHARED.exec(one)?.[1] ?? one) === CENSUS),
+      results
+        .map(({ job }) => job.name)
+        .filter((one) => COUNTED.includes(SHARED.exec(one)?.[1] ?? one)),
     ),
     ...weighedLines(jobs),
     slowLineOf(

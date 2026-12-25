@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { sharing, spent } from "../census/claims/measures.ts";
 import { zonedClimate } from "../src/bands.ts";
 import { GROWN_MOST } from "../src/disks.ts";
 import { hardOf, ionizingOf, SUN_IONIZING, starSent, windOf } from "../src/glare.ts";
@@ -54,7 +55,7 @@ import { lockOf } from "../src/tides.ts";
 import { GASES } from "../src/types.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { spread } from "./spread.ts";
-import { SEEDS, sharing, sketched, sketches, spent } from "./systems.ts";
+import { SEEDS, sketched, sketches } from "./systems.ts";
 import type { Taken } from "./world.ts";
 
 test("a system has one star at its root and others around it", () => {

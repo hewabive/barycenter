@@ -2,7 +2,7 @@
 
 Parts: the ice over seas, how a tide kneads it and the loose cores under it in [ice-shells](ice-shells.md).
 Code: `packages/nature/src/heat.ts` (`tidalOf`, `roundingBy`, `mouldsOf`, `dampingOf`), `tides.ts` (`roundingOf`, `workOf`), `spin.ts` (`kneadsOf`).
-Tests: `packages/nature/test/heat.test.ts`, `past.test.ts`, `heat.sweep.ts`, `spin.test.ts`, `runs.test.ts`.
+Tests: `packages/nature/test/heat.test.ts`, `past.test.ts`, `spin.test.ts`, `runs.test.ts`; census claims `census/claims/tides.ts`.
 
 ## Tide heat
 

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { type Costs, kindsOf, planOf, TWICE } from "../bin/jobs.ts";
+import { type Costs, EMPIRICAL, kindsOf, planOf, SHARED, TWICE } from "../bin/jobs.ts";
 import {
   apartLines,
   type Life,
@@ -89,6 +89,19 @@ test("two lists side by side name the bodies that live or have an open sea in on
   assert.match(lines[2], /first: {2}living world, 288 K, .* alive since 0\.6$/);
   assert.match(lines[3], /second: frozen sea world, 240 K, .* life ended at 3, dry$/);
   assert.ok(lines.includes("    second: missing"));
+});
+
+test("a run in GitHub Actions makes the sheet of the empirical layout with the rest, or when that is named, and not with the census of the other", () => {
+  assert.ok(kindsOf("").includes(EMPIRICAL));
+  const sheets = (only: string) => [
+    ...new Set(
+      planOf(kindsOf(only), new Set(), COSTS).flatMap(({ units }) =>
+        units.map(({ name }) => SHARED.exec(name)?.[1] ?? name),
+      ),
+    ),
+  ];
+  assert.deepEqual(sheets("census"), ["census"]);
+  assert.deepEqual(sheets(EMPIRICAL), [EMPIRICAL]);
 });
 
 test("lists of other systems are not set side by side", () => {

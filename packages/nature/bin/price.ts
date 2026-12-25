@@ -96,7 +96,7 @@ const SLICES: Slice[] = [
   },
   {
     name: "census",
-    shown: `census.sweep.ts, seeds 1 to ${CENSUS_SEEDS}`,
+    shown: `censusOf, seeds 1 to ${CENSUS_SEEDS}`,
     threads: CENSUS_THREADS,
     command: (tree) => [import.meta.filename, "--census", tree],
     ready: (tree) => holds(tree, "test/census.ts") && holds(tree, "test/spread.ts"),
