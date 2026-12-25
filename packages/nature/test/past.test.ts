@@ -1691,6 +1691,12 @@ test("a given held world at the edge of freezing over does not turn between froz
 });
 
 const DIMMING = { from: GIGAYEAR, turn: 2 * GIGAYEAR, to: 3 * GIGAYEAR };
+const READ_AFTER_ENDS = [0, 1, 1e3, 1e5];
+const SOON_AFTER_ENDS = 1;
+const MELT_WITHIN = 2;
+const STEAM_ALOFT = 1e5;
+const RAINED_OUT = 0.5;
+const FLOW_WITHIN = 2;
 
 const dimmingShare = (time: number) =>
   time < DIMMING.turn
@@ -1702,6 +1708,11 @@ const OXYGEN_INDEX = GASES.indexOf("oxygen");
 
 const oxygenAloft = ({ air, gases }: { air: number; gases?: number[] }) =>
   (gases?.[OXYGEN_INDEX] ?? 0) * air;
+
+const STEAM_INDEX = GASES.indexOf("water");
+
+const steamAloft = ({ air, gases }: { air: number; gases?: number[] }) =>
+  (gases?.[STEAM_INDEX] ?? 0) * air;
 
 test("a read a year after a node of a sea under oxygen has the oxygen aloft of its node", () => {
   const wrong: string[] = [];
@@ -1732,30 +1743,104 @@ test("a read a year after a node of a sea under oxygen has the oxygen aloft of i
   assert.deepEqual(wrong, []);
 });
 
-const MELT_WITHIN = 2;
+interface Parting {
+  by: number;
+  where: string;
+}
 
-test("a world read a year after each step of its walk melts its rock within twice what its walk melts there", () => {
+interface WalkedWorld {
+  world: string;
+  halfway: number;
+  soon: Parting;
+  rained: Parting;
+  lidded: Parting;
+  wrong: string[];
+}
+
+const walkedWorldOf = (earths: number, detail: number): WalkedWorld => {
+  const dimmed = { from: DIMMING.from, to: DIMMING.to, share: dimmingShare };
+  const readAt = (age: number) =>
+    probeOf({ suns: 0.6, orbit: 0.28, earths, water: 0.2, carbon: 1, detail, age, dimmed });
+  const past = (readAt(2.99 * GIGAYEAR).vent?.past ?? []).filter(
+    ({ since }) => since > 0.05 * GIGAYEAR,
+  );
+  const world = `${earths} Earths at detail ${detail}`;
   const wrong: string[] = [];
-  for (const detail of [1, 2]) {
-    for (const earths of [0.1, 0.08]) {
-      const dimmed = { from: DIMMING.from, to: DIMMING.to, share: dimmingShare };
-      const readAt = (age: number) =>
-        probeOf({ suns: 0.6, orbit: 0.28, earths, water: 0.2, carbon: 1, detail, age, dimmed });
-      const past = (readAt(2.99 * GIGAYEAR).vent?.past ?? []).filter(
-        ({ since }) => since > 0.05 * GIGAYEAR,
-      );
-      for (const [at, step] of past.slice(0, -1).entries()) {
-        const [least, most] = [step.melt ?? 0, past[at + 1].melt ?? 0].sort(
-          (one, two) => one - two,
+  const soon: Parting = { by: 0, where: "" };
+  const rained: Parting = { by: 0, where: "" };
+  const lidded: Parting = { by: 0, where: "" };
+  let halfway = 0;
+  for (const [at, step] of past.slice(0, -1).entries()) {
+    const next = past[at + 1];
+    const turned = step.sea !== next.sea;
+    const steam = steamAloft(step);
+    const afterRain =
+      step.sea &&
+      steam > STEAM_ALOFT &&
+      ((at > 0 && !past[at - 1].sea) || steamAloft(next) < RAINED_OUT * steam);
+    const walkAt = (age: number) =>
+      step.heat + ((age - step.since) / (next.since - step.since)) * (next.heat - step.heat);
+    const least = Math.min(step.flow ?? 0, next.flow ?? 0);
+    const cooled = at > 0 && step.heat < past[at - 1].heat;
+    const freshLid = (read: Physics) =>
+      cooled && (read.vent?.past.at(-1)?.flow ?? 0) < least / FLOW_WITHIN;
+    const node = step.since / GIGAYEAR;
+    if (!turned && !afterRain) {
+      const middle = (step.since + next.since) / 2;
+      halfway = Math.max(halfway, Math.abs(readAt(middle).heat - walkAt(middle)));
+    }
+    const [lowest, most] = [step.melt ?? 0, next.melt ?? 0].sort((one, two) => one - two);
+    for (const after of READ_AFTER_ENDS) {
+      const age = step.since + after * YEAR;
+      const read = readAt(age);
+      const melt = read.vent?.past.at(-1)?.melt ?? 0;
+      if (melt < lowest / MELT_WITHIN || melt > most * MELT_WITHIN) {
+        wrong.push(
+          `${world}, ${after} years after ${node}: melt ${melt} where its walk has ${lowest} to ${most}`,
         );
-        const melt = readAt(step.since + YEAR).vent?.past.at(-1)?.melt ?? 0;
-        if (melt < least / MELT_WITHIN || melt > most * MELT_WITHIN) {
-          wrong.push(
-            `${earths} Earths at detail ${detail}, a year after ${step.since / GIGAYEAR}: melt ${melt} where its walk has ${least} to ${most}`,
-          );
-        }
+      }
+      const parting = afterRain ? rained : freshLid(read) ? lidded : soon;
+      const parted = Math.abs(read.heat - walkAt(age));
+      if (!turned && after <= SOON_AFTER_ENDS && parted > parting.by) {
+        parting.by = parted;
+        parting.where = `${after} years after ${node}`;
       }
     }
   }
+  return { world, halfway, soon, rained, lidded, wrong };
+};
+
+let walkedWorlds: WalkedWorld[] | undefined;
+const walkedWorldsOf = () => {
+  walkedWorlds ??= [1, 2].flatMap((detail) =>
+    [0.1, 0.08].map((earths) => walkedWorldOf(earths, detail)),
+  );
+  return walkedWorlds;
+};
+
+const partedOver = ({ world, halfway }: WalkedWorld, { by, where }: Parting) =>
+  by > halfway
+    ? [`${world}: ${by} K off its walk ${where}, where halfway reads part by ${halfway}`]
+    : [];
+
+test("a world read at the end of each of its steps, and a year, a thousand and a hundred thousand years on, melts its rock as its walk does there, and within a year of it parts from its walk by no more than a read halfway between two nodes does, but across a turn of its sea, in a rain of its steam or under a lid laid as its ground cooled", () => {
+  const wrong = walkedWorldsOf().flatMap((walked) => [
+    ...walked.wrong,
+    ...partedOver(walked, walked.soon),
+  ]);
+  assert.deepEqual(wrong, []);
+});
+
+test("a read soon after the step in which steam rains out agrees with the state that step ends in", {
+  todo: "issue #678: a step of a sea under steam ends in a state a read a year on does not keep",
+}, () => {
+  const wrong = walkedWorldsOf().flatMap((walked) => partedOver(walked, walked.rained));
+  assert.deepEqual(wrong, []);
+});
+
+test("a world read soon after a step its ground cooled into, letting out less than half the heat its walk does, parts from its walk by no more than a read halfway between two nodes does", {
+  todo: "issue #677: a lid laid at the start of a step lets out a fourteenth of what the rock lost a moment before",
+}, () => {
+  const wrong = walkedWorldsOf().flatMap((walked) => partedOver(walked, walked.lidded));
   assert.deepEqual(wrong, []);
 });
