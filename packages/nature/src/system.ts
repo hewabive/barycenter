@@ -299,6 +299,8 @@ const GIVEN_SALT = 0x428a2f98;
 export const KIN_EDGE = 20000 * ASTRONOMICAL_UNIT;
 const KIN_HELD = 20;
 const CLEAR_ROOM = 1.15;
+const strayed = ({ inner, outer }: Ground, orbit: number, stretch: number) =>
+  orbit * (1 - stretch) < inner || orbit * (1 + stretch) > outer;
 const ANCHOR_IN = 1.6;
 const ANCHOR_OUT = 2.5;
 const SHARE_SALT = 0x3c6ef372;
@@ -1537,7 +1539,7 @@ function laid(world: number, plan: Plan): Laid {
           draft.fell = drift.fell;
           return;
         }
-        if (reach < ground.inner || reach > ground.outer) {
+        if (strayed(ground, reach, drift.stretch)) {
           draft.gone = true;
           return;
         }
@@ -2064,7 +2066,7 @@ function laid(world: number, plan: Plan): Laid {
         const bound = leg.lock !== null;
         const round = leg.stretch(age);
         const reach = now * (ground?.widened ?? 1);
-        if (ground === undefined || reach < ground.inner || reach > ground.outer) {
+        if (ground === undefined || strayed(ground, reach, round)) {
           draft.gone = true;
           return;
         }

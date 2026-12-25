@@ -33,12 +33,6 @@ export const CENTRES: Claim = {
   id: "centres",
   says: "bodies balance about shared centres, and stars stand in nested groups that hold",
   layout: "process",
-  known: {
-    beyond: (seed) => seed > BALANCED,
-    most: 1,
-    cause:
-      "#663: a pair of stars that widens as gas passes over keeps a planet whose nearest point it takes in",
-  },
   asks({ seed, system }, tell) {
     const count = within(tell, seed, BALANCED);
     const whole = weightOf(system, 0);

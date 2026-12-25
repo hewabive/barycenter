@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clearOf, holdOf, nestOf } from "../src/index.ts";
+import type { GivenSystem } from "../src/given.ts";
+import { clearOf, holdOf, nestOf, starborn, surveySystem } from "../src/index.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS } from "../src/physics.ts";
 import { swung } from "../src/swings.ts";
 
 test("the stability of nested orbits follows the published fits", () => {
@@ -37,4 +39,43 @@ test("the cycles of Kozai and Lidov trade the lean of an orbit for its stretch",
   };
   assert.ok(Math.abs(from(89.9, 1).widest - quenched(1)) < 2e-3, "relativity holds it back");
   assert.ok(from(89.9, 3).widest < 0.01, "and stops it");
+});
+
+const planetAt = (units: number, stretch: number) => ({
+  orbit: units * ASTRONOMICAL_UNIT,
+  mass: EARTH_MASS,
+  stretch,
+});
+
+const WIDENING_PAIR: GivenSystem = {
+  star: {
+    mass: 2.1 * SUN_MASS,
+    kin: [{ mass: 1.89 * SUN_MASS, orbit: 0.114 * ASTRONOMICAL_UNIT }],
+  },
+  zones: [{ planets: [] }, { planets: [] }, { planets: [planetAt(7, 0.9), planetAt(60, 0)] }],
+};
+
+const SHEDDING_STAR: GivenSystem = {
+  star: { mass: 2 * SUN_MASS, kin: [{ mass: SUN_MASS, orbit: 200 * ASTRONOMICAL_UNIT }] },
+  zones: [{ planets: [planetAt(4, 0), planetAt(20, 0.3)] }],
+};
+
+test("a planet goes for good when a pair that widens takes in its nearest point, or a star that sheds loses its farthest: companions.md", () => {
+  const given = [
+    { label: "a pair", layout: WIDENING_PAIR, held: 0.9, passed: [1.02, 1.1, 2] },
+    { label: "a star", layout: SHEDDING_STAR, held: 1.3, passed: [1.5, 3] },
+  ];
+  for (const { label, layout, held, passed } of given) {
+    const stretchesAt = (age: number) =>
+      surveySystem(1, { star: null, layout, age: age * GIGAYEAR })
+        .bodies.filter(({ parent, physics }, _, bodies) => {
+          const host = parent === null ? null : bodies[parent];
+          return host !== null && starborn(host.physics) && !starborn(physics);
+        })
+        .map(({ physics }) => physics.stretch > 0.1);
+    assert.deepEqual(stretchesAt(held).sort(), [false, true], `${label} at ${held}: both stand`);
+    for (const age of passed) {
+      assert.deepEqual(stretchesAt(age), [false], `${label} at ${age}: the round one alone`);
+    }
+  }
 });
