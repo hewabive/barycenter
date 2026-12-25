@@ -1,6 +1,6 @@
 Made by `pnpm forming --stars` from `packages/nature/bin/forming.ts` and the 1619 declarations of 76 files it reaches, 0c3165edf4029de4: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals.
 
-Whole: every disk is made by the code the first line names, on a worktree over commit 88cb1b05e045.
+Carried, not whole: made whole on a worktree over commit 88cb1b05e045 and carried 1 times since, by shares 0 of 16, each made again by the code of its time and the same to the last digit, the last time to the 1636 declarations of 76 files it reaches, cc526539ba002055. No other disk is made again since: the first line names the code that made them.
 
 ## Score
 

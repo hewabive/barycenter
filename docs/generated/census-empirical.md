@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` ec6f94d44f0d1f2c, by the rows of `packages/nature/census` e2412f547b3bfe26: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 2cb20e8a3f9b49ad, by the rows of `packages/nature/census` 6b753d838ea8466a: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -73,7 +73,7 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` ec6f94d44f0d
 | `living-hotter` | 0 | 88 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `living-methane-10` | 68 | 88 `living` | Those holding more than 10 in a million of methane by mole. |
 | `living-methane-100` | 66 | 88 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
-| `living-haze-due` | 35 | 88 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
+| `living-haze-due` | 32 | 66 `living-methane-100` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
 | `living-oxygen` | 0 | 88 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
 | `living-oxygenic` | 7 | 88 `living` | Those whose life makes oxygen at their age. |
 | `living-oxygenic-risen` | 0 | 7 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
