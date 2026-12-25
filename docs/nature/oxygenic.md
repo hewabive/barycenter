@@ -33,6 +33,6 @@ In `biota.test.ts`, "an Earth oxygenic from 3.0 billion years ago leaves its low
 ## Known wrong
 
 - Store, burial, biosphere: Lenton and others (2018), Kasting (2013), Goldblatt and others (2006), unfitted; Goldblatt's r is net of plates and of the sulfide buried, and all of it ferrous iron laid as banded iron (their equation 7), where here the gas of O1 and f stand apart, as Kasting (2013, equation 12) keeps them.
-- B follows the land and the sea floor weathered, as its phosphorus and iron do, and stops while a sea is frozen; at 0.039 to 0.044·10^12 mol a year it moves the climate little: the probe Earth with drawn life stays open after its onset at detail 1, 8 and 16 (`evidence/carbon.md` E6; computed here).
+- B follows the land and the sea floor weathered, as its phosphorus and iron do, and stops while a sea is frozen; at 0.038 to 0.042·10^12 mol a year it moves the climate little: the probe Earth with drawn life stays open after its onset at detail 1, 8 and 16 (`evidence/carbon.md` E6; computed here).
 - The test "an Earth whose organic store is settled" holds the oxic regime only: its store weathers by oxygen what it buries at every oxygen, which L5 gives only where oxygen is ample. Its window, the low state from about 0.25 Tmol of oxygen a year and the high one to about 0.95 (computed here), is not the walk's, whose store fills under 10^-5 of today's oxygen.
 - The balance takes its oxygen share from the last air kept.

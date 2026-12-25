@@ -67,7 +67,7 @@ Elsewhere:
 
 ## Known wrong
 
-- Left out: hydrogen of melt whose iron its water makes ferric as it crystallizes, at least 3·10^12 mol a year at ridges now (Worman and others 2020), a quarter of the reducing gas if added. Either way the card's Earth keeps under 10^-6 of today's oxygen at detail 1 and 8 from 2.6 billion years ago, K 0.050 to 0.107 without it and 0.040 to 0.061 with it (computed here; solar sheet E31, E32); without, it buries under a quarter of Holland's (2002) 10 ± 3.3·10^12 of carbon now (E10).
+- Left out: hydrogen of melt whose iron its water makes ferric as it crystallizes, at least 3·10^12 mol a year at ridges now (Worman and others 2020), a quarter of the reducing gas if added. Either way the card's Earth keeps under 10^-6 of today's oxygen at detail 1 and 8 from 2.6 billion years ago, K 0.055 to 0.108 without it and 0.044 to 0.062 with it (computed here; solar sheet E31, E32); without, it buries under a quarter of Holland's (2002) 10 ± 3.3·10^12 of carbon now (E10).
 - One crust takes lava's oxygen at its top (O11) and gives the gas of O4 from its body, where Claire and others (2006) keep the two in boxes apart, so oxidation at the top lowers the reducing gas from below, by at most the order of the 6 bar of oxygen lava takes over the life of the free Venus of 3.36 oceans, and by 4 to 7 percent as banded iron joins it on the lone Earth (computed here).
 
 ## Left out
