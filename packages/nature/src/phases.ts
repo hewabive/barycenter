@@ -209,7 +209,11 @@ export function iceDense(gas: Gas): number {
 }
 
 export function coatedShare(gas: Gas, laid: number): number {
-  return Math.min(1, laid / (COATED * iceDense(gas)));
+  return Math.min(1, laid / coatWeight(gas));
+}
+
+export function coatWeight(gas: Gas): number {
+  return COATED * iceDense(gas);
 }
 
 export function liquidDense(gas: Gas): number {

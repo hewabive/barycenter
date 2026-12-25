@@ -29,6 +29,7 @@ export interface Lying {
   phase: Exclude<Phase, "gas"> | "clathrate";
   most: number;
   sinks: number;
+  frosted?: number;
 }
 
 export interface Filled {
@@ -36,6 +37,7 @@ export interface Filled {
   part: number;
   inner: number;
   shares: number[];
+  frost: number[] | null;
   under: number;
 }
 
@@ -66,6 +68,7 @@ export function lyingOf(
   cold: number,
   flow: number,
   sealed: boolean,
+  frosted: number | null = null,
 ): Lying[] {
   const found: Lying[] = [];
   if (!Number.isFinite(cold)) {
@@ -109,6 +112,7 @@ export function lyingOf(
       phase,
       most,
       sinks: index === CARBON && sealed ? cageLeft(given) : 0,
+      ...(frosted !== null && cold === points.triple[0] ? { frosted } : {}),
     });
   }
   return found;
@@ -139,9 +143,62 @@ export function groupedBands(heats: ArrayLike<number>, facing: boolean): number[
   return groups.sort((left, right) => heatOf(left) - heatOf(right));
 }
 
+export function meltingBetween(
+  { stock, wet }: Pick<Volatiles, "stock" | "wet">,
+  from: number,
+  to: number,
+  but: number[],
+): number | null {
+  let found: number | null = null;
+  for (let index = 0; index < GASES.length; index++) {
+    const melting = POINTS[GASES[index]]?.triple[0];
+    if (
+      index === WATER ||
+      melting === undefined ||
+      (melting - from) * (melting - to) > 0 ||
+      but.includes(melting)
+    ) {
+      continue;
+    }
+    const lies = stock[index] - aloftIn(stock, melting, wet)[index] > LEAST * stock[index];
+    const nearer = found === null || Math.abs(melting - from) < Math.abs(found - from);
+    if (lies && nearer && !(index === CARBON && cagedIn(wet, melting))) {
+      found = melting;
+    }
+  }
+  return found;
+}
+
+function frostedOver(
+  groups: number[][],
+  wet: Filled,
+  frosted: number,
+  drained: number | null,
+): Filled {
+  const sea = drained === null ? wet.shares : wet.shares.map(() => 0);
+  const near = drained === null ? wet.full + wet.part : 0;
+  const reach = near + frosted * ((drained ?? groups.length) - near);
+  const full = Math.floor(reach);
+  const part = reach - full;
+  const shares = sea.slice();
+  for (let at = Math.floor(near); at < groups.length; at++) {
+    for (const band of groups[at]) {
+      shares[band] = at < full ? 1 : at === full ? Math.max(part, sea[band]) : 0;
+    }
+  }
+  const frost = shares.map((share, band) => share - sea[band]);
+  return { ...wet, full: Math.max(1, full), part: full === 0 ? 0 : part, shares, frost };
+}
+
 export function filledOf(
   groups: number[][],
-  { column, most, phase, sinks }: Pick<Lying, "column" | "most" | "phase" | "sinks">,
+  {
+    column,
+    most,
+    phase,
+    sinks,
+    frosted,
+  }: Pick<Lying, "column" | "most" | "phase" | "sinks" | "frosted">,
   cool = groups.length,
 ): Filled {
   const shares = new Array<number>(groups.length * groups[0].length).fill(0);
@@ -159,8 +216,11 @@ export function filledOf(
   };
   let reach = CAPPED * groups.length;
   let capped = 0;
+  let holding = 0;
   for (let at = 0; at < Math.max(1, cool) && reach > 0; at++) {
-    capped += room[at] * Math.min(1, reach / sizes[at]);
+    const share = Math.min(1, reach / sizes[at]);
+    capped += room[at] * share;
+    holding += share;
     reach -= sizes[at];
   }
   const stays = phase === "liquid" && sinks > 0 ? 0 : capped;
@@ -180,7 +240,10 @@ export function filledOf(
       full += 1;
     }
   }
-  return { full, part, inner, shares, under };
+  const filled = { full, part, inner, shares, frost: null, under };
+  return frosted === undefined
+    ? filled
+    : frostedOver(groups, filled, frosted, sinks >= column ? holding : null);
 }
 
 export function spansOf(shares: ArrayLike<number>): number[] {

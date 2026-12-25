@@ -38,14 +38,11 @@
       },
       "LHS 1140 c 0.02": {
         "gaps": {
-          "kind": "barren world to carbon dioxide world",
-          "heat": 2.6,
-          "air": 9460000,
-          "nitrogen": 2800,
-          "dioxide": 9280000,
-          "oxygen": 177000
+          "air": 160,
+          "nitrogen": 15.7,
+          "oxygen": 144
         },
-        "cause": "#697: its rock gives its carbon dioxide off long after its freeze, as its star goes quiet; at detail 1 light still takes what comes, and at 2, 4 and 8 it stays, 95 to 100 bar"
+        "cause": "not traced: at each detail its carbon dioxide and oxygen lie on its night; 1.9, 2.4 and 2.7 times as much oxygen has gathered there by today at details 2, 4 and 8, more than its night holds as ice, so it stands at the triple point of oxygen under 1.5 mbar"
       }
     },
     "solar": {},

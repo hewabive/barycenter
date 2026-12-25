@@ -28,7 +28,7 @@ import {
 import { pooledOver, pooledWith, pressedPool, soakedUnder } from "../src/pool.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { missesOf } from "../src/solve.ts";
-import { filledOf, groupedBands, sealedUnder } from "../src/stores.ts";
+import { CAPPED, filledOf, groupedBands, sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Store, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
@@ -120,6 +120,8 @@ const chilled = (asked: World): Zoned =>
 const aloftIn = ({ climate }: Zoned, gas: Gas) =>
   (climate.gases[GASES.indexOf(gas)] ?? 0) * climate.air;
 
+const columnIn = ({ bands }: Zoned, gas: Gas): number =>
+  bands.stores.filter((store) => store.gas === gas).reduce((sum, { column }) => sum + column, 0);
 const storeIn = ({ bands }: Zoned, gas: Gas): Store | undefined =>
   bands.stores.find((store) => store.gas === gas);
 
@@ -505,7 +507,7 @@ test("no gas is made or lost as it settles and returns", () => {
     const warmed = worldOf({ ...asked, light: 1500, cold: cooled.cold }, cooled.frost);
     for (const world of [cooled, warmed]) {
       for (const [gas, stock] of Object.entries(asked.stock) as [Gas, number][]) {
-        const column = storeIn(world, gas)?.column ?? 0;
+        const column = columnIn(world, gas);
         const sum = aloftIn(world, gas) + column * pull;
         const slack = 1e-9 * stock + (world.climate.air === 0 ? 1 : 0);
         assert.ok(Math.abs(sum - stock) < slack, `${asked.light} ${gas}: ${sum} of ${stock}`);
@@ -516,10 +518,7 @@ test("no gas is made or lost as it settles and returns", () => {
     }
     assert.ok(cooled.bands.stores.length > 0);
     for (const { gas } of warmed.bands.stores) {
-      assert.ok(
-        (storeIn(warmed, gas)?.column ?? 0) <= (storeIn(cooled, gas)?.column ?? 0),
-        `${asked.light} ${gas}`,
-      );
+      assert.ok(columnIn(warmed, gas) <= columnIn(cooled, gas), `${asked.light} ${gas}`);
     }
   }
 });
@@ -930,9 +929,178 @@ test("the light does not run out of parts on the last trace of nitrogen over a n
   assert.ok(made[nitrogen] > 1 - 1e-8, `${1 - made[nitrogen]} of it left`);
 });
 
-test("seas of nitrogen lie on the worlds that were found to hold its vapor", async (t) => {
-  const worlds = examplesOf("nitrogenSea");
-  for (const { body, label: name } of worlds) {
+test("a gas at its triple point lies as a sea with frost round it, whatever cold its world came from", () => {
+  const courses: [gas: Gas, bars: number, lights: number[]][] = [
+    ["nitrogen", 1, [6.5, 7, 8, 9]],
+    ["oxygen", 1, [13, 14]],
+    ["methane", 1, [24, 28, 32]],
+    ["carbon dioxide", 40, [455]],
+  ];
+  for (const [gas, bars, lights] of courses) {
+    const melting = POINTS[gas]?.triple[0] ?? Number.NaN;
+    let [before, colder] = [1, 0];
+    for (const light of lights) {
+      const worlds = [{ cold: 0.6 * melting }, { cold: 1.3 * melting }, {}].map((from) =>
+        worldOf({ light, stock: { [gas]: bars * BAR }, ...from }),
+      );
+      const [{ climate }] = worlds;
+      for (const world of worlds) {
+        const stores = world.bands.stores.filter((store) => store.gas === gas);
+        const said = `${gas} under ${light}: ${world.climate.heat} K, ${world.bands.cold} K, ${stores.map(({ phase, cover }) => `${phase} ${cover}`)}`;
+        assert.deepEqual(
+          stores.map(({ phase }) => phase),
+          ["liquid", "ice"],
+          said,
+        );
+        assert.ok(Math.abs(world.bands.cold / melting - 1) < 1e-4, said);
+        assert.ok(Math.abs(world.climate.heat / climate.heat - 1) < 1e-4, said);
+        const [, frost] = stores;
+        const lies = stores.reduce((sum, { column }) => sum + column, 0) * EARTH_GRAVITY;
+        const whole = (lies + aloftIn(world, gas)) / (bars * BAR);
+        assert.ok(Math.abs(whole - 1) < 2e-3, `${said}: ${whole} of it is found`);
+        assert.ok(frost.column / frost.cover < 2, `${said}: ${frost.column} kg/m² of frost`);
+      }
+      const [{ bands }] = worlds;
+      const { cover } = bands.stores.filter((store) => store.gas === gas)[1];
+      assert.ok(cover < before && climate.heat > colder, `${gas} under ${light}: ${cover}`);
+      [before, colder] = [cover, climate.heat];
+    }
+  }
+});
+
+test("a world too cold for the triple point of its nitrogen keeps the thin air its ice gives, whatever cold it came from", () => {
+  const starts = [{ cold: 38 }, { cold: 82 }, {}];
+  for (const light of [0.3, 0.45, 0.6, 1]) {
+    const worlds = starts.map((from) =>
+      worldOf({ light, stock: { nitrogen: 100 * BAR }, ...from }),
+    );
+    const [{ climate }] = worlds;
+    for (const { climate: found, bands } of worlds) {
+      const said = `under ${light}: ${found.heat} K, coldest ${bands.cold} K`;
+      assert.ok(Math.abs(found.heat / climate.heat - 1) < 1e-4, said);
+      assert.ok(Math.abs(bands.cold / found.heat - 1) < 1e-3, said);
+    }
+  }
+});
+
+test("a world that could lie white all over or at the triple point of its nitrogen stays what it was", () => {
+  const phasesOf = ({ bands }: Zoned) => bands.stores.map(({ phase }) => phase);
+  const asked: World = { light: 6, stock: { nitrogen: BAR } };
+  const [white, thawed] = [5.5, 6.5].map((light) => {
+    const first = settled({ ...asked, light });
+    return settled(asked, first);
+  });
+  assert.deepEqual(phasesOf(white), ["ice"]);
+  assert.deepEqual(phasesOf(thawed), ["liquid", "ice"]);
+  assert.ok(thawed.climate.heat - white.climate.heat > 1, `${thawed.climate.heat}`);
+  for (const world of [white, thawed]) {
+    const again = settled(asked, world);
+    const off = again.climate.heat - world.climate.heat;
+    assert.ok(Math.abs(off) < 0.01, `${world.climate.heat} K moves by ${off}`);
+  }
+});
+
+test("frost at a triple point reaches from the sea over all other bands as its share grows, and moves no sea", () => {
+  const heats = MIDDLES.map((_, band) => 40 + band);
+  const covered = (shares: number[]) =>
+    shares.reduce((sum, share, band) => sum + share * SIZES[band], 0) / BANDS;
+  for (const facing of [true, false]) {
+    const groups = groupedBands(heats, facing);
+    for (const column of [1e2, 1e5, 6e5]) {
+      const lying = { column, most: 1e6, phase: "liquid" as const, sinks: 0 };
+      const sea = filledOf(groups, lying);
+      let before = covered(sea.shares);
+      const bare = filledOf(groups, { ...lying, frosted: 0 });
+      assert.ok(
+        bare.frost?.every((share) => share >= 0 && share < 1e-12),
+        `${bare.frost}`,
+      );
+      for (const frosted of [0.1, 0.35, 0.6, 0.85, 1]) {
+        const { shares, frost, full, part } = filledOf(groups, { ...lying, frosted });
+        const said = `${frosted} of the way from ${column} kg/m²: ${full} and ${part}`;
+        assert.ok(
+          frost?.every((share) => share >= 0),
+          said,
+        );
+        const rest = shares.map((share, band) => share - (frost?.[band] ?? 0));
+        rest.forEach((share, band) => {
+          assert.ok(Math.abs(share - sea.shares[band]) < 1e-12, said);
+        });
+        assert.ok(covered(shares) > before, said);
+        before = covered(shares);
+      }
+      assert.ok(Math.abs(before - 1) < 1e-9, `${before}`);
+    }
+  }
+});
+
+test("frost at a triple point ends where ice of no thickness would end, over the coldest tenth where the rest sinks", () => {
+  const heats = MIDDLES.map((_, band) => 40 + band);
+  const column = 1e5;
+  for (const facing of [true, false]) {
+    const groups = groupedBands(heats, facing);
+    for (const sinks of [0, 0.4 * column, column, 3 * column]) {
+      const thin = filledOf(groups, { column, most: 1, phase: "ice", sinks });
+      const lying = { column, most: 1e6, phase: "liquid" as const, sinks };
+      const { shares } = filledOf(groups, { ...lying, frosted: 1 });
+      const covered = shares.reduce((sum, share, band) => sum + share * SIZES[band], 0) / BANDS;
+      const said = `${sinks} of ${column} kg/m² sink, facing ${facing}: ${shares}`;
+      shares.forEach((share, band) => {
+        assert.ok(Math.abs(share - thin.shares[band]) < 1e-9, said);
+      });
+      assert.ok(Math.abs(covered - (sinks < column ? 1 : CAPPED)) < 1e-9, `${said}: ${covered}`);
+      const { frost } = filledOf(groups, { ...lying, frosted: 0 });
+      assert.ok(
+        frost?.every((share) => share >= 0 && share < 1e-12),
+        said,
+      );
+    }
+  }
+});
+
+test("a frozen sea that lets its carbon dioxide sink lies one way, whatever cold it came from, with ice on its coldest tenth or frost on part of it", () => {
+  const lights = [440, 475, 484, 487];
+  const melting = POINTS["carbon dioxide"]?.triple[0] ?? Number.NaN;
+  const pull = gravityOf(0.107 * EARTH_MASS, 0.517 * EARTH_RADIUS);
+  let before = 1;
+  const carbon = 24 * BAR;
+  for (const light of lights) {
+    const worlds = [146, 205, 223].map((cold) =>
+      worldOf({
+        light,
+        stock: { "carbon dioxide": carbon },
+        water: 2.92e20,
+        mass: 0.107 * EARTH_MASS,
+        radius: 0.517 * EARTH_RADIUS,
+        flow: 0.054,
+        wet: null,
+        cold,
+      }),
+    );
+    const [{ climate }] = worlds;
+    for (const world of worlds) {
+      const stores = world.bands.stores.filter((store) => store.gas === "carbon dioxide");
+      const said = `under ${light}: ${world.climate.heat} K, ${world.bands.cold} K, ${stores.map(({ phase, cover }) => `${phase} ${cover}`)}`;
+      assert.deepEqual(
+        stores.map(({ phase }) => phase),
+        ["ice", "clathrate"],
+        said,
+      );
+      const [ice] = stores;
+      const melts = Math.abs(world.bands.cold / melting - 1) < 1e-4;
+      assert.ok(melts || Math.abs(ice.cover / CAPPED - 1) < 1e-6, said);
+      assert.ok(!melts || (ice.cover < before && ice.column < 2 * ice.cover), said);
+      assert.ok(Math.abs(world.climate.heat / climate.heat - 1) < 1e-4, said);
+      const lies = stores.reduce((sum, { column }) => sum + column, 0) * pull;
+      const whole = (lies + aloftIn(world, "carbon dioxide")) / carbon;
+      assert.ok(Math.abs(whole - 1) < 2e-3, `${said}: ${whole} of it is found`);
+    }
+    before = worlds[0].bands.stores[0].cover * (1 + 1e-6);
+  }
+});
+
+test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
+  for (const { body, label: name } of examplesOf("nitrogenSea")) {
     const { bands } = body.physics;
     assert.ok(bands !== undefined, name);
     for (const store of bands.stores) {
@@ -945,11 +1113,13 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", asy
         `${name} ${store.gas}: ${off} over ${width}, half a unit of the digit ${TRIM_DIGITS} of its trimmed cover and of each trimmed edge, halved as the spans are`,
       );
     }
-    const sea = bands.stores.find((store) => store.gas === "nitrogen");
+    const [sea, frost] = bands.stores.filter((store) => store.gas === "nitrogen");
     assert.ok(sea?.phase === "liquid", name);
-    await t.test(name, () => {
-      assert.ok(sea.cover > 0.02, `${sea.cover}`);
-    });
+    assert.ok(sea.cover + (frost?.cover ?? 0) > 0.02, `${name} ${sea.cover} ${frost?.cover}`);
+    if (frost !== undefined) {
+      const melting = POINTS.nitrogen?.triple[0] ?? Number.NaN;
+      assert.ok(Math.abs(bands.cold / melting - 1) < 1e-4, `${name}: frost at ${bands.cold} K`);
+    }
   }
 });
 

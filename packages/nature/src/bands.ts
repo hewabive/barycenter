@@ -13,7 +13,7 @@ import {
   WIDTHS,
 } from "./grid.ts";
 import { iceballHeats, peakOf, SLOPE_LEAST, vaporSent } from "./iceball.ts";
-import { coatedShare, coatOf, condensingAt, liquidDense, vaporOf } from "./phases.ts";
+import { coatedShare, coatOf, coatWeight, condensingAt, liquidDense, vaporOf } from "./phases.ts";
 import {
   BRIGHT_AIR,
   BRIGHT_ICE,
@@ -70,6 +70,7 @@ import {
   LEAST_COVER,
   type Lying,
   lyingOf,
+  meltingBetween,
   sealedUnder,
   shineOf,
   spansOf,
@@ -323,6 +324,7 @@ const RIME_CLOSE = 0.02;
 const WET_BRIGHT: Partial<Record<Gas, number>> = { methane: OPEN_SEA };
 const COLD_TURNS = 16;
 const COLD_CLOSE = 5e-5;
+const FROST_CLOSE = 1e-6;
 const QUICK: Steps = { most: 4, plain: 2 };
 const CAREFUL: Steps = { most: 1.5, plain: 1 };
 const EVEN = 1e12;
@@ -2784,9 +2786,14 @@ function brimOf(lying: Lying[], upper: Lying | null, groups: number[][], cools: 
   return warmest;
 }
 
+function coveredBy(shares: number[]): number {
+  return shares.reduce((sum, share, band) => sum + share * SIZES[band], 0) / BANDS;
+}
+
 function rimeOf(
   lying: Lying | null,
   shares: number[],
+  frost: number[] | null,
   radius: number,
   floor: Bed,
 ): Omit<Rime, "lift"> | null {
@@ -2794,7 +2801,11 @@ function rimeOf(
     return null;
   }
   const { gas } = lying;
-  const cover = shares.reduce((sum, share, band) => sum + share * SIZES[band], 0) / BANDS;
+  if (frost !== null) {
+    const coat = coatOf(gas);
+    return coat === null ? null : { gas, shares: frost, ...coat, wet: false };
+  }
+  const cover = coveredBy(shares);
   if (lying.phase === "liquid") {
     const bright = WET_BRIGHT[gas];
     if (bright === undefined) {
@@ -2832,21 +2843,33 @@ function storesOf(
       caged += each.column;
       continue;
     }
-    const { shares, under } = filledOf(groups, each, cools[index]);
-    const reached = shares.reduce((sum, share, band) => sum + share * SIZES[band], 0) / BANDS;
-    caged += under;
-    if (!(each.column - under > SCANT * each.column)) {
-      continue;
+    const { shares: laid, frost, under } = filledOf(groups, each, cools[index]);
+    const shares = frost === null ? laid : laid.map((share, band) => share - frost[band]);
+    const reached = coveredBy(shares);
+    const rimed = frost === null ? 0 : coveredBy(frost);
+    const lies = each.column - under;
+    const most = reached > 0 ? lies * (rimed / (rimed + reached)) : each.column;
+    const coat = Math.min(rimed * coatWeight(each.gas), most);
+    caged += under - Math.max(0, coat - lies);
+    if (lies > SCANT * each.column) {
+      const wetted = each.phase === "liquid" ? wettedOf(each.gas, lies, reached, radius, floor) : 1;
+      stores.push({
+        gas: each.gas,
+        phase: each.phase,
+        column: lies - coat,
+        cover: reached * wetted,
+        spans: spansOf(shares.map((share) => share * wetted)),
+      });
     }
-    const wetted =
-      each.phase === "liquid" ? wettedOf(each.gas, each.column - under, reached, radius, floor) : 1;
-    stores.push({
-      gas: each.gas,
-      phase: each.phase,
-      column: each.column - under,
-      cover: reached * wetted,
-      spans: spansOf(shares.map((share) => share * wetted)),
-    });
+    if (frost !== null && rimed > 0) {
+      stores.push({
+        gas: each.gas,
+        phase: "ice",
+        column: coat,
+        cover: rimed,
+        spans: spansOf(frost),
+      });
+    }
   }
   if (caged > 0) {
     stores.push({
@@ -2918,6 +2941,7 @@ function banded(
   exempt: boolean,
   rained: boolean,
   trap: number,
+  frosted: number | null,
   again: (cold: number) => boolean,
 ): Read | null {
   const { sky } = place;
@@ -3107,7 +3131,7 @@ function banded(
   const sealed =
     closed &&
     sealedUnder(liquid / (ICE_DENSE * area), Math.min(meanOf(steady), trap), flow, given.pull);
-  const lying = lyingOf(given, climate, trap, flow, sealed);
+  const lying = lyingOf(given, climate, trap, flow, sealed, frosted);
   const upper = loftiest(lying, rime);
   const groups = lying.length > 0 ? groupedBands(steady, sky.facing) : [];
   const coldestGroup = groups[0] ?? coldestBands(steady, sky.facing);
@@ -3358,7 +3382,7 @@ function banded(
   let rise = 0;
   let rimed = 0;
   const overWater = overWaterOf(basinedOf(given, place.water), place.mass, place.radius, place.bed);
-  const coat = rimeOf(upper, laid, place.radius, overWater);
+  const coat = rimeOf(upper, laid, filled?.frost ?? null, place.radius, overWater);
   if (coat !== null) {
     rimedLifts(shape, zenith, bright, clouded, masked, coat.bright);
   }
@@ -3926,9 +3950,11 @@ function soughtFrom(
   }
   const reckon = (at: number, rimed: number, hint?: number): Reckoned => {
     let near = hint;
+    let last = cold;
+    const asked: number[] = [];
     const between: Between = { under: null, over: null, last: null };
-    const turnOf = (_: Reckoned | null, turn: number): Reckoned | null => {
-      const climate = climateOf({
+    const climateNow = (): Climate =>
+      climateOf({
         ...given,
         ...(place.flow === undefined ? {} : { flow: place.flow }),
         salt: saltinessOf(place.salt, basinedOf(given, place.water)),
@@ -3938,12 +3964,75 @@ function soughtFrom(
         cold,
         ...(near === undefined ? {} : { hint: near }),
       });
-      let found = cold;
-      let capped = false;
-      const again = (coldest: number) => {
+    const bandedAt = (
+      climate: Climate,
+      frosted: number | null,
+      again: (cold: number) => boolean,
+    ) => {
+      const told = (coldest: number) => {
         if (Number.isNaN(coldest)) {
           missedAt("number");
         }
+        return again(coldest);
+      };
+      return banded(climate, given, place, frost, shape, side, exempt, rained, cold, frosted, told);
+    };
+    const reckonedOf = (climate: Climate, read: Read, capped: boolean): Reckoned => {
+      const thin = climate.air < THICK_AIR && !snowing && !seaLit(given);
+      const used = thin ? rimed : at;
+      const miss = (exempt || thin ? read.rimed : read.rise) - used;
+      const near = Math.abs(miss) <= SETTLED;
+      const met = near && (exempt || thin || !movedIn(frost, read.frost));
+      return { at: used, climate, read, miss, iced: frost, near, met, cold, capped };
+    };
+    const meltingAt = (point: number): Reckoned | null => {
+      const frozen = given.cold !== undefined && last < point;
+      const aimed = cold;
+      cold = point;
+      const climate = climateNow();
+      const missOf = (frosted: number): number => {
+        let miss = 0;
+        bandedAt(climate, frosted, (coldest) => {
+          miss = Math.abs(coldest - point) > COLD_CLOSE * coldest ? coldest - point : 0;
+          return true;
+        });
+        return miss;
+      };
+      let frosted = frozen ? 1 : 0;
+      let miss = missOf(frosted);
+      if (frozen ? miss > 0 : miss < 0) {
+        frosted = 1 - frosted;
+        miss = missOf(frosted);
+        if (frozen ? miss < 0 : miss > 0) {
+          frosted = bracketedRoot((share) => -missOf(share), 0, 1, FROST_CLOSE, "cold-trap").value;
+          miss = 0;
+        }
+      }
+      if (miss === 0) {
+        const read = bandedAt(climate, frosted, () => false);
+        return read === null ? null : reckonedOf(climate, read, false);
+      }
+      if ((aimed - point) * miss > 0) {
+        cold = aimed;
+      } else {
+        last = point;
+        cold = nextCold({ cold, miss }, between, facing ? CAREFUL : QUICK);
+      }
+      return null;
+    };
+    const nextMelting = () => (held ? null : meltingBetween(given, last, cold, asked));
+    const turnOf = (_: Reckoned | null, turn: number): Reckoned | null => {
+      for (let point = nextMelting(); point !== null; point = nextMelting()) {
+        asked.push(point);
+        const melting = meltingAt(point);
+        if (melting !== null) {
+          return melting;
+        }
+      }
+      const climate = climateNow();
+      let found = cold;
+      let capped = false;
+      const again = (coldest: number) => {
         found = held ? cold : coldest;
         const apart =
           !boxed(between) &&
@@ -3952,16 +4041,12 @@ function soughtFrom(
         capped = apart && turn >= COLD_TURNS;
         return apart && turn < COLD_TURNS;
       };
-      const read = banded(climate, given, place, frost, shape, side, exempt, rained, cold, again);
+      const read = bandedAt(climate, null, again);
       if (read !== null) {
         cold = turn >= COLD_TURNS || boxed(between) ? cold : found;
-        const thin = climate.air < THICK_AIR && !snowing && !seaLit(given);
-        const used = thin ? rimed : at;
-        const miss = (exempt || thin ? read.rimed : read.rise) - used;
-        const near = Math.abs(miss) <= SETTLED;
-        const met = near && (exempt || thin || !movedIn(frost, read.frost));
-        return { at: used, climate, read, miss, iced: frost, near, met, cold, capped };
+        return reckonedOf(climate, read, capped);
       }
+      last = Number.isFinite(cold) ? cold : found;
       cold = Number.isFinite(cold)
         ? nextCold({ cold, miss: found - cold }, between, facing ? CAREFUL : QUICK)
         : found;
