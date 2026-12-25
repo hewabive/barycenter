@@ -41,7 +41,7 @@ const MADE: [seed: number, what: string, is: (given: GivenSystem) => boolean][] 
     (given) => given.star.mass < STAR_LEAST && planetsOf(given)[0] > 0,
   ],
   [
-    178,
+    17,
     "a companion on a leaning orbit, with planets round each star and round both",
     (given) => {
       const [{ slant = 0 }, ...others] = given.star.kin ?? [{}];
