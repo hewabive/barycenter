@@ -1,8 +1,8 @@
 {
-  "head": "8fd4a3f1953cf14a",
+  "head": "95af1df972e77874",
   "picks": {
-    "fallenPlanet": [[2, "Elves", [11.10228963878327]]],
-    "tornFalling": [[12, "Tanor", [11.048257287705956]]],
+    "fallenPlanet": [[2, "Elves", [11.102447908745248]]],
+    "tornFalling": [[12, "Tanor", [11.04828897338403]]],
     "gatheredFalling": [[8, "Vim", [11.832826362484157]]],
     "moonKept": [[1, "Havex"], [2, "Elvex"], [2, "Modoon"], [3, "Sus"]],
     "bigUnderSteam": [[11, "Noven"]],
@@ -62,7 +62,7 @@
     "bare": [[1, "Keras"]],
     "eyed": [[2, "Ritul"]],
     "airlessLit": [[2, "Kemir"], [3, "Zedoon"], [3, "Elves"]],
-    "nitrogenSea": [[34, "Vishal"], [87, "Kes"]],
+    "nitrogenSea": [[9, "Hatun"], [31, "Eltum"]],
     "ringRegathered": [[3, "Hadoon", [0.05]], [13, "Ridoon", [0.05]]],
     "chasingAtRim": [[108, "Ellir"], [603, "Vishax"]],
     "sharedPlanet": [[18, "Zedon"]],
@@ -89,7 +89,7 @@
     "aloft": [[6, "Tanoon"]],
     "meltedGround": [[6, "Riral"], [9, "Elmir"], [13, "Nolim"]],
     "rainedFromSteam": [
-      [17, "Hais", [0.03576362484157161, 0.03612167300380228, 0.03636882129277567]]
+      [17, "Hais", [0.03576362484157161, 0.03612167300380228, 0.03641318124207858]]
     ],
     "rainFine": [[6, "Havex"]],
     "steamLimb": [[2, "Ritul"]],
@@ -117,6 +117,7 @@
       [84, "Ollin"],
       [86, "Elnor"],
       [93, "Tamir"],
+      [100, "Vimix"],
       [122, "Kedoon"],
       [128, "Ril"],
       [129, "Hanoon"],
@@ -133,8 +134,7 @@
       [146, "Oldois"],
       [146, "Nonoon"],
       [152, "Vishal"],
-      [154, "Rirath"],
-      [155, "Vidoa"]
+      [154, "Rirath"]
     ],
     "warmedByStar": [[11, "Hatuon"]],
     "vaporHeld": [

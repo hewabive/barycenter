@@ -76,7 +76,7 @@ Elsewhere:
 
 ## Known wrong
 
-- The Solar System's Venus sends back 0.39 of its light in run R0 (row V11 of the [solar sheet](../generated/solar.md)), where its Bond albedo is 0.76 (Haus and others 2016): the run keeps 194 bar of oxygen beside 82 of carbon dioxide, and the deck of acid (L6) counts only in the share of carbon dioxide, 0.30. In the share measured, 0.965, the rule gives about 0.74 (derived here). A run that keeps no oxygen meets it.
+- The Solar System's Venus sends back 0.39 of its light in run R0 (row V11 of the [solar sheet](../generated/solar.md)), where its Bond albedo is 0.76 (Haus and others 2016): the run keeps 193 bar of oxygen beside 82 of carbon dioxide, and the deck of acid (L6) counts only in the share of carbon dioxide, 0.30. In the share measured, 0.965, the rule gives about 0.74 (derived here). A run that keeps no oxygen meets it.
 - A body formed beyond the frost line, and a moon whose climate is not walked, keep no past, so their ground is gray under any air, oxygen too (L9).
 - Ground that rusted under air turns gray in the step that takes the air (L9). Wadhwa (2008) tells of ground that never had air, gives no time for the darkening and does not speak of red ground, so the rule claims more than its source holds; how long such rust lasts was not found in published work.
 
