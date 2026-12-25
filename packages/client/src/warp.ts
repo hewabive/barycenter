@@ -2,6 +2,11 @@ import { button, el, write } from "./dom.ts";
 
 export const WARPS = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7];
 
+const WEATHER_SPAN = 72;
+const WEATHER_MOST = 16;
+
+export const weatherPace = (pace: number) => Math.min(pace / WEATHER_SPAN, WEATHER_MOST);
+
 export interface Warp {
   line: HTMLElement;
   show(level: number, paused: boolean): void;

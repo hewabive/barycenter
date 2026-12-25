@@ -56,13 +56,11 @@ import { linesOf } from "./records.ts";
 import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./roster.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
-import { createWarp, WARPS } from "./warp.ts";
+import { createWarp, WARPS, weatherPace } from "./warp.ts";
 import { leave } from "./way.ts";
 
 const PACES = [...WARPS, 1e8];
 const FIRST_LEVEL = 4;
-const WEATHER_SPAN = 72;
-const WEATHER_MOST = 16;
 const NEAR_VIEW = 12;
 const GIRDLE_VIEW = 2.9;
 const DETAILED = 8;
@@ -209,7 +207,7 @@ const watch = () => {
   space.onFrame((elapsed) => {
     if (pace > 0) {
       tick += elapsed * pace;
-      weather += elapsed * Math.min(pace / WEATHER_SPAN, WEATHER_MOST);
+      weather += elapsed * weatherPace(pace);
       space.clock(tick, pace, weather);
       dial();
       refresh();

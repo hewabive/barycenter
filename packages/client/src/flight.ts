@@ -40,13 +40,11 @@ import {
   terrain,
   unit,
 } from "./voyage.ts";
-import { createWarp, WARPS } from "./warp.ts";
+import { createWarp, WARPS, weatherPace } from "./warp.ts";
 import { left, wayBack } from "./way.ts";
 
 const LONGEST_FRAME = 0.1;
 const READOUT_PACE = 0.15;
-const WEATHER_SPAN = 72;
-const WEATHER_MOST = 16;
 const PLUMB_FULL = 0.05;
 const ROVER_PACE = 4;
 const PLUMB_NONE = 0.3;
@@ -99,7 +97,7 @@ space.onFrame((elapsed) => {
   const before = live.flight.time;
   if (!live.paused && live.flight.wrecked === null) {
     advance(live.flight.time + WARPS[live.level] * tick);
-    weather += tick * Math.min(WARPS[live.level] / WEATHER_SPAN, WEATHER_MOST);
+    weather += tick * weatherPace(WARPS[live.level]);
     live.dirty = true;
   }
   if (tick > 0) {
