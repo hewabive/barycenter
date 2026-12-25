@@ -1026,6 +1026,26 @@ test("crust is heated as plates carry it down or a still lid buries it below whe
   assert.ok(mercury && heated(mercury) < heated(venus), `Mercury ${mercury?.flows.metamorphosed}`);
 });
 
+const COOLED = { nineTenths: 2.33, whole: 3.64 };
+
+test("the cold of rock under a young lid reaches no deeper than a half space has cooled", () => {
+  const spread = 4.2 / (3300 * 1265);
+  for (const [name, body] of [
+    ["Mars", mars],
+    ["the Moon", luna],
+    ["Mercury", hermes],
+  ] as const) {
+    for (const age of [1e-4, 1e-3, 1e-2]) {
+      const deep = warmthOf(body(age * GIGAYEAR), null)?.lid ?? 0;
+      const reached = deep / Math.sqrt(spread * age * GIGAYEAR);
+      assert.ok(
+        between(reached, COOLED.nineTenths, COOLED.whole),
+        `${name} at ${age}: ${reached} lengths`,
+      );
+    }
+  }
+});
+
 test("melt and the gas it carries wane as a mantle cools and its lid thickens", () => {
   const wet = (physics: Physics): Physics => ({
     ...physics,
@@ -1293,7 +1313,7 @@ test("the interior takes the ground and the sea of each time it has passed", () 
 });
 
 test("a still lid whose ground lies molten for two million years stays, and the rock below it cools as under cold ground, within a hundredth", () => {
-  const [struck, spell] = [1, 2e-3];
+  const [struck, spell] = [1.5, 2e-3];
   const rockAt = (age: number, molten: number) => {
     const past: Surface[] = [
       { since: 1e-4, heat: 215 },

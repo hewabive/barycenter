@@ -4,6 +4,7 @@ import {
   type Bed,
   copiedLid,
   type Lid,
+  ledAtFoot,
   lidAfter,
   lidOver,
   lidThrough,
@@ -80,6 +81,22 @@ test("what the rock below gives a lid and what the lid makes stay in it or leave
   }
 });
 
+test("a lid just laid takes up at its foot what it leads straight through, far more than the rock below brings, and in the end only that", () => {
+  const lid = over(RADIUS, HEART, 200);
+  const straight = (bed.conduct * (bed.foot - bed.ground)) / lid.thick;
+  assert.ok(Math.abs(ledAtFoot(lid, bed.foot, bed.conduct) / straight - 1) < 1e-3);
+  let before = Number.POSITIVE_INFINITY;
+  for (const span of [1e-4, 1e-3, 1e-2, 0.1, 1]) {
+    for (let step = 0; step < 20; step++) {
+      lidAfter(lid, { ...bed, made: 0 }, (span / 20) * GIGAYEAR);
+    }
+    const taken = ledAtFoot(lid, bed.foot, bed.conduct);
+    assert.ok(taken < before && taken > 0.9 * bed.turning, `${span}: ${taken} after ${before}`);
+    before = taken;
+  }
+  assert.ok(before < 1.2 * bed.turning, `${before} at the end`);
+});
+
 test("a lid that makes no heat comes to rest where it conducts what the rock below brings", () => {
   for (const turning of [0.02, 0.05, 0.2]) {
     const lid = begun();
@@ -89,6 +106,8 @@ test("a lid that makes no heat comes to rest where it conducts what the rock bel
     const inner = RADIUS - lid.thick;
     const led = (bed.conduct * (bed.foot - bed.ground) * RADIUS) / (inner * lid.thick);
     assert.ok(Math.abs(led / turning - 1) < 2e-3, `${turning}: ${led} at ${lid.thick}`);
+    const taken = ledAtFoot(lid, bed.foot, bed.conduct);
+    assert.ok(Math.abs(taken / turning - 1) < 2e-3, `${turning}: ${taken} at its foot`);
     const top = lid.top / (4 * Math.PI * inner * inner);
     assert.ok(Math.abs(top / turning - 1) < 2e-3, `${turning}: ${top} leaves`);
   }

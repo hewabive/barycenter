@@ -16,19 +16,19 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E3 Mars (G2 to G5)
 
-- Its rock warms under its lid from 1620 to 1779 K at 1 billion years and melts from its start, 20 km³ a year at most, 4 at 0.5 billion years and none from 1.35; it has made 0.29 of its crust by 0.1, 0.58 by 0.25 and 0.83 by 0.5 (computed here).
-- Its crust, 44.9 km, holds 63 percent of its heat sources (computed here); that of Mars is 30 to 72 km on the mean with 30 to 70 percent of them (Wieczorek and others 2022) and 13 times as rich in them as the mantle it came from, 55 to 70 percent (Knapmeyer-Endrun and others 2021).
-- Grott and others (2011) and Morschhauser and others (2011) make over 3 km³ a year at first and next to none after 1.3 to 2.4 billion years (Lammer and others 2013), four fifths of the crust within 500 million years (Morschhauser and others 2010), and give off next to nothing after 3.5 to 2 billion years ago (Grott and others 2011).
+- Its rock warms under its lid from 1620 to 1778 K at 1 billion years and melts from its start, 46 km³ a year at first, 4 at 0.5 billion years and none from 1.34; it has made 0.34 of its crust by 0.1, 0.61 by 0.25 and 0.84 by 0.5 (computed here).
+- Its crust, 50.5 km, holds 64 percent of its heat sources (computed here); that of Mars is 30 to 72 km on the mean with 30 to 70 percent of them (Wieczorek and others 2022) and 13 times as rich in them as the mantle it came from, 55 to 70 percent (Knapmeyer-Endrun and others 2021).
+- Grott and others (2011) and Morschhauser and others (2011) make over 3 km³ a year at first and next to none after 1.3 to 2.4 billion years (Lammer and others 2013), four fifths of the crust within 500 million years (Morschhauser and others 2010), and give off almost nothing after 3.5 to 2 billion years ago (Grott and others 2011).
 - The best fit of Morschhauser and others (2011) makes 59 km of crust, 93 percent within 500 million years, and stops at 970 million years.
-- Since 3.94 billion years ago it makes 660 million km³ of magma, 390 since 3.83 and none in the last 2.9 (computed here), where Greeley and Schneid (1991) reckon 384, 365 and some 70 million from its volcanic rocks, on the epochs of Tanaka and others (2014).
+- Since 3.94 billion years ago it makes 690 million km³ of magma, 410 since 3.83 and none in the last 2.9 (computed here), where Greeley and Schneid (1991) reckon 384, 365 and some 70 million from its volcanic rocks, on the epochs of Tanaka and others (2014).
 
 ## E4 Mercury (G2 to G4)
 
-- It warms to 1835 K by 0.5 billion years, melts until 0.75 and makes 0.87 of its crust by 0.25, where its plains stopped about 3.5 billion years ago, a billion years after it formed (Byrne and others 2016; row H5 of the [solar sheet](../../generated/solar.md)). Its crust, 44 km, lies within the 35 ± 18 km inferred (Padovan and others 2015; computed here).
+- It warms to 1833 K by 0.5 billion years, melts until 0.73 and makes 0.86 of its crust by 0.25, where its plains stopped about 3.5 billion years ago, a billion years after it formed (Byrne and others 2016; row H5 of the [solar sheet](../../generated/solar.md)). Its crust, 50 km, lies within the 35 ± 18 km inferred (Padovan and others 2015; computed here).
 
 ## E5 Moon (G2 to G4)
 
-- It melts from its start, 14 km³ a year at first, 0.55 at 0.25 billion years and none from 3.7 billion years ago, 0.2 after its first dated mare. The crust its melt leaves, 23 km (computed here), is within the 34 or 43 km the Moon has on the mean (Wieczorek 2015, section 10.05.8.5): row M5 of the solar sheet.
+- It melts from its start, 22 km³ a year at first, 0.9 at 0.25 billion years and none from 3.7 billion years ago, 0.2 after its first dated mare. The crust its melt leaves, 30 km (computed here), is within the 34 or 43 km the Moon has on the mean (Wieczorek 2015, section 10.05.8.5): row M5 of the solar sheet.
 - Its dated maria came up from 3.93 to 1.2 billion years ago, most from 3.7 to 3.3 (Hiesinger and others 2003), at about 0.01 km³ a year at their peak (Head and Wilson 1992) and 10^7 km³ in all (Head and Wilson 2017).
 - Basalts: 4.2 to 4.3 billion years ago under its later maria (Hiesinger and Head 2006), 4.35 ± 0.15 (Terada and others 2007, from the abstract), 4.37 and 4.33 (Snape and others 2018), 4.20 on its far side from a source rich in the elements of its Procellarum region (Zhang and others 2025), to 2.03 (Li and others 2021).
 

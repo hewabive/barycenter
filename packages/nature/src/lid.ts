@@ -311,6 +311,12 @@ export function crownOf(
   return { heat: heat / free, leads: under * free };
 }
 
+export function ledAtFoot(lid: Lid, foot: number, conduct: number): number {
+  const inner = lid.radius - lid.thick;
+  const leads = leading(lid, conduct, inner, inner + lid.thick / LAYERS / 2);
+  return (leads * (foot - lid.heats[0])) / (inner * inner);
+}
+
 function topOf(lid: Lid, ground: number, conduct: number): number {
   const { radius, thick, heats } = lid;
   const leads = leading(lid, conduct, radius - thick / LAYERS / 2, radius);

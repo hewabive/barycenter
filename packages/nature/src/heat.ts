@@ -21,6 +21,7 @@ import {
   crownOf,
   LID_THINNEST,
   type Lid,
+  ledAtFoot,
   lidAfter,
   lidOver,
   lidThrough,
@@ -1965,7 +1966,8 @@ function cooked(
           ? lidAfter(halfway, bed, length)
           : lidThrough(halfway, begun, bedBeyond(begun, bed), length));
         const sinking = (ROCK_HEAT * magma) / rim;
-        const climbing = (warm - brink) / Math.max(turning, still);
+        const ledUp = ledAtFoot(halfway, brink, ROCK_CONDUCT);
+        const climbing = (warm - brink) / Math.max(turning, still, ledUp);
         shell =
           halfway.thick +
           ROCK_CONDUCT * (sinking > 0 ? Real.log1p(sinking * climbing) / sinking : climbing);

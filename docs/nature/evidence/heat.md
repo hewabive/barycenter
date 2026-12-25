@@ -24,8 +24,8 @@ Read when judging or re-fitting the numbers of rock that turns over and melts: w
 
 ## E3 Rows the set was fitted to
 
-- Mars has 47.5 km of crust with 63 percent of its heat sources, and 34.5 km with 54 with the make-up of Wänke and Dreibus (1994), where 30 to 72 km with 30 to 70 percent is found (Wieczorek and others 2022).
-- The Moon has 25 km of crust from its melt, where its whole crust is 34 or 43 km on the mean (Wieczorek 2015). Mercury has 46 km, where 35 ± 18 is found (Padovan and others 2015) and recent estimates give 20 to 50 (Beuthe and others 2020).
+- Mars has 50.5 km of crust with 64 percent of its heat sources, and 37 km with 54 with the make-up of Wänke and Dreibus (1994), where 30 to 72 km with 30 to 70 percent is found (Wieczorek and others 2022).
+- The Moon has 30 km of crust from its melt, where its whole crust is 34 or 43 km on the mean (Wieczorek 2015). Mercury has 50 km, where 35 ± 18 is found (Padovan and others 2015) and recent estimates give 20 to 50 (Beuthe and others 2020).
 
 ## E4 Checks that hold with no number fitted to them
 
