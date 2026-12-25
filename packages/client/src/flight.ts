@@ -5,14 +5,12 @@ import {
   type Berth,
   type Burn,
   burnFor,
-  type Crust,
   centreOf,
   circling,
   classOf,
   createFlight,
   createFlyer,
   createForecast,
-  createLander,
   createRover,
   crustOf,
   DAY,
@@ -33,26 +31,21 @@ import {
   poleOf,
   primaryOf,
   type Rover,
-  railsOf,
   SOFT_LANDING,
   STANDARD_GRAVITY,
   seek,
-  seenGlow,
   shownLight,
-  starborn,
-  surveySystem,
   swayOf,
   YEAR,
 } from "@barycenter/nature";
 import { Vector3 } from "three";
-import { BUGGY_REACH, createBuggy } from "./buggy.ts";
-import { address, type Choice, choiceOf, layoutNamed, planOf } from "./choice.ts";
-import { createCourse, type Frame, type Sight } from "./course.ts";
-import { CRAFT_REACH, createCraft } from "./craft.ts";
+import { BUGGY_REACH } from "./buggy.ts";
+import type { Frame, Sight } from "./course.ts";
+import { CRAFT_REACH } from "./craft.ts";
 import { button, el, required, write } from "./dom.ts";
-import { type Glyph, glyph } from "./glyphs.ts";
+import { glyph } from "./glyphs.ts";
+import { MODES, type Steering, TONES } from "./headings.ts";
 import { createLever } from "./lever.ts";
-import { shiningOf } from "./looks.ts";
 import { BALL_SIZE, type Bearing, createNavball } from "./navball.ts";
 import {
   dayOf,
@@ -65,13 +58,38 @@ import {
   spanOf,
   speedOf,
 } from "./readout.ts";
-import { createSpace } from "./space.ts";
-import { createTerrain } from "./terrain.ts";
 import { createTumbler, type Place } from "./tumbler.ts";
+import {
+  at,
+  bodies,
+  buggy,
+  candles,
+  course,
+  craft,
+  first,
+  flown,
+  footed,
+  grounded,
+  lander,
+  lofty,
+  lowOver,
+  named,
+  probe,
+  rail,
+  rails,
+  rig,
+  STAND,
+  search,
+  space,
+  speed,
+  stage,
+  system,
+  terrain,
+  unit,
+} from "./voyage.ts";
 import { createWarp, WARPS } from "./warp.ts";
 import { left, wayBack } from "./way.ts";
 
-type Steering = Heading | "plan";
 type Part = "along" | "north" | "out";
 
 interface Push {
@@ -136,16 +154,13 @@ const ROLL_RATE = 1.4;
 const THROTTLE_RATE = 0.7;
 const WEATHER_SPAN = 72;
 const WEATHER_MOST = 16;
-const LOW_HEIGHT = 2e5;
 const PLUMB_FULL = 0.05;
-const STAND = 5.2;
 const ROVER_APART = 14;
 const SET_DOWN_TURN = 0.95;
 const ROVER_PACE = 4;
 const LIFT_CLEAR = 0.2;
 const SKIM_SHARE = 0.03;
 const PLUMB_NONE = 0.3;
-const LOW_SHARE = 0.05;
 const LABEL_GAP = 10;
 const SEEN_LEAST = 0.6;
 const TAG_MOST = 40;
@@ -159,7 +174,6 @@ const QUEST_BUDGET = 6;
 const HAUL_SLACK = 4;
 const HAUL_HUSH = 300;
 const LAY_BUDGET = 250;
-const RAIL_SHADE = 0.4;
 const LEVER_DECADES = 6;
 const LEVER_MARKS: [value: number, label: string][] = [
   [-1e6, "−1M"],
@@ -196,66 +210,6 @@ const TIME_PLACES: (Place | string)[] = [
 ];
 const TOAST_SPAN = 5;
 const NARROW = 760;
-const TONES = {
-  along: "#d8e85a",
-  north: "#c792ff",
-  out: "#5fd0ff",
-  plan: "#ffab4a",
-  target: "#ff7ab8",
-};
-const MODES: { name: Steering; label: string; glyph: Glyph; tone: string; title: string }[] = [
-  {
-    name: "prograde",
-    label: "Prograde",
-    glyph: "prograde",
-    tone: TONES.along,
-    title: "Along the path",
-  },
-  {
-    name: "retrograde",
-    label: "Retrograde",
-    glyph: "retrograde",
-    tone: TONES.along,
-    title: "Against the path",
-  },
-  {
-    name: "normal",
-    label: "Normal",
-    glyph: "normal",
-    tone: TONES.north,
-    title: "Across the plane of the orbit, to its north",
-  },
-  {
-    name: "antinormal",
-    label: "Antinormal",
-    glyph: "antinormal",
-    tone: TONES.north,
-    title: "Across the plane of the orbit, to its south",
-  },
-  {
-    name: "outward",
-    label: "Outward",
-    glyph: "outward",
-    tone: TONES.out,
-    title: "Away from the body, square to the path",
-  },
-  {
-    name: "inward",
-    label: "Inward",
-    glyph: "inward",
-    tone: TONES.out,
-    title: "Toward the body, square to the path",
-  },
-  {
-    name: "hold",
-    label: "Hold",
-    glyph: "hold",
-    tone: "#ffd27a",
-    title: "Keep the nose where it points",
-  },
-  { name: "plan", label: "Plan", glyph: "plan", tone: TONES.plan, title: "Along the next push" },
-];
-const SEED = 142;
 const KEYS: [keys: string, deed: string][] = [
   ["W S", "nose up and down"],
   ["A D", "nose left and right"],
@@ -279,48 +233,7 @@ const KEYS: [keys: string, deed: string][] = [
   ["H", "this list"],
 ];
 
-const query = new URLSearchParams(location.search);
-const asked = choiceOf(location.search);
-const flown: Choice = {
-  seed: Number.isFinite(Number.parseInt(query.get("seed") ?? "", 10)) ? asked.seed : SEED,
-  star: asked.star,
-  age: asked.age,
-  real: false,
-  detail: 1,
-  layout: layoutNamed(query.get("layout")),
-  run: null,
-};
-const search = new URLSearchParams(address(flown));
-const wished = query.get("body");
-const lofty = Number.parseFloat(query.get("height") ?? "");
-if (wished !== null) {
-  search.set("body", wished);
-}
-if (Number.isFinite(lofty) && lofty > 0) {
-  search.set("height", String(lofty));
-}
-const grounded = query.get("land") === "1";
-if (grounded) {
-  search.set("land", "1");
-}
-history.replaceState(null, "", `?${search}`);
-
-const survey = surveySystem(flown.seed, planOf(flown));
-const system = {
-  ...survey,
-  bodies: survey.bodies.map((body) => ({ ...body, radius: body.physics.radius / survey.unit })),
-};
-const { unit, bodies } = system;
-const rails = railsOf(system);
-const lander = createLander(system);
-const footed = (crust: Crust): Crust => ({
-  ...crust,
-  surface: (body, time, x, y, z) => crust.surface(body, time, x, y, z) + STAND,
-});
 const fly = createFlyer(rails, footed(lander.crust));
-const at = new Float64Array(3 * rails.count);
-const speed = new Float64Array(3 * rails.count);
-const candles = bodies.map((body) => seenGlow(shiningOf(body.physics)) * body.physics.radius ** 2);
 
 const engine = { thrust: 1e5, exhaust: 4500, dry: 4000, tank: 16000, endless: false };
 const held = { x: 1, y: 0, z: 0 };
@@ -388,33 +301,18 @@ const say = (text: string) => {
   live.toast = { text, left: TOAST_SPAN };
   live.sinceReadout = Number.POSITIVE_INFINITY;
 };
-const lowOver = (id: number) => Math.max(LOW_HEIGHT, LOW_SHARE * rails.radii[id]);
-const first =
-  bodies.find((body) => body.name === wished)?.id ??
-  bodies.find(
-    (body) =>
-      body.parent !== null && !starborn(body.physics) && starborn(bodies[body.parent].physics),
-  )?.id ??
-  0;
+
 const fuelLeft = () => Math.max(0, live.flight.state[6] - engine.dry);
 
-const stage = required<HTMLElement>("#stage");
 const hud = required<HTMLElement>("#hud");
-const space = createSpace(stage, system, true);
-const probe = space.probe(CRAFT_REACH / unit);
-const craft = createCraft(unit);
-const course = createCourse(space.world, system, unit);
-const rail = createCourse(space.world, system, unit, RAIL_SHADE);
+
 const foresee = createFlyer(rails, footed(crustOf(system)));
 const forelay = createFlyer(rails, footed(crustOf(system)));
 const seeker = createFlyer(rails);
 const ball = createNavball();
-const terrain = createTerrain(space, system);
+
 const plumbLine = new Vector3();
-const rig = space.probe(BUGGY_REACH / unit);
-const buggy = createBuggy(unit);
-buggy.frame.visible = false;
-space.fore.add(craft.frame, craft.lights, buggy.frame);
+
 const wheel = { throttle: 0, turn: 0, brake: false };
 const parked = { throttle: 0, turn: 0, brake: true };
 const roverAt = new Float64Array(3);
@@ -1527,7 +1425,6 @@ const choice = (
   });
   return field;
 };
-const named: [value: string, label: string][] = bodies.map((body) => [String(body.id), body.name]);
 
 const heightName = el("div", { class: "name" }, "Height");
 const speedName = el("div", { class: "name" }, "Speed");
