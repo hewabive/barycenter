@@ -159,3 +159,5 @@ Commands from the root of the repository. Nothing here changes a file unless the
 ## In a browser
 
 Client changes are opened in a real browser, headless if there is none, and a screenshot is looked at before the commit.
+
+A file of `packages/client/src` that no page loads is missing from the page without a word: types, lint, the build and the console of the browser stay clean. `loaded.test.ts` follows the imports from the scripts of the four pages and names each file they do not reach, stylesheets too, `env.d.ts` aside. A type import loads nothing and does not count, so a file of types alone is named as well.
