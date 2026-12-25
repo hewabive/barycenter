@@ -16,9 +16,18 @@ import {
   SHARED,
   slowSeedsIn,
 } from "../bin/jobs.ts";
-import { DIGESTS, gateStanding, NOT_WHOLE, recorded } from "../bin/records.ts";
+import { keyedOf, SOLAR, solarRestOf, treeNow } from "../bin/keys.ts";
+import {
+  DIGESTS,
+  gateStanding,
+  NOT_WHOLE,
+  recorded,
+  SOLAR_PATH,
+  solarStanding,
+} from "../bin/records.ts";
 import { groupsFound } from "../bin/tests.ts";
 import { groupUnit } from "../bin/units.ts";
+import { checkedOf } from "../solar/score.ts";
 
 const COSTS: Costs = { runs: [], seconds: {} };
 const SETUP = 20;
@@ -47,6 +56,49 @@ test("a record of the whole gate stands, and one of the gate without its digests
   ]) {
     assert.equal(standingWith(short), "runs: its record 01234567 has a log that does not hold");
   }
+});
+
+test("a record of the solar sheet stands where the sheet held its rows, and not where a row had moved", () => {
+  const lineWith = (has: string, want: string) => {
+    const folder = mkdtempSync(join(tmpdir(), "standing-"));
+    try {
+      const log = checkedOf(SOLAR_PATH, has, want).told.join("\n");
+      recorded("solar", KEY, "pnpm solar --check", 60, log, "abcdef012345", {}, folder);
+      return solarStanding(KEY, folder).line;
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  };
+  const [one, other] = ["1", "2"].map((heat) => `head\n\n| E1 | Earth | ${heat} |\n`);
+  assert.match(lineWith(one, one), /^reused: pnpm solar --check passed on its key 01234567 /);
+  assert.equal(lineWith(one, other), "runs: its record 01234567 has a log that does not hold");
+});
+
+test("the key of the solar sheet moves with the source, the card and the sheet itself, and never reads the rows held out", () => {
+  const reached = ["packages/nature/src/heat.ts", "packages/nature/solar/card.ts"];
+  const held = "sealed/solar.md";
+  const said = [...reached, held].map((path) => `import "../../../${path}";`).join("\n");
+  const files = [...reached, held, SOLAR_PATH].map((path) => [path, "one"] as const);
+  const given = (...others: string[]) =>
+    treeNow(
+      new Map(
+        [
+          ["packages/nature/bin/solar.ts", said] as const,
+          ...files,
+          ...others.map((path) => [path, "other"] as const),
+        ].map(([path, words]) => [path, Buffer.from(words)]),
+      ),
+    );
+  const now = given();
+  assert.ok(now.reachedOf(["packages/nature/bin/solar.ts"]).includes(held));
+  const { key, files: keyed } = keyedOf(SOLAR, now);
+  assert.ok([...reached, SOLAR_PATH].every((path) => keyed.includes(path)));
+  for (const path of [...reached, SOLAR_PATH]) {
+    assert.notEqual(keyedOf(SOLAR, given(path)).key, key, path);
+  }
+  assert.equal(solarRestOf(given(SOLAR_PATH)), solarRestOf(now));
+  assert.notEqual(solarRestOf(given(reached[0])), solarRestOf(now));
+  assert.equal(keyedOf(SOLAR, given(held)).key, key);
 });
 
 test("a run in GitHub Actions makes the gate without its digests only when it is named, as a job of its own", () => {

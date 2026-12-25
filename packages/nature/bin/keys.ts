@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, posix } from "node:path";
-import { digestOf, GOLDEN_PATH, ROOT } from "./records.ts";
+import { digestOf, GOLDEN_PATH, ROOT, SOLAR_PATH } from "./records.ts";
 
 export interface Tree {
   listed: () => string[];
@@ -44,6 +44,8 @@ const UNFOLLOWED = /^docs\/generated\//;
 const IN_PACKAGE = /^packages\/([^/]+)\//;
 const SCOPE = "@barycenter/";
 const GATE_ENTRY = "packages/nature/bin/gate.ts";
+const SOLAR_ENTRY = "packages/nature/bin/solar.ts";
+const SEALED = /^sealed\//;
 
 function globbed(glob: string): RegExp {
   const parts = glob
@@ -207,6 +209,21 @@ export const GATE: Reaching = {
   byForm: false,
   filesOf: (tree) => tree.reachedOf([GATE_ENTRY]),
 };
+
+export const SOLAR: Reaching = {
+  name: "solar",
+  words: "node packages/nature/bin/solar.ts",
+  byForm: false,
+  filesOf: (tree) => [
+    ...tree.reachedOf([SOLAR_ENTRY]).filter((path) => !SEALED.test(path)),
+    ...[SOLAR_PATH].filter(tree.isFile),
+  ],
+};
+
+export function solarRestOf(tree: Tree): string {
+  const filesOf = () => SOLAR.filesOf(tree).filter((path) => path !== SOLAR_PATH);
+  return keyedOf({ ...SOLAR, filesOf }, tree).key;
+}
 
 export function gateKeyNow(overrides: ReadonlyMap<string, Buffer> = new Map()): string {
   return keyedOf(GATE, treeNow(overrides)).key;

@@ -14,12 +14,14 @@ import {
   valuesOf,
 } from "../solar/score.ts";
 import { RUNS, type RunName } from "../src/solar.ts";
+import { keyedOf, SOLAR as SOLAR_UNIT, solarRestOf, treeNow } from "./keys.ts";
+import { recorded, recordLine, SOLAR_PATH } from "./records.ts";
 
 const SOLAR = new URL("../src/solar.ts", import.meta.url);
 const CARD_FILE = new URL("../solar/card.ts", import.meta.url);
 const SHEET = new URL("../../../docs/generated/solar.md", import.meta.url);
 const SEALED = new URL("../../../sealed/solar.md", import.meta.url);
-const SHOWN = "docs/generated/solar.md";
+const SHOWN = SOLAR_PATH;
 const SEALED_SHOWN = "sealed/solar.md";
 const JOBS_MOST = 3;
 const KEPT = 16;
@@ -100,7 +102,19 @@ async function madeNow(head: string): Promise<{ scores: Scored[]; sheet: string 
   return { scores, sheet: sheetOf(head, scores) };
 }
 
+function kept(start: number, rest: string, command: string, told: string[]): void {
+  const tree = treeNow();
+  const unchanged = solarRestOf(tree) === rest;
+  const { key } = keyedOf(SOLAR_UNIT, tree);
+  if (unchanged) {
+    recorded("solar", key, command, (performance.now() - start) / 1000, told.join("\n"));
+  }
+  print(recordLine("solar", key, unchanged));
+}
+
 async function check(head: string): Promise<void> {
+  const start = performance.now();
+  const rest = solarRestOf(treeNow());
   const { sheet } = await madeNow(head);
   const has = existsSync(SHEET) ? readFileSync(SHEET, "utf8") : null;
   const { current, told } = checkedOf(SHOWN, has, sheet);
@@ -109,11 +123,14 @@ async function check(head: string): Promise<void> {
   }
   if (!current) {
     process.exitCode = 1;
+    return;
   }
+  kept(start, rest, "pnpm solar --check", told);
 }
 
 async function make(head: string): Promise<void> {
   const start = performance.now();
+  const rest = solarRestOf(treeNow());
   const { scores, sheet } = await madeNow(head);
   const file = sealed ? SEALED : SHEET;
   mkdirSync(new URL("./", file), { recursive: true });
@@ -124,6 +141,7 @@ async function make(head: string): Promise<void> {
   }
   process.stdout.write(sheet);
   print(`${SHOWN}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
+  kept(start, rest, "pnpm solar", checkedOf(SHOWN, sheet, sheet).told);
 }
 
 if (values.part !== undefined) {

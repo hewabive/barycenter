@@ -46,12 +46,14 @@ const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of boun
 const GATE_TIMED = /^time: [\d.]+ s for \d+ systems$/m;
 const GATE_STEPPED = /^steps: \d+ rows at details 1 and \d+, \d+ apart, 0 gaps beyond those held$/m;
 const GATE_ACCEPTED = /^accepted: \d+ moves$/m;
+const SOLAR_HELD = /^\S+ holds the rows the present card and runs make\.$/m;
 const ACTIONS = / of GitHub Actions$/;
 export const DIGESTS = "hash";
 export const NOT_WHOLE =
   "not the whole gate: its digests were left out, so it cannot tell that no digit moved; it leaves no record, and pnpm verify still asks for the whole gate";
 export const GOLDEN_PATH = "packages/nature/gate/golden.json";
 export const EXAMPLES_PATH = "packages/nature/test/examples.json";
+export const SOLAR_PATH = "docs/generated/solar.md";
 
 export function digestOf(bytes: Buffer | string): string {
   return createHash("sha1").update(bytes).digest("hex");
@@ -186,6 +188,10 @@ export function gateHeld(log: string): boolean {
 
 export function gateStanding(key: string, folder: string = RECORDS): Standing {
   return standingOf("gate", key, gateHeld, folder);
+}
+
+export function solarStanding(key: string, folder: string = RECORDS): Standing {
+  return standingOf("solar", key, (log) => SOLAR_HELD.test(log), folder);
 }
 
 export function fromActions({ command }: Passed): boolean {

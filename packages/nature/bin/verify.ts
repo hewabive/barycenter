@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { GATE, keyedOf, treeNow } from "./keys.ts";
+import { GATE, keyedOf, SOLAR, treeNow } from "./keys.ts";
 import {
   GROWN,
   GROWN_SECONDS,
@@ -26,6 +26,7 @@ import {
   type Kept,
   RECORDS,
   type Standing,
+  solarStanding,
   sweepsStanding,
 } from "./records.ts";
 import { ran, stopOnSignals } from "./spawned.ts";
@@ -224,6 +225,7 @@ const staleUnits = unitChoices
   .map(({ unit }) => unit.name);
 const gateChoice = chosen(() => gateStanding(keyedOf(GATE, tree).key));
 const sweepsChoice = sweepsOf(sweepsKeyNow());
+const solarChoice = chosen(() => solarStanding(keyedOf(SOLAR, tree).key));
 const checkReused: Reused[] = unitChoices.flatMap(({ unit, choice }) =>
   choice.kept === null ? [] : [{ name: unit.name, kept: choice.kept }],
 );
@@ -231,6 +233,7 @@ const choices = [
   ...unitChoices.map(({ unit, choice }) => `${unit.name} ${choice.line}`),
   `gate ${gateChoice.line}`,
   `sweeps ${sweepsChoice.line}`,
+  `solar ${solarChoice.line}`,
 ];
 if (values.plan) {
   for (const line of choices) {
@@ -438,15 +441,17 @@ const before = sha1s();
 for (const { name, kept } of [
   ...checkReused,
   ...(gateChoice.kept === null ? [] : [{ name: "gate", kept: gateChoice.kept }]),
+  ...(solarChoice.kept === null ? [] : [{ name: "solar-check", kept: solarChoice.kept }]),
 ]) {
   writeFileSync(join(logs, `${name}.log`), kept.log);
 }
 
+const checked = SHEETS.filter(({ name }) => name !== "solar" || solarChoice.kept === null);
 await inTurns(
-  SHEETS.map((sheet) => () => pnpm(`${sheet.name}-check`, [...sheet.args, "--check"], 1)),
+  checked.map((sheet) => () => pnpm(`${sheet.name}-check`, [...sheet.args, "--check"], 1)),
   LIGHT_AT_ONCE,
 );
-const stale = SHEETS.filter((sheet) => codeOf(`${sheet.name}-check`) !== 0);
+const stale = checked.filter((sheet) => codeOf(`${sheet.name}-check`) !== 0);
 if (values.remake) {
   for (const sheet of stale.filter(({ made }) => made === null)) {
     const was = textOf(sheet.path);
@@ -492,11 +497,13 @@ const after = sha1s();
 const changed = after.some((sha1, at) => sha1 !== before[at]);
 const failed = [
   ...["check", "sweeps", "gate", "docs", "engines"].filter((name) => (codeOf(name) ?? 0) !== 0),
-  ...SHEETS.filter((sheet) =>
-    remade.some((one) => one.sheet === sheet)
-      ? codeOf(`${sheet.name}-remake`) !== 0 || codeOf(`${sheet.name}-recheck`) !== 0
-      : codeOf(`${sheet.name}-check`) !== 0,
-  ).map((sheet) => sheet.name),
+  ...checked
+    .filter((sheet) =>
+      remade.some((one) => one.sheet === sheet)
+        ? codeOf(`${sheet.name}-remake`) !== 0 || codeOf(`${sheet.name}-recheck`) !== 0
+        : codeOf(`${sheet.name}-check`) !== 0,
+    )
+    .map((sheet) => sheet.name),
   ...(changed ? ["the code changed while it ran"] : []),
 ];
 const reused: Reused[] = [
@@ -504,6 +511,7 @@ const reused: Reused[] = [
   ...[
     { name: "gate", choice: gateChoice },
     { name: "sweeps", choice: sweepsChoice },
+    { name: "solar-check", choice: solarChoice },
   ].flatMap(({ name, choice }) => (choice.kept === null ? [] : [{ name, kept: choice.kept }])),
 ];
 const minutes = ((performance.now() - start) / 60000).toFixed(1);
