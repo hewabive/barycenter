@@ -92,7 +92,8 @@ const SETTLED = 1e-12;
 const HELD = 1e-9;
 const SWEEPS = 60;
 const MERGED = 1048576;
-const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4 };
+const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4, lag: 5 };
+const COLLIDING = { least: 5.5, most: 6.5 };
 
 let sizes: Float64Array | undefined;
 
@@ -341,6 +342,13 @@ export function crossingOf(low: Neighbour, high: Neighbour, star: number): numbe
   const slope = 18.7 + 1.1 * share - (16.8 + 1.2 * share) * stretch;
   const turn = 2 * Math.PI * Math.sqrt(Real.pow(mean, 3) / (GRAVITY * star));
   return turn * Real.pow(10, first + slope * Real.log10(apart / (CROSSING.scale * hill)));
+}
+
+export function collidingOf(low: Neighbour, high: Neighbour, star: number, draw: number): number {
+  const mean = Math.sqrt(low.orbit * high.orbit);
+  const turn = 2 * Math.PI * Math.sqrt(Real.pow(mean, 3) / (GRAVITY * star));
+  const [least, most] = [Real.pow(10, COLLIDING.least), Real.pow(10, COLLIDING.most)];
+  return turn * (least + draw * (most - least));
 }
 
 export function keptOf(reach: number): number {
@@ -1023,7 +1031,8 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       if ((alone && crossing > 0) || uncrossed.has(arrangedOf(low, high))) {
         return;
       }
-      const at = Math.max(time, start + crossing * spreadOf(low, high));
+      const lag = among ? 0 : collidingOf(low, high, star, drawsOf(DRAWS.lag, low, high).next());
+      const at = Math.max(time, start + crossing * spreadOf(low, high) + lag);
       if (first === undefined || at < first.at) {
         first = { at, low, high, giants: among };
       }

@@ -7,13 +7,13 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 ## Known wrong
 
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
-- Seeds stand inside a star still swollen as its gas ends, since the inner edge of the gas is drawn from the star's turn alone: as the gas ends round 0.1 Suns at 0.050 million years, the star 0.0109 AU in radius and the edge 0.0079 AU, four seeds of 0.01 Earths lie in it (computed here).
 ## When neighbours cross
 
 - A giant is over 30 Earths with an escape speed above its speed round the star (Ida and others 2013, their equation 51). Radii are by [layers](layers.md), a table of seven masses by seven shares of gas (`sizeOf`), solids of the Earth's iron share, 0.32, and no ice, which would move the escape speed by a twentieth (derived here).
 - Neighbours cross after the time of their equations 52 and 53, the fit of Zhou and others (2007, their equations 3 and 4) to the spacing in mutual Hill radii, mean mass and stretches, in years near 1 AU, here in periods of the mean orbit (derived here), from the last change of either, drawn once a pair and arrangement with a spread of 0.43 in its logarithm (Petit and others 2020, their section 5).
 - Neighbours closer than 2√3 mutual Hill radii cross at once (their equation 1). Two giants alone cross only so, as Jupiter and Saturn keep apart; three or more after their time (their appendix A3), with the giants whose paths reach the pair when it takes the stretches of their equation 46 with a draw of 1.
-- Bodies that are not giants cross so with their small neighbours (their appendix A3, 2-b); two with no small neighbour beside only inside the limit. A giant stirs a small body whose path reaches within 3.5 of its Hill radii, once for each change of either (their step 6).
+- Bodies that are not giants cross so with their small neighbours (their appendix A3, 2-b) and, as they add it in step 7, a lag later, drawn even from 10^5.5 to 10^6.5 periods of the mean orbit, the time to collide of Ida and Lin (2010, their step 8; `collidingOf`); two with no small neighbour beside only inside the limit. A giant stirs a small body whose path reaches within 3.5 of its Hill radii, once for each change of either (their step 6).
+- They keep one clock for the system, each crossing after the last; here each pair keeps its own, as zones far apart grow at once.
 
 - Each pair draws from a stream keyed to its two bodies and to how often each has changed (`drawsOf`, `mergedId`), so a body added or gone moves only the encounters it has part in.
 

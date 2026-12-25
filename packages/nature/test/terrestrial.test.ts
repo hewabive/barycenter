@@ -227,7 +227,7 @@ test("the largest planet left from the starts of Chambers holds a share of their
 });
 
 test("the starts of Chambers leave as many planets as his 2 to 4, within a factor of two", {
-  todo: "they leave 6 to 12, his count holding the smallest too: a third of them bodies under 0.05 Earths inside 0.5 AU that nothing sweeps, and one or two past 2 AU, which his ν6 clears and giants on round orbits do not: issue #33",
+  todo: "they leave 5 to 11, his count holding the smallest too: a third of them bodies under 0.05 Earths inside 0.5 AU, 19 to 70 mutual Hill radii apart and reached by no heavier neighbour's path, and one or two past 2 AU, which his ν6 clears and giants on round orbits do not: issue #33",
 }, () => {
   const counts = chambersGrown().map(({ planets }) => planets.length);
   const split = chambersGrown().map(({ planets }) => {
@@ -244,7 +244,7 @@ test("the starts of Chambers leave as many planets as his 2 to 4, within a facto
 });
 
 test("the starts of Chambers lose a share of their mass within a factor of two of his 27 and 22 percent", {
-  todo: "they lose at most 11 percent, all thrown out by the giants and none into the Sun, where his go mostly into the Sun from the ν6 of a Jupiter and Saturn on their stretched orbits: a gap of the start, as the giants come to the encounters round, not of the encounters: issue #700",
+  todo: "they lose at most 9 percent, all thrown out by the giants and none into the Sun, where his go mostly into the Sun from the ν6 of a Jupiter and Saturn on their stretched orbits: a gap of the start, as the giants come to the encounters round, not of the encounters: issue #700",
 }, () => {
   const runs = chambersGrown();
   const losses = runs.map(({ start, planets, run }) => {
@@ -262,9 +262,7 @@ test("the starts of Chambers lose a share of their mass within a factor of two o
   assert.ok(near(mean(paired.map(({ lost }) => lost)), 0.22, 0.22), said);
 });
 
-test("the Earth of the starts of Chambers has half its mass at a middle time within a factor of two of his 20 million years and nine tenths within a factor of two of his 54", {
-  todo: "its half comes as the gas ends and its nine tenths at 2 million years in the middle, as bodies merge as soon as they cross: issue #33",
-}, () => {
+test("the Earth of the starts of Chambers has half its mass at a middle time within a factor of two of his 20 million years and nine tenths within a factor of two of his 54", () => {
   const runs = chambersGrown();
   const times = (share: number) =>
     runs.map((grew) => {
@@ -285,9 +283,7 @@ test("the start of Raymond and others with Jupiter and Saturn on round orbits le
   }
 });
 
-test("the start of Hansen leaves a Mars of 0.02 to 0.2 Earths beyond 1.3 AU in at least half his 57 percent of runs with Jupiter from the start", {
-  todo: "1 of 4 runs leaves one: issue #33",
-}, () => {
+test("the start of Hansen leaves a Mars of 0.02 to 0.2 Earths beyond 1.3 AU in at least half his 57 percent of runs with Jupiter from the start", () => {
   const kept = LUCKS.filter((luck) => {
     const { planets } = grownOf(hansenStart(luck), 1000 * MY, luck);
     return planets.some(
