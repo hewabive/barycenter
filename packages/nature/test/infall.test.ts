@@ -20,9 +20,17 @@ import {
 } from "../src/physics.ts";
 import { orbitThen, recordFor, sketchSystem, slippedAt, tracedSystem } from "../src/system.ts";
 import { type Bearer, fateOf, pathOf } from "../src/tides.ts";
-import type { Sketch } from "../src/types.ts";
+import type { Body, Sketch } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
-import { fallOf, PICKS, SHAKEN_FROM, SWUNG_BY, shakenLooseOf, tornFallingOf } from "./picks.ts";
+import {
+  type Falling,
+  fallOf,
+  PICKS,
+  SHAKEN_FROM,
+  SWUNG_BY,
+  shakenLooseOf,
+  tornFallingOf,
+} from "./picks.ts";
 import { girthRoomOf } from "./systems.ts";
 
 const sun = trackOf(SUN_MASS);
@@ -443,7 +451,11 @@ test("a moon its planet's oval orbit leaves less room for rests within it and is
 
 const AFTER = 0.0034 * GIGAYEAR;
 const CHAINED = 0.04047 * GIGAYEAR;
-const LATE = 0.0234 * GIGAYEAR;
+
+const readsAfter = (star: Body, { planet, torn }: Falling) => {
+  const [down, last] = [planet, torn[0]].map((one) => fallOf(star, one));
+  return { between: (down + last) / 2, late: last + AFTER };
+};
 
 test("a moon is torn from a planet its star draws in at the edge of the hold, by the stretch it has", async (t) => {
   for (const { seed, body: star, moments, label } of examplesOf("tornFalling")) {
@@ -452,15 +464,16 @@ test("a moon is torn from a planet its star draws in at the edge of the hold, by
       const falling = tornFallingOf(star);
       assert.ok(falling !== undefined);
       const { planet, torn } = falling;
+      const { between } = readsAfter(star, falling);
       const read = (age: number) => tracedSystem(seed, { star: SUN_MASS, age });
-      const [first, later] = [eve, eve + AFTER].map(read);
+      const [first, later] = [eve, between].map(read);
       for (const { name } of torn) {
         const loss = lossIn(first, name, GIGAYEAR, eve);
         assert.ok(loss < eve, `${name} is torn away before ${eve / GIGAYEAR}`);
         assert.equal(
           lossIn(later, name, GIGAYEAR, eve),
           loss,
-          `${name} read at ${(eve + AFTER) / GIGAYEAR}`,
+          `${name} read at ${between / GIGAYEAR}`,
         );
         const before = read(loss * (1 - 1e-9)).bodies;
         const moon = before.find((body) => body.name === name);
@@ -483,6 +496,7 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
       const falling = tornFallingOf(star);
       assert.ok(falling !== undefined);
       const { planet, torn, kept } = falling;
+      const reads = readsAfter(star, falling);
       const at = (age: number) => sketchSystem(seed, { star: SUN_MASS, age });
       const last = at(eve);
       const sun = last.bodies[0];
@@ -503,7 +517,7 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
       );
       const held = last.bodies.filter((body) => body.parent === host.id).map((body) => body.name);
       assert.deepEqual(held.sort(), kept.map(({ name }) => name).sort());
-      const after = at(eve + AFTER);
+      const after = at(reads.between);
       const left = after.bodies.find((body) => body.name === freedName);
       assert.equal(left?.parent, 0);
       assert.equal(left?.freed?.from, planet.name);
@@ -518,7 +532,7 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
           `${name} went in ${dove / YEAR} years before`,
         );
       }
-      const late = new Map(at(eve + LATE).bodies[0].swallowed.map((entry) => [entry.name, entry]));
+      const late = new Map(at(reads.late).bodies[0].swallowed.map((entry) => [entry.name, entry]));
       assert.equal(late.get(freedName)?.of, planet.name);
       const since = late.get(planet.name)?.since ?? 0;
       assert.ok(
@@ -528,7 +542,7 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
       assert.deepEqual(
         [...late.keys()].sort(),
         star.swallowed
-          .filter((entry) => fallOf(star, entry) <= eve + LATE)
+          .filter((entry) => fallOf(star, entry) <= reads.late)
           .map(({ name }) => name)
           .sort(),
       );
