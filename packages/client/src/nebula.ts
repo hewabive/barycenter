@@ -9,9 +9,8 @@ import {
 } from "three";
 import { NEBULA_FRAGMENT, NEBULA_ROOM, PLAIN_VERTEX } from "./shaders.ts";
 import { keepEye } from "./sight.ts";
-import { BOLTZMANN, LIGHT_SPEED, lineLight } from "./spectra.ts";
+import { BOLTZMANN, LIGHT_SPEED, lineLight, PLANCK } from "./spectra.ts";
 
-const PLANCK = 6.62607015e-34;
 const VOLT = 1.602176634e-19;
 const HYDROGEN = 1.6735e-27;
 

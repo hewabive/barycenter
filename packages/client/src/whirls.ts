@@ -17,7 +17,7 @@ import {
   Vector4,
 } from "three";
 import { brookMap, brookOf, clearThrough, plainOf } from "./brooks.ts";
-import { reachOf, type Torn } from "./falls.ts";
+import { type Ring, reachOf, type Torn } from "./falls.ts";
 import { type Glows, glowTable } from "./glows.ts";
 import { glowOf } from "./looks.ts";
 import {
@@ -32,7 +32,6 @@ import {
   raisedBy,
   turnAt,
   warmthOf,
-  whirlOf,
 } from "./passing.ts";
 import {
   BROOK_FRAGMENT,
@@ -60,12 +59,10 @@ import {
 } from "./swirls.ts";
 
 const SPOT_LIFT = 1.004;
-const WORTH = 1.1;
 const SPLASH_ROOM = 4;
 const BROOK_ENTERED = 0.1;
 const BROOK_SUNK = -0.8;
 const SIDES = 32;
-const AXES = ["x", "y", "z"] as const;
 
 export interface Whirls {
   mesh: Group;
@@ -78,7 +75,6 @@ export interface Whirls {
   watch(eye: Vector3): void;
   turn(seconds: number): void;
   measure(on: boolean): void;
-  dispose(): void;
   passing(from: Vector3, to: Vector3): number;
 }
 
@@ -149,7 +145,6 @@ interface Spun {
   foot: number;
   donor: Vector4;
   broad: number;
-  dusty: boolean;
 }
 
 const UNSTRUCK: Landing = {
@@ -211,13 +206,18 @@ function swirlIn(spun: Spun, glows: Glows) {
   let last = 0;
   return {
     geometry: new CylinderGeometry(across, across, 2 * high, SIDES),
-    material: { vertexShader: PLAIN_VERTEX, fragmentShader: SWIRL_FRAGMENT, uniforms },
+    material: {
+      vertexShader: PLAIN_VERTEX,
+      fragmentShader: SWIRL_FRAGMENT,
+      defines: pair === null ? {} : { ARMED: "" },
+      uniforms,
+    },
     turn(seconds: number) {
       stir.tell(seconds, Math.abs(seconds - last), rings);
       last = seconds;
     },
     dust(on: boolean) {
-      uniforms.lamp.value = on && spun.dusty ? glowOf(heat) : new Color(0, 0, 0);
+      uniforms.lamp.value = on ? glowOf(heat) : new Color(0, 0, 0);
       uniforms.donor.value = on ? donor : unlit;
     },
   };
@@ -318,7 +318,6 @@ function ringOf(giver: Body, taker: Body, passing: Passing): Spun {
     foot: landedAt(stations),
     donor: new Vector4(...lamp.toArray(), share * warmthOf(giver.physics.heat)),
     broad: 0.5 * Math.sqrt(share),
-    dusty: true,
   };
 }
 
@@ -353,30 +352,22 @@ export interface Annulus {
 
 export function createAnnulus(
   star: Pick<Physics, "mass" | "radius" | "heat">,
-  rate: number,
-  hole: number,
-  dust: number,
+  { hole, dust, ledges }: Ring,
   torn: Torn | null = null,
-): Annulus | null {
-  if (dust < WORTH * hole) {
-    return null;
-  }
-  const { radius } = star;
-  const ledges = whirlOf(star, rate, dust * radius, 0, hole * radius, false);
+): Annulus {
   const painted = glowTable([star.heat]);
   const measured = glowTable();
   const glows = { value: painted };
   const swirl = swirlIn(
     {
       star,
-      apart: radius,
+      apart: star.radius,
       ledges,
       landing: UNSTRUCK,
       pair: null,
       foot: 0,
       donor: new Vector4(0, 0, 0, 0),
       broad: 1,
-      dusty: false,
     },
     glows,
   );
@@ -386,7 +377,7 @@ export function createAnnulus(
   const turned = { value: 0 };
   if (torn !== null) {
     const { tongues, root } = torn;
-    mesh.material.defines = { TONGUED: "" };
+    mesh.material.defines = { ...mesh.material.defines, TONGUED: "" };
     Object.assign(mesh.material.uniforms, { tongues, root, turned });
   }
   const near = new Vector3();
@@ -463,7 +454,7 @@ export function createWhirls(
   real.stream.visible = real === plain;
   let brook = plain;
   const room = new Box3().setFromObject(mesh);
-  const far = Math.hypot(...AXES.map((axis) => Math.max(-room.min[axis], room.max[axis])));
+  const far = room.max.clone().max(room.min.clone().negate()).length();
   const last = stations[stations.length - 1];
   const [east, south] = [last.x - 1, -last.y];
   const landed = landedAt(stations);
@@ -502,14 +493,6 @@ export function createWhirls(
       brook = on ? real : plain;
       plain.stream.visible = brook === plain;
       real.stream.visible = brook === real;
-    },
-    dispose() {
-      mesh.traverse((part) => {
-        if (part instanceof Mesh) {
-          part.geometry.dispose();
-          part.material.dispose();
-        }
-      });
     },
     passing: (from, to) =>
       brook.clear(from, to) * (hits ? 1 : shadeThrough(ledges, inDisk(from), inDisk(to), raised)),

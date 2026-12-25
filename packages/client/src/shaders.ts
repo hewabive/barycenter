@@ -437,13 +437,12 @@ const SENT = `
 ${SPACED}`;
 
 const POURED = `
-#ifdef MEASURED
-  gl_FragColor.rgb = min(exposure * gl_FragColor.rgb, vec3(${real(LIGHT_MOST)}));
-  #include <colorspace_fragment>
-#else
+#ifndef MEASURED
   float laid = max(gl_FragColor.a, 1e-4);
   gl_FragColor.rgb /= laid;
-${SPACED}
+#endif
+${SENT}
+#ifndef MEASURED
   gl_FragColor.rgb *= laid;
 #endif`;
 
@@ -459,7 +458,7 @@ uniform highp sampler2D deeps;
 uniform vec2 whole;
 uniform vec2 cells;
 uniform mat3 rays;
-uniform vec3 seen;
+uniform vec3 eye;
 uniform float ball;
 
 #ifdef DEEP
@@ -477,16 +476,16 @@ float deepAt(vec2 cell) {
 
 float aheadOf(vec2 at, float depth) {
   vec3 ray = normalize(rays * vec3(2.0 * at - 1.0, 1.0));
-  float near = max(length(seen) - ${real(EDGE_AHEAD)} * ball, 1e-3 * ball);
-  vec4 placed = projectionMatrix * (modelViewMatrix * vec4(seen + near * ray, 1.0));
+  float near = max(length(eye) - ${real(EDGE_AHEAD)} * ball, 1e-3 * ball);
+  vec4 placed = projectionMatrix * (modelViewMatrix * vec4(eye + near * ray, 1.0));
   return min(depth, clamp(0.5 * placed.z / placed.w + 0.5, 0.0, 1.0));
 }
 #endif
 
 float edgeAt(vec2 at) {
   vec3 ray = rays * vec3(2.0 * at - 1.0, 1.0);
-  float toward = min(dot(seen, ray), 0.0);
-  return toward * toward / dot(ray, ray) - dot(seen, seen) + ball * ball;
+  float toward = min(dot(eye, ray), 0.0);
+  return toward * toward / dot(ray, ray) - dot(eye, eye) + ball * ball;
 }
 
 void main() {
@@ -1829,10 +1828,11 @@ const STREAM_LAYERS = 6;
 const STREAM_KNOTS = 3;
 const STREAM_POLAR = 0.25;
 const SPOT_KNOTS = 6;
-export const STREAM_FRAY = 1.2;
-export const WISP_SPREAD = 0.141;
+const STREAM_FRAY = 1.2;
+const WISP_SPREAD = 0.141;
 const SWAY_SPREAD = 0.152;
 const KNOT_SPREAD = 0.131;
+const FELL_LEAST = 1e-7;
 
 const TORN = `
 #ifdef TONGUED
@@ -1866,13 +1866,13 @@ uniform vec4 foot;
 uniform vec2 slope;
 uniform vec3 level;
 
-vec3 footAt(vec3 seat, float bent) {
+vec3 footAt(vec3 seat, float inner) {
   float across = max(seat.x * seat.x + seat.z * seat.z, 1e-9);
   float turn = atan(seat.z, seat.x);
   float middle = asin(sqrt(foot.x * slope.x / (1.0 - slope.y * seat.z * seat.z / across)));
   float past = turn - foot.z;
   past -= ${real(2 * Math.PI)} * floor(past / ${real(2 * Math.PI)} + 0.5);
-  return vec3((asin(sqrt(clamp(bent, 0.0, 1.0))) - middle) * foot.y, past * foot.w, turn);
+  return vec3((inner - middle) * foot.y, past * foot.w, turn);
 }
 ${TORN}`;
 
@@ -1883,7 +1883,7 @@ float wispAt(vec3 at) {
   vec3 cell = 16.0 * at + 0.5;
   vec3 whole = floor(cell);
   vec3 part = cell - whole;
-  return texture(wisps, (whole + part * part * (3.0 - 2.0 * part) - 0.5) / 16.0).r;
+  return textureLod(wisps, (whole + part * part * (3.0 - 2.0 * part) - 0.5) / 16.0, 0.0).r;
 }
 
 float frayed(float inner, float turn, float gone, float fray) {
@@ -1926,13 +1926,21 @@ ${FOOTED}
 ${FRAYED}
 ${GLOWING}
 
-float fellAt(vec3 seat, float opposite) {
-  float bent = 1.0 - seat.y * seat.y;
-  vec3 off = footAt(seat, bent);
+float fellAt(vec3 seat, float opposite, float bent, float ring, float seen) {
   float inner = acos(clamp(seat.y, -1.0, 1.0));
-  off.x += (inner - asin(sqrt(clamp(bent, 0.0, 1.0)))) * foot.y;
-  vec3 strand = vec3(vec2(off.z, log(max(bent, 1e-4))) * ripple.x * ${real(1 / (2 * Math.PI))}, fallen * ${real(SPOT_KNOTS / 16)});
-  float seen = 1.0 - smoothstep(0.3, 0.9, 16.0 * fwidth(strand.y));
+  vec3 off = footAt(seat, inner);
+  float lump = 0.0;
+#ifdef TONGUED
+  vec4 tongue;
+  float aside = tongueAt(off.x / foot.y, off.z + opposite, tongue);
+  float along = (inner - tongue.z) * ${real(1 / TONGUE_LONG)} / root.z;
+  lump = landed.z * tongue.y * exp(-aside * aside - along * along);
+#endif
+  float near = max(length(off.xy) - ${real(0.5 / SWAY_SPREAD)} * ripple.y, 0.0) * laps.y;
+  if (landed.y * exp(-near * near) + lump < ${real(FELL_LEAST)} * landed.x) {
+    return 0.0;
+  }
+  vec3 strand = vec3(off.z * ripple.x * ${real(1 / (2 * Math.PI))}, ring, fallen * ${real(SPOT_KNOTS / 16)});
   float slow = max(floor(0.5 * ripple.x), 1.0);
   float swayed = wispAt(vec3(strand.x * slow / ripple.x + 0.31, 0.5, strand.z)) - 0.5;
   vec3 turned = vec3(2.0 * strand.x + strand.y, 2.0 * strand.y - strand.x, 2.0 * strand.z) + 0.61;
@@ -1942,12 +1950,7 @@ float fellAt(vec3 seat, float opposite) {
   float fine = exp(fray * (${real(1 / KNOT_SPREAD)} * wisp - 0.5 * fray));
   float dense = fine * exp(-dot(shifted, shifted) * laps.x * laps.x);
   float fell = landed.y * (laps.z * dense + laps.w * exp(-dot(off.xy, off.xy) * laps.y * laps.y));
-#ifdef TONGUED
-  vec4 tongue;
-  float aside = tongueAt(off.x / foot.y, off.z + opposite, tongue);
-  float along = (inner - tongue.z) * ${real(1 / TONGUE_LONG)} / root.z;
-  fell += landed.z * tongue.y * fine * exp(-aside * aside - along * along);
-#endif
+  fell += lump * fine;
   return fell * smoothstep(0.0, ${real(STREAM_POLAR)} * foot.x, bent) * frayed(inner, off.z, fallen, ${real(STREAM_FRAY * Math.SQRT1_2)});
 }
 #endif
@@ -2060,9 +2063,13 @@ void main() {
   }
 
 #ifdef FED
+  vec3 seat = pole * at;
+  float bent = 1.0 - seat.y * seat.y;
+  float ring = log(max(bent, 1e-4)) * ripple.x * ${real(1 / (2 * Math.PI))};
+  float seen = 1.0 - smoothstep(0.3, 0.9, 16.0 * fwidth(ring));
   float fell = belt > 0.0
     ? landed.y * (1.0 - smoothstep(0.85 * belt, 1.15 * belt, abs(dot(at, level))))
-    : fellAt(pole * at, 0.0) + fellAt(-(pole * at), ${real(Math.PI)});
+    : fellAt(seat, 0.0, bent, ring, seen) + fellAt(-seat, ${real(Math.PI)}, bent, ring, seen);
 #ifndef MEASURED
   heat = pow(heat * heat * heat * heat + fell / landed.x, 0.25);
 #endif
@@ -2074,7 +2081,7 @@ void main() {
 #endif
 #ifdef FED
   float under = landed.x * heat * heat * heat * heat;
-  glow += glowAt(under + fell) - glowAt(under);
+  glow += fell > 0.0 ? glowAt(under + fell) - glowAt(under) : vec3(0.0);
 #endif
   gl_FragColor = vec4(min(glow * exposure, vec3(${real(STAR_MOST)})), 0.0);
 #else
@@ -3948,6 +3955,15 @@ const SWIRL_SHUT = 0.01;
 const SWIRL_VEIL = 0.02;
 export const SWIRL_STAR = 0.99;
 
+const ENTERED = `
+float entry(vec3 from, vec3 ray, vec3 middle, float ball) {
+  vec3 off = from - middle;
+  float toward = dot(off, ray);
+  float inside = toward * toward - dot(off, off) + ball * ball;
+  float met = -toward - sqrt(max(inside, 0.0));
+  return inside > 0.0 && met > 0.0 ? met : 1e9;
+}`;
+
 export const SWIRL_FRAGMENT = `
 uniform mat4 modelViewMatrix;
 uniform mat4 projectionMatrix;
@@ -3985,12 +4001,18 @@ vec4 ringAt(float at, float row) {
   return texture2D(profile, vec2((seat * (shape.w - 1.0) + 0.5) / shape.w, row));
 }
 
+#ifdef ARMED
 float armAt(float phase, float share) {
   float part = fract(phase);
   float front = smoothstep(0.0, ${real(WAVE_FRONT)}, part);
   float gone = exp(-${real(WAVE_FADE)} * part) * mix(${real(Math.exp(-WAVE_FADE))}, 1.0, front);
   return 1.0 - share + share * gone * weave.w;
 }
+#else
+float armAt(float phase, float share) {
+  return 1.0;
+}
+#endif
 
 ${BLOWN}
 
@@ -4044,11 +4066,7 @@ vec4 stirred(vec2 seat, float at, float bend, float far) {
   return vec4(sum, kept);
 }
 
-float entry(vec3 from, vec3 ray, float ball) {
-  float toward = dot(from, ray);
-  float inside = toward * toward - dot(from, from) + ball * ball;
-  return inside > 0.0 ? -toward - sqrt(inside) : 1e9;
-}
+${ENTERED}
 
 vec3 shaded(vec3 whole, vec4 sum, vec3 ray) {
   vec3 place = whole / sum.w;
@@ -4111,8 +4129,7 @@ void main() {
   float root = sqrt(max(inside, 0.0));
   float gone = max(max((-toward - root) / level, bottom), -reach);
   float last = min((-toward + root) / level, top);
-  float met = entry(eye, ray, ${real(SWIRL_STAR)} * bounds.z) - reach;
-  last = met > -reach ? min(last, met) : last;
+  last = min(last, entry(eye, ray, vec3(0.0), ${real(SWIRL_STAR)} * bounds.z) - reach);
   if (inside <= 0.0 || last <= gone) {
     discard;
   }
@@ -4201,15 +4218,6 @@ void main() {
 }
 `;
 
-const ENTERED = `
-float entry(vec3 from, vec3 ray, vec3 middle, float ball) {
-  vec3 off = from - middle;
-  float toward = dot(off, ray);
-  float inside = toward * toward - dot(off, off) + ball * ball;
-  float met = -toward - sqrt(max(inside, 0.0));
-  return inside > 0.0 && met > 0.0 ? met : 1e9;
-}`;
-
 const STREAM_STEPS = 128;
 const STREAM_EVEN = 48;
 const STREAM_PACE = 0.35;
@@ -4265,14 +4273,14 @@ vec4 gasAt(vec3 at, vec3 ray) {
     return vec4(0.0, 0.05 * far, 0.0, 1.0);
   }
   float bent = min(across * across * shell, 0.9999);
-  vec3 off = footAt(seat, bent);
+  float inner = asin(sqrt(bent));
+  vec3 off = footAt(seat, inner);
   float up = 2.0 * seat.y * shell / (far * far);
   float along = across * field.x * (1.0 / (far * far) + 2.0 * field.y * far) / far;
   float strong = length(vec2(up, along));
   float steep = far * across * strong;
   float thin = 2.0 * sqrt(bent * (1.0 - bent)) / (steep * foot.y);
   float broad = far * max(across, ${real(STREAM_BLUNT)}) / foot.w;
-  float inner = asin(sqrt(bent));
   vec2 past = max(abs(off.xy) - ${real(STREAM_FADED)}, 0.0);
   float dense = 0.0;
   float sunk = 0.0;

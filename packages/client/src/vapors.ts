@@ -15,7 +15,8 @@ const VAPORS: [heat: number, ...means: [own: number, clear: number, full: number
   [3500, [-4.05, -3.98, -2.12], [-3.33, -3.25, -1.58], [-2.04, -1.97, -1.33]],
   [4000, [-3.95, -3.95, -3.55], [-3.12, -3.12, -2.13], [-1.68, -1.68, -1.27]],
 ];
-export const VAPOR_MOST = 4000;
+const HEATS = VAPORS.map(([heat]) => heat);
+export const VAPOR_MOST = HEATS[HEATS.length - 1];
 const NODES = 24;
 const REACHED = 4;
 
@@ -39,10 +40,7 @@ const within = (value: number, nodes: number[]): [cell: number, part: number] =>
 };
 
 export function vaporOf(heat: number, pressure: number): Vapor {
-  const [row, warmer] = within(
-    heat,
-    VAPORS.map(([node]) => node),
-  );
+  const [row, warmer] = within(heat, HEATS);
   const [column, denser] = within(Math.max(10 * pressure, 1e-9), PRESSES);
   const [own, clear, full] = [0, 1, 2].map((mean) => {
     const at = (line: number) => {

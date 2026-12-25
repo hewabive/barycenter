@@ -194,6 +194,11 @@ struct Walk {
   vec3 mean;
 };
 
+float throughOf(Spot last, Spot here) {
+  return evenly(last.thick, here.thick) * spread(last.height, last.tail, here.height, here.tail)
+    / (0.5 * (last.stand + here.stand));
+}
+
 Walk walked(vec3 eye, vec3 ray, float from, float met, float to, float veil, float soft) {
   Walk sum;
   sum.sent = vec3(0.0);
@@ -215,8 +220,7 @@ Walk walked(vec3 eye, vec3 ray, float from, float met, float to, float veil, flo
     vec3 spot = eye + at * ray;
     Spot here = spotAt(spot, soft * at);
     if (begun) {
-      float through = (at - past) * evenly(last.thick, here.thick)
-        * spread(last.height, last.tail, here.height, here.tail) / (0.5 * (last.stand + here.stand));
+      float through = (at - past) * throughOf(last, here);
       bool leapt = abs(here.thick - last.thick) > ${real(RETAKEN.swell)} || abs(here.lit - last.lit) > ${real(RETAKEN.fade)};
       bool seen = clear * max(here.lit, last.lit) > ${real(RETAKEN.lit)};
       if (leapt && seen && through > ${real(RETAKEN.deep)} && at - past > ${real(RETAKEN.least)} * here.stand) {
@@ -430,8 +434,7 @@ float depthFrom(vec3 ray, float cut, float end) {
   for (int step = 1; step <= ${PARTED_STEPS}; step++) {
     float share = float(step * step) / ${real(PARTED_STEPS ** 2)};
     Spot here = spotAt(eye + mix(cut, end, share) * ray, 0.0);
-    sum += (share - past) * evenly(last.thick, here.thick)
-      * spread(last.height, last.tail, here.height, here.tail) / (0.5 * (last.stand + here.stand));
+    sum += (share - past) * throughOf(last, here);
     past = share;
     last = here;
   }
@@ -782,6 +785,7 @@ export function createFilm(
       cells.value.y = count.y;
       looking.uniforms.decked.value = false;
       const parted = uniforms.heart.value >= 0;
+      behind.material.uniforms.sight.value = sights[parted ? 1 : 0].texture;
       for (const [at, sight] of (parted ? sights : sights.slice(0, 1)).entries()) {
         looking.uniforms.side.value = parted ? 2 * at - 1 : 0;
         sight.scissor.set(pane.left, pane.low, pane.wide, pane.high);

@@ -107,7 +107,7 @@ export function soundOf(heat: number): number {
 
 function clearedOf(heat: number, density: number): number {
   const pressure = density * soundOf(heat) ** 2;
-  const { own } = vaporOf(Math.min(heat, VAPOR_MOST), pressure);
+  const { own } = vaporOf(heat, pressure);
   return heat > VAPOR_MOST ? Math.max(own, opacityOf(heat, density)) : own;
 }
 
@@ -154,7 +154,7 @@ export function whirlOf(
     }
     if (!dusted) {
       const pressure = (column * soundOf(inside) ** 2) / (Math.sqrt(2 * Math.PI) * scale);
-      const vapor = vaporOf(Math.min(inside, VAPOR_MOST), pressure);
+      const vapor = vaporOf(inside, pressure);
       depth = Math.max(-Math.log(sentThrough(vapor, column)), inside > VAPOR_MOST ? depth : 0);
     }
     rise = FLARED * (high / at);

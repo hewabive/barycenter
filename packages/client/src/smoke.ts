@@ -10,7 +10,6 @@ import {
   type PerspectiveCamera,
   ShaderMaterial,
   Vector2,
-  Vector3,
   type Vector4,
   type WebGLRenderer,
   WebGLRenderTarget,
@@ -38,7 +37,7 @@ export interface Room {
 }
 
 export interface Smoke {
-  wholes: ShaderMaterial[];
+  wholes(): ShaderMaterial[];
   enroll(mesh: Gas, room: Room): void;
   draw(camera: PerspectiveCamera, still: boolean, share: number): void;
   rough(): boolean;
@@ -93,11 +92,10 @@ export function createSmoke(renderer: WebGLRenderer): Smoke {
     renderer.setRenderTarget(target);
     renderer.render(mesh, camera);
     mesh.material = laid;
-    const { cells: grid, rays, seen } = laid.uniforms;
+    const { cells: grid, rays } = laid.uniforms;
     laid.uniforms.whole.value.copy(size);
     grid.value.set(wide, high);
     into.copy(mesh.matrixWorld).invert().multiply(camera.matrixWorld);
-    seen.value.setFromMatrixPosition(into);
     const { elements } = camera.projectionMatrix;
     rays.value
       .setFromMatrix4(into)
@@ -116,7 +114,7 @@ export function createSmoke(renderer: WebGLRenderer): Smoke {
       );
   };
   return {
-    wholes: [],
+    wholes: () => parts.map(({ whole }) => whole),
     enroll(mesh, room) {
       const whole = mesh.material;
       const target = new WebGLRenderTarget(1, 1, {
@@ -140,7 +138,6 @@ export function createSmoke(renderer: WebGLRenderer): Smoke {
           whole: { value: new Vector2(1, 1) },
           cells: { value: new Vector2(1, 1) },
           rays: { value: new Matrix3() },
-          seen: { value: new Vector3() },
           ball: { value: room.ball },
         },
         side: whole.side,
@@ -149,7 +146,6 @@ export function createSmoke(renderer: WebGLRenderer): Smoke {
         depthWrite: whole.depthWrite,
       });
       mesh.material = laid;
-      this.wholes.push(whole);
       parts.push({ mesh, whole, laid, target, room });
     },
     draw(camera, still, share) {

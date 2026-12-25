@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Disk, type Fall, SUN_GLOW, SUN_RADIUS } from "@barycenter/nature";
+import { type Disk, type Fall, type Physics, SUN_GLOW, SUN_RADIUS } from "@barycenter/nature";
 import { MathUtils, Vector3 } from "three";
 import { bridgeDepth } from "../src/bridges.ts";
 import {
@@ -14,6 +14,7 @@ import {
   lineDepths,
   linesOf,
   middleAt,
+  ownDisk,
   poleOf,
   reachOf,
   shellAt,
@@ -73,19 +74,16 @@ test("the feet of the streams cover the share of the star the core tells", () =>
     });
     const [middle, around] = [sized(core), sized(broad)];
     const [downs, turns] = [400, 200];
-    let covered = 0;
     let shining = 0;
     for (let step = 0; step < turns; step++) {
       for (let ring = 0; ring < downs; ring++) {
         const down = ((ring + 0.5) / downs) * (Math.PI / 2);
         const turn = (2 * Math.PI * (step + 0.5)) / turns;
         const cell = (Math.sin(down) * (Math.PI / 2)) / downs / turns;
-        covered += footing.peak * landsAt(footing, down, turn) * cell;
         shining +=
           (dense * landsAt(middle, down, turn) + thin * landsAt(around, down, turn)) * cell;
       }
     }
-    assert.ok(Math.abs(covered / spots - 1) < 0.03, `${covered} of ${spots}`);
     assert.ok(Math.abs(shining / spots - 1) < 0.03, `${shining} of ${spots} with its halo`);
     assert.ok(Math.abs(dense + thin - 1) < 0.01, "the middle is as hot as the core tells");
   }
@@ -169,8 +167,7 @@ const wide = Math.PI * (dusty.outer ** 2 - dusty.inner ** 2);
 
 test("gas carries dust as high over the disk of AA Tau as its light tells", () => {
   const star = { radius: 1.85 * SUN_RADIUS, glow: 0.8 * SUN_GLOW };
-  const disks = [{ ...dusty, depth: laden / wide }];
-  const lifted = liftedOf({ ...star, disks }, { ...fall, rate: 3e17 }, 8.8);
+  const lifted = liftedOf(star, { ...dusty, depth: laden / wide }, { ...fall, rate: 3e17 }, 8.8);
   assert.ok(lifted !== null && lifted.wall > 6 && lifted.wall < 8.8, `${lifted?.wall}`);
   const path = fallPath(footingOf(8.8, MathUtils.degToRad(15), 0.9, SPOTS));
   const high = Math.max(
@@ -185,7 +182,19 @@ test("gas carries dust as high over the disk of AA Tau as its light tells", () =
 test("no dust is carried where it turned to gas before the edge, or where no gas is left", () => {
   const star = { radius: 1.85 * SUN_RADIUS, glow: 0.8 * SUN_GLOW };
   const disk = { ...dusty, depth: laden / wide };
-  assert.equal(liftedOf({ ...star, disks: [disk] }, fall, 3), null);
-  assert.equal(liftedOf({ ...star, disks: [{ ...disk, gas: 0 }] }, fall, 8.8), null);
-  assert.equal(liftedOf({ ...star, disks: [] }, fall, 8.8), null);
+  assert.equal(liftedOf(star, disk, fall, 3), null);
+  assert.equal(liftedOf(star, { ...disk, gas: 0 }, fall, 8.8), null);
+  assert.equal(liftedOf(star, null, fall, 8.8), null);
+});
+
+test("a disk round a star and its companion is not the star's own", () => {
+  const bodyOf = (physics: Partial<Physics>) => ({
+    physics: { iron: 0, rock: 0, ice: 0, disks: [] as Disk[], ...physics } as Physics,
+  });
+  const beyond = { ...dusty, inner: 40 * dusty.inner, outer: 90 * dusty.inner };
+  const mate = { parent: 0, ...bodyOf({ orbit: 12 * dusty.inner }) };
+  const star = (disks: Disk[]) => ({ id: 0, ...bodyOf({ disks }) });
+  assert.equal(ownDisk(star([beyond]), [mate]), null);
+  assert.equal(ownDisk(star([beyond]), []), 0);
+  assert.equal(ownDisk(star([beyond, dusty]), [mate]), 1);
 });

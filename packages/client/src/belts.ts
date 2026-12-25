@@ -195,7 +195,7 @@ const LEAST = 300;
 const MOST = 1800;
 const BARED = [1e-3, 1e-4];
 const CLEARED_TURNS = 12;
-const DUST = 0xb39474;
+export const DUST = 0xb39474;
 const FROST = 0xaab4bd;
 const HAZE_LEAST = 2e-5;
 const HAZE_SIDES = 64;
@@ -305,6 +305,9 @@ export interface Cloaked {
   into: { value: Matrix4 };
   veiled: { value: number };
 }
+
+export const stopsOf = ({ depth, outer, inner, gas }: Disk): number =>
+  (depth * Math.PI * (outer ** 2 - inner ** 2)) / gas;
 
 export function cloaked(): Cloaked {
   return {

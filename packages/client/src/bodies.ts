@@ -177,6 +177,7 @@ export interface Look {
   lend(lent: Lent[]): void;
   warm(heat: number, glare: number[]): boolean;
   hold(up: Vector3): void;
+  falling?: Falling | null;
   torn?: Torn | null;
   gas?: Gas | null;
   measure(on: boolean, passing: Passing | null): void;
@@ -1034,6 +1035,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       toward: mold === null || mate === null ? null : mate.body.id,
       ...surfaced,
       warm: () => false,
+      falling,
       torn: streams?.torn ?? null,
       gas: streams?.mesh ?? null,
       hold: (up) => {

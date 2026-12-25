@@ -1,6 +1,7 @@
 import {
   type Body,
   createRandom,
+  type Disk,
   type Fall,
   fallOf,
   fieldOf,
@@ -9,6 +10,7 @@ import {
   rimOf,
   SUN_GLOW,
   starborn,
+  syncOf,
 } from "@barycenter/nature";
 import {
   BackSide,
@@ -26,19 +28,19 @@ import {
   Vector3,
   Vector4,
 } from "three";
+import { DUST, stopsOf } from "./belts.ts";
 import { glowOf } from "./looks.ts";
-import { warmthOf, whirlOf } from "./passing.ts";
+import { type Ledge, warmthOf, whirlOf } from "./passing.ts";
 import { DUST_KEPT, STREAM_FRAGMENT, STREAM_STIRRED, STREAM_VERTEX } from "./shaders.ts";
 import { keepEye } from "./sight.ts";
 import type { Gas } from "./smoke.ts";
-import { BOLTZMANN, lineLight } from "./spectra.ts";
+import { BOLTZMANN, lineLight, PLANCK } from "./spectra.ts";
 import {
   DENTED,
   rootTurn,
   sizedFor,
   TONGUE_HIGH,
   TONGUE_LONG,
-  TONGUE_ROOM,
   TONGUE_WIDE,
   type Tonguing,
   tongueAt,
@@ -49,7 +51,8 @@ import {
 } from "./tongues.ts";
 
 const LEAN_MOST = (70 * Math.PI) / 180;
-export const HELD_OFF = 1.15;
+const HELD_OFF = 1.15;
+const WORTH = 1.1;
 const LINES: [color: number, power: number, height: number, might: number][] = [
   [656.3, 1.13, 1.74, 0.6407],
   [486.1, 1.14, 2.59, 0.1193],
@@ -73,7 +76,7 @@ const DISK_GAS = 2.34;
 const FOOT_CELLS = [24, 32];
 const FOOT_CUTS = 16;
 const LEANS = [0, 5, 10, 20, 30, 50, 70];
-const GROWN_MOST = 4;
+const WIDEST_FOOT = 4;
 const PATH_STEPS = 28;
 const PATH_CUTS = 40;
 const GLOW_STEPS = 32;
@@ -84,7 +87,6 @@ const STREAM_HEAT = 7000;
 const PROTON = 1.6726e-27;
 const HELIUM = 1.4;
 const ELECTRON = 9.10938e-31;
-const PLANCK = 6.62607e-34;
 const IONIZING = 157821;
 const SECOND = 39455;
 const LINE_AREA = 2.654e-6;
@@ -93,11 +95,12 @@ const REACH = 1.8;
 const STREAM_ORDER = 0.15;
 const TONGUE_CELLS = 24;
 const SHEET_STEP = 0.25;
-const SHEET_NODES = Array.from({ length: 25 }, (_, node) => (node - 12) * SHEET_STEP);
+const SHEET_FALLS = Array.from({ length: 25 }, (_, node) =>
+  Math.exp(-2 * ((node - 12) * SHEET_STEP) ** 2),
+);
 const WISPS = 16;
 const PLAIN_DEEP = 60;
 const PLAIN_LIGHT = 1.5;
-const PLAIN_DUST = 0xb39474;
 
 export interface Footing {
   hole: number;
@@ -107,7 +110,6 @@ export interface Footing {
   wide: number;
   long: number;
   ahead: number;
-  peak: number;
   core: number;
   dense: number;
   broad: number;
@@ -119,8 +121,15 @@ export interface Lifted {
   stops: number;
 }
 
+export interface Ring {
+  hole: number;
+  dust: number;
+  ledges: Ledge[];
+}
+
 export interface Falling {
   fall: Fall;
+  ring: Ring | null;
   lifted: Lifted | null;
   shut: number;
   strands: number;
@@ -171,10 +180,13 @@ function coverOf(footing: Footing): number {
     const middle = middleAt(footing, turn);
     const low = Math.max(0, middle - 3 * footing.wide);
     const high = Math.min(Math.PI, middle + 3 * footing.wide);
+    const beside = Math.exp(-((nearest(turn - footing.ahead) / footing.long) ** 2));
+    let across = 0;
     for (let cell = 0; cell < downs; cell++) {
       const down = low + ((cell + 0.5) / downs) * (high - low);
-      sum += (landsAt(footing, down, turn) * Math.sin(down) * (high - low)) / downs;
+      across += Math.exp(-(((down - middle) / footing.wide) ** 2)) * Math.sin(down);
     }
+    sum += (beside * across * (high - low)) / downs;
   }
   return sum / turns;
 }
@@ -200,7 +212,6 @@ export function footingOf(hole: number, lean: number, lag: number, spots: number
     wide: WIDE,
     long: longOf(lean),
     ahead: MathUtils.degToRad(start - slope * MathUtils.clamp(lag, least, most)),
-    peak: 1,
     core: 1,
     dense: 1,
     broad: 1,
@@ -212,7 +223,7 @@ export function footingOf(hole: number, lean: number, lag: number, spots: number
     long: size * base.long,
   });
   const sizeOver = (cover: number): number => {
-    let [low, high] = [0, GROWN_MOST];
+    let [low, high] = [0, WIDEST_FOOT];
     for (let cut = 0; cut < FOOT_CUTS; cut++) {
       const middle = 0.5 * (low + high);
       if (coverOf(grown(middle)) < cover) {
@@ -227,10 +238,8 @@ export function footingOf(hole: number, lean: number, lag: number, spots: number
   const broad = Math.max(1, size);
   const thin = (THINLY * spots) / coverOf(grown(broad));
   const core = sizeOver(((1 - THINLY) * spots) / (1 - thin));
-  const footing = grown(size);
   return {
-    ...footing,
-    peak: spots / coverOf(footing),
+    ...grown(size),
     core: core / size,
     dense: ((1 - THINLY) * spots) / coverOf(grown(core)),
     broad: broad / size,
@@ -238,7 +247,7 @@ export function footingOf(hole: number, lean: number, lag: number, spots: number
   };
 }
 
-const LEANING = ["wide", "long", "peak", "core", "dense", "broad", "thin"] as const;
+const LEANING = ["wide", "long", "core", "dense", "broad", "thin"] as const;
 
 export function leanedTo(footings: Footing[], lean: number): Footing {
   const after = Math.max(
@@ -294,36 +303,43 @@ export function fallPath(footing: Footing): Vector3[] {
   });
 }
 
-export const dustAt = (star: Body): number =>
-  (star.disks[0]?.inner ?? Number.POSITIVE_INFINITY) / star.radius;
-
-export function holeIn(star: Body, fall: Fall | null): number | null {
-  const hole = Math.min((fall?.edge ?? 0) / star.physics.radius, dustAt(star));
-  return hole < HELD_OFF || fieldOf(star.physics, null) === null ? null : hole;
+export function ownDisk(
+  star: Pick<Body, "id" | "physics">,
+  bodies: Pick<Body, "parent" | "physics">[],
+): number | null {
+  const suns = bodies.filter(({ parent, physics }) => parent === star.id && starborn(physics));
+  const own = star.physics.disks.findIndex(
+    ({ lasts, inner }) => lasts === 0 && suns.every(({ physics }) => physics.orbit >= inner),
+  );
+  return own < 0 ? null : own;
 }
 
-function shutAt(star: Physics, rate: number, hole: number, dust: number): number {
+export function ringOf(
+  star: Pick<Physics, "mass" | "radius" | "heat">,
+  rate: number,
+  hole: number,
+  dust: number,
+): Ring | null {
   const { radius } = star;
-  if (!Number.isFinite(dust) || dust <= hole) {
-    return hole;
-  }
-  const rings = whirlOf(star, rate, dust * radius, 0, hole * radius, false);
-  return (rings.find(({ depth }) => depth > 1)?.at ?? dust * radius) / radius;
+  return dust < WORTH * hole
+    ? null
+    : { hole, dust, ledges: whirlOf(star, rate, dust * radius, 0, hole * radius, false) };
 }
 
 export function liftedOf(
-  { radius, glow, disks }: Pick<Physics, "radius" | "glow" | "disks">,
+  { radius, glow }: Pick<Physics, "radius" | "glow">,
+  disk: Disk | null,
   { rate, spots, speed }: Fall,
   hole: number,
 ): Lifted | null {
-  const [disk] = disks;
   const wall = rimOf(glow) / radius;
-  if (disk === undefined || disk.gas <= 0 || disk.depth <= 0 || wall >= hole) {
+  if (disk === null || disk.gas <= 0 || disk.depth <= 0 || wall >= hole) {
     return null;
   }
-  const taken = (disk.depth * Math.PI * (disk.outer ** 2 - disk.inner ** 2)) / disk.gas;
-  return { wall, stops: (taken * rate) / (spots * 4 * Math.PI * radius * speed) };
+  return { wall, stops: (stopsOf(disk) * rate) / (spots * 4 * Math.PI * radius * speed) };
 }
+
+const leanOf = (axis: Vector3): number => Math.acos(Math.min(1, Math.abs(axis.y)));
 
 export function axisOf(star: Body): Vector3 {
   const tilt = fieldOf(star.physics, null)?.tilt ?? 0;
@@ -344,15 +360,22 @@ export function fallingOf(star: Body, bodies: Body[]): Falling | null {
   if (fall === null) {
     return null;
   }
-  const hole = holeIn(star, fall);
-  const paced = Math.cbrt(GRAVITY * physics.mass * (physics.day / (2 * Math.PI)) ** 2);
-  const lag = fall.edge / paced;
+  const own = ownDisk(star, bodies);
+  const dust = own === null ? null : star.disks[own].inner / star.radius;
+  const edge = Math.min(fall.edge / physics.radius, dust ?? Number.POSITIVE_INFINITY);
+  const hole = edge < HELD_OFF || fieldOf(physics, null) === null ? null : edge;
+  const ring = dust === null ? null : ringOf(physics, fall.rate, hole ?? 1, dust);
+  const thick = ring?.ledges.find(({ depth }) => depth > 1);
+  const lag = fall.edge / syncOf(physics.mass, physics.day);
   return {
     fall,
-    lifted: hole === null ? null : liftedOf(physics, fall, hole),
-    shut: hole === null ? 1 : shutAt(physics, fall.rate, hole, dustAt(star)),
+    ring,
+    lifted:
+      hole === null || own === null ? null : liftedOf(physics, physics.disks[own], fall, hole),
+    shut:
+      hole === null ? 1 : thick === undefined ? (ring?.dust ?? hole) : thick.at / physics.radius,
     strands: strandsOf(physics, fall.edge),
-    around: Math.max(reachOf(hole ?? 1), star.disks.length === 0 ? 0 : dustAt(star)),
+    around: Math.max(reachOf(hole ?? 1), dust ?? 0),
     footings:
       hole === null
         ? []
@@ -380,7 +403,7 @@ export function landedLight(
     bell(1, 1);
     return sum;
   }
-  const { thin, dense } = leanedTo(footings, Math.acos(Math.min(1, Math.abs(axis.y))));
+  const { thin, dense } = leanedTo(footings, leanOf(axis));
   bell(thin, THINLY);
   bell(dense, 1 - THINLY);
   return sum;
@@ -404,6 +427,9 @@ export function lineDepths({ rate, spots, speed }: Fall, radius: number): number
   );
 }
 
+const quickAt = (hole: number, far: number): number =>
+  Math.sqrt((Math.max(0, 1 / far - 1 / hole) + FAINT) / (1 - 1 / hole + FAINT));
+
 function strengthAt({ field }: Footing, far: number, down: number): number {
   const up = (2 * Math.cos(down) * shellAt(field, far)) / far ** 2;
   const along = (Math.sin(down) * field.x * (1 / far ** 2 + 2 * field.y * far)) / far;
@@ -414,10 +440,7 @@ export function glareOfLines(footing: Footing, depths: number[]): number[] {
   const path = fallPath(footing);
   const foot = middleAt(footing, footing.ahead);
   const rooted = strengthAt(footing, 1, foot);
-  const ends = 1 / footing.hole;
-  const quick = path.map((point) =>
-    Math.sqrt((Math.max(0, 1 / point.length() - ends) + FAINT) / (1 - ends + FAINT)),
-  );
+  const quick = path.map((point) => quickAt(footing.hole, point.length()));
   return depths.map((depth) =>
     path.slice(1).reduce((sum, point, at) => {
       const far = point.length();
@@ -442,19 +465,16 @@ export function glareOfTongues(
   depths: number[],
 ): number[] {
   const { hole, field, bent } = footing;
-  const ends = 1 / hole;
-  const quickAt = (far: number) =>
-    Math.sqrt((Math.max(0, 1 / far - ends) + FAINT) / (1 - ends + FAINT));
   const edge = Math.asin(Math.sqrt(bent));
-  const rooted = field.x * (1 + 2 * field.y);
   const lands = tongueAt({ ...tonguing, ordered: true }, 0, 0, edge).lands;
   const [high, broad] = [TONGUE_HIGH[1], grown * TONGUE_LONG];
   const sums = depths.map(() => 0);
   const [step, down] = [(hole - 1) / TONGUE_CELLS, Math.PI / 2 / TONGUE_CELLS];
   for (let ring = 0; ring < TONGUE_CELLS; ring++) {
     const far = 1 + (ring + 0.5) * step;
-    const quick = quickAt(far);
-    const shear = Math.abs(quickAt(far + 0.5 * step) - quickAt(far - 0.5 * step)) / step;
+    const quick = quickAt(hole, far);
+    const shear =
+      Math.abs(quickAt(hole, far + 0.5 * step) - quickAt(hole, far - 0.5 * step)) / step;
     const spread = Math.max(STREAM_STIRRED, STRAIN * shear);
     for (let cell = 0; cell < TONGUE_CELLS; cell++) {
       const at = (cell + 0.5) * down;
@@ -463,8 +483,7 @@ export function glareOfTongues(
         continue;
       }
       const landing = (inner - lands) / broad;
-      const strong =
-        strengthAt(footing, far, at) / Math.hypot(2 * Math.cos(inner), rooted * Math.sin(inner));
+      const strong = strengthAt(footing, far, at) / strengthAt(footing, 1, inner);
       const sheet =
         (2 * broad * Math.sin(lands) * Math.exp(-((Math.cos(at) / high) ** 2))) /
         (high * far ** 2 * (1 + Math.exp(2.4 * landing)));
@@ -475,10 +494,8 @@ export function glareOfTongues(
         sums[line] +=
           room *
           spread *
-          SHEET_NODES.reduce(
-            (sum, off) => sum + SHEET_STEP * (1 - Math.exp(-deep * Math.exp(-2 * off * off))),
-            0,
-          );
+          SHEET_STEP *
+          SHEET_FALLS.reduce((sum, falls) => sum + 1 - Math.exp(-deep * falls), 0);
       });
     }
   }
@@ -512,21 +529,18 @@ export function streamLight(
   );
 }
 
-let wisps: Data3DTexture | null = null;
 function wispsOf(): Data3DTexture {
-  if (wisps === null) {
-    const random = createRandom(977);
-    const cells = Uint8Array.from({ length: WISPS ** 3 }, () => Math.floor(256 * random.next()));
-    wisps = new Data3DTexture(cells, WISPS, WISPS, WISPS);
-    wisps.format = RedFormat;
-    wisps.minFilter = LinearFilter;
-    wisps.magFilter = LinearFilter;
-    wisps.wrapS = RepeatWrapping;
-    wisps.wrapT = RepeatWrapping;
-    wisps.wrapR = RepeatWrapping;
-    wisps.unpackAlignment = 1;
-    wisps.needsUpdate = true;
-  }
+  const random = createRandom(977);
+  const cells = Uint8Array.from({ length: WISPS ** 3 }, () => Math.floor(256 * random.next()));
+  const wisps = new Data3DTexture(cells, WISPS, WISPS, WISPS);
+  wisps.format = RedFormat;
+  wisps.minFilter = LinearFilter;
+  wisps.magFilter = LinearFilter;
+  wisps.wrapS = RepeatWrapping;
+  wisps.wrapT = RepeatWrapping;
+  wisps.wrapR = RepeatWrapping;
+  wisps.unpackAlignment = 1;
+  wisps.needsUpdate = true;
   return wisps;
 }
 
@@ -547,7 +561,7 @@ export interface Streams {
 }
 
 export function createStreams(
-  { fall, lifted, shut, strands, footings, tonguing, axis, haste }: Falling,
+  { fall, lifted, shut, strands, footings, tonguing, axis, haste }: Omit<Falling, "ring">,
   star: Physics,
 ): Streams {
   const { radius, heat } = star;
@@ -588,26 +602,23 @@ export function createStreams(
   }
   const { hole, field } = footings[0];
   const ends = { value: new Vector4(1 / hole, 0, 1, FAINT) };
-  const share =
-    tonguing === null ? 0 : tonguedAt(tonguing.lag, Math.acos(Math.min(1, Math.abs(axis.y))));
-  let turned = 0;
-  const broken = () => {
-    if (tonguing === null) {
+  const share = tonguing === null ? 0 : tonguedAt(tonguing.lag, leanOf(axis));
+  const sized = tonguing === null ? null : sizedFor(tonguing, fall.spots);
+  const innermost = Math.asin(Math.sqrt(footings[0].bent));
+  landed.value.y = (1 - share) * kindled;
+  root.value.z = sized?.grown ?? 1;
+  root.value.w = DENTED * share;
+  const broken = (turned: number) => {
+    if (tonguing === null || sized === null) {
       return;
     }
-    const { grown, peak } = sizedFor(tonguing, fall.spots);
-    root.value.z = grown;
-    root.value.w = DENTED * share;
-    const edge = Math.asin(Math.sqrt(footings[0].bent));
     root.value.x = rootTurn(tonguing, turned);
-    for (let slot = 0; slot < TONGUE_ROOM; slot++) {
-      if (slot >= tonguing.count) {
-        break;
-      }
-      const { stray, weight, lands } = tongueAt(tonguing, slot, turned, edge);
-      tongues.value[slot].set(stray, share * peak * weight, lands, weight);
+    for (let slot = 0; slot < tonguing.count; slot++) {
+      const { stray, weight, lands } = tongueAt(tonguing, slot, turned, innermost);
+      tongues.value[slot].set(stray, share * sized.peak * weight, lands, weight);
     }
   };
+  broken(0);
   const held = (up: Vector3) => {
     const stance = poleOf(axis, up);
     const footing = leanedTo(footings, stance.lean);
@@ -616,11 +627,9 @@ export function createStreams(
     level.value.copy(up);
     foot.value.set(footing.bent, 1 / footing.wide, footing.ahead, 1 / footing.long);
     slope.value.set(Math.cos(footing.lean) ** 2, Math.sin(footing.lean) ** 2);
-    landed.value.y = (1 - share) * kindled;
     laps.value.set(1 / footing.core, 1 / footing.broad, footing.dense, footing.thin);
     ripple.value.y = (UNEVEN * Math.tan(middleAt(footing, footing.ahead))) / (2 * footing.wide);
     ends.value.z = (1 - share) / strengthAt(footing, 1, middleAt(footing, footing.ahead));
-    broken();
     return footing;
   };
   const footing = held(level.value.clone());
@@ -638,7 +647,7 @@ export function createStreams(
   ends.value.y = reach;
   const smoke = {
     measured: glowOf(heat).multiplyScalar(0.25 * DUST_KEPT[1]),
-    plain: new Color(PLAIN_DUST),
+    plain: new Color(DUST),
   };
   const eye = { value: new Vector3() };
   const flow = { value: 0 };
@@ -688,8 +697,7 @@ export function createStreams(
     turn(turns) {
       flow.value = (turns / haste) % WISPS;
       fallen.value = whole - flow.value;
-      turned = turns;
-      broken();
+      broken(turns);
     },
   };
 }

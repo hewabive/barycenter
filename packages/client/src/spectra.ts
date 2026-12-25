@@ -114,6 +114,7 @@ const METHANE_KEPT = METHANE.map(perKilogram);
 const WATER_KEPT = WATER.map(perKilogram);
 
 export const BOLTZMANN = 1.380649e-23;
+export const PLANCK = 6.62607015e-34;
 export const RADIATION = 5.670374e-8;
 export const LIGHT_SPEED = 299792458;
 const ERG = 1e7;

@@ -11,13 +11,14 @@ export interface Glows {
   value: DataTexture;
 }
 
+const heatAt = (cell: number): number =>
+  2 ** (GLOW_SPAN[0] + ((GLOW_SPAN[1] - GLOW_SPAN[0]) * cell) / (GLOW_CELLS - 1));
+
 let glowing: Float32Array | null = null;
 function glowsOf(): Float32Array {
-  const [low, high] = GLOW_SPAN;
   glowing ??= Float32Array.from(
     Array.from({ length: GLOW_CELLS }, (_, cell) => {
-      const heat = 2 ** (low + ((high - low) * cell) / (GLOW_CELLS - 1));
-      const told = glowOf(heat).toArray();
+      const told = glowOf(heatAt(cell)).toArray();
       return [...told.map((light) => (light > 0 ? Math.max(DARK, Math.log2(light)) : DARK)), 1];
     }).flat(),
   );
@@ -25,11 +26,10 @@ function glowsOf(): Float32Array {
 }
 
 function paintedOf(coolest: number, hottest: number): Float32Array {
-  const [low, high] = GLOW_SPAN;
   const steep = Math.min(PAINTED, Math.log(PALEST) / Math.log(Math.min(coolest / hottest, 0.99)));
   return Float32Array.from(
     Array.from({ length: GLOW_CELLS }, (_, cell) => {
-      const heat = 2 ** (low + ((high - low) * cell) / (GLOW_CELLS - 1));
+      const heat = heatAt(cell);
       const shade = new Color(flameTint(heat));
       const level = BRIGHTEST * Math.min(1, heat / hottest) ** steep;
       return [

@@ -7,6 +7,7 @@ import {
   cloaked,
   crossingRibbon,
   type Shroud,
+  stopsOf,
 } from "./belts.ts";
 import { BRIDGE_FRAGMENT, CROSSING_VERTEX } from "./shaders.ts";
 
@@ -19,8 +20,7 @@ export function bridgeDepth(rate: number, mass: number, disk: Disk): number {
     return 0;
   }
   const speed = FALLS_AT * Math.sqrt((GRAVITY * mass) / disk.inner);
-  const stopped = (disk.depth * Math.PI * (disk.outer ** 2 - disk.inner ** 2)) / disk.gas;
-  return (stopped * rate) / (speed * BELL * CROSSING_WIDE * disk.inner);
+  return (stopsOf(disk) * rate) / (speed * BELL * CROSSING_WIDE * disk.inner);
 }
 
 export interface Bridge {

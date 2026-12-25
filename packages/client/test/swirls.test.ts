@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GRAVITY, SUN_MASS, SUN_RADIUS, YEAR } from "@barycenter/nature";
+import { ringOf } from "../src/falls.ts";
 import { whirlOf } from "../src/passing.ts";
 import { flecksOf, pastOf, RING_ROOM, stirOf, swirlsOf, weaveOf } from "../src/swirls.ts";
 import { createAnnulus } from "../src/whirls.ts";
@@ -79,8 +80,8 @@ test("streaks fade where they turn faster than frames follow, and stay while tim
 
 test("the gas inside the dust ends where the dust begins", () => {
   const star = { mass: SUN_MASS, radius: 2 * SUN_RADIUS, heat: 4300 };
-  const annulus = createAnnulus(star, (1e-7 * SUN_MASS) / YEAR, 3, 9);
-  const { bounds, shape } = annulus?.mesh.material.uniforms ?? assert.fail("a disk of gas");
+  const ring = ringOf(star, (1e-7 * SUN_MASS) / YEAR, 3, 9) ?? assert.fail("a disk of gas");
+  const { bounds, shape } = createAnnulus(star, ring).mesh.material.uniforms;
   assert.equal(bounds.value.x, 9);
   assert.equal(bounds.value.w, 9);
   assert.ok(Math.abs(shape.value.y - 9) < 1e-9);

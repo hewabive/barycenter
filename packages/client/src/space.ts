@@ -79,7 +79,6 @@ import { shearOf } from "./clocked.ts";
 import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import type { Film } from "./dust.ts";
-import { dustAt, holeIn } from "./falls.ts";
 import { createHusk, stanceOf } from "./flows.ts";
 import { createGauge, FINEST, RESTED } from "./gauge.ts";
 import {
@@ -681,21 +680,14 @@ export function createSpace(
         jet.mesh.renderOrder = BELT_ORDER;
         haze.mesh.add(jet.mesh);
       }
-      const fall =
-        about === null && starborn(owner.body.physics) ? fallOf(owner.body, system.bodies) : null;
+      const falling = about === null ? (owner.falling ?? null) : null;
       const beam =
-        jet === null || fall === null ? null : beamOf(owner, fall.light, haze.shroud, haze.mesh);
-      const hole = about === null ? (holeIn(owner.body, fall) ?? 1) : null;
-      const annulus =
-        fall === null || hole === null
+        jet === null || falling === null
           ? null
-          : createAnnulus(
-              owner.body.physics,
-              fall.rate,
-              hole,
-              dustAt(owner.body),
-              owner.torn ?? null,
-            );
+          : beamOf(owner, falling.fall.light, haze.shroud, haze.mesh);
+      const ring = falling?.ring ?? null;
+      const annulus =
+        ring === null ? null : createAnnulus(owner.body.physics, ring, owner.torn ?? null);
       if (annulus !== null) {
         annulus.mesh.renderOrder = ANNULUS_ORDER;
         annulus.mesh.scale.setScalar(owner.girth);
@@ -1101,7 +1093,7 @@ export function createSpace(
         const { scale } = moteMaterial.uniforms;
         heaven = createHeaven(seed, lenses, holes.length, exposure, scale as { value: number });
         vault.add(...heaven);
-        measuring.push(...smoke.wholes);
+        measuring.push(...smoke.wholes());
         world.traverse((part) => {
           const { material } = part as Mesh;
           for (const one of [material].flat()) {
