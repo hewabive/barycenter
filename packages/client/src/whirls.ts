@@ -62,6 +62,8 @@ import {
 const SPOT_LIFT = 1.004;
 const WORTH = 1.1;
 const SPLASH_ROOM = 4;
+const BROOK_ENTERED = 0.1;
+const BROOK_SUNK = -0.8;
 const SIDES = 32;
 const AXES = ["x", "y", "z"] as const;
 
@@ -254,7 +256,7 @@ function splashOn(taker: Body, passing: Passing, core: number, glows: Glows) {
   };
 }
 
-function brookIn(giver: Body, taker: Body, passing: Passing, glows: Glows) {
+function brookIn(giver: Body, taker: Body, passing: Passing, glows: Glows, solid: boolean) {
   const { apart, level, tall, ledges, landing, stations, hits } = passing;
   const [give, take] = [giver.physics, taker.physics];
   const share = give.mass / take.mass;
@@ -292,7 +294,9 @@ function brookIn(giver: Body, taker: Body, passing: Passing, glows: Glows) {
         lamps: { value: lamps.map(({ x, z, wide }) => new Vector4(x, 0, z, wide / apart)) },
         warms: { value: lamps.map(({ heat }) => warmthOf(heat)) },
         wall: {
-          value: hits ? new Vector2() : new Vector2(rim.at / apart, rim.high / apart),
+          value: hits
+            ? new Vector3()
+            : new Vector3(rim.at / apart, rim.high / apart, solid ? BROOK_ENTERED : BROOK_SUNK),
         },
       },
     },
@@ -437,17 +441,23 @@ export function createWhirls(
     keepEye(splash, material.uniforms.eye.value);
   }
   const poured = (from: Passing) => {
-    const brook = brookIn(giver, taker, from, glows);
+    const brook = brookIn(giver, taker, from, glows, solid);
+  const shown = plainOf(passing);
+  const solid = shown === passing;
     const stream = add(
       brook.geometry,
-      new ShaderMaterial({ ...brook.material, ...layered, side: BackSide }),
+      new ShaderMaterial({
+        ...brook.material,
+        ...layered,
+        side: BackSide,
+        depthWrite: solid,
+      }),
     );
     keepEye(stream, brook.material.uniforms.eye.value);
     return { stream, clear: brook.clear };
   };
-  const shown = plainOf(passing);
   const plain = poured(shown);
-  const real = shown === passing ? plain : poured(passing);
+  const real = solid ? plain : poured(passing);
   real.stream.visible = real === plain;
   let brook = plain;
   const room = new Box3().setFromObject(mesh);

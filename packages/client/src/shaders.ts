@@ -4365,7 +4365,6 @@ ${SENT}
 
 const BROOK_STEPS = 64;
 const BROOK_GRAZED = 0.2;
-const BROOK_ENTERED = 0.1;
 const BROOK_MERGED = 0.5;
 const BROOK_BRIMMED = 0.03;
 const BROOK_LEAPT = 3;
@@ -4381,7 +4380,7 @@ uniform vec4 pulls;
 uniform vec4 ends;
 uniform vec4 lamps[3];
 uniform float warms[3];
-uniform vec2 wall;
+uniform vec3 wall;
 varying vec3 vAt;
 ${GLOWING}
 ${STARTED}
@@ -4474,7 +4473,10 @@ void main() {
   vec3 place = whole / took;
   if (wall.x > 0.0) {
     float off = length(place.xz - vec2(1.0, 0.0)) - wall.x;
-    cover *= smoothstep(0.0, ${real(BROOK_MERGED)} * wall.y, off - ${real(BROOK_ENTERED)} * wall.y);
+    cover *= smoothstep(0.0, ${real(BROOK_MERGED)} * wall.y, off - wall.z * wall.y);
+    if (cover < 0.001) {
+      discard;
+    }
   }
   vec3 lean = -normalize(thickAt(place, under).xyz + vec3(0.0, 1e-9, 0.0));
   vec4 told = toldAt(place);
