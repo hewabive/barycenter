@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { warmthOf } from "../src/heat.ts";
-import { sketchSystem } from "../src/index.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -30,6 +29,7 @@ import {
 } from "../src/spin.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
+import { laidAs, SWALLOWED_PAIR } from "./worlds.ts";
 
 const near = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
@@ -271,7 +271,9 @@ test("a planet in gas rounds by what it yields turning as its star holds it, not
 
 test("a braked planet is kneaded until its star is swallowed, and its system is read at any age after", () => {
   const heldAt = (age: number) => {
-    const { bodies } = sketchSystem(2794, { star: null, age: age * GIGAYEAR });
+    const { bodies } = laidAs(SWALLOWED_PAIR, age * GIGAYEAR);
+    const [{ swallowed }] = bodies;
+    assert.equal(swallowed.length, age > 1 / 3 ? 2 : 0, `${age}: ${swallowed.length} swallowed`);
     for (const { name, physics } of bodies) {
       assert.ok(
         Object.values(physics).every((value) => !Number.isNaN(value)),
@@ -285,8 +287,8 @@ test("a braked planet is kneaded until its star is swallowed, and its system is 
         : [],
     );
   };
-  const held = heldAt(0.11);
-  assert.ok(held.length > 0);
+  const held = heldAt(SWALLOWED_PAIR.age / GIGAYEAR);
+  assert.equal(held.length, 1);
   for (const { body, host } of held) {
     const pulls = body.physics.pulls ?? [];
     assert.ok(

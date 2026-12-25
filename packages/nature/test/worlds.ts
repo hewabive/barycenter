@@ -7,6 +7,7 @@ import {
   HOUR,
   SUN_MASS,
   starborn,
+  YEAR,
 } from "../src/physics.ts";
 import { recordFor } from "../src/system.ts";
 import { sketched } from "./systems.ts";
@@ -826,6 +827,116 @@ export const COLD_LUMPS: World = {
           bareAt(100, 5e-4, 0.3, 0),
           bareAt(160, 1e-4, 0.3, 0),
           bareAt(250, 5e-5, 0.3, 0),
+        ],
+      },
+    ],
+  },
+};
+
+const youngPair = (
+  label: string,
+  heavy: number,
+  light: number,
+  units: number,
+  stretch: number,
+  years: number,
+): World => ({
+  label,
+  age: years * YEAR,
+  layout: {
+    star: {
+      mass: heavy * SUN_MASS,
+      kin: [{ mass: light * SUN_MASS, orbit: units * ASTRONOMICAL_UNIT, stretch }],
+    },
+    zones: [{ planets: [] }, { planets: [] }, { planets: [] }],
+  },
+});
+
+export const FED_PAIR = youngPair("a pair of 1 and 0.6 Suns at 5 AU", 1, 0.6, 5, 0.2, 2e5);
+
+export const TIGHT_PAIR = youngPair(
+  "a pair of 0.8 and 0.5 Suns at 0.04 AU",
+  0.8,
+  0.5,
+  0.04,
+  0,
+  5e5,
+);
+
+export const SWALLOWED_PAIR: World = {
+  label: "a braked planet of a star of 0.6 Suns that one of 4 swallows as it swells",
+  age: 0.2 * GIGAYEAR,
+  layout: {
+    star: {
+      mass: 4 * SUN_MASS,
+      kin: [{ mass: 0.6 * SUN_MASS, orbit: ASTRONOMICAL_UNIT, stretch: 0 }],
+    },
+    zones: [{ planets: [] }, { planets: [bareAt(0.05, 1, 1e-3, 0.2)] }],
+  },
+};
+
+export const WET_TO_STRIKE: World = {
+  label: "five wet planets at 4 to 7.5 AU, where an impact may strike a moon from each",
+  age: 2 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          [4, 0.6, 0.004],
+          [4.6, 1, 0.006],
+          [5.2, 0.5, 0.01],
+          [6, 1, 0.008],
+          [7.5, 1, 0.004],
+        ].map(([units, earths, water]) => ({
+          orbit: units * ASTRONOMICAL_UNIT,
+          mass: earths * EARTH_MASS,
+          stretch: 0,
+          made: { gas: 0, water },
+        })),
+      },
+    ],
+  },
+};
+
+export const YOUNG_GIANT: World = {
+  label: "a giant of 300 Earths, still wide, the first of its three moons close to it",
+  age: 0.0025 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          giantAt(3, 300, [
+            [0.02, 0.0012],
+            [0.01, 0.003],
+            [0.02, 0.008],
+          ]),
+        ],
+      },
+    ],
+  },
+};
+
+export const YOUNG_STAR: World = {
+  label: "a star of 0.8 Suns, 600 thousand years old",
+  age: 6e5 * YEAR,
+  layout: { star: { mass: 0.8 * SUN_MASS }, zones: [{ planets: [] }] },
+};
+
+export const ROUND_EIGHT_SUNS: World = {
+  label: "a planet a star of 8 Suns holds in its youth, and a giant with two moons",
+  age: 0.02 * GIGAYEAR,
+  layout: {
+    star: { mass: 8 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          bareAt(0.25, 1, 0),
+          giantAt(8, 300, [
+            [0.02, 0.004],
+            [0.01, 0.008],
+          ]),
         ],
       },
     ],

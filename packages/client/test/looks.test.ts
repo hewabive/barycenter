@@ -19,11 +19,11 @@ import {
   seenGlow,
   solarSketch,
   solarSurvey,
-  surveySystem,
   WEIGHTS,
 } from "@barycenter/nature";
 import { Color } from "three";
 import { examplesOf } from "../../nature/test/examples.ts";
+import { GATHERED, laidAs } from "../../nature/test/worlds.ts";
 import {
   airlessOf,
   type Brim,
@@ -105,7 +105,7 @@ test("a star is drawn by what its life has made of it", () => {
 });
 
 test("a ring breaks into narrower and fainter bands as it thins", () => {
-  const ringed = surveySystem(3, { star: null }).bodies.find(
+  const ringed = laidAs(GATHERED).bodies.find(
     (body) => body.parent !== null && body.physics.disks.some((disk) => disk.lasts > 0),
   );
   assert.ok(ringed !== undefined);

@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flawsOf, GIGAYEAR, missesOf, SOLVERS, type Solver, sketchSystem } from "../src/index.ts";
+import {
+  describedOf,
+  flawsOf,
+  GIGAYEAR,
+  missesOf,
+  SOLVERS,
+  type Solver,
+  sketchSystem,
+} from "../src/index.ts";
 import { rockHeatAt, solidOf } from "../src/interior.ts";
 import { heldBy, mantleOf } from "../src/oxygen.ts";
 import { climateOf, fledApart, meltingAt, stocked } from "../src/physics.ts";
 import { putKey, recallOf, sealKey, sharedMoments, startKey } from "../src/recall.ts";
 import { fixedPoint, missedAt, secantPoint } from "../src/solve.ts";
 import { sketched } from "./systems.ts";
+import { planOf, WET_TO_STRIKE } from "./worlds.ts";
 
 const BAR = 1e5;
 
@@ -28,13 +37,20 @@ test("the parts of every solid body agree with each other at every age", () => {
 });
 
 test("a planet gives the moon an impact strikes from it no more water than it holds, so none keeps more water in its air than in itself", () => {
-  for (const seed of [78, 180, 184, 187, 195]) {
-    const system = sketched(seed, { star: null });
+  let icy = 0;
+  let rocky = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const system = sketchSystem(seed, planOf(WET_TO_STRIKE));
+    for (const { lot } of describedOf(system)?.zones[0].planets ?? []) {
+      icy += lot?.moon?.icy === true ? 1 : 0;
+      rocky += lot?.moon?.icy === false ? 1 : 0;
+    }
     const found = flawsOf(system)
       .filter(({ flaw }) => flaw === "more water in the air than in the body")
       .map(({ body }) => `seed ${seed}, ${system.bodies[body].name}`);
     assert.deepEqual(found, []);
   }
+  assert.ok(icy > 10 && rocky > 5, `${icy} moons of ice and ${rocky} of rock are struck`);
 });
 
 test("the record of solvers that did not converge changes no answer, and a stored result counts again", () => {

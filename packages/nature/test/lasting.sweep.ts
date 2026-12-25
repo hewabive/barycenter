@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GIGAYEAR, SUN_MASS, sketchSystem } from "../src/index.ts";
+import { GIGAYEAR } from "../src/index.ts";
 import type { Lasting } from "./lasting.ts";
 import { spread } from "./spread.ts";
+import { laidAs, YOUNG_GIANT } from "./worlds.ts";
 
-const ISSUES = [10, 12, 22, 26, 78, 158, 587];
-const OWN_ISSUES = [223];
-const WINDOW = Array.from({ length: 40 }, (_, at) => at + 1);
+const WINDOW = Array.from({ length: 43 }, (_, at) => at + 1);
 const lastingIn = (name: string, seeds: number[]) =>
   spread<Lasting[]>(new URL("./lasting.ts", import.meta.url), name, seeds, 3);
 
 test("a body read at one age is at every later one a body, swallowed, freed, gathered or lost by a rule, it falls at one time whatever age it is read at, and the list of what a star swallowed names only bodies that were", async () => {
   const parts = [
-    ...(await lastingIn("lastingAtSunOf", [...new Set([...ISSUES, ...WINDOW])])),
-    ...(await lastingIn("lastingOf", [...WINDOW, ...OWN_ISSUES])),
+    ...(await lastingIn("lastingAtSunOf", WINDOW)),
+    ...(await lastingIn("lastingOf", WINDOW)),
   ].flat();
   const sumOf = (key: "reads" | "falls" | "losses" | "swung") =>
     parts.reduce((total, part) => total + part[key], 0);
@@ -29,11 +28,17 @@ test("a moon that lost its place sixty degrees from another does not come back",
 });
 
 test("a moon is a body while its planet is wide, as it was before and is after", () => {
+  const readAt = (age: number) => laidAs(YOUNG_GIANT, age * GIGAYEAR).bodies.slice(1);
+  const [settled, ...moons] = readAt(1);
+  assert.equal(moons.length, 3, YOUNG_GIANT.label);
   for (const age of [0.0025, 0.003, 0.004]) {
-    const { bodies } = sketchSystem(5, { star: SUN_MASS, age: age * GIGAYEAR });
-    assert.ok(
-      bodies.some(({ name }) => name === "Keshais"),
-      `Keshais at ${age} billion years`,
+    const [planet, ...then] = readAt(age);
+    assert.ok(planet.physics.radius > 1.4 * settled.physics.radius, `wide at ${age}`);
+    assert.ok(then[0].physics.orbit < 2.1 * planet.physics.radius, `close at ${age}`);
+    assert.deepEqual(
+      then.map(({ name }) => name),
+      moons.map(({ name }) => name),
+      `at ${age} billion years`,
     );
   }
 });

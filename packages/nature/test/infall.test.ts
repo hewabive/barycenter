@@ -32,6 +32,7 @@ import {
   tornFallingOf,
 } from "./picks.ts";
 import { girthRoomOf } from "./systems.ts";
+import { planOf, ROUND_EIGHT_SUNS } from "./worlds.ts";
 
 const sun = trackOf(SUN_MASS);
 const widest = lifeOf(SUN_MASS, starLife(SUN_MASS)).swell;
@@ -410,22 +411,19 @@ test("a mark is found round a star that burns hydrogen from its birth", () => {
 test("the planets of a star that burns hydrogen from its birth are held at one time, and their moons are laid", () => {
   const star = 8 * SUN_MASS;
   assert.equal(trackOf(star).dawn, 0);
-  let held = 0;
-  let moons = 0;
-  for (const seed of [3, 5, 9]) {
-    const [young, old] = [0.3, 0.6].map((share) =>
-      tracedSystem(seed, { star, age: share * starLife(star) }),
+  const [young, old] = [0.3, 0.6].map((share) =>
+    tracedSystem(1, planOf(ROUND_EIGHT_SUNS, share * starLife(star))),
+  );
+  const [{ physics: sun }, held, giant] = young.bodies;
+  assert.ok(Math.abs(sun.mass / star - 1) < 0.01, `${sun.mass / SUN_MASS} Suns`);
+  assert.equal(young.bodies.filter(({ parent }) => parent === giant.id).length, 2, "its moons");
+  for (const { name } of young.bodies) {
+    const [since, again] = [young, old].map(
+      (system) => recordFor(system, name)?.legs.find(({ what }) => what === "held")?.from,
     );
-    for (const { name, parent } of young.bodies) {
-      const [since, again] = [young, old].map(
-        (system) => recordFor(system, name)?.legs.find(({ what }) => what === "held")?.from,
-      );
-      assert.equal(again, since, `seed ${seed}, ${name}`);
-      held += since === undefined ? 0 : 1;
-      moons += parent !== null && young.bodies[parent].parent === 0 ? 1 : 0;
-    }
+    assert.equal(again, since, name);
+    assert.ok(name !== held.name || (since ?? sun.age) < sun.age, `${name} is not held yet`);
   }
-  assert.ok(held > 0 && moons > 0, `${held} held, ${moons} moons`);
 });
 
 test("a moon its planet's oval orbit leaves less room for rests within it and is not freed", async (t) => {

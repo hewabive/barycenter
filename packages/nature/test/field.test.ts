@@ -39,6 +39,7 @@ import { sketchSystem } from "../src/system.ts";
 import type { Body, Physics } from "../src/types.ts";
 import { starsAlone } from "./pairs.ts";
 import { sketched } from "./systems.ts";
+import { FED_PAIR, laidAs, TIGHT_PAIR } from "./worlds.ts";
 
 const GAUSS = 1e-4;
 const AGE = 4.567 * GIGAYEAR;
@@ -417,13 +418,13 @@ test("the middle young star over a Sun with a disk turns in over 2.5 days, as Ve
 });
 
 test("both stars of a pair take gas from the disk around them, the lighter more", () => {
-  const pair = sketchSystem(447178, { star: null, age: 2e-4 * GIGAYEAR }).bodies;
+  const pair = laidAs(FED_PAIR).bodies;
   const [heavy, light] = pair.filter((body) => starborn(body.physics));
   const [one, two] = [fallOf(heavy, pair), fallOf(light, pair)];
   assert.ok(one !== null && two !== null);
   const ratio = light.physics.mass / heavy.physics.mass;
   assert.ok(near(two.rate / one.rate, 1 / (0.1 + 0.9 * ratio), 1e-9), `${two.rate / one.rate}`);
-  const tight = sketchSystem(30, { star: null, age: 5e-4 * GIGAYEAR }).bodies;
+  const tight = laidAs(TIGHT_PAIR).bodies;
   const stars = tight.filter((body) => starborn(body.physics));
   assert.equal(stars.length, 2);
   for (const star of stars) {

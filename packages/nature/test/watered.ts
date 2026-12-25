@@ -28,7 +28,8 @@ export const showsWaterUnderVapor = (said: string, physics: Physics) => {
   assert.ok(rest < 1e4 || air >= 1000 || bands.warm < 273.2, said);
 };
 
-export function holdWater(seeds: number[]): void {
+export function holdWater(seeds: number[]): number {
+  let under = 0;
   for (const seed of seeds) {
     const system = sketched(seed, { star: null });
     for (const { name, parent, physics } of system.bodies) {
@@ -45,6 +46,8 @@ export function holdWater(seeds: number[]): void {
         continue;
       }
       showsWaterUnderVapor(said, physics);
+      under += 1;
     }
   }
+  return under;
 }

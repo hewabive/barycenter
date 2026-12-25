@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRandom, fieldOf, GIGAYEAR, surveySystem } from "@barycenter/nature";
+import { planOf, YOUNG_STAR } from "../../nature/test/worlds.ts";
 import type { Flame } from "../src/looks.ts";
 import { MEMBER_ROOM, PLAGE_REACH, REGION_ROOM } from "../src/shaders.ts";
 import { createActivity, createRoll, darkPoleOf, moodOf, sift, tangentsOf } from "../src/spots.ts";
@@ -267,17 +268,13 @@ test("an eye close to a star like the Sun keeps few of its regions, and a far on
 });
 
 test("a young star with a strong field is dark where the field stands on it, and a settled one is not", () => {
-  const [young] = surveySystem(10, {
-    star: null,
-    age: 0.0006 * GIGAYEAR,
-    layout: "process",
-  }).bodies;
+  const [young] = surveySystem(1, planOf(YOUNG_STAR)).bodies;
   const dark = darkPoleOf(young);
   assert.ok(dark !== null);
   const share = (1 - Math.cos(dark.w)) / 2;
   assert.ok(share >= 0.02 && share <= 0.1, `${share} of the star at each pole`);
   assert.ok(Math.abs(Math.acos(dark.y) - (fieldOf(young.physics, null)?.tilt ?? 0)) < 1e-6);
-  const [settled] = surveySystem(6, { star: null }).bodies;
+  const [settled] = surveySystem(1, planOf(YOUNG_STAR, 4 * GIGAYEAR)).bodies;
   assert.equal(darkPoleOf(settled), null);
   const activity = createActivity(3, dwarf, true);
   activity.turn(700);

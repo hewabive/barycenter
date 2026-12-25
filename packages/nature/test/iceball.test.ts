@@ -625,14 +625,17 @@ test("given seas on near orbits freeze over at one moment, read soon after it an
   }
 });
 
-const WATERED_SEEDS = [
-  20, 30, 37, 38, 43, 567, 570, 583, 589, 592, 593, 599, 602, 606, 620, 637, 638, 641, 650, 654,
-  672, 680, 681, 684, 688, 708, 710, 712, 719, 730, 734, 735, 737, 739, 740, 742, 743, 744, 745,
-  746, 747, 748, 749, 750,
-];
+const WATERED_SEEDS = Array.from({ length: 45 }, (_, at) => at + 1);
 
 test("the water of a body is in its rock, or ice, sea or vapor", async () => {
-  await spread(new URL("./watered.ts", import.meta.url), "holdWater", WATERED_SEEDS, 3);
+  const shown = await spread<number>(
+    new URL("./watered.ts", import.meta.url),
+    "holdWater",
+    WATERED_SEEDS,
+    3,
+  );
+  const under = shown.reduce((sum, part) => sum + part, 0);
+  assert.ok(under > 100, `${under} bodies hold their water under its vapor`);
 });
 
 test("over a hundred bodies that hold their water under its vapor show it as ice, sea or flood", async (t) => {

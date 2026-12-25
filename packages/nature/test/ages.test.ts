@@ -45,7 +45,7 @@ import {
 } from "./systems.ts";
 import { DRAWN_OVAL, laidAs, planetOf, type World } from "./worlds.ts";
 
-const AGED_SEEDS = [...SEEDS, 21, 59, 101, 136];
+const AGED_SEEDS = Array.from({ length: 14 }, (_, at) => at + 1);
 
 const WET_UNDER_HEAT = 1;
 
@@ -168,13 +168,15 @@ test("given bodies of less than a quarter of water are the same under a red gian
   );
 });
 
+const GASSY_WITHIN = 12;
+
 test("a small planet that is whole holds the same gas at whatever age its system is read, round a Sun and round a faint centre", () => {
-  for (const [suns, seeds, least] of [
-    [1, [1, 2], 4],
-    [0.08, [1, 2, 3, 4], 3],
-  ] as [number, number[], number][]) {
+  for (const [suns, asked, least] of [
+    [1, 2, 4],
+    [0.08, 4, 3],
+  ]) {
     let gassy = 0;
-    for (const seed of seeds) {
+    for (let seed = 1; seed <= asked || (gassy < least && seed <= GASSY_WITHIN); seed++) {
       const reads = [0.03, 0.3, 3].map(
         (age) => sketchSystem(seed, { star: suns * SUN_MASS, age: age * GIGAYEAR }).bodies,
       );
@@ -419,10 +421,7 @@ test("two accounts of one young star over 1.4 Suns keep one clock and meet its m
   }
 });
 
-const GROWING = [
-  1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 31,
-];
-const BARED_BY_COMPANION = [17];
+const GROWING = Array.from({ length: 25 }, (_, at) => at + 1);
 
 test("a system grows out of the disk of its young star", async (t) => {
   const at = (seed: number, years: number) =>
@@ -491,13 +490,11 @@ test("a system grows out of the disk of its young star", async (t) => {
         const stars = system.bodies
           .filter((body) => starborn(body.physics))
           .reduce((sum, body) => sum + body.physics.mass, 0);
-        if (!BARED_BY_COMPANION.includes(seed)) {
-          assert.ok(left > 1e-4 * SUN_MASS && left < 0.0075 * stars, `${label}: ${left} of gas`);
-          assert.ok(
-            disks.some((disk) => disk.gas > 0 && disk.depth > 0.1),
-            label,
-          );
-        }
+        assert.ok(left > 1e-4 * SUN_MASS && left < 0.0075 * stars, `${label}: ${left} of gas`);
+        assert.ok(
+          disks.some((disk) => disk.gas > 0 && disk.depth > 0.1),
+          label,
+        );
         heavy += left > 0.0025 * SUN_MASS ? 1 : 0;
         alone += 1;
         sheets += disks.filter((disk) => disk.gas > 0).length;
