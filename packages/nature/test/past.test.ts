@@ -29,8 +29,33 @@ import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
 import { GASES, type Impacts, type Physics, type Pull, type Surface } from "../src/types.ts";
-import { eventFloor, nodesTo } from "../src/water.ts";
+import { eventFloor } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
+import {
+  AT_STEPS,
+  CUT_AFTER,
+  DIMMING,
+  dimmingShare,
+  HELD_BY_TIDES,
+  HELD_LIGHTS,
+  HELD_LIGHTS_DRAWN,
+  HELD_MAKE,
+  HELD_WORLD,
+  inThree,
+  ONE_PAST,
+  PARTS,
+  type Parting,
+  partedAt,
+  type ReadAtSteps,
+  type ReadTwice,
+  SEAS,
+  type SeaWorld,
+  SHALLOW_SEAS,
+  stepAt,
+  toldOf,
+  WALKED,
+  type WalkedWorld,
+} from "./pasts.ts";
 import { PICKS } from "./picks.ts";
 import { madeAnew, partsOf, sketched } from "./systems.ts";
 import { GATHERED, laidAs, type Torn, tornMoons } from "./worlds.ts";
@@ -217,124 +242,27 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
   assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);
 });
 
-const ONE_PAST_SEEDS = 29;
-const ONE_PAST = 1e-9;
-const CUT_AFTER = 0.37;
-const CUT_APART = 1.001;
-const PICKED_AT = [1 / 3, 2 / 3];
+const ONE_PAST_SEEDS = Array.from({ length: 29 }, (_, at) => at + 1);
 const LATE_PARTED = 3;
 
-const apartOf = (one: unknown, other: unknown): number => {
-  if (typeof one === "number" && typeof other === "number") {
-    const most = Math.max(Math.abs(one), Math.abs(other));
-    return one === other || most === 0 ? 0 : Math.abs(one - other) / most;
-  }
-  if (typeof one !== "object" || typeof other !== "object" || one === null || other === null) {
-    return one === other ? 0 : Number.POSITIVE_INFINITY;
-  }
-  if (
-    Array.isArray(one) !== Array.isArray(other) ||
-    (Array.isArray(one) && Array.isArray(other) && one.length !== other.length)
-  ) {
-    return Number.POSITIVE_INFINITY;
-  }
-  const keys = new Set([...Object.keys(one), ...Object.keys(other)]);
-  return Math.max(
-    0,
-    ...[...keys].map((key) =>
-      apartOf((one as Record<string, unknown>)[key], (other as Record<string, unknown>)[key]),
-    ),
-  );
-};
-
-const readsBesideCuts = (system: Sketched): number[] => {
-  const { age } = system.bodies[0].physics;
-  const grid = new Set(nodesTo(age, 1));
-  const cuts = system.bodies
-    .flatMap(({ physics }) => {
-      const past = physics.vent?.past ?? [];
-      return past
-        .slice(0, -2)
-        .map(({ since }, at) => ({ since, next: past[at + 1].since }))
-        .filter(({ since, next }) => !grid.has(since) && next > CUT_APART * since);
-    })
-    .sort((one, other) => one.since - other.since);
-  return cuts.length === 0
-    ? []
-    : PICKED_AT.map((share) => cuts[Math.floor(share * cuts.length)]).map(
-        ({ since, next }) => since + CUT_AFTER * (next - since),
-      );
-};
-
-const stagesOf = ({ before = [], vent }: Physics): Surface[][] => [
-  ...before.map(({ past }) => past),
-  vent?.past ?? [],
-];
-
-const toldOf = (physics: Physics): Surface[] => stagesOf(physics).flat();
-
-const sameAs = (early: Physics, later: Physics) =>
-  early.mass === later.mass && early.ice === later.ice;
-
-const partedAt = (early: Physics, later: Physics): number[] => {
-  const again = stagesOf(later);
-  return stagesOf(early).flatMap((past, stage, { length }) => {
-    const waiting = stage === length - 1;
-    const told = waiting ? past.slice(0, -1) : past;
-    const read = waiting ? (past.at(-1)?.since ?? 0) : Number.POSITIVE_INFINITY;
-    const parted = told.filter((surface) => {
-      const same = again[stage]?.find(({ since }) => since === surface.since);
-      return same === undefined || !(apartOf(surface, same) <= ONE_PAST);
-    });
-    const missing = (again[stage] ?? []).filter(
-      ({ since }) => since < read && !past.some((surface) => surface.since === since),
-    );
-    return [...parted, ...missing].map(({ since }) => since / GIGAYEAR);
-  });
-};
-
-const stepAt = (time: number): number[] => {
-  const nodes = nodesTo(10 * GIGAYEAR, 1);
-  const next = nodes.findIndex((node) => node > time);
-  return [nodes[next - 1] / GIGAYEAR, nodes[next] / GIGAYEAR];
+let readTwice: Promise<ReadTwice[]> | null = null;
+const readTwiceBy = () => {
+  readTwice ??= inThree<ReadTwice>("readTwiceOf", ONE_PAST_SEEDS);
+  return readTwice;
 };
 
 test("a body read at three ages keeps one past up to the step that holds the younger age, and nearly every body in that step too", async (t) => {
   let held = 0;
   const late = new Set<string>();
-  for (let seed = 1; seed <= ONE_PAST_SEEDS; seed++) {
+  for (const { asked: seed, twice } of await readTwiceBy()) {
     await t.test(`seed ${seed}`, () => {
-      const own = sketched(seed, { star: null });
-      const reads = readsBesideCuts(own).map((age) => sketchSystem(seed, { star: null, age }));
-      const all = [own, ...reads].sort(
-        (one, other) => one.bodies[0].physics.age - other.bodies[0].physics.age,
-      );
-      all.forEach((early, at) => {
-        const [from] = stepAt(early.bodies[0].physics.age);
-        for (const later of all.slice(at + 1)) {
-          for (const body of early.bodies) {
-            const again = later.bodies.find(({ name }) => name === body.name);
-            if (
-              toldOf(body.physics).length < 2 ||
-              again === undefined ||
-              !(sameAs(body.physics, again.physics) || madeAnew(body.physics, again.physics))
-            ) {
-              continue;
-            }
-            const parted = partedAt(body.physics, again.physics);
-            const label = `seed ${seed}, ${body.name} read at ${body.physics.age / GIGAYEAR} and ${again.physics.age / GIGAYEAR}`;
-            assert.deepEqual(
-              parted.filter((since) => since <= from),
-              [],
-              label,
-            );
-            if (parted.length > 0) {
-              late.add(`seed ${seed}, ${body.name}`);
-            }
-            held += 1;
-          }
+      for (const { label, name, before, parted } of twice) {
+        assert.deepEqual(before, [], label);
+        if (parted) {
+          late.add(`seed ${seed}, ${name}`);
         }
-      });
+        held += 1;
+      }
     });
   }
   assert.ok(held > 150, `${held} pasts read twice`);
@@ -381,19 +309,17 @@ test("a planet that waits for its last blow has the past it is later told to hav
   assert.ok((last.bands?.open ?? 0) > 0 && last.vent.past[0].heat > 1300);
 });
 
-test("a made body's past ends at its age, begins a step at its last blow and tells each later blow in the step that holds it", () => {
+test("a made body's past ends at its age, begins a step at its last blow and tells each later blow in the step that holds it", async () => {
   let [ends, blows] = [0, 0];
-  for (let seed = 1; seed <= ONE_PAST_SEEDS; seed++) {
-    for (const { name, physics } of sketched(seed, { star: null }).bodies) {
-      const past = physics.vent?.past ?? [];
+  for (const { asked: seed, own } of await readTwiceBy()) {
+    for (const { name, age, since: struck, past } of own) {
       if (past.length < 2) {
         continue;
       }
       const label = `seed ${seed}, ${name}`;
       const sinces = past.map(({ since }) => since);
-      assert.equal(sinces.at(-1), physics.age, label);
-      const struck = physics.impacts?.since ?? Number.POSITIVE_INFINITY;
-      if (struck >= sinces[0] && struck < physics.age) {
+      assert.equal(sinces.at(-1), age, label);
+      if (struck >= sinces[0] && struck < age) {
         assert.ok(sinces.includes(struck), `${label}: last blow at ${struck / GIGAYEAR}`);
         ends += 1;
       }
@@ -480,51 +406,20 @@ test("a given sea read in the step in which it freezes over is the same whatever
   }
 });
 
-const HELD_BY_TIDES = {
-  suns: 0.246,
-  earths: 0.113,
-  water: 0.107,
-  tied: true,
-  age: 0.3 * GIGAYEAR,
-};
-const DIMMED_LONG = { suns: 0.6, orbit: 0.28, water: 0.2, carbon: 1, age: 2.5 * GIGAYEAR };
-const DRY_NEAR = { suns: 0.4, orbit: 0.16, earths: 0.9, water: 0.003, age: GIGAYEAR };
-const dimmedTo = (share: number) => ({ from: GIGAYEAR, to: 2 * GIGAYEAR, share });
-const READ_AT_STEPS: [string, Probe][] = [
-  ["held by its star at 0.14 astronomical units", { ...HELD_BY_TIDES, orbit: 0.14 }],
-  ["held by its star at 0.145 astronomical units", { ...HELD_BY_TIDES, orbit: 0.145 }],
-  ["of 0.1 Earths, dimmed to 0.5", { ...DIMMED_LONG, earths: 0.1, dimmed: dimmedTo(0.5) }],
-  ["of 0.1 Earths, dimmed to 0.7", { ...DIMMED_LONG, earths: 0.1, dimmed: dimmedTo(0.7) }],
-  ["of 0.3 Earths, dimmed to 0.5", { ...DIMMED_LONG, earths: 0.3, dimmed: dimmedTo(0.5) }],
-  ["of 0.9 Earths with little water", DRY_NEAR],
-];
-
 test("a given world read at the very moment any step of its past ends has that past up to there", async (t) => {
-  for (const [said, world] of READ_AT_STEPS) {
-    for (const detail of [1, 2]) {
-      const label = `a world ${said}, at detail ${detail}`;
-      await t.test(label, () => {
-        const past = probeOf({ ...world, detail }).vent?.past ?? [];
-        assert.ok(past.length > 40, `${past.length} steps`);
-        for (const [at, { since: age }] of past.entries()) {
-          if (at === 0 || at === past.length - 1) {
-            continue;
-          }
-          const own = probeOf({ ...world, detail, age }).vent?.past ?? [];
-          const read = `${label}, read at ${age / GIGAYEAR}`;
-          assert.deepEqual(
-            own.map(({ since }) => since),
-            past.slice(0, at + 1).map(({ since }) => since),
-            read,
-          );
-          for (const [step, surface] of own.slice(0, -1).entries()) {
-            const apart = apartOf(surface, past[step]);
-            const ends = `${read}, the step that ends at ${surface.since / GIGAYEAR}`;
-            assert.ok(apart <= ONE_PAST, `${ends} is ${apart} apart`);
-          }
+  const worlds = await inThree<ReadAtSteps>("readAtStepsOf", [...AT_STEPS.keys()]);
+  for (const { label, steps, reads } of worlds) {
+    await t.test(label, () => {
+      assert.ok(steps > 40, `${steps} steps`);
+      assert.equal(reads.length, steps - 2);
+      for (const { read, own, told, apart } of reads) {
+        assert.deepEqual(own, told, read);
+        for (const [step, by] of apart.entries()) {
+          const ends = `${read}, the step that ends at ${own[step] / GIGAYEAR}`;
+          assert.ok(by <= ONE_PAST, `${ends} is ${by} apart`);
         }
-      });
-    }
+      }
+    });
   }
 });
 
@@ -1393,31 +1288,12 @@ const POOR_MOST = 0.1;
 const atRestWithLimestone = (heat: number) =>
   pooledOver(1, 1, heat, 1, { weight: 0, lean: 0 }).kept;
 
-function carbonInSeas(read: () => Physics) {
-  const seas = new Map<number, { own: number; reached: number }>();
-  const audit = ({ time, under, surface }: Hoard) => {
-    const { own, reached } = seas.get(time) ?? { own: 0, reached: 0 };
-    seas.set(time, { own: Math.max(under, own), reached: Math.max(surface, reached) });
-  };
-  audits.push(audit);
-  try {
-    return { physics: read(), seas };
-  } finally {
-    audits.splice(audits.indexOf(audit), 1);
-  }
-}
-
 const fewPoor = (label: string, poor: number, whole: number) =>
   assert.ok(poor <= POOR_MOST * whole, `${label}: ${poor} of ${whole} poor`);
 
-function oneSeaRead(label: string, robbed: string[], read: () => Physics) {
-  const {
-    physics: { mass, radius, vent },
-    seas,
-  } = carbonInSeas(read);
+function oneSeaRead(label: string, robbed: string[], { mass, radius, past, seas }: SeaWorld) {
   const met = { frozen: 0, liquid: 0, closing: 0, airless: 0, rich: 0, poor: 0 };
   const face = 4 * Math.PI * radius ** 2;
-  const past = vent?.past ?? [];
   let scarce = 0;
   let began = { met: false, own: false };
   for (const [at, step] of past.entries()) {
@@ -1469,29 +1345,16 @@ function oneSeaRead(label: string, robbed: string[], read: () => Physics) {
   return { ...met, scarce, span: past[past.length - 1].since };
 }
 
-const POOR_SEA =
-  "poor in carbon, a sea under ice swings from step to step between none and what limestone leaves it: rock takes none at 30 million years from the first of these with seven times that, and none at 40 from the second with five: issue #696, weathering.md";
-const SHALLOW_SEAS = [
-  { water: 3e-4, light: 0.45, carbon: 1, todo: POOR_SEA },
-  { water: 3e-4, light: 0.46, carbon: 1, todo: POOR_SEA },
-  { water: 3.3e-4, light: 0.45, carbon: 1, todo: POOR_SEA },
-  { water: 3e-4, light: 0.46, carbon: 2, todo: false },
-  { water: 3.3e-4, light: 0.45, carbon: 2, todo: false },
-];
-const HELD_WORLD = { suns: 0.338, earths: 0.0577, kept: 0.0322, tied: true, age: 2.5 * GIGAYEAR };
-const HELD_MAKE = { iron: 0.324, carbon: 0.857, nitrogen: 1.07, redox: 0.241, vent: 40.1 };
-const HELD_LIGHTS = [0.35, 0.36, 0.37];
-const HELD_LIGHTS_DRAWN = [0.39, 0.4, 0.41];
-
 test("plates, the crust that binds water and the carbon read one state of the sea at every step of the past, liquid at the rock or frozen to its floor, but that no plates begin in the one step of a melt that freezes through, and only where air, ground and sea are poor in carbon, or the sea comes in that step, does the rock take none, but for the step in which they become so", async (t) => {
   const taken: string[] = [];
-  for (const { water, light, carbon, todo } of SHALLOW_SEAS) {
+  const worlds = await inThree<SeaWorld>("seaWorldOf", [...SEAS.keys()]);
+  const [shallows, helds, drawns] = [SHALLOW_SEAS, HELD_LIGHTS, HELD_LIGHTS_DRAWN].map(
+    ({ length }) => worlds.splice(0, length),
+  );
+  for (const [at, { water, light, carbon, todo }] of SHALLOW_SEAS.entries()) {
     const label = `${water} of water with ${carbon} of the usual carbon under ${light} of the Earth's light`;
     await t.test(label, { todo }, () => {
-      const shallow = { suns: 1, age: 4.5 * GIGAYEAR, earths: 0.3, water, light, carbon };
-      const { frozen, liquid, closing, scarce, span } = oneSeaRead(label, taken, () =>
-        probeOf(shallow),
-      );
+      const { frozen, liquid, closing, scarce, span } = oneSeaRead(label, taken, shallows[at]);
       const met = `${frozen} ${liquid} ${closing}`;
       assert.ok(frozen > 0 && liquid > 0 && (closing > 0 || carbon > 1), met);
       fewPoor(label, scarce, span);
@@ -1502,21 +1365,21 @@ test("plates, the crust that binds water and the carbon read one state of the se
   await t.test(own, { todo: "#676" }, () => {
     assert.deepEqual(taken, []);
   });
-  for (const light of HELD_LIGHTS) {
+  for (const [at, light] of HELD_LIGHTS.entries()) {
     const label = `a held world under ${light} of the Earth's light`;
     await t.test(label, () => {
       const robbed: string[] = [];
-      const met = oneSeaRead(label, robbed, () => probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
+      const met = oneSeaRead(label, robbed, helds[at]);
       assert.ok(met.liquid > 0 && met.airless > 10, JSON.stringify(met));
       fewPoor(label, met.scarce, met.span);
       assert.deepEqual(robbed, []);
     });
   }
-  for (const light of HELD_LIGHTS_DRAWN) {
+  for (const [at, light] of HELD_LIGHTS_DRAWN.entries()) {
     const label = `a held world under ${light} of the Earth's light, whose sea lies open until its land has drawn the carbon`;
     await t.test(label, () => {
       const robbed: string[] = [];
-      const met = oneSeaRead(label, robbed, () => probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
+      const met = oneSeaRead(label, robbed, drawns[at]);
       assert.ok(met.liquid > 0 && met.airless > 10 && met.poor > 0, JSON.stringify(met));
       fewPoor(label, met.scarce, met.span);
       assert.deepEqual(robbed, []);
@@ -1741,30 +1604,11 @@ test("a given held world at the edge of freezing over does not turn between froz
   }
 });
 
-const DIMMING = { from: GIGAYEAR, turn: 2 * GIGAYEAR, to: 3 * GIGAYEAR };
-const READ_AFTER_ENDS = [0, 1, 1e3, 1e5];
-const SOON_AFTER_ENDS = 1;
-const MELT_WITHIN = 2;
-const MELT_BEGUN = 0.01;
-const STEAM_ALOFT = 1e5;
-const RAINED_OUT = 0.5;
-const FLOW_WITHIN = 2;
-
-const dimmingShare = (time: number) =>
-  time < DIMMING.turn
-    ? 1 - (0.25 * (time - DIMMING.from)) / (DIMMING.turn - DIMMING.from)
-    : 0.75 + (1.65 * (time - DIMMING.turn)) / (DIMMING.to - DIMMING.turn);
-
 const OXYGEN_WITHIN = 1.2;
 const OXYGEN_INDEX = GASES.indexOf("oxygen");
 
 const oxygenAloft = ({ air, gases }: { air: number; gases?: number[] }) =>
   (gases?.[OXYGEN_INDEX] ?? 0) * air;
-
-const STEAM_INDEX = GASES.indexOf("water");
-
-const steamAloft = ({ air, gases }: { air: number; gases?: number[] }) =>
-  (gases?.[STEAM_INDEX] ?? 0) * air;
 
 test("a read a year after a node of a sea under oxygen has the oxygen aloft of its node", () => {
   const wrong: string[] = [];
@@ -1795,81 +1639,25 @@ test("a read a year after a node of a sea under oxygen has the oxygen aloft of i
   assert.deepEqual(wrong, []);
 });
 
-interface Parting {
-  by: number;
-  where: string;
-}
+const farther = (one: Parting, other: Parting) => (other.by > one.by ? other : one);
 
-interface WalkedWorld {
-  world: string;
-  halfway: number;
-  soon: Parting;
-  molten: Parting;
-  rained: Parting;
-  lidded: Parting;
-  wrong: string[];
-}
+const walkedWhole = (parts: WalkedWorld[]): WalkedWorld =>
+  parts.reduce((one, other) => ({
+    asked: one.asked,
+    world: one.world,
+    halfway: Math.max(one.halfway, other.halfway),
+    soon: farther(one.soon, other.soon),
+    molten: farther(one.molten, other.molten),
+    rained: farther(one.rained, other.rained),
+    lidded: farther(one.lidded, other.lidded),
+    wrong: [...one.wrong, ...other.wrong],
+  }));
 
-const walkedWorldOf = (earths: number, detail: number): WalkedWorld => {
-  const dimmed = { from: DIMMING.from, to: DIMMING.to, share: dimmingShare };
-  const readAt = (age: number) =>
-    probeOf({ suns: 0.6, orbit: 0.28, earths, water: 0.2, carbon: 1, detail, age, dimmed });
-  const { vent } = readAt(2.99 * GIGAYEAR);
-  const past = (vent?.past ?? []).filter(({ since }) => since > 0.05 * GIGAYEAR);
-  const froze = vent?.molten?.to ?? 0;
-  const begun = MELT_BEGUN * Math.max(...past.map(({ melt = 0 }) => melt));
-  const world = `${earths} Earths at detail ${detail}`;
-  const wrong: string[] = [];
-  const soon: Parting = { by: 0, where: "" };
-  const molten: Parting = { by: 0, where: "" };
-  const rained: Parting = { by: 0, where: "" };
-  const lidded: Parting = { by: 0, where: "" };
-  let halfway = 0;
-  for (const [at, step] of past.slice(0, -1).entries()) {
-    const next = past[at + 1];
-    const turned = step.sea !== next.sea;
-    const steam = steamAloft(step);
-    const afterRain =
-      step.sea &&
-      steam > STEAM_ALOFT &&
-      ((at > 0 && !past[at - 1].sea) || steamAloft(next) < RAINED_OUT * steam);
-    const walkAt = (age: number) =>
-      step.heat + ((age - step.since) / (next.since - step.since)) * (next.heat - step.heat);
-    const least = Math.min(step.flow ?? 0, next.flow ?? 0);
-    const cooled = at > 0 && step.heat < past[at - 1].heat;
-    const freshLid = (read: Physics) =>
-      cooled && (read.vent?.past.at(-1)?.flow ?? 0) < least / FLOW_WITHIN;
-    const node = step.since / GIGAYEAR;
-    const covered = step.since < froze;
-    if (!turned && !afterRain && !covered) {
-      const middle = (step.since + next.since) / 2;
-      halfway = Math.max(halfway, Math.abs(readAt(middle).heat - walkAt(middle)));
-    }
-    const [lowest, most] = [step.melt ?? 0, next.melt ?? 0].sort((one, two) => one - two);
-    for (const after of READ_AFTER_ENDS) {
-      const age = step.since + after * YEAR;
-      const read = readAt(age);
-      const melt = read.vent?.past.at(-1)?.melt ?? 0;
-      if (melt < lowest / MELT_WITHIN - begun || melt > most * MELT_WITHIN + begun) {
-        wrong.push(
-          `${world}, ${after} years after ${node}: melt ${melt} where its walk has ${lowest} to ${most}`,
-        );
-      }
-      const parting = covered ? molten : afterRain ? rained : freshLid(read) ? lidded : soon;
-      const parted = Math.abs(read.heat - walkAt(age));
-      if (!turned && after <= SOON_AFTER_ENDS && parted > parting.by) {
-        parting.by = parted;
-        parting.where = `${after} years after ${node}`;
-      }
-    }
-  }
-  return { world, halfway, soon, molten, rained, lidded, wrong };
-};
-
-let walkedWorlds: WalkedWorld[] | undefined;
+let walkedWorlds: Promise<WalkedWorld[]> | null = null;
 const walkedWorldsOf = () => {
-  walkedWorlds ??= [1, 2].flatMap((detail) =>
-    [0.1, 0.08].map((earths) => walkedWorldOf(earths, detail)),
+  const parts = Array.from({ length: PARTS * WALKED.length }, (_, part) => part);
+  walkedWorlds ??= inThree<WalkedWorld>("walkedOf", parts).then((all) =>
+    WALKED.map((_, at) => walkedWhole(all.slice(PARTS * at, PARTS * (at + 1)))),
   );
   return walkedWorlds;
 };
@@ -1879,8 +1667,8 @@ const partedOver = ({ world, halfway }: WalkedWorld, { by, where }: Parting) =>
     ? [`${world}: ${by} K off its walk ${where}, where halfway reads part by ${halfway}`]
     : [];
 
-test("a world read at the end of each of its steps, and a year, a thousand and a hundred thousand years on, melts its rock as its walk does there, to a hundredth of the most its walk melts, and within a year of it parts from its walk by no more than a read halfway between two nodes does, but across a turn of its sea, while its ground is still molten, in a rain of its steam or under a lid laid as its ground cooled", () => {
-  const wrong = walkedWorldsOf().flatMap((walked) => [
+test("a world read at the end of each of its steps, and a year, a thousand and a hundred thousand years on, melts its rock as its walk does there, to a hundredth of the most its walk melts, and within a year of it parts from its walk by no more than a read halfway between two nodes does, but across a turn of its sea, while its ground is still molten, in a rain of its steam or under a lid laid as its ground cooled", async () => {
+  const wrong = (await walkedWorldsOf()).flatMap((walked) => [
     ...walked.wrong,
     ...partedOver(walked, walked.soon),
   ]);
@@ -1889,19 +1677,19 @@ test("a world read at the end of each of its steps, and a year, a thousand and a
 
 test("a read of a world whose ground is still molten agrees with its walk as closely", {
   todo: "read at 1.3025 billion years it stands at 1467 K where a later read tells 1387 there, as the last of its melt spends its heat in one step from 1 to 1.32: issue #598, water.md",
-}, () => {
-  const wrong = walkedWorldsOf().flatMap((walked) => partedOver(walked, walked.molten));
+}, async () => {
+  const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.molten));
   assert.deepEqual(wrong, []);
 });
 
 test("a read soon after the step in which steam rains out agrees with the state that step ends in", {
   todo: "issue #678: a step of a sea under steam ends in a state a read a year on does not keep",
-}, () => {
-  const wrong = walkedWorldsOf().flatMap((walked) => partedOver(walked, walked.rained));
+}, async () => {
+  const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.rained));
   assert.deepEqual(wrong, []);
 });
 
-test("a world read soon after a step its ground cooled into, letting out less than half the heat its walk does, parts from its walk by no more than a read halfway between two nodes does", () => {
-  const wrong = walkedWorldsOf().flatMap((walked) => partedOver(walked, walked.lidded));
+test("a world read soon after a step its ground cooled into, letting out less than half the heat its walk does, parts from its walk by no more than a read halfway between two nodes does", async () => {
+  const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.lidded));
   assert.deepEqual(wrong, []);
 });

@@ -16,7 +16,12 @@ export interface Step {
 }
 
 export const GROUPS: Group[] = [
-  { threads: 1, alone: 3, kept: 40, files: ["nitrogen", "orders", "real", "rings", "skeleton"] },
+  {
+    threads: 1,
+    alone: 3,
+    kept: 40,
+    files: ["nitrogen", "orders", "probe", "real", "rings", "skeleton"],
+  },
   { threads: 1, alone: 3, kept: 20, files: ["iceball", "pairs"] },
   { threads: 1, alone: 3, kept: 20, files: ["coldworlds", "cradles"] },
   {
@@ -61,8 +66,9 @@ export const GROUPS: Group[] = [
   },
   {
     threads: 1,
+    alone: 3,
     kept: 60,
-    files: ["chains", "cloud", "figure", "past", "phases", "probe", "roche", "sky", "tides"],
+    files: ["chains", "cloud", "figure", "past", "phases", "roche", "sky", "tides"],
   },
   { threads: 1, kept: 60, files: ["field", "infall", "relief", "steam"] },
   { threads: 1, kept: 150, files: ["locks"] },
