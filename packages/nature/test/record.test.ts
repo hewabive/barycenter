@@ -20,6 +20,8 @@ import {
 import { probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import {
+  APART,
+  afterward,
   changedAt,
   distanceAt,
   gainOf,
@@ -519,6 +521,18 @@ test("a moon torn from its planet has in its record the starlight of its body", 
         close(read, moon.physics.light, 1e-4),
         `${label} reads ${read / moon.physics.light}`,
       );
+    });
+  }
+});
+
+test("a moon torn from its planet is told of its freeing by a mark at each of its two moments or by those it held within half a thousandth of it, never by both", async (t) => {
+  for (const { record, freed, label } of tornRecords()) {
+    await t.test(label, () => {
+      for (const mark of afterward(freed.from)) {
+        const near = record.marks.filter((known) => Math.abs(known - mark) <= APART * mark);
+        const told = near.length === 1 || (near.length > 1 && !near.includes(mark));
+        assert.ok(told, `${label}: ${near.join(", ")} beside ${mark} s`);
+      }
     });
   }
 });

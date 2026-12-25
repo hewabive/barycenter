@@ -58,7 +58,7 @@ export interface Chronicle {
 }
 
 const EVE = 1e-3;
-const APART = 0.5 * EVE;
+export const APART = 0.5 * EVE;
 const OVAL_STEP = 0.005;
 
 export function eventful(at: number): number[] {
@@ -108,15 +108,19 @@ export function changedAt(
   const opened = { ...begun, ...change, from, what };
   return {
     ...record,
-    marks: [...record.marks, ...afterward(from)],
+    marks: [...record.marks, ...freshIn(record, afterward(from))],
     legs: [...before, opened, ...after.map((leg) => ({ ...leg, ...change }))],
   };
 }
 
-export function spunAs(record: Chronicle, spin: Path["spin"], marks: number[] = []): Chronicle {
-  const fresh = marks.filter((mark) =>
+function freshIn(record: Chronicle, marks: number[]): number[] {
+  return marks.filter((mark) =>
     record.marks.every((known) => Math.abs(known - mark) > APART * mark),
   );
+}
+
+export function spunAs(record: Chronicle, spin: Path["spin"], marks: number[] = []): Chronicle {
+  const fresh = freshIn(record, marks);
   return {
     ...record,
     marks: fresh.length === 0 ? record.marks : [...record.marks, ...fresh],
