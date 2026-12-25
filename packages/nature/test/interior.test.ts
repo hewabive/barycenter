@@ -36,9 +36,9 @@ import { coverOf, pressOn, rockBedOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
 import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { RUNS } from "../src/solar.ts";
-import { examplesOf } from "./examples.ts";
-import { PICKS } from "./picks.ts";
+import { dwarfedOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
+import { laidAs, planetOf, STEAM_DWARFED } from "./worlds.ts";
 
 const within = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
@@ -532,25 +532,22 @@ test("the inside of a body in gas is read back from what the system keeps of it"
 
 const DWARF_READS = [-3e-6, 1e-9, 2e-6].map((offset) => offset * GIGAYEAR);
 
-test("a steam world read just after the last step of its past cools with its white dwarf", async (t) => {
-  const { star } = PICKS.steamDwarfed.plan;
-  for (const { seed, name, moments, label } of examplesOf("steamDwarfed")) {
-    await t.test(label, () => {
-      const [born] = moments;
-      const groundAt = (offset: number) => {
-        const { bodies } = sketched(seed, { star, age: born + offset });
-        for (const each of bodies) {
-          const { heat } = each.physics;
-          assert.ok(Number.isFinite(heat) && heat > 0, `${each.name} ${heat}`);
-        }
-        const steamy = bodies.find((each) => each.name === name);
-        assert.ok(steamy !== undefined && steamy.physics.air > 0);
-        return steamy.physics.heat;
-      };
-      const [before, read, after] = DWARF_READS.map(groundAt);
-      assert.ok(before > read && read > after, `${before} ${read} ${after}`);
-    });
-  }
+test("a steam world read just after the last step of its past cools with its white dwarf", () => {
+  const old = laidAs(STEAM_DWARFED);
+  const born = dwarfedOf(planetOf(old), old);
+  assert.ok(born !== null, `${STEAM_DWARFED.label}: no steam when it does`);
+  const groundAt = (offset: number) => {
+    const system = laidAs(STEAM_DWARFED, born + offset);
+    for (const each of system.bodies) {
+      const { heat } = each.physics;
+      assert.ok(Number.isFinite(heat) && heat > 0, `${each.name} ${heat}`);
+    }
+    const { physics } = planetOf(system);
+    assert.ok(physics.air > 0);
+    return physics.heat;
+  };
+  const [before, read, after] = DWARF_READS.map(groundAt);
+  assert.ok(before > read && read > after, `${before} ${read} ${after}`);
 });
 
 test("giants hold the ammonia and the hydrogen sulfide measured under their clouds within 2.2 times", () => {

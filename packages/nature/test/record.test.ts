@@ -54,6 +54,7 @@ import { examplesOf } from "./examples.ts";
 import { pairedOf } from "./picks.ts";
 import { planetsOf, sketched, trimmedOf } from "./systems.ts";
 import {
+  CYCLED,
   CYCLED_MOONS,
   FROZEN_LATE,
   HELD_STIFF,
@@ -75,6 +76,7 @@ import {
 } from "./worlds.ts";
 
 const AGE = 4.5 * GIGAYEAR;
+const BEFORE_A_CYCLE = 0.02 * GIGAYEAR;
 const SWING_READ = 0.02;
 const ROUNDEST = 1e-3;
 const DIOXIDE = GASES.indexOf("carbon dioxide");
@@ -848,9 +850,10 @@ test("the cycles of a planet reach its moons along their past, swinging through 
       assert.equal(moons.length, 3);
     });
   }
-  for (const { system: far, body, label } of examplesOf("bigCycledEarly")) {
-    await t.test(label, () => {
-      const { name, physics, slanted } = body;
+  for (const world of CYCLED) {
+    await t.test(`${world.label}, before its first cycle ends`, () => {
+      const far = laidAs(world, BEFORE_A_CYCLE);
+      const { name, physics, slanted } = planetOf(far);
       const told = recordFor(far, name);
       const swing = told === null ? null : legAt(told, physics.age).swing;
       assert.ok(slanted?.by === "cycles" && slanted.period === null, name);

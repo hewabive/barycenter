@@ -942,3 +942,9 @@ export const ROUND_EIGHT_SUNS: World = {
     ],
   },
 };
+
+export const STEAM_DWARFED: World = {
+  label: "a wet planet of 1 Earth at 8 AU whose star of 2.5 Suns turns into a white dwarf",
+  age: 12 * GIGAYEAR,
+  layout: { star: { mass: 2.5 * SUN_MASS }, zones: [{ planets: [bareAt(8, 1, 0.02, 0)] }] },
+};

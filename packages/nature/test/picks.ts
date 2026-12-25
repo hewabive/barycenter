@@ -296,8 +296,6 @@ const inBeltOf = (body: Body, { bodies }: Sketch) => {
   return bodies[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
 };
 
-const cycled = (body: Body) => body.slanted?.by === "cycles";
-
 const tooLight = (body: Body, system: Sketch) =>
   body.physics.mass < clearingOf(body.physics.orbit, system.bodies[0].physics.mass);
 
@@ -523,7 +521,7 @@ function rainedFromSteam(body: Body): number[] | null {
   return rained < 0 ? null : past.slice(rained - 2, rained + 1).map(({ since }) => since);
 }
 
-function dwarfedOf(body: Body, system: Sketch): number | null {
+export function dwarfedOf(body: Body, system: Sketch): number | null {
   const sun = sunOf(body, system);
   const record = recordFor(system, body.name);
   if (
@@ -669,12 +667,6 @@ export const PICKS = {
     most: 200,
     count: 1,
     where: planetLit,
-  },
-  bigCycledEarly: {
-    plan: BIG_PRIME,
-    most: 200,
-    count: 2,
-    where: (body) => cycled(body) && body.slanted?.period === null,
   },
   bigInBelt: {
     plan: BIG_YOUNG,
@@ -1077,13 +1069,6 @@ export const PICKS = {
     count: 3,
     where: (body) =>
       solid(body) && body.physics.limb?.boiled === true && classOf(body.physics) === STEAM_WORLD,
-  },
-  steamDwarfed: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 1,
-    where: (body, system) => dwarfedOf(body, system) !== null,
-    momentsOf: (body, system) => [dwarfedOf(body, system) ?? 0],
   },
   steamGoneWild: {
     plan: WILD_LATE,
