@@ -1,5 +1,6 @@
 import { apartOf, HILL_APART, mixedOf, overlapOf, staysApart } from "./architecture.ts";
 import { type Anchor, arranged, measured, ranked } from "./arranged.ts";
+import { axesOf, minorOf } from "./axes.ts";
 import { cloudOf, metalsOf } from "./cloud.ts";
 import {
   accompany,
@@ -25,7 +26,6 @@ import {
 } from "./disks.ts";
 import {
   type Beat,
-  type Bent,
   type Career,
   DRIFT_LEAST,
   type Draft,
@@ -78,7 +78,6 @@ import { reliefOf } from "./landform.ts";
 import {
   APART,
   BLINDING,
-  blockOf,
   DRAWS,
   diceOf,
   FLOOR_SHARE,
@@ -89,11 +88,8 @@ import {
   INNER_EDGE,
   type LaidBy,
   type LaidFrom,
-  type Leaning,
   type Ledger,
   layoutOf,
-  leanedOf,
-  leaningOf,
   OUTER_EDGE,
   ownOf,
   type Placed,
@@ -102,9 +98,7 @@ import {
   tiedFrom,
   tiedReach,
   wedgeOf,
-  ZONE_DRAWS,
   type Zoning,
-  zonedOf,
 } from "./layout.ts";
 import { leanOf } from "./leans.ts";
 import { fedOf, lineageOf, woundOf } from "./life.ts";
@@ -173,7 +167,7 @@ import {
   YEAR,
   yearOf,
 } from "./physics.ts";
-import { GIANT_LEAST, momentOf } from "./planets.ts";
+import { GIANT_LEAST } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import {
@@ -240,18 +234,7 @@ import {
   yieldOf,
 } from "./tides.ts";
 import { trim, trimmed, trimmedLineage } from "./trims.ts";
-import type {
-  Body,
-  Disk,
-  Passage,
-  Physics,
-  Plane,
-  Pull,
-  Sketch,
-  Skewed,
-  Survey,
-  Vector,
-} from "./types.ts";
+import type { Body, Disk, Passage, Physics, Plane, Pull, Sketch, Survey, Vector } from "./types.ts";
 import { angleBetween, cross, dot, normalize, slerp } from "./vector.ts";
 import { rounded, warmedOf } from "./warmed.ts";
 import {
@@ -282,12 +265,6 @@ export interface Plan {
 export const SYSTEM_SALT = 0x5bd1e995;
 const MARK_SALT = 0x27d4eb2f;
 const TURN_SALT = 0x165667b1;
-const PLANE_SALT = 0x9b05688c;
-const SPIN_HOT = [1.1 * SUN_MASS, 1.3 * SUN_MASS];
-const SPIN_ALIGNED = 2 / 3;
-const SPIN_SPREAD = 0.07;
-const SPIN_TAIL = [0.175, 1.05, 3];
-const SPIN_TURNED = 0.1;
 const CYCLE_SALT = 0xa54ff53a;
 const CYCLE_WINDOW = 0.6;
 const CYCLE_LEAST = 1e-3;
@@ -3444,36 +3421,6 @@ function laid(world: number, plan: Plan): Laid {
           : tipped(orbitOf(id), draft.tilt, draws[id].swing),
     );
   }
-  const minorOf = ({ orbit, stretch }: Pick<Physics, "orbit" | "stretch">) =>
-    orbit * Math.sqrt(1 - Real.pow(stretch, 2));
-  const pullerOf = (star: Star, at: number) => {
-    const draft = drafts[at];
-    const first = star.kin[0] === undefined ? undefined : posts.get(star.kin[0])?.id;
-    return [
-      ...(first === undefined || !kept(drafts[first])
-        ? []
-        : [
-            {
-              id: first,
-              mass: drafts[first].physics.mass,
-              reach: minorOf(drafts[first].physics),
-              plane: orbitOf(first),
-            },
-          ]),
-      ...(draft.parent === null
-        ? []
-        : [
-            {
-              id: draft.parent,
-              mass: drafts[draft.parent].physics.mass,
-              reach: minorOf(draft.physics),
-              plane: orbitOf(at),
-            },
-          ]),
-    ].sort(
-      (left, right) => right.mass / Real.pow(right.reach, 3) - left.mass / Real.pow(left.reach, 3),
-    )[0];
-  };
   const massThen = (stars: Star[], time: number) =>
     stars.reduce((sum, star) => sum + (litBy(star, time)?.mass ?? star.physics.mass), 0);
   const bondThen = (host: Star, level: number, time: number) => {
@@ -4015,119 +3962,18 @@ function laid(world: number, plan: Plan): Laid {
   for (const [at, { physics }] of warm.entries()) {
     present[at].physics = physics;
   }
-  const tilts = createRandom(world ^ PLANE_SALT);
-  const bearing = () => 2 * Math.PI * tilts.next();
-  const blocks = new Map<Zone, Plane>();
-  const leans = new Map<Draft, Leaning>();
-  const axes = new Map<Star, { regime: number; size: number; turn: number }>();
-  for (const [star, { zones, rows }] of posts) {
-    for (const [level, zone] of zones.entries()) {
-      blocks.set(
-        zone,
-        blockOf(createRandom(zonedOf(world, zoneAt.get(zone) ?? 0, ZONE_DRAWS.plane))),
-      );
-      for (const { draft } of rows[level]) {
-        leans.set(
-          draft,
-          leaningOf(draft.seed === undefined ? tilts : ownOf(draft.seed, DRAWS.lean)),
-        );
-      }
-    }
-    axes.set(star, { regime: tilts.next(), size: tilts.next(), turn: bearing() });
-  }
-  const bents = new Map<number, Bent>();
-  const bend = (zone: Zone, laid: Row[]) => {
-    const ids = laid.map(({ draft }) => index.get(draft) ?? -1);
-    const { leaned, giant } = leanedOf(
-      laid.map(({ draft, orbit, stretch, mass }) => ({
-        physics: { mass, orbit, stretch },
-        pitch: draft.pitch,
-        leaning: leans.get(draft) ?? { turn: 0, scatter: 0, close: 0 },
-        ...(draft.own === undefined ? {} : { own: draft.own }),
-      })),
-      smooth(zone.airy, GROWN_MOST, age),
-      blocks.get(zone),
-      zone.scattered,
-      zone.sun === null ? null : zone.centre.radius,
-    );
-    for (const [at, id] of ids.entries()) {
-      if (!kept(drafts[id]) || cycles.has(id)) {
-        continue;
-      }
-      const { lean, turn, by } = leaned[at];
-      bents.set(id, { lean, turn, base: zone.plane, by, of: by === "inside" ? ids[giant] : null });
-    }
-  };
-  for (const post of posts.values()) {
-    for (const [level, zone] of post.zones.entries()) {
-      bend(
-        zone,
-        post.rows[level]
-          .filter(({ draft }) => draft.shared === null && draft.pitch !== null)
-          .sort((left, right) => left.orbit - right.orbit),
-      );
-    }
-  }
-  const spins = new Map<number, Vector>();
-  const skews = new Map<number, Omit<Skewed, "of"> & { of: number | null }>();
-  for (const [star, post] of posts) {
-    const at = post.id;
-    const draft = drafts[at];
-    const midplane = midplanes.get(at) ?? { slant: 0, node: 0 };
-    const disk = poleAt(midplane.slant, midplane.node);
-    const { regime, size, turn } = axes.get(star) ?? { regime: 0, size: 0, turn: 0 };
-    const hot = smooth(SPIN_HOT[0], SPIN_HOT[1], star.physics.mass);
-    const cool = hot < 1 ? (regime - hot) / (1 - hot) : 0;
-    const born =
-      regime < hot
-        ? Real.acos(1 - 2 * size)
-        : cool < SPIN_ALIGNED
-          ? SPIN_SPREAD * Math.sqrt(-2 * Real.log(1 - size))
-          : SPIN_TAIL[0] + (SPIN_TAIL[1] - SPIN_TAIL[0]) * Real.pow(size, SPIN_TAIL[2]);
-    const mate =
-      draft.held ??
-      (draft.parent !== null && draft.physics.lock !== undefined ? draft.parent : null);
-    if (mate !== null) {
-      spins.set(at, disk);
-      skews.set(at, { by: "locked", of: mate, lean: 0, born, period: null });
-      continue;
-    }
-    const natal = tipped(midplane, born, turn);
-    const puller = pullerOf(star, at);
-    const planets = (post.rows[0] ?? [])
-      .map((row) => row.draft)
-      .filter((planet) => kept(planet) && planet.shared === null && planet.pitch !== null);
-    const since = age - (post.zones[0]?.airy ?? age);
-    const axis = puller === undefined ? disk : poleAt(puller.plane.slant, puller.plane.node);
-    const weight = planets.reduce((sum, planet) => sum + momentOf(planet.physics), 0);
-    const rate =
-      puller === undefined || weight === 0
-        ? 0
-        : planets.reduce((sum, { physics }) => {
-            const motion = (2 * Math.PI) / yearOf(physics.orbit, draft.physics.mass);
-            const share = Real.pow(physics.orbit / puller.reach, 3);
-            return (
-              sum +
-              momentOf(physics) *
-                0.75 *
-                motion *
-                (puller.mass / draft.physics.mass) *
-                share *
-                dot(axis, disk)
-            );
-          }, 0) / weight;
-    const swept = since > 0 ? -rate * since : 0;
-    const spin = spunAbout(poleAt(natal.slant, natal.node), axis, swept);
-    const turned = Math.abs(swept) > SPIN_TURNED && angleBetween(axis, disk) > 0.0175;
-    spins.set(at, spin);
-    skews.set(at, {
-      by: turned ? "companion" : "birth",
-      of: turned && puller !== undefined ? puller.id : null,
-      lean: angleBetween(spin, disk),
-      born,
-      period: turned ? (2 * Math.PI) / Math.abs(rate) : null,
-    });
-  }
+  const { bents, spins, skews } = axesOf({
+    world,
+    age,
+    drafts,
+    posts,
+    zoneAt,
+    index,
+    midplanes,
+    cycles,
+    kept,
+    orbitOf,
+  });
 
   for (const draft of drafts) {
     const { parent, sided, physics } = draft;

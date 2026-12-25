@@ -1,7 +1,7 @@
 # Planes and leans
 
 The plane the planets of a zone turn about, the leans of planets and stars, and the cycles of Kozai and Lidov a companion drives. The layout as a whole is in [layout](layout.md).
-Code: `packages/nature/src/system.ts` (`SWEEP_WIDE`, `HOLD_HALVINGS`, `SPIN_HOT`, `SPIN_ALIGNED`, `RIGID_GAP`, `CYCLE_WINDOW`), `moons.ts` (`MOON_REST`), `swings.ts` (`swung`, `sweptOf`), `layout.ts` (`leanedOf`, `blockOf`, `PLANE_BUDGET`, `NEAR_SPREAD`, `SCATTERED_SLANT`).
+Code: `packages/nature/src/axes.ts` (`axesOf`, `SPIN_HOT`, `SPIN_ALIGNED`), `system.ts` (`SWEEP_WIDE`, `HOLD_HALVINGS`, `RIGID_GAP`, `CYCLE_WINDOW`), `moons.ts` (`MOON_REST`), `swings.ts` (`swung`, `sweptOf`), `layout.ts` (`leanedOf`, `blockOf`, `PLANE_BUDGET`, `NEAR_SPREAD`, `SCATTERED_SLANT`).
 Tests: `packages/nature/test/centres.sweep.ts`, `centres.test.ts`, `stability.test.ts`, `record.test.ts`; census claims `census/claims/centres.ts`.
 
 ## Planes and leans
