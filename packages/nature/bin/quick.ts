@@ -4,17 +4,8 @@ import { packedFiles } from "./even.ts";
 import { COSTS_PATH, costsNow, fileCostsOf } from "./jobs.ts";
 import { keyedOf, treeNow } from "./keys.ts";
 import { type Group, ranLine, stopGroups, stopOnSignals } from "./spawned.ts";
-import {
-  DOCS,
-  ENDING,
-  GROUPS,
-  GROUPS_AT_ONCE,
-  STAYING,
-  stepRan,
-  testsFound,
-  testsRan,
-} from "./tests.ts";
-import { checkUnitsNow } from "./units.ts";
+import { DOCS, ENDING, GROUPS, GROUPS_AT_ONCE, STAYING, stepRan, testsFound } from "./tests.ts";
+import { checkUnitsNow, groupUnit } from "./units.ts";
 
 const { positionals } = parseArgs({ allowPositionals: true, options: {} });
 const QUICK_SECONDS = 120;
@@ -68,18 +59,14 @@ const { groups, left } =
   named.length > 0 ? { groups: [namedGroup(named)], left: [] } : quickGroups();
 const tree = treeNow();
 const light = checkUnitsNow(tree).filter((unit) => unit.light);
+const grouped = groups.map((group, at) => ({ ...groupUnit(group, at), name: `quick-${at + 1}` }));
 const ended = await Promise.all([
   stepRan(DOCS).then((one) => {
     print(ranLine(one));
     return one;
   }),
-  ...light.map(async (unit) => {
+  ...[...light, ...grouped].map(async (unit) => {
     const one = await unit.run(keyedOf(unit, tree));
-    print(ranLine(one));
-    return one;
-  }),
-  ...groups.map(async (group) => {
-    const one = await testsRan(group);
     print(ranLine(one));
     return one;
   }),
