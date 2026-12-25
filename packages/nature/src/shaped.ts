@@ -3299,7 +3299,8 @@ export function shaped(
           tried = { ...tried, node: walkOne(time, drive) };
         }
       }
-      if (beyondAge && time >= site.star.age) {
+      const cuts = ends !== "kept" && time < aimed && time !== cutLast;
+      if (beyondAge && time >= site.star.age && !cuts) {
         walk.back(mark);
         Object.assign(books, { degassing, sinkAhead });
         walk.settle(time);
@@ -3311,7 +3312,6 @@ export function shaped(
       if (ending && ends === "kept") {
         return tried;
       }
-      const cuts = ends !== "kept" && time < aimed && time !== cutLast;
       if (ending || cuts) {
         walk.back(mark);
         Object.assign(books, { degassing, sinkAhead });

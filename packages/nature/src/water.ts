@@ -477,7 +477,9 @@ export function walkOf(
   ];
   const times = nodesTo(body.age, detail, marks).filter((time) => time > before);
   const marked = marks.filter((mark) => mark > FIRST);
-  let reach = Math.min(nodeAfter(body.age, detail), ...marked.filter((mark) => mark >= body.age));
+  const reachOf = (age: number) =>
+    Math.min(nodeAfter(age, detail), ...marked.filter((mark) => mark >= age));
+  let reach = reachOf(body.age);
   const endOf = (time: number) => (time === body.age ? Math.max(time, reach) : time);
   const later = nodesTo(reach, detail, marks);
   const magma = (time: number) => time > course.done && time <= freezing;
@@ -914,6 +916,9 @@ export function walkOf(
       const aged = times.lastIndexOf(body.age);
       if (aged >= nodes.length && reach > body.age) {
         times.splice(aged, 1, reach);
+        reach = body.age;
+      } else if (aged >= nodes.length) {
+        times.push(reachOf(body.age * (1 + NODE_SLACK)));
       }
       return times.at(-1) ?? body.age;
     },

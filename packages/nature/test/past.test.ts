@@ -435,6 +435,46 @@ const HELD_BY_TIDES = {
   tied: true,
   age: 0.3 * GIGAYEAR,
 };
+const DIMMED_LONG = { suns: 0.6, orbit: 0.28, water: 0.2, carbon: 1, age: 2.5 * GIGAYEAR };
+const DRY_NEAR = { suns: 0.4, orbit: 0.16, earths: 0.9, water: 0.003, age: GIGAYEAR };
+const dimmedTo = (share: number) => ({ from: GIGAYEAR, to: 2 * GIGAYEAR, share });
+const READ_AT_STEPS: [string, Probe][] = [
+  ["held by its star at 0.14 astronomical units", { ...HELD_BY_TIDES, orbit: 0.14 }],
+  ["held by its star at 0.145 astronomical units", { ...HELD_BY_TIDES, orbit: 0.145 }],
+  ["of 0.1 Earths, dimmed to 0.5", { ...DIMMED_LONG, earths: 0.1, dimmed: dimmedTo(0.5) }],
+  ["of 0.1 Earths, dimmed to 0.7", { ...DIMMED_LONG, earths: 0.1, dimmed: dimmedTo(0.7) }],
+  ["of 0.3 Earths, dimmed to 0.5", { ...DIMMED_LONG, earths: 0.3, dimmed: dimmedTo(0.5) }],
+  ["of 0.9 Earths with little water", DRY_NEAR],
+];
+
+test("a given world read at the very moment any step of its past ends has that past up to there", async (t) => {
+  for (const [said, world] of READ_AT_STEPS) {
+    for (const detail of [1, 2]) {
+      const label = `a world ${said}, at detail ${detail}`;
+      await t.test(label, () => {
+        const past = probeOf({ ...world, detail }).vent?.past ?? [];
+        assert.ok(past.length > 40, `${past.length} steps`);
+        for (const [at, { since: age }] of past.entries()) {
+          if (at === 0 || at === past.length - 1) {
+            continue;
+          }
+          const own = probeOf({ ...world, detail, age }).vent?.past ?? [];
+          const read = `${label}, read at ${age / GIGAYEAR}`;
+          assert.deepEqual(
+            own.map(({ since }) => since),
+            past.slice(0, at + 1).map(({ since }) => since),
+            read,
+          );
+          for (const [step, surface] of own.slice(0, -1).entries()) {
+            const apart = apartOf(surface, past[step]);
+            const ends = `${read}, the step that ends at ${surface.since / GIGAYEAR}`;
+            assert.ok(apart <= ONE_PAST, `${ends} is ${apart} apart`);
+          }
+        }
+      });
+    }
+  }
+});
 
 const JUST_AFTER = 1 + 1e-3;
 const nextTo = (time: number) => time + (time * Number.EPSILON) / 2;
