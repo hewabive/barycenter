@@ -75,6 +75,16 @@ test("seeds lie as NGPPS lays its embryos, even in log a from the inner edge, 10
   assert.ok(small[small.length - 1] <= 40 * AU * Math.cbrt(0.1));
 });
 
+test("a disk whose gas begins past the reach of the seeds has none, and one that begins just inside it has them all past its edge", () => {
+  const reach = 40 * AU * Math.cbrt(0.6);
+  for (const past of [1, 1.01, 2, 30]) {
+    assert.deepEqual(seedsOf(0.6 * SUN_MASS, past * reach, 7), [], `${past}`);
+  }
+  const inner = 0.8 * reach;
+  const seeds = seedsOf(0.6 * SUN_MASS, inner, 7);
+  assert.ok(seeds.length > 0 && seeds.every((orbit) => orbit >= inner && orbit <= reach));
+});
+
 test("outer cores take their share of the pebbles of inner ones, and one at isolation stops them (Lambrechts and others 2019)", () => {
   const reaching = throughOf([
     { share: 0.3, isolated: false },

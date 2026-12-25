@@ -9,6 +9,7 @@ Its checks against observed planets and NGPPS are in [forming-checks](forming-ch
 
 - A disk of a Sun has 100 seeds of 0.01 Earths at birth, as the nominal population of NGPPS (Emsenhuber and others 2021), the number fixed whatever the disk holds, as theirs (Emsenhuber and others 2021a, their section 4.5; `seedsOf`).
 - They lie even in the logarithm of the distance from the inner edge of the gas ([disk-gas](disk-gas.md)) to 40 AU times the cube root of the star in Suns (Emsenhuber and others 2021a; Burn and others 2021), no two closer than 10 Hill radii of a seed, as their mean spacing of 28 at 100 seeds shows the Hill radius is that of one seed (derived here). A draw too close is drawn again (Burn and others 2021, their section 2.3.4, with 50 seeds round stars of 0.1 to 1 Sun).
+- A disk whose gas begins past that reach, as round a wide pair ([layout](layout.md)), has no seeds and makes no planets (derived here).
 
 ## What they share
 

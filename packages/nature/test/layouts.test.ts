@@ -23,7 +23,7 @@ import {
   zonesOf,
 } from "../src/index.ts";
 import { trackOf } from "../src/infall.ts";
-import { shineOf, starAt } from "../src/kindling.ts";
+import { loneWindingOf, shineOf, starAt } from "../src/kindling.ts";
 import {
   diceOf,
   hostingOf,
@@ -34,6 +34,7 @@ import {
   placeOf,
 } from "../src/layout.ts";
 import { lifeIn, wholeIn } from "../src/metals.ts";
+import { gasDiskOf } from "../src/nebula.ts";
 import { balanceHeat } from "../src/physics.ts";
 import { momentOf } from "../src/planets.ts";
 import { createRandom } from "../src/random.ts";
@@ -168,9 +169,25 @@ test("a group is laid by its own stars and not by one star of their mass", () =>
 });
 
 test("the bodies laid past a hole of 31 radii of the gas round a pair have a mass, and their ledger balances", () => {
-  const round = zonesOf(sketchSystem(795, { star: null })).find(({ pair }) => pair);
-  assert.ok(round !== undefined && round.by === "module" && round.ledger !== null);
-  const { formed, kept, cut, freed, lost } = round.ledger;
+  const pair = groupOf(4, [0.9, 0.9]);
+  const { mass } = pair.centre;
+  const gas = gasDiskOf(
+    { mass, glow: (time) => pair.shine(time).glow, ...loneWindingOf(mass) },
+    { ...pair.cloud, reach: (pair.cloud.reach * ASTRONOMICAL_UNIT) / pair.gas.radius },
+    0.9,
+    0.5,
+  );
+  assert.ok(Math.abs(gas.radius / ASTRONOMICAL_UNIT - 1) < 1e-9, `${gas.radius}`);
+  const inner = 31 * gas.radius;
+  const laying = layoutOf({ ...pair, gas, inner, floor: inner }, diceOf(4, 0), SUN.age, 1);
+  let step = laying.next();
+  while (!step.done) {
+    assert.ok(step.value.mass > 0);
+    step = laying.next(step.value.mass);
+  }
+  const { by, ledger } = step.value;
+  assert.ok(by === "module" && ledger !== null);
+  const { formed, kept, cut, freed, lost } = ledger;
   assert.ok(formed > 0.1 * EARTH_MASS, `${formed}`);
   assert.ok(Math.abs((kept + cut + freed + lost) / formed - 1) < 1e-9, `${kept} ${cut} ${lost}`);
 });

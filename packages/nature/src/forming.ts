@@ -115,6 +115,9 @@ export const bandOf = (heat: number) =>
 export function seedsOf(star: number, inner: number, luck: number, count = SEEDS.count): number[] {
   const random = createRandom(luck);
   const span = Real.log((SEEDS.outer * Real.cbrt(star / SUN_MASS)) / inner);
+  if (span <= 0) {
+    return [];
+  }
   const reach = Real.cbrt(SEEDS.mass / (3 * star));
   const placed: number[] = [];
   for (let tries = 0; placed.length < count && tries < SEEDS.tries * count; tries++) {
