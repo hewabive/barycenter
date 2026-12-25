@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classOf, EARTH_MASS, GIGAYEAR } from "../src/physics.ts";
+import { DIOXIDE_WEIGHT } from "../src/carbon.ts";
+import { classOf, EARTH_MASS, GIGAYEAR, gravityOf, partialOf } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
-import type { Physics, Surface } from "../src/types.ts";
+import { TRIM_DIGITS } from "../src/trims.ts";
+import { GASES, type Physics, type Surface } from "../src/types.ts";
 import {
   COLD_LIGHT,
+  coldBooksAt,
   coldMisses,
   coldWorldAt,
   coldWorldsLaid,
@@ -21,6 +24,24 @@ import {
 
 const cagedOf = (stores: { phase: string; column: number }[] | undefined) =>
   stores?.find(({ phase }) => phase === "clathrate")?.column ?? 0;
+
+const DIOXIDE = GASES.indexOf("carbon dioxide");
+const BOOKS_APART = 8 * Number.EPSILON;
+const SHOWN_APART = 1e-9;
+const SHOWN_LEAST = 1;
+
+const trimWidthOf = (value: number): number =>
+  value === 0 ? 0 : 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) - (TRIM_DIGITS - 1));
+
+const dioxideIn = (stores: { gas: string; column: number }[] | undefined, width = false) =>
+  (stores ?? [])
+    .filter(({ gas }) => gas === "carbon dioxide")
+    .reduce((sum, { column }) => sum + (width ? trimWidthOf(column) : column), 0);
+
+const airTrimmedOf = ({ air, gases }: Surface) => {
+  const share = gases?.[DIOXIDE] ?? 0;
+  return share > 0 && air > 0 ? trimWidthOf(air) / air + trimWidthOf(share) / share : 0;
+};
 
 interface Kept {
   since: number;
@@ -399,6 +420,55 @@ test("no value that is not a number is read as cold worlds of Mars's mass and 0.
     read.map(([world]) => world),
     [],
   );
+});
+
+const COLD_SHARES = [STOPPED_WATERS[0], ...NEAR_WATERS];
+
+test("the carbon of cold worlds of Mars's mass and 0.32 oceans, from 1.5 percent less to 1 percent more, add up at every step at detail 1, 2 and 4 to all their rock has given, but for the rounding of their sum", () => {
+  for (const detail of [1, 2, 4]) {
+    for (const share of COLD_SHARES) {
+      const books = coldBooksAt(detail, COLD_LIGHT, share);
+      const worst = books.reduce((most, { apart }) => Math.max(most, apart), 0);
+      assert.ok(books.length > 20 && worst < BOOKS_APART, `detail ${detail}, ${share}: ${worst}`);
+    }
+  }
+});
+
+const shownOverOf = (detail: number, share: number, beside: boolean) => {
+  const { mass, radius, vent } = coldWorldAt(detail, COLD_LIGHT, share);
+  const books = new Map(coldBooksAt(detail, COLD_LIGHT, share).map((one) => [one.time, one]));
+  const molesOf = (column: number) => (column * 4 * Math.PI * radius ** 2) / DIOXIDE_WEIGHT;
+  return (vent?.past ?? []).flatMap((step) => {
+    const book = books.get(step.since);
+    if (book === undefined) {
+      return [];
+    }
+    const aloft = partialOf(step, DIOXIDE) / gravityOf(mass, radius);
+    const shown = molesOf(dioxideIn(step.stores) + aloft);
+    const trimmed = molesOf(dioxideIn(step.stores, true) + aloft * airTrimmedOf(step));
+    const held = beside ? book.surface - book.under : book.surface;
+    return shown > held * (1 + SHOWN_APART) + trimmed + SHOWN_LEAST
+      ? [`${step.since / GIGAYEAR}: ${shown} of ${held} mol`]
+      : [];
+  });
+};
+
+test("what cold worlds of Mars's mass and 0.32 oceans, from 1.5 percent less to 1 percent more, show of carbon dioxide in their air, frost and clathrate at detail 1, 2 and 4 is never more than their books hold on the surface, the sea under the ice among it, but for the digits it is trimmed to", () => {
+  for (const detail of [1, 2, 4]) {
+    for (const share of COLD_SHARES) {
+      assert.deepEqual(shownOverOf(detail, share, false), [], `detail ${detail}, ${share}`);
+    }
+  }
+});
+
+test("what cold worlds of Mars's mass and 0.32 oceans, from 1.5 percent less to 1 percent more, show of carbon dioxide in their air, frost and clathrate at detail 1, 2 and 4 is never more than their books leave beside the sea, but for the digits it is trimmed to", {
+  todo: "in the one step in which its frozen sea comes back, at 3.61 to 3.66 billion years, each shows 3.6 to 3.7 percent more beside it than lies there, as the books dissolve 7.2 to 7.6e19 mol in the new sea: issue #702, frozen-sea.md",
+}, () => {
+  for (const detail of [1, 2, 4]) {
+    for (const share of COLD_SHARES) {
+      assert.deepEqual(shownOverOf(detail, share, true), [], `detail ${detail}, ${share}`);
+    }
+  }
 });
 
 const lateStaysAt = (detail: number) =>

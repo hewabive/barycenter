@@ -1993,6 +1993,13 @@ export function shaped(
             );
       const leaving = carbon?.fled ?? fleeing(null).within(null).gone;
       const volatiles = volatilesOf(carbon?.dioxide ?? null, leaving);
+      const caged =
+        carbon === null
+          ? buried
+          : Math.min(
+              buried,
+              (Math.max(0, carbon.hoard.surface - carbon.hoard.under) * DIOXIDE_WEIGHT) / at.mass,
+            );
       const given = {
         ...volatiles,
         stock:
@@ -2002,7 +2009,7 @@ export function shaped(
               )
             : volatiles.stock,
         wet: wettest,
-        ...(buried > 0 ? { sunk: column * buried } : {}),
+        ...(caged > 0 ? { sunk: column * caged } : {}),
         ...(coldest === undefined ? {} : { cold: coldest }),
         ...(carbon === null ? {} : { brine: carbon.brine }),
       };

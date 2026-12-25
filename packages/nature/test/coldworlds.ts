@@ -1,3 +1,5 @@
+import { audits } from "../src/books.ts";
+import type { Hoard } from "../src/carbon.ts";
 import { EARTH_MASS, GIGAYEAR, lifeOf, SUN_MASS } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { type Misses, missesOf } from "../src/solve.ts";
@@ -18,10 +20,41 @@ export const NEAR_WATERS = [0.99, 0.995, 1, 1.005, 1.01];
 const COLD_AGE = 4.567 * GIGAYEAR;
 const PARTS = 3;
 
+export interface Booked {
+  time: number;
+  surface: number;
+  under: number;
+  apart: number;
+}
+
 interface ColdWorld {
   said: string;
   made: Physics;
   misses: Misses;
+  books: Booked[];
+}
+
+const wholeOf = (hoard: Hoard) =>
+  hoard.mantle +
+  hoard.crust +
+  hoard.store +
+  hoard.surface +
+  hoard.fled +
+  hoard.organic +
+  hoard.methane;
+
+function bookedOf<T>(make: () => T): { made: T; books: Booked[] } {
+  const kept = new Map<number, Booked>();
+  const audit = (hoard: Hoard) => {
+    const { time, surface, under, gathered } = hoard;
+    kept.set(time, { time, surface, under, apart: Math.abs(wholeOf(hoard) - gathered) / gathered });
+  };
+  audits.push(audit);
+  try {
+    return { made: make(), books: [...kept.values()] };
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
 }
 
 const laid = new Map<string, ColdWorld>();
@@ -69,9 +102,8 @@ function laidAt(
   if (kept !== undefined) {
     return kept;
   }
-  const world = {
-    said,
-    ...missesOf(() =>
+  const { made: booked, misses } = missesOf(() =>
+    bookedOf(() =>
       probeOf({
         light: (light * lifeOf(SUN_MASS, age).glow) / lifeOf(SUN_MASS, COLD_AGE).glow,
         earths: MARS_EARTHS,
@@ -83,7 +115,8 @@ function laidAt(
         water: (share * COLD_OCEANS * OCEAN) / (MARS_EARTHS * EARTH_MASS),
       }),
     ),
-  };
+  );
+  const world = { said, made: booked.made, misses, books: booked.books };
   laid.set(said, world);
   return world;
 }
@@ -96,6 +129,16 @@ export function coldWorldAt(
   nitrogen = 1,
 ): Physics {
   return laidAt(detail, light, share, age, nitrogen).made;
+}
+
+export function coldBooksAt(
+  detail: number,
+  light = COLD_LIGHT,
+  share = 1,
+  age = COLD_AGE,
+  nitrogen = 1,
+): Booked[] {
+  return laidAt(detail, light, share, age, nitrogen).books;
 }
 
 export function coldMisses(): [string, Misses][] {
