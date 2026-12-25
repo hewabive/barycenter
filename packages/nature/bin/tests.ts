@@ -48,14 +48,14 @@ export const GROUPS: Group[] = [
   {
     threads: 1,
     kept: 20,
-    files: ["births", "chains", "cloud", "figure", "life", "nebula", "phases", "sky", "tides"],
+    files: ["births", "carbon", "chains", "cloud", "figure", "life", "phases", "sky", "tides"],
   },
   { threads: 1, kept: 40, files: ["given", "interior", "moons", "past"] },
-  { threads: 1, kept: 20, files: ["biota", "probe"] },
+  { threads: 1, kept: 20, files: ["biota", "nebula", "probe"] },
   {
     threads: 1,
     kept: 20,
-    files: ["burning", "carbon", "centres", "cooling", "drawn", "mix", "stars"],
+    files: ["burning", "centres", "cooling", "drawn", "stars"],
   },
   { threads: 1, kept: 20, files: ["field", "reach", "stability", "viscous", "water"] },
   {
@@ -77,6 +77,7 @@ export const GROUPS: Group[] = [
       "infall",
       "layouts",
       "leans",
+      "mix",
       "nights",
       "outflow",
       "picked",
