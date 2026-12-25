@@ -1,5 +1,5 @@
 import { stirringOf } from "./braking.ts";
-import { feedOf } from "./disks.ts";
+import { type Fed, type Feed, feedOf } from "./disks.ts";
 import { activeRossby, windFrom, xrayShare } from "./glare.ts";
 import { warmthOf } from "./heat.ts";
 import { denseAt, interiorOf, wrapped } from "./interior.ts";
@@ -26,7 +26,7 @@ import {
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import { withinOf } from "./stars.ts";
-import type { Body, Physics, Sketch } from "./types.ts";
+import type { Physics, Sketch } from "./types.ts";
 
 export type Source = "core" | "metal" | "water" | "shell" | "frozen";
 
@@ -308,27 +308,33 @@ export function shieldOf(system: Sketch, id: number): Shield {
   return { field, press, reach, inside: held ? parent.id : null };
 }
 
-export function fallOf(
-  star: Pick<Body, "id" | "parent" | "seed" | "physics">,
-  bodies: readonly Pick<Body, "id" | "parent" | "seed" | "physics">[],
-): Fall | null {
-  const { physics } = star;
-  const { rate, room } = burning(physics)
-    ? feedOf(star, bodies)
-    : { rate: 0, room: Number.POSITIVE_INFINITY };
-  if (rate <= 0) {
-    return null;
+export function edgeOf(star: Physics, { rate, room }: Feed): number {
+  const { mass, radius, day } = star;
+  const surface = burning(star) ? (fieldOf(star, null)?.surface ?? 0) : 0;
+  if (surface <= 0) {
+    return radius;
   }
-  const { mass, radius } = physics;
   const [scale, strong, fed, heavy, wide] = EDGE;
   const stopped =
-    scale *
-    Real.pow((fieldOf(physics, null)?.surface ?? 0) / strong, 4 / 7) *
-    Real.pow(rate / fed, -2 / 7) *
-    Real.pow(mass / heavy, -1 / 7) *
-    Real.pow(radius / wide, 5 / 7);
-  const paced = corotationOf(mass, physics.day);
-  const edge = Math.max(radius, Math.min(radius * stopped, room, paced));
+    rate > 0
+      ? scale *
+        Real.pow(surface / strong, 4 / 7) *
+        Real.pow(rate / fed, -2 / 7) *
+        Real.pow(mass / heavy, -1 / 7) *
+        Real.pow(radius / wide, 5 / 7)
+      : Number.POSITIVE_INFINITY;
+  return Math.max(radius, Math.min(radius * stopped, room, corotationOf(mass, day)));
+}
+
+export function fallOf(star: Fed, bodies: readonly Fed[]): Fall | null {
+  const { physics } = star;
+  const feed = burning(physics) ? feedOf(star, bodies) : null;
+  if (feed === null || feed.rate <= 0) {
+    return null;
+  }
+  const { rate } = feed;
+  const { mass, radius } = physics;
+  const edge = edgeOf(physics, feed);
   const fallen = 1 - radius / edge;
   const light = ((GRAVITY * mass * rate) / radius) * Math.max(LANDING, fallen);
   const spots = Math.min(

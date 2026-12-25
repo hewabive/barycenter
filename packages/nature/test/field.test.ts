@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Field, fallOf, fieldOf, reachOf, shieldOf, VACUUM, windAt } from "../src/field.ts";
+import { rimOf } from "../src/disks.ts";
+import {
+  edgeOf,
+  type Field,
+  fallOf,
+  fieldOf,
+  reachOf,
+  shieldOf,
+  VACUUM,
+  windAt,
+} from "../src/field.ts";
 import { sulfurOf } from "../src/heat.ts";
 import { radiusOf } from "../src/interior.ts";
 import {
@@ -263,6 +273,8 @@ interface Turning {
   edge: number;
   share: number;
   pace: number;
+  dust: number;
+  wall: number;
 }
 
 let turning: Turning[] | null = null;
@@ -273,7 +285,7 @@ function turningStars(): Turning[] {
     sketchSystem(seed + 1, { star: null, age, layout: starsAlone(seed + 1, age) }),
   ).flatMap(({ bodies }) =>
     bodies.flatMap((body) => {
-      const { mass, radius, day } = body.physics;
+      const { mass, radius, day, glow, disks } = body.physics;
       const fed = starborn(body.physics) ? fallOf(body, bodies) : null;
       const share = (2 * Math.PI) / day / fastestOf(mass, radius);
       return fed !== null
@@ -284,6 +296,8 @@ function turningStars(): Turning[] {
               edge: fed.edge / radius,
               share,
               pace: yearOf(fed.edge, mass) / day,
+              dust: (disks[0]?.inner ?? Number.POSITIVE_INFINITY) / fed.edge,
+              wall: rimOf(glow) / fed.edge,
             },
           ]
         : [];
@@ -348,6 +362,48 @@ test("no star that takes in gas turns faster than it holds together, nor holds i
       `${suns} Suns: its edge at ${edge} goes round in ${pace} of its day`,
     );
   }
+});
+
+test("the disk of a star that takes in gas begins at the farther of its wall of dust and the edge its field holds", () => {
+  turning ??= turningStars();
+  const own = turning.filter(({ dust }) => Number.isFinite(dust));
+  const held = own.filter(({ wall }) => wall < 1 - 1e-3);
+  assert.ok(held.length > 5 && own.length > held.length + 20, `${held.length} of ${own.length}`);
+  for (const { suns, dust, wall } of own) {
+    const least = (1 - 1e-4) * Math.max(1, wall);
+    assert.ok(dust > least, `${suns} Suns: ${dust} of its edge, wall ${wall}`);
+  }
+  assert.ok(held.some(({ dust }) => dust < 1 + 1e-4));
+});
+
+test("the less gas falls in, the farther off a field holds it, out to the orbit of the day of its star", () => {
+  const { physics } = sketchSystem(2, { star: 0.2 * SUN_MASS, age: 3e-4 * GIGAYEAR }).bodies[0];
+  const open = Number.POSITIVE_INFINITY;
+  const edges = [1e-7, 1e-8, 1e-9, 1e-12, 0].map((rate) =>
+    edgeOf(physics, { rate: (rate * SUN_MASS) / YEAR, room: open }),
+  );
+  assert.ok(edges.every((edge, at) => at === 0 || edge >= edges[at - 1]) && edges[0] < edges[2]);
+  assert.ok(near(yearOf(edges[4], physics.mass), physics.day, 1e-9) && edges[3] === edges[4]);
+  assert.equal(edgeOf(physics, { rate: 0, room: 3 * physics.radius }), 3 * physics.radius);
+  const bare = { ...physics, mass: 0.05 * SUN_MASS };
+  assert.equal(edgeOf(bare, { rate: 0, room: open }), bare.radius, "a brown dwarf holds none off");
+});
+
+test("rubble left without gas begins where its star lets it, within the orbit that would hold gas off", () => {
+  const age = 0.01 * GIGAYEAR;
+  const inside = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => {
+    const layout = starsAlone(seed, age);
+    const { bodies } = sketchSystem(seed, { star: null, age, layout });
+    const { disks, glow, radius } = bodies[0].physics;
+    const held = edgeOf(bodies[0].physics, { rate: 0, room: Number.POSITIVE_INFINITY });
+    if (bodies.length > 1 || disks.length === 0 || disks[0].gas > 0) {
+      return [];
+    }
+    const wall = Math.max(rimOf(glow), 4 * radius);
+    assert.ok(near(disks[0].inner, wall, 1e-4), `${seed}: ${disks[0].inner / wall}`);
+    return held > 1.1 * wall ? [seed] : [];
+  });
+  assert.ok(inside.length > 0, "a star whose field would hold gas off farther out");
 });
 
 test("the middle young star over a Sun with a disk turns in over 2.5 days, as Venuti and others find in NGC 2264", () => {

@@ -14,6 +14,7 @@ import {
 import { centredOf } from "./courses.ts";
 import {
   diskOf,
+  feedOf,
   GROWN_MOST,
   nebulaOf,
   rimOf,
@@ -46,6 +47,7 @@ import {
   walkedOf,
   type Zone,
 } from "./drafts.ts";
+import { edgeOf } from "./field.ts";
 import { type GivenSystem, type GivenZone, givenOf, plainOf } from "./given.ts";
 import { dampingOf, walkedDamping } from "./heat.ts";
 import { approachOf, aroundOf, type Flux, fluxOf, spikeOf, struckOf } from "./impacts.ts";
@@ -3284,7 +3286,7 @@ function laid(world: number, plan: Plan): Laid {
     drafts[post.id].physics = { ...now.physics, light: lent, disks: [] };
     drafts[post.id].held = mate === undefined ? null : (posts.get(mate)?.id ?? null);
   };
-  const strewn = (post: Post, age: number): Disk[] =>
+  const strewn = (post: Post, age: number, held = 0): Disk[] =>
     post.zones
       .flatMap((zone, level) => {
         const ground = grounds.get(zone);
@@ -3361,6 +3363,7 @@ function laid(world: number, plan: Plan): Laid {
             ground.young ? STAR_CLEARANCE * ground.centre.radius : 0,
             rimOf(ground.centre.glow),
             blinding ? frostOf(zone.centre.glow) : 0,
+            level === 0 ? held / widened : 0,
           ),
           outer: Math.min(zone.outer, DISK_REACH * OUTER_EDGE * lit),
           reach: DISK_REACH * OUTER_EDGE * lit,
@@ -3741,6 +3744,21 @@ function laid(world: number, plan: Plan): Laid {
     for (const post of posts.values()) {
       const draft = drafts[post.id];
       draft.physics = { ...draft.physics, disks: strewn(post, moment) };
+    }
+    if (moment < GROWN_MOST) {
+      const now = drafts.map((draft, id) => ({
+        id,
+        parent: kept(draft) ? draft.parent : null,
+        physics: draft.physics,
+      }));
+      for (const post of posts.values()) {
+        const star = now[post.id];
+        const feed = feedOf(star, now);
+        if (feed.rate > 0 || moment < post.zones[0].airy) {
+          const disks = strewn(post, moment, edgeOf(star.physics, feed));
+          drafts[post.id].physics = { ...star.physics, disks };
+        }
+      }
     }
     for (const draft of drafts) {
       if (draft.gone) {

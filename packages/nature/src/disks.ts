@@ -141,7 +141,7 @@ export interface Feed {
   room: number;
 }
 
-type Fed = Pick<Body, "id" | "parent" | "seed" | "physics">;
+export type Fed = Pick<Body, "id" | "parent" | "physics">;
 
 function circling(owner: Fed, disk: Disk, bodies: readonly Fed[]): Fed[] {
   return bodies.filter(
