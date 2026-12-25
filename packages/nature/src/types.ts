@@ -205,6 +205,7 @@ export interface Surface extends Bands {
   ultraviolet?: Ultraviolet;
   thrown?: number;
   struck?: number;
+  struckAt?: number;
   laid?: boolean;
   through?: boolean;
   freezes?: boolean;

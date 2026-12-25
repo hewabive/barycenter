@@ -56,6 +56,7 @@ export interface Struck {
   impacts: Impacts;
   thrown: number[];
   struck: number[];
+  struckAt: number[];
 }
 
 const TAIL = [5.44e-14, 6.93, 8.38e-4];
@@ -444,6 +445,7 @@ export function struckOf(
 ): Struck {
   const thrown = past.map(() => 0);
   const struck = past.map(() => 0);
+  const struckAt = past.map(() => 0);
   const legs = legsOf(flux, target, freed);
   const [{ speed, rate }] = legs;
   const now = legs.findLast(({ from }) => from < age) ?? legs[0];
@@ -466,7 +468,7 @@ export function struckOf(
   ];
   const countAbove = (wide: number) => beyondOf(wide) * oldAll + beyondOf(wide, true) * nearAll;
   if (!(age > target.from) || !(countAbove(KILOMETER) > 0)) {
-    return { impacts, thrown, struck };
+    return { impacts, thrown, struck, struckAt };
   }
   const scorch = scorchOf(target.radius, 0);
   const sterile = sterileOf(target.radius);
@@ -548,7 +550,10 @@ export function struckOf(
     const water = at < past.length ? past[at].water : 0;
     if (at < past.length) {
       thrown[at] += leg.share * mass;
-      struck[at] = Math.max(struck[at], energy);
+      if (energy > struck[at]) {
+        struck[at] = energy;
+        struckAt[at] = time;
+      }
     }
     impacts.thrown += leg.share * mass;
     if (water > 0 && energy >= boilOf(water)) {
@@ -567,7 +572,7 @@ export function struckOf(
   );
   impacts.craters =
     (CRATER_TRIM * pits * SQUARE_KILOMETER) / (4 * Math.PI * Real.pow(target.radius, 2));
-  return { impacts, thrown, struck };
+  return { impacts, thrown, struck, struckAt };
 }
 
 const MOON: Target = {

@@ -4,7 +4,18 @@ import { audits } from "../src/books.ts";
 import { EARTH_OCEAN, type Hoard } from "../src/carbon.ts";
 import { shiningGlare } from "../src/glare.ts";
 import { givenOf, platesOf, warmthOf } from "../src/heat.ts";
-import { boilOf, scorchOf, sterileOf } from "../src/impacts.ts";
+import {
+  approachOf,
+  boilOf,
+  fluxOf,
+  SUN_BELT,
+  SUN_KUIPER,
+  SUN_RUBBLE,
+  scorchOf,
+  sterileOf,
+  struckOf,
+  type Target,
+} from "../src/impacts.ts";
 import {
   COLD_PLACE,
   chanceOf,
@@ -31,12 +42,14 @@ import {
 import { brewAt, dioxideHenry, dissolvedOf, readOf } from "../src/limestone.ts";
 import { redoxHeld } from "../src/oxygen.ts";
 import {
+  ASTRONOMICAL_UNIT,
   BAR,
   CRITICAL,
   EARTH_LIGHT,
   EARTH_MASS,
   GIGAYEAR,
   HEAVY,
+  JUPITER_MASS,
   lifeOf,
   meltingAt,
   partialOf,
@@ -46,7 +59,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { EARTH_REDOX, type Probe, probeOf } from "../src/probe.ts";
-import { createRandom } from "../src/random.ts";
+import { createRandom, type Random } from "../src/random.ts";
 import {
   type Breath,
   CRUST_IRON,
@@ -363,15 +376,69 @@ test("life may begin on a growing body, ends at the impact that finishes it and 
   assert.ok(Math.abs(at(4).window - (0.4 * GIGAYEAR - shut)) < 1e-9 * GIGAYEAR);
 });
 
-test("an impact that melts the crust ends life in the step that keeps it, and a fresh wait follows", () => {
-  const past = steps([{}, {}, { struck: sterileOf(RADIUS) }, {}]);
+test("an impact that melts the crust ends life at its moment, and a fresh wait follows from there", () => {
+  const struckAt = 0.15 * GIGAYEAR;
+  const past = steps([{}, {}, { struck: sterileOf(RADIUS), struckAt }, {}]);
   const blows = { finished: null, frozen: 0, radius: RADIUS, speed: null };
   const at = (index: number) => originOf(past, past[index].since, drawn(RATE_MOST), null, blows);
   assert.equal(at(1).origins, 1);
-  assert.deepEqual([at(2).since, at(2).ended, at(2).cause], [null, past[2].since, "struck"]);
-  const again = at(3);
-  assert.equal(again.origins, 2);
-  assert.ok((again.since as number) >= past[2].since && (again.since as number) < past[3].since);
+  const struck = at(2);
+  assert.deepEqual([struck.ended, struck.cause, struck.origins], [struckAt, "struck", 2]);
+  const since = struck.since as number;
+  assert.ok(since > struckAt && since < past[2].since, `${since / MYR} Myr`);
+  assert.deepEqual([at(3).since, at(3).origins], [since, 2]);
+});
+
+const SUN_FLUX = fluxOf(
+  { rubble: SUN_RUBBLE, inner: SUN_BELT, outer: SUN_KUIPER, giant: JUPITER_MASS },
+  null,
+);
+const STRUCK_EARTH: Target = {
+  mass: EARTH_MASS,
+  radius: RADIUS,
+  icy: false,
+  approach: approachOf(SUN_MASS, ASTRONOMICAL_UNIT),
+  crowd: 1,
+  from: 0,
+};
+const scripted = (draws: number[]): Random => {
+  let at = 0;
+  return { next: () => draws[at++] ?? 1 };
+};
+const gapOf = (count: number) => 1 - Math.exp(-count);
+const [SMALLER, LARGER] = [0.998, 0.999];
+
+test("a step keeps the moment of its largest blow, so of two that melt the crust in one step life ends at the larger and outlives the other", () => {
+  const past = steps([{}, {}, {}, {}], 10 * MYR);
+  const blows = { finished: null, frozen: 0, radius: RADIUS, speed: null };
+  const laid = (draws: number[]) => {
+    const { impacts, struck, struckAt } = struckOf(
+      SUN_FLUX,
+      STRUCK_EARTH,
+      past,
+      lastOf(past),
+      scripted(draws),
+    );
+    const kept = past.map((step, at) =>
+      struck[at] > 0 ? { ...step, struck: struck[at], struckAt: struckAt[at] } : step,
+    );
+    const lineage = originOf(kept, lastOf(kept), drawn(RATE_MOST), null, blows);
+    return { sterile: impacts.sterile, kept, lineage };
+  };
+  const lone = laid([gapOf(20), 0, SMALLER]);
+  const later = laid([gapOf(20), 0, SMALLER, gapOf(7), 0, LARGER]);
+  const sooner = laid([gapOf(20), 0, LARGER, gapOf(7), 0, SMALLER]);
+  const [first, second] = [lone.sterile ?? 0, later.sterile ?? 0];
+  assert.ok(
+    past[1].since < first && first < second && second <= past[2].since,
+    `${first} ${second}`,
+  );
+  assert.equal(sooner.sterile, second);
+  assert.equal(lone.lineage.ended, first);
+  assert.deepEqual([later.kept[2].struckAt, later.lineage.ended], [second, second]);
+  assert.deepEqual([sooner.kept[2].struckAt, sooner.lineage.ended], [first, first]);
+  const since = sooner.lineage.since as number;
+  assert.ok(since > first && since < second, `${since / MYR} Myr`);
 });
 
 test("life passes an impact that boils its sea, whose life by light ends, and one too small to boil its top", () => {
@@ -715,27 +782,28 @@ test("oxygenic life begins only in lit time: after a sea frozen over opens, and 
   }
 });
 
-test("a world with land, light and a neutral air opens by the surface only within the time a large impact rains its cyanide", () => {
+test("a world with land, light and a neutral air opens by the surface only within the time a large impact rains its cyanide, from the impact on", () => {
   const speed = 17.7e3;
+  const struckAt = 0.15 * GIGAYEAR;
   const blowOf = (mass: number) => (mass * speed ** 2) / 2;
   const plain = { ...wantingFeed, ...land, water: OCEAN };
   assert.equal(surfaceNeed(plain), "feed");
   const lineageWith = (mass: number, speeds: Speeds = { speed }) => {
-    const past = steps([plain, plain, { ...plain, struck: blowOf(mass) }, plain, plain]);
+    const past = steps([plain, plain, { ...plain, struck: blowOf(mass), struckAt }, plain, plain]);
     const blows = { finished: null, frozen: 0, radius: RADIUS, speed: speeds };
     return { past, lineage: originOf(past, lastOf(past), drawn(1e5), null, blows) };
   };
   const small = lineageWith(0.9 * FEEDING_LEAST).lineage;
   assert.deepEqual([small.window, small.origins], [0, 0]);
-  const { past, lineage } = lineageWith(FEEDING_LEAST);
+  const { lineage } = lineageWith(FEEDING_LEAST);
   assert.ok(Math.abs(lineage.window - FEEDING_YEARS) < 1e-9 * FEEDING_YEARS, `${lineage.window}`);
   assert.deepEqual([lineage.surface, lineage.vents], [lineage.window, 0]);
   const since = lineage.since as number;
-  assert.ok(since >= past[2].since && since < past[2].since + FEEDING_YEARS, `${since}`);
+  assert.ok(since >= struckAt && since < struckAt + FEEDING_YEARS, `${since}`);
   const torn = (until: number) =>
     lineageWith(FEEDING_LEAST, { speed, before: { until, speed: 1.1 * speed } }).lineage;
-  assert.equal(torn(past[2].since).window, 0);
-  assert.equal(torn(past[1].since).window, lineage.window);
+  assert.equal(torn(struckAt).window, 0);
+  assert.equal(torn(0.9 * struckAt).window, lineage.window);
   const steady = originOf(steps([plain, plain]), 0.2 * GIGAYEAR, drawn(RATE_MOST));
   assert.equal(steady.window, 0);
 });

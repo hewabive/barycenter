@@ -155,9 +155,12 @@ const speedAt = (speeds: Speeds, time: number): number =>
     ? speeds.before.speed
     : (speeds?.speed ?? 0);
 
-export function fedOf(step: Pick<Surface, "struck" | "since">, speeds: Speeds): boolean {
+export function fedOf(
+  step: Pick<Surface, "struck" | "struckAt" | "since">,
+  speeds: Speeds,
+): boolean {
   const struck = step.struck ?? 0;
-  const speed = speedAt(speeds, step.since);
+  const speed = speedAt(speeds, step.struckAt ?? step.since);
   return speed > 0 && (2 * struck) / Real.pow(speed, 2) >= FEEDING_LEAST;
 }
 
@@ -236,15 +239,45 @@ function reachOf(step: Setting & { since: number }, next: number, fed: number): 
   return { surface, vents: ventsNeed(step) === null ? next : since };
 }
 
-const feedingOf = (step: Surface, speed: Speeds, fed: number) =>
-  fedOf(step, speed) ? Math.max(fed, step.since + FEEDING_YEARS) : fed;
+interface Blow {
+  moment: number;
+  wound: "light" | "struck" | null;
+  feeds: boolean;
+}
+
+function blowOf(
+  ahead: Surface | undefined,
+  from: number,
+  to: number,
+  radius: number | null,
+  speed: Speeds,
+): Blow | null {
+  if (ahead === undefined || !((ahead.struck ?? 0) > 0)) {
+    return null;
+  }
+  const moment = Math.min(Math.max(ahead.struckAt ?? ahead.since, from), ahead.since);
+  const wound = woundOf(ahead, radius);
+  const feeds = fedOf(ahead, speed);
+  return moment <= to && (wound !== null || feeds) ? { moment, wound, feeds } : null;
+}
+
+function fedBefore(past: readonly Surface[], speed: Speeds): number {
+  const blow = blowOf(past[0], Number.NEGATIVE_INFINITY, past[0]?.since ?? 0, null, speed);
+  return blow?.feeds === true ? blow.moment + FEEDING_YEARS : Number.NEGATIVE_INFINITY;
+}
 
 export function shutOf(past: readonly Surface[], speed: Speeds = null): Shut | null {
   const tallies = { surface: new Map<Need, number>(), vents: new Map<Need, number>() };
-  let fed = Number.NEGATIVE_INFINITY;
-  for (const step of past) {
-    fed = feedingOf(step, speed, fed);
-    const needs = { surface: surfaceNeed(step, fed > step.since), vents: ventsNeed(step) };
+  let fed = fedBefore(past, speed);
+  for (const [at, step] of past.entries()) {
+    const next = past[at + 1]?.since ?? step.since;
+    const blow = blowOf(past[at + 1], step.since, next, null, speed);
+    const feeding = blow?.feeds === true ? blow.moment : null;
+    const fedHere = fed > step.since || (feeding !== null && feeding < next);
+    if (feeding !== null) {
+      fed = Math.max(fed, feeding + FEEDING_YEARS);
+    }
+    const needs = { surface: surfaceNeed(step, fedHere), vents: ventsNeed(step) };
     if (needs.surface === null || needs.vents === null) {
       return null;
     }
@@ -364,35 +397,45 @@ export function originOf(
     }
   };
   const { finished, frozen, speed } = blows;
-  let fed = Number.NEGATIVE_INFINITY;
+  const spanOf = (from: number, to: number, reach: Reach, shone: boolean) => {
+    if (finished === null || finished >= to) {
+      open(from, to, reach, shone);
+      return;
+    }
+    if (finished > from) {
+      open(from, finished, reach, shone);
+    }
+    if (finished >= from && lineage.since !== null) {
+      end(finished, "struck");
+    }
+    if (to > frozen) {
+      open(Math.max(from, frozen), to, reach, shone);
+    }
+  };
+  let fed = fedBefore(past, speed);
   for (let at = 0; at < past.length && past[at].since <= until; at++) {
     const step = past[at];
     const next = Math.min(past[at + 1]?.since ?? until, until);
-    fed = feedingOf(step, speed, fed);
-    if (lineage.since !== null) {
-      const wound = woundOf(step, blows.radius);
-      const cause = wound === "struck" ? wound : endOf(step);
-      if (cause !== null) {
-        end(step.since, cause);
-      } else if (wound === "light" && onset !== null) {
-        darken();
-      }
+    const cause = lineage.since === null ? null : endOf(step);
+    if (cause !== null) {
+      end(step.since, cause);
     }
-    const reach = reachOf(step, next, fed);
     const shone = litOf(step);
-    if (finished === null || finished >= next) {
-      open(step.since, next, reach, shone);
+    const blow = blowOf(past[at + 1], step.since, next, blows.radius, speed);
+    if (blow === null) {
+      spanOf(step.since, next, reachOf(step, next, fed), shone);
       continue;
     }
-    if (finished > step.since) {
-      open(step.since, finished, reach, shone);
+    spanOf(step.since, blow.moment, reachOf(step, next, fed), shone);
+    if (lineage.since !== null && blow.wound === "struck") {
+      end(blow.moment, "struck");
+    } else if (lineage.since !== null && blow.wound === "light" && onset !== null) {
+      darken();
     }
-    if (finished >= step.since && lineage.since !== null) {
-      end(finished, "struck");
+    if (blow.feeds) {
+      fed = Math.max(fed, blow.moment + FEEDING_YEARS);
     }
-    if (next > frozen) {
-      open(Math.max(step.since, frozen), next, reach, shone);
-    }
+    spanOf(blow.moment, next, reachOf(step, next, fed), shone);
   }
   lineage.oxygenic = lineage.since !== null && onset !== null && onset <= until ? onset : null;
   return lineage;

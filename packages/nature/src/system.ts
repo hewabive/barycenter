@@ -3927,11 +3927,19 @@ function laid(world: number, plan: Plan): Laid {
     const past = vent?.past ?? [];
     const chance = createRandom(Math.floor(physics.vigor * 0x7fffffff) ^ STRIKE_SALT);
     const freed = freedAt === null ? null : { at: freedAt, approach, crowd: 1 };
-    const { impacts, thrown, struck } = struckOf(place.flux, target, past, age, chance, freed);
+    const { impacts, thrown, struck, struckAt } = struckOf(
+      place.flux,
+      target,
+      past,
+      age,
+      chance,
+      freed,
+    );
     const kept = past.map((step, at) => ({
       ...step,
       thrown: trim(thrown[at]),
       struck: trim(struck[at]),
+      ...(struck[at] > 0 ? { struckAt: trim(struckAt[at]) } : {}),
     }));
     const blows = {
       finished: body === draft && steam > 0 ? place.row.whole : null,
