@@ -17,7 +17,7 @@ import {
 import { Vector3 } from "three";
 import { createAnnals } from "./annals.ts";
 import { girdlesDossier, laneOf, reachOf, warmOf, weightOf } from "./beltfacts.ts";
-import { dossierOf, HELD_OUT, HELD_OUT_BODIES, LAMPS } from "./bodyfacts.ts";
+import { dossierOf, HELD_OUT_BODIES, LAMPS } from "./bodyfacts.ts";
 import {
   AGE_LEAST,
   AGE_MOST,
@@ -56,6 +56,7 @@ import { linesOf } from "./records.ts";
 import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./roster.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
+import { HELD_OUT } from "./subject.ts";
 import { createWarp, WARPS, weatherPace } from "./warp.ts";
 import { leave } from "./way.ts";
 
