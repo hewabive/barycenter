@@ -1827,10 +1827,12 @@ float limbed(float warmth, float facing, float cover) {
 const STREAM_STRANDS = 1;
 const STREAM_LAYERS = 6;
 const STREAM_KNOTS = 3;
+const STREAM_POLAR = 0.25;
 const SPOT_KNOTS = 6;
 export const STREAM_FRAY = 1.2;
 export const WISP_SPREAD = 0.141;
 const SWAY_SPREAD = 0.152;
+const KNOT_SPREAD = 0.131;
 
 const TORN = `
 #ifdef TONGUED
@@ -1933,10 +1935,11 @@ float fellAt(vec3 seat, float opposite) {
   float seen = 1.0 - smoothstep(0.3, 0.9, 16.0 * fwidth(strand.y));
   float slow = max(floor(0.5 * ripple.x), 1.0);
   float swayed = wispAt(vec3(strand.x * slow / ripple.x + 0.31, 0.5, strand.z)) - 0.5;
-  float wisp = 0.7 * wispAt(strand) + 0.3 * wispAt(2.0 * strand + 0.61) - 0.5;
+  vec3 turned = vec3(2.0 * strand.x + strand.y, 2.0 * strand.y - strand.x, 2.0 * strand.z) + 0.61;
+  float wisp = 0.5 * wispAt(strand) + 0.5 * wispAt(turned) - 0.5;
   vec2 shifted = vec2(off.x + seen * ripple.y * ${real(1 / SWAY_SPREAD)} * swayed, off.y);
   float fray = ${real(STREAM_FRAY * Math.SQRT1_2)} * seen;
-  float fine = exp(fray * (${real(1 / WISP_SPREAD)} * wisp - 0.5 * fray));
+  float fine = exp(fray * (${real(1 / KNOT_SPREAD)} * wisp - 0.5 * fray));
   float dense = fine * exp(-dot(shifted, shifted) * laps.x * laps.x);
   float fell = landed.y * (laps.z * dense + laps.w * exp(-dot(off.xy, off.xy) * laps.y * laps.y));
 #ifdef TONGUED
@@ -1945,7 +1948,7 @@ float fellAt(vec3 seat, float opposite) {
   float along = (inner - tongue.z) * ${real(1 / TONGUE_LONG)} / root.z;
   fell += landed.z * tongue.y * fine * exp(-aside * aside - along * along);
 #endif
-  return fell * frayed(inner, off.z, fallen, ${real(STREAM_FRAY * Math.SQRT1_2)});
+  return fell * smoothstep(0.0, ${real(STREAM_POLAR)} * foot.x, bent) * frayed(inner, off.z, fallen, ${real(STREAM_FRAY * Math.SQRT1_2)});
 }
 #endif
 #ifdef UNEVEN
@@ -4211,7 +4214,6 @@ const STREAM_STEPS = 128;
 const STREAM_EVEN = 48;
 const STREAM_PACE = 0.35;
 const STREAM_FADED = 3;
-const STREAM_POLAR = 0.25;
 const STREAM_LEAST = 0.01;
 const STREAM_BLUNT = 0.3;
 const WALL_SOFT = 0.05;
