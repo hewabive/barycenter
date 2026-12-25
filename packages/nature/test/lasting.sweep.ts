@@ -5,7 +5,7 @@ import type { Lasting } from "./lasting.ts";
 import { spread } from "./spread.ts";
 import { laidAs, YOUNG_GIANT } from "./worlds.ts";
 
-const WINDOW = Array.from({ length: 43 }, (_, at) => at + 1);
+const WINDOW = [1, 2, 3, 5, 4, ...Array.from({ length: 38 }, (_, at) => at + 6)];
 const lastingIn = (name: string, seeds: number[]) =>
   spread<Lasting[]>(new URL("./lasting.ts", import.meta.url), name, seeds, 3);
 
