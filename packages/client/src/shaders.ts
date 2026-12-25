@@ -288,6 +288,9 @@ const FRAY_GAIN = 1.6;
 const FRAY_FROM = 0.42;
 const FRAY_TO = 0.62;
 const FRAY_BARE = 0.6;
+const SHADE_RAGGED = 1.2;
+const SHADE_SOFT = 0.06;
+const SHADE_FRINGE = 0.12;
 const FACULAE = 1.2;
 const HYDROGEN = "vec3(1.0, 0.25, 0.2)";
 const FUZZ_REACH = 0.05;
@@ -1824,8 +1827,10 @@ float limbed(float warmth, float facing, float cover) {
 const STREAM_STRANDS = 1;
 const STREAM_LAYERS = 6;
 const STREAM_KNOTS = 3;
+const SPOT_KNOTS = 6;
 export const STREAM_FRAY = 1.2;
-export const WISP_SPREAD = 0.12;
+export const WISP_SPREAD = 0.141;
+const SWAY_SPREAD = 0.152;
 
 const TORN = `
 #ifdef TONGUED
@@ -1872,14 +1877,21 @@ ${TORN}`;
 const FRAYED = `
 uniform highp sampler3D wisps;
 
-float frayed(float inner, float turn, float gone) {
+float wispAt(vec3 at) {
+  vec3 cell = 16.0 * at + 0.5;
+  vec3 whole = floor(cell);
+  vec3 part = cell - whole;
+  return texture(wisps, (whole + part * part * (3.0 - 2.0 * part) - 0.5) / 16.0).r;
+}
+
+float frayed(float inner, float turn, float gone, float fray) {
   vec3 strand = vec3(
     turn * ${real(STREAM_STRANDS / (2 * Math.PI))},
     inner * ${real(STREAM_LAYERS / 16)},
     gone * ${real(STREAM_KNOTS / 16)}
   );
-  float wisp = 0.7 * texture(wisps, strand).r + 0.3 * texture(wisps, 2.0 * strand + 0.37).r;
-  return exp(${real(STREAM_FRAY / WISP_SPREAD)} * (wisp - 0.5) - ${real(STREAM_FRAY ** 2 / 2)});
+  float wisp = 0.7 * wispAt(strand) + 0.3 * wispAt(2.0 * strand + 0.37);
+  return exp(fray * (${real(1 / WISP_SPREAD)} * (wisp - 0.5) - 0.5 * fray));
 }`;
 
 export const STAR_FRAGMENT = `
@@ -1899,10 +1911,15 @@ uniform vec3 steep;
 uniform vec3 traits;
 uniform float coarse;
 uniform int crowd;
+#ifdef SHADED
+uniform vec4 shade;
+#endif
 #ifdef FED
 uniform float belt;
 uniform vec3 landed;
 uniform float fallen;
+uniform vec4 laps;
+uniform vec2 ripple;
 ${FOOTED}
 ${FRAYED}
 ${GLOWING}
@@ -1912,14 +1929,23 @@ float fellAt(vec3 seat, float opposite) {
   vec3 off = footAt(seat, bent);
   float inner = acos(clamp(seat.y, -1.0, 1.0));
   off.x += (inner - asin(sqrt(clamp(bent, 0.0, 1.0)))) * foot.y;
-  float fell = landed.y * exp(-dot(off.xy, off.xy));
+  vec3 strand = vec3(vec2(off.z, log(max(bent, 1e-4))) * ripple.x * ${real(1 / (2 * Math.PI))}, fallen * ${real(SPOT_KNOTS / 16)});
+  float seen = 1.0 - smoothstep(0.3, 0.9, 16.0 * fwidth(strand.y));
+  float slow = max(floor(0.5 * ripple.x), 1.0);
+  float swayed = wispAt(vec3(strand.x * slow / ripple.x + 0.31, 0.5, strand.z)) - 0.5;
+  float wisp = 0.7 * wispAt(strand) + 0.3 * wispAt(2.0 * strand + 0.61) - 0.5;
+  vec2 shifted = vec2(off.x + seen * ripple.y * ${real(1 / SWAY_SPREAD)} * swayed, off.y);
+  float fray = ${real(STREAM_FRAY * Math.SQRT1_2)} * seen;
+  float fine = exp(fray * (${real(1 / WISP_SPREAD)} * wisp - 0.5 * fray));
+  float dense = fine * exp(-dot(shifted, shifted) * laps.x * laps.x);
+  float fell = landed.y * (laps.z * dense + laps.w * exp(-dot(off.xy, off.xy) * laps.y * laps.y));
 #ifdef TONGUED
   vec4 tongue;
   float aside = tongueAt(off.x / foot.y, off.z + opposite, tongue);
   float along = (inner - tongue.z) * ${real(1 / TONGUE_LONG)} / root.z;
-  fell += landed.z * tongue.y * exp(-aside * aside - along * along);
+  fell += landed.z * tongue.y * fine * exp(-aside * aside - along * along);
 #endif
-  return fell * frayed(inner, off.z, fallen);
+  return fell * frayed(inner, off.z, fallen, ${real(STREAM_FRAY * Math.SQRT1_2)});
 }
 #endif
 #ifdef UNEVEN
@@ -1980,6 +2006,13 @@ void main() {
   float umbra = 1.0 - smoothstep(0.8, 1.0, rank);
   float fringe = (1.0 - smoothstep(skirt - 0.12, skirt, rank)) * (1.0 - umbra);
 
+#ifdef SHADED
+  float past = acos(min(abs(dot(at, shade.xyz)), 1.0)) / (shade.w * (1.0 + ${real(SHADE_RAGGED)} * (wide.b - 0.5)));
+  float shaded = 1.0 - smoothstep(${real(1 - SHADE_SOFT)}, 1.0, past);
+  umbra = max(umbra, shaded);
+  fringe = max(fringe, 1.0 - smoothstep(1.0, ${real(1 + SHADE_FRINGE)}, past)) * (1.0 - umbra);
+#endif
+
   float inside = max(skirt - rank, 0.0);
   vec2 squeeze = mix(
     vec2(1.0),
@@ -2037,7 +2070,8 @@ void main() {
   glow *= vUneven;
 #endif
 #ifdef FED
-  glow += glowAt(landed.x + fell) - glowAt(landed.x);
+  float under = landed.x * heat * heat * heat * heat;
+  glow += glowAt(under + fell) - glowAt(under);
 #endif
   gl_FragColor = vec4(min(glow * exposure, vec3(${real(STAR_MOST)})), 0.0);
 #else
@@ -4289,7 +4323,7 @@ vec4 gasAt(vec3 at, vec3 ray) {
   vec3 course = (dense * (up * seat + along * outward) / strong + sunk * seat) / whole;
   float haste = -quick * dot(course, sight);
   float through = abs(dot(along * seat - up * outward, sight)) / strong;
-  whole *= frayed(inner, off.z, gone - flow) / quick;
+  whole *= frayed(inner, off.z, gone - flow, ${real(STREAM_FRAY)}) / quick;
   return vec4(whole, ${real(STREAM_PACE)} * min(thin / max(through, ${real(STREAM_BLUNT)}), broad), haste, 0.0);
 }
 

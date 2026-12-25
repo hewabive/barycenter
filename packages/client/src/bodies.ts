@@ -146,7 +146,7 @@ import {
 } from "./shaders.ts";
 import type { Gas } from "./smoke.ts";
 import { lumaOf, WIEN } from "./spectra.ts";
-import { createActivity, createRoll, type Sight, sift } from "./spots.ts";
+import { createActivity, createRoll, darkPoleOf, type Sight, sift } from "./spots.ts";
 import { chart } from "./textures.ts";
 
 export interface Look {
@@ -847,7 +847,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const mold = molded(body, mate, ball);
     const girth = mold?.girth ?? body.radius;
     const brim = girth * (mold?.least ?? 1);
-    const activity = createActivity(body.seed, flame);
+    const dark = darkPoleOf(body);
+    const activity = createActivity(body.seed, flame, dark !== null);
     const roll = createRoll();
     const crowd = { value: 0 };
     const shuffle = 2 * Math.PI * createRandom(body.seed + 97).next();
@@ -913,10 +914,11 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       traits: { value: new Vector3(flame.grain, flame.chill, flame.poles) },
       coarse: { value: flame.coarse },
       cut: { value: new Vector3(0, 1, 0) },
+      ...(dark === null ? {} : { shade: { value: dark } }),
       ...(streams === null ? {} : { ...streams.skin, glows: { value: glowTable() } }),
     };
     if (falling !== null) {
-      truly.add(landedLight(falling.fall, body.physics.heat));
+      truly.add(landedLight(falling, body.physics.heat));
     }
     let opened: Cutaway | null = null;
     const frame = new Group();
@@ -927,6 +929,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         fragmentShader: STAR_FRAGMENT,
         defines: {
           ...(mold === null ? {} : { UNEVEN: "" }),
+          ...(dark === null ? {} : { SHADED: "" }),
           ...(streams === null ? {} : { FED: "", ...streams.defines }),
         },
         uniforms,

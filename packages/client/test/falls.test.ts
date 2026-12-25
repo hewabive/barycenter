@@ -66,16 +66,29 @@ test("the feet of the streams cover the share of the star the core tells", () =>
     [0.1, 0.9],
   ]) {
     const footing = footingOf(2.5, lean, 0.8, spots);
+    const { core, dense, broad, thin } = footing;
+    const sized = (size: number) => ({
+      ...footing,
+      wide: size * footing.wide,
+      long: size * footing.long,
+    });
+    const [middle, around] = [sized(core), sized(broad)];
     const [downs, turns] = [400, 200];
     let covered = 0;
+    let shining = 0;
     for (let step = 0; step < turns; step++) {
-      for (let cell = 0; cell < downs; cell++) {
-        const down = ((cell + 0.5) / downs) * (Math.PI / 2);
-        const lands = landsAt(footing, down, (2 * Math.PI * (step + 0.5)) / turns);
-        covered += (footing.peak * lands * Math.sin(down) * (Math.PI / 2)) / downs / turns;
+      for (let ring = 0; ring < downs; ring++) {
+        const down = ((ring + 0.5) / downs) * (Math.PI / 2);
+        const turn = (2 * Math.PI * (step + 0.5)) / turns;
+        const cell = (Math.sin(down) * (Math.PI / 2)) / downs / turns;
+        covered += footing.peak * landsAt(footing, down, turn) * cell;
+        shining +=
+          (dense * landsAt(middle, down, turn) + thin * landsAt(around, down, turn)) * cell;
       }
     }
     assert.ok(Math.abs(covered / spots - 1) < 0.03, `${covered} of ${spots}`);
+    assert.ok(Math.abs(shining / spots - 1) < 0.03, `${shining} of ${spots} with its halo`);
+    assert.ok(Math.abs(dense + thin - 1) < 0.01, "the middle is as hot as the core tells");
   }
 });
 

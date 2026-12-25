@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createRandom } from "@barycenter/nature";
+import { createRandom, fieldOf, GIGAYEAR, surveySystem } from "@barycenter/nature";
 import type { Flame } from "../src/looks.ts";
 import { MEMBER_ROOM, PLAGE_REACH, REGION_ROOM } from "../src/shaders.ts";
-import { createActivity, createRoll, moodOf, sift, tangentsOf } from "../src/spots.ts";
+import { createActivity, createRoll, darkPoleOf, moodOf, sift, tangentsOf } from "../src/spots.ts";
 
 const flame: Flame = {
   kelvin: 5800,
@@ -264,4 +264,24 @@ test("an eye close to a star like the Sun keeps few of its regions, and a far on
   });
   assert.ok(kept[0] > 0.02 && kept[0] < 0.25, `close ${kept[0]}`);
   assert.ok(kept[1] > 0.35 && kept[1] < 0.7, `far ${kept[1]}`);
+});
+
+test("a young star with a strong field is dark where the field stands on it, and a settled one is not", () => {
+  const [young] = surveySystem(10, {
+    star: null,
+    age: 0.0006 * GIGAYEAR,
+    layout: "process",
+  }).bodies;
+  const dark = darkPoleOf(young);
+  assert.ok(dark !== null);
+  const share = (1 - Math.cos(dark.w)) / 2;
+  assert.ok(share >= 0.02 && share <= 0.1, `${share} of the star at each pole`);
+  assert.ok(Math.abs(Math.acos(dark.y) - (fieldOf(young.physics, null)?.tilt ?? 0)) < 1e-6);
+  const [settled] = surveySystem(6, { star: null }).bodies;
+  assert.equal(darkPoleOf(settled), null);
+  const activity = createActivity(3, dwarf, true);
+  activity.turn(700);
+  for (let region = 0; region < REGION_ROOM; region++) {
+    assert.ok(Math.abs(activity.regions[4 * region + 1]) < 0.98, "no second cap at the pole");
+  }
 });

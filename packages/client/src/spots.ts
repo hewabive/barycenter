@@ -1,5 +1,6 @@
-import { createRandom, type Random } from "@barycenter/nature";
-import { MathUtils } from "three";
+import { type Body, createRandom, fieldOf, type Random } from "@barycenter/nature";
+import { MathUtils, Vector4 } from "three";
+import { axisOf } from "./falls.ts";
 import type { Flame } from "./looks.ts";
 import { MEMBER_ROOM, PLAGE_REACH, REGION_ROOM, SPOT_ROOM } from "./shaders.ts";
 
@@ -19,6 +20,9 @@ const BELT_LATE = 0.25;
 const BELT_SCATTER = 0.18;
 const CAP_FROM = 0.7;
 const CAP_BOTH = 0.85;
+const POLE_SHARE = [0.02, 0.1];
+const POLE_FIELD = [0.0186, 0.075];
+const POLE_LEAST = 0.002;
 const FLARE_SPAN = 150;
 const FLARE_MOST = 0.8;
 const FLARE_RISE = 1.5;
@@ -264,10 +268,24 @@ function cap(random: Random, flame: Flame, mood: Mood, side: number): Risen {
   return { born: 0, life: 1, middle, reach: reachOf(members), members };
 }
 
-export function createActivity(seed: number, flame: Flame): Activity {
+export function darkPoleOf(star: Body): Vector4 | null {
+  const field = fieldOf(star.physics, null);
+  if (field?.source !== "shell") {
+    return null;
+  }
+  const [least, most] = POLE_SHARE;
+  const [settled, strong] = POLE_FIELD;
+  const drawn = least * (most / least) ** createRandom(star.seed + 743).next();
+  const share = drawn * MathUtils.clamp((field.surface - settled) / (strong - settled), 0, 1);
+  return share < POLE_LEAST
+    ? null
+    : new Vector4(...axisOf(star).toArray(), Math.acos(1 - 2 * share));
+}
+
+export function createActivity(seed: number, flame: Flame, poled = false): Activity {
   const starts = createRandom(seed);
   const mood = moodOf(seed, flame);
-  const caps = flame.lively > CAP_BOTH ? 2 : flame.lively > CAP_FROM ? 1 : 0;
+  const caps = poled ? 0 : flame.lively > CAP_BOTH ? 2 : flame.lively > CAP_FROM ? 1 : 0;
   const regions: Region[] = Array.from({ length: Math.min(flame.regions, REGION_ROOM) }, () => {
     const span = REGION_LIFE * (0.6 + starts.next());
     return {

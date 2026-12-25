@@ -87,6 +87,7 @@ test("a star that turns goes on taking its gas in the same way", () => {
       fall: { rate: 1e19, edge: 2.7, light: SUN_GLOW, speed: 3e5, spots: 0.03, heat: 8000 },
       lifted: null,
       shut: 3,
+      strands: 4,
       around: 3,
       footings: [0, 20, 40].map((lean) => footingOf(2.7, degrees(lean), 0.5, 0.03)),
       tonguing,
