@@ -33,7 +33,9 @@ import {
   drawnBetween,
   drawnThrough,
   FALL_FAR,
+  type Falling,
   fallenIn,
+  fallingBy,
   type Hoarding,
   halfwayWash,
   halfwayWeathered,
@@ -3101,6 +3103,7 @@ export function shaped(
   const placed = new Set<number>();
   let closingStep: { from: number; by: number } | null = null;
   let floored: { end: number; floor: number } | null = null;
+  let falling: Falling | null = null;
   let beyondAge = false;
   let settled: "walked" | "unwalked" | null = null;
   const regimeOf = ({ node, at, read }: Pick<Taken, "node" | "at" | "read">): number => {
@@ -3246,8 +3249,14 @@ export function shaped(
       const fallen = tried.read.carbon?.fallen ?? 1;
       const told = settled !== null && time === site.star.age;
       if (!told && time !== fell && time !== located && start !== undefined && fallen < FALL_SOON) {
-        const soon: number = start + fallen * (walk.endOf(time) - start);
+        const next: Falling = fallingBy(falling, {
+          from: start,
+          soon: start + fallen * (walk.endOf(time) - start),
+          stood: books.hoard.surface,
+        });
+        const { soon } = next;
         if (trim(soon) !== trim(start) && soon < time) {
+          falling = next;
           walk.back(mark);
           Object.assign(books, { degassing, sinkAhead });
           fell = soon;

@@ -630,6 +630,18 @@ export function fallenIn(walk: Walk | null): number {
   return walk === null || at < 0 ? 1 : walk.reached[at];
 }
 
+export interface Falling {
+  from: number;
+  soon: number;
+  stood: number;
+}
+
+export function fallingBy(before: Falling | null, now: Falling): Falling {
+  const still =
+    before !== null && before.soon === now.from && now.stood > before.stood / Math.sqrt(FALL_FAR);
+  return still ? { ...now, soon: Math.max(now.soon, 3 * now.from - 2 * before.from) } : now;
+}
+
 function heldOn({ reached, held, speed }: Walk, passed: number): number {
   const at = reached.findIndex((time) => time >= passed);
   if (at <= 0) {

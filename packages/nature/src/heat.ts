@@ -70,6 +70,7 @@ import {
   warmedBy,
   yieldingIn,
 } from "./shell.ts";
+import { missedAt } from "./solve.ts";
 import { type Beneath, passedAt } from "./steam.ts";
 import { afloatOn, easedIn, type Locked, lockedOn, type Strained, WATER_DENSE } from "./strains.ts";
 import { type Damping, ICE_STIFF, PULL_FIRST, PULL_NODES, ROCK_STIFF, yieldOf } from "./tides.ts";
@@ -1674,7 +1675,8 @@ function cooked(
     return { ...plain, crown: crownOf(hull, bed, time - since) };
   };
   let marks: ReturnType<typeof marked>[] = [];
-  for (let step = 0; step < stepsMost && (walking || time < age); step++) {
+  let walked = 0;
+  for (; walked < stepsMost && (walking || time < age); walked++) {
     const power = shown + melt + kindled + kneadedOf(tide);
     const surface = reckon(
       time,
@@ -1733,9 +1735,9 @@ function cooked(
       dampThen = damp;
       waterThen = surface.water;
     }
-    if (step === 0 || surface.since < age) {
+    if (walked === 0 || surface.since < age) {
       const plated = platesOf(surface);
-      turned = step > 0 && plated !== moving ? surface.since : turned;
+      turned = walked > 0 && plated !== moving ? surface.since : turned;
       bound = plated ? 0 : bound;
       moving = plated;
       air = surface.air;
@@ -2037,6 +2039,9 @@ function cooked(
         }
       }
     }
+  }
+  if (walked === stepsMost) {
+    missedAt("steps");
   }
   const { deep, sunk, face, seam, dense, snowing, steepness, depthOf } = cast;
   const { heart } = cast.stone;

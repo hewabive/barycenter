@@ -15,6 +15,9 @@ import {
   EARTH_OCEAN,
   EARTH_THAWED,
   earthlyWash,
+  FALL_FAR,
+  type Falling,
+  fallingBy,
   freedOf,
   type Hoard,
   laidOf,
@@ -1121,6 +1124,25 @@ test("a step given the last 10^-313 mol of a store and drawn on far faster ends 
     const kept = balancedOf(0, given, 3.86e15, drawnTo, atEnd);
     assert.ok(kept >= 0 && kept <= given, `${kept} mol`);
   }
+});
+
+test("a step cut where its carbon should fall is cut there, and at least twice as far on where less than half the fall was met at the cut before, so that a step whose end alone draws takes few cuts", () => {
+  const cut = (from: number, soon: number, stood: number): Falling => ({ from, soon, stood });
+  const first = fallingBy(null, cut(0, 0.1, 1));
+  assert.deepEqual(first, cut(0, 0.1, 1));
+  const half = 1 / Math.sqrt(FALL_FAR);
+  assert.equal(fallingBy(first, cut(0.1, 0.11, 0.99 * half)).soon, 0.11);
+  assert.ok(Math.abs(fallingBy(first, cut(0.1, 0.11, 1.01 * half)).soon - 0.3) < 1e-12);
+  assert.equal(fallingBy(first, cut(0.1, 0.5, 1)).soon, 0.5);
+  assert.equal(fallingBy(first, cut(0.2, 0.21, 1)).soon, 0.21);
+  const share = 1.8e-4;
+  let [from, cuts]: [number, number] = [0, 0];
+  let last: Falling | null = null;
+  for (; from < 1 && cuts < 100; cuts++) {
+    last = fallingBy(last, cut(from, from + share * (1 - from), 1));
+    from = last.soon;
+  }
+  assert.ok(cuts <= 1 + Math.ceil(Math.log2(1 / share)), `${cuts} cuts`);
 });
 
 test("rock draws at the rate of its end from a step that starts with no carbon, and no way through a step holds what is not a number", () => {

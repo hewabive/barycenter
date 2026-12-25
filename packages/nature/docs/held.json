@@ -139,6 +139,10 @@
     "sea-heat": {
       "most": 2,
       "cause": "the first count held"
+    },
+    "steps": {
+      "most": 0,
+      "cause": "the first count held"
     }
   }
 }
