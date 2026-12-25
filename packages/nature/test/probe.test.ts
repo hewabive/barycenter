@@ -5,6 +5,7 @@ import { warmthOf } from "../src/heat.ts";
 import { NITROGEN_PER_CARBON } from "../src/nitrogen.ts";
 import { classOf, DAY, EARTH_MASS, GIGAYEAR, YEAR } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
+import { type Given, RUNS } from "../src/solar.ts";
 
 const AGE = 4.567 * GIGAYEAR;
 const MILLION = 1e6 * YEAR;
@@ -48,10 +49,16 @@ test("a body born molten starts its past at its birth", () => {
 test("water kept outside the core is all the body has, none taken into the core", () => {
   const kept = 3e-4;
   const body = probeOf({ ...EARTH, kept });
+  const past = body.vent?.past ?? [];
+  assert.ok(
+    past.some(({ flooded, open }) => flooded > 0 && open <= 0) && (past.at(-1)?.open ?? 0) > 0,
+    "its sea freezes over and opens again",
+  );
   const water = body.ice * body.mass + body.lost;
   assert.ok(Math.abs(water / (kept * EARTH_MASS) - 1) < 1e-9, `${water / EARTH_MASS}`);
   assert.ok(Math.abs((body.iron * body.mass) / (0.325 * EARTH_MASS) - 1) < 1e-9);
-  const delivered = probeOf({ ...EARTH, water: kept });
+  const { hoard } = RUNS.R0.bodies.Earth as Required<Given>;
+  const delivered = probeOf({ ...EARTH, water: kept, hoard });
   assert.ok(delivered.ice * delivered.mass + delivered.lost < 0.99 * water);
 });
 
