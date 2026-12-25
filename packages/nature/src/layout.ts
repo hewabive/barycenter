@@ -23,6 +23,7 @@ import {
   type Planet,
 } from "./encounters.ts";
 import { type Belt, type Forming, formingOf } from "./forming.ts";
+import { type Level, levelsBy } from "./growth.ts";
 import { trackOf } from "./infall.ts";
 import { type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { lifeIn } from "./metals.ts";
@@ -177,6 +178,7 @@ export interface Placed {
   pitch: number;
   lot: Lot;
   done: number;
+  levels?: Level[];
   begun?: number;
   seed: number;
   born?: number;
@@ -389,9 +391,9 @@ export function leanedOf(
   };
 }
 
-function doneOf(zone: Zone, lot: Lot, orbit: number, haste: number): number {
+function drawnDone(zone: Zone, lot: Lot, orbit: number, haste: number): number {
   const star = zone.centre;
-  return lot.gas >= GAS_BEARING
+  return lot.gas > 0
     ? zone.airy * amid(0.5, 1, haste)
     : Math.min(
         GROWN_MOST,
@@ -406,6 +408,18 @@ function doneOf(zone: Zone, lot: Lot, orbit: number, haste: number): number {
             Real.pow((ICY_YEARS[2] * SUN_MASS) / star.mass, 1.5),
         ) * amid(0.5, 2, haste),
       );
+}
+
+function growthOf(
+  zone: Zone,
+  lot: Lot,
+  orbit: number,
+  haste: number,
+  levels?: Level[],
+): Pick<Placed, "done" | "levels"> {
+  return levels !== undefined && lot.gas > 0
+    ? { done: levels[levels.length - 1].time, levels }
+    : { done: drawnDone(zone, lot, orbit, haste) };
 }
 
 export function* ladderOf(
@@ -641,7 +655,8 @@ export function* ladderOf(
       const laid = easedIn(fit, wished * (tied ? TIED_LAID : 1));
       const site = siteOf(zone, orbit, laid, tied, detail, dwarf);
       const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false));
-      return { laid, site, lot, done: doneOf(zone, lot, orbit, ownOf(seed, DRAWS.haste).next()) };
+      const done = drawnDone(zone, lot, orbit, ownOf(seed, DRAWS.haste).next());
+      return { laid, site, lot, done };
     });
     const inner = seats.at(-1);
     if (behind !== null && inner !== undefined) {
@@ -721,12 +736,14 @@ export interface Body {
   born: number;
   gas?: number | Fitted;
   made?: Made;
+  levels?: Level[];
   dwarf: boolean;
 }
 
 export interface Raised {
   planet: Planet;
   born: number;
+  levels: Level[];
   water?: number;
 }
 
@@ -759,25 +776,40 @@ function centreOf(zone: Zone): Centre {
 
 export function raisedOf(zone: Zone, made: Forming, after: Encounters): Raised[] {
   const origins = new Map(
-    made.bodies.map(({ born, solids, gas }, id) => [id, { born, mass: solids + gas }]),
+    made.bodies.map(({ born, solids, gas }, id) => [
+      id,
+      { born, held: [{ time: made.end, solids, gas }] },
+    ]),
   );
-  for (const { joined } of after.encounters) {
+  for (const { time, joined } of after.encounters) {
+    const met = Math.min(time, GROWN_MOST);
     for (const { from, into } of joined) {
       const [one, two] = from.map((id) => origins.get(id));
       if (one !== undefined && two !== undefined) {
-        const heavier = one.mass >= two.mass ? one : two;
-        origins.set(into, { born: heavier.born, mass: one.mass + two.mass });
+        const [mine, other] = [one, two].map(({ held }) => held[held.length - 1]);
+        const { born, held } = massOf(mine) >= massOf(other) ? one : two;
+        origins.set(into, {
+          born,
+          held: [
+            ...held.filter((before) => before.time < met),
+            { time: met, solids: mine.solids + other.solids, gas: mine.gas + other.gas },
+          ],
+        });
       }
     }
   }
   const wet = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
   return after.bodies.map((planet) => {
-    const born = origins.get(planet.id)?.born ?? planet.orbit;
+    const { born, held } = origins.get(planet.id) ?? {
+      born: planet.orbit,
+      held: [{ time: made.end, solids: planet.solids, gas: planet.gas }],
+    };
+    const grown = { planet, born, levels: levelsBy(held, planet) };
     if (planet.id < made.bodies.length) {
-      return { planet, born };
+      return grown;
     }
     const water = sumOf(planet.gathered.map((mass, band) => mass * wet[band]));
-    return water > 0 ? { planet, born, water: water / sumOf(planet.gathered) } : { planet, born };
+    return water > 0 ? { ...grown, water: water / sumOf(planet.gathered) } : grown;
   });
 }
 
@@ -847,13 +879,14 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
 }
 
 export function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed {
-  const { kind, orbit, mass, stretch, seed, born, gas, made, dwarf, own } = body;
-  const { tied, laid, site, lot, done } = boundOf(body, zone.centre.mass, prime, (tied) => {
+  const { kind, orbit, mass, stretch, seed, born, gas, made, levels, dwarf, own } = body;
+  const { tied, laid, site, lot, ...growth } = boundOf(body, zone.centre.mass, prime, (tied) => {
     const laid = tied ? TIED_LAID * stretch : stretch;
     const site = siteOf(zone, orbit, laid, tied, detail, dwarf);
     const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false, false, born, gas, made));
     const grown = kind === "module" ? (born ?? orbit) : orbit;
-    return { laid, site, lot, done: doneOf(zone, lot, grown, ownOf(seed, DRAWS.haste).next()) };
+    const haste = ownOf(seed, DRAWS.haste).next();
+    return { laid, site, lot, ...growthOf(zone, lot, grown, haste, levels) };
   });
   return {
     kind,
@@ -868,7 +901,7 @@ export function placedOf(zone: Zone, body: Body, prime: number, detail: number):
     site,
     pitch: 0,
     lot,
-    done,
+    ...growth,
     seed,
     born,
     ...(own === undefined ? {} : { own }),
@@ -932,7 +965,7 @@ function* moduleOf(
   const raised = run?.bodies ?? [];
   const moduled = zonedOf(world, dice.zone, ZONE_DRAWS.module);
   const bodies: Body[] = raised
-    .map(({ planet, born, water }) => ({
+    .map(({ planet, born, water, levels }) => ({
       kind: "module" as const,
       orbit: planet.orbit,
       mass: massOf(planet),
@@ -940,6 +973,7 @@ function* moduleOf(
       own: { slant: planet.tilt, node: nodeOf(world, dice.zone, planet.id) },
       seed: mixedOf(moduled, planet.id),
       born,
+      levels,
       made: {
         gas: planet.gas / massOf(planet),
         shed: planet.gas < planet.solids,

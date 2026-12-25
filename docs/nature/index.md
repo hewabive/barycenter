@@ -7,13 +7,14 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [star-life](star-life.md): mass, age, the main sequence and before it
 - [faint-stars](faint-stars.md): stars under 0.13 Suns
 - [star-end](star-end.md): the stages after the main sequence, remnants, the spin of giants and white dwarfs, what is left out
-- [star-shares](star-shares.md): names of stars, the shares of stages met
+- [star-shares](star-shares.md): names of stars, shares of stages met
 - [star-inside](star-inside.md): tracks of cores, shells and inertia
 - [star-day](star-day.md): its day, by age, heat and planets taken; [evidence](evidence/star-day.md)
 - [star-braking](star-braking.md): a star's first day, disk, wind and core up to 1.35 Suns
 - [star-field](star-field.md): its field, wind, ultraviolet light and flares
 - [star-tides](star-tides.md): planets drawn in, what a star takes and loses
-- [growth](growth.md): when a body is whole, what a young system leaves out
+- [growth](growth.md): when a body is whole, what is left out
+- [gathering](gathering.md): how a planet gains mass and gas
 - [impacts](impacts.md): how often bodies strike and what that does
 - [young-disks](young-disks.md): the disk of dust and solids, its height
 - [pair-disks](pair-disks.md): disks in pairs, their lives, feed and cut
@@ -37,10 +38,10 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each
 - [encounters-sun](encounters-sun.md): the encounters over the Sun disks of the sheet: chains kept whole, the stretch of giants, planets thrown out
 - [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and in number by period and size; the tags of the layer on the forming sheets and the radii of small planets: the valley, the desert and the spread about the mass
-- [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as its survey measured it
+- [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as surveyed
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
-- [layout](layout.md): the process and the empirical layout, the zones of a system, which the forming module lays and which the layer; free planets and the ledger of each zone
+- [layout](layout.md): the process and empirical layouts, the zones of a system and what lays each; free planets and each zone's ledger
 - [layer-ladder](layer-ladder.md): the layer, the ladder, its belts
 - [empirical](empirical.md): the window of Bryson and others, the giants in AU
 - [cold-planets](cold-planets.md): the cold planets of the empirical layout

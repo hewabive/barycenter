@@ -187,15 +187,9 @@ test("the physics of every body holds together", () => {
 
 const YOUNG_WIDE = {
   "seed 7, Olves":
-    "at 10 million years, 3.55 Earths with 0.123 of gas, it is 7.56 Earth radii wide and 45.2 kg/m³: issue #400, gas-cooling.md",
+    "at 10 million years, 3.5 Earths with 0.125 of gas, it is 7.72 Earth radii wide and 42 kg/m³: issue #400, gas-cooling.md",
   "seed 44, Eltur":
-    "at 10 million years, 4.50 Earths with 0.158 of gas, it is 9.49 Earth radii wide and 29.0 kg/m³: issue #400, gas-cooling.md",
-  "seed 142, Zeon":
-    "at 10 million years, 6.20 Earths with 0.276 of gas, it is 28.8 Earth radii wide and 1.42 kg/m³: issue #400, gas-cooling.md",
-  "seed 146, Suvex":
-    "at 10 million years, 3.10 Earths with 0.026 of gas, it is 7.28 Earth radii wide and 44.3 kg/m³: issue #400, gas-cooling.md",
-  "seed 146, Oldois":
-    "at 10 million years, 5.64 Earths with 0.295 of gas, it is 40.0 Earth radii wide and 0.485 kg/m³: issue #400, gas-cooling.md",
+    "at 10 million years, 4.48 Earths with 0.159 of gas, it is 9.63 Earth radii wide and 27.6 kg/m³: issue #400, gas-cooling.md",
 };
 
 test("a young gas dwarf of more than 3 Earths is denser than 50 kg/m³", async (t) => {

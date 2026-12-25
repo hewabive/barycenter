@@ -301,7 +301,7 @@ test("the water a wind leaves on a growing body does not hang on the step", () =
   const moon: Course = {
     ...planet,
     done: 3 * MILLION,
-    host: { ...planet, done: 3 * MILLION, airborne: true },
+    host: { ...planet, done: 3 * MILLION, airborne: true, cubed: true },
   };
   const late = 100 * MILLION;
   const slow: Course = {

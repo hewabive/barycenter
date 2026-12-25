@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import type { GivenMoon } from "../src/drafts.ts";
-import { describedOf, type GivenSystem, LAID_FROM, sketchSystem } from "../src/index.ts";
+import { gasWith } from "../src/growth.ts";
+import { describedOf, type GivenSystem, LAID_FROM, sketchSystem, wrapped } from "../src/index.ts";
 import { woundOf } from "../src/life.ts";
+import { sharesOf } from "../src/lots.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -172,9 +174,63 @@ test("a planet told that it began whole keeps the water it loses where it grows,
   assert.ok(across < 0, `${across}`);
 });
 
+test("a giant in gas from its first grain is laid with the mass it is given, near a star that draws it in: gathering.md", () => {
+  const time = 5 * MEGAYEAR;
+  const made = { gas: 1 - 1e-6, water: 0.3 };
+  const grown = { done: time, levels: [{ time, mass: 1, gas: 1 }] };
+  const planet = { orbit: 0.7 * ASTRONOMICAL_UNIT, mass: 1e4 * EARTH_MASS, made, ...grown };
+  const grain = 2 ** -20;
+  const held = sharesOf(gasWith(made.gas, { ...grown, cubed: true }, grain), made.water, 0.3);
+  assert.ok(wrapped({ mass: planet.mass * grain, ...held }), `bare at first, ${held.gas} of gas`);
+  const layout: GivenSystem = { star: { mass: 2 * SUN_MASS }, zones: [{ planets: [planet] }] };
+  const { mass, lost } = sketchSystem(0, { star: null, layout, age: 0.3 * GIGAYEAR }).bodies[1]
+    .physics;
+  assert.ok(Math.abs(mass / planet.mass - 1) < 1e-9 && lost === 0, `${mass} and ${lost}`);
+});
+
+test("a planet in gas that waits for its last merger cools as one whole with what it holds, and the merger warms it anew: gathering.md", () => {
+  const [first, last] = [3 * MEGAYEAR, 80 * MEGAYEAR];
+  const held = { mass: 0.6, gas: 0.8 };
+  const whole = { orbit: 3 * ASTRONOMICAL_UNIT, mass: 10 * EARTH_MASS };
+  const made = { gas: 0.05, water: 0.1 };
+  const levels = [
+    { time: first, ...held },
+    { time: last, mass: 1, gas: 1 },
+  ];
+  const waiting = { ...whole, made, done: last, levels };
+  const twin = {
+    ...whole,
+    mass: held.mass * whole.mass,
+    made: { ...made, gas: (made.gas * held.gas) / held.mass },
+    done: first,
+    levels: [{ time: first, mass: 1, gas: 1 }],
+  };
+  const widthOf = (planet: typeof waiting, age: number) => {
+    const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+    return sketchSystem(0, { star: null, layout, age }).bodies[1].physics.radius;
+  };
+  const [young, old] = [1.01 * first, 0.99 * last];
+  for (const age of [young, 20 * MEGAYEAR, old]) {
+    const [one, other] = [widthOf(waiting, age), widthOf(twin, age)];
+    assert.ok(Math.abs(one / other - 1) < 1e-3, `${age / MEGAYEAR} Myr: ${one} and ${other}`);
+  }
+  const [at, before, after] = [young, old, 1.01 * last].map((age) => widthOf(waiting, age));
+  assert.ok(before < 0.7 * at && after > 1.2 * before, `${at}, ${before} and ${after}`);
+});
+
 test("a wet planet keeps lost what it lost before gas wrapped it, at whatever age it is read: water-loss.md", () => {
   const made = { gas: 0.002, water: 0.3 };
-  const planet = { orbit: 0.3 * ASTRONOMICAL_UNIT, mass: 4 * EARTH_MASS, made };
+  const levels = [
+    { time: 2 * MEGAYEAR, mass: 0.6, gas: 0 },
+    { time: 60 * MEGAYEAR, mass: 1, gas: 1 },
+  ];
+  const planet = {
+    orbit: 0.3 * ASTRONOMICAL_UNIT,
+    mass: 4 * EARTH_MASS,
+    made,
+    done: 60 * MEGAYEAR,
+    levels,
+  };
   const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
   for (const detail of [1, 2, 4]) {
     const readAt = (age: number) =>
@@ -188,7 +244,8 @@ test("a wet planet keeps lost what it lost before gas wrapped it, at whatever ag
     const label = `detail ${detail}, ${deep / MEGAYEAR} Myr: ${before.lost} and ${after.lost}`;
     assert.ok(before.glow === 0 && after.glow > 0 && before.lost > 3e-3 * before.mass, label);
     assert.ok(Math.abs(after.lost / before.lost - 1) < 1e-4, label);
-    assert.ok(Math.abs((after.mass + after.lost) / (before.mass + before.lost) - 1) < 1e-4, label);
+    const [part, whole] = [before, after].map(({ mass, lost }) => mass + lost);
+    assert.ok(Math.abs(part / (levels[0].mass * whole) - 1) < 1e-4, label);
     for (const age of [0.1 * GIGAYEAR, 0.2 * GIGAYEAR, 5 * GIGAYEAR]) {
       assert.equal(readAt(age).lost, after.lost, label);
     }

@@ -4,6 +4,7 @@ import { giantShare, lawful, ownHeat } from "./cooled.ts";
 import { diskOf, ICE_GRAIN, ROCK_GRAIN } from "./disks.ts";
 import { breakOf, paceOf, rateOf, storeOf } from "./figure.ts";
 import { starSent } from "./glare.ts";
+import { joinedAt } from "./growth.ts";
 import { sulfurOf } from "./heat.ts";
 import { leastWrap, radiusOf, turningOf, wrapped } from "./interior.ts";
 import { type Birth, birthOf, moonMix, planetMix } from "./mix.ts";
@@ -324,9 +325,9 @@ export function framed(
   const glow = fed > 0 ? 4 * Math.PI * Real.pow(site.distance, 2) * (light + falling) : lit;
   const { iron, rock, ice } = soaked;
   const fluid = wrapped({ mass, iron, rock, ice, gas });
-  const whole = site.course?.done;
-  const shone = balanceHeat(lit, site.distance, gasAlbedo(mass));
   const { age } = site.star;
+  const whole = site.course && joinedAt(site.course, age);
+  const shone = balanceHeat(lit, site.distance, gasAlbedo(mass));
   const aging = { mass, vigor: lot.vigor, ...soaked, ...(site.hot ? { hot: true } : {}) };
   const inner = fluid
     ? coolingOf(aging, whole, shone)(age, shone)
@@ -428,14 +429,6 @@ function finishOf(
     },
     struck: struck.energy,
   };
-}
-
-export function grownGasOf(gas: number, mass: number, whole: number): number {
-  const typical = gasShare(whole);
-  if (gas === 0 || mass >= whole) {
-    return gas;
-  }
-  return typical > 0 ? gas * Math.min(1, gasShare(mass) / typical) : 0;
 }
 
 export interface Made {

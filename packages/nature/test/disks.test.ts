@@ -260,25 +260,70 @@ test("a young star takes in gas while its disk reaches it, less with every year"
 });
 
 const LEFTOVER_LATE =
-  "it still grows at 20 million years with no belt round it, and its belt is there later: a body the forming module lays grows by the ladder's rule, while its disk comes only as the module ends: issue #444, young-disks.md";
+  "no belt lies round it at 20 million years, and its belt is there later: the disk of the forming module comes only as the module ends: issue #444, young-disks.md";
 
-test("a body too light to clear its orbit lies in a belt and grows slowly far out", async (t) => {
+const beltRoundAt = (seed: number, name: string, age: number) => {
   const { star } = PICKS.bigInBelt.plan;
-  for (const { seed, name, label } of examplesOf("bigInBelt")) {
+  const { bodies } = sketchSystem(seed, { star, age: age * MYR });
+  const { disks } = bodies[0].physics;
+  const body = bodies.find((each) => each.name === name);
+  const orbit = body?.physics.orbit ?? Number.NaN;
+  const belt = disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
+  return { mass: body?.physics.mass ?? 0, belt, gassy: disks.some(({ gas }) => gas > 0) };
+};
+
+const firstAt = (holds: (age: number) => boolean, from: number, to: number) => {
+  let [before, after] = [from, to];
+  assert.ok(!holds(before) && holds(after), `not between ${from} and ${to} million years`);
+  while (after / before > 1.003) {
+    const middle = Math.sqrt(before * after);
+    [before, after] = holds(middle) ? [before, middle] : [middle, after];
+  }
+  return { before, after };
+};
+
+const wholeFrom = (seed: number, name: string, mass: number) =>
+  firstAt((age) => beltRoundAt(seed, name, age).mass > (1 - 1e-6) * mass, 0.2, 200);
+
+const gasEndOf = (seed: number, name: string) =>
+  firstAt((age) => !beltRoundAt(seed, name, age).gassy, 0.2, 200);
+
+test("a body too light to clear its orbit lies in a belt far out, and is whole at once, as the gas of the disk of its star ends or at its last merger, when it holds gas: gathering.md", async (t) => {
+  for (const { seed, name, label, body } of examplesOf("bigInBelt")) {
     await t.test(label, async (u) => {
-      const at = (age: number) => sketchSystem(seed, { star, age: age * MYR }).bodies;
-      const old = at(400);
-      const far = old.find((body) => body.name === name);
-      assert.ok(far !== undefined);
-      const { orbit, mass } = far.physics;
-      const around = old[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
-      assert.ok(around !== undefined && around.ice > 0.4, "a belt of ice around it");
-      const early = at(20);
-      const young = early.find((body) => body.name === name);
-      assert.ok(young !== undefined && young.physics.mass < 0.5 * mass, "still growing at 20 Myr");
-      const ring = early[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
+      const { mass, belt } = beltRoundAt(seed, name, 400);
+      assert.ok(belt !== undefined && belt.ice > 0.4, "a belt of ice around it");
+      assert.ok(body.physics.gas > 0, "gas on it");
+      const done = wholeFrom(seed, name, mass);
+      const { after: end } = gasEndOf(seed, name);
+      if (Math.abs(done.after / end - 1) > 0.01) {
+        const held = beltRoundAt(seed, name, done.before).mass;
+        assert.ok(done.after > end && held < 0.98 * mass, `${held} of ${mass} at ${done.before}`);
+        assert.equal(beltRoundAt(seed, name, Math.sqrt(end * done.before)).mass, held);
+      }
       await u.test("the leftover is still there", { todo: LEFTOVER_LATE }, () => {
-        assert.ok(ring !== undefined && ring.mass > 10 * around.mass);
+        const { belt: young } = beltRoundAt(seed, name, 20);
+        assert.ok(young !== undefined && young.mass > 10 * belt.mass);
+      });
+    });
+  }
+});
+
+test("a body without gas too light to clear its orbit lies in a belt far out, and grows evenly until it is whole, after the gas of the disk of its star has ended: growth.md", async (t) => {
+  for (const { seed, name, label } of examplesOf("bigBareInBelt")) {
+    await t.test(label, async (u) => {
+      const { mass, belt } = beltRoundAt(seed, name, 400);
+      assert.ok(belt !== undefined && belt.ice > 0.4, "a belt of ice around it");
+      const { after: done } = wholeFrom(seed, name, mass);
+      const { after: end } = gasEndOf(seed, name);
+      assert.ok(done > end, `whole at ${done} million years, the gas ends at ${end}`);
+      for (const part of [0.25, 0.5, 0.75]) {
+        const share = beltRoundAt(seed, name, part * done).mass / mass;
+        assert.ok(Math.abs(share / part - 1) < 0.01, `${share} at ${part} of its time`);
+      }
+      await u.test("the leftover is still there", { todo: LEFTOVER_LATE }, () => {
+        const { belt: young } = beltRoundAt(seed, name, 20);
+        assert.ok(young !== undefined && young.mass > 10 * belt.mass);
       });
     });
   }

@@ -420,6 +420,7 @@ test("a system grows out of the disk of its young star", async (t) => {
   const ages = [1e5, 5e5, 2e6, 5e6, 1e7, 3e7, 6e7, 1e8, 1.5e8];
   let early = 0;
   let late = 0;
+  let alone = 0;
   let sheets = 0;
   let heavy = 0;
   let molten = 0;
@@ -488,6 +489,7 @@ test("a system grows out of the disk of its young star", async (t) => {
           );
         }
         heavy += left > 0.0025 * SUN_MASS ? 1 : 0;
+        alone += 1;
         sheets += disks.filter((disk) => disk.gas > 0).length;
         early += system.bodies.length;
       }
@@ -545,8 +547,8 @@ test("a system grows out of the disk of its young star", async (t) => {
   }
   assert.ok(early < 0.4 * late, `${early} bodies at half a million years of ${late} in the end`);
   assert.ok(
-    sheets > 22 && molten > 10,
-    `${sheets} sheets of gas and dust, ${molten} molten bodies`,
+    sheets > alone && molten > 10,
+    `${sheets} sheets of gas and dust in ${alone} systems, ${molten} molten bodies`,
   );
   assert.ok(
     heavy > 8,

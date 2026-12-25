@@ -49,6 +49,7 @@ import {
 } from "./drafts.ts";
 import { edgeOf } from "./field.ts";
 import { type GivenSystem, type GivenZone, givenOf, plainOf } from "./given.ts";
+import { gasWith, gatheredBy, paceAt, shareAt, timeOf } from "./growth.ts";
 import { dampingOf, walkedDamping } from "./heat.ts";
 import { approachOf, aroundOf, type Flux, fluxOf, spikeOf, struckOf } from "./impacts.ts";
 import {
@@ -105,7 +106,6 @@ import { fedOf, lineageOf, woundOf } from "./life.ts";
 import {
   bareOf,
   framed,
-  grownGasOf,
   iceReachOf,
   type Lot,
   leastWidth,
@@ -1659,8 +1659,9 @@ function laid(world: number, plan: Plan): Laid {
       };
       const gaseous = wrapped({ mass, ...sharesOf(lot.gas, lot.damp, lot.metal) });
       const leastAt = (time: number): number => {
-        const heft = mass * grownShare(course, time);
-        const gas = heft === mass ? lot.gas : grownGasOf(lot.gas, heft, mass);
+        const share = grownShare(course, time);
+        const heft = mass * share;
+        const gas = gasWith(lot.gas, course, share);
         const drift = driftAt(time);
         const frame = framed(
           { ...lot, mass: heft, gas },
@@ -1761,14 +1762,12 @@ function laid(world: number, plan: Plan): Laid {
       };
       const stood = standing();
       const airborne = lot.gas >= GAS_BEARING;
-      const grownAt = (time: number) => {
-        const part = Math.min(1, time / done);
-        return airborne ? Real.pow(part, 3) : part;
-      };
       const course: Course = {
         done,
+        ...(placed.levels === undefined ? {} : { levels: placed.levels }),
         ...(placed.begun === undefined ? {} : { born: placed.begun }),
         airborne,
+        cubed: lot.gas > 0,
         dawn: zone.dawn,
         ...(airborne || lot.mass < FLASH_LEAST * EARTH_MASS ? { steam: 0 } : { melts: true }),
         clear: zone.airy,
@@ -1882,14 +1881,14 @@ function laid(world: number, plan: Plan): Laid {
         fell: null,
         loose: null,
         freed: null,
-        aboard: (time) => grownAt(time) >= BORN_SHARE,
+        aboard: (time) => shareAt(course, time) >= BORN_SHARE,
         pitch,
         seed,
         ...(placed.own === undefined ? {} : { own: placed.own }),
         ...(widths.length === 0 ? {} : { widths }),
         ...(lot.planted === undefined ? {} : { planted: lot.planted }),
       };
-      const listed = done * (airborne ? Real.cbrt(BORN_SHARE) : BORN_SHARE);
+      const listed = timeOf(course, BORN_SHARE);
       const engulfs = (time: number) => {
         const owner = owners.get(zone);
         if (owner === undefined) {
@@ -1935,7 +1934,8 @@ function laid(world: number, plan: Plan): Laid {
       if (airborne) {
         draft.strew = (age) => {
           const { mass, radius, glow, disks } = draft.physics;
-          if (age >= done) {
+          const closing = gatheredBy(course);
+          if (age >= closing) {
             return;
           }
           const stations = drafts
@@ -1958,7 +1958,7 @@ function laid(world: number, plan: Plan): Laid {
             reach,
             centre: mass,
             frost: frostOf(Math.max(glow, glowFrom(draft.physics))),
-            age: (age * GROWN_MOST) / done,
+            age: (age * GROWN_MOST) / closing,
             airy: GROWN_MOST,
             stations,
           })
@@ -2018,14 +2018,13 @@ function laid(world: number, plan: Plan): Laid {
           draft.gone = true;
           return;
         }
-        const part = Math.min(1, age / done);
-        const share = grownAt(age);
+        const share = shareAt(course, age);
         const clear = ground.young ? STAR_CLEARANCE * ground.centre.radius : 0;
         if (share < BORN_SHARE || now * (1 - round) < clear) {
           draft.absent = true;
           return;
         }
-        fed = part < 1 && airborne ? (3 * Real.pow(part, 2) * lot.mass) / done : 0;
+        fed = airborne ? lot.mass * paceAt(course, age) : 0;
         const centre = ground.centre.mass;
         mine.round = round;
         const shifted = (seat: Row) => Math.abs(seat.now / seat.orbit - 1) > DRIFT_LEAST;
@@ -2754,7 +2753,7 @@ function laid(world: number, plan: Plan): Laid {
             const stream = slot === 0 ? null : createRandom(mixedOf(seed, DRAWS.sprout, slot));
             const kind = stream === null ? seedling : { ...seedling, vigor: stream.next() };
             const grown = ({ mass, orbit }: Sprung, at: Site, walks: boolean) => {
-              const own = { ...kind, mass, gas: grownGasOf(kind.gas, mass, kind.mass) };
+              const own = { ...kind, mass, gas: 0 };
               return { ...shaped(own, { ...at, orbit }, 1, 0, null, walks), disks: [] };
             };
             const ringed = (time: number): Sprung | null => {

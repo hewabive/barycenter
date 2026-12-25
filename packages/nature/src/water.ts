@@ -1,5 +1,6 @@
 import { SEA_SALT } from "./bands.ts";
 import { blownOver, type Leaving, type WidthOf } from "./blowing.ts";
+import { type Growth, paceAt, shareAt, timeOf } from "./growth.ts";
 import { drainedOf, type Mixed, outflowOf, partOf, UNMIXED, type Upper } from "./outflow.ts";
 import {
   airlessGround,
@@ -29,7 +30,15 @@ import {
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { momentsOf } from "./recall.ts";
-import { afterward, type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
+import {
+  afterward,
+  type Chronicle,
+  distanceAt,
+  eventful,
+  lentAt,
+  peakAt,
+  type Shine,
+} from "./record.ts";
 import { bracketedRoot, fixedPoint } from "./solve.ts";
 import { smooth } from "./spans.ts";
 import { type Beneath, letThrough, steamWind } from "./steam.ts";
@@ -38,8 +47,7 @@ import { type Seep, seepedOf } from "./trap.ts";
 import { GASES, type Gas } from "./types.ts";
 import { waterVapor } from "./vapor.ts";
 
-export interface Course {
-  done: number;
+export interface Course extends Growth {
   airborne: boolean;
   dawn: number;
   born?: number;
@@ -247,18 +255,18 @@ export function reachedAt(course: Course, share: number): number {
     const part = 0.5 - Real.sin(Real.asin(1 - 2 * share) / 3);
     return reachedAt(course.host, MOON_FROM + (1 - MOON_FROM) * part);
   }
-  return Math.max(course.born ?? 0, course.done * (course.airborne ? Real.cbrt(share) : share));
+  return Math.max(course.born ?? 0, timeOf(course, share));
 }
 
 function growthMarks(course: Course, detail: number): number[] {
-  const marks: number[] = [];
-  if (course.host === undefined) {
-    return marks;
+  const marks = new Set((course.levels ?? []).flatMap(({ time }) => eventful(time)));
+  if (course.host !== undefined) {
+    for (let step = 1; Real.pow(10, -step / (NODES * detail)) >= BORN_SHARE; step++) {
+      marks.add(reachedAt(course, Real.pow(10, -step / (NODES * detail))));
+    }
   }
-  for (let step = 1; Real.pow(10, -step / (NODES * detail)) >= BORN_SHARE; step++) {
-    marks.push(reachedAt(course, Real.pow(10, -step / (NODES * detail))));
-  }
-  return marks;
+  marks.delete(course.done);
+  return [...marks];
 }
 
 export function followerOf(host: Course, begun?: number): Course {
@@ -271,19 +279,11 @@ export function grownShare(course: Course, time: number): number {
   if (course.host !== undefined) {
     return smooth(MOON_FROM, 1, grownShare(course.host, time));
   }
-  if (time >= course.done) {
-    return 1;
-  }
-  const part = Math.max(0, time / course.done);
-  return course.airborne ? Real.pow(part, 3) : part;
+  return shareAt(course, time);
 }
 
 function feedOf(course: Course, whole: number, time: number): number {
-  if (time >= course.done || course.host !== undefined) {
-    return 0;
-  }
-  const part = Math.max(0, time / course.done);
-  return ((course.airborne ? 3 * Real.pow(part, 2) : 1) * whole) / course.done;
+  return course.host === undefined ? whole * paceAt(course, time) : 0;
 }
 
 export function fallingLight(mass: number, radius: number, feed: number): number {
@@ -1048,7 +1048,7 @@ export function walkOf(
 }
 
 export function bornAt(course: Course, born: number): Course {
-  const { host: _, ...own } = course;
+  const { host: _, levels: __, ...own } = course;
   return { ...own, done: born, dawn: Math.max(course.dawn, born), born, steam: 0 };
 }
 

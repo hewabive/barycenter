@@ -73,6 +73,7 @@ const recordFor = (distance: number, beacons: Beacon[] = []) =>
 const courseOf = (done: number): Course => ({
   done: done * MILLION,
   airborne: true,
+  cubed: true,
   dawn: starDawn(SUN_MASS),
 });
 

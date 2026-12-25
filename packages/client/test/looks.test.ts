@@ -285,7 +285,7 @@ test("deep air takes its color from what its gases take in, and the acid over ho
   near(shade({ "carbon dioxide": 0.965, nitrogen: 0.035 }, { heat: 400 }), white, 1e-9);
 });
 
-const seasonal = ({ winter }: Rime) => winter.flat().some((share) => share > 0 && share < 1);
+const seasonal = (winter: Rime["winter"]) => winter.flat().some((share) => share > 0 && share < 1);
 
 test("ice is drawn over the spans of its bands, around a pole, in a belt or away from its star", () => {
   for (const { body, label } of examplesOf("polarCapped")) {
@@ -301,10 +301,10 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     assert.ok(Math.abs(lasting - ice) < 1e-4, `${label}: ${lasting} against ${ice}`);
     const [south, north] = capped.thaw;
     const [, lastSouth, lastNorth] = capped.sea;
-    const thawed = seasonal(capped)
-      ? south > lastSouth && north < lastNorth && south < north
-      : south === -2;
-    assert.ok(thawed && (seasonal(capped) || north === 2), `${label}: ${capped.thaw}`);
+    const middle = capped.winter.length / 2;
+    const southern = seasonal(capped.winter.slice(0, middle)) ? south > lastSouth : south === -2;
+    const northern = seasonal(capped.winter.slice(middle)) ? north < lastNorth : north === 2;
+    assert.ok(southern && northern && south < north, `${label}: ${capped.thaw}`);
   }
   for (const { body, label } of examplesOf("bare")) {
     const bare = rimeOf(body.physics);
@@ -414,7 +414,7 @@ test("the sea of an eye is water, and ice that lies all the year is left to the 
       water.every((shade) => shade > 0),
       `${label}: ${water}`,
     );
-    if (!seasonal(eye)) {
+    if (!seasonal(eye.winter)) {
       assert.deepEqual(eye.thaw, [-2, 2], label);
       const ice = body.physics.bands?.ice ?? 0;
       assert.ok(Math.abs(eye.share - ice) < 1e-4, `${label}: ${eye.share} against ${ice}`);

@@ -25,3 +25,4 @@ Tests: `packages/nature/test/centres.sweep.ts`, `centres.test.ts`, `stability.te
 ## Known wrong
 
 - Past many turns of the plane its companion turns, the lean of a star stands anywhere in its cone, by the late digits of the masses of its planets: two readings may differ by up to the width of the cone, twice the lesser of the angles its axis and that plane make with the orbit of the companion. A planet whose past moves by a ten-millionth of its mass turns it so.
+- A planet that its cycle carries across the orbit of a neighbour goes itself, however light that neighbour is: one of 1.4 Earths goes by a growing one of a fortieth of an Earth, which has only just joined the list. The lighter of the two should be thrown out, or both be moved.

@@ -1,8 +1,9 @@
 import { FROZEN_OVER, type Frost, type Sky, vaporOpening } from "./bands.ts";
 import { CARBON_KEPT, CARBON_WEIGHT, freedOf } from "./carbon.ts";
+import { type Growth, gasWith, standingShare } from "./growth.ts";
 import { decayOf } from "./heat.ts";
 import { radiusOf, rockHeatAt, solidOf, solidWidth, wrapped } from "./interior.ts";
-import { framed, grownGasOf, type Lot, sharesOf } from "./lots.ts";
+import { framed, type Lot, sharesOf } from "./lots.ts";
 import { frozenNitrogen, type Nitrogen } from "./nitrogen.ts";
 import { heldBy, mantleOf } from "./oxygen.ts";
 import { gravityOf, gripOf, HEAVY, holdsGas, LOOSE_GRIP, yearOf } from "./physics.ts";
@@ -32,6 +33,7 @@ import {
 export const WIDTH_LOST = 1e-3;
 const WIDTH_STEP = 0.25;
 const WRAP_HALVINGS = 20;
+const BEFORE = 1 - 1e-9;
 
 interface Holder {
   mass: number;
@@ -117,29 +119,33 @@ function coolingOf(nodes: Then[], freezing: number): number | null {
     .reduce((least, { light }) => Math.min(least, light), Number.POSITIVE_INFINITY);
 }
 
-function grownTo(lot: Lot, share: number): Gathered {
-  const mass = lot.mass * share;
-  const gas = share === 1 ? lot.gas : grownGasOf(lot.gas, mass, lot.mass);
-  return { mass, ...sharesOf(gas, lot.damp, lot.metal) };
+function grownTo(lot: Lot, growth: Growth, share: number): Gathered {
+  const gas = gasWith(lot.gas, growth, share);
+  return { mass: lot.mass * share, ...sharesOf(gas, lot.damp, lot.metal) };
 }
 
-function bareShare(lot: Lot): number {
+function lastBare(lot: Lot, course: Course): { share: number; age: number } {
   let [bare, deep] = [0, 1];
   for (let halving = 0; halving < WRAP_HALVINGS; halving++) {
     const middle = (bare + deep) / 2;
-    [bare, deep] = wrapped(grownTo(lot, middle)) ? [bare, middle] : [middle, deep];
+    const held = grownTo(lot, course, standingShare(course, middle));
+    [bare, deep] = wrapped(held) ? [bare, middle] : [middle, deep];
   }
-  return bare;
+  const share = standingShare(course, bare);
+  return { share, age: reachedAt(course, bare) * (share < bare ? BEFORE : 1) };
 }
 
 function goneBare(lot: Lot, site: Site, share: number, losing: Losing): number {
   const { course, star, orbit, around } = site;
-  if (course === undefined || lot.gas >= 1 || lot.damp === 0 || !wrapped(grownTo(lot, share))) {
+  if (course === undefined || lot.gas >= 1 || lot.damp === 0) {
     return 0;
   }
+  if (!wrapped(grownTo(lot, course, share))) {
+    return 0;
+  }
+  const { share: bare, age: last } = lastBare(lot, course);
   const record = site.record ?? stillOf(site, yearOf(orbit, around.mass + lot.mass), lot.free);
-  const bare = bareShare(lot);
-  const age = Math.min(star.age, reachedAt(course, bare));
+  const age = Math.min(star.age, last);
   const then = {
     ...site,
     star: { ...star, age, glow: record.shine(age).glow },
@@ -153,7 +159,8 @@ function goneBare(lot: Lot, site: Site, share: number, losing: Losing): number {
 
 export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing: Losing): Frame {
   const { detail } = site;
-  const gathered = grownTo(lot, share);
+  const given = site.course ?? WHOLE;
+  const gathered = grownTo(lot, given, share);
   const gone = goneBare(lot, site, share, losing);
   const born = gathered.mass - gone;
   const lighter = gone > 0 ? gathered.mass / born : 1;
@@ -174,10 +181,8 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
         : keeping && gripping(kind) >= LOOSE_GRIP,
     );
   };
-  const given = site.course ?? WHOLE;
   const whole = sharesOf(lot.gas, lot.damp, lot.metal);
-  const makeupAt = (grown: number) =>
-    sharesOf(grownGasOf(lot.gas, lot.mass * grown, lot.mass), lot.damp, lot.metal);
+  const makeupAt = (grown: number) => sharesOf(gasWith(lot.gas, given, grown), lot.damp, lot.metal);
   const rockAt = (grown: number) => makeupAt(grown).rock * lot.mass * grown;
   const wholeRadius = radiusOf(lot.mass, whole);
   const stoneless = whole.iron + whole.rock === 0;

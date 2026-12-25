@@ -169,6 +169,7 @@ function sitedOf(probe: Probe) {
     done: probe.born ?? probe.whole ?? Math.min(WHOLE_LATEST, grown),
     ...(probe.born === undefined ? {} : { born: probe.born }),
     airborne: gas >= GAS_BEARING,
+    cubed: gas > 0,
     dawn: starDawn(mass),
     melts: true,
     clear,

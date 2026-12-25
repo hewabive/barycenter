@@ -323,7 +323,7 @@ export function sinkerOf(
     }
     for (;;) {
       const last = trail[trail.length - 1];
-      if (fell !== null || last.time >= stop) {
+      if (fell !== null || !(last.time < stop)) {
         return;
       }
       const index = placed(last, nodes);

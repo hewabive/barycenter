@@ -55,7 +55,7 @@ import {
 } from "../src/architecture.ts";
 import { radiusOf, wrapped } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
-import { coolingOf, grownGasOf, lotOf, sharesOf } from "../src/lots.ts";
+import { coolingOf, lotOf, sharesOf } from "../src/lots.ts";
 import {
   ASTRONOMICAL_UNIT,
   balanceHeat,
@@ -608,7 +608,7 @@ test("gas a body formed with meets the loss to hard light as a drawn lot's own d
   );
 });
 
-test("a growing body under 3 Earths takes its envelope at the end, as heavier ones take their gas", () => {
+test("a growing body under 3 Earths holds a thin envelope, and all of it once whole", () => {
   const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
   const orbit = 0.1 * ASTRONOMICAL_UNIT;
   const site: Site = {
@@ -625,11 +625,9 @@ test("a growing body under 3 Earths takes its envelope at the end, as heavier on
   const mass = 2 * EARTH_MASS;
   const share = envelopeOf(mass) / mass;
   const given = lotOf(mass, site, createRandom(3), false, false, orbit, share);
-  assert.equal(grownGasOf(given.gas, 0.5 * mass, mass), 0);
-  assert.equal(grownGasOf(given.gas, mass, mass), given.gas);
   const growing = shaped(given, site, 0.5);
   assert.ok(Number.isFinite(growing.radius), `${growing.radius}`);
-  assert.equal(growing.gas, 0);
+  assert.ok(growing.gas > 0 && growing.gas < given.gas, `${growing.gas} ${given.gas}`);
   const whole = shaped(given, site);
   within((whole.gas * whole.mass) / (share * mass), [1 - 1e-12, 1 + 1e-12], "envelope once whole");
 });

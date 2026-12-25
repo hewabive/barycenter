@@ -4,6 +4,7 @@ import { zoneOf } from "../forming/laid.ts";
 import { SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { mediumOf } from "../src/cores.ts";
+import { GROWN_MOST } from "../src/disks.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
 import {
   adiabaticOf,
@@ -335,9 +336,10 @@ test("a companion cuts the module's disk at the zone's edges: no gas, planetesim
   }
 });
 
-test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water", () => {
+test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water; one with gas is whole at its last merger or as the disk ends", () => {
   let merged = 0;
   let wet = 0;
+  const airy = { struck: 0, left: 0 };
   for (let seed = 1; seed <= 6; seed++) {
     const zone = zoneOf(seed, SUN);
     const mass = zone.centre.mass;
@@ -369,10 +371,11 @@ test("a body the encounters merge takes the water its parts gathered and the bir
           mass: body.solids + body.gas,
           solids: body.solids,
           water: body.gathered.reduce((sum, taken, band) => sum + taken * icy[band], 0),
+          whole: disk.end,
         },
       ]),
     );
-    for (const { joined } of after.encounters) {
+    for (const { time, joined } of after.encounters) {
       for (const { from, into } of joined) {
         const [one, two] = from.map((id) => parts.get(id));
         assert.ok(one !== undefined && two !== undefined);
@@ -381,6 +384,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
           mass: one.mass + two.mass,
           solids: one.solids + two.solids,
           water: one.water + two.water,
+          whole: Math.min(time, GROWN_MOST),
         });
       }
     }
@@ -388,22 +392,28 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       const part = parts.get(planet.id);
       assert.ok(part !== undefined);
       assert.equal(born, part.born);
+      const laid = placed.find(({ kind, orbit }) => kind === "module" && orbit === planet.orbit);
+      if (laid !== undefined && laid.lot.gas > 0) {
+        airy[planet.id < made.bodies.length ? "left" : "struck"]++;
+        assert.equal(laid.done, part.whole);
+        assert.equal(laid.levels?.[0].time, disk.end);
+        assert.deepEqual(laid.levels?.at(-1), { time: part.whole, mass: 1, gas: 1 });
+      }
       if (planet.id < made.bodies.length || part.water === 0) {
         assert.equal(water, undefined);
         continue;
       }
       merged++;
       assert.ok(water !== undefined && near(water, part.water / part.solids, 1e-9), `${water}`);
-      const body = placed.find(({ kind, orbit }) => kind === "module" && orbit === planet.orbit);
-      if (body === undefined) {
+      if (laid === undefined) {
         continue;
       }
       const lotWith = (given: Made) =>
         leftBy(
           lotOf(
             massOf(planet),
-            body.site,
-            ownOf(body.seed, DRAWS.lot),
+            laid.site,
+            ownOf(laid.seed, DRAWS.lot),
             false,
             false,
             born,
@@ -413,12 +423,13 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         );
       const gas = planet.gas / massOf(planet);
       const shed = planet.gas < planet.solids;
-      assert.deepEqual(body.lot, lotWith({ gas, shed, water }));
+      assert.deepEqual(laid.lot, lotWith({ gas, shed, water }));
       if (water > 0.01) {
         wet++;
-        assert.notEqual(body.lot.damp, lotWith({ gas, shed }).damp);
+        assert.notEqual(laid.lot.damp, lotWith({ gas, shed }).damp);
       }
     }
   }
   assert.ok(merged > 5 && wet > 2, `${merged} ${wet}`);
+  assert.ok(airy.struck > 0 && airy.left > 0, `${airy.struck} ${airy.left}`);
 });
