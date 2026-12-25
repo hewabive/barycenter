@@ -3516,40 +3516,6 @@ Probe probe(vec3 ray, float anchor, float base, float offset) {
 }
 
 ${WOUND}
-struct Gathered {
-  float clear;
-  float seen;
-  float lent;
-  float where;
-  float glow;
-  float away;
-  vec2 mean;
-};
-
-vec3 lampOf(Gathered sum) {
-  float ice = toneAt(sum.seen > 0.0 ? sum.where / sum.seen : 0.0).r;
-  float glare = sqrt(${real(HAZE_GAIN)} * sum.seen);
-  float shown = sum.seen > 0.0 ? sum.lent / sum.seen * glare / (1.0 + glare / ${real(HAZE_MOST_LIGHT)}) : 0.0;
-  if (sum.seen > 0.0) {
-    vec2 middle = sum.mean / sum.seen;
-    float reach = max(length(middle), span.x);
-    float ring = log(reach / span.x) / ${real(STREAK_WIDE)};
-    float coarse = pitch * sum.away / sum.seen / (${real(STREAK_WIDE)} * reach);
-    float streak = wisp(ring, atan(middle.y, middle.x) / 6.2831853);
-    vec2 aim = middle / max(length(middle), 1e-12);
-    float lift = 0.0;
-    for (int index = 0; index < ${ARC_ROOM}; index++) {
-      vec4 arc = arcs[index];
-      float off = log(reach / arc.x) / arc.y;
-      lift += lifts[index] * exp(-0.5 * off * off + ${real(ARC_WIDE)} * (dot(aim, arc.zw) - 1.0));
-    }
-    lift += wound(aim, reach);
-    shown *= (1.0 + lift)
-      * (1.0 + ${real(STREAK_GAIN)} * streak * (1.0 - smoothstep(${real(STREAK_FINE[0])}, ${real(STREAK_FINE[1])}, coarse)));
-  }
-  return shine * mix(dust, frost, ice) * shown + ${HAZE_EMBER} * sum.glow;
-}
-
 ${SHOWN}
 void main() {
   vec3 ray = normalize(vRay);
@@ -3604,144 +3570,167 @@ void main() {
       part = min(part, cut);
     }
   }
-  float opened = from;
-  if (behind > 0.5) {
-    opened = max(from, part);
-  } else {
-    to = min(to, part);
+  if (behind > 0.5 ? part >= to : part <= from) {
+    discard;
   }
-  vec2 entered = eye.xz + opened * ray.xz;
+  vec2 entered = eye.xz + from * ray.xz;
   vec2 left = eye.xz + to * ray.xz;
-  if (to <= opened || max(dot(entered, entered), dot(left, left)) <= span.x * span.x) {
+  if (to <= from || max(dot(entered, entered), dot(left, left)) <= span.x * span.x) {
     discard;
   } else {
-    Gathered sum = Gathered(1.0, 0.0, 0.0, 0.0, 0.0, 0.0, vec2(0.0));
-    vec3 near = vec3(0.0);
+    float anchor = from;
+    float base = eye.y + from * ray.y;
+    vec2 legs[3];
+    legs[0] = vec2(0.0);
+    legs[1] = vec2(0.0);
+    legs[2] = vec2(0.0);
+    if (climb > hull.z * level) {
+      anchor = -eye.y / ray.y;
+      base = 0.0;
+      float most = hull.y / climb;
+      float back = min(anchor - from, most);
+      float fore = min(to - anchor, most);
+      float drop = hull.z * level;
+      for (int turn = 0; turn < ${HAZE_TURNS}; turn++) {
+        float behind = brimAt(length(eye.xz + (anchor - back) * ray.xz));
+        float ahead = brimAt(length(eye.xz + (anchor + fore) * ray.xz));
+        back = min(back, (${real(HAZE_SLACK)} * behind + drop * back) / (climb + drop));
+        fore = min(fore, (${real(HAZE_SLACK)} * ahead + drop * fore) / (climb + drop));
+      }
+      float first = max(from - anchor, -back);
+      float last = min(to - anchor, fore);
+      float split = clamp(0.0, first, last);
+      legs[0] = vec2(first, split);
+      legs[1] = vec2(split, last);
+    } else {
+      float whole = to - from;
+      float bow = ray.y * ray.y - hull.z * hull.z * level * level;
+      float tilt = eye.y * ray.y - hull.z * hull.z * lean;
+      float found = tilt * tilt - bow * (eye.y * eye.y - hull.z * hull.z * aside);
+      vec2 clearing = vec2(0.0);
+      if (found > 0.0 && bow < -1e-12) {
+        float root = sqrt(found);
+        clearing = vec2((-tilt + root) / bow, (-tilt - root) / bow) - from;
+      }
+      float met = climb > 1e-9 ? -base / ray.y : -1.0;
+      vec2 nearer = vec2(0.0, min(whole, clearing.x));
+      vec2 farther = vec2(max(0.0, clearing.y), whole);
+      if (met > nearer.x && met < nearer.y) {
+        legs[0] = vec2(nearer.x, met);
+        legs[1] = vec2(met, nearer.y);
+        legs[2] = farther;
+      } else if (met > farther.x && met < farther.y) {
+        legs[0] = nearer;
+        legs[1] = vec2(farther.x, met);
+        legs[2] = vec2(met, farther.y);
+      } else {
+        legs[0] = nearer;
+        legs[1] = farther;
+      }
+    }
+
+    float nearest = level > 1e-6 ? -lean / (level * level) : anchor;
+    float miss = level > 1e-6 ? sqrt(max(aside - lean * lean / (level * level), 0.0)) : sqrt(aside);
+    float bend = level / max(miss, ${real(HAZE_NEAR)} * span.x);
+    float clear = 1.0;
+    float seen = 0.0;
+    float lent = 0.0;
+    float where = 0.0;
+    float glow = 0.0;
+    float away = 0.0;
+    float early = 0.0;
+    float spent = 0.0;
     float let = 1.0;
-    for (int side = behind > 0.5 ? 0 : 1; side < 2; side++) {
-      float begin = side == 0 ? from : opened;
-      float until = side == 0 ? opened : to;
-      if (until <= begin || sum.clear == 0.0) {
+    vec2 mean = vec2(0.0);
+    for (int leg = 0; leg < 3; leg++) {
+      float start = legs[leg].x;
+      float end = legs[leg].y;
+      if (end <= start || clear == 0.0) {
         continue;
       }
-      float anchor = begin;
-      float base = eye.y + begin * ray.y;
-      vec2 legs[3];
-      legs[0] = vec2(0.0);
-      legs[1] = vec2(0.0);
-      legs[2] = vec2(0.0);
-      if (climb > hull.z * level) {
-        anchor = -eye.y / ray.y;
-        base = 0.0;
-        float most = hull.y / climb;
-        float back = min(anchor - begin, most);
-        float fore = min(until - anchor, most);
-        float drop = hull.z * level;
-        for (int turn = 0; turn < ${HAZE_TURNS}; turn++) {
-          float behind = brimAt(length(eye.xz + (anchor - back) * ray.xz));
-          float ahead = brimAt(length(eye.xz + (anchor + fore) * ray.xz));
-          back = min(back, (${real(HAZE_SLACK)} * behind + drop * back) / (climb + drop));
-          fore = min(fore, (${real(HAZE_SLACK)} * ahead + drop * fore) / (climb + drop));
+      float low = asinh((anchor + start - nearest) * bend);
+      float high = asinh((anchor + end - nearest) * bend);
+      bool straight = level < 1e-4 || abs(high - low) < ${real(HAZE_LONG)};
+      int paces = min(count + int(${real(HAZE_ACROSS)} * abs(high - low)), ${HAZE_MOST});
+      float swell = exp(low);
+      float rate = exp((high - low) / float(paces));
+      Probe last = probe(ray, anchor, base, start);
+      float past = start;
+      for (int step = 1; step <= paces; step++) {
+        swell *= rate;
+        float next = straight
+          ? mix(start, end, float(step) / float(paces))
+          : nearest + 0.5 * (swell - 1.0 / swell) / bend - anchor;
+        Probe here = probe(ray, anchor, base, next);
+        float through = 0.5 * (last.thick + here.thick)
+          * spread(last.height, last.tail, here.height, here.tail)
+          * (next - past) / (0.5 * (last.stand + here.stand));
+        float gone = exp(-through);
+        float fore = part < to ? clamp((part - anchor - past) / max(next - past, 1e-20), 0.0, 1.0) : 1.0;
+        vec3 middle = vec3(
+          last.spot + here.spot,
+          last.height * last.stand + here.height * here.stand
+        ).xzy;
+        float sent = clear
+          * (strip(last.shadow, last.lit, here.shadow, here.lit, through, gone) + ${real(HAZE_DIM)} * (1.0 - gone))
+          * glint(
+            mix(${real(HAZE_DUST[0])}, ${real(HAZE_DUST[1])}, 0.5 * (last.fine + here.fine)),
+            -dot(normalize(middle), ray)
+          );
+        seen += sent;
+        lent += sent * 0.5 * (last.lamp + here.lamp);
+        early += fore * sent * 0.5 * (last.lamp + here.lamp);
+        where += sent * 0.5 * (last.share + here.share);
+        away += sent * (anchor + 0.5 * (past + next));
+        mean += sent * 0.5 * (last.spot + here.spot);
+        if (here.share < hot) {
+          float burnt = clear * (1.0 - gone) * toneAt(here.share).g;
+          glow += burnt;
+          spent += fore * burnt;
         }
-        float first = max(begin - anchor, -back);
-        float last = min(until - anchor, fore);
-        float split = clamp(0.0, first, last);
-        legs[0] = vec2(first, split);
-        legs[1] = vec2(split, last);
-      } else {
-        float whole = until - begin;
-        float bow = ray.y * ray.y - hull.z * hull.z * level * level;
-        float tilt = eye.y * ray.y - hull.z * hull.z * lean;
-        float found = tilt * tilt - bow * (eye.y * eye.y - hull.z * hull.z * aside);
-        vec2 clearing = vec2(0.0);
-        if (found > 0.0 && bow < -1e-12) {
-          float root = sqrt(found);
-          clearing = vec2((-tilt + root) / bow, (-tilt - root) / bow) - begin;
+        clear *= gone;
+        let *= exp(-fore * through);
+        if (clear < ${real(HAZE_CLEAR)}) {
+          clear = 0.0;
+          break;
         }
-        float met = climb > 1e-9 ? -base / ray.y : -1.0;
-        vec2 nearer = vec2(0.0, min(whole, clearing.x));
-        vec2 farther = vec2(max(0.0, clearing.y), whole);
-        if (met > nearer.x && met < nearer.y) {
-          legs[0] = vec2(nearer.x, met);
-          legs[1] = vec2(met, nearer.y);
-          legs[2] = farther;
-        } else if (met > farther.x && met < farther.y) {
-          legs[0] = nearer;
-          legs[1] = vec2(farther.x, met);
-          legs[2] = vec2(met, farther.y);
-        } else {
-          legs[0] = nearer;
-          legs[1] = farther;
-        }
-      }
-
-      float nearest = level > 1e-6 ? -lean / (level * level) : anchor;
-      float miss = level > 1e-6 ? sqrt(max(aside - lean * lean / (level * level), 0.0)) : sqrt(aside);
-      float bend = level / max(miss, ${real(HAZE_NEAR)} * span.x);
-      for (int leg = 0; leg < 3; leg++) {
-        float start = legs[leg].x;
-        float end = legs[leg].y;
-        if (end <= start || sum.clear == 0.0) {
-          continue;
-        }
-        float low = asinh((anchor + start - nearest) * bend);
-        float high = asinh((anchor + end - nearest) * bend);
-        bool straight = level < 1e-4 || abs(high - low) < ${real(HAZE_LONG)};
-        int paces = min(count + int(${real(HAZE_ACROSS)} * abs(high - low)), ${HAZE_MOST});
-        float swell = exp(low);
-        float rate = exp((high - low) / float(paces));
-        Probe last = probe(ray, anchor, base, start);
-        float past = start;
-        for (int step = 1; step <= paces; step++) {
-          swell *= rate;
-          float next = straight
-            ? mix(start, end, float(step) / float(paces))
-            : nearest + 0.5 * (swell - 1.0 / swell) / bend - anchor;
-          Probe here = probe(ray, anchor, base, next);
-          float through = 0.5 * (last.thick + here.thick)
-            * spread(last.height, last.tail, here.height, here.tail)
-            * (next - past) / (0.5 * (last.stand + here.stand));
-          float gone = exp(-through);
-          vec3 middle = vec3(
-            last.spot + here.spot,
-            last.height * last.stand + here.height * here.stand
-          ).xzy;
-          float sent = sum.clear
-            * (strip(last.shadow, last.lit, here.shadow, here.lit, through, gone) + ${real(HAZE_DIM)} * (1.0 - gone))
-            * glint(
-              mix(${real(HAZE_DUST[0])}, ${real(HAZE_DUST[1])}, 0.5 * (last.fine + here.fine)),
-              -dot(normalize(middle), ray)
-            );
-          sum.seen += sent;
-          sum.lent += sent * 0.5 * (last.lamp + here.lamp);
-          sum.where += sent * 0.5 * (last.share + here.share);
-          sum.away += sent * (anchor + 0.5 * (past + next));
-          sum.mean += sent * 0.5 * (last.spot + here.spot);
-          if (here.share < hot) {
-            sum.glow += sum.clear * (1.0 - gone) * toneAt(here.share).g;
-          }
-          sum.clear *= gone;
-          if (sum.clear < ${real(HAZE_CLEAR)}) {
-            sum.clear = 0.0;
-            break;
-          }
-          last = here;
-          past = next;
-        }
-      }
-      if (side == 0) {
-        near = onScreen(faint * lampOf(sum));
-        let = 1.0 - faint * (1.0 - sum.clear);
+        last = here;
+        past = next;
       }
     }
-    vec3 light = onScreen(faint * lampOf(sum));
-    float veil = faint * (1.0 - sum.clear);
+    float ice = toneAt(seen > 0.0 ? where / seen : 0.0).r;
+    float glare = sqrt(${real(HAZE_GAIN)} * seen);
+    float shown = seen > 0.0 ? lent / seen * glare / (1.0 + glare / ${real(HAZE_MOST_LIGHT)}) : 0.0;
+    if (seen > 0.0) {
+      vec2 middle = mean / seen;
+      float reach = max(length(middle), span.x);
+      float ring = log(reach / span.x) / ${real(STREAK_WIDE)};
+      float coarse = pitch * away / seen / (${real(STREAK_WIDE)} * reach);
+      float streak = wisp(ring, atan(middle.y, middle.x) / 6.2831853);
+      vec2 aim = middle / max(length(middle), 1e-12);
+      float lift = 0.0;
+      for (int index = 0; index < ${ARC_ROOM}; index++) {
+        vec4 arc = arcs[index];
+        float off = log(reach / arc.x) / arc.y;
+        lift += lifts[index] * exp(-0.5 * off * off + ${real(ARC_WIDE)} * (dot(aim, arc.zw) - 1.0));
+      }
+      lift += wound(aim, reach);
+      shown *= (1.0 + lift)
+        * (1.0 + ${real(STREAK_GAIN)} * streak * (1.0 - smoothstep(${real(STREAK_FINE[0])}, ${real(STREAK_FINE[1])}, coarse)));
+    }
+    vec3 dusty = shine * mix(dust, frost, ice) * shown;
+    vec3 lamp = dusty + ${HAZE_EMBER} * glow;
+    vec3 near = dusty * early / max(lent, 1e-20) + ${HAZE_EMBER} * spent;
+    vec3 whole = onScreen(faint * lamp);
+    float veil = faint * (1.0 - (let < ${real(HAZE_CLEAR)} ? 0.0 : let));
+    float share = dot(near, vec3(1.0)) / max(dot(lamp, vec3(1.0)), 1e-20);
+    share = clamp(max(share, 1.0 - (1.0 - veil) / max(max(whole.r, whole.g), max(whole.b, 1e-6))), 0.0, 1.0);
     if (behind > 0.5) {
-      let = max(let, ${real(HAZE_CLEAR)});
-      light = max(light - near, 0.0) / let;
-      veil = clamp(1.0 - (1.0 - veil) / let, 0.0, 1.0);
+      float left = max(1.0 - veil, 1e-3);
+      gl_FragColor = vec4(whole * (1.0 - share), max(faint * (1.0 - clear) - veil, 0.0)) / left;
+    } else {
+      gl_FragColor = vec4(whole * share, veil);
     }
-    gl_FragColor = vec4(light, veil);
   }
 }
 `;
