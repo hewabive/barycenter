@@ -1,5 +1,5 @@
 {
-  "head": "10fe5d2831e15458",
+  "head": "ffe9641db49b69eb",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.102511216730038]]],
     "tornFalling": [[12, "Tanor", [11.04828897338403]]],
@@ -63,7 +63,7 @@
     "bare": [[1, "Momion"]],
     "eyed": [[2, "Ritul"]],
     "airlessLit": [[2, "Kemir"], [3, "Zedoon"], [3, "Elves"]],
-    "nitrogenSea": [[9, "Hatun"], [87, "Kes"]],
+    "nitrogenSea": [[12, "Taveis"], [61, "Hadoon"]],
     "ringRegathered": [[3, "Hadoon", [0.05]], [13, "Ridoon", [0.05]]],
     "chasingAtRim": [[108, "Ellir"], [603, "Vishax"]],
     "sharedPlanet": [[18, "Zedon"]],
@@ -90,14 +90,14 @@
     "aloft": [[6, "Tanoon"]],
     "meltedGround": [[6, "Riral"], [9, "Elmir"], [13, "Nolim"]],
     "rainedFromSteam": [
-      [17, "Hais", [0.0316227766016838, 0.03533552005181381, 0.03618978633819437]]
+      [17, "Hais", [0.0316227766016838, 0.03533549993524861, 0.03618976873619981]]
     ],
     "rainFine": [[6, "Havex"]],
     "steamLimb": [[2, "Ritul"]],
     "steamDwarfed": [[57, "Sural", [0.6765101870233861]]],
     "steamGoneWild": [[6, "Riral"], [9, "Elmir"], [12, "Sushar"], [23, "Ardox"]],
     "rainedSeaSettled": [[29, "Kedoa"]],
-    "waterLost": [[12, "Sushar"], [13, "Rilim"]],
+    "waterLost": [[1, "Zenox"], [12, "Sushar"]],
     "justFinished": [[2, "Elvex"], [3, "Vituis"]],
     "youngGasDwarf": [
       [6, "Keras"],
@@ -241,7 +241,7 @@
       [29, "Kemiis"],
       [31, "Tavel"]
     ],
-    "frozenAtLeast": [[17, "Hais"]],
+    "frozenAtLeast": [[29, "Kedoa"]],
     "carbonBooked": [[2, "Zenois"], [5, "Haveis"]]
   }
 }

@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 9debb5d0499a52f8 and `packages/nature/gate/rows.ts` 2f6b659c74ab6e87, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 941886497a461ab8 and `packages/nature/gate/rows.ts` 2f6b659c74ab6e87, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -100,7 +100,7 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 | Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.0201 | 0.614 | 0.0404 | 0 | heat 259.2 to 316.8 K (Lécuyer and others 2000, 288 K, wide by the default of docs/aims.md for a young model); air 0.507 to 2.03 bar (Johnson and Goldblatt 2015, 1.014 bar, wide by the default of docs/aims.md for a young model) |
 | Earth lifeless | sea world | 288.4 | 0.853 | 0.832 | 0.000209 | 0 | 0.02 | 0.6 | 0.0326 | 0.0000147 | heat 259.2 to 325 K (the Earth with life up to Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
 | Mars 0.07 oceans | barren world | 217.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0868 | 0 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
-| cold world of Mars's mass, 0.3 oceans | barren world | 208.8 | 0.0000783 | 0 | 0.0000783 | 0 | 0 | 0 | 0.285 | 0 |  |
+| cold world of Mars's mass, 0.3 oceans | barren world | 208.8 | 0.000129 | 0 | 0.000129 | 0 | 0 | 0 | 0.285 | 0 |  |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
 | Moon 0.0001 | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
@@ -133,15 +133,15 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Oltua | steam world | 2609 | 23600 | 1.36 | 0.00017 | 0 | 23600 | 0 | 0 | 0 |  |
-| Oltua 2.2 | steam world | 2402 | 23300 | 1.36 | 0.00017 | 0.0000021 | 23300 | 0 | 0 | 0 |  |
-| Oltua 2.34 | steam world | 2391 | 23300 | 1.36 | 0.00017 | 0.00000155 | 23300 | 0 | 0 | 0 |  |
-| Oltua 2.346 | steam world | 2391 | 23300 | 1.36 | 0.00017 | 0.00000154 | 23300 | 0 | 0 | 0 |  |
-| Oltua 2.347 | steam world | 2391 | 23300 | 1.36 | 0.00017 | 0.00000154 | 23300 | 0 | 0 | 0 |  |
-| Oltua 2.35 | steam world | 2391 | 23300 | 1.36 | 0.00017 | 0.00000154 | 23300 | 0 | 0 | 0 |  |
-| Oltua 2.366 | steam world | 2390 | 23300 | 1.36 | 0.00017 | 0.00000154 | 23300 | 0 | 0 | 0 |  |
-| Oltua 2.369 | steam world | 2390 | 23300 | 1.36 | 0.00017 | 0.00000153 | 23300 | 0 | 0 | 0 |  |
-| Oltua 2.38 | steam world | 2531 | 23300 | 1.36 | 0.00017 | 0.00000261 | 23300 | 0 | 0 | 0 |  |
+| Oltua | steam world | 2609 | 23600 | 1.36 | 0.00146 | 0 | 23600 | 0 | 0 | 0 |  |
+| Oltua 2.2 | steam world | 2402 | 23300 | 1.36 | 0.00146 | 0.0000021 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.34 | steam world | 2391 | 23300 | 1.36 | 0.00146 | 0.00000155 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.346 | steam world | 2391 | 23300 | 1.36 | 0.00146 | 0.00000154 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.347 | steam world | 2391 | 23300 | 1.36 | 0.00146 | 0.00000154 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.35 | steam world | 2391 | 23300 | 1.36 | 0.00146 | 0.00000154 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.366 | steam world | 2390 | 23300 | 1.36 | 0.00146 | 0.00000153 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.369 | steam world | 2390 | 23300 | 1.36 | 0.00146 | 0.00000153 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.38 | steam world | 2531 | 23300 | 1.36 | 0.00146 | 0.00000261 | 23300 | 0 | 0 | 0 |  |
 | Kenox | ice world | 124.8 | 0.0828 | 0.0768 | 0.00000665 | 0 | 0 | 0 | 1 | 0.00597 |  |
 | Kenox 2.34 | ice world | 225.3 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Kenox 2.346 | ice world | 230.4 | 0.0000123 | 0 | 0 | 0 | 0.0000123 | 0 | 1 | 0 |  |
@@ -153,10 +153,10 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Norath 0.98 | steam world | 1198 | 61.5 | 0.0211 | 2.86 | 0 | 58.6 | 0 | 0 | 0.000782 |  |
 | Norath 1.1 | steam world | 1296 | 57.2 | 0.0245 | 4.37 | 0 | 52.8 | 0 | 0 | 0.000787 |  |
 | Norath 1.15 | steam world | 1389 | 55.3 | 0.0269 | 5.21 | 0 | 50.1 | 0 | 0 | 0.0011 |  |
-| Hal 0.01 | steam world | 3158 | 20000 | 0.424 | 0.000223 | 0 | 20000 | 0 | 0 | 0 |  |
-| Hal 0.1 | steam world | 2683 | 19300 | 0.401 | 0.000211 | 0.000198 | 19300 | 0 | 0 | 0 |  |
-| Moliis | steam world | 1909 | 16600 | 0.986 | 0.0082 | 4310 | 12300 | 0 | 0 | 0 |  |
-| Nomion | steam world | 1866 | 52800 | 0.932 | 0.000702 | 8100 | 44700 | 0 | 0 | 0 |  |
+| Hal 0.01 | steam world | 3158 | 20000 | 0.424 | 0.000485 | 0 | 20000 | 0 | 0 | 0 |  |
+| Hal 0.1 | steam world | 2683 | 19300 | 0.401 | 0.00046 | 0.000198 | 19300 | 0 | 0 | 0 |  |
+| Moliis | steam world | 1909 | 16600 | 0.986 | 0.0138 | 4310 | 12300 | 0 | 0 | 0 |  |
+| Nomion | steam world | 1866 | 52800 | 0.932 | 0.00187 | 8100 | 44700 | 0 | 0 | 0 |  |
 | Vivem | veiled world | 1479 | 10300 | 0.214 | 51.2 | 3690 | 6580 | 0 | 0 | 0 |  |
 | Elves | ocean world | 378.8 | 15.7 | 3.08 | 10.8 | 0.34 | 1.56 | 1 | 0 | 0 |  |
 | Hashal | oxygen world | 2261 | 163000 | 16.5 | 1500 | 105000 | 57200 | 0 | 0 | 0 |  |
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 0d2a5f55b2c19f1b8fc846af642d9e3ba2b5b656111a81db6872db245502b8b8 |
-| with ages and stars | 95cecd1ac71decb9cf0c026a251155280d945458cb04554b847f686539fd9e3a |
+| sketches | 78d5d70585aac78a3f5f2a71a82b8c5e759f3808b5844b6c7dfbf57b5e8f3916 |
+| with ages and stars | 428605bf54bd0fca9824b7fcdc681ebec7998d309233566b0978dc409522c004 |
 | solar runs | 2545fc39475b765e316fc9983e207f85a396753c771dd4d6479025e376147a3a |
