@@ -1,6 +1,16 @@
-import { type Plan, type Sketch, type Survey, surveySystem } from "../src/index.ts";
+import { cloudOf, metalsOf } from "../src/cloud.ts";
+import {
+  type Plan,
+  type Sketch,
+  SUN_MASS,
+  type Survey,
+  starborn,
+  surveySystem,
+} from "../src/index.ts";
+import { ageIn } from "../src/metals.ts";
 import { tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
+import type { Body } from "../src/types.ts";
 
 export const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -21,6 +31,17 @@ export function sketches(): { label: string; system: Sketch }[] {
 export function trimmedOf(value: number): number {
   return value === 0 ? 0 : 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) + 1 - TRIM_DIGITS);
 }
+
+export const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
+export const sunAt = (seed: number, age: number) => ageIn(SUN_MASS, metalsAt(seed), age);
+
+export const planetsOf = (bodies: Body[]) =>
+  bodies.filter(
+    ({ parent, physics }) =>
+      parent !== null && starborn(bodies[parent].physics) && !starborn(physics),
+  );
+
+export const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
 
 const GIRTH_ROOM = 1e-4;
 

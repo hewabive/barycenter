@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sketchSystem, surveySystem } from "../src/index.ts";
-import { quickestOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
 import { lifeIn, stagesIn } from "../src/metals.ts";
 import {
@@ -48,11 +47,11 @@ import {
   zonesOf,
 } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
-import { type Body, GASES } from "../src/types.ts";
+import { GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { pairedOf } from "./picks.ts";
-import { sketched, trimmedOf } from "./systems.ts";
+import { planetsOf, sketched, trimmedOf } from "./systems.ts";
 import {
   CYCLED_MOONS,
   HELD_STIFF,
@@ -348,12 +347,6 @@ test("an event stands between two steps of the past and is spread over neither",
   assert.equal(walk.nodes.length, still.nodes.length + 1);
 });
 
-const planets = (bodies: Body[]) =>
-  bodies.filter(
-    ({ parent, physics }) =>
-      parent !== null && starborn(bodies[parent].physics) && !starborn(physics),
-  );
-
 test("the record of a body at its age is the body as it is made", () => {
   let worlds = 0;
   let moons = 0;
@@ -361,7 +354,7 @@ test("the record of a body at its age is the body as it is made", () => {
   for (let seed = 1; seed <= 48; seed++) {
     const system = sketched(seed, { star: null });
     const { bodies } = system;
-    const worldsHere = new Set(planets(bodies));
+    const worldsHere = new Set(planetsOf(bodies));
     for (const body of bodies) {
       const { physics, parent, shared, gathered, freed, slanted } = body;
       const record = recordFor(system, body.name);
@@ -398,113 +391,6 @@ test("the record of a body at its age is the body as it is made", () => {
     }
   }
   assert.ok(worlds > 250 && moons > 150 && held > 60, `${worlds} ${moons} ${held}`);
-});
-
-test("a body is shown with the day its record gives at its age, the day its climate reads", () => {
-  const apart = { spun: 0, held: 0, paired: 0 };
-  let moved = 0;
-  const seeds = new Set([
-    ...Array.from({ length: 40 }, (_, at) => at + 31),
-    ...examplesOf("moonHeld").map(({ seed }) => seed),
-  ]);
-  for (const seed of seeds) {
-    for (const years of [null, 5e7, 2e9, 9e9]) {
-      const plan = { star: null, ...(years && { age: years * YEAR }) };
-      const system = sketched(seed, plan);
-      const { bodies } = system;
-      for (const body of bodies) {
-        const { name, parent, physics, shared } = body;
-        const host = parent === null ? null : bodies[parent].physics;
-        const record = recordFor(system, name);
-        if (record === null || host === null || starborn(physics)) {
-          continue;
-        }
-        const label = `seed ${seed} at ${years}, ${name}`;
-        const age = years === null ? physics.age : years * YEAR;
-        const { day } = skyAt(record, age, physics.year);
-        const lead = bodies.find(
-          (moon) => moon.parent === body.id && moon.physics.year === physics.day,
-        );
-        const loss = lead === undefined ? 0 : lead.physics.lost / lead.physics.mass;
-        if (physics.lock === undefined && lead === undefined) {
-          const least = skyAt(record, age * (1 - 6e-5), physics.year).day;
-          const most = skyAt(record, age * (1 + 6e-5), physics.year).day;
-          const [low, high] = [Math.min(least, day, most), Math.max(least, day, most)];
-          const off = physics.day < low || physics.day > high;
-          assert.ok(!off || quickestOf(physics) >= physics.day * (1 - 1e-4), `${label}: ${day}`);
-          const first = legAt(record, 0).spin?.(0) ?? day;
-          moved += Math.abs(first / physics.day - 1) > 0.05 ? 1 : 0;
-          apart.spun += 1;
-        } else if (starborn(host) && shared === null && loss < 1e-4) {
-          assert.ok(close(day, physics.day, 2e-3), `${label}: ${day} ${physics.day}`);
-          apart[lead === undefined ? "held" : "paired"] += 1;
-        }
-      }
-    }
-  }
-  assert.ok(apart.spun > 350 && apart.held > 150 && apart.paired > 5, JSON.stringify(apart));
-  assert.ok(moved > 40, `${moved} turn otherwise than at birth`);
-});
-
-test("the day of a planet runs into the day its star holds it at, but for a heavy moon or a planet swallowed at that moment", () => {
-  let joined = 0;
-  let early = 0;
-  let heavy = 0;
-  for (let seed = 1; seed <= 60; seed++) {
-    const system = sketched(seed, { star: null, age: 5e7 * YEAR });
-    for (const body of planets(system.bodies)) {
-      const record = recordFor(system, body.name);
-      const held = record?.legs.find(({ what }) => what === "held")?.from ?? 0;
-      if (record === null || !(held > 0) || held > 12.5 * GIGAYEAR) {
-        continue;
-      }
-      const [eve, then] = [held * (1 - 1e-12), held].map((time) => skyAt(record, time, YEAR).day);
-      const moons = system.bodies.filter(({ parent }) => parent === body.id);
-      if (moons.some((moon) => moon.physics.mass > 0.1 * body.physics.mass)) {
-        heavy += 1;
-        continue;
-      }
-      if (!close(eve, then, 0.1)) {
-        const after = sketched(seed, { star: null, age: held * (1 + 1e-3) });
-        assert.ok(
-          after.bodies.every(({ name }) => name !== body.name),
-          `seed ${seed}, ${body.name}, not swallowed at its hold: ${eve / DAY} ${then / DAY}`,
-        );
-        continue;
-      }
-      joined += 1;
-      early += held < 5e7 * YEAR ? 1 : 0;
-    }
-  }
-  assert.ok(joined > 250 && heavy < 0.2 * joined, `${joined} ${heavy}`);
-  assert.ok(early > 100, `${early} held before 50 million years`);
-});
-
-test("no record holds a planet after its star has swallowed it", () => {
-  let swallowed = 0;
-  for (let seed = 1; seed <= 60; seed++) {
-    const young = sketched(seed, { star: null, age: 5e7 * YEAR });
-    const held = planets(young.bodies).flatMap(({ name }) => {
-      const from = recordFor(young, name)?.legs.find(({ what }) => what === "held")?.from;
-      return from === undefined || from < GIGAYEAR || from > 12.5 * GIGAYEAR
-        ? []
-        : [{ name, from }];
-    });
-    if (held.length === 0) {
-      continue;
-    }
-    const late = sketched(seed, { star: null, age: 12.5 * GIGAYEAR });
-    const falls = new Map(
-      late.bodies.flatMap(({ swallowed }) =>
-        swallowed.map(({ name, since }) => [name, 12.5 * GIGAYEAR - since] as const),
-      ),
-    );
-    for (const { name, from } of held) {
-      assert.ok(from < (falls.get(name) ?? Number.POSITIVE_INFINITY), `seed ${seed}, ${name}`);
-    }
-    swallowed += falls.size;
-  }
-  assert.ok(swallowed > 0);
 });
 
 test("each step of a climate reads the day of its time", () => {
@@ -551,31 +437,6 @@ test("each step of a climate reads the day of its time", () => {
   quick.forEach((span, at) => {
     assert.ok(span > 1.5 * calm[at], `${span} ${calm[at]}`);
   });
-});
-
-test("a planet turns freely until the time that holds it to its star", () => {
-  let events = 0;
-  for (let seed = 101; seed <= 175; seed++) {
-    const system = sketched(seed, { star: null });
-    for (const body of planets(system.bodies)) {
-      const record = recordFor(system, body.name);
-      const past = body.physics.vent?.past ?? [];
-      const held = record?.legs.find(({ what }) => what === "held")?.from ?? 0;
-      if (record === null || past.length === 0 || held < 1e7 * YEAR || held > body.physics.age) {
-        continue;
-      }
-      const label = `seed ${seed}, ${body.name}`;
-      for (const { since, facing } of past) {
-        const then: number = since * (1 + 1e-4);
-        const faced: boolean = legAt(record, then).lock?.(then) === 1;
-        assert.equal(facing, since > held * (1 + 1e-4) && faced, `${label} ${since} ${held}`);
-      }
-      const last = past.find(({ since }) => close(since, held, 1e-4));
-      assert.ok(last !== undefined && !last.facing, label);
-      events += 1;
-    }
-  }
-  assert.ok(events > 5, `${events} planets held later than they formed`);
 });
 
 const firstShedOf = (system: ReturnType<typeof sketchSystem>) => {

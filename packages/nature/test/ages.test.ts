@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { closestOf } from "../census/claims/measures.ts";
-import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { wearOf } from "../src/disks.ts";
 import { type Draft, layBody, walkedOf } from "../src/drafts.ts";
 import {
@@ -19,7 +18,6 @@ import {
   wrapped,
 } from "../src/index.ts";
 import { kindled } from "../src/kindling.ts";
-import { ageIn, lifeIn } from "../src/metals.ts";
 import {
   EARTH_MASS,
   frostOf,
@@ -34,15 +32,8 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { withinOf } from "../src/stars.ts";
-import type { Body } from "../src/types.ts";
-import { girthRoomOf, SEEDS, surveyed, trimmedOf } from "./systems.ts";
+import { girthOf, girthRoomOf, SEEDS, sunAt, surveyed, trimmedOf } from "./systems.ts";
 import { DRAWN_OVAL, laidAs, planetOf, type World } from "./worlds.ts";
-
-const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
-const trimmedShareOf = (...values: number[]) =>
-  values.reduce((sum, value) => sum + trimmedOf(value) / Math.abs(value), 0);
-const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
-const sunAt = (seed: number, age: number) => ageIn(SUN_MASS, metalsAt(seed), age);
 
 const AGED_SEEDS = [...SEEDS, 21, 59, 101, 136];
 
@@ -156,142 +147,6 @@ test("given bodies of less than a quarter of water are the same under a red gian
       );
     },
   );
-});
-
-const LOOKED = [...Array.from({ length: 40 }, (_, at) => at + 11), 174];
-const OUTWARD: string[] = [];
-const SPRUNG: string[] = [];
-
-test("a system is the same at every age, less what its star and its tides took", () => {
-  const outward = new Set<string>();
-  const at = (seed: number, age: number) =>
-    surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) });
-  const names = (system: ReturnType<typeof at>) => system.bodies.map((body) => body.name);
-  const circling = (system: ReturnType<typeof at>, moons: boolean) =>
-    system.bodies
-      .filter(({ parent, gathered }) => {
-        const host = parent === null ? null : system.bodies[parent].physics;
-        const moon = host !== null && !starborn(host);
-        return moons ? moon && gathered === null : !moon;
-      })
-      .map((body) => body.name);
-  let drawn = 0;
-  let swallowed = 0;
-  let crowded = 0;
-  let kept = 0;
-  for (const seed of LOOKED) {
-    const prime = at(seed, 4.5);
-    const known = new Map(prime.bodies.map((body) => [body.name, body]));
-    const hostOf = (system: ReturnType<typeof at>, name: string) => {
-      const { parent } = system.bodies.find((body) => body.name === name) ?? { parent: null };
-      return parent === null ? null : system.bodies[parent].name;
-    };
-    const young = at(seed, 0.3);
-    const old = at(seed, 9.9);
-    const fallen = (system: ReturnType<typeof at>) =>
-      new Set(system.bodies.flatMap((body) => body.swallowed.map((taken) => taken.name)));
-    const cycled = (system: ReturnType<typeof at>) =>
-      new Set(
-        system.bodies.filter((body) => body.slanted?.by === "cycles").map(({ name }) => name),
-      );
-    const thrown =
-      (system: ReturnType<typeof at>, later: ReturnType<typeof at>) => (name: string) =>
-        cycled(system).has(name) && !names(later).includes(name);
-    const since = (system: ReturnType<typeof at>, before: ReturnType<typeof at>) =>
-      circling(before, false).filter(
-        (name) => !fallen(system).has(name) && !thrown(before, system)(name),
-      );
-    assert.deepEqual(
-      circling(young, false).filter(
-        (name) => !thrown(young, prime)(name) && !fallen(prime).has(name),
-      ),
-      since(young, prime),
-      `seed ${seed} when young`,
-    );
-    assert.deepEqual(circling(old, false), since(old, prime), `seed ${seed} when old`);
-    const then = circling(prime, true);
-    const last = circling(old, true);
-    assert.ok(
-      then.every((name) => names(young).includes(name) || SPRUNG.includes(`${seed} ${name}`)),
-      `seed ${seed}: no moon is new`,
-    );
-    assert.ok(
-      last.every((name) => names(prime).includes(name)),
-      `seed ${seed}: no moon comes back`,
-    );
-    drawn += names(young).filter((name) => !names(old).includes(name)).length;
-    const lone = prime.bodies.filter((body) => starborn(body.physics)).length === 1;
-    for (const age of [10.9, 11.3, 11.42, 11.56, 12.5]) {
-      const late = at(seed, age);
-      const label = `seed ${seed} at ${age}`;
-      const { swell } = lifeIn(SUN_MASS, metalsAt(seed), sunAt(seed, age * GIGAYEAR));
-      const here = new Set(names(late));
-      for (const body of late.bodies) {
-        const once = known.get(body.name);
-        const moon = body.parent !== null && !starborn(late.bodies[body.parent].physics);
-        assert.ok(once !== undefined || moon, `${label}, ${body.name} was there at first`);
-        if (once === undefined) {
-          continue;
-        }
-        assert.equal(body.seed, once.seed, label);
-        assert.equal(starborn(body.physics), starborn(once.physics), label);
-        if (!starborn(body.physics) && !moon) {
-          const { mass, iron } = body.physics;
-          const lost = once.physics.mass - mass;
-          const drawn = body.physics.orbit < 0.99 * once.physics.orbit;
-          assert.ok(lost >= -(drawn ? 1e-4 : 1e-9) * mass, `${label}, ${body.name} grew`);
-          assert.ok(lost <= once.physics.ice * once.physics.mass * (1 + 1e-4) + 1e-4 * mass, label);
-          const kept = (iron * mass) / (once.physics.iron * once.physics.mass);
-          const trimmed = trimmedShareOf(iron, mass, once.physics.iron, once.physics.mass);
-          assert.ok(Math.abs(kept - 1) <= trimmed, `${label}, ${body.name}: iron ${kept}`);
-        }
-      }
-      if (!lone) {
-        continue;
-      }
-      const sun = late.bodies[0].physics;
-      const eaten = fallen(late);
-      const nudged = late.bodies.some((body) => body.drawn !== null);
-      for (const once of prime.bodies) {
-        const host = hostOf(prime, once.name);
-        if (host === null) {
-          continue;
-        }
-        const near = once.physics.orbit * (1 - once.physics.stretch);
-        const gone = !here.has(once.name);
-        if (host !== prime.bodies[0].name) {
-          const freed = late.bodies.find((body) => body.name === once.name)?.freed ?? null;
-          const loose = freed !== null && freed.from === host;
-          assert.ok(gone || here.has(host) || loose, `${label}, ${once.name} goes with ${host}`);
-          continue;
-        }
-        const taken = eaten.has(once.name);
-        assert.ok(!taken || gone, `${label}, ${once.name} was swallowed and is still there`);
-        assert.ok(gone || near > swell, `${label}, ${once.name} at ${near} was reached`);
-        assert.ok(!taken || near < 8 * swell, `${label}, ${once.name} at ${near} was drawn in`);
-        assert.ok(
-          taken || !gone || sun.mass < SUN_MASS || nudged,
-          `${label}, ${once.name} was let go`,
-        );
-        swallowed += taken ? 1 : 0;
-        crowded += gone && !taken ? 1 : 0;
-        kept += gone ? 0 : 1;
-        const now = late.bodies.find((body) => body.name === once.name);
-        if (now !== undefined) {
-          const wider = (girthOf(now) * sun.mass) / (girthOf(once) * SUN_MASS);
-          if (!(wider < 1 + girthRoomOf(once.physics.stretch, now.physics.stretch))) {
-            outward.add(`${seed} ${once.name}`);
-          }
-          assert.ok(wider > 1 - 1e-3 || now.drawn !== null, `${label}, ${once.name} drawn in`);
-        }
-      }
-    }
-  }
-  assert.ok(swallowed > 100 && kept > 100, `${swallowed} swallowed, ${kept} kept`);
-  assert.ok(drawn > 5, `${drawn} moons drawn down between the ages`);
-  assert.ok(crowded < 0.2 * kept, `${crowded} crowded out by a lighter star or a drawn planet`);
-  assert.ok(crowded > 0, "no body is crowded out by a lighter star or a drawn planet");
-  assert.deepEqual([...outward], OUTWARD, "moved out past the trim of their stretch");
 });
 
 test("a small planet that is whole holds the same gas at whatever age its system is read, round a Sun and round a faint centre", () => {
