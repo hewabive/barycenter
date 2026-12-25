@@ -7,6 +7,7 @@ import { hardOf, ionizingOf, SUN_IONIZING, starSent, windOf } from "../src/glare
 import {
   ASTRONOMICAL_UNIT,
   centreOf,
+  classOf,
   climateOf,
   columnOf,
   EARTH_AIR,
@@ -53,8 +54,9 @@ import {
 import { rockBedOf } from "../src/pour.ts";
 import { lockOf } from "../src/tides.ts";
 import { GASES } from "../src/types.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { SEEDS, sketched, sketches } from "./systems.ts";
+import { BELTED, DRAWN_IN, laidAs, YOUNG_WIDE } from "./worlds.ts";
 
 test("a system has one star at its root and others around it", () => {
   for (const seed of SEEDS) {
@@ -185,32 +187,35 @@ test("the physics of every body holds together", () => {
   }
 });
 
-const YOUNG_WIDE = {
-  "seed 7, Olves":
-    "at 10 million years, 3.5 Earths with 0.125 of gas, it is 7.75 Earth radii wide and 41.5 kg/m³: issue #400, gas-cooling.md",
-  "seed 44, Sua":
-    "at 10 million years, 4.48 Earths with 0.159 of gas, it is 8.91 Earth radii wide and 34.9 kg/m³: issue #400, gas-cooling.md",
-};
+const DENSE_LEAST = 50;
+const WIDE_MOST = 2;
+const STILL_WIDE =
+  "at 10 million years, 3.44 Earths with 0.111 of gas, it is 7.82 Earth radii wide and 39.7 kg/m³: issue #400, gas-cooling.md";
 
 test("a young gas dwarf of more than 3 Earths is denser than 50 kg/m³", async (t) => {
-  const dwarfs = examplesOf("youngGasDwarf");
-  const todoOf = todosOn(
-    dwarfs.map(({ label }) => label),
-    YOUNG_WIDE,
+  const densities = examplesOf("youngGasDwarf").map(({ label, body: { physics } }) => ({
+    label,
+    density: densityOf(physics.mass, physics.radius),
+  }));
+  const wide = densities.filter(({ density }) => !(density > DENSE_LEAST));
+  const told = wide.map(({ label, density }) => `${label}: ${density}`).join(", ");
+  await t.test(`all but ${WIDE_MOST} of ${densities.length} made ones`, () => {
+    assert.ok(wide.length <= WIDE_MOST, told);
+  });
+  const { physics } = laidAs(YOUNG_WIDE).bodies[1];
+  assert.ok(
+    classOf(physics) === "gas dwarf" && physics.mass > 3 * EARTH_MASS,
+    `${classOf(physics)} of ${physics.mass / EARTH_MASS} Earths`,
   );
-  for (const { label, body } of dwarfs) {
-    await t.test(label, { todo: todoOf(label) }, () => {
-      const density = densityOf(body.physics.mass, body.physics.radius);
-      assert.ok(density > 50, `${density}`);
-    });
-  }
+  await t.test(YOUNG_WIDE.label, { todo: STILL_WIDE }, () => {
+    const density = densityOf(physics.mass, physics.radius);
+    assert.ok(density > DENSE_LEAST, `${density}`);
+  });
 });
 test("the ring of a body its star drew in ends at 0.33 of its Hill radius where it circles now", () => {
   const readAt = (age?: number) => {
-    const system = sketched(166, { star: null, ...(age === undefined ? {} : { age }) });
-    const arven = system.bodies.find((body) => body.name === "Arven");
-    assert.ok(arven !== undefined && arven.parent !== null, "Arven of seed 166 is made");
-    return { physics: arven.physics, star: system.bodies[arven.parent].physics };
+    const [star, planet] = laidAs(DRAWN_IN, age).bodies;
+    return { physics: planet.physics, star: star.physics };
   };
   const { physics, star } = readAt();
   const { orbit, stretch, mass, disks } = physics;
@@ -223,7 +228,7 @@ test("the ring of a body its star drew in ends at 0.33 of its Hill radius where 
   assert.ok(Math.abs(disks[0].outer / room - 1) < 1e-3, `${disks[0].outer / room}`);
 });
 
-const BELTED: string[] = [];
+const WITHIN_BELT: string[] = [];
 
 const FAR_DRAWN_SEEDS = [174, 367];
 
@@ -251,7 +256,7 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
       assert.ok(lane.outer > lane.inner && lane.inner > root.radius, world);
       for (const planet of system.bodies.filter((body) => body.parent === 0)) {
         const within = planet.physics.orbit >= belt.inner && planet.physics.orbit <= belt.outer;
-        if (within && BELTED.includes(`${world}, ${planet.name}`)) {
+        if (within && WITHIN_BELT.includes(`${world}, ${planet.name}`)) {
           continue;
         }
         const span = reach(planet.id);
@@ -298,19 +303,13 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
 });
 
 test("a planet is drawn clear of a belt it lies on the edge of", () => {
-  const system = sketched(2, { star: null });
-  const root = system.bodies[0];
-  const noraon = system.bodies.find((body) => body.name === "Noraon");
-  assert.ok(noraon !== undefined);
-  root.disks.forEach((lane, index) => {
-    const belt = root.physics.disks[index];
-    const inside = noraon.physics.orbit < belt.inner;
-    assert.ok(
-      inside
-        ? noraon.orbit * (1 + noraon.physics.stretch) + noraon.radius < lane.inner
-        : noraon.orbit * (1 - noraon.physics.stretch) - noraon.radius > lane.outer,
-    );
-  });
+  const [root, inside, outside] = laidAs(BELTED).bodies;
+  assert.equal(root.disks.length, 1);
+  const [[lane], [belt]] = [root.disks, root.physics.disks];
+  const near = [inside.physics.orbit / belt.inner, outside.physics.orbit / belt.outer];
+  assert.ok(near[0] > 0.99 && near[0] < 1 && near[1] > 1 && near[1] < 1.01, `${near}`);
+  assert.ok(inside.orbit * (1 + inside.physics.stretch) + inside.radius < lane.inner);
+  assert.ok(outside.orbit * (1 - outside.physics.stretch) - outside.radius > lane.outer);
 });
 
 test("a survey is the same system on its real scale, with its clock in seconds", () => {

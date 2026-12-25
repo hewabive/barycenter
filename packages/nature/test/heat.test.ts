@@ -54,6 +54,7 @@ import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { nodesTo } from "../src/water.ts";
 import { closingOf } from "../src/watercaps.ts";
 import { sketched } from "./systems.ts";
+import { BRAKED, planOf } from "./worlds.ts";
 
 const AGE = 4.567 * GIGAYEAR;
 const between = (value: number, least: number, most: number) => value >= least && value <= most;
@@ -381,8 +382,6 @@ test("a braked planet is given the heat its orbit gives up, however short the sp
 
 const ICE_LOST = 1e-9;
 
-const BRAKED_SEEDS = [1, 2, 161, 433, 481, 1177];
-
 function brakedHeatOf({ pulls = [], age, mass, ice, vent }: Physics): number {
   const past = vent?.past ?? [];
   const weighed = (time: number) => {
@@ -401,8 +400,8 @@ function brakedHeatOf({ pulls = [], age, mass, ice, vent }: Physics): number {
 test("braked planets that lost their ice are given in all what their orbits gave up, on the mass they had at each step, at detail 1 and 4, though not when (issue #561)", () => {
   let [heated, iced, untold] = [0, 0, 0];
   for (const detail of [1, 4]) {
-    for (const seed of BRAKED_SEEDS) {
-      const { bodies } = sketched(seed, { star: null, detail });
+    for (const world of BRAKED) {
+      const { bodies } = sketched(1, { ...planOf(world), detail });
       for (const { name, parent, physics } of bodies) {
         const { pulls = [], mass, ice, lost, vent } = physics;
         if (parent === null || pulls[0]?.rounding === undefined || ice > ICE_LOST) {
@@ -412,7 +411,7 @@ test("braked planets that lost their ice are given in all what their orbits gave
         const paid = warmthOf(physics, bodies[parent].physics)?.kneaded ?? 0;
         const told = (vent?.past.length ?? 0) > 0;
         const most = given * (1 + (told ? 0 : lost / mass));
-        const label = `${seed} ${name}: ${paid} of ${given}`;
+        const label = `${world.label}, ${name}: ${paid} of ${given}`;
         assert.ok(paid >= given * (1 - 1e-9) && paid <= most * (1 + 1e-9), label);
         heated += given > 1e5 * mass ? 1 : 0;
         iced += given > 1e5 * mass && lost > 0.05 * mass ? 1 : 0;
@@ -421,7 +420,7 @@ test("braked planets that lost their ice are given in all what their orbits gave
     }
   }
   assert.ok(heated >= 8 && iced >= 4, `${heated} heated, ${iced} of them lost their ice`);
-  assert.ok(untold <= 0.4 * heated, `${untold} of ${heated} keep no past`);
+  assert.ok(untold > 0 && untold <= 0.4 * heated, `${untold} of ${heated} keep no past`);
 });
 
 test("seas lie under the ice of the large cold moons about as deep as published", () => {

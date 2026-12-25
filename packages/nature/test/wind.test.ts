@@ -30,8 +30,8 @@ import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { iceVaporOf, waterVapor } from "../src/vapor.ts";
 import { type Course, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { partsOf, sketched } from "./systems.ts";
-import { LOST_SEAS, steamedLabel } from "./worlds.ts";
+import { partsOf } from "./systems.ts";
+import { LOST_SEAS, laidAs, MELTED, steamedLabel } from "./worlds.ts";
 
 const WEIGHTS: Partial<Record<Gas, number>> = {
   nitrogen: 28.014,
@@ -406,10 +406,8 @@ test("a moon loses its ice in the last bright days of its star, however long its
   }
 });
 
-const MELTED: [seed: number, name: string][] = [
-  [55, "Arvem"],
-  [60, "Rituth"],
-];
+const meltedWorlds = () =>
+  MELTED.map((world) => ({ label: world.label, physics: laidAs(world).bodies[1].physics }));
 
 const WATER = GASES.indexOf("water");
 const WATER_PER_HYDROGEN = 9;
@@ -473,7 +471,7 @@ function meltedLoses(body: Physics | undefined, label: string): void {
 }
 
 const MELT_UNSEEN =
-  "a held body reports the mean of its bands, and its molten ground is read from 1.41 times that mean, under the 1400 K at which rock melts, where its bands reach 1979 K: issue #503, rock.md and held-bands.md";
+  "a held body reports the mean of its bands, and its molten ground is read from 1.41 times that mean, under the 1400 K at which rock melts, where its bands reach 2210 K: issue #503, rock.md and held-bands.md";
 
 const STEAM_KEPT =
   "a world whose steam rained out keeps its water under thin air of nearly pure steam: from then to 12 billion years it loses at most 0.09 of the least that hard light lifts from it: issue #470, moist-leak.md";
@@ -489,11 +487,9 @@ test("a world whose steam rained out loses water as hard light lifts it: moist-l
 });
 
 test("a planet whose ground is as hot as its mantle gives off its carbon, keeps no gas its wind takes and loses steam as hard light lifts it: grip.md, water-loss.md", async (t) => {
-  for (const [seed, name] of MELTED) {
-    const label = `seed ${seed}, ${name}`;
+  for (const { label, physics } of meltedWorlds()) {
     await t.test(label, () => {
-      const { bodies } = sketched(seed, { star: null });
-      meltedLoses(bodies.find((each) => each.name === name)?.physics, label);
+      meltedLoses(physics, label);
     });
   }
   for (const { body, label } of examplesOf("meltedGround")) {
@@ -504,11 +500,7 @@ test("a planet whose ground is as hot as its mantle gives off its carbon, keeps 
 });
 
 test("a bare planet held to its star has molten ground while a band of it is hotter than melting rock: rock.md, held-bands.md", async (t) => {
-  for (const [seed, name] of MELTED) {
-    const label = `seed ${seed}, ${name}`;
-    const { bodies } = sketched(seed, { star: null });
-    const physics = bodies.find((each) => each.name === name)?.physics;
-    assert.ok(physics !== undefined, label);
+  for (const { label, physics } of meltedWorlds()) {
     const molten = partsOf(physics)
       .flatMap(({ vent }) => vent?.past ?? [])
       .filter(({ facing, air, high }) => facing && air === 0 && high > ROCK_MELT);

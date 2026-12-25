@@ -410,3 +410,329 @@ export function planetOf(system: Sketch): Body {
   }
   return planets[0];
 }
+
+type KneadedMoon = [earths: number, units: number, stretch: number];
+
+const kneadedBy = (
+  label: string,
+  units: number,
+  earths: number,
+  moons: KneadedMoon[],
+  told?: GivenMoon["told"],
+): World => ({
+  label,
+  age: 2 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            ...giantAt(units, earths),
+            moons: moons.map(([mass, orbit, stretch]) => ({
+              mass: mass * EARTH_MASS,
+              orbit: orbit * ASTRONOMICAL_UNIT,
+              stretch,
+              ...(told === undefined ? {} : { told }),
+            })),
+          },
+        ],
+      },
+    ],
+  },
+});
+
+const MOONS_ROUNDED: KneadedMoon[] = [
+  [0.01, 0.003, 0.3],
+  [0.02, 0.006, 0.3],
+  [0.015, 0.012, 0.2],
+  [0.04, 0.018, 0.4],
+  [0.005, 0.025, 0.3],
+];
+
+export const ROUNDED_MOONS = kneadedBy(
+  "a giant at 5 AU that rounds the paths of five moons of ice",
+  5,
+  300,
+  MOONS_ROUNDED,
+);
+
+export const WARM_MOONS = kneadedBy(
+  "a giant at 2 AU that rounds the paths of five moons, each with a past of its own",
+  2,
+  300,
+  MOONS_ROUNDED,
+);
+
+export const SMALL_MOONS = kneadedBy("a giant at 8 AU that kneads five small moons", 8, 300, [
+  [0.0005, 0.002, 0.2],
+  [0.001, 0.003, 0.2],
+  [0.0015, 0.0045, 0.2],
+  [0.0008, 0.0065, 0.2],
+  [0.001, 0.009, 0.2],
+]);
+
+export const DRY_MOONS = kneadedBy(
+  "a giant at 5 AU that kneads four dry moons under air",
+  5,
+  600,
+  [
+    [0.1, 0.003, 0.3],
+    [0.3, 0.006, 0.3],
+    [0.2, 0.011, 0.3],
+    [0.05, 0.018, 0.3],
+  ],
+  { damp: 0 },
+);
+
+type HeldPlanet = [units: number, earths: number, water: number, stretch: number];
+
+const heldBy = (
+  label: string,
+  suns: number,
+  years: number,
+  planets: HeldPlanet[],
+  told?: GivenPlanet["told"],
+): World => ({
+  label,
+  age: years * GIGAYEAR,
+  layout: {
+    star: { mass: suns * SUN_MASS },
+    zones: [
+      {
+        planets: planets.map(([units, earths, water, stretch]) => ({
+          orbit: units * ASTRONOMICAL_UNIT,
+          mass: earths * EARTH_MASS,
+          stretch,
+          moons: [],
+          made: { gas: 0, water },
+          ...(told === undefined ? {} : { told }),
+        })),
+      },
+    ],
+  },
+});
+
+export const STEAM_HELD: World[] = [
+  heldBy(
+    "three planets of steam and ice held by a star of 0.8 Suns",
+    0.8,
+    3,
+    [
+      [0.02, 4, 0.5, 0.05],
+      [0.033, 4.7, 0.4, 0.05],
+      [0.052, 5, 0.35, 0.05],
+    ],
+    { beyond: true },
+  ),
+  heldBy(
+    "three planets of steam and ice held by a star of 0.45 Suns, two of them dried",
+    0.45,
+    3,
+    [
+      [0.01, 0.9, 0.55, 0.05],
+      [0.0167, 0.35, 0.3, 0.05],
+      [0.054, 0.94, 0.5, 0.05],
+    ],
+    { beyond: true },
+  ),
+];
+
+export const FROZEN_LATE = heldBy(
+  "a planet held by a star of 0.14 Suns, its sea open while it is young and frozen over when old",
+  0.14,
+  5,
+  [[0.088, 1, 0.01, 0.05]],
+);
+
+export const BRAKED: World[] = [
+  heldBy("four planets a star of 1 Sun has rounded and dried", 1, 5, [
+    [0.04, 0.4, 0.2, 0.2],
+    [0.06, 0.5, 0.15, 0.2],
+    [0.09, 0.4, 0.1, 0.25],
+    [0.14, 0.3, 0.06, 0.2],
+  ]),
+  heldBy("three planets a star of 0.5 Suns has rounded and dried", 0.5, 5, [
+    [0.02, 0.5, 0.2, 0.25],
+    [0.035, 0.7, 0.1, 0.2],
+    [0.06, 0.2, 0.1, 0.25],
+  ]),
+  heldBy(
+    "two planets born beyond the ice, that keep no past, rounded and dried by a star of 0.5 Suns",
+    0.5,
+    5,
+    [
+      [0.02, 0.5, 0.2, 0.25],
+      [0.035, 0.7, 0.1, 0.2],
+    ],
+    { beyond: true },
+  ),
+];
+
+export const MELTED: World[] = [
+  heldBy("a planet of 1 Earth at 0.03 AU from a star of 1 Sun", 1, 5, [[0.03, 1, 0.02, 0]]),
+  heldBy("a planet of 1.5 Earths at 0.02 AU from a star of 0.8 Suns", 0.8, 5, [
+    [0.02, 1.5, 0.05, 0],
+  ]),
+];
+
+export const LIT_NIGHT: World = {
+  label: "a bare planet of 0.01 Earths whose night a second star of 1 Sun lights from 0.6 AU",
+  age: 10 * GIGAYEAR,
+  layout: {
+    star: {
+      mass: 0.2 * SUN_MASS,
+      kin: [{ mass: SUN_MASS, orbit: 0.6 * ASTRONOMICAL_UNIT, stretch: 0 }],
+    },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 0.05 * ASTRONOMICAL_UNIT,
+            mass: 0.01 * EARTH_MASS,
+            made: { gas: 0, water: 0 },
+            moons: [],
+          },
+        ],
+      },
+    ],
+  },
+};
+
+export const ICE_GIANT_MOONS: World = {
+  label: "four moons of an ice giant far from a star of 0.3 Suns",
+  age: GIGAYEAR,
+  layout: {
+    star: { mass: 0.3 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 8 * ASTRONOMICAL_UNIT,
+            mass: 15 * EARTH_MASS,
+            made: { gas: 0.15 },
+            moons: [
+              { mass: 2e-4 * EARTH_MASS, orbit: 0.0015 * ASTRONOMICAL_UNIT, stretch: 0 },
+              { mass: 6e-4 * EARTH_MASS, orbit: 0.0025 * ASTRONOMICAL_UNIT, stretch: 0 },
+              { mass: 5e-4 * EARTH_MASS, orbit: 0.004 * ASTRONOMICAL_UNIT, stretch: 0 },
+              { mass: 4e-4 * EARTH_MASS, orbit: 0.006 * ASTRONOMICAL_UNIT, stretch: 0 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+};
+
+const GATHERED_HOST = GATHERED.layout.zones[0].planets[0];
+
+export const GATHERED_BESIDE: World = {
+  label: "a moon a ring gathers beside two born with their planet",
+  age: GATHERED.age,
+  layout: {
+    ...GATHERED.layout,
+    zones: [
+      {
+        planets: [
+          {
+            ...GATHERED_HOST,
+            moons: [
+              ...(GATHERED_HOST.moons ?? []),
+              { mass: 1e-4 * EARTH_MASS, orbit: 0.002 * ASTRONOMICAL_UNIT, stretch: 0 },
+              { mass: 3e-4 * EARTH_MASS, orbit: 0.0035 * ASTRONOMICAL_UNIT, stretch: 0 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+};
+
+export const DRAWN_IN: World = {
+  label: "a giant of 1000 Earths with a ring that its star of 0.7 Suns draws in",
+  age: 8 * GIGAYEAR,
+  layout: {
+    star: { mass: 0.7 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            ...giantAt(0.035, 1000),
+            told: {
+              rim: [
+                {
+                  inner: 1e8,
+                  outer: 1e9,
+                  mass: 1e21,
+                  depth: 1,
+                  ice: 0,
+                  gas: 0,
+                  grain: 1,
+                  height: 10,
+                  flare: 0,
+                  fade: 1,
+                  since: 0,
+                  lasts: 10 * GIGAYEAR,
+                  wreck: null,
+                },
+              ],
+              breaks: [GIGAYEAR],
+              wear: 10 * GIGAYEAR,
+            },
+          },
+        ],
+      },
+    ],
+  },
+};
+
+export const BELT_EDGES = [2, 3.2].map((units) => units * ASTRONOMICAL_UNIT);
+
+export const BELTED: World = {
+  label: "two planets at the edges of a belt",
+  age: 4 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [0.9975, 1.003].map((share, at) => ({
+          orbit: share * BELT_EDGES[at],
+          mass: EARTH_MASS,
+          stretch: 0,
+          made: { gas: 0 },
+          moons: [],
+        })),
+        belts: [
+          {
+            inner: BELT_EDGES[0],
+            outer: BELT_EDGES[1],
+            middle: 2.6 * ASTRONOMICAL_UNIT,
+            ice: 0.1,
+            mass: 1e-3 * EARTH_MASS,
+          },
+        ],
+      },
+    ],
+  },
+};
+
+export const YOUNG_WIDE: World = {
+  label: "a gas dwarf of 3.5 Earths, 0.125 of it gas, at 0.3 AU from a star of 1 Sun",
+  age: 0.01 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 0.3 * ASTRONOMICAL_UNIT,
+            mass: 3.5 * EARTH_MASS,
+            stretch: 0,
+            made: { gas: 0.125 },
+            moons: [],
+          },
+        ],
+      },
+    ],
+  },
+};
