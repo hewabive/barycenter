@@ -30,7 +30,7 @@ import type { Body, Physics } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { coolingLimit, type Grown, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { sketched } from "./systems.ts";
+import { grownSince, sketched } from "./systems.ts";
 
 const STEAM = 18.015 * DALTON;
 const KILOMETRE = 1e6;
@@ -100,9 +100,10 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
   let steamy = 0;
   let dry = 0;
   for (let seed = 1; seed <= 60; seed++) {
-    const [young, old] = [1, 4].map((age) =>
-      sketched(seed, { star: null, age: age * GIGAYEAR }).bodies.filter(solid),
+    const [early, late] = [1, 4].map(
+      (age) => sketched(seed, { star: null, age: age * GIGAYEAR }).bodies,
     );
+    const [young, old] = [early, late].map((bodies) => bodies.filter(solid));
     for (const { name, physics } of [...young, ...old]) {
       const label = `seed ${seed}, ${name} at ${physics.age / GIGAYEAR}`;
       const { mass, radius, heat, air, light } = physics;
@@ -132,8 +133,17 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
         assert.ok(then.water + then.held <= most, `${label} at ${then.since}`);
       }
     }
-    for (const { name, physics } of young) {
-      const later = old.find((body) => body.name === name)?.physics;
+    const growing = ({ parent }: Body) => {
+      const host = parent === null ? undefined : early[parent];
+      return (
+        host !== undefined &&
+        !starborn(host.physics) &&
+        grownSince(host.physics, late.find(({ name }) => name === host.name)?.physics)
+      );
+    };
+    for (const body of young.filter((one) => !growing(one))) {
+      const { name, physics } = body;
+      const later = old.find((one) => one.name === name)?.physics;
       const rock = (body: Physics) => (body.rock + body.iron) * body.mass;
       if (later === undefined || Math.abs(rock(later) / rock(physics) - 1) > 1e-6) {
         continue;

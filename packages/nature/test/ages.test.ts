@@ -32,6 +32,7 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { withinOf } from "../src/stars.ts";
+import type { Body } from "../src/types.ts";
 import {
   girthOf,
   girthRoomOf,
@@ -503,13 +504,19 @@ test("a system grows out of the disk of its young star", async (t) => {
         early += system.bodies.length;
       }
       if (years >= 1e8) {
+        const riding = ({ freed, physics }: Body) =>
+          freed !== null && physics.age - freed.since > years * YEAR;
         assert.deepEqual(
           [...masses.keys()].filter((name) => !tided.has(name)),
           grown.bodies
             .filter(({ parent }) => parent === null || starborn(grown.bodies[parent].physics))
+            .filter((body) => !riding(body))
             .map((body) => body.name),
           label,
         );
+        for (const { name } of grown.bodies.filter(riding)) {
+          assert.ok(tided.has(name), `${label}, ${name} circles a planet until freed`);
+        }
         const joined = system.bodies.some(({ name, physics }) =>
           grownSince(physics, whole.get(name)?.physics),
         );

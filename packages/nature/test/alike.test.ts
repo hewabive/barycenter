@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR, SUN_MASS, starborn, surveySystem } from "../src/index.ts";
 import { lifeIn } from "../src/metals.ts";
-import { girthOf, girthRoomOf, grownSince, metalsAt, sunAt, trimmedOf } from "./systems.ts";
+import { recordFor, tracedSystem } from "../src/system.ts";
+import {
+  girthOf,
+  girthRoomOf,
+  grownSince,
+  metalsAt,
+  shovedOf,
+  sunAt,
+  trimmedOf,
+} from "./systems.ts";
 
 const trimmedShareOf = (...values: number[]) =>
   values.reduce((sum, value) => sum + trimmedOf(value) / Math.abs(value), 0);
@@ -52,21 +61,43 @@ test("a system is the same at every age, less what its star and its tides took",
       new Set(
         system.bodies.filter((body) => body.slanted?.by === "cycles").map(({ name }) => name),
       );
+    const shoved = (name: string, age: number) => {
+      const plan = { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) };
+      const record = recordFor(tracedSystem(seed, plan), name);
+      return record === null ? 1 : shovedOf(record, sunAt(seed, 4.5 * GIGAYEAR), plan.age);
+    };
     const thrown =
       (system: ReturnType<typeof at>, later: ReturnType<typeof at>) => (name: string) =>
         cycled(system).has(name) && !names(later).includes(name);
+    const freedAfter = (system: ReturnType<typeof at>, early: ReturnType<typeof at>) => {
+      const loose = system.bodies.filter(
+        ({ freed, physics }) =>
+          freed !== null && physics.age - freed.since > early.bodies[0].physics.age,
+      );
+      for (const { name, freed } of loose) {
+        const born = names(early).includes(name);
+        const host = freed?.from ?? null;
+        assert.ok(born || struckSince(early, system, host), `seed ${seed}: ${name} is new`);
+      }
+      return new Set(loose.map(({ name }) => name));
+    };
     const since = (system: ReturnType<typeof at>, before: ReturnType<typeof at>) =>
       circling(before, false).filter(
         (name) => !fallen(system).has(name) && !thrown(before, system)(name),
       );
+    const lately = [freedAfter(prime, young), freedAfter(old, prime)];
     assert.deepEqual(
       circling(young, false).filter(
         (name) => !thrown(young, prime)(name) && !fallen(prime).has(name),
       ),
-      since(young, prime),
+      since(young, prime).filter((name) => !lately[0].has(name)),
       `seed ${seed} when young`,
     );
-    assert.deepEqual(circling(old, false), since(old, prime), `seed ${seed} when old`);
+    assert.deepEqual(
+      circling(old, false).filter((name) => !lately[1].has(name)),
+      since(old, prime),
+      `seed ${seed} when old`,
+    );
     const then = circling(prime, true);
     const last = circling(old, true);
     assert.ok(
@@ -106,9 +137,13 @@ test("a system is the same at every age, less what its star and its tides took",
           const drawn = body.physics.orbit < 0.99 * once.physics.orbit;
           assert.ok(lost >= -(drawn ? 1e-4 : 1e-9) * mass, `${label}, ${body.name} grew`);
           assert.ok(lost <= once.physics.ice * once.physics.mass * (1 + 1e-4) + 1e-4 * mass, label);
-          const kept = (iron * mass) / (once.physics.iron * once.physics.mass);
-          const trimmed = trimmedShareOf(iron, mass, once.physics.iron, once.physics.mass);
-          assert.ok(Math.abs(kept - 1) <= trimmed, `${label}, ${body.name}: iron ${kept}`);
+          if (once.physics.iron === 0) {
+            assert.equal(iron, 0, `${label}, ${body.name}: iron from none`);
+          } else {
+            const kept = (iron * mass) / (once.physics.iron * once.physics.mass);
+            const trimmed = trimmedShareOf(iron, mass, once.physics.iron, once.physics.mass);
+            assert.ok(Math.abs(kept - 1) <= trimmed, `${label}, ${body.name}: iron ${kept}`);
+          }
         }
       }
       if (!lone) {
@@ -143,8 +178,11 @@ test("a system is the same at every age, less what its star and its tides took",
         kept += gone ? 0 : 1;
         const now = late.bodies.find((body) => body.name === once.name);
         if (now !== undefined && !struckSince(prime, late, once.name)) {
-          const wider = (girthOf(now) * sun.mass) / (girthOf(once) * SUN_MASS);
-          if (!(wider < 1 + girthRoomOf(once.physics.stretch, now.physics.stretch))) {
+          const moved = (girthOf(now) * sun.mass) / (girthOf(once) * SUN_MASS);
+          const room = girthRoomOf(once.physics.stretch, now.physics.stretch);
+          const held = moved < 1 + room && (moved > 1 - 1e-3 || now.drawn !== null);
+          const wider = held ? moved : moved / shoved(once.name, age);
+          if (!(wider < 1 + room)) {
             outward.add(`${seed} ${once.name}`);
           }
           assert.ok(wider > 1 - 1e-3 || now.drawn !== null, `${label}, ${once.name} drawn in`);

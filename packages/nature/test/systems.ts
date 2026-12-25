@@ -8,6 +8,8 @@ import {
   surveySystem,
 } from "../src/index.ts";
 import { ageIn } from "../src/metals.ts";
+import { litReach } from "../src/physics.ts";
+import { type Chronicle, legAt } from "../src/record.ts";
 import { tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import type { Body, Physics } from "../src/types.ts";
@@ -64,6 +66,19 @@ export function partsOf(physics: Physics): Physics[] {
 }
 
 const GIRTH_ROOM = 1e-4;
+
+export function shovedOf(record: Chronicle, from: number, until: number): number {
+  const girthAt = (time: number) => {
+    const { distance, stretch } = legAt(record, time);
+    const oval = stretch(time);
+    return (distance(time) / litReach(1, oval)) * (1 - oval * oval) * record.shine(time).mass;
+  };
+  const times = new Set(record.marks.filter((mark) => mark > from && mark < until));
+  return [...times].reduce(
+    (product, mark) => (product * girthAt(mark * (1 + 1e-12))) / girthAt(mark),
+    1,
+  );
+}
 
 export function girthRoomOf(...stretches: number[]): number {
   const spans = stretches.map(
