@@ -1,6 +1,6 @@
-Made by `pnpm forming --stars` from `packages/nature/bin/forming.ts` and the 1619 declarations of 76 files it reaches, 0c3165edf4029de4: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals.
+Made by `pnpm forming --stars` from `packages/nature/bin/forming.ts` and the 1647 declarations of 77 files it reaches, 49e4bbe9ba0c0b62: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals.
 
-Carried, not whole: made whole on a worktree over commit 88cb1b05e045 and carried 5 times since, by shares 0, 1, 2, 3, 4 of 16, each made again by the code of its time and the same to the last digit, the last time to the 1647 declarations of 77 files it reaches, a9e27528c96bcac3. No other disk is made again since: the first line names the code that made them.
+Whole: every disk is made by the code the first line names, on a worktree over commit 01f9a1879945.
 
 ## Score
 
@@ -79,7 +79,7 @@ Each row is held to published data by the mass of the star, as the rows of the s
 
 ## Shares
 
-- Made by the code outside `src` of key fbbd10e32d45cc88.
+- Made by the code outside `src` of key 9f337b22c8e7e3f5.
 - Share 0: 5434deea 5d6ffc4d 3f5e057f 6fa5e9b3 f1ce7939 79f80cb4 bad52f9f 1ad25dcc ddb08ef5 653b6303 7a00920c 2613ea24 ae637c39 c44ab6d0 fe7b3179 af1710f6
 - Share 1: 5bc62fff c54a4731 8e5f592c cb78084e 4470c1fc d9a08267 5fa5dc7a 203f0288 7ecb37e4 7268eda7 2c87b623 cea4ba38 64bc5841 d1bdc797 df151a5e a8abb06d
 - Share 2: cf8219f0 440288b5 b36a29d6 5f9d7ff2 e7484a3e 7ac11ccd 7261696e de070670 ae65b76c 22d44b18 b35b30e9 a9838214 ba446128 632da527 b3881957 a2c0f170
