@@ -3,7 +3,19 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { BODIES, type Costs, checkUnitOf, kindsOf, packed, planOf } from "../bin/jobs.ts";
+import { slowIn, slowLine } from "../bin/bounds.ts";
+import {
+  BODIES,
+  type Costs,
+  checkUnitOf,
+  costsAfter,
+  EMPIRICAL,
+  kindsOf,
+  packed,
+  planOf,
+  SHARED,
+  slowSeedsIn,
+} from "../bin/jobs.ts";
 import { DIGESTS, gateStanding, NOT_WHOLE, recorded } from "../bin/records.ts";
 import { groupsFound } from "../bin/tests.ts";
 import { groupUnit } from "../bin/units.ts";
@@ -44,6 +56,36 @@ test("a run in GitHub Actions makes the gate without its digests only when it is
     planOf(kinds, new Set(), COSTS).map(({ name }) => name);
   assert.deepEqual(named([BODIES]), [BODIES]);
   assert.deepEqual(named(["gate"]), ["gate"]);
+});
+
+test("the shares that hold a system the last run took long over start before the rest of their sheet, until a run finds it fast", () => {
+  const told = (seed: number, seconds: number) =>
+    slowLine(
+      `sketchSystem(${seed}, { star: null, layout: "empirical" }) counted by pnpm census`,
+      seconds,
+    ) ?? "";
+  const log = [told(10, 300), told(13, 400), told(14, 20)].join("\n");
+  const slow = slowSeedsIn(slowIn(log));
+  assert.deepEqual(slow, { 10: 300, 13: 400 });
+  const spent = new Map([[EMPIRICAL, 1900]]);
+  const kept = costsAfter(COSTS, 1, spent, new Map(), { [EMPIRICAL]: slow });
+  const sharesOf = (costs: Costs) =>
+    planOf(kindsOf(EMPIRICAL), new Set(), costs).flatMap(({ name, seconds }) => {
+      const share = SHARED.exec(name);
+      return share === null ? [] : [{ at: Number(share[2]), of: Number(share[3]), seconds }];
+    });
+  const shares = sharesOf(kept);
+  assert.ok(shares.every(({ of }) => of === 8));
+  assert.deepEqual(
+    shares.slice(0, 2).map(({ at }) => at),
+    [(13 - 1) % 8, (10 - 1) % 8],
+  );
+  const setup = shares[2].seconds - (1900 - 700) / 8;
+  assert.equal(shares[0].seconds, setup + (1900 - 700) / 8 + 400);
+  const fast = costsAfter(kept, 2, spent, new Map(), { [EMPIRICAL]: {} });
+  assert.equal(new Set(sharesOf(fast).map(({ seconds }) => seconds)).size, 1);
+  const other = costsAfter(kept, 2, new Map([["census", 900]]), new Map(), { census: {} });
+  assert.deepEqual(other.slow, kept.slow);
 });
 
 test("the groups of the check run two side by side on a runner there, and one that spreads its seeds has a runner to itself", () => {

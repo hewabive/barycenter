@@ -103,7 +103,10 @@ export interface Costs {
   runs: number[];
   seconds: Record<string, number[]>;
   files?: Record<string, number[]>;
+  slow?: Record<string, SlowSeeds>;
 }
+
+export type SlowSeeds = Record<string, number>;
 
 const TWICE_SECONDS = 1800;
 
@@ -180,6 +183,7 @@ const CARRY = /^Carry: (.*)$/m;
 const CARRYING = /^(.+)-carry-(\d+)-of-(\d+)$/;
 const DECIDED = /^(.+)-carried$/;
 const NUMBERED = /^sweeps-(\d+)$/;
+const COUNTED_SLOWLY = /^sketchSystem\((\d+), .* counted by pnpm census: (\d+) s$/;
 const EXAMPLES = "packages/nature/bin/examples.ts";
 const READER = new URL("../test/examples.ts", import.meta.url).href;
 
@@ -252,12 +256,27 @@ export function costsAfter(
   id: number,
   measured: ReadonlyMap<string, number>,
   spent: ReadonlyMap<string, number>,
+  slow: Record<string, SlowSeeds>,
 ): Costs {
   return {
     runs: [id, ...costs.runs.filter((one) => one !== id)].slice(0, KEPT_RUNS),
     seconds: keptWith(costs.seconds, measured),
     files: keptWith(costs.files ?? {}, spent),
+    slow: Object.fromEntries(
+      Object.entries({ ...costs.slow, ...slow })
+        .filter(([, seeds]) => Object.keys(seeds).length > 0)
+        .sort(([one], [two]) => (one < two ? -1 : 1)),
+    ),
   };
+}
+
+export function slowSeedsIn(told: string[]): SlowSeeds {
+  return Object.fromEntries(
+    told.flatMap((line) => {
+      const found = COUNTED_SLOWLY.exec(line);
+      return found === null ? [] : [[found[1], Number(found[2])]];
+    }),
+  );
 }
 
 export function costsText(costs: Costs): string {
@@ -265,8 +284,8 @@ export function costsText(costs: Costs): string {
     Object.entries(kept)
       .map(([name, seconds]) => `    ${JSON.stringify(name)}: [${seconds.join(", ")}]`)
       .join(",\n");
-  const { runs, seconds, files = {} } = costs;
-  return `{\n  "runs": [${runs.join(", ")}],\n  "seconds": {\n${lines(seconds)}\n  },\n  "files": {\n${lines(files)}\n  }\n}\n`;
+  const { runs, seconds, files = {}, slow = {} } = costs;
+  return `{\n  "runs": [${runs.join(", ")}],\n  "seconds": {\n${lines(seconds)}\n  },\n  "files": {\n${lines(files)}\n  },\n  "slow": ${JSON.stringify(slow)}\n}\n`;
 }
 
 function shareUnit(sheet: Sheet | null, at: number, of: number, seconds: number): Unit {
@@ -340,9 +359,15 @@ function wholeUnit(sheet: Sheet, seconds: number): Unit {
 function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
   const seconds = costOf(costs, sheet.name, sheet.seconds ?? SHARE_SECONDS);
   const shares = Math.max(1, Math.ceil(seconds / SHARE_SECONDS));
-  return shares === 1
-    ? [wholeUnit(sheet, seconds)]
-    : Array.from({ length: shares }, (_, at) => shareUnit(sheet, at, shares, seconds / shares));
+  if (shares === 1) {
+    return [wholeUnit(sheet, seconds)];
+  }
+  const slow = Object.entries(costs.slow?.[sheet.name] ?? {});
+  const even = Math.max(0, seconds - summed(slow.map(([, one]) => one))) / shares;
+  return Array.from({ length: shares }, (_, at) => {
+    const held = slow.filter(([seed]) => (Number(seed) - 1) % shares === at);
+    return shareUnit(sheet, at, shares, even + summed(held.map(([, one]) => one)));
+  });
 }
 
 function readsExamples(files: string[]): boolean {

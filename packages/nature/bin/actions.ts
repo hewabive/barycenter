@@ -37,7 +37,9 @@ import {
   SETUP,
   SHARED,
   SHEETS,
+  type SlowSeeds,
   STAGES,
+  slowSeedsIn,
   uncarried,
 } from "./jobs.ts";
 import { GATE, keyedOf, treeNow } from "./keys.ts";
@@ -374,13 +376,19 @@ function weighedLines(jobs: string): string[] {
   return existsSync(path) ? flaggedIn(readFileSync(path, "utf8")) : [];
 }
 
+function slowOf(jobs: string, name: string): string[] {
+  const path = join(jobs, name, "log.txt");
+  return existsSync(path) ? slowIn(readFileSync(path, "utf8")) : [];
+}
+
+function slowSeedsOf(jobs: string, names: string[], sheet: string): SlowSeeds {
+  return slowSeedsIn(
+    names.filter((name) => SHARED.exec(name)?.[1] === sheet).flatMap((name) => slowOf(jobs, name)),
+  );
+}
+
 function slowLineOf(jobs: string, names: string[]): string {
-  const slow = names.flatMap((name) => {
-    const path = join(jobs, name, "log.txt");
-    return existsSync(path)
-      ? slowIn(readFileSync(path, "utf8")).map((told) => `${told} in ${name}`)
-      : [];
-  });
+  const slow = names.flatMap((name) => slowOf(jobs, name).map((told) => `${told} in ${name}`));
   return `systems over ${SLOW_SECONDS} s: ${slow.length === 0 ? "none" : slow.join("; ")}`;
 }
 
@@ -864,7 +872,13 @@ try {
     jobs,
     groups,
   );
-  const after = costsAfter(costs, id, measured, spent);
+  const names = results.map(({ job }) => job.name);
+  const slow = Object.fromEntries(
+    [...measured.keys()]
+      .filter((sheet) => names.some((one) => SHARED.exec(one)?.[1] === sheet))
+      .map((sheet) => [sheet, slowSeedsOf(jobs, names, sheet)]),
+  );
+  const after = costsAfter(costs, id, measured, spent, slow);
   if (values.write && measured.size > 0) {
     writeFileSync(join(ROOT, COSTS_PATH), costsText(after));
   }
