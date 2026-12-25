@@ -1039,6 +1039,22 @@ test("bands that take in more than their curve sends at any heat stand past its 
   assert.ok(Math.max(...heats) > peak, `${Math.max(...heats)} at a peak of ${peak}`);
 });
 
+test("bands whose stirring leaves them no balance past the peak of their curve stir as little as gives one, and close by energy", () => {
+  const hottest = [0.2, 0.35, 0.5, 0.65, 0.75, 0.85, 1, 2].map((part) => {
+    const transport = part * PEAKED.transport;
+    const { made, misses } = missesOf(() => spreadRead({ ...PEAKED, transport }));
+    assert.deepEqual([...misses], [], `${part} of the transport`);
+    return Math.max(...made.heats);
+  });
+  const said = hottest.map((heat) => heat.toFixed(1)).join(", ");
+  for (const heat of hottest.slice(1, 4)) {
+    assert.ok(Math.abs(heat - hottest[0]) < 1, said);
+  }
+  for (let at = 4; at < hottest.length; at++) {
+    assert.ok(hottest[at] < hottest[at - 1], said);
+  }
+});
+
 test("bands of a sea under 10 mbar close by energy short of boiling, none sending more than the most light a band takes in nor less than the least", () => {
   const { heats } = spreadRead(NEAR_BOILING);
   assert.ok(Math.max(...heats) < waterBoiling(NEAR_BOILING.air));

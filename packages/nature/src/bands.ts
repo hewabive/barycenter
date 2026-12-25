@@ -233,7 +233,7 @@ const SENT_LEAST = 0.02;
 const INVERSE_CLOSE = 1e-4;
 const INVERSE_ROUNDS = 20;
 const BRACKET_ROUNDS = 64;
-const RELAX_ROUNDS = 400;
+const RELAX_ROUNDS = 60;
 const PART_CLOSE = 1e-3;
 const ALONG_CLOSE = 1e-10;
 const MOST = 0.5;
@@ -253,6 +253,7 @@ const ENGINE_LINES = [0.4694716, 0.9271839];
 const ENGINE_POWER = 0.6;
 const STIR_CLOSE = 1e-4;
 const STIR_ROUNDS = 40;
+const STIR_STRIDE = 1;
 const EARTH_ENGINE = 19.75;
 const EARTH_ENGINE_LIGHT = 203;
 export const SEA_SALT = 35 / 965;
@@ -1088,14 +1089,26 @@ function tiltOf({ slope, sent }: Spreading, band: number, heat: number): number 
 }
 
 function closedBands(given: Spreading, whole: number): boolean {
+  const { slope, sent } = given;
+  let stands = true;
+  let up = 0;
   for (let band = 0; band < BANDS; band++) {
     const heat = spreadHeats[band];
     energize(given.damp, heat);
-    spreadKept[band] = tiltOf(given, band, heat) / steepAt;
+    spreadKept[band] = (sent === undefined ? slope : shining[band] * sent.slope(heat)) / steepAt;
     spreadPush[band] = lackOf(given, band, forced[band] * whole + given.flow, heat);
+    const [below, above] = [links[band] / SIZES[band], links[band + 1] / SIZES[band]];
+    const pivot = spreadKept[band] + below + above + below * up;
+    stands = stands && pivot > 0;
+    up = -above / pivot;
+  }
+  for (let band = 0; !stands && band < BANDS; band++) {
+    spreadKept[band] = tiltOf(given, band, spreadHeats[band]) / spreadSteep[band];
   }
   solve(links, spreadKept, null, spreadPush, null, spreadGoal, null);
-  return spreadGoal.every((step, band) => Math.abs(step / spreadSteep[band]) <= SPREAD_CLOSE);
+  return (
+    stands && spreadGoal.every((step, band) => Math.abs(step / spreadSteep[band]) <= SPREAD_CLOSE)
+  );
 }
 
 function rootWithin(
@@ -1124,7 +1137,7 @@ function placeBand(given: Spreading, band: number, heat: number): void {
   emit(given, band);
 }
 
-function relaxBands(given: Spreading, whole: number): void {
+function relaxBands(given: Spreading, whole: number): boolean {
   for (let band = 0; band < BANDS; band++) {
     placeBand(given, band, heatSending(given, band, forced[band] * whole + given.flow));
   }
@@ -1155,7 +1168,7 @@ function relaxBands(given: Spreading, whole: number): void {
     along(bracketedRoot(along, 0, 1, PART_CLOSE, null, { start: 1, most: BRACKET_ROUNDS }).value);
     return null;
   };
-  fixedPoint(null, stride, () => closedBands(given, whole), RELAX_ROUNDS, "relax");
+  return fixedPoint(null, stride, () => closedBands(given, whole), RELAX_ROUNDS, null).converged;
 }
 
 function linkFaces(transport: number): void {
@@ -1210,7 +1223,7 @@ function coldestSending(given: Spreading, whole: number): Coldest {
   return { heat, energy: energyAt };
 }
 
-function bandsAt(given: Spreading, whole: number, stirring: number): void {
+function bandsAt(given: Spreading, whole: number, stirring: number): boolean {
   for (let face = 1; face < BANDS; face++) {
     links[face] = dryLinks[face] * stirring;
   }
@@ -1248,25 +1261,32 @@ function bandsAt(given: Spreading, whole: number, stirring: number): void {
     SPREAD_ROUNDS,
     null,
   );
-  if (!closedBands(given, whole)) {
-    relaxBands(given, whole);
-  }
+  return closedBands(given, whole) || relaxBands(given, whole);
 }
 
-function stirredAt(given: Spreading, whole: number, light: number): void {
+function stirredAt(given: Spreading, whole: number, light: number): boolean {
+  let closed = true;
+  let least = Number.POSITIVE_INFINITY;
   const missOf = (at: number) => {
-    bandsAt(given, whole, Real.exp(at));
+    closed = bandsAt(given, whole, Real.exp(at));
+    if (!closed) {
+      return Number.POSITIVE_INFINITY;
+    }
+    least = Math.min(least, at);
     const goal = engineOf(light) / EARTH_ENGINE;
     return goal > 0 ? ENGINE_POWER * Real.log(goal) - at : Number.NEGATIVE_INFINITY;
   };
   const first = ENGINE_POWER * Real.log(light / EARTH_ENGINE_LIGHT);
   const begun = missOf(first);
-  if (!Number.isFinite(begun)) {
-    return;
+  if (begun === Number.NEGATIVE_INFINITY) {
+    return true;
   }
   const marched = fixedPoint(
     { at: first, miss: begun, other: first, otherMiss: begun },
-    ({ at, miss }) => ({ at: at + miss, miss: missOf(at + miss), other: at, otherMiss: miss }),
+    ({ at, miss }) => {
+      const next = at + Math.min(STIR_STRIDE, miss);
+      return { at: next, miss: missOf(next), other: at, otherMiss: miss };
+    },
     ({ miss, otherMiss }, before) =>
       Math.abs(miss) <= STIR_CLOSE || (before !== null && !(miss * otherMiss > 0)),
     BRACKET_ROUNDS,
@@ -1274,7 +1294,7 @@ function stirredAt(given: Spreading, whole: number, light: number): void {
   ).value;
   const { at, miss } = marched;
   if (!(miss * marched.otherMiss < 0) || Math.abs(miss) <= STIR_CLOSE) {
-    return;
+    return closed;
   }
   let { other, otherMiss } = marched;
   let last = at;
@@ -1306,6 +1326,7 @@ function stirredAt(given: Spreading, whole: number, light: number): void {
         : (now + other) / 2;
     },
   });
+  return closed || bandsAt(given, whole, Real.exp(least));
 }
 
 function spreadHeat(given: Spreading): void {
@@ -1314,10 +1335,8 @@ function spreadHeat(given: Spreading): void {
   spreadFrom(given);
   dryLinks.set(links);
   const light = given.engine ? takenBetween(ENGINE_LINES[0], ENGINE_LINES[1]) : 0;
-  if (light > 0) {
-    stirredAt(given, whole, light);
-  } else {
-    bandsAt(given, whole, 1);
+  if (!(light > 0 ? stirredAt(given, whole, light) : bandsAt(given, whole, 1))) {
+    missedAt("relax");
   }
   damped = damp !== null;
   if (damp === null) {
