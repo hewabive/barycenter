@@ -1,6 +1,9 @@
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
 
+export const SWEEP_WIDE = Real.pow(10, 1 / 16);
+export const HOLD_HALVINGS = 40;
+
 export const amid = (from: number, to: number, share: number) => from + (to - from) * share;
 export const between = (random: Random, from: number, to: number) => amid(from, to, random.next());
 export const decades = (random: Random, from: number, to: number) =>
@@ -48,6 +51,22 @@ export function curvedAlong(nodes: number[], values: number[], at: number): numb
     values[index + 1] * (3 * square - 2 * cube) +
     to * (cube - square)
   );
+}
+
+export function sweepTo(
+  from: number,
+  until: number,
+  events: number[],
+  wide = SWEEP_WIDE,
+): number[] {
+  const grid = [from];
+  while (grid[grid.length - 1] < until) {
+    grid.push(grid[grid.length - 1] * wide);
+  }
+  const horizon = grid[grid.length - 1];
+  return [...new Set([...grid, ...events])]
+    .filter((time) => time >= from && time <= horizon)
+    .sort((left, right) => left - right);
 }
 
 export function firstOf(

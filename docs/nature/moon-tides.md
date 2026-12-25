@@ -1,7 +1,7 @@
 # Tides of moons
 
-Parts: the yield of a body wrapped in gas, to its moons and to its star, with its checks, in [gas-yield](gas-yield.md).
-Code: `packages/nature/src/tides.ts` (`pathOf`, `pullOf`, `yieldOf`, `tornAt`, `fateOf`, `PLUNGE`), `moons.ts` (`moonsOf`), `momentum.ts` (`spinOf`, `framesOf`, `marched`, `HELD_STEP`), `system.ts` (`MOON_CLEAR`, `HOLD_HALVINGS`, `spinFor`), `encounters.ts` (`keptOf`).
+Parts: the yield of a body wrapped in gas, to its moons and to its star, in [gas-yield](gas-yield.md).
+Code: `packages/nature/src/tides.ts` (`pathOf`, `pullOf`, `yieldOf`, `tornAt`, `fateOf`, `PLUNGE`), `moons.ts` (`moonsOf`), `momentum.ts` (`spinOf`, `framesOf`, `marched`, `HELD_STEP`), `system.ts` (`MOON_CLEAR`, `spinFor`), `spans.ts` (`HOLD_HALVINGS`), `encounters.ts` (`keptOf`).
 Tests: `packages/nature/test/momentum.test.ts`, `moons.test.ts`, `tides.test.ts`, `past.test.ts`, `lasting.sweep.ts`, `taken.test.ts`, `runs.test.ts`, `encounters.test.ts`.
 
 ## Paths and yield
