@@ -773,6 +773,24 @@ test("a struck body whose light holds its ground under steam over the solidus ke
   }
 });
 
+test("the step that ends at the last impact is read as the ground was until then, and the impact has a step a thousandth of its time long after it", () => {
+  const { done } = STRUCK_COURSE;
+  const walked = pastOf(STRUCK, STRUCK_COURSE, lightAt(1000), 1, null, {
+    heat: 1e31,
+    foot: () => 0,
+  });
+  const at = (time: number) => walked.nodes.find((node) => node.time === time);
+  const after = (time: number) => walked.nodes.find((node) => node.time > time);
+  assert.ok(walked.frozen > 1.01 * done, `${walked.frozen / YEAR}`);
+  assert.equal(at(done)?.molten, false);
+  const struck = after(done);
+  assert.ok(
+    struck?.molten === true && Math.abs(struck.time / done - 1.001) < 1e-12,
+    `${struck?.time}`,
+  );
+  assert.equal(at(walked.frozen)?.molten, true);
+});
+
 test("a body read one unit of the last place of its time after a step of its past spends the heat of its impact over that unit at the lack, and a system so read is laid", () => {
   const age = 0.7498942093324559 * GIGAYEAR;
   const step = nodesTo(age, 1).findLast((time) => time < age);

@@ -322,7 +322,7 @@ test("a record gives the light each step of the past of a made planet kept", () 
 const close = (one: number, other: number, share: number) =>
   Math.abs(one - other) <= share * Math.max(Math.abs(one), Math.abs(other));
 
-test("an event stands between two steps of the past and is spread over neither", () => {
+test("an event stands between two steps of the past, is spread over neither, and the step after it ends a thousandth of its time on", () => {
   const at = 1.1 * GIGAYEAR;
   const laid = recordOf(shining(SUN_MASS), [], path());
   const freed = changedAt(laid, at, "freed", { distance: () => 3 * ASTRONOMICAL_UNIT });
@@ -342,9 +342,10 @@ test("an event stands between two steps of the past and is spread over neither",
   assert.ok(before.every(({ distance }) => distance === ASTRONOMICAL_UNIT));
   assert.ok(after.every(({ distance }) => distance === 3 * ASTRONOMICAL_UNIT));
   assert.equal(before.at(-1)?.time, at);
+  assert.ok(Math.abs((after[0]?.time ?? 0) / at - 1.001) < 1e-12);
   const still = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, laid, 1);
   still.to(body.age);
-  assert.equal(walk.nodes.length, still.nodes.length + 1);
+  assert.equal(walk.nodes.length, still.nodes.length + 2);
 });
 
 test("the record of a body at its age is the body as it is made", () => {

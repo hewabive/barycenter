@@ -65,6 +65,10 @@ export function eventful(at: number): number[] {
   return at > 0 && at < Number.POSITIVE_INFINITY ? [at * (1 - EVE), at] : [];
 }
 
+export function afterward(at: number): number[] {
+  return at > 0 && at < Number.POSITIVE_INFINITY ? [at, at * (1 + EVE)] : [];
+}
+
 export function recordOf(shine: (time: number) => Shine, marks: number[], path: Path): Chronicle {
   return { shine, marks, legs: [{ ...path, from: 0, what: "laid" }] };
 }
@@ -104,7 +108,7 @@ export function changedAt(
   const opened = { ...begun, ...change, from, what };
   return {
     ...record,
-    marks: from > 0 && from < Number.POSITIVE_INFINITY ? [...record.marks, from] : record.marks,
+    marks: [...record.marks, ...afterward(from)],
     legs: [...before, opened, ...after.map((leg) => ({ ...leg, ...change }))],
   };
 }

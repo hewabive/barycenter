@@ -28,7 +28,7 @@ import {
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { momentsOf } from "./recall.ts";
-import { type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
+import { afterward, type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
 import { bracketedRoot, fixedPoint } from "./solve.ts";
 import { smooth } from "./spans.ts";
 import { type Beneath, letThrough } from "./steam.ts";
@@ -178,7 +178,7 @@ export function frozenAt(course: Course): number {
 
 export function magmaAt(course: Course, time: number): boolean {
   const frozen = frozenAt(course);
-  return time >= course.done && time <= frozen && frozen > course.done;
+  return time > course.done && time <= frozen;
 }
 
 export function lackedHeat(light: number, mass: number, radius: number, hue: number): number {
@@ -468,9 +468,10 @@ export function walkOf(
   let stored = store?.heat ?? 0;
   const nodes: Then[] = [];
   const clear = course.clear ?? 0;
+  const melts = store !== null || freezing > course.done;
   const marks = [
     ...record.marks,
-    course.done,
+    ...(melts ? afterward(course.done) : [course.done]),
     ...growthMarks(course, detail),
     ...(store === null ? [freezing] : []),
   ];
@@ -479,7 +480,7 @@ export function walkOf(
   let reach = Math.min(nodeAfter(body.age, detail), ...marked.filter((mark) => mark >= body.age));
   const endOf = (time: number) => (time === body.age ? Math.max(time, reach) : time);
   const later = nodesTo(reach, detail, marks);
-  const magma = (time: number) => time >= course.done && time <= freezing && freezing > course.done;
+  const magma = (time: number) => time > course.done && time <= freezing;
   const hard = (time: number) => record.shine(time).hard;
   const gatheredAt = (time: number) => {
     const grown = grownShare(course, time);

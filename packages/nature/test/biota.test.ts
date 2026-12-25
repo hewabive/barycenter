@@ -608,8 +608,20 @@ test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 
 
 test("a step with oxygenic life lays halfway between the weathering of land it starts and ends with, and one without at what it starts with", () => {
   const past = lit.vent?.past ?? [];
+  const nearest = (time: number) => {
+    let at = -1;
+    for (const [index, { since }] of past.entries()) {
+      if (
+        near(since, time, 1e-4) &&
+        (at < 0 || Math.abs(since - time) < Math.abs(past[at].since - time))
+      ) {
+        at = index;
+      }
+    }
+    return at;
+  };
   const steps = breathsAt(1).flatMap((breath) => {
-    const at = past.findIndex(({ since }) => near(since, breath.ledger.time, 1e-4));
+    const at = nearest(breath.ledger.time);
     const [before, after] = [past[at - 1]?.weathered, past[at]?.weathered];
     return before === undefined || after === undefined || before === after
       ? []
