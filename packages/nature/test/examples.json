@@ -1,5 +1,5 @@
 {
-  "head": "c0ea243fb065be24",
+  "head": "7af009c5530f0659",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.102511216730038]]],
     "tornFalling": [[12, "Tanor", [11.04828897338403]]],
@@ -15,7 +15,7 @@
     "bigCompanionLit": [[39, "Hadol", [1.3244384895420869]]],
     "bigShedCompanion": [[1, "Rimix", [1.7945701287360143]]],
     "bigRounded": [[7, "Han"], [28, "Elshas"]],
-    "bigMelting": [[34, "Noliis", [0.5978095934348827]]],
+    "bigMelting": [[57, "Sural", [0.6717739605467473]]],
     "rainedIce": [[29, "Kedoa"], [29, "Rinon"], [54, "Arshath"]],
     "rainedSea": [[42, "Rishath"]],
     "steamGone": [[18, "Tamin"], [18, "Talir"]],
@@ -59,11 +59,11 @@
     "buriedFrozen": [[17, "Hais"]],
     "moonHeld": [[177, "Molim"], [305, "Zenol"]],
     "slowedWithPast": [[492, "Motux"]],
-    "polarCapped": [[462, "Via"]],
+    "polarCapped": [[653, "Novea"]],
     "bare": [[1, "Momion"]],
     "eyed": [[2, "Ritul"]],
     "airlessLit": [[2, "Kemir"], [3, "Zedoon"], [3, "Elves"]],
-    "nitrogenSea": [[9, "Hatun"], [61, "Hadoon"]],
+    "nitrogenSea": [[9, "Hatun"], [87, "Kes"]],
     "ringRegathered": [[3, "Hadoon", [0.05]], [13, "Ridoon", [0.05]]],
     "chasingAtRim": [[108, "Ellir"], [603, "Vishax"]],
     "sharedPlanet": [[18, "Zedon"]],
@@ -90,14 +90,14 @@
     "aloft": [[6, "Tanoon"]],
     "meltedGround": [[6, "Riral"], [9, "Elmir"], [13, "Nolim"]],
     "rainedFromSteam": [
-      [17, "Hais", [0.0316227766016838, 0.03533553011009642, 0.03618979513919165]]
+      [17, "Hais", [0.0316227766016838, 0.03533552005181381, 0.03618978633819437]]
     ],
     "rainFine": [[6, "Havex"]],
     "steamLimb": [[2, "Ritul"]],
     "steamDwarfed": [[57, "Sural", [0.6765101870233861]]],
-    "steamGoneWild": [[6, "Riral"], [9, "Elmir"], [12, "Sushar"], [15, "Sumin"]],
+    "steamGoneWild": [[6, "Riral"], [9, "Elmir"], [12, "Sushar"], [23, "Ardox"]],
     "rainedSeaSettled": [[29, "Kedoa"]],
-    "waterLost": [[6, "Riral"], [12, "Sushar"]],
+    "waterLost": [[12, "Sushar"], [13, "Rilim"]],
     "justFinished": [[2, "Elvex"], [3, "Vituis"]],
     "youngGasDwarf": [
       [6, "Keras"],
@@ -137,7 +137,7 @@
       [100, "Vimix"],
       [104, "Tamia"]
     ],
-    "warmedByStar": [[11, "Hatuon"]],
+    "warmedByStar": [[2, "Vinol"]],
     "vaporHeld": [
       [1, "Havex"],
       [1, "Artuon"],

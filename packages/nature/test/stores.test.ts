@@ -31,7 +31,7 @@ import { missesOf } from "../src/solve.ts";
 import { filledOf, groupedBands, sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Store, type Surface } from "../src/types.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 
 const BAR = 1e5;
@@ -930,17 +930,8 @@ test("the light does not run out of parts on the last trace of nitrogen over a n
   assert.ok(made[nitrogen] > 1 - 1e-8, `${1 - made[nitrogen]} of it left`);
 });
 
-const AT_TRIPLE = {
-  "seed 61, Hadoon":
-    "its nitrogen stands at its triple point, where as ice it melts and as liquid it freezes, and is told as a sea over 0.0099 of it: issue #679, caps.md",
-};
-
 test("seas of nitrogen lie on the worlds that were found to hold its vapor", async (t) => {
   const worlds = examplesOf("nitrogenSea");
-  const todoOf = todosOn(
-    worlds.map(({ label }) => label),
-    AT_TRIPLE,
-  );
   for (const { body, label: name } of worlds) {
     const { bands } = body.physics;
     assert.ok(bands !== undefined, name);
@@ -956,7 +947,7 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", asy
     }
     const sea = bands.stores.find((store) => store.gas === "nitrogen");
     assert.ok(sea?.phase === "liquid", name);
-    await t.test(name, { todo: todoOf(name) }, () => {
+    await t.test(name, () => {
       assert.ok(sea.cover > 0.02, `${sea.cover}`);
     });
   }
