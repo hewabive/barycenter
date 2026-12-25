@@ -78,6 +78,7 @@ export interface Draft {
   oval?: (time: number) => number;
   trace?: (time: number) => number | null;
   retold?: () => void;
+  sided?: (beyond: boolean) => Pick<Draft, "slant" | "plane" | "lean">;
   narrowest?: (time: number) => number;
   widths?: Width[];
   rider?: Rider;

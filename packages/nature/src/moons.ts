@@ -18,6 +18,7 @@ import {
 import { type Birth, birthOf, debrisOf } from "./mix.ts";
 import type { Spin } from "./momentum.ts";
 import {
+  circledMassOf,
   densityOf,
   EARTH_MASS,
   GRAVITY,
@@ -78,6 +79,11 @@ export interface Kin {
   stray: boolean;
   crowding?: Kin[];
   begun?: number;
+}
+
+export function levelBy(host: Physics, within: number): number {
+  const { mass, orbit, stretch } = host;
+  return laplaceOf(bulgeOf(host) + within / mass, orbit, stretch, mass, circledMassOf(host));
 }
 
 export function oustedBy(moon: Kin, made: (one: Kin) => boolean): boolean {

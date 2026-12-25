@@ -1,3 +1,4 @@
+import type { GivenMoon } from "../src/drafts.ts";
 import type { Body, GivenPlanet, GivenSystem, Plan, Sketch } from "../src/index.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -251,6 +252,62 @@ export const LEANING_GIANT: World = {
     ],
   },
 };
+
+const leaningBy = (
+  suns: number,
+  tilt: number,
+  planet: GivenPlanet,
+  moons: number[],
+  heavy: GivenMoon[] = [],
+): GivenSystem => ({
+  star: { mass: suns * SUN_MASS },
+  zones: [
+    {
+      planets: [
+        {
+          ...planet,
+          tilt,
+          moons: [
+            ...heavy,
+            ...moons.map((units) => ({
+              mass: 1e-6 * planet.mass,
+              orbit: units * ASTRONOMICAL_UNIT,
+            })),
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+export const LEANING_THEN: World[] = [
+  {
+    label: "a planet of 3.5 Earths, at 60 million years bare and not yet whole",
+    age: 0.06 * GIGAYEAR,
+    layout: leaningBy(
+      1,
+      1.1,
+      { orbit: 0.85 * ASTRONOMICAL_UNIT, mass: 3.5 * EARTH_MASS, made: { gas: 0.003 } },
+      [0.0002, 0.0004, 0.001, 0.0017],
+    ),
+  },
+  {
+    label: "a giant whose star of 2 Suns has shed",
+    age: 1.5 * GIGAYEAR,
+    layout: leaningBy(2, 0.4, giantAt(5, 300), [0.003, 0.006, 0.0135, 0.02, 0.035]),
+  },
+  {
+    label: "a bare planet whose heavy moon of ice has dried as its star was a giant",
+    age: 1.5 * GIGAYEAR,
+    layout: leaningBy(
+      2,
+      0.4,
+      { orbit: 5 * ASTRONOMICAL_UNIT, mass: 3 * EARTH_MASS, made: { gas: 0, water: 0 } },
+      [0.006, 0.0087, 0.0095, 0.0099, 0.0107, 0.0134],
+      [{ mass: 2e22, orbit: 2e8, told: { damp: 0.6 } }],
+    ),
+  },
+];
 
 export function releaseOf(world: World): { planet: Body; fall: number; swings: number[] } {
   const system = laidAs(world);

@@ -124,6 +124,7 @@ import { breaksOf, type Spin, stageAt } from "./momentum.ts";
 import {
   glimmering,
   type Kin,
+  levelBy,
   MOON_REST,
   moonsOf,
   oustedBy,
@@ -1148,10 +1149,6 @@ function laid(world: number, plan: Plan): Laid {
     const { apart, lot, site } = moon;
     const lead = moon.shared === null ? undefined : adopted.get(moon.shared.lead);
     const levelAt = (time: number) => moon.level(sway.bulge(time));
-    const lieAt = (orbit: number, time: number) =>
-      orbit > levelAt(time)
-        ? { slant: null, plane: parent, lean: gentle(moon.tip ?? 0) }
-        : { slant: moon.tip, plane: null, lean: null };
     const around = drafts[parent].physics;
     const course = (age: number) => sway.at(age).get(moon.shared?.lead ?? moon);
     const settledAt = (fate: Fate | undefined) => driftedTo(site.orbit, fate);
@@ -1298,7 +1295,13 @@ function laid(world: number, plan: Plan): Laid {
       tide: tideFor(physics),
       parent,
       tilt: null,
-      ...lieAt(stood, prime),
+      slant: null,
+      plane: null,
+      lean: null,
+      sided: (beyond) =>
+        beyond
+          ? { slant: null, plane: parent, lean: gentle(moon.tip ?? 0) }
+          : { slant: moon.tip, plane: null, lean: null },
       beat: drafts[parent].beat,
       shared: sharedNow(),
       apart,
@@ -1411,7 +1414,6 @@ function laid(world: number, plan: Plan): Laid {
       const beside = lead === undefined ? null : drafts[lead].physics.year;
       draft.physics = beside === null ? made : { ...made, year: beside, day: beside, lock: 1 };
       draft.shared = sharedNow();
-      Object.assign(draft, lieAt(orbit, age));
       draft.beat = host.beat;
       draft.share = share;
       draft.setting = setting;
@@ -2559,10 +2561,6 @@ function laid(world: number, plan: Plan): Laid {
             );
           const steady = (orbit: number, level: number) =>
             !lying || orbit < STEEP_BAND[0] * level || orbit > STEEP_BAND[1] * level;
-          const lieOf = (orbit: number, level: number) =>
-            orbit > level
-              ? { slant: null, plane: id, lean: 0 }
-              : { slant: null, plane: null, lean: null };
           const apartOf = (one: number, other: number) =>
             (CHAIN_APART * Real.cbrt((one + other) / (3 * natal.mass))) / 2;
           const fits = (
@@ -2727,7 +2725,11 @@ function laid(world: number, plan: Plan): Laid {
             member.berth = link.orbit;
             member.sprout = opening === null ? null : { ...link, orbit: opening, turn: 1 };
             member.setting = start;
-            Object.assign(member, lieOf(opening ?? link.orbit, levelOf(link, prime)));
+            member.sided = (beyond) => ({
+              slant: null,
+              plane: beyond ? id : null,
+              lean: beyond ? 0 : null,
+            });
             member.aboard = (time) => {
               const spot = spotOf(at, time);
               return spot !== null && clears(time, spot);
@@ -2772,7 +2774,6 @@ function laid(world: number, plan: Plan): Laid {
                 ? null
                 : onceOf(() => laid(settingOf(stand, hosted(), spot), hosted(), spot, pulls, true));
               member.sprout = { ...link, orbit: spot, turn: 1 };
-              Object.assign(member, lieOf(spot, levelOf(link, age)));
               member.beat = host.beat;
               member.setting = setting;
             };
@@ -4100,6 +4101,18 @@ function laid(world: number, plan: Plan): Laid {
       born,
       period: turned ? (2 * Math.PI) / Math.abs(rate) : null,
     });
+  }
+
+  for (const draft of drafts) {
+    const { parent, sided, physics } = draft;
+    if (sided === undefined || parent === null || draft.freed !== null || !kept(draft)) {
+      continue;
+    }
+    const within = drafts
+      .filter((other) => other.parent === parent && kept(other))
+      .filter((other) => other.physics.orbit < physics.orbit)
+      .reduce((sum, { physics }) => sum + 0.5 * physics.mass * Real.pow(physics.orbit, 2), 0);
+    Object.assign(draft, sided(physics.orbit > levelBy(drafts[parent].physics, within)));
   }
 
   const bodies: Body[] = [];

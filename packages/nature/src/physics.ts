@@ -1694,6 +1694,14 @@ export function yearOf(orbit: number, around: number): number {
   return 2 * Math.PI * Math.sqrt(Real.pow(orbit, 3) / (GRAVITY * around));
 }
 
+export function circledMassOf({
+  mass,
+  orbit,
+  year,
+}: Pick<Physics, "mass" | "orbit" | "year">): number {
+  return (Real.pow(2 * Math.PI, 2) * Real.pow(orbit, 3)) / (GRAVITY * Real.pow(year, 2)) - mass;
+}
+
 export function hillOf(orbit: number, mass: number, around: number): number {
   return orbit * Real.cbrt(mass / (3 * around));
 }

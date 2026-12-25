@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLAIMS, claimed, claimsUnheld } from "../census/claimed.ts";
+import { CLAIMS, type Claim, claimed, claimsUnheld } from "../census/claimed.ts";
 import type { Tally } from "../census/rows.ts";
 import { starborn, surveySystem } from "../src/index.ts";
 import { tracedSystem } from "../src/system.ts";
@@ -44,11 +44,26 @@ test("a claim whose counts are out of their bounds is told by its words", () => 
 });
 
 test("a claim broken beyond the seeds it is held for is told apart, and only more such systems than are held fail it", () => {
-  const [claim] = CLAIMS.filter(({ known }) => known !== undefined);
-  assert.ok(claim.known !== undefined);
-  const { most } = claim.known;
+  const most = 3;
+  const claim: Claim = {
+    id: "made",
+    says: "a claim no system holds",
+    layout: "process",
+    known: { beyond: (seed) => seed > SEED, most, cause: "it is made for this test" },
+    asks: ({ seed }) => assert.fail(`seed ${seed}`),
+    holds: () => {},
+  };
+  const system = tracedSystem(SEED, PLAN);
+  const survey = surveySystem(SEED, PLAN);
+  const tally: Tally = {};
+  const [within, beyond] = [SEED, SEED + 1].map((seed) =>
+    claimed({ seed, system, survey }, claim.layout, tally, [claim]),
+  );
+  assert.deepEqual(within, { broken: [`${claim.says}: seed ${SEED}`], known: [] });
+  assert.deepEqual(beyond, { broken: [], known: [`${claim.says}: seed ${SEED + 1}`] });
+  assert.deepEqual(tally, { "claim-made-known": 1 });
   const linesAt = (count: number) => {
-    const { broken, slack } = claimsUnheld({ [`claim-${claim.id}-known`]: count }, claim.layout);
+    const { broken, slack } = claimsUnheld({ "claim-made-known": count }, claim.layout, [claim]);
     const words = `${claim.says}: ${count} systems beyond its seeds break it, ${most} held`;
     return [broken.includes(words), slack.includes(words)];
   };

@@ -16,7 +16,7 @@ import {
 import { offsetOf } from "../src/resonance.ts";
 import { orbitThen, tracedSystem } from "../src/system.ts";
 import { surveyed } from "./systems.ts";
-import { CYCLED, LEANING_GIANT, planOf } from "./worlds.ts";
+import { CYCLED, LEANING_GIANT, LEANING_THEN, planOf } from "./worlds.ts";
 
 test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", async (t) => {
   for (const world of CYCLED) {
@@ -106,6 +106,24 @@ test("a moon of a planet in gas lies in the plane of its side of the Laplace rad
     }
   }
   assert.ok(inside > 4 && beyond > 4, `${inside} inside, ${beyond} beyond`);
+});
+
+test("a moon lies in the plane of its side of the Laplace radius of its planet and moons as listed: growing, after the star has shed, once a moon has dried: moon-tides.md", () => {
+  for (const world of LEANING_THEN) {
+    const system = surveySystem(1, planOf(world));
+    const standings = standingsOf(system, jacobiOf(system));
+    const planet = system.bodies.find(({ parent }) => parent === 0);
+    const rows = system.bodies
+      .filter(({ parent }) => parent === planet?.id)
+      .map(({ id }) => standings[id])
+      .filter(({ laplace }) => Math.abs(laplace - 1) > 1e-3);
+    const beyond = rows.filter(({ laplace }) => laplace > 1);
+    assert.ok(beyond.length > 0 && beyond.length < rows.length, `${world.label}: one side alone`);
+    for (const { lean, laplace } of rows) {
+      const plane = laplace > 1 ? 0 : (planet?.tilt ?? 0);
+      assert.ok(Math.abs(lean - plane) < 0.01, `${world.label}: ${lean} at ${laplace} radii`);
+    }
+  }
 });
 
 const CROSSING_PLACES = 6;

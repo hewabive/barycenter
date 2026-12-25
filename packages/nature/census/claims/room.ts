@@ -50,11 +50,6 @@ export const ROOM: Claim = {
   id: "room",
   says: "neighbors keep the room of the rule that laid them and moons stay well inside the hold of their host",
   layout: "process",
-  known: {
-    beyond: (seed) => !COUNTED.has(seed),
-    most: 2,
-    cause: "#535: two moons lie in the plane of a host taken as whole that still grows",
-  },
   asks({ seed, survey: system }, tell) {
     const count = (name: string, held = true) => tell(name, held && COUNTED.has(seed) ? 1 : 0);
     const jacobi = jacobiOf(system);

@@ -95,10 +95,15 @@ function askedOf({ seeds }: Claim, seed: number): boolean {
   return seed >= first && seed <= last;
 }
 
-export function claimed(asked: Asked, layout: LaidFrom, tally: Tally): Answered {
+export function claimed(
+  asked: Asked,
+  layout: LaidFrom,
+  tally: Tally,
+  claims: Claim[] = CLAIMS,
+): Answered {
   const answered: Answered = { broken: [], known: [] };
   const { seed } = asked;
-  for (const claim of CLAIMS.filter((one) => one.layout === layout && askedOf(one, seed))) {
+  for (const claim of claims.filter((one) => one.layout === layout && askedOf(one, seed))) {
     const start = startOf(claim);
     const tell: Tell = (name, times = 1) => {
       tally[`${start}${name}`] = (tally[`${start}${name}`] ?? 0) + times;
@@ -112,9 +117,9 @@ export function claimed(asked: Asked, layout: LaidFrom, tally: Tally): Answered 
   return answered;
 }
 
-export function claimsUnheld(tally: Tally, layout: LaidFrom): Unheld {
+export function claimsUnheld(tally: Tally, layout: LaidFrom, claims: Claim[] = CLAIMS): Unheld {
   const unheld: Unheld = { broken: [], slack: [] };
-  for (const claim of CLAIMS.filter((one) => one.layout === layout)) {
+  for (const claim of claims.filter((one) => one.layout === layout)) {
     const { says, known, todo } = claim;
     const start = startOf(claim);
     const named = (after: string): [string, number][] =>
