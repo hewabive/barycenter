@@ -345,23 +345,15 @@ let spare: Forecast | null = null;
 let stalePlan = true;
 let edited = Number.NEGATIVE_INFINITY;
 let pins: Pin[] = [];
-let chosen: number | null = null;
-let about = 0;
-let level = 0;
-let paused = false;
-let warpTo: number | null = null;
 let weather = 0;
 let pace = 0;
-let dirty = true;
-let sinceReadout = Number.POSITIVE_INFINITY;
-let toast: { text: string; left: number } | null = null;
 const drift = new Float64Array(3);
 const upNow = new Float64Array(3);
 const swirl = { x: 0, y: 0, z: 0 };
 
 const say = (text: string) => {
-  toast = { text, left: TOAST_SPAN };
-  sinceReadout = Number.POSITIVE_INFINITY;
+  live.toast = { text, left: TOAST_SPAN };
+  live.sinceReadout = Number.POSITIVE_INFINITY;
 };
 const lowOver = (id: number) => Math.max(LOW_HEIGHT, LOW_SHARE * rails.radii[id]);
 const first =
@@ -397,13 +389,22 @@ const roverWay = new Float64Array(3);
 
 interface Live {
   flight: Flight;
+  about: number;
+  chosen: number | null;
+  focused: number;
   steering: Steering;
   throttle: number;
   autopilot: boolean;
+  level: number;
+  paused: boolean;
+  warpTo: number | null;
   rested: Berth | null;
   impact: number;
   rover: Rover | null;
   driving: boolean;
+  toast: { text: string; left: number } | null;
+  dirty: boolean;
+  sinceReadout: number;
 }
 
 const live: Live = {
@@ -417,20 +418,28 @@ const live: Live = {
     ),
     engine.dry + engine.tank,
   ]),
+  about: 0,
+  chosen: null,
+  focused: probe.id,
   steering: "prograde",
   throttle: 0,
   autopilot: true,
+  level: 0,
+  paused: false,
+  warpTo: null,
   rested: null,
   impact: 0,
   rover: null,
   driving: false,
+  toast: null,
+  dirty: true,
+  sinceReadout: Number.POSITIVE_INFINITY,
 };
 
 const tag = el("button", { class: "label craft", type: "button" }, "Ship");
 tag.addEventListener("click", () => space.focus(probe.id));
 space.labels.append(tag);
-let focused = probe.id;
-const onCraft = () => focused >= bodies.length;
+const onCraft = () => live.focused >= bodies.length;
 const ride = () => {
   if (live.rover !== null) {
     space.focus(live.driving ? probe.id : rig.id);
@@ -518,7 +527,7 @@ const square = () => {
 };
 const settle = () => {
   rails.place(live.flight.time, at, speed);
-  about = chosen ?? primaryOf(rails, at, live.flight.state);
+  live.about = live.chosen ?? primaryOf(rails, at, live.flight.state);
   if (live.steering === "plan" && sighted() && !burning()) {
     follow();
   }
@@ -529,11 +538,11 @@ const settle = () => {
     held.y = upNow[1];
     held.z = upNow[2];
   }
-  headingOf(headingNow(), held, ...passing(about), aim);
+  headingOf(headingNow(), held, ...passing(live.about), aim);
   square();
 };
 const upright = () => {
-  const [rx, ry, rz] = relative(about);
+  const [rx, ry, rz] = relative(live.about);
   roof.set(rx, ry, rz).normalize();
   square();
 };
@@ -545,9 +554,9 @@ const burnNow = (): Burn | null =>
         dry: engine.dry,
         endless: engine.endless,
         heading: headingNow(),
-        about,
+        about: live.about,
         held: { ...held },
-        swirl: { ...swirlOf(about) },
+        swirl: { ...swirlOf(live.about) },
       }
     : null;
 const point = (next: Steering) => {
@@ -557,7 +566,7 @@ const point = (next: Steering) => {
     held.z = aim[2];
   }
   live.steering = next;
-  dirty = true;
+  live.dirty = true;
 };
 const turn = (pitch: number, yaw: number, roll: number) => {
   if (live.steering !== "hold") {
@@ -574,7 +583,7 @@ const turn = (pitch: number, yaw: number, roll: number) => {
   aim[1] = nose.y;
   aim[2] = nose.z;
   square();
-  dirty = true;
+  live.dirty = true;
 };
 const sizeOf = (push: Push) => Math.hypot(push.along, push.north, push.out);
 const driveNow = (): Drive => ({
@@ -607,13 +616,13 @@ const touch = () => {
   edited = performance.now();
 };
 const pick = (rung: number) => {
-  level = Math.max(0, Math.min(WARPS.length - 1, rung));
-  warpTo = null;
+  live.level = Math.max(0, Math.min(WARPS.length - 1, rung));
+  live.warpTo = null;
 };
 const runTo = (time: number) => {
   if (time > live.flight.time && live.flight.wrecked === null) {
-    warpTo = time;
-    paused = false;
+    live.warpTo = time;
+    live.paused = false;
   }
 };
 const launch = (id: number, height: number) => {
@@ -623,12 +632,12 @@ const launch = (id: number, height: number) => {
     engine.dry + engine.tank,
   ]);
   live.throttle = 0;
-  warpTo = null;
+  live.warpTo = null;
   live.steering = "prograde";
   live.rested = null;
   settle();
   upright();
-  dirty = true;
+  live.dirty = true;
   replan();
 };
 const ground = (id: number) => {
@@ -638,8 +647,8 @@ const ground = (id: number) => {
   live.rested = lander.touch(id, live.flight.time, at, live.flight.state, STAND);
   lander.hold(live.rested, live.flight.time, at, speed, live.flight.state);
   live.throttle = 0;
-  warpTo = null;
-  level = 0;
+  live.warpTo = null;
+  live.level = 0;
   if (live.impact <= SOFT_LANDING && landable(bodies[id])) {
     live.flight.wrecked = null;
     forecast = null;
@@ -696,13 +705,13 @@ const setDown = (id: number) => {
   lander.hold(live.rested, time, at, speed, live.flight.state);
   live.rover = null;
   live.throttle = 0;
-  warpTo = null;
-  level = 0;
+  live.warpTo = null;
+  live.level = 0;
   forecast = null;
   brewing = null;
   study();
   settle();
-  dirty = true;
+  live.dirty = true;
   space.focus(probe.id);
   say(`The ship stands on ${body.name}`);
 };
@@ -770,7 +779,7 @@ const advance = (until: number) => {
           live.steering = "plan";
           live.throttle = 1;
           follow();
-          level = Math.min(level, AUTO_LEVEL);
+          live.level = Math.min(live.level, AUTO_LEVEL);
           continue;
         }
         stop = Math.min(stop, push.time - half);
@@ -849,7 +858,7 @@ const brew = () => {
     forecastFor = brewingFor;
     brewing = null;
     study();
-    dirty = true;
+    live.dirty = true;
   }
 };
 
@@ -870,24 +879,24 @@ const steer = (elapsed: number) => {
   const lift = pressed("KeyR") - pressed("KeyF");
   if (lift !== 0) {
     live.throttle = Math.max(0, Math.min(1, live.throttle + lift * THROTTLE_RATE * elapsed));
-    dirty = true;
+    live.dirty = true;
   }
 };
 const chase = () => {
-  if (warpTo === null) {
+  if (live.warpTo === null) {
     return;
   }
-  const left = warpTo - live.flight.time;
+  const left = live.warpTo - live.flight.time;
   if (left <= 0 || live.flight.wrecked !== null) {
-    warpTo = null;
-    level = 0;
+    live.warpTo = null;
+    live.level = 0;
     return;
   }
   let rung = 0;
   while (rung + 1 < WARPS.length && WARPS[rung + 1] * WARP_LEAD <= left) {
     rung += 1;
   }
-  level = burning() ? Math.min(rung, AUTO_LEVEL) : rung;
+  live.level = burning() ? Math.min(rung, AUTO_LEVEL) : rung;
 };
 
 const sky = new Vector3();
@@ -919,7 +928,7 @@ const toTarget: Bearing = {
   edge: true,
 };
 const instrument = () => {
-  const [rx, ry, rz, vx, vy, vz] = passing(about);
+  const [rx, ry, rz, vx, vy, vz] = passing(live.about);
   const pairs: [Heading, Vector3, Vector3][] = [
     ["prograde", marked.prograde, marked.retrograde],
     ["normal", marked.normal, marked.antinormal],
@@ -931,10 +940,10 @@ const instrument = () => {
     back.copy(fore).negate();
   }
   sky.set(rx, ry, rz).normalize();
-  const pole = poleOf(bodies[about]);
+  const pole = poleOf(bodies[live.about]);
   north.set(pole.x, pole.y, pole.z);
   const bearings = [...steady];
-  if (target !== null && target !== about) {
+  if (target !== null && target !== live.about) {
     const [tx, ty, tz] = relative(target);
     marked.target.set(-tx, -ty, -tz).normalize();
     bearings.push(toTarget);
@@ -951,23 +960,23 @@ space.onFrame((elapsed) => {
   steer(tick);
   chase();
   think();
-  if (toast !== null) {
-    toast.left -= tick;
-    if (toast.left <= 0) {
-      toast = null;
-      sinceReadout = Number.POSITIVE_INFINITY;
+  if (live.toast !== null) {
+    live.toast.left -= tick;
+    if (live.toast.left <= 0) {
+      live.toast = null;
+      live.sinceReadout = Number.POSITIVE_INFINITY;
     }
   }
   const before = live.flight.time;
-  if (!paused && live.flight.wrecked === null) {
-    advance(live.flight.time + WARPS[level] * tick);
-    weather += tick * Math.min(WARPS[level] / WEATHER_SPAN, WEATHER_MOST);
-    dirty = true;
+  if (!live.paused && live.flight.wrecked === null) {
+    advance(live.flight.time + WARPS[live.level] * tick);
+    weather += tick * Math.min(WARPS[live.level] / WEATHER_SPAN, WEATHER_MOST);
+    live.dirty = true;
   }
   if (tick > 0) {
     pace += 0.1 * ((live.flight.time - before) / tick - pace);
   }
-  if (live.rover !== null && !paused && live.flight.time > before) {
+  if (live.rover !== null && !live.paused && live.flight.time > before) {
     drive(
       lander.crust,
       rails.radii[live.rover.body],
@@ -978,14 +987,14 @@ space.onFrame((elapsed) => {
     );
   }
   brew();
-  if (dirty) {
+  if (live.dirty) {
     settle();
     space.clock(live.flight.time, 0, weather);
-    dirty = false;
+    live.dirty = false;
   }
-  const [overX, overY, overZ] = relative(about);
-  const high = Math.hypot(overX, overY, overZ) / rails.radii[about] - 1;
-  const standing = onCraft() && landable(bodies[about]);
+  const [overX, overY, overZ] = relative(live.about);
+  const high = Math.hypot(overX, overY, overZ) / rails.radii[live.about] - 1;
+  const standing = onCraft() && landable(bodies[live.about]);
   space.plumb(
     standing ? plumbLine.set(overX, overY, overZ) : null,
     1 - Math.max(0, Math.min(1, (high - PLUMB_FULL) / (PLUMB_NONE - PLUMB_FULL))),
@@ -993,9 +1002,9 @@ space.onFrame((elapsed) => {
   instrument();
   showWarp();
   gauge();
-  sinceReadout += elapsed;
-  if (sinceReadout >= READOUT_PACE) {
-    sinceReadout = 0;
+  live.sinceReadout += elapsed;
+  if (live.sinceReadout >= READOUT_PACE) {
+    live.sinceReadout = 0;
     refresh();
   }
 });
@@ -1108,7 +1117,7 @@ const offer = (time: number, x: number, y: number) => {
   const left = Math.min(x + 14, stage.clientWidth - menu.offsetWidth - 8);
   const top = Math.min(y + 14, stage.clientHeight - menu.offsetHeight - 8);
   menu.style.transform = `translate(${Math.max(8, left).toFixed(0)}px, ${Math.max(8, top).toFixed(0)}px)`;
-  sinceReadout = Number.POSITIVE_INFINITY;
+  live.sinceReadout = Number.POSITIVE_INFINITY;
   space.invalidate();
 };
 stage.addEventListener("pointermove", (event) => {
@@ -1306,7 +1315,7 @@ space.onPresent(() => {
     projected.copy(shipAt).project(camera);
     const x = (projected.x * 0.5 + 0.5) * stage.clientWidth;
     const y = (0.5 - projected.y * 0.5) * stage.clientHeight;
-    tag.classList.toggle("focus", focused === probe.id);
+    tag.classList.toggle("focus", live.focused === probe.id);
     tag.style.transform = `translate(-50%, 0) translate(${x.toFixed(1)}px, ${(y + wide + LABEL_GAP).toFixed(1)}px)`;
   }
 
@@ -1508,8 +1517,8 @@ const referenceField = choice(
   "The body the readings and the headings are counted from",
   [["auto", "nearest hold"], ...named],
   (value) => {
-    chosen = value === "auto" ? null : Number(value);
-    dirty = true;
+    live.chosen = value === "auto" ? null : Number(value);
+    live.dirty = true;
   },
 );
 
@@ -1526,7 +1535,7 @@ const slide = (event: PointerEvent) => {
   if (live.throttle < 0.03) {
     live.throttle = 0;
   }
-  dirty = true;
+  live.dirty = true;
 };
 throttleTrack.addEventListener("pointerdown", (event) => {
   throttleTrack.setPointerCapture(event.pointerId);
@@ -1625,7 +1634,8 @@ let planRows: {
   sum: HTMLElement | null;
   shows: (() => void)[];
 }[] = [];
-const turnNow = () => orbitOf(rails.pulls[about], ...relative(about), poleOf(bodies[about]));
+const turnNow = () =>
+  orbitOf(rails.pulls[live.about], ...relative(live.about), poleOf(bodies[live.about]));
 function choose(id: number | null): void {
   selected = id;
   listPlan();
@@ -1668,7 +1678,7 @@ function listPlan(): void {
     const shows: (() => void)[] = [];
     const told = () => {
       touch();
-      sinceReadout = Number.POSITIVE_INFINITY;
+      live.sinceReadout = Number.POSITIVE_INFINITY;
     };
     const part = (label: string, tone: string, title: string, key: Part) => {
       const set = (value: number) => {
@@ -1772,7 +1782,7 @@ const tow = (id: number, x: number, y: number) => {
   if (found !== null) {
     plan[index].time = Math.min(until, Math.max(from, found.time));
     touch();
-    sinceReadout = Number.POSITIVE_INFINITY;
+    live.sinceReadout = Number.POSITIVE_INFINITY;
   }
 };
 window.addEventListener("pointermove", (event) => {
@@ -1826,7 +1836,7 @@ const aheadField = choice(
 const turningField = el("input", { type: "checkbox" });
 const reframe = () => {
   study();
-  dirty = true;
+  live.dirty = true;
 };
 const frameField = choice(
   "The body the path is drawn around",
@@ -1876,9 +1886,9 @@ const dial = (
   field.addEventListener("input", () => {
     set(10 ** Number(field.value));
     write(note, shown(read()));
-    dirty = true;
+    live.dirty = true;
     stalePlan = true;
-    sinceReadout = Number.POSITIVE_INFINITY;
+    live.sinceReadout = Number.POSITIVE_INFINITY;
   });
   return { parts: [el("span", {}, name), field, note], show: () => write(note, shown(read())) };
 };
@@ -1933,7 +1943,7 @@ const dials = [
 const endlessField = el("input", { type: "checkbox" });
 endlessField.addEventListener("change", () => {
   engine.endless = endlessField.checked;
-  dirty = true;
+  live.dirty = true;
 });
 
 const heightField = el("input", {
@@ -1947,11 +1957,11 @@ const seeName = el("strong", {}, "");
 const seeKind = el("span", { class: "hint" }, "");
 const seeFar = el("div", { class: "value" }, "");
 const aimButton = button("Target", "Mark the nearest pass by this body on the path", () => {
-  aimAt(target === focused ? null : focused);
+  aimAt(target === live.focused ? null : live.focused);
 });
 const orbitButton = button("Orbit it", "Set the ship into a round orbit of this body", () => {
   const typed = Number.parseFloat(heightField.value);
-  const id = onCraft() ? about : focused;
+  const id = onCraft() ? live.about : live.focused;
   launch(id, Number.isFinite(typed) && typed > 0 ? typed * 1000 : lowOver(id));
   space.focus(probe.id);
 });
@@ -1982,13 +1992,13 @@ const chaseNote = el("div", { class: "hint" }, "");
 const warp = createWarp(
   () => WARPS.map((rate) => `${figure(rate)} seconds a second`),
   () => {
-    paused = !paused;
-    warpTo = null;
-    dirty = true;
+    live.paused = !live.paused;
+    live.warpTo = null;
+    live.dirty = true;
   },
   (rung) => {
     pick(rung);
-    paused = false;
+    live.paused = false;
   },
 );
 warp.line.append(rate);
@@ -2078,7 +2088,7 @@ const ships = card(
     el("label", { class: "check" }, endlessField, "tanks never empty"),
     button("Refill", "Fill the tanks", () => {
       live.flight.state[6] = engine.dry + engine.tank;
-      dirty = true;
+      live.dirty = true;
       stalePlan = true;
     }),
   ),
@@ -2127,7 +2137,7 @@ const ask = () => {
   const typed = Number.parseFloat(passField.value);
   const kicks = kicksNow();
   const since = kicks.reduce((latest, kick) => Math.max(latest, kick.time), live.flight.time);
-  pick(Math.min(level, AUTO_LEVEL));
+  pick(Math.min(live.level, AUTO_LEVEL));
   opening = null;
   openingButton.hidden = true;
   aimAt(to);
@@ -2159,7 +2169,7 @@ const answer = (to: number, { way, opening: later, trouble }: Outcome) => {
     lines.push(`The ship already circles ${name}.`);
   } else if (trouble === "nested") {
     lines.push(
-      `No way is worked out from a moon to a body beyond its planet. Leave ${bodies[about].name} first.`,
+      `No way is worked out from a moon to a body beyond its planet. Leave ${bodies[live.about].name} first.`,
     );
   } else if (way === null || !way.settled) {
     lines.push(`No way to ${name} was found from here for now.`);
@@ -2246,7 +2256,7 @@ const sees = el(
       orbitButton,
       el("label", {}, "at", heightField, "km"),
       button("Land on it", "Set the ship down on the sunlit ground of this body", () => {
-        setDown(onCraft() ? about : focused);
+        setDown(onCraft() ? live.about : live.focused);
       }),
       button("Ship", "Look at the ship again (M)", () => space.focus(probe.id)),
     ),
@@ -2335,18 +2345,18 @@ space.onResize((width, height) => {
   space.camera.setViewOffset(width, height, 0, DECK_LIFT * height, width, height);
 });
 space.onFocus((id) => {
-  focused = id;
+  live.focused = id;
   live.driving = id === rig.id;
-  sinceReadout = Number.POSITIVE_INFINITY;
+  live.sinceReadout = Number.POSITIVE_INFINITY;
 });
 
 let wasLevel = -1;
 let wasPaused: boolean | null = null;
 const showWarp = () => {
-  if (level !== wasLevel || paused !== wasPaused) {
-    wasLevel = level;
-    wasPaused = paused;
-    warp.show(level, paused);
+  if (live.level !== wasLevel || live.paused !== wasPaused) {
+    wasLevel = live.level;
+    wasPaused = live.paused;
+    warp.show(live.level, live.paused);
   }
 };
 function gauge(): void {
@@ -2360,18 +2370,18 @@ function gauge(): void {
 }
 
 const showMotion = () => {
-  const body = bodies[about];
-  const [rx, ry, rz] = relative(about);
+  const body = bodies[live.about];
+  const [rx, ry, rz] = relative(live.about);
   const mass = live.flight.state[6];
-  const [, , , gx, gy, gz] = passing(about);
+  const [, , , gx, gy, gz] = passing(live.about);
   const over = landable(body)
-    ? lander.clearance(about, live.flight.time, at, live.flight.state) - STAND
-    : Math.hypot(rx, ry, rz) - rails.radii[about];
+    ? lander.clearance(live.about, live.flight.time, at, live.flight.state) - STAND
+    : Math.hypot(rx, ry, rz) - rails.radii[live.about];
   const swift = Math.hypot(gx, gy, gz);
   write(heightNote, lengthOf(Math.max(0, over)));
   write(speedNote, speedOf(swift));
   write(heightName, landable(body) ? "Over ground" : "Height");
-  write(speedName, skimming(about) ? "Ground speed" : "Speed");
+  write(speedName, skimming(live.about) ? "Ground speed" : "Speed");
   const fate =
     live.flight.wrecked !== null ? "wrecked" : live.rested !== null ? "landed" : "flying";
   document.body.dataset.flight = `${fate} ${over.toFixed(1)} ${swift.toFixed(2)}`;
@@ -2395,7 +2405,7 @@ const showMotion = () => {
   write(modeNote, MODES.find((mode) => mode.name === live.steering)?.label ?? "");
 };
 const showOrbit = () => {
-  const radius = rails.radii[about];
+  const radius = rails.radii[live.about];
   const orbit = turnNow();
   const closed = Number.isFinite(orbit.high);
   write(readings.high, closed ? lengthOf(orbit.high - radius) : "none");
@@ -2412,7 +2422,7 @@ const showOrbit = () => {
 
   const ahead = passAhead;
   const struck = forecast === null ? null : forecast.wrecked;
-  const told = ahead !== null && (plan.length > 0 || ahead.body !== about || struck !== null);
+  const told = ahead !== null && (plan.length > 0 || ahead.body !== live.about || struck !== null);
   write(
     aheadLine,
     ahead === null || !told
@@ -2437,7 +2447,7 @@ const showOrbit = () => {
         : `Nearest to ${bodies[target].name}: ${lengthOf(passNear.gap)} in ${spanOf(passNear.time - live.flight.time)}`,
   );
   if (referenceField.value === "auto") {
-    referenceField.options[0].textContent = `${bodies[about].name} (nearest hold)`;
+    referenceField.options[0].textContent = `${bodies[live.about].name} (nearest hold)`;
   }
 };
 const showShip = () => {
@@ -2461,22 +2471,22 @@ const showBodies = () => {
         ),
       ),
     );
-    row.classList.toggle("active", focused === id);
+    row.classList.toggle("active", live.focused === id);
     row.classList.toggle("aimed", target === id);
   });
-  shipRow.classList.toggle("active", focused === probe.id);
+  shipRow.classList.toggle("active", live.focused === probe.id);
 
   const seeing = !onCraft();
   sees.hidden = !seeing;
   if (seeing) {
-    const [sx, sy, sz, wx, wy, wz] = relative(focused);
-    write(seeName, bodies[focused].name);
-    write(seeKind, classOf(bodies[focused].physics));
+    const [sx, sy, sz, wx, wy, wz] = relative(live.focused);
+    write(seeName, bodies[live.focused].name);
+    write(seeKind, classOf(bodies[live.focused].physics));
     write(
       seeFar,
-      `${lengthOf(Math.hypot(sx, sy, sz) - rails.radii[focused])} away · ${speedOf(Math.hypot(wx, wy, wz))} past it`,
+      `${lengthOf(Math.hypot(sx, sy, sz) - rails.radii[live.focused])} away · ${speedOf(Math.hypot(wx, wy, wz))} past it`,
     );
-    aimButton.classList.toggle("active", target === focused);
+    aimButton.classList.toggle("active", target === live.focused);
   }
 };
 const showPlan = () => {
@@ -2536,24 +2546,26 @@ const showTime = () => {
   write(clock, hourOf(live.flight.time));
   write(date, dayOf(live.flight.time));
   document.body.dataset.ground = `${terrain.shown()} ${terrain.waiting()}`;
-  const wanted = WARPS[level];
-  const slow = !paused && live.flight.wrecked === null && pace <= 0.8 * wanted;
+  const wanted = WARPS[live.level];
+  const slow = !live.paused && live.flight.wrecked === null && pace <= 0.8 * wanted;
   write(rate, slow ? `${rateOf(pace)} of ${rateOf(wanted)}` : rateOf(wanted));
   rate.classList.toggle("slow", slow);
   write(
     chaseNote,
-    warpTo === null ? "" : `Running to a point ${spanOf(warpTo - live.flight.time)} ahead`,
+    live.warpTo === null
+      ? ""
+      : `Running to a point ${spanOf(live.warpTo - live.flight.time)} ahead`,
   );
 };
 const showFate = () => {
   const lost = live.flight.wrecked;
-  wreck.hidden = lost === null && toast === null;
+  wreck.hidden = lost === null && live.toast === null;
   wreck.classList.toggle("alert", lost !== null);
   again.hidden = lost === null;
   write(
     notice,
     lost === null
-      ? (toast?.text ?? "")
+      ? (live.toast?.text ?? "")
       : `The ship struck ${bodies[lost].name} at ${speedOf(live.impact)}`,
   );
 };
@@ -2570,20 +2582,20 @@ function refresh(): void {
 const DIGITS = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8"];
 const cycle = (by: number) => {
   const count = bodies.length + 1;
-  const now = onCraft() ? 0 : focused + 1;
+  const now = onCraft() ? 0 : live.focused + 1;
   const next = (now + by + count) % count;
   space.focus(next === 0 ? probe.id : next - 1);
 };
 const chart = () => {
-  if (focused !== probe.id) {
+  if (live.focused !== probe.id) {
     space.focus(probe.id);
     return;
   }
-  const [rx, ry, rz] = relative(about);
+  const [rx, ry, rz] = relative(live.about);
   const orbit = turnNow();
   const far = Math.hypot(rx, ry, rz);
-  const kept = Number.isFinite(orbit.high) && orbit.high < rails.domains[about];
-  space.focus(about, (MAP_FIT * (kept ? orbit.high : OPEN_FIT * far)) / unit);
+  const kept = Number.isFinite(orbit.high) && orbit.high < rails.domains[live.about];
+  space.focus(live.about, (MAP_FIT * (kept ? orbit.high : OPEN_FIT * far)) / unit);
 };
 window.addEventListener("keydown", (event) => {
   const from = event.target;
@@ -2601,12 +2613,12 @@ window.addEventListener("keydown", (event) => {
   keys.add(code);
   const digit = DIGITS.indexOf(code);
   if (code === "Space") {
-    paused = !paused;
-    warpTo = null;
+    live.paused = !live.paused;
+    live.warpTo = null;
   } else if (code === "Period") {
-    pick(level + 1);
+    pick(live.level + 1);
   } else if (code === "Comma") {
-    pick(level - 1);
+    pick(live.level - 1);
   } else if (code === "Slash") {
     pick(0);
   } else if (code === "KeyZ") {
@@ -2638,15 +2650,15 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   event.preventDefault();
-  dirty = true;
-  sinceReadout = Number.POSITIVE_INFINITY;
+  live.dirty = true;
+  live.sinceReadout = Number.POSITIVE_INFINITY;
 });
 window.addEventListener("keyup", (event) => {
   keys.delete(event.code);
 });
 window.addEventListener("blur", () => keys.clear());
 document.addEventListener("click", (event) => {
-  sinceReadout = Number.POSITIVE_INFINITY;
+  live.sinceReadout = Number.POSITIVE_INFINITY;
   if (event.detail > 0 && event.target instanceof HTMLElement) {
     event.target.closest("button")?.blur();
   }
