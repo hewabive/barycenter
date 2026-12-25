@@ -6,7 +6,7 @@ import type { Hoard } from "../src/carbon.ts";
 import { trim } from "../src/digits.ts";
 import { BANDS, MIDDLES, SIZES, WEIGHTS } from "../src/grid.ts";
 import { iceballHeats, vaporHeat, vaporSent, vaporSlope } from "../src/iceball.ts";
-import { createSystem, GIGAYEAR, starborn } from "../src/index.ts";
+import { createSystem, GIGAYEAR } from "../src/index.ts";
 import { vaporOf } from "../src/phases.ts";
 import {
   classOf,
@@ -15,7 +15,6 @@ import {
   EARTH_RADIUS,
   floodedOf,
   gravityOf,
-  ICE_DENSE,
   MELTING,
   runawayLight,
   SUN_HEAT,
@@ -25,18 +24,29 @@ import {
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
-import { type Misses, missesOf } from "../src/solve.ts";
-import type { Gas, Physics, Surface } from "../src/types.ts";
+import { missesOf } from "../src/solve.ts";
+import type { Gas, Surface } from "../src/types.ts";
 import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
+import {
+  COLD_OCEANS,
+  coldMisses,
+  coldWorldAt,
+  coldWorldsLaid,
+  LEAVING_WATERS,
+  MARS_EARTHS,
+  NEAR_WATERS,
+  OCEAN,
+  PASCAL_OCEANS,
+} from "./coldworlds.ts";
 import { examplesOf } from "./examples.ts";
+import { spread } from "./spread.ts";
 import { sketched } from "./systems.ts";
+import { showsWaterUnderVapor } from "./watered.ts";
 
 const BAR = 1e5;
 const DEGREE = Math.PI / 180;
-const OCEAN = 1.4e21;
 const wholly = (share: number | undefined) => share !== undefined && Math.abs(share - 1) < 1e-12;
-const STEAM = GASES.indexOf("water");
 const CARBON_DIOXIDE = GASES.indexOf("carbon dioxide");
 const SETTLED = 1e-9;
 
@@ -490,34 +500,6 @@ test("a body keeps the branch its past held and leaves it only where that branch
   assert.ok(held[1].climate.heat < warm[1].climate.heat - 30, `${held[1].climate.heat}`);
 });
 
-const MARS_EARTHS = 0.107;
-const COLD_OCEANS = 0.32;
-const PASCAL_OCEANS = 0.28;
-const coldWorlds = new Map<string, Physics>();
-const coldMisses = new Map<string, Misses>();
-
-const coldWorldAt = (detail: number, light = 0.431, share = 1, oceans = COLD_OCEANS): Physics => {
-  const said = `${detail} ${light} ${share} ${oceans}`;
-  const kept = coldWorlds.get(said);
-  if (kept !== undefined) {
-    return kept;
-  }
-  const { made, misses } = missesOf(() =>
-    probeOf({
-      light,
-      earths: MARS_EARTHS,
-      suns: 1,
-      age: 4.567 * GIGAYEAR,
-      vigor: 0.7,
-      detail,
-      water: (share * oceans * OCEAN) / (MARS_EARTHS * EARTH_MASS),
-    }),
-  );
-  coldWorlds.set(said, made);
-  coldMisses.set(said, misses);
-  return made;
-};
-
 const cagedOf = (stores: { phase: string; column: number }[] | undefined) =>
   stores?.find(({ phase }) => phase === "clathrate")?.column ?? 0;
 
@@ -591,8 +573,6 @@ test("a cold world of Mars's mass whose frozen sea's ice moves reads that leavin
   }
 });
 
-const LEAVING_WATERS = [0.99, 1, 1.01];
-
 const leavingAt = (
   detail: number,
   share = 1,
@@ -608,7 +588,8 @@ const alike = (heats: number[]) => {
   assert.ok(Math.max(...heats) - Math.min(...heats) < 0.01 * heats[2], `${heats} K`);
 };
 
-test("a frozen sea whose plates stop as it freezes through, so the heat under it falls to a fifth, leaves whole for its caps at once, and its ground has one heat at 1.8 billion years, whatever the step, under 1 percent more or less water too", () => {
+test("a frozen sea whose plates stop as it freezes through, so the heat under it falls to a fifth, leaves whole for its caps at once, and its ground has one heat at 1.8 billion years, whatever the step, under 1 percent more or less water too", async () => {
+  await coldWorldsLaid();
   for (const share of LEAVING_WATERS) {
     const heats = [1, 2, 4].map((detail) => {
       const { past, at } = leavingAt(detail, share);
@@ -697,8 +678,6 @@ test("a frozen sea whose ice goes on leaving frees of the gas it caged the share
   }
 });
 
-const NEAR_WATERS = [0.99, 0.995, 1, 1.005, 1.01];
-
 const nearWorldsAt = (detail: number) =>
   NEAR_WATERS.map((share) => coldWorldAt(detail, 0.431, share));
 
@@ -748,7 +727,7 @@ test("each of five cold worlds of Mars's mass and 0.32 oceans, 1 percent more or
 
 test("no value that is not a number is read as cold worlds of Mars's mass and 0.32 oceans, 1 percent more or less, are laid at detail 1, 2 and 4", () => {
   [1, 2, 4].forEach(nearWorldsAt);
-  const read = [...coldMisses].filter(([, misses]) => misses.has("number"));
+  const read = coldMisses().filter(([, misses]) => misses.has("number"));
   assert.deepEqual(
     read.map(([world]) => world),
     [],
@@ -864,50 +843,14 @@ test("the late sea of each of five cold worlds of Mars's mass and 0.32 oceans, 1
   );
 });
 
-const layerOf = ({ ice, mass, radius, vent }: Physics) =>
-  (ice * mass - (vent?.held ?? 0)) / (ICE_DENSE * 4 * Math.PI * radius ** 2);
+const WATERED_SEEDS = [
+  20, 30, 37, 38, 43, 567, 570, 583, 589, 592, 593, 599, 602, 606, 620, 637, 638, 641, 650, 654,
+  672, 680, 681, 684, 688, 708, 710, 712, 719, 730, 734, 735, 737, 739, 740, 742, 743, 744, 745,
+  746, 747, 748, 749, 750,
+];
 
-const holdsVapor = ({ mass, radius, light }: Physics) => {
-  const black = (light / (4 * 5.670374e-8)) ** 0.25;
-  return (6.6743e-11 * mass * 18.015 * 1.66054e-27) / (radius * 1.380649e-23 * black) > 34.6;
-};
-
-const restUnderVapor = ({ air, gases, mass, radius }: Physics, layer: number) =>
-  layer - ((gases[STEAM] ?? 0) * air) / gravityOf(mass, radius) / ICE_DENSE;
-
-const showsWaterUnderVapor = (said: string, physics: Physics) => {
-  const { air, bands, mass, radius } = physics;
-  assert.ok(bands !== undefined, said);
-  const rest = restUnderVapor(physics, layerOf(physics));
-  const sheet = 2 * Math.sqrt((2 * BAR * radius) / (ICE_DENSE * gravityOf(mass, radius)));
-  const shown = bands.flooded > 0 || bands.ice >= 0.95 || (bands.ice > 0 && rest < sheet);
-  assert.ok(shown, said);
-  assert.ok(rest < 1e4 || air >= 1000 || bands.warm < 273.2, said);
-};
-
-test("the water of a body is in its rock, or ice, sea or vapor", () => {
-  for (const seed of [
-    20, 30, 37, 38, 43, 567, 570, 583, 589, 592, 593, 599, 602, 606, 620, 637, 638, 641, 650, 654,
-    672, 680, 681, 684, 688, 708, 710, 712, 719, 730, 734, 735, 737, 739, 740, 742, 743, 744, 745,
-    746, 747, 748, 749, 750,
-  ]) {
-    const system = sketched(seed, { star: null });
-    for (const { name, parent, physics } of system.bodies) {
-      const { bands, mass, radius, gas } = physics;
-      if (parent === null || starborn(physics) || gas > 0 || bands === undefined) {
-        continue;
-      }
-      const layer = layerOf(physics);
-      const said = `${seed} ${name} ${layer} m, ${physics.heat} K, ice ${bands.ice}`;
-      const whole = (physics.ice * mass) / (ICE_DENSE * 4 * Math.PI * radius ** 2);
-      assert.ok(layer >= -1e-4 * whole, said);
-      const rest = restUnderVapor(physics, layer);
-      if (!holdsVapor(physics) || rest < 1e-3 * layer || rest < 1000) {
-        continue;
-      }
-      showsWaterUnderVapor(said, physics);
-    }
-  }
+test("the water of a body is in its rock, or ice, sea or vapor", async () => {
+  await spread(new URL("./watered.ts", import.meta.url), "holdWater", WATERED_SEEDS, 3);
 });
 
 test("over a hundred bodies that hold their water under its vapor show it as ice, sea or flood", async (t) => {

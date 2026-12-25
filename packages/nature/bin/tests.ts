@@ -22,7 +22,7 @@ export const GROUPS: Group[] = [
     kept: 40,
     files: ["card", "nitrogen", "orders", "pairs", "real", "rings", "rows", "skeleton"],
   },
-  { threads: 1, kept: 20, files: ["iceball"] },
+  { threads: 1, alone: 3, kept: 20, files: ["iceball"] },
   {
     threads: 2,
     alone: 3,
