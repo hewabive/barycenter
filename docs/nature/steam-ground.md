@@ -22,7 +22,7 @@ Tests: `packages/nature/test/steam.test.ts`; gate `venus`, `twins` (`rows.ts`).
   - Chaverot and others keep the heat capacity and weight of nitrogen for an air steam takes over (their section 2.2). The ground, 635 and 682 K under their light and 671 under that of Turbet and others, is held to the latter two.
 - In `steam.test.ts`, 10 bar of steam with 1 and 10 of carbon dioxide on an early Venus under 500 W/m² within 1007 and 1231 K and 1007 and 1200: Turbet and others (2021, their methods) find 1007 with a bar of nitrogen by one set of tables, the others with carbon dioxide by that of Turbet and others (2020a).
   - Carbon dioxide's own far wings and the continuum of steam it widens add 1 K or less at 1 bar and 5 at 10 as published (Tran and others 2018, 2019; Ma and Tipping 1992; computed here), less than the tables part by. Their change with heat is measured to 366 K; Pollack and others (1993) hold it beyond and are not read.
-- In `steam.test.ts`, "a given icy world whose giant star boils": while that star shines, ground under a few bars of steam that hold all the water of a body stands within 1 percent of its heat at rest under the air and the light of its step (chosen for play).
+- In `steam.test.ts`, "a given icy world whose giant star boils": while it shines, ground under a few bars of steam with all its water stands within 1 percent of its heat at rest by its air, light and what a half space of rock gives back (chosen for play).
 
 ## Known wrong
 

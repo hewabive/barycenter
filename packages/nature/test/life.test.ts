@@ -1181,9 +1181,7 @@ test("the redox of oxygen, iron and hydrogen stays in the books of the lone Eart
 
 const freeVenusMiddle = breathed({ ...FREE_VENUS, detail: 2 });
 
-test("the gas the crust of the free Venus of 3.36 oceans gives off over a life does not hang on the detail of its past: from that at 8 it stands to the side of the walk that heats more rock, by no more than the most that rock gives", {
-  todo: "a kilogram of the crust it heats gives another amount of hydrogen at each detail, as a still lid's steps change its melt and with it the time at which the rock is heated: 0.0200, 0.0213 and 0.0216 mol over 20 to 40 million years at details 1, 2 and 8, and 0.0187, 0.0192 and 0.0193 over 40 to 135. So over a life the gas at 2 stands 9.9·10^19 mol under that at 8 where 6.7·10^19 is allowed, and at 1 1.4·10^20 under it though its walk heats 4.9·10^21 kg more: issue #61",
-}, () => {
+test("the gas the crust of the free Venus of 3.36 oceans gives off over a life does not hang on the detail of its past: from that at 8 it stands to the side of the walk that heats more rock, by no more than the most that rock gives and by no more than 5 percent", () => {
   const lifeOf = (breaths: Breath[]) => {
     const books = heatingOf(breaths);
     return {
@@ -1198,7 +1196,7 @@ test("the gas the crust of the free Venus of 3.36 oceans gives off over a life d
     const more = coarse.heated - eight.heated;
     const given = (coarse.gas - eight.gas) * Math.sign(more);
     const most = Math.abs(more) * metamorphicOf(1, Math.min(coarse.least, eight.least));
-    return given >= 0 && given <= most
+    return given >= 0 && given <= most && given <= 0.05 * eight.gas
       ? []
       : [`${coarse.gas} at detail ${at + 1}, ${eight.gas} at 8, ${given} of ${most} allowed`];
   });

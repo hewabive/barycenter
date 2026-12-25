@@ -23,18 +23,18 @@ Tests: `packages/nature/test/solar.test.ts`; the [solar sheet](../generated/sola
 
 | Runs   | half       | as given   | twice      |
 | ------ | ---------- | ---------- | ---------- |
-| R0, R7 | 0.03, 0.03 | 1.0, 0.97  | 17, 13     |
-| R1     | none       | 0.03, 0.03 | 0.96, 0.98 |
-| R2     | 2.1, 2.1   | 20, 20     | 109, 102   |
-| R3, R5 | 0.91, 0.87 | 12, 12     | 3100, 3100 |
-| R4     | 0.01, none | 0.42, 0.42 | 8.7, 9.0   |
-| R6     | 0.03, 0.03 | 1.3, 1.3   | 14, 15     |
+| R0, R7 | 0.05, 0.05 | 1.4, 1.6   | 17, 19     |
+| R1     | none       | 0.05, 0.06 | 1.5, 1.8   |
+| R2     | 3.2, 3.4   | 27, 26     | 118, 119   |
+| R3, R5 | 1.2, 1.3   | 15, 15     | 2600, 2600 |
+| R4     | 0.02, 0.02 | 0.66, 0.77 | 13, 14     |
+| R6     | 0.04, 0.04 | 1.5, 1.5   | 18, 19     |
 
-- Twice the carbon leaves 3 bar under a slow Sun, as its light sinks under the start of the flow ([air-escape](air-escape.md) A2) before it has taken the first air. At 2.45 times the loss past that start, what the runs for a Mars ask (Known wrong there), 77 to 78 mbar would stay, and with the carbon as given the air of R0 and R3 changes by under a hundredth (computed here).
-- The answer hangs on the detail: R0 ends with 1.0, 0.97, 1.2, 1.2 and 1.3 mbar at detail 1, 2, 4, 8 and 16, R3 with 12, 12, 14, 14 and 15 (computed here), as the air stands all through a step over the cold trap of its start. The ground holds gas by the 0.275th power of its pressure (`frost.md`), so the free gas of R0, 35 mbar at detail 1 and 37 at 16, changes far less than its air (computed here).
+- Twice the carbon leaves 2.6 bar under a slow Sun, as its light sinks under the start of the flow ([air-escape](air-escape.md) A2) before it has taken the first air. At 2.45 times the loss past that start, what the runs for a Mars ask (Known wrong there), 85 to 88 mbar would stay, and with the carbon as given the air of R0 and R3 changes by under a hundredth (computed here).
+- The answer hangs on the detail: R0 ends with 1.4, 1.6, 2.0, 2.0 and 2.1 mbar at detail 1, 2, 4, 8 and 16, R3 with 15, 15, 17, 18 and 18 (computed here), as the air stands all through a step over the cold trap of its start. The ground holds gas by the 0.275th power of its pressure (`frost.md`), so the free gas of R0, 38 mbar at detail 1 and 42 at 16, changes far less than its air (computed here).
 
 ## Known wrong
 
-- The late melt of Mars is poor in carbon: over the runs it carries 32 to 135 parts in a million of carbon dioxide since 3.8 billion years ago; the 51 to 52 of R0 lie 5 to 31 times (computed here) under the 265, 582 and 1601 of three melts shut in the crystals of one shergottite (Filiberto and others 2019, their table 2.3). Over graphite it could hold 500 to 520 at most at the IW+0.4 of its rock (computed here, by `carbon.md` C3), less than two of the three.
+- The late melt of Mars is poor in carbon: over the runs it carries 13 to 60 parts in a million of carbon dioxide since 3.8 billion years ago; the 21 to 22 of R0 lie 12 to 76 times (computed here) under the 265, 582 and 1601 of three melts shut in the crystals of one shergottite (Filiberto and others 2019, their table 2.3). Over graphite it could hold 430 to 450 at most at the IW+0.5 of its rock (computed here, by `carbon.md` C3), less than two of the three.
 - How rich its rock is the evidence leaves open. Ours holds 0.55 parts of carbon once its magma ocean has frozen (computed here); Li and others (2017) quote under 0.5 left by the core and 4 from meteorites, and Grady and others (2004) find 1 to 100 in meteorites that had lost gas. With the carbon dioxide those three melts hold for their water, the water of Mars would come with 68 to 240 parts of carbon (computed here), 2 to 8 times the 31 of R0, but too many if hydrogen has left them (Filiberto and others 2019, section 2.5).
-- A richer rock makes its air worse: one that keeps 5 to 15 times as much brings that melt to 236 to 451 parts and leaves 110 to 330 mbar in R0 and 310 to 840 in R3 at detail 1 (computed here), so what is wrong lies in the loss to space or in what the ground holds.
+- A richer rock makes its air worse: one that keeps 5 to 15 times as much brings that melt to 94 to 231 parts and leaves 120 to 440 mbar in R0 and 320 to 950 in R3 at detail 1 (computed here), so what is wrong lies in the loss to space or in what the ground holds.

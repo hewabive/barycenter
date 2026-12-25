@@ -56,7 +56,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
 - [giant-light](giant-light.md): over a Jupiter, by core or hot
 - [gas-cooling](gas-cooling.md): its still layer and tracks
-- [heat](heat.md): the walk from birth, what each step keeps
+- [heat](heat.md): the walk from birth; its [lid](rock-lid.md)
 - [rock](rock.md): decay, melt, ground of bodies not followed
 - [heat-checks](heat-checks.md): the walk against known bodies
 - [heat-left-out](heat-left-out.md): what heat, stars, fields, gas bodies leave out

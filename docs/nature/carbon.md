@@ -4,7 +4,7 @@ Owns: the carbon of a solid body formed inside the frost line, in its mantle, cr
 Parts: weathering of land and sea floor and where none weathers (C5 to C7) in [weathering](weathering.md).
 Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; caps `caps.md` and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
 Comparisons: `evidence/carbon.md`, `evidence/carbon-melt.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
-Code: `packages/nature/src/carbon.ts`, `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `frames.ts` (`hoarded`, `freedAt`), `shaped.ts` (`carbonAt`, `breathAt`, `zonedFor`), `settle.ts` (`settledOf`), `pour.ts` (`pressOn`).
+Code: `packages/nature/src/carbon.ts`, `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `lid.ts` (`metIn`), `frames.ts` (`hoarded`, `freedAt`), `shaped.ts` (`carbonAt`, `breathAt`, `zonedFor`), `settle.ts` (`settledOf`), `pour.ts` (`pressOn`).
 Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, `life.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -35,7 +35,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 
 ### C4 Still lid (`DECARBONATION`)
 
-- All carbonate lies in the crust, which gives it back as new crust buries it below the depth where it breaks down, 835.5 K and 3.125 K more for each kilometer (`DECARBONATION`; Foley and Smye 2018, equation 20), at the pace crust is made over the crust above that depth (equation 26). The depth is where the heat leaving the ground, less what the crust makes, meets that line; crust that reaches the foot of the lid before it gets that hot sinks with its carbon.
+- All carbonate lies in the crust, which gives it back as new crust buries it below the depth where it breaks down, 835.5 K and 3.125 K more for each kilometer (`DECARBONATION`; Foley and Smye 2018, equation 20), at the pace crust is made over the crust above that depth (equation 26). The depth is where the lid, by the heat its shells hold ([page](rock-lid.md)) and what the crust makes, meets that line (`metIn`), and not by the heat that leaves the ground, which falls away while the ground warms; crust that reaches the foot of the lid before it gets that hot sinks with its carbon.
 
 ### C8 Air and sea (`Partition`)
 

@@ -10,36 +10,36 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E2 Earth under a still lid (G2 to G5)
 
 - A still lid over 2000 K rises several times as fast as the Earth's plates (computed here).
-- It passes more of its mantle through melt than plates by 0.5 billion years and somewhat less by 4.567 (computed here): Kite and others (2009) find a still lid melting more at first and stopping after a few billion years.
-- It melts some hundreds of km³ a year at first, most of it bringing up the heat over 2000 K, a third of the start of the still-lid Earth below and about as much at 0.5 billion years, and stops some 1.5 billion years later (computed here). The still-lid Earth of Foley and Smye (2018, read off their figure 4) melts about 1000 at first and 200 at 0.5 billion years, ten times the eruption it shows, as they let a tenth erupt, and none from about 2.4; the young Earth of Moore and Webb (2013) is resurfaced by 500 to 1000 km³ a year (derived from their 1 to 2 mm).
-- Its rock stays at 2000 K for over a billion years, theirs falls to 1800 K within 0.2; its crust takes most of its heat sources, where theirs halves the heat of its mantle within 0.2 billion years (their section 4.1; computed here).
-- Five Earths stop melting within a billion years, sooner than one (E11; computed here), where Kite and others (2009) find heavier bodies under a still lid stop only moderately later than lighter ones.
+- It passes three times as much of its mantle through melt as plates by 0.5 billion years and twice by 4.567, and melts less than they from 4.0 on (computed here), where Kite and others (2009, section 3.3) find a still lid melting more for 2 to 3 billion years and stopping later.
+- It melts 770 km³ a year at 0.1 billion years, most of it bringing up the heat over 2000 K, 570 at 0.5 and 7 now (computed here), longer than the one below, which gives off all heat of its melt at the ground, for the least life of its volcanism (their section 2.1). The still-lid Earth of Foley and Smye (2018, read off their figure 4) melts about 1000 at first and 200 at 0.5 billion years, ten times the eruption it shows, as they let a tenth erupt, and none from about 2.4; the young Earth of Moore and Webb (2013) is resurfaced by 500 to 1000 km³ a year (derived from their 1 to 2 mm).
+- Its rock stays at 2000 K for some 3 billion years, theirs falls to 1800 K within 0.2; its crust takes half of its heat sources, where theirs halves the heat of its mantle within 0.2 billion years (their section 4.1; computed here).
+- Five Earths stop melting at 2.6 billion years, sooner than one (computed here), where Kite and others (2009) find heavier bodies under a still lid stop only moderately later than lighter ones.
 
 ## E3 Mars (G2 to G5)
 
-- It starts cooler, warms under its lid to about 1900 K by 0.5 billion years and melts from its start, some ten km³ a year at first and none from about 1.4; it has made 0.63 of its crust by 0.5 and nearly all by 1.0 (computed here).
-- Its crust, 74 km, is a little thicker than that of Mars and holds a little more of its heat sources, 77 percent (computed here); that of Mars is 30 to 72 km on the mean with 30 to 70 percent of them (Wieczorek and others 2022) and 13 times as rich in them as the mantle it came from, 55 to 70 percent (Knapmeyer-Endrun and others 2021). As the mantle that rises gives up nearly all its heat sources to a small share of melt, so much rising leaves too few in the mantle.
+- It starts cooler, warms under its lid to about 1920 K by 0.5 billion years and melts from its start, some twenty km³ a year at first and none from about 1.5; it has made 0.57 of its crust by 0.5 and nearly all by 1.0 (computed here).
+- Its crust, 127 km, is thicker than that of Mars and holds more of its heat sources, 83 percent (computed here), and from 0.5 to 1.5 billion years its foot is hot enough to break down carbonate; that of Mars is 30 to 72 km on the mean with 30 to 70 percent of them (Wieczorek and others 2022) and 13 times as rich in them as the mantle it came from, 55 to 70 percent (Knapmeyer-Endrun and others 2021). As the mantle that rises gives up nearly all its heat sources to a small share of melt, so much rising leaves too few in the mantle.
 - Grott and others (2011) and Morschhauser and others (2011) make over 3 km³ a year at first and next to none after 1.3 to 2.4 billion years (Lammer and others 2013), four fifths of the crust within 500 million years (Morschhauser and others 2010), and give off next to nothing after 3.5 to 2 billion years ago (Grott and others 2011).
-- The best fit of Morschhauser and others (2011) makes 59 km of crust, 93 percent within 500 million years, and stops at 970 million years. Here Mars stops some 0.4 billion years later and makes its crust later, as it starts with none and its rock is stiffer (`../heat-left-out.md`).
+- The best fit of Morschhauser and others (2011) makes 59 km of crust, 93 percent within 500 million years, and stops at 970 million years. With their lid and make-up it makes 104 km here (`../heat-checks.md`). Mars stops some 0.5 billion years later and makes its crust later, as it starts with none and its rock is stiffer (`../heat-left-out.md`).
 
 ## E4 Mercury (G2 to G4)
 
-- It warms to about 1900 K by 0.25 billion years, melts until about 1.4 billion years and makes three quarters of its crust by 0.5, where its plains stopped about 3.5 billion years ago, a billion years after it formed (Byrne and others 2016; row H5 of the [solar sheet](../../generated/solar.md)). Its crust, 37 km, lies within the 35 ± 18 km inferred (Padovan and others 2015; computed here).
+- It warms to about 1920 K by 0.25 billion years, melts until about 1.3 billion years and makes four fifths of its crust by 0.5, where its plains stopped about 3.5 billion years ago, a billion years after it formed (Byrne and others 2016; row H5 of the [solar sheet](../../generated/solar.md)). Its crust, 50 km, lies within the 35 ± 18 km inferred (Padovan and others 2015; computed here).
 
 ## E5 Moon (G2 to G4)
 
-- It melts from its first 0.1 billion years as it warms, 0.3 to 0.8 km³ a year from 0.25 to 1 billion years, and none from about 2.5 billion years ago (computed here). The crust its melt leaves: row M5 of the solar sheet.
+- It melts from its start, 0.5 to 0.9 km³ a year from 0.25 to 1 billion years, and none from about 2.3 billion years ago. The crust its melt leaves, 28 km (computed here), is within the 34 or 43 km the Moon has on the mean (Wieczorek 2015, section 10.05.8.5): row M5 of the solar sheet.
 - Its dated maria came up from 3.93 to 1.2 billion years ago, most from 3.7 to 3.3 (Hiesinger and others 2003), at about 0.01 km³ a year at their peak (Head and Wilson 1992) and 10^7 km³ in all (Head and Wilson 2017).
 - Basalts: 4.2 to 4.3 billion years ago under its later maria (Hiesinger and Head 2006), 4.35 ± 0.15 (Terada and others 2007, from the abstract), 4.37 and 4.33 (Snape and others 2018), 4.20 on its far side from a source rich in the elements of its Procellarum region (Zhang and others 2025), to 2.03 (Li and others 2021).
 
 ## E6 Venus (G2 to G5)
 
-- Some hundreds of km³ a year at first, falling to within the published range now, its rock near 2000 K from 0.25 to 1 billion years (computed here). The card's Venus: rows V9 and V10 of the solar sheet.
-- Now 0.15 to 4 km³ a year by the three works Constantinou and others (2026, section 4) gather; 0.5 to 3 on the mean over the last 500 million years in the models of Gillmann and Tackley (2014, section 3.2); a vent grew from 2.2 to 4.0 km² within eight months as Magellan watched (Herrick and Hensley 2023).
+- Some 600 km³ a year at first and 41 now, 8 of them lava, its rock near 2000 K from 0.05 to 2.2 billion years (computed here). The card's Venus: rows V9 and V10 of the solar sheet.
+- Now 0.15 to 4 km³ of melt a year by the three works Constantinou and others (2026, section 4) gather; 0.5 to 3 on the mean over the last 500 million years in the models of Gillmann and Tackley (2014, section 3.2); 0.3 to 11 and 4.6 to 9.2 of lava for the sulfur dioxide of its clouds, by two works Armann and Tackley (2012, section 1.1) give; a vent grew from 2.2 to 4.0 km² within eight months as Magellan watched (Herrick and Hensley 2023).
 
 ## E7 Io (G2, G5)
 
-- It melts from its first 40 million years and once its tide has warmed it to 2000 K brings that heat up as melt, more as its tide grows: now within the published cm a year over its face and about half the 550 km³ a year below (computed here).
+- It melts from its birth and once its tide has warmed it to 2000 K brings that heat up as melt, more as its tide grows: now 0.44 cm of lava a year over its face, a third of the 550 km³ below (computed here).
 - 0.55 to 1.06 cm a year of komatiite or basalt carries the heat measured (McEwen and others 2004), 0.1 to 1 cm from its craters (Turtle and others 2007), 1 to 2 cm from its heat (Moore and others 2007), about 550 km³ a year erupted (Keszthelyi and others 2004).
 
 ## E8 Wind of a gas (G9)
@@ -62,9 +62,8 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E11 Length of steps (G2 to G5)
 
 - The walk of the heat takes steps of at most 0.05 (`SPAN_SHARE`) of the time gone, each with the rates of its middle (`../heat.md`). With steps of a quarter and of a sixteenth of that and nothing else changed (computed here):
-  - An Earth under plates, Venus, Mars and the Moon move by a few percent or less.
-  - An Earth under a still lid moves by about a percent in what it passes and by about a quarter in what it melts at 3.16 billion years, as its melt nears its end; five Earths under it by some 6 percent in what they pass (issue #61).
-- With the rates of the start of each step alone five Earths move by a third, Venus and the still-lid Earth by about twice in what they melt: the middle of each step is kept.
+  - An Earth under plates moves by a few percent or less.
+  - Under a still lid Venus, Mars, the Moon and an Earth move by 0.3 percent at most in their heat, their rock, their crust and what they pass, and Venus in what it melts now. An Earth melts 10 percent less now, as its melt nears its end, and five Earths pass 2 percent less.
 
 ## E12 Nitrogen of an Earth (N1, N2)
 

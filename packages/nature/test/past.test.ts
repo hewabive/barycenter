@@ -2,8 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { audits } from "../src/books.ts";
 import { CLOSED_FLOOR, type Hoard } from "../src/carbon.ts";
-import { airlessHeat, calmOf, PLATES_HOTTEST, platesOf, warmthOf } from "../src/heat.ts";
+import {
+  airlessHeat,
+  calmOf,
+  PLATES_HOTTEST,
+  platesOf,
+  type Reckoning,
+  warmthOf,
+} from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
+import { rockHeatAt } from "../src/interior.ts";
 import {
   BRIGHT_ICE,
   BRIGHT_ROCK,
@@ -14,9 +22,11 @@ import {
   ICY_SHARE,
   starborn,
 } from "../src/physics.ts";
+import { pooledOver } from "../src/pool.ts";
 import { type Dimmed, type Probe, probeOf } from "../src/probe.ts";
 import { droveBetween } from "../src/shaped.ts";
 import { bracketedRoot } from "../src/solve.ts";
+import { passedAt } from "../src/steam.ts";
 import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
@@ -1123,8 +1133,11 @@ test("the rock of a steam world that keeps no past is as hot as where its climat
   }
 });
 
-const SETTLING_FROM = 5.6e-5;
+const BALANCED_TO = 1e-3;
 const POOR_MOST = 0.1;
+
+const atRestWithLimestone = (heat: number) =>
+  pooledOver(1, 1, heat, 1, { weight: 0, lean: 0 }).kept;
 
 function carbonInSeas(read: () => Physics) {
   const seas = new Map<number, number>();
@@ -1139,6 +1152,9 @@ function carbonInSeas(read: () => Physics) {
   }
 }
 
+const fewPoor = (label: string, poor: number, whole: number) =>
+  assert.ok(poor <= POOR_MOST * whole, `${label}: ${poor} of ${whole} poor`);
+
 function oneSeaRead(label: string, read: () => Physics) {
   const {
     physics: { mass, radius, vent },
@@ -1147,6 +1163,7 @@ function oneSeaRead(label: string, read: () => Physics) {
   const met = { frozen: 0, liquid: 0, closing: 0, airless: 0, rich: 0, poor: 0 };
   const face = 4 * Math.PI * radius ** 2;
   const past = vent?.past ?? [];
+  let scarce = 0;
   for (const [at, step] of past.entries()) {
     if (!(step.flooded > 0)) {
       continue;
@@ -1166,16 +1183,21 @@ function oneSeaRead(label: string, read: () => Physics) {
     assert.ok(altering || !altered, `${told}: ${step.altered}`);
     if (altering && at < past.length - 1) {
       const carbon = (seas.get(step.since) ?? Number.NaN) / step.water;
-      assert.equal(altered, carbon > SETTLING_FROM, `${told}: ${carbon} mol/kg, ${step.altered}`);
+      const came = ((step.coming ?? 0) * (step.since - (past[at - 1]?.since ?? 0))) / step.water;
+      const least = atRestWithLimestone(step.heat);
+      assert.ok(
+        altered === carbon > least || Math.abs(carbon - least) < BALANCED_TO * came,
+        `${told}: ${carbon} of ${least} mol/kg, ${step.altered}`,
+      );
       met[altered ? "rich" : "poor"] += 1;
+      scarce += altered ? 0 : past[at + 1].since - step.since;
     }
     met.airless += altered && step.open === 0 && dioxide === 0 ? 1 : 0;
     const bound = (past[at + 1]?.held ?? step.held) - step.held;
     assert.ok((liquid && !closing) || bound <= 0, `${told}: ${bound} kg bound`);
   }
   assert.ok(met.rich > 0, label);
-  assert.ok(met.poor <= POOR_MOST * past.length, `${label}: ${met.poor} steps poor`);
-  return met;
+  return { ...met, scarce, span: past[past.length - 1].since };
 }
 
 const SHALLOW_SEAS = [
@@ -1193,8 +1215,9 @@ test("plates, the crust that binds water and the carbon read one state of the se
     const label = `${water} of water under ${light} of the Earth's light`;
     await t.test(label, () => {
       const shallow = { suns: 1, age: 4.5 * GIGAYEAR, earths: 0.3, water, light };
-      const { frozen, liquid, closing } = oneSeaRead(label, () => probeOf(shallow));
+      const { frozen, liquid, closing, scarce, span } = oneSeaRead(label, () => probeOf(shallow));
       assert.ok(frozen > 0 && liquid > 0 && closing > 0, `${frozen} ${liquid} ${closing}`);
+      fewPoor(label, scarce, span);
     });
   }
   for (const light of HELD_LIGHTS) {
@@ -1202,6 +1225,7 @@ test("plates, the crust that binds water and the carbon read one state of the se
     await t.test(label, () => {
       const met = oneSeaRead(label, () => probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
       assert.ok(met.liquid > 0 && met.airless > 10, JSON.stringify(met));
+      fewPoor(label, met.scarce, met.span);
     });
   }
   for (const light of HELD_LIGHTS_DRAWN) {
@@ -1209,6 +1233,7 @@ test("plates, the crust that binds water and the carbon read one state of the se
     await t.test(label, () => {
       const met = oneSeaRead(label, () => probeOf({ ...HELD_WORLD, ...HELD_MAKE, light }));
       assert.ok(met.liquid > 0 && met.airless > 10 && met.poor > 0, JSON.stringify(met));
+      fewPoor(label, met.scarce, met.span);
     });
   }
 });
@@ -1311,33 +1336,69 @@ const CUT_WALKS: Probe[] = [
   })),
 ];
 
-test("rock melts in every step of a walk, however short a cut leaves it, that lies between two in which it melts", () => {
+const COVERED_WALKS = CUT_WALKS.filter(({ orbit }) => orbit === 0.145 || orbit === 0.148);
+
+const givingIn = (body: Physics): { time: number; gives: boolean }[] => {
+  const past = body.vent?.past ?? [];
+  const told: { time: number; gives: boolean }[] = [];
+  const reckon: Reckoning = (time, _degassed, _held, _flows, _rise, _power, beneath) => {
+    const surface = past.findLast(({ since }) => since <= time * (1 + ROUND)) ?? past[0];
+    const rock = rockHeatAt(beneath.rock, surface.air);
+    const lidded = beneath.crown !== undefined;
+    told.push({
+      time,
+      gives: lidded || passedAt(beneath, rock, surface.heat) > beneath.own,
+    });
+    return surface;
+  };
+  const next = (time: number) =>
+    past.find(({ since }) => since > time)?.since ?? Number.POSITIVE_INFINITY;
+  warmthOf(body, null, reckon, next);
+  return told;
+};
+
+const meltsIn = (world: Probe) => {
+  const kept: { time: number; melted: number }[] = [];
+  const audit = ({ time, flows }: Hoard) => {
+    kept.push({ time, melted: flows.melted });
+  };
+  audits.push(audit);
+  let body: Physics;
+  try {
+    body = probeOf({ ...world, living: () => null });
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  const giving = givingIn(body);
+  const givesFrom = (from: number, to: number) => {
+    const [start, end] = [from * (1 + SHORT_STEP), to * (1 - SHORT_STEP)];
+    const first = giving.findLastIndex(({ time }) => time <= start);
+    return giving.some(
+      ({ time, gives }, at) => gives && at >= first && (at === first || time < end),
+    );
+  };
+  return kept
+    .slice(1)
+    .map(({ time, melted }, at) => ({
+      time,
+      width: time - kept[at].time,
+      melt: melted - kept[at].melted,
+      gives: givesFrom(kept[at].time, time),
+    }))
+    .filter(({ width }) => width > 0);
+};
+
+test("rock that gives heat off melts in every step of a walk, however short a cut leaves it, that lies between two in which it melts", () => {
   let short = 0;
   for (const world of CUT_WALKS) {
     if (short >= SHORT_WALKS) {
       break;
     }
-    const kept: { time: number; melted: number }[] = [];
-    const audit = ({ time, flows }: Hoard) => {
-      kept.push({ time, melted: flows.melted });
-    };
-    audits.push(audit);
-    try {
-      probeOf({ ...world, living: () => null });
-    } finally {
-      audits.splice(audits.indexOf(audit), 1);
-    }
-    const steps = kept
-      .slice(1)
-      .map(({ time, melted }, at) => ({
-        time,
-        width: time - kept[at].time,
-        melt: melted - kept[at].melted,
-      }))
-      .filter(({ width }) => width > 0);
+    const steps = meltsIn(world);
     short += steps.some(({ time, width }) => width < SHORT_STEP * time) ? 1 : 0;
     const idle = steps.filter(
-      ({ melt }, at) => !(melt > 0) && steps[at - 1]?.melt > 0 && steps[at + 1]?.melt > 0,
+      ({ melt, gives }, at) =>
+        gives && !(melt > 0) && steps[at - 1]?.melt > 0 && steps[at + 1]?.melt > 0,
     );
     assert.deepEqual(idle, [], JSON.stringify(world));
   }
@@ -1345,6 +1406,20 @@ test("rock melts in every step of a walk, however short a cut leaves it, that li
     short >= SHORT_WALKS,
     `${short} walks here have a step as short as the digits its times are kept to`,
   );
+});
+
+test("rock whose lid the ground of deep steam has melted gives neither heat nor melt while that ground is hotter, and melts again in the step in which it gives heat again", () => {
+  for (const world of COVERED_WALKS) {
+    const steps = meltsIn(world);
+    const first = steps.findIndex(({ melt }) => melt > 0);
+    const melting = steps.slice(first).map(({ melt }) => melt > 0);
+    assert.deepEqual(
+      melting,
+      steps.slice(first).map(({ gives }) => gives),
+      JSON.stringify(world),
+    );
+    assert.ok(melting.includes(false) && melting.at(-1) === true, `${melting}`);
+  }
 });
 
 test("a given held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {

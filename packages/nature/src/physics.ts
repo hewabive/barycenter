@@ -25,6 +25,7 @@ import { amid } from "./spans.ts";
 import { dawnShape, mainShape, type Shape, type Star, settlingOf, withinOf } from "./stars.ts";
 import {
   type Beneath,
+  type Crown,
   companyOf,
   deepGround,
   type Floor,
@@ -2276,12 +2277,15 @@ const putBrine = keyingOf<Brine>({ pool: maybeKeyed(putPool), total: putKey, bou
 
 const putFloor = keyingOf<Floor>({ store: putKey, under: putKeyMade });
 
+const putCrown = keyingOf<Crown>({ heat: putKey, leads: putKey });
+
 const putBeneath = keyingOf<Beneath>({
   rock: putKey,
   own: putKey,
   still: putKey,
   stir: putKey,
   lid: putKey,
+  crown: maybeKeyed(putCrown),
   least: maybeKeyed(putFloor),
 });
 
@@ -2794,7 +2798,7 @@ function bareClimate(given: Volatiles): Climate {
   const shine = given.shine ?? 1;
   const lit = (lightAt(given.glow, given.distance) * (1 - bright - lifted)) / (4 * shine);
   const heat = heldHeat(lit + flow / shine);
-  const dark = heldHeat(flow / shine);
+  const dark = heldHeat(Math.max(0, flow) / shine);
   const slopeAt = (at: number) => 4 * RADIATION * Real.pow(at, 3);
   const sent = { light: (at: number) => RADIATION * Real.pow(at, 4), slope: slopeAt };
   return { air: 0, gases: [], heat, dark, bright, slope: slopeAt(heat), sent, passed: 1 };
@@ -2822,7 +2826,7 @@ function icedClimate(given: Volatiles, iced: number): Climate {
     air: aired ? air : 0,
     gases: aired ? partials.map((part) => part / air) : [],
     heat,
-    dark: heldHeat(flow),
+    dark: heldHeat(Math.max(0, flow)),
     bright: iced,
     slope: 4 * RADIATION * Real.pow(heat, 3),
     passed: passedOf((lit + flow) / RADIATION, heat),
@@ -2988,7 +2992,7 @@ function reckonedClimate(given: Volatiles): Climate {
     const steepness = () => {
       const { lit, inner, aloft, partials: held } = roundAt(settledHeat);
       const bare = Real.pow(lit + inner, 0.25);
-      const near = Math.max(bare * (1 - LIGHT_STEP), Real.pow(inner, 0.25));
+      const near = Math.max(bare * (1 - LIGHT_STEP), Real.pow(Math.max(0, inner), 0.25));
       const far = bare * (1 + LIGHT_STEP);
       const groundAt = (heat: number) =>
         warmedFrom(skied(groundOver(Real.pow(heat, 4) - inner, inner, aloft, held, settledHeat)));

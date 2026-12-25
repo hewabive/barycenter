@@ -74,6 +74,7 @@ import {
   reducingVentedOf,
   riseOf,
   strewnOver,
+  UNDER_ICE,
   type Warmth,
   warmthOf,
 } from "./heat.ts";
@@ -371,6 +372,7 @@ const NO_METHANE = { freed: 0, taking: 0 };
 const HELIUM_SHARE = 0.14;
 const RESIDUE = 1e-12;
 const LAGGING = 0.01;
+const uncrowned = ({ crown: _, ...beneath }: Beneath): Beneath => beneath;
 const THAWING = 0.25;
 const LAID_HOLDS = 1e-3;
 const LAYINGS_MOST = 4;
@@ -2462,15 +2464,23 @@ export function shaped(
       },
     ).read;
   };
+  const quenchedBy = ({ crown }: Beneath, open: number): number => {
+    const before = books.surfaces[books.surfaces.length - 1];
+    return crown === undefined || !(open > 0) || before === undefined || before.laid === true
+      ? 0
+      : crown.leads * Math.max(0, before.heat - UNDER_ICE);
+  };
   const readOn =
     (at: At, { degassed, flows, rise, power, beneath, ground }: Drive) =>
     (radius: number, found: Weathered | null, trap: Trap) => {
       const { time, mass, open, biota } = at;
       const column = columnOf(mass, radius);
-      const flow = (power * at.part) / (4 * Math.PI * Real.pow(radius, 2));
+      const boiling = at.boil !== undefined && at.light >= at.boil;
+      const led = (power * at.part) / (4 * Math.PI * Real.pow(radius, 2));
       const lag = lagOver(at.node, radius, at.steady ? open : 0);
       const lagged = lag === undefined ? {} : { lag };
-      const under = heldOver(time, beneath ?? passing(flow));
+      const under = heldOver(time, beneath ?? passing(led));
+      const flow = boiling ? led : led + quenchedBy(under, open);
       const taken = takenOf(column, mass);
       const closing = flows === null || lot.beyond ? undefined : at.node;
       const steam = closing === undefined ? null : steamOver(closing, open);
@@ -2526,7 +2536,6 @@ export function shaped(
               asked: nights === null ? 0 : wantedOf(stock, pulling)[DIOXIDE],
             };
       };
-      const boiling = at.boil !== undefined && at.light >= at.boil;
       const volatilesUnder =
         (deck: Deck) =>
         (dioxide: number | null, leaving?: number[]): Volatiles => ({
@@ -2806,8 +2815,9 @@ export function shaped(
       walk.wet();
     }
     if (lag !== undefined && node.arose !== null && node.arose > freezing) {
-      const { lag: _, ...settling } = given;
-      const { heat } = climateOf({ ...settling, shift: zoned.shift });
+      const { lag: _, beneath, ...settling } = given;
+      const steady = beneath === undefined ? {} : { beneath: uncrowned(beneath) };
+      const { heat } = climateOf({ ...settling, ...steady, shift: zoned.shift });
       if (Math.abs(heat - zoned.climate.heat) > LAGGING * heat) {
         walk.warming();
       }

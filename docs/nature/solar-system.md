@@ -57,7 +57,7 @@ Tests: `packages/nature/test/solar.test.ts`, `runs.test.ts`, `card.test.ts`, `sc
 
 ## Known wrong
 
-- The caught moons of Jupiter end too far out. Io, Europa and Ganymede stand 5.9, 6.7 and 7.6 percent beyond their measured distances in R0 to R6, which start them near those, and 5.3, 5.2 and 5.1 in R7, whose first orbits bring each there alone (computed here): caught, the inner ones push the outer.
+- The caught moons of Jupiter end too far out. Io, Europa and Ganymede stand 6.8, 6.7 and 6.6 percent beyond their measured distances in R0 to R6, which start them near those, and 5.2 to 5.6 in R7, whose first orbits bring each there alone (computed here): caught, the inner ones push the outer.
 
 ## In the generator
 

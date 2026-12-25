@@ -559,6 +559,42 @@ test("steam over a body whose heat comes from inside but for a trace has a slope
   }
 });
 
+test("a climate whose rock takes heat in has a slope and no brighter a night than over rock that gives none, under steam, over ice and with no air", () => {
+  const lit = {
+    glow: SUN_GLOW,
+    distance: ASTRONOMICAL_UNIT,
+    pull: EARTH_PULL,
+    hue: SUN,
+    pool: 1,
+    frozen: false,
+  };
+  const crown = { heat: 500, leads: 2e-3 };
+  const kinds = {
+    steam: {
+      ...lit,
+      glow: 1.5 * SUN_GLOW,
+      stock: stocked({ water: 2500 * BAR }),
+      boil: 0,
+      beneath: { rock: 1900, own: 0, still: 0, stir: 0, lid: 0, crown },
+    },
+    ice: { ...lit, stock: stocked({ nitrogen: BAR }), iced: 0.6, cold: 250 },
+    bare: { ...lit, stock: stocked({}) },
+  };
+  for (const [kind, given] of Object.entries(kinds)) {
+    const still = climateOf({ ...given, flow: 0 });
+    for (const flow of [-0.01, -0.1, -1]) {
+      const { heat, slope, dark } = climateOf({ ...given, flow });
+      const told = `${kind}, ${flow} W/m²: ${heat} K, ${slope}, ${dark} K at night`;
+      assert.ok(slope !== undefined && slope > 0 && Number.isFinite(slope), told);
+      assert.ok(
+        heat > 0 && heat <= still.heat * (1 + 1e-9),
+        `${told}, ${still.heat} K over still rock`,
+      );
+      assert.ok(dark > 0 && dark <= still.dark + 1e-3, `${told}, ${still.dark} K over still rock`);
+    }
+  }
+});
+
 test("the heat of a body warms the ground under its steam, but not past its own rock", () => {
   const passing = (own: number): Beneath => ({ rock: 1e4, own, still: 0, stir: 0, lid: 0 });
   const warmed: [light: number, hue: number, bars: number, flow: number, ground: number][] = [
@@ -656,6 +692,21 @@ test("the ground lies where what passes its rock is what its steam lets through"
     const ground = deepGround(1300, lidded, bars * BAR, EARTH_PULL);
     const steady = deepGround(1300, carried, bars * BAR, EARTH_PULL);
     assert.ok(Math.abs(ground / steady - 1) < 1e-5, `${bars} bar, ${ground} and ${steady}`);
+  }
+});
+
+test("the ground under steam on a still lid lies where what the top of the lid gives at that ground is what the steam lets through", () => {
+  const crown = { heat: 1750, leads: 2e-3 };
+  const lidded: Beneath = { rock: 1900, own: 0.05, still: 0, stir: 0, lid: 0, crown };
+  for (const bars of [30, 100, 300, 700]) {
+    const ground = deepGround(1300, lidded, bars * BAR, EARTH_PULL);
+    const given = 0.05 + crown.leads * (crown.heat - ground);
+    const carried: Beneath = { rock: 1e6, own: given, still: 0, stir: 0, lid: 0 };
+    const steady = deepGround(1300, carried, bars * BAR, EARTH_PULL);
+    assert.ok(
+      given > 0 && Math.abs(ground / steady - 1) < 1e-5,
+      `${bars} bar, ${ground} and ${steady}`,
+    );
   }
 });
 
@@ -760,6 +811,32 @@ test("a ground too cold for the table of water under steam stays as warm as it i
 
 const ALL_STEAM = 0.99;
 const THIN_REST = 0.01;
+const ROCK_LEADS = 4.2;
+const ROCK_HOLDS = 1265 * 3300;
+
+const jumpsOf = (steps: Surface[]) =>
+  steps.slice(1).map(({ heat }, at) => ({
+    from: steps[at].since,
+    by: heat - steps[at].heat,
+  }));
+
+const rockTakes = (steps: Surface[]): number => {
+  const until = steps[steps.length - 1].since;
+  return jumpsOf(steps).reduce(
+    (sum, { from, by }) =>
+      sum + 2 * by * Math.sqrt((ROCK_LEADS * ROCK_HOLDS * (until - from)) / Math.PI),
+    0,
+  );
+};
+
+const rockGivesBack = (steps: Surface[]): number => {
+  const until = steps[steps.length - 1].since;
+  return jumpsOf(steps).reduce(
+    (sum, { from, by }) =>
+      sum - by * Math.sqrt((ROCK_LEADS * ROCK_HOLDS) / (Math.PI * (until - from))),
+    0,
+  );
+};
 
 const THIN_BOILED = [
   {
@@ -784,7 +861,7 @@ const THIN_BOILED = [
   },
 ];
 
-test("a given icy world whose giant star boils all its water to thin steam keeps it aloft from the first step that has it so until that star dims, and has its ground at each within 1 percent of its heat at rest under its own air and light, each time it boils", async (t) => {
+test("a given icy world whose giant star boils all its water to thin steam keeps it aloft from the first step that has it so until that star dims, and has its ground at each within 1 percent of its heat at rest under its own air and light over a half space of rock that held its grounds before, each time it boils", async (t) => {
   for (const { told, world, boilings } of THIN_BOILED) {
     for (const detail of [1, 4]) {
       await t.test(`${told}, at detail ${detail}`, () => {
@@ -807,11 +884,13 @@ test("a given icy world whose giant star boils all its water to thin steam keeps
           const frozen = past.findLastIndex(({ ice }, at) => at < first && ice > 0);
           assert.ok(frozen > 0 && past.slice(frozen, first).every(({ sea }) => !sea));
           assert.ok(past[ended].heat < 200, `${past[ended].heat} K`);
-          for (const step of past.slice(first, ended)) {
+          for (const [at, step] of past.slice(first, ended).entries()) {
             const { since, heat, air, gases, light, hue } = step;
             assert.ok(gases !== undefined && light !== undefined && hue !== undefined);
             const aloft = (steamOf(step) * 4 * Math.PI * radius ** 2) / pull / step.water;
+            const given = Math.max(0, rockGivesBack(past.slice(first - 1, first + at + 1)));
             const rest = climateOf({
+              beneath: { ...DEAD, rock: 1e4, own: given },
               glow: 4 * Math.PI * light,
               distance: 1,
               pull,
@@ -985,7 +1064,7 @@ const DEEP_BOILED = [
   { carbon: 1e-2, told: "with much carbon a hot sea opens first", opens: true },
 ];
 
-test("a given icy world its giant star boils keeps its deep water cold, whether its ice goes straight to steam or a sea opens first", async (t) => {
+test("a given icy world its giant star boils keeps its deep water cold, whether its ice goes straight to steam or a sea opens first, by the heat its rock gives in a step, some of which is told a step late (issue #667)", async (t) => {
   for (const { carbon, told, opens } of DEEP_BOILED) {
     for (const detail of [1, 4]) {
       await t.test(`${told}, at detail ${detail}`, () => {
@@ -1030,7 +1109,8 @@ test("a given icy world its giant star boils keeps its deep water cold, whether 
           const gained =
             ((waterHeld(steam, least) - waterHeld(steam, most)) / steam) * (now.water / face);
           const down = Math.max(0, -letThrough(lit, from, steam, pull));
-          const given = ((now.flow ?? 0) + down) * (now.since - before.since);
+          const late = at + 1 < ended ? (past[at + 1].flow ?? 0) : 0;
+          const given = (Math.max(now.flow ?? 0, late) + down) * (now.since - before.since);
           const read = `at ${now.since / GIGAYEAR}: ${now.heat} K from ${from} K under ${lit} K`;
           assert.ok(now.heat < lit, read);
           assert.ok(
@@ -1111,18 +1191,30 @@ test("no world that ran away after it froze has its last sea past the critical p
   assert.equal(hot.length, 0, `${hot.length} of ${RAN_LATE.length}: ${told.join("; ")}`);
 });
 
-test("the water of a world that ran away after it froze begins at the foot of the column over its last sea and warms by what its rock gives, under a hot sea at once and as a whole", async (t) => {
+test("the water of a world that ran away after it froze begins at the foot of the column over its last sea and gains what the rock gave that sea, less what a half space of rock takes as its ground warms, under a hot sea at once and as a whole, but that its light holds it at rest", async (t) => {
   for (const { label, physics, sea, steps } of ranLate()) {
     await t.test(label, () => {
       assert.ok(steps.length > 4, `${steps.length} steps`);
       const [first] = steps;
+      const last = steps[steps.length - 1];
+      const hot = steamOf(sea) > BAR;
+      const gave = (sea.flow ?? 0) * (first.since - sea.since);
       const foot = footOf(steamOf(first), sea.heat, steamOf(sea));
-      const begun = columnOf(physics, [sea, first]);
-      const most = steamOf(sea) > BAR ? 1 + COLUMN_TAKES : 1;
-      assert.ok(first.heat >= foot - 0.01, `${first.heat} K under ${foot}`);
-      assert.ok(begun.gained < most * begun.given, `${begun.gained} of ${begun.given} at first`);
-      const { gained, given } = columnOf(physics, steps);
-      assert.ok(gained > 0.85 * given && gained < 1.15 * given, `${gained} of ${given}`);
+      const begun = columnOf(physics, [sea, first]).gained;
+      const taken = rockTakes([sea, first]);
+      const least = hot ? gave - (1 + COLUMN_TAKES) * taken : 0;
+      assert.ok(hot || first.heat >= foot - 0.01, `${first.heat} K under ${foot}`);
+      assert.ok(begun < (hot ? 1 + COLUMN_TAKES : 1) * gave, `${begun} of ${gave} at first`);
+      assert.ok(begun > least, `${begun} of ${least} at first`);
+      const since = hot ? sea : first;
+      const { gained } = columnOf(physics, hot ? [sea, ...steps] : steps);
+      const given =
+        (sea.flow ?? 0) * (last.since - since.since) -
+        (rockTakes([sea, ...steps]) - (hot ? 0 : taken));
+      const share = gained / given;
+      const rests = last.heat === steps[steps.length - 2].heat;
+      const near = Math.abs(share - 1) < COLUMN_TAKES;
+      assert.ok(near || (rests && gained > given), `${gained} of ${given}`);
     });
   }
 });

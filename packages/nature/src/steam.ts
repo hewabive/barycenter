@@ -248,7 +248,13 @@ export interface Beneath {
   still: number;
   stir: number;
   lid: number;
+  crown?: Crown;
   least?: Floor;
+}
+
+export interface Crown {
+  heat: number;
+  leads: number;
 }
 
 export interface Lag {
@@ -326,7 +332,11 @@ export function letThrough(lit: number, ground: number, steam: number, pull: num
   return Math.max(still, letOut(lit, above, DEEPEST));
 }
 
-export function passedAt({ own, still, stir, lid }: Beneath, rock: number, ground: number): number {
+export function passedAt(beneath: Beneath, rock: number, ground: number): number {
+  const { own, still, stir, lid, crown } = beneath;
+  if (crown !== undefined) {
+    return own + crown.leads * (crown.heat - ground);
+  }
   const drop = Math.max(0, rock - ground);
   const led = still * drop;
   return own + Math.max(led, Math.min(stir * Real.pow(drop, 4 / 3), lid));
@@ -353,15 +363,19 @@ function heldGround(
 ): number {
   const rock = rockHeatAt(beneath.rock, air);
   const least = heatedGround(lit, beneath.own, steam, pull);
-  if (lit >= rock || least >= rock) {
+  const cooled = least > (beneath.crown?.heat ?? rock);
+  if (lit >= rock || (least >= rock && !cooled)) {
     return Math.max(lit, rock);
   }
   const overAt = (ground: number) =>
     heatedGround(lit, passedAt(beneath, rock, ground), steam, pull) - ground;
-  let low = least;
-  let high = rock;
+  let low = cooled ? lit : least;
+  let high = cooled ? Math.min(least, rock) : rock;
   let over = overAt(low);
-  let under = least - rock;
+  let under = beneath.crown === undefined ? least - rock : overAt(high);
+  if (under >= 0) {
+    return high;
+  }
   let side = 0;
   for (let turn = 0; turn < TURNS && high - low > CLOSE * high; turn++) {
     const middle = (low * under - high * over) / (under - over);
@@ -484,8 +498,8 @@ export function warmedGround(
   }
   const rock = rockHeatAt(beneath.rock, load.press);
   const through = (at: number) => Math.max(letThrough(lit, at, steam, pull), -spare);
-  const over = (at: number) => -through(at);
   const under = (at: number) => passedAt(beneath, rock, at) - through(at);
+  const over = beneath.crown === undefined ? (at: number) => -through(at) : under;
   const held = (at: number) => (waterHeld(steam, at) / steam) * mass;
   const first = ground < rock || (ground === rock && end < rock) ? under : over;
   const goal = spare < 0 && first(ground) < 0 ? Math.min(end, condensedFoot(steam)) : end;

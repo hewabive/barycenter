@@ -1,55 +1,103 @@
 {
   "parted": {
     "measured": {
+      "LTT 1445 A b 0.003": {
+        "gaps": {
+          "heat": 0.04
+        },
+        "cause": "#61: its rock melts on for longer in long steps, so at detail 1 a trace of new gas is left at 4 billion years, under a hundredth of a bar, which warms its ground, and at detail 2 its melt has all but ended"
+      },
       "LTT 1445 A b 0.005": {
         "gaps": {
-          "nitrogen": 1.34
+          "heat": 0.058,
+          "air": 1.44,
+          "dioxide": 1.45,
+          "methane": 1.78
         },
         "cause": "#61: its air of today is the carbon its mantle holds when its first air ends, and that hangs on the steps of its growth and melt"
       },
       "LTT 1445 A b 0.01": {
         "gaps": {
-          "heat": 0.038,
-          "air": 1.26,
-          "nitrogen": 1.75,
-          "dioxide": 1.26
+          "heat": 0.064
         },
-        "cause": "#61: its air of today is the carbon dioxide its mantle gives once its hard light falls under the start of the flow, and that hangs on the steps of its growth and melt"
+        "cause": "#61: its rock melts on for longer in long steps, so at detail 1 a trace of new gas is left at 4 billion years, under a hundredth of a bar, which warms its ground, and at detail 2 its melt has all but ended"
       },
       "LTT 1445 A b 0.02": {
         "gaps": {
-          "heat": 0.074,
-          "air": 1.42,
-          "dioxide": 1.35,
-          "methane": 3.82
+          "heat": 0.1,
+          "air": 1.69,
+          "dioxide": 1.72,
+          "methane": 4.61
         },
         "cause": "#61: its air of today is the carbon dioxide its mantle gives once its hard light falls under the start of the flow, and that hangs on the steps of its growth and melt"
-      }
-    },
-    "solar": {
-      "cold world of Mars's mass, 0.3 oceans": {
+      },
+      "LTT 1445Ab fast 0.005": {
         "gaps": {
-          "heat": 0.026,
-          "air": 1.23,
-          "dioxide": 1.23,
-          "steam": 1.74,
-          "methane": 1.5
+          "kind": "desert world to barren world",
+          "heat": 0.064,
+          "air": 869,
+          "nitrogen": 869
         },
-        "cause": "#608: near 4.05 billion years its caps melt into a sea that freezes over again, and from then on it gathers carbon dioxide; detail 1 takes 234 million years of that in one step, holds 3.9 bar at its end where detail 2 holds 2.5, and ends 6 K warmer under 23 percent more air"
+        "cause": "#61: its rock melts on for longer in long steps, so at detail 1 a trace of new gas is left at 4 billion years, under a hundredth of a bar, which warms its ground, and at detail 2 its melt has all but ended"
+      },
+      "LTT 1445Ab fast 0.01": {
+        "gaps": {
+          "kind": "desert world to barren world",
+          "heat": 0.05,
+          "air": 622,
+          "nitrogen": 622
+        },
+        "cause": "#61: its rock melts on for longer in long steps, so at detail 1 a trace of new gas is left at 4 billion years, under a hundredth of a bar, which warms its ground, and at detail 2 its melt has all but ended"
+      },
+      "LTT 1445Ab fast 0.02": {
+        "gaps": {
+          "heat": 0.1,
+          "air": 1.69,
+          "dioxide": 1.71,
+          "methane": 2.99
+        },
+        "cause": "#61: its air of today is the carbon dioxide its mantle gives once its hard light falls under the start of the flow, and that hangs on the steps of its growth and melt"
+      },
+      "TRAPPIST-1 f 0.005": {
+        "gaps": {
+          "nitrogen": 1.27,
+          "methane": 2.08
+        },
+        "cause": "#590: the step in which its ground freezes gives its melt all the oxygen freed in it, and its nitrogen and methane of today hang on what oxygen is left"
+      },
+      "LHS 1140 c 0.02": {
+        "gaps": {
+          "kind": "barren world to desert world",
+          "heat": 1.4,
+          "air": 551000,
+          "nitrogen": 987,
+          "dioxide": 550000,
+          "methane": 24.3
+        },
+        "cause": "#544: its rock still melts when the hard light of its star fades, as rock under a still lid melts too much; at detail 2 and finer the gas it then gives stays, and at 1 light takes it"
       }
     },
-    "venus": {},
+    "solar": {},
+    "venus": {
+      "free 12.2 oceans": {
+        "gaps": {
+          "kind": "carbon dioxide world to oxygen world",
+          "oxygen": 1.32
+        },
+        "cause": "#590: the step in which its ground freezes, from 196 to 237 million years at detail 1, gives its melt all the oxygen freed in it"
+      }
+    },
     "twins": {
       "Vivem": {
         "gaps": {
-          "dioxide": 11600,
+          "dioxide": 6340,
           "steam": 1.23
         },
         "cause": "#45: its last magma ocean has not frozen by its age at detail 1 and has at 2 and finer, and as it freezes it gives off its carbon dioxide and its rock keeps a fifth of the water"
       },
       "Suis": {
         "gaps": {
-          "nitrogen": 1.44
+          "nitrogen": 1.45
         },
         "cause": "#608: just after it freezes over its carbon dioxide lies caged and under a bar of air is left, for some 8 million years, and light takes its nitrogen then, by how much gas is left in the last long step of that time"
       }

@@ -810,8 +810,12 @@ test("a swinging orbit is swept over its cycle as it goes, and over as many as a
 const SWUNG = { done: 3e7 * YEAR, airborne: false, dawn: 3e7 * YEAR, steam: 2e6 * YEAR };
 
 const FROZEN_BY = 3.3e7 * YEAR;
+const FROZEN_ORBIT = 1.45 * ASTRONOMICAL_UNIT;
+const SWUNG_LESS = 0.75;
+const SWUNG_FAR = 0.855;
 
-const swinging = (orbit: number, most: number) => {
+const swinging = (most: number) => {
+  const orbit = FROZEN_ORBIT;
   const sun = kindled(SUN_MASS, AGE, createRandom(7));
   const shine = shining(SUN_MASS);
   const mean = 0.5 * most;
@@ -856,8 +860,7 @@ const swinging = (orbit: number, most: number) => {
 };
 
 test("a stretch that swings far enough thaws a frozen world, as Spiegel and others find", () => {
-  const orbit = 1.35 * ASTRONOMICAL_UNIT;
-  const [calm, some, far] = [0, 0.65, 0.8].map((most) => swinging(orbit, most));
+  const [calm, some, far] = [0, SWUNG_LESS, SWUNG_FAR].map(swinging);
   const frozen = (calm.vent?.past ?? []).find(
     ({ wet, since }) => wet === 0 && since > frozenAt(SWUNG),
   )?.since;
@@ -873,7 +876,7 @@ test("a stretch that swings far enough thaws a frozen world, as Spiegel and othe
 });
 
 test("a stretch that swings far enough warms the warmest band of a frozen world by more than 40 K", () => {
-  const [calm, far] = [0, 0.8].map((most) => swinging(1.35 * ASTRONOMICAL_UNIT, most));
+  const [calm, far] = [0, SWUNG_FAR].map(swinging);
   const dioxide = ({ air, gases }: typeof calm) => air * (gases[DIOXIDE] ?? 0);
   assert.ok(Math.abs(far.air - calm.air) < 1e-3 * calm.air, `air ${calm.air} ${far.air}`);
   assert.ok(
