@@ -3,6 +3,7 @@ import { iceAlbedo } from "../src/bands.ts";
 import { warmthOf } from "../src/heat.ts";
 import {
   type Body,
+  describedOf,
   hillOf,
   type Plan,
   type Sketch,
@@ -116,6 +117,7 @@ const OWN_LIGHT = 0.9;
 const MELTED = 0.5;
 export const FALL_EVE = 1e-3;
 const THIN_CRATERS = 0.4;
+const COMPANION_LEANS = 0.1;
 const BARE_HEAT = 600;
 const BARE_MASS = 1e23;
 const MANTLE_HOT = 2000;
@@ -315,6 +317,17 @@ function sunOf(body: Body, { bodies }: Sketch): Body | undefined {
     sun = sun.parent === null ? undefined : bodies[sun.parent];
   }
   return sun;
+}
+
+function planetsRoundEachAndBoth(system: Sketch): boolean {
+  const { star, zones = [] } = describedOf(system) ?? {};
+  const [companion, ...others] = star?.kin ?? [];
+  return (
+    (companion?.slant ?? 0) > COMPANION_LEANS &&
+    others.length === 0 &&
+    zones.length === 3 &&
+    zones.every(({ planets }) => planets.length > 0)
+  );
 }
 
 function companionLit(body: Body, system: Sketch): boolean {
@@ -1143,6 +1156,12 @@ export const PICKS = {
     most: 300,
     count: 2,
     where: (body) => solid(body) && (body.physics.vent?.carbon ?? 0) > 0,
+  },
+  planetsRoundEachAndBoth: {
+    plan: WILD_OWN,
+    most: 300,
+    count: 1,
+    where: (body, system) => root(body) && planetsRoundEachAndBoth(system),
   },
 } satisfies Record<string, Pick>;
 

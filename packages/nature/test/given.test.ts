@@ -3,7 +3,14 @@ import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import type { GivenMoon } from "../src/drafts.ts";
 import { gasWith } from "../src/growth.ts";
-import { describedOf, type GivenSystem, LAID_FROM, sketchSystem, wrapped } from "../src/index.ts";
+import {
+  describedOf,
+  type GivenSystem,
+  LAID_FROM,
+  type Sketch,
+  sketchSystem,
+  wrapped,
+} from "../src/index.ts";
 import { woundOf } from "../src/life.ts";
 import { sharesOf } from "../src/lots.ts";
 import {
@@ -20,6 +27,7 @@ import { MEGAYEAR } from "../src/runs.ts";
 import { orbitThen, spinFor, tracedSystem } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
 import type { Planted } from "../src/types.ts";
+import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const AGE = 4.5 * GIGAYEAR;
@@ -28,8 +36,6 @@ const close = (one: number, other: number) => Math.abs(one / other - 1) < 1e-3;
 
 const writtenDown = (system: Parameters<typeof describedOf>[0]): GivenSystem =>
   JSON.parse(JSON.stringify(describedOf(system)));
-
-const LEANS = 0.1;
 
 const planetsOf = ({ zones }: GivenSystem) => zones.map(({ planets }) => planets.length);
 
@@ -40,31 +46,25 @@ const MADE: [seed: number, what: string, is: (given: GivenSystem) => boolean][] 
     "a brown dwarf with planets",
     (given) => given.star.mass < STAR_LEAST && planetsOf(given)[0] > 0,
   ],
-  [
-    17,
-    "a companion on a leaning orbit, with planets round each star and round both",
-    (given) => {
-      const [{ slant = 0 }, ...others] = given.star.kin ?? [{}];
-      const planets = planetsOf(given);
-      return (
-        slant > LEANS &&
-        others.length === 0 &&
-        planets.length === 3 &&
-        planets.every((held) => held > 0)
-      );
-    },
-  ],
 ];
+
+const givenBack = (seed: number, made: Sketch) => {
+  const { age } = made.bodies[0].physics;
+  const given = sketchSystem(seed, { star: null, age, layout: writtenDown(made) });
+  assert.deepEqual(given.bodies, made.bodies);
+};
 
 test("a made system written down as data and given back is the same to the last digit", async (t) => {
   for (const [seed, what, is] of MADE) {
     await t.test(`${seed}, ${what}`, () => {
       const made = sketched(seed, { star: null });
-      const { age } = made.bodies[0].physics;
-      const layout = writtenDown(made);
-      assert.ok(is(layout), `seed ${seed} is no longer ${what}`);
-      const given = sketchSystem(seed, { star: null, age, layout });
-      assert.deepEqual(given.bodies, made.bodies);
+      assert.ok(is(writtenDown(made)), `seed ${seed} is no longer ${what}`);
+      givenBack(seed, made);
+    });
+  }
+  for (const { seed, system, label } of examplesOf("planetsRoundEachAndBoth")) {
+    await t.test(`${label}, a leaning companion and planets round each star and round both`, () => {
+      givenBack(seed, system);
     });
   }
 });
