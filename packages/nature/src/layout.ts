@@ -93,7 +93,7 @@ const SCATTERED_STIRRED = 0.6;
 const ROOM_SHARE = 0.8;
 const TIED_REACH = 0.5 * ASTRONOMICAL_UNIT;
 const TIED_HEAVY = [10 * EARTH_MASS, 0.3];
-const TIED_LAID = 0.1;
+export const TIED_LAID = 0.1;
 const BELT_REACH = 1.3;
 const ZONE_LEAST = 10;
 const COMPANION_SHARE = 0.06;
@@ -180,6 +180,7 @@ export interface Placed {
   lot: Lot;
   done: number;
   levels?: Level[];
+  history?: History;
   begun?: number;
   seed: number;
   born?: number;
@@ -738,6 +739,7 @@ export interface Body {
   gas?: number | Fitted;
   made?: Made;
   levels?: Level[];
+  history?: History;
   dwarf: boolean;
 }
 
@@ -865,7 +867,7 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
 }
 
 export function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed {
-  const { kind, orbit, mass, stretch, seed, born, gas, made, levels, dwarf, own } = body;
+  const { kind, orbit, mass, stretch, seed, born, gas, made, levels, history, dwarf, own } = body;
   const { tied, laid, site, lot, ...growth } = boundOf(body, zone.centre.mass, prime, (tied) => {
     const laid = tied ? TIED_LAID * stretch : stretch;
     const site = siteOf(zone, orbit, laid, tied, detail, dwarf);
@@ -888,6 +890,7 @@ export function placedOf(zone: Zone, body: Body, prime: number, detail: number):
     pitch: 0,
     lot,
     ...growth,
+    ...(history === undefined ? {} : { history }),
     seed,
     born,
     ...(own === undefined ? {} : { own }),
@@ -951,7 +954,7 @@ function* moduleOf(
   const raised = run?.bodies ?? [];
   const moduled = zonedOf(world, dice.zone, ZONE_DRAWS.module);
   const bodies: Body[] = raised
-    .map(({ planet, born, water, levels }) => ({
+    .map(({ planet, born, water, levels, history }) => ({
       kind: "module" as const,
       orbit: planet.orbit,
       mass: massOf(planet),
@@ -960,6 +963,7 @@ function* moduleOf(
       seed: mixedOf(moduled, planet.id),
       born,
       levels,
+      history,
       made: {
         gas: planet.gas / massOf(planet),
         shed: planet.gas < planet.solids,

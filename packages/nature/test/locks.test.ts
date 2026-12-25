@@ -76,7 +76,7 @@ test("a planet turns freely until the time that holds it to its star", () => {
     for (const body of planetsOf(system.bodies)) {
       const record = recordFor(system, body.name);
       const past = body.physics.vent?.past ?? [];
-      const held = record?.legs.find(({ what }) => what === "held")?.from ?? 0;
+      const held = record?.legs.findLast(({ what }) => what === "held")?.from ?? 0;
       if (record === null || past.length === 0 || held < 1e7 * YEAR || held > body.physics.age) {
         continue;
       }
@@ -84,7 +84,7 @@ test("a planet turns freely until the time that holds it to its star", () => {
       for (const { since, facing } of past) {
         const then: number = since * (1 + 1e-4);
         const faced: boolean = legAt(record, then).lock?.(then) === 1;
-        assert.equal(facing, since > held * (1 + 1e-4) && faced, `${label} ${since} ${held}`);
+        assert.equal(facing, since > held * (1 + 1e-9) && faced, `${label} ${since} ${held}`);
       }
       const last = past.find(({ since }) => close(since, held, 1e-4));
       assert.ok(last !== undefined && !last.facing, label);

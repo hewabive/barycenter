@@ -203,7 +203,7 @@ export function sinkerOf(
   body: Pulled,
   orbit: number,
   stretch: number,
-  since = track.dawn,
+  since = 0,
   own: Rounding | null = null,
 ): Sinker {
   const born = track.born;
@@ -220,8 +220,10 @@ export function sinkerOf(
     );
     return ((point.orbit * born) / mass) * (1 - point.stretch) <= least;
   };
-  const opened =
-    own === null ? Math.max(track.dawn, since) : Math.min(track.dawn, Math.max(0, own.from));
+  const opened = Math.max(
+    since,
+    own === null ? track.dawn : Math.min(track.dawn, Math.max(0, own.from)),
+  );
   const swing = (at: number, oval: number) =>
     body.mass * Math.sqrt(GRAVITY * born * at * (1 - Real.pow(oval, 2)));
   const whole = swing(orbit, stretch);

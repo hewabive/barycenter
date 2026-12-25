@@ -8,7 +8,6 @@ import type { Pairing } from "./pairs.ts";
 import { densityOf, GRAVITY, LIGHT_SPEED, YEAR, yearOf } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
-import { legAt } from "./record.ts";
 import { firstOf, HOLD_HALVINGS, sweepTo } from "./spans.ts";
 import { mixed, poleAt, spunAbout, sweptOf, swung } from "./swings.ts";
 import { tornAt } from "./tides.ts";
@@ -46,6 +45,13 @@ interface Cycled {
   index: Map<Draft, number>;
   kept: (draft: Draft) => boolean;
   partedAt: (draft: Draft) => number;
+}
+
+interface Seated {
+  seat: number;
+  near: number;
+  far: number;
+  orbit: number;
 }
 
 interface Meeting {
@@ -124,7 +130,7 @@ export function cyclersOf({
     ) {
       return null;
     }
-    const drift = path.at(time);
+    const drift = path.after(time);
     return drift.fell === null ? drift : null;
   };
   const cyclerOf = (star: Star, post: Post) => {
@@ -176,15 +182,22 @@ export function cyclersOf({
       const relativityOf = (orbit: number) =>
         (3 * unitOf(orbit) * Real.pow(GRAVITY * mass, 1.5)) /
         (Real.pow(LIGHT_SPEED, 2) * Real.pow(orbit, 2.5));
-      const rigid = (orbit: number, inside: Row) =>
+      const rigid = (orbit: number, inside: Pick<Row, "orbit" | "mass">) =>
         pull.reach / orbit >=
         RIGID_GAP *
           Real.cbrt(pull.mass / inside.mass) *
           Real.pow((inside.orbit * widened) / orbit, -2 / 3);
-      const standing = row.filter(
-        ({ draft: { path, lost, left } }) =>
-          Math.min(lost?.at ?? open, left ?? open) > time && path?.at(time).fell == null,
-      );
+      const standing = row
+        .filter(
+          ({ draft: { path, lost, left } }) =>
+            Math.min(lost?.at ?? open, left ?? open) > time && path?.at(time).fell == null,
+        )
+        .map(({ draft, orbit, mass }) => ({
+          draft,
+          mass,
+          orbit: draft.path?.laidAfter(time).orbit ?? orbit,
+        }))
+        .sort((left, right) => right.orbit - left.orbit);
       let bound = !(mass > 0 && pull.mass > 0);
       for (const [place, { draft, orbit }] of standing.entries()) {
         const reach = orbit * widened;
@@ -196,17 +209,19 @@ export function cyclersOf({
         const known = spells.get(draft) ?? [];
         const last = known.at(-1);
         const unit = still ? 1 : unitOf(reach);
+        const { path } = draft;
+        const leapt = path?.leaps.some((leap) => leap <= time && leap > (last?.from ?? time));
         const same =
           last !== undefined &&
+          !leapt &&
           still === (last.relativity === null) &&
           Math.abs(unit / last.unit - 1) < CLOSE_TURN;
         if (same || (still && last === undefined)) {
           continue;
         }
-        const record = draft.setting?.record;
         const start =
-          last === undefined
-            ? startOf(draft, record === undefined ? 0 : legAt(record, time).stretch(time))
+          last === undefined || leapt
+            ? startOf(draft, path?.after(time).stretch ?? 0)
             : swayedAt(axis, last, time);
         const span = still ? 0 : (NODE_REACH * Math.max(age, prime) - time) / unit;
         const swept = sweptOf(start, axis, relativity ?? 0, span);
@@ -230,14 +245,25 @@ export function cyclersOf({
       if (spell === undefined || path === undefined || planet.lost !== undefined) {
         return null;
       }
-      const nearest = (step: number, time: number) => {
-        for (let seat = place + step; seat >= 0 && seat < row.length; seat += step) {
-          const drift = thereAt(row[seat].draft, time);
-          if (drift !== null) {
-            return { seat, near: 1 - drift.stretch, far: 1 + drift.stretch, orbit: drift.orbit };
-          }
-        }
-        return null;
+      const besideAt = (time: number, own: number) => {
+        const seats = row.flatMap(({ draft }, seat) => {
+          const drift = seat === place ? null : thereAt(draft, time);
+          return drift === null
+            ? []
+            : [{ seat, near: 1 - drift.stretch, far: 1 + drift.stretch, orbit: drift.orbit }];
+        });
+        const inside = seats.filter(({ orbit }) => orbit < own);
+        const outside = seats.filter(({ orbit }) => orbit >= own);
+        return {
+          inside: inside.reduce<Seated | null>(
+            (most, seat) => (most === null || seat.orbit > most.orbit ? seat : most),
+            null,
+          ),
+          outside: outside.reduce<Seated | null>(
+            (least, seat) => (least === null || seat.orbit < least.orbit ? seat : least),
+            null,
+          ),
+        };
       };
       const torn = tornBy.get(planet) ?? host.radius;
       const limitAt = (time: number) => {
@@ -245,8 +271,7 @@ export function cyclersOf({
         if (own === null) {
           return null;
         }
-        const inside = nearest(1, time);
-        const outside = nearest(-1, time);
+        const { inside, outside } = besideAt(time, own.orbit);
         const within = inside === null ? 1 : 1 - (inside.orbit * inside.far) / own.orbit;
         const beyond = outside === null ? 1 : (outside.orbit * outside.near) / own.orbit - 1;
         const fall = 1 - torn / own.orbit;
@@ -296,7 +321,10 @@ export function cyclersOf({
         const falls = row
           .map(({ draft }) => draft.path?.at(until).fell ?? until)
           .filter((fall) => fall > from && fall < until);
-        const next = Math.min(until, ...falls);
+        const leaps = row
+          .flatMap(({ draft }) => draft.path?.leaps ?? [])
+          .filter((leap) => leap > from);
+        const next = Math.min(until, ...falls, ...leaps);
         const [first] = row
           .flatMap((_, place) => meetingOf(place, from, next, falls) ?? [])
           .sort((one, two) => one.lost.at - two.lost.at || two.inmost - one.inmost);

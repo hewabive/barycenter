@@ -2,8 +2,8 @@
 
 When a planet is whole, and how its gas comes to it. A body of no module and without gas is whole by the rule of [growth](growth.md).
 
-Code: `packages/nature/src/growth.ts` (`Level`, `levelsBy`, `struckBy`, `shareAt`, `timeOf`, `paceAt`, `joinedAt`, `gasWith`, `COOLED`), `mergers.ts` (`merged`, `madeBy`), `history.ts` (`historiesOf`), `layout.ts` (`raisedOf`, `growthOf`, `drawnDone`).
-Tests: `packages/nature/test/growth.test.ts`, `forming.test.ts`, `given.test.ts`, `past.test.ts`, `life.test.ts`, `architecture.test.ts`.
+Code: `packages/nature/src/growth.ts` (`Level`, `levelsBy`, `struckBy`, `shareAt`, `timeOf`, `paceAt`, `joinedAt`, `gasWith`, `COOLED`), `mergers.ts` (`merged`, `madeBy`), `history.ts` (`historiesOf`), `trail.ts` (`trailOf`), `layout.ts` (`raisedOf`, `growthOf`, `drawnDone`).
+Tests: `packages/nature/test/growth.test.ts`, `forming.test.ts`, `given.test.ts`, `past.test.ts`, `life.test.ts`, `trail.test.ts`, `architecture.test.ts`.
 
 ## When it is whole
 
@@ -21,6 +21,15 @@ Tests: `packages/nature/test/growth.test.ts`, `forming.test.ts`, `given.test.ts`
 - Up to the first level the mass grows with the cube of the time, and evenly without gas (chosen for play).
 - A planet under a hundredth of gas is a solid body in the rest: a drawn impact finishes it ([growth](growth.md)), not the blow of the module, and it has no disk of its own ([planet-disks](planet-disks.md)).
 
+## Where it circles
+
+- A planet comes on the orbit it has as its gas ends, and each encounter sets it on another ([encounters](encounters.md)). Its light, its warmth, its year and its moons are at each time those of the orbit of that time (`trailOf`; derived here), as is what a neighbour asks of it.
+- From the end of its gas on, as in the module, and between two encounters the tide of its star alone moves it, counted anew from the half-axis and stretch each leaves it ([star-tides](star-tides.md)). What the module drew it in by there is no part of its marks, so no tide is counted twice.
+- A planet leaves its star, as its orbit passes the edge a companion sets or a neighbour crowds it, only once its last encounter is past. Till then the module holds it, on whatever orbit it waits (derived here).
+- Its star brakes it anew after each merger, as the blow sets its day. An encounter without a merger leaves a held planet held: it keeps its day, so its turns to a year go with the length of its year, and its braking goes on from there ([spin-lock](spin-lock.md); derived here).
+- A cycle of leaning and stretching with a companion begins anew at each encounter, from the orbits it leaves ([planes](planes.md); chosen for play).
+- Its moons are drawn into the hold it has on the first orbit it circles whole. One whose far point a later encounter leaves outside that hold goes as from a planet its star draws in ([star-tides](star-tides.md)). A planet no tide of its star moves has them drawn into the least hold its encounters leave it (chosen for play).
+
 ## How its gas comes
 
 - All gas is taken while the disk lasts. An envelope takes gas as fast as it cools, and no gas is left to take once the disk is gone (Lee and Chiang 2015; Ginzburg and others 2016).
@@ -36,6 +45,9 @@ Tests: `packages/nature/test/growth.test.ts`, `forming.test.ts`, `given.test.ts`
 - A merger later than 100 million years leaves no dust along the orbit of the planet, as [growth](growth.md) has none by then.
 - A mantle melted at its top alone would lie hot over cooler rock and stir little until that evens out. Here it is mixed at once.
 - The moon and the day of a planet are those of the impact drawn for it, not of its last merger. Its moons are laid for the whole planet: till its last merger, however late, they weigh less in step with its mass, and a caught moon is not there yet.
+- The lean of the orbit of a planet is at every time the one its last encounter left.
+- A planet that merges into another, falls or is thrown out in an encounter is listed at no age, those before it included.
+- An encounter does not stir the moons a planet keeps.
 - No merger throws off water, air or rock.
 - A planet without air tells the heat of its ground from its last merger on.
 - A merger warms the envelope to that of a planet grown calmly, however hard the blow was.

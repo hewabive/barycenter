@@ -1,6 +1,7 @@
 import { decayOf, MELT_CARRIED, softenedOf, TIDE } from "./heat.ts";
 import { densityOf, GRAVITY, READ_MOST, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
+import { eventful } from "./record.ts";
 import { PULL_FIRST, PULL_NODES, workOf } from "./tides.ts";
 import type { Pull } from "./types.ts";
 
@@ -404,6 +405,7 @@ export function kneadsOf(
   lies: (time: number) => Lying | null,
   every: boolean,
   trim: (value: number) => number,
+  until = Number.POSITIVE_INFINITY,
 ): Pull[] {
   if (from > age) {
     return [];
@@ -412,12 +414,15 @@ export function kneadsOf(
   for (let step = 0, end = 0, past = false; !past && end < READ_MOST; step++) {
     past = end >= age;
     end = Math.min(READ_MOST, PULL_FIRST * Real.pow(10, step / PULL_NODES));
-    if (end > from) {
+    if (end > from && end < until) {
       times.push(end);
     }
   }
+  times.push(...eventful(until).filter((time) => time > times[times.length - 1]));
   const last = times.find((time) => time >= age) ?? READ_MOST;
-  const slips = braking.slips.map((slip) => slip.from).filter((time) => time > from);
+  const slips = braking.slips
+    .map((slip) => slip.from)
+    .filter((time) => time > from && time < until);
   const rows: (Lying & { time: number })[] = [];
   for (const time of [...times, ...slips].sort((left, right) => left - right)) {
     const lying = time > times[times.length - 1] ? null : lies(time);
@@ -436,7 +441,7 @@ export function kneadsOf(
     owed = span > 0 ? 0 : owed;
     const { orbit, around, stretch } = row;
     const lying = { orbit: trim(orbit), around: trim(around), stretch: trim(stretch) };
-    return row.time > last ? [] : [{ since, ...lying, heat: 0, rounding }];
+    return row.time > last || row.time >= until ? [] : [{ since, ...lying, heat: 0, rounding }];
   });
   const same = (left: Pull | undefined, right: Pull | undefined) =>
     left !== undefined &&
@@ -444,7 +449,11 @@ export function kneadsOf(
       (left.orbit === right.orbit &&
         left.around === right.around &&
         left.rounding === right.rounding));
+  const closing = until < Number.POSITIVE_INFINITY ? times.findLast((time) => time < until) : null;
   return every
     ? table
-    : table.filter((pull, at) => !(same(table[at - 1], pull) && same(pull, table[at + 1])));
+    : table.filter(
+        (pull, at) =>
+          pull.since === closing || !(same(table[at - 1], pull) && same(pull, table[at + 1])),
+      );
 }

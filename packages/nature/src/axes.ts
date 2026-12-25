@@ -115,8 +115,8 @@ export function axesOf({
   const bend = (zone: Zone, laid: Row[]) => {
     const ids = laid.map(({ draft }) => index.get(draft) ?? -1);
     const { leaned, giant } = leanedOf(
-      laid.map(({ draft, orbit, stretch, mass }) => ({
-        physics: { mass, orbit, stretch },
+      laid.map(({ draft, mass, last }) => ({
+        physics: { mass, ...last },
         pitch: draft.pitch,
         leaning: leans.get(draft) ?? { turn: 0, scatter: 0, close: 0 },
         ...(draft.own === undefined ? {} : { own: draft.own }),
@@ -140,7 +140,7 @@ export function axesOf({
         zone,
         post.rows[level]
           .filter(({ draft }) => draft.shared === null && draft.pitch !== null)
-          .sort((left, right) => left.orbit - right.orbit),
+          .sort((left, right) => left.last.orbit - right.last.orbit),
       );
     }
   }

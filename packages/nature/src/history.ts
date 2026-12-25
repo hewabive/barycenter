@@ -78,8 +78,11 @@ export function historiesOf({ bodies, end }: Grown, encounters: Encounter[]): Ma
   return histories;
 }
 
-export function movedBy({ from, to }: Mark, orbit: number): Seat {
-  return { ...to, orbit: to.orbit * (orbit / from.orbit) };
+const girthOf = ({ orbit, stretch }: Pick<Seat, "orbit" | "stretch">) =>
+  orbit * (1 - stretch * stretch);
+
+export function movedBy({ from, to }: Mark, stood: Pick<Seat, "orbit" | "stretch">): Seat {
+  return { ...to, orbit: to.orbit * (girthOf(stood) / girthOf(from)) };
 }
 
 export function seatAt(
@@ -93,7 +96,7 @@ export function seatAt(
     if (mark.time > time) {
       break;
     }
-    seat = movedBy(mark, carried(seat, last, mark.time).orbit);
+    seat = movedBy(mark, carried(seat, last, mark.time));
     last = mark.time;
   }
   return carried(seat, last, time);

@@ -56,7 +56,7 @@ export function madeBy(lot: Lot, course: Course, age: number, share: number): Ma
   return last === undefined ? { lot, share, course } : wholeBy(lot, course, last);
 }
 
-function siteAt(site: Coursed, time: number): Coursed {
+function siteAt(site: Coursed, from: number, time: number): Coursed {
   const { record, star } = site;
   const leg = legAt(record, time);
   const stretch = leg.stretch(time);
@@ -72,7 +72,7 @@ function siteAt(site: Coursed, time: number): Coursed {
     lent: lentAt(record, time),
     past: null,
     tied,
-    pulls: tied ? site.pulls?.filter(({ since }) => since <= time) : undefined,
+    pulls: tied ? site.pulls?.filter(({ since }) => since >= from && since <= time) : undefined,
   };
 }
 
@@ -111,7 +111,7 @@ export function merged(
     const left: Leaving[] = [];
     const physics = shaped(
       made.lot,
-      { ...siteAt(site, until), course: made.course, brought },
+      { ...siteAt(site, from, until), course: made.course, brought },
       made.share,
       0,
       null,
@@ -125,6 +125,12 @@ export function merged(
     };
   }
   const made = madeBy(lot, course, age, share);
-  const last = { ...site, course: made.course, brought };
+  const { tied, pulls } = site;
+  const last = {
+    ...site,
+    course: made.course,
+    brought,
+    pulls: tied ? pulls?.filter(({ since }) => since >= made.course.done) : undefined,
+  };
   return shaped(made.lot, last, made.share, fed, null, followed);
 }

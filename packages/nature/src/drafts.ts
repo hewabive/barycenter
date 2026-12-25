@@ -11,9 +11,9 @@ import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
 import type { Beacon, Chronicle, Shine } from "./record.ts";
 import type { Past } from "./sites.ts";
-import type { Braking } from "./spin.ts";
 import type { Swept } from "./swings.ts";
 import type { Fate, Rider, Sprung } from "./tides.ts";
+import type { Pace } from "./trail.ts";
 import type { Bend, Disk, Physics, Plane, Planted, Pull, Vector } from "./types.ts";
 import type { Course } from "./water.ts";
 
@@ -124,7 +124,10 @@ export function radiusThen(widths: Width[], time: number): number {
 
 export interface Path {
   from: number;
+  leaps: number[];
   at: (time: number) => Drift;
+  after: (time: number) => Drift;
+  laidAfter: (time: number) => Pace;
   gathered: (time: number) => number;
 }
 
@@ -151,9 +154,8 @@ export interface Bent {
 
 export interface Sinking {
   sinker: Sinker;
-  orbit: number;
-  stretch: number;
-  own?: Braking | null;
+  laidAt: (time: number) => Pace;
+  freeAt: (time: number) => Pace;
 }
 
 export interface Now {
@@ -230,6 +232,8 @@ export interface Row {
   kind: LaidBy;
   orbit: number;
   stretch: number;
+  last: { orbit: number; stretch: number };
+  settled: number;
   now: number;
   round: number;
   mass: number;
@@ -256,10 +260,7 @@ export interface Setting {
 
 export const DRIFT_LEAST = 1e-3;
 
-export function drifted(
-  drift: Pick<Drift, "orbit" | "stretch">,
-  from: Pick<Sinking, "orbit" | "stretch">,
-): boolean {
+export function drifted(drift: Pick<Drift, "orbit" | "stretch">, from: Pace): boolean {
   return (
     Math.abs(drift.orbit / from.orbit - 1) > DRIFT_LEAST ||
     Math.abs(drift.stretch - from.stretch) > DRIFT_LEAST
