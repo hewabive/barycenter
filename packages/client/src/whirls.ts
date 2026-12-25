@@ -380,6 +380,8 @@ export function createAnnulus(
     },
     glows,
   );
+  swirl.material.uniforms.bounds.value.x = dust;
+  swirl.material.uniforms.bounds.value.w = dust;
   const mesh = shownSwirl(swirl, reachOf(hole));
   const turned = { value: 0 };
   if (torn !== null) {
@@ -440,10 +442,10 @@ export function createWhirls(
     splash.position.set(1, 0, 0);
     keepEye(splash, material.uniforms.eye.value);
   }
-  const poured = (from: Passing) => {
-    const brook = brookIn(giver, taker, from, glows, solid);
   const shown = plainOf(passing);
   const solid = shown === passing;
+  const poured = (from: Passing) => {
+    const brook = brookIn(giver, taker, from, glows, solid);
     const stream = add(
       brook.geometry,
       new ShaderMaterial({

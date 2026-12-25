@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { GRAVITY, SUN_MASS, SUN_RADIUS, YEAR } from "@barycenter/nature";
 import { whirlOf } from "../src/passing.ts";
 import { flecksOf, pastOf, RING_ROOM, stirOf, swirlsOf, weaveOf } from "../src/swirls.ts";
+import { createAnnulus } from "../src/whirls.ts";
 
 const gainer = { mass: 13 * SUN_MASS, radius: 6 * SUN_RADIUS, heat: 30000 };
 const ledges = whirlOf(gainer, (2.1e-5 * SUN_MASS) / YEAR, 30 * SUN_RADIUS, 0);
@@ -74,4 +75,13 @@ test("streaks fade where they turn faster than frames follow, and stay while tim
   assert.equal(still[last + 3], 1);
   assert.ok(fast[last + 3] < 0.1 && fast[3] > fast[last + 3], `${fast[3]} ${fast[last + 3]}`);
   assert.deepEqual(still.slice(0, 3), fast.slice(0, 3));
+});
+
+test("the gas inside the dust ends where the dust begins", () => {
+  const star = { mass: SUN_MASS, radius: 2 * SUN_RADIUS, heat: 4300 };
+  const annulus = createAnnulus(star, (1e-7 * SUN_MASS) / YEAR, 3, 9);
+  const { bounds, shape } = annulus?.mesh.material.uniforms ?? assert.fail("a disk of gas");
+  assert.equal(bounds.value.x, 9);
+  assert.equal(bounds.value.w, 9);
+  assert.ok(Math.abs(shape.value.y - 9) < 1e-9);
 });

@@ -41,12 +41,14 @@ const EDGE_LEFT = 0.5;
 const SLANT_SPARE = 1.02;
 const SLANT_MERGED = 1.25;
 const HOLE = 0.5;
+const BRINK = { wide: 0.06, share: 0.7 };
 const WALK = { pace: 0.7, most: 320, clear: 1e-3 };
 const CUT = { pace: 0.5, most: 320, clear: 1e-4 };
 const RETAKEN = { deep: 0.1, lit: 0.01, swell: 0.7, fade: 0.2, least: 0.03, back: 0.25 };
 const DIMMED = 12;
 const PIXEL_SOFT = 0.4;
 const SHUT = 0.998;
+const PARTED_STEPS = 10;
 const TAPS = { most: 12, cells: 1.5 };
 
 export interface Lay {
@@ -104,6 +106,16 @@ uniform vec3 bounds;
 float faceAt(float reach) {
   float near = min(reach, span.y);
   return face.x * pow(near / span.x, face.y) * near;
+}
+
+float bent(float off) {
+  return sign(off) * log(abs(off) + sqrt(off * off + 1.0));
+}
+
+float seatAt(float place) {
+  float off = place / span.x;
+  return log((off + ${real(HOLE)}) / ${real(HOLE)})
+    + ${real(BRINK.share)} * (bent((off - 1.0) / ${real(BRINK.wide)}) + bent(${real(1 / BRINK.wide)}));
 }
 
 vec2 skinAt(float place, bool outward) {
@@ -268,7 +280,16 @@ ${WALKED}
 void main() {
   vec2 share = (gl_FragCoord.xy - 0.5) / vec2(${real(PANES.reaches - 1)}, ${real(PANES.slants - 1)});
   float hole = ${real(HOLE)} * span.x;
-  float place = max(hole * (pow((bounds.y + hole) / hole, share.x) - 1.0), 0.0);
+  float seat = share.x * seatAt(bounds.y);
+  float low = 0.0;
+  float high = log((bounds.y + hole) / hole);
+  for (int turn = 0; turn < 24; turn++) {
+    float middle = 0.5 * (low + high);
+    bool under = seatAt(hole * (exp(middle) - 1.0)) < seat;
+    low = under ? middle : low;
+    high = under ? high : middle;
+  }
+  float place = max(hole * (exp(0.5 * (low + high)) - 1.0), 0.0);
   float climb = pow(bounds.x, 1.0 - share.y);
   float level = sqrt(max(1.0 - climb * climb, 0.0));
   vec3 ray = vec3(level * turn, -climb, level * sqrt(max(1.0 - turn * turn, 0.0)));
@@ -395,6 +416,28 @@ bool clearOf(vec3 at) {
   return overHull(abs(at.y), reach, layerAt(shareAt(reach)).b) > 0.0;
 }
 
+vec2 partingAt(vec3 ray, float level) {
+  float even = max(level * level, 1e-9);
+  float nearest = -dot(eye.xz, ray.xz) / even;
+  float chord = sqrt(max(span.x * span.x - dot(eye.xz, eye.xz) + nearest * nearest * even, 0.0) / even);
+  return nearest + vec2(-chord, chord);
+}
+
+float depthFrom(vec3 ray, float cut, float end) {
+  Spot last = spotAt(eye + cut * ray, 0.0);
+  float sum = 0.0;
+  float past = 0.0;
+  for (int step = 1; step <= ${PARTED_STEPS}; step++) {
+    float share = float(step * step) / ${real(PARTED_STEPS ** 2)};
+    Spot here = spotAt(eye + mix(cut, end, share) * ray, 0.0);
+    sum += (share - past) * evenly(last.thick, here.thick)
+      * spread(last.height, last.tail, here.height, here.tail) / (0.5 * (last.stand + here.stand));
+    past = share;
+    last = here;
+  }
+  return sum * abs(end - cut);
+}
+
 vec4 paneAt(vec3 ray, float level, float climb, out vec3 middle) {
   float side = ray.y > 0.0 ? -1.0 : 1.0;
   float at = -eye.y / ray.y;
@@ -436,21 +479,22 @@ vec4 paneAt(vec3 ray, float level, float climb, out vec3 middle) {
       grown = level * (holed ? span.x / (top + hull.z * span.x) : 1.0 / bounds.z);
     }
   }
-  float hole = ${real(HOLE)} * span.x;
-  float wide = log((bounds.y + hole) / hole);
+  float wide = seatAt(bounds.y);
   vec3 cell = vec3(
-    log((place + hole) / hole) / wide,
+    0.0,
     1.0 - log(climb) / log(bounds.x),
     0.0
   );
   float turned = clamp(dot(spot, ray.xz) / max(length(spot) * level, 1e-9), -1.0, 1.0);
   cell.z = (turned < 0.0 ? turned + 1.0 : turned + 1.0 + ${real(TURN_GAP)}) / ${real(2 + TURN_GAP)};
-  float breadth = pitch * at * grown / ((place + hole) * wide);
-  int taps = int(clamp(ceil(breadth * ${real((PANES.reaches - 1) / TAPS.cells)}), 1.0, ${real(TAPS.most)}));
+  float breadth = pitch * at * grown;
+  float crossed = (seatAt(place + 0.5 * breadth) - seatAt(max(place - 0.5 * breadth, 0.0))) / wide;
+  int taps = int(clamp(ceil(crossed * ${real((PANES.reaches - 1) / TAPS.cells)}), 1.0, ${real(TAPS.most)}));
   vec3 grid = vec3(${real(PANES.reaches)}, ${real(PANES.slants)}, ${real(PANES.turns)});
   vec4 sum = vec4(0.0);
   for (int tap = 0; tap < taps; tap++) {
-    vec3 here = cell + vec3(breadth * ((float(tap) + 0.5) / float(taps) - 0.5), 0.0, 0.0);
+    float seat = seatAt(max(place + breadth * ((float(tap) + 0.5) / float(taps) - 0.5), 0.0));
+    vec3 here = vec3(seat / wide, cell.yz);
     sum += textureLod(panes, (0.5 + (grid - 1.0) * clamp(here, 0.0, 1.0)) / grid, 0.0);
   }
   sum /= float(taps);
@@ -542,7 +586,22 @@ void main() {
     laid = 0.0;
   }
   vec4 sent = vec4(0.0);
-  bool crossed = !halved || (middlemost > core) == past;
+  bool crossed = true;
+  vec2 deep = vec2(0.0);
+  if (halved && laid > 0.0) {
+    vec2 parting = partingAt(ray, level);
+    if (parting.x <= from || middlemost > parting.x && clearOf(eye + parting.x * ray)) {
+      crossed = past;
+    } else if (parting.y >= to || middlemost < parting.y && clearOf(eye + parting.y * ray)) {
+      crossed = !past;
+    } else {
+      float high = exp(layerAt(shareAt(max(length(eye.xz + middlemost * ray.xz), span.x))).b);
+      float wide = high / (climb - hullSlope() * level);
+      deep.x = depthFrom(ray, parting.x, max(min(middlemost, parting.x) - wide, from));
+      deep.y = depthFrom(ray, parting.y, min(max(middlemost, parting.y) + wide, to));
+      deep = past ? deep.yx : deep;
+    }
+  }
   if (!crossed && laid >= 1.0) {
     discard;
   }
@@ -555,6 +614,15 @@ void main() {
     float fine = textureLod(shade, vec2(shareAt(found.w), 0.0), 0.0).g;
     sent = vec4(exposure * lifted(middle.xz) * (found.x * bathed(middle, ray, fine) + found.y * burning), found.z);
     sent *= met < middlemost ? veil : 1.0;
+  }
+  float both = deep.x + deep.y;
+  if (both > 0.0) {
+    float whole = min(sent.a, 0.9999);
+    sent *= min((1.0 - exp(-both)) / max(whole, 1e-6), 1.0);
+    whole = min(whole, 1.0 - exp(-both));
+    float through = -log(1.0 - whole);
+    through = mix(through, max(through, both), smoothstep(0.99, 0.9999, whole));
+    sent *= whole > 1e-4 ? (1.0 - exp(-through * deep.x / both)) / whole : deep.x / both;
   }
   if (laid < 1.0) {
     vec2 cell = shareOf(ray, level);
