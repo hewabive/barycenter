@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { baseCodeOf, baseIn, baseKept, type Laying, type Wanted } from "../bin/bases.ts";
 import { type Costs, EMPIRICAL, kindsOf, planOf, SHARED, TWICE } from "../bin/jobs.ts";
 import {
   apartLines,
@@ -41,6 +42,40 @@ const DRY: Life = { ...SEA, name: "Three", kind: "desert world", water: 0, open:
 function told(one: Life[], two: Life[]): string[] {
   return apartLines(livesListed(LISTED, one), livesListed(LISTED, two)).slice(3);
 }
+
+test("what a compare laid of a commit is read again seed by seed, and not for another source, node, layout or detail", () => {
+  const folder = mkdtempSync(join(tmpdir(), "bases-"));
+  const wanted: Wanted = { code: baseCodeOf("one", "v1"), layout: "process", detail: 2 };
+  const laying = (heat: number): Laying => ({
+    reads: [
+      { seed: 7, name: "Ab", kind: "ice world", heat, air: 0.1, oxygen: 1 / 3, living: false },
+    ],
+    found: [{ row: "detail-turned-2", seed: 7, name: "Ab", line: "seed 7 Ab" }],
+  });
+  try {
+    baseKept(folder, wanted, new Map([[7, laying(100.1)]]));
+    const path = baseKept(folder, wanted, new Map([[8, laying(200.2)]]));
+    assert.deepEqual(
+      [...baseIn(folder, wanted)],
+      [
+        [7, laying(100.1)],
+        [8, laying(200.2)],
+      ],
+    );
+    for (const other of [
+      { code: baseCodeOf("two", "v1") },
+      { code: baseCodeOf("one", "v2") },
+      { layout: "empirical" as const },
+      { detail: 1 },
+    ]) {
+      assert.equal(baseIn(folder, { ...wanted, ...other }).size, 0, JSON.stringify(other));
+    }
+    writeFileSync(path, readFileSync(path, "utf8").slice(0, 90));
+    assert.equal(baseIn(folder, wanted).size, 0);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
 
 test("a list counts the living and the open seas, holds its bodies by seed and name and reads back as it was", () => {
   const folder = mkdtempSync(join(tmpdir(), "lives-"));

@@ -28,17 +28,19 @@ import {
 } from "../census/settled.ts";
 import { CAUSES, type Found, spikedKey, turnedKey } from "../census/turned.ts";
 import type { LaidFrom } from "../src/index.ts";
+import { baseIn, baseKept, codeAt, codeHere, type Laying, sharedRecords } from "./bases.ts";
 import type { Done, Task } from "./compared.ts";
 import { heldNow, heldWritten } from "./held.ts";
 import { measured, momentNow, shareLine, shareOf } from "./machine.ts";
 import { ROOT } from "./records.ts";
-import { ran, stopOnSignals } from "./spawned.ts";
+import { stopOnSignals } from "./spawned.ts";
 import { watchedWorker } from "./watch.ts";
 
 interface Side {
   name: "A" | "B";
   root: string;
   told: string;
+  code: string | null;
 }
 
 interface Layer {
@@ -56,13 +58,15 @@ interface Made {
   watched: Watched;
 }
 
+type Known = Map<string, Map<number, Laying>>;
+
 const EMPIRICAL_SEEDS: [number, number] = [1, 1500];
 const FREE_WINDOW = 1000;
 const BAR = 1e5;
 const SEEDS = /^(\d+)-(\d+)$/;
 const WORKER = new URL("./compared.ts", import.meta.url);
 const USE =
-  "Use pnpm compare <ref> [--empirical] [--seeds a-b] [--details 1,2,4] [--threads n] [--out <file>] [--accept] [--rise <cause>], each but the ref optional; --accept and --rise only with the seeds and details of the census.";
+  "Use pnpm compare <ref> [--empirical] [--seeds a-b] [--details 1,2,4] [--threads n] [--out <file>] [--fresh] [--accept] [--rise <cause>], each but the ref optional; --fresh lays both trees anew; --accept and --rise only with the seeds and details of the census.";
 const SAID: Record<Split, string> = {
   heat: `more than ${APART_HEAT} K apart`,
   class: "of another class",
@@ -79,6 +83,7 @@ const { values, positionals } = parseArgs({
     details: { type: "string", default: DETAILS.join(",") },
     threads: { type: "string" },
     out: { type: "string" },
+    fresh: { type: "boolean", default: false },
     accept: { type: "boolean", default: false },
     rise: { type: "string" },
   },
@@ -110,13 +115,78 @@ const layers: Layer[] = [
     ? [{ layout: "empirical" as const, seeds: EMPIRICAL_SEEDS, details: [1] }]
     : []),
 ];
-const tasks: Task[] = layers.flatMap(({ layout, seeds: [first, last], details: asked }) =>
-  Array.from({ length: last - first + 1 }, (_, at) => ({
-    seed: first + at,
-    layout,
-    details: asked,
-  })),
-);
+const RECORDS_SHARED = sharedRecords();
+const reading = (layout: LaidFrom, detail: number) => `${layout} ${detail}`;
+
+function seedsIn({ seeds: [first, last] }: Layer): number[] {
+  return Array.from({ length: last - first + 1 }, (_, at) => first + at);
+}
+
+function knownOf(code: string | null): Known {
+  return new Map(
+    layers.flatMap(({ layout, details: asked }) =>
+      asked.map((detail) => [
+        reading(layout, detail),
+        code === null || values.fresh
+          ? new Map<number, Laying>()
+          : baseIn(RECORDS_SHARED, { code, layout, detail }),
+      ]),
+    ),
+  );
+}
+
+function tasksOf(known: Known): Task[] {
+  return layers.flatMap((layer) =>
+    seedsIn(layer).flatMap((seed) => {
+      const { layout, details: asked } = layer;
+      const lacking = asked.filter((detail) => !known.get(reading(layout, detail))?.has(seed));
+      return lacking.length === 0 ? [] : [{ seed, layout, details: lacking }];
+    }),
+  );
+}
+
+function keptBy(code: string, done: Done[]): void {
+  for (const { layout, details: asked } of layers) {
+    for (const detail of asked) {
+      const laid = new Map(
+        done.flatMap((one) => {
+          const at = one.layout === layout ? one.details.indexOf(detail) : -1;
+          return at < 0 ? [] : [[one.seed, { reads: one.reads[at], found: one.found[at] }]];
+        }),
+      );
+      if (laid.size > 0) {
+        baseKept(RECORDS_SHARED, { code, layout, detail }, laid);
+      }
+    }
+  }
+}
+
+function madeOf(known: Known, done: Done[]): Made {
+  for (const { seed, layout, details: asked, reads, found } of done) {
+    for (const [at, detail] of asked.entries()) {
+      known.get(reading(layout, detail))?.set(seed, { reads: reads[at], found: found[at] });
+    }
+  }
+  const of = (layer: Layer, detail: number) =>
+    seedsIn(layer).flatMap((seed) => {
+      const one = known.get(reading(layer.layout, detail))?.get(seed);
+      return one === undefined ? [] : [one];
+    });
+  return {
+    laid: new Map(
+      layers.map((layer) => [
+        layer.layout,
+        layer.details.map((detail) => keyedOf(of(layer, detail).flatMap(({ reads }) => reads))),
+      ]),
+    ),
+    watched: new Map(
+      layers.map((layer) => [
+        layer.layout,
+        layer.details.map((detail) => of(layer, detail).flatMap(({ found }) => found)),
+      ]),
+    ),
+  };
+}
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
@@ -145,7 +215,7 @@ async function threadsFree(): Promise<number> {
     : Math.max(1, Math.min(processors, Math.round(share.processors - share.busy)));
 }
 
-async function laidOn(root: string, threads: number): Promise<Made> {
+async function laidOn(root: string, tasks: Task[], threads: number): Promise<Done[]> {
   const waiting = [...tasks];
   const done: Done[] = [];
   const workers: Worker[] = Array.from({ length: Math.min(threads, tasks.length) }, () =>
@@ -176,22 +246,7 @@ async function laidOn(root: string, threads: number): Promise<Made> {
   } finally {
     await Promise.all(workers.map((worker) => worker.terminate()));
   }
-  done.sort((one, two) => one.seed - two.seed);
-  const of = (layout: LaidFrom) => done.filter((one) => one.layout === layout);
-  return {
-    laid: new Map(
-      layers.map(({ layout, details: asked }) => [
-        layout,
-        asked.map((_, at) => keyedOf(of(layout).flatMap(({ reads }) => reads[at]))),
-      ]),
-    ),
-    watched: new Map(
-      layers.map(({ layout, details: asked }) => [
-        layout,
-        asked.map((_, at) => of(layout).flatMap(({ found }) => found[at])),
-      ]),
-    ),
-  };
+  return done;
 }
 
 function foundKey({ row, seed, name }: Found): string {
@@ -395,28 +450,28 @@ async function compare(): Promise<void> {
   };
   process.on("exit", removed);
   stopOnSignals("compare stopped; its worktree removed", removed);
-  try {
+  const treeAdded = (): void => {
     const adding = said(["worktree", "add", "--detach", tree, commit]);
     if (adding.status !== 0) {
       throw new Error(`git worktree add failed: ${adding.out}`);
     }
     added = true;
-    const installed = await ran("pnpm", ["install", "--frozen-lockfile", "--offline"], {
-      cwd: tree,
-    });
-    if (installed.code !== 0) {
-      throw new Error(
-        `pnpm install --offline failed in the worktree of ${commit}:\n${installed.told}`,
-      );
-    }
+  };
+  try {
     const threads = threadsAsked ?? (await threadsFree());
     const changed = said(["status", "--porcelain"]).out.split("\n").filter(Boolean).length;
     const sides: Side[] = [
-      { name: "A", root: tree, told: `${ref} (${commit.slice(0, 7)})` },
+      {
+        name: "A",
+        root: tree,
+        told: `${ref} (${commit.slice(0, 7)})`,
+        code: codeAt(commit),
+      },
       {
         name: "B",
         root: ROOT,
         told: `this tree on ${said(["log", "-1", "--format=%h"]).out}${changed === 0 ? "" : `, ${changed} paths changed`}`,
+        code: codeHere(),
       },
     ];
     const lines = [
@@ -429,10 +484,28 @@ async function compare(): Promise<void> {
     const laid: Laid[] = [];
     const watched: Watched[] = [];
     for (const side of sides) {
-      const { value, seconds, share } = await measured(threads, () => laidOn(side.root, threads));
-      laid.push(value.laid);
-      watched.push(value.watched);
-      const line = `${side.name}: laid in ${seconds.toFixed(1)} s; ${shareLine(share)}`;
+      const known = knownOf(side.code);
+      const taken = [...known.values()].reduce((sum, { size }) => sum + size, 0);
+      const tasks = tasksOf(known);
+      const lacked = tasks.reduce((sum, { details: asked }) => sum + asked.length, 0);
+      if (tasks.length > 0 && side.root === tree) {
+        treeAdded();
+      }
+      const { value, seconds, share } = await measured(threads, () =>
+        laidOn(side.root, tasks, threads),
+      );
+      const unchanged = side.root === tree || codeHere() === side.code;
+      if (side.code !== null && tasks.length > 0 && unchanged) {
+        keptBy(side.code, value);
+      }
+      const made = madeOf(known, value);
+      laid.push(made.laid);
+      watched.push(made.watched);
+      const line = `${side.name}: ${
+        lacked === 0
+          ? "no system laid"
+          : `${lacked} readings of a system laid in ${seconds.toFixed(1)} s; ${shareLine(share)}`
+      }; ${taken === 0 ? "none" : taken} taken from ${RECORDS_SHARED}`;
       lines.push(line);
       print(line);
     }
