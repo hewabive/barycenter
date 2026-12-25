@@ -24,7 +24,7 @@ import {
 } from "./encounters.ts";
 import { type Belt, type Forming, formingOf } from "./forming.ts";
 import { type Level, levelsBy } from "./growth.ts";
-import { type History, historiesOf } from "./history.ts";
+import { type History, historiesOf, waitsOf } from "./history.ts";
 import { trackOf } from "./infall.ts";
 import { type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { lifeIn } from "./metals.ts";
@@ -899,8 +899,10 @@ export function placedOf(zone: Zone, body: Body, prime: number, detail: number):
 
 const jacobiOf = (mass: number) => JACOBI[0] * Real.cbrt(mass / JACOBI[1]);
 
+type Around = Pick<Body, "orbit" | "stretch">;
+
 function withinOf(zone: Zone, nearest: number) {
-  return ({ orbit, stretch }: { orbit: number; stretch: number }) =>
+  return ({ orbit, stretch }: Around) =>
     orbit >= nearest && orbit * (1 - stretch) >= zone.floor && orbit * (1 + stretch) <= zone.outer;
 }
 
@@ -946,35 +948,38 @@ function* moduleOf(
   const { world } = dice;
   const star = zone.centre;
   const jacobi = jacobiOf(star.mass);
-  const held = ({ orbit, stretch }: { orbit: number; stretch: number }) =>
-    orbit * (1 + stretch) <= jacobi;
+  const held = ({ orbit, stretch }: Around) => orbit * (1 + stretch) <= jacobi;
   const zoned = withinOf(zone, zone.inner);
-  const within = (body: { orbit: number; stretch: number }) => zoned(body) && held(body);
+  const within = (body: Around) => zoned(body) && held(body);
+  const lasting = ({ orbit, stretch }: Around) =>
+    orbit * (1 + stretch) <= zone.outer && (!zone.pair || orbit * (1 - stretch) >= zone.floor);
   const run = ranOf(zone, dice, prime);
   const raised = run?.bodies ?? [];
+  const bound = ({ planet, history }: Raised) => [...waitsOf(history), planet].every(held);
+  const staying = raised.filter(
+    (one) => within(one.planet) && bound(one) && waitsOf(one.history).every(lasting),
+  );
   const moduled = zonedOf(world, dice.zone, ZONE_DRAWS.module);
-  const bodies: Body[] = raised
-    .map(({ planet, born, water, levels, history }) => ({
-      kind: "module" as const,
-      orbit: planet.orbit,
-      mass: massOf(planet),
-      stretch: planet.stretch,
-      own: { slant: planet.tilt, node: nodeOf(world, dice.zone, planet.id) },
-      seed: mixedOf(moduled, planet.id),
-      born,
-      levels,
-      history,
-      made: {
-        gas: planet.gas / massOf(planet),
-        shed: planet.gas < planet.solids,
-        ...(water === undefined ? {} : { water }),
-      },
-      dwarf: false,
-    }))
-    .filter(within);
+  const bodies: Body[] = staying.map(({ planet, born, water, levels, history }) => ({
+    kind: "module" as const,
+    orbit: planet.orbit,
+    mass: massOf(planet),
+    stretch: planet.stretch,
+    own: { slant: planet.tilt, node: nodeOf(world, dice.zone, planet.id) },
+    seed: mixedOf(moduled, planet.id),
+    born,
+    levels,
+    history,
+    made: {
+      gas: planet.gas / massOf(planet),
+      shed: planet.gas < planet.solids,
+      ...(water === undefined ? {} : { water }),
+    },
+    dwarf: false,
+  }));
   yield* yielded(zone, [...bodies, ...brownOf(zone, dice, bodies)], prime, detail);
-  const planets = raised.map(({ planet }) => planet);
-  const loose = planets.filter((planet) => !held(planet));
+  const planetsOf = (some: Raised[]) => some.map(({ planet }) => planet);
+  const loose = planetsOf(raised.filter((one) => !bound(one)));
   const free = { thrown: [...(run?.ejected ?? []), ...loose].map(massOf), drawn: [] };
   if (run === null) {
     return { scattered: false, belts: [], belted: [], free, ledger: null };
@@ -993,7 +998,8 @@ function* moduleOf(
   const belts = sumOf(run.belts.map(({ mass }) => mass));
   const carried = sumOf(strips.map(({ mass }) => mass));
   const fitted = sumOf(fits.map(({ mass }) => mass));
-  const inside = planets.filter(within);
+  const planets = planetsOf(raised);
+  const inside = planetsOf(staying);
   const ledger: Ledger = {
     formed: run.formed,
     kept: solidsIn(inside),

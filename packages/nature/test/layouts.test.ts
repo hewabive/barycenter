@@ -8,6 +8,7 @@ import { metalsOf } from "../src/cloud.ts";
 import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
 import { encountersOf } from "../src/encounters.ts";
+import { seatAt } from "../src/history.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
@@ -172,6 +173,44 @@ test("the bodies laid past a hole of 31 radii of the gas round a pair have a mas
   const { formed, kept, cut, freed, lost } = round.ledger;
   assert.ok(formed > 0.1 * EARTH_MASS, `${formed}`);
   assert.ok(Math.abs((kept + cut + freed + lost) / formed - 1) < 1e-9, `${kept} ${cut} ${lost}`);
+});
+
+test("a planet of the module is laid where every orbit it has waited on lies inside the edges a companion sets, and its last beyond the floor of a lone star", () => {
+  type Oval = Pick<Placed, "orbit" | "stretch">;
+  const farOf = ({ orbit, stretch }: Oval) => orbit * (1 + stretch);
+  const nearOf = ({ orbit, stretch }: Oval) => orbit * (1 - stretch);
+  const waitedOn = ({ history }: Placed): Oval[] => {
+    assert.ok(history !== undefined);
+    return [0, ...history.marks.map(({ time }) => time)].map((time) => seatAt(history, time));
+  };
+  const asked = { far: 0, near: 0, floor: 0 };
+  for (const seed of SEEDS) {
+    for (const zone of [zoneOf(seed, middleOf(1, seed)), groupOf(seed, [0.5, 0.5])]) {
+      const modules = (floor: number, outer = zone.outer) =>
+        placedIn({ ...zone, floor, outer }, seed, "process").filter(
+          ({ kind }) => kind === "module",
+        );
+      const open = modules(0);
+      for (const planet of open) {
+        const [first, last] = [waitedOn(planet), planet];
+        const far = 0.999 * Math.max(...[...first, last].map(farOf));
+        const near = 1.001 * Math.min(...[...first, last].map(nearOf));
+        const seedsOf = (laid: Placed[]) => laid.map((one) => one.seed);
+        const inside = open.filter((one) =>
+          [...waitedOn(one), one].every((at) => farOf(at) <= far),
+        );
+        const beyond = open.filter((one) =>
+          (zone.pair ? [...waitedOn(one), one] : [one]).every((at) => nearOf(at) >= near),
+        );
+        assert.deepEqual(seedsOf(modules(0, far)), seedsOf(inside), `seed ${seed}`);
+        assert.deepEqual(seedsOf(modules(near)), seedsOf(beyond), `seed ${seed}`);
+        asked.far += far > 1.01 * farOf(last) ? 1 : 0;
+        asked.near += zone.pair && near < 0.99 * nearOf(last) ? 1 : 0;
+        asked.floor += beyond.includes(planet) ? 1 : 0;
+      }
+    }
+  }
+  assert.ok(Math.min(asked.far, asked.near, asked.floor) > 3, JSON.stringify(asked));
 });
 
 test("the planets laid in a zone lean about its plane so that they turn about it as a whole", () => {

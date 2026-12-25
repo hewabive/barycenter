@@ -2116,8 +2116,7 @@ function laid(world: number, plan: Plan): Laid {
         const bound = leg.lock !== null;
         const round = leg.stretch(age);
         const reach = now * (ground?.widened ?? 1);
-        const settled = age >= mine.settled;
-        if (ground === undefined || (settled && strayed(ground, reach, round))) {
+        if (ground === undefined || strayed(ground, reach, round)) {
           draft.gone = true;
           return;
         }
@@ -2130,6 +2129,7 @@ function laid(world: number, plan: Plan): Laid {
         fed = airborne ? lot.mass * paceAt(course, age) : 0;
         const centre = ground.centre.mass;
         mine.round = round;
+        const settled = age >= mine.settled;
         const shifted = (seat: Row) => Math.abs(seat.now / seat.orbit - 1) > DRIFT_LEAST;
         for (
           let at = place - 1;

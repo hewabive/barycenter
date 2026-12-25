@@ -78,6 +78,11 @@ export function historiesOf({ bodies, end }: Grown, encounters: Encounter[]): Ma
   return histories;
 }
 
+export function waitsOf({ orbit, marks }: History): Pick<Seat, "orbit" | "stretch">[] {
+  const left = marks.filter(({ time }, at) => time !== marks[at + 1]?.time);
+  return [{ orbit, stretch: 0 }, ...left.map(({ to }) => to)];
+}
+
 const girthOf = ({ orbit, stretch }: Pick<Seat, "orbit" | "stretch">) =>
   orbit * (1 - stretch * stretch);
 
