@@ -1922,6 +1922,7 @@ function laid(world: number, plan: Plan): Laid {
             fell: drift.fell ?? (taken !== null && taken <= time ? taken : null),
           };
         },
+        gathered: (time) => mass * shareAt(course, time),
       };
       const turned: {
         held: (age: number) => boolean;

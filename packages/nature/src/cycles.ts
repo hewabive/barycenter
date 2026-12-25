@@ -48,6 +48,12 @@ interface Cycled {
   partedAt: (draft: Draft) => number;
 }
 
+interface Meeting {
+  goes: Draft;
+  lost: Lost;
+  inmost: number;
+}
+
 const swayedAt = (axis: Vector, { from, start, unit, relativity }: Spell, time: number) =>
   relativity === null
     ? { ...start, widest: Math.sqrt(dot(start.e, start.e)), period: null }
@@ -210,23 +216,25 @@ export function cyclersOf({
     };
     const origin = Math.max(zone.airy, YEAR);
     const grid = sweepTo(origin, age, []);
-    const crossedBy = (place: number, from: number, to: number, falls: number[]): Lost | null => {
+    const lighterOf = (one: Draft, two: Draft, time: number) =>
+      (one.path?.gathered(time) ?? 0) < (two.path?.gathered(time) ?? 0) ? one : two;
+    const meetingOf = (
+      place: number,
+      from: number,
+      to: number,
+      falls: number[],
+    ): Meeting | null => {
       const { draft: planet } = row[place];
       const { path } = planet;
       const spell = spells.get(planet)?.at(-1);
       if (spell === undefined || path === undefined || planet.lost !== undefined) {
         return null;
       }
-      const insides = row.slice(place + 1).map(({ draft }) => draft);
-      const outsides = row
-        .slice(0, place)
-        .reverse()
-        .map(({ draft }) => draft);
-      const nearest = (side: Draft[], time: number) => {
-        for (const other of side) {
-          const drift = thereAt(other, time);
+      const nearest = (step: number, time: number) => {
+        for (let seat = place + step; seat >= 0 && seat < row.length; seat += step) {
+          const drift = thereAt(row[seat].draft, time);
           if (drift !== null) {
-            return drift;
+            return { seat, near: 1 - drift.stretch, far: 1 + drift.stretch, orbit: drift.orbit };
           }
         }
         return null;
@@ -237,15 +245,15 @@ export function cyclersOf({
         if (own === null) {
           return null;
         }
-        const inside = nearest(insides, time);
-        const outside = nearest(outsides, time);
+        const inside = nearest(1, time);
+        const outside = nearest(-1, time);
+        const within = inside === null ? 1 : 1 - (inside.orbit * inside.far) / own.orbit;
+        const beyond = outside === null ? 1 : (outside.orbit * outside.near) / own.orbit - 1;
         const fall = 1 - torn / own.orbit;
-        const crossing = Math.min(
-          zone.outer / own.orbit - 1,
-          inside === null ? 1 : 1 - (inside.orbit * (1 + inside.stretch)) / own.orbit,
-          outside === null ? 1 : (outside.orbit * (1 - outside.stretch)) / own.orbit - 1,
-        );
-        return { limit: Math.min(fall, crossing), fell: fall <= crossing };
+        const alone = Math.min(fall, zone.outer / own.orbit - 1);
+        const limit = Math.min(alone, within, beyond);
+        const met = limit === alone ? null : limit === within ? inside : outside;
+        return { limit, fell: limit === fall, met: met?.seat ?? null };
       };
       const start = Math.max(from, origin, path.from);
       const listed = row.map(({ draft }) => draft.path?.from ?? start);
@@ -268,9 +276,14 @@ export function cyclersOf({
           (time) => swept.most(low, time) >= bound.limit,
           HOLD_HALVINGS,
         );
-        const lostAt = spell.from + (parted ?? high) * unit;
+        const lostAt = parted === low ? held : spell.from + (parted ?? high) * unit;
         if (lostAt < Math.min(to, points[at + 1] ?? to)) {
-          return { at: lostAt, fell: bound.fell };
+          const { met, fell } = bound;
+          return {
+            goes: met === null ? planet : lighterOf(planet, row[met].draft, lostAt),
+            lost: { at: lostAt, fell },
+            inmost: Math.max(place, met ?? place),
+          };
         }
       }
       return null;
@@ -284,15 +297,11 @@ export function cyclersOf({
           .map(({ draft }) => draft.path?.at(until).fell ?? until)
           .filter((fall) => fall > from && fall < until);
         const next = Math.min(until, ...falls);
-        let first: { planet: Draft; lost: Lost } | null = null;
-        for (const [place, { draft }] of row.entries()) {
-          const lost = crossedBy(place, from, next, falls);
-          if (lost !== null && (first === null || lost.at < first.lost.at)) {
-            first = { planet: draft, lost };
-          }
-        }
-        if (first !== null) {
-          first.planet.lost = first.lost;
+        const [first] = row
+          .flatMap((_, place) => meetingOf(place, from, next, falls) ?? [])
+          .sort((one, two) => one.lost.at - two.lost.at || two.inmost - one.inmost);
+        if (first !== undefined) {
+          first.goes.lost = first.lost;
         }
         marched = first?.lost.at ?? next;
       }

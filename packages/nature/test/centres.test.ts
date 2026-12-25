@@ -55,6 +55,23 @@ const WIDENING_PAIR: GivenSystem = {
   zones: [{ planets: [] }, { planets: [] }, { planets: [planetAt(7, 0.9), planetAt(60, 0)] }],
 };
 
+const carriedAcross = (planets: [units: number, earths: number][]): GivenSystem => ({
+  star: {
+    mass: 1.6 * SUN_MASS,
+    kin: [{ mass: 0.4 * SUN_MASS, orbit: 1000 * ASTRONOMICAL_UNIT, stretch: 0.4, slant: 1.2 }],
+  },
+  zones: [
+    {
+      planets: planets.map(([units, earths]) => ({
+        ...planetAt(units, 0),
+        mass: earths * EARTH_MASS,
+        made: { gas: 0 },
+        moons: [],
+      })),
+    },
+  ],
+});
+
 const SHEDDING_STAR: GivenSystem = {
   star: { mass: 2 * SUN_MASS, kin: [{ mass: SUN_MASS, orbit: 200 * ASTRONOMICAL_UNIT }] },
   zones: [{ planets: [planetAt(4, 0), planetAt(20, 0.3)] }],
@@ -76,6 +93,46 @@ test("a planet goes for good when a pair that widens takes in its nearest point,
     assert.deepEqual(stretchesAt(held).sort(), [false, true], `${label} at ${held}: both stand`);
     for (const age of passed) {
       assert.deepEqual(stretchesAt(age), [false], `${label} at ${age}: the round one alone`);
+    }
+  }
+});
+
+test("where a cycle carries a planet across its neighbor the one that has gathered less goes for good, whichever of the two cycles, at every detail and age: planes.md", () => {
+  const given = [
+    {
+      label: "the heavy one outside cycles",
+      planets: [
+        [3, 0.02],
+        [10, 2],
+      ],
+      stays: 10,
+    },
+    {
+      label: "both cycle, the heavy one outside",
+      planets: [
+        [10, 0.02],
+        [20, 2],
+      ],
+      stays: 20,
+    },
+    {
+      label: "the light one outside cycles",
+      planets: [
+        [3, 2],
+        [10, 0.02],
+      ],
+      stays: 3,
+    },
+  ] as { label: string; planets: [number, number][]; stays: number }[];
+  for (const { label, planets, stays } of given) {
+    const layout = carriedAcross(planets);
+    for (const detail of [1, 4]) {
+      for (const age of [0.1, 1]) {
+        const left = surveySystem(1, { star: null, layout, age: age * GIGAYEAR, detail })
+          .bodies.filter(({ parent, physics }) => parent === 0 && !starborn(physics))
+          .map(({ physics }) => Math.round(physics.orbit / ASTRONOMICAL_UNIT));
+        assert.deepEqual(left, [stays], `${label}, detail ${detail}, at ${age}`);
+      }
     }
   }
 });

@@ -125,6 +125,7 @@ export function radiusThen(widths: Width[], time: number): number {
 export interface Path {
   from: number;
   at: (time: number) => Drift;
+  gathered: (time: number) => number;
 }
 
 export interface Lost {
