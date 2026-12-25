@@ -3,8 +3,9 @@ import { test } from "node:test";
 import { GRAVITY, SUN_MASS, SUN_RADIUS, YEAR } from "@barycenter/nature";
 import { Vector3 } from "three";
 import { glowOf } from "../src/looks.ts";
-import { fallTo, opacityOf, rimOf, soundOf, whirlOf } from "../src/passing.ts";
+import { fallTo, opacityOf, rimOf, soundOf, turnAt, whirlOf } from "../src/passing.ts";
 import { RADIATION } from "../src/spectra.ts";
+import { sentThrough, vaporOf } from "../src/vapors.ts";
 import { shadeThrough } from "../src/whirls.ts";
 
 const sunsAYear = (rate: number) => (rate * SUN_MASS) / YEAR;
@@ -73,4 +74,41 @@ test("hotter gas is brighter and bluer", () => {
   const [cool, hot] = [4000, 20000].map((heat) => glowOf(heat).toArray());
   assert.ok(hot[1] > 30 * cool[1], `${hot[1] / cool[1]} as bright`);
   assert.ok(hot[2] / hot[0] > 1.5 * (cool[2] / cool[0]), `${hot} ${cool}`);
+});
+
+test("gas inside the dust of a young disk is clear at a slow fall and thick at a fast one", () => {
+  const AU = 1.496e11;
+  const herbig = { mass: 2.5 * SUN_MASS, radius: 2.5 * SUN_RADIUS, heat: 9000 };
+  const ringAt = (rate: number, far: number) => {
+    const ledges = whirlOf(herbig, sunsAYear(rate), 0.5 * AU, 0, 0.03 * AU, false);
+    const after = ledges.findIndex(({ at }) => at >= far * AU);
+    return ledges[after];
+  };
+  assert.ok(ringAt(1e-9, 0.12).depth < 0.5, `${ringAt(1e-9, 0.12).depth} deep`);
+  assert.ok(ringAt(1e-8, 0.12).depth > 0.5 && ringAt(1e-8, 0.12).depth < 2);
+  assert.ok(ringAt(1e-7, 0.12).depth > 2, `${ringAt(1e-7, 0.12).depth} deep`);
+  for (const [rate, far, high] of [
+    [1e-7, 0.06, 0.002],
+    [1e-7, 0.12, 0.0045],
+    [1e-6, 0.06, 0.0055],
+    [1e-6, 0.2, 0.013],
+  ]) {
+    const off = ringAt(rate, far).high / AU / high;
+    assert.ok(off > 0.5 && off < 2.2, `${off} of the height at ${far} AU for ${rate}`);
+  }
+  const { at, scale } = ringAt(1e-6, 0.05);
+  assert.ok(scale * turnAt(herbig.mass, at) > soundOf(10000), "ionized near the star");
+});
+
+test("light finds its way between the lines of a gas", () => {
+  const vapor = vaporOf(1000, 10);
+  const column = 1 / Math.sqrt(vapor.clear * vapor.full);
+  const [thin, middling, deep] = [1e-4, 1, 1e4].map((share) => sentThrough(vapor, share * column));
+  assert.ok(thin > 0.95 && deep < 1e-3 && middling > thin * deep);
+  assert.ok(
+    middling > Math.exp(-vapor.full * column) && middling < Math.exp(-vapor.clear * column),
+  );
+  const even = { own: 1, clear: 1, full: 1 };
+  assert.ok(Math.abs(sentThrough(even, 2) - Math.exp(-2)) < 1e-9, "one opacity, one law");
+  assert.ok(Math.abs(Math.log10(vaporOf(2000, 10).own * 10) + 2.02) < 0.01, "a node of the table");
 });

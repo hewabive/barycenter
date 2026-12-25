@@ -333,8 +333,8 @@ export function createAnnulus(
     return null;
   }
   const { radius } = star;
-  const ledges = whirlOf(star, rate, dust * radius, 0, hole * radius);
-  const painted = glowTable(ledges.map(({ heat }) => heat));
+  const ledges = whirlOf(star, rate, dust * radius, 0, hole * radius, false);
+  const painted = glowTable([star.heat]);
   const measured = glowTable();
   const glows = { value: painted };
   const swirl = swirlIn(

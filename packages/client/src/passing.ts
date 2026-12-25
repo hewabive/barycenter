@@ -1,12 +1,14 @@
 import { type Body, GRAVITY, innerPoint, lobeOf, type Physics, streamOf } from "@barycenter/nature";
 import { MathUtils } from "three";
 import { BOLTZMANN, LIGHT_SPEED, RADIATION } from "./spectra.ts";
+import { sentThrough, VAPOR_MOST, vaporOf } from "./vapors.ts";
 
 const DALTON = 1.66053907e-27;
 export const HEAT_UNIT = 1e4;
 const WEIGHTS = [1.27, 0.61];
 const IONIZED = [7000, 11000];
 export const STIRRED = 0.1;
+const STILLED = 0.01;
 const TRUNCATED = [0.88, 0.01];
 const LINES = 48;
 const INNERMOST = 1.02;
@@ -103,6 +105,12 @@ export function soundOf(heat: number): number {
   return Math.sqrt((BOLTZMANN * heat) / (weight * DALTON));
 }
 
+function clearedOf(heat: number, density: number): number {
+  const pressure = density * soundOf(heat) ** 2;
+  const { own } = vaporOf(Math.min(heat, VAPOR_MOST), pressure);
+  return heat > VAPOR_MOST ? Math.max(own, opacityOf(heat, density)) : own;
+}
+
 const skinOf = (depth: number): number =>
   Math.sqrt(1 - Math.min(1, (2 * SEEN_DEPTH) / depth) ** (1 / (STACKED + 0.5)));
 
@@ -112,7 +120,9 @@ export function whirlOf(
   outer: number,
   besides: number,
   inner = radius,
+  dusted = true,
 ): Ledge[] {
+  const opacity = dusted ? opacityOf : clearedOf;
   const ledges: Ledge[] = [];
   let rise = 0;
   for (let line = 0; line < LINES; line++) {
@@ -129,16 +139,23 @@ export function whirlOf(
     let high = 0;
     let depth = 0;
     let scale = 0;
+    let column = 0;
     for (let round = 0; round < SETTLES; round++) {
       const sound = soundOf(inside);
       const stacked = Math.sqrt(8 * (STACKED + 1)) * (sound / turn);
       high = Math.min(TALLEST * at, 0.5 * (pressed + Math.hypot(pressed, stacked)));
       const wide = high / Math.sqrt(2 * (STACKED + 1));
       scale = wide;
-      const column = (rate * held) / (3 * Math.PI * STIRRED * sound * wide);
-      depth = column * opacityOf(inside, column / (Math.sqrt(2 * Math.PI) * wide));
+      const stirred = dusted ? STIRRED : calmedTo([STILLED, STIRRED], inside);
+      column = (rate * held) / (3 * Math.PI * stirred * sound * wide);
+      depth = column * opacity(inside, column / (Math.sqrt(2 * Math.PI) * wide));
       const wanted = ((0.375 * depth * worked + worked + lit) / RADIATION) ** 0.25;
       inside *= (wanted / inside) ** SETTLED;
+    }
+    if (!dusted) {
+      const pressure = (column * soundOf(inside) ** 2) / (Math.sqrt(2 * Math.PI) * scale);
+      const vapor = vaporOf(Math.min(inside, VAPOR_MOST), pressure);
+      depth = Math.max(-Math.log(sentThrough(vapor, column)), inside > VAPOR_MOST ? depth : 0);
     }
     rise = FLARED * (high / at);
     ledges.push({

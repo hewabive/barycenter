@@ -251,7 +251,7 @@ function shutAt(star: Physics, rate: number, hole: number, dust: number): number
   if (!Number.isFinite(dust) || dust <= hole) {
     return hole;
   }
-  const rings = whirlOf(star, rate, dust * radius, 0, hole * radius);
+  const rings = whirlOf(star, rate, dust * radius, 0, hole * radius, false);
   return (rings.find(({ depth }) => depth > 1)?.at ?? dust * radius) / radius;
 }
 
