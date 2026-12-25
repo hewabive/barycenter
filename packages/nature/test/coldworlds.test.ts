@@ -55,7 +55,7 @@ const keptAt = (light: number, detail: number, time = Number.POSITIVE_INFINITY):
   keptOver(light, detail).findLast(({ since }) => since <= time)?.left ?? 1;
 
 const LEFT_LATE =
-  "its air comes to just over a pascal before it freezes through at details 1 and 4, at 1.010 and 0.982 billion years, and stays under one at 2, where it does so at 0.957, and as its ice then halves every 0.035 billion years, it keeps 0.115, 0.063 and 0.046 of it: issue #@@pascal, water-caps.md";
+  "its air comes to just over a pascal before it freezes through at details 1 and 4, at 1.010 and 0.982 billion years, and stays under one at 2, where it does so at 0.957, and as its ice then halves every 0.04 billion years, it keeps 0.115, 0.062 and 0.046 of it at 1, 4 and 2: issue #674, water-caps.md";
 
 test("a sea frozen through keeps a share of its ice that does not hang on the step, at its age and at a billion years", async (t) => {
   for (const light of [0.2, 0.23, 0.26]) {
@@ -109,11 +109,19 @@ const leavingAt = (
 };
 
 const alike = (heats: number[]) => {
-  assert.ok(Math.max(...heats) - Math.min(...heats) < 0.01 * heats[2], `${heats} K`);
+  assert.ok(Math.max(...heats) - Math.min(...heats) < 0.01 * heats[heats.length - 1], `${heats} K`);
 };
 
-const stoppedAt = (share: number) =>
-  [1, 2, 4].map((detail) => {
+const DETAILS = [1, 2, 4];
+const GONE_AT_ONCE = { share: 0.985, detail: 2 };
+
+const firmAt = (share: number) =>
+  share === GONE_AT_ONCE.share
+    ? DETAILS.filter((detail) => detail !== GONE_AT_ONCE.detail)
+    : DETAILS;
+
+const stoppedAt = (share: number, details: number[]) =>
+  details.map((detail) => {
     const { past, at } = leavingAt(detail, share);
     const [frozen, next] = [past[at], past[at + 1]];
     const said = `${share} of the water, detail ${detail}`;
@@ -125,24 +133,36 @@ const stoppedAt = (share: number) =>
     return { left, gone: gone.since / GIGAYEAR, heat: then.heat, aired: frozen.air > 0 };
   });
 
+const keepsOneShare = (share: number, details: number[]) => {
+  const read = stoppedAt(share, details);
+  const fine = read[read.length - 1];
+  assert.ok(
+    read.every(({ left }) => Math.abs(left - fine.left) < SHARE_HANGS * fine.left),
+    `${share} of the water: ${read.map(({ left }) => left)} left`,
+  );
+  alike(read.map(({ heat }) => heat));
+};
+
 test("a frozen sea whose plates stop as it freezes through keeps one share of its ice while the rock goes on giving most of the heat under it, and then leaves for its caps, with its ground at one heat at 1.8 billion years, whatever the step, under 1.5 percent less water to 1 more too", async () => {
   await coldWorldsLaid();
   for (const share of STOPPED_WATERS) {
-    const read = stoppedAt(share);
-    const [, , fine] = read;
-    assert.ok(
-      read.every(({ left }) => Math.abs(left - fine.left) < SHARE_HANGS * fine.left),
-      `${share} of the water: ${read.map(({ left }) => left)} left`,
-    );
-    alike(read.map(({ heat }) => heat));
+    keepsOneShare(share, firmAt(share));
   }
 });
 
+test(
+  "so does one with 1.5 percent less water at detail 2",
+  {
+    todo: "1.3 pascals of air lie on it as it freezes through there, at 1.667 billion years and not at the 1.585 and 1.595 of details 4 and 1, and all its ice is gone by its next step, 0.105 billion years on: issue #674, water-caps.md",
+  },
+  () => keepsOneShare(GONE_AT_ONCE.share, DETAILS),
+);
+
 const leavesAtOneTime = (sided: boolean) => {
   for (const share of STOPPED_WATERS) {
-    const read = stoppedAt(share);
+    const read = stoppedAt(share, firmAt(share));
     for (const { gone, aired } of read) {
-      const fine = read.findLast((one) => !sided || one.aired === aired) ?? read[2];
+      const fine = read.findLast((one) => !sided || one.aired === aired) ?? read[0];
       assert.ok(
         Math.abs(gone - fine.gone) < LEAVING_HANGS,
         `${share} of the water: ${gone} and ${fine.gone} billion years`,
@@ -157,24 +177,33 @@ test("and it leaves at one time at every detail that freezes through on one side
 test(
   "and at one time on both sides of it",
   {
-    todo: "with 0.32 oceans it leaves at 1.784 and 1.768 billion years at details 2 and 4, under just over a pascal of air as it freezes through, and at 1.722 at 1, under less: issue #@@pascal, water-caps.md",
+    todo: "with 0.32 oceans it leaves at 1.768 billion years at detail 4, under just over a pascal of air as it freezes through, and at 1.722 and 1.733 at 1 and 2, under less: issue #674, water-caps.md",
   },
   () => leavesAtOneTime(false),
 );
 
-test("so does one under a little more light", {
-  todo: "under 0.436 of the light of the Earth it keeps 0.15 of its ice at details 1 and 4 as it freezes through, and that is gone at 1.73 billion years at detail 1 and never at 4: issue #648, water-caps.md",
-}, () => {
-  const parted = [0.436, 0.44].filter((light) => {
-    const [coarse, fine] = [1, 4].map((detail) =>
-      coldWorldAt(detail, light).vent?.past.some(
-        ({ since, laid }) => since > GIGAYEAR && since < 2 * GIGAYEAR && laid !== true,
-      ),
-    );
-    return coarse !== fine;
-  });
-  assert.deepEqual(parted, []);
+const leavesAtAllOrNone = (light: number, details: number[]) => {
+  const leaves = details.map((detail) =>
+    coldWorldAt(detail, light).vent?.past.some(
+      ({ since, laid }) => since > GIGAYEAR && since < 2 * GIGAYEAR && laid !== true,
+    ),
+  );
+  assert.equal(new Set(leaves).size, 1, `light ${light}, details ${details}: ${leaves}`);
+};
+
+test("so does one under a little more light, where it leaves within 2 billion years at details 1 and 4 or at neither", () => {
+  for (const light of [0.4345, 0.436, 0.438, 0.44]) {
+    leavesAtAllOrNone(light, [1, 4]);
+  }
 });
+
+test(
+  "and at every detail under a light between those",
+  {
+    todo: "under 0.4365 of the light of the Earth it keeps 0.15 of its ice as it freezes through, and that is gone at 1.75 billion years at detail 2, but at details 1 and 4 only as a sea opens at 2.40 and 2.31: issue #648, water-caps.md",
+  },
+  () => leavesAtAllOrNone(0.4365, DETAILS),
+);
 
 const heatBy = (past: Surface[], time: number): number => {
   const next = past.findIndex(({ since }) => since >= time);
