@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blownOver, crustedOver, leftOver } from "../src/blowing.ts";
+import { blownOver, crustedOver, leftOver, runOver } from "../src/blowing.ts";
 import { radiusOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
+  BAR,
   BOLTZMANN,
   balanceHeat,
   DALTON,
@@ -25,7 +26,7 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
-import { GASES, type Gas, type Physics } from "../src/types.ts";
+import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { iceVaporOf, waterVapor } from "../src/vapor.ts";
 import { type Course, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
@@ -142,6 +143,46 @@ test("what a wind leaves of water gathered as it blows is what small steps leave
   }
 });
 
+test("water that thins by its own pace runs to where the closed form leaves it, also where nothing comes and nothing goes", () => {
+  for (const water of [0, 0.2, 1, 40]) {
+    for (const supply of [0, 0.5, 2]) {
+      for (const thinning of [0, 0.3, 2]) {
+        for (const most of [0, 0.5, 5]) {
+          const { left } = runOver(water, supply, 3, 1e-4, (held) =>
+            Math.min(most, thinning * held),
+          );
+          const closed = leftOver(water, supply, thinning, most, 3);
+          const label = `${water}, ${supply}, ${thinning}, ${most}: ${left} and ${closed}`;
+          assert.ok(Math.abs(left - closed) < 0.02 * closed + 1e-3, label);
+        }
+      }
+    }
+  }
+});
+
+test("ice that falls on a moon faster than its wind takes it stays, though the fall ends before the step does, in one step or in many", () => {
+  const [mass, radius, fallen, span] = [1.05e22, 1.378e6, 2.6e21, 0.85e6 * YEAR];
+  const [turns, light] = [0.1, 400];
+  const share = (time: number) => 1 - (1 - time / span) ** 3;
+  const stateAt = (time: number) => {
+    const heat = time < turns * span ? 204 : 167;
+    return { mass, radius, heat, light, aloft: false, icy: 1, leaving: null };
+  };
+  const leftIn = (steps: number) => {
+    let blown = { lost: 0, crust: 0 };
+    for (let step = 0; step < steps; step++) {
+      const [from, to] = [step, step + 1].map((end) => (end * span) / steps);
+      blown = blownOver(from, to, blown, stateAt, (time) => fallen * share(time));
+    }
+    return fallen - blown.lost;
+  };
+  const left = leftIn(1000);
+  assert.ok(left > 0.5 * fallen && left < 0.8 * fallen, `${left / fallen}`);
+  for (const steps of [1, 2, 3, 8, 50]) {
+    assert.ok(Math.abs(leftIn(steps) / left - 1) < 0.03, `${steps}: ${leftIn(steps) / left}`);
+  }
+});
+
 test("the dust that frozen water leaves on it slows its loss by its grain over its depth, in one step or in many", () => {
   const sent = 1e-6;
   const icy = 0.5;
@@ -167,7 +208,7 @@ const blownIn = (
   span: number,
   light = 4 * RADIATION * heat ** 4,
 ) => {
-  const state = () => ({ mass, radius, heat, light, aloft: false, icy });
+  const state = () => ({ mass, radius, heat, light, aloft: false, icy, leaving: null });
   const { lost } = blownOver(0, span, { lost: 0, crust: 0 }, state, () => 0.4 * mass);
   return lost / (4 * Math.PI * radius ** 2);
 };
@@ -207,7 +248,7 @@ const lastsOf = (mass: number, widthOf: (mass: number) => number, heat: number) 
   const light = 4 * RADIATION * heat ** 4;
   const state = (_: number, lost: number) => {
     const left = mass - lost;
-    return { mass: left, radius: widthOf(left), heat, light, aloft: false, icy: 1 };
+    return { mass: left, radius: widthOf(left), heat, light, aloft: false, icy: 1, leaving: null };
   };
   const { lost } = blownOver(0, GIGAYEAR, { lost: 0, crust: 0 }, state, () => whole);
   return lost < 0.999 * whole;
@@ -262,7 +303,18 @@ test("the water a wind leaves on a growing body does not hang on the step", () =
     done: 3 * MILLION,
     host: { ...planet, done: 3 * MILLION, airborne: true },
   };
+  const late = 100 * MILLION;
+  const slow: Course = {
+    ...planet,
+    born: 60 * MILLION,
+    done: late,
+    host: { ...planet, done: late, airborne: true },
+  };
   for (const [earths, icy, light, course = planet] of [
+    [1e-8, 0.55, 265, slow],
+    [1e-8, 0.55, 272, slow],
+    [1e-8, 0.55, 285, slow],
+    [4.6e-8, 0.55, 285, slow],
     [1e-8, 0.47, 310, moon],
     [1e-9, 0.47, 280, moon],
     [3e-8, 0.47, 320, moon],
@@ -279,7 +331,7 @@ test("the water a wind leaves on a growing body does not hang on the step", () =
       const rock = stony / mass;
       return radiusOf(mass, { iron: 0.3 * rock, rock: 0.7 * rock, ice: lying / mass, gas: 0 });
     };
-    const lefts = [1, 2, 4, 16].map((detail) => {
+    const lefts = [1, 2, 4, 8, 16].map((detail) => {
       const body = {
         whole,
         mass: whole,
@@ -287,12 +339,12 @@ test("the water a wind leaves on a growing body does not hang on the step", () =
         iceAt: () => icy,
         widthAt,
         room: 0,
-        age: 10 * MILLION,
+        age: Math.max(10 * MILLION, course.done + MILLION),
       };
       return (pastOf(body, course, steadily(light), detail).nodes.at(-1)?.water ?? 0) / whole;
     });
     const label = `${earths} Earths, ${icy} of it water, under ${light} W/m²: ${lefts}`;
-    const close = course === moon ? 3e-3 : 1e-3;
+    const close = course === planet ? 1e-3 : 3e-3;
     assert.ok(Math.max(...lefts) - Math.min(...lefts) < close * icy, label);
     torn += lefts[0] > 0.01 * icy && lefts[0] < 0.9 * icy ? 1 : 0;
   }
@@ -325,6 +377,7 @@ test("a body loses what the middle of a step takes, though neither end of the st
         mass,
         radius: Math.cbrt((3 * mass) / (4 * Math.PI * 3000)),
         icy: 1,
+        leaving: null,
       };
     };
     const over = (parts: number) => {
@@ -361,13 +414,24 @@ const MELTED: [seed: number, name: string][] = [
 const WATER = GASES.indexOf("water");
 const WATER_PER_HYDROGEN = 9;
 
-function steamLiftedOf({ mass, lost, radius, vent }: Physics) {
+const RAINED = 100 * BAR;
+
+const fullest = (past: Surface[]) =>
+  past.reduce((most, step, at) => (step.water > past[most].water ? at : most), 0);
+
+const rainedOut = (past: Surface[]) =>
+  past.findIndex(
+    ({ gases, air }, at) => at > fullest(past) && (gases?.[WATER] ?? 0) * air < RAINED,
+  );
+
+function steamLiftedOf({ mass, lost, radius, vent }: Physics, startOf = fullest) {
   const past = vent?.past ?? [];
   const born = mass + lost;
-  const peak = past.reduce((most, step, at) => (step.water > past[most].water ? at : most), 0);
+  const start = startOf(past);
+  assert.ok(start >= 0);
   let least = 0;
   let most = 0;
-  for (let at = peak + 1; at < past.length; at++) {
+  for (let at = start + 1; at < past.length; at++) {
     const ends = [past[at - 1], past[at]];
     const span = ends[1].since - ends[0].since;
     const hard = ends.map(({ ultraviolet }) => ultraviolet?.hard ?? 0);
@@ -375,7 +439,7 @@ function steamLiftedOf({ mass, lost, radius, vent }: Physics) {
     least += steam * liftable(born, radius, Math.min(...hard) * span);
     most += WATER_PER_HYDROGEN * liftable(born, radius, Math.max(...hard) * span);
   }
-  const held = past[peak]?.water ?? 0;
+  const held = past[start]?.water ?? 0;
   return { dropped: held - (past.at(-1)?.water ?? 0), least: Math.min(least, held), most };
 }
 
@@ -405,12 +469,13 @@ const MELT_UNSEEN =
   "a held body reports the mean of its bands, and its molten ground is read from 1.41 times that mean, under the 1400 K at which rock melts, where its bands reach 1979 K: issue #503, rock.md and held-bands.md";
 
 const STEAM_KEPT =
-  "a world whose steam rained out and froze over keeps its water under 2 to 32 Pa of air: at 12 billion years it has lost 0.29 to 0.92 of the least that hard light lifts from it: issue #470, moist-leak.md";
+  "a world whose steam rained out keeps its water under thin air of nearly pure steam: from then to 12 billion years it loses at most 0.09 of the least that hard light lifts from it: issue #470, moist-leak.md";
 
-test("a world that froze over after its steam rained out loses water as hard light lifts it: moist-leak.md", async (t) => {
+test("a world whose steam rained out loses water as hard light lifts it: moist-leak.md", async (t) => {
   for (const world of LOST_SEAS) {
     await t.test(steamedLabel(world), { todo: STEAM_KEPT }, () => {
-      const { dropped, least } = steamLiftedOf(probeOf({ ...world, age: 12 * GIGAYEAR }));
+      const body = probeOf({ ...world, age: 12 * GIGAYEAR });
+      const { dropped, least } = steamLiftedOf(body, rainedOut);
       assert.ok(dropped >= least, `${dropped} kg of water lost where hard light lifts ${least}`);
     });
   }

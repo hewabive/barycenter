@@ -26,6 +26,15 @@ const WARM_VAPOR = [
   [-15.9618719, 4],
   [1.80122502, 7.5],
 ];
+const CRITICAL_DENSE = 322;
+const STEAM_DENSE = [
+  [-2.0315024, 2],
+  [-2.6830294, 4],
+  [-5.38626492, 8],
+  [-17.2991605, 18],
+  [-44.7586581, 37],
+  [-63.9201063, 71],
+];
 const BOILING_TURNS = 30;
 const BOILING_CLOSE = 1e-9;
 
@@ -110,6 +119,19 @@ export function vaporLog(heat: number): number {
 
 export function waterVapor(heat: number): number {
   return Real.exp(vaporLog(heat));
+}
+
+export function steamDense(heat: number): number {
+  const [triple] = WATER_TRIPLE;
+  if (heat < triple) {
+    return (steamDense(triple) * waterVapor(heat) * triple) / (waterVapor(triple) * heat);
+  }
+  const below = 1 - Math.min(1, heat / WATER_CRITICAL[0]);
+  let sum = 0;
+  for (const [gain, power] of STEAM_DENSE) {
+    sum += gain * Real.pow(below, power / 6);
+  }
+  return CRITICAL_DENSE * Real.exp(sum);
 }
 
 export function henryIn(heat: number, [base, bend, rise]: number[]): number {

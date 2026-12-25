@@ -80,7 +80,7 @@ Elsewhere:
 
 ## Known wrong
 
-- Under plates the crust stands for the ocean crust, all of the melt, with no continents: an Earth of the card holds 1.45·10^22 kg of it (computed here), about 2.4 times the 6·10^21 kg of the Earth's ocean crust (Kite and others 2009), as it makes 1.26 to 1.45 times the crust published a year (G4); it is 9.9 km thick, under the 12 above.
+- Under plates the crust stands for the ocean crust, all of the melt, with no continents: an Earth of the card holds 1.41·10^22 kg of it (computed here), about 2.4 times the 6·10^21 kg of the Earth's ocean crust (Kite and others 2009), as it makes 1.26 to 1.45 times the crust published a year (G4); it is 9.6 km thick, under the 12 above.
 - The rock under any water at all has a ground of 270 K at least, as under a sea, though a film of ice keeps nothing warm. So a body the size of Io with 3·10^-17 of its mass in ice has a crust of 32.3 km for the 37.6 of one with none, and gives off the same heat (computed here).
 
 ## Left out

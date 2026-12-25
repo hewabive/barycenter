@@ -49,6 +49,7 @@ import {
   owedBy,
   passedAt,
   rungsOf,
+  seaFoot,
   upperAirOf,
   warmedGround,
 } from "../src/steam.ts";
@@ -63,6 +64,7 @@ const BAR = 1e5;
 const EARTH_PULL = 9.81;
 const VENUS_PULL = 8.87;
 const SUN = 5800;
+const FLAT = 1e15;
 
 const WARM_YEAR = 3.15576e7;
 const DEAD: Beneath = { rock: 300, own: 0, still: 0, stir: 0, lid: 0 };
@@ -85,6 +87,7 @@ function under(
     glow: 16 * Math.PI * light,
     distance: 1,
     pull,
+    well: FLAT,
     hue,
     stock,
     pool: 1,
@@ -820,15 +823,6 @@ const jumpsOf = (steps: Surface[]) =>
     by: heat - steps[at].heat,
   }));
 
-const rockTakes = (steps: Surface[]): number => {
-  const until = steps[steps.length - 1].since;
-  return jumpsOf(steps).reduce(
-    (sum, { from, by }) =>
-      sum + 2 * by * Math.sqrt((ROCK_LEADS * ROCK_HOLDS * (until - from)) / Math.PI),
-    0,
-  );
-};
-
 const rockGivesBack = (steps: Surface[]): number => {
   const until = steps[steps.length - 1].since;
   return jumpsOf(steps).reduce(
@@ -1176,8 +1170,22 @@ const ranLate = () =>
     );
     assert.ok(sea.since > 0.5 * GIGAYEAR, `${label}: ${sea.since / GIGAYEAR}`);
     assert.ok(steps.every((step) => steamOf(step) > 1e3 * BAR));
-    return { label, physics, sea, steps };
+    const cool = past.findLastIndex((step, at) => at < since && steamOf(step) < BAR);
+    assert.ok(cool > 0 && past[cool].sea === true, `${label}: no cool sea`);
+    return { label, physics, sea, seas: past.slice(cool, since + 1), steps };
   });
+
+const rockGave = (steps: Surface[], next: Surface | undefined): [least: number, most: number] => {
+  const late = [...steps, ...(next === undefined ? [] : [next])];
+  const sums: [number, number] = [0, 0];
+  for (let at = 1; at < steps.length; at++) {
+    const span = steps[at].since - steps[at - 1].since;
+    const flows = late.slice(at, at + 2).map(({ flow }) => flow ?? 0);
+    sums[0] += steps[at].heat === steps[at - 1].heat ? 0 : Math.min(...flows) * span;
+    sums[1] += Math.max(...flows) * span;
+  }
+  return sums;
+};
 
 test("no world that ran away after it froze has its last sea past the critical point of water", () => {
   const hot = ranLate().filter(({ sea }) => sea.heat >= WATER_CRITICAL[0]);
@@ -1185,30 +1193,24 @@ test("no world that ran away after it froze has its last sea past the critical p
   assert.equal(hot.length, 0, `${hot.length} of ${RAN_LATE.length}: ${told.join("; ")}`);
 });
 
-test("the water of a world that ran away after it froze begins at the foot of the column over its last sea and gains what the rock gave that sea, less what a half space of rock takes as its ground warms, under a hot sea at once and as a whole, but that its light holds it at rest", async (t) => {
-  for (const { label, physics, sea, steps } of ranLate()) {
+test("the deep water of a world that ran away after it froze begins no warmer than its last sea and has gained no more than its rock gave since its last cool one, and gains under its steam what the rock gives, some of which is told a step late (issue #667), but while it rests as warm as its rock", async (t) => {
+  for (const { label, physics, sea, seas, steps } of ranLate()) {
     await t.test(label, () => {
       assert.ok(steps.length > 4, `${steps.length} steps`);
       const [first] = steps;
-      const last = steps[steps.length - 1];
-      const hot = steamOf(sea) > BAR;
-      const gave = (sea.flow ?? 0) * (first.since - sea.since);
-      const foot = footOf(steamOf(first), sea.heat, steamOf(sea));
-      const begun = columnOf(physics, [sea, first]).gained;
-      const taken = rockTakes([sea, first]);
-      const least = hot ? gave - (1 + COLUMN_TAKES) * taken : 0;
-      assert.ok(hot || first.heat >= foot - 0.01, `${first.heat} K under ${foot}`);
-      assert.ok(begun < (hot ? 1 + COLUMN_TAKES : 1) * gave, `${begun} of ${gave} at first`);
-      assert.ok(begun > least, `${begun} of ${least} at first`);
-      const since = hot ? sea : first;
-      const { gained } = columnOf(physics, hot ? [sea, ...steps] : steps);
-      const given =
-        (sea.flow ?? 0) * (last.since - since.since) -
-        (rockTakes([sea, ...steps]) - (hot ? 0 : taken));
-      const share = gained / given;
-      const rests = last.heat === steps[steps.length - 2].heat;
-      const near = Math.abs(share - 1) < COLUMN_TAKES;
-      assert.ok(near || (rests && gained > given), `${gained} of ${given}`);
+      const steam = steamOf(first);
+      const [coolest, hottest] = [seas[0], sea].map(({ heat }) => seaFoot(steam, heat));
+      const begun = `${first.heat} K, of ${coolest} to ${hottest}`;
+      assert.ok(first.heat > coolest && first.heat < hottest, begun);
+      const face = 4 * Math.PI * physics.radius ** 2;
+      const least = waterHeld(steam, first.heat - halfDigit(first.heat));
+      const soaked = ((least - waterHeld(steam, coolest)) / steam) * (first.water / face);
+      const [, sent] = rockGave([...seas, first], steps[1]);
+      assert.ok(soaked < (1 + COLUMN_TAKES) * sent, `${soaked} of ${sent} at first`);
+      const { gained } = columnOf(physics, steps);
+      const [low, high] = rockGave(steps, undefined);
+      const gave = `${gained} of ${low} to ${high}`;
+      assert.ok(gained > (1 - COLUMN_TAKES) * low && gained < (1 + COLUMN_TAKES) * high, gave);
     });
   }
 });

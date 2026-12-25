@@ -13,11 +13,14 @@ import {
   WEIGHT_LIST,
 } from "./physics.ts";
 import * as Real from "./real.ts";
+import { bracketedRoot } from "./solve.ts";
+import { bySlope, dryClimb, type Level, takenAt, wetLevel, windFrom } from "./swell.ts";
 import { GASES, type Gas, type Limb, type Physics } from "./types.ts";
-import { WATER_CRITICAL } from "./vapor.ts";
+import { WATER_CRITICAL, waterBoiling } from "./vapor.ts";
 
 const HUES = [2600, 3000, 3400, 4400, 5800, 7000];
-const SENT = [274, 400, 600, 1000, 1600, 3000, 6000, 10000, 20000, 80000];
+export const LEVEL_SENT = 274;
+const SENT = [LEVEL_SENT, 400, 600, 1000, 1600, 3000, 6000, 10000, 20000, 80000];
 const PRESSED = [1e4, 3e4, 1e5, 3e5, 1e6, 3e6, 1e7, 2.7e7];
 const GROUNDS = [
   [
@@ -104,6 +107,8 @@ const DILUTED = 0.13;
 const REACHED = [5e5, 1.1];
 const TURNS = 40;
 const REACH_TURNS = 8;
+const SWELL_CLOSE = 1e-6;
+const SWELL_REACH = 7;
 const STRIDE = 0.2;
 const CLOSE = 1e-6;
 const LIMB = 1e4;
@@ -230,6 +235,161 @@ export function litGround(
   const thinned = Real.pow(column / PRESSED[0], Math.max(THIN_POWER, power));
   const narrowed = narrowOf(steam + company.weight) / narrowOf(laid + company.weight);
   return bare * Real.pow(1 + held * thinned * narrowed, 0.25);
+}
+
+let rowsClimbed: number[][][] | null = null;
+
+const meanBetween = (one: number, other: number) =>
+  Math.abs(other / one - 1) < CLOSE ? one : (other - one) / Real.log(other / one);
+
+function climbedRows(): number[][][] {
+  rowsClimbed ??= GROUNDS.map((star) =>
+    star.map((row) => {
+      let climb = 0;
+      return row.map((ground, column) => {
+        climb +=
+          column === 0
+            ? 0
+            : meanBetween(row[column - 1], ground) *
+              (LOG_PRESSED[column] - LOG_PRESSED[column - 1]);
+        return climb;
+      });
+    }),
+  );
+  return rowsClimbed;
+}
+
+function climbedBy(
+  steam: number,
+  pull: number,
+  hue: number,
+  company: Company,
+): (light: number) => number {
+  const lifted = EARTH_GRAVITY / pull;
+  const most = LOG_PRESSED[LOG_PRESSED.length - 1];
+  const foot = Real.log(wetLevel(pull).vapor * lifted);
+  const top = Math.max(foot, Math.min(most, Real.log(widenedAs(steam, company) * lifted)));
+  const brim = Math.min(top, Math.max(foot, LOG_PRESSED[0]));
+  const held = Math.min(HUES[HUES.length - 1], Math.max(HUES[0], hue));
+  const seat = seatOf(HUES, held);
+  const share = (held - HUES[seat]) / (HUES[seat + 1] - HUES[seat]);
+  const rows = climbedRows();
+  const own = steam / WEIGHT_LIST[WATER];
+  const lightness =
+    (WEIGHT_LIST[WATER] * (own + company.moles)) / Math.max(steam + company.weight, 1e-12);
+  const gas = (BOLTZMANN / (WEIGHT_LIST[WATER] * DALTON)) * lightness;
+  return (light) => {
+    const bare = Math.sqrt(Math.sqrt(Real.exp(light) / RADIATION));
+    const warm = Math.max(bare, thickGround(light, LOG_PRESSED[0], hue));
+    let climb = meanBetween(bare, warm) * (brim - foot);
+    if (top > LOG_PRESSED[0]) {
+      const row = Math.min(light, LOG_SENT[LOG_SENT.length - 1]);
+      const near = gridded(rows[seat], row, top);
+      climb += near + (gridded(rows[seat + 1], row, top) - near) * share;
+    }
+    return Math.max(0, gas * climb);
+  };
+}
+
+interface Balanced {
+  level: Level;
+  wetted: { least: number; along: number } | null;
+}
+
+function balancedAt(
+  lit: number,
+  part: number,
+  steam: number,
+  pull: number,
+  well: number,
+  climbed: (light: number) => number,
+): Balanced {
+  const hotAt = (light: number): Level => ({
+    sent: Real.exp(light),
+    climb: climbed(light),
+    pull,
+    well,
+  });
+  const solved = (low: number, high: number, start: number, levelAt: (at: number) => Level) => {
+    const root = bracketedRoot(
+      (at) => Real.log(lit / takenAt(levelAt(at))),
+      low,
+      high,
+      SWELL_CLOSE,
+      null,
+      { start, step: bySlope(-1) },
+    );
+    return levelAt(root.value);
+  };
+  const hotBetween = (low: number) => {
+    const most = Real.log(lit);
+    return solved(low, most, most, hotAt);
+  };
+  if (part >= 1) {
+    const dry = dryClimb(steam, pull);
+    const wet: Level = { sent: lit, climb: dry, pull, well };
+    const { sent } = wetLevel(pull);
+    const least = lit / part / (takenAt({ ...wet, sent }) / sent);
+    const edge = hotAt(Real.log(least));
+    if (takenAt(edge) >= lit) {
+      if (!(edge.climb > dry)) {
+        return { level: edge, wetted: { least, along: 0 } };
+      }
+      const level = solved(0, 1, 0.5, (along) => ({
+        ...edge,
+        climb: dry + (edge.climb - dry) * along,
+      }));
+      const along = (level.climb - dry) / (edge.climb - dry);
+      return { level, wetted: { least, along } };
+    }
+    return { level: hotBetween(Real.log(least)), wetted: null };
+  }
+  return { level: hotBetween(Real.log(lit) - SWELL_REACH), wetted: null };
+}
+
+export interface Swollen extends Level {
+  ground: number;
+}
+
+export function swollenSteam(
+  lit: number,
+  part: number,
+  steam: number,
+  pull: number,
+  well: number,
+  hue: number,
+  company = ALONE,
+): Swollen {
+  const groundAt = (sent: number) => litGround(sent, steam, pull, hue, company);
+  if (!(lit > 0) || !(steam > 0)) {
+    return { sent: lit, climb: 0, pull, well, ground: groundAt(lit) };
+  }
+  const climbed = climbedBy(steam, pull, hue, company);
+  const { level, wetted } = balancedAt(lit, part, steam, pull, well, climbed);
+  if (wetted === null) {
+    return { ...level, ground: groundAt(level.sent) };
+  }
+  const hot = groundAt(wetted.least);
+  const cool = Math.min(waterBoiling(Math.max(steam, 1)), hot);
+  return { ...level, ground: cool + (hot - cool) * wetted.along };
+}
+
+export function steamWind(
+  lit: number,
+  part: number,
+  steam: number,
+  pull: number,
+  well: number,
+  hue: number,
+): number {
+  if (!(lit > 0) || !(steam > 0)) {
+    return 0;
+  }
+  const climbed = climbedBy(steam, pull, hue, ALONE);
+  const climb = Math.max(climbed(Real.log(lit)), dryClimb(steam, pull));
+  return windFrom({ sent: lit, climb, pull, well }, lit) > 0
+    ? windFrom(balancedAt(lit, part, steam, pull, well, climbed).level, lit)
+    : 0;
 }
 
 export function reachedUnder(steam: number, pull: number): number {
@@ -402,6 +562,10 @@ export function footOf(steam: number, kelvin: number, at = 0): number {
   return waterAdiabat(Math.max(at, WATER_DENSE_FROM), kelvin, Math.max(steam, WATER_DENSE_FROM));
 }
 
+export function seaFoot(steam: number, sea: number): number {
+  return footOf(steam, sea, WATER_CRITICAL[1]);
+}
+
 export function condensedFoot(steam: number): number {
   const [critical, pressure] = WATER_CRITICAL;
   return footOf(steam, critical, pressure);
@@ -438,6 +602,21 @@ function heldAt(from: number, to: number, part: number, held: (ground: number) =
     }
   }
   return low - (under * (high - low)) / (over - under);
+}
+
+export function soakedBy(
+  steam: number,
+  pull: number,
+  from: number,
+  to: number,
+  given: number,
+): number {
+  const held = (sea: number) => waterHeld(steam, seaFoot(steam, sea)) / pull;
+  const part = given / (held(to) - held(from));
+  if (part >= 1) {
+    return to;
+  }
+  return part > 0 ? heldAt(from, to, part, held) : from;
 }
 
 function approached(

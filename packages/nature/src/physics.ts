@@ -31,11 +31,12 @@ import {
   type Floor,
   type Lag,
   letThrough,
-  litGround,
   narrowOf,
   reachedUnder,
+  swollenSteam,
   warmedGround,
 } from "./steam.ts";
+import { type Sea, seaAt, seaTakes, swellOf, swollenSea, wetLevel } from "./swell.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
 import { activityOf, freezingOf, WATER_CRITICAL, WATER_TRIPLE, waterVapor } from "./vapor.ts";
 
@@ -346,8 +347,6 @@ const RUNAWAY_HUMP: [scale: number, fall: number] = [0.27, 0.114];
 const RUNAWAY_HEATS = [2600, 10000];
 const RUNAWAY_FROM = 5780;
 const RUNAWAY_HUE = [1.1105, 1.1921e-4, 9.5932e-9, -2.6189e-12, 1.371e-16];
-const RUNAWAY_PULL = 0.0894;
-const RUNAWAY_SWELL: [sent: number, taken: number] = [1.876e6, 1.195e6];
 const ROCKY_PULL = 0.7;
 const CONDENSING_FROM = 2300;
 const CONDENSING_STEP = 100;
@@ -516,6 +515,7 @@ export interface Volatiles {
   laid?: boolean;
   leaving?: boolean;
   left?: number;
+  open?: boolean;
 }
 
 export interface Brine {
@@ -533,6 +533,7 @@ export interface Tipping {
   hue: number;
   deck: number;
   slow: number;
+  water?: number;
 }
 const ROCHE = 2.44;
 
@@ -2326,6 +2327,7 @@ const putReckoned = keyingOf<Omit<Volatiles, "shift">>({
   },
   leaving: (leaving) => putKeyFlag(leaving === true),
   left: putKeyMaybe,
+  open: (open) => putKeyFlag(open === true),
 });
 
 export function putVolatiles(given: Volatiles): void {
@@ -2367,49 +2369,50 @@ export function steamTipping(mass: number, radius: number, hue: number): Tipping
   return { air: 0, carbon: 0, moles: 0, pull, well: pull * radius, hue, deck: 0, slow: 0 };
 }
 
-function swellOf(well: number): number {
-  const sent = RUNAWAY_SWELL[0];
-  const taken = RUNAWAY_SWELL[1];
-  return well <= sent
-    ? Number.POSITIVE_INFINITY
-    : Real.pow((1 - taken / well) / (1 - sent / well), 2);
-}
-
-const EARTH_SWELL = swellOf(EARTH_GRAVITY * EARTH_RADIUS);
-
 function rockyWell(pull: number): number {
   return pull * EARTH_RADIUS * Real.pow(pull / EARTH_GRAVITY, 1 / ROCKY_PULL);
 }
 
-export function pullRunaway(pull: number, well: number): number {
-  return (Real.pow(pull / EARTH_GRAVITY, RUNAWAY_PULL) * swellOf(well)) / EARTH_SWELL;
+export function pullRunaway(pull: number, well: number, water = Number.POSITIVE_INFINITY): number {
+  return wetLevel(pull).rise * swellOf(water, pull, well);
 }
 
 export function runawayLight(tipping: Omit<Tipping, "moles">): number {
-  const { air, carbon, pull, well, hue, deck, slow } = tipping;
+  const { air, carbon, pull, well, hue, deck, slow, water } = tipping;
   const thick = RUNAWAY_LIGHT + RUNAWAY_DECADE * Real.log10(Math.max(air, 1) / RUNAWAY_AIR);
   const humid = Math.max(RUNAWAY_STEAM, thick * (HUMP_KEPT + (1 - HUMP_KEPT) * humpOf(carbon)));
   const fast = 1 / runawayHue(hue);
-  const pulled = pullRunaway(pull, well);
+  const pulled = pullRunaway(pull, well, water);
   return (
     (pulled * ((1 - slow) * humid + slow * RUNAWAY_EARTH[0])) /
     ((1 - slow) * fast + slow - deck / (1 - BRIGHT_AIR))
   );
 }
 
-export function condensesAt(mass: number, radius: number, hue: number): number {
+function condensesUnder(pull: number, well: number, hue: number, water?: number): number {
   const last = CONDENSING.length - 1;
   const along = Math.max(0, Math.min(last, (hue - CONDENSING_FROM) / CONDENSING_STEP));
   const at = Math.min(last - 1, Math.floor(along));
   const share = CONDENSING[at] + (CONDENSING[at + 1] - CONDENSING[at]) * (along - at);
+  return EARTH_LIGHT * share * pullRunaway(pull, well, water);
+}
+
+export function condensesAt(mass: number, radius: number, hue: number, water?: number): number {
   const pull = gravityOf(mass, radius);
-  return EARTH_LIGHT * share * pullRunaway(pull, pull * radius);
+  return condensesUnder(pull, pull * radius, hue, water);
 }
 
 export function boilsAt(given: Volatiles): number {
-  if (given.boil !== undefined) {
-    return given.boil;
-  }
+  return given.boil ?? airBoils(given);
+}
+
+function seaBoils(given: Volatiles, light: number): number {
+  const boil = boilsAt(given);
+  const own = airBoils(given);
+  return light < own ? Math.min(boil, own) : boil;
+}
+
+function airBoils(given: Volatiles): number {
   let air = 0;
   for (let index = 0; index < GAS_COUNT; index++) {
     air += index === WATER ? 0 : given.stock[index];
@@ -2422,6 +2425,7 @@ export function boilsAt(given: Volatiles): number {
     hue: given.hue,
     deck: given.deck ?? 0,
     slow: given.slow ?? 0,
+    water: given.stock[WATER],
   });
 }
 
@@ -2858,7 +2862,10 @@ function reckonedClimate(given: Volatiles): Climate {
   const cold = given.cold ?? Number.POSITIVE_INFINITY;
   const mixed = given.cold === undefined ? null : mixedOf(given, cold);
   const lying = seaLit(given);
-  const settle = (pooled: boolean, boiled = false) => {
+  const light = lightAt(given.glow, given.distance);
+  const well = given.well ?? rockyWell(given.pull);
+  const settle = (pooled: boolean, boiled = false, swollen: Sea | null = null) => {
+    const limit = boiled ? condensesUnder(given.pull, well, given.hue, given.stock[WATER]) : 0;
     const veilOf = (partials: number[]) =>
       boiled ? throughSteam((partials[WATER] * EARTH_GRAVITY) / given.pull) : 1;
     const groundOver = (
@@ -2867,6 +2874,7 @@ function reckonedClimate(given: Volatiles): Climate {
       aloft: number,
       partials: number[],
       heat: number,
+      brink: number,
     ) => {
       const bare = Real.pow(lit + inner, 0.25);
       const held = bare * warmed(partials, heat, given.pull, !boiled);
@@ -2877,10 +2885,21 @@ function reckonedClimate(given: Volatiles): Climate {
       const above = aloft * lit;
       if (boiled) {
         const wet = partials[WATER];
-        const steamed = litGround(RADIATION * lit, wet, given.pull, given.hue, companyOf(partials));
-        const reached = reachedUnder(wet, given.pull) * (lit - above) + inner;
+        const company = companyOf(partials);
+        const shining = RADIATION * lit;
+        const { ground, sent } = swollenSteam(
+          shining,
+          lit / brink,
+          wet,
+          given.pull,
+          well,
+          given.hue,
+          company,
+        );
+        const left = shining > 0 ? sent / shining : 1;
+        const reached = reachedUnder(wet, given.pull) * (lit - above) * left + inner;
         const spent = (veilOf(partials) * above) / 2;
-        return Real.pow(Real.pow(steamed, 4) + (Real.pow(gain, 4) - 1) * reached - spent, 0.25);
+        return Real.pow(Real.pow(ground, 4) + (Real.pow(gain, 4) - 1) * reached - spent, 0.25);
       }
       return above > 0
         ? Real.pow(Real.pow(grown, 4) - above * (Real.pow(gain, 4) - 0.5), 0.25)
@@ -2924,8 +2943,12 @@ function reckonedClimate(given: Volatiles): Climate {
       const inner = own / shine;
       const lit = (given.glow * (1 - albedo)) / (spread * shine);
       const aloft = pooled ? 0 : Math.min(1, taken / (1 - albedo));
-      const next = skied(groundOver(lit, inner, aloft, partials, heat));
-      return { air, partials, next, inner, lit, aloft, bright };
+      const brink = (lit * limit) / light;
+      const next = Math.max(
+        swollen?.heat ?? 0,
+        skied(groundOver(lit, inner, aloft, partials, heat, brink)),
+      );
+      return { air, partials, next, inner, lit, aloft, bright, brink };
     };
     const start = (lightAt(given.glow, given.distance) * (1 - BRIGHT_AIR)) / 4;
     let heat = given.hint ?? heldHeat(start + flow);
@@ -2935,6 +2958,7 @@ function reckonedClimate(given: Volatiles): Climate {
     let lit = 0;
     let inner = own;
     let aloft = 0;
+    let brink = 0;
     let trailed = 0;
     let first = 0;
     let second = 0;
@@ -2945,7 +2969,7 @@ function reckonedClimate(given: Volatiles): Climate {
       const settled =
         Math.abs(moved) <= exact * heat &&
         Math.abs(found.air - air) <= exact * Math.max(found.air, 1);
-      ({ air, partials, bright, lit, inner, aloft } = found);
+      ({ air, partials, bright, lit, inner, aloft, brink } = found);
       if (settled) {
         break;
       }
@@ -2964,11 +2988,12 @@ function reckonedClimate(given: Volatiles): Climate {
         trailed = 0;
       }
     }
+    const salt = given.salt ?? 0;
     const sea =
       !boiled &&
       given.stock[WATER] - partials[WATER] >= given.pool &&
       given.laid !== false &&
-      liquidAt(heat, air, given.salt ?? 0);
+      liquidAt(heat, air, salt);
     const settledAir = air;
     const settledHeat = heat;
     const spareOf = (lag: Lag) =>
@@ -2990,17 +3015,23 @@ function reckonedClimate(given: Volatiles): Climate {
     let settled: ReturnType<typeof roundAt> | null = null;
     const sent = (at: number) => {
       settled ??= roundAt(settledHeat);
-      const { lit, inner, aloft } = settled;
-      const ground = groundOver(lit, inner, aloft, partialsAt(at, partials), at);
+      const { lit, inner, aloft, brink } = settled;
+      if (swollen !== null && settledHeat <= swollen.heat) {
+        const share = seaTakes(seaAt(at, given.pull, well)) / seaTakes(swollen);
+        return RADIATION * (lit + inner) * share;
+      }
+      const ground = groundOver(lit, inner, aloft, partialsAt(at, partials), at, brink);
       return (givenOff(at) * (lit + inner)) / Real.pow(ground, 4);
     };
     const steepness = () => {
-      const { lit, inner, aloft, partials: held } = roundAt(settledHeat);
+      const { lit, inner, aloft, partials: held, brink } = roundAt(settledHeat);
       const bare = Real.pow(lit + inner, 0.25);
       const near = Math.max(bare * (1 - LIGHT_STEP), Real.pow(Math.max(0, inner), 0.25));
       const far = bare * (1 + LIGHT_STEP);
       const groundAt = (heat: number) =>
-        warmedFrom(skied(groundOver(Real.pow(heat, 4) - inner, inner, aloft, held, settledHeat)));
+        warmedFrom(
+          skied(groundOver(Real.pow(heat, 4) - inner, inner, aloft, held, settledHeat, brink)),
+        );
       return (
         (RADIATION * (Real.pow(far, 4) - Real.pow(near, 4))) / (groundAt(far) - groundAt(near))
       );
@@ -3014,10 +3045,12 @@ function reckonedClimate(given: Volatiles): Climate {
       : RADIATION * inner * shine;
     const passing = steamed && lag !== undefined ? Math.max(through, -spareOf(lag)) : through;
     const shaded =
-      aloft > 0 ? warmedFrom(skied(groundOver(lit, inner, 0, partials, settledHeat))) : ground;
+      aloft > 0
+        ? warmedFrom(skied(groundOver(lit, inner, 0, partials, settledHeat, brink)))
+        : ground;
     const unlit = boiled
       ? Real.pow(ground, 4) -
-        Real.pow(groundOver(lit, 0, aloft, partials, settledHeat), 4) -
+        Real.pow(groundOver(lit, 0, aloft, partials, settledHeat, brink), 4) -
         SKY_FOURTH
       : inner > 0
         ? (Real.pow(shaded, 4) - SKY_FOURTH) * (inner / (lit + inner))
@@ -3026,6 +3059,7 @@ function reckonedClimate(given: Volatiles): Climate {
       air: settledAir,
       heat: ground,
       sea,
+      thawed: heat >= freezingOf(salt),
       bright,
       slope: () =>
         boiled
@@ -3038,8 +3072,25 @@ function reckonedClimate(given: Volatiles): Climate {
       radiant: heldHeat(RADIATION * lit * shine + passing),
     };
   };
-  const mild = runaway ? null : settle(true);
-  const found = mild === null ? settle(false, true) : mild.sea ? mild : settle(false);
+  const calm = runaway ? null : settle(true);
+  const swelling =
+    calm === null || given.open !== true || given.rise === undefined || given.boil === Infinity
+      ? null
+      : swollenSea(
+          Math.min(
+            1,
+            (Math.max(0, 1 - given.rise / (1 - BRIGHT_AIR)) * light) / seaBoils(given, light),
+          ),
+          given.pull,
+          well,
+          given.stock[WATER],
+        );
+  const swollen =
+    calm === null || swelling === null || swelling.heat <= calm.heat
+      ? null
+      : settle(true, false, swelling);
+  const mild = swollen?.thawed ? swollen : calm?.sea ? calm : null;
+  const found = mild ?? settle(false, calm === null);
   if (found.air < TRACE_AIR) {
     return bareClimate(given);
   }

@@ -88,18 +88,23 @@
       }
     },
     "twins": {
+      "Moliis": {
+        "gaps": {
+          "dioxide": 1.25
+        },
+        "cause": "#606: a step in which its air comes to press with more than 10^9 Pa, under which its rock gives no gas, gives none from its start, so at detail 1 it takes its last carbon dioxide 1.33 million years after birth and at 2 at 1.54 million; it is 0.04 bar in 16600"
+      },
       "Vivem": {
         "gaps": {
-          "dioxide": 6340,
-          "steam": 1.23
+          "kind": "veiled world to steam world"
         },
-        "cause": "#45: its last magma ocean has not frozen by its age at detail 1 and has at 2 and finer, and as it freezes it gives off its carbon dioxide and its rock keeps a fifth of the water"
+        "cause": "steam makes 49.9 percent of the weight of its air at detail 1 and 50.04 at 2, on the two sides of the half from which it counts as a steam world; the rest is oxygen, and its 51 bar of carbon dioxide are the same at 1, 2, 4 and 8"
       },
       "Suis": {
         "gaps": {
-          "nitrogen": 1.45
+          "nitrogen": 2.09
         },
-        "cause": "#608: just after it freezes over its carbon dioxide lies caged and under a bar of air is left, for some 8 million years, and light takes its nitrogen then, by how much gas is left in the last long step of that time"
+        "cause": "#608: just after it freezes over its carbon dioxide lies caged and under a bar of air is left, for some 8 million years, and light takes its nitrogen then, by how much gas is left in the last long step of that time. It ends as an open sea with up to 1.01 of its water at details 1 and 2 and frozen from 1.02, and at 4 and 8 frozen with all its water"
       }
     },
     "made": {}

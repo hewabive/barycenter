@@ -196,13 +196,13 @@ const ROCKS: Rock[] = [
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
-const HALF_PERCENT_MET = 3.93;
-const TWO_PERCENT_MET = 1.09;
-const FAST_TWO_PERCENT_MET = 1.08;
+const HALF_PERCENT_MET = 3.9;
+const TWO_PERCENT_MET = 1.08;
+const FAST_TWO_PERCENT_MET = 1.07;
 const cutMet = (fine: string) =>
   `what the model meets at detail 1, where a step that is cut starts from its heat at the cut; ${fine} at detail 8`;
 const AIR_GUARDS = new Map<string, { most: number; issue?: string; met?: string }>([
-  ["LTT 1445 A b 0.005", { most: HALF_PERCENT_MET, issue: "#563", met: cutMet("6.6 bar") }],
+  ["LTT 1445 A b 0.005", { most: HALF_PERCENT_MET, issue: "#563", met: cutMet("6.5 bar") }],
   ["LTT 1445 A b 0.02", { most: TWO_PERCENT_MET, issue: "#563" }],
   [
     "LTT 1445Ab fast 0.02",
@@ -438,12 +438,12 @@ export const GUARDED =
 export const UNREACHED =
   "docs/nature, a guard with no target, past the water published runs reach Venus from";
 const OXYGEN_GUARDS = new Map([
-  [3, 41.5],
-  [LIKE_EARTH, 73.1],
-  [3.48, 83.1],
+  [3, 40.9],
+  [LIKE_EARTH, 71.6],
+  [3.48, 81.7],
   [5, 189],
-  [6.95, 301],
-  [12.2, 339],
+  [6.95, 305],
+  [12.2, 329],
 ]);
 
 const fineMet = (fine: number) => `what the model meets at detail 1; ${fine} bar at detail 8`;
@@ -451,9 +451,9 @@ const OXYGEN_MET = new Map([
   [3, fineMet(44)],
   [LIKE_EARTH, fineMet(75)],
   [3.48, fineMet(85)],
-  [5, fineMet(193)],
-  [6.95, fineMet(312)],
-  [12.2, `${fineMet(441)}, as melt takes the oxygen of the whole step its ground freezes in`],
+  [5, fineMet(195)],
+  [6.95, fineMet(316)],
+  [12.2, `${fineMet(455)}, as melt takes the oxygen of the whole step its ground freezes in`],
 ]);
 
 function oceansOf(oceans: number, earths: number): number {

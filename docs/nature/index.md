@@ -83,7 +83,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [methane-rock](methane-rock.md): the methane serpentine and buried crust give; evidence with methane
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water
 - [steam](steam.md): when ice opens, when steam ends
-- [runaway](runaway.md): the light at which a body runs away
+- [runaway](runaway.md): when a body runs away, how air swells
 - [steam-ground](steam-ground.md): ground under steam, its checks
 - [deep-water](deep-water.md): heat from below through steam, the heat of deep water
 - [steam-air](steam-air.md): thick air as drawn, how high it stands, its adiabat

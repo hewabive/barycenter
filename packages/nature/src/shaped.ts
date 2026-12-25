@@ -224,7 +224,7 @@ import {
   type Warmed,
   warmings,
 } from "./stages.ts";
-import { type Beneath, footOf, type Lag, limbOf, owedBy } from "./steam.ts";
+import { type Beneath, footOf, type Lag, limbOf, owedBy, seaFoot, soakedBy } from "./steam.ts";
 import { sealedUnder } from "./stores.ts";
 import { upperAir } from "./trap.ts";
 import {
@@ -540,6 +540,7 @@ interface At {
   sky: Sky;
   ends: Ends | null;
   rained: boolean;
+  poured: boolean;
   biota: Biota | null;
 }
 
@@ -806,6 +807,7 @@ export function shaped(
     laidAt: 0,
     laidHeat: 0,
     laidSteam: 0,
+    laidDeep: 0,
     stood: standingOn(born, framing.radius),
     reading: null,
     degassing: EARTH_DEGASSED,
@@ -860,14 +862,15 @@ export function shaped(
         ? { ground: footOf(steam, LYING_HEAT), span: time - arose, limit, mass }
         : undefined;
     }
-    const { water } = before;
     const { laidAt: since, laidHeat: heat, laidSteam } = books;
     const ground =
-      arose <= since
-        ? footOf(steam, heat, laidSteam)
-        : water > 0
-          ? footOf(steam, Math.max(heat, LYING_HEAT), laidSteam)
-          : heat;
+      before.sea === true
+        ? seaFoot(steam, Math.max(books.laidDeep, LYING_HEAT))
+        : arose <= since
+          ? footOf(steam, heat, laidSteam)
+          : before.water > 0
+            ? footOf(steam, Math.max(heat, LYING_HEAT), laidSteam)
+            : heat;
     return {
       ground,
       span: time - Math.max(since, arose),
@@ -932,16 +935,21 @@ export function shaped(
     node.light >= node.boil ? open : null;
   const redoxIn = ({ magma, rock, mantle }: Ledger): number =>
     redoxHeld(lot.redox, mantle, magma + rock);
-  const heldSea = (trap: Trap, steaming: boolean): boolean | undefined => {
-    const before = books.surfaces[books.surfaces.length - 1];
-    if (before === undefined) {
-      return undefined;
-    }
-    const rained =
-      before.heat >= FREEZING &&
-      partialOf({ gases: before.gases ?? [], air: before.air }, STEAM) >= waterVapor(FREEZING);
-    return !steaming && (trap.laid === true || rained);
+  const heldSea = (trap: Trap, steaming: boolean, poured = false): boolean | undefined => {
+    return books.surfaces.length === 0
+      ? undefined
+      : !steaming && (trap.laid === true || poured || rained());
   };
+  const rained = (): boolean => {
+    const before = books.surfaces[books.surfaces.length - 1];
+    return (
+      before !== undefined &&
+      before.heat >= FREEZING &&
+      partialOf({ gases: before.gases ?? [], air: before.air }, STEAM) >= waterVapor(FREEZING)
+    );
+  };
+  const openBefore = (): boolean =>
+    books.surfaces[books.surfaces.length - 1]?.sea === true || rained();
   const seaNow = ({ laid }: Trap): boolean => laid === true;
   const openHeld = ({ bands, margins }: Swung): boolean =>
     decidedBy(bands.open > 0, margins.open, books.surfaces[books.surfaces.length - 1]?.sea);
@@ -2560,6 +2568,7 @@ export function shaped(
           stock: stockAt(dioxide, leaving),
           pool: column * DAMP_LEAST,
           frozen: at.frozen,
+          ...(at.poured || openBefore() ? { open: true } : {}),
           ...(deck.deck > 0 ? deck : {}),
           ...(at.boil === undefined ? {} : { boil: at.boil }),
           well: gravityOf(mass, radius) * radius,
@@ -2686,6 +2695,7 @@ export function shaped(
       sky: skyThen(node.time),
       ends: swingThen(node.time)?.ends(node.time) ?? null,
       rained: false,
+      poured: node.poured,
       biota: biotaAt(node.time),
     };
   };
@@ -2694,7 +2704,7 @@ export function shaped(
     const at = atOf(node);
     const read = readOn(at, drive);
     const released = releasedAt(books.trap, node.time);
-    const start = { ...released, laid: heldSea(released, node.light >= node.boil) };
+    const start = { ...released, laid: heldSea(released, node.light >= node.boil, node.poured) };
     const steamed = node.light >= node.boil && node.steady ? at.open : 0;
     const aloftOf = (one: Read) => (steamIn(one.zoned.climate) * node.mass) / one.column;
     const first = fixedPoint(
@@ -3002,6 +3012,7 @@ export function shaped(
       sky,
       ends: swinging?.ends(site.star.age) ?? null,
       rained: true,
+      poured: node?.poured ?? false,
       biota: biotaAt(site.star.age),
     };
     const read = readOn(at, drive);
@@ -3098,7 +3109,7 @@ export function shaped(
             const bed = bedNow ?? rockBedOf(node.mass, radius, false, 0);
             return breathAt(books.trap, next, node, flows, node.mass, radius, open, rise, bed).sink;
           };
-    walk.to(time, held, beneath);
+    walk.to(time, held, beneath, books.surfaces.length === 0 ? undefined : openBefore());
   };
   let drove: Drove | null = null;
   let droveBefore: Drove | null = null;
@@ -3158,10 +3169,24 @@ export function shaped(
     const node = walkOne(time, drive);
     return { node, drive, ...stepOf(node, drive) };
   };
-  const committed = ({ node, at, read, drive }: Taken) => {
+  const deepUnder = ({ node, read }: Taken, { sea, water }: Surface): number => {
+    const { heat } = read.zoned.climate;
+    const { mass, radius } = read.place;
+    const from = Math.max(books.laidDeep, LYING_HEAT);
+    if (sea !== true || node.time <= freezing || heat <= from) {
+      return heat;
+    }
+    const steam = (columnOf(mass, radius) * water) / mass;
+    const given = read.flow * (node.time - books.laidAt);
+    const stood = Math.min(heat, books.laidHeat);
+    return stood > from ? soakedBy(steam, gravityOf(mass, radius), from, stood, given) : from;
+  };
+  const committed = (taken: Taken) => {
+    const { node, at, read, drive } = taken;
     const surface = surfaceOf(node, at, read, drive.flows, drive.beneath);
     commit(node, at, read, drive.degassed);
     books.surfaces.push(surface);
+    books.laidDeep = deepUnder(taken, surface);
     books.laidAt = node.time;
     books.laidHeat = read.zoned.climate.heat;
     books.laidSteam = steamIn(read.zoned.climate);

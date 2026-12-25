@@ -21,8 +21,8 @@ Read when judging the tenth of the hard light that lifts heavy air from any body
 ## E2 What measured planets allow (A1)
 
 - Eight planets measured bare ([air-escape](air-escape.md) E2) were laid with a ten-thousandth, a thousandth, 0.005, 0.01 and 0.02 of their mass in water: LTT 1445 A b, LHS 1140 c, GJ 1132 b, GJ 486 b, LHS 3844 b, TOI-1468 b and TRAPPIST-1 b and c.
-- With a quarter of the share from 13.7 km/s up, less of a cut down to the escape speed of the Earth, all are bare at detail 1 but two: LTT 1445 A b, which keeps bars by the rule too and here 1.0, 0.02 and 430 at the three larger waters, where 0.1 is allowed, and LHS 1140 c, which keeps 1.1 at the largest (computed here).
-- With a nineteenth, which the runs for ten Earths ask, LTT 1445 A b keeps 280, 360 and 990 bar there, and LHS 1140 c 290 at the largest (computed here).
+- With a quarter of the share from 13.7 km/s up, less of a cut down to the escape speed of the Earth, all are bare at detail 1 but two: LTT 1445 A b, which keeps bars by the rule too and here 1.0, 0.02 and 410 at the three larger waters, where 0.1 is allowed, and LHS 1140 c, which keeps 1.1 at the largest (computed here).
+- With a nineteenth, which the runs for ten Earths ask, LTT 1445 A b keeps 280, 360 and 970 bar there, and LHS 1140 c 300 at the largest (computed here).
 
 ## E3 The start for nitrogen (A2)
 

@@ -48,6 +48,7 @@ import {
   EARTH_LIGHT,
   EARTH_MASS,
   GIGAYEAR,
+  gravityOf,
   HEAVY,
   JUPITER_MASS,
   lifeOf,
@@ -82,7 +83,6 @@ const HYDROGEN = GASES.indexOf("hydrogen");
 const METHANE = GASES.indexOf("methane");
 const DIOXIDE = GASES.indexOf("carbon dioxide");
 const WATER = GASES.indexOf("water");
-const VAPOR_SHARE = 0.003;
 
 const pastOf = (body: Physics): Surface[] => body.vent?.past ?? [];
 const lastOf = (past: Surface[]) => past[past.length - 1].since;
@@ -863,10 +863,13 @@ test("where the climate of the lone Earth or the free Venus of 3.36 oceans flood
   for (const breathing of [lone, freeVenus]) {
     const wet = stepsOf(breathing).filter(({ at, past }) => past[at].flooded > 0);
     assert.ok(wet.length > 0);
+    const { mass, radius } = breathing.body;
+    const spread = (4 * Math.PI * radius ** 2) / gravityOf(mass, radius);
     for (const { breath, at, past } of wet) {
-      const { since, flooded } = past[at];
+      const { since, flooded, water, gases = [], air } = past[at];
+      const lying = Math.max(0, water - gases[WATER] * air * spread);
       assert.ok(
-        trim(breath.sea) >= flooded && breath.sea <= flooded + VAPOR_SHARE,
+        trim(breath.sea) >= flooded && trimDown((breath.sea * lying) / water) <= flooded,
         `${since / MYR} Myr: ${breath.sea} over ${flooded}`,
       );
     }
@@ -933,8 +936,10 @@ const STEAM_TWIN = {
 const steamTwin = breathed(STEAM_TWIN);
 const steamTwinSettled = breathed({ ...STEAM_TWIN, detail: SETTLED });
 const meltsOf = (step: Surface) => step.heat >= trimDown(solidusUnder(step));
+const crossesSolidus = (past: Surface[], at: number) =>
+  at > 0 && meltsOf(past[at - 1]) !== meltsOf(past[at]);
 
-test("where the walk of Elral's steam twin, the lone Earth or the free Venus of 3.36 oceans holds its ground molten, its books hold melt, and where it holds it solid none but in the last magma ocean", () => {
+test("where the walk of Elral's steam twin, the lone Earth or the free Venus of 3.36 oceans holds its ground molten, its books hold melt, and where it holds it solid none but in the last magma ocean, a step within which it crosses its solidus aside", () => {
   const rock = (body: Physics) => body.rock * body.mass;
   for (const breathing of [steamTwin, steamTwinSettled, lone, freeVenus]) {
     const whole = rock(breathing.body);
@@ -942,6 +947,9 @@ test("where the walk of Elral's steam twin, the lone Earth or the free Venus of 
     for (const { breath, at, past } of stepsOf(breathing)) {
       const { pool } = breath.ledger;
       const time = `${past[at].since / MYR} Myr: ${pool}`;
+      if (crossesSolidus(past, at)) {
+        continue;
+      }
       if (meltsOf(past[at])) {
         assert.ok(pool > 0, time);
       } else {

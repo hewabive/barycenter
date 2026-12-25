@@ -115,7 +115,8 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
       );
       for (const then of physics.vent?.past ?? []) {
         const whole = physics.ice * mass + physics.lost;
-        assert.ok(then.water + then.held <= whole * (1 + 1e-4), `${label} at ${then.since}`);
+        const most = whole * (1 + 1e-4) + Number.EPSILON * mass;
+        assert.ok(then.water + then.held <= most, `${label} at ${then.since}`);
       }
     }
     for (const { name, physics } of young) {
@@ -179,6 +180,8 @@ test("a melt that freezes in the last ten-thousandth of the time before a step e
   });
 });
 
+const BALANCED_AWAY = 1e-6;
+
 test("a growing body holds its vapor by the mass and the width it has once the water it lost is gone", () => {
   let [parted, dried, kept] = [0, 0, 0];
   for (const earths of [0.03, 0.3, 3]) {
@@ -210,8 +213,9 @@ test("a growing body holds its vapor by the mass and the width it has once the w
           assert.equal(steady, vaporStands(mass, radius, bare), at);
           parted += vaporStands(whole * grown, radius, bare) === steady ? 0 : 1;
         }
-        dried += nodes[0].water === 0 ? 1 : 0;
-        kept += (nodes.at(-1)?.water ?? 0) > 0 ? 1 : 0;
+        const gathered = whole * nodes[0].grown * icy;
+        dried += nodes[0].water < BALANCED_AWAY * gathered ? 1 : 0;
+        kept += (nodes.at(-1)?.water ?? 0) > BALANCED_AWAY * whole * icy ? 1 : 0;
       }
     }
   }

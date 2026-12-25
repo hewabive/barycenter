@@ -375,6 +375,8 @@ test("a braked planet is given the heat its orbit gives up, however short the sp
   assert.ok(fine > 0.8 && Math.abs(coarse - fine) < 2e-3, `${coarse} ${fine} degassed`);
 });
 
+const ICE_LOST = 1e-9;
+
 test("braked planets that lost their ice are given in all what their orbits gave up, at detail 1 and 4, though not when (issue #561)", () => {
   let [heated, iced] = [0, 0];
   for (const detail of [1, 4]) {
@@ -382,7 +384,7 @@ test("braked planets that lost their ice are given in all what their orbits gave
       const { bodies } = sketched(seed, { star: null, detail });
       for (const { name, parent, physics } of bodies) {
         const { pulls = [], age, mass, ice, lost } = physics;
-        if (parent === null || pulls[0]?.rounding === undefined || ice > 0) {
+        if (parent === null || pulls[0]?.rounding === undefined || ice > ICE_LOST) {
           continue;
         }
         const given = pulls.reduce((sum, { since, rounding = 0 }, at) => {

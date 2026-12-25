@@ -100,20 +100,29 @@ const THAWED_FROM_8_TO_10_AU = [8, 8.4, 8.8, 9.2, 9.6, 10, 10.4].map((orbit) => 
   kept: 0.05,
 }));
 
-const leftCool = (worlds: typeof THAWED_LATE) =>
-  worlds
-    .map((world) => ({ ...world, heat: probeOf(world).heat }))
-    .filter(({ heat }) => heat <= 500)
-    .map(({ orbit, kept, heat }) => `${kept} of water at ${orbit} AU: ${heat} K`);
+const hadSea = ({ vent }: ReturnType<typeof probeOf>) =>
+  vent?.past.some(({ sea }) => sea === true) === true;
 
-test("given icy bodies whose sea a red giant boils late stand over 500 K under its steam", () => {
-  assert.deepEqual(leftCool(THAWED_LATE), []);
+const unlikeFiner = (worlds: typeof THAWED_LATE) =>
+  worlds
+    .map((world) => ({ ...world, reads: [1, 2].map((detail) => probeOf({ ...world, detail })) }))
+    .filter(({ reads: [plain, finer] }) => {
+      const apart = Math.abs(plain.heat / finer.heat - 1);
+      return !hadSea(plain) || !hadSea(finer) || !(apart < 0.1);
+    })
+    .map(({ orbit, kept, reads }) => {
+      const told = reads.map((read) => `${read.heat} K, ${hadSea(read) ? "a sea" : "no sea"}`);
+      return `${kept} of water at ${orbit} AU: ${told.join("; ")}`;
+    });
+
+test("given icy bodies a red giant thaws late have an open sea before their steam at details 1 and 2, and ground under it within a tenth as hot at both", () => {
+  assert.deepEqual(unlikeFiner(THAWED_LATE), []);
 });
 
-test("given icy bodies from 8 to 10.4 AU whose sea a red giant boils late stand over 500 K too", {
-  todo: "the ice of three of the seven, at 8.4, 10 and 10.4 AU, goes to steam in one step with no open sea between at detail 1 and 2, and their ground is left at 347 to 356 K where detail 4 and 8 give 770 to 839: issue #620, steam-ground.md",
+test("given icy bodies from 8 to 10.4 AU that a red giant thaws late have an open sea before their steam too", {
+  todo: "the ice of five of the seven, at 8, 8.4, 9.6, 10 and 10.4 AU, goes to steam in one step with no open sea between at details 1 and 2, and their ground is left at 341 to 350 K where details 4 and 8, which have that sea, give 381 to 407: issue #620, steam-ground.md",
 }, () => {
-  assert.deepEqual(leftCool(THAWED_FROM_8_TO_10_AU), []);
+  assert.deepEqual(unlikeFiner(THAWED_FROM_8_TO_10_AU), []);
 });
 
 test("given bodies of less than a quarter of water are the same under a red giant, born beyond the frost line or inside it", async (t) => {
@@ -125,16 +134,16 @@ test("given bodies of less than a quarter of water are the same under a red gian
     assert.ok(near.light > 1e4, `${near.light} W/m²`);
     assert.ok((near.vent?.past.length ?? 0) > 20, "its steam has a past");
   }
-  await t.test("over 500 K under their steam", () => {
+  await t.test("with an open sea before their steam where they were born inside it", () => {
     assert.deepEqual(
-      pairs.filter(({ near }) => near.heat <= 500).map(({ near }) => near.heat),
+      pairs.filter(({ near }) => !hadSea(near)).map(({ kept }) => kept),
       [],
     );
   });
   await t.test(
     "with a past of their steam and within a tenth as hot",
     {
-      todo: "the place of its birth and not its water tells whether a body gives off gas, dries and keeps a past: born beyond the frost line, 0.26 Earths with 0.05 to 0.18 of water stand 205 to 331 K colder under a red giant and keep no past: issue #210, layout.md",
+      todo: "the place of its birth and not its water tells whether a body gives off gas, dries and keeps a past: born beyond the frost line, 0.26 Earths with 0.05 to 0.18 of water stand 21 to 40 K colder under a red giant and keep no past: issue #210, layout.md",
     },
     () => {
       const unlike = pairs.filter(

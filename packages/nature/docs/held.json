@@ -143,6 +143,10 @@
     "steps": {
       "most": 11,
       "cause": "#675: the walk of heat of a small body ends before its age, in seeds 65, 162, 541, 544, 630, 732, 819, 953, 976, 1083 and 1357 at detail 1. It was not counted before."
+    },
+    "wind": {
+      "most": 0,
+      "cause": "the first count held"
     }
   }
 }
