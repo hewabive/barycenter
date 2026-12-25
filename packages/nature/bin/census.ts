@@ -5,7 +5,14 @@ import { parseArgs } from "node:util";
 import { CLAIMED, claimsUnheld } from "../census/claimed.ts";
 import { type Counted, countedAll, countedOf } from "../census/counted.ts";
 import { flawedOf } from "../census/flaws.ts";
-import { acceptedLines, acceptedOf, countsIn, judgedOf } from "../census/held.ts";
+import {
+  acceptedLines,
+  acceptedOf,
+  countsIn,
+  HELD_ROWS,
+  HELD_WHOLE,
+  judgedOf,
+} from "../census/held.ts";
 import { summed, type Tally } from "../census/rows.ts";
 import { DETAIL_SYSTEMS, DETAILS } from "../census/settled.ts";
 import {
@@ -192,14 +199,18 @@ function guarded(layout: LaidFrom): boolean {
   return set === "first" && layout === "process" && systems >= DETAIL_SYSTEMS;
 }
 
+function rowsHeld(): string[] {
+  return systems === CLAIMED ? HELD_WHOLE : HELD_ROWS;
+}
+
 function judged(counts: Tally): void {
-  const { rose, slack } = judgedOf(counts, heldNow());
+  const { rose, slack } = judgedOf(counts, heldNow(), rowsHeld());
   for (const line of [...rose, ...slack]) {
     print(line);
   }
   if (rose.length > 0) {
     print(
-      "A count of the step dependence rose over the one held; pnpm compare <ref> --rise <cause> or pnpm census --rise <cause> takes it with its cause.",
+      "A count rose over the one held; pnpm compare <ref> --rise <cause> or pnpm census --rise <cause> takes it with its cause.",
     );
     process.exitCode = 1;
   }
@@ -251,7 +262,7 @@ function accept(head: string, layout: LaidFrom): void {
       `${SHEETS[layout]} is not made from the present code for the first set of at least ${DETAIL_SYSTEMS} systems in the process layout; nothing is accepted.`,
     );
   }
-  const accepted = acceptedOf(countsIn(made), heldNow(), values.rise ?? null);
+  const accepted = acceptedOf(countsIn(made), heldNow(), values.rise ?? null, rowsHeld());
   const written = accepted.refused.length === 0;
   if (written) {
     heldWritten(accepted.held);

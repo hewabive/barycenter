@@ -7,8 +7,15 @@ import { pathToFileURL } from "node:url";
 import { settledEmpty, settledSheet } from "../census/detailed.ts";
 import { digestOf } from "../census/digest.ts";
 import { flawedKey, flawsEmpty, flawsSheet, solidKey, systemsKey } from "../census/flaws.ts";
-import { acceptedOf, countsIn, HELD_ROWS, type Held, judgedOf } from "../census/held.ts";
-import { missedEmpty, missedKey, missedSheet } from "../census/missed.ts";
+import {
+  acceptedOf,
+  countsIn,
+  HELD_ROWS,
+  HELD_WHOLE,
+  type Held,
+  judgedOf,
+} from "../census/held.ts";
+import { missedCount, missedEmpty, missedFound, missedKey, missedSheet } from "../census/missed.ts";
 import { pairsSheet } from "../census/pairs.ts";
 import {
   BODY_ROWS,
@@ -258,7 +265,7 @@ test("the sheet says what it was made from and each number with what it is of", 
       metalsSheet(tally).length +
       pairsSheet(tally).length +
       trackedSheet(tally).length +
-      missedSheet(tally, false).length,
+      missedSheet(tally, false, []).length,
   );
   assert.ok(lines.includes("| `relax` | 3 |"));
   const flawed = {
@@ -278,12 +285,37 @@ test("the sheet says what it was made from and each number with what it is of", 
       flawsSheet(flawed).length +
       settledSheet(flawed).length +
       turnedSheet(flawed, []).length +
-      missedSheet(flawed, true).length -
-      missedSheet(tally, false).length,
+      missedSheet(flawed, true, []).length -
+      missedSheet(tally, false, []).length,
   );
   assert.ok(laid.includes("| its own age | 1 500 | 20 241 | 0 |"));
   assert.ok(laid.includes("| 0.03 billion years | 1 000 | 0 | 0 |"));
   assert.equal(flawed[flawedKey("young")], 0);
+});
+
+test("a solver that seldom misses is named with its system, and one miss more than is held rises", () => {
+  const tally = missedEmpty(false);
+  const misses = new Set(["vapor-flow", "rime"] as const);
+  missedCount(misses, "all", tally);
+  const found = missedFound(misses, 7, 1);
+  assert.deepEqual(
+    found.map(({ row, line }) => [row, line]),
+    [["vapor-flow", "seed 7 at detail 1"]],
+  );
+  const sheet = missedSheet(tally, false, found);
+  assert.deepEqual(sheet.slice(-2), ["- `vapor-flow`: seed 7 at detail 1", ""]);
+  const held: Held = Object.fromEntries(
+    HELD_WHOLE.map((row) => [row, { most: 0, cause: "first" }]),
+  );
+  const counts = {
+    ...Object.fromEntries(HELD_ROWS.map((row) => [row, 0])),
+    ...countsIn(sheet.join("\n")),
+  };
+  assert.deepEqual(judgedOf(counts, held, HELD_WHOLE), {
+    rose: ["rose: vapor-flow 1 over 0 held"],
+    slack: [],
+  });
+  assert.deepEqual(judgedOf(counts, held), { rose: [], slack: [] });
 });
 
 test("a planet in gas past the table of tracks is counted by the side it lies on", () => {

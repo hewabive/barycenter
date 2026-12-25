@@ -47,6 +47,98 @@
     "detail-spiked-other-4": {
       "most": 86,
       "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Rituth, seed 60, Halix, seed 137, and Vis, seed 149. Rinon, seed 29, cools under its steam to 1637 K and is warmed by 74 by its last blow 5400 years later, which details 1 and 2 take in one step. Halir, seed 180, as under detail-spiked-other-1. Kelim, seed 144, Sumin, seed 15, and Arlis, seed 116, as under detail-spiked-other-2. Sushar, seed 12, under 43 kbar of oxygen, goes from 1744 K to 1980 when its rock begins to melt through, to 1963 in the next step and to 1993 in the one after. #517: Morar, seed 191, holds 23 bar from its night's store in one step at 178 million years. #659: Zelith, seed 102, bare at 752 K, is at 728 in the step in which its first 20 Pa of carbon dioxide stand, as any air over a pascal gives its ground the 0.25 of dust for the 0.12 of bare rock, and at 773 in the next. Kenon, seed 191, holds 25 bar of carbon dioxide from its rock in one step of 4.5 million years after its steam is gone, and none in the steps beside it, which is not traced further. #659 as well: Zeves, seed 72, loses the last 38 bar of its steam and gases in the step that ends 392 million years in, and 3 Pa of vapor stay for that step alone. Any air over a pascal gives its ground the 0.25 of dust for the 0.12 of bare rock, so it is at 322 K, for 332 in the steps after it without air. Until #639 was mended the vapor warmed it by 12 K too much and hid that. #670: Zenor, seed 42, is told gas at 700 times the pace of the steps beside it in one step at 52.336 million years, as its times are kept to five digits, 3200 years there. Under 26 mbar of it the frozen sea opens for that step, at 269 K for 229. Not traced: the other 72"
+    },
+    "laying": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "leaving": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "walk-width": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "crossing": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "sending": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "root": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "relax": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "stirring": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "sharing": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "reach": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "loss-heat": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "orbit": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "vapor-heat": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "peak": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "ice-sending": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "vapor-flow": {
+      "most": 1,
+      "cause": "the first count held"
+    },
+    "filling": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "escape": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "fled-share": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "fled-nitrogen": {
+      "most": 1,
+      "cause": "the first count held"
+    },
+    "nights": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "mantle-oxygen": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "sea-heat": {
+      "most": 2,
+      "cause": "the first count held"
     }
   }
 }

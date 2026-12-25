@@ -1,4 +1,5 @@
 import { detailKey } from "./detailed.ts";
+import { SELDOM } from "./missed.ts";
 import type { Tally } from "./rows.ts";
 import { HELD_TURNS } from "./turned.ts";
 
@@ -13,6 +14,8 @@ export const HELD_ROWS = [
   detailKey("unsettled"),
   ...HELD_TURNS,
 ];
+
+export const HELD_WHOLE: string[] = [...HELD_ROWS, ...SELDOM];
 
 const COUNTED = /^\| `([\w-]+)` \| (\d[\d ]*) \|/gm;
 
@@ -49,10 +52,10 @@ function countIn(counts: Tally, row: string): number {
   return count;
 }
 
-export function judgedOf(counts: Tally, held: Held): Judged {
+export function judgedOf(counts: Tally, held: Held, rows = HELD_ROWS): Judged {
   const rose: string[] = [];
   const slack: string[] = [];
-  for (const row of HELD_ROWS) {
+  for (const row of rows) {
     const count = countIn(counts, row);
     const hold = held[row];
     if (hold === undefined || count > hold.most) {
@@ -64,10 +67,15 @@ export function judgedOf(counts: Tally, held: Held): Judged {
   return { rose, slack };
 }
 
-export function acceptedOf(counts: Tally, held: Held, cause: string | null): Accepted {
+export function acceptedOf(
+  counts: Tally,
+  held: Held,
+  cause: string | null,
+  rows = HELD_ROWS,
+): Accepted {
   const next: Held = { ...held };
   const accepted: Accepted = { held: next, lowered: [], raised: [], refused: [] };
-  for (const row of HELD_ROWS) {
+  for (const row of rows) {
     const count = countIn(counts, row);
     const hold = held[row];
     if (hold !== undefined && count < hold.most) {

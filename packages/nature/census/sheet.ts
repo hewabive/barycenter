@@ -72,6 +72,6 @@ export function sheetOf(head: string, tally: Tally, layout: LaidFrom, found: Fou
     ...(layout === "process"
       ? [...flawsSheet(tally), ...settledSheet(tally), ...turnedSheet(tally, found)]
       : []),
-    ...missedSheet(tally, layout === "process"),
+    ...missedSheet(tally, layout === "process", found),
   ].join("\n");
 }
