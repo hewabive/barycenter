@@ -510,7 +510,8 @@ export function createStreams(
   }
   const { hole, field } = footings[0];
   const ends = { value: new Vector4(1 / hole, 0, 1, FAINT) };
-  let share = 0;
+  const share =
+    tonguing === null ? 0 : tonguedAt(tonguing.lag, Math.acos(Math.min(1, Math.abs(axis.y))));
   let turned = 0;
   const broken = () => {
     if (tonguing === null) {
@@ -532,7 +533,6 @@ export function createStreams(
   const held = (up: Vector3) => {
     const stance = poleOf(axis, up);
     const footing = leanedTo(footings, stance.lean);
-    share = tonguing === null ? 0 : tonguedAt(tonguing.lag, stance.lean);
     pole.value.copy(stance.pole);
     toward.copy(stance.near);
     level.value.copy(up);

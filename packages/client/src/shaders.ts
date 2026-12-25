@@ -3353,6 +3353,7 @@ uniform int count;
 uniform vec4 screens[${SCREEN_ROOM}];
 uniform vec4 screenPoles[${SCREEN_ROOM}];
 uniform float wraps[${SCREEN_ROOM}];
+uniform int heart;
 uniform float behind;
 uniform vec4 bubbles[${BUBBLE_ROOM}];
 uniform vec3 shine;
@@ -3528,7 +3529,11 @@ void main() {
       to = met > 0.0 ? min(to, met) : inside < 0.0 ? 0.0 : to;
     }
     if (wraps[index] > 0.0 && apart - near * near / steep < wraps[index] * wraps[index]) {
-      part = min(part, max(-near / steep, 0.0));
+      float cut = max(-near / steep, 0.0);
+      if (index == heart && climb > hull.z * level) {
+        cut = -eye.y / ray.y < cut ? 1e30 : 0.0;
+      }
+      part = min(part, cut);
     }
   }
   if (behind > 0.5) {
@@ -4118,7 +4123,8 @@ float entry(vec3 from, vec3 ray, vec3 middle, float ball) {
 }`;
 
 const STREAM_STEPS = 128;
-const STREAM_PACE = 0.25;
+const STREAM_EVEN = 48;
+const STREAM_PACE = 0.35;
 const STREAM_FADED = 3;
 const STREAM_POLAR = 0.25;
 const STREAM_LEAST = 0.01;
@@ -4262,7 +4268,7 @@ void main() {
       gas = gasAt(eye + ray * gone, ray);
       clear = open;
     }
-    float pace = min(gas.y * (gas.w > 0.5 ? 1.0 : 1.0 + float(index) / ${real(STREAM_STEPS / 3)}), last - gone);
+    float pace = min(gas.y * (gas.w > 0.5 ? 1.0 : max(1.0, float(index) / ${real(STREAM_EVEN)})), last - gone);
     pace = ahead > 2e-4 ? min(pace, ahead - 1e-4) : pace;
     vec4 next = gasAt(eye + ray * (gone + pace), ray);
     if (gas.w > 0.5 && next.w < 0.5 && pace > 2.0 * next.y) {
@@ -4271,7 +4277,7 @@ void main() {
     }
     if (gas.w + next.w < 0.5) {
       float spread = max(abs(next.z - gas.z) / pace, ${real(STREAM_STIRRED)});
-      float dense = 0.5 * (gas.x * gas.x + next.x * next.x);
+      float dense = (gas.x * gas.x + gas.x * next.x + next.x * next.x) / 3.0;
       sum += clear * pace * spread * (1.0 - exp(-min(depths * dense / spread, 60.0)));
     }
     gas = next;

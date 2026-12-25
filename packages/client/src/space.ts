@@ -81,7 +81,7 @@ import { el } from "./dom.ts";
 import type { Film } from "./dust.ts";
 import { dustAt, holeIn } from "./falls.ts";
 import { createHusk, stanceOf } from "./flows.ts";
-import { createGauge, FINEST } from "./gauge.ts";
+import { createGauge, FINEST, RESTED } from "./gauge.ts";
 import {
   DARKEST,
   DRAWN,
@@ -2156,7 +2156,7 @@ export function createSpace(
     const { drifts, films } = spread;
     const mist = mistNow();
     if (mist !== null) {
-      texel = settled ? FINEST : gauge.texel(dustArea());
+      texel = settled ? RESTED : gauge.texel(dustArea());
       mist.fit(width, height, texel);
     }
     arrange(tick + lead);
@@ -2391,7 +2391,7 @@ export function createSpace(
       }
       const rough =
         smoke.rough() ||
-        (gaze.measured ? grader.grade(true) !== graded() : dusty && texel !== FINEST);
+        (gaze.measured ? grader.grade(true) !== graded() : dusty && texel !== RESTED);
       if (!settled && rough && now - presented >= SETTLED) {
         settled = true;
         present(now);

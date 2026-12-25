@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MathUtils } from "three";
-import { footingOf, glareOfTongues } from "../src/falls.ts";
+import { type Physics, SUN_GLOW, SUN_RADIUS } from "@barycenter/nature";
+import { MathUtils, Vector3 } from "three";
+import { createStreams, fieldAxis, footingOf, glareOfTongues } from "../src/falls.ts";
 import {
   rootTurn,
   sizedFor,
@@ -77,4 +78,26 @@ test("tongues shine by their size where they are deep and by their gas where the
   assert.ok(deeper / deep > 1 && deeper / deep < 1.15, `${deeper / deep} of a deep one`);
   const [small] = glareOfTongues(footing, tonguing, { ...sized, grown: 0.5 * sized.grown }, [1e5]);
   assert.ok(small < 0.7 * deep, `${small / deep} of the light of one twice as wide`);
+});
+
+test("a star that turns goes on taking its gas in the same way", () => {
+  const tonguing = tonguingOf(0.5, 2.7, 3);
+  const streams = createStreams(
+    {
+      fall: { rate: 1e19, edge: 2.7, light: SUN_GLOW, speed: 3e5, spots: 0.03, heat: 8000 },
+      shut: 3,
+      around: 3,
+      footings: [0, 20, 40].map((lean) => footingOf(2.7, degrees(lean), 0.5, 0.03)),
+      tonguing,
+      axis: fieldAxis(degrees(12), 0.3),
+      haste: 0.1,
+    },
+    { radius: 2 * SUN_RADIUS, heat: 4400 } as Physics,
+  );
+  const dents = [0, 1, 2, 3, 4, 5].map((turn) => {
+    streams.hold(new Vector3().setFromSphericalCoords(1, degrees(14), turn));
+    return streams.torn?.root.value.w;
+  });
+  assert.ok((dents[0] ?? 0) > 0);
+  assert.deepEqual(new Set(dents).size, 1, `${dents}`);
 });

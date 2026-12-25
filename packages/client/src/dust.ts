@@ -474,7 +474,7 @@ void main() {
   float veil = 1.0;
   float cover = 1.0;
   float core = heart < 0 ? 1e30 : max(-dot(eye, ray), 0.0);
-  float part = core;
+  float part = 1e30;
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
     vec4 screen = screens[index];
     if (screen.w <= 0.0) {
@@ -507,12 +507,14 @@ void main() {
       part = min(part, max(nearest, 0.0));
     }
   }
-  if (behind > 0.5) {
+  bool past = behind > 0.5;
+  bool halved = heart >= 0 && core <= part;
+  if (!halved && past) {
     if (part > 1e29) {
       discard;
     }
     from = max(from, part);
-  } else {
+  } else if (!halved) {
     to = min(to, part);
   }
   if (to <= from || cover <= 0.0) {
@@ -540,10 +542,14 @@ void main() {
     laid = 0.0;
   }
   vec4 sent = vec4(0.0);
-  if (laid > 0.0 && lopsided.x > 0.0) {
+  bool crossed = !halved || (middlemost > core) == past;
+  if (!crossed && laid >= 1.0) {
+    discard;
+  }
+  if (crossed && laid > 0.0 && lopsided.x > 0.0) {
     vec3 plank = plankOf(eye, ray);
     sent = plank.z * (met < middlemost ? veil : 1.0) * textureLod(deck, plank.xy / vec2(textureSize(deck, 0)), 0.0);
-  } else if (laid > 0.0) {
+  } else if (crossed && laid > 0.0) {
     vec3 middle;
     vec4 found = paneAt(ray, level, climb, middle);
     float fine = textureLod(shade, vec2(shareAt(found.w), 0.0), 0.0).g;
@@ -553,10 +559,10 @@ void main() {
   if (laid < 1.0) {
     vec2 cell = shareOf(ray, level);
     bool told = slope < ${real(SLANT_MERGED)} * least || abs(cell.y - 0.5) <= 0.5;
-    bool parted = heart >= 0;
-    bool whole = from <= max(first, parted && behind > 0.5 ? core : 0.0)
-      && to >= (parted && behind < 0.5 ? min(last, core) : last);
-    vec4 found = told && whole && met > 1e29
+    bool whole = from <= max(first, 0.0) && to >= last && met > 1e29 && (heart < 0 || halved);
+    from = halved && past ? max(from, core) : from;
+    to = halved && !past ? min(to, core) : to;
+    vec4 found = told && whole
       ? textureLod(sight, (0.5 + (cells.xy - 1.0) * clamp(cell, 0.0, 1.0)) / vec2(textureSize(sight, 0)), 0.0)
       : sentBy(walked(eye, ray, from, met, to, veil, ${real(PIXEL_SOFT)} * pitch));
     sent = mix(found, sent, laid);
