@@ -1,6 +1,7 @@
 import * as Real from "./real.ts";
 
 export const TRIM_DIGITS = 5;
+export const SWITCHING = 1e-4;
 
 const POWERS: number[] = [1];
 for (let at = 1; at <= 22; at++) {

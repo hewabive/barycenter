@@ -1,4 +1,4 @@
-import { trim } from "./digits.ts";
+import { SWITCHING, trim } from "./digits.ts";
 import {
   curveAt,
   denseAt,
@@ -236,6 +236,7 @@ const LINE_CLOSE = 0.005;
 const STEPS = 150;
 const SPAN_SHARE = 0.05;
 const SPAN_FROM = 1e5 * YEAR;
+const NODE_MET = 1e-14;
 const PACE = 0.02;
 const STEPS_MOST = 4000;
 const LHERZOLITE = [1475 + 273.15, 80e-9, -3.2e-18];
@@ -1869,6 +1870,8 @@ function cooked(
             cored ? pace * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
           )
         : span;
+      const short = until - time - span;
+      span = short > NODE_MET * until && short < SWITCHING * until ? until - time : span;
       const capping = ((ROCK_MOLTEN - start.rock) / span) * holding;
       const spare = gained - lost - piped - capping;
       const overflow = !moving && share > 0 && spare > 0 ? spare / carried : 0;
@@ -2018,7 +2021,7 @@ function cooked(
         melt = poured + spilled;
         shown = hull === null ? lost : Math.max(0, hull.top);
         shed = shown + melt + kindled;
-        time = span === until - time ? until : time + span;
+        time = until - time - span < SWITCHING * until ? until : time + span;
         if (past.length < nodes.length && nodes[past.length] <= time) {
           recorded(
             past,
