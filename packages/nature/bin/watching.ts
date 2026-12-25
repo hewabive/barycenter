@@ -6,6 +6,7 @@ export interface Look {
 }
 
 const ENDED = "completed";
+const UNNAMED = "matrix.";
 const LOOKED_EVERY = 20_000;
 
 function countsOf({ jobs }: Look): string {
@@ -23,7 +24,9 @@ export function lookLines(before: Look | null, now: Look): string[] {
   const known = new Set(
     before?.jobs.filter(({ status }) => status === ENDED).map(({ name }) => name) ?? [],
   );
-  const ended = now.jobs.filter(({ name, status }) => status === ENDED && !known.has(name));
+  const ended = now.jobs.filter(
+    ({ name, status }) => status === ENDED && !known.has(name) && !name.startsWith(UNNAMED),
+  );
   const [was, is] = [before, now].map((look) =>
     look === null ? "" : `${look.status}: ${countsOf(look)}`,
   );

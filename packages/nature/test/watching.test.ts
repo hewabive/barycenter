@@ -36,6 +36,16 @@ test("a look at a run tells the jobs that ended since the last and the counts wh
   ]);
 });
 
+test("a stage that is skipped before its jobs have names is no line, and a job with a name is one", () => {
+  const jobs = ["matrix.name", "matrix.name", "gate"].map((name) =>
+    job(name, "completed", "skipped"),
+  );
+  assert.deepEqual(lookLines(null, { status: "in_progress", jobs }), [
+    "  gate: skipped",
+    "in_progress: completed 3",
+  ]);
+});
+
 test("a run is looked at until it has ended, and one that has ended already is looked at once", async () => {
   let at = 0;
   const told: string[][] = [];
