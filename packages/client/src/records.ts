@@ -12,7 +12,7 @@ import {
   warmthOf,
   YEAR,
 } from "@barycenter/nature";
-import { CLIMATES } from "./bodyfacts.ts";
+import { CLIMATES } from "./climatefacts.ts";
 import { figure, lived, share } from "./figures.ts";
 import type { Tinted } from "./palette.ts";
 import { pressureOf } from "./readout.ts";
