@@ -61,14 +61,19 @@ test("a system is the same at every age, less what its star and its tides took",
       new Set(
         system.bodies.filter((body) => body.slanted?.by === "cycles").map(({ name }) => name),
       );
+    const recordAt = (name: string, age: number) =>
+      recordFor(tracedSystem(seed, { star: SUN_MASS, age }), name);
     const shoved = (name: string, age: number) => {
-      const plan = { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) };
-      const record = recordFor(tracedSystem(seed, plan), name);
-      return record === null ? 1 : shovedOf(record, sunAt(seed, 4.5 * GIGAYEAR), plan.age);
+      const until = sunAt(seed, age * GIGAYEAR);
+      const record = recordAt(name, until);
+      return record === null ? 1 : shovedOf(record, sunAt(seed, 4.5 * GIGAYEAR), until);
     };
+    const swungBy = (name: string, age: number) =>
+      recordAt(name, age)?.legs.some(({ what }) => what === "swings") ?? false;
     const thrown =
       (system: ReturnType<typeof at>, later: ReturnType<typeof at>) => (name: string) =>
-        cycled(system).has(name) && !names(later).includes(name);
+        !names(later).includes(name) &&
+        (cycled(system).has(name) || swungBy(name, later.bodies[0].physics.age));
     const freedAfter = (system: ReturnType<typeof at>, early: ReturnType<typeof at>) => {
       const loose = system.bodies.filter(
         ({ freed, physics }) =>
