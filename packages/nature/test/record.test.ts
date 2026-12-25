@@ -403,9 +403,9 @@ test("each step of a climate reads the day of its time", () => {
       EARTH_MASS,
       {
         star: { ...sun, glow: shine(AGE).glow },
-        distance: 1.1 * ASTRONOMICAL_UNIT,
+        distance: 1.05 * ASTRONOMICAL_UNIT,
         around: sun,
-        orbit: 1.1 * ASTRONOMICAL_UNIT,
+        orbit: 1.05 * ASTRONOMICAL_UNIT,
         lent: 0,
         stretch: 0,
         tied: false,
@@ -415,7 +415,7 @@ test("each step of a climate reads the day of its time", () => {
           shine,
           [changes],
           path({
-            distance: () => 1.1 * ASTRONOMICAL_UNIT,
+            distance: () => 1.05 * ASTRONOMICAL_UNIT,
             stretch: () => 0,
             spin: (time) => (time < changes ? early : late),
           }),

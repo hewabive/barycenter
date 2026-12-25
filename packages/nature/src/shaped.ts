@@ -247,6 +247,7 @@ import {
   type Limb,
   type Lit,
   type Living,
+  type Molten,
   type Physics,
   type Rain,
   type Surface,
@@ -3053,6 +3054,7 @@ export function shaped(
   };
   const lostFirst = Math.min(water, past?.lost ?? 0);
   const settledOnce = loneOf(lostFirst);
+  const molten: Molten = { from: course.done, to: frozenAt(course) };
   const innerOf = (): Physics => ({
     ...bodyOf(settledOnce, null),
     mass: born,
@@ -3482,6 +3484,7 @@ export function shaped(
           () => cutBehind,
           undefined,
           () => (beyondAge ? (walk.times.at(-1) ?? horizon) : null),
+          molten,
         );
   const riseNow = marched?.mantle == null ? 0 : riseOf(marched.mantle, marched.plates);
   const under = marched?.beneath ?? null;
@@ -3531,6 +3534,7 @@ export function shaped(
       redox: trim(lot.redox),
       redoxNow: trim(redoxIn(ledger)),
       ferric: trim(ledger.ferric),
+      molten: { from: trim(molten.from), to: Math.min(trim(molten.to), site.star.age) },
       past: made.surface === null ? [] : [...books.surfaces, made.surface],
     };
   };

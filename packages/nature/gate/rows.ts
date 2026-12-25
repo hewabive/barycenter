@@ -1,5 +1,12 @@
 import { bounded } from "../bin/watch.ts";
-import { EARTH_OCEAN } from "../src/carbon.ts";
+import {
+  CARBON_KEPT,
+  CARBON_PER_WATER,
+  CARBON_WEIGHT,
+  DIOXIDE_WEIGHT,
+  EARTH_OCEAN,
+  freedOf,
+} from "../src/carbon.ts";
 import {
   classOf,
   EARTH_MASS,
@@ -8,8 +15,9 @@ import {
   sketchSystem,
   surveySystem,
 } from "../src/index.ts";
+import { radiusOf } from "../src/interior.ts";
 import { coredOf } from "../src/lots.ts";
-import { iceOf, openOf, partialOf } from "../src/physics.ts";
+import { gravityOf, iceOf, openOf, partialOf } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
 import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { type Named, RUNS } from "../src/solar.ts";
@@ -22,6 +30,10 @@ const HEAT_DIGITS = 4;
 const DIGITS = 3;
 const TRACE = 1e-6;
 const SEED = 11;
+const EARTH_IRON = 0.325;
+const BARE_ROCK = { iron: EARTH_IRON, rock: 1 - EARTH_IRON, ice: 0, gas: 0 };
+const OXYGEN_WEIGHT = 0.032;
+const OXYGEN_IN_WATER = 8 / 9;
 const SOLAR_AGE = 4.567 * GIGAYEAR;
 
 function read(physics: Physics): Cell[] {
@@ -196,37 +208,43 @@ const ROCKS: Rock[] = [
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
-const HALF_PERCENT_MET = 3.9;
-const TWO_PERCENT_MET = 1.08;
-const FAST_TWO_PERCENT_MET = 1.07;
-const cutMet = (fine: string) =>
-  `what the model meets at detail 1, where a step that is cut starts from its heat at the cut; ${fine} at detail 8`;
-const AIR_GUARDS = new Map<string, { most: number; issue?: string; met?: string }>([
-  ["LTT 1445 A b 0.005", { most: HALF_PERCENT_MET, issue: "#563", met: cutMet("6.5 bar") }],
-  ["LTT 1445 A b 0.02", { most: TWO_PERCENT_MET, issue: "#563" }],
-  [
-    "LTT 1445Ab fast 0.02",
-    {
-      most: FAST_TWO_PERCENT_MET,
-      issue: "#544",
-      met: "what the model meets, as its rock still melts when its star goes quiet",
-    },
-  ],
+const LATE_GAS = new Set([
+  "LHS 1140 c 0.02",
+  ...["GJ 486 b", "TOI-1468 b", "LTT 1445 A b", "LTT 1445Ab fast"].flatMap((name) =>
+    WATERS.slice(2).map((water) => `${name} ${water}`),
+  ),
 ]);
+const LATE_GAS_ISSUE = "#697";
 
-function bareBounds({ name, air, dioxide }: Rock, water: number): Bound[] {
+function rockDioxideOf(earths: number, water: number): number {
+  const mass = earths * EARTH_MASS;
+  const radius = radiusOf(mass, BARE_ROCK);
+  const face = 4 * Math.PI * radius ** 2;
+  const pull = gravityOf(mass, radius);
+  const gathered = Math.min(CARBON_PER_WATER * (water - coredOf(water, mass)), CARBON_KEPT) * mass;
+  const kept = gathered * (1 - freedOf(BARE_ROCK.rock * mass, face, pull));
+  return (kept * (DIOXIDE_WEIGHT / CARBON_WEIGHT) * pull) / face / BAR;
+}
+
+function bareBounds({ name, earths, air, dioxide }: Rock, water: number): Bound[] {
   const ruled: [Measure, Ruled | undefined][] = [
     ["air", air],
     ["dioxide", dioxide],
   ];
-  const guard = AIR_GUARDS.get(`${name} ${water}`);
-  if (guard !== undefined) {
+  if (LATE_GAS.has(`${name} ${water}`)) {
     const said = ruled.flatMap(([of, bound]) =>
       bound === undefined ? [] : [`${of} at most ${bound.most} bar by ${bound.source}`],
     );
-    const { met = "what the model meets", ...held } = guard;
-    const kept = `held up to ${held.most} bar of air, ${met}`;
-    return [{ of: "air", source: [BARE_GUARD, ...said, kept].join("; "), ...held }];
+    const most = Number(rockDioxideOf(earths, water).toPrecision(DIGITS));
+    const kept = `held to the ${most} bar of carbon dioxide its rock keeps at its freeze, so gas made twice or a first air that stays breaks it`;
+    return [
+      {
+        of: "dioxide",
+        most,
+        source: [BARE_GUARD, ...said, kept].join("; "),
+        issue: LATE_GAS_ISSUE,
+      },
+    ];
   }
   return ruled.flatMap(([of, bound]) => (bound === undefined ? [] : [{ of, ...bound }]));
 }
@@ -437,24 +455,8 @@ export const GUARDED =
   "docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each";
 export const UNREACHED =
   "docs/nature, a guard with no target, past the water published runs reach Venus from";
-const OXYGEN_GUARDS = new Map([
-  [3, 40.9],
-  [LIKE_EARTH, 71.6],
-  [3.48, 81.7],
-  [5, 189],
-  [6.95, 305],
-  [12.2, 329],
-]);
-
-const fineMet = (fine: number) => `what the model meets at detail 1; ${fine} bar at detail 8`;
-const OXYGEN_MET = new Map([
-  [3, fineMet(44)],
-  [LIKE_EARTH, fineMet(75)],
-  [3.48, fineMet(85)],
-  [5, fineMet(195)],
-  [6.95, fineMet(316)],
-  [12.2, `${fineMet(455)}, as melt takes the oxygen of the whole step its ground freezes in`],
-]);
+const OXYGEN_FREE = new Set([0.97]);
+const VENUS_MELT_ISSUE = "#693";
 
 function oceansOf(oceans: number, earths: number): number {
   return (oceans * EARTH_OCEAN) / (earths * EARTH_MASS);
@@ -465,11 +467,19 @@ export function keptOf(oceans: number): number {
   return ((water - coredOf(water, VENUS_MASS)) * VENUS_MASS) / EARTH_OCEAN;
 }
 
+function waterOxygenOf(kept: number): number {
+  const radius = radiusOf(VENUS_MASS, BARE_ROCK);
+  const over = gravityOf(VENUS_MASS, radius) / (4 * Math.PI * radius ** 2) / BAR;
+  const oxygen = (OXYGEN_IN_WATER * kept * EARTH_OCEAN) / OXYGEN_WEIGHT;
+  const dioxide = (CARBON_PER_WATER * kept * EARTH_OCEAN) / CARBON_WEIGHT;
+  const mean = (oxygen * OXYGEN_WEIGHT + dioxide * DIOXIDE_WEIGHT) / (oxygen + dioxide);
+  return oxygen * mean * over;
+}
+
 function oxygenBound(oceans: number): Bound {
   const kept = keptOf(oceans);
   const here = `${Number(kept.toPrecision(DIGITS))} kept here`;
-  const guard = OXYGEN_GUARDS.get(oceans);
-  if (guard === undefined) {
+  if (OXYGEN_FREE.has(oceans)) {
     return {
       of: "oxygen",
       most: VENUS_OXYGEN,
@@ -477,9 +487,13 @@ function oxygenBound(oceans: number): Bound {
     };
   }
   const reached = kept >= REACHED_KEPT.least && kept <= REACHED_KEPT.most;
-  const met = OXYGEN_MET.get(oceans);
-  const source = [`${reached ? GUARDED : UNREACHED}, ${here}`, ...(met === undefined ? [] : [met])];
-  return { of: "oxygen", most: guard, source: source.join("; ") };
+  const most = Number(waterOxygenOf(kept).toPrecision(DIGITS));
+  return {
+    of: "oxygen",
+    most,
+    source: `${reached ? GUARDED : UNREACHED}, ${here}; held to the ${most} bar of oxygen in all that water, so oxygen made of more than it breaks it`,
+    ...(reached ? { issue: VENUS_MELT_ISSUE } : {}),
+  };
 }
 
 function freeBounds(oceans: number): Bound[] {

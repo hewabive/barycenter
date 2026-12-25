@@ -1,110 +1,79 @@
 {
   "parted": {
     "measured": {
-      "LTT 1445 A b 0.003": {
+      "LTT 1445 A b 0.001": {
         "gaps": {
-          "heat": 0.04
+          "methane": 1.39
         },
-        "cause": "#61: its rock melts on for longer in long steps, so at detail 1 a trace of new gas is left at 4 billion years, under a hundredth of a bar, which warms its ground, and at detail 2 its melt has all but ended"
+        "cause": "not traced: some millionths of a bar of methane, in an air of a fiftieth of a bar"
       },
-      "LTT 1445 A b 0.005": {
+      "GJ 486 b 0.01": {
         "gaps": {
-          "heat": 0.058,
-          "air": 1.44,
-          "dioxide": 1.45,
-          "methane": 1.78
+          "kind": "barren world to carbon dioxide world",
+          "heat": 1.7,
+          "air": 10700000,
+          "nitrogen": 16600,
+          "dioxide": 10700000,
+          "methane": 5390
         },
-        "cause": "#61: its air of today is the carbon its mantle holds when its first air ends, and that hangs on the steps of its growth and melt"
+        "cause": "#697: its rock gives its carbon dioxide off long after its freeze, as its star goes quiet; at detail 1 what comes lies frozen on its night, and at 2, 4 and 8 it stands as 107 to 123 bar"
       },
-      "LTT 1445 A b 0.01": {
+      "TOI-1468 b 0.01": {
         "gaps": {
-          "heat": 0.064
+          "nitrogen": 2.45
         },
-        "cause": "#61: its rock melts on for longer in long steps, so at detail 1 a trace of new gas is left at 4 billion years, under a hundredth of a bar, which warms its ground, and at detail 2 its melt has all but ended"
+        "cause": "not traced: 0.06 and 0.16 bar of nitrogen beside some 90 bar of carbon dioxide"
       },
-      "LTT 1445 A b 0.02": {
+      "GJ 357 b 0.01": {
         "gaps": {
-          "heat": 0.1,
-          "air": 1.69,
-          "dioxide": 1.72,
-          "methane": 4.61
+          "nitrogen": 1.24
         },
-        "cause": "#61: its air of today is the carbon dioxide its mantle gives once its hard light falls under the start of the flow, and that hangs on the steps of its growth and melt"
+        "cause": "not traced: 0.10 and 0.13 bar of nitrogen beside some 120 bar of carbon dioxide"
       },
-      "LTT 1445Ab fast 0.005": {
+      "TOI-1468 b 0.02": {
         "gaps": {
-          "kind": "desert world to barren world",
-          "heat": 0.064,
-          "air": 869,
-          "nitrogen": 869
+          "nitrogen": 1.56
         },
-        "cause": "#61: its rock melts on for longer in long steps, so at detail 1 a trace of new gas is left at 4 billion years, under a hundredth of a bar, which warms its ground, and at detail 2 its melt has all but ended"
-      },
-      "LTT 1445Ab fast 0.01": {
-        "gaps": {
-          "kind": "desert world to barren world",
-          "heat": 0.05,
-          "air": 622,
-          "nitrogen": 622
-        },
-        "cause": "#61: its rock melts on for longer in long steps, so at detail 1 a trace of new gas is left at 4 billion years, under a hundredth of a bar, which warms its ground, and at detail 2 its melt has all but ended"
-      },
-      "LTT 1445Ab fast 0.02": {
-        "gaps": {
-          "heat": 0.1,
-          "air": 1.69,
-          "dioxide": 1.71,
-          "methane": 2.99
-        },
-        "cause": "#61: its air of today is the carbon dioxide its mantle gives once its hard light falls under the start of the flow, and that hangs on the steps of its growth and melt"
-      },
-      "TRAPPIST-1 f 0.005": {
-        "gaps": {
-          "nitrogen": 1.27,
-          "methane": 2.08
-        },
-        "cause": "#590: the step in which its ground freezes gives its melt all the oxygen freed in it, and its nitrogen and methane of today hang on what oxygen is left"
+        "cause": "not traced: 0.26 and 0.17 bar of nitrogen beside some 110 bar of carbon dioxide"
       },
       "LHS 1140 c 0.02": {
         "gaps": {
-          "kind": "barren world to desert world",
-          "heat": 1.4,
-          "air": 551000,
-          "nitrogen": 987,
-          "dioxide": 550000,
-          "methane": 24.3
+          "kind": "barren world to carbon dioxide world",
+          "heat": 2.6,
+          "air": 9460000,
+          "nitrogen": 2800,
+          "dioxide": 9280000,
+          "oxygen": 177000
         },
-        "cause": "#544: its rock still melts when the hard light of its star fades, as rock under a still lid melts too much; at detail 2 and finer the gas it then gives stays, and at 1 light takes it"
+        "cause": "#697: its rock gives its carbon dioxide off long after its freeze, as its star goes quiet; at detail 1 light still takes what comes, and at 2, 4 and 8 it stays, 95 to 100 bar"
       }
     },
     "solar": {},
-    "venus": {
-      "free 12.2 oceans": {
-        "gaps": {
-          "kind": "carbon dioxide world to oxygen world",
-          "oxygen": 1.32
-        },
-        "cause": "#590: the step in which its ground freezes, from 196 to 237 million years at detail 1, gives its melt all the oxygen freed in it"
-      }
-    },
+    "venus": {},
     "twins": {
+      "Norath": {
+        "gaps": {
+          "heat": 0.11,
+          "air": 4.28,
+          "dioxide": 8.42,
+          "steam": 6.52,
+          "open": 1.61,
+          "ice": 2.75,
+          "methane": 3.96
+        },
+        "cause": "#273: it turns between ice over all of it and an open sea every 15 to 25 million years, at every detail; at its age it has just thawed at detail 2 and is about to freeze at 1, 4 and 8"
+      },
+      "Norath 1.15": {
+        "gaps": {
+          "methane": 1.22
+        },
+        "cause": "not traced: 0.0011 and 0.0009 bar of methane"
+      },
       "Moliis": {
         "gaps": {
           "dioxide": 1.25
         },
         "cause": "#606: a step in which its air comes to press with more than 10^9 Pa, under which its rock gives no gas, gives none from its start, so at detail 1 it takes its last carbon dioxide 1.33 million years after birth and at 2 at 1.54 million; it is 0.04 bar in 16600"
-      },
-      "Vivem": {
-        "gaps": {
-          "kind": "veiled world to steam world"
-        },
-        "cause": "steam makes 49.9 percent of the weight of its air at detail 1 and 50.04 at 2, on the two sides of the half from which it counts as a steam world; the rest is oxygen, and its 51 bar of carbon dioxide are the same at 1, 2, 4 and 8"
-      },
-      "Suis": {
-        "gaps": {
-          "nitrogen": 2.09
-        },
-        "cause": "#608: just after it freezes over its carbon dioxide lies caged and under a bar of air is left, for some 8 million years, and light takes its nitrogen then, by how much gas is left in the last long step of that time. It ends as an open sea with up to 1.01 of its water at details 1 and 2 and frozen from 1.02, and at 4 and 8 frozen with all its water"
       }
     },
     "made": {}

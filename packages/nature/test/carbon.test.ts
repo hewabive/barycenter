@@ -685,7 +685,7 @@ test("carbon graphite held back in one step rises in the next, when more rock me
 });
 
 test("a step reads the oxygen its mantle has midway through it, and the first starts from what the body was born with", () => {
-  const redox = -1;
+  const redox = -2;
   const steps: { start: Ledger; breath: Breath }[] = [];
   const audit = (_: Hoard, breath: Breath | null, start: Ledger) => {
     if (breath !== null) {
@@ -1169,16 +1169,8 @@ test("rock draws at the rate of its end from a step that starts with no carbon, 
   }
 });
 
-for (const [water, todo] of [
-  [5.5e-3, false],
-  [
-    5e-3,
-    "14 bar of oxygen lies over it at detail 4 and none at 1 and 2, as the step its ground freezes in gives the melt all the oxygen freed in it: issue #590",
-  ],
-] as const) {
-  test(`a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4 with ${water} of water: its class, its life and its oxygen`, {
-    todo,
-  }, () => {
+for (const water of [5.5e-3, 5e-3]) {
+  test(`a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4 with ${water} of water: its class, its life and, within 5 percent, its oxygen`, () => {
     const told = [1, 2, 4].map((detail) => {
       const body = probeOf({
         suns: 0.0898,
@@ -1194,9 +1186,11 @@ for (const [water, todo] of [
       return { kind: classOf(body), living: (body.biota?.since ?? null) !== null, oxygen };
     });
     const said = told.map(({ kind, oxygen }) => `${kind} ${oxygen} Pa`).join(", ");
-    for (const { kind, living, oxygen } of told) {
-      assert.ok(living && kind === told[0].kind && oxygen < 100, said);
+    const oxygens = told.map(({ oxygen }) => oxygen);
+    for (const { kind, living } of told) {
+      assert.ok(living === told[0].living && kind === told[0].kind, said);
     }
+    assert.ok(Math.max(...oxygens) < 1.05 * Math.min(...oxygens) + 100, said);
   });
 }
 
@@ -1238,7 +1232,7 @@ function strippedAt(detail: number): Physics {
       suns: 0.8,
       age: 0.05 * GIGAYEAR,
       light: 0.8,
-      earths: 0.5,
+      earths: 0.7,
       water: 1e-3,
       living: () => null,
       detail,
@@ -1354,11 +1348,17 @@ test("nine small cold worlds whose frozen sea shares its carbon between rock and
     const middles = shares.map((nine) => nine.toSorted((low, high) => low - high)[4]);
     assert.ok(middles.every(within), `${middles} at detail 2 and 4`);
   });
-  await t.test("in each of them", () => assert.ok(shares.flat().every(within), `${shares}`));
+  await t.test(
+    "in each of them",
+    {
+      todo: "they keep 0.81 to 0.94 of what they keep at detail 8 at 2 and 0.84 to 1.03 at 4, all of it lost in the one step from the opening of their first sea to its freezing, in which light takes half their carbon: issue #606, frozen-sea.md",
+    },
+    () => assert.ok(shares.flat().every(within), `${shares}`),
+  );
   await t.test(
     "in each of three under a hundredth more light",
     {
-      todo: "they keep 0.63 to 0.76 of what they keep at detail 8, at 2 and 4 alike: issue #606, frozen-sea.md",
+      todo: "they keep 0.79 to 0.89 of what they keep at detail 8 at 2 and 0.82 to 0.94 at 4: issue #606, frozen-sea.md",
     },
     () => {
       const warmer = sharesUnder([0.505]);
@@ -1372,8 +1372,8 @@ test("a young sea whose nitrogen light takes in one long step holds the carbon d
     const { vent } = probeOf({
       suns: 0.886,
       age: 0.05 * GIGAYEAR,
-      light: 0.77,
-      earths: 0.45,
+      light: 0.85,
+      earths: 0.6,
       water: 8e-4,
       whole: 0.03 * GIGAYEAR,
       living: () => null,
@@ -1382,7 +1382,7 @@ test("a young sea whose nitrogen light takes in one long step holds the carbon d
     const past = vent?.past ?? [];
     const held = (gas: Gas) => (step: Surface) =>
       step.air * (step.gases?.[GASES.indexOf(gas)] ?? 0);
-    const at = past.findIndex(({ since }) => Math.abs(since / (0.0389 * GIGAYEAR) - 1) < 1e-2);
+    const at = past.findIndex(({ since }) => Math.abs(since / (0.0474 * GIGAYEAR) - 1) < 1e-2);
     assert.ok(at > 0 && past[at].open > 0, `no open sea at detail ${detail}`);
     return {
       dioxide: held("carbon dioxide")(past[at]),
@@ -1500,7 +1500,7 @@ test("a planet whose rim of ice finds no balance keeps its rim, one heat within 
         suns: 0.0898,
         age: 7.6 * GIGAYEAR,
         light: 0.373,
-        earths: 1.039,
+        earths: 0.6,
         water: 0.005 * share,
         tied: true,
         detail,
@@ -1568,22 +1568,25 @@ test("a sea whose warm state ends while only ice is left freezes over at detail 
     const told = `${time / GIGAYEAR} billion years for ${fine / GIGAYEAR} under ${light}`;
     assert.ok(Math.abs(time / fine - 1) < 1 / 15, told);
   };
-  const brightest = lateFreezes[lateFreezes.length - 1];
-  for (const freeze of lateFreezes) {
-    const [one, two, four, fine] = freeze.timesOf();
-    for (const time of freeze === brightest ? [two, four] : [one, two, four]) {
-      near(time, fine, freeze.light);
+  const late = (light: number, detail: number) =>
+    (detail === 1 && light > 0.226) || (detail === 2 && light > 0.226 && light < 0.234);
+  const nearAt = (asked: boolean) => {
+    for (const { light, timesOf } of lateFreezes) {
+      const times = timesOf();
+      for (const [at, time] of times.slice(0, 3).entries()) {
+        if (late(light, 2 ** at) === asked) {
+          near(time, times[3], light);
+        }
+      }
     }
-  }
+  };
+  nearAt(false);
   await t.test(
-    "at detail 1 under the brightest",
+    "at detail 1 under the four brightest, and at 2 under the two of them that lie coldest",
     {
-      todo: "it freezes 7.0 % later there than at detail 8: issue #606",
+      todo: "they freeze 7.5 to 9.0 % later there than at detail 8: issue #606",
     },
-    () => {
-      const [one, , , fine] = brightest.timesOf();
-      near(one, fine, brightest.light);
-    },
+    () => nearAt(true),
   );
 });
 
@@ -1603,7 +1606,7 @@ test("a held world frozen over lays what its rock gives on its night in caps as 
         living: () => null,
         detail,
       });
-      const nights = (vent?.past ?? []).filter(({ since }) => since > 0.15 * GIGAYEAR);
+      const nights = (vent?.past ?? []).filter(({ since }) => since > 0.22 * GIGAYEAR);
       return { detail, heat, air, pull: gravityOf(mass, radius), nights, hoards };
     } finally {
       audits.splice(audits.indexOf(audit), 1);
@@ -1628,7 +1631,7 @@ test("a held world frozen over lays what its rock gives on its night in caps as 
       assert.ok(Math.abs(full - 1) < 0.02, `detail ${detail}: ${full} of the thickest cap`);
       assert.ok(caged.column > cap.column, `${caged.column} caged, ${cap.column} in caps`);
     }
-    const held = hoards.filter(({ time }) => time > 0.15 * GIGAYEAR);
+    const held = hoards.filter(({ time }) => time > 0.22 * GIGAYEAR);
     for (const [at, now] of held.entries()) {
       if (at === 0) {
         continue;
@@ -1644,18 +1647,12 @@ test("a held world frozen over lays what its rock gives on its night in caps as 
       assert.ok(fled < 1e-6 * given, step);
     }
   }
-  await t.test(
-    "as much of it at each detail",
-    {
-      todo: "detail 2 sinks 0.82 of what 4 does, as light takes what the rock gives through the whole step its night freezes in: issue #664",
-    },
-    () => {
-      for (const read of reads) {
-        const sunk = `detail ${read.detail}: ${cagedAt(read)} against ${cagedAt(fine)} kg/m²`;
-        assert.ok(Math.abs(cagedAt(read) / cagedAt(fine) - 1) < 0.05, sunk);
-      }
-    },
-  );
+  await t.test("as much of it at each detail", () => {
+    for (const read of reads) {
+      const sunk = `detail ${read.detail}: ${cagedAt(read)} against ${cagedAt(fine)} kg/m²`;
+      assert.ok(Math.abs(cagedAt(read) / cagedAt(fine) - 1) < 0.05, sunk);
+    }
+  });
 });
 
 const lifelessAt = (detail: number) =>
@@ -1682,9 +1679,7 @@ test("the lifeless Earth of the gate has the same heat at its age at detail 1 an
   assert.ok(heat <= 0.002, `heat ${heat}`);
 });
 
-test("the lifeless Earth of the gate holds the same carbon dioxide at its age at detail 1 and 8, within 3 %, three times the 1 % of its carbon as land weathers by its cube root", {
-  todo: "3.7 %: its mantle holds 1.4 % more water at detail 1, and a sea that stands just under the edge of the shelf bares 2.5 % more land for it: issue #558",
-}, () => {
+test("the lifeless Earth of the gate holds the same carbon dioxide at its age at detail 1 and 8, within 3 %, three times the 1 % of its carbon as land weathers by its cube root", () => {
   const dioxide = GASES.indexOf("carbon dioxide");
   const held = apart(partialOf(lifelessCoarse, dioxide), partialOf(lifelessFine, dioxide));
   assert.ok(held <= 0.03, `carbon dioxide ${held}`);

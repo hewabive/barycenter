@@ -23,6 +23,8 @@ const bed: Bed = {
   deeper: Number.POSITIVE_INFINITY,
   lift: 1,
   made: 5e-12,
+  crust: 0,
+  baked: 0,
   fed: 0,
   rock: 1700,
   foot: 1521,
@@ -51,23 +53,30 @@ const over = (radius: number, heart: number, thick: number): Lid => ({
 const begun = () => over(RADIUS, HEART, 50e3);
 
 test("what the rock below gives a lid and what the lid makes stay in it or leave by its top", () => {
-  for (const [turning, melt] of [
-    [0.03, 0],
-    [0, 2e5],
-    [0.2, 1e7],
+  for (const [turning, melt, crust] of [
+    [0.03, 0, 0],
+    [0, 2e5, 0],
+    [0.2, 1e7, 0],
+    [0.03, 0, 45e3],
+    [0.2, 1e7, 15e3],
   ]) {
     const lid = begun();
+    const baked = crust > 0 ? 2e12 : 0;
     let most = 0;
     for (let step = 0; step < 60; step++) {
       const [before, thick] = [storedIn(lid), lid.thick];
       const span = 0.05 * (step + 1) * 1e-2 * GIGAYEAR;
-      const { lost } = lidAfter(lid, { ...bed, turning, melt, lava: 0.2 * melt }, span);
+      const books = { ...bed, turning, melt, lava: 0.2 * melt, crust, baked };
+      const { lost } = lidAfter(lid, books, span);
       const joined = bed.dense * bed.store * bed.rock * bulk(RADIUS - thick, RADIUS - lid.thick);
-      const made = bed.dense * bed.made * bulk(RADIUS, RADIUS - lid.thick);
+      const made = bed.dense * bed.made * bulk(RADIUS, RADIUS - lid.thick) + baked;
       const gained = (lost + made - lid.top) * span;
       most = Math.max(most, Math.abs(storedIn(lid) - before - joined - gained) / (lid.top * span));
     }
-    assert.ok(most < 1e-6, `turning ${turning}, melt ${melt}: ${most} of what leaves`);
+    assert.ok(
+      most < 1e-6,
+      `turning ${turning}, melt ${melt}, crust ${crust}: ${most} of what leaves`,
+    );
   }
 });
 
@@ -126,6 +135,41 @@ test("a lid over rock that brings no heat gives off what a cooling ball does whi
     const top = lid.top / (4 * Math.PI * RADIUS ** 2);
     assert.ok(Math.abs(top / led - 1) < 0.02, `${until}: ${top} where a ball gives ${led}`);
   }
+});
+
+test("a crust that makes heat and leads less of it than rock stands as warm at its foot as at rest it must", () => {
+  const [crust, radius, heart] = [50e3, 3.39e8, 3.38e8];
+  const plate = 4 * Math.PI * radius ** 2;
+  for (const flow of [0, 0.012, 0.03]) {
+    const lid = over(radius, heart, 150e3);
+    const books = { ...bed, heart, made: 0, turning: 0.03, crust, baked: flow * plate };
+    for (let step = 0; step < 60; step++) {
+      lidAfter(lid, books, 0.5 * GIGAYEAR);
+    }
+    const under = lid.top / plate - flow;
+    const [wide, count] = [lid.thick / lid.heats.length, lid.heats.length];
+    const heatAt = (depth: number) =>
+      bed.ground +
+      (depth < crust
+        ? ((under + flow) * depth - (flow * depth * depth) / (2 * crust)) / 3
+        : ((under + flow / 2) * crust) / 3 + (under * (depth - crust)) / bed.conduct);
+    assert.ok(Math.abs(under / 0.03 - 1) < 0.01, `${under} W/m² from below`);
+    for (let at = 0; at < count; at++) {
+      const wanted = heatAt((count - at - 0.5) * wide);
+      assert.ok(Math.abs(lid.heats[at] - wanted) < 12, `${at}: ${lid.heats[at]} for ${wanted} K`);
+    }
+  }
+});
+
+test("a crust too thin for its radius to tell gives its heat to the rock under the lid", () => {
+  const plate = 4 * Math.PI * 3.39e6 ** 2;
+  const [bare, coated] = [0, 1e-12].map((crust) => {
+    const lid = over(3.39e6, 1.8e6, 150e3);
+    lidAfter(lid, { ...bed, crust, baked: 0.01 * plate }, 1e-3 * GIGAYEAR);
+    return lid;
+  });
+  assert.ok(Number.isFinite(coated.rock), `${coated.rock} K`);
+  assert.deepEqual({ ...coated, crust: 0 }, bare);
 });
 
 test("rock at rest and heated evenly within leads its heat as a ball and as a plate do", () => {
@@ -210,11 +254,13 @@ test("rock and iron frozen under a lid cool with it in steps far longer than hea
 });
 
 test("rock whose plates stop and start again has lost with its lid what left by the top and in lava, warmer below than at its top or not", () => {
-  for (const [deeper, melt] of [
-    [1, 0],
-    [1.32, 0],
-    [1.32, 5e6],
+  for (const [deeper, melt, crust] of [
+    [1, 0, 0],
+    [1.32, 0, 0],
+    [1.32, 5e6, 0],
+    [1.32, 0, 30e3],
   ]) {
+    const baked = crust > 0 ? 2e12 : 0;
     const at = (rock: number): Bed => ({ ...bed, deeper, rock, foot: rock - 6e-5 * rock * rock });
     const plateOver = (rock: number) => ({
       ...lidOver(RADIUS, HEART, 47e3, at(rock).foot, bed.ground, bed.conduct),
@@ -231,10 +277,10 @@ test("rock whose plates stop and start again has lost with its lid what left by 
     let [left, put] = [0, 0];
     for (let step = 0; step < 100; step++) {
       const span = 1e-2 * GIGAYEAR;
-      const books = { ...at(lid.rock), fed: 1e11, melt, lava: 0.2 * melt };
+      const books = { ...at(lid.rock), fed: 1e11, melt, lava: 0.2 * melt, crust, baked };
       const { poured } = lidAfter(lid, books, span);
       left += (lid.top + poured) * span;
-      put += (bed.dense * bed.made * bulk(RADIUS, HEART) + 1e11) * span;
+      put += (bed.dense * bed.made * bulk(RADIUS, HEART) + baked + 1e11) * span;
     }
     let rock = lid.rock;
     for (let turn = 0; turn < 3; turn++) {

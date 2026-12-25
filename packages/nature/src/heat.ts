@@ -1,6 +1,5 @@
 import { SWITCHING, trim } from "./digits.ts";
 import {
-  curveAt,
   denseAt,
   groundedShares,
   type Interior,
@@ -11,8 +10,6 @@ import {
   ROCK_GRIP,
   radiusOf,
   rockHeatAt,
-  SOLIDUS,
-  SOLIDUS_MOST,
   weightOf,
   wrapped,
 } from "./interior.ts";
@@ -22,6 +19,7 @@ import {
   coldestOf,
   copiedLid,
   crownOf,
+  LID_THINNEST,
   type Lid,
   lidAfter,
   lidOver,
@@ -74,7 +72,15 @@ import { missedAt } from "./solve.ts";
 import { type Beneath, passedAt } from "./steam.ts";
 import { afloatOn, easedIn, type Locked, lockedOn, type Strained, WATER_DENSE } from "./strains.ts";
 import { type Damping, ICE_STIFF, PULL_FIRST, PULL_NODES, ROCK_STIFF, yieldOf } from "./tides.ts";
-import { GASES, type Lit, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
+import {
+  GASES,
+  type Lit,
+  type Molten,
+  type Physics,
+  type Pull,
+  type Surface,
+  type Vent,
+} from "./types.ts";
 import { detailOf, IMPACT_KEPT, nodeAfter, nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
 export interface Sea {
@@ -207,10 +213,10 @@ const ROCK_CRIT = 660;
 const ROCK_VISCOUS = 6e7;
 const ROCK_BARRIER = 3e5;
 const ROCK_VISCOUS_DEEP = 5e18;
+const LID_VISCOUS = 1e6;
+const LID_DRIED = 100;
 export const ROCK_MOLTEN = 2000;
-const ROCK_START_GROWTH = 0.05;
-const ROCK_START_SOLID = 1.5e9;
-const LID_FIRST = 50e3;
+const ROCK_START = 1620;
 const CRUST_THICKEST = 1.73e9;
 const LID = 0.53;
 const IRON_HEAT = 840;
@@ -226,7 +232,7 @@ export const SULFUR_EARTH = SULFUR_MOST * SULFUR_KEPT[0];
 const EUTECTIC = [1263, 21e9, 50.4e9, 0.598];
 const EUTECTIC_SULFUR = [0.29, 10e9, -0.48];
 const SULFIDE_CONDUCT = [40, 0.16];
-const CORE_STEP = 1844;
+const CORE_STEP = 2550;
 const CORE_STEP_GROWTH = 3 / 4;
 const CORE_STEP_LEAST = 400;
 const SHELLS = 32;
@@ -236,22 +242,14 @@ const LINE_CLOSE = 0.005;
 const STEPS = 150;
 const SPAN_SHARE = 0.05;
 const SPAN_FROM = 1e5 * YEAR;
+const FROZEN_SPAN = 3;
 const NODE_MET = 1e-14;
 const PACE = 0.02;
 const STEPS_MOST = 4000;
-const LHERZOLITE = [1475 + 273.15, 80e-9, -3.2e-18];
-const ROCK_LIQUIDUS = [1780 + 273.15, 45e-9, -2e-18];
-const PYROXENE = 0.17;
-const PYROXENE_SPENT = [0.5, 0.08e-9];
-const MELTING = 1.5;
-const MELT_ENTROPY = 0.3;
-const MELT_HALVINGS = 24;
-const MELT_TURNS = 40;
-const MELT_CLOSE = 1e-7;
-const MELT_STEP = 0.2e9;
-const MELT_ROW = 10;
+const DRY_SOLIDUS = [1423, 1.2e-7 - 1.54e-8];
+const MELTED_RISING = 1.2e-10;
 const UPWELLING = 1.16;
-const STILL_RISE = 2;
+const STILL_SPEED = 0.38;
 const STILL_RHEOLOGY = 2.23;
 const LID_DROP = 1;
 const LID_FORGOTTEN_TURNS = 3;
@@ -261,8 +259,6 @@ const DRAINING = 0.2;
 const PARTITION = 0.002;
 const DEPLETED = 150;
 const DEPLETING = 0.2;
-const MELT_DEPTHS = Math.round(SOLIDUS_MOST / MELT_STEP);
-const MELT_ROWS = Math.ceil((ROCK_MOLTEN - SOLIDUS[0]) / MELT_ROW) + 1;
 const ROUNDED = 1e-4;
 export const DEGASSING = 1473;
 const STEAM_GIBBS = [-483095, 25.3687, 21.9563];
@@ -276,7 +272,7 @@ const VENT_DIOXIDE = [2455, 2684, 2755, 2735, 2735];
 const WATER_PARTITION = 0.01;
 const RIDGE_VENTING = 0.9;
 const HYDRATED = 0.05 * SOAKED_DENSE;
-const SUBDUCTED = [0.34, 0.0017];
+const SUBDUCTED = [0.264, 0.00079];
 const EARTH_MANTLE = 1623;
 const SEA_RISING = 6;
 const CRUST_SOAKED = HYDRATED * 3e3;
@@ -1217,122 +1213,12 @@ function seaOf(shell: Shell | null, under: number, kneaded: Kneaded | null): Sea
   };
 }
 
-function meltOf(heat: number, pressure: number): number {
-  const solidus = curveAt(SOLIDUS, pressure);
-  if (heat <= solidus) {
-    return 0;
-  }
-  const lherzolite = curveAt(LHERZOLITE, pressure);
-  const spent = Math.min(1, PYROXENE / (PYROXENE_SPENT[0] + PYROXENE_SPENT[1] * pressure));
-  const gone = solidus + Real.pow(spent, 1 / MELTING) * (lherzolite - solidus);
-  if (heat < gone) {
-    return Real.pow((heat - solidus) / (lherzolite - solidus), MELTING);
-  }
-  const liquidus = curveAt(ROCK_LIQUIDUS, pressure);
-  return heat >= liquidus
-    ? 1
-    : spent + (1 - spent) * Real.pow((heat - gone) / (liquidus - gone), MELTING);
-}
-
-function excessOf(heat: number, pressure: number, share: number): number {
-  return meltOf(heat / (1 + MELT_ENTROPY * share), pressure) - share;
-}
-
-function meltedOf(heat: number, pressure: number): number {
-  if (heat <= curveAt(SOLIDUS, pressure)) {
-    return 0;
-  }
-  let low = 0;
-  let high = 1;
-  let over = excessOf(heat, pressure, low);
-  let under = excessOf(heat, pressure, high);
-  let side = 0;
-  for (let turn = 0; turn < MELT_TURNS && high - low > MELT_CLOSE; turn++) {
-    const guess = (low * under - high * over) / (under - over);
-    const off = excessOf(heat, pressure, guess);
-    if (off > 0) {
-      low = guess;
-      over = off;
-      under = side < 0 ? under / 2 : under;
-      side = -1;
-    } else {
-      high = guess;
-      under = off;
-      over = side > 0 ? over / 2 : over;
-      side = 1;
-    }
-  }
-  return low;
-}
-
-const columns: number[][] = [];
-const onsets: number[] = [];
-let lifts: number[] | null = null;
-
-function columnOf(row: number): number[] {
-  lifts ??= Array.from({ length: MELT_DEPTHS + 1 }, (_, depth) => rockHeatAt(1, depth * MELT_STEP));
-  const rise = lifts;
-  const rock = SOLIDUS[0] + row * MELT_ROW;
-  const melts = rise.map((lift, depth) => meltedOf(rock * lift, depth * MELT_STEP));
-  const deepest = melts.findLastIndex((melt) => melt > 0);
-  const shares = melts.map(() => 0);
-  onsets[row] = 0;
-  if (deepest < 0) {
-    return shares;
-  }
-  let onset = SOLIDUS_MOST;
-  if (deepest < MELT_DEPTHS) {
-    let low = 0;
-    let high = 1;
-    for (let halving = 0; halving < MELT_HALVINGS; halving++) {
-      const middle = (low + high) / 2;
-      const lift = rise[deepest] + (rise[deepest + 1] - rise[deepest]) * middle;
-      if (rock * lift > curveAt(SOLIDUS, (deepest + middle) * MELT_STEP)) {
-        low = middle;
-      } else {
-        high = middle;
-      }
-    }
-    onset = (deepest + low) * MELT_STEP;
-  }
-  onsets[row] = onset;
-  let below = 0.5 * melts[deepest] * (onset - deepest * MELT_STEP);
-  for (let depth = deepest; depth >= 0; depth--) {
-    if (depth < deepest) {
-      below += 0.5 * (melts[depth] + melts[depth + 1]) * MELT_STEP;
-    }
-    shares[depth] = onset > depth * MELT_STEP ? below / (onset - depth * MELT_STEP) : 0;
-  }
-  return shares;
-}
-
-function shareIn(row: number, depth: number): number {
-  columns[row] ??= columnOf(row);
-  const shares = columns[row];
-  const inner = Math.min(Math.floor(depth), MELT_DEPTHS - 1);
-  return shares[inner] + (shares[inner + 1] - shares[inner]) * (depth - inner);
-}
-
 function onsetOf(rock: number): number {
-  const row = (Math.min(rock, ROCK_MOLTEN) - SOLIDUS[0]) / MELT_ROW;
-  if (!(row > 0)) {
-    return 0;
-  }
-  const upper = Math.min(Math.floor(row), MELT_ROWS - 2);
-  columns[upper] ??= columnOf(upper);
-  columns[upper + 1] ??= columnOf(upper + 1);
-  return onsets[upper] + (onsets[upper + 1] - onsets[upper]) * (row - upper);
+  return Math.max(0, rock - DRY_SOLIDUS[0]) / DRY_SOLIDUS[1];
 }
 
 function meltShareOf(rock: number, from: number): number {
-  const row = (Math.min(rock, ROCK_MOLTEN) - SOLIDUS[0]) / MELT_ROW;
-  if (!(row > 0)) {
-    return 0;
-  }
-  const depth = Math.max(0, Math.min(from, SOLIDUS_MOST)) / MELT_STEP;
-  const upper = Math.min(Math.floor(row), MELT_ROWS - 2);
-  const near = shareIn(upper, depth);
-  return near + (shareIn(upper + 1, depth) - near) * (row - upper);
+  return 0.5 * MELTED_RISING * Math.max(0, onsetOf(rock) - from);
 }
 
 interface Stone {
@@ -1349,13 +1235,6 @@ interface Stone {
   potassium: number;
   column: Column | null;
   ground: number;
-}
-
-function rockStart(mass: number): number {
-  return Math.max(
-    curveAt(SOLIDUS, ROCK_START_SOLID) / rockHeatAt(1, ROCK_START_SOLID),
-    Math.min(ROCK_MOLTEN, ROCK_MOLTEN * Real.pow(mass / EARTH_MASS, ROCK_START_GROWTH)),
-  );
 }
 
 interface Cooked {
@@ -1400,8 +1279,37 @@ function brinkLeanAt(heat: number): number {
   return 1 - (2 * STILL_RHEOLOGY * GAS_CONSTANT * heat) / ROCK_BARRIER;
 }
 
-function thickAt(heat: number): number {
-  return ROCK_VISCOUS * Real.exp(ROCK_BARRIER / (GAS_CONSTANT * heat));
+interface Plate {
+  shell: number;
+  grew: number;
+  chilled: number;
+}
+
+function plateAfter(
+  shell: number,
+  most: number,
+  drop: number,
+  chill: number,
+  dense: number,
+  span: number,
+): Plate {
+  const pace = (2 * ROCK_CONDUCT * drop) / (dense * ROCK_HEAT * chill);
+  const grown = Math.max(shell, Math.min(most, Math.sqrt(shell * shell + pace * span)));
+  return {
+    shell: grown,
+    grew: Math.min(1, (grown * grown - shell * shell) / (pace * span)),
+    chilled: dense * ROCK_HEAT * chill * (grown - shell),
+  };
+}
+
+function thickAt(heat: number, viscous: number): number {
+  return viscous * Real.exp(ROCK_BARRIER / (GAS_CONSTANT * heat));
+}
+
+function stillSpeedOf(rock: number, viscous: number, pull: number, tall: number): number {
+  const vigor = (ROCK_SWELL * pull * Real.pow(tall, 3)) / (ROCK_SPREAD * thickAt(rock, viscous));
+  const share = (vigor * GAS_CONSTANT * rock * rock) / ROCK_BARRIER;
+  return ((STILL_SPEED * ROCK_SPREAD) / tall) * Math.sqrt(share);
 }
 
 function sparedIn(layers: Layer[], stone: Stone | null): (ground: number) => number {
@@ -1417,10 +1325,9 @@ function sparedIn(layers: Layer[], stone: Stone | null): (ground: number) => num
     return () => kept / ice;
   }
   const { held, lift } = castOf(stone);
-  const rock = rockStart(stone.mass);
   const taken = (ground: number) =>
-    stone.mantle * ROCK_HEAT * 0.5 * (1 + lift) * Math.max(0, rock - ground) +
-    stone.core * held * Math.max(0, rock * lift - ground);
+    stone.mantle * ROCK_HEAT * 0.5 * (1 + lift) * Math.max(0, ROCK_START - ground) +
+    stone.core * held * Math.max(0, ROCK_START * lift - ground);
   return (ground) => Math.max(0, kept - taken(ground)) / ice;
 }
 
@@ -1511,8 +1418,8 @@ function castOf(stone: Stone) {
     return volume / (radius * radius + radius * inner + inner * inner);
   };
   const sinks = CRUST_THICKEST / (CRUST_DENSE * pull);
-  const stirAt = (heat: number) =>
-    Real.pow((ROCK_SWELL * pull) / (ROCK_SPREAD * thickAt(heat)), 1 / 3);
+  const stirAt = (heat: number, viscous: number) =>
+    Real.pow((ROCK_SWELL * pull) / (ROCK_SPREAD * thickAt(heat, viscous)), 1 / 3);
   return {
     stone,
     deep,
@@ -1545,6 +1452,7 @@ function cooked(
   reckon: Reckoning,
   stops: (time: number) => number,
   walking: boolean,
+  { from: struck, to: froze }: Molten,
   detail: number,
   cutAt: () => number | null,
   farthest: () => number | null,
@@ -1552,7 +1460,7 @@ function cooked(
   const { mantle, core, sulfur } = stone;
   const cored = stone.heart > 0;
   let cast = castOf(stone);
-  let rock = rockStart(stone.mass);
+  let rock = ROCK_START;
   const step = Math.max(
     CORE_STEP_LEAST,
     CORE_STEP * Real.pow(Math.min(1, stone.mass / EARTH_MASS), CORE_STEP_GROWTH),
@@ -1562,12 +1470,16 @@ function cooked(
   let stored = begunIn(cast);
   let state = cast.coreAt(stored);
   let time = 0;
-  let lost = passedAt(beneathOf(rock, cast.deep, cast.stirAt(rock), 0), rock, 0) * cast.face;
+  let dried = 0;
+  let lost =
+    passedAt(beneathOf(rock, cast.deep, cast.stirAt(rock, LID_VISCOUS), 0), rock, 0) * cast.face;
   let shed = 0;
   let melt = 0;
   let crust = 0;
   let enriched = 0;
   let kindled = 0;
+  let surfaced = 0;
+  let made = 0;
   let passed = 0;
   let drop = 0;
   let processed = 0;
@@ -1588,8 +1500,11 @@ function cooked(
   let sweeping = 0;
   let metamorphosing = 0;
   let serpentinizing = 0;
-  let shell = Math.min(cast.deep, LID_FIRST);
+  let shell = Math.min(cast.deep, LID_THINNEST);
+  let growing = true;
   let hull: Lid | null = null;
+  let ocean = false;
+  let clocked = froze === 0;
   let shown = lost;
   const flows: Flows = {
     swept: 0,
@@ -1626,6 +1541,8 @@ function cooked(
       crust,
       enriched,
       kindled,
+      surfaced,
+      made,
       passed,
       processed,
       rate,
@@ -1643,7 +1560,11 @@ function cooked(
       dampThen,
       waterThen,
       shell,
+      growing,
       shown,
+      dried,
+      ocean,
+      clocked,
       hull: hull === null ? null : copiedLid(hull),
       end,
     };
@@ -1652,7 +1573,8 @@ function cooked(
     const back = () => {
       ({ cast, rock, stored, state, time, lost, melt, crust, enriched, kindled, passed } = kept);
       ({ processed, rate, magma, moving, turned, air, damp, venting, kneaded, bound } = kept);
-      ({ since, bearing, lying, dampThen, waterThen, shell, end, shed, shown } = kept);
+      ({ since, bearing, lying, dampThen, waterThen, shell, end, shed, shown, dried } = kept);
+      ({ surfaced, made, ocean, clocked, growing } = kept);
       hull = kept.hull === null ? null : copiedLid(kept.hull);
       Object.assign(flows, ran);
       past.length = lived;
@@ -1661,9 +1583,12 @@ function cooked(
     };
     return { time, back };
   };
+  const viscousNow = () =>
+    moving ? ROCK_VISCOUS : LID_VISCOUS * Real.pow(LID_DRIED, -Real.expm1(-dried));
   const beneathNow = (): Beneath => {
     const { deep, face, stirAt, silicate } = cast;
-    const plain = beneathOf(rock, deep, stirAt(rock), (melt + kindled + kneadedOf(tide)) / face);
+    const own = (melt + surfaced + kneadedOf(tide)) / face;
+    const plain = beneathOf(rock, deep, stirAt(rock, viscousNow()), own);
     if (hull === null) {
       return plain;
     }
@@ -1672,13 +1597,15 @@ function cooked(
       conduct: ROCK_CONDUCT,
       store: ROCK_HEAT,
       foot: brinkAt(rock),
+      made: made / mantle,
+      baked: kindled,
     };
     return { ...plain, crown: crownOf(hull, bed, time - since) };
   };
   let marks: ReturnType<typeof marked>[] = [];
   let walked = 0;
   for (; walked < stepsMost && (walking || time < age); walked++) {
-    const power = shown + melt + kindled + kneadedOf(tide);
+    const power = shown + melt + surfaced + kneadedOf(tide);
     const surface = reckon(
       time,
       1 - Real.exp(-processed / mantle),
@@ -1756,10 +1683,27 @@ function cooked(
     const horizon = farthest();
     const node = nodes[end] ?? age;
     const regular = node === age && after > time ? after : Number.POSITIVE_INFINITY;
+    const molten = time >= struck && time < froze;
+    const freezing = !clocked && time >= froze;
+    if (molten || freezing) {
+      rock = ROCK_START;
+      stored = begunIn(cast);
+      state = coreAt(stored);
+      hull = null;
+      shell = Math.min(deep, LID_THINNEST);
+      growing = true;
+      [crust, enriched, dried] = [0, 0, 0];
+    }
+    if (molten) {
+      rock = Math.min(ROCK_MOLTEN, Math.max(ROCK_START, ground));
+    }
+    ocean = molten;
+    clocked ||= freezing;
+    const edge = [struck, froze].find((at) => at > time) ?? Number.POSITIVE_INFINITY;
     const until =
       horizon === null
-        ? Math.min(node, stops(time), age)
-        : Math.min(node === age ? regular : node, stops(time), horizon);
+        ? Math.min(node, stops(time), edge, age)
+        : Math.min(node === age ? regular : node, stops(time), edge, horizon);
     const { radius, heart } = cast.stone;
     if (hull !== null) {
       hull.radius = radius;
@@ -1768,15 +1712,17 @@ function cooked(
     if (moving) {
       for (let turn = 0; hull !== null && turn < LID_FORGOTTEN_TURNS; turn++) {
         const fall = Math.max(rockHeatAt(rock, surface.air) - ground, 1e-3);
-        shell = Math.min(deep, Real.pow(ROCK_CRIT / fall, 1 / 3) / stirAt(rock));
+        const steady = Real.pow(ROCK_CRIT / fall, 1 / 3) / stirAt(rock, ROCK_VISCOUS);
+        shell = Math.min(deep, hull.thick, steady);
         const plate = lidOver(radius, heart, shell, brinkAt(rock), ground, ROCK_CONDUCT);
         rock = rockOnceIn(hull, plate, heart, 0.5 * (1 + lift));
+        growing = true;
       }
       hull = null;
     } else if (hull !== null && ground >= brinkAt(rock) && meltedAway(hull)) {
       rock = Math.min(ROCK_MOLTEN, rockWith(hull, heart, 0.5 * (1 + lift)));
       hull = null;
-    } else if (hull === null && brinkAt(rock) >= ground + LID_DROP) {
+    } else if (hull === null && !ocean && brinkAt(rock) >= ground + LID_DROP) {
       hull = lidOver(radius, heart, shell, brinkAt(rock), ground, ROCK_CONDUCT);
       hull.rock = rock;
       shell = hull.thick;
@@ -1784,13 +1730,14 @@ function cooked(
     if (hull !== null) {
       hull.iron = state.top;
     }
-    const start = { rock, stored, state, shell, crust, enriched };
+    const start = { rock, stored, state, shell, crust, enriched, dried };
     let halfway: Lid | null = hull;
+    const young = time < froze ? time : Math.min(time, FROZEN_SPAN * (time - froze));
     const beyond = hull === null ? 0 : 1 - shareUnder(hull, heart);
     const holding = mantle * ROCK_HEAT * (0.5 * (1 + lift) - beyond);
     const widest = Math.min(
       until - time,
-      Math.max(time, SPAN_FROM) * spanShare,
+      Math.max(young, SPAN_FROM) * spanShare,
       horizon === null && until === age ? longest : until,
     );
     const ahead =
@@ -1800,8 +1747,10 @@ function cooked(
     let span = 0;
     let kneading = 0;
     let begun: Bed | null = null;
+    let chilled = 0;
     for (const midway of [true, false]) {
-      const stir = stirAt(rock);
+      const viscous = viscousNow();
+      const stir = stirAt(rock, viscous);
       drop = Math.max(rockHeatAt(rock, surface.air) - ground, 1e-3);
       const warm = rock;
       const brink = brinkAt(rock);
@@ -1826,37 +1775,60 @@ function cooked(
           ? 1 / held
           : (state.top - start.state.top) / (stored - start.stored);
       const foot =
-        Real.pow(thickAt((state.top + base) / 2), 1 - deepened) *
+        Real.pow(thickAt((state.top + base) / 2, viscous), 1 - deepened) *
         Real.pow(ROCK_VISCOUS_DEEP, deepened);
       const led = (ROCK_CONDUCT * gap) / (outer - heart);
       const risen =
         ROCK_CONDUCT_DEEP *
         Math.max(gap, 0) *
         Real.pow((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT), 1 / 3);
-      passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
+      passed = cored && !ocean ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
       const decay =
         mantle *
         stone.decay *
         decayOf(midway ? time : time + span / 2, stone.thorium, stone.potassium);
       kindled = decay * enriched;
+      made = decay - kindled;
+      surfaced = hull === null ? kindled : 0;
       if (midway && tide === null) {
         const { column, ground } = cast.stone;
         cooledTo(cover, time, column, shed / ground, { ground: surface.heat, lit: null });
       }
       kneading = (midway ? tide?.step(time, shed, surface, ahead) : tide?.over(time, span)) ?? 0;
-      const gained = (decay - kindled) * under + kneading + passed;
+      const gained = made * under + kneading + passed;
+      lost = ocean ? gained : lost;
       const balanced = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
+      const plate =
+        moving && growing && !ocean
+          ? plateAfter(
+              start.shell,
+              balanced,
+              drop,
+              rock - (brink + ground) / 2,
+              mantle / silicate,
+              midway ? ahead / 2 : span,
+            )
+          : null;
+      lost *= 1 - (plate?.grew ?? 0);
       const lid = moving ? balanced : Math.min(deep, shell);
       const renewal = moving ? (UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2) : 0;
       const stiffening = (STILL_RHEOLOGY * GAS_CONSTANT * rock * rock) / ROCK_BARRIER;
-      const upwelling = moving
-        ? (UPWELLING * ROCK_SPREAD * face * top) / lid
-        : (STILL_RISE * Math.max(0, lost - still * rim)) / (ROCK_HEAT * stiffening);
       const depleted = Math.min(
         DEPLETED,
         (DEPLETED * crust) / (CRUST_DENSE * DEPLETING * silicate),
       );
-      const share = meltShareOf(rock - depleted, borne + (moving ? 0 : top * pull * lid));
+      const from = borne + (moving ? 0 : top * pull * lid);
+      const share = meltShareOf(rock - depleted, from);
+      const tall = outer - heart;
+      const speed = stillSpeedOf(rock, viscous, pull, tall);
+      const zone = Math.max(0, onsetOf(rock - depleted) - from) / (top * pull);
+      const crusted = depthOf(crust);
+      const wide = 4 * Math.PI * Real.pow(radius - crusted, 2);
+      const upwelling = ocean
+        ? 0
+        : moving
+          ? (UPWELLING * ROCK_SPREAD * face * top) / lid
+          : (CRUST_DENSE * 2 * zone * speed * wide) / tall;
       magma = upwelling * share;
       const carried = ROCK_HEAT * (hull === null ? drop : stiffening) + MELT_LATENT;
       const piped = moving ? 0 : magma * carried;
@@ -1876,8 +1848,8 @@ function cooked(
       const spare = gained - lost - piped - capping;
       const overflow = !moving && share > 0 && spare > 0 ? spare / carried : 0;
       magma += overflow;
+      const melting = upwelling + (overflow > 0 ? overflow / share : 0);
       if (!midway) {
-        const melting = upwelling + (overflow > 0 ? overflow / share : 0);
         const rising = ERUPTED * Math.min(melting, magma / DRAINING);
         const flooded = wetsGround(surface) ? surface.flooded : 0;
         const drawn = share > 0 ? share / (WATER_PARTITION + share * (1 - WATER_PARTITION)) : 0;
@@ -1897,18 +1869,9 @@ function cooked(
         venting = draining * damp;
         const freed = share > 0 ? share / (CARBON_PARTITION + share * (1 - CARBON_PARTITION)) : 0;
         sweeping = (reached * freed) / mantle;
-        const crustal = depthOf(crust);
         const decarbonated =
-          moving || crust <= 0
-            ? Number.POSITIVE_INFINITY
-            : decarbonatedIn(
-                halfway,
-                ground,
-                brink,
-                kindled / face,
-                (kindled * CRUST_DENSE) / crust,
-              );
-        const burying = crustal > decarbonated ? magma / shellOf(decarbonated) : 0;
+          moving || crust <= 0 ? Number.POSITIVE_INFINITY : decarbonatedIn(halfway, ground, brink);
+        const burying = crusted > decarbonated ? magma / shellOf(decarbonated) : 0;
         const sinking =
           !moving &&
           burying === 0 &&
@@ -1916,7 +1879,7 @@ function cooked(
           crust >= (1 - ROUNDED) * shellOf(Math.min(lid, sinks))
             ? magma / crust
             : 0;
-        ({ rock, stored, state, shell, crust, enriched } = start);
+        ({ rock, stored, state, shell, crust, enriched, dried } = start);
         metamorphosing = moving ? renewal * crust : burying > 0 ? magma : 0;
         serpentinizing = moving ? serpentinizedOf(magma, opened, floor, pull) : 0;
         flows.swept += sweeping * span;
@@ -1944,6 +1907,7 @@ function cooked(
         kneaded += (kneading + kneadedOf(tide)) * span;
       }
       const length = midway ? span / 2 : span;
+      dried = moving ? 0 : dried + (melting * length) / mantle;
       if (magma > 0 || renewal > 0) {
         const taken = magma > 0 ? -Real.expm1(Real.log1p(-share) / PARTITION) / share : 0;
         const ceiling = moving ? Number.POSITIVE_INFINITY : shellOf(Math.min(deep, shell, sinks));
@@ -1961,10 +1925,11 @@ function cooked(
       let poured = piped;
       let spilled = rock + warming * length > ROCK_MOLTEN ? gained - lost - piped : 0;
       if (moving) {
-        shell = balanced;
+        shell = plate?.shell ?? balanced;
+        chilled = plate?.chilled ?? 0;
+        growing = midway ? growing : shell < balanced;
       } else if (hull !== null) {
         halfway = midway ? copiedLid(hull) : hull;
-        const made = decay - kindled;
         const bed: Bed = {
           heart,
           dense: mantle / silicate,
@@ -1973,6 +1938,8 @@ function cooked(
           deeper: 0.5 * (1 + lift),
           lift,
           made: made / mantle,
+          crust: crusted,
+          baked: kindled,
           fed: kneading,
           rock: warm,
           foot: brink,
@@ -2019,8 +1986,8 @@ function cooked(
       }
       if (!midway) {
         melt = poured + spilled;
-        shown = hull === null ? lost : Math.max(0, hull.top);
-        shed = shown + melt + kindled;
+        shown = hull === null ? lost + (chilled * face) / span : Math.max(0, hull.top);
+        shed = shown + melt + surfaced;
         time = until - time - span < SWITCHING * until ? until : time + span;
         if (past.length < nodes.length && nodes[past.length] <= time) {
           recorded(
@@ -2031,7 +1998,7 @@ function cooked(
             mantle,
             rate,
             magma,
-            shown + melt + kindled,
+            shown + melt + surfaced,
             face,
             moving,
             air,
@@ -2064,7 +2031,7 @@ function cooked(
     mantle,
     rate,
     magma,
-    shown + melt + kindled,
+    shown + melt + surfaced,
     face,
     moving,
     air,
@@ -2093,7 +2060,7 @@ function cooked(
         ? Math.min(deep, (ROCK_CONDUCT * drop * face) / lost)
         : deep
       : Math.min(deep, shell),
-    lost: shown + melt + kindled,
+    lost: shown + melt + surfaced,
     melt,
     crust: depthOf(crust),
     enriched,
@@ -2134,21 +2101,14 @@ function recorded(
   }
 }
 
-function decarbonatedIn(
-  lid: Lid | null,
-  ground: number,
-  foot: number,
-  flow: number,
-  warming: number,
-): number {
+function decarbonatedIn(lid: Lid | null, ground: number, foot: number): number {
   const [steep, base] = DECARBONATION;
   if (lid === null) {
     return ground >= base ? DECARBONATED_LEAST : Number.POSITIVE_INFINITY;
   }
-  const warmedAt = (depth: number) => (depth * (flow - (warming * depth) / 2)) / ROCK_CONDUCT;
   return Math.max(
     DECARBONATED_LEAST,
-    metIn(lid, ground, foot, (depth) => base + steep * depth - warmedAt(depth)),
+    metIn(lid, ground, foot, (depth) => base + steep * depth),
   );
 }
 
@@ -2321,6 +2281,7 @@ export function warmthOf(
   cutAt: () => number | null = () => null,
   told?: Shedding,
   farthest: () => number | null = () => null,
+  molten?: Molten,
 ): Warmth | null {
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   if (inside === null) {
@@ -2378,6 +2339,7 @@ export function warmthOf(
           reckon ?? (bare ? calmed : readOf(past)),
           stops ?? aheadOf(bare ? turnsOf(physics) : past.map(({ since }) => since)),
           reckon !== undefined,
+          molten ?? physics.vent?.molten ?? { from: 0, to: 0 },
           detailOf(physics),
           cutAt,
           farthest,

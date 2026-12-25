@@ -88,13 +88,13 @@ test("small given bodies lose under a red giant all the ice they formed of, and 
   }
 });
 
-const UNDER_GIANT = { suns: 1, age: 11.39 * GIGAYEAR, orbit: 8.88, earths: 0.26 };
+const UNDER_GIANT = { suns: 1, age: 11.39 * GIGAYEAR, orbit: 9.32, earths: 0.26 };
 const BORN_WET = [0.05, 0.1, 0.18];
-const THAWED_LATE = [8.88, 8.96].flatMap((orbit) =>
+const THAWED_LATE = [9.32, 9.4].flatMap((orbit) =>
   [0.04, 0.05, 0.06].map((kept) => ({ ...UNDER_GIANT, orbit, kept })),
 );
 
-const THAWED_FROM_8_TO_10_AU = [8, 8.4, 8.8, 9.2, 9.6, 10, 10.4].map((orbit) => ({
+const THAWED_FROM_8_TO_10_AU = [8, 8.4, 8.8, 8.88, 8.96, 9.2, 9.6, 10, 10.4].map((orbit) => ({
   ...UNDER_GIANT,
   orbit,
   kept: 0.05,
@@ -120,7 +120,7 @@ test("given icy bodies a red giant thaws late have an open sea before their stea
 });
 
 test("given icy bodies from 8 to 10.4 AU that a red giant thaws late have an open sea before their steam too", {
-  todo: "the ice of five of the seven, at 8, 8.4, 9.6, 10 and 10.4 AU, goes to steam in one step with no open sea between at details 1 and 2, and their ground is left at 341 to 350 K where details 4 and 8, which have that sea, give 381 to 407: issue #620, steam-ground.md",
+  todo: "the ice of five of the nine goes to steam in one step with no open sea between, at 8.4, 8.8, 8.88 and 8.96 AU at details 1 and 2 and at 9.6 at 1, and their ground is left at 343 to 346 K where detail 8, which has that sea, gives 391 to 400: issue #620, steam-ground.md",
 }, () => {
   assert.deepEqual(unlikeFiner(THAWED_FROM_8_TO_10_AU), []);
 });

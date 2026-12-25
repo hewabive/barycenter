@@ -6,9 +6,11 @@ import { spread } from "./spread.ts";
 
 export const OCEAN = 1.4e21;
 export const MARS_EARTHS = 0.107;
-export const COLD_OCEANS = 0.32;
-export const PASCAL_OCEANS = 0.28;
-export const COLD_LIGHT = 0.431;
+export const COLD_OCEANS = 0.352;
+export const COLD_LIGHT = 0.436;
+export const KEPT_LIGHT = 0.423;
+export const KEPT_WATERS = [0.9935, 1, 1.01, 1.0185];
+export const PASCAL_NITROGEN = [38, 40];
 export const LATE_AGE = 5 * GIGAYEAR;
 export const LEAVING_WATERS = [0.99, 1, 1.01];
 export const STOPPED_WATERS = [0.985, ...LEAVING_WATERS];
@@ -27,22 +29,42 @@ const laid = new Map<string, ColdWorld>();
 const SHARED = [4, 2, 1].flatMap((detail) => [
   ...[STOPPED_WATERS[0], ...NEAR_WATERS].map((share) => ({
     detail,
+    light: COLD_LIGHT,
     share,
-    oceans: COLD_OCEANS,
     age: COLD_AGE,
+    nitrogen: 1,
   })),
-  ...LEAVING_WATERS.map((share) => ({ detail, share, oceans: PASCAL_OCEANS, age: COLD_AGE })),
-  ...NEAR_WATERS.map((share) => ({ detail, share, oceans: COLD_OCEANS, age: LATE_AGE })),
+  ...KEPT_WATERS.map((share) => ({
+    detail,
+    light: KEPT_LIGHT,
+    share,
+    age: COLD_AGE,
+    nitrogen: 1,
+  })),
+  ...PASCAL_NITROGEN.map((nitrogen) => ({
+    detail,
+    light: COLD_LIGHT,
+    share: 1,
+    age: COLD_AGE,
+    nitrogen,
+  })),
+  ...NEAR_WATERS.map((share) => ({
+    detail,
+    light: COLD_LIGHT,
+    share,
+    age: LATE_AGE,
+    nitrogen: 1,
+  })),
 ]);
 
 function laidAt(
   detail: number,
   light: number,
   share: number,
-  oceans: number,
   age: number,
+  nitrogen: number,
 ): ColdWorld {
-  const said = `${detail} ${light} ${share} ${oceans} ${age}`;
+  const said = `${detail} ${light} ${share} ${age} ${nitrogen}`;
   const kept = laid.get(said);
   if (kept !== undefined) {
     return kept;
@@ -57,7 +79,8 @@ function laidAt(
         age,
         vigor: 0.7,
         detail,
-        water: (share * oceans * OCEAN) / (MARS_EARTHS * EARTH_MASS),
+        nitrogen,
+        water: (share * COLD_OCEANS * OCEAN) / (MARS_EARTHS * EARTH_MASS),
       }),
     ),
   };
@@ -69,10 +92,10 @@ export function coldWorldAt(
   detail: number,
   light = COLD_LIGHT,
   share = 1,
-  oceans = COLD_OCEANS,
   age = COLD_AGE,
+  nitrogen = 1,
 ): Physics {
-  return laidAt(detail, light, share, oceans, age).made;
+  return laidAt(detail, light, share, age, nitrogen).made;
 }
 
 export function coldMisses(): [string, Misses][] {
@@ -81,8 +104,8 @@ export function coldMisses(): [string, Misses][] {
 
 export function sharedColdWorlds(places: number[]): ColdWorld[] {
   return places.map((at) => {
-    const { detail, share, oceans, age } = SHARED[at];
-    return laidAt(detail, COLD_LIGHT, share, oceans, age);
+    const { detail, light, share, age, nitrogen } = SHARED[at];
+    return laidAt(detail, light, share, age, nitrogen);
   });
 }
 

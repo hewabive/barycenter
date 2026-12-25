@@ -70,4 +70,4 @@ Gate `solar`: "Earth lifeless" 259.2 to 325 K, 0.82 to 0.95 bar of nitrogen (#78
 - The deep is left out: the Earth holds 530 ± 210 parts in a million of carbon (Marty 2012), 20 to 52 of which cycle (E1).
 - An Earth's carbon dioxide 2.5 billion years ago is several times the 0.004 to 0.03 bar of Catling and Zahnle (2020), within their 0.05 to 0.15 from a soil of 2.46 (E4).
 - C2 lays down no graphite, where works disagree tenfold in how many bodies would (`evidence/carbon-melt.md`).
-- A cycle that keeps the sea open or frozen ends on its coldest round (C9), true or not: 6 K, and ice on 0.3 of the ground or none, for 1.04 Earths, half a percent water, 0.37 of its light.
+- A cycle that keeps the sea open or frozen ends on its coldest round (C9), true or not. For 0.6 Earths, half a percent water and 0.373 of its light, the rounds of 24 such steps lie 1.2 to 12 K apart (computed here).

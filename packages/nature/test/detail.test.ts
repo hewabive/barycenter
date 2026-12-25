@@ -81,12 +81,12 @@ test("a young star's least of light falls on a step of the past at every detail"
   }
 });
 
-const OPEN_AT_LEAST =
-  "the sea is open at the least of its star at detail 1, 297 K under 8.5 bar, and frozen over from 204 to 211 million years on at 2 and 4, 180 K under 0.014. Some detail parts from another under 0.297 to 0.306 of the light: issue #45";
+const APART_AT_LEAST =
+  "it ends at 222.3, 216.7, 228.9 and 216.3 K at details 1, 2, 4 and 8. Some detail parts from another under 0.38 and 0.44 of the light, and none under 0.35, 0.41 and 0.47: issue #45";
 
 test("a sea that freezes on the way to its young star's least of light has one heat at every detail", async (t) => {
-  for (const light of [0.24, 0.26, 0.28, 0.3]) {
-    await t.test(`light ${light}`, { todo: light === 0.3 ? OPEN_AT_LEAST : false }, () => {
+  for (const light of [0.24, 0.26, 0.28, 0.3, 0.38]) {
+    await t.test(`light ${light}`, { todo: light === 0.38 ? APART_AT_LEAST : false }, () => {
       const [plain, ...fine] = [1, 2, 4, 8].map((detail) =>
         probeOf({ suns: 0.3, light, earths: 0.5, water: 0.02, age: GIGAYEAR, detail }),
       );

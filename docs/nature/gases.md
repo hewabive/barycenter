@@ -3,8 +3,8 @@
 Owns: the gases a solid body starts with; rock that rises and melts, its crust; the gas it gives off, how oxidized.
 Parts: which gas a body can hold, G9 and G10, in [grip](grip.md).
 Not here: heat of the rock, lids and plates `heat.md`, the melt that brings up heat over 2000 K `heat-left-out.md`; carbon `carbon.md`; nitrogen `nitrogen.md`; water of the rock and the wind of its steam `water.md` W2, W6, W7; sulfur and the balance of reducing gas `oxygen.md`; heavy air lost to hard light `air-escape.md`.
-Comparisons, E1 to E11: `evidence/gases.md`. Counts: `../generated/census.md`, `barren`, `desert`, `thin`.
-Code: `packages/nature/src/heat.ts` (`cooked`: one step of the rock; `meltOf`, `columnOf`, `meltShareOf`, `givenOf`, `keptInMelt`), `shaped.ts` (`stockOf`, `ventedOf`), `lots.ts` (`redoxOf`).
+Comparisons, E1 to E11: `evidence/gases.md`; fitted numbers and checks: `evidence/heat.md`. Counts: `../generated/census.md`, `barren`, `desert`, `thin`.
+Code: `packages/nature/src/heat.ts` (`cooked`: one step of the rock; `onsetOf`, `meltShareOf`, `stillSpeedOf`, `givenOf`, `keptInMelt`), `shaped.ts` (`stockOf`, `ventedOf`), `lots.ts` (`redoxOf`).
 Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 
 ## Rules
@@ -18,27 +18,29 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 ### G2 How fast rock rises (`cooked`)
 
 - At each step of its heat (`heat.md`) the mantle rises into its top layer: under plates at 1.16 (`UPWELLING`) times the diffusivity of rock, 10^-6 m²/s (`ROCK_SPREAD`), its density and surface over that layer's thickness (Driscoll and Barnes 2015).
-- Under a still lid as fast as carries up all the heat its top passes beyond plain conduction through the whole mantle: 2 (`STILL_RISE`) times that heat over 1265 J/kg/K (`ROCK_HEAT`) times 2.23 (`STILL_RHEOLOGY`) RT²/E, the span over which rock at the lid's foot stiffens, E being 300 kJ/mol (`ROCK_BARRIER`; Kite and others 2009, equations 8 and 24).
+- Under a still lid at 0.38 (`STILL_SPEED`) times the diffusivity of rock over the depth of the mantle times the square root of its Rayleigh number over the E ΔT/RT² by which it stiffens (`stillSpeedOf`; O'Rourke and Korenaga 2012, equation 6, after Solomatov and Moresi 2000), E being 300 kJ/mol (`ROCK_BARRIER`). The rock that melts in a second is twice the thickness of the layer that melts over the depth of the mantle, times that speed and the face of the rock under its crust (their equation 12).
+- Rock under a still lid has 10^6 m²/s times e^(E/RT) (`LID_VISCOUS`; a fit, `evidence/heat.md` E2) and stiffens as melt takes its water, by 100 (`LID_DRIED`) to the power 1 − e^(−mantle passed/mantle) (their equation 3). Rock under plates keeps the stiffness of `heat.md` and does not dry, as plates carry water back; a body whose plates begin is wet again (chosen for play).
 
-### G3 Share that melts (`meltOf`, `columnOf`, `meltShareOf`)
+### G3 Share that melts (`onsetOf`, `meltShareOf`)
 
-- Rock melts as it rises, from where its adiabat crosses the dry peridotite solidus up to the ground under plates, as under a ridge, or to the foot of a still lid, cutting the column short (Kite and others 2009). At most from 10 GPa (`SOLIDUS_MOST`; chosen for play).
-- The column starts under all that lies on the rock: the air, and the water by its layer ([layers](layers.md)), over the share its sea covers under plates and spread over the whole ground under a still lid (derived here). So rock under water meets its solidus nearer the ground, that of Katz and others (2003) being 128 K higher at 1 GPa, and deep water ends melt, crust and the gas that comes with them (Kite and others 2009; Noack and others 2016, section 3.1.2; Kite and Ford 2018; Krissansen-Totton and others 2021, sections A.2 and 3.2).
-- Under 10 GPa of water or more nothing melts at any warmth. Rock of 1950 K and over stands over its solidus again near 30 GPa (computed here), but melt under 12 to 25 GPa is denser than the rock about it and sinks (Noack and others 2016, section 3.1.2).
-- At each pressure the share of Katz and others (2003) for 17 percent of clinopyroxene (`PYROXENE`), as in their Figure 2, from a solidus of 1359 K at no pressure (`SOLIDUS`), 35 K below that of Hirschmann (2000), less the heat melting takes: 300 J/kg/K times the temperature for all molten against 1000 J/kg/K of rock, 0.3 (`MELT_ENTROPY`; Katz and others 2003, equation 24).
-- The mantle makes melt at the rate it rises times the mean share molten over the column (Kite and others 2009, as they reckon crust).
-- As the crust holds mantle melt its solidus is higher, straight up to 150 K (`DEPLETED`) at a crust of 0.2 (`DEPLETING`) of the volume of its rock (Morschhauser and others 2011) and no further (chosen for play); the curves above it rise with it, so melt is reckoned as from rock that much cooler (chosen for play). The crust that counts is what it has, not all it made.
+- Rock melts as it rises, from where its adiabat crosses the dry peridotite solidus up to the ground under plates, as under a ridge, or to the foot of a still lid, cutting the column short (Kite and others 2009).
+- That solidus is 1423 K at no pressure and rises by 1.2·10^-7 K a pascal, over an adiabat that rises by 1.54·10^-8 (`DRY_SOLIDUS`; O'Rourke and Korenaga 2012, equation 9 and table 1). So rock melts from (T − 1423 K)/1.046·10^-7 pascals up, 1.9 GPa at 1620 K and 5.5 at the 2000 K it is held at. Its adiabat is not `rockHeatAt` (`evidence/heat.md` E1).
+- The column starts under all that lies on the rock: the air, and the water by its layer ([layers](layers.md)), over the share its sea covers under plates and spread over the whole ground under a still lid (derived here). So rock under water meets its solidus nearer the ground, 105 K higher over the adiabat at 1 GPa, and deep water ends melt, crust and the gas that comes with them (Kite and others 2009; Noack and others 2016, section 3.1.2; Kite and Ford 2018; Krissansen-Totton and others 2021, sections A.2 and 3.2).
+- Under 5.5 GPa of water or more nothing melts, as rock gets no hotter than 2000 K.
+- Rock melts by 12 percent for each GPa it rises past its solidus (`MELTED_RISING`; O'Rourke and Korenaga 2012, table 1), so the mean share is half that at the top (their equation 11).
+- Mantle makes melt at the rate it rises times the mean share molten over the column (as Kite and others 2009 reckon crust).
+- As the crust holds mantle melt its solidus is higher, straight up to 150 K (`DEPLETED`) at a crust of 0.2 (`DEPLETING`) of the volume of its rock (Morschhauser and others 2011) and no further (chosen for play), so melt is reckoned as from rock that much cooler (chosen for play). The crust that counts is what it has, not all it made.
 
 ### G4 Crust and its heat sources (`PARTITION`, `CRUST_THICKEST`)
 
-- The melt is the crust, of 2900 kg/m³ (`CRUST_DENSE`; Katz and others 2003), and takes heat sources with it by accumulated fractional melting with a partition of 0.002 (`PARTITION`; Morschhauser and others 2011, equations 25 to 28): melt of the mean share F holds (1 − (1 − F)^500)/F times what a kilogram of mantle holds. The crust keeps them and their heat leaves through the ground.
+- The melt is the crust, of 2900 kg/m³ (`CRUST_DENSE`; Katz and others 2003), and takes heat sources with it by accumulated fractional melting with a partition of 0.002 (`PARTITION`; Morschhauser and others 2011, equations 25 to 28): melt of the mean share F holds (1 − (1 − F)^500)/F times what a kilogram of mantle holds. The crust keeps them; their heat warms the lid it lies in ([rock-lid](rock-lid.md)) or, under plates, leaves through the ground.
 - No thicker than the lid, nor than 1.73 GPa (`CRUST_THICKEST`) at its foot, the 65 ± 7 km at most that Semprich and others (2025) find basalt keeps on Venus at 10 K/km before its foot melts or founders (derived with their 3000 kg/m³ and Venus's gravity). What would lie deeper sinks back with its share of the heat sources (Morschhauser and others 2011).
 - Under plates it sinks as fast as they renew the ground, the square of their thickness over 1.16 times the diffusivity, 160 million years on the Earth (chosen for play). In a step crust made and sunk are taken together.
 
 ### G5 Gas that leaves (`cooked`)
 
 - 0.2 (`ERUPTED`) of the melt erupts (Driscoll and Barnes 2015).
-- Gas leaves each second from 0.2 (`ERUPTED`) of the lesser of the mantle that rises and the melt over 0.2 (`DRAINING`): as much mantle as melts, so gas follows melt (Kite and others 2009), until the mean share molten passes 0.2 (chosen for play, so that an Earth with plates passes 0.25 of its mantle through melt by 4.567 billion years; 0.243 here, E1).
+- Gas leaves each second from 0.2 (`ERUPTED`) of the lesser of the mantle that rises and the melt over 0.2 (`DRAINING`): as much mantle as melts, so gas follows melt (Kite and others 2009), until the mean share molten passes 0.2 (chosen for play; an Earth with plates so passes 0.19 of its mantle through melt by 4.567 billion years, E1).
 - The share passed is 1 − e^(−mantle passed/mantle); it gives off the rock's nitrogen (`nitrogen.md` N3). Carbon and water leave instead by rock rising through its onset of melting (`carbon.md` C3, `water.md` W7).
 
 ### G6 Oxygen of the mantle (`redoxOf`, `REDOX`)
@@ -62,15 +64,14 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 
 In `heat.test.ts`, by the start of its test's name:
 
-- "rock gives off its gas": 0.2 to 0.3 of the mantle of an Earth passed, under 0.1 of that by 0.1 billion years; a still lid more by 0.5 billion and melting less now; Mars 0.1 to 0.5 of the Earth; five Earths 0.5 to 2 of a lidded Earth.
-- "melt and the gas": an Earth melts 6 to 12·10^13 kg a year, over 3 times as much at 1 billion years; Mars and Mercury melt then and not now.
-- "melt leaves a crust": Mercury 17 to 53 km, the Earth under 12 km with under 0.05 of its heat sources, the Moon under 43 km and 10^9 kg a year at 3.5 billion years. Todos: Mars 30 to 75 km with 0.3 to 0.7.
+- "rock gives off its gas": under 0.1 by 0.1 billion years of what an Earth with plates gives off by now; a still lid melting less now; Mars 0.1 to 0.5 of the Earth.
+- "an Earth under a still lid and a hot ground": mantle passed within a factor of two of the 1.22 of O'Rourke and Korenaga (2012), read off their figure, as crust leads less here (chosen for play). Todos: five Earths pass less of their mantle than one; a still lid gives off more by 0.5 billion years than plates do.
+- "melt and the gas": an Earth melts 6 to 12·10^13 kg a year, over 3 times as much at 1 billion years; Mars melts at 1 billion years, Mercury at 0.25, and neither now. Todos: Mercury at 1; they and the Moon until their last dated lavas.
+- "melt leaves a crust": Mercury 17 to 53 km, the Earth under 12 km with under 0.05 of its heat sources, the Moon under 43 km and 10^9 kg a year at 3.5 billion years. Mars 30 to 72 km with 0.3 to 0.7. Todo: Venus melts 0.15 to 4 km³ a year.
 - "Io is heated": 1 to 20 mm of lava a year over its face.
-- "deep water ends the melt", of an Earth held at one ground:
+- "deep water ends the melt", of an Earth held at one ground (`evidence/gases.md` E16):
   - with plates, under 100 oceans it stops making crust between 1 and 4 billion years; under 50 it still melts, under half of what it does under one;
-  - in Krissansen-Totton and others (2021, figure 6) the oxygen that gathers once crust ends is unlikely under about 50 oceans, likely over 100 and in every run over about 120, read off the drawing. They lay that spread to the stiffness of the mantle, which they draw over a hundredfold;
-  - their solidus, 1420 K and 104 K for each GPa (A.2), stops rock of 1621 K under 72 oceans, that of Katz and others (2003) under 81 (computed here);
-  - with a still lid 50 oceans, 1.4 GPa, end the melt in half the time 100 need under plates, and one ends in half the time it lasts under one (chosen for play). Kite and Ford (2018, section 2.4) find 1 to 3 GPa curtail it.
+  - with a still lid 50 oceans, 1.4 GPa, have ended the melt by now, which they have not under plates, with less than half the gas of one, and 100 end it by 0.2 billion years (chosen for play). Kite and Ford (2018, section 2.4) find 1 to 3 GPa curtail it.
 - "melt and gas under a still lid": Venus at detail 4 passes as much mantle and melts as much now as at 1, within 5 percent (chosen for play).
 - "the gas of a mantle splits": hydrogen over water 0.015 to 0.03 at 3.5 above, 0.7 to 1.5 at the buffer; monoxide over dioxide 0.7 to 1.5 a decade above; half the water kept (0.4 to 0.6) under 1 bar.
 
@@ -85,5 +86,4 @@ Elsewhere:
 
 ## Left out
 
-- Whether plates stop where the weight of water ends melt. Here they go on. Noack and others (2016, section 4.4) doubt plates under deep water, Ballmer and Noack (2021) hold that such a mantle needs more stress to break its lid, and in Krissansen-Totton and others (2021, figure 5) plates end with the melt; Nakayama and others (2019) keep them under up to 200 oceans of the Earth, though they too hold that more water works against them.
 - Methane of the mantle; how the gas at the vent depends on its source: sources four decades apart come within half a decade (Gaillard and Scaillet 2014).

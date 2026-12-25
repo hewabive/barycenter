@@ -21,20 +21,21 @@ Tests: `packages/nature/test/solar.test.ts`; the [solar sheet](../generated/sola
 - Mars holds the carbon of its own water in each run: 31 parts in a million of its rock in R0, 19 in R1 and 73 in R2.
 - Its air at detail 1 and 2, in mbar, with half and twice that carbon, the factor Yoshizaki and McDonough (2020) name at least (computed here); it has 6.1 (unchecked):
 
-| Runs   | half       | as given   | twice      |
-| ------ | ---------- | ---------- | ---------- |
-| R0, R7 | 0.05, 0.05 | 1.4, 1.6   | 17, 19     |
-| R1     | none       | 0.05, 0.06 | 1.5, 1.8   |
-| R2     | 3.2, 3.4   | 27, 26     | 118, 119   |
-| R3, R5 | 1.2, 1.3   | 15, 15     | 2600, 2600 |
-| R4     | 0.02, 0.02 | 0.66, 0.77 | 13, 14     |
-| R6     | 0.04, 0.04 | 1.5, 1.5   | 18, 19     |
+| Runs   | half | as given   | twice      |
+| ------ | ---- | ---------- | ---------- |
+| R0, R7 | none | none       | 0.04, 0.04 |
+| R1     | none | none       | none       |
+| R2     | none | 0.09, 0.09 | 2.8, 2.9   |
+| R3, R5 | none | 0.17, 0.17 | 2600, 2600 |
+| R4     | none | none       | 0.01, none |
+| R6     | none | none       | none       |
 
-- Twice the carbon leaves 2.6 bar under a slow Sun, as its light sinks under the start of the flow ([air-escape](air-escape.md) A2) before it has taken the first air. At 2.45 times the loss past that start, what the runs for a Mars ask (Known wrong there), 85 to 88 mbar would stay, and with the carbon as given the air of R0 and R3 changes by under a hundredth (computed here).
-- The answer hangs on the detail: R0 ends with 1.4, 1.6, 2.0, 2.0 and 2.1 mbar at detail 1, 2, 4, 8 and 16, R3 with 15, 15, 17, 18 and 18 (computed here), as the air stands all through a step over the cold trap of its start. The ground holds gas by the 0.275th power of its pressure (`frost.md`), so the free gas of R0, 38 mbar at detail 1 and 42 at 16, changes far less than its air (computed here).
+- Twice the carbon leaves 2.6 bar under a slow Sun, as its light sinks under the start of the flow ([air-escape](air-escape.md) A2) before it has taken the first air. At 2.45 times the loss past that start, what the runs for a Mars ask (Known wrong there), 4.7 to 5.0 mbar would stay, and with the carbon as given the air of R0 and R3 does not change (computed here).
+- The answer hangs little on the detail: R0 ends without air at detail 1, 2, 4, 8 and 16, R3 with 0.17, 0.17, 0.22, 0.22 and 0.24 mbar (computed here), as the air stands all through a step over the cold trap of its start. The ground holds gas by the 0.275th power of its pressure (`frost.md`), so 1 mbar aloft asks some 34 free in all, and the 6.1 measured some 60 (derived here).
 
 ## Known wrong
 
-- The late melt of Mars is poor in carbon: over the runs it carries 13 to 60 parts in a million of carbon dioxide since 3.8 billion years ago; the 21 to 22 of R0 lie 12 to 76 times (computed here) under the 265, 582 and 1601 of three melts shut in the crystals of one shergottite (Filiberto and others 2019, their table 2.3). Over graphite it could hold 430 to 450 at most at the IW+0.5 of its rock (computed here, by `carbon.md` C3), less than two of the three.
+- Mars ends with 0 to 0.17 mbar of air over the runs. Its rock stops melting 3.2 billion years ago, where its last lavas are under 0.3 billion years old ([evidence](evidence/heat.md)), and what light and wind take outlasts what it gave. Given the 68 to 72 million km³ of magma Greeley and Schneid (1991) reckon since 2.9 billion years ago, with all the carbon melt holds over graphite, R0 keeps 0.49 mbar and four runs of eight 2.6 to 3.9; with the carbon of our rock, none in R0 (its gas alone followed, detail 1, computed here).
+- The late melt it has is poor in carbon: over the runs it carries 28 to 109 parts in a million of carbon dioxide since 3.8 billion years ago; the 46 to 47 of R0 lie 6 to 35 times (computed here) under the 265, 582 and 1601 of three melts shut in the crystals of one shergottite (Filiberto and others 2019, their table 2.3). Over graphite it could hold 520 to 540 at most at the IW+0.4 of its rock (computed here, by `carbon.md` C3), less than two of the three.
 - How rich its rock is the evidence leaves open. Ours holds 0.55 parts of carbon once its magma ocean has frozen (computed here); Li and others (2017) quote under 0.5 left by the core and 4 from meteorites, and Grady and others (2004) find 1 to 100 in meteorites that had lost gas. With the carbon dioxide those three melts hold for their water, the water of Mars would come with 68 to 240 parts of carbon (computed here), 2 to 8 times the 31 of R0, but too many if hydrogen has left them (Filiberto and others 2019, section 2.5).
-- A richer rock makes its air worse: one that keeps 5 to 15 times as much brings that melt to 94 to 231 parts and leaves 120 to 440 mbar in R0 and 320 to 950 in R3 at detail 1 (computed here), so what is wrong lies in the loss to space or in what the ground holds.
+- A richer rock mends its air in some runs alone: one that keeps 5 times as much carbon brings that melt to 140 to 460 parts and leaves 3.9 mbar in R0, 1.0 in R4 and 0.06 to 0.08 in R1 and R6, but 2.6 bar in R3, and 3 times as much 1.5 bar in R2, where the first air outlasts the hard light (detail 1, computed here).

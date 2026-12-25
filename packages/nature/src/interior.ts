@@ -196,8 +196,8 @@ const LOVE_FLUID = 0.4;
 const STAR_FLAT = 0.2;
 const GAS_GUESS = 7e7;
 export const ROCK_GRIP = 1;
-export const SOLIDUS = [1085.7 + 273.15, 132.9e-9, -5.1e-18];
-export const SOLIDUS_MOST = 10e9;
+const SOLIDUS = [1085.7 + 273.15, 132.9e-9, -5.1e-18];
+const SOLIDUS_MOST = 10e9;
 const SOLIDUS_MIDDLE = [1661.2, 1.336e9, 7.437];
 const SOLIDUS_DEEP = [2081.8, 101.69e9, 1.226];
 const SOLIDUS_DEEP_FROM = 20e9;
@@ -494,7 +494,7 @@ export function rockHeatAt(mantle: number, pressure: number): number {
   return mantle * Real.pow(denseAt("rock", pressure) / denseAt("rock", 0), ROCK_GRIP);
 }
 
-export function curveAt(curve: number[], pressure: number): number {
+function curveAt(curve: number[], pressure: number): number {
   return curve[0] + curve[1] * pressure + curve[2] * pressure * pressure;
 }
 

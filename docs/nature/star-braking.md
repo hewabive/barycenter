@@ -52,7 +52,7 @@ What is past it, as the walk's day over the measured one:
   - The middle star of half a Sun turns in 2.3 days in M 37 and in 7.7 and 13.3 in Praesepe and the Hyades, 30 and 75 million years older.
   - The fast Sun turns 1.5 times too fast from 550 to 625 million years against Gallet and Bouvier, who read Praesepe slower than Spada and Lanzafame do, 8.9 days against 7.8 for a Sun.
   - The middle Sun turns 1.2 to 1.4 times too fast from 130 million to a billion years against Gallet and Bouvier, 1.0 to 1.4 against Johnstone and others, and within 8 percent of the slow sequence of Spada and Lanzafame. A torque half again as strong mends the first, and turns the last 12 to 22 percent too slowly and the Sun in 27.8 days (computed here).
-  - Mars feels it: from 150 million to 1.5 billion years ours sends 1.65 times the hard light of a Sun on the days of Gallet and Bouvier. The Mars of the gate with 0.07 oceans keeps 0.25 mbar of air under ours and 1.9 under that (computed here; [air-escape](air-escape.md)).
+  - Mars feels it: from 150 million to 1.5 billion years ours sends 1.65 times the hard light of a Sun on the days of Gallet and Bouvier (computed here; [air-escape](air-escape.md)).
   - NGC 6819 and Ruprecht 147, close in age, turn 1.5 times apart at 1.1 Suns. Field stars part from them further: at 1.15 Suns NGC 6819 takes 5.0 days, KIC 10454113 14.6, so no rule is within 1.5 of both.
 - **The slow sequence**: 1.20 to 1.26 at 0.45 and 0.5 Suns in Ruprecht 147 and M67, and 1.20 for a Sun in NGC 6819. Above a Sun, 1.5 to 1.9 from 1.15 to 1.25 in the Pleiades, 1.6 to 2.3 from 1.05 to 1.15 in NGC 6819, 1.7 at 1.15 in Ruprecht 147 and 1.8 at 1.25 in NGC 6811.
 - **Red dwarfs stirred all through** ([evidence](evidence/star-day.md)).

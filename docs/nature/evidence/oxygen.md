@@ -42,7 +42,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
   - 380 with 128: 1307; 1340; 1284 to 1301.
   - 376 with 330: 1264; 1341; 1209 to 1232.
   - 262 with 33, 2182 W/m²: 1327; 1349; 1367, 3 percent more, all of it in the steam alone, 1351 here and 1387 in the column.
-- Its water is not known. Krissansen-Totton and others (2021, section C, Figure S8, Table S2) reach its air from 0.07 to 3.3 Earth oceans of up to 7.1 drawn, lava taking over 10^-3 of the oxygen its iron could. Only runs reaching it are shown: their code at its medians leaves 11.6 bar of oxygen from 1.74 oceans (computed here). No core takes their oceans; a row's takes half.
+- Its water is not known. Krissansen-Totton and others (2021, section C, Figure S8, Table S2) reach its air from 0.07 to 3.3 Earth oceans of up to 7.1 drawn, lava taking over 10^-3 of the oxygen its iron could. Only runs reaching it are shown: their code at its medians leaves 11.6 bar from 1.74 oceans, ours 44 ([sinks](sinks.md) E3). No core takes their oceans; a row's takes half.
 
 ## E7 Red dwarfs (O7 to O11)
 

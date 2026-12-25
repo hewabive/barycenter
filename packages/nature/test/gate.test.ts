@@ -170,6 +170,16 @@ test("each gap held between details 1 and 2 is of a row the gate lays and says i
   }
 });
 
+test("a bound the gate asks is a number it can break", () => {
+  for (const group of ["measured", "solar", "venus", "twins"] as const) {
+    for (const [name, bounds] of boundsOf(group)) {
+      for (const { of, least = 0, most = 0 } of bounds) {
+        assert.ok(Number.isFinite(least) && Number.isFinite(most), `${group} ${name}, ${of}`);
+      }
+    }
+  }
+});
+
 test("a published bound on a water not known stands on at least one row that meets it", () => {
   const free = [...boundsOf("venus")].filter(([name]) => name.startsWith("free "));
   const reaching = free.filter(([, bounds]) =>

@@ -629,7 +629,7 @@ const LIT_FROM = 0.8 * GIGAYEAR;
 const LIT_TO = GIGAYEAR;
 
 function litAfter(
-  world: Pick<Probe, "suns" | "earths" | "water">,
+  world: Pick<Probe, "suns" | "earths" | "water" | "nitrogen">,
   before: number,
   light: number,
   detail: number,
@@ -647,7 +647,7 @@ function litAfter(
   return steps;
 }
 
-const GROWING = { suns: 1.3, earths: 0.5, water: 4e-4 };
+const GROWING = { suns: 1.3, earths: 0.5, water: 4e-4, nitrogen: 0.01 };
 const GROWING_LIGHT = 0.405;
 
 test("a growing world whose gas lay on its night has it in its air once its ocean of magma has frozen, though its light would keep a frozen one so, at detail 1, 2 and 4", () => {

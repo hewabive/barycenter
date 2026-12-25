@@ -57,10 +57,10 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
 - [giant-light](giant-light.md): over a Jupiter, by core or hot
 - [gas-cooling](gas-cooling.md): its still layer and tracks
-- [heat](heat.md): the walk from birth; its [lid](rock-lid.md)
+- [heat](heat.md): the walk; its [lid](rock-lid.md); [evidence](evidence/heat.md)
 - [rock](rock.md): decay, melt, ground of bodies not followed
-- [heat-checks](heat-checks.md): the walk against known bodies
-- [heat-left-out](heat-left-out.md): what heat, stars, fields, gas bodies leave out
+- [heat-checks](heat-checks.md): against known bodies
+- [heat-left-out](heat-left-out.md): of heat, stars, fields, gas bodies
 - [tide-heat](tide-heat.md): kneading, its yield
 - [ice-shells](ice-shells.md): over seas, kneaded
 - [core-field](core-field.md): iron cores, the field of a body
@@ -79,7 +79,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
 - [serpentine](serpentine.md): its hydrogen; evidence with oxygen
 - [sulfur](sulfur.md): the sulfur of melt, pyrite and sulfate; evidence with oxygen
-- [sinks](sinks.md): oxygen molten rock and the sea take, which rock takes part; evidence with oxygen
+- [sinks](sinks.md): oxygen molten rock and the sea take, and which rock; [evidence](evidence/sinks.md)
 - [methane](methane.md): held for a rate, its escape, the light that breaks it, the oxygen that burns it; [evidence](evidence/methane.md)
 - [methane-rock](methane-rock.md): the methane serpentine and buried crust give; evidence with methane
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water

@@ -63,7 +63,7 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 
 The land of an Earth through its past lies within what published models give, whose schools differ on why the Archean was flooded (E3): 0 to 0.16 of its surface 3.5 billion years ago, 0 to 0.22 at 3.0, 0.032 to 0.305 at 2.5 and 0.076 to 0.323 at 2.0, the least from Flament and others (2013, figure 8), whose hot crust keeps the continents low, the most from the reference cases of Korenaga and others (2017, figures 4 and 5), whose continental mantle grows lighter into the past, and Rosas and Korenaga (2021, figure 4) between.
 
-In `heat.test.ts`, "a cooling mantle takes back": 1.35 to 1.75 times the sea of now 2.5 billion years ago, land under 0.07 3.5 billion years ago, at most 0.22 at 3.0, 0.035 to 0.3 at 2.5, 0.076 to 0.323 at 2.0, 0.25 to 0.33 now; the sea 1450 to 1850 m up over a mantle 285 K hotter (Flament and others 2013); to do (#77): at most the 0.059 and 0.085 of Flament and others with the relief and ocean of today at 3.0 and 2.0.
+In `heat.test.ts`, "a cooling mantle takes back": 1.35 to 1.75 times the sea of now 2.5 billion years ago, land at most 0.16 3.5 billion years ago, at most 0.22 at 3.0, 0.035 to 0.3 at 2.5, 0.076 to 0.323 at 2.0, 0.25 to 0.33 now; the sea 1450 to 1850 m up over a mantle 285 K hotter (Flament and others 2013); to do (#77): under 0.07 at 3.5, and at most the 0.059 and 0.085 of Flament and others with the relief and ocean of today at 3.0 and 2.0.
 
 In `bands.test.ts`, "salt lowers": −1.98 °C within 0.02 and 0.981 within 0.002 at 35 g/kg, 0.6 to 0.7 at 250 g/kg, the eutectic beyond.
 

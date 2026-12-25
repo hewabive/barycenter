@@ -251,12 +251,18 @@ export interface Ultraviolet {
   flares: number[];
 }
 
+export interface Molten {
+  from: number;
+  to: number;
+}
+
 export interface Vent {
   carbon: number;
   held: number;
   redox: number;
   redoxNow: number;
   ferric: number;
+  molten?: Molten;
   past: Surface[];
 }
 
