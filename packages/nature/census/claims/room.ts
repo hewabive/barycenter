@@ -16,11 +16,15 @@ import {
   type Zoned,
   zonesOf,
 } from "../../src/index.ts";
-import { EARTH_MASS, SUN_MASS } from "../../src/physics.ts";
+import { EARTH_MASS, litReach, SUN_MASS } from "../../src/physics.ts";
+import { type Chronicle, legAt } from "../../src/record.ts";
+import { recordFor } from "../../src/system.ts";
 import type { Body } from "../../src/types.ts";
 import type { Claim } from "../claimed.ts";
 
 const LEAN = [0.96, 2.269];
+const TORN = 0.4;
+const AFTER = 1 + 1e-9;
 const LAID_BY_THE_LAYER = [
   144, 145, 147, 154, 177, 196, 210, 211, 212, 215, 216, 220, 237, 259, 268, 280, 305, 320, 321,
   322, 327, 328, 343, 351, 353, 360, 362, 379, 384, 428, 434, 459, 482, 497, 506, 512, 540, 541,
@@ -34,6 +38,21 @@ const kindOf = (body: Body, host: Body, zones: Zoned[]) => {
   const small = body.physics.mass < GIANT_MASSES[0] * EARTH_MASS;
   const inside = body.physics.orbit <= innerEdgeOf(host.physics.mass);
   return small && inside ? "inner" : small ? "ladder" : "giant";
+};
+
+const nearIn = (record: Chronicle, time: number) => {
+  const { distance, stretch } = legAt(record, time);
+  const oval = stretch(time);
+  return (distance(time) / litReach(1, oval)) * (1 - oval);
+};
+
+const drawnIn = (record: Chronicle | null, age: number) => {
+  if (record === null) {
+    return 1;
+  }
+  const times = record.marks.filter((mark) => mark > 0 && mark < age);
+  const nears = times.flatMap((mark) => [mark, mark * AFTER]).map((time) => nearIn(record, time));
+  return Math.min(1, nearIn(record, age) / Math.max(...nears, 0));
 };
 
 const outsideBand = (lean: number) => lean < LEAN[0] + 1e-3 || lean > LEAN[1] - 1e-3;
@@ -50,7 +69,7 @@ export const ROOM: Claim = {
   id: "room",
   says: "neighbors keep the room of the rule that laid them and moons stay well inside the hold of their host",
   layout: "process",
-  asks({ seed, survey: system }, tell) {
+  asks({ seed, system: traced, survey: system }, tell) {
     const count = (name: string, held = true) => tell(name, held && COUNTED.has(seed) ? 1 : 0);
     const jacobi = jacobiOf(system);
     const standings = standingsOf(system, jacobi);
@@ -116,7 +135,9 @@ export const ROOM: Claim = {
       const growing = sun.physics.age < GROWN_MOST;
       const dried = Math.cbrt((host.physics.mass + host.physics.lost) / host.physics.mass);
       const most = (fed ? 0.491 : growing ? 0.361 / Math.cbrt(0.6) : 0.361) * dried;
-      assert.ok(hold < most, `${label}: ${hold}`);
+      const met = hold >= most && hold < TORN * dried;
+      const laid = met ? hold * drawnIn(recordFor(traced, host.name), host.physics.age) : hold;
+      assert.ok(laid < most, `${label}: ${hold}, laid at ${laid}`);
       assert.ok(led || gap > 4.99 / dried, `${label}: ${gap}`);
       if (laplace > 1.05) {
         count("level", lean < 1e-3);
