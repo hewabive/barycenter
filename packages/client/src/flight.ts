@@ -957,6 +957,7 @@ space.onFrame((elapsed) => {
     1 - Math.max(0, Math.min(1, (high - PLUMB_FULL) / (PLUMB_NONE - PLUMB_FULL))),
   );
   instrument();
+  showWarp();
   gauge();
   sinceReadout += elapsed;
   if (sinceReadout >= READOUT_PACE) {
@@ -1448,9 +1449,13 @@ const named: [value: string, label: string][] = bodies.map((body) => [String(bod
 
 const heightName = el("div", { class: "name" }, "Height");
 const speedName = el("div", { class: "name" }, "Speed");
+const heightNote = el("div", { class: "big" }, "");
+const speedNote = el("div", { class: "big" }, "");
+const tankNote = el("span", { class: "value" }, "");
+const budgetNote = el("span", { class: "value" }, "");
+const massCell = cell();
+const pushCell = cell();
 const readings = {
-  height: el("div", { class: "big" }, ""),
-  speed: el("div", { class: "big" }, ""),
   high: cell(),
   highIn: cell(),
   low: cell(),
@@ -1458,10 +1463,6 @@ const readings = {
   year: cell(),
   stretch: cell(),
   lean: cell(),
-  mass: cell(),
-  push: cell(),
-  tank: el("span", { class: "value" }, ""),
-  budget: el("span", { class: "value" }, ""),
 };
 const referenceField = choice(
   "The body the readings and the headings are counted from",
@@ -1542,6 +1543,34 @@ const burnBar = el(
   burnNote,
   burnRun,
   el("div", { class: "bar" }, burnFill),
+);
+
+const deck = el(
+  "div",
+  { class: "deck" },
+  burnBar,
+  el(
+    "section",
+    { class: "card panel" },
+    el("div", { class: "gauge" }, heightName, heightNote, speedName, speedNote),
+    el("div", { class: "throttle" }, throttleNote, throttleTrack),
+    ball.frame,
+    el(
+      "div",
+      { class: "heading" },
+      el("div", { class: "modes" }, ...modes.map(({ control }) => control)),
+      modeNote,
+    ),
+    el(
+      "div",
+      { class: "tank" },
+      el("span", { class: "name" }, "Fuel"),
+      el("div", { class: "bar" }, tankFill),
+      tankNote,
+      el("span", { class: "name" }, "Δv"),
+      budgetNote,
+    ),
+  ),
 );
 
 const planList = el("div", { class: "plan" });
@@ -1999,7 +2028,7 @@ const paths = card(
 const ships = card(
   "ships",
   "Ship",
-  el("table", { class: "facts" }, line("Mass", readings.mass), line("Full thrust", readings.push)),
+  el("table", { class: "facts" }, line("Mass", massCell), line("Full thrust", pushCell)),
   el("div", { class: "dial" }, ...dials.flatMap((each) => each.parts)),
   el(
     "div",
@@ -2253,33 +2282,7 @@ hud.append(
     ...drawers.map(([, drawer]) => drawer.frame),
     plans.frame,
   ),
-  el(
-    "div",
-    { class: "deck" },
-    burnBar,
-    el(
-      "section",
-      { class: "card panel" },
-      el("div", { class: "gauge" }, heightName, readings.height, speedName, readings.speed),
-      el("div", { class: "throttle" }, throttleNote, throttleTrack),
-      ball.frame,
-      el(
-        "div",
-        { class: "heading" },
-        el("div", { class: "modes" }, ...modes.map(({ control }) => control)),
-        modeNote,
-      ),
-      el(
-        "div",
-        { class: "tank" },
-        el("span", { class: "name" }, "Fuel"),
-        el("div", { class: "bar" }, tankFill),
-        readings.tank,
-        el("span", { class: "name" }, "Δv"),
-        readings.budget,
-      ),
-    ),
-  ),
+  deck,
 );
 if (window.innerWidth < NARROW) {
   orbits.fold(true);
@@ -2297,12 +2300,14 @@ space.onFocus((id) => {
 
 let wasLevel = -1;
 let wasPaused: boolean | null = null;
-function gauge(): void {
+const showWarp = () => {
   if (level !== wasLevel || paused !== wasPaused) {
     wasLevel = level;
     wasPaused = paused;
     warp.show(level, paused);
   }
+};
+function gauge(): void {
   const share = burning() || throttle === 0 ? throttle : 0;
   throttleFill.style.height = `${(100 * throttle).toFixed(1)}%`;
   throttleTrack.classList.toggle("live", share > 0);
@@ -2312,33 +2317,43 @@ function gauge(): void {
   }
 }
 
-function refresh(): void {
+const showMotion = () => {
   const body = bodies[about];
-  const [rx, ry, rz, vx, vy, vz] = relative(about);
-  const radius = rails.radii[about];
-  const orbit = orbitOf(rails.pulls[about], rx, ry, rz, vx, vy, vz, poleOf(body));
-  const fuel = fuelLeft();
+  const [rx, ry, rz] = relative(about);
   const mass = flight.state[6];
   const [, , , gx, gy, gz] = passing(about);
   const over = landable(body)
     ? lander.clearance(about, flight.time, at, flight.state) - STAND
-    : Math.hypot(rx, ry, rz) - radius;
+    : Math.hypot(rx, ry, rz) - rails.radii[about];
   const swift = Math.hypot(gx, gy, gz);
-  write(readings.height, lengthOf(Math.max(0, over)));
-  write(readings.speed, speedOf(swift));
+  write(heightNote, lengthOf(Math.max(0, over)));
+  write(speedNote, speedOf(swift));
   write(heightName, landable(body) ? "Over ground" : "Height");
   write(speedName, skimming(about) ? "Ground speed" : "Speed");
   const fate = flight.wrecked !== null ? "wrecked" : rested !== null ? "landed" : "flying";
   document.body.dataset.flight = `${fate} ${over.toFixed(1)} ${swift.toFixed(2)}`;
   if (driving && rover !== null) {
     write(heightName, "Slope");
-    write(readings.height, `${((Math.atan(rover.slope) * 180) / Math.PI).toFixed(1)}°`);
+    write(heightNote, `${((Math.atan(rover.slope) * 180) / Math.PI).toFixed(1)}°`);
     write(speedName, "Rover speed");
-    write(readings.speed, speedOf(Math.abs(rover.speed)));
+    write(speedNote, speedOf(Math.abs(rover.speed)));
   }
   if (rover !== null) {
     document.body.dataset.rover = `${rover.speed.toFixed(2)} ${rover.slope.toFixed(3)} ${rover.height.toFixed(1)}`;
   }
+  const full = engine.endless ? 1 : Math.min(1, fuelLeft() / engine.tank);
+  tankFill.style.width = `${(100 * full).toFixed(1)}%`;
+  tankFill.classList.toggle("low", !engine.endless && full < 0.1);
+  write(tankNote, engine.endless ? "endless" : `${Math.round(100 * full)}%`);
+  write(
+    budgetNote,
+    engine.endless ? "without end" : speedOf(engine.exhaust * Math.log(mass / engine.dry)),
+  );
+  write(modeNote, MODES.find((mode) => mode.name === steering)?.label ?? "");
+};
+const showOrbit = () => {
+  const radius = rails.radii[about];
+  const orbit = turnNow();
   const closed = Number.isFinite(orbit.high);
   write(readings.high, closed ? lengthOf(orbit.high - radius) : "none");
   write(readings.highIn, closed ? `in ${spanOf(orbit.toHigh)}` : "the path is open");
@@ -2351,21 +2366,47 @@ function refresh(): void {
   write(readings.year, spanOf(orbit.year));
   write(readings.stretch, figure(orbit.stretch, 4));
   write(readings.lean, `${((orbit.lean * 180) / Math.PI).toFixed(2)}°`);
-  write(readings.mass, massOf(mass));
-  const gives = engine.thrust / mass;
-  write(readings.push, `${figure(gives, 3)} m/s² · ${figure(gives / STANDARD_GRAVITY, 3)} g`);
-  const full = engine.endless ? 1 : Math.min(1, fuel / engine.tank);
-  tankFill.style.width = `${(100 * full).toFixed(1)}%`;
-  tankFill.classList.toggle("low", !engine.endless && full < 0.1);
-  write(readings.tank, engine.endless ? "endless" : `${Math.round(100 * full)}%`);
+
+  const ahead = passAhead;
+  const struck = forecast === null ? null : forecast.wrecked;
+  const told = ahead !== null && (plan.length > 0 || ahead.body !== about || struck !== null);
   write(
-    readings.budget,
-    engine.endless ? "without end" : speedOf(engine.exhaust * Math.log(mass / engine.dry)),
+    aheadLine,
+    ahead === null || !told
+      ? ""
+      : `Ahead, around ${bodies[ahead.body].name}: ${
+          ahead.low === null
+            ? "no lowest point"
+            : `lowest ${lengthOf(ahead.low)} in ${spanOf(ahead.lowAt - flight.time)}`
+        } · ${
+          ahead.high === null
+            ? "no highest point"
+            : `highest ${lengthOf(ahead.high)} in ${spanOf(ahead.highAt - flight.time)}`
+        }${struck === null ? "" : ` · strikes ${bodies[struck].name}`}`,
   );
-  write(modeNote, MODES.find((mode) => mode.name === steering)?.label ?? "");
+  aheadLine.classList.toggle("alert", struck !== null);
+  write(
+    nearLine,
+    target === null
+      ? ""
+      : passNear === null
+        ? `The path ahead has no nearest pass by ${bodies[target].name}.`
+        : `Nearest to ${bodies[target].name}: ${lengthOf(passNear.gap)} in ${spanOf(passNear.time - flight.time)}`,
+  );
+  if (referenceField.value === "auto") {
+    referenceField.options[0].textContent = `${bodies[about].name} (nearest hold)`;
+  }
+};
+const showShip = () => {
+  const mass = flight.state[6];
+  write(massCell, massOf(mass));
+  const gives = engine.thrust / mass;
+  write(pushCell, `${figure(gives, 3)} m/s² · ${figure(gives / STANDARD_GRAVITY, 3)} g`);
   for (const each of dials) {
     each.show();
   }
+};
+const showBodies = () => {
   rows.forEach(({ far, row }, id) => {
     write(
       far,
@@ -2394,7 +2435,9 @@ function refresh(): void {
     );
     aimButton.classList.toggle("active", target === focused);
   }
-
+};
+const showPlan = () => {
+  const mass = flight.state[6];
   write(
     planHint,
     plan.length === 0
@@ -2442,34 +2485,11 @@ function refresh(): void {
     burnFill.style.width = `${(100 * (1 - next.left)).toFixed(1)}%`;
     burnRun.hidden = underway || due <= PUSH_LEAD;
   }
-
-  const ahead = passAhead;
-  const struck = forecast === null ? null : forecast.wrecked;
-  const told = ahead !== null && (plan.length > 0 || ahead.body !== about || struck !== null);
-  write(
-    aheadLine,
-    ahead === null || !told
-      ? ""
-      : `Ahead, around ${bodies[ahead.body].name}: ${
-          ahead.low === null
-            ? "no lowest point"
-            : `lowest ${lengthOf(ahead.low)} in ${spanOf(ahead.lowAt - flight.time)}`
-        } · ${
-          ahead.high === null
-            ? "no highest point"
-            : `highest ${lengthOf(ahead.high)} in ${spanOf(ahead.highAt - flight.time)}`
-        }${struck === null ? "" : ` · strikes ${bodies[struck].name}`}`,
-  );
-  aheadLine.classList.toggle("alert", struck !== null);
-  write(
-    nearLine,
-    target === null
-      ? ""
-      : passNear === null
-        ? `The path ahead has no nearest pass by ${bodies[target].name}.`
-        : `Nearest to ${bodies[target].name}: ${lengthOf(passNear.gap)} in ${spanOf(passNear.time - flight.time)}`,
-  );
-
+  if (menuAt !== null) {
+    write(menuWhen, `in ${spanOf(menuAt - flight.time)}`);
+  }
+};
+const showTime = () => {
   write(clock, hourOf(flight.time));
   write(date, dayOf(flight.time));
   document.body.dataset.ground = `${terrain.shown()} ${terrain.waiting()}`;
@@ -2481,12 +2501,8 @@ function refresh(): void {
     chaseNote,
     warpTo === null ? "" : `Running to a point ${spanOf(warpTo - flight.time)} ahead`,
   );
-  if (menuAt !== null) {
-    write(menuWhen, `in ${spanOf(menuAt - flight.time)}`);
-  }
-  if (referenceField.value === "auto") {
-    referenceField.options[0].textContent = `${body.name} (nearest hold)`;
-  }
+};
+const showFate = () => {
   const lost = flight.wrecked;
   wreck.hidden = lost === null && toast === null;
   wreck.classList.toggle("alert", lost !== null);
@@ -2497,6 +2513,15 @@ function refresh(): void {
       ? (toast?.text ?? "")
       : `The ship struck ${bodies[lost].name} at ${speedOf(impact)}`,
   );
+};
+function refresh(): void {
+  showMotion();
+  showOrbit();
+  showShip();
+  showBodies();
+  showPlan();
+  showTime();
+  showFate();
 }
 
 const DIGITS = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8"];
@@ -2593,6 +2618,7 @@ settle();
 upright();
 space.focus(probe.id);
 listPlan();
+showWarp();
 gauge();
 say("H shows the keys");
 if (grounded) {
