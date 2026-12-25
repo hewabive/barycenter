@@ -382,6 +382,27 @@ export const DRAWN_OVAL: World[] = [0.115, 0.12, 0.125].map((units) => ({
   },
 }));
 
+export const STRETCHED_ACROSS: World = {
+  label: "0.17 Earths stretched 0.99, from 0.227 to 45.1 AU, across 2.97 Earths at 0.546 AU",
+  age: GIGAYEAR,
+  layout: {
+    star: { mass: 0.74 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          { orbit: 0.546 * ASTRONOMICAL_UNIT, mass: 2.97 * EARTH_MASS, made: { gas: 0 } },
+          {
+            orbit: 22.66 * ASTRONOMICAL_UNIT,
+            stretch: 0.99,
+            mass: 0.17 * EARTH_MASS,
+            made: { gas: 0 },
+          },
+        ].map((planet) => ({ ...planet, moons: [] })),
+      },
+    ],
+  },
+};
+
 export function planetOf(system: Sketch): Body {
   const planets = system.bodies.filter(({ parent, physics }) => parent === 0 && !starborn(physics));
   if (planets.length !== 1) {

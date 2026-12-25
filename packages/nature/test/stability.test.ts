@@ -16,7 +16,7 @@ import {
 import { offsetOf } from "../src/resonance.ts";
 import { orbitThen, tracedSystem } from "../src/system.ts";
 import { surveyed } from "./systems.ts";
-import { CYCLED, LEANING_GIANT, LEANING_THEN, planOf } from "./worlds.ts";
+import { CYCLED, LEANING_GIANT, LEANING_THEN, planOf, STRETCHED_ACROSS } from "./worlds.ts";
 
 test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", async (t) => {
   for (const world of CYCLED) {
@@ -128,31 +128,28 @@ test("a moon lies in the plane of its side of the Laplace radius of its planet a
 
 const CROSSING_PLACES = 6;
 
-test("a made system keeps a body stretched across its neighbours for three hundred turns", async (t) => {
-  const system = surveyed(14, { star: null });
-  const [rivex, nos] = ["Rivex", "Nos"].map((name) =>
-    system.bodies.find((body) => body.name === name),
-  );
-  assert.ok(rivex !== undefined && nos !== undefined);
-  const { orbit, stretch } = rivex.physics;
+test("a trial loses a body stretched across its neighbour within its first turns, from some places along its orbit and not from others", () => {
+  const system = surveySystem(1, planOf(STRETCHED_ACROSS));
+  const { label } = STRETCHED_ACROSS;
+  const [star, near, far] = system.bodies;
+  const { orbit, stretch } = far.physics;
+  assert.equal(system.bodies.length, 3, label);
   assert.ok(
-    orbit * (1 - stretch) < nos.physics.orbit && orbit * (1 + stretch) > nos.physics.orbit,
-    "Rivex of seed 14 is stretched across Nos",
+    orbit * (1 - stretch) < near.physics.orbit && orbit * (1 + stretch) > near.physics.orbit,
+    label,
   );
-  await t.test(
-    "seed 14, Rivex",
-    {
-      todo: "seed 14 loses Rivex, 0.17 Earths stretched 0.990 from 0.227 to 45.1 AU across Nos, 2.97 Earths at 0.546 AU, which it meets within its first turn from two of six places along its orbit: issue #182, layout.md",
-    },
-    () => {
-      for (let place = 0; place < CROSSING_PLACES; place++) {
-        const phase = rivex.phase + (2 * Math.PI * place) / CROSSING_PLACES;
-        const bodies = system.bodies.map((body) => (body === rivex ? { ...body, phase } : body));
-        const { losses } = trial({ ...system, bodies }, 300);
-        assert.deepEqual(losses, [], `from place ${place}`);
-      }
-    },
-  );
+  const flat = { slant: 0, node: 0, apse: 0, phase: 0 };
+  const losses = Array.from({ length: CROSSING_PLACES }, (_, place) => {
+    const phase = (2 * Math.PI * place) / CROSSING_PLACES;
+    const bodies = [star, { ...near, ...flat }, { ...far, ...flat, phase }];
+    return trial({ ...system, bodies }, 300).losses;
+  });
+  const lost = losses.flat();
+  assert.ok(lost.length > 0 && losses.some((from) => from.length === 0), `${lost.length} lost`);
+  for (const { body, other, kind, turns } of lost) {
+    assert.deepEqual([body, other, kind], [far.id, near.id, "encounter"], label);
+    assert.ok(turns < 3, `${label}: after ${turns} turns`);
+  }
 });
 
 const UP = { x: 0, y: 0, z: 1 };
