@@ -1509,6 +1509,14 @@ interface HeldRead {
   reach: number;
 }
 
+const heldLight = (absorbed: number) =>
+  Array.from(
+    { length: BANDS },
+    (_, band) =>
+      (2 * absorbed * (Math.max(0, CUTS[band + 1]) ** 2 - Math.max(0, CUTS[band]) ** 2)) /
+      (CUTS[band + 1] - CUTS[band]),
+  );
+
 const HELD_READS: HeldRead[] = [
   {
     heat: 207.67,
@@ -1540,12 +1548,7 @@ test("the air of a sea held to its star gives the night no more than its day giv
   for (const read of HELD_READS) {
     const { heat, absorbed, water, air, plain, reach } = read;
     const curve = curveOf(read);
-    const forced = Array.from(
-      { length: BANDS },
-      (_, band) =>
-        (2 * absorbed * (Math.max(0, CUTS[band + 1]) ** 2 - Math.max(0, CUTS[band]) ** 2)) /
-        (CUTS[band + 1] - CUTS[band]),
-    );
+    const forced = heldLight(absorbed);
     const heats = sharedBands({
       forced,
       mean: heat,
@@ -1570,6 +1573,40 @@ test("the air of a sea held to its star gives the night no more than its day giv
       const apart = heats[band] - heats[band - 1];
       assert.ok(forced[band] > forced[band - 1] ? apart > 0 : Math.abs(apart) < 0.02, said);
     }
+  }
+});
+
+test("the night of a body held to its star sends what x/(1 + x) of its mean light brings there, as Koll has it, on light that hardly rises with heat", () => {
+  for (const [most, turn, gray, x, mean] of [
+    [60, 80, 0.05, 19, 174],
+    [120, 120, 0.02, 19, 260],
+    [60, 80, 0.05, 12, 291],
+    [30, 80, 0.05, 12, 246],
+    [60, 120, 0.05, 19, 211],
+  ]) {
+    const reach = 0.55;
+    const part = gray * RADIATION;
+    const sent = {
+      light: (heat: number) => (most * heat ** 4) / (heat ** 4 + turn ** 4) + part * heat ** 4,
+      slope: (heat: number) =>
+        4 * heat ** 3 * ((most * turn ** 4) / (heat ** 4 + turn ** 4) ** 2 + part),
+    };
+    const absorbed = sent.light(mean);
+    const heats = sharedBands({
+      forced: heldLight(absorbed),
+      mean,
+      slope: sent.slope(mean),
+      flow: 0,
+      sent,
+      gases: stocked({ nitrogen: 1 }),
+      air: 1e9,
+      plain: x,
+      reach,
+    });
+    const night = sent.light(Math.min(...heats));
+    const brought = (reach * absorbed * x) / (1 + x);
+    const label = `${most} W/m² past ${turn} K and ${gray} of a gray body, at ${mean} K, x ${x}`;
+    assert.ok(Math.abs(night / brought - 1) < 2e-3, `${label}: ${night} of ${brought} W/m²`);
   }
 });
 

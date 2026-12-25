@@ -1482,21 +1482,18 @@ function shareHeat(given: Shared): void {
   let common = spreadEnergy[0];
   let pace = onward ? paceLast : plain * slope;
   let grounded = onward ? groundedLast : reach;
-  const paced = (): boolean => {
+  const held = plain * slope;
+  const [least, most] = [SHARE_LEAST * held, SHARE_MOST * held];
+  const paced = (): number => {
     const apart = common - spreadEnergy[0];
     const warmer = meanOf(spreadHeats) - spreadHeats[0];
     const moist = damp === null || !(warmer > 0 && apart > warmer) ? 1 : apart / warmer;
     grounded = 1 - (1 - reach) / moist;
-    const held = plain * slope;
     const ratio = plain * moist;
     const brought = Math.min(1, (pace * apart) / absorbed);
     const turn = brought > 0 ? (ratio * (1 - brought)) / brought : 1;
     const eased = pace * Real.pow(Math.max(0.2, Math.min(5, turn)), SHARE_PACE);
-    const next =
-      ratio > SHARE_EVEN ? held : Math.max(SHARE_LEAST * held, Math.min(SHARE_MOST * held, eased));
-    const settled = Math.abs(next - pace) <= SHARE_CLOSE * pace;
-    pace = next;
-    return settled;
+    return ratio > SHARE_EVEN ? held : Math.max(least, Math.min(most, eased));
   };
   const round = () => {
     let own = 0;
@@ -1518,19 +1515,31 @@ function shareHeat(given: Shared): void {
       settle(given, band, goal);
       moved = Math.max(moved, Math.abs(spreadHeats[band] - before));
     }
-    const settled = paced();
-    return moved <= SPREAD_CLOSE && settled;
+    const last = pace;
+    pace = paced();
+    return moved <= SPREAD_CLOSE && Math.abs(pace - last) <= SHARE_CLOSE * last;
   };
   const quick = fixedPoint(false, round, (settled) => settled, SHARE_ROUNDS, null);
   if (!quick.converged || !pooledClosed(given, { pace, grounded, common })) {
     spreadFrom(given);
-    pace = plain * slope;
     grounded = reach;
-    const pooling = () => {
-      common = poolBands(given, pace, grounded);
-      return paced();
+    const alike = (now: number, last: number | null) =>
+      last !== null && Math.abs(now - last) <= SHARE_CLOSE * last;
+    const lacking = (at: number): number => {
+      pace = at;
+      let next = at;
+      const pooled = (share: number): number => {
+        common = poolBands(given, at, share);
+        next = paced();
+        return grounded;
+      };
+      fixedPoint(grounded, pooled, alike, SHARE_ROUNDS, "sharing");
+      return alike(next, at) ? 0 : next - at;
     };
-    fixedPoint(false, pooling, (settled) => settled, SHARE_ROUNDS, "sharing");
+    bracketedRoot(lacking, least, most, SHARE_CLOSE * least, "sharing", {
+      start: held,
+      step: (at, lack) => at + lack,
+    });
   }
   paceLast = pace;
   groundedLast = grounded;
