@@ -388,10 +388,11 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         });
       }
     }
-    for (const { planet, born, water } of raisedOf(zone, made, after)) {
+    for (const { planet, born, water, history } of raisedOf(zone, made, after)) {
       const part = parts.get(planet.id);
       assert.ok(part !== undefined);
       assert.equal(born, part.born);
+      assert.equal((history.marks.at(-1) ?? history).solids, planet.solids);
       const laid = placed.find(({ kind, orbit }) => kind === "module" && orbit === planet.orbit);
       if (laid !== undefined && laid.lot.gas > 0) {
         airy[planet.id < made.bodies.length ? "left" : "struck"]++;

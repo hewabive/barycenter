@@ -24,6 +24,7 @@ import {
 } from "./encounters.ts";
 import { type Belt, type Forming, formingOf } from "./forming.ts";
 import { type Level, levelsBy } from "./growth.ts";
+import { type History, historiesOf } from "./history.ts";
 import { trackOf } from "./infall.ts";
 import { type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { lifeIn } from "./metals.ts";
@@ -743,6 +744,7 @@ export interface Body {
 export interface Raised {
   planet: Planet;
   born: number;
+  history: History;
   levels: Level[];
   water?: number;
 }
@@ -774,37 +776,29 @@ function centreOf(zone: Zone): Centre {
   };
 }
 
-export function raisedOf(zone: Zone, made: Forming, after: Encounters): Raised[] {
-  const origins = new Map(
-    made.bodies.map(({ born, solids, gas }, id) => [
-      id,
-      { born, held: [{ time: made.end, solids, gas }] },
-    ]),
-  );
-  for (const { time, joined } of after.encounters) {
-    const met = Math.min(time, GROWN_MOST);
-    for (const { from, into } of joined) {
-      const [one, two] = from.map((id) => origins.get(id));
-      if (one !== undefined && two !== undefined) {
-        const [mine, other] = [one, two].map(({ held }) => held[held.length - 1]);
-        const { born, held } = massOf(mine) >= massOf(other) ? one : two;
-        origins.set(into, {
-          born,
-          held: [
-            ...held.filter((before) => before.time < met),
-            { time: met, solids: mine.solids + other.solids, gas: mine.gas + other.gas },
-          ],
-        });
-      }
+function gainedIn({ since, solids, gas, marks }: History) {
+  const held = [{ time: since, solids, gas }];
+  for (const mark of marks) {
+    if (mark.blow !== undefined) {
+      const time = Math.min(mark.time, GROWN_MOST);
+      const later = held.findIndex((before) => before.time >= time);
+      held.splice(later < 0 ? held.length : later);
+      held.push({ time, solids: mark.solids, gas: mark.gas });
     }
   }
+  return held;
+}
+
+export function raisedOf(zone: Zone, made: Forming, after: Encounters): Raised[] {
+  const histories = historiesOf(made, after.encounters);
   const wet = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
   return after.bodies.map((planet) => {
-    const { born, held } = origins.get(planet.id) ?? {
-      born: planet.orbit,
-      held: [{ time: made.end, solids: planet.solids, gas: planet.gas }],
-    };
-    const grown = { planet, born, levels: levelsBy(held, planet) };
+    const history = histories.get(planet.id);
+    if (history === undefined) {
+      throw new Error(`planet ${planet.id} has no history`);
+    }
+    const { born } = made.bodies[history.origin];
+    const grown = { planet, born, history, levels: levelsBy(gainedIn(history), planet) };
     if (planet.id < made.bodies.length) {
       return grown;
     }

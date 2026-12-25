@@ -11,11 +11,13 @@ import {
   massOf,
   mergedId,
   type Planet,
+  pulledOf,
   secularOf,
   totalsOf,
   unheldIn,
 } from "../src/encounters.ts";
-import { trackOf } from "../src/infall.ts";
+import { historiesOf, seatAt } from "../src/history.ts";
+import { sinkerOf, trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -317,6 +319,92 @@ test("bodies added far away leave the encounters of the others as they were", ()
     far += beside.encounters.length - own.length;
   }
   assert.ok(near > 40 && far > 0, `${near} ${far}`);
+});
+
+const mixedIn = (random: Random, first: number): Grown["bodies"] => {
+  const bodies: Grown["bodies"] = [];
+  let orbit = (1 + 3 * random.next()) * AU;
+  for (let index = 0; index < 3; index++) {
+    const mass = (0.2 + 3 * random.next()) * JUPITER_MASS;
+    bodies.push(giant(mass, orbit));
+    orbit *= 1 + (3.5 + 2 * random.next()) * Math.cbrt((2 * mass) / (3 * SUN_MASS));
+  }
+  for (let near = first * AU; near < 0.5 * AU; near *= 1.12 + 0.2 * random.next()) {
+    bodies.push(rocky((1 + 9 * random.next()) * EARTH_MASS, near));
+  }
+  return bodies.sort((one, two) => one.orbit - two.orbit);
+};
+const seatIn = ({ orbit, stretch, tilt }: Planet) => ({ orbit, stretch, tilt });
+
+test("the marks the encounters leave on a planet lead it from the orbit it had as the gas ended to the one it ends on, to the last digit where no tide draws it", () => {
+  const random = createRandom(31);
+  const seen = { met: 0, struck: 0, left: 0 };
+  for (let luck = 1; luck <= 60; luck++) {
+    const forming = { bodies: mixedIn(random, 0.1), end: 5e6 * YEAR };
+    const after = encountersOf(forming, {
+      star: SUN_MASS,
+      age: AGE,
+      luck,
+      surfaceAt: () => SUN_RADIUS,
+    });
+    const histories = historiesOf(forming, after.encounters);
+    for (const planet of after.bodies) {
+      const history = histories.get(planet.id);
+      assert.ok(history !== undefined);
+      assert.deepEqual(seatAt(history, AGE), seatIn(planet));
+      assert.equal(seatAt(history, forming.end - YEAR).orbit, forming.bodies[history.origin].orbit);
+      let held = massOf(history);
+      for (const { solids, gas, blow } of history.marks) {
+        assert.ok(blow === undefined || (blow.mass <= held && blow.speed > 0 && blow.heat >= 0));
+        assert.ok(Math.abs((held + (blow?.mass ?? 0)) / (solids + gas) - 1) < 1e-12);
+        held = solids + gas;
+        seen.struck += blow === undefined ? 0 : 1;
+      }
+      assert.ok(Math.abs(held / massOf(planet) - 1) < 1e-12);
+      seen[history.marks.length > 0 ? "met" : "left"]++;
+    }
+  }
+  assert.ok(seen.met > 60 && seen.struck > 60, JSON.stringify(seen));
+});
+
+test("a mark holds what an encounter does to an orbit and nothing of the tide: the tide carried between the marks ends a planet where the module does, and without it a planet none met keeps its first orbit", () => {
+  const random = createRandom(31);
+  const track = trackOf(SUN_MASS, null, 0);
+  const end = 5e6 * YEAR;
+  const seen = { met: 0, left: 0 };
+  for (let luck = 1; luck <= 30; luck++) {
+    const near = luck % 2 === 0 ? [] : [rocky(10 * EARTH_MASS, 0.02 * AU)];
+    const forming = { bodies: [...near, ...mixedIn(random, luck % 2 === 0 ? 0.015 : 0.1)], end };
+    const after = encountersOf(forming, {
+      star: SUN_MASS,
+      age: AGE,
+      luck,
+      surfaceAt: () => SUN_RADIUS,
+      track,
+    });
+    const histories = historiesOf(forming, after.encounters);
+    for (const planet of after.bodies) {
+      const history = histories.get(planet.id);
+      assert.ok(history !== undefined);
+      const { marks, orbit } = history;
+      const carried = seatAt(history, AGE, (seat, since, until) => {
+        const { solids, gas } = marks.findLast(({ time }) => time <= since) ?? history;
+        const pulled = pulledOf({ ...planet, solids, gas });
+        const at = sinkerOf(track, pulled, seat.orbit, seat.stretch, since).at(until);
+        return { ...seat, orbit: at.orbit, stretch: at.stretch };
+      });
+      assert.ok(Math.abs(carried.orbit / planet.orbit - 1) < 1e-4, `${carried.orbit / AU} AU`);
+      assert.ok(Math.abs(carried.stretch - planet.stretch) < 1e-4);
+      const drawn = seatAt(history, AGE).orbit > 1.001 * planet.orbit;
+      if (marks.length === 0) {
+        assert.equal(seatAt(history, AGE).orbit, orbit);
+        seen.left += drawn ? 1 : 0;
+      } else {
+        seen.met += drawn ? 1 : 0;
+      }
+    }
+  }
+  assert.ok(seen.met > 0 && seen.left > 0, JSON.stringify(seen));
 });
 
 test("a giant stirs the embryos within 3.5 of its Hill radii as the gas ends, throwing most out", () => {

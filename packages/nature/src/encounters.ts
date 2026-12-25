@@ -19,6 +19,8 @@ export interface Planet {
 }
 
 export type Neighbour = Pick<Planet, "solids" | "gas" | "orbit" | "stretch">;
+export type Seat = Pick<Planet, "orbit" | "stretch" | "tilt">;
+export type Seated = Seat & Pick<Planet, "id">;
 
 export interface Totals {
   mass: number;
@@ -41,6 +43,8 @@ export interface Encounter {
   ejected: number[];
   fallen: number[];
   joined: Joining[];
+  stood: Seated[];
+  moved: Seated[];
   before: Totals;
   after: Totals;
   out: Totals;
@@ -542,12 +546,13 @@ export function unheldIn(encounters: Encounter[]): Encounter[] {
   });
 }
 
-type Place = Pick<Planet, "orbit" | "stretch" | "tilt">;
+const seatedOf = (planets: Planet[]): Seated[] =>
+  planets.map(({ id, orbit, stretch, tilt }) => ({ id, orbit, stretch, tilt }));
 
-const placesOf = (planets: Planet[]): Place[] =>
+const placesOf = (planets: Planet[]): Seat[] =>
   planets.map(({ orbit, stretch, tilt }) => ({ orbit, stretch, tilt }));
 
-function putBack(planets: Planet[], places: Place[]): void {
+function putBack(planets: Planet[], places: Seat[]): void {
   for (const [index, planet] of planets.entries()) {
     Object.assign(planet, places[index]);
   }
@@ -579,6 +584,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   const uncrossed = new Set<string>();
   let unstirred = 0;
   let time = forming.end;
+  let standing = seatedOf(planets);
   const { track } = setup;
   const sinkers = new Map<Planet, { sinker: Sinker; orbit: number; stretch: number }>();
   const sinkerFor = (planet: Planet, tide: Track) => {
@@ -613,6 +619,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       [planet.orbit, planet.stretch, held.orbit, held.stretch] = [orbit, stretch, orbit, stretch];
     }
     planets.sort((one, two) => one.orbit - two.orbit);
+    standing = seatedOf(planets);
     time = Math.max(time, at);
     if (first === undefined) {
       return false;
@@ -694,6 +701,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       since.set(planet.id, time);
       changes.set(planet.id, (changes.get(planet.id) ?? 0) + 1);
     }
+    const gone = new Set(touched.map(({ id }) => id));
     encounters.push({
       time,
       giants,
@@ -702,6 +710,8 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       ejected: thrown.map(({ id }) => id),
       fallen: lost.down.map(({ id }) => id),
       joined: lost.joined,
+      stood: standing.filter(({ id }) => gone.has(id)),
+      moved: seatedOf(kept),
       before,
       after: totalsOf(kept, star),
       out,
@@ -710,10 +720,10 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     });
     ejected.push(...thrown);
     fallen.push(...lost.down);
-    const gone = new Set(touched.map(({ id }) => id));
     planets = [...planets.filter(({ id }) => !gone.has(id)), ...kept].sort(
       (one, two) => one.orbit - two.orbit,
     );
+    standing = seatedOf(planets);
     return true;
   };
   const arrangedOf = (low: Planet, high: Planet) =>

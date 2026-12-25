@@ -1,7 +1,7 @@
 # Encounters after the gas
 
 The bodies of [forming](forming.md) as the gas ends are carried to an age by the prescriptions of Ida and others (2013), orbits not followed (`encountersOf`): neighbours cross when their time is up and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record; the moons a giant keeps are in [moon-tides](moon-tides.md). [Layout](layout.md) reads it.
-Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`, `crossingOf`, `secularOf`), `infall.ts` (`sinkerOf`).
+Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`, `crossingOf`, `secularOf`), `history.ts` (`Mark`, `historiesOf`, `seatAt`), `infall.ts` (`sinkerOf`).
 Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `unsettled`, `uncrossed`, `unstirred` (`forming/rows.ts`).
 
 ## Known wrong
@@ -44,11 +44,14 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 ## The record
 
 - Each encounter holds its time, the bodies touched, the giants scattered, those thrown out and fallen, each merger with its speed and heat, the mass, energy and angular momentum of those touched, kept, thrown out and fallen, and the heat; a merged body keeps its solids, gas and what it gathered by the heat it condensed at ([giant-impacts](giant-impacts.md)).
+- It holds too the orbit, stretch and lean of each body touched before it and of each kept after. What it leaves on a planet is a mark (`Mark`): its time, the solids and gas the planet holds from then on, those two orbits, and for a merger the mass of the lighter body, the speed and the heat. The marks of a planet follow the heavier part of each merger (`historiesOf`).
+- A mark widens or narrows the orbit the planet comes on by the ratio of the two orbits, and sets its stretch and lean, so the tide between two marks is no part of them and a planet none meets keeps the orbit it had as the gas ended (`seatAt`; derived here). Only the times and masses of the marks are read ([gathering](gathering.md)).
 
 ## Checks
 
 - Mass, energy and angular momentum balance on every encounter to a part in 10⁹, what left counted, in drawn sets of giants and small bodies, chains and embryos round a giant.
 - Every encounter settles on seven made Sun disks where crossings calm bodies stretched near 1, round giants stir bodies outward, or a fall leaves a lone round neighbour more angular momentum than its orbit holds, and on two of 10 and 20 seeds where the tide draws a body past its small neighbour, which then cross together.
+- Where no tide draws them the marks lead each planet of 60 draws of giants and small bodies to the orbit the module ends it on, to the last digit; with the tide of a Sun carried between the marks, each of 30 draws to a part in 10⁴.
 - Chains of eight planets of 1 to 8 Earths from 0.1 AU at 7:6 to 3:2 all break, where Izidoro and others (2017) need at least 75 percent and probably 90 to 95; 3 stay inside 0.5 AU on the median, theirs 2 to 5, and the median mass grows 3.4 times, theirs about 3.
 - The four giants of the Sun: their two fastest modes turn 3.72 and 22.5 seconds of arc a year, the same theory 3.7 and 22.3 (Minton and Malhotra 2011, their section 3.1); Jupiter and Saturn alone 3.49 and 22.2, the roots of the two's matrix.
 - The set 0 above, bodies even in the logarithm of the orbit, 400 draws: at least the 32.5 percent of Matsumura and others (2013) stay.

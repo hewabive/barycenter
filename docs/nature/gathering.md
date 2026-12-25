@@ -2,7 +2,7 @@
 
 When a planet with gas is whole, and how its gas comes to it. A body without gas is whole by the rule of [growth](growth.md).
 
-Code: `packages/nature/src/growth.ts` (`Level`, `levelsBy`, `shareAt`, `timeOf`, `paceAt`, `joinedAt`, `gasWith`, `COOLED`), `layout.ts` (`raisedOf`, `growthOf`, `drawnDone`), `disks.ts` (`GROWN_MOST`).
+Code: `packages/nature/src/growth.ts` (`Level`, `levelsBy`, `shareAt`, `timeOf`, `paceAt`, `joinedAt`, `gasWith`, `COOLED`), `history.ts` (`historiesOf`), `layout.ts` (`raisedOf`, `growthOf`, `drawnDone`), `disks.ts` (`GROWN_MOST`).
 Tests: `packages/nature/test/growth.test.ts`, `forming.test.ts`, `architecture.test.ts`.
 
 ## When it is whole
