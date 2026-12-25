@@ -1692,7 +1692,7 @@ function cooked(
     const before = cut === null ? undefined : marks.findLast((mark) => mark.time <= cut);
     if (before !== undefined) {
       before.back();
-      marks = [];
+      marks = marks.slice(0, marks.indexOf(before));
       continue;
     }
     if (time >= (farthest() ?? age)) {

@@ -1731,3 +1731,31 @@ test("a read a year after a node of a sea under oxygen has the oxygen aloft of i
   }
   assert.deepEqual(wrong, []);
 });
+
+const MELT_WITHIN = 2;
+
+test("a world read a year after each step of its walk melts its rock within twice what its walk melts there", () => {
+  const wrong: string[] = [];
+  for (const detail of [1, 2]) {
+    for (const earths of [0.1, 0.08]) {
+      const dimmed = { from: DIMMING.from, to: DIMMING.to, share: dimmingShare };
+      const readAt = (age: number) =>
+        probeOf({ suns: 0.6, orbit: 0.28, earths, water: 0.2, carbon: 1, detail, age, dimmed });
+      const past = (readAt(2.99 * GIGAYEAR).vent?.past ?? []).filter(
+        ({ since }) => since > 0.05 * GIGAYEAR,
+      );
+      for (const [at, step] of past.slice(0, -1).entries()) {
+        const [least, most] = [step.melt ?? 0, past[at + 1].melt ?? 0].sort(
+          (one, two) => one - two,
+        );
+        const melt = readAt(step.since + YEAR).vent?.past.at(-1)?.melt ?? 0;
+        if (melt < least / MELT_WITHIN || melt > most * MELT_WITHIN) {
+          wrong.push(
+            `${earths} Earths at detail ${detail}, a year after ${step.since / GIGAYEAR}: melt ${melt} where its walk has ${least} to ${most}`,
+          );
+        }
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
