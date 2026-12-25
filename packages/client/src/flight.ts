@@ -18,6 +18,7 @@ import {
   DAY,
   type Drive,
   drive,
+  type Flight,
   type Forecast,
   type Heading,
   HOUR,
@@ -331,9 +332,6 @@ const keys = new Set<string>();
 const plan: Push[] = [];
 const planAim = { x: 1, y: 0, z: 0 };
 const frame: Frame = { body: null, turning: false };
-let throttle = 0;
-let steering: Steering = "prograde";
-let autopilot = true;
 let aimedFor = -1;
 let pushes = 0;
 let selected: number | null = null;
@@ -357,8 +355,6 @@ let pace = 0;
 let dirty = true;
 let sinceReadout = Number.POSITIVE_INFINITY;
 let toast: { text: string; left: number } | null = null;
-let rested: Berth | null = null;
-let impact = 0;
 const drift = new Float64Array(3);
 const upNow = new Float64Array(3);
 const swirl = { x: 0, y: 0, z: 0 };
@@ -375,17 +371,7 @@ const first =
       body.parent !== null && !starborn(body.physics) && starborn(bodies[body.parent].physics),
   )?.id ??
   0;
-let flight = createFlight(0, [
-  ...circling(
-    rails,
-    system,
-    first,
-    Number.isFinite(lofty) && lofty > 0 ? lofty : lowOver(first),
-    0,
-  ),
-  engine.dry + engine.tank,
-]);
-const fuelLeft = () => Math.max(0, flight.state[6] - engine.dry);
+const fuelLeft = () => Math.max(0, live.flight.state[6] - engine.dry);
 
 const stage = required<HTMLElement>("#stage");
 const hud = required<HTMLElement>("#hud");
@@ -408,30 +394,60 @@ const wheel = { throttle: 0, turn: 0, brake: false };
 const parked = { throttle: 0, turn: 0, brake: true };
 const roverAt = new Float64Array(3);
 const roverWay = new Float64Array(3);
-let rover: Rover | null = null;
-let driving = false;
+
+interface Live {
+  flight: Flight;
+  steering: Steering;
+  throttle: number;
+  autopilot: boolean;
+  rested: Berth | null;
+  impact: number;
+  rover: Rover | null;
+  driving: boolean;
+}
+
+const live: Live = {
+  flight: createFlight(0, [
+    ...circling(
+      rails,
+      system,
+      first,
+      Number.isFinite(lofty) && lofty > 0 ? lofty : lowOver(first),
+      0,
+    ),
+    engine.dry + engine.tank,
+  ]),
+  steering: "prograde",
+  throttle: 0,
+  autopilot: true,
+  rested: null,
+  impact: 0,
+  rover: null,
+  driving: false,
+};
+
 const tag = el("button", { class: "label craft", type: "button" }, "Ship");
 tag.addEventListener("click", () => space.focus(probe.id));
 space.labels.append(tag);
 let focused = probe.id;
 const onCraft = () => focused >= bodies.length;
 const ride = () => {
-  if (rover !== null) {
-    space.focus(driving ? probe.id : rig.id);
+  if (live.rover !== null) {
+    space.focus(live.driving ? probe.id : rig.id);
     return;
   }
-  if (rested === null || flight.wrecked !== null) {
+  if (live.rested === null || live.flight.wrecked !== null) {
     say("Land the ship softly to set the rover down");
     return;
   }
-  const { body } = rested;
+  const { body } = live.rested;
   const { radius } = bodies[body].physics;
   const flat = lander.crust.squash[body];
-  const far = Math.hypot(rested.x, rested.y / flat, rested.z);
-  const at = { x: rested.x / far, y: rested.y / flat / far, z: rested.z / far };
+  const far = Math.hypot(live.rested.x, live.rested.y / flat, live.rested.z);
+  const at = { x: live.rested.x / far, y: live.rested.y / flat / far, z: live.rested.z / far };
   const east = Math.hypot(at.x, at.z) > 1e-3 ? { x: at.z, y: 0, z: -at.x } : { x: 1, y: 0, z: 0 };
   const span = ROVER_APART / radius / Math.hypot(east.x, east.z);
-  rover = createRover(
+  live.rover = createRover(
     lander.crust,
     radius,
     body,
@@ -444,7 +460,7 @@ const ride = () => {
 
 const relative = (id: number) => {
   const base = 3 * id;
-  const { state } = flight;
+  const { state } = live.flight;
   return [
     state[0] - at[base],
     state[1] - at[base + 1],
@@ -456,7 +472,7 @@ const relative = (id: number) => {
 };
 const skimming = (id: number) => {
   const base = 3 * id;
-  const { state } = flight;
+  const { state } = live.flight;
   const far = Math.hypot(state[0] - at[base], state[1] - at[base + 1], state[2] - at[base + 2]);
   return landable(bodies[id]) && far < (1 + SKIM_SHARE) * rails.radii[id];
 };
@@ -480,8 +496,8 @@ const passing = (id: number) => {
     vz - (turn.x * ry - turn.y * rx),
   ] as const;
 };
-const burning = () => throttle > 0 && (engine.endless || fuelLeft() > 0);
-const headingNow = (): Heading => (steering === "plan" ? "hold" : steering);
+const burning = () => live.throttle > 0 && (engine.endless || fuelLeft() > 0);
+const headingNow = (): Heading => (live.steering === "plan" ? "hold" : live.steering);
 const sighted = () => plan.length > 0 && aimedFor === plan[0].id;
 const follow = () => {
   held.x = planAim.x;
@@ -501,14 +517,14 @@ const square = () => {
   side.crossVectors(nose, roof);
 };
 const settle = () => {
-  rails.place(flight.time, at, speed);
-  about = chosen ?? primaryOf(rails, at, flight.state);
-  if (steering === "plan" && sighted() && !burning()) {
+  rails.place(live.flight.time, at, speed);
+  about = chosen ?? primaryOf(rails, at, live.flight.state);
+  if (live.steering === "plan" && sighted() && !burning()) {
     follow();
   }
-  if (rested !== null) {
-    lander.up(rested, flight.time, upNow);
-    steering = "hold";
+  if (live.rested !== null) {
+    lander.up(live.rested, live.flight.time, upNow);
+    live.steering = "hold";
     held.x = upNow[0];
     held.y = upNow[1];
     held.z = upNow[2];
@@ -524,7 +540,7 @@ const upright = () => {
 const burnNow = (): Burn | null =>
   burning()
     ? {
-        force: throttle * engine.thrust,
+        force: live.throttle * engine.thrust,
         exhaust: engine.exhaust,
         dry: engine.dry,
         endless: engine.endless,
@@ -540,11 +556,11 @@ const point = (next: Steering) => {
     held.y = aim[1];
     held.z = aim[2];
   }
-  steering = next;
+  live.steering = next;
   dirty = true;
 };
 const turn = (pitch: number, yaw: number, roll: number) => {
-  if (steering !== "hold") {
+  if (live.steering !== "hold") {
     point("hold");
   }
   nose.applyAxisAngle(side, pitch);
@@ -568,10 +584,10 @@ const driveNow = (): Drive => ({
   endless: engine.endless,
 });
 const burnSpan = (gain: number, force: number): number =>
-  burnFor({ ...driveNow(), force }, flight.state[6], gain);
+  burnFor({ ...driveNow(), force }, live.flight.state[6], gain);
 const kicksNow = (): Kick[] =>
   plan.map((push) => ({
-    time: Math.max(push.time, flight.time + 1e-3),
+    time: Math.max(push.time, live.flight.time + 1e-3),
     along: push.along * push.left,
     north: push.north * push.left,
     out: push.out * push.left,
@@ -595,41 +611,41 @@ const pick = (rung: number) => {
   warpTo = null;
 };
 const runTo = (time: number) => {
-  if (time > flight.time && flight.wrecked === null) {
+  if (time > live.flight.time && live.flight.wrecked === null) {
     warpTo = time;
     paused = false;
   }
 };
 const launch = (id: number, height: number) => {
-  const { time } = flight;
-  flight = createFlight(time, [
+  const { time } = live.flight;
+  live.flight = createFlight(time, [
     ...circling(rails, system, id, height, time),
     engine.dry + engine.tank,
   ]);
-  throttle = 0;
+  live.throttle = 0;
   warpTo = null;
-  steering = "prograde";
-  rested = null;
+  live.steering = "prograde";
+  live.rested = null;
   settle();
   upright();
   dirty = true;
   replan();
 };
 const ground = (id: number) => {
-  rails.place(flight.time, at, speed);
-  lander.slip(id, at, speed, flight.state, drift);
-  impact = Math.hypot(drift[0], drift[1], drift[2]);
-  rested = lander.touch(id, flight.time, at, flight.state, STAND);
-  lander.hold(rested, flight.time, at, speed, flight.state);
-  throttle = 0;
+  rails.place(live.flight.time, at, speed);
+  lander.slip(id, at, speed, live.flight.state, drift);
+  live.impact = Math.hypot(drift[0], drift[1], drift[2]);
+  live.rested = lander.touch(id, live.flight.time, at, live.flight.state, STAND);
+  lander.hold(live.rested, live.flight.time, at, speed, live.flight.state);
+  live.throttle = 0;
   warpTo = null;
   level = 0;
-  if (impact <= SOFT_LANDING && landable(bodies[id])) {
-    flight.wrecked = null;
+  if (live.impact <= SOFT_LANDING && landable(bodies[id])) {
+    live.flight.wrecked = null;
     forecast = null;
     brewing = null;
     study();
-    say(`Landed on ${bodies[id].name} at ${speedOf(impact)}`);
+    say(`Landed on ${bodies[id].name} at ${speedOf(live.impact)}`);
   }
 };
 const setDown = (id: number) => {
@@ -638,7 +654,7 @@ const setDown = (id: number) => {
     say(`${body.name} has no ground to stand on`);
     return;
   }
-  const { time } = flight;
+  const { time } = live.flight;
   rails.place(time, at, speed);
   const base = 3 * id;
   let sun = 0;
@@ -667,7 +683,7 @@ const setDown = (id: number) => {
     .multiplyScalar(Math.cos(SET_DOWN_TURN))
     .addScaledVector(aside.normalize(), Math.sin(SET_DOWN_TURN));
   const far = 1.2 * rails.radii[id];
-  flight = createFlight(time, [
+  live.flight = createFlight(time, [
     at[base] + far * lit.x,
     at[base + 1] + far * lit.y,
     at[base + 2] + far * lit.z,
@@ -676,10 +692,10 @@ const setDown = (id: number) => {
     speed[base + 2],
     engine.dry + engine.tank,
   ]);
-  rested = lander.touch(id, time, at, flight.state, STAND);
-  lander.hold(rested, time, at, speed, flight.state);
-  rover = null;
-  throttle = 0;
+  live.rested = lander.touch(id, time, at, live.flight.state, STAND);
+  lander.hold(live.rested, time, at, speed, live.flight.state);
+  live.rover = null;
+  live.throttle = 0;
   warpTo = null;
   level = 0;
   forecast = null;
@@ -691,61 +707,68 @@ const setDown = (id: number) => {
   say(`The ship stands on ${body.name}`);
 };
 const stay = (until: number): boolean => {
-  if (rested === null) {
+  if (live.rested === null) {
     return false;
   }
-  const site = rested;
-  const { state } = flight;
+  const site = live.rested;
+  const { state } = live.flight;
   const burn = burnNow();
   const far = Math.hypot(site.x, site.y, site.z);
-  lander.up(site, flight.time, upNow);
+  lander.up(site, live.flight.time, upNow);
   const lift =
     burn === null
       ? 0
       : (burn.force / state[6]) * (aim[0] * upNow[0] + aim[1] * upNow[1] + aim[2] * upNow[2]);
   if (lift > rails.pulls[site.body] / far ** 2) {
     const clear = 1 + LIFT_CLEAR / far;
-    rails.place(flight.time, at, speed);
+    rails.place(live.flight.time, at, speed);
     lander.hold(
       { body: site.body, x: site.x * clear, y: site.y * clear, z: site.z * clear },
-      flight.time,
+      live.flight.time,
       at,
       speed,
       state,
     );
-    rested = null;
+    live.rested = null;
     stalePlan = true;
     say("Lift-off");
     return false;
   }
   if (burn !== null && !burn.endless) {
-    state[6] = Math.max(burn.dry, state[6] - (burn.force / burn.exhaust) * (until - flight.time));
+    state[6] = Math.max(
+      burn.dry,
+      state[6] - (burn.force / burn.exhaust) * (until - live.flight.time),
+    );
   }
-  flight.time = until;
+  live.flight.time = until;
   rails.place(until, at, speed);
   lander.hold(site, until, at, speed, state);
   return true;
 };
 const advance = (until: number) => {
   const started = performance.now();
-  while (flight.time < until && flight.wrecked === null && performance.now() - started < BUDGET) {
+  while (
+    live.flight.time < until &&
+    live.flight.wrecked === null &&
+    performance.now() - started < BUDGET
+  ) {
     if (stay(until)) {
       break;
     }
     let stop = until;
     const push = plan.length > 0 ? plan[0] : null;
     const size = push === null ? 0 : sizeOf(push);
-    const pushing = push !== null && size > 0 && steering === "plan" && burning();
+    const pushing = push !== null && size > 0 && live.steering === "plan" && burning();
     if (push !== null && !pushing) {
       const half = burnSpan(push.left * size, engine.thrust) / 2;
-      if (flight.time > push.time + half + PUSH_GRACE) {
+      if (live.flight.time > push.time + half + PUSH_GRACE) {
         drop(push);
         continue;
       }
-      if (autopilot && size > 0 && sighted() && (engine.endless || fuelLeft() > 0)) {
-        if (flight.time >= push.time - half) {
-          steering = "plan";
-          throttle = 1;
+      if (live.autopilot && size > 0 && sighted() && (engine.endless || fuelLeft() > 0)) {
+        if (live.flight.time >= push.time - half) {
+          live.steering = "plan";
+          live.throttle = 1;
           follow();
           level = Math.min(level, AUTO_LEVEL);
           continue;
@@ -754,52 +777,63 @@ const advance = (until: number) => {
       }
     }
     if (push !== null && pushing) {
-      stop = Math.min(stop, flight.time + burnSpan(push.left * size, throttle * engine.thrust));
+      stop = Math.min(
+        stop,
+        live.flight.time + burnSpan(push.left * size, live.throttle * engine.thrust),
+      );
     }
     const burn = burnNow();
-    const mass = flight.state[6];
-    const from = flight.time;
-    fly(flight, stop, burn, BATCH);
-    if (flight.wrecked !== null) {
-      ground(flight.wrecked);
+    const mass = live.flight.state[6];
+    const from = live.flight.time;
+    fly(live.flight, stop, burn, BATCH);
+    if (live.flight.wrecked !== null) {
+      ground(live.flight.wrecked);
       break;
     }
     if (burn !== null) {
       stalePlan = true;
     }
     if (burn !== null && !burning()) {
-      throttle = 0;
+      live.throttle = 0;
       say("The tanks are empty");
     }
     if (push !== null && pushing && burn !== null) {
       const gained = engine.endless
-        ? (burn.force / mass) * (flight.time - from)
-        : engine.exhaust * Math.log(mass / flight.state[6]);
+        ? (burn.force / mass) * (live.flight.time - from)
+        : engine.exhaust * Math.log(mass / live.flight.state[6]);
       push.left -= gained / size;
       if (push.left <= PUSH_DONE || !burning()) {
         if (push.left <= PUSH_DONE) {
           say("The push is given");
         }
-        throttle = 0;
-        steering = "hold";
+        live.throttle = 0;
+        live.steering = "hold";
         drop(push);
       }
     }
   }
 };
 const brew = () => {
-  if (rested !== null) {
+  if (live.rested !== null) {
     return;
   }
   if (brewing === null) {
     const worn =
       forecast === null ||
-      flight.time - forecast.times[0] >
+      live.flight.time - forecast.times[0] >
         FORECAST_WORN * (forecast.times[forecast.count - 1] - forecast.times[0]);
     if (!stalePlan && !worn) {
       return;
     }
-    brewing = createForecast(rails, foresee, flight, kicksNow(), lookahead, FORECAST_ROOM, spare);
+    brewing = createForecast(
+      rails,
+      foresee,
+      live.flight,
+      kicksNow(),
+      lookahead,
+      FORECAST_ROOM,
+      spare,
+    );
     brewingFor = plan.map((push) => push.id);
     spare = null;
     stalePlan = false;
@@ -821,10 +855,10 @@ const brew = () => {
 
 const pressed = (code: string) => (keys.has(code) ? 1 : 0);
 const steer = (elapsed: number) => {
-  wheel.throttle = driving ? pressed("KeyW") - pressed("KeyS") : 0;
-  wheel.turn = driving ? pressed("KeyD") - pressed("KeyA") : 0;
-  wheel.brake = driving && keys.has("KeyB");
-  if (driving) {
+  wheel.throttle = live.driving ? pressed("KeyW") - pressed("KeyS") : 0;
+  wheel.turn = live.driving ? pressed("KeyD") - pressed("KeyA") : 0;
+  wheel.brake = live.driving && keys.has("KeyB");
+  if (live.driving) {
     return;
   }
   const pitch = pressed("KeyW") - pressed("KeyS");
@@ -835,7 +869,7 @@ const steer = (elapsed: number) => {
   }
   const lift = pressed("KeyR") - pressed("KeyF");
   if (lift !== 0) {
-    throttle = Math.max(0, Math.min(1, throttle + lift * THROTTLE_RATE * elapsed));
+    live.throttle = Math.max(0, Math.min(1, live.throttle + lift * THROTTLE_RATE * elapsed));
     dirty = true;
   }
 };
@@ -843,8 +877,8 @@ const chase = () => {
   if (warpTo === null) {
     return;
   }
-  const left = warpTo - flight.time;
-  if (left <= 0 || flight.wrecked !== null) {
+  const left = warpTo - live.flight.time;
+  if (left <= 0 || live.flight.wrecked !== null) {
     warpTo = null;
     level = 0;
     return;
@@ -924,29 +958,29 @@ space.onFrame((elapsed) => {
       sinceReadout = Number.POSITIVE_INFINITY;
     }
   }
-  const before = flight.time;
-  if (!paused && flight.wrecked === null) {
-    advance(flight.time + WARPS[level] * tick);
+  const before = live.flight.time;
+  if (!paused && live.flight.wrecked === null) {
+    advance(live.flight.time + WARPS[level] * tick);
     weather += tick * Math.min(WARPS[level] / WEATHER_SPAN, WEATHER_MOST);
     dirty = true;
   }
   if (tick > 0) {
-    pace += 0.1 * ((flight.time - before) / tick - pace);
+    pace += 0.1 * ((live.flight.time - before) / tick - pace);
   }
-  if (rover !== null && !paused && flight.time > before) {
+  if (live.rover !== null && !paused && live.flight.time > before) {
     drive(
       lander.crust,
-      rails.radii[rover.body],
-      rails.pulls[rover.body],
-      rover,
-      driving ? wheel : parked,
-      Math.min(flight.time - before, ROVER_PACE * tick),
+      rails.radii[live.rover.body],
+      rails.pulls[live.rover.body],
+      live.rover,
+      live.driving ? wheel : parked,
+      Math.min(live.flight.time - before, ROVER_PACE * tick),
     );
   }
   brew();
   if (dirty) {
     settle();
-    space.clock(flight.time, 0, weather);
+    space.clock(live.flight.time, 0, weather);
     dirty = false;
   }
   const [overX, overY, overZ] = relative(about);
@@ -967,16 +1001,16 @@ space.onFrame((elapsed) => {
 });
 
 space.onArrange(() => {
-  const { state } = flight;
+  const { state } = live.flight;
   probe.frame.position.set(state[0] / unit, state[1] / unit, state[2] / unit);
-  if (rover !== null) {
-    const base = 3 * rover.body;
-    const far = rails.radii[rover.body] + rover.height;
-    lander.crust.turns[rover.body].spun(
-      flight.time,
-      rover.at.x * far,
-      lander.crust.squash[rover.body] * rover.at.y * far,
-      rover.at.z * far,
+  if (live.rover !== null) {
+    const base = 3 * live.rover.body;
+    const far = rails.radii[live.rover.body] + live.rover.height;
+    lander.crust.turns[live.rover.body].spun(
+      live.flight.time,
+      live.rover.at.x * far,
+      lander.crust.squash[live.rover.body] * live.rover.at.y * far,
+      live.rover.at.z * far,
       roverAt,
     );
     rig.frame.position.set(
@@ -1093,7 +1127,7 @@ space.onClaim((x, y) => {
   shut();
   const bounds = stage.getBoundingClientRect();
   const reach = coarse.matches ? TOUCH_REACH : PICK_REACH;
-  const found = course.near(sight, x - bounds.left, y - bounds.top, reach, flight.time);
+  const found = course.near(sight, x - bounds.left, y - bounds.top, reach, live.flight.time);
   if (found === null) {
     return open;
   }
@@ -1165,8 +1199,8 @@ const pin = (
   label.style.transform = `translate(-50%, ${lift}) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
 };
 const balances = (id: number) => {
-  const hub = hubOf(system, id, flight.time, true);
-  const centre = centreOf(system, id, flight.time, true);
+  const hub = hubOf(system, id, live.flight.time, true);
+  const centre = centreOf(system, id, live.flight.time, true);
   const share = swayOf(system, id);
   const found = shares.get(id) ?? lagrangeOf(share);
   shares.set(id, found);
@@ -1193,10 +1227,10 @@ const balances = (id: number) => {
 space.onPresent(() => {
   terrain.update();
   const { world, camera } = space;
-  const { state } = flight;
-  course.place(flight.time, at, state);
+  const { state } = live.flight;
+  course.place(live.flight.time, at, state);
   if (haul?.moved) {
-    rail.place(flight.time, at, state);
+    rail.place(live.flight.time, at, state);
   }
   shipAt.copy(probe.frame.position).applyMatrix4(world.matrixWorld);
   const gap = shipAt.distanceTo(camera.position);
@@ -1235,20 +1269,26 @@ space.onPresent(() => {
   const wide = (reach * pixels) / Math.max(gap, 1e-12);
   craft.frame.position.copy(shipAt);
   craft.frame.visible = !hidden && wide >= SEEN_LEAST;
-  craft.pose(toward, above, burning() ? throttle : 0, sunward, lit);
+  craft.pose(toward, above, burning() ? live.throttle : 0, sunward, lit);
   let nearest = Math.max(gap - 3 * reach, 0.05 * gap);
   let farthest = gap + 3 * reach;
   buggy.frame.visible = false;
-  if (rover !== null) {
-    const turn = lander.crust.turns[rover.body];
+  if (live.rover !== null) {
+    const turn = lander.crust.turns[live.rover.body];
     roverSpot.copy(rig.frame.position).applyMatrix4(world.matrixWorld);
     const apart = roverSpot.distanceTo(camera.position);
     const size = BUGGY_REACH / unit;
     buggy.frame.visible = (size * pixels) / Math.max(apart, 1e-12) >= SEEN_LEAST;
     if (buggy.frame.visible) {
-      turn.spun(flight.time, rover.ahead.x, rover.ahead.y, rover.ahead.z, roverWay);
+      turn.spun(
+        live.flight.time,
+        live.rover.ahead.x,
+        live.rover.ahead.y,
+        live.rover.ahead.z,
+        roverWay,
+      );
       roverAhead.set(roverWay[0], roverWay[1], roverWay[2]).applyQuaternion(world.quaternion);
-      turn.spun(flight.time, rover.up.x, rover.up.y, rover.up.z, roverWay);
+      turn.spun(live.flight.time, live.rover.up.x, live.rover.up.y, live.rover.up.z, roverWay);
       roverUp.set(roverWay[0], roverWay[1], roverWay[2]).applyQuaternion(world.quaternion);
       buggy.frame.position.copy(roverSpot);
       buggy.pose(roverAhead, roverUp);
@@ -1273,7 +1313,7 @@ space.onPresent(() => {
   pinned = 0;
   if (forecast !== null) {
     for (const each of pins) {
-      const late = forecast.times[Math.min(each.slot + 1, forecast.count - 1)] >= flight.time;
+      const late = forecast.times[Math.min(each.slot + 1, forecast.count - 1)] >= live.flight.time;
       if (late && course.spot(each.slot, each.share, pinAt)) {
         const bright = each.tone === "push" && each.text === litPin;
         pin(each.text, each.tone, pinAt, each.act, each.grab, bright);
@@ -1289,7 +1329,7 @@ space.onPresent(() => {
 
   const fixed = menuAt === null ? null : course.find(menuAt);
   const near =
-    fixed ?? (hover.on ? course.near(sight, hover.x, hover.y, PICK_REACH, flight.time) : null);
+    fixed ?? (hover.on ? course.near(sight, hover.x, hover.y, PICK_REACH, live.flight.time) : null);
   let ghostly = false;
   if (near !== null && course.spot(near.slot, near.share, pinAt)) {
     pinAt.applyMatrix4(world.matrixWorld);
@@ -1297,14 +1337,14 @@ space.onPresent(() => {
       projected.copy(pinAt).project(camera);
       const x = (projected.x * 0.5 + 0.5) * stage.clientWidth;
       const y = (0.5 - projected.y * 0.5) * stage.clientHeight;
-      write(ghost, fixed === null ? `in ${spanOf(near.time - flight.time)}` : "");
+      write(ghost, fixed === null ? `in ${spanOf(near.time - live.flight.time)}` : "");
       ghost.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       ghostly = true;
     }
   }
   ghost.style.display = ghostly ? "" : "none";
   stage.classList.toggle("aiming", ghostly && fixed === null);
-  if (menuAt !== null && menuAt <= flight.time) {
+  if (menuAt !== null && menuAt <= live.flight.time) {
     shut();
   }
 });
@@ -1482,9 +1522,9 @@ const throttleTrack = el(
 );
 const slide = (event: PointerEvent) => {
   const bounds = throttleTrack.getBoundingClientRect();
-  throttle = Math.max(0, Math.min(1, (bounds.bottom - event.clientY) / bounds.height));
-  if (throttle < 0.03) {
-    throttle = 0;
+  live.throttle = Math.max(0, Math.min(1, (bounds.bottom - event.clientY) / bounds.height));
+  if (live.throttle < 0.03) {
+    live.throttle = 0;
   }
   dirty = true;
 };
@@ -1661,7 +1701,7 @@ function listPlan(): void {
     };
     const move = (by: number) => {
       const place = plan.indexOf(push);
-      push.time = Math.max(flight.time + 1, push.time + by);
+      push.time = Math.max(live.flight.time + 1, push.time + by);
       told();
       if (plan.indexOf(push) !== place) {
         listPlan();
@@ -1674,7 +1714,7 @@ function listPlan(): void {
       }
     };
     const moment = createTumbler(TIME_PLACES, 1, 1, false, move);
-    shows.push(() => moment.show(push.time - flight.time));
+    shows.push(() => moment.show(push.time - live.flight.time));
     const sum = el("span", {}, "");
     frame.append(
       el(
@@ -1713,7 +1753,7 @@ const lay = (id: number) => {
     choose(id);
   }
   const before = kicksNow().slice(0, index);
-  const ghost = createForecast(rails, forelay, flight, before, lookahead, FORECAST_ROOM);
+  const ghost = createForecast(rails, forelay, live.flight, before, lookahead, FORECAST_ROOM);
   const started = performance.now();
   while (!ghost.done && performance.now() - started < LAY_BUDGET) {
     ghost.extend(16);
@@ -1726,7 +1766,7 @@ const tow = (id: number, x: number, y: number) => {
     return;
   }
   const bounds = stage.getBoundingClientRect();
-  const from = Math.max(flight.time, index > 0 ? plan[index - 1].time : 0) + 1;
+  const from = Math.max(live.flight.time, index > 0 ? plan[index - 1].time : 0) + 1;
   const until = index + 1 < plan.length ? plan[index + 1].time - 1 : Number.POSITIVE_INFINITY;
   const found = rail.near(sight, x - bounds.left, y - bounds.top, Number.POSITIVE_INFINITY, from);
   if (found !== null) {
@@ -1762,7 +1802,7 @@ const letGo = (event: PointerEvent) => {
 window.addEventListener("pointerup", letGo);
 window.addEventListener("pointercancel", letGo);
 function add(time: number): void {
-  if (!Number.isFinite(time) || time <= flight.time) {
+  if (!Number.isFinite(time) || time <= live.flight.time) {
     return;
   }
   pushes += 1;
@@ -1771,9 +1811,9 @@ function add(time: number): void {
   choose(pushes);
 }
 const autoField = el("input", { type: "checkbox" });
-autoField.checked = autopilot;
+autoField.checked = live.autopilot;
 autoField.addEventListener("change", () => {
-  autopilot = autoField.checked;
+  live.autopilot = autoField.checked;
 });
 const aheadField = choice(
   "How far ahead the path is worked out, from now or from the last planned push",
@@ -1872,7 +1912,7 @@ const dials = [
     6,
     () => engine.dry,
     (value) => {
-      flight.state[6] += value - engine.dry;
+      live.flight.state[6] += value - engine.dry;
       engine.dry = value;
     },
     massOf,
@@ -1885,7 +1925,7 @@ const dials = [
     () => engine.tank,
     (value) => {
       engine.tank = value;
-      flight.state[6] = engine.dry + Math.min(fuelLeft(), value);
+      live.flight.state[6] = engine.dry + Math.min(fuelLeft(), value);
     },
     massOf,
   ),
@@ -1977,12 +2017,14 @@ const plans = card(
     "div",
     { class: "strip" },
     button("At lowest", "Plan a push at the lowest point of the orbit", () =>
-      add(flight.time + turnNow().toLow),
+      add(live.flight.time + turnNow().toLow),
     ),
     button("At highest", "Plan a push at the highest point of the orbit", () =>
-      add(flight.time + turnNow().toHigh),
+      add(live.flight.time + turnNow().toHigh),
     ),
-    button("In 10 min", "Plan a push ten minutes from now", () => add(flight.time + PUSH_AHEAD)),
+    button("In 10 min", "Plan a push ten minutes from now", () =>
+      add(live.flight.time + PUSH_AHEAD),
+    ),
   ),
   planList,
   el(
@@ -2035,7 +2077,7 @@ const ships = card(
     { class: "strip" },
     el("label", { class: "check" }, endlessField, "tanks never empty"),
     button("Refill", "Fill the tanks", () => {
-      flight.state[6] = engine.dry + engine.tank;
+      live.flight.state[6] = engine.dry + engine.tank;
       dirty = true;
       stalePlan = true;
     }),
@@ -2077,14 +2119,14 @@ const openingButton = button("Run time to it", "Speed time up until that window 
 });
 openingButton.hidden = true;
 const ask = () => {
-  if (flight.wrecked !== null || burning()) {
+  if (live.flight.wrecked !== null || burning()) {
     write(questNote, "A way is worked out for a ship that coasts.");
     return;
   }
   const to = Number(questField.value);
   const typed = Number.parseFloat(passField.value);
   const kicks = kicksNow();
-  const since = kicks.reduce((latest, kick) => Math.max(latest, kick.time), flight.time);
+  const since = kicks.reduce((latest, kick) => Math.max(latest, kick.time), live.flight.time);
   pick(Math.min(level, AUTO_LEVEL));
   opening = null;
   openingButton.hidden = true;
@@ -2094,7 +2136,7 @@ const ask = () => {
     run: seek({
       rails,
       fly: seeker,
-      flight: createFlight(flight.time, flight.state),
+      flight: createFlight(live.flight.time, live.flight.state),
       plan: kicks,
       kick: {
         time: since + QUEST_LEAD,
@@ -2135,13 +2177,13 @@ const answer = (to: number, { way, opening: later, trouble }: Outcome) => {
     replan();
     choose(pushes);
     lines.push(
-      `A push of ${speedOf(cost)} in ${spanOf(kick.time - flight.time)} is set into the plan. It passes ${lengthOf(approach.gap - rails.radii[to])} over ${name} ${spanOf(approach.time - kick.time)} later, at ${speedOf(approach.speed)}.`,
+      `A push of ${speedOf(cost)} in ${spanOf(kick.time - live.flight.time)} is set into the plan. It passes ${lengthOf(approach.gap - rails.radii[to])} over ${name} ${spanOf(approach.time - kick.time)} later, at ${speedOf(approach.speed)}.`,
     );
   }
   if (later !== null) {
     opening = later.time;
     lines.push(
-      `A ${way?.settled ? "cheaper " : ""}window opens in ${spanOf(later.time - flight.time)}: about ${speedOf(later.cost)}.`,
+      `A ${way?.settled ? "cheaper " : ""}window opens in ${spanOf(later.time - live.flight.time)}: about ${speedOf(later.cost)}.`,
     );
   }
   openingButton.hidden = later === null;
@@ -2239,7 +2281,7 @@ function tint(): void {
 
 const notice = el("div", { class: "notice" }, "");
 const again = button("Back into orbit", "Set a new ship into a low orbit of that body", () => {
-  launch(flight.wrecked ?? first, lowOver(flight.wrecked ?? first));
+  launch(live.flight.wrecked ?? first, lowOver(live.flight.wrecked ?? first));
   space.focus(probe.id);
 });
 const wreck = el("div", { class: "card wreck" }, notice, again);
@@ -2294,7 +2336,7 @@ space.onResize((width, height) => {
 });
 space.onFocus((id) => {
   focused = id;
-  driving = id === rig.id;
+  live.driving = id === rig.id;
   sinceReadout = Number.POSITIVE_INFINITY;
 });
 
@@ -2308,38 +2350,39 @@ const showWarp = () => {
   }
 };
 function gauge(): void {
-  const share = burning() || throttle === 0 ? throttle : 0;
-  throttleFill.style.height = `${(100 * throttle).toFixed(1)}%`;
+  const share = burning() || live.throttle === 0 ? live.throttle : 0;
+  throttleFill.style.height = `${(100 * live.throttle).toFixed(1)}%`;
   throttleTrack.classList.toggle("live", share > 0);
-  write(throttleNote, `${Math.round(100 * throttle)}%`);
+  write(throttleNote, `${Math.round(100 * live.throttle)}%`);
   for (const { name, control } of modes) {
-    control.classList.toggle("active", name === steering);
+    control.classList.toggle("active", name === live.steering);
   }
 }
 
 const showMotion = () => {
   const body = bodies[about];
   const [rx, ry, rz] = relative(about);
-  const mass = flight.state[6];
+  const mass = live.flight.state[6];
   const [, , , gx, gy, gz] = passing(about);
   const over = landable(body)
-    ? lander.clearance(about, flight.time, at, flight.state) - STAND
+    ? lander.clearance(about, live.flight.time, at, live.flight.state) - STAND
     : Math.hypot(rx, ry, rz) - rails.radii[about];
   const swift = Math.hypot(gx, gy, gz);
   write(heightNote, lengthOf(Math.max(0, over)));
   write(speedNote, speedOf(swift));
   write(heightName, landable(body) ? "Over ground" : "Height");
   write(speedName, skimming(about) ? "Ground speed" : "Speed");
-  const fate = flight.wrecked !== null ? "wrecked" : rested !== null ? "landed" : "flying";
+  const fate =
+    live.flight.wrecked !== null ? "wrecked" : live.rested !== null ? "landed" : "flying";
   document.body.dataset.flight = `${fate} ${over.toFixed(1)} ${swift.toFixed(2)}`;
-  if (driving && rover !== null) {
+  if (live.driving && live.rover !== null) {
     write(heightName, "Slope");
-    write(heightNote, `${((Math.atan(rover.slope) * 180) / Math.PI).toFixed(1)}°`);
+    write(heightNote, `${((Math.atan(live.rover.slope) * 180) / Math.PI).toFixed(1)}°`);
     write(speedName, "Rover speed");
-    write(speedNote, speedOf(Math.abs(rover.speed)));
+    write(speedNote, speedOf(Math.abs(live.rover.speed)));
   }
-  if (rover !== null) {
-    document.body.dataset.rover = `${rover.speed.toFixed(2)} ${rover.slope.toFixed(3)} ${rover.height.toFixed(1)}`;
+  if (live.rover !== null) {
+    document.body.dataset.rover = `${live.rover.speed.toFixed(2)} ${live.rover.slope.toFixed(3)} ${live.rover.height.toFixed(1)}`;
   }
   const full = engine.endless ? 1 : Math.min(1, fuelLeft() / engine.tank);
   tankFill.style.width = `${(100 * full).toFixed(1)}%`;
@@ -2349,7 +2392,7 @@ const showMotion = () => {
     budgetNote,
     engine.endless ? "without end" : speedOf(engine.exhaust * Math.log(mass / engine.dry)),
   );
-  write(modeNote, MODES.find((mode) => mode.name === steering)?.label ?? "");
+  write(modeNote, MODES.find((mode) => mode.name === live.steering)?.label ?? "");
 };
 const showOrbit = () => {
   const radius = rails.radii[about];
@@ -2377,11 +2420,11 @@ const showOrbit = () => {
       : `Ahead, around ${bodies[ahead.body].name}: ${
           ahead.low === null
             ? "no lowest point"
-            : `lowest ${lengthOf(ahead.low)} in ${spanOf(ahead.lowAt - flight.time)}`
+            : `lowest ${lengthOf(ahead.low)} in ${spanOf(ahead.lowAt - live.flight.time)}`
         } · ${
           ahead.high === null
             ? "no highest point"
-            : `highest ${lengthOf(ahead.high)} in ${spanOf(ahead.highAt - flight.time)}`
+            : `highest ${lengthOf(ahead.high)} in ${spanOf(ahead.highAt - live.flight.time)}`
         }${struck === null ? "" : ` · strikes ${bodies[struck].name}`}`,
   );
   aheadLine.classList.toggle("alert", struck !== null);
@@ -2391,14 +2434,14 @@ const showOrbit = () => {
       ? ""
       : passNear === null
         ? `The path ahead has no nearest pass by ${bodies[target].name}.`
-        : `Nearest to ${bodies[target].name}: ${lengthOf(passNear.gap)} in ${spanOf(passNear.time - flight.time)}`,
+        : `Nearest to ${bodies[target].name}: ${lengthOf(passNear.gap)} in ${spanOf(passNear.time - live.flight.time)}`,
   );
   if (referenceField.value === "auto") {
     referenceField.options[0].textContent = `${bodies[about].name} (nearest hold)`;
   }
 };
 const showShip = () => {
-  const mass = flight.state[6];
+  const mass = live.flight.state[6];
   write(massCell, massOf(mass));
   const gives = engine.thrust / mass;
   write(pushCell, `${figure(gives, 3)} m/s² · ${figure(gives / STANDARD_GRAVITY, 3)} g`);
@@ -2412,9 +2455,9 @@ const showBodies = () => {
       far,
       lengthOf(
         Math.hypot(
-          at[3 * id] - flight.state[0],
-          at[3 * id + 1] - flight.state[1],
-          at[3 * id + 2] - flight.state[2],
+          at[3 * id] - live.flight.state[0],
+          at[3 * id + 1] - live.flight.state[1],
+          at[3 * id + 2] - live.flight.state[2],
         ),
       ),
     );
@@ -2437,7 +2480,7 @@ const showBodies = () => {
   }
 };
 const showPlan = () => {
-  const mass = flight.state[6];
+  const mass = live.flight.state[6];
   write(
     planHint,
     plan.length === 0
@@ -2447,7 +2490,7 @@ const showPlan = () => {
   for (const { push, name, when, size, sum, shows } of planRows) {
     const whole = sizeOf(push);
     write(name, `Push ${plan.indexOf(push) + 1}`);
-    write(when, `in ${spanOf(push.time - flight.time)}`);
+    write(when, `in ${spanOf(push.time - live.flight.time)}`);
     write(size, speedOf(push.left * whole));
     for (const show of shows) {
       show();
@@ -2470,14 +2513,14 @@ const showPlan = () => {
   if (next !== null) {
     const whole = sizeOf(next);
     const span = burnSpan(next.left * whole, engine.thrust);
-    const due = next.time - span / 2 - flight.time;
-    const underway = steering === "plan" && burning();
+    const due = next.time - span / 2 - live.flight.time;
+    const underway = live.steering === "plan" && burning();
     write(
       burnNote,
       underway
         ? `Burning · ${speedOf(next.left * whole)} to go`
         : whole === 0
-          ? `Push 1 in ${spanOf(next.time - flight.time)} · set its size`
+          ? `Push 1 in ${spanOf(next.time - live.flight.time)} · set its size`
           : due > 0
             ? `Push 1 · ${speedOf(next.left * whole)} · burn in ${spanOf(due)} for ${spanOf(span)}`
             : `Push 1 · ${speedOf(next.left * whole)} · burn now for ${spanOf(span)}`,
@@ -2486,24 +2529,24 @@ const showPlan = () => {
     burnRun.hidden = underway || due <= PUSH_LEAD;
   }
   if (menuAt !== null) {
-    write(menuWhen, `in ${spanOf(menuAt - flight.time)}`);
+    write(menuWhen, `in ${spanOf(menuAt - live.flight.time)}`);
   }
 };
 const showTime = () => {
-  write(clock, hourOf(flight.time));
-  write(date, dayOf(flight.time));
+  write(clock, hourOf(live.flight.time));
+  write(date, dayOf(live.flight.time));
   document.body.dataset.ground = `${terrain.shown()} ${terrain.waiting()}`;
   const wanted = WARPS[level];
-  const slow = !paused && flight.wrecked === null && pace <= 0.8 * wanted;
+  const slow = !paused && live.flight.wrecked === null && pace <= 0.8 * wanted;
   write(rate, slow ? `${rateOf(pace)} of ${rateOf(wanted)}` : rateOf(wanted));
   rate.classList.toggle("slow", slow);
   write(
     chaseNote,
-    warpTo === null ? "" : `Running to a point ${spanOf(warpTo - flight.time)} ahead`,
+    warpTo === null ? "" : `Running to a point ${spanOf(warpTo - live.flight.time)} ahead`,
   );
 };
 const showFate = () => {
-  const lost = flight.wrecked;
+  const lost = live.flight.wrecked;
   wreck.hidden = lost === null && toast === null;
   wreck.classList.toggle("alert", lost !== null);
   again.hidden = lost === null;
@@ -2511,7 +2554,7 @@ const showFate = () => {
     notice,
     lost === null
       ? (toast?.text ?? "")
-      : `The ship struck ${bodies[lost].name} at ${speedOf(impact)}`,
+      : `The ship struck ${bodies[lost].name} at ${speedOf(live.impact)}`,
   );
 };
 function refresh(): void {
@@ -2567,9 +2610,9 @@ window.addEventListener("keydown", (event) => {
   } else if (code === "Slash") {
     pick(0);
   } else if (code === "KeyZ") {
-    throttle = 1;
+    live.throttle = 1;
   } else if (code === "KeyX") {
-    throttle = 0;
+    live.throttle = 0;
   } else if (digit >= 0) {
     point(MODES[digit].name);
   } else if (code === "KeyM") {
