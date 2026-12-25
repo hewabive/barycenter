@@ -1,16 +1,20 @@
 # Caps of water beside a frozen sea
 
 How the ice of a sea frozen through leaves for the cold ground, how caps give it back by melting at their base, and the share of the water the sea keeps where the two meet. When a sea freezes and thaws is in [sea](sea.md), how thick caps lie in [caps](caps.md).
-Code: `packages/nature/src/watercaps.ts` (`leavingOf`, `returningOf`, `meltingOf`, `shareAfter`), `bands.ts` (`movingOf`), `shaped.ts` (`leavingFrom`, `sharedAfter`).
+Code: `packages/nature/src/watercaps.ts` (`leavingOf`, `risingOf`, `flyingOf`, `returningOf`, `meltingOf`, `shareAfter`), `bands.ts` (`movingOf`, `capsOf`), `shaped.ts` (`leavingFrom`, `sharedAfter`).
 Tests: `packages/nature/test/watercaps.test.ts`, the cold worlds of 0.352 oceans under 0.436 and 0.423 of the light of the Earth in `coldworlds.test.ts`, the shares in `bands.test.ts`.
 
 ## Leaving
 
-- Bare ice gives off vapor by the wind over it: the density of vapor at saturation times the drag 2.5·10^-3 (`AIR_DRAG`) and the speed of the wind, the law by which Turbet and others (2017b, their equation 9) evaporate water on Mars; the pressure of the air does not enter. The wind is 5 m/s (`COLD_WIND`; chosen for play). So ice at 180, 200 and 220 K loses 0.03, 0.7 and 10 mm in a year (computed here).
-- Under no air at all the ice leaves as into a vacuum, about ten thousand times as fast.
+- Bare ice gives off vapor by the wind and by its own lightness, both read at its vapor or at the pressure of the dry air, whichever is less (chosen for play: our own joint of the two laws). The wind takes the density of that vapor times the drag 2.5·10^-3 (`AIR_DRAG`) and the wind of 5 m/s (`COLD_WIND`; chosen for play), as Turbet and others (2017b, their equation 9) evaporate water on Mars.
+- Vapor lighter than the air rises by free convection: 0.17 (`CONVECTING`) times the diffusivity of vapor, its density and the cube root of the pull times the share by which wet air is lighter, over the kinematic viscosity squared (Ingersoll 1970, his equations 1 to 3; Hecht 2002, his equation 15).
+- The diffusivity times the pressure is 1.4 Pa·m²/s in carbon dioxide and 2.2 in the air of the Earth (`DIFFUSING`), the viscosity 1.37·10^-5 and 1.72·10^-5 kg/m/s (`VISCOUS`), at 273.15 K (`NAMED_HEAT`; Hecht 2002, his table II). They go as the heat to the power 1.5 and 0.5, as for hard spheres (unchecked), and between the two airs by the share of carbon dioxide (chosen for play). The table 1 of Ingersoll (1970), a frost at −10 to 0 °C under 6 to 25 mb, comes out within 2.2 percent (`watercaps.test.ts`).
+- So ice at 180, 200 and 220 K under the 610 Pa of Mars loses 0.03, 0.9 and 17 mm a year, 94, 83 and 65 percent of it by the wind (computed here).
+- Vapor that presses more than the dry air streams off at the root of twice its density times its excess (Hecht 2002, by Bernoulli), never faster than into no air ([ice](ice.md)), which it reaches once the dry air is under 0.92 of the vapor (derived here). So the leaving falls without a leap as the air thickens (`watercaps.test.ts`); under the air of Mars it is 6600 to 8700 times slower than into none at 180 to 220 K (computed here).
+- Where a cap keeps ([ice](ice.md)) goes from no air to air by the share of its loss that flies free: ice keeps where its warmest three months stay below freezing and that share takes less than a metre in a billion years, as vapor that strikes the air stays in it. The share is e^(−σN), N the molecules of dry air over a square metre and σ = kT·v̄/(3pD), by the kinetic theory of gases from the diffusivity above, not fitted (derived here; `flyingOf`): on Mars 0.83 under 10^-7 Pa, 0.15 under 10^-6 and none from 10^-4 (computed here).
 - The ice of the sea and the caps are each as warm as their own whiteness makes them ([albedo](albedo.md)): seen through the sky under thick air, bare under thin (chosen for play). The bands of a body with no sea laid show no ice under thin air. By their heat a cap would lose as much as dark rock, ice would never leave that ground, and a Mars of 0.07 oceans would lay a sea and lose it again and again (computed here).
 - So ice leaves a Mars under 5 mbar as fast from bare ground as from a sea frozen through, within a factor of three (computed here at 420 and 587 W/m²).
-- Kreslavsky and Head (2002) quote 0.1 to 1.6 million years for a kilometre of ice at 25° on the Mars of today; ice at 205 to 215 K takes 0.2 to 0.7 here. Turbet and Forget (2019) find the ice of a sea on Mars on cold ground in about 10^5 Mars years.
+- Kreslavsky and Head (2002) quote 0.1 to 1.6 million years for a kilometre of ice at 25° on the Mars of today; ice at 205 to 215 K takes 0.12 to 0.51 here. Turbet and Forget (2019) find the ice of a sea on Mars on cold ground in about 10^5 Mars years.
 
 ## Coming back
 
@@ -25,7 +29,7 @@ Tests: `packages/nature/test/watercaps.test.ts`, the cold worlds of 0.352 oceans
 
 - The share of its water a sea keeps gains by the return and loses by the leaving. The more has left, the thicker the caps and the smaller the floor under ice, so the two meet at one share, and the sea nears it from both sides.
 - Over a step the share follows both rates at the climate of that step, so the step does not set where it ends (`shareAfter`).
-- The heat of the ice and the flow from below set the share. A cold world of Mars's mass with 0.3 oceans, 1.2 billion years old and over 53 mW/m², keeps 0.51 of its ice at 162 K, 0.42 at 168 and 0.11 at 176 (computed here). Details 2 to 8 read each within a tenth of detail 4.
+- The heat of the ice and the flow from below set the share. A cold world of Mars's mass with 0.3 oceans, 1.2 billion years old and over 53 mW/m², keeps 0.53 of its ice at 162 K and 0.26 at 169. Under a little more light all of it leaves at 0.16 to 0.17 billion years under no air, and the sea its caps melt back into near 0.9 does not last under 1 to 6 Pa, so its bare ground lies at 184 K (computed here). At 162 K details 1 and 2 read within a tenth of detail 4, at 169 K they do not.
 - The share and the climate it gives are found together: the caps hold what has left, the rest floods what it fills, and the ground is read with both.
 - Ice moves only once the rock under it has frozen from its magma ocean, and only while the sea is frozen through. A share under the least a sea is told by ([sea](sea.md)) counts as none, and leaves as fast as that least would, so caps that melt by a hair lay no sea.
 - Where less ice would leave water liquid under the rest, the sea keeps the share at which its base still freezes (chosen for play).
@@ -33,7 +37,7 @@ Tests: `packages/nature/test/watercaps.test.ts`, the cold worlds of 0.352 oceans
 
 ## The land beside it
 
-- Snow lies on the land beside a sea frozen through while its ice stays, and on none of it once that ice moves at all (chosen for play). At 200 K the wind takes a metre of ice in 1400 years (computed here: a metre over the 0.7 mm a year above), long before it takes a sea of kilometres.
+- Snow lies on the land beside a sea frozen through while its ice stays, and on none of it once that ice moves at all (chosen for play). At 200 K the air of Mars takes a metre of ice in 1100 years (computed here: a metre over the 0.9 mm a year above), long before it takes a sea of kilometres.
 - So a body jumps as its ice begins to move. A Mars under 6 mbar to 1 bar of carbon dioxide warms by 13 to 36 K at 420 and 587 W/m² (computed here). The jump is meant: snow sends back 0.80 of the light and bare land 0.335 ([albedo](albedo.md)), and none falls again on ground that loses more than it gets.
 
 ## What the sky over ice moves

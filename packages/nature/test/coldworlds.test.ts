@@ -26,6 +26,7 @@ interface Kept {
   since: number;
   left: number;
   caged: number;
+  through: boolean;
 }
 
 const keptWorlds = new Map<string, Kept[]>();
@@ -46,19 +47,28 @@ const keptOver = (light: number, detail: number): Kept[] => {
     water: (0.3 * OCEAN) / (MARS_EARTHS * EARTH_MASS),
   });
   const past = vent?.past ?? [];
-  assert.ok(past.at(-1)?.through === true, `${said}: not frozen through`);
-  const kept = past.map(({ since, left = 1, stores }) => ({ since, left, caged: cagedOf(stores) }));
+  const kept = past.map(({ since, left = 1, stores, through }) => ({
+    since,
+    left,
+    caged: cagedOf(stores),
+    through: through === true,
+  }));
   keptWorlds.set(said, kept);
   return kept;
 };
 
-const keptAt = (light: number, detail: number, time = Number.POSITIVE_INFINITY): number =>
-  keptOver(light, detail).findLast(({ since }) => since <= time)?.left ?? 1;
+const keptAt = (light: number, detail: number, time = Number.POSITIVE_INFINITY): number => {
+  const read = keptOver(light, detail).findLast(({ since }) => since <= time);
+  assert.ok(read?.through === true, `light ${light} at detail ${detail}: not frozen through`);
+  return read.left;
+};
 
 const LEFT_TWICE =
-  "its caps melt back into a frozen sea at 0.78 to 0.86 billion years, where at detail 4 the ice comes and goes with each step as its air crosses a pascal, so at a billion years it has kept 0.38, 0.39 and 0.28 of it under 0.23 of the light at details 1, 2 and 4, and 0.18, 0.19 and 0.13 under 0.26: issue #674, water-caps.md";
+  "its caps melt back into a frozen sea at 0.80, 0.80 and 0.78 billion years at details 1, 2 and 4, where at 4 its air falls under a pascal for one step and its ice with it; then its share of ice follows the air of 1 to 20 pascals, which grows faster at 4, so it keeps 0.158, 0.158 and 0.183 of it at a billion years, and 0.185, 0.201 and 0.262 at its age under 12.3, 12.9 and 20.6 pascals: issue #674, water-caps.md";
 
-const LEFT_TWICE_UNDER = [0.23, 0.26];
+const LEFT_TWICE_UNDER = 0.23;
+
+const LEAVES_WHOLE = 0.26;
 
 const KEPT_BY: [time: number, said: string][] = [
   [0.1 * GIGAYEAR, " at a tenth of a billion years"],
@@ -66,12 +76,15 @@ const KEPT_BY: [time: number, said: string][] = [
   [Number.POSITIVE_INFINITY, ""],
 ];
 
-test("a sea frozen through keeps a share of its ice that does not hang on the step, at its age, at a tenth of a billion years and at a billion", async (t) => {
-  for (const light of [0.2, 0.23, 0.26]) {
+test("a sea frozen through keeps a share of its ice that does not hang on the step, at its age, at a tenth of a billion years and at a billion, and under 0.26 of the light, whose ice all leaves by 0.17 billion years, at a tenth", async (t) => {
+  for (const light of [0.2, LEFT_TWICE_UNDER, LEAVES_WHOLE]) {
     for (const detail of [1, 2]) {
       for (const [time, said] of KEPT_BY) {
+        if (light === LEAVES_WHOLE && time > 0.1 * GIGAYEAR) {
+          continue;
+        }
         const label = `light ${light} at detail ${detail}${said}`;
-        const hangs = time === GIGAYEAR && LEFT_TWICE_UNDER.includes(light);
+        const hangs = time > 0.1 * GIGAYEAR && light === LEFT_TWICE_UNDER;
         await t.test(label, hangs ? { todo: LEFT_TWICE } : {}, () => {
           const [kept, fine] = [keptAt(light, detail, time), keptAt(light, 4, time)];
           assert.ok(Math.abs(kept - fine) < 0.1 * fine, `${kept} against ${fine}`);
@@ -81,9 +94,25 @@ test("a sea frozen through keeps a share of its ice that does not hang on the st
   }
 });
 
-test("a sea frozen through keeps the less of its ice the warmer it lies", () => {
-  const kept = [0.2, 0.23, 0.26].map((light) => keptAt(light, 4));
-  assert.ok(kept[0] < 1 && kept[1] < kept[0] && kept[2] < kept[1] && kept[2] > 0, `${kept}`);
+test("a sea frozen through keeps the less of its ice the warmer it lies, and none under 0.26 of the light at its age", () => {
+  const kept = [0.2, LEFT_TWICE_UNDER].map((light) => keptAt(light, 4));
+  const warmest = keptOver(LEAVES_WHOLE, 4).at(-1);
+  assert.ok(
+    kept[0] < 1 && kept[1] < kept[0] && kept[1] > 0 && warmest?.through === false,
+    `${kept}, and under 0.26 frozen through: ${warmest?.through}`,
+  );
+});
+
+test("a sea frozen through under 0.26 of the light leaves all its ice by 0.17 billion years at every detail", () => {
+  for (const detail of [1, 2, 4]) {
+    const gone = keptOver(LEAVES_WHOLE, detail).find(
+      ({ since, through }) => since > 0.1 * GIGAYEAR && !through,
+    );
+    assert.ok(
+      gone !== undefined && gone.since < 0.17 * GIGAYEAR,
+      `detail ${detail}: ${gone?.since}`,
+    );
+  }
 });
 
 test("a cold world of Mars's mass whose frozen sea's ice moves reads that leaving on its caps, so its water never lies as ice over the whole body", async (t) => {

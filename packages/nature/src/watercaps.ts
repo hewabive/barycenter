@@ -1,4 +1,4 @@
-import { ICE_CONDUCT, ICE_DENSE } from "./physics.ts";
+import { BOLTZMANN, ICE_CONDUCT, ICE_DENSE } from "./physics.ts";
 import * as Real from "./real.ts";
 import { FREEZING, iceVaporOf } from "./vapor.ts";
 
@@ -6,6 +6,10 @@ export const CAP_SPREAD = 0.24;
 export const COLD_WIND = 5;
 export const AIR_DRAG = 2.5e-3;
 export const FUSION = 3.34e5;
+export const CONVECTING = 0.17;
+export const DIFFUSING = [1.4, 2.2];
+export const VISCOUS = [1.37e-5, 1.72e-5];
+export const NAMED_HEAT = 273.15;
 
 const GAS_CONSTANT = 8.314462;
 const STEAM_WEIGHT = 0.018015;
@@ -71,12 +75,66 @@ export function returningOf(thickness: number, heat: number, flow: number): numb
   return (flow * meltingOf(thickness, meltingDepthOf(heat, flow)).spent) / FUSION;
 }
 
-export function leavingOf(heat: number, airless: boolean): number {
-  const at = Math.max(heat, 1);
-  const weight = STEAM_WEIGHT / (GAS_CONSTANT * at);
-  return (
-    iceVaporOf(at) * (airless ? Math.sqrt(weight / (2 * Math.PI)) : AIR_DRAG * COLD_WIND * weight)
-  );
+export interface Over {
+  dry: number;
+  weight: number;
+  carbon: number;
+  pull: number;
+}
+
+function namedOf([carbon, other]: readonly number[], share: number): number {
+  const kept = Math.max(0, Math.min(1, share));
+  return kept * carbon + (1 - kept) * other;
+}
+
+function riserOf(over: Over): (held: number, heat: number) => number {
+  const { dry, weight, carbon, pull } = over;
+  const heavier = weight - STEAM_WEIGHT;
+  const named = GAS_CONSTANT * NAMED_HEAT;
+  const thin = (namedOf(VISCOUS, carbon) * named) / (dry * weight);
+  const rising =
+    ((CONVECTING * namedOf(DIFFUSING, carbon) * STEAM_WEIGHT) / (dry * named)) *
+    Real.cbrt(pull / (thin * thin));
+  return (held, heat) => {
+    const lighter = (heavier * held) / (weight * dry - heavier * held);
+    return lighter > 0 ? (rising * held * Real.cbrt(lighter)) / Math.sqrt(heat / NAMED_HEAT) : 0;
+  };
+}
+
+export function risingOf(held: number, heat: number, over: Over): number {
+  return riserOf(over)(held, heat);
+}
+
+export function leaverOf(over: Over): (heat: number) => number {
+  const { dry } = over;
+  const rising = dry > 0 ? riserOf(over) : null;
+  return (heat) => {
+    const at = Math.max(heat, 1);
+    const perPascal = STEAM_WEIGHT / (GAS_CONSTANT * at);
+    const vapor = iceVaporOf(at);
+    const vacuum = vapor * Math.sqrt(perPascal / (2 * Math.PI));
+    if (rising === null) {
+      return vacuum;
+    }
+    const held = Math.min(vapor, dry);
+    const blown = AIR_DRAG * COLD_WIND * held * perPascal;
+    const burst = Math.sqrt(2 * vapor * perPascal * Math.max(0, vapor - dry));
+    return Math.min(vacuum, Math.max(blown + rising(held, at), burst));
+  };
+}
+
+export function leavingOf(heat: number, over: Over): number {
+  return leaverOf(over)(heat);
+}
+
+export function flyingOf({ dry, weight, carbon, pull }: Over): number {
+  if (!(dry > 0)) {
+    return 1;
+  }
+  const speed = Math.sqrt((8 * GAS_CONSTANT * NAMED_HEAT) / (Math.PI * STEAM_WEIGHT));
+  const crossing = (BOLTZMANN * NAMED_HEAT * speed) / (3 * namedOf(DIFFUSING, carbon));
+  const column = (GAS_CONSTANT * dry) / (BOLTZMANN * weight * pull);
+  return Real.exp(-crossing * column);
 }
 
 export function meetingOf(gainOf: (share: number) => number): number {

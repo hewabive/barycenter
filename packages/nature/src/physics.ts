@@ -472,6 +472,7 @@ export interface Climate {
   sent?: Sent;
   passed: number;
   radiant?: number;
+  trace?: number[];
 }
 
 export interface Sent {
@@ -2799,7 +2800,11 @@ export function seaLit({ laid, frozen }: Volatiles): boolean {
   return laid === true && !frozen;
 }
 
-function bareClimate(given: Volatiles): Climate {
+function tracedOf(partials: number[]): { trace?: number[] } {
+  return sumOf(partials) > 0 ? { trace: partials } : {};
+}
+
+function bareClimate(given: Volatiles, partials: number[]): Climate {
   const flow = given.flow ?? 0;
   const lying = seaLit(given);
   const bright = given.frozen ? BRIGHT_ICE : lying ? BRIGHT_AIR : BRIGHT_ROCK;
@@ -2810,7 +2815,17 @@ function bareClimate(given: Volatiles): Climate {
   const dark = heldHeat(Math.max(0, flow) / shine);
   const slopeAt = (at: number) => 4 * RADIATION * Real.pow(at, 3);
   const sent = { light: (at: number) => RADIATION * Real.pow(at, 4), slope: slopeAt };
-  return { air: 0, gases: [], heat, dark, bright, slope: slopeAt(heat), sent, passed: 1 };
+  return {
+    air: 0,
+    gases: [],
+    heat,
+    dark,
+    bright,
+    slope: slopeAt(heat),
+    sent,
+    passed: 1,
+    ...tracedOf(partials),
+  };
 }
 
 function passedOf(taken: number, heat: number): number {
@@ -2843,7 +2858,7 @@ function icedClimate(given: Volatiles, iced: number): Climate {
       light: (at) => vaporSent((at * bare) / heat),
       slope: (at) => (vaporSlope((at * bare) / heat) * bare) / heat,
     },
-    ...(aired ? { radiant: heldHeat(lit + flow) } : {}),
+    ...(aired ? { radiant: heldHeat(lit + flow) } : tracedOf(partials)),
   };
 }
 
@@ -2852,7 +2867,7 @@ function reckonedClimate(given: Volatiles): Climate {
     return icedClimate(given, given.iced);
   }
   if (sumOf(given.stock) < TRACE_AIR) {
-    return bareClimate(given);
+    return bareClimate(given, mixedOf(given, given.cold ?? Number.POSITIVE_INFINITY));
   }
   const runaway = lightAt(given.glow, given.distance) >= boilsAt(given);
   const hue = tintOf(given.hue);
@@ -3093,7 +3108,10 @@ function reckonedClimate(given: Volatiles): Climate {
   const mild = swollen?.thawed ? swollen : calm?.sea ? calm : null;
   const found = mild ?? settle(false, calm === null);
   if (found.air < TRACE_AIR) {
-    return bareClimate(given);
+    return bareClimate(
+      given,
+      found.gases.map((share) => share * found.air),
+    );
   }
   return {
     air: found.air,

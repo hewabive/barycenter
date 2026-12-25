@@ -1,15 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ICE_CONDUCT, ICE_DENSE, YEAR } from "../src/physics.ts";
+import { iceVaporOf } from "../src/vapor.ts";
 import {
   closingOf,
   FUSION,
+  flyingOf,
   leavingOf,
   meetingOf,
   meltingDepthOf,
   meltingOf,
+  type Over,
+  risingOf,
   shareAfter,
 } from "../src/watercaps.ts";
+
+const MARS_AIR: Over = { dry: 610, weight: 0.04401, carbon: 1, pull: 3.71 };
+const airOf = (dry: number): Over => ({ ...MARS_AIR, dry });
 
 const POLE = 163.15;
 const EDGE_WARMER = 7.7;
@@ -73,7 +80,7 @@ test("the ice of a cap spends on melting the heat it cannot carry, and no more t
 
 test("a kilometre of bare ice at 25° on Mars, 205 to 215 K, leaves in the 0.1 to 1.6 million years Kreslavsky and Head 2002 quote", () => {
   for (const heat of [205, 210, 215]) {
-    const million = (1000 * ICE_DENSE) / leavingOf(heat, false) / YEAR / 1e6;
+    const million = (1000 * ICE_DENSE) / leavingOf(heat, MARS_AIR) / YEAR / 1e6;
     assert.ok(million > 0.1 && million < 1.6, `${heat} K: ${million}`);
   }
 });
@@ -137,6 +144,53 @@ test("ice closes down over a sea in the time its conduction takes to carry off t
 
 test("ice leaves faster into no air than under a wind, at every heat", () => {
   for (const heat of [120, 170, 220, 270]) {
-    assert.ok(leavingOf(heat, true) > 1000 * leavingOf(heat, false), `${heat} K`);
+    assert.ok(leavingOf(heat, airOf(0)) > 1000 * leavingOf(heat, MARS_AIR), `${heat} K`);
   }
+});
+
+test("ice leaves the slower the thicker the air over it, with no leap at a pascal, and as into no air once its vapor stands over the air", () => {
+  for (const heat of [150, 170, 190, 210, 230, 250]) {
+    let before = leavingOf(heat, airOf(0));
+    for (let power = -6; power <= 5; power += 0.05) {
+      const now = leavingOf(heat, airOf(10 ** power));
+      assert.ok(now <= before * (1 + 1e-12), `${heat} K, 10^${power} Pa: ${now} over ${before}`);
+      before = now;
+    }
+    const [under, over] = [leavingOf(heat, airOf(0.99)), leavingOf(heat, airOf(1.01))];
+    assert.ok(under < 1.05 * over, `${heat} K: ${under} and ${over} by a pascal`);
+    const vapor = iceVaporOf(heat);
+    assert.equal(leavingOf(heat, airOf(vapor / 2)), leavingOf(heat, airOf(0)), `${heat} K`);
+  }
+});
+
+test("a frost rises into air of carbon dioxide on Mars as fast as Ingersoll 1970 finds, within the 5 percent of his rounding", () => {
+  const CALORIE = 4.184;
+  const SUBLIMING = 676 * CALORIE * 1e3;
+  const table: [number, number[]][] = [
+    [0, [Number.NaN, 0.76, 0.55, 0.38]],
+    [-5, [0.62, 0.41, 0.3, 0.21]],
+    [-10, [0.33, 0.22, 0.17, 0.12]],
+  ];
+  const pressures = [600, 1000, 1500, 2500];
+  for (const [celsius, row] of table) {
+    const heat = 273.15 + celsius;
+    row.forEach((flux, at) => {
+      if (Number.isNaN(flux)) {
+        return;
+      }
+      const over = { ...MARS_AIR, dry: pressures[at] };
+      const found = (risingOf(iceVaporOf(heat), heat, over) * SUBLIMING * 60) / CALORIE / 1e4;
+      assert.ok(
+        Math.abs(found / flux - 1) < 0.05,
+        `${celsius} °C, ${pressures[at]} Pa: ${found} against ${flux}`,
+      );
+    });
+  }
+});
+
+test("the vapor of a cap flies free of an air of a tenth of a micropascal and is held by a thousand times more, on Mars", () => {
+  assert.equal(flyingOf(airOf(0)), 1);
+  assert.ok(flyingOf(airOf(1e-7)) > 0.8, `${flyingOf(airOf(1e-7))}`);
+  assert.ok(flyingOf(airOf(1e-4)) < 1e-6, `${flyingOf(airOf(1e-4))}`);
+  assert.equal(flyingOf(airOf(1)), 0);
 });

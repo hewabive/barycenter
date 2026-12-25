@@ -86,7 +86,7 @@ import {
   waterBoiling,
   waterVapor,
 } from "./vapor.ts";
-import { closingOf, leavingOf, MELTS_FROM } from "./watercaps.ts";
+import { closingOf, flyingOf, leaverOf, MELTS_FROM, type Over } from "./watercaps.ts";
 
 export interface Lantern {
   share: number;
@@ -841,6 +841,27 @@ export function dryOf(gases: number[]): Dry {
   return moles > 0
     ? { weight: mass / moles / 1000, warmth: (heat * GAS_CONSTANT * 1000) / mass }
     : { weight: STEAM_WEIGHT, warmth: (MOLAR.water[0] * GAS_CONSTANT) / STEAM_WEIGHT };
+}
+
+function thinOf(climate: Climate): { air: number; gases: number[] } {
+  const { trace } = climate;
+  const thin =
+    climate.air > 0 || trace === undefined ? 0 : trace.reduce((sum, part) => sum + part, 0);
+  return thin > 0 && trace !== undefined
+    ? { air: thin, gases: trace.map((part) => part / thin) }
+    : { air: climate.air, gases: climate.gases };
+}
+
+function overOf(climate: Climate, pull: number): Over {
+  const { air, gases } = thinOf(climate);
+  const wet = gases[WATER] ?? 0;
+  const dry = air * Math.max(0, 1 - wet);
+  return {
+    dry,
+    weight: dryOf(gases).weight,
+    carbon: dry > 0 ? ((gases[CARBON] ?? 0) * air) / dry : 0,
+    pull,
+  };
 }
 
 interface Damp {
@@ -1978,7 +1999,7 @@ function yearOf(
 function capsOf(
   { count }: Shape,
   place: Place,
-  airless: boolean,
+  over: Over,
   water: number,
   pull: number,
   { lines, losses, warmest, grounds }: Year,
@@ -1986,9 +2007,10 @@ function capsOf(
   white: Float64Array,
 ): Caps {
   const { sky } = place;
-  const lasting = lossHeat((ICE_DENSE * LASTING) / GIGAYEAR);
+  const lasting = (ICE_DENSE * LASTING) / GIGAYEAR;
+  const flying = flyingOf(over);
   const polar = poleLines(sky);
-  const over = (reads: (iced: number) => number) =>
+  const acrossOf = (reads: (iced: number) => number) =>
     lines.map((_, at) => {
       const band = Math.max(0, Math.min(BANDS - 1, at - polar.length));
       let sum = 0;
@@ -1997,8 +2019,9 @@ function capsOf(
       }
       return sum;
     });
-  const blowing = over((iced) => (gathered ? leavingOf(iced, airless) : 0));
-  const tops = over((iced) => iced);
+  const leaving = gathered ? leaverOf(over) : null;
+  const blowing = acrossOf((iced) => (leaving === null ? 0 : leaving(iced)));
+  const tops = acrossOf((iced) => iced);
   const lot = 4 * Math.PI * Real.pow(place.radius, 2) * GIGAYEAR;
   const mobile = gathered
     ? water
@@ -2037,7 +2060,12 @@ function capsOf(
     const capsIn = (margins: number[]) =>
       cappedOf(at, lost, margins, mirrored, mobile, place.radius, pull, melting, thawing, blows);
     const kept = capsIn(
-      lost.map((each, line) => (airless ? lasting - lossHeat(each) : FREEZING - warm[line])),
+      lost.map((each, line) =>
+        Math.min(
+          FREEZING - warm[line],
+          flying > 0 ? lossHeat(lasting / flying) - lossHeat(each) : Number.POSITIVE_INFINITY,
+        ),
+      ),
     );
     if (place.steady !== true || water <= kept.room) {
       return kept;
@@ -2894,6 +2922,7 @@ function banded(
   const { sky } = place;
   const { count } = shape;
   const air = climate.air;
+  const aloft = overOf(climate, given.pull);
   const thick = air >= THICK_AIR;
   const laidSea = given.laid === true;
   const clouded = thick || seaLit(given);
@@ -3149,7 +3178,7 @@ function banded(
     ? capsOf(
         shape,
         place,
-        air === 0,
+        aloft,
         laidSea ? liquid - basined : liquid,
         given.pull,
         landYear(),
@@ -3432,7 +3461,7 @@ function banded(
     seriesFor(landStore, landStore, null, out, whiteHeats, whitened);
   };
   const gatheredBy = (mass: number): Caps =>
-    capsOf(shape, place, air === 0, mass, given.pull, landYear(), true, onCaps);
+    capsOf(shape, place, aloft, mass, given.pull, landYear(), true, onCaps);
   const cappedThick = (caps: Caps): boolean =>
     caps.mobile * caps.thaw > MELTS_FROM * spannedShare(caps.spans) * area * ICE_DENSE;
   const movingOf = (): Moving | null => {
@@ -3449,14 +3478,14 @@ function banded(
       return null;
     }
     const laidShare = (band: number) => (sea > 0 ? seas[band] / sea : 1);
+    const leaving = leaverOf(aloft);
     let blown = 0;
     for (let sample = 0; sample < count; sample++) {
       for (let band = 0; band < BANDS; band++) {
         const share = laidShare(band);
         blown +=
           share > 0
-            ? (leavingOf(onIce[sample * BANDS + band], air === 0) * share * SIZES[band]) /
-              (count * BANDS)
+            ? (leaving(onIce[sample * BANDS + band]) * share * SIZES[band]) / (count * BANDS)
             : 0;
       }
     }
