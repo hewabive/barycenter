@@ -1906,6 +1906,21 @@ uniform float fallen;
 ${FOOTED}
 ${FRAYED}
 ${GLOWING}
+
+float fellAt(vec3 seat, float opposite) {
+  float bent = 1.0 - seat.y * seat.y;
+  vec3 off = footAt(seat, bent);
+  float inner = acos(clamp(seat.y, -1.0, 1.0));
+  off.x += (inner - asin(sqrt(clamp(bent, 0.0, 1.0)))) * foot.y;
+  float fell = landed.y * exp(-dot(off.xy, off.xy));
+#ifdef TONGUED
+  vec4 tongue;
+  float aside = tongueAt(off.x / foot.y, off.z + opposite, tongue);
+  float along = (inner - tongue.z) * ${real(1 / TONGUE_LONG)} / root.z;
+  fell += landed.z * tongue.y * exp(-aside * aside - along * along);
+#endif
+  return fell * frayed(inner, off.z, fallen);
+}
 #endif
 #ifdef UNEVEN
 varying vec3 vUneven;
@@ -2009,24 +2024,9 @@ void main() {
   }
 
 #ifdef FED
-  vec3 seat = pole * at * (dot(at, level) < 0.0 ? -1.0 : 1.0);
-  float fell = 0.0;
-  if (belt > 0.0) {
-    fell = landed.y * (1.0 - smoothstep(0.85 * belt, 1.15 * belt, abs(dot(at, level))));
-  } else {
-    float bent = 1.0 - seat.y * seat.y;
-    vec3 off = footAt(seat, bent);
-    float inner = asin(sqrt(clamp(bent, 0.0, 1.0)));
-    fell = landed.y * exp(-dot(off.xy, off.xy));
-#ifdef TONGUED
-    vec4 tongue;
-    float turn = off.z + (dot(at, level) < 0.0 ? ${real(Math.PI)} : 0.0);
-    float aside = tongueAt(off.x / foot.y, turn, tongue);
-    float along = (inner - tongue.z) * ${real(1 / TONGUE_LONG)} / root.z;
-    fell += landed.z * tongue.y * exp(-aside * aside - along * along);
-#endif
-    fell *= frayed(inner, off.z, fallen);
-  }
+  float fell = belt > 0.0
+    ? landed.y * (1.0 - smoothstep(0.85 * belt, 1.15 * belt, abs(dot(at, level))))
+    : fellAt(pole * at, 0.0) + fellAt(-(pole * at), ${real(Math.PI)});
 #ifndef MEASURED
   heat = pow(heat * heat * heat * heat + fell / landed.x, 0.25);
 #endif
