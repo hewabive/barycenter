@@ -40,7 +40,7 @@ Three old stars, day and X-rays over all their light in powers of ten.
 
 What the middle star does to a planet: LTT 1445 A b, measured bare, around 0.257 Suns at 4 billion years, with 0.0001 to 0.02 of its mass in water (computed here).
 
-- The gate tells its star no disk, so the middle one is let go at 5.6 million years and its full X-rays end at 0.87 billion, where Pass and others (2024) give 1.9. The planet keeps 8.0, 3.9 and 4.4 bar at 0.005, 0.01 and 0.02 of water and is bare at less.
+- The gate tells its star no disk, so the middle one is let go at 5.6 million years and its full X-rays end at 0.87 billion, where Pass and others (2024) give 1.9. The planet keeps 8.0, 3.9 and 2.2 bar at 0.005, 0.01 and 0.02 of water and is bare at less.
 - It is bare at every water once the full X-rays last 1.2 billion years: around the middle star let go at 1.2 million years, as the made ones are, and around one of luck 0.25 told no disk. Let go at 3 million years the middle star leaves it air again.
 - So the gate holds those three rows by guards at what the model meets, and the published 0.1 bar of air and 6·10^-4 of carbon dioxide (Ih and others 2026) at every water around a star of luck 0.25. Whoever mends the middle star takes the guards out.
 - Its measured day of about 90 (Ih and others 2026, their appendix B) gives no luck, since its age is not measured: they only take it as over about 1 billion years. The walk reaches that day at 6.7, 6.0, 5.6 and 5.0 billion for the lucks 0.05, 0.25, 0.5 and 0.95. The X-rays of the star were not read.

@@ -198,7 +198,7 @@ export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
 const HALF_PERCENT_MET = 8.07;
 const ONE_PERCENT_MET = 3.95;
-const TWO_PERCENT_MET = 4.38;
+const TWO_PERCENT_MET = 2.22;
 const cutMet = (fine: string) =>
   `what the model meets at detail 1, where a step that is cut starts from its heat at the cut; ${fine} at detail 8`;
 const AIR_GUARDS = new Map<string, { most: number; issue?: string; met?: string }>([
