@@ -13,7 +13,7 @@ import { tracedSystem } from "../src/system.ts";
 import { claimed } from "./claimed.ts";
 import { settledCount, settledEmpty } from "./detailed.ts";
 import { flawsCount, flawsEmpty, YOUNG_SYSTEMS, youngOf } from "./flaws.ts";
-import { missedCount, missedEmpty } from "./missed.ts";
+import { missedCount, missedEmpty, unreadOf } from "./missed.ts";
 import { countedInto, emptyTally, summed, type Tally } from "./rows.ts";
 import { DETAIL_SYSTEMS, DETAILS, keyedOf, readsOf, setsOf } from "./settled.ts";
 import { trackedCount, trackedEmpty } from "./tracked.ts";
@@ -40,7 +40,7 @@ export function countedOf(
   const survey = surveySystem(seed, plan);
   const detailed = layout === "process" && at < DETAIL_SYSTEMS;
   const tally = { ...emptyTally(), ...missedEmpty(layout === "process"), ...trackedEmpty() };
-  const flaws: string[] = [];
+  const flaws = unreadOf(misses, seed, 1);
   const { broken, known } = claimed({ seed, system, survey }, layout, tally);
   const found: Found[] = [];
   seen(system);
@@ -60,6 +60,7 @@ export function countedOf(
             ? { made: system, misses }
             : missesOf(() => sketchSystem(seed, { star: null, detail }));
         missedCount(missed, `detail-${detail}`, tally);
+        flaws.push(...(detail === 1 ? [] : unreadOf(missed, seed, detail)));
         const turned = turnedOf(made.bodies, seed, detail, WATCH);
         turnedCount(turned, detail, tally);
         found.push(...turned);

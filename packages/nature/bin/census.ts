@@ -215,7 +215,7 @@ function unflawed(tally: Tally, flaws: string[], broken: string[]): void {
   const flawed = flawedOf(tally);
   if (flaws.length > 0 || flawed > 0) {
     throw new Error(
-      `${flawed} readings of solid bodies are flawed, each flaw named above by its seed and body; nothing is written.`,
+      `${Math.max(flawed, flaws.length)} readings are flawed, each flaw named above by its seed; nothing is written.`,
     );
   }
   if (broken.length > 0) {

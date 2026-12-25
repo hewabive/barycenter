@@ -25,6 +25,12 @@ export function missedCount(misses: ReadonlySet<Solver>, read: Missed, tally: Ta
   }
 }
 
+export function unreadOf(misses: ReadonlySet<Solver>, seed: number, detail: number): string[] {
+  return misses.has("number")
+    ? [`seed ${seed} at detail ${detail}: a value that is not a number was read`]
+    : [];
+}
+
 export function missedSheet(tally: Tally, detailed: boolean): string[] {
   const reads = readsOf(detailed);
   const said = (read: Missed) =>
