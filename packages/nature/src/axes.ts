@@ -21,11 +21,13 @@ import type { Physics, Plane, Skewed, Vector } from "./types.ts";
 import { angleBetween, dot } from "./vector.ts";
 
 const PLANE_SALT = 0x9b05688c;
+const PHASE_SALT = 0xd6990624;
 const SPIN_HOT = [1.1 * SUN_MASS, 1.3 * SUN_MASS];
 const SPIN_ALIGNED = 2 / 3;
 const SPIN_SPREAD = 0.07;
 const SPIN_TAIL = [0.175, 1.05, 3];
 const SPIN_TURNED = 0.1;
+export const SPIN_KNOWN = 1000;
 
 interface Poised {
   world: number;
@@ -85,9 +87,10 @@ export function axesOf({
   };
   const tilts = createRandom(world ^ PLANE_SALT);
   const bearing = () => 2 * Math.PI * tilts.next();
+  const phases = createRandom(world ^ PHASE_SALT);
   const blocks = new Map<Zone, Plane>();
   const leans = new Map<Draft, Leaning>();
-  const axes = new Map<Star, { regime: number; size: number; turn: number }>();
+  const axes = new Map<Star, { regime: number; size: number; turn: number; phase: number }>();
   for (const [star, { zones, rows }] of posts) {
     for (const [level, zone] of zones.entries()) {
       blocks.set(
@@ -101,7 +104,12 @@ export function axesOf({
         );
       }
     }
-    axes.set(star, { regime: tilts.next(), size: tilts.next(), turn: bearing() });
+    axes.set(star, {
+      regime: tilts.next(),
+      size: tilts.next(),
+      turn: bearing(),
+      phase: 2 * Math.PI * phases.next(),
+    });
   }
   const bents = new Map<number, Bent>();
   const bend = (zone: Zone, laid: Row[]) => {
@@ -143,7 +151,12 @@ export function axesOf({
     const draft = drafts[at];
     const midplane = midplanes.get(at) ?? { slant: 0, node: 0 };
     const disk = poleAt(midplane.slant, midplane.node);
-    const { regime, size, turn } = axes.get(star) ?? { regime: 0, size: 0, turn: 0 };
+    const { regime, size, turn, phase } = axes.get(star) ?? {
+      regime: 0,
+      size: 0,
+      turn: 0,
+      phase: 0,
+    };
     const hot = smooth(SPIN_HOT[0], SPIN_HOT[1], star.physics.mass);
     const cool = hot < 1 ? (regime - hot) / (1 - hot) : 0;
     const born =
@@ -185,7 +198,8 @@ export function axesOf({
             );
           }, 0) / weight;
     const swept = since > 0 ? -rate * since : 0;
-    const spin = spunAbout(poleAt(natal.slant, natal.node), axis, swept);
+    const known = Math.abs(swept) <= 2 * Math.PI * SPIN_KNOWN;
+    const spin = spunAbout(poleAt(natal.slant, natal.node), axis, known ? swept : phase);
     const turned = Math.abs(swept) > SPIN_TURNED && angleBetween(axis, disk) > 0.0175;
     spins.set(at, spin);
     skews.set(at, {

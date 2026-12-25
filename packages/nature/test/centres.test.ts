@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { SPIN_KNOWN } from "../src/axes.ts";
 import type { GivenSystem } from "../src/given.ts";
 import { clearOf, holdOf, nestOf, starborn, surveySystem } from "../src/index.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS } from "../src/physics.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, JUPITER_MASS, SUN_MASS } from "../src/physics.ts";
 import { swung } from "../src/swings.ts";
 
 test("the stability of nested orbits follows the published fits", () => {
@@ -135,4 +136,37 @@ test("where a cycle carries a planet across its neighbor the one that has gather
       }
     }
   }
+});
+
+const skewedUnder = (apart: number, heavier: number, age: number) => {
+  const giant = { ...planetAt(1, 0), mass: JUPITER_MASS, moons: [] };
+  const layout: GivenSystem = {
+    star: {
+      mass: SUN_MASS,
+      kin: [{ mass: 0.5 * SUN_MASS, orbit: apart * ASTRONOMICAL_UNIT, slant: 0.5 }],
+    },
+    zones: [{ planets: [giant, { ...giant, orbit: 4 * giant.orbit, mass: heavier * giant.mass }] }],
+  };
+  const [star] = surveySystem(1, { star: null, layout, age: age * GIGAYEAR }).bodies;
+  const { skewed } = star;
+  assert.ok(skewed?.by === "companion" && skewed.period !== null);
+  return { lean: skewed.lean, turns: (age * GIGAYEAR) / skewed.period };
+};
+
+test("the lean of a star whose planets a companion has turned over a thousand times is drawn, and no weight or age moves it; with fewer turns it goes round with time: planes.md", () => {
+  const [often, heavier, older] = [
+    skewedUnder(40, 1, 4),
+    skewedUnder(40, 1.0001, 4),
+    skewedUnder(40, 1, 4.5),
+  ];
+  assert.ok(often.turns > SPIN_KNOWN && older.turns > often.turns, `${often.turns}`);
+  assert.deepEqual([heavier.lean, older.lean], [often.lean, often.lean]);
+  const [seldom, near, later] = [
+    skewedUnder(400, 1, 4),
+    skewedUnder(400, 1.0001, 4),
+    skewedUnder(400, 1, 4.05),
+  ];
+  assert.ok(seldom.turns > 5 && seldom.turns < SPIN_KNOWN, `${seldom.turns}`);
+  assert.ok(Math.abs(near.lean - seldom.lean) < 0.01, `${near.lean} ${seldom.lean}`);
+  assert.ok(Math.abs(later.lean - seldom.lean) > 0.01, `${later.lean} ${seldom.lean}`);
 });
