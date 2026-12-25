@@ -78,6 +78,7 @@ import {
   SETTLE_HALVINGS,
   SULFATE_HYDROGEN,
 } from "../src/redox.ts";
+import { type Given, RUNS } from "../src/solar.ts";
 import { trim, trimDown } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { FREEZING } from "../src/vapor.ts";
@@ -132,12 +133,16 @@ const YOUNG_EARTH = {
   light: lifeOf(SUN_MASS, 60 * MYR).glow / lifeOf(SUN_MASS, EARTH.age).glow,
   living: () => null,
 };
-const loneCoarse = once(() => breathed({ ...EARTH, living: () => null }));
-const lone = once(() => breathed({ ...EARTH, detail: SETTLED, living: () => null }));
+const { kept, hoard } = RUNS.R0.bodies.Earth as Required<Given>;
+const LONE = { ...EARTH, kept, hoard };
+const loneCoarse = once(() => breathed({ ...LONE, living: () => null }));
+const lone = once(() => breathed({ ...LONE, detail: SETTLED, living: () => null }));
 const lifeless = () => lone().body;
-const loneLiving = once(() => breathed({ ...EARTH, detail: SETTLED }));
+const loneLiving = once(() => breathed({ ...LONE, detail: SETTLED }));
 const fine = () => loneLiving().body;
-const finest = once(() => probeOf({ ...EARTH, detail: 2 * SETTLED }));
+const finest = once(() => probeOf({ ...LONE, detail: 2 * SETTLED }));
+const turning = once(() => breathed({ ...EARTH, detail: SETTLED, living: () => null }));
+const turned = () => turning().body;
 const [youngCoarse, youngSettled, youngFinest] = [1, SETTLED, 2 * SETTLED].map((detail) =>
   once(() => breathed({ ...YOUNG_EARTH, detail })),
 );
@@ -252,12 +257,13 @@ test("the rate of oxygenic life is drawn apart from the origin, by the prior of 
   }
   const [early, late] = within.slice(3).map(({ count }) => count / draws);
   assert.ok(early > 0.1 && late < 0.9, `the Earth's gap at ${early} to ${late} of the drawn`);
-  const past = pastOf(loneCoarse().body);
-  for (let seed = 0; seed < 40; seed++) {
-    const alone = originOf(past, lastOf(past), chanceOf(seed));
-    const lit = originOf(past, lastOf(past), chanceOf(seed), lightOf(seed));
-    assert.deepEqual({ ...lit, oxygenic: null }, alone);
-    assert.ok(lit.oxygenic === null || (lit.since !== null && lit.oxygenic >= lit.since));
+  for (const past of [loneCoarse().body, turned()].map(pastOf)) {
+    for (let seed = 0; seed < 40; seed++) {
+      const alone = originOf(past, lastOf(past), chanceOf(seed));
+      const lit = originOf(past, lastOf(past), chanceOf(seed), lightOf(seed));
+      assert.deepEqual({ ...lit, oxygenic: null }, alone);
+      assert.ok(lit.oxygenic === null || (lit.since !== null && lit.oxygenic >= lit.since));
+    }
   }
 });
 
@@ -282,9 +288,7 @@ test("oxygenic life begins at the same time on a living Earth of 4.12 oceans how
   assert.deepEqual(partedOf(wetFine, wetFinest, [0.5]), []);
 });
 
-test("oxygenic life begins at the same time on the lone Earth however finely the past is followed, lifeless at detail 1 and 8 and living from the settled detail", {
-  todo: "it turns between ice and open sea, the end of its turns has two values, and the detail chooses: light of 30 begins it at 444 and 427 million years at detail 1 and 8, and light of 0.5 on the living one at 3527 and 3489 at 8 and 16: issue #273",
-}, () => {
+test("oxygenic life begins at the same time on the lone Earth however finely the past is followed, lifeless at detail 1 and 8 and living from the settled detail", () => {
   assert.deepEqual(
     [
       ...partedOf(() => loneCoarse().body, lifeless, [30, 2, 0.5]),
@@ -315,7 +319,7 @@ test("life begins at the same time however finely the past is followed, within a
 });
 
 test("a quick rate starts life soon after water opens, a slow one not in four billion years, at the settled detail", () => {
-  const past = pastOf(lifeless());
+  const past = pastOf(turned());
   const opened = past.find(windowOf) as Surface;
   const quick = originOf(past, lastOf(past), drawn(RATE_MOST));
   const since = quick.since as number;
@@ -858,10 +862,11 @@ test("oxygenic life begins only in lit time: after a sea frozen over opens, and 
   assert.ok(near(thawed.oxygenic, 0.3 * GIGAYEAR + onset - since), `${thawed.oxygenic}`);
   assert.ok(near(broken.oxygenic, onset + 0.2 * GIGAYEAR), `${broken.oxygenic}`);
   assert.equal(never.oxygenic, null);
-  const past = pastOf(loneCoarse().body);
-  for (let seed = 0; seed < 40; seed++) {
-    const { oxygenic } = originOf(past, lastOf(past), chanceOf(seed), lightOf(seed));
-    assert.ok(oxygenic === null || litOf(stepAt(past, oxygenic)), `${seed}: ${oxygenic}`);
+  for (const past of [loneCoarse().body, turned()].map(pastOf)) {
+    for (let seed = 0; seed < 40; seed++) {
+      const { oxygenic } = originOf(past, lastOf(past), chanceOf(seed), lightOf(seed));
+      assert.ok(oxygenic === null || litOf(stepAt(past, oxygenic)), `${seed}: ${oxygenic}`);
+    }
   }
 });
 
@@ -892,7 +897,7 @@ test("a world with land, light and a neutral air opens by the surface only withi
 });
 
 test("the lone Earth stays open, by vents from its first sea and by its surface late", () => {
-  const past = pastOf(lifeless());
+  const past = pastOf(turned());
   const first = past.find(windowOf) as Surface;
   const lineage = originOf(past, lastOf(past), drawn(RATE_LEAST));
   const span = lastOf(past) - first.since;
@@ -918,7 +923,7 @@ const moltenSteps = (breathing: { body: Physics; breaths: Breath[] }) =>
   stepsOf(breathing).filter(({ breath }) => breath.ledger.pool > 0);
 
 test("no step of the lone Earth or the free Venus of 3.36 oceans holds a magma ocean in its books under a sea or plates in its walk, nor gives off gas of heated crust", () => {
-  for (const breathing of [lone(), freeVenus()]) {
+  for (const breathing of [lone(), turning(), freeVenus()]) {
     const molten = moltenSteps(breathing);
     assert.ok(molten.length > 0);
     for (const { breath, at, past } of molten) {
@@ -932,7 +937,7 @@ test("no step of the lone Earth or the free Venus of 3.36 oceans holds a magma o
 });
 
 test("lava, serpentine and sulfur of the lone Earth and the free Venus of 3.36 oceans read no sea where steam stands over ground above the critical point", () => {
-  for (const breathing of [lone(), freeVenus()]) {
+  for (const breathing of [lone(), turning(), freeVenus()]) {
     const steamed = stepsOf(breathing).filter(
       ({ at, past }) => past[at].heat >= CRITICAL && (past[at].gases?.[WATER] ?? 0) > 0,
     );
@@ -944,7 +949,7 @@ test("lava, serpentine and sulfur of the lone Earth and the free Venus of 3.36 o
 });
 
 test("where the climate of the lone Earth or the free Venus of 3.36 oceans floods a sea, its lava, serpentine and sulfur read that share, more by no more than the water its air holds", () => {
-  for (const breathing of [lone(), freeVenus()]) {
+  for (const breathing of [lone(), turning(), freeVenus()]) {
     const wet = stepsOf(breathing).filter(({ at, past }) => past[at].flooded > 0);
     assert.ok(wet.length > 0);
     const { mass, radius } = breathing.body;
@@ -1025,7 +1030,7 @@ const crossesSolidus = (past: Surface[], at: number) =>
 
 test("where the walk of Elral's steam twin, the lone Earth or the free Venus of 3.36 oceans holds its ground molten, its books hold melt, and where it holds it solid none but in the last magma ocean, a step within which it crosses its solidus aside", () => {
   const rock = (body: Physics) => body.rock * body.mass;
-  for (const breathing of [steamTwin(), steamTwinSettled(), lone(), freeVenus()]) {
+  for (const breathing of [steamTwin(), steamTwinSettled(), lone(), turning(), freeVenus()]) {
     const whole = rock(breathing.body);
     let solid = 0;
     for (const { breath, at, past } of stepsOf(breathing)) {
@@ -1068,13 +1073,13 @@ test("the melt of Elral's steam twin at each time its walks at detail 1 and 8 sh
 });
 
 test("the crust the lone Earth carries down now gives off the 1.2·10^12 mol a year of the Earth's at a ratio of 0.25", () => {
-  const [before, last] = lone()
-    .breaths.slice(-2)
-    .map(({ ledger }) => ledger);
-  const carried =
-    (last.flows.metamorphosed - before.flows.metamorphosed) / (last.time - before.time);
-  const given = (reductantsOf(0, 0, carried, 0, 0, 0.2).metamorphic * YEAR) / 1e12;
-  assert.ok(Math.abs(given / 1.2 - 1) < 0.04, `${given}`);
+  for (const { breaths } of [lone(), turning()]) {
+    const [before, last] = breaths.slice(-2).map(({ ledger }) => ledger);
+    const carried =
+      (last.flows.metamorphosed - before.flows.metamorphosed) / (last.time - before.time);
+    const given = (reductantsOf(0, 0, carried, 0, 0, 0.2).metamorphic * YEAR) / 1e12;
+    assert.ok(Math.abs(given / 1.2 - 1) < 0.04, `${given}`);
+  }
 });
 
 test("the gas a mantle is shown to give reads the redox the oxygen its magma and crust took left it", () => {
@@ -1126,7 +1131,7 @@ const crustBooksOf = (breaths: Breath[]) => {
 };
 
 test("crust sinks to the mantle only as it leaves the crust, never more than was held and made over any span, and stays in the books of the lone Earth and the free Venus of 3.36 oceans at detail 1 and 8", () => {
-  for (const breathing of [loneCoarse(), lone(), freeVenus(), freeVenusSettled()]) {
+  for (const breathing of [loneCoarse(), lone(), turning(), freeVenus(), freeVenusSettled()]) {
     const books = crustBooksOf(breathing.breaths);
     assert.ok(books.some(({ sunk }) => sunk > 0));
     for (const { time, held, made, sunk, crust } of books) {
@@ -1229,7 +1234,7 @@ test("the redox of oxygen, iron and hydrogen stays in the books of the lone Eart
     (Math.max(0, crust) * CRUST_IRON * ferric) / IRON_WEIGHT / 4;
   const heldOf = ({ oxygen, dissolved, magma, rock, flows, ferric }: Ledger) =>
     oxygen + dissolved + magma + rock + crustOxygenOf(flows.crust, ferric);
-  for (const breathing of [loneCoarse(), lone(), freeVenus(), freeVenusSettled()]) {
+  for (const breathing of [loneCoarse(), lone(), turning(), freeVenus(), freeVenusSettled()]) {
     let source = 0;
     for (const [at, breath] of breathing.breaths.entries()) {
       const start = breathing.starts[at];
@@ -1304,8 +1309,8 @@ test("an Earth whose life turns oxygenic opens within the Sturtian of each freez
   assert.ok(past[past.length - 1].open > 0);
 });
 
-test("the freezes of the lone Earth end as carbon dioxide builds up, at the settled detail", () => {
-  const freezes = freezesOf(pastOf(lifeless()));
+test("the freezes of an Earth that turns between ice and open sea end as carbon dioxide builds up, at the settled detail", () => {
+  const freezes = freezesOf(pastOf(turned()));
   assert.ok(freezes.length > 0, "the lifeless Earth freezes");
   for (const { first, after } of freezes) {
     const at = `${first.since / MYR} Myr`;
@@ -1317,10 +1322,10 @@ test("the freezes of the lone Earth end as carbon dioxide builds up, at the sett
   }
 });
 
-test("a freeze of the lone Earth weathers no land under its ice, at the settled detail", {
+test("a freeze of an Earth that turns between ice and open sea weathers no land under its ice, at the settled detail", {
   todo: "the last step before some thaws keeps a quarter of the rain of the open sky it tried, 3 to 11·10^12 mol a year: issue #273",
 }, () => {
-  for (const { first, under } of freezesOf(pastOf(lifeless()))) {
+  for (const { first, under } of freezesOf(pastOf(turned()))) {
     assert.ok(
       under.every(({ weathered }) => weathered === 0),
       `${first.since / MYR} Myr`,
@@ -1343,7 +1348,7 @@ test("an Earth whose young rock gives less gas than ours now freezes over and th
       drawn: drawnIn.reduce((sum, drawn) => sum + drawn, 0) / (to - from),
     };
   };
-  const [poor, rich] = [youth(lifeless()), youth(wetLifeless())];
+  const [poor, rich] = [youth(turned()), youth(wetLifeless())];
   const told = `${poor.turns.length} turns at ${poor.drawn / VOLCANOES_NOW} of today's gas, ${rich.turns.length} at ${rich.drawn / VOLCANOES_NOW}`;
   assert.ok(poor.drawn < VOLCANOES_NOW && rich.drawn > VOLCANOES_NOW, told);
   assert.ok(poor.turns.length >= 3 && rich.turns.length === 0, told);
@@ -1454,7 +1459,7 @@ test("what an Earth with life buries stays in its organic store until heat or ox
   const booked = bookedOf(loneLiving());
   const oxygenic = booked.filter(({ buried }) => buried !== null);
   assert.ok(oxygenic.length > 50, `${oxygenic.length}`);
-  for (const { hoard, before, span, buried, back } of booked) {
+  for (const { hoard, before, span, buried, back } of [...booked, ...bookedOf(turning())]) {
     const held =
       hoard.mantle +
       hoard.crust +

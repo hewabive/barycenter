@@ -82,6 +82,7 @@ import {
 } from "../src/pool.ts";
 import { probeOf } from "../src/probe.ts";
 import type { Breath, Ledger } from "../src/redox.ts";
+import { type Given, RUNS } from "../src/solar.ts";
 import { missesOf, ringOf } from "../src/solve.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
@@ -461,8 +462,17 @@ test("the Earth's sea takes the share of its rock's gas that ridges give, and a 
     books.push(hoard);
   };
   audits.push(audit);
+  const { kept, hoard } = RUNS.R0.bodies.Earth as Required<Given>;
   try {
-    probeOf({ suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1, living: () => null });
+    probeOf({
+      suns: 1,
+      age: 4.5 * GIGAYEAR,
+      light: 1,
+      earths: 1,
+      kept,
+      hoard,
+      living: () => null,
+    });
   } finally {
     audits.splice(audits.indexOf(audit), 1);
   }

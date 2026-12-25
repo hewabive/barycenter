@@ -6,14 +6,14 @@ Read when judging or refitting a rule of life. The living Earth's rows stand in 
 
 In `life.test.ts`, on an Earth under the Sun at 4.5 billion years:
 
-- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years the origin on the lone Earth, drawn or set, agrees within a million years, lifeless at detail 1 and 8 (`SETTLED`), living at 8 and 16, open by vents under ice and open water alike. "oxygenic life begins at the same time": within a step on an Earth of 4.12 oceans and the living lone Earth at 8 and 16; to do on the lifeless one, whose freezes in turns end at 1.2 billion years at 1 and 1.9 at 8 (computed here).
+- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years the origin on the lone Earth with the solar card's water and carbon, drawn or set, agrees within 0.2 million years, lifeless at detail 1 and 8 (`SETTLED`), living at 8 and 16, by vents. "oxygenic life begins at the same time": within a step on it and on one of 4.12 oceans. One of 0.59 turns between ice and sea until 1.2 billion years at detail 1 and 1.9 at 8, which moves that onset by up to 38 million (computed here).
 - "a quick rate starts life soon", lifeless, at detail 8: at 10^3 within 10 million years of its last opening; at 10^-3 none in 4 billion.
 - "life ends when its water dries ...": on the first dry or hot step, exact; a frozen sea keeps life; at 10^3 it begins again in the next window's first step.
 - "life may begin on a growing body ...": it ends at the impact finishing it and begins again after the 20 million years its steam takes, exact; "an impact that melts the crust ..." ends it in its step; "life passes an impact that boils its sea ..." keeps it and draws oxygenic life again; one under the top 200 m changes nothing.
 - "oxygenic life does not begin in a sea frozen over": not on the Earth under 0.4 of the Sun's light, frozen over from when its sea lays to when it freezes through and life ends, nor on the made bodies it reads. "... only in lit time", exact: as long after a sea opens as after life if all is lit, 0.2 billion years later past two frozen steps, never under ice.
 - The rate is not compared with data: the Earth's life by 3.465 billion years ago gives odds of 2.8 for a quick rate over a slow (Kipping 2020), within the prior.
 - "a flooded world opens only by vents ...", "a sea under ice with plates opens", exact. "a world of a quiet red dwarf ...": one of 0.3 Suns at 4.5 billion years sends 0.016 W/m² from 200 to 280 nm at the Earth's light (GJ 581: 0.015), under `LIGHT_LEAST`. "... opens by the surface only within the time ...": 10^6 years exactly, none under 4·10^20 kg.
-- "the lone Earth stays open": by vents from its first sea, within a few million years, over nearly all its life; by its surface a hundred million years later, as methane passes a tenth of its carbon dioxide (computed here).
+- "the lone Earth stays open", of 0.59 oceans: by vents from its first sea, within a few million years, over nearly all its life; by its surface a hundred million years later, as methane passes a tenth of its carbon dioxide (computed here).
 - "an Earth whose life turns oxygenic", "what an Earth with life buries", "an Earth with the Earth's carbon", "a freeze before life": `carbon.md` E6.
 
 The rule's numbers, computed here:

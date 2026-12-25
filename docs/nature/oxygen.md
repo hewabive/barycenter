@@ -51,7 +51,7 @@ In mol a year of hydrogen and of oxygen.
 
 In `heat.test.ts`, "the gas of a mantle is more reduced": hydrogen over water 1.6 to 2.1 times at 1 bar its value at 100 (Gaillard and others 2011). "crust is heated": 0.95 to 1 of melt over a life.
 
-In `life.test.ts`, the lone Earth and free Venus of 3.36 oceans: no sea under steam over 647 K or more, a flooded sea's share up to 0.003 over; crust sunk, held and made balance to 10^-9 a step; "the redox of oxygen, iron and hydrogen stays in the books", to the settle's width and 10^-9 a step; a life's sunk at detail 1 and 8 differs no more than their walks (computed here); the Venus's crust gas as its books.
+In `life.test.ts`, both lone Earths and free Venus of 3.36 oceans: no sea under steam over 647 K or more, a flooded sea's share up to 0.003 over; crust sunk, held and made balance to 10^-9 a step; "the redox of oxygen, iron and hydrogen stays in the books", to the settle's width and 10^-9 a step; a life's sunk at detail 1 and 8 differs no more than their walks (computed here); the Venus's crust gas as its books.
 
 In `redox.test.ts`:
 
