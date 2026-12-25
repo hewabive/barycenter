@@ -11,7 +11,7 @@ import {
   warmthOf,
 } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
-import { rockHeatAt } from "../src/interior.ts";
+import { radiusOf, rockHeatAt } from "../src/interior.ts";
 import {
   BRIGHT_ICE,
   BRIGHT_ROCK,
@@ -21,6 +21,8 @@ import {
   heldHeat,
   ICY_SHARE,
   starborn,
+  steamedGround,
+  steamTipping,
 } from "../src/physics.ts";
 import { pooledOver } from "../src/pool.ts";
 import { type Dimmed, type Probe, probeOf } from "../src/probe.ts";
@@ -971,7 +973,7 @@ interface Steamed {
   made: Pick<Physics, "mass" | "radius" | "iron" | "rock" | "ice" | "heat" | "air" | "light"> &
     Partial<Physics>;
   hue: number;
-  pulls: [since: number, ground: number, water: number, light: number][];
+  pulls: [since: number, airless: number, water: number, light: number][];
   past: [since: number, heat: number, air: number, water: number][];
 }
 
@@ -1089,12 +1091,12 @@ test("the rock of a steam world that keeps no past is as hot as where its climat
       const read = warmthOf(
         {
           ...physics,
-          pulls: pulls.map(([since, ground, water, light]) => ({
+          pulls: pulls.map(([since, airless, water, light]) => ({
             since: since * GIGAYEAR,
             orbit: physics.orbit,
             around: 1e30,
             heat: 0,
-            ground,
+            airless,
             water,
             held: 0,
             steamed: { light, hue },
@@ -1131,6 +1133,96 @@ test("the rock of a steam world that keeps no past is as hot as where its climat
       );
     });
   }
+});
+
+test("the rock of a steam world that keeps no past follows the ground each of its times gives, and not the ground of now", async (t) => {
+  const steamy = GASES.map((gas) => (gas === "water" ? 1 : 0));
+  const told: number[] = [];
+  for (const { what, made, hue, pulls } of UNDER_STEAM) {
+    await t.test(what, () => {
+      const physics: Physics = {
+        lost: 0,
+        gas: 0,
+        coldest: made.heat,
+        hottest: made.heat,
+        glow: 0,
+        gases: steamy,
+        life: 0,
+        vigor: 0.5,
+        age: GIGAYEAR,
+        orbit: 1.2e10,
+        stretch: 0,
+        year: 1e6,
+        day: 1e6,
+        disks: [],
+        ...made,
+      };
+      const given: Pull[] = pulls.map(([since, airless, water, light]) => ({
+        since: since * GIGAYEAR,
+        orbit: physics.orbit,
+        around: 1e30,
+        heat: 0,
+        airless,
+        water,
+        held: 0,
+        steamed: { light, hue },
+      }));
+      const pulled = { ...physics, pulls: given };
+      const past: Surface[] = [];
+      const marchedTo = (age: number) =>
+        warmthOf(
+          {
+            ...physics,
+            age,
+            vent: { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0, past },
+          },
+          null,
+        );
+      const bare = made.mass * (1 - made.ice);
+      const shares = {
+        iron: made.iron / (1 - made.ice),
+        rock: made.rock / (1 - made.ice),
+        ice: 0,
+        gas: 0,
+      };
+      const radius = radiusOf(bare, shares);
+      const present = surfaceOf(physics);
+      const eighths = Array.from({ length: 48 }, (_, at) => 10 ** (at / 8 - 4));
+      const times = [...eighths, ...pulls.map(([since]) => since)]
+        .filter((since) => since * GIGAYEAR < physics.age)
+        .sort((one, other) => one - other);
+      for (const time of times) {
+        const [, airless, water, light] = pulls.findLast(([since]) => since <= time) ?? pulls[0];
+        const since = time * GIGAYEAR;
+        const beneath = past.length === 0 ? undefined : (marchedTo(since)?.beneath ?? undefined);
+        const steam = (gravityOf(bare + water, radius) * water) / (4 * Math.PI * radius ** 2);
+        const heat =
+          water > 0
+            ? steamedGround(light, steamTipping(bare + water, radius, hue), steam, beneath)
+            : airless;
+        const gases = water > 0 ? steamy : [];
+        past.push({ ...present, since, heat, air: steam, water, held: 0, sea: false, gases });
+      }
+      const read = warmthOf(pulled, null);
+      const marched = marchedTo(physics.age);
+      const always = warmthOf(physics, null);
+      assert.ok(read?.mantle != null && marched?.mantle != null && always?.mantle != null);
+      assert.ok(
+        Math.abs(read.mantle - marched.mantle) < STEAM_APART,
+        `${read.mantle} K beside ${marched.mantle} K marched, ${always.mantle} K under its present ground`,
+      );
+      const missed = Math.abs(always.mantle - marched.mantle);
+      assert.ok(
+        Math.abs(read.mantle - marched.mantle) <= missed / 10,
+        `${missed} K by the present`,
+      );
+      told.push(missed);
+    });
+  }
+  assert.ok(
+    told.some((missed) => missed > 1),
+    `${told} K between the past and the present`,
+  );
 });
 
 const BALANCED_TO = 1e-3;
