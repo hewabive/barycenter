@@ -28,7 +28,14 @@ import { bracketedRoot } from "../src/solve.ts";
 import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
-import { GASES, type Impacts, type Physics, type Pull, type Surface } from "../src/types.ts";
+import {
+  GASES,
+  type Impacts,
+  type Passage,
+  type Physics,
+  type Pull,
+  type Surface,
+} from "../src/types.ts";
 import { eventFloor } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import {
@@ -68,7 +75,10 @@ import {
   LIT_NIGHT,
   laidAs,
   RETURNING,
+  ROUND_TWINS,
   ROUNDED_MOONS,
+  SHEDDING_BESIDE,
+  SLOWED,
   SMALL_MOONS,
   STEAM_HELD,
   type Torn,
@@ -77,15 +87,51 @@ import {
   type World,
 } from "./worlds.ts";
 
-type Reads = [seed: number, ages: number[], what: string];
+type Reads = [of: number | World, ages: number[], what: string];
 
-const READS: Reads[] = [
-  [13, [3, 7], "a companion that sheds its envelope at 4.22 billion years"],
-  [446, [6.5, 10], "a pair that passes gas from 4.863 to 4.877 billion years"],
-  [496, [2.5, 5], "a pair that passes gas from 1.028 to 1.038 billion years"],
-  [76, [3, 8], "a planet in 3:2 that leaves it at 3.36 billion years"],
-  [137, [1.2, 5, 9], "a chain of moons a ring gathered around a brown dwarf"],
-  [186, [3, 8], "a planet its star has slowed"],
+type Happened = (reads: Sketched[]) => boolean;
+
+const passed =
+  (kind: Passage["kind"]): Happened =>
+  (reads) => {
+    const [first, last] = [reads[0], reads[reads.length - 1]].map(({ bodies }) =>
+      bodies.some(({ passages }) => passages.some((one) => one.kind === kind)),
+    );
+    return !first && last;
+  };
+
+const READS: [world: World, ages: number[], what: string, happened: Happened][] = [
+  [SHEDDING_BESIDE, [3, 7], "a companion that sheds its envelope between", passed("shed")],
+  [ROUND_TWINS, [5, 10], "a pair that passes gas between", passed("gave")],
+  [
+    FROZEN_LATE,
+    [2, 8],
+    "a planet in 3:2 that leaves it between",
+    ([first, last]) => first.bodies[1].physics.lock === 1.5 && last.bodies[1].physics.lock === 1,
+  ],
+  [
+    GATHERED_BESIDE,
+    [0.2, 1, 5],
+    "a moon a ring gathered",
+    ([first]) => first.bodies.some(({ gathered }) => gathered !== null),
+  ],
+  [
+    WARM_MOONS,
+    [0.3, 1, 2, 4, 6, 8],
+    "moons whose paths round between",
+    ([first, last]) => {
+      const moons = first.bodies.flatMap(({ parent }, at) => (parent === 1 ? [at] : []));
+      const stretched = ({ bodies }: Sketched) => moons.map((at) => bodies[at].physics.stretch);
+      const [young, old] = [first, last].map(stretched);
+      return moons.length === 5 && young.some((stretch, at) => old[at] < 0.7 * stretch);
+    },
+  ],
+  [
+    SLOWED,
+    [1, 3, 8],
+    "a planet its star slows",
+    ([first, , last]) => last.bodies[2].physics.day > 1.5 * first.bodies[2].physics.day,
+  ],
 ];
 
 const SLOWED_READS = [0.3, 2, 6];
@@ -205,8 +251,19 @@ const pastHeld = (
 
 const firstSpeed = ({ speed, before }: Impacts) => before?.speed ?? speed;
 
-const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): number => {
-  const [first, ...later] = ages.map((age) => sketched(seed, { star, age: age * GIGAYEAR }));
+const readsAlike = (
+  [of, ages, what]: Reads,
+  star: number | null = null,
+  happened: Happened = () => true,
+): number => {
+  const named = typeof of === "number" ? `${of}` : of.label;
+  const reads = ages.map((age) =>
+    typeof of === "number"
+      ? sketched(of, { star, age: age * GIGAYEAR })
+      : laidAs(of, age * GIGAYEAR),
+  );
+  assert.ok(happened(reads), `${named}: ${what} is not seen`);
+  const [first, ...later] = reads;
   let struckBodies = 0;
   let kept = 0;
   for (const body of first.bodies) {
@@ -217,7 +274,7 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
       if (struck === undefined || again === undefined || madeAnew(body.physics, later)) {
         continue;
       }
-      const label = `${seed}, ${what}: ${body.name}`;
+      const label = `${named}, ${what}: ${body.name}`;
       assert.ok(
         again.since === struck.since ||
           (struck.since === Number.POSITIVE_INFINITY && again.since > body.physics.age),
@@ -235,20 +292,19 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
       assert.ok(again.craters >= struck.craters && again.thrown >= struck.thrown, label);
       struckBodies += 1;
     }
-    if (!DRIFTING.includes(`${seed} ${body.name}`)) {
-      kept += pastHeld(`${seed}, ${what}: ${body.name}`, body, later);
+    if (!DRIFTING.includes(`${named} ${body.name}`)) {
+      kept += pastHeld(`${named}, ${what}: ${body.name}`, body, later);
     }
   }
-  assert.ok(kept > 40, `${seed} kept ${kept}`);
+  assert.ok(kept > 40, `${named} kept ${kept}`);
   return struckBodies;
 };
 
 test("the past a body keeps, with its bands of climate, is the same at whatever age its system is read", async (t) => {
   let struckBodies = 0;
-  for (const reads of READS) {
-    const [seed, , what] = reads;
-    await t.test(`seed ${seed}, ${what}`, () => {
-      struckBodies += readsAlike(reads);
+  for (const [world, ages, what, happened] of READS) {
+    await t.test(`${world.label}, ${what}`, () => {
+      struckBodies += readsAlike([world, ages, what], null, happened);
     });
   }
   for (const { seed, label } of examplesOf("slowedWithPast")) {

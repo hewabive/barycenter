@@ -19,6 +19,7 @@ import { createRandom } from "../src/random.ts";
 import { surveySystem } from "../src/system.ts";
 import type { Body } from "../src/types.ts";
 import { spread } from "./spread.ts";
+import { planOf, TWINS } from "./worlds.ts";
 
 const pair = (first: number, second: number, orbit: number, stretch = 0) =>
   pairOf(
@@ -309,11 +310,9 @@ test("the stars of a system never gain mass together and none comes back", async
   assert.ok(passed > 20, `${passed} passages met`);
 });
 
-test("the twins of seed 325 are both still there when the first has swollen, and the giver writes down the gas that leaves them", () => {
+test("given twins are both still there when the first has swollen, and the giver writes down the gas that leaves them", () => {
   const at = (age: number) =>
-    surveySystem(325, { star: null, age: age * GIGAYEAR }).bodies.filter((body) =>
-      starborn(body.physics),
-    );
+    surveySystem(1, planOf(TWINS, age * GIGAYEAR)).bodies.filter((body) => starborn(body.physics));
   const young = at(1);
   assert.equal(young.length, 2);
   assert.ok(young.every((body) => body.physics.day === young[1].physics.year));
@@ -324,7 +323,7 @@ test("the twins of seed 325 are both still there when the first has swollen, and
         passages.reduce((held, { lost }) => held + (lost ?? 0), sum + physics.mass),
       0,
     );
-  const passing = at(8.6);
+  const passing = at(TWINS.age / GIGAYEAR);
   const giver = passing.find((body) => body.passages.some(({ kind }) => kind === "gave"));
   const taker = passing.find((body) => body.passages.some(({ kind }) => kind === "took"));
   assert.ok(giver !== undefined && taker !== undefined);
@@ -335,7 +334,7 @@ test("the twins of seed 325 are both still there when the first has swollen, and
   assert.ok(taker.physics.mass > giver.physics.mass);
   const going = keptIn(passing);
   assert.ok(Math.abs(going / whole - 1) < 1e-3, `${going} held and gone of ${whole} while passing`);
-  const done = at(8.75);
+  const done = at(8);
   assert.deepEqual(done.map((body) => body.name).sort(), young.map((body) => body.name).sort());
   const left = done.reduce((sum, body) => sum + body.physics.mass, 0);
   const lost = whole - left;

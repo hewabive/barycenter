@@ -8,6 +8,7 @@ import {
   createFlight,
   createFlyer,
   createForecast,
+  EARTH_MASS,
   type Heading,
   hubOf,
   lagrangeOf,
@@ -23,6 +24,7 @@ import {
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { surveyed } from "./systems.ts";
+import { LONE_GIANT, planOf } from "./worlds.ts";
 
 const EARTH_PULL = 3.986e14;
 const UP = { x: 0, y: 0, z: 1 };
@@ -276,7 +278,7 @@ test("a ship set down around a body circles it, and knows what it circles", () =
 });
 
 test("sixty degrees ahead of a planet a body stays with nothing to hold it", () => {
-  const system = surveyed(133, { star: null });
+  const system = surveyed(1, planOf(LONE_GIANT));
   const stars = system.bodies.filter((body) => starborn(body.physics));
   assert.equal(stars.length, 1);
   const planet = system.bodies
@@ -594,8 +596,10 @@ function outOfMoon(seed: number, name: string): void {
 }
 
 test("between a planet and its star a ship hangs where the formula says, and not for long", () => {
-  const system = surveyed(500, { star: null });
-  const id = system.bodies.findIndex((each) => each.name === "Olr");
+  const system = surveyed(1, planOf(LONE_GIANT));
+  const id = system.bodies.findIndex(
+    ({ physics }) => physics.mass > 200 * EARTH_MASS && !starborn(physics),
+  );
   const body = system.bodies[id];
   const rails = railsOf(system);
   const fly = createFlyer(rails);

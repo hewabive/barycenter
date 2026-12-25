@@ -15,6 +15,7 @@ import {
   starborn,
 } from "../src/index.ts";
 import { surveyed } from "./systems.ts";
+import { LONE_GIANT, planOf } from "./worlds.ts";
 
 const UP = { x: 0, y: 0, z: 1 };
 
@@ -137,7 +138,7 @@ test("the bulge of a planet on its side keeps a near moon in its equator and not
 });
 
 test("a run leaves out the bodies quicker than its cut and those named absent", () => {
-  const system = surveyed(509, { star: null });
+  const system = surveyed(1, planOf(LONE_GIANT));
   const jacobi = jacobiOf(system);
   const ladder = ladderOf(jacobi, 8);
   assert.ok(ladder.length > 2);

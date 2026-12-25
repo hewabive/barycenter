@@ -55,13 +55,22 @@ import { pairedOf } from "./picks.ts";
 import { planetsOf, sketched, trimmedOf } from "./systems.ts";
 import {
   CYCLED_MOONS,
+  FROZEN_LATE,
   HELD_STIFF,
+  ICE_GIANT_MOONS,
+  LEANING_GIANT,
   laidAs,
   MOON_CARRIED_OFF,
   planetOf,
   planOf,
+  ROUND_TWINS,
+  ROUNDED_MOONS,
   releaseOf,
+  SHEDDING_BESIDE,
+  SLOWED,
+  SMALL_MOONS,
   tornMoons,
+  WARM_MOONS,
   type World,
 } from "./worlds.ts";
 
@@ -478,8 +487,9 @@ test("a companion lights what it lights as it swells, sheds its envelope and dra
 });
 
 test("the record of a body marks the time a star of its system sheds its envelope", () => {
-  const system = sketched(380, { star: null });
-  const record = recordFor(system, "Zex");
+  const system = laidAs(SHEDDING_BESIDE, 7 * GIGAYEAR);
+  const planet = system.bodies.find(({ physics }) => !starborn(physics));
+  const record = planet === undefined ? null : recordFor(system, planet.name);
   assert.ok(record !== null);
   assert.ok(record.marks.includes(firstShedOf(system)));
 });
@@ -597,20 +607,21 @@ test("a system laid with its past is the one laid without, and that one names wh
   }
 });
 
-const READS: [seed: number, ages: [number, number]][] = [
-  [72, [2, 4.5]],
-  [446, [6.5, 10]],
-  [10, [3, 12.5]],
-  [587, [4, 11]],
-  [116, [2, 4.5]],
-  [552, [1, 3]],
+const READS: [world: World, ages: [number, number]][] = [
+  [SHEDDING_BESIDE, [3, 7]],
+  [ROUND_TWINS, [5, 10]],
+  [ROUNDED_MOONS, [1, 5]],
+  [SMALL_MOONS, [1, 5]],
+  [WARM_MOONS, [1, 5]],
+  [ICE_GIANT_MOONS, [3, 12.5]],
+  [LEANING_GIANT, [2, 4.5]],
+  [SLOWED, [4, 11]],
+  [FROZEN_LATE, [2, 8]],
 ];
 
-const readAlike = (from: number | World, ages: [number, number]): number => {
-  const given = typeof from !== "number";
-  const [seed, plan] = given ? [1, planOf(from)] : [from, { star: null }];
+const readAlike = (world: World, ages: [number, number]): number => {
   let read = 0;
-  const [young, old] = ages.map((age) => tracedSystem(seed, { ...plan, age: age * GIGAYEAR }));
+  const [young, old] = ages.map((age) => tracedSystem(1, planOf(world, age * GIGAYEAR)));
   for (const body of young.bodies) {
     const one = recordFor(young, body.name);
     const other = recordFor(old, body.name);
@@ -618,7 +629,7 @@ const readAlike = (from: number | World, ages: [number, number]): number => {
       continue;
     }
     for (let time = 1e6 * YEAR; time < body.physics.age; time *= 2) {
-      const label = `${given ? from.label : seed}, ${body.name} at ${time / GIGAYEAR}`;
+      const label = `${world.label}, ${body.name} at ${time / GIGAYEAR}`;
       assert.equal(starlightAt(one, time), starlightAt(other, time), label);
       assert.deepEqual(skyAt(one, time, YEAR), skyAt(other, time, YEAR), label);
       read += 1;
@@ -628,7 +639,7 @@ const readAlike = (from: number | World, ages: [number, number]): number => {
 };
 
 test("a record gives the same at a time whatever age its system is read at", () => {
-  const read = READS.reduce((sum, [seed, ages]) => sum + readAlike(seed, ages), 0);
+  const read = READS.reduce((sum, [world, ages]) => sum + readAlike(world, ages), 0);
   assert.ok(read > 400, `${read}`);
 });
 

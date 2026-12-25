@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { lobeOf } from "../src/pairs.ts";
 import { GIGAYEAR, starborn, YEAR } from "../src/physics.ts";
 import { innerPoint, lobeShape, streamOf } from "../src/roche.ts";
-import { sketchSystem, surveySystem } from "../src/system.ts";
+import { surveySystem } from "../src/system.ts";
+import { JUST_SHED, laidAs, planOf, TWINS } from "./worlds.ts";
 
 test("the point between two stars where gas spills lies nearer the lighter one", () => {
   assert.ok(Math.abs(innerPoint(1) - 0.5) < 1e-9);
@@ -55,8 +56,10 @@ test("gas that leaves the tip swings past the other star to one side", () => {
 });
 
 test("a star that has just thrown off its envelope stands in a shell that grows and fades", () => {
-  const ended = 0.495002;
-  const fresh = surveySystem(21, { star: null, age: ended * GIGAYEAR });
+  const readAt = (age: number) => surveySystem(1, planOf(JUST_SHED, age * GIGAYEAR));
+  const [spent] = readAt(JUST_SHED.age / GIGAYEAR).bodies;
+  const ended = ((spent.passages.at(-1)?.from ?? Number.NaN) + 1e3 * YEAR) / GIGAYEAR;
+  const fresh = readAt(ended);
   const dwarf = fresh.bodies.find((body) => body.shell !== null);
   assert.ok(dwarf !== undefined && dwarf.shell !== null);
   const shed = dwarf.passages.find(({ kind }) => kind === "shed");
@@ -67,16 +70,16 @@ test("a star that has just thrown off its envelope stands in a shell that grows 
     Math.abs(dwarf.shell.radius * fresh.unit - dwarf.shell.reach) < 1e-6 * dwarf.shell.reach,
   );
   const drawn = (age: number) =>
-    sketchSystem(21, { star: null, age: age * GIGAYEAR }).bodies.find((body) => body.shell !== null)
-      ?.shell?.radius ?? 0;
+    laidAs(JUST_SHED, age * GIGAYEAR).bodies.find((body) => body.shell !== null)?.shell?.radius ??
+    0;
   assert.ok(drawn(ended) > 0 && drawn(ended + 3e-6) > 1.5 * drawn(ended));
-  const later = surveySystem(21, { star: null, age: (ended + 0.001) * GIGAYEAR });
+  const later = readAt(ended + 0.001);
   assert.ok(later.bodies.every((body) => body.shell === null));
   assert.ok(later.bodies.some((body) => body.passages.some(({ kind }) => kind === "shed")));
 });
 
 test("a giant that fills its lobe is drawn as wide beside its companion as it is", () => {
-  const system = sketchSystem(325, { star: null, age: 8.6 * GIGAYEAR });
+  const system = laidAs(TWINS);
   const stars = system.bodies.filter((body) => starborn(body.physics));
   const giver = stars.find((body) => body.lobe === 1);
   const taker = stars.find((body) => body !== giver);
@@ -84,7 +87,7 @@ test("a giant that fills its lobe is drawn as wide beside its companion as it is
   const apart = Math.max(giver.orbit, taker.orbit);
   const share = lobeOf(giver.physics.mass / taker.physics.mass);
   assert.ok(Math.abs(giver.radius / (share * apart) - 1) < 1e-3, `${giver.radius} at ${apart}`);
-  const calm = sketchSystem(325, { star: null, age: 1 * GIGAYEAR });
+  const calm = laidAs(TWINS, GIGAYEAR);
   const [first, second] = calm.bodies.filter((body) => starborn(body.physics));
   assert.ok(Math.max(first.orbit, second.orbit) < 4 * Math.max(first.radius, second.radius));
 });

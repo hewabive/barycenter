@@ -4,6 +4,7 @@ import { type Zoned, zonedClimate } from "../src/bands.ts";
 import { WEIGHTS } from "../src/grid.ts";
 import { warmthOf, wrapped } from "../src/index.ts";
 import {
+  classOf,
   climateOf,
   columnOf,
   DAMP_LEAST,
@@ -25,6 +26,7 @@ import { EARTH_BED } from "../src/skeleton.ts";
 import type { Beneath } from "../src/steam.ts";
 import type { Gas } from "../src/types.ts";
 import { sketched } from "./systems.ts";
+import { COLD_LUMPS, laidAs } from "./worlds.ts";
 
 const BAR = 1e5;
 const ROCK = 0.12;
@@ -198,12 +200,15 @@ test("only what light gives a body swings along its path", () => {
 });
 
 test("no solid body is colder than the sky, and one far from a white dwarf shows one temperature", () => {
-  const known: [name: string, heat: number][] = [
-    ["Hax", 6.249],
-    ["Moran", 5.592],
-    ["Olshaon", 5.531],
+  const known: [orbit: number, heat: number][] = [
+    [60, 14.145],
+    [100, 12.259],
+    [160, 8.9736],
+    [250, 8.4695],
   ];
-  const { bodies } = sketched(239, { star: null });
+  const { bodies } = laidAs(COLD_LUMPS);
+  assert.equal(classOf(bodies[0].physics), "white dwarf");
+  let told = 0;
   for (const { name, parent, physics } of bodies) {
     if (parent === null || starborn(physics) || wrapped(physics)) {
       continue;
@@ -213,11 +218,12 @@ test("no solid body is colder than the sky, and one far from a white dwarf shows
     assert.ok(heat >= heldHeat(flow) * (1 - 2e-3), `${name} ${heat} ${heldHeat(flow)}`);
     assert.ok(bands !== undefined && bands.low >= SKY_HEAT, name);
     assert.ok(bands.cold <= heat * 1.0001 && heat <= bands.warm * 1.0001, `${name} ${heat}`);
-    const wanted = known.find(([each]) => each === name)?.[1];
-    if (wanted !== undefined) {
-      close(heat, wanted, 1e-3, name);
-      close(bands.cold, heat, 1e-3, `${name} in bands`);
-    }
+    const [, wanted] = known[told];
+    const alone = (flow / RADIATION + SKY_HEAT ** 4) ** 0.25;
+    close(heat, wanted, 1e-3, name);
+    close(heat, alone, 1e-3, `${name} by its own heat and the sky`);
+    close(bands.cold, heat, 1e-3, `${name} in bands`);
+    told += 1;
   }
-  assert.ok(known.every(([name]) => bodies.some((body) => body.name === name)));
+  assert.equal(told, known.length);
 });

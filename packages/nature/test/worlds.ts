@@ -737,3 +737,97 @@ export const YOUNG_WIDE: World = {
     ],
   },
 };
+
+const TWIN_STARS: GivenSystem["star"] = {
+  mass: 1.101 * SUN_MASS,
+  kin: [{ mass: 1.055 * SUN_MASS, orbit: 0.13408 * ASTRONOMICAL_UNIT, stretch: 0.0402 }],
+};
+
+export const TWINS: World = {
+  label: "twins of 1.101 and 1.055 Suns that pass gas from 7.840 to 7.884 billion years",
+  age: 7.853 * GIGAYEAR,
+  layout: { star: TWIN_STARS, zones: [{ planets: [] }, { planets: [] }] },
+};
+
+const bareAt = (units: number, earths: number, water: number, stretch = 0.03): GivenPlanet => ({
+  orbit: units * ASTRONOMICAL_UNIT,
+  mass: earths * EARTH_MASS,
+  stretch,
+  moons: [],
+  made: { gas: 0, water },
+});
+
+export const ROUND_TWINS: World = {
+  label: "three planets round twins that pass gas from 7.840 to 7.884 billion years",
+  age: 6 * GIGAYEAR,
+  layout: {
+    star: TWIN_STARS,
+    zones: [
+      { planets: [] },
+      { planets: [] },
+      { planets: [bareAt(1.2, 0.6, 1e-3), bareAt(2, 1, 1e-3), bareAt(3.4, 0.3, 0.01)] },
+    ],
+  },
+};
+
+export const SHEDDING_BESIDE: World = {
+  label: "two planets of a star of 0.8 Suns whose companion of 1.2 sheds its envelope",
+  age: 3 * GIGAYEAR,
+  layout: {
+    star: {
+      mass: 1.2 * SUN_MASS,
+      kin: [{ mass: 0.8 * SUN_MASS, orbit: 60 * ASTRONOMICAL_UNIT, stretch: 0.2 }],
+    },
+    zones: [{ planets: [] }, { planets: [bareAt(0.4, 0.8, 1e-3), bareAt(0.65, 1, 1e-3)] }],
+  },
+};
+
+export const SLOWED: World = {
+  label: "two planets a star of 0.7 Suns slows",
+  age: 3 * GIGAYEAR,
+  layout: {
+    star: { mass: 0.7 * SUN_MASS },
+    zones: [{ planets: [bareAt(0.25, 1, 1e-3, 0.02), bareAt(0.45, 1, 1e-3, 0.02)] }],
+  },
+};
+
+export const JUST_SHED: World = {
+  label: "a star of 3 Suns",
+  age: GIGAYEAR,
+  layout: { star: { mass: 3 * SUN_MASS }, zones: [{ planets: [] }] },
+};
+
+export const LONE_GIANT: World = {
+  label: "a giant of 300 Earths at 1.5 AU between two planets of one star",
+  age: 4 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          bareAt(0.1, 1, 0),
+          { ...giantAt(1.5, 300), stretch: 0.03 },
+          { orbit: 12 * ASTRONOMICAL_UNIT, mass: 15 * EARTH_MASS, made: { gas: 0.15 }, moons: [] },
+        ],
+      },
+    ],
+  },
+};
+
+export const COLD_LUMPS: World = {
+  label: "four small planets far from a white dwarf",
+  age: 12 * GIGAYEAR,
+  layout: {
+    star: { mass: 3 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          bareAt(60, 2e-3, 0.3, 0),
+          bareAt(100, 5e-4, 0.3, 0),
+          bareAt(160, 1e-4, 0.3, 0),
+          bareAt(250, 5e-5, 0.3, 0),
+        ],
+      },
+    ],
+  },
+};
