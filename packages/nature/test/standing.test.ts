@@ -88,6 +88,58 @@ test("the shares that hold a system the last run took long over start before the
   assert.deepEqual(other.slow, kept.slow);
 });
 
+test("the shares of a sheet start by their own measured times, longest first, and keep their number while they are near the size of a share", () => {
+  const spent = (of: number, seconds: (at: number) => number) =>
+    new Map([
+      [
+        EMPIRICAL,
+        Array.from({ length: of }, (_, at) => seconds(at)).reduce((sum, one) => sum + one),
+      ],
+      ...Array.from({ length: of }, (_, at): [string, number] => [
+        `${EMPIRICAL}-share-${at}-of-${of}`,
+        seconds(at),
+      ]),
+    ]);
+  const sharesOf = (costs: Costs) =>
+    planOf(kindsOf(EMPIRICAL), new Set(), costs)
+      .map(({ name }) => SHARED.exec(name))
+      .flatMap((share) => (share === null ? [] : [{ at: Number(share[2]), of: Number(share[3]) }]));
+  const early: Costs = { runs: [], seconds: {} };
+  const once = costsAfter(
+    early,
+    1,
+    spent(8, (at) => 180 + 20 * ((3 * at) % 8)),
+    new Map(),
+    {},
+  );
+  const first = sharesOf(once);
+  assert.deepEqual(
+    first.map(({ at }) => at),
+    [5, 2, 7, 4, 1, 6, 3, 0],
+  );
+  const slower = costsAfter(once, 2, new Map([[EMPIRICAL, 2500]]), new Map(), {});
+  assert.ok(sharesOf(slower).every(({ of }) => of === 8));
+  const doubled = costsAfter(
+    early,
+    1,
+    spent(8, () => 480),
+    new Map(),
+    {},
+  );
+  assert.ok(sharesOf(doubled).every(({ of }) => of === 16));
+  const cutAnew = costsAfter(
+    once,
+    2,
+    spent(9, () => 220),
+    new Map(),
+    {},
+  );
+  assert.deepEqual(
+    new Set(Object.keys(cutAnew.seconds).flatMap((name) => SHARED.exec(name)?.[3] ?? [])),
+    new Set(["9"]),
+  );
+});
+
 test("the groups of the check run two side by side on a runner there, and one that spreads its seeds has a runner to itself", () => {
   const groups = groupsFound().map((group, at) => groupUnit(group, at));
   const jobs = packed(

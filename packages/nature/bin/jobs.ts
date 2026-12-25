@@ -169,6 +169,7 @@ export const SETUP = "setup";
 export const SHARED = /^(.+)-share-(\d+)-of-(\d+)$/;
 const SLOTS = 20;
 const SHARE_SECONDS = 240;
+const SHARE_SLACK = 0.2;
 const CARRY_SECONDS = 180;
 const EXAMPLES_SECONDS = 90;
 const FIRST_LEAST = 2;
@@ -251,6 +252,34 @@ function keptWith(
   );
 }
 
+function shareSecondsOf({ seconds }: Costs, sheet: string): number[] {
+  const shares = Object.entries(seconds).flatMap(([name, kept]) => {
+    const [, of, at, all] = SHARED.exec(name) ?? [];
+    return of === sheet ? [{ at: Number(at), of: Number(all), seconds: meanOf(kept) ?? 0 }] : [];
+  });
+  return shares.every(({ of }) => of === shares.length)
+    ? shares.sort((one, two) => one.at - two.at).map((share) => share.seconds)
+    : [];
+}
+
+function ofOneCut(
+  seconds: Record<string, number[]>,
+  measured: ReadonlyMap<string, number>,
+): Record<string, number[]> {
+  const cuts = new Map(
+    [...measured.keys()].flatMap((name): [string, string][] => {
+      const [, sheet, , of] = SHARED.exec(name) ?? [];
+      return sheet === undefined ? [] : [[sheet, of]];
+    }),
+  );
+  return Object.fromEntries(
+    Object.entries(seconds).filter(([name]) => {
+      const [, sheet, , of] = SHARED.exec(name) ?? [];
+      return sheet === undefined || (cuts.get(sheet) ?? of) === of;
+    }),
+  );
+}
+
 export function costsAfter(
   costs: Costs,
   id: number,
@@ -260,7 +289,7 @@ export function costsAfter(
 ): Costs {
   return {
     runs: [id, ...costs.runs.filter((one) => one !== id)].slice(0, KEPT_RUNS),
-    seconds: keptWith(costs.seconds, measured),
+    seconds: keptWith(ofOneCut(costs.seconds, measured), measured),
     files: keptWith(costs.files ?? {}, spent),
     slow: Object.fromEntries(
       Object.entries({ ...costs.slow, ...slow })
@@ -358,6 +387,10 @@ function wholeUnit(sheet: Sheet, seconds: number): Unit {
 
 function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
   const seconds = costOf(costs, sheet.name, sheet.seconds ?? SHARE_SECONDS);
+  const own = shareSecondsOf(costs, sheet.name);
+  if (own.length > 1 && Math.abs(seconds / own.length / SHARE_SECONDS - 1) <= SHARE_SLACK) {
+    return own.map((share, at) => shareUnit(sheet, at, own.length, share));
+  }
   const shares = Math.max(1, Math.ceil(seconds / SHARE_SECONDS));
   if (shares === 1) {
     return [wholeUnit(sheet, seconds)];

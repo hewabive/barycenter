@@ -666,13 +666,20 @@ function carriedLines(jobs: string, results: { result: Result | null }[]): strin
   );
 }
 
-function measuredOf(results: { job: Worked; result: Result | null }[]): Map<string, number> {
+function endedWhole({ name, kind, code }: Result, jobs: string): boolean {
+  return code === 0 || (kind === "gate" && existsSync(join(jobs, name, "found.json")));
+}
+
+function measuredOf(
+  results: { job: Worked; result: Result | null }[],
+  jobs: string,
+): Map<string, number> {
   const measured = new Map<string, number>();
-  const shares = new Map<string, { of: number; seconds: number[] }>();
+  const shares = new Map<string, { of: number; seconds: Map<string, number> }>();
   for (const { result } of results) {
     if (
       result === null ||
-      result.code !== 0 ||
+      !endedWhole(result, jobs) ||
       result.stage === "compose" ||
       result.stage === "carry" ||
       result.stage === "carried" ||
@@ -685,18 +692,21 @@ function measuredOf(results: { job: Worked; result: Result | null }[]): Map<stri
       if (shared === null) {
         measured.set(name, seconds);
       } else {
-        const one = shares.get(shared[1]) ?? { of: Number(shared[3]), seconds: [] };
-        one.seconds.push(seconds);
+        const one = shares.get(shared[1]) ?? { of: Number(shared[3]), seconds: new Map() };
+        one.seconds.set(name, seconds);
         shares.set(shared[1], one);
       }
     }
   }
   for (const [name, { of, seconds }] of shares) {
-    if (seconds.length === of) {
+    if (seconds.size === of) {
       measured.set(
         name,
-        seconds.reduce((sum, one) => sum + one, 0),
+        [...seconds.values()].reduce((sum, one) => sum + one, 0),
       );
+      for (const [share, one] of name === "examples" ? [] : seconds) {
+        measured.set(share, one);
+      }
     }
   }
   const setups = results.flatMap(({ job }) => {
@@ -863,7 +873,7 @@ try {
     })
     .sort((one, two) => one.start - two.start)
     .map(({ cells }) => rowOf(cells, width));
-  const measured = measuredOf(results);
+  const measured = measuredOf(results, jobs);
   const groups = checkUnitsNow()
     .filter(({ light }) => !light)
     .map(({ name: one, passes }) => ({ name: one, files: passes }));
@@ -886,7 +896,10 @@ try {
     measured.size === 0
       ? []
       : [
-          `costs measured: ${[...measured].map(([name, seconds]) => `${name} ${seconds.toFixed(0)}`).join(", ")}`,
+          `costs measured: ${[...measured]
+            .filter(([name]) => !SHARED.test(name))
+            .map(([name, seconds]) => `${name} ${seconds.toFixed(0)}`)
+            .join(", ")}`,
           values.write ? `written into ${COSTS_PATH}` : `--write keeps them in ${COSTS_PATH}`,
           ...(spent.size === 0 ? [] : unevenLines(groups, new Set(STAYING), fileCostsOf(after))),
         ];
