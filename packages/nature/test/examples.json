@@ -1,5 +1,5 @@
 {
-  "head": "a94a2d526e031e6c",
+  "head": "d6deeab069fd3e6d",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.102447908745248]]],
     "tornFalling": [[12, "Tanor", [11.04828897338403]]],
@@ -14,7 +14,7 @@
     "bigCompanionLit": [[39, "Hadol", [1.3244384895420869]]],
     "bigShedCompanion": [[1, "Rimix", [1.7945701287360143]]],
     "bigRounded": [[7, "Han"], [28, "Elshas"]],
-    "bigMelting": [[97, "Zeshal", [1.1599664131812422]]],
+    "bigMelting": [[97, "Zeshal", [1.159955780120591]]],
     "rainedIce": [[29, "Kedoa"], [29, "Rinon"], [54, "Arshath"]],
     "rainedSea": [[42, "Rishath"]],
     "steamGone": [[18, "Tamin"], [18, "Talir"]],
@@ -89,7 +89,7 @@
     "aloft": [[6, "Tanoon"]],
     "meltedGround": [[6, "Riral"], [9, "Elmir"], [13, "Nolim"]],
     "rainedFromSteam": [
-      [17, "Hais", [0.03576362484157161, 0.03612167300380228, 0.03641318124207858]]
+      [17, "Hais", [0.035763429568692696, 0.036121063864379625, 0.03641454750827771]]
     ],
     "rainFine": [[6, "Havex"]],
     "steamLimb": [[2, "Ritul"]],

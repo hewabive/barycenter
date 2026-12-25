@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 158ee95a04f4661e and `packages/nature/gate/rows.ts` 200f8bcd49466bbd, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 07d893a2d92fe3d4 and `packages/nature/gate/rows.ts` 200f8bcd49466bbd, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -151,7 +151,7 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Kenox 2.38 | steam world | 810 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Norath | sea world | 269.6 | 0.08 | 0.0387 | 0.0329 | 0 | 0.00805 | 0.415 | 0.333 | 0.000024 |  |
 | Norath 0.98 | steam world | 1233 | 81.4 | 0.0286 | 3.44 | 0 | 78 | 0 | 0 | 0.000172 |  |
-| Norath 1.1 | steam world | 1321 | 78.3 | 0.0305 | 4.16 | 1.64 | 72.5 | 0 | 0 | 0 |  |
+| Norath 1.1 | steam world | 1320 | 78.7 | 0.03 | 4.16 | 2.05 | 72.4 | 0 | 0 | 0 |  |
 | Norath 1.15 | steam world | 1422 | 74.1 | 0.0306 | 4.64 | 0 | 69.4 | 0 | 0 | 0 |  |
 | Hal 0.01 | steam world | 3158 | 20500 | 0.425 | 0.000903 | 0 | 20500 | 0 | 0 | 0 |  |
 | Hal 0.1 | steam world | 2690 | 19800 | 0.402 | 0.000856 | 0.000204 | 19800 | 0 | 0 | 0 |  |
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 51302913b4f2f0e88b66fab0fae376dabce982412aa46c9c42f253622dc27d64 |
-| with ages and stars | dfa7e6e876ae7365eb07cb7c5f651fe14e5c3c1c5f6323e0683387e5be180be2 |
+| sketches | 206e2ba265b3436ed524751e90921e1bfb12f6f87251387768e9b7d8ebbfb818 |
+| with ages and stars | 8742ee69391e3a788c4ba0c58dc62a317d96b9e79fce0e73ef125398256e5428 |
 | solar runs | 2545fc39475b765e316fc9983e207f85a396753c771dd4d6479025e376147a3a |
