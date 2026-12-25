@@ -436,7 +436,7 @@ test("a planet held to a red dwarf keeps an open sea under its star and nothing 
 });
 
 test("a planet held to a red dwarf is frozen over at 0.4 of the light of the Earth, as Checlair and others and Taniguchi and others find", {
-  todo: "its sea stays open under its star over 0.0021 of it here, 0.0126 on 144 bands and 0.0086 on 576 of equal area, its point under the star at 277.4 K: issue #522, held-bands.md and band-heat.md",
+  todo: "its sea stays open under its star over 0.0072 of it here, 0.0066 on 144 bands and 0.0061 on 576 of equal area, its point under the star at 276.9 K: issue #522, held-bands.md and band-heat.md",
 }, () => {
   assert.equal(earth({ light: 0.4, facing: true, lean: 0, hue: 3400 }).bands.open, 0);
 });
