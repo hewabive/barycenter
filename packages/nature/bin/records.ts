@@ -136,7 +136,7 @@ export function sweepsStanding(key: string): Standing {
   };
 }
 
-function dated(at: string): string {
+export function dated(at: string): string {
   return at.slice(0, 16).replace("T", " ");
 }
 
@@ -166,8 +166,13 @@ export function checkHeld(log: string, passes: string[]): boolean {
   return !GROUP_FAILED.test(log) && passes.every((name) => passed.has(name));
 }
 
-export function checkStanding(name: string, key: string, passes: string[]): Standing {
-  return standingOf(name, key, (log) => checkHeld(log, passes));
+export function checkStanding(
+  name: string,
+  key: string,
+  passes: string[],
+  folder: string = RECORDS,
+): Standing {
+  return standingOf(name, key, (log) => checkHeld(log, passes), folder);
 }
 
 export function gateHeld(log: string): boolean {

@@ -1,4 +1,5 @@
 import { join, relative } from "node:path";
+import { filesPassedIn } from "./filed.ts";
 import {
   GATE,
   type Keyed,
@@ -10,8 +11,8 @@ import {
   treeNow,
 } from "./keys.ts";
 import { guarded, judged } from "./outside.ts";
-import { ROOT } from "./records.ts";
-import { type Group, groupRan, type Ran, ran } from "./spawned.ts";
+import { checkStanding, dated, ROOT, recorded, type Standing } from "./records.ts";
+import { type Group, groupRan, type Ran, ran, ranLine } from "./spawned.ts";
 import { guardedEnv } from "./tested.ts";
 import { ENDING, groupsFound, HELD } from "./tests.ts";
 
@@ -21,6 +22,12 @@ export interface CheckUnit extends Reaching {
   spreads?: boolean;
   cheap?: boolean;
   run: (keyed: Keyed, alone?: boolean) => Promise<Ran>;
+  parts?: Part[];
+  narrowed?: (files: string[]) => CheckUnit;
+}
+
+export interface Part extends Reaching {
+  file: string;
 }
 
 interface Listed {
@@ -164,10 +171,35 @@ function packageUnits(tree: Tree): CheckUnit[] {
   });
 }
 
+function testOf(file: string): string {
+  return `${NATURE_TESTS}${file}${ENDING}`;
+}
+
+function partsOf({ threads, alone = threads, kept, files }: Group): Part[] {
+  const tests = files.map(testOf);
+  return files.map((file) => ({
+    file,
+    name: `file-${file}`,
+    words: JSON.stringify({ threads, alone, kept, flags: HELD, file }),
+    byForm: true,
+    filesOf: (tree) => {
+      const beside = tree.reachedOf([...tests, SPAWNED]).filter((path) => !tests.includes(path));
+      return [...new Set([...beside, ...tree.reachedOf([testOf(file), SPAWNED])])].sort();
+    },
+  }));
+}
+
 export function groupUnit(group: Group, at: number): CheckUnit {
-  const tests = group.files.map((file) => `${NATURE_TESTS}${file}${ENDING}`);
+  const tests = group.files.map(testOf);
   const { threads, alone = threads, kept, files } = group;
-  return {
+  const parts = partsOf(group);
+  const ranBy =
+    (some: string[]) =>
+    (keyed: Keyed, only = false) =>
+      guarded(keyed, (env) =>
+        groupRan({ ...group, files: some, threads: only ? alone : threads }, ENDING, HELD, env),
+      );
+  const unit: CheckUnit = {
     name: `check-${at + 1}`,
     words: JSON.stringify({ threads, alone, kept, flags: HELD, files }),
     byForm: true,
@@ -176,11 +208,105 @@ export function groupUnit(group: Group, at: number): CheckUnit {
     spreads: group.alone !== undefined,
     cheap: group.cheap === true,
     filesOf: (tree) => tree.reachedOf([...tests, SPAWNED]),
-    run: (keyed, only = false) =>
-      guarded(keyed, (env) =>
-        groupRan({ ...group, threads: only ? alone : threads }, ENDING, HELD, env),
-      ),
+    run: ranBy(files),
+    parts,
   };
+  const narrowed = (asked: string[]): CheckUnit => {
+    const some = files.filter((file) => asked.includes(file));
+    const left = parts.filter(({ file }) => some.includes(file));
+    return {
+      ...unit,
+      words: JSON.stringify({ threads, alone, kept, flags: HELD, files: some }),
+      passes: some,
+      filesOf: (tree) => [...new Set(left.flatMap((part) => part.filesOf(tree)))].sort(),
+      run: ranBy(some),
+      parts: left,
+    };
+  };
+  return { ...unit, narrowed };
+}
+
+export function unitsAsked(all: CheckUnit[], asked: string[]): CheckUnit[] {
+  const wanted = asked.map((one) => {
+    const [name, files] = one.split("/");
+    const unit = all.find((each) => each.name === name);
+    const some = files?.split(",") ?? [];
+    const unknown = some.filter((file) => unit?.passes.includes(file) !== true);
+    if (unit === undefined || (some.length > 0 && unit.narrowed === undefined)) {
+      throw new Error(
+        `No unit of the check is named ${one}; they are ${all.map(({ name }) => name).join(", ")}.`,
+      );
+    }
+    if (unknown.length > 0) {
+      throw new Error(
+        `${name} holds no ${unknown.join(", ")}; it holds ${unit.passes.join(", ")}.`,
+      );
+    }
+    return some.length > 0 && some.length < unit.passes.length
+      ? (unit.narrowed?.(some) ?? unit)
+      : unit;
+  });
+  return all.flatMap(({ name }) => wanted.find((unit) => unit.name === name) ?? []);
+}
+
+export interface UnitStanding extends Standing {
+  asks: string;
+}
+
+export function standingNow(unit: CheckUnit, tree: Tree, folder?: string): UnitStanding {
+  const whole = checkStanding(unit.name, keyedOf(unit, tree).key, unit.passes, folder);
+  const parts = unit.parts ?? [];
+  if (whole.kept !== null || parts.length === 0) {
+    return { ...whole, asks: unit.name };
+  }
+  const found = parts.map((part) => ({
+    file: part.file,
+    kept: checkStanding(part.name, keyedOf(part, tree).key, [part.file], folder).kept,
+  }));
+  const kept = found.flatMap((one) => (one.kept === null ? [] : [one.kept]));
+  const left = found.filter((one) => one.kept === null).map(({ file }) => file);
+  if (kept.length === 0) {
+    return { ...whole, asks: unit.name };
+  }
+  if (left.length > 0) {
+    const line = `runs ${left.join(", ")}: its other ${kept.length} files have passing records`;
+    return { kept: null, line, asks: `${unit.name}/${left.join(",")}` };
+  }
+  const [last] = kept.map(({ passed }) => passed).sort((one, two) => two.at.localeCompare(one.at));
+  const seconds = kept.reduce((sum, { passed }) => sum + passed.seconds, 0);
+  return {
+    kept: {
+      passed: { ...last, kind: unit.name, seconds },
+      log: kept.map(({ log }) => log).join(""),
+    },
+    line: `reused: each of its ${parts.length} files passed on its own key, the last at ${dated(last.at)} UTC`,
+    asks: unit.name,
+  };
+}
+
+export function partsRecorded(
+  unit: CheckUnit,
+  log: string,
+  keyFor: (part: Part) => string | null,
+  command: string,
+  commit?: string,
+  folder?: string,
+): string[] {
+  const passed = new Map(filesPassedIn(log).map((one) => [one.file, one.seconds]));
+  return (unit.parts ?? []).flatMap((part) => {
+    const seconds = passed.get(part.file);
+    const key = seconds === undefined ? null : keyFor(part);
+    if (seconds === undefined || key === null) {
+      return [];
+    }
+    const told = ranLine({ files: [part.file], code: 0, seconds, told: Buffer.alloc(0) });
+    recorded(part.name, key, command, seconds, told, commit, {}, folder);
+    return [part.file];
+  });
+}
+
+export function partsLine(unit: CheckUnit, files: string[]): string {
+  return `${unit.name}: ${files.length} of its ${unit.parts?.length ?? 0} files recorded for pnpm verify${files.length === 0 ? "" : `: ${files.join(", ")}`}`;
 }
 
 export function checkUnitsNow(tree: Tree = treeNow()): CheckUnit[] {

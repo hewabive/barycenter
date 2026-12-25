@@ -53,7 +53,6 @@ import { flaggedIn } from "./picked.ts";
 import { type Branch, branchOf } from "./pushed.ts";
 import { sweepsKeyNow, sweepsKeyOf, sweepsReach } from "./reach.ts";
 import {
-  checkStanding,
   EXAMPLES_PATH,
   GOLDEN_PATH,
   gateStanding,
@@ -68,7 +67,7 @@ import { heldTo, type Resumed, resumedOf, runIdOf } from "./resumed.ts";
 import { ran } from "./spawned.ts";
 import { spentIn } from "./spent.ts";
 import { STAYING } from "./tests.ts";
-import { checkUnitsNow } from "./units.ts";
+import { checkUnitsNow, partsLine, partsRecorded, standingNow } from "./units.ts";
 import { type Look, watchedTo } from "./watching.ts";
 
 type Keys = Map<string, string>;
@@ -196,7 +195,10 @@ function gh(args: string[]): Promise<string> {
 function keysNow(overrides: ReadonlyMap<string, Buffer> = new Map()): Keys {
   const tree = treeNow(overrides);
   return new Map(
-    [...checkUnitsNow(tree), GATE].map((unit) => [unit.name, keyedOf(unit, tree).key]),
+    [...checkUnitsNow(tree).flatMap((unit) => [unit, ...(unit.parts ?? [])]), GATE].map((unit) => [
+      unit.name,
+      keyedOf(unit, tree).key,
+    ]),
   );
 }
 
@@ -229,9 +231,10 @@ function takenNow(): Taken {
 function standingLeft(kinds: Kind[], accepting: boolean): Left[] {
   const keys = keysNow();
   const units = kinds.includes("check") ? checkUnitsNow() : [];
-  const checks = units.flatMap(({ name, passes }) => {
-    const { kept, line } = checkStanding(name, keys.get(name) ?? "", passes);
-    return kept === null ? [] : [{ name, why: `${name}: ${line}` }];
+  const tree = treeNow();
+  const checks = units.flatMap((unit) => {
+    const { kept, line } = standingNow(unit, tree);
+    return kept === null ? [] : [{ name: unit.name, why: `${unit.name}: ${line}` }];
   });
   const gate =
     kinds.includes("gate") && !accepting ? gateStanding(keys.get(GATE.name) ?? "") : null;
@@ -581,8 +584,10 @@ function checkPlaced(
   id: number,
   parent: string,
 ): string[] {
+  const units = new Map(checkUnitsNow().map((unit) => [unit.name, unit]));
+  const command = `pnpm check, run ${id} of GitHub Actions`;
   return planned.flatMap((job) =>
-    job.units.map(({ name }) => {
+    job.units.flatMap(({ name }) => {
       const result = resultOf(jobs, job.name);
       const key = keys.get(name) ?? "";
       const ran = result?.keys[name] ?? [];
@@ -598,13 +603,30 @@ function checkPlaced(
                 : ran.length === 0 || ran.some((one) => one !== key)
                   ? `its key there is not this tree's ${key.slice(0, 8)}`
                   : null;
+      const unit = units.get(name);
+      const told = join(jobs, job.name, "units", `${name}.txt`);
+      const log = result !== null && existsSync(told) ? readFileSync(told, "utf8") : "";
+      const files =
+        unit?.parts === undefined || result === null || result.node !== process.version
+          ? []
+          : partsRecorded(
+              unit,
+              log,
+              (part) => {
+                const [own, there] = [keys.get(part.name), result.keys[part.name] ?? []];
+                return own !== undefined && there.length > 0 && there.every((one) => one === own)
+                  ? own
+                  : null;
+              },
+              command,
+              parent,
+            );
       if (why !== null || result === null) {
-        return `${name}: no record, as ${why}`;
+        const kept = files.length > 0 && unit !== undefined ? `; ${partsLine(unit, files)}` : "";
+        return [`${name}: no record, as ${why}${kept}`];
       }
-      const log = readFileSync(join(jobs, job.name, "units", `${name}.txt`), "utf8");
-      const command = `pnpm check, run ${id} of GitHub Actions`;
       recorded(name, key, command, result.units[name] ?? result.seconds, log, parent);
-      return `${name} recorded for pnpm verify as ${key.slice(0, 8)} in .records`;
+      return [`${name} recorded for pnpm verify as ${key.slice(0, 8)} in .records`];
     }),
   );
 }
@@ -1059,7 +1081,10 @@ try {
   const summary = [
     `run ${started}: ${ended.conclusion}, ${(wall / 60).toFixed(1)} minutes from its start to its last job's end`,
     `branch ${branch}, commit ${final.commit.slice(0, 12)} on ${final.parent.slice(0, 12)}`,
-    `keys of the tree pushed for records: ${[...final.keys].map(([one, key]) => `${one} ${key.slice(0, 8)}`).join(", ")}, of the sweeps ${swept}`,
+    `keys of the tree pushed for records: ${[...final.keys]
+      .filter(([one]) => !one.startsWith("file-"))
+      .map(([one, key]) => `${one} ${key.slice(0, 8)}`)
+      .join(", ")}, of the sweeps ${swept}`,
     "",
     rowOf(["job", "exit", "start", "end", "seconds", "wall", "setup", "cpu"], width),
     ...rows,

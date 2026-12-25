@@ -63,7 +63,7 @@ export interface Unit {
   beside?: boolean;
   seconds: number;
   sheets: string[];
-  keyed?: Reaching;
+  keyed?: Reaching & { parts?: Reaching[] };
   tasks: (folders: Folders, keyed: Keyed | null) => Promise<Ran>[];
 }
 
@@ -778,7 +778,9 @@ async function run(
     print(`${EXAMPLES_PATH}: removed, as the examples are made beside this job`);
   }
   const since = Date.now();
-  const reaching = job.units.flatMap(({ keyed }) => (keyed === undefined ? [] : [keyed]));
+  const reaching = job.units.flatMap(({ keyed }) =>
+    keyed === undefined ? [] : [keyed, ...(keyed.parts ?? [])],
+  );
   const keyedNow = () => {
     const tree = treeNow();
     return new Map(reaching.map((one) => [one.name, keyedOf(one, tree)]));

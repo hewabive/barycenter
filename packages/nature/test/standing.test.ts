@@ -26,7 +26,7 @@ import {
   solarStanding,
 } from "../bin/records.ts";
 import { groupsFound } from "../bin/tests.ts";
-import { groupUnit } from "../bin/units.ts";
+import { groupUnit, partsRecorded, standingNow, unitsAsked } from "../bin/units.ts";
 import { checkedOf } from "../solar/score.ts";
 
 const COSTS: Costs = { runs: [], seconds: {} };
@@ -99,6 +99,62 @@ test("the key of the solar sheet moves with the source, the card and the sheet i
   assert.equal(solarRestOf(given(SOLAR_PATH)), solarRestOf(now));
   assert.notEqual(solarRestOf(given(reached[0])), solarRestOf(now));
   assert.equal(keyedOf(SOLAR, given(held)).key, key);
+});
+
+test("a group asks only for the files that lack a record of their own key, and stands when each has one", () => {
+  const files = ["made-one", "made-two", "made-three"];
+  const unit = groupUnit({ threads: 1, kept: 20, files }, 90);
+  const pathOf = (file: string) => `packages/nature/test/${file}.test.ts`;
+  const treeWith = (changed: string[], shared = "one") =>
+    treeNow(
+      new Map([
+        ...files.map((file) => {
+          const text = `import "./made-shared.ts";\n${changed.includes(file) ? "changed" : "first"}`;
+          return [pathOf(file), Buffer.from(text)] as const;
+        }),
+        ["packages/nature/test/made-shared.ts", Buffer.from(shared)] as const,
+      ]),
+    );
+  const folder = mkdtempSync(join(tmpdir(), "standing-"));
+  const told = (passed: string[]) =>
+    passed.map((file) => `file passed: test/${file}.test.ts\n`).join("");
+  const recordedOn = (tree: Tree, log: string) =>
+    partsRecorded(
+      unit,
+      log,
+      (part) => keyedOf(part, tree).key,
+      "pnpm check",
+      "abcdef012345",
+      folder,
+    );
+  const asksOf = (tree: Tree) => {
+    const { kept, asks } = standingNow(unit, tree, folder);
+    return kept === null ? asks : null;
+  };
+  try {
+    const first = treeWith([]);
+    assert.equal(asksOf(first), "check-91");
+    assert.deepEqual(recordedOn(first, told(["made-one", "made-three"])), [
+      "made-one",
+      "made-three",
+    ]);
+    assert.equal(asksOf(first), "check-91/made-two");
+    const mended = treeWith(["made-two"]);
+    assert.equal(asksOf(mended), "check-91/made-two");
+    assert.deepEqual(recordedOn(mended, told(["made-two"])), ["made-two"]);
+    assert.equal(asksOf(mended), null);
+    assert.equal(asksOf(treeWith(["made-one", "made-two"])), "check-91/made-one");
+    assert.equal(asksOf(treeWith(["made-two"], "two")), "check-91");
+    const outside = "\ncheck-91 read 1 files of the repository outside its key: a.ts\n";
+    assert.deepEqual(recordedOn(mended, `${told(files)}${outside}`), []);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+  const [narrow] = unitsAsked([unit], ["check-91/made-three,made-one"]);
+  assert.deepEqual(narrow.passes, ["made-one", "made-three"]);
+  assert.ok(!keyedOf(narrow, treeWith([])).files.includes(pathOf("made-two")));
+  assert.throws(() => unitsAsked([unit], ["check-91/made-four"]), /holds no made-four/);
+  assert.throws(() => unitsAsked([unit], ["check-92"]), /No unit of the check is named check-92/);
 });
 
 test("a check key leaves out the words of a todo, and holds which claims have one", () => {

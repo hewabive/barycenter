@@ -4,6 +4,12 @@ import { join } from "node:path";
 import type { Keyed } from "./keys.ts";
 import type { Ran } from "./spawned.ts";
 
+const OUTSIDE = / read \d+ files of the repository outside its key: /;
+
+export function readsOutside(log: string): boolean {
+  return OUTSIDE.test(log);
+}
+
 function outsideLine(name: string, outside: string[]): string {
   return `\n${name} read ${outside.length} files of the repository outside its key: ${outside.join(", ")}\n`;
 }

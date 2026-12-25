@@ -56,9 +56,11 @@ test("a seed given up and a slow system reach the summary of a run", () => {
   assert.deepEqual(flaggedIn(`one\n${lost}\ntwo`), [lost]);
   assert.equal(slowLine("seed 1 of a lane", SLOW_SECONDS), null);
   const slow = slowLine("seed 1 of a lane", SLOW_SECONDS + 0.5);
+  const before = `seed 3 of a lane: 300 s, over ${SLOW_SECONDS}`;
   const stopped = "seed 2 of a lane: not done within 750 s, so its process is stopped";
-  assert.deepEqual(slowIn(`one\n\n${slow}\ntwo\n\n${stopped}\n`), [
+  assert.deepEqual(slowIn(`one\n\n${slow}\ntwo\n\n${stopped}\n\n${before}\n`), [
     `seed 1 of a lane: ${SLOW_SECONDS + 1} s`,
     "seed 2 of a lane: not done within 750 s",
+    "seed 3 of a lane: 300 s",
   ]);
 });

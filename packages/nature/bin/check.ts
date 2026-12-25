@@ -3,7 +3,7 @@ import { type Keyed, keyedOf, treeNow } from "./keys.ts";
 import { recorded, recordLine } from "./records.ts";
 import { type Ran, ranLine, stopGroups, stopOnSignals } from "./spawned.ts";
 import { DOCS, GROUPS_AT_ONCE, stepRan } from "./tests.ts";
-import { type CheckUnit, checkUnitsNow } from "./units.ts";
+import { type CheckUnit, checkUnitsNow, partsLine, partsRecorded, unitsAsked } from "./units.ts";
 
 const { positionals } = parseArgs({ allowPositionals: true, options: {} });
 const waiting: (() => void)[] = [];
@@ -46,16 +46,13 @@ async function unitRan(unit: CheckUnit, keyed: Keyed): Promise<Ran> {
 stopOnSignals("check stopped", stopGroups);
 const start = performance.now();
 const all = checkUnitsNow();
-const unknown = positionals.filter((name) => !all.some((unit) => unit.name === name));
-if (unknown.length > 0) {
-  throw new Error(
-    `No unit of the check is named ${unknown.join(", ")}; they are ${all.map(({ name }) => name).join(", ")}.`,
-  );
-}
 const whole = positionals.length === 0;
-const units = whole ? all : all.filter(({ name }) => positionals.includes(name));
+const units = whole ? all : unitsAsked(all, positionals);
 const tree = treeNow();
 const before = units.map((unit) => keyedOf(unit, tree));
+const partKeys = new Map(
+  units.flatMap(({ parts = [] }) => parts.map((part) => [part.name, keyedOf(part, tree).key])),
+);
 const [docs, ...ended] = await Promise.all([
   whole ? stepRan(DOCS).then(stopping) : null,
   ...units.map((unit, at) => unitRan(unit, before[at])),
@@ -68,7 +65,20 @@ print(`\ncheck ${code === 0 ? "passed" : "failed"} in ${seconds.toFixed(0)} s`);
 const after = treeNow();
 for (const [at, unit] of units.entries()) {
   const one = ended[at] as Ran;
-  if (one.code !== 0) {
+  if (unit.parts !== undefined) {
+    const files = partsRecorded(
+      unit,
+      one.told.toString(),
+      (part) => {
+        const { key } = keyedOf(part, after);
+        return key === partKeys.get(part.name) ? key : null;
+      },
+      "pnpm check",
+    );
+    print(partsLine(unit, files));
+  }
+  const narrow = unit.parts !== undefined && unit.narrowed === undefined;
+  if (one.code !== 0 || narrow) {
     continue;
   }
   const { key } = before[at];

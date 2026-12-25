@@ -19,7 +19,6 @@ import {
 import { type Probe, probed, probeLine } from "./probe.ts";
 import { sweepsKeyNow } from "./reach.ts";
 import {
-  checkStanding,
   commitNow,
   fromActions,
   gateStanding,
@@ -30,7 +29,7 @@ import {
   sweepsStanding,
 } from "./records.ts";
 import { ran, stopOnSignals } from "./spawned.ts";
-import { checkUnitsNow } from "./units.ts";
+import { checkUnitsNow, standingNow } from "./units.ts";
 
 interface Threads {
   least: number;
@@ -216,13 +215,15 @@ function sweepsOf(key: string): Standing {
 
 const tree = treeNow();
 const units = checkUnitsNow(tree);
-const unitChoices = units.map((unit) => {
-  const { key } = keyedOf(unit, tree);
-  return { unit, choice: chosen(() => checkStanding(unit.name, key, unit.passes)) };
-});
+const unitChoices = units.map((unit) => ({
+  unit,
+  choice: values.fresh
+    ? { kept: null, line: "runs: --fresh", asks: unit.name }
+    : standingNow(unit, tree),
+}));
 const staleUnits = unitChoices
   .filter(({ choice }) => choice.kept === null)
-  .map(({ unit }) => unit.name);
+  .map(({ choice }) => choice.asks);
 const gateChoice = chosen(() => gateStanding(keyedOf(GATE, tree).key));
 const sweepsChoice = sweepsOf(sweepsKeyNow());
 const solarChoice = chosen(() => solarStanding(keyedOf(SOLAR, tree).key));
