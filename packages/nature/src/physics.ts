@@ -2602,10 +2602,14 @@ export function fledWithin(
   fleeing: Fleeing,
   dissolved: Dissolved | null = null,
   least = 0,
+  below: number[] | null = null,
 ): Fled {
   let fallen = 1;
   const now = [...stock];
   const gone = stock.map(() => 0);
+  const whole = stock.map((amount, index) => amount + (below?.[index] ?? 0));
+  const pooled = [...whole];
+  const aloftShare = stock.map((amount, index) => (whole[index] > 0 ? amount / whole[index] : 1));
   const trace = FLED_TRACE * heavyOf(stock);
   const leftAt = dissolved?.leftAt;
   let highest = 0;
@@ -2692,9 +2696,10 @@ export function fledWithin(
         gone[index] += took;
         now[index] = dissolved.aloftOf(total, gone[index], read);
       } else {
-        const took = Math.min(now[index], part * want[index]);
+        const took = Math.min(pooled[index], part * want[index]);
         gone[index] += took;
-        now[index] -= took;
+        pooled[index] -= took;
+        now[index] = pooled[index] * aloftShare[index];
       }
     }
     rest *= 1 - part;
@@ -2702,7 +2707,7 @@ export function fledWithin(
       fallen = 1 - rest;
     }
   }
-  return { gone: stock.map((amount, index) => (amount > 0 ? gone[index] / amount : 0)), fallen };
+  return { gone: whole.map((amount, index) => (amount > 0 ? gone[index] / amount : 0)), fallen };
 }
 
 export function groundOf({ stock, brine }: Volatiles, index: number, partial: number): number {

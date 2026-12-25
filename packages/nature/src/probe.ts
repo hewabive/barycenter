@@ -33,7 +33,7 @@ export interface Hoard {
 export interface Dimmed {
   from: number;
   to: number;
-  share: number;
+  share: number | ((time: number) => number);
 }
 
 export interface Probe {
@@ -108,7 +108,8 @@ function shining(
     const lived = lifeOf(mass, time);
     const gone = time >= ended;
     const dim = dimmed !== undefined && time >= dimmed.from && time < dimmed.to;
-    const share = gone ? 0 : dim ? dimmed.share : 1;
+    const told = dim ? dimmed.share : 1;
+    const share = gone ? 0 : typeof told === "number" ? told : told(time);
     const life = { ...lived, glow: share * lived.glow };
     const heat = starHeat(life.glow, life.radius);
     const made: Shine = {

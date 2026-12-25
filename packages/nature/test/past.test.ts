@@ -23,6 +23,7 @@ import {
   starborn,
   steamedGround,
   steamTipping,
+  YEAR,
 } from "../src/physics.ts";
 import { pooledOver } from "../src/pool.ts";
 import { type Dimmed, type Probe, probeOf } from "../src/probe.ts";
@@ -1541,4 +1542,46 @@ test("a given held world at the edge of freezing over does not turn between froz
       });
     }
   }
+});
+
+const DIMMING = { from: GIGAYEAR, turn: 2 * GIGAYEAR, to: 3 * GIGAYEAR };
+
+const dimmingShare = (time: number) =>
+  time < DIMMING.turn
+    ? 1 - (0.25 * (time - DIMMING.from)) / (DIMMING.turn - DIMMING.from)
+    : 0.75 + (1.65 * (time - DIMMING.turn)) / (DIMMING.to - DIMMING.turn);
+
+const OXYGEN_WITHIN = 1.2;
+const OXYGEN_INDEX = GASES.indexOf("oxygen");
+
+const oxygenAloft = ({ air, gases }: { air: number; gases?: number[] }) =>
+  (gases?.[OXYGEN_INDEX] ?? 0) * air;
+
+test("a read a year after a node of a sea under oxygen has the oxygen aloft of its node", () => {
+  const wrong: string[] = [];
+  for (const detail of [1, 2]) {
+    for (const earths of [0.1, 0.08]) {
+      const dimmed = { from: DIMMING.from, to: DIMMING.to, share: dimmingShare };
+      const readAt = (age: number) =>
+        probeOf({ suns: 0.6, orbit: 0.28, earths, water: 0.2, carbon: 1, detail, age, dimmed });
+      const past = (readAt(2.99 * GIGAYEAR).vent?.past ?? []).filter(
+        ({ since }) => since > 0.05 * GIGAYEAR,
+      );
+      for (const [at, step] of past.entries()) {
+        const before = past[at - 1];
+        const next = past[at + 1];
+        if (!before?.sea || !step.sea || !next?.sea || !(oxygenAloft(before) > 1)) {
+          continue;
+        }
+        const read = Math.max(1, oxygenAloft(readAt(step.since + YEAR)));
+        const node = Math.max(1, oxygenAloft(step));
+        if (Math.max(read, node) > OXYGEN_WITHIN * Math.min(read, node)) {
+          wrong.push(
+            `${earths} Earths at detail ${detail}, a year after ${step.since / GIGAYEAR}: ${read} Pa of oxygen where its node has ${node}`,
+          );
+        }
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
 });

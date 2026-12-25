@@ -2537,10 +2537,16 @@ export function shaped(
       ): Escaping => {
         const stock = stockAt(dioxide, leaving);
         const pulling = fleeOf(trap, stock, mass, column, nights);
+        const sea =
+          breath !== null && breath.ledger.oxygen > 0
+            ? breath.ledger.dissolved / breath.ledger.oxygen
+            : 0;
+        const below =
+          sea > 0 ? stock.map((amount, index) => (index === OXYGEN ? amount * sea : 0)) : null;
         return pulling === null
           ? { within: () => STILL, asked: 0 }
           : {
-              within: (dissolved, least) => fledWithin(stock, pulling, dissolved, least),
+              within: (dissolved, least) => fledWithin(stock, pulling, dissolved, least, below),
               asked: nights === null ? 0 : wantedOf(stock, pulling)[DIOXIDE],
             };
       };
@@ -2788,6 +2794,7 @@ export function shaped(
       books.ledger = {
         ...breath.ledger,
         oxygen: held[OXYGEN] ? breath.ledger.oxygen * (1 - leaving[OXYGEN]) : 0,
+        dissolved: breath.ledger.dissolved * (1 - leaving[OXYGEN]),
       };
     }
     stockAt(null).forEach((amount, index) => {
