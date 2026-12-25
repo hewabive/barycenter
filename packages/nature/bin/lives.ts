@@ -9,7 +9,17 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { EARTH_OCEAN } from "../src/carbon.ts";
-import { type Body, classOf, GIGAYEAR, iceOf, openOf, starborn, wrapped } from "../src/index.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  type Body,
+  classOf,
+  EARTH_MASS,
+  GIGAYEAR,
+  iceOf,
+  openOf,
+  starborn,
+  wrapped,
+} from "../src/index.ts";
 import { partialOf } from "../src/physics.ts";
 import { type Ending, GASES } from "../src/types.ts";
 
@@ -17,6 +27,11 @@ export interface Life {
   seed: number;
   name: string;
   kind: string;
+  solid: boolean;
+  mass: number;
+  orbit: number;
+  gas: number;
+  lost: number;
   heat: number;
   air: number;
   oxygen: number;
@@ -54,15 +69,21 @@ const agedOf = (time: number | null | undefined) =>
   time === null || time === undefined ? null : rounded(time / GIGAYEAR);
 const isLiving = ({ since }: Life) => since !== null;
 const isSea = ({ kind }: Life) => SEA.test(kind);
+const solidIn = (bodies: Life[]) => bodies.filter(({ solid }) => solid).length;
 const keyOf = ({ seed, name }: Life) => `${seed} ${name}`;
 
 export function livesOf(bodies: Pick<Body, "name" | "physics">[], seed: number): Life[] {
   return bodies
-    .filter(({ physics }) => !starborn(physics) && !wrapped(physics))
+    .filter(({ physics }) => !starborn(physics))
     .map(({ name, physics }) => ({
       seed,
       name,
       kind: classOf(physics),
+      solid: !wrapped(physics),
+      mass: rounded(physics.mass / EARTH_MASS),
+      orbit: rounded(physics.orbit / ASTRONOMICAL_UNIT),
+      gas: rounded(physics.gas),
+      lost: rounded(physics.lost / EARTH_MASS),
       heat: rounded(physics.heat),
       air: rounded(physics.air / BAR),
       oxygen: rounded(partialOf(physics, GASES.indexOf("oxygen")) / BAR),
@@ -120,12 +141,12 @@ export function livesIn(path: string): Lives {
 }
 
 export function livesLine({ living, seas, bodies, detail }: Lives, path: string): string {
-  return `${living} living bodies and ${seas} open seas of ${bodies.length} solid bodies, at detail ${detail}, listed in ${path}`;
+  return `${living} living bodies and ${seas} open seas of ${solidIn(bodies)} solid bodies, at detail ${detail}, listed in ${path}`;
 }
 
 function listedLine(lives: Lives): string {
   const { set, systems, detail, code, commit, living, seas, bodies } = lives;
-  return `${living} living, ${seas} open seas, ${bodies.length} solid bodies: ${systems} systems of the set ${set} at detail ${detail}, code ${code}, over commit ${commit}`;
+  return `${living} living, ${seas} open seas, ${solidIn(bodies)} solid bodies: ${systems} systems of the set ${set} at detail ${detail}, code ${code}, over commit ${commit}`;
 }
 
 function bodyLine(body: Life | undefined): string {
