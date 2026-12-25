@@ -105,6 +105,7 @@ export const GROUPS: Group[] = [
     kept: 30,
     cheap: true,
     files: [
+      "aims",
       "asked",
       "braking",
       "card",
