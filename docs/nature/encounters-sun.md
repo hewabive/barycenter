@@ -1,7 +1,7 @@
 # Encounters over Sun disks
 
 What the sheet of Sun disks holds the [encounters](encounters.md) to: chains kept whole, the stretch of giants and the planets thrown out, each against its published value.
-Tests: forming `chains`, `stretch`, `round`, `free`, `free-slope`, `free-jupiters` (`forming/rows.ts`).
+Tests: forming `chains`, `stretch`, `round`, `free`, `free-slope`, `free-jupiters` (`forming/rows.ts`); `packages/nature/test/terrestrial.test.ts`.
 
 `pnpm forming` carries the 4000 Sun disks of [forming](forming.md) to 5 billion years into [its sheet](../generated/forming.md), each count against its published value ([verify](../verify.md)), with no encounter whose orbits do not hold its energy and angular momentum (`unsettled`). The encounters cost 9.6 ms a disk on the mean, 8.4 on the median and 411 at most, after a table of radii made in 0.2 s.
 
@@ -9,3 +9,13 @@ Tests: forming `chains`, `stretch`, `round`, `free`, `free-slope`, `free-jupiter
 - Giants of 30 Earths or more inside 5 AU: Kipping (2013) finds a mean stretch of 0.222 and 31 percent under 0.1 (his figure 3): both out, the mean two fifths of his, as giants that cross are few (issue #394).
 - Planets of 0.3 to 3 Jupiters free or beyond 10 AU: Mróz and others (2017) find 0.05 a star and at most 0.25, the law of Sumi and others 0.08: held, though as few giants cross (issue #394); how far out a crossing leaves them is issue #122.
 - Planets of 0.33 to 6660 Earths free or beyond 10 AU: Sumi and others (2023) find 21 (+23/−13) a star, falling with the mass to the power 0.96 (0.69 to 1.43); the slope is held, the count a ninth of theirs (issue #125). A made system keeps only those thrown out, as records ([layout](layout.md)).
+
+## Published starts
+
+`terrestrial.test.ts` lays the embryos of published runs round a Sun as the gas ends, their giants on round orbits, and carries them through the encounters, four draws a start; each measure holds within a factor of two of theirs (chosen for play, wide until the final calibration).
+
+- Chambers (2001), four starts of 153 to 158 embryos, 2.5 Earths from 0.3 to 2 AU with Jupiter and Saturn, to 300 million years: the largest planet holds 0.27 to 0.47 of the mass left, his 0.33 to 0.72.
+- His Jupiter and Saturn keep their stretched orbits of now; here giants come round to the encounters, so no ν6 forms near 2.1 AU, a gap of the start and not of the encounters (issue #700).
+- He leaves 2 to 4 planets, counting the smallest, here 6 to 12: a third of them under 0.05 Earths inside 0.5 AU, which nothing sweeps, and one or two past 2 AU, which his ν6 clears. He loses 22 to 27 percent of the mass, most into the Sun by the ν6, here at most 11, none into it. The Earth by his rule has half its mass at 20 million years in the middle and nine tenths at 54, here at once and at 2 (issue #33).
+- Raymond and others (2009), their start with Jupiter and Saturn round and a disk falling as the power 1.5 of the distance, to 200 million years: 4 to 5 planets with an embryo inside 2 AU, 2.5 to 2.7 Earths in all, theirs 3 to 4 and 2.68 to 2.89. Their planetesimals do not act on each other; here they merge as any small bodies.
+- Hansen (2009), 400 bodies of 0.005 Earths from 0.7 to 1 AU with Jupiter, to a billion years: a Mars of 0.02 to 0.2 Earths beyond 1.3 AU in 1 of 4 runs, his 13 of 23 (issue #33).

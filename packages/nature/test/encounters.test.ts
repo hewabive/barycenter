@@ -130,6 +130,19 @@ test("mass, energy and angular momentum balance on every encounter, with what le
   assert.ok(balanced(runs) > 200);
 });
 
+test("bodies handed out of the order of their orbits merge as neighbours in orbit", () => {
+  const mass = 0.1 * EARTH_MASS;
+  const bodies = [rocky(mass, AU), rocky(mass, 3 * AU), rocky(mass, 1.01 * AU)];
+  const { encounters } = encountersOf(
+    { bodies, end: 0 },
+    { star: SUN_MASS, age: AGE, luck: 1, surfaceAt: () => SUN_RADIUS },
+  );
+  assert.deepEqual(
+    encounters[0]?.joined[0]?.from.toSorted((one, two) => one - two),
+    [0, 2],
+  );
+});
+
 const UNCROSSED = [
   { luck: 559193, laid: "710@0.854 318@1.1 224@1.35 438@1.62 620@2.02" },
   { luck: 73221, laid: "211@0.826 972@0.962 776@1.23 509@1.54 361@1.88 837@2.25 650@2.84" },

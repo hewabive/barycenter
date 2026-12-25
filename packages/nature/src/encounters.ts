@@ -90,7 +90,6 @@ const SPREAD_MOST = 40;
 const HALVINGS = 80;
 const SETTLED = 1e-12;
 const HELD = 1e-9;
-const EVENTS_MOST = 400;
 const SWEEPS = 60;
 const MERGED = 1048576;
 const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4 };
@@ -565,16 +564,18 @@ export interface Grown {
 
 export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters {
   const { star, age } = setup;
-  let planets: Planet[] = forming.bodies.map((body, id) => ({
-    id,
-    solids: body.solids,
-    gas: body.gas,
-    gathered: [...body.gathered],
-    seeds: body.seeds,
-    orbit: body.orbit,
-    stretch: 0,
-    tilt: 0,
-  }));
+  let planets: Planet[] = forming.bodies
+    .map((body, id) => ({
+      id,
+      solids: body.solids,
+      gas: body.gas,
+      gathered: [...body.gathered],
+      seeds: body.seeds,
+      orbit: body.orbit,
+      stretch: 0,
+      tilt: 0,
+    }))
+    .sort((one, two) => one.orbit - two.orbit);
   const since = new Map<number, number>(planets.map(({ id }) => [id, forming.end]));
   const changes = new Map<number, number>();
   const ejected: Planet[] = [];
@@ -1010,7 +1011,8 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       }
     }
   };
-  for (let count = 0; count < EVENTS_MOST; ) {
+  let [still, left] = [0, planets.length];
+  for (;;) {
     const giants = planets.filter((planet) => giantOf(planet, star));
     const giant = new Set(giants);
     stir(giants);
@@ -1047,7 +1049,13 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     if (chosen === undefined || !due) {
       break;
     }
-    count++;
+    still = chosen.at > time || planets.length < left ? 0 : still + 1;
+    left = planets.length;
+    if (still > planets.length * planets.length) {
+      throw new RangeError(
+        `${still} crossings among ${planets.length} bodies come at ${time} s and none moves on or takes a body away`,
+      );
+    }
     time = chosen.at;
     if (chosen.giants) {
       giantsCross(giants, chosen.low, chosen.high);
