@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { CLAIMED, claimsUnheld } from "../census/claimed.ts";
-import { type Counted, countedAll, countedOf } from "../census/counted.ts";
+import { type Counted, countedAll, countedOf, type Detailed } from "../census/counted.ts";
 import { flawedOf } from "../census/flaws.ts";
 import {
   acceptedLines,
@@ -26,6 +26,7 @@ import {
 } from "../census/sheet.ts";
 import type { Found } from "../census/turned.ts";
 import { LAID_FROM, type LaidFrom, type Sketch, sketchSystem } from "../src/index.ts";
+import { baseKept, codeHere, sharedRecords } from "./bases.ts";
 import { basisNow } from "./carried.ts";
 import { heldNow, heldWritten } from "./held.ts";
 import {
@@ -50,6 +51,7 @@ interface Laid {
   tally: Tally;
   found: Found[];
   lives: Life[];
+  detailed: Detailed[];
 }
 
 interface Part extends Counted {
@@ -187,12 +189,12 @@ async function counted(layout: LaidFrom, { at, of }: Share): Promise<Laid> {
     }
   };
   await Promise.all(Array.from({ length: jobs }, work));
-  const { tally, flaws, broken, known, found } = countedAll(parts);
+  const { tally, flaws, broken, known, found, detailed } = countedAll(parts);
   for (const claim of known) {
     print(`known: ${claim}`);
   }
   unflawed(tally, flaws, broken);
-  return { tally, found, lives: parts.flatMap(({ lives }) => lives) };
+  return { tally, found, lives: parts.flatMap(({ lives }) => lives), detailed };
 }
 
 function guarded(layout: LaidFrom): boolean {
@@ -323,6 +325,7 @@ function composedOf(head: string, folder: string): Laid {
     tally: summed(shares.map(({ tally }) => tally)),
     found: shares.flatMap(({ found }) => found),
     lives: shares.flatMap(({ lives }) => lives),
+    detailed: shares.flatMap(({ detailed }) => detailed),
   };
 }
 
@@ -333,6 +336,22 @@ function listedOf(lives: Life[]): Lives {
 
 function kept(listed: Lives): void {
   print(livesLine(listed, livesKept(listed, RECORDS)));
+}
+
+function comparable(detailed: Detailed[]): void {
+  const code = codeHere();
+  if (code === null) {
+    return;
+  }
+  for (const detail of DETAILS) {
+    const laid = new Map(
+      detailed
+        .filter((one) => one.detail === detail)
+        .map(({ seed, reads, found }) => [seed, { reads, found }]),
+    );
+    const path = baseKept(sharedRecords(), { code, layout: "process", detail }, laid);
+    print(`${laid.size} systems at detail ${detail} kept for pnpm compare in ${path}`);
+  }
 }
 
 async function list(head: string): Promise<void> {
@@ -348,7 +367,7 @@ async function list(head: string): Promise<void> {
 
 async function make(head: string, layout: LaidFrom): Promise<void> {
   const start = performance.now();
-  const { tally, found, lives } =
+  const { tally, found, lives, detailed } =
     values.from === undefined
       ? await counted(layout, WHOLE)
       : composedOf(head, pathOf(values.from));
@@ -379,6 +398,7 @@ async function make(head: string, layout: LaidFrom): Promise<void> {
   writeFileSync(sheetOf(layout), page);
   print(`${SHEETS[layout]}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
   if (guarded(layout)) {
+    comparable(detailed);
     judged(countsIn(page));
   }
 }

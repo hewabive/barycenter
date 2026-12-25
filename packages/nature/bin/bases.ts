@@ -46,6 +46,17 @@ export function sharedRecords(): string {
   return join(common === null ? ROOT : dirname(common), ".records");
 }
 
+export function basesIn(folder: string): string[] {
+  const names = existsSync(folder) ? readdirSync(folder) : [];
+  return names.filter((name) => name.startsWith(`${BASE}-`)).map((name) => join(folder, name));
+}
+
+export function basePlaced(path: string, folder: string): string {
+  const { code, layout, detail, seeds } = JSON.parse(readFileSync(path, "utf8")) as Base;
+  const laid = new Map(Object.entries(seeds).map(([seed, laying]) => [Number(seed), laying]));
+  return `${laid.size} systems at detail ${detail} for pnpm compare in ${baseKept(folder, { code, layout, detail }, laid)}`;
+}
+
 export function baseCodeOf(source: string, node: string = process.version): string {
   const readers = READERS.map((path) => digestOf(readFileSync(new URL(path, import.meta.url))));
   return digestOf([`node ${node}`, `source ${source}`, ...readers].join("\n"));
@@ -90,12 +101,11 @@ export function baseKept(folder: string, wanted: Wanted, laid: Map<number, Layin
   const base: Base = { ...wanted, seeds };
   writeFileSync(beside, `${JSON.stringify(base)}\n`);
   renameSync(beside, path);
-  const bases = readdirSync(folder)
-    .filter((name) => name.startsWith(`${BASE}-`))
-    .map((name) => ({ name, time: statSync(join(folder, name)).mtimeMs }))
+  const bases = basesIn(folder)
+    .map((base) => ({ base, time: statSync(base).mtimeMs }))
     .sort((one, two) => two.time - one.time);
-  for (const { name } of bases.slice(KEPT)) {
-    rmSync(join(folder, name), { force: true });
+  for (const { base } of bases.slice(KEPT)) {
+    rmSync(base, { force: true });
   }
   return path;
 }

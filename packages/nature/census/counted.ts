@@ -15,9 +15,16 @@ import { settledCount, settledEmpty } from "./detailed.ts";
 import { flawsCount, flawsEmpty, YOUNG_SYSTEMS, youngOf } from "./flaws.ts";
 import { missedCount, missedEmpty, missedFound, unreadOf } from "./missed.ts";
 import { countedInto, emptyTally, summed, type Tally } from "./rows.ts";
-import { DETAIL_SYSTEMS, DETAILS, keyedOf, readsOf, setsOf } from "./settled.ts";
+import { DETAIL_SYSTEMS, DETAILS, keyedOf, type Read, readsOf, setsOf } from "./settled.ts";
 import { trackedCount, trackedEmpty } from "./tracked.ts";
 import { type Found, turnedCount, turnedEmpty, turnedOf } from "./turned.ts";
+
+export interface Detailed {
+  seed: number;
+  detail: number;
+  reads: Read[];
+  found: Found[];
+}
 
 export interface Counted {
   tally: Tally;
@@ -25,6 +32,7 @@ export interface Counted {
   broken: string[];
   known: string[];
   found: Found[];
+  detailed: Detailed[];
 }
 
 const WATCH = { classOf, starborn, wrapped, GIGAYEAR };
@@ -43,6 +51,7 @@ export function countedOf(
   const flaws = unreadOf(misses, seed, 1);
   const { broken, known } = claimed({ seed, system, survey }, layout, tally);
   const found: Found[] = missedFound(misses, seed, 1);
+  const readings: Detailed[] = [];
   seen(system);
   countedInto(system, seed, tally);
   trackedCount(system, tally);
@@ -54,7 +63,7 @@ export function countedOf(
       flawsCount(youngOf(seed), seed, "young", tally, flaws);
     }
     if (detailed) {
-      const reads = DETAILS.map((detail) => {
+      const each = DETAILS.map((detail) => {
         const { made, misses: missed } =
           detail === 1
             ? { made: system, misses }
@@ -67,12 +76,14 @@ export function countedOf(
         const turned = turnedOf(made.bodies, seed, detail, WATCH);
         turnedCount(turned, detail, tally);
         found.push(...turned);
-        return keyedOf(readsOf(made.bodies, seed, WATCH));
+        const reads = readsOf(made.bodies, seed, WATCH);
+        readings.push({ seed, detail, reads, found: turned });
+        return keyedOf(reads);
       });
-      settledCount(setsOf(reads), tally);
+      settledCount(setsOf(each), tally);
     }
   }
-  return { tally, flaws, broken, known, found };
+  return { tally, flaws, broken, known, found, detailed: readings };
 }
 
 export function countedAll(parts: Counted[]): Counted {
@@ -82,5 +93,6 @@ export function countedAll(parts: Counted[]): Counted {
     broken: parts.flatMap(({ broken }) => broken),
     known: parts.flatMap(({ known }) => known),
     found: parts.flatMap(({ found }) => found),
+    detailed: parts.flatMap(({ detailed }) => detailed),
   };
 }

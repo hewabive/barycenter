@@ -211,25 +211,15 @@ async function price(): Promise<void> {
   process.on("exit", removed);
   stopOnSignals(`price stopped; its worktrees removed; logs in ${logs}`);
   try {
-    const trees = await Promise.all(
-      commits.map(async (commit, at) => {
-        const tree = join(holder, at === 0 ? "a" : "b");
-        const adding = said(["worktree", "add", "--detach", tree, commit]);
-        if (adding.status !== 0) {
-          throw new Error(`git worktree add failed: ${adding.out}`);
-        }
-        added.push(tree);
-        const log = join(logs, `install-${at === 0 ? "a" : "b"}.log`);
-        const installed = await ran("pnpm", ["install", "--frozen-lockfile", "--offline"], {
-          cwd: tree,
-          log,
-        });
-        if (installed.code !== 0) {
-          throw new Error(`pnpm install --offline failed in the worktree of ${commit}; see ${log}`);
-        }
-        return tree;
-      }),
-    );
+    const trees = commits.map((commit, at) => {
+      const tree = join(holder, at === 0 ? "a" : "b");
+      const adding = said(["worktree", "add", "--detach", tree, commit]);
+      if (adding.status !== 0) {
+        throw new Error(`git worktree add failed: ${adding.out}`);
+      }
+      added.push(tree);
+      return tree;
+    });
     const changed = said(["status", "--porcelain"]).out.split("\n").filter(Boolean).length;
     const here = `this tree on ${said(["log", "-1", "--format=%h"]).out}${changed === 0 ? "" : `, ${changed} paths changed`}`;
     const sides: Side[] = [

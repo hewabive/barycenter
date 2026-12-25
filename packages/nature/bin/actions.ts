@@ -15,6 +15,7 @@ import { basename, join, resolve } from "node:path";
 import { setTimeout as paused } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { acceptedOf, type Golden } from "../gate/compare.ts";
+import { basePlaced, basesIn, sharedRecords } from "./bases.ts";
 import { SLOW_SECONDS, slowIn } from "./bounds.ts";
 import { IS_CARRIED, NOT_CARRIED, SNAPSHOT_ON, TRIED } from "./carried.ts";
 import { type Cut, unevenLines } from "./even.ts";
@@ -638,6 +639,12 @@ function livesPlaced(jobs: string, names: string[]): string[] {
     .map((lives) => livesLine(lives, livesKept(lives, RECORDS)));
 }
 
+function basesPlaced(jobs: string, names: string[]): string[] {
+  return names
+    .flatMap((name) => basesIn(join(jobs, name, "records")))
+    .map((path) => basePlaced(path, sharedRecords()));
+}
+
 function rowOf(cells: string[], width: number): string {
   const [name, ...rest] = cells;
   const [cpu, ...times] = rest.reverse();
@@ -1027,6 +1034,10 @@ try {
     ...(values.write && made.length > 0 ? ["made files written here"] : []),
     ...records,
     ...livesPlaced(
+      jobs,
+      results.map(({ job }) => job.name),
+    ),
+    ...basesPlaced(
       jobs,
       results.map(({ job }) => job.name),
     ),

@@ -10,6 +10,7 @@ import {
 import { cpus } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { basesIn, sharedRecords } from "./bases.ts";
 import { SHARES } from "./carried.ts";
 import { GATE, type Keyed, keyedOf, type Reaching, treeNow } from "./keys.ts";
 import { listsIn } from "./lives.ts";
@@ -824,7 +825,8 @@ async function run(
       copied(join(RECORDS, `gate-${gateKey}.${ending}`), join(out, "records"));
     }
   }
-  for (const list of listsIn(RECORDS).filter((list) => statSync(list).mtimeMs >= since)) {
+  const listed = [...listsIn(RECORDS), ...basesIn(sharedRecords())];
+  for (const list of listed.filter((list) => statSync(list).mtimeMs >= since)) {
     copied(list, join(out, "records"));
   }
   const told = [...ended.map((one) => one.told.toString()), ...lines].join("\n");
