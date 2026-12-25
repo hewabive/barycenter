@@ -88,6 +88,14 @@ float overOf(float stop, float white) {
   return clamp((stop - white - ${real(Math.log2(LIT_LEAST))}) / ${real(STOPS_A_BIN)} + 0.5, 0.0, 1.0);
 }
 
+void passing(float stop, float part, float limit, float sum, inout float last, inout float white) {
+  float middle = sum + 0.5 * part;
+  if (part > 0.0 && last < limit) {
+    white = middle <= limit || last < 0.0 ? stop : mix(white, stop, (limit - last) / (middle - last));
+    last = middle;
+  }
+}
+
 vec3 whiteOf(int row) {
   float none = ${real(Math.log2(FAINTEST))} + opened;
   float all = 0.0;
@@ -97,10 +105,13 @@ vec3 whiteOf(int row) {
   }
   float white = none;
   float sum = 0.0;
-  for (int bin = ${BINS - 1}; bin > 0 && sum <= ${real(WHITE_LIGHT)} * all; bin--) {
+  float last = -1.0;
+  for (int bin = ${BINS - 1}; bin > 0; bin--) {
     vec2 found = countAt(bin, row);
-    white = found.x > 0.0 ? stopOf(bin, found) : white;
-    sum += found.x * exp2(stopOf(bin, found));
+    float stop = stopOf(bin, found);
+    float light = found.x * exp2(stop);
+    passing(stop, light, ${real(WHITE_LIGHT)} * all, sum, last, white);
+    sum += light;
   }
   float room = 0.0;
   float dim = 0.0;
@@ -113,12 +124,13 @@ vec3 whiteOf(int row) {
   }
   float rest = none;
   sum = 0.0;
-  for (int bin = ${BINS - 1}; bin > 0 && sum <= ${real(WHITE_LIGHT)} * dim; bin--) {
+  last = -1.0;
+  for (int bin = ${BINS - 1}; bin > 0; bin--) {
     vec2 found = countAt(bin, row);
     float stop = stopOf(bin, found);
-    float left = found.x * (1.0 - overOf(stop, white));
-    sum += left * exp2(stop);
-    rest = left > 0.0 ? stop : rest;
+    float light = found.x * (1.0 - overOf(stop, white)) * exp2(stop);
+    passing(stop, light, ${real(WHITE_LIGHT)} * dim, sum, last, rest);
+    sum += light;
   }
   return vec3(white, rest, room);
 }
@@ -127,13 +139,15 @@ void main() {
   float none = ${real(Math.log2(FAINTEST))} + opened;
   vec2 glares = vec2(none);
   vec2 pasts = vec2(${GLARE_SHARES.map((share) => real(share * SPOTS)).join(", ")});
+  vec2 lasts = vec2(-1.0);
   float over = 0.0;
   float faced = 0.0;
   for (int bin = ${BINS - 1}; bin > 0; bin--) {
     vec2 glare = countAt(bin, 0);
-    float next = over + glare.x;
-    glares = mix(glares, vec2(stopOf(bin, glare)), vec2(lessThanEqual(vec2(over), pasts)) * vec2(greaterThan(vec2(next), pasts)));
-    over = next;
+    float stop = stopOf(bin, glare);
+    passing(stop, glare.x, pasts.x, over, lasts.x, glares.x);
+    passing(stop, glare.x, pasts.y, over, lasts.y, glares.y);
+    over += glare.x;
     faced += countAt(bin, 2).x;
   }
   vec3 lit = whiteOf(1);
