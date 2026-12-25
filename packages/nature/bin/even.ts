@@ -1,10 +1,12 @@
 export interface Cut {
   name: string;
   files: string[];
+  cheap?: boolean;
 }
 
 const UNEVEN = 1.3;
 const GAINED = 0.95;
+const CHEAP_MOST = 30;
 
 function longestOf(seconds: number[]): number {
   return seconds.indexOf(Math.max(...seconds));
@@ -35,11 +37,26 @@ export function packedFiles(
   };
 }
 
+export function dearLines(cuts: Cut[], spent: ReadonlyMap<string, number>): string[] {
+  return cuts
+    .filter(({ cheap }) => cheap === true)
+    .flatMap(({ name, files }) =>
+      files
+        .map((file) => ({ file, seconds: spent.get(file) ?? 0 }))
+        .filter(({ seconds }) => seconds > CHEAP_MOST)
+        .map(
+          ({ file, seconds }) =>
+            `dear: ${file} takes ${seconds.toFixed(0)} s in ${name}, the group of cheap files: move it to another`,
+        ),
+    );
+}
+
 export function unevenLines(
-  cuts: Cut[],
+  all: Cut[],
   staying: ReadonlySet<string>,
   spent: ReadonlyMap<string, number>,
 ): string[] {
+  const cuts = all.filter(({ cheap }) => cheap !== true);
   const secondsOf = (file: string) => spent.get(file) ?? 0;
   const files = cuts.map((cut) => cut.files.filter((file) => !staying.has(file)));
   const seconds = cuts.map((cut) => cut.files.reduce((sum, file) => sum + secondsOf(file), 0));

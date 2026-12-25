@@ -7,6 +7,7 @@ export interface Group {
   threads: number;
   alone?: number;
   kept: number;
+  cheap?: boolean;
   files: string[];
 }
 

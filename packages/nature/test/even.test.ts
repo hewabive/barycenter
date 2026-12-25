@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Cut, packedFiles, unevenLines } from "../bin/even.ts";
+import { type Cut, dearLines, packedFiles, unevenLines } from "../bin/even.ts";
 import { spentIn } from "../bin/spent.ts";
 
 const CUTS: Cut[] = [
@@ -57,6 +57,18 @@ test("a group of one file has nothing to give, and the next longest is told of i
   assert.deepEqual(unevenLines(cuts, new Set(SPENT.keys()), new Map([...SPENT, ["alone", 1100]])), [
     "uneven: one takes 1000 s, 1.5 times the mean of the groups, 650 s",
     "  no file free to move evens it",
+  ]);
+});
+
+test("a group of cheap files counts for no mean and is given no file, and a dear file in it is told of", () => {
+  const cheap = { name: "cheap", files: ["quick", "dear"], cheap: true };
+  const spent = new Map([...SPENT, ["quick", 1], ["dear", 40]]);
+  assert.deepEqual(
+    unevenLines([...CUTS, cheap], new Set(), spent),
+    unevenLines(CUTS, new Set(), SPENT),
+  );
+  assert.deepEqual(dearLines([...CUTS, cheap], spent), [
+    "dear: dear takes 40 s in cheap, the group of cheap files: move it to another",
   ]);
 });
 

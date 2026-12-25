@@ -18,7 +18,7 @@ import { acceptedOf, type Golden } from "../gate/compare.ts";
 import { basePlaced, basesIn, sharedRecords } from "./bases.ts";
 import { SLOW_SECONDS, slowIn } from "./bounds.ts";
 import { IS_CARRIED, NOT_CARRIED, SNAPSHOT_ON, TRIED } from "./carried.ts";
-import { type Cut, unevenLines } from "./even.ts";
+import { type Cut, dearLines, unevenLines } from "./even.ts";
 import { type GateFound, goldenText } from "./golden.ts";
 import {
   BODIES,
@@ -883,7 +883,7 @@ try {
   const measured = measuredOf(results, jobs);
   const groups = checkUnitsNow()
     .filter(({ light }) => !light)
-    .map(({ name: one, passes }) => ({ name: one, files: passes }));
+    .map(({ name: one, passes, cheap }) => ({ name: one, files: passes, cheap: cheap === true }));
   const spent = spentOf(
     results.map(({ result }) => result),
     jobs,
@@ -908,7 +908,12 @@ try {
             .map(([name, seconds]) => `${name} ${seconds.toFixed(0)}`)
             .join(", ")}`,
           values.write ? `written into ${COSTS_PATH}` : `--write keeps them in ${COSTS_PATH}`,
-          ...(spent.size === 0 ? [] : unevenLines(groups, new Set(STAYING), fileCostsOf(after))),
+          ...(spent.size === 0
+            ? []
+            : [
+                ...unevenLines(groups, new Set(STAYING), fileCostsOf(after)),
+                ...dearLines(groups, fileCostsOf(after)),
+              ]),
         ];
   const made: Made[] = results.flatMap(({ job, result }) =>
     (result?.made ?? []).map((path) => ({

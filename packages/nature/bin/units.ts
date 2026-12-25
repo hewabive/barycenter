@@ -19,6 +19,7 @@ export interface CheckUnit extends Reaching {
   passes: string[];
   light: boolean;
   spreads?: boolean;
+  cheap?: boolean;
   run: (keyed: Keyed, alone?: boolean) => Promise<Ran>;
 }
 
@@ -173,6 +174,7 @@ export function groupUnit(group: Group, at: number): CheckUnit {
     passes: files,
     light: false,
     spreads: group.alone !== undefined,
+    cheap: group.cheap === true,
     filesOf: (tree) => tree.reachedOf([...tests, SPAWNED]),
     run: (keyed, only = false) =>
       guarded(keyed, (env) =>
