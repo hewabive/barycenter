@@ -4156,6 +4156,7 @@ const STREAM_FADED = 3;
 const STREAM_POLAR = 0.25;
 const STREAM_LEAST = 0.01;
 const STREAM_BLUNT = 0.3;
+const WALL_SOFT = 0.05;
 const TONGUE_FADED = 2.5;
 const TONGUE_ENTERED = 0.05;
 const TONGUE_RISEN = 0.15;
@@ -4185,11 +4186,14 @@ uniform vec4 ends;
 uniform float shut;
 uniform vec4 depths;
 uniform vec3 lights[4];
+uniform vec2 lifted;
+uniform vec3 smoke;
 varying vec3 vAt;
 ${FOOTED}
 ${FRAYED}
 ${STARTED}
 ${ENTERED}
+${GLINTING}
 
 vec4 gasAt(vec3 at, vec3 ray) {
   float side = dot(at, level) < 0.0 ? -1.0 : 1.0;
@@ -4284,6 +4288,8 @@ void main() {
   }
   float clear = plane < gone ? open : 1.0;
   vec4 sum = vec4(0.0);
+  float veil = 0.0;
+  float sent = 0.0;
   vec4 gas = gasAt(eye + ray * gone, ray);
   for (int index = 0; index < ${STREAM_STEPS}; index++) {
     if (gone >= last || clear < 0.01) {
@@ -4293,7 +4299,7 @@ void main() {
     if (ahead > 0.0 && ahead < 2e-4) {
       gone = plane + 1e-4;
       gas = gasAt(eye + ray * gone, ray);
-      clear = open;
+      clear *= open;
     }
     float pace = min(gas.y * (gas.w > 0.5 ? 1.0 : max(1.0, float(index) / ${real(STREAM_EVEN)})), last - gone);
     pace = ahead > 2e-4 ? min(pace, ahead - 1e-4) : pace;
@@ -4306,17 +4312,29 @@ void main() {
       float spread = max(abs(next.z - gas.z) / pace, ${real(STREAM_STIRRED)});
       float dense = (gas.x * gas.x + gas.x * next.x + next.x * next.x) / 3.0;
       sum += clear * pace * spread * (1.0 - exp(-min(depths * dense / spread, 60.0)));
+#ifdef LIFTED
+      vec3 place = eye + ray * (gone + 0.5 * pace);
+      float far = length(place);
+      float cosine = -dot(place, ray) / far;
+      float laden = 0.5 * (gas.x + next.x) * lifted.y * smoothstep(${real(1 - WALL_SOFT)}, ${real(1 + WALL_SOFT)}, far / lifted.x);
+      float took = clear * (1.0 - exp(-laden * pace));
+      veil += took;
+      sent += took * (${lobes(DUST_LOBES[1])}) / (far * far);
+      clear -= took;
+#endif
     }
     gas = next;
     gone += pace;
   }
   gl_FragColor = vec4(lights[0] * sum.x + lights[1] * sum.y + lights[2] * sum.z + lights[3] * sum.w, 0.0);
-#ifndef MEASURED
-  gl_FragColor.rgb = 1.0 - exp(-gl_FragColor.rgb);
+#ifdef MEASURED
+  gl_FragColor += vec4(smoke * sent, veil);
+#else
+  gl_FragColor.rgb = 1.0 - (1.0 - smoke * veil) * exp(-gl_FragColor.rgb);
 #endif
 ${SENT}
 #ifndef MEASURED
-  gl_FragColor.a = dot(gl_FragColor.rgb, vec3(1.0 / 3.0));
+  gl_FragColor.a = max(dot(gl_FragColor.rgb, vec3(1.0 / 3.0)), veil);
 #endif
 }
 `;

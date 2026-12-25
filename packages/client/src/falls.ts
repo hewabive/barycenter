@@ -1,4 +1,5 @@
 import {
+  ASTRONOMICAL_UNIT,
   type Body,
   createRandom,
   type Fall,
@@ -27,7 +28,7 @@ import {
 } from "three";
 import { glowOf } from "./looks.ts";
 import { warmthOf, whirlOf } from "./passing.ts";
-import { STREAM_FRAGMENT, STREAM_STIRRED, STREAM_VERTEX } from "./shaders.ts";
+import { DUST_KEPT, STREAM_FRAGMENT, STREAM_STIRRED, STREAM_VERTEX } from "./shaders.ts";
 import { keepEye } from "./sight.ts";
 import type { Gas } from "./smoke.ts";
 import { BOLTZMANN, lineLight } from "./spectra.ts";
@@ -92,6 +93,8 @@ const SHEET_NODES = Array.from({ length: 25 }, (_, node) => (node - 12) * SHEET_
 const WISPS = 16;
 const PLAIN_DEEP = 60;
 const PLAIN_LIGHT = 1.5;
+const PLAIN_DUST = 0xb39474;
+const WALL = 0.07 * ASTRONOMICAL_UNIT;
 
 export interface Footing {
   hole: number;
@@ -104,8 +107,14 @@ export interface Footing {
   peak: number;
 }
 
+export interface Lifted {
+  wall: number;
+  stops: number;
+}
+
 export interface Falling {
   fall: Fall;
+  lifted: Lifted | null;
   shut: number;
   around: number;
   footings: Footing[];
@@ -276,6 +285,22 @@ function shutAt(star: Physics, rate: number, hole: number, dust: number): number
   return (rings.find(({ depth }) => depth > 1)?.at ?? dust * radius) / radius;
 }
 
+export const wallAt = (glow: number): number => WALL * Math.sqrt(glow / SUN_GLOW);
+
+export function liftedOf(
+  { radius, glow, disks }: Pick<Physics, "radius" | "glow" | "disks">,
+  { rate, spots, speed }: Fall,
+  hole: number,
+): Lifted | null {
+  const [disk] = disks;
+  const wall = wallAt(glow) / radius;
+  if (disk === undefined || disk.gas <= 0 || disk.depth <= 0 || wall >= hole) {
+    return null;
+  }
+  const taken = (disk.depth * Math.PI * (disk.outer ** 2 - disk.inner ** 2)) / disk.gas;
+  return { wall, stops: (taken * rate) / (spots * 4 * Math.PI * radius * speed) };
+}
+
 export function fallingOf(star: Body, bodies: Body[]): Falling | null {
   const { physics } = star;
   const fall = starborn(physics) ? fallOf(star, bodies) : null;
@@ -289,6 +314,7 @@ export function fallingOf(star: Body, bodies: Body[]): Falling | null {
   const lag = fall.edge / paced;
   return {
     fall,
+    lifted: hole === null ? null : liftedOf(physics, fall, hole),
     shut: hole === null ? 1 : shutAt(physics, fall.rate, hole, dustAt(star)),
     around: Math.max(reachOf(hole ?? 1), star.disks.length === 0 ? 0 : dustAt(star)),
     footings:
@@ -473,7 +499,7 @@ export interface Streams {
 }
 
 export function createStreams(
-  { fall, shut, footings, tonguing, axis, haste }: Falling,
+  { fall, lifted, shut, footings, tonguing, axis, haste }: Falling,
   star: Physics,
 ): Streams {
   const { radius, heat } = star;
@@ -556,12 +582,16 @@ export function createStreams(
   };
   const reach = reachOf(hole);
   ends.value.y = reach;
+  const smoke = {
+    measured: glowOf(heat).multiplyScalar(0.25 * DUST_KEPT[1]),
+    plain: new Color(PLAIN_DUST),
+  };
   const eye = { value: new Vector3() };
   const flow = { value: 0 };
   const mesh: Gas = new Mesh(
     new SphereGeometry(1.02 * reach, 32, 16),
     new ShaderMaterial({
-      defines,
+      defines: lifted === null ? defines : { ...defines, LIFTED: "" },
       vertexShader: STREAM_VERTEX,
       fragmentShader: STREAM_FRAGMENT,
       uniforms: {
@@ -573,6 +603,8 @@ export function createStreams(
         field: { value: field },
         depths: { value: plain.depths },
         lights: { value: plain.lights },
+        lifted: { value: new Vector2(lifted?.wall ?? 1, lifted?.stops ?? 0) },
+        smoke: { value: smoke.plain },
       },
       side: BackSide,
       premultipliedAlpha: true,
@@ -597,6 +629,7 @@ export function createStreams(
     measure(on) {
       uniforms.depths.value = (on ? measured : plain).depths;
       uniforms.lights.value = (on ? measured : plain).lights;
+      uniforms.smoke.value = on ? smoke.measured : smoke.plain;
     },
     turn(turns) {
       flow.value = (turns / haste) % WISPS;

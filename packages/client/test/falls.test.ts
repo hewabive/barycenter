@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Fall, SUN_GLOW, SUN_RADIUS } from "@barycenter/nature";
+import { type Disk, type Fall, SUN_GLOW, SUN_RADIUS, surveySystem, YEAR } from "@barycenter/nature";
 import { MathUtils, Vector3 } from "three";
 import { bridgeDepth } from "../src/bridges.ts";
 import {
@@ -10,6 +10,7 @@ import {
   glareOfLines,
   landsAt,
   leanedTo,
+  liftedOf,
   lineDepths,
   linesOf,
   middleAt,
@@ -17,6 +18,7 @@ import {
   reachOf,
   shellAt,
   streamLight,
+  wallAt,
 } from "../src/falls.ts";
 
 const SPOTS = 0.02;
@@ -133,4 +135,52 @@ test("gas across a cavity is as deep as its rate and the dust of its disk make i
   assert.ok(Math.abs(deep(2e17) / deep(1e17) - 2) < 1e-9);
   assert.ok(deep(8.2e13) > 1 && deep(8.2e13) < 3, `${deep(8.2e13)} deep`);
   assert.equal(bridgeDepth(1e17, 1.1e30, { ...disk, gas: 0 } as never), 0);
+});
+
+const dusty: Disk = {
+  inner: 9 * 1.85 * SUN_RADIUS,
+  outer: 10 * 1.85 * SUN_RADIUS,
+  mass: 1e22,
+  depth: 0,
+  ice: 0,
+  gas: 1e24,
+  grain: 1e-5,
+  height: 0.01,
+  flare: 0.25,
+  fade: 0,
+  since: 0,
+  lasts: 0,
+  wreck: null,
+};
+const laden = (dusty.mass * 3) / (4 * 3000 * dusty.grain);
+const wide = Math.PI * (dusty.outer ** 2 - dusty.inner ** 2);
+
+test("gas carries dust as high over the disk of AA Tau as its light tells", () => {
+  const star = { radius: 1.85 * SUN_RADIUS, glow: 0.8 * SUN_GLOW };
+  const disks = [{ ...dusty, depth: laden / wide }];
+  const lifted = liftedOf({ ...star, disks }, { ...fall, rate: 3e17 }, 8.8);
+  assert.ok(lifted !== null && lifted.wall > 6 && lifted.wall < 8.8, `${lifted?.wall}`);
+  const path = fallPath(footingOf(8.8, MathUtils.degToRad(15), 0.9, SPOTS));
+  const high = Math.max(
+    ...path.filter((point) => point.length() > lifted.wall).map(({ y }) => y / 8.8),
+  );
+  assert.ok(high > 0.3 && high < 0.6, `${high} of the distance`);
+  const flow = 3e17 / (SPOTS * 4 * Math.PI * star.radius * fall.speed);
+  const stops = (0.01 * 3) / (4 * 3000 * 1e-5);
+  assert.ok(Math.abs(lifted.stops / (flow * stops) - 1) < 1e-9);
+});
+
+test("no dust is carried where it turned to gas before the edge, or where no gas is left", () => {
+  const star = { radius: 1.85 * SUN_RADIUS, glow: 0.8 * SUN_GLOW };
+  const disk = { ...dusty, depth: laden / wide };
+  assert.equal(liftedOf({ ...star, disks: [disk] }, fall, 3), null);
+  assert.equal(liftedOf({ ...star, disks: [{ ...disk, gas: 0 }] }, fall, 8.8), null);
+  assert.equal(liftedOf({ ...star, disks: [] }, fall, 8.8), null);
+});
+
+test("dust turns to gas where the core begins the disk of a star with a weak field", () => {
+  const plan = { star: null, age: 6e5 * YEAR, layout: "process" as const };
+  const [{ physics }] = surveySystem(10, plan).bodies;
+  const [{ inner }] = physics.disks;
+  assert.ok(Math.abs(inner / wallAt(physics.glow) - 1) < 0.05, `${inner / wallAt(physics.glow)}`);
 });
