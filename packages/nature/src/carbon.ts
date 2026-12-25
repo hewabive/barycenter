@@ -187,6 +187,7 @@ const WALK_LEAST = 1e-9;
 const WALK_DEEPEST = 30;
 const WALK_ROUNDS = 40;
 const WALK_EVEN = 1e-6;
+const WALK_NONE = 1e-270;
 export const FALL_FAR = 10;
 
 export function facesOf(face: number): number {
@@ -578,12 +579,14 @@ function slownessOf(one: number, other: number): number {
 export function drawnThrough({ stood, first, end, last, span }: Draw): Walk | null {
   const most = Math.max(first, last);
   const way = Math.abs(stood - end);
-  if (!(most > 0) || !(span > 0) || !(stood > 0) || !(end > 0) || !(way > WALK_STILL * end)) {
+  const still = Math.max(WALK_NONE, WALK_STILL * end);
+  if (!(most > 0) || !(span > 0) || !(stood > 0) || !(end > 0) || !(way > still)) {
     return null;
   }
+  const from = Math.max(WALK_NONE, stood);
   const [begun, met] = [first, last].map((rate) => Math.max(rate, WALK_LEAST * most));
   const nodes = Array.from({ length: WALK_PARTS + 1 }, (_, at) => at / WALK_PARTS);
-  const held = nodes.map((at) => stood * Real.pow(end / stood, at));
+  const held = nodes.map((at) => from * Real.pow(end / from, at));
   const falls = stood > end;
   const edge = falls ? Math.min(begun, met) : Math.max(begun, met);
   const beyond = nodes.map((at) => Math.abs(begun * Real.pow(met / begun, at) - edge));
@@ -658,7 +661,8 @@ export function surfaceWithin({ stood, end, pace, walk = null }: Course, passed:
   if (walk !== null) {
     return heldOn(walk, passed) + (end - walk.held[WALK_PARTS]) * passed;
   }
-  const gone = pace < PACE_STILL ? passed : Real.expm1(-pace * passed) / Real.expm1(-pace);
+  const paced = Math.min(pace, Number.MAX_VALUE);
+  const gone = pace < PACE_STILL ? passed : Real.expm1(-paced * passed) / Real.expm1(-paced);
   return end + (stood - end) * (1 - gone);
 }
 

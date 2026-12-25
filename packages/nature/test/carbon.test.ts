@@ -1037,6 +1037,16 @@ test("a body of half and of twice the Earth's surface, as warm, as wet and with 
   }
 });
 
+test("a gas stands whole as its step begins and at its end as it ends, however fast it is drawn", () => {
+  for (const pace of [0, 1e-7, 1, 1e3, 1e300, 1e4 / 1e-310]) {
+    const course = { stood: 2, end: 1, pace };
+    assert.equal(surfaceWithin(course, 0), 2, `${pace}`);
+    assert.equal(surfaceWithin(course, 1), 1, `${pace}`);
+    const within = surfaceWithin(course, 0.5);
+    assert.ok(within >= 1 && within <= 2, `${pace}: ${within}`);
+  }
+});
+
 test("the carbon escape reads through a step is that of many short steps, whatever rock gives and weathering takes", () => {
   const steps = 2000;
   for (const [stood, given, pace, most] of [
@@ -1146,7 +1156,7 @@ test("a step cut where its carbon should fall is cut there, and at least twice a
 });
 
 test("rock draws at the rate of its end from a step that starts with no carbon, and no way through a step holds what is not a number", () => {
-  const amounts = [0, 1e-30, 1, 1e18];
+  const amounts = [0, 5e-324, 1e-310, 1e-290, 1e-30, 1, 1e18];
   for (const stood of amounts) {
     for (const end of amounts) {
       for (const [first, last] of [
@@ -1158,8 +1168,8 @@ test("rock draws at the rate of its end from a step that starts with no carbon, 
         const said = `${stood} at ${first} to ${end} at ${last}`;
         const walk = drawnThrough({ stood, first, end, last, span: 1 });
         assert.ok(stood > 0 || walk === null, said);
-        const told = [0, 0.5, 1].map((passed) =>
-          surfaceWithin({ stood, end, pace: 0, walk }, passed),
+        const told = [0, 1, Number.POSITIVE_INFINITY].flatMap((pace) =>
+          [0, 0.5, 1].map((passed) => surfaceWithin({ stood, end, pace, walk }, passed)),
         );
         for (const value of walk === null ? told : [walk.mean, ...walk.reached, ...told]) {
           assert.ok(Number.isFinite(value) && value >= 0, `${said}: ${value}`);
