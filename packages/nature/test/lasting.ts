@@ -1,6 +1,6 @@
 import { bounded } from "../bin/watch.ts";
 import { GIGAYEAR, type Sketch, SUN_MASS, starborn } from "../src/index.ts";
-import { orbitThen, tracedSystem } from "../src/system.ts";
+import { orbitThen, recordFor, tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 
 export interface Lasting {
@@ -149,12 +149,21 @@ export function lastedOf(seed: number, star: number | null): Lasting {
     return read;
   };
   let laid: { age: number; system: Sketch } | null = null;
-  const traceAt = (age: number, name: string, time: number) => {
+  const systemAt = (age: number) => {
     if (laid?.age !== age) {
       laid = { age, system: laidAt(age) };
     }
-    return orbitThen(laid.system, name, time);
+    return laid.system;
   };
+  const traceAt = (age: number, name: string, time: number) => orbitThen(systemAt(age), name, time);
+  const swungIn = ({ host }: Seen, before: Read, age: number) =>
+    [...before.bodies.values()].some(
+      (body) =>
+        body.host === host &&
+        recordFor(systemAt(age), body.name)?.legs.some(
+          ({ what, from }) => what === "swings" && from > before.age && from <= age,
+        ),
+    );
   const sorted = () => [...reads.keys()].sort((left, right) => left - right);
   for (const age of LADDER) {
     readAt(age);
@@ -307,7 +316,8 @@ export function lastedOf(seed: number, star: number | null): Lasting {
         continue;
       }
       const lost = () => traceAt(age, body.name, age) === null;
-      if (!lostByRule(body, before, read, lost)) {
+      const swungAway = () => !body.moon && !body.star && swungIn(body, before, age);
+      if (!lostByRule(body, before, read, lost) && !swungAway()) {
         failures.push(`${label(body.name)}: round ${body.host}, lost by no rule`);
       }
     }
