@@ -40,6 +40,7 @@ import { coverOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
 import { heatsOf } from "../src/resonance.ts";
 import { CRUST_DENSE } from "../src/seabed.ts";
+import { EARTH_DEGASSED } from "../src/shaped.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
 import {
   MARS_LEAN_RADIANTS,
@@ -914,6 +915,7 @@ test("rock gives off its gas as it melts, and a heavy lid stops it", () => {
   const earth = warmthOf(wet(made(EARTH_MASS, 0.325, 0, 288)), null)?.degassed ?? 0;
   const young = warmthOf(wet(made(EARTH_MASS, 0.325, 0, 288, 0.1 * GIGAYEAR)), null)?.degassed ?? 1;
   assert.ok(young < 0.1 * earth, `a young Earth gives off ${young}`);
+  assert.ok(between(earth / EARTH_DEGASSED, 0.95, 1.05), `an Earth gives off ${earth}`);
   const lidded = warmthOf(made(EARTH_MASS, 0.325, 0, 288), null);
   const plated = warmthOf(wet(made(EARTH_MASS, 0.325, 0, 288)), null);
   assert.ok(lidded && plated && lidded.magma < plated.magma, `under one lid ${lidded?.magma}`);

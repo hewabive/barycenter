@@ -443,7 +443,7 @@ const STILL: Fled = { gone: STAYING, fallen: 1 };
 const HEAVY_WEIGHTS = WEIGHT_LIST.filter((_, index) => HEAVY[index]);
 const HEAVY_OXYGEN = GASES.filter((_, index) => HEAVY[index]).indexOf("oxygen");
 const HEAVY_METHANE = GASES.filter((_, index) => HEAVY[index]).indexOf("methane");
-const EARTH_DEGASSED = 0.25;
+export const EARTH_DEGASSED = 0.19;
 
 function nitrogenIn(last: Surface | undefined): number {
   return last === undefined ? 0 : last.air * (last.gases?.[NITROGEN] ?? 0);

@@ -13,7 +13,7 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 
 - Eight gases (`GASES`). Inside the frost line: what its rock gives off, the carbon by its own cycle (`carbon.md`) and the nitrogen that comes with it (`nitrogen.md`), and the oxygen of `oxygen.md`. Beyond it: nitrogen with some methane, carbon dioxide and ammonia from its ice, drawn, given off whatever its rock does (chosen for play). Both: water, and what is left of the gas they formed in (`composition.md`).
 - The drawn stock (`ventedOf`) is 10^-2.5 to 10^2 atmospheres an Earth of mass, even in the logarithm. To each part of nitrogen by weight beyond the line go 10^-2 to 10^-0.7 of methane, 10^-1 to 1 of carbon dioxide and 10^-3 to 10^-2 of ammonia (unchecked).
-- It stands for what an Earth with plates has given off by 4.567 billion years, once 0.25 (`EARTH_DEGASSED`) of its mantle has passed through melt; another body its own share over 0.25 (chosen for play). Inside the frost line it serves, as carbon dioxide, only where the rock's past is not followed.
+- It stands for what an Earth with plates has given off by 4.567 billion years, once 0.19 (`EARTH_DEGASSED`; the Earth of `heat.test.ts`, to 5 percent) of its mantle has melted; another body its share over that (chosen for play). Inside the frost line it serves, as carbon dioxide, only where the rock's past is not followed.
 
 ### G2 How fast rock rises (`cooked`)
 
