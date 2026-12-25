@@ -1041,6 +1041,16 @@ test("melt leaves a crust that takes the heat sources of the rock, and plates ca
   assert.ok(red.flow * face > red.enriched * red.decay, "the crust gives off its own heat");
 });
 
+test("the decay of Mars makes as much of what it gives off as where a lid holds heat", () => {
+  for (const radiants of [MARS_RADIANTS, MARS_LEAN_RADIANTS]) {
+    const physics = { ...mars(), ...decayGiven(radiants) };
+    const warmth = warmthOf(physics, null);
+    assert.ok(warmth !== null);
+    const share = warmth.decay / (warmth.flow * face(physics));
+    assert.ok(between(share, 0.516, 0.618), `${share}`);
+  }
+});
+
 test("the crust of Mars is as thick as measured", {
   todo: "127 km, as its rock melts too much while young: issue #544, evidence/gases.md",
 }, () => {
