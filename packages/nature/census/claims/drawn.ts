@@ -22,7 +22,7 @@ import {
 import { rockHeatAt } from "../../src/interior.ts";
 import { shareOf } from "../../src/physics.ts";
 import type { Claim } from "../claimed.ts";
-import { spent } from "./measures.ts";
+import { placedOnDrawn, spent } from "./measures.ts";
 
 const REACH_SLACK = 0.02;
 
@@ -203,12 +203,15 @@ export const LAMPS: Claim = {
         const sun = positionOf(system, star.id, 777, real);
         return { x: one.x - sun.x, y: one.y - sun.y, z: one.z - sun.z };
       };
-      const drawn = from(false);
-      const truly = from(true);
-      const span = Math.hypot(truly.x, truly.y, truly.z);
-      const scale = span / Math.hypot(drawn.x, drawn.y, drawn.z);
-      for (const axis of ["x", "y", "z"] as const) {
-        assert.ok(Math.abs(drawn[axis] * scale - truly[axis]) < 0.02 * span, label);
+      if (placedOnDrawn(system, body)) {
+        const drawn = from(false);
+        const truly = from(true);
+        const span = Math.hypot(truly.x, truly.y, truly.z);
+        const scale = span / Math.hypot(drawn.x, drawn.y, drawn.z);
+        for (const axis of ["x", "y", "z"] as const) {
+          const off = (drawn[axis] * scale - truly[axis]) / span;
+          assert.ok(Math.abs(off) < 0.02, `${label}: drawn ${off} off its direction`);
+        }
       }
       const oval = body.physics.stretch;
       const swing = system.bodies

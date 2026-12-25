@@ -1,5 +1,6 @@
 import {
   type Body,
+  hubOf,
   type Physics,
   type Sketch,
   STAR_LEAST,
@@ -83,6 +84,15 @@ export function coinedOf(zones: Zoned[]): Coined[] {
       };
     }),
   );
+}
+
+const PLACED = 1e-3;
+const PLACED_AT = 777;
+
+export function placedOnDrawn(system: Sketch, { id, orbit, physics }: Body): boolean {
+  const { x, y, z } = hubOf(system, id, PLACED_AT);
+  const step = Number.EPSILON * Math.hypot(x, y, z);
+  return step <= PLACED * orbit * (1 - physics.stretch);
 }
 
 export function sharing(system: Sketch, body: Body): boolean {

@@ -17,7 +17,7 @@ import {
   weightOf,
 } from "../../src/index.ts";
 import type { Claim, Tell } from "../claimed.ts";
-import { sharing } from "./measures.ts";
+import { placedOnDrawn, sharing } from "./measures.ts";
 
 const TENTH = (10 * Math.PI) / 180;
 const STEEP = Math.PI / 3;
@@ -286,9 +286,27 @@ export const NEIGHBORS: Claim = {
   },
 };
 
+export const PLACED: Claim = {
+  id: "placed",
+  says: "a step of the numbers of the drawn scale is within a thousandth of how near a body comes to what it circles",
+  layout: "process",
+  seeds: [1, 300],
+  todo: "1 body of seed 102 is not: 24 pairs of its neighbors cross, each widens the drawn scale anew, to 4 x 10^14 units in all, and the place of that body is told to a hundredth of its orbit: issue #703, orbits.md",
+  asks({ system }, tell) {
+    const adrift = system.bodies.filter(
+      (body) => body.parent !== null && !placedOnDrawn(system, body),
+    );
+    tell("bodies", adrift.length);
+    tell("systems", adrift.length > 0 ? 1 : 0);
+  },
+  holds(told) {
+    assert.equal(told("bodies"), 0, `${told("bodies")} bodies in ${told("systems")} systems`);
+  },
+};
+
 export const OVALS: Claim = {
   id: "ovals",
-  says: "an orbit is an oval in a plane of its own, swept as the pull of its centre bids",
+  says: "an orbit is an oval in a plane of its own, swept as the pull of its centre bids, and drawn as it is",
   layout: "process",
   seeds: [1, 150],
   asks({ seed, system }, tell) {
@@ -298,27 +316,40 @@ export const OVALS: Claim = {
         continue;
       }
       const around = system.bodies[body.parent];
-      const whole = 1 - swayOf(system, body.id);
-      const from = (tick: number) => {
-        const at = hubOf(system, body.id, tick);
-        const middle = centreOf(system, body.id, tick);
+      const from = (tick: number, real: boolean) => {
+        const at = hubOf(system, body.id, tick, real);
+        const middle = centreOf(system, body.id, tick, real);
+        const reach = (1 - swayOf(system, body.id)) * (real ? body.physics.orbit : body.orbit);
+        const span = Math.hypot(at.x, at.y, at.z) + Math.hypot(middle.x, middle.y, middle.z);
         return {
-          x: (at.x - middle.x) / whole,
-          y: (at.y - middle.y) / whole,
-          z: (at.z - middle.z) / whole,
+          x: (at.x - middle.x) / reach,
+          y: (at.y - middle.y) / reach,
+          z: (at.z - middle.z) / reach,
+          rounding: (Number.EPSILON * span) / reach,
         };
       };
       const oval = body.physics.stretch;
       const nearest = (-body.phase * body.year) / (2 * Math.PI);
-      const near = from(nearest);
-      const far = from(nearest + body.year / 2);
+      const farthest = nearest + body.year / 2;
+      const ticks = [nearest, farthest, 100, 100 + (body.year / 8) * (1 - oval) ** 1.5];
+      const places = ticks.map((tick) => from(tick, true));
+      const [near, far, start, later] = places;
       assert.ok(
-        Math.abs(Math.hypot(near.x, near.y, near.z) / body.orbit - (1 - oval)) < 1e-6,
-        label,
+        Math.abs(Math.hypot(near.x, near.y, near.z) - (1 - oval)) < 1e-6,
+        `${label}: nearest`,
       );
-      assert.ok(Math.abs(Math.hypot(far.x, far.y, far.z) / body.orbit - (1 + oval)) < 1e-6, label);
-      const start = from(100);
-      const later = from(100 + (body.year / 8) * (1 - oval) ** 1.5);
+      assert.ok(
+        Math.abs(Math.hypot(far.x, far.y, far.z) - (1 + oval)) < 1e-6,
+        `${label}: farthest`,
+      );
+      if (placedOnDrawn(system, body)) {
+        for (const [at, tick] of ticks.entries()) {
+          const [real, drawn] = [places[at], from(tick, false)];
+          const off = Math.hypot(drawn.x - real.x, drawn.y - real.y, drawn.z - real.z);
+          const told = `${label}: at ${tick} drawn ${off} of its orbit off`;
+          assert.ok(off < 1e-6 + drawn.rounding, told);
+        }
+      }
       const sweep = {
         x: start.y * later.z - start.z * later.y,
         y: start.z * later.x - start.x * later.z,
@@ -335,11 +366,12 @@ export const OVALS: Claim = {
       const pole = poleOf(body);
       const level = pole.x * up.x + pole.y * up.y + pole.z * up.z;
       if (body.physics.lock !== undefined) {
-        assert.ok(Math.abs(level - 1) < 1e-6, label);
+        assert.ok(Math.abs(level - 1) < 1e-6, `${label}: held, off its pole by ${1 - level}`);
       }
       if (around.parent !== null && body.slant === around.tilt) {
         const host = poleOf(around);
-        assert.ok(Math.abs(host.x * up.x + host.y * up.y + host.z * up.z - 1) < 1e-6, label);
+        const plumb = host.x * up.x + host.y * up.y + host.z * up.z;
+        assert.ok(Math.abs(plumb - 1) < 1e-6, `${label}: off the pole of its host by ${1 - plumb}`);
       }
       tell("tilted", around.parent === null && body.slant > 0.15 ? 1 : 0);
       tell("tied", around.parent === null && body.physics.lock !== undefined ? 1 : 0);
