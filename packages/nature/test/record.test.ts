@@ -20,7 +20,6 @@ import {
 import { probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import {
-  APART,
   afterward,
   changedAt,
   distanceAt,
@@ -525,16 +524,32 @@ test("a moon torn from its planet has in its record the starlight of its body", 
   }
 });
 
-test("a moon torn from its planet is told of its freeing by a mark at each of its two moments or by those it held within half a thousandth of it, never by both", async (t) => {
+test("a moon torn from its planet is told of its freeing by one mark at each of its two moments, beside the marks of other moments however near", async (t) => {
   for (const { record, freed, label } of tornRecords()) {
     await t.test(label, () => {
       for (const mark of afterward(freed.from)) {
-        const near = record.marks.filter((known) => Math.abs(known - mark) <= APART * mark);
-        const told = near.length === 1 || (near.length > 1 && !near.includes(mark));
-        assert.ok(told, `${label}: ${near.join(", ")} beside ${mark} s`);
+        const told = record.marks.filter((known) => known === mark);
+        assert.equal(told.length, 1, `${label}: ${told.length} marks at ${mark} s`);
       }
+      const twice = record.marks.filter((mark, at) => record.marks.indexOf(mark) !== at);
+      assert.deepEqual(twice, [], label);
     });
   }
+});
+
+test("a record changed twice at one moment marks it once, and an event a few years later keeps its own two marks", () => {
+  const laid = recordOf(shining(SUN_MASS), [], path());
+  const freed = 214e6 * YEAR;
+  const held = freed + 13 * YEAR;
+  const changed = [
+    { from: freed, what: "freed" as const },
+    { from: freed, what: "freed" as const },
+    { from: held, what: "held" as const },
+  ].reduce((record, { from, what }) => changedAt(record, from, what, {}), laid);
+  assert.deepEqual(
+    [...changed.marks].sort((one, other) => one - other),
+    [...afterward(freed), ...afterward(held)].sort((one, other) => one - other),
+  );
 });
 
 test("a system is reckoned at the age it lists", () => {
