@@ -168,7 +168,7 @@ test("the living Earth of R0 lives from 3.8 and makes oxygen from 3.0 billion ye
 });
 
 test("the living Earth of R0 weathers carbonate now within a factor of two of the 12·10^12 mol a year of rock carbon in Kasting's 24 of bicarbonate, at detail 8", {
-  todo: "it weathers 4.9·10^12 mol a year now, its carbonate store 0.44 of the 5.0·10^21 mol of COPSE and its land under the Earth's 0.29, its organic store holding 0.013 of its carbon over the mantle: issue #387, evidence/life.md",
+  todo: "it weathers 4.7·10^12 mol a year now, its carbonate store 0.43 of the 5.0·10^21 mol of COPSE and its land under the Earth's 0.29, its organic store holding 0.013 of its carbon over the mantle: issue #387, evidence/life.md",
 }, () => {
   let dissolving = 0;
   const audit: (typeof audits)[number] = (_, breath) => {
