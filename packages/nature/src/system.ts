@@ -126,6 +126,7 @@ import {
   type Kin,
   MOON_REST,
   moonsOf,
+  oustedBy,
   SHARE_REST,
   STEEP_BAND,
   type Sway,
@@ -431,6 +432,52 @@ function shownFrom(first: number): number[] {
   return Array.from({ length: steps + 1 }, (_, at) =>
     Math.min(READ_MOST, first * Real.pow(10, at / SHOWN_STEPS)),
   );
+}
+
+function buriedFrom(
+  origin: number,
+  widths: { from: number; radius: number }[],
+  nearAt: (time: number) => number,
+): number {
+  const widthAt = (time: number) =>
+    (widths.findLast(({ from }) => from <= time) ?? widths[0]).radius;
+  const inside = (time: number, width: number) => nearAt(time) < MOON_CLEAR * width;
+  if (inside(origin, widthAt(origin))) {
+    return 0;
+  }
+  const steps = widths.map(({ from }) => from).filter((from) => from > origin);
+  const points = [...new Set([...shownFrom(origin), ...steps])].sort((left, right) => left - right);
+  for (let at = 1; at < points.length; at++) {
+    let [held, reached] = [points[at - 1], points[at]];
+    const width = widthAt(held);
+    if (inside(reached, width)) {
+      for (let halving = 0; halving < HOLD_HALVINGS; halving++) {
+        const middle = (held + reached) / 2;
+        if (inside(middle, width)) {
+          reached = middle;
+        } else {
+          held = middle;
+        }
+      }
+      return reached;
+    }
+    if (inside(reached, widthAt(reached))) {
+      return reached;
+    }
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+function nearestOf(sway: Sway, { site }: Kin, way: Path | undefined) {
+  return (time: number): number => {
+    if (way === undefined) {
+      return site.orbit * (1 - site.stretch);
+    }
+    const fate = fateOf(sway.bearer, way, time);
+    return fate.lost
+      ? Number.POSITIVE_INFINITY
+      : driftedTo(site.orbit, fate) * (1 - ovalOf(sway.bearer, way, sway.crowd, time));
+  };
 }
 
 function sweepTo(from: number, until: number, events: number[], wide = SWEEP_WIDE): number[] {
@@ -1185,39 +1232,9 @@ function laid(world: number, plan: Plan): Laid {
     const sprung = moon.begun ?? (chasing ? sway.since : 0);
     const origin = Math.max(sway.born, sprung);
     const widths = drafts[parent].widths ?? [{ from: 0, radius: around.radius }];
-    const widthAt = (time: number) =>
-      (widths.findLast(({ from }) => from <= time) ?? widths[0]).radius;
-    const inside = (time: number, width: number) => {
-      const fate = way === undefined ? undefined : fateOf(sway.bearer, way, time);
-      return fate?.lost !== true && settledAt(fate) * (1 - ovalAt(time)) < MOON_CLEAR * width;
-    };
     let buried: number | undefined;
     const buriedAt = (): number => {
-      if (buried !== undefined) {
-        return buried;
-      }
-      const steps = widths.map(({ from }) => from).filter((from) => from > origin);
-      const points = [...new Set([...shownFrom(origin), ...steps])].sort(
-        (left, right) => left - right,
-      );
-      buried = inside(origin, widthAt(origin)) ? 0 : Number.POSITIVE_INFINITY;
-      for (let at = 1; at < points.length && buried === Number.POSITIVE_INFINITY; at++) {
-        let [held, reached] = [points[at - 1], points[at]];
-        const width = widthAt(held);
-        if (inside(reached, width)) {
-          for (let halving = 0; halving < HOLD_HALVINGS; halving++) {
-            const middle = (held + reached) / 2;
-            if (inside(middle, width)) {
-              reached = middle;
-            } else {
-              held = middle;
-            }
-          }
-          buried = reached;
-        } else if (inside(reached, widthAt(reached))) {
-          buried = reached;
-        }
-      }
+      buried ??= buriedFrom(origin, widths, nearestOf(sway, moon, way));
       return buried;
     };
     const shares = moon.shared !== null && !chasing;
@@ -2344,7 +2361,25 @@ function laid(world: number, plan: Plan): Laid {
           turn,
           wear: lot.wear,
         });
-      const sway = chained || kept.length === moons.length ? bare : swayOf(moons);
+      const full = chained || kept.length === moons.length ? bare : swayOf(moons);
+      const { widths: spans = [{ from: 0, radius: draft.physics.radius }] } = draft;
+      const standsAt = (time: number) => (moon: Kin) => {
+        const fate = full.at(time).get(moon);
+        return (
+          fits(moon) &&
+          fate !== undefined &&
+          !(fate.fell || fate.lost) &&
+          buriedFrom(
+            full.born,
+            spans,
+            nearestOf(full, moon, full.paths[full.riders.indexOf(moon)]),
+          ) > time
+        );
+      };
+      const ousted = new Set(
+        chained ? [] : moons.filter((moon) => oustedBy(moon, standsAt(since))),
+      );
+      const sway = ousted.size === 0 ? full : swayOf(moons.filter((moon) => !ousted.has(moon)));
       if (sway.lead !== null) {
         const { lead, month } = sway;
         record = recordNow(held, sway.spin, (time) => month(lead, time));
@@ -2357,7 +2392,7 @@ function laid(world: number, plan: Plan): Laid {
       const lit = radiant === undefined ? {} : { radiant };
       const shimmer = glimmering({ ...unlit, heat: shown, ...lit }, done, record);
       for (const [slot, moon] of moons.entries()) {
-        const replaced = (chained && moon.stray) || !fits(moon);
+        const replaced = (chained && moon.stray) || !fits(moon) || ousted.has(moon);
         adopt(moon, id, sway, shimmer, record, replaced, mixedOf(seed, DRAWS.moon, slot));
         const at = adopted.get(moon);
         if (sinking !== null && at !== undefined && !replaced) {

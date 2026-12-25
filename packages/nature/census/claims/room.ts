@@ -52,9 +52,8 @@ export const ROOM: Claim = {
   layout: "process",
   known: {
     beyond: (seed) => !COUNTED.has(seed),
-    most: 3,
-    cause:
-      "#535: two moons lie in the plane of a host taken as whole that still grows; #662: a small moon is laid beside the pair at the rim of a ring, which asks no room of it",
+    most: 2,
+    cause: "#535: two moons lie in the plane of a host taken as whole that still grows",
   },
   asks({ seed, survey: system }, tell) {
     const count = (name: string, held = true) => tell(name, held && COUNTED.has(seed) ? 1 : 0);

@@ -6,7 +6,7 @@ import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
 import { coolingOf, givingOf, leastWidth, lotOf } from "../src/lots.ts";
-import { glowingOf, moonsOf } from "../src/moons.ts";
+import { glowingOf, moonsOf, oustedBy } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -529,6 +529,70 @@ test("a small moon of ice is laid outside the radius at which its planet of rock
       near > torn,
       `${label}: ${near / planet.radius} radii, torn within ${torn / planet.radius}`,
     );
+  }
+});
+
+const RINGED: Physics = {
+  ...saturn,
+  disks: [
+    {
+      inner: 1.2 * saturn.radius,
+      outer: 1.5 * saturn.radius,
+      mass: 1e19,
+      depth: 1,
+      ice: 0.9,
+      gas: 0,
+      grain: 1,
+      height: 10,
+      flare: 0,
+      fade: 0,
+      since: 0,
+      lasts: Number.POSITIVE_INFINITY,
+      wreck: null,
+    },
+  ],
+};
+
+const rimmed = (seed: number) => {
+  const distance = 9.58 * ASTRONOMICAL_UNIT;
+  const [random, turns, rare] = [1e5, 2e5, 3e5].map((by) => createRandom(by + seed));
+  const moons = moonsOf(
+    RINGED,
+    sun,
+    sun,
+    distance,
+    0,
+    recordFor(distance),
+    0,
+    false,
+    AGE,
+    { random, turns, rare },
+    courseOf(2),
+    1,
+    undefined,
+  );
+  const [lead] = moons.filter(({ apart, shared }) => apart && shared === null);
+  const pair = moons.filter((moon) => moon === lead || moon.shared?.lead === lead);
+  const smalls = moons.filter(({ stray }) => stray);
+  return { seed, lead, pair, smalls, ousted: oustedBy(lead, (one) => smalls.includes(one)) };
+};
+
+test("two moons chase each other at the rim of a ring only where no small moon is within five Hill radii: orbits.md", () => {
+  const rows = Array.from({ length: 600 }, (_, at) => at + 300)
+    .filter((seed) => createRandom(3e5 + seed).next() < 1 / 30)
+    .map(rimmed);
+  assert.ok(rows.some(({ ousted }) => ousted));
+  const beside = rows.filter(({ ousted, smalls }) => !ousted && smalls.length > 0);
+  assert.ok(beside.length > 1, `${beside.length} pairs beside a small moon`);
+  for (const { seed, lead, pair, smalls } of beside) {
+    const both = pair.reduce((sum, { physics }) => sum + physics.mass, 0);
+    for (const { physics } of smalls) {
+      const { mass, orbit, stretch } = physics;
+      const near = orbit * (orbit > lead.physics.orbit ? 1 - stretch : 1 + stretch);
+      const hill = hillOf((orbit + lead.physics.orbit) / 2, both + mass, RINGED.mass);
+      const gap = Math.abs(near - lead.physics.orbit) / hill;
+      assert.ok(gap > 4.99, `seed ${seed}: a small moon ${gap} Hill radii from the pair`);
+    }
   }
 });
 

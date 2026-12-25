@@ -76,7 +76,12 @@ export interface Kin {
   shared: (Share & { lead: Kin }) | null;
   apart: boolean;
   stray: boolean;
+  crowding?: Kin[];
   begun?: number;
+}
+
+export function oustedBy(moon: Kin, made: (one: Kin) => boolean): boolean {
+  return (moon.shared?.lead ?? moon).crowding?.some(made) ?? false;
 }
 
 export interface Seat {
@@ -431,6 +436,11 @@ export function moonsOf(
     const chase = ((4 * round) / (3 * lane)) * (1 - closest / Math.PI);
     const site = siteAt(heavy, orbit, 0);
     const lot = lotOf(heavy, site, rare, true);
+    const pair = { mass: heavy + light, orbit, far: orbit };
+    const crowding = moons.filter(({ physics: { mass, orbit: place, stretch } }) => {
+      const seat = { mass, orbit: place, far: place * (1 + stretch) };
+      return !(place < orbit ? clearOf(seat, pair, 0) : clearOf(pair, seat, stretch));
+    });
     const lead: Kin = {
       locking: 0,
       physics: shaped(lot, { ...site, course: moonCourse }),
@@ -444,6 +454,7 @@ export function moonsOf(
       shared: null,
       apart: true,
       stray: false,
+      crowding,
     };
     const share = { ahead: Math.PI, sway: Math.PI - closest, lane, chase };
     moons.push(lead, sharing(lead, light, share));
