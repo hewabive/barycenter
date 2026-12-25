@@ -1,4 +1,5 @@
 import { createRandom, type Random } from "@barycenter/nature";
+import { MathUtils } from "three";
 import type { Flame } from "./looks.ts";
 import { MEMBER_ROOM, PLAGE_REACH, REGION_ROOM, SPOT_ROOM } from "./shaders.ts";
 
@@ -41,7 +42,7 @@ const SPREADING = 0.3;
 const SIGHT_SLACK = 0.02;
 const LIMB_SLACK = 0.2;
 
-type Triple = [number, number, number];
+export type Triple = [number, number, number];
 
 interface Member {
   east: number;
@@ -92,15 +93,7 @@ export interface Roll {
   spots: Float32Array;
 }
 
-const clamp = (value: number, least: number, most: number) =>
-  Math.max(least, Math.min(most, value));
-
-const eased = (value: number, from: number, to: number) => {
-  const share = clamp((value - from) / (to - from), 0, 1);
-  return share * share * (3 - 2 * share);
-};
-
-const bell = (random: Random) =>
+export const bell = (random: Random) =>
   Math.sqrt(-2 * Math.log(1 - random.next())) * Math.cos(2 * Math.PI * random.next());
 
 const dot = (one: Triple, other: Triple) =>
@@ -123,15 +116,20 @@ export function moodOf(seed: number, flame: Flame): Mood {
   const random = createRandom(seed + 271);
   const span = CYCLE_LIFE * (0.7 + 0.6 * random.next());
   const start = random.next();
-  const steady = eased(flame.lively, STEADY_FROM, STEADY_TO);
-  const most = Math.min(1, clamp(IDLE + 5 * flame.lively, IDLE, 1) * (0.75 + 0.5 * flame.vigor));
+  const steady = MathUtils.smoothstep(flame.lively, STEADY_FROM, STEADY_TO);
+  const most = Math.min(
+    1,
+    MathUtils.clamp(IDLE + 5 * flame.lively, IDLE, 1) * (0.75 + 0.5 * flame.vigor),
+  );
   return {
     swell: Math.exp(SWELL * Math.max(flame.lively - SUNLIKE, 0)),
     steady,
     at(tick) {
       const turns = start + tick / span;
       const phase = turns - Math.floor(turns);
-      const wave = eased(phase, 0, CYCLE_RISE) * (1 - eased(phase, CYCLE_RISE, 1));
+      const wave =
+        MathUtils.smoothstep(phase, 0, CYCLE_RISE) *
+        (1 - MathUtils.smoothstep(phase, CYCLE_RISE, 1));
       const cycled = CYCLE_FLOOR + (1 - CYCLE_FLOOR) * wave;
       return { phase, level: most * (cycled + (1 - cycled) * steady) };
     },
@@ -151,7 +149,7 @@ type Risen = Omit<Region, "span" | "shift" | "cycle" | "lasting">;
 
 function emerge(random: Random, flame: Flame, mood: Mood, phase: number): Risen {
   const base = flame.girth * mood.swell;
-  const size = clamp(
+  const size = MathUtils.clamp(
     Math.exp(SIZE_SPREAD * bell(random)),
     SIZE_LEAST,
     Math.min(SIZE_MOST, GIRTH_MOST / base),
@@ -161,14 +159,15 @@ function emerge(random: Random, flame: Flame, mood: Mood, phase: number): Risen 
     flame.belt * (BELT_EARLY + (BELT_LATE - BELT_EARLY) * phase) * (1 - mood.steady) +
     0.95 * mood.steady;
   const scatter = BELT_SCATTER * flame.belt * (1 - mood.steady) + 0.35 * mood.steady;
-  const height = (random.next() < 0.5 ? -1 : 1) * clamp(belt + scatter * bell(random), 0.03, 1.35);
+  const height =
+    (random.next() < 0.5 ? -1 : 1) * MathUtils.clamp(belt + scatter * bell(random), 0.03, 1.35);
   const turn = 2 * Math.PI * random.next();
   const tilt = JOY * Math.abs(height) + (TILT_SCATTER / Math.sqrt(size)) * bell(random);
   const length = Math.min(
     base * (LENGTH_LEAST + LENGTH_GROWTH * size) * (0.75 + 0.5 * random.next()),
     LENGTH_MOST,
   );
-  const life = clamp(BRIEF + LASTING * size, BRIEF, 1);
+  const life = MathUtils.clamp(BRIEF + LASTING * size, BRIEF, 1);
   const born = (1 - life) * random.next();
 
   const { middle, ahead, upward } = frameAt(height, turn);
@@ -314,13 +313,14 @@ export function createActivity(seed: number, flame: Flame): Activity {
         activity.regions[4 * index + 1] = region.middle[1];
         activity.regions[4 * index + 2] = region.middle[2];
         activity.regions[4 * index + 3] = region.reach;
-        activity.plages[index] = eased(lived, 0, 0.1) * (1 - eased(lived, 0.85, 1));
-        const stretch = 0.45 + 0.55 * eased(lived, 0, SPREADING);
+        activity.plages[index] =
+          MathUtils.smoothstep(lived, 0, 0.1) * (1 - MathUtils.smoothstep(lived, 0.85, 1));
+        const stretch = 0.45 + 0.55 * MathUtils.smoothstep(lived, 0, SPREADING);
         region.members.forEach((member, part) => {
           const area = region.lasting
             ? 0.7 + 0.3 * Math.sin(2 * Math.PI * (age + member.from))
-            : eased(lived, member.from, member.from + EMERGING) *
-              clamp((member.until - lived) / (member.until - member.from - PEAK), 0, 1);
+            : MathUtils.smoothstep(lived, member.from, member.from + EMERGING) *
+              MathUtils.clamp((member.until - lived) / (member.until - member.from - PEAK), 0, 1);
           if (area <= 0) {
             return;
           }
@@ -328,7 +328,7 @@ export function createActivity(seed: number, flame: Flame): Activity {
           activity.spots[slot] = stretch * member.east;
           activity.spots[slot + 1] = stretch * member.north;
           activity.spots[slot + 2] = member.girth * Math.sqrt(area);
-          activity.spots[slot + 3] = clamp(member.fray + member.wear * lived, 0, 1);
+          activity.spots[slot + 3] = MathUtils.clamp(member.fray + member.wear * lived, 0, 1);
         });
       });
 
@@ -338,7 +338,7 @@ export function createActivity(seed: number, flame: Flame): Activity {
       const happens = random.next() < FLARE_MOST * flame.lively ** 2;
       const since = tick - FLARE_SPAN * (window + 0.6 * random.next());
       const at = 4 * Math.floor(random.next() * regions.length);
-      const power = clamp(0.2 * random.next() ** -0.6, 0.2, 1);
+      const power = MathUtils.clamp(0.2 * random.next() ** -0.6, 0.2, 1);
       const reach = activity.regions[at + 3];
       if (happens && since > 0 && reach > 0) {
         activity.flash.set(activity.regions.subarray(at, at + 3));
@@ -368,7 +368,7 @@ function inSight(sight: Sight, middle: Triple, reach: number): boolean {
   const far = Math.hypot(...sight.eye);
   const horizon = Math.acos(Math.min(1, 1 / far)) + LIMB_SLACK;
   const arc = 2 * Math.asin(Math.min(1, span / 2));
-  if (Math.acos(clamp(dot(middle, sight.eye) / far, -1, 1)) >= horizon + arc) {
+  if (Math.acos(MathUtils.clamp(dot(middle, sight.eye) / far, -1, 1)) >= horizon + arc) {
     return false;
   }
   const from: Triple = [

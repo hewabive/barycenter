@@ -1,7 +1,8 @@
 import { createRandom, type Random } from "@barycenter/nature";
+import { MathUtils } from "three";
 import type { Flame } from "./looks.ts";
 import { PROMINENCE_ROOM } from "./shaders.ts";
-import { type Mood, moodOf } from "./spots.ts";
+import { bell, type Mood, moodOf, type Triple } from "./spots.ts";
 
 const PROMINENCE_LIFE = 2800;
 const QUIET = 0.55;
@@ -11,8 +12,6 @@ const RISING = 0.12;
 const BURST = 0.3;
 const TALLER = 0.8;
 const SPARSE = 0.5;
-
-type Triple = [number, number, number];
 
 interface Prominence {
   span: number;
@@ -35,17 +34,6 @@ export interface Prominences {
   forms: Float32Array;
   turn(tick: number): void;
 }
-
-const clamp = (value: number, least: number, most: number) =>
-  Math.max(least, Math.min(most, value));
-
-const eased = (value: number, from: number, to: number) => {
-  const share = clamp((value - from) / (to - from), 0, 1);
-  return share * share * (3 - 2 * share);
-};
-
-const bell = (random: Random) =>
-  Math.sqrt(-2 * Math.log(1 - random.next())) * Math.cos(2 * Math.PI * random.next());
 
 function raise(
   random: Random,
@@ -153,13 +141,13 @@ export function createProminences(seed: number, flame: Flame): Prominences {
         if (!(lived > 0 && lived < 1)) {
           return;
         }
-        const leaving = eased(lived, 1 - RISING, 1);
+        const leaving = MathUtils.smoothstep(lived, 1 - RISING, 1);
         const slot = 4 * index;
         prominences.seats.set(one.seat, slot);
         prominences.seats[slot + 3] = one.reach;
         prominences.leans.set(one.lean, slot);
         prominences.leans[slot + 3] = one.height;
-        prominences.forms[slot] = eased(lived, 0, RISING) * (1 - leaving);
+        prominences.forms[slot] = MathUtils.smoothstep(lived, 0, RISING) * (1 - leaving);
         prominences.forms[slot + 1] = one.legs;
         prominences.forms[slot + 2] = one.hollow;
         prominences.forms[slot + 3] = one.erupts ? BURST * leaving * leaving : 0;

@@ -3,6 +3,7 @@ import {
   CircleGeometry,
   Color,
   DoubleSide,
+  MathUtils,
   Mesh,
   type Object3D,
   ShaderMaterial,
@@ -71,11 +72,6 @@ const TOLD_GAS = 0.01;
 const SAME_HEAT = 0.03;
 const CELL_PACE = 0.04;
 
-const smooth = (from: number, to: number, value: number) => {
-  const share = Math.max(0, Math.min(1, (value - from) / (to - from)));
-  return share * share * (3 - 2 * share);
-};
-
 const keyOf = (zone: Zone, stirredRock: boolean): string => {
   switch (zone.stuff) {
     case "iron":
@@ -118,7 +114,7 @@ function tintsOf(
       const share = Math.log(Math.max(heat, cold) / Math.max(cold, 1)) / span;
       return color.lerp(new Color(1, 1, 1), 0.45 * share).multiplyScalar(0.75 + 0.35 * share);
     }
-    const glow = smooth(GLOW_FROM, GLOW_FULL, heat);
+    const glow = MathUtils.smoothstep(heat, GLOW_FROM, GLOW_FULL);
     const [red, green, blue] = emberOf(heat);
     return color
       .lerp(new Color(red, green, blue), glowing ? GLOW_HUE * glow : 0)
