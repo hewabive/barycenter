@@ -82,7 +82,7 @@ test("a planet turns freely until the time that holds it to its star", () => {
       }
       const label = `seed ${seed}, ${body.name}`;
       for (const { since, facing } of past) {
-        const then: number = since * (1 + 1e-4);
+        const then: number = since * (1 + 1e-9);
         const faced: boolean = legAt(record, then).lock?.(then) === 1;
         assert.equal(facing, since > held * (1 + 1e-9) && faced, `${label} ${since} ${held}`);
       }
