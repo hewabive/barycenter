@@ -196,6 +196,10 @@ export function frozenAt(course: Course): number {
   return course.done + (course.steam ?? 0);
 }
 
+export function coolingLimit(light: number, lacked: number, span: number, boil: number): number {
+  return span > 0 ? light + lacked / span : boil;
+}
+
 export function magmaAt(course: Course, time: number): boolean {
   const frozen = frozenAt(course);
   return time > course.done && time <= frozen;
@@ -669,7 +673,7 @@ export function walkOf(
     const lacked = cooling ? lackedBy(time, boil) : 0;
     const steamed = boiled;
     boiled = steady && (over || magma(time) || (cooling && lasting(lacked, mass, radius)));
-    limit = cooling ? light + lacked / (time - before) : boil;
+    limit = cooling ? coolingLimit(light, lacked, time - before, boil) : boil;
     arose = !boiled ? null : steamed ? arose : time > freezing ? aroseBy(time, boil) : before;
     return boiled && !over ? 0 : boil;
   };

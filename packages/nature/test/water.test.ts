@@ -28,7 +28,7 @@ import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
 import type { Body, Physics } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
-import { type Grown, pastOf } from "../src/water.ts";
+import { coolingLimit, type Grown, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
@@ -45,6 +45,19 @@ const windOf = (mass: number, radius: number, heat: number) => {
   const share = Math.min(1 / Math.sqrt(2 * Math.PI), (bound / 2) ** 2 * Math.exp(1.5 - bound));
   return (waterVapor(heat) * share) / sound;
 };
+
+test("a cooling step whose end is the mark before it takes the boil itself as its limit, the value the limit runs into as the step shrinks from a million years towards nought", () => {
+  const [boil, light, rising] = [1070, 278, 100 / (1e6 * YEAR)];
+  const lackedOver = (span: number) => (boil - light) * span + (rising * span * span) / 2;
+  let gap = Number.POSITIVE_INFINITY;
+  for (const span of [1e6 * YEAR, 1e3 * YEAR, YEAR, 1]) {
+    const next = Math.abs(coolingLimit(light, lackedOver(span), span, boil) - boil);
+    assert.ok(next < gap, `${next} W/m2 from the boil over ${span} s`);
+    gap = next;
+  }
+  assert.ok(gap < 1e-9 * boil, `${gap} W/m2 from the boil over a second`);
+  assert.equal(coolingLimit(light, 0, 0, boil), boil);
+});
 
 test("vapor stands over water where its wind takes under a hundredth of what the water gives to empty space", () => {
   let light = 1e-4 * EARTH_MASS;
