@@ -1,8 +1,8 @@
 # Water lost to space
 
 The water a solid body loses past the runaway, the heavy gas it drags and what the mass lost does, in the walk of [water](water.md). Comparisons, E4, E5 and E8: `evidence/water.md`.
-Code: `packages/nature/src/outflow.ts` (`outflowOf`, `drainedOf`, `flowOf`), `physics.ts` (`liftable`).
-Tests: `packages/nature/test/outflow.test.ts`, `wind.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Code: `packages/nature/src/outflow.ts` (`outflowOf`, `drainedOf`, `flowOf`), `physics.ts` (`liftable`), `frames.ts` (`goneBare`).
+Tests: `packages/nature/test/outflow.test.ts`, `wind.test.ts`, `given.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 
@@ -29,6 +29,7 @@ Tests: `packages/nature/test/outflow.test.ts`, `wind.test.ts`; gate `solar`, `ve
 ### W5 What the mass lost does
 
 - The mass lost is listed with the body. The room a planet keeps from its neighbors is drawn for the mass it was born with, so it is wider in Hill radii than drawn (chosen for play).
+- A body whose gas comes to wrap it as it grows ([gas-bodies](gas-bodies.md)) keeps lost what it lost before. The part of its whole mass at which the gas wraps it is halved 20 times (`WRAP_HALVINGS`; a numerical setting), whatever age it is read at, and its loss is that of the solid body it is then, walked as any other; laid whole before that day, it has the loss of now. From then on its water lies under its gas and none is lost (chosen for play).
 - Moons are laid around the mass a body has at the first step of its past once whole, and follow its mass at each later step. A planet around a star is laid with the mass its water leaves it; that water is walked to 13 billion years (`READ_MOST`) for its moons by these rules without the climate of each step and the gas its steam drags, with a width that goes as in W1 (chosen for play).
 - Water leaves over many turns of a moon, so it keeps its stretch and its distance times the mass of the two (Veras and others 2011, equation 2), as their index (equation 15) is at most 1.3·10^-10 here, far under the 0.1 where it fails (equation 22). Its hold shrinks with the cube root of the planet's mass.
 - A moon whose far point passes 0.40 (`MOON_HOLD`) of the hold (Rosario-Franco and others 2020) is torn away at that step and circles the star on its own, as the moons of a planet drawn in are (`star-tides.md`), or is lost around a planet that circles a group of stars (chosen for play).

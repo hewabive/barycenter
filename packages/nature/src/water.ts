@@ -231,7 +231,7 @@ export function storeAt(nodes: Then[], time: number): number {
   return from.store + ((to.store - from.store) * (time - from.time)) / (to.time - from.time);
 }
 
-function reachedAt(course: Course, share: number): number {
+export function reachedAt(course: Course, share: number): number {
   if (course.host !== undefined) {
     const part = 0.5 - Real.sin(Real.asin(1 - 2 * share) / 3);
     return reachedAt(course.host, MOON_FROM + (1 - MOON_FROM) * part);

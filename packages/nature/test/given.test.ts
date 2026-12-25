@@ -14,6 +14,7 @@ import {
   SUN_MASS,
 } from "../src/physics.ts";
 import { madeOf } from "../src/probe.ts";
+import { MEGAYEAR } from "../src/runs.ts";
 import { orbitThen, spinFor, tracedSystem } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
 import type { Planted } from "../src/types.ts";
@@ -169,6 +170,29 @@ test("a planet told that it began whole keeps the water it loses where it grows,
   const across =
     Math.cos(at) * Math.cos(planeOf) + Math.sin(at) * Math.sin(planeOf) * Math.cos(turned - node);
   assert.ok(across < 0, `${across}`);
+});
+
+test("a wet planet keeps lost what it lost before gas wrapped it, at whatever age it is read: water-loss.md", () => {
+  const made = { gas: 0.002, water: 0.3 };
+  const planet = { orbit: 0.3 * ASTRONOMICAL_UNIT, mass: 4 * EARTH_MASS, made };
+  const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+  for (const detail of [1, 2, 4]) {
+    const readAt = (age: number) =>
+      sketchSystem(1, { star: null, age, detail, layout }).bodies[1].physics;
+    let [bare, deep] = [30 * MEGAYEAR, 90 * MEGAYEAR];
+    for (let halving = 0; halving < 24; halving++) {
+      const middle = (bare + deep) / 2;
+      [bare, deep] = readAt(middle).glow > 0 ? [bare, middle] : [middle, deep];
+    }
+    const [before, after] = [readAt(bare), readAt(deep)];
+    const label = `detail ${detail}, ${deep / MEGAYEAR} Myr: ${before.lost} and ${after.lost}`;
+    assert.ok(before.glow === 0 && after.glow > 0 && before.lost > 3e-3 * before.mass, label);
+    assert.ok(Math.abs(after.lost / before.lost - 1) < 1e-4, label);
+    assert.ok(Math.abs((after.mass + after.lost) / (before.mass + before.lost) - 1) < 1e-4, label);
+    for (const age of [0.1 * GIGAYEAR, 0.2 * GIGAYEAR, 5 * GIGAYEAR]) {
+      assert.equal(readAt(age).lost, after.lost, label);
+    }
+  }
 });
 
 test("a dry planet lighter than its neighborhood grew alone is never struck, whatever make its seed draws", () => {

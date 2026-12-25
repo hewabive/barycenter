@@ -411,12 +411,31 @@ test("a moon of ice alone whose light blows it all away is left with no mass, no
   assert.deepEqual([...misses], []);
 });
 
+test("a planet is asked what it lost before gas wrapped it as its star was that day, and as it is now when that day has not come: water-loss.md", () => {
+  const distance = 0.3 * ASTRONOMICAL_UNIT;
+  const askedAt = (age: number) => {
+    const site = { ...siteOf(sun, distance, distance, 100), star: { ...sun, age } };
+    const lot = { ...lotOf(4 * EARTH_MASS, site, createRandom(1), false), gas: 0.002, damp: 0.3 };
+    const asked: number[] = [];
+    frameOf(lot, site, 1, 0, (then) => {
+      asked.push(then.star.age);
+      return 0;
+    });
+    return asked;
+  };
+  const [grown] = askedAt(GIGAYEAR);
+  assert.ok(grown > 30 * MILLION && grown < 100 * MILLION, `${grown / MILLION} million years`);
+  assert.deepEqual(askedAt(5 * GIGAYEAR), [grown]);
+  assert.deepEqual(askedAt(15 * MILLION), [15 * MILLION]);
+});
+
 test("a moon that lost its ice holds the gases that the mass it has left can hold: water.md", () => {
   let parted = 0;
   for (const earths of [0.015, 0.02, 0.025, 0.03]) {
     const site = besideOf(jupiter, IO[1], 1);
     const lot = { ...lotOf(earths * EARTH_MASS, site, createRandom(1), false), luck: 0 };
-    const { born, past, water, widthHeld, framing, holding, holdingAt } = frameOf(lot, site, 1, 0);
+    const frame = frameOf(lot, site, 1, 0, () => 0);
+    const { born, past, water, widthHeld, framing, holding, holdingAt } = frame;
     const lost = past?.lost ?? 0;
     const { bare, worst } = framing;
     const left = { mass: born - lost, radius: widthHeld(1, water - lost), bare, worst };

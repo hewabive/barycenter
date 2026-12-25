@@ -1,13 +1,13 @@
 import { FROZEN_OVER, type Frost, type Sky, vaporOpening } from "./bands.ts";
 import { CARBON_KEPT, CARBON_WEIGHT, freedOf } from "./carbon.ts";
 import { decayOf } from "./heat.ts";
-import { radiusOf, rockHeatAt, solidOf, solidWidth } from "./interior.ts";
+import { radiusOf, rockHeatAt, solidOf, solidWidth, wrapped } from "./interior.ts";
 import { framed, grownGasOf, type Lot, sharesOf } from "./lots.ts";
 import { frozenNitrogen, type Nitrogen } from "./nitrogen.ts";
 import { heldBy, mantleOf } from "./oxygen.ts";
 import { gravityOf, gripOf, HEAVY, holdsGas, LOOSE_GRIP, yearOf } from "./physics.ts";
 import * as Real from "./real.ts";
-import { type Chronicle, legAt, type Swinging, skyAt } from "./record.ts";
+import { type Chronicle, distanceAt, legAt, lentAt, type Swinging, skyAt } from "./record.ts";
 import { type Site, stillOf } from "./sites.ts";
 import { smooth } from "./spans.ts";
 import { trimmedLight } from "./trims.ts";
@@ -23,6 +23,7 @@ import {
   type Past,
   pastOf,
   ROCK_WATER_MOST,
+  reachedAt,
   type Then,
   WHOLE,
   type Width,
@@ -30,6 +31,7 @@ import {
 
 export const WIDTH_LOST = 1e-3;
 const WIDTH_STEP = 0.25;
+const WRAP_HALVINGS = 20;
 
 interface Holder {
   mass: number;
@@ -58,11 +60,16 @@ interface Shares {
   gas: number;
 }
 
+type Gathered = Shares & Pick<Lot, "mass">;
+
+export type Losing = (site: Site, share: number) => number;
+
 export interface Frame {
   detail: number;
   born: number;
   drawn: number;
   framing: Framing;
+  gathered: Gathered & { radius: number };
   grown: number;
   holdingAt: (holder: Holder) => boolean[];
   course: Course;
@@ -110,11 +117,51 @@ function coolingOf(nodes: Then[], freezing: number): number | null {
     .reduce((least, { light }) => Math.min(least, light), Number.POSITIVE_INFINITY);
 }
 
-export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame {
+function grownTo(lot: Lot, share: number): Gathered {
+  const mass = lot.mass * share;
+  const gas = share === 1 ? lot.gas : grownGasOf(lot.gas, mass, lot.mass);
+  return { mass, ...sharesOf(gas, lot.damp, lot.metal) };
+}
+
+function bareShare(lot: Lot): number {
+  let [bare, deep] = [0, 1];
+  for (let halving = 0; halving < WRAP_HALVINGS; halving++) {
+    const middle = (bare + deep) / 2;
+    [bare, deep] = wrapped(grownTo(lot, middle)) ? [bare, middle] : [middle, deep];
+  }
+  return bare;
+}
+
+function goneBare(lot: Lot, site: Site, share: number, losing: Losing): number {
+  const { course, star, orbit, around } = site;
+  if (course === undefined || lot.gas >= 1 || lot.damp === 0 || !wrapped(grownTo(lot, share))) {
+    return 0;
+  }
+  const record = site.record ?? stillOf(site, yearOf(orbit, around.mass + lot.mass), lot.free);
+  const bare = bareShare(lot);
+  const age = Math.min(star.age, reachedAt(course, bare));
+  const then = {
+    ...site,
+    star: { ...star, age, glow: record.shine(age).glow },
+    distance: distanceAt(record, age),
+    lent: lentAt(record, age),
+    past: null,
+    record,
+  };
+  return losing(then, bare);
+}
+
+export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing: Losing): Frame {
   const { detail } = site;
-  const born = lot.mass * share;
-  const drawn = share === 1 ? lot.gas : grownGasOf(lot.gas, born, lot.mass);
-  const framing = framed({ ...lot, mass: born, gas: drawn }, site, fed);
+  const gathered = grownTo(lot, share);
+  const gone = goneBare(lot, site, share, losing);
+  const born = gathered.mass - gone;
+  const lighter = gone > 0 ? gathered.mass / born : 1;
+  const drawn = gathered.gas * lighter;
+  const dry = (gathered.iron + gathered.rock) * lighter;
+  const damp = gone > 0 ? 1 - dry / (1 - drawn) : lot.damp;
+  const framing = framed({ ...lot, mass: born, gas: drawn, damp }, site, fed);
+  const { radius } = gone > 0 ? framed({ ...lot, ...gathered }, site, fed) : framing;
   const { bare, worst, fluid } = framing;
   const grown = smooth(MOON_FROM, 1, share);
   const holdingAt = ({ mass, radius, bare, worst }: Holder): boolean[] => {
@@ -263,6 +310,7 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
     born,
     drawn,
     framing,
+    gathered: { ...gathered, radius },
     grown,
     holdingAt,
     course,

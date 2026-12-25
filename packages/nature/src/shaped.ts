@@ -668,9 +668,15 @@ export function shaped(
   living: Living | null = null,
   followed = true,
 ): Physics {
-  const frame = frameOf(lot, site, share, fed);
+  const frame = frameOf(
+    lot,
+    site,
+    share,
+    fed,
+    (then, bare) => shaped(lot, then, bare, 0, null, followed).lost,
+  );
   const { detail, born, drawn, framing, grown, holdingAt, course, makeupAt, record } = frame;
-  const { rockAt, widthOf, widthHeld } = frame;
+  const { gathered, rockAt, widthOf, widthHeld } = frame;
   const { light, glow, bare, worst, inner, fluid } = framing;
   const { skyThen, swingThen, swinging, sky, grownAs, clearing, hard, wind, litAt } = frame;
   const core = framing.iron > 0 ? framing.iron / (framing.iron + framing.rock) : 0;
@@ -3344,13 +3350,8 @@ export function shaped(
     return books.mantle;
   };
   const bornWhole: Whole = {
-    mass: born,
-    radius: radiusOf(born, {
-      iron: framing.iron,
-      rock: framing.rock,
-      ice: framing.ice,
-      gas: drawn,
-    }),
+    mass: gathered.mass,
+    radius: radiusOf(gathered.mass, gathered),
     frozen: frozenAt(course),
   };
   const bodyOf = (made: Kept, vent: Vent | null): Physics => {
@@ -3390,7 +3391,7 @@ export function shaped(
       rock: made.rock,
       ice: made.ice,
       gas: made.gas,
-      lost: born - made.mass,
+      lost: gathered.mass - made.mass,
       whole: bornWhole,
       heat: made.climate.heat,
       coldest: made.climate.heat,
@@ -3423,16 +3424,8 @@ export function shaped(
         later: () => pastOf(lasting, course, record, detail, opening).nodes,
       });
     }
-    if (physics.mass < born) {
-      unspent.set(physics, {
-        ...physics,
-        mass: born,
-        radius: framing.radius,
-        iron: framing.iron,
-        rock: framing.rock,
-        ice: framing.ice,
-        gas: drawn,
-      });
+    if (physics.mass < gathered.mass) {
+      unspent.set(physics, { ...physics, ...gathered });
     }
     return physics;
   };
