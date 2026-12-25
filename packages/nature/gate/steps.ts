@@ -50,6 +50,14 @@ export function besideOf(group: string, parts: Part[], held: Partings): Beside {
   return { beyond: beyond.map(said), slack: [...narrower.map(said), ...closed] };
 }
 
+export function turnedBeyond(group: string, parts: Part[], held: Partings): string[] {
+  return besideOf(
+    group,
+    parts.filter(({ of }) => of === "kind"),
+    held,
+  ).beyond;
+}
+
 export function heldAfter(parts: Part[], held: Partings, cause: string | null): Partings {
   const after: Partings = {};
   for (const { row, of, gap } of parts) {

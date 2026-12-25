@@ -26,7 +26,7 @@ import {
   textsOf,
 } from "../gate/rows.ts";
 import { checkedOf, headOf, sheetOf } from "../gate/sheet.ts";
-import { besideOf, FINER, heldAfter, type Parted, partsOf } from "../gate/steps.ts";
+import { besideOf, FINER, heldAfter, type Parted, partsOf, turnedBeyond } from "../gate/steps.ts";
 import { type GateFound, goldenText, type Judged } from "./golden.ts";
 import { gateKeyNow, gateRestNow } from "./keys.ts";
 import {
@@ -79,11 +79,12 @@ const { values } = parseArgs({
     found: { type: "string" },
     steps: { type: "boolean", default: false },
     rise: { type: "string" },
+    quiet: { type: "boolean", default: false },
   },
 });
 
 const asked = [values.list, values.group, values.part, values.detail, values.found];
-const others = [...asked, values.accept, values.steps, values.rise];
+const others = [...asked, values.accept, values.steps, values.rise, values.quiet];
 if (values.check && !values.sheet) {
   throw new Error("Use --check with --sheet.");
 }
@@ -94,10 +95,13 @@ if (
   values.steps &&
   [...asked, values.sheet].some((value) => value !== undefined && value !== false)
 ) {
-  throw new Error("Use --steps with none but --accept, --rise <cause> and --jobs.");
+  throw new Error("Use --steps with none but --accept, --rise <cause>, --quiet and --jobs.");
 }
 if (values.rise !== undefined && (!values.steps || values.rise.trim() === "")) {
   throw new Error("Use --rise with --steps and a cause.");
+}
+if (values.quiet && !values.steps) {
+  throw new Error("Use --quiet with --steps.");
 }
 
 if (
@@ -119,7 +123,7 @@ const foundWell = values.found === undefined || (values.group === undefined && !
 if (!askedWell || !foundWell || (finer && (values.accept || !DETAILS.includes(detail)))) {
   throw new Error(
     `Use --group ${GROUPS.join("|")} --jobs 1..${JOBS_MOST} [--list] [--accept], each optional, ` +
-      "or --found <file> with no --group, or --bodies, or --steps [--accept] [--rise <cause>], " +
+      "or --found <file> with no --group, or --bodies, or --steps [--accept] [--rise <cause>] [--quiet], " +
       `or --detail ${DETAILS.join("|")} with --group ${BODIED.join("|")} and --jobs.`,
   );
 }
@@ -372,6 +376,7 @@ function stepsTold(groups: Bodied[], told: Map<string, Buffer>, parted: Parted):
       rows: rowsIn(told, group).length,
       parts,
       ...besideOf(group, parts, parted[group] ?? {}),
+      turned: turnedBeyond(group, parts, parted[group] ?? {}),
     };
   });
   const rows = judged.reduce((sum, one) => sum + one.rows, 0);
@@ -383,10 +388,21 @@ function stepsTold(groups: Bodied[], told: Map<string, Buffer>, parted: Parted):
   print(
     `steps: ${rows} rows at details 1 and ${FINER}, ${apart} apart, ${beyond.length} gaps beyond those held`,
   );
+  const slack = judged.flatMap((one) => one.slack);
+  if (values.quiet) {
+    const turned = judged.flatMap((one) => one.turned);
+    for (const line of turned) {
+      print(`  of another class: ${line}`);
+    }
+    print(
+      `  left out by --quiet: ${beyond.length - turned.length} other gaps beyond, ${slack.length} of slack`,
+    );
+    return beyond.length;
+  }
   for (const line of beyond) {
     print(`  apart: ${line}`);
   }
-  for (const line of judged.flatMap(({ slack }) => slack)) {
+  for (const line of slack) {
     print(`  slack: ${line}`);
   }
   return beyond.length;

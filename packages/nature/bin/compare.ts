@@ -34,6 +34,7 @@ import { heldNow, heldWritten } from "./held.ts";
 import { measured, momentNow, shareLine, shareOf } from "./machine.ts";
 import { ROOT } from "./records.ts";
 import { stopOnSignals } from "./spawned.ts";
+import { totalsOf } from "./totals.ts";
 import { watchedWorker } from "./watch.ts";
 
 interface Side {
@@ -66,7 +67,7 @@ const BAR = 1e5;
 const SEEDS = /^(\d+)-(\d+)$/;
 const WORKER = new URL("./compared.ts", import.meta.url);
 const USE =
-  "Use pnpm compare <ref> [--empirical] [--seeds a-b] [--details 1,2,4] [--threads n] [--out <file>] [--fresh] [--accept] [--rise <cause>], each but the ref optional; --fresh lays both trees anew; --accept and --rise only with the seeds and details of the census.";
+  "Use pnpm compare <ref> [--empirical] [--seeds a-b] [--details 1,2,4] [--threads n] [--out <file>] [--fresh] [--accept] [--rise <cause>] [--quiet], each but the ref optional; --fresh lays both trees anew; --quiet prints the totals alone, and --out still keeps each body; --accept and --rise only with the seeds and details of the census.";
 const SAID: Record<Split, string> = {
   heat: `more than ${APART_HEAT} K apart`,
   class: "of another class",
@@ -86,6 +87,7 @@ const { values, positionals } = parseArgs({
     fresh: { type: "boolean", default: false },
     accept: { type: "boolean", default: false },
     rise: { type: "string" },
+    quiet: { type: "boolean", default: false },
   },
 });
 
@@ -520,7 +522,7 @@ async function compare(): Promise<void> {
         layer,
       ),
     ]);
-    for (const line of report) {
+    for (const line of values.quiet ? totalsOf(report) : report) {
       print(line);
     }
     if (values.out !== undefined) {

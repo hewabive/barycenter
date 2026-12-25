@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { totalsOf } from "../bin/totals.ts";
 import {
   acceptedOf,
   brokenBy,
@@ -20,7 +21,7 @@ import {
   REACHED_KEPT,
   UNREACHED,
 } from "../gate/rows.ts";
-import { besideOf, heldAfter, type Parted, partsOf } from "../gate/steps.ts";
+import { besideOf, heldAfter, type Parted, partsOf, turnedBeyond } from "../gate/steps.ts";
 
 const SEA: Cell[] = ["sea world", 288, 1, 0.8, 0.0004, 0.2, 0.01, 0.6, 0.05, 2e-6];
 const GOLDEN: Golden = { sea: SEA };
@@ -131,10 +132,14 @@ test("a gap between details 1 and 2 is held row by row and measure by measure, r
   const gaps = { kind: "sea world to living world", heat: 0.042, oxygen: 2 };
   assert.deepEqual(Object.fromEntries(parts.map(({ of, gap }) => [of, gap])), gaps);
   assert.equal(besideOf("solar", parts, {}).beyond.length, 3);
+  assert.deepEqual(turnedBeyond("solar", parts, {}), [
+    "solar sea, kind: sea world at detail 1, living world at 2, gap sea world to living world, held none",
+  ]);
   assert.throws(() => heldAfter(parts, {}, null), /sea, kind, parts further/);
   const held = heldAfter(parts, {}, "#45");
   assert.deepEqual(held, { sea: { gaps, cause: "#45" } });
   assert.deepEqual(besideOf("solar", parts, held), { beyond: [], slack: [] });
+  assert.deepEqual(turnedBeyond("solar", parts, held), []);
 
   const drifted = partsOf(coarse, [rowOf({ heat: 303, oxygen: 0.42 }, "living world")]);
   assert.deepEqual(besideOf("solar", drifted, held), { beyond: [], slack: [] });
@@ -153,6 +158,24 @@ test("a gap between details 1 and 2 is held row by row and measure by measure, r
     sea: { gaps: { heat: 0.042, oxygen: 3, methane: 5 }, cause: "#61" },
   });
   assert.deepEqual(heldAfter([], held, null), {});
+});
+
+test("the quiet form of a comparison keeps every total and tells how many lines of single bodies it leaves out", () => {
+  const report = [
+    "Between the trees, process layout, seeds 1 to 200:",
+    "  detail 1: 1200 bodies on both, 30 on A alone, 31 on B alone",
+    "    class: seed 3 Sul, sea world at 288.0 K on A, ice world at 240.0 K on B",
+    "    on A alone: seed 4 Orn",
+    "  A        3",
+    "  raised: detail-heat 12, 10 before: #100",
+  ];
+  assert.deepEqual(totalsOf(report), [
+    report[0],
+    report[1],
+    ...report.slice(4),
+    "2 lines of single bodies left out by --quiet",
+  ]);
+  assert.deepEqual(totalsOf(report.slice(0, 2)), report.slice(0, 2));
 });
 
 test("each gap held between details 1 and 2 is of a row the gate lays and says its cause", () => {
