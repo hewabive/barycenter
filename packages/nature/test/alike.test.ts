@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR, SUN_MASS, starborn, surveySystem } from "../src/index.ts";
 import { lifeIn } from "../src/metals.ts";
-import { girthOf, girthRoomOf, metalsAt, sunAt, trimmedOf } from "./systems.ts";
+import { girthOf, girthRoomOf, grownSince, metalsAt, sunAt, trimmedOf } from "./systems.ts";
 
 const trimmedShareOf = (...values: number[]) =>
   values.reduce((sum, value) => sum + trimmedOf(value) / Math.abs(value), 0);
@@ -34,6 +34,16 @@ test("a system is the same at every age, less what its star and its tides took",
       const { parent } = system.bodies.find((body) => body.name === name) ?? { parent: null };
       return parent === null ? null : system.bodies[parent].name;
     };
+    const struckSince = (
+      before: ReturnType<typeof at>,
+      after: ReturnType<typeof at>,
+      name: string | null,
+    ) => {
+      const [early, late] = [before, after].map(
+        ({ bodies }) => bodies.find((body) => body.name === name)?.physics,
+      );
+      return early !== undefined && grownSince(early, late);
+    };
     const young = at(seed, 0.3);
     const old = at(seed, 9.9);
     const fallen = (system: ReturnType<typeof at>) =>
@@ -60,12 +70,19 @@ test("a system is the same at every age, less what its star and its tides took",
     const then = circling(prime, true);
     const last = circling(old, true);
     assert.ok(
-      then.every((name) => names(young).includes(name) || SPRUNG.includes(`${seed} ${name}`)),
-      `seed ${seed}: no moon is new`,
+      then.every(
+        (name) =>
+          names(young).includes(name) ||
+          SPRUNG.includes(`${seed} ${name}`) ||
+          struckSince(young, prime, hostOf(prime, name)),
+      ),
+      `seed ${seed}: no moon is new but round a planet another merged into`,
     );
     assert.ok(
-      last.every((name) => names(prime).includes(name)),
-      `seed ${seed}: no moon comes back`,
+      last.every(
+        (name) => names(prime).includes(name) || struckSince(prime, old, hostOf(old, name)),
+      ),
+      `seed ${seed}: no moon comes back but round a planet another merged into`,
     );
     drawn += names(young).filter((name) => !names(old).includes(name)).length;
     const lone = prime.bodies.filter((body) => starborn(body.physics)).length === 1;
@@ -83,7 +100,7 @@ test("a system is the same at every age, less what its star and its tides took",
         }
         assert.equal(body.seed, once.seed, label);
         assert.equal(starborn(body.physics), starborn(once.physics), label);
-        if (!starborn(body.physics) && !moon) {
+        if (!starborn(body.physics) && !moon && !struckSince(prime, late, body.name)) {
           const { mass, iron } = body.physics;
           const lost = once.physics.mass - mass;
           const drawn = body.physics.orbit < 0.99 * once.physics.orbit;
@@ -125,7 +142,7 @@ test("a system is the same at every age, less what its star and its tides took",
         crowded += gone && !taken ? 1 : 0;
         kept += gone ? 0 : 1;
         const now = late.bodies.find((body) => body.name === once.name);
-        if (now !== undefined) {
+        if (now !== undefined && !struckSince(prime, late, once.name)) {
           const wider = (girthOf(now) * sun.mass) / (girthOf(once) * SUN_MASS);
           if (!(wider < 1 + girthRoomOf(once.physics.stretch, now.physics.stretch))) {
             outward.add(`${seed} ${once.name}`);

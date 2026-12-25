@@ -9,9 +9,10 @@ import {
   steadyShine,
   widening,
 } from "./record.ts";
+import type { Ledger } from "./redox.ts";
 import { trim } from "./trims.ts";
-import type { Physics, Pull } from "./types.ts";
-import type { Course } from "./water.ts";
+import type { Before, Inner, Physics, Pull } from "./types.ts";
+import type { Carried, Course } from "./water.ts";
 
 export interface Past {
   star: Pick<Physics, "mass" | "glow">;
@@ -38,6 +39,19 @@ export interface Site {
   pulls?: Pull[] | undefined;
   cloud?: Cloud | undefined;
   hot?: boolean;
+  brought?: Brought | undefined;
+}
+
+export interface Leaving extends Carried {
+  airy: boolean;
+  carbon: number;
+  fled: number[];
+  ledger: Ledger;
+  inner: Inner | null;
+}
+
+export interface Brought extends Leaving {
+  before: Before[];
 }
 
 export interface Posted extends Site {

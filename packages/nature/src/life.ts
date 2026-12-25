@@ -19,6 +19,7 @@ import * as Real from "./real.ts";
 import { FERRIC_OXYGEN, type Lived, PYRITE_OXYGEN, pyriteOf, SULFATE_HYDROGEN } from "./redox.ts";
 import {
   type Bands,
+  type Before,
   type Biota,
   type Ending,
   GASES,
@@ -91,9 +92,15 @@ export interface Chance {
   waits: Random;
 }
 
+export interface Melt {
+  finished: number;
+  frozen: number;
+}
+
 export interface Blows {
   finished: number | null;
   frozen: number;
+  before?: Melt[];
   radius: number | null;
   speed: Speeds;
 }
@@ -102,10 +109,21 @@ export type Speeds = Pick<Impacts, "speed" | "before"> | null;
 
 export const UNSTRUCK: Blows = { finished: null, frozen: 0, radius: null, speed: null };
 
-export function blowsOf(course: Course, radius: number | null = null): Blows {
+export function meltsOf(before: readonly Before[] = []): Melt[] {
+  return before
+    .filter(({ done, frozen }) => frozen > done)
+    .map(({ done, frozen }) => ({ finished: done, frozen }));
+}
+
+export function blowsOf(
+  course: Course,
+  radius: number | null = null,
+  before?: readonly Before[],
+): Blows {
   return {
     finished: (course.steam ?? 0) > 0 ? course.done : null,
     frozen: frozenAt(course),
+    before: meltsOf(before),
     radius,
     speed: null,
   };
@@ -396,20 +414,24 @@ export function originOf(
       shine(from, to);
     }
   };
-  const { finished, frozen, speed } = blows;
+  const { finished, frozen, before = [], speed } = blows;
+  const melts = finished === null ? before : [...before, { finished, frozen }];
   const spanOf = (from: number, to: number, reach: Reach, shone: boolean) => {
-    if (finished === null || finished >= to) {
-      open(from, to, reach, shone);
-      return;
+    let start = from;
+    for (const { finished, frozen } of melts) {
+      if (finished >= to) {
+        break;
+      }
+      if (finished > start) {
+        open(start, finished, reach, shone);
+      }
+      if (finished >= start && lineage.since !== null) {
+        end(finished, "struck");
+      }
+      start = Math.max(start, frozen);
     }
-    if (finished > from) {
-      open(from, finished, reach, shone);
-    }
-    if (finished >= from && lineage.since !== null) {
-      end(finished, "struck");
-    }
-    if (to > frozen) {
-      open(Math.max(from, frozen), to, reach, shone);
+    if (start === from || to > start) {
+      open(start, to, reach, shone);
     }
   };
   let fed = fedBefore(past, speed);

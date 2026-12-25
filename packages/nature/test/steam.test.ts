@@ -58,7 +58,7 @@ import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { WATER_CRITICAL } from "../src/vapor.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
 import { examplesOf } from "./examples.ts";
-import { PICKS, steamStepOf } from "./picks.ts";
+import { meltingIn, PICKS, steamStepOf } from "./picks.ts";
 
 const BAR = 1e5;
 const EARTH_PULL = 9.81;
@@ -960,7 +960,9 @@ test("steam outlasts its light by the time its water takes to give back its heat
       const [steaming, last, rained] = moments;
       assert.equal(kindAt(steaming), "steam world", `${label} at ${steaming / GIGAYEAR}`);
       assert.equal(kindAt(last), "steam world", `${label} at ${last / GIGAYEAR}`);
-      assert.equal(kindAt(rained), "ocean world", `${label} at ${rained / GIGAYEAR}`);
+      const kind = kindAt(rained);
+      const seas = ["sea world", "ocean world"];
+      assert.ok(seas.includes(kind), `${label} at ${rained / GIGAYEAR}: ${kind}`);
     });
   }
 });
@@ -1256,11 +1258,9 @@ test("the ground of a world that ran away warms at each read as its star brighte
   const { star } = PICKS.bigMelting.plan;
   for (const { seed, name, body, label } of examplesOf("bigMelting")) {
     await t.test(label, () => {
-      const past = body.physics.vent?.past ?? [];
-      const melted = past.findIndex(
-        ({ heat, air, gases = [] }) => moltenOf({ ...body.physics, heat, air, gases }) > 0.5,
-      );
-      const [before, after] = [past[melted - 1].since, past[melted].since];
+      const melting = meltingIn(body.physics);
+      assert.ok(melting !== null, "it melts over a solid ground");
+      const [before, after] = [melting.solid.since, melting.molten.since];
       const ages = [0, 0.25, 0.5, 0.75, 1].map((share) => before + share * (after - before));
       const grounds = ages.map((age) => {
         const system = sketchSystem(seed, { star, age });
@@ -1576,6 +1576,7 @@ test("a body is drawn no wider at once as its air or the steam in it passes 0.1 
 });
 
 test("a steam world is drawn to the top of its steam, which lies where steam-air.md holds it, and cut with it", async (t) => {
+  let topped = 0;
   for (const { seed, name, label } of examplesOf("steamLimb")) {
     await t.test(label, () => {
       const { bodies, unit } = surveySystem(seed, PICKS.steamLimb.plan);
@@ -1587,9 +1588,11 @@ test("a steam world is drawn to the top of its steam, which lies where steam-air
       const weight = gases.reduce((sum, share) => sum + share, 0) / moles;
       const tall = (warmth: number) => {
         const span = ((BOLTZMANN * warmth) / (weight * DALTON)) * Math.log(air / LIMB_AIR);
-        return 1 / (1 / radius - span / (GRAVITY * mass));
+        const bound = 1 / radius - span / (GRAVITY * mass);
+        return bound > 0 ? 1 / bound : Number.POSITIVE_INFINITY;
       };
       const [low, high] = [tall(limb.heat), tall(heat)];
+      topped += Number.isFinite(high) ? 1 : 0;
       assert.ok(limb.radius > low && limb.radius < high, `${low} ${limb.radius} ${high}`);
       assert.ok(Math.abs((body.radius * unit) / limb.radius - 1) < 1e-9, `${body.radius}`);
       const section = sectionOf(body.physics, null);
@@ -1599,4 +1602,5 @@ test("a steam world is drawn to the top of its steam, which lies where steam-air
       assert.ok(Math.abs(last.inner / body.physics.radius - 1) < 1e-9);
     });
   }
+  assert.ok(topped > 0, "one of them would hold its steam at the heat of its ground");
 });

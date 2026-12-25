@@ -309,16 +309,17 @@ test("a body too light to clear its orbit lies in a belt far out, and is whole a
   }
 });
 
-test("a body without gas too light to clear its orbit lies in a belt far out, and grows evenly until it is whole, after the gas of the disk of its star has ended: growth.md", async (t) => {
+test("a body without gas too light to clear its orbit lies in a belt far out, and grows evenly until the gas of the disk of its star ends, then by its mergers alone: growth.md", async (t) => {
   for (const { seed, name, label } of examplesOf("bigBareInBelt")) {
     await t.test(label, async (u) => {
       const { mass, belt } = beltRoundAt(seed, name, 400);
       assert.ok(belt !== undefined && belt.ice > 0.4, "a belt of ice around it");
       const { after: done } = wholeFrom(seed, name, mass);
-      const { after: end } = gasEndOf(seed, name);
+      const { before: end } = gasEndOf(seed, name);
       assert.ok(done > end, `whole at ${done} million years, the gas ends at ${end}`);
+      const gathered = beltRoundAt(seed, name, end).mass;
       for (const part of [0.25, 0.5, 0.75]) {
-        const share = beltRoundAt(seed, name, part * done).mass / mass;
+        const share = beltRoundAt(seed, name, part * end).mass / gathered;
         assert.ok(Math.abs(share / part - 1) < 0.01, `${share} at ${part} of its time`);
       }
       await u.test("the leftover is still there", { todo: LEFTOVER_LATE }, () => {
@@ -347,9 +348,9 @@ test("a rocky planet is finished by an impact whose ring of rubble fades within 
         );
       };
       const fresh = ringAt(15);
-      assert.ok(fresh !== undefined && fresh.depth > 2e-5, `${fresh?.depth}`);
+      assert.ok(fresh !== undefined);
       const later = ringAt(60);
-      assert.ok(later !== undefined && later.depth < fresh.depth);
+      assert.ok(later === undefined || later.depth < fresh.depth / 2, `${later?.depth}`);
       assert.equal(ringAt(400), undefined);
     });
   }

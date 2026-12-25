@@ -4,7 +4,6 @@ import { zoneOf } from "../forming/laid.ts";
 import { SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { mediumOf } from "../src/cores.ts";
-import { GROWN_MOST } from "../src/disks.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
 import {
   adiabaticOf,
@@ -336,7 +335,7 @@ test("a companion cuts the module's disk at the zone's edges: no gas, planetesim
   }
 });
 
-test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water; one with gas is whole at its last merger or as the disk ends", () => {
+test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water; it is whole at its last merger or as the disk ends", () => {
   let merged = 0;
   let wet = 0;
   const airy = { struck: 0, left: 0 };
@@ -384,7 +383,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
           mass: one.mass + two.mass,
           solids: one.solids + two.solids,
           water: one.water + two.water,
-          whole: Math.min(time, GROWN_MOST),
+          whole: time,
         });
       }
     }
@@ -394,11 +393,13 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       assert.equal(born, part.born);
       assert.equal((history.marks.at(-1) ?? history).solids, planet.solids);
       const laid = placed.find(({ kind, orbit }) => kind === "module" && orbit === planet.orbit);
-      if (laid !== undefined && laid.lot.gas > 0) {
+      if (laid !== undefined) {
         airy[planet.id < made.bodies.length ? "left" : "struck"]++;
         assert.equal(laid.done, part.whole);
         assert.equal(laid.levels?.[0].time, disk.end);
-        assert.deepEqual(laid.levels?.at(-1), { time: part.whole, mass: 1, gas: 1 });
+        const { struck = 0, ...last } = laid.levels?.at(-1) ?? { time: 0, mass: 0, gas: 0 };
+        assert.deepEqual(last, { time: part.whole, mass: 1, gas: 1 });
+        assert.equal(struck > 0, part.whole > disk.end);
       }
       if (planet.id < made.bodies.length || part.water === 0) {
         assert.equal(water, undefined);

@@ -109,6 +109,13 @@ export function spareOf({ most, spent, share }: Escape, driven: number): number 
   return Math.min(Math.max(0, 1 - share) * driven, Math.max(0, most - spent));
 }
 
+export interface Carried {
+  water: number;
+  worst: number;
+}
+
+export const UNMADE: Carried = { water: 0, worst: 0 };
+
 export interface Past {
   lost: number;
   frozen: number;
@@ -420,6 +427,7 @@ export function pastOf(
   detail: number,
   opening: Opening | null = null,
   store: Store | null = null,
+  carried: Carried = UNMADE,
 ): Past {
   const walk = walkOf(
     body,
@@ -433,6 +441,7 @@ export function pastOf(
     opening,
     null,
     store,
+    carried,
   );
   walk.to(body.age);
   return { lost: walk.lost, frozen: walk.frozen, nodes: walk.nodes };
@@ -472,6 +481,7 @@ export function walkOf(
   opening: Opening | null = null,
   widthOf: Width | null = null,
   store: Store | null = null,
+  carried: Carried = UNMADE,
 ): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
@@ -610,7 +620,7 @@ export function walkOf(
     }
   }
   times.sort((left, right) => left - right);
-  let hottest = litAt(course.dawn).peaked;
+  let hottest = Math.max(4 * RADIATION * Real.pow(carried.worst, 4), litAt(course.dawn).peaked);
   let crust = 0;
   let boiled = false;
   let open = false;
@@ -761,7 +771,7 @@ export function walkOf(
     }
   };
   const walk: Walk = {
-    lost: 0,
+    lost: carried.water,
     frozen: freezing,
     nodes,
     times,

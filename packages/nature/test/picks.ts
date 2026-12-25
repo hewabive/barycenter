@@ -38,8 +38,8 @@ import {
 import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
-import { GASES, type Surface } from "../src/types.ts";
-import { trimmedOf } from "./systems.ts";
+import { GASES, type Physics, type Surface } from "../src/types.ts";
+import { partsOf, trimmedOf } from "./systems.ts";
 
 export interface Pick {
   plan: Plan;
@@ -333,16 +333,15 @@ function companionLit(body: Body, system: Sketch): boolean {
 }
 
 const pastsBefore = ({ bodies }: Sketch, age: number) =>
-  bodies.reduce((sum, body) => sum + pastOf(body).filter(({ since }) => since < age).length, 0);
+  bodies
+    .flatMap(({ physics }) => partsOf(physics))
+    .flatMap(({ vent }) => vent?.past ?? [])
+    .filter(({ since }) => since < age).length;
 
 function rounded(body: Body, system: Sketch): boolean {
   const host = hostOf(body, system);
-  const record = recordFor(system, body.name);
-  if (host === undefined || starborn(host.physics) || starborn(body.physics) || record === null) {
-    return false;
-  }
-  const born = record.legs[0].stretch(0);
-  return born > 0 && body.physics.stretch < ROUNDED * born;
+  const { laid = 0, stretch } = body.physics;
+  return host !== undefined && !starborn(host.physics) && laid > 0 && stretch < ROUNDED * laid;
 }
 
 function grownMelt(body: Body, seed: number): boolean {
@@ -368,16 +367,20 @@ function ownStarLit(body: Body, system: Sketch): boolean {
   );
 }
 
-function meltOf(body: Body): number | null {
-  const past = pastOf(body);
-  const molten = past.map((step) =>
-    moltenOf({ ...body.physics, heat: step.heat, air: step.air, gases: step.gases ?? [] }),
+export function meltingIn(physics: Physics): { solid: Surface; molten: Surface } | null {
+  const past = physics.vent?.past ?? [];
+  const shares = past.map(({ heat, air, gases = [] }) =>
+    moltenOf({ ...physics, heat, air, gases }),
   );
-  const melted = molten.findIndex((share) => share > MELTED);
-  const before = melted - 1;
-  return melted > 0 && molten[before] === 0 && steamy(past[before])
-    ? past[melted].since - MELT_BEFORE
-    : null;
+  const last = shares.findLastIndex((share) => share > MELTED);
+  const solid = shares.slice(0, Math.max(0, last)).lastIndexOf(0);
+  const molten = past.find((_, at) => at > solid && shares[at] > MELTED);
+  return solid < 0 || molten === undefined ? null : { solid: past[solid], molten };
+}
+
+function meltOf(body: Body): number | null {
+  const melting = meltingIn(body.physics);
+  return melting !== null && steamy(melting.solid) ? melting.molten.since - MELT_BEFORE : null;
 }
 
 const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
@@ -723,7 +726,8 @@ export const PICKS = {
     most: 200,
     count: 2,
     where: (body, system) =>
-      rounded(body, system) && pastsBefore(system, ROUNDED_FIRST) > PAST_STEPS,
+      system.bodies.find((each) => rounded(each, system)) === body &&
+      pastsBefore(system, ROUNDED_FIRST) > PAST_STEPS,
   },
   bigMelting: {
     plan: BIG_LATE,
@@ -1057,7 +1061,7 @@ export const PICKS = {
   steamLimb: {
     plan: WILD_YOUNG,
     most: 100,
-    count: 1,
+    count: 3,
     where: (body) =>
       solid(body) && body.physics.limb?.boiled === true && classOf(body.physics) === STEAM_WORLD,
   },
@@ -1091,7 +1095,7 @@ export const PICKS = {
   },
   justFinished: {
     plan: WILD_FINISHED,
-    most: 60,
+    most: 300,
     count: 2,
     where: (body, system) => {
       const { mass, orbit, year, age, impacts } = body.physics;

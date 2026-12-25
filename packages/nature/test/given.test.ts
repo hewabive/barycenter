@@ -218,6 +218,33 @@ test("a planet in gas that waits for its last merger cools as one whole with wha
   assert.ok(before < 0.7 * at && after > 1.2 * before, `${at}, ${before} and ${after}`);
 });
 
+test("a planet without gas that waits for its last blow is whole as of the one before, sea and all, and the last leaves it molten: gathering.md", () => {
+  const [first, last] = [40 * MEGAYEAR, 3 * GIGAYEAR];
+  const levels = [
+    { time: 3 * MEGAYEAR, mass: 0.3, gas: 1 },
+    { time: first, mass: 0.7, gas: 1 },
+    { time: last, mass: 1, gas: 1 },
+  ];
+  const made = { gas: 0, water: 5e-4 };
+  const held = { orbit: 1.05 * ASTRONOMICAL_UNIT, made, done: last, levels, moons: [] };
+  const layout: GivenSystem = {
+    star: { mass: SUN_MASS },
+    zones: [{ planets: [{ ...held, mass: EARTH_MASS }] }],
+  };
+  const readAt = (age: number) => sketchSystem(1, { star: null, age, layout }).bodies[1].physics;
+  const stands = (age: number, mass: number) => {
+    const physics = readAt(age);
+    const label = `${age / MEGAYEAR} Myr: ${physics.mass / EARTH_MASS} Earths at ${physics.heat} K`;
+    assert.ok(Math.abs((physics.mass + physics.lost) / (mass * EARTH_MASS) - 1) < 1e-4, label);
+    assert.ok(physics.heat < 330 && (physics.bands?.open ?? 0) > 0, label);
+  };
+  for (const age of [2 * first, GIGAYEAR, 0.999 * last]) {
+    stands(age, 0.7);
+  }
+  assert.ok(readAt(last + 0.1 * MEGAYEAR).heat > 1000);
+  stands(4.5 * GIGAYEAR, 1);
+});
+
 test("a wet planet keeps lost what it lost before gas wrapped it, at whatever age it is read: water-loss.md", () => {
   const made = { gas: 0.002, water: 0.3 };
   const levels = [

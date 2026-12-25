@@ -5,6 +5,7 @@ import { type Breath, reducingOf } from "./redox.ts";
 import type {
   Bands,
   Impacts,
+  Inner,
   Limb,
   Lineage,
   Physics,
@@ -21,6 +22,10 @@ export const trimDown = (value: number) => toDigitsDown(value, TRIM_DIGITS);
 const LIGHT_DIGITS = 3;
 export const trimHeld = (held: number, water: number) =>
   held >= (1 - SWITCHING) * water ? water : trim(held);
+
+export function trimmedInner({ rock, iron, dried }: Inner): Inner {
+  return { rock: trim(rock), iron: trim(iron), dried: trim(dried) };
+}
 
 export function trimmedBands(bands: Bands): Bands {
   return {
@@ -149,6 +154,16 @@ export function trimmedWinter(winter: Winter): Winter {
 export function trimmed(physics: Physics): Physics {
   return {
     ...(physics.vent === undefined ? {} : { vent: physics.vent }),
+    ...(physics.before === undefined
+      ? {}
+      : {
+          before: physics.before.map((before) => ({
+            ...before,
+            mass: trim(before.mass),
+            radius: trim(before.radius),
+          })),
+        }),
+    ...(physics.remade === undefined ? {} : { remade: physics.remade }),
     ...(physics.tide === undefined ? {} : { tide: trim(physics.tide) }),
     ...(physics.laid === undefined ? {} : { laid: trim(physics.laid) }),
     ...(physics.lock === undefined ? {} : { lock: trim(physics.lock) }),

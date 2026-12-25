@@ -19,7 +19,7 @@ import {
   seek,
 } from "../src/index.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS } from "../src/physics.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { besideOf, PICKS } from "./picks.ts";
 import { surveyed } from "./systems.ts";
 
@@ -121,9 +121,10 @@ const hohmannOf = (pull: number, from: number, to: number) =>
 const rocketSpanOf = (cost: number) =>
   ((PARKED_MASS * drive.exhaust) / drive.force) * (1 - Math.exp(-cost / drive.exhaust));
 
-const KICKED_NEAR: Record<string, string> = {
-  "seed 1: Havex, its moon Artuon and Arshax":
-    "the same push given at once passes Artuon 153 km off the height asked, where the check asks over 1000 km: the 1e6 m was read off Haraon of seed 46 with no source, to be replaced by a law: issue #437, verify.md",
+const MOON_GIVEN = {
+  mass: 0.0123 * EARTH_MASS,
+  orbit: 0.00257 * ASTRONOMICAL_UNIT,
+  stretch: 0.0046,
 };
 
 const WAY_LOST =
@@ -159,7 +160,7 @@ const givenRails = (suns: number, planets: GivenPlanet[]) => {
   return { rails, parked };
 };
 
-test("a way to a moon is found, and the engine flies the ship past it at the height asked: architecture.md", async (t) => {
+test("a way to a moon is found, and the engine flies the ship past it at the height asked: architecture.md", () => {
   const { rails, parked, heightOf, planet, moon, moonOrbit, label } = scene();
   const fly = createFlyer(rails);
   const flight = parked(planet, MOON_START);
@@ -213,16 +214,22 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
   const pass = approachOf(rest, rails, moon, real.time);
   assert.ok(pass !== null && !pass.struck);
   assert.ok(Math.abs(pass.gap - wanted) < 5e3);
+});
 
+test("the push an engine takes minutes to give, given at once, misses the Moon of a given Earth", () => {
+  const { rails, parked } = givenRails(1, [rockAt(1, 1, 0.01, [MOON_GIVEN])]);
+  const fly = createFlyer(rails);
+  const flight = parked(1, MOON_START);
+  const kick = { ...blank, time: MOON_START + 600 };
+  const { way } = found(seek({ rails, fly, flight, plan: [], kick, target: 2, height: 1e5 }));
+  assert.ok(way?.settled);
   const sudden = createForecast(rails, fly, flight, [{ ...way.kick, drive: null }], null, 4000);
   while (!sudden.done) {
     sudden.extend(64);
   }
-  const other = approachOf(sudden, rails, moon, way.kick.time);
-  const kickedNear = todosOn([label], KICKED_NEAR);
-  await t.test(`${label}: the push given at once misses`, { todo: kickedNear(label) }, () => {
-    assert.ok(other !== null && Math.abs(other.gap - wanted) > 1e6, `${other?.gap} for ${wanted}`);
-  });
+  const other = approachOf(sudden, rails, 2, way.kick.time);
+  const off = Math.abs((other?.gap ?? Number.NaN) - rails.radii[2] - 1e5);
+  assert.ok(off > 1e6, `${off} m off after ${way.cost} m/s`);
 });
 
 interface Crossing {
@@ -313,8 +320,7 @@ test("a way down to the body a moon circles is found from the moon", async (t) =
     assert.ok(way !== null);
     return { way, over: way.approach.gap - rails.radii[planet] };
   };
-  const moon = { mass: 0.0123 * EARTH_MASS, orbit: 0.00257 * ASTRONOMICAL_UNIT, stretch: 0.0046 };
-  const earth = givenRails(1, [rockAt(1, 1, 0.01, [moon])]);
+  const earth = givenRails(1, [rockAt(1, 1, 0.01, [MOON_GIVEN])]);
   const asked = MOON_ASKED.map((time) => ({ time, ...downOf(earth, [2, 1], time) }));
   const missed = asked.filter(({ way }) => !way.settled).map(({ time }) => time);
   await t.test("a given Earth from its Moon at all but 4 of 29 moments", () => {

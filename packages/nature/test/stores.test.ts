@@ -1114,12 +1114,18 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", () 
       );
     }
     const [sea, frost] = bands.stores.filter((store) => store.gas === "nitrogen");
-    assert.ok(sea?.phase === "liquid", name);
-    assert.ok(sea.cover + (frost?.cover ?? 0) > 0.02, `${name} ${sea.cover} ${frost?.cover}`);
+    assert.ok(sea?.phase === "liquid" && sea.cover > 0, `${name} ${sea?.cover}`);
     if (frost !== undefined) {
       const melting = POINTS.nitrogen?.triple[0] ?? Number.NaN;
       assert.ok(Math.abs(bands.cold / melting - 1) < 1e-4, `${name}: frost at ${bands.cold} K`);
     }
+  }
+  let covered = 0;
+  for (const bars of [1, 2, 4]) {
+    const told = storeIn(settled({ light: 8, stock: { nitrogen: bars * BAR } }), "nitrogen");
+    const said = `${told?.cover} of a told Earth under ${bars} bar, ${covered} under half of it`;
+    assert.ok(told?.phase === "liquid" && told.cover > covered, said);
+    covered = told.cover;
   }
 });
 

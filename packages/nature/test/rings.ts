@@ -11,7 +11,7 @@ import {
   wrapped,
 } from "../src/index.ts";
 import { EARTH_MASS, hillOf, YEAR } from "../src/physics.ts";
-import { sketched, surveyed } from "./systems.ts";
+import { grownSince, sketched, surveyed } from "./systems.ts";
 
 export interface Wrecks {
   born: number;
@@ -88,11 +88,15 @@ export function wrecksOf(seeds: number[]): Wrecks {
     looks.forEach((look, at) => {
       for (const body of look.bodies) {
         const label = `seed ${seed}, ${body.name} at ${ages[at]}`;
-        gathered += known.has(body.name) ? 0 : 1;
+        const waited = at > 0 && hostGrown(looks[at - 1], look, body);
+        gathered += known.has(body.name) || waited ? 0 : 1;
         if (!known.has(body.name) && body.gathered === null && chasingAtRim(look, body)) {
           sprung.push(label);
         } else {
-          assert.ok(known.has(body.name) || body.gathered !== null, `${label}: new from a ring`);
+          assert.ok(
+            known.has(body.name) || body.gathered !== null || waited,
+            `${label}: new from a ring or round a planet another merged into`,
+          );
         }
         known.add(body.name);
         if (body.gathered !== null) {
@@ -112,7 +116,15 @@ export function wrecksOf(seeds: number[]): Wrecks {
   return { born, gone, thinned, torn, gathered, later, wrecks, sprung, giants, ringed, dense };
 }
 
-function chasingAtRim(look: ReturnType<typeof surveySystem>, body: Body): boolean {
+type Look = ReturnType<typeof surveySystem>;
+
+function hostGrown(before: Look, look: Look, body: Body): boolean {
+  const host = body.parent === null ? undefined : look.bodies[body.parent];
+  const then = before.bodies.find(({ name }) => name === host?.name);
+  return then !== undefined && grownSince(then.physics, host?.physics);
+}
+
+function chasingAtRim(look: Look, body: Body): boolean {
   const host = body.parent === null ? null : look.bodies[body.parent];
   const pair = [body, ...look.bodies.filter(({ shared }) => shared?.with === body.id)];
   return (

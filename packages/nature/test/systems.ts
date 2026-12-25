@@ -10,7 +10,7 @@ import {
 import { ageIn } from "../src/metals.ts";
 import { tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
-import type { Body } from "../src/types.ts";
+import type { Body, Physics } from "../src/types.ts";
 
 export const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -42,6 +42,26 @@ export const planetsOf = (bodies: Body[]) =>
   );
 
 export const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
+
+export const madeAnew = ({ before: early = [] }: Physics, later: Physics | undefined) =>
+  (later?.before?.length ?? 0) > early.length;
+
+const laidOf = ({ mass, lost }: Physics) => mass + lost;
+
+export const grownSince = (early: Physics, later: Physics | undefined) =>
+  later !== undefined && laidOf(later) > (1 + 1e-3) * laidOf(early);
+
+export function partsOf(physics: Physics): Physics[] {
+  const { before = [], vent } = physics;
+  const parts = before.map(({ mass, radius, past }) => ({
+    ...physics,
+    mass,
+    lost: 0,
+    radius,
+    ...(vent === undefined ? {} : { vent: { ...vent, past } }),
+  }));
+  return [...parts, physics];
+}
 
 const GIRTH_ROOM = 1e-4;
 

@@ -102,7 +102,7 @@ import {
   type Zoning,
 } from "./layout.ts";
 import { leanOf } from "./leans.ts";
-import { fedOf, lineageOf, woundOf } from "./life.ts";
+import { fedOf, lineageOf, meltsOf, woundOf } from "./life.ts";
 import {
   bareOf,
   framed,
@@ -115,6 +115,7 @@ import {
   SUBMOON_REST,
   sharesOf,
 } from "./lots.ts";
+import { madeBy, merged } from "./mergers.ts";
 import { stagesIn, wholeIn } from "./metals.ts";
 import { breaksOf, type Spin, stageAt } from "./momentum.ts";
 import {
@@ -221,7 +222,18 @@ import {
   yieldOf,
 } from "./tides.ts";
 import { trim, trimmed, trimmedLineage } from "./trims.ts";
-import type { Body, Disk, Passage, Physics, Plane, Pull, Sketch, Survey, Vector } from "./types.ts";
+import type {
+  Body,
+  Disk,
+  Passage,
+  Physics,
+  Plane,
+  Pull,
+  Sketch,
+  Surface,
+  Survey,
+  Vector,
+} from "./types.ts";
 import { angleBetween, normalize, slerp } from "./vector.ts";
 import { rounded, warmedOf } from "./warmed.ts";
 import {
@@ -303,6 +315,7 @@ const PAIR_SALT = 0x1f83d9ab;
 const SPIKE_SALT = 0x6b43a9b5;
 const LOCK_SALT = 0x7137449b;
 const STRIKE_SALT = 0x4f1bbcdd;
+const STRIKE_TURN = 0x2545f491;
 const SPIN_SALT = 0x5a827999;
 const SPIKE_SHARE = 0.5;
 const SPIKE_FROM = [0.3, 0.8];
@@ -1791,7 +1804,7 @@ function laid(world: number, plan: Plan): Laid {
       const bid = bidAt(still > READ_MOST ? 1 : lockAt(still));
       const alone = turnedAlone(lot, bid);
       const laidRecord = recordNow(still, alone);
-      const planet = shaped(lot, { ...stood, course, record: laidRecord }, 1, 0, null, false);
+      const planet = merged(lot, { ...stood, course, record: laidRecord }, 1, 0, false);
       const born = bornOf(planet);
       const fluid = wrapped(planet);
       const pulled = {
@@ -1930,6 +1943,7 @@ function laid(world: number, plan: Plan): Laid {
         torn: (age: number) => Feed[];
       } = { held: () => false, lead: 0, torn: () => [] };
       let here: Posted = { ...stood, course, record };
+      let made = { lot, share: 1, course };
       let fed = 0;
       const place = row.length;
       if (airborne) {
@@ -2081,12 +2095,15 @@ function laid(world: number, plan: Plan): Laid {
           detail,
           ...(bound ? { pulls: kneadsAt(age) } : {}),
         };
+        made = madeBy(lot, course, age, share);
+        mine.whole = made.course.done;
         const [stand, feeding, torn] = [here, fed, turned.torn(age)];
+        const own = made;
         layBody(draft, last, (walks) =>
           worn(
-            shaped(lot, stand, share, feeding, null, walks),
-            lot,
-            share,
+            merged(lot, { ...stand, course }, share, feeding, walks),
+            own.lot,
+            own.share,
             age,
             torn,
             stand.around.mass,
@@ -2167,9 +2184,9 @@ function laid(world: number, plan: Plan): Laid {
           },
         };
         draft.physics = worn(
-          shaped(lot, here, draft.share, fed),
-          lot,
-          draft.share,
+          merged(lot, { ...here, course }, draft.share, fed, true),
+          made.lot,
+          made.share,
           age,
           turned.torn(age),
           here.around.mass,
@@ -3538,36 +3555,49 @@ function laid(world: number, plan: Plan): Laid {
       from: Math.max(place.row.whole + steam, draft.sprout?.born ?? 0),
     };
     const { vent } = physics;
-    const past = vent?.past ?? [];
-    const chance = createRandom(Math.floor(physics.vigor * 0x7fffffff) ^ STRIKE_SALT);
     const freed = freedAt === null ? null : { at: freedAt, approach, crowd: 1 };
-    const { impacts, thrown, struck, struckAt } = struckOf(
-      place.flux,
-      target,
-      past,
-      age,
-      chance,
-      freed,
-    );
-    const kept = past.map((step, at) => ({
-      ...step,
-      thrown: trim(thrown[at]),
-      struck: trim(struck[at]),
-      ...(struck[at] > 0 ? { struckAt: struckAt[at] } : {}),
-    }));
+    const strewnOn = (
+      on: Pick<typeof target, "mass" | "radius" | "from">,
+      past: Surface[],
+      until: number,
+      turn: number,
+    ) => {
+      const salt = STRIKE_SALT ^ Math.imul(turn, STRIKE_TURN);
+      const chance = createRandom(Math.floor(physics.vigor * 0x7fffffff) ^ salt);
+      const hit = struckOf(place.flux, { ...target, ...on }, past, until, chance, freed);
+      return {
+        impacts: hit.impacts,
+        past: past.map((step, at) => ({
+          ...step,
+          thrown: trim(hit.thrown[at]),
+          struck: trim(hit.struck[at]),
+          ...(hit.struck[at] > 0 ? { struckAt: hit.struckAt[at] } : {}),
+        })),
+      };
+    };
+    const stages = physics.before ?? [];
+    const before = stages.map((stage, turn) => {
+      const { mass, radius, frozen: from, past } = stage;
+      const until = stages[turn + 1]?.done ?? place.row.whole;
+      return { ...stage, past: strewnOn({ mass, radius, from }, past, until, turn).past };
+    });
+    const { impacts, past: kept } = strewnOn(target, vent?.past ?? [], age, stages.length);
     const blows = {
       finished: body === draft && steam > 0 ? place.row.whole : null,
       frozen: place.row.whole + steam,
+      before: meltsOf(before),
       radius: target.radius,
       speed: impacts,
     };
+    const told = [...before.flatMap(({ past }) => past), ...kept];
     const { biota } = physics;
     const hurt =
       biota !== undefined &&
-      kept.some((step) => woundOf(step, blows.radius) !== null || fedOf(step, blows.speed));
+      told.some((step) => woundOf(step, blows.radius) !== null || fedOf(step, blows.speed));
     draft.physics = {
       ...physics,
       impacts,
+      ...(physics.before === undefined ? {} : { before }),
       ...(vent === undefined ? {} : { vent: { ...vent, past: kept } }),
       ...(hurt
         ? {
@@ -3577,8 +3607,8 @@ function laid(world: number, plan: Plan): Laid {
                   origin: lifeSeedOf(physics.vigor),
                   ...(draft.planted === undefined ? {} : { planted: draft.planted }),
                 },
-                kept,
-                kept[kept.length - 1].since,
+                told,
+                told[told.length - 1].since,
                 blows,
               ),
             ),

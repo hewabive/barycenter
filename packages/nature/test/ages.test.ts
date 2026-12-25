@@ -32,7 +32,16 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { withinOf } from "../src/stars.ts";
-import { girthOf, girthRoomOf, SEEDS, sunAt, surveyed, trimmedOf } from "./systems.ts";
+import {
+  girthOf,
+  girthRoomOf,
+  grownSince,
+  madeAnew,
+  SEEDS,
+  sunAt,
+  surveyed,
+  trimmedOf,
+} from "./systems.ts";
 import { DRAWN_OVAL, laidAs, planetOf, type World } from "./worlds.ts";
 
 const AGED_SEEDS = [...SEEDS, 21, 59, 101, 136];
@@ -501,17 +510,23 @@ test("a system grows out of the disk of its young star", async (t) => {
             .map((body) => body.name),
           label,
         );
+        const joined = system.bodies.some(({ name, physics }) =>
+          grownSince(physics, whole.get(name)?.physics),
+        );
         const dust = (body: (typeof system.bodies)[number]) =>
-          body.physics.disks.map(({ depth, grain, ...kept }) => ({
+          body.physics.disks.map(({ depth, grain, height, ...kept }) => ({
             ...kept,
+            ...(joined ? {} : { height }),
             dust: body.parent === null || starborn(body.physics) ? 0 : depth * grain,
           }));
         for (const body of system.bodies) {
           const end = whole.get(body.name);
-          if (end === undefined) {
-            continue;
-          }
-          if (tided.has(body.name)) {
+          if (
+            end === undefined ||
+            tided.has(body.name) ||
+            madeAnew(body.physics, end.physics) ||
+            grownSince(body.physics, end.physics)
+          ) {
             continue;
           }
           const laid = (physics: Physics) => physics.mass + physics.lost;
@@ -524,6 +539,7 @@ test("a system grows out of the disk of its young star", async (t) => {
           body.physics.disks.forEach((disk, at) => {
             const worn = starborn(body.physics);
             const late = end.physics.disks[at];
+            assert.ok(disk.height <= late.height, `${label}, ${body.name}: calmer than it was`);
             const middle = Math.sqrt(disk.inner * disk.outer);
             const wear = wearOf(middle, body.physics.mass, (4.5e9 - years) * YEAR);
             const fall = disk.depth - 1 / (1 / disk.depth + wear);

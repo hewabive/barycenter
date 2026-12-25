@@ -425,6 +425,24 @@ test("life may begin on a growing body, ends at the impact that finishes it and 
   assert.ok(Math.abs(at(4).window - (0.4 * GIGAYEAR - shut)) < 1e-9 * GIGAYEAR);
 });
 
+test("each impact that melts a body whole ends the life it finds, and life begins again after each", () => {
+  const past = steps([{}, {}, {}, {}, {}, {}]);
+  const melts = [
+    { finished: 0.12 * GIGAYEAR, frozen: 0.14 * GIGAYEAR },
+    { finished: 0.15 * GIGAYEAR, frozen: 0.23 * GIGAYEAR },
+  ];
+  const last = { finished: 0.35 * GIGAYEAR, frozen: 0.36 * GIGAYEAR };
+  const blows = { ...last, before: melts, radius: null, speed: null };
+  const at = (index: number) => originOf(past, past[index].since, drawn(RATE_MOST), null, blows);
+  assert.deepEqual(
+    [1, 2, 3, 4].map((index) => at(index).origins),
+    [1, 2, 3, 4],
+  );
+  assert.deepEqual([at(3).ended, at(5).ended], [melts[1].finished, last.finished]);
+  const shut = [...melts, last].reduce((sum, { finished, frozen }) => sum + frozen - finished, 0);
+  assert.ok(Math.abs(at(5).window - (0.5 * GIGAYEAR - shut)) < 1e-9 * GIGAYEAR);
+});
+
 test("an impact that melts the crust ends life at its moment, and a fresh wait follows from there", () => {
   const struckAt = 0.15 * GIGAYEAR;
   const past = steps([{}, {}, { struck: sterileOf(RADIUS), struckAt }, {}]);

@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { audits } from "../src/books.ts";
 import { CLOSED_FLOOR, type Hoard } from "../src/carbon.ts";
+import type { GivenSystem } from "../src/given.ts";
 import { airlessHeat, calmOf, PLATES_HOTTEST, platesOf, warmthOf } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
 import { radiusOf } from "../src/interior.ts";
 import {
+  ASTRONOMICAL_UNIT,
   BRIGHT_ICE,
   BRIGHT_ROCK,
   EARTH_MASS,
@@ -13,6 +15,7 @@ import {
   gravityOf,
   heldHeat,
   ICY_SHARE,
+  SUN_MASS,
   starborn,
   steamedGround,
   steamTipping,
@@ -29,7 +32,7 @@ import { GASES, type Impacts, type Physics, type Pull, type Surface } from "../s
 import { eventFloor, nodesTo } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
-import { sketched } from "./systems.ts";
+import { madeAnew, partsOf, sketched } from "./systems.ts";
 import { GATHERED, laidAs, type Torn, tornMoons } from "./worlds.ts";
 
 type Reads = [seed: number, ages: number[], what: string];
@@ -59,6 +62,9 @@ const DRIFTING: string[] = [];
 
 type Sketched = ReturnType<typeof sketched>;
 
+const pastOf = (physics: Physics): Surface[] =>
+  partsOf(physics).flatMap(({ vent }) => vent?.past ?? []);
+
 const pastHeld = (
   named: string,
   body: Sketched["bodies"][number],
@@ -66,16 +72,17 @@ const pastHeld = (
   until = body.physics.age,
 ) => {
   let held = 0;
-  const past = (body.physics.vent?.past ?? []).filter(({ since }) => since < until);
+  const past = pastOf(body.physics).filter(({ since }) => since < until);
   for (const read of later) {
-    const again: Surface[] =
-      read.bodies.find((other) => other.name === body.name)?.physics.vent?.past ?? [];
+    const other = read.bodies.find(({ name }) => name === body.name);
+    const again = other === undefined ? [] : pastOf(other.physics);
     if (again.length === 0) {
       continue;
     }
-    for (const surface of past) {
+    for (const [at, surface] of past.entries()) {
       const label = `${named} at ${surface.since / GIGAYEAR}`;
-      const same = again.find(({ since }) => since === surface.since);
+      const beside = past.slice(0, at).filter(({ since }) => since === surface.since).length;
+      const same = again.filter(({ since }) => since === surface.since)[beside];
       assert.ok(same !== undefined, `${label} is missing`);
       assert.equal(same.sea, surface.sea, label);
       assert.equal(same.facing, surface.facing, label);
@@ -163,8 +170,9 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
   for (const body of first.bodies) {
     const struck = body.physics.impacts;
     for (const read of later) {
-      const again = read.bodies.find((other) => other.name === body.name)?.physics.impacts;
-      if (struck === undefined || again === undefined) {
+      const later = read.bodies.find((other) => other.name === body.name)?.physics;
+      const again = later?.impacts;
+      if (struck === undefined || again === undefined || madeAnew(body.physics, later)) {
         continue;
       }
       const label = `${seed}, ${what}: ${body.name}`;
@@ -258,18 +266,31 @@ const readsBesideCuts = (system: Sketched): number[] => {
       );
 };
 
+const stagesOf = ({ before = [], vent }: Physics): Surface[][] => [
+  ...before.map(({ past }) => past),
+  vent?.past ?? [],
+];
+
+const toldOf = (physics: Physics): Surface[] => stagesOf(physics).flat();
+
+const sameAs = (early: Physics, later: Physics) =>
+  early.mass === later.mass && early.ice === later.ice;
+
 const partedAt = (early: Physics, later: Physics): number[] => {
-  const past = early.vent?.past ?? [];
-  const again = later.vent?.past ?? [];
-  const read = past[past.length - 1].since;
-  const parted = past.slice(0, -1).filter((surface) => {
-    const same = again.find(({ since }) => since === surface.since);
-    return same === undefined || !(apartOf(surface, same) <= ONE_PAST);
+  const again = stagesOf(later);
+  return stagesOf(early).flatMap((past, stage, { length }) => {
+    const waiting = stage === length - 1;
+    const told = waiting ? past.slice(0, -1) : past;
+    const read = waiting ? (past.at(-1)?.since ?? 0) : Number.POSITIVE_INFINITY;
+    const parted = told.filter((surface) => {
+      const same = again[stage]?.find(({ since }) => since === surface.since);
+      return same === undefined || !(apartOf(surface, same) <= ONE_PAST);
+    });
+    const missing = (again[stage] ?? []).filter(
+      ({ since }) => since < read && !past.some((surface) => surface.since === since),
+    );
+    return [...parted, ...missing].map(({ since }) => since / GIGAYEAR);
   });
-  const missing = again.filter(
-    ({ since }) => since < read && !past.some((surface) => surface.since === since),
-  );
-  return [...parted, ...missing].map(({ since }) => since / GIGAYEAR);
 };
 
 const stepAt = (time: number): number[] => {
@@ -294,10 +315,9 @@ test("a body read at three ages keeps one past up to the step that holds the you
           for (const body of early.bodies) {
             const again = later.bodies.find(({ name }) => name === body.name);
             if (
-              (body.physics.vent?.past.length ?? 0) < 2 ||
+              toldOf(body.physics).length < 2 ||
               again === undefined ||
-              again.physics.mass !== body.physics.mass ||
-              again.physics.ice !== body.physics.ice
+              !(sameAs(body.physics, again.physics) || madeAnew(body.physics, again.physics))
             ) {
               continue;
             }
@@ -321,6 +341,46 @@ test("a body read at three ages keeps one past up to the step that holds the you
   assert.ok(late.size <= LATE_PARTED, `part in the last step: ${[...late].join("; ")}`);
 });
 
+test("a planet that waits for its last blow has the past it is later told to have had, sea, strikes and life, and begins life anew after each blow", () => {
+  const MEGAYEAR = 1e6 * YEAR;
+  const levels = [
+    { time: 3 * MEGAYEAR, mass: 0.3, gas: 1 },
+    { time: 40 * MEGAYEAR, mass: 0.7, gas: 1 },
+    { time: 3 * GIGAYEAR, mass: 1, gas: 1 },
+  ];
+  const planet = {
+    orbit: 1.05 * ASTRONOMICAL_UNIT,
+    mass: EARTH_MASS,
+    made: { gas: 0, water: 5e-4 },
+    done: 3 * GIGAYEAR,
+    levels,
+    moons: [],
+  };
+  const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+  const readAt = (age: number) => sketchSystem(1, { star: null, age, layout }).bodies[1].physics;
+  const last = readAt(4.5 * GIGAYEAR);
+  assert.deepEqual(
+    last.before?.map(({ done }) => done),
+    [levels[0].time, levels[1].time],
+  );
+  assert.equal(last.remade, levels[2].time);
+  const reads = [20 * MEGAYEAR, 39.9 * MEGAYEAR, GIGAYEAR, 2.9 * GIGAYEAR, 3.5 * GIGAYEAR];
+  const lives = reads.map((age) => {
+    const early = readAt(age);
+    const label = `read at ${age / MEGAYEAR} Myr`;
+    assert.ok(toldOf(early).length > 30, label);
+    assert.deepEqual(partedAt(early, last), [], label);
+    const waited = early.before?.length ?? 0;
+    assert.deepEqual(early.before ?? [], last.before?.slice(0, waited), label);
+    return early.biota?.origins;
+  });
+  assert.deepEqual([...lives, last.biota?.origins], [1, 1, 2, 2, 3, 3]);
+  const [, held] = last.before ?? [];
+  const drowned = held.past.at(-1);
+  assert.ok(drowned !== undefined && drowned.open > 0 && last.vent !== undefined);
+  assert.ok((last.bands?.open ?? 0) > 0 && last.vent.past[0].heat > 1300);
+});
+
 test("a made body's past ends at its age, begins a step at its last blow and tells each later blow in the step that holds it", () => {
   let [ends, blows] = [0, 0];
   for (let seed = 1; seed <= ONE_PAST_SEEDS; seed++) {
@@ -333,7 +393,7 @@ test("a made body's past ends at its age, begins a step at its last blow and tel
       const sinces = past.map(({ since }) => since);
       assert.equal(sinces.at(-1), physics.age, label);
       const struck = physics.impacts?.since ?? Number.POSITIVE_INFINITY;
-      if (struck > sinces[0] && struck < physics.age) {
+      if (struck >= sinces[0] && struck < physics.age) {
         assert.ok(sinces.includes(struck), `${label}: last blow at ${struck / GIGAYEAR}`);
         ends += 1;
       }
@@ -712,7 +772,11 @@ test("the heat and the stretch of every held moon at a time are the same whateve
         );
         for (const system of later) {
           const again = system.bodies.find((other) => other.name === body.name);
-          if (again === undefined || again.parent === null) {
+          if (
+            again === undefined ||
+            again.parent === null ||
+            madeAnew(body.physics, again.physics)
+          ) {
             continue;
           }
           held.push({ label, body, eras, again, system });

@@ -94,6 +94,8 @@ export interface Physics {
   biota?: Lineage;
   detail?: number;
   whole?: Whole;
+  before?: Before[];
+  remade?: number;
   metals?: number;
   hot?: boolean;
 }
@@ -102,6 +104,15 @@ export interface Whole {
   mass: number;
   radius: number;
   frozen: number;
+}
+
+export interface Before {
+  done: number;
+  frozen: number;
+  mass: number;
+  radius: number;
+  past: Surface[];
+  grounds?: Lit[];
 }
 
 export interface Limb {
@@ -251,9 +262,17 @@ export interface Ultraviolet {
   flares: number[];
 }
 
+export interface Inner {
+  rock: number;
+  iron: number;
+  dried: number;
+}
+
 export interface Molten {
   from: number;
   to: number;
+  share?: number;
+  left?: Inner;
 }
 
 export interface Vent {

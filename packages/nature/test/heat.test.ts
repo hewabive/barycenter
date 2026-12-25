@@ -381,28 +381,47 @@ test("a braked planet is given the heat its orbit gives up, however short the sp
 
 const ICE_LOST = 1e-9;
 
-test("braked planets that lost their ice are given in all what their orbits gave up, at detail 1 and 4, though not when (issue #561)", () => {
-  let [heated, iced] = [0, 0];
+const BRAKED_SEEDS = [1, 2, 161, 433, 481, 1177];
+
+function brakedHeatOf({ pulls = [], age, mass, ice, vent }: Physics): number {
+  const past = vent?.past ?? [];
+  const weighed = (time: number) => {
+    const here = past.findLast(({ since }) => since <= time) ?? past[0];
+    return here === undefined ? mass : mass * (1 - ice) + here.water + here.held;
+  };
+  const cuts = [...new Set([...pulls, ...past].map(({ since }) => since))]
+    .filter((time) => time >= pulls[0].since && time < age)
+    .sort((left, right) => left - right);
+  return cuts.reduce((sum, from, at) => {
+    const power = pulls.findLast(({ since }) => since <= from)?.rounding ?? 0;
+    return sum + power * weighed(from) * ((cuts[at + 1] ?? age) - from);
+  }, 0);
+}
+
+test("braked planets that lost their ice are given in all what their orbits gave up, on the mass they had at each step, at detail 1 and 4, though not when (issue #561)", () => {
+  let [heated, iced, untold] = [0, 0, 0];
   for (const detail of [1, 4]) {
-    for (const seed of [1, 2]) {
+    for (const seed of BRAKED_SEEDS) {
       const { bodies } = sketched(seed, { star: null, detail });
       for (const { name, parent, physics } of bodies) {
-        const { pulls = [], age, mass, ice, lost } = physics;
+        const { pulls = [], mass, ice, lost, vent } = physics;
         if (parent === null || pulls[0]?.rounding === undefined || ice > ICE_LOST) {
           continue;
         }
-        const given = pulls.reduce((sum, { since, rounding = 0 }, at) => {
-          const end = Math.min(age, pulls[at + 1]?.since ?? age);
-          return sum + rounding * Math.max(0, end - since);
-        }, 0);
-        const paid = (warmthOf(physics, bodies[parent].physics)?.kneaded ?? 0) / mass;
-        assert.ok(Math.abs(paid - given) <= 1e-9 * given, `${seed} ${name}: ${paid} of ${given}`);
-        heated += given > 1e5 ? 1 : 0;
-        iced += given > 1e5 && lost > 0.05 * mass ? 1 : 0;
+        const given = brakedHeatOf(physics);
+        const paid = warmthOf(physics, bodies[parent].physics)?.kneaded ?? 0;
+        const told = (vent?.past.length ?? 0) > 0;
+        const most = given * (1 + (told ? 0 : lost / mass));
+        const label = `${seed} ${name}: ${paid} of ${given}`;
+        assert.ok(paid >= given * (1 - 1e-9) && paid <= most * (1 + 1e-9), label);
+        heated += given > 1e5 * mass ? 1 : 0;
+        iced += given > 1e5 * mass && lost > 0.05 * mass ? 1 : 0;
+        untold += given > 1e5 * mass && !told ? 1 : 0;
       }
     }
   }
   assert.ok(heated >= 8 && iced >= 4, `${heated} heated, ${iced} of them lost their ice`);
+  assert.ok(untold <= 0.4 * heated, `${untold} of ${heated} keep no past`);
 });
 
 test("seas lie under the ice of the large cold moons about as deep as published", () => {

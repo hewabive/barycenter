@@ -418,7 +418,7 @@ function growthOf(
   haste: number,
   levels?: Level[],
 ): Pick<Placed, "done" | "levels"> {
-  return levels !== undefined && lot.gas > 0
+  return levels !== undefined
     ? { done: levels[levels.length - 1].time, levels }
     : { done: drawnDone(zone, lot, orbit, haste) };
 }
@@ -776,18 +776,10 @@ function centreOf(zone: Zone): Centre {
   };
 }
 
-function gainedIn({ since, solids, gas, marks }: History) {
-  const held = [{ time: since, solids, gas }];
-  for (const mark of marks) {
-    if (mark.blow !== undefined) {
-      const time = Math.min(mark.time, GROWN_MOST);
-      const later = held.findIndex((before) => before.time >= time);
-      held.splice(later < 0 ? held.length : later);
-      held.push({ time, solids: mark.solids, gas: mark.gas });
-    }
-  }
-  return held;
-}
+const gainedIn = ({ since, solids, gas, marks }: History) =>
+  [{ time: since, solids, gas }, ...marks.filter(({ blow }) => blow !== undefined)].filter(
+    ({ time }, index, held) => time !== held[index + 1]?.time,
+  );
 
 export function raisedOf(zone: Zone, made: Forming, after: Encounters): Raised[] {
   const histories = historiesOf(made, after.encounters);

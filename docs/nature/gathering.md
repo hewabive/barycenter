@@ -1,19 +1,25 @@
 # How a body gathers its mass
 
-When a planet with gas is whole, and how its gas comes to it. A body without gas is whole by the rule of [growth](growth.md).
+When a planet is whole, and how its gas comes to it. A body of no module and without gas is whole by the rule of [growth](growth.md).
 
-Code: `packages/nature/src/growth.ts` (`Level`, `levelsBy`, `shareAt`, `timeOf`, `paceAt`, `joinedAt`, `gasWith`, `COOLED`), `history.ts` (`historiesOf`), `layout.ts` (`raisedOf`, `growthOf`, `drawnDone`), `disks.ts` (`GROWN_MOST`).
-Tests: `packages/nature/test/growth.test.ts`, `forming.test.ts`, `architecture.test.ts`.
+Code: `packages/nature/src/growth.ts` (`Level`, `levelsBy`, `struckBy`, `shareAt`, `timeOf`, `paceAt`, `joinedAt`, `gasWith`, `COOLED`), `mergers.ts` (`merged`, `madeBy`), `history.ts` (`historiesOf`), `layout.ts` (`raisedOf`, `growthOf`, `drawnDone`).
+Tests: `packages/nature/test/growth.test.ts`, `forming.test.ts`, `given.test.ts`, `past.test.ts`, `life.test.ts`, `architecture.test.ts`.
 
 ## When it is whole
 
-- The forming module knows what each of its bodies weighs as the gas of the disk ends, and when each merger after that comes ([encounters](encounters.md)). A planet with gas is whole at its last merger, or as the gas ends when none strikes it. Its past follows the heavier part of each merger, whose orbit of birth it also keeps ([layout](layout.md)).
+- The forming module knows what each of its bodies weighs as the gas of the disk ends, and when each merger after that comes ([encounters](encounters.md)). A planet is whole at its last merger, however late, or as the gas ends when none strikes it. Its past follows the heavier part of each merger, whose orbit of birth it also keeps ([layout](layout.md)).
 - Each such moment is a level (`Level`): its time and the shares of the whole mass and of the whole gas the planet holds from then on. Between two levels it holds what the first says, and at each it takes all its part brings at once.
 - Its envelope cools from the latest level it has reached, as that of a planet just whole then does ([gas-cooling](gas-cooling.md)). So a planet cools while it waits for its next merger, and each merger starts that clock anew, however light the body that falls (chosen for play). After a light blow this errs to the warm and wide side.
-- A merger later than 100 million years (`GROWN_MOST`; chosen for play) is told at 100 million years.
+- A planet under a hundredth of gas is made anew by each merger (`merged`; derived here). Between two it is a body of its own, whole as of the first, with the water and gas of its share and an air, a sea and a life of its own.
+- The next merger mixes and melts it, sea and all ([growth](growth.md)). What it holds goes back into its rock, but what it had lost to space stays lost; its water lies as steam over the new magma and escapes by the light of that time; the life it had ends, and may begin again ([life](life.md)). The oxygen its rock and air had taken up stays with it.
+- So a planet has as many magma oceans as mergers, and may have had several seas. Each part of its past is followed to the next merger as if read just before it (`before` of `Physics`), and the past of `vent` begins at the last (`remade`): a planet is the same at a time whatever later age it is read at (`past.test.ts`).
+- A merger brings the energy of its own blow: half the mass of the lighter part times that of the heavier over both, times the square of the speed they meet at (`struckBy`; Lock and Stewart 2017, their equation S63). A fifth of it stays as heat ([growth](growth.md)) and melts the mantle from the top as deep as it reaches, so a light blow leaves a shallow magma ocean. A planet as whole as the gas ends keeps the heat of the impact drawn for it ([giant-impacts](giant-impacts.md); chosen for play).
+  - A blow by a tenth of the mass melts the whole mantle of an Earth and 0.31 of that of a tenth of an Earth, one by a hundredth 0.23 and 0.06 (computed here, at the speed of escape). Citron and Stewart (2022, their appendix A and figure 9) fit 1.12·10^-6 m³ times the power 0.84 of the energy in joules to what melts through in blows of 45 degrees on the Earth, and find about twice that with what melts in part: 0.47 and 0.17, 0.08 and 0.03. So the magma here is 2 to 3 times as deep. Their fit is for bodies up to 0.006 Earths and is stretched here past them.
+  - The share of the mantle it melts, with that share of the core, starts as rock and core do once a magma ocean has frozen ([heat](heat.md)); the rest stays as the part before left it (`share` and `left` of `Molten`; derived here). The two are mixed by mass at once, as the model holds one heat for the rock, one for the core and one dryness for the mantle. The rock and core of the lighter part come in as warm as those of the planet.
+  - Any such blow boils the sea and ends the life: a body of 2000 to 2700 km melts the whole surface of the Earth (Citron and Stewart 2022).
 - A planet with gas that a fit or the ladder lays has no times of the module. It is whole at a time drawn in the second half of the life of the disk of gas of its zone ([disk-gas](disk-gas.md); chosen for play).
-- Up to the first level the mass grows with the cube of the time (chosen for play).
-- A planet under a hundredth of gas is a solid body in the rest: an impact finishes it ([growth](growth.md)) and it has no disk of its own ([planet-disks](planet-disks.md)).
+- Up to the first level the mass grows with the cube of the time, and evenly without gas (chosen for play).
+- A planet under a hundredth of gas is a solid body in the rest: a drawn impact finishes it ([growth](growth.md)), not the blow of the module, and it has no disk of its own ([planet-disks](planet-disks.md)).
 
 ## How its gas comes
 
@@ -27,5 +33,9 @@ Tests: `packages/nature/test/growth.test.ts`, `forming.test.ts`, `architecture.t
 
 ## Known wrong
 
-- A merger later than 100 million years is told at 100 million years.
+- A merger later than 100 million years leaves no dust along the orbit of the planet, as [growth](growth.md) has none by then.
+- A mantle melted at its top alone would lie hot over cooler rock and stir little until that evens out. Here it is mixed at once.
+- The moon and the day of a planet are those of the impact drawn for it, not of its last merger. Its moons are laid for the whole planet: till its last merger, however late, they weigh less in step with its mass, and a caught moon is not there yet.
+- No merger throws off water, air or rock.
+- A planet without air tells the heat of its ground from its last merger on.
 - A merger warms the envelope to that of a planet grown calmly, however hard the blow was.

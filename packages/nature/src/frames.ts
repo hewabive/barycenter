@@ -107,6 +107,7 @@ export interface Frame {
   freedAt: (grown: number) => number;
   freezing: number;
   foot: Foot;
+  melted: number | undefined;
 }
 
 function coolingOf(nodes: Then[], freezing: number): number | null {
@@ -161,7 +162,13 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
   const { detail } = site;
   const given = site.course ?? WHOLE;
   const gathered = grownTo(lot, given, share);
-  const gone = goneBare(lot, site, share, losing);
+  const { brought } = site;
+  const gone =
+    brought === undefined
+      ? goneBare(lot, site, share, losing)
+      : wrapped(gathered)
+        ? Math.min(brought.water, gathered.ice * gathered.mass)
+        : 0;
   const born = gathered.mass - gone;
   const lighter = gone > 0 ? gathered.mass / born : 1;
   const drawn = gathered.gas * lighter;
@@ -246,9 +253,11 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
     trimmedLight(record.shine(time).ultraviolet(), distance);
   const opening = lot.beyond ? vaporOpening : null;
   const finding = given.melts === true && given.steam === undefined;
-  const impact = finding ? IMPACT_KEPT * (lot.struck ?? 0) * lot.mass : null;
+  const warmed = IMPACT_KEPT * (lot.struck ?? 0) * lot.mass;
+  const impact = finding ? warmed : null;
+  const remade = brought !== undefined && !fluid;
   const mantle =
-    impact !== null && impact > 0
+    (finding || remade) && warmed > 0
       ? mantleOf(
           solidOf(lot.mass * (framing.iron + framing.rock), {
             iron: framing.iron,
@@ -261,7 +270,11 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
   const foot = (left: number, press: number, steam: number) =>
     held === null ? 0 : held(left, press, steam).heat * rockHeatAt(1, press);
   const store = impact === null ? null : { heat: impact, foot };
-  const past = fluid ? null : pastOf(grownAs, given, record, detail, opening, store);
+  const melted =
+    held === null || mantle === null || !remade
+      ? undefined
+      : held(warmed, 0, 0).melt / (mantle.above.at(-1) ?? 1);
+  const past = fluid ? null : pastOf(grownAs, given, record, detail, opening, store, brought);
   const course: Course = finding
     ? { ...given, steam: (past?.frozen ?? given.done) - given.done }
     : given;
@@ -351,5 +364,6 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
     freedAt,
     freezing,
     foot,
+    melted,
   };
 }

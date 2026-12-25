@@ -33,7 +33,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts`.
 ### L3 The end and the return (`endOf`, `woundOf`)
 
 - Life ends at the first step with no sea, open or frozen (dry), or whose coldest band is at 395 K or more (hot). A sea frozen over keeps its life, as the Earth's outlasted its frozen ages (unchecked); under it life begins only by vents (L1).
-- Life may begin on a growing body (L1); the impact finishing it (`growth.md`) ends it (struck) and no time is open until its magma ocean freezes and its steam rains out, when its record of impacts begins (`impacts.md`).
+- Life may begin on a growing body (L1); each merger that melts it (`gathering.md`) ends it (struck) and no time is open until its magma ocean freezes and its steam rains out, when its record of impacts begins anew (`impacts.md`).
 - Of that record the largest impact of a step ends life (struck) at its moment if it melts the crust, the one sure to sterilise (Citron and Stewart 2022).
 - A step keeps no other impact, so of two in one step that melt the crust life ends at the larger only: a life the smaller would end first lives on to the larger, and one begun after the larger outlives the smaller (test "a step keeps the moment of its largest blow").
 - One that boils off the sea or its top 200 m ends life by light at its moment, its wait drawn again (`oxygenic.md` L6), as Sleep and others (1989, through Citron and Stewart 2022) find; life under the top kilometer they sterilise goes on, outliving bombardment as Abramov and Mojzsis (2009, and supplement) find, and returns as the sea rains back (`impacts.md`).

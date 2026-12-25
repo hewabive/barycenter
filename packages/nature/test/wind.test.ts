@@ -30,7 +30,7 @@ import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { iceVaporOf, waterVapor } from "../src/vapor.ts";
 import { type Course, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { sketched } from "./systems.ts";
+import { partsOf, sketched } from "./systems.ts";
 import { LOST_SEAS, steamedLabel } from "./worlds.ts";
 
 const WEIGHTS: Partial<Record<Gas, number>> = {
@@ -444,9 +444,12 @@ function steamLiftedOf({ mass, lost, radius, vent }: Physics, startOf = fullest)
 }
 
 function meltedLoses(body: Physics | undefined, label: string): void {
-  assert.ok(body?.vent !== undefined && body.vent.past.length > 20, label);
+  assert.ok(body?.vent !== undefined, label);
+  const parts = partsOf(body);
+  const steps = parts.flatMap(({ vent }) => vent?.past ?? []);
+  assert.ok(steps.length > 20, `${label}: ${steps.length} steps`);
   assert.ok(Number.isFinite(body.vent.carbon), `${label} gives off ${body.vent.carbon}`);
-  const hottest = Math.max(...body.vent.past.map(({ heat }) => heat));
+  const hottest = Math.max(...steps.map(({ heat }) => heat));
   assert.ok(hottest > 2000, `${label}: the most heat of its past, ${hottest} K`);
   const bare = (body.light / (4 * RADIATION)) ** 0.25;
   for (const [at, gas] of GASES.entries()) {
@@ -458,11 +461,15 @@ function meltedLoses(body: Physics | undefined, label: string): void {
       );
     }
   }
-  const { dropped, least, most } = steamLiftedOf(body);
-  assert.ok(
-    dropped >= least && dropped <= most,
-    `${label}: ${dropped} kg of water lost since the most it held, where hard light lifts ${least} to ${most}`,
-  );
+  for (const [at, part] of parts.entries()) {
+    if ((part.vent?.past.length ?? 0) > 0) {
+      const { dropped, least, most } = steamLiftedOf(part);
+      assert.ok(
+        dropped >= least && dropped <= most,
+        `${label}, part ${at}: ${dropped} kg of water lost since the most it held, where hard light lifts ${least} to ${most}`,
+      );
+    }
+  }
 }
 
 const MELT_UNSEEN =
@@ -501,10 +508,11 @@ test("a bare planet held to its star has molten ground while a band of it is hot
     const label = `seed ${seed}, ${name}`;
     const { bodies } = sketched(seed, { star: null });
     const physics = bodies.find((each) => each.name === name)?.physics;
-    const molten = (physics?.vent?.past ?? []).filter(
-      ({ facing, air, high }) => facing && air === 0 && high > ROCK_MELT,
-    );
-    assert.ok(physics !== undefined && molten.length > 5, `${label}: ${molten.length} such steps`);
+    assert.ok(physics !== undefined, label);
+    const molten = partsOf(physics)
+      .flatMap(({ vent }) => vent?.past ?? [])
+      .filter(({ facing, air, high }) => facing && air === 0 && high > ROCK_MELT);
+    assert.ok(molten.length > 5, `${label}: ${molten.length} such steps`);
     await t.test(label, { todo: MELT_UNSEEN }, () => {
       for (const step of molten) {
         const share = moltenOf({ ...physics, heat: step.heat, air: 0, gases: [], bands: step });

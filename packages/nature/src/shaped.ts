@@ -211,7 +211,7 @@ import {
   type Lived,
 } from "./redox.ts";
 import { crossingOf, settledOf, type Tried } from "./settle.ts";
-import { type Site, turningAs } from "./sites.ts";
+import { type Leaving, type Site, turningAs } from "./sites.ts";
 import { bedOf, poleOf, skeletonSeedOf } from "./skeleton.ts";
 import { bracketedRoot, fixedPoint, missedAt, ringOf, type Solver, secantPoint } from "./solve.ts";
 import {
@@ -234,6 +234,7 @@ import {
   trim,
   trimHeld,
   trimmedBands,
+  trimmedInner,
   trimmedLimb,
   trimmedLineage,
   trimmedRain,
@@ -671,7 +672,11 @@ export function shaped(
   fed = 0,
   living: Living | null = null,
   followed = true,
+  leaving: ((left: Leaving) => void) | null = null,
 ): Physics {
+  const { brought } = site;
+  const begun = brought === undefined ? 0 : (site.course?.done ?? 0);
+  const earlier = (brought?.before ?? []).flatMap(({ past }) => past);
   const frame = frameOf(
     lot,
     site,
@@ -686,7 +691,7 @@ export function shaped(
   const core = framing.iron > 0 ? framing.iron / (framing.iron + framing.rock) : 0;
   const ionized = (time: number) => frame.ionizing(time) / SUN_IONIZING;
   const { opening, past, cooled, bornFrost, airy, holding, water, frozenHeld } = frame;
-  const { parts, fromBlend, decay, hue, hoarded, partedAt, freedAt, freezing } = frame;
+  const { parts, fromBlend, decay, hue, hoarded, partedAt, freedAt, freezing, melted } = frame;
   const passing = (own: number): Beneath => ({ rock: ROCK_MOLTEN, own, still: 0, stir: 0, lid: 0 });
   let burying = NOT_BURYING;
   const stockOf = (
@@ -760,9 +765,10 @@ export function shaped(
     }
     return kept;
   };
-  const blows = blowsOf(course);
+  const blows = blowsOf(course, null, brought?.before);
   const life = living ?? livingOf(lot, blows);
-  const biotaAt = (time: number): Biota | null => life(time, books.surfaces);
+  const biotaAt = (time: number): Biota | null =>
+    life(time, earlier.length === 0 ? books.surfaces : [...earlier, ...books.surfaces]);
   const buryingFor = (biota: Biota | null, volatilesOf: (dioxide: number) => Volatiles) =>
     biota?.eating === true
       ? (dioxide: number): Burying => {
@@ -778,14 +784,14 @@ export function shaped(
   });
   const books: Books = {
     hoard: {
-      time: 0,
-      gathered: 0,
+      time: begun,
+      gathered: brought?.carbon ?? 0,
       mantle: 0,
       crust: 0,
       store: 0,
       surface: 0,
       under: 0,
-      fled: 0,
+      fled: brought?.carbon ?? 0,
       organic: 0,
       methane: 0,
       flows: {
@@ -801,8 +807,8 @@ export function shaped(
         serpentinized: 0,
       },
     },
-    ledger: EMPTY_LEDGER,
-    fled: GASES.map(() => 0),
+    ledger: brought?.ledger ?? EMPTY_LEDGER,
+    fled: brought === undefined ? GASES.map(() => 0) : [...brought.fled],
     escaped: 0,
     surfaces: [],
     laidAt: 0,
@@ -3035,11 +3041,13 @@ export function shaped(
     const span = movedOver(site.star.age);
     return keptOf(at, waterOn(read, first, first.place.radius, released, span), makeup, null);
   };
+  const closing: Pick<Taken, "node" | "at" | "read">[] = [];
   const ageOf = (node: Then, drive: Drive, flows: Flows): Kept => {
     const { at, read } =
       aged !== null && aged.node === node && sameDrive(aged.drive, drive)
         ? aged
         : stepOf(node, drive);
+    closing.splice(0, 1, { node, at, read });
     const { mass } = node;
     const after = (share: number) => (share * born) / mass;
     const makeup = {
@@ -3054,7 +3062,14 @@ export function shaped(
   };
   const lostFirst = Math.min(water, past?.lost ?? 0);
   const settledOnce = loneOf(lostFirst);
-  const molten: Molten = { from: course.done, to: frozenAt(course) };
+  const left = brought?.inner ?? null;
+  const molten: Molten = {
+    from: course.done,
+    to: frozenAt(course),
+    ...(melted === undefined || left === null
+      ? {}
+      : { share: trim(melted), left: trimmedInner(left) }),
+  };
   const innerOf = (): Physics => ({
     ...bodyOf(settledOnce, null),
     mass: born,
@@ -3092,6 +3107,8 @@ export function shaped(
     lastingOver,
     openingAt,
     widthOf,
+    null,
+    brought,
   );
   const walkTo = (
     time: number,
@@ -3369,7 +3386,7 @@ export function shaped(
     const ends = !beyondAge && time >= age ? "tried" : null;
     const lived = walk.times[Math.max(0, walk.times.length - (beyondAge ? 1 : 2))];
     const reached = walk.times.findLast((each) => each <= time) ?? time;
-    const beside = time * (1 + SWITCHING);
+    const beside = time + SWITCHING * (time - begun);
     const cut = walk.times.some((each) => each >= reached && each <= beside && cutTimes.has(each));
     const near = Math.min(cut ? reached : beside, cutOpen ?? Number.POSITIVE_INFINITY);
     const target = Math.max(Math.min(near, lived), walk.times[0]);
@@ -3418,7 +3435,12 @@ export function shaped(
         ? {}
         : {
             biota: trimmedLineage(
-              lineageOf(lot, vent.past, vent.past[vent.past.length - 1].since, blows),
+              lineageOf(
+                lot,
+                [...earlier, ...vent.past],
+                vent.past[vent.past.length - 1].since,
+                blows,
+              ),
             ),
           }),
       ...(site.hot ? { hot: true } : {}),
@@ -3434,6 +3456,7 @@ export function shaped(
       gas: made.gas,
       lost: gathered.mass - made.mass,
       whole: bornWhole,
+      ...(brought === undefined ? {} : { before: brought.before, remade: begun }),
       heat: made.climate.heat,
       coldest: made.climate.heat,
       hottest: made.climate.heat,
@@ -3462,7 +3485,7 @@ export function shaped(
       const lasting = { ...grownAs, age: Math.max(READ_MOST, grownAs.age) };
       pasts.set(physics, {
         nodes: past.nodes,
-        later: () => pastOf(lasting, course, record, detail, opening).nodes,
+        later: () => pastOf(lasting, course, record, detail, opening, null, brought).nodes,
       });
     }
     if (physics.mass < gathered.mass) {
@@ -3470,7 +3493,8 @@ export function shaped(
     }
     return physics;
   };
-  const laid = past === null || !airy || !followed ? null : innerOf();
+  const kept = airy || (leaving !== null && !lot.beyond);
+  const laid = past === null || !kept || !followed ? null : innerOf();
   const horizon = laid === null || walk.times.length === 0 ? site.star.age : walk.beyond();
   beyondAge = horizon > site.star.age;
   const marched =
@@ -3534,7 +3558,11 @@ export function shaped(
       redox: trim(lot.redox),
       redoxNow: trim(redoxIn(ledger)),
       ferric: trim(ledger.ferric),
-      molten: { from: trim(molten.from), to: Math.min(trim(molten.to), site.star.age) },
+      molten: {
+        ...molten,
+        from: trim(molten.from),
+        to: Math.min(trim(molten.to), site.star.age),
+      },
       past: made.surface === null ? [] : [...books.surfaces, made.surface],
     };
   };
@@ -3573,7 +3601,28 @@ export function shaped(
     }
   };
   warmable(made, formed);
-  const facedAt = (when: number) => {
+  if (leaving !== null) {
+    for (const { node, at, read } of closing) {
+      commit(node, at, read, marched?.degassed ?? EARTH_DEGASSED);
+    }
+    const { oxygen, dissolved, magma, rock, mantle } = books.ledger;
+    leaving({
+      airy,
+      water: gathered.mass - born + lostNow,
+      worst: (walked ?? past?.nodes.at(-1))?.worst ?? 0,
+      carbon: books.hoard.fled,
+      fled: [...books.fled],
+      ledger: {
+        ...EMPTY_LEDGER,
+        time: site.star.age,
+        rock: oxygen + dissolved + magma + rock,
+        mantle,
+      },
+      inner: marched?.inner ?? null,
+    });
+  }
+  const facedAt = (at: number) => {
+    const when = Math.max(at, begun);
     const time = record.shine(when).mass > 0 ? when : Math.min(when, site.star.age);
     const node = past?.nodes.findLast((node) => node.time <= time) ?? past?.nodes[0];
     const light = starlightAt(record, time);
@@ -3625,7 +3674,9 @@ export function shaped(
     return known(formed);
   }
   const nodes = (past?.nodes ?? []).map(({ time }) => time).filter((time) => time < age);
-  const grounds = litThrough(age, facedAt, [...record.marks, ...nodes]);
+  const grounds = litThrough(age, facedAt, [...record.marks, ...nodes])
+    .map((ground) => ({ ...ground, since: Math.max(ground.since, begun) }))
+    .filter(({ since }, at, all) => since !== all[at - 1]?.since);
   return known({ ...formed, grounds });
 }
 

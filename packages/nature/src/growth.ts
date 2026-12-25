@@ -4,6 +4,7 @@ export interface Level {
   time: number;
   mass: number;
   gas: number;
+  struck?: number;
 }
 
 export interface Growth {
@@ -20,9 +21,21 @@ export interface Part {
 const COOLED = { time: 0.4, core: 1.7, most: 0.5 };
 const COOLED_TURNS = 6;
 
-const levelsOf = ({ done, levels }: Growth): Level[] => levels ?? [{ time: done, mass: 1, gas: 1 }];
+export function levelsOf({ done, levels }: Growth): Level[] {
+  return levels ?? [{ time: done, mass: 1, gas: 1 }];
+}
 
-export function levelsBy(held: (Part & { time: number })[], { solids, gas }: Part): Level[] {
+type Gathered = Part & { time: number; blow?: { mass: number; speed: number } };
+
+function struckBy({ solids, gas, blow }: Gathered): { struck?: number } {
+  if (blow === undefined) {
+    return {};
+  }
+  const share = blow.mass / (solids + gas);
+  return { struck: 0.5 * share * (1 - share) * Real.pow(blow.speed, 2) };
+}
+
+export function levelsBy(held: Gathered[], { solids, gas }: Part): Level[] {
   const last = held[held.length - 1];
   return held.map((part) => {
     const dry = part.solids / last.solids;
@@ -31,6 +44,7 @@ export function levelsBy(held: (Part & { time: number })[], { solids, gas }: Par
       time: part.time,
       mass: (dry * solids + drawn * gas) / (solids + gas),
       gas: drawn,
+      ...struckBy(part),
     };
   });
 }
