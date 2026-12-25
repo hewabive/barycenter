@@ -425,7 +425,7 @@ function crustVolumeOf({ physics, warmth }: Seen): number {
   return ((4 / 3) * Math.PI * (radius ** 3 - (radius - depth) ** 3)) / CUBIC_KILOMETRE;
 }
 
-function lavaOf({ warmth }: Seen): number {
+function meltOf({ warmth }: Seen): number {
   return ((warmth()?.magma ?? 0) * YEAR) / BASALT_DENSE / CUBIC_KILOMETRE;
 }
 
@@ -914,18 +914,18 @@ export const CARD: Line[] = [
         "Venus",
         "crust",
         "km",
-        { least: 5, most: 80 },
+        { least: 8, most: 25 },
         ({ warmth }) => (warmth()?.crust ?? Number.NaN) / KILOMETRE,
       ),
     ],
   },
   {
     id: "V10",
-    observable: "lava of Venus a year",
+    observable: "melt of Venus a year",
     status: "C",
     runs: COUNTED,
-    source: "unchecked",
-    parts: [part("Venus", "lava", "km³ a year", { least: 0.01, most: 100 }, lavaOf)],
+    source: "Constantinou and others 2026",
+    parts: [part("Venus", "melt", "km³ a year", { least: 0.15, most: 4 }, meltOf)],
   },
   {
     id: "V11",

@@ -64,8 +64,8 @@ The score card of the Solar System made again: a line a row, with its id, what i
 - V5, its steam: 30 ppmv (unchecked); under 0.05 bar (chosen for play); C.
 - V6, water lost: deuterium 150 ± 30 times the Earth's share, at least 0.15 percent of an ocean (unchecked); 0.003 ocean or more lost and under a tenth of the water outside the rock left (chosen for play); H.
 - V7, its field: none (unchecked); no stirred core; C.
-- V9, its crust: 8 to 25 km (James and others 2013); 5 to 80 km (chosen for play); C.
-- V10, its lava: 0.1 to 10 km³ a year (unchecked), its magma taken as basalt of 3000 kg/m³ (chosen for play); 0.01 to 100 (chosen for play); C.
+- V9, its crust: 8 to 25 km (James and others 2013); C.
+- V10, all the melt of its mantle, lava and what freezes below: 0.15 to 4 km³ a year (three works, as Constantinou and others 2026, section 4, give them), taken as basalt of 3000 kg/m³ (chosen for play); C.
 - V11, its Bond albedo: 0.76 (Haus and others 2016); 0.68 to 0.84 (chosen for play) in any run, as oxygen thins its deck of acid (`../albedo.md`); C.
 
 ## Mars
