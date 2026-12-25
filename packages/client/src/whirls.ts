@@ -9,7 +9,7 @@ import {
   Group,
   MathUtils,
   Mesh,
-  type Quaternion,
+  Quaternion,
   ShaderMaterial,
   SphereGeometry,
   Vector2,
@@ -17,7 +17,7 @@ import {
   Vector4,
 } from "three";
 import { brookMap, brookOf, clearThrough } from "./brooks.ts";
-import { reachOf } from "./falls.ts";
+import { reachOf, type Torn } from "./falls.ts";
 import { type Glows, glowTable } from "./glows.ts";
 import { glowOf } from "./looks.ts";
 import {
@@ -36,6 +36,7 @@ import {
 } from "./passing.ts";
 import { BROOK_FRAGMENT, PLAIN_VERTEX, SPLASH_FRAGMENT, SWIRL_FRAGMENT } from "./shaders.ts";
 import { keepEye } from "./sight.ts";
+import type { Gas } from "./smoke.ts";
 import { RADIATION } from "./spectra.ts";
 import {
   boundsOf,
@@ -296,7 +297,7 @@ function ringOf(giver: Body, taker: Body, passing: Passing): Spun {
 }
 
 function shownSwirl({ geometry, material }: ReturnType<typeof swirlIn>, within = Infinity) {
-  const disk = new Mesh(
+  const disk: Gas = new Mesh(
     geometry,
     new ShaderMaterial({
       ...material,
@@ -309,8 +310,8 @@ function shownSwirl({ geometry, material }: ReturnType<typeof swirlIn>, within =
   disk.frustumCulled = false;
   disk.onBeforeRender = (renderer, _scene, camera) => {
     const { projectionMatrix } = camera;
-    renderer.getDrawingBufferSize(size);
-    material.uniforms.texel.value = 2 / (projectionMatrix.elements[5] * size.y);
+    const high = renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).y;
+    material.uniforms.texel.value = 2 / (projectionMatrix.elements[5] * high);
     const eye = disk.worldToLocal(material.uniforms.eye.value.copy(camera.position));
     material.uniforms.hollow.value = Math.max(eye.length() - within, 0);
   };
@@ -318,8 +319,9 @@ function shownSwirl({ geometry, material }: ReturnType<typeof swirlIn>, within =
 }
 
 export interface Annulus {
-  mesh: Mesh;
+  mesh: Gas;
   measure(on: boolean): void;
+  face(star: Quaternion, disk: Quaternion): void;
   turn(seconds: number): void;
 }
 
@@ -328,6 +330,7 @@ export function createAnnulus(
   rate: number,
   hole: number,
   dust: number,
+  torn: Torn | null = null,
 ): Annulus | null {
   if (dust < WORTH * hole) {
     return null;
@@ -351,10 +354,25 @@ export function createAnnulus(
     },
     glows,
   );
+  const mesh = shownSwirl(swirl, reachOf(hole));
+  const turned = { value: 0 };
+  if (torn !== null) {
+    const { tongues, root } = torn;
+    mesh.material.defines = { TONGUED: "" };
+    Object.assign(mesh.material.uniforms, { tongues, root, turned });
+  }
+  const near = new Vector3();
+  const still = new Quaternion();
   return {
-    mesh: shownSwirl(swirl, reachOf(hole)),
+    mesh,
     measure(on) {
       glows.value = on ? measured : painted;
+    },
+    face(star, disk) {
+      if (torn !== null) {
+        near.copy(torn.toward).applyQuaternion(star).applyQuaternion(still.copy(disk).invert());
+        turned.value = Math.atan2(-near.z, near.x);
+      }
     },
     turn: swirl.turn,
   };

@@ -133,6 +133,7 @@ export interface Haze {
   screens: Vector4[];
   screenPoles: Vector4[];
   wraps: number[];
+  heart: { value: number };
   behind: { value: number };
   bubbles: Vector4[];
   reach: number;
@@ -504,6 +505,7 @@ export function createHaze(
       lifts[index] = (ARC_GAIN * Math.min(rise, ARC_MOST)) / ARC_MOST;
       return { year: years[crest], start: 2 * Math.PI * ((at * ARC_SEED) % 1) };
     });
+  const heart = { value: -1 };
   const span = new Vector2(profile.inner, profile.outer);
   const hull = new Vector3(profile.outer, shade.top, shade.steep);
   const blockers = Array.from({ length: BLOCKER_ROOM }, () => new Vector4(0, 0, 0, 0));
@@ -522,6 +524,7 @@ export function createHaze(
     screens: { value: screens },
     screenPoles: { value: screenPoles },
     wraps: { value: wraps },
+    heart,
     spirals: { value: spirals },
     faint,
     blockers: { value: blockers },
@@ -590,6 +593,7 @@ export function createHaze(
     screens,
     screenPoles,
     wraps,
+    heart,
     behind,
     bubbles,
     reach: Math.hypot(wide, shade.top),

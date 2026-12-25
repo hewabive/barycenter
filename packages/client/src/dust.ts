@@ -355,15 +355,22 @@ vec4 sentBy(Walk found) {
 const SIGHT_FRAGMENT = `
 ${BATHED}
 uniform bool decked;
+uniform int side;
 void main() {
   float breadth = 0.0;
   vec3 ray = decked ? rayOver(eye, gl_FragCoord.xy) : rayAt(gl_FragCoord.xy, breadth);
   float first;
   float last;
   gl_FragColor = vec4(0.0);
-  if (spanned(ray, length(ray.xz), abs(ray.y), first, last) && last > 0.0) {
+  if (!spanned(ray, length(ray.xz), abs(ray.y), first, last)) {
+    return;
+  }
+  float core = max(-dot(eye, ray), 0.0);
+  first = max(first, side > 0 ? core : 0.0);
+  last = side < 0 ? min(last, core) : last;
+  if (last > first) {
     float soft = ${real(PIXEL_SOFT)} * max(pitch, breadth);
-    gl_FragColor = sentBy(walked(eye, ray, max(first, 0.0), 1e30, last, 1.0, soft));
+    gl_FragColor = sentBy(walked(eye, ray, first, 1e30, last, 1.0, soft));
   }
 }
 `;
@@ -375,6 +382,7 @@ uniform sampler2D sight;
 uniform sampler2D deck;
 uniform vec2 gain;
 uniform float behind;
+uniform int heart;
 uniform float faint;
 uniform vec4 screens[${SCREEN_ROOM}];
 uniform vec4 screenPoles[${SCREEN_ROOM}];
@@ -464,7 +472,9 @@ void main() {
   float to = last;
   float met = 1e30;
   float veil = 1.0;
-  float part = 1e30;
+  float cover = 1.0;
+  float core = heart < 0 ? 1e30 : max(-dot(eye, ray), 0.0);
+  float part = core;
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
     vec4 screen = screens[index];
     if (screen.w <= 0.0) {
@@ -477,6 +487,10 @@ void main() {
     float nearest = -dot(toward, sight) / steep;
     float apart = dot(toward, toward);
     float miss = sqrt(max(apart - nearest * nearest * steep, 0.0));
+    if (index == heart) {
+      cover = behind > 0.5 && nearest > 0.0 ? clamp(0.5 + (miss - screen.w) / (pitch * nearest), 0.0, 1.0) : 1.0;
+      continue;
+    }
     if (apart < screen.w * screen.w) {
       to = 0.0;
     } else if (nearest > 0.0) {
@@ -501,7 +515,7 @@ void main() {
   } else {
     to = min(to, part);
   }
-  if (to <= from) {
+  if (to <= from || cover <= 0.0) {
     discard;
   }
   float slope = climb / max(level, 1e-9);
@@ -537,16 +551,20 @@ void main() {
     sent *= met < middlemost ? veil : 1.0;
   }
   if (laid < 1.0) {
-    bool whole = from <= max(first, 0.0) && to >= last && met > 1e29;
-    vec4 found = whole
-      ? textureLod(sight, cellOf(ray, level) / vec2(textureSize(sight, 0)), 0.0)
+    vec2 cell = shareOf(ray, level);
+    bool told = slope < ${real(SLANT_MERGED)} * least || abs(cell.y - 0.5) <= 0.5;
+    bool parted = heart >= 0;
+    bool whole = from <= max(first, parted && behind > 0.5 ? core : 0.0)
+      && to >= (parted && behind < 0.5 ? min(last, core) : last);
+    vec4 found = told && whole && met > 1e29
+      ? textureLod(sight, (0.5 + (cells.xy - 1.0) * clamp(cell, 0.0, 1.0)) / vec2(textureSize(sight, 0)), 0.0)
       : sentBy(walked(eye, ray, from, met, to, veil, ${real(PIXEL_SOFT)} * pitch));
     sent = mix(found, sent, laid);
   }
   if (sent.a > ${real(SHUT)}) {
     sent.a = 1.0;
   }
-  gl_FragColor = faint * vec4(min(sent.rgb, vec3(${real(LIGHT_MOST)})), sent.a);
+  gl_FragColor = cover * faint * vec4(min(sent.rgb, vec3(${real(LIGHT_MOST)})), sent.a);
 }
 `;
 
@@ -564,11 +582,14 @@ export function createFilm(
     minFilter: LinearFilter,
     magFilter: LinearFilter,
   });
-  const sight = new WebGLRenderTarget(SIGHT.turns, SIGHT.slopes, {
-    type: HalfFloatType,
-    depthBuffer: false,
+  const sights = [0, 1].map(() => {
+    const sight = new WebGLRenderTarget(SIGHT.turns, SIGHT.slopes, {
+      type: HalfFloatType,
+      depthBuffer: false,
+    });
+    sight.scissorTest = true;
+    return sight;
   });
-  sight.scissorTest = true;
   const deck = new WebGLRenderTarget(DECK.turns, DECK.reaches, {
     type: HalfFloatType,
     depthBuffer: false,
@@ -600,7 +621,11 @@ export function createFilm(
     outward: { value: false },
   });
   cutting.defines = walking(CUT);
-  const looking = passOf(SIGHT_FRAGMENT, { ...shared, decked: { value: false } });
+  const looking = passOf(SIGHT_FRAGMENT, {
+    ...shared,
+    decked: { value: false },
+    side: { value: 0 },
+  });
   looking.defines = walking(WALK);
   const meshOf = (behind: number) => {
     const mesh = new Mesh(
@@ -612,7 +637,7 @@ export function createFilm(
         uniforms: {
           ...shared,
           panes: { value: panes.texture },
-          sight: { value: sight.texture },
+          sight: { value: sights[behind].texture },
           deck: { value: deck.texture },
           behind: { value: behind },
         },
@@ -665,6 +690,7 @@ export function createFilm(
         cells.value.w = y;
         deck.scissor.set(0, 0, x, y);
         looking.uniforms.decked.value = true;
+        looking.uniforms.side.value = 0;
         print(looking, deck);
       }
       const found = sightOf(eye.value, dish);
@@ -681,8 +707,12 @@ export function createFilm(
       cells.value.x = count.x;
       cells.value.y = count.y;
       looking.uniforms.decked.value = false;
-      sight.scissor.set(pane.left, pane.low, pane.wide, pane.high);
-      print(looking, sight);
+      const parted = uniforms.heart.value >= 0;
+      for (const [at, sight] of (parted ? sights : sights.slice(0, 1)).entries()) {
+        looking.uniforms.side.value = parted ? 2 * at - 1 : 0;
+        sight.scissor.set(pane.left, pane.low, pane.wide, pane.high);
+        print(looking, sight);
+      }
     },
     spoil() {
       ready = false;

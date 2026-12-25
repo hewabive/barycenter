@@ -117,6 +117,7 @@ import {
   SPECK_VERTEX,
 } from "./shaders.ts";
 import { openFar } from "./sight.ts";
+import { createSmoke } from "./smoke.ts";
 import { lumaOf } from "./spectra.ts";
 import { createAnnulus, createWhirls } from "./whirls.ts";
 
@@ -247,6 +248,9 @@ const COCOON_LAYER = 2;
 const BELT_ORDER = 0.3;
 const WHIRL_ORDER = 0.3;
 const ANNULUS_ORDER = 0.1;
+const STREAM_CELLS = 100_000;
+const ANNULUS_CELLS = 150_000;
+const HEARTED = 1e-3;
 const SWARM_HELD = [-4.5, -3.5];
 const SWARM_LEAN = 0.3;
 const SWARM_SHINE = 0.8;
@@ -682,7 +686,13 @@ export function createSpace(
       const annulus =
         fall === null || hole === null
           ? null
-          : createAnnulus(owner.body.physics, fall.rate, hole, dustAt(owner.body));
+          : createAnnulus(
+              owner.body.physics,
+              fall.rate,
+              hole,
+              dustAt(owner.body),
+              owner.torn ?? null,
+            );
       if (annulus !== null) {
         annulus.mesh.renderOrder = ANNULUS_ORDER;
         annulus.mesh.scale.setScalar(owner.girth);
@@ -1010,6 +1020,18 @@ export function createSpace(
   let heaven: Points[] = [];
   let galaxy: Mesh | null = null;
   const measuring: ShaderMaterial[] = [];
+  const smoke = createSmoke(renderer);
+  const floats = defines.PACKED === undefined;
+  for (const { gas } of looks) {
+    if (gas && floats) {
+      smoke.enroll(gas, STREAM_CELLS);
+    }
+  }
+  for (const { annulus } of hazes) {
+    if (annulus !== null && floats) {
+      smoke.enroll(annulus.mesh, ANNULUS_CELLS);
+    }
+  }
   const nebulae: { mesh: Mesh; owner: Look }[] = [];
   const passings = new Map(gushes.map(({ giver, passing }) => [giver, passing]));
   const plainParts: Object3D[] = [
@@ -1071,6 +1093,7 @@ export function createSpace(
         const { scale } = moteMaterial.uniforms;
         heaven = createHeaven(seed, lenses, holes.length, exposure, scale as { value: number });
         vault.add(...heaven);
+        measuring.push(...smoke.wholes);
         world.traverse((part) => {
           const { material } = part as Mesh;
           for (const one of [material].flat()) {
@@ -1572,6 +1595,9 @@ export function createSpace(
       twirl.copy(look.frame.quaternion).invert();
       look.hold(axis.copy(pole).applyQuaternion(twirl));
     }
+    for (const { annulus, mesh, owner } of hazes) {
+      annulus?.face(owner.frame.quaternion, mesh.quaternion);
+    }
     for (const beam of beams) {
       beam.turn(shown);
     }
@@ -1802,6 +1828,12 @@ export function createSpace(
           haze.faint.value = around.passing(seat, shaded);
         }
         haze.mesh.getWorldQuaternion(across).invert();
+        haze.heart.value = cutting.findIndex(
+          ({ look, place }) =>
+            look === haze.owner &&
+            look.wrap > 0 &&
+            haze.mesh.worldToLocal(seat.copy(place)).length() < HEARTED * look.ball,
+        );
         haze.screens.forEach((screen, at) => {
           const found = cutting[at];
           if (found === undefined) {
@@ -2184,6 +2216,7 @@ export function createSpace(
       renderer.setClearAlpha(veil);
       scene.background = backdrop;
     }
+    smoke.draw(camera, settled, gaze.measured || mist === null ? grade.share : FINEST / texel);
     if (gaze.measured && shooting !== null) {
       for (const [at, film] of films.entries()) {
         if (drifts[at].mesh.visible) {
@@ -2356,7 +2389,9 @@ export function createSpace(
         measure(now);
         sight();
       }
-      const rough = gaze.measured ? grader.grade(true) !== graded() : dusty && texel !== FINEST;
+      const rough =
+        smoke.rough() ||
+        (gaze.measured ? grader.grade(true) !== graded() : dusty && texel !== FINEST);
       if (!settled && rough && now - presented >= SETTLED) {
         settled = true;
         present(now);
@@ -2516,6 +2551,7 @@ export function createSpace(
       watch.disconnect();
       controls.dispose();
       shooting?.dispose();
+      smoke.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();

@@ -61,7 +61,7 @@ import {
 } from "./clouds.ts";
 import { type Cutaway, createCutaway } from "./cutaway.ts";
 import { faceOf, sentBy, unevenOf } from "./faces.ts";
-import { createStreams, type Falling, fallingOf, landedLight } from "./falls.ts";
+import { createStreams, type Falling, fallingOf, landedLight, type Torn } from "./falls.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
 import { soilOf } from "./gaze.ts";
 import { glowTable } from "./glows.ts";
@@ -144,6 +144,7 @@ import {
   STAR_VERTEX,
   STORM_ROOM,
 } from "./shaders.ts";
+import type { Gas } from "./smoke.ts";
 import { lumaOf, WIEN } from "./spectra.ts";
 import { createActivity, createRoll, type Sight, sift } from "./spots.ts";
 import { chart } from "./textures.ts";
@@ -176,6 +177,8 @@ export interface Look {
   lend(lent: Lent[]): void;
   warm(heat: number, glare: number[]): boolean;
   hold(up: Vector3): void;
+  torn?: Torn | null;
+  gas?: Gas | null;
   measure(on: boolean, passing: Passing | null): void;
   refine(size: number): void;
   recede(far: boolean): void;
@@ -924,7 +927,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         fragmentShader: STAR_FRAGMENT,
         defines: {
           ...(mold === null ? {} : { UNEVEN: "" }),
-          ...(falling === null ? {} : { FED: "" }),
+          ...(streams === null ? {} : { FED: "", ...streams.defines }),
         },
         uniforms,
       }),
@@ -1028,6 +1031,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       toward: mold === null || mate === null ? null : mate.body.id,
       ...surfaced,
       warm: () => false,
+      torn: streams?.torn ?? null,
+      gas: streams?.mesh ?? null,
       hold: (up) => {
         streams?.hold(up);
       },

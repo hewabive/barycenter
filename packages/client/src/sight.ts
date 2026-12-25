@@ -144,13 +144,12 @@ uniform vec4 bend;
 uniform vec4 cells;
 uniform vec2 rim;
 
-vec2 cellOf(vec3 ray, float level) {
+vec2 shareOf(vec3 ray, float level) {
   float turn = level > 1e-6 ? atan(ray.x * bend.w - ray.z * bend.z, ray.x * bend.z + ray.z * bend.w) : 0.0;
   float share = log(1.0 + abs(turn) / field.w) / log(1.0 + field.z / field.w);
   float off = (ray.y / max(level, 1e-9) - bend.y) / bend.x;
   float tilt = (off < 0.0 ? -1.0 : 1.0) * log(abs(off) + sqrt(off * off + 1.0));
-  vec2 spot = vec2(0.5 + (turn < 0.0 ? -0.5 : 0.5) * share, (tilt - field.x) / (field.y - field.x));
-  return 0.5 + (cells.xy - 1.0) * clamp(spot, 0.0, 1.0);
+  return vec2(0.5 + (turn < 0.0 ? -0.5 : 0.5) * share, (tilt - field.x) / (field.y - field.x));
 }
 
 vec3 rayAt(vec2 cell, out float breadth) {

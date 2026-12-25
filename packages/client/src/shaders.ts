@@ -17,6 +17,7 @@ import {
   WAVE_FRONT,
 } from "./swirls.ts";
 import { GRIT_SPAN } from "./tile.ts";
+import { TONGUE_CURVED, TONGUE_HIGH, TONGUE_LONG, TONGUE_ROOM, TONGUE_WIDE } from "./tongues.ts";
 
 export const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
 const tailed = (high: string) =>
@@ -419,11 +420,18 @@ const STARTED = `
 uniform float exposure;
 #endif`;
 
+const SPACED = `
+#if defined(SMALL) && !defined(MEASURED)
+  gl_FragColor = sRGBTransferOETF(gl_FragColor);
+#else
+  #include <colorspace_fragment>
+#endif`;
+
 const SENT = `
 #ifdef MEASURED
   gl_FragColor.rgb = min(exposure * gl_FragColor.rgb, vec3(${real(LIGHT_MOST)}));
 #endif
-  #include <colorspace_fragment>`;
+${SPACED}`;
 
 const POURED = `
 #ifdef MEASURED
@@ -432,9 +440,70 @@ const POURED = `
 #else
   float laid = max(gl_FragColor.a, 1e-4);
   gl_FragColor.rgb /= laid;
-  #include <colorspace_fragment>
+${SPACED}
   gl_FragColor.rgb *= laid;
 #endif`;
+
+const SMALL_KEPT = 1e-3;
+const EDGE_SPARE = 2;
+
+export const LAID_FRAGMENT = `
+uniform highp sampler2D small;
+uniform highp sampler2D deeps;
+uniform vec2 whole;
+uniform vec2 cells;
+uniform mat3 rays;
+uniform vec3 seen;
+
+float edgeAt(vec2 at) {
+  vec3 ray = rays * vec3(2.0 * at - 1.0, 1.0);
+  float toward = min(dot(seen, ray), 0.0);
+  return toward * toward / dot(ray, ray) - dot(seen, seen) + 1.0;
+}
+
+void main() {
+  vec2 at = gl_FragCoord.xy / whole;
+  vec2 cell = at * cells - 0.5;
+  vec2 low = floor(cell);
+  vec2 part = cell - low;
+  float edge = edgeAt(at);
+  if (abs(edge) > ${real(EDGE_SPARE)} * fwidth(edge) * whole.y / cells.y) {
+    gl_FragColor = textureLod(small, at, 0.0);
+#ifdef DEEP
+    if (gl_FragColor.a < 0.002) {
+      discard;
+    }
+    gl_FragDepth = texelFetch(deeps, ivec2(clamp(cell + 0.5, vec2(0.0), cells - 1.0)), 0).r;
+#endif
+    return;
+  }
+  vec4 sum = vec4(0.0);
+  float kept = 0.0;
+  float most = 0.0;
+  float depth = 1.0;
+  for (int corner = 0; corner < 4; corner++) {
+    vec2 step = vec2(float(corner & 1), float(corner >> 1));
+    vec2 found = clamp(low + step, vec2(0.0), cells - 1.0);
+    vec2 near = mix(1.0 - part, part, step);
+    float share = near.x * near.y * ((edgeAt((found + 0.5) / cells) > 0.0) == (edge > 0.0) ? 1.0 : ${real(SMALL_KEPT)}) + 1e-9;
+    sum += share * texelFetch(small, ivec2(found), 0);
+    kept += share;
+#ifdef DEEP
+    if (share > most) {
+      most = share;
+      depth = texelFetch(deeps, ivec2(found), 0).r;
+    }
+#endif
+  }
+  gl_FragColor = sum / kept;
+#ifdef DEEP
+  if (gl_FragColor.a < 0.002) {
+    discard;
+  }
+  gl_FragDepth = depth;
+#endif
+}
+`;
 
 export const PLAIN_VERTEX = `
 varying vec3 vAt;
@@ -1726,6 +1795,38 @@ float limbed(float warmth, float facing, float cover) {
   return warmth * mix(1.0, 0.75 * facing + 0.5, cover);
 }`;
 
+const STREAM_STRANDS = 1;
+const STREAM_LAYERS = 6;
+const STREAM_KNOTS = 3;
+export const STREAM_FRAY = 1.2;
+export const WISP_SPREAD = 0.12;
+
+const TORN = `
+#ifdef TONGUED
+uniform vec4 tongues[${TONGUE_ROOM}];
+uniform vec4 root;
+
+float tongueAt(float past, float turn, out vec4 tongue) {
+  float slots = root.y * ${real(1 / (2 * Math.PI))};
+  float slot = (turn - root.x - ${real(TONGUE_CURVED)} * past) * slots;
+  float whole = floor(slot);
+  float part = slot - whole - 0.5;
+  tongue = tongues[int(whole - root.y * floor(whole / root.y) + 0.5)];
+  tongue.yw *= 1.0 - smoothstep(0.35, 0.5, abs(part));
+  return (part - tongue.x) / (slots * root.z * ${real(TONGUE_WIDE)});
+}
+
+float dentAt(float turn) {
+  vec4 tongue;
+  float off = tongueAt(0.0, turn, tongue);
+  return 1.0 + root.w * (1.0 - tongue.w * exp(-0.25 * off * off));
+}
+#else
+float dentAt(float turn) {
+  return 1.0;
+}
+#endif`;
+
 const FOOTED = `
 uniform mat3 pole;
 uniform vec4 foot;
@@ -1739,6 +1840,20 @@ vec3 footAt(vec3 seat, float bent) {
   float past = turn - foot.z;
   past -= ${real(2 * Math.PI)} * floor(past / ${real(2 * Math.PI)} + 0.5);
   return vec3((asin(sqrt(clamp(bent, 0.0, 1.0))) - middle) * foot.y, past * foot.w, turn);
+}
+${TORN}`;
+
+const FRAYED = `
+uniform highp sampler3D wisps;
+
+float frayed(float inner, float turn, float gone) {
+  vec3 strand = vec3(
+    turn * ${real(STREAM_STRANDS / (2 * Math.PI))},
+    inner * ${real(STREAM_LAYERS / 16)},
+    gone * ${real(STREAM_KNOTS / 16)}
+  );
+  float wisp = 0.7 * texture(wisps, strand).r + 0.3 * texture(wisps, 2.0 * strand + 0.37).r;
+  return exp(${real(STREAM_FRAY / WISP_SPREAD)} * (wisp - 0.5) - ${real(STREAM_FRAY ** 2 / 2)});
 }`;
 
 export const STAR_FRAGMENT = `
@@ -1760,8 +1875,10 @@ uniform float coarse;
 uniform int crowd;
 #ifdef FED
 uniform float belt;
-uniform vec2 landed;
+uniform vec3 landed;
+uniform float fallen;
 ${FOOTED}
+${FRAYED}
 ${GLOWING}
 #endif
 #ifdef UNEVEN
@@ -1867,10 +1984,23 @@ void main() {
 
 #ifdef FED
   vec3 seat = pole * at * (dot(at, level) < 0.0 ? -1.0 : 1.0);
-  vec2 off = footAt(seat, 1.0 - seat.y * seat.y).xy;
-  float fell = landed.y * (belt > 0.0
-    ? 1.0 - smoothstep(0.85 * belt, 1.15 * belt, abs(dot(at, level)))
-    : exp(-dot(off, off)));
+  float fell = 0.0;
+  if (belt > 0.0) {
+    fell = landed.y * (1.0 - smoothstep(0.85 * belt, 1.15 * belt, abs(dot(at, level))));
+  } else {
+    float bent = 1.0 - seat.y * seat.y;
+    vec3 off = footAt(seat, bent);
+    float inner = asin(sqrt(clamp(bent, 0.0, 1.0)));
+    fell = landed.y * exp(-dot(off.xy, off.xy));
+#ifdef TONGUED
+    vec4 tongue;
+    float turn = off.z + (dot(at, level) < 0.0 ? ${real(Math.PI)} : 0.0);
+    float aside = tongueAt(off.x / foot.y, turn, tongue);
+    float along = (inner - tongue.z) * ${real(1 / TONGUE_LONG)} / root.z;
+    fell += landed.z * tongue.y * exp(-aside * aside - along * along);
+#endif
+    fell *= frayed(inner, off.z, fallen);
+  }
 #ifndef MEASURED
   heat = pow(heat * heat * heat * heat + fell / landed.x, 0.25);
 #endif
@@ -3748,8 +3878,14 @@ uniform float ringed;
 uniform float pair;
 uniform float texel;
 varying vec3 vAt;
+uniform float turned;
 ${GLOWING}
 ${STARTED}
+${TORN}
+
+float shoreAt(float bend) {
+  return shape.x * dentAt(bend - turned);
+}
 
 vec4 ringAt(float at, float row) {
   float seat = clamp(log(at / shape.x) / shape.z, 0.0, 1.0);
@@ -3824,11 +3960,12 @@ float entry(vec3 from, vec3 ray, float ball) {
 vec3 shaded(vec3 whole, vec4 sum, vec3 ray) {
   vec3 place = whole / sum.w;
   float far = length(place.xz);
-  float ring = clamp(far, shape.x, bounds.w);
-  float past = max(far - bounds.w, 0.0) + min(far - shape.x, 0.0);
+  float bend = atan(-place.z, place.x);
+  float shore = shoreAt(bend);
+  float ring = clamp(far, shore, bounds.w);
+  float past = max(far - bounds.w, 0.0) + min(far - shore, 0.0);
   vec4 gas = ringAt(ring, 0.25);
   vec4 work = ringAt(ring, 0.75);
-  float bend = atan(-place.z, place.x);
   vec2 seat = seatOf(vec2(place.y, past), ring, gas.w);
   vec4 told = stirred(seat, ring, bend, texel * (length(place - eye)) / sqrt(max(abs(dot(ray, normalize(vec3(place.x / far * past, place.y, place.z / far * past)))), 0.1)));
   float phase = (bend - foot) / ${real(Math.PI)} - gas.z;
@@ -3898,11 +4035,12 @@ void main() {
     float haste = 1.0 + float(index) / ${real(SWIRL_STEPS / 4)};
     vec3 at = vAt + ray * gone;
     float far = length(at.xz);
-    float ring = clamp(far, shape.x, bounds.w);
-    vec4 gas = ringAt(ring, 0.25);
-    float past = max(far - bounds.w, 0.0) + min(far - shape.x, 0.0);
-    float height = length(vec2(at.y, past));
     float bend = atan(-at.z, at.x);
+    float shore = shoreAt(bend);
+    float ring = clamp(far, shore, bounds.w);
+    vec4 gas = ringAt(ring, 0.25);
+    float past = max(far - bounds.w, 0.0) + min(far - shore, 0.0);
+    float height = length(vec2(at.y, past));
     float phase = (bend - foot) / ${real(Math.PI)} - gas.z;
     float lift = raise > 1.0 ? raised(struck(bend - foot, ring).y) : 1.0;
     float tall = ${real(SWIRL_SWELL)} * lift * gas.y * ring;
@@ -3939,7 +4077,7 @@ void main() {
     pace = min(pace, max(0.7 / thick, 0.08 * haste * layer));
     vec3 mid = at + ray * 0.5 * pace;
     float midFar = length(mid.xz);
-    float midHeight = length(vec2(mid.y, max(midFar - bounds.w, 0.0) + min(midFar - shape.x, 0.0)));
+    float midHeight = length(vec2(mid.y, max(midFar - bounds.w, 0.0) + min(midFar - shore, 0.0)));
     thick = exp(gas.x - 0.5 * pow(midHeight / tall, 2.0)) / ring;
     float took = clear * (1.0 - exp(-thick * pace));
     float shone = abs(mid.y) * ring / max(midFar, ring);
@@ -3982,12 +4120,12 @@ float entry(vec3 from, vec3 ray, vec3 middle, float ball) {
 const STREAM_STEPS = 128;
 const STREAM_PACE = 0.25;
 const STREAM_FADED = 3;
-const STREAM_STRANDS = 4;
-const STREAM_KNOTS = 3;
 const STREAM_POLAR = 0.25;
 const STREAM_LEAST = 0.01;
 const STREAM_BLUNT = 0.3;
-const STREAM_FRAY = 1.6;
+const TONGUE_FADED = 2.5;
+const TONGUE_ENTERED = 0.05;
+const TONGUE_RISEN = 0.15;
 export const STREAM_STIRRED = 0.05;
 
 export const STREAM_VERTEX = `
@@ -4007,7 +4145,6 @@ void main() {
 `;
 
 export const STREAM_FRAGMENT = `
-uniform highp sampler3D wisps;
 uniform vec3 eye;
 uniform float flow;
 uniform vec2 field;
@@ -4017,6 +4154,7 @@ uniform vec4 depths;
 uniform vec3 lights[4];
 varying vec3 vAt;
 ${FOOTED}
+${FRAYED}
 ${STARTED}
 ${ENTERED}
 
@@ -4037,34 +4175,61 @@ vec4 gasAt(vec3 at, vec3 ray) {
   float steep = far * across * strong;
   float thin = 2.0 * sqrt(bent * (1.0 - bent)) / (steep * foot.y);
   float broad = far * max(across, ${real(STREAM_BLUNT)}) / foot.w;
+  float inner = asin(sqrt(bent));
   vec2 past = max(abs(off.xy) - ${real(STREAM_FADED)}, 0.0);
+  float dense = 0.0;
+  float sunk = 0.0;
+  float gap = 1e9;
   if (past.x + past.y > 0.0) {
-    vec2 gap = past * vec2(thin, broad);
+    vec2 gaps = past * vec2(thin, broad);
     if (off.x > 0.0) {
-      float edge = sin(asin(sqrt(bent)) - past.x / foot.y);
-      gap.x = (bent - edge * edge) / steep;
+      float edge = sin(inner - past.x / foot.y);
+      gaps.x = (bent - edge * edge) / steep;
     }
-    return vec4(0.0, clamp(0.7 * length(gap), ${real(STREAM_LEAST)} * far, 0.2 * far), 0.0, 1.0);
+    gap = 0.7 * length(gaps);
+  } else {
+    gap = 0.0;
+    dense = exp(-dot(off.xy, off.xy)) * strong * ends.z * smoothstep(0.0, ${real(STREAM_POLAR)} * foot.x, bent);
+  }
+#ifdef TONGUED
+  float deep = off.x / foot.y;
+  vec4 tongue;
+  float aside = tongueAt(deep, off.z + (side < 0.0 ? ${real(Math.PI)} : 0.0), tongue);
+  float bends = ${real(TONGUE_CURVED)} / (thin * foot.y);
+  float slim = root.z * ${real(TONGUE_WIDE)} / length(vec2(1.0 / (far * across), bends));
+  float entered = smoothstep(${real(-TONGUE_ENTERED)}, ${real(TONGUE_ENTERED)}, deep);
+  float left = max(abs(aside) - ${real(TONGUE_FADED)}, 0.0) * slim;
+  left += max(-deep - ${real(TONGUE_ENTERED)}, 0.0) * thin * foot.y;
+  if (left > 0.0 || tongue.y <= 0.0) {
+    gap = min(gap, 0.7 * max(left, tongue.y <= 0.0 ? 0.1 * far : 0.0));
+  } else {
+    gap = 0.0;
+    float rooted = 2.0 * field.x * field.y + field.x;
+    float footed = sqrt(4.0 * (1.0 - bent) + bent * rooted * rooted);
+    float landing = (inner - tongue.z) * ${real(1 / TONGUE_LONG)} / root.z;
+    float tall = mix(${TONGUE_HIGH.map(real).join(", ")}, smoothstep(0.0, ${real(TONGUE_RISEN)}, deep));
+    float lift = dot(at, level) / (far * tall);
+    float sheet = tongue.y * entered * exp(-aside * aside);
+    dense += sheet * exp(-landing * landing) * strong / footed;
+    sunk = sheet * root.z * ${real(2 * TONGUE_LONG)} * sin(tongue.z) * exp(-lift * lift) / (tall * far * far * (1.0 + exp(2.4 * landing)));
+    broad = min(broad, slim);
+  }
+#endif
+  if (gap > 0.0) {
+    return vec4(0.0, clamp(gap, ${real(STREAM_LEAST)} * far, 0.2 * far), 0.0, 1.0);
   }
   float quick = sqrt((max(1.0 / far - ends.x, 0.0) + ends.w) / (1.0 - ends.x + ends.w));
-  float dense = exp(-dot(off.xy, off.xy)) * strong * ends.z / quick * smoothstep(0.0, ${real(STREAM_POLAR)} * foot.x, bent);
-#ifndef MEASURED
-  float left = clamp(far * ends.x, 0.0, 1.0);
-  float gone = ${real(2 / Math.PI)} * (acos(sqrt(left)) + sqrt(left * (1.0 - left)));
-  vec3 strand = vec3(
-    off.z * ${real(STREAM_STRANDS / (2 * Math.PI))},
-    off.x * 0.09,
-    ${real(STREAM_KNOTS / 16)} * (gone - flow)
-  );
-  float wisp = 0.5 * texture(wisps, strand).r + 0.5 * texture(wisps, vec3(2.0, 3.0, 1.0) * strand + 0.37).r;
-  dense *= exp(${real(2 * STREAM_FRAY)} * (wisp - 0.5));
-  broad = min(broad, ${real((2 * Math.PI) / (16 * STREAM_STRANDS))} * far * max(across, ${real(STREAM_BLUNT)}));
-#endif
+  float remains = clamp(far * ends.x, 0.0, 1.0);
+  float gone = ${real(2 / Math.PI)} * (acos(sqrt(remains)) + sqrt(remains * (1.0 - remains)));
+  broad = min(broad, ${real((2 * Math.PI) / (24 * STREAM_STRANDS))} * far * max(across, ${real(STREAM_BLUNT)}));
   vec3 outward = vec3(seat.x * seat.y, -across * across, seat.z * seat.y) / across;
   vec3 sight = side * (pole * ray);
-  float haste = -quick * dot(up * seat + along * outward, sight) / strong;
+  float whole = max(dense + sunk, 1e-20);
+  vec3 course = (dense * (up * seat + along * outward) / strong + sunk * seat) / whole;
+  float haste = -quick * dot(course, sight);
   float through = abs(dot(along * seat - up * outward, sight)) / strong;
-  return vec4(dense, ${real(STREAM_PACE)} * min(thin / max(through, ${real(STREAM_BLUNT)}), broad), haste, 0.0);
+  whole *= frayed(inner, off.z, gone - flow) / quick;
+  return vec4(whole, ${real(STREAM_PACE)} * min(thin / max(through, ${real(STREAM_BLUNT)}), broad), haste, 0.0);
 }
 
 void main() {
@@ -4078,9 +4243,12 @@ void main() {
   float last = min(-toward + sqrt(inside), entry(eye, ray, vec3(0.0), 1.0));
   float sinking = dot(ray, level);
   float plane = abs(sinking) > 1e-6 ? -dot(eye, level) / sinking : 1e9;
-  float open = plane > 0.0 && plane < 1e8
-    ? 1.0 - smoothstep(0.94, 1.02, length(eye + ray * plane) * shut)
-    : 1.0;
+  float open = 1.0;
+  if (plane > 0.0 && plane < 1e8) {
+    vec3 crossed = eye + ray * plane;
+    vec3 turned = pole * crossed;
+    open -= smoothstep(0.94, 1.02, length(crossed) * shut / dentAt(atan(turned.z, turned.x)));
+  }
   float clear = plane < gone ? open : 1.0;
   vec4 sum = vec4(0.0);
   vec4 gas = gasAt(eye + ray * gone, ray);

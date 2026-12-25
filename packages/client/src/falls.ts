@@ -29,7 +29,23 @@ import { glowOf } from "./looks.ts";
 import { warmthOf, whirlOf } from "./passing.ts";
 import { STREAM_FRAGMENT, STREAM_STIRRED, STREAM_VERTEX } from "./shaders.ts";
 import { keepEye } from "./sight.ts";
+import type { Gas } from "./smoke.ts";
 import { BOLTZMANN, lineLight } from "./spectra.ts";
+import {
+  DENTED,
+  rootTurn,
+  sizedFor,
+  TONGUE_HIGH,
+  TONGUE_LONG,
+  TONGUE_ROOM,
+  TONGUE_WIDE,
+  type Tonguing,
+  tongueAt,
+  tonguedAt,
+  tongueRoom,
+  tonguingOf,
+  usualWeight,
+} from "./tongues.ts";
 
 const LEAN_MOST = (70 * Math.PI) / 180;
 export const HELD_OFF = 1.15;
@@ -70,6 +86,9 @@ const LINE_AREA = 2.654e-6;
 const FAINT = 0.02;
 const REACH = 1.8;
 const STREAM_ORDER = 0.15;
+const TONGUE_CELLS = 24;
+const SHEET_STEP = 0.25;
+const SHEET_NODES = Array.from({ length: 25 }, (_, node) => (node - 12) * SHEET_STEP);
 const WISPS = 16;
 const PLAIN_DEEP = 60;
 const PLAIN_LIGHT = 1.5;
@@ -90,6 +109,7 @@ export interface Falling {
   shut: number;
   around: number;
   footings: Footing[];
+  tonguing: Tonguing | null;
   axis: Vector3;
   haste: number;
 }
@@ -200,7 +220,7 @@ export function leanedTo(footings: Footing[], lean: number): Footing {
   };
 }
 
-export function poleOf(axis: Vector3, up: Vector3): { pole: Matrix3; lean: number } {
+export function poleOf(axis: Vector3, up: Vector3): { pole: Matrix3; near: Vector3; lean: number } {
   const north = axis.clone().multiplyScalar(axis.dot(up) < 0 ? -1 : 1);
   const near = north.clone().multiplyScalar(north.dot(up)).sub(up);
   if (near.lengthSq() < 1e-12) {
@@ -209,6 +229,7 @@ export function poleOf(axis: Vector3, up: Vector3): { pole: Matrix3; lean: numbe
   near.normalize();
   const side = new Vector3().crossVectors(north, near);
   return {
+    near,
     lean: north.angleTo(up),
     pole: new Matrix3().set(...near.toArray(), ...north.toArray(), ...side.toArray()),
   };
@@ -274,6 +295,7 @@ export function fallingOf(star: Body, bodies: Body[]): Falling | null {
       hole === null
         ? []
         : LEANS.map((lean) => footingOf(hole, MathUtils.degToRad(lean), lag, fall.spots)),
+    tonguing: hole === null ? null : tonguingOf(lag, hole, star.seed + 613),
     axis: fieldAxis(Math.min(field?.tilt ?? 0, LEAN_MOST), toward),
     haste: lag ** 1.5 / (4 * Math.SQRT2),
   };
@@ -339,8 +361,78 @@ export function glareOfLines(footing: Footing, depths: number[]): number[] {
   );
 }
 
-export function streamLight(fall: Fall, footing: Footing, radius: number): number[][] {
-  const glares = glareOfLines(footing, lineDepths(fall, radius));
+export function glareOfTongues(
+  footing: Footing,
+  tonguing: Tonguing,
+  { grown, peak }: ReturnType<typeof sizedFor>,
+  depths: number[],
+): number[] {
+  const { hole, field, bent } = footing;
+  const ends = 1 / hole;
+  const quickAt = (far: number) =>
+    Math.sqrt((Math.max(0, 1 / far - ends) + FAINT) / (1 - ends + FAINT));
+  const edge = Math.asin(Math.sqrt(bent));
+  const rooted = field.x * (1 + 2 * field.y);
+  const lands = tongueAt({ ...tonguing, ordered: true }, 0, 0, edge).lands;
+  const [high, broad] = [TONGUE_HIGH[1], grown * TONGUE_LONG];
+  const sums = depths.map(() => 0);
+  const [step, down] = [(hole - 1) / TONGUE_CELLS, Math.PI / 2 / TONGUE_CELLS];
+  for (let ring = 0; ring < TONGUE_CELLS; ring++) {
+    const far = 1 + (ring + 0.5) * step;
+    const quick = quickAt(far);
+    const shear = Math.abs(quickAt(far + 0.5 * step) - quickAt(far - 0.5 * step)) / step;
+    const spread = Math.max(STREAM_STIRRED, STRAIN * shear);
+    for (let cell = 0; cell < TONGUE_CELLS; cell++) {
+      const at = (cell + 0.5) * down;
+      const inner = Math.asin(Math.sqrt(Math.min(1, Math.sin(at) ** 2 * shellAt(field, far))));
+      if (inner < edge) {
+        continue;
+      }
+      const landing = (inner - lands) / broad;
+      const strong =
+        strengthAt(footing, far, at) / Math.hypot(2 * Math.cos(inner), rooted * Math.sin(inner));
+      const sheet =
+        (2 * broad * Math.sin(lands) * Math.exp(-((Math.cos(at) / high) ** 2))) /
+        (high * far ** 2 * (1 + Math.exp(2.4 * landing)));
+      const dense = (peak * (Math.exp(-(landing ** 2)) * strong + sheet)) / quick;
+      const room = 2 * far ** 2 * Math.sin(at) * step * down * grown * TONGUE_WIDE;
+      depths.forEach((depth, line) => {
+        const deep = (depth * dense ** 2) / spread;
+        sums[line] +=
+          room *
+          spread *
+          SHEET_NODES.reduce(
+            (sum, off) => sum + SHEET_STEP * (1 - Math.exp(-deep * Math.exp(-2 * off * off))),
+            0,
+          );
+      });
+    }
+  }
+  return sums.map((sum) => tonguing.count * usualWeight(tonguing) * sum);
+}
+
+export function streamLight(
+  fall: Fall,
+  footing: Footing,
+  radius: number,
+  share = 0,
+  tonguing: Tonguing | null = null,
+): number[][] {
+  const depths = lineDepths(fall, radius);
+  const even = glareOfLines(
+    footing,
+    depths.map((depth) => depth * (1 - share) ** 2),
+  );
+  const broken =
+    tonguing === null || share === 0
+      ? depths.map(() => 0)
+      : glareOfTongues(
+          footing,
+          tonguing,
+          sizedFor(tonguing, fall.spots),
+          depths.map((depth) => depth * share ** 2),
+        );
+  const glares = even.map((glare, at) => glare + broken[at]);
   return linesOf(fall.light).map((line, at) =>
     lineLight([line]).map((part) => part / (4 * Math.PI * glares[at] * radius ** 2)),
   );
@@ -364,28 +456,49 @@ function wispsOf(): Data3DTexture {
   return wisps;
 }
 
+export interface Torn {
+  tongues: { value: Vector4[] };
+  root: { value: Vector4 };
+  toward: Vector3;
+}
+
 export interface Streams {
+  defines: Record<string, string>;
+  torn: Torn | null;
   skin: Record<string, { value: unknown }>;
-  mesh: Mesh<SphereGeometry, ShaderMaterial> | null;
+  mesh: Gas | null;
   hold(up: Vector3): void;
   measure(on: boolean): void;
   turn(turns: number): void;
 }
 
 export function createStreams(
-  { fall, shut, footings, axis, haste }: Falling,
+  { fall, shut, footings, tonguing, axis, haste }: Falling,
   star: Physics,
 ): Streams {
   const { radius, heat } = star;
   const pole = { value: new Matrix3() };
+  const toward = new Vector3(1, 0, 0);
   const foot = { value: new Vector4(1, 1, 0, 1) };
   const slope = { value: new Vector2(1, 0) };
   const level = { value: new Vector3(0, 1, 0) };
-  const landed = { value: new Vector2(warmthOf(heat), warmthOf(fall.heat)) };
-  const footed = { pole, foot, slope, level };
-  const skin = { ...footed, landed, belt: { value: footings.length === 0 ? fall.spots : 0 } };
+  const kindled = warmthOf(fall.heat);
+  const landed = { value: new Vector3(warmthOf(heat), kindled, kindled) };
+  const tongues = { value: tongueRoom() };
+  const root = { value: new Vector4(0, tonguing?.count ?? 1, 1, 0) };
+  const footed = { pole, foot, slope, level, tongues, root, wisps: { value: wispsOf() } };
+  const fallen = { value: 0 };
+  const defines: Record<string, string> = tonguing === null ? {} : { TONGUED: "" };
+  const skin = {
+    ...footed,
+    landed,
+    fallen,
+    belt: { value: footings.length === 0 ? fall.spots : 0 },
+  };
   if (footings.length === 0) {
     return {
+      defines,
+      torn: null,
       skin,
       mesh: null,
       hold(up) {
@@ -397,20 +510,44 @@ export function createStreams(
   }
   const { hole, field } = footings[0];
   const ends = { value: new Vector4(1 / hole, 0, 1, FAINT) };
+  let share = 0;
+  let turned = 0;
+  const broken = () => {
+    if (tonguing === null) {
+      return;
+    }
+    const { grown, peak } = sizedFor(tonguing, fall.spots);
+    root.value.z = grown;
+    root.value.w = DENTED * share;
+    const edge = Math.asin(Math.sqrt(footings[0].bent));
+    root.value.x = rootTurn(tonguing, turned);
+    for (let slot = 0; slot < TONGUE_ROOM; slot++) {
+      if (slot >= tonguing.count) {
+        break;
+      }
+      const { stray, weight, lands } = tongueAt(tonguing, slot, turned, edge);
+      tongues.value[slot].set(stray, share * peak * weight, lands, weight);
+    }
+  };
   const held = (up: Vector3) => {
     const stance = poleOf(axis, up);
     const footing = leanedTo(footings, stance.lean);
+    share = tonguing === null ? 0 : tonguedAt(tonguing.lag, stance.lean);
     pole.value.copy(stance.pole);
+    toward.copy(stance.near);
     level.value.copy(up);
     foot.value.set(footing.bent, 1 / footing.wide, footing.ahead, 1 / footing.long);
     slope.value.set(Math.cos(footing.lean) ** 2, Math.sin(footing.lean) ** 2);
-    landed.value.y = warmthOf(fall.heat) * footing.peak;
-    ends.value.z = 1 / strengthAt(footing, 1, middleAt(footing, footing.ahead));
+    landed.value.y = (1 - share) * kindled * footing.peak;
+    ends.value.z = (1 - share) / strengthAt(footing, 1, middleAt(footing, footing.ahead));
+    broken();
     return footing;
   };
   const footing = held(level.value.clone());
   const depths = lineDepths(fall, radius);
-  const lights = streamLight(fall, footing, radius).map((light) => new Vector3(...light));
+  const lights = streamLight(fall, footing, radius, share, tonguing).map(
+    (light) => new Vector3(...light),
+  );
   const brightest = Math.max(...lights.reduce((sum, one) => sum.add(one), new Vector3()).toArray());
   const measured = { depths: new Vector4(...depths), lights };
   const plain = {
@@ -421,9 +558,10 @@ export function createStreams(
   ends.value.y = reach;
   const eye = { value: new Vector3() };
   const flow = { value: 0 };
-  const mesh = new Mesh(
+  const mesh: Gas = new Mesh(
     new SphereGeometry(1.02 * reach, 32, 16),
     new ShaderMaterial({
+      defines,
       vertexShader: STREAM_VERTEX,
       fragmentShader: STREAM_FRAGMENT,
       uniforms: {
@@ -432,7 +570,6 @@ export function createStreams(
         flow,
         ends,
         shut: { value: 1 / shut },
-        wisps: { value: wispsOf() },
         field: { value: field },
         depths: { value: plain.depths },
         lights: { value: plain.lights },
@@ -443,22 +580,29 @@ export function createStreams(
       depthWrite: false,
     }),
   );
+  const { uniforms } = mesh.material;
   mesh.frustumCulled = false;
   mesh.renderOrder = STREAM_ORDER;
   keepEye(mesh, eye.value);
+  const left = 1 / hole;
+  const whole = (2 / Math.PI) * (Math.acos(Math.sqrt(left)) + Math.sqrt(left * (1 - left)));
   return {
+    defines,
+    torn: tonguing === null ? null : { tongues, root, toward },
     skin,
     mesh,
     hold(up) {
       held(up);
     },
     measure(on) {
-      const { uniforms } = mesh.material;
       uniforms.depths.value = (on ? measured : plain).depths;
       uniforms.lights.value = (on ? measured : plain).lights;
     },
     turn(turns) {
       flow.value = (turns / haste) % WISPS;
+      fallen.value = whole - flow.value;
+      turned = turns;
+      broken();
     },
   };
 }
