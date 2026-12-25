@@ -52,6 +52,18 @@ test("a run laid whole keeps every body it is given, the same each time", () => 
   assert.ok(Math.abs(pluto.day / charon.year - 1) < 1e-3, `${pluto.day} ${charon.year}`);
 });
 
+test("each body of a run takes the sulfur of where it circled the Sun as it formed, a moon that of its planet", () => {
+  const now = nowOf();
+  const sulfurIn = (name: Named) => physicsOf(now, name).sulfur ?? 0;
+  const [mercury, earth, mars] = (["Mercury", "Earth", "Mars"] as const).map(sulfurIn);
+  assert.ok(mercury < 0.015, `Mercury ${mercury}`);
+  assert.ok(earth > 0.02 && earth < 0.034, `the Earth ${earth}`);
+  assert.ok(mars > 0.13 && mars < 0.17, `Mars ${mars}`);
+  assert.equal(sulfurIn("Moon"), earth);
+  assert.ok(sulfurIn("Ganymede") > mars);
+  assert.equal(sulfurIn("Ganymede"), sulfurIn("Titan"));
+});
+
 test("the Moon of R0 moves outward and the day of the Earth lengthens from the first it is told", () => {
   const now = nowOf();
   const born = RUNS.R0.bodies.Moon.born * MEGAYEAR;

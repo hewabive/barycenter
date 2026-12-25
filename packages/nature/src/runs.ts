@@ -3,14 +3,16 @@ import { letGoOf } from "./braking.ts";
 import { type Cloud, SUN_DENSITY, SUN_MIXTURE } from "./cloud.ts";
 import type { GivenMoon } from "./drafts.ts";
 import type { GivenPlanet, GivenSystem } from "./given.ts";
-import { decayGiven } from "./heat.ts";
+import { decayGiven, sulfurOf } from "./heat.ts";
 import { reliefOf } from "./landform.ts";
 import type { Lot } from "./lots.ts";
 import {
   ASTRONOMICAL_UNIT,
+  balanceHeat,
   EARTH_MASS,
   EARTH_RADIUS,
   HOUR,
+  SUN_GLOW,
   SUN_MASS,
   YEAR,
   yearOf,
@@ -96,12 +98,21 @@ export function firstOrbitOf(run: Run, moon: Moon): number {
     : path.reach * KILOMETRE;
 }
 
-function lotFor(given: Given, more: Partial<Lot> = {}): Partial<Lot> {
+function sulfurFor(bodies: Bodies, { path }: Given): number {
+  const formed = path.around === "Sun" ? path : bodies[path.around].path;
+  if (!("reach" in formed)) {
+    throw new Error("A body forms where a planet circles the Sun.");
+  }
+  return sulfurOf(balanceHeat(SUN_GLOW, formed.reach * ASTRONOMICAL_UNIT, 0));
+}
+
+function lotFor(bodies: Bodies, given: Given, more: Partial<Lot> = {}): Partial<Lot> {
   const { delivered, kept, hoard, redox, iron, vigor, decay, radiants } = given;
   const { gas, beyond, blend, vent, keeps } = given;
   const mass = massOf(given);
   const make: Make = {
     iron,
+    sulfur: sulfurFor(bodies, given),
     redox,
     vigor,
     ...(radiants === undefined ? { decay } : decayGiven(radiants)),
@@ -149,7 +160,7 @@ function moonFor(run: Run, moon: Moon): GivenMoon {
     orbit: firstOrbitOf(run, moon),
     stretch,
     begun: given.born * MEGAYEAR,
-    told: lotFor(given),
+    told: lotFor(run.bodies, given),
     ...(slant > 90 ? { tip: slant * DEGREE } : {}),
   };
 }
@@ -170,7 +181,10 @@ function planetFor(run: Run, planet: Planet, living: boolean): GivenPlanet {
     done: whole,
     begun: whole,
     made: { gas, shed: true },
-    told: lotFor(given, { free, ...(living && planet === "Earth" ? { planted: PLANTED } : {}) }),
+    told: lotFor(run.bodies, given, {
+      free,
+      ...(living && planet === "Earth" ? { planted: PLANTED } : {}),
+    }),
     moons: moonsOf(run.bodies, planet).map((moon) => moonFor(run, moon)),
     ...(typeof day === "object" && "by" in day ? { lockSeed: run.lockSeed } : {}),
     ...(tide === undefined ? {} : { tide }),
