@@ -1885,12 +1885,18 @@ function lossHeat(lost: number): number {
 
 const columnHeats = new Float64Array(SAMPLES_MOST);
 
-function capsOf(
+const poleLines = (sky: Sky): number[] => (sky.facing ? [1] : NEAR_POLE);
+
+interface Year {
+  lines: number[];
+  losses: number[];
+  warmest: number[];
+  grounds: number[];
+}
+
+function yearOf(
   shape: Shape,
   place: Place,
-  airless: boolean,
-  water: number,
-  pull: number,
   series: Float64Array,
   taken: Float64Array,
   warming: number,
@@ -1898,71 +1904,61 @@ function capsOf(
   floor: number,
   store: number,
   turn: number,
-  gathered: boolean,
-  white = series,
-): Caps {
+): Year {
   const { sky } = place;
   const { count } = shape;
   const pace = 2 * Math.PI * Math.abs(1 / Math.max(sky.day, 1) - 1 / Math.max(sky.year, 1));
-  const lasting = lossHeat((ICE_DENSE * LASTING) / GIGAYEAR);
   const dark = heldHeat(own);
-  const polar = sky.facing ? [1] : NEAR_POLE;
+  const polar = poleLines(sky);
   const lines = [...polar.map((line) => -line), ...MIDDLES, ...[...polar].reverse()];
-  const losses: number[] = [];
-  const warmest: number[] = [];
-  const grounds: number[] = [];
-  const blowing: number[] = [];
-  const tops: number[] = [];
+  const year: Year = { lines, losses: [], warmest: [], grounds: [] };
   for (const line of lines) {
     const band = MIDDLES.indexOf(line);
     const day = sky.facing ? null : dayOf(shape, line);
+    const [heats, stride, first] = band < 0 ? [columnHeats, 1, 0] : [series, BANDS, band];
+    if (band < 0) {
+      const lit = taken[line < 0 ? 0 : BANDS - 1];
+      columnSeries(shape, line, place, lit, warming, own, floor, store, turn, columnHeats);
+    }
     let lost = 0;
     let mean = 0;
-    let blown = 0;
-    let top = 0;
-    if (band < 0) {
-      columnSeries(
-        shape,
-        line,
-        place,
-        taken[line < 0 ? 0 : BANDS - 1],
-        warming,
-        own,
-        floor,
-        store,
-        turn,
-        columnHeats,
-      );
-      for (let sample = 0; sample < count; sample++) {
-        const heat = columnHeats[sample];
-        mean += heat / count;
-        lost +=
-          (day === null ? sublimatedOf(heat) : dailyLoss(day, sample, heat, dark, pace)) / count;
-      }
-      warmest.push(warmestQuarter(columnHeats, count, 0, 1));
-    } else {
-      for (let sample = 0; sample < count; sample++) {
-        const heat = series[sample * BANDS + band];
-        const iced = white[sample * BANDS + band];
-        mean += heat / count;
-        top += iced / count;
-        blown += gathered ? leavingOf(iced, airless) / count : 0;
-        lost +=
-          (day === null ? sublimatedOf(heat) : dailyLoss(day, sample, heat, dark, pace)) / count;
-      }
-      warmest.push(warmestQuarter(series, count, band));
+    for (let sample = 0; sample < count; sample++) {
+      const heat = heats[sample * stride + first];
+      mean += heat / count;
+      lost +=
+        (day === null ? sublimatedOf(heat) : dailyLoss(day, sample, heat, dark, pace)) / count;
     }
-    losses.push(lost);
-    grounds.push(mean);
-    blowing.push(blown);
-    tops.push(top);
+    year.losses.push(lost);
+    year.warmest.push(warmestQuarter(heats, count, first, stride));
+    year.grounds.push(mean);
   }
-  for (const values of [blowing, tops]) {
-    for (let at = 0; at < polar.length; at++) {
-      values[at] = values[polar.length];
-      values[lines.length - 1 - at] = values[lines.length - 1 - polar.length];
-    }
-  }
+  return year;
+}
+
+function capsOf(
+  { count }: Shape,
+  place: Place,
+  airless: boolean,
+  water: number,
+  pull: number,
+  { lines, losses, warmest, grounds }: Year,
+  gathered: boolean,
+  white: Float64Array,
+): Caps {
+  const { sky } = place;
+  const lasting = lossHeat((ICE_DENSE * LASTING) / GIGAYEAR);
+  const polar = poleLines(sky);
+  const over = (reads: (iced: number) => number) =>
+    lines.map((_, at) => {
+      const band = Math.max(0, Math.min(BANDS - 1, at - polar.length));
+      let sum = 0;
+      for (let sample = 0; sample < count; sample++) {
+        sum += reads(white[sample * BANDS + band]) / count;
+      }
+      return sum;
+    });
+  const blowing = over((iced) => (gathered ? leavingOf(iced, airless) : 0));
+  const tops = over((iced) => iced);
   const lot = 4 * Math.PI * Real.pow(place.radius, 2) * GIGAYEAR;
   const mobile = gathered
     ? water
@@ -3106,6 +3102,9 @@ function banded(
     seriesOf(shape, place.host / 4, turn, banding, middle, taken, out);
   };
   seriesFor(landStore, landStore, null, onLand);
+  let landed: Year | null = null;
+  const landYear = (): Year =>
+    (landed ??= yearOf(shape, place, onLand, absorbing, warming, own, floor, landStore, turn));
   const capped = capping
     ? capsOf(
         shape,
@@ -3113,14 +3112,9 @@ function banded(
         air === 0,
         laidSea ? liquid - basined : liquid,
         given.pull,
-        onLand,
-        absorbing,
-        warming,
-        own,
-        floor,
-        landStore,
-        turn,
+        landYear(),
         laidSea,
+        onLand,
       )
     : null;
   const warmest = highestOf(steady);
@@ -3167,6 +3161,7 @@ function banded(
         [toSea, toLand],
         [onLand, atSea],
       );
+      landed = null;
     } else {
       seriesFor(seaStore, seaStore, null, atSea, opened, bared);
     }
@@ -3214,6 +3209,7 @@ function banded(
       [toSea, toLand],
       [onLand, atIce],
     );
+    landed = null;
   } else if (frozenAny) {
     seriesFor(seaStore, landStore, lasting, atIce);
   }
@@ -3396,22 +3392,7 @@ function banded(
     seriesFor(landStore, landStore, null, out, whiteHeats, whitened);
   };
   const gatheredBy = (mass: number): Caps =>
-    capsOf(
-      shape,
-      place,
-      air === 0,
-      mass,
-      given.pull,
-      onLand,
-      absorbing,
-      warming,
-      own,
-      floor,
-      landStore,
-      turn,
-      true,
-      onCaps,
-    );
+    capsOf(shape, place, air === 0, mass, given.pull, landYear(), true, onCaps);
   const cappedThick = (caps: Caps): boolean =>
     caps.mobile * caps.thaw > MELTS_FROM * spannedShare(caps.spans) * area * ICE_DENSE;
   const movingOf = (): Moving | null => {
