@@ -1835,9 +1835,7 @@ test("a read soon after the step in which steam rains out agrees with the state 
   assert.deepEqual(wrong, []);
 });
 
-test("a world read soon after a step its ground cooled into, letting out less than half the heat its walk does, parts from its walk by no more than a read halfway between two nodes does", {
-  todo: "issue #677: a lid laid at the start of a step lets out a fourteenth of what the rock lost a moment before",
-}, () => {
+test("a world read soon after a step its ground cooled into, letting out less than half the heat its walk does, parts from its walk by no more than a read halfway between two nodes does", () => {
   const wrong = walkedWorldsOf().flatMap((walked) => partedOver(walked, walked.lidded));
   assert.deepEqual(wrong, []);
 });

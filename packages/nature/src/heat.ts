@@ -1663,6 +1663,7 @@ function cooked(
       dampThen = damp;
       waterThen = surface.water;
     }
+    const rode = moving;
     if (walked === 0 || surface.since < age) {
       const plated = platesOf(surface);
       turned = walked > 0 && plated !== moving ? surface.since : turned;
@@ -1723,7 +1724,12 @@ function cooked(
       rock = Math.min(ROCK_MOLTEN, rockWith(hull, heart, 0.5 * (1 + lift)));
       hull = null;
     } else if (hull === null && !ocean && brinkAt(rock) >= ground + LID_DROP) {
-      hull = lidOver(radius, heart, shell, brinkAt(rock), ground, ROCK_CONDUCT);
+      const brink = brinkAt(rock);
+      const over = (thick: number) => lidOver(radius, heart, thick, brink, ground, ROCK_CONDUCT);
+      const plate = over(shell);
+      plate.rock = rock;
+      hull = over(Math.max(LID_THINNEST, (shell * (brink - ground)) / (rock - ground)));
+      rock = rode ? rockOnceIn(plate, hull, heart, 0.5 * (1 + lift)) : rock;
       hull.rock = rock;
       shell = hull.thick;
     }

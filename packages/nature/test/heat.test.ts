@@ -1319,6 +1319,40 @@ test("a still lid whose ground lies molten for two million years stays, and the 
   }
 });
 
+test("rock whose ground cools through the foot of a lid gives off at least half of what it gave a moment before, however little under that foot the ground comes", () => {
+  const [warmed, cooled, hot] = [0.5, 1, 1760];
+  const readAt = (age: number, cool: number) => {
+    const past: Surface[] = [
+      { since: 1e-4, heat: 250 },
+      { since: warmed, heat: hot },
+      { since: cooled, heat: cool },
+    ]
+      .filter(({ since }) => since < age)
+      .map(({ since, heat }) => ({
+        since: since * GIGAYEAR,
+        heat,
+        sea: false,
+        air: 0,
+        water: 0,
+        held: 0,
+        ...even(heat, 0),
+      }));
+    const vent = { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0.1, past };
+    const warmth = warmthOf({ ...mars(age * GIGAYEAR), vent }, null);
+    assert.ok(warmth && warmth.mantle !== null);
+    return { rock: warmth.mantle, flow: warmth.flow };
+  };
+  const { rock, flow } = readAt(cooled, hot);
+  const foot = rock - (2.23 * 8.314 * rock ** 2) / 3e5;
+  assert.ok(foot < hot && hot < rock, `${foot}, ${hot} and ${rock} K`);
+  for (const under of [2, 16, 60]) {
+    for (const years of [1, 1e3, 1e6]) {
+      const after = readAt(cooled + years / 1e9, foot - under).flow;
+      assert.ok(after > flow / 2, `${under} K under, ${years} years on: ${after} of ${flow} W/m²`);
+    }
+  }
+});
+
 const stateOf = (since: number, liquid: boolean, water = 1.4e21): Surface => ({
   since,
   heat: liquid ? 288 : 250,
