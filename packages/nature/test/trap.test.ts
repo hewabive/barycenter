@@ -16,7 +16,7 @@ import {
 } from "../src/physics.ts";
 import { recordOf, standing, steadyShine } from "../src/record.ts";
 import { type Seep, TRAP_HEAT, trapOf, upperAir, upperVapor } from "../src/trap.ts";
-import { latentOf, waterBoiling, waterVapor } from "../src/vapor.ts";
+import { latentOf, WATER_CRITICAL, waterBoiling, waterVapor } from "../src/vapor.ts";
 import { walkOf } from "../src/water.ts";
 
 const bar = 1e5;
@@ -135,6 +135,24 @@ test("the cold trap fails where steam over the ground holds about as much heat a
     assert.ok(dry < 2e8 && moist > 1e11, `${air} bar: ${dry} under ${low} K, ${moist} over it`);
   }
   assert.ok(rateOf(315, { nitrogen: bar }) < 1e6);
+});
+
+test("over ground up to and past the critical point of water the upper air grows moister with the ground, and at once only where a sea ends", () => {
+  for (const wet of [true, false]) {
+    for (const air of [1, 100]) {
+      let before = 0;
+      for (let ground = 600; ground <= 2000; ground += ground < 660 ? 0.5 : 20) {
+        const vapor = Math.min(waterVapor(ground), 220 * bar);
+        const gases = stocked({ nitrogen: air * bar, water: vapor });
+        const { water } = upperAir({ ground, gases, wet });
+        const told = `${air} bar, ${ground} K: ${before} to ${water}`;
+        assert.ok(water > 0.999 * before && water < 18.02, told);
+        const ends = wet && ground >= WATER_CRITICAL[0] && ground < WATER_CRITICAL[0] + 0.5;
+        assert.ok(before === 0 || ends || water < 1.2 * before, told);
+        before = water;
+      }
+    }
+  }
 });
 
 const EARTH_NOW = { nitrogen: 0.755 * bar, oxygen: 0.231 * bar };

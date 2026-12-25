@@ -48,7 +48,12 @@ const KOPPEN_DRY = [2, 14, 10, 5];
 
 export function rainfallOf(heat: number, taken: number): number {
   const linear = RAIN_EARTH * Math.max(0, 1 + RAIN_GAIN * (heat - RAIN_HEAT));
-  return Math.min(linear, taken / latentOf(heat));
+  return Math.min(linear, boiledBy(taken, heat));
+}
+
+function boiledBy(taken: number, heat: number): number {
+  const latent = latentOf(heat);
+  return latent > 0 ? taken / latent : Number.POSITIVE_INFINITY;
 }
 
 function evaporatedOf(dryness: number): [share: number, slope: number] {
@@ -195,10 +200,10 @@ export function fallsOf(
   );
 }
 
-function bowenOf(heat: number, air: number, weight: number, warmth: number): number {
+function seaHeatOf(heat: number, { air, weight, warmth }: Moist): number {
   const saturated = (at: number) => (STEAM_WEIGHT / weight) * Math.min(1, waterVapor(at) / air);
   const slope = (saturated(heat + SLOPE_STEP) - saturated(heat - SLOPE_STEP)) / (2 * SLOPE_STEP);
-  return slope > 0 ? warmth / (latentOf(heat) * slope) : Number.POSITIVE_INFINITY;
+  return slope > 0 ? latentOf(heat) + warmth / slope : Number.POSITIVE_INFINITY;
 }
 
 export function rainOf(moist: Moist): Rain {
@@ -224,12 +229,8 @@ export function rainOf(moist: Moist): Rain {
     return dry();
   }
   const divergence = divergenceOf(moist);
-  const wet = moist.heat.map(
-    (heat, band) =>
-      moist.taken[band] /
-      (latentOf(heat) * (1 + bowenOf(heat, moist.air, moist.weight, moist.warmth))),
-  );
-  const most = moist.heat.map((heat, band) => moist.taken[band] / latentOf(heat));
+  const wet = moist.heat.map((heat, band) => moist.taken[band] / seaHeatOf(heat, moist));
+  const most = moist.heat.map((heat, band) => boiledBy(moist.taken[band], heat));
   const fallsAt = (scale: number) => {
     const wetted = wet.map((each, band) => Math.min(scale * each, most[band]));
     return fallsOf(

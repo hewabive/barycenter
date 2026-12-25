@@ -278,7 +278,7 @@ test("ice with a whiter belt under its own vapor sends the light it takes in, an
 
 test("vapor evens a body whose steam sends nearly one light at every heat, whether the last digit of that light is met or not", () => {
   for (const facing of [true, false]) {
-    for (const mean of [420, 520, 600, 646]) {
+    for (const mean of [420, 520, 600, 640, 646, 647, 660]) {
       for (const slope of [1e-3, 1e-4, 1e-5, 1e-6]) {
         for (const light of [182.5, 282, 640]) {
           const taken = (facing ? heldLight(4 * light) : turningLight(4 * light)).map(

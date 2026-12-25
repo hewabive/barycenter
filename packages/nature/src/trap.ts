@@ -3,7 +3,7 @@ import { type Outflow, type Upper, upperOf } from "./outflow.ts";
 import { sumOf } from "./physics.ts";
 import * as Real from "./real.ts";
 import { GASES } from "./types.ts";
-import { latentOf, vaporLog, WATER_CRITICAL, waterVapor } from "./vapor.ts";
+import { latentOf, vaporLog, vaporRiseOf, WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
 export interface Lower {
   ground: number;
@@ -63,7 +63,8 @@ export function upperVapor(
   const slope = (heat: number, log: number) => {
     const dense = Real.exp(log);
     const latent = latentOf(heat);
-    return ((dense + ratio) / heat - warmth / latent) / (dense + (constant * heat) / latent);
+    const climb = constant * vaporRiseOf(heat) + (dense * latent) / heat - warmth;
+    return climb / (dense * latent + constant * heat);
   };
   const lit = Real.log(LIT_FROM);
   let heat = ground;
@@ -130,7 +131,7 @@ export function upperAir({ ground, gases, wet }: Lower): Upper {
     const dry = 1 - share;
     return upperOf(share, dry * oxygen, dry * Math.max(0, 1 - oxygen - carbon), dry * carbon);
   };
-  if (wet) {
+  if (wet && ground < WATER_CRITICAL[0]) {
     return led(upperVapor(ground, trap, air, weight, warmth));
   }
   const steam = shareOf(WATER);

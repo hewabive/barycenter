@@ -64,7 +64,7 @@ const keptAt = (light: number, detail: number, time = Number.POSITIVE_INFINITY):
 };
 
 const LEFT_TWICE =
-  "its caps melt back into a frozen sea at 0.80, 0.80 and 0.78 billion years at details 1, 2 and 4, where at 4 its air falls under a pascal for one step and its ice with it; then its share of ice follows the air of 1 to 20 pascals, which grows faster at 4, so it keeps 0.158, 0.158 and 0.183 of it at a billion years, and 0.185, 0.201 and 0.262 at its age under 12.3, 12.9 and 20.6 pascals: issue #674, water-caps.md";
+  "its caps melt back into a frozen sea at 0.80, 0.80 and 0.78 billion years at details 1, 2 and 4, where at 4 its air falls under a pascal for one step and its ice with it; then its share of ice follows the air of 1 to 20 pascals, which grows faster at 4, so it keeps 0.166, 0.158 and 0.183 of it at a billion years under 3.9, 3.9 and 5.4 pascals, and 0.196, 0.201 and 0.262 at its age under 13.3, 12.9 and 20.6: issue #674, water-caps.md";
 
 const LEFT_TWICE_UNDER = 0.23;
 
@@ -73,25 +73,43 @@ const LEAVES_WHOLE = 0.26;
 const KEPT_BY: [time: number, said: string][] = [
   [0.1 * GIGAYEAR, " at a tenth of a billion years"],
   [GIGAYEAR, " at a billion years"],
-  [Number.POSITIVE_INFINITY, ""],
+  [Number.POSITIVE_INFINITY, " at its age"],
 ];
 
-test("a sea frozen through keeps a share of its ice that does not hang on the step, at its age, at a tenth of a billion years and at a billion, and under 0.26 of the light, whose ice all leaves by 0.17 billion years, at a tenth", async (t) => {
+const keptNear = (light: number, detail: number, time: number) => {
+  const [kept, fine] = [keptAt(light, detail, time), keptAt(light, 4, time)];
+  return { near: Math.abs(kept - fine) < 0.1 * fine, said: `${kept} against ${fine}` };
+};
+
+test("a sea frozen through keeps a share of its ice that does not hang on the step: at a tenth of a billion years under 0.2, 0.23 and 0.26 of the light, and at a billion and at its age under 0.2", async (t) => {
   for (const light of [0.2, LEFT_TWICE_UNDER, LEAVES_WHOLE]) {
     for (const detail of [1, 2]) {
       for (const [time, said] of KEPT_BY) {
-        if (light === LEAVES_WHOLE && time > 0.1 * GIGAYEAR) {
+        if (light !== 0.2 && time > 0.1 * GIGAYEAR) {
           continue;
         }
-        const label = `light ${light} at detail ${detail}${said}`;
-        const hangs = time > 0.1 * GIGAYEAR && light === LEFT_TWICE_UNDER;
-        await t.test(label, hangs ? { todo: LEFT_TWICE } : {}, () => {
-          const [kept, fine] = [keptAt(light, detail, time), keptAt(light, 4, time)];
-          assert.ok(Math.abs(kept - fine) < 0.1 * fine, `${kept} against ${fine}`);
+        await t.test(`light ${light} at detail ${detail}${said}`, () => {
+          const { near, said: read } = keptNear(light, detail, time);
+          assert.ok(near, read);
         });
       }
     }
   }
+});
+
+test("a sea frozen through under 0.23 of the light keeps a share of its ice that does not hang on the step, at a billion years and at its age", {
+  todo: LEFT_TWICE,
+}, () => {
+  const read = [1, 2].flatMap((detail) =>
+    KEPT_BY.filter(([time]) => time > 0.1 * GIGAYEAR).map(([time, said]) => ({
+      ...keptNear(LEFT_TWICE_UNDER, detail, time),
+      at: `detail ${detail}${said}`,
+    })),
+  );
+  assert.ok(
+    read.every(({ near }) => near),
+    read.map(({ at, said }) => `${at}: ${said}`).join("; "),
+  );
 });
 
 test("a sea frozen through keeps the less of its ice the warmer it lies, and none under 0.26 of the light at its age", () => {
@@ -406,7 +424,7 @@ test("the late sea of cold worlds of Mars's mass and 0.352 oceans, 1 percent mor
   }
 });
 
-const LONG_WATERS = [0.99, 0.995, 1, 1.01];
+const LONG_WATERS = [0.99, 1, 1.005, 1.01];
 
 const liesOpenAsLong = (waters: number[]) => {
   const stays = lateStaysAt(1, waters);
@@ -416,7 +434,7 @@ const liesOpenAsLong = (waters: number[]) => {
   );
 };
 
-test("the late sea of a cold world of Mars's mass and half a percent more than 0.352 oceans lies open 10 to 25 million years at detail 1", () =>
+test("the late sea of a cold world of Mars's mass and half a percent less than 0.352 oceans lies open 10 to 25 million years at detail 1", () =>
   liesOpenAsLong(NEAR_WATERS.filter((share) => !LONG_WATERS.includes(share))));
 
 test(

@@ -26,7 +26,7 @@ import {
   rainfallOf,
 } from "../src/rain.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
-import { latentOf, vaporLog } from "../src/vapor.ts";
+import { latentOf, steamDense, vaporLog, vaporRiseOf, waterVapor } from "../src/vapor.ts";
 
 const bar = EARTH_AIR;
 const OCEAN = 1.4e21;
@@ -112,9 +112,12 @@ test("rain grows by two percent a kelvin and never past what the light can evapo
   assert.ok(Math.abs(rainfallOf(298, 240) / earth - 1.2) < 1e-9);
   assert.equal(rainfallOf(230, 240), 0);
   assert.ok(Math.abs(rainfallOf(450, 240) - 240 / latentOf(450)) < 1e-15);
+  for (const light of [0, 240]) {
+    assert.ok(Number.isFinite(rainfallOf(650, light)), `${light} W/m² past the critical point`);
+  }
 });
 
-test("the latent heat of water is that of the slope of its vapor, over supercooled water as Murphy and Koop give it", () => {
+test("the latent heat of water is that of the slope of its vapor, over supercooled water as Murphy and Koop give it and over warm water as Wagner and Pruss do, to nought at the critical point", () => {
   for (const [heat, mole] of [
     [150, 49119],
     [180, 49314],
@@ -125,11 +128,32 @@ test("the latent heat of water is that of the slope of its vapor, over supercool
     const latent = latentOf(heat) * 0.018015;
     assert.ok(Math.abs(latent / mole - 1) < 1e-3, `${heat} K: ${latent} J/mol for ${mole}`);
   }
-  for (let heat = 125; heat <= 330; heat += 5) {
-    const rise = (vaporLog(heat + 1) - vaporLog(heat - 1)) / 2;
-    const own = 461.5 * heat * heat * rise;
+  const riseAt = (heat: number) => (vaporLog(heat + 0.5) - vaporLog(heat - 0.5)) * heat;
+  for (let heat = 125; heat < 273; heat += 5) {
+    const own = 461.5 * heat * riseAt(heat);
     assert.ok(Math.abs(latentOf(heat) / own - 1) < 3e-3, `${heat} K: ${latentOf(heat)} ${own}`);
   }
+  let before = 1.001;
+  for (let heat = 275; heat <= 645; heat += 5) {
+    const lifted = (waterVapor(heat) * riseAt(heat)) / steamDense(heat);
+    const part = latentOf(heat) / lifted;
+    assert.ok(part < before && (heat > 370 || part > 0.998), `${heat} K: ${part}`);
+    before = part + 1e-3;
+  }
+  for (const [heat, liquid, steam] of [
+    [273.16, 0.000611786, 2500.5],
+    [373.1243, 419.05, 2675.7],
+    [647.096, 2086.6, 2086.6],
+    [700, 2086.6, 2086.6],
+  ]) {
+    const latent = latentOf(heat) / 1000;
+    assert.ok(Math.abs(latent - (steam - liquid)) < 0.06, `${heat} K: ${latent} kJ/kg`);
+  }
+  for (let heat = 125; heat < 647; heat++) {
+    const rise = vaporRiseOf(heat);
+    assert.ok(Math.abs(rise / riseAt(heat) - 1) < 5e-3, `${heat} K: ${rise} ${riseAt(heat)}`);
+  }
+  assert.equal(vaporRiseOf(650), 0);
   for (let heat = 1; heat <= 125; heat++) {
     assert.ok(latentOf(heat) > 2.7e6 && latentOf(heat) < 2.72e6, `${heat} K: ${latentOf(heat)}`);
   }

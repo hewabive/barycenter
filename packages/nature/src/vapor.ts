@@ -5,8 +5,6 @@ const COLD_VAPOR = [
 ];
 export const CURVE_LEAST = 123;
 const CURVE_MOST = 332;
-const LATENT = 1.91846e6;
-const LATENT_HEAT = 33.91;
 export const STEAM_GAS = 461.5;
 const STEAM_MOLE = 0.018015;
 const COOLED_LATENT = [56579, 42.212, 0.1149, 281.6];
@@ -27,6 +25,14 @@ const WARM_VAPOR = [
   [1.80122502, 7.5],
 ];
 const CRITICAL_DENSE = 322;
+const WATER_DENSE = [
+  [1.99274064, 1],
+  [1.09965342, 2],
+  [-0.510839303, 5],
+  [-1.75493479, 16],
+  [-45.5170352, 43],
+  [-6.7469445e5, 110],
+];
 const STEAM_DENSE = [
   [-2.0315024, 2],
   [-2.6830294, 4],
@@ -88,8 +94,15 @@ const latents = Float64Array.from(
   },
 );
 
-function betweenOf(knots: Float64Array, heat: number): number {
-  const at = heat > CURVE_LEAST ? heat - CURVE_LEAST : 0;
+const cooled = Float64Array.from(
+  { length: Math.ceil(WATER_CRITICAL[0] - WATER_TRIPLE[0]) + 1 },
+  (_, step) => WATER_CRITICAL[0] - step,
+);
+const boiled = cooled.map((heat) => Real.pow(warmLatentOf(heat), 3));
+const rises = cooled.map(warmRiseOf);
+
+function betweenOf(knots: Float64Array, past: number): number {
+  const at = Math.max(0, past);
   const step = Math.min(knots.length - 2, Math.floor(at));
   const low = knots[step];
   return low + (at - step) * (knots[step + 1] - low);
@@ -97,10 +110,16 @@ function betweenOf(knots: Float64Array, heat: number): number {
 
 export function latentOf(heat: number): number {
   if (heat < WATER_TRIPLE[0]) {
-    return betweenOf(latents, heat);
+    return betweenOf(latents, heat - CURVE_LEAST);
   }
-  const part = heat / (heat - LATENT_HEAT);
-  return LATENT * part * part;
+  return Real.cbrt(betweenOf(boiled, WATER_CRITICAL[0] - heat));
+}
+
+export function vaporRiseOf(heat: number): number {
+  if (heat < WATER_TRIPLE[0]) {
+    return latentOf(heat) / (STEAM_GAS * heat);
+  }
+  return heat < WATER_CRITICAL[0] ? betweenOf(rises, WATER_CRITICAL[0] - heat) : 0;
 }
 
 function warmLog(heat: number): number {
@@ -114,7 +133,7 @@ function warmLog(heat: number): number {
 }
 
 export function vaporLog(heat: number): number {
-  return heat > CURVE_MOST ? warmLog(heat) : betweenOf(curve, heat);
+  return heat > CURVE_MOST ? warmLog(heat) : betweenOf(curve, heat - CURVE_LEAST);
 }
 
 export function waterVapor(heat: number): number {
@@ -132,6 +151,30 @@ export function steamDense(heat: number): number {
     sum += gain * Real.pow(below, power / 6);
   }
   return CRITICAL_DENSE * Real.exp(sum);
+}
+
+function waterDense(heat: number): number {
+  const below = 1 - heat / WATER_CRITICAL[0];
+  let sum = 1;
+  for (const [gain, power] of WATER_DENSE) {
+    sum += gain * Real.pow(below, power / 3);
+  }
+  return CRITICAL_DENSE * sum;
+}
+
+function warmRiseOf(heat: number): number {
+  const [critical, most] = WATER_CRITICAL;
+  const below = 1 - heat / critical;
+  let rise = Real.log(most) - warmLog(heat);
+  for (const [gain, power] of WARM_VAPOR) {
+    rise -= gain * power * Real.pow(below, power - 1);
+  }
+  return rise;
+}
+
+function warmLatentOf(heat: number): number {
+  const apart = 1 / steamDense(heat) - 1 / waterDense(heat);
+  return Real.exp(warmLog(heat)) * warmRiseOf(heat) * apart;
 }
 
 export function henryIn(heat: number, [base, bend, rise]: number[]): number {

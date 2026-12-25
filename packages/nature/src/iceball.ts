@@ -2,7 +2,16 @@ import { faceAt, MIDDLES, SIZES } from "./grid.ts";
 import { givenOff, heldHeat, RADIATION, type Sent } from "./physics.ts";
 import * as Real from "./real.ts";
 import { bracketedRoot, fixedPoint } from "./solve.ts";
-import { ICE_VAPOR, iceVaporOf, latentOf, STEAM_GAS, vaporLog, WATER_TRIPLE } from "./vapor.ts";
+import {
+  ICE_VAPOR,
+  iceVaporOf,
+  latentOf,
+  STEAM_GAS,
+  vaporLog,
+  vaporRiseOf,
+  WATER_CRITICAL,
+  WATER_TRIPLE,
+} from "./vapor.ts";
 
 export interface Iceball {
   taken: ArrayLike<number>;
@@ -31,6 +40,7 @@ const VAPOR_LEAST = 1e-6;
 const SENDING_ROUNDS = 60;
 const SENDING_CLOSE = 1e-9;
 const [TRIPLE_HEAT] = WATER_TRIPLE;
+const [CRITICAL_HEAT] = WATER_CRITICAL;
 
 const [, ICE_COLD, ICE_LOG, ICE_LINEAR] = ICE_VAPOR;
 
@@ -83,6 +93,10 @@ function sublimed(heat: number): number {
   return heat < TRIPLE_HEAT
     ? STEAM_GAS * (ICE_COLD + heat * (ICE_LOG - heat * ICE_LINEAR))
     : latentOf(heat);
+}
+
+function riseOver(heat: number): number {
+  return heat < TRIPLE_HEAT ? sublimed(heat) / (STEAM_GAS * heat) : vaporRiseOf(heat);
 }
 
 function vaporOver(heat: number): number {
@@ -217,7 +231,7 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
   }
   const stands = mean !== undefined && Math.abs(sum - glow * sent.light(mean)) <= EVEN_CLOSE * sum;
   const even = stands ? mean : heatSending(sent, glow, sum);
-  if (sum > (1 + EVEN_CLOSE) * glow * sent.light(even)) {
+  if (even >= CRITICAL_HEAT || sum > (1 + EVEN_CLOSE) * glow * sent.light(even)) {
     for (let step = 0; step < count; step++) {
       keep(step, even);
     }
@@ -255,7 +269,7 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
     for (let step = 0; step < count; step++) {
       const heat = heats[step];
       pressures[step] = vaporOver(heat);
-      rises[step] = (pressures[step] * sublimed(heat)) / (STEAM_GAS * heat * heat);
+      rises[step] = (pressures[step] * riseOver(heat)) / heat;
       const light = sentAt(step, heat);
       const kept = own[step] * (takenAt(step) - light);
       const net = kept + (carried[step - 1] ?? 0) - (carried[step] ?? 0);

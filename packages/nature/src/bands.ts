@@ -83,6 +83,7 @@ import {
   ICE_VAPOR,
   latentOf,
   saltinessOf,
+  vaporRiseOf,
   waterBoiling,
   waterVapor,
 } from "./vapor.ts";
@@ -910,7 +911,7 @@ function dampOf(gases: number[], air: number, mean: number, steamed: number): Da
 function moistened(damp: Damp, heat: number): void {
   const lasting = Math.max(heat, CURVE_LEAST);
   const vapor = waterVapor(lasting);
-  const rise = (vapor * latentOf(lasting) * STEAM_WEIGHT) / (GAS_CONSTANT * lasting * lasting);
+  const rise = (vapor * vaporRiseOf(lasting)) / lasting;
   const { gain, air, bound } = damp;
   if (vapor < bound) {
     vaporAt = (gain * vapor) / (air - vapor);
