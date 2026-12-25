@@ -120,7 +120,7 @@ import {
 import { openFar } from "./sight.ts";
 import { createSmoke } from "./smoke.ts";
 import { lumaOf } from "./spectra.ts";
-import { createAnnulus, createWhirls } from "./whirls.ts";
+import { createAnnulus, createWhirls, raisedOver } from "./whirls.ts";
 
 export interface Probe {
   id: number;
@@ -232,6 +232,7 @@ const NAME_HEIGHT = 20;
 const SUNLIT_TURN = 0.6;
 const SUNLIT_LIFT = 0.3;
 const STAR_CLEAR = 1.7;
+const OVER_DISK = (20 * Math.PI) / 180;
 const SWING_LEAST = 0.005;
 const SWAY_LEAST = 0.03;
 const HALO_SLACK = 1.1;
@@ -1172,7 +1173,14 @@ export function createSpace(
   let chart = real ? 0 : 1;
   let busy = () => false;
   const shift: Shift = { from: first.body.id, to: first.body.id, share: 1 };
+  const whirlRound = (look: Look) =>
+    gushes.find(({ taker, passing }) => taker === look && !passing.hits)?.whirls ?? null;
   let glide: Glide | null = null;
+  if (home === null && whirlRound(star) !== null) {
+    const distance = camera.position.length();
+    const start = camera.position.clone().normalize();
+    glide = { from: distance, to: distance, share: 1, toward: null, start };
+  }
   const frameListeners: ((elapsed: number) => void)[] = [];
   const presentListeners: (() => void)[] = [];
   const resizeListeners: ((width: number, height: number) => void)[] = [];
@@ -1258,7 +1266,8 @@ export function createSpace(
           ? Math.max(usual, framed(id))
           : usual
         : Math.min(outmost, Math.max(APPROACH * girthOf(id), reach));
-    const turned = look !== null && id !== homeId && look.body.parent !== null;
+    const turned =
+      look !== null && id !== homeId && (look.body.parent !== null || whirlRound(look) !== null);
     glide = {
       from: camera.position.length(),
       to: wanted,
@@ -1679,14 +1688,23 @@ export function createSpace(
       camera.lookAt(0, 0, 0);
     }
     if (glide?.start && to !== null) {
-      const sun = looks[sources[to.body.id][0] ?? star.body.id];
-      sunlit.copy(sun.frame.position).sub(to.frame.position).applyQuaternion(rig);
-      const apart = sunlit.length();
-      const clear = STAR_CLEAR * sun.body.radius;
-      const cosine = (apart ** 2 + glide.to ** 2 - clear ** 2) / (2 * apart * glide.to);
-      const aside = cosine < 1 ? Math.acos(Math.max(-1, cosine)) : 0;
-      sunlit.normalize().applyAxisAngle(upward, Math.max(SUNLIT_TURN, aside));
-      sunlit.y += SUNLIT_LIFT;
+      if (to.body.parent === null) {
+        sunlit.copy(glide.start);
+      } else {
+        const sun = looks[sources[to.body.id][0] ?? star.body.id];
+        sunlit.copy(sun.frame.position).sub(to.frame.position).applyQuaternion(rig);
+        const apart = sunlit.length();
+        const clear = STAR_CLEAR * sun.body.radius;
+        const cosine = (apart ** 2 + glide.to ** 2 - clear ** 2) / (2 * apart * glide.to);
+        const aside = cosine < 1 ? Math.acos(Math.max(-1, cosine)) : 0;
+        sunlit.normalize().applyAxisAngle(upward, Math.max(SUNLIT_TURN, aside));
+        sunlit.y += SUNLIT_LIFT;
+      }
+      const whirl = whirlRound(to);
+      if (whirl !== null) {
+        axis.copy(upward).applyQuaternion(whirl.mesh.quaternion).applyQuaternion(rig);
+        raisedOver(sunlit, axis, whirl.rise + OVER_DISK);
+      }
       swing.setFromUnitVectors(glide.start, sunlit.normalize());
       partway.identity().slerp(swing, eased(glide.share));
       facing.copy(glide.start).applyQuaternion(partway);

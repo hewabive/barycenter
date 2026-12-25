@@ -16,7 +16,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { brookMap, brookOf, clearThrough } from "./brooks.ts";
+import { brookMap, brookOf, clearThrough, plainOf } from "./brooks.ts";
 import { reachOf, type Torn } from "./falls.ts";
 import { type Glows, glowTable } from "./glows.ts";
 import { glowOf } from "./looks.ts";
@@ -71,12 +71,26 @@ export interface Whirls {
   ball: number;
   eye: Vector3;
   reach: number;
+  rise: number;
   place(from: Vector3, to: Vector3, stance: Quaternion): void;
   watch(eye: Vector3): void;
   turn(seconds: number): void;
   measure(on: boolean): void;
   dispose(): void;
   passing(from: Vector3, to: Vector3): number;
+}
+
+export function raisedOver(way: Vector3, pole: Vector3, least: number): Vector3 {
+  way.normalize();
+  const up = way.dot(pole);
+  const flat = way.clone().addScaledVector(pole, -up);
+  if (Math.abs(up) >= Math.sin(least) || flat.lengthSq() < 1e-12) {
+    return way;
+  }
+  return way
+    .copy(flat)
+    .setLength(Math.cos(least))
+    .addScaledVector(pole, pole.y < 0 ? -Math.sin(least) : Math.sin(least));
 }
 
 export function shadeThrough(
@@ -422,12 +436,20 @@ export function createWhirls(
     splash.position.set(1, 0, 0);
     keepEye(splash, material.uniforms.eye.value);
   }
-  const brook = brookIn(giver, taker, passing, glows);
-  const stream = add(
-    brook.geometry,
-    new ShaderMaterial({ ...brook.material, ...layered, side: BackSide }),
-  );
-  keepEye(stream, brook.material.uniforms.eye.value);
+  const poured = (from: Passing) => {
+    const brook = brookIn(giver, taker, from, glows);
+    const stream = add(
+      brook.geometry,
+      new ShaderMaterial({ ...brook.material, ...layered, side: BackSide }),
+    );
+    keepEye(stream, brook.material.uniforms.eye.value);
+    return { stream, clear: brook.clear };
+  };
+  const shown = plainOf(passing);
+  const plain = poured(shown);
+  const real = shown === passing ? plain : poured(passing);
+  real.stream.visible = real === plain;
+  let brook = plain;
   const room = new Box3().setFromObject(mesh);
   const far = Math.hypot(...AXES.map((axis) => Math.max(-room.min[axis], room.max[axis])));
   const last = stations[stations.length - 1];
@@ -446,6 +468,7 @@ export function createWhirls(
     ball: (SWIRL_STAR * taker.physics.radius) / apart,
     eye,
     reach: far,
+    rise: Math.atan(Math.max(0, ...ledges.map(({ at, high }) => high / at))),
     place(from, to, stance) {
       const span = from.distanceTo(to);
       mesh.position.copy(from);
@@ -456,12 +479,17 @@ export function createWhirls(
     watch(from) {
       mesh.worldToLocal(eye.copy(from));
       const ahead = east * (eye.x - 1) + south * eye.z > east ** 2 + south ** 2;
-      stream.renderOrder = ahead || hits ? 1 : -1;
+      for (const { stream } of [plain, real]) {
+        stream.renderOrder = ahead || hits ? 1 : -1;
+      }
     },
     turn: (seconds) => swirl?.turn(seconds),
     measure(on) {
       glows.value = on ? measured : painted;
       swirl?.dust(on);
+      brook = on ? real : plain;
+      plain.stream.visible = brook === plain;
+      real.stream.visible = brook === real;
     },
     dispose() {
       mesh.traverse((part) => {

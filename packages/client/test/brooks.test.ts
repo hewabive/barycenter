@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SUN_MASS, SUN_RADIUS, streamOf, YEAR } from "@barycenter/nature";
 import { Vector3 } from "three";
-import { brookMap, brookOf, clearThrough, thicknessAt } from "../src/brooks.ts";
+import { brookMap, brookOf, clearThrough, plainOf, thicknessAt } from "../src/brooks.ts";
 import {
   blownAt,
   blownWhole,
@@ -13,6 +13,7 @@ import {
   whirlOf,
 } from "../src/passing.ts";
 import { RADIATION } from "../src/spectra.ts";
+import { raisedOver } from "../src/whirls.ts";
 
 const [LEVEL, TALL] = [0.03, 0.028];
 
@@ -108,4 +109,20 @@ test("a deep stream hides the star behind it and leaves the sky beside it clear"
     );
   assert.ok(Math.abs(Math.log(past(-0.05)) / (1000 * TALL) + 1) < 0.05, "as deep as its gas");
   assert.ok(past(0.15) > 0.99, "beside it");
+});
+
+test("the plain view fills out a stream too thin to be seen and leaves a deep one as it is", () => {
+  const deep = passingOn(300);
+  assert.equal(plainOf(deep), deep);
+  const thin = plainOf(passingOn(1e-3));
+  assert.ok(thin.stations.every(({ depth }) => Math.abs(depth * TALL - 1) < 1e-9));
+  assert.equal(thin.landing.heat, 1);
+});
+
+test("a seat in the gas of a disk is raised over it and one above it stays", () => {
+  const pole = new Vector3(0.3, 1, 0).normalize();
+  const low = raisedOver(new Vector3(0, 0.1, 1), pole, 0.5);
+  assert.ok(Math.abs(Math.asin(low.dot(pole)) - 0.5) < 1e-9 && Math.abs(low.length() - 1) < 1e-9);
+  const high = new Vector3(0, 1, 0.5).normalize();
+  assert.ok(raisedOver(high.clone(), pole, 0.5).distanceTo(high) < 1e-12);
 });

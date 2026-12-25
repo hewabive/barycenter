@@ -6,6 +6,7 @@ const SPACED = 0.25;
 const SHED = 16;
 const PAST_STAR = 3;
 const BROOK_FAINT = -6;
+const PLAIN_THROUGH = 1;
 const FARTHEST = 5e4;
 const BROOK_CELLS = [160, 96];
 const PROBES = 64;
@@ -28,6 +29,16 @@ export interface Brook {
   south: number;
   north: number;
   high: number;
+}
+
+export function plainOf(passing: Passing): Passing {
+  const least = PLAIN_THROUGH / passing.tall;
+  return passing.stations.every(({ depth }) => depth >= least)
+    ? passing
+    : {
+        ...passing,
+        stations: passing.stations.map((one) => ({ ...one, depth: Math.max(one.depth, least) })),
+      };
 }
 
 function dropsOf({ stations, roots, level, hits }: Passing): Drop[] {
