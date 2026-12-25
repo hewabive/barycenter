@@ -11,6 +11,7 @@ import {
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { smooth } from "./spans.ts";
+import { trim } from "./trims.ts";
 import type { Physics } from "./types.ts";
 
 export interface GivenStar {
@@ -122,6 +123,9 @@ export function joinGiven(star: Star, given: GivenStar[], random: Random): void 
   for (const told of given) {
     const { mass, orbit, stretch = 0, slant = 0, tilt = null, kin = [] } = told;
     const drawn = starOf(mass, star.physics.age, random);
+    if (trim(mass) > star.physics.mass) {
+      throw new Error("a told companion is heavier than its star: tell the heavier one first");
+    }
     const companion = { ...drawn, slant, tilt, ...luckOf(told, drawn) };
     joinGiven(companion, kin, random);
     join(star, companion, orbit, stretch);

@@ -122,6 +122,19 @@ test("a given system holds the stars, planets and moons it was told, and no othe
   assert.ok(close(mass + lost, 0.012 * EARTH_MASS), `${mass}, ${lost} lost`);
 });
 
+test("a given companion heavier than its star is refused, and one as heavy is laid", () => {
+  const laidBeside = (suns: number) => {
+    const kin = [{ mass: suns * SUN_MASS, orbit: 30 * ASTRONOMICAL_UNIT }];
+    const layout: GivenSystem = {
+      star: { mass: 0.8 * SUN_MASS, kin },
+      zones: [{ planets: [] }, { planets: [] }, { planets: [] }],
+    };
+    return sketchSystem(1, { star: null, age: AGE, layout }).bodies;
+  };
+  assert.throws(() => laidBeside(1.4), /heavier than its star/);
+  assert.equal(laidBeside(0.8).length, 2);
+});
+
 test("a planet, its moon and the cloud of their star keep the part of their make they are told, and the rest is drawn", () => {
   const { cloud } = describedOf(sketched(2, { star: null })) ?? {};
   assert.ok(cloud !== undefined);

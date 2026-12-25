@@ -581,10 +581,11 @@ export const LIT_NIGHT: World = {
   age: 10 * GIGAYEAR,
   layout: {
     star: {
-      mass: 0.2 * SUN_MASS,
-      kin: [{ mass: SUN_MASS, orbit: 0.6 * ASTRONOMICAL_UNIT, stretch: 0 }],
+      mass: SUN_MASS,
+      kin: [{ mass: 0.2 * SUN_MASS, orbit: 0.6 * ASTRONOMICAL_UNIT, stretch: 0 }],
     },
     zones: [
+      { planets: [] },
       {
         planets: [
           {

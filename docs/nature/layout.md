@@ -14,7 +14,7 @@ Tests: `packages/nature/test/layouts.test.ts`, `given.test.ts`, `forming.test.ts
 
 ## Given systems
 
-- A plan may tell the system itself in place of the name of a layout (`GivenSystem`, `layout` of `Plan`): the mass of the star and of its companions with their orbits, and for each zone its planets and, where they are told, their moons. All that follows is reckoned by the rules of the process layout, from their birth on. The generator so has one engine, whether it draws a system or is told one.
+- A plan may tell the system itself in place of the name of a layout (`GivenSystem`, `layout` of `Plan`): the mass of the star, the heaviest, and of its companions with their orbits, and for each zone its planets and, where they are told, their moons. All that follows is reckoned by the rules of the process layout, from their birth on. The generator so has one engine, whether it draws a system or is told one.
 - Only the mass and the orbit of a body must be told, as they were at its birth. What is not told is drawn by the seed: the make of a planet, its turn, its leans, and its moons unless a list of them is given, which may be empty. Planets and belts beside those told are never drawn; rings and Trojans still are.
 - Zones are told in the order in which the stars make them: that of the star, that of its nearest companion, the one round both, and so on outward. A zone left out is empty.
 - A part of the make of a planet or a moon is given as its `told`, which is laid over what the seed draws. `madeOf` (`probe.ts`) writes it from the numbers a lone body is given by, so that a body told alike has the same make alone and in a system.

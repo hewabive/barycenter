@@ -66,8 +66,8 @@ export function moonMix(planet: Mix, birth: Birth): Mix {
   const kept = MOON_KEPT.carbon * held.carbon * part;
   return {
     ...mixOf({ water, metal: 1 - water - rock, rock }),
-    carbon: kept / water,
-    nitrogen: (MOON_KEPT.nitrogen * held.nitrogen * part) / kept,
+    carbon: water > 0 ? kept / water : carbon,
+    nitrogen: kept > 0 ? (MOON_KEPT.nitrogen * held.nitrogen * part) / kept : nitrogen,
   };
 }
 
@@ -94,7 +94,8 @@ export function planetMix(delivered: Mix, share: number, birth: Laid): Mix {
   const held = Math.min(CARBON_KEPT, given / (1 + MOON_KEPT.carbon * part));
   return {
     ...mixOf({ water: wet * left, metal: whole * metal - share * MOON_KEPT.metal, rock: left }),
-    carbon: (given - MOON_KEPT.carbon * part * held) / (wet * left),
-    nitrogen: (whole * ample.nitrogen) / (1 + MOON_KEPT.nitrogen * part) / held,
+    carbon: wet > 0 ? (given - MOON_KEPT.carbon * part * held) / (wet * left) : carbon,
+    nitrogen:
+      held > 0 ? (whole * ample.nitrogen) / (1 + MOON_KEPT.nitrogen * part) / held : nitrogen,
   };
 }

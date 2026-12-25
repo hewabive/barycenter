@@ -61,6 +61,22 @@ test("a moon struck from the Earth holds what the Moon does", () => {
   assert.ok(MOON_KEPT.nitrogen > 0.026 && MOON_KEPT.nitrogen < 0.1);
 });
 
+test("a planet without water or without carbon and the moon struck from it are told in numbers, and hold none", () => {
+  const dry: Mix = { damp: 0, metal: 0.3, carbon: 0.08, nitrogen: 0.03 };
+  const bare: Mix = { damp: 1e-3, metal: 0.3, carbon: 0, nitrogen: 0.03 };
+  for (const delivered of [dry, bare]) {
+    for (const share of shares) {
+      const planet = planetMix(delivered, share, "rock");
+      for (const mix of [planet, moonMix(planet, "rock"), moonMix(planet, "debris")]) {
+        const label = `${share} from ${delivered.damp}: ${JSON.stringify(mix)}`;
+        assert.ok(Object.values(mix).every(Number.isFinite), label);
+        assert.deepEqual(heldBy(mix), { carbon: 0, nitrogen: 0 }, label);
+        assert.equal(mix.damp > 0, delivered.damp > 0, label);
+      }
+    }
+  }
+});
+
 test("a planet and its moon hold together what was delivered to both", () => {
   for (const delivered of mixes) {
     for (const share of shares) {
