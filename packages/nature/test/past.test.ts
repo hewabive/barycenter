@@ -840,7 +840,7 @@ test("the ground of a body that keeps no past runs into the one it has now, or p
   for (let seed = 1; seed <= KIND_SEEDS && few(); seed++) {
     const { bodies } = sketched(seed, { star: null });
     for (const { name, parent, physics } of bodies) {
-      const last = physics.pulls?.at(-1);
+      const last = physics.pulls?.findLast(({ since }) => since <= physics.age);
       if (last?.airless === undefined || physics.vent?.past.length || steaming(last)) {
         continue;
       }
