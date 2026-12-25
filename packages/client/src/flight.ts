@@ -332,19 +332,52 @@ const keys = new Set<string>();
 const plan: Push[] = [];
 const planAim = { x: 1, y: 0, z: 0 };
 const frame: Frame = { body: null, turning: false };
-let aimedFor = -1;
-let pushes = 0;
-let selected: number | null = null;
-let lookahead: number | null = null;
-let target: number | null = null;
-let forecast: Forecast | null = null;
-let forecastFor: number[] = [];
-let brewing: Forecast | null = null;
+
+interface Route {
+  forecast: Forecast | null;
+  forecastFor: number[];
+  brewing: Forecast | null;
+  spare: Forecast | null;
+  stalePlan: boolean;
+  edited: number;
+  lookahead: number | null;
+  target: number | null;
+  pushes: number;
+  selected: number | null;
+  aimedFor: number;
+  pins: Pin[];
+  litPin: string;
+  passAhead: {
+    body: number;
+    low: number | null;
+    high: number | null;
+    lowAt: number;
+    highAt: number;
+  } | null;
+  passNear: { gap: number; time: number } | null;
+  menuAt: number | null;
+}
+
+const route: Route = {
+  forecast: null,
+  forecastFor: [],
+  brewing: null,
+  spare: null,
+  stalePlan: true,
+  edited: Number.NEGATIVE_INFINITY,
+  lookahead: null,
+  target: null,
+  pushes: 0,
+  selected: null,
+  aimedFor: -1,
+  pins: [],
+  litPin: "",
+  passAhead: null,
+  passNear: null,
+  menuAt: null,
+};
+
 let brewingFor: number[] = [];
-let spare: Forecast | null = null;
-let stalePlan = true;
-let edited = Number.NEGATIVE_INFINITY;
-let pins: Pin[] = [];
 let weather = 0;
 let pace = 0;
 const drift = new Float64Array(3);
@@ -507,7 +540,7 @@ const passing = (id: number) => {
 };
 const burning = () => live.throttle > 0 && (engine.endless || fuelLeft() > 0);
 const headingNow = (): Heading => (live.steering === "plan" ? "hold" : live.steering);
-const sighted = () => plan.length > 0 && aimedFor === plan[0].id;
+const sighted = () => plan.length > 0 && route.aimedFor === plan[0].id;
 const follow = () => {
   held.x = planAim.x;
   held.y = planAim.y;
@@ -606,14 +639,14 @@ const kicksNow = (): Kick[] =>
 const order = () => plan.sort((left, right) => left.time - right.time);
 function replan(): void {
   order();
-  spare = spare ?? brewing;
-  brewing = null;
-  stalePlan = true;
+  route.spare = route.spare ?? route.brewing;
+  route.brewing = null;
+  route.stalePlan = true;
 }
 const touch = () => {
   order();
-  stalePlan = true;
-  edited = performance.now();
+  route.stalePlan = true;
+  route.edited = performance.now();
 };
 const pick = (rung: number) => {
   live.level = Math.max(0, Math.min(WARPS.length - 1, rung));
@@ -651,8 +684,8 @@ const ground = (id: number) => {
   live.level = 0;
   if (live.impact <= SOFT_LANDING && landable(bodies[id])) {
     live.flight.wrecked = null;
-    forecast = null;
-    brewing = null;
+    route.forecast = null;
+    route.brewing = null;
     study();
     say(`Landed on ${bodies[id].name} at ${speedOf(live.impact)}`);
   }
@@ -707,8 +740,8 @@ const setDown = (id: number) => {
   live.throttle = 0;
   live.warpTo = null;
   live.level = 0;
-  forecast = null;
-  brewing = null;
+  route.forecast = null;
+  route.brewing = null;
   study();
   settle();
   live.dirty = true;
@@ -739,7 +772,7 @@ const stay = (until: number): boolean => {
       state,
     );
     live.rested = null;
-    stalePlan = true;
+    route.stalePlan = true;
     say("Lift-off");
     return false;
   }
@@ -800,7 +833,7 @@ const advance = (until: number) => {
       break;
     }
     if (burn !== null) {
-      stalePlan = true;
+      route.stalePlan = true;
     }
     if (burn !== null && !burning()) {
       live.throttle = 0;
@@ -826,37 +859,37 @@ const brew = () => {
   if (live.rested !== null) {
     return;
   }
-  if (brewing === null) {
+  if (route.brewing === null) {
     const worn =
-      forecast === null ||
-      live.flight.time - forecast.times[0] >
-        FORECAST_WORN * (forecast.times[forecast.count - 1] - forecast.times[0]);
-    if (!stalePlan && !worn) {
+      route.forecast === null ||
+      live.flight.time - route.forecast.times[0] >
+        FORECAST_WORN * (route.forecast.times[route.forecast.count - 1] - route.forecast.times[0]);
+    if (!route.stalePlan && !worn) {
       return;
     }
-    brewing = createForecast(
+    route.brewing = createForecast(
       rails,
       foresee,
       live.flight,
       kicksNow(),
-      lookahead,
+      route.lookahead,
       FORECAST_ROOM,
-      spare,
+      route.spare,
     );
     brewingFor = plan.map((push) => push.id);
-    spare = null;
-    stalePlan = false;
+    route.spare = null;
+    route.stalePlan = false;
   }
   const started = performance.now();
-  const budget = started - edited < EDIT_SPAN ? EDIT_BUDGET : FORECAST_BUDGET;
-  while (!brewing.done && performance.now() - started < budget) {
-    brewing.extend(4);
+  const budget = started - route.edited < EDIT_SPAN ? EDIT_BUDGET : FORECAST_BUDGET;
+  while (!route.brewing.done && performance.now() - started < budget) {
+    route.brewing.extend(4);
   }
-  if (brewing.done) {
-    spare = forecast;
-    forecast = brewing;
-    forecastFor = brewingFor;
-    brewing = null;
+  if (route.brewing.done) {
+    route.spare = route.forecast;
+    route.forecast = route.brewing;
+    route.forecastFor = brewingFor;
+    route.brewing = null;
     study();
     live.dirty = true;
   }
@@ -943,8 +976,8 @@ const instrument = () => {
   const pole = poleOf(bodies[live.about]);
   north.set(pole.x, pole.y, pole.z);
   const bearings = [...steady];
-  if (target !== null && target !== live.about) {
-    const [tx, ty, tz] = relative(target);
+  if (route.target !== null && route.target !== live.about) {
+    const [tx, ty, tz] = relative(route.target);
     marked.target.set(-tx, -ty, -tz).normalize();
     bearings.push(toTarget);
   }
@@ -1089,14 +1122,14 @@ const menu = el(
   { class: "pathmenu" },
   menuWhen,
   button("Plan a push", "Plan a push at this point of the path", () => {
-    const time = menuAt;
+    const time = route.menuAt;
     shut();
     if (time !== null) {
       add(time);
     }
   }),
   button("Run time to here", "Speed time up until the ship is here", () => {
-    const time = menuAt;
+    const time = route.menuAt;
     shut();
     if (time !== null) {
       runTo(time);
@@ -1105,14 +1138,13 @@ const menu = el(
 );
 menu.style.display = "none";
 space.labels.append(menu);
-let menuAt: number | null = null;
 function shut(): void {
-  menuAt = null;
+  route.menuAt = null;
   menu.style.display = "none";
   space.invalidate();
 }
 const offer = (time: number, x: number, y: number) => {
-  menuAt = time;
+  route.menuAt = time;
   menu.style.display = "";
   const left = Math.min(x + 14, stage.clientWidth - menu.offsetWidth - 8);
   const top = Math.min(y + 14, stage.clientHeight - menu.offsetHeight - 8);
@@ -1132,7 +1164,7 @@ stage.addEventListener("pointerleave", () => {
   space.invalidate();
 });
 space.onClaim((x, y) => {
-  const open = menuAt !== null;
+  const open = route.menuAt !== null;
   shut();
   const bounds = stage.getBoundingClientRect();
   const reach = coarse.matches ? TOUCH_REACH : PICK_REACH;
@@ -1320,11 +1352,12 @@ space.onPresent(() => {
   }
 
   pinned = 0;
-  if (forecast !== null) {
-    for (const each of pins) {
-      const late = forecast.times[Math.min(each.slot + 1, forecast.count - 1)] >= live.flight.time;
+  if (route.forecast !== null) {
+    for (const each of route.pins) {
+      const late =
+        route.forecast.times[Math.min(each.slot + 1, route.forecast.count - 1)] >= live.flight.time;
       if (late && course.spot(each.slot, each.share, pinAt)) {
-        const bright = each.tone === "push" && each.text === litPin;
+        const bright = each.tone === "push" && each.text === route.litPin;
         pin(each.text, each.tone, pinAt, each.act, each.grab, bright);
       }
     }
@@ -1336,7 +1369,7 @@ space.onPresent(() => {
     pinLabels[index].style.display = "none";
   }
 
-  const fixed = menuAt === null ? null : course.find(menuAt);
+  const fixed = route.menuAt === null ? null : course.find(route.menuAt);
   const near =
     fixed ?? (hover.on ? course.near(sight, hover.x, hover.y, PICK_REACH, live.flight.time) : null);
   let ghostly = false;
@@ -1353,65 +1386,60 @@ space.onPresent(() => {
   }
   ghost.style.display = ghostly ? "" : "none";
   stage.classList.toggle("aiming", ghostly && fixed === null);
-  if (menuAt !== null && menuAt <= live.flight.time) {
+  if (route.menuAt !== null && route.menuAt <= live.flight.time) {
     shut();
   }
 });
 
-let litPin = "";
-let passAhead: {
-  body: number;
-  low: number | null;
-  high: number | null;
-  lowAt: number;
-  highAt: number;
-} | null = null;
-let passNear: { gap: number; time: number } | null = null;
 function study(): void {
-  course.show(forecast, frame);
-  pins = [];
-  passAhead = null;
-  passNear = null;
-  litPin = "";
-  if (forecast === null) {
+  course.show(route.forecast, frame);
+  route.pins = [];
+  route.passAhead = null;
+  route.passNear = null;
+  route.litPin = "";
+  if (route.forecast === null) {
     return;
   }
-  const { marks, count } = forecast;
+  const { marks, count } = route.forecast;
   let last = 0;
   marks.forEach((mark, index) => {
-    const id = forecastFor[index];
+    const id = route.forecastFor[index];
     const place = plan.findIndex((push) => push.id === id);
     if (mark < 0 || place < 0) {
       return;
     }
     const text = `Push ${place + 1}`;
-    pins.push({ text, tone: "push", slot: mark, share: 0, act: () => choose(id), grab: id });
-    if (id === selected) {
-      litPin = text;
+    route.pins.push({ text, tone: "push", slot: mark, share: 0, act: () => choose(id), grab: id });
+    if (id === route.selected) {
+      route.litPin = text;
     }
     last = mark;
   });
-  if (plan.length > 0 && forecastFor[0] === plan[0].id && marks[0] >= 0) {
-    const size = Math.hypot(forecast.pushes[0], forecast.pushes[1], forecast.pushes[2]);
+  if (plan.length > 0 && route.forecastFor[0] === plan[0].id && marks[0] >= 0) {
+    const size = Math.hypot(
+      route.forecast.pushes[0],
+      route.forecast.pushes[1],
+      route.forecast.pushes[2],
+    );
     if (size > 0) {
-      planAim.x = forecast.pushes[0] / size;
-      planAim.y = forecast.pushes[1] / size;
-      planAim.z = forecast.pushes[2] / size;
-      aimedFor = plan[0].id;
+      planAim.x = route.forecast.pushes[0] / size;
+      planAim.y = route.forecast.pushes[1] / size;
+      planAim.z = route.forecast.pushes[2] / size;
+      route.aimedFor = plan[0].id;
     }
   }
-  const body = frame.body ?? forecast.holds[count - 1];
+  const body = frame.body ?? route.forecast.holds[count - 1];
   const radius = rails.radii[body];
   let entered = count - 1;
-  while (frame.body === null && entered > last && forecast.holds[entered - 1] === body) {
+  while (frame.body === null && entered > last && route.forecast.holds[entered - 1] === body) {
     entered -= 1;
   }
-  const since = forecast.times[frame.body === null ? entered : last];
-  const { lows, highs } = passesOf(forecast, rails.count, body, since);
+  const since = route.forecast.times[frame.body === null ? entered : last];
+  const { lows, highs } = passesOf(route.forecast, rails.count, body, since);
   const low = lows.length > 0 ? lows[0] : null;
   const high = highs.length > 0 ? highs[0] : null;
   if (low !== null) {
-    pins.push({
+    route.pins.push({
       text: `Lowest ${lengthOf(low.gap - radius)}`,
       tone: "turn",
       slot: low.index,
@@ -1421,7 +1449,7 @@ function study(): void {
     });
   }
   if (high !== null) {
-    pins.push({
+    route.pins.push({
       text: `Highest ${lengthOf(high.gap - radius)}`,
       tone: "turn",
       slot: high.index,
@@ -1430,31 +1458,36 @@ function study(): void {
       grab: null,
     });
   }
-  passAhead = {
+  route.passAhead = {
     body,
     low: low === null ? null : low.gap - radius,
     high: high === null ? null : high.gap - radius,
     lowAt: low?.time ?? 0,
     highAt: high?.time ?? 0,
   };
-  if (target !== null) {
-    const { nearest } = passesOf(forecast, rails.count, target, forecast.times[0]);
+  if (route.target !== null) {
+    const { nearest } = passesOf(
+      route.forecast,
+      rails.count,
+      route.target,
+      route.forecast.times[0],
+    );
     if (nearest !== null) {
-      const gap = nearest.gap - rails.radii[target];
-      pins.push({
-        text: `Nearest ${bodies[target].name} ${lengthOf(gap)}`,
+      const gap = nearest.gap - rails.radii[route.target];
+      route.pins.push({
+        text: `Nearest ${bodies[route.target].name} ${lengthOf(gap)}`,
         tone: "near",
         slot: nearest.index,
         share: nearest.share,
         act: (x, y) => offer(nearest.time, x, y),
         grab: null,
       });
-      passNear = { gap, time: nearest.time };
+      route.passNear = { gap, time: nearest.time };
     }
   }
-  if (forecast.wrecked !== null) {
-    pins.push({
-      text: `Strikes ${bodies[forecast.wrecked].name}`,
+  if (route.forecast.wrecked !== null) {
+    route.pins.push({
+      text: `Strikes ${bodies[route.forecast.wrecked].name}`,
       tone: "wreck",
       slot: count - 1,
       share: 0,
@@ -1637,7 +1670,7 @@ let planRows: {
 const turnNow = () =>
   orbitOf(rails.pulls[live.about], ...relative(live.about), poleOf(bodies[live.about]));
 function choose(id: number | null): void {
-  selected = id;
+  route.selected = id;
   listPlan();
   study();
   plans.fold(false);
@@ -1649,8 +1682,8 @@ function drop(push: Push): void {
     return;
   }
   plan.splice(index, 1);
-  if (selected === push.id) {
-    selected = plan.length > 0 ? plan[Math.min(index, plan.length - 1)].id : null;
+  if (route.selected === push.id) {
+    route.selected = plan.length > 0 ? plan[Math.min(index, plan.length - 1)].id : null;
   }
   replan();
   listPlan();
@@ -1664,7 +1697,7 @@ const runToPush = () => {
 function listPlan(): void {
   planList.replaceChildren();
   planRows = plan.map((push) => {
-    const open = push.id === selected;
+    const open = push.id === route.selected;
     const name = el("strong", {}, "");
     const when = el("span", { class: "value" }, "");
     const size = el("span", { class: "value" }, "");
@@ -1759,11 +1792,11 @@ const lay = (id: number) => {
   if (index < 0) {
     return;
   }
-  if (selected !== id) {
+  if (route.selected !== id) {
     choose(id);
   }
   const before = kicksNow().slice(0, index);
-  const ghost = createForecast(rails, forelay, live.flight, before, lookahead, FORECAST_ROOM);
+  const ghost = createForecast(rails, forelay, live.flight, before, route.lookahead, FORECAST_ROOM);
   const started = performance.now();
   while (!ghost.done && performance.now() - started < LAY_BUDGET) {
     ghost.extend(16);
@@ -1815,10 +1848,10 @@ function add(time: number): void {
   if (!Number.isFinite(time) || time <= live.flight.time) {
     return;
   }
-  pushes += 1;
-  plan.push({ id: pushes, time, along: 0, north: 0, out: 0, left: 1 });
+  route.pushes += 1;
+  plan.push({ id: route.pushes, time, along: 0, north: 0, out: 0, left: 1 });
   replan();
-  choose(pushes);
+  choose(route.pushes);
 }
 const autoField = el("input", { type: "checkbox" });
 autoField.checked = live.autopilot;
@@ -1829,7 +1862,7 @@ const aheadField = choice(
   "How far ahead the path is worked out, from now or from the last planned push",
   AHEADS.map(([, label], index) => [String(index), label]),
   (value) => {
-    lookahead = AHEADS[Number(value)][0];
+    route.lookahead = AHEADS[Number(value)][0];
     replan();
   },
 );
@@ -1851,7 +1884,7 @@ turningField.addEventListener("change", () => {
   reframe();
 });
 const aimAt = (id: number | null) => {
-  target = id;
+  route.target = id;
   targetField.value = id === null ? "none" : String(id);
   reframe();
 };
@@ -1887,7 +1920,7 @@ const dial = (
     set(10 ** Number(field.value));
     write(note, shown(read()));
     live.dirty = true;
-    stalePlan = true;
+    route.stalePlan = true;
     live.sinceReadout = Number.POSITIVE_INFINITY;
   });
   return { parts: [el("span", {}, name), field, note], show: () => write(note, shown(read())) };
@@ -1957,7 +1990,7 @@ const seeName = el("strong", {}, "");
 const seeKind = el("span", { class: "hint" }, "");
 const seeFar = el("div", { class: "value" }, "");
 const aimButton = button("Target", "Mark the nearest pass by this body on the path", () => {
-  aimAt(target === live.focused ? null : live.focused);
+  aimAt(route.target === live.focused ? null : live.focused);
 });
 const orbitButton = button("Orbit it", "Set the ship into a round orbit of this body", () => {
   const typed = Number.parseFloat(heightField.value);
@@ -2089,7 +2122,7 @@ const ships = card(
     button("Refill", "Fill the tanks", () => {
       live.flight.state[6] = engine.dry + engine.tank;
       live.dirty = true;
-      stalePlan = true;
+      route.stalePlan = true;
     }),
   ),
 );
@@ -2175,9 +2208,9 @@ const answer = (to: number, { way, opening: later, trouble }: Outcome) => {
     lines.push(`No way to ${name} was found from here for now.`);
   } else {
     const { kick, approach, cost } = way;
-    pushes += 1;
+    route.pushes += 1;
     plan.push({
-      id: pushes,
+      id: route.pushes,
       time: kick.time,
       along: kick.along,
       north: kick.north,
@@ -2185,7 +2218,7 @@ const answer = (to: number, { way, opening: later, trouble }: Outcome) => {
       left: 1,
     });
     replan();
-    choose(pushes);
+    choose(route.pushes);
     lines.push(
       `A push of ${speedOf(cost)} in ${spanOf(kick.time - live.flight.time)} is set into the plan. It passes ${lengthOf(approach.gap - rails.radii[to])} over ${name} ${spanOf(approach.time - kick.time)} later, at ${speedOf(approach.speed)}.`,
     );
@@ -2420,8 +2453,8 @@ const showOrbit = () => {
   write(readings.stretch, figure(orbit.stretch, 4));
   write(readings.lean, `${((orbit.lean * 180) / Math.PI).toFixed(2)}°`);
 
-  const ahead = passAhead;
-  const struck = forecast === null ? null : forecast.wrecked;
+  const ahead = route.passAhead;
+  const struck = route.forecast === null ? null : route.forecast.wrecked;
   const told = ahead !== null && (plan.length > 0 || ahead.body !== live.about || struck !== null);
   write(
     aheadLine,
@@ -2440,11 +2473,11 @@ const showOrbit = () => {
   aheadLine.classList.toggle("alert", struck !== null);
   write(
     nearLine,
-    target === null
+    route.target === null
       ? ""
-      : passNear === null
-        ? `The path ahead has no nearest pass by ${bodies[target].name}.`
-        : `Nearest to ${bodies[target].name}: ${lengthOf(passNear.gap)} in ${spanOf(passNear.time - live.flight.time)}`,
+      : route.passNear === null
+        ? `The path ahead has no nearest pass by ${bodies[route.target].name}.`
+        : `Nearest to ${bodies[route.target].name}: ${lengthOf(route.passNear.gap)} in ${spanOf(route.passNear.time - live.flight.time)}`,
   );
   if (referenceField.value === "auto") {
     referenceField.options[0].textContent = `${bodies[live.about].name} (nearest hold)`;
@@ -2472,7 +2505,7 @@ const showBodies = () => {
       ),
     );
     row.classList.toggle("active", live.focused === id);
-    row.classList.toggle("aimed", target === id);
+    row.classList.toggle("aimed", route.target === id);
   });
   shipRow.classList.toggle("active", live.focused === probe.id);
 
@@ -2486,7 +2519,7 @@ const showBodies = () => {
       seeFar,
       `${lengthOf(Math.hypot(sx, sy, sz) - rails.radii[live.focused])} away · ${speedOf(Math.hypot(wx, wy, wz))} past it`,
     );
-    aimButton.classList.toggle("active", target === live.focused);
+    aimButton.classList.toggle("active", route.target === live.focused);
   }
 };
 const showPlan = () => {
@@ -2538,8 +2571,8 @@ const showPlan = () => {
     burnFill.style.width = `${(100 * (1 - next.left)).toFixed(1)}%`;
     burnRun.hidden = underway || due <= PUSH_LEAD;
   }
-  if (menuAt !== null) {
-    write(menuWhen, `in ${spanOf(menuAt - live.flight.time)}`);
+  if (route.menuAt !== null) {
+    write(menuWhen, `in ${spanOf(route.menuAt - live.flight.time)}`);
   }
 };
 const showTime = () => {
@@ -2638,7 +2671,7 @@ window.addEventListener("keydown", (event) => {
   } else if (code === "Enter") {
     runToPush();
   } else if (code === "Delete" || code === "Backspace") {
-    const push = plan.find((each) => each.id === selected);
+    const push = plan.find((each) => each.id === route.selected);
     if (push !== undefined) {
       drop(push);
     }
