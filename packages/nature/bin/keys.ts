@@ -47,6 +47,9 @@ const SCOPE = "@barycenter/";
 const GATE_ENTRY = "packages/nature/bin/gate.ts";
 const SOLAR_ENTRY = "packages/nature/bin/solar.ts";
 const SEALED = /^sealed\//;
+const TEST = /\.test\.ts$/;
+const TODO_OR_STRING =
+  /\btodo:\s*"(?:[^"\\\n]|\\.)+"|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`/g;
 
 function globbed(glob: string): RegExp {
   const parts = glob
@@ -79,6 +82,17 @@ function formOf(bytes: Buffer): string {
   } catch {
     return digestOf(bytes);
   }
+}
+
+export function todosUnworded(text: string): string {
+  return text.replace(TODO_OR_STRING, (said) => (said.startsWith("todo:") ? "todo: set" : said));
+}
+
+function checkedAs(path: string): ((bytes: Buffer) => string) | null {
+  if (path === GOLDEN_PATH) {
+    return formOf;
+  }
+  return TEST.test(path) ? (bytes) => digestOf(todosUnworded(bytes.toString("utf8"))) : null;
 }
 
 export function treeNow(overrides: ReadonlyMap<string, Buffer> = new Map()): Tree {
@@ -184,13 +198,14 @@ export function treeNow(overrides: ReadonlyMap<string, Buffer> = new Map()): Tre
     return [...new Set([...seen, ...config])].sort();
   };
   const digestOfPath = (path: string, byForm: boolean): string => {
-    const cached = `${byForm && path === GOLDEN_PATH ? "form" : "bytes"} ${path}`;
+    const formed = byForm ? checkedAs(path) : null;
+    const cached = `${formed === null ? "bytes" : "form"} ${path}`;
     const known = digests.get(cached);
     if (known !== undefined) {
       return known;
     }
     const read = bytesOf(path) ?? Buffer.alloc(0);
-    const digest = byForm && path === GOLDEN_PATH ? formOf(read) : digestOf(read);
+    const digest = (formed ?? digestOf)(read);
     digests.set(cached, digest);
     return digest;
   };

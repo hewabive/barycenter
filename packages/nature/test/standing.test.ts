@@ -16,7 +16,7 @@ import {
   SHARED,
   slowSeedsIn,
 } from "../bin/jobs.ts";
-import { keyedOf, SOLAR, solarRestOf, treeNow } from "../bin/keys.ts";
+import { keyedOf, SOLAR, solarRestOf, type Tree, treeNow } from "../bin/keys.ts";
 import {
   DIGESTS,
   gateStanding,
@@ -99,6 +99,51 @@ test("the key of the solar sheet moves with the source, the card and the sheet i
   assert.equal(solarRestOf(given(SOLAR_PATH)), solarRestOf(now));
   assert.notEqual(solarRestOf(given(reached[0])), solarRestOf(now));
   assert.equal(keyedOf(SOLAR, given(held)).key, key);
+});
+
+test("a check key leaves out the words of a todo, and holds which claims have one", () => {
+  const path = "packages/nature/test/made.test.ts";
+  const unit = {
+    name: "made",
+    words: "node --test",
+    filesOf: (tree: Tree) => tree.reachedOf([path]),
+  };
+  const keyWith = (text: string, byForm = true) =>
+    keyedOf({ ...unit, byForm }, treeNow(new Map([[path, Buffer.from(text)]]))).key;
+  const writtenWith = (first: string, second: string, most = 3, beside = "none") =>
+    [
+      `test("one", { ${first} }, () => assert.ok(read() < ${most}));`,
+      `test("two", { ${second} }, () => assert.ok(read() > 1));`,
+      `const beside = '${beside}';`,
+    ].join("\n");
+  const [firm, todo] = ["", 'todo: "4 for 3: issue #1"'];
+  const key = keyWith(writtenWith(todo, firm));
+  const reworded = ['todo: "5 for 3: issue #2"', 'todo: "a \\"b\\", c: \'d\'"', 'todo:\n  "long"'];
+  for (const said of reworded) {
+    assert.equal(keyWith(writtenWith(said, firm)), key, said);
+    assert.notEqual(
+      keyWith(writtenWith(said, firm), false),
+      keyWith(writtenWith(todo, firm), false),
+    );
+  }
+  const moved = {
+    "the claim turned firm": writtenWith(firm, firm),
+    "the todo on the other claim": writtenWith(firm, todo),
+    "a todo on both claims": writtenWith(todo, todo),
+    "the todo turned off": writtenWith("todo: false", firm),
+    "the todo under a condition": writtenWith(`todo: late ? "4 for 3: issue #1" : false`, firm),
+    "the bound of the claim": writtenWith(todo, firm, 4),
+    "a string that holds a todo": writtenWith(todo, firm, 3, todo),
+  };
+  const keys = Object.entries(moved).map(([what, text]) => [what, keyWith(text)] as const);
+  for (const [what, other] of keys) {
+    assert.notEqual(other, key, what);
+  }
+  assert.equal(new Set(keys.map(([, other]) => other)).size, keys.length);
+  assert.notEqual(
+    keyWith(writtenWith(todo, firm, 3, todo)),
+    keyWith(writtenWith(todo, firm, 3, reworded[0])),
+  );
 });
 
 test("a run in GitHub Actions makes the gate without its digests only when it is named, as a job of its own", () => {
