@@ -59,6 +59,7 @@ function given(t: TestContext) {
     `#!/bin/sh\nif [ "$2" = list ]; then echo '${listed}'; else echo "$3" >> '${cancelled}'; fi\n`,
     { mode: 0o755 },
   );
+  const sent = { cwd, branch: BRANCH, commit, workflow: "checks.yml", pause: 10, env };
   return {
     push: (one: string) => git(["-C", cwd, "push", "--quiet", "origin", `${one}:${REF}`]),
     stopsNextPush: () => {
@@ -72,7 +73,8 @@ function given(t: TestContext) {
     stands: () => git(["-C", origin, "for-each-ref", "--format=%(objectname)", REF]),
     commit,
     cancelled: () => readFileSync(cancelled, "utf8").trim(),
-    branch: branchOf({ cwd, branch: BRANCH, commit, workflow: "checks.yml", pause: 10, env }),
+    branch: branchOf(sent),
+    resumed: () => branchOf({ ...sent, standing: true }),
   };
 }
 
@@ -108,4 +110,15 @@ test("a run that ended keeps its answer as its branch goes, and a branch that wa
   own.losesLooks();
   assert.deepEqual(own.branch.remove(RUN), [`deleted ${BRANCH} on origin`]);
   assert.equal(own.stands(), "");
+});
+
+test("a run taken up takes its branch away where that still stands, and cancels nothing", (t) => {
+  const { push, commit, other, resumed, stands, cancelled } = given(t);
+  push(commit);
+  assert.deepEqual(resumed().remove(RUN), [`deleted ${BRANCH} on origin`]);
+  assert.deepEqual([stands(), cancelled()], ["", ""]);
+  assert.deepEqual(resumed().remove(RUN), [`${BRANCH} does not stand on origin`]);
+  push(other);
+  assert.deepEqual(resumed().remove(RUN), [`${BRANCH} does not stand on origin`]);
+  assert.equal(stands(), other);
 });

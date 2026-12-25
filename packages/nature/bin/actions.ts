@@ -1,11 +1,10 @@
 import { spawn, spawnSync } from "node:child_process";
 import {
-  closeSync,
+  appendFileSync,
   copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  openSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -15,6 +14,7 @@ import { basename, join, resolve } from "node:path";
 import { setTimeout as paused } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { acceptedOf, type Golden } from "../gate/compare.ts";
+import { asked, ghRan, passing } from "./asked.ts";
 import { basePlaced, basesIn, sharedRecords } from "./bases.ts";
 import { SLOW_SECONDS, slowIn } from "./bounds.ts";
 import { IS_CARRIED, NOT_CARRIED, SNAPSHOT_ON, TRIED } from "./carried.ts";
@@ -24,6 +24,7 @@ import {
   BODIES,
   COSTS_PATH,
   carriedBy,
+  carryOf,
   costsAfter,
   costsNow,
   costsText,
@@ -33,6 +34,8 @@ import {
   type Job,
   type Kind,
   kindsOf,
+  leftOf,
+  onlyOf,
   planOf,
   type Result,
   SETUP,
@@ -61,10 +64,12 @@ import {
   recorded,
   sweepsStanding,
 } from "./records.ts";
+import { heldTo, type Resumed, resumedOf, runIdOf } from "./resumed.ts";
 import { ran } from "./spawned.ts";
 import { spentIn } from "./spent.ts";
 import { STAYING } from "./tests.ts";
 import { checkUnitsNow } from "./units.ts";
+import { type Look, watchedTo } from "./watching.ts";
 
 type Keys = Map<string, string>;
 
@@ -107,8 +112,12 @@ interface Worked {
   steps: Stepped[];
 }
 
-interface Viewed {
+interface Begun {
   url: string;
+  attempt: number;
+}
+
+interface Viewed {
   conclusion: string;
   createdAt: string;
   jobs: Worked[];
@@ -137,7 +146,6 @@ const FOUND_TRIES = 40;
 const FOUND_PAUSE = 3000;
 const DOWNLOAD_TRIES = 4;
 const DOWNLOAD_PAUSE = 10000;
-const WATCHED_EVERY = 30;
 const STEP = "Run";
 const UNSHOWN = ["plan", "paced"];
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/gm;
@@ -159,6 +167,7 @@ const { values } = parseArgs({
     bodies: { type: "boolean", default: false },
     whole: { type: "boolean", default: false },
     out: { type: "string" },
+    take: { type: "string" },
   },
 });
 
@@ -178,6 +187,10 @@ function said(command: string, args: string[], input?: string, env?: NodeJS.Proc
     throw new Error(`${command} ${args.join(" ")} failed: ${stderr.trim()}`);
   }
   return stdout.trim();
+}
+
+function gh(args: string[]): Promise<string> {
+  return asked(`gh ${args.slice(0, 3).join(" ")}`, () => ghRan(args, ROOT), { print });
 }
 
 function keysNow(overrides: ReadonlyMap<string, Buffer> = new Map()): Keys {
@@ -286,29 +299,44 @@ function committed(
   return { ...taken, commit };
 }
 
+function begunOf(pushed: Branch): number | null {
+  try {
+    return pushed.runs()[0]?.databaseId ?? null;
+  } catch (error) {
+    if (!passing(String(error))) {
+      throw error;
+    }
+    print(`${error}`);
+    return null;
+  }
+}
+
 async function runOf(pushed: Branch): Promise<number> {
   for (let tried = 0; tried < FOUND_TRIES; tried += 1) {
-    const [found] = pushed.runs();
-    if (found !== undefined) {
-      return found.databaseId;
+    const found = begunOf(pushed);
+    if (found !== null) {
+      return found;
     }
     await paused(FOUND_PAUSE);
   }
   throw new Error(`No run of ${WORKFLOW} started for the branch pushed.`);
 }
 
-function watched(id: number, log: string): Promise<void> {
-  const file = openSync(log, "w");
-  const child = spawn("gh", ["run", "watch", String(id), "--interval", String(WATCHED_EVERY)], {
-    cwd: ROOT,
-    stdio: ["ignore", file, file],
-  });
-  return new Promise((done) => {
-    child.on("close", () => {
-      closeSync(file);
-      done();
-    });
-  });
+function watched(view: (fields: string) => Promise<string>, log: string): Promise<void> {
+  return watchedTo(
+    async () => JSON.parse(await view("status,jobs")) as Look,
+    (lines) => {
+      const time = new Date().toTimeString().slice(0, 8);
+      appendFileSync(log, lines.map((line) => `${time} ${line}\n`).join(""));
+    },
+  );
+}
+
+function standingOf({ message }: Resumed): Standing {
+  const [left, carry] = [leftOf(message), carryOf(message)].map((names) =>
+    [...names].map((one) => ({ name: one, why: `${one}: as the commit of the run says` })),
+  );
+  return { left, carry };
 }
 
 function secondsOf(from: string, to: string): string {
@@ -742,14 +770,24 @@ function spentOf(results: (Result | null)[], jobs: string, groups: Cut[]): Map<s
 if (values.bodies && (values.only.trim() !== "gate" || values.accept !== undefined)) {
   throw new Error("Use --bodies with --only gate, and with no --accept.");
 }
-const kinds: Kind[] = kindsOf(values.bodies ? BODIES : values.only).filter(
+const asks = values.bodies || values.stale || values.whole || values.only.trim() !== "";
+if (values.take !== undefined && (asks || values.name !== undefined)) {
+  throw new Error("Use --take with --write, --accept and --out alone.");
+}
+const resumed = values.take === undefined ? null : await resumedOf(runIdOf(values.take), gh);
+const named = resumed === null ? values.only : onlyOf(resumed.message);
+const kinds: Kind[] = kindsOf(values.bodies ? BODIES : named).filter(
   (kind) => kind !== "examples" || !values.stale || examplesStale(),
 );
-const only = values.only.trim() === "" ? "" : kinds.join(", ");
+const only = named.trim() === "" ? "" : kinds.join(", ");
 const accepting = namesOf(values.accept, kinds);
 const none: Standing = { left: [], carry: [] };
 const standingHere =
-  only === "" || values.stale ? await leftNow(kinds, values.accept !== undefined) : none;
+  resumed !== null
+    ? standingOf(resumed)
+    : only === "" || values.stale
+      ? await leftNow(kinds, values.accept !== undefined)
+      : none;
 const { left, carry } = standingHere;
 const costs = costsNow();
 const [leftNames, carryNames] = [left, carry].map((some) => new Set(some.map(({ name }) => name)));
@@ -785,11 +823,16 @@ const name = values.name ?? taken.tree.slice(0, 12);
 if (!NAMED.test(name)) {
   throw new Error("Use --name with letters, digits, dots, dashes or underscores.");
 }
-const branch = `ci/${name}`;
-if (said("git", ["ls-remote", "--heads", "origin", `refs/heads/${branch}`]) !== "") {
+const branch = resumed?.branch ?? `ci/${name}`;
+if (resumed !== null) {
+  heldTo(resumed, taken.tree);
+} else if (said("git", ["ls-remote", "--heads", "origin", `refs/heads/${branch}`]) !== "") {
   throw new Error(`${branch} stands on origin already: give another --name.`);
 }
-const final = committed(taken, branch, only, standingHere);
+const final: Snapshot =
+  resumed === null
+    ? committed(taken, branch, only, standingHere)
+    : { ...taken, parent: resumed.parent, commit: resumed.commit };
 print(`folder ${out}`);
 print(`snapshot ${final.commit.slice(0, 12)} of the worktree on ${final.parent.slice(0, 12)}`);
 print(
@@ -807,12 +850,14 @@ if (pinned === undefined || `v${pinned}` !== process.version) {
   );
 }
 
-let id: number | null = null;
+let id: number | null = resumed?.id ?? null;
+let whole = false;
 const pushed = branchOf({
   cwd: ROOT,
   branch,
   commit: final.commit,
   workflow: basename(WORKFLOW),
+  standing: resumed !== null,
 });
 
 function removed(): void {
@@ -823,7 +868,7 @@ function removed(): void {
 
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
   process.on(signal, () => {
-    if (id !== null) {
+    if (id !== null && resumed === null) {
       pushed.cancel(id);
       print(`cancelled run ${id}`);
     }
@@ -833,33 +878,37 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
 }
 
 try {
-  pushed.push();
-  print(`pushed ${branch}`);
-  id = await runOf(pushed);
-  const started = (JSON.parse(said("gh", ["run", "view", String(id), "--json", "url"])) as Viewed)
-    .url;
+  if (id === null) {
+    pushed.push();
+    print(`pushed ${branch}`);
+    id = await runOf(pushed);
+  }
+  const run = ["run", "view", String(id)];
+  const { url: started, attempt } = JSON.parse(
+    await gh([...run, "--json", "url,attempt"]),
+  ) as Begun;
+  const view = (fields: string) => gh([...run, "--attempt", String(attempt), "--json", fields]);
   print(`run ${started}; its progress goes to ${join(out, "watch.log")}`);
-  await watched(id, join(out, "watch.log"));
-  const view = JSON.parse(
-    said("gh", ["run", "view", String(id), "--json", "url,conclusion,createdAt,jobs"]),
-  ) as Viewed;
-  const artifacts = said("gh", [
+  await watched(view, join(out, "watch.log"));
+  const ended = JSON.parse(await view("conclusion,createdAt,jobs")) as Viewed;
+  const kept = await gh([
     "api",
     `repos/{owner}/{repo}/actions/runs/${id}/artifacts`,
     "--paginate",
     "--jq",
     ".artifacts[].name",
-  ])
-    .split("\n")
-    .filter((one) => one !== "" && !one.endsWith(DATA));
+  ]);
+  const artifacts = kept.split("\n").filter((one) => one !== "" && !one.endsWith(DATA));
   await Promise.all(artifacts.map((one) => downloaded(id as number, one, join(jobs, one))));
-  const worked = view.jobs.filter(
+  const worked = ended.jobs.filter(
     ({ name: one, conclusion }) => !UNSHOWN.includes(one) && conclusion !== "skipped",
   );
   const results = worked.map((job) => ({ job, result: resultOf(jobs, job.name) }));
-  const ends = view.jobs.map(({ completedAt }) => Date.parse(completedAt)).filter((end) => end > 0);
+  const ends = ended.jobs
+    .map(({ completedAt }) => Date.parse(completedAt))
+    .filter((end) => end > 0);
   const wall =
-    (Math.max(Date.parse(view.createdAt), ...ends) - Date.parse(view.createdAt)) / SECOND;
+    (Math.max(Date.parse(ended.createdAt), ...ends) - Date.parse(ended.createdAt)) / SECOND;
   const width = Math.max(4, ...results.map(({ job }) => job.name.length)) + 2;
   const rows = results
     .map(({ job, result }): Row => {
@@ -869,8 +918,8 @@ try {
         cells: [
           job.name,
           result === null ? job.conclusion : String(result.code),
-          secondsOf(view.createdAt, job.startedAt),
-          secondsOf(view.createdAt, job.completedAt),
+          secondsOf(ended.createdAt, job.startedAt),
+          secondsOf(ended.createdAt, job.completedAt),
           result === null ? "" : result.seconds.toFixed(0),
           secondsOf(job.startedAt, job.completedAt),
           step === undefined ? "" : secondsOf(job.startedAt, step.startedAt),
@@ -1008,7 +1057,7 @@ try {
       uncarried([one], carried).length > 0 && !worked.some((job) => job.name === one),
   );
   const summary = [
-    `run ${view.url}: ${view.conclusion}, ${(wall / 60).toFixed(1)} minutes from its start to its last job's end`,
+    `run ${started}: ${ended.conclusion}, ${(wall / 60).toFixed(1)} minutes from its start to its last job's end`,
     `branch ${branch}, commit ${final.commit.slice(0, 12)} on ${final.parent.slice(0, 12)}`,
     `keys of the tree pushed for records: ${[...final.keys].map(([one, key]) => `${one} ${key.slice(0, 8)}`).join(", ")}, of the sweeps ${swept}`,
     "",
@@ -1058,6 +1107,10 @@ try {
     print(line);
   }
   process.exitCode = failed.length === 0 && missing.length === 0 && refused.length === 0 ? 0 : 1;
+  whole = true;
 } finally {
+  if (!whole && id !== null) {
+    print(`run ${id} is not lost: pnpm actions --take ${id} takes it up on this same tree`);
+  }
   removed();
 }

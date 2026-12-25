@@ -10,6 +10,7 @@ export interface Sent {
   branch: string;
   commit: string;
   workflow: string;
+  standing?: boolean;
   pause?: number;
   env?: NodeJS.ProcessEnv;
 }
@@ -28,10 +29,18 @@ function waited(milliseconds: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 }
 
-export function branchOf({ cwd, branch, commit, workflow, pause = PAUSE, env }: Sent): Branch {
+export function branchOf({
+  cwd,
+  branch,
+  commit,
+  workflow,
+  standing = false,
+  pause = PAUSE,
+  env,
+}: Sent): Branch {
   const ref = `refs/heads/${branch}`;
-  let begun = false;
-  let ended = false;
+  let begun = standing;
+  let ended = standing;
   const ran = (command: string, args: string[]) =>
     spawnSync(command, args, { cwd, encoding: "utf8", env: env ?? process.env });
   const looked = <Found>(look: () => Found | null, looks: number): Found | null => {
