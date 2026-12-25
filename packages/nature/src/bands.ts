@@ -1398,15 +1398,23 @@ function pooledFall(given: Shared, pooled: Pooled, band: number, heat: number): 
 }
 
 function pooledClosed(given: Shared, pooled: Pooled): boolean {
+  let own = 0;
+  let tied = 0;
   for (let band = 0; band < BANDS; band++) {
     const heat = spreadHeats[band];
     energize(given.damp, heat);
-    const lack = pooledLack(given, pooled, band, heat);
-    if (!(Math.abs(lack) <= SPREAD_CLOSE * pooledFall(given, pooled, band, heat))) {
-      return false;
-    }
+    const kept = pooledFall(given, pooled, band, heat) / steepAt;
+    spreadKept[band] = kept;
+    spreadEased[band] = leverOf(pooled, energyAt);
+    spreadPush[band] = pooledLack(given, pooled, band, heat);
+    own += SIZES[band] * (energyAt - pooled.common + spreadPush[band] / kept);
+    tied += (SIZES[band] * spreadEased[band]) / kept;
   }
-  return true;
+  const ahead = own / (BANDS - tied);
+  return spreadPush.every((lack, band) => {
+    const step = (lack + spreadEased[band] * ahead) / spreadKept[band];
+    return Math.abs(step / spreadSteep[band]) <= SPREAD_CLOSE;
+  });
 }
 
 function poolBands(given: Shared, pace: number, grounded: number): number {
@@ -1517,10 +1525,14 @@ function shareHeat(given: Shared): void {
     }
     const last = pace;
     pace = paced();
-    return moved <= SPREAD_CLOSE && Math.abs(pace - last) <= SHARE_CLOSE * last;
+    return (
+      moved <= SPREAD_CLOSE &&
+      Math.abs(pace - last) <= SHARE_CLOSE * last &&
+      pooledClosed(given, { pace, grounded, common })
+    );
   };
   const quick = fixedPoint(false, round, (settled) => settled, SHARE_ROUNDS, null);
-  if (!quick.converged || !pooledClosed(given, { pace, grounded, common })) {
+  if (!quick.converged) {
     spreadFrom(given);
     grounded = reach;
     const alike = (now: number, last: number | null) =>

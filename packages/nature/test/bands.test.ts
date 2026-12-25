@@ -1610,6 +1610,34 @@ test("the night of a body held to its star sends what x/(1 + x) of its mean ligh
   }
 });
 
+test("the dark ground under air that evens day and night gets what that air lets through of what the lit ground gives", () => {
+  for (const [mean, passed, x, reach] of [
+    [2460, 0.53, 2e5, 0.86],
+    [900, 0.2, 1e5, 0.7],
+    [300, 0.6, 100, 0.6],
+  ]) {
+    const sent = {
+      light: (heat: number) => passed * RADIATION * heat ** 4,
+      slope: (heat: number) => 4 * passed * RADIATION * heat ** 3,
+    };
+    const absorbed = sent.light(mean);
+    const forced = heldLight(absorbed);
+    const slope = sent.slope(mean);
+    const gases = stocked({ nitrogen: 1 });
+    const air = 1e12;
+    const heats = sharedBands({ forced, mean, slope, flow: 0, sent, gases, air, plain: x, reach });
+    let given = 0;
+    let got = 0;
+    heats.forEach((heat, band) => {
+      const over = forced[band] - sent.light(heat);
+      given += WEIGHTS[band] * Math.max(0, over);
+      got += WEIGHTS[band] * Math.max(0, -over);
+    });
+    const missed = Math.abs(got - reach * given) / slope;
+    assert.ok(missed < 0.02, `at ${mean} K, x ${x}: ${got} of ${given} W/m², ${missed} K off`);
+  }
+});
+
 interface Lone {
   distance: number;
   nitrogen: number;
