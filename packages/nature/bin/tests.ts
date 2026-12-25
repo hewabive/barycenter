@@ -23,7 +23,7 @@ export const GROUPS: Group[] = [
     threads: 2,
     alone: 3,
     kept: 20,
-    files: ["docs", "embryos", "glare", "ground", "redox", "taken"],
+    files: ["docs", "embryos", "glare", "ground", "redox", "taken", "turning"],
   },
   {
     threads: 1,
@@ -144,6 +144,7 @@ export const STAYING: string[] = [
   "relief",
   "rings",
   "taken",
+  "turning",
 ];
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));

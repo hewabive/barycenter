@@ -1,7 +1,7 @@
 # Giant impacts
 
 Code: `packages/nature/src/strike.ts` (`strikeOf`, `mergingPace`, `diskOf`, `vaporOf`, `drawStrike`, `isolationOf`), `lots.ts` (`finishOf`, `ICY_MOONS`, `ICY_MOONS_MOST`).
-Tests: `packages/nature/test/strike.test.ts`, `taken.test.ts`.
+Tests: `packages/nature/test/strike.test.ts`, `taken.test.ts`, `turning.test.ts`.
 
 ## What an impact leaves
 

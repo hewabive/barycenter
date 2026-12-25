@@ -1,7 +1,7 @@
 # Moons at birth
 
 Code: `packages/nature/src/moons.ts` (`moonsOf`, `glowingOf`, `MOON_REST`, `STEEP_BAND`, `CAUGHT_SHARE`, `STRAY_SHARE`), `mix.ts` (`moonMix`, `MOON_KEPT`, `WHOLE_LEAST`), `lots.ts` (`doubleOdds`, `DOUBLE_LEAST`), `physics.ts` (`laplaceOf`).
-Tests: `packages/nature/test/moons.test.ts`, `mix.test.ts`, `taken.test.ts`, `nbody.test.ts`, `rings.sweep.ts`; census claims `census/claims/room.ts`, `mixes.ts`.
+Tests: `packages/nature/test/moons.test.ts`, `mix.test.ts`, `taken.test.ts`, `turning.test.ts`, `nbody.test.ts`, `rings.sweep.ts`; census claims `census/claims/room.ts`, `mixes.ts`.
 
 ## Which are born
 
