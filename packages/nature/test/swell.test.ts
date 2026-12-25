@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { blownOver } from "../src/blowing.ts";
 import {
   ASTRONOMICAL_UNIT,
+  CRITICAL,
   climateOf,
   columnOf,
   condensesAt,
@@ -182,6 +183,52 @@ test("a sea the light swells stands as warm where its steam leaves a film too th
       }
     }
   }
+});
+
+test("an open sea sends the light it takes in at its own heat, and no less when hotter, past the critical point of water as before it", () => {
+  const told = { swollen: 0, hot: 0 };
+  for (const earths of [0.05, 0.08, 0.15, 0.3]) {
+    const { mass, radius, pull, well, steam, flat, swells } = waterworld(earths);
+    for (const nitrogen of [0, 1e4, 1e5, 1e6]) {
+      for (const boils of [true, false]) {
+        const most = boils ? swells : 3 * swells;
+        for (let step = 0; step <= 40; step++) {
+          const times = most - (most - 0.96) * (1 - step / 40) ** 3;
+          const { heat, sent, radiant } = climateOf({
+            open: true,
+            ...(boils ? {} : { laid: true, boil: Number.POSITIVE_INFINITY }),
+            glow: 4 * Math.PI * ASTRONOMICAL_UNIT ** 2 * times * flat,
+            distance: ASTRONOMICAL_UNIT,
+            pull,
+            well,
+            hue: SUN_HEAT,
+            stock: stocked({ water: steam, nitrogen }),
+            pool: columnOf(mass, radius) * DAMP_LEAST,
+            frozen: false,
+            rise: 0,
+          });
+          if (sent === undefined || radiant === undefined || heat >= CRITICAL) {
+            continue;
+          }
+          const label = `${earths} Earths, ${nitrogen} Pa, ${times} of the light: ${heat} K`;
+          near(sent.light(heat), RADIATION * radiant ** 4, 1e-3, label);
+          told.swollen += boils && times > 1 ? 1 : 0;
+          told.hot += !boils && 1.4 * heat > CRITICAL ? 1 : 0;
+          const lights = Array.from({ length: 41 }, (_, more) =>
+            sent.light(heat * (1 + more / 100)),
+          );
+          for (let more = 1; more < lights.length; more++) {
+            const [was, now] = [lights[more - 1], lights[more]];
+            assert.ok(
+              now > 0.998 * was,
+              `${label}, ${now} after ${was} W/m² at ${more} percent more`,
+            );
+          }
+        }
+      }
+    }
+  }
+  assert.ok(told.swollen > 400 && told.hot > 100, `${told.swollen} swollen, ${told.hot} hot`);
 });
 
 test("a deep sea the light swells up to the threshold is still a sea under its steam, and no water that is neither", () => {

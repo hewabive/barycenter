@@ -3016,11 +3016,12 @@ function reckonedClimate(given: Volatiles): Climate {
     const sent = (at: number) => {
       settled ??= roundAt(settledHeat);
       const { lit, inner, aloft, brink } = settled;
-      if (swollen !== null && settledHeat <= swollen.heat) {
+      if (swollen !== null && settled.next <= swollen.heat) {
         const share = seaTakes(seaAt(at, given.pull, well)) / seaTakes(swollen);
         return RADIATION * (lit + inner) * share;
       }
-      const ground = groundOver(lit, inner, aloft, partialsAt(at, partials), at, brink);
+      const lying = partialsAt(Math.min(at, CRITICAL), partials);
+      const ground = groundOver(lit, inner, aloft, lying, at, brink);
       return (givenOff(at) * (lit + inner)) / Real.pow(ground, 4);
     };
     const steepness = () => {

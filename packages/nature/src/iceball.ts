@@ -23,6 +23,7 @@ const DRAG = 0.01;
 const EDDY = 100;
 const FLOW_CLOSE = 1e-12;
 const FLOW_ROUNDS = 60;
+const FLOW_GRAIN = 1 / 0x1000000000000;
 const EVEN_CLOSE = 1e-6;
 const FLOW_STRIDE = 0.06;
 export const SLOPE_LEAST = 1e-6;
@@ -249,6 +250,7 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
   const onward = new Float64Array(count - 1);
   const warmed = new Float64Array(count);
   const freed = new Float64Array(count);
+  const grains = new Float64Array(count);
   const settle = (): number => {
     for (let step = 0; step < count; step++) {
       const heat = heats[step];
@@ -260,6 +262,7 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
       freed[step] =
         own[step] * Math.max(glowAt(step) * sent.slope(heat), (SLOPE_LEAST * light) / heat);
       warmed[step] = net / freed[step];
+      grains[step] = (FLOW_GRAIN * own[step] * light) / freed[step];
     }
     for (let step = 0; step < count - 1; step++) {
       const { lack, here, there, slowed } = lossAt(faces[step], carried[step], step, lying);
@@ -283,7 +286,10 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
     let most = 0;
     for (let step = 0; step < count; step++) {
       const heat = Math.max(coldest, heats[step] / 2, heats[step] + stride * warmed[step]);
-      most = Math.max(most, Math.abs(heat - heats[step]) / heats[step]);
+      const moved = Math.abs(heat - heats[step]);
+      if (moved > grains[step]) {
+        most = Math.max(most, moved / heats[step]);
+      }
       heats[step] = heat;
     }
     for (let step = 0; step < count - 1; step++) {

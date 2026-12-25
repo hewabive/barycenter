@@ -276,6 +276,47 @@ test("ice with a whiter belt under its own vapor sends the light it takes in, an
   }
 });
 
+test("vapor evens a body whose steam sends nearly one light at every heat, whether the last digit of that light is met or not", () => {
+  for (const facing of [true, false]) {
+    for (const mean of [420, 520, 600, 646]) {
+      for (const slope of [1e-3, 1e-4, 1e-5, 1e-6]) {
+        for (const light of [182.5, 282, 640]) {
+          const taken = (facing ? heldLight(4 * light) : turningLight(4 * light)).map(
+            (lit) => lit + light / 50,
+          );
+          const sum = taken.reduce((all, lit, band) => all + lit * SIZES[band], 0) / BANDS;
+          const sent = {
+            light: (heat: number) =>
+              sum * Math.min(1, (2 * heat) / mean) ** 4 + slope * (heat - mean),
+            slope: (heat: number) =>
+              2 * heat < mean ? (64 * sum * (heat / mean) ** 3) / mean + slope : slope,
+          };
+          const heats = new Float64Array(BANDS);
+          const { misses } = missesOf(() =>
+            iceballHeats(
+              {
+                taken,
+                sent,
+                shining: LIT,
+                radius: EARTH_RADIUS,
+                pull: 9.81,
+                turning: (2 * Math.PI) / ((facing ? 30 : 1) * DAY),
+                facing,
+                mean,
+              },
+              heats,
+            ),
+          );
+          const label = `${facing ? "held" : "turning"}, ${light} W/m², ${mean} K, ${slope} W/m²/K`;
+          assert.equal(misses.size, 0, `${label}: ${[...misses.keys()]}`);
+          const far = Math.max(...Array.from(heats, (heat) => Math.abs(heat - mean)));
+          assert.ok(far < 0.1, `${label}: a band ${far} K off`);
+        }
+      }
+    }
+  }
+});
+
 test("the heat vapor carries over ice is neither made nor lost", () => {
   const weighed = (heats: ArrayLike<number>) =>
     Array.from(heats).reduce((sum, heat, band) => sum + heat * WEIGHTS[band], 0);

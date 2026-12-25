@@ -1146,7 +1146,7 @@ const RAN_LATE = [0.2, 0.26, 0.33].flatMap((earths) =>
     label: `${earths} Earths, ${water} of it water`,
   })),
 );
-const RUN_AWAY = 0.57 * GIGAYEAR;
+const RUN_AWAY = 0.575 * GIGAYEAR;
 
 const ranLate = () =>
   RAN_LATE.map(({ earths, water, label }) => {
