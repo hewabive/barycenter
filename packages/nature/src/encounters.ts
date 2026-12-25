@@ -85,7 +85,7 @@ const KEPT = {
   reach: [0.01, 0.02, 0.04, 0.08, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35],
   share: [0.54, 0.44, 0.29, 0.14, 0.12, 0.065, 0.04, 0.045, 0.035, 0.02],
 };
-const STRETCH_MOST = 0.99;
+export const STRETCH_MOST = 0.99;
 const SPREAD_MOST = 40;
 const HALVINGS = 80;
 const SETTLED = 1e-12;
@@ -913,14 +913,16 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         excitedOf(planet, planet === heaviest ? second : heaviest, rayleighOf(random)),
       ]),
     );
-    for (const planet of crossing) {
-      planet.stretch = Math.min(STRETCH_MOST, excited.get(planet) ?? 0);
-      planet.tilt = planet.stretch / 2;
-    }
     const wildest = crossing.reduce((best, planet) =>
       (excited.get(planet) ?? 0) > (excited.get(best) ?? 0) ? planet : best,
     );
-    const slack = (excited.get(wildest) ?? 0) > 1 ? wildest : undefined;
+    const most = excited.get(wildest) ?? 0;
+    const slack = most > 1 ? wildest : undefined;
+    const reached = slack === undefined ? 1 : 1 / most;
+    for (const planet of crossing) {
+      planet.stretch = Math.min(STRETCH_MOST, (excited.get(planet) ?? 0) * reached);
+      planet.tilt = planet.stretch / 2;
+    }
     const surface = setup.surfaceAt(time);
     const down = group.filter(
       (planet) => planet !== slack && planet.orbit * (1 - planet.stretch) <= surface,

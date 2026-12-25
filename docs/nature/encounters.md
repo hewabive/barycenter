@@ -32,7 +32,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 
 ## What a crossing of small bodies does
 
-- The bodies whose paths reach the pair with a draw of 1 take the stretches of their equation 46, each from the heaviest, it from the second, and lean by half; the farthest past 1 is thrown out, one whose nearest point is inside the star falls in.
+- The bodies whose paths reach the pair with a draw of 1 take the stretches of their equation 46, each from the heaviest, it from the second, and lean by half; the farthest past 1 is thrown out, the rest keeping their stretch over its (their equation 47); one whose nearest point is inside the star falls in.
 - Otherwise a pair of neighbours merges, weighted by the inverse cube of their orbit (their step 4), and the orbits settle as after giants with the nearest small body on either side (chosen for play); if none can hold both, they scatter unmerged (derived here).
 - A body a giant stirs takes the stretch of their equation 46 from it: past 1 it is thrown out, else it moves out to the orbit whose nearest point is its old one (their step 6), the giant taking up the energy and angular momentum.
 

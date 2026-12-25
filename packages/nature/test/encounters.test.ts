@@ -12,6 +12,7 @@ import {
   mergedId,
   type Planet,
   pulledOf,
+  STRETCH_MOST,
   secularOf,
   totalsOf,
   unheldIn,
@@ -300,6 +301,29 @@ test("chains of eight small planets break after the gas as Izidoro and others 20
     2,
     "median mass grows threefold",
   );
+});
+
+test("small bodies far out that throw one of theirs out keep their stretch over its, as Ida and others 2013 find in their equation 47, one in a hundred at most at the bound", () => {
+  const runs = runsOf(60, (random) => {
+    const bodies: Grown["bodies"] = [];
+    for (let orbit = 15 * AU; orbit < 45 * AU; orbit *= 1.06 + 0.08 * random.next()) {
+      bodies.push(rocky((0.02 + 0.1 * random.next()) * EARTH_MASS, orbit));
+    }
+    return bodies;
+  });
+  let [thrown, kept, bound] = [0, 0, 0];
+  for (const { encounters } of runs) {
+    for (const { giants, ejected, moved } of encounters) {
+      if (giants || ejected.length === 0) {
+        continue;
+      }
+      thrown += 1;
+      kept += moved.length;
+      bound += moved.filter(({ stretch }) => stretch >= STRETCH_MOST).length;
+    }
+  }
+  assert.ok(thrown > 30, `${thrown} crossings that throw a body out`);
+  assert.ok(bound <= 0.01 * kept, `${bound} of ${kept} kept beside a body thrown out at the bound`);
 });
 
 test("bodies added far away leave the encounters of the others as they were", () => {
