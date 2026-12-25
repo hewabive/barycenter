@@ -136,15 +136,15 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | M4 | Moon, 1 Gyr ago | erupts | no | 0 | 0 | 0 |
 | M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.04e+9 | 1.04e+9 to 1.04e+9 | 1.04e+9 |
 | M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
-| V1 | Venus | carbon dioxide | 30 to 300 bar | 81.7 | 36.9 to 153 | 81.7 |
+| V1 | Venus | carbon dioxide | 30 to 300 bar | 81.6 | 36.9 to 145 | 81.6 |
 | V2 | Venus | ground | 650 to 850 K | 756 | 573 to 777 | 756 |
-| V3 | Venus | nitrogen | 1 to 8 bar | 1.06 | 0.817 to 1.7 | 1.06 |
-| V4 | Venus | oxygen | at most 1 bar | 193 | 0 to 228 | 193 |
-| V5 | Venus | water | at most 0.05 bar | 5.28e-10 | 7.80e-11 to 7.39e-10 | 5.28e-10 |
+| V3 | Venus | nitrogen | 1 to 8 bar | 1.06 | 0.816 to 1.61 | 1.06 |
+| V4 | Venus | oxygen | at most 1 bar | 196 | 0 to 414 | 196 |
+| V5 | Venus | water | at most 0.05 bar | 5.41e-10 | 7.81e-11 to 1.08e-9 | 5.41e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 8 to 25 km | 66.6 | 66.6 to 66.6 | 66.6 |
-| V10 | Venus | melt | 0.15 to 4 km³ a year | 41.8 | 5.18 to 43.8 | 41.8 |
-| V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.386 | 0.382 to 0.758 | 0.386 |
+| V10 | Venus | melt | 0.15 to 4 km³ a year | 41.9 | 5.2 to 43.8 | 41.9 |
+| V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.385 | 0.382 to 0.758 | 0.385 |
 | A1 | Mars | air | 1 to 100 mbar | 1.44 | 0.0506 to 27.1 | 1.44 |
 | A2 | Mars | nitrogen | 0.005 to 5 mbar | 3.60e-5 | 0 to 1.05 | 3.60e-5 |
 | A3 | Mars | ground | 200 to 230 K | 210 | 209 to 213 | 210 |
@@ -190,7 +190,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | U3 | Neptune | field | 0.0467 to 0.42 G | 0.625 | 0.625 | 0.625 |
 | T1 | Triton | air | 0.2 to 10 Pa | 0 | 0 | 0 |
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
-| X2 | Venus over Titan | air | 1 times or more | 28100 | 3870 to 37300 | 28100 |
+| X2 | Venus over Titan | air | 1 times or more | 28400 | 3870 to 57100 | 28400 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00983 | 0.0064 to 0.0134 | 0.0114 |
 | X2 | Earth over Mars | air | 1 times or more | 695 | 56.6 to 19000 | 599 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
