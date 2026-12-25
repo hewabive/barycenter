@@ -2,9 +2,6 @@ import "./style.css";
 import "./warp.css";
 import "./flight.css";
 import {
-  type Berth,
-  type Burn,
-  burnFor,
   centreOf,
   circling,
   classOf,
@@ -14,23 +11,16 @@ import {
   createRover,
   crustOf,
   DAY,
-  type Drive,
   drive,
-  type Flight,
-  type Forecast,
   type Heading,
   HOUR,
   headingOf,
   hubOf,
-  type Kick,
   lagrangeOf,
   landable,
   type Outcome,
-  orbitOf,
   passesOf,
   poleOf,
-  primaryOf,
-  type Rover,
   SOFT_LANDING,
   STANDARD_GRAVITY,
   seek,
@@ -40,11 +30,11 @@ import {
 } from "@barycenter/nature";
 import { Vector3 } from "three";
 import { BUGGY_REACH } from "./buggy.ts";
-import type { Frame, Sight } from "./course.ts";
+import type { Sight } from "./course.ts";
 import { CRAFT_REACH } from "./craft.ts";
 import { button, el, required, write } from "./dom.ts";
 import { glyph } from "./glyphs.ts";
-import { MODES, type Steering, TONES } from "./headings.ts";
+import { MODES, TONES } from "./headings.ts";
 import { createLever } from "./lever.ts";
 import { BALL_SIZE, type Bearing, createNavball } from "./navball.ts";
 import {
@@ -58,6 +48,46 @@ import {
   spanOf,
   speedOf,
 } from "./readout.ts";
+import {
+  frame,
+  type Pin,
+  type Push,
+  plan,
+  planAim,
+  replan,
+  route,
+  sighted,
+  sizeOf,
+  touch,
+} from "./route.ts";
+import {
+  aim,
+  burning,
+  burnNow,
+  burnSpan,
+  driveNow,
+  engine,
+  follow,
+  fuelLeft,
+  held,
+  kicksNow,
+  live,
+  nose,
+  onCraft,
+  passing,
+  pick,
+  point,
+  relative,
+  roof,
+  runTo,
+  say,
+  settle,
+  skimming,
+  turn,
+  turnNow,
+  upNow,
+  upright,
+} from "./ship.ts";
 import { createTumbler, type Place } from "./tumbler.ts";
 import {
   at,
@@ -71,7 +101,6 @@ import {
   footed,
   grounded,
   lander,
-  lofty,
   lowOver,
   named,
   probe,
@@ -91,24 +120,6 @@ import { createWarp, WARPS } from "./warp.ts";
 import { left, wayBack } from "./way.ts";
 
 type Part = "along" | "north" | "out";
-
-interface Push {
-  id: number;
-  time: number;
-  along: number;
-  north: number;
-  out: number;
-  left: number;
-}
-
-interface Pin {
-  text: string;
-  tone: string;
-  slot: number;
-  share: number;
-  act: ((x: number, y: number) => void) | null;
-  grab: number | null;
-}
 
 interface Haul {
   id: number;
@@ -159,7 +170,6 @@ const ROVER_APART = 14;
 const SET_DOWN_TURN = 0.95;
 const ROVER_PACE = 4;
 const LIFT_CLEAR = 0.2;
-const SKIM_SHARE = 0.03;
 const PLUMB_NONE = 0.3;
 const LABEL_GAP = 10;
 const SEEN_LEAST = 0.6;
@@ -208,7 +218,6 @@ const TIME_PLACES: (Place | string)[] = [
   { step: 10, within: 60, title: "Ten seconds a notch" },
   { step: 1, within: 60, title: "A second a notch" },
 ];
-const TOAST_SPAN = 5;
 const NARROW = 760;
 const KEYS: [keys: string, deed: string][] = [
   ["W S", "nose up and down"],
@@ -235,74 +244,12 @@ const KEYS: [keys: string, deed: string][] = [
 
 const fly = createFlyer(rails, footed(lander.crust));
 
-const engine = { thrust: 1e5, exhaust: 4500, dry: 4000, tank: 16000, endless: false };
-const held = { x: 1, y: 0, z: 0 };
-const aim = new Float64Array(3);
-const nose = new Vector3(1, 0, 0);
-const roof = new Vector3(0, 1, 0);
-const side = new Vector3();
 const keys = new Set<string>();
-const plan: Push[] = [];
-const planAim = { x: 1, y: 0, z: 0 };
-const frame: Frame = { body: null, turning: false };
-
-interface Route {
-  forecast: Forecast | null;
-  forecastFor: number[];
-  brewing: Forecast | null;
-  spare: Forecast | null;
-  stalePlan: boolean;
-  edited: number;
-  lookahead: number | null;
-  target: number | null;
-  pushes: number;
-  selected: number | null;
-  aimedFor: number;
-  pins: Pin[];
-  litPin: string;
-  passAhead: {
-    body: number;
-    low: number | null;
-    high: number | null;
-    lowAt: number;
-    highAt: number;
-  } | null;
-  passNear: { gap: number; time: number } | null;
-  menuAt: number | null;
-}
-
-const route: Route = {
-  forecast: null,
-  forecastFor: [],
-  brewing: null,
-  spare: null,
-  stalePlan: true,
-  edited: Number.NEGATIVE_INFINITY,
-  lookahead: null,
-  target: null,
-  pushes: 0,
-  selected: null,
-  aimedFor: -1,
-  pins: [],
-  litPin: "",
-  passAhead: null,
-  passNear: null,
-  menuAt: null,
-};
 
 let brewingFor: number[] = [];
 let weather = 0;
 let pace = 0;
 const drift = new Float64Array(3);
-const upNow = new Float64Array(3);
-const swirl = { x: 0, y: 0, z: 0 };
-
-const say = (text: string) => {
-  live.toast = { text, left: TOAST_SPAN };
-  live.sinceReadout = Number.POSITIVE_INFINITY;
-};
-
-const fuelLeft = () => Math.max(0, live.flight.state[6] - engine.dry);
 
 const hud = required<HTMLElement>("#hud");
 
@@ -318,59 +265,10 @@ const parked = { throttle: 0, turn: 0, brake: true };
 const roverAt = new Float64Array(3);
 const roverWay = new Float64Array(3);
 
-interface Live {
-  flight: Flight;
-  about: number;
-  chosen: number | null;
-  focused: number;
-  steering: Steering;
-  throttle: number;
-  autopilot: boolean;
-  level: number;
-  paused: boolean;
-  warpTo: number | null;
-  rested: Berth | null;
-  impact: number;
-  rover: Rover | null;
-  driving: boolean;
-  toast: { text: string; left: number } | null;
-  dirty: boolean;
-  sinceReadout: number;
-}
-
-const live: Live = {
-  flight: createFlight(0, [
-    ...circling(
-      rails,
-      system,
-      first,
-      Number.isFinite(lofty) && lofty > 0 ? lofty : lowOver(first),
-      0,
-    ),
-    engine.dry + engine.tank,
-  ]),
-  about: 0,
-  chosen: null,
-  focused: probe.id,
-  steering: "prograde",
-  throttle: 0,
-  autopilot: true,
-  level: 0,
-  paused: false,
-  warpTo: null,
-  rested: null,
-  impact: 0,
-  rover: null,
-  driving: false,
-  toast: null,
-  dirty: true,
-  sinceReadout: Number.POSITIVE_INFINITY,
-};
-
 const tag = el("button", { class: "label craft", type: "button" }, "Ship");
 tag.addEventListener("click", () => space.focus(probe.id));
 space.labels.append(tag);
-const onCraft = () => live.focused >= bodies.length;
+
 const ride = () => {
   if (live.rover !== null) {
     space.focus(live.driving ? probe.id : rig.id);
@@ -398,164 +296,6 @@ const ride = () => {
   say("The rover is down · W S drive · A D steer · B brakes · G back to the ship");
 };
 
-const relative = (id: number) => {
-  const base = 3 * id;
-  const { state } = live.flight;
-  return [
-    state[0] - at[base],
-    state[1] - at[base + 1],
-    state[2] - at[base + 2],
-    state[3] - speed[base],
-    state[4] - speed[base + 1],
-    state[5] - speed[base + 2],
-  ] as const;
-};
-const skimming = (id: number) => {
-  const base = 3 * id;
-  const { state } = live.flight;
-  const far = Math.hypot(state[0] - at[base], state[1] - at[base + 1], state[2] - at[base + 2]);
-  return landable(bodies[id]) && far < (1 + SKIM_SHARE) * rails.radii[id];
-};
-const swirlOf = (id: number) => {
-  const { pole, rate } = lander.crust.turns[id];
-  const share = skimming(id) ? rate : 0;
-  swirl.x = share * pole.x;
-  swirl.y = share * pole.y;
-  swirl.z = share * pole.z;
-  return swirl;
-};
-const passing = (id: number) => {
-  const [rx, ry, rz, vx, vy, vz] = relative(id);
-  const turn = swirlOf(id);
-  return [
-    rx,
-    ry,
-    rz,
-    vx - (turn.y * rz - turn.z * ry),
-    vy - (turn.z * rx - turn.x * rz),
-    vz - (turn.x * ry - turn.y * rx),
-  ] as const;
-};
-const burning = () => live.throttle > 0 && (engine.endless || fuelLeft() > 0);
-const headingNow = (): Heading => (live.steering === "plan" ? "hold" : live.steering);
-const sighted = () => plan.length > 0 && route.aimedFor === plan[0].id;
-const follow = () => {
-  held.x = planAim.x;
-  held.y = planAim.y;
-  held.z = planAim.z;
-};
-const square = () => {
-  nose.set(aim[0], aim[1], aim[2]);
-  roof.addScaledVector(nose, -roof.dot(nose));
-  if (roof.lengthSq() < 1e-12) {
-    roof.set(0, 1, 0).addScaledVector(nose, -nose.y);
-  }
-  if (roof.lengthSq() < 1e-12) {
-    roof.set(1, 0, 0);
-  }
-  roof.normalize();
-  side.crossVectors(nose, roof);
-};
-const settle = () => {
-  rails.place(live.flight.time, at, speed);
-  live.about = live.chosen ?? primaryOf(rails, at, live.flight.state);
-  if (live.steering === "plan" && sighted() && !burning()) {
-    follow();
-  }
-  if (live.rested !== null) {
-    lander.up(live.rested, live.flight.time, upNow);
-    live.steering = "hold";
-    held.x = upNow[0];
-    held.y = upNow[1];
-    held.z = upNow[2];
-  }
-  headingOf(headingNow(), held, ...passing(live.about), aim);
-  square();
-};
-const upright = () => {
-  const [rx, ry, rz] = relative(live.about);
-  roof.set(rx, ry, rz).normalize();
-  square();
-};
-const burnNow = (): Burn | null =>
-  burning()
-    ? {
-        force: live.throttle * engine.thrust,
-        exhaust: engine.exhaust,
-        dry: engine.dry,
-        endless: engine.endless,
-        heading: headingNow(),
-        about: live.about,
-        held: { ...held },
-        swirl: { ...swirlOf(live.about) },
-      }
-    : null;
-const point = (next: Steering) => {
-  if (next === "hold") {
-    held.x = aim[0];
-    held.y = aim[1];
-    held.z = aim[2];
-  }
-  live.steering = next;
-  live.dirty = true;
-};
-const turn = (pitch: number, yaw: number, roll: number) => {
-  if (live.steering !== "hold") {
-    point("hold");
-  }
-  nose.applyAxisAngle(side, pitch);
-  roof.applyAxisAngle(side, pitch);
-  nose.applyAxisAngle(roof, -yaw).normalize();
-  roof.applyAxisAngle(nose, roll);
-  held.x = nose.x;
-  held.y = nose.y;
-  held.z = nose.z;
-  aim[0] = nose.x;
-  aim[1] = nose.y;
-  aim[2] = nose.z;
-  square();
-  live.dirty = true;
-};
-const sizeOf = (push: Push) => Math.hypot(push.along, push.north, push.out);
-const driveNow = (): Drive => ({
-  force: engine.thrust,
-  exhaust: engine.exhaust,
-  dry: engine.dry,
-  endless: engine.endless,
-});
-const burnSpan = (gain: number, force: number): number =>
-  burnFor({ ...driveNow(), force }, live.flight.state[6], gain);
-const kicksNow = (): Kick[] =>
-  plan.map((push) => ({
-    time: Math.max(push.time, live.flight.time + 1e-3),
-    along: push.along * push.left,
-    north: push.north * push.left,
-    out: push.out * push.left,
-    about: null,
-    drive: driveNow(),
-  }));
-const order = () => plan.sort((left, right) => left.time - right.time);
-function replan(): void {
-  order();
-  route.spare = route.spare ?? route.brewing;
-  route.brewing = null;
-  route.stalePlan = true;
-}
-const touch = () => {
-  order();
-  route.stalePlan = true;
-  route.edited = performance.now();
-};
-const pick = (rung: number) => {
-  live.level = Math.max(0, Math.min(WARPS.length - 1, rung));
-  live.warpTo = null;
-};
-const runTo = (time: number) => {
-  if (time > live.flight.time && live.flight.wrecked === null) {
-    live.warpTo = time;
-    live.paused = false;
-  }
-};
 const launch = (id: number, height: number) => {
   const { time } = live.flight;
   live.flight = createFlight(time, [
@@ -1564,8 +1304,7 @@ let planRows: {
   sum: HTMLElement | null;
   shows: (() => void)[];
 }[] = [];
-const turnNow = () =>
-  orbitOf(rails.pulls[live.about], ...relative(live.about), poleOf(bodies[live.about]));
+
 function choose(id: number | null): void {
   route.selected = id;
   listPlan();
