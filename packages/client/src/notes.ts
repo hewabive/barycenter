@@ -1,6 +1,6 @@
 import { type PerspectiveCamera, Vector3 } from "three";
 import type { Cutaway, Note } from "./cutaway.ts";
-import { el } from "./dom.ts";
+import { el, SVG } from "./dom.ts";
 
 const NOTE_GAP = 4;
 const NOTE_WIDE = 230;
@@ -28,8 +28,6 @@ export interface Notes {
   hide(): void;
   dispose(): void;
 }
-
-const SVG = "http://www.w3.org/2000/svg";
 
 export function roomFor(width: number, height: number): number {
   const narrow = width < 2 * NOTE_WIDE + 2 * NOTE_EDGE;

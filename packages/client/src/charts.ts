@@ -1,4 +1,4 @@
-import { button, el, write } from "./dom.ts";
+import { button, el, SVG, write } from "./dom.ts";
 import { css, SHARE_TINTS, type Tinted } from "./palette.ts";
 import type { Chronicle, Plot, Run, Unkept } from "./records.ts";
 import { scaleOf } from "./scales.ts";
@@ -20,7 +20,6 @@ export interface Charts {
   close(): boolean;
 }
 
-const SVG = "http://www.w3.org/2000/svg";
 const LEFT = 70;
 const RIGHT = 14;
 const TALL = { line: 78, stack: 54, blocks: 18 };

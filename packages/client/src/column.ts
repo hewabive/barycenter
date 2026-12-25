@@ -8,10 +8,9 @@ import {
   tracesOf,
 } from "@barycenter/nature";
 import { COLD_TRAP, CURVES, vaporOver } from "./clouds.ts";
-import { BOLTZMANN, GAS_WEIGHT, type Layer, MOLE, sentBy, takenBy } from "./spectra.ts";
+import { BOLTZMANN, GAS_WEIGHT, type Layer, MOLE, RADIATION, sentBy, takenBy } from "./spectra.ts";
 
 const GAS_CONSTANT = 8.314;
-const RADIATION = 5.670374e-8;
 const AIR_HEAT = 3.5 * GAS_CONSTANT;
 const BAR = 1e5;
 const LAPSE = 2 / 7;

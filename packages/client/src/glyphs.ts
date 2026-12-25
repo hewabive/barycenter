@@ -1,3 +1,5 @@
+import { SVG } from "./dom.ts";
+
 const RING = "M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0Z";
 const DOT = "M12.9 12a.9.9 0 1 1-1.8 0a.9.9 0 1 1 1.8 0Z";
 
@@ -16,8 +18,6 @@ export const GLYPHS = {
 } as const;
 
 export type Glyph = keyof typeof GLYPHS;
-
-const SVG = "http://www.w3.org/2000/svg";
 
 export function glyph(name: Glyph): SVGSVGElement {
   const frame = document.createElementNS(SVG, "svg");

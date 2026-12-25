@@ -1,3 +1,5 @@
+export const SVG = "http://www.w3.org/2000/svg";
+
 type Child = Node | string | null;
 
 export function el<Tag extends keyof HTMLElementTagNameMap>(
