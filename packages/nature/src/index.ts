@@ -30,6 +30,7 @@ export {
   leftAt,
   type Ridge,
   ridgeOf,
+  rimOf,
   settledBy,
   thinningOf,
 } from "./disks.ts";
