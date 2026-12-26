@@ -385,7 +385,7 @@ jobs:
           if-no-files-found: ignore
 
   whole:
-    needs: [plan, found, carried]
+    needs: [plan, found, carried, counted]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.carried.outputs.whole || needs.plan.outputs.whole) != '[]' }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
