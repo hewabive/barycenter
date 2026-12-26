@@ -607,7 +607,7 @@ export function formingOf(
     );
     for (const [index, high] of still.slice(1).entries()) {
       const low = still[index];
-      const isTouching = touchingOf(ovalOf(low), ovalOf(high)) < 1 + TOUCHING;
+      const isTouching = low.outer === null && touchingOf(ovalOf(low), ovalOf(high)) < 1 + TOUCHING;
       if (isTouching) {
         crossings.set(low, 1);
       } else if (steady.has(low)) {

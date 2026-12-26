@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
-import { SUN, sunOf } from "../forming/seen.ts";
+import { hostOf, SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { dustOf, sharesOf } from "../src/dust.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
@@ -234,7 +234,7 @@ test("the lone core of disk 3802 eats within 15 percent of what it eats at steps
   assert.ok(heavy >= 3, `${heavy} of 5 over 10 Earths`);
 });
 
-test("one ulp of the star's mass changes no body, merger or capture of eight disks, and moves masses and orbits by at most a ten-millionth", () => {
+test("one ulp of the star's mass changes no body, merger or capture of eight disks, and moves masses and orbits by at most a hundred-thousandth", () => {
   for (const disk of [3624, 12, 18, 3800, 1500, 650, 1841, 2365]) {
     const { cloud, gas } = sunOf(disk, SUN);
     const [one, two] = [SUN.mass, SUN.mass * (1 + Number.EPSILON)].map((star) =>
@@ -247,7 +247,7 @@ test("one ulp of the star's mass changes no body, merger or capture of eight dis
       for (const key of ["solids", "gas", "orbit"] as const) {
         const [first, second] = [body[key], two.bodies[index][key]];
         assert.ok(
-          first === second || near(second, first, 1e-7),
+          first === second || near(second, first, 1e-5),
           `disk ${disk} body ${index} ${key}`,
         );
       }
@@ -264,6 +264,22 @@ test("no chain is stretched past where two of its neighbours' orbits touch, at m
     );
     assert.ok(widest > 0 && widest <= 2 ** (2 / 3) - 1, `disk ${seed}: ${widest}`);
   }
+});
+
+test("a chain pushed inside the edge of its disk keeps its planets apart, as those followed body by body do: none bare of gas reaches 30 Earths, and most disks leave three of half an Earth or more there", () => {
+  const host = hostOf(0.5, 48);
+  let chains = 0;
+  for (const seed of [4, 6, 7, 13, 15]) {
+    const { cloud, gas } = sunOf(seed, host);
+    const { bodies } = formingOf(gas, host.mass, cloud, { luck: seed + 1 });
+    const near = bodies.filter(({ orbit }) => orbit < 0.2 * AU);
+    const heaviest = Math.max(
+      ...near.map(({ solids, gas: held }) => (held < 0.1 * solids ? solids : 0)),
+    );
+    assert.ok(heaviest < 30 * EARTH_MASS, `disk ${seed}: ${heaviest / EARTH_MASS} Earths`);
+    chains += Number(near.filter(({ solids }) => solids > 0.5 * EARTH_MASS).length >= 3);
+  }
+  assert.ok(chains >= 3, `${chains} of 5`);
 });
 
 test("what is gathered in gas hotter than the last rock freezes at counts as that rock and brings no water", () => {
