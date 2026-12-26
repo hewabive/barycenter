@@ -201,10 +201,10 @@ test("only what light gives a body swings along its path", () => {
 
 test("no solid body is colder than the sky, and one far from a white dwarf shows one temperature", () => {
   const known: [orbit: number, heat: number][] = [
-    [60, 14.145],
-    [100, 12.259],
-    [160, 8.9736],
-    [250, 8.4695],
+    [60, 13.899],
+    [100, 12.071],
+    [160, 8.802],
+    [250, 8.3077],
   ];
   const { bodies } = laidAs(COLD_LUMPS);
   assert.equal(classOf(bodies[0].physics), "white dwarf");

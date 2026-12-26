@@ -21,7 +21,8 @@ import { type Forming, formingOf } from "./forming.ts";
 import { type Level, levelsBy } from "./growth.ts";
 import { type GatheredPoint, type History, type Line, pointsOf, waitsOf } from "./history.ts";
 import { trackOf } from "./infall.ts";
-import { type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
+import { bareHeatAt, type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
+import { type MakeUp, makeUpOf } from "./makeup.ts";
 import { lifeIn } from "./metals.ts";
 import { type Braced, looseOf, type Room, type Seat } from "./moons.ts";
 import type { GasDisk } from "./nebula.ts";
@@ -745,6 +746,7 @@ export interface Raised {
   history: History;
   levels: Level[];
   water: number;
+  make: MakeUp;
 }
 
 interface Run {
@@ -822,6 +824,7 @@ const icesOf = ({ cloud }: Pick<Zone, "cloud">) => makesOf(cloud).map(({ ice }) 
 
 export function raisedOf(zone: Zone, made: Forming, { bodies, histories }: Aged): Raised[] {
   const wet = icesOf(zone);
+  const heatAt = (orbit: number) => bareHeatAt(zone.centre.glow, zone.lent, orbit);
   return bodies.map((planet) => {
     const history = histories.get(planet.id);
     if (history === undefined) {
@@ -830,7 +833,8 @@ export function raisedOf(zone: Zone, made: Forming, { bodies, histories }: Aged)
     const { born } = made.bodies[history.origin];
     const levels = levelsBy(gainedIn(history), planet);
     const water = sumOf(planet.gathered.map((mass, band) => mass * wet[band]));
-    return { planet, born, history, levels, water: water / sumOf(planet.gathered) };
+    const make = makeUpOf(history, zone.cloud, heatAt);
+    return { planet, born, history, levels, water: water / sumOf(planet.gathered), make };
   });
 }
 
@@ -1109,7 +1113,7 @@ function* moduleOf(
   const raised = run?.bodies ?? [];
   const staying = raised.filter(stays);
   const moduled = zonedOf(world, dice.zone, ZONE_DRAWS.module);
-  const bodies: Body[] = staying.map(({ planet, born, water, levels, history }) => ({
+  const bodies: Body[] = staying.map(({ planet, born, water, make, levels, history }) => ({
     kind: "module" as const,
     orbit: planet.orbit,
     mass: massOf(planet),
@@ -1124,6 +1128,7 @@ function* moduleOf(
       shed: planet.gas < planet.solids,
       blows: history.marks.flatMap(({ blow }) => blow ?? []),
       water,
+      ...make,
     },
     dwarf: false,
   }));

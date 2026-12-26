@@ -11,6 +11,7 @@ export interface Solids {
   rock: number;
   water: number;
   ice: number;
+  sulfur: number;
   mass: number;
   bound: Record<Built, number>;
   held: Record<Carried, number>;
@@ -165,6 +166,7 @@ export function condensed(elements: Elements, heat: number): Solids {
   const parts = { iron: 0, rock: 0, water: 0, ice: 0 };
   const bound = { hydrogen: 0, carbon: 0, oxygen: 0, magnesium: 0, silicon: 0, sulfur: 0, iron: 0 };
   const held = { carbon: 0, nitrogen: 0 };
+  let sulfur = 0;
   for (const [name, count] of speciesOf(elements, heat)) {
     const { formula, heat: least, frozen }: Species = SPECIES[name];
     if (heat > least) {
@@ -182,6 +184,7 @@ export function condensed(elements: Elements, heat: number): Solids {
     if (frozen === null) {
       const metal = count * metalOf(formula);
       parts.iron += metal;
+      sulfur += count * WEIGHTS.sulfur * (formula.sulfur ?? 0);
       parts.rock += count * massOf(formula) - metal;
     } else {
       parts[frozen] += count * massOf(formula);
@@ -194,6 +197,7 @@ export function condensed(elements: Elements, heat: number): Solids {
     rock: share(parts.rock),
     water: share(parts.water),
     ice: share(parts.ice),
+    sulfur: share(sulfur),
     mass,
     bound,
     held,

@@ -486,7 +486,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         fate.kind === "listed" ? [[fate.seed, points.at(-1)?.water]] : [],
       ),
     );
-    for (const { planet, born, water, history } of raisedOf(zone, made, after)) {
+    for (const { planet, born, water, make, history } of raisedOf(zone, made, after)) {
       const part = parts.get(planet.id);
       assert.ok(part !== undefined);
       assert.equal(born, part.born);
@@ -525,10 +525,11 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       const blows = history.marks.flatMap(({ blow }) => blow ?? []);
       const struck = planet.id >= made.bodies.length;
       assert.equal(blows.length > 0, struck, "a merged body holds the blows that merged it");
-      assert.deepEqual(laid.lot, lotWith({ gas, shed, water, blows }));
+      assert.deepEqual(laid.lot, lotWith({ gas, shed, water, ...make, blows }));
+      assert.equal(laid.lot.sulfur, make.sulfur);
       if (water > 0.01) {
         wet[struck ? "struck" : "left"]++;
-        assert.notEqual(laid.lot.damp, lotWith({ gas, shed, blows }).damp);
+        assert.notEqual(laid.lot.damp, lotWith({ gas, shed, ...make, blows }).damp);
       }
     }
   }

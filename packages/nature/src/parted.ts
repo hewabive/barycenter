@@ -1,4 +1,4 @@
-import type { Cloud } from "./cloud.ts";
+import type { Cloud, Mixture } from "./cloud.ts";
 import type { History } from "./history.ts";
 import { type Growing, hotOf, widthsOf } from "./hotgrowth.ts";
 import { quickestOf, wrapped } from "./interior.ts";
@@ -29,6 +29,13 @@ export interface Cradle {
 const PARTED = 1e-3;
 
 const makes = new WeakMap<Cloud, Make[]>();
+
+export function sulfuredOf(cloud: Mixture, sulfur: number): Make[] {
+  return FREEZING.map((heat) => {
+    const { iron, rock, water, ice, sulfur: given } = solidsOf(cloud, heat);
+    return { iron: (iron - given) / (1 - sulfur), rock, ice: water + ice };
+  });
+}
 
 export function makesOf(cloud: Cloud): Make[] {
   const known = makes.get(cloud);
@@ -105,7 +112,7 @@ function growingIn(history: History, { cloud, gas, sulfur, glowAt, coldAt }: Cra
     line: history,
     gas,
     ...(sulfur === undefined ? {} : { sulfur }),
-    makes: makesOf(cloud),
+    makes: sulfur === undefined ? makesOf(cloud) : sulfuredOf(cloud, sulfur),
     coldAt: coldAt ?? sunned,
   };
 }

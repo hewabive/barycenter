@@ -269,7 +269,17 @@ export function madeOf(heft: number, make: Make): Partial<Lot> {
 
 export function probeOf(probe: Probe): Physics {
   const { site, heft, tied, turn } = sitedOf(probe);
-  const drawn = lotOf(heft, site, createRandom(probe.seed ?? LOT_SEED), tied);
+  const { iron: metal = EARTH_IRON, sulfur = SULFUR_EARTH } = probe;
+  const drawn = lotOf(
+    heft,
+    site,
+    createRandom(probe.seed ?? LOT_SEED),
+    tied,
+    false,
+    undefined,
+    undefined,
+    { metal, sulfur },
+  );
   const lot: Lot = {
     ...drawn,
     ...madeOf(heft, probe),

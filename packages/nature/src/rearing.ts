@@ -3,7 +3,8 @@ import { fieldOf, VACUUM } from "./field.ts";
 import { type Gathering, gatheredAt } from "./gathering.ts";
 import { climbOf, fedUntil, gasWith, TRICKLE } from "./growth.ts";
 import { type History, heldBy, type Line } from "./history.ts";
-import { framed, type Lot, type Made } from "./lots.ts";
+import { framed, type Lot, type Made, sharesOf } from "./lots.ts";
+import { makeUpOf } from "./makeup.ts";
 import { type Cradle, makesOf, partingOf, risenIn, warmedIn } from "./parted.ts";
 import {
   densityOf,
@@ -106,15 +107,31 @@ function edgeOf(mass: number, { width, field }: Youth, fed: number): number {
   );
 }
 
+const LAST_FED = 0.01;
+
+export function lastFedOf(streams: Pick<Stream, "time" | "mass" | "gas">[]): number {
+  const last = streams[streams.length - 1];
+  const least = last.gas - LAST_FED * last.mass;
+  const next = streams.findIndex(({ gas }) => gas > least);
+  if (next <= 0) {
+    return 0;
+  }
+  const [from, to] = [streams[next - 1], streams[next]];
+  const since = from.time + ((to.time - from.time) * (least - from.gas)) / (to.gas - from.gas);
+  return LAST_FED / (last.time - since);
+}
+
 export function walledOf(
   planet: Nursed,
   lot: Lot,
   site: Rearing,
   done: number,
   moon: Physics,
+  history: History | null,
 ): boolean {
   const youth = youthOf(planet, lot, site, done);
-  const edge = edgeOf(youth.mass, youth, lot.inflow * youth.mass);
+  const fed = history === null ? lot.inflow : lastFedOf(streamsOf(history, site.around.mass));
+  const edge = fed > 0 ? edgeOf(youth.mass, youth, fed * youth.mass) : Number.POSITIVE_INFINITY;
   const dense = densityOf(youth.mass, youth.width);
   return edge > tornAt(youth.width, dense, densityOf(moon.mass, moon.radius), true);
 }
@@ -248,21 +265,20 @@ export function rearedBy(
   const nursery = nurseryOf(host, lot, site, raising, decades(random, STIRRING[0], STIRRING[1]));
   const makes = makesOf(cloud);
   const flowAt = flowsIn(nursery);
-  const coldAt = (orbit: number, time: number) => {
+  const starlitAt = (time: number) => lightAt(glowAt(time), farAt(host, history, time));
+  const nursedAt = (orbit: number, time: number) => {
     const { mass, flow } = flowAt(time);
-    const starlit = lightAt(glowAt(time), farAt(host, history, time));
-    if (time < nursery.until) {
-      const { glow, width } = nursery.lamps;
-      return heatIn({ glow, width, open: starlit / (4 * RADIATION) }, mass, flow, orbit);
-    }
-    return Real.pow((starlit + lightAt(shone(time), orbit)) / (4 * RADIATION), 0.25);
+    const { glow, width } = nursery.lamps;
+    return heatIn({ glow, width, open: starlitAt(time) / (4 * RADIATION) }, mass, flow, orbit);
   };
+  const coldAt = (orbit: number, time: number) =>
+    time < nursery.until
+      ? nursedAt(orbit, time)
+      : Real.pow((starlitAt(time) + lightAt(shone(time), orbit)) / (4 * RADIATION), 0.25);
   const raisedAs = ({ mass, orbit, growth, joinings }: Satellite): Raised => {
     const last = growth[growth.length - 1];
     const brought = broughtIn({ growth, joinings });
-    const shareOf = (kind: "iron" | "rock" | "ice") =>
-      brought.reduce((sum, held, band) => sum + held * makes[band][kind], 0) / mass;
-    const ice = shareOf("ice");
+    const ice = brought.reduce((sum, held, band) => sum + held * makes[band].ice, 0) / mass;
     const line: History = {
       origin: 0,
       since: last.time,
@@ -273,16 +289,18 @@ export function rearedBy(
       joinings,
       marks: [],
     };
+    const { metal, sulfur } = makeUpOf(line, cloud, nursedAt);
     const cradle: Cradle = {
       cloud,
       gas: nursery.until,
-      sulfur: lot.sulfur,
+      sulfur,
       glowAt,
       coldAt,
     };
     const { dawn, clear } = course;
     const whole = { time: last.time, mass: 1, gas: 1 };
-    const shares = { iron: shareOf("iron"), rock: shareOf("rock"), ice };
+    const { iron, rock } = sharesOf(0, ice, metal);
+    const shares = { iron, rock, ice };
     const own: Course = {
       done: last.time,
       born: growth[0].time,
@@ -295,7 +313,7 @@ export function rearedBy(
       risen: risenIn(line, cradle, shares, READ_MOST),
       warmed: warmedIn(line, cradle, shares, last.time),
     };
-    const made: Made = { water: ice };
+    const made: Made = { water: ice, metal, sulfur };
     return { mass, orbit, made, reared: { course: own, host: course, line, cradle } };
   };
   return raisedBy(nursery, random).satellites.map(raisedAs);

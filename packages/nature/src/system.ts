@@ -2432,7 +2432,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         airborne &&
         innermost !== undefined &&
         lot.shed > 0 &&
-        !walledOf(planet, lot, { ...site, course, record }, done, innermost.physics)
+        !walledOf(planet, lot, { ...site, course, record }, done, innermost.physics, recorded)
           ? lot.shed * planet.mass
           : 0;
       const fedBy =

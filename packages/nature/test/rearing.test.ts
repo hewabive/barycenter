@@ -24,7 +24,14 @@ import {
   yearOf,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
-import { nurseryOf, type Raised, rearedBy, rearedTo, streamsOf } from "../src/rearing.ts";
+import {
+  lastFedOf,
+  nurseryOf,
+  type Raised,
+  rearedBy,
+  rearedTo,
+  streamsOf,
+} from "../src/rearing.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { shaped } from "../src/shaped.ts";
 import { FREEZING } from "../src/solids.ts";
@@ -249,4 +256,20 @@ test("the moons of a Jupiter hold next to no ice where Io goes and hold it from 
   };
   assert.ok(iceOf(1, 6) < 0.05, `${iceOf(1, 6)}`);
   assert.ok(iceOf(26, 200) > 0.3, `${iceOf(26, 200)}`);
+});
+
+test("the last inflow of a planet is the pace at which it took the last hundredth of its mass, whatever the steps of its record: planet-disks.md", () => {
+  const mass = 1.9e27;
+  const pace = 5e-15;
+  const entry = (time: number, gas: number) => ({ time, mass: 0.05 * mass + gas, gas });
+  const slowing = (steps: number) =>
+    Array.from({ length: steps + 1 }, (_, step) => {
+      const time = (2e14 * step) / steps;
+      return entry(time, 0.95 * mass * (1 - Math.exp(-pace * 10 * time)) * 1.2);
+    });
+  const even = [entry(0, 0), entry(1e14, 0.3 * mass), entry(3e14, 0.95 * mass)];
+  assert.ok(Math.abs(lastFedOf(even) / (0.65 / 2e14) - 1) < 1e-9, `${lastFedOf(even)}`);
+  const [coarse, fine] = [40, 4000].map((steps) => lastFedOf(slowing(steps)));
+  assert.ok(Math.abs(coarse / fine - 1) < 0.02, `${coarse} against ${fine}`);
+  assert.equal(lastFedOf([entry(0, 0), entry(1, 0)]), 0);
 });

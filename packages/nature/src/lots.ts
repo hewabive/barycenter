@@ -483,6 +483,8 @@ export interface Made {
   gas?: number;
   shed?: boolean;
   water?: number;
+  metal?: number;
+  sulfur?: number;
   blows?: Blow[];
 }
 
@@ -527,6 +529,14 @@ export function filledTo(
   return Real.exp(value);
 }
 
+const litAt = (glow: number, lent: number, distance: number) =>
+  4 * Math.PI * Real.pow(distance, 2) * (lightAt(glow, distance) + lent);
+
+export const bareHeatAt = (glow: number, lent: number, distance: number): number =>
+  balanceHeat(litAt(glow, lent, distance), distance, 0);
+
+const sulfuredWith = (iron: number, sulfur: number) => iron / (iron + (1 - sulfur) * (1 - iron));
+
 export function lotOf(
   whole: number,
   site: Site,
@@ -538,8 +548,7 @@ export function lotOf(
   made?: Made,
 ): Lot {
   const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
-  const lit =
-    4 * Math.PI * Real.pow(then.distance, 2) * (lightAt(then.star.glow, then.distance) + then.lent);
+  const lit = litAt(then.star.glow, then.lent, then.distance);
   const young = balanceHeat(lit, then.distance, 0);
   const vigor = random.next();
   const typical = gasShare(whole);
@@ -562,7 +571,8 @@ export function lotOf(
         ));
   random.next();
   random.next();
-  const alloy = ironOf(elementsOf(site.cloud ?? SUN_MIXTURE));
+  const sulfur = made?.sulfur ?? sulfurOf(young);
+  const alloy = made?.metal ?? sulfuredWith(ironOf(elementsOf(site.cloud ?? SUN_MIXTURE)), sulfur);
   const cored = beyond ? 0 : coredOf(delivered, whole);
   const damp = delivered - cored;
   const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
@@ -602,7 +612,7 @@ export function lotOf(
   const gone = made?.gas === undefined ? 0 : brought - kept;
   const mass = whole * (1 - gone);
   const gas = kept / (1 - gone);
-  const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };
+  const core = { mass, vigor, gas, damp, metal, beyond, sulfur };
   const frame = framed(core, site);
   const luck = random.next();
   const vent = decades(random, -2.5, 2);
