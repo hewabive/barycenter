@@ -31,6 +31,21 @@ const LAID_BY_THE_LAYER = [
   554, 557,
 ];
 
+const CATCHES = [2, 3 / 2, 4 / 3, 5 / 4, 6 / 5, 7 / 6, 8 / 7, 3, 5 / 3, 7 / 5];
+const WIDE_OF_CATCH = [1 - 1e-3, 1 + 0.021];
+const HILL_STABLE = 2 * Math.sqrt(3);
+
+const caughtWith = (one: Body, two: Body | undefined) => {
+  if (two === undefined) {
+    return false;
+  }
+  const years = [one, two].map(({ physics }) => physics.year).sort((left, right) => left - right);
+  return CATCHES.some((ratio) => {
+    const wide = years[1] / years[0] / ratio;
+    return wide > WIDE_OF_CATCH[0] && wide < WIDE_OF_CATCH[1];
+  });
+};
+
 const kindOf = (body: Body, host: Body, zones: Zoned[]) => {
   if (zones.some(({ star, pair, by }) => star === host.name && !pair && by === "module")) {
     return "module";
@@ -67,7 +82,7 @@ const COUNTED = new Set([
 
 export const ROOM: Claim = {
   id: "room",
-  says: "neighbors keep the room of the rule that laid them and moons stay well inside the hold of their host",
+  says: "neighbors keep the room of the rule that laid them, moons their tides caught beside each other that of Hill, and moons stay well inside the hold of their host",
   layout: "process",
   asks({ seed, system: traced, survey: system }, tell) {
     const count = (name: string, held = true) => tell(name, held && COUNTED.has(seed) ? 1 : 0);
@@ -138,7 +153,13 @@ export const ROOM: Claim = {
       const met = hold >= most && hold < TORN * dried;
       const laid = met ? hold * drawnIn(recordFor(traced, host.name), host.physics.age) : hold;
       assert.ok(laid < most, `${label}: ${hold}, laid at ${laid}`);
-      assert.ok(led || gap > 4.99 / dried, `${label}: ${gap}`);
+      const beside = system.bodies
+        .filter((other) => other.parent === parent && other.shared === null)
+        .sort((one, two) => one.physics.orbit - two.physics.orbit);
+      const at = beside.indexOf(body);
+      const caught = [beside[at - 1], beside[at + 1]].some((other) => caughtWith(body, other));
+      const room = caught ? HILL_STABLE : 4.99 / dried;
+      assert.ok(led || gap > room, `${label}: ${gap}`);
       if (laplace > 1.05) {
         count("level", lean < 1e-3);
         assert.ok(fed || outsideBand(lean), `${label}: ${lean}`);
