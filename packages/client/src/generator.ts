@@ -14,7 +14,7 @@ import {
   solarSurvey,
   surveySystem,
 } from "@barycenter/nature";
-import { Vector3 } from "three";
+import { Color, Vector3 } from "three";
 import { createAnnals } from "./annals.ts";
 import { girdlesDossier, laneOf, reachOf, warmOf, weightOf } from "./beltfacts.ts";
 import { dossierOf, HELD_OUT_BODIES, LAMPS } from "./bodyfacts.ts";
@@ -73,6 +73,7 @@ const EXPOSED_SPAN = 0.2;
 const COPIED_FOR = 1500;
 const AT_REST = "at rest";
 const ROW_ROOM = 8;
+const SPARK_LEAST = 0.4;
 const SHEETS: readonly Tool[] = ["facts", "system", "bodies"];
 const SOLAR_AGE = 4.567;
 const RUN_TOLD: Record<RunName, string> = {
@@ -523,6 +524,12 @@ const when = el(
   warp.line,
   el("div", { class: "now" }, clock, date),
 );
+const caption = el("button", {
+  type: "button",
+  class: "caption",
+  title: "What is known of the body in focus",
+});
+caption.addEventListener("click", () => tools.press("facts"));
 const deck = el("div", { class: "deck" }, lacking, exposureLine, when, darkroom);
 const noted = () => {
   const { missing } = space;
@@ -719,6 +726,7 @@ topbar.append(
   options,
 );
 stage.append(
+  caption,
   fps,
   deck,
   marked(
@@ -907,7 +915,11 @@ const annals = createAnnals(
 );
 document.body.append(annals.root);
 const present = (told: Dossier, body: Body | null) => {
-  tools.name("facts", told.name);
+  caption.replaceChildren(
+    body === null ? "" : sparkOf(body),
+    el("strong", {}, told.name),
+    el("span", { class: "kind" }, told.kind),
+  );
   annals.show(told.name, body, system, choice);
   return dossier.show(told);
 };
@@ -988,10 +1000,19 @@ arrange(tools.layout());
 
 const depthOf = (body: Body): number =>
   body.parent === null ? 0 : 1 + depthOf(system.bodies[body.parent]);
-const sparkOf = (star: Body) =>
-  classOf(star.physics) === "black hole"
+const litOf = (body: Body): string => {
+  if (sunny(body)) {
+    return css(flameOf(body).tint);
+  }
+  const tone = new Color().copy(space.tone(body.id));
+  return tone
+    .multiplyScalar(Math.max(1, SPARK_LEAST / Math.max(tone.r, tone.g, tone.b, 1e-6)))
+    .getStyle();
+};
+const sparkOf = (body: Body) =>
+  classOf(body.physics) === "black hole"
     ? el("span", { class: "spark hole" })
-    : el("span", { class: "spark", style: `color: ${css(flameOf(star).tint)}` });
+    : el("span", { class: "spark", style: `color: ${litOf(body)}` });
 const foldOf = (body: Body) => {
   const heirs = heirsOf(system.bodies, body.id);
   if (heirs === 0) {

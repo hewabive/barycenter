@@ -12,7 +12,7 @@ body.bare[data-layout] {
   grid-template: "stage" minmax(0, 1fr) / minmax(0, 1fr);
 }
 
-body.bare :is(#topbar, #panel, #tools, .deck, .fps) {
+body.bare :is(#topbar, #panel, #tools, .deck, .caption, .fps) {
   display: none;
 }
 
@@ -293,6 +293,45 @@ select {
   line-height: 1;
 }
 
+.caption {
+  position: absolute;
+  top: max(6px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  z-index: 2;
+  display: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  max-width: calc(100% - 88px);
+  padding: 4px 10px;
+  text-align: left;
+  background: rgb(5 7 12 / 55%);
+  border: 0;
+  border-radius: 10px;
+}
+
+.caption :is(strong, .kind) {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caption strong {
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.caption strong::after {
+  margin-left: 6px;
+  color: var(--muted);
+  font-weight: 400;
+  content: "›";
+}
+
+.caption .kind {
+  color: var(--muted);
+}
+
 .fps {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
@@ -391,6 +430,12 @@ select {
   color: var(--gold);
   background: #000;
   box-shadow: 0 0 0 1px currentcolor;
+}
+
+.caption .spark {
+  width: 11px;
+  height: 11px;
+  margin: 0 8px 0 0;
 }
 
 .bodies .girdle td {
@@ -971,6 +1016,10 @@ body[data-layout="side"].timed:not(.bare) {
 
   & .sown button {
     flex: 1;
+  }
+
+  &:not([data-open~="facts"]) .caption {
+    display: grid;
   }
 
   & .aging .age {

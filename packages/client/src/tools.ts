@@ -1,4 +1,4 @@
-import { el, write } from "./dom.ts";
+import { el } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { type Layout, pressed, TOOLS, type Tool, toolsKept, toolsTold } from "./toolset.ts";
 
@@ -25,7 +25,6 @@ export interface Tools {
   layout(): Layout;
   shows(tool: Tool): boolean;
   press(tool: Tool): void;
-  name(tool: Tool, text: string): void;
   mark(tool: Tool, state: string, on: boolean): void;
 }
 
@@ -107,12 +106,6 @@ export function createTools(
     layout: () => layout,
     shows: (tool) => open.has(tool),
     press,
-    name(tool, text) {
-      const label = buttons.get(tool)?.querySelector("span");
-      if (label != null) {
-        write(label, text);
-      }
-    },
     mark(tool, state, on) {
       buttons.get(tool)?.classList.toggle(state, on);
     },
