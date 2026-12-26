@@ -105,12 +105,13 @@ test("the shares of a sheet that a share may carry wait for its parts, and fall 
     [...namesAt("first"), ...namesAt("then")].some((name) => /^forming(-stars)?-share/.test(name)),
     false,
   );
-  const last = namesAt("last");
-  assert.equal(last.filter((name) => name.startsWith("forming-stars-share-")).length, 48);
+  const whole = namesAt("whole");
+  assert.equal(whole.filter((name) => name.startsWith("forming-stars-share-")).length, 48);
+  assert.ok(whole.every((name) => name.includes("-share-")));
   const carried = carriedBy(["docs/generated/forming-stars.md"]);
   assert.deepEqual(
-    uncarried(last, carried).filter((name) => name.includes("-share-")),
-    last.filter((name) => name.startsWith("forming-share-")),
+    uncarried(whole, carried),
+    whole.filter((name) => name.startsWith("forming-share-")),
   );
   assert.deepEqual(uncarried(namesAt("compose"), carried), ["forming"]);
 });
@@ -118,7 +119,7 @@ test("the shares of a sheet that a share may carry wait for its parts, and fall 
 test("without a sheet to carry the plan is as it was, and no plan passes the jobs of the account", () => {
   const plain = planOf(["forming", "census"], new Set(), COSTS);
   assert.equal(
-    plain.some(({ stage }) => stage === "carry" || stage === "carried"),
+    plain.some(({ stage }) => ["carry", "carried", "whole"].includes(stage)),
     false,
   );
   for (const kinds of [
@@ -130,5 +131,10 @@ test("without a sheet to carry the plan is as it was, and no plan passes the job
       jobs.filter(({ stage }) => stages.includes(stage)).length;
     assert.ok(count("find", "first") <= 20);
     assert.ok(count("first", "carry", "then") <= 20);
+    const waiting = jobs.filter(({ stage }) => stage === "whole").map(({ name }) => name);
+    assert.ok(waiting.length > 0 && waiting.every((name) => /^forming(-stars)?-share-/.test(name)));
+    assert.ok(
+      jobs.every(({ name, stage }) => stage === "whole" || !/^forming(-stars)?-share-/.test(name)),
+    );
   }
 });

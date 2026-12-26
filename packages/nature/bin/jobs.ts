@@ -45,6 +45,7 @@ export const STAGES = [
   "then",
   "carried",
   "last",
+  "whole",
   "compose",
 ] as const;
 
@@ -649,16 +650,16 @@ export function planOf(
     .filter(({ units }) => units.every((unit) => !unit.shared && !waits(unit)))
     .slice(0, SLOTS - Math.max(finding, 1) - (finding === 0 ? parts : 0));
   const rest = jobs.filter((job) => !first.includes(job));
-  const then = rest
-    .filter(({ name }) => uncarried([name], waiting).length > 0)
-    .slice(0, Math.max(0, SLOTS - first.length - 1 - parts));
+  const free = rest.filter(({ name }) => uncarried([name], waiting).length > 0);
+  const then = free.slice(0, Math.max(0, SLOTS - first.length - 1 - parts));
   const staged = (stage: Stage) => (job: Omit<Job, "stage">) => ({ ...job, stage });
   return [
     ...examples,
     ...first.map(staged("first")),
     ...carrying,
     ...then.map(staged("then")),
-    ...rest.filter((job) => !then.includes(job)).map(staged("last")),
+    ...free.slice(then.length).map(staged("last")),
+    ...rest.filter((job) => !free.includes(job)).map(staged("whole")),
     ...SHEETS.filter(({ name }) => cut.has(name)).map(composeJob),
   ];
 }
@@ -754,7 +755,7 @@ export function carryOf(message: string): Set<string> {
 
 function trimmed(out: string): void {
   const { made } = JSON.parse(readFileSync(join(out, "result.json"), "utf8")) as Result;
-  for (const stage of ["last", "compose"]) {
+  for (const stage of ["whole", "compose"]) {
     const planned = JSON.parse(process.env[stage.toUpperCase()] ?? "[]") as string[];
     print(`${stage}=${JSON.stringify(uncarried(planned, carriedBy(made)))}`);
   }

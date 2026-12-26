@@ -30,6 +30,7 @@ jobs:
       found: ${{ steps.plan.outputs.found }}
       then: ${{ steps.plan.outputs.then }}
       last: ${{ steps.plan.outputs.last }}
+      whole: ${{ steps.plan.outputs.whole }}
       compose: ${{ steps.plan.outputs.compose }}
       apart: ${{ steps.plan.outputs.apart }}
       carry: ${{ steps.plan.outputs.carry }}
@@ -183,7 +184,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      last: ${{ steps.trimmed.outputs.last }}
+      whole: ${{ steps.trimmed.outputs.whole }}
       compose: ${{ steps.trimmed.outputs.compose }}
     steps:
       - uses: actions/checkout@v7
@@ -204,7 +205,7 @@ jobs:
         run: node packages/nature/bin/jobs.ts --run "$NAME" --stage carried --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
       - id: trimmed
         env:
-          LAST: ${{ needs.plan.outputs.last }}
+          WHOLE: ${{ needs.plan.outputs.whole }}
           COMPOSE: ${{ needs.plan.outputs.compose }}
         run: node packages/nature/bin/jobs.ts --trimmed "$RUNNER_TEMP/out" >> "$GITHUB_OUTPUT"
       - if: always()
@@ -265,15 +266,15 @@ jobs:
       - run: "true"
 
   last:
-    needs: [plan, found, carried, paced]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.carried.outputs.last || needs.plan.outputs.last) != '[]' }}
+    needs: [plan, found, paced]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.last != '[]' }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        name: ${{ fromJSON(needs.carried.outputs.last || needs.plan.outputs.last) }}
+        name: ${{ fromJSON(needs.plan.outputs.last) }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -305,8 +306,49 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
+  whole:
+    needs: [plan, found, carried]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.carried.outputs.whole || needs.plan.outputs.whole) != '[]' }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.carried.outputs.whole || needs.plan.outputs.whole) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: needs.found.result != 'skipped'
+        continue-on-error: ${{ needs.found.result != 'success' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: examples
+          path: ${{ runner.temp }}/examples
+      - name: Run
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage whole --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --examples "$RUNNER_TEMP/examples/made/examples.json"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+          if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}-data
+          path: ${{ runner.temp }}/data
+          retention-days: 1
+          if-no-files-found: ignore
+
   compose:
-    needs: [plan, found, carried, then, last]
+    needs: [plan, found, carried, then, last, whole]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.carried.outputs.compose || needs.plan.outputs.compose) != '[]' }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
