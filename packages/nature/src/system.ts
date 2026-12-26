@@ -2515,7 +2515,10 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
           const course = (time: number) => sway.at(time).get(led);
           const riding = drafts[at].setting?.record ?? moon.site.record;
           const way = sway.paths[sway.riders.indexOf(led)];
-          const turns = (way?.pieces ?? []).map(({ from }) => from);
+          const turns = [
+            ...(way?.pieces ?? []).map(({ from }) => from),
+            ...record.marks.flatMap((mark) => [mark * (1 - Number.EPSILON), mark]),
+          ];
           const born = moon.begun ?? done;
           loosen(drafts[at], moon, id, zone, born, sinking, course, sway.freed(led), turns, riding);
         }
