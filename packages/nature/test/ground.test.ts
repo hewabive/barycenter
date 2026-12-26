@@ -33,7 +33,7 @@ import { LONE } from "../src/stub.ts";
 import { surveyed } from "./systems.ts";
 
 const laidOf = () => {
-  const system = surveyed(3, { star: null });
+  const system = surveyed(6, { star: null });
   const solid = system.bodies.filter(landable);
   const pocked = solid.filter((body) => body.relief.craters > 0.5);
   const moon = pocked.reduce((best, body) =>
@@ -122,7 +122,7 @@ const unrisen = (body: Body, at: { x: number; y: number; z: number }, flat: numb
   );
 };
 
-test("the surface of a round solid body stays under its ceiling and a gas body has none", () => {
+test("the surface of a round solid body stays under its ceiling, is level where a sea covers it whole, and a gas body has none", () => {
   const { system } = laidRead();
   const crust = crustOf(system);
   const points = scatter(200, createRandom(3));

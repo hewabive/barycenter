@@ -1,0 +1,540 @@
+import type { Mixture } from "./cloud.ts";
+import { TURBULENCE } from "./disks.ts";
+import { ASTRONOMICAL_UNIT, BOLTZMANN, DALTON, GAS_WEIGHT, GRAVITY, YEAR } from "./physics.ts";
+import * as Real from "./real.ts";
+import { solidsOf } from "./solids.ts";
+import { DRIVE } from "./torque.ts";
+import { type Level, type Local, landedIn } from "./viscous.ts";
+
+export interface Traps {
+  share: number;
+  apart: number;
+  turns: number;
+  sprung: number;
+  size: number;
+  bulk: number;
+  stokes: number;
+  steep: number;
+}
+
+export interface Grains {
+  breaking: number;
+  unlike: number;
+  broken: number;
+  drifting: number;
+  large: { broken: number; drifting: number };
+  bulk: { icy: number; rocky: number };
+  fresh: number;
+}
+
+export interface DustSetup {
+  traps?: Traps;
+  grains?: Grains;
+  stirring?: number;
+  finer?: { cells: number; steps: number };
+}
+
+export interface Stop {
+  orbit: number;
+  share: number;
+  isolated: boolean;
+}
+
+export interface Books {
+  landed: number;
+  fallen: number;
+  beyond: number;
+  taken: number;
+  turned: number;
+  blown: number;
+}
+
+export interface Made {
+  mass: number;
+  water: number;
+  cold: number;
+  heat: number;
+}
+
+export interface Dust {
+  readonly time: number;
+  readonly books: Readonly<Books>;
+  readonly far: number;
+  advance(until: number, stops?: Stop[]): number[];
+  held(): number;
+  solidAt(orbit: number): number;
+  stokesAt(orbit: number): number;
+  madeIn(near: number, far: number): Made;
+  iceAt(orbit: number): number;
+}
+
+export const TRAPS: Traps = {
+  share: 0.05,
+  apart: 5,
+  turns: 100,
+  sprung: 1600,
+  size: 1e5,
+  bulk: 1200,
+  stokes: 0.005,
+  steep: 12 / Math.LN10,
+};
+export const GRAINS: Grains = {
+  breaking: 2,
+  unlike: 0.3,
+  broken: 0.37,
+  drifting: 0.55,
+  large: { broken: 0.75, drifting: 0.97 },
+  bulk: { icy: 1000, rocky: 3000 },
+  fresh: 1e-6,
+};
+export const MIXED = 10;
+const CALM = 1.01;
+const VAPOUR = { level: 28.868, slope: 6132.9, weight: 18.015 };
+const ROCK = { heats: [1400, 1000], steep: 40 };
+const COLD = 47;
+const READ_AT = { rock: 700, dry: 200, wet: 100, cold: 25 };
+export const KINDS = ["enduring", "yielding", "water", "cold"] as const;
+const [WATER, ICES] = [KINDS.indexOf("water"), KINDS.indexOf("cold")];
+const GRID = { far: 400 * ASTRONOMICAL_UNIT, reaches: 10 };
+const STEP = { share: 0.01, first: 100 * YEAR, last: 1.3 };
+const TRACE = 1e-6;
+const STEEP_LEAST = 0.1;
+const STEEP_PLAIN = 2.75;
+const EXPONENT_MOST = 50;
+const CARRIED = 1.5;
+const PASSING = { from: -5, stride: 0.02, count: 800 };
+
+export function sharesOf(cloud: Mixture): number[] {
+  const dustAt = (heat: number) => solidsOf(cloud, heat).dust;
+  const rock = dustAt(READ_AT.rock);
+  const wet = dustAt(READ_AT.wet);
+  return [rock / 2, rock / 2, wet - dustAt(READ_AT.dry), dustAt(READ_AT.cold) - wet];
+}
+
+const squaredSoundOf = (heat: number) => (BOLTZMANN * heat) / (GAS_WEIGHT * DALTON);
+
+export function vapourMostOf(heat: number, turn: number): number {
+  const pressure = Real.exp(VAPOUR.level - VAPOUR.slope / heat);
+  const density = (pressure * VAPOUR.weight * DALTON) / (BOLTZMANN * heat);
+  return (density * Math.sqrt(2 * Math.PI) * Math.sqrt(squaredSoundOf(heat))) / turn;
+}
+
+export function entrainedOf(
+  taking: number,
+  star: number,
+  thin: number,
+  squared: number,
+  load: number,
+) {
+  const carried = (Math.sqrt((8 / Math.PI) * squared) * taking) / (8 * GRAVITY * star * thin);
+  return carried < load ? Math.sqrt(carried / load) : 1;
+}
+
+export function passingOf({
+  stokes,
+  steep,
+}: Pick<Traps, "stokes" | "steep">): (top: number) => number {
+  if (steep === Number.POSITIVE_INFINITY) {
+    return (top) => (top > stokes ? 1 - Real.pow(stokes / top, CARRIED) : 0);
+  }
+  const { from, stride, count } = PASSING;
+  const shares = new Float64Array(count);
+  let passed = Real.exp((CARRIED + steep) * from) / (CARRIED + steep);
+  for (let index = 0; index < count; index++) {
+    const at = from + index * stride;
+    const middle = at + stride / 2;
+    shares[index] = (CARRIED * passed) / Real.exp(CARRIED * at);
+    passed += (stride * Real.exp(CARRIED * middle)) / (1 + Real.exp(-steep * middle));
+  }
+  return (top) => {
+    const at = top > 0 ? (Real.log(top / stokes) - from) / stride : -1;
+    const low = Math.min(Math.floor(at), count - 2);
+    return low < 0 ? 0 : shares[low] + Math.min(1, at - low) * (shares[low + 1] - shares[low]);
+  };
+}
+
+export function dustOf(
+  level: Level,
+  star: number,
+  shares: number[],
+  { traps = TRAPS, grains = GRAINS, stirring = TURBULENCE, finer }: DustSetup = {},
+): Dust {
+  const { infall } = level;
+  const { inner, outer, open } = level.cells;
+  const stride = level.cells.stride / (finer?.cells ?? 1);
+  const pace = STEP.share / (finer?.steps ?? 1);
+  const count = Math.round(Real.log(Math.max(GRID.far / inner, GRID.reaches)) / stride);
+  const row = () => new Float64Array(count);
+  const line = () => new Float64Array(count + 1);
+  const edges = line().map((_, edge) => inner * Real.exp(edge * stride));
+  const places = row().map((_, cell) => Math.sqrt(edges[cell] * edges[cell + 1]));
+  const squares = row().map(
+    (_, cell) => edges[cell + 1] * edges[cell + 1] - edges[cell] * edges[cell],
+  );
+  const areas = squares.map((square) => Math.PI * square);
+  const beyond = places.findIndex((orbit) => orbit > outer);
+  const rim = open || beyond < 0 ? count + 1 : beyond;
+  const turnAt = (orbit: number) => Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
+  const turns = places.map(turnAt);
+  const edgeTurns = edges.map(turnAt);
+  const least = (Math.PI / 6) * Real.pow(traps.size, 3) * traps.bulk;
+  const passing = passingOf(traps);
+
+  const laid = KINDS.map(row);
+  const made = KINDS.map(row);
+  const frozen = KINDS.map(row);
+  const [heat, gas, solid, stokes, tops, whole, warmth] = Array.from({ length: 7 }, row);
+  const [middle, upper, right, eaten, gusts, carried, rounds] = Array.from({ length: 7 }, row);
+  const sizes = row().fill(grains.fresh);
+  const large = row().fill(1);
+  const [flows, stirs, drops, drifts, outward, mixing, passed] = Array.from({ length: 7 }, line);
+  const books: Books = { landed: 0, fallen: 0, beyond: 0, taken: 0, turned: 0, blown: 0 };
+  const local: Local = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+  let time = 0;
+
+  const cellAt = (orbit: number) => Math.floor(Real.log(orbit / inner) / stride);
+  const cellOf = (orbit: number) => Math.max(0, Math.min(count - 1, cellAt(orbit)));
+
+  const read = (at: number) => {
+    for (let cell = 0; cell < count; cell++) {
+      level.readAt(places[cell], at, local);
+      heat[cell] = local.heat;
+      gas[cell] = local.surface;
+    }
+  };
+
+  const frozenShareOf = (kind: number, cell: number) => {
+    const warm = heat[cell];
+    if (kind === ICES) {
+      return warm <= COLD ? 1 : 0;
+    }
+    if (kind === WATER) {
+      const lying = laid[WATER][cell];
+      const most = vapourMostOf(warm, turns[cell]);
+      return lying > most ? 1 - most / lying : 0;
+    }
+    return 1 / (1 + Real.pow(warm / ROCK.heats[kind], ROCK.steep));
+  };
+
+  const freeze = () => {
+    solid.fill(0);
+    for (const kind of KINDS.keys()) {
+      const [share, lying] = [frozen[kind], laid[kind]];
+      for (let cell = 0; cell < count; cell++) {
+        share[cell] = frozenShareOf(kind, cell);
+        solid[cell] += share[cell] * lying[cell];
+      }
+    }
+  };
+
+  const steepnessAt = (cell: number) => {
+    const [near, far] = [cell - 1, cell + 1];
+    if (cell === 0 || far === count || !(gas[near] > TRACE) || !(gas[far] > TRACE)) {
+      return STEEP_PLAIN;
+    }
+    const pressures = (gas[far] / gas[near]) * Math.sqrt(heat[far] / heat[near]);
+    return Math.max(STEEP_LEAST, Math.abs(Real.log(pressures) / (2 * stride) - 1.5));
+  };
+
+  const grow = (span: number, falling: number) => {
+    const { breaking, unlike, broken, drifting, bulk, fresh } = grains;
+    for (let cell = 0; cell < count; cell++) {
+      let newly = 0;
+      if (falling > 0) {
+        for (const kind of KINDS.keys()) {
+          newly += frozen[kind][cell] * shares[kind];
+        }
+        newly *= (falling * (drops[cell + 1] - drops[cell]) * span) / areas[cell];
+      }
+      if (!(gas[cell] > TRACE) || !(solid[cell] + newly > 0)) {
+        stokes[cell] = 0;
+        tops[cell] = 0;
+        sizes[cell] = fresh;
+        continue;
+      }
+      const icy = shares[WATER] > 0 ? frozen[WATER][cell] : 0;
+      const heavy = bulk.rocky * Real.pow(bulk.icy / bulk.rocky, icy);
+      const drag = ((Math.PI / 4) * heavy) / gas[cell];
+      const squared = squaredSoundOf(heat[cell]);
+      const [round, steep] = [(GRAVITY * star) / places[cell], steepnessAt(cell)];
+      const stirred = (breaking * breaking) / (3 * stirs[cell]);
+      const apart = (breaking * Math.sqrt(round)) / (steep * (1 - unlike));
+      const breaks = (broken * Math.min(stirred, apart)) / squared;
+      const falls = (drifting * solid[cell] * round) / (gas[cell] * squared * steep);
+      const isBroken = breaks < falls;
+      const growing = Math.min(EXPONENT_MOST, (span * turns[cell] * solid[cell]) / gas[cell]);
+      const grown = Math.min(Math.min(breaks, falls) / drag, sizes[cell] * Real.exp(growing));
+      sizes[cell] = Math.max(fresh, (solid[cell] * grown + newly * fresh) / (solid[cell] + newly));
+      large[cell] = isBroken ? grains.large.broken : grains.large.drifting;
+      stokes[cell] = drag * sizes[cell];
+      tops[cell] = stokes[cell] / (isBroken ? broken : drifting);
+    }
+  };
+
+  const slide = () => {
+    for (let edge = 1; edge < count; edge++) {
+      const [near, far] = [edge - 1, edge];
+      if (!(gas[near] > 0) || !(gas[far] > 0)) {
+        drifts[edge] = 0;
+        continue;
+      }
+      const pressures = (gas[far] / gas[near]) * Math.sqrt(heat[far] / heat[near]);
+      const fall = Real.log(pressures) / stride - 1.5;
+      drifts[edge] =
+        (large[edge] * squaredSoundOf((heat[near] + heat[far]) / 2) * fall) /
+        (edges[edge] * edgeTurns[edge]);
+    }
+  };
+
+  const blow = (at: number) => {
+    gusts.fill(0);
+    const gale = level.galeAt(at);
+    if (gale === null) {
+      return;
+    }
+    for (let cell = cellOf(gale.from); cell < count; cell++) {
+      const share = Math.min(1, Real.log(edges[cell + 1] / gale.from) / stride);
+      const squared = squaredSoundOf(heat[cell]);
+      const height = Math.sqrt(squared) / (turns[cell] * places[cell]);
+      const thin = height / Math.sqrt(1 + height * height);
+      gusts[cell] = Math.max(0, share) * gale.rate;
+      carried[cell] = entrainedOf(gale.taking, star, thin, squared, tops[cell] * gas[cell]);
+    }
+  };
+
+  const stopAt = (stops: Stop[]) => {
+    passed.fill(1);
+    for (const { orbit, share, isolated } of stops) {
+      passed[cellOf(orbit)] *= isolated ? 0 : 1 - share;
+    }
+  };
+
+  const pebblesOver = (kind: number, edge: number) => {
+    if (edge >= count || !(passed[edge] < 1) || !(outward[edge] < 0)) {
+      return 0;
+    }
+    const [size, round] = [stokes[edge], 2 * Math.PI * edges[edge]];
+    const carried = gas[edge] > TRACE ? -flows[edge] / (round * gas[edge]) : 0;
+    const inward = -(carried + (drifts[edge] / large[edge]) * size) / (1 + size * size);
+    const pebbles = round * frozen[kind][edge] * large[edge] * Math.max(0, inward);
+    return Math.min(-outward[edge], pebbles) * (1 - passed[edge]);
+  };
+
+  const carry = (kind: number, span: number, falling: number, isStopped: boolean) => {
+    const [lying, share] = [laid[kind], frozen[kind]];
+    const blownAt = (cell: number) =>
+      gusts[cell] * areas[cell] * (1 - share[cell] * (1 - carried[cell]));
+    for (let edge = 0; edge <= count; edge++) {
+      const [near, far] = [Math.max(0, edge - 1), Math.min(count - 1, edge)];
+      const isBetween = edge > 0 && edge < count;
+      const between = isBetween ? Math.sqrt(gas[near] * gas[far]) : gas[far];
+      const round = 2 * Math.PI * edges[edge];
+      const carried = between > TRACE ? -flows[edge] / (round * between) : 0;
+      const size = stokes[far];
+      outward[edge] =
+        round *
+        (carried * (1 - share[far]) +
+          (share[far] * (carried + drifts[edge] * size)) / (1 + size * size));
+      mixing[edge] = 0;
+      if (isBetween && gas[near] > TRACE && gas[far] > TRACE) {
+        const loose = size * share[far];
+        const spread =
+          (stirs[edge] * squaredSoundOf((heat[near] + heat[far]) / 2)) /
+          (edgeTurns[edge] * (1 + loose * loose));
+        mixing[edge] = (spread * between * round) / (places[far] - places[near]);
+      }
+    }
+    for (let cell = 0; cell < count; cell++) {
+      const isClosed = isStopped && passed[cell] === 0;
+      const near = outward[cell] + (isClosed ? pebblesOver(kind, cell) : 0);
+      const far = outward[cell + 1];
+      const caught = isStopped ? pebblesOver(kind, cell + 1) : 0;
+      const own = gas[cell] > TRACE ? 1 / gas[cell] : 0;
+      middle[cell] =
+        areas[cell] / span +
+        blownAt(cell) +
+        Math.max(0, far) +
+        Math.max(0, -near) +
+        (mixing[cell] + mixing[cell + 1]) * own;
+      upper[cell] =
+        cell < count - 1
+          ? Math.min(0, far + caught) -
+            (mixing[cell + 1] > 0 ? mixing[cell + 1] / gas[cell + 1] : 0)
+          : 0;
+      right[cell] =
+        (areas[cell] * lying[cell]) / span +
+        falling * (drops[cell + 1] - drops[cell]) * shares[kind];
+      if (cell > 0) {
+        const lower = -Math.max(0, near) - (mixing[cell] > 0 ? mixing[cell] / gas[cell - 1] : 0);
+        const factor = lower / middle[cell - 1];
+        middle[cell] -= factor * upper[cell - 1];
+        right[cell] -= factor * right[cell - 1];
+      }
+    }
+    lying[count - 1] = right[count - 1] / middle[count - 1];
+    for (let cell = count - 2; cell >= 0; cell--) {
+      lying[cell] = (right[cell] - upper[cell] * lying[cell + 1]) / middle[cell];
+    }
+    if (isStopped) {
+      for (let cell = 0; cell < count; cell++) {
+        if (passed[cell] > 0) {
+          eaten[cell] += pebblesOver(kind, cell) * lying[cell] * span;
+        }
+      }
+    }
+    books.landed += falling * drops[count] * shares[kind] * span;
+    const stopped = isStopped ? pebblesOver(kind, 0) : 0;
+    books.fallen += falling * drops[0] * shares[kind] * span;
+    books.fallen += Math.max(0, -(outward[0] + stopped)) * lying[0] * span;
+    books.beyond += Math.max(0, outward[count]) * lying[count - 1] * span;
+    for (let cell = 0; cell < count; cell++) {
+      books.blown += blownAt(cell) * lying[cell] * span;
+    }
+  };
+
+  const deal = (stops: Stop[], got: number[]) => {
+    for (const [cell, mass] of eaten.entries()) {
+      if (!(mass > 0)) {
+        continue;
+      }
+      let left = 1;
+      for (const [index, { orbit, share, isolated }] of stops.entries()) {
+        if (cellOf(orbit) === cell && !isolated) {
+          got[index] += (mass * left * share) / (1 - passed[cell]);
+          left *= 1 - share;
+        }
+      }
+      books.taken += mass;
+    }
+  };
+
+  const turn = (span: number, falling: number) => {
+    for (let cell = 0; cell < count; cell++) {
+      const fell = (falling * (drops[cell + 1] - drops[cell]) * span) / areas[cell];
+      const more = (turns[cell] * span) / (2 * Math.PI);
+      rounds[cell] = gas[cell] > TRACE ? (rounds[cell] + more) / (1 + fell / gas[cell]) : 0;
+    }
+  };
+
+  const gather = (span: number) => {
+    for (let cell = 0; cell < count; cell++) {
+      const sprung = (2 * Math.PI * (rounds[cell] - traps.sprung)) / turns[cell];
+      if (!(sprung > 0)) {
+        continue;
+      }
+      const size = stokes[cell];
+      const inward =
+        Math.max(0, (-(drifts[cell] + drifts[cell + 1]) / 2) * size) / (1 + size * size);
+      const joining = passing(tops[cell]);
+      const flux = 2 * Math.PI * places[cell] * inward * solid[cell] * joining;
+      const lasting = (traps.turns * 2 * Math.PI) / turns[cell];
+      if (flux * traps.share * lasting > least) {
+        const height = Math.sqrt(squaredSoundOf(heat[cell])) / turns[cell];
+        const share = -Real.expm1(
+          (-traps.share * inward * joining * Math.min(span, sprung)) / (traps.apart * height),
+        );
+        for (const kind of KINDS.keys()) {
+          const turned = share * frozen[kind][cell] * laid[kind][cell];
+          laid[kind][cell] -= turned;
+          made[kind][cell] += turned;
+          whole[cell] += turned;
+          warmth[cell] += turned * heat[cell];
+          solid[cell] -= turned;
+          books.turned += turned * areas[cell];
+        }
+      }
+    }
+  };
+
+  const step = (span: number, stops: Stop[], got: number[]) => {
+    const half = time + span / 2;
+    const isFalling = infall !== undefined && time <= infall.ends;
+    const falling = isFalling
+      ? (infall.whole * (infall.fallenBy(time + span) - infall.fallenBy(time))) / span
+      : 0;
+    const reach = isFalling ? infall.landing(infall.fallenBy(half)) : 0;
+    for (let edge = 0; edge <= count; edge++) {
+      flows[edge] = level.flowAt(edge === 0 ? inner * (1 + 1e-4) : edges[edge], half);
+      const moved = infall === undefined ? 0 : level.stirAt(edges[edge], half);
+      stirs[edge] = moved > CALM * DRIVE.stirring ? Math.max(stirring, moved / MIXED) : stirring;
+      drops[edge] = falling > 0 ? (edge < rim ? landedIn(edges[edge], reach) : 1) : 0;
+    }
+    read(half);
+    freeze();
+    grow(span, falling);
+    blow(half);
+    slide();
+    const isStopped = stops.length > 0;
+    if (isStopped) {
+      stopAt(stops);
+      eaten.fill(0);
+    }
+    for (const kind of KINDS.keys()) {
+      if (shares[kind] > 0) {
+        carry(kind, span, falling, isStopped);
+      }
+    }
+    if (isStopped) {
+      deal(stops, got);
+    }
+    freeze();
+    turn(span, falling);
+    gather(span);
+    time += span;
+  };
+
+  if (infall === undefined) {
+    read(0);
+    for (const kind of KINDS.keys()) {
+      for (let cell = 0; cell < count; cell++) {
+        laid[kind][cell] = shares[kind] * gas[cell];
+        books.landed += laid[kind][cell] * areas[cell];
+      }
+    }
+    freeze();
+  }
+
+  return {
+    get time() {
+      return time;
+    },
+    books,
+    far: edges[count],
+    advance: (until, stops = []) => {
+      const got = stops.map(() => 0);
+      while (time < until * (1 - 1e-12)) {
+        const left = until - time;
+        const most = Math.max(STEP.first, pace * time);
+        step(left < STEP.last * most ? left : most, stops, got);
+      }
+      return got;
+    },
+    held: () =>
+      laid.reduce(
+        (sum, lying) => lying.reduce((all, surface, cell) => all + surface * areas[cell], sum),
+        0,
+      ),
+    solidAt: (orbit) => solid[cellOf(orbit)] * large[cellOf(orbit)],
+    stokesAt: (orbit) => stokes[cellOf(orbit)],
+    madeIn: (near, far) => {
+      const sum: Made = { mass: 0, water: 0, cold: 0, heat: 0 };
+      const last = Math.min(count - 1, cellAt(far) + 1);
+      for (let cell = Math.max(0, cellAt(near) - 1); cell <= last; cell++) {
+        const [low, high] = [Math.max(near, edges[cell]), Math.min(far, edges[cell + 1])];
+        if (high > low) {
+          const part = ((high * high - low * low) / squares[cell]) * areas[cell];
+          sum.mass += part * whole[cell];
+          sum.water += part * made[WATER][cell];
+          sum.cold += part * made[ICES][cell];
+          sum.heat += part * warmth[cell];
+        }
+      }
+      sum.heat = sum.mass > 0 ? sum.heat / sum.mass : 0;
+      return sum;
+    },
+    iceAt: (orbit) => {
+      const cell = cellOf(orbit);
+      return whole[cell] > 0 ? (made[WATER][cell] + made[ICES][cell]) / whole[cell] : 0;
+    },
+  };
+}

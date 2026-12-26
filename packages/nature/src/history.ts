@@ -1,4 +1,5 @@
-import type { Encounter, Planet, Seat, Seated } from "./encounters.ts";
+import type { Encounter, Grown, Seat, Seated } from "./encounters.ts";
+import { type Gathering, gatheredAt, solidsIn } from "./gathering.ts";
 import * as Real from "./real.ts";
 
 export interface Blow {
@@ -6,6 +7,21 @@ export interface Blow {
   whole: number;
   speed: number;
   heat: number;
+}
+
+export interface Line {
+  since: number;
+  orbit: number;
+  solids: number;
+  gas: number;
+  growth: Gathering[];
+  joinings: Joined[];
+}
+
+export interface Joined {
+  time: number;
+  blow: Blow;
+  joined: Line;
 }
 
 export interface Mark {
@@ -18,17 +34,25 @@ export interface Mark {
   joined?: History;
 }
 
-export interface History {
+export interface History extends Line {
   origin: number;
-  since: number;
-  orbit: number;
-  solids: number;
-  gas: number;
   marks: Mark[];
 }
 
 export function strikeOf({ mass, whole, speed }: Omit<Blow, "heat">): number {
   return 0.5 * mass * (1 - mass / whole) * Real.pow(speed, 2);
+}
+
+export function grownBy(
+  { growth, joinings }: Pick<Line, "growth" | "joinings">,
+  time: number,
+): { solids: number; gas: number } {
+  const own = gatheredAt(growth, time);
+  const met = joinings.filter((joining) => joining.time <= time);
+  return {
+    solids: met.reduce((sum, { joined }) => sum + joined.solids, solidsIn(own)),
+    gas: own.gas,
+  };
 }
 
 const heldIn = ({ solids, gas, marks }: History) => marks.at(-1) ?? { solids, gas };
@@ -43,15 +67,15 @@ const seatOf = (seated: Seated[], id: number): Seat => {
 };
 
 interface Risen {
-  bodies: Pick<Planet, "solids" | "gas" | "orbit">[];
+  bodies: Pick<Grown["bodies"][number], "solids" | "gas" | "orbit" | "growth" | "joinings">[];
   end: number;
 }
 
 export function historiesOf({ bodies, end }: Risen, encounters: Encounter[]): Map<number, History> {
   const histories = new Map<number, History>(
-    bodies.map(({ solids, gas, orbit }, origin) => [
+    bodies.map(({ solids, gas, orbit, growth = [], joinings = [] }, origin) => [
       origin,
-      { origin, since: end, orbit, solids, gas, marks: [] },
+      { origin, since: end, orbit, solids, gas, growth, joinings, marks: [] },
     ]),
   );
   const known = (id: number): History => {

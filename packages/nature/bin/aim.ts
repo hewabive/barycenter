@@ -76,7 +76,14 @@ function said(args: string[], cwd = ROOT): string | null {
 
 function keyAt(commit: string, cwd = ROOT): string {
   const trees = GROWS.map((path) => said(["rev-parse", "--verify", `${commit}:${path}`], cwd));
-  return digestOf([process.version, disks, ...trees, digestOf(readFileSync(WORKER))].join("\n"));
+  return digestOf(
+    [
+      process.version,
+      digestOf(JSON.stringify(asked)),
+      ...trees,
+      digestOf(readFileSync(WORKER)),
+    ].join("\n"),
+  );
 }
 
 function treeIn(root: string, name: string): Tree {
@@ -195,14 +202,13 @@ function lineOf(row: Row, at: number, now: Side, base: Side | null, moved: Moved
 }
 
 function scoreLine(now: Side, base: Side | null): string {
-  const mine = scoresOf(now);
+  const mine = scoresOf(now, base);
   const spreadOf = (pick: "within" | "miss") => deviationOf(mine.draws.map((one) => one[pick]));
-  const counted = now.rows.filter(({ theirs, ours }) => theirs > 0 && Number.isFinite(ours)).length;
-  const alone = `Within ${mine.score.within} of ${counted} (σ ${shown(spreadOf("within"))}), away by a factor of ${shown(Math.exp(mine.score.miss))} on the mean`;
+  const alone = `Within ${mine.score.within} of ${mine.counted} (σ ${shown(spreadOf("within"))}), away by a factor of ${shown(Math.exp(mine.score.miss))} on the mean`;
   if (base === null) {
     return `${alone}.`;
   }
-  const theirs = scoresOf(base);
+  const theirs = scoresOf(base, now);
   const noise = deviationOf(mine.draws.map(({ miss }, draw) => miss - theirs.draws[draw].miss));
   const change = mine.score.miss - theirs.score.miss;
   return `${alone}; the base ${theirs.score.within} and ${shown(Math.exp(theirs.score.miss))}. The mean ln away moved by ${shown(change)}, σ ${shown(noise)}: ${Math.abs(change) <= 2 * noise ? "no more than its scatter" : change < 0 ? "nearer" : "farther"}.`;

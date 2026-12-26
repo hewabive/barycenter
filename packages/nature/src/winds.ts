@@ -198,8 +198,9 @@ export function clusterWindAt(
   mass: number,
   light: number,
   orbit: number,
+  grains: "grown" | "fresh" = "grown",
 ): (surface: number) => number {
-  const { suns, orbits, rates, fine } = CLUSTER_WINDS;
+  const { suns, orbits, fine, [grains]: rates } = CLUSTER_WINDS;
   const [own, au] = [mass / SUN_MASS, orbit / ASTRONOMICAL_UNIT];
   if (!(light > 0) || au < orbits[0]) {
     return () => 0;

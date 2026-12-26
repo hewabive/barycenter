@@ -1,3 +1,5 @@
+import type { Mate } from "../src/nebula.ts";
+import { ASTRONOMICAL_UNIT, SUN_MASS } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import {
   DRAWS,
@@ -17,6 +19,7 @@ export interface Around {
   suns: number;
   count: number;
   seed: number;
+  mates: Mate[];
 }
 
 export interface Planet extends Kept {
@@ -25,10 +28,13 @@ export interface Planet extends Kept {
   fluid: boolean;
 }
 
+export type Weighed = Pick<Planet, "mass" | "orbit">;
+
 export interface Grown extends Around {
   iron: number;
   heat: number;
   planets: Planet[];
+  paired: (Weighed[] | null)[];
 }
 
 export interface Side {
@@ -66,6 +72,7 @@ const ORDER = [
   /^(hot$|johnson)/,
   /^mass-/,
   /^giants-/,
+  /^pairs-/,
   /^water-/,
   /^grether/,
 ];
@@ -85,6 +92,15 @@ const DRESSING = { sizes: [1, 1.5], rate: 0.16, span: [0.09, 0.33] };
 const COLD = { reach: [4, 8], least: 0.01 };
 const WARM = { reach: [0.5, 1.5], masses: [0.1, 10], most: 0.1 };
 const DRY = [0, 0.1] as [number, number];
+const PAIRS = [
+  { span: [3.2, 10], theirs: 0.14, bound: [0.06, 0.25] },
+  { span: [10, 32], theirs: 0.29, bound: [0.19, 0.48] },
+  { span: [32, 100], theirs: 0.62, bound: [0.39, 0.85] },
+] as { span: [number, number]; theirs: number; bound: [number, number] }[];
+const PAIRED = { share: 0.25, salt: 0x1f83d9ab };
+const MATE = { least: 0.075, ratio: 0.15, stretch: 0.6 };
+const NEAR = { mass: 1, years: 300 / 365.25 };
+const SPLIT = { orbit: 0.5, small: [1, 30], large: [30, Number.POSITIVE_INFINITY] };
 const NOISE = 2;
 
 const sum = (values: number[]) => values.reduce((whole, value) => whole + value, 0);
@@ -126,7 +142,34 @@ function sharedBy(
   return mean(planets.map((planet) => (test(planet) ? 1 : 0)));
 }
 
+const nearIn = (planets: Weighed[], suns: number) =>
+  planets.filter(
+    ({ mass, orbit }) => mass >= NEAR.mass && Math.sqrt(orbit ** 3 / suns) <= NEAR.years,
+  ).length;
+
+function pairedIn(grown: Grown[], at: number): number {
+  const stars = grown.filter(({ paired }) => (paired[at] ?? null) !== null);
+  const cut = sum(stars.map(({ paired, suns }) => nearIn(paired[at] ?? [], suns)));
+  return cut / sum(stars.map(({ planets, suns }) => nearIn(planets, suns)));
+}
+
 const OWN: Own[] = [
+  ...PAIRS.map(
+    ({ span, theirs, bound }, at): Own => ({
+      id: `pairs-${span.map((edge) => edge.toFixed(0)).join("-")}`,
+      theirs,
+      shown: String(theirs),
+      bound,
+      error: {
+        down: Math.log(theirs / bound[0]),
+        up: Math.log(bound[1] / theirs),
+        from: "Moe and Kratter 2021, figure 3",
+      },
+      issues: {},
+      says: `planets of an Earth or more within 300 days round stars of 0.8, 1 and 1.2 Suns with a companion at ${span.join(" to ")} AU, over those of the same stars alone, a quarter of the disks; the points of Wang and others as Moe and Kratter 2021 show them`,
+      oursOf: (grown) => pairedIn(grown, at),
+    }),
+  ),
   {
     id: "zone",
     theirs: mean(BRYSON.rates),
@@ -188,10 +231,28 @@ const OWN: Own[] = [
   },
 ];
 
+function matesOf(suns: number, seed: number): Mate[] {
+  const random = createRandom((seed + 1) ^ PAIRED.salt);
+  return PAIRS.map(({ span: [near, far] }) => {
+    const ratio = MATE.ratio + (1 - MATE.ratio) * random.next();
+    return {
+      mass: Math.max(MATE.least, ratio * suns) * SUN_MASS,
+      orbit: near * (far / near) ** random.next() * ASTRONOMICAL_UNIT,
+      stretch: MATE.stretch * random.next(),
+    };
+  });
+}
+
 export function aroundOf(disks: number): Around[] {
   return SHARES.flatMap(([suns, share]) => {
     const count = Math.max(1, Math.round(share * disks));
-    return Array.from({ length: count }, (_, seed) => ({ suns, count, seed }));
+    const paired = SUN_LIKE.includes(suns) ? Math.round(PAIRED.share * count) : 0;
+    return Array.from({ length: count }, (_, seed) => ({
+      suns,
+      count,
+      seed,
+      mates: seed < paired ? matesOf(suns, seed) : [],
+    }));
   });
 }
 
@@ -282,15 +343,22 @@ export function movedOf(now: Side, base: Side): Moved[] {
   });
 }
 
-export function scoresOf({ rows, drawn }: Side): { score: Score; draws: Score[] } {
+export function scoresOf(
+  { rows, drawn }: Side,
+  beside: Side | null = null,
+): { score: Score; draws: Score[]; counted: number } {
+  const toldBy = ({ ours }: Row) => Number.isFinite(ours);
   const judged = rows.flatMap((row, at) =>
-    row.theirs > 0 && Number.isFinite(row.ours) ? [{ row, drawn: drawn[at] }] : [],
+    row.theirs > 0 && toldBy(row) && toldBy(beside?.rows[at] ?? row)
+      ? [{ row, drawn: drawn[at] }]
+      : [],
   );
   return {
     score: scoreOf(judged.map(({ row }) => row)),
     draws: Array.from({ length: DRAWS }, (_, draw) =>
-      scoreOf(judged.map(({ row, drawn: ours }) => ({ ...row, ours: ours[draw] }))),
+      scoreOf(judged.map(({ row, drawn: ours }) => ({ ...row, ours: ours[draw] })).filter(toldBy)),
     ),
+    counted: judged.length,
   };
 }
 
@@ -301,10 +369,20 @@ export function starLinesOf(grown: Grown[]): string[] {
     const zoned = (sizes: number[]) => countedIn(stars, [suns], EDGES.bryson, sizes);
     const share = (test: (planet: Planet) => boolean) =>
       `${Math.round(100 * mean(planets.map((planet) => (test(planet) ? 1 : 0))))} %`;
+    const lying = (masses: number[], orbits: number[]) =>
+      (
+        planets.filter(({ mass, orbit }) => within(mass, masses) && within(orbit, orbits)).length /
+        stars.length
+      ).toFixed(2);
+    const [near, far] = [
+      [0, SPLIT.orbit],
+      [SPLIT.orbit, Number.POSITIVE_INFINITY],
+    ];
     return (
       `${suns} Suns, ${stars.length} disks: ${(planets.length / stars.length).toFixed(1)} planets, ` +
       `${share(({ fluid }) => fluid)} of them in gas, ${share(({ water }) => water > WARM.most)} over a tenth water; ` +
-      `in the zone ${zoned(BRYSON.sizes).toFixed(2)} of 0.5 to 1.5 Earth radii, ${zoned([0, Number.POSITIVE_INFINITY]).toFixed(2)} of any size`
+      `in the zone ${zoned(BRYSON.sizes).toFixed(2)} of 0.5 to 1.5 Earth radii, ${zoned([0, Number.POSITIVE_INFINITY]).toFixed(2)} of any size; ` +
+      `inside ${SPLIT.orbit} AU ${lying(SPLIT.small, near)} of ${SPLIT.small.join(" to ")} Earths and ${lying(SPLIT.large, near)} heavier, beyond it ${lying(SPLIT.small, far)} and ${lying(SPLIT.large, far)}`
     );
   });
 }

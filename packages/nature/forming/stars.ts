@@ -42,10 +42,12 @@ export const READINGS: Reading[] = [
 ];
 export const STAR_DISKS = 1200;
 const RISE_ISSUE = 166;
+const CLOSE_IN_ISSUE = 236;
 const INNER_ISSUE = 389;
 const COLD_GIANTS_ISSUE = 394;
 const MULDERS_ISSUE = 436;
 const BROWN_ISSUE = 438;
+const THICK_GAS_ISSUE = 688;
 
 const JUPITER_RADII = 11.21;
 const BOOTSTRAP_SEED = 1;
@@ -479,27 +481,33 @@ function dwarfTargets(): StarTarget[] {
       (mean) => mean("dressing", both),
       DWARFS,
     ),
-    fixed(
-      "dressing-3-4",
-      0.0968,
-      [0.0281, 0.0508],
-      "Dressing and Charbonneau 2015, table 5, summed in quadrature",
-      "planets of 3 to 4 Earth radii a star on orbits of 0.5 to 200 days there, which are rare (Dressing and Charbonneau 2015, table 5)",
-      both,
-      (mean) => mean("dressingLarge", both),
-    ),
-    fixed(
-      "hardegree",
-      1.19,
-      [0.49, 0.7],
-      "Hardegree-Ullman and others 2019, table 1",
-      "planets of 0.5 to 2.5 Earth radii a star on orbits of 0.5 to 10 days round mid M dwarfs, M3 V to M5.5 V, of a median 0.32 Suns, ours the mean of 0.2 and 0.4 Suns (Hardegree-Ullman and others 2019, tables 1, 3 and 4)",
-      late,
-      (mean) => mean("hardegree", late),
-      DWARFS,
-    ),
-    ...typed.map(({ type, shownType, covers, theirs, error }) =>
-      fixed(
+    {
+      ...fixed(
+        "dressing-3-4",
+        0.0968,
+        [0.0281, 0.0508],
+        "Dressing and Charbonneau 2015, table 5, summed in quadrature",
+        "planets of 3 to 4 Earth radii a star on orbits of 0.5 to 200 days there, which are rare (Dressing and Charbonneau 2015, table 5)",
+        both,
+        (mean) => mean("dressingLarge", both),
+      ),
+      issues: { module: { low: THICK_GAS_ISSUE } },
+    },
+    {
+      ...fixed(
+        "hardegree",
+        1.19,
+        [0.49, 0.7],
+        "Hardegree-Ullman and others 2019, table 1",
+        "planets of 0.5 to 2.5 Earth radii a star on orbits of 0.5 to 10 days round mid M dwarfs, M3 V to M5.5 V, of a median 0.32 Suns, ours the mean of 0.2 and 0.4 Suns (Hardegree-Ullman and others 2019, tables 1, 3 and 4)",
+        late,
+        (mean) => mean("hardegree", late),
+        DWARFS,
+      ),
+      issues: { module: { high: THICK_GAS_ISSUE } },
+    },
+    ...typed.map(({ type, shownType, covers, theirs, error }) => ({
+      ...fixed(
         `hardegree-${type}`,
         theirs,
         error as [number, number],
@@ -509,7 +517,8 @@ function dwarfTargets(): StarTarget[] {
         (mean) => mean("hardegree", mains(covers)),
         DWARFS,
       ),
-    ),
+      issues: { module: { high: CLOSE_IN_ISSUE } },
+    })),
     {
       id: "mulders-m-f",
       theirs: 1 / 0.35,

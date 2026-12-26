@@ -1,15 +1,8 @@
 import { type Mixture, metalsOf } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
-import {
-  bornWithinOf,
-  type GasDisk,
-  gasOpacityOf,
-  type Heats,
-  heatOf,
-  heatWithFall,
-  heightOf,
-  VISCOSITY,
-} from "./nebula.ts";
+import type { Dust } from "./dust.ts";
+import { gasOpacityOf } from "./midplane.ts";
+import { type GasDisk, heightOf } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -23,7 +16,7 @@ import {
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
-import { FREEZING, solidsOf } from "./solids.ts";
+import { DRIVE, TORQUE } from "./torque.ts";
 
 export interface Place {
   surface: number;
@@ -44,28 +37,24 @@ export interface Torque {
   corotation: number;
 }
 
+export interface Beside {
+  thinned: number;
+  cooled: number;
+  flow: number;
+}
+
 export interface Medium {
+  beside?: Beside;
   star: number;
   end: number;
   viscosity: number;
+  flow?: number;
   turbulence: number;
   gapViscosity?: number;
   bare?: boolean;
   fill(place: Place, orbit: number, time: number): void;
   solidsIn?(inner: number, outer: number): number;
   torqueAt?(place: Place): Torque;
-  laid?: number;
-  dust?: number;
-  frontAt?(time: number): Front;
-  madeIn?(near: number, far: number, share: number): number;
-  turnAfter?(time: number, until: number): number;
-  leftBeyond?(orbit: number): number;
-  vapourIn?(near: number, far: number, share: number): number;
-}
-
-export interface Front {
-  orbit: number;
-  share: number;
 }
 
 export interface Seed {
@@ -95,16 +84,26 @@ export interface CoreTrack {
   ended: "gas" | "edge";
 }
 
-const STEP = { growth: 0.2, drift: 0.05, time: 0.25, swarm: 0.5, first: YEAR, most: 4000 };
+const STEP = {
+  growth: 0.2,
+  envelope: 0.1,
+  drift: 0.05,
+  time: 0.25,
+  swarm: 0.5,
+  first: YEAR,
+  most: 4000,
+};
 const SWARM_NUDGE = 1e-6;
 const NUDGED = 1 + SWARM_NUDGE;
 const NUDGED_LOG = Real.log(NUDGED);
 const HILL_STOKES = 0.1;
+const SETTLED = { mass: 4, tail: 0.65 };
 const ISOLATION = { share: (25 * EARTH_MASS) / SUN_MASS, height: 0.05, turbulence: 1e-3 };
 const GAP = { depth: 0.04, corotation: 20 };
 const ROUNDING = 0.78;
 const WEAKENING = { turned: 2.02, low: 2.25, power: 1.2, high: 2.84, half: 0.5, least: 0.01 };
 const CAPTURE = 0.29;
+const GAS_REACH = 0.5;
 const ENVELOPE = {
   cooling: [-13.139, 3.771, 1.362, 0.125, 0.202, 0.546, -0.35, -0.67],
   contracting: [1.718, 6.503, 6.171, -2.936, 0.214, -1.983, 5.4, -0.422],
@@ -139,33 +138,17 @@ const BENDS = [8 / (45 * Math.PI), 28 / (45 * Math.PI)].map((at) => ({
   fall: (9 / 25) * Real.pow(at, 4 / 3),
 }));
 const SEED = 0.01 * EARTH_MASS;
-const PLANETESIMALS = {
+export const PLANETESIMALS = {
   size: 300,
   rocky: 3200,
   icy: 1000,
-  reference: 5.2 * ASTRONOMICAL_UNIT,
-  fall: 1.5,
-  cut: 0.5,
   zone: 5,
   stirring: 10,
   cold: 2.31,
 };
-const DRAG = { coefficient: 1, friction: 1.211, reynolds: 20, crossing: 2e-19 };
+export const DRAG = { coefficient: 1, friction: 1.211, reynolds: 20, crossing: 2e-19 };
 const ENVELOPE_OPACITY = 1e-3;
 const CORE_FIT = { bend: [-0.20945, 0.0804, 0.394], rocky: [6.41, 3.19], icy: [6.88, 4.02] };
-const SOLIDS_GRID = { from: 1e-4, to: 4, cells: 512 };
-const DUST_GRID = { reach: 40, cells: 1024 };
-const CONDENSED: [number, number][] = [
-  [670, 0.373],
-  [159, 0.404],
-  [133, 0.725],
-  [92, 0.8],
-  [79, 0.818],
-  [28, 0.937],
-  [21, 0.984],
-];
-const LAID = { mass: 2e-3 * SUN_MASS, radius: 10 * ASTRONOMICAL_UNIT, power: 1.6 };
-const FRONT = { growth: 0.05, pebbles: 0.5 };
 
 export interface CoreState {
   time: number;
@@ -181,6 +164,7 @@ export interface CoreState {
 
 export interface CoreRates {
   flux: number;
+  height: number;
   inflow: number;
   solids: number;
   pebbles: number;
@@ -200,7 +184,6 @@ export interface CoreRates {
   zone: number;
   pace: number;
   share: number;
-  offered: number;
   stirred: [number, number];
   damped: [number, number];
   cold: number;
@@ -228,6 +211,7 @@ export interface Core {
 
 const restingRates = (): CoreRates => ({
   flux: 0,
+  height: 1,
   inflow: 0,
   solids: 0,
   pebbles: 0,
@@ -247,7 +231,6 @@ const restingRates = (): CoreRates => ({
   zone: 0,
   pace: 0,
   share: 0,
-  offered: 0,
   stirred: [0, 0],
   damped: [0, 0],
   cold: 0,
@@ -759,8 +742,27 @@ export function coldOf(place: Place, orbit: number, star: number, solids: number
   );
 }
 
+export const drinkingReachOf = (mass: number, star: number) =>
+  GAS_REACH * Real.cbrt(mass / (3 * star));
+
+const isMostlyIce = (bulk: number) => bulk < (PLANETESIMALS.rocky + PLANETESIMALS.icy) / 2;
+
+export function entryOf(
+  mass: number,
+  star: number,
+  orbit: number,
+  height: number,
+  viscosity: number,
+): number {
+  const ratio = mass / star;
+  const thin = height * height;
+  const turn = Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
+  const opened = 1 + (GAP.depth * ratio * ratio) / (thin * thin * height * viscosity);
+  return (CAPTURE * ratio * Real.cbrt(ratio) * orbit * orbit * turn) / (thin * opened);
+}
+
 export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
-  const { star, viscosity, turbulence, gapViscosity = viscosity } = medium;
+  const { star, viscosity, flow = 1, turbulence, gapViscosity = viscosity } = medium;
   const place = emptyPlace();
   const isolating = (isolationShareOf(turbulence) * star) / Real.pow(ISOLATION.height, 3);
   const ratesOf = (state: CoreState): CoreRates => {
@@ -782,17 +784,21 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const rounding = (ROUNDING * wave) / thin;
     let pebbles = 0;
     if (growing.isolated === undefined && flux > 0) {
-      const headwind = 0.5 * thin * fall * orbit * turn;
-      const speed = (2 * stokes * headwind + 1.5 * (spread / orbit)) / (1 + stokes * stokes);
+      const slower = 0.5 * thin * fall;
+      const headwind = slower * orbit * turn;
+      const speed = (2 * stokes * headwind + 1.5 * flow * (spread / orbit)) / (1 + stokes * stokes);
       const layer = flux / (2 * Math.PI * orbit * speed);
-      const reach = Real.cbrt((Math.min(stokes, HILL_STOKES) / HILL_STOKES) * (ratio / 3)) * orbit;
+      const settling = (SETTLED.mass * ratio) / (slower * slower * slower);
+      const caught = slower > 0 ? Real.exp(-Real.pow(stokes / settling, SETTLED.tail)) : 1;
+      const wide = Real.cbrt((Math.min(stokes, HILL_STOKES) / HILL_STOKES) * (ratio / 3)) * orbit;
+      const passing = Math.max(turn * wide, headwind);
+      const reach = caught * wide * Math.sqrt((turn * wide) / passing);
       const thick = height * orbit * Math.min(1, Math.sqrt(turbulence / stokes));
       pebbles = Math.min(
         flux,
         2 *
           reach *
-          reach *
-          turn *
+          passing *
           layer *
           Math.min(1, (Math.PI * reach) / (2 * Math.sqrt(2 * Math.PI) * thick)),
       );
@@ -803,7 +809,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       ? Math.max(0, medium.solidsIn(orbit - half, orbit + half) - state.removed)
       : 0;
     const held = medium.solidsIn ? zone / (4 * Math.PI * orbit * half) : place.solids;
-    const core = coreRadiusOf(state.solids, place.bulk < PLANETESIMALS.rocky);
+    const core = coreRadiusOf(state.solids, isMostlyIce(place.bulk));
     let capture = core;
     let planetesimals = 0;
     let taking = 0;
@@ -822,7 +828,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         (square) => (orbit * Math.sqrt(square)) / hill,
       );
       const gas = surface / (Math.sqrt(2 * Math.PI) * height * orbit);
-      const reached = (rate: number) => {
+      const take = (rate: number) => {
         capture = medium.bare
           ? core
           : captureOf(
@@ -836,19 +842,20 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
               place.bulk,
               eccentricity,
             );
-        return (
-          turn * hill * hill * collisionOf(eccentricity, inclination, (capture + place.size) / hill)
-        );
+        taking =
+          turn *
+          hill *
+          hill *
+          collisionOf(eccentricity, inclination, (capture + place.size) / hill);
+        planetesimals = held * taking;
       };
       let rate = growing.feeding;
-      taking = reached(rate);
-      planetesimals = held * taking;
+      take(rate);
       for (let pass = 0; pass < 2; pass++) {
-        const next = Math.max(pebbles, planetesimals);
+        const next = pebbles + planetesimals;
         if (!Object.is(next, rate)) {
           rate = next;
-          taking = reached(rate);
-          planetesimals = held * taking;
+          take(rate);
         }
       }
       const own = Real.cbrt((8 * Math.PI * Real.pow(place.size, 3) * place.bulk) / (9 * star));
@@ -899,9 +906,13 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         (pullAlong(squares[0], squares[1] * NUDGED, 1) - pull[1]) / NUDGED_LOG,
       ];
     }
-    const reaching = (CAPTURE * ratio * Real.cbrt(ratio) * orbit * orbit * turn) / (thin * opened);
-    const passing = 3 * Math.PI * spread;
+    const reaching = entryOf(mass, star, orbit, height, gapViscosity);
+    const passing = 3 * Math.PI * flow * spread;
     const carried = passing * surface;
+    const entering =
+      medium.beside === undefined
+        ? (reaching / (reaching + passing)) * carried
+        : Math.min(reaching * surface, medium.beside.flow);
     const terms = envelopeTermsOf(
       state.solids,
       0,
@@ -909,12 +920,11 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       surface / (Math.sqrt(2 * Math.PI) * height * orbit),
       orbit,
       star,
-      (reaching / (reaching + passing)) * carried,
+      entering,
     );
     const isolation = isolating * thin * height * (1 + (fall - 2.5) / 6);
-    const eaten = planetesimals > pebbles;
     const thrown = (mass * orbit) / (2 * star * capture);
-    const solids = eaten ? planetesimals : pebbles;
+    const solids = pebbles + planetesimals;
     const swept = planetesimals * (1 + thrown * thrown);
     const thinning = medium.solidsIn
       ? (taking * (1 + thrown * thrown)) / (4 * Math.PI * orbit * half)
@@ -923,7 +933,8 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     terms.solids = solids;
     const gas = surface > 0 ? envelopeRateOf(terms, state.gas) : 0;
     const deep = (GAP.depth * gapped) / opened;
-    const seen = carried > 0 ? 1 - (deep * Math.max(0, gas)) / carried : 1;
+    const seen =
+      medium.beside === undefined && carried > 0 ? 1 - (deep * Math.max(0, gas)) / carried : 1;
     const round = {
       lindblad: 2 * lindblad * wave * seen * orbit,
       corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * seen * orbit,
@@ -932,9 +943,10 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const { drift, slope } = weakenedOf(round, growing.stretch);
     return {
       flux,
+      height,
       inflow: carried,
       solids,
-      pebbles: eaten ? 0 : pebbles,
+      pebbles,
       gas,
       core: state.solids,
       cooling: surface > 0 ? terms.cooling : 0,
@@ -947,11 +959,10 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       isolation,
       heat: place.heat,
       capture,
-      removed: eaten ? swept : 0,
+      removed: swept,
       zone,
       pace: thinning,
       share: 1 / (1 + thrown * thrown),
-      offered: pebbles,
       stirred,
       damped,
       cold,
@@ -976,13 +987,10 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     pool = rates.zone,
   ): CoreState => {
     const [eccentricity, inclination] = stretchedOf(from, stirring, span);
-    const { pace, share, offered } = rates;
-    const first = share * pace * pool;
-    const until =
-      first > offered ? (offered > 0 ? Math.min(span, Real.log(first / offered) / pace) : span) : 0;
-    const thinned = pace * until;
+    const { pace, share } = rates;
+    const thinned = pace * span;
     const removed = pace > 0 ? -pool * Real.expm1(-thinned) : rates.removed * span;
-    const pebbles = pace > 0 ? offered * (span - until) : rates.pebbles * span;
+    const pebbles = rates.pebbles * span;
     const taken = pace > 0 ? share * removed + pebbles : rates.solids * span;
     return {
       time: from.time + span,
@@ -1052,6 +1060,8 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         stepShare * STEP.time * Math.max(now.time, STEP.first),
         (stepShare * STEP.growth * (now.solids + now.gas)) /
           Math.max(rates.solids + Math.max(0, rates.gas), Number.MIN_VALUE),
+        (stepShare * STEP.growth * (now.gas + STEP.envelope * now.solids)) /
+          Math.max(rates.gas, Number.MIN_VALUE),
         growing.held
           ? Number.POSITIVE_INFINITY
           : (stepShare * STEP.drift * now.orbit) /
@@ -1064,6 +1074,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       const now = growing.state;
       const { rates } = growing;
       const moving = growing.held ? 0 : 1;
+      const halt = seed.edge / (1 - drinkingReachOf(now.solids + now.gas, star));
       const middle = advance(now, rates, span / 2, now.orbit + (moving * rates.drift * span) / 2);
       const second = ratesOf(middle);
       const pacing =
@@ -1074,12 +1085,12 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         now,
         pacing,
         span,
-        Math.max(seed.edge, now.orbit + moving * second.drift * span),
+        Math.max(halt, now.orbit + moving * second.drift * span),
         second.squares[0] > 0 ? second : rates,
         rates.zone,
       );
       growing.middle = second;
-      if (growing.state.orbit <= seed.edge) {
+      if (growing.state.orbit <= halt) {
         growing.ended = "edge";
       }
     },
@@ -1115,266 +1126,52 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
   return { nodes, isolated: core.isolated, crossover: core.crossover, ended: core.ended };
 }
 
-interface LitDisk {
-  heats: Heats;
-  front: number;
-  made: number;
-  share: number;
-}
-
-const LITS_KEPT = 1024;
-
-export const condensedOf = (heat: number) =>
-  heat > FREEZING[FREEZING.length - 1] ? 0 : (CONDENSED.find(([above]) => heat > above)?.[1] ?? 1);
-
-export const laidRadiusOf = (mass: number) =>
-  LAID.radius * Real.pow(mass / LAID.mass, 1 / LAID.power);
-
-interface Sown {
-  inner: number;
-  step: number;
-  gas: Float64Array;
-  taken: Float64Array;
-  kept: Float64Array;
-}
-
-function sownOf(
+export function mediumOf(
   disk: GasDisk,
-  whole: number,
-  laidWithin: (orbit: number) => number,
-  outer: number,
-): Sown {
-  const { reach, cells } = DUST_GRID;
-  const inner = Real.log(disk.inner);
-  const step = Real.log(Math.max(outer, reach * disk.radius) / disk.inner) / cells;
-  const gas = new Float64Array(cells);
-  const taken = new Float64Array(cells);
-  let below = 0;
-  let owed = 0;
-  for (let cell = 0; cell < cells; cell++) {
-    const middle = Real.exp(inner + (cell + 0.5) * step);
-    gas[cell] = disk.surfaceAt(middle, 0) * 2 * Math.PI * middle * middle * step;
-    const within = laidWithin(
-      cell === cells - 1 ? Number.POSITIVE_INFINITY : Real.exp(inner + (cell + 1) * step),
-    );
-    const wanted = within - below + owed;
-    below = within;
-    taken[cell] = Math.min(whole * gas[cell], wanted);
-    owed = wanted - taken[cell];
-  }
-  for (let cell = cells - 1; cell >= 0 && owed > 0; cell--) {
-    const more = Math.min(whole * gas[cell] - taken[cell], owed);
-    taken[cell] += more;
-    owed -= more;
-  }
-  const kept = gas.map((mass, cell) => (mass > 0 ? taken[cell] / mass : 0));
-  return { inner, step, gas, taken, kept };
-}
-
-export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium {
-  const bands = new Map<number, { dust: number; icy: boolean }>();
-  const bandOf = (heat: number) => {
-    const band = FREEZING.findIndex((freezing) => heat <= freezing);
-    let found = bands.get(band);
-    if (found === undefined) {
-      const solids = band < 0 ? undefined : solidsOf(mixture, FREEZING[band]);
-      found = { dust: solids?.dust ?? 0, icy: (solids?.water ?? 0) > 0 };
-      bands.set(band, found);
-    }
-    return found;
-  };
-  const dustOf = (heat: number) => bandOf(heat).dust;
+  star: number,
+  mixture: Mixture,
+  dust?: Dust,
+  beside?: Beside,
+): Medium {
   const metals = metalsOf(mixture);
-  const born = disk.heatsAt(0);
-  const whole = dustOf(0);
-  const { reference, fall, cut, size, rocky, icy } = PLANETESIMALS;
-  const laid = laidRadiusOf(disk.mass);
-  const edge = cut * laid;
-  const taper = disk.inner;
-  const shapeOf = (orbit: number) =>
-    Real.pow(orbit / reference, -fall) *
-    Real.exp(-Real.pow(orbit / edge, 2)) *
-    Math.max(0, 1 - Math.sqrt(taper / orbit));
-  const condensedAt = (orbit: number, bornHeat?: number) =>
-    orbit > disk.rim ? 0 : condensedOf(bornHeat ?? heatOf(born, orbit));
-  const { from, to, cells } = SOLIDS_GRID;
-  const [inner, step] = [Real.log(from * edge), Real.log(to / from) / cells];
-  const held = [0];
-  let plain = 0;
-  for (let cell = 0; cell < cells; cell++) {
-    const middle = Real.exp(inner + (cell + 0.5) * step);
-    const ring = middle > disk.rim ? 0 : shapeOf(middle) * 2 * Math.PI * middle * middle * step;
-    plain += ring;
-    held.push(held[cell] + ring * condensedAt(middle));
-  }
-  const scale = plain > 0 ? (whole * bornWithinOf(disk, disk.rim)) / plain : 0;
-  for (let cell = 0; cell <= cells; cell++) {
-    held[cell] *= scale;
-  }
-  const solidsAt = (orbit: number, bornHeat: number) =>
-    scale * shapeOf(orbit) * condensedAt(orbit, bornHeat);
-  const heldWithin = (orbit: number) => {
-    const at = orbit > 0 ? (Real.log(orbit) - inner) / step : -1;
-    if (at <= 0) {
-      return 0;
-    }
-    if (at >= cells) {
-      return held[cells];
-    }
-    const cell = Math.floor(at);
-    return held[cell] + (at - cell) * (held[cell + 1] - held[cell]);
-  };
-  const sown = sownOf(disk, whole, heldWithin, to * edge);
-  const last = DUST_GRID.cells - 1;
-  const sownAt = (orbit: number) => Math.floor((Real.log(orbit) - sown.inner) / sown.step);
-  const leftAt = (orbit: number, share: number) => {
-    const cell = sownAt(orbit);
-    return cell >= 0 && cell <= last ? Math.max(0, share - sown.kept[cell]) : 0;
-  };
-  const sweep = (near: number, far: number, per: (cell: number) => number) => {
-    const [low, high] = [Real.log(Math.max(near, disk.inner)), Real.log(far)];
-    if (!(high > low)) {
-      return 0;
-    }
-    let sum = 0;
-    for (let cell = Math.max(0, sownAt(near)); cell <= Math.min(last, sownAt(far)); cell++) {
-      const bottom = sown.inner + cell * sown.step;
-      const part = (Math.min(high, bottom + sown.step) - Math.max(low, bottom)) / sown.step;
-      if (part > 0) {
-        sum += part * per(cell);
-      }
-    }
-    return sum;
-  };
-  const reach = Real.pow(3 / 16, 1 / 3) * Real.pow(GRAVITY * star, 1 / 3);
-  const frozen = Real.pow(FRONT.growth * dustOf(0), 2 / 3);
-  const litOf = (time: number): LitDisk => {
-    const heats = disk.heatsAt(time);
-    const far = reach * frozen * Real.pow(time, 2 / 3);
-    const share = dustOf(heatOf(heats, far));
-    const front = reach * Real.pow(FRONT.growth * share, 2 / 3) * Real.pow(time, 2 / 3);
-    const made =
-      time > 0 && share > 0
-        ? ((4 * Math.PI * Real.pow(front, 2)) / (3 * time)) *
-          leftAt(front, share) *
-          disk.surfaceAt(front, 0)
-        : 0;
-    return { heats, front, made, share };
-  };
-  const lits = new Map<number, LitDisk>();
-  const litAt = (time: number): LitDisk => {
-    const known = lits.get(time);
-    if (known !== undefined) {
-      return known;
-    }
-    if (lits.size >= LITS_KEPT) {
-      lits.clear();
-    }
-    const lit = litOf(time);
-    lits.set(time, lit);
-    return lit;
-  };
-  const opened = Real.pow(disk.inner / (reach * frozen), 1.5);
-  const crossing = Real.exp(1.5 * sown.step);
-  const spanned = sown.step > 0;
-  const reachedAt = (cell: number, share: number) =>
-    Real.pow(
-      Real.exp(sown.inner + cell * sown.step) / (reach * Real.pow(FRONT.growth * share, 2 / 3)),
-      1.5,
-    );
-  const making = (cell: number, share: number) => cell <= last && sown.kept[cell] < share;
-  const crossedAt = (front: number, share: number) => {
-    const at = sownAt(front);
-    if (!(share > 0) || at > last) {
-      return Number.POSITIVE_INFINITY;
-    }
-    const now = at >= 0 && making(at, share);
-    for (let cell = Math.max(0, at + 1); cell <= last; cell++) {
-      if (making(cell, share) !== now) {
-        return reachedAt(cell, share);
-      }
-    }
-    return Number.POSITIVE_INFINITY;
-  };
+  const { size, rocky, icy } = PLANETESIMALS;
   return {
     star,
     end: disk.end,
-    viscosity: VISCOSITY,
+    ...(beside === undefined ? {} : { beside }),
+    viscosity: DRIVE.stirring,
+    flow: TORQUE.flow,
     turbulence: TURBULENCE,
-    laid,
-    dust: whole * sown.gas.reduce((sum, mass) => sum + mass, 0),
-    frontAt: (time) => {
-      const { front, share } = litAt(time);
-      return { orbit: front, share };
-    },
-    madeIn: (near, far, share) =>
-      sweep(near, far, (cell) => sown.gas[cell] * Math.max(0, share - sown.kept[cell])),
-    vapourIn: (near, far, share) =>
-      sweep(
-        near,
-        far,
-        (cell) => whole * sown.gas[cell] - Math.max(share * sown.gas[cell], sown.taken[cell]),
-      ),
-    leftBeyond: (orbit) =>
-      sweep(orbit, Number.POSITIVE_INFINITY, (cell) => whole * sown.gas[cell] - sown.taken[cell]),
-    turnAfter: (time, until) => {
-      if (!spanned) {
-        return Number.POSITIVE_INFINITY;
-      }
-      const lit = litAt(time);
-      const now = lit.made > 0;
-      const at = sownAt(lit.front);
-      const opening = now && at >= 0 && at < last && (at === 0 || !making(at - 1, lit.share));
-      const bound = Math.min(
-        until,
-        opening ? reachedAt(at + 1, lit.share) : Number.POSITIVE_INFINITY,
-        crossedAt(lit.front, lit.share) * crossing,
-      );
-      let low = Math.max(time, opened);
-      while (low < bound) {
-        let high = Math.min(bound, low * crossing);
-        if (litOf(high).made > 0 !== now) {
-          for (let middle = (low + high) / 2; middle > low && middle < high; ) {
-            if (litOf(middle).made > 0 !== now) {
-              high = middle;
-            } else {
-              low = middle;
-            }
-            middle = (low + high) / 2;
-          }
-          return high;
-        }
-        low = high;
-      }
-      return bound;
-    },
-    solidsIn: (near, far) => heldWithin(far) - heldWithin(near),
+    ...(dust === undefined
+      ? {}
+      : { solidsIn: (near: number, far: number) => dust.madeIn(near, far).mass }),
     fill: (place, orbit, time) => {
-      const { heats, front, made, share } = litAt(time);
-      heatWithFall(heats, orbit, place);
+      disk.readAt(orbit, time, place);
+      if (beside !== undefined) {
+        place.surface *= beside.thinned;
+        place.heat *= beside.cooled;
+      }
       place.height = heightOf(place.heat, orbit, star);
-      place.surface = disk.surfaceAt(orbit, time);
-      place.surfaceFall = disk.surfaceFallAt(orbit, time);
       const density = place.surface / (Math.sqrt(2 * Math.PI) * place.height * orbit);
       place.opacity = gasOpacityOf(place.heat, density, metals);
-      const local = dustOf(place.heat);
-      const bornHeat = heatOf(born, orbit);
-      place.solids = solidsAt(orbit, bornHeat);
       place.size = size;
-      place.bulk = bandOf(bornHeat).icy ? icy : rocky;
-      const headwind =
-        0.5 * Real.pow(place.height, 2) * pressureFallOf(place.surfaceFall, place.heatFall);
-      if (orbit >= front || made <= 0 || place.surface <= 0 || headwind <= 0) {
+      const ice = dust?.iceAt(orbit) ?? 0;
+      place.bulk = 1 / (ice / icy + (1 - ice) / rocky);
+      place.solids = 0;
+      const thin = place.height * place.height;
+      const headwind = 0.5 * thin * pressureFallOf(place.surfaceFall, place.heatFall);
+      const stokes = dust?.stokesAt(orbit) ?? 0;
+      if (dust === undefined || !(place.surface > 0) || !(headwind > 0) || !(stokes > 0)) {
         place.flux = 0;
         place.stokes = 0;
         return;
       }
-      place.flux = (made * local) / share;
-      const pebbles = Math.sqrt(
-        (2 * place.flux * place.surface) /
-          (Math.sqrt(3) * Math.PI * FRONT.pebbles * orbit * Math.sqrt((GRAVITY * star) / orbit)),
-      );
-      place.stokes = ((Math.sqrt(3) / 8) * (FRONT.pebbles / headwind) * pebbles) / place.surface;
+      const turning = orbit * Math.sqrt((GRAVITY * star) / orbit);
+      const speed =
+        (2 * stokes * headwind * turning + 1.5 * TORQUE.flow * DRIVE.stirring * thin * turning) /
+        (1 + stokes * stokes);
+      place.stokes = stokes;
+      place.flux = 2 * Math.PI * speed * dust.solidAt(orbit);
     },
   };
 }

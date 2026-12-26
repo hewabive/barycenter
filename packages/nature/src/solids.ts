@@ -1,4 +1,5 @@
 import { type Elements, elementsOf, type Mixture, metalsOf } from "./cloud.ts";
+import { GRAVITY } from "./physics.ts";
 import * as Real from "./real.ts";
 
 type Atom = keyof Elements | "hydrogen";
@@ -37,6 +38,7 @@ const ATOMS: Built[] = ["hydrogen", "carbon", "oxygen", "magnesium", "silicon", 
 const CARRIED: Carried[] = ["carbon", "nitrogen"];
 const METAL: Built[] = ["iron", "sulfur"];
 const DUST_TO_GAS = 0.0149;
+const DUST_GROWTH = 0.05;
 const CARBON_SHARES = { monoxide: 0.45, dioxide: 0.1 };
 const RUST_SHARES = { magnetite: 1 / 6, hematite: 1 / 4 };
 const RUSTING = 371;
@@ -214,6 +216,11 @@ export function solidsOf(mixture: Mixture, heat: number): Solids & { dust: numbe
   const solids = condensed(elements, heat);
   const whole = DUST_TO_GAS * Real.pow(10, metalsOf(mixture));
   return { ...solids, dust: (whole * solids.mass) / condensed(elements, 0).mass };
+}
+
+export function pebbleFrontOf(star: number, dust: number, time: number): number {
+  const reach = Real.pow(3 / 16, 1 / 3) * Real.pow(GRAVITY * star, 1 / 3);
+  return reach * Real.pow(DUST_GROWTH * dust, 2 / 3) * Real.pow(time, 2 / 3);
 }
 
 export function ironOf(elements: Elements): number {

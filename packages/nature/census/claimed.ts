@@ -4,6 +4,7 @@ import { CENTRES, CYCLES, LEANS, NEIGHBORS, OVALS, PLACED } from "./claims/centr
 import { APART, LAMPS, LAVA, LIT, RARE, SWUNG, VARIED } from "./claims/drawn.ts";
 import { COINS, MADE } from "./claims/empirical.ts";
 import { MIXED } from "./claims/mixes.ts";
+import { MOONED } from "./claims/moons.ts";
 import { ROOM, SHRUNK } from "./claims/room.ts";
 import { SHARED } from "./claims/shared.ts";
 import { SPINS } from "./claims/spins.ts";
@@ -61,6 +62,7 @@ export const CLAIMS: Claim[] = [
   CYCLES,
   ROUNDED,
   SPINS,
+  MOONED,
   ROOM,
   SHRUNK,
   SHARED,

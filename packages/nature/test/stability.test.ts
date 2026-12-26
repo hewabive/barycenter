@@ -36,7 +36,7 @@ test("a planet in its cycles loses for good, and on its record, the moons its na
       const seen = new Set<string>();
       const lost = new Set<string>();
       let widest = 0;
-      for (const age of [0.01, 0.015, 0.02, 0.025, 0.03, 0.1, 0.3, 0.6, 1.2]) {
+      for (const age of [0.01, 0.015, 0.02, 0.025, 0.03, 0.033, 0.1, 0.3, 0.6, 1.2]) {
         const system = surveySystem(1, planOf(world, age * GIGAYEAR));
         const standings = standingsOf(system, jacobiOf(system));
         const planet = planetOf(system);

@@ -319,17 +319,17 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   const young = (suns: number, age: number, seed = 256) =>
     sketchSystem(seed, { star: suns * SUN_MASS, age: age * GIGAYEAR }).bodies;
   const alone = (bodies: Body[]) => fallOf(bodies[0], bodies);
-  const system = young(1, 2e-4, 288);
+  const system = young(1, 5e-4, 288);
   const star = system[0];
   const fall = alone(system);
   assert.ok(fall !== null);
   const { mass, radius, day } = star.physics;
-  assert.ok(near((fall.rate * YEAR) / SUN_MASS, 2.2e-7, 0.05), `rate ${fall.rate}`);
+  assert.ok(near((fall.rate * YEAR) / SUN_MASS, 9.2e-9, 0.05), `rate ${fall.rate}`);
   assert.ok(between(fall.edge / radius, 3, 9), `edge ${fall.edge / radius}`);
   const pace = yearOf(fall.edge, mass) / day;
   assert.ok(pace < 1 + 1e-4, `its edge goes round in ${pace} of its day`);
   assert.ok(between(day / DAY, 3, 10), `day ${day / DAY}`);
-  assert.equal(young(1, 5e-4, 288)[0].physics.day, day, "a disk holds the first day of its star");
+  assert.equal(young(1, 1e-3, 288)[0].physics.day, day, "a disk holds the first day of its star");
   const landed = ((GRAVITY * mass * fall.rate) / radius) * (1 - radius / fall.edge);
   assert.ok(
     near(fall.light, landed, 1e-9),

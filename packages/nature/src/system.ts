@@ -316,8 +316,6 @@ const MOON_CLEAR = 1.45;
 const SHOWN_STEPS = 8;
 const MOON_HOLD = 0.4;
 const TIGHT = 0.15;
-const YOUTH_SALT = 0x3c6ef35f;
-const PAIR_SALT = 0x1f83d9ab;
 const SPIKE_SALT = 0x6b43a9b5;
 const LOCK_SALT = 0x7137449b;
 const STRIKE_SALT = 0x4f1bbcdd;
@@ -330,15 +328,6 @@ const FLASH_SHARE = 0.01;
 const FLASH_WIDE = 0.1;
 const FLASH_LEAST = 0.1;
 const FLASH_FAINT = 1e-6;
-const PAIR_CLOSE = 40 * ASTRONOMICAL_UNIT;
-const PAIR_QUICK = 2 / 3;
-const PAIR_QUICK_YEARS = [3e5, 1e6];
-export function quickEndOf(orbit: number, draw: number, span: number): number {
-  const [least, most] = PAIR_QUICK_YEARS.map(Real.log10);
-  return orbit < PAIR_CLOSE && draw < PAIR_QUICK
-    ? YEAR * Real.pow(10, least + (most - least) * span)
-    : Number.POSITIVE_INFINITY;
-}
 const DISK_REACH = 1.5;
 const YOUNG_SHARE = 0.03;
 const YOUNG_AGES = [3e5, 1e8];
@@ -690,25 +679,8 @@ function laid(world: number, plan: Plan): Laid {
       drafts[id].fell ?? Number.POSITIVE_INFINITY,
       drafts[id].lost?.at ?? Number.POSITIVE_INFINITY,
     );
-  const youth = createRandom(world ^ YOUTH_SALT);
   const belted = new Set<Draft>();
-  const gassy = youth.next();
-  const pairing = createRandom(world ^ PAIR_SALT);
   const youngSpins = createRandom(world ^ SPIN_SALT);
-  const quick = new Map<Star, number>();
-  const quickOf = (mate: Star | null): number => {
-    if (mate === null) {
-      return Number.POSITIVE_INFINITY;
-    }
-    const known = quick.get(mate);
-    if (known !== undefined) {
-      return known;
-    }
-    const [draw, span] = [pairing.next(), pairing.next()];
-    const found = quickEndOf(mate.physics.orbit, draw, span);
-    quick.set(mate, found);
-    return found;
-  };
   const posts = new Map<Star, Post>();
   const gathered = new Map<Star, Gathered>();
   const freed = new Map<Star, number>();
@@ -3066,7 +3038,7 @@ function laid(world: number, plan: Plan): Laid {
     return { belts, row };
   };
 
-  const gather = (star: Star, hold: number, bound: number, held: Mate | null): Gathered => {
+  const gather = (star: Star, hold: number, held: Mate | null): Gathered => {
     const spin = youngSpins.next();
     const within = [star, ...star.kin].map((_, level) => [
       star,
@@ -3076,18 +3048,17 @@ function laid(world: number, plan: Plan): Laid {
     const gases = laid.map((span, level) => {
       const glow = glowsOf(within[level], litOf, metals);
       const lit = { mass: span.centre.mass, glow, ...windingOf(within[level], litOf, metals) };
-      return gasDiskOf(lit, cloud, gassy, spin, span.mate);
+      return gasDiskOf(lit, cloud, spin, span.mate, span.inner);
     });
-    for (const [level, { centre, before, next }] of laid.entries()) {
-      const closing = Math.min(bound, quickOf(before), quickOf(next));
-      const end = Math.min(closing, gases[level].end);
+    for (const [level, { centre, next }] of laid.entries()) {
+      const { end } = gases[level];
       for (const one of within[level]) {
         freed.set(one, one.freed ?? Math.max(end, freed.get(one) ?? 0));
       }
       if (next !== null) {
         const { orbit, stretch } = next.physics;
         const mate = { mass: centre.mass, orbit, stretch };
-        gather(next, roomOf(centre.mass, next), quickOf(next), mate);
+        gather(next, roomOf(centre.mass, next), mate);
       }
     }
     const made = { within, laid, gases };
@@ -3101,7 +3072,6 @@ function laid(world: number, plan: Plan): Laid {
     hold: number,
     lent: number,
     lamps: Beacon[],
-    bound: number,
     held: Mate | null,
     apart: number,
   ): number => {
@@ -3145,7 +3115,7 @@ function laid(world: number, plan: Plan): Laid {
     posts.set(star, post);
     const beyond = (from: number) =>
       star.kin.slice(from).reduce((sum, far) => sum + lightAt(far.glow, wideOf(far.physics)), lent);
-    const { within, laid, gases } = gathered.get(star) ?? gather(star, hold, bound, held);
+    const { within, laid, gases } = gathered.get(star) ?? gather(star, hold, held);
     const freedOf = (one: Star) => freed.get(one);
     const centres = within.map((stars, level) =>
       shineOf(stars, litOf, metals, (time) => time < gases[level].end, freedOf),
@@ -3174,7 +3144,6 @@ function laid(world: number, plan: Plan): Laid {
       const plane =
         span.before === null || inside === null ? (parent === null ? "system" : "equator") : inside;
       const gas = gases[level];
-      const closing = Math.min(bound, quickOf(span.before), quickOf(span.next));
       const companion = star.kin.slice(level).find(stellar)?.physics.orbit ?? apart;
       const zone: Zone = {
         scattered: false,
@@ -3195,8 +3164,7 @@ function laid(world: number, plan: Plan): Laid {
         plane,
         last: parent === null && span.next === null,
         sun: span.before === null && star.physics.mass >= STAR_LEAST ? star : null,
-        airy: Math.min(closing, gas.end),
-        closing,
+        airy: gas.end,
         gas,
         shine: centres[level],
         marks: [
@@ -3231,7 +3199,6 @@ function laid(world: number, plan: Plan): Laid {
           room,
           given,
           giving,
-          quickOf(span.next),
           { mass: span.centre.mass, orbit, stretch },
           stellar(star) ? orbit : apart,
         );
@@ -3241,8 +3208,8 @@ function laid(world: number, plan: Plan): Laid {
     drafts[id].physics = { ...drafts[id].physics, disks: belts };
     return id;
   };
-  gather(root, open, Number.POSITIVE_INFINITY, null);
-  emit(root, null, open, 0, [], Number.POSITIVE_INFINITY, null, Number.POSITIVE_INFINITY);
+  gather(root, open, null);
+  emit(root, null, open, 0, [], null, Number.POSITIVE_INFINITY);
   const gainsOf = (draft: Draft, moment: number): Gain[] =>
     draft.sinking === null || (draft.fell === null && (draft.gone || draft.absent))
       ? []

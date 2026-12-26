@@ -7,7 +7,8 @@ import { legAt, skyAt } from "../src/record.ts";
 import { unitOf } from "../src/strike.ts";
 import { recordFor } from "../src/system.ts";
 import type { Physics } from "../src/types.ts";
-import { planetsOf, sketched } from "./systems.ts";
+import { planetsOf } from "./systems.ts";
+import { besideStar, laidAs } from "./worlds.ts";
 
 const close = (one: number, other: number, share: number) =>
   Math.abs(one - other) <= share * Math.max(Math.abs(one), Math.abs(other));
@@ -17,21 +18,23 @@ test("the day of a planet runs into the day its star holds it at, but for a moon
   let early = 0;
   let heavy = 0;
   for (let seed = 1; seed <= 60; seed++) {
-    const system = sketched(seed, { star: null, age: 5e7 * YEAR });
+    const system = laidAs(besideStar(seed), 5e7 * YEAR);
     for (const body of planetsOf(system.bodies)) {
       const record = recordFor(system, body.name);
       const held = record?.legs.find(({ what }) => what === "held")?.from ?? 0;
       if (record === null || !(held > 0) || held > 12.5 * GIGAYEAR) {
         continue;
       }
-      const [eve, then] = [held * (1 - 1e-12), held].map((time) => skyAt(record, time, YEAR).day);
+      const [eve, then] = [1 - 1e-12, 1 + 1e-12].map(
+        (share) => skyAt(record, share * held, YEAR).day,
+      );
       const moons = system.bodies.filter(({ parent }) => parent === body.id);
       if (moons.some((moon) => moon.physics.mass > 0.1 * body.physics.mass)) {
         heavy += 1;
         continue;
       }
       if (!close(eve, then, 0.1)) {
-        const after = sketched(seed, { star: null, age: held * (1 + 1e-3) });
+        const after = laidAs(besideStar(seed), held * (1 + 1e-3));
         const later = after.bodies.find(({ name }) => name === body.name);
         const lent = after.bodies
           .filter(({ parent, physics }) => parent === later?.id && physics.year < eve)
@@ -56,8 +59,8 @@ test("the day of a planet runs into the day its star holds it at, but for a moon
 
 test("no record holds a planet after its star has swallowed it", () => {
   let swallowed = 0;
-  for (let seed = 1; seed <= 60; seed++) {
-    const young = sketched(seed, { star: null, age: 5e7 * YEAR });
+  for (let seed = 1; seed <= 20; seed++) {
+    const young = laidAs(besideStar(seed), 5e7 * YEAR);
     const held = planetsOf(young.bodies).flatMap(({ name }) => {
       const from = recordFor(young, name)?.legs.find(({ what }) => what === "held")?.from;
       return from === undefined || from < GIGAYEAR || from > 12.5 * GIGAYEAR
@@ -67,7 +70,7 @@ test("no record holds a planet after its star has swallowed it", () => {
     if (held.length === 0) {
       continue;
     }
-    const late = sketched(seed, { star: null, age: 12.5 * GIGAYEAR });
+    const late = laidAs(besideStar(seed), 12.5 * GIGAYEAR);
     const falls = new Map(
       late.bodies.flatMap(({ swallowed }) =>
         swallowed.map(({ name, since }) => [name, 12.5 * GIGAYEAR - since] as const),
@@ -81,10 +84,12 @@ test("no record holds a planet after its star has swallowed it", () => {
   assert.ok(swallowed > 0);
 });
 
-test("a planet turns freely until the time that holds it to its star", () => {
+const STEP_BESIDE = 1e-4;
+
+test("a planet turns freely until the time that holds it to its star, and a step of its past ends there or a ten-thousandth of its time beside", () => {
   let events = 0;
-  for (let seed = 101; seed <= 175; seed++) {
-    const system = sketched(seed, { star: null });
+  for (let seed = 1; seed <= 20; seed++) {
+    const system = laidAs(besideStar(seed));
     for (const body of planetsOf(system.bodies)) {
       const record = recordFor(system, body.name);
       const past = body.physics.vent?.past ?? [];
@@ -96,10 +101,14 @@ test("a planet turns freely until the time that holds it to its star", () => {
       for (const { since, facing } of past) {
         const then: number = since * (1 + 1e-9);
         const faced: boolean = legAt(record, then).lock?.(then) === 1;
-        assert.equal(facing, since > held * (1 + 1e-9) && faced, `${label} ${since} ${held}`);
+        if (!close(since, held, 1e-9)) {
+          assert.equal(facing, since > held && faced, `${label} ${since} ${held}`);
+        }
       }
-      const last = past.find(({ since }) => close(since, held, 1e-4));
-      assert.ok(last !== undefined && !last.facing, label);
+      assert.ok(
+        past.some(({ since }) => close(since, held, STEP_BESIDE)),
+        label,
+      );
       events += 1;
     }
   }

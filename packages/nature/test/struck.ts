@@ -1,12 +1,14 @@
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf } from "../forming/seen.ts";
 import { breakOf, paceOf, storeOf } from "../src/figure.ts";
+import { givenOf } from "../src/given.ts";
 import { wrapped } from "../src/index.ts";
 import { turningOf } from "../src/interior.ts";
-import { diceOf, layoutOf, type Placed } from "../src/layout.ts";
+import { diceOf, type Placed } from "../src/layout.ts";
 import { framed } from "../src/lots.ts";
 import { EARTH_MASS, EARTH_RADIUS, GRAVITY, HOUR, ICY_SHARE } from "../src/physics.ts";
 import { unitOf } from "../src/strike.ts";
+import { oligarchsOf } from "./oligarchs.ts";
 
 export interface Struck {
   mass: number;
@@ -14,7 +16,7 @@ export interface Struck {
   spin: number | null;
 }
 
-export const DISKS = 60;
+export const RUNS = 50;
 
 const EARTH = { mass: EARTH_MASS, radius: EARTH_RADIUS, day: 5.9 * HOUR };
 export const PUBLISHED = [
@@ -44,10 +46,11 @@ function rockyOf({ lot, site, history }: Placed): Struck | null {
   return { mass, share, spin: (own + carried) / unitOf({ mass, radius }) };
 }
 
-export function struckOf(ranks: number[]): Struck[] {
-  const host = hostOf(1, DISKS);
-  return ranks.flatMap((rank) => {
-    const laying = layoutOf(zoneOf(rank, host), diceOf(rank, 0), host.age, 1);
+export function struckOf(runs: number[]): Struck[] {
+  const host = hostOf(1, RUNS);
+  return runs.flatMap((run) => {
+    const planets = oligarchsOf(run);
+    const laying = givenOf(zoneOf(run, host), diceOf(run, 0), { planets }, host.age, 1);
     const found: Placed[] = [];
     for (let step = laying.next(); !step.done; step = laying.next(step.value.mass)) {
       found.push(step.value);

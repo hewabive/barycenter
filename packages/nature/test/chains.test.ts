@@ -6,6 +6,7 @@ import {
   restingOf,
   steadinessOf,
   stretchesOf,
+  touchingOf,
   yieldingOf,
 } from "../src/chains.ts";
 import { weakenedOf } from "../src/cores.ts";
@@ -23,6 +24,18 @@ interface Body {
   pace: number;
   rounding: number;
 }
+
+test("two neighbours touch where the far point of the inner meets the near point of the outer, and round ones never", () => {
+  assert.equal(touchingOf({ orbit: 1, stretch: 0 }, { orbit: 1.5, stretch: 0 }), Infinity);
+  for (const [low, high] of [
+    [0.1, 0.2],
+    [2, 0.01],
+    [0, 3],
+  ]) {
+    const share = touchingOf({ orbit: 1, stretch: low }, { orbit: 1.5, stretch: high });
+    assert.ok(near(1 + share * low, 1.5 * (1 - share * high), 1e-12), `${low} ${high}`);
+  }
+});
 
 const membersOf = (bodies: Body[], fasts: number[]): Linked[] => {
   let orbit = UNIT;

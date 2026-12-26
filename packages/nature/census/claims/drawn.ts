@@ -285,7 +285,6 @@ export const LAVA: Claim = {
   says: "lava lies on some bodies among many systems, in few of them",
   layout: "process",
   seeds: [1, 300],
-  todo: "148 of seeds 1 to 300 have a body with more than 0.02 of its ground molten, against at most 110: issue #236, rock.md",
   asks({ system }, tell) {
     tell("molten", system.bodies.some((body) => moltenOf(body.physics) > 0.02) ? 1 : 0);
   },

@@ -19,7 +19,7 @@ import { detailOf, nodesTo, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 
-const SEED = 25;
+const SEED = 32;
 const MARS = { suns: 1, age: 4.567 * GIGAYEAR, light: 0.431, earths: 0.107, water: 1e-4 };
 const readsOf = ({ bodies }: ReturnType<typeof surveySystem>) =>
   bodies.map(({ physics }) => [physics.heat, physics.air]);

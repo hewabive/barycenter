@@ -3,47 +3,57 @@ import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
-import { bornOf, corotationOf, type GasDisk, gasDiskOf, SELF_LIFE } from "../src/nebula.ts";
-import { ASTRONOMICAL_UNIT, BOLTZMANN, DALTON, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
-import { createRandom } from "../src/random.ts";
-import { type ViscousDisk, viscousDiskOf, viscousOf } from "../src/viscous.ts";
+import { corotationOf, type GasDisk, gasDiskOf, type Mate } from "../src/nebula.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
+  GAS_WEIGHT,
+  GRAVITY,
+  SUN_MASS,
+  YEAR,
+} from "../src/physics.ts";
+import { HORIZON, type Level, levelOf, type Setup, SHELTERED } from "../src/viscous.ts";
+import { COARSE, cutAt, similarAt } from "./disks.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const AU = ASTRONOMICAL_UNIT;
 const RATE = SUN_MASS / YEAR;
 const HALF_AGAIN = 1.5;
-const SWEPT_FIT = 1.64;
-const FED_FIT = 1.7;
-const HELD_FIT = 1.6;
-const SPREAD_KEPT = 0.85;
 
 const shining = (suns: number) => {
   const mass = suns * SUN_MASS;
-  const life = (time: number) => lifeIn(mass, 0, Math.max(time, 1e4 * YEAR));
   return {
     mass,
-    glow: (time: number) => life(time).glow,
-    radius: (time: number) => life(time).radius,
+    glow: (time: number) => lifeIn(mass, 0, Math.max(time, 1e4 * YEAR)).glow,
     ...loneWindingOf(mass),
   };
 };
 const sun = shining(1);
+const walked = (star: typeof sun, setup: Setup): Level => {
+  const level = levelOf(star, setup);
+  level.advance(HORIZON);
+  return level;
+};
+const near = (value: number, wanted: number, share: number, what: string) =>
+  assert.ok(Math.abs(value - wanted) <= share * wanted, `${what}: ${value}, not ${wanted}`);
 
 const MISSED: [number, number, string][] = [
-  [
+  ...[0, 1].map((light): [number, number, string] => [
     5,
-    1,
-    "issue #100: from 5 AU the disk lives 3.97 million years against 2.64, a hair over half again",
-  ],
+    light,
+    "issue #100: from 5 AU the disk lives 4.1 million years against 2.6, a hair over half again",
+  ]),
   [
     80,
     100,
-    "issue #100: from 80 AU in 100 Habing the disk lives 2.7 million years against 4.3, as its last gas is that far out, which the light takes, and theirs is that near the star",
+    "issue #100: from 80 AU in 100 Habing the disk lives 2.8 million years against 4.3, as its last gas is that far out, which the light takes, and theirs is that near the star",
   ],
 ];
 
 test("single disks as Picogna and Ercolano 2026 run them live as long as theirs in the light of each cluster they try, within half again", async (t) => {
   const glowing = { ...sun, xray: () => 2.29e30 * 1e-7, ionizing: () => 0, far: () => 0 };
+  const drive = { stirring: 1e-3, draining: 0, lever: 3 };
   const lights = [0, 1, 10, 100];
   for (const [reach, ...theirs] of [
     [5, 2.65, 2.64, 2.64, 2.68],
@@ -53,14 +63,12 @@ test("single disks as Picogna and Ercolano 2026 run them live as long as theirs 
     for (const [at, light] of lights.entries()) {
       const todo = MISSED.find(([orbit, lit]) => orbit === reach && lit === light)?.[2];
       await t.test(`from ${reach} AU in ${light} Habing`, { todo }, () => {
-        const disk = viscousOf(glowing, {
-          gas: 0.01 * SUN_MASS,
-          radius: reach * AU,
+        const disk = walked(glowing, {
+          laid: similarAt(0.01 * SUN_MASS, reach * AU, drive),
           light,
           inner: corotationOf(SUN_MASS),
           metals: 0,
-          profile: "similar",
-          viscosity: 1e-3,
+          drive,
           thinnest: 0.1,
         });
         assert.ok(disk.ended);
@@ -71,19 +79,17 @@ test("single disks as Picogna and Ercolano 2026 run them live as long as theirs 
   }
 });
 
-test("the solver of one dimension lives the example disk of NGPPS I as long as their run, under their own winds", () => {
+test("the example disk of NGPPS I lives as long as their run, under their own winds", () => {
   const reach = 1000 * AU;
   const hole = (0.14 * GRAVITY * SUN_MASS * 1.35 * DALTON) / (BOLTZMANN * 1000);
   const ionized = (0.14 * GRAVITY * SUN_MASS * 0.68 * DALTON) / (BOLTZMANN * 1e4);
   const [outer, inner] = [6.42e-7 * RATE, 3.7e-10 * RATE];
-  const disk = viscousOf(sun, {
-    gas: 0.039 * SUN_MASS,
-    radius: 66.5 * AU,
+  const disk = walked(sun, {
+    laid: cutAt(0.039 * SUN_MASS, 66.5 * AU),
     light: 0,
     inner: 0.091 * AU,
     metals: 0,
-    profile: "cut",
-    viscosity: 2e-3,
+    drive: { stirring: 2e-3, draining: 0, lever: 3 },
     sink: (orbit) =>
       (orbit >= hole ? outer / (Math.PI * (reach * reach - hole * hole)) : 0) +
       (orbit >= ionized
@@ -95,33 +101,163 @@ test("the solver of one dimension lives the example disk of NGPPS I as long as t
   assert.ok(ratio > 1 / HALF_AGAIN && ratio < HALF_AGAIN, `${disk.end / MEGAYEAR}`);
 });
 
-test("the gas a disk is born with is kept, falls onto its star, is blown away or spreads out", () => {
-  const disk = viscousOf(sun, {
-    gas: bornOf(SUN_MASS, 0.5),
-    radius: 10 * AU,
+const middleOf = (values: number[], share: number) =>
+  [...values].sort((left, right) => left - right)[Math.floor(share * values.length)];
+
+const booksOf = (disk: Level) =>
+  disk.held +
+  disk.fallen +
+  disk.blown +
+  disk.escaped +
+  disk.lifted +
+  disk.taken.reduce((sum, mass) => sum + mass, 0);
+
+test("the gas a disk is born with is kept, falls onto its star, is blown or lifted away or spreads out, to the last cell", () => {
+  const born = {
+    laid: similarAt(0.2 * SUN_MASS, 10 * AU),
     light: 3000,
     inner: corotationOf(SUN_MASS),
     metals: 0,
-    profile: "similar",
-  });
-  const sum = disk.left + disk.fallen + disk.blown + disk.escaped;
-  assert.ok(Math.abs(sum / disk.mass - 1) < 1e-9, `${sum / disk.mass}`);
+  };
+  const disk = walked(sun, born);
+  near(booksOf(disk), disk.mass, 1e-11, "an open disk");
   assert.ok(disk.fallen > 0.1 * disk.mass && disk.blown > 0.1 * disk.mass);
   assert.equal(disk.massAt(disk.end), 0);
   assert.ok(disk.massAt(MEGAYEAR) < disk.mass && disk.massAt(MEGAYEAR) > 0);
   assert.ok(disk.feedAt(1.5 * MEGAYEAR) < disk.feedAt(MEGAYEAR));
+  const walled = walked(sun, { ...born, rim: 8 * AU });
+  near(booksOf(walled), walled.mass, 1e-11, "a disk cut by a companion");
+  assert.equal(walled.escaped, 0);
+});
+
+test("what bodies ask of the gas is taken in the step that spreads it, never more than lies there, and told by cell", () => {
+  const open = levelOf(sun, {
+    laid: similarAt(0.02 * SUN_MASS, 20 * AU),
+    light: 0,
+    inner: corotationOf(SUN_MASS),
+    metals: 0,
+    kept: true,
+  });
+  const eaten = open.cells.places.findIndex((orbit) => orbit > 5 * AU);
+  const free = open.flowAt(3 * AU, 0);
+  const asked = new Float64Array(open.cells.places.length);
+  asked[eaten] = 1 / (10 * YEAR);
+  open.advance(0.2 * MEGAYEAR, () => asked);
+  assert.equal(open.time, 0.2 * MEGAYEAR);
+  near(booksOf(open), open.mass, 1e-11, "with a sink");
+  const [within, beyond] = [open.cells.places[eaten - 1], open.cells.places[eaten + 1]];
+  const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+  open.readAt(open.cells.places[eaten], open.time, place);
+  const there = place.surface;
+  assert.ok(there > 0 && open.taken[eaten] > 0.01 * open.mass);
+  assert.ok(open.taken.every((mass, cell) => (cell === eaten) === mass > 0));
+  open.readAt(beyond, open.time, place);
+  assert.ok(place.surface > 5 * there, "a gap at the sink");
+  open.readAt(within, open.time, place);
+  assert.ok(open.flowAt(3 * AU, open.time) < 0.5 * free, "less passes inward of it");
+});
+
+test("a disk walked in many turns, or read in any order, is the disk walked at once", () => {
+  const born = {
+    laid: similarAt(0.02 * SUN_MASS, 20 * AU),
+    light: 30,
+    inner: corotationOf(SUN_MASS),
+    metals: 0,
+    kept: true,
+  };
+  const whole = walked(sun, born);
+  const parted = levelOf(sun, born);
+  for (let time = 1e4 * YEAR; parted.end === Number.POSITIVE_INFINITY; time *= 1.3) {
+    parted.advance(time);
+  }
+  near(parted.end, whole.end, 0.01, "its end");
+  const times = [0.6, 0.1, 0.3].map((share) => share * whole.end);
+  const read = (level: Level, time: number) => {
+    const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+    level.readAt(3 * AU, time, place);
+    return [level.feedAt(time), level.massAt(time), place.surface, place.heat];
+  };
+  const first = times.map((time) => read(whole, time));
+  assert.deepEqual(
+    times.toReversed().map((time) => read(whole, time)),
+    first.toReversed(),
+  );
+  for (const [at, time] of times.entries()) {
+    for (const [index, value] of read(parted, time).entries()) {
+      near(value, first[at][index], 0.02, `value ${index} at ${time / MEGAYEAR}`);
+    }
+  }
+});
+
+test("what is left of its cloud hides a disk from the light of its cluster", () => {
+  const [lit, unlit] = [1e4, 0].map((light) =>
+    walked(sun, {
+      laid: similarAt(0.05 * SUN_MASS, 10 * AU),
+      light,
+      hidden: SHELTERED,
+      inner: 0.05 * AU,
+      metals: 0,
+    }),
+  );
+  for (const share of [0, 0.5, 0.99]) {
+    assert.equal(lit.massAt(share * SHELTERED), unlit.massAt(share * SHELTERED));
+  }
+  assert.ok(lit.massAt(2 * SHELTERED) < 0.9 * unlit.massAt(2 * SHELTERED), "it is bared");
+});
+
+test("the light of its cluster takes less from a disk while its pebbles have not come from its edge", () => {
+  const livesWith = (dustAt?: Setup["dustAt"]) =>
+    walked(sun, {
+      laid: similarAt(0.05 * SUN_MASS, 20 * AU),
+      light: 1000,
+      inner: corotationOf(SUN_MASS),
+      metals: 0,
+      ...(dustAt === undefined ? {} : { dustAt }),
+    }).end;
+  const [grown, growing, never] = [undefined, () => 0.01, () => 0].map(livesWith);
+  assert.ok(
+    grown < growing && growing < never,
+    `${[grown, growing, never].map((life) => life / MEGAYEAR)}`,
+  );
+});
+
+test("the gas of a disk falls off at its edge no faster than over its own height, whatever its cells", () => {
+  const slopesWith = (cells: number) => {
+    const disk = walked(sun, {
+      laid: similarAt(0.02 * SUN_MASS, 20 * AU),
+      light: 1000,
+      inner: corotationOf(SUN_MASS),
+      metals: 0,
+      kept: true,
+      finer: { cells, steps: 1 },
+    });
+    const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+    return [0.3, 0.6, 0.9].flatMap((share) =>
+      Array.from({ length: 200 }, (_, at) => {
+        const orbit = AU * 10 ** (at / 100);
+        disk.readAt(orbit, share * disk.end, place);
+        const height = Math.sqrt(
+          (BOLTZMANN * place.heat * orbit) / (GAS_WEIGHT * DALTON * GRAVITY * SUN_MASS),
+        );
+        const steepness = Math.abs(place.surfaceFall - 1) * height;
+        assert.ok(steepness < 1 + 1e-9, `${steepness} at ${orbit / AU} AU`);
+        return place.surfaceFall * height;
+      }),
+    );
+  };
+  const [plain, finer] = [1, 2].map(slopesWith);
+  const moves = plain.map((slope, at) => Math.abs(slope - finer[at]));
+  assert.ok(middleOf(moves, 0.9) < 0.05, `nine in ten within ${middleOf(moves, 0.9)}`);
 });
 
 test("a disk's life hardly follows the radius it is born with under a bright cluster, as its wind meets the edge it spreads to", () => {
   const lives = [10, 37, 100].map(
     (radius) =>
-      viscousOf(sun, {
-        gas: bornOf(SUN_MASS, 0.5),
-        radius: radius * AU,
+      walked(sun, {
+        laid: similarAt(0.2 * SUN_MASS, radius * AU),
         light: 3000,
         inner: corotationOf(SUN_MASS),
         metals: 0,
-        profile: "similar",
       }).end,
   );
   assert.ok(
@@ -130,108 +266,53 @@ test("a disk's life hardly follows the radius it is born with under a bright clu
   );
 });
 
-const paired = (() => {
-  const random = createRandom(11);
-  const born = () => {
-    const luck = 3.954 * random.next();
-    return luck < 3.008
-      ? (2.1335 - 0.3 * luck) ** (-1 / 0.3)
-      : (2.4623 - 2.6 * (luck - 3.008)) ** (-1 / 1.3);
+const PLACES = [0.1, 0.3, 1, 3, 10, 30];
+const SHARES = [0.01, 0.03, 0.1, 0.2, 0.4, 0.6, 0.8];
+
+test("no answer of a disk hangs on its cells or its steps, whole, cut by its cluster or by a companion", async (t) => {
+  const made = (finer: { cells: number; steps: number }, seed: number, light: number) => {
+    const suns = [0.2, 0.5, 1, 2][seed % 4];
+    const drawn = cloudOf(seed + 1);
+    const cloud = { ...drawn, crowd: { ...drawn.crowd, light } };
+    const mate: Mate | null =
+      seed % 3 === 0 ? { mass: 0.5 * SUN_MASS, orbit: 40 * AU, stretch: 0.3 } : null;
+    return gasDiskOf(shining(suns), cloud, 0.5, mate, 0, finer);
   };
-  let made: { closed: GasDisk; level: ViscousDisk }[] | undefined;
-  return () => {
-    made ??= Array.from({ length: 1500 }, (_, seed) => {
-      const star = shining(Math.max(0.1, Math.min(3, born())));
-      const cloud = cloudOf(seed + 1);
-      const luck = random.next();
-      return {
-        closed: gasDiskOf(star, cloud, luck, 0.5),
-        level: viscousDiskOf(star, cloud, luck, 0.5),
-      };
+  const told = (disk: GasDisk, life: number) =>
+    SHARES.flatMap((share) => {
+      const time = share * life;
+      return [
+        disk.massAt(time),
+        disk.feedAt(time),
+        ...PLACES.filter((au) => au * AU < 0.5 * disk.rim).flatMap((au) => [
+          disk.surfaceAt(au * AU, time),
+          disk.heatAt(au * AU, time),
+        ]),
+      ];
     });
-    return made;
-  };
-})();
-const middleOf = (values: number[]) =>
-  [...values].sort((left, right) => left - right)[Math.floor(values.length / 2)];
-const pairedLogs = (
-  read: (disk: { feedAt(time: number): number; massAt(time: number): number }) => number,
-) =>
-  paired().flatMap(({ closed, level }) => {
-    const [ours, theirs] = [read(closed), read(level)];
-    return ours > 0 && theirs > 0 ? [Math.log10(ours / theirs)] : [];
-  });
-
-test("the closed form ends a disk within 1.64 times the level of one dimension, on the root mean square of the logarithm", () => {
-  let sum = 0;
-  for (const { closed, level } of paired()) {
-    sum += Math.log10(closed.end / Math.min(SELF_LIFE, level.end)) ** 2;
-  }
-  const spread = Math.sqrt(sum / paired().length);
-  assert.ok(spread < Math.log10(SWEPT_FIT), `${10 ** spread} times`);
-});
-
-test("the closed form ends a disk its own star blows nothing from as the level of one dimension does, when its gas is gone", () => {
-  const random = createRandom(29);
-  const dark = { xray: () => 0, ionizing: () => 0, far: () => 0 };
-  let sum = 0;
-  const count = 100;
-  for (let seed = 1; seed <= count; seed++) {
-    const star = { ...shining(0.1 + 0.2 * random.next()), ...dark };
-    const luck = random.next();
-    const [closed, level] = [gasDiskOf, viscousDiskOf].map(
-      (made) => made(star, cloudOf(seed), luck, 0.5).end,
-    );
-    sum += Math.log10(closed / Math.min(SELF_LIFE, level)) ** 2;
-  }
-  const spread = Math.sqrt(sum / count);
-  assert.ok(spread < Math.log10(SWEPT_FIT), `${10 ** spread} times`);
-});
-
-test("a light star's disk that its cloud hid ends in closed form as in one dimension, within a quarter on the median, as the cluster takes only the gas the star has left", () => {
-  const random = createRandom(31);
-  for (const [suns, light] of [
-    [0.1, 100],
-    [0.24, 475],
-  ]) {
-    const star = shining(suns);
-    const logs = Array.from({ length: 40 }, (_, seed) => {
-      const drawn = cloudOf(seed + 1);
-      const cloud = { ...drawn, crowd: { ...drawn.crowd, light } };
-      const luck = random.next();
-      const [closed, level] = [gasDiskOf, viscousDiskOf].map(
-        (made) => made(star, cloud, luck, 0.5).end,
-      );
-      return Math.log(closed / level);
+  for (const [name, finer, most, middle] of [
+    ["with twice the cells", { cells: 2, steps: 1 }, 0.05, 0.005],
+    ["with half the step", { cells: 1, steps: 2 }, 0.05, 0.005],
+    ["with half the cells and twice the step", COARSE, 0.15, 0.02],
+  ] as const) {
+    await t.test(name, () => {
+      const [moves, ends]: [number[], number[]] = [[], []];
+      for (let seed = 0; seed < 12; seed++) {
+        const [plain, other] = [{ cells: 1, steps: 1 }, finer].map((form) =>
+          made(form, seed, [3, 30, 1000][seed % 3]),
+        );
+        ends.push(Math.abs(other.end / plain.end - 1));
+        const [ours, theirs] = [plain, other].map((disk) => told(disk, plain.end));
+        const lying = told(plain, 0);
+        moves.push(
+          ...ours.flatMap((value, at) =>
+            value > 1e-3 * lying[at] ? [Math.abs(theirs[at] / value - 1)] : [],
+          ),
+        );
+      }
+      assert.ok(Math.max(...ends) < 0.04, `ends within ${Math.max(...ends)}`);
+      assert.ok(middleOf(moves, 0.5) < middle, `the middle of moves ${middleOf(moves, 0.5)}`);
+      assert.ok(middleOf(moves, 0.9) < most, `nine in ten within ${middleOf(moves, 0.9)}`);
     });
-    const ratio = Math.exp(middleOf(logs));
-    assert.ok(ratio > 0.8 && ratio < 1.25, `${suns} Suns in ${light} Habing: ${ratio}`);
   }
-});
-
-test("what the closed form feeds its star at a million years is within 1.7 times the level of one dimension on the median, as its winds starve it", () => {
-  const ratios = pairedLogs((disk) => disk.feedAt(MEGAYEAR));
-  assert.ok(ratios.length > 400, `${ratios.length}`);
-  const ratio = 10 ** middleOf(ratios);
-  assert.ok(ratio < FED_FIT && ratio > 1 / FED_FIT, `${ratio} times`);
-});
-
-test("what the closed form holds at two million years is within 1.6 times the level of one dimension on the median, as its winds take it", () => {
-  const ratios = pairedLogs((disk) => disk.massAt(2 * MEGAYEAR));
-  assert.ok(ratios.length > 200, `${ratios.length}`);
-  const ratio = 10 ** middleOf(ratios);
-  assert.ok(ratio < HELD_FIT && ratio > 1 / HELD_FIT, `${ratio} times`);
-});
-
-test("what the closed form feeds stars at a million years spreads at least 0.85 as wide as the level of one dimension, from the 16th to the 84th percentile", () => {
-  const widthOf = (feeds: number[]) => {
-    const sorted = feeds
-      .filter((feed) => feed > 0)
-      .map(Math.log10)
-      .sort((left, right) => left - right);
-    return sorted[Math.floor(0.84 * sorted.length)] - sorted[Math.floor(0.16 * sorted.length)];
-  };
-  const ours = widthOf(paired().map(({ closed }) => closed.feedAt(MEGAYEAR)));
-  const theirs = widthOf(paired().map(({ level }) => level.feedAt(MEGAYEAR)));
-  assert.ok(ours > SPREAD_KEPT * theirs, `${ours / theirs} of its width`);
 });

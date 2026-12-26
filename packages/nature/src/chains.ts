@@ -16,6 +16,11 @@ export interface Drawn extends Pick<Linked, "mass" | "orbit" | "rounding"> {
   stretch: number;
 }
 
+interface Oval {
+  orbit: number;
+  stretch: number;
+}
+
 export interface Resting {
   stretches: number[];
   modes: { growth: number; nearness: number; swings: number[] }[];
@@ -211,6 +216,11 @@ export function stretchesOf(members: Drawn[], steps: Step[], star: number): numb
     slowness = next > low && next < high ? next : (low + high) / 2;
   }
   return pulls.map((pull) => slowness * pull);
+}
+
+export function touchingOf(low: Oval, high: Oval): number {
+  const reach = low.orbit * low.stretch + high.orbit * high.stretch;
+  return reach > 0 ? (high.orbit - low.orbit) / reach : Number.POSITIVE_INFINITY;
 }
 
 export function restingOf(members: Linked[], steps: Step[], star: number): Resting | undefined {

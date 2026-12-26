@@ -207,7 +207,6 @@ export interface Zone {
   last: boolean;
   sun: Star | null;
   airy: number;
-  closing: number;
   gas: GasDisk;
   shine: (time: number) => Shine;
   marks: number[];

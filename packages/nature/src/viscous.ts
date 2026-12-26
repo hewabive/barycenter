@@ -1,307 +1,659 @@
-import type { Cloud, Mixture } from "./cloud.ts";
-import { bornDiskOf, GONE_GAS, opacityOf, SHELTERED, VISCOSITY } from "./nebula.ts";
-import { ASTRONOMICAL_UNIT, BOLTZMANN, DALTON, GRAVITY, RADIATION, YEAR } from "./physics.ts";
+import { gasSoundOf, midHeatOf, type Shone, warmthOf } from "./midplane.ts";
+import type { Hearth } from "./nebula.ts";
+import { ASTRONOMICAL_UNIT, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
+import { pebbleFrontOf } from "./solids.ts";
+import { bracketedRoot } from "./solve.ts";
+import { DRIVE, type Drive } from "./torque.ts";
 import {
   clusterWindAt,
   ionizingReachOf,
   ionizingWindOf,
-  ownShareOf,
+  ownShareFor,
   ownWindOf,
-  xrayShareOf,
+  xrayShareFor,
   xrayWindOf,
 } from "./winds.ts";
 
-export interface Shining {
-  mass: number;
-  glow: (time: number) => number;
-  radius: (time: number) => number;
-  xray: (time: number) => number;
-  ionizing: (time: number) => number;
-  far: (time: number, feed: number) => number;
+export interface Cells {
+  inner: number;
+  outer: number;
+  open: boolean;
+  stride: number;
+  edges: Float64Array;
+  places: Float64Array;
+  areas: Float64Array;
 }
 
-export type Profile = "similar" | "cut";
+export interface Fineness {
+  cells: number;
+  steps: number;
+}
 
-export interface ViscousSetup {
-  gas: number;
-  radius: number;
+export interface Infall {
+  whole: number;
+  ends: number;
+  loose: number;
+  fallenBy: (time: number) => number;
+  landing: (share: number) => number;
+  glow: (mass: number, feed: number, time: number) => number;
+}
+
+export interface Setup {
+  laid: (cells: Cells) => Float64Array;
+  infall?: Infall;
   light: number;
   hidden?: number;
   inner: number;
+  rim?: number;
+  reach?: number;
   metals: number;
-  profile: Profile;
-  viscosity?: number;
+  dustAt?: (heat: number) => number;
+  drive?: Drive;
   thinnest?: number;
   gone?: number;
-  told?: (time: number, place: Float64Array, surface: Float64Array) => void;
+  kept?: boolean;
+  finer?: Fineness;
   sink?: (orbit: number) => number;
+  heat?: (orbit: number) => number;
 }
 
-export interface ViscousDisk {
-  end: number;
-  ended: boolean;
-  mass: number;
-  fallen: number;
-  blown: number;
-  escaped: number;
-  left: number;
-  steps: number;
+export interface Local {
+  heat: number;
+  heatFall: number;
+  surface: number;
+  surfaceFall: number;
+}
+
+export type Taking = (surface: Float64Array, step: number) => Float64Array;
+
+export interface Gale {
+  taking: number;
+  rate: number;
+  from: number;
+}
+
+export interface Level {
+  readonly time: number;
+  readonly end: number;
+  readonly ended: boolean;
+  readonly steps: number;
+  readonly mass: number;
+  readonly held: number;
+  readonly fallen: number;
+  readonly blown: number;
+  readonly escaped: number;
+  readonly lifted: number;
+  readonly taken: Float64Array;
+  readonly cells: Cells;
+  readonly infall: Infall | undefined;
+  advance(until: number, taking?: Taking): void;
+  stirAt(orbit: number, time: number): number;
   massAt(time: number): number;
   feedAt(time: number): number;
-  reachAt(time: number): number;
+  fallenAt(time: number): number;
+  readAt(orbit: number, time: number, place: Local): void;
+  flowAt(orbit: number, time: number): number;
+  galeAt(time: number): Gale | null;
 }
 
-const MEGAYEAR = 1e6 * YEAR;
-const HYDROGEN = 1.008 * DALTON;
-const REACH = 1000 * ASTRONOMICAL_UNIT;
-const WEIGHT = 2.24;
-const HELD_SHARE = 1 - Real.exp(-1);
-const REACH_SHARE = 0.9;
-const CLOUD_HEAT = 10;
-const FLARE = 9 / 7 - 1;
-const CUT = { at: 5.2 * ASTRONOMICAL_UNIT, power: 0.9 };
+interface Mark {
+  time: number;
+  held: number;
+  feed: number;
+  fallen: number;
+  laid: Float64Array | null;
+  heat: Float64Array | null;
+  stirs: Float64Array | null;
+  swift: number;
+  swell: number;
+  gale: Gale | null;
+}
+
+export const PLAIN: Fineness = { cells: 1, steps: 1 };
+export const HORIZON = 30e6 * YEAR;
+export const SHELTERED = 0.44e6 * YEAR;
+export const GONE_GAS = 1e-6 * SUN_MASS;
 const GONE_SURFACE = 1e-2;
-const GRID = { cells: 160, stepMost: 2000 * YEAR, stepShare: 0.02, stepLeast: 10 * YEAR };
-const STRIPPED_MOST = 0.5;
-const HEAT_EVERY = 8;
-const HEAT_ROUNDS = 4;
-export const HORIZON = 30 * MEGAYEAR;
+export const TRACE = 1e-12;
+const HELD_SHARE = 1 - Real.exp(-1);
+const GRID = { stride: 1 / 16, least: 32, far: 1000 * ASTRONOMICAL_UNIT, reaches: 10 };
+const STEP = { share: 0.01, renewed: 1e-4, least: 10 * YEAR, slower: 1 / 4, lights: 8 };
+const STRIPPED_MOST = 0.9;
+const MARKED = 0.03;
+const HEAVY = { stirring: 3e-2, from: 1.3, to: 1, settled: 1e-9 };
+const NUDGED = { by: 1e-3, log: Real.log1p(1e-3), most: 50 };
+const STAR_SEED = 1e-3;
 
-const soundOf = (heat: number, weight: number) => (BOLTZMANN * heat) / (weight * HYDROGEN);
+export const landedIn = (orbit: number, reach: number) =>
+  orbit >= reach ? 1 : 1 - Math.sqrt(1 - Math.sqrt(orbit / reach));
 
-export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
-  const { cells, stepMost, stepShare, stepLeast } = GRID;
-  const { inner } = setup;
-  const viscosity = setup.viscosity ?? VISCOSITY;
+export function cellsOf(
+  inner: number,
+  rim = Number.POSITIVE_INFINITY,
+  finer = 1,
+  reach = 0,
+): Cells {
+  const far = Math.max(GRID.far, GRID.reaches * Math.max(reach, inner));
+  const open = rim > far;
+  const outer = open ? far : rim;
+  const span = Real.log(outer / inner);
+  const count = Math.ceil(finer * Math.max(GRID.least, span / GRID.stride));
+  const stride = span / count;
+  const edges = Float64Array.from({ length: count + 1 }, (_, cell) =>
+    cell === count ? outer : inner * Real.exp(cell * stride),
+  );
+  const places = Float64Array.from({ length: count }, (_, cell) =>
+    Math.sqrt(edges[cell] * edges[cell + 1]),
+  );
+  const areas = places.map(
+    (_, cell) => Math.PI * (edges[cell + 1] * edges[cell + 1] - edges[cell] * edges[cell]),
+  );
+  return { inner, outer, open, stride, edges, places, areas };
+}
+
+export function levelOf(star: Hearth, setup: Setup): Level {
+  const finer = setup.finer ?? PLAIN;
+  const cells = cellsOf(setup.inner, setup.rim, finer.cells, setup.reach);
+  const { inner, outer, open, stride, edges, places, areas } = cells;
+  const count = places.length;
+  const drive = setup.drive ?? DRIVE;
+  const { stirring, draining, lever } = drive;
   const thinnest = setup.thinnest ?? GONE_SURFACE;
   const gone = setup.gone ?? GONE_GAS;
   const hidden = setup.hidden ?? 0;
-  const edges = Float64Array.from(
-    { length: cells + 1 },
-    (_, index) => inner * Real.pow(REACH / inner, index / cells),
+  const share = STEP.share / finer.steps;
+  const surface = setup.laid(cells);
+  const laid = surface.reduce((sum, value, cell) => sum + value * areas[cell], 0);
+  const turns = places.map((orbit) => Math.sqrt((GRAVITY * star.mass) / (orbit * orbit * orbit)));
+  const roots = places.map(Math.sqrt);
+  const sound = gasSoundOf(1);
+  const kinetics = turns.map((turn) => sound / turn);
+  const across = edges.map((edge, cell) => {
+    if (cell === count && !open) {
+      return 0;
+    }
+    const left = cell === 0 ? inner : places[cell - 1];
+    const right = cell === count ? outer : places[cell];
+    return (6 * Math.PI * Math.sqrt(edge)) / (right - left);
+  });
+  const lifts = places.map(
+    (orbit, cell) =>
+      (3 * draining * kinetics[cell] * areas[cell]) / (4 * (lever - 1) * orbit * orbit),
   );
-  const place = Float64Array.from({ length: cells }, (_, index) =>
-    Math.sqrt(edges[index] * edges[index + 1]),
-  );
-  const area = place.map(
-    (_, index) => Math.PI * (Real.pow(edges[index + 1], 2) - Real.pow(edges[index], 2)),
-  );
-  const turn = place.map((orbit) => Math.sqrt((GRAVITY * star.mass) / Real.pow(orbit, 3)));
-  const shapeOf = (orbit: number) =>
-    setup.profile === "cut"
-      ? Real.pow(orbit / CUT.at, -CUT.power) *
-        Real.exp(-Real.pow(orbit / setup.radius, 2 - CUT.power)) *
-        Math.max(0, 1 - Math.sqrt(inner / orbit))
-      : (setup.radius / orbit) * Real.exp(-orbit / setup.radius);
-  const surface = place.map(shapeOf);
-  const shaped = surface.reduce((sum, value, index) => sum + value * area[index], 0);
-  for (let index = 0; index < cells; index++) {
-    surface[index] *= setup.gas / shaped;
-  }
-  const windAt = Array.from(place, (orbit) => clusterWindAt(star.mass, setup.light, orbit));
-  const rates = new Float64Array(cells);
-  const shares = edges.map((edge) => xrayShareOf(star.mass, edge));
+  const blownBy = (grains: "grown" | "fresh") =>
+    Array.from(places, (orbit) => clusterWindAt(star.mass, setup.light, orbit, grains));
+  const { dustAt } = setup;
+  let isGrown = dustAt === undefined;
+  let clusterAt = blownBy(isGrown ? "grown" : "fresh");
+  const bared = places.findIndex((orbit, cell) => clusterAt[cell](1) > 0 && orbit > 0);
+  const xrayShares = edges.map(xrayShareFor(star.mass));
   const ionized = ionizingReachOf(star.mass);
   const ionizedShares = edges.map((edge) => (edge > ionized ? 1 - Math.sqrt(ionized / edge) : 0));
-  const ownShares = edges.map((edge) => ownShareOf(star.mass, edge));
-  const given = setup.sink === undefined ? null : place.map(setup.sink);
-  const sink = new Float64Array(cells);
+  const ownShares = edges.map(ownShareFor(star.mass));
+  const given = setup.sink === undefined ? null : places.map(setup.sink);
+  const steady = setup.heat === undefined ? null : places.map(setup.heat);
+  const heat = new Float64Array(count).fill(100);
+  const warmths = Array.from(places, (orbit) => warmthOf(star.mass, setup.metals, stirring, orbit));
+  const [lower, middle, upper, right, flow, pull, rates, taken, stirred, strips] = Array.from(
+    { length: 10 },
+    () => new Float64Array(count),
+  );
   const winds = { xray: 0, ionizing: 0, own: 0 };
-  const reachOf = (share: number, held: number) => {
-    let [kept, index] = [0, 0];
-    while (index < cells - 1) {
-      kept += surface[index] * area[index];
-      if (kept >= share * held) {
-        break;
-      }
-      index++;
-    }
-    return edges[index + 1];
-  };
-  const sinkAt = () => {
-    if (given !== null) {
-      sink.set(given);
+  const shone: Shone = { glow: 0, grazing: 0 };
+  const marks: Mark[] = [];
+  let [time, steps, step, held, before] = [0, 0, STEP.least, laid, laid];
+  let [poured, fallen, blown, escaped, lifted] = [0, 0, 0, 0, 0];
+  let gale: Gale | null = null;
+  let [end, ended, warmed] = [Number.POSITIVE_INFINITY, false, false];
+  const { infall } = setup;
+  const stirs = new Float64Array(count).fill(stirring);
+  const [sources, climbs] = Array.from({ length: 2 }, () => new Float64Array(count));
+  let [swift, growing, falling, missed] = [1, 0, 0, 0];
+  const rushing =
+    infall === undefined ? 0 : (infall.whole * infall.fallenBy(STEP.least)) / STEP.least;
+  const starNow = () =>
+    infall === undefined ? star.mass : Math.min(star.mass, Math.max(fallen, STAR_SEED * star.mass));
+
+  const fallIn = () => {
+    if (infall === undefined || (time > infall.ends && falling === 0)) {
       return;
     }
-    let held = 0;
-    for (let index = 0; index < cells; index++) {
-      held += surface[index] * area[index];
+    const [then, next] = [infall.fallenBy(time), infall.fallenBy(time + step)];
+    falling = time > infall.ends ? 0 : (infall.whole * (next - then)) / step;
+    const reach = infall.landing((then + next) / 2);
+    missed = falling * landedIn(inner, reach);
+    for (let cell = 0; cell < count; cell++) {
+      sources[cell] = falling * (landedIn(edges[cell + 1], reach) - landedIn(edges[cell], reach));
     }
-    const cut = reachOf(HELD_SHARE, held);
-    const cutShare = xrayShareOf(star.mass, cut);
-    for (let index = 0; index < cells; index++) {
-      const lower = edges[index] < cut ? shares[index] : cutShare;
-      const upper = edges[index + 1] < cut ? shares[index + 1] : cutShare;
-      const hard =
-        winds.xray * Math.max(0, upper - lower) +
-        winds.ionizing * (ionizedShares[index + 1] - ionizedShares[index]);
-      const own = winds.own * (ownShares[index + 1] - ownShares[index]);
-      sink[index] = Math.max(hard, own) / area[index];
+    sources[count - 1] += falling * (1 - landedIn(outer, reach));
+  };
+
+  const settled = { stir: stirring, heat: 0, warmth: warmths[0] };
+  const settle = (cell: number, lying: number, calm: number, now: number, guess: number) => {
+    const missAt = (stir: number) => {
+      settled.stir = stir;
+      settled.warmth = warmthOf(now, setup.metals, stir, places[cell]);
+      settled.heat = midHeatOf(settled.warmth, shone, lying, guess);
+      const toomre =
+        (Math.sqrt(sound * settled.heat) * turns[cell] * swift) / (Math.PI * GRAVITY * lying);
+      const heavy = Math.min(1, Math.max(0, (HEAVY.from - toomre) / (HEAVY.from - HEAVY.to)));
+      return calm + HEAVY.stirring * heavy - stir;
+    };
+    const start = stirs[cell];
+    let last = { at: calm, miss: missAt(calm) };
+    const high = calm + HEAVY.stirring;
+    if (last.miss <= 0 || missAt(high) >= 0) {
+      return;
+    }
+    const { value } = bracketedRoot(missAt, calm, high, HEAVY.settled * calm, "warmth", {
+      start,
+      step: (at, miss) => {
+        const slope = at === last.at ? -1 : (miss - last.miss) / (at - last.at);
+        last = { at, miss };
+        return at - miss / slope;
+      },
+    });
+    missAt(value);
+  };
+  const stirUp = (cell: number, calm: number, now: number) => {
+    const lying = surface[cell];
+    climbs[cell] = 0;
+    if (!(lying > 0)) {
+      stirs[cell] = calm;
+      warmths[cell] = warmthOf(now, setup.metals, calm, places[cell]);
+      return;
+    }
+    settle(cell, lying, calm, now, heat[cell]);
+    const { stir, heat: warm, warmth } = settled;
+    [stirs[cell], heat[cell], warmths[cell]] = [stir, warm, warmth];
+    if (stir > calm && cell > 0 && cell < count - 1) {
+      settle(cell, lying * (1 + NUDGED.by), calm, now, warm);
+      const climb = Real.log((settled.stir * settled.heat) / (stir * warm)) / NUDGED.log;
+      climbs[cell] = Math.min(NUDGED.most, Math.max(0, climb));
     }
   };
-  const strippedIn = (span: number) => {
-    let [left, gone, base] = [span, 0, 0];
+
+  const warmUp = () => {
+    if (steps % STEP.lights === 0) {
+      shone.glow = star.glow(time);
+      shone.grazing = star.grazing(time);
+    }
+    const now = starNow();
+    if (infall !== undefined) {
+      swift = Math.sqrt(now / star.mass);
+      growing = feeding();
+      if (falling > 0 || steps % STEP.lights === 0) {
+        shone.glow = infall.glow(now, growing, time);
+      }
+    }
+    const swell = now < star.mass ? growing / now : 0;
+    const calm = infall === undefined ? 0 : Math.max(stirring, (infall.loose * falling) / rushing);
+    for (let cell = 0; cell < count; cell++) {
+      if (infall !== undefined) {
+        stirUp(cell, calm, now);
+      }
+      heat[cell] = steady?.[cell] ?? midHeatOf(warmths[cell], shone, surface[cell], heat[cell]);
+      const kinetic = (kinetics[cell] * heat[cell]) / swift;
+      flow[cell] = stirs[cell] * kinetic * roots[cell];
+      pull[cell] =
+        3 * Math.PI * draining * kinetic + 2 * Math.PI * places[cell] * places[cell] * swell;
+    }
+    warmed = true;
+  };
+  const feeding = () => (across[0] * flow[0] + pull[0]) * surface[0] + missed;
+  const mark = (always: boolean) => {
+    const last = marks.at(-1);
+    const isNew =
+      last === undefined ||
+      time >= last.time * (1 + MARKED) ||
+      held <= last.held * (1 - MARKED) ||
+      (falling === 0 && feeding() <= last.feed * (1 - 2 * MARKED)) ||
+      ((always || time === hidden) && time > last.time);
+    if (isNew) {
+      const isRead = setup.kept === true || last === undefined;
+      marks.push({
+        time,
+        held,
+        feed: feeding(),
+        fallen,
+        laid: isRead ? surface.map((value, cell) => value * places[cell]) : null,
+        heat: isRead ? heat.slice() : null,
+        stirs: isRead && infall !== undefined ? stirs.slice() : null,
+        swift,
+        swell: starNow() < star.mass ? growing / starNow() : 0,
+        gale,
+      });
+    }
+  };
+
+  const stripped = (span: number) => {
+    let [left, lost] = [span, 0];
+    gale = null;
     while (left > 0) {
-      for (let index = base; index < cells; index++) {
-        rates[index] = windAt[index](surface[index]);
+      let peak = bared;
+      for (let cell = bared; cell < count; cell++) {
+        if (Math.abs(surface[cell] - stirred[cell]) > STEP.renewed * stirred[cell]) {
+          strips[cell] = clusterAt[cell](surface[cell]);
+          stirred[cell] = surface[cell];
+        }
+        peak = strips[cell] > strips[peak] ? cell : peak;
       }
-      base = rates.reduce((most, rate, index) => (rate > rates[most] ? index : most), 0);
-      let [beyond, taken] = [0, 0];
-      for (let index = base; index < cells; index++) {
-        beyond += surface[index] * area[index];
-        taken += rates[index] * surface[index] * area[index];
+      if (!isGrown && dustAt !== undefined) {
+        isGrown = pebbleFrontOf(star.mass, dustAt(heat[peak]), time) >= places[peak];
+        if (isGrown) {
+          clusterAt = blownBy("grown");
+          stirred.fill(0);
+          continue;
+        }
       }
-      if (!(taken > 0)) {
+      const [near, top, far] = [
+        peak > bared ? strips[peak - 1] : 0,
+        strips[peak],
+        peak < count - 1 ? strips[peak + 1] : 0,
+      ];
+      if (!(top > 0)) {
         break;
       }
-      const rate = taken / beyond;
-      const lost = Math.min(rate * left, STRIPPED_MOST * beyond);
-      for (let index = base; index < cells; index++) {
-        surface[index] *= 1 - lost / beyond;
+      const bend = near - 2 * top + far;
+      const lean = bend < 0 ? (near - far) / (2 * bend) : 0;
+      const within = 0.5 - Math.max(-0.5, Math.min(0.5, lean));
+      let beyond = within * surface[peak] * areas[peak];
+      let taking = strips[peak] * beyond;
+      for (let cell = peak + 1; cell < count; cell++) {
+        const lying = surface[cell] * areas[cell];
+        beyond += lying;
+        taking += strips[cell] * lying;
       }
-      gone += lost;
-      left -= lost / rate;
-    }
-    return gone;
-  };
-  const across = Float64Array.from({ length: cells + 1 }, (_, index) => {
-    const left = index === 0 ? inner : place[index - 1];
-    const right = index === cells ? REACH : place[index];
-    return (6 * Math.PI * Math.sqrt(edges[index])) / (right - left);
-  });
-  const heat = new Float64Array(cells).fill(100);
-  const flow = new Float64Array(cells);
-  const lower = new Float64Array(cells);
-  const middle = new Float64Array(cells);
-  const upper = new Float64Array(cells);
-  const right = new Float64Array(cells);
-  const warm = (time: number) => {
-    const glow = star.glow(time);
-    const flat = (2 / (3 * Math.PI)) * star.radius(time) * (glow / (4 * Math.PI * RADIATION));
-    const lit = glow / (4 * Math.PI * RADIATION);
-    for (let index = 0; index < cells; index++) {
-      const orbit = place[index];
-      const held = surface[index];
-      let found = heat[index];
-      for (let round = 0; round < HEAT_ROUNDS; round++) {
-        const sound = soundOf(found, WEIGHT);
-        const thick = Math.sqrt(sound) / turn[index];
-        const depth = Math.max(opacityOf(found, setup.metals) * held, 1e-12);
-        const freed = (9 / 4) * held * viscosity * sound * turn[index];
-        const shone =
-          flat / Real.pow(orbit, 3) +
-          (0.5 * lit * (thick / orbit) * FLARE) / Real.pow(orbit, 2) +
-          Real.pow(CLOUD_HEAT, 4);
-        const sum = (0.5 * ((3 / 8) * depth + 1 / (2 * 2.4 * depth)) * freed) / RADIATION + shone;
-        found = Real.pow(sum, 0.25);
+      if (!(taking > 0)) {
+        break;
       }
-      heat[index] = found;
-    }
-  };
-  const ages: number[] = [0];
-  const masses: number[] = [setup.gas];
-  const feeds: number[] = [0];
-  const reaches: number[] = [reachOf(REACH_SHARE, setup.gas)];
-  let [time, steps, fallen, blown, escaped, held] = [0, 0, 0, 0, 0, setup.gas];
-  let ended = false;
-  while (time < HORIZON) {
-    if (steps % HEAT_EVERY === 0) {
-      warm(time);
-      winds.xray = xrayWindOf(star.mass, star.xray(time));
-      winds.ionizing = ionizingWindOf(star.mass, star.ionizing(time));
-      winds.own = ownWindOf(star.mass, star.far(time, feeds[steps]));
-    }
-    sinkAt();
-    for (let index = 0; index < cells; index++) {
-      flow[index] =
-        ((viscosity * soundOf(heat[index], WEIGHT)) / turn[index]) * Math.sqrt(place[index]);
-    }
-    const step = Math.min(stepMost, Math.max(stepLeast, stepShare * time));
-    for (let index = 0; index < cells; index++) {
-      middle[index] = area[index] / step + (across[index] + across[index + 1]) * flow[index];
-      lower[index] = index > 0 ? -across[index] * flow[index - 1] : 0;
-      upper[index] = index < cells - 1 ? -across[index + 1] * flow[index + 1] : 0;
-      right[index] = (area[index] * surface[index]) / step;
-    }
-    for (let index = 1; index < cells; index++) {
-      const factor = lower[index] / middle[index - 1];
-      middle[index] -= factor * upper[index - 1];
-      right[index] -= factor * right[index - 1];
-    }
-    surface[cells - 1] = right[cells - 1] / middle[cells - 1];
-    for (let index = cells - 2; index >= 0; index--) {
-      surface[index] = (right[index] - upper[index] * surface[index + 1]) / middle[index];
-    }
-    const feed = across[0] * flow[0] * surface[0];
-    fallen += feed * step;
-    escaped += across[cells] * flow[cells - 1] * surface[cells - 1] * step;
-    blown += time < hidden ? 0 : strippedIn(step);
-    held = 0;
-    let most = 0;
-    for (let index = 0; index < cells; index++) {
-      const lost = Math.min(surface[index], sink[index] * step);
-      blown += lost * area[index];
-      surface[index] -= lost;
-      held += surface[index] * area[index];
-      most = Math.max(most, surface[index]);
-    }
-    time += step;
-    steps += 1;
-    ages.push(time);
-    masses.push(held);
-    feeds.push(feed);
-    reaches.push(reachOf(REACH_SHARE, held));
-    setup.told?.(time, place, surface);
-    if (held < gone || most < thinnest) {
-      ended = true;
-      break;
-    }
-  }
-  const end = time;
-  const indexAt = (age: number) => {
-    let [low, high] = [0, ages.length - 1];
-    while (low < high) {
-      const middleIndex = (low + high + 1) >> 1;
-      if (ages[middleIndex] <= age) {
-        low = middleIndex;
-      } else {
-        high = middleIndex - 1;
+      const rate = taking / beyond;
+      gale ??= { taking, rate, from: edges[peak + 1] * Real.exp(-within * stride) };
+      const gust = Math.min(rate * left, STRIPPED_MOST * beyond);
+      surface[peak] *= 1 - (within * gust) / beyond;
+      for (let cell = peak + 1; cell < count; cell++) {
+        surface[cell] *= 1 - gust / beyond;
       }
+      lost += gust;
+      left -= gust / rate;
     }
-    return low;
+    return lost;
   };
-  return {
-    end,
-    ended,
-    mass: setup.gas,
-    fallen,
-    blown,
-    escaped,
-    left: held,
-    steps,
-    massAt: (age) => (age >= end ? 0 : masses[indexAt(age)]),
-    feedAt: (age) => (age >= end ? 0 : feeds[Math.min(ages.length - 1, indexAt(age) + 1)]),
-    reachAt: (age) => (age >= end ? 0 : reaches[indexAt(age)]),
-  };
-}
 
-export function viscousDiskOf(
-  star: Shining,
-  cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
-  luck: number,
-  spin: number,
-  followed: Pick<ViscousSetup, "gone" | "thinnest" | "told"> = {},
-): ViscousDisk {
-  const born = bornDiskOf(star, cloud, luck, spin);
-  return viscousOf(star, {
-    gas: born.mass,
-    radius: born.radius,
-    light: cloud.crowd.light,
-    hidden: SHELTERED,
-    inner: born.inner,
-    metals: born.metals,
-    profile: "similar",
-    ...followed,
-  });
+  const blowOwn = () => {
+    if (given !== null) {
+      for (let cell = 0; cell < count; cell++) {
+        rates[cell] = given[cell] * areas[cell];
+      }
+      return;
+    }
+    let within = 0;
+    for (let cell = 0; cell < count; cell++) {
+      const lying = surface[cell] * areas[cell];
+      const reached =
+        lying > 0 ? Math.max(0, Math.min(1, (HELD_SHARE * held - within) / lying)) : 0;
+      within += lying;
+      const hard =
+        winds.xray * reached * (xrayShares[cell + 1] - xrayShares[cell]) +
+        winds.ionizing * (ionizedShares[cell + 1] - ionizedShares[cell]);
+      rates[cell] = Math.max(hard, winds.own * (ownShares[cell + 1] - ownShares[cell]));
+    }
+  };
+
+  const spread = (sinks: Float64Array | null) => {
+    for (let cell = 0; cell < count; cell++) {
+      const eaten = sinks === null ? 0 : sinks[cell] * areas[cell];
+      middle[cell] =
+        areas[cell] / step +
+        (across[cell] + across[cell + 1]) * flow[cell] * (1 + climbs[cell]) +
+        pull[cell] +
+        (lifts[cell] * heat[cell]) / swift +
+        eaten;
+      lower[cell] = cell > 0 ? -across[cell] * flow[cell - 1] * (1 + climbs[cell - 1]) : 0;
+      upper[cell] =
+        cell < count - 1
+          ? -across[cell + 1] * flow[cell + 1] * (1 + climbs[cell + 1]) - pull[cell + 1]
+          : 0;
+      right[cell] = (areas[cell] * surface[cell]) / step;
+      if (infall !== undefined) {
+        const [near, far] = [Math.max(0, cell - 1), Math.min(count - 1, cell + 1)];
+        right[cell] +=
+          sources[cell] +
+          (across[cell] + across[cell + 1]) * flow[cell] * climbs[cell] * surface[cell] -
+          across[cell] * flow[near] * climbs[near] * surface[near] -
+          across[cell + 1] * flow[far] * climbs[far] * surface[far];
+      }
+    }
+    for (let cell = 1; cell < count; cell++) {
+      const factor = lower[cell] / middle[cell - 1];
+      middle[cell] -= factor * upper[cell - 1];
+      right[cell] -= factor * right[cell - 1];
+    }
+    surface[count - 1] = right[count - 1] / middle[count - 1];
+    for (let cell = count - 2; cell >= 0; cell--) {
+      surface[cell] = (right[cell] - upper[cell] * surface[cell + 1]) / middle[cell];
+    }
+    poured += falling * step;
+    fallen += feeding() * step;
+    escaped += across[count] * flow[count - 1] * surface[count - 1] * step;
+    for (let cell = 0; cell < count; cell++) {
+      lifted += ((lifts[cell] * heat[cell]) / swift) * surface[cell] * step;
+      if (sinks !== null) {
+        taken[cell] += sinks[cell] * areas[cell] * surface[cell] * step;
+      }
+    }
+  };
+
+  const advance = (until: number, taking?: Taking) => {
+    while (time < until && end === Number.POSITIVE_INFINITY) {
+      if (!warmed) {
+        warmUp();
+      }
+      mark(false);
+      if (steps % STEP.lights === 0) {
+        winds.xray = xrayWindOf(star.mass, star.xray(time));
+        winds.ionizing = ionizingWindOf(star.mass, star.ionizing(time));
+        winds.own = ownWindOf(star.mass, star.far(time, feeding()));
+      }
+      const fading =
+        before > held ? (share * held * step) / (before - held) : Number.POSITIVE_INFINITY;
+      const calm = Math.min(
+        Math.max(STEP.least, share * time),
+        Math.max(fading, STEP.slower * step, STEP.least),
+      );
+      const stop = Math.min(until, HORIZON, time < hidden ? hidden : HORIZON);
+      const left = stop - time;
+      step = left <= calm ? left : left < 2 * calm ? left / 2 : calm;
+      const [heldThen, mostThen] = [held, surface.reduce((most, value) => Math.max(most, value))];
+      fallIn();
+      spread(taking?.(surface, step) ?? null);
+      if (time >= hidden && bared >= 0) {
+        blown += stripped(step);
+      }
+      blowOwn();
+      let [kept, most] = [0, 0];
+      for (let cell = 0; cell < count; cell++) {
+        const lost = Math.min(surface[cell], (rates[cell] * step) / areas[cell]);
+        blown += lost * areas[cell];
+        surface[cell] -= lost;
+        kept += surface[cell] * areas[cell];
+        most = Math.max(most, surface[cell]);
+      }
+      before = held;
+      held = kept;
+      steps++;
+      const next = left <= calm ? stop : time + step;
+      warmed = false;
+      const isFed = infall !== undefined && time < infall.ends;
+      if (!isFed && (held < gone || most < thinnest)) {
+        const massShare = held < gone ? (heldThen - gone) / (heldThen - held) : 1;
+        const mostShare = most < thinnest ? (mostThen - thinnest) / (mostThen - most) : 1;
+        end = Math.max(
+          STEP.least,
+          time + Math.max(0, Math.min(massShare, mostShare)) * (next - time),
+        );
+        ended = true;
+      }
+      time = next;
+      if (time >= HORIZON) {
+        end = Math.min(end, HORIZON);
+      }
+    }
+    if (!warmed) {
+      warmUp();
+    }
+    mark(true);
+  };
+
+  let after = 1;
+  const seek = (at: number) => {
+    while (after > 1 && marks[after - 1].time >= at) {
+      after--;
+    }
+    while (after < marks.length - 1 && marks[after].time < at) {
+      after++;
+    }
+    const [from, to] = [marks[Math.min(after, marks.length) - 1], marks[after] ?? marks[0]];
+    const part = to.time > from.time ? (at - from.time) / (to.time - from.time) : 0;
+    return { from, to, part: Math.max(0, Math.min(1, part)) };
+  };
+  const told = (key: "held" | "feed" | "fallen" | "swift" | "swell") => (at: number) => {
+    const { from, to, part } = seek(at);
+    return from[key] + part * (to[key] - from[key]);
+  };
+  const [heldAt, fedAt, fallenAt] = [told("held"), told("feed"), told("fallen")];
+  const [swiftAt, swellAt] = [told("swift"), told("swell")];
+  const stirIn = (cell: number, at: number) => {
+    const { from, to, part } = seek(at);
+    const [one, two] = [from.stirs?.[cell] ?? stirring, to.stirs?.[cell] ?? stirring];
+    return one + part * (two - one);
+  };
+  const profilesAt = (at: number) => {
+    const { from, to, part } = at > 0 ? seek(at) : { from: marks[0], to: marks[0], part: 0 };
+    if (from.laid === null || from.heat === null) {
+      throw new Error("the rings of this disk were not kept");
+    }
+    return part > 0 && to.laid !== null && to.heat !== null
+      ? { laid: [from.laid, to.laid], heat: [from.heat, to.heat], part }
+      : { laid: [from.laid, from.laid], heat: [from.heat, from.heat], part: 0 };
+  };
+  const nodeOf = ([from, to]: Float64Array[], part: number, cell: number, wall: boolean) => {
+    if (cell < 0) {
+      return wall ? from[0] + part * (to[0] - from[0]) : 0;
+    }
+    if (cell >= count) {
+      return wall || !open ? from[count - 1] + part * (to[count - 1] - from[count - 1]) : 0;
+    }
+    return from[cell] + part * (to[cell] - from[cell]);
+  };
+  const spotOf = (orbit: number) => Real.log(orbit / inner) / stride - 0.5;
+  const heatAt = (rows: Float64Array[], part: number, orbit: number, place: Local) => {
+    const spot = Math.max(-0.5, Math.min(count - 0.5, spotOf(orbit)));
+    const cell = Math.floor(spot);
+    const one = nodeOf(rows, part, cell - 1, true);
+    const two = nodeOf(rows, part, cell, true);
+    const three = nodeOf(rows, part, cell + 1, true);
+    const four = nodeOf(rows, part, cell + 2, true);
+    const near = spot - cell;
+    const [low, high] = [(three - one) / two, (four - two) / three];
+    place.heat = two + near * (three - two);
+    place.heatFall = -(low + near * (high - low)) / (2 * stride);
+  };
+  const lyingAt = (rows: Float64Array[], part: number, orbit: number) => {
+    const spot = Math.min(count - 0.5, spotOf(orbit));
+    if (spot <= -0.5) {
+      return 0;
+    }
+    const cell = Math.floor(spot);
+    const [low, high] = [nodeOf(rows, part, cell, false), nodeOf(rows, part, cell + 1, false)];
+    const near = spot - cell;
+    return cell < 0 ? high * (2 * near - 1) : low + near * (high - low);
+  };
+  const readAt = (orbit: number, at: number, place: Local) => {
+    const { laid, heat: warmth, part } = profilesAt(at);
+    heatAt(warmth, part, orbit, place);
+    const isIn = orbit > inner && orbit <= outer && at < end;
+    const lying = isIn ? lyingAt(laid, part, orbit) / orbit : 0;
+    place.surface = lying > TRACE ? lying : 0;
+    const height = Math.sqrt((sound * place.heat * orbit) / (GRAVITY * star.mass));
+    const within = lyingAt(laid, part, orbit * (1 - height));
+    const beyond = lyingAt(laid, part, orbit * (1 + height));
+    const both = within + beyond;
+    place.surfaceFall = both > 0 ? 1 - (beyond - within) / (height * both) : 1;
+  };
+  const flowAt = (orbit: number, at: number) => {
+    if (!(orbit < outer) || at >= end) {
+      return 0;
+    }
+    const { laid, heat: warmth, part } = profilesAt(at);
+    const [then, swell] = [swiftAt(at), swellAt(at)];
+    const through = (edge: number) => {
+      const passing = (cell: number) => {
+        const lying = nodeOf(laid, part, cell, false) / places[cell];
+        return (lying * kinetics[cell] * nodeOf(warmth, part, cell, true)) / then;
+      };
+      const near = edge > 0 ? passing(edge - 1) * roots[edge - 1] * stirIn(edge - 1, at) : 0;
+      const far = edge < count ? passing(edge) : 0;
+      const pushed = edge < count ? far * roots[edge] * stirIn(edge, at) : 0;
+      const swollen =
+        edge < count ? 2 * Math.PI * places[edge] * nodeOf(laid, part, edge, false) * swell : 0;
+      return across[edge] * (pushed - near) + 3 * Math.PI * draining * far + swollen;
+    };
+    const spot = Math.max(0, Real.log(orbit / inner) / stride);
+    const edge = Math.min(count - 1, Math.floor(spot));
+    const low = through(edge);
+    return low + (spot - edge) * (through(edge + 1) - low);
+  };
+  warmUp();
+  mark(true);
+  return {
+    get time() {
+      return time;
+    },
+    get end() {
+      return end;
+    },
+    get ended() {
+      return ended;
+    },
+    get steps() {
+      return steps;
+    },
+    get held() {
+      return held;
+    },
+    get fallen() {
+      return fallen;
+    },
+    get blown() {
+      return blown;
+    },
+    get escaped() {
+      return escaped;
+    },
+    get lifted() {
+      return lifted;
+    },
+    get mass() {
+      return laid + poured;
+    },
+    taken,
+    cells,
+    infall,
+    advance,
+    stirAt: (orbit, at) => {
+      const cell = Math.floor(Real.log(orbit / inner) / stride);
+      return stirIn(Math.max(0, Math.min(count - 1, cell)), at);
+    },
+    massAt: (at) => (at >= end ? 0 : heldAt(at)),
+    feedAt: (at) => (at >= end ? 0 : fedAt(at)),
+    fallenAt,
+    readAt,
+    flowAt,
+    galeAt: (at) => {
+      const { from, to, part } = seek(at);
+      return at >= end ? null : part < 0.5 ? from.gale : to.gale;
+    },
+  };
 }

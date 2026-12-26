@@ -54,7 +54,8 @@ export const MIXED: Claim = {
             `${label}: ${share} of the water`,
           );
         }
-        assert.ok(Math.abs(moon.iron / MOON_KEPT.metal - 1) < 0.03, `${label}: ${moon.iron} metal`);
+        const metal = (moon.iron * moon.mass) / (moon.mass + moon.lost);
+        assert.ok(Math.abs(metal / MOON_KEPT.metal - 1) < 0.03, `${label}: ${metal} metal`);
         assert.equal(moon.vent?.redox, planet.vent?.redox, label);
         if (beyond) {
           const water =

@@ -907,7 +907,11 @@ test("every solid body of a made system has a heat that can be reckoned", () => 
       const label = `${seed} ${body.name}`;
       assert.ok(Number.isFinite(warmth.flow) && warmth.flow >= 0, `${label} flow ${warmth.flow}`);
       assert.ok(warmth.decay >= 0 && warmth.tide >= 0 && warmth.melt >= 0, label);
-      assert.ok(warmth.mantle === null || between(warmth.mantle, 30, 2000), label);
+      const coldest = Math.min(30, body.physics.heat);
+      assert.ok(
+        warmth.mantle === null || between(warmth.mantle, coldest, 2000),
+        `${label} rock ${warmth.mantle}, where that of Kerath, seed 26, is at 28 K over ground of 13`,
+      );
       assert.ok(warmth.crust >= 0 && warmth.crust <= warmth.lid * (1 + 1e-9), `${label} crust`);
       assert.ok(between(warmth.enriched, 0, 1), `${label} enriched ${warmth.enriched}`);
       if (warmth.core !== null) {

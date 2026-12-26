@@ -231,11 +231,11 @@ test("slow, middle and fast starters turn as the 5, 50 and 95 percent of cluster
 });
 
 const LIGHT_DISKS = [
-  [0.1, 0.23],
-  [0.15, 0.53],
-  [0.2, 1.1],
-  [0.25, 1.22],
-  [0.3, 1.49],
+  [0.1, 0.89],
+  [0.15, 1.23],
+  [0.2, 1.85],
+  [0.25, 2.26],
+  [0.3, 2.69],
 ];
 
 const LIGHT_SPREADS: [age: number, slow: number, middle: number, fast: number][] = [
@@ -247,19 +247,19 @@ const LIGHT_SPREADS: [age: number, slow: number, middle: number, fast: number][]
 ];
 
 const LIGHT_MISSES = [
-  "slow at 2",
+  "slow at 40",
+  "slow at 150",
   "slow at 551",
   "slow at 651",
-  "middle at 2",
-  "middle at 551",
+  "middle at 40",
+  "middle at 150",
   "middle at 651",
-  "fast at 40",
   "fast at 150",
   "fast at 551",
 ];
 
 test("red dwarfs of a quarter of a Sun turn as the 5, 50 and 95 percent of clusters do, but for the misses named", () => {
-  const freed = 1.22 * MEGAYEAR;
+  const freed = 2.26 * MEGAYEAR;
   const gaps = [SLOW, MIDDLE, FAST].flatMap((luck, arm) =>
     LIGHT_SPREADS.map(([age, ...days]) => ({
       label: `${["slow", "middle", "fast"][arm]} at ${age}`,
@@ -280,7 +280,7 @@ test("a red dwarf stirred all through turns slower from four billion years on th
     ]) {
       const own = dayOf(suns, age, MIDDLE, [], freed * MEGAYEAR);
       assert.ok(Math.abs(Math.log(own / days)) < Math.log(1.35), `${suns} at ${age}: ${own} days`);
-      assert.ok(own > 1.5 * dayOf(0.4, age, MIDDLE, [], 1.89 * MEGAYEAR), `${suns} at ${age}`);
+      assert.ok(own > 1.5 * dayOf(0.4, age, MIDDLE, [], 3.43 * MEGAYEAR), `${suns} at ${age}`);
     }
   }
 });
