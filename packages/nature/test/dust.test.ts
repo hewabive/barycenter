@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import {
+  CLUMPING,
   type Dust,
   dustOf,
   GAPS,
@@ -9,6 +10,7 @@ import {
   gapOf,
   gappedOf,
   KINDS,
+  neededAt,
   passingOf,
   sharesOf,
   TRAPS,
@@ -22,6 +24,7 @@ import {
   EARTH_MASS,
   GAS_WEIGHT,
   GRAVITY,
+  RADIATION,
   SUN_GLOW,
   SUN_MASS,
   YEAR,
@@ -476,6 +479,60 @@ test("dust in a standing bump of the pressure settles into a ring as narrow as e
   }
 });
 
+test("grains clump at the share of dust in the middle that Li and Youdin 2021 fit, 0.35 at a Stokes number of 0.3 and 2.5 at 0.01, with no step between", () => {
+  assert.ok(Math.abs(neededAt(0.3) / 0.35 - 1) < 0.06, `${neededAt(0.3)}`);
+  assert.equal(neededAt(0.01), 2.5);
+  assert.equal(neededAt(0.001), 2.5);
+  for (let stokes = 0.005; stokes < 1; stokes *= 1.01) {
+    const step = neededAt(1.01 * stokes) / neededAt(stokes);
+    assert.ok(Math.abs(step - 1) < 0.02, `${stokes}: ${step}`);
+  }
+});
+
+const STAMMLER = {
+  star: 2.04 * SUN_MASS,
+  glow: 17 * SUN_GLOW,
+  slant: 0.02,
+  gas: 0.4 * SUN_MASS,
+  reach: 200 * AU,
+  gap: { centre: 83.5 * AU, wide: 6 * AU, deep: 2 },
+  made: 600 * EARTH_MASS,
+  ends: 13 * MEGAYEAR,
+};
+
+function stammlerLevel(): Level {
+  const { glow, slant, gas, reach, gap } = STAMMLER;
+  const scale = gas / (2 * Math.PI * reach * reach);
+  const level: Told = {
+    cells: { inner: 10 * AU, outer: 1000 * AU, open: false, stride: 1 / 16 } as Level["cells"],
+    infall: undefined,
+    readAt: (orbit, _, place) => {
+      const off = (orbit - gap.centre) / gap.wide;
+      const lit = (slant * glow) / (8 * Math.PI * orbit * orbit);
+      place.heat = (lit / RADIATION) ** 0.25;
+      place.surface =
+        scale * (reach / orbit) * Math.exp(-orbit / reach - gap.deep * Math.exp(-(off ** 2) / 2));
+    },
+    flowAt: () => 0,
+    stirAt: () => 0,
+    galeAt: () => null,
+  };
+  return level as Level;
+}
+
+test("the ring of Stammler and others 2019 turns to planetesimals as in their run, within a fifth of their 600 Earths, where grains clump once they weigh as much as the gas in the middle", () => {
+  const dust = dustOf(stammlerLevel(), STAMMLER.star, [0.01, 0, 0, 0], {
+    traps: { ...TRAPS, share: 0 },
+    grains: { ...GRAINS, breaking: 10, unlike: 0.999999, bulk: { icy: 1600, rocky: 1600 } },
+    stirring: 1e-3,
+    clumping: { ...CLUMPING, neededAt: () => 1 },
+    finer: { cells: 2, steps: 1 },
+  });
+  dust.advance(STAMMLER.ends);
+  const made = dust.madeIn(80 * AU, 120 * AU).mass / STAMMLER.made;
+  assert.ok(Math.abs(made - 1) < 1 / 5, `${made}`);
+});
+
 const GAPPED = { hour: 0.25 * MEGAYEAR, place: 0.5, mass: 600 * EARTH_MASS };
 
 test("a gap holds a ring of dust at its outer wall that smooth disks have long lost, by cells four times narrower the same within a third, and its books close", () => {
@@ -490,8 +547,14 @@ test("a gap holds a ring of dust at its outer wall that smooth disks have long l
     dust.advance(2 * MEGAYEAR);
     assert.ok(Math.abs(booksOf(dust)) < 1e-12, `${booksOf(dust)}`);
   }
-  assert.ok(ringed.held() > 50 * smooth.held(), `${ringed.held() / smooth.held()}`);
+  assert.ok(ringed.held() > 30 * smooth.held(), `${ringed.held() / smooth.held()}`);
   assert.ok(Math.abs(finer.held() / ringed.held() - 1) < 1 / 3, `${finer.held() / ringed.held()}`);
+  const madeOf = (dust: Dust) => dust.madeIn(0, NEVER).mass;
+  assert.ok(madeOf(ringed) > 2 * madeOf(smooth), `${madeOf(ringed) / madeOf(smooth)}`);
+  assert.ok(
+    Math.abs(madeOf(finer) / madeOf(ringed) - 1) < 1 / 4,
+    `${madeOf(finer) / madeOf(ringed)}`,
+  );
   let [most, ring] = [0, 0];
   for (let orbit = AU; orbit < 200 * AU; orbit *= 1.02) {
     if (ringed.solidAt(orbit) > most) {

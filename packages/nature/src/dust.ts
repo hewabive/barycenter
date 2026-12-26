@@ -46,6 +46,7 @@ export interface DustSetup {
   traps?: Traps;
   grains?: Grains;
   gap?: Gap;
+  clumping?: Clumping;
   stirring?: number;
   finer?: { cells: number; steps: number };
 }
@@ -111,6 +112,27 @@ export const GAPS = {
   wall: { steep: 4, foot: 0.32 },
 };
 const GAP_SALT = 0x1f83d9ab;
+const NEEDED = { small: 0.01, large: 0.02, most: 2.5 };
+
+export function neededAt(stokes: number): number {
+  const fitOf = (size: number) => {
+    const log = Real.log10(size);
+    return Real.pow(10, (0.48 * log + 0.87) * log - 0.11);
+  };
+  const { small, large, most } = NEEDED;
+  if (stokes >= large) {
+    return fitOf(stokes);
+  }
+  const share = stokes > small ? Real.log(stokes / small) / Real.log(large / small) : 0;
+  return most * Real.pow(fitOf(large) / most, share);
+}
+
+export interface Clumping {
+  pace: number;
+  neededAt: (stokes: number) => number;
+}
+
+export const CLUMPING: Clumping = { pace: 0.1, neededAt };
 const WITHIN = -Real.expm1(-1);
 export const MIXED = 10;
 const CALM = 1.01;
@@ -207,7 +229,7 @@ export function dustOf(
   level: Level,
   star: number,
   shares: number[],
-  { traps = TRAPS, grains = GRAINS, gap, stirring = TURBULENCE, finer }: DustSetup = {},
+  { traps = TRAPS, grains = GRAINS, gap, clumping, stirring = TURBULENCE, finer }: DustSetup = {},
 ): Dust {
   const { infall } = level;
   const { inner, outer, open } = level.cells;
@@ -228,7 +250,7 @@ export function dustOf(
   const turns = places.map(turnAt);
   const edgeTurns = edges.map(turnAt);
   const least = (Math.PI / 6) * Real.pow(traps.size, 3) * traps.bulk;
-  const passing = passingOf(traps);
+  const joiningOf = passingOf(traps);
 
   const laid = KINDS.map(row);
   const made = KINDS.map(row);
@@ -239,11 +261,12 @@ export function dustOf(
   const large = row().fill(1);
   const dips = row().fill(1);
   const [flows, stirs, drops, drifts, passed] = Array.from({ length: 5 }, line);
-  const [outward, giving, taking, caught] = Array.from({ length: 4 }, line);
+  const [outward, giving, taking, caught, passing] = Array.from({ length: 5 }, line);
   const books: Books = { landed: 0, fallen: 0, beyond: 0, taken: 0, turned: 0, blown: 0 };
   const local: Local = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
   let time = 0;
   let coming = gap;
+  let ringed = clumping;
 
   const cellAt = (orbit: number) => Math.floor(Real.log(orbit / inner) / stride);
   const cellOf = (orbit: number) => Math.max(0, Math.min(count - 1, cellAt(orbit)));
@@ -446,6 +469,10 @@ export function dustOf(
     for (let cell = count - 2; cell >= 0; cell--) {
       lying[cell] = (right[cell] - upper[cell] * lying[cell + 1]) / middle[cell];
     }
+    for (let edge = 0; edge < count; edge++) {
+      const net = taking[edge] * lying[edge] - (edge > 0 ? giving[edge] * lying[edge - 1] : 0);
+      passing[edge] += net * acrossOf(share, edge, drifts[edge]);
+    }
     if (isStopped) {
       for (let cell = 0; cell < count; cell++) {
         eaten[cell] += caught[cell] * lying[cell] * span;
@@ -484,32 +511,50 @@ export function dustOf(
     }
   };
 
+  const bind = (cell: number, share: number) => {
+    for (const kind of KINDS.keys()) {
+      const turned = share * frozen[kind][cell] * laid[kind][cell];
+      laid[kind][cell] -= turned;
+      made[kind][cell] += turned;
+      whole[cell] += turned;
+      warmth[cell] += turned * heat[cell];
+      solid[cell] -= turned;
+      books.turned += turned * areas[cell];
+    }
+  };
+
+  const clump = ({ pace, neededAt }: Clumping, span: number) => {
+    for (let cell = 0; cell < count; cell++) {
+      const [size, stirred] = [stokes[cell], (stirs[cell] + stirs[cell + 1]) / 2];
+      const flat = 1 + large[cell] * (Math.sqrt(1 + size / stirred) - 1);
+      const most = (neededAt(size) * gas[cell]) / flat;
+      if (size > 0 && solid[cell] > most) {
+        const settling = pace * large[cell] * size * turns[cell];
+        const left = Math.max(most / solid[cell], Real.exp(-settling * span));
+        bind(cell, 1 - left);
+      }
+    }
+  };
+
   const gather = (span: number) => {
     for (let cell = 0; cell < count; cell++) {
       const sprung = (2 * Math.PI * (rounds[cell] - traps.sprung)) / turns[cell];
-      if (!(sprung > 0)) {
+      if (!(sprung > 0) || !(solid[cell] > 0)) {
         continue;
       }
-      const size = stokes[cell];
-      const inward =
-        Math.max(0, (-(drifts[cell] + drifts[cell + 1]) / 2) * size) / (1 + size * size);
-      const joining = passing(tops[cell]);
-      const flux = 2 * Math.PI * places[cell] * inward * solid[cell] * joining;
+      const [size, round] = [stokes[cell], 2 * Math.PI * places[cell]];
+      const drifting = ((-(drifts[cell] + drifts[cell + 1]) / 2) * size) / (1 + size * size);
+      const most = ringed ? passing[cell] / (round * solid[cell]) : drifting;
+      const inward = Math.max(0, Math.min(drifting, most));
+      const joining = joiningOf(tops[cell]);
+      const flux = round * inward * solid[cell] * joining;
       const lasting = (traps.turns * 2 * Math.PI) / turns[cell];
       if (flux * traps.share * lasting > least) {
         const height = Math.sqrt(squaredSoundOf(heat[cell])) / turns[cell];
         const share = -Real.expm1(
           (-traps.share * inward * joining * Math.min(span, sprung)) / (traps.apart * height),
         );
-        for (const kind of KINDS.keys()) {
-          const turned = share * frozen[kind][cell] * laid[kind][cell];
-          laid[kind][cell] -= turned;
-          made[kind][cell] += turned;
-          whole[cell] += turned;
-          warmth[cell] += turned * heat[cell];
-          solid[cell] -= turned;
-          books.turned += turned * areas[cell];
-        }
+        bind(cell, share);
       }
     }
   };
@@ -537,6 +582,7 @@ export function dustOf(
       stopAt(stops);
       eaten.fill(0);
     }
+    passing.fill(0);
     for (const kind of KINDS.keys()) {
       if (shares[kind] > 0) {
         carry(kind, span, falling, isStopped);
@@ -548,6 +594,9 @@ export function dustOf(
     freeze();
     turn(span, falling);
     gather(span);
+    if (ringed) {
+      clump(ringed, span);
+    }
     time += span;
   };
 
@@ -573,6 +622,7 @@ export function dustOf(
       while (time < until * (1 - 1e-12)) {
         if (coming && time >= coming.hour * (1 - 1e-12)) {
           dig(coming);
+          ringed ??= CLUMPING;
           coming = undefined;
         }
         const left = (coming ? Math.min(until, coming.hour) : until) - time;

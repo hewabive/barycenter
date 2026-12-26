@@ -1,7 +1,7 @@
 # Dust and planetesimals
 
 How the dust of a disk lands with its gas, grows into pebbles, drifts, and becomes planetesimals where pebbles are held up. What cores take of both is in [cores](cores.md), the gas in [disk-birth](disk-birth.md) and [disk-1d](disk-1d.md), how rock comes near the star in [dry-rock](dry-rock.md).
-Code: `packages/nature/src/dust.ts` (`dustOf`, `sharesOf`, `gapOf`, `TRAPS`, `GRAINS`, `GAPS`), `swarm.ts` (`swarmOf`, `beltsOf`).
+Code: `packages/nature/src/dust.ts` (`dustOf`, `sharesOf`, `neededAt`, `TRAPS`, `GRAINS`, `CLUMPING`), `swarm.ts` (`swarmOf`, `beltsOf`).
 Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## The dust
@@ -52,6 +52,15 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 - Planetesimals stay where they are made. They keep the make and the heat of the dust they came from, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
 - They are followed as bodies of 300 m, as in NGPPS (Emsenhuber and others 2021a, their Table 1), and do not grind one another down. They weigh 3.2 g/cm³ where dry and 1 where icy, and between by their ice.
 
+## The planetesimals of a ring
+
+- The ring of a gap ([disk-1d](disk-1d.md)) holds its pebbles, so its planetesimals come by another law. Where the dust in the middle of the disk weighs more than its grains need to clump, a tenth of it turns to planetesimals in the time grains take to settle (`CLUMPING`; Stammler and others 2019, their section 3.4).
+- Grains need 2.5 times the weight of the gas up to a Stokes number of 0.01, and from 0.02 up what Li and Youdin (2021, their equation 11) fit, 0.37 at 0.3 (`neededAt`). Their fit leaps by three times at 0.015, ours runs straight between the two in the logarithms (derived here). Stirring counts by how thick it leaves the dust (their equations 13 and 14).
+- Traps catch no more pebbles in a disk with a gap than pass a place on the whole, their drift less what mixing carries back (derived here), so they do not eat at the ring; Lenz and others (2020, their section 4.3) leave out the dust that traps hold. With no gap they go by the drift alone: the disk of Lenz and others (2019) stirred by 10^-2 makes 34 Earths so and 23 the other way, for their 40. At 10^-3 the two agree (computed here).
+- On the disk of Stammler and others, whose grains clump once they weigh as much as the gas, the ring makes 524 Earths for their 600 (held within a fifth), on cells half as wide as ours.
+- That grains as small as ours, of Stokes numbers of 0.01 to 0.04 (computed here), clump in a ring is carried over from works without one. Those of a millimetre make nothing in a bump they only cross, as they leave it before clumps grow (Carrera and Simon 2022). Ours do not cross: mixing would take 160 to 800 turns to carry them over the ring, and they fall back in 4 to 12 (computed here).
+- The dust of a ring does not fall together by its own weight: it reaches 0.006 to 0.07 of the density at which the star's tide lets it (Carrera and others 2021, their equation 1; computed here).
+
 ## The clock
 
 - Time begins as the cloud begins to fall. At 1 AU a Sun's disk is hottest at 0.2 million years, some 1060 K (computed here), so its first solids are of that age. All later ages of meteorites are counted from there.
@@ -63,21 +72,10 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 - Of 33 disks most give upper limits, 1.1·10^-3 on the middle (Villenave and others 2025). In three of the five with values at two places the dust stands thicker inside than outside, so a weaker stirring toward the star is not supported.
 - Limits are no spread, so one value stands for all disks (Rosotti 2023 has no more).
 
-## A gap in every disk
-
-- The dust of a disk may be given one gap, which it alone sees (`gapOf`). The bump that holds its ring is given, not reckoned: nobody has settled what makes the gaps that are seen, and no body stands in ours.
-- It is dug at 0.1 to 0.4 million years, at 0.05 to 0.75 of the radius that holds 1 − 1/e of the gas then, as a body of 150 to 1050 Earths would dig it, each drawn evenly (`GAPS`). With one such gap in every disk Delussu and others (2024, their table 2 and section 3.1) meet the spectral slopes and the sizes of measured disks.
-- That hour stands, as rings are seen so young: HL Tau and Oph IRS 63 have them at a few 10^5 years (Drążkowska and others 2023, their section 2.2.1). Of 19 young disks few show any, or thick dust hides them (Ohashi and others 2023).
-- It leaves 1/(1 + 0.04 K) of the gas at its floor, and 4x/K′^¼ − 0.32 on its walls, x being the distance over its orbit (Kanagawa and others 2018, their equations 10 and 33, the second solved for the gas; tested). Both K take the stirring of the dust and the heat of the hour. It stands whole at once and stays.
-- Delussu and others ask for grains that break at 5 m/s or more. Ours hold at 2, as a ring holds by the square of that speed over the stirring (derived here), and ours are stirred by about the least they allow. The ring stands at 20 AU on the middle, 7 to 25 in two of three (0.2 and 1 Suns, computed here).
-- What it keeps beside measured disks is in [disk-regions](disk-regions.md).
-
 ## Known wrong
 
-- The growth of cores does not see the gap yet.
-- What the gap keeps hangs on its hour. Dug later by the whole of the infall, as the disks of Delussu and others begin whole, it leaves 0.16, 1.1 and 5 Earths to be seen at 2 million years round 0.2, 0.5 and 1 Suns, for 3, 8 and 14 (32 disks each, computed here).
-- The traps of Lenz and others go by how fast pebbles drift and not by what mixing carries back, so they eat at the standing ring: round a Sun it holds 160 Earths at a million years and 130 at three (32 disks, computed here). By their word they leave out the dust that traps hold (2020, their section 4.3).
-- The ring is narrower than a cell. Cells four times narrower hold as much dust within an eighth, but heaped up to twice as high over the gas (32 and 24 disks, computed here).
+- On the disk of Stammler and others planetesimals come too early: half by 0.35 million years, where theirs take 0.8 (their figure 4), as dust at 100 to 200 AU grows too fast from its first size. On our own cells the ring makes 410 Earths there.
+- No run held here has grains of a millimetre in a ring that holds them, in stirred gas. If they do not clump there, a ring makes next to nothing.
 - The heat of a disk does not follow the dust that is left in it. As its friction is freed high up ([disk-heat](disk-heat.md)), the depth of that dust hardly heats its middle. Why the light it takes does not follow its small dust stands in [disk-light](disk-light.md).
 - Grains do not bounce. The speeds measured for it run from 0.04 to 1 m/s (Jiang and others 2024). At the first a disk of a Sun would make an eightieth of its planetesimals, at the second two fifths (24 disks, computed here).
 - Three smaller things are left out: grains that settle or circle at unlike speeds, which break none that the two here do not; the push of dust on the gas, which moves the dust held by about a tenth (computed here), as Toci and others (2021) find it not significant where dust drifts fast.
