@@ -8,6 +8,7 @@ What the project wants, and how an agent judges its own work. The rules of the g
 - The same seed makes the same system, on any machine and after any other system.
 - Realism is measured by published work. Keeping what the generator made before is not an aim: a result that surprises is checked against the literature, not called an error for being new. Rare habitable worlds are acceptable.
 - Systems come from processes. The published statistics of planets are the yardstick that shows which process is missing or wrong. The generator's default layout is made by processes, and while a process is young it may stand far from the statistics.
+- Every star stands in the neighborhood of the Sun: its metals, its cluster of birth ([birth-cloud](nature/birth-cloud.md)) and its sky are those found here, as most surveys that count planets look at stars near the Sun. Counts by lenses are made toward the middle of the Galaxy, so a gap to them may come from the place.
 - An empirical layout draws systems from fits to those statistics, as a reference beside the processes. It has no history of forming: its bodies stand where it draws them from their birth on, and all that follows the layout keeps the same rules. The two are never mixed in one system.
 - Where a law and a measurement of the same quantity differ, the law takes the measurement.
 - The realistic view shows honestly the body the model made. Where it looks wrong, the model is mended and not the picture (`client.md`).
@@ -30,6 +31,7 @@ What the project wants, and how an agent judges its own work. The rules of the g
 ## Not now
 
 - Looking for home worlds. The home is a stub, and what a home is will be defined with the biosphere; until then it is wide. Young systems are shown as they are.
+- Other places in the Galaxy: its middle, its rim, and the sky seen from there.
 - Interiors of small mixed bodies, surfaces of icy moons, non-thermal escape and the air of rock vapor come after the biosphere.
 
 ## How to work
