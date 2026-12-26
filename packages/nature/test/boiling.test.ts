@@ -285,6 +285,8 @@ test("a drawn planet loses as its disk clears what a made body of its solids and
   assert.ok(stripped[2].envelope > 0.1 * planets[2].envelope);
 });
 
+const SWUNG = 0.15;
+
 test("the gas round a planet falls with the gas of its disk from when that falls by e within a tenth of its age", () => {
   for (const suns of [0.1, 0.3, 1, 2]) {
     const host = hostOf(suns, 6);
@@ -298,7 +300,7 @@ test("the gas round a planet falls with the gas of its disk from when that falls
         assert.ok(fading > 0 && fading < 0.1001 * last, `${label}: ${fading / last}`);
         const surfaceAt = (time: number) => disk.surfaceAt(touched, time);
         const slowed = 10 * Math.log(surfaceAt(0.99 * last) / surfaceAt(last));
-        assert.ok(slowed < 1.1, `${label}: ${slowed}`);
+        assert.ok(slowed < 1 + SWUNG, `${label}: ${slowed}`);
         const around = clearingOf(place, orbit * AU);
         for (const part of [0, 0.5, 1]) {
           const time = last + part * fading;

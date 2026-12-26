@@ -93,6 +93,7 @@ const SPEED = { share: Real.exp(-0.5) };
 const EFFICIENCY = 0.1;
 const STEP = {
   most: 0.07,
+  lost: 0.02,
   first: 100 * YEAR,
   least: 1e-6 * YEAR,
   fading: 0.2,
@@ -944,7 +945,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       next = solvedOf();
     }
     const change = Math.max(
-      Real.log(gas / Math.max(next.left, 1e-300)),
+      (STEP.most / STEP.lost) * Real.log(gas / Math.max(next.left, 1e-300)),
       next.left > GONE * core && !resting ? Math.abs(next.label - label) : 0,
     );
     if (change > 3 * most && span > STEP.least) {

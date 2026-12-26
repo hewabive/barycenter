@@ -20,6 +20,7 @@ The tenth sets what is left there only where a planet keeps much of it. Round 0.
 - The still gas over it carries that light out and cools outward to the heat of the outflow, which the light itself raises by the law [envelopes](envelopes.md) has at its outer radius, taken where the pressure is 10^-3 Pa (`EDGE`, a setting of the reckoning: ten times more or less moves what is kept by a hundredth on the median and a tenth at most, computed here).
 - How much warmer the turn is than the top of the still gas, and how much wider that gas lies for it, is read from a table by adiabat and heat (`stillAt`), made for a layer thin beside the planet (derived here). Gas that lies still down to the core carries out what the core gives it.
 - The heat at the top of the still gas moves by 2 percent a step at most (`warmed`, a setting of the reckoning: with 1 and 4 percent 27 planets of 0.1 to 2 Earths at 45 to 500 K keep the same gas to three digits wherever over 10^-6 of the core stays, computed here).
+- A step aims at 0.02 of the gas (`lost`, a setting of the reckoning): 0.07 leaves up to 6 percent more. All steps at a sixteenth move what is kept by 0.9 percent on the root mean square and 2.4 at most (30 bodies of 2 to 16 Earths round 0.2 and 1 Suns, computed here).
 - The envelope starts in contact with the disk if it cools within its age: τ_cool = |E|/L ≤ t, E = ∫(u − Gm/r) dm over the gas and L its light where it turns convective (Rogers and others 2024, their equation 20). Otherwise it starts with the gas for which τ_cool = t, or the most the disk there holds in contact if that cools sooner, and the gas above leaves at once. Rogers and others (2024, p. 2) write that τ_cool is likely no longer than the life of the disk, as cooling times track a planet's age; the equality as the rule of the start is derived here from those words.
 - A planet on which not 10^-9 of its core (`GONE`; chosen for play) would touch the disk, or whose sonic point lies within 1.001 of its core (`CRAMPED`; chosen for play), is left bare. The age counts from the sowing of the embryos at the birth of the disk (`SOWN`).
 - Where no gas is left round a planet when the outflow starts, the detailed form bursts its whole envelope at once: the limit as that gas thins, the gas held in contact falling with it (derived here).
@@ -35,14 +36,14 @@ The tenth sets what is left there only where a planet keeps much of it. Round 0.
 
 | Star, Suns | Falls by e | 5 Earths, 5 percent of gas, 0.1 AU | 3 Earths, 10 percent, 0.3 AU |
 | ---------- | ---------- | ---------------------------------- | ---------------------------- |
-| 0.1        | 56         | 0.995                              | 0.87                         |
-| 0.3        | 135        | 0.98                               | 0.83                         |
-| 0.5        | 151        | 0.42                               | 0.29                         |
-| 1          | 226        | 0.11                               | 0.05                         |
-| 2          | 252        | 0                                  | 0                            |
-| 3          | 135        | 0                                  | 0                            |
+| 0.1        | 58         | 0.998                              | 0.89                         |
+| 0.3        | 136        | 0.96                               | 0.74                         |
+| 0.5        | 168        | 0.41                               | 0.26                         |
+| 1          | 263        | 0.10                               | 0.05                         |
+| 2          | 250        | 0                                  | 0                            |
+| 3          | 128        | 0                                  | 0                            |
 
-- Twice the cells and half the steps of the disk move these shares by 1.3 percent, on the root mean square of the logarithm over 5 planets in 12 disks from 0.1 to 1 Sun (computed here). Close enough is 5 on the sum over 6 disks (`boiling.test.ts`; chosen for play).
+- Twice the cells and half the steps of the disk move these shares by 1.5 percent, on the root mean square of the logarithm over 5 planets in 12 disks from 0.1 to 1 Sun (computed here). Close enough is 5 on the sum over 6 disks (`boiling.test.ts`; chosen for play).
 - Rogers and others (2024) take 10^4 to 10^6 years for that fall, 10^5 as usual, and find what a planet keeps set by its cooling time over this pace (their section 4.3).
 - The density of the middle plane where the planet stands is that of the disk at its parting, times what is left of its surface from then on. A planet inside the inner edge of the gas is touched by the gas at 2.25 times that edge (`GROUND`; chosen for play), or at the rim where a companion cuts the disk nearer than that (derived here).
 - The planet is warmed by the dust of the disk as long as it hides the star, and by the star as it clears: T⁴ = T_disk⁴ + T_star⁴ e^(-τ_m), T_star from the light of every star the zone circles, each on its own track, τ_m the depth of the middle plane from the inner edge to the planet at the opacity of gas without dust, the light of the dust falling as (1 − e^(-τ_m))^(1/4) (after Rogers and others 2024, their equation 38; the last factor derived here).
@@ -53,6 +54,7 @@ The tenth sets what is left there only where a planet keeps much of it. Round 0.
 
 ## Known wrong
 
+- The edge to which a cluster strips a disk steps from cell to cell of its grid, and the gas within it swings. At 5 AU round 0.1 Suns, with that edge at 8 to 9, the gas falls by e in 0.089 of its age just before it parts, and with four times the cells in 0.097, where the rule parts it at a tenth. With the edge held still the swing is gone (computed here). Close enough is 0.087 (`boiling.test.ts`; chosen for play).
 - What a planet keeps hangs on when its outflow starts. Begun once the gas falls by e in under a thirtieth of its age, planets round 0.1 to 1 Suns keep 0.74 to 0.88 of the gas on the median; begun at a third, 1.0 to 1.6 times it (computed here).
 - That start is a share of the age, where Rogers and others (2024, their section 3.1) part the regimes by the cooling time of the envelope over the fall of the gas. An envelope here cools within its age at most, so their rule would start it at 0.2 to 0.4 of the life of the disk on the median, while the planet still takes gas (computed here): it needs growth and loss followed together.
 - A body joined of parts of which one held as much gas as solids, and which itself holds less, has no record of heat: its outflow is reckoned anew from the parting of the disk, not from the merger.
