@@ -33,6 +33,7 @@ export interface Target {
   error: Spread | null;
   issues: Partial<Record<LayoutName, Sides>>;
   says: string;
+  over?: number;
 }
 
 export interface Sides {
@@ -181,6 +182,7 @@ const VALLEY_FIT = {
   beside: 3,
   reach: 4,
 };
+const VALLEY_SPAN = Math.log(VALLEY_FIT.days[1] / VALLEY_FIT.days[0]);
 const DESERT = { days: 4, sizes: [2, 8], theirs: 0.0061, error: 0.0007, smear: 0.07 };
 const EARTHS = { jupiter: JUPITER_MASS / EARTH_MASS, sun: SUN_MASS / EARTH_MASS };
 const SCATTERS: {
@@ -753,11 +755,12 @@ export function targetsOf(irons: number[]): Target[] {
     theirs: VALLEY_FALL.theirs,
     shown: String(VALLEY_FALL.theirs),
     bound: factorOf(VALLEY_FALL.theirs),
-    error: spreadOf(
-      VALLEY_FALL.theirs,
-      [{ weight: 1, error: VALLEY_FALL.error }],
-      "Zhu and Dong 2021, equation 12",
-    ),
+    error: {
+      down: VALLEY_SPAN * VALLEY_FALL.error[0],
+      up: VALLEY_SPAN * VALLEY_FALL.error[1],
+      from: "Zhu and Dong 2021, equation 12",
+    },
+    over: VALLEY_SPAN,
     issues: everywhere({ low: VALLEY_ISSUE }),
     says: `how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from ${VALLEY_FIT.days[0]} to ${VALLEY_FIT.days[1]} days along which planets of ${VALLEY_FIT.sizes[0]} to ${VALLEY_FIT.sizes[1]} Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09)`,
   });
@@ -1112,7 +1115,11 @@ export function rowsOf(found: Disk[], targets: Target[]): Row[] {
   return targets.map((target) => ({ ...target, ours: values.get(target.id) ?? Number.NaN }));
 }
 
-export function missOf({ ours, bound }: Row): number {
+const madeOver = ({ over }: Row, value: number) =>
+  over === undefined ? value : Math.exp(over * value);
+
+export function missOf(row: Row): number {
+  const [ours, ...bound] = [row.ours, ...row.bound].map((value) => madeOver(row, value));
   if (ours > bound[1]) {
     return Math.log(ours / bound[1]);
   }
@@ -1128,7 +1135,7 @@ export function whereOf(row: Row, sigma: number): Where {
     return "within";
   }
   const theirs = (row.ours > row.bound[1] ? row.error?.up : row.error?.down) ?? 0;
-  const ours = row.ours > 0 ? sigma / row.ours : 0;
+  const ours = row.over !== undefined ? sigma * row.over : row.ours > 0 ? sigma / row.ours : 0;
   return miss > 2 * Math.hypot(ours, theirs) ? "out" : "near";
 }
 
@@ -1148,7 +1155,9 @@ export function scoreOf(rows: Row[]): Score {
       rows.map((row) =>
         Math.min(
           MISS_MOST,
-          row.theirs > 0 ? Math.abs(Math.log(Math.max(row.ours, 0) / row.theirs)) : missOf(row),
+          row.theirs > 0
+            ? Math.abs(Math.log(Math.max(madeOver(row, row.ours), 0) / madeOver(row, row.theirs)))
+            : missOf(row),
         ),
       ),
     ),

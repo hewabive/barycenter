@@ -10,6 +10,7 @@ import {
   type Row,
   rebuiltOf,
   rowsOf,
+  scoreOf,
   tagOf,
   targetsOf,
   valleyOf,
@@ -84,6 +85,19 @@ test("a row is out only beyond its bound by more than twice its σ, theirs and o
   assert.equal(whereOf(row(2.4, 0), 0.01), "out");
   assert.equal(whereOf(row(2.4, 0), 0.3), "near");
   assert.equal(whereOf(row(2.4, 0.2), 0.01), "near");
+});
+
+test("a power whose sign turns is judged by what it makes over its span and not by its logarithm", () => {
+  const fall = targetsOf(ironsOf(DISKS)).find(({ id }) => id === "valley-fall");
+  assert.ok(fall !== undefined);
+  const missed = [0.06, 1e-6, -1e-6, -0.02].map((ours) => scoreOf([{ ...fall, ours }]).miss);
+  const awaited = [0.03, 0.09, 0.09, 0.11].map((apart) => apart * Math.log(10));
+  for (const [index, miss] of missed.entries()) {
+    assert.ok(Math.abs(miss - awaited[index]) < 1e-5, `${miss} for ${awaited[index]}`);
+  }
+  assert.equal(whereOf({ ...fall, ours: 0.06 }, 0.01), "within");
+  assert.equal(whereOf({ ...fall, ours: -0.02 }, 0.05), "near");
+  assert.equal(whereOf({ ...fall, ours: -0.02 }, 0.01), "out");
 });
 
 test("an out row names the issue of its own layout and side, or none", () => {
