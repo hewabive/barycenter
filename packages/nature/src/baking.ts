@@ -131,15 +131,15 @@ export function baked(body: Planetesimal, rock: Rock = ROCK, baking: Baking = BA
   const dense = 1 / ((body.silicate + body.iron) / rock.dense + body.ice / ICE_DENSE);
   const edges = Array.from(
     { length: cells + 1 },
-    (_, cell) => body.radius * (1 - (1 - cell / cells) ** 2),
+    (_, cell) => body.radius * (1 - Real.pow(1 - cell / cells, 2)),
   );
   const centres = edges.slice(1).map((outer, cell) => (outer + edges[cell]) / 2);
   const volumes = centres.map(
-    (_, cell) => (edges[cell + 1] ** round - edges[cell] ** round) / round,
+    (_, cell) => (Real.pow(edges[cell + 1], round) - Real.pow(edges[cell], round)) / round,
   );
-  const faces = edges.slice(1, -1).map((edge) => edge ** (round - 1));
+  const faces = edges.slice(1, -1).map((edge) => Real.pow(edge, round - 1));
   const gaps = centres.slice(1).map((centre, cell) => centre - centres[cell]);
-  const outer = body.radius ** (round - 1) / (body.radius - centres[cells - 1]);
+  const outer = Real.pow(body.radius, round - 1) / (body.radius - centres[cells - 1]);
   const born = Math.max(body.born, ALUMINIUM.begins);
   const heats = centres.map(() => body.surface);
   const held = heats.map((heat) => heldAt(table, heat));
@@ -184,7 +184,8 @@ export function baked(body: Planetesimal, rock: Rock = ROCK, baking: Baking = BA
   const whole = volumes.reduce((sum, volume) => sum + volume, 0);
   const reaches = [0, ...centres, body.radius];
   const tops = [peaks[0], ...peaks, body.surface];
-  const within = (inner: number, outer: number) => (outer ** round - inner ** round) / round;
+  const within = (inner: number, outer: number) =>
+    (Real.pow(outer, round) - Real.pow(inner, round)) / round;
   const shareBelow = (line: number) => {
     let below = 0;
     for (let piece = 0; piece < reaches.length - 1; piece++) {
