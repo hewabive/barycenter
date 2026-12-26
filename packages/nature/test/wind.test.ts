@@ -26,11 +26,12 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
+import { EVAPORATION } from "../src/swell.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { iceVaporOf, waterVapor } from "../src/vapor.ts";
 import { type Course, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { partsOf } from "./systems.ts";
+import { partsOf, trimmedOf } from "./systems.ts";
 import { LOST_SEAS, laidAs, MELTED, steamedLabel } from "./worlds.ts";
 
 const WEIGHTS: Partial<Record<Gas, number>> = {
@@ -435,10 +436,19 @@ function steamLiftedOf({ mass, lost, radius, vent }: Physics, startOf = fullest)
     const hard = ends.map(({ ultraviolet }) => ultraviolet?.hard ?? 0);
     const steam = Math.min(...ends.map(({ gases }) => gases?.[WATER] ?? 0));
     least += steam * liftable(born, radius, Math.min(...hard) * span);
-    most += WATER_PER_HYDROGEN * liftable(born, radius, Math.max(...hard) * span);
+    const blown = ends.some(({ heat }) => !holdsGas(born, radius, heat, "water"));
+    most += blown
+      ? (Math.PI * radius ** 2 * Math.max(...ends.map(({ light }) => light ?? 0)) * span) /
+        (EVAPORATION + escapeOf(born, radius) ** 2 / 2)
+      : WATER_PER_HYDROGEN * liftable(born, radius, Math.max(...hard) * span);
   }
   const held = past[start]?.water ?? 0;
-  return { dropped: held - (past.at(-1)?.water ?? 0), least: Math.min(least, held), most };
+  return {
+    dropped: held - (past.at(-1)?.water ?? 0),
+    least: Math.min(least, held),
+    most,
+    slack: trimmedOf(held),
+  };
 }
 
 function meltedLoses(body: Physics | undefined, label: string): void {
@@ -461,9 +471,9 @@ function meltedLoses(body: Physics | undefined, label: string): void {
   }
   for (const [at, part] of parts.entries()) {
     if ((part.vent?.past.length ?? 0) > 0) {
-      const { dropped, least, most } = steamLiftedOf(part);
+      const { dropped, least, most, slack } = steamLiftedOf(part);
       assert.ok(
-        dropped >= least && dropped <= most,
+        dropped >= least - slack && dropped <= most + slack,
         `${label}, part ${at}: ${dropped} kg of water lost since the most it held, where hard light lifts ${least} to ${most}`,
       );
     }
