@@ -18,6 +18,7 @@ import { orbitThen, tracedSystem } from "../src/system.ts";
 import { surveyed } from "./systems.ts";
 import {
   CYCLED,
+  ICY_BY_DWARF,
   LEANING_GIANT,
   LEANING_THEN,
   planOf,
@@ -68,6 +69,18 @@ test("made systems keep their bodies for three hundred turns when all pull on al
       assert.deepEqual(losses, []);
     });
   }
+});
+
+test("a moon torn from its planet does not go on crossing the orbit of that planet", {
+  todo: "nothing meets a body set free: it runs into the planet it left within 18 turns, issue #704",
+}, () => {
+  const system = surveySystem(1, planOf(ICY_BY_DWARF));
+  const { label } = ICY_BY_DWARF;
+  assert.ok(
+    system.bodies.some(({ freed }) => freed !== null),
+    label,
+  );
+  assert.deepEqual(trial(system, 300).losses, [], label);
 });
 
 test("a moon of a planet in gas lies in the plane of its side of the Laplace radius the planet has then: moon-tides.md", () => {
