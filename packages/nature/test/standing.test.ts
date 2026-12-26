@@ -15,6 +15,7 @@ import {
   planOf,
   SHARED,
   slowSeedsIn,
+  slowSeedsOf,
 } from "../bin/jobs.ts";
 import { keyedOf, SOLAR, solarRestOf, type Tree, treeNow } from "../bin/keys.ts";
 import {
@@ -242,6 +243,13 @@ test("the shares that hold a system the last run took long over start before the
   assert.equal(new Set(sharesOf(fast).map(({ seconds }) => seconds)).size, 1);
   const other = costsAfter(kept, 2, new Map([["census", 900]]), new Map(), { census: {} });
   assert.deepEqual(other.slow, kept.slow);
+  const laid = [116, 116, 9].map((seed, at) =>
+    slowLine(`seed ${seed} of the examples laid as null ${at} 1 process`, 300 + at),
+  );
+  const examples = slowSeedsIn(slowIn(laid.join("\n")));
+  assert.deepEqual(examples, { 9: 302, 116: 601 });
+  const both = costsAfter(kept, 3, new Map([["examples", 900]]), new Map(), { examples });
+  assert.deepEqual(slowSeedsOf(both), ["9", "10", "13", "116"]);
 });
 
 test("the shares of a sheet start by their own measured times, longest first, and keep their number while they are near the size of a share", () => {

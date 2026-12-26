@@ -185,7 +185,8 @@ const CARRY = /^Carry: (.*)$/m;
 const CARRYING = /^(.+)-carry-(\d+)-of-(\d+)$/;
 const DECIDED = /^(.+)-carried$/;
 const NUMBERED = /^sweeps-(\d+)$/;
-const COUNTED_SLOWLY = /^sketchSystem\((\d+), .* counted by pnpm census: (\d+) s$/;
+const LAID_SLOWLY =
+  /^(?:sketchSystem\((\d+), .* counted by pnpm census|seed (\d+) of the examples laid as .*): (\d+) s$/;
 const EXAMPLES = "packages/nature/bin/examples.ts";
 const READER = new URL("../test/examples.ts", import.meta.url).href;
 
@@ -301,12 +302,20 @@ export function costsAfter(
 }
 
 export function slowSeedsIn(told: string[]): SlowSeeds {
-  return Object.fromEntries(
-    told.flatMap((line) => {
-      const found = COUNTED_SLOWLY.exec(line);
-      return found === null ? [] : [[found[1], Number(found[2])]];
-    }),
-  );
+  const slow: SlowSeeds = {};
+  for (const line of told) {
+    const [, counted, laid, seconds] = LAID_SLOWLY.exec(line) ?? [];
+    const seed = counted ?? laid;
+    if (seed !== undefined) {
+      slow[seed] = (slow[seed] ?? 0) + Number(seconds);
+    }
+  }
+  return slow;
+}
+
+export function slowSeedsOf({ slow = {} }: Costs): string[] {
+  const seeds = new Set(Object.values(slow).flatMap((each) => Object.keys(each)));
+  return [...seeds].sort((one, two) => Number(one) - Number(two));
 }
 
 export function costsText(costs: Costs): string {
@@ -330,7 +339,14 @@ function shareUnit(sheet: Sheet | null, at: number, of: number, seconds: number)
     sheets: [],
     tasks: ({ data }) => [
       sheet === null
-        ? examplesRan(name, ["--share", `${at}/${of}`, "--into", into(data)])
+        ? examplesRan(name, [
+            "--share",
+            `${at}/${of}`,
+            "--into",
+            into(data),
+            "--slow",
+            slowSeedsOf(costsNow()).join(","),
+          ])
         : pnpmRan(name, [...sheet.args, "--share", `${at}/${of}`, "--into", into(data)]),
     ],
   };

@@ -413,7 +413,7 @@ function slowOf(jobs: string, name: string): string[] {
   return existsSync(path) ? slowIn(readFileSync(path, "utf8")) : [];
 }
 
-function slowSeedsOf(jobs: string, names: string[], sheet: string): SlowSeeds {
+function slowSeedsFor(jobs: string, names: string[], sheet: string): SlowSeeds {
   return slowSeedsIn(
     names.filter((name) => SHARED.exec(name)?.[1] === sheet).flatMap((name) => slowOf(jobs, name)),
   );
@@ -964,7 +964,7 @@ try {
   const slow = Object.fromEntries(
     [...measured.keys()]
       .filter((sheet) => names.some((one) => SHARED.exec(one)?.[1] === sheet))
-      .map((sheet) => [sheet, slowSeedsOf(jobs, names, sheet)]),
+      .map((sheet) => [sheet, slowSeedsFor(jobs, names, sheet)]),
   );
   const after = costsAfter(costs, id, measured, spent, slow);
   if (values.write && measured.size > 0) {

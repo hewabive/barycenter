@@ -152,6 +152,20 @@ function taskOf(seed: number, laying: Lane[]): Task {
   return { seed, keys };
 }
 
+export function dealt(
+  { seed, keys }: Task,
+  [at, shares]: [at: number, shares: number],
+  slow: ReadonlySet<number>,
+): Task {
+  const share = (seed - 1) % shares;
+  const own = slow.has(seed)
+    ? keys.filter((_, place) => (share + place) % shares === at)
+    : share === at
+      ? keys
+      : [];
+  return { seed, keys: own };
+}
+
 function spentWith(spent: Spent, more: Spent): void {
   spent.laid += more.laid;
   spent.seconds += more.seconds;
@@ -276,15 +290,22 @@ function sharedOf(said: string): [at: number, shares: number] {
   return [at, shares];
 }
 
-async function shareLaid(said: string, into: string, threads: number, kept: Kept): Promise<void> {
+async function shareLaid(
+  said: string,
+  into: string,
+  threads: number,
+  kept: Kept,
+  slow: ReadonlySet<number>,
+): Promise<void> {
   const [at, shares] = sharedOf(said);
   const start = performance.now();
   const lanes = lanesOf();
   const extents = lanes.map((lane) => extentOf(lane, kept));
   const reaching = (seed: number) => lanes.filter((_, place) => extents[place] >= seed);
   const tasks = Array.from({ length: Math.max(0, ...extents) }, (_, place) => place + 1)
-    .filter((seed) => (seed - 1) % shares === at)
-    .map((seed) => taskOf(seed, reaching(seed)));
+    .sort((one, two) => Number(slow.has(two)) - Number(slow.has(one)))
+    .map((seed) => dealt(taskOf(seed, reaching(seed)), [at, shares], slow))
+    .filter(({ keys }) => keys.length > 0);
   await laid(
     threads,
     () => tasks.shift() ?? null,
@@ -453,6 +474,7 @@ async function main(): Promise<void> {
       threads: { type: "string", default: String(availableParallelism()) },
       share: { type: "string" },
       into: { type: "string" },
+      slow: { type: "string", default: "" },
       from: { type: "string" },
     },
   });
@@ -469,7 +491,8 @@ async function main(): Promise<void> {
     if (values.share === undefined || values.into === undefined || others.some(Boolean)) {
       throw new Error("Use --share k/n with --into <file>, and neither --write nor --from.");
     }
-    await shareLaid(values.share, here(values.into), threads, before);
+    const slow = new Set(values.slow.split(",").filter(Boolean).map(Number));
+    await shareLaid(values.share, here(values.into), threads, before, slow);
     return;
   }
   if (values.check) {

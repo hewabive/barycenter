@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { SLOW_SECONDS, slowIn, slowLine } from "../bin/bounds.ts";
 import {
   composed,
+  dealt,
   extentOf,
   headNow,
   headWithout,
@@ -62,6 +63,19 @@ test("a pick is sought past its last kept seed, and to its own most when it lack
   assert.equal(soughtTo(pick, at(3, 950)), 1000);
   assert.equal(soughtTo(pick, at(3)), 1000);
   assert.equal(soughtTo(pick), 1000);
+});
+
+test("each plan of each seed is laid by one share, and those of a slow seed by as many as it has plans", () => {
+  const shares = 5;
+  const keys = ["one", "two", "three"];
+  const laidBy = (seed: number) =>
+    Array.from({ length: shares }, (_, at) => dealt({ seed, keys }, [at, shares], new Set([7])))
+      .map(({ keys: own }) => own)
+      .filter((own) => own.length > 0);
+  for (const seed of [1, 6, 7, 8]) {
+    assert.deepEqual(laidBy(seed).flat().sort(), [...keys].sort(), `seed ${seed}`);
+    assert.equal(laidBy(seed).length, seed === 7 ? keys.length : 1, `seed ${seed}`);
+  }
 });
 
 test("a pick found nowhere by the shares is named at once, and nothing is laid for it", {
