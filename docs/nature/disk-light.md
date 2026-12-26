@@ -1,0 +1,51 @@
+# The light a disk takes
+
+What the light of its star gives the middle of a disk, which is nearly all its heat once its cloud has fallen in, as its friction frees its own high up ([disk-heat](disk-heat.md)).
+Code: `packages/nature/src/midplane.ts` (`faceOf`, `midHeatOf`, `wallOf`, `raisedOf`, `SHONE`, `VEIL`), `viscous.ts` (`FACING`).
+Tests: `packages/nature/test/midplane.test.ts`, `forming.test.ts`.
+
+## What it catches
+
+- **A flat disk** takes its light times the radius of the star over the distance cubed. **A flared face** takes more, by the angle at which it rises, and half of that goes down. On a face one height of the gas up, rising as the distance to the 2/7, as NGPPS lays it (Emsenhuber and others 2021a, their equation 5), that gives 90 K at 1 AU round a Sun of the Sun's light. With the flat light and the cloud it is 98 K, and 57 K at 3 AU (computed here).
+- A disk round more stars takes the sum of their light, and of each one's light times its radius (`grazing`).
+- **The face** stands where the light that grazes it is spent in the small dust above: at χ heights of the gas, where 1 − erf(χ/√2) = 2α/τ (Dullemond and others 2001, their equation A9). τ is the depth of all the small dust to starlight, α the angle of the light: 0.4 radii of the star over the distance, and the rise of the face (their equation 1).
+- They let that rise come out, as a fixed one is off by up to two. Here it is told in place, as (2/7 + 8s/7k)/(1 + 8/7k) and never under nought: s is the slope of τ with distance, k that of the dust above with height (`faceOf`; derived here). s is fitted to the places within half an e-fold (`FACING`), each by its nearness and by the τ/(1 + τ) it shades, so that no place comes in or drops out at a stroke. Solved over a whole disk instead, the heat is within 4 percent of it, and within 17 at the taper of a disk (computed here).
+- The face is found anew with the light, every eighth step of the gas ([disk-1d](disk-1d.md)).
+- As the gas of a planet's place clears, its light is what it caught last, less by what the gas left on the way lets through ([envelope-loss](envelope-loss.md)).
+
+## Its small dust
+
+- It takes 1300 cm²/g of starlight (`VEIL.opacity`, in m²/kg; Flock and others 2019, their table 1).
+- It is 10^-3 of the gas at every hour, by its metals (`VEIL.share`; theirs too). Zhang and others (2017) take a tenth of the dust of TW Hya.
+- It is not read from the dust that a disk has left ([dust](dust.md)). Taken from there, light and dust drive each other, and nothing damps it: one rounding of the star's mass moves the heat by up to a tenth within 0.1 million years, and the end of the gas by a hundredth (computed here).
+- It is mixed with the gas to any height, as both take it. Settled as grains of a thousandth of a millimeter are by the 3·10^-4 that stirs the dust, the face of RXJ 1615 would stand at 0.115 of its distance at 44 AU, where 0.148 is seen, and HD 163296 would have 10 K at 100 AU (computed here).
+
+## Its inner wall
+
+- Where dust begins the light strikes the disk head-on. Within 0.3 AU of a star of 1.92 times the Sun's light the heat is that of Flock and others (2019, read here from their figure 4): 1470 K at 0.07 AU, 970 at 0.1, 900 at 0.108, 720 at 0.15 and 465 at 0.2. What it has over their root law farther out, 201 K at 1 AU, is a fifth part of the sum (`wallOf`). For other light the distances go as its 0.6 power, as their edge does (their section 4.4).
+
+## Checks
+
+- Nothing is measured inside 5 AU, where most planets form. Farther out close enough is half again, the gap between a disk that lets its own heat through and one that is opaque to it, which no law of this kind follows.
+- Two disks have both the heat of their middle and their gas measured. Beside them stands the disk that Flock and others work out in full. Ours has their gas and 10^-3 of small dust (computed here, tested):
+
+| Disk      | AU   | Theirs, K  | Ours | Face one height up | Gas from                       |
+| --------- | ---- | ---------- | ---- | ------------------ | ------------------------------ |
+| TW Hya    | 5    | 52         | 43   | 35                 | Zhang and others 2017          |
+| TW Hya    | 20.5 | 27 (+3/−2) | 22   | 19                 | the same                       |
+| HD 163296 | 100  | 19 to 24   | 23   | 26                 | Flaherty and others 2015, 2017 |
+| Flock's   | 1    | 201        | 156  | 128                | Flock and others 2019          |
+| Flock's   | 10   | 64         | 50   | 41                 | the same                       |
+
+- For HD 163296 theirs is 17.5 and 21.8 K at 150 AU (Flaherty and others 2015; Flaherty and others 2017), carried to 100, and that of Brittain and others (2023). Ten times the small dust or a tenth of it moves ours by 4 to 14 percent, there by 20 to 27.
+- The face is seen in scattered light (Avenhaus and others 2018, their tables 2 and 5). It stands at 0.148 of the distance round RXJ 1615 at 44 AU, 0.139 round PDS 66 at 85, 0.18 round IM Lup at 92 and 0.21 round MY Lup at 121. Ours stands at 0.18, 0.15, 0.23 and 0.18, with a hundred times their dust as gas (computed here, tested), spread to 100 AU (chosen for play). Close enough is half again.
+- With the face one height up the gas of the Flying Saucer, seen edge-on, has 11 K at 100 AU, for the 10 K of Guilloteau and others (2025), by their word mostly the shape they give its rise with height.
+- Five have their heat bounded from above, by the layers over the middle or by the frozen layer about it: DM Tau, V4046 Sgr, IM Lup, AS 209 and Oph 163131. With the face one height up ours stands under the bound in all, at 0.45 to 0.67 of it (Galloway-Sprietsma and others 2025; Law and others 2021; Flores and others 2021). Their light and mass are those of Long and others (2022, their table 1), for the last those of Flores and others (their table 1).
+
+## Known wrong
+
+- TW Hya and the disk of Flock and others are about a fifth colder here than theirs.
+- Past some 150 AU the face stands too high: at 0.28 of the distance round RXJ 1615 at 164 AU, where 0.168 is seen (computed here). There the small dust does settle, or is less.
+- No part of the face throws a shadow on what lies behind it, and scattered light does not count. So where the gas thins fast outward the middle falls to the heat of its cloud.
+- A disk whose dust has sunk, grown or gone takes as much light here as one that has it all. With a tenth of the small dust it would take 4 to 14 percent less heat, and with hardly any, starlight should reach the middle straight and warm it.
+- Gas and dust have one heat. The dust of the Flying Saucer darkens the clouds behind it as if at 5.5 K from 20 to 180 AU, half the heat of its gas, while a fit of its own light gives 9 K, the heat of the gas (Guilloteau and others 2025, their section 3.2 and table 1). Ours falls no lower than the 10 K of the cloud.

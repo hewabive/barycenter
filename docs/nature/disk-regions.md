@@ -17,16 +17,16 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 | Region, age in million years | Light, Habing | 0.25 to 2 Suns: ours, counted    | 0.08 to 0.15 Suns: ours, counted |
 | ---------------------------- | ------------- | -------------------------------- | -------------------------------- |
-| Taurus, 1.5                  | 2.9           | 0.77 (0.69 to 0.81), 0.59 ± 0.09 | 0.64, 0.32 ± 0.10                |
-| Chamaeleon I, 2              | 4.6           | 0.74 (0.63 to 0.77), 0.44 ± 0.08 | 0.18, 0.32 ± 0.10 with IC 348    |
-| Upper Scorpius, 6.3          | 20            | 0.06 (0.02 to 0.08), 0.07 ± 0.02 | 0.00, 0.05 ± 0.05                |
-| sigma Orionis, 2.5           | 233           | 0.65, 0.30 ± 0.17                |                                  |
-| 25 Orionis, 8.5              | 18            | 0.01 (0.01 to 0.01), 0.06 ± 0.02 |                                  |
+| Taurus, 1.5                  | 2.9           | 0.78 (0.72 to 0.81), 0.59 ± 0.09 | 0.67, 0.32 ± 0.10                |
+| Chamaeleon I, 2              | 4.6           | 0.75 (0.64 to 0.79), 0.44 ± 0.08 | 0.23, 0.32 ± 0.10 with IC 348    |
+| Upper Scorpius, 6.3          | 20            | 0.06 (0.03 to 0.11), 0.07 ± 0.02 | 0.00, 0.05 ± 0.05                |
+| sigma Orionis, 2.5           | 233           | 0.66, 0.30 ± 0.17                |                                  |
+| 25 Orionis, 8.5              | 18            | 0.01 (0.01 to 0.02), 0.06 ± 0.02 |                                  |
 
 - The shares are those Mohanty and others (2005, their section 5.4) give in the first three from the hydrogen line, and Fedele and others (2010, their table 2) in the last two; ours are 300 stars each (computed here), so a share near a half is known to 0.03. The lighter bin is all of type M5 and later, brown dwarfs with it, and ours starts at 0.08 Suns; a star of ours feeds there over 10^-12 Suns a year, the least their line tells.
 - The heavier stars feed where that line is stronger than flares make it, 10^-3.3 of the light of the star (Mohanty and others 2005, their section 5.1). By the fits of Alcalá and others (2017, their equation 1 and table B.1) that is 2·10^-10 and 2·10^-9 Suns a year round 0.3 and 1.2 Suns at 1.5 million years (derived here). The brackets carry the 0.41 of a power of ten those fits scatter by. sigma Orionis was told by the width of the line as well: ours feed there over 10^-11, the least Fedele and others tell.
 - Ten disks of Upper Scorpius stand in 2.5 to 12 Habing (Anania and others 2025b, their table 2), under the 20 all are held in.
-- What they feed in Chamaeleon I lies between the two fits of Manara and others (2017) for that region from 0.25 to 0.6 and from 0.6 to 2 Suns; from 0.08 to 0.15 those that feed take 10^−9.9 Suns a year on the median, over the higher fit but within their error of a rate, 0.35 of a power of ten (computed here).
+- What they feed in Chamaeleon I lies between the two fits of Manara and others (2017) for that region from 0.25 to 0.6 and from 0.6 to 2 Suns; from 0.08 to 0.15 those that feed take 10^−10.0 Suns a year on the median, over the higher fit but within their error of a rate, 0.35 of a power of ten (computed here).
 
 ## Stars that keep a disk
 
@@ -34,27 +34,27 @@ Warm dust round stars of 0.1 to 3 Suns, and dust seen at 24 µm round those of 0
 
 | Region, age in million years | Light, Habing | Warm: ours, counted | At 24 µm: ours, counted |
 | ---------------------------- | ------------- | ------------------- | ----------------------- |
-| Lupus, 2                     | 3.5           | 0.69, 0.53 ± 0.05   | 0.80, 0.57 ± 0.06       |
+| Lupus, 2                     | 3.5           | 0.71, 0.53 ± 0.05   | 0.81, 0.57 ± 0.06       |
 | Taurus, 1.5                  | 2.9           | 0.76, 0.61 ± 0.04   | 0.83, 0.76 ± 0.06       |
-| Chamaeleon I, 2              | 4.6           | 0.67, 0.51 ± 0.04   | 0.80, 0.71 ± 0.06       |
-| Chamaeleon II, 2             | 2.8           | 0.70, 0.75 ± 0.08   | 0.80, 0.82 ± 0.07       |
-| Serpens, 2                   | 3.9           | 0.68, 0.57 ± 0.04   | 0.80, 0.57 ± 0.07       |
-| Corona Australis, 2          | 9.9           | 0.62, 0.40 ± 0.10   |                         |
+| Chamaeleon I, 2              | 4.6           | 0.70, 0.51 ± 0.04   | 0.81, 0.71 ± 0.06       |
+| Chamaeleon II, 2             | 2.8           | 0.72, 0.75 ± 0.08   | 0.81, 0.82 ± 0.07       |
+| Serpens, 2                   | 3.9           | 0.70, 0.57 ± 0.04   | 0.81, 0.57 ± 0.07       |
+| Corona Australis, 2          | 9.9           | 0.65, 0.40 ± 0.10   |                         |
 | sigma Orionis, 2.5           | 233           | 0.37, 0.34 ± 0.06   |                         |
 | lambda Orionis, 4            | 537           | 0.08, 0.23 ± 0.07   |                         |
-| 25 Orionis, 8.5              | 18            | 0.02, 0.12 ± 0.07   |                         |
-| Upper Scorpius, 6.3          | 20            | 0.07, 0.09 ± 0.02   | 0.21, 0.14 ± 0.03       |
+| 25 Orionis, 8.5              | 18            | 0.03, 0.12 ± 0.07   |                         |
+| Upper Scorpius, 6.3          | 20            | 0.10, 0.09 ± 0.02   | 0.30, 0.14 ± 0.03       |
 
 - The counts are those of Ribas and others (2015, their table A.1), as are the ages of the regions without one above (their table 1): warm is dust seen under 10 µm, by their word within 1 AU, round stars down to about 0.1 Suns, and at 24 µm down to 0.4. Ours are 300 stars each and gas (computed here). They put the disks round both stars of a pair with those seen at 24 µm alone.
 - They say their ages may be too low by a factor of two; older regions would leave ours fewer.
-- By mass, in Chamaeleon I, 0.58, 0.76 and 0.80 of ours from 0.1 to 0.3, 0.3 to 1 and 1 to 3 Suns keep a disk, the one round both stars with it (300 stars each, computed here), where Luhman and others (2008, their table 10) count 0.43 ± 0.05, 0.64 ± 0.06 and 0.74 ± 0.10 of the types that stand for those masses.
-- In Taurus 0.30 of our pairs closer than 40 AU and 0.99 of our lone stars from 0.25 to 2.5 Suns keep one (of 395 and 949 among 1500 stars, computed here), where Kraus and others (2012, their section 4) count 0.37 (+0.09/−0.07) and 0.80 (+0.04/−0.06).
+- By mass, in Chamaeleon I, 0.62, 0.77 and 0.80 of ours from 0.1 to 0.3, 0.3 to 1 and 1 to 3 Suns keep a disk, the one round both stars with it (300 stars each, computed here), where Luhman and others (2008, their table 10) count 0.43 ± 0.05, 0.64 ± 0.06 and 0.74 ± 0.10 of the types that stand for those masses.
+- In Taurus 0.31 of our pairs closer than 40 AU and 1.00 of our lone stars from 0.25 to 2.5 Suns keep one (of 395 and 949 among 1500 stars, computed here), where Kraus and others (2012, their section 4) count 0.37 (+0.09/−0.07) and 0.80 (+0.04/−0.06).
 
 ## Known wrong
 
-- Our disks end too much alike: too many live while they are young and too few grow old. In 25 Orionis 0.02 keep a disk where 0.12 are counted, and 0.01 feed where 0.06 do.
-- Lone stars keep their disks too often while they are young: 0.99 against 0.80 in Taurus, which they put at 0.80 to 0.85 with the pairs they miss. Those of 0.25 to 2 Suns feed too often there and in Chamaeleon I, each within twice the count and above it, and in sigma Orionis 0.65 do where 0.30 are counted, over twice.
-- Our lightest stars end their disks too much at once: of those of 0.08 to 0.15 Suns 0.64 feed in Taurus and 0.18 in Chamaeleon I, half a million years older, where 0.32 are counted in both. The first is the twice allowed, the second near the half.
+- Our disks end too much alike: too many live while they are young and too few grow old. In 25 Orionis 0.03 keep a disk where 0.12 are counted, and 0.01 feed where 0.06 do. In Upper Scorpius 0.30 of the stars of 0.4 Suns and up are seen at 24 µm, where 0.14 are counted, a little over the twice allowed.
+- Lone stars keep their disks too often while they are young: 1.00 against 0.80 in Taurus, which they put at 0.80 to 0.85 with the pairs they miss. Those of 0.25 to 2 Suns feed too often there and in Chamaeleon I, each within twice the count and above it, and in sigma Orionis 0.66 do where 0.30 are counted, over twice.
+- Our lightest stars end their disks too much at once: of those of 0.08 to 0.15 Suns 0.67 feed in Taurus and 0.23 in Chamaeleon I, half a million years older, where 0.32 are counted in both. The first is over the twice allowed.
 - In the bright light of lambda Orionis 0.08 keep a disk where 0.23 are counted, under the half allowed.
-- So in weak light too many are left young and in strong light too few last. Most systems are born in strong light: the middle of the clouds is 520 Habing, and two in three lie from 48 to 7600 ([birth-cloud](birth-cloud.md)). Of stars of 0.08 to 0.25 Suns 0.22 keep warm dust at 1.5 million years in it and 0.02 at 3, where 0.64 and 0.24 do in the light of Taurus (100 each, computed here).
+- So in weak light too many are left young and in strong light too few last. Most systems are born in strong light: the middle of the clouds is 520 Habing, and two in three lie from 48 to 7600 ([birth-cloud](birth-cloud.md)). Of stars of 0.08 to 0.25 Suns 0.23 keep warm dust at 1.5 million years in it and 0.03 at 3, where 0.72 and 0.29 do in the light of Taurus (100 each, computed here).
 - That middle is taken over the stars born now within 1 to 2 kpc of the Sun (Winter and others 2020), while the planets ours are compared with go round old stars of the field. In what light those were born is not asked.

@@ -1,4 +1,14 @@
-import { gasSoundOf, midHeatOf, type Shone, stirredBy, wallOf, warmthOf } from "./midplane.ts";
+import {
+  faceOf,
+  gasSoundOf,
+  midHeatOf,
+  SHONE,
+  type Shone,
+  stirredBy,
+  VEIL,
+  wallOf,
+  warmthOf,
+} from "./midplane.ts";
 import type { Hearth } from "./nebula.ts";
 import { ASTRONOMICAL_UNIT, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -147,6 +157,7 @@ const STEP = { share: 0.01, renewed: 1e-4, least: 10 * YEAR, slower: 1 / 4, ligh
 const STRIPPED_MOST = 0.9;
 const MARKED = 0.03;
 const HEAVY = { stirring: 3e-2, from: 1.3, to: 1, settled: 1e-9 };
+const FACING = 0.5;
 const NUDGED = { by: 1e-3, log: Real.log1p(1e-3), most: 50 };
 const STAR_SEED = 1e-3;
 
@@ -238,6 +249,11 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   const stirs = new Float64Array(count).fill(stirring);
   const [sources, climbs, walls] = Array.from({ length: 3 }, () => new Float64Array(count));
   const logs = places.map(Real.log);
+  const [heights, raises, depths, shades] = Array.from(
+    { length: 4 },
+    () => new Float64Array(count),
+  );
+  const veiling = VEIL.opacity * VEIL.share * Real.pow(10, setup.metals);
   let [swift, growing, falling, missed] = [1, 0, 0, 0];
   const rushing =
     infall === undefined ? 0 : (infall.whole * infall.fallenBy(STEP.least)) / STEP.least;
@@ -258,12 +274,48 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     sources[count - 1] += falling * (1 - landedIn(outer, reach));
   };
 
+  const face = () => {
+    const ring = star.glow(time) > 0 ? (VEIL.ring * star.grazing(time)) / star.glow(time) : 0;
+    for (let cell = 0; cell < count; cell++) {
+      const depth = veiling * surface[cell];
+      depths[cell] = depth > 0 ? Real.log(depth) : 0;
+      shades[cell] = depth / (1 + depth);
+    }
+    const wide = Math.max(2, FACING / stride);
+    const reach = Math.floor(wide);
+    const riseIn = (cell: number) => {
+      let [all, places, values, squares, both] = [0, 0, 0, 0, 0];
+      for (let at = Math.max(0, cell - reach); at <= Math.min(count - 1, cell + reach); at++) {
+        const off = at - cell;
+        const weight = shades[at] * (1 - (off / wide) * (off / wide));
+        all += weight;
+        places += weight * off;
+        values += weight * depths[at];
+        squares += weight * off * off;
+        both += weight * off * depths[at];
+      }
+      const spread = all * squares - places * places;
+      return spread > 0 ? (all * both - places * values) / (spread * stride) : 0;
+    };
+    for (let cell = 0; cell < count; cell++) {
+      if (!(surface[cell] > TRACE)) {
+        raises[cell] = 0;
+        continue;
+      }
+      const veil = { depth: veiling * surface[cell], rise: riseIn(cell) };
+      const slim = Math.sqrt(sound * heat[cell]) / (turns[cell] * swift * places[cell]);
+      const { height, flare } = faceOf(veil, ring / places[cell], slim, heights[cell] || undefined);
+      heights[cell] = height;
+      raises[cell] = (height * flare) / SHONE.flare;
+    }
+  };
+
   const settled = { stir: stirring, heat: 0, warmth: warmths[0] };
   const settle = (cell: number, lying: number, calm: number, now: number, guess: number) => {
     const missAt = (stir: number) => {
       settled.stir = stir;
       settled.warmth = warmthIn(cell, now, stir);
-      settled.heat = midHeatOf(settled.warmth, shone, lying, guess, walls[cell]);
+      settled.heat = midHeatOf(settled.warmth, shone, lying, guess, walls[cell], raises[cell]);
       const toomre =
         (Math.sqrt(sound * settled.heat) * turns[cell] * swift) / (Math.PI * GRAVITY * lying);
       const heavy = Math.min(1, Math.max(0, (HEAVY.from - toomre) / (HEAVY.from - HEAVY.to)));
@@ -319,6 +371,9 @@ export function levelOf(star: Hearth, setup: Setup): Level {
         walls.set(logs.map(wallOf(shone.glow)));
       }
     }
+    if (steady === null && steps % STEP.lights === 0) {
+      face();
+    }
     const swell = now < star.mass ? growing / now : 0;
     const calm = infall === undefined ? 0 : Math.max(stirring, (infall.loose * falling) / rushing);
     for (let cell = 0; cell < count; cell++) {
@@ -326,7 +381,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
         stirUp(cell, calm, now);
       }
       heat[cell] =
-        steady?.[cell] ?? midHeatOf(warmths[cell], shone, surface[cell], heat[cell], walls[cell]);
+        steady?.[cell] ??
+        midHeatOf(warmths[cell], shone, surface[cell], heat[cell], walls[cell], raises[cell]);
       const kinetic = (kinetics[cell] * heat[cell]) / swift;
       flow[cell] = stirs[cell] * kinetic * roots[cell];
       pull[cell] =

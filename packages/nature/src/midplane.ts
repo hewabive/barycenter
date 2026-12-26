@@ -23,6 +23,16 @@ export interface Warmth {
   vapour: number;
 }
 
+export interface Veil {
+  depth: number;
+  rise: number;
+}
+
+export interface Face {
+  height: number;
+  flare: number;
+}
+
 export const SHONE = { flat: 2 / (3 * Math.PI), down: 1 / 2, flare: 9 / 7 - 1, cloud: 10 };
 const CLOUD = SHONE.cloud * SHONE.cloud * SHONE.cloud * SHONE.cloud;
 const OPACITY = 1e-3;
@@ -30,6 +40,8 @@ const EVAPORATING = { opacity: 2e77, heat: -24 };
 const DEPTHS = { thick: (1 / 2) * (3 / 8), thin: 2 * 2 * 2.4 };
 const CLIMBS = { flared: 0.5, grains: 2, vapour: EVAPORATING.heat + 0.5 };
 const WARMED = { rounds: 60, close: 1e-3 };
+export const VEIL = { opacity: 130, share: 1e-3, ring: 0.4, bend: 8 / 7 };
+const FACED = { rounds: 60, close: 1e-9, most: 12, first: 3 };
 const HOT = { stirring: 1e-2, heat: 900, wide: 12.5 };
 const WALL = {
   glow: 1.92 * SUN_GLOW,
@@ -104,6 +116,39 @@ export function wallOf(glow: number): (logOrbit: number) => number {
   };
 }
 
+const crestOf = (height: number) => 4 / (3 * height + Math.sqrt(height * height + 8));
+
+export function faceOf(
+  { depth, rise }: Veil,
+  ring: number,
+  slim: number,
+  guess = FACED.first,
+): Face {
+  const above = depth / Math.sqrt(2 * Math.PI);
+  let [low, high, height, flare] = [0, FACED.most, guess, 0];
+  for (let round = 0; round < FACED.rounds; round++) {
+    const crest = crestOf(height);
+    const steep = height / crest;
+    flare = Math.max(0, (steep * SHONE.flare + VEIL.bend * rise) / (steep + VEIL.bend));
+    const caught = ring + flare * height * slim;
+    const left = above * crest * Real.exp(-(height * height) / 2);
+    if (left > caught) {
+      low = height;
+    } else {
+      high = height;
+    }
+    const move =
+      left > 0 && caught > 0 ? (height * Real.log(left / caught)) / (steep + 1) : -height;
+    if (Math.abs(move) < FACED.close || high - low < FACED.close) {
+      return { height, flare };
+    }
+    const next = height + move;
+    height = next > low && next < high ? next : (low + high) / 2;
+  }
+  missedAt("face");
+  return { height, flare };
+}
+
 export function warmthOf(mass: number, metals: number, viscosity: number, orbit: number): Warmth {
   const cubed = orbit * orbit * orbit;
   const turn = Math.sqrt((GRAVITY * mass) / cubed);
@@ -121,15 +166,31 @@ export function warmthOf(mass: number, metals: number, viscosity: number, orbit:
   };
 }
 
+export function raisedOf(
+  { flat, flared, thin, grains, vapour }: Warmth,
+  { glow, grazing }: Shone,
+  surface: number,
+  heat: number,
+): number {
+  const [root, squared] = [Math.sqrt(heat), heat * heat];
+  const lit = flared * glow * root;
+  const eighth = squared * squared * squared * squared;
+  const own = surface * surface * squared * grains;
+  const bared = (vapour * surface * surface * surface * root) / (eighth * eighth * eighth);
+  const rest = flat * grazing + CLOUD + thin + Math.min(own, bared);
+  return lit > 0 ? Math.max(0, squared * squared - rest) / lit : 1;
+}
+
 export function midHeatOf(
   { flat, flared, thin, grains, vapour }: Warmth,
   { glow, grazing }: Shone,
   surface: number,
   guess = 100,
   wall = 0,
+  raised = 1,
 ): number {
   const rest = flat * grazing + CLOUD + thin + wall;
-  const lit = flared * glow;
+  const lit = flared * glow * raised;
   const own = grains * surface * surface;
   const bared = vapour * surface * surface * surface;
   let heat = guess;

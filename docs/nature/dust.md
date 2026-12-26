@@ -37,7 +37,7 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 - Pebbles that drift are held up by traps anywhere in the disk, and a share of them becomes planetesimals over five heights of the gas (Lenz and others 2019). A trap lasts 100 turns, and makes some only where it gathers a body 100 km across in that time (`TRAPS`; theirs).
 - The numbers are one whole set, that of the disk Lenz and others (2020) find most fit for the Solar System: a share of 0.05, broken at 2 m/s, stirred by 3·10^-4, traps from 1600 turns on, half the grains of a Stokes number of 0.005 held and 0.97 of those of 0.01 (their equation 31).
-- Their disk is laid whole, ours falls in. So the 1600 turns are those the gas of a place has made on the mean: one more with each turn, and gas new from the cloud has made none (derived here). A disk of a Sun makes 89 Earths so, one of 0.2 Suns 9.9. Counted from the last gas that falls in they would make 66 and 3.7, from the first moment as many as ours (32 disks each, computed here).
+- Their disk is laid whole, ours falls in. So the 1600 turns are those the gas of a place has made on the mean: one more with each turn, and gas new from the cloud has made none (derived here). A disk of a Sun makes 78 Earths so, one of 0.2 Suns 9.6. Counted from the last gas that falls in they would make 0.74 and 0.37 of that, from the first moment as much as ours (32 disks each, computed here).
 - On that disk, the planetesimals after a million years beside their figure B.2, by eye, with the heat read back from their figure B.3 (held within a third from 2 AU out, within three times inside):
 
 | AU          | 0.45 | 1   | 2   | 3   | 10  | 20   |
@@ -46,8 +46,8 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 | theirs      | 1    | 9   | 38  | 28  | 1.9 | 0.15 |
 
 - With the numbers of Lenz and others (2019) in place of these, their own disk makes 131 and 160 Earths for shares of 0.1 and 0.8, where they show 120 and 150 (figures 4 and 9, by eye; held within a fifth). Cells four times narrower and steps three times shorter move the whole by under 2 percent (tested).
-- A made disk of a Sun makes 89 Earths on the middle, 40 to 180 in two of three, of 2.5 percent of its dust. Half of them are made by 0.52 million years and nine tenths by 0.76 (32 disks, computed here). At steps a fifth as long disks of 0.2 to 2 Suns make 1 to 7 percent more on the middle (24 disks each, computed here).
-- Of these 0.17 Earths lie inside 0.3 AU and 7.0 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
+- A made disk of a Sun makes 78 Earths on the middle, 37 to 140 in two of three, of 2.2 percent of its dust. Half of them are made by 0.52 million years and nine tenths by 0.78 (32 disks, computed here). At steps a fifth as long disks of 0.2 to 2 Suns make 1 to 7 percent more on the middle (24 disks each, computed here).
+- Of these 0.07 Earths lie inside 0.3 AU and 3.7 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
 - Planetesimals stay where they are made. They keep the make and the heat of the dust they came from, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
 - They are followed as bodies of 300 m, as in NGPPS (Emsenhuber and others 2021a, their Table 1), and do not grind one another down. They weigh 3.2 g/cm³ where dry and 1 where icy, and between by their ice.
 
@@ -68,13 +68,13 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 | Suns | 1 to 3 My, Earths: ours, compact | 3 to 5 My   | with structure, all ages |
 | ---- | -------------------------------- | ----------- | ------------------------ |
-| 0.2  | 0.04, 0.68                       | 0.003, 0.81 | 4                        |
-| 0.5  | 1.1, 1.9                         | 0.08, 1.5   | 10                       |
-| 1    | 9.3, 4.0                         | 0.5, 2.5    | 20                       |
+| 0.2  | 0.04, 0.68                       | 0.002, 0.81 | 4                        |
+| 0.5  | 1.0, 1.9                         | 0.07, 1.5   | 10                       |
+| 1    | 0.9, 4.0                         | 0.2, 2.5    | 20                       |
 
-- Close enough is the scatter of their fit, 0.55 in the logarithm, 3.5 times. So the first million years after the infall hold round 0.5 and 1 Suns. Round 0.2 Suns, and past 3 million years round all, our disks are 5 to 280 times too empty.
+- Close enough is the scatter of their fit, 0.55 in the logarithm, 3.5 times. So only the first years hold, round 0.5 Suns. Round 0.2 and 1 Suns our disks are then 16 and 4 times too empty, and past 3 million years 14 to 370 times round all. At a million years alone all hold: 0.7, 6 and 12 Earths, where Pascucci and others (2016, their table 4) fit 1.2, 5 and 16 to all disks of Taurus, of either kind.
 - No disk of the ringed kind is made, 9 percent of those round stars of 0.1 to 0.5 Suns, 27 to 1 Sun and half or more above (van der Marel and Mulders 2021, their figure 6). A ring that lets nothing pass 20 AU from the end of the infall on would leave 2.0 and 36 Earths at 2 million years round 0.2 and 1 Suns, with two thirds of the planetesimals inside 3 AU (24 disks, computed here). The traps of Lenz and others leave out the dust they hold (2020, their section 4.3).
-- The heat of a disk does not follow the dust that is left in it. As its friction is freed high up ([disk-heat](disk-heat.md)), its depth hardly heats its middle: with the dust that is left, over the thickness of the gas, disks of 0.2 to 2 Suns make as many planetesimals within a tenth. At the steps in use they would make up to 4.5 times as many, which goes with steps a fifth as long (24 disks each, computed here).
+- The heat of a disk does not follow the dust that is left in it. As its friction is freed high up ([disk-heat](disk-heat.md)), the depth of that dust hardly heats its middle. The light it takes would follow its small dust, and why that is not laid stands in [disk-light](disk-light.md). Laid, it makes as many planetesimals round 0.2 to 2 Suns within a tenth (48 disks each, computed here).
 - Grains do not bounce. The speeds measured for it run from 0.04 to 1 m/s (Jiang and others 2024, after others). At the first a disk of a Sun would make an eightieth of its planetesimals, at the second two fifths, and hold 12 or 4 times the dust at 2 million years (24 disks, computed here).
 - Three smaller things are left out: grains that settle at unlike speeds and those that circle at unlike speeds, which break none that the two named here do not; the push of dust on the gas, which moves the dust held by about a tenth (computed here), as Toci and others (2021) find it not significant where dust drifts fast.
 - Planetesimals are made 100 km across and eaten as bodies of 300 m. What would grind the one to the other is not made.

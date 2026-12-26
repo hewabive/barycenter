@@ -4,7 +4,7 @@ import type { Encounters } from "./encounters.ts";
 import { ROCK_START } from "./heat.ts";
 import { type Blow, type History, historiesOf, type Mark, strikeOf } from "./history.ts";
 import { lifeIn } from "./metals.ts";
-import { gasOpacityOf, midHeatOf, warmthOf } from "./midplane.ts";
+import { gasOpacityOf, midHeatOf, raisedOf, warmthOf } from "./midplane.ts";
 import type { GasDisk } from "./nebula.ts";
 import { balanceHeat, DALTON, GAS_WEIGHT, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -120,12 +120,13 @@ export function clearingOf(
     depth += passed * gasOpacityOf(disk.heatAt(at, last), densityAt(at), metals);
   }
   const { glow, grazing } = disk.shoneAt(last);
+  const litBy = (caught: number) => ({ glow: glow * caught, grazing: grazing * caught });
+  const raised = raisedOf(warmth, litBy(-Real.expm1(-depth)), whole, guess);
   return (time) => {
     const left = time <= last ? 1 : whole > 0 ? surfaceAt(time) / whole : 0;
     const shaded = depth * left;
-    const caught = -Real.expm1(-shaded);
-    const shone = { glow: glow * caught, grazing: grazing * caught };
-    const heat = midHeatOf(warmth, shone, whole * left, guess);
+    const shone = litBy(-Real.expm1(-shaded));
+    const heat = midHeatOf(warmth, shone, whole * left, guess, 0, raised);
     const then = Math.max(time, YOUNGEST);
     const direct = balanceHeat(glowAt?.(then) ?? lifeIn(star, metals, then).glow, orbit, 0);
     return {

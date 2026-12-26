@@ -3,11 +3,14 @@ import { test } from "node:test";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import {
+  faceOf,
   gasOpacityOf,
   midHeatOf,
   opacityOf,
+  raisedOf,
   SHONE,
   type Shone,
+  VEIL,
   warmthOf,
 } from "../src/midplane.ts";
 import { corotationOf, heightOf } from "../src/nebula.ts";
@@ -15,6 +18,7 @@ import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
   DALTON,
+  EARTH_MASS,
   GAS_WEIGHT,
   GRAVITY,
   RADIATION,
@@ -55,6 +59,48 @@ const fedAt = (
     heat = Math.sqrt(heat * midHeatOf(warmth, shone, surface, heat));
   }
   return { heat, surface };
+};
+
+interface Dusty {
+  suns: number;
+  light: number;
+  radius: number;
+  gas: (au: number) => number;
+}
+
+const facedAt = ({ suns, light, radius, gas }: Dusty, au: number, share = VEIL.share) => {
+  const [orbit, glow] = [au * AU, light * SUN_GLOW];
+  const shone = { glow, grazing: glow * radius * SUN_RADIUS };
+  const warmth = warmthOf(suns * SUN_MASS, 0, DRIVE.warming, orbit);
+  const veil = {
+    depth: VEIL.opacity * share * gas(au),
+    rise: Math.log(gas(au * 1.01) / gas(au / 1.01)) / (2 * Math.log(1.01)),
+  };
+  let heat = 100;
+  let [slim, face] = [0, { height: 0, flare: 0 }];
+  for (let round = 0; round < 60; round++) {
+    slim = heightOf(heat, orbit, suns * SUN_MASS);
+    face = faceOf(veil, (VEIL.ring * radius * SUN_RADIUS) / orbit, slim);
+    heat = midHeatOf(warmth, shone, 0, heat, 0, (face.height * face.flare) / SHONE.flare);
+  }
+  return { ...face, heat, stands: face.height * slim };
+};
+const spreadTo = (earths: number, reach: number) => (au: number) =>
+  ((100 * earths * EARTH_MASS) / (2 * Math.PI * (reach * AU) ** 2)) *
+  (reach / au) *
+  Math.exp(-au / reach);
+const HYDRA = {
+  suns: 0.81,
+  light: 0.34,
+  radius: 1.1,
+  gas: (au: number) => 130 * (au / 20.5) ** -0.9,
+};
+const FLOCK = { suns: 1, light: 1.92, radius: 2.6, gas: (au: number) => 6750 / au };
+const HERBIG = {
+  suns: 2.04,
+  light: 17,
+  radius: 1.6,
+  gas: spreadTo((0.09 * SUN_MASS) / EARTH_MASS / 100, 194),
 };
 
 const LAMINAR = [
@@ -117,8 +163,10 @@ test("what a calm disk frees by its fall leaves its middle as cold as light make
     }
     assert.ok(heat > rubbed && heat < 1.2 * rubbed, `${label}: ${heat} by friction, ${rubbed}`);
     const whole = (freed ** 4 + lit ** 4) ** (1 / 4);
-    const laid = midHeatOf(warmthOf(SUN_MASS, 0, DRIVE.warming, orbit * AU), SUNLIGHT, surface);
-    assert.ok(laid > whole / 1.5 && laid < whole, `${label}: ${laid}, theirs ${whole}`);
+    const gas = (au: number) => surface * (au / orbit) ** -1.5;
+    const laid = facedAt({ suns: 1, light: 1, radius: 1, gas }, orbit).heat;
+    const told = `${label}: ${laid}, theirs ${whole}`;
+    assert.ok(laid > whole / HALF_AGAIN && laid < whole * HALF_AGAIN, told);
   }
 });
 
@@ -165,6 +213,76 @@ test("the light of its star alone warms it by the powers of a flared disk betwee
   near(fallAt(1, { ...SUNLIGHT, grazing: 0 }), 3 / 7, 0.01, "flared alone");
   assert.ok(fallAt(0.05) > 0.65, "flat near the star");
   assert.ok(fallAt(1000) < 0.05, "its cloud far out");
+});
+
+test("its lit face stands where the starlight that grazes it is spent in the small dust above, as Dullemond and others 2001 ask in their equation A9", () => {
+  for (const depth of [1, 30, 1e3, 1e5]) {
+    for (const rise of [-2, -1, 0]) {
+      for (const slim of [0.02, 0.05, 0.1]) {
+        const { height, flare } = faceOf({ depth, rise }, 1e-3, slim);
+        const step = 1e-3;
+        let above = 0;
+        for (let at = height + step / 2; at < height + 12; at += step) {
+          above += (depth * step * Math.exp(-(at ** 2) / 2)) / Math.sqrt(2 * Math.PI);
+        }
+        const label = `${depth}, ${rise}, ${slim}`;
+        near(above / (1e-3 + flare * height * slim), 1, 0.05, `spent above ${height}: ${label}`);
+      }
+    }
+  }
+});
+
+test("the rise of its lit face told in place is that of the face itself, within 0.04 where its gas thins as its distance", () => {
+  for (const disk of [HYDRA, FLOCK]) {
+    for (const au of [0.5, 1, 3, 10, 30]) {
+      const [near, here, far] = [au / 1.1, au, au * 1.1].map((at) => facedAt(disk, at));
+      const rise = Math.log(far.stands / near.stands) / (2 * Math.log(1.1));
+      assert.ok(Math.abs(rise - here.flare) < 0.04, `${au} AU: ${here.flare} told, ${rise} seen`);
+    }
+  }
+});
+
+test("by its own gas and small dust the middle of three disks is as warm as it is measured or worked out in full, within half again", () => {
+  for (const [name, disk, au, least, most] of [
+    ["TW Hya, by Zhang and others 2017", HYDRA, 5, 48, 58],
+    ["TW Hya, by Zhang and others 2017", HYDRA, 20.5, 25, 30],
+    ["HD 163296, by Flaherty and others 2015 and 2017", HERBIG, 100, 19, 24],
+    ["the disk of Flock and others 2019", FLOCK, 1, 201, 201],
+    ["the disk of Flock and others 2019", FLOCK, 10, 63.6, 63.6],
+  ] as const) {
+    const { heat } = facedAt(disk, au);
+    const told = `${name}, at ${au} AU: ${heat} K for ${least} to ${most}`;
+    assert.ok(heat > least / HALF_AGAIN && heat < most * HALF_AGAIN, told);
+  }
+});
+
+test("the lit face of four disks stands as high as Avenhaus and others 2018 see it inside 125 AU, within half again", () => {
+  for (const [name, suns, light, radius, earths, au, seen] of [
+    ["RXJ 1615", 0.8, 0.99, 1.7, 72, 44, 0.148],
+    ["PDS 66", 1.4, 1.36, 1.5, 43, 85, 0.139],
+    ["IM Lup", 0.7, 1.56, 2.6, 121, 92, 0.18],
+    ["MY Lup", 1.3, 1.35, 1.4, 27, 121, 0.21],
+  ] as const) {
+    const { stands } = facedAt({ suns, light, radius, gas: spreadTo(earths, 100) }, au);
+    const told = `${name}, at ${au} AU: ${stands} for ${seen}`;
+    assert.ok(stands > seen / HALF_AGAIN && stands < seen * HALF_AGAIN, told);
+  }
+});
+
+test("a disk that has lost its small dust takes less light", () => {
+  const heats = [1e-2, 1e-3, 1e-4, 1e-5].map((share) => facedAt(FLOCK, 3, share).heat);
+  assert.deepEqual(
+    heats,
+    heats.toSorted((one, two) => two - one),
+  );
+});
+
+test("the light it takes is read back from its heat", () => {
+  const warmth = warmthOf(SUN_MASS, 0, DRIVE.stirring, AU);
+  for (const raised of [0.5, 1, 3]) {
+    const heat = midHeatOf(warmth, SUNLIGHT, 1000, 100, 0, raised);
+    near(raisedOf(warmth, SUNLIGHT, 1000, heat) / raised, 1, 1e-3, `${raised}`);
+  }
 });
 
 const MEASURED: [string, number, number, number, number, number][] = [

@@ -26,11 +26,12 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [disk-end](disk-end.md): its end, lives of disks against those measured
 - [disk-regions](disk-regions.md): disks kept and stars fed in young regions
 - [disk-heat](disk-heat.md): heat and height of the gas
+- [disk-light](disk-light.md): the light a disk takes
 - [disk-1d](disk-1d.md): how the gas is followed along its radius
 - [dust](dust.md): planetesimals
 - [dry-rock](dry-rock.md): where inner rock is born
 - [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes, its steps
-- [core-gas](core-gas.md): how fast gas enters a core past its gap, and how what it takes is missing in its disk
+- [core-gas](core-gas.md): how fast gas enters a core past its gap, and leaves its disk
 - [core-checks](core-checks.md): one core's track against published tracks, giants by iron round made disks
 - [migration](migration.md): the torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): one core's gas, detailed and fast, its gap from NGPPS
@@ -40,7 +41,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, mergers
 - [chains](chains.md): cores caught in resonance: when a chain catches, stretches, lets go, and crosses without gas
 - [chains-edge](chains-edge.md): chains where their gas ends
-- [forming-checks](forming-checks.md): many cores in one disk against observed giants and NGPPS, the forming sheets
+- [forming-checks](forming-checks.md): forming against observed giants and NGPPS, its sheets
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each
 - [giant-lanes](giant-lanes.md): the reach and the lanes of giants
 - [encounters-sun](encounters-sun.md): encounters over Sun disks and published embryos
