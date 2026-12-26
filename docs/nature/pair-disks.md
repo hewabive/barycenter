@@ -30,8 +30,8 @@ Tests: `packages/nature/test/nebula.test.ts`, `disks.sweep.ts`, `field.test.ts`,
 | Companion, AU | Ours        | Counted             |
 | ------------- | ----------- | ------------------- |
 | 3.2 to 10     | 0           | 0.14 (0.06 to 0.25) |
-| 10 to 32      | 0.19 ± 0.07 | 0.29 (0.19 to 0.48) |
-| 32 to 100     | 0.91 ± 0.19 | 0.62 (0.39 to 0.85) |
-| 100 to 320    | 0.98 ± 0.20 | 0.87 (0.65 to 1.09) |
+| 10 to 32      | 0.20 ± 0.07 | 0.29 (0.19 to 0.48) |
+| 32 to 100     | 0.91 ± 0.20 | 0.62 (0.39 to 0.85) |
+| 100 to 320    | 0.98 ± 0.21 | 0.87 (0.65 to 1.09) |
 
 - The nearest lose their gas 0.64 million years after the first fall of their cloud, a fifth of a million after the last (middle of the 48, computed here), before any body holds a hundredth of an Earth in 39 of them.
