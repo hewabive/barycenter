@@ -27,7 +27,7 @@ import { droveBetween } from "../src/shaped.ts";
 import { bracketedRoot } from "../src/solve.ts";
 import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
-import { trim } from "../src/trims.ts";
+import { TRIM_DIGITS, trim } from "../src/trims.ts";
 import {
   GASES,
   type Impacts,
@@ -599,18 +599,25 @@ test("the past of a body that loses water between two reads is the same at eithe
   }
 });
 
+const TOLD_WITHIN = 0.5 * 10 ** (1 - TRIM_DIGITS);
+
 test("a moon a ring gathers is one body from its gathering on, and once lost is lost for good", async (t) => {
   for (const [world, ages] of REGATHERED) {
     await t.test(world.label, () => {
-      const gathered = new Map<string, number>();
+      const gathered = new Map<string, { born: number; since: number }>();
       const lost = new Set<string>();
       for (const age of ages.map((each) => each * GIGAYEAR)) {
         const now = laidAs(world, age).bodies.filter((body) => body.gathered !== null);
         for (const { name, gathered: told } of now) {
-          const born = age - (told?.since ?? 0);
+          const since = told?.since ?? 0;
+          const born = age - since;
+          const first = gathered.get(name) ?? { born, since };
           assert.ok(!lost.has(name), `${name} is back at ${age / GIGAYEAR}`);
-          assert.ok(close(gathered.get(name) ?? born, born), `${name} gathered at ${born}`);
-          gathered.set(name, gathered.get(name) ?? born);
+          assert.ok(
+            Math.abs(first.born - born) <= TOLD_WITHIN * (first.since + since),
+            `${name} gathered at ${born}, before at ${first.born}`,
+          );
+          gathered.set(name, first);
         }
         for (const name of gathered.keys()) {
           if (!now.some((body) => body.name === name)) {
