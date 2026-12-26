@@ -2593,6 +2593,11 @@ function laid(world: number, plan: Plan): Laid {
           freed: null,
           aboard: null,
           pitch: null,
+          sided: (beyond) => ({
+            slant: null,
+            plane: beyond ? id : null,
+            lean: beyond ? beyondOf(drafts[id], null) : null,
+          }),
         });
         const loosed = (
           sprig: Draft,
@@ -2804,11 +2809,6 @@ function laid(world: number, plan: Plan): Laid {
             member.berth = link.orbit;
             member.sprout = opening === null ? null : { ...link, orbit: opening, turn: 1 };
             member.setting = start;
-            member.sided = (beyond) => ({
-              slant: null,
-              plane: beyond ? id : null,
-              lean: beyond ? beyondOf(drafts[id], null) : null,
-            });
             member.aboard = (time) => {
               const spot = spotOf(at, time);
               return spot !== null && clears(time, spot);

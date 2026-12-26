@@ -321,6 +321,23 @@ export const LEANING_THEN: World[] = [
   },
 ];
 
+export const RING_BORN: World = {
+  label: "a dwarf planet on its side by 0.12 Suns whose ring has gathered a moon",
+  age: 3 * GIGAYEAR,
+  layout: leaningBy(
+    0.12,
+    1.1,
+    {
+      orbit: 0.6 * ASTRONOMICAL_UNIT,
+      mass: 0.001 * EARTH_MASS,
+      made: { gas: 0 },
+      told: { free: 7 * HOUR, vigor: 0.5 },
+    },
+    [],
+    [{ mass: 1e-5 * EARTH_MASS, orbit: 2.07e6, tip: 3 }],
+  ),
+};
+
 export function releaseOf(world: World): { planet: Body; fall: number; swings: number[] } {
   const system = laidAs(world);
   const [star] = system.bodies;

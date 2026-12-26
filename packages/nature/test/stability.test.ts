@@ -16,7 +16,14 @@ import {
 import { offsetOf } from "../src/resonance.ts";
 import { orbitThen, tracedSystem } from "../src/system.ts";
 import { surveyed } from "./systems.ts";
-import { CYCLED, LEANING_GIANT, LEANING_THEN, planOf, STRETCHED_ACROSS } from "./worlds.ts";
+import {
+  CYCLED,
+  LEANING_GIANT,
+  LEANING_THEN,
+  planOf,
+  RING_BORN,
+  STRETCHED_ACROSS,
+} from "./worlds.ts";
 
 test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", async (t) => {
   for (const world of CYCLED) {
@@ -129,6 +136,15 @@ test("a moon lies in the plane of its side of the Laplace radius of its planet a
       assert.ok(Math.abs(lean - plane) < 0.01, `${world.label}: ${lean} at ${laplace} radii`);
     }
   }
+});
+
+test("a moon its planet's ring gathered lies in the plane of its side of the Laplace radius, as one born with the planet: moon-tides.md", () => {
+  const system = surveySystem(1, planOf(RING_BORN));
+  const standings = standingsOf(system, jacobiOf(system));
+  const [moon, ...others] = system.bodies.filter(({ gathered }) => gathered !== null);
+  assert.ok(moon !== undefined && others.length === 0, RING_BORN.label);
+  const { lean, laplace } = standings[moon.id];
+  assert.ok(laplace > 1.05 && lean < 0.01, `${RING_BORN.label}: ${lean} at ${laplace} radii`);
 });
 
 const CROSSING_PLACES = 6;
