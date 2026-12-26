@@ -244,12 +244,13 @@ test("one ulp of the star's mass changes no body, merger or capture of eight dis
     assert.equal(two.merged, one.merged, `disk ${disk}`);
     assert.equal(two.caught, one.caught, `disk ${disk}`);
     for (const [index, body] of one.bodies.entries()) {
-      for (const key of ["solids", "gas", "orbit"] as const) {
-        const [first, second] = [body[key], two.bodies[index][key]];
-        assert.ok(
-          first === second || near(second, first, 1e-5),
-          `disk ${disk} body ${index} ${key}`,
-        );
+      const other = two.bodies[index];
+      for (const [first, second] of [
+        [body.solids, other.solids],
+        [massOf(body), massOf(other)],
+        [body.orbit, other.orbit],
+      ]) {
+        assert.ok(near(second, first, 1e-5), `disk ${disk} body ${index}: ${second / first - 1}`);
       }
     }
   }

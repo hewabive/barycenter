@@ -53,7 +53,8 @@ const wholeOf = (level: Level) =>
   level.held + level.fallen + level.blown + level.escaped + level.lifted + summed(level.taken);
 const takerOf = (gas: number, orbit = ORBIT, core = 20 * EARTH_MASS): Taker => {
   const terms = envelopeTermsOf(core, 0, heatAt(orbit), 1e-8, orbit, SUN_MASS, 0);
-  const rates = { ...terms, height: HEIGHT, gas: 1, held: 1 } satisfies Partial<CoreRates>;
+  const known = { height: HEIGHT, viscosity: STIRRING, gas: 1, held: 1 };
+  const rates = { ...terms, ...known } satisfies Partial<CoreRates>;
   const standing = { orbit, solids: core, gas, rates };
   return {
     gas,
@@ -69,7 +70,7 @@ const grownIn = (level: Level, takers: Taker[], until: number, turns = 1): numbe
   let gas = takers.map((taker) => taker.gas);
   for (let turn = 1; turn <= turns; turn++) {
     const now = takers.map((taker, index) => ({ ...taker, gas: gas[index] }));
-    const drawn = drawnTo(level, from + ((until - from) * turn) / turns, now, SUN_MASS, STIRRING);
+    const drawn = drawnTo(level, from + ((until - from) * turn) / turns, now, SUN_MASS);
     gas = drawn.map(({ gas: row }) => row[row.length - 1]);
   }
   return gas;

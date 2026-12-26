@@ -10,6 +10,16 @@ Tests: `packages/nature/test/nebula.test.ts`.
 - Its inner edge is the orbit that turns with its star while the star holds its disk. That turn is drawn for each star from a stream of its own, log-normal about 4.7 days, 0.31 of a power of ten wide and none under 0.77 days, from the stars of NGC 2264 with disks (Emsenhuber and others 2021, their section 3.5, after Venuti and others 2017), alike at every mass (Burn and others 2021, their section 2.3.3).
 - A made star keeps its first day while its disk lasts, 4.76 days at the middle ([star-braking](star-braking.md)). It is drawn apart from that turn, so the two agree over many stars and differ in one (chosen for play).
 - Its surface thins to nought at that edge by one less the 1.22 power of the edge over the distance at birth, as a steady flow under both torques ends at an open edge; without a magnetic wind that power is a half (Emsenhuber and others 2021a, their equation 13). The rest is raised to keep its mass (derived here).
+- Inside the orbit where light keeps it over 900 K the gas is stirred more ([disk-drive](disk-drive.md), [disk-heat](disk-heat.md)) and so lies up to 4.5 times thinner. That edge comes in as the star dims. In AU at 0.7, 1, 2 and 3 million years, with the orbit where a body of 3 Earths is held (middles of 24 disks each, computed here):
+
+| Suns | 900 K                                | 3 Earths held              | Inner edge |
+| ---- | ------------------------------------ | -------------------------- | ---------- |
+| 0.2  | 0.030 and 0.026, in a third of disks | 0.036, 0.033, 0.035, 0.018 | 0.032      |
+| 0.5  | 0.060, 0.052, 0.039, 0.034           | 0.066, 0.060, 0.051, 0.055 | 0.044      |
+| 1    | 0.114, 0.098, 0.076, 0.065           | 0.138, 0.118, 0.091, 0.091 | 0.055      |
+| 2    | 0.193, 0.182, 0.171, 0.193           | 0.216, 0.210, 0.213, 0.313 | 0.069      |
+
+- While its cloud falls in, the gas is over 900 K out to 0.5 to 3 AU by its own weight, and stirred so ([disk-birth](disk-birth.md)).
 
 ## What falls onto its star
 
@@ -43,5 +53,4 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 - Of the smallest stars only those that take in much still feed at two million years: from 0.1 to 0.2 Suns they take 0.21 of a power of ten more than is allowed (above).
 - Every loss to the light and spin of a star is reckoned as the disk is laid, before its planets are. What they take from the gas and the gaps they open do not move when the winds end it: in 8 disks of 10 round a Sun they would by under 5 percent, at most by a third (computed here).
-- The gas is stirred alike everywhere, so it thins smoothly toward its inner edge (above), the steady shape of a disk whose inner boundary is open (derived here). In gas followed in two dimensions such an edge holds one planet of 10 Earths, and a chain with more or heavier ones behind it can push it in; a steep edge, as where a dead zone begins, holds the chain (Ataiee and Kley 2021, their section 9).
-- N-body works whose chains stop at the inner edge take it sharp, a tanh 0.05 r_in wide (Izidoro and others 2017, 2021); with the factors of stretch used here chains are pushed through that too (Brasser and others 2018).
+- The edge of the hot gas lets chains through ([chains](chains.md)), where in gas followed in two dimensions a steep edge holds them (Ataiee and Kley 2021, their section 9). N-body works whose chains stop at the inner edge take it sharper still, a tanh 0.05 r_in wide (Izidoro and others 2017, 2021); with the factors of stretch used here chains are pushed through that too (Brasser and others 2018).

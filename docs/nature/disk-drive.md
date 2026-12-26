@@ -1,13 +1,13 @@
 # What drives the gas of a disk
 
 The two torques that move the gas of a disk, the stirring of its gas and a magnetic wind, and their exact solution. The disk they make is in [disk-gas](disk-gas.md), its end in [disk-end](disk-end.md), how it is followed along its radius in [disk-1d](disk-1d.md).
-Code: `packages/nature/src/torque.ts` (`DRIVE`, `torqueOf`), `viscous.ts` (`levelOf`).
+Code: `packages/nature/src/torque.ts` (`DRIVE`, `torqueOf`), `viscous.ts` (`levelOf`), `midplane.ts` (`HOT`, `stirredBy`).
 Tests: `packages/nature/test/torque.test.ts`.
 
 ## Stirring and a magnetic wind
 
 - Stirred gas falls inward and spreads outward. A magnetic wind takes turn from the whole disk and a part of its gas with it, so the rest falls inward and nothing has to spread (Tabone and others 2022, their equation 10).
-- Both are 2.2·10^-3 (`DRIVE`) of the speed of sound times the height of the gas, and the lever arm of the wind is 3: how many times the turn it had each gram of the wind carries off. They are alike for all stars and all ages.
+- Both are 2.2·10^-3 (`DRIVE`) of the speed of sound times the height of the gas, and the lever arm of the wind is 3: how many times the turn it had each gram of the wind carries off. They are alike for all stars and all ages, but where the gas is hot (below).
 - That both are alike and the arm is 3 is the hybrid disk of Somigliana and others (2024, their figure 1), with 10^-3 each. They call it one set of numbers among many.
 - What moves the gas is the strength times the heat. Their disk stands a thirtieth of its distance high at 1 AU (their section 2), 285 K round a Sun, where [ours](disk-heat.md) has 125 by the light of a Sun a million years old. So 2.2·10^-3 makes ours as fast as theirs round a Sun at 10 AU and a million years (that place and age chosen for play). It would be 2.7 there at three million, as the star dims, and 2.3 to 2.9 at 1 AU (derived here).
 - It is not picked by the disks counted in young regions ([disk-regions](disk-regions.md)): of 28 such counts 1.4·10^-3 misses five, 1.8·10^-3 three and 2.2·10^-3 four (computed here).
@@ -15,6 +15,8 @@ Tests: `packages/nature/test/torque.test.ts`.
 - How the field changes as the gas goes is open (Manara and others 2023, their section 3.2), and they ask models to let the stirring differ from disk to disk (their section 5), which ours does not. No work held here tells how the strength goes with the mass of the star.
 - Tabone and others (2022, their section 3.4) let the strength of the wind go as the gas left to the power −ω, ω from 0 to 1, where 1 is a field that stays as it was while the gas goes. Ours is 0. With ω a half and 1.4 or 2.2·10^-3 three and eight of the 28 counts are missed, with ω 1 and 1.4·10^-3 fourteen: disks round 0.25 Suns and more end sooner, as counted, but those of 0.08 to 0.15 Suns and of the brightest regions are gone (computed here). So ω a half with the weaker drive fits the counts as well as ours. What falls onto stars at 2 million years hardly hangs on it over 0.2 Suns.
 - Only the stirring opens gaps and turns planets; what falls through a radius counts both ([migration](migration.md)). Neither warms the middle of the disk ([disk-heat](disk-heat.md)).
+- Gas over 900 K ionizes itself and is stirred by its own field: by 10^-2, the change spread over 25 K, as Flock and others (2019, their equations 1 to 3 and model MREF) take both, between 0.01 and 0.1 from runs that follow the field. The wind draws on it as elsewhere (chosen for play).
+- On their disk, with their heat, ours has 666 g/cm² at 1 AU for their 675, and a hot edge that holds bodies of 0.1 to 10 Earths at 0.12 to 0.17 AU, theirs at some 0.13 (tested). Their figures are drawn with some 0.019, read here by eye, and hold bodies of up to some 100 Earths; with 10^-2 ours holds none of 30, with 0.019 it does (computed here).
 
 ## The exact solution
 

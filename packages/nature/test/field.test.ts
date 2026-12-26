@@ -324,7 +324,7 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   const fall = alone(system);
   assert.ok(fall !== null);
   const { mass, radius, day } = star.physics;
-  assert.ok(near((fall.rate * YEAR) / SUN_MASS, 1.07e-8, 0.05), `rate ${fall.rate}`);
+  assert.ok(near((fall.rate * YEAR) / SUN_MASS, 1.34e-8, 0.05), `rate ${fall.rate}`);
   assert.ok(between(fall.edge / radius, 3, 9), `edge ${fall.edge / radius}`);
   const pace = yearOf(fall.edge, mass) / day;
   assert.ok(pace < 1 + 1e-4, `its edge goes round in ${pace} of its day`);

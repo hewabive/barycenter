@@ -25,13 +25,13 @@ Tests: `packages/nature/test/nebula.test.ts`, `disks.sweep.ts`, `field.test.ts`,
 ## Known wrong
 
 - The share of close pairs with a disk is met in all and not by distance. At 1.5 million years all of those under 1 AU keep one, round both stars, 0.12 of those at 1 to 5 AU, 0.01 at 5 to 15 and 0.20 at 15 to 40 (87, 109, 106 and 93 pairs, computed here), where Kraus and others (2012, their section 5) find one share at all distances.
-- Beside a companion within 10 AU no planet over an Earth is left, where some are counted; farther out they thin out as counted. Those within 300 days, over those of the same stars alone, as the gas ends (48 disks round stars like the Sun, computed here), beside the points of Wang and others that Moe and Kratter (2021, their figure 3) show:
+- Beside a companion within 10 AU hardly a planet over an Earth is left, where some are counted, and at 10 to 32 AU twice as many as counted. Those within 300 days, over those of the same stars alone, as the gas ends (48 disks round stars like the Sun, computed here), beside the points of Wang and others that Moe and Kratter (2021, their figure 3) show:
 
 | Companion, AU | Ours        | Counted             |
 | ------------- | ----------- | ------------------- |
-| 3.2 to 10     | 0           | 0.14 (0.06 to 0.25) |
-| 10 to 32      | 0.20 ± 0.07 | 0.29 (0.19 to 0.48) |
-| 32 to 100     | 0.91 ± 0.20 | 0.62 (0.39 to 0.85) |
-| 100 to 320    | 0.98 ± 0.21 | 0.87 (0.65 to 1.09) |
+| 3.2 to 10     | 0.02 ± 0.02 | 0.14 (0.06 to 0.25) |
+| 10 to 32      | 0.72 ± 0.16 | 0.29 (0.19 to 0.48) |
+| 32 to 100     | 1.00 ± 0.21 | 0.62 (0.39 to 0.85) |
+| 100 to 320    | 1.02 ± 0.21 | 0.87 (0.65 to 1.09) |
 
-- The nearest lose their gas 0.64 million years after the first fall of their cloud, a fifth of a million after the last (middle of the 48, computed here), before any body holds a hundredth of an Earth in 39 of them.
+- The nearest lose their gas 0.64 million years after the first fall of their cloud, a fifth of a million after the last (middle of the 48, computed here), before any body holds a hundredth of an Earth in 32 of them.

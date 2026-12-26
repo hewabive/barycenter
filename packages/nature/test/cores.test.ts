@@ -5,6 +5,7 @@ import {
   type CoreTrack,
   captureOf,
   collisionOf,
+  coolingOf,
   coreOf,
   coreRadiusOf,
   coreTrackOf,
@@ -24,7 +25,8 @@ import {
 } from "../src/cores.ts";
 import { dustOf, sharesOf } from "../src/dust.ts";
 import { loneWindingOf } from "../src/kindling.ts";
-import { gasDiskOf } from "../src/nebula.ts";
+import { gasSoundOf, stirredBy, wallOf } from "../src/midplane.ts";
+import { gasDiskOf, heightOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -686,6 +688,73 @@ test("the torque opens the zone of outward migration of Liu and others 2019, the
     const [least, most] = [outward[0], outward[outward.length - 1]];
     assert.ok(Math.abs(least / low - 1) < 0.1, `${orbit} AU from ${least}`);
     assert.ok(Math.abs(most / high - 1) < 0.1, `${orbit} AU to ${most}`);
+  }
+});
+
+const FLOCK = { glow: 1.92 * SUN_GLOW, fed: (3.6e-9 * SUN_MASS) / YEAR, calm: 1e-3 };
+
+const flockHeatAt = (orbit: number) =>
+  (wallOf(FLOCK.glow)(Math.log(orbit)) + (201.28 * (orbit / AU) ** -0.5) ** 4) ** 0.25;
+const flockStirAt = (orbit: number) => stirredBy(FLOCK.calm, flockHeatAt(orbit));
+const flockSurfaceAt = (orbit: number) =>
+  (FLOCK.fed * turnOf(orbit)) / (3 * Math.PI * flockStirAt(orbit) * gasSoundOf(flockHeatAt(orbit)));
+
+test("the gas of the disk of Flock and others 2019 is a sixth to a tenth as deep inside its hot edge, as read by eye from their figure 3, where their hot gas is stirred by 0.019", () => {
+  for (const [orbit, theirs] of [
+    [0.1471, 3283],
+    [0.2, 3252],
+    [0.3041, 2175],
+    [1.006, 675],
+    [5.102, 134],
+  ]) {
+    const ours = flockSurfaceAt(orbit * AU) / 10;
+    assert.ok(Math.abs(ours / theirs - 1) < 0.05, `${orbit} AU: ${ours} for ${theirs}`);
+  }
+  for (const [orbit, theirs] of [
+    [0.0711, 262],
+    [0.0881, 272],
+    [0.1001, 257],
+  ]) {
+    const ours = flockSurfaceAt(orbit * AU) / 10;
+    const drawn = (ours * flockStirAt(orbit * AU)) / 0.019;
+    assert.ok(Math.abs(drawn / theirs - 1) < 0.1, `${orbit} AU: ${drawn} for ${theirs}`);
+  }
+});
+
+test("bodies of 0.1 to 10 Earths that sink in that disk are held at the edge of its hot gas, at 0.12 to 0.18 AU, theirs at some 0.13", () => {
+  const placeAt = (orbit: number): Place => {
+    const heat = flockHeatAt(orbit);
+    const height = heightOf(heat, orbit, SUN_MASS);
+    const [near, far] = [orbit * (1 - height), orbit * (1 + height)];
+    const [within, beyond] = [near, far].map((at) => at * flockSurfaceAt(at));
+    return {
+      ...emptyPlace(),
+      surface: flockSurfaceAt(orbit),
+      heat,
+      height,
+      surfaceFall: 1 - (beyond - within) / (height * (within + beyond)),
+      heatFall: -Math.log(flockHeatAt(far) / flockHeatAt(near)) / Math.log(far / near),
+      opacity: 0.07,
+    };
+  };
+  for (const earths of [0.1, 1, 3, 10]) {
+    let orbit = AU;
+    let turning = -1;
+    while (turning < 0 && orbit > 0.08 * AU) {
+      orbit /= 1.002;
+      const place = placeAt(orbit);
+      const stirring = flockStirAt(orbit) * place.height ** 2;
+      const ratio = (earths * EARTH_MASS) / SUN_MASS;
+      const { lindblad, corotation } = torqueOf(
+        place,
+        ratio,
+        stirring,
+        coolingOf(place, orbit, SUN_MASS),
+      );
+      turning = lindblad + corotation;
+    }
+    const held = orbit / AU;
+    assert.ok(held > 0.12 && held < 0.18, `${earths} Earths are held at ${held} AU`);
   }
 });
 

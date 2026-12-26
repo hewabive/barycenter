@@ -13,6 +13,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
+import { DRIVE } from "../src/torque.ts";
 import { HORIZON, type Level, levelOf, type Setup, SHELTERED } from "../src/viscous.ts";
 import { COARSE, cutAt, similarAt } from "./disks.ts";
 
@@ -155,6 +156,28 @@ test("what bodies ask of the gas is taken in the step that spreads it, never mor
   assert.ok(place.surface > 5 * there, "a gap at the sink");
   open.readAt(within, open.time, place);
   assert.ok(open.flowAt(3 * AU, open.time) < 0.5 * free, "less passes inward of it");
+});
+
+test("a disk is stirred more where it is hotter than 900 K, and its gas is at least twice as deep outside that edge as inside it", () => {
+  const { level } = gasDiskOf(sun, cloudOf(1), 0.5);
+  for (const time of [1, 2].map((age) => age * MEGAYEAR)) {
+    const readAt = (orbit: number) => {
+      const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+      level.readAt(orbit, time, place);
+      return { ...place, stir: level.stirAt(orbit, time) };
+    };
+    let edge = 0.3 * AU;
+    while (readAt(edge).heat < 900) {
+      edge /= 1.005;
+    }
+    const told = `${time / MEGAYEAR} million years, ${edge / AU} AU`;
+    assert.ok(edge > 0.05 * AU && edge < 0.12 * AU, told);
+    const [within, there, beyond] = [edge / 1.3, edge, 1.3 * edge].map(readAt);
+    assert.ok(within.stir > 0.95e-2 && within.stir <= 1e-2, `${told}: ${within.stir} inside`);
+    assert.ok(there.stir > 3e-3 && there.stir < 9e-3, `${told}: ${there.stir} on it`);
+    near(beyond.stir, DRIVE.stirring, 0.01, `${told}, outside`);
+    assert.ok(beyond.surface > 2 * within.surface, `${told}: ${beyond.surface / within.surface}`);
+  }
 });
 
 test("a disk walked in many turns, or read in any order, is the disk walked at once", () => {

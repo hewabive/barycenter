@@ -1,13 +1,14 @@
 # The heat of a disk of gas
 
 The heat and height in the middle of the gas of a young disk, from its star, its own fall and its cloud. The rest of its gas is in [disk-gas](disk-gas.md).
-Code: `packages/nature/src/midplane.ts` (`warmthOf`, `midHeatOf`, `SHONE`), `nebula.ts` (`heightOf`).
+Code: `packages/nature/src/midplane.ts` (`warmthOf`, `midHeatOf`, `wallOf`, `SHONE`), `nebula.ts` (`heightOf`).
 Tests: `packages/nature/test/midplane.test.ts`.
 
 ## Its heat
 
-- The fourth power of its heat is the sum of four: what its own fall frees under the cover of its dust, the same freed by gas too thin to hold it, the light its star sends down to its middle, and the 10 K of its cloud (Emsenhuber and others 2021a, their equations 3 to 5). It is solved for each cell by the gas that lies there (`midHeatOf`), to a thousandth, which no digit read here shows.
+- The fourth power of its heat is the sum of five: what its own fall frees under the cover of its dust, the same freed by gas too thin to hold it, the light its star sends down to its middle and onto its inner wall, and the 10 K of its cloud (Emsenhuber and others 2021a, their equations 3 to 5). It is solved for each cell by the gas that lies there (`midHeatOf`), to a thousandth, which no digit read here shows.
 - **Its star.** Half of the light a flared face catches goes down, its height that of its own heat, its height over the distance rising as the distance to the 2/7. To it comes the light on a flat disk, which goes as the light times the radius of the star over the distance cubed. Alone the flared light gives 90 K at 1 AU round a Sun of the Sun's light and falls as the distance to the 3/7; with the flat light and the cloud it is 98 K, and 57 K at 3 AU (computed here). A disk round more stars takes the sum of their light, and of each one's light times its radius (`grazing`).
+- **Its inner wall.** Where dust begins the light strikes the disk head-on. Within 0.3 AU of a star of 1.92 times the Sun's light the heat is that of Flock and others (2019, read here from their figure 4): 1470 K at 0.07 AU, 970 at 0.1, 900 at 0.108, 720 at 0.15 and 465 at 0.2. What it has over their root law farther out, 201 K at 1 AU, is a fifth part of the sum (`wallOf`). For other light the distances go as its 0.6 power, as their edge does (their section 4.4).
 - **Its fall.** Gas stirred through its whole depth frees 9/4 of its surface times its viscosity times the square of its turn, and 3/16 of its depth holds that heat in. So it is warmed only while its cloud falls in or where it is heavy enough to stir itself, by what these stir it over its drive ([disk-birth](disk-birth.md)).
 - What the drive itself frees does not warm its middle (`DRIVE.warming`, 0). In a disk that a magnetic wind drives, currents free that heat several heights up, whence it leaves (Mori and others 2019, their abstract and table 2).
 - The shocks of a heavy disk are taken to free their heat through its depth, as Kratter and Lodato (2016, their equations 37 to 39) let the heat of its fall spread from the middle. At what height they free it no work held here says, so that is our reading.
@@ -43,6 +44,6 @@ Tests: `packages/nature/test/midplane.test.ts`.
 
 - TW Hya is a third colder here than it is measured. It is old and has lost much of its small dust, so it may let its own heat out more easily; that is inferred here.
 - Nothing of what a wind frees high up reaches our middle plane. In Mori and others it warms the heaviest disk at 1 AU from 106 to 146 K, and the others there by up to 12 K.
-- Within some 0.5 AU gas over some 800 K may keep itself stirred, as it ionizes itself, and stay hot; the calm and the hot disk are then both possible, by what went before (Mori and others 2019, their sections 4.1 and 5.3). Ours is calm from the end of its infall on.
+- Within some 0.5 AU gas over some 800 K may keep itself stirred, as it ionizes itself, and stay hot; the calm and the hot disk are then both possible, by what went before (Mori and others 2019, their sections 4.1 and 5.3). Ours is hot there only where light makes it so, once its infall has ended.
 - The dust in the middle is stirred by 3·10^-4 ([dust](dust.md)), and the heat that would free there is left out, as the middle of Mori and others is calm. Freed through the depth it would hold 1 AU round a Sun at 160 K for 120 at a million years (24 disks, computed here).
 - Gas and dust have one heat. The dust of the Flying Saucer darkens the clouds behind it as if at 5.5 K from 20 to 180 AU, half the heat of its gas, while a fit of its own light gives 9 K, the heat of the gas (Guilloteau and others 2025, their section 3.2 and table 1). Ours falls no lower than the 10 K of the cloud.

@@ -20,7 +20,7 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 | 10^-4    | 2.7, 2.7               | 0.76, 0.76   | 0.025, 0.026   |
 | 10^-5    | 13, 12                 | 1.1, 1.0     | 0.025, 0.023   |
 
-- Dust is stirred by 3·10^-4 ([cores](cores.md); Lenz and others 2020). Where the infall or the disk's own weight stirs the gas more than its drive does, it is stirred by a tenth of that (`MIXED`; chosen for play).
+- Dust is stirred by 3·10^-4 ([cores](cores.md); Lenz and others 2020). Where the infall, the disk's own weight or its heat stirs the gas more than its drive does, it is stirred by a tenth of that (`MIXED`; chosen for play).
 - The wind that the cluster's light drives off the rim takes the small grains along, up to the size its gas can lift (Facchini and others 2016, as Sellek and others 2020 write it in their equations 11 to 13). Of all the dust of their disk this share leaves in the wind (held within 0.05):
 
 | light, Habing | star, Suns | size, AU | stirring | ours | theirs |
@@ -79,4 +79,4 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 - Three smaller things are left out: grains that settle at unlike speeds and those that circle at unlike speeds, which break none that the two named here do not; the push of dust on the gas, which moves the dust held by about a tenth (computed here), as Toci and others (2021) find it not significant where dust drifts fast.
 - Planetesimals are made 100 km across and eaten as bodies of 300 m. What would grind the one to the other is not made.
 - Hardly any planetesimals are made late. The parents of chondrites formed 2 million years after the first solids or later (Morbidelli and others 2022, their section S5), and the small bodies of the Kuiper belt late too, as they never parted inside. A body of 10 km and half ice made when half of ours are would warm to 360 to 450 K by aluminium 26 (computed here), far past what the ices of comets bear. Of a disk of a Sun 0.25 percent on the mean is made so late (32 disks, computed here), as its pebbles are gone by then.
-- Above 1000 K the gas should be stirred more, and light should strike the inner wall of the disk. Neither is made. With the second the hot edge would stand at 0.09 AU round a Sun at 2 million years (Flock and others 2019; computed here), where our disks begin at 0.06.
+- In the hot gas near the star ([disk-drive](disk-drive.md)) dust is stirred by a tenth of what stirs the gas, as in a heavy disk (`MIXED`); no work held here tells the share for gas its own field stirs.
