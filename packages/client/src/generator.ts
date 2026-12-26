@@ -464,10 +464,23 @@ exposed.addEventListener("input", () => {
   const value = Number(exposed.value);
   look(gaze.held === null ? { ...gaze, stops: value } : { ...gaze, held: value });
 });
-const QUALITY_TOLD = { auto: "Auto", high: "High", medium: "Medium", low: "Low" };
+const GRAPHICS_TITLE =
+  "How sharp the picture is. Auto draws it less sharp while it moves too slowly, and sharp again at rest";
+const resetting = marked(
+  button("↺", "Set the exposure back: by the camera, with no stops added", () =>
+    look({ ...gaze, stops: REALISTIC.stops, held: REALISTIC.held }),
+  ),
+  "resetting",
+);
+const QUALITY_TOLD = {
+  auto: "Auto detail",
+  high: "High detail",
+  medium: "Medium detail",
+  low: "Low detail",
+};
 const graphics = el(
   "select",
-  {},
+  { title: GRAPHICS_TITLE, "aria-label": "Graphics" },
   ...QUALITIES.map((name) => el("option", { value: name }, QUALITY_TOLD[name])),
 );
 graphics.value = grader.quality;
@@ -476,17 +489,32 @@ graphics.addEventListener("change", () => {
   keep(QUALITY_KEPT, grader.quality);
   space.invalidate();
 });
-const GRAPHICS_TITLE =
-  "How sharp the picture is. Auto draws it less sharp while it moves too slowly, and sharp again at rest";
-const exposing = el("label", { class: "exposing" }, "Exposure", exposedRead, exposed);
+const exposing = el(
+  "label",
+  { class: "exposing" },
+  el("span", { class: "word" }, "Exposure"),
+  exposedRead,
+  exposed,
+);
+const tuning = el(
+  "button",
+  { type: "button", class: "tuning", title: "Lens, names, orbits and detail" },
+  icon("tuning"),
+);
+tuning.addEventListener("click", () => {
+  const open = film.classList.toggle("open");
+  tuning.classList.toggle("active", open);
+  tuning.setAttribute("aria-expanded", String(open));
+});
 const looks = el("div", { class: "looks" });
 const film = el(
   "div",
   { class: "film" },
   exposing,
+  resetting,
   automatic,
-  ...switches.map(({ control }) => control),
-  el("label", { title: GRAPHICS_TITLE }, "Graphics", graphics),
+  tuning,
+  el("div", { class: "extras" }, ...switches.map(({ control }) => control), graphics),
 );
 const darkroom = el("div", { class: "darkroom" }, looks, film);
 const when = el(
@@ -529,6 +557,7 @@ const gazed = () => {
       : "Stops of light beside the exposure of a white card in the Sun at the Earth; each doubles the light";
   write(exposedRead, `${(held ?? stops) > 0 ? "+" : ""}${held ?? stops} EV`);
   automatic.classList.toggle("active", held === null);
+  resetting.disabled = held === REALISTIC.held && stops === REALISTIC.stops;
   for (const { control, name } of switches) {
     control.classList.toggle("active", gaze[name]);
   }
@@ -932,8 +961,8 @@ const attend = ({ body, girdles }: Listed) => {
 const picker = el(
   "section",
   { class: "pane picker" },
-  el("div", { class: "headed" }, tally, belting),
   roster,
+  el("div", { class: "footed" }, tally, belting),
 );
 const about = el(
   "section",
@@ -953,6 +982,7 @@ const arrange = (layout: Layout) => {
     tools.root.append(others);
     document.body.append(tools.root);
   }
+  reach();
 };
 arrange(tools.layout());
 

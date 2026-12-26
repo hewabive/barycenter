@@ -250,8 +250,17 @@ select {
   gap: 6px;
 }
 
-.film[hidden] {
+.film[hidden],
+.tuning {
   display: none;
+}
+
+.extras {
+  display: contents;
+}
+
+.film button:disabled {
+  opacity: 0.35;
 }
 
 .darkroom {
@@ -355,11 +364,12 @@ select {
   cursor: pointer;
 }
 
-.headed {
+.footed {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-top: 6px;
+  padding: 0 4px;
 }
 
 .belting {
@@ -1094,8 +1104,43 @@ body[data-layout="side"].timed:not(.bare) {
     margin-top: 6px;
   }
 
+  & .tuning {
+    display: block;
+    padding-inline: 9px;
+  }
+
+  & .film:not(.open) .extras {
+    display: none;
+  }
+
+  & .film.open .extras {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 6px;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  & .extras button {
+    padding-inline: 10px;
+  }
+
+  & .extras select {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
   & .exposing {
-    flex: 1 1 75%;
+    flex: 1;
+    min-width: 0;
+  }
+
+  & .exposing .word {
+    display: none;
+  }
+
+  & .exposing .read {
+    min-width: 8ch;
   }
 
   & .exposing input {
@@ -1114,6 +1159,16 @@ body[data-layout="side"].timed:not(.bare) {
 
   & #panel {
     height: 46dvh;
+  }
+
+  &:is([data-open~="time"], [data-open~="camera"]) {
+    & #topbar {
+      max-height: 38dvh;
+    }
+
+    & #panel {
+      height: 30dvh;
+    }
   }
 
   &[data-open~="facts"] #panel {
@@ -1233,7 +1288,7 @@ body:not([data-open~="camera"]) .darkroom,
 body:not([data-open~="bodies"]):not([data-open~="facts"]) #panel,
 body:not([data-open~="bodies"]) .picker,
 body:not([data-open~="facts"]) .about,
-body:not([data-layout="wide"], [data-open~="system"]) #topbar,
+body:not([data-layout="wide"]):not([data-open~="system"]) #topbar,
 body:not([data-layout="wide"])[data-open~="facts"] :is(#topbar, .picker) {
   display: none;
 }
