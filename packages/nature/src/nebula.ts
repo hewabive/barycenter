@@ -57,6 +57,7 @@ export interface GasDisk {
   feedAt(time: number): number;
   fallenAt(time: number): number;
   readAt(orbit: number, time: number, place: Local): void;
+  stirAt(orbit: number, time: number): number;
   surfaceAt(orbit: number, time: number): number;
   surfaceFallAt(orbit: number, time: number): number;
   flowAt(orbit: number, time: number): number;
@@ -239,6 +240,7 @@ function diskOf(
     feedAt: level.feedAt,
     fallenAt: level.fallenAt,
     readAt: level.readAt,
+    stirAt: level.stirAt,
     surfaceAt: read("surface"),
     surfaceFallAt: read("surfaceFall"),
     flowAt: level.flowAt,

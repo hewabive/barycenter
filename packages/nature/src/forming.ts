@@ -848,7 +848,7 @@ export function formingOf(
     }
     const drinking = [...takers.keys()];
     const lying = disk.level.held;
-    const drawn = drawnTo(disk.level, target, [...takers.values()], star, base.viscosity);
+    const drawn = drawnTo(disk.level, target, [...takers.values()], star);
     target = Math.min(target, disk.end);
     const { held } = disk.level;
     spanLeft =

@@ -15,7 +15,10 @@ export interface Standing {
   orbit: number;
   solids: number;
   gas: number;
-  rates: Pick<CoreRates, "core" | "cooling" | "contracting" | "solids" | "height" | "gas" | "held">;
+  rates: Pick<
+    CoreRates,
+    "core" | "cooling" | "contracting" | "solids" | "height" | "viscosity" | "gas" | "held"
+  >;
 }
 
 export interface Taker {
@@ -107,13 +110,7 @@ function afterOf(
   return isHeld ? most : envelopeAfterOf(terms, gas, step, solids);
 }
 
-export function drawnTo(
-  level: Level,
-  until: number,
-  takers: Taker[],
-  star: number,
-  viscosity: number,
-): Drawn[] {
+export function drawnTo(level: Level, until: number, takers: Taker[], star: number): Drawn[] {
   const { taken, cells } = level;
   const { areas } = cells;
   const start = level.time;
@@ -196,7 +193,8 @@ export function drawnTo(
         parts.length = 0;
         continue;
       }
-      const entering = (entryOf(mass, star, orbit, rates.height, viscosity) * lying) / whole;
+      const { height, viscosity } = rates;
+      const entering = (entryOf(mass, star, orbit, height, viscosity) * lying) / whole;
       const most = gas + entering * span;
       const reckoned = gasAt(level.time + step);
       const grown =

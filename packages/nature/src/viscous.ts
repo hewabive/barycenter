@@ -1,4 +1,4 @@
-import { gasSoundOf, midHeatOf, type Shone, warmthOf } from "./midplane.ts";
+import { gasSoundOf, midHeatOf, type Shone, stirredBy, wallOf, warmthOf } from "./midplane.ts";
 import type { Hearth } from "./nebula.ts";
 import { ASTRONOMICAL_UNIT, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -211,7 +211,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   let [end, ended, warmed] = [Number.POSITIVE_INFINITY, false, false];
   const { infall } = setup;
   const stirs = new Float64Array(count).fill(stirring);
-  const [sources, climbs] = Array.from({ length: 2 }, () => new Float64Array(count));
+  const [sources, climbs, walls] = Array.from({ length: 3 }, () => new Float64Array(count));
+  const logs = places.map(Real.log);
   let [swift, growing, falling, missed] = [1, 0, 0, 0];
   const rushing =
     infall === undefined ? 0 : (infall.whole * infall.fallenBy(STEP.least)) / STEP.least;
@@ -237,7 +238,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const missAt = (stir: number) => {
       settled.stir = stir;
       settled.warmth = warmthIn(cell, now, stir);
-      settled.heat = midHeatOf(settled.warmth, shone, lying, guess);
+      settled.heat = midHeatOf(settled.warmth, shone, lying, guess, walls[cell]);
       const toomre =
         (Math.sqrt(sound * settled.heat) * turns[cell] * swift) / (Math.PI * GRAVITY * lying);
       const heavy = Math.min(1, Math.max(0, (HEAVY.from - toomre) / (HEAVY.from - HEAVY.to)));
@@ -268,11 +269,13 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       return;
     }
     settle(cell, lying, calm, now, heat[cell]);
-    const { stir, heat: warm, warmth } = settled;
+    const { heat: warm, warmth } = settled;
+    const [stir, own] = [stirredBy(settled.stir, warm), settled.stir];
     [stirs[cell], heat[cell], warmths[cell]] = [stir, warm, warmth];
-    if (stir > calm && cell > 0 && cell < count - 1) {
+    if (own > calm && cell > 0 && cell < count - 1) {
       settle(cell, lying * (1 + NUDGED.by), calm, now, warm);
-      const climb = Real.log((settled.stir * settled.heat) / (stir * warm)) / NUDGED.log;
+      const nudged = stirredBy(settled.stir, settled.heat);
+      const climb = Real.log((nudged * settled.heat) / (stir * warm)) / NUDGED.log;
       climbs[cell] = Math.min(NUDGED.most, Math.max(0, climb));
     }
   };
@@ -288,6 +291,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       growing = feeding();
       if (falling > 0 || steps % STEP.lights === 0) {
         shone.glow = infall.glow(now, growing, time);
+        walls.set(logs.map(wallOf(shone.glow)));
       }
     }
     const swell = now < star.mass ? growing / now : 0;
@@ -296,7 +300,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       if (infall !== undefined) {
         stirUp(cell, calm, now);
       }
-      heat[cell] = steady?.[cell] ?? midHeatOf(warmths[cell], shone, surface[cell], heat[cell]);
+      heat[cell] =
+        steady?.[cell] ?? midHeatOf(warmths[cell], shone, surface[cell], heat[cell], walls[cell]);
       const kinetic = (kinetics[cell] * heat[cell]) / swift;
       flow[cell] = stirs[cell] * kinetic * roots[cell];
       pull[cell] =
@@ -530,7 +535,18 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const { from, to, part } = seek(at);
     return from[key] + part * (to[key] - from[key]);
   };
-  const [heldAt, fedAt, fallenAt] = [told("held"), told("feed"), told("fallen")];
+  const [heldAt, fallenAt] = [told("held"), told("fallen")];
+  const fedAt = (at: number) => {
+    const { from, to, part } = seek(at);
+    if (to.time <= from.time) {
+      return from.feed;
+    }
+    const mean = (to.fallen - from.fallen) / (to.time - from.time);
+    const [drop, rest] = [from.feed - to.feed, mean - to.feed];
+    return drop * rest > 0 && Math.abs(rest) < Math.abs(drop)
+      ? to.feed + drop * Real.pow(1 - part, drop / rest - 1)
+      : mean;
+  };
   const [swiftAt, swellAt] = [told("swift"), told("swell")];
   const stirIn = (cell: number, at: number) => {
     const { from, to, part } = seek(at);
@@ -651,8 +667,10 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     infall,
     advance,
     stirAt: (orbit, at) => {
-      const cell = Math.floor(Real.log(orbit / inner) / stride);
-      return stirIn(Math.max(0, Math.min(count - 1, cell)), at);
+      const spot = Math.max(0, Math.min(count - 1, spotOf(orbit)));
+      const cell = Math.min(count - 2, Math.floor(spot));
+      const low = stirIn(cell, at);
+      return low + (spot - cell) * (stirIn(cell + 1, at) - low);
     },
     massAt: (at) => (at >= end ? 0 : heldAt(at)),
     feedAt: (at) => (at >= end ? 0 : fedAt(at)),

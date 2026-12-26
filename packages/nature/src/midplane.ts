@@ -1,4 +1,12 @@
-import { BOLTZMANN, DALTON, GAS_WEIGHT, GRAVITY, RADIATION } from "./physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
+  GAS_WEIGHT,
+  GRAVITY,
+  RADIATION,
+  SUN_GLOW,
+} from "./physics.ts";
 import * as Real from "./real.ts";
 import { missedAt } from "./solve.ts";
 
@@ -22,6 +30,42 @@ const EVAPORATING = { opacity: 2e77, heat: -24 };
 const DEPTHS = { thick: (1 / 2) * (3 / 8), thin: 2 * 2 * 2.4 };
 const CLIMBS = { flared: 0.5, grains: 2, vapour: EVAPORATING.heat + 0.5 };
 const WARMED = { rounds: 60, close: 1e-3 };
+const HOT = { stirring: 1e-2, heat: 900, wide: 12.5 };
+const WALL = {
+  glow: 1.92 * SUN_GLOW,
+  power: 0.6,
+  beyond: 201.28,
+  heats: [
+    [0.05, 1556],
+    [0.069, 1506],
+    [0.0719, 1470],
+    [0.075, 1356],
+    [0.0783, 1221],
+    [0.0817, 1074],
+    [0.0853, 1034],
+    [0.0929, 995],
+    [0.097, 972],
+    [0.1012, 936],
+    [0.1056, 905],
+    [0.1102, 896],
+    [0.1201, 884],
+    [0.1253, 859],
+    [0.1308, 839],
+    [0.1365, 819],
+    [0.1424, 777],
+    [0.1487, 717],
+    [0.1551, 649],
+    [0.1619, 584],
+    [0.169, 531],
+    [0.1764, 502],
+    [0.2, 465],
+    [0.3, 367.5],
+  ],
+};
+const WALLED = WALL.heats.map(([orbit, heat]) => ({
+  at: Real.log(orbit * ASTRONOMICAL_UNIT),
+  heat: Real.log(heat),
+}));
 
 export const gasSoundOf = (heat: number) => (BOLTZMANN * heat) / (GAS_WEIGHT * DALTON);
 
@@ -34,6 +78,30 @@ export function gasOpacityOf(heat: number, density: number, metals: number): num
     opacityOf(heat, metals),
     EVAPORATING.opacity * density * Real.pow(heat, EVAPORATING.heat),
   );
+}
+
+export function stirredBy(stirring: number, heat: number): number {
+  const more = HOT.stirring - stirring;
+  return more > 0 ? stirring + more / (1 + Real.exp((HOT.heat - heat) / HOT.wide)) : stirring;
+}
+
+export function wallOf(glow: number): (logOrbit: number) => number {
+  const shift = WALL.power * Real.log(WALL.glow / glow);
+  const [first, last] = [WALLED[0], WALLED[WALLED.length - 1]];
+  return (logOrbit) => {
+    const at = logOrbit + shift;
+    if (at >= last.at) {
+      return 0;
+    }
+    const next = WALLED.findIndex((one) => one.at > at);
+    const [low, high] = [WALLED[Math.max(0, next - 1)], WALLED[next]];
+    const heat =
+      at <= first.at
+        ? first.heat - (at - first.at) / 2
+        : low.heat + ((high.heat - low.heat) * (at - low.at)) / (high.at - low.at);
+    const beyond = Real.log(WALL.beyond) - (at - Real.log(ASTRONOMICAL_UNIT)) / 2;
+    return Math.max(0, Real.exp(4 * heat) - Real.exp(4 * beyond));
+  };
 }
 
 export function warmthOf(mass: number, metals: number, viscosity: number, orbit: number): Warmth {
@@ -58,8 +126,9 @@ export function midHeatOf(
   { glow, grazing }: Shone,
   surface: number,
   guess = 100,
+  wall = 0,
 ): number {
-  const rest = flat * grazing + CLOUD + thin;
+  const rest = flat * grazing + CLOUD + thin + wall;
   const lit = flared * glow;
   const own = grains * surface * surface;
   const bared = vapour * surface * surface * surface;

@@ -51,6 +51,7 @@ export interface Medium {
   flow?: number;
   turbulence: number;
   gapViscosity?: number;
+  viscosityAt?(orbit: number, time: number): number;
   bare?: boolean;
   fill(place: Place, orbit: number, time: number): void;
   solidsIn?(inner: number, outer: number): number;
@@ -165,6 +166,7 @@ export interface CoreState {
 export interface CoreRates {
   flux: number;
   height: number;
+  viscosity: number;
   inflow: number;
   solids: number;
   pebbles: number;
@@ -212,6 +214,7 @@ export interface Core {
 const restingRates = (): CoreRates => ({
   flux: 0,
   height: 1,
+  viscosity: 0,
   inflow: 0,
   solids: 0,
   pebbles: 0,
@@ -770,13 +773,15 @@ export function entryOf(
 }
 
 export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
-  const { star, viscosity, flow = 1, turbulence, gapViscosity = viscosity } = medium;
+  const { star, flow = 1, turbulence } = medium;
   const place = emptyPlace();
   const isolating = (isolationShareOf(turbulence) * star) / Real.pow(ISOLATION.height, 3);
   const ratesOf = (state: CoreState): CoreRates => {
     const { time, orbit } = state;
     medium.fill(place, orbit, time);
     const { surface, height, flux, stokes } = place;
+    const viscosity = medium.viscosityAt?.(orbit, time) ?? medium.viscosity;
+    const gapViscosity = medium.gapViscosity ?? viscosity;
     const mass = state.solids + state.gas;
     const turn = Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
     const thin = height * height;
@@ -952,6 +957,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     return {
       flux,
       height,
+      viscosity: gapViscosity,
       inflow: carried,
       solids,
       pebbles,
@@ -1148,6 +1154,7 @@ export function mediumOf(
     end: disk.end,
     ...(beside === undefined ? {} : { beside }),
     viscosity: DRIVE.stirring,
+    viscosityAt: (orbit, time) => disk.stirAt(orbit, time),
     flow: TORQUE.flow,
     turbulence: TURBULENCE,
     ...(dust === undefined
