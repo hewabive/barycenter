@@ -14,7 +14,9 @@ import {
   middleOf,
   packed,
   planOf,
+  REGIONS,
   SHARED,
+  SHEETS,
   slowSeedsIn,
   slowSeedsOf,
 } from "../bin/jobs.ts";
@@ -27,6 +29,7 @@ import {
   SOLAR_PATH,
   solarStanding,
 } from "../bin/records.ts";
+import { SHEETS as CHECKED, READ, REGIONS_PATH, YARDSTICK_PATH } from "../bin/sheets.ts";
 import { groupsFound } from "../bin/tests.ts";
 import { groupUnit, partsRecorded, standingNow, unitsAsked } from "../bin/units.ts";
 import { checkedOf } from "../solar/score.ts";
@@ -214,6 +217,35 @@ test("a run in GitHub Actions makes the gate without its digests only when it is
     planOf(kinds, new Set(), COSTS).map(({ name }) => name);
   assert.deepEqual(named([BODIES]), [BODIES]);
   assert.deepEqual(named(["gate"]), ["gate"]);
+});
+
+test("a run in GitHub Actions makes the sheet of the regions whole in a job of its own, with the rest or by name, unless it is current", () => {
+  assert.ok(kindsOf("").includes(REGIONS));
+  assert.deepEqual(kindsOf(REGIONS), [REGIONS]);
+  for (const seconds of [{}, { [REGIONS]: [2000] }]) {
+    const jobs = planOf(["gate", REGIONS], new Set(), { ...COSTS, seconds });
+    const [job, ...others] = jobs.filter(({ kind }) => kind === REGIONS);
+    assert.deepEqual([job.name, job.stage, others.length], [REGIONS, "first", 0]);
+    assert.deepEqual(job.units[0].sheets, [REGIONS_PATH]);
+  }
+  assert.deepEqual(planOf([REGIONS], new Set([REGIONS]), COSTS), []);
+});
+
+test("pnpm verify checks every sheet a run makes, and the table of the yardstick after all it reads", () => {
+  const checked = CHECKED.map(({ path }) => path);
+  const made = SHEETS.flatMap(({ path }) => (path === null ? [] : [path]));
+  assert.deepEqual(
+    made.filter((path) => !checked.includes(path)),
+    [],
+  );
+  assert.equal(made.includes(YARDSTICK_PATH), false);
+  const last = CHECKED.filter((sheet) => sheet.last);
+  assert.deepEqual(
+    last.map(({ path }) => path),
+    [YARDSTICK_PATH],
+  );
+  const read = Object.values(READ).filter((path) => path !== READ.page);
+  assert.ok(read.every((path) => checked.includes(path) && path !== YARDSTICK_PATH));
 });
 
 test("two runs beside each other each add their costs to what the other wrote", () => {

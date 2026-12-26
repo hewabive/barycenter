@@ -28,25 +28,14 @@ import {
   solarStanding,
   sweepsStanding,
 } from "./records.ts";
+import { SHEETS, type Sheet, THREADS, type Threads } from "./sheets.ts";
 import { ran, stopOnSignals } from "./spawned.ts";
 import { checkUnitsNow, standingNow } from "./units.ts";
-
-interface Threads {
-  least: number;
-  most: number;
-}
 
 interface Heavy extends Threads {
   name: string;
   seconds: number;
   run: (jobs: number) => Promise<void>;
-}
-
-interface Sheet {
-  name: string;
-  path: string;
-  args: string[];
-  made: (Threads & { seconds: number; jobs: boolean }) | null;
 }
 
 interface Done {
@@ -90,7 +79,6 @@ interface Reused {
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const NATURE = fileURLToPath(new URL("../", import.meta.url));
 const BUDGET = join(RECORDS, "verify.json");
-const THREADS = 8;
 const AT_ONCE = 2;
 const LIGHT_AT_ONCE = 4;
 const FOLDERS = ["src", "census", "test"];
@@ -101,52 +89,6 @@ const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of boun
 const GATE_LINE = /^ {2}(moved|out of bounds|apart|slack): /;
 const GATE_ACCEPTED = /^accepted: \d+ moves$/m;
 const GATE_SLOWER = /^ {2}\S+ .* over 5 %$/;
-
-const census = (seconds: number) => ({ least: 4, most: 4, seconds, jobs: true });
-const forming = (seconds: number) => ({ least: 2, most: THREADS, seconds, jobs: true });
-
-const SHEETS: Sheet[] = [
-  { name: "solar", path: "docs/generated/solar.md", args: ["solar"], made: null },
-  { name: "gate-sheet", path: "docs/generated/gate.md", args: ["gate", "--sheet"], made: null },
-  { name: "census", path: "docs/generated/census.md", args: ["census"], made: census(300) },
-  {
-    name: "census-empirical",
-    path: "docs/generated/census-empirical.md",
-    args: ["census", "--layout", "empirical"],
-    made: census(360),
-  },
-  { name: "forming", path: "docs/generated/forming.md", args: ["forming"], made: forming(240) },
-  {
-    name: "forming-stars",
-    path: "docs/generated/forming-stars.md",
-    args: ["forming", "--stars"],
-    made: forming(600),
-  },
-  {
-    name: "forming-ladder",
-    path: "docs/generated/forming-ladder.md",
-    args: ["forming", "--layout", "ladder"],
-    made: forming(25),
-  },
-  {
-    name: "forming-stars-ladder",
-    path: "docs/generated/forming-stars-ladder.md",
-    args: ["forming", "--layout", "ladder", "--stars"],
-    made: forming(15),
-  },
-  {
-    name: "forming-layer",
-    path: "docs/generated/forming-layer.md",
-    args: ["forming", "--layout", "layer"],
-    made: forming(40),
-  },
-  {
-    name: "forming-stars-layer",
-    path: "docs/generated/forming-stars-layer.md",
-    args: ["forming", "--layout", "layer", "--stars"],
-    made: forming(25),
-  },
-];
 
 const { values } = parseArgs({
   options: {
@@ -448,19 +390,23 @@ for (const { name, kept } of [
 }
 
 const checked = SHEETS.filter(({ name }) => name !== "solar" || solarChoice.kept === null);
-await inTurns(
-  checked.map((sheet) => () => pnpm(`${sheet.name}-check`, [...sheet.args, "--check"], 1)),
-  LIGHT_AT_ONCE,
-);
-const stale = checked.filter((sheet) => codeOf(`${sheet.name}-check`) !== 0);
-if (values.remake) {
-  for (const sheet of stale.filter(({ made }) => made === null)) {
+const staleAmong = async (sheets: Sheet[]): Promise<Sheet[]> => {
+  await inTurns(
+    sheets.map((sheet) => () => pnpm(`${sheet.name}-check`, [...sheet.args, "--check"], 1)),
+    LIGHT_AT_ONCE,
+  );
+  return sheets.filter((sheet) => codeOf(`${sheet.name}-check`) !== 0);
+};
+const lightRemade = async (sheets: Sheet[]): Promise<void> => {
+  for (const sheet of values.remake ? sheets.filter(({ made }) => made === null) : []) {
     const was = textOf(sheet.path);
     await pnpm(`${sheet.name}-remake`, sheet.args, 1);
     remade.push({ sheet, jobs: 0, moved: movedOf(was, textOf(sheet.path)) });
     await pnpm(`${sheet.name}-recheck`, [...sheet.args, "--check"], 1);
   }
-}
+};
+const stale = await staleAmong(checked.filter(({ last }) => last !== true));
+await lightRemade(stale);
 const heavies = [
   ...(staleUnits.length > 0 ? [heavyOf("check", ["check", ...staleUnits], THREADS, 455)] : []),
   ...(sweepsChoice.kept === null ? [heavyOf("sweeps", ["sweeps"], THREADS, 720)] : []),
@@ -492,6 +438,9 @@ const probeSeconds =
     ? null
     : probes.reduce((sum, { probe }) => sum + probe.seconds, 0) / probes.length;
 const probesOf = (seconds: number) => (probeSeconds === null ? null : seconds / probeSeconds);
+const staleLast = await staleAmong(checked.filter(({ last }) => last === true));
+await lightRemade(staleLast);
+stale.push(...staleLast);
 await pnpm("docs", ["run", "docs"], 1);
 
 const after = sha1s();

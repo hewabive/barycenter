@@ -151,6 +151,7 @@ const UNSHOWN = ["plan", "begun", "paced"];
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/gm;
 const GATE_LINE = /^ {2}(moved|out of bounds|apart|slack): /;
 const SHEET = "packages/nature/bin/gate.ts";
+const YARDSTICK = "packages/nature/bin/yardstick.ts";
 const DATA = "-data";
 const TOLD = /^(?:flawed|broken|known|near|ended|rose|slack): .*$/gm;
 const COUNTED = ["census", EMPIRICAL, TWICE];
@@ -562,6 +563,16 @@ function acceptedOfRun(
         : `pnpm gate --sheet failed: ${sheet.stderr.trim()}; run it before pnpm verify`,
     ],
   };
+}
+
+function yardstickMade(): string {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [join(ROOT, YARDSTICK)], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+  return status === 0
+    ? (stdout.trim().split("\n").at(-1) ?? "")
+    : `pnpm yardstick failed: ${stderr.trim()}; run it before pnpm verify`;
 }
 
 function acceptPlaced(
@@ -1029,6 +1040,8 @@ try {
             ],
           }
         : acceptedOfRun(found, accepting, gateResult, gateKey, final.tree);
+  const yardstick =
+    (values.write && made.length > 0) || accepted?.golden != null ? [yardstickMade()] : [];
   const acceptedKey =
     accepted?.golden == null
       ? gateKey
@@ -1113,6 +1126,7 @@ try {
       results.map(({ job }) => job.name),
     ),
     ...(values.write && made.length > 0 ? ["made files written here"] : []),
+    ...yardstick,
     ...records,
     ...livesPlaced(
       jobs,

@@ -24,20 +24,12 @@ import { LIST } from "../yardstick/list.ts";
 import { standingIn } from "../yardstick/regions.ts";
 import { boardOf, floorLine, linesOf, type Sheets } from "../yardstick/table.ts";
 import { formingReach } from "./reach.ts";
+import { READ, YARDSTICK_PATH } from "./sheets.ts";
 import { bounded, watchedWorker } from "./watch.ts";
 
 const ROOT = new URL("../../../", import.meta.url);
-const SHOWN = "docs/generated/yardstick.md";
 const SEALED_SHOWN = "sealed/yardstick.md";
 const GOLDEN = "packages/nature/gate/golden.json";
-const READ = {
-  forming: "docs/generated/forming.md",
-  stars: "docs/generated/forming-stars.md",
-  census: "docs/generated/census.md",
-  regions: "docs/generated/regions.md",
-  solar: "docs/generated/solar.md",
-  page: "docs/nature/disk-regions.md",
-};
 const OTHER_CODE = "Of the sheets read, ";
 const ADAPTER = new URL("../forming/disks.ts", import.meta.url);
 const CENSUS = 1500;
@@ -81,23 +73,25 @@ function codeLine({ forming, stars, census }: Sheets): string {
     : `${OTHER_CODE}${older.join(", ")} ${older.length === 1 ? "was" : "were"} made from older code than stood here when this table was made: rows read from there tell of that code, not of this one.`;
 }
 
-function sheetNow(): string {
+function madeNow(): { sheet: string; floor: string } {
   const sheets = sheetsNow();
   const board = boardOf(LIST, sheets);
-  return [
+  const floor = floorLine(board);
+  const sheet = [
     `Made by \`pnpm yardstick\` from \`packages/nature/yardstick/list.ts\`, ${Object.values(READ)
       .map((path) => `\`${path}\``)
       .join(", ")} and \`${GOLDEN}\`. It lays nothing.`,
     "",
     codeLine(sheets),
     "",
-    floorLine(board),
+    floor,
     "",
     "The rules, the floors, the grades and the verdicts are in `docs/aims.md`. A row is within when ours lies within a factor of two of theirs or inside their whole error, near when it lies beyond by no more than twice the errors of both, else out; counts and dust of regions are judged over the span of ages of their work.",
     "",
     ...linesOf(board),
     "",
   ].join("\n");
+  return { sheet, floor };
 }
 
 const uncoded = (sheet: string) =>
@@ -107,17 +101,18 @@ const uncoded = (sheet: string) =>
     .join("\n");
 
 function check(): void {
-  const file = new URL(SHOWN, ROOT);
+  const file = new URL(YARDSTICK_PATH, ROOT);
   const has = existsSync(file) ? readFileSync(file, "utf8") : "";
-  const current = uncoded(has) === uncoded(sheetNow());
-  print(`${SHOWN} is ${current ? "" : "not "}what its list and the sheets it reads give.`);
+  const current = uncoded(has) === uncoded(madeNow().sheet);
+  print(`${YARDSTICK_PATH} is ${current ? "" : "not "}what its list and the sheets it reads give.`);
   process.exitCode = current ? 0 : 1;
 }
 
 function make(): void {
-  const sheet = sheetNow();
-  writeFileSync(new URL(SHOWN, ROOT), sheet);
+  const { sheet, floor } = madeNow();
+  writeFileSync(new URL(YARDSTICK_PATH, ROOT), sheet);
   process.stdout.write(sheet);
+  print(`${YARDSTICK_PATH}: made; ${floor}`);
 }
 
 function partOf({ suns, from, to }: Task): Tallied[] {

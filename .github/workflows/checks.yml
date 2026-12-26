@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Kinds to run among check, sweeps, gate, census, forming and examples; all when empty, examples only when stale"
+        description: "Kinds to run among check, sweeps, gate, census, forming, regions and examples; all when empty, examples only when stale"
         required: false
         default: ""
 

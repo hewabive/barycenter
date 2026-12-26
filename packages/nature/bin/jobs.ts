@@ -16,6 +16,7 @@ import { GATE, type Keyed, keyedOf, type Reaching, treeNow } from "./keys.ts";
 import { listsIn } from "./lives.ts";
 import { reachOf, sweepsKeyNow } from "./reach.ts";
 import { EXAMPLES_PATH, RECORDS, ROOT } from "./records.ts";
+import { REGIONS_PATH } from "./sheets.ts";
 import { type Ran, ran, ranLine } from "./spawned.ts";
 import { laneRan, lanesFound } from "./sweeps.ts";
 import { type CheckUnit, checkUnitsNow, gateRan } from "./units.ts";
@@ -23,6 +24,7 @@ import { type CheckUnit, checkUnitsNow, gateRan } from "./units.ts";
 export const BODIES = "gate-bodies";
 export const EMPIRICAL = "census-empirical";
 export const TWICE = "census-2";
+export const REGIONS = "regions";
 export const KINDS = [
   "check",
   "sweeps",
@@ -32,6 +34,7 @@ export const KINDS = [
   EMPIRICAL,
   TWICE,
   "forming",
+  REGIONS,
   "examples",
 ] as const;
 
@@ -100,6 +103,7 @@ export interface Sheet {
   path: string | null;
   args: string[];
   parted?: boolean;
+  alone?: boolean;
   seconds?: number;
 }
 
@@ -113,6 +117,7 @@ export interface Costs {
 export type SlowSeeds = Record<string, number>;
 
 const TWICE_SECONDS = 1800;
+const REGIONS_SECONDS = 200;
 
 export const SHEETS: Sheet[] = [
   {
@@ -165,6 +170,14 @@ export const SHEETS: Sheet[] = [
     kind: "forming",
     path: "docs/generated/forming-stars-layer.md",
     args: ["forming", "--layout", "layer", "--stars"],
+  },
+  {
+    name: REGIONS,
+    kind: REGIONS,
+    path: REGIONS_PATH,
+    args: [REGIONS],
+    alone: true,
+    seconds: REGIONS_SECONDS,
   },
 ];
 
@@ -410,6 +423,9 @@ function wholeUnit(sheet: Sheet, seconds: number): Unit {
 
 function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
   const seconds = costOf(costs, sheet.name, sheet.seconds ?? SHARE_SECONDS);
+  if (sheet.alone === true) {
+    return [wholeUnit(sheet, seconds)];
+  }
   const own = shareSecondsOf(costs, sheet.name);
   if (own.length > 1 && Math.abs(seconds / own.length / SHARE_SECONDS - 1) <= SHARE_SLACK) {
     return own.map((share, at) => shareUnit(sheet, at, own.length, share));
