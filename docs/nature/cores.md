@@ -10,7 +10,7 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 
 - A made disk (`mediumOf`) gives the core the gas, heat and height of [disk-gas](disk-gas.md) where it stands, and how steeply each falls off there, read from the gas as it lies ([disk-1d](disk-1d.md)). Its pressure falls as the surface, half the heat and 3/2 together.
 - Pebbles and planetesimals come from the dust that lies there and then, by one story from the first moment to the last gas ([dust](dust.md)).
-- The turbulence that stirs pebbles is 3·10^-4 (`TURBULENCE`; Pinte and others 2016). The stirring that moves the gas, saturates the torque and opens a core's gap is 2.2·10^-3 (`DRIVE.stirring`; [disk-drive](disk-drive.md)), one α as in Kanagawa and others (2018), Tanigawa and Tanaka (2016) and NGPPS (Emsenhuber and others 2021a, their section 5.1.1).
+- Two αs, as Ida and others (2018, their equations 4, 17 and 18) have them. The turbulence of the middle plane, 3·10^-4 (`TURBULENCE`; Pinte and others 2016), stirs pebbles, saturates the corotation torque and opens a core's gap ([migration](migration.md)). The stirring that moves the gas, 2.2·10^-3 (`DRIVE.stirring`; [disk-drive](disk-drive.md)), sets its flow and surface and what reaches a core ([core-gas](core-gas.md)).
 
 ## Pebbles
 

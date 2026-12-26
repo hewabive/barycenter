@@ -88,7 +88,6 @@ function johansenDisk(stokes: number, share: number): Medium {
     end: JOHANSEN.span,
     viscosity,
     turbulence,
-    gapViscosity: turbulence,
     fill: (place, orbit, time) => {
       const height = johansenHeight(orbit);
       place.height = height;
@@ -185,6 +184,27 @@ test("cores in the disk of Johansen and others end as their Fig. 6 sorts them", 
   );
   const outermost = Math.max(...giants);
   assert.ok(outermost > 32 / 2 && outermost < 32 * 2, `giants start inside ${outermost} AU`);
+});
+
+test("cores in the disk of Johansen and others become giants of over 100 Earths from the starts their Fig. 6 shows, read by eye, within 15 percent at either end", () => {
+  for (const [share, start, first, last] of [
+    [0.02, 0.3, 8.5, 49.5],
+    [0.02, 0.9, 6.3, 26.3],
+    [0.01, 0.3, 12.9, 25.6],
+    [0.01, 1.5, Number.NaN, Number.NaN],
+  ]) {
+    const disk = johansenDisk(0.01, share);
+    const giants = Array.from({ length: 50 }, (_, index) => index + 1).filter(
+      (orbit) => lastOf(coreTrackOf(seedAt(orbit, start), disk)).mass > 100,
+    );
+    const told = `${share} at ${start} million years: giants from ${giants[0]} to ${giants.at(-1)} AU, theirs ${first} to ${last}`;
+    if (Number.isNaN(first)) {
+      assert.equal(giants.length, 0, told);
+      continue;
+    }
+    assert.ok(Math.abs(giants[0] / first - 1) < 0.15, told);
+    assert.ok(Math.abs((giants.at(-1) ?? 0) / last - 1) < 0.15, told);
+  }
 });
 
 test("a core takes no more pebbles or gas than the disk carries past it", () => {
@@ -289,6 +309,44 @@ test("a giant deep in its gap is driven by the gas beside it less what it takes,
   assert.ok(jupiter.seen > 0.18 && jupiter.seen < 0.22, `${jupiter.seen}`);
   const small = seenOf(EARTH_MASS);
   assert.ok(Math.abs(small.seen - 1) < 2e-3, `${small.seen}`);
+});
+
+test("a planet in its gap moves as Ida and others 2018 have it in their disk at 3 AU, by type I slowed 1 + 0.04 K times, K of the stirring of the middle plane and the gas of the drive (their equations 4, 18 and 29), within 10 percent of their c of 1 to 3", () => {
+  const [accretion, fed, orbit] = [3e-3, (1e-8 * SUN_MASS) / YEAR, 3 * AU];
+  const height = 0.03 * (orbit / AU) ** 0.25;
+  const turn = turnOf(orbit);
+  const surface = fed / (3 * Math.PI * accretion * height ** 2 * orbit ** 2 * turn);
+  const heat = ((height * orbit * turn) ** 2 * GAS_WEIGHT * DALTON) / BOLTZMANN;
+  for (const turbulence of [1e-4, 3e-4, 3e-3]) {
+    const disk: Medium = {
+      star: SUN_MASS,
+      end: 10 * MEGAYEAR,
+      viscosity: accretion,
+      turbulence,
+      fill: (place) => {
+        place.height = height;
+        place.surface = surface;
+        place.heat = heat;
+        place.opacity = 0;
+        place.surfaceFall = 1;
+        place.heatFall = 0.5;
+        place.flux = 0;
+        place.stokes = 0;
+        place.solids = 0;
+      },
+    };
+    for (const earths of [30, 100, 300, 1000, 3000]) {
+      const mass = earths * EARTH_MASS;
+      const ratio = mass / SUN_MASS;
+      const opened = 1 + (0.04 * ratio ** 2) / (height ** 5 * turbulence);
+      const { rates } = coreOf({ mass, orbit, time: MEGAYEAR, edge: 0.1 * AU }, disk);
+      const seen = 1 - (1 - 1 / opened) * (Math.max(0, rates.gas) / rates.inflow);
+      const unslowed =
+        ((opened / ratio) * (SUN_MASS / (surface * orbit ** 2)) * (height ** 2 / turn)) / 2;
+      const c = unslowed / (orbit / (-rates.drift / seen));
+      assert.ok(c > 0.9 && c < 3.3, `${earths} Earths at ${turbulence}: c ${c}`);
+    }
+  }
 });
 
 test("the winds outside a core take their gas from it once, in the surface of its disk", () => {
