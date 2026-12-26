@@ -619,7 +619,10 @@ export const PICKS = {
     most: 200,
     count: 1,
     where: (body, system) =>
-      onRoot(body, system) && tooLight(body, system) && inBeltOf(body, system) !== undefined,
+      onRoot(body, system) &&
+      body.physics.gas > 0 &&
+      tooLight(body, system) &&
+      inBeltOf(body, system) !== undefined,
   },
   bigBareInBelt: {
     plan: BIG_YOUNG,
