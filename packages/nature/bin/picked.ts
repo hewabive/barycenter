@@ -5,6 +5,7 @@ export const PER = 1000;
 const WEIGHED = "picks weighed: ";
 const FLAGGED = "flagged: ";
 const GIVEN_UP = "given up: ";
+const SHORT = "short: ";
 
 export interface PickSeen {
   name: string;
@@ -34,6 +35,14 @@ export interface Weighed extends PickSeen {
   added: number;
   share: number;
   flagged: boolean;
+}
+
+export interface Short {
+  picked: string;
+  taken: number;
+  wanted: number;
+  sought: number;
+  most: number;
 }
 
 export interface Weighing {
@@ -156,9 +165,19 @@ export function givenUpLine(
   return `${GIVEN_UP}seed ${seed}, ${lane}, not laid within ${seconds} s; ${read}`;
 }
 
+export const foundNowhere = (short: Short[]) => short.filter(({ sought, most }) => sought >= most);
+
+export function shortLine({ picked, taken, wanted, sought, most }: Short): string {
+  const left =
+    sought >= most
+      ? "all it may be sought in"
+      : `of ${most}; the shares of the next run on the file this one writes seek it in all of them`;
+  return `${SHORT}${picked}, ${taken} of ${wanted} in seeds 1 to ${sought}, ${left}`;
+}
+
 export function flaggedIn(log: string): string[] {
   return log
     .split("\n")
-    .filter((line) => [WEIGHED, FLAGGED, GIVEN_UP].some((start) => line.startsWith(start)))
+    .filter((line) => [WEIGHED, FLAGGED, GIVEN_UP, SHORT].some((start) => line.startsWith(start)))
     .map((line) => (line.startsWith(FLAGGED) ? `  ${line}` : line));
 }
