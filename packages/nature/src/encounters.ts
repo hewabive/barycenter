@@ -3,10 +3,12 @@ import type { Formed } from "./forming.ts";
 import type { Blow } from "./history.ts";
 import { type Sinker, sinkerOf, type Track } from "./infall.ts";
 import { radiusOf, wrapped } from "./interior.ts";
-import { EARTH_MASS, GRAVITY } from "./physics.ts";
+import { EARTH_MASS, GRAVITY, READ_MOST, yearOf } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { laplaceOf, tugsOf, turningOf } from "./secular.ts";
+import { type Braking, brakingOf } from "./spin.ts";
+import { heldTideOf, roundingOf, yieldOf } from "./tides.ts";
 
 export interface Planet {
   id: number;
@@ -96,6 +98,8 @@ const KEPT = {
   share: [0.54, 0.44, 0.29, 0.14, 0.12, 0.065, 0.04, 0.045, 0.035, 0.02],
 };
 export const STRETCH_MOST = 0.99;
+const CALMED = 0.99;
+const CALMING = 100;
 const SPREAD_MOST = 40;
 const HALVINGS = 80;
 const SETTLED = 1e-12;
@@ -384,6 +388,28 @@ export function pulledOf(planet: Planet) {
       gas,
     }),
   };
+}
+
+export function roundedBy(planet: Planet, star: number, from: number): Braking | null {
+  const { orbit, stretch } = planet;
+  if (stretch === 0 || from > READ_MOST) {
+    return null;
+  }
+  const { mass, radius, fluid } = pulledOf(planet);
+  const core = { mass: planet.solids, radius: sizeOf(planet.solids, 0) };
+  const yields = (day: number) => heldTideOf({ mass, radius }, core, day);
+  const nearest = orbit * (1 - stretch);
+  const soonest = { mass, radius, orbit: nearest, year: yearOf(nearest, star + mass) };
+  if (roundingOf(soonest, star, fluid ? yields(soonest.year) : 1) > CALMING * READ_MOST) {
+    return null;
+  }
+  return brakingOf({
+    ...{ mass, radius, around: star, orbit, stretch, fluid, from },
+    ...{ rock: SOLIDS.rock * planet.solids, turns: 1, draws: [] },
+    ...(fluid
+      ? { loss: yields(yearOf(orbit, star + mass)), yields }
+      : { loss: yieldOf({ mass, radius, ice: 0, tide: null }) }),
+  });
 }
 
 export function energyOf(planet: Planet, star: number): number {
@@ -790,7 +816,14 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       return known;
     }
     const made = {
-      sinker: sinkerOf(tide, pulledOf(planet), planet.orbit, planet.stretch, time),
+      sinker: sinkerOf(
+        tide,
+        pulledOf(planet),
+        planet.orbit,
+        planet.stretch,
+        time,
+        roundedBy(planet, star, time),
+      ),
       orbit: planet.orbit,
       stretch: planet.stretch,
     };
@@ -802,8 +835,10 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       return false;
     }
     let first: Drawn | undefined;
+    let calmed = false;
     for (const planet of planets) {
-      const fell = sinkerFor(planet, track).sinker.at(until).fell;
+      const sunk = planet.orbit * (1 - planet.stretch) <= setup.surfaceAt(time);
+      const fell = sunk ? time : sinkerFor(planet, track).sinker.at(until).fell;
       if (fell !== null && (first === undefined || fell < first.time)) {
         first = { time: fell, planet };
       }
@@ -813,13 +848,14 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     for (const planet of planets) {
       const held = sinkerFor(planet, track);
       const { orbit, stretch } = held.sinker.at(at);
+      calmed ||= stretch < CALMED * planet.stretch;
       [planet.orbit, planet.stretch, held.orbit, held.stretch] = [orbit, stretch, orbit, stretch];
     }
     planets.sort((one, two) => one.orbit - two.orbit);
     standing = seatedOf(planets);
     time = Math.max(time, at);
     if (first === undefined) {
-      return false;
+      return calmed;
     }
     drawn.push(first);
     return true;

@@ -18,6 +18,7 @@ import {
   pulledOf,
   ratesOf,
   reachedOf,
+  roundedBy,
   STRETCH_MOST,
   secularOf,
   sizeOf,
@@ -471,8 +472,9 @@ test("a mark holds what an encounter does to an orbit and nothing of the tide: t
       const { marks, orbit } = history;
       const carried = seatAt(history, AGE, (seat, since, until) => {
         const { solids, gas } = marks.findLast(({ time }) => time <= since) ?? history;
-        const pulled = pulledOf({ ...planet, solids, gas });
-        const at = sinkerOf(track, pulled, seat.orbit, seat.stretch, since).at(until);
+        const held = { ...planet, solids, gas, orbit: seat.orbit, stretch: seat.stretch };
+        const own = roundedBy(held, SUN_MASS, since);
+        const at = sinkerOf(track, pulledOf(held), held.orbit, held.stretch, since, own).at(until);
         return { ...seat, orbit: at.orbit, stretch: at.stretch };
       });
       assert.ok(Math.abs(carried.orbit / planet.orbit - 1) < 1e-4, `${carried.orbit / AU} AU`);
@@ -487,6 +489,38 @@ test("a mark holds what an encounter does to an orbit and nothing of the tide: t
     }
   }
   assert.ok(seen.met > 0 && seen.left > 0, JSON.stringify(seen));
+});
+
+test("an Earth stretched to a half round a tenth of a Sun is round within a million years at 0.01 AU and a hundred at 0.02, and at 0.05 still stretched after a billion, as Driscoll and Barnes find", () => {
+  const star = 0.1 * SUN_MASS;
+  const leftAt = (orbit: number, years: number) => {
+    const planet = { ...rocky(EARTH_MASS, orbit * AU), stretch: 0.5, id: 0, tilt: 0 };
+    const own = roundedBy(planet, star, 0);
+    assert.ok(own !== null);
+    const { orbit: wide, stretch } = own.at(years * YEAR);
+    assert.ok(Math.abs((wide * (1 - stretch ** 2)) / (orbit * AU * 0.75) - 1) < 1e-9);
+    return stretch;
+  };
+  assert.ok(leftAt(0.01, 1e6) < 1e-2, `${leftAt(0.01, 1e6)}`);
+  assert.ok(leftAt(0.02, 1e8) < 1e-2, `${leftAt(0.02, 1e8)}`);
+  assert.ok(leftAt(0.02, 1e5) > 0.4, `${leftAt(0.02, 1e5)}`);
+  assert.ok(leftAt(0.05, 1e9) > 1e-2, `${leftAt(0.05, 1e9)}`);
+});
+
+test("planets their own tides round before their paths cross do not cross, and do where no tide acts", () => {
+  const bodies = [0.015, 0.021, 0.0294].map((orbit) => ({
+    ...rocky(EARTH_MASS, orbit * AU),
+    stretch: 0.04,
+  }));
+  const forming = { bodies, end: 5e6 * YEAR };
+  const setup = { star: SUN_MASS, age: AGE, surfaceAt: () => SUN_RADIUS };
+  const track = trackOf(SUN_MASS, null, 0);
+  for (let luck = 1; luck <= 10; luck++) {
+    assert.ok(encountersOf(forming, { ...setup, luck }).encounters.length > 0);
+    const calm = encountersOf(forming, { ...setup, luck, track });
+    assert.equal(calm.encounters.length, 0);
+    assert.ok(calm.bodies.every(({ stretch }) => stretch < 1e-3));
+  }
 });
 
 const CLEARED = [

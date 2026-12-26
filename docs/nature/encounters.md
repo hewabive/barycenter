@@ -37,21 +37,23 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - Otherwise a pair of neighbours merges, weighted by the inverse cube of their orbit (their step 4), and the orbits settle as after giants with the nearest small body on either side (chosen for play); if none can hold both, they scatter unmerged (derived here).
 - A body a giant stirs takes the stretch of their equation 46 from it. Past 1 it is thrown out, and the giant adds to its own, at an angle drawn at random, the stretch a lone survivor takes (derived here; checked on [Sun disks](encounters-sun.md)). Else it moves out to the orbit whose nearest point is its old one (their step 6), the giant taking up the energy and angular momentum.
 
-## The tide of the star
+## The tides
 
 - Between crossings each planet is drawn in by the tide it raises on the Sun ([star-tides](star-tides.md), `sinkerOf`), on the track of a Sun of its cloud's metals, its radius as above, its solids the Earth's, torn as a body in gas if it is one ([gas-bodies](gas-bodies.md)). Crossings read the orbits, stretches and order it leaves.
-- A planet the tide brings to where the Sun tears it falls in then, before any later crossing, and is recorded (`drawn`).
+- A planet the tide brings to where the Sun tears it, or an encounter to a nearest point inside the Sun, falls in then, before any later crossing, and is recorded (`drawn`).
+- Its own tide rounds it meanwhile and keeps its a (1 − e²) (`roundedBy`): one face to its star, it yields as cold rock softened by its heat, or in gas by its waves over its solids at the middle of their spread ([days and held spins](spin-lock.md), `brakingOf`). A crossing this puts off waits (`CALMED`, chosen for play).
 
 ## The record
 
 - Each encounter holds its time, the bodies touched, the giants scattered, those thrown out and fallen, each merger with its speed and heat, the mass, energy and angular momentum of those touched, kept, thrown out and fallen, and the heat; a merged body keeps its solids, gas and what it gathered by the heat it condensed at ([giant-impacts](giant-impacts.md)).
 - It holds too the orbit, stretch and lean of each body touched before and of each kept after. On a planet it leaves a mark (`Mark`): its time, the solids and gas held from then on ([struck-gas](struck-gas.md)), both orbits, and for a merger both masses, the speed, the heat and the record of the lighter. The marks of a planet follow the heavier part of each merger (`historiesOf`).
 - A mark widens or narrows the orbit the planet comes on by the ratio of a (1 − e²) after it to that before it, and sets its stretch and lean, so the tide between two marks is no part of them, an orbit the planet's own tide has rounded, which keeps a (1 − e²), is moved as if it had not, and a planet none meets keeps the orbit it had as the gas ended (`seatAt`; derived here). What is read of the marks is on [gathering](gathering.md).
-- Left out: the module reckons an encounter with the stretch it knows, not the one that tide has rounded, so the stretch a mark leaves is the module's and only the size of the orbit follows the momentum.
+- Left out: the record rounds a planet by its made body, with ice, spin and the draw of its waves, so its stretch at an encounter may differ.
 
 ## Checks
 
 - Mass, energy and angular momentum balance on every encounter to a part in 10⁹, what left counted, in drawn sets of giants and small bodies, chains and embryos round a giant.
+- An Earth stretched 0.5 round 0.1 Suns is round in 0.05 million years at 0.01 AU and 5 at 0.02, and holds 0.035 after a billion at 0.05; Driscoll and Barnes (2015, their section 4.1): 1, 100, and 0.002 after ten billion.
 - The time to cross and the lag against orbits followed: [Sun disks](encounters-sun.md).
 - Every encounter settles on seven made Sun disks where crossings calm bodies stretched near 1, round giants stir bodies outward, or a fall leaves a lone round neighbour more angular momentum than its orbit holds, and on a start where the tide draws a heavy body past its light neighbour, which then cross.
 - Where no tide draws them the marks lead each planet of 60 draws of giants and small bodies to the orbit the module ends it on, to the last digit; with the tide of a Sun carried between the marks, each of 30 draws to a part in 10⁴.

@@ -217,24 +217,33 @@ type Wrapped = Pick<
   "mass" | "radius" | "day" | "heat" | "glow" | "iron" | "rock" | "ice" | "gas"
 >;
 
+type Ball = Pick<Physics, "mass" | "radius">;
+
 export function wavesOf(body: Wrapped): number {
   const inside = interiorOf(body);
   const core = (inside?.layers ?? []).filter((layer) => HARD.has(layer.matter));
-  const reach = core.reduce((most, layer) => Math.max(most, layer.radius), 0);
-  const heft = core.reduce((sum, layer) => sum + layer.mass, 0);
-  if (!(reach > 0 && reach < body.radius && heft > 0 && heft < body.mass)) {
+  const radius = core.reduce((most, layer) => Math.max(most, layer.radius), 0);
+  const mass = core.reduce((sum, layer) => sum + layer.mass, 0);
+  return wavesOver(body, { mass, radius }, Math.min(limitOf(turningOf(body)), paceOf(body)));
+}
+
+function wavesOver(body: Ball, core: Ball, pace: number): number {
+  if (!(core.radius > 0 && core.radius < body.radius && core.mass > 0 && core.mass < body.mass)) {
     return 0;
   }
-  const share = reach / body.radius;
+  const share = core.radius / body.radius;
   const contrast =
-    (body.mass - heft) /
-    (Real.pow(body.radius, 3) - Real.pow(reach, 3)) /
-    (heft / Real.pow(reach, 3));
+    (body.mass - core.mass) /
+    (Real.pow(body.radius, 3) - Real.pow(core.radius, 3)) /
+    (core.mass / Real.pow(core.radius, 3));
   const step = ((1 - contrast) / contrast) * Real.pow(share, 3);
-  const spin = Real.pow(Math.min(limitOf(turningOf(body)), paceOf(body)), 2);
+  const spin = Real.pow(pace, 2);
   const shell = Real.pow(share, 5) / (1 - Real.pow(share, 5));
   return ((100 * Math.PI) / 63) * spin * shell * (1 + step) * Real.pow(1 + 2.5 * step, -2);
 }
+
+export const heldTideOf = (body: Ball, core: Ball, day: number) =>
+  WAVES_FIT * wavesOver(body, core, paceOf({ ...body, day }));
 
 export function tideOf(body: Wrapped, draw: number): number {
   if (body.mass >= BROWN_LEAST) {
