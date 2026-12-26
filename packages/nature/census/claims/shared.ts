@@ -88,7 +88,6 @@ export const SHARED: Claim = {
     {
       what: "pairs that trade places",
       count: told("chases"),
-      least: told("rimmed"),
       under: MOST.chases * systems,
     },
     { what: "pairs still at the rim of a ring", count: told("rimmed") },

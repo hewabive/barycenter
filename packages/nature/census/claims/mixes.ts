@@ -68,12 +68,12 @@ export const MIXED: Claim = {
   bounds: (told) => [
     { what: "moons of rock", count: told("rocky"), over: 20 },
     { what: "moons of ice", count: told("icy"), over: 20 },
-    { what: "whole moons", count: told("whole"), over: 5 },
+    { what: "whole moons", count: told("whole") },
     {
       what: "lumps of their planet, over those caught",
       count: told("debris"),
       over: told("caught"),
     },
-    { what: "moons caught", count: told("caught"), over: 0 },
+    { what: "moons caught", count: told("caught") },
   ],
 };

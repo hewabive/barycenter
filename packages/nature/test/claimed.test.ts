@@ -3,9 +3,11 @@ import { test } from "node:test";
 import { gatheredOf, type Shared } from "../bin/shares.ts";
 import { boundText, nearOf, spareOf } from "../census/bounds.ts";
 import { CLAIMS, type Claim, claimed, claimsUnheld, countsTold } from "../census/claimed.ts";
+import { MIXED } from "../census/claims/mixes.ts";
 import { SHARED } from "../census/claims/shared.ts";
 import { STARS } from "../census/claims/stars.ts";
 import type { Tally } from "../census/rows.ts";
+import type { Blow } from "../src/history.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
@@ -50,6 +52,38 @@ const SIXTY_DEGREES_APART: World[] = [
     ],
   },
 }));
+
+const LIGHT_ICE = 0.003 * EARTH_MASS;
+const [STRUCK_BY, FROM_AFAR, AT_TOUCH] = [0.3, 220, 1100];
+const GRAZED: Blow = {
+  mass: STRUCK_BY * LIGHT_ICE,
+  whole: LIGHT_ICE,
+  speed: AT_TOUCH,
+  heat: 0.5 * STRUCK_BY * (1 - STRUCK_BY) * LIGHT_ICE * FROM_AFAR ** 2,
+};
+
+const iceBeyond = (seed: number, blows: Blow[] = []): World => ({
+  label: `an icy planet as heavy as 1.4 Plutos, seed ${seed}`,
+  age: GIGAYEAR,
+  seed,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 40 * ASTRONOMICAL_UNIT,
+            mass: LIGHT_ICE,
+            made: { gas: 0, water: 0.4, blows },
+          },
+        ],
+      },
+    ],
+  },
+});
+
+const DRAWS_GRAZING_BLOWS = [1, 2, 5];
+const DRAWS_CAUGHT_MOONS = [30, 52, 107];
 
 test("each claim of the census has an id and words of its own, and no id begins another", () => {
   const ids = CLAIMS.map(({ id }) => id);
@@ -98,6 +132,19 @@ test("given pairs trade places at the rim of a ring, and hold what the census as
 test("a small planet stands ahead of or behind a given one, and holds what the census asks of made ones", () => {
   for (const world of SIXTY_DEGREES_APART) {
     assert.equal(toldOf(SHARED, world)["claim-shared-planets"], 1, world.label);
+  }
+});
+
+test("a grazing impact leaves a given icy planet a whole moon, and it holds what the census asks of made ones", () => {
+  for (const seed of DRAWS_GRAZING_BLOWS) {
+    const told = toldOf(MIXED, iceBeyond(seed, [GRAZED]));
+    assert.equal(told["claim-mixed-whole"], 1, `seed ${seed}`);
+  }
+});
+
+test("a given icy planet catches a moon of another make than its own, and it holds what the census asks of made ones", () => {
+  for (const seed of DRAWS_CAUGHT_MOONS) {
+    assert.equal(toldOf(MIXED, iceBeyond(seed))["claim-mixed-caught"], 1, `seed ${seed}`);
   }
 });
 
