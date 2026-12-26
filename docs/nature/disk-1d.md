@@ -30,4 +30,5 @@ Tests: `packages/nature/test/viscous.test.ts`, `torque.test.ts`.
 
 ## Known wrong
 
+- Heat does not pass along the radius, neither as radiation nor with the gas, as both do in Bell and Lin (1994, their equation 5). So where gas gets hot enough to stir itself, hot and cold cells stand side by side while the last of the cloud falls in, and how many hangs on the grid: 2.8 bumps of the pressure inside 3 AU round 0.2 Suns at 0.4 million years, 9.2 with four times the cells and a quarter of the step. Each holds dust. With the radiation put in there are 1.7 on both, and 0.3 of the planetesimals from 0.3 to 1 AU (6 disks, computed here).
 - Gas that spreads past the last cell is lost: 1.7 and 7.4 percent of all the gas of a Sun's disk that no cluster shines on, born at 37 and at 100 AU (computed here). The light of a cluster sets an edge inside the grid before that: in 3 Habing 0.14 percent is lost from 100 AU and next to none from 37.

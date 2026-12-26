@@ -126,6 +126,7 @@ const TRACE = 1e-6;
 const STEEP_LEAST = 0.1;
 const STEEP_PLAIN = 2.75;
 const EXPONENT_MOST = 50;
+const EVEN = 1e-6;
 const CARRIED = 1.5;
 const PASSING = { from: -5, stride: 0.02, count: 800 };
 
@@ -144,6 +145,13 @@ export function gappedOf(ratio: number, height: number, stirring: number) {
   const floor = 1 / (1 + (GAPS.deep * wide) / (height * height));
   const steep = GAPS.wall.steep / Math.sqrt(Math.sqrt(wide));
   return (apart: number) => Math.max(floor, Math.min(1, steep * Math.abs(apart) - GAPS.wall.foot));
+}
+
+function againstOf(steep: number): number {
+  if (Math.abs(steep) > EXPONENT_MOST) {
+    return Math.max(0, -steep);
+  }
+  return Math.abs(steep) < EVEN ? 1 - steep / 2 : steep / Real.expm1(steep);
 }
 
 export function sharesOf(cloud: Mixture): number[] {
@@ -230,7 +238,8 @@ export function dustOf(
   const sizes = row().fill(grains.fresh);
   const large = row().fill(1);
   const dips = row().fill(1);
-  const [flows, stirs, drops, drifts, outward, mixing, passed] = Array.from({ length: 7 }, line);
+  const [flows, stirs, drops, drifts, passed] = Array.from({ length: 5 }, line);
+  const [outward, giving, taking, caught] = Array.from({ length: 4 }, line);
   const books: Books = { landed: 0, fallen: 0, beyond: 0, taken: 0, turned: 0, blown: 0 };
   const local: Local = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
   let time = 0;
@@ -333,6 +342,9 @@ export function dustOf(
     }
   };
 
+  const acrossOf = (row: Float64Array, edge: number, outward: number) =>
+    outward > 0 ? (row[edge - 1] + row[edge]) / 2 : row[Math.min(count - 1, edge)];
+
   const slide = () => {
     for (let edge = 1; edge < count; edge++) {
       const [near, far] = [edge - 1, edge];
@@ -343,7 +355,7 @@ export function dustOf(
       const pressures = (gas[far] / gas[near]) * Math.sqrt(heat[far] / heat[near]);
       const fall = Real.log(pressures) / stride - 1.5;
       drifts[edge] =
-        (large[edge] * squaredSoundOf((heat[near] + heat[far]) / 2) * fall) /
+        (acrossOf(large, edge, fall) * squaredSoundOf((heat[near] + heat[far]) / 2) * fall) /
         (edges[edge] * edgeTurns[edge]);
     }
   };
@@ -377,7 +389,8 @@ export function dustOf(
     }
     const [size, round] = [stokes[edge], 2 * Math.PI * edges[edge]];
     const carried = gas[edge] > TRACE ? -flows[edge] / (round * gas[edge]) : 0;
-    const inward = -(carried + (drifts[edge] / large[edge]) * size) / (1 + size * size);
+    const slid = drifts[edge] / acrossOf(large, edge, drifts[edge]);
+    const inward = -(carried + slid * size) / (1 + size * size);
     const pebbles = round * frozen[kind][edge] * large[edge] * Math.max(0, inward);
     return Math.min(-outward[edge], pebbles) * (1 - passed[edge]);
   };
@@ -392,43 +405,39 @@ export function dustOf(
       const between = isBetween ? Math.sqrt(gas[near] * gas[far]) : gas[far];
       const round = 2 * Math.PI * edges[edge];
       const carried = between > TRACE ? -flows[edge] / (round * between) : 0;
-      const size = stokes[far];
+      const size = acrossOf(stokes, edge, drifts[edge]);
+      const loose = acrossOf(share, edge, drifts[edge]);
       outward[edge] =
         round *
-        (carried * (1 - share[far]) +
-          (share[far] * (carried + drifts[edge] * size)) / (1 + size * size));
-      mixing[edge] = 0;
+        (carried * (1 - loose) + (loose * (carried + drifts[edge] * size)) / (1 + size * size));
+      caught[edge] = isStopped ? pebblesOver(kind, edge) : 0;
+      if (isStopped && passed[edge] === 0) {
+        outward[edge] += caught[edge];
+        caught[edge] = 0;
+      }
+      giving[edge] = edge > 0 ? Math.max(0, outward[edge]) : 0;
+      taking[edge] = edge < count ? Math.max(0, -outward[edge]) : 0;
       if (isBetween && gas[near] > TRACE && gas[far] > TRACE) {
-        const loose = size * share[far];
+        const lagging = size * loose;
         const spread =
           (stirs[edge] * squaredSoundOf((heat[near] + heat[far]) / 2)) /
-          (edgeTurns[edge] * (1 + loose * loose));
-        mixing[edge] = (spread * between * round) / (places[far] - places[near]);
+          (edgeTurns[edge] * (1 + lagging * lagging));
+        const mixing = (spread * between * round) / (places[far] - places[near]);
+        const steep = (outward[edge] * between) / mixing;
+        const against = againstOf(steep);
+        giving[edge] = (mixing * (against + steep)) / gas[near];
+        taking[edge] = (mixing * against) / gas[far];
+        caught[edge] *= between / gas[far];
       }
     }
     for (let cell = 0; cell < count; cell++) {
-      const isClosed = isStopped && passed[cell] === 0;
-      const near = outward[cell] + (isClosed ? pebblesOver(kind, cell) : 0);
-      const far = outward[cell + 1];
-      const caught = isStopped ? pebblesOver(kind, cell + 1) : 0;
-      const own = gas[cell] > TRACE ? 1 / gas[cell] : 0;
-      middle[cell] =
-        areas[cell] / span +
-        blownAt(cell) +
-        Math.max(0, far) +
-        Math.max(0, -near) +
-        (mixing[cell] + mixing[cell + 1]) * own;
-      upper[cell] =
-        cell < count - 1
-          ? Math.min(0, far + caught) -
-            (mixing[cell + 1] > 0 ? mixing[cell + 1] / gas[cell + 1] : 0)
-          : 0;
+      middle[cell] = areas[cell] / span + blownAt(cell) + giving[cell + 1] + taking[cell];
+      upper[cell] = caught[cell + 1] - taking[cell + 1];
       right[cell] =
         (areas[cell] * lying[cell]) / span +
         falling * (drops[cell + 1] - drops[cell]) * shares[kind];
       if (cell > 0) {
-        const lower = -Math.max(0, near) - (mixing[cell] > 0 ? mixing[cell] / gas[cell - 1] : 0);
-        const factor = lower / middle[cell - 1];
+        const factor = -giving[cell] / middle[cell - 1];
         middle[cell] -= factor * upper[cell - 1];
         right[cell] -= factor * right[cell - 1];
       }
@@ -439,16 +448,13 @@ export function dustOf(
     }
     if (isStopped) {
       for (let cell = 0; cell < count; cell++) {
-        if (passed[cell] > 0) {
-          eaten[cell] += pebblesOver(kind, cell) * lying[cell] * span;
-        }
+        eaten[cell] += caught[cell] * lying[cell] * span;
       }
     }
     books.landed += falling * drops[count] * shares[kind] * span;
-    const stopped = isStopped ? pebblesOver(kind, 0) : 0;
     books.fallen += falling * drops[0] * shares[kind] * span;
-    books.fallen += Math.max(0, -(outward[0] + stopped)) * lying[0] * span;
-    books.beyond += Math.max(0, outward[count]) * lying[count - 1] * span;
+    books.fallen += (taking[0] - caught[0]) * lying[0] * span;
+    books.beyond += giving[count] * lying[count - 1] * span;
     for (let cell = 0; cell < count; cell++) {
       books.blown += blownAt(cell) * lying[cell] * span;
     }

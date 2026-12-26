@@ -57,16 +57,17 @@ Warm dust round stars of 0.1 to 3 Suns, and dust seen at 24 µm round those of 0
 
 | Suns | smooth at 1, 2, 3 My | compact, 1 to 3 My | with the gap at 1, 2, 3 My | with structure, all ages |
 | ---- | -------------------- | ------------------ | -------------------------- | ------------------------ |
-| 0.2  | 0.33, 0.02, 0.002    | 0.68               | 6.5, 4.0, 3.0              | 4                        |
-| 0.5  | 1.7, 0.20, 0.05      | 1.9                | 15, 10, 7.8                | 10                       |
-| 1    | 9.4, 0.7, 0.2        | 4.0                | 30, 19, 15                 | 20                       |
+| 0.2  | 0.31, 0.02, 0.002    | 0.68               | 5.1, 3.2, 2.1              | 4                        |
+| 0.5  | 1.5, 0.19, 0.05      | 1.9                | 11, 7.8, 6.0               | 10                       |
+| 1    | 6.9, 0.5, 0.2        | 4.0                | 21, 14, 12                 | 20                       |
 
 - Close enough is the scatter of their fit, 0.55 in the logarithm, 3.5 times. With the gap all hold to the disks with structure.
 
 ## Known wrong
 
-- Smooth disks hold to the compact ones for a million years only and are 6 to 340 times too empty by 2 and 3.
-- With a gap in every disk most light stars have too much dust, as few of theirs show structure. At a million years ours have 5 times the 1.2 Earths that Pascucci and others (2016, their table 4) fit to all of Taurus at 0.2 Suns, and 3 and 2 times the 5 and 16 at 0.5 and 1. Two of three of ours lie within 0.4 of a power of ten, where theirs scatter by 0.7 to 0.8 either way.
+- Smooth disks hold to the compact ones for a million years only and are 7 to 340 times too empty by 2 and 3.
+- With a gap in every disk most light stars have too much dust, as few of theirs show structure. At a million years ours have 4 times the 1.2 Earths that Pascucci and others (2016, their table 4) fit to all of Taurus at 0.2 Suns, and 2 and 1.3 times the 5 and 16 at 0.5 and 1.
+- They are also too much alike: two of three of ours lie within 0.5 of a power of ten, where theirs scatter by 0.7 to 0.8 either way. A share of disks without a gap would widen ours and empty them, so the two may be one fault.
 - Our disks end too much alike: too many live while they are young and too few grow old. In 25 Orionis 0.02 keep a disk where 0.12 are counted, and 0.01 feed where 0.06 do. In Upper Scorpius 0.25 of the stars of 0.4 Suns and up are seen at 24 µm, where 0.14 are counted, within the twice allowed.
 - Lone stars keep their disks too often while they are young: 1.00 against 0.80 in Taurus, which they put at 0.80 to 0.85 with the pairs they miss. Those of 0.25 to 2 Suns feed too often there and in Chamaeleon I, each within twice the count and above it, and in sigma Orionis 0.65 do where 0.30 are counted, over twice.
 - Our lightest stars end their disks too much at once: of those of 0.08 to 0.15 Suns 0.64 feed in Taurus and 0.18 in Chamaeleon I, half a million years older, where 0.32 are counted in both, each just within the twice and the half allowed.
