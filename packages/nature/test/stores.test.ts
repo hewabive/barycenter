@@ -19,6 +19,7 @@ import {
   fledApart,
   fledWithin,
   gravityOf,
+  ICE_DENSE,
   partialOf,
   SUN_HEAT,
   stocked,
@@ -30,7 +31,7 @@ import { rockBedOf } from "../src/pour.ts";
 import { missesOf } from "../src/solve.ts";
 import { CAPPED, filledOf, groupedBands, sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
-import { GASES, type Gas, type Store, type Surface } from "../src/types.ts";
+import { GASES, type Gas, type Physics, type Store, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 
@@ -1212,12 +1213,21 @@ const bookedSketch = (seed: number, name: string) => {
   }
 };
 
-function buriedStretches(past: Surface[]): [formed: number, ended: number][] {
+const heldUnder = (
+  { mass, radius }: Physics,
+  { water, heat, cold, flow = 0 }: Surface,
+): boolean => {
+  const layer = water / (ICE_DENSE * 4 * Math.PI * radius ** 2);
+  return sealedUnder(layer, Math.min(heat, cold), flow, gravityOf(mass, radius));
+};
+
+function buriedStretches(physics: Physics, past: Surface[]): [formed: number, ended: number][] {
   const stretches: [number, number][] = [];
+  const shut = (step: Surface) => step.flooded > 0 && !(step.open > 0) && heldUnder(physics, step);
   for (let at = 0; at < past.length; at++) {
     if (carbonIn(past[at].stores, "clathrate") > 0) {
       const formed = at;
-      while (at < past.length && past[at].flooded > 0 && !(past[at].open > 0)) {
+      while (at < past.length && shut(past[at])) {
         at++;
       }
       stretches.push([formed, at]);
@@ -1226,14 +1236,14 @@ function buriedStretches(past: Surface[]): [formed: number, ended: number][] {
   return stretches;
 }
 
-test("what a frozen world buried stays below while its sea lies shut, lies as frost once its sea has left for its caps, and is all in the air, the sea, the rock or space once its sea opens", async (t) => {
+test("what a frozen world buried stays below while its sea lies shut under a shell that bears it, lies as frost once its sea has left for its caps, and is all in the air, the sea, the rock or space once its sea opens or its shell thins", async (t) => {
   for (const { seed, name, body, label } of examplesOf("buriedFrozen")) {
     const { bands, vent } = body.physics;
     assert.ok(vent !== undefined && bands !== undefined, label);
     assert.equal(bands.open, 0, label);
     await t.test(label, () => {
       const { past } = vent;
-      const stretches = buriedStretches(past);
+      const stretches = buriedStretches(body.physics, past);
       const longest = Math.max(...stretches.map(([formed, ended]) => ended - formed));
       assert.ok(stretches[0]?.[0] > 0 && longest > 10, `${label}: ${JSON.stringify(stretches)}`);
       for (const [formed, ended] of stretches) {
