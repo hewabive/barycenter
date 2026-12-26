@@ -1,8 +1,8 @@
 # Disks of young regions
 
 How many stars of young regions keep a disk and take in gas, and how much, ours beside those counted. When a disk ends is in [disk-end](disk-end.md), its gas in [disk-gas](disk-gas.md), the disks of pairs in [pair-disks](pair-disks.md).
-Code: `packages/nature/src/nebula.ts` (`gasDiskOf`).
-Tests: `packages/nature/test/nebula.test.ts`.
+Code: `packages/nature/src/nebula.ts` (`gasDiskOf`); the counting `packages/nature/yardstick/regions.ts` (`standingIn`).
+Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`; the [sheet](../generated/regions.md) of `pnpm regions` holds every count beside ours.
 
 ## How they are counted
 
@@ -10,43 +10,24 @@ Tests: `packages/nature/test/nebula.test.ts`.
 - A pair counts as one star, as most are not told apart. It keeps warm dust while a disk round either star lasts, or round both for a pair closer than 1 AU. Seen at 24 µm the disk round both counts too where its hole is within 50 AU, as Kraus and others (2012, their section 3) have it, and it feeds both while it lasts ([pair-disks](pair-disks.md)).
 - Taurus, Lupus, Chamaeleon I and Upper Scorpius have one age each for all that is counted in them, taken within the ranges of two works: the quartiles of the ages of their stars by one set of tracks (Testi and others 2022, their table 1) and those of studies with Gaia (Manara and others 2023, their section 2.5). They share 1 to 1.7, 1.3 to 3, 1.4 to 2 and 5 to 7.6 million years.
 - For Upper Scorpius the two share 5 to 7.6 million years, and it stands at the middle, 6.3.
-- Close enough is twice or half the count, or its error where that is wider (chosen for play).
+- The sheet reads the same stars over the ages the work of a count allows its region. For Ribas and others (2015, their table 1) those run from the least they print to twice the greatest, as they say theirs may be too low by a factor of two, but for Upper Scorpius, at their 11 ± 2 million years.
+- What Mohanty and others (2005) and Fedele and others (2010) count is read from the younger ages they take, 1.5 million years for Chamaeleon I and 5 for Upper Scorpius, to the same ends; what Kraus and others (2012) and Luhman and others (2008) count, as Ribas and others have Taurus and Chamaeleon I; the clusters of Haisch and others (2001) 1.2 million years either way, the most they give for the error of an age.
+- Close enough is twice or half the count, or its error where that is wider (chosen for play). The tests hold that at the one age. The sheet calls a count out only where ours lie past it by more than twice the errors of both at every age of the work.
 - No number of the disks is fit to these counts. The strength of what drives them is taken by its source ([disk-drive](disk-drive.md)).
 
 ## Stars that feed
 
-| Region, age in million years | Light, Habing | 0.25 to 2 Suns: ours, counted    | 0.08 to 0.15 Suns: ours, counted |
-| ---------------------------- | ------------- | -------------------------------- | -------------------------------- |
-| Taurus, 1.5                  | 2.9           | 0.78 (0.71 to 0.81), 0.59 ± 0.09 | 0.64, 0.32 ± 0.10                |
-| Chamaeleon I, 2              | 4.6           | 0.74 (0.62 to 0.78), 0.44 ± 0.08 | 0.18, 0.32 ± 0.10 with IC 348    |
-| Upper Scorpius, 6.3          | 20            | 0.05 (0.01 to 0.08), 0.07 ± 0.02 | 0.00, 0.05 ± 0.05                |
-| sigma Orionis, 2.5           | 233           | 0.65, 0.30 ± 0.17                |                                  |
-| 25 Orionis, 8.5              | 18            | 0.01 (0.00 to 0.01), 0.06 ± 0.02 |                                  |
-
-- The shares are those Mohanty and others (2005, their section 5.4) give in the first three from the hydrogen line, and Fedele and others (2010, their table 2) in the last two; ours are 300 stars each (computed here), so a share near a half is known to 0.03. The lighter bin is all of type M5 and later, brown dwarfs with it, and ours starts at 0.08 Suns; a star of ours feeds there over 10^-12 Suns a year, the least their line tells.
-- The heavier stars feed where that line is stronger than flares make it, 10^-3.3 of the light of the star (Mohanty and others 2005, their section 5.1). By the fits of Alcalá and others (2017, their equation 1 and table B.1) that is 2·10^-10 and 2·10^-9 Suns a year round 0.3 and 1.2 Suns at 1.5 million years (derived here). The brackets carry the 0.41 of a power of ten those fits scatter by. sigma Orionis was told by the width of the line as well: ours feed there over 10^-11, the least Fedele and others tell.
+- The shares are those Mohanty and others (2005, their section 5.4) give in the first three from the hydrogen line, and Fedele and others (2010, their table 2) in the last two; ours are 300 stars each, so a share near a half is known to 0.03. The lighter bin is all of type M5 and later, brown dwarfs with it, and ours starts at 0.08 Suns; a star of ours feeds there over 10^-12 Suns a year, the least their line tells.
+- Of the lighter stars their two tests of that line tell apart: by its width 0.32 ± 0.10 feed in Taurus, as many in Chamaeleon I with IC 348 and 0.05 ± 0.05 in Upper Scorpius, by its strength 0.45 ± 0.12, 0.52 ± 0.13 and 0.20 ± 0.10 of the same stars. So those shares are known from 0.22 to 0.65 in the first two, and the sheet holds ours to the nearer; the tests hold the first.
+- The heavier stars feed where that line is stronger than flares make it, 10^-3.3 of the light of the star (Mohanty and others 2005, their section 5.1). By the fits of Alcalá and others (2017, their equation 1 and table B.1) that is 2·10^-10 and 2·10^-9 Suns a year round 0.3 and 1.2 Suns at 1.5 million years (derived here).
+- The 0.41 of a power of ten those fits scatter by moves ours to 0.71 or 0.81 in Taurus, 0.62 or 0.78 in Chamaeleon I and 0.01 or 0.08 in Upper Scorpius (computed here).
+- sigma Orionis was told by the width of the line as well: ours feed there over 10^-11, the least Fedele and others tell.
 - Ten disks of Upper Scorpius stand in 2.5 to 12 Habing (Anania and others 2025b, their table 2), under the 20 all are held in.
 - What they feed in Chamaeleon I lies between the two fits of Manara and others (2017) for that region from 0.25 to 0.6 and from 0.6 to 2 Suns; from 0.08 to 0.15 those that feed take 10^−10.1 Suns a year on the median, over the higher fit but within their error of a rate, 0.35 of a power of ten (computed here).
 
 ## Stars that keep a disk
 
-Warm dust round stars of 0.1 to 3 Suns, and dust seen at 24 µm round those of 0.4 to 3:
-
-| Region, age in million years | Light, Habing | Warm: ours, counted | At 24 µm: ours, counted |
-| ---------------------------- | ------------- | ------------------- | ----------------------- |
-| Lupus, 2                     | 3.5           | 0.68, 0.53 ± 0.05   | 0.81, 0.57 ± 0.06       |
-| Taurus, 1.5                  | 2.9           | 0.76, 0.61 ± 0.04   | 0.83, 0.76 ± 0.06       |
-| Chamaeleon I, 2              | 4.6           | 0.66, 0.51 ± 0.04   | 0.81, 0.71 ± 0.06       |
-| Chamaeleon II, 2             | 2.8           | 0.69, 0.75 ± 0.08   | 0.81, 0.82 ± 0.07       |
-| Serpens, 2                   | 3.9           | 0.67, 0.57 ± 0.04   | 0.81, 0.57 ± 0.07       |
-| Corona Australis, 2          | 9.9           | 0.63, 0.40 ± 0.10   |                         |
-| sigma Orionis, 2.5           | 233           | 0.37, 0.34 ± 0.06   |                         |
-| lambda Orionis, 4            | 537           | 0.08, 0.23 ± 0.07   |                         |
-| 25 Orionis, 8.5              | 18            | 0.02, 0.12 ± 0.07   |                         |
-| Upper Scorpius, 6.3          | 20            | 0.08, 0.09 ± 0.02   | 0.25, 0.14 ± 0.03       |
-
 - The counts are those of Ribas and others (2015, their table A.1), as are the ages of the regions without one above (their table 1): warm is dust seen under 10 µm, by their word within 1 AU, round stars down to about 0.1 Suns, and at 24 µm down to 0.4. Ours are 300 stars each and gas (computed here). They put the disks round both stars of a pair with those seen at 24 µm alone.
-- They say their ages may be too low by a factor of two; older regions would leave ours fewer.
 - By mass, in Chamaeleon I, 0.56, 0.77 and 0.80 of ours from 0.1 to 0.3, 0.3 to 1 and 1 to 3 Suns keep a disk, the one round both stars with it (300 stars each, computed here), where Luhman and others (2008, their table 10) count 0.43 ± 0.05, 0.64 ± 0.06 and 0.74 ± 0.10 of the types that stand for those masses.
 - In Taurus 0.31 of our pairs closer than 40 AU and 1.00 of our lone stars from 0.25 to 2.5 Suns keep one (of 395 and 949 among 1500 stars, computed here), where Kraus and others (2012, their section 4) count 0.37 (+0.09/−0.07) and 0.80 (+0.04/−0.06).
 
@@ -66,6 +47,7 @@ Warm dust round stars of 0.1 to 3 Suns, and dust seen at 24 µm round those of 0
 
 ## Known wrong
 
+- No count of a region is out over all the ages its work allows, by the sheet. Past their bounds by less than twice the errors of both lie the stars that feed in 25 Orionis and, by their warm dust, those of lambda Orionis and Upper Scorpius, with those seen there at 24 µm.
 - Smooth disks hold to the compact ones for a million years only and are 7 to 380 times too empty by 2 and 3.
 - Rings turn their dust to planetesimals ([dust](dust.md)) and so lose it: round 0.2 Suns they are 15 and 100 times too empty by 2 and 3 million years, round 0.5 Suns 7 times by 3. Rings that made none would keep 3.2 and 2.1 Earths and 6.0.
 - So all disks together hold too little. At a million years the middle is 0.3, 0.3 and 0.6 of the 1.2, 5 and 16 Earths that Pascucci and others (2016, their table 4) fit to all of Taurus at 0.2, 0.5 and 1 Suns, at two 0.02, 0.05 and 0.05. Two of three of ours lie within 0.55, 0.63 and 0.40 of a power of ten at one, 0.62, 0.66 and 0.79 at two, where theirs scatter by 0.7 to 0.8.

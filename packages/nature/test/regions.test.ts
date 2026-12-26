@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { seenIn, standingIn, TAURUS } from "../yardstick/regions.ts";
+import { ASKS, DRAWS, GROUPS, linesOf } from "../yardstick/sheet.ts";
+import { boundOf, type Found, whereAt, whereOver } from "../yardstick/verdict.ts";
+
+const foundOf = (share: number, count = 300): Found => ({
+  age: 1,
+  hits: Math.round(share * count),
+  count,
+});
+
+test("a counted share is held to half and twice, or to its error where that is wider", () => {
+  assert.deepEqual(boundOf({ value: 0.4, low: 0.3, high: 0.5 }), [0.2, 0.8]);
+  assert.deepEqual(boundOf({ value: 0.05, low: -0.01, high: 0.11 }), [-0.01, 0.11]);
+});
+
+test("a share is out only beyond its bound by more than twice the errors of both", () => {
+  const theirs = { share: 0.2, error: 0.02 };
+  assert.equal(whereAt(foundOf(0.35), theirs), "within");
+  assert.equal(whereAt(foundOf(0.45), theirs), "near");
+  assert.equal(whereAt(foundOf(0.8), theirs), "out");
+  assert.equal(whereAt(foundOf(0.8, 5), { share: 0.2, error: 0.1 }), "near");
+});
+
+test("a count of none is out only where three would be too few", () => {
+  assert.equal(whereAt(foundOf(0, 300), { share: 0.1, error: 0.01 }), "out");
+  assert.equal(whereAt(foundOf(0, 300), { share: 0.015, error: 0.001 }), "near");
+  assert.equal(whereAt(foundOf(0, 300), { share: 0.05, error: 0.05 }), "within");
+});
+
+test("over the ages of a work a share is out only when it is out at all of them", () => {
+  const theirs = { share: 0.2, error: 0.01 };
+  assert.equal(whereOver([foundOf(0.9), foundOf(0.8)], theirs), "out");
+  assert.equal(whereOver([foundOf(0.9), foundOf(0.42)], theirs), "near");
+  assert.equal(whereOver([foundOf(0.9), foundOf(0)], theirs), "within");
+});
+
+test("a share counted by two tests is held to the nearer", () => {
+  const theirs = { share: 0.1, error: 0.01 };
+  assert.equal(whereAt(foundOf(0.5), theirs), "out");
+  assert.equal(whereAt(foundOf(0.5), { ...theirs, second: [0.4, 0.05] }), "within");
+});
+
+test("stars laid once are read at another age as stars laid at that age", () => {
+  const [age, other] = [TAURUS.age, 4];
+  const read = standingIn(TAURUS.light, age, [0.1, 3], 12).map(({ at }) => at(other));
+  const laid = seenIn(TAURUS.light, other, [0.1, 3], 12);
+  assert.deepEqual(
+    read,
+    laid.map(({ fed, kept, cool }) => ({ fed, kept, cool })),
+  );
+});
+
+test("the sheet of regions has a row for each count and tells ours at both ends of its ages", () => {
+  assert.ok(ASKS.every(({ ages: [young, old] }) => young < old));
+  assert.ok(ASKS.every(({ group }) => group in GROUPS));
+  assert.equal(new Set(ASKS.map(({ id }) => id)).size, ASKS.length);
+  assert.ok(DRAWS.length < ASKS.length);
+  const span = [foundOf(0.8), foundOf(0.5), foundOf(0.2)];
+  const answer = { at: foundOf(0.5), span, until: null };
+  const rows = linesOf(new Map(ASKS.map((_, index) => [index, answer]))).filter((line) =>
+    /0\.80 to 0\.20 .* never /.test(line),
+  );
+  assert.equal(rows.length, ASKS.length);
+  assert.throws(() => linesOf(new Map()), /Nothing was counted/);
+});

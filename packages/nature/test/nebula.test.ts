@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
-import { accompany, likely } from "../src/companions.ts";
-import { glowsOf, loneWindingOf, type Star, starOf, windingOf } from "../src/kindling.ts";
+import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import { midHeatOf, warmthOf } from "../src/midplane.ts";
-import { deviateOf, type GasDisk, gasDiskOf, type Mate, tidalOf } from "../src/nebula.ts";
+import { deviateOf, type GasDisk, gasDiskOf, tidalOf } from "../src/nebula.ts";
 import { lobeOf } from "../src/pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
-  clearOf,
   DALTON,
   EARTH_MASS,
   GAS_WEIGHT,
@@ -21,12 +19,24 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
-import { KIN_EDGE } from "../src/system.ts";
 import { DRIVE } from "../src/torque.ts";
 import { HORIZON, levelOf } from "../src/viscous.ts";
+import {
+  BY_MASS,
+  born,
+  CHAMAELEON,
+  DUSTY,
+  DUSTY_SUNS,
+  FEEDING,
+  KIN,
+  LUPUS,
+  MEGAYEAR,
+  SMALLEST,
+  seenIn,
+  TAURUS,
+} from "../yardstick/regions.ts";
 import { COARSE, similarAt } from "./disks.ts";
 
-const MEGAYEAR = 1e6 * YEAR;
 const AU = ASTRONOMICAL_UNIT;
 const sunny = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
 
@@ -38,12 +48,6 @@ const near = (value: number, wanted: number, off: number, what: string) =>
   assert.ok(Math.abs(value - wanted) <= off, `${what}: ${value}, not ${wanted} within ${off}`);
 
 const random = createRandom(11);
-const born = (dice: Random) => {
-  const luck = 3.954 * dice.next();
-  return luck < 3.008
-    ? (2.1335 - 0.3 * luck) ** (-1 / 0.3)
-    : (2.4623 - 2.6 * (luck - 3.008)) ** (-1 / 1.3);
-};
 const litCloudOf = (seed: number, light: number) => {
   const cloud = cloudOf(seed);
   return { ...cloud, crowd: { ...cloud.crowd, light } };
@@ -76,12 +80,6 @@ const drawnDisk = (cloud: ReturnType<typeof cloudOf>) => {
     fed: READ_AT.map(disk.feedAt),
   };
 };
-const TAURUS = { name: "Taurus", light: 2.9, age: 1.5 };
-const LUPUS = { name: "Lupus", light: 3.5, age: 2 };
-const CHAMAELEON = { name: "Chamaeleon I", light: 4.6, age: 2 };
-const SCORPIUS = { name: "Upper Scorpius", light: 20, age: 6.3 };
-const SIGMA_ORIONIS = { name: "sigma Orionis", light: 233, age: 2.5 };
-const ORIONIS_25 = { name: "25 Orionis", light: 18, age: 8.5 };
 const disks = Array.from({ length: 1500 }, (_, seed) => drawnDisk(cloudOf(seed + 1)));
 const dimDisks = Array.from({ length: 1500 }, (_, seed) =>
   drawnDisk(litCloudOf(seed + 1, LUPUS.light)),
@@ -319,133 +317,10 @@ test("what falls onto those of the smallest stars that still feed is as Manara a
   });
 });
 
-interface Counted {
-  suns: [number, number];
-  over: (suns: number, time: number) => number;
-  share: number;
-  error: number;
-  todo?: string;
-}
-
-interface Region {
-  name: string;
-  light: number;
-  age: number;
-  counted: Counted[];
-}
-
-const LINE = { active: -3.3, power: 1.13, level: 1.74, freed: 1.25 };
-const leastSeenOf = (suns: number, time: number) => {
-  const mass = suns * SUN_MASS;
-  const { glow, radius } = lifeIn(mass, 0, time);
-  const line = LINE.active + Math.log10(glow / SUN_GLOW);
-  const falling = 10 ** (LINE.power * line + LINE.level) * SUN_GLOW;
-  return (LINE.freed * falling * radius) / (GRAVITY * mass) / (SUN_MASS / YEAR);
-};
-const leastWideOf = () => 1e-11;
-const SUNLIKE = { suns: [0.25, 2] satisfies [number, number], over: leastSeenOf };
-const SMALLEST = { suns: [0.08, 0.15] satisfies [number, number], over: () => 1e-12 };
-const REGIONS: Region[] = [
-  {
-    ...TAURUS,
-    counted: [
-      { ...SUNLIKE, share: 0.59, error: 0.09 },
-      { ...SMALLEST, share: 0.32, error: 0.1 },
-    ],
-  },
-  {
-    ...CHAMAELEON,
-    counted: [
-      { ...SUNLIKE, share: 0.44, error: 0.08 },
-      { ...SMALLEST, share: 0.32, error: 0.1 },
-    ],
-  },
-  {
-    ...SCORPIUS,
-    counted: [
-      { ...SUNLIKE, share: 0.07, error: 0.02 },
-      { ...SMALLEST, share: 0.05, error: 0.05 },
-    ],
-  },
-  {
-    ...SIGMA_ORIONIS,
-    counted: [
-      {
-        ...SUNLIKE,
-        over: leastWideOf,
-        share: 0.3,
-        error: 0.17,
-        todo: "issue #100: 65 in 100 feed in the light of sigma Orionis, where 30 are counted",
-      },
-    ],
-  },
-  {
-    ...ORIONIS_25,
-    counted: [
-      {
-        ...SUNLIKE,
-        share: 0.06,
-        error: 0.02,
-        todo: "issue #100: 1 in 100 feeds at the age of 25 Orionis in its light, where 6 are counted",
-      },
-    ],
-  },
-];
-
-const bornIn = ([least, most]: [number, number], dice: Random): number => {
-  for (;;) {
-    const suns = born(dice);
-    if (suns >= least && suns < most) {
-      return suns;
-    }
-  }
-};
-
-const COOL_WITHIN = 50 * AU;
-
-const seenIn = (light: number, age: number, range: [number, number], count = 300) => {
-  const [dice, kin] = [createRandom(23), createRandom(24)];
-  const time = age * MEGAYEAR;
-  return Array.from({ length: count }, (_, seed) => {
-    const suns = bornIn(range, dice);
-    const star = starOf(suns * SUN_MASS, time, dice);
-    const { mass } = star.physics;
-    accompany(star, KIN_EDGE * Math.sqrt(suns), likely(mass), dice, kin, false);
-    const cloud = cloudOf(seed + 1);
-    const held = { ...cloud, crowd: { ...cloud.crowd, light } };
-    const spin = dice.next();
-    const laidBy = (within: Star[], mate: Mate | null, hole = 0) => {
-      const weighed = within.reduce((sum, { physics }) => sum + physics.mass, 0);
-      const lit = { mass: weighed, glow: glowsOf(within), ...windingOf(within) };
-      return gasDiskOf(lit, held, spin, mate, hole, COARSE);
-    };
-    const seenBy = (disk: GasDisk) => {
-      const kept = disk.end > time;
-      return { fed: disk.feedAt(time) / (SUN_MASS / YEAR), kept, cool: kept };
-    };
-    const next = star.kin.at(0);
-    if (next === undefined) {
-      return { suns, apart: 0, ...seenBy(laidBy([star], null)) };
-    }
-    const { mass: other, orbit, stretch } = next.physics;
-    if (orbit < AU) {
-      return { suns, apart: orbit, ...seenBy(laidBy([star, next], null)) };
-    }
-    const hole = clearOf(other / (mass + other), stretch) * orbit;
-    const round = seenBy(laidBy([star, next], null, hole));
-    const each = [
-      seenBy(laidBy([star], { mass: other, orbit, stretch })),
-      seenBy(laidBy([next], { mass, orbit, stretch })),
-    ];
-    const kept = each.some((one) => one.kept);
-    return {
-      suns,
-      apart: orbit,
-      fed: round.kept ? round.fed : Math.max(...each.map(({ fed }) => fed)),
-      kept,
-      cool: kept || (round.kept && hole < COOL_WITHIN),
-    };
-  });
+const FEEDING_TODO: Record<string, string> = {
+  "sigma Orionis": "issue #100: 65 in 100 feed in the light of sigma Orionis, where 30 are counted",
+  "25 Orionis":
+    "issue #100: 1 in 100 feeds at the age of 25 Orionis in its light, where 6 are counted",
 };
 
 const assertCounted = (seen: boolean[], share: number, error: number) => {
@@ -458,9 +333,13 @@ const assertCounted = (seen: boolean[], share: number, error: number) => {
   );
 };
 
-for (const { name, light, age, counted } of REGIONS) {
+for (const {
+  region: { name, light, age },
+  counted,
+} of FEEDING) {
+  const todo = FEEDING_TODO[name];
   test(`stars and pairs in the light of ${name} feed as often as Mohanty and others and Fedele and others count them there`, async (t) => {
-    for (const { suns, over, share, error, todo } of counted) {
+    for (const { suns, over, share, error } of counted) {
       const stars = seenIn(light, age, suns);
       await t.test(`from ${suns.join(" to ")} Suns`, { todo }, () => {
         const fed = stars.map((star) => star.fed > over(star.suns, age * MEGAYEAR));
@@ -471,77 +350,41 @@ for (const { name, light, age, counted } of REGIONS) {
 }
 
 test("pairs closer than 40 AU keep a disk, round either star or both, as often as Kraus and others count them in Taurus", () => {
-  const stars = seenIn(TAURUS.light, TAURUS.age, [0.25, 2.5], 1500);
-  const close = stars.filter(({ apart }) => apart > 0 && apart < 40 * AU);
+  const stars = seenIn(TAURUS.light, TAURUS.age, KIN.suns, KIN.count);
+  const close = stars.filter(({ apart }) => apart > 0 && apart < KIN.within);
   assert.ok(close.length > 200, `${close.length}`);
   const kept = close.filter(({ cool }) => cool).length / close.length;
-  assert.ok(kept > 0.37 - 0.07 && kept < 0.37 + 0.09, `${kept} of ${close.length} pairs`);
+  const { share, error, up } = KIN.close;
+  assert.ok(kept > share - error && kept < share + up, `${kept} of ${close.length} pairs`);
 });
 
-interface Dusty {
-  name: string;
-  light: number;
-  age: number;
-  share: number;
-  error: number;
-  cool?: [number, number];
-  todo?: string;
-}
-
-const DUSTY: Dusty[] = [
-  { ...LUPUS, share: 0.53, error: 0.05, cool: [0.57, 0.06] },
-  { ...TAURUS, share: 0.61, error: 0.04, cool: [0.76, 0.06] },
-  { ...CHAMAELEON, share: 0.51, error: 0.04, cool: [0.71, 0.06] },
-  { name: "Chamaeleon II", light: 2.8, age: 2, share: 0.75, error: 0.08, cool: [0.82, 0.07] },
-  { name: "Serpens", light: 3.9, age: 2, share: 0.57, error: 0.04, cool: [0.57, 0.07] },
-  { name: "Corona Australis", light: 9.9, age: 2, share: 0.4, error: 0.1 },
-  { ...SIGMA_ORIONIS, share: 0.34, error: 0.06 },
-  {
-    name: "lambda Orionis",
-    light: 537,
-    age: 4,
-    share: 0.23,
-    error: 0.07,
-    todo: "issue #100: 8 in 100 keep a disk at 4 million years in the light of lambda Orionis, where 23 are counted",
-  },
-  {
-    ...ORIONIS_25,
-    share: 0.12,
-    error: 0.07,
-    todo: "issue #100: 2 in 100 keep a disk to the age of 25 Orionis in its light, where 12 in 100 are counted",
-  },
-  {
-    ...SCORPIUS,
-    share: 0.09,
-    error: 0.02,
-    cool: [0.14, 0.03],
-  },
-];
+const DUSTY_TODO: Record<string, string> = {
+  "lambda Orionis":
+    "issue #100: 8 in 100 keep a disk at 4 million years in the light of lambda Orionis, where 23 are counted",
+  "25 Orionis":
+    "issue #100: 2 in 100 keep a disk to the age of 25 Orionis in its light, where 12 in 100 are counted",
+};
 
 test("stars and pairs of ten regions keep disks as often as Ribas and others count them, each region in its own light", async (t) => {
-  for (const { name, light, age, share, error, todo, cool } of DUSTY) {
-    const stars = seenIn(light, age, [0.1, 3]);
-    await t.test(name, { todo }, () => {
+  for (const { region, warm, cool } of DUSTY) {
+    const { name, light, age } = region;
+    const stars = seenIn(light, age, DUSTY_SUNS.warm);
+    await t.test(name, { todo: DUSTY_TODO[name] }, () => {
       const kept = stars.map((star) => star.kept);
-      assertCounted(kept, share, error);
+      assertCounted(kept, warm.share, warm.error);
     });
     if (cool !== undefined) {
-      const heavier = seenIn(light, age, [0.4, 3]);
+      const heavier = seenIn(light, age, DUSTY_SUNS.cool);
       const seen = heavier.map((star) => star.cool);
       await t.test(`${name} at 24 µm, stars of 0.4 Suns and up`, () =>
-        assertCounted(seen, ...cool),
+        assertCounted(seen, cool.share, cool.error),
       );
     }
   }
 });
 
 test("stars and pairs in the light of Chamaeleon I keep disks by their mass as Luhman and others count them there", async (t) => {
-  const counted: Pick<Counted, "suns" | "share" | "error">[] = [
-    { suns: [0.1, 0.3], share: 0.43, error: 0.05 },
-    { suns: [0.3, 1], share: 0.64, error: 0.06 },
-    { suns: [1, 3], share: 0.74, error: 0.1 },
-  ];
-  for (const { suns, share, error } of counted) {
+  for (const { suns, share, error } of BY_MASS) {
     const stars = seenIn(CHAMAELEON.light, CHAMAELEON.age, suns);
     await t.test(`from ${suns.join(" to ")} Suns`, () => {
       const cool = stars.map((star) => star.cool);

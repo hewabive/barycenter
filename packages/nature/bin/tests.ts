@@ -121,6 +121,7 @@ export const GROUPS: Group[] = [
       "named",
       "picked",
       "pushed",
+      "regions",
       "resumed",
       "rows",
       "score",

@@ -16,6 +16,8 @@
     "gate": "node bin/gate.ts",
     "census": "node bin/census.ts",
     "forming": "node bin/forming.ts",
+    "regions": "node bin/regions.ts",
+    "yardstick": "node bin/yardstick.ts",
     "solar": "node bin/solar.ts",
     "examples": "node bin/examples.ts",
     "engines": "node bin/engines.ts"

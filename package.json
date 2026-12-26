@@ -31,6 +31,8 @@
     "solar": "pnpm --filter @barycenter/nature run solar",
     "examples": "pnpm --filter @barycenter/nature run examples",
     "forming": "pnpm --filter @barycenter/nature run forming",
+    "regions": "pnpm --filter @barycenter/nature run regions",
+    "yardstick": "pnpm --filter @barycenter/nature run yardstick",
     "engines": "pnpm --filter @barycenter/nature run engines",
     "docs": "node packages/nature/bin/docs.ts",
     "serve": "pnpm --filter @barycenter/server run serve",

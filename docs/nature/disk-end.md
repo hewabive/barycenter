@@ -20,16 +20,8 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 
 - Laid as Ping and others (2026) lay their disks, their heat, stirring and births, and no wind of a star, 0.67, 0.54, 0.41 and 0.29 of ours hold a tenth of their gas at 1, 2, 5 and 10 million years, where theirs are left in 0.71, 0.58, 0.42 and 0.31 (their figures 3 and 4, read from the curves; `nebula.test.ts`); close enough is a tenth. They print no shares by light: 1, 10 and 100 Habing are taken as 14, 72 and 14 in a hundred (chosen for play).
 - The single disks of Picogna and Ercolano (2026) are in [disk-1d](disk-1d.md).
-- Close enough is a factor of two for the clusters of Haisch and others (2001), each in its own light where it is known (`nebula.test.ts`). They count hot dust, and NGC 2264 only down to 0.85 Suns.
-
-| Cluster, age in million years | Light, Habing  | Ours, counted |
-| ----------------------------- | -------------- | ------------- |
-| NGC 2024, 0.3                 | 126 463        | 1.00, 0.85    |
-| Trapezium, 1.5                | 33 714         | 0.20, 0.80    |
-| IC 348, 2.3                   | as clouds draw | 0.55, 0.65    |
-| NGC 2264, 3.2                 | as clouds draw | 0.56, 0.52    |
-
-- Those lights are the most NGC 2024 may have and the middle of the Orion Nebula Cluster (Anania and others 2025a, their table 2); those of IC 348 and NGC 2264 are unknown here, so both are laid in the light clouds draw, 475 Habing at the middle ([birth-cloud](birth-cloud.md); computed here).
+- Close enough is a factor of two for the clusters of Haisch and others (2001), each in its own light where it is known (`nebula.test.ts`, round lone stars). The [sheet](../generated/regions.md) of `pnpm regions` counts them with the companions of their stars, over the 1.2 million years either way their ages are known to. They count hot dust, and NGC 2264 only down to 0.85 Suns.
+- Their lights are the most NGC 2024 may have and the middle of the Orion Nebula Cluster (Anania and others 2025a, their table 2); those of IC 348 and NGC 2264 are unknown here, so both are laid in the light clouds draw, 475 Habing at the middle ([birth-cloud](birth-cloud.md); computed here).
 - Round 2, 2.5, 3, 4 and 5 Suns disks live 4.8, 3.1, 2.3, 1.7 and 1.6 million years on the median (computed here, 200 disks each), where Stapper and others (2026, their equation 4) find dust for 4.6, 3.4, 2.6, 1.8 and 1.3 round Herbig stars, the size of that law known to 1.35 times; their text says 3 for 3 to 4 Suns. Close enough is a factor of two.
 - Mamajek (2009) finds at most a twentieth of Herbig stars, those over 2 Suns, keeping disks from 3 to 15 million years, and hot dust round stars over 1.3 Suns falling by e in 1.2 million, while by the lives of Stapper and others most of 2 and 2.5 Suns still keep dust at 3: the two disagree. Ribas and others (2015, their table 3) find 2 (+4/−2) in a hundred of stars of 2 Suns and over keeping inner disks at 3 to 11 million years.
 - The test holds Mamajek's twentieth past 5 million years over stars of 2 to 5 Suns drawn by the masses of Kroupa, as the passing stars of [birth-cloud](birth-cloud.md) take them, half of them under 2.8 Suns; it stops at the 5 Suns of the module ([layout](layout.md)). Of 400 disks so drawn 18 keep gas past 5 million years, where 20 are allowed (computed here).
