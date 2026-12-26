@@ -630,3 +630,22 @@ test("a steam world rains out its steam while it cools under its white dwarf", a
     });
   }
 });
+
+test("a solid body ends at its ground under steam too, however near its gas comes to an envelope", () => {
+  const widthWith = (gas: number) =>
+    probeOf({
+      suns: 1,
+      age: 4.5 * GIGAYEAR,
+      orbit: 0.3,
+      earths: 1.6,
+      kept: 0.015,
+      beyond: true,
+      gas,
+    });
+  const thin = widthWith(3e-4);
+  assert.ok(thin.heat > 1500 && thin.ice > 5e-3, `${thin.ice} of water at ${thin.heat} K`);
+  for (const gas of [5e-4, 5.7e-4, 5.8e-4, 5.9e-4]) {
+    const { radius } = widthWith(gas);
+    assert.ok(Math.abs(radius / thin.radius - 1) < 1e-3, `${radius} with ${gas} of gas`);
+  }
+});

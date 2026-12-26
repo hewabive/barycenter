@@ -2907,11 +2907,13 @@ export function shaped(
     const gas = after(drawn);
     const ice = mass > 0 ? Math.max(0, water - lost) / mass : 0;
     const open = mass > 0 ? Math.max(0, ice - held / mass) : 0;
+    const standingAs = (heft: number, shares: Parameters<typeof radiusOf>[1]) =>
+      fluid ? radiusOf(heft, shares) : solidOf(heft * (1 - shares.gas), shares).radius;
     const wide =
-      lost > WIDTH_LOST * born ? radiusOf(mass, { iron, rock, ice, gas }) : framing.radius;
+      lost > WIDTH_LOST * born ? standingAs(mass, { iron, rock, ice, gas }) : framing.radius;
     const over = (aloft: number) =>
       aloft > WIDTH_LOST
-        ? radiusOf(mass * (1 - aloft), {
+        ? standingAs(mass * (1 - aloft), {
             iron: iron / (1 - aloft),
             rock: rock / (1 - aloft),
             ice: Math.max(0, ice - aloft) / (1 - aloft),
