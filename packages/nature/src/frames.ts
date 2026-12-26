@@ -276,10 +276,11 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
   const foot = (left: number, press: number, steam: number) =>
     held === null ? 0 : held(left, press, steam).heat * rockHeatAt(1, press);
   const store = impact === null ? null : { heat: impact, foot };
-  const melted =
+  const stirred =
     held === null || mantle === null || !remade
       ? undefined
       : held(warmed, 0, 0).melt / (mantle.above.at(-1) ?? 1);
+  const melted = remade && lot.struck === 0 ? 0 : stirred;
   const past = fluid ? null : pastOf(grownAs, given, record, detail, opening, store, brought);
   const course: Course = finding
     ? { ...given, steam: (past?.frozen ?? given.done) - given.done }

@@ -453,7 +453,11 @@ test("a moon its planet holds and its star draws in takes the moons inside it do
 test("the planets and heavy moons of made systems hold between them what they held when young, less what their star took", async (t) => {
   for (const { seed, name, label } of examplesOf("moonKept")) {
     await t.test(label, () => {
-      const ages = [0.05, 0.4, 2].map((age) => age * GIGAYEAR);
+      const grown = sketched(seed, { star: null, age: 2 * GIGAYEAR }).bodies.find(
+        (each) => each.name === name,
+      );
+      const whole = (grown?.physics.remade ?? 0) * (1 + 1e-9);
+      const ages = [0.05, 0.4, 2].map((age) => Math.max(whole, age * GIGAYEAR));
       const totals = ages.map((age) => {
         const system = sketched(seed, { star: null, age });
         const body = system.bodies.find((each) => each.name === name);

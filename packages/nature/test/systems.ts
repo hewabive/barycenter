@@ -1,5 +1,7 @@
 import { cloudOf, metalsOf } from "../src/cloud.ts";
+import { isStruck } from "../src/growth.ts";
 import {
+  describedOf,
   type Plan,
   type Sketch,
   SUN_MASS,
@@ -13,6 +15,7 @@ import { type Chronicle, legAt } from "../src/record.ts";
 import { tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import type { Body, Physics } from "../src/types.ts";
+import { BORN_SHARE } from "../src/water.ts";
 
 export const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -82,12 +85,9 @@ export function shovedOf(record: Chronicle, from: number, until: number): number
 
 export function girthRoomOf(...stretches: number[]): number {
   const spans = stretches.map(
-    (stretch) => (2 * stretch * trimmedOf(stretch)) / (1 - stretch * stretch),
+    (stretch) => (1 - stretch ** 2) / (1 - (stretch + trimmedOf(stretch)) ** 2),
   );
-  return Math.max(
-    GIRTH_ROOM,
-    spans.reduce((sum, span) => sum + span, 0),
-  );
+  return Math.max(GIRTH_ROOM, spans.reduce((product, span) => product * span, 1) - 1);
 }
 
 interface Made {
@@ -138,4 +138,51 @@ export function sketched(seed: number, plan: Plan): Sketch {
 
 export function surveyed(seed: number, plan: Plan): Survey {
   return madeOf(seed, plan).survey;
+}
+
+const SPRUNG_ROOM = 0.01;
+
+const toldOf = (system: Sketch, physics: Physics) =>
+  (describedOf(system)?.zones ?? [])
+    .flatMap(({ planets }) => planets)
+    .find(({ mass }) => Math.abs(laidOf(physics) / mass - 1) < SPRUNG_ROOM);
+
+export const struckTimeOf = (system: Sketch, physics: Physics) =>
+  toldOf(system, physics)?.levels?.findLast(isStruck)?.time ?? 0;
+
+export function struckAt(system: Sketch, physics: Physics): number {
+  const own = toldOf(system, physics);
+  const last = own?.levels?.findLast(isStruck);
+  return own === undefined || last === undefined ? laidOf(physics) : last.mass * own.mass;
+}
+
+export function sprungSince(seed: number, plan: Plan, early: Survey, late: Survey): Set<string> {
+  const [since, age] = [early, late].map(({ bodies }) => bodies[0].physics.age);
+  const known = new Set(early.bodies.map(({ name }) => name));
+  const fresh = planetsOf(late.bodies).filter(({ name }) => !known.has(name));
+  if (fresh.length === 0) {
+    return new Set();
+  }
+  const spans = (describedOf(sketched(seed, plan))?.zones ?? [])
+    .flatMap(({ planets }) => planets)
+    .flatMap(({ begun = 0, mass, levels = [] }) => {
+      const spanAt = (time: number) => {
+        const next = levels.findIndex((level) => level.time > time);
+        const at = next < 0 ? levels.length - 1 : next;
+        return [levels[Math.max(0, at - 1)], levels[at]].map((level) => level?.mass ?? 1);
+      };
+      const isNew = begun <= age && (begun > since || spanAt(since)[0] < BORN_SHARE);
+      return isNew ? [spanAt(age).map((share) => share * mass)] : [];
+    });
+  return new Set(
+    fresh
+      .filter(({ physics }) =>
+        spans.some(
+          ([least, most]) =>
+            laidOf(physics) > (1 - SPRUNG_ROOM) * least &&
+            laidOf(physics) < (1 + SPRUNG_ROOM) * most,
+        ),
+      )
+      .map(({ name }) => name),
+  );
 }

@@ -11,7 +11,7 @@ export interface MakeUp {
 }
 
 export type Grower = Pick<Line, "since" | "growth" | "joinings"> & {
-  marks?: Pick<Mark, "joined">[];
+  marks?: Pick<Mark, "time" | "joined">[];
 };
 
 type Taken = (mass: number, band: number, orbit: number, time: number) => void;
@@ -19,8 +19,12 @@ type Taken = (mass: number, band: number, orbit: number, time: number) => void;
 const heldIn = ({ pebbles, boulders }: Gathering) =>
   pebbles.map((mass, band) => mass + boulders[band]);
 
-function eachTaken({ since, growth, joinings, marks = [] }: Grower, taken: Taken): void {
-  const own = [...growth.filter(({ time }) => time < since), gatheredAt(growth, since)];
+function eachTaken(
+  { growth, joinings, marks = [] }: Omit<Grower, "since">,
+  until: number,
+  taken: Taken,
+): void {
+  const own = [...growth.filter(({ time }) => time < until), gatheredAt(growth, until)];
   let last: number[] = [];
   for (const entry of own) {
     const held = heldIn(entry);
@@ -29,9 +33,12 @@ function eachTaken({ since, growth, joinings, marks = [] }: Grower, taken: Taken
     }
     last = held;
   }
-  for (const { joined } of [...joinings, ...marks]) {
+  for (const { joined } of joinings) {
+    eachTaken(joined, joined.since, taken);
+  }
+  for (const { time, joined } of marks) {
     if (joined !== undefined) {
-      eachTaken(joined, taken);
+      eachTaken(joined, time, taken);
     }
   }
 }
@@ -50,7 +57,7 @@ export function makeUpOf(
   });
   const gathered = FREEZING.map(() => 0);
   let [iron, kept] = [0, 0];
-  eachTaken(line, (mass, band, orbit, time) => {
+  eachTaken(line, Number.POSITIVE_INFINITY, (mass, band, orbit, time) => {
     gathered[band] += mass;
     iron += mass * bare[band];
     kept += mass * bare[band] * sulfurOf(heatIn(heatAt(orbit, time), band));

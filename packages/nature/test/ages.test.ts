@@ -39,6 +39,9 @@ import {
   grownSince,
   madeAnew,
   SEEDS,
+  sketched,
+  sprungSince,
+  struckTimeOf,
   sunAt,
   surveyed,
   trimmedOf,
@@ -68,9 +71,9 @@ test("a system can be given the age of its star", () => {
     assert.ok(!calm || classOf(centre) === "red giant", `seed ${seed}: ${classOf(centre)}`);
     assert.ok(system.bodies.every((body) => body.physics.age === centre.age));
     for (const body of system.bodies.filter((other) => other.parent === 0)) {
-      const { ice, heat, lost, mass } = body.physics;
       const near = body.physics.orbit * (1 - body.physics.stretch);
       assert.ok(near > centre.radius, `seed ${seed}, ${body.name}`);
+      const { ice, heat, lost, mass } = body.physics;
       const born = body.physics.orbit > 3.5 * ASTRONOMICAL_UNIT && body.physics.gas < 0.5;
       if (born && !starborn(body.physics) && body.physics.orbit < frostOf(centre.glow)) {
         icy += ice > 0.25 ? 1 : 0;
@@ -195,14 +198,17 @@ test("a small planet that is whole holds the same gas at whatever age its system
         if (parent !== 0 || physics.gas >= 0.5) {
           continue;
         }
-        const held = physics.gas * physics.mass;
+        const heldBy = ({ gas, mass }: Physics) => gas * mass;
+        const trimmed = ({ gas, mass }: Physics) => trimmedOf(gas) * mass + gas * trimmedOf(mass);
+        const held = heldBy(physics);
         gassy += held > 0 ? 1 : 0;
         for (const [at, bodies] of reads.entries()) {
           const once = bodies.find((body) => body.name === name)?.physics;
           const whole = once !== undefined && once.mass > 0.999 * physics.mass;
-          const then = whole ? once.gas * once.mass : held;
+          const then = whole ? heldBy(once) : held;
+          const slack = trimmed(physics) + trimmed(once ?? physics);
           const label = `${suns} Suns, seed ${seed}, ${name} at read ${at}: ${then} kg, ${held} in the end`;
-          assert.ok(Math.abs(then - held) <= 1e-6 * held, label);
+          assert.ok(Math.abs(then - held) <= slack, label);
         }
       }
     }
@@ -445,6 +451,7 @@ test("a system grows out of the disk of its young star", async (t) => {
   let molten = 0;
   const buried: string[] = [];
   for (const seed of GROWING) {
+    const last = { star: SUN_MASS, age: 4.5e9 * YEAR };
     const grown = at(seed, 4.5e9);
     const whole = new Map(grown.bodies.map((body) => [body.name, body]));
     let before = new Map<string, Physics>();
@@ -513,16 +520,21 @@ test("a system grows out of the disk of its young star", async (t) => {
       if (years >= 1e8) {
         const riding = ({ freed, physics }: Body) =>
           freed !== null && physics.age - freed.since > years * YEAR;
+        const sprung = sprungSince(seed, last, system, grown);
         assert.deepEqual(
           [...masses.keys()].filter((name) => !tided.has(name)),
           grown.bodies
             .filter(({ parent }) => parent === null || starborn(grown.bodies[parent].physics))
-            .filter((body) => !riding(body))
+            .filter((body) => !riding(body) && !sprung.has(body.name))
             .map((body) => body.name),
           label,
         );
-        for (const { name } of grown.bodies.filter(riding)) {
-          assert.ok(tided.has(name), `${label}, ${name} circles a planet until freed`);
+        for (const { name, freed } of grown.bodies.filter(riding)) {
+          const host = whole.get(freed?.from ?? "")?.physics;
+          const born = host === undefined ? 0 : struckTimeOf(sketched(seed, last), host);
+          const isBorn = born <= years * YEAR;
+          const what = isBorn ? "circles a planet until freed" : "is there before the blow";
+          assert.equal(tided.has(name), isBorn, `${label}, ${name} ${what}`);
         }
         const joined = system.bodies.some(({ name, physics }) =>
           grownSince(physics, whole.get(name)?.physics),
@@ -562,10 +574,13 @@ test("a system grows out of the disk of its young star", async (t) => {
               worn ? late.depth < disk.depth || hidden : late.depth === disk.depth,
               `${label}, ${body.name}: ${disk.depth} to ${late.depth}, a fall of ${fall}`,
             );
+            const slack = [disk.grain, disk.depth, late.depth].reduce(
+              (sum, value) => sum + trimmedOf(value) / value,
+              0,
+            );
             const grown =
               late.grain > disk.grain ||
-              (late.grain === disk.grain &&
-                disk.depth / late.depth - 1 < trimmedOf(disk.grain) / disk.grain);
+              (late.grain === disk.grain && disk.depth / late.depth - 1 < slack);
             assert.ok(worn ? grown : late.grain === disk.grain, label);
           });
         }

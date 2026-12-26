@@ -19,6 +19,7 @@ import {
 } from "./encounters.ts";
 import type { Formed } from "./forming.ts";
 import { type Gathering, type Recorder, recorderOf } from "./gathering.ts";
+import type { Joined } from "./history.ts";
 import { EARTH_MASS, GRAVITY } from "./physics.ts";
 import * as Real from "./real.ts";
 import { FREEZING } from "./solids.ts";
@@ -38,7 +39,12 @@ export interface Sprung {
   time: number;
   solids: number;
   orbit: number;
-  growth: Gathering[];
+  gathered: number[];
+  joinings: Joined[];
+}
+
+export interface Book extends Totals {
+  bands: number[];
 }
 
 export interface Fed {
@@ -47,8 +53,8 @@ export interface Fed {
   growths: Map<number, Gathering[]>;
   belts: Belt[];
   eaten: number;
-  left: Totals;
-  thrown: Totals;
+  left: Book;
+  thrown: Book;
   work: number;
 }
 
@@ -80,7 +86,9 @@ interface Eater {
   stirred: number;
   fresh: number;
   earlier: Gathering[];
-  recorder: Recorder | undefined;
+  recorder: Recorder;
+  joined: Gathering[];
+  risen: boolean;
   leapt: boolean;
   level: number;
   pending: Seat;
@@ -138,6 +146,9 @@ export function seatAfter(
   };
 }
 
+const lastsOf = (joinings: Joined[]): Gathering[] =>
+  joinings.flatMap(({ joined }) => [...joined.growth.slice(-1), ...lastsOf(joined.joinings)]);
+
 export function feedingOf(table: Table, fine = 1): Feeding {
   const { star, end, bodies, small: seeds } = table;
   const swarm = table.swarm.copy();
@@ -167,11 +178,11 @@ export function feedingOf(table: Table, fine = 1): Feeding {
   }
   let time = end;
   let [eaten, work] = [0, 0];
-  const thrown: Totals = { mass: 0, energy: 0, momentum: 0 };
+  const thrown: Book = { mass: 0, energy: 0, momentum: 0, bands: FREEZING.map(() => 0) };
   const meals: Meal[] = [];
   const sprung: Sprung[] = [];
   const eaters = new Map<number, Eater>();
-  const eaterOf = (formed: Formed, id: number, planet: Planet): Eater => {
+  const eaterOf = (formed: Formed, id: number, planet: Planet, risen: boolean): Eater => {
     const core = coreOf(
       { mass: formed.solids, orbit: formed.orbit, time: end, edge: 0 },
       medium,
@@ -188,7 +199,9 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       stirred: latest.stirred,
       fresh: latest.fresh,
       earlier: formed.growth.slice(0, -1),
-      recorder: undefined,
+      recorder: recorderOf(latest, risen ? 0 : EMBRYO),
+      joined: risen ? [] : lastsOf(formed.joinings),
+      risen,
       leapt: false,
       level: planet.solids,
       pending: STILL,
@@ -201,7 +214,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     const { solids, orbit } = seed;
     const gathered = [...seed.gathered];
     const planet = { id, solids, gas: 0, gathered, seeds: seed.seeds, orbit, stretch: 0, tilt: 0 };
-    return eaterOf(seed, id, planet);
+    return eaterOf(seed, id, planet, false);
   });
   const nowOf = ({ planet, pebbles, boulders, stirred, fresh }: Eater, at: number): Gathering => ({
     time: at,
@@ -220,14 +233,16 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       known.gathered = planet.gathered;
       return known;
     }
-    const made = eaterOf(bodies[planet.id], planet.id, planet);
-    made.recorder = recorderOf(bodies[planet.id].growth.at(-1) ?? nowOf(made, end));
+    const made = eaterOf(bodies[planet.id], planet.id, planet, true);
     eaters.set(planet.id, made);
     return made;
   };
   const throwOut = (dish: Dish, root: number) => {
     thrown.mass += dish.mass;
     thrown.momentum += root * Math.sqrt(pull);
+    for (const [band, mass] of dish.bands.entries()) {
+      thrown.bands[band] += mass;
+    }
   };
   const seatedBy = (eater: Eater, ate: Dish, off: Dish) => {
     const { planet, pending } = eater;
@@ -336,12 +351,14 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     const dish = dishOf(lesser);
     serve(ate, dish, share);
     serve(off, dish, 1 - share);
-    for (const band of FREEZING.keys()) {
-      eater.pebbles[band] += share * lesser.pebbles[band];
-      eater.boulders[band] += share * lesser.boulders[band];
+    for (const { pebbles, boulders, stirred, fresh } of [lesser, ...lesser.joined]) {
+      for (const band of FREEZING.keys()) {
+        eater.pebbles[band] += share * pebbles[band];
+        eater.boulders[band] += share * boulders[band];
+      }
+      eater.stirred += share * stirred;
+      eater.fresh += share * fresh;
     }
-    eater.stirred += share * lesser.stirred;
-    eater.fresh += share * lesser.fresh;
     seatedBy(eater, ate, off);
     return ate.mass;
   };
@@ -379,14 +396,14 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     for (const eater of grown) {
       const { planet } = eater;
       const { id, solids, orbit } = planet;
-      const first = nowOf(eater, time);
-      eater.recorder = recorderOf(first);
-      eater.earlier = [];
+      eater.recorder.leap(nowOf(eater, time));
+      eater.risen = true;
       eater.level = solids;
       eater.pending = STILL;
       eaten += solids;
       eaters.set(id, eater);
-      sprung.push({ id, time, solids, orbit, growth: [first] });
+      const { joinings } = seeds[id - bodies.length];
+      sprung.push({ id, time, solids, orbit, gathered: [...eater.gathered], joinings });
     }
     return grown.map(({ planet }) => planet);
   };
@@ -429,26 +446,30 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       const all = [...grown, ...small].sort((one, two) => one.planet.orbit - two.planet.orbit);
       for (const eater of grown) {
         if (eater.leapt) {
-          eater.recorder?.leap(nowOf(eater, time));
+          eater.recorder.leap(nowOf(eater, time));
           eater.leapt = false;
         }
       }
       split(all);
       for (const eater of all) {
         const mass = graze(eater, until);
-        eaten += eater.recorder === undefined ? 0 : mass;
+        eaten += eater.risen ? mass : 0;
       }
       small.sort((one, two) => one.planet.orbit - two.planet.orbit);
       gather(grown);
       time = until;
       for (const eater of grown) {
-        eater.recorder?.note(nowOf(eater, time));
+        eater.recorder.note(nowOf(eater, time));
         if (isDue(eater)) {
           tell(eater, eater.planet, time);
           eater.level = isDoubled(eater) ? eater.planet.solids : eater.level;
         }
       }
-      return spring();
+      const risen = spring();
+      for (const eater of small) {
+        eater.recorder.note(nowOf(eater, time));
+      }
+      return risen;
     },
     tell: (stood, at) => {
       const eater = eaters.get(stood.id);
@@ -482,10 +503,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
         meals,
         sprung,
         growths: new Map(
-          [...eaters].map(([id, { earlier, recorder }]) => [
-            id,
-            [...earlier, ...(recorder?.told() ?? [])],
-          ]),
+          [...eaters].map(([id, { earlier, recorder }]) => [id, [...earlier, ...recorder.told()]]),
         ),
         belts: lying.belts(),
         eaten,
@@ -493,8 +511,11 @@ export function feedingOf(table: Table, fine = 1): Feeding {
           mass: sumOf("mass"),
           energy: (-pull * sumOf("inverse")) / 2,
           momentum: sumOf("root") * Math.sqrt(pull),
+          bands: rest.bands.map((_, band) =>
+            lumps.reduce((sum, { bands }) => sum + bands[band], 0),
+          ),
         },
-        thrown: { ...thrown },
+        thrown: { ...thrown, bands: [...thrown.bands] },
         work,
       };
     },

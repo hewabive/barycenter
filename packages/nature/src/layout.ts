@@ -18,8 +18,16 @@ import type { GivenMoon, Zone } from "./drafts.ts";
 import { drawnGapOf } from "./dust.ts";
 import { type EncounterSetup, encountersOf, massOf, type Planet } from "./encounters.ts";
 import { type Forming, formingOf } from "./forming.ts";
-import { type Level, levelsBy } from "./growth.ts";
-import { type GatheredPoint, type History, type Line, pointsOf, waitsOf } from "./history.ts";
+import { sweptIn } from "./gathering.ts";
+import { isStruck, type Level, levelsBy, type Part } from "./growth.ts";
+import {
+  type Blow,
+  type GatheredPoint,
+  type History,
+  type Line,
+  pointsOf,
+  waitsOf,
+} from "./history.ts";
 import { trackOf } from "./infall.ts";
 import { bareHeatAt, type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { type MakeUp, makeUpOf } from "./makeup.ts";
@@ -102,6 +110,8 @@ const ROOMY = [8, 10];
 const WEDGE_MOST = 0.75;
 const SPREAD_MOST = 3;
 const PLANET_LEAST = 1e-3 * EARTH_MASS;
+const GAINED = 2;
+const UNTOLD = 0.03;
 const MODULE_STARS = [0.1, 5];
 const RUNS_KEPT = 16;
 const PARSEC = 3.0857e16;
@@ -417,7 +427,7 @@ function growthOf(
   levels?: Level[],
 ): Pick<Placed, "done" | "levels"> {
   return levels !== undefined
-    ? { done: levels[levels.length - 1].time, levels }
+    ? { done: (levels.findLast(isStruck) ?? levels[0]).time, levels }
     : { done: drawnDone(zone, lot, orbit, haste) };
 }
 
@@ -737,6 +747,7 @@ export interface Body {
   made?: Made;
   levels?: Level[];
   history?: History;
+  begun?: number;
   dwarf: boolean;
 }
 
@@ -745,6 +756,7 @@ export interface Raised {
   born: number;
   history: History;
   levels: Level[];
+  begun?: number;
   water: number;
   make: MakeUp;
 }
@@ -756,7 +768,7 @@ interface Run {
   ejected: Planet[];
   lost: number;
   end: number;
-  born: number[];
+  born: { id: number; born: number }[];
   gone: Gone[];
 }
 
@@ -815,10 +827,40 @@ function centreOf(zone: Zone): Centre {
   };
 }
 
-const gainedIn = ({ since, solids, gas, marks }: History) =>
-  [{ time: since, solids, gas }, ...marks.filter(({ blow }) => blow !== undefined)].filter(
-    ({ time }, index, held) => time !== held[index + 1]?.time,
-  );
+export function gainedIn(
+  {
+    since,
+    solids,
+    gas,
+    marks,
+    growth,
+  }: Pick<History, "since" | "solids" | "gas" | "marks" | "growth">,
+  whole: Part,
+) {
+  const levels: (Part & { time: number; blow?: Blow | null })[] = [{ time: since, solids, gas }];
+  for (const { time, solids, gas, blow } of marks) {
+    if (blow !== undefined) {
+      levels.push({ time, solids, gas, blow });
+    } else if (solids >= GAINED * levels[levels.length - 1].solids) {
+      levels.push({ time, solids, gas, blow: null });
+    }
+  }
+  const told = levels.filter(({ time }, index) => time !== levels[index + 1]?.time);
+  const last = told[told.length - 1];
+  const rest = whole.solids - last.solids;
+  if (rest <= UNTOLD * last.solids) {
+    return told;
+  }
+  const eatenBy = (time: number) => sumOf(sweptIn(growth, last.time, time));
+  const next = growth.findIndex(({ time }) => time > last.time && eatenBy(time) >= rest / 2);
+  if (next < 0) {
+    throw new Error("a planet holds more than its record gathered");
+  }
+  const from = Math.max(last.time, growth[next - 1]?.time ?? 0);
+  const [before, after] = [from, growth[next].time].map(eatenBy);
+  const time = from + ((rest / 2 - before) / (after - before)) * (growth[next].time - from);
+  return [...told, { time, solids: whole.solids, gas: whole.gas, blow: null }];
+}
 
 const icesOf = ({ cloud }: Pick<Zone, "cloud">) => makesOf(cloud).map(({ ice }) => ice);
 
@@ -830,11 +872,14 @@ export function raisedOf(zone: Zone, made: Forming, { bodies, histories }: Aged)
     if (history === undefined) {
       throw new Error(`planet ${planet.id} has no history`);
     }
-    const { born } = made.bodies[history.origin];
-    const levels = levelsBy(gainedIn(history), planet);
+    const first = made.bodies[history.origin];
+    const { born } = first ?? made.small[history.origin - made.bodies.length];
+    const begun = first === undefined ? { begun: history.since } : {};
+    const levels = levelsBy(gainedIn(history, planet), planet);
     const water = sumOf(planet.gathered.map((mass, band) => mass * wet[band]));
     const make = makeUpOf(history, zone.cloud, heatAt);
-    return { planet, born, history, levels, water: water / sumOf(planet.gathered), make };
+    const held = { water: water / sumOf(planet.gathered), make };
+    return { planet, born, history, levels, ...held, ...begun };
   });
 }
 
@@ -887,16 +932,23 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   const formed = formingOf(gas, mass, zone.cloud, { luck, gap: drawnGapOf(mass, luck) });
   const place = placeOf(zone, formed.disk);
   const made = { ...formed, bodies: clearedOf(formed.bodies, place, prime) };
-  const met = encountersOf(made, { ...hostingOf(zone), age: prime, luck });
+  const feeding = formed.feeding();
+  const met = encountersOf(made, { ...hostingOf(zone), age: prime, luck, feeding });
   const after = agedOf(formed.bodies, made.bodies, met, place, prime);
   const run: Run = {
-    formed: solidsIn(made.bodies),
-    belts: made.belts.map((belt) => ({ ...belt, gathered: [] })),
+    formed: solidsIn(made.bodies) + (met.fed?.eaten ?? 0),
+    belts: (met.fed?.belts ?? made.belts).map((belt) => ({ ...belt, gathered: [] })),
     bodies: raisedOf(zone, made, after),
     ejected: after.ejected,
     lost: solidsIn([...after.ejected, ...after.fallen, ...after.drawn.map(({ planet }) => planet)]),
     end: place.disk.end,
-    born: made.bodies.map(({ born }) => born),
+    born: [
+      ...made.bodies.map(({ born }, id) => ({ id, born })),
+      ...(met.fed?.sprung ?? []).map(({ id }) => ({
+        id,
+        born: made.small[id - made.bodies.length].born,
+      })),
+    ],
     gone: goneOf(after),
   };
   runs.set(key, run);
@@ -954,16 +1006,18 @@ function recordedOf(
   zoned: Pick<GatheringRecord, "prime" | "age" | "stars" | "inner" | "rim">,
 ): GatheringRecord {
   const ends = new Map<number, Kept>();
+  const places = new Map(run.born.map(({ id }, at) => [id, at]));
+  const placeIn = ({ origin }: History) => places.get(origin) ?? Number.NaN;
   const end = (history: History, fate: GatheredFate) => {
-    if (ends.has(history.origin)) {
+    if (ends.has(placeIn(history))) {
       throw new Error(`body ${history.origin} ends twice`);
     }
-    ends.set(history.origin, { history, fate });
+    ends.set(placeIn(history), { history, fate });
   };
   const joinedTo = (history: History) => {
     for (const { time, joined } of history.marks) {
       if (joined !== undefined) {
-        end(joined, { kind: "joined", time, into: history.origin });
+        end(joined, { kind: "joined", time, into: placeIn(history) });
         joinedTo(joined);
       }
     }
@@ -979,7 +1033,7 @@ function recordedOf(
     end(history, fate);
     joinedTo(history);
   }
-  const bodies: GatheredBody[] = run.born.map((born, id) => {
+  const bodies: GatheredBody[] = run.born.map(({ born }, id) => {
     const ended = ends.get(id);
     if (ended === undefined) {
       throw new Error(`body ${id} of ${run.born.length} has no end`);
@@ -1028,7 +1082,8 @@ export function gatheringOf(
 }
 
 export function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed {
-  const { kind, orbit, mass, stretch, seed, born, gas, made, levels, history, dwarf, own } = body;
+  const { kind, orbit, mass, stretch, seed, born, gas, made, levels, begun, dwarf, own } = body;
+  const { history } = body;
   const { tied, laid, site, lot, ...growth } = boundOf(body, zone.centre.mass, prime, (tied) => {
     const laid = tied ? TIED_LAID * stretch : stretch;
     const site = siteOf(zone, orbit, laid, tied, detail, dwarf);
@@ -1052,6 +1107,7 @@ export function placedOf(zone: Zone, body: Body, prime: number, detail: number):
     lot,
     ...growth,
     ...(history === undefined ? {} : { history }),
+    ...(begun === undefined ? {} : { begun }),
     seed,
     born,
     ...(own === undefined ? {} : { own }),
@@ -1113,7 +1169,7 @@ function* moduleOf(
   const raised = run?.bodies ?? [];
   const staying = raised.filter(stays);
   const moduled = zonedOf(world, dice.zone, ZONE_DRAWS.module);
-  const bodies: Body[] = staying.map(({ planet, born, water, make, levels, history }) => ({
+  const bodies: Body[] = staying.map(({ planet, born, water, make, levels, begun, history }) => ({
     kind: "module" as const,
     orbit: planet.orbit,
     mass: massOf(planet),
@@ -1123,6 +1179,7 @@ function* moduleOf(
     born,
     levels,
     history: laidHistoryOf(history),
+    ...(begun === undefined ? {} : { begun }),
     made: {
       gas: planet.gas / massOf(planet),
       shed: planet.gas < planet.solids,

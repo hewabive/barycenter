@@ -1,5 +1,6 @@
 import type { Encounter, Grown, Seat, Seated } from "./encounters.ts";
-import { type Gathering, gatheredAt, solidsIn } from "./gathering.ts";
+import type { Fed } from "./feeding.ts";
+import { type Gathering, gatheredAt, solidsIn, sweptIn } from "./gathering.ts";
 import type { Held } from "./growth.ts";
 import * as Real from "./real.ts";
 
@@ -85,29 +86,36 @@ export function heldBy({
   return held;
 }
 
-const heldIn = ({ solids, gas, marks }: History) => marks.at(-1) ?? { solids, gas };
-
-const seatOf = (seated: Seated[], id: number): Seat => {
+const standingOf = (seated: Seated[], id: number): Seated => {
   const found = seated.find((one) => one.id === id);
   if (found === undefined) {
     throw new Error(`no planet ${id} stood at the encounter`);
   }
-  const { orbit, stretch, tilt } = found;
-  return { orbit, stretch, tilt };
+  return found;
 };
+
+const seatOf = ({ orbit, stretch, tilt }: Seat): Seat => ({ orbit, stretch, tilt });
 
 interface Risen {
   bodies: Pick<Grown["bodies"][number], "solids" | "gas" | "orbit" | "growth" | "joinings">[];
   end: number;
 }
 
-export function historiesOf({ bodies, end }: Risen, encounters: Encounter[]): Map<number, History> {
+export function historiesOf(
+  { bodies, end }: Risen,
+  encounters: Encounter[],
+  fed?: Fed,
+): Map<number, History> {
   const histories = new Map<number, History>(
     bodies.map(({ solids, gas, orbit, growth = [], joinings = [] }, origin) => [
       origin,
       { origin, since: end, orbit, solids, gas, growth, joinings, marks: [] },
     ]),
   );
+  for (const { id, time, solids, orbit, joinings } of fed?.sprung ?? []) {
+    const born = { origin: id, since: time, orbit, solids, gas: 0, growth: [], joinings };
+    histories.set(id, { ...born, marks: [] });
+  }
   const known = (id: number): History => {
     const history = histories.get(id);
     if (history === undefined) {
@@ -115,18 +123,26 @@ export function historiesOf({ bodies, end }: Risen, encounters: Encounter[]): Ma
     }
     return history;
   };
+  const meals = [...(fed?.meals ?? [])];
+  const eatenBy = (time: number) => {
+    while (meals.length > 0 && meals[0].time <= time) {
+      const [{ id, ...mark }] = meals.splice(0, 1);
+      known(id).marks.push(mark);
+    }
+  };
   for (const { time, stood, moved, joined } of encounters) {
-    for (const { id } of moved) {
-      const to = seatOf(moved, id);
+    eatenBy(time);
+    for (const seat of moved) {
+      const { id, solids, gas } = seat;
+      const to = seatOf(seat);
       const joining = joined.find(({ into }) => into === id);
       if (joining === undefined) {
-        const own = known(id);
-        const { solids, gas } = heldIn(own);
-        own.marks.push({ time, solids, gas, from: seatOf(stood, id), to });
+        const from = seatOf(standingOf(stood, id));
+        known(id).marks.push({ time, solids, gas, from, to });
         continue;
       }
       const { from, speed, heat } = joining;
-      const [one, two] = from.map((part) => heldIn(known(part)));
+      const [one, two] = from.map((part) => standingOf(stood, part));
       const [first, second] = [one, two].map(({ solids, gas }) => solids + gas);
       const [heavier, lighter] = first >= second ? from : [from[1], from[0]];
       const own = known(heavier);
@@ -134,13 +150,17 @@ export function historiesOf({ bodies, end }: Risen, encounters: Encounter[]): Ma
         time,
         solids: one.solids + two.solids,
         gas: one.gas + two.gas,
-        from: seatOf(stood, heavier),
+        from: seatOf(first >= second ? one : two),
         to,
         blow: { mass: Math.min(first, second), whole: first + second, speed, heat },
         joined: known(lighter),
       });
       histories.set(id, own);
     }
+  }
+  eatenBy(Number.POSITIVE_INFINITY);
+  for (const [id, growth] of fed?.growths ?? []) {
+    known(id).growth = growth;
   }
   return histories;
 }
@@ -199,27 +219,38 @@ function heldWetOf(history: History, time: number, wet: number[]): number {
       mark.joined === undefined || mark.time > time
         ? sum
         : sum + heldWetOf(mark.joined, mark.time, wet),
-    wetOf(history, history.since, wet),
+    wetOf(history, time, wet),
   );
 }
 
 const shareOf = (part: number, whole: number) => (whole > 0 ? Math.min(1, part / whole) : 0);
 
+const waterIn = (swept: number[], wet: number[]) =>
+  swept.reduce((sum, mass, band) => sum + mass * wet[band], 0);
+
 export function pointsOf(history: History, wet: number[]): GatheredPoint[] {
   const { growth, joinings, since, orbit, solids, gas, marks } = history;
-  const grown = growth.map((entry) => {
-    const met = joinings.filter((joining) => joining.time <= entry.time);
-    const held = met.reduce((sum, { joined }) => sum + joined.solids, solidsIn(entry));
-    const water = met.reduce(
-      (sum, { joined }) => sum + wetOf(joined, Number.POSITIVE_INFINITY, wet),
-      wetIn(entry, wet),
-    );
-    const { time, orbit, stretch, gas } = entry;
-    return { time, orbit, stretch, solids: held, gas, water: shareOf(water, held) };
-  });
+  const grown = growth
+    .filter(({ time }) => time <= since)
+    .map((entry) => {
+      const met = joinings.filter((joining) => joining.time <= entry.time);
+      const held = met.reduce((sum, { joined }) => sum + joined.solids, solidsIn(entry));
+      const water = met.reduce(
+        (sum, { joined }) => sum + wetOf(joined, Number.POSITIVE_INFINITY, wet),
+        wetIn(entry, wet),
+      );
+      const { time, orbit, stretch, gas } = entry;
+      return { time, orbit, stretch, solids: held, gas, water: shareOf(water, held) };
+    });
   let water = wetOf(history, since, wet);
   const after = [{ time: since, orbit, stretch: 0, solids, gas, water: shareOf(water, solids) }];
+  let last = since;
   for (const [at, mark] of marks.entries()) {
+    if (growth.length > 0) {
+      const swept = sweptIn(growth, last, mark.time);
+      water += waterIn(swept, wet);
+      last = mark.time;
+    }
     if (mark.joined !== undefined) {
       water += heldWetOf(mark.joined, mark.time, wet);
     }
@@ -234,6 +265,20 @@ export function pointsOf(history: History, wet: number[]): GatheredPoint[] {
         water: shareOf(water, solids),
       });
     }
+  }
+  const whole = growth.at(-1);
+  if (whole !== undefined && whole.time > last) {
+    const swept = sweptIn(growth, last, whole.time);
+    const held = (marks.at(-1)?.solids ?? solids) + swept.reduce((sum, mass) => sum + mass, 0);
+    const { time, orbit, stretch, gas } = whole;
+    after.push({
+      time,
+      orbit,
+      stretch,
+      solids: held,
+      gas,
+      water: shareOf(water + waterIn(swept, wet), held),
+    });
   }
   return [...grown, ...after];
 }

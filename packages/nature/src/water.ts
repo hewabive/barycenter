@@ -52,7 +52,6 @@ export interface Course extends Growth {
   dawn: number;
   risen?: (time: number) => number;
   warmed?: () => Warmed;
-  born?: number;
   steam?: number;
   melts?: boolean;
   clear?: number;
@@ -268,7 +267,7 @@ export function reachedAt(course: Course, share: number): number {
     const part = 0.5 - Real.sin(Real.asin(1 - 2 * share) / 3);
     return reachedAt(course.host, MOON_FROM + (1 - MOON_FROM) * part);
   }
-  return Math.max(course.born ?? 0, timeOf(course, share));
+  return timeOf(course, share);
 }
 
 function growthMarks(course: Course, detail: number): number[] {

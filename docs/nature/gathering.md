@@ -32,14 +32,15 @@ Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test
 
 ## The record from its seed
 
-- Growth in the gas hands on a record of each body (`growth`, `recorderOf`; `gathering.ts`): the time, its orbit and stretch, its gas, and the solids it has gathered by the heat at which they condensed, pebbles and planetesimals apart, as pebbles lose their ices in an envelope. With them go the energy of the speed the planetesimals had far from the body, and their mass weighed by the aluminium 26 left as they were made. The planetesimals count here as made at the first moment.
+- Growth in the gas hands on a record of each body (`growth`, `recorderOf`; `gathering.ts`): the time, its orbit and stretch, its gas, and the solids it has gathered by the heat at which they condensed, pebbles and planetesimals apart, as pebbles lose their ices in an envelope. With them go the energy the planetesimals had far from the body, and their mass weighed by the aluminium 26 left as they were made. The planetesimals count here as made at the first moment.
 - It begins with the seed ([forming](forming.md)), so a body that strikes it in the gas, however small, is told as a merger.
+- It runs on after the gas ([feeding](feeding.md)), and there a body under 0.01 Earths that strikes it is told as gathered.
 - An entry stands where a straight line between its neighbours would miss the orbit, the gas or any band of the solids by a percent of the whole, or of 0.01 Earths while the body is lighter (`WITHIN`; chosen for play).
-- A merger in the gas (`joinings`) holds its time, both masses, the speed at which they met, and the record of the lighter from its own seed. That speed is the escape from both at touch, with the stretch of both orbits added by squares (`blowOf`; derived here). The core keeps the gas of the heavier.
-- Each record tells only what its own line gathered; `grownBy` adds the solids of all that had joined by then. The gas a body held as its disk ended is the last entry.
-- The record of a zone (`gatheringOf`), asked of a system by its seed and plan (`gatheringsOf`; [architecture](../architecture.md)), follows every body from its seed through the encounters after the gas: its time, orbit, stretch, solids, gas and share of ice in its solids (`pointsOf`; [gathered-water](gathered-water.md)), and its end.
-- That end is one for each body that stands as the gas ends: listed among the planets by the seed and name it has in the list of the system, joined to another body in the gas or after it, thrown out, fallen onto its star, drawn in by its tide, freed past the reach of its star or cut by the edges of its zone.
-- Bodies the gas gives back to the swarm and those that fall onto the star in it are not told, nor what the system loses between the age the zone is laid for (`prime`, [layout](layout.md)) and the age it is read at (`age`): such a body is listed, and the list at `prime` holds it where the list at `age` does not.
+- A merger in the gas (`joinings`) holds its time, both masses, the speed at which they met, and the record of the lighter from its own seed. That speed is the escape from both at touch, the stretch of both orbits added by squares (`blowOf`; derived here). The core keeps the gas of the heavier.
+- Each record tells only what its own line gathered; `grownBy` adds the solids of all that had joined by then. The gas a body held as its disk ended is that of the last entry.
+- The record of a zone (`gatheringOf`), asked of a system by its seed and plan (`gatheringsOf`; [architecture](../architecture.md)), follows every body from its seed to its end or the prime: its time, orbit, stretch, solids, gas and share of ice in its solids (`pointsOf`; [gathered-water](gathered-water.md)), and its end.
+- That end is one for each body that stands as the gas ends or passes 0.01 Earths after it: listed among the planets by its seed and name there, joined to another body in the gas or after it, thrown out, fallen onto its star, drawn in by its tide, freed past the reach of its star or cut by the edges of its zone.
+- Bodies the gas gives back to the swarm, those that fall onto the star in it and those still under 0.01 Earths at the end are not told, nor what the system loses between the age the zone is laid for (`prime`, [layout](layout.md)) and the age it is read at (`age`): such a body is listed, and stands in the list at `prime` alone.
 - The bands are the heats at which the kinds of [birth-cloud](birth-cloud.md) freeze, its organics, salts and ammonia with them (`FREEZING`).
 
 ## How its gas comes
@@ -47,7 +48,7 @@ Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test
 - The laws below are for a planet without a record ([climb](climb.md)).
 - All gas is taken while the disk lasts. An envelope takes gas as fast as it cools, and no gas is left to take once the disk is gone (Lee and Chiang 2015; Ginzburg and others 2016).
 - The mass of the gas over that of the solids grows as the time to the power 0.4 and as the mass of the core to 1.7 (`COOLED`; Lee and Chiang 2015, their equations 19 and 20, for gas with dust, which the module's envelopes hold too: [envelopes](envelopes.md)). For clear gas the power of the time is the same, and that of the core is 1.6 near the star and 1 beyond 1 AU (their equations 22 and 24). Ginzburg and others (2016, their equation 18) have 0.5 for the time, as they leave out that the opacity follows the density.
-- The core is what solids the planet has gathered by then, taken as if it had cooled under them from the start (chosen for play). So a planet still light has far less gas for its mass than it will have, and a light one near its star could hold no more ([gas-cooling](gas-cooling.md)).
+- The core is what solids the planet has gathered by then, taken as if it had cooled under them from the start (chosen for play). So a light planet has far less gas for its mass than it will have, and near its star could hold no more ([gas-cooling](gas-cooling.md)).
 - The power of the heat in their laws is not used, as the module gives how much gas a planet has at the end of its disk ([cores](cores.md)), and the law here only tells when it came.
 - The law holds while the gas weighs under about half the solids (Lee and Chiang 2015, their section 3). Past that the gas runs away: a heavier envelope comes once the solids are gathered, so a giant is a core with a thin envelope first and takes the rest at the end.
 - A part that merges brings the gas it held. The module loses none at the blow.
@@ -56,7 +57,7 @@ Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test
 ## Known wrong
 
 - A merger later than 100 million years leaves no dust along the orbit of the planet, as [growth](growth.md) has none by then.
-- A mantle melted at its top alone would lie hot over cooler rock and stir little until that evens out. Here it is mixed at once.
+- A mantle melted at its top alone would lie hot over cooler rock and stir little till that evens out. Here it is mixed at once.
 - The moon and the day of a planet are those of the impact drawn for it, not of its last merger. Its moons are laid for the whole planet: till its last merger, however late, they weigh less in step with its mass, and a caught moon is not there yet.
 - The lean of the orbit of a planet is at every time the one its last encounter left.
 - A planet that merges into another, falls or is thrown out in an encounter is listed at no age, those before it included.

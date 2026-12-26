@@ -21,6 +21,13 @@ const sumOf = (masses: number[]) => masses.reduce((sum, mass) => sum + mass, 0);
 
 export const solidsIn = ({ pebbles, boulders }: Gathering) => sumOf(pebbles) + sumOf(boulders);
 
+export function sweptIn(growth: Gathering[], from: number, to: number): number[] {
+  const [before, after] = [from, to].map((time) => gatheredAt(growth, time));
+  return after.boulders.map(
+    (mass, band) => mass - before.boulders[band] + after.pebbles[band] - before.pebbles[band],
+  );
+}
+
 const CHANNELS = 6;
 
 function channelsTo(values: Float64Array, entry: Gathering): void {

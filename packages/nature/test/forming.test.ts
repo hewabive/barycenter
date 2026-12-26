@@ -7,6 +7,8 @@ import { apartOf, boundaryOf } from "../src/cores.ts";
 import { drawnGapOf, dustOf, gapOf, sharesOf } from "../src/dust.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
 import { adiabaticOf, type Forming, formingOf, joinedOf, paceOf, seedsOf } from "../src/forming.ts";
+import { sweptIn, WITHIN } from "../src/gathering.ts";
+import type { History } from "../src/history.ts";
 import { trackOf } from "../src/infall.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import {
@@ -37,6 +39,7 @@ import { FREEZING, solidsOf } from "../src/solids.ts";
 import { bandOf, beltsOf, HOURS, noHours, swarmOf } from "../src/swarm.ts";
 
 const AU = ASTRONOMICAL_UNIT;
+const sumOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
 const near = (value: number, expected: number, share: number) =>
   Math.abs(value / expected - 1) <= share;
 
@@ -416,9 +419,10 @@ test("the gas the planets hold and what they lost in falls is what their disk ga
   }
 });
 
-test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water; it is whole at its last merger or as the disk ends", () => {
+test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water; each level of its growth weighs what its record holds then and comes in the step in which it holds twice the one before or sooner, and one that eats on after the last is whole once it has half the rest", () => {
   const wet = { left: 0, struck: 0 };
   const airy = { struck: 0, left: 0 };
+  let grown = 0;
   for (let seed = 1; seed <= 6; seed++) {
     const zone = zoneOf(seed, SUN);
     const mass = zone.centre.mass;
@@ -439,37 +443,25 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       luck,
       surfaceAt: (time) => lifeIn(mass, metals, time).radius,
       track: trackOf(mass, null, metals),
+      feeding: formed.feeding(),
     });
     const after = agedOf(formed.bodies, made.bodies, met, place, SUN.age);
     const icy = FREEZING.map((heat) => {
       const { water, ice } = solidsOf(zone.cloud, heat);
       return water + ice;
     });
-    const parts = new Map(
-      made.bodies.map((body, id) => [
-        id,
-        {
-          born: body.born,
-          mass: body.solids + body.gas,
-          solids: body.solids,
-          water: body.gathered.reduce((sum, taken, band) => sum + taken * icy[band], 0),
-          whole: disk.end,
-        },
-      ]),
-    );
-    for (const { time, joined } of after.encounters) {
-      for (const { from, into } of joined) {
-        const [one, two] = from.map((id) => parts.get(id));
-        assert.ok(one !== undefined && two !== undefined);
-        parts.set(into, {
-          born: (one.mass >= two.mass ? one : two).born,
-          mass: one.mass + two.mass,
-          solids: one.solids + two.solids,
-          water: one.water + two.water,
-          whole: time,
-        });
-      }
-    }
+    const gatheredBy = ({ origin, since, growth, marks }: History, until: number): number[] => {
+      const swept = sweptIn(growth, since, until);
+      const parts = marks.flatMap(({ time, joined }) =>
+        joined && time <= until ? [gatheredBy(joined, time)] : [],
+      );
+      const { gathered: own } =
+        made.bodies[origin] ?? met.fed?.sprung.find(({ id }) => id === origin) ?? assert.fail();
+      return parts.reduce(
+        (sum, part) => sum.map((taken, band) => taken + part[band]),
+        own.map((taken, band) => taken + swept[band]),
+      );
+    };
     const record = gatheringOf(zone, diceOf(seed, 0), SUN.age, SUN.age, (laid) => ({
       seed: laid,
       name: "",
@@ -479,24 +471,52 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         fate.kind === "listed" ? [[fate.seed, points.at(-1)?.water]] : [],
       ),
     );
-    for (const { planet, born, water, make, history } of raisedOf(zone, made, after)) {
-      const part = parts.get(planet.id);
-      assert.ok(part !== undefined);
-      assert.equal(born, part.born);
-      assert.equal((history.marks.at(-1) ?? history).solids, planet.solids);
+    for (const { planet, born, water, make, history, levels } of raisedOf(zone, made, after)) {
+      const { origin, since, marks } = history;
+      const [seed] =
+        formed.bodies[origin] === undefined
+          ? formed.small.slice(origin - formed.bodies.length)
+          : [formed.bodies[origin]];
+      assert.equal(born, seed.born);
+      const struckAt = marks.findLast(({ blow }) => blow !== undefined)?.time;
+      const gathered = gatheredBy(history, SUN.age);
+      const solids = gathered.reduce((sum, taken) => sum + taken, 0);
+      assert.ok(near(solids, planet.solids, 0.02), `${solids / planet.solids}`);
+      const tells = levels.map(({ time, mass: share, gas: kept }) => {
+        const told = share * massOf(planet) - kept * planet.gas;
+        return told / sumOf(gatheredBy(history, time));
+      });
+      const [last] = tells.slice(-1);
+      assert.ok(
+        tells.slice(0, -1).every((told) => near(told, 1, 0.03)),
+        `${tells}`,
+      );
+      assert.ok(last > 0.97 && last < 4 / 3 + 0.03, `${tells}`);
+      const steps = levels.map(({ time }) => sumOf(gatheredBy(history, time)));
+      for (const [at, { time }] of levels.slice(1).entries()) {
+        const share = sumOf(gatheredBy(history, time / 1.1)) / steps[at];
+        assert.ok(share < 2 * (1 + WITHIN), `${share} of level ${at} a step before the next`);
+      }
+      if (last > 1.03) {
+        grown++;
+        const [before, half] = levels.slice(-2).map(({ time }) => sumOf(gatheredBy(history, time)));
+        assert.ok(near(solids - half, half - before, 0.06), `${before} ${half} ${solids}`);
+      }
+      const iced = gathered.reduce((sum, taken, band) => sum + taken * icy[band], 0);
       const laid = placed.find(({ kind, orbit }) => kind === "module" && orbit === planet.orbit);
       if (laid !== undefined) {
         const said = told.get(laid.seed);
-        assert.ok(said !== undefined && Math.abs(said - water) < 1e-12, `${said} and ${water}`);
-        airy[planet.id < made.bodies.length ? "left" : "struck"]++;
-        assert.equal(laid.done, part.whole);
-        assert.equal(laid.levels?.[0].time, disk.end);
-        const { struck = 0, ...last } = laid.levels?.at(-1) ?? { time: 0, mass: 0, gas: 0 };
-        assert.deepEqual(last, { time: part.whole, mass: 1, gas: 1 });
-        assert.equal(struck > 0, part.whole > disk.end);
+        assert.ok(said !== undefined && Math.abs(said - water) < WITHIN, `${said} and ${water}`);
+        airy[struckAt === undefined ? "left" : "struck"]++;
+        assert.equal(laid.done, struckAt ?? since);
+        assert.equal(laid.levels?.[0].time, since);
+        const { time, struck: _, ...last } = laid.levels?.at(-1) ?? { time: 0, mass: 0, gas: 0 };
+        assert.ok(time >= laid.done);
+        assert.deepEqual(last, { mass: 1, gas: 1 });
+        const blown = laid.levels?.findLast(({ struck }) => (struck ?? 0) > 0)?.time;
+        assert.equal(blown, struckAt);
       }
-      const held = part.water / part.solids;
-      assert.ok(Math.abs(water - held) <= 1e-9 * held, `${water} for ${held}`);
+      assert.ok(Math.abs(water - iced / solids) <= 0.02 * (iced / solids), `${water}`);
       if (laid === undefined) {
         continue;
       }
@@ -516,7 +536,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       const gas = planet.gas / massOf(planet);
       const shed = planet.gas < planet.solids;
       const blows = history.marks.flatMap(({ blow }) => blow ?? []);
-      const struck = planet.id >= made.bodies.length;
+      const struck = struckAt !== undefined;
       assert.equal(blows.length > 0, struck, "a merged body holds the blows that merged it");
       assert.deepEqual(laid.lot, lotWith({ gas, shed, water, ...make, blows }));
       assert.equal(laid.lot.sulfur, make.sulfur);
@@ -528,4 +548,5 @@ test("a body the encounters merge takes the water its parts gathered and the bir
   }
   assert.ok(wet.struck > 2 && wet.left > 2, `${wet.struck} ${wet.left}`);
   assert.ok(airy.struck > 0 && airy.left > 0, `${airy.struck} ${airy.left}`);
+  assert.ok(grown > 5, `${grown}`);
 });

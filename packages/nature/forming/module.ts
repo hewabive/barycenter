@@ -76,6 +76,7 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
       luck,
       surfaceAt: (time) => lifeIn(host.mass, metals, time).radius,
       track: trackOf(host.mass, null, metals),
+      feeding: made.feeding(),
     },
   );
   const cost = performance.now() - start;

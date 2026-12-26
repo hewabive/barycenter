@@ -592,7 +592,7 @@ function outOfMoon(seed: number, name: string): void {
   const out = holds.indexOf(planet);
   const { nearest } = passesOf(leaving, rails.count, moon.id, leaving.times[out]);
   assert.ok(nearest === null || nearest.gap > rails.radii[moon.id]);
-  assert.ok(leaving.times[leaving.count - 1] > 5 * 86400);
+  assert.ok(leaving.done && leaving.times[leaving.count - 1] > 0.5 * moon.physics.year);
 }
 
 test("between a planet and its star a ship hangs where the formula says, and not for long", () => {

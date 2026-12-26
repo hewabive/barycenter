@@ -29,6 +29,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
+import { BORN_SHARE } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 
@@ -311,19 +312,26 @@ test("a body too light to clear its orbit lies in a belt far out, and is whole a
   }
 });
 
-test("a body without gas too light to clear its orbit lies in a belt far out, and grows evenly until the gas of the disk of its star ends, then by its mergers alone: growth.md", async (t) => {
+test("a body without gas too light to clear its orbit lies in a belt far out, and grows evenly until the gas of the disk of its star ends or comes later, whole, from a seed: growth.md, feeding.md", async (t) => {
   for (const { seed, name, label } of examplesOf("bigBareInBelt")) {
     await t.test(label, async (u) => {
-      const { belt } = beltRoundAt(seed, name, 400);
+      const { mass: last, belt } = beltRoundAt(seed, name, 400);
       assert.ok(belt !== undefined && belt.ice > 0.4, "a belt of ice around it");
       const { before: end } = gasEndOf(seed, name);
       const gathered = beltRoundAt(seed, name, end).mass;
-      const { after: grown } = wholeFrom(seed, name, gathered);
-      const apart = Math.abs(grown / end - 1);
-      assert.ok(apart < EATEN, `grown at ${grown} million years, the gas ends at ${end}`);
-      for (const part of [0.25, 0.5, 0.75]) {
-        const share = beltRoundAt(seed, name, part * grown).mass / gathered;
-        assert.ok(Math.abs(share / part - 1) < 0.01, `${share} at ${part} of its time`);
+      if (gathered > 0) {
+        const { after: grown } = wholeFrom(seed, name, gathered);
+        const apart = Math.abs(grown / end - 1);
+        assert.ok(apart < EATEN, `grown at ${grown} million years, the gas ends at ${end}`);
+        const told = (1.1 * BORN_SHARE * last) / gathered;
+        for (const part of [0.25, 0.5, 0.75, 0.95].filter((each) => each > told)) {
+          const share = beltRoundAt(seed, name, part * grown).mass / gathered;
+          assert.ok(Math.abs(share / part - 1) < 0.01, `${share} at ${part} of its time`);
+        }
+      } else {
+        const { after } = firstAt((age) => beltRoundAt(seed, name, age).mass > 0, end, 400);
+        const seedling = beltRoundAt(seed, name, after).mass;
+        assert.ok(seedling >= 0.0099 * EARTH_MASS, `${seedling} at ${after} million years`);
       }
       await u.test("the leftover is still there", { todo: LEFTOVER_LATE }, () => {
         const { belt: young } = beltRoundAt(seed, name, 20);

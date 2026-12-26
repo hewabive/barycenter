@@ -41,7 +41,7 @@ export interface Swarm {
   ): number;
   giveBack(orbit: number, mass: number): void;
   left(): number;
-  lying(): Lump;
+  lying(): Lump & { bands: number[] };
   vented(): number;
   belts(): Belt[];
   copy(): Swarm;
@@ -278,8 +278,11 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
     left: () => held.reduce((sum, mass) => sum + mass, 0),
     vented: () => vented,
     lying: () => {
-      const lump = { mass: 0, root: 0, inverse: 0 };
+      const lump = { mass: 0, root: 0, inverse: 0, bands: FREEZING.map(() => 0) };
       for (const [cell, mass] of held.entries()) {
+        for (const [band, share] of makes[cell]) {
+          lump.bands[band] += mass * share;
+        }
         lump.mass += mass;
         lump.root += mass * Math.sqrt(middles[cell]);
         lump.inverse += mass / middles[cell];

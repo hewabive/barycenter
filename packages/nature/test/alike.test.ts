@@ -9,6 +9,7 @@ import {
   grownSince,
   metalsAt,
   shovedOf,
+  sprungSince,
   sunAt,
   trimmedOf,
 } from "./systems.ts";
@@ -17,9 +18,10 @@ const trimmedShareOf = (...values: number[]) =>
   values.reduce((sum, value) => sum + trimmedOf(value) / Math.abs(value), 0);
 const LOOKED = [...Array.from({ length: 40 }, (_, at) => at + 11), 174];
 const OUTWARD: string[] = [];
+const BOILED_WITHIN = 1e-4;
 const SPRUNG: string[] = [];
 
-test("a system is the same at every age, less what its star and its tides took", () => {
+test("a system is the same at every age, less what its star, its light and its tides took and with the seeds that became bodies since", () => {
   const outward = new Set<string>();
   const at = (seed: number, age: number) =>
     surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) });
@@ -90,7 +92,11 @@ test("a system is the same at every age, less what its star and its tides took",
       circling(before, false).filter(
         (name) => !fallen(system).has(name) && !thrown(before, system)(name),
       );
-    const lately = [freedAfter(prime, young), freedAfter(old, prime)];
+    const plan = { star: SUN_MASS, age: sunAt(seed, 4.5 * GIGAYEAR) };
+    const sprung = [sprungSince(seed, plan, young, prime), sprungSince(seed, plan, prime, old)];
+    const lately = [freedAfter(prime, young), freedAfter(old, prime)].map(
+      (freed, at) => new Set([...freed, ...sprung[at]]),
+    );
     assert.deepEqual(
       circling(young, false).filter(
         (name) => !thrown(young, prime)(name) && !fallen(prime).has(name),
@@ -109,28 +115,47 @@ test("a system is the same at every age, less what its star and its tides took",
       then.every(
         (name) =>
           names(young).includes(name) ||
+          sprung[0].has(hostOf(prime, name) ?? "") ||
           SPRUNG.includes(`${seed} ${name}`) ||
           struckSince(young, prime, hostOf(prime, name)),
       ),
-      `seed ${seed}: no moon is new but round a planet another merged into`,
+      `seed ${seed}: no moon is new but round a planet that grew or is new itself`,
     );
     assert.ok(
       last.every(
-        (name) => names(prime).includes(name) || struckSince(prime, old, hostOf(old, name)),
+        (name) =>
+          names(prime).includes(name) ||
+          sprung[1].has(hostOf(old, name) ?? "") ||
+          struckSince(prime, old, hostOf(old, name)),
       ),
-      `seed ${seed}: no moon comes back but round a planet another merged into`,
+      `seed ${seed}: no moon comes back but round a planet that grew or is new itself`,
     );
     drawn += names(young).filter((name) => !names(old).includes(name)).length;
     const lone = prime.bodies.filter((body) => starborn(body.physics)).length === 1;
+    const boiled = new Map<string, boolean>();
+    const boiledBy = ({ name, freed, physics }: (typeof prime.bodies)[number], gone: number) => {
+      let [there, after] = [4.5, freed === null || physics.ice < 1 ? 4.5 : gone];
+      while (!boiled.has(name) && after - there > BOILED_WITHIN) {
+        const middle = (there + after) / 2;
+        const left = at(seed, middle).bodies.find((body) => body.name === name)?.physics;
+        if (left !== undefined && left.lost > left.mass) {
+          boiled.set(name, true);
+        }
+        [there, after] = left === undefined ? [there, middle] : [middle, after];
+      }
+      return boiled.get(name) ?? false;
+    };
     for (const age of [10.9, 11.3, 11.42, 11.56, 12.5]) {
       const late = at(seed, age);
       const label = `seed ${seed} at ${age}`;
       const { swell } = lifeIn(SUN_MASS, metalsAt(seed), sunAt(seed, age * GIGAYEAR));
       const here = new Set(names(late));
+      const begun = sprungSince(seed, plan, prime, late);
       for (const body of late.bodies) {
         const once = known.get(body.name);
         const moon = body.parent !== null && !starborn(late.bodies[body.parent].physics);
-        assert.ok(once !== undefined || moon, `${label}, ${body.name} was there at first`);
+        const isKnown = once !== undefined || moon || begun.has(body.name);
+        assert.ok(isKnown, `${label}, ${body.name} was there at first or became a body since`);
         if (once === undefined) {
           continue;
         }
@@ -175,7 +200,7 @@ test("a system is the same at every age, less what its star and its tides took",
         assert.ok(gone || near > swell, `${label}, ${once.name} at ${near} was reached`);
         assert.ok(!taken || near < 8 * swell, `${label}, ${once.name} at ${near} was drawn in`);
         assert.ok(
-          taken || !gone || sun.mass < SUN_MASS || nudged,
+          taken || !gone || sun.mass < SUN_MASS || nudged || boiledBy(once, age),
           `${label}, ${once.name} was let go`,
         );
         swallowed += taken ? 1 : 0;

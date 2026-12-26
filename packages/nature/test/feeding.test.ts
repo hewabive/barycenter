@@ -7,10 +7,17 @@ import type { Dust } from "../src/dust.ts";
 import { encountersOf, type Planet, totalsOf } from "../src/encounters.ts";
 import { type Feeding, feedingOf, seatAfter, type Table } from "../src/feeding.ts";
 import { type Formed, type Forming, formingOf } from "../src/forming.ts";
+import { sulfurOf } from "../src/heat.ts";
+import { historiesOf } from "../src/history.ts";
+import { describedOf, type GivenSystem, sketchSystem } from "../src/index.ts";
 import { trackOf } from "../src/infall.ts";
+import { makeUpOf } from "../src/makeup.ts";
+import { sulfuredOf } from "../src/parted.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, SUN_MASS, SUN_RADIUS, YEAR } from "../src/physics.ts";
 import { FREEZING } from "../src/solids.ts";
-import { noHours, type Swarm, swarmOf } from "../src/swarm.ts";
+import { bandOf, noHours, type Swarm, swarmOf } from "../src/swarm.ts";
+import type { Physics } from "../src/types.ts";
+import { BORN_SHARE } from "../src/water.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -18,6 +25,11 @@ const GIGAYEAR = 1e9 * YEAR;
 const near = (value: number, expected: number, within: number) =>
   Math.abs(value - expected) <= within * Math.abs(expected);
 const sumOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
+
+const bandsOf = (each: number[][]) =>
+  FREEZING.map((_, band) => sumOf(each.map((gathered) => gathered[band])));
+const isSame = (bands: number[], expected: number[], within: number) =>
+  bands.every((mass, band) => Math.abs(mass - expected[band]) <= within * sumOf(expected));
 
 const madeOf = (suns: number, seed: number): Forming & { star: number } => {
   const host = { ...SUN, mass: suns * SUN_MASS };
@@ -54,17 +66,19 @@ interface Laying {
   stretch: number;
 }
 
+const GROUND = 1000;
+
 function tableOf({ star, near, far, surfaceAt, seeds, end, stretch }: Laying): Table {
   const madeIn = (from: number, to: number) => {
     const [low, high] = [Math.max(from, near), Math.min(to, far)];
     const area = high > low ? Math.PI * (high * high - low * low) : 0;
-    return { mass: area * surfaceAt((low + high) / 2), water: 0, cold: 0, heat: 1000 };
+    return { mass: area * surfaceAt((low + high) / 2), water: 0, cold: 0, heat: GROUND };
   };
   const dust = { far: 1.5 * far, time: 0, books: { turned: 1 }, madeIn } as unknown as Dust;
   const swarm = swarmOf(dust, near, cloudOf(3));
   swarm.takeIn();
   const bodies = seeds.map(({ mass, orbit }): Formed => {
-    const gathered = FREEZING.map((_, band) => (band === 0 ? mass : 0));
+    const gathered = FREEZING.map((_, band) => (band === bandOf(GROUND) ? mass : 0));
     const pebbles = FREEZING.map(() => 0);
     const held = { boulders: gathered, pebbles, stirred: 0, fresh: mass, gas: 0 };
     return {
@@ -92,27 +106,34 @@ function tableOf({ star, near, far, surfaceAt, seeds, end, stretch }: Laying): T
   return { star, end, swarm, fill, bodies, small: [] };
 }
 
-test("what bodies eat and throw out after the gas, and what lies on, hold the mass, energy and angular momentum the gas left, to every age", () => {
+test("what bodies eat and throw out after the gas, and what lies on, hold the mass, energy and angular momentum the gas left, and the solids of each band of heat, to every age", () => {
   for (const made of MADE) {
     const feeding = made.feeding();
     const planets = planetsOf(made.bodies, 0.1);
     const bookOf = () => {
       const { left, thrown, work } = feeding.told();
       const held = totalsOf(planets, made.star);
-      return [
-        held.mass + left.mass + thrown.mass,
-        held.energy + left.energy - work,
-        held.momentum + left.momentum + thrown.momentum,
-      ];
+      const bands = bandsOf([...planets.map(({ gathered }) => gathered), left.bands, thrown.bands]);
+      return {
+        whole: [
+          held.mass + left.mass + thrown.mass,
+          held.energy + left.energy - work,
+          held.momentum + left.momentum + thrown.momentum,
+        ],
+        bands,
+      };
     };
     const began = bookOf();
     let time = made.end;
     for (const until of [0.03, 0.3, 5]) {
       eat(feeding, planets, time, until * GIGAYEAR);
       time = until * GIGAYEAR;
-      for (const [at, now] of bookOf().entries()) {
-        assert.ok(near(now, began[at], 1e-12), `${made.star / SUN_MASS} Suns, ${until}: ${at}`);
+      const { whole, bands } = bookOf();
+      for (const [at, now] of whole.entries()) {
+        const label = `${made.star / SUN_MASS} Suns, ${until}: ${at}`;
+        assert.ok(near(now, began.whole[at], 1e-12), label);
       }
+      assert.ok(isSame(bands, began.bands, 1e-12), `${bands} of ${began.bands}`);
     }
     assert.ok(feeding.told().eaten > 0.1 * EARTH_MASS);
     assert.ok(planets.length > made.bodies.length, "a small one has grown past a hundredth");
@@ -123,10 +144,12 @@ test("through the meetings too no solids are made or lost: those of the bodies, 
   for (const made of MADE) {
     const { star, bodies } = made;
     const began = sumOf(bodies.map(({ solids }) => solids));
+    const gathered = bodies.map((body) => body.gathered);
     const setup = { star, luck: 7, surfaceAt: () => (SUN_RADIUS * star) / SUN_MASS };
     for (const age of [0.1, 1, 5]) {
       const feeding = made.feeding();
-      const before = feeding.told().left.mass;
+      const { left: first } = feeding.told();
+      const before = first.mass;
       const met = encountersOf(made, { ...setup, age: age * GIGAYEAR, feeding });
       const gone = [...met.ejected, ...met.fallen, ...met.drawn.map(({ planet }) => planet)];
       const solids = sumOf([...met.bodies, ...gone].map((body) => body.solids));
@@ -134,8 +157,62 @@ test("through the meetings too no solids are made or lost: those of the bodies, 
       const { eaten, left, thrown } = met.fed;
       assert.ok(near(solids, began + eaten, 1e-12), `${solids / EARTH_MASS} at ${age}`);
       assert.ok(near(eaten + left.mass + thrown.mass, before, 1e-12), `${eaten / EARTH_MASS}`);
+      const held = [...met.bodies, ...gone].map((body) => body.gathered);
+      const bands = [held, [left.bands, thrown.bands]].map(bandsOf);
+      assert.ok(isSame(bandsOf(bands), bandsOf([...gathered, first.bands]), 1e-12), `${bands}`);
     }
   }
+});
+
+test("a body that ate only after the gas is of the iron, rock and sulfur of the ground it ate, through its mergers too, and one of any past of those of all its bands", () => {
+  const star = SUN_MASS;
+  const cloud = cloudOf(3);
+  const setup = { star, luck: 5, age: GIGAYEAR, surfaceAt: () => SUN_RADIUS };
+  const table = tableOf({
+    star,
+    near: 0.5 * AU,
+    far: 1.5 * AU,
+    surfaceAt: () => 100,
+    seeds: [0.6, 0.65, 0.7, 0.9, 0.95, 1.2, 1.3].map((orbit) => ({
+      orbit: orbit * AU,
+      mass: 1e-4 * EARTH_MASS,
+    })),
+    end: 1e6 * YEAR,
+    stretch: 0.01,
+  });
+  const madeBy = (gathered: number[], sulfur: number) => {
+    const makes = sulfuredOf(cloud, sulfur);
+    const [iron, rock] = (["iron", "rock"] as const).map((kind) =>
+      sumOf(gathered.map((mass, band) => mass * makes[band][kind])),
+    );
+    return iron / (iron + rock);
+  };
+  const heatAt = () => GROUND;
+  const met = encountersOf(table, { ...setup, feeding: feedingOf(table) });
+  const histories = historiesOf(table, met.encounters, met.fed);
+  assert.ok(met.encounters.length > 0);
+  for (const { id, solids, gathered } of met.bodies) {
+    const history = histories.get(id) ?? assert.fail();
+    const { metal, sulfur } = makeUpOf(history, cloud, heatAt);
+    assert.ok(solids > 100 * 1e-4 * EARTH_MASS, `${solids / EARTH_MASS}`);
+    assert.ok(near(sulfur, sulfurOf(GROUND), 1e-12), `${sulfur}`);
+    const ground = FREEZING.map((_, band) => (band === bandOf(GROUND) ? 1 : 0));
+    assert.ok(near(metal, madeBy(ground, sulfur), 1e-12), `${metal}`);
+    assert.ok(near(gathered[bandOf(GROUND)], solids, 1e-12));
+  }
+  let struck = 0;
+  for (const made of MADE) {
+    const own = { ...setup, star: made.star, age: 5 * GIGAYEAR };
+    const after = encountersOf(made, { ...own, feeding: made.feeding() });
+    const told = historiesOf(made, after.encounters, after.fed);
+    for (const { id, gathered } of after.bodies) {
+      const history = told.get(id) ?? assert.fail();
+      const { metal, sulfur } = makeUpOf(history, cloud, heatAt);
+      assert.ok(near(metal, madeBy(gathered, sulfur), 1e-9), `${metal} of ${made.star}`);
+      struck += history.marks.some(({ joined }) => joined !== undefined) ? 1 : 0;
+    }
+  }
+  assert.ok(struck > 3, `${struck} struck`);
 });
 
 test("what a body eats brings its own angular momentum and rounds and flattens its orbit; what it throws out to rest far away takes its energy from it", () => {
@@ -248,6 +325,70 @@ test("an earlier age tells the past a later one does: the same meetings at the s
       assert.ok(told.length - grid.length <= early.bodies.length);
     }
   }
+});
+
+test("a planet has one record of its growth at whatever age its system is read: an earlier read tells the first levels of a later one and shows the next", () => {
+  let [read, grew, late] = [0, 0, 0];
+  for (const seed of [2, 3, 4, 5, 6, 7, 8]) {
+    const reads = [0.1, 1, 5].map(
+      (age) => sketchSystem(seed, { star: 0.2 * SUN_MASS, age: age * GIGAYEAR }).bodies,
+    );
+    for (const [at, early] of reads.entries()) {
+      for (const later of reads.slice(at + 1)) {
+        for (const { name, parent, physics } of later) {
+          const then = early.find((body) => body.name === name);
+          if (parent !== 0) {
+            continue;
+          }
+          if (then === undefined) {
+            late += 1;
+            continue;
+          }
+          const levelsOf = ({ before, mass, lost }: Physics) => [
+            ...(before ?? []).map((level) => ({ done: level.done, mass: level.mass })),
+            { done: null, mass: mass + lost },
+          ];
+          const [told, whole] = [then.physics, physics].map(levelsOf);
+          const label = `seed ${seed}, ${name}`;
+          const shown = told.length - 1;
+          assert.deepEqual(told.slice(0, shown), whole.slice(0, shown), label);
+          assert.ok(near(told[shown].mass, whole[shown].mass, 1e-3), label);
+          read += 1;
+          grew += whole.length > told.length ? 1 : 0;
+        }
+      }
+    }
+  }
+  assert.ok(
+    read > 20 && grew > 10,
+    `${read} bodies read twice, ${grew} grown between, ${late} new`,
+  );
+});
+
+test("a seed that becomes a body after the gas is listed whole from that hour and not before, if it then holds a twentieth of its last mass, and its system written down and given back is the same", () => {
+  let begun = 0;
+  for (const seed of [2, 3, 4]) {
+    const star = 0.2 * SUN_MASS;
+    const made = sketchSystem(seed, { star, age: 5 * GIGAYEAR });
+    const given: GivenSystem = JSON.parse(JSON.stringify(describedOf(made)));
+    const again = sketchSystem(seed, { star: null, age: 5 * GIGAYEAR, layout: given });
+    assert.deepEqual(again.bodies, made.bodies, `seed ${seed}`);
+    for (const planet of given.zones.flatMap(({ planets }) => planets)) {
+      const { begun: from, mass = 0, levels = [] } = planet;
+      const [first = { mass: 0 }] = levels;
+      if (from === undefined || from > 4 * GIGAYEAR || first.mass < BORN_SHARE) {
+        continue;
+      }
+      const [before, after] = [0.99, 1.01].map(
+        (share) => sketchSystem(seed, { star, age: share * from }).bodies,
+      );
+      const fresh = after.filter(({ name }) => !before.some((body) => body.name === name));
+      const own = fresh.filter(({ physics }) => near(physics.mass, mass * first.mass, 0.01));
+      assert.equal(own.length, 1, `seed ${seed}, from ${from / MEGAYEAR} million years`);
+      begun += 1;
+    }
+  }
+  assert.ok(begun > 3, `${begun} begun after the gas`);
 });
 
 test("a giant that has emptied its zone lets the hair of a full ring at its edge lie, and does not eat at it step by step for ever", () => {

@@ -49,7 +49,16 @@ import {
 } from "./drafts.ts";
 import { edgeOf } from "./field.ts";
 import { type GivenSystem, type GivenZone, givenOf, plainOf } from "./given.ts";
-import { climbOf, fedUntil, gasWith, levelsOf, paceAt, shareAt, timeOf } from "./growth.ts";
+import {
+  climbOf,
+  fedUntil,
+  gasWith,
+  isStruck,
+  levelsOf,
+  paceAt,
+  shareAt,
+  timeOf,
+} from "./growth.ts";
 import { dampingOf, walkedDamping } from "./heat.ts";
 import { heldBy } from "./history.ts";
 import { approachOf, aroundOf, type Flux, fluxOf, spikeOf, struckOf } from "./impacts.ts";
@@ -1626,7 +1635,11 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
           : { climb: climbOf(heldBy(recorded), levels[0], lot.gas) };
       const growth = { done, ...(levels === undefined ? {} : { levels }), ...climb };
       const least = Math.min(BORN_SHARE, growth.climb?.[0].mass ?? BORN_SHARE);
-      const blows = airborne ? [done] : levelsOf(growth).map(({ time }) => time);
+      const blows = airborne
+        ? [done]
+        : levelsOf(growth)
+            .filter(isStruck)
+            .map(({ time }) => time);
       const leaps = leapsOf(history);
       const cradled =
         history === undefined ? { orbit, stretch } : { orbit: history.orbit, stretch: 0 };
@@ -1782,11 +1795,12 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         const quickest = before === null ? 0 : quickestOf(bareOf(own));
         const dayAt = (time: number): number => {
           const grown = grownShare(course, time);
-          if (before === null || grown === 1) {
-            return Math.max(dayOf(spin, time), gaseous && own === lot ? leastAt(time) : 0);
-          }
-          const tight = grown >= least && before < quickest * Real.pow(grown, -TIGHT);
-          return Math.max(before, tight ? leastAt(time) : 0);
+          const day = before === null || time >= course.done ? dayOf(spin, time) : before;
+          const tight =
+            grown === 1 || before === null
+              ? gaseous && own === lot
+              : grown >= least && day < quickest * Real.pow(grown, -TIGHT);
+          return Math.max(day, tight ? leastAt(time) : 0);
         };
         return spunAs(
           told,

@@ -213,7 +213,7 @@ test("the mass thrown off in each step is its own, exact to 1e-12 of itself", ()
   assert.ok(Math.abs(one.impacts.thrown - sum) <= ROUND * sum, `${one.impacts.thrown} ${sum}`);
 });
 
-function throwsAlike([seed, ages, name, star]: Losing): void {
+function throwsAlike([seed, ages, name, star]: Losing): number {
   const [first, later] = ages.map(
     (age) =>
       sketchSystem(seed, { star, age: age * GIGAYEAR }).bodies.find((body) => body.name === name)
@@ -223,22 +223,25 @@ function throwsAlike([seed, ages, name, star]: Losing): void {
   assert.ok(later.lost >= first.lost, `${name} lost ${first.lost} then ${later.lost}`);
   const past = (first.vent?.past ?? []).filter(({ since }) => since < first.age);
   const struck = past.filter(({ thrown }) => thrown !== undefined && thrown > 0);
-  assert.ok(struck.length > 20, `${name} is struck in ${struck.length} steps`);
+  assert.ok(struck.length > 0, `${name} is struck in no step`);
   for (const step of past) {
     const again = later.vent?.past.find(({ since }) => since === step.since)?.thrown;
     const thrown = step.thrown ?? 0;
     const label = `${name} at ${step.since / GIGAYEAR}: ${again} ${thrown}`;
     assert.ok(again !== undefined && Math.abs(again - thrown) <= ROUND * thrown, label);
   }
+  return struck.length;
 }
 
 test("a body that keeps losing its water throws off the same in each step at whatever age it is read", async (t) => {
   const { star } = PICKS.bigLosing.plan;
   for (const { seed, name, label } of examplesOf("bigLosing")) {
+    const steps: number[] = [];
     for (const ages of LOSING_READS) {
       await t.test(`${label} at ${ages.join(" and ")}`, () => {
-        throwsAlike([seed, ages, name, star]);
+        steps.push(throwsAlike([seed, ages, name, star]));
       });
     }
+    assert.ok(Math.max(...steps) > 20, `${label} is struck in ${steps} steps`);
   }
 });

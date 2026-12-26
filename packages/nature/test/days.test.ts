@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { warmthOf } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
 import { quickestOf, wrapped } from "../src/interior.ts";
 import {
@@ -107,4 +108,44 @@ test("a given planet that ends wrapped in gas turns no faster than its limit whi
     const least = quickestOf(physics);
     assert.ok(physics.day > (1 - 2e-3) * least, `${name}: ${physics.day} s of ${least}`);
   }
+});
+
+test("a planet that eats on after its last blow turns as that blow left it, no faster than its lesser mass may, and its rock keeps the heat it had", () => {
+  const [struck, ate] = [0.01, 0.6].map((age) => age * GIGAYEAR);
+  const read = (age: number, free = 20 * HOUR) =>
+    sketchSystem(7, {
+      star: null,
+      age,
+      layout: {
+        star: { mass: SUN_MASS },
+        zones: [
+          {
+            planets: [
+              {
+                orbit: 1.5 * ASTRONOMICAL_UNIT,
+                mass: EARTH_MASS,
+                moons: [],
+                made: { gas: 0, water: 1e-3 },
+                levels: [
+                  { time: struck, mass: 0.6, gas: 1, struck: 1e6 },
+                  { time: ate, mass: 1, gas: 1, struck: 0 },
+                ],
+                done: struck,
+                told: { free, before: 5 * HOUR },
+              },
+            ],
+          },
+        ],
+      },
+    }).bodies[1].physics;
+  const [first, last] = [ate - 1e5 * YEAR, ate + 1e5 * YEAR].map((age) => read(age));
+  assert.ok(first.mass < 0.61 * EARTH_MASS && last.mass > 0.99 * EARTH_MASS);
+  for (const { day } of [first, last]) {
+    assert.ok(Math.abs(day / (20 * HOUR) - 1) < 0.02, `${day / HOUR} h`);
+  }
+  const swift = read(ate - 1e5 * YEAR, HOUR);
+  const least = quickestOf(swift);
+  assert.ok(swift.day > (1 - 1e-3) * least, `${swift.day} s of ${least}`);
+  const [before, after] = [first, last].map((physics) => warmthOf(physics, null)?.mantle ?? 0);
+  assert.ok(before > 1640 && Math.abs(after - before) < 10, `${before} then ${after} K`);
 });

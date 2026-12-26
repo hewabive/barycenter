@@ -10,6 +10,7 @@ export interface Level {
 
 export interface Growth {
   done: number;
+  born?: number;
   cubed?: boolean;
   levels?: Level[];
   climb?: Level[];
@@ -30,13 +31,13 @@ export function levelsOf({ done, levels }: Growth): Level[] {
 
 export type Held = Part & { time: number };
 
-type Gathered = Held & { blow?: Omit<Blow, "heat"> };
+type Gathered = Held & { blow?: Omit<Blow, "heat"> | null };
 
 function struckBy({ blow }: Gathered): { struck?: number } {
   if (blow === undefined) {
     return {};
   }
-  return { struck: strikeOf(blow) / blow.whole };
+  return { struck: blow === null ? 0 : strikeOf(blow) / blow.whole };
 }
 
 export function levelsBy(held: Gathered[], { solids, gas }: Part): Level[] {
@@ -95,6 +96,8 @@ function firstWith(climb: Level[], share: number): Level {
   return next > 0 ? along(climb, next, share, "mass") : climb[next < 0 ? climb.length - 1 : 0];
 }
 
+export const isStruck = ({ struck }: Level): boolean => struck !== 0;
+
 export function gatheredBy(growth: Growth): number {
   return levelsOf(growth)[0].time;
 }
@@ -113,10 +116,13 @@ export function joinedAt(growth: Growth, time: number): number {
 }
 
 export function shareAt(growth: Growth, time: number): number {
-  if (time >= growth.done) {
-    return 1;
+  if (time < (growth.born ?? 0)) {
+    return 0;
   }
   const levels = levelsOf(growth);
+  if (time >= Math.max(growth.done, levels[levels.length - 1].time)) {
+    return 1;
+  }
   const reached = levels.findLast((level) => level.time <= time);
   if (reached !== undefined) {
     return reached.mass;
@@ -136,14 +142,14 @@ export function timeOf(growth: Growth, share: number): number {
       return firstWith(growth.climb, share).time;
     }
     const part = share / first.mass;
-    return first.time * (growth.cubed ? Real.cbrt(part) : part);
+    return Math.max(growth.born ?? 0, first.time * (growth.cubed ? Real.cbrt(part) : part));
   }
   return (levels.find(({ mass }) => mass >= share) ?? levels[levels.length - 1]).time;
 }
 
 export function paceAt(growth: Growth, time: number): number {
   const [first] = levelsOf(growth);
-  if (time >= first.time) {
+  if (time >= first.time || time < (growth.born ?? 0)) {
     return 0;
   }
   const { climb } = growth;

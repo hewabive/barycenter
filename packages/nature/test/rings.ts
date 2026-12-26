@@ -12,7 +12,7 @@ import {
 } from "../src/index.ts";
 import { EARTH_MASS, hillOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
 import type { Disk } from "../src/types.ts";
-import { grownSince, sketched, surveyed } from "./systems.ts";
+import { grownSince, sketched, sprungSince, surveyed } from "./systems.ts";
 
 export interface Wrecks {
   born: number;
@@ -85,22 +85,26 @@ export function wrecksOf(seeds: number[]): Wrecks {
     }
     const known = new Set(looks[0].bodies.map((body) => body.name));
     looks.forEach((look, at) => {
+      const plan = { star: SUN_MASS, age: ages[at] * GIGAYEAR };
+      const seeds = at > 0 ? sprungSince(seed, plan, looks[at - 1], look) : new Set<string>();
       for (const body of look.bodies) {
         const label = `seed ${seed}, ${body.name} at ${ages[at]}`;
-        const waited = at > 0 && hostGrown(looks[at - 1], look, body);
+        const host = body.parent === null ? body.name : look.bodies[body.parent].name;
+        const begun = seeds.has(body.name) || seeds.has(host);
+        const waited = begun || (at > 0 && hostGrown(looks[at - 1], look, body));
         gathered += known.has(body.name) || waited ? 0 : 1;
         if (!known.has(body.name) && body.gathered === null && chasingAtRim(look, body)) {
           sprung.push(label);
         } else {
           assert.ok(
             known.has(body.name) || body.gathered !== null || waited,
-            `${label}: new from a ring or round a planet another merged into`,
+            `${label}: new from a ring, from a seed that became a body, or round a planet that grew`,
           );
         }
         known.add(body.name);
         if (body.gathered !== null) {
-          const host = body.parent === null ? null : look.bodies[body.parent];
-          assert.ok(host !== null && host.parent !== null && !starborn(host.physics), label);
+          const planet = body.parent === null ? null : look.bodies[body.parent];
+          assert.ok(planet !== null && planet.parent !== null && !starborn(planet.physics), label);
           assert.ok(body.gathered.turn >= 1 && body.gathered.since >= 0, label);
           assert.ok(body.gathered.since <= ages[at] * GIGAYEAR, label);
         }

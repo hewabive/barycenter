@@ -1,7 +1,7 @@
 # Growth after the gas
 
-What the bodies of [forming](forming.md) eat of the planetesimals that outlast the gas, from its last moment to the age asked, walked together with their [encounters](encounters.md).
-Code: `packages/nature/src/feeding.ts` (`feedingOf`, `seatAfter`), `cores.ts` (`coreOf`, `reachOf`), `swarm.ts`; `encounters.ts` walks it where it is given one. No system is laid with it yet.
+What the bodies of [forming](forming.md) eat of the planetesimals that outlast the gas, from its last moment to the prime their system is laid at ([layout](layout.md)), walked together with their [encounters](encounters.md), which end there too.
+Code: `packages/nature/src/feeding.ts` (`feedingOf`, `seatAfter`), `cores.ts` (`coreOf`, `reachOf`), `swarm.ts`; `encounters.ts` walks it, `history.ts` and `shedding.ts` read it.
 Tests: `packages/nature/test/feeding.test.ts`.
 
 ## The law
@@ -11,7 +11,7 @@ Tests: `packages/nature/test/feeding.test.ts`.
 - How stirred the planetesimals are is kept with the ground, not with the body: one that has moved finds the ground there as calm as it was, and the ground it left as wild (derived here). Where no body stood as the gas ended it has the stirring of the nearest.
 - Where the mean square of their eccentricity passes 0.95 (`WILD`) all in the zone are thrown out (their section 3.3.2).
 - A body holding gas catches with its own radius. In the gas its envelope, open to the disk, caught much farther out, so one of about an Earth, its envelope still thin, can eat twenty times slower from that moment (computed here). A bare core eats on at its rate in the gas.
-- Seeds still under 0.01 Earths eat too. A larger body whose path comes within 2√3 mutual Hill radii takes one in as it takes planetesimals; two of them so near merge. One that reaches 0.01 Earths is a body from that hour, with a record of its own.
+- Seeds still under 0.01 Earths eat too. A larger body whose path comes within 2√3 mutual Hill radii takes one in as it takes planetesimals; two of them so near merge. One that reaches 0.01 Earths is a body from that hour, with a record of its own; a read of an earlier age does not list it (`begun` in [layout](layout.md)), nor, as with any planet, one that holds under a twentieth of its last mass (`BORN_SHARE`). The place of a seed that had too little ground to begin in the gas stays empty.
 
 ## What it does to an orbit
 
@@ -25,7 +25,11 @@ Tests: `packages/nature/test/feeding.test.ts`.
 - Steps three times finer leave the same bodies, their solids together within a tenth after 5 billion years (tested).
 - A pair of neighbours waits for its crossing by shares: each step takes from the wait the share it is of the whole wait of the pair as it then is (derived here). A pair that does not change crosses when it did.
 - A mark without a blow is left on a body when its solids have doubled since the last doubling or merger, or its orbit or stretch has moved by 3 percent by eating and throwing (`TOLD`; chosen for play), and before each encounter ([encounters](encounters.md)).
-- What is eaten, thrown out and still lying is booked by mass, energy and angular momentum, and holds what the gas left to a part in 10¹² (tested).
+- [Layout](layout.md) reads each doubling as a level of growth, no blow struck. A body that eats over 0.03 more (`UNTOLD`; chosen for play) after its last level has one level besides, its whole, from where it holds half of that rest. So before the prime a body still growing shows its last level, from half to four thirds of what it holds. The record of what it gathered runs on ([gathering](gathering.md)).
+- At such a level nothing melts: the rock and the core of a body with air stay as warm as they were, and what it ate comes in as warm (`struck` of `Level` is 0; derived here). From its last blow on a body turns as that blow left it, though it eats on.
+- The whole record hangs on the system alone, never on the age it is read at: an earlier read tells the first levels of a later one (tested on whole systems round 0.2 Suns).
+- What is eaten, thrown out and still lying is booked by mass, energy and angular momentum, and by the heat its solids condensed at, and holds what the gas left to a part in 10¹² (tested).
+- A meal is filed by that heat and by where the body stood, a seed it takes in with all the seed had. So its water, iron, rock and sulfur are those of its ground, a merger's those of both its parts ([composition](composition.md); tested).
 
 ## Checks
 
@@ -43,4 +47,5 @@ Tests: `packages/nature/test/feeding.test.ts`.
 
 ## Known wrong
 
+- A body without air hands on no heat of its rock. At each level, with a light blow or with none, its rock starts anew at 1620 K: at 0.04 Earths that is 130 K under what it held, and it takes 400 million years to come within 20 K of it again (computed here).
 - A body meets the planetesimals as one on a round orbit does, however a blow has stretched its own: a tenth of an Earth at 1 AU stretched by 0.3 takes in a thousand years some thousand times what it runs into (computed here). Nor does their friction round it, which in thick ground would soon make it eat so: so what such a body eats is too much, most of all where the ground is thin.

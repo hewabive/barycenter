@@ -10,7 +10,7 @@ Its checks against observed planets and NGPPS are in [forming-checks](forming-ch
 - A seed begins as one body of 100 first masses, a first mass being that of one planetesimal, as soon as the ring it feeds from holds that much, and it takes its solids out of that ring (`SEEDS`). So bodies grow from the planetesimals of [dust](dust.md) alone, and nothing is put in by hand. One that begins where the gas has gone finds them as calm as they last were there under it (chosen for play).
 - What sets that moment is the first planetesimals of the ring. Begun at 10 or at 10 000 first masses, 32 disks of a Sun end with the same planets within their scatter (computed here).
 - The swarm it begins in is calm, stirred by itself alone. By 0.01 Earths the body has stirred it most of the way to the balance of [cores](cores.md): 0.76 to 1 of it in the logarithm for planetesimals of 300 m (computed here).
-- A body under 0.01 Earths, the mass NGPPS gives its embryos (Emsenhuber and others 2021a, their Table 1), is still one of the planetesimals: striking a larger one it is eaten, and what is left of it as the gas ends lies in the belts. Its record runs from its seed all the same ([gathering](gathering.md)).
+- A body under 0.01 Earths, the mass NGPPS gives its embryos (Emsenhuber and others 2021a, their Table 1), is still one of the planetesimals: striking a larger one it is eaten, and after the gas it eats on ([feeding](feeding.md)). Its record runs from its seed all the same ([gathering](gathering.md)).
 - Places lie even in the logarithm of the distance from the inner edge of the gas ([disk-gas](disk-gas.md)) to 40 AU times the cube root of the star in Suns (Emsenhuber and others 2021a; Burn and others 2021), no two closer than 10 Hill radii of an embryo, until a hundred draws in a row find no room. They so stand 15 apart on the mean, as embryos are born in the runs of Voelkel and others (2021), who find 10 once they have grown.
 - That makes about 200 round a Sun and 120 round a fifth of one. NGPPS gives every disk 100, 28 apart (Emsenhuber and others 2021a, their section 4.5), which leaves ground that no small body feeds on. Of 32 disks of a Sun 11 make a giant from 100 places, and 17 each from 200, 400 and 800 (computed here), so from 200 the number no longer matters.
 - A disk whose gas begins past that reach, as round a wide pair ([layout](layout.md)), has no seeds and makes no planets (derived here).
@@ -37,6 +37,7 @@ Its checks against observed planets and NGPPS are in [forming-checks](forming-ch
 
 ## What is left
 
+- The bodies eat on after the gas ([feeding](feeding.md)), and the belts are those left at the prime.
 - What no core took of the planetesimals stays where at least half of what was laid is left (chosen for play), each run of such cells one belt, with its solids by the heat at which they condensed (`beltsOf`).
 
 ## Known wrong

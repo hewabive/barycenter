@@ -1,6 +1,7 @@
 import { type Around, boiledOf, STORED, type Warm } from "./boiling.ts";
 import { coreRadiusOf } from "./cores.ts";
 import type { Encounters } from "./encounters.ts";
+import { sweptIn } from "./gathering.ts";
 import { ROCK_START } from "./heat.ts";
 import { type Blow, type History, historiesOf, type Mark, strikeOf } from "./history.ts";
 import { lifeIn } from "./metals.ts";
@@ -242,6 +243,18 @@ function joinedOf(one: Enveloped, two: Enveloped, blow: Blow): Enveloped {
   };
 }
 
+function sweptBy(body: Enveloped, { growth }: History, from: number, to: number): Enveloped {
+  if (!(growth.length > 0 && to > from)) {
+    return body;
+  }
+  const swept = sweptIn(growth, from, to);
+  return {
+    ...body,
+    solids: swept.reduce((sum, mass) => sum + mass, body.solids),
+    gathered: body.gathered.map((mass, band) => mass + swept[band]),
+  };
+}
+
 interface Walked {
   body: Enveloped;
   history: History;
@@ -260,32 +273,35 @@ export function agedOf(
   age: number,
 ): Aged {
   const settled = place.disk.end + SETTLED;
+  const sprung = new Map(after.fed?.sprung.map((seed) => [seed.id, { ...seed, gas: 0 }]));
   const walkOf = (history: History, until: number): Walked => {
     const early = (history.marks[0]?.time ?? until) < settled;
-    let body = (early ? made : cleared)[history.origin];
+    let body = (early ? made : cleared)[history.origin] ?? sprung.get(history.origin);
     let since = early ? undefined : settled;
     let molten = false;
+    let last = history.since;
     const held: number[] = [];
     const marks: Mark[] = [];
     for (const mark of history.marks) {
       const { time, to, blow, joined } = mark;
-      body = shedOf(body, place, time, since, molten);
+      body = shedOf(sweptBy(body, history, last, time), place, time, since, molten);
+      last = time;
       held.push(body.gas);
       const other = joined === undefined ? undefined : walkOf(joined, time);
       if (other !== undefined && blow !== undefined) {
         body = joinedOf(body, other.body, blow);
         molten = true;
       }
-      body = { ...body, orbit: to.orbit };
+      body = { ...body, solids: mark.solids, orbit: to.orbit };
       since = body.warm === undefined ? undefined : time;
       marks.push({ ...mark, ...(other === undefined ? {} : { joined: other.history }) });
     }
-    body = shedOf(body, place, until, since, molten);
+    body = shedOf(sweptBy(body, history, last, until), place, until, since, molten);
     held.push(body.gas);
     const kept = marks.map((mark, at) => ({ ...mark, gas: held[at + 1] }));
     return { body, history: { ...history, gas: held[0], marks: kept } };
   };
-  const met = historiesOf({ bodies: cleared, end: place.disk.end }, after.encounters);
+  const met = historiesOf({ bodies: cleared, end: place.disk.end }, after.encounters, after.fed);
   const histories = new Map<number, History>();
   const bodies = after.bodies.map((planet) => {
     const known = met.get(planet.id);

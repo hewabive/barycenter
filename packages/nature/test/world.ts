@@ -17,7 +17,7 @@ import { recordFor } from "../src/system.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
 import type { Body } from "../src/types.ts";
 import { oligarchsOf } from "./oligarchs.ts";
-import { sketched, surveyed } from "./systems.ts";
+import { sketched, struckAt, surveyed } from "./systems.ts";
 import { besideStar, lowMooned, planOf } from "./worlds.ts";
 
 export interface Taken {
@@ -131,8 +131,9 @@ export function takenOf(seeds: number[]): Taken {
         const icy = icyIn(physics);
         const own = once.filter((moon) => moon.parent === young.id);
         const most = Math.max(0, ...own.map((moon) => moon.physics.mass));
-        const past = physics.mass > LARGE_MOST[icy ? "ice" : "rock"];
-        const solid = !wrapped(drawn.bodies[body.id].physics);
+        const made = drawn.bodies[body.id].physics;
+        const past = struckAt(drawn, made) > LARGE_MOST[icy ? "ice" : "rock"];
+        const solid = !wrapped(made);
         assert.ok(!solid || !past || most <= LUMP * physics.mass, `${label} has too large a moon`);
         const born = physics.mass + physics.lost;
         const whole = !icy || born < INTACT_MOST;
