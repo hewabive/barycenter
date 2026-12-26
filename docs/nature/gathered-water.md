@@ -21,9 +21,13 @@ Tests: `packages/nature/test/forming.test.ts`, `rearing.test.ts`, `architecture.
 
 ## Known wrong
 
-- The water told is the most a body can have gathered: an embryo that aluminium 26 or its own blows melt gives none back (`embryoWater`, [birth-cloud](birth-cloud.md)).
+- The water told is the most a body can have gathered. The losses left out, to the heat of envelopes, of embryos and of blows, all take water away.
+- Pebbles bring a body all their ice, though a hot envelope boils it off and the gas of the disk carries it away (`recycledOf`, held and not used; [cores](cores.md)).
+- Johansen and others (2021) let a planet of 0.6 Earths at 1 AU keep only what it took while its envelope was cold, up to just under 0.02 Earths. From pebbles with 0.35 of ice it ends with 0.003 of water, a hundredth of what it would hold here, and from pebbles with 0.1 with 0.001.
+- Wang and others (2023) find an Earth at 1 AU as dry. In a colder disk or a denser stream of pebbles a body keeps its vapor. Where an envelope cools, its lower part is shut off from the flows (Kurokawa and Tanigawa 2018), and it keeps more.
+- An embryo that aluminium 26 heats gives no water back (`embryoWater`, [birth-cloud](birth-cloud.md)). Lichtenberg and others (2019) dry planetesimals of 3 to 50 km, which is counted ([baking](baking.md)), and find the loss nearly the same at any size over 50 km. Their embryos start as heavy as the Moon and lose nothing. How much one loses, when its pull may hold the vapor, no work held says.
 - Frozen carbon monoxide, carbon dioxide and methane pass for water once in a body: they are nearly half of the ice of the Sun's solids from 20 to 30 K (`solidsOf`; computed here), most of that the carbon counted as methane that is organics in truth ([birth-cloud](birth-cloud.md)).
 - The part a core takes falls to nothing where a body begins to count as icy: just under 0.1 the core of an Earth takes 0.28 of the water (computed here), just over it none.
 - The air of an icy body is drawn as that of one far from its star, however near it lies, and its loss is not walked.
 - The first hydrogen of a planet makes no water over its magma.
-- A merger throws off no water.
+- A merger throws off no water. How much one does, no work held says.
