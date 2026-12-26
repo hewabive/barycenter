@@ -73,6 +73,7 @@ export interface Draft {
   seed?: number;
   own?: Plane;
   berth?: number;
+  whole?: number;
   edge?: number;
   later?: boolean;
   left?: number;

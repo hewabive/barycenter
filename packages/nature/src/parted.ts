@@ -21,13 +21,14 @@ export interface Cradle {
   cloud: Cloud;
   gas: number;
   glowAt: (time: number) => number;
+  coldAt?: (orbit: number, time: number) => number;
 }
 
 const PARTED = 1e-3;
 
 const makes = new WeakMap<Cloud, Make[]>();
 
-function makesOf(cloud: Cloud): Make[] {
+export function makesOf(cloud: Cloud): Make[] {
   const known = makes.get(cloud);
   if (known !== undefined) {
     return known;
@@ -95,10 +96,10 @@ export function heatsIn(body: Hot, radius: number): Heats {
   };
 }
 
-function growingIn(history: History, { cloud, gas, glowAt }: Cradle): Growing {
-  const coldAt = (orbit: number, time: number) =>
+function growingIn(history: History, { cloud, gas, glowAt, coldAt }: Cradle): Growing {
+  const sunned = (orbit: number, time: number) =>
     Real.pow(glowAt(time) / (16 * Math.PI * RADIATION * orbit * orbit), 0.25);
-  return { line: history, gas, makes: makesOf(cloud), coldAt };
+  return { line: history, gas, makes: makesOf(cloud), coldAt: coldAt ?? sunned };
 }
 
 const clearOf = ({ sea, mixes }: Pick<Hot, "sea" | "mixes">): number => {

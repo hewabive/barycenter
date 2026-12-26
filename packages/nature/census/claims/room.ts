@@ -25,6 +25,7 @@ import type { Claim } from "../claimed.ts";
 const LEAN = [0.96, 2.269];
 const TORN = 0.4;
 const AFTER = 1 + 1e-9;
+const CAUGHT_MOST = 1e20;
 const LAID_BY_THE_LAYER = [
   144, 145, 147, 154, 177, 196, 210, 211, 212, 215, 216, 220, 237, 259, 268, 280, 305, 320, 321,
   322, 327, 328, 343, 351, 353, 360, 362, 379, 384, 428, 434, 459, 482, 497, 506, 512, 540, 541,
@@ -161,8 +162,11 @@ export const ROOM: Claim = {
       const room = caught ? HILL_STABLE : 4.99 / dried;
       assert.ok(led || gap > room, `${label}: ${gap}`);
       if (laplace > 1.05) {
-        count("level", lean < 1e-3);
+        const born = physics.mass > CAUGHT_MOST;
+        count("level", born && !fed);
         assert.ok(fed || outsideBand(lean), `${label}: ${lean}`);
+        const off = Math.min(lean, Math.PI - lean);
+        assert.ok(fed || !born || off < 1e-3, `${label}, too heavy to be caught: ${lean}`);
       }
       const sharers = system.bodies.filter((other) => other.shared?.with === id);
       assert.ok(sharers.length === 0 || hold < 0.07, `${label}: ${hold}`);
@@ -174,9 +178,9 @@ export const ROOM: Claim = {
     { what: "neighbors held by Hill", count: told("tested"), over: 50 },
     { what: "neighbors held by spacing", count: told("spaced"), over: 50 },
     {
-      what: "moons beyond the Laplace radius in the plane of their planet's orbit",
+      what: "moons too heavy to be caught beyond the Laplace radius",
       count: told("level"),
-      over: 0.25 * told("moons"),
+      over: 50,
     },
   ],
 };

@@ -43,7 +43,7 @@ import { formed, shaped } from "../src/shaped.ts";
 import { missesOf } from "../src/solve.ts";
 import { orbitThen, ridersOf } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
-import type { Physics } from "../src/types.ts";
+import type { Physics, Sketch } from "../src/types.ts";
 import { STEAM_GAS, waterVapor } from "../src/vapor.ts";
 import { bornAt, type Course, MOON_FROM } from "../src/water.ts";
 import { type Example, examplesOf } from "./examples.ts";
@@ -633,16 +633,22 @@ const JUPITER_YIELDS = yieldsOf(JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 9.925);
 const SATURN_YIELDS = yieldsOf(SATURN_MASS, 9.58 * ASTRONOMICAL_UNIT, 10.656);
 
 test("no moon that is never a body pulls on the others: moon-tides.md", () => {
-  let paths = 0;
-  for (let seed = 1; seed <= 20; seed++) {
-    const system = sketched(seed, { star: null });
-    for (const { name, born } of ridersOf(system)) {
+  const bodiesOnTheirWay = (system: Sketch, label: string) => {
+    const riders = ridersOf(system);
+    for (const { name, born } of riders) {
       const first = orbitThen(system, name, born * (1 + 1e-9));
-      assert.ok(first !== null, `seed ${seed}, ${name} is on its way but never a body`);
-      paths += 1;
+      assert.ok(first !== null, `${label}, ${name} is on its way but never a body`);
     }
+    return riders.length;
+  };
+  const moons = [4e8, 7e8, 1.2e9].map((orbit) => ({ mass: 5e22, orbit, stretch: 0 }));
+  const giant = { orbit: 5.2 * ASTRONOMICAL_UNIT, mass: JUPITER_MASS, moons };
+  const layout = { star: { mass: SUN_MASS }, zones: [{ planets: [giant] }] };
+  const given = sketched(1, { star: null, age: 4.5 * GIGAYEAR, layout });
+  assert.equal(bodiesOnTheirWay(given, "three given moons"), 3);
+  for (let seed = 1; seed <= 20; seed++) {
+    bodiesOnTheirWay(sketched(seed, { star: null }), `seed ${seed}`);
   }
-  assert.ok(paths > 60, `${paths} moons on their way`);
 });
 
 test("a giant yields to the tides of its moons as inertial waves over its core, as the giants of the Sun do", () => {

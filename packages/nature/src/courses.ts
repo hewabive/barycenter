@@ -15,7 +15,7 @@ const KEPLER_MOST = 40;
 const KEPLER_EXACT = 1e-12;
 const KEPLER_STEEP = 0.8;
 const KEPLER_LEAD = 0.85;
-const LAMP_LEAST = 1e-3;
+export const LAMP_LEAST = 1e-3;
 const CHASE_SHARP = 0.97;
 const ALONE = { ahead: 0, sway: 0, lane: 0, year: 1, phase: 0 };
 

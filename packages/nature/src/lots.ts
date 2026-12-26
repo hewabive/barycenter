@@ -480,7 +480,8 @@ function finishOf(
 }
 
 export interface Made {
-  gas: number;
+  gas?: number;
+  beyond?: boolean;
   shed?: boolean;
   water?: number;
   blows?: Blow[];
@@ -545,7 +546,8 @@ export function lotOf(
   const typical = gasShare(whole);
   const odds = (typical / (1 - typical)) * decades(random, -0.3, 0.3);
   const gathered = odds / (1 + odds);
-  const beyond = (born ?? then.distance) > frostOf(lit) * (caught ? 1 : iceReachOf(site.around));
+  const beyond =
+    made?.beyond ?? (born ?? then.distance) > frostOf(lit) * (caught ? 1 : iceReachOf(site.around));
   const spot = random.next();
   const delivered =
     made?.water ??
@@ -596,7 +598,7 @@ export function lotOf(
   const wrapping = typeof wrap === "object" ? filledBy(wrap) : wrap;
   const brought = wrapping ?? made?.gas ?? gathered;
   const kept = wrap !== undefined || made?.shed === true ? brought : keptOf(brought);
-  const gone = made === undefined ? 0 : brought - kept;
+  const gone = made?.gas === undefined ? 0 : brought - kept;
   const mass = whole * (1 - gone);
   const gas = kept / (1 - gone);
   const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };

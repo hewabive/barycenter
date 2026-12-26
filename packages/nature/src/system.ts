@@ -128,7 +128,6 @@ import {
   TROJAN_SWAY,
   tideFor,
   trojan,
-  walledOf,
   weightOfKin,
 } from "./moons.ts";
 import { type GasDisk, gasDiskOf, type Mate } from "./nebula.ts";
@@ -167,6 +166,7 @@ import {
 import { GIANT_LEAST } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
+import { partedAs, rearedTo, walledOf } from "./rearing.ts";
 import {
   afterward,
   type Beacon,
@@ -1021,6 +1021,10 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     };
     const orbitThen = (moon: Kin, time: number) => {
       const path = ways.get(moon.shared?.lead ?? moon);
+      const reared = rearedTo(moon.reared, time);
+      if (reared !== null) {
+        return reared.orbit;
+      }
       return path === undefined
         ? moon.site.orbit
         : driftedTo(moon.site.orbit, fateOf(bearer, path, time));
@@ -1068,7 +1072,10 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       orbit: orbitThen,
       month(moon, time) {
         const { mass } = bearer.stages[stageAt(bearer, time)];
-        const grown = grownShare(moon.site.course ?? WHOLE, Math.max(time, moon.begun ?? 0));
+        const grown =
+          moon.reared === undefined
+            ? grownShare(moon.site.course ?? WHOLE, Math.max(time, moon.begun ?? 0))
+            : shareAt(moon.reared.host, time);
         const own = bodyThen(moon.shared?.lead ?? moon, time);
         return yearOf(orbitThen(moon, time), mass * grown + own);
       },
@@ -1098,7 +1105,8 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     const levelAt = (time: number) => moon.level(sway.bulge(time));
     const around = drafts[parent].physics;
     const course = (age: number) => sway.at(age).get(moon.shared?.lead ?? moon);
-    const settledAt = (fate: Fate | undefined) => driftedTo(site.orbit, fate);
+    const settledAt = (fate: Fate | undefined, time: number) =>
+      rearedTo(moon.reared, time)?.orbit ?? driftedTo(site.orbit, fate);
     const left = (fate: Fate | undefined) => fate !== undefined && (fate.fell || fate.lost);
     const way = sway.paths[sway.riders.indexOf(moon.shared?.lead ?? moon)];
     const leader = moon.shared === null ? undefined : sway.seats.get(moon.shared.lead);
@@ -1117,7 +1125,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       const { mass } = sway.bearer.stages[stageAt(sway.bearer, time)];
       const own = moon.shared === null ? way : undefined;
       return {
-        orbit: settledAt(fate),
+        orbit: settledAt(fate, time),
         around: mass,
         heat: own?.heat(time) ?? 0,
         rest: own?.rest(time) ?? 0,
@@ -1138,7 +1146,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         )
       : undefined;
     const first = course(prime);
-    const stood = settledAt(first);
+    const stood = settledAt(first, prime);
     const glow = glowFrom(around);
     const born = glowFrom(site.around);
     const orbitThen = (time: number) => sway.orbit(moon, time);
@@ -1172,7 +1180,8 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         ? moon.physics
         : { ...moon.physics, pulls: moved.pulls, laid: site.stretch };
     const still = left(first) || (stood === site.orbit && !pulling);
-    const fresh = worn(still ? kept : shaped(lot, moved), lot, 1, prime, [], around.mass);
+    const whole = worn(still ? kept : shaped(lot, moved), lot, 1, prime, [], around.mass);
+    const fresh = partedAs(whole, moon.reared, prime);
     const physics = beside === null ? fresh : { ...fresh, year: beside, day: beside, lock: 1 };
     const chasing = moon.shared === null ? moon.apart : moon.shared.lead.apart;
     const sprung = moon.begun ?? (chasing ? sway.since : 0);
@@ -1284,12 +1293,13 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       },
       pitch: null,
       berth: site.orbit,
+      ...(moon.reared === undefined ? {} : { whole: moon.reared.course.done }),
       seed,
       ...(lot.planted === undefined ? {} : { planted: lot.planted }),
     };
     draft.trace = (time) => {
       const fate = course(time);
-      return replaced || left(fate) || time >= leftAt() ? null : settledAt(fate);
+      return replaced || left(fate) || time >= leftAt() ? null : settledAt(fate, time);
     };
     draft.oval = ovalAt;
     draft.retold = () => {
@@ -1315,9 +1325,13 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       }
       const host = drafts[parent];
       const stand = host.setting;
-      const share = smooth(MOON_FROM, 1, host.share);
+      const { reared } = moon;
+      const share =
+        reared === undefined ? smooth(MOON_FROM, 1, host.share) : shareAt(reared.course, age);
+      const least = Math.min(BORN_SHARE, reared?.course.climb?.[0].mass ?? BORN_SHARE);
+      const fed = reared === undefined ? 0 : lot.mass * paceAt(reared.course, age);
       const fate = course(age);
-      const orbit = settledAt(fate);
+      const orbit = settledAt(fate, age);
       const parted = lead === undefined ? null : drafts[lead].freed;
       const lost = Math.min(parted?.at ?? open, stirred, strainedAt());
       if (lost <= age) {
@@ -1326,7 +1340,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         return;
       }
       const early =
-        share < BORN_SHARE ||
+        share < least ||
         (moon.shared !== null && age < GROWN_MOST) ||
         (moon.tip !== null && host.share < 1) ||
         age < sprung;
@@ -1340,12 +1354,15 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         lent: stand.lent + lightAt(glowFrom(around), orbit),
         record: told(stand.record),
         past,
-        course: stand.course === undefined ? undefined : followerOf(stand.course, moon.begun),
+        course:
+          reared?.course ??
+          (stand.course === undefined ? undefined : followerOf(stand.course, moon.begun)),
       });
       const pulls = pullsAt?.(age);
       const laidBy = (around: Physics, setting: Setting, walks: boolean) => {
         const place = { ...site, ...setting, around, orbit, pulls };
-        return worn(shaped(lot, place, share, 0, null, walks), lot, share, age, [], around.mass);
+        const made = shaped(lot, place, share, fed, null, walks);
+        return partedAs(worn(made, lot, share, age, [], around.mass), reared, age);
       };
       const setting = settingBy(host.physics);
       const made = laidBy(host.physics, setting, last);
@@ -1479,7 +1496,8 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         swing: null,
       });
       const grown =
-        moon.site.course === undefined ? undefined : followerOf(moon.site.course, moon.begun);
+        moon.reared?.course ??
+        (moon.site.course === undefined ? undefined : followerOf(moon.site.course, moon.begun));
       const spentBy = (time: number) => {
         if (bornOf(moon.physics).ice < 1) {
           return false;
@@ -2053,13 +2071,14 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
           if (age >= closing) {
             return;
           }
+          const swept = shareAt(course, age);
           const stations = drafts
             .filter(
               (kid) => kid.parent === id && kid.shared === null && !kid.gone && !captured.has(kid),
             )
             .map((kid) => ({
               orbit: kid.physics.orbit,
-              share: kid.absent ? 0 : kid.share,
+              share: kid.absent ? 0 : Math.min(kid.share, swept),
               mass: kid.absent ? 0 : kid.physics.mass,
               laid: kid.absent ? 0 : kid.physics.mass + kid.physics.lost,
               belt: null,
@@ -2351,6 +2370,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         zone.cloud,
         lot,
         placed.moons,
+        { history: recorded, cloud: zone.cloud, glowAt },
       );
       const hold = hillOf(cradle.orbit * (1 - cradle.stretch), birth.mass, star.mass);
       const swollenAt = (begun: number | undefined) =>
@@ -3675,10 +3695,11 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     if (place === undefined) {
       continue;
     }
+    const whole = draft.whole ?? place.row.whole;
     const { mass, radius, frozen } = physics.whole ?? {
       mass: physics.mass + physics.lost,
       radius: bornWidth(physics),
-      frozen: place.row.whole,
+      frozen: whole,
     };
     const { path } = place.row.draft;
     const approachAt = (time: number) =>
@@ -3688,13 +3709,13 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       moon === null
         ? { approach, crowd: 1 }
         : aroundOf(approach, place.row.mass, moon.berth ?? moon.physics.orbit);
-    const steam = Math.max(0, frozen - place.row.whole);
+    const steam = Math.max(0, frozen - whole);
     const target = {
       mass,
       radius,
       icy: physics.vent === undefined,
       ...around,
-      from: Math.max(place.row.whole + steam, draft.sprout?.born ?? 0),
+      from: Math.max(whole + steam, draft.sprout?.born ?? 0),
     };
     const { vent } = physics;
     const freed = freedAt === null ? null : { at: freedAt, approach, crowd: 1 };
@@ -3721,13 +3742,13 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     const before = stages.map((stage, turn) => {
       const { mass, radius, frozen: from, past, done } = stage;
       const approach = approachAt(done);
-      const until = stages[turn + 1]?.done ?? place.row.whole;
+      const until = stages[turn + 1]?.done ?? whole;
       return { ...stage, past: strewnOn({ mass, radius, from, approach }, past, until, turn).past };
     });
     const { impacts, past: kept } = strewnOn(target, vent?.past ?? [], age, stages.length);
     const blows = {
-      finished: body === draft && steam > 0 ? place.row.whole : null,
-      frozen: place.row.whole + steam,
+      finished: body === draft && steam > 0 ? whole : null,
+      frozen: whole + steam,
       before: meltsOf(before),
       radius: target.radius,
       speed: impacts,

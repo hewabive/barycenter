@@ -171,7 +171,6 @@ export function ringedOf(seeds: number[]): Ringed {
 
 export interface Cradles {
   cradles: number;
-  mooned: number;
   tipped: number;
 }
 
@@ -186,7 +185,6 @@ const standingOf = (disk: Disk, mass: number): number =>
 
 export function cradlesOf(seeds: number[]): Cradles {
   let cradles = 0;
-  let mooned = 0;
   let tipped = 0;
   for (const seed of seeds) {
     const late = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
@@ -229,7 +227,6 @@ export function cradlesOf(seeds: number[]): Cradles {
         );
         tipped += later !== undefined && Math.abs(later.tilt - later.slant) > 0.02 ? 1 : 0;
         cradles += 1;
-        mooned += moons.length > 0 ? 1 : 0;
         pieces.forEach((disk, at) => {
           assert.ok(disk.inner >= 1.999 * radius && disk.outer <= 0.401 * hold, label);
           assert.ok(disk.gas > 0 && disk.depth > 0 && disk.height > 0, label);
@@ -259,7 +256,7 @@ export function cradlesOf(seeds: number[]): Cradles {
       }
     }
   }
-  return { cradles, mooned, tipped };
+  return { cradles, tipped };
 }
 
 export function nestedOf(seeds: number[]): number[] {

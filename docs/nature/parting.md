@@ -63,11 +63,11 @@ Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.tes
 
 ## Known wrong
 
-- Callisto parts whole when it grows here, where it has parted only in part. How moons gather is not followed yet.
+- Callisto, grown at its place with its mass of today, parts whole, where it has parted only in part. [satellites](satellites.md) has the moons a giant raises.
 - A blow heats a body evenly, where the side that is struck takes more.
 - A body in the disk gets the open light of its star, though the dust lets none through along the plane of the disk and only the heat of the disk reaches it. For a hundredth of an Earth 4 AU from a star of 1.3 Suns that light is up to a third of what it gives off at 0.7 million years, and for half an Earth 2 percent at 3 million (computed here).
 - The climate does not know the warm gas of the disk: a growing body whose sea it keeps open is told frozen, under a skin of ice.
 - Two bodies that settle into one ball set free more than is counted, up to 0.4 of the energy of the blow for two equal ones (computed here).
 - The high forms of ice, under more than 0.2 GPa, are taken as the first one, and water makes no salts and no clay with the rock.
-- Moons, dwarfs and planets no module made have no record, and part wholly or not at all.
+- Moons no disk of a giant raised, dwarfs and planets no module made have no record, and part wholly or not at all.
 - The walk of heat that follows ([heat](heat.md)) starts as if the body were parted whole, however it stands here.

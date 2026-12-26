@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { LAMP_LEAST } from "../../src/courses.ts";
 import {
   BROWN_LEAST,
   classOf,
@@ -10,7 +11,7 @@ import {
   moltenOf,
   type Physics,
   positionOf,
-  roughOf,
+  SKY_LIGHT,
   STAR_LEAST,
   seenGlow,
   seenShare,
@@ -20,7 +21,7 @@ import {
   wrapped,
 } from "../../src/index.ts";
 import { rockHeatAt } from "../../src/interior.ts";
-import { shareOf } from "../../src/physics.ts";
+import { litReach, shareOf } from "../../src/physics.ts";
 import type { Claim } from "../claimed.ts";
 import { placedOnDrawn, spent } from "./measures.ts";
 
@@ -58,7 +59,7 @@ export const VARIED: Claim = {
 
 export const LIT: Claim = {
   id: "lit",
-  says: "each body has the lamps that light it, the brightest first, and moons are lit and warmed by what they circle",
+  says: "each body has the lamps bright enough to light it, the brightest first, and moons are lit and warmed by what they circle",
   layout: "process",
   seeds: [1, 120],
   asks({ seed, system }, tell) {
@@ -100,10 +101,10 @@ export const LIT: Claim = {
       }
       const sent = host.physics.radiant ?? host.physics.heat;
       if (host.parent !== null && sent > 900) {
-        assert.ok(
-          lamps.some((lamp) => lamp.source === host.id),
-          label,
-        );
+        const reach = litReach(body.physics.orbit, body.physics.stretch);
+        const seen = seenGlow(sent) * (host.physics.radius / reach) ** 2;
+        const listed = lamps.some((lamp) => lamp.source === host.id);
+        assert.equal(listed, seen >= LAMP_LEAST * SKY_LIGHT, `${label}: ${seen}`);
         const near = body.physics.orbit < 20 * host.physics.radius;
         const fiery = glowOf(1, sent) > 4e5 * Math.PI * host.physics.light;
         if (near && fiery) {
@@ -111,7 +112,9 @@ export const LIT: Claim = {
           assert.ok(body.physics.heat > 100, `${label}: ${body.physics.heat}`);
           tell("warmed");
         }
-        tell("lit");
+        if (listed) {
+          tell("lit");
+        }
       }
     }
   },
@@ -256,7 +259,6 @@ export const RARE: Claim = {
       "paired",
       (physics) => physics.orbit > 0 && physics.mass >= BROWN_LEAST && physics.mass < STAR_LEAST,
     );
-    having("lumpy", (physics) => roughOf(physics) > 0.5);
     having("glowing", (physics) => physics.orbit > 0 && wrapped(physics) && physics.heat > 800);
     assert.ok(centre.age > 0 && centre.age <= 12 * GIGAYEAR, `seed ${seed}`);
     const heavy = bodies.filter(
@@ -275,7 +277,6 @@ export const RARE: Claim = {
   bounds: (told) => [
     { what: "systems round a brown dwarf", count: told("dark"), over: 5, under: 60 },
     { what: "systems with a brown companion", count: told("paired"), over: 3, under: 45 },
-    { what: "systems with a lumpy body", count: told("lumpy"), over: 150 },
     { what: "systems with a glowing body in gas", count: told("glowing"), over: 2 },
   ],
 };

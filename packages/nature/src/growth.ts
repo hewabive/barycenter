@@ -22,7 +22,7 @@ export interface Part {
 
 const COOLED = { time: 0.4, core: 1.7, most: 0.5 };
 const COOLED_TURNS = 6;
-const TRICKLE = 1e-4;
+export const TRICKLE = 1e-4;
 
 export function levelsOf({ done, levels }: Growth): Level[] {
   return levels ?? [{ time: done, mass: 1, gas: 1 }];

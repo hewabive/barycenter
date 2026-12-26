@@ -24,7 +24,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [jets](jets.md): jets, gas falling on a young star
 - [disk-birth](disk-birth.md): gas at birth: mass, radius, stability, fragments
 - [disk-drive](disk-drive.md): what moves the gas: stirring, a magnetic wind
-- [disk-gas](disk-gas.md): the gas a system reads, its mass, reach and infall against measured disks
+- [disk-gas](disk-gas.md): gas a system reads, its mass, reach and infall against measured disks
 - [disk-winds](disk-winds.md): winds of X-rays, ionizing and far ultraviolet light
 - [disk-end](disk-end.md): its end, lives of disks against those measured
 - [disk-regions](disk-regions.md): disks kept and stars fed in young regions
@@ -36,24 +36,24 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [cores](cores.md): one core in the gas: its pebbles, planetesimals, gas and steps
 - [core-gas](core-gas.md): gas entering a core past its gap and leaving its disk
 - [core-checks](core-checks.md): one core's track against published ones, giants by iron round made disks
-- [migration](migration.md): the torque on a core, how heat and gaps change it
+- [migration](migration.md): torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): a core's gas, detailed and fast, its gap from NGPPS
 - [envelope-loss](envelope-loss.md): gas lost as a disk clears and by hard light
 - [outflow-checks](outflow-checks.md): how close that comes
-- [struck-gas](struck-gas.md): the gas a merger takes
+- [struck-gas](struck-gas.md): gas a merger takes
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, mergers
 - [chains](chains.md): cores caught in resonance: when a chain catches, stretches, lets go, and crosses without gas
 - [chains-edge](chains-edge.md): chains where their gas ends
 - [forming-checks](forming-checks.md): forming against observed giants and NGPPS, its sheets
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each
-- [giant-lanes](giant-lanes.md): the reach and the lanes of giants
+- [giant-lanes](giant-lanes.md): reach and lanes of giants
 - [encounters-sun](encounters-sun.md): encounters over Sun disks and published embryos
-- [transits](transits.md): the planets after the encounters as Kepler finds and vets them, by period and size, and the radii of small ones
-- [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as surveyed
+- [transits](transits.md): planets after the encounters as Kepler finds and vets them, by period and size, and the radii of small ones
+- [ties](ties.md): tie of inner planets to cold giants on the forming sheets, each row counted as surveyed
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
-- [layout](layout.md): the process and empirical layouts, the zones of a system and what lays each; free planets and each zone's ledger
-- [layer-ladder](layer-ladder.md): the layer, the ladder, its belts
+- [layout](layout.md): process and empirical layouts, the zones of a system and what lays each; free planets and each zone's ledger
+- [layer-ladder](layer-ladder.md): the layer, ladder and belts
 - [empirical](empirical.md): the window of Bryson and others, the giants in AU
 - [cold-planets](cold-planets.md): the cold planets of the empirical layout
 - [planes](planes.md): planes, leans of planets and stars, Kozai and Lidov
@@ -119,7 +119,8 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [moons](moons.md): birth, make-up, first orbits
 - [giant-impacts](giant-impacts.md): what one leaves
 - [struck-spins](struck-spins.md): day, lean, moon of impacts
-- [moon-tides](moon-tides.md): paths, momentum of a planet and its moon, losses, moons a scattered giant keeps
+- [satellites](satellites.md): moons of a giant's disk
+- [moon-tides](moon-tides.md): paths, momentum, losses, moons a scattered giant keeps
 - [gas-yield](gas-yield.md): the yield of bodies in gas to moons and star
 - [leaning-tides](leaning-tides.md): tides of moons on leaning orbits, and of fast ones in gas
 - [moon-resonances](moon-resonances.md): order, capture

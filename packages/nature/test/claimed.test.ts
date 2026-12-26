@@ -8,6 +8,7 @@ import { CLAIMS, type Claim, claimed, claimsUnheld, countsTold } from "../census
 import { MIXED } from "../census/claims/mixes.ts";
 import { SHARED } from "../census/claims/shared.ts";
 import { STARS } from "../census/claims/stars.ts";
+import { ROUNDED } from "../census/claims/tides.ts";
 import { judgedOf, SLOW_ROWS } from "../census/held.ts";
 import type { Tally } from "../census/rows.ts";
 import type { Blow } from "../src/history.ts";
@@ -15,6 +16,7 @@ import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
   GIGAYEAR,
+  JUPITER_MASS,
   SUN_MASS,
   starborn,
   surveySystem,
@@ -36,6 +38,28 @@ const RARE_STARS: (World & { kind: string })[] = [
   age: age * GIGAYEAR,
   layout: { star: { mass: suns * SUN_MASS }, zones: [{ planets: [] }] },
 }));
+
+const NEARING_MOONS: World = {
+  label: "two moons born as heavy as Io and Europa, a little inside their places of today",
+  age: 4.5 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 5.2 * ASTRONOMICAL_UNIT,
+            mass: JUPITER_MASS,
+            moons: [
+              { mass: 8.93e22, orbit: 0.9 * 4.217e8, stretch: 0 },
+              { mass: 4.8e22, orbit: 0.96 * 6.709e8, stretch: 0 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+};
 
 const DRAWS_A_SHARER = 18;
 
@@ -153,6 +177,10 @@ test("a given icy planet catches a moon of another make than its own, and it hol
 
 test("a given star in its first million years has a disk of gas, and holds what the census asks of made ones", () => {
   assert.equal(toldOf(STARS, YOUNG_STAR)["claim-stars-gassy"], 1);
+});
+
+test("a given moon long rounded is kept stretched by the resonance its tide brought it to, and holds what the census asks of made ones", () => {
+  assert.equal(toldOf(ROUNDED, NEARING_MOONS)["claim-rounded-forced"], 1);
 });
 
 test("given stars near and past their end are of each rare kind, and hold what the census asks of made ones", () => {

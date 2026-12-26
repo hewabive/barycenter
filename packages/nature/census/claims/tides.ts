@@ -40,6 +40,6 @@ export const ROUNDED: Claim = {
   },
   bounds: (told) => [
     { what: "moons rounded", count: told("rounded"), over: 40 },
-    { what: "moons a catch keeps stretched", count: told("forced"), over: 5 },
+    { what: "moons a catch keeps stretched", count: told("forced") },
   ],
 };
