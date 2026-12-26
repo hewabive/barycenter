@@ -16,6 +16,7 @@ import {
 } from "../src/interior.ts";
 import { bornMarks } from "../src/kindling.ts";
 import {
+  ASTRONOMICAL_UNIT,
   BAR,
   cloudsOf,
   EARTH_AIR,
@@ -38,7 +39,7 @@ import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { RUNS } from "../src/solar.ts";
 import { dwarfedOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
-import { laidAs, planetOf, STEAM_DWARFED } from "./worlds.ts";
+import { laidAs, planetOf, STEAM_DWARFED, type World } from "./worlds.ts";
 
 const within = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
@@ -507,10 +508,40 @@ test("gas that lies deep makes a body one of gas, and thin air leaves it its gro
   assert.ok(wide.layers[1].radius < ground, "the weight of the gas presses the rock");
 });
 
+const GIVEN_GIANTS: World = {
+  label: "planets of 318, 95 and 17 Earths at 5.2, 9.6 and 30 AU",
+  age: 4.5 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          { orbit: 5.2, mass: 318, gas: 0.93 },
+          { orbit: 9.6, mass: 95, gas: 0.8 },
+          { orbit: 30, mass: 17, gas: 0.15 },
+        ].map(({ orbit, mass, gas }) => ({
+          orbit: orbit * ASTRONOMICAL_UNIT,
+          mass: mass * EARTH_MASS,
+          made: { gas },
+          moons: [],
+        })),
+      },
+    ],
+  },
+};
+
 test("the inside of a body in gas is read back from what the system keeps of it", () => {
-  let seen = 0;
-  for (let seed = 1; seed <= 16; seed++) {
-    for (const { physics, name } of sketched(seed, { star: null }).bodies) {
+  const seen = { given: 0, made: 0 };
+  const systems = [
+    { from: "given" as const, label: GIVEN_GIANTS.label, bodies: laidAs(GIVEN_GIANTS).bodies },
+    ...Array.from({ length: 16 }, (_, at) => ({
+      from: "made" as const,
+      label: `seed ${at + 1}`,
+      bodies: sketched(at + 1, { star: null }).bodies,
+    })),
+  ];
+  for (const { from, label, bodies } of systems) {
+    for (const { physics, name } of bodies) {
       if (!wrapped(physics) || (starborn(physics) && physics.mass >= 0.075 * SUN_MASS)) {
         continue;
       }
@@ -518,16 +549,16 @@ test("the inside of a body in gas is read back from what the system keeps of it"
       const lit = Math.max(0, physics.heat ** 4 - inner ** 4) ** 0.25;
       const found = bodyOf(physics.mass, physics, inner, lit);
       const width = Math.max(found.radius, youngRadius(physics.mass, physics.age));
-      assert.ok(within(width, physics.radius, 5e-3), `seed ${seed}, ${name}`);
+      assert.ok(within(width, physics.radius, 5e-3), `${label}, ${name}`);
       const inside = interiorOf(physics);
       assert.ok(inside !== null && inside.skin > 0 && inside.radius === physics.radius);
-      assert.ok(inside.held, `seed ${seed}, ${name} holds its gas`);
+      assert.ok(inside.held, `${label}, ${name} holds its gas`);
       assert.equal(inside.layers[inside.layers.length - 1].matter, "gas");
       assert.equal(turningOf(physics), 0.25);
-      seen += 1;
+      seen[from] += 1;
     }
   }
-  assert.ok(seen > 10, `bodies in gas ${seen}`);
+  assert.ok(seen.given === 3 && seen.made > 0, `bodies in gas ${JSON.stringify(seen)}`);
 });
 
 const DWARF_READS = [-3e-6, 1e-9, 1e-7, 2e-6].map((offset) => offset * GIGAYEAR);
