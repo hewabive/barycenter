@@ -17,7 +17,7 @@ import {
   type Tallied,
   talliedOf,
 } from "../yardstick/held.ts";
-import { type Entry, FLOORS, LIST } from "../yardstick/list.ts";
+import { DUST_SPREAD, type Entry, FLOORS, LIST } from "../yardstick/list.ts";
 import { ASKS } from "../yardstick/sheet.ts";
 import { boardOf, floorLine, linesOf, type Sheets } from "../yardstick/table.ts";
 
@@ -172,13 +172,13 @@ test("a region whose stars are not alike is told with its factor, is not judged 
 });
 
 test("the dust told on a page is out only when it is out at every age of the work, and an age past them does not count", () => {
-  const dust = (row: string): Entry =>
+  const dust = (row: string, ages: [number, number] = [1, 2]): Entry =>
     entryOf(row, 2, {
       ours: {
         sheet: "page",
         row,
         theirs: { value: 1.2, low: 0.8, high: 1.8 },
-        ages: [1, 2],
+        ages,
         spread: [0.6, 0.6],
       },
     });
@@ -188,19 +188,24 @@ test("the dust told on a page is out only when it is out at every age of the wor
     ["near", "out"],
   );
   assert.match(rows[0].ours, /^0\.5 at 1, 0\.02 at 2 million years/);
+  const older = boardOf([dust("0.2", [2, 3]), dust("1", [2, 3])], SHEETS);
+  assert.deepEqual(
+    older.rows.map(({ verdict }) => verdict),
+    ["out", "within"],
+  );
+  assert.match(older.rows[1].ours, /^0\.02 at 2, 9 at 3 million years/);
 });
 
 test("the page of the regions tells the dust round each star of the list, and its scatter", () => {
   const page = readFileSync(REGIONS, "utf8");
-  const listed = LIST.flatMap((entry) => (entry.ours.sheet === "page" ? [entry.ours] : []));
   const { rows } = boardOf(
     LIST.filter(({ ours }) => ours.sheet === "page"),
     { ...SHEETS, page },
   );
-  assert.equal(rows.length, 3);
+  assert.equal(rows.length, 9);
   assert.ok(rows.every(({ span = [] }) => span.every((factor) => factor > 0)));
   for (const at of [0, 1]) {
-    const [first, second, third] = listed.map(({ spread }) => spread[at].toFixed(2));
+    const [first, second, third] = DUST_SPREAD.map(([, spread]) => spread[at].toFixed(2));
     assert.ok(page.includes(`${first}, ${second} and ${third}`), `${first}`);
   }
 });

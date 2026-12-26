@@ -171,12 +171,12 @@ function pageOf(
   }
   const told = rowIn(page, row, "Suns")(head).split(", ").map(Number);
   const span = (head.match(/[\d.]+/g) ?? [])
-    .map((age, at) => ({ age: Number(age), value: told[at] }))
-    .filter(({ age }) => age >= young && age <= old)
-    .map((one, at) => ({
-      ...one,
-      scatter: (spread[at] * Math.LN10 * OF_MIDDLE) / Math.sqrt(DISKS),
-    }));
+    .map((age, at) => ({
+      age: Number(age),
+      value: told[at],
+      scatter: (spread[Math.min(at, spread.length - 1)] * Math.LN10 * OF_MIDDLE) / Math.sqrt(DISKS),
+    }))
+    .filter(({ age }) => age >= young && age <= old);
   const factors = span.map(({ value }) => value / theirs.value);
   return {
     theirs: `${wholeShown(theirs)} Earths`,

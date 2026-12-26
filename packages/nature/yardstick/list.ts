@@ -100,8 +100,33 @@ const ROSENTHAL = ["Rosenthal and others 2022"];
 const TYCHONIEC = ["Tychoniec and others 2020"];
 const TOBIN = ["Tobin and others 2020"];
 const BIRTH = "on `docs/nature/disk-birth.md`";
-const TAURUS_DUST =
-  "all Class II disks of Taurus, 179 systems, their light counted as ours is, so light stands beside light, over the 1 to 2 million years they give it; ours are the middles of 32 disks told on a page and not made by a command";
+export const DUST_SPREAD = [
+  ["0.2", [0.55, 0.62]],
+  ["0.5", [0.63, 0.66]],
+  ["1", [0.4, 0.79]],
+] as const;
+const DUST =
+  "their light counted as ours is, so light stands beside light; ours are the middles of 32 disks told on a page and not made by a command, their scatter at three million years taken as at two";
+
+type Suns = (typeof DUST_SPREAD)[number][0];
+
+const dusty = (
+  region: string,
+  ages: [number, number],
+  works: string[],
+  sample: string,
+  counts: Record<Suns, [Grade, number, number, number]>,
+): Entry[] =>
+  DUST_SPREAD.map(([row, spread]) => {
+    const [grade, value, low, high] = counts[row];
+    return lone(`dust-${region}-${row}`, 2, grade, works, `${sample}; ${DUST}`, {
+      sheet: "page",
+      row,
+      theirs: { value, low, high },
+      ages,
+      spread: [...spread],
+    });
+  });
 
 const STARS: Entry[] = [
   lone(
@@ -219,39 +244,26 @@ const DISKS: Entry[] = [
     ["0.1", "0.3", "1"].map((least) => `mass-chamaeleon-i-${least}`),
   ),
   ...counted("B", ["Kraus and others 2012"], "tens of pairs", ["close-taurus", "lone-taurus"]),
-  ...(
-    [
-      {
-        row: "0.2",
-        grade: "B",
-        more: "; their middle there lies under the 1.7 Earths the survey sees",
-        theirs: { value: 1.2, low: 0.81, high: 1.8 },
-        spread: [0.55, 0.62],
-      },
-      {
-        row: "0.5",
-        grade: "A",
-        more: "",
-        theirs: { value: 5.2, low: 4, high: 6.8 },
-        spread: [0.63, 0.66],
-      },
-      {
-        row: "1",
-        grade: "A",
-        more: "",
-        theirs: { value: 16, low: 13, high: 20 },
-        spread: [0.4, 0.79],
-      },
-    ] as const
-  ).map(({ row, grade, more, theirs, spread }) =>
-    lone(
-      `dust-taurus-${row}`,
-      2,
-      grade,
-      ["Pascucci and others 2016", "Andrews and others 2013"],
-      `${TAURUS_DUST}${more}`,
-      { sheet: "page", row, theirs, ages: [1, 2], spread: [...spread] },
-    ),
+  ...dusty(
+    "chamaeleon-i",
+    [2, 3],
+    ["Pascucci and others 2016"],
+    "their own survey of 93 disks, 66 of them seen, down to a fifth of an Earth round light stars and one round heavier ones",
+    { "0.2": ["A", 0.59, 0.4, 0.88], "0.5": ["A", 3.4, 2.6, 4.4], "1": ["A", 13, 10, 16] },
+  ),
+  ...dusty(
+    "taurus",
+    [1, 2],
+    ["Pascucci and others 2016", "Andrews and others 2013"],
+    "all Class II disks, 179 systems, down to 1.7 Earths, more than their middle round 0.2 Suns",
+    { "0.2": ["B", 1.2, 0.81, 1.8], "0.5": ["A", 5.2, 4, 6.8], "1": ["A", 16, 13, 20] },
+  ),
+  ...dusty(
+    "lupus",
+    [1, 3],
+    ["Pascucci and others 2016", "Ansdell and others 2016"],
+    "69 disks round stars of known mass, few of them near a Sun; with the 20 round hidden stars the level falls by half, held in the error",
+    { "0.2": ["B", 2.2, 0.56, 4.3], "0.5": ["B", 11, 3.5, 19], "1": ["B", 40, 13, 63] },
   ),
   lone(
     "light-perseus",
@@ -348,7 +360,7 @@ const DISKS: Entry[] = [
     2,
     "C",
     ["Andrews and others 2013"],
-    "whole disks reckoned from their light by an opacity and a hundred parts of gas; the light itself is held by the rows `dust-taurus`",
+    "whole disks reckoned from their light by an opacity and a hundred parts of gas; the light itself is held by the other rows of dust",
     { sheet: "none", where: "on `docs/nature/disk-gas.md`" },
   ),
   lone(
