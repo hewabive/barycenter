@@ -153,6 +153,9 @@ test("a group asks only for the files that lack a record of their own key, and s
   const [narrow] = unitsAsked([unit], ["check-91/made-three,made-one"]);
   assert.deepEqual(narrow.passes, ["made-one", "made-three"]);
   assert.ok(!keyedOf(narrow, treeWith([])).files.includes(pathOf("made-two")));
+  const [twice] = unitsAsked([unit], ["check-91/made-three", "check-91/made-one"]);
+  assert.deepEqual(twice.passes, narrow.passes);
+  assert.deepEqual(unitsAsked([unit], ["check-91/made-one", "check-91"]), [unit]);
   assert.throws(() => unitsAsked([unit], ["check-91/made-four"]), /holds no made-four/);
   assert.throws(() => unitsAsked([unit], ["check-92"]), /No unit of the check is named check-92/);
 });

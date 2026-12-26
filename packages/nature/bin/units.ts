@@ -227,10 +227,11 @@ export function groupUnit(group: Group, at: number): CheckUnit {
 }
 
 export function unitsAsked(all: CheckUnit[], asked: string[]): CheckUnit[] {
-  const wanted = asked.map((one) => {
-    const [name, files] = one.split("/");
+  const wanted = new Map<CheckUnit, Set<string>>();
+  for (const one of asked) {
+    const [name, named] = one.split("/");
     const unit = all.find((each) => each.name === name);
-    const some = files?.split(",") ?? [];
+    const some = named?.split(",") ?? [];
     const unknown = some.filter((file) => unit?.passes.includes(file) !== true);
     if (unit === undefined || (some.length > 0 && unit.narrowed === undefined)) {
       throw new Error(
@@ -242,11 +243,16 @@ export function unitsAsked(all: CheckUnit[], asked: string[]): CheckUnit[] {
         `${name} holds no ${unknown.join(", ")}; it holds ${unit.passes.join(", ")}.`,
       );
     }
-    return some.length > 0 && some.length < unit.passes.length
-      ? (unit.narrowed?.(some) ?? unit)
-      : unit;
+    const files = some.length > 0 ? some : unit.passes;
+    wanted.set(unit, new Set([...(wanted.get(unit) ?? []), ...files]));
+  }
+  return all.flatMap((unit) => {
+    const some = wanted.get(unit);
+    if (some === undefined) {
+      return [];
+    }
+    return some.size < unit.passes.length ? (unit.narrowed?.([...some]) ?? unit) : unit;
   });
-  return all.flatMap(({ name }) => wanted.find((unit) => unit.name === name) ?? []);
 }
 
 export interface UnitStanding extends Standing {
