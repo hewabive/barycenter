@@ -34,7 +34,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 
 - The bodies whose paths reach the pair with a draw of 1 take the stretches of their equation 46, each from the heaviest, it from the second, and lean by half; the farthest past 1 is thrown out, the rest keeping their stretch over its (their equation 47); one whose nearest point is inside the star falls in.
 - Otherwise a pair of neighbours merges, weighted by the inverse cube of their orbit (their step 4), and the orbits settle as after giants with the nearest small body on either side (chosen for play); if none can hold both, they scatter unmerged (derived here).
-- A body a giant stirs takes the stretch of their equation 46 from it: past 1 it is thrown out, else it moves out to the orbit whose nearest point is its old one (their step 6), the giant taking up the energy and angular momentum.
+- A body a giant stirs takes the stretch of their equation 46 from it. Past 1 it is thrown out, and the giant adds to its own, at an angle drawn at random, the stretch a lone survivor takes (derived here; checked on [Sun disks](encounters-sun.md)). Else it moves out to the orbit whose nearest point is its old one (their step 6), the giant taking up the energy and angular momentum.
 
 ## The tide of the star
 
@@ -54,7 +54,6 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - Every encounter settles on seven made Sun disks where crossings calm bodies stretched near 1, round giants stir bodies outward, or a fall leaves a lone round neighbour more angular momentum than its orbit holds, and on two of 10 and 20 seeds where the tide draws a body past its small neighbour, which then cross together.
 - Where no tide draws them the marks lead each planet of 60 draws of giants and small bodies to the orbit the module ends it on, to the last digit; with the tide of a Sun carried between the marks, each of 30 draws to a part in 10⁴.
 - Chains of eight planets of 1 to 8 Earths from 0.1 AU at 7:6 to 3:2 all break, where Izidoro and others (2017) need at least 75 percent and probably 90 to 95; 3 stay inside 0.5 AU on the median, theirs 2 to 5, and the median mass grows 3.4 times, theirs about 3.
-- The four giants of the Sun: their two fastest modes turn 3.72 and 22.5 seconds of arc a year, the same theory 3.7 and 22.3 (Minton and Malhotra 2011, their section 3.1); Jupiter and Saturn alone 3.49 and 22.2, the roots of the two's matrix.
 - The set 0 above, bodies even in the logarithm of the orbit, 400 draws: at least the 32.5 percent of Matsumura and others (2013) stay.
 - Embryos of 0.05 Earths 2.4 and 3.2 Hill radii from a Jupiter at 5 AU are all stirred as the gas ends, 94 percent thrown out, as Ida and others (2013, their section 2.4) find most small bodies near crossing giants thrown out or fallen.
 - Their figure 4: two planets of 10⁻⁷ Suns 8 mutual Hill radii apart at 1 AU cross in 7×10⁵ years; the module gives it within twice.

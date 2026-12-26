@@ -382,6 +382,15 @@ export function retainedOf(kept: number, lost: number, keptOrbit: number, lostOr
   );
 }
 
+function kickOf(kept: Planet, lost: Planet, random: Random): number {
+  const peak = retainedOf(massOf(kept), massOf(lost), kept.orbit, lost.orbit);
+  let kick = -1;
+  while (!(kick >= 0 && kick < 1)) {
+    kick = peak + (peak / 3) * normalOf(random);
+  }
+  return kick;
+}
+
 export function settle(planets: Planet[], energy: number, momentum: number, star: number): boolean {
   if (planets.length === 0) {
     return energy === 0 && momentum === 0;
@@ -808,12 +817,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         kept = group.filter((giant) => giant !== wildest);
         if (kept.length === 1) {
           const [one] = kept;
-          const peak = retainedOf(massOf(one), massOf(wildest), one.orbit, wildest.orbit);
-          let stretch = -1;
-          while (!(stretch >= 0 && stretch < 1)) {
-            stretch = peak + (peak / 3) * normalOf(random);
-          }
-          one.stretch = stretch;
+          one.stretch = kickOf(one, wildest, random);
         } else {
           for (const giant of kept) {
             const draw = rayleighOf(random);
@@ -979,9 +983,18 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         }
         const touched = [giant, planet];
         const before = totalsOf(touched, star);
-        const draw = rayleighOf(drawsOf(DRAWS.stir, giant, planet));
-        const stretch = excitedOf(planet, giant, draw);
+        const random = drawsOf(DRAWS.stir, giant, planet);
+        const stretch = excitedOf(planet, giant, rayleighOf(random));
         if (stretch > 1) {
+          const [kick, turn] = [kickOf(giant, planet, random), 2 * Math.PI * random.next()];
+          giant.stretch = Math.min(
+            STRETCH_MOST,
+            Math.sqrt(
+              Real.pow(giant.stretch + kick * Real.cos(turn), 2) +
+                Real.pow(kick * Real.sin(turn), 2),
+            ),
+          );
+          giant.tilt = giant.stretch / 2;
           close(
             true,
             touched,

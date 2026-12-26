@@ -36,6 +36,7 @@ import { RUNS } from "../src/solar.ts";
 const AU = ASTRONOMICAL_UNIT;
 const AGE = 5e9 * YEAR;
 const GAS = 0.95;
+const SATURN_MASS = 5.683e26;
 const MADE = [4, 14, 19, 312, 624, 757, 812];
 const within = (value: number, expected: number, factor: number, name: string) =>
   assert.ok(
@@ -459,6 +460,46 @@ test("a giant stirs the embryos within 3.5 of its Hill radii as the gas ends, th
   );
   assert.equal(stirs.length, reaches.length * runs.length);
   assert.ok(stirs.filter(({ ejected }) => ejected.length === 1).length > 0.5 * stirs.length);
+});
+
+test("a body thrown out leaves Jupiter and Saturn the stretch Morbidelli and others 2009 find at 1 to 15 Earths, within twice", () => {
+  const table = [
+    { thrown: 1, jupiter: [4.41, 1.34, 0.475, 8.97], saturn: [5.92, 3.17, 8.91, 8.56] },
+    { thrown: 5, jupiter: [5.23, 15, 7.78, 7.49], saturn: [85.3, 57.3, 12, 20.2] },
+    { thrown: 10, jupiter: [38, 22.5, 11, 66], saturn: [88.5, 15.1, 32.8, 28.7] },
+    { thrown: 15, jupiter: [32.3, 20.3, 20.4, 14.8], saturn: [41, 28.9, 80.9, 152.1] },
+  ];
+  const seats = [6.4, 6.5, 7.9, 9.9];
+  const found = table.map(({ thrown }) => {
+    let at = 0;
+    const runs = runsOf(100, () =>
+      [
+        giant(JUPITER_MASS, 5.4 * AU),
+        giant(SATURN_MASS, 8.9 * AU),
+        rocky(thrown * EARTH_MASS, seats[at++ % seats.length] * AU),
+      ].sort((one, two) => one.orbit - two.orbit),
+    ).filter(({ ejected }) => ejected.length === 1);
+    assert.ok(runs.length > 50, `${runs.length} runs throw ${thrown} Earths out`);
+    balanced(runs);
+    const modes = runs.map(({ bodies }) => {
+      const { frequencies, modes } = secularOf(
+        bodies.filter(({ gas }) => gas > 0),
+        SUN_MASS,
+        [0, 0],
+      );
+      const [slow, fast] = frequencies[0] < frequencies[1] ? modes : modes.toReversed();
+      return [Math.hypot(...slow[0]), Math.hypot(...fast[1])];
+    });
+    return [0, 1].map((which) => mean(modes.map((mode) => mode[which])));
+  });
+  for (const [which, name] of (["jupiter", "saturn"] as const).entries()) {
+    within(
+      mean(found.map((mode) => mode[which])) * 1000,
+      mean(table.map((row) => mean(row[name]))),
+      2,
+      `the mode of ${name}, thousandths`,
+    );
+  }
 });
 
 test("two giants inside Gladman's limit end as Ford and Rasio 2008 find, within twice", () => {
