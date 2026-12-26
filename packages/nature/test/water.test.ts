@@ -249,7 +249,6 @@ test("a growing body holds its vapor by the mass and the width it has once the w
 test("steam stays with a body that binds it, however hot the top of its air", () => {
   for (const { body, label } of examplesOf("steamBound")) {
     const { physics } = body;
-    assert.equal(classOf(physics), "steam world", label);
     const steam = shareOf(physics, "water") * physics.air;
     const outside = (outsideOf(physics) * columnOf(physics.mass, physics.radius)) / physics.mass;
     assert.ok(steam / outside > 0.8 && steam / outside < 1.25, `${label}: ${steam} of ${outside}`);

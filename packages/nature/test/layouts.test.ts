@@ -8,7 +8,6 @@ import { metalsOf } from "../src/cloud.ts";
 import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
 import { encountersOf } from "../src/encounters.ts";
-import { seatAt } from "../src/history.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
@@ -198,7 +197,8 @@ test("a planet of the module is laid where every orbit it has waited on lies ins
   const nearOf = ({ orbit, stretch }: Oval) => orbit * (1 - stretch);
   const waitedOn = ({ history }: Placed): Oval[] => {
     assert.ok(history !== undefined);
-    return [0, ...history.marks.map(({ time }) => time)].map((time) => seatAt(history, time));
+    const left = new Map(history.marks.map(({ time, to }) => [time, to]));
+    return [{ orbit: history.orbit, stretch: 0 }, ...left.values()];
   };
   const asked = { far: 0, near: 0, floor: 0 };
   for (const seed of SEEDS) {

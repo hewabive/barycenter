@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { treeOf } from "../src/courses.ts";
 import { frameOf } from "../src/frames.ts";
 import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
+import { warmthOf } from "../src/heat.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
 import { coolingOf, givingOf, leastWidth, lotOf } from "../src/lots.ts";
@@ -47,6 +48,7 @@ import { STEAM_GAS, waterVapor } from "../src/vapor.ts";
 import { bornAt, type Course, MOON_FROM } from "../src/water.ts";
 import { type Example, examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
+import { laidAs, planetOf, type World } from "./worlds.ts";
 
 const MILLION = 1e6 * YEAR;
 const AGE = 4.57 * GIGAYEAR;
@@ -712,14 +714,14 @@ test("a Uranus as yielding as measured moves Miranda and Ariel as fast as publis
 
 const keptOf = (value: number) => 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) - 4);
 
-const litOf = ({ body, system, label }: Example) => {
+const litOf = ({ body, system, label }: Pick<Example, "body" | "system" | "label">) => {
   const host = system.bodies.find(({ id }) => id === body.parent);
   assert.ok(host !== undefined, label);
   const { physics } = body;
   const share = (host.physics.radius / physics.orbit) ** 2;
   const gets = physics.light - host.physics.light;
   const slack = keptOf(physics.light) + keptOf(host.physics.light);
-  return { host: host.physics, share, gets, slack };
+  return { host: host.physics, star: system.bodies[host.parent ?? 0].physics, share, gets, slack };
 };
 
 test("a moon of a planet under steam gets no more than what leaves the top of its planet's air", () => {
@@ -772,10 +774,42 @@ test("a moon of a planet under steam round a star of 2 to 5 Suns is made with it
   }
 });
 
-const COLD_LAMP = 30;
+const LAMP_OWN = 1e-4;
+
+const lampedAt = (earths: number, units: number): World => ({
+  label: `a moon of ${earths} Earths without air at ${units} AU`,
+  age: 4 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: units * ASTRONOMICAL_UNIT,
+            mass: earths * EARTH_MASS,
+            made: { gas: 0 },
+            moons: [
+              { mass: 1e-4 * earths * EARTH_MASS, orbit: 6e-5 * ASTRONOMICAL_UNIT, stretch: 0 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+});
 
 test("a moon of a planet without air is lit by its planet's ground", async (t) => {
-  const lit = examplesOf("airlessLit").map((example) => ({ ...litOf(example), ...example }));
+  const given = [lampedAt(0.02, 0.4), lampedAt(0.05, 0.7)].map((world) => {
+    const system = laidAs(world);
+    const [body, ...others] = system.bodies.filter(({ parent }) => parent === planetOf(system).id);
+    assert.ok(body !== undefined && others.length === 0, world.label);
+    return { label: world.label, body, system };
+  });
+  const lit = [...given, ...examplesOf("airlessLit")].map((example) => {
+    const { host, star, ...rest } = litOf(example);
+    const flow = warmthOf(host, star)?.flow ?? 0;
+    return { label: example.label, host, ...rest, own: flow / givenOff(host.heat) };
+  });
   const isLit = ({ label, host, share, gets, slack }: (typeof lit)[number]) => {
     const ground = givenOff(host.heat) * share;
     assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${label} ${gets} for ${ground}`);
@@ -784,16 +818,18 @@ test("a moon of a planet without air is lit by its planet's ground", async (t) =
     assert.equal(host.radiant, undefined, label);
     assert.equal(glowFrom(host), glowOf(host.radius, host.heat), label);
   }
-  for (const moon of lit.filter(({ host }) => host.heat >= COLD_LAMP)) {
+  const still = lit.filter(({ own }) => own < LAMP_OWN);
+  assert.ok(still.length >= given.length, `${still.length} planets give off next to no own heat`);
+  for (const moon of still) {
     await t.test(moon.label, () => isLit(moon));
   }
   await t.test(
-    "moons of planets under 30 K",
+    "moons of planets that give off heat of their own",
     {
-      todo: "moons of planets without air at 21 and 29 K get 0.70 to 0.95 of what their ground gives: issue #391, moons.md",
+      todo: "moons of planets without air at 20 to 32 K get 0.72 to 0.95 of what their ground gives, as their light lacks a third of the heat out of its rock: issue #391, moons.md",
     },
     () => {
-      for (const moon of lit.filter(({ host }) => host.heat < COLD_LAMP)) {
+      for (const moon of lit.filter(({ own }) => own >= LAMP_OWN)) {
         isLit(moon);
       }
     },

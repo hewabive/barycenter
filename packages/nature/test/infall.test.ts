@@ -6,6 +6,7 @@ import { SHARE_REST } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
+  densityOf,
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
@@ -19,11 +20,11 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { orbitThen, recordFor, sketchSystem, slippedAt, tracedSystem } from "../src/system.ts";
-import { type Bearer, fateOf, pathOf } from "../src/tides.ts";
+import { type Bearer, fateOf, pathOf, tornAt } from "../src/tides.ts";
 import type { Body, Sketch } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 import { type Falling, fallOf, PICKS, shakenLooseOf, tornFallingOf } from "./picks.ts";
-import { girthRoomOf } from "./systems.ts";
+import { girthRoomOf, trimmedOf } from "./systems.ts";
 import { laidAs, planOf, ROUND_EIGHT_SUNS, SWUNG_LOOSE } from "./worlds.ts";
 
 const sun = trackOf(SUN_MASS);
@@ -242,10 +243,11 @@ test("a moon shaken loose from sixty degrees is lost at one time, whatever age i
     await t.test(label, () => {
       const [before] = moments;
       const { age } = planet.physics;
-      const { metals = 0 } = system.bodies[0].physics;
-      const ended = wholeIn(SUN_MASS, metals) * SHED;
+      const { name: sun, physics } = system.bodies[planet.parent ?? 0];
+      const ended = wholeIn(SUN_MASS, physics.metals ?? 0) * SHED;
       const later = [2 * age, ended].map((read) => tracedSystem(seed, { star, age: read }));
-      assert.ok(later[1].bodies[0].physics.mass < 0.6 * SUN_MASS, "its star has shed");
+      const left = later[1].bodies.find(({ name }) => name === sun);
+      assert.ok(left !== undefined && left.physics.mass < 0.6 * SUN_MASS, "its star has shed");
       for (const name of shakenLooseOf(planet, system, seed)) {
         const loss = lossIn(system, name, before, age);
         const bodyAt = (moment: number) =>
@@ -528,13 +530,36 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
       assert.equal(left?.freed?.from, planet.name);
       assert.ok(left?.freed?.falls !== null && (left?.freed?.falls ?? 0) > 0);
       const eaten = new Map(after.bodies[0].swallowed.map((entry) => [entry.name, entry]));
-      const fell = eaten.get(planet.name)?.since ?? 0;
+      const wentIn = (name: string) => {
+        const since = eaten.get(name)?.since ?? 0;
+        const [told, close] = [reads.between - since, 2 * trimmedOf(since)];
+        let [held, gone] = [told - close, told + close];
+        for (let halving = 0; halving < 12; halving++) {
+          const middle = (held + gone) / 2;
+          if (at(middle).bodies.some((body) => body.name === name)) {
+            held = middle;
+          } else {
+            gone = middle;
+          }
+        }
+        return held;
+      };
+      const fell = wentIn(planet.name);
       for (const { name } of kept) {
         assert.equal(eaten.get(name)?.of, planet.name);
-        const dove = (eaten.get(name)?.since ?? 0) - fell;
+        const dove = wentIn(name);
+        assert.ok(dove < fell, `${name} went in ${(fell - dove) / YEAR} years before`);
+        const { bodies } = at(dove);
+        const [taker, held, moon] = [sun.name, planet.name, name].map(
+          (one) => bodies.find((body) => body.name === one)?.physics,
+        );
+        assert.ok(taker !== undefined && held !== undefined && moon !== undefined, name);
+        const near = held.orbit * (1 - held.stretch) - moon.orbit * (1 + moon.stretch);
+        const grain = densityOf(moon.mass, moon.radius);
+        const met = near / tornAt(taker.radius, densityOf(taker.mass, taker.radius), grain);
         assert.ok(
-          dove > 0 && dove < 1e-5 * GIGAYEAR,
-          `${name} went in ${dove / YEAR} years before`,
+          met > 0.999 && met < 1.001,
+          `${name} went in at ${met} of where its star tears it`,
         );
       }
       const late = new Map(at(reads.late).bodies[0].swallowed.map((entry) => [entry.name, entry]));

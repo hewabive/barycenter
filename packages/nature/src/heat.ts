@@ -1760,7 +1760,7 @@ function cooked(
       horizon === null && until === age ? longest : until,
     );
     const ahead =
-      tide === null || ROCK_MOLTEN - rock < pace * rock
+      tide === null || ocean || ROCK_MOLTEN - rock < pace * rock
         ? widest
         : tide.within(time, widest, surface, pace * rock * holding);
     let span = 0;

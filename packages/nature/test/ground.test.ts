@@ -134,7 +134,12 @@ test("the surface of a round solid body stays under its ceiling and a gas body h
     }
     assert.ok(highest < ceilingOf(body), `${body.name} rises to ${highest - radius}`);
     assert.ok(lowest > 0.75 * (1 - flatOf(body.physics)) * radius);
-    assert.ok(highest - lowest > 0.2 * body.relief.height);
+    const { sea, peak, height } = body.relief;
+    if (sea === null || sea < peak) {
+      assert.ok(highest - lowest > 0.2 * height, `${body.name} is flat`);
+    } else {
+      assert.ok(highest - lowest < 1e-2 * height, `${body.name} stands out of its sea`);
+    }
   }
 });
 
