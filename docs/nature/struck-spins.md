@@ -28,15 +28,14 @@ Tests: `packages/nature/test/strike.test.ts`, `taken.test.ts`, `turning.test.ts`
 - The spin so drawn is likely too fast. Kokubo and Genda (2010) lose none of it with what impacts throw off, and say that it would slow their planets; Chambers (2001) puts all the momentum into the spin and calls his days too short for the same reason; Rufu and others (2017), who count it, find one like the Earth turning in 5.9 hours after 10 to 30 small impacts, with no law that could be used; Miguel and Brunini (2010, read in part) have 10 to 10^4 hours.
 - Nothing observed decides how fast: of the rocky planets of the Sun only Mars, with no giant impact, keeps the spin of its birth.
 - The model is held between the two works: over the 0.08 of M√(GMR) in the root mean square at which the Earth of Rufu and others gains no more, and under the 0.285 of Kokubo and Genda, 2.35 an hour in even balls of 3000 kg/m³. That is asked of merged rocky planets above a fifth of an Earth, with their moons.
-- It is asked as the last impact leaves them, round a Sun over the whole range of its disks (`turning.test.ts`), and in made systems at 0.2 billion years of those their star does not hold (`taken.test.ts`).
+- It is asked of planets that merge from the protoplanets of Kokubo and Genda (2010), as the last impact leaves them (`turning.test.ts`) and at 0.2 billion years with those of made systems that their star does not hold (`taken.test.ts`).
 - Held to what the figures here bear, the spins of Kokubo and Genda have 0.239 in the root mean square (worked out here from their table 2). The impacts told by the records leave rocky planets within a tenth of that before moons and tides take their part, and no rule is fitted to it.
 - Nothing holds the day a firm planet is drawn with to the limit of its figure ([layers](layers.md)); `census/claims/stars.ts` finds none past it.
 
 ## The moon
 
 - The heaviest moon of a rocky planet is a few hundredths of it. Of the rocky planets above half an Earth 2 to 25 in a hundred have a moon of over half the Moon at 0.2 billion years, at any distance (the next range, used here for heavier planets alone).
-- Of all rocky planets at 0.5 to 4 AU as heavy as Mercury or heavier, one in forty-five to one in four weigh over half an Earth and have such a moon, the range Elser and others (2011, their section 5) give for the planets their disks grow, light ones counted, with one in twelve as the likeliest, the upper end with the scatter of the count. It is asked of made systems with stars of any mass (`taken.test.ts`), where theirs all have one Sun.
-- Over all the model stands near the low end of that share, as most of its planets lie nearer to their star, where a moon has less room.
+- Of all rocky planets at 0.5 to 4 AU as heavy as Mercury or heavier, one in forty-five to one in four weigh over half an Earth and have such a moon, the range Elser and others (2011, their section 5) give for the planets their disks grow, light ones counted, with one in twelve as the likeliest. It is asked of made systems with stars of any mass, where theirs all have one Sun: with the merged planets among them (`taken.test.ts`, the upper end with the scatter of the count) and alone (claim `mooned`, there with twice that scatter).
 - The limits of Nakajima and others (2022) leave no moon to rocky planets above six Earths or icy ones above one (`strike.test.ts`), and a moon that would lie beyond the hold its star leaves the planet is not there.
 
 ## Left out
@@ -47,4 +46,4 @@ Tests: `packages/nature/test/strike.test.ts`, `taken.test.ts`, `turning.test.ts`
 
 ## Known wrong
 
-- Round a Sun, the lightest disks, which alone leave rocky planets at 0.5 to 4 AU, give 0.31 to 0.33 of them a large moon (computed here, lightest twentieth of the disks), over the one in four at the upper end of Elser and others (2011) and under the one in three they name as the best case when the mass of a moon is uncertain too. Lighter stars grow lighter planets there and give less. Made systems at 0.2 billion years give less than any star of 0.3 to 1 Sun does by its layouts, and why is not traced.
+- Of the planets that merge from the protoplanets of Kokubo and Genda (2010) 0.26 weigh over half an Earth and have a large moon as the last impact leaves them (54 of 211 in 50 runs, computed here). That is at the upper end of Elser and others (2011), one in four, and under the one in three they name as the best case when the mass of a moon is uncertain too. At 0.2 billion years it is 0.20 (computed here).

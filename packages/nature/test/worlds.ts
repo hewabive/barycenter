@@ -95,6 +95,57 @@ const TORN: World[] = [
   },
 ];
 
+const BESIDE = {
+  suns: [0.3, 0.6, 0.9, 1.1],
+  units: [0.04, 0.07, 0.12, 0.2, 0.35, 0.6, 1.1],
+  earths: [0.5, 3, 1, 5, 0.3, 2, 1.5],
+};
+
+export function besideStar(seed: number): World {
+  const { suns, units, earths } = BESIDE;
+  const star = suns[seed % suns.length];
+  return {
+    label: `seven bare planets beside a star of ${star} Suns`,
+    seed,
+    age: 4.5 * GIGAYEAR,
+    layout: {
+      star: { mass: star * SUN_MASS },
+      zones: [
+        {
+          planets: units.map((orbit, at) => ({
+            orbit: orbit * Math.sqrt(star) * ASTRONOMICAL_UNIT,
+            mass: earths[(at + seed) % earths.length] * EARTH_MASS,
+            stretch: 0.02,
+            made: { gas: 0, water: 0 },
+          })),
+        },
+      ],
+    },
+  };
+}
+
+export const lowMooned = (seed: number): World => ({
+  label: "three rocky planets that turn in two days, each with two small moons that circle faster",
+  seed,
+  age: 4.5 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [1, 0.5, 0.3].map((earths, at) => ({
+          ...bareAt([0.9, 1.4, 2.2][at], earths, 0, 0.02),
+          told: { free: 48 * HOUR },
+          moons: [2.7e-4, 3.4e-4].map((units) => ({
+            mass: 1e-9 * EARTH_MASS,
+            orbit: units * Math.cbrt(earths) * ASTRONOMICAL_UNIT,
+            stretch: 0,
+          })),
+        })),
+      },
+    ],
+  },
+});
+
 export interface Torn {
   world: World;
   system: Sketch;
@@ -1117,6 +1168,8 @@ function movedLate({ gas, mass, units, stretch }: Shift): History {
     since: 1e7 * YEAR,
     orbit,
     ...held,
+    growth: [],
+    joinings: [],
     marks: [
       {
         time: COLLIDED,

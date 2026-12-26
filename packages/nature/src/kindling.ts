@@ -201,12 +201,14 @@ export function glowsOf(
 }
 
 export interface Winding {
+  grazing: (time: number) => number;
   xray: (time: number) => number;
   ionizing: (time: number) => number;
   far: (time: number, feed: number) => number;
 }
 
 interface Blown {
+  grazing: number;
   xray: number;
   ionizing: number;
   far: number;
@@ -215,6 +217,7 @@ interface Blown {
 
 function blownBy(xray: number, glow: number, radius: number, heat: number): Omit<Blown, "depth"> {
   return {
+    grazing: glow * radius,
     xray,
     ionizing: 4 * Math.PI * radius * radius * lymanOf(heat),
     far: glow * farShareOf(heat),
@@ -223,6 +226,7 @@ function blownBy(xray: number, glow: number, radius: number, heat: number): Omit
 
 function windingFrom(at: (time: number) => Blown): Winding {
   return {
+    grazing: (time) => at(time).grazing,
     xray: (time) => at(time).xray,
     ionizing: (time) => at(time).ionizing,
     far: (time, feed) => {
@@ -239,8 +243,9 @@ export function windingOf(
 ): Winding {
   const weighed = stars.reduce((sum, star) => sum + star.physics.mass, 0);
   const at = lamped((time) => {
-    const sum = { xray: 0, ionizing: 0, far: 0, depth: 0 };
+    const sum = { grazing: 0, xray: 0, ionizing: 0, far: 0, depth: 0 };
     const add = (born: number, radius: number, blown: Omit<Blown, "depth">) => {
+      sum.grazing += blown.grazing;
       sum.xray += blown.xray;
       sum.ionizing += blown.ionizing;
       sum.far += blown.far;

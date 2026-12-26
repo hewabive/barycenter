@@ -29,22 +29,22 @@ The tenth sets what is left there only where a planet keeps much of it. Round 0.
 
 ## The pace of the disk
 
-- The gas round a planet is that of the closed form of the disk ([disk-gas](disk-gas.md)) to its end. The outflow starts at its parting: the moment from which that gas falls by e in under a tenth of its age (`partingOf`, `PARTED`; chosen for play, after the tenth of its life in which a disk clears: Alexander and others 2014). It is found on 64 equal steps of the life of the disk, then twice on eighths of a step (`PARTINGS`, a setting of the reckoning: 512 move what is kept by a hundredth at most in 99 cases of 100, computed here).
-- The gas a disk cut at ten million years still holds ([disk-end](disk-end.md)) falls on by e in each tenth of that age (chosen for play).
-- The table sets the closed form beside one dimension ([disk-1d](disk-1d.md)), whose gas is followed for this until 10^-12 Suns are left: the time in which the gas at 0.1 AU falls by e from its parting, in thousand years, and the share of its gas a planet keeps as the disk clears, middle values of 12 disks (computed here):
+- The gas round a planet is that of its disk ([disk-gas](disk-gas.md)) to its end. The outflow starts at its parting: the moment from which that gas falls by e in under a tenth of its age (`partingOf`, `PARTED`; chosen for play, after the tenth of its life in which a disk clears: Alexander and others 2014). It is found on 64 equal steps of the life of the disk, then twice on eighths of a step (`PARTINGS`, a setting of the reckoning: 512 move what is kept by a hundredth at most in 99 cases of 100, computed here).
+- The gas a disk still holds at its end ([disk-end](disk-end.md)) falls on at the pace it had over the last thousandth of its life (`ENDING`, a setting of the reckoning: ten times more or less moves what is kept by a tenth at most, computed here), and by e in each tenth of its age where that was slower, as in a disk cut at thirty million years (chosen for play).
+- The time in which the gas at 0.1 AU falls by e from its parting, in thousand years, and the share of its gas a planet keeps as the disk clears, middle values of 12 disks (computed here):
 
-| Star, Suns | Falls by e: closed form, one dimension | 5 Earths, 5 percent of gas, 0.1 AU | 3 Earths, 10 percent, 0.3 AU |
-| ---------- | -------------------------------------- | ---------------------------------- | ---------------------------- |
-| 0.1        | 28, 35                                 | 0.74, 0.83                         | 0.42, 0.52                   |
-| 0.3        | 76, 79                                 | 0.43, 0.51                         | 0.22, 0.32                   |
-| 0.5        | 108, 97                                | 0.24, 0.28                         | 0.11, 0.13                   |
-| 1          | 188, 190                               | 0.08, 0.09                         | 0.03, 0.04                   |
-| 2          | 284, 211                               | 0, 0                               | 0, 0                         |
-| 3          | 183, 119                               | 0, 0                               | 0, 0                         |
+| Star, Suns | Falls by e | 5 Earths, 5 percent of gas, 0.1 AU | 3 Earths, 10 percent, 0.3 AU |
+| ---------- | ---------- | ---------------------------------- | ---------------------------- |
+| 0.1        | 56         | 0.995                              | 0.87                         |
+| 0.3        | 135        | 0.98                               | 0.83                         |
+| 0.5        | 151        | 0.42                               | 0.29                         |
+| 1          | 226        | 0.11                               | 0.05                         |
+| 2          | 252        | 0                                  | 0                            |
+| 3          | 135        | 0                                  | 0                            |
 
-- Disk by disk the two shares lie 1.2 to 1.5 times apart from 0.1 to 1 Sun, on the root mean square of the logarithm, where either keeps over a hundredth (computed here, 5 planets in 12 disks each). Close enough is a factor of two on the middle (chosen for play; `boiling.test.ts`).
+- Twice the cells and half the steps of the disk move these shares by 1.3 percent, on the root mean square of the logarithm over 5 planets in 12 disks from 0.1 to 1 Sun (computed here). Close enough is 5 on the sum over 6 disks (`boiling.test.ts`; chosen for play).
 - Rogers and others (2024) take 10^4 to 10^6 years for that fall, 10^5 as usual, and find what a planet keeps set by its cooling time over this pace (their section 4.3).
-- The density of the middle plane where the planet stands is that of the closed form at its parting, times what is left of its surface from then on. A planet inside the inner edge of the gas is touched by the gas at 2.25 times that edge (`GROUND`; chosen for play).
+- The density of the middle plane where the planet stands is that of the disk at its parting, times what is left of its surface from then on. A planet inside the inner edge of the gas is touched by the gas at 2.25 times that edge (`GROUND`; chosen for play), or at the rim where a companion cuts the disk nearer than that (derived here).
 - The planet is warmed by the dust of the disk as long as it hides the star, and by the star as it clears: T⁴ = T_disk⁴ + T_star⁴ e^(-τ_m), T_star from the light of every star the zone circles, each on its own track, τ_m the depth of the middle plane from the inner edge to the planet at the opacity of gas without dust, the light of the dust falling as (1 − e^(-τ_m))^(1/4) (after Rogers and others 2024, their equation 38; the last factor derived here).
 
 ## Hard light
@@ -53,6 +53,6 @@ The tenth sets what is left there only where a planet keeps much of it. Round 0.
 
 ## Known wrong
 
-- What a planet keeps hangs on when its outflow starts. Begun once the gas falls by e in under a thirtieth of its age, planets round 0.3 and 1 Suns keep 0.6 to 0.9 of the gas on the median; begun at a third, 1.0 to 4.9 times it (computed here).
+- What a planet keeps hangs on when its outflow starts. Begun once the gas falls by e in under a thirtieth of its age, planets round 0.1 to 1 Suns keep 0.74 to 0.88 of the gas on the median; begun at a third, 1.0 to 1.6 times it (computed here).
 - That start is a share of the age, where Rogers and others (2024, their section 3.1) part the regimes by the cooling time of the envelope over the fall of the gas. An envelope here cools within its age at most, so their rule would start it at 0.2 to 0.4 of the life of the disk on the median, while the planet still takes gas (computed here): it needs growth and loss followed together.
 - A body joined of parts of which one held as much gas as solids, and which itself holds less, has no record of heat: its outflow is reckoned anew from the parting of the disk, not from the merger.

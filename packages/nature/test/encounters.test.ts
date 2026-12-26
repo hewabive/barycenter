@@ -432,7 +432,9 @@ test("the marks the encounters leave on a planet lead it from the orbit it had a
       assert.deepEqual(seatAt(history, AGE), seatIn(planet));
       assert.equal(seatAt(history, forming.end - YEAR).orbit, forming.bodies[history.origin].orbit);
       let held = massOf(history);
-      for (const { solids, gas, blow } of history.marks) {
+      for (const { solids, gas, blow, joined } of history.marks) {
+        const other = joined === undefined ? 0 : massOf(joined.marks.at(-1) ?? joined);
+        assert.ok(Math.abs(other - (blow?.mass ?? 0)) <= 1e-12 * held);
         assert.ok(blow === undefined || (blow.mass <= held && blow.speed > 0 && blow.heat >= 0));
         assert.ok(Math.abs((held + (blow?.mass ?? 0)) / (solids + gas) - 1) < 1e-12);
         held = solids + gas;

@@ -320,7 +320,7 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
   assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);
 });
 
-const ONE_PAST_SEEDS = Array.from({ length: 29 }, (_, at) => at + 1);
+const ONE_PAST_SEEDS = Array.from({ length: 40 }, (_, at) => at + 1);
 const LATE_PARTED = 3;
 const GROWING_TODO =
   "a planet read while it grows is walked whole as the body it is at its age, so at 8 million years, with 0.4 of its mass, the heat out of its rock is 0.323 W/m2 at 0.18 million years where a later read tells 0.280: issue #706, water.md W1";

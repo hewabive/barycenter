@@ -157,38 +157,49 @@ test("the encounters round a lone star are those on its own track", () => {
   assert.deepEqual(encountersOf(grown, { ...hostingOf(zone), age: SUN.age, luck: 5 }), own);
 });
 
-test("a group is laid by its own stars and not by one star of their mass", () => {
+test("a group is laid by its own stars and not by one star of their mass, which takes the planets within 1 AU as it ages", () => {
   const within = (suns: number[]) =>
-    placedIn(groupOf(4, suns, heavyOf), 4, "process")
-      .filter(({ kind, orbit }) => kind === "module" && orbit < ASTRONOMICAL_UNIT)
-      .map(({ orbit }) => orbit);
-  const lone = within([1.8]);
-  const pair = within([0.9, 0.9]);
-  assert.ok(pair.length > lone.length, `${pair} ${lone}`);
+    [1, 2, 3].flatMap((seed) =>
+      placedIn(groupOf(seed, suns, heavyOf), seed, "process")
+        .filter(({ kind, orbit }) => kind === "module" && orbit < ASTRONOMICAL_UNIT)
+        .map(({ orbit }) => orbit / ASTRONOMICAL_UNIT),
+    );
+  const [lone, pair] = [within([1.8]), within([0.9, 0.9])];
+  assert.ok(pair.length > lone.length, `${pair} AU round pairs, ${lone} round one star`);
 });
 
-test("the bodies laid past a hole of 31 radii of the gas round a pair have a mass, and their ledger balances", () => {
-  const pair = groupOf(4, [0.9, 0.9]);
+test("a hole round a pair takes the bodies inside it and leaves those past it a mass, and the ledger counts what it took", () => {
+  const pair = groupOf(1, [0.9, 0.9]);
   const { mass } = pair.centre;
   const gas = gasDiskOf(
     { mass, glow: (time) => pair.shine(time).glow, ...loneWindingOf(mass) },
-    { ...pair.cloud, reach: (pair.cloud.reach * ASTRONOMICAL_UNIT) / pair.gas.radius },
-    0.9,
+    { ...pair.cloud, reach: (5 * pair.cloud.reach * ASTRONOMICAL_UNIT) / pair.gas.radius },
     0.5,
   );
-  assert.ok(Math.abs(gas.radius / ASTRONOMICAL_UNIT - 1) < 1e-9, `${gas.radius}`);
-  const inner = 31 * gas.radius;
-  const laying = layoutOf({ ...pair, gas, inner, floor: inner }, diceOf(4, 0), SUN.age, 1);
-  let step = laying.next();
-  while (!step.done) {
-    assert.ok(step.value.mass > 0);
-    step = laying.next(step.value.mass);
-  }
-  const { by, ledger } = step.value;
-  assert.ok(by === "module" && ledger !== null);
-  const { formed, kept, cut, freed, lost } = ledger;
-  assert.ok(formed > 0.1 * EARTH_MASS, `${formed}`);
-  assert.ok(Math.abs((kept + cut + freed + lost) / formed - 1) < 1e-9, `${kept} ${cut} ${lost}`);
+  assert.ok(Math.abs(gas.radius / ASTRONOMICAL_UNIT - 5) < 1e-9, `${gas.radius}`);
+  const laidPast = (inner: number) => {
+    const laying = layoutOf({ ...pair, gas, inner, floor: inner }, diceOf(1, 0), SUN.age, 1);
+    const orbits: number[] = [];
+    let step = laying.next();
+    while (!step.done) {
+      assert.ok(step.value.mass > 0 && step.value.orbit > inner);
+      orbits.push(step.value.orbit);
+      step = laying.next(step.value.mass);
+    }
+    const { by, ledger } = step.value;
+    assert.ok(by === "module" && ledger !== null);
+    const { formed, kept, cut, freed, lost } = ledger;
+    assert.ok(formed > 0.1 * EARTH_MASS, `${formed}`);
+    assert.ok(Math.abs((kept + cut + freed + lost) / formed - 1) < 1e-9, `${kept} ${cut} ${lost}`);
+    return { orbits: orbits.sort((left, right) => left - right), cut };
+  };
+  const { orbits } = laidPast(gas.inner);
+  assert.ok(orbits.length > 2, `${orbits.length} without a hole`);
+  const some = laidPast(0.9 * orbits[Math.ceil(orbits.length / 2)]);
+  assert.ok(some.orbits.length > 0 && some.orbits.length < orbits.length, `${some.orbits.length}`);
+  const none = laidPast(100 * gas.radius);
+  assert.equal(none.orbits.length, 0);
+  assert.ok(some.cut > 0 && none.cut > some.cut, `${some.cut} ${none.cut}`);
 });
 
 test("a planet of the module is laid where every orbit it has waited on lies inside the edges a companion sets, and its last beyond the floor of a lone star", () => {
@@ -301,7 +312,10 @@ test("a system is laid by processes unless told", () => {
   }
 });
 
+const isPeopled = ({ bodies }: Sketch) => bodies.some(({ physics }) => !starborn(physics));
+
 test("the same seed in the two layouts keeps its stars and zones and lays its planets anew", () => {
+  let peopled = 0;
   for (const seed of SEEDS.slice(0, 4)) {
     const [made, drawn] = (["process", "empirical"] as const).map((layout) =>
       sketchSystem(seed, { star: null, layout }),
@@ -317,8 +331,12 @@ test("the same seed in the two layouts keeps its stars and zones and lays its pl
       zonesOf(made).map(({ pair }) => pair),
       `seed ${seed}`,
     );
-    assert.notDeepEqual(drawn.bodies, made.bodies, `seed ${seed}`);
+    if (isPeopled(made) || isPeopled(drawn)) {
+      peopled++;
+      assert.notDeepEqual(drawn.bodies, made.bodies, `seed ${seed}`);
+    }
   }
+  assert.ok(peopled > 1, `${peopled} seeds have planets`);
   for (const { seed } of examplesOf("beyondModule")) {
     const [made, drawn] = (["process", "empirical"] as const).map((layout) =>
       sketchSystem(seed, { star: null, layout }),
@@ -339,7 +357,8 @@ test("the same seed in the two layouts keeps its stars and zones and lays its pl
 });
 
 test("a system kept for the next call is of the layout asked", () => {
-  const [seed] = SEEDS;
+  const seed = SEEDS.find((one) => isPeopled(sketchSystem(one, { star: null })));
+  assert.ok(seed !== undefined);
   const made = surveySystem(seed, { star: null });
   const drawn = surveySystem(seed, { star: null, layout: "empirical" });
   assert.notDeepEqual(drawn.bodies, made.bodies);

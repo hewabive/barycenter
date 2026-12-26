@@ -19,15 +19,18 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [young-disks](young-disks.md): the disk of dust and solids, its height
 - [pair-disks](pair-disks.md): disks in pairs, their lives, feed and cut
 - [jets](jets.md): jets, gas falling on a young star
-- [disk-birth](disk-birth.md): the gas at birth: mass, radius, stability, fragments, what passes onto the star
-- [disk-gas](disk-gas.md): the gas in closed form, its viscosity, life and mass against measured disks
+- [disk-birth](disk-birth.md): the gas at birth: mass, radius, stability, fragments
+- [disk-drive](disk-drive.md): what moves the gas: stirring, a magnetic wind
+- [disk-gas](disk-gas.md): the gas a system reads, its mass, reach and infall against measured disks
 - [disk-winds](disk-winds.md): the winds of X-rays, ionizing and far ultraviolet light
-- [disk-end](disk-end.md): the end the winds set in closed form, lives of disks against those measured
-- [disk-regions](disk-regions.md): the stars of young regions that keep a disk and take in gas
-- [disk-heat](disk-heat.md): the heat and height of the gas in closed form
-- [disk-1d](disk-1d.md): the gas in one dimension, the detailed level
+- [disk-end](disk-end.md): its end, lives of disks against those measured
+- [disk-regions](disk-regions.md): disks kept and stars fed in young regions
+- [disk-heat](disk-heat.md): heat and height of the gas
+- [disk-1d](disk-1d.md): how the gas is followed along its radius
+- [dust](dust.md): planetesimals
+- [dry-rock](dry-rock.md): where inner rock is born
 - [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes, its steps
-- [core-gas](core-gas.md): the share of the gas reaching a core in its gap that it takes, and what the winds keep from it
+- [core-gas](core-gas.md): how fast gas enters a core past its gap, and how what it takes is missing in its disk
 - [core-checks](core-checks.md): one core's track against published tracks, giants by iron round made disks
 - [migration](migration.md): the torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): one core's gas, detailed and fast, its gap from NGPPS
@@ -40,7 +43,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each
 - [giant-lanes](giant-lanes.md): lanes giants clear of small bodies
 - [encounters-sun](encounters-sun.md): encounters over Sun disks and published embryos
-- [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and in number by period and size; the tags of the layer on the forming sheets and the radii of small planets: the valley, the desert and the spread about the mass
+- [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and in number by period and size; the tags of the layer on the forming sheets and the radii of small planets
 - [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as surveyed
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last

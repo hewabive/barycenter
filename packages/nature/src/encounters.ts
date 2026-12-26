@@ -1,5 +1,6 @@
 import { mixedOf } from "./architecture.ts";
 import type { Formed } from "./forming.ts";
+import type { Blow } from "./history.ts";
 import { type Sinker, sinkerOf, type Track } from "./infall.ts";
 import { radiusOf, wrapped } from "./interior.ts";
 import { EARTH_MASS, GRAVITY } from "./physics.ts";
@@ -623,6 +624,20 @@ export function joinOf(
   return { planet, joining: { from: [inner.id, outer.id], into: id, speed, heat } };
 }
 
+export function blowOf(one: Neighbour, two: Neighbour, star: number): Blow {
+  const [first, second] = [massOf(one), massOf(two)];
+  const whole = first + second;
+  const orbit = (first * one.orbit + second * two.orbit) / whole;
+  const relative = ((Real.pow(one.stretch, 2) + Real.pow(two.stretch, 2)) * GRAVITY * star) / orbit;
+  const reach = sizeOf(first, one.gas) + sizeOf(second, two.gas);
+  return {
+    mass: Math.min(first, second),
+    whole,
+    speed: Math.sqrt(relative + (2 * GRAVITY * whole) / reach),
+    heat: 0.5 * ((first * second) / whole) * relative,
+  };
+}
+
 function fallOf(planet: Planet, star: number, surface: number): Totals {
   const mass = massOf(planet);
   return {
@@ -664,10 +679,11 @@ function putBack(planets: Planet[], places: Seat[]): void {
 }
 
 export interface Grown {
-  bodies: (Pick<Formed, "solids" | "gas" | "gathered" | "seeds" | "orbit"> & {
-    stretch?: number;
-    apse?: number;
-  })[];
+  bodies: (Pick<Formed, "solids" | "gas" | "gathered" | "seeds" | "orbit"> &
+    Partial<Pick<Formed, "growth" | "joinings">> & {
+      stretch?: number;
+      apse?: number;
+    })[];
   end: number;
 }
 

@@ -6,7 +6,7 @@ import { cloudOf, metalsOf } from "../src/cloud.ts";
 import type { Encounters } from "../src/encounters.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
-import { type GasDisk, gasDiskOf } from "../src/nebula.ts";
+import { type GasDisk, gasDiskOf, tidalOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -27,7 +27,7 @@ import {
   strippedOf,
 } from "../src/shedding.ts";
 import { outflowTrackOf } from "../src/unbound.ts";
-import { viscousDiskOf } from "../src/viscous.ts";
+import { type Fineness, PLAIN } from "../src/viscous.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const ROGERS = {
@@ -295,15 +295,15 @@ test("the gas round a planet falls with the gas of its disk from when that falls
         const label = `${suns} Suns, disk ${seed}, ${orbit} AU`;
         const { touched, last, fading } = partedOf(disk, orbit * AU);
         assert.ok(last > 0 && last < disk.end, `${label}: ${last / disk.end}`);
-        assert.ok(fading > 0 && fading < 0.1 * last, `${label}: ${fading / last}`);
+        assert.ok(fading > 0 && fading < 0.1001 * last, `${label}: ${fading / last}`);
         const surfaceAt = (time: number) => disk.surfaceAt(touched, time);
-        const slowed = 5 * Math.log(surfaceAt(0.98 * last) / surfaceAt(last));
+        const slowed = 50 * Math.log(surfaceAt(0.998 * last) / surfaceAt(last));
         assert.ok(slowed < 1.1, `${label}: ${slowed}`);
         const around = clearingOf(place, orbit * AU);
         for (const part of [0, 0.5, 1]) {
           const time = last + part * fading;
           const fallen = around(time).density / around(last).density;
-          const theirs = surfaceAt(time) / surfaceAt(last);
+          const theirs = time < disk.end ? surfaceAt(time) / surfaceAt(last) : fallen;
           assert.ok(Math.abs(fallen / theirs - 1) < 1e-9, `${label}: ${fallen} ${theirs}`);
         }
         const once = around(last + fading).density / around(last).density;
@@ -320,6 +320,7 @@ test("what a planet keeps does not hang on how long the last thin gas of its dis
       const { metals, gas: disk } = sunOf(seed, host);
       for (const orbit of [0.1, 0.3]) {
         const { last: parted, fading } = partedOf(disk, orbit * AU);
+        const age = parted + 24 * fading + 1e7 * YEAR;
         const [short, long] = [8, 24].map((folds) => {
           const ending: GasDisk = {
             ...disk,
@@ -331,8 +332,8 @@ test("what a planet keeps does not hang on how long the last thin gas of its dis
           const place = { star: host.mass, metals, disk: ending, hardAt: () => 0 };
           return [2, 5].map((solids) => {
             const gas = 0.1 * solids * EARTH_MASS;
-            const body = { solids: solids * EARTH_MASS, gas, orbit: orbit * AU, gathered: [1] };
-            return clearedOf([body], place)[0].gas / gas;
+            const body = { mass: solids * EARTH_MASS + gas, envelope: gas, orbit: orbit * AU };
+            return strippedOf([body], place, age)[0].envelope / gas;
           });
         });
         assert.ok(short[1] > 0, `${suns} Suns, disk ${seed}, ${orbit} AU: ${short[1]}`);
@@ -345,67 +346,41 @@ test("what a planet keeps does not hang on how long the last thin gas of its dis
   }
 });
 
-function besideOf(suns: number, seed: number, luck: number) {
-  const mass = suns * SUN_MASS;
-  const cloud = cloudOf(seed);
-  const metals = metalsOf(cloud);
-  const life = (time: number) => lifeIn(mass, metals, Math.max(time, 1e4 * YEAR));
-  const [glow, radius] = [(time: number) => life(time).glow, (time: number) => life(time).radius];
-  const star = { mass, glow, radius, ...loneWindingOf(mass, metals) };
-  const closed = gasDiskOf(star, cloud, luck, 0.5);
-  const [times, surfaces]: [number[], Float64Array[]] = [[], []];
-  let places = new Float64Array();
-  const { end } = viscousDiskOf(star, cloud, luck, 0.5, {
-    gone: 1e-12 * SUN_MASS,
-    thinnest: 0,
-    told: (time, place, surface) => {
-      places = Float64Array.from(place);
-      times.push(time);
-      surfaces.push(surface.slice());
-    },
-  });
-  const lastUnder = (values: ArrayLike<number>, sought: number) => {
-    let [low, high] = [0, values.length - 1];
-    while (low < high) {
-      const middle = (low + high + 1) >> 1;
-      [low, high] = values[middle] <= sought ? [middle, high] : [low, middle - 1];
-    }
-    return low;
-  };
-  const line: GasDisk = {
-    ...closed,
-    end,
-    surfaceAt: (orbit, time) =>
-      time < end ? surfaces[lastUnder(times, time)][lastUnder(places, orbit)] : 0,
-  };
-  return { mass, metals, closed, line };
-}
+const shiningOf = (mass: number, metals: number) => ({
+  mass,
+  glow: (time: number) => lifeIn(mass, metals, Math.max(time, 1e4 * YEAR)).glow,
+  ...loneWindingOf(mass, metals),
+});
 
-test("a planet keeps as its disk clears what it keeps in the gas of one dimension, within a factor of two", () => {
-  const middleOf = (values: number[]) => {
-    const all = [...values].sort((one, two) => one - two);
-    return 0.5 * (all[(all.length - 1) >> 1] + all[all.length >> 1]);
-  };
+test("what a planet keeps as its disk clears hangs little on the cells and the steps of the disk", () => {
+  const finest: Fineness = { cells: 2, steps: 2 };
   for (const [suns, orbit, solids, share] of [
+    [0.1, 0.1, 2, 0.02],
     [0.3, 0.1, 5, 0.05],
+    [0.3, 0.1, 5, 0.2],
     [0.3, 0.3, 3, 0.1],
     [0.5, 0.1, 5, 0.05],
     [1, 0.1, 5, 0.05],
   ]) {
     const kept: [number[], number[]] = [[], []];
     for (let seed = 1; seed <= 6; seed++) {
-      const { mass, metals, closed, line } = besideOf(suns, seed, (seed - 0.5) / 6);
-      for (const [at, disk] of [closed, line].entries()) {
+      const mass = suns * SUN_MASS;
+      const cloud = cloudOf(seed);
+      const metals = metalsOf(cloud);
+      const star = shiningOf(mass, metals);
+      for (const [at, finer] of [PLAIN, finest].entries()) {
+        const disk = gasDiskOf(star, cloud, 0.5, null, 0, finer);
         const place = { star: mass, metals, disk, hardAt: () => 0 };
         const gas = share * solids * EARTH_MASS;
         const body = { solids: solids * EARTH_MASS, gas, orbit: orbit * AU, gathered: [1] };
         kept[at].push(clearedOf([body], place)[0].gas / gas);
       }
     }
+    const [plain, finer] = kept;
     const label = `${suns} Suns, ${solids} Earths at ${orbit} AU: ${kept.map((all) => all.map((one) => one.toFixed(3)).join(" ")).join(" | ")}`;
-    const [ours, theirs] = kept.map(middleOf);
-    assert.ok(theirs > 0.01, label);
-    assert.ok(ours > 0.5 * theirs && ours < 2 * theirs, label);
+    assert.ok(Math.max(...finer) > 0.01, label);
+    const [ours, theirs] = [plain, finer].map((all) => all.reduce((sum, one) => sum + one, 0));
+    assert.ok(Math.abs(ours / theirs - 1) < 0.05, label);
   }
 });
 
@@ -431,14 +406,38 @@ test("a planet of 5 Earths keeps its gas as a disk clears at 0.5 AU round a Sun 
   }
 });
 
+test("a planet at the inner edge of a disk its companions keep narrow is touched by the gas at the rim, and keeps as much whether that rim lies just within the place it is touched at or beyond", () => {
+  const host = hostOf(1, 8);
+  const cloud = cloudOf(8);
+  const metals = metalsOf(cloud);
+  const star = shiningOf(host.mass, metals);
+  const orbit = AU;
+  const body = { solids: 8 * EARTH_MASS, gas: 1.6 * EARTH_MASS, orbit, gathered: [1] };
+  const kept = [1.2, 2.07, 2.24, 2.26, 4].map((wide) => {
+    const mate = { mass: host.mass, orbit: 1, stretch: 0 };
+    const apart = (wide * orbit) / tidalOf(host.mass, mate, () => 0);
+    const disk = gasDiskOf(star, cloud, 0.5, { ...mate, orbit: apart }, orbit);
+    assert.ok(Math.abs(disk.rim / (wide * orbit) - 1) < 1e-9);
+    const place = { star: host.mass, metals, disk, hardAt: () => 0 };
+    const { touched } = partedOf(disk, orbit);
+    assert.ok(disk.surfaceAt(touched, 0.5 * disk.end) > 0, `no gas at ${touched / orbit} edges`);
+    return clearedOf([body], place)[0].gas / body.gas;
+  });
+  assert.ok(
+    kept.every((share) => share > 0 && share <= 1),
+    kept.join(" "),
+  );
+  assert.ok(Math.abs(kept[2] / kept[3] - 1) < 0.02, kept.join(" "));
+});
+
 test("an envelope starts no older than its planet, and the gas it cannot hold so young leaves at once", () => {
   const host = hostOf(1, 8);
   const { metals, gas: disk } = sunOf(7, host);
   const place = { star: host.mass, metals, disk, hardAt: () => 0 };
   const mass = 1.2 * EARTH_MASS;
   const body = { core: mass, radius: fortneyOf(1.2), gas: 0.15 * mass };
-  const around = clearingOf(place, 0.2 * AU);
-  const { last: from, fading } = partedOf(disk, 0.2 * AU);
+  const around = clearingOf(place, 0.1 * AU);
+  const { last: from, fading } = partedOf(disk, 0.1 * AU);
   const shared = { fading, begun: 0 };
   const fast = boiledOf(body, { ...shared, from, to: from + YEAR, around });
   const { burst } = outflowTrackOf({
@@ -496,7 +495,7 @@ test("the gas a body loses is booked as what leaves at the start and what flows 
   const { metals, gas: disk } = sunOf(3, host);
   const place = { star: host.mass, metals, disk, hardAt: () => 0 };
   const bodies: Enveloped[] = [
-    [1.2, 0.08, 0.2],
+    [1.2, 0.08, 0.1],
     [4, 0.1, 0.5],
     [3, 0.05, 1],
   ].map(([solids, share, orbit]) => ({

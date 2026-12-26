@@ -39,6 +39,8 @@ const movedOn = (first: number, marks: (Pick<Mark, "time" | "from" | "to"> & Par
   orbit: first * ASTRONOMICAL_UNIT,
   solids: EARTH_MASS,
   gas: 0,
+  growth: [],
+  joinings: [],
   marks: marks.map((mark) => ({ solids: EARTH_MASS, gas: 0, ...mark })),
 });
 
@@ -143,7 +145,7 @@ test("a moon out of the hold its planet keeps on the orbit an encounter leaves i
 
 test("the trail of a made planet starts where the gas left it and has after its last encounter the girth the module gave it", () => {
   let [moved, read] = [0, 0];
-  for (let seed = 1; seed <= 12; seed++) {
+  for (let seed = 1; seed <= 20; seed++) {
     const system = tracedSystem(seed, { star: null });
     const planets = (describedOf(system)?.zones ?? []).flatMap((zone) => zone.planets);
     for (const { physics, name } of system.bodies) {

@@ -4,10 +4,12 @@ import type { Encounters } from "./encounters.ts";
 import { ROCK_START } from "./heat.ts";
 import { type Blow, type History, historiesOf, type Mark, strikeOf } from "./history.ts";
 import { lifeIn } from "./metals.ts";
-import { type GasDisk, gasOpacityOf, heatOf, heightOf } from "./nebula.ts";
+import { gasOpacityOf, midHeatOf, warmthOf } from "./midplane.ts";
+import type { GasDisk } from "./nebula.ts";
 import { balanceHeat, DALTON, GAS_WEIGHT, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import { FREEZING } from "./solids.ts";
+import { DRIVE } from "./torque.ts";
 
 export interface Lost {
   burst: number;
@@ -35,6 +37,7 @@ const SETTLED = 1e7 * YEAR;
 const YOUNGEST = 1e4 * YEAR;
 const RAYS = 48;
 const PARTED = 0.1;
+const ENDING = 1e-3;
 const PARTINGS = [64, 8, 8];
 const ROUNDS = 40;
 const CLEAR = 1e26 * GAS_WEIGHT * DALTON;
@@ -44,11 +47,14 @@ const WET = 150;
 const SOWN = 0;
 const STRUCK_KEPT = 0.5;
 
-const surfaceOf = (disk: GasDisk, orbit: number) => (time: number) =>
-  time < disk.end
-    ? disk.surfaceAt(orbit, time)
-    : disk.surfaceAt(orbit, disk.end * (1 - 1e-9)) *
-      Real.exp((disk.end - time) / (PARTED * disk.end));
+const surfaceOf = (disk: GasDisk, orbit: number) => {
+  const [before, held] = [ENDING, 1e-9].map((share) =>
+    disk.surfaceAt(orbit, disk.end * (1 - share)),
+  );
+  const pace = held > 0 ? Math.max(1 / PARTED, Real.log(before / held) / ENDING) / disk.end : 0;
+  return (time: number) =>
+    time < disk.end ? disk.surfaceAt(orbit, time) : held * Real.exp((disk.end - time) * pace);
+};
 
 export function partingOf(disk: GasDisk, orbit: number): number | undefined {
   let [from, to] = [0, disk.end * (1 - 1e-9)];
@@ -81,7 +87,7 @@ export interface Parted {
 
 export function partedOf(disk: GasDisk, orbit: number): Parted {
   const within = partingOf(disk, orbit);
-  const touched = within === undefined ? GROUND * disk.inner : orbit;
+  const touched = within === undefined ? Math.min(GROUND * disk.inner, disk.rim) : orbit;
   const last = within ?? partingOf(disk, touched) ?? disk.end * (1 - 1e-9);
   const surfaceAt = surfaceOf(disk, touched);
   const fallen = surfaceAt(last) / Math.E;
@@ -100,10 +106,10 @@ export function clearingOf(
 ): (time: number) => Around {
   const surfaceAt = surfaceOf(disk, touched);
   const whole = surfaceAt(last);
-  const heats = disk.heatsAt(last);
+  const warmth = warmthOf(star, metals, DRIVE.stirring, touched);
+  const guess = disk.heatAt(touched, last);
   const densityAt = (at: number) =>
-    disk.surfaceAt(at, last) /
-    (Math.sqrt(2 * Math.PI) * heightOf(heatOf(heats, at), at, star) * at);
+    disk.surfaceAt(at, last) / (Math.sqrt(2 * Math.PI) * disk.heightAt(at, last) * at);
   const dense = densityAt(touched);
   const step = Real.log(touched / disk.inner) / RAYS;
   let [depth, column] = [0, 0];
@@ -111,24 +117,19 @@ export function clearingOf(
     const at = disk.inner * Real.exp((ray + 0.5) * step);
     const passed = densityAt(at) * at * step;
     column += passed;
-    depth += passed * gasOpacityOf(heatOf(heats, at), densityAt(at), metals);
+    depth += passed * gasOpacityOf(disk.heatAt(at, last), densityAt(at), metals);
   }
+  const { glow, grazing } = disk.shoneAt(last);
   return (time) => {
-    const left = time > last ? surfaceAt(time) / whole : 1;
+    const left = time <= last ? 1 : whole > 0 ? surfaceAt(time) / whole : 0;
     const shaded = depth * left;
-    const thinned = {
-      ...heats,
-      lit: heats.lit * Real.pow(-Real.expm1(-shaded), 0.25),
-      fed: heats.fed * Math.sqrt(left),
-      evaporating: heats.evaporating * left,
-    };
+    const caught = -Real.expm1(-shaded);
+    const shone = { glow: glow * caught, grazing: grazing * caught };
+    const heat = midHeatOf(warmth, shone, whole * left, guess);
     const then = Math.max(time, YOUNGEST);
     const direct = balanceHeat(glowAt?.(then) ?? lifeIn(star, metals, then).glow, orbit, 0);
     return {
-      heat: Real.pow(
-        Real.pow(heatOf(thinned, touched), 4) + Real.pow(direct, 4) * Real.exp(-shaded),
-        0.25,
-      ),
+      heat: Real.pow(Real.pow(heat, 4) + Real.pow(direct, 4) * Real.exp(-shaded), 0.25),
       density: left > FAINT.disk ? dense * left : 0,
       hard: column * left > CLEAR ? 0 : hardAt(then) / (4 * Math.PI * orbit * orbit),
     };

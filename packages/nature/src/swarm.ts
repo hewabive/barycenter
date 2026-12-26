@@ -1,0 +1,176 @@
+import type { Mixture } from "./cloud.ts";
+import type { Dust } from "./dust.ts";
+import { YEAR } from "./physics.ts";
+import * as Real from "./real.ts";
+import { FREEZING, solidsOf } from "./solids.ts";
+
+export interface Belt {
+  inner: number;
+  outer: number;
+  mass: number;
+  gathered: number[];
+}
+
+export interface Hours {
+  rows: number[][];
+  share: number;
+}
+
+export interface Swarm {
+  solidsIn(near: number, far: number): number;
+  takeIn(): void;
+  drain(near: number, far: number, depth: number, given: number[], hours: Hours): number;
+  giveBack(orbit: number, mass: number): void;
+  left(): number;
+  belts(): Belt[];
+}
+
+const GRID = { from: 0.5, cells: 512 };
+const BELT = 0.5;
+const BANDS = { dry: 200, wet: 100, cold: 25 };
+export const HOURS = { each: 7e4 * YEAR, count: 44 };
+
+export const noHours = () => FREEZING.map(() => new Array<number>(HOURS.count).fill(0));
+
+export const bandOf = (heat: number) => {
+  const band = FREEZING.findIndex((freezing) => heat <= freezing);
+  return band < 0 ? FREEZING.length - 1 : band;
+};
+
+export function beltsOf(
+  bounds: ArrayLike<number>,
+  laid: ArrayLike<number>,
+  left: ArrayLike<number>,
+  bandsAt: (cell: number) => [band: number, share: number][],
+): Belt[] {
+  const belts: Belt[] = [];
+  let open: Belt | undefined;
+  for (let cell = 0; cell < laid.length; cell++) {
+    const kept = laid[cell] > 0 && left[cell] >= BELT * laid[cell];
+    if (!kept) {
+      open = undefined;
+      continue;
+    }
+    if (open === undefined) {
+      open = { inner: bounds[cell], outer: bounds[cell], mass: 0, gathered: FREEZING.map(() => 0) };
+      belts.push(open);
+    }
+    open.outer = bounds[cell + 1];
+    open.mass += left[cell];
+    for (const [band, share] of bandsAt(cell)) {
+      open.gathered[band] += share * left[cell];
+    }
+  }
+  return belts;
+}
+
+export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
+  const { cells } = GRID;
+  const inner = Real.log(GRID.from * edge);
+  const width = (Real.log(dust.far) - inner) / cells;
+  const bounds = Float64Array.from({ length: cells + 1 }, (_, cell) =>
+    Real.exp(inner + cell * width),
+  );
+  const [laid, held] = Array.from({ length: 2 }, () => new Float64Array(cells));
+  const [dryBand, wetBand, coldBand] = [BANDS.dry, BANDS.wet, BANDS.cold].map(bandOf);
+  const [rock, wet, whole] = [dryBand, wetBand, coldBand].map(
+    (band) => solidsOf(mixture, FREEZING[band]).dust,
+  );
+  const makes: [band: number, share: number][][] = Array.from({ length: cells }, () => []);
+  const parts = new Float64Array(cells * HOURS.count);
+  const wholes = new Float64Array(cells);
+  let [firstHour, lastHour] = [HOURS.count, 0];
+  let turned = 0;
+
+  const makeAt = (cell: number, mass: number) => {
+    const hour = Math.min(HOURS.count - 1, Math.floor(dust.time / HOURS.each));
+    const left = wholes[cell] > 0 ? held[cell] / wholes[cell] : 0;
+    for (let each = firstHour; each <= lastHour; each++) {
+      parts[cell * HOURS.count + each] *= left;
+    }
+    parts[cell * HOURS.count + hour] += mass;
+    firstHour = Math.min(firstHour, hour);
+    lastHour = Math.max(lastHour, hour);
+    held[cell] += mass;
+    wholes[cell] = held[cell];
+  };
+
+  const cellOf = (orbit: number) =>
+    Math.min(cells - 1, Math.max(0, Math.floor((Real.log(orbit) - inner) / width)));
+  const partOf = (cell: number, low: number, high: number) => {
+    const [near, far] = [Math.max(low, bounds[cell]), Math.min(high, bounds[cell + 1])];
+    const [below, above] = [bounds[cell], bounds[cell + 1]];
+    return far > near ? (far * far - near * near) / (above * above - below * below) : 0;
+  };
+
+  return {
+    solidsIn: (near, far) => {
+      const last = cellOf(far);
+      let sum = 0;
+      for (let cell = cellOf(near); cell <= last; cell++) {
+        sum += partOf(cell, near, far) * held[cell];
+      }
+      return sum;
+    },
+    takeIn: () => {
+      if (dust.books.turned === turned) {
+        return;
+      }
+      turned = dust.books.turned;
+      for (let cell = 0; cell < cells; cell++) {
+        const made = dust.madeIn(bounds[cell], bounds[cell + 1]);
+        if (!(made.mass > laid[cell])) {
+          continue;
+        }
+        makeAt(cell, made.mass - laid[cell]);
+        laid[cell] = made.mass;
+        const ofCold = Math.min(
+          1,
+          (made.cold / made.mass) * (whole / Math.max(whole - wet, 0)) || 0,
+        );
+        const iced = Math.max(0, made.water / made.mass - (ofCold * (wet - rock)) / whole);
+        const ofWet = Math.min(1 - ofCold, (iced * wet) / (wet - rock) || 0);
+        makes[cell] = [
+          [Math.max(dryBand, bandOf(made.heat)), 1 - ofCold - ofWet],
+          [wetBand, ofWet],
+          [coldBand, ofCold],
+        ];
+      }
+    },
+    drain: (near, far, depth, given, { rows, share: kept }) => {
+      const last = cellOf(far);
+      const share = -Real.expm1(-depth);
+      let taken = 0;
+      for (let cell = cellOf(near); cell <= last; cell++) {
+        const out = partOf(cell, near, far) * held[cell] * share;
+        if (!(out > 0)) {
+          continue;
+        }
+        held[cell] -= out;
+        taken += out;
+        for (const [band, of] of makes[cell]) {
+          given[band] += out * of;
+          const each = (kept * out * of) / wholes[cell];
+          if (!(each > 0)) {
+            continue;
+          }
+          const row = rows[band];
+          for (let hour = firstHour; hour <= lastHour; hour++) {
+            row[hour] += each * parts[cell * HOURS.count + hour];
+          }
+        }
+      }
+      return taken;
+    },
+    giveBack: (orbit, mass) => {
+      const cell = cellOf(orbit);
+      if (wholes[cell] > 0) {
+        held[cell] += mass;
+      } else {
+        makeAt(cell, mass);
+      }
+    },
+    left: () => held.reduce((sum, mass) => sum + mass, 0),
+    belts: () => beltsOf(bounds, laid, held, (cell) => makes[cell]),
+  };
+}

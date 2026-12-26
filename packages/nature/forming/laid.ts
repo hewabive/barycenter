@@ -4,6 +4,7 @@ import { marksOf, shineOf, starOf } from "../src/kindling.ts";
 import {
   blockOf,
   FLOOR_SHARE,
+  HOLD_ROOM,
   INNER_EDGE,
   ladderOf,
   leanedOf,
@@ -12,7 +13,8 @@ import {
   reachOf,
   STAR_CLEARANCE,
 } from "../src/layout.ts";
-import { starDawn } from "../src/physics.ts";
+import type { Mate } from "../src/nebula.ts";
+import { holdOf, starDawn } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { smooth } from "../src/spans.ts";
 import {
@@ -45,8 +47,11 @@ export interface Laid {
 
 const diceOf = (seed: number) => (salt: number) => createRandom((seed + 1) ^ salt);
 
-export function zoneOf(seed: number, host: Host): Zone {
-  const { cloud, metals, gas } = sunOf(seed, host);
+const roomOf = (mass: number, mate: Mate) =>
+  HOLD_ROOM * holdOf(mate.mass / (mass + mate.mass), mate.stretch) * mate.orbit;
+
+export function zoneOf(seed: number, host: Host, mate: Mate | null = null): Zone {
+  const { cloud, metals, gas } = sunOf(seed, host, mate);
   const sun = { ...starOf(host.mass, hostAgeOf(seed, host), diceOf(seed)(SALTS.star)), tilt: 0 };
   const centre = sun.physics;
   const inner = Math.max(INNER_EDGE * reachOf(centre.glow), STAR_CLEARANCE * centre.radius);
@@ -57,7 +62,7 @@ export function zoneOf(seed: number, host: Host): Zone {
     around: 0,
     inner,
     floor: FLOOR_SHARE * inner,
-    outer: Number.POSITIVE_INFINITY,
+    outer: mate === null ? Number.POSITIVE_INFINITY : roomOf(host.mass, mate),
     lent: 0,
     beacons: [],
     dawn: starDawn(host.mass),
@@ -65,7 +70,6 @@ export function zoneOf(seed: number, host: Host): Zone {
     last: true,
     sun,
     airy: gas.end,
-    closing: Number.POSITIVE_INFINITY,
     gas,
     shine: shineOf([sun], undefined, metals),
     marks: marksOf([sun], 0, metals),

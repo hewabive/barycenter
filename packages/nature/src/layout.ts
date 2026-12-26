@@ -16,14 +16,14 @@ import { coldOf } from "./cold.ts";
 import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
 import type { GivenMoon, Zone } from "./drafts.ts";
 import { type EncounterSetup, encountersOf, massOf, type Planet } from "./encounters.ts";
-import { type Belt, type Forming, formingOf } from "./forming.ts";
+import { type Forming, formingOf } from "./forming.ts";
 import { type Level, levelsBy } from "./growth.ts";
 import { type History, waitsOf } from "./history.ts";
 import { trackOf } from "./infall.ts";
 import { type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { lifeIn } from "./metals.ts";
 import { type Braced, looseOf, type Room, type Seat } from "./moons.ts";
-import { type GasDisk, windowOf } from "./nebula.ts";
+import type { GasDisk } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BROWN_LEAST,
@@ -55,6 +55,7 @@ import { type Aged, agedOf, clearedOf, type Place, strippedOf } from "./shedding
 import type { Site } from "./sites.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { amid, between } from "./spans.ts";
+import type { Belt } from "./swarm.ts";
 import { poleAt, tipped, turnedBy } from "./swings.ts";
 import { heldBy, temperateOf } from "./temperate.ts";
 import type { Bend, Disk, Physics, Plane } from "./types.ts";
@@ -829,7 +830,7 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   }
   const { world } = dice;
   const mass = zone.centre.mass;
-  const gas = windowOf(zone.gas, zone.inner, Number.POSITIVE_INFINITY, zone.airy);
+  const { gas } = zone;
   if (!(gas.rim > gas.inner)) {
     return null;
   }
@@ -841,7 +842,7 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   }
   const luck = zonedOf(world, dice.zone, ZONE_DRAWS.module);
   const formed = formingOf(gas, mass, zone.cloud, { luck });
-  const place = placeOf(zone, gas);
+  const place = placeOf(zone, formed.disk);
   const made = { ...formed, bodies: clearedOf(formed.bodies, place, prime) };
   const met = encountersOf(made, { ...hostingOf(zone), age: prime, luck });
   const after = agedOf(formed.bodies, made.bodies, met, place, prime);
@@ -1053,8 +1054,7 @@ function* layerOf(
     others,
     empirical ? "au" : "light",
   ).giants.filter(({ mass }) => mass <= most);
-  const window = windowOf(zone.gas, zone.inner, Number.POSITIVE_INFINITY, zone.airy);
-  const place = placeOf(zone, window);
+  const place = placeOf(zone, zone.gas);
   const { planets: inner } = innerAmongOf(
     centre,
     [...others, ...giants],

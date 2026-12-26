@@ -58,7 +58,7 @@ import { lockOf } from "../src/tides.ts";
 import { GASES, type Physics } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 import { SEEDS, sketched, sketches } from "./systems.ts";
-import { BELTED, DRAWN_IN, laidAs, YOUNG_WIDE } from "./worlds.ts";
+import { BELTED, CYCLED, DRAWN_IN, LONE_GIANT, laidAs, YOUNG_GIANT, YOUNG_WIDE } from "./worlds.ts";
 
 test("a system has one star at its root and others around it", () => {
   for (const seed of SEEDS) {
@@ -203,7 +203,11 @@ const looseOf = (bodies: { label: string; physics: Physics }[]) =>
     .map(({ label, held }) => `${label}: ${held}`);
 
 test("a planet in gas is no wider than a twentieth of GM/c², where Owen and Wu 2016 see its boil-off end", () => {
-  const bodies = sketches().flatMap(({ label, system }) =>
+  const given = [LONE_GIANT, YOUNG_GIANT, ...CYCLED].map((world) => ({
+    label: world.label,
+    system: laidAs(world),
+  }));
+  const bodies = [...sketches(), ...given].flatMap(({ label, system }) =>
     system.bodies
       .filter(({ physics }) => inGas(physics))
       .map(({ name, physics }) => ({ label: `${label}, ${name}`, physics })),

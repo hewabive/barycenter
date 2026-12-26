@@ -1,5 +1,6 @@
 import { GIGAYEAR } from "../src/index.ts";
 import { sketched } from "./systems.ts";
+import { planFor } from "./world.ts";
 
 const AGES = [0.5, 2, 4, 6, 9, 11];
 
@@ -22,7 +23,7 @@ export function birthsOf(seeds: number[]): Births {
       return first !== undefined;
     };
     for (const age of AGES) {
-      const { bodies } = sketched(seed, { star: null, age: age * GIGAYEAR });
+      const { bodies } = sketched(seed, { ...planFor(seed), age: age * GIGAYEAR });
       for (const { name, seed: own, skewed } of bodies) {
         found.bodies += tell(name, own) ? 1 : 0;
         found.stars += skewed !== null && tell(`axis of ${name}`, skewed.born) ? 1 : 0;

@@ -59,7 +59,7 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
   const place = {
     star: host.mass,
     metals,
-    disk: gas,
+    disk: made.disk,
     hardAt: (time: number) =>
       hardOf(host.mass, time, lifeIn(host.mass, metals, time).glow, MIDDLING, null, metals),
   };
@@ -98,15 +98,13 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
     unsettled: unheldIn(after.encounters).length,
     uncrossed: after.uncrossed,
     unstirred: after.unstirred,
-    excess: (made.budget.held + made.budget.vapour) / made.budget.began - 1,
+    excess: made.budget.held / made.budget.began - 1,
     solids: {
       dust: made.budget.dust / EARTH_MASS,
       laid: made.budget.laid / EARTH_MASS,
-      made: made.budget.made / EARTH_MASS,
-      passed: made.budget.passed / EARTH_MASS,
-      unreached: made.budget.unreached / EARTH_MASS,
-      refused: made.budget.refused / EARTH_MASS,
-      vapour: made.budget.vapour / EARTH_MASS,
+      pebbles: made.budget.pebbles / EARTH_MASS,
+      drained: made.budget.drained / EARTH_MASS,
+      thrown: made.budget.thrown / EARTH_MASS,
     },
     cut: made.cut,
     crossed: after.encounters.find(({ scattered }) => scattered.length >= 2)?.time,

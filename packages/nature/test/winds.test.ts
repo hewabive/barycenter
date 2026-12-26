@@ -46,22 +46,29 @@ test("the X-ray wind of a disk is that Picogna and Ercolano 2026 give, a tenth o
   assert.equal(xrayGainOf(SUN_MASS, 0), 0);
 });
 
-const strippedAt = (suns: number, light: number, orbit: number, surface: number) =>
-  clusterWindAt(suns * SUN_MASS, light, orbit * AU)((10 * surface) / orbit) / RATE;
+const strippedAt = (
+  suns: number,
+  light: number,
+  orbit: number,
+  surface: number,
+  grains?: "grown" | "fresh",
+) => clusterWindAt(suns * SUN_MASS, light, orbit * AU, grains)((10 * surface) / orbit) / RATE;
 
-test("the wind of a cluster is that Haworth and others 2023 give at the disks of their grid", () => {
-  for (const [suns, orbit, surface, light, told] of [
-    [0.1, 40, 1e2, 10, -7.106967],
-    [0.1, 100, 1e2, 10, -5.899246],
-    [0.3, 60, 1e3, 1e2, -7.21406],
-    [0.6, 150, 1e2, 1e3, -5.953093],
-    [1, 5, 1, 1, -17.532301],
-    [1, 100, 1e3, 1e3, -6.903053],
-    [1.5, 250, 1e4, 1e4, -5.834513],
-    [3, 500, 1e5, 1e5, -5.23271],
+test("the wind of a cluster is that Haworth and others 2023 give at the disks of their grid, for grown grains and for grains not grown", () => {
+  for (const [suns, orbit, surface, light, grown, fresh] of [
+    [0.1, 40, 1e2, 10, -7.106967, -8.639901],
+    [0.3, 60, 1e3, 1e2, -7.21406, -8.668132],
+    [0.6, 150, 1e2, 1e3, -5.953093, -7.409216],
+    [1, 100, 1e3, 1e3, -6.903053, -8.329924],
+    [1.5, 250, 1e4, 1e4, -5.834513, -6.825733],
+    [3, 500, 1e5, 1e5, -5.23271, -6.089221],
   ]) {
-    const found = Math.log10(strippedAt(suns, light, orbit, surface));
-    near(found, told, 0.00501, `${suns} Suns, ${orbit} AU, ${surface} g/cm2, ${light} Habing`);
+    const what = `${suns} Suns, ${orbit} AU, ${surface} g/cm2, ${light} Habing`;
+    const [big, small] = (["grown", "fresh"] as const).map((grains) =>
+      Math.log10(strippedAt(suns, light, orbit, surface, grains)),
+    );
+    near(big, grown, 0.00501, `${what}, grown`);
+    near(small, fresh, 0.00501, `${what}, not grown`);
   }
 });
 

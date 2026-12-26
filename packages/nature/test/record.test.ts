@@ -54,6 +54,7 @@ import { examplesOf } from "./examples.ts";
 import { pairedOf } from "./picks.ts";
 import { planetsOf, sketched, trimmedOf } from "./systems.ts";
 import {
+  besideStar,
   CYCLED,
   CYCLED_MOONS,
   FROZEN_LATE,
@@ -299,9 +300,9 @@ test("a body with no spin of its own turns with its month, or else with its orbi
 });
 
 test("a record gives the light each step of the past of a made planet kept", () => {
-  let steps = 0;
-  for (let seed = 1; seed <= 40; seed++) {
-    const system = sketched(seed, { star: null });
+  let [steps, stood] = [0, 0];
+  for (let seed = 1; seed <= 20; seed++) {
+    const system = laidAs(besideStar(seed));
     const { bodies } = system;
     const [star] = bodies;
     const { mass, age, metals = 0 } = star.physics;
@@ -319,16 +320,21 @@ test("a record gives the light each step of the past of a made planet kept", () 
       const distance = widening(orbit * (1 - stretch ** 2) ** 0.25, shine, age);
       const year = yearOf(orbit, mass);
       const still = recordOf(shine, [], path({ distance, year: () => year }));
-      const record = physics.lock === undefined ? still : recordFor(system, name);
+      const record = recordFor(system, name);
       assert.ok(record !== null);
       for (const { since, light = Number.NaN } of physics.vent?.past ?? []) {
-        const then = starlightAt(record, since);
+        const there = legAt(record, since).distance(since);
+        const isFree = physics.lock === undefined;
+        const stands = isFree && close(there, distance(since), 1e-4);
+        assert.ok(stands || !isFree || since < age, `seed ${seed}, ${name} stands elsewhere now`);
+        const then = starlightAt(stands ? still : record, since);
+        stood += stands ? 1 : 0;
         assert.ok(Math.abs(then / light - 1) < 5e-4, `seed ${seed}: ${then} ${light}`);
         steps += 1;
       }
     }
   }
-  assert.ok(steps > 200, `${steps}`);
+  assert.ok(steps > 200 && stood > 100, `${steps}, ${stood} of planets that stand`);
 });
 
 const close = (one: number, other: number, share: number) =>
@@ -364,8 +370,8 @@ test("the record of a body at its age is the body as it is made", () => {
   let worlds = 0;
   let moons = 0;
   let held = 0;
-  for (let seed = 1; seed <= 48; seed++) {
-    const system = sketched(seed, { star: null });
+  for (let seed = 1; seed <= 80; seed++) {
+    const system = seed > 60 ? laidAs(besideStar(seed)) : sketched(seed, { star: null });
     const { bodies } = system;
     const worldsHere = new Set(planetsOf(bodies));
     for (const body of bodies) {
@@ -576,7 +582,7 @@ test("a system is reckoned at the age it lists", () => {
 
 test("a system laid with its past is the one laid without, and that one names what to call when its past is asked", () => {
   for (const [seed, plan] of [
-    [2, { star: null }],
+    [6, { star: null }],
     [1, planOf(CYCLED_MOONS[0])],
   ] as const) {
     const now = sketchSystem(seed, plan);

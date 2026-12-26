@@ -155,6 +155,10 @@
     "slow-empirical": {
       "most": 0,
       "cause": "none is counted"
+    },
+    "draining": {
+      "most": 0,
+      "cause": "the first count held"
     }
   }
 }

@@ -113,7 +113,9 @@ test("each row of the streaks of a layer goes round in the year of its distance"
 });
 
 test("a turn that grows in the frame of a disk goes round its pole as the planets of its plane do", () => {
-  const planets = sketchSystem(1, { star: null }).bodies.filter((body) => body.parent !== null);
+  const planets = [1, 2, 3, 4].flatMap((seed) =>
+    sketchSystem(seed, { star: null }).bodies.filter((body) => body.parent !== null),
+  );
   const tilted = planets.flatMap((body) =>
     [0.4, 1.9, 3].map((slant, at) => ({ ...body, slant, node: body.node + at })),
   );

@@ -15,6 +15,7 @@ import { legAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
+import { besideStar, laidAs } from "./worlds.ts";
 
 const close = (one: number, other: number, share: number) =>
   Math.abs(one - other) <= share * Math.max(Math.abs(one), Math.abs(other));
@@ -22,14 +23,18 @@ const close = (one: number, other: number, share: number) =>
 test("a body is shown with the day its record gives at its age, the day its climate reads", () => {
   const apart = { spun: 0, held: 0, paired: 0 };
   let moved = 0;
+  const given = [1, 2, 3, 4];
   const seeds = new Set([
+    ...given,
     ...Array.from({ length: 40 }, (_, at) => at + 31),
     ...examplesOf("moonHeld").map(({ seed }) => seed),
   ]);
   for (const seed of seeds) {
     for (const years of [null, 5e7, 2e9, 9e9]) {
-      const plan = { star: null, ...(years && { age: years * YEAR }) };
-      const system = sketched(seed, plan);
+      const then = years === null ? undefined : years * YEAR;
+      const system = given.includes(seed)
+        ? laidAs(besideStar(seed), then)
+        : sketched(seed, { star: null, ...(then && { age: then }) });
       const { bodies } = system;
       for (const body of bodies) {
         const { name, parent, physics, shared } = body;

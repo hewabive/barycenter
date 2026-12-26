@@ -1,13 +1,24 @@
 import assert from "node:assert/strict";
+import { earthy, icyIn, largeMoon, midway } from "../census/claims/moons.ts";
 import { breakOf, limitOf, paceOf, storeOf } from "../src/figure.ts";
-import { GIGAYEAR, type Sketch, starborn, surveySystem, wrapped } from "../src/index.ts";
+import {
+  GIGAYEAR,
+  type Plan,
+  type Sketch,
+  SUN_MASS,
+  starborn,
+  surveySystem,
+  wrapped,
+} from "../src/index.ts";
 import { turningOf } from "../src/interior.ts";
-import { ASTRONOMICAL_UNIT, densityOf, EARTH_MASS, GRAVITY, ICY_SHARE } from "../src/physics.ts";
+import { densityOf, EARTH_MASS, GRAVITY } from "../src/physics.ts";
 import { INTACT_MOST, LARGE_MOST, unitOf } from "../src/strike.ts";
 import { recordFor } from "../src/system.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
 import type { Body } from "../src/types.ts";
+import { oligarchsOf } from "./oligarchs.ts";
 import { sketched, surveyed } from "./systems.ts";
+import { besideStar, lowMooned, planOf } from "./worlds.ts";
 
 export interface Taken {
   earths: number;
@@ -24,9 +35,6 @@ export interface Taken {
   heaviest: number;
 }
 
-const HALF_MOON = 0.5 * 7.342e22;
-const MERCURY = 3.301e23;
-const MIDWAY = [0.5 * ASTRONOMICAL_UNIT, 4 * ASTRONOMICAL_UNIT];
 const LUMP = 1e-4;
 const DOUBLE = 0.04;
 
@@ -44,13 +52,29 @@ function heldBy(body: Body, bodies: Body[]): number {
     );
 }
 
-const icyIn = ({ ice, lost, mass }: Body["physics"]) => ice + lost / mass >= ICY_SHARE;
-
 function bidOf(system: Sketch, body: Body): number {
   const held = recordFor(system, body.name)?.legs.find(({ what }) => what === "held");
   return held === undefined || !Number.isFinite(held.from)
     ? body.physics.year
     : held.year(held.from) / (held.lock?.(held.from) ?? 1);
+}
+
+export const GIVEN = { from: 201, merged: 221, low: 261, to: 266 };
+
+export function planFor(seed: number): Plan {
+  if (seed < GIVEN.from) {
+    return { star: null };
+  }
+  if (seed >= GIVEN.low) {
+    return planOf(lowMooned(seed));
+  }
+  return seed < GIVEN.merged
+    ? planOf(besideStar(seed))
+    : {
+        star: null,
+        age: 4.5 * GIGAYEAR,
+        layout: { star: { mass: SUN_MASS }, zones: [{ planets: oligarchsOf(seed) }] },
+      };
 }
 
 export function takenOf(seeds: number[]): Taken {
@@ -63,13 +87,14 @@ export function takenOf(seeds: number[]): Taken {
   const spins: number[] = [];
   let earths = 0;
   let lunar = 0;
-  let midway = 0;
-  let midwayLunar = 0;
+  let between = 0;
+  let betweenLunar = 0;
   let heaviest = 0;
   for (const seed of seeds) {
-    const drawn = sketched(seed, { star: null });
-    const { bodies } = surveyed(seed, { star: null });
-    const once = surveySystem(seed, { star: null, age: 0.2 * GIGAYEAR }).bodies;
+    const plan = planFor(seed);
+    const drawn = sketched(seed, plan);
+    const { bodies } = surveyed(seed, plan);
+    const once = surveySystem(seed, { ...plan, age: 0.2 * GIGAYEAR }).bodies;
     for (const body of bodies) {
       const star = body.parent === null ? null : bodies[body.parent];
       if (star === null || !starborn(star.physics) || starborn(body.physics)) {
@@ -118,13 +143,12 @@ export function takenOf(seeds: number[]): Taken {
           if (merged && physics.mass > 0.2 * EARTH_MASS && physics.lock === undefined) {
             spins.push(heldBy(young, once) / unitOf(physics));
           }
-          const earthy = physics.mass > 0.5 * EARTH_MASS;
-          const mooned = earthy && most > HALF_MOON ? 1 : 0;
-          earths += earthy ? 1 : 0;
+          const mooned = earthy(physics) && largeMoon({ mass: most }) ? 1 : 0;
+          earths += earthy(physics) ? 1 : 0;
           lunar += mooned;
-          if (physics.mass > MERCURY && physics.orbit > MIDWAY[0] && physics.orbit < MIDWAY[1]) {
-            midway += 1;
-            midwayLunar += mooned;
+          if (midway(physics)) {
+            between += 1;
+            betweenLunar += mooned;
           }
         }
       }
@@ -140,8 +164,8 @@ export function takenOf(seeds: number[]): Taken {
   return {
     earths,
     lunar,
-    midway,
-    midwayLunar,
+    midway: between,
+    midwayLunar: betweenLunar,
     held,
     near,
     free,

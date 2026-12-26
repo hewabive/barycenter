@@ -1262,7 +1262,7 @@ export function conservedOf(found: Disk[]): Conserved[] {
     {
       id: "created",
       count: found.filter((disk) => Math.abs(disk.excess) > KEPT_WITHIN).length,
-      says: "disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals left, the pebbles no core took, the dust no front reached and the dust left vapour at the front, differ from their seeds and dust at birth by over a part in a million",
+      says: "disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals and the dust left, differ from their seeds and dust by over a part in a million",
     },
     {
       id: "cut",
@@ -1491,12 +1491,7 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     forming(() => {
       const ledger = (pick: (solids: Ledger) => number, digits = 1) =>
         mean(found.map(({ solids }) => (solids === undefined ? 0 : pick(solids)))).toFixed(digits);
-      const percentOf = (pick: (solids: Ledger) => number) =>
-        (
-          (100 * mean(found.map(({ solids }) => (solids === undefined ? 0 : pick(solids))))) /
-          mean(found.map(({ solids }) => solids?.made ?? 0))
-        ).toFixed(2);
-      return `Solids of a disk on the mean: ${ledger(({ dust }) => dust)} Earths of dust at birth, ${ledger(({ laid }) => laid)} of it laid as planetesimals; the front makes ${ledger(({ made }) => made)} of pebbles from the rest, of which ${ledger(({ passed }) => passed)} no core takes, into the star or its gas; ${ledger(({ unreached }) => unreached)} of dust no front reaches and ${ledger(({ vapour }) => vapour)} it leaves vapour. Pebbles refused to cores that would take more in a meeting than the front made in it: ${ledger(({ refused }) => refused, 3)} Earths a disk, ${(100 * mean(found.map(({ solids }) => ((solids?.refused ?? 0) > 0 ? 1 : 0)))).toFixed(1)} % of disks, ${percentOf(({ refused }) => refused)} % of pebbles made.`;
+      return `Solids of a disk on the mean: ${ledger(({ dust }) => dust)} Earths of dust, of which ${ledger(({ laid }) => laid)} become planetesimals, ${ledger(({ pebbles }) => pebbles, 2)} feed cores as pebbles and ${ledger(({ drained }) => drained)} go into the star; cores throw ${ledger(({ thrown }) => thrown, 2)} of planetesimals out.`;
     }),
     shared(
       () =>

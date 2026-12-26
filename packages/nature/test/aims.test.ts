@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aroundOf, type Grown, movedOf, type Planet, sideOf } from "../forming/aims.ts";
+import { aroundOf, type Grown, movedOf, type Planet, scoresOf, sideOf } from "../forming/aims.ts";
+import { ASTRONOMICAL_UNIT } from "../src/physics.ts";
 
 const DISKS = 120;
 const EARTH: Planet = {
@@ -22,6 +23,9 @@ function grownWith(planetsOf: (seed: number) => Planet[]): Grown[] {
     iron: 0,
     heat: 5780,
     planets: planetsOf(around.seed),
+    paired: around.mates.map(({ orbit }, at) =>
+      orbit > 32 * ASTRONOMICAL_UNIT ? planetsOf(around.seed) : at === 0 ? null : [],
+    ),
   }));
 }
 
@@ -41,10 +45,35 @@ test("the zone of the aim holds the Earth and Mars and not Venus, and its water 
   assert.equal(oursIn([{ ...EARTH, water: 0.2, fluid: true }, EARTH], "water-much-0.5-1.5"), 0);
 });
 
+test("planets beside a companion are told over those of the same stars alone, and not told where no disk was cut", () => {
+  assert.equal(oursIn([HOT, COLD], "pairs-32-100"), 1);
+  assert.equal(oursIn([HOT, COLD], "pairs-10-32"), 0);
+  assert.ok(Number.isNaN(oursIn([HOT, COLD], "pairs-3-10")));
+  const mates = aroundOf(DISKS).flatMap((around) => around.mates);
+  assert.equal(mates.length, 3 * 19);
+  assert.ok(mates.every(({ stretch }) => stretch < 0.6));
+});
+
+test("two sides are judged by the rows both tell, with a scatter also where a draw tells none", () => {
+  const grown = grownWith((seed) => (seed % 9 === 0 ? [HOT] : [COLD]));
+  const lone = grown.map((one) => ({ ...one, paired: one.paired.map(() => null) }));
+  const [side, base] = [sideOf(grown), sideOf(lone)];
+  assert.equal(scoresOf(side).counted, scoresOf(base).counted + 2);
+  assert.equal(scoresOf(side, base).counted, scoresOf(base, side).counted);
+  assert.deepEqual(scoresOf(side, base).score, scoresOf(base, side).score);
+  assert.ok(scoresOf(side).draws.every(({ miss }) => Number.isFinite(miss)));
+});
+
 test("the sheet of the aim gives its rows in the order of the aim, rocky planets in the zone first", () => {
   const ids = sideOf(grownWith(() => [EARTH, HOT])).rows.map(({ id }) => id);
   const starts = ["zone", "zone-red", "hsu-1-0.5", "mulders-m-f", "valley", "dressing", "hot"];
-  const last = ["giants-300", "water-none-4-8", "water-much-0.5-1.5", "grether-brown"];
+  const last = [
+    "giants-300",
+    "pairs-32-100",
+    "water-none-4-8",
+    "water-much-0.5-1.5",
+    "grether-brown",
+  ];
   const places = [...starts, ...last].map((id) => ids.indexOf(id));
   assert.ok(places.every((place, at) => place >= 0 && (at === 0 || place > places[at - 1])));
 });

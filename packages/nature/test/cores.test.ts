@@ -5,16 +5,16 @@ import {
   type CoreTrack,
   captureOf,
   collisionOf,
-  condensedOf,
   coreOf,
   coreRadiusOf,
   coreTrackOf,
+  drinkingReachOf,
   effectiveOf,
   emptyPlace,
   isolationOf,
-  laidRadiusOf,
   type Medium,
   mediumOf,
+  PLANETESIMALS,
   type Place,
   seedOf,
   stirringOf,
@@ -22,8 +22,9 @@ import {
   torqueOf,
   weakenedOf,
 } from "../src/cores.ts";
+import { dustOf, sharesOf } from "../src/dust.ts";
 import { loneWindingOf } from "../src/kindling.ts";
-import { BORN_REACH, gasDiskOf } from "../src/nebula.ts";
+import { gasDiskOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -37,7 +38,6 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { solidsOf } from "../src/solids.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -140,6 +140,32 @@ test("a core in the 2D Hill regime follows the closed track of Johansen and othe
   assert.ok(checked >= 5);
 });
 
+test("a body under the change to the Hill regime takes the pebbles the headwind carries past it as Ida and others 2016 put it (their equations 36, 38 and 40), and one too small to hold them takes none", () => {
+  const [stokes, orbit, time] = [0.01, 5 * AU, 0.3 * MEGAYEAR];
+  const disk = johansenDisk(stokes, 0.01);
+  const place = emptyPlace();
+  disk.fill(place, orbit, time);
+  const wind = 0.5 * place.height ** 2 * (1.5 + johansenSurface + JOHANSEN.heat / 2);
+  const speed = wind * orbit * turnOf(orbit);
+  const inward = 2 * stokes * speed + 1.5 * 0.01 * place.height ** 2 * orbit * turnOf(orbit);
+  const layer = place.flux / (2 * Math.PI * orbit * inward);
+  const thick = place.height * orbit * Math.sqrt(1e-4 / stokes);
+  const change = (wind ** 3 * SUN_MASS) / (9 * stokes);
+  const takenAt = (mass: number) =>
+    coreOf({ mass, orbit, time, edge: 0.1 * AU }, disk).rates.pebbles;
+  for (const share of [0.03, 0.1, 0.3]) {
+    const hill = orbit * Math.cbrt((share * change) / (3 * SUN_MASS));
+    const held = (4 * share * change) / SUN_MASS / wind ** 3;
+    const reach = Math.sqrt((12 * stokes * hill ** 3) / (wind * orbit));
+    const caught = Math.exp(-((stokes / held) ** 0.65)) * reach;
+    const expected = (Math.PI * caught ** 2 * speed * layer) / (Math.sqrt(2 * Math.PI) * thick);
+    const ratio = takenAt(share * change) / expected;
+    assert.ok(ratio > 0.7 && ratio < 1.3, `${share} of the change: ${ratio}`);
+  }
+  const last = takenAt(1e-6 * change) / 1e-6 / takenAt(change);
+  assert.ok(last < 1e-6, `a millionth of the change takes ${last} of its share`);
+});
+
 test("cores in the disk of Johansen and others end as their Fig. 6 sorts them", () => {
   const disk = johansenDisk(0.01, 0.02);
   const inner = lastOf(coreTrackOf(seedAt(3, 0.9), disk));
@@ -174,8 +200,11 @@ test("a core takes no more pebbles or gas than the disk carries past it", () => 
           (node.time > track.nodes[index - 1].time && node.solids >= track.nodes[index - 1].solids),
       ),
     );
+    const halted = (0.1 * AU) / (1 - drinkingReachOf(last.solids + last.gas, SUN_MASS));
     assert.ok(
-      track.ended === "edge" ? last.orbit === 0.1 * AU : last.time === JOHANSEN.span,
+      track.ended === "edge"
+        ? last.orbit >= 0.1 * AU && last.orbit <= halted
+        : last.time === JOHANSEN.span,
       `ending from ${start} AU`,
     );
   }
@@ -259,33 +288,26 @@ test("a giant deep in its gap is driven by the gas beside it less what it takes,
   assert.ok(Math.abs(small.seen - 1) < 2e-3, `${small.seen}`);
 });
 
-test("the winds outside a core take their gas from it once, in the surface of its disk, as Tanaka and others 2020 give it (their equations 20 and 25)", () => {
+test("the winds outside a core take their gas from it once, in the surface of its disk", () => {
   const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
   const calm = { ...star, xray: () => 0, ionizing: () => 0, far: () => 0 };
   const drawn = cloudOf(5);
   const cloud = { ...drawn, crowd: { ...drawn.crowd, light: 0 } };
-  const disk = gasDiskOf(star, cloud, 0.5, 0.5);
-  const windless = gasDiskOf(calm, cloud, 0.5, 0.5);
-  const time = 0.8 * disk.end;
-  assert.ok(disk.lostAt(time) > 0.05 * disk.mass && windless.lostAt(time) === 0);
+  const disk = gasDiskOf(star, cloud, 0.5);
+  const windless = gasDiskOf(calm, cloud, 0.5);
+  const time = 0.5 * disk.end;
+  const [lost, lifted] = [disk, windless].map(
+    (gas) => gas.mass - gas.massAt(time) - gas.fallenAt(time),
+  );
+  assert.ok(lifted > 0, "the magnetic wind of the disk itself");
+  assert.ok(lost > lifted + 0.01 * SUN_MASS, `${lost / SUN_MASS} ${lifted / SUN_MASS}`);
   for (const orbit of [2 * AU, 5 * AU]) {
     const place = emptyPlace();
     const medium = mediumOf(disk, SUN_MASS, cloud);
     medium.fill(place, orbit, time);
-    const carried =
-      3 *
-      Math.PI *
-      medium.viscosity *
-      place.height ** 2 *
-      orbit ** 2 *
-      turnOf(orbit) *
-      place.surface;
-    const { rates } = coreOf({ mass: EARTH_MASS, orbit, time, edge: 0.1 * AU }, medium);
-    assert.equal(place.surface, disk.surfaceAt(orbit, time));
-    assert.ok(Math.abs(rates.inflow / carried - 1) < 1e-12, `${orbit / AU} AU`);
-    const thinned = disk.surfaceAt(orbit, time) / disk.massAt(time);
-    const whole = windless.surfaceAt(orbit, time) / windless.massAt(time);
-    assert.ok(thinned < whole, `${orbit / AU} AU: ${thinned / whole}`);
+    assert.ok(place.surface > 0 && place.surface === disk.surfaceAt(orbit, time));
+    const thinned = disk.surfaceAt(orbit, time) / windless.surfaceAt(orbit, time);
+    assert.ok(thinned < 1, `${orbit / AU} AU: ${thinned}`);
   }
 });
 
@@ -442,7 +464,7 @@ test("a stretch steps along its pull in its logarithm and reaches its balance at
   assert.ok(near(swarmAfterOf(square, square, pull, 0, 3 * YEAR), square * Math.exp(6), 1e-12));
 });
 
-test("a core at 9.55 AU grows as the example planet of NGPPS I, their Fig. 8", () => {
+test("a core at 9.55 AU that grinds nothing, as in their model, grows as the example planet of NGPPS I along their Fig. 8, read to some 5 percent, within a factor of two", () => {
   const [orbit, heat, solids] = [9.55 * AU, 48, 55];
   const height = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON)) / turnOf(orbit) / orbit;
   const medium: Medium = {
@@ -466,15 +488,99 @@ test("a core at 9.55 AU grows as the example planet of NGPPS I, their Fig. 8", (
     torqueAt: () => ({ lindblad: 0, corotation: 0 }),
   };
   const track = coreTrackOf(seedOf(orbit, 0.1 * AU), medium);
-  const early = track.nodes.filter((node) => node.time <= 1e4 * YEAR).at(-1);
-  assert.ok(early !== undefined);
-  const grown = early.solids / EARTH_MASS;
-  assert.ok(grown > 0.05 && grown < 0.15, `${grown} Earths at 10^4 years`);
+  const [early, later] = [1e4, 1e5].map((years) => {
+    const node = track.nodes.filter((one) => one.time <= years * YEAR).at(-1);
+    return (node?.solids ?? 0) / EARTH_MASS;
+  });
   const one = track.nodes.find((node) => node.solids >= EARTH_MASS);
   assert.ok(one !== undefined);
-  assert.ok(one.time > 0.24 * MEGAYEAR && one.time < MEGAYEAR, `1 Earth at ${one.time / YEAR}`);
+  const hour = one.time / MEGAYEAR;
   const widened = one.capture / coreRadiusOf(one.solids, true);
-  assert.ok(widened > 4.5 && widened < 18, `capture ${widened} times the core`);
+  const told = `${early} and ${later} Earths at 10^4 and 10^5 years, theirs 0.086 and 0.14; 1 Earth at ${hour} million years, theirs 0.48, caught at ${widened} times the core, theirs 9`;
+  assert.ok(early > 0.05 && early < 0.15, told);
+  assert.ok(later > 0.07 && later < 0.28, told);
+  assert.ok(hour > 0.24 && hour < 1, told);
+  assert.ok(widened > 4.5 && widened < 18, told);
+});
+
+const VOELKEL = {
+  bulk: 2000,
+  radius: 5e4,
+  embryo: 0.0123 * EARTH_MASS,
+  near: 0.5,
+  far: 5,
+  made: [
+    [0, 0],
+    [0.05, 0.09],
+    [0.1, 0.26],
+    [0.15, 0.43],
+    [0.2, 0.55],
+    [0.3, 0.78],
+    [0.4, 0.89],
+    [0.6, 0.96],
+    [1, 1],
+  ],
+};
+
+const voelkelMadeBy = (time: number) => {
+  const at = VOELKEL.made.findIndex(([hour]) => hour * MEGAYEAR > time);
+  if (at < 0) {
+    return 1;
+  }
+  const [[early, less], [late, more]] = [VOELKEL.made[at - 1], VOELKEL.made[at]];
+  return less + ((more - less) * (time / MEGAYEAR - early)) / (late - early);
+};
+
+function voelkelHourOf(earths: number, au: number, grown: number): number {
+  const { bulk, radius, near, far } = VOELKEL;
+  const spread = 4 * Math.PI * AU ** 2 * (Math.sqrt(far) - Math.sqrt(near));
+  const whole = ((earths * EARTH_MASS) / spread) * au ** -1.5;
+  const heat = 280 / Math.sqrt(au);
+  const orbit = au * AU;
+  let solids = 0;
+  const medium: Medium = {
+    star: SUN_MASS,
+    end: 3 * MEGAYEAR,
+    viscosity: 1e-3,
+    turbulence: 3e-4,
+    bare: true,
+    fill: (place, where, time) => {
+      solids = whole * voelkelMadeBy(time);
+      place.height = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON)) / turnOf(where) / where;
+      place.surface = 1.7e4 * au ** -1.5;
+      place.heat = heat;
+      place.surfaceFall = 1.5;
+      place.heatFall = 0.5;
+      place.flux = 0;
+      place.stokes = 0;
+      place.solids = solids;
+      place.size = radius;
+      place.bulk = bulk;
+    },
+    solidsIn: (low, high) => solids * Math.PI * (high * high - Math.max(0, low) ** 2),
+    torqueAt: () => ({ lindblad: 0, corotation: 0 }),
+  };
+  const mass = grown * (4 / 3) * Math.PI * radius ** 3 * bulk;
+  const seed = { mass, orbit, time: 0.01 * MEGAYEAR, edge: 0.1 * AU };
+  const { nodes } = coreTrackOf(seed, medium);
+  return (nodes.find((node) => node.solids >= VOELKEL.embryo)?.time ?? Number.NaN) / MEGAYEAR;
+}
+
+test("bodies of 100 km that grow as their rings fill reach the mass of the Moon when they do in the runs without pebbles of Voelkel and others 2021, read by eye from their figures 2 to 4, within a factor of 2.5", () => {
+  for (const [earths, au, theirs] of [
+    [6, 0.6, 0.26],
+    [6, 1, 0.55],
+    [13, 1, 0.38],
+    [13, 1.5, 0.65],
+    [27, 2, 0.7],
+  ]) {
+    const hours = [10, 100, 1e4].map((grown) => voelkelHourOf(earths, au, grown));
+    for (const hour of hours) {
+      const ratio = hour / theirs;
+      const told = `${earths} Earths, ${au} AU: ${hours} million years, theirs ${theirs}`;
+      assert.ok(ratio > 1 / 2.5 && ratio < 2.5, told);
+    }
+  }
 });
 
 test("pebble isolation matches the fit of Bitsch and others 2018", () => {
@@ -583,104 +689,50 @@ test("the torque opens the zone of outward migration of Liu and others 2019, the
   }
 });
 
-test("the medium of a made disk carries pebbles inward of their growth front", {
-  todo: "issue #131: planetesimals laid at ten times the radius of the gas at birth take the dust the front would sweep while the gas holds it",
-}, () => {
+test("the medium of a made disk carries the pebbles that lie in it, and a seed grows on them", () => {
   const cloud = cloudOf(1);
   const disk = gasDiskOf(
     { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) },
     cloud,
     0.5,
-    0.5,
   );
-  const medium = mediumOf(disk, SUN_MASS, cloud);
+  const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud));
+  const medium = mediumOf(disk, SUN_MASS, cloud, dust);
   const place = emptyPlace();
-  medium.fill(place, 10 * AU, MEGAYEAR);
+  dust.advance(0.6 * MEGAYEAR);
+  medium.fill(place, 10 * AU, dust.time);
   const flux = (place.flux / EARTH_MASS) * YEAR;
   assert.ok(flux > 1e-6 && flux < 1e-3, `flux ${flux}`);
   assert.ok(place.stokes > 1e-4 && place.stokes < 0.1, `stokes ${place.stokes}`);
-  assert.ok(place.solids > 0 && place.surface > 0);
-  medium.fill(place, 3000 * AU, MEGAYEAR);
-  assert.equal(place.flux, 0);
+  const made = medium.solidsIn?.(0, 1e4 * AU) ?? 0;
+  assert.ok(Math.abs(made / dust.books.turned - 1) < 1e-9, `${made / EARTH_MASS}`);
   const track = coreTrackOf(seedAt(1, 0.3), medium);
   const last = track.nodes[track.nodes.length - 1];
   assert.ok(last.solids > 0.01 * EARTH_MASS);
   assert.ok(track.ended === "edge" || last.time === disk.end);
 });
 
-test("planetesimals hold the dust of the gas, tapered at its inner edge as NGPPS lays them", () => {
-  const cloud = cloudOf(1);
-  const made = gasDiskOf(
-    { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) },
-    cloud,
-    0.5,
-    0.5,
-  );
-  const disk = { ...made, heatsAt: () => ({ lit: 0, fed: 0, evaporating: 0, inner: 0 }) };
-  const medium = mediumOf(disk, SUN_MASS, cloud);
-  const held = medium.solidsIn?.(0, 1e4 * AU) ?? 0;
-  const dust = solidsOf(cloud, 0).dust * disk.mass;
-  assert.ok(Math.abs(held / dust - 1) < 1e-3, `${held / dust}`);
-  const inner = made.inner;
-  const place = emptyPlace();
-  medium.fill(place, 0.9 * inner, 0);
-  assert.equal(place.solids, 0);
-  const untapered = (orbit: number) =>
-    orbit ** -1.5 * Math.exp(-((orbit / (laidRadiusOf(made.mass) / 2)) ** 2));
-  medium.fill(place, 4 * inner, 0);
-  const near = place.solids / untapered(4 * inner);
-  medium.fill(place, 100 * inner, 0);
-  const far = place.solids / untapered(100 * inner);
-  assert.ok(Math.abs(near / far / (0.5 / 0.9) - 1) < 1e-9, `${near / far}`);
-});
-
-test("planetesimals lie by the share NGPPS condenses and its radius from the disk's mass, the gas by the cloud's", () => {
-  const levels = [1400, 1000, 300, 150, 100, 85, 50, 25, 10].map(condensedOf);
-  assert.deepEqual(levels, [0, 0.373, 0.404, 0.725, 0.8, 0.818, 0.937, 0.984, 1]);
-  assert.ok(Math.abs(laidRadiusOf(2e-3 * SUN_MASS) / (10 * AU) - 1) < 1e-12);
-  assert.ok(Math.abs(laidRadiusOf(0.032 * SUN_MASS) / (10 * 16 ** (1 / 1.6) * AU) - 1) < 1e-12);
+test("planetesimals are the denser the less ice they are made of, between the ice and the rock of NGPPS", () => {
   const cloud = cloudOf(1);
   const disk = gasDiskOf(
     { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) },
     cloud,
     0.5,
-    0.5,
   );
-  const medium = mediumOf(disk, SUN_MASS, cloud);
-  assert.equal(medium.laid, laidRadiusOf(disk.mass));
-  assert.equal(disk.radius, cloud.reach * BORN_REACH);
-});
-
-test("no more pebbles drift past an orbit than the dust planetesimals left beyond it at birth", () => {
-  const steps = 1000;
-  let most = 0;
-  for (let index = 0; index < 40; index++) {
-    const cloud = cloudOf(index + 1);
-    const disk = gasDiskOf(
-      { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) },
-      cloud,
-      (index + 0.5) / 40,
-      0.5,
-    );
-    const medium = mediumOf(disk, SUN_MASS, cloud);
-    const dust = medium.dust ?? 0;
-    const [from, to] = [Math.log(1e3 * YEAR), Math.log(disk.end)];
-    for (const orbit of [10 * AU, 30 * AU]) {
-      let passed = 0;
-      for (let step = 0; step < steps; step++) {
-        const left = Math.exp(from + ((to - from) * step) / steps);
-        const right = Math.exp(from + ((to - from) * (step + 1)) / steps);
-        const place = emptyPlace();
-        medium.fill(place, orbit, Math.sqrt(left * right));
-        passed += place.flux * (right - left);
-      }
-      const beyond = medium.leftBeyond?.(orbit) ?? 0;
-      assert.ok(
-        passed <= beyond + 1e-12 * dust,
-        `cloud ${index + 1} at ${orbit / AU} AU: ${passed / EARTH_MASS} of ${beyond / EARTH_MASS} Earths`,
-      );
-      most = Math.max(most, beyond > 1e-6 * dust ? passed / beyond : 0);
-    }
+  const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud));
+  dust.advance(disk.end);
+  const medium = mediumOf(disk, SUN_MASS, cloud, dust);
+  const place = emptyPlace();
+  const orbits = [0.5, 1, 2, 3, 5, 10, 30].map((orbit) => orbit * AU);
+  const seen = orbits
+    .map((orbit) => {
+      medium.fill(place, orbit, 0);
+      return { ice: dust.iceAt(orbit), bulk: place.bulk };
+    })
+    .sort((one, two) => one.ice - two.ice);
+  assert.ok(seen[0].ice < 0.01 && seen[seen.length - 1].ice > 0.4);
+  for (const [index, { ice, bulk }] of seen.entries()) {
+    assert.ok(bulk > PLANETESIMALS.icy && bulk <= PLANETESIMALS.rocky, `${ice}: ${bulk}`);
+    assert.ok(index === 0 || bulk <= seen[index - 1].bulk, `${ice}: ${bulk}`);
   }
-  assert.ok(most > 0.3, `${most}`);
 });

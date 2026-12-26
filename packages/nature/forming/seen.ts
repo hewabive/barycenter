@@ -3,7 +3,7 @@ import { type Cloud, cloudOf, metalsOf } from "../src/cloud.ts";
 import { type Planet, sizeOf } from "../src/encounters.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn, stagesIn } from "../src/metals.ts";
-import { type GasDisk, gasDiskOf } from "../src/nebula.ts";
+import { type GasDisk, gasDiskOf, type Mate } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
@@ -53,11 +53,9 @@ export interface Freed {
 export interface Ledger {
   dust: number;
   laid: number;
-  made: number;
-  passed: number;
-  unreached: number;
-  refused: number;
-  vapour: number;
+  pebbles: number;
+  drained: number;
+  thrown: number;
 }
 
 export interface Disk {
@@ -351,7 +349,7 @@ export function ironsOf(count: number): number[] {
   return Array.from({ length: count }, (_, seed) => cloudOf(seed + 1).iron);
 }
 
-export function sunOf(seed: number, host: Host = SUN): Sun {
+export function sunOf(seed: number, host: Host = SUN, mate: Mate | null = null): Sun {
   const cloud = cloudOf(seed + 1);
   const metals = metalsOf(cloud);
   const glows = new Map<number, number>();
@@ -368,8 +366,8 @@ export function sunOf(seed: number, host: Host = SUN): Sun {
   const gas = gasDiskOf(
     { mass: host.mass, glow, ...loneWindingOf(host.mass, metals) },
     cloud,
-    (seed + 0.5) / host.count,
     createRandom((seed + 1) ^ SPIN_SALT).next(),
+    mate,
   );
   return { cloud, metals, gas };
 }

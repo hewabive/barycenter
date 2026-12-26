@@ -60,9 +60,11 @@ import {
   type Surface,
   starborn,
   withinOf,
+  wrapped,
 } from "../src/index.ts";
 import { holdOf } from "../src/physics.ts";
 import { sketched } from "./systems.ts";
+import { CYCLED, laidAs } from "./worlds.ts";
 
 const SEEDS = [36, 81, 92, 371];
 const KINDS = [
@@ -335,10 +337,12 @@ test("a planet in gas past the table of tracks is counted by the side it lies on
   assert.deepEqual(planet(0.06, 0.5, 300), ["light", "full"]);
   assert.deepEqual(planet(60, 0.9, 900), []);
   const tally = trackedEmpty();
-  for (const seed of SEEDS) {
-    trackedCount(sketched(seed, { star: null }), tally);
+  const given = laidAs(CYCLED[0]);
+  for (const system of [given, ...SEEDS.map((seed) => sketched(seed, { star: null }))]) {
+    trackedCount(system, tally);
   }
-  const gassy = tallyOf(SEEDS).gas;
+  const dwarfs = given.bodies.filter(({ physics }) => !starborn(physics) && wrapped(physics));
+  const gassy = tallyOf(SEEDS).gas + dwarfs.length;
   assert.ok(tally[trackedKey("read")] > 0 && tally[trackedKey("read")] <= gassy);
   assert.ok(tally[trackedKey("light")] <= tally[trackedKey("read")]);
   assert.ok(tally[trackedKey("full")] <= tally[trackedKey("read")]);

@@ -1,23 +1,37 @@
 # The gas a core takes
 
-How much of the gas that reaches a core in its gap it may take, which its envelope ([envelopes](envelopes.md)) takes no faster than ([cores](cores.md)), and what reaches it.
-Code: `packages/nature/src/cores.ts` (`coreOf`, `GAP`, `CAPTURE`), `nebula.ts` (`thinningOf`).
-Tests: `packages/nature/test/cores.test.ts`.
+How fast gas enters the Hill sphere of a core past its gap, and how what a core takes is missing in its disk. Its envelope takes in no more than that, and often less ([envelopes](envelopes.md)).
+Code: `packages/nature/src/cores.ts` (`entryOf`, `drinkingReachOf`, `GAP`, `CAPTURE`), `sinks.ts` (`drawnTo`).
+Tests: `packages/nature/test/sinks.test.ts`, `cores.test.ts`, `forming.test.ts`.
 
-## The share it takes
+## What may enter
 
-- A core takes at most x/(1 + x) of the gas that reaches it, the rest flowing on past it, x being D′/3πν (Tanaka and others 2020, their equation 27; Tanigawa and Tanaka 2016, their equation 43).
-- D′ is the area a second through which gas enters its Hill sphere, 0.29 r²Ωq^(4/3)/h² (Tanigawa and Tanaka 2016, their equation 8), over 1 + 0.04 K, the depth of its gap as the torque of [migration](migration.md) reads it (Tanaka and others 2020, their equations 2 to 4 and 28, after Kanagawa and others 2018).
-- Deep in its gap x is near 0.8 q^(-2/3) h, whatever the viscosity: at 5 AU round a Sun at a height of 0.05 a core takes four fifths of what reaches it at a Jupiter and half near 7 Jupiters, and above that most of the gas passes it (their equation 30).
-- The gas that first flows into the gap from beside it (Tanigawa and Tanaka 2016, their equation 13) is not taken, as Tanaka and others (2020) leave it out of their steady disk.
+- The area a second from which gas enters its Hill sphere, D, is 0.29 r²Ωq^(4/3)/h² (Tanigawa and Tanaka 2016, their equation 8), over 1 + 0.04 K, the depth of its gap as the torque of [migration](migration.md) reads it (Tanaka and others 2020, their equations 2 to 4 and 28, after Kanagawa and others 2018).
+- A core takes D times the surface of the gas beside it, or what its envelope takes in at that surface where that is less.
 - Hydrodynamics has checked the rate of entry only up to a Jupiter; above it, runs find it both higher and much lower (Tanaka and others 2020, their section 5).
 
-## What reaches it
+## Where it comes from
 
-- What reaches it is what the disk carries in, 3πνΣ (Tanigawa and Tanaka 2016, their equation 5 without its fall toward the disk's edge; chosen for play), up to twice theirs at 15 to 20 AU before 2 Myr (computed here; issue #354), Σ the surface the winds have thinned ([disk-gas](disk-gas.md)), so what they take outside its orbit is less by their share (Tanaka and others 2020, their equations 19, 20 and 25).
-- Those winds are the ones that end the disk ([disk-end](disk-end.md)) and thin its surface ([disk-gas](disk-gas.md)), so nothing more is taken off what reaches the core: the gas they take outside it is lost to it once (`cores.test.ts`).
-- Cores inside it see the surface less by the shares taken outside them ([forming](forming.md)).
+- The gas is taken from the disk within half a Hill radius of the orbit on either side (`GAS_REACH`), alike from each square meter, as NGPPS takes it (Emsenhuber and others 2021a, their section 4.1.2 and equations 54 to 56, which print a square root for the cube root of a Hill radius). Cells of the disk are wider than that: a core drinks from the part of a cell it reaches, and the cell gives it as a whole.
+- The disk gives it in the step that moves its gas ([disk-1d](disk-1d.md)), so a core never takes what is not there, and there is no other bound on it. Two cores that reach one cell part what it gives by what each asks (derived here).
+- What a core takes is gone from the disk: the gas beside it, what flows on to the cores and the star inside it, the torque on all of them and the end of the disk are read from what is left.
+- So what flows past a core is an outcome, not a rule. In a steady flow a core takes x/(1 + x) of the gas that reaches it, x being D/3πν, as Tanaka and others (2020, their equation 27) and Tanigawa and Tanaka (2016, their equation 43) find, within 0.012 of that share (`sinks.test.ts`).
+- Deep in its gap x is near 0.8 q^(-2/3) h, whatever the viscosity: at 5 AU round a Sun at a height of 0.05 a core takes four fifths of what reaches it at a Jupiter and half near 7 Jupiters, and above that most of the gas passes it (Tanaka and others 2020, their equation 30).
+- The gas a core first finds in its gap it drinks too, as NGPPS does; Tanaka and others leave it out of their steady disk.
+- A core that a medium of a fixed surface carries, as in tests, takes the share x/(1 + x) of 3πνΣ instead.
+
+## How growth and the disk meet
+
+- Cores and disk go in turns ([forming](forming.md)). In a turn the cores grow first, by the gas as the last turn left it; then the disk walks through the turn by its own steps with the cores drinking along the orbits and solids they had, and the gas of each is set to what the disk gave (derived here).
+- A core whose envelope asks for under a tenth of what may enter drinks at an even rate through the turn (`CALM`); any other is asked at each step of the disk, by the rate of its envelope where that is under nine tenths of what may enter, else by both solved over the step (`FREE`; chosen for play).
+- Its height, opacity and the slopes of surface and heat are those of the disk as it would lie without its planets, the surface and heat themselves times what the planets have left of them. So the hollow a core drinks round itself, a cell or two wide, turns no torque (derived here).
+- The last turns shorten as the gas runs out, so that growth ends with its disk.
+
+## How close is close enough
+
+- What a core takes in a given disk moves by at most 1 percent with 8 times the turns or 4 times the cells of the disk (`sinks.test.ts`).
+- Against turns a tenth as long and steps of a quarter, lone cores of 40 Sun disks end with solids within 3 percent and orbits within 5 in nine of ten, and the giants among them with gas within 1 percent on the middle and 8 in nine of ten (computed here). Close enough is a tenth: the rate of entry itself is known to a factor of two.
 
 ## Known wrong
 
-- The winds outside a core are taken off what reaches it wherever they blow, as Tanaka and others (2020, their section 3.1) take them inside the radius of the disk, where its gas flows in. Round 1 to 2 Suns halfway through the life of a disk 0.32 to 0.47 of the winds inside the cut-off radius blow past half of it, where the similarity solution flows out (computed here).
+- The torque of a planet on the gas moves none of it in the disk: a gap is read in the rate of entry and in the torque alone, and no gas or pebbles pile up outside it but by the isolation mass of [cores](cores.md).
