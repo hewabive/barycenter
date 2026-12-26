@@ -28,11 +28,14 @@ import {
   CHAMAELEON,
   DUSTY,
   DUSTY_SUNS,
+  diskUnder,
   FEEDING,
   KIN,
   LUPUS,
   MEGAYEAR,
+  ORION,
   SMALLEST,
+  seatIn,
   seenIn,
   TAURUS,
 } from "../yardstick/regions.ts";
@@ -477,7 +480,12 @@ test("a disk round both stars of a pair holds all it is drawn with outside the h
 });
 
 const NGC_2024_LIGHT = 126463;
-const ORION_LIGHT = 33714;
+const orionDisk = (seed: number, dice: Random) => {
+  const { suns, star } = drawnStar(random);
+  const { born, hidden, light } = seatIn(ORION.light, dice);
+  const { end } = diskUnder(star, litCloudOf(seed, light), 0.5, hidden);
+  return { suns, age: ORION.age - born, end };
+};
 
 test("disks end as Haisch and others count them, to three million years", async (t) => {
   assert.ok(disks.every(({ end }) => end <= HORIZON));
@@ -485,29 +493,35 @@ test("disks end as Haisch and others count them, to three million years", async 
     Array.from({ length: 150 }, (_, seed) => drawnDisk(litCloudOf(seed + 1, light)));
   const counted = async (
     what: string,
-    list: typeof disks,
+    list: { end: number; age?: number }[],
     age: number,
     share: number,
     todo?: string,
   ) => {
-    const found = list.filter(({ end }) => end > age * MEGAYEAR).length / list.length;
+    const left = list.filter(({ end, age: own }) => end > (own ?? age) * MEGAYEAR);
+    const found = left.length / list.length;
     await t.test(`${what} at ${age} million years`, { todo }, () => {
       assert.ok(found > share / 2 && found <= Math.min(1, 2 * share), `${found}, not ${share}`);
     });
   };
-  const above = (list: typeof disks, least: number) => list.filter(({ suns }) => suns >= least);
+  const above = <T extends { suns: number }>(list: T[], least: number) =>
+    list.filter(({ suns }) => suns >= least);
   await counted(
     "NGC 2024 in the most light it may have",
     above(litAt(NGC_2024_LIGHT), 0.13),
     0.3,
     0.85,
   );
+  const dice = createRandom(13);
   await counted(
-    "the Trapezium in the light of its Orion Nebula Cluster",
-    above(litAt(ORION_LIGHT), 0.16),
-    1.5,
+    "the Trapezium, born and lit as Winter and others 2019 tell its cluster,",
+    above(
+      Array.from({ length: 150 }, (_, seed) => orionDisk(seed + 1, dice)),
+      0.16,
+    ),
+    ORION.age,
     0.8,
-    "issue #100: 20 in 100 disks are left in that light where 80 in 100 are counted",
+    "issue #100: 38 in 100 disks are left there where 80 in 100 are counted",
   );
   await counted(
     "IC 348, whose light is not known, in the light clouds draw",

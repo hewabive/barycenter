@@ -6,6 +6,7 @@ import {
   FEEDING,
   HOT,
   KIN,
+  type Lit,
   MEGAYEAR,
   type Region,
   STARS,
@@ -15,7 +16,7 @@ import {
 import { type Found, factorOf, type Share, whereAt, whereOver } from "./verdict.ts";
 
 interface Draw {
-  light: number | null;
+  light: Lit;
   age: number;
   suns: [number, number];
   count: number;
@@ -49,7 +50,8 @@ export const GROUPS: Record<string, string> = {
   mass: "Stars with a disk by their mass (Luhman and others 2008, their table 10)",
   close: "Pairs closer than 40 AU with a disk (Kraus and others 2012, their section 4)",
   lone: "Lone stars with a disk (Kraus and others 2012, their section 4)",
-  cluster: "Stars with hot dust (Haisch and others 2001, their table 1)",
+  cluster:
+    "Stars with hot dust (Haisch and others 2001, their table 1), the Trapezium born and lit as Winter and others (2019) tell its cluster",
 };
 
 const every = () => true;
@@ -69,7 +71,8 @@ export const ASKS: Ask[] = [
       theirs,
       count: STARS,
       of: every,
-      hits: (star: Standing, age: number) => star.at(age).fed > over(star.suns, age * MEGAYEAR),
+      hits: (star: Standing, age: number) =>
+        star.at(age).fed > over(star.suns, (age - star.born) * MEGAYEAR),
     })),
   ),
   ...DUSTY.map(({ region, ages, warm }) => ({
@@ -163,11 +166,11 @@ export function answersOf(draw: string): [number, Answer][] {
       return [];
     }
     const asked = stars.filter(ask.of);
-    const foundAt = (when: number): Found => ({
-      age: when,
-      hits: asked.filter((star) => ask.hits(star, when)).length,
-      count: asked.length,
-    });
+    const foundAt = (when: number): Found => {
+      const there = asked.filter(({ born }) => born <= when);
+      const hits = there.filter((star) => ask.hits(star, when)).length;
+      return { age: when, hits, count: there.length };
+    };
     const [young, old] = ask.ages;
     const inner = age > young && age < old ? [foundAt(age)] : [];
     const span = [foundAt(young), ...inner, foundAt(old)];
@@ -187,13 +190,20 @@ const theirsOf = (theirs: Share) =>
   ].join(" or ");
 const factorShown = (found: Found, theirs: Share) => factorOf(found, theirs).toFixed(2);
 
+function lightShown(light: Lit): string {
+  if (light === null) {
+    return "as drawn";
+  }
+  return typeof light === "number" ? `${light}` : "by its history";
+}
+
 function lineOf({ id, region, suns, ages, theirs }: Ask, { at, span, until }: Answer): string {
   const [young, old] = [span[0], span[span.length - 1]];
   return `| ${[
     `\`${id}\``,
     region.name,
     suns.join(" to "),
-    region.light ?? "as drawn",
+    lightShown(region.light),
     region.age,
     shareOf(at),
     ages.join(" to "),

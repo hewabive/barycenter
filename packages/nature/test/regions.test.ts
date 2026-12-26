@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { seenIn, standingIn, TAURUS } from "../yardstick/regions.ts";
+import { cloudOf } from "../src/cloud.ts";
+import { loneWindingOf } from "../src/kindling.ts";
+import { SUN_GLOW, SUN_MASS } from "../src/physics.ts";
+import { SHELTERED } from "../src/viscous.ts";
+import { diskUnder, MEGAYEAR, ORION, seenIn, standingIn, TAURUS } from "../yardstick/regions.ts";
 import { ASKS, DRAWS, GROUPS, linesOf } from "../yardstick/sheet.ts";
 import { boundOf, type Found, whereAt, whereOver } from "../yardstick/verdict.ts";
 
@@ -50,6 +54,28 @@ test("stars laid once are read at another age as stars laid at that age", () => 
     read,
     laid.map(({ fed, kept, cool }) => ({ fed, kept, cool })),
   );
+});
+
+test("a disk hidden longer is the same until the light of its cluster comes, and outlives one bared sooner", () => {
+  const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
+  const cloud = cloudOf(5);
+  const lit = { ...cloud, crowd: { ...cloud.crowd, light: 2e4 } };
+  const [soon, late] = [SHELTERED, 2 * MEGAYEAR].map((hidden) => diskUnder(star, lit, 0.5, hidden));
+  const time = 0.4 * MEGAYEAR;
+  assert.ok(Math.abs(late.feedAt(time) / soon.feedAt(time) - 1) < 1e-3);
+  assert.ok(late.end > soon.end);
+});
+
+test("each star of the Trapezium is read at its own age, and none before it is born", () => {
+  const stars = standingIn(ORION.light, ORION.age, [0.16, 3], 40);
+  const births = new Set(stars.map(({ born }) => born));
+  assert.deepEqual(
+    [...births].sort(),
+    ORION.light.births.map(({ at }) => at),
+  );
+  assert.ok(stars.every(({ born, at }) => at(born + 0.1).kept));
+  const left = (age: number) => stars.filter(({ at }) => at(age).kept).length;
+  assert.ok(left(ORION.light.bared) >= left(ORION.age));
 });
 
 test("the sheet of regions has a row for each count and tells ours at both ends of its ages", () => {

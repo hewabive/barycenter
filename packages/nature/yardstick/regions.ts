@@ -1,17 +1,28 @@
-import { cloudOf } from "../src/cloud.ts";
+import { type Cloud, cloudOf, metalsOf } from "../src/cloud.ts";
 import { accompany, likely } from "../src/companions.ts";
 import { glowsOf, type Star, starOf, windingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
-import { type GasDisk, gasDiskOf, type Mate } from "../src/nebula.ts";
+import { type GasDisk, gasDiskOf, type Hearth, type Mate } from "../src/nebula.ts";
 import { ASTRONOMICAL_UNIT, clearOf, GRAVITY, SUN_GLOW, SUN_MASS, YEAR } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
+import { solidsOf } from "../src/solids.ts";
 import { KIN_EDGE } from "../src/system.ts";
+import { HORIZON, levelOf, SHELTERED } from "../src/viscous.ts";
 import { COARSE } from "../test/disks.ts";
 import type { Share } from "./verdict.ts";
 
+export interface History {
+  bared: number;
+  around: number;
+  light: number;
+  births: { at: number; share: number; half: number }[];
+}
+
+export type Lit = number | History | null;
+
 export interface Region {
   name: string;
-  light: number | null;
+  light: Lit;
   age: number;
 }
 
@@ -33,6 +44,7 @@ export interface Read {
 export interface Standing {
   suns: number;
   apart: number;
+  born: number;
   at: (age: number) => Read;
 }
 
@@ -161,14 +173,29 @@ export const KIN = {
   lone: { share: 0.8, error: 0.06, up: 0.04 } satisfies Share,
 };
 
+export const ORION = {
+  name: "Trapezium",
+  light: {
+    bared: 2,
+    around: 0.4,
+    light: 2000,
+    births: [
+      { at: 0, share: 4, half: 0.98 },
+      { at: 1, share: 2, half: 0.72 },
+      { at: 2, share: 1, half: 0.62 },
+    ],
+  },
+  age: 2.8,
+} satisfies Region;
+
 export const HOT: { region: Region; counted: Counted }[] = [
   {
     region: { name: "NGC 2024", light: 126463, age: 0.3 },
     counted: { suns: [0.13, 3], ages: [0, 1.5], share: 0.85, error: 0.08 },
   },
   {
-    region: { name: "Trapezium", light: 33714, age: 1.5 },
-    counted: { suns: [0.16, 3], ages: [0.3, 2.7], share: 0.8, error: 0.05 },
+    region: ORION,
+    counted: { suns: [0.16, 3], ages: [2.8, 3.3], share: 0.8, error: 0.05 },
   },
   {
     region: { name: "IC 348", light: null, age: 2.3 },
@@ -196,39 +223,93 @@ const bornIn = ([least, most]: [number, number], dice: Random): number => {
   }
 };
 
+const HALF_WITHIN = 2 ** (2 / 3) - 1;
+
+export function seatIn({ bared, around, light, births }: History, dice: Random) {
+  const whole = births.reduce((sum, { share }) => sum + share, 0);
+  for (;;) {
+    const lot = whole * dice.next();
+    const before = births.map((_, index) =>
+      births.slice(0, index).reduce((sum, { share }) => sum + share, 0),
+    );
+    const { at: born, half } = births[before.findLastIndex((sum) => lot >= sum)];
+    const far = half * Math.sqrt(HALF_WITHIN / (dice.next() ** (-2 / 3) - 1));
+    const up = 2 * dice.next() - 1;
+    if (far * Math.sqrt(1 - up * up) < around) {
+      return { born, hidden: (bared - born) * MEGAYEAR, light: light / far ** 2 };
+    }
+  }
+}
+
+export function diskUnder(
+  star: Hearth,
+  cloud: Cloud,
+  luck: number,
+  hidden: number,
+  mate: Mate | null = null,
+  hole = 0,
+): Pick<GasDisk, "end" | "feedAt"> {
+  const disk = gasDiskOf(star, cloud, luck, mate, hole, COARSE);
+  if (hidden <= SHELTERED) {
+    return disk;
+  }
+  const { cells, infall } = disk.level;
+  const level = levelOf(star, {
+    laid: ({ places }) => new Float64Array(places.length),
+    ...(infall === undefined ? {} : { infall }),
+    light: cloud.crowd.light,
+    hidden,
+    inner: cells.inner,
+    rim: cells.open ? Number.POSITIVE_INFINITY : cells.outer,
+    reach: cloud.reach,
+    metals: metalsOf(cloud),
+    dustAt: (heat) => solidsOf(cloud, heat).dust,
+    kept: true,
+    finer: COARSE,
+  });
+  level.advance(HORIZON);
+  return level;
+}
+
 export function standingIn(
-  light: number | null,
+  light: Lit,
   age: number,
   range: [number, number],
   count = STARS,
 ): Standing[] {
-  const [dice, kin] = [createRandom(23), createRandom(24)];
-  const time = age * MEGAYEAR;
+  const [dice, kin, seats] = [createRandom(23), createRandom(24), createRandom(25)];
   return Array.from({ length: count }, (_, seed) => {
     const suns = bornIn(range, dice);
-    const star = starOf(suns * SUN_MASS, time, dice);
+    const seat =
+      light !== null && typeof light === "object"
+        ? seatIn(light, seats)
+        : { born: 0, hidden: SHELTERED, light };
+    const { born, hidden } = seat;
+    const star = starOf(suns * SUN_MASS, (age - born) * MEGAYEAR, dice);
     const { mass } = star.physics;
     accompany(star, KIN_EDGE * Math.sqrt(suns), likely(mass), dice, kin, false);
     const cloud = cloudOf(seed + 1);
-    const held = light === null ? cloud : { ...cloud, crowd: { ...cloud.crowd, light } };
+    const crowd = { ...cloud.crowd, light: seat.light ?? cloud.crowd.light };
+    const held = { ...cloud, crowd };
     const laidBy = (within: Star[], mate: Mate | null, hole = 0) => {
       const weighed = within.reduce((sum, { physics }) => sum + physics.mass, 0);
       const lit = { mass: weighed, glow: glowsOf(within), ...windingOf(within) };
-      return gasDiskOf(lit, held, star.luck, mate, hole, COARSE);
+      return diskUnder(lit, held, star.luck, hidden, mate, hole);
     };
     const readOf =
-      (disk: GasDisk) =>
+      (disk: ReturnType<typeof diskUnder>) =>
       (when: number): Read => {
-        const kept = disk.end > when * MEGAYEAR;
-        return { fed: disk.feedAt(when * MEGAYEAR) / (SUN_MASS / YEAR), kept, cool: kept };
+        const time = (when - born) * MEGAYEAR;
+        const kept = disk.end > time;
+        return { fed: disk.feedAt(time) / (SUN_MASS / YEAR), kept, cool: kept };
       };
     const next = star.kin.at(0);
     if (next === undefined) {
-      return { suns, apart: 0, at: readOf(laidBy([star], null)) };
+      return { suns, apart: 0, born, at: readOf(laidBy([star], null)) };
     }
     const { mass: other, orbit, stretch } = next.physics;
     if (orbit < AU) {
-      return { suns, apart: orbit, at: readOf(laidBy([star, next], null)) };
+      return { suns, apart: orbit, born, at: readOf(laidBy([star, next], null)) };
     }
     const hole = clearOf(other / (mass + other), stretch) * orbit;
     const roundAt = readOf(laidBy([star, next], null, hole));
@@ -245,9 +326,9 @@ export function standingIn(
         cool: kept || (round.kept && hole < COOL_WITHIN),
       };
     };
-    return { suns, apart: orbit, at };
+    return { suns, apart: orbit, born, at };
   });
 }
 
-export const seenIn = (light: number | null, age: number, range: [number, number], count = STARS) =>
+export const seenIn = (light: Lit, age: number, range: [number, number], count = STARS) =>
   standingIn(light, age, range, count).map(({ suns, apart, at }) => ({ suns, apart, ...at(age) }));
