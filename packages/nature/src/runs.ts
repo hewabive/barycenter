@@ -107,7 +107,7 @@ function sulfurFor(bodies: Bodies, { path }: Given): number {
 }
 
 function lotFor(bodies: Bodies, given: Given, more: Partial<Lot> = {}): Partial<Lot> {
-  const { delivered, kept, hoard, redox, iron, vigor, decay, radiants } = given;
+  const { delivered, kept, hoard, redox, iron, vigor, decay, radiants, parted } = given;
   const { gas, beyond, blend, vent, keeps } = given;
   const mass = massOf(given);
   const make: Make = {
@@ -119,6 +119,7 @@ function lotFor(bodies: Bodies, given: Given, more: Partial<Lot> = {}): Partial<
     ...(delivered === undefined ? {} : { water: delivered }),
     ...(kept === undefined ? {} : { kept }),
     ...(hoard === undefined ? {} : { hoard }),
+    ...(parted === undefined ? {} : { parted }),
     ...(gas === undefined ? {} : { gas }),
     ...(beyond === undefined ? {} : { beyond }),
     ...(blend === undefined ? {} : { blend }),

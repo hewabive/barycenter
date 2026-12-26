@@ -371,7 +371,7 @@ function matterOf(zone: Zone, wrapped: boolean, dwarf: boolean, gases: readonly 
       }
       return zone.stirred ? "rock that turns over" : "rock that holds still";
     case "blend":
-      return "rock, iron and ice, too small to have parted";
+      return "rock, iron and ice that have not parted";
     case "ice":
       return "ice";
     case "sea":

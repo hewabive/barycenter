@@ -158,9 +158,15 @@ function goneBare(lot: Lot, site: Site, share: number, losing: Losing): number {
   return losing(then, bare);
 }
 
+function partedCourse({ parted }: Lot, course: Course): Course {
+  return parted === undefined || course.risen !== undefined
+    ? course
+    : { ...course, risen: () => parted };
+}
+
 export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing: Losing): Frame {
   const { detail } = site;
-  const given = site.course ?? WHOLE;
+  const given = partedCourse(lot, site.course ?? WHOLE);
   const gathered = grownTo(lot, given, share);
   const { brought } = site;
   const gone =

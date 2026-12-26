@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 90f01d5952e1b474 and `packages/nature/gate/rows.ts` 2f6b659c74ab6e87, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 525effc5d63ae334 and `packages/nature/gate/rows.ts` 2f6b659c74ab6e87, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -181,7 +181,7 @@ The Solar System of the runs R0 and `tuned` (`docs/nature/solar-system.md`), tol
 | R0 Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | R0 Ganymede | ice world | 115.5 | 0.0108 | 0.01 | 0.0000024 | 0 | 0 | 0 | 1 | 0.000785 |  |
-| R0 Callisto | ice world | 98.91 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| R0 Callisto | ice world | 114.7 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | R0 Saturn | gas giant | 93.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Titan | ice world | 75.97 | 0.00982 | 0.00911 | 0 | 0 | 0 | 0 | 1 | 0.000713 |  |
 | R0 Enceladus | ice lump | 73.79 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -199,7 +199,7 @@ The Solar System of the runs R0 and `tuned` (`docs/nature/solar-system.md`), tol
 | tuned Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | tuned Ganymede | ice world | 115.5 | 0.0108 | 0.01 | 0.0000024 | 0 | 0 | 0 | 1 | 0.000785 |  |
-| tuned Callisto | ice world | 98.91 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| tuned Callisto | ice world | 114.7 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | tuned Saturn | gas giant | 93.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Titan | ice world | 75.97 | 0.00982 | 0.00911 | 0 | 0 | 0 | 0 | 1 | 0.000713 |  |
 | tuned Enceladus | ice lump | 73.79 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |

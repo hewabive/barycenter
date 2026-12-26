@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DAY, HOUR, type Physics, solarSurvey, warmthOf, YEAR } from "@barycenter/nature";
+import { SUN_HEAT } from "../../nature/src/physics.ts";
+import { iceAlbedo } from "../../nature/src/whiteness.ts";
 import {
   beatOf,
   besideOf,
@@ -27,7 +29,7 @@ const back = (name: string, fluid = false, laid = sun) => {
 
 test("the light a body sends back is what the model takes it to send", () => {
   near(back("Mars", false, solarSurvey("R3", {})), 0.25, 0.01);
-  near(back("Titan"), 0.55, 0.01);
+  near(back("Titan"), iceAlbedo(SUN_HEAT)[0], 0.01);
   near(back("Jupiter", true), 0.5, 0.01);
   near(back("Uranus", true), 0.32, 0.01);
   assert.equal(back("Mercury"), null);

@@ -39,6 +39,7 @@ import {
 import { type Sea, seaAt, seaTakes, swellOf, swollenSea, wetLevel } from "./swell.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
 import { activityOf, freezingOf, WATER_CRITICAL, WATER_TRIPLE, waterVapor } from "./vapor.ts";
+import { brightWith, iceAlbedo } from "./whiteness.ts";
 
 export const SUN_MASS = 1.989e30;
 export const SUN_RADIUS = 6.957e8;
@@ -367,7 +368,6 @@ const SENT_AT = [
   0.05, 0.1, 0.2, 0.35, 0.5, 0.6, 0.68, 0.76, 0.83, 0.89, 0.95, 1, 1.05, 1.11, 1.18, 1.27, 1.4,
 ];
 const BRIGHT_DECK = 0.76;
-export const BRIGHT_ICE = 0.55;
 const ICED_ROUNDS = 4;
 export const BRIGHT_ROCK = 0.12;
 const BRIGHT_DUST = 0.25;
@@ -494,6 +494,7 @@ export interface Volatiles {
   stock: number[];
   pool: number;
   frozen: boolean;
+  risen?: number;
   iced?: number;
   flow?: number;
   hint?: number;
@@ -1766,16 +1767,16 @@ export function givenOff(heat: number): number {
   return RADIATION * (Real.pow(heat, 4) - SKY_FOURTH);
 }
 
-export function frozenHeat(light: number): number {
-  return heldHeat((light * (1 - BRIGHT_ICE)) / 4);
+export function frozenHeat(light: number, hue: number, risen = 1): number {
+  return heldHeat((light * (1 - brightWith(iceAlbedo(hue)[0], risen))) / 4);
 }
 
 export function icedOver(ice: number, bare: number): boolean {
   return ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
 }
 
-export function airlessGround(light: number, iced: boolean): number {
-  return iced ? frozenHeat(light) : heldHeat((light * (1 - BRIGHT_ROCK)) / 4);
+export function airlessGround(light: number, hue: number, iced: boolean, risen = 1): number {
+  return iced ? frozenHeat(light, hue, risen) : heldHeat((light * (1 - BRIGHT_ROCK)) / 4);
 }
 
 export function balanceHeat(glow: number, distance: number, albedo: number): number {
@@ -2301,6 +2302,7 @@ const putReckoned = keyingOf<Omit<Volatiles, "shift">>({
   stock: putKeys,
   pool: putKey,
   frozen: putKeyFlag,
+  risen: putKeyMaybe,
   iced: putKeyMaybe,
   flow: putKeyMaybe,
   hint: putKeyMaybe,
@@ -2804,10 +2806,12 @@ function tracedOf(partials: number[]): { trace?: number[] } {
   return sumOf(partials) > 0 ? { trace: partials } : {};
 }
 
+const frozenBright = ({ hue, risen }: Volatiles): number => brightWith(iceAlbedo(hue)[0], risen);
+
 function bareClimate(given: Volatiles, partials: number[]): Climate {
   const flow = given.flow ?? 0;
   const lying = seaLit(given);
-  const bright = given.frozen ? BRIGHT_ICE : lying ? BRIGHT_AIR : BRIGHT_ROCK;
+  const bright = given.frozen ? frozenBright(given) : lying ? BRIGHT_AIR : BRIGHT_ROCK;
   const lifted = (lying ? given.rise : given.rimed) ?? 0;
   const shine = given.shine ?? 1;
   const lit = (lightAt(given.glow, given.distance) * (1 - bright - lifted)) / (4 * shine);
@@ -2948,7 +2952,7 @@ function reckonedClimate(given: Volatiles): Climate {
       const bright = thick
         ? dimmed(brightOf(partials, air, given.pull, hue, heat, boiled), taken * veilOf(partials))
         : given.frozen
-          ? BRIGHT_ICE
+          ? frozenBright(given)
           : lying
             ? BRIGHT_AIR
             : BRIGHT_DUST;

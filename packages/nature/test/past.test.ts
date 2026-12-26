@@ -8,7 +8,6 @@ import { sketchSystem } from "../src/index.ts";
 import { radiusOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
-  BRIGHT_ICE,
   BRIGHT_ROCK,
   EARTH_MASS,
   GIGAYEAR,
@@ -37,6 +36,7 @@ import {
   type Surface,
 } from "../src/types.ts";
 import { eventFloor } from "../src/water.ts";
+import { iceAlbedo } from "../src/whiteness.ts";
 import { examplesOf } from "./examples.ts";
 import {
   AT_STEPS,
@@ -1022,7 +1022,7 @@ const FACES = 20_000;
 const MEANT = 1e-3;
 
 test("the ground of a body without air is in the mean as hot as the light on each part of it holds that part", () => {
-  const light = 1361;
+  const [light, hue] = [1361, 5772];
   const meanOver = (part: (line: number) => number) =>
     Array.from({ length: FACES }, (_, step) => (2 * (step + 0.5)) / FACES - 1).reduce(
       (sum, line) => sum + part(line) ** 0.25 / FACES,
@@ -1038,8 +1038,8 @@ test("the ground of a body without air is in the mean as hot as the light on eac
   ];
   for (const { facing, lent, part } of cases) {
     for (const frozen of [false, true]) {
-      const even = heldHeat((light * (1 - (frozen ? BRIGHT_ICE : BRIGHT_ROCK))) / 4);
-      const share = airlessHeat({ light, lent, facing, frozen }).airless / even;
+      const even = heldHeat((light * (1 - (frozen ? iceAlbedo(hue)[0] : BRIGHT_ROCK))) / 4);
+      const share = airlessHeat({ light, hue, lent, facing, frozen, risen: 1 }).airless / even;
       const label = `${facing ? "one face" : "turning"}, ${lent} lent: ${share} beside ${meanOver(part)}`;
       assert.ok(Math.abs(share / meanOver(part) - 1) < MEANT, label);
     }

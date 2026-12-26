@@ -8,14 +8,17 @@ import { interiorOf, quickestOf, solidOf, solidWidth } from "../src/interior.ts"
 import { partingIn, partingOf } from "../src/parted.ts";
 import { RUNNY } from "../src/parting.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, SUN_GLOW, SUN_MASS, YEAR } from "../src/physics.ts";
+import { solarSurvey } from "../src/runs.ts";
 import { sectionOf } from "../src/section.ts";
 import { FREEZING } from "../src/solids.ts";
 import { recordFor, tracedSystem } from "../src/system.ts";
 import { GASES, type Parting, type Physics } from "../src/types.ts";
 import { WATER_TRIPLE } from "../src/vapor.ts";
+import { iceAlbedo } from "../src/whiteness.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const EARTH = 5.972e24;
+const ICES = FREEZING.filter((heat) => heat < 200).length;
 const ROCKY = FREEZING.findLastIndex((heat) => heat < 400);
 const MIXED: Parting = { core: 0, metal: 0, rock: 0, ice: 0 };
 const PARTED: Parting = { core: 1, metal: 0, rock: 1, ice: 1 };
@@ -278,4 +281,61 @@ test("in section the ground of a gathering body has melted from above where its 
   assert.ok(close(below.top ?? 0, above.heat ?? 0, 1e-9) && (above.heat ?? 0) < 1800);
   assert.ok(above.outer - above.inner > 0.1 * (above.outer - below.inner));
   assert.ok(groundedAt(1200).every(({ solid, stuff }) => solid || stuff === "iron"));
+});
+
+const icyAt = (earths: number, from: number, age: number): Physics[] => {
+  const mass = earths * EARTH_MASS;
+  const gathered = (time: number, share: number) => ({
+    ...gathering(time, 0),
+    boulders: FREEZING.map((heat) => (heat < 200 ? (share * mass) / ICES : 0)),
+  });
+  const planet = {
+    ...{ mass, made: { gas: 0, water: 0.45 }, moons: [], done: (from + 3) * MEGAYEAR },
+    ...{ orbit: 10 * ASTRONOMICAL_UNIT, stretch: 0 },
+    levels: [{ time: (from + 3) * MEGAYEAR, mass: 1, gas: 1 }],
+    history: {
+      ...{ origin: 0, since: (from + 3) * MEGAYEAR, orbit: 10 * ASTRONOMICAL_UNIT },
+      ...{ solids: mass, gas: 0, joinings: [], marks: [] },
+      growth: [gathered(from, 0.01), gathered(from + 3, 1)],
+    },
+  };
+  const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+  const { bodies } = tracedSystem(1, { star: null, age: age * MEGAYEAR, layout });
+  return bodies.slice(0, 2).map(({ physics }) => physics);
+};
+
+test("ground that is still one mix is as dark as Callisto, ice that has risen clear as bright as clear ice in the light of its star, and a body in between lies between by its share: parting.md", () => {
+  const callisto = 0.11;
+  const cases = [
+    { earths: 0.002, age: 4570, risen: 0 },
+    { earths: 0.004, age: 4570, risen: 1 },
+    { earths: 0.004, age: 20, risen: 0.72 },
+  ];
+  const mixed = [4570, 20].map((age) => icyAt(0.001, 6, age)[1]);
+  for (const { earths, age, risen } of cases) {
+    const [star, { heat, air, parting }] = icyAt(earths, 6, age);
+    const [clear] = iceAlbedo(star.heat);
+    const dark = mixed[age === 4570 ? 0 : 1];
+    const share = parting?.ice ?? 1;
+    assert.ok(Math.abs(share - risen) < 0.05, `${earths} at ${age}: ${share} risen`);
+    const kept = (1 - callisto - (clear - callisto) * share) / (1 - callisto);
+    assert.equal(air + dark.air, 0);
+    assert.ok(close(heat / dark.heat, kept ** 0.25, 0.01), `${earths} at ${age}: ${heat}`);
+  }
+});
+
+test("Callisto, told how far it has parted, has the moment of inertia its pull tells, a core of rock, a mix over it and a sea between that and its ice: parting.md", () => {
+  const { bodies } = solarSurvey("R0", {});
+  const callisto = bodies.find(({ name }) => name === "Callisto")?.physics;
+  assert.ok(callisto !== undefined);
+  const { turning } = solidOf(callisto.mass, callisto);
+  assert.ok(Math.abs(turning - 0.3549) < 0.0042, `${turning}`);
+  const zones = sectionOf(callisto, null)?.zones ?? [];
+  const kinds = zones.map(({ stuff }) => stuff);
+  assert.deepEqual(
+    kinds.filter((stuff, at) => stuff !== kinds[at - 1]),
+    ["rock", "blend", "sea", "ice"],
+  );
+  const core = zones.findLast(({ stuff }) => stuff === "rock")?.outer ?? 0;
+  assert.ok(core > 750e3 && core < 950e3, `${core}`);
 });

@@ -111,5 +111,5 @@ export function facingOf(record: Chronicle): Chronicle {
 }
 
 export function groundOf(record: Chronicle): (time: number) => number {
-  return (time) => frozenHeat(starlightAt(record, time));
+  return (time) => frozenHeat(starlightAt(record, time), record.shine(time).hue);
 }

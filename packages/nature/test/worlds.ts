@@ -285,7 +285,7 @@ export const RING_FED = 2e-4;
 const ICY_RINGED = [
   { suns: 0.12, units: 0.15, earths: 3, gathers: 2.96e-4 },
   { suns: 0.2, units: 0.2, earths: 2, gathers: 2.96e-4 },
-  { suns: 0.3, units: 0.3, earths: 3, gathers: 2.17e-4 },
+  { suns: 0.3, units: 0.3, earths: 3, gathers: 2.96e-4 },
 ];
 
 export const icyRinged = (hours: number): World[] =>
@@ -1220,7 +1220,7 @@ export const LOOSE_AND_SPENT: World = {
 export const ICY_BY_DWARF: World = {
   label: "a moon of ice alone by 0.12 Suns, of a planet thrown late onto an orbit stretched 0.5",
   age: 1.1 * GIGAYEAR,
-  layout: thrownWith(0.12, { orbit: 0.3, mass: 0.4, stretch: 0.5 }, 0.001),
+  layout: thrownWith(0.12, { orbit: 0.34, mass: 0.4, stretch: 0.5 }, 0.001),
 };
 
 export const LEANING_PAIR: World = {

@@ -7,7 +7,6 @@ import {
   FROZEN_OVER,
   type Frost,
   fallenOf,
-  iceAlbedo,
   type Lantern,
   lentBands,
   SEA_SALT,
@@ -62,6 +61,7 @@ import {
   WIDTH_POWER,
   walkOf,
 } from "../src/water.ts";
+import { iceAlbedo } from "../src/whiteness.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";

@@ -1,6 +1,6 @@
 import type { Cloud } from "./cloud.ts";
 import type { History } from "./history.ts";
-import { hotOf, widthsOf } from "./hotgrowth.ts";
+import { type Growing, hotOf, widthsOf } from "./hotgrowth.ts";
 import { quickestOf, wrapped } from "./interior.ts";
 import {
   IRON_WARMTH,
@@ -95,18 +95,50 @@ export function heatsIn(body: Hot, radius: number): Heats {
   };
 }
 
+function growingIn(history: History, { cloud, gas, glowAt }: Cradle): Growing {
+  const coldAt = (orbit: number, time: number) =>
+    Real.pow(glowAt(time) / (16 * Math.PI * RADIATION * orbit * orbit), 0.25);
+  return { line: history, gas, makes: makesOf(cloud), coldAt };
+}
+
+const clearOf = ({ sea, mixes }: Pick<Hot, "sea" | "mixes">): number => {
+  const ice = sea.mass + sumOver(mixes).ice;
+  return ice > 0 ? sea.mass / ice : 1;
+};
+
+export function risenIn(
+  history: History,
+  cradle: Cradle,
+  share: Make,
+  until: number,
+): (time: number) => number {
+  let known: [time: number, risen: number][] | null = null;
+  const walked = () => {
+    const nodes: [time: number, risen: number][] = [];
+    const growing = growingIn(history, cradle);
+    hotOf(growing, until, widthsOf(share), 1, (body) => nodes.push([body.time, clearOf(body)]));
+    return nodes;
+  };
+  return (time) => {
+    known ??= walked();
+    const next = known.findIndex(([at]) => at >= time);
+    if (next <= 0) {
+      return known[next === 0 ? 0 : known.length - 1]?.[1] ?? 1;
+    }
+    const [[from, low], [to, high]] = [known[next - 1], known[next]];
+    return low + ((high - low) * (time - from)) / (to - from);
+  };
+}
+
 export function partingOf(
   history: History,
-  { cloud, gas, glowAt }: Cradle,
+  cradle: Cradle,
   physics: Physics,
   age: number,
 ): Partial<Pick<Physics, "parting" | "heats" | "day">> {
   const { iron, rock, ice } = physics;
-  const coldAt = (orbit: number, time: number) =>
-    Real.pow(glowAt(time) / (16 * Math.PI * RADIATION * orbit * orbit), 0.25);
-  const growing = { line: history, gas, makes: makesOf(cloud), coldAt };
   const widthAt = widthsOf({ iron, rock, ice });
-  const body = hotOf(growing, age, widthAt);
+  const body = hotOf(growingIn(history, cradle), age, widthAt);
   const parting = partingIn(body);
   return {
     ...(parting === null

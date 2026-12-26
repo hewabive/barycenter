@@ -1,4 +1,4 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `packages/nature/solar/card.ts` da2af2355a582a5f: runs R0 to R7 scored, `tuned` beside them and never counted; each run is laid whole as a given system, where the tides move every moon and turn every planet from what it is told at its birth.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` e314627c6a30438e and `packages/nature/solar/card.ts` da2af2355a582a5f: runs R0 to R7 scored, `tuned` beside them and never counted; each run is laid whole as a given system, where the tides move every moon and turn every planet from what it is told at its birth.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |
@@ -66,7 +66,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | J6 | Io, Europa and Ganymede caught at 2:1 twice | CS | 8 of 8 | set | passes |
 | J8 | ice over the sea of Europa | C | 8 of 8 | held | passes |
 | J9 | field of Ganymede | C | 0 of 8 | fails | fails |
-| J10 | moment of inertia of Callisto | C | 0 of 8 | fails | fails |
+| J10 | moment of inertia of Callisto | C | 8 of 8 | held | passes |
 | J11 | air of the four moons of Galileo | CS | 0 of 8 | set | fails |
 | S1 | own heat of Saturn | CS | 8 of 8 | set | passes |
 | S2 | Saturn at one bar | C | 8 of 8 | held | passes |
@@ -77,7 +77,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | N1 | own heat of Neptune | CS | 8 of 8 | set | passes |
 | U2 | Uranus and Neptune at one bar | C | 8 of 8 | held | passes |
 | U3 | fields of Uranus and Neptune | C | 0 of 8 | fails | fails |
-| T1 | air of Triton | C | 0 of 8 | fails | fails |
+| T1 | air of Triton | C | 8 of 8 | held | passes |
 | P1 | air of Pluto | C | 0 of 8 | fails | fails |
 | X2 | order by air: Venus, Titan, the Earth, Mars, then Mercury and the Moon with none | C | 0 of 8 | fails | fails |
 | X3 | seas now: open on the Earth, under ice on Europa, Ganymede, Callisto, Titan and Enceladus, none on Venus, Mars, Mercury and the Moon | C | 8 of 8 | held | passes |
@@ -171,7 +171,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | J6 | Europa | caught with Ganymede at 2:1 | yes | 1 | 1 | 1 |
 | J8 | Europa | ice over its sea | 10 to 70 km | 43.2 | 40.5 to 43.2 | 43.2 |
 | J9 | Ganymede | core stirred | yes | 0 | 0 | 0 |
-| J10 | Callisto | moment of inertia | 0.33 to 0.37 MR² | 0.291 | 0.291 | 0.291 |
+| J10 | Callisto | moment of inertia | 0.33 to 0.37 MR² | 0.351 | 0.351 | 0.351 |
 | J11 | Io | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | J11 | Europa | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | J11 | Ganymede | air | at most 1.00e-6 bar | 0.0108 | 0.0108 | 0.0108 |
@@ -180,7 +180,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | S2 | Saturn | 1 bar | 114 to 154 K | 126 | 126 | 126 |
 | S3 | Saturn | field | 0.07 to 0.63 G | 1.41 | 1.41 | 1.41 |
 | S5 | Titan | air | 0.5 to 4 bar | 0.00982 | 0.00982 | 0.00982 |
-| S5 | Titan | ground | 85 to 105 K | 76.1 | 76.1 | 76.1 |
+| S5 | Titan | ground | 85 to 105 K | 76.7 | 76.7 | 76.7 |
 | S7 | Titan | moving out | 1.1 to 110 cm a year | 0.107 | 0.107 to 0.11 | 0.107 |
 | U1 | Uranus | own heat | 0 to 0.3 W/m² | 0.00945 | 0.00945 | 0.00945 |
 | N1 | Neptune | own heat | 0.143 to 1.29 W/m² | 0.515 | 0.515 | 0.515 |
@@ -188,7 +188,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | U2 | Neptune | 1 bar | 42 to 102 K | 81.4 | 81.4 | 81.4 |
 | U3 | Uranus | field | 0.0767 to 0.69 G | 0.173 | 0.173 | 0.173 |
 | U3 | Neptune | field | 0.0467 to 0.42 G | 0.625 | 0.625 | 0.625 |
-| T1 | Triton | air | 0.2 to 10 Pa | 0 | 0 | 0 |
+| T1 | Triton | air | 0.2 to 10 Pa | 1.13 | 1.13 | 1.13 |
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
 | X2 | Venus over Titan | air | 1 times or more | 37000 | 1640 to 1.06e+5 | 37000 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00991 | 0.00645 to 0.0145 | 0.0115 |
@@ -196,7 +196,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2545fc39475b765e and `p
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |
-| X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.294 | 0.294 to 0.334 | 0.294 |
+| X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.295 | 0.295 to 0.334 | 0.295 |
 | X4 | Earth | heat flow | 31 to 276 mW/m² | 73.2 | 72.8 to 73.3 | 73.3 |
 | X4 | Mars | heat flow | 6.7 to 60 mW/m² | 25.5 | 23 to 25.5 | 25.5 |
 | X4 | Moon | heat flow | 5 to 45 mW/m² | 15 | 15 to 15 | 15 |

@@ -80,6 +80,7 @@ export interface Lot {
   decay?: number;
   thorium?: number;
   potassium?: number;
+  parted?: number;
   redox: number;
   origin: number;
   planted?: Planted;

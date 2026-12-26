@@ -2180,9 +2180,11 @@ function bareOver({ mass, iron, rock, ice, gas }: Physics): (held: number) => nu
 
 export interface Unaired {
   light: number;
+  hue: number;
   lent: number;
   facing: boolean;
   frozen: boolean;
+  risen: number;
 }
 
 export interface Bared {
@@ -2190,8 +2192,8 @@ export interface Bared {
   night?: number;
 }
 
-export function airlessHeat({ light, lent, facing, frozen }: Unaired): Bared {
-  const even = airlessGround(light, frozen);
+export function airlessHeat({ light, hue, lent, facing, frozen, risen }: Unaired): Bared {
+  const even = airlessGround(light, hue, frozen, risen);
   if (!facing) {
     return { airless: TURNED_MEAN * even };
   }

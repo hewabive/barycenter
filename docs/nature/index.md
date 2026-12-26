@@ -6,7 +6,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [system](system.md): how a seed makes a system, the stub, laid once and read at an age
 - [star-life](star-life.md): mass, age, the main sequence and before it
 - [faint-stars](faint-stars.md): stars under 0.13 Suns
-- [star-end](star-end.md): stages after the main sequence, remnants, spin of giants and white dwarfs, what is left out
+- [star-end](star-end.md): stages after the main sequence, remnants, spin of giants and white dwarfs
 - [star-shares](star-shares.md): names of stars, shares of stages met
 - [star-inside](star-inside.md): tracks of cores, shells and inertia
 - [star-day](star-day.md): its day, by age, heat and planets taken; [evidence](evidence/star-day.md)
@@ -16,15 +16,16 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [growth](growth.md): when a body is whole
 - [gathering](gathering.md): how a planet gains mass and gas
 - [climb](climb.md): it before its first level
-- [parting](parting.md): heat, core, ice
-- [impacts](impacts.md): how often bodies strike and what that does
-- [young-disks](young-disks.md): the disk of dust and solids, its height
+- [parting](parting.md): heat, core
+- [mixed-ice](mixed-ice.md): light of dirty ice
+- [impacts](impacts.md): how often bodies strike, what that does
+- [young-disks](young-disks.md): disk of dust and solids, its height
 - [pair-disks](pair-disks.md): disks in pairs, their lives, feed and cut
 - [jets](jets.md): jets, gas falling on a young star
-- [disk-birth](disk-birth.md): the gas at birth: mass, radius, stability, fragments
+- [disk-birth](disk-birth.md): gas at birth: mass, radius, stability, fragments
 - [disk-drive](disk-drive.md): what moves the gas: stirring, a magnetic wind
 - [disk-gas](disk-gas.md): the gas a system reads, its mass, reach and infall against measured disks
-- [disk-winds](disk-winds.md): the winds of X-rays, ionizing and far ultraviolet light
+- [disk-winds](disk-winds.md): winds of X-rays, ionizing and far ultraviolet light
 - [disk-end](disk-end.md): its end, lives of disks against those measured
 - [disk-regions](disk-regions.md): disks kept and stars fed in young regions
 - [disk-heat](disk-heat.md): heat and height of the gas

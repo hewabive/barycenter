@@ -1437,6 +1437,7 @@ function skinShares(physics: Physics) {
     hot: smooth(700, 1200, physics.heat),
     wet: floodedOf(physics) > 0,
     icy: smooth(0.03, 0.25, physics.ice) * (1 - smooth(265, 275, physics.heat)),
+    clear: physics.parting?.ice ?? 1,
   };
 }
 
@@ -1461,7 +1462,7 @@ export function recipeOf(body: Body): [name: string, share: number][] {
       ["behind a veil", thin],
     ];
   }
-  const { airy, hot, wet, icy } = skinShares(physics);
+  const { airy, hot, wet, icy, clear } = skinShares(physics);
   const dry = wet ? 0 : 1 - icy;
   const seas = wet ? 1 - icy : 0;
   const living = aliveOf(physics) ? 1 : 0;
@@ -1472,7 +1473,8 @@ export function recipeOf(body: Body): [name: string, share: number][] {
     ["charred rock", dry * hot],
     ["sea", seas * (1 - living)],
     ["living", seas * living],
-    ["ice", icy],
+    ["ice", icy * clear],
+    ["ice and rock in one mix", icy * (1 - clear)],
     ["under ice and snow", (1 - icy) * rimeOf(physics).share],
     ["under its air", hiddenUnder(veilOf(physics)[1])],
     ["lava", moltenOf(physics)],
@@ -1493,7 +1495,7 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const vivid = random.next();
   const bright = 0.8 + 0.4 * random.next();
   const soot = random.next();
-  const { airy, hot, wet, icy } = skinShares(physics);
+  const { airy, hot, wet, icy, clear } = skinShares(physics);
   const veil = veilOf(physics);
   const shroud = hiddenUnder(veil[1]);
 
@@ -1506,7 +1508,7 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const temperate = wet ? merged(shore, LIVING, aliveOf(physics) ? 1 : 0) : dry;
   const dirty = ground(ICE, (shade) => varied(shade, turn, 1, 1 - 0.45 * soot * soot));
   const tholin = { ...dirty, patch: 0.55 * (1 - smooth(55, 90, physics.heat)) };
-  const skin = merged(temperate, tholin, icy);
+  const skin = merged(temperate, merged(colored(ICE, rock), tholin, clear), icy);
 
   const rough = roughOf(physics) * (physics.disks.some((disk) => disk.lasts > 0) ? 0.4 : 1);
   const across = 1 - 0.35 * rough * random.next();

@@ -2,7 +2,7 @@
 
 What heats a body as it gathers, when its metal sinks and when its ice rises. It holds for planets whose record of growth the forming module gives ([gathering](gathering.md)).
 
-Code: `packages/nature/src/hotgrowth.ts` (`hotOf`, `blowsOf`, `widthsOf`, `STEP`, `SHELLS`), `parting.ts` (`part`, `laidOut`, `LOOSE`), `warming.ts` (`topOf`, `shone`, `conducted`), `melts.ts` (`stonyState`, `mixedState`, `seaState`), `aluminium.ts` (`ALUMINIUM`, `aliveAt`), `parted.ts` (`partingOf`, `heatsIn`), `interior.ts` (`interiorOf`).
+Code: `packages/nature/src/hotgrowth.ts` (`hotOf`, `blowsOf`, `widthsOf`, `STEP`, `SHELLS`), `parting.ts` (`part`, `laidOut`, `LOOSE`), `warming.ts` (`topOf`, `shone`, `conducted`), `melts.ts` (`stonyState`, `mixedState`, `seaState`), `aluminium.ts` (`ALUMINIUM`, `aliveAt`), `parted.ts` (`partingOf`, `heatsIn`, `risenIn`), `whiteness.ts` (`brightWith`), `interior.ts` (`interiorOf`).
 Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.test.ts`.
 
 ## What the body is made of
@@ -38,7 +38,7 @@ Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.tes
 - Metal that melts by itself at a lower heat, with its sulfur, is left out: it stays in the pores of rock that is not molten (chosen for play).
 - Ice melts at the heat of its pressure ([ice-shells](ice-shells.md)). As it melts, the rock and metal of its share fall to the rock below and its water rises to the top, both at once (chosen for play).
 - Falling rock warms the mix it leaves, so a large icy body goes on to part by itself. A body of 45 percent ice that gathers after aluminium 26 is gone parts by half at 1.1·10^22 kg when it takes 0.1 million years, at 2.5·10^22 for one million and at 3.9·10^22 for ten. From a tenth to nine tenths parted the mass rises by a half to 2.3 times, and steps eight times finer move these masses by at most 15 percent (computed here). Callisto has 1.08·10^23 and Ganymede 1.48·10^23, both well past it.
-- What ends unparted is shown so: a body tells the share of its metal in the core, and those of its rock and ice that lie apart (`Parting`), and its layers are laid by them. A body without a record, or parted but for a thousandth of its mass (`PARTED`; chosen for play), has the layers of [layers](layers.md).
+- What ends unparted is shown so: a body tells the share of its metal in the core, and those of its rock and ice that lie apart (`Parting`), and its layers are laid by them. Its ground is as bright as its ice has risen ([mixed-ice](mixed-ice.md)). A body without a record, or parted but for a thousandth of its mass (`PARTED`; chosen for play), has the layers of [layers](layers.md).
 - A layer under 2·10^-5 of such a body (`SLIVER`; chosen for play) is left out, but clear ice never. Metal among the rock draws less to the middle than a core, so the body cannot turn as fast: its day is held to the limit of its own form.
 - Up to its first level a body also tells the heats inside it (`Heats`): of its core, of the runs of its rock over and under 0.4 of melt, of its mix and its sea, and how much heat leaves its ground. Its [section](section.md) is drawn by them. From then on the section follows [heat](heat.md).
 - What a record holds in its first entry, about a hundredth of an Earth, comes at once, and its planetesimals count as made at the first moment ([gathering](gathering.md)). So it melts by aluminium 26 where that hour is early. A planet over a tenth of an Earth has parted, or nearly so, by the end of its record; a lighter one that gathers late keeps its metal among its rock (computed here).
@@ -63,7 +63,7 @@ Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.tes
 
 ## Known wrong
 
-- Callisto parts whole here, where it has parted only in part. How moons gather, and in what, is not followed yet.
+- Callisto parts whole when it grows here, where it has parted only in part. How moons gather is not followed yet.
 - A blow heats a body evenly, where the side that is struck takes more.
 - A body in the disk gets the open light of its star, though the dust lets none through along the plane of the disk and only the heat of the disk reaches it. For a hundredth of an Earth 4 AU from a star of 1.3 Suns that light is up to a third of what it gives off at 0.7 million years, and for half an Earth 2 percent at 3 million (computed here).
 - The climate does not know the warm gas of the disk: a growing body whose sea it keeps open is told frozen, under a skin of ice.

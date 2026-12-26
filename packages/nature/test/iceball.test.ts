@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FROZEN_OVER, iceAlbedo, vaporOpening, type Zoned, zonedClimate } from "../src/bands.ts";
+import { FROZEN_OVER, vaporOpening, type Zoned, zonedClimate } from "../src/bands.ts";
 import { audits } from "../src/books.ts";
 import type { Hoard } from "../src/carbon.ts";
 import { BANDS, MIDDLES, SIZES, WEIGHTS } from "../src/grid.ts";
@@ -26,6 +26,7 @@ import { missesOf } from "../src/solve.ts";
 import type { Gas, Surface } from "../src/types.ts";
 import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
+import { iceAlbedo } from "../src/whiteness.ts";
 import { OCEAN } from "./coldworlds.ts";
 import { examplesOf } from "./examples.ts";
 import { spread } from "./spread.ts";
@@ -430,6 +431,28 @@ test("ice under its own vapor opens no sooner than its light holds bare ice at 2
   assert.ok(shut.bands.warm < 273.15 && shut.bands.warm > 255, `${shut.bands.warm}`);
 });
 
+test("clear ice sends back one light whether it lies over the whole body or over a frozen sea, round a Sun and red stars, and that of Europa, Mimas, Dione and Rhea round the Sun: ice.md", () => {
+  for (const suns of [1, 0.6, 0.3]) {
+    const [sea, ball] = [0.09, 0.11].map((kept) =>
+      probeOf({
+        ...{ suns, age: 4.57 * GIGAYEAR, light: 0.001, earths: 0.01, kept, blend: {} },
+        ...{ beyond: true, nitrogen: 0, vent: 0, keeps: 0 },
+      }),
+    );
+    assert.equal(sea.air + ball.air, 0);
+    assert.ok(Math.abs(sea.heat / ball.heat - 1) < 0.01, `${suns}: ${sea.heat}, ${ball.heat}`);
+  }
+  const [ice] = iceAlbedo(SUN_HEAT);
+  for (const [name, back, low, high] of [
+    ["Europa", 0.62, 0.14, 0.14],
+    ["Mimas", 0.49, 0.14, 0.05],
+    ["Dione", 0.44, 0.13, 0.13],
+    ["Rhea", 0.58, 0.12, 0.12],
+  ] as const) {
+    assert.ok(ice > back - low && ice < back + high, `${name} ${back}, ours ${ice}`);
+  }
+});
+
 test("cold ground holds what a sheet can of a little water, and more lies over the whole body", () => {
   const bare = { nitrogen: 0, carbon: 0, hue: 3400, facing: true, day: 20 * DAY, laid: false };
   const little = icedOver(800, { ...bare, oceans: 0.2 });
@@ -734,6 +757,8 @@ test("a frozen world warms as its star brightens and stays frozen whole short of
   }
 });
 
+const RED = 2600;
+
 function bornIcyUnder(gases: Partial<Record<Gas, number>>, light: number, from: Zoned | null) {
   const mass = 0.35 * EARTH_MASS;
   const radius = 5.44e6;
@@ -744,7 +769,7 @@ function bornIcyUnder(gases: Partial<Record<Gas, number>>, light: number, from: 
       glow: 4 * Math.PI * light,
       distance: 1,
       pull,
-      hue: 2600,
+      hue: RED,
       stock: stocked({ ...gases, water: (water * pull) / (4 * Math.PI * radius ** 2) }),
       pool: BAR / 100,
       frozen: true,
@@ -773,9 +798,9 @@ function bornIcyUnder(gases: Partial<Record<Gas, number>>, light: number, from: 
 test("a body born icy under thick hydrogen freezes over to one state from a brighter light and from a dimmer, and sends back the light of its ice", () => {
   const gases = { hydrogen: 27 * BAR, nitrogen: 1.4 * BAR, "carbon dioxide": 0.54 * BAR };
   const come = (start: number): Zoned => {
-    let last = bornIcyUnder(gases, 5 * start, null);
+    let last = bornIcyUnder(gases, 3.2 * start, null);
     for (let step = 1; step <= 12; step++) {
-      last = bornIcyUnder(gases, 5 * start ** (1 - Math.min(step, 10) / 10), last);
+      last = bornIcyUnder(gases, 3.2 * start ** (1 - Math.min(step, 10) / 10), last);
     }
     return last;
   };
@@ -783,7 +808,7 @@ test("a body born icy under thick hydrogen freezes over to one state from a brig
   const [cooled, warmed] = [come(8), come(1 / 8)];
   for (const { climate, bands, frozen } of [cooled, warmed]) {
     assert.ok(frozen && wholly(bands.ice), `${climate.heat} K, ice ${bands.ice}`);
-    assert.ok(Math.abs((climate.bright ?? 0) - 0.55) < 0.01, `${climate.bright}`);
+    assert.equal(climate.bright, iceAlbedo(RED)[0]);
   }
   assert.ok(Math.abs(cooled.climate.heat - warmed.climate.heat) < 0.5);
 });

@@ -538,6 +538,7 @@ interface At {
   boil: number | undefined;
   steady: boolean;
   frozen: boolean;
+  risen: number;
   salt: number;
   sky: Sky;
   ends: Ends | null;
@@ -686,6 +687,10 @@ export function shaped(
   );
   const { detail, born, drawn, framing, grown, holdingAt, course, makeupAt, record } = frame;
   const { gathered, rockAt, widthOf, widthHeld } = frame;
+  const icedAt = (frozen: boolean, time: number) => ({
+    frozen,
+    risen: (frozen ? course.risen?.(time) : undefined) ?? 1,
+  });
   const { light, glow, bare, worst, inner, fluid } = framing;
   const { skyThen, swingThen, swinging, sky, grownAs, clearing, hard, wind, litAt } = frame;
   const core = framing.iron > 0 ? framing.iron / (framing.iron + framing.rock) : 0;
@@ -2586,6 +2591,7 @@ export function shaped(
           stock: stockAt(dioxide, leaving),
           pool: column * DAMP_LEAST,
           frozen: at.frozen,
+          ...(at.risen < 1 ? { risen: at.risen } : {}),
           ...(at.poured || openBefore() ? { open: true } : {}),
           ...(deck.deck > 0 ? deck : {}),
           ...(at.boil === undefined ? {} : { boil: at.boil }),
@@ -2708,7 +2714,7 @@ export function shaped(
       hue: node.hue,
       boil: node.boil,
       steady: node.steady,
-      frozen: icedOver(ice, balanceHeat(glow, node.distance, 0)),
+      ...icedAt(icedOver(ice, balanceHeat(glow, node.distance, 0)), node.time),
       salt: node.water > 0 ? (node.salt * open) / node.water : 0,
       sky: skyThen(node.time),
       ends: swingThen(node.time)?.ends(node.time) ?? null,
@@ -3027,7 +3033,7 @@ export function shaped(
       hue,
       boil: node?.boil,
       steady: steaming > 0,
-      frozen,
+      ...icedAt(frozen, site.star.age),
       salt: ice > 0 ? (SEA_SALT * water * open) / ice : 0,
       sky,
       ends: swinging?.ends(site.star.age) ?? null,
@@ -3499,6 +3505,9 @@ export function shaped(
       ...(lot.decay === undefined ? {} : { decay: lot.decay }),
       ...(lot.thorium === undefined ? {} : { thorium: lot.thorium }),
       ...(lot.potassium === undefined ? {} : { potassium: lot.potassium }),
+      ...(lot.parted === undefined || lot.parted >= 1
+        ? {}
+        : { parting: { core: 0, metal: lot.parted, rock: lot.parted, ice: lot.parted } }),
       sulfur: lot.sulfur,
       mass: made.mass,
       radius: made.radius,
@@ -3680,11 +3689,13 @@ export function shaped(
     const light = starlightAt(record, time);
     const water = node?.water ?? formed.ice * formed.mass;
     const ice = water / ((1 - formed.ice) * formed.mass + water);
+    const { hue } = record.shine(time);
     const { airless, night } = airlessHeat({
       light,
+      hue,
       lent: light > 0 ? lentAt(record, time) / light : 0,
       facing: skyThen(time).facing,
-      frozen: icedOver(ice, heldHeat(light / 4)),
+      ...icedAt(icedOver(ice, heldHeat(light / 4)), time),
     });
     const lit = {
       airless: trim(airless),
@@ -3693,7 +3704,7 @@ export function shaped(
     if (node === undefined) {
       return lit;
     }
-    const steamed = { light: trim(light), hue: record.shine(time).hue };
+    const steamed = { light: trim(light), hue };
     return {
       ...lit,
       water: trim(node.water),

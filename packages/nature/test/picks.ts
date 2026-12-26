@@ -1,5 +1,4 @@
 import { spent } from "../census/claims/measures.ts";
-import { iceAlbedo } from "../src/bands.ts";
 import { warmthOf } from "../src/heat.ts";
 import {
   type Body,
@@ -37,6 +36,7 @@ import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
+import { iceAlbedo } from "../src/whiteness.ts";
 import { partsOf, trimmedOf } from "./systems.ts";
 
 export interface Pick {

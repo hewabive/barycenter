@@ -76,6 +76,7 @@ export interface Given {
   earths: Earths;
   iron: number;
   kept?: number;
+  parted?: number;
   delivered?: number;
   hoard?: Hoard;
   redox: number;
@@ -314,6 +315,7 @@ const R0_BODIES: Record<Named, Given> = {
     ...ICY,
     earths: 0.018011,
     kept: 0.5,
+    parted: 0.18,
     path: { around: "Jupiter", reach: 1882700, stretch: 0.007, slant: 0.3 },
   },
   Saturn: {

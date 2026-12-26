@@ -16,7 +16,6 @@ import { iceballHeats, peakOf, SLOPE_LEAST, vaporSent } from "./iceball.ts";
 import { coatedShare, coatOf, coatWeight, condensingAt, liquidDense, vaporOf } from "./phases.ts";
 import {
   BRIGHT_AIR,
-  BRIGHT_ICE,
   boilsAt,
   type Climate,
   climateOf,
@@ -89,6 +88,7 @@ import {
   waterVapor,
 } from "./vapor.ts";
 import { closingOf, flyingOf, leaverOf, MELTS_FROM, type Over } from "./watercaps.ts";
+import { brightWith, fittedShare, iceAlbedo, planck, type Whiteness } from "./whiteness.ts";
 
 export interface Lantern {
   share: number;
@@ -118,7 +118,7 @@ export interface Place {
   ground?: number;
   flow?: number;
   steady?: boolean;
-  white?: [ice: number, snow: number];
+  white?: Whiteness;
 }
 
 export interface Frost {
@@ -207,9 +207,6 @@ const ZENITH = 0.08;
 const LAYER = [0.277, 0.2977];
 const OPEN_SEA = 0.07;
 const OPEN_LAND = 0.335;
-const ICE_FIT = [0.069, 0.648];
-const SNOW_FIT = [0.248, 0.76];
-const FIT_HEATS = [3400, 6600];
 const DECK_LEVEL = 0.45;
 const DECK_RISE = 0.3;
 const DECK_FALL = 0.15;
@@ -221,7 +218,6 @@ const DECK_DAYS = [3 * DAY, 64 * DAY];
 const DECK_AIR = [1e3, 2.5e4];
 const BRIM_VAPOR = 1000;
 export const NIGHT_APART = 2;
-const SPLIT = 14388;
 const MASKING = [3e5, 1e6];
 export const CARRIED = 0.32;
 export const EARTH_ICE = 0.0095;
@@ -620,24 +616,7 @@ function solve(
   }
 }
 
-function planck(heat: number): number {
-  const x = SPLIT / heat;
-  let sum = 0;
-  for (let term = 1; term <= 20; term++) {
-    sum +=
-      (Real.exp(-term * x) / term) *
-      (Real.pow(x, 3) + (3 * x * x) / term + (6 * x) / Real.pow(term, 2) + 6 / Real.pow(term, 3));
-  }
-  return (15 / Real.pow(Math.PI, 4)) * sum;
-}
-
-export function iceAlbedo(heat: number): [ice: number, snow: number] {
-  const share = planck(Math.min(FIT_HEATS[1], Math.max(FIT_HEATS[0], heat)));
-  return [ICE_FIT[0] + ICE_FIT[1] * share, SNOW_FIT[0] + SNOW_FIT[1] * share];
-}
-
-const whitenessOf = ({ hue }: Volatiles, { white }: Place): [ice: number, snow: number] =>
-  white ?? iceAlbedo(hue);
+const whitenessOf = ({ hue }: Volatiles, { white }: Place): Whiteness => white ?? iceAlbedo(hue);
 
 const DECK_SHARES = DECK_HEATS.map((heat) => planck(heat));
 
@@ -674,7 +653,7 @@ export function deckingOf(decking: Decking): Deck {
   if (slow <= 0) {
     return NO_DECK;
   }
-  const share = planck(Math.min(FIT_HEATS[1], Math.max(FIT_HEATS[0], decking.hue)));
+  const share = fittedShare(decking.hue);
   const rise =
     (DECK_RISE * Math.max(0, share - DECK_SHARES[0])) / (DECK_SHARES[1] - DECK_SHARES[0]);
   const above = Real.log(light / EARTH_LIGHT);
@@ -711,7 +690,7 @@ function liftsOf(
   shape: Shape,
   zenith: number,
   brighter: number,
-  albedo: [ice: number, snow: number],
+  albedo: Whiteness,
   kept: number,
   ground = OPEN_LAND,
 ): void {
@@ -3849,7 +3828,8 @@ function sheetMost(mass: number, radius: number): number {
 
 function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: boolean): Zoned {
   const { mass, radius, water, steady } = place;
-  const iced = given.frozen ? BRIGHT_ICE : whitenessOf(given, place)[0];
+  const [ice] = whitenessOf(given, place);
+  const iced = given.frozen ? brightWith(ice, given.risen) : ice;
   const shut =
     steady === true &&
     before !== null &&

@@ -50,6 +50,7 @@ import { waterVapor } from "./vapor.ts";
 export interface Course extends Growth {
   airborne: boolean;
   dawn: number;
+  risen?: (time: number) => number;
   born?: number;
   steam?: number;
   melts?: boolean;
@@ -553,7 +554,12 @@ export function walkOf(
     const solid = body.whole * grownShare(course, time);
     const share = solid > gathered ? (gathered - lost) / (solid - lost) : 1;
     const iced = icedOver(share, heat);
-    return { state, limit, aloft, heat: aloft ? heat : airlessGround(peaked, iced) };
+    return {
+      state,
+      limit,
+      aloft,
+      heat: aloft ? heat : airlessGround(peaked, shine.hue, iced, iced ? course.risen?.(time) : 1),
+    };
   };
   const blowingAt = (time: number, lost: number, widthBy?: WidthOf) => {
     const { state, limit, aloft, heat } = groundAt(time, lost, widthBy);
@@ -1064,7 +1070,7 @@ export function walkOf(
 }
 
 export function bornAt(course: Course, born: number): Course {
-  const { host: _, levels: __, climb: ___, ...own } = course;
+  const { host: _, levels: __, climb: ___, risen: ____, ...own } = course;
   return { ...own, done: born, dawn: Math.max(course.dawn, born), born, steam: 0 };
 }
 
