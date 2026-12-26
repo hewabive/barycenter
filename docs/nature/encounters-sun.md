@@ -3,6 +3,12 @@
 What the sheet of Sun disks holds the [encounters](encounters.md) to: chains kept whole, the stretch of giants and the planets thrown out, each against its published value.
 Tests: forming `chains`, `stretch`, `round`, `free`, `free-slope`, `free-jupiters` (`forming/rows.ts`); `packages/nature/test/terrestrial.test.ts`, `encounters.test.ts`.
 
+## Known wrong
+
+- Of the even starts of Chambers (2001) and those of two sizes the Sun takes 16 and 12 percent of the mass, where he loses 27 and 22, most of it into the Sun. The lane that feeds it stands nearer the Sun here ([giant-lanes](giant-lanes.md)), and a body in the reach of a giant is thrown out or kept, never sent into the star.
+
+## Over the sheet
+
 `pnpm forming` carries the 4000 Sun disks of [forming](forming.md) to 5 billion years into [its sheet](../generated/forming.md), each count against its published value ([verify](../verify.md)), with no encounter whose orbits do not hold its energy and angular momentum (`unsettled`). The encounters cost 9.6 ms a disk on the mean, 8.4 on the median and 411 at most, after a table of radii made in 0.2 s.
 
 - Chains of three or more caught bodies of an Earth or more inside 1 AU: Izidoro and others (2021) keep at most 5 to 10 percent whole.
@@ -24,12 +30,12 @@ Tests: forming `chains`, `stretch`, `round`, `free`, `free-slope`, `free-jupiter
 
 `terrestrial.test.ts` lays the embryos of published runs round a Sun as the gas ends, and carries them through the encounters, twelve draws a start of Chambers, four of Raymond and others and 24 of the others; each measure holds within a factor of two of theirs (chosen for play, wide until the final calibration).
 
-- Chambers (2001), four starts of 153 to 158 embryos, 2.5 Earths from 0.3 to 2 AU with Jupiter and Saturn, to 300 million years: the largest planet holds 0.34 to 0.91 of the mass left, his 0.33 to 0.72, and the Earth by his rule has half its mass at 25 million years in the middle and nine tenths at 41, his 20 and 54.
-- His Jupiter and Saturn go on the stretched orbits they have now, and so here. Of the mass 24 percent goes from his even starts and 23 from those of two sizes, his 27 and 22, three fifths of it into the Sun, his mostly so. It goes through the lane of their fast mode, which stands nearer the Sun here ([giant-lanes](giant-lanes.md)).
-- He leaves 2 to 4 planets, counting the smallest, here 2 to 7, 3.7 on the mean: a fifth of them under 0.05 Earths inside 0.5 AU, reached by no heavier neighbour's path, and in two runs of five one past 2 AU, where his lane stands (issue #33).
+- Chambers (2001), four starts of 153 to 158 embryos, 2.5 Earths from 0.3 to 2 AU with Jupiter and Saturn, to 300 million years: the largest planet holds 0.34 to 0.91 of the mass left, his 0.33 to 0.72, and the Earth by his rule has half its mass at 28 million years in the middle and nine tenths at 46, his 20 and 54.
+- His Jupiter and Saturn go on the stretched orbits they have now, and so here. Of the mass 21 percent goes from his even starts and 17 from those of two sizes, his 27 and 22, three quarters of it into the Sun, his mostly so. It goes through the lane of their fast mode, which stands nearer the Sun here ([giant-lanes](giant-lanes.md)).
+- He leaves 2 to 4 planets, counting the smallest, here 2 to 5, 3.7 on the mean: a fifth of them under 0.05 Earths inside 0.5 AU, reached by no heavier neighbour's path, and in one run of two one past 2 AU, where his lane stands (issue #33).
 - Morbidelli and others (2009, their table 5), Jupiter at 5.4 AU and Saturn at 8.9, both round, and one body of 1, 5, 10 or 15 Earths beside them, thrown out in most runs: over the four masses it leaves Jupiter 0.017 in the slow mode and Saturn 0.034 in the fast one, theirs 0.017 and 0.042. A hundred bodies of a tenth of an Earth leave 0.002 and 0.006, theirs less than 0.001 each, as many small bodies round an orbit by a friction not carried here.
-- Raymond and others (2009), their start with Jupiter and Saturn round and a disk falling as the power 1.5 of the distance, to 200 million years: 1 to 5 planets with an embryo inside 2 AU, 2.6 on the mean of 96 draws, two of which leave one, and 2.0 Earths in all, theirs 3 to 4 and 2.68 to 2.89. Their planetesimals do not act on each other; here they merge as any small bodies.
-- Hansen (2009), 400 bodies of 0.005 Earths from 0.7 to 1 AU with Jupiter, to a billion years: a Mars of 0.02 to 0.2 Earths beyond 1.3 AU in 1 of 24 runs, his 13 of 23 (issue #130).
+- Raymond and others (2009), their start with Jupiter and Saturn round and a disk falling as the power 1.5 of the distance, to 200 million years: 1 to 4 planets with an embryo inside 2 AU, 2.4 on the mean of 96 draws, three of which leave one, and 2.2 Earths in all, theirs 3 to 4 and 2.68 to 2.89. Their planetesimals do not act on each other; here they merge as any small bodies.
+- Hansen (2009), 400 bodies of 0.005 Earths from 0.7 to 1 AU with Jupiter, to a billion years: a Mars of 0.02 to 0.2 Earths beyond 1.3 AU in 2 of 24 runs, his 13 of 23 (issue #130).
 - Kokubo and others (2006, their tables 1 to 3), 5 to 30 embryos 10 Hill radii apart from 0.5 to 1.5 AU, 3 to 100 g/cm² at 1 AU, without giants, to 100 to 300 million years, means of 48 draws here:
 
 | g/cm² | Planets, theirs | Heaviest, Earths, theirs | Second, theirs    |

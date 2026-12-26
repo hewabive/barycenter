@@ -67,6 +67,13 @@ export interface Encounters {
   unstirred: number;
 }
 
+interface Due {
+  at: number;
+  low: Planet;
+  high: Planet;
+  meets: "giants" | "small" | "stir";
+}
+
 export interface EncounterSetup {
   star: number;
   age: number;
@@ -78,7 +85,9 @@ export interface EncounterSetup {
 const GIANT = { mass: 30 * EARTH_MASS, escape: 1 };
 const CROSSING = { scale: 2.3, spread: 0.43, stable: 2 * Math.sqrt(3), oval: 0.9 };
 const JOINING = 0.3;
-const STIRRED = 3.5;
+const REACHED = { inner: [1.2, 0.28], outer: [1.7, 0.31], within: 2, overlap: 2.2 };
+const LEAVING = { scale: 3.2e-6, slope: 7.4 };
+const LINGER = { first: -0.51, mass: -1.15, short: 0.7, orbit: 10.6, spread: 1.24 };
 const SOLIDS = { iron: 0.32, rock: 0.68 };
 const SIZES = { from: -2, to: 4, step: 1, gas: [0, 0.03, 0.1, 0.3, 0.6, 0.9, 0.99] };
 const KEPT = {
@@ -92,7 +101,7 @@ const SETTLED = 1e-12;
 const HELD = 1e-9;
 const SWEEPS = 60;
 const MERGED = 1048576;
-const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4, lag: 5, apse: 6 };
+const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4, lag: 5, apse: 6, wait: 8 };
 const NEAR = { last: 8, most: 0.1 };
 const COLLIDING = { least: 5.5, most: 6.5 };
 
@@ -438,6 +447,48 @@ export function collidingOf(low: Neighbour, high: Neighbour, star: number, draw:
   const turn = 2 * Math.PI * Math.sqrt(Real.pow(mean, 3) / (GRAVITY * star));
   const [least, most] = [Real.pow(10, COLLIDING.least), Real.pow(10, COLLIDING.most)];
   return turn * (least + draw * (most - least));
+}
+
+export function reachedOf(giant: Neighbour, body: Neighbour, star: number): boolean {
+  const share = massOf(giant) / star;
+  const apart = Math.abs(body.orbit - giant.orbit);
+  const inside = body.orbit <= giant.orbit;
+  const [width, power] = inside ? REACHED.inner : REACHED.outer;
+  if (apart <= width * Real.pow(share, power) * giant.orbit) {
+    return true;
+  }
+  if (inside) {
+    return shortOf(giant, body, star) <= REACHED.within;
+  }
+  const lap = Real.cbrt(share + massOf(body) / star) * Real.pow(body.orbit / apart, 4 / 3);
+  return body.stretch + giant.stretch >= (apart / body.orbit) * Real.exp(-REACHED.overlap * lap);
+}
+
+function shortOf(giant: Neighbour, body: Neighbour, star: number): number {
+  const nearest = giant.orbit * (1 - giant.stretch);
+  return (
+    (nearest - body.orbit * (1 + body.stretch)) / (Real.cbrt(massOf(giant) / (3 * star)) * nearest)
+  );
+}
+
+export function clearingOf(
+  giant: Neighbour,
+  body: Neighbour,
+  star: number,
+  random: Random,
+): number {
+  const turn = 2 * Math.PI * Math.sqrt(Real.pow(giant.orbit, 3) / (GRAVITY * star));
+  const share = massOf(giant) / star;
+  if (body.orbit <= giant.orbit) {
+    const short = Math.max(0, shortOf(giant, body, star));
+    const middle = LINGER.first + LINGER.mass * Real.log10(share) + LINGER.short * short;
+    const drawn = Real.pow(10, middle + LINGER.spread * normalOf(random));
+    return turn * drawn * Real.pow(giant.orbit / body.orbit, LINGER.orbit);
+  }
+  const reach = (body.orbit * (1 - body.stretch)) / giant.orbit - giant.stretch;
+  const spread = (LEAVING.scale / (share * share)) * Real.exp(LEAVING.slope * Math.max(1, reach));
+  const drawn = -Real.log((1 - random.next()) * (1 - random.next()));
+  return (8 * turn * spread * Math.sqrt(giant.orbit / body.orbit)) / drawn;
 }
 
 export function keptOf(reach: number): number {
@@ -841,15 +892,6 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   };
   const arrangedOf = (low: Planet, high: Planet) =>
     `${low.id}:${high.id}:${changes.get(low.id) ?? 0}:${changes.get(high.id) ?? 0}`;
-  const zoneOf = (giant: Planet) => {
-    const hill = Real.cbrt(massOf(giant) / (3 * star)) * giant.orbit;
-    return [
-      giant.orbit * (1 - giant.stretch) - STIRRED * hill,
-      giant.orbit * (1 + giant.stretch) + STIRRED * hill,
-    ];
-  };
-  const inZone = (planet: Planet, [near, far]: number[]) =>
-    planet.orbit * (1 + planet.stretch) >= near && planet.orbit * (1 - planet.stretch) <= far;
   const apseOf = ({ id }: Planet) =>
     apses.get(id) ?? 2 * Math.PI * createRandom(mixedOf(setup.luck, DRAWS.apse, id)).next();
   let swaying: { by: string; secular: Secular } | undefined;
@@ -909,13 +951,12 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     );
   };
   const sweep = (giants: Planet[], swayed: Map<Planet, number>) => {
-    const zones = giants.map(zoneOf);
     const surface = setup.surfaceAt(time);
     const down = [...swayed]
       .filter(
         ([planet, forced]) =>
           planet.stretch + 2 * forced >= 1 - surface / planet.orbit &&
-          !zones.some((zone) => inZone(planet, zone)),
+          giants.every((giant) => !reachedOf(giant, planet, star)),
       )
       .map(([planet]) => planet);
     if (down.length > 0) {
@@ -1122,72 +1163,57 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       uncrossed.add(arrangedOf(low, high));
     }
   };
-  const stirred = new Set<string>();
-  const stir = (giants: Planet[]) => {
-    for (const giant of giants) {
-      const zone = zoneOf(giant);
-      const reached = planets.filter((planet) => !giants.includes(planet) && inZone(planet, zone));
-      for (const planet of reached) {
-        const key = arrangedOf(giant, planet);
-        if (stirred.has(key)) {
-          continue;
-        }
-        const touched = [giant, planet];
-        const before = totalsOf(touched, star);
-        const random = drawsOf(DRAWS.stir, giant, planet);
-        const stretch = excitedOf(planet, giant, rayleighOf(random));
-        if (stretch > 1) {
-          const [kick, turn] = [kickOf(giant, planet, random), 2 * Math.PI * random.next()];
-          const apse = apseOf(giant);
-          const along = giant.stretch * Real.cos(apse) + kick * Real.cos(turn);
-          const across = giant.stretch * Real.sin(apse) + kick * Real.sin(turn);
-          giant.stretch = Math.min(STRETCH_MOST, Math.sqrt(along * along + across * across));
-          apses.set(giant.id, Real.atan2(across, along));
-          giant.tilt = giant.stretch / 2;
-          close(
-            true,
-            touched,
-            [giant],
-            before,
-            [giant],
-            {
-              out: [],
-              down: [],
-              slack: planet,
-              joined: [],
-            },
-            [],
-          );
-          continue;
-        }
-        const places = placesOf(touched);
-        planet.stretch = stretch;
-        planet.tilt = stretch / 2;
-        planet.orbit /= 1 - stretch;
-        if (!settle([giant, planet], before.energy, before.momentum, star)) {
-          putBack(touched, places);
-          stirred.add(key);
-          unstirred++;
-          continue;
-        }
-        close(
-          true,
-          touched,
-          [giant],
-          before,
-          [giant, planet],
-          { out: [], down: [], slack: undefined, joined: [] },
-          [planet],
-        );
-        stirred.add(arrangedOf(giant, planet));
-      }
+  const spent = new Map<string, { wait: number; from: number; share: number }>();
+  const stirredAt = (giant: Planet, planet: Planet): number => {
+    const change = changes.get(planet.id) ?? 0;
+    const key = `${giant.id}:${planet.id}:${change}`;
+    const random = createRandom(mixedOf(setup.luck, DRAWS.wait, giant.id, planet.id, 0, change));
+    const wait = reachedOf(giant, planet, star)
+      ? clearingOf(giant, planet, star, random)
+      : Number.POSITIVE_INFINITY;
+    let clock = spent.get(key) ?? { wait, from: time, share: 0 };
+    if (clock.wait !== wait) {
+      clock = { wait, from: time, share: clock.share + (time - clock.from) / clock.wait };
+    }
+    spent.set(key, clock);
+    if (wait === Number.POSITIVE_INFINITY) {
+      return wait;
+    }
+    return clock.from + Math.max(0, 1 - clock.share) * wait;
+  };
+  const unmoved = new Set<string>();
+  const stir = (giant: Planet, planet: Planet) => {
+    const touched = [giant, planet];
+    const before = totalsOf(touched, star);
+    const random = drawsOf(DRAWS.stir, giant, planet);
+    const stretch = excitedOf(planet, giant, rayleighOf(random));
+    if (stretch > 1) {
+      const [kick, turn] = [kickOf(giant, planet, random), 2 * Math.PI * random.next()];
+      const apse = apseOf(giant);
+      const along = giant.stretch * Real.cos(apse) + kick * Real.cos(turn);
+      const across = giant.stretch * Real.sin(apse) + kick * Real.sin(turn);
+      giant.stretch = Math.min(STRETCH_MOST, Math.sqrt(along * along + across * across));
+      apses.set(giant.id, Real.atan2(across, along));
+      giant.tilt = giant.stretch / 2;
+      const lost = { out: [], down: [], slack: planet, joined: [] };
+      close(true, touched, [giant], before, [giant], lost, []);
+      return;
+    }
+    const places = placesOf(touched);
+    planet.stretch = stretch;
+    planet.tilt = stretch / 2;
+    planet.orbit /= 1 - stretch;
+    const lost = { out: [], down: [], slack: undefined, joined: [] };
+    if (!close(true, touched, [giant], before, [giant, planet], lost, [planet])) {
+      putBack(touched, places);
+      unmoved.add(arrangedOf(giant, planet));
+      unstirred++;
     }
   };
   let [still, left] = [0, planets.length];
   for (;;) {
     const giants = planets.filter((planet) => giantOf(planet, star));
     const giant = new Set(giants);
-    stir(giants);
     const swayed = swayedBy(giants);
     sweep(giants, swayed);
     const led = (planet: Planet): Planet => {
@@ -1196,7 +1222,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         ? planet
         : { ...planet, stretch: Math.min(STRETCH_MOST, planet.stretch + forced) };
     };
-    let first: { at: number; low: Planet; high: Planet; giants: boolean } | undefined;
+    let first: Due | undefined;
     const consider = (
       low: Planet,
       high: Planet,
@@ -1212,7 +1238,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       const lag = among ? 0 : collidingOf(low, high, star, drawsOf(DRAWS.lag, low, high).next());
       const at = Math.max(time, start + crossing * spreadOf(low, high) + lag);
       if (first === undefined || at < first.at) {
-        first = { at, low, high, giants: among };
+        first = { at, low, high, meets: among ? "giants" : "small" };
       }
     };
     for (let index = 0; index < giants.length - 1; index++) {
@@ -1234,15 +1260,27 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       );
       consider(low, high, beside === Number.POSITIVE_INFINITY, false, beside);
     }
-    const chosen: { at: number; low: Planet; high: Planet; giants: boolean } | undefined = first;
+    for (const giant of giants) {
+      for (const planet of planets) {
+        if (giants.includes(planet) || unmoved.has(arrangedOf(giant, planet))) {
+          continue;
+        }
+        const at = Math.max(time, stirredAt(giant, planet));
+        if (first === undefined || at < first.at) {
+          first = { at, low: giant, high: planet, meets: "stir" };
+        }
+      }
+    }
+    const chosen: Due | undefined = first;
     const due = chosen !== undefined && chosen.at <= age;
+    const onward = chosen !== undefined && chosen.at > time;
     if (drawnBy(due ? chosen.at : age)) {
       continue;
     }
     if (chosen === undefined || !due) {
       break;
     }
-    still = chosen.at > time || planets.length < left ? 0 : still + 1;
+    still = onward || planets.length < left ? 0 : still + 1;
     left = planets.length;
     if (still > planets.length * planets.length) {
       throw new RangeError(
@@ -1250,7 +1288,9 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       );
     }
     time = chosen.at;
-    if (chosen.giants) {
+    if (chosen.meets === "stir") {
+      stir(chosen.low, chosen.high);
+    } else if (chosen.meets === "giants") {
       giantsCross(giants, chosen.low, chosen.high);
     } else {
       smallCross([chosen.low, chosen.high], giant);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { diskOf } from "../forming/disks.ts";
 import {
+  clearingOf,
   crossingOf,
   type Encounter,
   type Encounters,
@@ -16,6 +17,7 @@ import {
   type Planet,
   pulledOf,
   ratesOf,
+  reachedOf,
   STRETCH_MOST,
   secularOf,
   sizeOf,
@@ -216,9 +218,9 @@ test("bodies handed out of the order of their orbits merge as neighbours in orbi
 });
 
 const UNCROSSED = [
-  { luck: 559193, laid: "710@0.854 318@1.1 224@1.35 438@1.62 620@2.02" },
-  { luck: 73221, laid: "211@0.826 972@0.962 776@1.23 509@1.54 361@1.88 837@2.25 650@2.84" },
   { luck: 259081, laid: "346@0.723 648@0.864 473@1.07 644@1.3 1170@1.61 203@2.09 506@2.43" },
+  { luck: 1018865, laid: "215@0.765 577@0.954 714@1.15 793@1.47 590@1.78 410@2.12" },
+  { luck: 1124410, laid: "357@0.707 691@0.848 912@1.09 1007@1.29 802@1.65 934@2.13 566@2.71" },
 ];
 
 test("a crossing of giants that no orbits can settle leaves them on the orbits they had", () => {
@@ -485,21 +487,98 @@ test("a mark holds what an encounter does to an orbit and nothing of the tide: t
   assert.ok(seen.met > 0 && seen.left > 0, JSON.stringify(seen));
 });
 
-test("a giant stirs the embryos within 3.5 of its Hill radii as the gas ends, throwing most out", () => {
+const CLEARED = [
+  { mass: 9.55e-4, seats: "inner between", periods: 1e5, gone: 222 },
+  { mass: 9.55e-4, seats: "inner between", periods: 1e6, gone: 258 },
+  { mass: 2.86e-4, seats: "inner between", periods: 1e5, gone: 108 },
+  { mass: 2.86e-4, seats: "between", periods: 1e6, gone: 152 },
+  { mass: 2.86e-3, seats: "inner", periods: 1e5, gone: 99 },
+  { mass: 2.86e-3, seats: "inner", periods: 1e6, gone: 106 },
+  { mass: 9.55e-4, seats: "outer far", periods: 1e6, gone: 328 },
+  { mass: 2.86e-4, seats: "outer far", periods: 1e6, gone: 309 },
+  { mass: 2.86e-3, seats: "outer further", periods: 1e6, gone: 322 },
+  { mass: 9.55e-4, seats: "near", periods: 1e6, gone: 77, oval: 0.1 },
+  { mass: 9.55e-4, seats: "off", periods: 1e6, gone: 94, oval: 0.1 },
+];
+const DEPTHS = [3, 2.5, 2.25, 2, 1.75, 1.5, 1.25, 1, 0.5, 0, -1, -2];
+const SEATS: Record<string, { orbits: number[]; short: number[] }> = {
+  inner: { orbits: [0.45, 0.55, 0.65, 0.75], short: DEPTHS },
+  between: { orbits: [0.6, 0.7, 0.8, 0.85], short: [2.25, 2, 1.5, 1, 0.5, 0, -1] },
+  outer: { orbits: [1.35, 1.7, 2.1], short: DEPTHS },
+  far: { orbits: [1.35, 1.5, 1.7, 2.1, 3], short: [3.5, 4, 5, 6, 7, 8] },
+  further: { orbits: [1.5, 1.7, 2.1, 3], short: [3.5, 4, 5, 6, 7, 8] },
+  near: { orbits: [0.55, 0.65, 0.75], short: [2.5, 2, 1.5, 1, 0, -1] },
+  off: { orbits: [1.7, 2.1], short: [2.5, 2, 1.5, 1, 0, -1] },
+};
+
+test("bodies beside one giant, round or stretched by a tenth, eight a seat followed for a million of its periods, leave as often as the reach and the wait of a giant give, within half as much again", () => {
+  const random = createRandom(17);
+  const turn = 2 * Math.PI * Math.sqrt(AU ** 3 / (GRAVITY * SUN_MASS));
+  for (const { mass, seats, periods, gone, oval = 0 } of CLEARED) {
+    const hill = Math.cbrt(mass / 3);
+    const one = { ...planetOf(mass * SUN_MASS, AU), stretch: oval };
+    let given = 0;
+    for (const { orbits, short } of seats.split(" ").map((name) => SEATS[name])) {
+      for (const orbit of orbits) {
+        for (const depth of short) {
+          const stretch =
+            orbit < 1
+              ? (1 - oval - depth * hill) / orbit - 1
+              : 1 - (1 + oval + depth * hill) / orbit;
+          const body = { ...planetOf(0, orbit * AU), stretch };
+          if (stretch < 0 || stretch >= 0.95 || !reachedOf(one, body, SUN_MASS)) {
+            continue;
+          }
+          const waits = Array.from({ length: 80 }, () => clearingOf(one, body, SUN_MASS, random));
+          given += waits.filter((wait) => wait < periods * turn).length / 10;
+        }
+      }
+    }
+    within(given, gone, 1.5, `${mass} ${seats} by ${periods}`);
+  }
+});
+
+test("Jupiter stirs an embryo 2.4 Hill radii from it in its own time, throwing most out, and never one 3.2 from it", () => {
   const hill = Math.cbrt(JUPITER_MASS / (3 * SUN_MASS));
-  const reaches = [-3.2, -2.4, 2.4, 3.2];
-  const runs = runsOf(100, () =>
-    [
-      giant(JUPITER_MASS, 5 * AU),
-      ...reaches.map((reach) => rocky(0.05 * EARTH_MASS, 5 * AU * (1 + reach * hill))),
-    ].sort((one, two) => one.orbit - two.orbit),
-  );
-  balanced(runs);
-  const stirs = runs.flatMap(({ encounters }) =>
-    encounters.filter(({ time, scattered }) => time === 0 && scattered.length === 1),
-  );
-  assert.equal(stirs.length, reaches.length * runs.length);
-  assert.ok(stirs.filter(({ ejected }) => ejected.length === 1).length > 0.5 * stirs.length);
+  const turn = 2 * Math.PI * Math.sqrt((5 * AU) ** 3 / (GRAVITY * SUN_MASS));
+  for (const reach of [-3.2, -2.4, 2.4, 3.2]) {
+    const runs = runsOf(100, () =>
+      [giant(JUPITER_MASS, 5 * AU), rocky(0.05 * EARTH_MASS, 5 * AU * (1 + reach * hill))].sort(
+        (one, two) => one.orbit - two.orbit,
+      ),
+    );
+    const stirs = runs.flatMap(({ encounters }) => encounters.slice(0, 1));
+    if (Math.abs(reach) > 3) {
+      assert.equal(stirs.length, 0, `${reach}`);
+      continue;
+    }
+    balanced(runs);
+    assert.equal(stirs.length, runs.length, `${reach}`);
+    const middle = median(stirs.map(({ time }) => time / turn));
+    assert.ok(middle > 1e2 && middle < 1e6, `${reach}: ${middle} periods`);
+    assert.ok(runs.filter(({ ejected }) => ejected.length === 1).length > 0.5 * runs.length);
+  }
+});
+
+test("the planets of the Sun and the middle of its belt stand out of reach of Jupiter and Saturn", () => {
+  const places = [
+    [0.387, 0.206],
+    [0.723, 0.007],
+    [1, 0.017],
+    [1.524, 0.093],
+    [2.77, 0.079],
+    [3.14, 0.117],
+    [19.19, 0.047],
+    [30.07, 0.009],
+  ];
+  const giants = [
+    { ...planetOf(JUPITER_MASS, 5.203 * AU), stretch: 0.048 },
+    { ...planetOf(SATURN_MASS, 9.537 * AU), stretch: 0.054 },
+  ];
+  for (const [orbit, stretch] of places) {
+    const body = { ...planetOf(EARTH_MASS, orbit * AU), stretch };
+    assert.ok(!giants.some((one) => reachedOf(one, body, SUN_MASS)), `${orbit} AU`);
+  }
 });
 
 test("a body thrown out leaves Jupiter and Saturn the stretch Morbidelli and others 2009 find at 1 to 15 Earths, within twice", () => {

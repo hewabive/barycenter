@@ -1,7 +1,7 @@
 # Lanes of stretched giants
 
-How giants on stretched orbits turn and stretch the orbits of small bodies beyond their reach: which fall into the star, and which cross a neighbour sooner. What giants do within their reach is in [encounters](encounters.md).
-Code: `packages/nature/src/encounters.ts` (`secularOf`, `ratesOf`, `nearedOf`, `forcedOf`, `turnedOf`), `secular.ts` (`laplaceOf`, `tugsOf`, `turningOf`).
+How giants on stretched orbits turn and stretch the orbits of small bodies beyond their reach: which fall into the star, and which cross a neighbour sooner. How far the reach of a giant goes and how long a body in it waits stands here too; what it then does is in [encounters](encounters.md).
+Code: `packages/nature/src/encounters.ts` (`secularOf`, `ratesOf`, `nearedOf`, `forcedOf`, `turnedOf`, `reachedOf`, `clearingOf`), `secular.ts` (`laplaceOf`, `tugsOf`, `turningOf`).
 Tests: `packages/nature/test/encounters.test.ts`, `terrestrial.test.ts`.
 
 ## Known wrong
@@ -22,12 +22,30 @@ Tests: `packages/nature/test/encounters.test.ts`, `terrestrial.test.ts`.
 
 ## What it does
 
-- The stretch of a body reaches at most its own plus twice the forced one (derived here). If its nearest point then comes inside the radius of the star it falls in, where Matsumura and others (2013, their section 2) and Veras and Armitage (2005) lose a body; else it keeps its orbit. Those within 3.5 Hill radii of the path of a giant are stirred instead ([encounters](encounters.md)).
+- The stretch of a body reaches at most its own plus twice the forced one (derived here). If its nearest point then comes inside the radius of the star it falls in, where Matsumura and others (2013, their section 2) and Veras and Armitage (2005) lose a body; else it keeps its orbit. Those in the reach of a giant are stirred instead (below).
 - Two small bodies cross after the time of their own stretches and the forced ones together (derived here).
 - Bodies struck into a giant, 1.6 percent in Matsumura and others (2013), at most 0.2 in Carrera and others (2016, their table 3), are left out.
 - With all giants round there is no lane.
 
+## The reach of a giant and the wait in it
+
+- Ida and others (2013, their step 6) stir at once whatever comes within 3.5 Hill radii of the path of a giant. It is not followed: orbits followed there last 10⁴ to 10⁷ turns of the giant, and beyond 2 to 3 of those radii inside it most stay.
+- Round bodies are in reach within 1.2 μ^0.28 of the orbit of the giant inside it and 1.7 μ^0.31 outside, μ its share of the star's mass (Morrison and Malhotra 2015, their abstract).
+- Beyond that width outside the giant, a body is in reach once its stretch and the giant's add up to (d/a) exp(−2.2 μ^⅓ (a/d)^(4/3)), d the gap and a its own orbit, where the resonances overlap (Hadden and Lithwick 2018, their equation 19).
+- Beyond it inside the giant, once its farthest point is within 2 Hill radii of the nearest of the giant (derived here): no edge read holds there for paths this stretched.
+- The wait is told in turns of the giant. Outside it is 8 √(A/a) T over −ln(u₁u₂), u₁ and u₂ even draws, A the orbit of the giant, T = 3.2×10⁻⁶ μ⁻² exp(7.4 q/A) and q the nearest point of the body, less what the giant's stretch brings it nearer and at least A (Hadden and Tremaine 2023, their equations 25 and, summed here over what is left, 26; for nearly parabolic paths).
+- Inside, its middle is 10^(−0.51 + 0.7 s) μ^−1.15 (A/a)^10.6 turns, s the Hill radii its farthest point falls short, nothing for one that crosses, with a spread of 1.24 in its logarithm (`LINGER`; derived here: fit to 956 followed paths beside 1 and 0.3 Jupiters).
+- A body spends its wait while it is in reach, at the pace of the moment, and draws a new one when its own orbit changes (derived here).
+- What was followed (computed here): 2816 bodies without mass, each alone beside a round giant of 1, 0.3 or 3 Jupiters round a Sun, leaning by half its stretch, for 10⁶ turns of the giant, 96 of them for less, and 232 beside a Jupiter stretched by 0.1. 45 inside Jupiter went on to 4×10⁶, some 45 million years: of 27 that fell 2 to 2.5 Hill radii short one was lost.
+- Left out: two giants acting at once, a body heavy enough to move the giant, and shelter in step with it. Inside Jupiter, at 0.55, 0.65 and 0.75 of its orbit, near 5:2, 2:1 and 3:2, 63 percent of those in reach stay for 10⁶ turns, at 0.6, 0.7, 0.8 and 0.85 10 percent. The wait is a mean over both, so a Hilda or a Trojan would be lost here in some 10⁵ turns.
+
 ## Checks
+
+- The followed bodies above, eight a seat, each count of those gone beside the count the law gives, held within 1.5 times. Inside, by 10⁵ and 10⁶ turns: 222 and 258 of 528 beside Jupiter, 169 and 271 here; 108 of 512 and 152 of 224 at 0.3 Jupiters, 109 and 117 here; 99 and 106 of 312 at 3 Jupiters, 97 and 147 here. Outside, by 10⁶: 328 of 496, 309 of 520 and 322 of 448 beside 1, 0.3 and 3 Jupiters, 405, 316 and 381 here.
+- Beside a Jupiter stretched by 0.1, by 10⁶ turns: inside 77 of 136, 62 here; outside 94 of 96, all here.
+- Outside at 0.3 Jupiters the published wait is late: 98 had gone by 10⁵ turns, here 10; the middle waits differ by up to eight times.
+- The edge: beyond it none of 232 went outside, and inside 6 of 120, 13 of 128 and 2 of 96 beside 1, 0.3 and 3 round Jupiters and 10 of 40 beside the stretched one.
+- The planets of the Sun and the middle of its belt stand out of reach of Jupiter and Saturn as they are.
 
 - The four giants of the Sun without the near-resonances: their two fastest modes turn 3.72 and 22.5 seconds of arc a year, the same theory 3.7 and 22.3 (Minton and Malhotra 2011, their section 3.1); Jupiter and Saturn alone 3.49 and 22.2, the roots of the two's matrix.
 - The five moons of Uranus of Malhotra and others (1989, their tables 1 and 3): without the near-resonances the five modes are theirs within 0.2 percent, and the fourth turns 16 percent slower than in their integration; with them all five are within 2.1 percent of it.
