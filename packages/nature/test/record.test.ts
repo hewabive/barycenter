@@ -488,7 +488,10 @@ test("a companion lights what it lights as it swells, sheds its envelope and dra
       assert.ok(bright > young && spent < bright, `${young} ${bright} ${spent}`);
       const wide = reach(lit.physics.age);
       assert.ok(reach(GIGAYEAR) < wide, `${reach(GIGAYEAR) / wide}`);
-      const now = giant.physics.orbit * (1 - giant.physics.stretch ** 2) ** 0.25;
+      const host = system.bodies[lit.parent ?? 0];
+      assert.ok(starborn(host.physics));
+      const outer = host.physics.orbit > giant.physics.orbit ? host : giant;
+      const now = outer.physics.orbit * (1 - outer.physics.stretch ** 2) ** 0.25;
       assert.ok(close(wide, now, 1e-3), `${wide / now}`);
     });
   }

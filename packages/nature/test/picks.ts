@@ -490,7 +490,9 @@ export function pairedOf(body: Body, system: Sketch): Body | undefined {
   if (host === undefined || starborn(body.physics) || stars.length !== 2) {
     return undefined;
   }
-  return stars.includes(host) ? stars.find((star) => star !== host) : undefined;
+  const other = stars.find((star) => star !== host);
+  const apart = Math.max(host.physics.orbit, other?.physics.orbit ?? 0);
+  return stars.includes(host) && body.physics.orbit < apart ? other : undefined;
 }
 
 export function steamStepOf(body: Body): Surface {
