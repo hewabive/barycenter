@@ -1,7 +1,9 @@
-import type { Encounter, Grown, Seat, Seated } from "./encounters.ts";
+import type { Encounter, Planet, Seat, Seated } from "./encounters.ts";
+import * as Real from "./real.ts";
 
 export interface Blow {
   mass: number;
+  whole: number;
   speed: number;
   heat: number;
 }
@@ -13,6 +15,7 @@ export interface Mark {
   from: Seat;
   to: Seat;
   blow?: Blow;
+  joined?: History;
 }
 
 export interface History {
@@ -22,6 +25,10 @@ export interface History {
   solids: number;
   gas: number;
   marks: Mark[];
+}
+
+export function strikeOf({ mass, whole, speed }: Omit<Blow, "heat">): number {
+  return 0.5 * mass * (1 - mass / whole) * Real.pow(speed, 2);
 }
 
 const heldIn = ({ solids, gas, marks }: History) => marks.at(-1) ?? { solids, gas };
@@ -35,7 +42,12 @@ const seatOf = (seated: Seated[], id: number): Seat => {
   return { orbit, stretch, tilt };
 };
 
-export function historiesOf({ bodies, end }: Grown, encounters: Encounter[]): Map<number, History> {
+interface Risen {
+  bodies: Pick<Planet, "solids" | "gas" | "orbit">[];
+  end: number;
+}
+
+export function historiesOf({ bodies, end }: Risen, encounters: Encounter[]): Map<number, History> {
   const histories = new Map<number, History>(
     bodies.map(({ solids, gas, orbit }, origin) => [
       origin,
@@ -62,7 +74,7 @@ export function historiesOf({ bodies, end }: Grown, encounters: Encounter[]): Ma
       const { from, speed, heat } = joining;
       const [one, two] = from.map((part) => heldIn(known(part)));
       const [first, second] = [one, two].map(({ solids, gas }) => solids + gas);
-      const heavier = first >= second ? from[0] : from[1];
+      const [heavier, lighter] = first >= second ? from : [from[1], from[0]];
       const own = known(heavier);
       own.marks.push({
         time,
@@ -70,7 +82,8 @@ export function historiesOf({ bodies, end }: Grown, encounters: Encounter[]): Ma
         gas: one.gas + two.gas,
         from: seatOf(stood, heavier),
         to,
-        blow: { mass: Math.min(first, second), speed, heat },
+        blow: { mass: Math.min(first, second), whole: first + second, speed, heat },
+        joined: known(lighter),
       });
       histories.set(id, own);
     }

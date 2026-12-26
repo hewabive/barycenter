@@ -4,7 +4,7 @@ A small planet loses gas twice: as the gas of its disk goes, and then over its l
 Code: `packages/nature/src/boiling.ts` (`boiledOf`, the fast form), `unbound.ts` (`outflowTrackOf`, the detailed form), `shedding.ts` (`clearingOf`, `clearedOf`, `strippedOf`, `agedOf`, `partedOf`), `layout.ts` (`placeOf`).
 Tests: `packages/nature/test/boiling.test.ts`, `layouts.test.ts`.
 
-A body of the forming module ([forming](forming.md)) with less gas than solids passes it: from the parting of its disk's gas to 10 million years past the end of the disk (`SETTLED`; chosen for play), then, after the encounters, to the age its system is laid at. A giant, with more gas than solids, passes as it is ([composition](composition.md)). What is lost leaves the mass of the body, booked as what leaves at once and what flows after; its solids stay.
+A body of the forming module ([forming](forming.md)) with less gas than solids passes it: from the parting of its disk's gas to 10 million years past the end of the disk (`SETTLED`; chosen for play), then from encounter to encounter to the age its system is laid at ([struck-gas](struck-gas.md)). A giant, with more gas than solids, passes as it is ([composition](composition.md)). What is lost leaves the mass of the body, booked as what leaves at once and what flows after; its solids stay.
 
 The small planets a zone of the layer takes from `innerAmongOf` ([layer-ladder](layer-ladder.md)) pass it to that age in one run in the process layout (`strippedOf`), their solids as wide as rock. The loss of He and Ford (2026), drawn before it ([architecture](architecture.md)), takes next to nothing round a centre under 0.1 Suns, as it weighs the whole drawn envelope against the light the centre has late: under 0.1 percent of that envelope in the first 10 million years (computed here).
 
@@ -46,7 +46,6 @@ The tenth sets what is left there only where a planet keeps much of it. Round 0.
 ## Hard light
 
 - It reaches the gas of the planet once less than 10^22 atoms per cm² of disk lie between (`CLEAR`; Rogers and others 2024, their equation 26). The loss is then the larger of the outflow and πηR³F/GM, η 0.1 (`EFFICIENCY`; Owen and Wu 2017, their equation 19), R the radius of the photosphere at that time. The flux is that of [star-field](star-field.md).
-- A body joined of two has their gas and the heat of the heavier one, and starts its outflow anew if the heavier one was stripped bare as its own began.
 
 ## What holds it
 

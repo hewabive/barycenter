@@ -1,3 +1,4 @@
+import { type Blow, strikeOf } from "./history.ts";
 import * as Real from "./real.ts";
 
 export interface Level {
@@ -25,28 +26,27 @@ export function levelsOf({ done, levels }: Growth): Level[] {
   return levels ?? [{ time: done, mass: 1, gas: 1 }];
 }
 
-type Gathered = Part & { time: number; blow?: { mass: number; speed: number } };
+type Gathered = Part & { time: number; blow?: Omit<Blow, "heat"> };
 
-function struckBy({ solids, gas, blow }: Gathered): { struck?: number } {
+function struckBy({ blow }: Gathered): { struck?: number } {
   if (blow === undefined) {
     return {};
   }
-  const share = blow.mass / (solids + gas);
-  return { struck: 0.5 * share * (1 - share) * Real.pow(blow.speed, 2) };
+  return { struck: strikeOf(blow) / blow.whole };
 }
 
 export function levelsBy(held: Gathered[], { solids, gas }: Part): Level[] {
   const last = held[held.length - 1];
-  return held.map((part) => {
-    const dry = part.solids / last.solids;
-    const drawn = last.gas > 0 ? part.gas / last.gas : 1;
-    return {
-      time: part.time,
-      mass: (dry * solids + drawn * gas) / (solids + gas),
-      gas: drawn,
-      ...struckBy(part),
-    };
-  });
+  const kept = held.map(({ gas: then }) => (last.gas > 0 ? Math.min(1, then / last.gas) : 1));
+  for (let at = kept.length - 2; at >= 0; at--) {
+    kept[at] = Math.min(kept[at], kept[at + 1]);
+  }
+  return held.map((part, at) => ({
+    time: part.time,
+    mass: ((part.solids / last.solids) * solids + kept[at] * gas) / (solids + gas),
+    gas: kept[at],
+    ...struckBy(part),
+  }));
 }
 
 export function gatheredBy(growth: Growth): number {

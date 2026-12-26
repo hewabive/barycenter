@@ -32,6 +32,7 @@ export interface Boiling {
   fading: number;
   warm?: Warm;
   begun: number;
+  molten?: boolean;
   stepShare?: number;
 }
 
@@ -94,7 +95,8 @@ const [LABEL_FROM, LABEL_TO, LABEL_STEP] = [-12, 26, 0.1];
 const [PRESSURE_FROM, PRESSURE_TO, PRESSURE_STEP] = [-18, 32, 0.05];
 const MIDDLE = 0.5 * (LABEL_FROM + LABEL_TO);
 const [HEAT_FROM, HEAT_TO, HEAT_STEP, HEAT_REFERENCE] = [20, 1e5, 0.05, 1000];
-const HELD = { heat: 1e3, years: 1e5 };
+export const STORED = 1e3;
+const HELD = { years: 1e5, molten: 1e2 };
 const STEEPEST = 0.05;
 const SPEED = { share: Real.exp(-0.5) };
 const EFFICIENCY = 0.1;
@@ -692,8 +694,8 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   const row = emptyRow();
   const read: Read = { gas: 0, warmth: 0, energy: 0, base: 0 };
   const { core, radius } = body;
-  const stored = HELD.heat * core;
-  const settling = HELD.years * YEAR;
+  const stored = STORED * core;
+  const settling = (boiling.molten ? HELD.molten : HELD.years) * YEAR;
   const surface = 1 / radius;
   const skin = SKIN * surface;
   const shallowest = Real.log(skin);
@@ -980,7 +982,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       return ended(0);
     }
     pressed = heldAt(next.reach, mass, outer);
-    if (around.density <= STEP.felt * pressed || around.density === 0) {
+    if (rate >= 0 && (around.density <= STEP.felt * pressed || around.density === 0)) {
       const face = around.hard === undefined ? 0 : faceOf(row, mass, next.reach);
       const ahead = Math.max(next.lost, strippedOf(mass, Math.min(outer, face)));
       if (ahead * (boiling.to - time) < STEP.idle * gas) {

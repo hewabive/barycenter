@@ -965,7 +965,8 @@ function movedLate({ gas, mass, units, stretch }: Shift): History {
     gas: gas * earths * EARTH_MASS,
   }));
   const [orbit, next] = units.map((each) => each * ASTRONOMICAL_UNIT);
-  const met = (mass[1] - mass[0]) * EARTH_MASS;
+  const whole = mass[1] * EARTH_MASS;
+  const met = whole - mass[0] * EARTH_MASS;
   return {
     origin: 0,
     since: 1e7 * YEAR,
@@ -977,7 +978,7 @@ function movedLate({ gas, mass, units, stretch }: Shift): History {
         ...then,
         from: { orbit, stretch: 0, tilt: 0 },
         to: { orbit: next, stretch, tilt: 0 },
-        ...(met > 0 ? { blow: { mass: met, speed: 1.2e5, heat: 0 } } : {}),
+        ...(met > 0 ? { blow: { mass: met, whole, speed: 1.2e5, heat: 0 } } : {}),
       },
     ],
   };

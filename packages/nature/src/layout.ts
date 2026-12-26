@@ -15,16 +15,10 @@ import { metalsOf } from "./cloud.ts";
 import { coldOf } from "./cold.ts";
 import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
 import type { GivenMoon, Zone } from "./drafts.ts";
-import {
-  type EncounterSetup,
-  type Encounters,
-  encountersOf,
-  massOf,
-  type Planet,
-} from "./encounters.ts";
+import { type EncounterSetup, encountersOf, massOf, type Planet } from "./encounters.ts";
 import { type Belt, type Forming, formingOf } from "./forming.ts";
 import { type Level, levelsBy } from "./growth.ts";
-import { type History, historiesOf, waitsOf } from "./history.ts";
+import { type History, waitsOf } from "./history.ts";
 import { trackOf } from "./infall.ts";
 import { type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { lifeIn } from "./metals.ts";
@@ -57,7 +51,7 @@ import {
 } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
-import { agedOf, clearedOf, type Place, strippedOf } from "./shedding.ts";
+import { type Aged, agedOf, clearedOf, type Place, strippedOf } from "./shedding.ts";
 import type { Site } from "./sites.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { amid, between } from "./spans.ts";
@@ -783,10 +777,9 @@ const gainedIn = ({ since, solids, gas, marks }: History) =>
     ({ time }, index, held) => time !== held[index + 1]?.time,
   );
 
-export function raisedOf(zone: Zone, made: Forming, after: Encounters): Raised[] {
-  const histories = historiesOf(made, after.encounters);
+export function raisedOf(zone: Zone, made: Forming, { bodies, histories }: Aged): Raised[] {
   const wet = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
-  return after.bodies.map((planet) => {
+  return bodies.map((planet) => {
     const history = histories.get(planet.id);
     if (history === undefined) {
       throw new Error(`planet ${planet.id} has no history`);
@@ -851,7 +844,7 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   const place = placeOf(zone, gas);
   const made = { ...formed, bodies: clearedOf(formed.bodies, place, prime) };
   const met = encountersOf(made, { ...hostingOf(zone), age: prime, luck });
-  const after = agedOf(made.bodies, met, place, prime);
+  const after = agedOf(formed.bodies, made.bodies, met, place, prime);
   const run: Run = {
     formed: solidsIn(made.bodies),
     belts: made.belts.map((belt) => ({ ...belt, gathered: [] })),

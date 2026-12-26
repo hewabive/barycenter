@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hostOf, sunOf } from "../forming/seen.ts";
-import { boiledOf, escapingOf, holdingOf } from "../src/boiling.ts";
+import { boiledOf, escapingOf, holdingOf, STORED } from "../src/boiling.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
+import type { Encounters } from "../src/encounters.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import { type GasDisk, gasDiskOf } from "../src/nebula.ts";
@@ -17,7 +18,14 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { clearedOf, clearingOf, type Enveloped, partedOf, strippedOf } from "../src/shedding.ts";
+import {
+  agedOf,
+  clearedOf,
+  clearingOf,
+  type Enveloped,
+  partedOf,
+  strippedOf,
+} from "../src/shedding.ts";
 import { outflowTrackOf } from "../src/unbound.ts";
 import { viscousDiskOf } from "../src/viscous.ts";
 
@@ -492,4 +500,90 @@ test("an envelope that can keep only what still meets its disk starts with it", 
     begun: 0,
   });
   assert.ok(boiled.burst > 0 && boiled.burst < body.gas, `${boiled.burst / body.gas}`);
+});
+
+const BIERSTEKER = [
+  { core: 3, radius: 1.32, orbit: 0.5, gas: 0.005, half: 0.044 },
+  { core: 3, radius: 1.32, orbit: 0.5, gas: 0.02, half: 0.052 },
+  { core: 3, radius: 1.32, orbit: 0.5, gas: 0.05, half: 0.072 },
+  { core: 3, radius: 1.32, orbit: 0.5, gas: 0.12, half: 0.118 },
+  { core: 3, radius: 1.32, orbit: 1, gas: 0.02, half: 0.056 },
+  { core: 3, radius: 1.32, orbit: 1, gas: 0.12, half: 0.128 },
+  { core: 3, radius: 1.32, orbit: 2, gas: 0.12, half: 0.13 },
+  { core: 5, radius: 1.5, orbit: 0.5, gas: 0.05, half: 0.084 },
+];
+
+test("a planet at 0.5 to 2 AU struck at its speed of escape loses half its envelope to a body within a factor of two of the mass Biersteker and Schlichting (2019, their figures 7 to 9) find", () => {
+  for (const { core, radius: wide, orbit, gas: share, half } of BIERSTEKER) {
+    const [mass, radius] = [core * EARTH_MASS, wide * EARTH_RADIUS];
+    const from = 5e7 * YEAR;
+    const base = 2000;
+    const walkedOf = (label: number, heat: number, years: number) =>
+      boiledOf(
+        { core: mass, radius, gas: share * mass },
+        {
+          from,
+          to: from + years * YEAR,
+          around: () => ({ heat: 279 / Math.sqrt(orbit), density: 0 }),
+          fading: 1e5 * YEAR,
+          begun: 0,
+          molten: true,
+          warm: { label, heat },
+        },
+      );
+    let [low, high] = [0, 25];
+    for (let round = 0; round < 40; round++) {
+      const middle = 0.5 * (low + high);
+      const hotter = (walkedOf(middle, base, 1).warm?.heat ?? 0) > base;
+      [low, high] = hotter ? [middle, high] : [low, middle];
+    }
+    const lostBy = (part: number) => {
+      const heat = base + (part * GRAVITY * mass) / radius / STORED;
+      return 1 - walkedOf(low, heat, 1e8).gas / (share * mass);
+    };
+    const [light, heavy] = [lostBy(half / 2), lostBy(2 * half)];
+    const said = `${core} Earths at ${orbit} AU, ${share} of gas: ${light} at half their mass, ${heavy} at twice`;
+    assert.ok(light < 0.5 && heavy > 0.5, said);
+  }
+});
+
+test("two planets that merge hand on the gas, the solids and the heat of both, and the blow takes gas that the same pair laid together softly keeps", () => {
+  const host = hostOf(1, 4);
+  const { metals, gas: disk } = sunOf(3, host);
+  const place = { star: host.mass, metals, disk, hardAt: () => 0 };
+  const made: Enveloped[] = [2.5, 1.5].map((solids, at) => ({
+    solids: solids * EARTH_MASS,
+    gas: 0.05 * solids * EARTH_MASS,
+    orbit: (1.5 + 0.2 * at) * AU,
+    gathered: [solids],
+  }));
+  const cleared = clearedOf(made, place);
+  const time = disk.end + 5e7 * YEAR;
+  const solids = made[0].solids + made[1].solids;
+  const mergedAt = (speed: number) => {
+    const seat = { orbit: 1.6 * AU, stretch: 0.1, tilt: 0 };
+    const planet = { id: 2, solids, gas: 0, gathered: [4], seeds: 2, ...seat };
+    const encounter = {
+      time,
+      stood: made.map(({ orbit }, id) => ({ id, orbit, stretch: 0.1, tilt: 0 })),
+      moved: [{ id: 2, ...seat }],
+      joined: [{ from: [0, 1], into: 2, speed, heat: 0 }],
+    };
+    const met = { bodies: [planet], encounters: [encounter] } as unknown as Encounters;
+    return agedOf(made, cleared, met, place, time + 1e9 * YEAR);
+  };
+  const [soft, struck] = [0, 15e3].map(mergedAt);
+  const heldIn = ({ bodies }: Encounters) => bodies[0].gas / solids;
+  const brought = cleared.reduce((sum, { gas }) => sum + gas, 0) / solids;
+  assert.ok(brought > 0.01, `${brought} brought`);
+  assert.ok(heldIn(soft) > 0.5 * brought, `${heldIn(soft)} of ${brought}`);
+  assert.ok(heldIn(struck) < 0.2 * heldIn(soft), `${heldIn(struck)} of ${heldIn(soft)}`);
+  for (const { bodies, histories } of [soft, struck]) {
+    const history = histories.get(2);
+    const [mark] = history?.marks ?? [];
+    assert.equal(mark.solids, solids);
+    assert.equal(mark.gas, bodies[0].gas);
+    assert.equal(mark.joined?.origin, 1);
+    assert.ok((history?.gas ?? 0) > 0 && (mark.joined?.gas ?? 0) > 0);
+  }
 });

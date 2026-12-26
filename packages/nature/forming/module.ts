@@ -75,7 +75,7 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
       track: trackOf(host.mass, null, metals),
     },
   );
-  const after = agedOf(cleared, met, place, age);
+  const after = agedOf(made.bodies, cleared, met, place, age);
   const cost = performance.now() - start;
   const chain = chainOf(made);
   const touched = after.encounters.find(({ bodies }) => bodies.some((id) => chain.includes(id)));

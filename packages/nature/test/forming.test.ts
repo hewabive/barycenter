@@ -370,7 +370,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       surfaceAt: (time) => lifeIn(mass, metals, time).radius,
       track: trackOf(mass, null, metals),
     });
-    const after = agedOf(made.bodies, met, place, SUN.age);
+    const after = agedOf(formed.bodies, made.bodies, met, place, SUN.age);
     const icy = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
     const parts = new Map(
       made.bodies.map((body, id) => [
