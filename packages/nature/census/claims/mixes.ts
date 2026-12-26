@@ -14,7 +14,7 @@ export const MIXED: Claim = {
   id: "mixed",
   says: "every moon an impact left holds its part of its planet",
   layout: "process",
-  seeds: [105, 322],
+  seeds: [1, 750],
   asks({ seed, system }, tell) {
     const { bodies } = system;
     for (const body of bodies) {
