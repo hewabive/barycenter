@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { closestOf } from "../census/claims/measures.ts";
-import { type Body, type Sketch, surveySystem } from "../src/index.ts";
+import type { Body, Sketch } from "../src/index.ts";
 import { GIGAYEAR } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
 import { GATHERED } from "../src/tides.ts";
-import { type Example, examplesOf } from "./examples.ts";
 import type { Ringed, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
-import { icyRinged, laidAs, RETURNING, RING_FED } from "./worlds.ts";
+import { CHASING_AT_RIM, icyRinged, laidAs, RETURNING, RING_FED, type World } from "./worlds.ts";
 
 let wrecksMade: Promise<Wrecks[]> | undefined;
 
@@ -50,21 +49,31 @@ test("some giants are ringed, and some densely", async () => {
 
 const BORN_READS = [0.01, 0.1, 0.3];
 
-const bornOrGathered = ({ seed, name, body, system }: Example) => {
-  const host = system.bodies.find(({ id }) => id === body.parent)?.name;
-  return (
-    body.gathered !== null ||
-    BORN_READS.every((share) => {
-      const { bodies } = surveySystem(seed, { star: null, age: share * body.physics.age });
-      return (
-        !bodies.some((each) => each.name === host) || bodies.some((each) => each.name === name)
-      );
-    })
+const chasingIn = (world: World) => {
+  const { bodies } = laidAs(world);
+  const chaser = bodies.find(({ shared }) => shared !== null && shared.sway > Math.PI / 2);
+  const lead = bodies.find(({ id }) => id === chaser?.shared?.with);
+  const host = bodies.find(({ id }) => id === chaser?.parent);
+  assert.ok(chaser !== undefined && lead !== undefined, `${world.label}: no pair chases`);
+  assert.ok(host !== undefined && host.physics.disks.length > 0, `${world.label}: no ring`);
+  return { world, host, pair: [lead, chaser] };
+};
+
+const bornOrGathered = ({ world, host, pair }: ReturnType<typeof chasingIn>) => {
+  const early = BORN_READS.map((share) => laidAs(world, share * world.age).bodies);
+  return pair.every(
+    ({ name, gathered }) =>
+      gathered !== null ||
+      early.every(
+        (bodies) =>
+          !bodies.some((each) => each.name === host.name) ||
+          bodies.some((each) => each.name === name),
+      ),
   );
 };
 
 test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", async (t) => {
-  const chasing = examplesOf("chasingAtRim");
+  const chasing = CHASING_AT_RIM.map(chasingIn);
   const sprung = (await wrecksRead()).flatMap((part) => part.sprung);
   await t.test(
     "pairs that chase at the rim",
@@ -72,8 +81,8 @@ test("a moon of a pair that chases at the rim of a ring is born with its planet 
       todo: "a pair that chases at the rim of a dense ring springs after its planet and is marked neither as born with it nor as gathered: issue #213, rings.md and orbits.md",
     },
     () => {
-      for (const example of chasing) {
-        assert.ok(bornOrGathered(example), example.label);
+      for (const each of chasing) {
+        assert.ok(bornOrGathered(each), each.world.label);
       }
       assert.deepEqual(sprung, []);
     },

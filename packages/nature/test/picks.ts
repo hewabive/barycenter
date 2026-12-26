@@ -856,15 +856,6 @@ export const PICKS = {
     },
     momentsOf: () => [REGATHERED_FROM],
   },
-  chasingAtRim: {
-    plan: { star: null },
-    most: 1000,
-    count: 2,
-    where: (body, system) =>
-      body.shared !== null &&
-      body.shared.sway > Math.PI / 2 &&
-      (hostOf(body, system)?.physics.disks.length ?? 0) > 0,
-  },
   sharedPlanet: {
     plan: { star: null },
     most: 2000,

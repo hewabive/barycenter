@@ -17,6 +17,7 @@ export interface World {
   label: string;
   age: number;
   layout: GivenSystem;
+  seed?: number;
 }
 
 const LEAN = 0.14;
@@ -35,7 +36,8 @@ export const planOf = ({ layout, age }: World, then = age): Plan => ({
   },
 });
 
-export const laidAs = (world: World, then?: number): Sketch => sketched(1, planOf(world, then));
+export const laidAs = (world: World, then?: number): Sketch =>
+  sketched(world.seed ?? 1, planOf(world, then));
 
 function giantAt(
   units: number,
@@ -738,6 +740,52 @@ export const DRAWN_IN: World = {
     ],
   },
 };
+
+const DRAWS_A_CHASING_PAIR = 28;
+
+export const CHASING_AT_RIM: World[] = [
+  { suns: 1, units: 5, earths: 20, gas: 0.2, ring: [3.2e7, 5e7] },
+  { suns: 0.6, units: 9, earths: 10, gas: 0.1, ring: [2.6e7, 4e7] },
+].map(({ suns, units, earths, gas, ring: [inner, outer] }) => ({
+  label: `two moons that chase at the rim of a dense ring of a gas dwarf of ${earths} Earths`,
+  age: GIGAYEAR,
+  seed: DRAWS_A_CHASING_PAIR,
+  layout: {
+    star: { mass: suns * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: units * ASTRONOMICAL_UNIT,
+            mass: earths * EARTH_MASS,
+            made: { gas },
+            told: {
+              ring: [
+                {
+                  inner,
+                  outer,
+                  mass: 1e21,
+                  depth: 1,
+                  ice: 1,
+                  gas: 0,
+                  grain: 1,
+                  height: 10,
+                  flare: 0,
+                  fade: 1,
+                  since: 0,
+                  lasts: 10 * GIGAYEAR,
+                  wreck: null,
+                },
+              ],
+              breaks: [0.5 * GIGAYEAR],
+              wear: 10 * GIGAYEAR,
+            },
+          },
+        ],
+      },
+    ],
+  },
+}));
 
 export const BELT_EDGES = [2, 3.2].map((units) => units * ASTRONOMICAL_UNIT);
 
