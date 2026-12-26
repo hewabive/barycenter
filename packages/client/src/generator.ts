@@ -9,10 +9,6 @@ import {
   lampsAt,
   RUNS,
   type RunName,
-  sketchSystem,
-  solarSketch,
-  solarSurvey,
-  surveySystem,
 } from "@barycenter/nature";
 import { Vector3 } from "three";
 import { createAnnals } from "./annals.ts";
@@ -25,11 +21,9 @@ import {
   type Choice,
   choiceOf,
   layoutNamed,
-  planOf,
   RUN_NAMES,
   runOf,
 } from "./choice.ts";
-import { clocked } from "./clocked.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
 import { createDossier, OPEN_FIRST } from "./dossier.ts";
 import type { Dossier } from "./facts.ts";
@@ -51,6 +45,8 @@ import { createGrader, QUALITIES, qualityNamed } from "./grade.ts";
 import { icon } from "./icons.ts";
 import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
 import { flameOf, shownOf } from "./looks.ts";
+import type { Scales } from "./making.ts";
+import { createOrders, type Made, madeFrom } from "./orders.ts";
 import { css } from "./palette.ts";
 import { dayOf, hourOf, spanOf } from "./readout.ts";
 import { linesOf } from "./records.ts";
@@ -87,28 +83,19 @@ const RUN_TOLD: Record<RunName, string> = {
   tuned: "the Earth by the model's defaults",
 };
 
-const scalesOf = (next: Choice) => {
-  const plan = planOf(next);
-  const [drawn, real] =
-    next.run === null
-      ? [sketchSystem(next.seed, plan), surveySystem(next.seed, plan)]
-      : [solarSketch(next.run, plan), solarSurvey(next.run, plan)];
-  return { drawn: clocked(drawn, real), real };
-};
-let made: { from: string; scales: ReturnType<typeof scalesOf> } | null = null;
-const make = (next: Choice) => {
-  const from = address({ ...next, real: false });
-  if (made?.from !== from) {
-    made = { from, scales: scalesOf(next) };
-  }
-  return next.real ? made.scales.real : made.scales.drawn;
-};
-const noticeOf = (next: Choice) =>
-  next.run !== null
-    ? "Making the Solar System…"
-    : next.detail > 1
-      ? "Making the system in detail…"
-      : null;
+const namedOf = ({ run, seed }: Choice) =>
+  run === null ? `the system of seed ${seed}` : "the Solar System";
+const noticeOf = (next: Choice) => `Making ${namedOf(next)}${next.detail > 1 ? " in detail" : ""}…`;
+let heard: (next: Choice, made: Made) => void = () => {};
+const orders = createOrders(
+  (told) => {
+    const maker = new Worker(new URL("./maker.ts", import.meta.url), { type: "module" });
+    maker.addEventListener("message", ({ data }: MessageEvent<Made>) => told(data));
+    maker.addEventListener("error", () => told({ scales: null }));
+    return { make: (next) => maker.postMessage(next), stop: () => maker.terminate() };
+  },
+  (next, made) => heard(next, made),
+);
 
 let choice = choiceOf(location.search);
 const arrival = shotOf(location.search);
@@ -144,13 +131,22 @@ const marked = <Item extends HTMLElement>(item: Item, name: string): Item => {
   item.classList.add(name);
   return item;
 };
-const working = el("div", { class: "working", role: "status" }, noticeOf(choice) ?? "");
-if (noticeOf(choice) !== null) {
-  stage.append(working);
-  await new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done)));
-}
-let system = make(choice);
+const working = el("div", { class: "working", role: "status" }, noticeOf(choice));
+stage.append(working);
+const refused = (next: Choice) => write(working, `The model could not make ${namedOf(next)}.`);
+let laid = await new Promise<{ from: string; scales: Scales }>((done) => {
+  heard = (next, { scales }) => {
+    if (scales === null) {
+      refused(next);
+    } else {
+      done({ from: madeFrom(next), scales });
+    }
+  };
+  orders.ask(choice);
+});
 working.remove();
+const scaled = ({ real }: Choice) => (real ? laid.scales.real : laid.scales.drawn);
+let system = scaled(choice);
 
 const tools = createTools(
   {
@@ -425,7 +421,9 @@ const lacking = el("div", { class: "remark", role: "status" });
 const exposureLine = el("div", { class: "remark" });
 const look = (next: Gaze) => {
   gaze = next;
-  space.see(gaze);
+  if (asked().real === choice.real) {
+    space.see(gaze);
+  }
   history.replaceState(null, "", addressed(asked()));
   gazed();
 };
@@ -556,13 +554,14 @@ const noted = () => {
 };
 const gazed = () => {
   const { measured } = shownBy(gaze, space.measurable);
-  cameraView.disabled = choice.real && !space.measurable;
+  const { real } = asked();
+  cameraView.disabled = real && !space.measurable;
   cameraView.title = cameraView.disabled
     ? "This graphics card cannot hold the range of light a true picture needs"
     : "The real scale as a camera would see it, with the true light of its stars";
-  drawnView.classList.toggle("active", !choice.real);
-  realView.classList.toggle("active", choice.real && !measured);
-  cameraView.classList.toggle("active", choice.real && measured);
+  drawnView.classList.toggle("active", !real);
+  realView.classList.toggle("active", real && !measured);
+  cameraView.classList.toggle("active", real && measured);
   film.hidden = !measured;
   darkroom.classList.toggle("plain", !measured);
   tools.mark("camera", "plain", !measured);
@@ -1085,13 +1084,8 @@ const enlist = () => {
   });
   roster.replaceChildren(...rows);
 };
-const settle = (kept: number | null, rescaled = false) => {
-  const last = entries[chosen]?.girdles ?? [];
-  const star = system.bodies[0];
-  dial();
-  watch();
-  run(level, paused);
-
+const filled = () => {
+  const { age } = system.bodies[0].physics;
   seedField.value = String(seeded.seed);
   starField.value = choice.star === null ? "" : String(choice.star);
   ageField.value =
@@ -1118,9 +1112,18 @@ const settle = (kept: number | null, rescaled = false) => {
   if (choice.run !== null) {
     runField.value = choice.run;
   }
-  ageSlide.value = String(Math.log10(star.physics.age / GIGAYEAR));
-  write(ageRead, lived(star.physics.age));
+  ageSlide.value = String(Math.log10(age / GIGAYEAR));
+  write(ageRead, lived(age));
   finer.classList.toggle("active", choice.detail > 1);
+};
+const settle = (kept: number | null, rescaled = false) => {
+  const last = entries[chosen]?.girdles ?? [];
+  const star = system.bodies[0];
+  dial();
+  watch();
+  run(level, paused);
+
+  filled();
   gazed();
   fly.href = `flight.html${address({ ...choice, real: false, detail: 1 })}`;
 
@@ -1188,7 +1191,7 @@ const survivor = (body: Body, from: Body[]): Body | null =>
   system.bodies.find((other) => other.name === body.name) ??
   (body.parent === null ? null : survivor(from[body.parent], from));
 const build = () => {
-  if (pending === null) {
+  if (pending === null || madeFrom(pending) !== laid.from) {
     return;
   }
   const next = pending;
@@ -1200,7 +1203,7 @@ const build = () => {
   }
   const before = system.bodies;
   choice = next;
-  system = make(next);
+  system = scaled(next);
   space.dispose();
   space = createSpace(stage, system, next.real, gaze, grader);
   space.cut(cutting);
@@ -1225,22 +1228,50 @@ const build = () => {
   }
   settle(kept?.id ?? null, rescaled);
 };
+const rest = () => {
+  pending = null;
+  working.remove();
+  stage.classList.remove("making");
+  document.body.dataset.done = "true";
+};
 const open = (next: Choice) => {
   seeded = next.run === null ? next : seeded;
   seedField.value = String(seeded.seed);
+  if (address(next) === address(choice)) {
+    orders.drop();
+    rest();
+    filled();
+    space.see(gaze);
+    gazed();
+    return;
+  }
   write(fps, "making…");
   stage.classList.add("making");
-  if (noticeOf(next) !== null) {
-    stage.append(working);
-  } else {
-    working.remove();
-  }
   delete document.body.dataset.done;
-  write(working, noticeOf(next) ?? "");
-  if (pending === null) {
-    requestAnimationFrame(() => setTimeout(build));
-  }
   pending = next;
+  if (madeFrom(next) === laid.from) {
+    orders.drop();
+    working.remove();
+    requestAnimationFrame(() => setTimeout(build));
+  } else {
+    write(working, noticeOf(next));
+    stage.append(working);
+    orders.ask(next);
+  }
+  gazed();
+};
+heard = (next, { scales }) => {
+  if (scales !== null) {
+    laid = { from: madeFrom(next), scales };
+    build();
+    return;
+  }
+  rest();
+  filled();
+  refused(next);
+  stage.append(working);
+  history.replaceState(null, "", addressed(choice));
+  gazed();
 };
 const land = (shot: Shot): number | null => {
   const focus = system.bodies.find((body) => body.name === shot.focus) ?? null;
