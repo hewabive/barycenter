@@ -27,8 +27,8 @@ import { MEGAYEAR } from "../src/runs.ts";
 import { orbitThen, spinFor, tracedSystem } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
 import type { Planted } from "../src/types.ts";
-import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
+import { COLLIDED, LEANING_PAIR, laidAs } from "./worlds.ts";
 
 const AGE = 4.5 * GIGAYEAR;
 
@@ -39,8 +39,17 @@ const writtenDown = (system: Parameters<typeof describedOf>[0]): GivenSystem =>
 
 const planetsOf = ({ zones }: GivenSystem) => zones.map(({ planets }) => planets.length);
 
+const pastsOf = ({ zones }: GivenSystem) =>
+  zones.flatMap(({ planets }) => planets.map(({ levels, history }) => ({ levels, history })));
+
+const COMPANION_LEANS = 0.1;
+
+const leaningPair = ({ star: { kin = [] }, zones }: GivenSystem) =>
+  kin.length === 1 && (kin[0].slant ?? 0) > COMPANION_LEANS && zones.length === 3;
+
 const MADE: [seed: number, what: string, is: (given: GivenSystem) => boolean][] = [
   [2, "a lone star", ({ star: { mass, kin } }) => mass >= STAR_LEAST && kin?.length === 0],
+  [17, "a star with a leaning companion", leaningPair],
   [
     23,
     "a brown dwarf with planets",
@@ -52,6 +61,7 @@ const givenBack = (seed: number, made: Sketch) => {
   const { age } = made.bodies[0].physics;
   const given = sketchSystem(seed, { star: null, age, layout: writtenDown(made) });
   assert.deepEqual(given.bodies, made.bodies);
+  assert.deepEqual(pastsOf(writtenDown(given)), pastsOf(writtenDown(made)));
 };
 
 test("a made system written down as data and given back is the same to the last digit", async (t) => {
@@ -62,11 +72,17 @@ test("a made system written down as data and given back is the same to the last 
       givenBack(seed, made);
     });
   }
-  for (const { seed, system, label } of examplesOf("planetsRoundEachAndBoth")) {
-    await t.test(`${label}, a leaning companion and planets round each star and round both`, () => {
-      givenBack(seed, system);
-    });
-  }
+  await t.test(LEANING_PAIR.label, () => {
+    const pair = laidAs(LEANING_PAIR);
+    const written = writtenDown(pair);
+    assert.ok(leaningPair(written), "no leaning companion alone with its star");
+    assert.ok(Math.min(...planetsOf(written)) > 0, `planets ${planetsOf(written).join(", ")}`);
+    const merged = laidAs(LEANING_PAIR, 0.9 * COLLIDED).bodies.filter(({ name, physics }) =>
+      pair.bodies.some((now) => now.name === name && now.physics.mass > 1.5 * physics.mass),
+    );
+    assert.equal(merged.length, 1, "one planet doubles in a merger");
+    givenBack(1, pair);
+  });
 });
 
 test("a system of each layout is the same once it is written down and given back", () => {

@@ -1075,6 +1075,38 @@ export const ICY_BY_DWARF: World = {
   layout: thrownWith(0.12, { orbit: 0.3, mass: 0.4, stretch: 0.5 }, 0.001),
 };
 
+export const LEANING_PAIR: World = {
+  label:
+    "a leaning companion, a planet round each star and one round both, one of them merged late",
+  age: 4 * GIGAYEAR,
+  layout: {
+    star: {
+      mass: SUN_MASS,
+      kin: [{ mass: 0.6 * SUN_MASS, orbit: 12 * ASTRONOMICAL_UNIT, stretch: 0.3, slant: 0.5 }],
+    },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 0.7 * ASTRONOMICAL_UNIT,
+            mass: 2 * EARTH_MASS,
+            stretch: 0.03,
+            made: { gas: 0 },
+            done: COLLIDED,
+            levels: [
+              { time: 1e7 * YEAR, mass: 0.5, gas: 1 },
+              { time: COLLIDED, mass: 1, gas: 1, struck: 0.5 },
+            ],
+            history: movedLate({ gas: 0, mass: [1, 2], units: [0.8, 0.7], stretch: 0.03 }),
+          },
+        ],
+      },
+      { planets: [{ orbit: 0.3 * ASTRONOMICAL_UNIT, mass: 0.5 * EARTH_MASS, made: { gas: 0 } }] },
+      { planets: [giantAt(70, 40, [[0.01, 0.01]])] },
+    ],
+  },
+};
+
 export const SWUNG_ACROSS: World[] = [0.1, 0.4].map((stretch) => ({
   label: `a planet a giant holds stiff until another strikes it inward late, left at a stretch of ${stretch} under a companion`,
   age: 1.5 * GIGAYEAR,
