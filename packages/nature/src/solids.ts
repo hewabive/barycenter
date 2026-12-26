@@ -2,6 +2,8 @@ import { type Elements, elementsOf, type Mixture, metalsOf } from "./cloud.ts";
 import * as Real from "./real.ts";
 
 type Atom = keyof Elements | "hydrogen";
+type Built = Exclude<Atom, "nitrogen">;
+type Carried = "carbon" | "nitrogen";
 
 export interface Solids {
   iron: number;
@@ -9,7 +11,8 @@ export interface Solids {
   water: number;
   ice: number;
   mass: number;
-  bound: Record<Atom, number>;
+  bound: Record<Built, number>;
+  held: Record<Carried, number>;
 }
 
 type Formula = Partial<Record<Atom, number>>;
@@ -18,10 +21,10 @@ type Made = [name: Name, count: number][];
 interface Species {
   formula: Formula;
   heat: number;
-  frozen: "water" | "ice" | null;
+  frozen: "water" | "ice" | "held" | null;
 }
 
-const WEIGHTS: Record<Atom, number> = {
+const WEIGHTS: Record<Built, number> = {
   hydrogen: 1.008,
   carbon: 12.011,
   oxygen: 15.999,
@@ -30,13 +33,18 @@ const WEIGHTS: Record<Atom, number> = {
   sulfur: 32.06,
   iron: 55.845,
 };
-const ATOMS: Atom[] = ["hydrogen", "carbon", "oxygen", "magnesium", "silicon", "sulfur", "iron"];
-const METAL: Atom[] = ["iron", "sulfur"];
+const ATOMS: Built[] = ["hydrogen", "carbon", "oxygen", "magnesium", "silicon", "sulfur", "iron"];
+const CARRIED: Carried[] = ["carbon", "nitrogen"];
+const METAL: Built[] = ["iron", "sulfur"];
 const DUST_TO_GAS = 0.0149;
 const CARBON_SHARES = { monoxide: 0.45, dioxide: 0.1 };
 const RUST_SHARES = { magnetite: 1 / 6, hematite: 1 / 4 };
 const RUSTING = 371;
 const SULFIDING = 672;
+const ORGANIC = { hydrogen: 0.65, nitrogen: 0.035, heat: 400 };
+const AMMONIATED = 0.2;
+const SALTED = 47 / 48;
+const SALTS_SUBLIME = 350;
 
 const SPECIES = {
   metal: { formula: { iron: 1 }, heat: 1338, frozen: null },
@@ -51,12 +59,27 @@ const SPECIES = {
   dioxide: { formula: { carbon: 1, oxygen: 2 }, heat: 47, frozen: "ice" },
   methane: { formula: { carbon: 1, hydrogen: 4 }, heat: 30, frozen: "ice" },
   monoxide: { formula: { carbon: 1, oxygen: 1 }, heat: 20, frozen: "ice" },
+  organics: {
+    formula: { carbon: 1, hydrogen: ORGANIC.hydrogen },
+    heat: ORGANIC.heat,
+    frozen: "held",
+  },
+  organicNitrogen: { formula: { nitrogen: 1 }, heat: ORGANIC.heat, frozen: "held" },
+  salts: { formula: { nitrogen: 1, hydrogen: 4 }, heat: SALTS_SUBLIME, frozen: "held" },
+  ammonia: { formula: { nitrogen: 1, hydrogen: 3 }, heat: 109, frozen: "held" },
+  nitrogen: { formula: { nitrogen: 2 }, heat: 20, frozen: "held" },
 } satisfies Record<string, Species>;
 
 type Name = keyof typeof SPECIES;
 
+const MASSED_FOR_ORGANICS: Name = "methane";
+
 export const FREEZING: number[] = [
-  ...new Set(Object.values(SPECIES).map(({ heat }: Species) => heat)),
+  ...new Set(
+    Object.values(SPECIES)
+      .filter(({ frozen }: Species) => frozen !== "held")
+      .map(({ heat }: Species) => heat),
+  ),
 ].sort((left, right) => left - right);
 
 const formulaOf = (name: Name): Formula => SPECIES[name].formula;
@@ -108,14 +131,22 @@ function speciesOf(elements: Elements, heat: number): Made {
   ];
   const burnt = granted(gases, spare);
   const { monoxide, dioxide } = CARBON_SHARES;
+  const unburnt = elements.carbon * (1 - (monoxide + dioxide) * burnt);
+  const organic = Math.min(ORGANIC.nitrogen * unburnt, elements.nitrogen);
+  const ammoniated = Math.min(AMMONIATED * elements.nitrogen, elements.nitrogen - organic);
   return [
     ...silicates,
     ["troilite", troilite],
     ["metal", free * (1 - rusted)],
     ...scaled(rust, rusted),
     ...scaled(gases, burnt),
-    ["methane", elements.carbon * (1 - (monoxide + dioxide) * burnt)],
+    ["methane", unburnt],
     ["water", spare - burnt * oxygenIn(gases)],
+    ["organics", unburnt],
+    ["organicNitrogen", organic],
+    ["salts", SALTED * ammoniated],
+    ["ammonia", (1 - SALTED) * ammoniated],
+    ["nitrogen", (elements.nitrogen - organic - ammoniated) / 2],
   ];
 }
 
@@ -128,9 +159,16 @@ const metalOf = (formula: Formula) =>
 export function condensed(elements: Elements, heat: number): Solids {
   const parts = { iron: 0, rock: 0, water: 0, ice: 0 };
   const bound = { hydrogen: 0, carbon: 0, oxygen: 0, magnesium: 0, silicon: 0, sulfur: 0, iron: 0 };
+  const held = { carbon: 0, nitrogen: 0 };
   for (const [name, count] of speciesOf(elements, heat)) {
     const { formula, heat: least, frozen }: Species = SPECIES[name];
     if (heat > least) {
+      continue;
+    }
+    for (const atom of name === MASSED_FOR_ORGANICS ? [] : CARRIED) {
+      held[atom] += count * (formula[atom] ?? 0);
+    }
+    if (frozen === "held") {
       continue;
     }
     for (const atom of ATOMS) {
@@ -153,7 +191,26 @@ export function condensed(elements: Elements, heat: number): Solids {
     ice: share(parts.ice),
     mass,
     bound,
+    held,
   };
+}
+
+export function carriersOf(
+  elements: Elements,
+  heat: number,
+): { name: Name; solid: boolean; carbon: number; nitrogen: number }[] {
+  return speciesOf(elements, heat)
+    .filter(([name]) => name !== MASSED_FOR_ORGANICS)
+    .map(([name, count]) => {
+      const { formula, heat: least }: Species = SPECIES[name];
+      return {
+        name,
+        solid: heat <= least,
+        carbon: count * (formula.carbon ?? 0),
+        nitrogen: count * (formula.nitrogen ?? 0),
+      };
+    })
+    .filter(({ carbon, nitrogen }) => carbon > 0 || nitrogen > 0);
 }
 
 export function solidsOf(mixture: Mixture, heat: number): Solids & { dust: number } {

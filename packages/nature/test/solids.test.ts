@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf, type Elements, elementsOf, SUN_MIXTURE } from "../src/cloud.ts";
-import { condensed, ironOf, solidsOf } from "../src/solids.ts";
+import { carriersOf, condensed, ironOf, solidsOf } from "../src/solids.ts";
 
 const DALTONS = {
   hydrogen: 1.008,
@@ -20,6 +20,9 @@ const SUN = elementsOf(SUN_MIXTURE);
 const near = (value: number, wanted: number, off: number, what: string) =>
   assert.ok(Math.abs(value - wanted) <= off, `${what}: ${value}, not ${wanted} within ${off}`);
 
+const built = (elements: Elements) =>
+  Object.entries(elements).filter((entry): entry is [Atom, number] => entry[0] in DALTONS);
+
 const mixed = (magnesium: number, carbon: number): Elements => ({
   ...SUN,
   magnesium: magnesium * SUN.silicon,
@@ -33,8 +36,8 @@ test("solids hold every atom they are made of, and no more than there are", () =
       for (const heat of HEATS) {
         const { bound, mass, iron, rock, water, ice } = condensed(elements, heat);
         const what = `at ${heat} K with Mg/Si ${magnesium} and C/O ${carbon}`;
-        for (const [atom, count] of Object.entries(elements)) {
-          const held = bound[atom as Atom];
+        for (const [atom, count] of built(elements)) {
+          const held = bound[atom];
           assert.ok(held >= 0 && held <= count * (1 + 1e-12), `${atom} ${what}`);
         }
         const weighed = ATOMS.reduce((sum, atom) => sum + DALTONS[atom] * bound[atom], 0);
@@ -42,8 +45,8 @@ test("solids hold every atom they are made of, and no more than there are", () =
         near(iron + rock + water + ice, mass > 0 ? 1 : 0, 1e-12, `shares ${what}`);
       }
       const { bound } = condensed(elements, 10);
-      for (const [atom, count] of Object.entries(elements)) {
-        near(bound[atom as Atom] / count, 1, 1e-12, `${atom} with all frozen`);
+      for (const [atom, count] of built(elements)) {
+        near(bound[atom] / count, 1, 1e-12, `${atom} with all frozen`);
       }
     }
   }
@@ -83,6 +86,62 @@ test("what forms rock has the iron of the stars of Adibekyan and others", () => 
     near(100 * ironOf(elements), share, 0.25, `iron of a star of ${iron}`);
   }
   near(condensed(SUN, 1000).iron, 0.32, 0.015, "solids inside the sulfur line and the Earth");
+});
+
+const CARRIED = ["carbon", "nitrogen"] as const;
+const CARRIED_HEATS = [
+  2000, 500, 401, 400, 351, 350, 300, 200, 150, 110, 109, 60, 47, 25, 21, 20, 10,
+];
+
+test("each atom of carbon and nitrogen has one carrier at every heat, all solid when frozen", () => {
+  for (const magnesium of [0.6, 1.23, 2.6]) {
+    for (const carbon of [0.3, 0.55, 0.9, 1.4]) {
+      const elements = mixed(magnesium, carbon);
+      let warmer = { carbon: 0, nitrogen: 0 };
+      for (const heat of CARRIED_HEATS) {
+        const what = `at ${heat} K with Mg/Si ${magnesium} and C/O ${carbon}`;
+        const carriers = carriersOf(elements, heat);
+        const { held } = condensed(elements, heat);
+        for (const atom of CARRIED) {
+          const all = carriers.reduce((sum, carrier) => sum + carrier[atom], 0);
+          const solid = carriers.reduce(
+            (sum, carrier) => sum + (carrier.solid ? carrier[atom] : 0),
+            0,
+          );
+          near(all / elements[atom], 1, 1e-12, `${atom} over its carriers ${what}`);
+          near(held[atom] / elements[atom], solid / elements[atom], 1e-12, `${atom} held ${what}`);
+          assert.ok(
+            carriers.every((carrier) => carrier[atom] >= 0),
+            `${atom} ${what}`,
+          );
+          assert.ok(
+            held[atom] >= warmer[atom] * (1 - 1e-12),
+            `${atom} the colder, the more ${what}`,
+          );
+        }
+        warmer = held;
+      }
+      for (const atom of CARRIED) {
+        near(warmer[atom] / elements[atom], 1, 1e-12, `${atom} with all frozen`);
+      }
+    }
+  }
+});
+
+test("the Sun's solids hold the carbon and nitrogen of comet Halley", () => {
+  const within = (value: number, [middle, below, above]: number[], what: string) =>
+    assert.ok(value >= middle - below && value <= middle + above, `${what}: ${value}`);
+  const overSilicon = (heat: number) => {
+    const { held } = condensed(SUN, heat);
+    return { carbon: held.carbon / SUN.silicon, nitrogen: held.nitrogen / SUN.silicon };
+  };
+  const frozen = overSilicon(10);
+  within(frozen.carbon, [8.3, 4.2, 8.3], "C/Si of its dust and gas");
+  within(frozen.nitrogen, [1.1, 0.5, 2.1], "N/Si of its dust and gas");
+  within(frozen.carbon / frozen.nitrogen, [7.5, 3.75, 3.75], "C/N of its dust and gas");
+  const dust = overSilicon(200);
+  within(dust.carbon, [5.7, 2.9, 11.4], "C/Si of its dust");
+  within(dust.nitrogen, [1, 0.5, 1], "N/Si of its dust");
 });
 
 test("solids of the Sun are a third water beyond its line and none inside", () => {

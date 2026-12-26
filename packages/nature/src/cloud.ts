@@ -9,6 +9,7 @@ export interface Elements {
   silicon: number;
   sulfur: number;
   iron: number;
+  nitrogen: number;
 }
 
 export interface Crowd {
@@ -63,8 +64,8 @@ const SUN_ELEMENTS: Record<keyof Elements | "rest", [Kin, number, number][]> = {
   silicon: [["alpha", 7.51, 28.085]],
   sulfur: [["alpha", 7.12, 32.06]],
   iron: [["iron", 7.5, 55.845]],
+  nitrogen: [["iron", 7.83, 14.007]],
   rest: [
-    ["iron", 7.83, 14.007],
     ["alpha", 7.93, 20.18],
     ["iron", 6.24, 22.99],
     ["iron", 6.45, 26.982],
@@ -257,6 +258,7 @@ export function elementsOf(mixture: Mixture): Elements {
     silicon: amount("silicon"),
     sulfur: amount("sulfur"),
     iron: amount("iron"),
+    nitrogen: amount("nitrogen"),
   };
 }
 
