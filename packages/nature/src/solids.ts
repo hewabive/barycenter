@@ -43,7 +43,14 @@ const CARBON_SHARES = { monoxide: 0.45, dioxide: 0.1 };
 const RUST_SHARES = { magnetite: 1 / 6, hematite: 1 / 4 };
 const RUSTING = 371;
 const SULFIDING = 672;
-const ORGANIC = { hydrogen: 0.65, nitrogen: 0.035, heat: 400 };
+export const KEROGEN = { energy: 2.31e5, rate: 1.7e14 };
+const MOLAR_GAS = 8.314;
+const SOOT_STAY = 1e6 * 3.156e7;
+
+export const sootAfter = (stay: number, { energy, rate } = KEROGEN) =>
+  energy / (MOLAR_GAS * Real.log(stay * rate));
+
+const ORGANIC = { hydrogen: 0.65, nitrogen: 0.035, heat: sootAfter(SOOT_STAY) };
 const AMMONIATED = 0.2;
 const SALTED = 47 / 48;
 const SALTS_SUBLIME = 350;

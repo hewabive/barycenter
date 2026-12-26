@@ -1,5 +1,6 @@
+import { type Stuff, waterKept } from "./baking.ts";
 import type { Mixture } from "./cloud.ts";
-import type { Dust } from "./dust.ts";
+import { type Dust, TRAPS } from "./dust.ts";
 import { YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
@@ -22,6 +23,7 @@ export interface Swarm {
   drain(near: number, far: number, depth: number, given: number[], hours: Hours): number;
   giveBack(orbit: number, mass: number): void;
   left(): number;
+  vented(): number;
   belts(): Belt[];
 }
 
@@ -81,9 +83,21 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
   const wholes = new Float64Array(cells);
   let [firstHour, lastHour] = [HOURS.count, 0];
   let turned = 0;
+  const stuffOf = (band: number): Stuff => {
+    const { rock: silicate, iron, water, ice } = solidsOf(mixture, FREEZING[band]);
+    return { silicate, iron, ice: water + ice };
+  };
+  const [wetStuff, coldStuff] = [wetBand, coldBand].map(stuffOf);
+  const [wetMade, coldMade, wetGone, coldGone, ventedIn] = Array.from(
+    { length: 5 },
+    () => new Float64Array(cells),
+  );
+  let vented = 0;
+
+  const hourNow = () => Math.min(HOURS.count - 1, Math.floor(dust.time / HOURS.each));
 
   const makeAt = (cell: number, mass: number) => {
-    const hour = Math.min(HOURS.count - 1, Math.floor(dust.time / HOURS.each));
+    const hour = hourNow();
     const left = wholes[cell] > 0 ? held[cell] / wholes[cell] : 0;
     for (let each = firstHour; each <= lastHour; each++) {
       parts[cell * HOURS.count + each] *= left;
@@ -122,7 +136,7 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
         if (!(made.mass > laid[cell])) {
           continue;
         }
-        makeAt(cell, made.mass - laid[cell]);
+        const fresh = made.mass - laid[cell];
         laid[cell] = made.mass;
         const ofCold = Math.min(
           1,
@@ -130,10 +144,35 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
         );
         const iced = Math.max(0, made.water / made.mass - (ofCold * (wet - rock)) / whole);
         const ofWet = Math.min(1 - ofCold, (iced * wet) / (wet - rock) || 0);
+        const born = (hourNow() + 0.5) * HOURS.each;
+        const [wetFresh, coldFresh] = [
+          made.mass * ofWet - wetMade[cell],
+          made.mass * ofCold - coldMade[cell],
+        ].map((mass) => Math.max(0, mass));
+        wetMade[cell] += wetFresh;
+        coldMade[cell] += coldFresh;
+        const [wetDried, coldDried] = [
+          wetFresh * (1 - waterKept(wetStuff, born, made.heat, TRAPS.size / 2)),
+          coldFresh * (1 - waterKept(coldStuff, born, made.heat, TRAPS.size / 2)),
+        ];
+        wetGone[cell] += wetDried;
+        coldGone[cell] += coldDried;
+        const out = wetDried * wetStuff.ice + coldDried * coldStuff.ice;
+        ventedIn[cell] += out;
+        vented += out;
+        makeAt(cell, fresh - out);
+        const shares = [
+          made.mass * (1 - ofCold - ofWet) +
+            wetGone[cell] * (1 - wetStuff.ice) +
+            coldGone[cell] * (1 - coldStuff.ice),
+          made.mass * ofWet - wetGone[cell],
+          made.mass * ofCold - coldGone[cell],
+        ].map((mass) => Math.max(0, mass));
+        const sum = shares.reduce((total, mass) => total + mass, 0);
         makes[cell] = [
-          [Math.max(dryBand, bandOf(made.heat)), 1 - ofCold - ofWet],
-          [wetBand, ofWet],
-          [coldBand, ofCold],
+          [Math.max(dryBand, bandOf(made.heat)), shares[0] / sum],
+          [wetBand, shares[1] / sum],
+          [coldBand, shares[2] / sum],
         ];
       }
     },
@@ -171,6 +210,7 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
       }
     },
     left: () => held.reduce((sum, mass) => sum + mass, 0),
+    vented: () => vented,
     belts: () => beltsOf(bounds, laid, held, (cell) => makes[cell]),
   };
 }

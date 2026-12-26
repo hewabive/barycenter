@@ -30,7 +30,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 - It melts from its start, 22 km³ a year at first, 0.9 at 0.25 billion years and none from 3.7 billion years ago, 0.2 after its first dated mare. The crust its melt leaves, 30 km (computed here), is within the 34 or 43 km the Moon has on the mean (Wieczorek 2015, section 10.05.8.5): row M5 of the solar sheet.
 - Its dated maria came up from 3.93 to 1.2 billion years ago, most from 3.7 to 3.3 (Hiesinger and others 2003), at about 0.01 km³ a year at their peak (Head and Wilson 1992) and 10^7 km³ in all (Head and Wilson 2017).
-- Basalts: 4.2 to 4.3 billion years ago under its later maria (Hiesinger and Head 2006), 4.35 ± 0.15 (Terada and others 2007, from the abstract), 4.37 and 4.33 (Snape and others 2018), 4.20 on its far side from a source rich in the elements of its Procellarum region (Zhang and others 2025), to 2.03 (Li and others 2021).
+- Basalts: 4.2 to 4.3 billion years ago under its later maria (Hiesinger and Head 2006), 4.35 ± 0.15 (Terada and others 2007, from the abstract), 4.37 and 4.33 (Snape and others 2018), 4.20 on its far side from a source rich in the elements of its Procellarum region (Zhang and others 2025), to 2.03 (Li and others 2021a).
 
 ## E6 Venus (G2 to G5)
 

@@ -41,7 +41,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 - M1, heat flow of the Moon: 12 to 21 mW/m² (Langseth and others 1976; Warren and Rasmussen 1987); 5 to 30 (chosen for play); C.
 - M2, the air of the Moon: none (unchecked); under 10^-9 bar (chosen for play); CS.
 - M3, its field: 20 to 110 µT until 3.56 (Tikoo and others 2017); a stirred core at 4.0; C.
-- M4, its youngest basalt: 2.03 billion years old (Li and others 2021); erupting at 3 and not at 1 (chosen for play); C.
+- M4, its youngest basalt: 2.03 billion years old (Li and others 2021a); erupting at 3 and not at 1 (chosen for play); C.
 - M5, its maria: 2 to 7·10^6 km³ (unchecked), against the crust its melt has left; a factor of 10 (chosen for play); C; issue #62.
 - M6, the Moon held: its day its month (unchecked); 0.99 to 1.01 of it (chosen for play); CS, as its probe turns at its month.
 - H1, the dipole of Mercury: 2.8·10^19 A m² (Anderson and others 2012); a factor of 10 (chosen for play); C.

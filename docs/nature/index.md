@@ -28,13 +28,13 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [disk-heat](disk-heat.md): heat and height of the gas
 - [disk-light](disk-light.md): the light a disk takes
 - [disk-1d](disk-1d.md): how the gas is followed along its radius
-- [dust](dust.md): planetesimals
+- [dust](dust.md): planetesimals; [baking](baking.md)
 - [dry-rock](dry-rock.md): where inner rock is born
-- [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes, its steps
-- [core-gas](core-gas.md): how fast gas enters a core past its gap, and leaves its disk
-- [core-checks](core-checks.md): one core's track against published tracks, giants by iron round made disks
+- [cores](cores.md): one core in the gas: its pebbles, planetesimals, gas and steps
+- [core-gas](core-gas.md): gas entering a core past its gap and leaving its disk
+- [core-checks](core-checks.md): one core's track against published ones, giants by iron round made disks
 - [migration](migration.md): the torque on a core, how heat and gaps change it
-- [envelopes](envelopes.md): one core's gas, detailed and fast, its gap from NGPPS
+- [envelopes](envelopes.md): a core's gas, detailed and fast, its gap from NGPPS
 - [envelope-loss](envelope-loss.md): gas lost as a disk clears and by hard light
 - [outflow-checks](outflow-checks.md): how close that comes
 - [struck-gas](struck-gas.md): the gas a merger takes

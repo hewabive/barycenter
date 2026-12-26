@@ -1012,7 +1012,8 @@ export function formingOf(
         beyond +
         blown +
         dust.held() +
-        swarm.left(),
+        swarm.left() +
+        swarm.vented(),
       dust: landed,
       laid: turned,
       pebbles: took,

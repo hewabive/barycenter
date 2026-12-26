@@ -1,0 +1,78 @@
+# What a planetesimal keeps as it bakes
+
+What a planetesimal keeps of its water, carbonate, carbon monoxide and organic carbon while aluminium 26 heats it, and where organic grains burn in the disk. The swarm of planetesimals bakes by it as they are made.
+
+Code: `packages/nature/src/baking.ts` (`baked`, `waterKept`, `KEPT_GRID`, `ROCK`, `BAKING`, `organicKept`, `ORGANIC`, `DRIED`, `CARBONATE_GONE`), `aluminium.ts` (`ALUMINIUM`, `aliveAt`), `solids.ts` (`sootAfter`, `KEROGEN`), `swarm.ts` (`swarmOf`).
+Tests: `packages/nature/test/baking.test.ts`.
+
+## How it heats
+
+- A planetesimal is a ball of silicate, iron and ice in the shares it was made of, its surface held at the heat around it, which the sources take as 150 K (Lichtenberg and others 2021, their supplement). Heat moves by conduction alone through 40 shells that grow finer toward the surface, in steps of 10,000 years, for 6 million years from its birth (`BAKING`; chosen for play). With 160 shells and steps of 2,500 years, no share it keeps moves by more than 0.04; a test holds this.
+- Aluminium 26 gives each kilogram of silicate 1.085·10^7 J from the first solids on, with a mean life of 1.03 million years (`ALUMINIUM`). That comes from 0.084 atoms of aluminium to each of silicon (Lodders 2003), 5.25·10^-5 of them aluminium 26, and 3.12 MeV from each (Lichtenberg and others 2019). A body made before the first solids counts as made with them.
+- Silicate holds 1000 J/kg/K and melts with 4·10^5 J/kg. With its iron it weighs 3500 kg/m³ and conducts 3 W/m/K (Lichtenberg and others 2016, their table 1). Iron holds 840 J/kg/K (`IRON_HEAT`; Tang and others 2025).
+- Ice holds 185 + 7.037T J/kg/K, as [ice-shells](ice-shells.md) has it, and weighs 930 kg/m³ (`ICE_DENSE`). It melts at 273.15 K with 3.34·10^5 J/kg (`FUSION`), and the water then holds 4184 J/kg/K, the 75.4 J/mol/K of liquid water at 298 K (Linstrom and Mallard 2001).
+- Rock melts in a straight line with heat: a tenth at 1470 K, where Lichtenberg and Krijt (2021) let carbon monoxide go, and 0.4 at 1639 K, where it falls apart (Lichtenberg and others 2021, their supplement). So melting starts at 1414 K. Past 0.4 it is stirred and conducts 10^6 W/m/K (chosen for play). The sources instead scale it by the flux of soft turbulence (their equation S10), which is not followed here.
+
+## What it keeps
+
+- Water stays in every shell that never passes 1223 K and leaves the moment it does, as Lichtenberg and others (2019) count the loss from hydrous rock. Carbonate stays below 1073 K, and carbon monoxide below a tenth melted (Lichtenberg and Krijt 2021).
+- Warming, melting and heating the ice spend the heat. The water is held as a liquid from 273 to 1223 K, which spends more heat than steam or hydrous rock would. By how much is unchecked.
+- Organic carbon keeps the share 1/(1 + e^((T − 790 K)/135 K)) of what it keeps at its birth heat, where T is the highest heat its shell reaches (`ORGANIC`, `organicKept`).
+- The curve is fit here to 23 chondrites. For each, the insoluble carbon (Alexander and others 2007, their table 1) is divided by its share of matrix, which those authors set at half for the CM chondrites and at the mean of the class where none is measured. That is set against the heat its organic matter records over ten million years (Cody and others 2008, their table 1).
+- The bodies below 500 K hold 0.89 of the carbon per matrix of Ivuna, and the scatter about the curve is 0.23 of it; a test holds both. Nitrogen goes with the carbon (unchecked).
+- The rate law of kerogen I that Li and others (2021b) take for the disk would burn all organic carbon by 420 K in ten million years. The chondrites keep theirs to 700 K, so that law does not hold in bodies. What they keep had already passed through the disk. Alexander and others (2007) read its loss in the bodies as oxidation.
+- In the swarm, the planetesimals of the band of water ice and of the coldest band are bodies of 50 km radius, the 100 km across that [dust](dust.md) makes them at, of that band's solids, their surface at the heat they were made at.
+- Each keeps the water the law gives for the middle of the hour it was made in (`HOURS`, [dust](dust.md)). What it loses leaves the solids and is not followed, and its rock goes to the dry band. A test holds that what bodies take, what is left and what left as water add up to what was made.
+- The law is read on a grid of 0.01 in the share of ice and of silicate in rock, and of 10 K in the heat around (`KEPT_GRID`; chosen for play), between whose points it moves by less than 0.005 (a test holds this).
+
+## Where organic grains burn
+
+- Organic grains in the disk burn at E/(R ln(tA)), where t is the time they stay and E and A are those of kerogen I, 2.31·10^5 J/mol and 1.7·10^14 per second (`KEROGEN`; Li and others 2021b, their table S2). Over a hundred years this gives 508, 478 and 394 K for their kerogens I and II and aliphatic carbon, as they print; a test holds this.
+- Grains are taken to stay a million years (chosen for play), so the band of organic grains begins at 435 K. Half a million and two million years would give 440 and 431 K. Below it the refractory organics of [birth-cloud](birth-cloud.md) are solid.
+
+## Checks
+
+- The law was also run as a cylinder, with the grid of Lichtenberg and Krijt (2021): the aluminium of CI chondrites, 8500 ppm by mass (Lodders 2003, their table 3), their 150 K and their rock. Run so, it loses carbon monoxide, water and carbonate later in birth than their figure 2A at 10 and 100 km. Where nine tenths are kept the lag is 0.10 to 0.13 million years at 10 km and 0.06 to 0.11 at 100 km. Where a tenth is kept it is 0.16 to 0.22 at 100 km. A test holds 0 to 0.25.
+- In heat from aluminium, that lag is 6 to 24 percent too much, and the cause is not found. Finer shells make the lag larger, not smaller: the lines for a tenth reach 0.29 million years at 160 shells.
+- Take a body of 50 km of the Sun's solids beyond the water line: 0.42 silicate, 0.23 iron and 0.35 water (`condensed`). Born 0.2, 0.5, 1 and 2 million years after its cloud began to fall, it keeps 0.17, 0.43, 1 and 1 of its water. If its water boiled away at 373 K instead, with 2.5·10^6 J/kg (`EVAPORATION`), it would keep 0.03, 0.07, 0.21 and 0.85 (computed here).
+- None of the held works says what becomes of the vapor in an icy body whose outer shell stays at 150 K and could freeze it again. Keeping the water to 1223 K is the published rule of the grid's authors, and it is the least that can be lost.
+- Planetesimals of 1 to 300 km, as many as dN/dR ∝ R^-2.8 gives (Lichtenberg and others 2021), keep less by mass than one of 50 km, because the large ones hold most of the mass. Born 0.5, 0.7 and 1 million years after the fall, such a population of the body above keeps 0.17, 0.32 and 1 of its water, where one of 50 km keeps 0.43, 0.66 and 1 (computed here).
+
+## Against the Solar System
+
+Each group of meteorites as a body of 50 km of the Sun's solids, made at the hour Sugiura and Fujiya (2014, their table 2) give it after the first solids, the irons at that of Kruijer and others (2014 for the inner, 2017 for the outer), its surface at the heat they take, against the highest heat its rock records (their table 2). Dry is 0.64 silicate and 0.36 iron; wet adds 0.35 water (computed here).
+
+| Group        | Made, Myr      | Recorded | Law at its centre                |
+| ------------ | -------------- | -------- | -------------------------------- |
+| Inner irons  | 0.1–0.3        | melted   | dry, 40 km: 1600–1650 °C, melted |
+| Outer irons  | 0.9, +0.4 −0.2 | melted   | wet: 550–1130 °C, not melted     |
+| Angrites     | 0.5 ± 0.4      | melted   | dry: 1590 °C, melted             |
+| Eucrites     | 0.8 ± 0.3      | melted   | dry: 1530 °C, melted             |
+| Ureilites    | 1.0 ± 0.3      | melted   | dry: 1490 °C, melted             |
+| Acapulcoites | 1.3 ± 0.3      | 1300 °C  | dry: 1430 °C                     |
+| Enstatite    | 1.83 ± 0.1     | 900 °C   | dry: 1205 °C                     |
+| Ordinary     | 2.14 ± 0.1     | 900 °C   | dry: 909 °C                      |
+| R            | 2.1 ± 0.1      | 823 °C   | dry: 994 °C                      |
+| CK           | 2.6 ± 0.2      | 800 °C   | dry: 632 °C                      |
+| CO           | 2.7 ± 0.2      | 600 °C   | dry: 579 °C                      |
+| CV           | 3.0 ± 0.2      | 600 °C   | dry: 446 °C, wet: 168 °C         |
+| CR           | 3.5 ± 0.5      | 240 °C   | wet: 172 °C, all water kept      |
+| CM           | 3.5, +0.7 −0.5 | 120 °C   | wet: 172 °C, all water kept      |
+| CI           | 3.6 ± 0.5      | 150 °C   | wet: 166 °C, all water kept      |
+
+- Dry rock here gives the heat of 11.9 mg of aluminium a gram, as Sugiura and Fujiya take for the ordinary chondrites; they take 8.9 for the enstatite chondrites and 14.3 to 17.5 for CK, CO and CV.
+- With the aluminium they give each group, the law at its hour comes within 63 K below and 119 K above each recorded heat, most of them above. One aluminium for all costs from 288 K too hot for the enstatite chondrites to 206 K too cool for CK (computed here).
+- The outer irons melted their metal 2.2 to 2.8 million years after the first solids (Kruijer and others 2017). To melt iron sulfide at their centre, about 1000 °C (Kruijer and others 2014), a body made 0.7, 0.9 and 1.3 million years after may hold at most 0.34, 0.28 and 0.16 ice by this law, or 0.39, 0.33 and 0.19 if its water boiled away; to reach the 1450 °C at which Sugiura and Fujiya part the core, 0.17, 0.10 and none, or 0.20, 0.11 and none (computed here). They were drier than the Sun's solids beyond the water line, by either rule.
+- Ceres, of 470 km and 0.3 ice, keeps all its water made a million years after the first solids, and 0.02 of it if the water boiled away. It holds at least 20 to 30 percent water by mass (Ciesla and others 2015); when it was made is not held here.
+
+## Known wrong
+
+- Small bodies may be hotter than these if they were porous; figure 2A does not speak to that.
+- Pebbles that a growing body takes in through a hot envelope of gas are not made.
+- The heat that hydrating rock gives and that melting iron takes is not counted.
+- The chondrites scatter widely about the curve of organic carbon between 690 and 760 K. ALHA77003 and MET00489 keep 0.24 of Ivuna per matrix, while WSG95300 and Tieschitz keep 0.85 and 0.82. Bishunpur keeps 0.80 at 824 K, but its minerals give 300 to 350 °C (Cody and others 2008).
+- The scale of heat rests on one calibration, Isna at 700 °C. The other calibration those authors weigh would lower the heats by some 200 K. Y86720, heated by an impact, is left out.
+- The enstatite chondrite Indarch keeps 0.92 at 1221 K. Its class is reduced and does not oxidize what it holds. The curve is for bodies as oxidized as the ordinary and carbonaceous chondrites, and nothing measures how oxidized ours are.
+- Carbon and nitrogen left past a tenth melted would part into iron, and this parting is not made. The curve keeps 0.0065 of the organic carbon at 1470 K. In a body of the organic matter of Orgueil, 2 percent carbon by mass with 3.49 atoms of nitrogen to 100 of carbon (Alexander and others 2007, their tables 1 and 2), that gives its iron 15 to 23 ppm nitrogen (computed here). That is 40 to 70 times less than the least of the 0.1 to 0.5 percent that Grewal and others (2019) place within what iron meteorites carry.
+- The colder ices of the coldest band leave with its water at 1223 K, though carbon monoxide and its like leave far below that, so the law keeps too much of them.
+- A cell of the swarm gives the mean of all it made, so the rock dried early in it is not told apart from the wet rock made later.
