@@ -1,4 +1,4 @@
-import { gasWith, levelsOf } from "./growth.ts";
+import { climbBy, gasWith, levelsOf } from "./growth.ts";
 import type { Lot } from "./lots.ts";
 import { litReach } from "./physics.ts";
 import { distanceAt, legAt, lentAt } from "./record.ts";
@@ -38,7 +38,8 @@ function wholeBy(lot: Lot, course: Course, { share, from, first, struck }: Merge
   if (first && share === 1) {
     return { lot, share, course };
   }
-  const { levels: _, ...own } = course;
+  const { levels: _, climb, ...own } = course;
+  const grown = first && climb !== undefined ? { climb: climbBy(climb, levelsOf(course)[0]) } : {};
   return {
     lot: {
       ...lot,
@@ -47,7 +48,7 @@ function wholeBy(lot: Lot, course: Course, { share, from, first, struck }: Merge
       ...(struck === undefined ? {} : { struck }),
     },
     share: 1,
-    course: { ...own, done: from, ...(first ? {} : { born: from }) },
+    course: { ...own, done: from, ...(first ? grown : { born: from }) },
   };
 }
 

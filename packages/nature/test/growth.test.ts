@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  climbBy,
+  climbOf,
+  fedUntil,
   type Growth,
   gasWith,
   type Level,
@@ -110,4 +113,79 @@ test("the time a share is reached and the share at that time answer each other: 
     gathered += (paceAt(growth, ((step + 0.5) / parts) * DISK) * DISK) / parts;
   }
   assert.ok(close(gathered, first.mass, 1e-6), `${gathered} of ${first.mass}`);
+});
+
+const gathered = [
+  { time: 0, solids: 0.02, gas: 0 },
+  { time: 0.2 * MILLION, solids: 0.6, gas: 1e-4 },
+  { time: 0.5 * MILLION, solids: 0.9, gas: 2e-3 },
+  { time: 0.5 * MILLION, solids: 1.3, gas: 2e-3 },
+  { time: DISK, solids: 1.7, gas: 0.012 },
+];
+
+const climbing = (planet: { solids: number; gas: number }): Growth => {
+  const levels = levelsBy(held, planet);
+  const climb = climbOf(gathered, levels[0], planet.gas / (planet.solids + planet.gas));
+  return { ...growthOf(levels), climb };
+};
+
+test("while its disk lasts a planet weighs what its record says it had gathered, and holds the gas of that hour: gathering.md", () => {
+  for (const planet of [
+    { solids: 5, gas: 0.031 },
+    { solids: 5, gas: 0.004 },
+  ]) {
+    const whole = planet.solids + planet.gas;
+    const growth = climbing(planet);
+    for (const { time, solids, gas } of [...gathered.slice(0, 2), ...gathered.slice(3)]) {
+      const share = shareAt(growth, time);
+      const kept = (gas * planet.gas) / 0.031;
+      const holds = whole * share * gasWith(planet.gas / whole, growth, share);
+      assert.ok(close(whole * share, solids + kept), `${time} ${whole * share}`);
+      assert.ok(Math.abs(holds - kept) < 1e-12, `${time} ${holds} ${kept}`);
+      assert.ok(close(timeOf(growth, share), Math.max(time, 1e-300)) || time === 0, `${time}`);
+    }
+  }
+});
+
+test("a merger in the gas stands in the climb of a planet as a leap, and what comes evenly comes at the pace of the record: gathering.md", () => {
+  const growth = climbing({ solids: 5, gas: 0.031 });
+  const leap = 0.5 * MILLION;
+  const [before, after] = [leap * (1 - 1e-9), leap].map((time) => shareAt(growth, time));
+  assert.ok(close((after - before) * 5.031, 0.4, 1e-6), `${after - before}`);
+  assert.equal(timeOf(growth, (before + after) / 2), leap);
+  let evenly = shareAt(growth, 0);
+  const parts = 4000;
+  for (let step = 0; step < parts; step++) {
+    evenly += (paceAt(growth, ((step + 0.5) / parts) * DISK) * DISK) / parts;
+  }
+  assert.ok(close(evenly + after - before, shareAt(growth, DISK), 1e-6), `${evenly}`);
+  assert.equal(paceAt(growth, DISK), 0);
+});
+
+test("a planet is fed until its record has all but a ten-thousandth of its gas, and one with no record until it is whole: planet-disks.md", () => {
+  const fed = climbing({ solids: 5, gas: 0.031 });
+  const [last] = (fed.climb ?? []).slice(-1);
+  const early = {
+    ...last,
+    time: 0.9 * DISK,
+    mass: last.mass * (1 - 1e-9),
+    gas: last.gas * (1 - 1e-9),
+  };
+  const climb = [...(fed.climb ?? []).filter(({ time }) => time < early.time), early, last];
+  assert.ok(close(fedUntil(fed), last.time, 1e-3) && fedUntil(fed) < last.time);
+  assert.ok(close(fedUntil({ ...fed, climb }), early.time, 1e-3));
+  assert.equal(fedUntil({ done: DISK }), DISK);
+});
+
+test("a planet read before its later mergers climbs as the whole one does: gathering.md", () => {
+  const growth = climbing({ solids: 5, gas: 0.031 });
+  const [first] = growth.levels ?? [];
+  const alone: Growth = { done: first.time, climb: climbBy(growth.climb ?? [], first) };
+  const gas = 0.031 / 5.031;
+  for (const time of [0.1, 0.3, 0.7, 1.9].map((part) => part * MILLION)) {
+    const [whole, own] = [shareAt(growth, time), shareAt(alone, time)];
+    assert.ok(close(own * first.mass, whole), `${time}`);
+    const held = gasWith((gas * first.gas) / first.mass, alone, own);
+    assert.ok(close(held, gasWith(gas, growth, whole)), `${time} ${held}`);
+  }
 });

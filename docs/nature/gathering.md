@@ -18,7 +18,7 @@ Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test
   - The share of the mantle it melts, with that share of the core, starts as rock and core do once a magma ocean has frozen ([heat](heat.md)); the rest stays as the part before left it (`share` and `left` of `Molten`; derived here). The two are mixed by mass at once, as the model holds one heat for the rock, one for the core and one dryness for the mantle. The rock and core of the lighter part come in as warm as those of the planet.
   - Any such blow boils the sea and ends the life: a body of 2000 to 2700 km melts the whole surface of the Earth (Citron and Stewart 2022).
 - A planet with gas that a fit or the ladder lays has no times of the module. It is whole at a time drawn in the second half of the life of the disk of gas of its zone ([disk-gas](disk-gas.md); chosen for play).
-- Up to the first level the mass grows with the cube of the time, and evenly without gas (chosen for play).
+- What a planet weighs and holds before its first level is told by [climb](climb.md).
 - A planet under a hundredth of gas is a solid body in the rest: a drawn impact finishes it ([growth](growth.md)), not the blow of the module, and it has no disk of its own ([planet-disks](planet-disks.md)).
 
 ## Where it circles
@@ -44,6 +44,7 @@ Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test
 
 ## How its gas comes
 
+- The laws below are for a planet without a record ([climb](climb.md)).
 - All gas is taken while the disk lasts. An envelope takes gas as fast as it cools, and no gas is left to take once the disk is gone (Lee and Chiang 2015; Ginzburg and others 2016).
 - The mass of the gas over that of the solids grows as the time to the power 0.4 and as the mass of the core to 1.7 (`COOLED`; Lee and Chiang 2015, their equations 19 and 20, for gas with dust, which the module's envelopes hold too: [envelopes](envelopes.md)). For clear gas the power of the time is the same, and that of the core is 1.6 near the star and 1 beyond 1 AU (their equations 22 and 24). Ginzburg and others (2016, their equation 18) have 0.5 for the time, as they leave out that the opacity follows the density.
 - The core is what solids the planet has gathered by then, taken as if it had cooled under them from the start (chosen for play). So a planet still light has far less gas for its mass than it will have, and a light one near its star could hold no more ([gas-cooling](gas-cooling.md)).

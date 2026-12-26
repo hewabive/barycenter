@@ -487,7 +487,8 @@ export function walkOf(
   store: Store | null = null,
   carried: Carried = UNMADE,
 ): Walk {
-  let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
+  const start = Math.max(course.born ?? 0, course.climb?.[0].time ?? 0);
+  let before = Math.min(Math.max(FIRST, start), body.age);
   let rock = 0;
   let frozen = false;
   let freed = 0;
@@ -529,7 +530,8 @@ export function walkOf(
     const grown = Math.max(grownShare(course, time), LEAST_GROWN);
     const mass = Math.max(body.whole * grown - lost, LEAST_GROWN * body.whole);
     const radius = widthBy?.(mass) ?? body.widthAt(grown, Math.max(0, gatheredAt(time) - lost));
-    const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
+    const fed = course.airborne || course.climb !== undefined;
+    const fall = fed ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
     const heat = Real.pow(lit.peaked / (4 * RADIATION), 0.25);
     const outside = Math.max(0, outsideAt(time) - lost);
     return {
@@ -1062,7 +1064,7 @@ export function walkOf(
 }
 
 export function bornAt(course: Course, born: number): Course {
-  const { host: _, levels: __, ...own } = course;
+  const { host: _, levels: __, climb: ___, ...own } = course;
   return { ...own, done: born, dawn: Math.max(course.dawn, born), born, steam: 0 };
 }
 

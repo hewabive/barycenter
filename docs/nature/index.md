@@ -6,15 +6,16 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [system](system.md): how a seed makes a system, the stub, laid once and read at an age
 - [star-life](star-life.md): mass, age, the main sequence and before it
 - [faint-stars](faint-stars.md): stars under 0.13 Suns
-- [star-end](star-end.md): the stages after the main sequence, remnants, the spin of giants and white dwarfs, what is left out
+- [star-end](star-end.md): stages after the main sequence, remnants, spin of giants and white dwarfs, what is left out
 - [star-shares](star-shares.md): names of stars, shares of stages met
 - [star-inside](star-inside.md): tracks of cores, shells and inertia
 - [star-day](star-day.md): its day, by age, heat and planets taken; [evidence](evidence/star-day.md)
 - [star-braking](star-braking.md): a star's first day, disk, wind and core up to 1.35 Suns
 - [star-field](star-field.md): its field, wind, ultraviolet light and flares
 - [star-tides](star-tides.md): planets drawn in, what a star takes and loses
-- [growth](growth.md): when a body is whole, what is left out
+- [growth](growth.md): when a body is whole
 - [gathering](gathering.md): how a planet gains mass and gas
+- [climb](climb.md): it before its first level
 - [impacts](impacts.md): how often bodies strike and what that does
 - [young-disks](young-disks.md): the disk of dust and solids, its height
 - [pair-disks](pair-disks.md): disks in pairs, their lives, feed and cut
@@ -26,7 +27,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [disk-end](disk-end.md): its end, lives of disks against those measured
 - [disk-regions](disk-regions.md): disks kept and stars fed in young regions
 - [disk-heat](disk-heat.md): heat and height of the gas
-- [disk-light](disk-light.md): the light a disk takes
+- [disk-light](disk-light.md): light a disk takes
 - [disk-1d](disk-1d.md): how the gas is followed along its radius
 - [dust](dust.md): planetesimals; [baking](baking.md)
 - [dry-rock](dry-rock.md): where inner rock is born
@@ -131,6 +132,6 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [phosphorus](phosphorus.md): the phosphorus land and sea floor send to the sea, where it is buried again, the iron oxide that takes it in an anoxic sea; evidence with life
 - [low-oxygen](low-oxygen.md): why a living Earth keeps low oxygen, the clocks tried against it; evidence with life
 - [solar-system](solar-system.md): the Solar System made again from 60 million years, what is given and its scores; [evidence](evidence/solar-system.md)
-- [solar-runs](solar-runs.md): the runs that spread the Solar System over what is not known of it
+- [solar-runs](solar-runs.md): runs that spread it over what is not known
 - [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; only its solids and thorium are used yet
 - [star-metals](star-metals.md): a star shifted for the metals of its cloud

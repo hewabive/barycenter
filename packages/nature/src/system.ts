@@ -49,8 +49,9 @@ import {
 } from "./drafts.ts";
 import { edgeOf } from "./field.ts";
 import { type GivenSystem, type GivenZone, givenOf, plainOf } from "./given.ts";
-import { gasWith, gatheredBy, levelsOf, paceAt, shareAt, timeOf } from "./growth.ts";
+import { climbOf, fedUntil, gasWith, levelsOf, paceAt, shareAt, timeOf } from "./growth.ts";
 import { dampingOf, walkedDamping } from "./heat.ts";
+import { heldBy } from "./history.ts";
 import { approachOf, aroundOf, type Flux, fluxOf, spikeOf, struckOf } from "./impacts.ts";
 import { type Mark, type Sinker, type Sun, sinkerOf, type Track, trackOf } from "./infall.ts";
 import { bulgeOf, bulgingOf, quickestOf, radiusOf, turningOf, wrapped } from "./interior.ts";
@@ -1597,7 +1598,13 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         history,
       } = placed;
       const airborne = lot.gas >= GAS_BEARING;
-      const growth = { done, ...(levels === undefined ? {} : { levels }) };
+      const recorded = history !== undefined && history.growth.length > 0 ? history : null;
+      const climb =
+        levels === undefined || recorded === null
+          ? {}
+          : { climb: climbOf(heldBy(recorded), levels[0], lot.gas) };
+      const growth = { done, ...(levels === undefined ? {} : { levels }), ...climb };
+      const least = Math.min(BORN_SHARE, growth.climb?.[0].mass ?? BORN_SHARE);
       const blows = airborne ? [done] : levelsOf(growth).map(({ time }) => time);
       const leaps = leapsOf(history);
       const cradled =
@@ -1757,7 +1764,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
           if (before === null || grown === 1) {
             return Math.max(dayOf(spin, time), gaseous && own === lot ? leastAt(time) : 0);
           }
-          const tight = grown >= BORN_SHARE && before < quickest * Real.pow(grown, -TIGHT);
+          const tight = grown >= least && before < quickest * Real.pow(grown, -TIGHT);
           return Math.max(before, tight ? leastAt(time) : 0);
         };
         return spunAs(
@@ -1967,14 +1974,14 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         fell: null,
         loose: null,
         freed: null,
-        aboard: (time) => shareAt(course, time) >= BORN_SHARE,
+        aboard: (time) => shareAt(course, time) >= least,
         pitch,
         seed,
         ...(placed.own === undefined ? {} : { own: placed.own }),
         ...(widths.length === 0 ? {} : { widths }),
         ...(lot.planted === undefined ? {} : { planted: lot.planted }),
       };
-      const listed = timeOf(course, BORN_SHARE);
+      const listed = timeOf(course, least);
       const engulfs = (time: number) => {
         const owner = owners.get(zone);
         if (owner === undefined) {
@@ -2032,7 +2039,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       if (airborne) {
         draft.strew = (age) => {
           const { mass, radius, glow, disks } = draft.physics;
-          const closing = gatheredBy(course);
+          const closing = fedUntil(course);
           if (age >= closing) {
             return;
           }
@@ -2121,11 +2128,11 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         }
         const share = shareAt(course, age);
         const clear = ground.young ? STAR_CLEARANCE * ground.centre.radius : 0;
-        if (share < BORN_SHARE || now * (1 - round) < clear) {
+        if (share < least || now * (1 - round) < clear) {
           draft.absent = true;
           return;
         }
-        fed = airborne ? lot.mass * paceAt(course, age) : 0;
+        fed = airborne || course.climb !== undefined ? lot.mass * paceAt(course, age) : 0;
         const centre = ground.centre.mass;
         mine.round = round;
         const settled = age >= mine.settled;

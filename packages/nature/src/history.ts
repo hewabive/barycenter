@@ -1,5 +1,6 @@
 import type { Encounter, Grown, Seat, Seated } from "./encounters.ts";
 import { type Gathering, gatheredAt, solidsIn } from "./gathering.ts";
+import type { Held } from "./growth.ts";
 import * as Real from "./real.ts";
 
 export interface Blow {
@@ -53,6 +54,35 @@ export function grownBy(
     solids: met.reduce((sum, { joined }) => sum + joined.solids, solidsIn(own)),
     gas: own.gas,
   };
+}
+
+export function heldBy({
+  since,
+  growth,
+  joinings,
+}: Pick<Line, "since" | "growth" | "joinings">): Held[] {
+  const held: Held[] = [];
+  const told = (own: Gathering, joined: number) =>
+    held.push({ time: own.time, solids: solidsIn(own) + joined, gas: own.gas });
+  let met = 0;
+  let next = 0;
+  const metBy = (time: number) => {
+    for (; next < joinings.length && joinings[next].time <= time; next++) {
+      const own = gatheredAt(growth, joinings[next].time);
+      told(own, met);
+      met += joinings[next].joined.solids;
+      told(own, met);
+    }
+  };
+  for (const entry of growth.filter(({ time }) => time <= since)) {
+    metBy(entry.time);
+    told(entry, met);
+  }
+  metBy(since);
+  if (growth[growth.length - 1].time > since) {
+    told(gatheredAt(growth, since), met);
+  }
+  return held;
 }
 
 const heldIn = ({ solids, gas, marks }: History) => marks.at(-1) ?? { solids, gas };

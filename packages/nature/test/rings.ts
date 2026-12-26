@@ -10,7 +10,8 @@ import {
   surveySystem,
   wrapped,
 } from "../src/index.ts";
-import { EARTH_MASS, hillOf, YEAR } from "../src/physics.ts";
+import { EARTH_MASS, hillOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
+import type { Disk } from "../src/types.ts";
 import { grownSince, sketched, surveyed } from "./systems.ts";
 
 export interface Wrecks {
@@ -174,6 +175,15 @@ export interface Cradles {
   tipped: number;
 }
 
+const SATURN_LEAST = 0.3 * JUPITER_MASS;
+const GAS_STANDS = 0.1;
+const LOWER_BY_MASS = 3 / 8;
+const STANDS_WITHIN = 4;
+const DUST_FLOATS = 1000;
+
+const standingOf = (disk: Disk, mass: number): number =>
+  (disk.height * (mass / JUPITER_MASS) ** LOWER_BY_MASS) / GAS_STANDS;
+
 export function cradlesOf(seeds: number[]): Cradles {
   let cradles = 0;
   let mooned = 0;
@@ -222,7 +232,15 @@ export function cradlesOf(seeds: number[]): Cradles {
         mooned += moons.length > 0 ? 1 : 0;
         pieces.forEach((disk, at) => {
           assert.ok(disk.inner >= 1.999 * radius && disk.outer <= 0.401 * hold, label);
-          assert.ok(disk.gas > 0 && disk.depth > 0 && disk.height > 0.02, label);
+          assert.ok(disk.gas > 0 && disk.depth > 0 && disk.height > 0, label);
+          const over = disk.gas / (Math.PI * (disk.outer ** 2 - disk.inner ** 2));
+          if (mass >= SATURN_LEAST && over > DUST_FLOATS) {
+            const stands = standingOf(disk, mass);
+            assert.ok(
+              stands > 1 / STANDS_WITHIN && stands < STANDS_WITHIN,
+              `${label}: ${stands} of the height of a disk of Jupiter`,
+            );
+          }
           assert.ok(at === 0 || disk.inner >= pieces[at - 1].outer, label);
           assert.ok(
             moons.every(({ physics }) => physics.orbit < disk.inner || physics.orbit > disk.outer),

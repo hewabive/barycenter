@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Gathering } from "../src/gathering.ts";
+import { climbOf } from "../src/growth.ts";
+import { heldBy } from "../src/history.ts";
 import { sketchSystem, surveySystem } from "../src/index.ts";
 import { kindled } from "../src/kindling.ts";
 import { lifeIn, stagesIn } from "../src/metals.ts";
@@ -340,19 +343,54 @@ test("a record gives the light each step of the past of a made planet kept", () 
 const close = (one: number, other: number, share: number) =>
   Math.abs(one - other) <= share * Math.max(Math.abs(one), Math.abs(other));
 
+const body = {
+  whole: EARTH_MASS,
+  mass: EARTH_MASS,
+  radius: EARTH_RADIUS,
+  iceAt: () => 1e-3,
+  widthAt: () => EARTH_RADIUS,
+  room: 0,
+  age: 4 * GIGAYEAR,
+};
+
+const entryOf = (time: number, solids: number): Gathering => ({
+  time,
+  orbit: ASTRONOMICAL_UNIT,
+  stretch: 0,
+  pebbles: [0],
+  boulders: [solids],
+  stirred: 0,
+  fresh: 0,
+  gas: 0,
+});
+
+test("the past of a body begins with its record, however late, and follows it up to its first level, though the record goes on: gathering.md", () => {
+  const [late, whole, gorged] = [0.9, 5, 3000].map((time) => time * 1e6 * YEAR);
+  for (const [since, ...growth] of [
+    [whole, entryOf(late, 0.3 * EARTH_MASS), entryOf(whole, EARTH_MASS)],
+    [whole, entryOf(late, 0.3 * EARTH_MASS), entryOf(2 * whole - late, 1.7 * EARTH_MASS)],
+    [whole, entryOf(whole, EARTH_MASS), entryOf(gorged, 1.7 * EARTH_MASS)],
+  ] as const) {
+    const level = { time: since, mass: 1, gas: 0 };
+    const climb = climbOf(heldBy({ since, growth: [...growth], joinings: [] }), level, 0);
+    const laid = recordOf(shining(SUN_MASS), [], path());
+    const grown = { done: since, levels: [level], climb, airborne: false, dawn: 0 };
+    const walk = walkOf(body, grown, laid, 1);
+    walk.to(body.age);
+    const [{ time: first }] = growth;
+    const [start] = walk.nodes;
+    assert.ok(start.time > first && start.time < 1.2 * since, `${start.time / YEAR}`);
+    for (const { time, mass } of walk.nodes) {
+      const part = Math.min(1, 0.3 + (0.7 * (time - late)) / (whole - late));
+      assert.ok(close(mass, part * EARTH_MASS, 1e-9), `${time / YEAR}: ${mass / EARTH_MASS}`);
+    }
+  }
+});
+
 test("an event stands between two steps of the past, is spread over neither, and the step after it ends a thousandth of its time on", () => {
   const at = 1.1 * GIGAYEAR;
   const laid = recordOf(shining(SUN_MASS), [], path());
   const freed = changedAt(laid, at, "freed", { distance: () => 3 * ASTRONOMICAL_UNIT });
-  const body = {
-    whole: EARTH_MASS,
-    mass: EARTH_MASS,
-    radius: EARTH_RADIUS,
-    iceAt: () => 1e-3,
-    widthAt: () => EARTH_RADIUS,
-    room: 0,
-    age: 4 * GIGAYEAR,
-  };
   const walk = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, freed, 1);
   walk.to(body.age);
   const before = walk.nodes.filter(({ time }) => time <= at);
