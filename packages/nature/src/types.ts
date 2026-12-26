@@ -52,6 +52,28 @@ export interface Lane {
   year: number;
 }
 
+export interface Parting {
+  core: number;
+  metal: number;
+  rock: number;
+  ice: number;
+}
+
+export interface Band {
+  share: number;
+  foot: number;
+  top: number;
+  melt: number;
+}
+
+export interface Heats {
+  core: number | null;
+  rock: Band[];
+  mix: Band[];
+  sea: { heat: number; melt: number } | null;
+  flow: number;
+}
+
 export interface Physics {
   mass: number;
   radius: number;
@@ -98,6 +120,8 @@ export interface Physics {
   remade?: number;
   metals?: number;
   hot?: boolean;
+  parting?: Parting;
+  heats?: Heats;
 }
 
 export interface Whole {

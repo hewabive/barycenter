@@ -16,6 +16,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [growth](growth.md): when a body is whole
 - [gathering](gathering.md): how a planet gains mass and gas
 - [climb](climb.md): it before its first level
+- [parting](parting.md): heat, core, ice
 - [impacts](impacts.md): how often bodies strike and what that does
 - [young-disks](young-disks.md): the disk of dust and solids, its height
 - [pair-disks](pair-disks.md): disks in pairs, their lives, feed and cut
@@ -114,11 +115,11 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [water-caps](water-caps.md): how a frozen sea leaves for caps and what comes back
 - [cloud-deck](cloud-deck.md): cloud under the star of a slow body
 - [rain](rain.md): rain, runoff and the classes of climate
-- [moons](moons.md): which are born, what they are made of, their first orbits
+- [moons](moons.md): birth, make-up, first orbits
 - [giant-impacts](giant-impacts.md): what one leaves
 - [struck-spins](struck-spins.md): day, lean, moon of impacts
 - [moon-tides](moon-tides.md): paths, momentum of a planet and its moon, losses, moons a scattered giant keeps
-- [gas-yield](gas-yield.md): the yield of bodies in gas to their moons and their star
+- [gas-yield](gas-yield.md): the yield of bodies in gas to moons and star
 - [leaning-tides](leaning-tides.md): tides of moons on leaning orbits, and of fast ones in gas
 - [moon-resonances](moon-resonances.md): order, capture
 - [caught-moons](caught-moons.md): where caught moons lie, their heat, when they leave

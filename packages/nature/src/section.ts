@@ -1,4 +1,4 @@
-import { ironHeatAt, SULFUR_EARTH, thawOf, type Warmth, warmthOf } from "./heat.ts";
+import { ironHeatAt, ROCK_CONDUCT, SULFUR_EARTH, thawOf, type Warmth, warmthOf } from "./heat.ts";
 import {
   type Form,
   type Interior,
@@ -10,21 +10,25 @@ import {
   wrapped,
 } from "./interior.ts";
 import { waterFrozen } from "./oxygen.ts";
+import { RUNNY } from "./parting.ts";
 import {
   DENSE_STAR,
   densityOf,
   emberRadius,
   GRAVITY,
+  ICE_CONDUCT,
   LIGHT_SPEED,
+  meltingAt,
   moltenOf,
   openOf,
+  partialOf,
   STAR_LEAST,
   SUN_MASS,
   starborn,
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { type Within, withinOf } from "./stars.ts";
-import type { Limb, Physics } from "./types.ts";
+import { type Band, GASES, type Heats, type Limb, type Physics } from "./types.ts";
 import { WATER_TRIPLE } from "./vapor.ts";
 
 export type Stuff =
@@ -82,6 +86,8 @@ const WET_FORMS: [pressure: number, form: Form][] = [
   [632.4e6, "VI"],
 ];
 const MOLTEN = 0.5;
+const WATER = GASES.indexOf("water");
+const SLIGHT_FLOW = 1e-3;
 const FUSION_HALVINGS = 40;
 const IRON_REACH = 364e9;
 const POLY_MOST = 4.5;
@@ -426,6 +432,141 @@ function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null)
   return { radius: physics.radius, zones: joined(wetted(zones)), fires: [] };
 }
 
+function bandedZones(
+  zones: Zone[],
+  stuff: Stuff,
+  bands: Band[],
+  tell: (
+    each: Zone,
+    band: Band,
+    heatAt: (radius: number) => number,
+    above: number,
+  ) => Partial<Zone>,
+): Zone[] {
+  const own = zones.filter((each) => each.stuff === stuff);
+  if (own.length === 0 || bands.length === 0) {
+    return zones;
+  }
+  const [inner, outer] = [own[0].inner, own[own.length - 1].outer];
+  const [low, wide] = [Real.pow(inner, 3), Real.pow(outer, 3) - Real.pow(inner, 3)];
+  const edges = bands.map(({ share }) => Real.cbrt(low + share * wide));
+  const cut = edges.slice(0, -1).reduce((each, at) => split(each, at, () => ({})), zones);
+  return cut.map((each, index) => {
+    if (each.stuff !== stuff) {
+      return each;
+    }
+    const middle = (each.inner + each.outer) / 2;
+    const at = Math.max(
+      0,
+      edges.findIndex((edge) => edge >= middle),
+    );
+    const [foot, top] = [at > 0 ? edges[at - 1] : inner, edges[at]];
+    const band = bands[at];
+    const heatAt = (radius: number) =>
+      band.foot + ((band.top - band.foot) * (radius - foot)) / (top - foot);
+    return { ...each, ...tell(each, band, heatAt, cut[index + 1]?.pressure ?? 0) };
+  });
+}
+
+function crusted(zones: Zone[], ground: number, flow: number): Zone[] {
+  const last = zones[zones.length - 1];
+  const firm = solidusAt(0);
+  if (last.stuff !== "rock" || last.solid || ground >= firm || last.top === null) {
+    return zones;
+  }
+  const thick = (ROCK_CONDUCT * (last.top - ground)) / Math.max(flow, SLIGHT_FLOW);
+  const foot = Math.max(last.inner, last.outer - thick);
+  return split(zones, foot, () => ({ form: "upper", solid: true, stirred: false, heat: last.top }));
+}
+
+function flooredBy(zones: Zone[], physics: Physics): Zone[] {
+  const last = zones[zones.length - 1];
+  if (last.stuff !== "rock" || !last.solid || moltenOf(physics) < MOLTEN) {
+    return zones;
+  }
+  const melts = meltingAt(physics.air, partialOf(physics, WATER));
+  const deep = Math.min(last.heat ?? melts, melts);
+  const firm = (melts - deep) / Math.max(physics.heat - deep, 1);
+  const foot = last.inner + Math.min(1, firm) * (last.outer - last.inner);
+  return split(zones, foot, () => ({})).map((each) =>
+    each.stuff !== "rock" || each.outer <= last.inner
+      ? each
+      : each.inner >= foot
+        ? {
+            ...each,
+            form: null,
+            solid: false,
+            stirred: true,
+            heat: Math.max(last.heat ?? melts, melts),
+          }
+        : { ...each, top: melts },
+  );
+}
+
+function skinOf(ground: number, flow: number): number {
+  const across = Real.log(Math.max(WATER_TRIPLE[0] / ground, 1));
+  return (ICE_CONDUCT * across) / Math.max(flow, SLIGHT_FLOW);
+}
+
+function growingSection(physics: Physics, inside: Interior, heats: Heats): Section {
+  const { core, rock, mix, sea } = heats;
+  let zones = inside.strata.map((stratum, index) =>
+    zone(stratum.matter, inside.strata[index - 1]?.radius ?? 0, stratum.radius, {
+      form: stratum.form,
+      solid: true,
+      pressure: index === 0 ? inside.centre : stratum.pressure,
+      heat: stratum.matter === "ice" ? (sea?.heat ?? null) : null,
+      top: stratum.matter === "ice" ? (sea?.heat ?? null) : null,
+    }),
+  );
+  zones = bandedZones(zones, "rock", rock, (each, { melt }, heatAt, above) => {
+    const molten = melt > RUNNY;
+    return {
+      form: molten ? null : each.form,
+      solid: !molten,
+      stirred: molten,
+      heat: rockHeatAt(heatAt(each.inner), each.pressure ?? 0),
+      top: rockHeatAt(heatAt(each.outer), above),
+    };
+  });
+  zones = bandedZones(zones, "blend", mix, (each, _, heatAt) => ({
+    heat: heatAt(each.inner),
+    top: heatAt(each.outer),
+  }));
+  zones = flooredBy(crusted(zones, physics.heat, heats.flow), physics);
+  if (core !== null) {
+    zones = zones.map((each, index) => {
+      if (each.stuff !== "iron") {
+        return each;
+      }
+      const [foot, above] = [each.pressure ?? 0, zones[index + 1]?.pressure ?? 0];
+      const seam = rockHeatAt(core, above);
+      const molten = seam > thawOf(physics.sulfur ?? SULFUR_EARTH, above);
+      const heat = ironHeatAt(seam, above, foot);
+      return { ...each, solid: !molten, stirred: molten, heat, top: seam };
+    });
+  }
+  const bed = zones.findLast(({ stuff }) => stuff !== "ice")?.outer ?? 0;
+  if (sea !== null && sea.melt > 0 && bed < physics.radius) {
+    const open = openOf(physics) > 0;
+    const deep = physics.radius - bed;
+    const thick = Math.max((1 - sea.melt) * deep, Math.min(deep, skinOf(physics.heat, heats.flow)));
+    const roof = physics.radius - (open ? 0 : thick);
+    const warm = Math.max(sea.heat, WATER_TRIPLE[0]);
+    zones = opened(
+      split(zones, roof, () => ({})),
+      warm,
+    ).map((each) =>
+      each.stuff === "sea" && each.inner >= roof
+        ? { ...each, stuff: "ice", form: "Ih", solid: true, stirred: false, heat: WATER_TRIPLE[0] }
+        : each,
+    );
+  }
+  const outermost = zones[zones.length - 1];
+  zones[zones.length - 1] = { ...outermost, top: physics.heat };
+  return { radius: physics.radius, zones: joined(wetted(zones)), fires: [] };
+}
+
 function veiledSection(physics: Physics, limb: Limb, under: Section): Section {
   const { radius, air, heat } = physics;
   const over = zone("air", radius, limb.radius, { pressure: air, heat, top: limb.heat });
@@ -646,7 +787,10 @@ export function sectionOf(physics: Physics, host: Physics | null): Section | nul
   if (wrapped(physics)) {
     return fluidSection(physics, inside);
   }
-  const under = solidSection(physics, inside, warmthOf(physics, host));
-  const { limb } = physics;
+  const { limb, heats } = physics;
+  const under =
+    heats === undefined
+      ? solidSection(physics, inside, warmthOf(physics, host))
+      : growingSection(physics, inside, heats);
   return limb === undefined ? under : veiledSection(physics, limb, under);
 }

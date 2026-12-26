@@ -462,7 +462,7 @@ function heldIn(lit: number, flow: number, column: number): number {
   return Math.max(least, heat);
 }
 
-function heatedGround(lit: number, flow: number, steam: number, pull: number): number {
+export function heatedGround(lit: number, flow: number, steam: number, pull: number): number {
   if (!(flow > 0)) {
     return lit;
   }

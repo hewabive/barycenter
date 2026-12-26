@@ -10,10 +10,10 @@ export const THAW = [
   [632.4e6, 273.31],
   [2216e6, 355],
 ];
-const ICE_LATENT = 3.34e5;
+export const ICE_LATENT = 3.34e5;
 export const ICE_HEAT = [185, 7.037];
-const ICE_VISCOUS = 1e14;
-const ICE_STEEP = 24;
+export const ICE_VISCOUS = 1e14;
+export const ICE_STEEP = 24;
 const LAG_MOST = 30;
 const MOVE_MOST = 0.25;
 const LAGS_LEAST = 4;

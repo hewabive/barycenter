@@ -3,11 +3,14 @@ import { SWITCHING, TRIM_DIGITS, toDigits, toDigitsDown, toDigitsUp, trim } from
 import * as Real from "./real.ts";
 import { type Breath, reducingOf } from "./redox.ts";
 import type {
+  Band,
   Bands,
+  Heats,
   Impacts,
   Inner,
   Limb,
   Lineage,
+  Parting,
   Physics,
   Rain,
   Surface,
@@ -151,6 +154,28 @@ export function trimmedWinter(winter: Winter): Winter {
   return { sea: kept(winter.sea), land: kept(winter.land), lands: winter.lands.map(trim) };
 }
 
+const trimmedParting = ({ core, metal, rock, ice }: Parting): Parting => ({
+  core: trim(core),
+  metal: trim(metal),
+  rock: trim(rock),
+  ice: trim(ice),
+});
+
+const trimmedBand = ({ share, foot, top, melt }: Band): Band => ({
+  share: trim(share),
+  foot: trim(foot),
+  top: trim(top),
+  melt: trim(melt),
+});
+
+const trimmedHeats = ({ core, rock, mix, sea, flow }: Heats): Heats => ({
+  core: core === null ? null : trim(core),
+  rock: rock.map(trimmedBand),
+  mix: mix.map(trimmedBand),
+  sea: sea === null ? null : { heat: trim(sea.heat), melt: trim(sea.melt) },
+  flow: trim(flow),
+});
+
 export function trimmed(physics: Physics): Physics {
   return {
     ...(physics.vent === undefined ? {} : { vent: physics.vent }),
@@ -183,6 +208,8 @@ export function trimmed(physics: Physics): Physics {
     ...(physics.detail === undefined ? {} : { detail: physics.detail }),
     ...(physics.metals === undefined ? {} : { metals: trim(physics.metals) }),
     ...(physics.hot === undefined ? {} : { hot: physics.hot }),
+    ...(physics.parting === undefined ? {} : { parting: trimmedParting(physics.parting) }),
+    ...(physics.heats === undefined ? {} : { heats: trimmedHeats(physics.heats) }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),
     lost: trim(physics.lost),

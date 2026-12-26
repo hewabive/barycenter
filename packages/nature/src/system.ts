@@ -133,6 +133,7 @@ import {
 } from "./moons.ts";
 import { type GasDisk, gasDiskOf, type Mate } from "./nebula.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
+import { partingOf } from "./parted.ts";
 import {
   ASTRONOMICAL_UNIT,
   clearOf,
@@ -1599,6 +1600,10 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       } = placed;
       const airborne = lot.gas >= GAS_BEARING;
       const recorded = history !== undefined && history.growth.length > 0 ? history : null;
+      const glowAt = (time: number) => zone.shine(time).glow;
+      const grownIn = { cloud: zone.cloud, gas: zone.airy, glowAt };
+      const parted = (physics: Physics, age: number): Physics =>
+        recorded === null ? physics : { ...physics, ...partingOf(recorded, grownIn, physics, age) };
       const climb =
         levels === undefined || recorded === null
           ? {}
@@ -2203,6 +2208,9 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
             stand.around.mass,
           ),
         );
+        if (last) {
+          draft.physics = parted(draft.physics, age);
+        }
         draft.tide = wrapped(draft.physics) ? (tided?.(draft.physics.day) ?? tide) : null;
         draft.held = !bound && turned.held(age) ? turned.lead : null;
         const stirred = smooth(zone.airy, GROWN_MOST, age);
@@ -2277,7 +2285,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
             young: past?.young ?? false,
           },
         };
-        draft.physics = worn(
+        const steady = worn(
           merged(lot, { ...here, course }, draft.share, fed, true),
           made.lot,
           made.share,
@@ -2285,6 +2293,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
           turned.torn(age),
           here.around.mass,
         );
+        draft.physics = parted(steady, age);
         draft.beat = beatOf(draft.physics, here.star, here.distance);
         draft.setting = {
           ...setting,

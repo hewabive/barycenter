@@ -338,6 +338,7 @@ export {
   GASES,
   type Gas,
   type Gathered,
+  type Heats,
   type Impacts,
   type Lane,
   type Living,

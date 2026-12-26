@@ -206,22 +206,22 @@ const CORE_STIFF = 1.6e7;
 const CORE_LOSS = 0.7;
 const CORE_FIT = 0.38;
 export const UNDER_ICE = 270;
-const GAS_CONSTANT = 8.314;
-const ROCK_CONDUCT = 4.2;
+export const GAS_CONSTANT = 8.314;
+export const ROCK_CONDUCT = 4.2;
 const ROCK_CONDUCT_DEEP = 10;
-const ROCK_SPREAD = 1e-6;
-const ROCK_SWELL = 3e-5;
-const ROCK_HEAT = 1265;
+export const ROCK_SPREAD = 1e-6;
+export const ROCK_SWELL = 3e-5;
+export const ROCK_HEAT = 1265;
 const ROCK_CRIT = 660;
 const ROCK_VISCOUS = 6e7;
-const ROCK_BARRIER = 3e5;
+export const ROCK_BARRIER = 3e5;
 const ROCK_VISCOUS_DEEP = 5e18;
-const LID_VISCOUS = 1e6;
+export const LID_VISCOUS = 1e6;
 const LID_DRIED = 100;
 export const ROCK_MOLTEN = 2000;
 export const ROCK_START = 1620;
 const CRUST_THICKEST = 1.73e9;
-const LID = 0.53;
+export const LID = 0.53;
 export const IRON_HEAT = 840;
 const IRON_GRIP = 1.5;
 const IRON_SWELL = 1e-5;
@@ -1102,6 +1102,8 @@ function workOn({ mass, radius }: Pick<Physics, "mass" | "radius">, orbit: numbe
   return (TIDE * GRAVITY * Real.pow(host, 2) * Real.pow(radius, 5) * turn) / Real.pow(orbit, 6);
 }
 
+const settledOf = ({ parting, heats, ...physics }: Physics): Physics => physics;
+
 export function walkedDamping(physics: Physics, pulls: Pull[]): Damping | null {
   const last = pulls.at(-1);
   if (last === undefined) {
@@ -1145,6 +1147,9 @@ export function walkedDamping(physics: Physics, pulls: Pull[]): Damping | null {
 }
 
 export function dampingOf(physics: Physics, ground?: (time: number) => number): Damping {
+  if (physics.parting !== undefined) {
+    return dampingOf(settledOf(physics), ground);
+  }
   const cold = yieldOf({ ...physics, tide: null });
   const radiant = radiantOf(physics);
   const reach = 8 * Math.PI * MELT_CARRIED * physics.radius;
@@ -2304,6 +2309,9 @@ export function warmthOf(
   farthest: () => number | null = () => null,
   molten?: Molten,
 ): Warmth | null {
+  if (physics.parting !== undefined) {
+    return warmthOf(settledOf(physics), host, reckon, stops, cutAt, told, farthest, molten);
+  }
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   if (inside === null) {
     return null;

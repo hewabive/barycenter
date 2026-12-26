@@ -109,3 +109,27 @@ test("figures take one unit, a share in percent and the unit of a span that fits
   assert.equal(span(86400), "24 hours");
   assert.equal(span(0.033), "0.033 seconds");
 });
+
+test("a body that still gathers tells its own heats and how far it has parted, not those of a mantle and a core that have settled", () => {
+  const mars = sun.bodies.find(({ name }) => name === "Mars");
+  assert.ok(mars);
+  const parting = { core: 0.62, metal: 0.38, rock: 1, ice: 1 };
+  const heats = {
+    core: 1961,
+    rock: [
+      { share: 0.4, foot: 2044, top: 1904, melt: 0.5 },
+      { share: 1, foot: 1851, top: 997, melt: 0 },
+    ],
+    mix: [],
+    sea: null,
+    flow: 24.3,
+  };
+  const dossier = dossierOf(sun, { ...mars, physics: { ...mars.physics, parting, heats } }, null);
+  const inside = (name: string) => factIn(dossier, "Inside", name).told;
+  assert.deepEqual(inside("Iron core"), ["1,961 K at its top"]);
+  assert.deepEqual(inside("Rock within"), ["997 to 2,044 K", "20% of it molten"]);
+  assert.deepEqual(inside("Parted so far"), ["62% of its iron sunk into a core"]);
+  assert.equal([inside("Heat from within")].flat()[0], "24,300 mW/m²");
+  const settled = told(sun, "Mars", "R0").topics.flatMap(({ facts }) => facts);
+  assert.equal(settled.filter(({ name }) => name === "Parted so far").length, 0);
+});

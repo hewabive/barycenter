@@ -19,7 +19,7 @@ import {
 import { type Adiabats, GAS_UNIT, quietOf, RATE, rowAt, warmAt } from "./quiet.ts";
 import * as Real from "./real.ts";
 import { withinOf } from "./stars.ts";
-import type { Physics } from "./types.ts";
+import type { Parting, Physics } from "./types.ts";
 
 export type Matter = "iron" | "rock" | "ice" | "blend" | "metal" | "gas";
 
@@ -96,7 +96,7 @@ interface Part {
   phases: Phase[];
 }
 
-type Solids = Pick<Physics, "iron" | "rock" | "ice">;
+type Solids = Pick<Physics, "iron" | "rock" | "ice" | "parting">;
 type Curve = (pressure: number) => number;
 
 const GIGAPASCAL = 1e9;
@@ -319,6 +319,9 @@ function blended(curve: Curve): Phase {
 }
 
 type Hard = "iron" | "rock" | "ice";
+
+const HARD: Hard[] = ["iron", "rock", "ice"];
+const SLIVER = 2e-5;
 
 let stored: Record<Hard, Phase[]> | null = null;
 
@@ -793,6 +796,62 @@ function stacked(mass: number, order: { matter: Hard; share: number }[], open: b
   });
 }
 
+const PARTED: Parting = { core: 1, metal: 0, rock: 1, ice: 1 };
+
+function denseIn(matter: Hard, pressure: number): number {
+  const phases = matters()[matter];
+  return read(phases.findLast(({ from }) => from <= pressure) ?? phases[0], pressure);
+}
+
+function partsOf(mass: number, shares: Solids, open: boolean): Part[] {
+  const { core, metal, rock, ice } = shares.parting ?? PARTED;
+  const whole = shares.iron + shares.rock + shares.ice;
+  const amounts = {
+    core: shares.iron * core,
+    metal: shares.iron * metal,
+    rock: shares.rock * rock,
+    ice: shares.ice * ice,
+  };
+  const left: Record<Hard, number> = {
+    iron: Math.max(0, shares.iron - amounts.core - amounts.metal),
+    rock: Math.max(0, shares.rock - amounts.rock),
+    ice: Math.max(0, shares.ice - amounts.ice),
+  };
+  const bed = amounts.rock + amounts.metal;
+  const mix = left.iron + left.rock + left.ice;
+  const [grains, made] = [amounts.metal / bed, matters()];
+  const curve = (pressure: number) =>
+    mix / HARD.reduce((sum, matter) => sum + left[matter] / denseIn(matter, pressure), 0);
+  const laid = [
+    { amount: amounts.core, least: SLIVER, phases: () => made.iron },
+    {
+      amount: bed,
+      least: SLIVER,
+      phases: () =>
+        made.rock.map((phase) =>
+          phaseOf("rock", phase.form, phase.from, SOLID_UNIT, {
+            ...lazily(SOLID_UNIT, SOLID_MOST, (pressure) =>
+              amounts.metal > 0
+                ? 1 / (grains / denseIn("iron", pressure) + (1 - grains) / read(phase, pressure))
+                : read(phase, pressure),
+            ),
+          }),
+        ),
+    },
+    { amount: mix, least: SLIVER, phases: () => [blended(curve)] },
+    { amount: amounts.ice, least: 0, phases: () => made.ice },
+  ].filter(({ amount, least }) => amount > least * whole);
+  let sum = 0;
+  return laid.map(({ amount, phases }, index) => {
+    sum += amount;
+    const last = open && index === laid.length - 1;
+    return {
+      bound: last ? Number.POSITIVE_INFINITY : (sum / whole) * mass,
+      phases: phases(),
+    };
+  });
+}
+
 function settledSolid(mass: number, shares: Solids, whole: number): Interior {
   const made = matters();
   const order = ordered(shares);
@@ -803,9 +862,11 @@ function settledSolid(mass: number, shares: Solids, whole: number): Interior {
   const loose = Real.cbrt((3 * mass) / (4 * Math.PI * packed * (1 - holes)));
   const round = ROUND_ROCK - (ROUND_ROCK - ROUND_ICE) * (shares.ice / whole);
   const parts: Part[] =
-    loose >= round || order.length === 1
-      ? stacked(mass, order, true)
-      : [{ bound: Number.POSITIVE_INFINITY, phases: [blended(mixed)] }];
+    shares.parting !== undefined
+      ? partsOf(mass, shares, true)
+      : loose >= round || order.length === 1
+        ? stacked(mass, order, true)
+        : [{ bound: Number.POSITIVE_INFINITY, phases: [blended(mixed)] }];
   const tight = Real.cbrt((3 * mass) / (4 * Math.PI * packed));
   const first = (4 * Math.PI * GRAVITY * Real.pow(packed, 2) * Real.pow(tight, 2)) / 3;
   const found = solved(mass, parts, first, 0, LEAN_SOLID);
@@ -829,8 +890,11 @@ function settledSolid(mass: number, shares: Solids, whole: number): Interior {
   };
 }
 
-const solidKey = (mass: number, { iron, ice }: Solids, whole: number) =>
-  `${mass} ${iron / whole} ${ice / whole}`;
+const partingKey = ({ parting }: Solids) =>
+  parting === undefined ? "" : ` ${parting.core} ${parting.metal} ${parting.rock} ${parting.ice}`;
+
+const solidKey = (mass: number, shares: Solids, whole: number) =>
+  `${mass} ${shares.iron / whole} ${shares.ice / whole}${partingKey(shares)}`;
 
 const widths = new Map<string, number>();
 
@@ -912,7 +976,11 @@ function fluidAt(
   const whole = shares.iron + shares.rock + shares.ice;
   const air = gaseous(own, lit, gravity);
   const wet = shares.ice > 0 ? steamed(joint, air.heat(joint)) : null;
-  const under = (hard > 0 && whole > 0 ? stacked(hard, ordered(shares), false) : []).map((part) =>
+  const solids =
+    shares.parting === undefined
+      ? () => stacked(hard, ordered(shares), false)
+      : () => partsOf(hard, shares, false);
+  const under = (hard > 0 && whole > 0 ? solids() : []).map((part) =>
     part.phases[0].matter === "ice" && wet !== null ? { ...part, phases: wet.phases } : part,
   );
   const top = { bound: Number.POSITIVE_INFINITY, phases: air.phases };
@@ -1054,7 +1122,8 @@ export function bodyOf(mass: number, shares: Shares, inner = 0, lit = 0): Interi
     return solidOf(mass * (1 - shares.gas), shares);
   }
   const { iron, rock, ice, gas } = shares;
-  return remembered(`gas ${mass} ${iron} ${rock} ${ice} ${gas} ${inner} ${lit}`, () =>
+  const key = `${iron} ${rock} ${ice} ${gas}${partingKey(shares)}`;
+  return remembered(`gas ${mass} ${key} ${inner} ${lit}`, () =>
     envelopedOf(mass, shares, inner, lit),
   );
 }
@@ -1070,9 +1139,10 @@ type Made = Pick<Physics, "mass" | "radius" | "heat" | "glow"> &
 export function groundedShares(physics: Made): { mass: number; shares: Shares } {
   const held = heldOf(physics);
   const open = physics.ice - held;
-  const found = Math.min(open, aloftOf(physics));
-  const aloft = open - found < ROUNDED * open ? open : found;
-  const { air, gases } = physics;
+  const { air, gases, parting } = physics;
+  const loose = parting === undefined ? open : Math.min(open, physics.ice * parting.ice);
+  const found = Math.min(loose, aloftOf(physics));
+  const aloft = loose - found < ROUNDED * loose ? loose : found;
   const soaked =
     air !== undefined &&
     gases !== undefined &&
@@ -1084,13 +1154,27 @@ export function groundedShares(physics: Made): { mass: number; shares: Shares } 
   }
   const left = 1 - aloft;
   const lying = (open - aloft) / left;
+  const mixed = parting === undefined ? 0 : (physics.ice * (1 - parting.ice)) / left;
+  const clear = Math.max(0, lying - mixed);
+  const stone = (physics.rock + held) / left;
+  const drunk = soaked ? clear : 0;
+  const ice = lying - drunk;
   return {
     mass: physics.mass * left,
     shares: {
       iron: physics.iron / left,
-      rock: (physics.rock + held) / left + (soaked ? lying : 0),
-      ice: soaked ? 0 : lying,
+      rock: stone + drunk,
+      ice,
       gas: physics.gas / left,
+      ...(parting === undefined
+        ? {}
+        : {
+            parting: {
+              ...parting,
+              rock: (stone * parting.rock + drunk) / (stone + drunk),
+              ice: ice > 0 ? Math.max(0, 1 - mixed / ice) : 1,
+            },
+          }),
     },
   };
 }

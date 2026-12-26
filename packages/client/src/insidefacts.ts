@@ -1,6 +1,7 @@
 import {
   fallOf,
   givingOf,
+  type Heats,
   interiorOf,
   type Matter,
   moltenOf,
@@ -21,6 +22,7 @@ import { ago, HELD_OUT, type Subject } from "./subject.ts";
 const HELD_OUT_TIDES = ["Titan"];
 const THIN_SHELL = 1e-3;
 const SPENT_LEAST = 0.01;
+const TOLD_MELT = 0.005;
 const EARTH_FIELD = 29.8e-6;
 const FIELD_SOURCES = {
   core: "the stirring of its iron core",
@@ -176,6 +178,61 @@ function buriedFacts({ sea }: Warmth): Fact[] {
       ];
 }
 
+function heatsText(low: number, high: number): string {
+  const [cool, hot] = [figure(low), figure(high)];
+  return cool === hot ? `${hot} K` : `${cool} to ${hot} K`;
+}
+
+function meltText(melts: { from: number; share: number; melt: number }[]): string {
+  const molten = melts.reduce((sum, { from, share, melt }) => sum + (share - from) * melt, 0);
+  return molten < TOLD_MELT ? "firm" : `${share(molten)} of it molten`;
+}
+
+const runsOf = (bands: Heats["rock"]) =>
+  bands.map(({ share, melt }, at) => ({ from: bands[at - 1]?.share ?? 0, share, melt }));
+
+const spreadOf = (bands: Heats["rock"]) => {
+  const heats = bands.flatMap(({ foot, top }) => [foot, top]);
+  return heatsText(Math.min(...heats), Math.max(...heats));
+};
+
+function partedFacts({ iron, ice, parting }: Physics): Fact[] {
+  if (parting === undefined) {
+    return [];
+  }
+  const { core, rock, ice: water } = parting;
+  return [
+    evenly(
+      "Parted so far",
+      iron > 0 ? `${share(core)} of its iron sunk into a core` : null,
+      ice > 0 && rock < 1 ? `${share(rock)} of its rock fallen out of its ice` : null,
+      ice > 0 && water < 1 ? `${share(water)} of its ice risen clear of its rock` : null,
+    ),
+  ];
+}
+
+function gatheringFacts({ core, rock, mix, sea, flow }: Heats): Fact[] {
+  return [
+    fact(
+      "Heat from within",
+      `${figure(1000 * flow)} mW/m²`,
+      "left by what fell on it and by decay",
+    ),
+    ...(core === null ? [] : [fact("Iron core", `${figure(core)} K at its top`)]),
+    ...(rock.length === 0 ? [] : [fact("Rock within", spreadOf(rock), meltText(runsOf(rock)))]),
+    ...(mix.length === 0 ? [] : [fact("Mix of ice and rock", spreadOf(mix))]),
+    ...(sea === null
+      ? []
+      : [
+          fact(
+            "Water within",
+            `${figure(sea.heat)} K`,
+            meltText([{ from: 0, share: 1, melt: sea.melt }]),
+          ),
+        ]),
+  ];
+}
+
 export const madeOf = ({ iron, rock, ice, gas }: Physics): Part[] =>
   [
     { name: "iron", share: iron, tint: "iron" } as const,
@@ -209,7 +266,13 @@ export function insideFacts({ body, physics, warmth, family, solar, sealed }: Su
       ? []
       : [
           shells.length === 1 && shells[0].matter === "blend"
-            ? fact("Inside", "one mix all the way down", "too small to have parted into layers")
+            ? fact(
+                "Inside",
+                "one mix all the way down",
+                physics.heats === undefined
+                  ? "too small to have parted into layers"
+                  : "not parted into layers yet",
+              )
             : evenly(
                 "Inside",
                 ...shells.map(
@@ -224,21 +287,24 @@ export function insideFacts({ body, physics, warmth, family, solar, sealed }: Su
               .map(({ matter, pressure }) => `${squeeze(pressure)} under the ${stuff(matter)}`),
           ),
         ]),
-    ...(warmth === null
-      ? []
-      : [
-          solar && HELD_OUT_TIDES.includes(body.name)
-            ? fact("Heat from within", HELD_OUT)
-            : fact(
-                "Heat from within",
-                `${figure(1000 * warmth.flow)} mW/m²`,
-                `${power(warmth.decay)} by decay`,
-                warmth.tide > 0.01 * warmth.decay ? `${power(warmth.tide)} by its tide` : null,
-              ),
-          ...coreFacts(warmth),
-          ...buriedFacts(warmth),
-          ...mantleFacts(physics, warmth),
-        ]),
+    ...partedFacts(physics),
+    ...(physics.heats !== undefined
+      ? gatheringFacts(physics.heats)
+      : warmth === null
+        ? []
+        : [
+            solar && HELD_OUT_TIDES.includes(body.name)
+              ? fact("Heat from within", HELD_OUT)
+              : fact(
+                  "Heat from within",
+                  `${figure(1000 * warmth.flow)} mW/m²`,
+                  `${power(warmth.decay)} by decay`,
+                  warmth.tide > 0.01 * warmth.decay ? `${power(warmth.tide)} by its tide` : null,
+                ),
+            ...coreFacts(warmth),
+            ...buriedFacts(warmth),
+            ...mantleFacts(physics, warmth),
+          ]),
     molten > 0 ? fact("Molten rock", `${share(molten)} of the surface`) : lacks("Molten rock"),
     ...(held > 0
       ? [

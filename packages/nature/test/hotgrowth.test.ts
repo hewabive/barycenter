@@ -1,0 +1,268 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SUN, sunOf } from "../forming/seen.ts";
+import { ALUMINIUM, aliveAt } from "../src/aluminium.ts";
+import { envelopeTrackOf } from "../src/envelope.ts";
+import { formingOf } from "../src/forming.ts";
+import type { Gathering } from "../src/gathering.ts";
+import { blowsOf, type Growing, hotOf, type Past, widthsOf } from "../src/hotgrowth.ts";
+import type { Make } from "../src/melts.ts";
+import { joulesIn, wholeOf } from "../src/parting.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
+import * as Real from "../src/real.ts";
+import { FREEZING, solidsOf } from "../src/solids.ts";
+import { topOf } from "../src/warming.ts";
+
+const MILLION = 1e6 * YEAR;
+const DRY: Make = { iron: 0.32, rock: 0.68, ice: 0 };
+const MARTIAN: Make = { iron: 0.24, rock: 0.76, ice: 0 };
+const ICY: Make = { iron: 0, rock: 0.5, ice: 0.5 };
+
+const entryOf = (time: number, solids: number, pebbles = 0): Gathering => ({
+  time,
+  orbit: ASTRONOMICAL_UNIT,
+  stretch: 0,
+  pebbles: [solids * pebbles],
+  boulders: [solids * (1 - pebbles)],
+  stirred: 0,
+  fresh: 0,
+  gas: 0,
+});
+
+const grownOver = (mass: number, from: number, to: number, pebbles = 0): Past => ({
+  growth: [
+    entryOf(from * MILLION, Math.min(1e-3 * mass, EARTH_MASS / 100), pebbles),
+    entryOf(to * MILLION, mass, pebbles),
+  ],
+  joinings: [],
+});
+
+const growingOf = (line: Past, make: Make, cold: number, gas = 0): Growing => ({
+  line,
+  gas: gas * MILLION,
+  makes: [make],
+  coldAt: () => cold,
+});
+
+const struckAt = (
+  time: number,
+  [heavy, light]: [number, number],
+  make: Make,
+  line: Past,
+  joined: Past,
+): Past => {
+  const width = widthsOf(make);
+  const speed = Math.sqrt((2 * GRAVITY * (heavy + light)) / (width(heavy) + width(light)));
+  const blow = { mass: light, whole: heavy + light, speed, heat: 0 };
+  return {
+    ...line,
+    marks: [{ time: time * MILLION, to: { orbit: ASTRONOMICAL_UNIT }, blow, joined }],
+  };
+};
+
+const sunkIn = (body: ReturnType<typeof hotOf>) => body.core.mass / body.iron;
+const partedIn = (body: ReturnType<typeof hotOf>) => body.sea.mass / body.ice;
+const grown = (line: Past, make: Make, cold: number, age: number, finer = 1) =>
+  hotOf(growingOf(line, make, cold), age * MILLION, widthsOf(make), finer);
+
+const LATE = struckAt(
+  60,
+  [0.8 * EARTH_MASS, 0.2 * EARTH_MASS],
+  DRY,
+  grownOver(0.8 * EARTH_MASS, 0.1, 3),
+  grownOver(0.2 * EARTH_MASS, 0.1, 3),
+);
+
+test("the heat brought into a body is what it holds and what it gave off, and its mass is what it gathered", () => {
+  const cases: [Past, Make, number][] = [
+    [grownOver(2.6e20, 0, 1), DRY, 170],
+    [grownOver(6.4e23, 5, 9.4), MARTIAN, 215],
+    [grownOver(EARTH_MASS, 1, 30), DRY, 255],
+    [grownOver(9.4e20, 3, 6), ICY, 168],
+    [grownOver(EARTH_MASS, 0.1, 3), ICY, 100],
+    [LATE, DRY, 255],
+  ];
+  for (const [line, make, cold] of cases) {
+    for (const finer of [1, 3]) {
+      const body = grown(line, make, cold, 200, finer);
+      const mass =
+        line.growth[1].boulders[0] + blowsOf(line).reduce((sum, { blow }) => sum + blow.mass, 0);
+      const off = (joulesIn(body) + body.lost) / body.brought - 1;
+      assert.ok(Math.abs(off) < 1e-12, `heat of ${mass} kg off by ${off}`);
+      assert.ok(Math.abs(wholeOf(body) / mass - 1) < 1e-12, `mass of ${mass} kg`);
+      assert.ok(body.ice === 0 || partedIn(body) <= 1 + 1e-12);
+      assert.ok(body.iron === 0 || sunkIn(body) <= 1 + 1e-12);
+    }
+  }
+});
+
+test("a body that goes on gathering between its blows is walked with all that fell on it up to the age it is read at: parting.md", () => {
+  const [first, second, last] = [0.4, 0.6, 1.4].map((earths) => earths * EARTH_MASS);
+  const growth = [entryOf(MILLION, first), entryOf(5 * MILLION, second), entryOf(4e9 * YEAR, last)];
+  const lesser = 0.2 * EARTH_MASS;
+  const joined = grownOver(lesser, 1, 30);
+  const line = struckAt(60, [second, lesser], DRY, { growth, joinings: [] }, joined);
+  for (const age of [40, 59, 61, 1000]) {
+    const body = grown(line, DRY, 255, age);
+    const swept = second + ((last - second) * (age - 5)) / (4000 - 5);
+    const mass = swept + (age > 60 ? lesser : 0);
+    assert.ok(Math.abs(wholeOf(body) / mass - 1) < 1e-9, `${age}: ${wholeOf(body) / mass}`);
+    assert.ok(Math.abs((joulesIn(body) + body.lost) / body.brought - 1) < 1e-12, `${age}`);
+  }
+});
+
+test("a small rocky body melts and lets its metal sink when it gathers while aluminium 26 is alive, and stays whole when it gathers later", () => {
+  assert.ok(sunkIn(grown(grownOver(2.6e20, 0, 1), DRY, 170, 5)) > 0.8);
+  assert.equal(sunkIn(grown(grownOver(2.6e20, 4, 5), DRY, 170, 10)), 0);
+});
+
+test("aluminium 26 melts the planetesimals that it melts in Hevey and Sanders 2006: from about 20 km at the first solids and 80 km 1.3 million years after them, and none born 2.2 after", () => {
+  const dust: Make = { iron: 0.356, rock: 0.644, ice: 0 };
+  const meltedAt = (born: number, radius: number) => {
+    const mass = (4 / 3) * Math.PI * 3300 * (radius * 1000) ** 3;
+    const laid = ALUMINIUM.begins / MILLION + born;
+    const line = grownOver(mass, laid, laid + 1e-4, 1);
+    const body = grown(line, dust, 250, laid + 6);
+    return Math.max(...body.stones.map(({ spent }) => spent));
+  };
+  assert.equal(meltedAt(1e-3, 5), 0);
+  assert.ok(meltedAt(1e-3, 30) > 0.2);
+  assert.equal(meltedAt(1.3, 20), 0);
+  assert.ok(meltedAt(1.3, 100) > 0.2);
+  assert.equal(meltedAt(2.2, 500), 0);
+});
+
+test("planetesimals come as warm as aluminium 26 made them before they were gathered: molten when made in the first million years, cold when made after three, and none hotter than rock runs or ice thaws", () => {
+  const mass = 1e21;
+  const cold = 150;
+  const madeAt = (made: number, make: Make) => {
+    const { growth, ...line } = grownOver(mass, 5, 5.2);
+    const weight = aliveAt(ALUMINIUM.begins + made * MILLION);
+    const fresh = growth.map((entry) => ({ ...entry, fresh: entry.boulders[0] * weight }));
+    const body = grown({ ...line, growth: fresh }, make, cold, 5.2);
+    assert.ok(Math.abs((joulesIn(body) + body.lost) / body.brought - 1) < 1e-12);
+    return body;
+  };
+  assert.ok(sunkIn(madeAt(0.3, DRY)) > 0.9);
+  assert.ok(sunkIn(madeAt(1, DRY)) > 0.3);
+  assert.equal(sunkIn(madeAt(3, DRY)), 0);
+  assert.ok(partedIn(madeAt(1, ICY)) > 0.9);
+  assert.equal(partedIn(madeAt(4, ICY)), 0);
+  const [early, first] = [0.1, 0].map((made) => joulesIn(madeAt(made, DRY)));
+  assert.ok(Math.abs(early / first - 1) < 1e-3, `${early} ${first}`);
+});
+
+test("the metal of a planet of rock follows its melt with no switch: a body on the edge is partly sunk, and a percent more mass moves it little", () => {
+  const sunk = [1, 1.01].map((more) =>
+    sunkIn(grown(grownOver(6.4e23 * more, 5, 9.4), MARTIAN, 215, 20)),
+  );
+  assert.ok(sunk[0] > 0.2 && sunk[0] < 0.9, `${sunk[0]}`);
+  assert.ok(Math.abs(sunk[1] - sunk[0]) < 0.03, `${sunk}`);
+  const [plain, fine] = [1, 8].map((finer) =>
+    sunkIn(grown(grownOver(6.4e23, 5, 9.4), MARTIAN, 215, 20, finer)),
+  );
+  assert.ok(Math.abs(plain - fine) < 0.05, `${plain} ${fine}`);
+});
+
+test("a body half of ice and as small as Rhea stays mixed when no aluminium 26 is left, and one of an Earth parts whole", () => {
+  assert.equal(partedIn(grown(grownOver(2.3e21, 5, 5.1), ICY, 90, 20)), 0);
+  assert.ok(partedIn(grown(grownOver(EARTH_MASS, 0.1, 3), ICY, 100, 20)) > 0.999);
+});
+
+test("a body of rock and ice parts by half at one mass, whether its steps are plain or eight times finer", () => {
+  const halfAt = (finer: number) => {
+    let [low, high] = [1e22, 1e23];
+    for (let turn = 0; turn < 8; turn++) {
+      const middle = Math.sqrt(low * high);
+      if (partedIn(grown(grownOver(middle, 5, 6), ICY, 120, 16, finer)) < 0.5) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  };
+  const [plain, fine] = [1, 8].map(halfAt);
+  assert.ok(Math.abs(plain / fine - 1) < 0.1, `${plain} ${fine}`);
+  assert.ok(plain > 1.5e22 && plain < 4e22, `${plain}`);
+});
+
+test("a planet that stood cooled and parted before its last blow is molten again by it, takes the core of the lesser whole, and cools once more", () => {
+  const told: { time: number; heat: number; sunk: number }[] = [];
+  const last = hotOf(growingOf(LATE, DRY, 255, 3), 300 * MILLION, widthsOf(DRY), 1, (body) => {
+    told.push({
+      time: body.time / MILLION,
+      heat: joulesIn(body) / wholeOf(body),
+      sunk: sunkIn(body),
+    });
+  });
+  const before = told.findLast(({ time }) => time < 60);
+  const after = told.find(({ time }) => time >= 60);
+  assert.ok(before !== undefined && after !== undefined);
+  assert.ok(before.sunk > 0.99 && after.sunk > 0.98, `${before.sunk} ${after.sunk}`);
+  assert.ok(after.heat > 1.4 * before.heat, `${before.heat} ${after.heat}`);
+  const end = joulesIn(last) / wholeOf(last);
+  assert.ok(Math.abs(end / before.heat - 1) < 0.1, `${before.heat} ${end}`);
+});
+
+test("pebbles bring none of their fall inside and leave a body colder than planetesimals do, but under the gas of a disk they are laid on a hot ground", () => {
+  const heatOf = (pebbles: number, gas: number) => {
+    const line = grownOver(0.3 * EARTH_MASS, 5, 6, pebbles);
+    return joulesIn(hotOf(growingOf(line, DRY, 250, gas), 6 * MILLION, widthsOf(DRY)));
+  };
+  assert.ok(heatOf(0, 0) > 2 * heatOf(1, 0), `${heatOf(0, 0)} ${heatOf(1, 0)}`);
+  assert.ok(heatOf(1, 6) > 1.5 * heatOf(1, 0), `${heatOf(1, 6)} ${heatOf(1, 0)}`);
+});
+
+test("the ground under the gas of a disk is as hot as that of a solved envelope to a seventh, from 0.3 to 8 Earths", () => {
+  const heat = 120;
+  const orbit = 5 * ASTRONOMICAL_UNIT;
+  const span = 0.5 * MILLION;
+  for (const mass of [0.3, 1, 8].map((earths) => earths * EARTH_MASS)) {
+    const coreAt = (time: number) => ({
+      mass: (mass * time) / (2 * span),
+      rate: mass / (2 * span),
+    });
+    const { nodes } = envelopeTrackOf({
+      star: SUN_MASS,
+      orbit,
+      icy: true,
+      start: span,
+      end: 2 * span,
+      core: coreAt,
+      nebula: () => ({ heat, surface: 1500, height: 0.05 * orbit }),
+    });
+    const { core, heat: solved } = nodes[nodes.length - 1];
+    const radius = widthsOf({ iron: 0.15, rock: 0.35, ice: 0.5 })(core);
+    const flow = (GRAVITY * core * coreAt(span).rate) / (4 * Math.PI * Real.pow(radius, 3));
+    const { ground } = topOf({ mass: core, radius, wet: 0, flow, lit: heat, wrapped: true });
+    assert.ok(Math.abs(ground / solved - 1) < 1 / 7, `${core / EARTH_MASS} ${ground} ${solved}`);
+  }
+});
+
+test("a moon of ice and rock gathered in a hundred thousand years, whose steam cannot shine away what falls, holds no more heat than fell", () => {
+  const mass = 1.35e23;
+  const body = grown(grownOver(mass, 5, 5.1), ICY, 90, 5.1);
+  const fell = (0.6 * GRAVITY * mass) / widthsOf(ICY)(mass);
+  assert.ok(body.ground > 1000, `${body.ground}`);
+  assert.ok(joulesIn(body) / mass < fell + 2e5, `${joulesIn(body) / mass} ${fell}`);
+});
+
+test("each core of a disk is walked with the solids of its record, whole and by its parts", () => {
+  const { cloud, gas } = sunOf(3802, SUN);
+  const made = formingOf(gas, SUN.mass, cloud, { luck: 1 });
+  const makes = FREEZING.map((heat) => {
+    const { iron, rock, water, ice } = solidsOf(cloud, heat);
+    return { iron, rock, ice: water + ice };
+  });
+  const coldAt = (orbit: number) => 280 / Math.sqrt(orbit / ASTRONOMICAL_UNIT);
+  let struck = 0;
+  for (const { growth, joinings, solids } of made.bodies) {
+    const growing = { line: { growth, joinings }, gas: made.end, makes, coldAt };
+    const body = hotOf(growing, made.end, widthsOf(DRY));
+    struck += joinings.length;
+    assert.ok(Math.abs(wholeOf(body) / solids - 1) < 1e-9, `${wholeOf(body)} ${solids}`);
+    assert.ok(Math.abs((joulesIn(body) + body.lost) / body.brought - 1) < 1e-12);
+  }
+  assert.ok(struck > 0);
+});
