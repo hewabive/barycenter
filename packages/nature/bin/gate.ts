@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
 import {
   acceptedOf,
@@ -56,7 +57,7 @@ const BODIED: Bodied[] = ["measured", "solar", "venus", "twins", "made"];
 const GROUPS: Group[] = [...BODIED, "hash", "time"];
 const DETAILS = [2, 4, 8, 16];
 const JOBS_MOST = 8;
-const JOBS = 6;
+const JOBS = Math.min(6, availableParallelism());
 const COSTLIEST: Stretch["of"][] = ["starred", "sketch", "aged"];
 const NAME_WIDTH = 24;
 const KIND_WIDTH = 18;
