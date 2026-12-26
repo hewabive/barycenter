@@ -7,6 +7,7 @@ import { radiusOf, wrapped } from "./interior.ts";
 import { EARTH_MASS, GRAVITY, READ_MOST, yearOf } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
+import { scatter, type Taken } from "./scattering.ts";
 import { laplaceOf, tugsOf, turningOf } from "./secular.ts";
 import { type Braking, brakingOf } from "./spin.ts";
 import { heldTideOf, roundingOf, yieldOf } from "./tides.ts";
@@ -86,11 +87,12 @@ export interface EncounterSetup {
   surfaceAt: (time: number) => number;
   track?: Track;
   feeding?: Feeding;
+  steps?: number;
 }
 
 const GIANT = { mass: 30 * EARTH_MASS, escape: 1 };
 const CROSSING = { scale: 2.3, spread: 0.43, stable: 2 * Math.sqrt(3), oval: 0.9 };
-const JOINING = 0.3;
+const STEPS = 1e6;
 const REACHED = { inner: [1.2, 0.28], outer: [1.7, 0.31], within: 2, overlap: 2.2 };
 const LEAVING = { scale: 3.2e-6, slope: 7.4 };
 const LINGER = { first: -0.51, mass: -1.15, short: 0.7, orbit: 10.6, spread: 1.24 };
@@ -680,6 +682,15 @@ export function mergedId(one: number, two: number): number {
   return merges * MERGED + Math.min(one % MERGED, two % MERGED);
 }
 
+const mergedOf = (heir: Planet, one: Planet, two: Planet): Planet => ({
+  ...heir,
+  id: mergedId(one.id, two.id),
+  solids: one.solids + two.solids,
+  gas: one.gas + two.gas,
+  gathered: one.gathered.map((share, band) => share + two.gathered[band]),
+  seeds: one.seeds + two.seeds,
+});
+
 export function joinOf(
   one: Planet,
   two: Planet,
@@ -733,19 +744,9 @@ export function joinOf(
   const tilt = Real.acos(
     Math.min(1, (held1 * Real.cos(inner.tilt) + held2 * Real.cos(outer.tilt)) / (held1 + held2)),
   );
-  const id = mergedId(inner.id, outer.id);
-  const planet: Planet = {
-    id,
-    solids: inner.solids + outer.solids,
-    gas: inner.gas + outer.gas,
-    gathered: inner.gathered.map((share, band) => share + outer.gathered[band]),
-    seeds: inner.seeds + outer.seeds,
-    orbit,
-    stretch,
-    tilt,
-  };
+  const planet = mergedOf({ ...inner, orbit, stretch, tilt }, inner, outer);
   const from: [number, number] = [inner.id, outer.id];
-  return { planet, joining: { from, into: id, speed: Math.sqrt(square), heat } };
+  return { planet, joining: { from, into: planet.id, speed: Math.sqrt(square), heat } };
 }
 
 export function blowOf(one: Neighbour, two: Neighbour, star: number): Blow {
@@ -925,18 +926,20 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     scattered: Planet[],
     before: Totals,
     kept: Planet[],
-    lost: { out: Planet[]; down: Planet[]; slack: Planet | undefined; joined: Joining[] },
+    lost: {
+      out: Planet[];
+      down: Planet[];
+      slack: Planet | undefined;
+      joined: Joining[];
+      taken?: { out: Taken[]; down: Taken[] };
+    },
     fresh: Planet[] = kept,
   ): boolean => {
     const surface = setup.surfaceAt(time);
-    let out = NONE;
-    let onto = NONE;
-    for (const planet of lost.out) {
-      out = plus(out, thrownOf(planet));
-    }
-    for (const planet of lost.down) {
-      onto = plus(onto, fallOf(planet, star, surface));
-    }
+    let out = (lost.taken?.out ?? lost.out.map(thrownOf)).reduce(plus, NONE);
+    let onto = (
+      lost.taken?.down ?? lost.down.map((planet) => fallOf(planet, star, surface))
+    ).reduce(plus, NONE);
     const heat = lost.joined.reduce((sum, joining) => sum + joining.heat, 0);
     const energy = before.energy - out.energy - onto.energy - heat;
     const momentum = before.momentum - out.momentum - onto.momentum;
@@ -954,7 +957,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     } else {
       const drawn = placesOf(kept);
       if (!settle(kept, energy, momentum, star)) {
-        if (lost.down.length === 0 || energy >= 0) {
+        if ((lost.down.length === 0 && thrown.length === 0) || energy >= 0) {
           return false;
         }
         putBack(kept, drawn);
@@ -1090,6 +1093,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       });
     }
   };
+  let stepsLeft = setup.steps ?? STEPS;
   const giantsCross = (giants: Planet[], low: Planet, high: Planet) => {
     const random = drawsOf(DRAWS.giants, low, high);
     const [near, far] = [
@@ -1102,104 +1106,83 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         giant === high ||
         (giant.orbit * (1 + giant.stretch) >= near && giant.orbit * (1 - giant.stretch) <= far),
     );
-    const before = totalsOf(group, star);
     const places = placesOf(group);
-    const joined: Joining[] = [];
-    let kept: Planet[];
-    let slack: Planet | undefined;
-    const joins = group.length >= 3 && random.next() < JOINING;
-    const pick = joins ? Math.floor(random.next() * group.length) : 0;
-    const other = joins
-      ? (pick + 1 + Math.floor(random.next() * (group.length - 1))) % group.length
-      : 0;
-    const made = joins ? joinOf(group[pick], group[other], star, random) : undefined;
-    if (made !== undefined) {
-      joined.push(made.joining);
-      kept = [...group.filter((_, index) => index !== pick && index !== other), made.planet];
-    } else {
-      const ranked = [...group].sort((one, two) => massOf(two) - massOf(one));
-      const [first, second] = ranked;
-      const excited = new Map(
-        group.map((giant) => [
-          giant,
-          giant === first
-            ? excitedOf(first, second, rayleighOf(random))
-            : excitedOf(giant, first, rayleighOf(random)),
-        ]),
-      );
-      const wildest = group.reduce((best, giant) =>
-        (excited.get(giant) ?? 0) > (excited.get(best) ?? 0) ? giant : best,
-      );
-      const starting = group.map((giant) => giant.orbit);
-      const [least, most] = [Math.min(...starting), Math.max(...starting)];
-      const held = group.reduce((sum, giant) => sum + massOf(giant) / giant.orbit, 0);
-      if ((excited.get(wildest) ?? 0) > 1) {
-        slack = wildest;
-        kept = group.filter((giant) => giant !== wildest);
-        if (kept.length === 1) {
-          const [one] = kept;
-          one.stretch = kickOf(one, wildest, random);
-        } else {
-          for (const giant of kept) {
-            const draw = rayleighOf(random);
-            const pair = Math.sqrt(
-              (radiusOfPlanet(first) + radiusOfPlanet(wildest)) /
-                (radiusOfPlanet(first) + radiusOfPlanet(giant === first ? second : giant)),
-            );
-            giant.stretch = Math.min(
-              STRETCH_MOST,
-              giant === first
-                ? (massOf(second) / massOf(first)) *
-                    Math.sqrt(
-                      (massOf(first) + massOf(wildest)) / (massOf(first) + massOf(second)),
-                    ) *
-                    pair *
-                    draw
-                : Math.sqrt((massOf(first) + massOf(wildest)) / (massOf(first) + massOf(giant))) *
-                    pair *
-                    draw,
-            );
-          }
-          const weights = kept.map((giant) => Real.pow(massOf(giant), 2));
-          let pick = random.next() * weights.reduce((sum, weight) => sum + weight, 0);
-          let inward = kept[kept.length - 1];
-          for (const [index, giant] of kept.entries()) {
-            pick -= weights[index];
-            if (pick < 0) {
-              inward = giant;
-              break;
-            }
-          }
-          let rest = held;
-          for (const giant of kept) {
-            if (giant !== inward) {
-              giant.orbit =
-                (Math.sqrt(most * least) + most * rayleighOf(random)) / (1 - giant.stretch);
-              rest -= massOf(giant) / giant.orbit;
-            }
-          }
-          inward.orbit = massOf(inward) / Math.max(rest, massOf(inward) / least);
-        }
-      } else {
-        kept = group;
-        for (const giant of kept) {
-          giant.stretch = Math.min(STRETCH_MOST, excited.get(giant) ?? 0);
-          if (giant !== first) {
-            giant.orbit /= 1 - giant.stretch;
-          }
-        }
-      }
-      for (const giant of kept) {
-        giant.tilt = giant.stretch / 2;
+    const touch = (high.orbit - low.orbit) / (high.orbit + low.orbit);
+    let held = totalsOf(group, star);
+    if (low.orbit * (1 + low.stretch) < high.orbit * (1 - high.stretch)) {
+      const [inner, outer] = [low, high].map((giant) => massOf(giant) * Math.sqrt(giant.orbit));
+      for (const [giant, other] of [
+        [low, outer],
+        [high, inner],
+      ] as const) {
+        giant.stretch = Math.max(giant.stretch, touch);
+        giant.tilt = Math.max(giant.tilt, (touch * other) / (inner + outer));
       }
     }
-    if (!close(true, group, group, before, kept, { out: [], down: [], slack, joined })) {
-      putBack(group, places);
+    const passes = settle(group, held.energy, held.momentum, star);
+    const passers = group.map((giant) => ({
+      ...giant,
+      mass: massOf(giant),
+      radius: radiusOfPlanet(giant),
+    }));
+    putBack(group, places);
+    if (!passes) {
       uncrossed.add(arrangedOf(low, high));
       return;
     }
-    for (const { id } of kept) {
-      apses.set(id, 2 * Math.PI * random.next());
+    const known = new Map(group.map((giant) => [giant.id, giant]));
+    const knownBy = ({ id }: { id: number }): Planet => {
+      const giant = known.get(id);
+      if (giant === undefined) {
+        throw new Error(`no giant ${id} is in the crossing`);
+      }
+      return giant;
+    };
+    const { passings, steps, apart } = scatter(passers, {
+      star,
+      surface: setup.surfaceAt(time),
+      steps: stepsLeft,
+      random,
+      join: (one, two) => {
+        const [first, second] = [knownBy({ id: one }), knownBy({ id: two })];
+        const giant = mergedOf(first, first, second);
+        known.set(giant.id, giant);
+        return { id: giant.id, mass: massOf(giant), radius: radiusOfPlanet(giant) };
+      },
+    });
+    stepsLeft -= steps;
+    let stood = group;
+    for (const { kept, out, down, met } of passings) {
+      const moved = kept.map(({ id, orbit, stretch, tilt }) => ({
+        ...knownBy({ id }),
+        orbit,
+        stretch,
+        tilt,
+      }));
+      const lost = {
+        out: out.map(knownBy),
+        down: down.map(knownBy),
+        slack: undefined,
+        joined: met,
+        taken: { out, down },
+      };
+      if (!close(true, stood, stood, held, moved, lost)) {
+        uncrossed.add(arrangedOf(low, high));
+        return;
+      }
+      for (const { id } of moved) {
+        apses.set(id, 2 * Math.PI * random.next());
+      }
+      stood = moved;
+      held = totalsOf(moved, star);
+    }
+    if (!apart) {
+      const boundBy = (giant: Planet) => massOf(giant) / giant.orbit;
+      const loosest = stood.reduce((least, giant) =>
+        boundBy(giant) < boundBy(least) ? giant : least,
+      );
+      const kept = stood.filter((giant) => giant !== loosest).map((giant) => ({ ...giant }));
+      close(true, stood, stood, held, kept, { out: [], down: [], slack: loosest, joined: [] });
     }
   };
   const movesOf = (crossing: Planet[], low: Planet, high: Planet) => {
