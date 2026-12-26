@@ -28,6 +28,7 @@ import type { GasDisk } from "./nebula.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
+import { recycledOf } from "./recycling.ts";
 import {
   chanceOf,
   coefficientsOf,
@@ -38,7 +39,7 @@ import {
   type Step,
 } from "./resonance.ts";
 import { drawnTo, gasIn, type Standing, type Taker } from "./sinks.ts";
-import { FREEZING } from "./solids.ts";
+import { FREEZING, solidsOf } from "./solids.ts";
 import { type Belt, bandOf, noHours, swarmOf } from "./swarm.ts";
 import { GONE_GAS, HORIZON, type Local } from "./viscous.ts";
 
@@ -66,6 +67,7 @@ export interface Budget {
   pebbles: number;
   drained: number;
   thrown: number;
+  steamed: number;
 }
 
 export interface Forming {
@@ -117,6 +119,8 @@ interface Entry {
   gathered: number[];
   hours: number[][];
   fresh: number[];
+  eaten: number;
+  steamed: number;
   seeds: number;
   beside: Beside;
   near: number;
@@ -327,6 +331,8 @@ export function formingOf(
       gathered,
       hours,
       fresh: FREEZING.map(() => 0),
+      eaten: 0,
+      steamed: 0,
       seeds: 1,
       beside: { ...beside },
       near: 0,
@@ -383,6 +389,32 @@ export function formingOf(
   let fell = 0;
   let thrown = 0;
   let took = 0;
+  let steamed = 0;
+  const icy = FREEZING.map((heat) => {
+    const { water, ice } = solidsOf(mixture, heat);
+    return water + ice;
+  });
+  const dryBand = icy.indexOf(0);
+  const keptIn = (entry: Entry, band: number): number => {
+    const { state, middle } = entry.core;
+    enter(entry);
+    medium.fill(place, state.orbit, state.time);
+    const { surface, height, bulk, opacity } = place;
+    const ice = icy[band] * dust.solidAt(state.orbit);
+    if (!(surface > 0 && ice > 0) || middle === undefined) {
+      return 1;
+    }
+    const radius = Real.cbrt((3 * state.solids) / (4 * Math.PI * bulk));
+    return recycledOf({
+      mass: state.solids,
+      orbit: state.orbit,
+      star,
+      heat: middle.heat,
+      density: surface / (Math.sqrt(2 * Math.PI) * height * state.orbit),
+      ice: ice / surface,
+      heated: { radius, power: (GRAVITY * state.solids * middle.solids) / radius, opacity },
+    }).kept;
+  };
   const metals = metalsOf(mixture);
   let caught = 0;
   let steps = 0;
@@ -517,6 +549,8 @@ export function formingOf(
       gathered: low.gathered.map((mass, band) => mass + high.gathered[band]),
       hours: low.hours.map((row, band) => row.map((mass, hour) => mass + high.hours[band][hour])),
       fresh: FREEZING.map(() => 0),
+      eaten: 0,
+      steamed: 0,
       seeds: low.seeds + high.seeds,
       beside: { ...heavy.beside },
       near: low.near,
@@ -725,9 +759,20 @@ export function formingOf(
     took += pebbles;
     if (core.middle !== undefined && pebbles > 0) {
       const band = bandOf(core.middle.heat);
-      entry.gathered[band] += pebbles;
-      entry.fresh[band] += pebbles;
-      own.pebbles[band] += pebbles;
+      const bared = pebbles * (1 - keptIn(entry, band));
+      const steam = bared * icy[band];
+      now.solids -= steam;
+      now.pebbles -= steam;
+      entry.eaten += pebbles;
+      entry.steamed += steam;
+      for (const [into, mass] of [
+        [band, pebbles - bared],
+        [dryBand, bared - steam],
+      ]) {
+        entry.gathered[into] += mass;
+        entry.fresh[into] += mass;
+        own.pebbles[into] += mass;
+      }
     }
     for (const band of FREEZING.keys()) {
       entry.gathered[band] += ofBig[band];
@@ -738,10 +783,8 @@ export function formingOf(
     own.fresh += whole;
   };
   const feed = (span: number, before: Map<Core, { flux: number; layer: number }>) => {
-    const taking = [...entries]
-      .reverse()
-      .filter((entry) => !frozen(entry) || sumOf(entry.fresh) > 0);
-    const eaten = taking.map(({ fresh }) => sumOf(fresh));
+    const taking = [...entries].reverse().filter((entry) => !frozen(entry) || entry.eaten > 0);
+    const eaten = taking.map((entry) => entry.eaten);
     const got = dust.advance(
       time,
       taking.map(({ core, before: { orbit } }, index) => {
@@ -755,14 +798,15 @@ export function formingOf(
         };
       }),
     );
-    for (const [index, { core, own, fresh, gathered }] of taking.entries()) {
+    for (const [index, { core, own, fresh, gathered, steamed: gone }] of taking.entries()) {
       if (!(eaten[index] > 0)) {
         continue;
       }
       const share = 1 - got[index] / eaten[index];
-      core.state.solids -= share * eaten[index];
-      core.state.pebbles -= share * eaten[index];
+      core.state.solids -= share * (eaten[index] - gone);
+      core.state.pebbles -= share * (eaten[index] - gone);
       took -= share * eaten[index];
+      steamed += (1 - share) * gone;
       for (const [band, mass] of fresh.entries()) {
         gathered[band] -= share * mass;
         own.pebbles[band] -= share * mass;
@@ -860,6 +904,7 @@ export function formingOf(
       const path = [standingOf(core)];
       entry.before = { ...core.state };
       entry.fresh.fill(0);
+      [entry.eaten, entry.steamed] = [0, 0];
       while (!frozen(entry) && core.state.time < target && steps < most) {
         steps++;
         const from = { ...core.state };
@@ -998,12 +1043,14 @@ export function formingOf(
         blown +
         dust.held() +
         swarm.left() +
-        swarm.vented(),
+        swarm.vented() +
+        steamed,
       dust: landed,
       laid: turned,
       pebbles: took,
       drained,
       thrown,
+      steamed,
     },
   };
 }

@@ -67,7 +67,7 @@ Each group of meteorites as a body of 50 km of the Sun's solids, made at the hou
 ## Known wrong
 
 - Small bodies may be hotter than these if they were porous; figure 2A does not speak to that.
-- Pebbles that a growing body takes in through a hot envelope of gas are not made.
+- Pebbles that a growing body takes in through a hot envelope lose their ice by [cores](cores.md), not here.
 - The heat that hydrating rock gives and that melting iron takes is not counted.
 - The chondrites scatter widely about the curve of organic carbon between 690 and 760 K. ALHA77003 and MET00489 keep 0.24 of Ivuna per matrix, while WSG95300 and Tieschitz keep 0.85 and 0.82. Bishunpur keeps 0.80 at 824 K, but its minerals give 300 to 350 °C (Cody and others 2008).
 - The scale of heat rests on one calibration, Isna at 700 °C. The other calibration those authors weigh would lower the heats by some 200 K. Y86720, heated by an impact, is left out.

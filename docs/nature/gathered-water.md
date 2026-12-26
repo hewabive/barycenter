@@ -9,7 +9,7 @@ Tests: `packages/nature/test/forming.test.ts`, `rearing.test.ts`, `architecture.
 
 - A planet the module laid holds the water its record tells ([gathering](gathering.md)): of all it took in each band of heat, by itself, by mergers in the gas and by encounters after, the share that is ice in the solids of that band ([birth-cloud](birth-cloud.md)). Nothing of it is drawn and none is added: a planet that took solids of the dry bands alone is dry.
 - The share of a band is its water with the ices of carbon that freeze out in it, as in the parting ([parting](parting.md)) and in moons. A body holds one kind of ice, so all of it is water from then on.
-- What planetesimals lost as they baked, by aluminium 26 and by the light on them, is out of it already (`waterKept`), as their dry rest is filed in the dry band. Pebbles are filed by the heat of the place they were taken from.
+- What planetesimals lost as they baked, by aluminium 26 and by the light on them, is out of it already (`waterKept`), as their dry rest is filed in the dry band. Pebbles are filed by the heat of the place they were taken from, and what lost its ice in the envelope of the body in the dry band too.
 - The record and the body tell one number (`forming.test.ts`).
 - A moon that grew in the disk of its planet holds the water and ices of its own record ([satellites](satellites.md)), none included.
 - A body counts as icy, and takes the rules of one formed beyond the frost line for its air, core, moons and past, from 0.1 of its solids in water on (`ICY_SHARE`; chosen for play), wherever its seed was born. A body without a record counts by its place of birth.
@@ -21,13 +21,11 @@ Tests: `packages/nature/test/forming.test.ts`, `rearing.test.ts`, `architecture.
 
 ## Known wrong
 
-- The water told is the most a body can have gathered. The losses left out, to the heat of envelopes, of embryos and of blows, all take water away.
-- Pebbles bring a body all their ice, though a hot envelope boils it off and the gas of the disk carries it away (`recycledOf`, held and not used; [cores](cores.md)).
-- Johansen and others (2021) let a planet of 0.6 Earths at 1 AU keep only what it took while its envelope was cold, up to just under 0.02 Earths. From pebbles with 0.35 of ice it ends with 0.003 of water, a hundredth of what it would hold here, and from pebbles with 0.1 with 0.001.
-- Wang and others (2023) find an Earth at 1 AU as dry. In a colder disk or a denser stream of pebbles a body keeps its vapor. Where an envelope cools, its lower part is shut off from the flows (Kurokawa and Tanigawa 2018), and it keeps more.
+- The water told is the most a body can have gathered. The losses left out, to the heat of embryos and of blows, all take water away.
+- Pebbles lose ice in the envelope by the law of [cores](cores.md), which leaves twice the water of Johansen and others (2021, their figure 7) at 0.6 Earths and 1 AU. Where an envelope cools, its lower part is shut off from the flows (Kurokawa and Tanigawa 2018), and a body keeps more than the law gives.
 - An embryo that aluminium 26 heats gives no water back (`embryoWater`, [birth-cloud](birth-cloud.md)). Lichtenberg and others (2019) dry planetesimals of 3 to 50 km, which is counted ([baking](baking.md)), and find the loss nearly the same at any size over 50 km. Their embryos start as heavy as the Moon and lose nothing. How much one loses, when its pull may hold the vapor, no work held says.
 - Frozen carbon monoxide, carbon dioxide and methane pass for water once in a body: they are nearly half of the ice of the Sun's solids from 20 to 30 K (`solidsOf`; computed here), most of that the carbon counted as methane that is organics in truth ([birth-cloud](birth-cloud.md)).
 - The part a core takes falls to nothing where a body begins to count as icy: just under 0.1 the core of an Earth takes 0.28 of the water (computed here), just over it none.
 - The air of an icy body is drawn as that of one far from its star, however near it lies, and its loss is not walked.
-- The first hydrogen of a planet makes no water over its magma.
+- The first hydrogen of a planet makes no water over its magma: at the Earth at most 57 oceans, by the 8 percent of iron oxide of its mantle (McDonough and Sun 1995; computed here), and by its deuterium at most half an ocean (Wu and others 2018). How much is made in between, works part on by more than ten times (Ikoma and Genda 2006; Kimura and Ikoma 2020).
 - A merger throws off no water. How much one does, no work held says.

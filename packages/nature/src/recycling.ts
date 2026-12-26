@@ -1,4 +1,4 @@
-import { BOLTZMANN, DALTON, GRAVITY } from "./physics.ts";
+import { BOLTZMANN, DALTON, GRAVITY, RADIATION } from "./physics.ts";
 import * as Real from "./real.ts";
 
 export const RECYCLING = {
@@ -12,6 +12,7 @@ export const RECYCLING = {
   width: 0.25,
   halvings: 60,
   hottest: 100,
+  turns: 16,
 };
 
 export interface Embedded {
@@ -21,6 +22,13 @@ export interface Embedded {
   heat: number;
   density: number;
   ice: number;
+  heated?: Heated;
+}
+
+export interface Heated {
+  radius: number;
+  power: number;
+  opacity: number;
 }
 
 export interface Recycled {
@@ -37,35 +45,73 @@ const scalesOf = ({ mass, orbit, star, heat }: Embedded) => {
   return { bondi: (GRAVITY * mass) / sound, height };
 };
 
-export function sublimationOf(embedded: Embedded): number {
+const steep = RECYCLING.gamma / (RECYCLING.gamma - 1);
+
+const lifted = (embedded: Embedded, foldsAt: (lift: number) => number): number => {
   const { gamma, weight, water, vaporHeat, vaporPressure, latent, halvings, hottest } = RECYCLING;
-  const { bondi, height } = scalesOf(embedded);
   const pressure = (embedded.density * BOLTZMANN * embedded.heat) / (weight * DALTON);
   const cooled = (latent * embedded.ice * (gamma - 1) * weight * DALTON) / BOLTZMANN;
-  const steep = gamma / (gamma - 1);
   const sublimates = (lift: number) => {
     const heat = lift * embedded.heat - cooled;
     return (
       heat > 0 &&
       Real.log(vaporPressure) - vaporHeat / heat >=
-        Real.log((embedded.ice * pressure * weight) / water) + steep * Real.log(lift)
+        Real.log((embedded.ice * pressure * weight) / water) + foldsAt(lift)
     );
   };
   if (sublimates(1)) {
-    return height;
+    return 1;
   }
   let [low, high] = [1, hottest];
   for (let round = 0; round < halvings; round++) {
     const middle = Math.sqrt(low * high);
     [low, high] = sublimates(middle) ? [low, middle] : [middle, high];
   }
-  return 1 / (((high - 1) * steep) / bondi + 1 / height);
+  return high;
+};
+
+const alongAdiabat = (lift: number) => steep * Real.log(lift);
+
+export function sublimationOf(embedded: Embedded): number {
+  const { bondi, height } = scalesOf(embedded);
+  const lift = lifted(embedded, alongAdiabat);
+  return lift === 1 ? height : 1 / (((lift - 1) * steep) / bondi + 1 / height);
+}
+
+export function reachesColdOf(embedded: Embedded, { radius, power, opacity }: Heated): boolean {
+  const { bondi, height } = scalesOf(embedded);
+  const { mass, heat, density } = embedded;
+  const pressure = (density * BOLTZMANN * heat) / (RECYCLING.weight * DALTON);
+  const gradient =
+    (3 * opacity * power * pressure) /
+    (64 * Math.PI * RADIATION * GRAVITY * mass * Real.pow(heat, 4));
+  if (!(gradient > 0)) {
+    return true;
+  }
+  const foldsAt = (lift: number) =>
+    Math.max(alongAdiabat(lift), Real.log1p((Real.pow(lift, 4) - 1) / (4 * gradient)));
+  const lift = lifted(embedded, foldsAt);
+  if (lift === 1) {
+    return false;
+  }
+  const folds = foldsAt(lift);
+  let depth = (1 + lift) / 2;
+  for (let turn = 1; turn < RECYCLING.turns; turn++) {
+    const share = (folds * turn) / RECYCLING.turns;
+    depth += Math.min(
+      lift,
+      Real.exp(share / steep),
+      Math.sqrt(Math.sqrt(1 + 4 * gradient * Real.expm1(share))),
+    );
+  }
+  return 1 / ((depth * folds) / RECYCLING.turns / bondi + 1 / height) < radius;
 }
 
 export function recycledOf(embedded: Embedded): Recycled {
   const { bondi, height } = scalesOf(embedded);
   const atmosphere = Math.min(bondi, (RECYCLING.atmosphere * bondi) / Math.sqrt(bondi / height));
   const sublimation = sublimationOf(embedded);
-  const kept = 1 / (1 + Real.pow(sublimation / atmosphere, 1 / RECYCLING.width));
+  const cold = embedded.heated !== undefined && reachesColdOf(embedded, embedded.heated);
+  const kept = cold ? 1 : 1 / (1 + Real.pow(sublimation / atmosphere, 1 / RECYCLING.width));
   return { bondi, height, sublimation, atmosphere, kept };
 }

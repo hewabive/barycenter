@@ -7,6 +7,7 @@ import {
   EARTH_MASS,
   GRAVITY,
   SUN_MASS,
+  YEAR,
 } from "../src/physics.ts";
 import { type Embedded, RECYCLING, recycledOf } from "../src/recycling.ts";
 
@@ -137,4 +138,45 @@ test("Uranus, Neptune and Titan keep their pebbles' ice where they orbit in the 
       assert.ok(got.atmosphere <= got.bondi, `${name}: atmosphere beyond the Bondi radius`);
     }
   }
+});
+
+test("a core fed on icy pebbles as the Earth of Johansen and others' figure 7 keeps their ice up to about a fiftieth of an Earth and ends within three times the water they find: cores.md", () => {
+  const million = 1e6 * YEAR;
+  const pace = (Math.cbrt(0.6) - Math.cbrt(0.02)) / (3 * million);
+  for (const [icy, heat, found] of [
+    [0.35, 140, 0.003],
+    [0.1, 130, 0.001],
+  ]) {
+    let [mass, water, turned] = [1e-3 * EARTH_MASS, icy * 1e-3 * EARTH_MASS, 0];
+    while (mass < 0.6 * EARTH_MASS) {
+      const radius = Math.cbrt((3 * mass) / (4 * Math.PI * 4000));
+      const growth = 3 * pace * EARTH_MASS * (mass / EARTH_MASS) ** (2 / 3);
+      const { kept } = recycledOf({
+        mass,
+        orbit: ASTRONOMICAL_UNIT,
+        star: SUN_MASS,
+        heat,
+        density: 1e-8,
+        ice: 0.0036 * icy,
+        heated: {
+          radius,
+          power: (GRAVITY * mass * growth) / radius,
+          opacity: 0.1 * Math.sqrt(heat / 100),
+        },
+      });
+      turned = turned === 0 && kept < 0.5 ? mass / EARTH_MASS : turned;
+      const eaten = mass * 1e-3;
+      mass += eaten * (1 - icy * (1 - kept));
+      water += eaten * icy * kept;
+    }
+    assert.ok(turned > 0.02 / 2.5 && turned < 0.02 * 2.5, `ice ${icy}: turns at ${turned} Earths`);
+    const ratio = water / mass / found;
+    assert.ok(ratio > 1 / 3 && ratio < 3, `ice ${icy}: ends at ${ratio} of theirs`);
+  }
+});
+
+test("a core that shines nothing takes its pebbles whole: cores.md", () => {
+  const still = { ...runOf(4, 0.1, 0.01), heated: { radius: 1e6, power: 0, opacity: 0.1 } };
+  assert.equal(recycledOf(still).kept, 1);
+  assert.ok(recycledOf({ ...still, heated: { ...still.heated, power: 1e22 } }).kept < 0.5);
 });
