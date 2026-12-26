@@ -55,7 +55,7 @@ import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
 import { HELD_OUT } from "./subject.ts";
 import { createTools } from "./tools.ts";
-import type { Layout, Tool } from "./toolset.ts";
+import { SHEETS, type Tool } from "./toolset.ts";
 import { createWarp, WARPS, weatherPace } from "./warp.ts";
 import { leave } from "./way.ts";
 
@@ -69,7 +69,7 @@ const EXPOSED_SPAN = 0.2;
 const COPIED_FOR = 1500;
 const AT_REST = "at rest";
 const ROW_ROOM = 8;
-const SHEETS: readonly Tool[] = ["facts", "system", "bodies"];
+const STAGED: readonly Tool[] = ["facts", ...SHEETS];
 const SOLAR_AGE = 4.567;
 const RUN_TOLD: Record<RunName, string> = {
   R0: "published budgets",
@@ -153,20 +153,23 @@ const tools = createTools(
     read: (compact) => keptOf(toolsNamed(compact)),
     write: (compact, told) => keep(toolsNamed(compact), told),
   },
-  (layout) => arrange(layout),
+  () => arrange(),
   (tool) => {
     if (
-      SHEETS.includes(tool) &&
+      STAGED.includes(tool) &&
       tools.shows(tool) &&
       tools.layout() === "tall" &&
       document.body.classList.contains("timed")
     ) {
       annals.close();
     }
+    if (tools.shows("facts")) {
+      refresh();
+    }
     reach();
   },
   () => {
-    if (!annals.close() && tools.shows("facts")) {
+    if (!annals.close()) {
       tools.press("facts");
     }
   },
@@ -238,7 +241,9 @@ const watch = () => {
       weather += elapsed * weatherPace(pace);
       space.clock(tick, pace, weather);
       dial();
-      refresh();
+      if (tools.shows("facts")) {
+        refresh();
+      }
     }
   });
   space.onPresent(() => {
@@ -392,7 +397,6 @@ const cutter = button("Cut", "Show the body in focus cut open, with what lies in
   space.cut(cutting);
   cutter.classList.toggle("active", cutting);
 });
-cutter.classList.add("cutter");
 cutter.classList.toggle("active", cutting);
 const fly = el("a", { class: "fly", title: "Fly a ship through this system" }, "Fly");
 fly.addEventListener("click", () => {
@@ -465,11 +469,8 @@ exposed.addEventListener("input", () => {
 });
 const GRAPHICS_TITLE =
   "How sharp the picture is. Auto draws it less sharp while it moves too slowly, and sharp again at rest";
-const resetting = marked(
-  button("↺", "Set the exposure back: by the camera, with no stops added", () =>
-    look({ ...gaze, stops: REALISTIC.stops, held: REALISTIC.held }),
-  ),
-  "resetting",
+const resetting = button("↺", "Set the exposure back: by the camera, with no stops added", () =>
+  look({ ...gaze, stops: REALISTIC.stops, held: REALISTIC.held }),
 );
 const QUALITY_TOLD = {
   auto: "Auto detail",
@@ -495,16 +496,14 @@ const exposing = el(
   exposedRead,
   exposed,
 );
-const tuning = el(
-  "button",
-  { type: "button", class: "tuning", title: "Lens, names, orbits and detail" },
-  icon("tuning"),
+const tuning = marked(
+  button(icon("tuning"), "Lens, names, orbits and detail", () => {
+    const open = film.classList.toggle("open");
+    tuning.classList.toggle("active", open);
+    tuning.setAttribute("aria-expanded", String(open));
+  }),
+  "tuning",
 );
-tuning.addEventListener("click", () => {
-  const open = film.classList.toggle("open");
-  tuning.classList.toggle("active", open);
-  tuning.setAttribute("aria-expanded", String(open));
-});
 const written = new Set(keptOf(WRITTEN_KEPT)?.split(" ") ?? ["fps", "exposure"]);
 const writer = (label: string, title: string, name: "fps" | "exposure") =>
   button(label, title, () => {
@@ -536,12 +535,10 @@ const when = el(
   warp.line,
   el("div", { class: "now" }, clock, date),
 );
-const caption = el("button", {
-  type: "button",
-  class: "caption",
-  title: "What is known of the body in focus",
-});
-caption.addEventListener("click", () => tools.press("facts"));
+const caption = marked(
+  button(null, "What is known of the body in focus", () => tools.press("facts")),
+  "caption",
+);
 const deck = el("div", { class: "deck" }, lacking, exposureLine, when, darkroom);
 const noted = () => {
   const { missing } = space;
@@ -927,8 +924,8 @@ const annals = createAnnals(
   linesOf(keptOf(TIMELINE_KEPT)),
   (lines) => keep(TIMELINE_KEPT, lines),
   (age) => go({ age }),
-  (docked) => {
-    for (const tool of docked && tools.layout() === "tall" ? SHEETS : []) {
+  () => {
+    for (const tool of tools.layout() === "tall" ? STAGED : []) {
       if (tools.shows(tool)) {
         tools.press(tool);
       }
@@ -1001,8 +998,8 @@ const about = el(
   el("details", {}, el("summary", {}, "Description as stored"), raw),
 );
 required<HTMLElement>("#panel").append(picker, about);
-const arrange = (layout: Layout) => {
-  if (layout === "wide") {
+const arrange = () => {
+  if (tools.layout() === "wide") {
     picker.prepend(summary);
     topbar.append(views, cutter, copyLink, tools.root, others);
   } else {
@@ -1013,9 +1010,10 @@ const arrange = (layout: Layout) => {
     document.body.append(tools.root);
   }
   gazed();
+  refresh();
   reach();
 };
-arrange(tools.layout());
+arrange();
 
 const depthOf = (body: Body): number =>
   body.parent === null ? 0 : 1 + depthOf(system.bodies[body.parent]);
@@ -1102,7 +1100,7 @@ const filled = () => {
   solar.title =
     choice.run === null
       ? "Show the Solar System as the model makes it"
-      : `Go back to the system of seed ${seeded.seed}`;
+      : `Go back to ${namedOf(seeded)}`;
   const set =
     choice.detail > 1 ||
     (choice.run === null &&
@@ -1125,7 +1123,7 @@ const settle = (kept: number | null, rescaled = false) => {
 
   filled();
   gazed();
-  fly.href = `flight.html${address({ ...choice, real: false, detail: 1 })}`;
+  fly.href = `flight.html${madeFrom({ ...choice, detail: 1 })}`;
 
   const suns = system.bodies.filter((body) => sunny(body));
   const planets = system.bodies.filter(
@@ -1190,12 +1188,23 @@ const alike = (next: Choice) =>
 const survivor = (body: Body, from: Body[]): Body | null =>
   system.bodies.find((other) => other.name === body.name) ??
   (body.parent === null ? null : survivor(from[body.parent], from));
+const rest = () => {
+  pending = null;
+  working.remove();
+  stage.classList.remove("making");
+  document.body.dataset.done = "true";
+};
+const stay = () => {
+  rest();
+  filled();
+  gazed();
+};
 const build = () => {
   if (pending === null || madeFrom(pending) !== laid.from) {
     return;
   }
   const next = pending;
-  pending = null;
+  rest();
   const rescaled = next.real !== choice.real;
   const held = alike(next) ? space.view() : null;
   if (held === null) {
@@ -1207,8 +1216,6 @@ const build = () => {
   space.dispose();
   space = createSpace(stage, system, next.real, gaze, grader);
   space.cut(cutting);
-  working.remove();
-  stage.classList.remove("making");
   const kept = held === null ? null : survivor(before[held.focus], before);
   if (held !== null && kept !== null) {
     const left = before[held.focus];
@@ -1228,21 +1235,13 @@ const build = () => {
   }
   settle(kept?.id ?? null, rescaled);
 };
-const rest = () => {
-  pending = null;
-  working.remove();
-  stage.classList.remove("making");
-  document.body.dataset.done = "true";
-};
 const open = (next: Choice) => {
   seeded = next.run === null ? next : seeded;
   seedField.value = String(seeded.seed);
   if (address(next) === address(choice)) {
     orders.drop();
-    rest();
-    filled();
     space.see(gaze);
-    gazed();
+    stay();
     return;
   }
   write(fps, "making…");
@@ -1266,12 +1265,10 @@ heard = (next, { scales }) => {
     build();
     return;
   }
-  rest();
-  filled();
+  stay();
   refused(next);
   stage.append(working);
   history.replaceState(null, "", addressed(choice));
-  gazed();
 };
 const land = (shot: Shot): number | null => {
   const focus = system.bodies.find((body) => body.name === shot.focus) ?? null;

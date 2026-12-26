@@ -19,10 +19,20 @@ export function el<Tag extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-export function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
+export function button(label: Child, title: string, onClick: () => void): HTMLButtonElement {
   const element = el("button", { type: "button", title }, label);
   element.addEventListener("click", onClick);
   return element;
+}
+
+export function drawing(name: string, drawn: string): SVGSVGElement {
+  const frame = document.createElementNS(SVG, "svg");
+  frame.setAttribute("viewBox", "0 0 24 24");
+  frame.setAttribute("class", name);
+  const path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", drawn);
+  frame.append(path);
+  return frame;
 }
 
 export function dismissible(root: HTMLElement, state: string): void {

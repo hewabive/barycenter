@@ -4,7 +4,7 @@ export type Tool = (typeof TOOLS)[number];
 
 export type Layout = "wide" | "side" | "tall";
 
-const SHEETS: readonly Tool[] = ["system", "bodies"];
+export const SHEETS: readonly Tool[] = ["system", "bodies"];
 const CARDS: readonly Tool[] = ["time", "camera"];
 const PASSING: readonly Tool[] = ["system", "facts"];
 const WIDE_FIRST: readonly Tool[] = ["bodies", "facts", "time", "camera"];

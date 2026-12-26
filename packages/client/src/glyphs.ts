@@ -1,4 +1,4 @@
-import { SVG } from "./dom.ts";
+import { drawing } from "./dom.ts";
 
 const RING = "M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0Z";
 const DOT = "M12.9 12a.9.9 0 1 1-1.8 0a.9.9 0 1 1 1.8 0Z";
@@ -19,12 +19,4 @@ export const GLYPHS = {
 
 export type Glyph = keyof typeof GLYPHS;
 
-export function glyph(name: Glyph): SVGSVGElement {
-  const frame = document.createElementNS(SVG, "svg");
-  frame.setAttribute("viewBox", "0 0 24 24");
-  frame.setAttribute("class", "glyph");
-  const path = document.createElementNS(SVG, "path");
-  path.setAttribute("d", GLYPHS[name]);
-  frame.append(path);
-  return frame;
-}
+export const glyph = (name: Glyph): SVGSVGElement => drawing("glyph", GLYPHS[name]);

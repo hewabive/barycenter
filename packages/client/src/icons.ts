@@ -1,4 +1,4 @@
-import { SVG } from "./dom.ts";
+import { drawing } from "./dom.ts";
 
 const DRAWN = {
   system:
@@ -16,12 +16,7 @@ const DRAWN = {
 export type Icon = keyof typeof DRAWN;
 
 export function icon(name: Icon): SVGSVGElement {
-  const root = document.createElementNS(SVG, "svg");
-  root.setAttribute("viewBox", "0 0 24 24");
-  root.setAttribute("class", "icon");
-  root.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(SVG, "path");
-  path.setAttribute("d", DRAWN[name]);
-  root.append(path);
-  return root;
+  const drawn = drawing("icon", DRAWN[name]);
+  drawn.setAttribute("aria-hidden", "true");
+  return drawn;
 }

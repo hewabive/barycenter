@@ -1,6 +1,6 @@
-import { el } from "./dom.ts";
+import { button, el } from "./dom.ts";
 import { icon } from "./icons.ts";
-import { type Layout, pressed, TOOLS, type Tool, toolsKept, toolsTold } from "./toolset.ts";
+import { type Layout, pressed, SHEETS, TOOLS, type Tool, toolsKept, toolsTold } from "./toolset.ts";
 
 const TALL = "(max-width: 820px) and (orientation: portrait)";
 const COMPACT =
@@ -35,7 +35,7 @@ export interface ToolsKept {
 
 export function createTools(
   kept: ToolsKept,
-  arrange: (layout: Layout) => void,
+  arrange: () => void,
   turned: (tool: Tool) => void,
   back: () => void,
 ): Tools {
@@ -48,13 +48,10 @@ export function createTools(
   const buttons = new Map(
     TOOLS.map((tool) => {
       const [name, title] = TOLD[tool];
-      const control = el(
-        "button",
-        { type: "button", class: "tool", "data-tool": tool, title },
-        icon(tool),
-        el("span", {}, name),
-      );
-      control.addEventListener("click", () => press(tool));
+      const control = button(icon(tool), title, () => press(tool));
+      control.className = "tool";
+      control.dataset.tool = tool;
+      control.append(el("span", {}, name));
       return [tool, control];
     }),
   );
@@ -63,7 +60,7 @@ export function createTools(
     document.body.dataset.open = [...open].join(" ");
     const covered = layout !== "wide" && open.has("facts");
     for (const [tool, control] of buttons) {
-      const seen = open.has(tool) && !(covered && (tool === "system" || tool === "bodies"));
+      const seen = open.has(tool) && !(covered && SHEETS.includes(tool));
       control.classList.toggle("active", seen);
       control.setAttribute("aria-pressed", String(seen));
     }
@@ -95,7 +92,7 @@ export function createTools(
       open = toolsKept(kept.read(layout !== "wide"), layout);
     }
     show();
-    arrange(layout);
+    arrange();
   };
   tall.addEventListener("change", lay);
   compact.addEventListener("change", lay);
