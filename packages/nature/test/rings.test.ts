@@ -1,13 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { closestOf } from "../census/claims/measures.ts";
-import { type Body, type GivenSystem, type Sketch, surveySystem } from "../src/index.ts";
+import {
+  type Body,
+  type GivenSystem,
+  type Sketch,
+  starborn,
+  surveySystem,
+  type Wreck,
+} from "../src/index.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS, YEAR } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
 import { GATHERED } from "../src/tides.ts";
 import type { Ringed, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
-import { CHASING_AT_RIM, icyRinged, laidAs, RETURNING, RING_FED, type World } from "./worlds.ts";
+import {
+  CHASING_AT_RIM,
+  icyRinged,
+  LONE_GIANT,
+  laidAs,
+  RETURNING,
+  RING_FED,
+  type World,
+} from "./worlds.ts";
 
 let wrecksMade: Promise<Wrecks[]> | undefined;
 
@@ -17,22 +32,41 @@ const wrecksRead = () => {
   return wrecksMade;
 };
 
-const summed = (parts: Wrecks[], key: Exclude<keyof Wrecks, "wrecks" | "sprung">) =>
+const summed = (parts: Wrecks[], key: Exclude<keyof Wrecks, "sprung">) =>
   parts.reduce((total, part) => total + part[key], 0);
 
 test("a ring is the wreck of a moon: it comes late, thins and is gone", async () => {
   const parts = await wrecksRead();
-  const sum = (key: Exclude<keyof Wrecks, "wrecks" | "sprung">) => summed(parts, key);
+  const sum = (key: Exclude<keyof Wrecks, "sprung">) => summed(parts, key);
   const born = sum("born");
   const gone = sum("gone");
   const thinned = sum("thinned");
   const torn = sum("torn");
   const gathered = sum("gathered");
-  const wrecks = new Set(parts.flatMap((part) => [...part.wrecks]));
   assert.ok(born > 20 && gone > 20 && thinned > 40, `${born} born, ${gone} gone, ${thinned}`);
   assert.ok(torn > 0, `${torn} rings came as a moon was lost`);
   assert.ok(gathered > 0, `${gathered} moons were gathered from a ring`);
-  assert.deepEqual([...wrecks].sort(), ["break", "gas", "return", "tide"]);
+});
+
+const FED_BY: [world: World, age: number, wreck: Wreck][] = [
+  ...CHASING_AT_RIM.map((world): [World, number, Wreck] => [world, 0.02, "gas"]),
+  [LONE_GIANT, 0.4, "break"],
+  [RETURNING, 0.4, "tide"],
+  [RETURNING, 1.5, "return"],
+];
+
+test("a ring tells what fed it: the gas of a young planet, a moon that broke, one the tide drew down or one it had gathered itself", async (t) => {
+  for (const [world, age, wreck] of FED_BY) {
+    await t.test(`${world.label} at ${age} billion years`, () => {
+      const rings = laidAs(world, age * GIGAYEAR)
+        .bodies.filter(({ parent, physics }) => parent !== null && !starborn(physics))
+        .flatMap(({ physics }) => physics.disks);
+      assert.ok(
+        rings.some((ring) => ring.wreck === wreck),
+        `${rings.map((ring) => ring.wreck)}`,
+      );
+    });
+  }
 });
 
 const MERGED_LATE = 1.1 * GIGAYEAR;
