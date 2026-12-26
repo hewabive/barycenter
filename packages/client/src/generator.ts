@@ -14,7 +14,7 @@ import {
   solarSurvey,
   surveySystem,
 } from "@barycenter/nature";
-import { Color, Vector3 } from "three";
+import { Vector3 } from "three";
 import { createAnnals } from "./annals.ts";
 import { girdlesDossier, laneOf, reachOf, warmOf, weightOf } from "./beltfacts.ts";
 import { dossierOf, HELD_OUT_BODIES, LAMPS } from "./bodyfacts.ts";
@@ -73,7 +73,6 @@ const EXPOSED_SPAN = 0.2;
 const COPIED_FOR = 1500;
 const AT_REST = "at rest";
 const ROW_ROOM = 8;
-const SPARK_LEAST = 0.4;
 const SHEETS: readonly Tool[] = ["facts", "system", "bodies"];
 const SOLAR_AGE = 4.567;
 const RUN_TOLD: Record<RunName, string> = {
@@ -118,6 +117,7 @@ const QUALITY_KEPT = "barycenter:graphics";
 const BELTS_KEPT = "barycenter:belts";
 const TOPICS_KEPT = "barycenter:facts";
 const TIMELINE_KEPT = "barycenter:timeline";
+const WRITTEN_KEPT = "barycenter:written";
 const toolsNamed = (compact: boolean) => `barycenter:tools${compact ? ":compact" : ""}`;
 const keptOf = (name: string): string | null => {
   try {
@@ -507,16 +507,30 @@ tuning.addEventListener("click", () => {
   tuning.classList.toggle("active", open);
   tuning.setAttribute("aria-expanded", String(open));
 });
-const looks = el("div", { class: "looks" });
-const film = el(
-  "div",
-  { class: "film" },
-  exposing,
-  resetting,
-  automatic,
-  tuning,
-  el("div", { class: "extras" }, ...switches.map(({ control }) => control), graphics),
+const written = new Set(keptOf(WRITTEN_KEPT)?.split(" ") ?? ["fps", "exposure"]);
+const writer = (label: string, title: string, name: "fps" | "exposure") =>
+  button(label, title, () => {
+    if (!written.delete(name)) {
+      written.add(name);
+    }
+    keep(WRITTEN_KEPT, [...written].join(" "));
+    gazed();
+  });
+const framing = writer("FPS", "Write the frames a second over the scene (F)", "fps");
+const metering = writer(
+  "EV",
+  "Write over the scene what exposure the camera has set by itself",
+  "exposure",
 );
+const looks = el("div", { class: "looks" });
+const extras = el(
+  "div",
+  { class: "extras" },
+  ...switches.map(({ control }) => control),
+  metering,
+  graphics,
+);
+const film = el("div", { class: "film" }, exposing, resetting, automatic, tuning, extras);
 const darkroom = el("div", { class: "darkroom" }, looks, film);
 const when = el(
   "section",
@@ -553,7 +567,15 @@ const gazed = () => {
   darkroom.classList.toggle("plain", !measured);
   tools.mark("camera", "plain", !measured);
   lacking.hidden = !measured;
-  exposureLine.hidden = !measured || gaze.held !== null;
+  exposureLine.hidden = !measured || gaze.held !== null || !written.has("exposure");
+  fps.hidden = !written.has("fps");
+  framing.classList.toggle("active", !fps.hidden);
+  metering.classList.toggle("active", written.has("exposure"));
+  if (measured || tools.layout() === "wide") {
+    metering.before(framing);
+  } else {
+    looks.append(framing);
+  }
   const { stops, held } = gaze;
   exposed.min = String(held === null ? STOPS_LEAST : HELD_LEAST);
   exposed.max = String(held === null ? STOPS_MOST : HELD_MOST);
@@ -791,6 +813,7 @@ const DEEDS: Record<Deed, () => void> = {
   settle: () => annals.settle(),
   out: outward,
   bare: () => bare(!document.body.classList.contains("bare")),
+  frames: () => framing.click(),
 };
 addEventListener("keydown", (event) => {
   const held = document.activeElement;
@@ -915,11 +938,7 @@ const annals = createAnnals(
 );
 document.body.append(annals.root);
 const present = (told: Dossier, body: Body | null) => {
-  caption.replaceChildren(
-    body === null ? "" : sparkOf(body),
-    el("strong", {}, told.name),
-    el("span", { class: "kind" }, told.kind),
-  );
+  caption.replaceChildren(el("strong", {}, told.name), el("span", { class: "kind" }, told.kind));
   annals.show(told.name, body, system, choice);
   return dossier.show(told);
 };
@@ -994,25 +1013,17 @@ const arrange = (layout: Layout) => {
     tools.root.append(others);
     document.body.append(tools.root);
   }
+  gazed();
   reach();
 };
 arrange(tools.layout());
 
 const depthOf = (body: Body): number =>
   body.parent === null ? 0 : 1 + depthOf(system.bodies[body.parent]);
-const litOf = (body: Body): string => {
-  if (sunny(body)) {
-    return css(flameOf(body).tint);
-  }
-  const tone = new Color().copy(space.tone(body.id));
-  return tone
-    .multiplyScalar(Math.max(1, SPARK_LEAST / Math.max(tone.r, tone.g, tone.b, 1e-6)))
-    .getStyle();
-};
-const sparkOf = (body: Body) =>
-  classOf(body.physics) === "black hole"
+const sparkOf = (star: Body) =>
+  classOf(star.physics) === "black hole"
     ? el("span", { class: "spark hole" })
-    : el("span", { class: "spark", style: `color: ${litOf(body)}` });
+    : el("span", { class: "spark", style: `color: ${css(flameOf(star).tint)}` });
 const foldOf = (body: Body) => {
   const heirs = heirsOf(system.bodies, body.id);
   if (heirs === 0) {

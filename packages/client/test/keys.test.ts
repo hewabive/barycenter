@@ -14,6 +14,7 @@ const held = (tag: string, type = "") => ({ tag, type });
 test("a key does its deed by its place, whatever the keyboard writes with it", () => {
   assert.equal(deedOf(press("Space"), null), "pace");
   assert.equal(deedOf(press("KeyH"), null), "bare");
+  assert.equal(deedOf(press("KeyF"), null), "frames");
   assert.equal(deedOf(press("Comma"), null), "slower");
   assert.equal(deedOf(press("Period"), null), "faster");
   assert.equal(deedOf(press("Digit0"), null), "zero");

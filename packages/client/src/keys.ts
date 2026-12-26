@@ -9,7 +9,8 @@ export type Deed =
   | "unfold"
   | "settle"
   | "out"
-  | "bare";
+  | "bare"
+  | "frames";
 
 const DEEDS: Record<string, Deed> = {
   Space: "pace",
@@ -23,6 +24,7 @@ const DEEDS: Record<string, Deed> = {
   Enter: "settle",
   Escape: "out",
   KeyH: "bare",
+  KeyF: "frames",
 };
 
 export const KEYS_TOLD: [keys: string, told: string][] = [
@@ -34,6 +36,7 @@ export const KEYS_TOLD: [keys: string, told: string][] = [
   ["Enter", "set the age picked on the chart"],
   ["Esc", "the body it circles"],
   ["H", "hide the controls or show them"],
+  ["F", "write the frames a second or not"],
 ];
 
 export interface Pressed {

@@ -158,7 +158,6 @@ export interface Space {
   depth(near: number, far: number): void;
   visit(toward: Vector3): void;
   frame(id: number): Group;
-  tone(id: number): Color;
   paint(id: number): Paint | null;
   bare(id: number, next: boolean): void;
   onClearance(listener: () => number): void;
@@ -2514,7 +2513,6 @@ export function createSpace(
       const hidden = (all: Veil[]) => [facing, ...sides].every((at) => clearFrom(at, all) < BURIED);
       return hidden(swirling) ? "Gas" : hidden(veilsNow()) ? "Dust" : null;
     },
-    tone: (id) => looks[id].tone,
     missing: undrawn.filter(([, parts]) => parts.length > 0).map(([kind]) => kind),
     cut(on) {
       cutting = on;
