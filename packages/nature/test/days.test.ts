@@ -60,7 +60,11 @@ test("a body is shown with the day its record gives at its age, the day its clim
           moved += Math.abs(first / physics.day - 1) > 0.05 ? 1 : 0;
           apart.spun += 1;
         } else if (starborn(host) && shared === null && loss < 1e-4) {
-          assert.ok(close(day, physics.day, 2e-3), `${label}: ${day} ${physics.day}`);
+          const inside = bodies
+            .filter((other) => other.parent === parent && other.physics.orbit <= physics.orbit)
+            .reduce((sum, other) => sum + other.physics.mass, 0);
+          const alone = lead === undefined ? Math.sqrt(1 + inside / host.mass) : 1;
+          assert.ok(close(day, physics.day * alone, 1e-4), `${label}: ${day} ${physics.day}`);
           apart[lead === undefined ? "held" : "paired"] += 1;
         }
       }

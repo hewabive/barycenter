@@ -13,7 +13,7 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 
 ## What sets how long it lives
 
-- Round stars of 0.14, 0.28, 0.57 and 1 Sun disks live 2.4, 4.9, 5.9 and 7.0 million years on the median in 3.5 Habing and 16.8, 16.0, 16.1 and 10.6 with no light of a cluster (computed here, 100 disks each). So the rise with the mass of the star is the work of that light: it strips the gas lightly held round small stars first.
+- Round stars of 0.14, 0.28, 0.57 and 1 Sun disks live 2.4, 4.9, 5.9 and 6.9 million years on the median in 3.5 Habing and 16.8, 16.0, 16.0 and 10.3 with no light of a cluster (computed here, 100 disks each). So the rise with the mass of the star is the work of that light: it strips the gas lightly held round small stars first.
 - Counted, it goes the other way over a Sun: in nine clusters older ones hold fewer disks round stars heavier than the Sun than round Suns, by about one deviation each (Kennedy and Kenyon 2009, their abstract). Ours of 1 to 3 Suns live 2.3 times as long as those of 0.1 to 0.5 in the light drawn for clouds, and 2.9 times on the draw of the test (computed here), a todo of issue #100. A wind that grows as the gas goes shortens long lives and short ones alike ([disk-drive](disk-drive.md)), so it does not mend this.
 
 ## Checks
@@ -30,7 +30,7 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 | NGC 2264, 3.2                 | as clouds draw | 0.56, 0.52    |
 
 - Those lights are the most NGC 2024 may have and the middle of the Orion Nebula Cluster (Anania and others 2025a, their table 2); those of IC 348 and NGC 2264 are unknown here, so both are laid in the light clouds draw, 475 Habing at the middle ([birth-cloud](birth-cloud.md); computed here).
-- Round 2, 2.5, 3, 4 and 5 Suns disks live 4.6, 3.1, 2.4, 1.8 and 1.7 million years on the median (computed here, 200 disks each), where Stapper and others (2026, their equation 4) find dust for 4.6, 3.4, 2.6, 1.8 and 1.3 round Herbig stars, the size of that law known to 1.35 times; their text says 3 for 3 to 4 Suns. Close enough is a factor of two.
+- Round 2, 2.5, 3, 4 and 5 Suns disks live 4.6, 3.2, 2.4, 1.8 and 1.7 million years on the median (computed here, 200 disks each), where Stapper and others (2026, their equation 4) find dust for 4.6, 3.4, 2.6, 1.8 and 1.3 round Herbig stars, the size of that law known to 1.35 times; their text says 3 for 3 to 4 Suns. Close enough is a factor of two.
 - Mamajek (2009) finds at most a twentieth of Herbig stars, those over 2 Suns, keeping disks from 3 to 15 million years, and hot dust round stars over 1.3 Suns falling by e in 1.2 million, while by the lives of Stapper and others most of 2 and 2.5 Suns still keep dust at 3: the two disagree. Ribas and others (2015, their table 3) find 2 (+4/−2) in a hundred of stars of 2 Suns and over keeping inner disks at 3 to 11 million years.
 - The test holds Mamajek's twentieth past 5 million years over stars of 2 to 5 Suns drawn by the masses of Kroupa, as the passing stars of [birth-cloud](birth-cloud.md) take them, half of them under 2.8 Suns; it stops at the 5 Suns of the module ([layout](layout.md)). Of 400 disks so drawn 18 keep gas past 5 million years, where 20 are allowed (computed here).
 

@@ -106,7 +106,7 @@ export function clearingOf(
 ): (time: number) => Around {
   const surfaceAt = surfaceOf(disk, touched);
   const whole = surfaceAt(last);
-  const warmth = warmthOf(star, metals, DRIVE.stirring, touched);
+  const warmth = warmthOf(star, metals, DRIVE.warming, touched);
   const guess = disk.heatAt(touched, last);
   const densityAt = (at: number) =>
     disk.surfaceAt(at, last) / (Math.sqrt(2 * Math.PI) * disk.heightAt(at, last) * at);

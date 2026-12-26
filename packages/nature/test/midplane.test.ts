@@ -57,6 +57,19 @@ const fedAt = (
   return { heat, surface };
 };
 
+const LAMINAR = [
+  { orbit: 1, surface: 17_000, rate: 1.37e-7, freed: 91, rubbed: 330, lit: 105 },
+  { orbit: 1, surface: 17_000, rate: 3.23e-8, freed: 12, rubbed: 229, lit: 105 },
+  { orbit: 1, surface: 170_000, rate: 8.2e-7, freed: 135, rubbed: 911, lit: 106 },
+  { orbit: 1, surface: 170_000, rate: 1.3e-7, freed: 32, rubbed: 573, lit: 105 },
+  { orbit: 1, surface: 1700, rate: 2.12e-8, freed: 56, rubbed: 124, lit: 105 },
+  { orbit: 1, surface: 1700, rate: 6.48e-9, freed: 20, rubbed: 92, lit: 105 },
+  { orbit: 2, surface: 6010, rate: 9.6e-8, freed: 51, rubbed: 140, lit: 78 },
+  { orbit: 2, surface: 6010, rate: 9.64e-8, freed: 33, rubbed: 140, lit: 77 },
+  { orbit: 0.5, surface: 48_080, rate: 2.07e-7, freed: 162, rubbed: 793, lit: 146 },
+  { orbit: 0.5, surface: 48_080, rate: 3.93e-8, freed: 27, rubbed: 524, lit: 146 },
+];
+
 const STARS = [0.1, 1, 3].map((suns) => {
   const { glow, radius } = lifeIn(suns * SUN_MASS, 0, 1e6 * YEAR);
   return { suns, shone: { glow, grazing: glow * radius }, inner: corotationOf(suns * SUN_MASS) };
@@ -83,6 +96,29 @@ test("the heat of a disk pays out what its gas frees, what its star sends down t
         near(sum / heat ** 4, 1, surface > 0 ? 1e-4 : 0.05, `${suns} Suns, ${holes}, ${surface}`);
       }
     }
+  }
+});
+
+test("what a calm disk frees by its fall leaves its middle as cold as light makes it, as Mori and others 2019 find in their table 2, and friction at the same rates would heat it as theirs does", () => {
+  const grains = Math.log10(0.005 / opacityOf(1, 0));
+  for (const { orbit, surface, rate, freed, rubbed, lit } of LAMINAR) {
+    const label = `${orbit} AU, ${surface} kg/m², ${rate} Suns a year`;
+    const turn = turnAt(1, orbit * AU);
+    const moved = (rate * RATE * turn) / (3 * Math.PI * surface);
+    let heat = 100;
+    for (let round = 0; round < 80; round++) {
+      const warmth = warmthOf(
+        SUN_MASS,
+        grains - Math.log10(heat),
+        moved / soundOf(heat),
+        orbit * AU,
+      );
+      heat = Math.sqrt(heat * midHeatOf(warmth, DARK, surface, heat));
+    }
+    assert.ok(heat > rubbed && heat < 1.2 * rubbed, `${label}: ${heat} by friction, ${rubbed}`);
+    const whole = (freed ** 4 + lit ** 4) ** (1 / 4);
+    const laid = midHeatOf(warmthOf(SUN_MASS, 0, DRIVE.warming, orbit * AU), SUNLIGHT, surface);
+    assert.ok(laid > whole / 1.5 && laid < whole, `${label}: ${laid}, theirs ${whole}`);
   }
 });
 

@@ -169,7 +169,7 @@ test("a group is laid by its own stars and not by one star of their mass, which 
 });
 
 test("a hole round a pair takes the bodies inside it and leaves those past it a mass, and the ledger counts what it took", () => {
-  const pair = groupOf(1, [0.9, 0.9]);
+  const pair = groupOf(2, [0.9, 0.9]);
   const { mass } = pair.centre;
   const gas = gasDiskOf(
     { mass, glow: (time) => pair.shine(time).glow, ...loneWindingOf(mass) },

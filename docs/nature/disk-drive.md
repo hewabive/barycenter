@@ -14,7 +14,7 @@ Tests: `packages/nature/test/torque.test.ts`.
 - By their standard the height goes as the mass of the star to −1/2 (their section 3.2), as if the heat were alike round all stars. As fast as that the strength would be 3.8·10^-3 round 0.14 Suns and 2.9 round half a Sun (at 10 AU, derived here). It is not taken, as it tells of their heights and not of ours.
 - How the field changes as the gas goes is open (Manara and others 2023, their section 3.2), and they ask models to let the stirring differ from disk to disk (their section 5), which ours does not. No work held here tells how the strength goes with the mass of the star.
 - Tabone and others (2022, their section 3.4) let the strength of the wind go as the gas left to the power −ω, ω from 0 to 1, where 1 is a field that stays as it was while the gas goes. Ours is 0. With ω a half and 1.4 or 2.2·10^-3 three and eight of the 28 counts are missed, with ω 1 and 1.4·10^-3 fourteen: disks round 0.25 Suns and more end sooner, as counted, but those of 0.08 to 0.15 Suns and of the brightest regions are gone (computed here). So ω a half with the weaker drive fits the counts as well as ours. What falls onto stars at 2 million years hardly hangs on it over 0.2 Suns.
-- Only the stirring opens gaps, turns planets and warms the gas by its fall; what falls through a radius counts both ([migration](migration.md), [disk-heat](disk-heat.md)).
+- Only the stirring opens gaps and turns planets; what falls through a radius counts both ([migration](migration.md)). Neither warms the middle of the disk ([disk-heat](disk-heat.md)).
 
 ## The exact solution
 

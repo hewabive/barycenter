@@ -20,7 +20,7 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 - As Class I ends, disks round 0.14, 0.25, 0.57 and 1 Sun hold 0.013, 0.024, 0.047 and 0.077 Suns on the middle, two of three within a factor of 2.4 of that (100 disks each, computed here).
 - Class I disks of Perseus hold 0.033 Suns on the median, a hundred times their dust (Tychoniec and others 2018, their figure 12), or 52 Earths of dust (Tychoniec and others 2020). The masses of their stars are not known (Emsenhuber and others 2023, their section 3.2); they are taken for the middle of the stars of Kroupa, about a quarter of a Sun. Held to half again beyond either (`nebula.test.ts`).
-- No made disk breaks under its own weight. The least Toomre parameter, c_s Ω/(πGΣ), of any ring at any time is 2.5, 1.7, 1.4 and 1.3 in twelve disks each round 0.2, 0.5, 1 and 2 Suns, in the first thousand years of the infall, and a thin disk breaks under 1 (computed here; Kratter and Lodato 2016, their equations 2 and 14).
+- No made disk breaks under its own weight. The least Toomre parameter, c_s Ω/(πGΣ), of any ring at any time is 2.4, 1.7, 1.4 and 1.3 in twelve disks each round 0.2, 0.5, 1 and 2 Suns, in the first ten thousand years of the infall or as it ends, and a thin disk breaks under 1 (computed here; Kratter and Lodato 2016, their equations 2 and 14).
 - So the module makes no brown dwarfs by the breaking of disks; those of [companions](companions.md) are drawn.
 
 ## Known wrong

@@ -11,6 +11,7 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 - Grains grow by e in the turns it takes the dust to meet its own share of the gas (Appelgren and others 2023, their equation 11), up to the size at which they break or drift away faster than they grow. Of those sizes 0.37 and 0.55 are taken (their equations 12 and 13), and 0.75 or 0.97 of the dust is in the large grains (Emsenhuber and others 2023, their equation 3). Both follow Birnstiel and others (2012).
 - They break at 2 m/s, ice and rock alike (Lenz and others 2020). That is above the 1 m/s at which dry grains of rock stop sticking in the laboratory (Steinpilz and others 2019), and ice sticks no better in newer experiments (Emsenhuber and others 2023).
 - Two speeds break them, and the slower grains of the two are taken: that of the stirring, and that at which grains of unlike size drift past one another (Pinilla and others 2021, their equation A.10, with 0.3 as the size of the smaller to the larger; `GRAINS.unlike`). Lenz and others (2020, their section 4.4) name both. Without the second, dust at the rim grows too large and is lost.
+- Minerals stick better only over some 1000 K (Pillich and others 2021), and nobody has broken them so hot, so hot rock breaks at the same speed.
 - On the disk of Pinilla and others, whose grains break at 1 m/s, the largest after a million years, theirs read by eye from their figure 2 (held within a fifth):
 
 | stirring | 1 AU, cm: ours, theirs | 10 AU        | 100 AU         |
@@ -36,7 +37,7 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 - Pebbles that drift are held up by traps anywhere in the disk, and a share of them becomes planetesimals over five heights of the gas (Lenz and others 2019). A trap lasts 100 turns, and makes some only where it gathers a body 100 km across in that time (`TRAPS`; theirs).
 - The numbers are one whole set, that of the disk Lenz and others (2020) find most fit for the Solar System: a share of 0.05, broken at 2 m/s, stirred by 3·10^-4, traps from 1600 turns on, half the grains of a Stokes number of 0.005 held and 0.97 of those of 0.01 (their equation 31).
-- Their disk is laid whole, ours falls in. So the 1600 turns are those the gas of a place has made on the mean: one more with each turn, and gas new from the cloud has made none (derived here). A disk of a Sun makes 45 Earths so, one of 0.2 Suns 7.1. Counted from the last gas that falls in they would make 23 and 1.1, from the first moment 45 and 7.2 (32 disks each, computed here).
+- Their disk is laid whole, ours falls in. So the 1600 turns are those the gas of a place has made on the mean: one more with each turn, and gas new from the cloud has made none (derived here). A disk of a Sun makes 89 Earths so, one of 0.2 Suns 9.9. Counted from the last gas that falls in they would make 66 and 3.7, from the first moment as many as ours (32 disks each, computed here).
 - On that disk, the planetesimals after a million years beside their figure B.2, by eye, with the heat read back from their figure B.3 (held within a third from 2 AU out, within three times inside):
 
 | AU          | 0.45 | 1   | 2   | 3   | 10  | 20   |
@@ -45,7 +46,8 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 | theirs      | 1    | 9   | 38  | 28  | 1.9 | 0.15 |
 
 - With the numbers of Lenz and others (2019) in place of these, their own disk makes 131 and 160 Earths for shares of 0.1 and 0.8, where they show 120 and 150 (figures 4 and 9, by eye; held within a fifth). Cells four times narrower and steps three times shorter move the whole by under 2 percent (tested).
-- A made disk of a Sun makes 45 Earths on the middle, 23 to 87 in two of three, of 1.2 percent of its dust. Half of them are made by 0.50 million years and nine tenths by 0.80 (32 disks, computed here).
+- A made disk of a Sun makes 89 Earths on the middle, 40 to 180 in two of three, of 2.5 percent of its dust. Half of them are made by 0.52 million years and nine tenths by 0.76 (32 disks, computed here). At steps a fifth as long disks of 0.2 to 2 Suns make 1 to 7 percent more on the middle (24 disks each, computed here).
+- Of these 0.17 Earths lie inside 0.3 AU and 7.0 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
 - Planetesimals stay where they are made. They keep the make and the heat of the dust they came from, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
 - They are followed as bodies of 300 m, as in NGPPS (Emsenhuber and others 2021a, their Table 1), and do not grind one another down. They weigh 3.2 g/cm³ where dry and 1 where icy, and between by their ice.
 
@@ -62,20 +64,19 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## Known wrong
 
-- Near the star hardly any rock is made: none inside 0.3 AU round a Sun and 0.004 Earths from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Minerals stick better only over some 1000 K (Pillich and others 2021), and nobody has broken them so hot. What that asks of rocky planets is in [dry-rock](dry-rock.md).
 - Smooth disks lose their dust too fast. Measured disks are of two kinds: those with rings, holes or an extent over 40 AU keep their dust for 10 million years, the compact ones lose it (van der Marel and Mulders 2021). Ours are of the second kind and are held to it alone, by their fits of dust to the star's mass (their table 2). Ours stand without planets in the light of the regions measured, 3.5 Habing, are counted as Pascucci and others (2016, their equation 2) count theirs, and only while their gas lasts (middles of 32 disks each, computed here):
 
 | Suns | 1 to 3 My, Earths: ours, compact | 3 to 5 My   | with structure, all ages |
 | ---- | -------------------------------- | ----------- | ------------------------ |
 | 0.2  | 0.04, 0.68                       | 0.003, 0.81 | 4                        |
-| 0.5  | 1.2, 1.9                         | 0.08, 1.5   | 10                       |
+| 0.5  | 1.1, 1.9                         | 0.08, 1.5   | 10                       |
 | 1    | 9.3, 4.0                         | 0.5, 2.5    | 20                       |
 
 - Close enough is the scatter of their fit, 0.55 in the logarithm, 3.5 times. So the first million years after the infall hold round 0.5 and 1 Suns. Round 0.2 Suns, and past 3 million years round all, our disks are 5 to 280 times too empty.
-- No disk of the ringed kind is made, 9 percent of those round stars of 0.1 to 0.5 Suns, 27 to 1 Sun and half or more above (van der Marel and Mulders 2021, their figure 6). A ring that lets nothing pass 20 AU from the end of the infall on would leave 2.1 and 36 Earths at 2 million years round 0.2 and 1 Suns, with half and a sixth of the planetesimals inside 3 AU (24 disks, computed here). The traps of Lenz and others leave out the dust they hold (2020, their section 4.3).
-- The heat of a disk does not follow the dust that is left in it. With the depth of that dust 1 AU round a Sun would stand at 186 K for 387 at a million years, and round 0.2 Suns at 75 for 113 (24 disks, computed here).
-- Grains do not bounce. The speeds measured for it run from 0.04 to 1 m/s (Jiang and others 2024, after others). At the first a disk of a Sun would make a fiftieth of its planetesimals, at the second three fifths, and hold 12 or 4 times the dust at 2 million years (24 disks, computed here).
-- Three smaller things are left out: grains that settle at unlike speeds and those that circle at unlike speeds, which break none that the two named here do not; the push of dust on the gas, which moves the dust held by under a tenth (computed here), as Toci and others (2021) find it not significant where dust drifts fast.
+- No disk of the ringed kind is made, 9 percent of those round stars of 0.1 to 0.5 Suns, 27 to 1 Sun and half or more above (van der Marel and Mulders 2021, their figure 6). A ring that lets nothing pass 20 AU from the end of the infall on would leave 2.0 and 36 Earths at 2 million years round 0.2 and 1 Suns, with two thirds of the planetesimals inside 3 AU (24 disks, computed here). The traps of Lenz and others leave out the dust they hold (2020, their section 4.3).
+- The heat of a disk does not follow the dust that is left in it. As its friction is freed high up ([disk-heat](disk-heat.md)), its depth hardly heats its middle: with the dust that is left, over the thickness of the gas, disks of 0.2 to 2 Suns make as many planetesimals within a tenth. At the steps in use they would make up to 4.5 times as many, which goes with steps a fifth as long (24 disks each, computed here).
+- Grains do not bounce. The speeds measured for it run from 0.04 to 1 m/s (Jiang and others 2024, after others). At the first a disk of a Sun would make an eightieth of its planetesimals, at the second two fifths, and hold 12 or 4 times the dust at 2 million years (24 disks, computed here).
+- Three smaller things are left out: grains that settle at unlike speeds and those that circle at unlike speeds, which break none that the two named here do not; the push of dust on the gas, which moves the dust held by about a tenth (computed here), as Toci and others (2021) find it not significant where dust drifts fast.
 - Planetesimals are made 100 km across and eaten as bodies of 300 m. What would grind the one to the other is not made.
-- Hardly any planetesimals are made late. The parents of chondrites formed 2 million years after the first solids or later (Morbidelli and others 2022, their section S5), and the small bodies of the Kuiper belt late too, as they never parted inside. A body of 10 km and half ice made when half of ours are would warm to 360 to 450 K by aluminium 26 (computed here), far past what the ices of comets bear. Of a disk of a Sun 0.4 percent on the mean is made so late (32 disks, computed here), as its pebbles are gone by then.
+- Hardly any planetesimals are made late. The parents of chondrites formed 2 million years after the first solids or later (Morbidelli and others 2022, their section S5), and the small bodies of the Kuiper belt late too, as they never parted inside. A body of 10 km and half ice made when half of ours are would warm to 360 to 450 K by aluminium 26 (computed here), far past what the ices of comets bear. Of a disk of a Sun 0.25 percent on the mean is made so late (32 disks, computed here), as its pebbles are gone by then.
 - Above 1000 K the gas should be stirred more, and light should strike the inner wall of the disk. Neither is made. With the second the hot edge would stand at 0.09 AU round a Sun at 2 million years (Flock and others 2019; computed here), where our disks begin at 0.06.
