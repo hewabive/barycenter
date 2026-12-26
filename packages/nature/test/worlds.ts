@@ -201,6 +201,34 @@ export const RETURNING: World = {
   },
 };
 
+export const REGATHERED: [world: World, ages: number[]][] = [
+  [
+    {
+      label: "a planet of 0.1 Earths, 0.1 AU from 0.45 Suns, whose moon fell in its first years",
+      age: 0.3 * GIGAYEAR,
+      layout: {
+        star: { mass: 0.45 * SUN_MASS },
+        zones: [
+          {
+            planets: [
+              {
+                orbit: 0.1 * ASTRONOMICAL_UNIT,
+                mass: 0.1 * EARTH_MASS,
+                stretch: 0.003,
+                made: { gas: 0, water: 0 },
+                told: { free: 4 * HOUR, lean: 0.4 },
+                moons: [{ mass: 2e-4 * EARTH_MASS, orbit: 1.2e-4 * ASTRONOMICAL_UNIT, stretch: 0 }],
+              },
+            ],
+          },
+        ],
+      },
+    },
+    [0.01, 0.03, 0.07, 0.1, 0.14, 0.2, 0.3, 1.2],
+  ],
+  [RETURNING, [0.2, 0.3, 0.5, 0.8, 1.2, 2, 3, 5, 8]],
+];
+
 export const RING_FED = 2e-4;
 
 const ICY_RINGED = [
@@ -888,6 +916,25 @@ export const SLOWED: World = {
   layout: {
     star: { mass: 0.7 * SUN_MASS },
     zones: [{ planets: [bareAt(0.25, 1, 1e-3, 0.02), bareAt(0.45, 1, 1e-3, 0.02)] }],
+  },
+};
+
+export const SLOWED_BY_MOON: World = {
+  label: "a planet of 1 Earth with a moon of 0.025 Earths at 0.0015 AU",
+  age: 6 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            ...bareAt(2, 1, 1e-3, 0.02),
+            told: { free: 12 * HOUR },
+            moons: [{ mass: 0.025 * EARTH_MASS, orbit: 0.0015 * ASTRONOMICAL_UNIT, stretch: 0 }],
+          },
+        ],
+      },
+    ],
   },
 };
 

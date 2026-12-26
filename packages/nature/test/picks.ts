@@ -71,7 +71,6 @@ const WILD_FINISHED: Plan = { star: null, age: 0.015 * GIGAYEAR };
 const FINISHED_WITHIN = 0.007 * GIGAYEAR;
 const FINISHED_AT = 0.8 * ASTRONOMICAL_UNIT;
 const FINISHED_LEAST = 0.1 * EARTH_MASS;
-const WILD_RINGED: Plan = { star: null, age: 0.3 * GIGAYEAR };
 const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
@@ -105,7 +104,6 @@ const PAST_STEPS = 40;
 const ROUNDED_FIRST = GIGAYEAR;
 const ROUNDED = 0.5;
 const MELT_BEFORE = 0.0035 * GIGAYEAR;
-const REGATHERED_FROM = 0.05 * GIGAYEAR;
 export const SHAKEN_FROM = 0.2 * GIGAYEAR;
 const GROWN = 1e-3;
 const OWN_LIGHT = 0.9;
@@ -796,14 +794,6 @@ export const PICKS = {
     count: 2,
     where: moonHeld,
   },
-  slowedWithPast: {
-    plan: { star: null },
-    most: 1000,
-    count: 1,
-    where: (body, system) =>
-      moonHeld(body, system) &&
-      system.bodies.some(({ physics }) => (physics.vent?.past.length ?? 0) > 0),
-  },
   polarCapped: {
     plan: { star: null },
     most: 1000,
@@ -838,37 +828,6 @@ export const PICKS = {
         ({ gas, phase }) => gas === "nitrogen" && phase === "liquid",
       ) ??
         false),
-  },
-  ringRegathered: {
-    plan: WILD_RINGED,
-    most: 100,
-    count: 2,
-    where: (body, system, seed) => {
-      const host = hostOf(body, system);
-      const early = laidAt(seed, WILD_RINGED, REGATHERED_FROM);
-      const then = early.bodies.find(({ name }) => name === host?.name);
-      const before = then === undefined ? [] : gatheredOf(then, early);
-      return (
-        body.gathered?.turn !== undefined &&
-        before.length === 1 &&
-        !system.bodies.some(({ name }) => name === before[0])
-      );
-    },
-    momentsOf: () => [REGATHERED_FROM],
-  },
-  sharedPlanet: {
-    plan: { star: null },
-    most: 2000,
-    count: 1,
-    where: (body, system) => {
-      const host = hostOf(body, system);
-      return (
-        body.shared !== null &&
-        body.shared.sway <= Math.PI / 2 &&
-        host !== undefined &&
-        starborn(host.physics)
-      );
-    },
   },
   beyondModule: {
     plan: { star: null },

@@ -74,11 +74,13 @@ import {
   LEANING_GIANT,
   LIT_NIGHT,
   laidAs,
+  REGATHERED,
   RETURNING,
   ROUND_TWINS,
   ROUNDED_MOONS,
   SHEDDING_BESIDE,
   SLOWED,
+  SLOWED_BY_MOON,
   SMALL_MOONS,
   STEAM_HELD,
   type Torn,
@@ -132,9 +134,17 @@ const READS: [world: World, ages: number[], what: string, happened: Happened][] 
     "a planet its star slows",
     ([first, , last]) => last.bodies[2].physics.day > 1.5 * first.bodies[2].physics.day,
   ],
+  [
+    SLOWED_BY_MOON,
+    [0.3, 2, 6],
+    "a planet slowed to the month of its moon",
+    ([first, , last]) => {
+      const heldIn = ({ bodies: [, planet, moon] }: Sketched) =>
+        planet.physics.day === moon.physics.year;
+      return !heldIn(first) && heldIn(last);
+    },
+  ],
 ];
-
-const SLOWED_READS = [0.3, 2, 6];
 
 const WATT = 1;
 const ROUND = 1e-12;
@@ -305,11 +315,6 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
   for (const [world, ages, what, happened] of READS) {
     await t.test(`${world.label}, ${what}`, () => {
       struckBodies += readsAlike([world, ages, what], null, happened);
-    });
-  }
-  for (const { seed, label } of examplesOf("slowedWithPast")) {
-    await t.test(`${label}, a planet slowed to the month of its moon`, () => {
-      struckBodies += readsAlike([seed, SLOWED_READS, "a planet slowed to the month of its moon"]);
     });
   }
   assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);
@@ -594,19 +599,13 @@ test("the past of a body that loses water between two reads is the same at eithe
   }
 });
 
-const REGATHERED_READS = [0.07, 0.1, 0.14, 0.2].map((age) => age * GIGAYEAR);
-
 test("a moon a ring gathers is one body from its gathering on, and once lost is lost for good", async (t) => {
-  for (const { seed, body: last, system, moments, label } of examplesOf("ringRegathered")) {
-    await t.test(label, () => {
-      const [from] = moments;
-      const host = system.bodies[last.parent ?? 0].name;
+  for (const [world, ages] of REGATHERED) {
+    await t.test(world.label, () => {
       const gathered = new Map<string, number>();
       const lost = new Set<string>();
-      for (const age of [from, ...REGATHERED_READS, last.physics.age, 4 * last.physics.age]) {
-        const { bodies } = sketched(seed, { star: null, age });
-        const at = bodies.find(({ name }) => name === host)?.id;
-        const now = bodies.filter((body) => body.gathered !== null && body.parent === at);
+      for (const age of ages.map((each) => each * GIGAYEAR)) {
+        const now = laidAs(world, age).bodies.filter((body) => body.gathered !== null);
         for (const { name, gathered: told } of now) {
           const born = age - (told?.since ?? 0);
           assert.ok(!lost.has(name), `${name} is back at ${age / GIGAYEAR}`);
