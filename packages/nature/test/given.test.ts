@@ -335,7 +335,8 @@ test("a star told when its disk let it go turns faster the sooner that was, what
   const [soon, late] = [0.002, 0.008].map((freed) => dayOf(1, { freed: freed * GIGAYEAR }));
   assert.ok(soon < 0.95 * late, `${soon} ${late}`);
   assert.equal(dayOf(2, { freed: 0.002 * GIGAYEAR }), soon);
-  assert.notEqual(dayOf(2, {}), dayOf(1, {}));
+  assert.equal(dayOf(2, {}), dayOf(1, {}));
+  assert.notEqual(dayOf(1, { luck: 0.8 }), dayOf(1, {}));
 });
 
 test("a planet told the seed of its lock draws by that seed, and not by its own", () => {
