@@ -143,3 +143,67 @@ export function seatAt(
   }
   return carried(seat, last, time);
 }
+
+export interface GatheredPoint {
+  time: number;
+  orbit: number;
+  stretch: number;
+  solids: number;
+  gas: number;
+  water: number;
+}
+
+const wetIn = ({ pebbles, boulders }: Gathering, wet: number[]) =>
+  pebbles.reduce((sum, mass, band) => sum + (mass + boulders[band]) * wet[band], 0);
+
+function wetOf(line: Line, time: number, wet: number[]): number {
+  const own = line.growth.length === 0 ? 0 : wetIn(gatheredAt(line.growth, time), wet);
+  return line.joinings
+    .filter((joining) => joining.time <= time)
+    .reduce((sum, { joined }) => sum + wetOf(joined, Number.POSITIVE_INFINITY, wet), own);
+}
+
+function heldWetOf(history: History, time: number, wet: number[]): number {
+  return history.marks.reduce(
+    (sum, mark) =>
+      mark.joined === undefined || mark.time > time
+        ? sum
+        : sum + heldWetOf(mark.joined, mark.time, wet),
+    wetOf(history, history.since, wet),
+  );
+}
+
+const shareOf = (part: number, whole: number) => (whole > 0 ? Math.min(1, part / whole) : 0);
+
+export function pointsOf(history: History, wet: number[]): GatheredPoint[] {
+  const { growth, joinings, since, orbit, solids, gas, marks } = history;
+  const grown = growth.map((entry) => {
+    const met = joinings.filter((joining) => joining.time <= entry.time);
+    const held = met.reduce((sum, { joined }) => sum + joined.solids, solidsIn(entry));
+    const water = met.reduce(
+      (sum, { joined }) => sum + wetOf(joined, Number.POSITIVE_INFINITY, wet),
+      wetIn(entry, wet),
+    );
+    const { time, orbit, stretch, gas } = entry;
+    return { time, orbit, stretch, solids: held, gas, water: shareOf(water, held) };
+  });
+  let water = wetOf(history, since, wet);
+  const after = [{ time: since, orbit, stretch: 0, solids, gas, water: shareOf(water, solids) }];
+  for (const [at, mark] of marks.entries()) {
+    if (mark.joined !== undefined) {
+      water += heldWetOf(mark.joined, mark.time, wet);
+    }
+    if (mark.time !== marks[at + 1]?.time) {
+      const { time, to, solids, gas } = mark;
+      after.push({
+        time,
+        orbit: to.orbit,
+        stretch: to.stretch,
+        solids,
+        gas,
+        water: shareOf(water, solids),
+      });
+    }
+  }
+  return [...grown, ...after];
+}

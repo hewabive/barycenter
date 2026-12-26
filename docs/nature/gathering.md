@@ -2,7 +2,7 @@
 
 When a planet is whole, and how its gas comes to it. A body of no module and without gas is whole by the rule of [growth](growth.md).
 
-Code: `packages/nature/src/growth.ts` (`Level`, `levelsBy`, `struckBy`, `shareAt`, `timeOf`, `paceAt`, `joinedAt`, `gasWith`, `COOLED`), `gathering.ts` (`recorderOf`, `gatheredAt`), `mergers.ts` (`merged`, `madeBy`), `history.ts` (`historiesOf`, `grownBy`), `trail.ts` (`trailOf`), `layout.ts` (`raisedOf`, `growthOf`, `drawnDone`).
+Code: `packages/nature/src/growth.ts` (`Level`, `levelsBy`, `struckBy`, `shareAt`, `timeOf`, `paceAt`, `joinedAt`, `gasWith`, `COOLED`), `gathering.ts` (`recorderOf`, `gatheredAt`), `mergers.ts` (`merged`, `madeBy`), `history.ts` (`historiesOf`, `grownBy`, `pointsOf`), `trail.ts` (`trailOf`), `layout.ts` (`raisedOf`, `growthOf`, `drawnDone`, `gatheringOf`), `system.ts` (`gatheringsOf`).
 Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test.ts`, `given.test.ts`, `past.test.ts`, `life.test.ts`, `trail.test.ts`, `architecture.test.ts`.
 
 ## When it is whole
@@ -33,10 +33,12 @@ Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test
 ## The record from its seed
 
 - Growth in the gas hands on a record of each body (`growth`, `recorderOf`; `gathering.ts`): the time, its orbit and stretch, its gas, and the solids it has gathered by the heat at which they condensed, pebbles and planetesimals apart, as pebbles lose their ices in an envelope. With them go the energy of the speed the planetesimals had far from the body, and their mass weighed by the aluminium 26 left as they were made. The planetesimals count here as made at the first moment.
-- It begins as the body reaches 0.01 Earths ([forming](forming.md)). What it gathered while smaller stands in its first entry, and a smaller body that strikes it is told as gathered and not as a merger.
-- An entry stands where a straight line between its neighbours would miss the orbit, the gas or any band of the solids by a percent of the whole (`WITHIN`; chosen for play).
-- A merger in the gas (`joinings`) holds its time, both masses, the speed at which they met, and the record of the lighter from its own 0.01 Earths. That speed is the escape from both at touch, with the stretch of both orbits added by squares (`blowOf`; derived here). The core keeps the gas of the heavier.
+- It begins with the seed ([forming](forming.md)), so a body that strikes it in the gas, however small, is told as a merger.
+- An entry stands where a straight line between its neighbours would miss the orbit, the gas or any band of the solids by a percent of the whole, or of 0.01 Earths while the body is lighter (`WITHIN`; chosen for play).
+- A merger in the gas (`joinings`) holds its time, both masses, the speed at which they met, and the record of the lighter from its own seed. That speed is the escape from both at touch, with the stretch of both orbits added by squares (`blowOf`; derived here). The core keeps the gas of the heavier.
 - Each record tells only what its own line gathered; `grownBy` adds the solids of all that had joined by then. The gas a body held as its disk ended is the last entry.
+- The record of a zone (`gatheringOf`), asked of a system by its seed and plan (`gatheringsOf`; [architecture](../architecture.md)), follows every body from its seed through the encounters after the gas: its time, orbit, stretch, solids, gas and share of water in its solids (`pointsOf`), and its end.
+- That end is one for each body that stands as the gas ends: listed among the planets by its seed, joined to another body in the gas or after it, thrown out, fallen onto its star, drawn in by its tide, freed past the reach of its star or cut by the edges of its zone. Bodies the gas gives back to the swarm and those that fall onto the star in it are not told.
 - The bands are the heats at which the kinds of [birth-cloud](birth-cloud.md) freeze, its organics, salts and ammonia with them (`FREEZING`).
 
 ## How its gas comes

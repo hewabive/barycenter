@@ -103,7 +103,7 @@ interface Own {
   boulders: number[];
   stirred: number;
   fresh: number;
-  recorder: Recorder | undefined;
+  recorder: Recorder;
   joinings: Joined[];
   waiting: { entry: Gathering; taken: number[] }[];
 }
@@ -166,7 +166,7 @@ function shareOut(masses: number[], share: number): void {
 
 const nowOf = (
   { state, stretch }: Core,
-  { pebbles, boulders, stirred, fresh }: Own,
+  { pebbles, boulders, stirred, fresh }: Pick<Own, "pebbles" | "boulders" | "stirred" | "fresh">,
 ): Gathering => ({
   time: state.time,
   orbit: state.orbit,
@@ -306,14 +306,17 @@ export function formingOf(
   ): Entry => {
     const mass = sumOf(gathered);
     const core = coreOf({ mass, orbit, time, edge }, medium, setup.stepShare);
+    const kept = {
+      pebbles: FREEZING.map(() => 0),
+      boulders: [...gathered],
+      stirred: 0,
+      fresh: mass,
+    };
     return {
       core,
       own: {
-        pebbles: FREEZING.map(() => 0),
-        boulders: [...gathered],
-        stirred: 0,
-        fresh: mass,
-        recorder: undefined,
+        ...kept,
+        recorder: recorderOf(nowOf(core, kept), SEEDS.embryo),
         joinings: [],
         waiting: [],
       },
@@ -462,22 +465,12 @@ export function formingOf(
     }
   };
   const isEmbryo = ({ core }: Entry) => core.state.solids >= SEEDS.embryo;
-  const begin = (core: Core, own: Own) => {
-    own.recorder = recorderOf(nowOf(core, own));
-  };
-  const swallowed = (heavy: Own, light: Own, heat: number): Own => ({
-    ...heavy,
-    pebbles: heavy.pebbles.map((mass, band) => mass + light.pebbles[band]),
-    boulders: heavy.boulders.map((mass, band) => mass + light.boulders[band]),
-    stirred: heavy.stirred + light.stirred + heat,
-    fresh: heavy.fresh + light.fresh,
-  });
   const merge = (low: Entry, high: Entry): Entry => {
     const [one, two] = [low.core.state, high.core.state];
     const [heavy, light] = massOf(low) >= massOf(high) ? [low, high] : [high, low];
     const struck = [heavy, light].map(({ core: { state, stretch } }) => ({ ...state, stretch }));
     const blow = blowOf(struck[0], struck[1], star);
-    const history = light.own.recorder?.told();
+    const history = light.own.recorder.told();
     const orbit = joinedOf(memberOf(low), memberOf(high));
     const core = coreOf(
       { mass: one.solids + two.solids, orbit, time: one.time, edge },
@@ -512,15 +505,8 @@ export function formingOf(
         joinings: light.own.joinings,
       },
     });
-    const own =
-      history === undefined
-        ? swallowed(heavy.own, light.own, blow.heat)
-        : { ...heavy.own, joinings: [...heavy.own.joinings, joined(history)] };
-    if (own.recorder !== undefined) {
-      own.recorder.leap(nowOf(core, own));
-    } else if (core.state.solids >= SEEDS.embryo) {
-      begin(core, own);
-    }
+    const own = { ...heavy.own, joinings: [...heavy.own.joinings, joined(history)] };
+    own.recorder.leap(nowOf(core, own));
     const entry: Entry = {
       core,
       own,
@@ -785,15 +771,10 @@ export function formingOf(
   };
   const record = (entry: Entry) => {
     const { core, own } = entry;
-    const waiting = own.waiting.splice(0);
-    if (own.recorder !== undefined) {
-      for (const { entry: noted } of waiting) {
-        own.recorder.note(noted);
-      }
-      own.recorder.note(nowOf(core, own));
-    } else if (isEmbryo(entry)) {
-      begin(core, own);
+    for (const { entry: noted } of own.waiting.splice(0)) {
+      own.recorder.note(noted);
     }
+    own.recorder.note(nowOf(core, own));
   };
   let time = 0;
   let spanLeft = Number.POSITIVE_INFINITY;
@@ -982,7 +963,7 @@ export function formingOf(
       isolated: core.isolated,
       crossover: core.crossover,
       outer,
-      growth: own.recorder?.told() ?? [],
+      growth: own.recorder.told(),
       joinings: own.joinings,
     }),
   );

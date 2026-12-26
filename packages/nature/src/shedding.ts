@@ -249,6 +249,7 @@ interface Walked {
 
 export interface Aged extends Encounters {
   histories: Map<number, History>;
+  traced: Map<number, History>;
 }
 
 export function agedOf(
@@ -295,5 +296,5 @@ export function agedOf(
     histories.set(planet.id, history);
     return { ...planet, gas: body.gas };
   });
-  return { ...after, bodies, histories };
+  return { ...after, bodies, histories, traced: met };
 }

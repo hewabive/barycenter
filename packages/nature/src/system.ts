@@ -76,6 +76,8 @@ import {
   FLOOR_SHARE,
   type Freed,
   GAS_BEARING,
+  type GatheringRecord,
+  gatheringOf,
   HOLD_ROOM,
   heavyOf,
   INNER_EDGE,
@@ -356,8 +358,19 @@ interface Laid {
   steps: Stepped[];
   riders: { name: string; born: number }[];
   zones: Zoned[];
+  gatherings: Gatherer[];
   given: GivenSystem;
 }
+
+interface Gatherer {
+  star: string;
+  read: (() => GatheringRecord | null) | null;
+}
+
+const gathererOf =
+  (...asked: Parameters<typeof gatheringOf>): Gatherer["read"] =>
+  () =>
+    gatheringOf(...asked);
 
 type Past = Pick<Laid, "traces" | "records" | "spinning">;
 
@@ -1552,6 +1565,7 @@ function laid(world: number, plan: Plan): Laid {
       id: number;
       layout: Zoning;
       told: GivenZone;
+      read: Gatherer["read"];
     }
   > = [];
   const lay = (zone: Zone): { belts: Disk[]; row: Row[] } => {
@@ -3023,7 +3037,9 @@ function laid(world: number, plan: Plan): Laid {
     const centre = { mass: star.mass, orbit: star.orbit };
     const { pair, stars, companion } = zone;
     const told = { ...layout, planets: planets.map(plainOf) };
-    laidZones.push({ id: zone.around, pair, centre, stars, companion, layout, told });
+    const read =
+      typeof laidFrom === "object" || layout.by !== "module" ? null : gathererOf(zone, dice, prime);
+    laidZones.push({ id: zone.around, pair, centre, stars, companion, layout, told, read });
     zone.scattered = layout.scattered;
     for (const at of layout.belted) {
       belted.add(row[at].draft);
@@ -4160,6 +4176,7 @@ function laid(world: number, plan: Plan): Laid {
     spinning,
     steps,
     zones,
+    gatherings: laidZones.map(({ id, read }) => ({ star: names[id], read })),
     riders,
     given: { star: starred, cloud, prime, zones: laidZones.map(({ told }) => told) },
   };
@@ -4174,18 +4191,17 @@ interface LaidOnce {
 
 let lastLaid: LaidOnce | null = null;
 
+const sameLaid = (kept: LaidOnce, world: number, plan: Plan) =>
+  kept.world === world &&
+  Object.is(kept.plan.star, plan.star) &&
+  Object.is(kept.plan.age, plan.age) &&
+  detailOf(kept.plan) === detailOf(plan) &&
+  (kept.plan.layout ?? "process") === (plan.layout ?? "process");
+
 function laidFor(world: number, plan: Plan, survey: boolean): Laid {
   const kept = lastLaid;
   lastLaid = null;
-  if (
-    kept !== null &&
-    kept.survey !== survey &&
-    kept.world === world &&
-    Object.is(kept.plan.star, plan.star) &&
-    Object.is(kept.plan.age, plan.age) &&
-    detailOf(kept.plan) === detailOf(plan) &&
-    (kept.plan.layout ?? "process") === (plan.layout ?? "process")
-  ) {
+  if (kept !== null && kept.survey !== survey && sameLaid(kept, world, plan)) {
     return kept.made;
   }
   const made = laid(world, plan);
@@ -4247,6 +4263,18 @@ export function spinFor(system: Sketch, name: string): Spin | null {
 
 export function zonesOf(system: Sketch): Zoned[] {
   return zonings.get(system.bodies) ?? [];
+}
+
+export function gatheringsOf(
+  world: number,
+  plan: Plan,
+): { star: string; record: GatheringRecord | null }[] {
+  const made =
+    lastLaid !== null && sameLaid(lastLaid, world, plan) ? lastLaid.made : laid(world, plan);
+  return made.gatherings.map(({ star, read }) => ({
+    star,
+    record: read?.() ?? null,
+  }));
 }
 
 export function describedOf(system: Sketch): GivenSystem | null {

@@ -12,6 +12,7 @@ import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
   EARTH_RADIUS,
+  gatheringsOf,
   type Sketch,
   STAR_LEAST,
   SUN_GLOW,
@@ -25,6 +26,7 @@ import { trackOf } from "../src/infall.ts";
 import { loneWindingOf, shineOf, starAt } from "../src/kindling.ts";
 import {
   diceOf,
+  gatheringOf,
   hostingOf,
   type LaidFrom,
   layoutOf,
@@ -40,6 +42,7 @@ import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
 import { examplesOf } from "./examples.ts";
+import { sketched } from "./systems.ts";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 
@@ -239,6 +242,56 @@ test("a planet of the module is laid where every orbit it has waited on lies ins
     }
   }
   assert.ok(Math.min(asked.far, asked.near, asked.floor) > 3, JSON.stringify(asked));
+});
+
+test("the record of a zone the module gathers ends each body once, lists the planets laid, and follows each from its seed", () => {
+  const ended = new Map<string, number>();
+  for (const seed of SEEDS) {
+    const whole = zoneOf(seed, middleOf(1, seed));
+    for (const zone of [whole, { ...whole, outer: 3 * ASTRONOMICAL_UNIT }]) {
+      const record = gatheringOf(zone, diceOf(seed, 0), SUN.age);
+      assert.ok(record !== null);
+      const { bodies, end } = record;
+      const listed = bodies.flatMap(({ fate }) => (fate.kind === "listed" ? [fate.seed] : []));
+      const laid = placedIn(zone, seed, "process").flatMap((body) =>
+        body.kind === "module" ? [body.seed] : [],
+      );
+      const order = (one: number, two: number) => one - two;
+      assert.deepEqual(listed.sort(order), laid.sort(order), `seed ${seed}`);
+      for (const { id, points, fate } of bodies) {
+        assert.ok(bodies[id].id === id && points[0].solids < 0.01 * EARTH_MASS, `seed ${seed}`);
+        assert.ok(points.every(({ time }, at) => at === 0 || time >= points[at - 1].time));
+        const kind = fate.kind === "joined" && fate.time < end ? "merged in the gas" : fate.kind;
+        ended.set(kind, (ended.get(kind) ?? 0) + 1);
+        if (fate.kind === "joined") {
+          assert.ok(fate.into !== id && bodies[fate.into] !== undefined);
+        }
+      }
+    }
+  }
+  const kinds = ["listed", "joined", "thrown", "cut", "merged in the gas"];
+  assert.ok(
+    kinds.every((kind) => (ended.get(kind) ?? 0) > 0),
+    JSON.stringify([...ended]),
+  );
+});
+
+test("a system told by its seed and plan tells how each zone the module laid gathered, under the name of its star", () => {
+  let read = 0;
+  for (const seed of [1, 2, 3]) {
+    const plan = { star: null };
+    const zones = zonesOf(sketched(seed, plan));
+    const told = gatheringsOf(seed, plan);
+    assert.deepEqual(
+      told.map(({ star }) => star),
+      zones.map(({ star }) => star),
+    );
+    for (const [at, { record }] of told.entries()) {
+      assert.ok(record === null || zones[at].by === "module", `seed ${seed}`);
+      read += record === null ? 0 : 1;
+    }
+  }
+  assert.ok(read > 0);
 });
 
 test("the planets laid in a zone lean about its plane so that they turn about it as a whole", () => {

@@ -120,6 +120,7 @@ export {
   type Top,
   topOf,
 } from "./heights.ts";
+export type { GatheredPoint } from "./history.ts";
 export {
   bulgeOf,
   type Form,
@@ -136,7 +137,13 @@ export {
 } from "./interior.ts";
 export { kindled } from "./kindling.ts";
 export { reliefOf } from "./landform.ts";
-export { LAID_FROM, type LaidFrom } from "./layout.ts";
+export {
+  type GatheredBody,
+  type GatheredFate,
+  type GatheringRecord,
+  LAID_FROM,
+  type LaidFrom,
+} from "./layout.ts";
 export { type Need, type Shut, shutOf } from "./life.ts";
 export {
   assemble,
@@ -297,6 +304,7 @@ export { upperAirOf } from "./steam.ts";
 export { createSystem } from "./stub.ts";
 export {
   describedOf,
+  gatheringsOf,
   type Plan,
   type Stepped,
   sketchSystem,
