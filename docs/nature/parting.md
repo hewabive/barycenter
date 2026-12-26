@@ -2,7 +2,7 @@
 
 What heats a body as it gathers, when its metal sinks and when its ice rises. It holds for planets whose record of growth the forming module gives ([gathering](gathering.md)).
 
-Code: `packages/nature/src/hotgrowth.ts` (`hotOf`, `blowsOf`, `widthsOf`, `STEP`, `SHELLS`), `parting.ts` (`part`, `laidOut`, `LOOSE`), `warming.ts` (`topOf`, `shone`, `conducted`), `melts.ts` (`stonyState`, `mixedState`, `seaState`), `aluminium.ts` (`ALUMINIUM`, `aliveAt`), `parted.ts` (`partingOf`, `heatsIn`, `risenIn`), `whiteness.ts` (`brightWith`), `interior.ts` (`interiorOf`).
+Code: `packages/nature/src/hotgrowth.ts` (`hotOf`, `blowsOf`, `widthsOf`, `STEP`, `SHELLS`), `parting.ts` (`part`, `laidOut`, `LOOSE`), `warming.ts` (`topOf`, `shone`, `conducted`), `melts.ts` (`stonyState`, `mixedState`, `seaState`), `aluminium.ts` (`ALUMINIUM`, `aliveAt`), `parted.ts` (`partingOf`, `heatsIn`, `risenIn`, `warmedIn`), `whiteness.ts` (`brightWith`), `interior.ts` (`interiorOf`).
 Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.test.ts`.
 
 ## What the body is made of
@@ -70,4 +70,4 @@ Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.tes
 - Two bodies that settle into one ball set free more than is counted, up to 0.4 of the energy of the blow for two equal ones (computed here).
 - The high forms of ice, under more than 0.2 GPa, are taken as the first one, and water makes no salts and no clay with the rock.
 - Moons no disk of a giant raised, dwarfs and planets no module made have no record, and part wholly or not at all.
-- The walk of heat that follows ([heat](heat.md)) starts as if the body were parted whole, however it stands here.
+- The walk of heat that follows ([heat](heat.md)) starts as if the body were parted whole, however it stands here. A body whose rock its growth left at 1620 K or more starts at 1620 all the same, and what aluminium 26 still lives in it then is left out, where one left cooler is warmed by it, some past 1900 K (computed here).

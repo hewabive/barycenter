@@ -99,6 +99,7 @@ export interface Physics {
   disks: Disk[];
   lock?: number;
   vent?: Vent;
+  molten?: Molten;
   tide?: number;
   laid?: number;
   pulls?: Pull[];
@@ -292,9 +293,16 @@ export interface Inner {
   dried: number;
 }
 
+export interface Warmed {
+  rock: number;
+  iron: number;
+  ice: number;
+}
+
 export interface Molten {
   from: number;
   to: number;
+  warmed?: Warmed;
   share?: number;
   left?: Inner;
 }

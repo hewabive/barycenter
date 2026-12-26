@@ -7,6 +7,7 @@ import {
   type Make,
   massOf,
   mixedState,
+  plainOf,
   type State,
   seaState,
   stonyState,
@@ -15,7 +16,7 @@ import { type Hot, type Laid, laidOut, RUNNY, sumOver, wholeOf } from "./parting
 import { RADIATION } from "./physics.ts";
 import * as Real from "./real.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
-import type { Band, Heats, Parting, Physics } from "./types.ts";
+import type { Band, Heats, Parting, Physics, Warmed } from "./types.ts";
 
 export interface Cradle {
   cloud: Cloud;
@@ -128,6 +129,41 @@ export function risenIn(
     }
     const [[from, low], [to, high]] = [known[next - 1], known[next]];
     return low + ((high - low) * (time - from)) / (to - from);
+  };
+}
+
+export function warmedIn(
+  history: History,
+  cradle: Cradle,
+  share: Make,
+  done: number,
+): () => Warmed {
+  let known: Warmed | null = null;
+  const walked = (): Warmed => {
+    const widthAt = widthsOf(share);
+    const body = hotOf(growingIn(history, cradle), done, widthAt);
+    const { stones, mixes } = laidOut(body, widthAt(wholeOf(body)));
+    const layers = [
+      ...stones.map(({ shell, melts }) => ({ shell, ...stonyState(shell, melts, shell.joules) })),
+      ...mixes.map(({ shell, melts }) => ({ shell, ...mixedState(shell, melts, shell.joules) })),
+    ];
+    const meanOf = (kind: "rock" | "iron", [mass, warmth]: [number, number]) => {
+      const whole = layers.reduce((sum, { shell }) => sum + shell[kind], mass);
+      const warm = layers.reduce((sum, { shell, heat }) => sum + shell[kind] * heat, warmth);
+      return whole > 0 ? warm / whole : 0;
+    };
+    const rock = meanOf("rock", [0, 0]);
+    const iron = meanOf("iron", [body.core.mass, body.core.joules / IRON_WARMTH]);
+    const clear = body.sea.mass + sumOver(body.mixes).ice;
+    const stored = mixes.reduce((sum, { shell, melts }) => {
+      const { heat } = mixedState(shell, melts, shell.joules);
+      return sum + shell.joules - plainOf(shell) * heat;
+    }, body.sea.joules);
+    return { rock, iron: iron > 0 ? iron : rock, ice: clear > 0 ? stored / clear : 0 };
+  };
+  return () => {
+    known ??= walked();
+    return known;
   };
 }
 

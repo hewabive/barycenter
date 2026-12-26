@@ -73,6 +73,7 @@ import {
   overturnOf,
   platesOf,
   ROCK_MOLTEN,
+  ROCK_START,
   reducingVentedOf,
   riseOf,
   strewnOver,
@@ -3082,12 +3083,22 @@ export function shaped(
   const lostFirst = Math.min(water, past?.lost ?? 0);
   const settledOnce = loneOf(lostFirst);
   const left = brought?.inner ?? null;
+  const warmed =
+    brought === undefined && frozenAt(course) === course.done ? course.warmed?.() : undefined;
   const molten: Molten = {
     from: course.done,
     to: frozenAt(course),
+    ...(warmed !== undefined && warmed.rock < ROCK_START
+      ? { warmed: { rock: trim(warmed.rock), iron: trim(warmed.iron), ice: trim(warmed.ice) } }
+      : {}),
     ...(melted === undefined || left === null
       ? {}
       : { share: trim(melted), left: trimmedInner(left) }),
+  };
+  const moltenNow: Molten = {
+    ...molten,
+    from: trim(molten.from),
+    to: Math.min(trim(molten.to), site.star.age),
   };
   const innerOf = (): Physics => ({
     ...bodyOf(settledOnce, null),
@@ -3481,6 +3492,7 @@ export function shaped(
     return {
       ...(detail === 1 ? {} : { detail }),
       ...(vent === null ? {} : { vent }),
+      ...(vent !== null || fluid || moltenNow.warmed === undefined ? {} : { molten: moltenNow }),
       ...(site.pulls === undefined ? {} : { pulls: site.pulls }),
       ...(site.pulls === undefined || site.tied ? {} : { laid: site.stretch }),
       ...(lock === undefined ? {} : { lock }),
@@ -3619,11 +3631,7 @@ export function shaped(
       redox: trim(lot.redox),
       redoxNow: trim(redoxIn(ledger)),
       ferric: trim(ledger.ferric),
-      molten: {
-        ...molten,
-        from: trim(molten.from),
-        to: Math.min(trim(molten.to), site.star.age),
-      },
+      molten: moltenNow,
       past: made.surface === null ? [] : [...books.surfaces, made.surface],
     };
   };

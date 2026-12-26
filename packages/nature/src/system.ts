@@ -132,7 +132,7 @@ import {
 } from "./moons.ts";
 import { type GasDisk, gasDiskOf, type Mate } from "./nebula.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
-import { partingOf, risenIn } from "./parted.ts";
+import { partingOf, risenIn, warmedIn } from "./parted.ts";
 import {
   ASTRONOMICAL_UNIT,
   clearOf,
@@ -1880,6 +1880,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
           ? {}
           : {
               risen: risenIn(recorded, grownIn, sharesOf(lot.gas, lot.damp, lot.metal), READ_MOST),
+              warmed: warmedIn(recorded, grownIn, sharesOf(lot.gas, lot.damp, lot.metal), done),
             }),
       };
       const turnedAlone = (own: Lot, bid: number): Spin => {

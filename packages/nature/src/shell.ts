@@ -105,7 +105,7 @@ function flooredAt(heat: number): number {
   return low + ((high - low) * (heat - cold)) / (warm - cold);
 }
 
-function storedAt(heat: number): number {
+export function storedAt(heat: number): number {
   return (ICE_HEAT[0] + (ICE_HEAT[1] / 2) * heat) * heat;
 }
 
@@ -233,6 +233,7 @@ export interface Cover {
   since: () => number;
   now: () => Shell | null;
   mark: () => () => void;
+  renew: (time: number) => void;
 }
 
 export function coverOf(begun: (ground: number) => number): Cover {
@@ -254,6 +255,11 @@ export function coverOf(begun: (ground: number) => number): Cover {
     },
     since: () => since,
     now: () => shell,
+    renew: (time) => {
+      if (!fallen) {
+        [shell, since] = [null, time];
+      }
+    },
     mark: () => {
       const kept = { shell: shell === null ? null : copiedShell(shell), since, fallen };
       return () => {

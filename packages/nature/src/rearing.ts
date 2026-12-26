@@ -4,7 +4,7 @@ import { type Gathering, gatheredAt } from "./gathering.ts";
 import { climbOf, fedUntil, gasWith, TRICKLE } from "./growth.ts";
 import { type History, heldBy, type Line } from "./history.ts";
 import { framed, type Lot, type Made } from "./lots.ts";
-import { type Cradle, makesOf, partingOf, risenIn } from "./parted.ts";
+import { type Cradle, makesOf, partingOf, risenIn, warmedIn } from "./parted.ts";
 import {
   densityOf,
   GRAVITY,
@@ -242,6 +242,7 @@ export function rearedBy(
     const cradle: Cradle = { cloud, gas: nursery.until, glowAt, coldAt };
     const { dawn, clear } = course;
     const whole = { time: last.time, mass: 1, gas: 1 };
+    const shares = { iron: shareOf("iron"), rock: shareOf("rock"), ice };
     const own: Course = {
       done: last.time,
       born: growth[0].time,
@@ -251,12 +252,8 @@ export function rearedBy(
       dawn,
       ...(clear === undefined ? {} : { clear }),
       steam: 0,
-      risen: risenIn(
-        line,
-        cradle,
-        { iron: shareOf("iron"), rock: shareOf("rock"), ice },
-        READ_MOST,
-      ),
+      risen: risenIn(line, cradle, shares, READ_MOST),
+      warmed: warmedIn(line, cradle, shares, last.time),
     };
     const beyond = ice >= ICY_SHARE;
     const made: Made = { beyond, ...(beyond ? { water: ice } : {}) };

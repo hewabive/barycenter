@@ -179,6 +179,7 @@ const trimmedHeats = ({ core, rock, mix, sea, flow }: Heats): Heats => ({
 export function trimmed(physics: Physics): Physics {
   return {
     ...(physics.vent === undefined ? {} : { vent: physics.vent }),
+    ...(physics.molten === undefined ? {} : { molten: physics.molten }),
     ...(physics.before === undefined
       ? {}
       : {

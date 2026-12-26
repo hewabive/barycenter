@@ -1,3 +1,4 @@
+import { ALUMINIUM, aliveAt } from "./aluminium.ts";
 import { SWITCHING, trim } from "./digits.ts";
 import {
   denseAt,
@@ -63,6 +64,7 @@ import {
   pressedUnder,
   roofAtRest,
   type Shell,
+  storedAt,
   THAW,
   thawAt,
   walkedThrough,
@@ -82,6 +84,7 @@ import {
   type Pull,
   type Surface,
   type Vent,
+  type Warmed,
 } from "./types.ts";
 import { detailOf, IMPACT_KEPT, nodeAfter, nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
@@ -1321,11 +1324,18 @@ function stillSpeedOf(rock: number, viscous: number, pull: number, tall: number)
   return ((STILL_SPEED * ROCK_SPREAD) / tall) * Math.sqrt(share);
 }
 
-function sparedIn(layers: Layer[], stone: Stone | null): (ground: number) => number {
+function sparedIn(
+  layers: Layer[],
+  stone: Stone | null,
+  warmed: Warmed | undefined,
+): (ground: number) => number {
   const iced = layers.filter(({ matter }) => matter === "ice");
   const ice = iced.reduce((sum, { mass }) => sum + mass, 0);
   if (!(ice > 0)) {
     return () => 0;
+  }
+  if (warmed !== undefined) {
+    return (ground) => Math.max(0, warmed.ice - storedAt(ground));
   }
   const width = Math.max(...iced.map(({ radius }) => radius));
   const whole = (stone?.mass ?? 0) + ice;
@@ -1413,6 +1423,14 @@ function castOf(stone: Stone) {
       growing: wide / (3 * IRON_FREEZING * frozen * frozen * wide - held * cooled),
     };
   };
+  const storedBy = (top: number) => {
+    let [low, high] = [held * top - IRON_FREEZING, held * top];
+    for (let halving = 0; halving < 50; halving++) {
+      const middle = (low + high) / 2;
+      [low, high] = coreAt(middle).top < top ? [middle, high] : [low, middle];
+    }
+    return high;
+  };
   const steepness = cored ? (IRON_GRIP * sunk * dense) / stiffAt(joint) : 0;
   const silicate = (4 / 3) * Math.PI * (Real.pow(radius, 3) - Real.pow(heart, 3));
   const shellOf = (depth: number) => {
@@ -1443,6 +1461,7 @@ function castOf(stone: Stone) {
     snowing,
     held,
     coreAt,
+    storedBy,
     steepness,
     silicate,
     shellOf,
@@ -1461,7 +1480,7 @@ function cooked(
   reckon: Reckoning,
   stops: (time: number) => number,
   walking: boolean,
-  { from: struck, to: froze, share: melted = 1, left }: Molten,
+  { from: struck, to: froze, share: melted = 1, left, warmed }: Molten,
   detail: number,
   cutAt: () => number | null,
   farthest: () => number | null,
@@ -1475,7 +1494,10 @@ function cooked(
     CORE_STEP * Real.pow(Math.min(1, stone.mass / EARTH_MASS), CORE_STEP_GROWTH),
   );
   const begunBy = (made: typeof cast): Inner => {
-    const { held, lift, warmest } = made;
+    const { held, lift, warmest, storedBy } = made;
+    if (warmed !== undefined) {
+      return { rock: warmed.rock, iron: storedBy(warmed.iron * lift), dried: 0 };
+    }
     const hot = held * Math.max(ROCK_START * lift + step, warmest);
     const mixed = (molten: number, solid: number) => melted * molten + (1 - melted) * solid;
     return left === undefined
@@ -1716,6 +1738,9 @@ function cooked(
       rock = Math.min(ROCK_MOLTEN, Math.max(ROCK_START, ground));
     }
     ocean = molten;
+    if (freezing && warmed !== undefined) {
+      cover.renew(time);
+    }
     clocked ||= freezing;
     const edge = [struck, froze].find((at) => at > time) ?? Number.POSITIVE_INFINITY;
     const until =
@@ -1811,8 +1836,9 @@ function cooked(
         mantle *
         stone.decay *
         decayOf(midway ? time : time + span / 2, stone.thorium, stone.potassium);
+      const alive = warmed === undefined || time < froze ? 0 : aliveAt(time + span / 2);
       kindled = decay * enriched;
-      made = decay - kindled;
+      made = decay - kindled + (mantle * ALUMINIUM.heat * alive) / ALUMINIUM.life;
       surfaced = hull === null ? kindled : 0;
       if (midway && tide === null) {
         const { column, ground } = cast.stone;
@@ -2353,7 +2379,8 @@ export function warmthOf(
   const calm = calmOf(physics, steady);
   const calmed: Reckoning = (...[time, , , , , power, beneath]) => calm(time, beneath, power);
   const listed = stoneOf(physics, inside);
-  const frost = coverOf(sparedIn(layers, listed));
+  const begun = molten ?? physics.vent?.molten ?? physics.molten ?? { from: 0, to: 0 };
+  const frost = coverOf(sparedIn(layers, listed, begun.warmed));
   const tidal = tidalOf(physics, host, layers, steady, bare, frost, told);
   const stoneAt = listed === null ? null : stonesOf(physics, listed, steady);
   const first = bare ? calm(physics.remade ?? 0) : (past[0] ?? steady);
@@ -2370,7 +2397,7 @@ export function warmthOf(
           reckon ?? (bare ? calmed : readOf(past)),
           stops ?? aheadOf(bare ? turnsOf(physics) : past.map(({ since }) => since)),
           reckon !== undefined,
-          molten ?? physics.vent?.molten ?? { from: 0, to: 0 },
+          begun,
           detailOf(physics),
           cutAt,
           farthest,

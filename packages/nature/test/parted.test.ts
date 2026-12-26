@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { sunOf } from "../forming/seen.ts";
 import type { GivenStar } from "../src/companions.ts";
 import type { GivenSystem } from "../src/given.ts";
+import { warmthOf } from "../src/heat.ts";
 import type { History } from "../src/history.ts";
 import { interiorOf, quickestOf, solidOf, solidWidth } from "../src/interior.ts";
 import { partingIn, partingOf } from "../src/parted.ts";
@@ -122,12 +123,12 @@ test("what a walked body tells of its layers adds up to all its metal, rock and 
   assert.equal(partingIn({ core, sea, stones: [shell(0, 10, 0)], mixes: [] }), null);
 });
 
-const gathering = (time: number, mass: number) => ({
+const gathering = (time: number, mass: number, band = ROCKY) => ({
   time: time * MEGAYEAR,
   orbit: 2 * ASTRONOMICAL_UNIT,
   stretch: 0,
   pebbles: FREEZING.map(() => 0),
-  boulders: FREEZING.map((_, band) => (band === ROCKY ? mass : 0)),
+  boulders: FREEZING.map((_, at) => (at === band ? mass : 0)),
   stirred: 0,
   fresh: 0,
   gas: 0,
@@ -140,12 +141,19 @@ const gatheredTo = (mass: number, seed: number): History => ({
   marks: [],
 });
 
-const laidWith = (mass: number, kin: GivenStar[], age: number, seed = 0.1) => {
+const laidWith = (
+  mass: number,
+  kin: GivenStar[],
+  age: number,
+  seed = 0.1,
+  history = gatheredTo(mass, seed),
+  water = 0,
+) => {
   const planet = {
-    ...{ mass, made: { gas: 0, water: 0 }, moons: [], done: 3 * MEGAYEAR },
+    ...{ mass, made: { gas: 0, water, beyond: water > 0 }, moons: [], done: history.since },
     ...{ orbit: 2 * ASTRONOMICAL_UNIT, stretch: 0 },
-    levels: [{ time: 3 * MEGAYEAR, mass: 1, gas: 1 }],
-    history: gatheredTo(mass, seed),
+    levels: [{ time: history.since, mass: 1, gas: 1 }],
+    history,
   };
   const star = { mass: SUN_MASS, kin };
   const layout: GivenSystem = { star, zones: [{ planets: [planet] }] };
@@ -153,6 +161,16 @@ const laidWith = (mass: number, kin: GivenStar[], age: number, seed = 0.1) => {
 };
 
 const readAt = (age: number): Physics => laidWith(0.05 * EARTH_MASS, [], age).bodies[1].physics;
+
+const lateTo = (mass: number, from: number, band = ROCKY): History => ({
+  ...gatheredTo(mass, 0.01),
+  since: (from + 3) * MEGAYEAR,
+  growth: [
+    gathering(from, 0.01 * mass, band),
+    gathering(from + 1, 0.6 * mass, band),
+    gathering(from + 3, mass, band),
+  ],
+});
 
 test("a planet is told as it gathers: its mass by its record, the core that grows in it and the heats inside, until it is whole: parting.md", () => {
   const ages = [0.05, 0.3, 1, 2.9];
@@ -178,6 +196,35 @@ test("a planet is told as it gathers: its mass by its record, the core that grow
     assert.equal(zones[zones.length - 1].top, physics.heat);
   }
   assert.equal(readAt(3.1).heats, undefined);
+});
+
+test("the rock of a body that gathered cool goes on from the heat its growth left it, and that of one that melted from its solidus: heat.md", () => {
+  const lately = (mass: number, from: number, age: number) =>
+    laidWith(mass, [], from + age, 0.01, lateTo(mass, from)).bodies[1].physics;
+  const small = 2e-3 * EARTH_MASS;
+  const [last] = lately(small, 6, 2.999).heats?.rock ?? [];
+  const young = lately(small, 6, 3.01);
+  const { warmed } = young.vent?.molten ?? {};
+  assert.ok(last !== undefined && warmed !== undefined);
+  assert.ok(warmed.rock > 200 && warmed.rock < 700, `${warmed.rock}`);
+  assert.ok(warmed.rock < 1.02 * Math.max(last.foot, last.top), `${warmed.rock} ${last.foot}`);
+  assert.ok(close(warmthOf(young, null)?.mantle ?? 0, warmed.rock, 0.02));
+  const older = warmthOf(lately(small, 6, 500), null)?.mantle ?? 0;
+  assert.ok(older > warmed.rock + 100, `${older} after ${warmed.rock}`);
+  assert.equal(readAt(3.1).vent?.molten?.warmed, undefined);
+});
+
+test("the ice of a body that gathered cool goes on from the warmth its growth left it: ice-shells.md", () => {
+  const mass = 1e-3 * EARTH_MASS;
+  const cool = laidWith(mass, [], 9.01, 0.01, lateTo(mass, 6, 0), 0.4);
+  const { physics } = cool.bodies[1];
+  const { warmed } = physics.molten ?? {};
+  assert.ok(warmed !== undefined && physics.vent === undefined);
+  assert.ok(warmed.ice < 3.3e5, `${warmed.ice}`);
+  assert.equal(warmthOf(physics, null)?.sea, null);
+  const flowing = { ...warmed, ice: 5e6 };
+  const thawed = { ...physics, molten: { from: 0, to: 0, ...physics.molten, warmed: flowing } };
+  assert.ok(warmthOf(thawed, null)?.sea);
 });
 
 test("a body with its metal among its rock turns no faster than its own figure lets it, slower than one with a core: parting.md", () => {

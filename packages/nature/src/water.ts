@@ -44,13 +44,14 @@ import { smooth } from "./spans.ts";
 import { type Beneath, letThrough, steamWind } from "./steam.ts";
 import { swellOf, swollenSea, wetLevel, windFrom } from "./swell.ts";
 import { type Seep, seepedOf } from "./trap.ts";
-import { GASES, type Gas } from "./types.ts";
+import { GASES, type Gas, type Warmed } from "./types.ts";
 import { waterVapor } from "./vapor.ts";
 
 export interface Course extends Growth {
   airborne: boolean;
   dawn: number;
   risen?: (time: number) => number;
+  warmed?: () => Warmed;
   born?: number;
   steam?: number;
   melts?: boolean;
@@ -282,8 +283,9 @@ function growthMarks(course: Course, detail: number): number[] {
 }
 
 export function followerOf(host: Course, begun?: number): Course {
+  const { warmed: _, ...followed } = host;
   return begun === undefined
-    ? { ...host, host, born: reachedAt(host, MOON_FROM) }
+    ? { ...followed, host, born: reachedAt(host, MOON_FROM) }
     : bornAt(host, begun);
 }
 
@@ -1070,7 +1072,7 @@ export function walkOf(
 }
 
 export function bornAt(course: Course, born: number): Course {
-  const { host: _, levels: __, climb: ___, risen: ____, ...own } = course;
+  const { host: _, levels: __, climb: ___, risen: ____, warmed: _____, ...own } = course;
   return { ...own, done: born, dawn: Math.max(course.dawn, born), born, steam: 0 };
 }
 

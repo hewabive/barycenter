@@ -1758,7 +1758,12 @@ test("the gas of a mantle splits by its redox as the buffers give, and thick air
 });
 
 test("every body formed inside the frost line has a mantle whose gas can be reckoned", () => {
-  let giving = 0;
+  const made = { gas: 0, water: 5e-4 };
+  const rocky = { mass: EARTH_MASS, orbit: ASTRONOMICAL_UNIT, made, moons: [] };
+  const layout = { star: { mass: SUN_MASS }, zones: [{ planets: [rocky] }] };
+  const given = sketched(1, { star: null, age: AGE, layout }).bodies.at(-1)?.physics;
+  const living = given === undefined ? null : warmthOf(given, null);
+  assert.ok(living && living.rate > 0 && (living.given?.carbon ?? 0) > 0, "a given Earth");
   for (let seed = 1; seed <= 60; seed++) {
     const { bodies } = sketched(seed, { star: null });
     for (const body of bodies) {
@@ -1783,8 +1788,6 @@ test("every body formed inside the frost line has a mantle whose gas can be reck
         warmth.past.every((era) => era.given !== null),
         label,
       );
-      giving += warmth.rate > 0 ? 1 : 0;
     }
   }
-  assert.ok(giving > 20, `giving ${giving}`);
 });
