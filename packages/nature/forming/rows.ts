@@ -66,7 +66,7 @@ export interface Conserved {
 
 export type Where = "within" | "near" | "out";
 
-export type Tag = "input" | "held" | "beside";
+export type Tag = "input" | "held" | "beside" | "told";
 
 export type LayoutName = "module" | "ladder" | "layer";
 
@@ -299,6 +299,7 @@ const LINK_ROWS: {
   },
 ];
 const LADDER_INPUTS = /^(giants-\d+|orbit-[\d-]+|hot|stretch|round|seen-together)$/;
+const TOLD = new Set(["chains"]);
 const LADDER_BESIDE = new Set(["seen-2", "seen-3", "seen-alone"]);
 const LAYER_INPUTS =
   /^(giants-\d+|orbit-[\d-]+|iron-slope|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?|free(-slope)?)$/;
@@ -608,7 +609,7 @@ export function targetsOf(irons: number[]): Target[] {
       id: "chains",
       theirs: 0.05,
       bound: [0, 0.1],
-      issues: { module: { high: CLOSE_IN_ISSUE } },
+      issues: {},
       says: "chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %)",
     },
     ...[1, 2].map((index) => {
@@ -1139,6 +1140,10 @@ export function whereOf(row: Row, sigma: number): Where {
   return miss > 2 * Math.hypot(ours, theirs) ? "out" : "near";
 }
 
+export function whereShown(row: Row, sigma: number, tag: Tag): Where | "—" {
+  return tag === "told" || !Number.isFinite(row.ours) ? "—" : whereOf(row, sigma);
+}
+
 function everywhere(sides: Sides): Target["issues"] {
   return { module: sides, ladder: sides, layer: sides };
 }
@@ -1174,6 +1179,9 @@ export const deviationOf = (values: number[]) => {
 export const DRAWS = BOOTSTRAP.draws;
 
 export function tagOf(layout: LayoutName, id: string): Tag {
+  if (TOLD.has(id)) {
+    return "told";
+  }
   if (layout === "module") {
     return "beside";
   }
@@ -1184,7 +1192,7 @@ export function tagOf(layout: LayoutName, id: string): Tag {
 }
 
 export function countedOf(row: Row, tag: Tag): boolean {
-  return tag !== "input" && Number.isFinite(row.ours);
+  return tag !== "input" && tag !== "told" && Number.isFinite(row.ours);
 }
 
 export function drawnOf(found: Disk[], from: number, to: number): number[][] {

@@ -25,8 +25,10 @@ import {
   rebuiltOf,
   type Score,
   scoreOf,
+  type Tag,
   tagOf,
   whereOf,
+  whereShown,
 } from "../forming/rows.ts";
 import {
   DISKS,
@@ -365,6 +367,8 @@ function errorShown({ error }: Row): string {
     : `×${shown(Math.exp(-error.down))} to ×${shown(Math.exp(error.up))}, ${error.from}`;
 }
 
+const toldBy = (tags: Tag[]) => tags.filter((tag) => tag === "told").length;
+
 function pageOf(
   head: string,
   layout: LayoutName,
@@ -373,9 +377,7 @@ function pageOf(
   lines: string[],
 ): string {
   const { rows, tags, sigmas, score, spread } = judged;
-  const wheres = rows.map((row, index) =>
-    Number.isFinite(row.ours) ? whereOf(row, sigmas[index]) : "—",
-  );
+  const wheres = rows.map((row, index) => whereShown(row, sigmas[index], tags[index]));
   const counted = rows.map((row, index) => countedOf(row, tags[index]));
   const among = (where: string) =>
     wheres.filter((one, index) => counted[index] && one === where).length;
@@ -386,7 +388,7 @@ function pageOf(
     "",
     "## Score",
     "",
-    `Each row is held to the published data: their value within a factor of two, or their published span. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. Each row is tagged for this layout: input where the layout drew from its data, so its pass proves nothing and it is not counted; held where nothing the layout draws from used its data; beside where the layout was made with it in sight. A row the layout gives no value is shown with —, not counted. \`${LAYOUTS[layout].command} --compare <sha>\` sets this score beside the sheet of a commit.`,
+    `Each row is held to the published data: their value within a factor of two, or their published span. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. Each row is tagged for this layout: input where the layout drew from its data, so its pass proves nothing and it is not counted; held where nothing the layout draws from used its data; beside where the layout was made with it in sight; told where theirs is only reckoned, so ours stands beside it, held to nothing and not counted. A row the layout gives no value is shown with —, not counted. \`${LAYOUTS[layout].command} --compare <sha>\` sets this score beside the sheet of a commit.`,
     "",
     "| Score | Value | σ | What is counted |",
     "| --- | ---: | ---: | --- |",
@@ -395,6 +397,7 @@ function pageOf(
     `| \`near\` | ${among("near")} |  | counted rows beyond their bounds by less than twice their σ |`,
     `| \`out\` | ${among("out")} |  | counted rows beyond their bounds by more than twice their σ |`,
     `| \`input\` | ${inputs} |  | rows this layout drew from, shown and not counted |`,
+    `| \`told\` | ${toldBy(tags)} |  | rows theirs only reckon, shown and not counted |`,
     "",
     "## Rows",
     "",
@@ -627,9 +630,7 @@ function starPageOf(
   lines: string[],
 ): string {
   const { rows, tags, sigmas, score, spread } = judged;
-  const wheres = rows.map((row, index) =>
-    Number.isFinite(row.ours) ? whereOf(row, sigmas[index]) : "—",
-  );
+  const wheres = rows.map((row, index) => whereShown(row, sigmas[index], tags[index]));
   const counted = rows.map((row, index) => countedOf(row, tags[index]));
   const among = (where: string) =>
     wheres.filter((one, index) => counted[index] && one === where).length;

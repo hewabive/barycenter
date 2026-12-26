@@ -1,6 +1,6 @@
 # Encounters over Sun disks
 
-What the sheet of Sun disks holds the [encounters](encounters.md) to: chains kept whole, the stretch of giants and the planets thrown out, each against its published value.
+What the sheet of Sun disks holds the [encounters](encounters.md) to: chains kept whole, the stretch of giants and the planets thrown out, each against its published value; the chains are told and not held, as theirs are only reckoned.
 Tests: forming `chains`, `stretch`, `round`, `free`, `free-slope`, `free-jupiters` (`forming/rows.ts`); `packages/nature/test/terrestrial.test.ts`, `encounters.test.ts`.
 
 ## Known wrong

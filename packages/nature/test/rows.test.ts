@@ -16,6 +16,7 @@ import {
   targetsOf,
   valleyOf,
   whereOf,
+  whereShown,
 } from "../forming/rows.ts";
 import {
   DISKS,
@@ -136,7 +137,11 @@ test("a sheet with one row a bin is merged into the present rows: orbits by thei
 
 test("a row a layout drew from is shown and not counted; the module counts every row it gives", () => {
   const rows: Row[] = targetsOf(ironsOf(40)).map((target) => ({ ...target, ours: target.theirs }));
-  assert.ok(rows.every(({ id }) => tagOf("module", id) === "beside"));
+  const told = rows.filter(({ id }) => tagOf("module", id) !== "beside");
+  assert.deepEqual(
+    told.map(({ id }) => id),
+    ["chains"],
+  );
   const ladder = rows.filter((row) => countedOf(row, tagOf("ladder", row.id)));
   const ids = new Set(ladder.map(({ id }) => id));
   for (const input of [
@@ -175,6 +180,20 @@ test("a row a layout drew from is shown and not counted; the module counts every
   }
   const missing = { ...rows[0], ours: Number.NaN };
   assert.equal(countedOf(missing, "held"), false);
+});
+
+test("the chains kept whole are told in every layout, held to nothing and out of the score", () => {
+  const chains = targetsOf(ironsOf(40)).find(({ id }) => id === "chains");
+  assert.ok(chains !== undefined);
+  const row = { ...chains, ours: 1 };
+  assert.equal(whereOf(row, 0.01), "out");
+  for (const layout of ["module", "ladder", "layer"] as const) {
+    const tag = tagOf(layout, row.id);
+    assert.equal(tag, "told");
+    assert.equal(countedOf(row, tag), false);
+    assert.equal(whereShown(row, 0.01, tag), "—");
+  }
+  assert.equal(whereShown(row, 0.01, "beside"), "out");
 });
 
 test("the tie rows count as their surveys measured: M sin i along the census's line of sight, Kepler's finds, the halves of each work and Bayes from three parts", () => {

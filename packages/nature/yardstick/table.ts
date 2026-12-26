@@ -100,7 +100,10 @@ function rowIn(text: string, id: string, head: string): (name: string, last?: bo
 
 const numberOf = (cell: string) => Number(cell.replace(/[^\d.e+-]/g, ""));
 
-function whereNamed(cell: string): Where {
+function whereNamed(cell: string): Where | null {
+  if (cell === DASH) {
+    return null;
+  }
   if (cell !== "within" && cell !== "near" && cell !== "out") {
     throw new Error(`A sheet judges a row as ${cell}.`);
   }
