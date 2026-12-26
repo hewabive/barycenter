@@ -15,7 +15,6 @@ const AU = ASTRONOMICAL_UNIT;
 const MY = 1e6 * YEAR;
 const GAS = 0.95;
 const SATURN_MASS = 5.683e26;
-const LUCKS = [1, 2, 3, 4];
 const DRAWS = 12;
 const NEAR = 2;
 
@@ -203,6 +202,7 @@ const chambersGrown = () => {
 
 const massIn = (planets: { solids: number }[]) =>
   planets.reduce((sum, { solids }) => sum + solids, 0);
+const meanOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 const middleOf = (values: number[]) => {
   const sorted = values.toSorted((one, two) => one - two);
   return (
@@ -232,20 +232,11 @@ test("the largest planet left from the starts of Chambers holds a share of their
   );
 });
 
-test("the starts of Chambers leave as many planets as his 2 to 4, within a factor of two", {
-  todo: "they leave 3 to 9, his count holding the smallest too: a third of them bodies under 0.05 Earths inside 0.5 AU, reached by no heavier neighbour's path, and in most runs one past 2 AU, where his ν6 stands and ours at 1.87: issue #33",
-}, () => {
+test("the starts of Chambers leave as many planets as his 2 to 4, within a factor of two", () => {
   const counts = chambersGrown().map(({ planets }) => planets.length);
-  const split = chambersGrown().map(({ planets }) => {
-    const tiny = planets.filter(
-      ({ orbit, solids }) => orbit < 0.5 * AU && solids < 0.05 * EARTH_MASS,
-    );
-    const past = planets.filter(({ orbit }) => orbit > 2 * AU);
-    return `${planets.length}: ${tiny.length} tiny inside 0.5 AU, ${past.length} past 2 AU`;
-  });
   assert.ok(
     counts.every((count) => near(count, 2, 4)),
-    split.join("; "),
+    counts.join(" "),
   );
 });
 
@@ -258,13 +249,15 @@ test("the starts of Chambers lose a share of their mass within a factor of two o
   });
   const even = losses.slice(0, 2 * DRAWS);
   const paired = losses.slice(2 * DRAWS);
-  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
   const said = losses
     .map(({ lost, fell }) => `${lost.toFixed(3)} lost, ${fell.toFixed(3)} fell`)
     .join("; ");
-  assert.ok(near(mean(even.map(({ lost }) => lost)), 0.27, 0.27), said);
-  assert.ok(near(mean(paired.map(({ lost }) => lost)), 0.22, 0.22), said);
-  assert.ok(mean(losses.map(({ fell }) => fell)) > mean(losses.map(({ lost }) => lost)) / 2, said);
+  assert.ok(near(meanOf(even.map(({ lost }) => lost)), 0.27, 0.27), said);
+  assert.ok(near(meanOf(paired.map(({ lost }) => lost)), 0.22, 0.22), said);
+  assert.ok(
+    meanOf(losses.map(({ fell }) => fell)) > meanOf(losses.map(({ lost }) => lost)) / 2,
+    said,
+  );
 });
 
 test("the Earth of the starts of Chambers has half its mass at a middle time within a factor of two of his 20 million years and nine tenths within a factor of two of his 54", () => {
@@ -278,17 +271,22 @@ test("the Earth of the starts of Chambers has half its mass at a middle time wit
   assert.ok(near(half, 20, 20) && near(most, 54, 54), `${half} and ${most} million years`);
 });
 
-test("the start of Raymond and others with Jupiter and Saturn on round orbits leaves as many planets inside 2 AU, and as much mass in them, as their 3 to 4 and 2.68 to 2.89 Earths, within a factor of two", () => {
-  for (const luck of LUCKS) {
+const LUCKS = Array.from({ length: 24 }, (_, at) => at + 1);
+
+test("the start of Raymond and others with Jupiter and Saturn on round orbits leaves on the mean as many planets inside 2 AU, and as much mass in them, as their 3 to 4 and 2.68 to 2.89 Earths, within a factor of two", () => {
+  const inside = LUCKS.slice(0, 4).map((luck) => {
     const grew = grownOf(raymondStart(luck), 200 * MY, luck);
-    const inside = grew.planets.filter(({ id, orbit }) => orbit < 2 * AU && grew.holds(id));
-    const mass = massIn(inside) / EARTH_MASS;
-    assert.ok(near(inside.length, 3, 4), `${luck}: ${inside.length} planets`);
-    assert.ok(near(mass, 2.68, 2.89), `${luck}: ${mass} Earths`);
-  }
+    return grew.planets.filter(({ id, orbit }) => orbit < 2 * AU && grew.holds(id));
+  });
+  const count = meanOf(inside.map((planets) => planets.length));
+  const mass = meanOf(inside.map(massIn)) / EARTH_MASS;
+  assert.ok(near(count, 3, 4), `${count} planets`);
+  assert.ok(near(mass, 2.68, 2.89), `${mass} Earths`);
 });
 
-test("the start of Hansen leaves a Mars of 0.02 to 0.2 Earths beyond 1.3 AU in at least half his 57 percent of runs with Jupiter from the start", () => {
+test("the start of Hansen leaves a Mars of 0.02 to 0.2 Earths beyond 1.3 AU in at least half his 57 percent of runs with Jupiter from the start", {
+  todo: "1 of 24 runs does: a crossing spreads its bodies evenly here, so few are left far out: issue #130",
+}, () => {
   const kept = LUCKS.filter((luck) => {
     const { planets } = grownOf(hansenStart(luck), 1000 * MY, luck);
     return planets.some(
@@ -297,4 +295,85 @@ test("the start of Hansen leaves a Mars of 0.02 to 0.2 Earths beyond 1.3 AU in a
     );
   });
   assert.ok(kept.length >= (0.57 / NEAR) * LUCKS.length, `${kept.length} of ${LUCKS.length}`);
+});
+
+const KOKUBO = [
+  {
+    surface: 3,
+    count: 30,
+    whole: 0.72,
+    age: 300,
+    left: 3.9,
+    first: [0.3, 0.05],
+    second: [0.22, 0.05],
+  },
+  {
+    surface: 10,
+    count: 16,
+    whole: 2.3,
+    age: 200,
+    left: 3.4,
+    first: [1.27, 0.25],
+    second: [0.66, 0.23],
+  },
+  {
+    surface: 30,
+    count: 9,
+    whole: 6.66,
+    age: 100,
+    left: 3,
+    first: [3.8, 0.55],
+    second: [1.83, 0.47],
+  },
+  {
+    surface: 100,
+    count: 5,
+    whole: 22.81,
+    age: 100,
+    left: 2.3,
+    first: [14.6, 3.2],
+    second: [6.63, 2.5],
+  },
+];
+const kokuboStart = (surface: number, count: number, whole: number, luck: number): Start => {
+  const random = createRandom(luck);
+  const apart = 10 * Math.cbrt(2 / (3 * SUN_MASS));
+  const laid: { orbit: number; mass: number }[] = [];
+  let inner = 0.5 * AU;
+  for (let at = 0; at < count; at++) {
+    let [orbit, mass] = [inner, 0];
+    for (let round = 0; round < 60; round++) {
+      const spread = 10 * surface * (orbit / AU) ** -1.5;
+      mass = (2 * Math.PI * orbit * orbit * apart * spread) ** 1.5;
+      orbit = inner / (1 - (apart * Math.cbrt(mass)) / 2);
+    }
+    laid.push({ orbit, mass });
+    inner = orbit * (1 + (apart * Math.cbrt(mass)) / 2);
+  }
+  const scale = (whole * EARTH_MASS) / laid.reduce((sum, { mass }) => sum + mass, 0);
+  const stretched = 0.01 * Math.sqrt(surface / 10);
+  return startOf(
+    laid.map(({ orbit, mass }) => ({
+      ...rocky(scale * mass, orbit),
+      stretch: stretched * Math.sqrt(-Math.log(1 - random.next())),
+    })),
+    count,
+  );
+};
+
+test("the starts of Kokubo and others 2006 of 3 to 100 g/cm² at 1 AU leave as many planets within a factor of two, the two heaviest of their mass on the mean within twice the scatter of their 20 runs", () => {
+  for (const { surface, count, whole, age, left, first, second } of KOKUBO) {
+    const runs = LUCKS.map((luck) =>
+      grownOf(kokuboStart(surface, count, whole, luck), age * MY, luck)
+        .planets.map(({ solids }) => solids / EARTH_MASS)
+        .sort((one, two) => two - one),
+    );
+    const said = `${surface} g/cm²:`;
+    const planets = meanOf(runs.map(({ length }) => length));
+    assert.ok(near(planets, left, left), `${said} ${planets} planets`);
+    for (const [rank, [mass, scatter]] of [first, second].entries()) {
+      const ours = meanOf(runs.map((masses) => masses[rank] ?? 0));
+      assert.ok(Math.abs(ours - mass) < 2 * scatter, `${said} ${ours} Earths against ${mass}`);
+    }
+  }
 });

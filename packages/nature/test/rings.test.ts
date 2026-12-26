@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { closestOf } from "../census/claims/measures.ts";
-import type { Body, Sketch } from "../src/index.ts";
-import { GIGAYEAR } from "../src/physics.ts";
+import { type Body, type GivenSystem, type Sketch, surveySystem } from "../src/index.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS, YEAR } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
 import { GATHERED } from "../src/tides.ts";
 import type { Ringed, Wrecks } from "./rings.ts";
@@ -35,6 +35,33 @@ test("a ring is the wreck of a moon: it comes late, thins and is gone", async ()
   assert.ok(gathered > 0, `${gathered} moons were gathered from a ring`);
   assert.ok(later > 0, `${later} looks at a moon that followed another`);
   assert.deepEqual([...wrecks].sort(), ["break", "gas", "return", "tide"]);
+});
+
+const MERGED_LATE = 1.1 * GIGAYEAR;
+const MERGED_PLANET = {
+  orbit: 5 * ASTRONOMICAL_UNIT,
+  mass: 15 * EARTH_MASS,
+  made: { gas: 0.15, water: 0.2 },
+  done: MERGED_LATE,
+  levels: [
+    { time: 5e6 * YEAR, mass: 0.5, gas: 1 },
+    { time: MERGED_LATE, mass: 1, gas: 1 },
+  ],
+  moons: [],
+};
+
+test("a ring of a planet that merged late was there before it merged or was fed after", {
+  todo: "a moon broken 0.4 billion years before its planet doubled by a merger shows its ring only after the merger, as old as the break: issue #709, rings.md",
+}, () => {
+  const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [MERGED_PLANET] }] };
+  const ringAt = (age: number) =>
+    surveySystem(2, { star: null, age, layout }).bodies[1].physics.disks[0];
+  const read = MERGED_LATE + 1e7 * YEAR;
+  const late = ringAt(read);
+  assert.ok(late !== undefined, "it has a ring after it merged");
+  const fed = read - late.since;
+  const isTold = fed >= MERGED_LATE || ringAt(fed + 1e7 * YEAR) !== undefined;
+  assert.ok(isTold, `fed at ${fed / GIGAYEAR} billion years and not there then`);
 });
 
 test("some giants are ringed, and some densely", async () => {

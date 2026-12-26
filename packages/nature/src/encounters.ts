@@ -76,7 +76,7 @@ export interface EncounterSetup {
 }
 
 const GIANT = { mass: 30 * EARTH_MASS, escape: 1 };
-const CROSSING = { scale: 2.3, spread: 0.43, stable: 2 * Math.sqrt(3) };
+const CROSSING = { scale: 2.3, spread: 0.43, stable: 2 * Math.sqrt(3), oval: 0.9 };
 const JOINING = 0.3;
 const STIRRED = 3.5;
 const SOLIDS = { iron: 0.32, rock: 0.68 };
@@ -410,7 +410,12 @@ export function giantOf(planet: Planet, star: number): boolean {
   );
 }
 
-export function crossingOf(low: Neighbour, high: Neighbour, star: number): number {
+export function crossingOf(
+  low: Neighbour,
+  high: Neighbour,
+  star: number,
+  beside = Number.POSITIVE_INFINITY,
+): number {
   const apart = Math.abs(high.orbit - low.orbit);
   const mean = Math.sqrt(low.orbit * high.orbit);
   const masses = massOf(low) + massOf(high);
@@ -419,11 +424,13 @@ export function crossingOf(low: Neighbour, high: Neighbour, star: number): numbe
   }
   const hill = Real.cbrt(masses / (3 * star)) * Math.min(low.orbit, high.orbit);
   const share = Real.log10(masses / 2 / star);
-  const stretch = ((low.stretch + high.stretch) * mean) / (2 * apart);
+  const stretch = Math.min(CROSSING.oval, ((low.stretch + high.stretch) * mean) / apart);
   const first = -2 + stretch - 0.27 * share;
   const slope = 18.7 + 1.1 * share - (16.8 + 1.2 * share) * stretch;
   const turn = 2 * Math.PI * Math.sqrt(Real.pow(mean, 3) / (GRAVITY * star));
-  return turn * Real.pow(10, first + slope * Real.log10(apart / (CROSSING.scale * hill)));
+  const own = 1 - Math.min(low.orbit, high.orbit) / Math.max(low.orbit, high.orbit);
+  const even = beside === Number.POSITIVE_INFINITY ? apart : (2 * apart * beside) / (own + beside);
+  return turn * Real.pow(10, first + slope * Real.log10(even / (CROSSING.scale * hill)));
 }
 
 export function collidingOf(low: Neighbour, high: Neighbour, star: number, draw: number): number {
@@ -1190,9 +1197,15 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         : { ...planet, stretch: Math.min(STRETCH_MOST, planet.stretch + forced) };
     };
     let first: { at: number; low: Planet; high: Planet; giants: boolean } | undefined;
-    const consider = (low: Planet, high: Planet, alone: boolean, among: boolean) => {
+    const consider = (
+      low: Planet,
+      high: Planet,
+      alone: boolean,
+      among: boolean,
+      beside = Number.POSITIVE_INFINITY,
+    ) => {
       const start = Math.max(since.get(low.id) ?? 0, since.get(high.id) ?? 0);
-      const crossing = crossingOf(led(low), led(high), star);
+      const crossing = crossingOf(led(low), led(high), star, beside);
       if ((alone && crossing > 0) || uncrossed.has(arrangedOf(low, high))) {
         return;
       }
@@ -1211,9 +1224,15 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         continue;
       }
       const [below, above] = [planets[index - 1], planets[index + 2]];
-      const alone =
-        (below === undefined || giant.has(below)) && (above === undefined || giant.has(above));
-      consider(low, high, alone, false);
+      const beside = Math.min(
+        below === undefined || giant.has(below)
+          ? Number.POSITIVE_INFINITY
+          : 1 - below.orbit / low.orbit,
+        above === undefined || giant.has(above)
+          ? Number.POSITIVE_INFINITY
+          : 1 - high.orbit / above.orbit,
+      );
+      consider(low, high, beside === Number.POSITIVE_INFINITY, false, beside);
     }
     const chosen: { at: number; low: Planet; high: Planet; giants: boolean } | undefined = first;
     const due = chosen !== undefined && chosen.at <= age;

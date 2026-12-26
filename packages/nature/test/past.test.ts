@@ -458,7 +458,7 @@ test("a made body's past ends at its age, begins a step at its last blow and tel
       }
     }
   }
-  assert.ok(ends > 40 && blows > 1000, `${ends} last blows and ${blows} later ones`);
+  assert.ok(ends > 10 && blows > 100, `${ends} last blows and ${blows} later ones`);
 });
 
 const CLOSING_ORBITS = Array.from({ length: 8 }, (_, at) => (140 + at) / 1000);

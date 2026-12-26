@@ -68,24 +68,27 @@ test("a system can be given the age of its star", () => {
     assert.ok(!calm || classOf(centre) === "red giant", `seed ${seed}: ${classOf(centre)}`);
     assert.ok(system.bodies.every((body) => body.physics.age === centre.age));
     for (const body of system.bodies.filter((other) => other.parent === 0)) {
+      const { ice, heat, lost, mass } = body.physics;
       const near = body.physics.orbit * (1 - body.physics.stretch);
       assert.ok(near > centre.radius, `seed ${seed}, ${body.name}`);
       const born = body.physics.orbit > 3.5 * ASTRONOMICAL_UNIT && body.physics.gas < 0.5;
       if (born && !starborn(body.physics) && body.physics.orbit < frostOf(centre.glow)) {
-        const { ice, heat } = body.physics;
         icy += ice > 0.25 ? 1 : 0;
         const label = `seed ${seed}, ${body.name}`;
-        assert.ok(ice > 0.25 || heat > 200, `${label}: ${ice} of ice at ${heat} K`);
-        if (ice <= 0.25 && ice >= 1e-3) {
+        const isWhole = lost <= 0.1 * ice * mass;
+        assert.ok(isWhole || heat > 200, `${label}: ${lost} lost of its ice at ${heat} K`);
+        if (ice <= 0.25 && ice >= 1e-3 && !isWhole) {
           wet.push(label);
         }
-        const frozen = classOf(body.physics).startsWith("ice ");
-        assert.ok(wrapped(body.physics) || frozen === (ice > 0.25 && heat < 273));
+        const named = classOf(body.physics);
+        const frozen = /^(ice|snowball|frozen sea) /.test(named);
+        const isRight = heat < 273 ? ice <= 0.25 || frozen : !named.startsWith("ice ");
+        assert.ok(wrapped(body.physics) || isRight, `${label}: a ${named} of ${ice} at ${heat} K`);
       }
     }
   }
   assert.ok(icy > 3, `${icy} bodies kept the ice they formed of`);
-  assert.ok(wet.length <= WET_UNDER_HEAT, `under a quarter of ice under heat: ${wet.join("; ")}`);
+  assert.ok(wet.length <= WET_UNDER_HEAT, `lost a part of their ice alone: ${wet.join("; ")}`);
   assert.ok(lone >= 8, `${lone} of ${AGED_SEEDS.length} stars were left alone by their companions`);
 });
 

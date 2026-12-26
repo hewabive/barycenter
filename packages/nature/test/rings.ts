@@ -63,8 +63,11 @@ export function wrecksOf(seeds: number[]): Wrecks {
           born += 1;
           const wide = looks[at - 1].bodies.find((each) => each.name === body.name);
           const covered = wide !== undefined && now.inner < 1.05 * wide.physics.radius;
-          assert.ok(covered || now.since <= 1.001 * passed, `${label}: fed since the last look`);
           const host = looks[at].bodies.find((each) => each.name === body.name);
+          const merged = wide !== undefined && grownSince(wide.physics, host?.physics);
+          const isFresh = covered || now.since <= 1.001 * passed;
+          const said = `${label}: fed since the last look, or its planet merged since: issue #709`;
+          assert.ok(isFresh || merged, said);
           const lost = looks[at - 1].bodies.filter(
             (moon) =>
               moon.parent !== null &&
@@ -183,7 +186,7 @@ export function cradlesOf(seeds: number[]): Cradles {
   let tipped = 0;
   for (const seed of seeds) {
     const late = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
-    const grown = surveyed(seed, late);
+    const grown = [late.age, 2e8 * YEAR, 1e7 * YEAR].map((age) => surveyed(seed, { ...late, age }));
     const settledPoses = sketched(seed, late).bodies;
     for (const years of [2e6, 3.5e6, 5e6, 2e8]) {
       const plan = { star: SUN_MASS, age: years * YEAR };
@@ -197,7 +200,9 @@ export function cradlesOf(seeds: number[]): Cradles {
         }
         const label = `seed ${seed} at ${years}, ${body.name}`;
         const { mass, radius, orbit, stretch } = body.physics;
-        const whole = grown.bodies.find((each) => each.name === body.name)?.physics.mass ?? 0;
+        const whole =
+          grown.flatMap(({ bodies }) => bodies).find(({ name }) => name === body.name)?.physics
+            .mass ?? 0;
         assert.ok(starborn(sun) && years < 1e7 && mass < whole, `${label}: still growing`);
         const hold = hillOf(orbit * (1 - stretch), mass, sun.mass);
         const moons = system.bodies.filter((moon) => moon.parent === body.id);

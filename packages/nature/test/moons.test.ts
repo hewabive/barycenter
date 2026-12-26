@@ -772,20 +772,32 @@ test("a moon of a planet under steam round a star of 2 to 5 Suns is made with it
   }
 });
 
+const COLD_LAMP = 30;
+
 test("a moon of a planet without air is lit by its planet's ground", async (t) => {
-  for (const example of examplesOf("airlessLit")) {
-    const { label, seed } = example;
-    const { host, share, gets, slack } = litOf(example);
+  const lit = examplesOf("airlessLit").map((example) => ({ ...litOf(example), ...example }));
+  const isLit = ({ label, host, share, gets, slack }: (typeof lit)[number]) => {
+    const ground = givenOff(host.heat) * share;
+    assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${label} ${gets} for ${ground}`);
+  };
+  for (const { label, host } of lit) {
     assert.equal(host.radiant, undefined, label);
     assert.equal(glowFrom(host), glowOf(host.radius, host.heat), label);
-    const ground = givenOff(host.heat) * share;
-    const todo =
-      seed === 2 &&
-      "its planet's interior holds under half of its heat, and the two moons get 0.67 and 0.83 of what the ground gives: issue #391, moons.md";
-    await t.test(label, { todo }, () => {
-      assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${label} ${gets} for ${ground}`);
-    });
   }
+  for (const moon of lit.filter(({ host }) => host.heat >= COLD_LAMP)) {
+    await t.test(moon.label, () => isLit(moon));
+  }
+  await t.test(
+    "moons of planets under 30 K",
+    {
+      todo: "moons of planets without air at 21 and 29 K get 0.70 to 0.95 of what their ground gives: issue #391, moons.md",
+    },
+    () => {
+      for (const moon of lit.filter(({ host }) => host.heat < COLD_LAMP)) {
+        isLit(moon);
+      }
+    },
+  );
 });
 
 test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", async (t) => {

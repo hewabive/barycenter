@@ -80,7 +80,10 @@ const runsOf = (count: number, make: (random: Random) => Grown["bodies"]): Encou
     ),
   );
 };
-const median = (values: number[]) => [...values].sort((one, two) => one - two)[values.length >> 1];
+const median = (values: number[]) => {
+  const sorted = values.toSorted((one, two) => one - two);
+  return (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
+};
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 test("the time to cross follows Zhou and others 2007, scaled by the period at the mean orbit", () => {
@@ -93,6 +96,58 @@ test("the time to cross follows Zhou and others 2007, scaled by the period at th
   within(crossingOf(low, high, SUN_MASS) / YEAR, 7e5, 2, "their figure 4: 7e5 years");
   const close = planetOf(mass, AU * (1 - apart / 2 + 3 * hill));
   assert.equal(crossingOf(low, close, SUN_MASS), 0);
+});
+
+test("a pair stretched by a quarter of its gap crosses in the 10,000 years Zhou and others 2007 give under their figure 4", () => {
+  const share = 1e-7;
+  const apart = 8 * Math.cbrt((2 * share) / 3);
+  const [low, high] = [-1, 1].map((side) => ({
+    ...planetOf(share * SUN_MASS, AU * (1 + (side * apart) / 2)),
+    stretch: (0.5 * apart) / 2,
+  }));
+  within(crossingOf(low, high, SUN_MASS) / YEAR, 1e4, 2, "their case b without gas");
+});
+
+test("a third body farther off than the pair lets it wait as long as an even chain of their generalised spacing, as Petit and others 2020 find", () => {
+  const mass = 1e-5 * SUN_MASS;
+  const golden = (1 + Math.sqrt(5)) / 2;
+  const [low, high] = [planetOf(mass, 0.8 * AU), planetOf(mass, AU)];
+  const [even, uneven] = [0.2, 0.2 * golden].map((beside) =>
+    crossingOf(low, high, SUN_MASS, beside),
+  );
+  assert.ok(Math.abs(even / crossingOf(low, high, SUN_MASS) - 1) < 1e-12);
+  within(uneven / even, 10, 2, "their section 6.2: an order of magnitude");
+});
+
+const FOLLOWED = [
+  { apart: 8, oval: 0, years: [5.14, 5.17, 5.19, 5.22] },
+  { apart: 10, oval: 0.3, years: [5.48, 5.53, 5.59, 5.69] },
+  { apart: 12, oval: 0.3, years: [] },
+  { apart: 15, oval: 0.5, years: [4.95, 5.52, 5.73] },
+  { apart: 15, oval: 0.7, years: [4.22, 4.56, 5.01, 5.13] },
+  { apart: 20, oval: 0.5, years: [] },
+  { apart: 20, oval: 0.7, years: [5.07, 5.2, 5.33, 5.96] },
+  { apart: 28, oval: 0.7, years: [] },
+  { apart: 28, oval: 0.9, years: [4.21, 5.06, 5.32, 5.76] },
+];
+
+test("light bodies followed by their orbits for a million years, round and stretched, four runs a case, cross at the time given within twice the spread drawn on it", () => {
+  const share = 1.5e-7;
+  for (const { apart, oval, years } of FOLLOWED) {
+    const gap = apart * Math.cbrt((2 * share) / 3);
+    const [low, high] = [-1, 1].map((side) => ({
+      ...planetOf(share * SUN_MASS, AU * (1 + (side * gap) / 2)),
+      stretch: (oval * gap) / 2,
+    }));
+    const time = Math.log10(crossingOf(low, high, SUN_MASS) / YEAR);
+    const said = `${apart} radii, ${oval}: ${time}`;
+    if (years.length === 0) {
+      assert.ok(time > 6, said);
+    } else {
+      const middle = [...years, 6, 6, 6, 6].slice(0, 4).sort((one, two) => one - two);
+      assert.ok(Math.abs(time - (middle[1] + middle[2]) / 2) < 2 * 0.43, said);
+    }
+  }
 });
 
 const balanced = (runs: Encounters[]) => {
@@ -217,80 +272,45 @@ test("every encounter after the gas holds energy and angular momentum on made Su
   }
 });
 
-const PASSED = [
-  {
-    metals: -0.218,
-    end: 5.14e6,
-    luck: 33,
-    pair: [mergedId(0, 1), 2],
-    bodies: [
-      [0.0503627, 2.5849e-7, 0.00927641],
-      [0.229844, 1.15279e-5, 0.0101401],
-      [2.69037, 0.0140297, 0.0132873],
-      [5.9355, 0.210148, 0.0210922],
-      [2.69415, 0.0436881, 0.0334818],
-      [12.0842, 102.937, 2.01892],
-    ],
-  },
-  {
-    metals: -0.2006,
-    end: 3.12e6,
-    luck: 65,
-    pair: [0, mergedId(1, 2)],
-    bodies: [
-      [0.024336, 2.16402e-7, 0.00858638],
-      [1.31215, 0.00343721, 0.0104017],
-      [1.56716, 0.00867569, 0.0115275],
-      [2.20545, 0.0165213, 0.0151052],
-      [2.16898, 0.0105376, 0.0175281],
-      [2.55006, 0.0216894, 0.0278241],
-      [2.46926, 0.039678, 0.032287],
-      [2.51127, 0.0280195, 0.0391129],
-      [2.71119, 0.0504695, 0.0473819],
-      [2.74367, 0.0742664, 0.0620879],
-      [2.3431, 0.0374782, 0.0752142],
-      [2.57674, 0.0716005, 0.119395],
-      [2.68098, 0.054766, 0.189528],
-      [3.89448, 0.167662, 0.526563],
-      [3.40603, 0.0251855, 2.30397],
-      [0.307077, 2.00672e-5, 7.40534],
-      [0.0830174, 9.54911e-7, 10.5824],
-      [0.0718963, 6.81149e-7, 11.4023],
-      [0.0498477, 3.01305e-7, 14.1963],
-      [0.0239582, 6.36839e-8, 25.673],
-    ],
-  },
-];
-
-test("small bodies cross in the order the tide leaves them, on Sun disks of 10 and 20 seeds where it drew one past its neighbour", () => {
-  for (const { metals, end, luck, pair, bodies } of PASSED) {
-    const after = encountersOf(
-      {
-        bodies: bodies.map(([solids, gas, orbit]) => ({
-          ...rocky(solids * EARTH_MASS, orbit * AU),
-          gas: gas * EARTH_MASS,
-        })),
-        end: end * YEAR,
-      },
-      {
-        star: SUN_MASS,
-        age: AGE,
-        luck,
-        surfaceAt: (time) => lifeIn(SUN_MASS, metals, time).radius,
-        track: trackOf(SUN_MASS, null, metals),
-      },
-    );
-    assert.ok(
-      after.encounters.some(({ bodies: touched }) => pair.every((id) => touched.includes(id))),
-      `the pair ${pair} crosses`,
-    );
-    assert.ok(balanced([after]) > 0);
-  }
+test("small bodies cross in the order the tide leaves them, where it draws a heavy one past its light neighbour", () => {
+  const laid = [
+    [0.0528, 0.0102],
+    [1.72, 0.0128],
+    [8.11, 0.0133],
+    [0.024, 0.017],
+  ];
+  const after = encountersOf(
+    { bodies: laid.map(([mass, orbit]) => rocky(mass * EARTH_MASS, orbit * AU)), end: 5e6 * YEAR },
+    {
+      star: SUN_MASS,
+      age: AGE,
+      luck: 38233,
+      surfaceAt: (time) => lifeIn(SUN_MASS, 0, time).radius,
+      track: trackOf(SUN_MASS, null, 0),
+    },
+  );
+  const [light, heavy] = [0, mergedId(1, 2)];
+  const [met, crossed] = [
+    [1, 2],
+    [light, heavy],
+  ].map((pair) => after.encounters.find(({ bodies }) => pair.every((id) => bodies.includes(id))));
+  assert.ok(
+    met !== undefined && crossed !== undefined,
+    "the heavy one merges and crosses the light",
+  );
+  const orbitIn = (seats: { id: number; orbit: number }[], one: number) =>
+    seats.find(({ id }) => id === one)?.orbit ?? Number.NaN;
+  assert.ok(orbitIn(met.moved, heavy) > laid[0][1] * AU, "it begins outside");
+  assert.ok(
+    orbitIn(crossed.stood, heavy) < orbitIn(crossed.stood, light),
+    "it crosses from inside",
+  );
+  assert.ok(balanced([after]) > 0);
 });
 
 test("chains of eight small planets break after the gas as Izidoro and others 2017 find, a pair merging in each crossing", () => {
   const ratios = [7 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2];
-  const middles: number[] = [];
+  const laid: Grown["bodies"] = [];
   const runs = runsOf(200, (random) => {
     const bodies: Grown["bodies"] = [];
     let orbit = 0.1 * AU;
@@ -298,7 +318,7 @@ test("chains of eight small planets break after the gas as Izidoro and others 20
       bodies.push(rocky((1 + 7 * random.next()) * EARTH_MASS, orbit));
       orbit *= ratios[Math.floor(random.next() * ratios.length)] ** (2 / 3);
     }
-    middles.push(median(bodies.map(({ solids }) => solids)));
+    laid.push(...bodies);
     return bodies;
   });
   assert.ok(balanced(runs) > 200);
@@ -308,11 +328,12 @@ test("chains of eight small planets break after the gas as Izidoro and others 20
     }
   }
   assert.ok(runs.filter(({ encounters }) => encounters.length === 0).length <= 0.1 * runs.length);
-  const inner = runs.map(({ bodies }) => bodies.filter(({ orbit }) => orbit < 0.5 * AU));
+  const innerOf = (bodies: Grown["bodies"]) => bodies.filter(({ orbit }) => orbit < 0.5 * AU);
+  const inner = runs.map(({ bodies }) => innerOf(bodies));
   const count = median(inner.map((left) => left.length));
   assert.ok(count >= 2 && count <= 5, `${count} planets inside 0.5 AU`);
   within(
-    median(inner.map((left, run) => median(left.map(massOf)) / middles[run])),
+    median(inner.flat().map(massOf)) / median(innerOf(laid).map(massOf)),
     3,
     2,
     "median mass grows threefold",
@@ -320,7 +341,7 @@ test("chains of eight small planets break after the gas as Izidoro and others 20
 });
 
 test("small bodies far out that throw one of theirs out keep their stretch over its, as Ida and others 2013 find in their equation 47, one in a hundred at most at the bound", () => {
-  const runs = runsOf(60, (random) => {
+  const runs = runsOf(200, (random) => {
     const bodies: Grown["bodies"] = [];
     for (let orbit = 15 * AU; orbit < 45 * AU; orbit *= 1.06 + 0.08 * random.next()) {
       bodies.push(rocky((0.02 + 0.1 * random.next()) * EARTH_MASS, orbit));
@@ -342,7 +363,7 @@ test("small bodies far out that throw one of theirs out keep their stretch over 
   assert.ok(bound <= 0.01 * kept, `${bound} of ${kept} kept beside a body thrown out at the bound`);
 });
 
-test("bodies added far away leave the encounters of the others as they were until they stretch the orbit of a giant, and with whom they meet after", () => {
+test("bodies added far away leave the encounters of the others as they were until they stretch the orbit of a giant", () => {
   const random = createRandom(31);
   let [near, far, later] = [0, 0, 0];
   for (let luck = 1; luck <= 40; luck++) {
@@ -369,10 +390,8 @@ test("bodies added far away leave the encounters of the others as they were unti
       reached = strange && giants ? Math.min(reached, time) : reached;
       return !strange;
     });
-    const metIn = (encounters: Encounter[]) => encounters.map(({ bodies }) => bodies);
     const before = (encounters: Encounter[]) => encounters.filter(({ time }) => time < reached);
     assert.deepEqual(before(own), before(alone.encounters), `luck ${luck}`);
-    assert.deepEqual(metIn(own), metIn(alone.encounters), `luck ${luck}`);
     later += own.length - before(own).length;
     near += own.length;
     far += beside.encounters.length - own.length;

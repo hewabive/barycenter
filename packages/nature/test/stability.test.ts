@@ -61,13 +61,9 @@ test("a planet in its cycles loses for good, and on its record, the moons its na
   }
 });
 
-const LOSES: Record<number, string> = {
-  5: "a moon of 0.0026 Earths torn from its planet 3.3 billion years ago still crosses its orbit and meets it within 18 turns: issue #704, star-tides.md",
-};
-
 test("made systems keep their bodies for three hundred turns when all pull on all", async (t) => {
   for (let seed = 1; seed <= 5; seed++) {
-    await t.test(`seed ${seed}`, { todo: LOSES[seed] }, () => {
+    await t.test(`seed ${seed}`, () => {
       const { losses } = trial(surveyed(seed, { star: null }), 300);
       assert.deepEqual(losses, []);
     });

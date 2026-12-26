@@ -35,7 +35,7 @@ Tests: `packages/nature/test/strike.test.ts`, `taken.test.ts`, `turning.test.ts`
 ## The moon
 
 - The heaviest moon of a rocky planet is a few hundredths of it. Of the rocky planets above half an Earth 2 to 25 in a hundred have a moon of over half the Moon at 0.2 billion years, at any distance (the next range, used here for heavier planets alone).
-- Of all rocky planets at 0.5 to 4 AU as heavy as Mercury or heavier, one in forty-five to one in four weigh over half an Earth and have such a moon, the range Elser and others (2011, their section 5) give for the planets their disks grow, light ones counted, with one in twelve as the likeliest. It is asked of made systems with stars of any mass (`taken.test.ts`), where theirs all have one Sun.
+- Of all rocky planets at 0.5 to 4 AU as heavy as Mercury or heavier, one in forty-five to one in four weigh over half an Earth and have such a moon, the range Elser and others (2011, their section 5) give for the planets their disks grow, light ones counted, with one in twelve as the likeliest, the upper end with the scatter of the count. It is asked of made systems with stars of any mass (`taken.test.ts`), where theirs all have one Sun.
 - Over all the model stands near the low end of that share, as most of its planets lie nearer to their star, where a moon has less room.
 - The limits of Nakajima and others (2022) leave no moon to rocky planets above six Earths or icy ones above one (`strike.test.ts`), and a moon that would lie beyond the hold its star leaves the planet is not there.
 
