@@ -7,7 +7,7 @@ Its checks against observed planets and NGPPS are in [forming-checks](forming-ch
 
 ## Seeds
 
-- A seed begins as one body of 100 first masses, a first mass being that of one planetesimal, as soon as the ring it feeds from holds that much, and it takes its solids out of that ring (`SEEDS`). So bodies grow from the planetesimals of [dust](dust.md) alone, and nothing is put in by hand.
+- A seed begins as one body of 100 first masses, a first mass being that of one planetesimal, as soon as the ring it feeds from holds that much, and it takes its solids out of that ring (`SEEDS`). So bodies grow from the planetesimals of [dust](dust.md) alone, and nothing is put in by hand. One that begins where the gas has gone finds them as calm as they last were there under it (chosen for play).
 - What sets that moment is the first planetesimals of the ring. Begun at 10 or at 10 000 first masses, 32 disks of a Sun end with the same planets within their scatter (computed here).
 - The swarm it begins in is calm, stirred by itself alone. By 0.01 Earths the body has stirred it most of the way to the balance of [cores](cores.md): 0.76 to 1 of it in the logarithm for planetesimals of 300 m (computed here).
 - A body under 0.01 Earths, the mass NGPPS gives its embryos (Emsenhuber and others 2021a, their Table 1), is still one of the planetesimals: striking a larger one it is eaten, and what is left of it as the gas ends lies in the belts. Its record runs from its seed all the same ([gathering](gathering.md)).

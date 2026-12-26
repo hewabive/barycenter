@@ -11,6 +11,7 @@ import {
   type Beside,
   type Core,
   type CoreState,
+  coldOf,
   coreOf,
   emptyPlace,
   haltOf,
@@ -131,6 +132,12 @@ interface Entry {
   pace: number;
   room: number;
   before: CoreState;
+}
+
+interface Unborn {
+  orbit: number;
+  id: number;
+  calm: number;
 }
 
 const SEEDS = {
@@ -301,7 +308,7 @@ export function formingOf(
     ? []
     : seedsOf(star, edge, setup.luck, setup.count).filter((orbit) => orbit <= disk.rim);
   const entries: Entry[] = [];
-  const unborn = orbits.map((orbit, id) => ({ orbit, id }));
+  const unborn: Unborn[] = orbits.map((orbit, id) => ({ orbit, id, calm: 0 }));
   const place = emptyPlace();
   const begunOf = (
     orbit: number,
@@ -309,9 +316,10 @@ export function formingOf(
     time: number,
     gathered: number[],
     hours = noHours(),
+    stirred = 0,
   ): Entry => {
     const mass = sumOf(gathered);
-    const core = coreOf({ mass, orbit, time, edge }, medium, setup.stepShare);
+    const core = coreOf({ mass, orbit, time, edge, stirred }, medium, setup.stepShare);
     const kept = {
       pebbles: FREEZING.map(() => 0),
       boulders: [...gathered],
@@ -345,22 +353,26 @@ export function formingOf(
       before: { ...core.state },
     };
   };
-  const seedOf = (orbit: number, id: number, time: number): Entry | undefined => {
+  const seedOf = (waiting: Unborn, time: number): Entry | undefined => {
+    const { orbit, id } = waiting;
     medium.fill(place, orbit, time);
     const first = (4 / 3) * Math.PI * Real.pow(place.size, 3) * place.bulk;
     const asked = SEEDS.grown * first;
     const half = zoneOf(orbit, asked, star);
     const lying = swarm.solidsIn(orbit - half, orbit + half);
+    waiting.calm = coldOf(place, orbit, star, lying / (4 * Math.PI * orbit * half)) || waiting.calm;
     if (!(lying >= asked)) {
       return undefined;
     }
     const [gathered, hours] = [FREEZING.map(() => 0), noHours()];
     const all = { rows: hours, share: 1 };
     swarm.drain(orbit - half, orbit + half, -Real.log1p(-asked / lying), gathered, all);
-    return begunOf(orbit, id, time, gathered, hours);
+    const stirred = place.surface > 0 ? 0 : waiting.calm;
+    return begunOf(orbit, id, time, gathered, hours, stirred);
   };
   const sow = (time: number) => {
-    for (const { orbit, id } of [...unborn]) {
+    for (const waiting of [...unborn]) {
+      const { orbit, id } = waiting;
       const outer = entries.findIndex(({ core }) => core.state.orbit > orbit);
       const at = outer < 0 ? entries.length : outer;
       const near = entries[at - 1];
@@ -369,7 +381,7 @@ export function formingOf(
       }
       Object.assign(beside, UNTOUCHED);
       [zoneNear, zoneFar] = [0, Number.POSITIVE_INFINITY];
-      const seed = seedOf(orbit, id, time);
+      const seed = seedOf(waiting, time);
       if (seed === undefined) {
         continue;
       }

@@ -768,6 +768,33 @@ test("bodies of 100 km that grow as their rings fill reach the mass of the Moon 
   }
 });
 
+test("where the gas goes a core eats on, at first as fast as before, from planetesimals that nothing calms any more", () => {
+  const gone = 0.5 * MEGAYEAR;
+  const kept = fortierDisk(300);
+  const holed: Medium = {
+    ...kept,
+    fill: (place, orbit, time) => {
+      kept.fill(place, orbit, time);
+      place.surface *= time < gone ? 1 : 0;
+    },
+  };
+  const seed = { mass: 0.01 * EARTH_MASS, orbit: FORTIER.orbit, time: 0, edge: 0.1 * AU };
+  const [under, bared] = [kept, holed].map((medium) => coreTrackOf(seed, medium).nodes);
+  const [last, calm, wild] = [
+    { nodes: under, until: gone },
+    { nodes: under, until: 3 * gone },
+    { nodes: bared, until: 3 * gone },
+  ].map(({ nodes, until }) => nodes.findLast(({ time }) => time < until));
+  assert.ok(last !== undefined && calm !== undefined && wild !== undefined);
+  const stirred = { ...seed, mass: last.solids, stirred: last.eccentricity };
+  const [before, after] = [0, 1].map(
+    (share) => coreOf({ ...stirred, time: gone * (1 + (share - 0.5) * 1e-9) }, holed).rates.solids,
+  );
+  assert.ok(after > 0 && Math.abs(after / before - 1) < 1e-9, `${before} ${after}`);
+  assert.ok(wild.solids > 1.1 * last.solids, `${wild.solids / last.solids}`);
+  assert.ok(wild.solids < 0.5 * calm.solids && wild.eccentricity > 2 * calm.eccentricity);
+});
+
 test("pebble isolation matches the fit of Bitsch and others 2018", () => {
   const isolation = (height: number, turbulence: number, fall: number) =>
     isolationOf(height, turbulence, fall, SUN_MASS) / EARTH_MASS;

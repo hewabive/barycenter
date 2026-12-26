@@ -873,7 +873,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     let pull: [number, number] = [0, 0];
     let bend: [number, number] = [0, 0];
     const cold = coldOf(place, orbit, star, held);
-    if ((state.eccentricity > 0 || cold > 0) && surface > 0 && place.size > 0) {
+    if ((state.eccentricity > 0 || cold > 0) && place.size > 0) {
       const squares: [number, number] =
         state.eccentricity > 0
           ? [state.eccentricity, state.inclination]
@@ -1151,16 +1151,12 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       const halt = haltOf(seed.edge, now.solids + now.gas, star);
       const middle = advance(now, rates, span / 2, now.orbit + (moving * rates.drift * span) / 2);
       const second = ratesOf(middle);
-      const pacing =
-        rates.pace > 0 && !(second.pace > 0)
-          ? { ...second, pace: rates.pace, share: rates.share }
-          : second;
       growing.state = advance(
         now,
-        pacing,
+        second,
         span,
         Math.max(halt, now.orbit + moving * driftedBy(rates.drift, second.drift, span)),
-        second.squares[0] > 0 ? second : rates,
+        second,
         rates.zone,
       );
       growing.middle = second;
