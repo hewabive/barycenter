@@ -199,9 +199,9 @@ const DISKS: Entry[] = [
     "cluster-trapezium",
     2,
     "A",
-    [...HAISCH, "Qiao and others 2022", "Winter and Haworth 2022", "Winter and others 2019"],
-    "stars counted in the light of hot dust; not alike, as every star of ours stands in today's light of the Trapezium from 0.44 million years on: gas hides disks for some 0.5 million years only, there as with us, but one star gives nearly all of that light, and young stars sank toward it while older ones moved out; to be judged once ours are given such paths",
-    { sheet: "regions", row: "cluster-trapezium", unlike: true },
+    [...HAISCH, "Winter and others 2019"],
+    "stars counted in the light of hot dust; ours are born and lit as the stars of that cluster by the model of Winter and others, half of each birth within a distance read by eye, over the ages where all three births stay within those told; too little gas is left in ours when the light comes",
+    { sheet: "regions", row: "cluster-trapezium" },
   ),
   ...counted("A", RIBAS, "warm dust, 70 stars or more", [
     "warm-lupus",

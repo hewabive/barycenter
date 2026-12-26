@@ -162,9 +162,10 @@ test("a row that is spent, of grade C or D, or not alike holds no floor", () => 
 });
 
 test("a region whose stars are not alike is told with its factor, is not judged and holds no floor", () => {
-  const real = LIST.filter(({ id }) => id === "cluster-trapezium");
-  assert.equal(real[0].grade, "A");
-  const { floor, rows } = boardOf(real, SHEETS);
+  const unlike = entryOf("unlike", 2, {
+    ours: { sheet: "regions", row: "cluster-trapezium", unlike: true },
+  });
+  const { floor, rows } = boardOf([unlike], SHEETS);
   assert.equal(floor, null);
   assert.deepEqual([rows[0].verdict, rows[0].factor], ["not alike", 1.4]);
   const alike = entryOf("alike", 2, { ours: { sheet: "regions", row: "cluster-trapezium" } });
