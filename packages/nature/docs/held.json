@@ -1,35 +1,35 @@
 {
   "held": {
     "detail-lone": {
-      "most": 0,
-      "cause": "the first count held"
+      "most": 2,
+      "cause": "Small bodies collide a drawn lag of 10^5.5 to 10^6.5 orbits after their paths cross (Ida and Lin 2010), not at once, and keep their share of the stretch a crossing leaves (Ida and others 2013, their equation 47), so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-heat": {
-      "most": 34,
+      "most": 33,
       "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-class": {
-      "most": 8,
+      "most": 7,
       "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-life": {
-      "most": 1,
-      "cause": "#45: Vidom, seed 1232, whose caps of carbon dioxide thaw at 3.39 billion years. One step of detail 2 falls on the thaw and finds 10.4 bar, 318 K and a sea open on 0.74 of its ground, which sets its plates going, and a second life begins at its vents; at details 1, 4 and 8 the step after the thaw is frozen again and no plates run. #45 too: Vimim, seed 195, whose window for life is 0.33 billion years at detail 1 and 0.17, 0.14 and 0.14 at 2, 4 and 8, as one long step ends at an acidity of 8.93 where 9 shuts it. #648: Sutur, seed 1415, whose sea freezes through and leaves a rest at each detail, but in one step of detail 1, which ends its life as dry."
+      "most": 2,
+      "cause": "Small bodies collide a drawn lag of 10^5.5 to 10^6.5 orbits after their paths cross (Ida and Lin 2010), not at once, and keep their share of the stretch a crossing leaves (Ida and others 2013, their equation 47), so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-oxygen": {
-      "most": 2,
-      "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 3,
+      "cause": "Small bodies collide a drawn lag of 10^5.5 to 10^6.5 orbits after their paths cross (Ida and Lin 2010), not at once, and keep their share of the stretch a crossing leaves (Ida and others 2013, their equation 47), so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-unsettled": {
-      "most": 20,
-      "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 21,
+      "cause": "Small bodies collide a drawn lag of 10^5.5 to 10^6.5 orbits after their paths cross (Ida and Lin 2010), not at once, and keep their share of the stretch a crossing leaves (Ida and others 2013, their equation 47), so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-1": {
-      "most": 0,
-      "cause": "none is counted"
+      "most": 1,
+      "cause": "Small bodies collide a drawn lag of 10^5.5 to 10^6.5 orbits after their paths cross (Ida and Lin 2010), not at once, and keep their share of the stretch a crossing leaves (Ida and others 2013, their equation 47), so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-spiked-other-1": {
-      "most": 91,
+      "most": 89,
       "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-2": {
@@ -37,7 +37,7 @@
       "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-spiked-other-2": {
-      "most": 107,
+      "most": 101,
       "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-4": {
@@ -45,7 +45,7 @@
       "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-spiked-other-4": {
-      "most": 106,
+      "most": 100,
       "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "laying": {
@@ -69,8 +69,8 @@
       "cause": "the first count held"
     },
     "root": {
-      "most": 1,
-      "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 0,
+      "cause": "none is counted"
     },
     "relax": {
       "most": 0,
@@ -117,16 +117,16 @@
       "cause": "the first count held"
     },
     "escape": {
-      "most": 1,
-      "cause": "A planet is made anew at each merger and moves at each encounter (#683, #686), and no planet waits inside the room of a pair of stars, so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 0,
+      "cause": "none is counted"
     },
     "fled-share": {
       "most": 0,
       "cause": "the first count held"
     },
     "fled-nitrogen": {
-      "most": 1,
-      "cause": "One world of 0.73 Earths of seed 1372, at detail 1: over its warm sea the share of the nitrogen lost jumps where the climate at the end of the step does, as nitrogen.md tells, and two steps end on such a jump, with 0.09 and 0.30 of it gone."
+      "most": 0,
+      "cause": "none is counted"
     },
     "nights": {
       "most": 0,
@@ -137,12 +137,12 @@
       "cause": "the first count held"
     },
     "sea-heat": {
-      "most": 6,
-      "cause": "The heat a step reads for its sea and the heat it gives stay 1.5 to 17 K apart, as the rounds go round between an open sea and ice, or between two heats of an open sea: worlds of 0.30 Earths of seed 732 and of 0.73 of seed 1372, one of 0.18 of seed 289 for one round at 18 million years, and one in seed 707. Not traced: one each in seeds 1086 and 1487, come as nitrogen froze by its own pressure at the triple point and young rock led its heat faster."
+      "most": 10,
+      "cause": "The heat a step reads for its sea and the heat it gives stay apart, as the rounds go round between an open sea and ice, or between two heats of an open sea. Small bodies collide a drawn lag of 10^5.5 to 10^6.5 orbits after their paths cross (Ida and Lin 2010), not at once, and keep their share of the stretch a crossing leaves (Ida and others 2013, their equation 47), so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "steps": {
-      "most": 11,
-      "cause": "#675: the walk of heat of a small body ends before its age, in seeds 65, 162, 541, 544, 630, 819, 941, 953, 1059, 1083 and 1357 at detail 1. Seed 1059 came as the cold of young rock reaches as deep as it cools, which its steps follow."
+      "most": 13,
+      "cause": "#675: the walk of heat of a small body ends before its age. Small bodies collide a drawn lag of 10^5.5 to 10^6.5 orbits after their paths cross (Ida and Lin 2010), not at once, and keep their share of the stretch a crossing leaves (Ida and others 2013, their equation 47), so the bodies under this count are others than before."
     },
     "wind": {
       "most": 0,
