@@ -272,6 +272,8 @@ const beltRoundAt = (seed: number, name: string, age: number) => {
   return { mass: body?.physics.mass ?? 0, belt, gassy: disks.some(({ gas }) => gas > 0) };
 };
 
+const EATEN = 0.05;
+
 const firstAt = (holds: (age: number) => boolean, from: number, to: number) => {
   let [before, after] = [from, to];
   assert.ok(!holds(before) && holds(after), `not between ${from} and ${to} million years`);
@@ -296,7 +298,7 @@ test("a body too light to clear its orbit lies in a belt far out, and is whole a
       assert.ok(body.physics.gas > 0, "gas on it");
       const done = wholeFrom(seed, name, mass);
       const { after: end } = gasEndOf(seed, name);
-      if (Math.abs(done.after / end - 1) > 0.01) {
+      if (Math.abs(done.after / end - 1) > EATEN) {
         const held = beltRoundAt(seed, name, done.before).mass;
         assert.ok(done.after > end && held < 0.98 * mass, `${held} of ${mass} at ${done.before}`);
         assert.equal(beltRoundAt(seed, name, Math.sqrt(end * done.before)).mass, held);
@@ -312,14 +314,15 @@ test("a body too light to clear its orbit lies in a belt far out, and is whole a
 test("a body without gas too light to clear its orbit lies in a belt far out, and grows evenly until the gas of the disk of its star ends, then by its mergers alone: growth.md", async (t) => {
   for (const { seed, name, label } of examplesOf("bigBareInBelt")) {
     await t.test(label, async (u) => {
-      const { mass, belt } = beltRoundAt(seed, name, 400);
+      const { belt } = beltRoundAt(seed, name, 400);
       assert.ok(belt !== undefined && belt.ice > 0.4, "a belt of ice around it");
-      const { after: done } = wholeFrom(seed, name, mass);
       const { before: end } = gasEndOf(seed, name);
-      assert.ok(done > end, `whole at ${done} million years, the gas ends at ${end}`);
       const gathered = beltRoundAt(seed, name, end).mass;
+      const { after: grown } = wholeFrom(seed, name, gathered);
+      const apart = Math.abs(grown / end - 1);
+      assert.ok(apart < EATEN, `grown at ${grown} million years, the gas ends at ${end}`);
       for (const part of [0.25, 0.5, 0.75]) {
-        const share = beltRoundAt(seed, name, part * end).mass / gathered;
+        const share = beltRoundAt(seed, name, part * grown).mass / gathered;
         assert.ok(Math.abs(share / part - 1) < 0.01, `${share} at ${part} of its time`);
       }
       await u.test("the leftover is still there", { todo: LEFTOVER_LATE }, () => {

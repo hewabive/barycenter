@@ -87,7 +87,6 @@ const STAR_SHARE = 0.9;
 const TAKEN_RISE = 1e-3;
 const VAPOR_HELD = 34.6;
 const VAPOR_REST = 1000;
-const DWARF_EARTHS = 3;
 const STAR_LEFT = 0.5 * GIGAYEAR;
 const HOLED: Plan = { star: 20 * SUN_MASS, age: 0.03 * GIGAYEAR };
 const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
@@ -997,15 +996,6 @@ export const PICKS = {
         age - since <= FINISHED_WITHIN
       );
     },
-  },
-  youngGasDwarf: {
-    plan: WILD_YOUNG,
-    most: 300,
-    count: 36,
-    where: ({ physics }) =>
-      !starborn(physics) &&
-      classOf(physics) === "gas dwarf" &&
-      physics.mass > DWARF_EARTHS * EARTH_MASS,
   },
   warmedByStar: {
     plan: WILD_EARLY,

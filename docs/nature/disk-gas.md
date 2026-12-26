@@ -51,6 +51,7 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 ## Known wrong
 
+- The gas shown round a star is that of its disk with nobody in it, while its planets grow in the disk they eat from. That one ends 3.2 percent later to 4.2 sooner, mostly within 0.5 (24 disks each round 0.2 to 2 Suns, computed here), so a planet may be done before the gas it is seen in. Close enough is 5 (`disks.test.ts`; chosen for play).
 - Disks hold too much gas, though what falls onto their stars fits. Round 0.5 Suns in 3.5 Habing it is 0.038 Suns on the middle at half a million years, 7.5·10^-3 at 2 million and 2.8·10^-3 at 3 (32 disks, computed here): 5, 8 and 4 times the 7.0·10^-3, 9.4·10^-4 and 6.8·10^-4 of Ophiuchus, Lupus and Upper Scorpius, ten disks each (Trapman and others 2025b, their section 3). At 5 million the disks that are left hold 0.7 of the last. Their monoxide reaches too far with it (above).
 - Of the smallest stars only those that take in much still feed at two million years: from 0.1 to 0.2 Suns they take 0.05 of a power of ten more than is allowed (above).
 - Every loss to the light and spin of a star is reckoned as the disk is laid, before its planets are. What they take from the gas and the gaps they open do not move when the winds end it: in 8 disks of 10 round a Sun they would by under 5 percent, at most by a third (computed here).
