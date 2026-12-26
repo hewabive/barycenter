@@ -1,10 +1,11 @@
 import * as Real from "./real.ts";
 
 const LAPLACE_POINTS = 512;
+const ROUNDED = 1e-9;
 
 let turns: { once: Float64Array; twice: Float64Array } | undefined;
 
-export function laplaceOf(ratio: number): [number, number] {
+function turnsOf(): { once: Float64Array; twice: Float64Array } {
   if (turns === undefined) {
     const once = new Float64Array(LAPLACE_POINTS);
     const twice = new Float64Array(LAPLACE_POINTS);
@@ -15,7 +16,11 @@ export function laplaceOf(ratio: number): [number, number] {
     }
     turns = { once, twice };
   }
-  const { once, twice } = turns;
+  return turns;
+}
+
+export function laplaceOf(ratio: number): [number, number] {
+  const { once, twice } = turnsOf();
   const square = 1 + ratio * ratio;
   let [first, second] = [0, 0];
   for (let step = 0; step < LAPLACE_POINTS; step++) {
@@ -25,6 +30,36 @@ export function laplaceOf(ratio: number): [number, number] {
     second += twice[step] * weight;
   }
   return [(2 * first) / LAPLACE_POINTS, (2 * second) / LAPLACE_POINTS];
+}
+
+export function tugsOf(ratio: number, slow: number): [inner: number, outer: number] {
+  const { once } = turnsOf();
+  const square = 1 + ratio * ratio;
+  const weighed = (order: number, many: number) => {
+    let sum = 0;
+    for (let step = 0; step < LAPLACE_POINTS; step++) {
+      const base = square - 2 * ratio * once[step];
+      const steep = (ratio * (once[step] - ratio)) / base;
+      sum += (once[(order * step) % LAPLACE_POINTS] * (many + steep)) / Math.sqrt(base);
+    }
+    return sum / LAPLACE_POINTS;
+  };
+  const indirect = slow === 1 ? 2 * ratio : 0;
+  return [-weighed(slow + 1, 2 * slow + 2), weighed(slow, 2 * slow + 1) - indirect];
+}
+
+export function turningOf(ratio: number): number {
+  let [large, small, gap, weight] = [1, Math.sqrt(1 - ratio * ratio), ratio, 0.5];
+  let off = weight * gap * gap;
+  while (gap > ROUNDED * large) {
+    [large, small, gap] = [(large + small) / 2, Math.sqrt(large * small), (large - small) / 2];
+    weight *= 2;
+    off += weight * gap * gap;
+  }
+  const even = 2 / large;
+  const first = (even * off) / ratio;
+  const square = ratio * ratio;
+  return (2 * ratio * even - (1 + square) * first) / Real.pow(1 - square, 2);
 }
 
 export interface Oval {

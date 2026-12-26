@@ -16,6 +16,7 @@ const MY = 1e6 * YEAR;
 const GAS = 0.95;
 const SATURN_MASS = 5.683e26;
 const LUCKS = [1, 2, 3, 4];
+const DRAWS = 12;
 const NEAR = 2;
 
 type Body = Grown["bodies"][number];
@@ -31,12 +32,14 @@ const rocky = (mass: number, orbit: number): Body => ({
   seeds: 1,
   orbit,
 });
-const giant = (mass: number, orbit: number): Body => ({
+const giant = (mass: number, orbit: number, stretch = 0, apse = 0): Body => ({
   solids: (1 - GAS) * mass,
   gas: GAS * mass,
   gathered: [(1 - GAS) * mass],
   seeds: 1,
   orbit,
+  stretch,
+  apse: apse * (Math.PI / 180),
 });
 
 const startOf = (bodies: Body[], embryos: number): Start => {
@@ -51,7 +54,10 @@ const CHAMBERS = {
   inner: 0.3,
   outer: 2,
   age: 300 * MY,
-  giants: () => [giant(JUPITER_MASS, 5.203 * AU), giant(SATURN_MASS, 9.537 * AU)],
+  giants: () => [
+    giant(JUPITER_MASS, 5.203 * AU, 0.0489, 14.75),
+    giant(SATURN_MASS, 9.537 * AU, 0.0565, 92.4),
+  ],
 };
 
 const surfaceOf = (au: number) =>
@@ -190,7 +196,7 @@ const grownOf = (start: Start, age: number, luck: number): Grew => {
 let chambersRuns: Grew[] | undefined;
 const chambersGrown = () => {
   chambersRuns ??= chambersStarts().flatMap((start) =>
-    LUCKS.map((luck) => grownOf(start, CHAMBERS.age, luck)),
+    Array.from({ length: DRAWS }, (_, at) => grownOf(start, CHAMBERS.age, at + 1)),
   );
   return chambersRuns;
 };
@@ -227,7 +233,7 @@ test("the largest planet left from the starts of Chambers holds a share of their
 });
 
 test("the starts of Chambers leave as many planets as his 2 to 4, within a factor of two", {
-  todo: "they leave 5 to 11, his count holding the smallest too: a third of them bodies under 0.05 Earths inside 0.5 AU, 19 to 70 mutual Hill radii apart and reached by no heavier neighbour's path, and one or two past 2 AU, which his ν6 clears and giants on round orbits do not: issue #33",
+  todo: "they leave 3 to 9, his count holding the smallest too: a third of them bodies under 0.05 Earths inside 0.5 AU, reached by no heavier neighbour's path, and in most runs one past 2 AU, where his ν6 stands and ours at 1.87: issue #33",
 }, () => {
   const counts = chambersGrown().map(({ planets }) => planets.length);
   const split = chambersGrown().map(({ planets }) => {
@@ -243,23 +249,22 @@ test("the starts of Chambers leave as many planets as his 2 to 4, within a facto
   );
 });
 
-test("the starts of Chambers lose a share of their mass within a factor of two of his 27 and 22 percent", {
-  todo: "they lose at most 9 percent, all thrown out by the giants and none into the Sun, where his go mostly into the Sun from the ν6 of a Jupiter and Saturn on their stretched orbits: a gap of the start, as the giants come to the encounters round, not of the encounters: issue #700",
-}, () => {
+test("the starts of Chambers lose a share of their mass within a factor of two of his 27 and 22 percent, most of it into the Sun as his", () => {
   const runs = chambersGrown();
   const losses = runs.map(({ start, planets, run }) => {
     const laid = massIn(start.bodies.filter(({ gas }) => gas === 0));
     const fell = massIn(run.fallen.filter(({ gas }) => gas === 0));
     return { lost: 1 - massIn(planets) / laid, fell: fell / laid };
   });
-  const even = losses.slice(0, 2 * LUCKS.length);
-  const paired = losses.slice(2 * LUCKS.length);
+  const even = losses.slice(0, 2 * DRAWS);
+  const paired = losses.slice(2 * DRAWS);
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
   const said = losses
     .map(({ lost, fell }) => `${lost.toFixed(3)} lost, ${fell.toFixed(3)} fell`)
     .join("; ");
   assert.ok(near(mean(even.map(({ lost }) => lost)), 0.27, 0.27), said);
   assert.ok(near(mean(paired.map(({ lost }) => lost)), 0.22, 0.22), said);
+  assert.ok(mean(losses.map(({ fell }) => fell)) > mean(losses.map(({ lost }) => lost)) / 2, said);
 });
 
 test("the Earth of the starts of Chambers has half its mass at a middle time within a factor of two of his 20 million years and nine tenths within a factor of two of his 54", () => {

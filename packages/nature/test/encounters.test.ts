@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { diskOf } from "../forming/disks.ts";
 import {
   crossingOf,
+  type Encounter,
   type Encounters,
   encountersOf,
   forcedOf,
@@ -10,8 +11,11 @@ import {
   keptOf,
   massOf,
   mergedId,
+  modesOf,
+  nearedOf,
   type Planet,
   pulledOf,
+  ratesOf,
   STRETCH_MOST,
   secularOf,
   totalsOf,
@@ -30,7 +34,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
-import { laplaceOf } from "../src/secular.ts";
+import { laplaceOf, turningOf } from "../src/secular.ts";
 import { RUNS } from "../src/solar.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -327,9 +331,9 @@ test("small bodies far out that throw one of theirs out keep their stretch over 
   assert.ok(bound <= 0.01 * kept, `${bound} of ${kept} kept beside a body thrown out at the bound`);
 });
 
-test("bodies added far away leave the encounters of the others as they were", () => {
+test("bodies added far away leave the encounters of the others as they were until they stretch the orbit of a giant, and with whom they meet after", () => {
   const random = createRandom(31);
-  let [near, far] = [0, 0];
+  let [near, far, later] = [0, 0, 0];
   for (let luck = 1; luck <= 40; luck++) {
     const inner = [
       ...[0.1, 0.12, 0.145, 0.17, 0.205, 0.25].map((orbit) =>
@@ -345,18 +349,24 @@ test("bodies added far away leave the encounters of the others as they were", ()
       ),
     );
     const added = new Set(outer.map((_, at) => inner.length + at));
-    const own = beside.encounters.filter(({ bodies, joined }) => {
+    let reached = Number.POSITIVE_INFINITY;
+    const own = beside.encounters.filter(({ time, giants, bodies, joined }) => {
       const strange = bodies.some((id) => added.has(id));
       for (const { into } of strange ? joined : []) {
         added.add(into);
       }
+      reached = strange && giants ? Math.min(reached, time) : reached;
       return !strange;
     });
-    assert.deepEqual(own, alone.encounters, `luck ${luck}`);
+    const metIn = (encounters: Encounter[]) => encounters.map(({ bodies }) => bodies);
+    const before = (encounters: Encounter[]) => encounters.filter(({ time }) => time < reached);
+    assert.deepEqual(before(own), before(alone.encounters), `luck ${luck}`);
+    assert.deepEqual(metIn(own), metIn(alone.encounters), `luck ${luck}`);
+    later += own.length - before(own).length;
     near += own.length;
     far += beside.encounters.length - own.length;
   }
-  assert.ok(near > 40 && far > 0, `${near} ${far}`);
+  assert.ok(near > 40 && far > 0 && later < 0.1 * near, `${near} ${far} ${later}`);
 });
 
 const mixedIn = (random: Random, first: number): Grown["bodies"] => {
@@ -566,17 +576,89 @@ test("three giants end as Chatterjee and others 2008 and Petrovich and others 20
   );
 });
 
+const arcseconds = (rate: number) => (rate * YEAR * 180 * 3600) / Math.PI;
+
+const turnsOf = (rates: number[][], bodies: Planet[]) =>
+  modesOf(
+    rates,
+    bodies.map((body) => massOf(body) * Math.sqrt(body.orbit)),
+  ).values;
+
+test("the five moons of Uranus turn as slowly as Malhotra and others 1989 find with and without their near-resonances", () => {
+  const uranus = 5.784184e15 / GRAVITY;
+  const [wide, second, fourth] = [2.62e7, 3.345e-3, -3.21e-5];
+  const moons = [
+    [0.1, 129775],
+    [1.8, 190822],
+    [1.1, 265832],
+    [3.2, 436035],
+    [3.4, 583117],
+  ].map(([mass, orbit]) => planetOf(mass * 1e-5 * uranus, orbit * 1000));
+  const [orbits, masses] = [moons.map(({ orbit }) => orbit), moons.map(massOf)];
+  const degreesOf = (rates: number[][]) => {
+    for (const [index, orbit] of orbits.entries()) {
+      const near = wide / orbit;
+      rates[index][index] +=
+        Math.sqrt((GRAVITY * uranus) / orbit ** 3) *
+        (1.5 * second * near ** 2 + ((63 / 8) * second ** 2 - (15 / 4) * fourth) * near ** 4);
+    }
+    return turnsOf(rates, moons).map((rate) => (rate * YEAR * 180) / Math.PI);
+  };
+  const classical = degreesOf(ratesOf(orbits, masses, uranus));
+  const nearing = degreesOf(nearedOf(orbits, masses, uranus));
+  [20.589, 5.965, 2.856, 1.608, 0.352].forEach((rate, at) => {
+    within(classical[at], rate, 1.002, `their table 3, classical, mode ${at + 1}`);
+  });
+  [20.299, 6, 2.909, 1.924, 0.367].forEach((rate, at) => {
+    within(nearing[at], rate, 1.03, `their table 3, integrated, mode ${at + 1}`);
+  });
+});
+
+test("two light giants on either side of 2:1 turn as their integrated paths do, and at 2:1 itself as if it were not there", () => {
+  const mass = 1e-4 * SUN_MASS;
+  const pairOf = (ratio: number) => [planetOf(mass, AU), planetOf(mass, ratio ** (2 / 3) * AU)];
+  const turning = (ratio: number, ratesAt: typeof ratesOf) => {
+    const pair = pairOf(ratio);
+    const orbits = pair.map(({ orbit }) => orbit);
+    return turnsOf(ratesAt(orbits, [mass, mass], SUN_MASS), pair)
+      .map(arcseconds)
+      .sort((one, two) => two - one);
+  };
+  for (const [ratio, fast, slow] of [
+    [2.061, 113.6, 16.87],
+    [2.121, 84.75, 13.78],
+    [1.9311, 147.9, 19.15],
+    [1.7509, 184.7, 19.85],
+  ]) {
+    const [quick, late] = turning(ratio, nearedOf);
+    within(quick, fast, 1.05, `the fast mode at ${ratio}, integrated here`);
+    within(late, slow, 1.05, `the slow mode at ${ratio}, integrated here`);
+  }
+  const [near, far] = [turning(2 + 1e-9, nearedOf), turning(2 + 1e-9, ratesOf)];
+  within(near[0], far[0], 1.1, "the fast mode at 2:1");
+  within(near[1], far[1], 1.1, "the slow mode at 2:1");
+});
+
 test("the four giants of the Sun precess at the lowest-order secular rates Minton and Malhotra 2011 give, within 1 percent", () => {
-  const arcseconds = (rate: number) => (rate * YEAR * 180 * 3600) / Math.PI;
   const giants = (["Jupiter", "Saturn", "Uranus", "Neptune"] as const).map((name) => {
     const { earths, path } = RUNS.R0.bodies[name];
     assert.ok(path.around === "Sun");
     return { ...planetOf(earths * EARTH_MASS, path.reach * AU), stretch: 0.05 };
   });
-  const four = secularOf(giants, SUN_MASS, [0, 1, 2, 3]).frequencies.map(arcseconds);
+  const slowOf = (planets: Planet[]) =>
+    turnsOf(
+      ratesOf(
+        planets.map(({ orbit }) => orbit),
+        planets.map(massOf),
+        SUN_MASS,
+      ),
+      planets,
+    );
+  const four = slowOf(giants).map(arcseconds);
   within(four[0], 3.7, 1.01, "g5");
   within(four[1], 22.3, 1.01, "g6");
-  const [rates, two] = [secularOf(giants.slice(0, 2), SUN_MASS, [0, 1]), giants.slice(0, 2)];
+  const two = giants.slice(0, 2);
+  const [slow, fast] = slowOf(two);
   const motions = two.map(({ orbit }) => Math.sqrt((GRAVITY * SUN_MASS) / orbit ** 3));
   const ratio = two[0].orbit / two[1].orbit;
   const [first, second] = laplaceOf(ratio);
@@ -593,8 +675,8 @@ test("the four giants of the Sun precess at the lowest-order secular rates Minto
   ];
   const half = (matrix[0][0] + matrix[1][1]) / 2;
   const root = Math.sqrt(half ** 2 - (matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0]));
-  within(rates.frequencies[0], half - root, 1.01, "two-planet g5 against the closed form");
-  within(rates.frequencies[1], half + root, 1.01, "two-planet g6 against the closed form");
+  within(slow, half - root, 1.01, "two-planet g5 against the closed form");
+  within(fast, half + root, 1.01, "two-planet g6 against the closed form");
   const lone = secularOf([{ ...giants[0], stretch: 0.3 }], SUN_MASS, [0]);
   const orbit = 0.5 * AU;
   const [one, three] = laplaceOf(orbit / giants[0].orbit);
@@ -604,6 +686,36 @@ test("the four giants of the Sun precess at the lowest-order secular rates Minto
     1.0001,
     "one giant forces b2/b1 of its stretch",
   );
+});
+
+test("Jupiter and Saturn as they are take a small body from the lanes at 0.64 and 1.87 AU into the Sun, round ones from nowhere, and a body its neighbours turn faster than the giants stays", () => {
+  const degree = Math.PI / 180;
+  const stretched = [
+    { ...giant(JUPITER_MASS, 5.203 * AU), stretch: 0.0489, apse: 14.75 * degree },
+    { ...giant(SATURN_MASS, 9.537 * AU), stretch: 0.0565, apse: 92.4 * degree },
+  ];
+  const round = stretched.map(({ apse, ...body }) => ({ ...body, stretch: 0 }));
+  const fallenAt = (orbit: number, giants: Grown["bodies"], neighbours: Grown["bodies"] = []) =>
+    encountersOf(
+      { bodies: [rocky(1e-6 * EARTH_MASS, orbit * AU), ...neighbours, ...giants], end: 0 },
+      { star: SUN_MASS, age: 1e4 * YEAR, luck: 1, surfaceAt: () => SUN_RADIUS },
+    ).fallen.length;
+  const orbits = [0.4, 0.64, 1, 1.4, 1.7, 1.87, 2, 2.5];
+  assert.deepEqual(
+    orbits.map((orbit) => fallenAt(orbit, stretched)),
+    [0, 1, 0, 0, 0, 1, 0, 0],
+  );
+  assert.ok(orbits.every((orbit) => fallenAt(orbit, round) === 0));
+  const beside = [0.45, 0.85].map((orbit) => rocky(EARTH_MASS, orbit * AU));
+  assert.equal(fallenAt(0.64, stretched, beside), 0);
+  const slow = [1.3, 2.6].map((orbit) => rocky(0.1 * EARTH_MASS, orbit * AU));
+  assert.equal(fallenAt(1.87, stretched, slow), 1);
+});
+
+test("the rate a neighbour turns an orbit at is the sum over its ring, for any distance", () => {
+  for (const ratio of [0.001, 0.03, 0.2, 0.5, 0.8, 0.9]) {
+    within(turningOf(ratio), laplaceOf(ratio)[0], 1 + 1e-12, `at ${ratio}`);
+  }
 });
 
 test("small bodies inside three crossing Jupiters stay at least as often as Matsumura and others 2013 find, the path not read", (context) => {

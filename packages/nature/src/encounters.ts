@@ -5,7 +5,7 @@ import { radiusOf, wrapped } from "./interior.ts";
 import { EARTH_MASS, GRAVITY } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
-import { laplaceOf } from "./secular.ts";
+import { laplaceOf, tugsOf, turningOf } from "./secular.ts";
 
 export interface Planet {
   id: number;
@@ -92,7 +92,8 @@ const SETTLED = 1e-12;
 const HELD = 1e-9;
 const SWEEPS = 60;
 const MERGED = 1048576;
-const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4, lag: 5 };
+const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4, lag: 5, apse: 6 };
+const NEAR = { last: 8, most: 0.1 };
 const COLLIDING = { least: 5.5, most: 6.5 };
 
 let sizes: Float64Array | undefined;
@@ -160,13 +161,37 @@ export interface Secular {
   modes: [number, number][][];
 }
 
-export function secularOf(giants: Planet[], star: number, longitudes: number[]): Secular {
-  const orbits = giants.map(({ orbit }) => orbit);
-  const masses = giants.map(massOf);
-  const motions = orbits.map((orbit, index) =>
-    Math.sqrt((GRAVITY * (star + masses[index])) / (orbit * orbit * orbit)),
-  );
-  const held = orbits.map((orbit, index) => masses[index] * motions[index] * orbit * orbit);
+const motionOf = (orbit: number, mass: number) =>
+  Math.sqrt((GRAVITY * mass) / (orbit * orbit * orbit));
+
+function quickenNear(
+  rates: number[][],
+  [inner, outer]: [number, number],
+  { orbits, masses }: Pick<Secular, "orbits" | "masses">,
+  star: number,
+): void {
+  const ratio = orbits[inner] / orbits[outer];
+  const [fast, late] = [inner, outer].map((at) => motionOf(orbits[at], star + masses[at]));
+  const [within, beyond] = [masses[inner] / star, masses[outer] / star];
+  for (let slow = 1; slow <= NEAR.last; slow++) {
+    const beat = slow * fast - (slow + 1) * late;
+    const [one, two] = tugsOf(ratio, slow);
+    const [along, across] = [fast * beyond * ratio, late * within];
+    const swayed =
+      1.5 *
+      (beyond * Real.pow(slow / ratio, 2) + within * Real.pow(slow + 1, 2)) *
+      Real.pow(late / beat, 2);
+    const most = (NEAR.most * Math.abs(beat)) / (along * one * one + across * two * two);
+    const weight = Math.min(swayed, most);
+    rates[inner][inner] += weight * along * one * one;
+    rates[inner][outer] += weight * along * one * two;
+    rates[outer][inner] += weight * across * one * two;
+    rates[outer][outer] += weight * across * two * two;
+  }
+}
+
+export function ratesOf(orbits: number[], masses: number[], star: number): number[][] {
+  const motions = orbits.map((orbit, index) => motionOf(orbit, star + masses[index]));
   const rates = orbits.map((orbit, row) =>
     orbits.map((other, column) => {
       const share = (motions[row] * masses[column]) / (star + masses[row]);
@@ -183,19 +208,48 @@ export function secularOf(giants: Planet[], star: number, longitudes: number[]):
       0,
     );
   }
-  const even = rates.map((line, row) =>
-    line.map((_, column) =>
-      row === column
-        ? rates[row][row]
-        : (rates[row][column] * Math.sqrt(held[row] / held[column]) +
-            rates[column][row] * Math.sqrt(held[column] / held[row])) /
-          2,
+  return rates;
+}
+
+export function nearedOf(orbits: number[], masses: number[], star: number): number[][] {
+  const rates = ratesOf(orbits, masses, star);
+  for (const [inner, orbit] of orbits.entries()) {
+    for (const [outer, other] of orbits.entries()) {
+      if (orbit < other) {
+        quickenNear(rates, [inner, outer], { orbits, masses }, star);
+      }
+    }
+  }
+  return rates;
+}
+
+export function modesOf(
+  rates: number[][],
+  held: number[],
+): { values: number[]; vectors: number[][] } {
+  return eigenOf(
+    rates.map((line, row) =>
+      line.map((_, column) =>
+        row === column
+          ? rates[row][row]
+          : (rates[row][column] * Math.sqrt(held[row] / held[column]) +
+              rates[column][row] * Math.sqrt(held[column] / held[row])) /
+            2,
+      ),
     ),
   );
-  const { values, vectors } = eigenOf(even);
+}
+
+export function secularOf(giants: Planet[], star: number, apses: number[]): Secular {
+  const orbits = giants.map(({ orbit }) => orbit);
+  const masses = giants.map(massOf);
+  const held = orbits.map(
+    (orbit, index) => masses[index] * motionOf(orbit, star + masses[index]) * orbit * orbit,
+  );
+  const { values, vectors } = modesOf(nearedOf(orbits, masses, star), held);
   const starting = giants.map(({ stretch }, index) => [
-    Math.sqrt(held[index]) * stretch * Real.cos(longitudes[index]),
-    Math.sqrt(held[index]) * stretch * Real.sin(longitudes[index]),
+    Math.sqrt(held[index]) * stretch * Real.cos(apses[index]),
+    Math.sqrt(held[index]) * stretch * Real.sin(apses[index]),
   ]);
   const modes = values.map((_, mode) => {
     let [along, across] = [0, 0];
@@ -211,25 +265,52 @@ export function secularOf(giants: Planet[], star: number, longitudes: number[]):
   return { orbits, masses, frequencies: values, modes };
 }
 
-export function forcedOf(secular: Secular, orbit: number, star: number): number {
-  const motion = Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
+export function turnedOf(planet: Neighbour, among: Neighbour[], star: number): number {
+  const { orbit, stretch } = planet;
+  const motion = motionOf(orbit, star);
+  let turned = 0;
+  for (const other of among) {
+    if (Math.abs(other.orbit - orbit) > stretch * orbit + other.stretch * other.orbit) {
+      const ratio = Math.min(orbit / other.orbit, other.orbit / orbit);
+      const reach = orbit > other.orbit ? ratio : ratio * ratio;
+      turned += ((motion * massOf(other)) / star) * ((reach * turningOf(ratio)) / 4);
+    }
+  }
+  return turned;
+}
+
+interface Forcing {
+  own: number;
+  reach: number[];
+}
+
+function forcingOf(secular: Secular, orbit: number, star: number): Forcing {
+  const motion = motionOf(orbit, star);
   let own = 0;
   const forcing = secular.orbits.map((other, index) => {
     const pull = pullOf(orbit, other);
     own += ((motion * secular.masses[index]) / star) * pull.own;
     return ((motion * secular.masses[index]) / star) * pull.forcing;
   });
-  let sum = 0;
-  for (const [mode, shape] of secular.modes.entries()) {
+  const reach = secular.modes.map((shape) => {
     let [along, across] = [0, 0];
     for (const [index, [one, two]] of shape.entries()) {
       along += forcing[index] * one;
       across += forcing[index] * two;
     }
-    sum +=
-      Math.sqrt(along * along + across * across) / Math.abs(own - secular.frequencies[mode]) || 0;
-  }
-  return sum;
+    return Math.sqrt(along * along + across * across);
+  });
+  return { own, reach };
+}
+
+const metBy = ({ own, reach }: Forcing, { frequencies }: Secular, turned: number): number =>
+  reach.reduce((sum, along, mode) => {
+    const pace = turned > frequencies[mode] ? 0 : frequencies[mode];
+    return sum + (along / Math.abs(own - pace) || 0);
+  }, 0);
+
+export function forcedOf(secular: Secular, orbit: number, star: number, turned = 0): number {
+  return metBy(forcingOf(secular, orbit, star), secular, turned);
 }
 
 function sizesOf(): Float64Array {
@@ -575,7 +656,10 @@ function putBack(planets: Planet[], places: Seat[]): void {
 }
 
 export interface Grown {
-  bodies: Pick<Formed, "solids" | "gas" | "gathered" | "seeds" | "orbit">[];
+  bodies: (Pick<Formed, "solids" | "gas" | "gathered" | "seeds" | "orbit"> & {
+    stretch?: number;
+    apse?: number;
+  })[];
   end: number;
 }
 
@@ -589,10 +673,13 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       gathered: [...body.gathered],
       seeds: body.seeds,
       orbit: body.orbit,
-      stretch: 0,
+      stretch: body.stretch ?? 0,
       tilt: 0,
     }))
     .sort((one, two) => one.orbit - two.orbit);
+  const apses = new Map<number, number>(
+    forming.bodies.flatMap(({ apse }, id) => (apse === undefined ? [] : [[id, apse]])),
+  );
   const since = new Map<number, number>(planets.map(({ id }) => [id, forming.end]));
   const changes = new Map<number, number>();
   const ejected: Planet[] = [];
@@ -755,22 +842,82 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   };
   const inZone = (planet: Planet, [near, far]: number[]) =>
     planet.orbit * (1 + planet.stretch) >= near && planet.orbit * (1 - planet.stretch) <= far;
-  const sweptOf = (field: Planet[], small: Planet[], random: Random): Planet[] => {
-    const zones = field.map(zoneOf);
-    const apart = small.filter((planet) => !zones.some((zone) => inZone(planet, zone)));
-    if (apart.length === 0) {
-      return [];
+  const apseOf = ({ id }: Planet) =>
+    apses.get(id) ?? 2 * Math.PI * createRandom(mixedOf(setup.luck, DRAWS.apse, id)).next();
+  let swaying: { by: string; secular: Secular } | undefined;
+  const secularBy = (giants: Planet[]): Secular => {
+    const by = JSON.stringify(
+      giants.map((giant) => [giant.id, giant.orbit, giant.stretch, apseOf(giant)]),
+    );
+    if (swaying?.by !== by) {
+      swaying = { by, secular: secularOf(giants, star, giants.map(apseOf)) };
     }
-    const secular = secularOf(
-      field,
-      star,
-      field.map(() => 2 * Math.PI * random.next()),
+    return swaying.secular;
+  };
+  const forcings = new Map<Planet, { orbit: number; secular: Secular; forcing: Forcing }>();
+  const forcingFor = (planet: Planet, secular: Secular): Forcing => {
+    const known = forcings.get(planet);
+    if (known?.orbit === planet.orbit && known.secular === secular) {
+      return known.forcing;
+    }
+    const forcing = forcingOf(secular, planet.orbit, star);
+    forcings.set(planet, { orbit: planet.orbit, secular, forcing });
+    return forcing;
+  };
+  let turns = new Map<Planet, { laid: Neighbour; turned: number }>();
+  const turnedAmong = (small: Planet[]) => {
+    const now = new Map(small.map((planet) => [planet, { ...planet }]));
+    const stands = (planet: Planet) => {
+      const laid = turns.get(planet)?.laid;
+      return laid?.orbit === planet.orbit && laid.stretch === planet.stretch;
+    };
+    const come = small.filter((planet) => !stands(planet));
+    const left = [...turns].flatMap(([planet, { laid }]) =>
+      now.has(planet) && stands(planet) ? [] : [laid],
     );
+    turns = new Map(
+      [...now].map(([planet, laid]) => {
+        const known = turns.get(planet);
+        const turned =
+          known !== undefined && stands(planet)
+            ? known.turned + turnedOf(planet, come, star) - turnedOf(planet, left, star)
+            : turnedOf(planet, small, star);
+        return [planet, { laid, turned }];
+      }),
+    );
+    return turns;
+  };
+  const swayedBy = (giants: Planet[]): Map<Planet, number> => {
+    if (giants.every(({ stretch }) => stretch === 0)) {
+      return new Map();
+    }
+    const secular = secularBy(giants);
+    const small = planets.filter((planet) => !giants.includes(planet));
+    return new Map(
+      [...turnedAmong(small)].map(([planet, { turned }]) => [
+        planet,
+        metBy(forcingFor(planet, secular), secular, turned),
+      ]),
+    );
+  };
+  const sweep = (giants: Planet[], swayed: Map<Planet, number>) => {
+    const zones = giants.map(zoneOf);
     const surface = setup.surfaceAt(time);
-    return apart.filter(
-      (planet) =>
-        planet.stretch + 2 * forcedOf(secular, planet.orbit, star) >= 1 - surface / planet.orbit,
-    );
+    const down = [...swayed]
+      .filter(
+        ([planet, forced]) =>
+          planet.stretch + 2 * forced >= 1 - surface / planet.orbit &&
+          !zones.some((zone) => inZone(planet, zone)),
+      )
+      .map(([planet]) => planet);
+    if (down.length > 0) {
+      close(true, down, [], totalsOf(down, star), [], {
+        out: [],
+        down,
+        slack: undefined,
+        joined: [],
+      });
+    }
   };
   const giantsCross = (giants: Planet[], low: Planet, high: Planet) => {
     const random = drawsOf(DRAWS.giants, low, high);
@@ -872,17 +1019,13 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         giant.tilt = giant.stretch / 2;
       }
     }
-    const field = [...kept, ...giants.filter((giant) => !group.includes(giant))];
-    const down = sweptOf(
-      field,
-      planets.filter((planet) => !giants.includes(planet)),
-      random,
-    );
-    const total = plus(before, totalsOf(down, star));
-    const lost = { out: [], down, slack, joined };
-    if (!close(true, [...group, ...down], group, total, kept, lost)) {
+    if (!close(true, group, group, before, kept, { out: [], down: [], slack, joined })) {
       putBack(group, places);
       uncrossed.add(arrangedOf(low, high));
+      return;
+    }
+    for (const { id } of kept) {
+      apses.set(id, 2 * Math.PI * random.next());
     }
   };
   const smallCross = (pair: Planet[], giants: Set<Planet>) => {
@@ -987,13 +1130,11 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         const stretch = excitedOf(planet, giant, rayleighOf(random));
         if (stretch > 1) {
           const [kick, turn] = [kickOf(giant, planet, random), 2 * Math.PI * random.next()];
-          giant.stretch = Math.min(
-            STRETCH_MOST,
-            Math.sqrt(
-              Real.pow(giant.stretch + kick * Real.cos(turn), 2) +
-                Real.pow(kick * Real.sin(turn), 2),
-            ),
-          );
+          const apse = apseOf(giant);
+          const along = giant.stretch * Real.cos(apse) + kick * Real.cos(turn);
+          const across = giant.stretch * Real.sin(apse) + kick * Real.sin(turn);
+          giant.stretch = Math.min(STRETCH_MOST, Math.sqrt(along * along + across * across));
+          apses.set(giant.id, Real.atan2(across, along));
           giant.tilt = giant.stretch / 2;
           close(
             true,
@@ -1039,10 +1180,18 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     const giants = planets.filter((planet) => giantOf(planet, star));
     const giant = new Set(giants);
     stir(giants);
+    const swayed = swayedBy(giants);
+    sweep(giants, swayed);
+    const led = (planet: Planet): Planet => {
+      const forced = swayed.get(planet) ?? 0;
+      return forced === 0
+        ? planet
+        : { ...planet, stretch: Math.min(STRETCH_MOST, planet.stretch + forced) };
+    };
     let first: { at: number; low: Planet; high: Planet; giants: boolean } | undefined;
     const consider = (low: Planet, high: Planet, alone: boolean, among: boolean) => {
       const start = Math.max(since.get(low.id) ?? 0, since.get(high.id) ?? 0);
-      const crossing = crossingOf(low, high, star);
+      const crossing = crossingOf(led(low), led(high), star);
       if ((alone && crossing > 0) || uncrossed.has(arrangedOf(low, high))) {
         return;
       }
