@@ -24,6 +24,7 @@ Tests: `packages/nature/test/sinks.test.ts`, `cores.test.ts`, `forming.test.ts`.
 
 - Cores and disk go in turns ([forming](forming.md)). In a turn the cores grow first, by the gas as the last turn left it; then the disk walks through the turn by its own steps with the cores drinking along the orbits and solids they had, and the gas of each is set to what the disk gave (derived here).
 - A core whose envelope asks for under a tenth of what may enter drinks at an even rate through the turn (`CALM`); any other is asked at each step of the disk, by the rate of its envelope where that is under nine tenths of what may enter, else by both solved over the step (`FREE`; chosen for play).
+- It takes all that may enter only where its envelope would take in as much at its slowest between what it holds and what that step could bring, its stall ([envelopes](envelopes.md)). Cores of 1 to 10 Earths with a millionth of their mass in gas hold after one turn of a tenth to seven tenths of the time to their runaway 0.68 to 0.99 of what short steps give them (computed here; `sinks.test.ts`).
 - Its height, opacity and the slopes of surface and heat are those of the disk as it would lie without its planets, the surface and heat themselves times what the planets have left of them. So the hollow a core drinks round itself, a cell or two wide, turns no torque (derived here).
 - The last turns shorten as the gas runs out, so that growth ends with its disk.
 

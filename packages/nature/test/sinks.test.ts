@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type CoreRates, drinkingReachOf, entryOf, envelopeTermsOf } from "../src/cores.ts";
+import {
+  type CoreRates,
+  drinkingReachOf,
+  entryOf,
+  envelopeAfterOf,
+  envelopeRateOf,
+  envelopeTermsOf,
+} from "../src/cores.ts";
 import { gasSoundOf } from "../src/midplane.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
 import { drawnTo, gasIn, type Taker } from "../src/sinks.ts";
@@ -137,6 +144,30 @@ test("a planet takes no more than its envelope takes in, and one with no gas rou
   const inside = laidOut();
   assert.deepEqual(grownIn(inside, [takerOf(EARTH_MASS, 0.01 * AU)], 2 * MEGAYEAR), [EARTH_MASS]);
   assert.equal(summed(inside.taken), 0);
+});
+
+test("a core with next to no gas fills to the envelope at which it stalls and does not leap past it to a giant between two steps of the disk", () => {
+  for (const earths of [1, 1.5, 2, 3, 4, 6, 8, 10]) {
+    const core = earths * EARTH_MASS;
+    const taker = takerOf(1e-6 * core, ORBIT, core);
+    const terms = envelopeTermsOf(core, 0, heatAt(ORBIT), 1e-8, ORBIT, SUN_MASS, 0);
+    terms.held = entryOf(core, SUN_MASS, ORBIT, HEIGHT, STIRRING) * 1000 * (AU / ORBIT);
+    const walked = [{ time: 0, gas: taker.gas }];
+    for (let now = walked[0]; now.gas < core && now.time < MEGAYEAR; now = walked[0]) {
+      const step = (0.01 * now.gas) / envelopeRateOf(terms, now.gas);
+      const gas = envelopeAfterOf(terms, now.gas, step, core);
+      walked.unshift({ time: now.time + step, gas });
+    }
+    for (const share of [0.1, 0.4, 0.7]) {
+      const span = share * walked[0].time;
+      const filled = walked.find(({ time }) => time <= span)?.gas ?? 0;
+      assert.ok(filled < 0.5 * core, `${earths} Earths stall: ${filled / core}`);
+      const level = laidOut();
+      const [grown] = grownIn(level, [taker], level.time + span);
+      const told = `${earths} Earths in ${span / YEAR} years: ${grown / core} for ${filled / core}`;
+      assert.ok(grown > 0.65 * filled && grown < 1.05 * filled, told);
+    }
+  }
 });
 
 test("a planet that grows by its own envelope gets the gas its core reckoned, however many steps of the core lie in one of the disk", () => {

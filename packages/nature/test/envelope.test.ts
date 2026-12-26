@@ -277,6 +277,27 @@ test("giant 1 of NGPPS II, their Fig. 14: from its stall to crossover, faster th
   assert.ok(Math.abs(stalled - 10.38) < 0.05, `${stalled} Earths`);
 });
 
+test("one long step leaves an envelope that stalls where a thousand short ones leave it, however little gas it began with", () => {
+  const orbit = 5 * AU;
+  const span = 0.1 * MEGAYEAR;
+  const order = 1 + 1.362;
+  const least = order ** (-1 / order);
+  for (const earths of [1, 2, 3, 4, 6, 8]) {
+    const core = earths * EARTH_MASS;
+    const terms = envelopeTermsOf(core, 0, 67, 1e-8, orbit, SUN_MASS, (100 * core) / span);
+    for (const share of [1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2]) {
+      let envelope = share * core;
+      for (let step = 0; step < 1000; step++) {
+        envelope = envelopeAfterOf(terms, envelope, span / 1000, core);
+      }
+      const ratio = envelopeAfterOf(terms, share * core, span, core) / envelope;
+      const told = `${earths} Earths from ${share}: ${ratio}, ${envelope / core}`;
+      assert.ok(envelope < 0.4 * core, told);
+      assert.ok(ratio > 0.99 * least && ratio < 1, told);
+    }
+  }
+});
+
 test("a step of the envelope ends at the first mass that closes it, also where it begins near the stall and heavier masses close it too", () => {
   for (const earths of [5, 10, 20, 40]) {
     const core = earths * EARTH_MASS;

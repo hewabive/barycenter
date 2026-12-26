@@ -5,6 +5,7 @@ import {
   entryOf,
   envelopeAfterOf,
   envelopeRateOf,
+  stallOf,
 } from "./cores.ts";
 import * as Real from "./real.ts";
 import { type Cells, type Level, TRACE } from "./viscous.ts";
@@ -101,7 +102,8 @@ function afterOf(
   step: number,
   solids: number,
 ): number {
-  const isHeld = [gas, most].every((mass) => envelopeRateOf(terms, mass, solids) >= terms.held);
+  const slowest = Math.max(gas, Math.min(most, stallOf(terms, solids)));
+  const isHeld = envelopeRateOf(terms, slowest, solids) >= terms.held;
   return isHeld ? most : envelopeAfterOf(terms, gas, step, solids);
 }
 
