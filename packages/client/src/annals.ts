@@ -61,6 +61,7 @@ export function createAnnals(
   lines: Lines,
   keep: (kept: string) => void,
   live: (age: number) => void,
+  docked: (on: boolean) => void,
 ): Annals {
   let shown: Shown | null = null;
   let aging = false;
@@ -69,9 +70,16 @@ export function createAnnals(
   let asked = { ticket: 0, key: "" };
   let elder: Worker | null = null;
 
+  const dock = (on: boolean) => {
+    const turned = on !== aging;
+    aging = on;
+    document.body.classList.toggle("timed", on);
+    if (turned) {
+      docked(on);
+    }
+  };
   const charts = createCharts(() => {
-    aging = aging && charts.shown() !== null;
-    document.body.classList.toggle("timed", aging);
+    dock(aging && charts.shown() !== null);
     for (const opener of openers.querySelectorAll("button")) {
       opener.classList.toggle("active", opener.textContent === charts.shown());
     }
@@ -159,8 +167,7 @@ export function createAnnals(
     "Set age",
     "Lay the chart under the scene, with the life to come, and set the age of the system on it",
     () => {
-      aging = !aging;
-      document.body.classList.toggle("timed", aging);
+      dock(!aging);
       draw();
     },
   );

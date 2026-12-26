@@ -7,6 +7,7 @@ type Tell = (now: Moment) => void;
 
 export interface DossierView {
   root: HTMLElement;
+  head: HTMLElement;
   openers: HTMLElement;
   show(dossier: Dossier): Tell;
 }
@@ -64,6 +65,7 @@ function rowOf(fact: Fact, live: Tell[]): HTMLElement {
 export function createDossier(opened: Set<string>, turned: () => void): DossierView {
   const name = el("h3");
   const kind = el("div", { class: "kind" });
+  const head = el("header", { class: "who" }, el("div", {}, name, kind));
   const tiles = el("div", { class: "tiles" });
   const openers = el("div", { class: "openers" });
   const topics = el("div", { class: "topics" });
@@ -112,7 +114,8 @@ export function createDossier(opened: Set<string>, turned: () => void): DossierV
   };
 
   return {
-    root: el("section", { class: "dossier" }, name, kind, tiles, openers, topics),
+    root: el("section", { class: "dossier" }, head, tiles, openers, topics),
+    head,
     openers,
     show(dossier) {
       const live: Tell[] = [];

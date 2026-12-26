@@ -48,6 +48,7 @@ import {
 } from "./gaze.ts";
 import { girdleKind, girdleName } from "./girdles.ts";
 import { createGrader, QUALITIES, qualityNamed } from "./grade.ts";
+import { icon } from "./icons.ts";
 import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
 import { flameOf, shownOf } from "./looks.ts";
 import { css } from "./palette.ts";
@@ -57,6 +58,8 @@ import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./ros
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
 import { HELD_OUT } from "./subject.ts";
+import { createTools } from "./tools.ts";
+import type { Layout, Tool } from "./toolset.ts";
 import { createWarp, WARPS, weatherPace } from "./warp.ts";
 import { leave } from "./way.ts";
 
@@ -69,6 +72,8 @@ const FPS_SPAN = 0.5;
 const EXPOSED_SPAN = 0.2;
 const COPIED_FOR = 1500;
 const AT_REST = "at rest";
+const ROW_ROOM = 8;
+const SHEETS: readonly Tool[] = ["facts", "system", "bodies"];
 const SOLAR_AGE = 4.567;
 const RUN_TOLD: Record<RunName, string> = {
   R0: "published budgets",
@@ -112,6 +117,7 @@ const QUALITY_KEPT = "barycenter:graphics";
 const BELTS_KEPT = "barycenter:belts";
 const TOPICS_KEPT = "barycenter:facts";
 const TIMELINE_KEPT = "barycenter:timeline";
+const toolsNamed = (compact: boolean) => `barycenter:tools${compact ? ":compact" : ""}`;
 const keptOf = (name: string): string | null => {
   try {
     return localStorage.getItem(name);
@@ -145,6 +151,29 @@ if (noticeOf(choice) !== null) {
 let system = make(choice);
 working.remove();
 
+const tools = createTools(
+  {
+    read: (compact) => keptOf(toolsNamed(compact)),
+    write: (compact, told) => keep(toolsNamed(compact), told),
+  },
+  (layout) => arrange(layout),
+  (tool) => {
+    if (
+      SHEETS.includes(tool) &&
+      tools.shows(tool) &&
+      tools.layout() === "tall" &&
+      document.body.classList.contains("timed")
+    ) {
+      annals.close();
+    }
+    reach();
+  },
+  () => {
+    if (!annals.close() && tools.shows("facts")) {
+      tools.press("facts");
+    }
+  },
+);
 let space = createSpace(stage, system, choice.real, gaze, grader);
 let cutting = arrival.cut;
 space.cut(cutting);
@@ -170,6 +199,7 @@ const run = (rung: number, still: boolean) => {
   pace = paused ? 0 : PACES[level];
   space.clock(tick, pace, weather);
   warp.show(level, paused);
+  tools.mark("time", "running", !paused);
 };
 const warp = createWarp(
   () => PACES.map(paceTold),
@@ -449,27 +479,23 @@ graphics.addEventListener("change", () => {
 const GRAPHICS_TITLE =
   "How sharp the picture is. Auto draws it less sharp while it moves too slowly, and sharp again at rest";
 const exposing = el("label", { class: "exposing" }, "Exposure", exposedRead, exposed);
-const darkroom = el(
+const looks = el("div", { class: "looks" });
+const film = el(
   "div",
-  { class: "darkroom" },
+  { class: "film" },
   exposing,
   automatic,
   ...switches.map(({ control }) => control),
   el("label", { title: GRAPHICS_TITLE }, "Graphics", graphics),
 );
-const camera = marked(
-  button("Camera", "Exposure, lens, names, orbits and graphics", () => {
-    camera.classList.toggle("active", darkroom.classList.toggle("open"));
-  }),
-  "camera",
-);
+const darkroom = el("div", { class: "darkroom" }, looks, film);
 const when = el(
   "section",
   { class: "card time" },
   warp.line,
   el("div", { class: "now" }, clock, date),
 );
-const deck = el("div", { class: "deck" }, lacking, exposureLine, darkroom, camera);
+const deck = el("div", { class: "deck" }, lacking, exposureLine, when, darkroom);
 const noted = () => {
   const { missing } = space;
   const hiding = space.buried();
@@ -488,8 +514,9 @@ const gazed = () => {
   drawnView.classList.toggle("active", !choice.real);
   realView.classList.toggle("active", choice.real && !measured);
   cameraView.classList.toggle("active", choice.real && measured);
-  darkroom.hidden = !measured;
-  camera.hidden = !measured;
+  film.hidden = !measured;
+  darkroom.classList.toggle("plain", !measured);
+  tools.mark("camera", "plain", !measured);
   lacking.hidden = !measured;
   exposureLine.hidden = !measured || gaze.held !== null;
   const { stops, held } = gaze;
@@ -575,23 +602,29 @@ const copyDetails = copier(
   detailed,
 );
 const bare = (hidden: boolean) => document.body.classList.toggle("bare", hidden);
-const unfolded = (name: string, label: string, title: string, ...inside: Node[]) => {
+const unfolded = (name: string, opener: HTMLButtonElement, ...inside: Node[]) => {
   const root: HTMLElement = el(
     "span",
     { class: `fold-out ${name}` },
-    marked(
-      button(label, title, () => root.classList.toggle("open")),
-      "opener",
-    ),
+    opener,
     el("span", { class: "leaf" }, ...inside),
   );
+  opener.classList.add("opener");
+  opener.addEventListener("click", () => root.classList.toggle("open"));
   dismissible(root, "open");
   return root;
 };
 const options = unfolded(
   "options",
-  "Options",
-  "Star, age, layout and steps. Lit while one of them is set, as it then stays for every seed",
+  el(
+    "button",
+    {
+      type: "button",
+      title:
+        "Star, age, layout and steps. Lit while one of them is set, as it then stays for every seed",
+    },
+    "Options",
+  ),
   marked(el("label", { title: RUN_TITLE }, "Run", runField), "run"),
   marked(
     el(
@@ -617,7 +650,29 @@ const options = unfolded(
     "exact",
   ),
   marked(el("label", { title: LAYOUT_TITLE }, "Layout", layoutField), "layout"),
-  finer,
+  marked(finer, "finer"),
+);
+const views = el("span", { class: "views", role: "group" }, drawnView, realView, cameraView);
+const others = unfolded(
+  "others",
+  el(
+    "button",
+    { type: "button", class: "tool", title: "Other pages, a report and the keys" },
+    icon("more"),
+    el("span", {}, "More"),
+  ),
+  copyDetails,
+  marked(
+    button("Hide controls", "Leave the picture alone on the page (H)", () => bare(true)),
+    "hide",
+  ),
+  el("a", { href: "atlas.html" }, "Atlas"),
+  fly,
+  el(
+    "span",
+    { class: "keys" },
+    ...KEYS_TOLD.flatMap(([keys, told]) => [el("kbd", {}, keys), el("span", {}, told)]),
+  ),
 );
 topbar.append(
   el("strong", { class: "title" }, "Generator"),
@@ -630,41 +685,11 @@ topbar.append(
       sow(Math.floor(Math.random() * 1e6)),
     ),
   ),
-  el(
-    "span",
-    { class: "more" },
-    solar,
-    el("span", { class: "aging" }, ageLabel, clearing),
-    options,
-    el("span", { class: "views", role: "group" }, drawnView, realView, cameraView),
-    cutter,
-    copyLink,
-    unfolded(
-      "others",
-      "☰",
-      "Other pages, a report and the keys",
-      copyDetails,
-      marked(
-        button("Hide controls", "Leave the picture alone on the page (H)", () => bare(true)),
-        "hide",
-      ),
-      el("a", { href: "atlas.html" }, "Atlas"),
-      fly,
-      el(
-        "span",
-        { class: "keys" },
-        ...KEYS_TOLD.flatMap(([keys, told]) => [el("kbd", {}, keys), el("span", {}, told)]),
-      ),
-    ),
-  ),
-  marked(
-    button("☰", "Star, age, view and other pages", () => topbar.classList.toggle("open")),
-    "menu",
-  ),
+  solar,
+  el("span", { class: "aging" }, ageLabel, clearing),
+  options,
 );
-dismissible(topbar, "open");
 stage.append(
-  when,
   fps,
   deck,
   marked(
@@ -680,9 +705,7 @@ const step = (by: number) => {
   }
 };
 const outward = () => {
-  const folds = [topbar, ...topbar.querySelectorAll(".fold-out")].filter((one) =>
-    one.classList.contains("open"),
-  );
+  const folds = document.querySelectorAll(".fold-out.open");
   if (folds.length > 0) {
     for (const one of folds) {
       one.classList.remove("open");
@@ -691,6 +714,8 @@ const outward = () => {
     return;
   } else if (document.body.classList.contains("bare")) {
     bare(false);
+  } else if (tools.layout() !== "wide" && tools.shows("facts")) {
+    tools.press("facts");
   } else {
     const { body, girdles } = entries[chosen];
     space.focus(girdles.length > 0 ? body.id : (body.parent ?? 0));
@@ -749,7 +774,8 @@ document.addEventListener("click", (event) => {
   }
 });
 
-const summary = el("section", {});
+const summary = el("div", { class: "made" });
+const tally = el("span", { class: "name" });
 const roster = el("table", { class: "bodies" });
 let belted = keptOf(BELTS_KEPT) === "on";
 const belting = marked(
@@ -765,15 +791,39 @@ let rows: HTMLTableRowElement[] = [];
 let chosen = 0;
 let faced = "";
 const folded = new Set<string>();
-const heading = el("span", {});
 const opened = new Set(keptOf(TOPICS_KEPT)?.split("|") ?? OPEN_FIRST);
 const dossier = createDossier(opened, () => keep(TOPICS_KEPT, [...opened].join("|")));
 const raw = el("pre", { class: "raw" });
+const earlier = button("‹", "The body before in the list (↑)", () => step(-1));
+const later = button("›", "The body after in the list (↓)", () => step(1));
+dossier.head.append(
+  earlier,
+  later,
+  marked(
+    button("×", "Close the facts", () => tools.press("facts")),
+    "closer",
+  ),
+);
+const reach = () => {
+  const row = rows[chosen];
+  if (row === undefined || picker.clientHeight === 0) {
+    return;
+  }
+  const [seen, pane] = [row.getBoundingClientRect(), picker.getBoundingClientRect()];
+  if (seen.top < pane.top) {
+    picker.scrollTop += seen.top - pane.top - ROW_ROOM;
+  } else if (seen.bottom > pane.bottom) {
+    picker.scrollTop += seen.bottom - pane.bottom + ROW_ROOM;
+  }
+};
 const light = (place: number) => {
   chosen = place;
+  earlier.disabled = place <= 0;
+  later.disabled = place >= entries.length - 1;
   rows.forEach((row, at) => {
     row.classList.toggle("active", at === place);
   });
+  reach();
 };
 const placeOf = (id: number): number => {
   const place = entries.findIndex(({ body, girdles }) => body.id === id && girdles.length === 0);
@@ -818,10 +868,17 @@ const annals = createAnnals(
   linesOf(keptOf(TIMELINE_KEPT)),
   (lines) => keep(TIMELINE_KEPT, lines),
   (age) => go({ age }),
+  (docked) => {
+    for (const tool of docked && tools.layout() === "tall" ? SHEETS : []) {
+      if (tools.shows(tool)) {
+        tools.press(tool);
+      }
+    }
+  },
 );
 document.body.append(annals.root);
 const present = (told: Dossier, body: Body | null) => {
-  write(heading, `${told.name} · ${told.kind}`);
+  tools.name("facts", told.name);
   annals.show(told.name, body, system, choice);
   return dossier.show(told);
 };
@@ -872,18 +929,32 @@ const attend = ({ body, girdles }: Listed) => {
   showGirdles({ body, girdles });
 };
 
-const panel = required<HTMLElement>("#panel");
-const handle = el("button", { type: "button", class: "handle" }, heading);
-handle.addEventListener("click", () => panel.classList.toggle("folded"));
-const sheet = el(
-  "div",
-  { class: "body" },
-  summary,
-  el("section", {}, el("div", { class: "headed" }, el("h3", {}, "Bodies"), belting), roster),
+const picker = el(
+  "section",
+  { class: "pane picker" },
+  el("div", { class: "headed" }, tally, belting),
+  roster,
+);
+const about = el(
+  "section",
+  { class: "pane about" },
   dossier.root,
   el("details", {}, el("summary", {}, "Description as stored"), raw),
 );
-panel.append(handle, sheet);
+required<HTMLElement>("#panel").append(picker, about);
+const arrange = (layout: Layout) => {
+  if (layout === "wide") {
+    picker.prepend(summary);
+    topbar.append(views, cutter, copyLink, tools.root, others);
+  } else {
+    topbar.append(summary);
+    looks.append(views, cutter);
+    copyDetails.before(copyLink);
+    tools.root.append(others);
+    document.body.append(tools.root);
+  }
+};
+arrange(tools.layout());
 
 const depthOf = (body: Body): number =>
   body.parent === null ? 0 : 1 + depthOf(system.bodies[body.parent]);
@@ -976,12 +1047,12 @@ const settle = (kept: number | null, rescaled = false) => {
     choice.run === null
       ? "Show the Solar System as the model makes it"
       : `Go back to the system of seed ${seeded.seed}`;
-  options.classList.toggle(
-    "set",
+  const set =
     choice.detail > 1 ||
-      (choice.run === null &&
-        (choice.star !== null || choice.age !== null || choice.layout !== "process")),
-  );
+    (choice.run === null &&
+      (choice.star !== null || choice.age !== null || choice.layout !== "process"));
+  options.classList.toggle("set", set);
+  tools.mark("system", "set", set);
   if (choice.run !== null) {
     runField.value = choice.run;
   }
@@ -996,7 +1067,6 @@ const settle = (kept: number | null, rescaled = false) => {
     (body) => !sunny(body) && sunny(system.bodies[body.parent ?? 0]),
   ).length;
   summary.replaceChildren(
-    el("h3", {}, "System"),
     el(
       "div",
       {},
@@ -1014,13 +1084,12 @@ const settle = (kept: number | null, rescaled = false) => {
           { class: "hint" },
           `As the model makes it, run ${choice.run} (${RUN_TOLD[choice.run]}), from ${RUNS[choice.run].bodies.Earth.born} million years`,
         ),
-    el(
-      "div",
-      { class: "hint" },
-      `${planets} planets, ${system.bodies.length - suns.length - planets} moons and ${suns.reduce((sum, body) => sum + body.physics.disks.length, 0)} ${
-        suns.some((body) => body.physics.disks.some((disk) => disk.gas > 0)) ? "disks" : "belts"
-      }`,
-    ),
+  );
+  write(
+    tally,
+    `${planets} planets, ${system.bodies.length - suns.length - planets} moons and ${suns.reduce((sum, body) => sum + body.physics.disks.length, 0)} ${
+      suns.some((body) => body.physics.disks.some((disk) => disk.gas > 0)) ? "disks" : "belts"
+    }`,
   );
   enlist();
   const same =
@@ -1041,7 +1110,8 @@ const settle = (kept: number | null, rescaled = false) => {
     showGirdles(same);
   }
   if (kept === null) {
-    sheet.scrollTop = 0;
+    picker.scrollTop = 0;
+    about.scrollTop = 0;
   }
   document.body.dataset.done = "true";
 };

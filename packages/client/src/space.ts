@@ -303,6 +303,9 @@ const BLINDING = 8;
 const SNAPS = 6;
 const SNAPPED = 0.01;
 
+const slopeFor = (width: number, height: number) =>
+  Math.tan((FIELD_OF_VIEW * Math.PI) / 360) / Math.min(1, width / height);
+
 function eased(share: number): number {
   return share * share * (3 - 2 * share);
 }
@@ -1192,8 +1195,7 @@ export function createSpace(
   const notes = createNotes(labels);
   const framed = (id: number) => {
     const { clientWidth: width, clientHeight: height } = stage;
-    const half = slopeOf(camera);
-    return (girthOf(id) * height) / (2 * roomFor(width, height) * half);
+    return (girthOf(id) * height) / (2 * roomFor(width, height) * slopeFor(width, height));
   };
   const reopen = () => {
     const look = cutting ? lookOf(shift.to) : null;
@@ -2270,12 +2272,10 @@ export function createSpace(
   const fit = () => {
     const width = Math.max(1, stage.clientWidth);
     const height = Math.max(1, stage.clientHeight);
-    const aspect = width / height;
-    const half = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
     renderer.setSize(width, height);
     shutter.snap = true;
-    camera.aspect = aspect;
-    camera.fov = (Math.atan(half / Math.min(1, aspect)) * 360) / Math.PI;
+    camera.aspect = width / height;
+    camera.fov = (Math.atan(slopeFor(width, height)) * 360) / Math.PI;
     camera.updateProjectionMatrix();
     for (const listener of resizeListeners) {
       listener(width, height);
