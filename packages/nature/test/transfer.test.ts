@@ -118,6 +118,30 @@ const blank: Kick = { time: 600, along: 0, north: 0, out: 0, about: null, drive 
 const hohmannOf = (pull: number, from: number, to: number) =>
   Math.sqrt(pull / from) * Math.abs(Math.sqrt((2 * to) / (from + to)) - 1);
 
+const roundOf = (one: Float64Array, two: Float64Array): number[] => {
+  const [x, y, z, along, across, up] = [0, 1, 2, 3, 4, 5].map((at) => one[at] - two[at]);
+  return [y * up - z * across, z * along - x * up, x * across - y * along];
+};
+
+const placedAt = (rails: Rails, id: number, time: number): Float64Array => {
+  const [at, speed] = [new Float64Array(3 * rails.count), new Float64Array(3 * rails.count)];
+  rails.place(time, at, speed);
+  return Float64Array.of(...at.slice(3 * id, 3 * id + 3), ...speed.slice(3 * id, 3 * id + 3));
+};
+
+const turnedBetween = (rails: Rails, { time, state }: Flight, planet: number, moon: number) => {
+  const centre = placedAt(rails, planet, time);
+  const [ship, other] = [state, placedAt(rails, moon, time)].map((one) => roundOf(one, centre));
+  const along = ship.reduce((sum, part, at) => sum + part * other[at], 0);
+  return Math.acos(Math.min(1, along / (Math.hypot(...ship) * Math.hypot(...other))));
+};
+
+const turnedHohmannOf = (pull: number, from: number, to: number, turned: number) => {
+  const round = Math.sqrt(pull / from);
+  const leaving = round * Math.sqrt((2 * to) / (from + to));
+  return Math.sqrt(round ** 2 + leaving ** 2 - 2 * round * leaving * Math.cos(turned));
+};
+
 const rocketSpanOf = (cost: number) =>
   ((PARKED_MASS * drive.exhaust) / drive.force) * (1 - Math.exp(-cost / drive.exhaust));
 
@@ -175,10 +199,13 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
   const wanted = rails.radii[moon] + 1e5;
   assert.ok(Math.abs(way.approach.gap - wanted) < 1e3);
   const nearest = moonOrbit.orbit * (1 - moonOrbit.stretch) - rails.domains[moon];
-  const least = hohmannOf(rails.pulls[planet], rails.radii[planet] + heightOf(planet), nearest);
+  const start = rails.radii[planet] + heightOf(planet);
+  const turned = turnedBetween(rails, flight, planet, moon);
+  const least = hohmannOf(rails.pulls[planet], start, nearest);
+  const most = ABOVE_HOHMANN * turnedHohmannOf(rails.pulls[planet], start, nearest, turned);
   assert.ok(
-    way.cost >= least && way.cost <= ABOVE_HOHMANN * least,
-    `${label}: ${way.cost} m/s where the transfer of Hohmann takes ${least}`,
+    way.cost >= least && way.cost <= most,
+    `${label}: ${way.cost} m/s where the transfer of Hohmann takes ${least}, and ${most} at most turned by ${turned}`,
   );
 
   const forecast = createForecast(rails, fly, flight, [way.kick], null, 4000);
@@ -216,6 +243,26 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
   const pass = approachOf(rest, rails, moon, real.time);
   assert.ok(pass !== null && !pass.struck);
   assert.ok(Math.abs(pass.gap - wanted) < 5e3);
+});
+
+test("a way to the Moon of a given Earth costs a tenth over the transfer of Hohmann at most, and over one that turns its plane as it leaves when the Moon leans", async (t) => {
+  for (const tip of [0, 0.2, 0.8]) {
+    await t.test(`a Moon that leans ${tip}`, () => {
+      const { rails, parked } = givenRails(1, [rockAt(1, 1, 0.01, [{ ...MOON_GIVEN, tip }])]);
+      const flight = parked(1, MOON_START);
+      const kick = { ...blank, time: MOON_START + 600 };
+      const fly = createFlyer(rails);
+      const { way } = found(seek({ rails, fly, flight, plan: [], kick, target: 2, height: 1e5 }));
+      assert.ok(way?.settled);
+      const start = rails.radii[1] + Math.max(2e5, 0.05 * rails.radii[1]);
+      const nearest = MOON_GIVEN.orbit * (1 - MOON_GIVEN.stretch) - rails.domains[2];
+      const turned = turnedBetween(rails, flight, 1, 2);
+      assert.ok(tip === 0 ? turned < 1e-6 : turned > 0.3 * tip, `turned by ${turned}`);
+      const least = hohmannOf(rails.pulls[1], start, nearest);
+      const most = ABOVE_HOHMANN * turnedHohmannOf(rails.pulls[1], start, nearest, turned);
+      assert.ok(way.cost >= least && way.cost <= most, `${least} ${way.cost} ${most}`);
+    });
+  }
 });
 
 test("the push an engine takes minutes to give, given at once, misses the Moon of a given Earth", () => {
