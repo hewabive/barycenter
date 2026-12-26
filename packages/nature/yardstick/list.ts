@@ -368,7 +368,7 @@ const DISKS: Entry[] = [
     2,
     "C",
     ["Trapman and others 2025b"],
-    "two molecules turned to mass, ten disks a region; compare the light of the molecules",
+    "two molecules and the light of the dust turned to mass, its ratio to the gas drawn between 10 and 1000, ten disks a region; compare the light of the molecules",
     { sheet: "none", where: "on `docs/nature/disk-gas.md`" },
   ),
   lone(
