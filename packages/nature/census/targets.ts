@@ -95,6 +95,7 @@ const HILL_BINS: [string, string, number, number][] = [
   ["20", "10 to 20", 10, 20],
   ["wide", "20 or more", 20, Number.POSITIVE_INFINITY],
 ];
+const NEAR_GIANTS = 5;
 const GIANT_STRETCHES: [string, number, number][] = [
   ["0", 0, 0.1],
   ["0.1", 0.1, 0.3],
@@ -551,9 +552,15 @@ const planetRows: BodyRow[] = [
     says: "Bodies but stars of 0.075 Suns or more around a star, brown dwarf or remnant, of M sin i from 30 to 6000 Earths.",
     holds: isGiant,
   },
+  {
+    id: "giants-near",
+    of: "giants",
+    says: `Those within ${NEAR_GIANTS} AU.`,
+    holds: ({ physics }) => reach(physics) < NEAR_GIANTS,
+  },
   ...GIANT_STRETCHES.map(([key, least, most]) => ({
     id: `giants-stretch-${key}`,
-    of: "giants",
+    of: "giants-near",
     says: `Those with a stretch from ${least} to ${most === 1 ? "1" : most}.`,
     holds: ({ physics }: Seen) => within(physics.stretch, [least, most]),
   })),

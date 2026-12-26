@@ -115,7 +115,7 @@ test("the digest of a folder follows names and bytes and not the order they were
 });
 
 test("every row of the census has its own id, a sentence and a row before it to be a part of", () => {
-  assert.ok(ROWS.length <= 161, `${ROWS.length} rows`);
+  assert.ok(ROWS.length <= 162, `${ROWS.length} rows`);
   const known = new Set<string>();
   for (const { id, of, says } of ROWS) {
     assert.ok(!known.has(id), id);
@@ -148,7 +148,7 @@ test("a solid body is of one kind and one in the zone in one state", () => {
 
 test("a body falls in one bin of a target at most, and a pair in one of each", () => {
   const binned: [string, string[], boolean][] = [
-    ["giants", ["0", "0.1", "0.3", "0.5"].map((key) => `giants-stretch-${key}`), true],
+    ["giants-near", ["0", "0.1", "0.3", "0.5"].map((key) => `giants-stretch-${key}`), true],
     [
       "giants-sun",
       ["0.03", "0.1", "0.4", "1.3", "4.6", "16"].map((key) => `giants-sun-${key}`),
