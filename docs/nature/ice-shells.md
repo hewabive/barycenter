@@ -48,6 +48,7 @@ Tests: `packages/nature/test/shell.test.ts`, `strains.test.ts`, `heat.test.ts`, 
 
 ## Known wrong
 
+- An Enceladus that starts as cold as small pieces leave it, 137 to 166 K, never has a sea and gives off 0.36 mW/m² now, where one whose rock starts at 1620 K keeps its sea and gives off 34. Its tide of today warms only ice that is warm already, and what warmed it first is not here (computed here).
 - Whether ice seals in the carbon dioxide under it (`sealedUnder` of `stores.ts`) is asked of a flat plate. On a body as small as Enceladus the 33 km of ice that takes would be 29 in a ball (computed here).
 - The ice of a body with no rock takes one step from its birth to its age, under its last tide. Where it starts as a sea, it is 2 to 30 percent too thin after half a billion years, from 0.05 to 0.2 Earths (computed here).
 - The ice under a sea melts on straight lines between the triple points, which lie 0.1 to 7.5 percent above the curves of ice III and V (Wagner and others 2011, their equations 7 and 8) in pressure, and its floor is found in steps of 2 percent, which add up to 2 percent more: a sea under ice is about 5 percent, a median 3 km, deeper than the curves give (computed here). The line to ice VI lies 13 to 15 percent above its curve at 300 to 320 K, and only a sea warmer than 273.31 K reads it.

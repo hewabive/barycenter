@@ -21,7 +21,10 @@ import {
   walkedDamping,
   warmthOf,
 } from "../src/heat.ts";
+import { hotOf, widthsOf } from "../src/hotgrowth.ts";
 import { interiorOf, radiusOf, wrapped } from "../src/interior.ts";
+import { warmedFrom } from "../src/parted.ts";
+import { wholeOf } from "../src/parting.ts";
 import {
   ASTRONOMICAL_UNIT,
   balanceHeat,
@@ -161,6 +164,27 @@ const enceladus = held(
   1.3702,
 );
 const blackened = litAt(SATURN_AWAY, BOND.black);
+
+function gathered(moon: Physics, cold: number, span: number, end: number): Physics {
+  const { iron, rock, ice, mass } = moon;
+  const entry = (time: number, solids: number) => ({
+    time: time * 1e6 * YEAR,
+    orbit: moon.orbit,
+    stretch: 0,
+    pebbles: [solids],
+    boulders: [0],
+    stirred: 0,
+    fresh: 0,
+    gas: 0,
+  });
+  const line = { growth: [entry(end - span, 1e-3 * mass), entry(end, mass)], joinings: [] };
+  const done = end * 1e6 * YEAR;
+  const widthAt = widthsOf({ iron, rock, ice });
+  const makes = [{ iron, rock, ice }];
+  const body = hotOf({ line, gas: 0, makes, coldAt: () => cold }, done, widthAt);
+  const warmed = warmedFrom(body, widthAt(wholeOf(body)));
+  return { ...moon, molten: { from: done, to: done, warmed, fresh: true } };
+}
 
 test("rock gives off the heat of the decay measured in it, and five times more when new", () => {
   assert.ok(between(decayOf(AGE), 4.0e-12, 5.6e-12), `now ${decayOf(AGE)}`);
@@ -439,11 +463,23 @@ test("seas lie under the ice of the large cold moons about as deep as published"
   assert.equal(warmthOf({ ...earth(), heat: 288 }, null)?.sea, null);
 });
 
-test("the sea of Callisto lies under ice as thick as published", {
-  todo: "84 km of ice, as its rock starts at 1620 K, where Callisto gathered cool: issue #655, heat-checks.md",
-}, () => {
-  const roof = warmthOf(callisto, jupiter)?.sea?.roof;
-  assert.ok(roof !== undefined && between(roof, 90e3, 132e3), `${roof}`);
+test("the sea of a Callisto that gathered from small pieces in the cold lies under ice as thick as published: heat-checks.md", () => {
+  for (const [span, end] of [
+    [0.6, 6],
+    [1, 5.5],
+    [2, 6],
+  ]) {
+    const roof = warmthOf(gathered(callisto, 100, span, end), jupiter)?.sea?.roof;
+    assert.ok(roof !== undefined && between(roof, 90e3, 132e3), `${span} ${end}: ${roof}`);
+  }
+});
+
+test("a Ganymede that gathered cool, with the sulfur of the cold, has sunk a molten core by now: core-field.md", () => {
+  const cool = gathered({ ...ganymede, sulfur: formedAt(5.2) }, 160, 0.6, 6);
+  assert.equal(cool.molten?.warmed?.loose, 1);
+  assert.equal(warmthOf({ ...cool, age: 0.1 * GIGAYEAR }, jupiter)?.core, null);
+  const core = warmthOf(cool, jupiter)?.core;
+  assert.ok(core && core.frozen < 1 && between(core.heat, 1200, 1600), JSON.stringify(core));
 });
 
 test("on the ground of their measured albedos Dione and Rhea had a sea, now frozen through", () => {
@@ -829,16 +865,14 @@ test("the heat a heavy body keeps of its growth melts its ice", () => {
   }
 });
 
-test("the heat a moon keeps of its growth does not melt the ice of Callisto", {
-  todo: "a sea 12 km deep under 182 km of ice after a hundred thousand years, as its rock starts at 1620 K: issue #655, heat-checks.md",
-}, () => {
-  assert.equal(warmthOf({ ...callisto, age: 1e5 * YEAR }, jupiter)?.sea, null);
+test("the heat a moon keeps of its growth from small pieces does not melt the ice of Callisto", () => {
+  const young = { ...gathered(callisto, 100, 1, 5.5), age: 5.6e6 * YEAR };
+  assert.equal(warmthOf(young, jupiter)?.sea, null);
 });
 
-test("Enceladus, whose growth could warm it by 14 K, is ice through at its birth", {
-  todo: "a sea 2 km deep under 91 km of ice after a hundred thousand years, as its rock starts at 1620 K: issue #655, heat-checks.md",
-}, () => {
-  assert.equal(warmthOf({ ...enceladus, age: 1e5 * YEAR }, saturn)?.sea, null);
+test("Enceladus, whose growth could warm it by 14 K, is ice through at its birth", () => {
+  const young = { ...gathered(enceladus, 130, 1, 5.5), age: 5.6e6 * YEAR };
+  assert.equal(warmthOf(young, saturn)?.sea, null);
 });
 
 test("a porous core and warm ice keep the sea of Enceladus and thin the ice of Europa", () => {

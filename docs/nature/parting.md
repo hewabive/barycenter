@@ -54,16 +54,19 @@ Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.tes
 | Earth, in 30                      | 1          |            |
 | Titan, in 0.1 from 5 on           |            | 1          |
 | Callisto, in 1 or 3 from 5 on     |            | 1          |
+| Callisto *, in 0.6 from 5.4 on    |            | 0          |
+| Ganymede *, in 0.6 up to 10       |            | 1          |
 | Rhea, in 0.1 from 5 on            |            | 0          |
 | Pluto, in 30                      |            | 0.12       |
 
-- All are computed here ten million years after they are whole, each gathering evenly in time from planetesimals that come cold. Times count from the first solids.
+- All are computed here ten million years after they are whole, those marked * five, each gathering evenly in time from planetesimals that come cold, or where marked from small pieces, which bury nothing. Times count from the first solids.
 - Vesta has melted: basalt covers it, and the first came up 3 or 4 million years after the start, so it gathered late among bodies that melt (Hevey and Sanders 2006, read in full). They melt a body of 20 km laid with the first solids and one of 80 km laid 1.3 million years later, and none laid after 1.5 to 2. So does this (`hotgrowth.test.ts`).
 - By their pull Ganymede has parted, and Callisto only in part (Schubert and others 2004).
+- Barr and Canup (2008, read in full) keep Callisto unmelted at 100 K where small pieces bring it in no less than 0.6 million years and it is whole no sooner than 3.9 after the first solids, and melt Ganymede at 140 to 180 K in some of the same runs. Here Callisto stays mixed from 0.6 million years on, not at 0.4, and where it is whole from 4.6 to 5.4 on. With their heat of aluminium 26, 5.9·10^6 J/kg, that is 4.2 to 4.6. Ganymede at 160 K parts in up to 0.8 million years at any hour to ten million (computed here; `hotgrowth.test.ts`).
 
 ## Known wrong
 
-- Callisto, grown at its place with its mass of today, parts whole, where it has parted only in part. [satellites](satellites.md) has the moons a giant raises.
+- Callisto, grown from planetesimals, parts whole, where it has parted only in part. Grown from small pieces it is mixed at first and nine tenths parted within half a billion years, as uranium, thorium and potassium warm it: Barr and Canup (2008) say only ice that turns over can carry that heat off, and rock among it hinders that (computed here). [satellites](satellites.md) has the moons a giant raises.
 - A blow heats a body evenly, where the side that is struck takes more.
 - A body in the disk gets the open light of its star, though the dust lets none through along the plane of the disk and only the heat of the disk reaches it. For a hundredth of an Earth 4 AU from a star of 1.3 Suns that light is up to a third of what it gives off at 0.7 million years, and for half an Earth 2 percent at 3 million (computed here).
 - The climate does not know the warm gas of the disk: a growing body whose sea it keeps open is told frozen, under a skin of ice.

@@ -139,6 +139,30 @@ export function risenIn(
   };
 }
 
+export function warmedFrom(body: Hot, radius: number): Warmed {
+  const { core, sea } = body;
+  const { stones, mixes } = laidOut(body, radius);
+  const layers = [
+    ...stones.map(({ shell, melts }) => ({ shell, ...stonyState(shell, melts, shell.joules) })),
+    ...mixes.map(({ shell, melts }) => ({ shell, ...mixedState(shell, melts, shell.joules) })),
+  ];
+  const stony = layers.reduce((sum, { shell }) => sum + shell.rock, 0);
+  const warm = layers.reduce((sum, { shell, heat }) => sum + shell.rock * heat, 0);
+  const rock = stony > 0 ? warm / stony : 0;
+  const metal = core.mass + layers.reduce((sum, { shell }) => sum + shell.iron, 0);
+  const clear = sea.mass + sumOver(body.mixes).ice;
+  const stored = mixes.reduce((sum, { shell, melts }) => {
+    const { heat } = mixedState(shell, melts, shell.joules);
+    return sum + shell.joules - plainOf(shell) * heat;
+  }, sea.joules);
+  return {
+    rock,
+    iron: core.mass > 0 ? core.joules / (core.mass * IRON_WARMTH) : rock,
+    loose: metal > 0 ? 1 - core.mass / metal : 0,
+    ice: clear > 0 ? stored / clear : 0,
+  };
+}
+
 export function warmedIn(
   history: History,
   cradle: Cradle,
@@ -149,24 +173,7 @@ export function warmedIn(
   const walked = (): Warmed => {
     const widthAt = widthsOf(share);
     const body = hotOf(growingIn(history, cradle), done, widthAt);
-    const { stones, mixes } = laidOut(body, widthAt(wholeOf(body)));
-    const layers = [
-      ...stones.map(({ shell, melts }) => ({ shell, ...stonyState(shell, melts, shell.joules) })),
-      ...mixes.map(({ shell, melts }) => ({ shell, ...mixedState(shell, melts, shell.joules) })),
-    ];
-    const { core } = body;
-    const stony = layers.reduce((sum, { shell }) => sum + shell.rock, 0);
-    const warm = layers.reduce((sum, { shell, heat }) => sum + shell.rock * heat, 0);
-    const rock = stony > 0 ? warm / stony : 0;
-    const iron = core.mass > 0 ? core.joules / (core.mass * IRON_WARMTH) : rock;
-    const metal = core.mass + layers.reduce((sum, { shell }) => sum + shell.iron, 0);
-    const loose = metal > 0 ? 1 - core.mass / metal : 0;
-    const clear = body.sea.mass + sumOver(body.mixes).ice;
-    const stored = mixes.reduce((sum, { shell, melts }) => {
-      const { heat } = mixedState(shell, melts, shell.joules);
-      return sum + shell.joules - plainOf(shell) * heat;
-    }, body.sea.joules);
-    return { rock, iron, loose, ice: clear > 0 ? stored / clear : 0 };
+    return warmedFrom(body, widthAt(wholeOf(body)));
   };
   return () => {
     known ??= walked();

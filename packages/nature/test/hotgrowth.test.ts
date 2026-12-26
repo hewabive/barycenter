@@ -191,6 +191,19 @@ test("metal with the sulfur of the cold sinks out of rock that is not molten yet
   assert.ok(sunkIn(rich) > 0.2, `${sunkIn(rich)}`);
 });
 
+test("small pieces leave Callisto mixed where they take 0.6 million years and end late, and part it where they come faster or sooner, or when Ganymede gathers so: parting.md", () => {
+  const callisto: [number, Make, number] = [1.0757e23, { iron: 0, rock: 0.44, ice: 0.56 }, 100];
+  const ganymede: [number, Make, number] = [1.4815e23, { iron: 0.06, rock: 0.49, ice: 0.45 }, 160];
+  const left = ([mass, make, cold]: typeof callisto, span: number, end: number) =>
+    partedIn(grown(grownOver(mass, end - span, end, 1), make, cold, end + 5));
+  for (const span of [0.6, 1, 2]) {
+    assert.ok(left(callisto, span, 6) < 0.1, `${span}: ${left(callisto, span, 6)}`);
+  }
+  assert.ok(left(callisto, 0.3, 8) > 0.9, `${left(callisto, 0.3, 8)}`);
+  assert.ok(left(callisto, 1, 3.9) > 0.9, `${left(callisto, 1, 3.9)}`);
+  assert.ok(left(ganymede, 0.6, 6) > 0.9, `${left(ganymede, 0.6, 6)}`);
+});
+
 test("a body half of ice and as small as Rhea stays mixed when no aluminium 26 is left, and one of an Earth parts whole", () => {
   assert.equal(partedIn(grown(grownOver(2.3e21, 5, 5.1), ICY, 90, 20)), 0);
   assert.ok(partedIn(grown(grownOver(EARTH_MASS, 0.1, 3), ICY, 100, 20)) > 0.999);
