@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR } from "../src/index.ts";
-import type { Lasting } from "./lasting.ts";
+import { YEAR } from "../src/physics.ts";
+import { type Lasting, lastedOf } from "./lasting.ts";
 import { spread } from "./spread.ts";
-import { laidAs, YOUNG_GIANT } from "./worlds.ts";
+import { COLLIDED, laidAs, planOf, SWUNG_ACROSS, YOUNG_GIANT } from "./worlds.ts";
 
 const WINDOW = [1, 2, 3, 5, 4, ...Array.from({ length: 38 }, (_, at) => at + 6)];
 const lastingIn = (name: string, seeds: number[]) =>
@@ -19,7 +20,26 @@ test("a body read at one age is at every later one a body, swallowed, freed, gat
   const failures = parts.flatMap((part) => part.failures);
   assert.deepEqual(failures, []);
   const told = `${sumOf("falls")} falls and ${sumOf("losses")} losses, ${sumOf("swung")} by cycles, in ${sumOf("reads")} reads`;
-  assert.ok(sumOf("falls") > 0 && sumOf("swung") > 0, told);
+  assert.ok(sumOf("falls") > 0, told);
+});
+
+const ROUND_COLLISION = [-50, 1900, 1e5].map((years) => COLLIDED + years * YEAR);
+
+test("a planet that a late collision leaves to cycles, and they carry across another, is lost by their rule, whether it is read as it swings or not", () => {
+  const swung = SWUNG_ACROSS.map((world) => {
+    const [before, , after] = ROUND_COLLISION.map((age) =>
+      laidAs(world, age).bodies.filter(({ parent }) => parent === 0),
+    );
+    assert.equal(before.length, after.length + 1, `${world.label}: one is lost`);
+    for (const { name, slanted } of [...before, ...after]) {
+      assert.notEqual(slanted?.by, "cycles", `${world.label}: ${name} swings`);
+    }
+    const lasted = lastedOf(world.label, 1, planOf(world), ROUND_COLLISION);
+    assert.deepEqual(lasted.failures, []);
+    assert.equal(lasted.losses, 1, world.label);
+    return lasted.swung;
+  });
+  assert.deepEqual(swung, [1, 0]);
 });
 
 test("a moon that lost its place sixty degrees from another does not come back", async () => {

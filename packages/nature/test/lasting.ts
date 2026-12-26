@@ -1,5 +1,5 @@
 import { bounded } from "../bin/watch.ts";
-import { GIGAYEAR, type Sketch, SUN_MASS, starborn } from "../src/index.ts";
+import { GIGAYEAR, type Plan, type Sketch, SUN_MASS, starborn } from "../src/index.ts";
 import { orbitThen, recordFor, tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 
@@ -133,10 +133,10 @@ function crossedAsGasWent(body: Seen, before: Read, after: Read): boolean {
   return gasWent && crossed && companion && !after.taken.has(body.name);
 }
 
-export function lastedOf(seed: number, star: number | null): Lasting {
+export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER): Lasting {
   const laidAt = (age: number) =>
-    bounded(`seed ${seed} at ${age / GIGAYEAR} billion years in test/lasting.ts`, () =>
-      tracedSystem(seed, { star, age }),
+    bounded(`${what} at ${age / GIGAYEAR} billion years in test/lasting.ts`, () =>
+      tracedSystem(seed, { ...plan, age }),
     );
   const reads = new Map<number, Read>();
   const readAt = (age: number): Read => {
@@ -165,12 +165,12 @@ export function lastedOf(seed: number, star: number | null): Lasting {
         ),
     );
   const sorted = () => [...reads.keys()].sort((left, right) => left - right);
-  for (const age of LADDER) {
+  for (const age of ladder) {
     readAt(age);
   }
   const falls = new Set<number>();
-  for (let at = 1; at < LADDER.length; at++) {
-    const [first, last] = [readAt(LADDER[at - 1]), readAt(LADDER[at])];
+  for (let at = 1; at < ladder.length; at++) {
+    const [first, last] = [readAt(ladder[at - 1]), readAt(ladder[at])];
     const met = new Set<string>();
     let known = first;
     for (;;) {
@@ -221,12 +221,11 @@ export function lastedOf(seed: number, star: number | null): Lasting {
   const strayed = new Set<string>();
   const ages = sorted();
   const billions = (time: number) => (time / GIGAYEAR).toFixed(10);
-  const named = (name: string) => `seed ${seed} ${star === null ? "own star" : "Sun"}, ${name}`;
   for (const [at, age] of ages.entries()) {
     const read = readAt(age);
     const before = at === 0 ? null : readAt(ages[at - 1]);
     const label = (name: string) =>
-      `${named(name)} from ${((before?.age ?? 0) / GIGAYEAR).toFixed(7)} to ${(age / GIGAYEAR).toFixed(7)} billion years`;
+      `${what}, ${name} from ${((before?.age ?? 0) / GIGAYEAR).toFixed(7)} to ${(age / GIGAYEAR).toFixed(7)} billion years`;
     for (const body of read.bodies.values()) {
       const last = seen.get(body.name);
       if (last !== undefined && last !== before?.age && !body.gathered) {
@@ -326,9 +325,9 @@ export function lastedOf(seed: number, star: number | null): Lasting {
 }
 
 export function lastingOf(seeds: number[]): Lasting[] {
-  return seeds.map((seed) => lastedOf(seed, null));
+  return seeds.map((seed) => lastedOf(`seed ${seed} own star`, seed, { star: null }));
 }
 
 export function lastingAtSunOf(seeds: number[]): Lasting[] {
-  return seeds.map((seed) => lastedOf(seed, SUN_MASS));
+  return seeds.map((seed) => lastedOf(`seed ${seed} Sun`, seed, { star: SUN_MASS }));
 }

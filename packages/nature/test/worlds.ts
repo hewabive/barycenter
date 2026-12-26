@@ -1,4 +1,5 @@
 import type { GivenMoon } from "../src/drafts.ts";
+import type { History } from "../src/history.ts";
 import type { Body, GivenPlanet, GivenSystem, Plan, Sketch } from "../src/index.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -948,3 +949,66 @@ export const STEAM_DWARFED: World = {
   age: 12 * GIGAYEAR,
   layout: { star: { mass: 2.5 * SUN_MASS }, zones: [{ planets: [bareAt(8, 1, 0.02, 0)] }] },
 };
+
+export const COLLIDED = GIGAYEAR;
+
+interface Shift {
+  gas: number;
+  mass: [before: number, after: number];
+  units: [before: number, after: number];
+  stretch: number;
+}
+
+function movedLate({ gas, mass, units, stretch }: Shift): History {
+  const [held, then] = mass.map((earths) => ({
+    solids: (1 - gas) * earths * EARTH_MASS,
+    gas: gas * earths * EARTH_MASS,
+  }));
+  const [orbit, next] = units.map((each) => each * ASTRONOMICAL_UNIT);
+  const met = (mass[1] - mass[0]) * EARTH_MASS;
+  return {
+    origin: 0,
+    since: 1e7 * YEAR,
+    orbit,
+    ...held,
+    marks: [
+      {
+        time: COLLIDED,
+        ...then,
+        from: { orbit, stretch: 0, tilt: 0 },
+        to: { orbit: next, stretch, tilt: 0 },
+        ...(met > 0 ? { blow: { mass: met, speed: 1.2e5, heat: 0 } } : {}),
+      },
+    ],
+  };
+}
+
+export const SWUNG_ACROSS: World[] = [0.1, 0.4].map((stretch) => ({
+  label: `a planet a giant holds stiff until another strikes it inward late, left at a stretch of ${stretch} under a companion`,
+  age: 1.5 * GIGAYEAR,
+  layout: {
+    star: {
+      mass: SUN_MASS,
+      kin: [{ mass: 0.6 * SUN_MASS, orbit: 41 * ASTRONOMICAL_UNIT, stretch: 0.2, slant: 1.2 }],
+    },
+    zones: [
+      {
+        planets: [
+          giantAt(1.25, 3000),
+          {
+            ...giantAt(2.5, 3000),
+            history: movedLate({ gas: 0.9, mass: [1500, 3000], units: [4, 2.5], stretch: 0 }),
+          },
+          {
+            orbit: 5 * ASTRONOMICAL_UNIT,
+            mass: EARTH_MASS,
+            stretch,
+            made: { gas: 0 },
+            moons: [],
+            history: movedLate({ gas: 0, mass: [1, 1], units: [5, 5], stretch }),
+          },
+        ],
+      },
+    ],
+  },
+}));
