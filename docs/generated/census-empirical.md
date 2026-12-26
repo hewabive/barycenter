@@ -1,4 +1,6 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` e24109a9c78b178f, by the rows of `packages/nature/census` f0f73c8ab2b7dae9: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 10efed00a6b2fca4, by the rows of `packages/nature/census` af1c6b586e33f498: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+
+Counted: 1500 of 1500 systems.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -28,11 +30,11 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` e24109a9c78b
 | `steam-mantle` | 3 | 188 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air. |
 | `steam-unwalked` | 17 | 188 `steam-bar` | Those whose climate is not followed through a past. |
 | `veiled` | 242 | 9 768 `solid` | Solid bodies under more than 10 atmospheres of air whose class is named by the gas that leads it by mass, or is veiled world. |
-| `lava` | 66 | 9 768 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
+| `lava` | 65 | 9 768 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
 | `ice` | 3 311 | 9 768 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
 | `desert` | 302 | 9 768 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
-| `barren` | 5 414 | 9 768 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
-| `molten-some` | 266 | 9 768 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
+| `barren` | 5 415 | 9 768 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
+| `molten-some` | 265 | 9 768 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
 | `molten-half` | 186 | 9 768 `solid` | Solid bodies with half of their ground molten or more. |
 | `oxygen-0.2` | 155 | 9 768 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
 | `oxygen-1` | 132 | 9 768 `solid` | Solid bodies under more than 1 bar of oxygen. |
@@ -163,6 +165,7 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` e24109a9c78b
 | `young-3-gas` | 16 | 36 `young-3` | Those with a disk that holds gas and dust and reaches in to where dust is 900 K or hotter, the square of 1500 K over 900 K times the edge where it is 1500 K. |
 | `young-10` | 29 | 1 985 `stars` | Stars of 0.85 Suns or more read at from 3 to 10 million years. |
 | `young-10-gas` | 0 | 29 `young-10` | Those with a disk that holds gas and dust and reaches in to where dust is 900 K or hotter, the square of 1500 K over 900 K times the edge where it is 1500 K. |
+| `slow-empirical` | 0 |  | Systems ended as over their time, which no other row counts. |
 
 Metals: [Fe/H] of the bodies in `stars`, the iron of the cloud of their system, each star counted once, to the nearest 0.001. Beside it what Casagrande and others (2011, their table 1) find for the stars near the Sun.
 
@@ -239,7 +242,7 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `number` | 0 |
 | `mantle-oxygen` | 0 |
 | `sea-heat` | 18 |
-| `steps` | 12 |
+| `steps` | 10 |
 | `wind` | 0 |
 
 - `laying`: seed 872 at detail 1
@@ -261,10 +264,8 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 - `sea-heat`: seed 1168 at detail 1
 - `sea-heat`: seed 1242 at detail 1
 - `sea-heat`: seed 1392 at detail 1
-- `steps`: seed 34 at detail 1
 - `steps`: seed 121 at detail 1
 - `steps`: seed 513 at detail 1
-- `steps`: seed 516 at detail 1
 - `steps`: seed 635 at detail 1
 - `steps`: seed 1035 at detail 1
 - `steps`: seed 1037 at detail 1
