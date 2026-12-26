@@ -71,6 +71,7 @@ import { reliefOf } from "./landform.ts";
 import {
   APART,
   BLINDING,
+  type Dice,
   DRAWS,
   diceOf,
   FLOOR_SHARE,
@@ -358,19 +359,14 @@ interface Laid {
   steps: Stepped[];
   riders: { name: string; born: number }[];
   zones: Zoned[];
-  gatherings: Gatherer[];
   given: GivenSystem;
 }
 
-interface Gatherer {
+export interface GatheredZone {
   star: string;
-  read: (() => GatheringRecord | null) | null;
+  stars: number[];
+  record: GatheringRecord | null;
 }
-
-const gathererOf =
-  (...asked: Parameters<typeof gatheringOf>): Gatherer["read"] =>
-  () =>
-    gatheringOf(...asked);
 
 type Past = Pick<Laid, "traces" | "records" | "spinning">;
 
@@ -560,7 +556,9 @@ function crowdedOf(inner: Row, outer: Row, born: number, now: number): boolean {
   return heldOf(inner, outer, born) && !heldOf(read(inner), read(outer), now);
 }
 
-function laid(world: number, plan: Plan): Laid {
+function laid(world: number, plan: Plan): Laid;
+function laid(world: number, plan: Plan, upTo: "zones"): GatheredZone[];
+function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] {
   const detail = detailOf(plan);
   const { layout: laidFrom = "process" } = plan;
   const given = typeof laidFrom === "object" ? laidFrom : null;
@@ -1565,7 +1563,7 @@ function laid(world: number, plan: Plan): Laid {
       id: number;
       layout: Zoning;
       told: GivenZone;
-      read: Gatherer["read"];
+      asked: { zone: Zone; dice: Dice } | null;
     }
   > = [];
   const lay = (zone: Zone): { belts: Disk[]; row: Row[] } => {
@@ -3037,9 +3035,11 @@ function laid(world: number, plan: Plan): Laid {
     const centre = { mass: star.mass, orbit: star.orbit };
     const { pair, stars, companion } = zone;
     const told = { ...layout, planets: planets.map(plainOf) };
-    const read =
-      typeof laidFrom === "object" || layout.by !== "module" ? null : gathererOf(zone, dice, prime);
-    laidZones.push({ id: zone.around, pair, centre, stars, companion, layout, told, read });
+    const asked =
+      upTo === "zones" && typeof laidFrom !== "object" && layout.by === "module"
+        ? { zone, dice }
+        : null;
+    laidZones.push({ id: zone.around, pair, centre, stars, companion, layout, told, asked });
     zone.scattered = layout.scattered;
     for (const at of layout.belted) {
       belted.add(row[at].draft);
@@ -3458,6 +3458,27 @@ function laid(world: number, plan: Plan): Laid {
     const beside = draft.shared === null ? null : trim(2 * Math.PI * (own ?? rare).next());
     return { own: lucky, named, placed, node, apse, swing, beside };
   });
+  if (upTo === "zones") {
+    const listed = new Map(
+      drafts.flatMap((draft, at) =>
+        draft.seed === undefined
+          ? []
+          : [[draft.seed, { seed: draws[at].own, name: draws[at].named }] as const],
+      ),
+    );
+    const listedAs = (laid: number) => {
+      const found = listed.get(laid);
+      if (found === undefined) {
+        throw new Error(`body ${laid} laid by the module has no draft`);
+      }
+      return found;
+    };
+    return laidZones.map(({ id, stars, asked }) => ({
+      star: draws[id].named,
+      stars: [...stars],
+      record: asked === null ? null : gatheringOf(asked.zone, asked.dice, prime, age, listedAs),
+    }));
+  }
   const index = new Map(drafts.map((draft, at) => [draft, at]));
   const starsById = new Map([...posts].map(([star, post]) => [post.id, star]));
   const hostOf = new Map<Star, Star>();
@@ -4176,7 +4197,6 @@ function laid(world: number, plan: Plan): Laid {
     spinning,
     steps,
     zones,
-    gatherings: laidZones.map(({ id, read }) => ({ star: names[id], read })),
     riders,
     given: { star: starred, cloud, prime, zones: laidZones.map(({ told }) => told) },
   };
@@ -4265,16 +4285,8 @@ export function zonesOf(system: Sketch): Zoned[] {
   return zonings.get(system.bodies) ?? [];
 }
 
-export function gatheringsOf(
-  world: number,
-  plan: Plan,
-): { star: string; record: GatheringRecord | null }[] {
-  const made =
-    lastLaid !== null && sameLaid(lastLaid, world, plan) ? lastLaid.made : laid(world, plan);
-  return made.gatherings.map(({ star, read }) => ({
-    star,
-    record: read?.() ?? null,
-  }));
+export function gatheringsOf(world: number, plan: Plan): GatheredZone[] {
+  return laid(world, plan, "zones");
 }
 
 export function describedOf(system: Sketch): GivenSystem | null {

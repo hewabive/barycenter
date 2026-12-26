@@ -758,7 +758,7 @@ interface Run {
 }
 
 export type GatheredFate =
-  | { kind: "listed"; seed: number }
+  | { kind: "listed"; seed: number; name: string }
   | { kind: "joined"; time: number; into: number }
   | { kind: "thrown" | "fallen" | "drawn"; time: number }
   | { kind: "freed" | "cut" };
@@ -772,6 +772,7 @@ export interface GatheredBody {
 
 export interface GatheringRecord {
   end: number;
+  prime: number;
   age: number;
   stars: number[];
   inner: number;
@@ -946,7 +947,7 @@ function recordedOf(
   run: Run,
   kept: Kept[],
   wet: number[],
-  zoned: Pick<GatheringRecord, "age" | "stars" | "inner" | "rim">,
+  zoned: Pick<GatheringRecord, "prime" | "age" | "stars" | "inner" | "rim">,
 ): GatheringRecord {
   const ends = new Map<number, Kept>();
   const end = (history: History, fate: GatheredFate) => {
@@ -998,7 +999,13 @@ function recordedOf(
   return { ...zoned, end: run.end, belts, bodies };
 }
 
-export function gatheringOf(zone: Zone, dice: Dice, prime: number): GatheringRecord | null {
+export function gatheringOf(
+  zone: Zone,
+  dice: Dice,
+  prime: number,
+  age: number,
+  listedAs: (laid: number) => { seed: number; name: string },
+): GatheringRecord | null {
   const run = ranOf(zone, dice, prime);
   if (run === null) {
     return null;
@@ -1006,14 +1013,13 @@ export function gatheringOf(zone: Zone, dice: Dice, prime: number): GatheringRec
   const { bound, stays } = keepingOf(zone);
   const moduled = zonedOf(dice.world, dice.zone, ZONE_DRAWS.module);
   const kept = run.bodies.map((one): Kept => {
-    const seed = mixedOf(moduled, one.planet.id);
     const fate: GatheredFate = stays(one)
-      ? { kind: "listed", seed }
+      ? { kind: "listed", ...listedAs(mixedOf(moduled, one.planet.id)) }
       : { kind: bound(one) ? "cut" : "freed" };
     return { history: one.history, fate };
   });
   const wet = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
-  const zoned = { age: prime, stars: [...zone.stars], inner: zone.gas.inner, rim: zone.gas.rim };
+  const zoned = { prime, age, stars: [...zone.stars], inner: zone.gas.inner, rim: zone.gas.rim };
   return recordedOf(run, kept, wet, zoned);
 }
 

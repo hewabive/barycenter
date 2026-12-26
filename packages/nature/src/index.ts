@@ -304,6 +304,7 @@ export { upperAirOf } from "./steam.ts";
 export { createSystem } from "./stub.ts";
 export {
   describedOf,
+  type GatheredZone,
   gatheringsOf,
   type Plan,
   type Stepped,

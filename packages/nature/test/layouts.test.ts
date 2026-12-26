@@ -249,7 +249,10 @@ test("the record of a zone the module gathers ends each body once, lists the pla
   for (const seed of SEEDS) {
     const whole = zoneOf(seed, middleOf(1, seed));
     for (const zone of [whole, { ...whole, outer: 3 * ASTRONOMICAL_UNIT }]) {
-      const record = gatheringOf(zone, diceOf(seed, 0), SUN.age);
+      const record = gatheringOf(zone, diceOf(seed, 0), SUN.age, SUN.age, (laid) => ({
+        seed: laid,
+        name: "",
+      }));
       assert.ok(record !== null);
       const { bodies, end } = record;
       const listed = bodies.flatMap(({ fate }) => (fate.kind === "listed" ? [fate.seed] : []));
@@ -276,22 +279,37 @@ test("the record of a zone the module gathers ends each body once, lists the pla
   );
 });
 
-test("a system told by its seed and plan tells how each zone the module laid gathered, under the name of its star", () => {
-  let read = 0;
-  for (const seed of [1, 2, 3]) {
+test("a system told by its seed and plan tells how each zone the module laid gathered before it ages, under the names and seeds of its list", () => {
+  let [read, listed] = [0, 0];
+  for (const seed of [1, 2, 3, 4, 5]) {
     const plan = { star: null };
-    const zones = zonesOf(sketched(seed, plan));
     const told = gatheringsOf(seed, plan);
+    const listOf = (asked: typeof plan & { age?: number }) =>
+      new Map(surveySystem(seed, asked).bodies.map(({ seed, name }) => [seed, name]));
+    const list = listOf(plan);
+    const zones = zonesOf(sketched(seed, plan));
+    assert.deepEqual(gatheringsOf(seed, plan), told, `seed ${seed}`);
     assert.deepEqual(
-      told.map(({ star }) => star),
-      zones.map(({ star }) => star),
+      told.map(({ star, stars }) => ({ star, stars })),
+      zones.map(({ star, stars }) => ({ star, stars })),
     );
     for (const [at, { record }] of told.entries()) {
       assert.ok(record === null || zones[at].by === "module", `seed ${seed}`);
       read += record === null ? 0 : 1;
+      if (record === null) {
+        continue;
+      }
+      for (const { fate } of record.bodies) {
+        if (fate.kind === "listed") {
+          listed += 1;
+          const found: string | undefined =
+            list.get(fate.seed) ?? listOf({ ...plan, age: record.prime }).get(fate.seed);
+          assert.equal(found, fate.name, `seed ${seed}, ${fate.name}`);
+        }
+      }
     }
   }
-  assert.ok(read > 0);
+  assert.ok(read > 0 && listed > 0);
 });
 
 test("the planets laid in a zone lean about its plane so that they turn about it as a whole", () => {
