@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` b1dd0b9bab728957, by the rows of `packages/nature/census` a637f514f00dbdd2: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 79def247cac97149, by the rows of `packages/nature/census` 01ff76fdbf77d804: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -211,7 +211,7 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `rounds` | 47 |
 | `laying` | 1 |
 | `leaving` | 0 |
-| `width` | 15 |
+| `width` | 19 |
 | `walk-width` | 0 |
 | `crossing` | 0 |
 | `event` | 7 |
