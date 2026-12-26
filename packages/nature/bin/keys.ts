@@ -27,6 +27,10 @@ export interface Reaching {
 export const READS: Record<string, string[]> = {
   "packages/client/test/loaded.test.ts": ["packages/client/*.html", "packages/client/src/*"],
   "packages/nature/test/real.test.ts": ["packages/nature/src/*.ts"],
+  "packages/nature/test/yardstick.test.ts": [
+    "packages/nature/src/*.ts",
+    "packages/nature/solar/card.ts",
+  ],
   "packages/nature/bin/reach.ts": ["packages/nature/test/*.sweep.ts"],
 };
 

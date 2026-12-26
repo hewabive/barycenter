@@ -133,6 +133,7 @@ export const GROUPS: Group[] = [
       "watercaps",
       "wind",
       "winds",
+      "yardstick",
     ],
   },
 ];

@@ -23,6 +23,17 @@ What the project wants, and how an agent judges its own work. The rules of the g
 - The answer must not depend on the length of a step, on the order of work, or on what was made before. Where it does, that is a fault of the model, whatever the literature says.
 - No hard cap without a formula and an origin. A cap that acts often hides a fault: count it.
 
+### What the generator is held to
+
+- One list in code holds every count and measured body the generator is held to, with its floor, its grade and its work (`packages/nature/yardstick/list.ts`). `pnpm yardstick` prints it as [one table](generated/yardstick.md).
+- A known body tests a law: given its measured mass, orbit, age and make-up, does the model give what is measured of it. It also tells whether such a body is possible with us and how seldom. It never tells how common a kind should be.
+- A target stands on the floor whose process makes what it counts: star and cloud, disk, growth of cores, planets in the gas, collisions, make-up, inside and air, climate, life. Work goes to the lowest floor with a row of grade A or B that is out. A population above it is too early to judge; a law may be tested on given bodies at any time.
+- Grade A is a direct count of a large sample whose choice is known. B is direct, but of few objects or carried far. C is measured through a model of others: compare the thing measured, light and not mass. D is only reckoned by others: it stands beside a law and is never a target.
+- The error of a count is the whole one: where two works or two cuts of one differ, the span of both; for a young region, the span of its ages as well. A row is out only beyond twice the errors of both past its bound.
+- A measurement by which a number of ours was chosen is spent. The list names the number, and the row is no longer judged.
+- Where the bodies counted stand otherwise than ours are given to, the row is not alike: it is shown with its reason and not judged until ours are given the same.
+- Some rows of grade A are held out until the final calibration. Nobody looks up or tells what ours gives for them; `pnpm yardstick --sealed` makes them then.
+
 ## Two levels of detail
 
 - The fast level makes systems for play and for counts. The detailed level is slower, finer and nearer to the published equations. It is the reference the fast one is fitted to, on a small set of bodies (`pnpm gate`), never on thousands.

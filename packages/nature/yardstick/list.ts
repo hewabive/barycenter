@@ -1,0 +1,756 @@
+import type { Whole } from "./verdict.ts";
+
+export const FLOORS = [
+  "star and cloud",
+  "disk",
+  "growth of cores",
+  "planets in the gas",
+  "collisions",
+  "make-up",
+  "inside and air",
+  "climate",
+  "life",
+];
+
+export type Grade = "A" | "B" | "C" | "D";
+export type Asks = "population" | "law" | "possible";
+
+export type Ours =
+  | { sheet: "forming" | "stars"; row: string; whole?: Whole; shown?: string; unlike?: string }
+  | { sheet: "regions"; row: string; unlike?: true }
+  | { sheet: "page"; row: string; theirs: Whole; ages: [number, number]; spread: number[] }
+  | { sheet: "census"; hits: string; of: string; theirs: Whole }
+  | { sheet: "pairs"; row: string }
+  | { sheet: "like" }
+  | { sheet: "gate" }
+  | { sheet: "card"; status: "C" | "CS" }
+  | { sheet: "none"; where: string; theirs?: string };
+
+export interface Spent {
+  constant: string;
+  file: string;
+  how: string;
+  part?: true;
+}
+
+export interface Entry {
+  id: string;
+  floor: number;
+  asks: Asks;
+  grade: Grade;
+  why: string;
+  works: string[];
+  ours: Ours;
+  spent?: Spent[];
+  held?: true;
+}
+
+const CENTRE =
+  "stars toward the middle of the Galaxy, where ours stand in the neighborhood of the Sun";
+
+const formed = (
+  floor: number,
+  grade: Grade,
+  works: string[],
+  why: string,
+  rows: string[],
+  sheet: "forming" | "stars" = "forming",
+): Entry[] =>
+  rows.map((row) => ({
+    id: row,
+    floor,
+    asks: "population",
+    grade,
+    why,
+    works,
+    ours: { sheet, row },
+  }));
+
+const counted = (grade: Grade, works: string[], why: string, rows: string[]): Entry[] =>
+  rows.map((row) => ({
+    id: row,
+    floor: 2,
+    asks: "population",
+    grade,
+    why,
+    works,
+    ours: { sheet: "regions", row },
+  }));
+
+const lone = (
+  id: string,
+  floor: number,
+  grade: Grade,
+  works: string[],
+  why: string,
+  ours: Ours,
+  more: Partial<Entry> = {},
+): Entry => ({ id, floor, asks: "population", grade, why, works, ours, ...more });
+
+const FULTON = ["Fulton and others 2021"];
+const HAISCH = ["Haisch and others 2001"];
+const RIBAS = ["Ribas and others 2015"];
+const MOHANTY = ["Mohanty and others 2005"];
+const FEDELE = ["Fedele and others 2010"];
+const HSU = ["Hsu and others 2019"];
+const FABRYCKY = ["Fabrycky and others 2014"];
+const DRESSING = ["Dressing and Charbonneau 2015"];
+const HARDEGREE = ["Hardegree-Ullman and others 2019"];
+const ROSENTHAL = ["Rosenthal and others 2022"];
+const TYCHONIEC = ["Tychoniec and others 2020"];
+const TOBIN = ["Tobin and others 2020"];
+const BIRTH = "on `docs/nature/disk-birth.md`";
+const TAURUS_DUST =
+  "all Class II disks of Taurus, 179 systems, their light counted as ours is, so light stands beside light, over the 1 to 2 million years they give it; ours are the middles of 32 disks told on a page and not made by a command";
+
+const STARS: Entry[] = [
+  lone(
+    "stars-iron",
+    1,
+    "A",
+    ["Casagrande and others 2011"],
+    "thousands of stars near the Sun",
+    { sheet: "none", where: "on `docs/nature/birth-cloud.md`" },
+    {
+      spent: [
+        {
+          constant: "IRON_HUMPS",
+          file: "src/cloud.ts",
+          how: "the iron of clouds is drawn from it",
+        },
+      ],
+    },
+  ),
+  lone(
+    "companions",
+    1,
+    "A",
+    ["Raghavan and others 2010", "Duchêne and Kraus 2013", "Tokovinin 2014"],
+    "whole samples of near stars",
+    { sheet: "none", where: "on `docs/nature/companions.md`" },
+    {
+      spent: [
+        {
+          constant: "KIN_SHARE",
+          file: "src/companions.ts",
+          how: "shares, masses and distances of companions are drawn from them",
+        },
+      ],
+    },
+  ),
+  lone(
+    "dwarfs",
+    1,
+    "B",
+    ["Nielsen and others 2019"],
+    "three brown dwarfs in 300 stars",
+    {
+      sheet: "census",
+      hits: "dwarfs",
+      of: "stars-surveyed-weighed",
+      theirs: { value: 0.008, low: 0.003, high: 0.016 },
+    },
+    {
+      spent: [
+        {
+          constant: "COMPANION_SHARE",
+          file: "src/layout.ts",
+          how: "the share of stars given a wide brown dwarf stands by Metchev and Hillenbrand 2009",
+          part: true,
+        },
+      ],
+    },
+  ),
+];
+
+const DISKS: Entry[] = [
+  ...counted(
+    "A",
+    HAISCH,
+    "663 stars counted in the light of hot dust, the ages by tracks of others",
+    ["ngc-2024", "ic-348", "ngc-2264"].map((name) => `cluster-${name}`),
+  ),
+  lone(
+    "cluster-trapezium",
+    2,
+    "A",
+    [...HAISCH, "Qiao and others 2022", "Winter and Haworth 2022", "Winter and others 2019"],
+    "stars counted in the light of hot dust; not alike, as every star of ours stands in today's light of the Trapezium from 0.44 million years on: gas hides disks for some 0.5 million years only, there as with us, but one star gives nearly all of that light, and young stars sank toward it while older ones moved out; to be judged once ours are given such paths",
+    { sheet: "regions", row: "cluster-trapezium", unlike: true },
+  ),
+  ...counted("A", RIBAS, "warm dust, 70 stars or more", [
+    "warm-lupus",
+    "warm-taurus",
+    "warm-chamaeleon-i",
+    "warm-serpens",
+    "warm-sigma-orionis",
+    "warm-upper-scorpius",
+  ]),
+  ...counted("B", RIBAS, "warm dust, 19 to 43 stars", [
+    "warm-chamaeleon-ii",
+    "warm-corona-australis",
+    "warm-lambda-orionis",
+    "warm-25-orionis",
+  ]),
+  ...counted("B", RIBAS, "dust seen at 24 µm, 20 to 58 stars in most", [
+    "cool-lupus",
+    "cool-taurus",
+    "cool-chamaeleon-i",
+    "cool-chamaeleon-ii",
+    "cool-serpens",
+    "cool-upper-scorpius",
+  ]),
+  ...counted("B", MOHANTY, "tens of stars, and two tests of the same line that part", [
+    "feeds-taurus-0.25",
+    "feeds-taurus-0.08",
+    "feeds-chamaeleon-i-0.25",
+    "feeds-chamaeleon-i-0.08",
+    "feeds-upper-scorpius-0.25",
+    "feeds-upper-scorpius-0.08",
+  ]),
+  ...counted("B", FEDELE, "10 members in sigma Orionis, a few that feed in 25 Orionis", [
+    "feeds-sigma-orionis-0.25",
+    "feeds-25-orionis-0.25",
+  ]),
+  ...counted(
+    "B",
+    ["Luhman and others 2008"],
+    "some 200 members in three bins",
+    ["0.1", "0.3", "1"].map((least) => `mass-chamaeleon-i-${least}`),
+  ),
+  ...counted("B", ["Kraus and others 2012"], "tens of pairs", ["close-taurus", "lone-taurus"]),
+  ...(
+    [
+      {
+        row: "0.2",
+        grade: "B",
+        more: "; their middle there lies under the 1.7 Earths the survey sees",
+        theirs: { value: 1.2, low: 0.81, high: 1.8 },
+        spread: [0.55, 0.62],
+      },
+      {
+        row: "0.5",
+        grade: "A",
+        more: "",
+        theirs: { value: 5.2, low: 4, high: 6.8 },
+        spread: [0.63, 0.66],
+      },
+      {
+        row: "1",
+        grade: "A",
+        more: "",
+        theirs: { value: 16, low: 13, high: 20 },
+        spread: [0.4, 0.79],
+      },
+    ] as const
+  ).map(({ row, grade, more, theirs, spread }) =>
+    lone(
+      `dust-taurus-${row}`,
+      2,
+      grade,
+      ["Pascucci and others 2016", "Andrews and others 2013"],
+      `${TAURUS_DUST}${more}`,
+      { sheet: "page", row, theirs, ages: [1, 2], spread: [...spread] },
+    ),
+  ),
+  lone(
+    "light-perseus",
+    2,
+    "B",
+    TYCHONIEC,
+    "light of Class I at 1.3 and 9 mm, some tens of disks",
+    { sheet: "none", where: BIRTH },
+    {
+      spent: [
+        {
+          constant: "FALLING",
+          file: "src/nebula.ts",
+          how: "where gas lands is fit to these disks",
+        },
+      ],
+    },
+  ),
+  lone(
+    "light-orion",
+    2,
+    "B",
+    TOBIN,
+    "light of Class I at 0.87 and 9 mm, a hundred disks and more",
+    { sheet: "none", where: BIRTH },
+    {
+      spent: [
+        {
+          constant: "REACH",
+          file: "src/cloud.ts",
+          how: "the radii of the same disks set the reach of clouds, and thick disks shine by their radii",
+          part: true,
+        },
+      ],
+    },
+  ),
+  lone(
+    "radii-orion",
+    2,
+    "B",
+    TOBIN,
+    "radii of Class I",
+    { sheet: "none", where: "on `docs/nature/birth-cloud.md`" },
+    {
+      spent: [
+        { constant: "REACH", file: "src/cloud.ts", how: "its middle and its width are theirs" },
+      ],
+    },
+  ),
+  lone(
+    "light-ophiuchus",
+    2,
+    "B",
+    ["Williams and others 2019"],
+    "light of Class I at 1.33 mm, some of it Class II behind dust",
+    { sheet: "none", where: BIRTH },
+  ),
+  lone(
+    "dust-sizes",
+    2,
+    "B",
+    ["Delussu and others 2024"],
+    "sizes and slopes of dust disks, taken at second hand",
+    { sheet: "none", where: "on `docs/nature/dust.md`" },
+    { spent: [{ constant: "GAPS", file: "src/dust.ts", how: "the gaps are chosen by them" }] },
+  ),
+  lone(
+    "structured",
+    2,
+    "B",
+    ["van der Marel and Mulders 2021"],
+    "disks with rings or a hole by the mass of the star, seen by telescopes that part them unevenly",
+    { sheet: "none", where: "on `docs/nature/disk-1d.md`", theirs: "0.13 M^1.46 + 0.20 M^0.57" },
+    {
+      spent: [
+        {
+          constant: "RINGED",
+          file: "src/dust.ts",
+          how: "the share of disks with a gap is drawn from it",
+        },
+      ],
+    },
+  ),
+  lone(
+    "rates",
+    2,
+    "C",
+    ["Hartmann and others 1998", "Manara and others 2023", "Testi and others 2022"],
+    "light turned to a rate by a model of the flow; compare the light of the falling gas",
+    { sheet: "none", where: "on `docs/nature/disk-regions.md` and `docs/nature/disk-gas.md`" },
+  ),
+  lone(
+    "dust-masses",
+    2,
+    "C",
+    ["Andrews and others 2013"],
+    "whole disks reckoned from their light by an opacity and a hundred parts of gas; the light itself is held by the rows `dust-taurus`",
+    { sheet: "none", where: "on `docs/nature/disk-gas.md`" },
+  ),
+  lone(
+    "gas-masses",
+    2,
+    "C",
+    ["Trapman and others 2025b"],
+    "two molecules turned to mass, ten disks a region; compare the light of the molecules",
+    { sheet: "none", where: "on `docs/nature/disk-gas.md`" },
+  ),
+  lone(
+    "old-disks",
+    2,
+    "A",
+    ["Pecaut and Mamajek 2016"],
+    "275 K stars of Upper Centaurus-Lupus and Lower Centaurus-Crux, older than every region above",
+    { sheet: "none", where: "sealed/yardstick.md" },
+    { held: true },
+  ),
+];
+
+const CORES: Entry[] = [
+  ...formed(3, "A", HSU, "Kepler, with planets injected", ["hsu-1-0.5", "hsu-1-8", "hsu-1-32"]),
+  ...formed(3, "A", DRESSING, "2543 stars, 156 candidates", ["dressing"], "stars"),
+  ...formed(3, "B", DRESSING, "few planets of that size", ["dressing-3-4"], "stars"),
+  ...formed(
+    3,
+    "B",
+    HARDEGREE,
+    "13 planets of seven stars in all",
+    ["hardegree", "hardegree-m3", "hardegree-m4", "hardegree-m5"],
+    "stars",
+  ),
+  ...formed(
+    3,
+    "B",
+    ["Mulders and others 2015a"],
+    "no error printed: a factor laid to bring two curves together",
+    ["mulders-m-f"],
+    "stars",
+  ),
+  ...formed(3, "B", ROSENTHAL, "28 hosts", ["rv-inner"]),
+  lone(
+    "lenses-cold",
+    3,
+    "B",
+    ["Suzuki and others 2016"],
+    `23 planets in 1474 events, ${CENTRE}; three snow lines stand in for the ring of the lens; no error printed at this cut, some +34/−26 percent by their level`,
+    {
+      sheet: "census",
+      hits: "lenses-cold",
+      of: "lenses",
+      theirs: { value: 0.79, low: 0.58, high: 1.06 },
+    },
+  ),
+  lone(
+    "hab-zone",
+    3,
+    "B",
+    ["Bryson and others 2021"],
+    "carried from hotter and larger planets: the middle of 0.37 and 0.60, and the span of both with their errors",
+    { sheet: "census", hits: "hab-zone", of: "hab", theirs: { value: 0.47, low: 0.16, high: 1.5 } },
+  ),
+  lone("zone-red", 3, "B", DRESSING, "a few planets", {
+    sheet: "none",
+    where: "by `pnpm aim`",
+    theirs: "0.16 (0.09 to 0.33)",
+  }),
+  lone(
+    "iron-small",
+    3,
+    "A",
+    ["Petigura and others 2018"],
+    "how small planets at 1 to 10 and 10 to 100 days rise with the iron of 1305 stars",
+    { sheet: "none", where: "sealed/yardstick.md" },
+    { held: true },
+  ),
+  lone(
+    "red-sizes",
+    3,
+    "A",
+    DRESSING,
+    "planets of 1.5 to 2 Earth radii over those of 1 to 1.5 inside 50 days round red dwarfs",
+    { sheet: "none", where: "sealed/yardstick.md" },
+    { held: true },
+  ),
+];
+
+const GIANTS: Entry[] = [
+  ...formed(4, "A", FULTON, "719 stars and 177 planets, with planets injected", [
+    "giants-300",
+    "giants-30",
+    ...Array.from({ length: 8 }, (_, bin) => `orbit-${bin}`),
+  ]),
+  ...formed(4, "B", FULTON, "orbits longer than the watch", ["orbit-8-10"]),
+  ...formed(4, "A", FULTON, "the same stars by their iron", [
+    "iron-0-2",
+    "iron-3",
+    "iron-4",
+    "iron-5",
+  ]),
+  ...formed(
+    4,
+    "A",
+    ["Johnson and others 2010", "Fischer and Valenti 2005"],
+    "850 and 1266 stars, the span between the two works",
+    ["iron-slope"],
+  ),
+  ...formed(
+    4,
+    "A",
+    FULTON,
+    "the same stars by their mass",
+    ["mass-0.7-0.9", "mass-0.9-1.1", "mass-1.1-1.3"],
+    "stars",
+  ),
+  ...formed(4, "B", FULTON, "few stars of that mass", ["mass-0.3-0.7", "mass-1.3-1.5"], "stars"),
+  lone(
+    "johnson-1",
+    4,
+    "A",
+    ["Johnson and others 2010"],
+    "a fit summed; their own count with another cut is 4.2 ± 0.7 percent, so the span of both",
+    { sheet: "stars", row: "johnson-1", whole: { value: 0.065, low: 0.035, high: 0.072 } },
+  ),
+  ...formed(
+    4,
+    "B",
+    ["Johnson and others 2010"],
+    "few hosts, and the masses of subgiants are disputed",
+    ["johnson-0.4", "johnson-1.6", "johnson-slope"],
+    "stars",
+  ),
+  ...formed(
+    4,
+    "B",
+    ["Ghezzi and others 2018"],
+    "245 subgiants",
+    ["ghezzi-1.6", "ghezzi-2"],
+    "stars",
+  ),
+  ...formed(
+    4,
+    "B",
+    ["Wolthoff and others 2022"],
+    "37 planets of 482 giants, whose masses come by tracks",
+    ["wolthoff-1.6", "wolthoff-2", "wolthoff-2.5", "wolthoff-3"],
+    "stars",
+  ),
+  ...formed(
+    4,
+    "B",
+    ["Reffert and others 2015"],
+    "none round 119 stars",
+    ["reffert-2.7-5"],
+    "stars",
+  ),
+  ...formed(
+    4,
+    "B",
+    ["Montet and others 2014"],
+    "111 stars, most by slow drifts",
+    ["montet"],
+    "stars",
+  ),
+  ...formed(4, "B", ["Bryant and others 2023"], "15 candidates", ["bryant"], "stars"),
+  lone(
+    "hot",
+    4,
+    "A",
+    ["Wright and others 2012", "Zhu and Dong 2021"],
+    "836 stars near the Sun; the field of Kepler gives half as many, so the span of both",
+    { sheet: "forming", row: "hot", whole: { value: 0.012, low: 0.0053, high: 0.0158 } },
+  ),
+  lone("imaged", 4, "B", ["Nielsen and others 2019"], "six planets", {
+    sheet: "census",
+    hits: "imaged",
+    of: "stars-imaging",
+    theirs: { value: 0.089, low: 0.053, high: 0.139 },
+  }),
+  ...formed(
+    4,
+    "A",
+    ["Grether and Lineweaver 2006"],
+    "every star like the Sun within 50 parsecs",
+    ["grether-brown"],
+    "stars",
+  ),
+  ...formed(
+    4,
+    "B",
+    ["Kiefer and others 2019"],
+    "masses by the wobble on the sky, a lower bound they call likely too high",
+    ["kiefer-brown"],
+    "stars",
+  ),
+  ...formed(4, "A", HSU, "Kepler, with planets injected", ["hsu-2-0.5", "hsu-2-8", "hsu-2-32"]),
+  ...formed(4, "B", ROSENTHAL, "28 to 54 systems", ["cold-inner", "inner-cold"]),
+  ...formed(4, "B", ["Bonomo and others 2023"], "38 systems", ["cold-small-2023"]),
+  ...formed(4, "B", ["Bonomo and others 2025"], "217 systems, some 20 with a giant", [
+    "cold-small-2025",
+    "small-cold-2025",
+  ]),
+  ...formed(4, "B", ["Zhu and Wu 2018"], "54 systems", ["cold-super", "super-cold"]),
+  ...["1 to 3.2", "3.2 to 10", "10 to 32", "32 to 100", "100 to 320"].map((row) =>
+    lone(
+      `pairs-${row.replaceAll(" ", "-")}`,
+      4,
+      "B",
+      ["Moe and Kratter 2021"],
+      "few hosts at each distance of the companion, in AU",
+      { sheet: "pairs", row },
+    ),
+  ),
+  lone(
+    "hsu-4",
+    4,
+    "A",
+    HSU,
+    "planets of 4 to 8 Earth radii on orbits of 8 to 128 days",
+    { sheet: "none", where: "sealed/yardstick.md" },
+    { held: true },
+  ),
+];
+
+const COLLISIONS: Entry[] = [
+  ...formed(5, "A", FABRYCKY, "899 planets, ours seen through the eye of Kepler", [
+    "seen-2",
+    "seen-3",
+    "periods-1.5",
+    "periods-2",
+    "periods-2.1",
+  ]),
+  ...formed(
+    5,
+    "C",
+    ["Weiss and others 2018"],
+    "spacing in Hill radii needs masses, theirs from radii; compare the ratios of periods",
+    ["apart", "apart-10"],
+  ),
+  lone("heavier", 5, "A", ["Weiss and others 2018"], "the outer of two neighbours is the larger", {
+    sheet: "forming",
+    row: "heavier",
+    unlike: "the outer heavier",
+  }),
+  ...formed(
+    5,
+    "B",
+    ["Kipping 2013"],
+    "396 planets of many surveys, how they were chosen not known",
+    ["stretch", "round"],
+  ),
+  ...formed(
+    5,
+    "B",
+    ["Xie and others 2016"],
+    "698 planets, the stretch by a law laid on how long they cross",
+    ["seen-alone", "seen-together"],
+  ),
+  ...formed(
+    5,
+    "B",
+    ["Sumi and others 2023"],
+    `six short events, ${CENTRE}; the masses by a model of the Galaxy`,
+    ["free", "free-slope"],
+  ),
+  ...formed(5, "B", ["Mróz and others 2017"], `a bound, ${CENTRE}`, ["free-jupiters"]),
+  ...formed(
+    5,
+    "D",
+    ["Izidoro and others 2017"],
+    "what the runs of others need to agree with Kepler, never counted on the sky",
+    ["chains"],
+  ),
+  lone(
+    "like-sun",
+    5,
+    "A",
+    [],
+    "one system, so it asks only whether we make its like and how seldom",
+    { sheet: "like" },
+    { asks: "possible" },
+  ),
+  lone(
+    "leans",
+    5,
+    "A",
+    FABRYCKY,
+    "how long neighbours take to cross, one over the other, and so how they lean",
+    { sheet: "none", where: "sealed/yardstick.md" },
+    { held: true },
+  ),
+];
+
+const MAKEUP: Entry[] = [
+  ...(
+    [
+      ["rocky-poor", { value: 4 / 22, low: 0.1, high: 0.26 }],
+      ["rocky-rich", { value: 9 / 22, low: 0.3, high: 0.51 }],
+      ["rocky-below", { value: 4 / 22, low: 0.1, high: 0.26 }],
+      ["rocky-own", { value: 9 / 22, low: 0.3, high: 0.51 }],
+      ["rocky-above", { value: 9 / 22, low: 0.3, high: 0.51 }],
+    ] as [string, Whole][]
+  ).map(([hits, theirs]) =>
+    lone(
+      hits,
+      6,
+      "C",
+      ["Adibekyan and others 2021"],
+      "22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density",
+      { sheet: "census", hits, of: "rocky", theirs },
+    ),
+  ),
+  ...formed(
+    6,
+    "B",
+    ["Chen and Kipping 2017"],
+    "316 bodies picked for good masses, moons among them",
+    ["scatter-terran", "scatter-neptunian", "scatter-jovian"],
+  ),
+  lone(
+    "trappist-1",
+    6,
+    "B",
+    ["Agol and others 2021"],
+    "seven planets of one star, weighed by their pulls on each other: does a water and an iron of ours give their sizes",
+    { sheet: "none", where: "needs a row of the gate" },
+    { asks: "possible" },
+  ),
+];
+
+const INSIDE: Entry[] = [
+  ...formed(7, "A", ["Fulton and others 2017"], "Kepler, radii to 10 percent", [
+    "valley-1.29",
+    "valley-1.59",
+    "valley-2.19",
+    "valley",
+  ]),
+  lone("valley-fall", 7, "B", ["Zhu and Dong 2021"], "one fit of a review", {
+    sheet: "forming",
+    row: "valley-fall",
+    shown: "0.09 (0.07 to 0.13)",
+  }),
+  ...formed(7, "A", ["Zhu and Dong 2021"], "Kepler", ["desert"]),
+  lone(
+    "gate-air",
+    7,
+    "B",
+    [
+      "Kreidberg and others 2019",
+      "Weiner Mansfield and others 2024",
+      "Meier Valdés and others 2025",
+      "Xue and others 2024",
+      "Xue and others 2025",
+      "Ih and others 2026",
+      "Fortune and others 2025",
+      "Ih and others 2023",
+      "Zieba and others 2023",
+    ],
+    "few planets, and one meets its bound when any of the waters tried does",
+    { sheet: "gate" },
+    { asks: "law" },
+  ),
+];
+
+const SURFACES: Entry[] = [
+  lone(
+    "card",
+    8,
+    "B",
+    [],
+    "the bodies of the Solar System, each given its mass, orbit and age; most bounds are chosen for play",
+    { sheet: "card", status: "C" },
+    { asks: "law" },
+  ),
+  lone(
+    "card-set",
+    8,
+    "B",
+    [],
+    "the same bodies",
+    { sheet: "card", status: "CS" },
+    {
+      asks: "law",
+      spent: [
+        {
+          constant: "CS",
+          file: "solar/card.ts",
+          how: "a number of ours was set by each, named in `docs/nature/evidence/solar-system.md`",
+        },
+      ],
+    },
+  ),
+];
+
+export const LIST: Entry[] = [
+  ...STARS,
+  ...DISKS,
+  ...CORES,
+  ...GIANTS,
+  ...COLLISIONS,
+  ...MAKEUP,
+  ...INSIDE,
+  ...SURFACES,
+];

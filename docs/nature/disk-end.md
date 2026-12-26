@@ -28,6 +28,7 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 
 ## Known wrong
 
-- In the light of the Trapezium 0.21 of our disks are left at 1.5 million years, where 0.80 are counted. Every star of ours stands in that light from the day its cloud lets it through ([disk-winds](disk-winds.md)); disks in bright light now may have come from places of less (Ping and others 2026, their section 5.1).
+- In the light of the Trapezium 0.2 of our lone stars keep disks at 1.5 million years, where 0.80 are counted. The two are not alike, so the count is shown and not judged. Every star of ours stands in today's light from the day its cloud lets it through ([disk-winds](disk-winds.md)).
+- There one star gives nearly all of that light, and gas hides disks for some 0.5 million years only (Winter and Haworth 2022, their sections 5.3 and 5.4; Qiao and others 2022, their abstract). But in the pull of the gas left over young stars sink toward it and older ones move out (Winter and others 2019), so the disks now in the brightest light are the youngest. Ours are given no such paths.
 - Round stars of 10 and 20 Suns disks live 1.2 and 1.4 million years, where Gorti and Hollenbach (2009) end those of 7 Suns and more in about 0.1. No system is laid round them by the module ([layout](layout.md)).
 - Once a gap opens the wind of X-rays blows 1.12 times as strong, from its edge outward (Picogna and others 2019, their equation 4). It is not taken.
