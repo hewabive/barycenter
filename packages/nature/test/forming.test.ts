@@ -234,8 +234,7 @@ test("the lone core of disk 3802 eats within 15 percent of what it eats at steps
   assert.ok(heavy >= 3, `${heavy} of 5 over 10 Earths`);
 });
 
-test("one ulp of the star's mass changes no body, merger or capture of eight disks, and moves masses and orbits by at most a millionth in the three without a merger and a hundred-thousandth in the others", () => {
-  let whole = 0;
+test("one ulp of the star's mass changes no body, merger or capture of eight disks, and moves masses and orbits by at most a ten-millionth", () => {
   for (const disk of [3624, 12, 18, 3800, 1500, 650, 1841, 2365]) {
     const { cloud, gas } = sunOf(disk, SUN);
     const [one, two] = [SUN.mass, SUN.mass * (1 + Number.EPSILON)].map((star) =>
@@ -244,19 +243,16 @@ test("one ulp of the star's mass changes no body, merger or capture of eight dis
     assert.equal(two.bodies.length, one.bodies.length, `disk ${disk}`);
     assert.equal(two.merged, one.merged, `disk ${disk}`);
     assert.equal(two.caught, one.caught, `disk ${disk}`);
-    const most = one.merged === 0 ? 1e-6 : 1e-5;
-    whole += Number(one.merged === 0);
     for (const [index, body] of one.bodies.entries()) {
       for (const key of ["solids", "gas", "orbit"] as const) {
         const [first, second] = [body[key], two.bodies[index][key]];
         assert.ok(
-          first === second || near(second, first, most),
+          first === second || near(second, first, 1e-7),
           `disk ${disk} body ${index} ${key}`,
         );
       }
     }
   }
-  assert.equal(whole, 3);
 });
 
 test("no chain is stretched past where two of its neighbours' orbits touch, at most 0.59 for the inner of a pair at 2:1", () => {

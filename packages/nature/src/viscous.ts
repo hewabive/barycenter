@@ -202,7 +202,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   const winds = { xray: 0, ionizing: 0, own: 0 };
   const shone: Shone = { glow: 0, grazing: 0 };
   const marks: Mark[] = [];
-  let [time, steps, step, held, before] = [0, 0, STEP.least, laid, laid];
+  let [time, steps, step, held, leaving] = [0, 0, STEP.least, laid, 0];
   let [poured, fallen, blown, escaped, lifted] = [0, 0, 0, 0, 0];
   let gale: Gale | null = null;
   let [end, ended, warmed] = [Number.POSITIVE_INFINITY, false, false];
@@ -434,14 +434,18 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     for (let cell = count - 2; cell >= 0; cell--) {
       surface[cell] = (right[cell] - upper[cell] * surface[cell + 1]) / middle[cell];
     }
+    const fed = feeding() * step;
+    const past = across[count] * flow[count - 1] * surface[count - 1] * step;
+    leaving = fed + past - falling * step;
     poured += falling * step;
-    fallen += feeding() * step;
-    escaped += across[count] * flow[count - 1] * surface[count - 1] * step;
+    fallen += fed;
+    escaped += past;
     for (let cell = 0; cell < count; cell++) {
-      lifted += ((lifts[cell] * heat[cell]) / swift) * surface[cell] * step;
-      if (sinks !== null) {
-        taken[cell] += sinks[cell] * areas[cell] * surface[cell] * step;
-      }
+      const rising = ((lifts[cell] * heat[cell]) / swift) * surface[cell] * step;
+      const eaten = sinks === null ? 0 : sinks[cell] * areas[cell] * surface[cell] * step;
+      lifted += rising;
+      taken[cell] += eaten;
+      leaving += rising + eaten;
     }
   };
 
@@ -456,8 +460,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
         winds.ionizing = ionizingWindOf(star.mass, star.ionizing(time));
         winds.own = ownWindOf(star.mass, star.far(time, feeding()));
       }
-      const fading =
-        before > held ? (share * held * step) / (before - held) : Number.POSITIVE_INFINITY;
+      const fading = leaving > 0 ? (share * held * step) / leaving : Number.POSITIVE_INFINITY;
       const calm = Math.min(
         Math.max(STEP.least, share * time),
         Math.max(fading, STEP.slower * step, STEP.least),
@@ -469,18 +472,20 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       fallIn();
       spread(taking?.(surface, step) ?? null);
       if (time >= hidden && bared >= 0) {
-        blown += stripped(step);
+        const gust = stripped(step);
+        blown += gust;
+        leaving += gust;
       }
       blowOwn();
       let [kept, most] = [0, 0];
       for (let cell = 0; cell < count; cell++) {
         const lost = Math.min(surface[cell], (rates[cell] * step) / areas[cell]);
         blown += lost * areas[cell];
+        leaving += lost * areas[cell];
         surface[cell] -= lost;
         kept += surface[cell] * areas[cell];
         most = Math.max(most, surface[cell]);
       }
-      before = held;
       held = kept;
       steps++;
       const next = left <= calm ? stop : time + step;
