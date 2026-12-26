@@ -53,4 +53,3 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 - Of the smallest stars only those that take in much still feed at two million years: from 0.1 to 0.2 Suns they take 0.21 of a power of ten more than is allowed (above).
 - Every loss to the light and spin of a star is reckoned as the disk is laid, before its planets are. What they take from the gas and the gaps they open do not move when the winds end it: in 8 disks of 10 round a Sun they would by under 5 percent, at most by a third (computed here).
-- The edge of the hot gas lets chains through ([chains](chains.md)), where in gas followed in two dimensions a steep edge holds them (Ataiee and Kley 2021, their section 9). N-body works whose chains stop at the inner edge take it sharper still, a tanh 0.05 r_in wide (Izidoro and others 2017, 2021); with the factors of stretch used here chains are pushed through that too (Brasser and others 2018).

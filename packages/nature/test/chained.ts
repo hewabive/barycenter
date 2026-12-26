@@ -1,0 +1,244 @@
+import { cloudOf } from "../src/cloud.ts";
+import type { Dust } from "../src/dust.ts";
+import { type Forming, formingOf, type Given } from "../src/forming.ts";
+import type { GasDisk } from "../src/nebula.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
+  EARTH_MASS,
+  GAS_WEIGHT,
+  GRAVITY,
+  SUN_MASS,
+  YEAR,
+} from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
+import { aroundOf } from "../src/viscous.ts";
+
+const AU = ASTRONOMICAL_UNIT;
+const MY = 1e6 * YEAR;
+const NEAR = 1e-4;
+const INNER = 0.1 * AU;
+
+interface Quiet {
+  inner: number;
+  end: number;
+  viscosity: number;
+  viscosityAt?(orbit: number): number;
+  surfaceAt(orbit: number, time: number): number;
+  heatAt(orbit: number, time: number): number;
+  stokes: number;
+  fluxAt(time: number): number;
+}
+type Start = Given["start"];
+export type Chained = Pick<Forming, "bodies" | "merged" | "fallen">;
+
+const widthOf = (heat: number, orbit: number) =>
+  Math.sqrt((heat * BOLTZMANN * orbit) / (GRAVITY * SUN_MASS * GAS_WEIGHT * DALTON));
+const heatFor = (height: number, orbit: number) =>
+  (height * height * GRAVITY * SUN_MASS * GAS_WEIGHT * DALTON) / (orbit * BOLTZMANN);
+const fallOf = (at: (orbit: number) => number, orbit: number) => {
+  const [low, high] = [at(orbit * (1 - NEAR)), at(orbit * (1 + NEAR))];
+  return low > 0 && high > 0 ? Math.log(low / high) / Math.log((1 + NEAR) / (1 - NEAR)) : 0;
+};
+
+function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
+  const { inner, end, viscosity, viscosityAt, surfaceAt, heatAt, stokes, fluxAt } = quiet;
+  const read = (orbit: number, time: number) => ({
+    surface: surfaceAt(orbit, time),
+    heat: heatAt(orbit, time),
+    surfaceFall: fallOf((at) => surfaceAt(at, time), orbit),
+    heatFall: fallOf((at) => heatAt(at, time), orbit),
+  });
+  let passed: { orbit: number; share: number }[] = [];
+  let fed = 0;
+  const passing = (orbit: number, time: number) =>
+    passed.reduce((left, one) => (one.orbit > orbit ? left * (1 - one.share) : left), fluxAt(time));
+  const dust: Dust = {
+    time: 0,
+    far: 1000 * AU,
+    books: { landed: 0, turned: 0, fallen: 0, beyond: 0, blown: 0, taken: 0 },
+    advance: (until, stops = []) => {
+      passed = stops.map(({ orbit, share, isolated }) => ({ orbit, share: isolated ? 1 : share }));
+      const [span, middle] = [until - fed, (until + fed) / 2];
+      fed = until;
+      return stops.map(({ orbit, share }) => share * passing(orbit, middle) * span);
+    },
+    held: () => 0,
+    solidAt: () => 0,
+    stokesAt: () => 0,
+    madeIn: () => ({ mass: 0, water: 0, cold: 0, heat: 0 }),
+    iceAt: () => 0,
+  };
+  const mediumOf: Given["mediumOf"] = (beside) => ({
+    star: SUN_MASS,
+    end,
+    beside,
+    viscosity,
+    flow: 1,
+    turbulence: viscosity,
+    ...(viscosityAt === undefined ? {} : { viscosityAt }),
+    aroundAt: (orbit, time, stretch) =>
+      aroundOf((share) => surfaceAt(share * orbit, time), stretch),
+    fill: (place, orbit, time) => {
+      Object.assign(place, read(orbit, time), {
+        height: widthOf(heatAt(orbit, time), orbit),
+        opacity: 0.1,
+        size: 0,
+        bulk: 3000,
+        solids: 0,
+        stokes,
+        flux: surfaceAt(orbit, time) > 0 ? passing(orbit, time) : 0,
+      });
+    },
+  });
+  const disk = {
+    inner,
+    rim: 1000 * AU,
+    end,
+    level: { held: 1, taken: [], advance: () => {} },
+    readAt: (orbit: number, time: number, place: object) => Object.assign(place, read(orbit, time)),
+    flowAt: () => 0,
+    afresh: () => disk,
+  } as unknown as GasDisk;
+  return formingOf(disk, SUN_MASS, cloudOf(3), { luck, given: { start, dust, mediumOf } });
+}
+
+const rowOf = (earths: number[], first: number, apart: number): Start =>
+  earths.map((mass, index) => ({ mass: mass * EARTH_MASS, orbit: first * AU * apart ** index }));
+
+export function heldAtDeadZone(earths: number[], height: number): Chained {
+  const heat = heatFor(height, AU);
+  const risen = (orbit: number) => {
+    const x = Math.min(1, Math.max(0, (1.15 - orbit / AU) / 0.22));
+    return 100 ** (-x * x * (3 - 2 * x));
+  };
+  return chainedIn(
+    {
+      inner: 0.5 * AU,
+      end: 6e4 * YEAR,
+      viscosity: 5e-4,
+      viscosityAt: (orbit) =>
+        5e-4 * 100 ** Math.min(1, Math.max(0, 0.5 + (1 - orbit / AU) / (1.2 * height))),
+      surfaceAt: (orbit) => ((2e-4 * SUN_MASS) / (AU * AU)) * (orbit / AU) ** -1.5 * risen(orbit),
+      heatAt: () => heat,
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    rowOf(earths, 1.2, 2 ** (2 / 3) * 1.03),
+    1,
+  );
+}
+
+const edged = (orbit: number) => (orbit > INNER ? Math.tanh((orbit - INNER) / (0.05 * INNER)) : 0);
+
+export function pebbledChain(run: number): Chained {
+  const random = createRandom(run + 1);
+  const start = Array.from({ length: 25 }, (_, index) => ({
+    mass: 0.01 * EARTH_MASS,
+    orbit: 0.5 * AU * 6 ** ((index + 0.5 * (random.next() - 0.5)) / 24),
+  }));
+  return chainedIn(
+    {
+      inner: INNER,
+      end: 3 * MY,
+      viscosity: 1e-4,
+      surfaceAt: (orbit, time) =>
+        6100 * Math.sqrt(AU / orbit) * Math.exp(-time / MY) * edged(orbit),
+      heatAt: (orbit) => heatFor(0.04, orbit),
+      stokes: 3e-3,
+      fluxAt: (time) => ((200 * EARTH_MASS) / MY) * Math.exp(-time / MY),
+    },
+    start,
+    run + 1,
+  );
+}
+
+const HALF = Math.log10(0.5);
+const under = (x: number) => 0.5 - Math.atan(x) / Math.PI;
+
+function bitschHeat(r: number, rate: number): number {
+  let parts: [number, number, number][];
+  let near: [number, number];
+  let far: [number, number];
+  let mu: number;
+  let [inner, outer] = [6 / 7, 4 / 7];
+  if (rate > 1.75e-8) {
+    mu = Math.log10(rate / 3.5e-8);
+    const high = rate > 3.5e-8;
+    parts = [
+      [410 * 1.175, high ? 1.3 * 1.2 : 3 * 0.9, 0],
+      [650 * 1.15, (high ? 1.8 : 2.1) * 1.15, 0],
+      [185 * 1.025, (high ? 1.4 : 1.176) * 1.05, 0],
+    ];
+    near = [
+      3 * (1.832 ** mu + 0.15 + (high ? 0.55 : -0.4) * mu * mu),
+      2.6 * (1.832 ** mu + 0.1666 + (high ? 0.666 : -0.5) * mu * mu),
+    ];
+    const at = 8.3 * (1.372 ** mu + 0.2 + (high ? 1 : -1.5) * mu * mu);
+    far = [at, at];
+    inner += Math.log10(1.5) / 4;
+  } else {
+    const low = rate <= 8.75e-9;
+    mu = Math.log10(rate / (low ? 8.75e-9 : 1.75e-8));
+    const more = (value: number) => (low ? value ** HALF : 1);
+    parts = [
+      [410 * 2.7 ** HALF * 1.175 * more(9.6), low ? 2.8 : 9.6, 0],
+      [650 * (2.1 * 1.15) ** HALF * 1.15 * more(28.5), low ? 2.7 : 28.5, 0],
+      [185 * (1.176 * 1.05) ** HALF * 1.025 * more(1.98), low ? 1.71 : 1.98, 0],
+    ];
+    const square = HALF * HALF;
+    near = [
+      3 * (1.832 ** HALF + (0.15 - 0.4 * square) * more(2.8)) * (low ? 3 : 2.8) ** mu,
+      2.6 * (1.832 ** HALF + (0.1666 - 0.5 * square) * more(4.8)) * (low ? 5 : 4.8) ** mu,
+    ];
+    const wide = 1.372 ** HALF;
+    far = [
+      8.3 * (wide + (0.2 - 1.5 * square) * more(4)) * (low ? 0.1 - 2 * mu : 4) ** mu,
+      8.3 * (wide + (0.2 - 1.5 * square) * more(4.5)) * (low ? 0.2 - 2 * mu : 4.5) ** mu,
+    ];
+    inner += low ? 0 : (Math.log10(1.5) / 4) * (1 - mu / HALF);
+    outer += low ? HALF / 8 : mu / 8;
+  }
+  parts[0][2] = r ** -inner * under(r - near[0]);
+  parts[1][2] = r ** (-8 / 7) * under(near[1] - r) * under(r - far[0]);
+  parts[2][2] = r ** -outer * under(far[1] - r);
+  return parts.reduce((sum, [heat, base, shape]) => sum + heat * base ** mu * shape, 0);
+}
+
+export function wanderedChain(run: number): Chained {
+  const random = createRandom(run + 1);
+  const count = 20 + Math.floor(11 * random.next());
+  const masses = Array.from({ length: count }, () => 0.1 + 4.4 * random.next());
+  const scale = (60 * EARTH_MASS) / masses.reduce((sum, mass) => sum + mass, 0);
+  const start: Start = [];
+  let orbit = 5 * AU;
+  for (const [index, mass] of masses.entries()) {
+    start.push({ mass: mass * scale, orbit });
+    const both = (mass + (masses[index + 1] ?? mass)) * scale;
+    const half = 2.5 * Math.cbrt(both / (3 * SUN_MASS));
+    orbit *= (1 + half) / (1 - half);
+  }
+  const rateAt = (time: number) =>
+    10 ** (-8 - 1.4 * Math.log10((Math.min(time, 5 * MY) / YEAR + 1e5) / 1e6));
+  const heatAt = (at: number, time: number) => bitschHeat(at / AU, rateAt(time));
+  return chainedIn(
+    {
+      inner: INNER,
+      end: 5.1 * MY,
+      viscosity: 5.4e-3,
+      surfaceAt: (at, time) => {
+        const left = time > 5 * MY ? Math.exp((5 * MY - time) / (1e4 * YEAR)) : 1;
+        const height = widthOf(heatAt(at, time), at);
+        const turn = Math.sqrt((GRAVITY * SUN_MASS) / at ** 3);
+        const flow = (left * rateAt(time) * SUN_MASS) / YEAR;
+        return (flow * edged(at)) / (3 * Math.PI * 5.4e-3 * height * height * at * at * turn);
+      },
+      heatAt,
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    start,
+    run + 1,
+  );
+}

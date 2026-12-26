@@ -10,8 +10,9 @@ import {
   yieldingOf,
 } from "../src/chains.ts";
 import { weakenedOf } from "../src/cores.ts";
-import { GRAVITY, SUN_MASS } from "../src/physics.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS } from "../src/physics.ts";
 import type { Step } from "../src/resonance.ts";
+import { type Chained, heldAtDeadZone, pebbledChain, wanderedChain } from "./chained.ts";
 
 const near = (value: number, expected: number, share: number) =>
   Math.abs(value / expected - 1) <= share;
@@ -324,6 +325,56 @@ test("a chain whose paces weaken with its stretch settles at one stretch from ro
     const seen = Math.log(widthAt(8e5) / widthAt(4e5)) / 4e5;
     assert.ok(near(seen, growth, 0.05), `${seen} ${growth}`);
   }
+});
+
+const innerOf = ({ bodies }: Chained, within: number) =>
+  bodies
+    .map(({ solids, orbit }) => ({
+      earths: solids / EARTH_MASS,
+      units: orbit / ASTRONOMICAL_UNIT,
+    }))
+    .filter(({ units }) => units < within);
+
+test("the steep inner edge of Ataiee and Kley 2021 holds a pair that presses on it where theirs does, its inner planet outside the edge", () => {
+  for (const [earths, height, theirs] of [
+    [[10, 20], 0.05, 1.15],
+    [[10, 100], 0.05, 1.17],
+    [[10, 20], 0.03, 1.095],
+  ] as const) {
+    const { bodies } = heldAtDeadZone([...earths], height);
+    const held = Math.min(...bodies.map(({ orbit }) => orbit)) / ASTRONOMICAL_UNIT;
+    assert.equal(bodies.length, earths.length);
+    assert.ok(near(held, theirs, 0.05), `${earths} Earths at ${height}: ${held} for ${theirs}`);
+  }
+});
+
+test("from the seeds, the gas and the pebbles of Lambrechts and others 2019 an edge at 0.1 AU keeps a chain of planets of 0.5 to 12 Earths at 0.022 to 0.15 AU, as theirs, in five of six runs", () => {
+  let kept = 0;
+  for (let run = 0; run < 6; run++) {
+    const chain = pebbledChain(run);
+    const left = innerOf(chain, 0.5);
+    const told = left.map(({ earths, units }) => `${earths} at ${units}`).join(", ");
+    assert.equal(chain.fallen, 0);
+    assert.ok(
+      left.every(({ earths, units }) => earths > 0.5 && units > 0.022 && units < 0.15),
+      `run ${run}: ${told}`,
+    );
+    kept += Number(
+      left.length >= 6 && left.length <= 12 && left.every(({ earths }) => earths < 13),
+    );
+  }
+  assert.ok(kept >= 5, `${kept} of 6`);
+});
+
+test("from the bodies and the gas of Izidoro and others 2017 the inner edge keeps 5 to 10 planets inside 0.5 AU, half of them under 5.5 Earths, as theirs", () => {
+  const all: number[] = [];
+  for (let run = 0; run < 6; run++) {
+    const left = innerOf(wanderedChain(run), 0.5).map(({ earths }) => earths);
+    assert.ok(left.length >= 5 && left.length <= 10, `run ${run}: ${left}`);
+    all.push(...left);
+  }
+  const middle = all.sort((a, b) => a - b)[Math.floor(all.length / 2)];
+  assert.ok(middle > 3 && middle < 5.5, `${middle} Earths`);
 });
 
 test("a chain is steady up to the masses Goldberg and others 2022 print, and a pair at any (their equation 6)", () => {

@@ -157,11 +157,11 @@ test("a pair is caught only when it closes on a commensurability as slowly as Ba
 });
 
 test("a chain moves as one by the torques on its members outside the inner edge", () => {
-  const lone = paceOf([{ mass: 2, orbit: 3, drift: -0.6, frozen: false }]);
+  const lone = paceOf([{ mass: 2, orbit: 3, drift: -0.6 }]);
   assert.ok(near(lone, -0.2, 1e-12));
   const members = [
-    { mass: 1, orbit: 1, drift: 0.5, frozen: true },
-    { mass: 3, orbit: 4, drift: -2, frozen: false },
+    { mass: 1, orbit: 1, drift: 0 },
+    { mass: 3, orbit: 4, drift: -2 },
   ];
   const pace = paceOf(members);
   const held = 1 * Math.sqrt(1) + 3 * Math.sqrt(4);
@@ -170,8 +170,8 @@ test("a chain moves as one by the torques on its members outside the inner edge"
 });
 
 test("bodies closer than 2√3 mutual Hill radii merge, keeping their mass and momentum (Ida and others 2013)", () => {
-  const inner = { mass: 3 * EARTH_MASS, orbit: AU, drift: 0, frozen: false };
-  const outer = { mass: 1 * EARTH_MASS, orbit: 1.05 * AU, drift: 0, frozen: false };
+  const inner = { mass: 3 * EARTH_MASS, orbit: AU, drift: 0 };
+  const outer = { mass: 1 * EARTH_MASS, orbit: 1.05 * AU, drift: 0 };
   const hill = Math.cbrt((4 * EARTH_MASS) / (3 * SUN_MASS)) * 1.025 * AU;
   assert.ok(near(apartOf(inner, outer, SUN_MASS), (0.05 * AU) / hill, 1e-12));
   const orbit = joinedOf(inner, outer);

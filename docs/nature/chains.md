@@ -1,6 +1,6 @@
 # Chains in the gas
 
-Cores of [forming](forming.md) caught in resonances of first order move as one chain. A link lets go when it is drawn apart harder than the chain can pass on or when its swing grows, and bodies without gas cross and merge unless their chain is steady.
+Cores of [forming](forming.md) caught in resonances of first order move as one chain. A link lets go when it is drawn apart harder than the chain can pass on or when its swing grows, and bodies without gas cross and merge unless their chain is steady ([chains-edge](chains-edge.md)).
 Code: `packages/nature/src/chains.ts` (`stretchesOf`, `touchingOf`, `yieldingOf`, `restingOf`, `growthsOf`, `steadinessOf`), `forming.ts` (`chanceOf`, `adiabaticOf`, `paceOf`, `GROWTHS`, `PASSED`), `cores.ts` (`ROUNDING`, `weakenedOf`).
 Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 
@@ -8,7 +8,7 @@ Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 
 - Two neighbours whose ratio of periods falls through k:(k−1), k from 2 to 8, are caught when they close in slowly enough: Batygin (2015, his equation 44) asks that (π/2n₂)·|ȧ₁/a₁ − ȧ₂/a₂|·(M/(m₁+m₂))^(4/3)·(k−1)^(−2/9)/(√3|f₁|)^(4/3) be at most 1, n₂ the turn of the outer and f₁ as for moons ([moon-resonances](moon-resonances.md)).
 - Then they are caught by his equation 22 and laid at the commensurability itself. A core alone in the gas is round (Ida and others 2013, their section 3.2), and one in a chain has the stretch of its chain at rest, below. Of the approaches of a third body to a pair at rest, drawn at random and followed by the averaged motion, 54 percent ended caught, where the equation with that stretch expects 49 and with none all; it is too low where it gives less than half, 21 percent expected and 47 caught (computed here).
-- A chain moves as one: its periods keep their ratios and the distance of its inner member changes as Σm√a(ȧ/a)/Σm√a over its members, their torques over their momenta (derived), those inside the inner edge feeling none.
+- A chain moves as one: its periods keep their ratios and the distance of its inner member changes as Σm√a(ȧ/a)/Σm√a over its members, their torques over their momenta (derived), those inside the inner edge feeling no torque of migration ([chains-edge](chains-edge.md)).
 
 ## Drawn apart
 
@@ -23,7 +23,7 @@ Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 - A chain at rest turns all its nearest points at one rate. Each member is then stretched by the pulls of its neighbours over that rate, and the rate is such that what the rounding takes out of the orbits is what the parts press into the links (derived here; `restingOf`). The pulls are those of each resonance, the outer's read from Laplace coefficients (computed here; `OUTER_PULLS`), where Deck and Batygin (2015) take one form for all close pairs.
 - For two it gives the stretch of Goldreich and Schlichting (2014, their equation 24) to a ten thousandth when one is light, and the ratio of the two of Deck and Batygin (their equation 11) to 6 percent (tested).
 - The pace hangs on the stretch ([migration](migration.md)) and the stretch on the paces. All stretches of a chain hang on one number, ω, so its rest is one equation in one unknown. It is sought from the stretch the chain has, upward while the paces press harder than that stretch takes and downward while they press less, and is round if it falls to nought (`stretchesOf`; derived here). A pair comes to one rest from round and from wide (tested).
-- Members pushed inside the inner edge are not rounded, and where those outside press on them the rest can ask for any stretch. It is held at the share of the rest at which the orbits of the first two neighbours touch, a₁(1+e₁) = a₂(1−e₂) (`touchingOf`; derived here).
+- Members whose round leads through no gas are not rounded, and where those outside press on them the rest can ask for any stretch. It is held at the share of the rest at which the orbits of the first two neighbours touch, a₁(1+e₁) = a₂(1−e₂) (`touchingOf`; derived here).
 - The stretch is taken to settle and to fade at once, in a step of the disk. The gas rounds an Earth at 1 AU in the median disk of a Sun at a million years in 1.2 thousand years (computed here).
 
 ## When a link lets go
@@ -44,9 +44,7 @@ Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 
 ## Without gas
 
-- Bodies with no gas, inside the inner edge or stopped at it, are not rounded. Neighbours there cross after the time of [encounters](encounters.md) (Ida and others 2013, their equations 52 and 53) at stretch nil, with no draw, and merge (chosen for play), as small bodies do after the gas. Two whose orbits touch merge at once unless they are linked (derived here).
-- Members of a chain pressed inside the edge stay in it. Followed body by body, up to five of 3 to 4 Earths stand so inside an edge at 0.1 AU (Izidoro and others 2017, their figure 3), and more at down to 0.022 AU inside a trap at 0.1 (Lambrechts and others 2019, their figure 8).
-- From the start, the gas, the pebbles and the trap of Lambrechts and others (their `runf5`) the rules of this page leave 8 to 11 planets of 0.5 to 10 Earths at 0.03 to 0.11 AU, theirs 1 to 12 at 0.022 to 0.15. From the 60 Earths in 20 to 30 bodies past 5 AU of Izidoro and others they leave 7 to 9 inside 0.5 AU, half under 4.9 Earths and nine tenths under 20, theirs mostly 6 to 10, under 4 to 5.5 and under 9 to 13 (seven and ten runs, computed here).
+- Inside the inner edge neighbours cross and merge as [chains-edge](chains-edge.md) says.
 - A chain among them stays while the slowest beat of its neighbouring periods is faster than its fastest libration, χ ≥ 1 (Goldberg and others 2022, their equations 2 to 5; `steadinessOf`), beats that vanish left out; two linked bodies always stay, as theirs are set by the Hill limit. Their own limit on equal masses (equation 6) is met to 20 percent (tested).
 - Clean chains of Goldberg and others break near χ = 1 as their masses grow (their section 3), but those of formation runs stay whole for 10⁹ turns only over about 3 (their section 4 and Fig. 4). A chain between 1 and 3 is kept here that theirs would mostly break.
 
@@ -56,4 +54,3 @@ Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 - A swing of a chain lets a link go by the bound derived for a pair, where 9 of 20 chains followed in full swung on ("Where this holds"), and no bound for a chain is known here. The whole rule takes about a fifth off the falls into the star (computed here).
 - A link that lets go leaves its members round at once. Where the torque of the waves and the corotation nearly cancel they then close again, are caught, stretch and part in turn. With steps four times shorter there are half as many catches again, while falls move by 1 ± 3 percent, mergers by less and the bodies left over an Earth by 7 ± 3 (computed here).
 - The stretch is taken in proportion to the pull at any size. Over 0.1, where the theory ends, stand bodies under 0.64 Earths beside 10 at 3:2, 1 AU out in the median disk of a Sun, and under 1.5 beside 30. Under 0.06 and 0.17 the orbits touch, where they would cross or be thrown out, and in the gas they stay in their chain (computed here).
-- A chain takes the stretch of its rest at once, and is stretched too far at the edge: to the touch of its orbits, where nine tenths of those followed body by body stay under 0.04 (Izidoro and others 2017, their figure 12). So the corotation torque that would hold it fades: at their sharp edge all its planets end inside, theirs mostly outside (computed here).

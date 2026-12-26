@@ -17,7 +17,7 @@ Tests: `packages/nature/test/cores.test.ts`.
 - A stretched orbit feels less of it. With ε the stretch and ê = ε/h, the Lindblad part is taken over [1 + (ê/2.25)^1.2 + (ê/2.84)⁶]/[1 − (ê/2.02)⁴] (Cresswell and Nelson 2008, their equation 13) and the corotation part times exp(−ε/(h/2 + 0.01)) (Fendyke and Nelson 2014, their equations 8 and 10), as Emsenhuber and others (2021a, their equations 84 and 87 to 89) take them both (`WEAKENING`). Orbits carry no tilt in the gas here, so their factors of tilt are 1.
 - Emsenhuber and others print 1/2 for the power 1.2, against the work they take it from and Izidoro and others (2017, their equation 8; 2021, their equation A.5), who repeat it.
 - The first is a fit to the whole torque on one body of 10 Earths in one disk, h of 0.05, at stretches to 0.3, and turns the torque outward above 2.02 h, as here; the second to bodies of 5 and 10 Earths, h of 0.03 to 0.1, at stretches to 0.3.
-- Past 2.02 heights the Lindblad part turns outward and dies away as ê^(−2). It is carried as printed. Only cores in a chain stretch ([chains](chains.md)); one alone in the gas is round.
+- Past 2.02 heights the Lindblad part turns outward and dies away as ê^(−2). It is carried as printed. Only cores in a chain stretch ([chains](chains.md)); one alone in the gas is round. One that reaches over an edge of the gas is pushed out besides ([chains-edge](chains-edge.md)).
 
 ## How close is close enough
 

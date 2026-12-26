@@ -17,6 +17,7 @@ import {
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { DRIVE, TORQUE } from "./torque.ts";
+import type { Around } from "./viscous.ts";
 
 export interface Place {
   surface: number;
@@ -52,6 +53,7 @@ export interface Medium {
   turbulence: number;
   gapViscosity?: number;
   viscosityAt?(orbit: number, time: number): number;
+  aroundAt?(orbit: number, time: number, stretch: number): Around;
   bare?: boolean;
   fill(place: Place, orbit: number, time: number): void;
   solidsIn?(inner: number, outer: number): number;
@@ -102,6 +104,7 @@ const SETTLED = { mass: 4, tail: 0.65 };
 const ISOLATION = { share: (25 * EARTH_MASS) / SUN_MASS, height: 0.05, turbulence: 1e-3 };
 const GAP = { depth: 0.04, corotation: 20 };
 const ROUNDING = 0.78;
+const SWEPT = { along: 0.868, across: 0.088, nudge: 1e-4 };
 const WEAKENING = { turned: 2.02, low: 2.25, power: 1.2, high: 2.84, half: 0.5, least: 0.01 };
 const CAPTURE = 0.29;
 const GAS_REACH = 0.5;
@@ -175,7 +178,12 @@ export interface CoreRates {
   cooling: number;
   contracting: number;
   held: number;
-  round: { lindblad: number; corotation: number; height: number };
+  round: {
+    lindblad: number;
+    corotation: number;
+    height: number;
+    sweptAt?(stretch: number): { drift: number; rounding: number };
+  };
   drift: number;
   slope: number;
   rounding: number;
@@ -350,7 +358,7 @@ export function torqueOf(place: Place, ratio: number, viscous: number, cooling: 
 }
 
 export function weakenedOf(
-  { lindblad, corotation, height }: CoreRates["round"],
+  { lindblad, corotation, height, sweptAt }: CoreRates["round"],
   stretch: number,
 ): { drift: number; slope: number } {
   if (stretch === 0) {
@@ -364,12 +372,15 @@ export function weakenedOf(
   const whole = 1 + slow + fast;
   const fading = stretch / (half * height + least);
   const held = corotation * Real.exp(-fading);
+  const swept = sweptAt?.(stretch).drift ?? 0;
+  const further = swept > 0 ? (sweptAt?.(stretch * (1 + SWEPT.nudge)).drift ?? 0) : 0;
   return {
-    drift: (lindblad * (1 - against)) / whole + held,
+    drift: (lindblad * (1 - against)) / whole + held + swept,
     slope:
       (-lindblad * (4 * against * whole + (1 - against) * (power * slow + 6 * fast))) /
         (whole * whole) -
-      fading * held,
+      fading * held +
+      (further - swept) / SWEPT.nudge,
   };
 }
 
@@ -772,6 +783,10 @@ export function entryOf(
   return (CAPTURE * ratio * Real.cbrt(ratio) * orbit * orbit * turn) / (thin * opened);
 }
 
+export function haltOf(edge: number, mass: number, star: number): number {
+  return edge / (1 - drinkingReachOf(mass, star));
+}
+
 export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
   const { star, flow = 1, turbulence } = medium;
   const place = emptyPlace();
@@ -793,8 +808,8 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const { lindblad, corotation } =
       medium.torqueAt?.(place) ??
       torqueOf(place, ratio, viscosity * thin, coolingOf(place, orbit, star));
-    const wave = (ratio * surface * orbit * orbit * turn) / (star * thin * opened);
-    const rounding = (ROUNDING * wave) / thin;
+    const waved = (ratio * orbit * orbit * turn) / (star * thin * opened);
+    const wave = waved * surface;
     let pebbles = 0;
     if (growing.isolated === undefined && flux > 0) {
       const slower = 0.5 * thin * fall;
@@ -952,8 +967,21 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       lindblad: 2 * lindblad * wave * seen * orbit,
       corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * seen * orbit,
       height,
+      sweptAt: (stretch: number) => {
+        const { whole, ahead, wide } =
+          stretch > 0 && medium.aroundAt !== undefined
+            ? medium.aroundAt(orbit, time, stretch)
+            : { whole: surface, ahead: 0, wide: surface / 2 };
+        const { along, across } = SWEPT;
+        const eased = (2 * (along * wide - across * (whole - wide))) / (along - across);
+        return {
+          drift: ((2 * along * stretch * Math.max(0, ahead) * waved) / thin) * seen * orbit,
+          rounding: (ROUNDING * waved * eased) / thin,
+        };
+      },
     };
     const { drift, slope } = weakenedOf(round, growing.stretch);
+    const { rounding } = round.sweptAt(growing.stretch);
     return {
       flux,
       height,
@@ -1054,7 +1082,12 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     },
     stretchTo: (stretch) => {
       growing.stretch = stretch;
-      growing.rates = { ...growing.rates, ...weakenedOf(growing.rates.round, stretch) };
+      const { round, rounding } = growing.rates;
+      growing.rates = {
+        ...growing.rates,
+        ...weakenedOf(round, stretch),
+        rounding: round.sweptAt?.(stretch).rounding ?? rounding,
+      };
     },
     settle: () => {
       const now = growing.state;
@@ -1088,7 +1121,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       const now = growing.state;
       const { rates } = growing;
       const moving = growing.held ? 0 : 1;
-      const halt = seed.edge / (1 - drinkingReachOf(now.solids + now.gas, star));
+      const halt = haltOf(seed.edge, now.solids + now.gas, star);
       const middle = advance(now, rates, span / 2, now.orbit + (moving * rates.drift * span) / 2);
       const second = ratesOf(middle);
       const pacing =
@@ -1155,6 +1188,11 @@ export function mediumOf(
     ...(beside === undefined ? {} : { beside }),
     viscosity: DRIVE.stirring,
     viscosityAt: (orbit, time) => disk.stirAt(orbit, time),
+    aroundAt: (orbit, time, stretch) => {
+      const { whole, ahead, wide } = disk.aroundAt(orbit, time, stretch);
+      const left = beside?.thinned ?? 1;
+      return { whole: left * whole, ahead: left * ahead, wide: left * wide };
+    },
     flow: TORQUE.flow,
     turbulence: TURBULENCE,
     ...(dust === undefined

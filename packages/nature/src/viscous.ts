@@ -65,6 +65,30 @@ export interface Local {
   surfaceFall: number;
 }
 
+export interface Around {
+  whole: number;
+  ahead: number;
+  wide: number;
+}
+
+const ROUND = Array.from({ length: 16 }, (_, index) => Real.cos(((index + 0.5) * Math.PI) / 16));
+
+export function aroundOf(surfaceAt: (share: number) => number, stretch: number): Around {
+  const near = surfaceAt(1 - stretch);
+  if (near > 0 && surfaceAt(1 + stretch) <= near) {
+    const here = surfaceAt(1);
+    return { whole: here, ahead: 0, wide: here / 2 };
+  }
+  let [whole, ahead, wide] = [0, 0, 0];
+  for (const out of ROUND) {
+    const share = surfaceAt(1 + stretch * out) / ROUND.length;
+    whole += share;
+    ahead += share * out;
+    wide += share * out * out;
+  }
+  return { whole, ahead, wide };
+}
+
 export type Taking = (surface: Float64Array, step: number) => Float64Array;
 
 export interface Gale {
@@ -89,6 +113,7 @@ export interface Level {
   readonly infall: Infall | undefined;
   advance(until: number, taking?: Taking): void;
   stirAt(orbit: number, time: number): number;
+  aroundAt(orbit: number, time: number, stretch: number): Around;
   massAt(time: number): number;
   feedAt(time: number): number;
   fallenAt(time: number): number;
@@ -606,6 +631,12 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const both = within + beyond;
     place.surfaceFall = both > 0 ? 1 - (beyond - within) / (height * both) : 1;
   };
+  const aroundAt = (orbit: number, at: number, stretch: number) => {
+    const { laid, part } = profilesAt(at);
+    const lying = (place: number) =>
+      place > inner && at < end ? Math.max(0, lyingAt(laid, part, place)) / place : 0;
+    return aroundOf((share) => lying(share * orbit), stretch);
+  };
   const flowAt = (orbit: number, at: number) => {
     if (!(orbit < outer) || at >= end) {
       return 0;
@@ -672,6 +703,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       const low = stirIn(cell, at);
       return low + (spot - cell) * (stirIn(cell + 1, at) - low);
     },
+    aroundAt,
     massAt: (at) => (at >= end ? 0 : heldAt(at)),
     feedAt: (at) => (at >= end ? 0 : fedAt(at)),
     fallenAt,
