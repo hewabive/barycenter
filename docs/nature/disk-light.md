@@ -1,8 +1,8 @@
-# The light a disk takes
+# The light of a disk
 
-What the light of its star gives the middle of a disk, which is nearly all its heat once its cloud has fallen in, as its friction frees its own high up ([disk-heat](disk-heat.md)).
+What the light of its star gives the middle of a disk, which is nearly all its heat once its cloud has fallen in, as its friction frees its own high up ([disk-heat](disk-heat.md)), and the light its dust sends out.
 Code: `packages/nature/src/midplane.ts` (`faceOf`, `midHeatOf`, `wallOf`, `raisedOf`, `SHONE`, `VEIL`), `viscous.ts` (`FACING`).
-Tests: `packages/nature/test/midplane.test.ts`, `forming.test.ts`.
+Tests: `packages/nature/test/midplane.test.ts`, `forming.test.ts`, `dust.test.ts` (`shine.ts`).
 
 ## What it catches
 
@@ -24,6 +24,14 @@ Tests: `packages/nature/test/midplane.test.ts`, `forming.test.ts`.
 
 - Where dust begins the light strikes the disk head-on. Within 0.3 AU of a star of 1.92 times the Sun's light the heat is that of Flock and others (2019, read here from their figure 4): 1470 K at 0.07 AU, 970 at 0.1, 900 at 0.108, 720 at 0.15 and 465 at 0.2. What it has over their root law farther out, 201 K at 1 AU, is a fifth part of the sum (`wallOf`). For other light the distances go as its 0.6 power, as their edge does (their section 4.4).
 
+## What its dust sends out
+
+- By this made disks are set beside measured ones; the game does not read it. Each ring shines by its own grains, up to the size they reach there (`grainsAt`), their number falling as the 3.5 power of the size where they break and the 2.5 where they drift (Zormpas and others 2022, their section 2), through the depth they lie in and at the heat of the middle. What grains take in and turn aside is the table of Birnstiel and others (2018), and what a slab of them sends out their equations 10 and 15 to 19.
+- The grains of that table are compact, of ice, silicates, iron sulfide and organic matter, half organic by mass without the ice; the dust of comet 67P is some 45 percent so (Bardyn and others 2017). Works that take amorphous carbon in its place take it because drifting dust then meets the sizes and slopes measured (Zormpas and others 2022; Delussu and others 2024), so by what it is to explain.
+- With their grains smooth disks of 1 to 3 million years would shine 3 to 8 times brighter at 0.89 mm, those with a gap 1.6 to 2.7 times, and 15 round 0.2 Suns at 3 (computed here).
+- **The slope of that light** is a check of the grains. From 225 to 338 GHz it is 0.15, 0.13, 0.17 and 0.01 off the fit of Ansdell and others (2018, their equation 3) in Lupus, for disks up to 1, 3, 10 and 100 mJy at 1.33 mm and 150 pc (288 disks, computed here). Close enough is 0.35, what a tenth of the flux makes in either band. The bright smooth ones alone are 0.4 too steep. Amorphous carbon is 0.20 to 0.25 too flat, so this does not choose between the two.
+- **Their width at longer waves** is another. Nine tenths of the light of Class I disks lies within 47 AU at 0.87 mm and 27 at 9 (1500 stars, computed here). In Orion twice the sigma of a fitted bell, which stands near that share, is 48 and 28 AU on the median of the disks resolved (Tobin and others 2020, their table 9). With one opacity for every grain both would be as wide.
+
 ## Checks
 
 - Nothing is measured inside 5 AU, where most planets form. Farther out close enough is half again, the gap between a disk that lets its own heat through and one that is opaque to it, which no law of this kind follows.
@@ -44,6 +52,8 @@ Tests: `packages/nature/test/midplane.test.ts`, `forming.test.ts`.
 
 ## Known wrong
 
+- At longer waves the dust of made disks is too dim. Over 14.4 mJy at 0.89 mm its light goes from 3.1 to 0.89 mm as the 2.52 power of the frequency on the mean, where Lupus shows 2.23 ± 0.06 (Tazzari and others 2021), and a tenth of the flux in either band makes 0.11. At 9 mm it is 7 to 9 times too dim ([disk-birth](disk-birth.md)).
+- Grains of amorphous carbon would meet both, with 2.12 and 1.1 to 1.6 times the light at 9 mm, but shine twice as bright as Perseus at 1.3 mm and are 1.3 to 1.4 times too wide (computed here). The gap of our disks comes from a work that chose it by such slopes, with those grains (Delussu and others 2024). Which grains disks hold is not settled.
 - TW Hya and the disk of Flock and others are about a fifth colder here than theirs.
 - Past some 150 AU the face stands too high: at 0.28 of the distance round RXJ 1615 at 164 AU, where 0.168 is seen (computed here). There the small dust does settle, or is less.
 - No part of the face throws a shadow on what lies behind it, and scattered light does not count. So where the gas thins fast outward the middle falls to the heat of its cloud.

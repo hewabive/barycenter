@@ -80,6 +80,12 @@ export interface Made {
   heat: number;
 }
 
+export interface Grown {
+  solid: number;
+  largest: number;
+  steep: 3.5 | 2.5;
+}
+
 export interface Dust {
   readonly time: number;
   readonly books: Readonly<Books>;
@@ -88,6 +94,7 @@ export interface Dust {
   held(): number;
   solidAt(orbit: number): number;
   stokesAt(orbit: number): number;
+  grainsAt(orbit: number): Grown;
   dipAt(orbit: number, height: number): Dip | undefined;
   madeIn(near: number, far: number): Made;
   iceAt(orbit: number): number;
@@ -350,8 +357,15 @@ export function dustOf(
     return Math.max(STEEP_LEAST, Math.abs(Real.log(pressures) / (2 * stride) - 1.5));
   };
 
+  const dragIn = (cell: number) => {
+    const { bulk } = grains;
+    const icy = shares[WATER] > 0 ? frozen[WATER][cell] : 0;
+    const heavy = bulk.rocky * Real.pow(bulk.icy / bulk.rocky, icy);
+    return ((Math.PI / 4) * heavy) / gas[cell];
+  };
+
   const grow = (span: number, falling: number) => {
-    const { breaking, unlike, broken, drifting, bulk, fresh } = grains;
+    const { breaking, unlike, broken, drifting, fresh } = grains;
     for (let cell = 0; cell < count; cell++) {
       let newly = 0;
       if (falling > 0) {
@@ -366,9 +380,7 @@ export function dustOf(
         sizes[cell] = fresh;
         continue;
       }
-      const icy = shares[WATER] > 0 ? frozen[WATER][cell] : 0;
-      const heavy = bulk.rocky * Real.pow(bulk.icy / bulk.rocky, icy);
-      const drag = ((Math.PI / 4) * heavy) / gas[cell];
+      const drag = dragIn(cell);
       const squared = squaredSoundOf(heat[cell]);
       const [round, steep] = [(GRAVITY * star) / places[cell], steepnessAt(cell)];
       const stirred = (breaking * breaking) / (3 * stirs[cell]);
@@ -669,6 +681,14 @@ export function dustOf(
       ),
     solidAt: (orbit) => solid[cellOf(orbit)] * large[cellOf(orbit)],
     stokesAt: (orbit) => stokes[cellOf(orbit)],
+    grainsAt: (orbit) => {
+      const cell = cellOf(orbit);
+      return {
+        solid: solid[cell],
+        largest: tops[cell] > 0 ? tops[cell] / dragIn(cell) : grains.fresh,
+        steep: large[cell] === grains.large.broken ? 3.5 : 2.5,
+      };
+    },
     dipAt: (orbit, height) => {
       if (leftAt === undefined) {
         return undefined;

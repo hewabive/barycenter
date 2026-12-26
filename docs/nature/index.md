@@ -29,7 +29,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [disk-end](disk-end.md): its end, lives of disks against those measured
 - [disk-regions](disk-regions.md): disks kept and stars fed in young regions
 - [disk-heat](disk-heat.md): heat and height of the gas
-- [disk-light](disk-light.md): light a disk takes
+- [disk-light](disk-light.md): light of a disk
 - [disk-1d](disk-1d.md): how the gas is followed along its radius
 - [dust](dust.md): planetesimals; [baking](baking.md)
 - [dry-rock](dry-rock.md): where inner rock is born

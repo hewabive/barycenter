@@ -67,6 +67,7 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
     held: () => 0,
     solidAt: () => 0,
     stokesAt: () => 0,
+    grainsAt: () => ({ solid: 0, largest: 0, steep: 3.5 }),
     dipAt: () => undefined,
     madeIn: () => ({ mass: 0, water: 0, cold: 0, heat: 0 }),
     iceAt: () => 0,

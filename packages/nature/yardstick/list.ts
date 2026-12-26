@@ -101,12 +101,12 @@ const TYCHONIEC = ["Tychoniec and others 2020"];
 const TOBIN = ["Tobin and others 2020"];
 const BIRTH = "on `docs/nature/disk-birth.md`";
 export const DUST_SPREAD = [
-  ["0.2", [0.55, 0.62]],
-  ["0.5", [0.63, 0.66]],
-  ["1", [0.4, 0.79]],
+  ["0.2", [0.41, 0.55]],
+  ["0.5", [0.52, 0.66]],
+  ["1", [0.45, 0.72]],
 ] as const;
 const DUST =
-  "their light counted as ours is, so light stands beside light; ours are the middles of 32 disks told on a page and not made by a command, their scatter at three million years taken as at two";
+  "their light counted as ours is, so light stands beside light; ours are the middles of 96 disks told on a page and not made by a command, their scatter at three million years taken as at two";
 
 type Suns = (typeof DUST_SPREAD)[number][0];
 

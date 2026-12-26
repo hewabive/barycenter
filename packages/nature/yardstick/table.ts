@@ -47,7 +47,7 @@ const SPENT = "spent";
 const SPENT_IN_PART = "spent in part";
 const HOLDS = ["A", "B"];
 const TOGETHER = "together at ";
-const DISKS = 32;
+const DISKS = 96;
 const OF_MIDDLE = 1.25;
 
 function shown(value: number): string {

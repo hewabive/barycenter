@@ -13,10 +13,12 @@ import {
   KINDS,
   neededAt,
   passingOf,
+  ringedShareOf,
   sharesOf,
   TRAPS,
 } from "../src/dust.ts";
 import { loneWindingOf } from "../src/kindling.ts";
+import { lifeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -31,6 +33,8 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { type Level, levelOf } from "../src/viscous.ts";
+import { COARSE } from "./disks.ts";
+import { type Band, opacityOf, planckOf, slabOf } from "./shine.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -607,6 +611,83 @@ test("a gap holds a ring of dust at its outer wall that smooth disks have long l
   }
   assert.ok(ringed.solidAt(ring / 2) < 1e-2 * most, `${ringed.solidAt(ring / 2) / most}`);
   assert.ok(ringed.solidAt(ring * 2) < 0.1 * most, `${ringed.solidAt(ring * 2) / most}`);
+});
+
+test("grains up to a millimetre take in 0.4 square metres a kilogram at 850 µm, as Zormpas and others 2022 tell of the table of Birnstiel and others 2018", () => {
+  const { taken } = opacityOf("850 µm", { largest: 1e-3, steep: 2.5 });
+  assert.ok(Math.abs(taken - 0.4) < 0.05, `${taken}`);
+});
+
+const LUPUS: { far: number; bands: [Band, number][] } = {
+  far: 150 * 3.0857e16,
+  bands: [
+    ["338 GHz", 338e9],
+    ["225.4 GHz", 225.4e9],
+  ],
+};
+
+const lightOf = (suns: number, seed: number, isRinged: boolean) => {
+  const drawn = cloudOf(seed);
+  const mass = suns * SUN_MASS;
+  const lit = {
+    mass,
+    glow: (time: number) => lifeIn(mass, 0, Math.max(time, 1e4 * YEAR)).glow,
+    ...loneWindingOf(mass),
+  };
+  const cloud = { ...drawn, crowd: { ...drawn.crowd, light: 3.5 } };
+  const { level, end } = gasDiskOf(lit, cloud, 0.5, null, 0, COARSE);
+  const dust = dustOf(level, mass, sharesOf(drawn), isRinged ? { gap: gapOf(seed) } : {});
+  const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+  const wider = 1.1;
+  return [1, 2, 3].flatMap((age) => {
+    const time = age * MEGAYEAR;
+    if (time >= end) {
+      return [];
+    }
+    dust.advance(time);
+    const seen = LUPUS.bands.map(() => 0);
+    for (let near = 0.05 * AU; near < 1000 * AU; near *= wider) {
+      const orbit = near * Math.sqrt(wider);
+      level.readAt(orbit, time, place);
+      const { solid, ...grains } = dust.grainsAt(orbit);
+      if (!(place.surface > 1e-6) || !(solid > 0)) {
+        continue;
+      }
+      const sky = (Math.PI * near * near * (wider * wider - 1)) / LUPUS.far ** 2;
+      for (const [index, [band, frequency]] of LUPUS.bands.entries()) {
+        const share = slabOf(solid, opacityOf(band, grains));
+        seen[index] += sky * share * planckOf(frequency, place.heat);
+      }
+    }
+    const [[, high], [, low]] = LUPUS.bands;
+    return [{ slope: Math.log(seen[0] / seen[1]) / Math.log(high / low), flux: 1e29 * seen[1] }];
+  });
+};
+
+test("the light of made disks falls with its wavelength as Ansdell and others 2018 fit it in Lupus, the faster the fainter it is, within what a tenth of the flux makes in either band", () => {
+  const lights = [0.2, 0.5, 1].flatMap((suns) =>
+    Array.from({ length: 24 }, (_, seed) =>
+      lightOf(suns, seed + 1, seed + 0.5 < 24 * ringedShareOf(suns * SUN_MASS)),
+    ).flat(),
+  );
+  const close = (Math.SQRT2 * 0.1) / Math.log(338 / 225.4);
+  for (const [least, most] of [
+    [0.35, 1],
+    [1, 3],
+    [3, 10],
+    [10, 100],
+  ]) {
+    const here = lights.filter(({ flux }) => flux >= least && flux < most);
+    assert.ok(here.length > 8, `${here.length} disks of ${least} to ${most} mJy`);
+    const over = here.map(
+      ({ flux, slope }) => slope - Math.max(2.19, 2.62 - 0.55 * Math.log10(flux)),
+    );
+    const off = over.reduce((sum, one) => sum + one, 0) / over.length;
+    assert.ok(
+      Math.abs(off) < close,
+      `${off} off for ${least} to ${most} mJy, ${here.length} disks`,
+    );
+  }
 });
 
 test("a gap is dug at its hour however the dust is asked, and changes nothing before", () => {
