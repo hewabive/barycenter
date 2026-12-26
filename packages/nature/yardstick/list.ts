@@ -18,7 +18,8 @@ export type Asks = "population" | "law" | "possible";
 export type Ours =
   | { sheet: "forming" | "stars"; row: string; whole?: Whole; shown?: string; unlike?: string }
   | { sheet: "regions"; row: string; unlike?: true }
-  | { sheet: "page"; row: string; theirs: Whole; ages: [number, number]; spread: number[] }
+  | { sheet: "page"; row: string; theirs: Whole; ages: [number, number] }
+  | { sheet: "birth"; row: string; theirs: Whole }
   | { sheet: "census"; hits: string; of: string; theirs: Whole }
   | { sheet: "pairs"; row: string }
   | { sheet: "like" }
@@ -99,34 +100,56 @@ const HARDEGREE = ["Hardegree-Ullman and others 2019"];
 const ROSENTHAL = ["Rosenthal and others 2022"];
 const TYCHONIEC = ["Tychoniec and others 2020"];
 const TOBIN = ["Tobin and others 2020"];
-const BIRTH = "on `docs/nature/disk-birth.md`";
-export const DUST_SPREAD = [
-  ["0.2", [0.41, 0.55]],
-  ["0.5", [0.52, 0.66]],
-  ["1", [0.45, 0.72]],
-] as const;
-const DUST =
-  "their light counted as ours is, so light stands beside light; ours are the middles of 96 disks told on a page and not made by a command, their scatter at three million years taken as at two";
-
-type Suns = (typeof DUST_SPREAD)[number][0];
+const BOTH = "ours is read with two makes of grains and is out only when it is out by both";
+const DUST = `their light counted as ours is, so light stands beside light; ours are the middles of 96 disks told on a page and not made by a command; ${BOTH}`;
+const SUNS = ["0.2", "0.5", "1"] as const;
 
 const dusty = (
   region: string,
   ages: [number, number],
   works: string[],
   sample: string,
-  counts: Record<Suns, [Grade, number, number, number]>,
+  counts: Record<(typeof SUNS)[number], [Grade, number, number, number]>,
 ): Entry[] =>
-  DUST_SPREAD.map(([row, spread]) => {
+  SUNS.map((row) => {
     const [grade, value, low, high] = counts[row];
     return lone(`dust-${region}-${row}`, 2, grade, works, `${sample}; ${DUST}`, {
       sheet: "page",
       row,
       theirs: { value, low, high },
       ages,
-      spread: [...spread],
     });
   });
+
+const young = (
+  id: string,
+  works: string[],
+  sample: string,
+  row: string,
+  [value, low, high]: [number, number, number],
+  spent: Spent[] = [],
+): Entry =>
+  lone(
+    `light-${id}`,
+    2,
+    "B",
+    works,
+    `${sample}; ${BOTH}`,
+    { sheet: "birth", row, theirs: { value, low, high } },
+    spent.length === 0 ? {} : { spent },
+  );
+
+const LANDED: Spent = {
+  constant: "FALLING",
+  file: "src/nebula.ts",
+  how: "where gas lands is fit to these disks",
+};
+const REACHED: Spent = {
+  constant: "REACH",
+  file: "src/cloud.ts",
+  how: "the radii of the same disks set the reach of clouds, and thick disks shine by their radii",
+  part: true,
+};
 
 const STARS: Entry[] = [
   lone(
@@ -265,40 +288,37 @@ const DISKS: Entry[] = [
     "69 disks round stars of known mass, few of them near a Sun; with the 20 round hidden stars the level falls by half, held in the error",
     { "0.2": ["B", 2.2, 0.56, 4.3], "0.5": ["B", 11, 3.5, 19], "1": ["B", 40, 13, 63] },
   ),
-  lone(
-    "light-perseus",
-    2,
-    "B",
+  young(
+    "perseus-1.3",
     TYCHONIEC,
-    "light of Class I at 1.3 and 9 mm, some tens of disks",
-    { sheet: "none", where: BIRTH },
-    {
-      spent: [
-        {
-          constant: "FALLING",
-          file: "src/nebula.ts",
-          how: "where gas lands is fit to these disks",
-        },
-      ],
-    },
+    "34 disks of Class I, one of them a limit",
+    "Perseus at 1.3 mm, mJy",
+    [7.46, 5.2, 10.7],
+    [LANDED],
   ),
-  lone(
-    "light-orion",
-    2,
-    "B",
+  young(
+    "perseus-9",
+    TYCHONIEC,
+    "43 disks of Class I, 13 of them limits, freed of the light of hot gas",
+    "Perseus at 9 mm, µJy",
+    [104, 80, 135],
+    [LANDED],
+  ),
+  young(
+    "orion-0.87",
     TOBIN,
-    "light of Class I at 0.87 and 9 mm, a hundred disks and more",
-    { sheet: "none", where: BIRTH },
-    {
-      spent: [
-        {
-          constant: "REACH",
-          file: "src/cloud.ts",
-          how: "the radii of the same disks set the reach of clouds, and thick disks shine by their radii",
-          part: true,
-        },
-      ],
-    },
+    "150 disks of Class I, 20 of them limits",
+    "Orion at 0.87 mm, mJy",
+    [16, 13, 19.6],
+    [REACHED],
+  ),
+  young(
+    "orion-9",
+    TOBIN,
+    "59 disks of Class I, 16 of them limits, the median of brighter disks taken down to that of all, with some light of hot gas in it",
+    "Orion at 9 mm, µJy",
+    [79, 53, 117],
+    [REACHED],
   ),
   lone(
     "radii-orion",
@@ -313,13 +333,19 @@ const DISKS: Entry[] = [
       ],
     },
   ),
-  lone(
-    "light-ophiuchus",
-    2,
-    "B",
+  young(
+    "ophiuchus",
     ["Williams and others 2019"],
-    "light of Class I at 1.33 mm, some of it Class II behind dust",
-    { sheet: "none", where: BIRTH },
+    "28 disks of Class I, some of them Class II behind dust, by their recipe",
+    "Ophiuchus at 1.33 mm, Earths",
+    [3.83, 2.52, 5.45],
+  ),
+  young(
+    "ophiuchus-half",
+    ["Trapman and others 2025b"],
+    "ten disks of Class I and flat, by the same recipe",
+    "Ophiuchus round 0.3 to 0.7 Suns, Earths",
+    [14.4, 7.7, 26.8],
   ),
   lone(
     "dust-sizes",

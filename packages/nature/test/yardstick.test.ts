@@ -17,12 +17,13 @@ import {
   type Tallied,
   talliedOf,
 } from "../yardstick/held.ts";
-import { DUST_SPREAD, type Entry, FLOORS, LIST } from "../yardstick/list.ts";
+import { type Entry, FLOORS, LIST } from "../yardstick/list.ts";
 import { ASKS } from "../yardstick/sheet.ts";
 import { boardOf, floorLine, linesOf, type Sheets } from "../yardstick/table.ts";
 
 const SOURCES = new URL("../../../docs/sources.md", import.meta.url);
 const REGIONS = new URL("../../../docs/nature/disk-regions.md", import.meta.url);
+const BIRTH = new URL("../../../docs/nature/disk-birth.md", import.meta.url);
 const NATURE = new URL("../", import.meta.url);
 const textOf = (path: string) => readFileSync(new URL(path, NATURE), "utf8");
 
@@ -51,10 +52,22 @@ const SHEETS: Sheets = {
   ].join("\n"),
   solar: "",
   page: [
-    "| Suns | smooth | together at 1, 2, 3 My |",
-    "| ---- | ------ | ---------------------- |",
-    "| 0.2  | 0.1    | 0.5, 0.02, 0.002       |",
-    "| 1    | 0.1    | 0.1, 0.02, 9           |",
+    "| Suns | smooth |",
+    "| ---- | ------ |",
+    "| 0.2  | 0.1    |",
+    "",
+    "| Suns | together at 1, 2, 3 My | scatter       | by carbon at 1, 2, 3 My | scatter by carbon |",
+    "| ---- | ---------------------- | ------------- | ----------------------- | ----------------- |",
+    "| 0.2  | 0.4, 0.01, 0.002       | 0.6, 0.6, 0.6 | 0.5, 0.02, 0.002        | 0.6, 0.6, 0.6     |",
+    "| 0.5  | 0.1, 0.02, 0.002       | 0.6, 0.6, 0.6 | 1, 0.2, 0.02            | 0.6, 0.6, 0.6     |",
+    "| 1    | 0.1, 0.02, 9           | 0.6, 0.6, 0.6 | 0.1, 0.02, 9            | 0.6, 0.6, 0.6     |",
+  ].join("\n"),
+  birth: [
+    "| Class I   | counted | ours | scatter | by carbon | scatter by carbon |",
+    "| --------- | ------- | ---- | ------- | --------- | ----------------- |",
+    "| dim, mJy  | 10      | 1    | 0.6     | 12        | 0.6               |",
+    "| lit, mJy  | 10      | 90   | 0.6     | 400       | 0.6               |",
+    "| bare, mJy | 10      | 90   |         | 400       | 0.6               |",
   ].join("\n"),
   met: new Map([["a planet", true]]),
 };
@@ -172,23 +185,20 @@ test("a region whose stars are not alike is told with its factor, is not judged 
   assert.equal(boardOf([alike], SHEETS).floor, 2);
 });
 
+const dust = (row: string, ages: [number, number] = [1, 2]): Entry =>
+  entryOf(row, 2, {
+    ours: { sheet: "page", row, theirs: { value: 1.2, low: 0.8, high: 1.8 }, ages },
+  });
+const light = (row: string): Entry =>
+  entryOf(row, 2, { ours: { sheet: "birth", row, theirs: { value: 10, low: 8, high: 12.5 } } });
+
 test("the dust told on a page is out only when it is out at every age of the work, and an age past them does not count", () => {
-  const dust = (row: string, ages: [number, number] = [1, 2]): Entry =>
-    entryOf(row, 2, {
-      ours: {
-        sheet: "page",
-        row,
-        theirs: { value: 1.2, low: 0.8, high: 1.8 },
-        ages,
-        spread: [0.6, 0.6],
-      },
-    });
   const { rows } = boardOf([dust("0.2"), dust("1")], SHEETS);
   assert.deepEqual(
     rows.map(({ verdict }) => verdict),
     ["near", "out"],
   );
-  assert.match(rows[0].ours, /^0\.5 at 1, 0\.02 at 2 million years/);
+  assert.match(rows[0].ours, /^0\.4 at 1, 0\.01 at 2 million years/);
   const older = boardOf([dust("0.2", [2, 3]), dust("1", [2, 3])], SHEETS);
   assert.deepEqual(
     older.rows.map(({ verdict }) => verdict),
@@ -197,17 +207,34 @@ test("the dust told on a page is out only when it is out at every age of the wor
   assert.match(older.rows[1].ours, /^0\.02 at 2, 9 at 3 million years/);
 });
 
-test("the page of the regions tells the dust round each star of the list, and its scatter", () => {
-  const page = readFileSync(REGIONS, "utf8");
-  const { rows } = boardOf(
-    LIST.filter(({ ours }) => ours.sheet === "page"),
-    { ...SHEETS, page },
+test("what is read by its light is out only when it is out by both makes of grains, and tells both factors", () => {
+  const list = [dust("0.5"), dust("0.5", [2, 3]), light("dim, mJy"), light("lit, mJy")];
+  const board = boardOf(list, SHEETS);
+  assert.deepEqual(
+    board.rows.map(({ verdict }) => verdict),
+    ["within", "out", "within", "out"],
   );
-  assert.equal(rows.length, 9);
-  assert.ok(rows.every(({ span = [] }) => span.every((factor) => factor > 0)));
-  for (const at of [0, 1]) {
-    const [first, second, third] = DUST_SPREAD.map(([, spread]) => spread[at].toFixed(2));
-    assert.ok(page.includes(`${first}, ${second} and ${third}`), `${first}`);
+  assert.match(board.rows[3].ours, /^90, with amorphous carbon 400,/);
+  const table = linesOf(board).join("\n");
+  for (const told of ["0.0833 or 0.833 (0.0167 to 0.833)", "0.1 or 1.2", "9 or 40"]) {
+    assert.ok(table.includes(`| ${told} |`), told);
+  }
+  assert.throws(() => boardOf([light("bare, mJy")], SHEETS), /scatter/);
+});
+
+test("the pages of the regions and of the birth tell what stands in the list, by both makes of grains", () => {
+  const pages = { page: readFileSync(REGIONS, "utf8"), birth: readFileSync(BIRTH, "utf8") };
+  const { rows } = boardOf(
+    LIST.filter(({ ours }) => ours.sheet === "page" || ours.sheet === "birth"),
+    { ...SHEETS, ...pages },
+  );
+  assert.equal(rows.length, 15);
+  assert.ok(rows.every(({ factor, beside = 0 }) => (factor ?? 0) > 0 && beside > 0));
+  for (const { ours } of LIST) {
+    if (ours.sheet === "birth") {
+      const counted = pages.birth.split("\n").find((line) => line.startsWith(`| ${ours.row} `));
+      assert.equal(Number(counted?.split("|")[2]), ours.theirs.value, ours.row);
+    }
   }
 });
 

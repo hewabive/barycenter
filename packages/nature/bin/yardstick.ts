@@ -50,6 +50,7 @@ function sheetsNow(): Sheets {
     regions: textOf(READ.regions),
     solar: textOf(READ.solar),
     page: textOf(READ.page),
+    birth: textOf(READ.birth),
     met: metOf(measured, boundsOf("measured"), BARE_GUARD),
   };
 }
@@ -86,7 +87,7 @@ function madeNow(): { sheet: string; floor: string } {
     "",
     floor,
     "",
-    "The rules, the floors, the grades and the verdicts are in `docs/aims.md`. A row is within when ours lies within a factor of two of theirs or inside their whole error, near when it lies beyond by no more than twice the errors of both, else out; counts and dust of regions are judged over the span of ages of their work.",
+    "The rules, the floors, the grades and the verdicts are in `docs/aims.md`. A row is within when ours lies within a factor of two of theirs or inside their whole error, near when it lies beyond by no more than twice the errors of both, else out; counts and dust of regions are judged over the span of ages of their work, and dust told by its light over two makes of grains as well, ours and amorphous carbon.",
     "",
     ...linesOf(board),
     "",

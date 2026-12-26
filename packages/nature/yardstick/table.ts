@@ -8,6 +8,7 @@ export interface Sheets {
   regions: string;
   solar: string;
   page: string;
+  birth: string;
   met: Map<string, boolean>;
 }
 
@@ -15,6 +16,7 @@ export interface Reading {
   theirs: string;
   ours: string;
   factor: number | null;
+  beside?: number;
   span?: [number, number];
   where: Where | null;
   told?: string;
@@ -46,8 +48,12 @@ const NOT_JUDGED = "not judged";
 const SPENT = "spent";
 const SPENT_IN_PART = "spent in part";
 const HOLDS = ["A", "B"];
-const TOGETHER = "together at ";
+const TOGETHER = "together";
+const CLASS_ONE = "ours";
+const CARBON = "by carbon";
+const SCATTER = "scatter";
 const DISKS = 96;
+const YOUNG_STARS = 1500;
 const OF_MIDDLE = 1.25;
 
 function shown(value: number): string {
@@ -159,32 +165,83 @@ function regionOf(sheet: string, { row, unlike }: Extract<Ours, { sheet: "region
   };
 }
 
+interface Read {
+  age: number;
+  value: number;
+  scatter: number;
+}
+
+function readsOf(page: string, row: string, head: string, stars: number): Read[] {
+  const table = tablesOf(page).find(
+    ({ heads, rows }) => rows.has(row) && heads.some((name) => name.startsWith(head)),
+  );
+  const cells = table?.rows.get(row);
+  if (table === undefined || cells === undefined) {
+    throw new Error(`No table of the page tells ${row} ${head}.`);
+  }
+  const at = table.heads.findIndex((name) => name.startsWith(head));
+  if (!table.heads[at + 1]?.startsWith(SCATTER)) {
+    throw new Error(`No ${SCATTER} stands beside ${row} ${head}.`);
+  }
+  const ages = (table.heads[at].match(/[\d.]+/g) ?? ["0"]).map(Number);
+  const [values, spreads] = [cells[at], cells[at + 1]].map((cell) =>
+    cell.split(", ").map(Number.parseFloat),
+  );
+  if ([values, spreads].some((told) => told.length !== ages.length || told.some(Number.isNaN))) {
+    throw new Error(`Not every age of ${row} ${head} has its value and its ${SCATTER}.`);
+  }
+  return ages.map((age, index) => ({
+    age,
+    value: values[index],
+    scatter: (spreads[index] * Math.LN10 * OF_MIDDLE) / Math.sqrt(stars),
+  }));
+}
+
+function overBoth(
+  [ours, carbon]: Read[][],
+  theirs: Whole,
+  unit: string,
+  toldOf: (reads: Read[]) => string,
+  page: string,
+): Reading {
+  const reads = [...ours, ...carbon];
+  const factors = reads.map(({ value }) => value / theirs.value);
+  return {
+    theirs: `${wholeShown(theirs)} ${unit}`,
+    ours: `${toldOf(ours)}, with amorphous carbon ${toldOf(carbon)}, told on \`${page}\``,
+    factor: factors[0],
+    beside: factors[ours.length],
+    ...(ours.length > 1
+      ? { span: [Math.min(...factors), Math.max(...factors)] as [number, number] }
+      : {}),
+    where: whereAmong(reads, theirs),
+  };
+}
+
 function pageOf(
   page: string,
-  { row, theirs, ages: [young, old], spread }: Extract<Ours, { sheet: "page" }>,
+  { row, theirs, ages: [young, old] }: Extract<Ours, { sheet: "page" }>,
 ): Reading {
-  const head = tablesOf(page)
-    .flatMap(({ heads }) => heads)
-    .find((name) => name.startsWith(TOGETHER));
-  if (head === undefined) {
-    throw new Error(`No table of the page tells the dust ${TOGETHER}each age.`);
-  }
-  const told = rowIn(page, row, "Suns")(head).split(", ").map(Number);
-  const span = (head.match(/[\d.]+/g) ?? [])
-    .map((age, at) => ({
-      age: Number(age),
-      value: told[at],
-      scatter: (spread[Math.min(at, spread.length - 1)] * Math.LN10 * OF_MIDDLE) / Math.sqrt(DISKS),
-    }))
-    .filter(({ age }) => age >= young && age <= old);
-  const factors = span.map(({ value }) => value / theirs.value);
-  return {
-    theirs: `${wholeShown(theirs)} Earths`,
-    ours: `${span.map(({ age, value }) => `${shown(value)} at ${age}`).join(", ")} million years, told on \`docs/nature/disk-regions.md\``,
-    factor: factors[0],
-    span: [factors[0], factors[factors.length - 1]],
-    where: whereAmong(span, theirs),
-  };
+  return overBoth(
+    [TOGETHER, CARBON].map((head) =>
+      readsOf(page, row, head, DISKS).filter(({ age }) => age >= young && age <= old),
+    ),
+    theirs,
+    "Earths",
+    (reads) =>
+      `${reads.map(({ age, value }) => `${shown(value)} at ${age}`).join(", ")} million years`,
+    "docs/nature/disk-regions.md",
+  );
+}
+
+function birthOf(page: string, { row, theirs }: Extract<Ours, { sheet: "birth" }>): Reading {
+  return overBoth(
+    [CLASS_ONE, CARBON].map((head) => readsOf(page, row, head, YOUNG_STARS)),
+    theirs,
+    row.split(", ")[1],
+    ([{ value }]) => shown(value),
+    "docs/nature/disk-birth.md",
+  );
 }
 
 function censusOf(
@@ -281,6 +338,8 @@ export function readingOf({ held, ours }: Entry, sheets: Sheets): Reading {
       return regionOf(sheets.regions, ours);
     case "page":
       return pageOf(sheets.page, ours);
+    case "birth":
+      return birthOf(sheets.birth, ours);
     case "census":
       return censusOf(sheets.census, ours);
     case "pairs":
@@ -309,8 +368,12 @@ function spentAs({ spent }: Entry): string | null {
   return spent.every(({ part }) => part) ? SPENT_IN_PART : SPENT;
 }
 
-const missOf = ({ factor }: Reading) =>
-  factor === null || factor <= 0 ? Number.POSITIVE_INFINITY : Math.abs(Math.log(factor));
+const missOf = ({ factor, beside = factor ?? 0 }: Reading) =>
+  Math.min(
+    ...[factor ?? 0, beside].map((one) =>
+      one <= 0 ? Number.POSITIVE_INFINITY : Math.abs(Math.log(one)),
+    ),
+  );
 
 const byHold = (one: Told, two: Told) =>
   one.entry.grade.localeCompare(two.entry.grade) || missOf(two) - missOf(one);
@@ -342,11 +405,12 @@ export function boardOf(list: Entry[], sheets: Sheets): Board {
   };
 }
 
-function factorShown({ factor, span }: Reading): string {
+function factorShown({ factor, beside, span }: Reading): string {
   if (factor === null) {
     return DASH;
   }
-  return span === undefined ? shown(factor) : `${shown(factor)} (${span.map(shown).join(" to ")})`;
+  const told = beside === undefined ? shown(factor) : `${shown(factor)} or ${shown(beside)}`;
+  return span === undefined ? told : `${told} (${span.map(shown).join(" to ")})`;
 }
 
 function whyOf({ why, spent = [] }: Entry): string {

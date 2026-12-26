@@ -244,7 +244,7 @@ test("pnpm verify checks every sheet a run makes, and the table of the yardstick
     last.map(({ path }) => path),
     [YARDSTICK_PATH],
   );
-  const read = Object.values(READ).filter((path) => path !== READ.page);
+  const read = Object.values(READ).filter((path) => !path.startsWith("docs/nature/"));
   assert.ok(read.every((path) => checked.includes(path) && path !== YARDSTICK_PATH));
 });
 
