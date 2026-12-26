@@ -220,16 +220,18 @@ export function costsNow(): Costs {
     : { runs: [], seconds: {} };
 }
 
-function meanOf(kept: number[]): number | null {
-  return kept.length === 0 ? null : summed(kept) / kept.length;
+export function middleOf(kept: number[]): number | null {
+  const sorted = [...kept].sort((one, two) => one - two);
+  const half = (sorted.length - 1) / 2;
+  return kept.length === 0 ? null : (sorted[Math.floor(half)] + sorted[Math.ceil(half)]) / 2;
 }
 
 function costOf(costs: Costs, name: string, unknown: number): number {
-  return meanOf(costs.seconds[name] ?? []) ?? unknown;
+  return middleOf(costs.seconds[name] ?? []) ?? unknown;
 }
 
 export function fileCostsOf({ files = {} }: Costs): Map<string, number> {
-  return new Map(Object.entries(files).map(([name, kept]) => [name, meanOf(kept) ?? 0]));
+  return new Map(Object.entries(files).map(([name, kept]) => [name, middleOf(kept) ?? 0]));
 }
 
 function groupCostOf(costs: Costs, name: string, files: string[]): number {
@@ -257,7 +259,7 @@ function keptWith(
 function shareSecondsOf({ seconds }: Costs, sheet: string): number[] {
   const shares = Object.entries(seconds).flatMap(([name, kept]) => {
     const [, of, at, all] = SHARED.exec(name) ?? [];
-    return of === sheet ? [{ at: Number(at), of: Number(all), seconds: meanOf(kept) ?? 0 }] : [];
+    return of === sheet ? [{ at: Number(at), of: Number(all), seconds: middleOf(kept) ?? 0 }] : [];
   });
   return shares.every(({ of }) => of === shares.length)
     ? shares.sort((one, two) => one.at - two.at).map((share) => share.seconds)

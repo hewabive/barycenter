@@ -11,6 +11,7 @@ import {
   costsAfter,
   EMPIRICAL,
   kindsOf,
+  middleOf,
   packed,
   planOf,
   SHARED,
@@ -213,6 +214,19 @@ test("a run in GitHub Actions makes the gate without its digests only when it is
     planOf(kinds, new Set(), COSTS).map(({ name }) => name);
   assert.deepEqual(named([BODIES]), [BODIES]);
   assert.deepEqual(named(["gate"]), ["gate"]);
+});
+
+test("one slow run of the last four moves no unit in the plan", () => {
+  assert.equal(middleOf([]), null);
+  assert.equal(middleOf([300]), 300);
+  assert.equal(middleOf([400, 300]), 350);
+  assert.equal(middleOf([310, 2000, 300]), 310);
+  assert.equal(middleOf([310, 2000, 300, 290]), 305);
+  const planned = (gate: number[]) =>
+    planOf(["gate"], new Set(), { ...COSTS, seconds: { ...COSTS.seconds, gate } }).map(
+      ({ seconds }) => seconds,
+    );
+  assert.deepEqual(planned([310, 2000, 300, 290]), planned([305]));
 });
 
 test("the shares that hold a system the last run took long over start before the rest of their sheet, until a run finds it fast", () => {
