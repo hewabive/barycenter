@@ -297,7 +297,7 @@ test("the gas round a planet falls with the gas of its disk from when that falls
         assert.ok(last > 0 && last < disk.end, `${label}: ${last / disk.end}`);
         assert.ok(fading > 0 && fading < 0.1001 * last, `${label}: ${fading / last}`);
         const surfaceAt = (time: number) => disk.surfaceAt(touched, time);
-        const slowed = 50 * Math.log(surfaceAt(0.998 * last) / surfaceAt(last));
+        const slowed = 10 * Math.log(surfaceAt(0.99 * last) / surfaceAt(last));
         assert.ok(slowed < 1.1, `${label}: ${slowed}`);
         const around = clearingOf(place, orbit * AU);
         for (const part of [0, 0.5, 1]) {
@@ -413,7 +413,7 @@ test("a planet at the inner edge of a disk its companions keep narrow is touched
   const star = shiningOf(host.mass, metals);
   const orbit = AU;
   const body = { solids: 8 * EARTH_MASS, gas: 1.6 * EARTH_MASS, orbit, gathered: [1] };
-  const kept = [1.2, 2.07, 2.24, 2.26, 4].map((wide) => {
+  const kept = [1.2, 2.07, 2.2499, 2.2501, 4].map((wide) => {
     const mate = { mass: host.mass, orbit: 1, stretch: 0 };
     const apart = (wide * orbit) / tidalOf(host.mass, mate, () => 0);
     const disk = gasDiskOf(star, cloud, 0.5, { ...mate, orbit: apart }, orbit);
