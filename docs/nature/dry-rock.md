@@ -6,7 +6,7 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## Rock made where it stands
 
-- Between 0.5 and 1.5 AU the Solar System holds 2 Earths of rock with hardly any water. Made disks of 0.2, 0.5, 1 and 2 Suns make 1.7, 8.4, 9.9 and 12 Earths of planetesimals there, but only 0, 0.4, 3.5 and 9.5 with under a tenth of water (middles of 32 disks each, computed here).
+- Between 0.5 and 1.5 AU the Solar System holds 2 Earths of rock with hardly any water. Made disks of 0.2, 0.5, 1 and 2 Suns make 0.8, 4.4, 7.5 and 11 Earths of planetesimals there, but only 0, 0.2, 2.9 and 8.4 with under a tenth of water (middles of 32 disks each, computed here).
 - That is because only light warms the middle of a disk once its cloud has fallen in ([disk-heat](disk-heat.md)), so water freezes from 0.8 AU on round a Sun at a million years, and most planetesimals are made after the infall.
 - Five published ways make dry rock there. Each is held here against the disks this model makes round a Sun, and none is taken:
 

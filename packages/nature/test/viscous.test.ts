@@ -284,6 +284,37 @@ test("a disk's life hardly follows the radius it is born with under a bright clu
   );
 });
 
+test("no ring stands in the gas inside 3 AU while its cloud falls in, whatever its cells and its steps", async (t) => {
+  for (const finer of [
+    { cells: 1, steps: 1 },
+    { cells: 1, steps: 4 },
+    { cells: 2, steps: 1 },
+  ]) {
+    await t.test(`${finer.cells} times the cells, ${finer.steps} times the steps`, () => {
+      for (const [seed, suns] of [0.2, 0.5, 1, 2].entries()) {
+        const disk = gasDiskOf(shining(suns), cloudOf(seed + 1), 0.5, null, 0, finer);
+        const within = disk.level.cells.places.filter(
+          (orbit) => orbit > 0.1 * AU && orbit < 3 * AU,
+        );
+        for (const hour of [0.3, 0.35, 0.4, 0.43]) {
+          const time = hour * MEGAYEAR;
+          let least = Number.POSITIVE_INFINITY;
+          for (const orbit of within) {
+            const heat = disk.heatAt(orbit, time);
+            const pressure = disk.surfaceAt(orbit, time) * Math.sqrt(heat / orbit ** 3);
+            least = Math.min(least, pressure);
+            const told = `${suns} Suns, ${hour} million years, ${orbit / AU} AU`;
+            assert.ok(
+              pressure < 1.01 * least,
+              `${told}: ${pressure / least} of the least inside it`,
+            );
+          }
+        }
+      }
+    });
+  }
+});
+
 const PLACES = [0.1, 0.3, 1, 3, 10, 30];
 const SHARES = [0.01, 0.03, 0.1, 0.2, 0.4, 0.6, 0.8];
 

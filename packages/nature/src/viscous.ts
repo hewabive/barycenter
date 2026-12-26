@@ -347,9 +347,9 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     }
     settle(cell, lying, calm, now, heat[cell]);
     const { heat: warm, warmth } = settled;
-    const [stir, own] = [stirredBy(settled.stir, warm), settled.stir];
+    const stir = stirredBy(settled.stir, warm);
     [stirs[cell], heat[cell], warmths[cell]] = [stir, warm, warmth];
-    if (own > calm && cell > 0 && cell < count - 1) {
+    if (stir > calm && cell > 0 && cell < count - 1) {
       settle(cell, lying * (1 + NUDGED.by), calm, now, warm);
       const nudged = stirredBy(settled.stir, settled.heat);
       const climb = Real.log((nudged * settled.heat) / (stir * warm)) / NUDGED.log;
