@@ -211,7 +211,15 @@ test("the rock of a body that gathered cool goes on from the heat its growth lef
   assert.ok(close(warmthOf(young, null)?.mantle ?? 0, warmed.rock, 0.02));
   const older = warmthOf(lately(small, 6, 500), null)?.mantle ?? 0;
   assert.ok(older > warmed.rock + 100, `${older} after ${warmed.rock}`);
-  assert.equal(readAt(3.1).vent?.molten?.warmed, undefined);
+  const hot = readAt(6);
+  const { fresh, ...spent } = hot.vent?.molten ?? { from: 0, to: 0 };
+  assert.ok(fresh === true && spent.warmed === undefined);
+  const [with26, without] = [undefined, spent].map(
+    (molten) =>
+      warmthOf(hot, null, undefined, undefined, undefined, undefined, undefined, molten)?.mantle ??
+      0,
+  );
+  assert.ok(with26 > without + 20, `${with26} after ${without}`);
 });
 
 test("metal left among the rock is no core until rock melts, then sinks as hot as that rock: core-field.md", () => {

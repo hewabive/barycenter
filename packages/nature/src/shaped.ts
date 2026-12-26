@@ -3088,6 +3088,7 @@ export function shaped(
   const molten: Molten = {
     from: course.done,
     to: frozenAt(course),
+    ...(brought === undefined && course.warmed !== undefined ? { fresh: true } : {}),
     ...(warmed !== undefined && warmed.rock < ROCK_START
       ? {
           warmed: {
@@ -3499,7 +3500,7 @@ export function shaped(
     return {
       ...(detail === 1 ? {} : { detail }),
       ...(vent === null ? {} : { vent }),
-      ...(vent !== null || fluid || moltenNow.warmed === undefined ? {} : { molten: moltenNow }),
+      ...(vent !== null || fluid || moltenNow.fresh === undefined ? {} : { molten: moltenNow }),
       ...(site.pulls === undefined ? {} : { pulls: site.pulls }),
       ...(site.pulls === undefined || site.tied ? {} : { laid: site.stretch }),
       ...(lock === undefined ? {} : { lock }),

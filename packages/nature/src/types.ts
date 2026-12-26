@@ -305,6 +305,7 @@ export interface Molten {
   from: number;
   to: number;
   warmed?: Warmed;
+  fresh?: true;
   share?: number;
   left?: Inner;
 }

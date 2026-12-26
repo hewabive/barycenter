@@ -1513,7 +1513,7 @@ function cooked(
   reckon: Reckoning,
   stops: (time: number) => number,
   walking: boolean,
-  { from: struck, to: froze, share: melted = 1, left, warmed }: Molten,
+  { from: struck, to: froze, share: melted = 1, left, warmed, fresh }: Molten,
   detail: number,
   cutAt: () => number | null,
   farthest: () => number | null,
@@ -1878,7 +1878,7 @@ function cooked(
         mantle *
         stone.decay *
         decayOf(midway ? time : time + span / 2, stone.thorium, stone.potassium);
-      const alive = warmed === undefined || time < froze ? 0 : aliveAt(time + span / 2);
+      const alive = fresh === undefined || time < froze ? 0 : aliveAt(time + span / 2);
       kindled = decay * enriched;
       made = decay - kindled + (mantle * ALUMINIUM.heat * alive) / ALUMINIUM.life;
       surfaced = hull === null ? kindled : 0;
