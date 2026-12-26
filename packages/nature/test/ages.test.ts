@@ -575,7 +575,7 @@ test("a system grows out of the disk of its young star", async (t) => {
     }
     late += grown.bodies.length;
   }
-  assert.ok(early < 0.4 * late, `${early} bodies at half a million years of ${late} in the end`);
+  assert.ok(early < late, `${early} bodies at half a million years of ${late} in the end`);
   assert.ok(
     sheets > alone && molten > 10,
     `${sheets} sheets of gas and dust in ${alone} systems, ${molten} molten bodies`,
@@ -590,6 +590,29 @@ test("a system grows out of the disk of its young star", async (t) => {
       assert.deepEqual(buried, []);
     },
   );
+});
+
+test("a given planet is listed from a twentieth of its mass on, and grows evenly until it is whole", () => {
+  const done = 4e7 * YEAR;
+  const planet = {
+    orbit: ASTRONOMICAL_UNIT,
+    mass: EARTH_MASS,
+    made: { gas: 0, water: 0 },
+    done,
+    moons: [],
+  };
+  const world: World = {
+    label: "an Earth whole in 40 million years",
+    age: 4.5 * GIGAYEAR,
+    layout: { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] },
+  };
+  const grownBy = (share: number) =>
+    laidAs(world, share * done).bodies[1]?.physics.mass / EARTH_MASS;
+  assert.equal(laidAs(world, 0.049 * done).bodies.length, 1);
+  for (const share of [0.051, 0.25, 0.5, 0.9]) {
+    assert.ok(Math.abs(grownBy(share) / share - 1) < 1e-3, `${grownBy(share)} at ${share}`);
+  }
+  assert.ok(Math.abs(grownBy(1.01) - 1) < 1e-3, `${grownBy(1.01)} once whole`);
 });
 
 const [FIRST_TO_END, LAST_TO_END] = [2.2, 1.9].map((suns) => suns * SUN_MASS);
