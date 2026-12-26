@@ -41,4 +41,5 @@ Its checks against observed planets and NGPPS are in [forming-checks](forming-ch
 
 ## Known wrong
 
+- Too much ends at the inner edge. Round 0.5, 1 and 2 Suns 0.40, 0.52 and 0.40 bodies of 30 to 300 Earths a star stand within 10 days, nearly bare of gas (48 disks each at the age of their stars, computed here), where chains followed body by body hold planets of 1 to 10 Earths as the gas ends, at most some 20 (Izidoro and others 2017, 2021). Members of a chain pushed inside the edge merge here as their orbits touch ([chains](chains.md)).
 - The inner edge of the gas is drawn from the star's turn alone, so it can lie inside a star still swollen. In 1200 disks round each of 0.1, 0.3 and 1 Suns no seed of 0.01 Earths lies in its star as the gas ends (computed here).

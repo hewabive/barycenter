@@ -259,7 +259,7 @@ export function gasDiskOf(
   const metals = metalsOf(cloud);
   const shone = shoneOf(star, LIT);
   const lit = (orbit: number) =>
-    midHeatOf(warmthOf(star.mass, metals, DRIVE.stirring, orbit), shone, 0);
+    midHeatOf(warmthOf(star.mass, metals, DRIVE.warming, orbit), shone, 0);
   const rim = mate === null ? Number.POSITIVE_INFINITY : tidalOf(star.mass, mate, lit);
   const inner = Math.max(hole, corotationOf(star.mass, heldTurnOf(spin)));
   const disk = diskOf(star, { inner, rim }, cloud, finer);

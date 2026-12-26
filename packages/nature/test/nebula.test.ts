@@ -706,7 +706,7 @@ test("lives hardly follow the mass of the star from a tenth of a Sun to three", 
 
 test("a disk round a star with a companion is born cut where the fit of Manara and others puts it", () => {
   const shone = { glow: SUN_GLOW, grazing: sunny.grazing(0) };
-  const lit = (orbit: number) => midHeatOf(warmthOf(SUN_MASS, 0, DRIVE.stirring, orbit), shone, 0);
+  const lit = (orbit: number) => midHeatOf(warmthOf(SUN_MASS, 0, DRIVE.warming, orbit), shone, 0);
   const round = { mass: SUN_MASS, orbit: 30 * AU, stretch: 0 };
   near(tidalOf(SUN_MASS, round, lit) / round.orbit, 0.33, 0.005, "equal stars on a circle");
   for (const share of [0.15, 0.3, 0.5]) {

@@ -14,6 +14,7 @@ Tests: `packages/nature/test/stub.test.ts`, `alike.test.ts`, `record.test.ts`, `
 
 ## Known wrong
 
+- The year a body is shown with counts the planets inside its orbit with its star, the year of its record the star alone. Past a planet of 0.004 of the star the record's year, and the day of a held body, are 0.002 too long (derived here; `days.test.ts` holds what is left to 10^-4).
 - The mass a swallowed body is listed with misses what it lost between the last end of a star and its fall: a given planet of 0.3 Earths, 0.05 of it water, at 0.4 AU from a star of 1.9 Suns is listed with 0.990 of its mass at birth and has 0.958 left at 0.97 of the life of that star.
 - The stub takes the Earth's shares of gas by number, 0.78, 0.21 and 4.2·10^-4, as shares by mass, `HELIUM_SHARE`, 0.14, is a share by number used as one by mass, where 0.25 would be it (derived), and two tables of molar mass stand, `WEIGHTS` and `MOLAR`.
 - A system costs more than its physics needs: each function the language leaves to engines is reckoned in its own kernel at about twice the time of the engine's a call, and the envelopes of forming cores, the interiors of bodies and the stretches are its hot paths.

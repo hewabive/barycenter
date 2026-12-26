@@ -22,8 +22,8 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 ## What it holds
 
-- At 1.5 million years, the age of Taurus, the disks that keep gas hold 1.3 percent of their star on the median (computed here), 4.4 times the 0.3 percent Andrews and others (2013) find from the dust times a hundred. Masses from dust at 1.3 mm are lower bounds, as the opacity taken is near the highest it can be (Tychoniec and others 2020). The test holds it under 8 times.
-- What they hold over what they pass on is 4.7 million years round stars of 0.4 to 0.8 Suns at 2 million years and 3.1 round those of 0.2 to 0.4, where Manara and others (2016) find 1 to 3 million in Lupus from the dust (computed here).
+- At 1.5 million years, the age of Taurus, the disks that keep gas hold 1.4 percent of their star on the median (computed here), 4.5 times the 0.3 percent Andrews and others (2013) find from the dust times a hundred. Masses from dust at 1.3 mm are lower bounds, as the opacity taken is near the highest it can be (Tychoniec and others 2020). The test holds it under 8 times.
+- What they hold over what they pass on is 4.3 million years round stars of 0.4 to 0.8 Suns at 2 million years and 3.0 round those of 0.2 to 0.4, where Manara and others (2016) find 1 to 3 million in Lupus from the dust (computed here).
 
 ## How far it reaches
 
@@ -31,10 +31,10 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 | Habing, age in million years | Gas: 0.1, 0.3, 0.6, 1, 2 Suns | Carbon monoxide              |
 | ---------------------------- | ----------------------------- | ---------------------------- |
-| none, 2                      | 339, 248, 229, 159, 123       | 396, 463, 528, 501, 268      |
-| 3.5, 2                       | 27, 77, 147, 147, 120         | 44, 129, 268, 386, 268       |
-| 20, 3                        | none left, 39, 81, 123, 140   | none left, 73, 144, 254, 298 |
-| drawn for clouds, 1          | 12, 25, 51, 64, 83            | 20, 39, 77, 114, 163         |
+| none, 2                      | 339, 248, 223, 151, 114       | 396, 463, 528, 501, 261      |
+| 3.5, 2                       | 29, 77, 147, 140, 114         | 44, 129, 268, 386, 261       |
+| 20, 3                        | none left, 39, 81, 117, 133   | none left, 73, 144, 254, 268 |
+| drawn for clouds, 1          | 12, 24, 49, 62, 77            | 20, 37, 73, 114, 168         |
 
 - Trapman and others (2025) measure that monoxide out to 74.5 AU on the median in Lupus, 1 to 3 million years old, and 109 in Upper Scorpius, 2 to 6, nine tenths of its light, round stars of type M3 to K6, some 0.3 to 1 Sun. Ansdell and others (2018, their table 3) measure 68 to 462 AU for 22 disks in Lupus, by their word mostly the heaviest round the heaviest stars.
 - Ours round such stars hold monoxide out to 129 to 386 AU in Lupus and 73 to 254 in Upper Scorpius at 3 million years: 1.7 to 5.2 times as far as measured in Lupus, and 0.7 to 2.3 times in Upper Scorpius.

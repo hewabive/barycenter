@@ -25,15 +25,13 @@ Tests: `packages/nature/test/nebula.test.ts`, `disks.sweep.ts`, `field.test.ts`,
 ## Known wrong
 
 - The share of close pairs with a disk is met in all and not by distance. At 1.5 million years all of those under 1 AU keep one, round both stars, 0.12 of those at 1 to 5 AU, 0.01 at 5 to 15 and 0.20 at 15 to 40 (87, 109, 106 and 93 pairs, computed here), where Kraus and others (2012, their section 5) find one share at all distances.
-- A star with a companion within 30 AU makes no planets. Its disk is cut at 8 AU or nearer, and its dust is gone within a quarter of a million years of the last infall, before any body holds a hundredth of an Earth.
-- So planets thin out too sharply as a companion nears. Those over an Earth within 300 days, over those of the same stars alone, as the gas ends (48 disks round stars like the Sun, computed here), beside the points of Wang and others that Moe and Kratter (2021, their figure 3) show:
+- Beside a companion within 10 AU no planet over an Earth is left, where some are counted; farther out they thin out as counted. Those within 300 days, over those of the same stars alone, as the gas ends (48 disks round stars like the Sun, computed here), beside the points of Wang and others that Moe and Kratter (2021, their figure 3) show:
 
-| Companion, AU | Ours        | Counted             | No least Stokes number | And a share of 0.8 |
-| ------------- | ----------- | ------------------- | ---------------------- | ------------------ |
-| 3.2 to 10     | 0           | 0.14 (0.06 to 0.25) | 0.03                   | 0.91               |
-| 10 to 32      | 0           | 0.29 (0.19 to 0.48) | 0.03                   | 1.00               |
-| 32 to 100     | 0.13 ± 0.06 | 0.62 (0.39 to 0.85) | 0.48 ± 0.16            | 1.00               |
-| 100 to 320    | 0.87 ± 0.21 | 0.87 (0.65 to 1.09) | 1.03 ± 0.27            | 1.00               |
+| Companion, AU | Ours        | Counted             |
+| ------------- | ----------- | ------------------- |
+| 3.2 to 10     | 0           | 0.14 (0.06 to 0.25) |
+| 10 to 32      | 0.19 ± 0.07 | 0.29 (0.19 to 0.48) |
+| 32 to 100     | 0.91 ± 0.19 | 0.62 (0.39 to 0.85) |
+| 100 to 320    | 0.98 ± 0.20 | 0.87 (0.65 to 1.09) |
 
-- The cause is the traps, as the last two columns tell (32 disks each): rock near the star is made only where grains reach their least Stokes number, and a trap turns a tenth of it to bodies ([dust](dust.md)). The count lies between the two, and neither number is set by it.
-- Slower pebbles, which would keep the dust old disks lack ([dust](dust.md)), do not mend it: broken at 1 m/s in gas stirred by 10^-3 none of the four at 50 AU makes a body (computed here).
+- The nearest lose their gas 0.64 million years after the first fall of their cloud, a fifth of a million after the last (middle of the 48, computed here), before any body holds a hundredth of an Earth in 39 of them.

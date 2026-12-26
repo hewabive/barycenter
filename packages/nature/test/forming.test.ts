@@ -306,31 +306,20 @@ const keepsItsSolids = ({ budget, cut }: Forming, label: string) => {
   assert.ok(near(kept, 1, 1e-9), `${label}: ${kept} of its solids`);
 };
 
-test("a disk cut by the tides of its companion keeps its solids, and its bodies settle", async (t) => {
+test("a disk cut by the tides of its companion makes bodies and keeps its solids, and its bodies settle", () => {
   const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
-  const laid: [number, number, string?][] = [
-    [
-      3,
-      20,
-      "issue #100: its dust is gone within a quarter of a million years of the infall, and no body reaches a hundredth of an Earth",
-    ],
-    [
-      5,
-      50,
-      "issue #100: its disk makes 1.4 Earths of planetesimals in all, and no body reaches a hundredth of an Earth",
-    ],
+  for (const [seed, orbit] of [
+    [3, 20],
+    [5, 50],
     [9, 100],
-  ];
-  for (const [seed, orbit, todo] of laid) {
+  ]) {
     const label = `seed ${seed}, a companion at ${orbit} AU`;
     const cloud = cloudOf(seed);
     const mate = { mass: 0.5 * SUN_MASS, orbit: orbit * AU, stretch: 0.2 };
     const disk = gasDiskOf(star, cloud, 0.5, mate);
     assert.ok(disk.rim < 0.5 * mate.orbit, `${label}: cut at ${disk.rim / AU} AU`);
     const made = formingOf(disk, SUN_MASS, cloud, { luck: seed + 1 });
-    await t.test(`bodies with ${label}`, { todo }, () => {
-      assert.ok(made.bodies.length > 0, label);
-    });
+    assert.ok(made.bodies.length > 0, label);
     keepsItsSolids(made, label);
     const metals = metalsOf(cloud);
     const after = encountersOf(made, {

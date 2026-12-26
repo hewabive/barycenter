@@ -4,6 +4,7 @@ export interface Drive {
   stirring: number;
   draining: number;
   lever: number;
+  warming?: number;
 }
 
 export interface Torque extends Drive {
@@ -14,7 +15,7 @@ export interface Torque extends Drive {
   flow: number;
 }
 
-export const DRIVE: Drive = { stirring: 2.2e-3, draining: 2.2e-3, lever: 3 };
+export const DRIVE = { stirring: 2.2e-3, draining: 2.2e-3, lever: 3, warming: 0 };
 
 export function torqueOf(drive: Drive): Torque {
   const ratio = drive.draining / drive.stirring;

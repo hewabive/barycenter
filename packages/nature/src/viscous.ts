@@ -194,7 +194,10 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   const given = setup.sink === undefined ? null : places.map(setup.sink);
   const steady = setup.heat === undefined ? null : places.map(setup.heat);
   const heat = new Float64Array(count).fill(100);
-  const warmths = Array.from(places, (orbit) => warmthOf(star.mass, setup.metals, stirring, orbit));
+  const idle = stirring - (drive.warming ?? stirring);
+  const warmthIn = (cell: number, mass: number, stir: number) =>
+    warmthOf(mass, setup.metals, stir - idle, places[cell]);
+  const warmths = Array.from(places, (_, cell) => warmthIn(cell, star.mass, stirring));
   const [lower, middle, upper, right, flow, pull, rates, taken, stirred, strips] = Array.from(
     { length: 10 },
     () => new Float64Array(count),
@@ -233,7 +236,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   const settle = (cell: number, lying: number, calm: number, now: number, guess: number) => {
     const missAt = (stir: number) => {
       settled.stir = stir;
-      settled.warmth = warmthOf(now, setup.metals, stir, places[cell]);
+      settled.warmth = warmthIn(cell, now, stir);
       settled.heat = midHeatOf(settled.warmth, shone, lying, guess);
       const toomre =
         (Math.sqrt(sound * settled.heat) * turns[cell] * swift) / (Math.PI * GRAVITY * lying);
@@ -261,7 +264,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     climbs[cell] = 0;
     if (!(lying > 0)) {
       stirs[cell] = calm;
-      warmths[cell] = warmthOf(now, setup.metals, calm, places[cell]);
+      warmths[cell] = warmthIn(cell, now, calm);
       return;
     }
     settle(cell, lying, calm, now, heat[cell]);
