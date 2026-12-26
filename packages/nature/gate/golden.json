@@ -184,8 +184,8 @@
     "tuned Charon": ["ice body", 36.67, 0, 0, 0, 0, 0, 0, 1, 0]
   },
   "hash": {
-    "sketches": ["f26dec878cf285f84a5e64a50f626d8e0d45358f5f03cdac41b919c9ab8dfd8a"],
-    "with ages and stars": ["d6d0cc11f91c71b4f9909e75d1553fcc65293b7b870415f8fe1d29413f113e88"],
+    "sketches": ["4a0a00f1b4a0c2804fc8b4a9bd6e23ab88228ece0b76502b39b98cfeee3710f2"],
+    "with ages and stars": ["7acf197d018e7b4e21828e16d8cc1a881e184208e035cb923ef91bdbecc11bcc"],
     "solar runs": ["2545fc39475b765e316fc9983e207f85a396753c771dd4d6479025e376147a3a"]
   }
 }
