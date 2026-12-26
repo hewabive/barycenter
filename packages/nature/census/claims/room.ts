@@ -147,18 +147,17 @@ export const ROOM: Claim = {
       assert.ok(sharers.length === 0 || hold < 0.07, `${label}: ${hold}`);
     }
   },
-  holds(told) {
-    const [planets, moons, tested, spaced, level] = [
-      "planets",
-      "moons",
-      "tested",
-      "spaced",
-      "level",
-    ].map(told);
-    assert.ok(planets > 600 && moons > 600, `${planets} planets, ${moons} moons`);
-    assert.ok(tested > 50 && spaced > 50, `${tested} pairs held by Hill, ${spaced} by spacing`);
-    assert.ok(level > 0.25 * moons, `${level} of ${moons}`);
-  },
+  bounds: (told) => [
+    { what: "planets", count: told("planets"), over: 600 },
+    { what: "moons", count: told("moons"), over: 600 },
+    { what: "neighbors held by Hill", count: told("tested"), over: 50 },
+    { what: "neighbors held by spacing", count: told("spaced"), over: 50 },
+    {
+      what: "moons beyond the Laplace radius in the plane of their planet's orbit",
+      count: told("level"),
+      over: 0.25 * told("moons"),
+    },
+  ],
 };
 
 export const SHRUNK: Claim = {
@@ -186,7 +185,5 @@ export const SHRUNK: Claim = {
       }
     }
   },
-  holds(told) {
-    assert.ok(told("shrunk") > 0, `${told("shrunk")}`);
-  },
+  bounds: (told) => [{ what: "moons of shrunk planets", count: told("shrunk"), over: 0 }],
 };

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLAIMS, type Claim, claimed, claimsUnheld } from "../census/claimed.ts";
+import { gatheredOf, type Shared } from "../bin/shares.ts";
+import { boundText, nearOf, spareOf } from "../census/bounds.ts";
+import { CLAIMS, type Claim, claimed, claimsUnheld, countsTold } from "../census/claimed.ts";
 import { SHARED } from "../census/claims/shared.ts";
 import { STARS } from "../census/claims/stars.ts";
 import type { Tally } from "../census/rows.ts";
@@ -117,6 +119,88 @@ test("a claim whose counts are out of their bounds is told by its words", () => 
   }
 });
 
+test("each count of a claim is told once with its bounds and what is to spare, and apart when near them", () => {
+  const spares = [
+    [{ over: 5 }, 6, 0],
+    [{ over: 12.4 }, 14, 1],
+    [{ least: 2.08 }, 2, -1],
+    [{ least: 3 }, 3, 0],
+    [{ under: 60 }, 59, 0],
+    [{ over: 20, under: 45 }, 40, 4],
+    [{ most: 0 }, 0, 0],
+    [{ most: 7.5 }, 9, -2],
+  ] as const;
+  for (const [asked, count, spare] of spares) {
+    assert.equal(spareOf({ what: "bodies", count, ...asked }), spare, JSON.stringify(asked));
+  }
+  const asked = { what: "bodies", over: 5 };
+  assert.deepEqual(
+    [6, 9, 12, 400].map((count) => nearOf({ ...asked, count })),
+    [true, true, false, false],
+  );
+  assert.equal(nearOf({ what: "bodies", most: 0, count: 0 }), false);
+  assert.equal(boundText({ ...asked, count: 6 }), "bodies 6, asked over 5, 0 to spare");
+  assert.equal(boundText({ ...asked, count: 4 }), "bodies 4, asked over 5, 2 past it");
+  assert.equal(boundText({ what: "holes", count: 4 }), "holes 4, asked of given worlds alone");
+  const claim = (id: string, todo?: string): Claim => ({
+    id,
+    says: `claim ${id}`,
+    layout: "process",
+    ...(todo === undefined ? {} : { todo }),
+    asks: () => {},
+    bounds: (told) => [{ ...asked, count: told("bodies") }],
+  });
+  const claims = [claim("few"), claim("some"), claim("many"), claim("held", "it lacks bodies")];
+  const tally = {
+    "claim-few-bodies": 4,
+    "claim-some-bodies": 6,
+    "claim-many-bodies": 400,
+    "claim-held-bodies": 1,
+  };
+  assert.deepEqual(claimsUnheld(tally, "process", claims), {
+    told: [
+      "claim many: bodies 400, asked over 5, 394 to spare",
+      "claim held: bodies 1, asked over 5, 5 past it",
+    ],
+    near: ["claim some: bodies 6, asked over 5, 0 to spare"],
+    broken: ["claim few: bodies 4, asked over 5, 2 past it"],
+    slack: [],
+  });
+  assert.deepEqual(
+    countsTold({}, "process", claims),
+    claims.map(({ says }) => `${says}: bodies 0, asked over 5, 6 past it`),
+  );
+});
+
+test("the shares of a census are counted together though one is red or missing, and tell why no sheet is made of them", () => {
+  const head = "one code";
+  const shareOf = (at: number, red: string[] = []): Shared => ({
+    head,
+    at,
+    of: 3,
+    tally: { systems: at + 1 },
+    found: [],
+    lives: [],
+    detailed: [],
+    red,
+  });
+  const whole = gatheredOf([shareOf(2), shareOf(0), shareOf(1)], head);
+  assert.deepEqual([whole.tally, whole.red, whole.whole], [{ systems: 6 }, [], true]);
+  const red = gatheredOf([shareOf(0), shareOf(1, ["it is flawed."]), shareOf(2)], head);
+  assert.deepEqual(
+    [red.tally, red.red, red.whole],
+    [{ systems: 6 }, ["Share 1 of 3 is red: it is flawed."], true],
+  );
+  const missing = gatheredOf([shareOf(0), shareOf(2)], head);
+  assert.deepEqual(
+    [missing.tally, missing.red, missing.whole],
+    [{ systems: 4 }, ["Of 3 shares 1 are missing."], false],
+  );
+  assert.throws(() => gatheredOf([shareOf(0), shareOf(0), shareOf(1)], head), /each once/);
+  assert.throws(() => gatheredOf([shareOf(0)], "other code"), /other code/);
+  assert.throws(() => gatheredOf([], head), /each once/);
+});
+
 test("a claim broken beyond the seeds it is held for is told apart, and only more such systems than are held fail it", () => {
   const most = 3;
   const claim: Claim = {
@@ -125,7 +209,7 @@ test("a claim broken beyond the seeds it is held for is told apart, and only mor
     layout: "process",
     known: { beyond: (seed) => seed > SEED, most, cause: "it is made for this test" },
     asks: ({ seed }) => assert.fail(`seed ${seed}`),
-    holds: () => {},
+    bounds: () => [],
   };
   const system = tracedSystem(SEED, PLAN);
   const survey = surveySystem(SEED, PLAN);

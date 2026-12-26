@@ -77,23 +77,47 @@ export const STARS: Claim = {
       }
     }
   },
-  holds(told, systems) {
-    const seen = new Map(told.named("kind "));
-    const [overtaken, gassy, bright] = ["overtaken", "gassy", "bright"].map(told);
-    const share = (test: (kind: string) => boolean) =>
-      [...seen].reduce((sum, [kind, times]) => sum + (test(kind) ? times : 0), 0) / systems;
-    const dwarfs = share((kind) => kind === "white dwarf");
-    assert.ok(dwarfs > 0.04 && dwarfs < 0.12, `white dwarfs ${dwarfs}`);
-    const giants = share((kind) => kind.endsWith(" giant") || kind.endsWith("subgiant"));
-    assert.ok(giants > 0.015 && giants < 0.06, `giants ${giants}`);
-    const hot = share((kind) => kind.startsWith("blue"));
-    assert.ok(hot > 0.01 && hot < 0.05, `hot stars ${hot}`);
-    for (const kind of ["neutron star", "blue star", "T Tauri star"]) {
-      assert.ok(told(`holds ${kind}`) > 0, `no ${kind} among ${systems} systems`);
-    }
-    assert.ok(overtaken > 5, `${overtaken} stars that shed mass now circle a heavier companion`);
-    assert.ok(bright > 0, "no planet beyond the frost line of a heavy star");
-    assert.ok(gassy > 0 && gassy < 0.04 * systems, `${gassy} systems with a disk of gas`);
+  bounds(told, systems) {
+    const counted = (start: string, test: (kind: string) => boolean) =>
+      told.named(start).reduce((sum, [kind, times]) => sum + (test(kind) ? times : 0), 0);
+    const first = (test: (kind: string) => boolean) => counted("kind ", test);
+    return [
+      {
+        what: "white dwarfs",
+        count: first((kind) => kind === "white dwarf"),
+        over: 0.04 * systems,
+        under: 0.12 * systems,
+      },
+      {
+        what: "giants",
+        count: first((kind) => kind.endsWith(" giant") || kind.endsWith("subgiant")),
+        over: 0.015 * systems,
+        under: 0.06 * systems,
+      },
+      {
+        what: "hot stars",
+        count: first((kind) => kind.startsWith("blue")),
+        over: 0.01 * systems,
+        under: 0.05 * systems,
+      },
+      ...["neutron star", "blue star", "T Tauri star"].map((kind) => ({
+        what: `systems with a ${kind}`,
+        count: told(`holds ${kind}`),
+        over: 0,
+      })),
+      { what: "systems with a red giant", count: told("holds red giant") },
+      { what: "systems with a black hole", count: told("holds black hole") },
+      {
+        what: "systems with a supergiant or a Wolf-Rayet star",
+        count: counted(
+          "holds ",
+          (kind) => kind.endsWith("supergiant") || kind === "Wolf-Rayet star",
+        ),
+      },
+      { what: "spent stars round a heavier one", count: told("overtaken"), over: 5 },
+      { what: "planets of a heavy star", count: told("bright"), over: 0 },
+      { what: "systems with a disk of gas", count: told("gassy"), over: 0, under: 0.04 * systems },
+    ];
   },
 };
 
@@ -124,7 +148,5 @@ export const WITHIN: Claim = {
       assert.ok(flatOf(physics) >= 0 && bulgeOf(physics) >= 0, label);
     }
   },
-  holds(told) {
-    assert.ok(told("read") > 80, `read ${told("read")}`);
-  },
+  bounds: (told) => [{ what: "stars read", count: told("read"), over: 80 }],
 };

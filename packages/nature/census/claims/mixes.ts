@@ -65,14 +65,15 @@ export const MIXED: Claim = {
       }
     }
   },
-  holds(told) {
-    const [rocky, icy, whole, debris, caught] = ["rocky", "icy", "whole", "debris", "caught"].map(
-      told,
-    );
-    assert.ok(rocky > 20, `moons of rock ${rocky}`);
-    assert.ok(icy > 20, `moons of ice ${icy}`);
-    assert.ok(whole > 5, `whole moons ${whole}`);
-    assert.ok(debris > caught, `lumps of their planet ${debris}`);
-    assert.ok(caught > 0, `caught ${caught}`);
-  },
+  bounds: (told) => [
+    { what: "moons of rock", count: told("rocky"), over: 20 },
+    { what: "moons of ice", count: told("icy"), over: 20 },
+    { what: "whole moons", count: told("whole"), over: 5 },
+    {
+      what: "lumps of their planet, over those caught",
+      count: told("debris"),
+      over: told("caught"),
+    },
+    { what: "moons caught", count: told("caught"), over: 0 },
+  ],
 };

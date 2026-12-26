@@ -104,7 +104,8 @@ jobs:
           path: ${{ runner.temp }}/out
           retention-days: 3
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}-data
           path: ${{ runner.temp }}/data
@@ -247,7 +248,8 @@ jobs:
           path: ${{ runner.temp }}/out
           retention-days: 3
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}-data
           path: ${{ runner.temp }}/data
@@ -295,7 +297,8 @@ jobs:
           path: ${{ runner.temp }}/out
           retention-days: 3
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}-data
           path: ${{ runner.temp }}/data

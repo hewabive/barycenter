@@ -84,16 +84,24 @@ export const SHARED: Claim = {
       }
     }
   },
-  holds(told, systems) {
-    const [chases, rimmed, moons, planets] = ["chases", "rimmed", "moons", "planets"].map(told);
-    assert.ok(
-      chases < MOST.chases * systems && rimmed <= chases,
-      `pairs that trade places ${chases}, ${rimmed} of them still at the rim of a ring`,
-    );
-    assert.ok(
-      moons >= LEAST * systems && moons < MOST.moons * systems,
-      `moons at the points ahead of and behind a moon ${moons}`,
-    );
-    assert.ok(planets < MOST.planets * systems, `planets that share an orbit ${planets}`);
-  },
+  bounds: (told, systems) => [
+    {
+      what: "pairs that trade places",
+      count: told("chases"),
+      least: told("rimmed"),
+      under: MOST.chases * systems,
+    },
+    { what: "pairs still at the rim of a ring", count: told("rimmed") },
+    {
+      what: "moons ahead of or behind a moon",
+      count: told("moons"),
+      least: LEAST * systems,
+      under: MOST.moons * systems,
+    },
+    {
+      what: "planets ahead of or behind a planet",
+      count: told("planets"),
+      under: MOST.planets * systems,
+    },
+  ],
 };

@@ -46,21 +46,14 @@ export const VARIED: Claim = {
     tell("ringed", ringed ? 1 : 0);
     tell("belted", disks.length > 0 ? 1 : 0);
   },
-  holds(told) {
-    const [many, cool, hot, fluid, ringed, belted] = [
-      "many",
-      "cool",
-      "hot",
-      "fluid",
-      "ringed",
-      "belted",
-    ].map(told);
-    assert.ok(many > 0, "no system of more than 12 bodies");
-    assert.ok(cool > 0 && hot > 0, `first stars under 4200 K ${cool}, over 6500 K ${hot}`);
-    assert.ok(fluid > 30, `systems with a body in gas ${fluid}`);
-    assert.ok(ringed > 10, `with rings ${ringed}`);
-    assert.ok(belted > 15 && belted < 58, `with belts ${belted}`);
-  },
+  bounds: (told) => [
+    { what: "systems of more than 12 bodies", count: told("many"), over: 0 },
+    { what: "first stars under 4200 K", count: told("cool"), over: 0 },
+    { what: "first stars over 6500 K", count: told("hot"), over: 0 },
+    { what: "systems with a body in gas", count: told("fluid"), over: 30 },
+    { what: "systems with rings", count: told("ringed"), over: 10 },
+    { what: "systems with belts", count: told("belted"), over: 15, under: 58 },
+  ],
 };
 
 export const LIT: Claim = {
@@ -122,11 +115,10 @@ export const LIT: Claim = {
       }
     }
   },
-  holds(told) {
-    const [lit, warmed] = ["lit", "warmed"].map(told);
-    assert.ok(lit > 5, `moons lit by what they circle ${lit}`);
-    assert.ok(warmed > 1, `moons warmed by what they circle ${warmed}`);
-  },
+  bounds: (told) => [
+    { what: "moons lit by what they circle", count: told("lit"), over: 5 },
+    { what: "moons warmed by what they circle", count: told("warmed"), over: 1 },
+  ],
 };
 
 export const SWUNG: Claim = {
@@ -161,9 +153,7 @@ export const SWUNG: Claim = {
       }
     }
   },
-  holds(told) {
-    assert.ok(told("swung") > 10, `worlds with a wide swing ${told("swung")}`);
-  },
+  bounds: (told) => [{ what: "worlds with a wide swing", count: told("swung"), over: 10 }],
 };
 
 export const LAMPS: Claim = {
@@ -245,11 +235,10 @@ export const LAMPS: Claim = {
       tell("ovals");
     }
   },
-  holds(told) {
-    const [ovals, lent] = ["ovals", "lent"].map(told);
-    assert.ok(ovals > 10, `worlds on long ovals ${ovals}`);
-    assert.ok(lent > 10, `lamps that are not the first star ${lent}`);
-  },
+  bounds: (told) => [
+    { what: "worlds on long ovals", count: told("ovals"), over: 10 },
+    { what: "lamps that are not the first star", count: told("lent"), over: 10 },
+  ],
 };
 
 export const RARE: Claim = {
@@ -283,13 +272,12 @@ export const RARE: Claim = {
       `seed ${seed}`,
     );
   },
-  holds(told) {
-    const [dark, paired, lumpy, glowing] = ["dark", "paired", "lumpy", "glowing"].map(told);
-    assert.ok(dark > 5 && dark < 60, `brown centres ${dark}`);
-    assert.ok(paired > 3 && paired < 45, `companions ${paired}`);
-    assert.ok(lumpy > 150, `lumps ${lumpy}`);
-    assert.ok(glowing > 2, `glowing ${glowing}`);
-  },
+  bounds: (told) => [
+    { what: "systems round a brown dwarf", count: told("dark"), over: 5, under: 60 },
+    { what: "systems with a brown companion", count: told("paired"), over: 3, under: 45 },
+    { what: "systems with a lumpy body", count: told("lumpy"), over: 150 },
+    { what: "systems with a glowing body in gas", count: told("glowing"), over: 2 },
+  ],
 };
 
 export const LAVA: Claim = {
@@ -301,9 +289,7 @@ export const LAVA: Claim = {
   asks({ system }, tell) {
     tell("molten", system.bodies.some((body) => moltenOf(body.physics) > 0.02) ? 1 : 0);
   },
-  holds(told) {
-    assert.ok(told("molten") > 8 && told("molten") < 110, `lava ${told("molten")}`);
-  },
+  bounds: (told) => [{ what: "systems with lava", count: told("molten"), over: 8, under: 110 }],
 };
 
 export const APART: Claim = {
@@ -324,7 +310,5 @@ export const APART: Claim = {
       tell("wider", body.radius > host.radius ? 1 : 0);
     }
   },
-  holds(told) {
-    assert.ok(told("wider") > 5, `${told("wider")} bodies wider than what they circle`);
-  },
+  bounds: (told) => [{ what: "bodies wider than what they circle", count: told("wider"), over: 5 }],
 };

@@ -14,9 +14,7 @@ export const MADE: Claim = {
     assert.ok(bodies.length > 0, `seed ${seed}`);
     tell("planets", bodies.filter(({ physics }) => !starborn(physics)).length);
   },
-  holds(told, systems) {
-    assert.ok(told("planets") > systems, `${told("planets")}`);
-  },
+  bounds: (told, systems) => [{ what: "planets", count: told("planets"), over: systems }],
 };
 
 export const COINS: Claim = {
@@ -41,11 +39,8 @@ export const COINS: Claim = {
       }
     }
   },
-  holds(told, systems) {
-    const [brown, under] = ["brown", "under"].map(told);
-    assert.ok(
-      brown >= LEAST * systems && under >= LEAST * systems,
-      `${brown} zones beside a brown dwarf, ${under} round a companion's group`,
-    );
-  },
+  bounds: (told, systems) => [
+    { what: "zones beside a brown dwarf", count: told("brown"), least: LEAST * systems },
+    { what: "zones round a companion's group", count: told("under"), least: LEAST * systems },
+  ],
 };

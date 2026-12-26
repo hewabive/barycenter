@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { CLAIMED, claimsUnheld } from "../census/claimed.ts";
+import { CLAIMED, claimsUnheld, countsTold } from "../census/claimed.ts";
 import { type Counted, countedAll, countedOf, type Detailed } from "../census/counted.ts";
 import { flawedOf } from "../census/flaws.ts";
 import {
@@ -13,7 +13,7 @@ import {
   HELD_WHOLE,
   judgedOf,
 } from "../census/held.ts";
-import { summed, type Tally } from "../census/rows.ts";
+import type { Tally } from "../census/rows.ts";
 import { DETAIL_SYSTEMS, DETAILS } from "../census/settled.ts";
 import {
   type Chosen,
@@ -24,7 +24,6 @@ import {
   seedsOf,
   sourceNow,
 } from "../census/sheet.ts";
-import type { Found } from "../census/turned.ts";
 import { LAID_FROM, type LaidFrom, type Sketch, sketchSystem } from "../src/index.ts";
 import { baseKept, codeHere, sharedRecords } from "./bases.ts";
 import { basisNow } from "./carried.ts";
@@ -40,26 +39,11 @@ import {
   livesOf,
 } from "./lives.ts";
 import { RECORDS } from "./records.ts";
+import { type Gathered, gatheredOf, type Laid, type Share, type Shared } from "./shares.ts";
 import { bounded } from "./watch.ts";
-
-interface Share {
-  at: number;
-  of: number;
-}
-
-interface Laid {
-  tally: Tally;
-  found: Found[];
-  lives: Life[];
-  detailed: Detailed[];
-}
 
 interface Part extends Counted {
   lives: Life[];
-}
-
-interface Shared extends Share, Laid {
-  head: string;
 }
 
 const PARTS = 4;
@@ -193,8 +177,8 @@ async function counted(layout: LaidFrom, { at, of }: Share): Promise<Laid> {
   for (const claim of known) {
     print(`known: ${claim}`);
   }
-  unflawed(tally, flaws, broken);
-  return { tally, found, lives: parts.flatMap(({ lives }) => lives), detailed };
+  const red = faultsOf(tally, flaws, broken);
+  return { tally, found, lives: parts.flatMap(({ lives }) => lives), detailed, red };
 }
 
 function guarded(layout: LaidFrom): boolean {
@@ -218,24 +202,49 @@ function judged(counts: Tally): void {
   }
 }
 
-function unflawed(tally: Tally, flaws: string[], broken: string[]): void {
+function faultsOf(tally: Tally, flaws: string[], broken: string[]): string[] {
   for (const flaw of flaws) {
     print(`flawed: ${flaw}`);
   }
   for (const claim of broken) {
     print(`broken: ${claim}`);
   }
-  const flawed = flawedOf(tally);
-  if (flaws.length > 0 || flawed > 0) {
-    throw new Error(
-      `${Math.max(flawed, flaws.length)} readings are flawed, each flaw named above by its seed; nothing is written.`,
-    );
+  const flawed = Math.max(flawedOf(tally), flaws.length);
+  return [
+    ...(flawed === 0 ? [] : [`${flawed} readings are flawed, each flaw named by its seed.`]),
+    ...(broken.length === 0
+      ? []
+      : [`${broken.length} answers to the claims of census/claims broke them, each named.`]),
+  ];
+}
+
+function unfaulted(red: string[]): void {
+  if (red.length > 0) {
+    throw new Error(`${red.join("\n")}\nNo sheet is written.`);
   }
-  if (broken.length > 0) {
-    throw new Error(
-      `${broken.length} answers to the claims of census/claims broke them, each named above; nothing is written.`,
-    );
+}
+
+function claimsTold({ tally, whole }: Gathered, layout: LaidFrom): string[] {
+  if (set !== "first" || systems < CLAIMED) {
+    return [];
   }
+  if (!whole) {
+    print("These counts lack the systems of the missing shares; their bounds are those of all.");
+    for (const line of countsTold(tally, layout)) {
+      print(`count: ${line}`);
+    }
+    return [];
+  }
+  const { told, near, broken, slack } = claimsUnheld(tally, layout);
+  const lines = { count: told, near, slack, broken };
+  for (const [name, said] of Object.entries(lines)) {
+    for (const line of said) {
+      print(`${name}: ${line}`);
+    }
+  }
+  return broken.length === 0
+    ? []
+    : [`${broken.length} claims of census/claims fail over all systems, each named.`];
 }
 
 function check(head: string, layout: LaidFrom): void {
@@ -304,29 +313,18 @@ async function shareInto(
   print(
     `Share ${share.at} of ${share.of} of ${detail === null ? SHEETS[layout] : `the lives at detail ${detail}`} in ${into}: ${((performance.now() - start) / 1000).toFixed(0)} s`,
   );
+  unfaulted(laid.red);
 }
 
-function composedOf(head: string, folder: string): Laid {
-  const shares = readdirSync(folder)
-    .map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as Shared)
-    .sort((one, two) => one.at - two.at);
-  const of = shares[0]?.of ?? 0;
-  if (shares.some((share) => share.head !== head)) {
-    throw new Error(`A share in ${folder} was counted by other code or for another sheet.`);
+async function gathered(head: string, layout: LaidFrom): Promise<Gathered> {
+  if (values.from === undefined) {
+    return { ...(await counted(layout, WHOLE)), whole: true };
   }
-  if (
-    of === 0 ||
-    shares.length !== of ||
-    shares.some((share, index) => share.of !== of || share.at !== index)
-  ) {
-    throw new Error(`${folder} does not hold each share of 0 to n - 1 of one n once.`);
-  }
-  return {
-    tally: summed(shares.map(({ tally }) => tally)),
-    found: shares.flatMap(({ found }) => found),
-    lives: shares.flatMap(({ lives }) => lives),
-    detailed: shares.flatMap(({ detailed }) => detailed),
-  };
+  const folder = pathOf(values.from);
+  const shares = readdirSync(folder).map(
+    (name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as Shared,
+  );
+  return gatheredOf(shares, head);
 }
 
 function listedOf(lives: Life[]): Lives {
@@ -355,10 +353,8 @@ function comparable(detailed: Detailed[]): void {
 }
 
 async function list(head: string): Promise<void> {
-  const { lives } =
-    values.from === undefined
-      ? await counted("process", WHOLE)
-      : composedOf(head, pathOf(values.from));
+  const { lives, red } = await gathered(head, "process");
+  unfaulted(red);
   if (headNow("process") !== head) {
     throw new Error("The code changed while its systems were laid; nothing is written.");
   }
@@ -367,16 +363,9 @@ async function list(head: string): Promise<void> {
 
 async function make(head: string, layout: LaidFrom): Promise<void> {
   const start = performance.now();
-  const { tally, found, lives, detailed } =
-    values.from === undefined
-      ? await counted(layout, WHOLE)
-      : composedOf(head, pathOf(values.from));
-  const unheld =
-    set === "first" && systems >= CLAIMED ? claimsUnheld(tally, layout) : { broken: [], slack: [] };
-  for (const line of unheld.slack) {
-    print(`slack: ${line}`);
-  }
-  unflawed(tally, [], unheld.broken);
+  const laid = await gathered(head, layout);
+  const { tally, found, lives, detailed } = laid;
+  unfaulted([...laid.red, ...claimsTold(laid, layout)]);
   const page = pageOf(head, tally, layout, found);
   if (values.print) {
     process.stdout.write(page);

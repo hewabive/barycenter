@@ -38,9 +38,8 @@ export const ROUNDED: Claim = {
       }
     }
   },
-  holds(told) {
-    const [rounded, forced] = ["rounded", "forced"].map(told);
-    assert.ok(rounded > 40, `rounded ${rounded}`);
-    assert.ok(forced > 5, `forced ${forced}`);
-  },
+  bounds: (told) => [
+    { what: "moons rounded", count: told("rounded"), over: 40 },
+    { what: "moons a catch keeps stretched", count: told("forced"), over: 5 },
+  ],
 };

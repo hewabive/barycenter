@@ -33,7 +33,7 @@ export const SPINS: Claim = {
       }
     }
   },
-  holds(told) {
-    assert.ok(told("2") > 0 && told("2") < told("1.5"), `3:2 ${told("1.5")}, 2:1 ${told("2")}`);
-  },
+  bounds: (told) => [
+    { what: "planets in 2:1, under those in 3:2", count: told("2"), over: 0, under: told("1.5") },
+  ],
 };

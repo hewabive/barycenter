@@ -130,27 +130,18 @@ export const CENTRES: Claim = {
       }
     }
   },
-  holds(told) {
-    const [single, pair, triple, more] = [1, 2, 3, 4].map((stars) => told(`stars ${stars}`));
-    const [nested, deep, owned, around, double, swayed] = [
-      "nested",
-      "deep",
-      "owned",
-      "around",
-      "double",
-      "swayed",
-    ].map(told);
-    assert.ok(single > 220 && single < 330, `systems of one star ${single}`);
-    assert.ok(pair > 60 && pair < 150, `of two ${pair}`);
-    assert.ok(triple > 5 && triple < 45, `of three ${triple}`);
-    assert.ok(more > 0 && more < 15, `of four and more ${more}`);
-    assert.ok(nested > 5, `stars around a pair ${nested}`);
-    assert.ok(deep > 5, `stars with a star of their own ${deep}`);
-    assert.ok(owned > 30, `planets of a second star ${owned}`);
-    assert.ok(around > 30, `planets around a pair ${around}`);
-    assert.ok(double > 5, `double planets ${double}`);
-    assert.ok(swayed > 0, `stars swayed by a brown dwarf ${swayed}`);
-  },
+  bounds: (told) => [
+    { what: "systems of one star", count: told("stars 1"), over: 220, under: 330 },
+    { what: "systems of two", count: told("stars 2"), over: 60, under: 150 },
+    { what: "systems of three", count: told("stars 3"), over: 5, under: 45 },
+    { what: "systems of four and more", count: told("stars 4"), over: 0, under: 15 },
+    { what: "stars around a pair", count: told("nested"), over: 5 },
+    { what: "stars with a star of their own", count: told("deep"), over: 5 },
+    { what: "planets of a second star", count: told("owned"), over: 30 },
+    { what: "planets around a pair", count: told("around"), over: 30 },
+    { what: "double planets", count: told("double"), over: 5 },
+    { what: "stars swayed by a brown dwarf", count: told("swayed"), over: 0 },
+  ],
 };
 
 export const LEANS: Claim = {
@@ -189,19 +180,25 @@ export const LEANS: Claim = {
       }
     }
   },
-  holds(told) {
-    const [cool, hot, turned, locked] = ["cool", "hot", "turned", "locked"].map(told);
-    assert.ok(cool > 80 && hot > 12, `${cool} ${hot}`);
-    const tenth = told("cool tenth") / cool;
-    assert.ok(Math.abs(tenth - 0.36) < 0.08, `cool ${tenth}`);
-    const upright = cool - told("cool tenth");
-    assert.ok(
-      upright > Math.floor(cool / 2),
-      "most cool stars stand nearly upright on their disks",
-    );
-    const low = hot - told("hot steep");
-    assert.ok(low <= Math.floor(hot / 2), `hot ${low} of ${hot} at a third of a half turn or less`);
-    assert.ok(turned > 10 && locked > 2, `turned ${turned}, locked ${locked}`);
+  bounds: (told) => {
+    const [cool, hot, tenth] = ["cool", "hot", "cool tenth"].map(told);
+    return [
+      { what: "cool stars", count: cool, over: 80 },
+      { what: "hot stars", count: hot, over: 12 },
+      {
+        what: "cool stars past a tenth of a half turn",
+        count: tenth,
+        over: (0.36 - 0.08) * cool,
+        under: Math.min((0.36 + 0.08) * cool, cool - Math.floor(cool / 2)),
+      },
+      {
+        what: "hot stars at a third of a half turn or less",
+        count: hot - told("hot steep"),
+        most: hot / 2,
+      },
+      { what: "stars a companion turned", count: told("turned"), over: 10 },
+      { what: "stars locked", count: told("locked"), over: 2 },
+    ];
   },
 };
 
@@ -244,10 +241,10 @@ export const CYCLES: Claim = {
       assert.ok(stretch <= (body.slanted.widest ?? 0) + 1e-3, `seed ${seed}, ${body.name}`);
     }
   },
-  holds(told) {
-    const [cycled, triples] = ["cycled", "triples"].map(told);
-    assert.ok(cycled > 5 && triples > 5, `cycled ${cycled}, triples ${triples}`);
-  },
+  bounds: (told) => [
+    { what: "orbits that cycled", count: told("cycled"), over: 5 },
+    { what: "triples", count: told("triples"), over: 5 },
+  ],
 };
 
 export const NEIGHBORS: Claim = {
@@ -278,12 +275,11 @@ export const NEIGHBORS: Claim = {
       tell("tilted", system.bodies[body.parent].parent === null && body.slant > 0.15 ? 1 : 0);
     }
   },
-  holds(told) {
-    const [crossed, stirred, tilted] = ["crossed", "stirred", "tilted"].map(told);
-    assert.equal(crossed, 0, `pairs whose orbits cross ${crossed}`);
-    assert.ok(stirred > 5 && stirred < 120, `stretched ${stirred}`);
-    assert.ok(tilted < 150, `tilted ${tilted}`);
-  },
+  bounds: (told) => [
+    { what: "pairs whose orbits cross", count: told("crossed"), most: 0 },
+    { what: "bodies stretched above 0.15", count: told("stirred"), over: 5, under: 120 },
+    { what: "bodies leaning more than 0.15", count: told("tilted"), under: 150 },
+  ],
 };
 
 export const PLACED: Claim = {
@@ -299,9 +295,7 @@ export const PLACED: Claim = {
     tell("bodies", adrift.length);
     tell("systems", adrift.length > 0 ? 1 : 0);
   },
-  holds(told) {
-    assert.equal(told("bodies"), 0, `${told("bodies")} bodies in ${told("systems")} systems`);
-  },
+  bounds: (told) => [{ what: "bodies placed too coarsely", count: told("bodies"), most: 0 }],
 };
 
 export const OVALS: Claim = {
@@ -378,10 +372,9 @@ export const OVALS: Claim = {
       tell("backward", body.slant > Math.PI / 2 ? 1 : 0);
     }
   },
-  holds(told) {
-    const [tilted, tied, backward] = ["tilted", "tied", "backward"].map(told);
-    assert.ok(tilted > 10, `tilted ${tilted}`);
-    assert.ok(tied > 30, `tied ${tied}`);
-    assert.ok(backward > 1, `backward ${backward}`);
-  },
+  bounds: (told) => [
+    { what: "tilted orbits", count: told("tilted"), over: 10 },
+    { what: "tied orbits", count: told("tied"), over: 30 },
+    { what: "backward orbits", count: told("backward"), over: 1 },
+  ],
 };

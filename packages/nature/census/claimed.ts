@@ -1,4 +1,5 @@
 import type { LaidFrom, Sketch, Survey } from "../src/index.ts";
+import { type Bound, boundText, nearOf, spareOf } from "./bounds.ts";
 import { CENTRES, CYCLES, LEANS, NEIGHBORS, OVALS, PLACED } from "./claims/centres.ts";
 import { APART, LAMPS, LAVA, LIT, RARE, SWUNG, VARIED } from "./claims/drawn.ts";
 import { COINS, MADE } from "./claims/empirical.ts";
@@ -37,7 +38,7 @@ export interface Claim {
   known?: Known;
   todo?: string;
   asks: (asked: Asked, tell: Tell) => void;
-  holds: (told: Told, systems: number) => void;
+  bounds: (told: Told, systems: number) => Bound[];
 }
 
 export interface Answered {
@@ -46,6 +47,8 @@ export interface Answered {
 }
 
 export interface Unheld {
+  told: string[];
+  near: string[];
   broken: string[];
   slack: string[];
 }
@@ -118,20 +121,40 @@ export function claimed(
   return answered;
 }
 
+function toldOf(claim: Claim, tally: Tally): Told {
+  const start = startOf(claim);
+  const named = (after: string): [string, number][] =>
+    Object.entries(tally)
+      .filter(([key]) => key.startsWith(`${start}${after}`))
+      .map(([key, times]) => [key.slice(start.length + after.length), times]);
+  return Object.assign((name: string) => tally[`${start}${name}`] ?? 0, { named });
+}
+
+export function countsTold(tally: Tally, layout: LaidFrom, claims: Claim[] = CLAIMS): string[] {
+  return claims
+    .filter((one) => one.layout === layout)
+    .flatMap((claim) =>
+      claim
+        .bounds(toldOf(claim, tally), CLAIMED)
+        .map((bound) => `${claim.says}: ${boundText(bound)}`),
+    );
+}
+
 export function claimsUnheld(tally: Tally, layout: LaidFrom, claims: Claim[] = CLAIMS): Unheld {
-  const unheld: Unheld = { broken: [], slack: [] };
+  const unheld: Unheld = { told: [], near: [], broken: [], slack: [] };
   for (const claim of claims.filter((one) => one.layout === layout)) {
     const { says, known, todo } = claim;
-    const start = startOf(claim);
-    const named = (after: string): [string, number][] =>
-      Object.entries(tally)
-        .filter(([key]) => key.startsWith(`${start}${after}`))
-        .map(([key, times]) => [key.slice(start.length + after.length), times]);
-    const told = Object.assign((name: string) => tally[`${start}${name}`] ?? 0, { named });
-    const said = failed(() => claim.holds(told, CLAIMED));
-    if (todo === undefined) {
-      unheld.broken.push(...said.map((one) => `${says}: ${one}`));
-    } else if (said.length === 0) {
+    const told = toldOf(claim, tally);
+    const bounds = claim.bounds(told, CLAIMED);
+    const out = bounds.filter((bound) => spareOf(bound) < 0);
+    const farthest = Math.min(...bounds.map(spareOf));
+    for (const bound of bounds) {
+      const turns = todo === undefined || out.length === 0 || spareOf(bound) === farthest;
+      const near = turns && nearOf(bound) ? unheld.near : unheld.told;
+      const kept = todo === undefined && out.includes(bound) ? unheld.broken : near;
+      kept.push(`${says}: ${boundText(bound)}`);
+    }
+    if (todo !== undefined && out.length === 0) {
       unheld.broken.push(`${says}: it holds, so its todo has to go: ${todo}`);
     }
     const [count, most] = [told(KNOWN), known?.most ?? 0];
