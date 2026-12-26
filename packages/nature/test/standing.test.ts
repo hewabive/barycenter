@@ -216,6 +216,15 @@ test("a run in GitHub Actions makes the gate without its digests only when it is
   assert.deepEqual(named(["gate"]), ["gate"]);
 });
 
+test("two runs beside each other each add their costs to what the other wrote", () => {
+  const costs: Costs = { runs: [1], seconds: { gate: [300], forming: [900] }, slow: {} };
+  const rest = costsAfter(costs, 2, new Map([["gate", 310]]), new Map([["a.test.ts", 5]]), {});
+  const both = costsAfter(rest, 3, new Map([["forming", 950]]), new Map(), {});
+  assert.deepEqual(both.runs, [3, 2, 1]);
+  assert.deepEqual(both.seconds, { gate: [310, 300], forming: [950, 900] });
+  assert.deepEqual(both.files, { "a.test.ts": [5] });
+});
+
 test("one slow run of the last four moves no unit in the plan", () => {
   assert.equal(middleOf([]), null);
   assert.equal(middleOf([300]), 300);

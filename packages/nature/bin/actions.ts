@@ -966,7 +966,7 @@ try {
       .filter((sheet) => names.some((one) => SHARED.exec(one)?.[1] === sheet))
       .map((sheet) => [sheet, slowSeedsFor(jobs, names, sheet)]),
   );
-  const after = costsAfter(costs, id, measured, spent, slow);
+  const after = costsAfter(costsNow(), id, measured, spent, slow);
   if (values.write && measured.size > 0) {
     writeFileSync(join(ROOT, COSTS_PATH), costsText(after));
   }
