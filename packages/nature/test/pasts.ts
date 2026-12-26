@@ -79,18 +79,25 @@ export const toldOf = (physics: Physics): Surface[] => stagesOf(physics).flat();
 const sameAs = (early: Physics, later: Physics) =>
   early.mass === later.mass && early.ice === later.ice;
 
+const placeOf = (past: Surface[], at: number): number =>
+  past.slice(0, at).filter(({ since }) => since === past[at].since).length;
+
+const matchOf = (past: Surface[] | undefined, since: number, place: number) =>
+  past?.filter((surface) => surface.since === since)[place];
+
 export const partedAt = (early: Physics, later: Physics): number[] => {
   const again = stagesOf(later);
   return stagesOf(early).flatMap((past, stage, { length }) => {
     const waiting = stage === length - 1;
     const told = waiting ? past.slice(0, -1) : past;
     const read = waiting ? (past.at(-1)?.since ?? 0) : Number.POSITIVE_INFINITY;
-    const parted = told.filter((surface) => {
-      const same = again[stage]?.find(({ since }) => since === surface.since);
+    const parted = told.filter((surface, at) => {
+      const same = matchOf(again[stage], surface.since, placeOf(past, at));
       return same === undefined || !(apartOf(surface, same) <= ONE_PAST);
     });
     const missing = (again[stage] ?? []).filter(
-      ({ since }) => since < read && !past.some((surface) => surface.since === since),
+      ({ since }, at, other) =>
+        since < read && matchOf(past, since, placeOf(other, at)) === undefined,
     );
     return [...parted, ...missing].map(({ since }) => since / GIGAYEAR);
   });

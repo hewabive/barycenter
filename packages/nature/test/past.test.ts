@@ -382,6 +382,28 @@ test("a planet that waits for its last blow has the past it is later told to hav
   assert.ok((last.bands?.open ?? 0) > 0 && last.vent.past[0].heat > 1300);
 });
 
+test("a planet whose first stage ends before the first step of the grid keeps one past at whatever later age it is read, the two steps told at that end each its own", () => {
+  const MEGAYEAR = 1e6 * YEAR;
+  const levels = [
+    { time: 0.06 * MEGAYEAR, mass: 0.5, gas: 1 },
+    { time: 0.12 * MEGAYEAR, mass: 1, gas: 1 },
+  ];
+  const planet = {
+    orbit: 1.05 * ASTRONOMICAL_UNIT,
+    mass: EARTH_MASS,
+    made: { gas: 0, water: 5e-4 },
+    done: levels[1].time,
+    levels,
+    moons: [],
+  };
+  const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+  const readAt = (age: number) => sketchSystem(1, { star: null, age, layout }).bodies[1].physics;
+  const [early, later] = [10 * MEGAYEAR, 4.5 * GIGAYEAR].map(readAt);
+  const ending = early.before?.[0]?.past.filter(({ since }) => since === levels[1].time) ?? [];
+  assert.equal(ending.length, 2);
+  assert.deepEqual(partedAt(early, later), []);
+});
+
 test("a made body's past ends at its age, begins a step at its last blow and tells each later blow in the step that holds it", async () => {
   let [ends, blows] = [0, 0];
   for (const { asked: seed, own } of await readTwiceBy()) {
