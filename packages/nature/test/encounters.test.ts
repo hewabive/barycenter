@@ -18,11 +18,13 @@ import {
   ratesOf,
   STRETCH_MOST,
   secularOf,
+  sizeOf,
   totalsOf,
   unheldIn,
 } from "../src/encounters.ts";
 import { historiesOf, seatAt } from "../src/history.ts";
 import { sinkerOf, trackOf } from "../src/infall.ts";
+import { radiusOf } from "../src/interior.ts";
 import { lifeIn } from "../src/metals.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -117,6 +119,15 @@ const balanced = (runs: Encounters[]) => {
   }
   return events;
 };
+
+test("bodies of a ten-thousandth to a hundredth of an Earth have the radius their layers give, within 1 percent", () => {
+  for (const earths of [1e-4, 1e-3, 5e-3, 0.01]) {
+    const mass = earths * EARTH_MASS;
+    const layers = radiusOf(mass, { iron: 0.32, rock: 0.68, ice: 0, gas: 0 });
+    const ratio = sizeOf(mass, 0) / layers;
+    assert.ok(Math.abs(ratio - 1) < 0.01, `${earths} Earths: ${ratio}`);
+  }
+});
 
 test("mass, energy and angular momentum balance on every encounter, with what leaves counted", () => {
   const runs = runsOf(200, (random) => {

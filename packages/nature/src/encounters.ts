@@ -352,7 +352,8 @@ export function sizeOf(mass: number, gas: number): number {
   const at = (step: number) =>
     table[step * bands + band] * (1 - across) + table[step * bands + band + 1] * across;
   const along = place - low;
-  return Real.exp(at(low) * (1 - along) + at(low + 1) * along);
+  const lighter = Math.min(1, mass / (EARTH_MASS * Real.pow(10, SIZES.from)));
+  return Real.cbrt(lighter) * Real.exp(at(low) * (1 - along) + at(low + 1) * along);
 }
 
 export const massOf = (planet: Pick<Planet, "solids" | "gas">) => planet.solids + planet.gas;
