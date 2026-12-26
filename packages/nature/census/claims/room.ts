@@ -109,7 +109,7 @@ export const ROOM: Claim = {
             kind === "inner" || (kind === "giant" && host.physics.mass < 0.5 * SUN_MASS);
           const star = host.physics.mass;
           if (pair[0] !== pair[1] && pair.some(drawn)) {
-            count("tested");
+            tell("tested");
             const stable = staysApart(inner.physics, body.physics, star);
             assert.ok(stable, `${label} beside ${inner.name}`);
           }

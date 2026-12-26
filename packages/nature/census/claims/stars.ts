@@ -10,8 +10,6 @@ import { closestOf, spent } from "./measures.ts";
 
 const SPUN_PAST_FIGURE: string[] = [];
 
-const RARE_SEEDS = 1400;
-
 export const STARS: Claim = {
   id: "stars",
   says: "systems with no home hold stars at every time of life",
@@ -22,10 +20,11 @@ export const STARS: Claim = {
     if (system.bodies.some(({ physics }) => physics.disks.some((disk) => disk.gas > 0))) {
       tell("gassy");
     }
-    const rare = seed <= RARE_SEEDS ? 1 : 0;
     tell(`kind ${kind}`);
-    tell(`rare ${kind}`, rare);
     const stars = system.bodies.filter((body) => starborn(body.physics));
+    for (const held of new Set(stars.map(({ physics }) => classOf(physics)))) {
+      tell(`holds ${held}`);
+    }
     for (const body of system.bodies) {
       const { physics } = body;
       const label = `seed ${seed}, ${body.name}`;
@@ -58,7 +57,7 @@ export const STARS: Claim = {
       assert.ok(body.parent < body.id, `${label} is listed after what it circles`);
       assert.ok(physics.mass <= host.physics.mass, `${label} is lighter than what it circles`);
       if (starborn(physics)) {
-        tell("overtaken", spent(physics) && !spent(host.physics) ? rare : 0);
+        tell("overtaken", spent(physics) && !spent(host.physics) ? 1 : 0);
         continue;
       }
       if (starborn(host.physics)) {
@@ -67,7 +66,7 @@ export const STARS: Claim = {
           host.physics.mass < BURST_LEAST || physics.orbit > frostOf(starGlow(BURST_LEAST)),
           `${label} circles a star too bright for it`,
         );
-        tell("bright", host.physics.mass >= BURST_LEAST ? rare : 0);
+        tell("bright", host.physics.mass >= BURST_LEAST ? 1 : 0);
       }
       const alone = system.bodies[0].passages.every((passage) => passage.kind !== "gave");
       if (host.parent === null && stars.length === 1 && kind === "white dwarf" && alone) {
@@ -89,20 +88,12 @@ export const STARS: Claim = {
     assert.ok(giants > 0.015 && giants < 0.06, `giants ${giants}`);
     const hot = share((kind) => kind.startsWith("blue"));
     assert.ok(hot > 0.01 && hot < 0.05, `hot stars ${hot}`);
-    for (const kind of ["neutron star", "black hole", "red giant", "blue star", "T Tauri star"]) {
-      assert.ok(told(`rare ${kind}`) > 0, `no ${kind} among ${RARE_SEEDS} systems`);
+    for (const kind of ["neutron star", "blue star", "T Tauri star"]) {
+      assert.ok(told(`holds ${kind}`) > 0, `no ${kind} among ${systems} systems`);
     }
-    const great = told
-      .named("rare ")
-      .filter(([kind]) => kind.endsWith("supergiant") || kind === "Wolf-Rayet star")
-      .reduce((sum, [, times]) => sum + times, 0);
-    assert.ok(great > 0, `no supergiant and no Wolf-Rayet star among ${RARE_SEEDS} systems`);
     assert.ok(overtaken > 5, `${overtaken} stars that shed mass now circle a heavier companion`);
     assert.ok(bright > 0, "no planet beyond the frost line of a heavy star");
-    assert.ok(
-      gassy > 0.008 * systems && gassy < 0.04 * systems,
-      `${gassy} systems with a disk of gas`,
-    );
+    assert.ok(gassy > 0 && gassy < 0.04 * systems, `${gassy} systems with a disk of gas`);
   },
 };
 

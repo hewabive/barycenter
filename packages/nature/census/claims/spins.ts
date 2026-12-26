@@ -4,8 +4,6 @@ import { legAt } from "../../src/record.ts";
 import { recordFor } from "../../src/system.ts";
 import type { Claim } from "../claimed.ts";
 
-const COUNTED = [121, 300];
-
 const near = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
 
@@ -31,7 +29,7 @@ export const SPINS: Claim = {
       const leg = recordFor(system, body.name);
       assert.ok(leg === null || legAt(leg, physics.age).lock !== null || body.shared, label);
       if (physics.gas === 0) {
-        tell(`${lock}`, seed >= COUNTED[0] && seed <= COUNTED[1] ? 1 : 0);
+        tell(`${lock}`);
       }
     }
   },

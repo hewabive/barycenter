@@ -1,12 +1,53 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CLAIMS, type Claim, claimed, claimsUnheld } from "../census/claimed.ts";
+import { SHARED } from "../census/claims/shared.ts";
+import { STARS } from "../census/claims/stars.ts";
 import type { Tally } from "../census/rows.ts";
-import { starborn, surveySystem } from "../src/index.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  EARTH_MASS,
+  GIGAYEAR,
+  SUN_MASS,
+  starborn,
+  surveySystem,
+} from "../src/index.ts";
 import { tracedSystem } from "../src/system.ts";
+import { CHASING_AT_RIM, planOf, type World, YOUNG_STAR } from "./worlds.ts";
 
 const SEED = 6;
 const PLAN = { star: null };
+
+const RARE_STARS: (World & { kind: string })[] = [
+  { kind: "red giant", suns: 1, age: 11.52 },
+  { kind: "white supergiant", suns: 15, age: 0.0142 },
+  { kind: "Wolf-Rayet star", suns: 60, age: 0.00462 },
+  { kind: "black hole", suns: 30, age: 0.01 },
+].map(({ kind, suns, age }) => ({
+  kind,
+  label: `a ${kind}, born with ${suns} Suns`,
+  age: age * GIGAYEAR,
+  layout: { star: { mass: suns * SUN_MASS }, zones: [{ planets: [] }] },
+}));
+
+const DRAWS_A_SHARER = 18;
+
+const SIXTY_DEGREES_APART: World[] = [
+  { suns: 0.6, units: 2, earths: 20, gas: 0.2 },
+  { suns: 1, units: 5, earths: 100, gas: 0.8 },
+].map(({ suns, units, earths, gas }) => ({
+  label: `a planet of ${earths} Earths with a small one sixty degrees from it`,
+  age: GIGAYEAR,
+  seed: DRAWS_A_SHARER,
+  layout: {
+    star: { mass: suns * SUN_MASS },
+    zones: [
+      {
+        planets: [{ orbit: units * ASTRONOMICAL_UNIT, mass: earths * EARTH_MASS, made: { gas } }],
+      },
+    ],
+  },
+}));
 
 test("each claim of the census has an id and words of its own, and no id begins another", () => {
   const ids = CLAIMS.map(({ id }) => id);
@@ -33,6 +74,39 @@ test("a claim a system breaks is told by its words, its seed and its body, and t
   assert.equal(broken[0], `${CLAIMS[0].says}: seed ${SEED}, ${planet.name}`);
   assert.deepEqual(known, []);
   assert.equal(tally["claim-centres-stars 1"], 1);
+});
+
+const toldOf = (claim: Claim, world: World): Tally => {
+  const { label, seed = 1 } = world;
+  const plan = planOf(world);
+  const asked = { seed, system: tracedSystem(seed, plan), survey: surveySystem(seed, plan) };
+  const tally: Tally = {};
+  assert.deepEqual(claimed(asked, claim.layout, tally, [claim]), { broken: [], known: [] }, label);
+  return tally;
+};
+
+test("given pairs trade places at the rim of a ring, and hold what the census asks of made ones", () => {
+  for (const world of CHASING_AT_RIM) {
+    const told = toldOf(SHARED, world);
+    assert.equal(told["claim-shared-chases"], 1, world.label);
+    assert.equal(told["claim-shared-rimmed"], 1, world.label);
+  }
+});
+
+test("a small planet stands ahead of or behind a given one, and holds what the census asks of made ones", () => {
+  for (const world of SIXTY_DEGREES_APART) {
+    assert.equal(toldOf(SHARED, world)["claim-shared-planets"], 1, world.label);
+  }
+});
+
+test("a given star in its first million years has a disk of gas, and holds what the census asks of made ones", () => {
+  assert.equal(toldOf(STARS, YOUNG_STAR)["claim-stars-gassy"], 1);
+});
+
+test("given stars near and past their end are of each rare kind, and hold what the census asks of made ones", () => {
+  for (const world of RARE_STARS) {
+    assert.equal(toldOf(STARS, world)[`claim-stars-holds ${world.kind}`], 1, world.label);
+  }
 });
 
 test("a claim whose counts are out of their bounds is told by its words", () => {
