@@ -467,6 +467,9 @@ export function besideOf<Body extends { orbit: number }>(
   );
 }
 
+const gapOf = ({ orbit }: Planet, low: Planet, high: Planet) =>
+  orbit < low.orbit ? 1 - orbit / low.orbit : 1 - high.orbit / orbit;
+
 export function crossingOf(
   low: Neighbour,
   high: Neighbour,
@@ -682,14 +685,26 @@ export function joinOf(
   two: Planet,
   star: number,
   random: Random,
-): { planet: Planet; joining: Joining } {
-  const [inner, outer] = one.orbit <= two.orbit ? [one, two] : [two, one];
+  paid = false,
+): { planet: Planet; joining: Joining } | undefined {
+  const [inner, outer] = (one.orbit <= two.orbit ? [one, two] : [two, one]).map((planet) => ({
+    ...planet,
+  }));
+  const [m1, m2] = [massOf(inner), massOf(outer)];
+  const mass = m1 + m2;
+  const held = totalsOf([inner, outer], star).energy;
   let low = Math.max(inner.orbit * (1 - inner.stretch), outer.orbit * (1 - outer.stretch));
   let high = Math.min(inner.orbit * (1 + inner.stretch), outer.orbit * (1 + outer.stretch));
   if (!(high >= low)) {
-    const touch = (2 * inner.orbit * outer.orbit) / (inner.orbit + outer.orbit);
-    inner.stretch = Math.max(inner.stretch, touch / inner.orbit - 1);
-    outer.stretch = Math.max(outer.stretch, 1 - touch / outer.orbit);
+    const [near, far] = [inner, outer].map(
+      ({ orbit, stretch }) => orbit * (1 - Real.pow(stretch, 2)),
+    );
+    const round = Real.pow((m1 * Math.sqrt(near) + m2 * Math.sqrt(far)) / mass, 2);
+    const touch = Math.min(low, Math.max(high, round));
+    inner.stretch = 1 - near / touch;
+    outer.stretch = far / touch - 1;
+    inner.orbit = near / (1 - Real.pow(inner.stretch, 2));
+    outer.orbit = far / (1 - Real.pow(outer.stretch, 2));
     [low, high] = [touch, touch];
   }
   const where = low + (high - low) * random.next();
@@ -701,19 +716,23 @@ export function joinOf(
   };
   const signs = [random.next() < 0.5 ? 1 : -1, random.next() < 0.5 ? 1 : -1];
   const [first, second] = [motion(inner, signs[0]), motion(outer, signs[1])];
-  const [m1, m2] = [massOf(inner), massOf(outer)];
-  const mass = m1 + m2;
   const along = (m1 * first[0] + m2 * second[0]) / mass;
   const across = (m1 * first[1] + m2 * second[1]) / mass;
   const relative = Real.pow(first[0] - second[0], 2) + Real.pow(first[1] - second[1], 2);
-  const heat = 0.5 * ((m1 * m2) / mass) * relative;
+  const lent = totalsOf([inner, outer], star).energy - held;
+  const pair = (m1 * m2) / mass;
+  const reach = radiusOfPlanet(inner) + radiusOfPlanet(outer);
+  const square = relative + (2 * GRAVITY * mass) / reach - (paid ? 0 : (2 * lent) / pair);
+  if (!(square > 0)) {
+    return undefined;
+  }
+  const heat = 0.5 * pair * relative - (paid ? 0 : lent);
   const orbit = 1 / (2 / where - (along * along + across * across) / pull);
   const stretch = Math.sqrt(Math.max(0, 1 - Real.pow(where * along, 2) / (pull * orbit)));
   const [held1, held2] = [m1 * first[0], m2 * second[0]];
   const tilt = Real.acos(
     Math.min(1, (held1 * Real.cos(inner.tilt) + held2 * Real.cos(outer.tilt)) / (held1 + held2)),
   );
-  const reach = radiusOfPlanet(inner) + radiusOfPlanet(outer);
   const id = mergedId(inner.id, outer.id);
   const planet: Planet = {
     id,
@@ -725,8 +744,8 @@ export function joinOf(
     stretch,
     tilt,
   };
-  const speed = Math.sqrt(relative + (2 * GRAVITY * mass) / reach);
-  return { planet, joining: { from: [inner.id, outer.id], into: id, speed, heat } };
+  const from: [number, number] = [inner.id, outer.id];
+  return { planet, joining: { from, into: id, speed: Math.sqrt(square), heat } };
 }
 
 export function blowOf(one: Neighbour, two: Neighbour, star: number): Blow {
@@ -1088,12 +1107,15 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     const joined: Joining[] = [];
     let kept: Planet[];
     let slack: Planet | undefined;
-    if (group.length >= 3 && random.next() < JOINING) {
-      const pick = Math.floor(random.next() * group.length);
-      const other = (pick + 1 + Math.floor(random.next() * (group.length - 1))) % group.length;
-      const { planet, joining } = joinOf(group[pick], group[other], star, random);
-      joined.push(joining);
-      kept = [...group.filter((_, index) => index !== pick && index !== other), planet];
+    const joins = group.length >= 3 && random.next() < JOINING;
+    const pick = joins ? Math.floor(random.next() * group.length) : 0;
+    const other = joins
+      ? (pick + 1 + Math.floor(random.next() * (group.length - 1))) % group.length
+      : 0;
+    const made = joins ? joinOf(group[pick], group[other], star, random) : undefined;
+    if (made !== undefined) {
+      joined.push(made.joining);
+      kept = [...group.filter((_, index) => index !== pick && index !== other), made.planet];
     } else {
       const ranked = [...group].sort((one, two) => massOf(two) - massOf(one));
       const [first, second] = ranked;
@@ -1215,6 +1237,24 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       return pick < 0 || index === met.length - 1;
     });
   };
+  const paidBy = (
+    rest: Planet[],
+    made: ReturnType<typeof joinOf>,
+    { energy, momentum }: Pick<Totals, "energy" | "momentum">,
+  ) => {
+    if (made === undefined || rest.length === 0) {
+      return undefined;
+    }
+    const bounds = rest.map((one) => [one.orbit, one.orbit * excitedOf(one, made.planet, 1)]);
+    const stood = placesOf(rest);
+    const held =
+      settle([...rest, made.planet], energy - made.joining.heat, momentum, star) &&
+      rest.every(({ orbit }, at) => Math.abs(orbit - bounds[at][0]) <= bounds[at][1]);
+    if (!held) {
+      putBack(rest, stood);
+    }
+    return held ? made : undefined;
+  };
   const smallCross = (pair: Planet[], giants: Set<Planet>) => {
     let [first, last] = pair.map((planet) => planets.indexOf(planet)).sort((one, two) => one - two);
     const [low, high] = [planets[first], planets[last]];
@@ -1236,9 +1276,15 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       last++;
     }
     const crossing = planets.slice(first, last + 1).filter(small);
-    const group = [planets[first - 1], ...crossing, planets[last + 1]].filter(small);
-    const before = totalsOf(group, star);
-    const places = placesOf(group);
+    const third = [planets[first - 1], planets[last + 1]]
+      .filter(small)
+      .toSorted((one, two) => gapOf(one, low, high) - gapOf(two, low, high))[0];
+    if (crossing.length === 2 && third !== undefined && crossingOf(low, high, star) > 0) {
+      crossing.push(third);
+      crossing.sort((one, two) => one.orbit - two.orbit);
+    }
+    const before = totalsOf(crossing, star);
+    const places = placesOf(crossing);
     const ranked = [...crossing].sort((one, two) => massOf(two) - massOf(one));
     const [heaviest, second] = ranked;
     const stirredBy = (planet: Planet, draw: number) =>
@@ -1259,34 +1305,40 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       planet.tilt = planet.stretch / 2;
     }
     const surface = setup.surfaceAt(time);
-    const down = group.filter(
+    const down = crossing.filter(
       (planet) => planet !== slack && planet.orbit * (1 - planet.stretch) <= surface,
     );
-    let kept = group.filter((planet) => planet !== slack && !down.includes(planet));
+    let kept = crossing.filter((planet) => planet !== slack && !down.includes(planet));
     const joined: Joining[] = [];
     if (slack === undefined && kept.length > 0) {
       const laid = placesOf(kept);
       const lost = down.reduce((sum, one) => plus(sum, fallOf(one, star, surface)), NONE);
       const [energy, momentum] = [before.energy - lost.energy, before.momentum - lost.momentum];
-      if (settle(kept, energy, momentum, star, movesOf(crossing, low, high))) {
-        const pair =
-          swift && kept.includes(low) && kept.includes(high)
-            ? [low, high]
-            : metOf(
-                crossing.filter((planet) => kept.includes(planet)),
-                random,
-              );
-        if (pair !== undefined) {
-          const { planet, joining } = joinOf(pair[0], pair[1], star, random);
-          kept = [...kept.filter((one) => !pair.includes(one)), planet];
-          joined.push(joining);
-        }
-      } else {
+      const stirred = settle(kept, energy, momentum, star, movesOf(crossing, low, high));
+      let pair = stirred && !swift ? metOf(kept, random) : undefined;
+      const still =
+        down.length === 0 && pair === undefined && (swift || !stirred || kept.length === 2);
+      if (still) {
+        putBack(kept, places);
+        pair = metOf(kept, random) ?? [low, high];
+      } else if (!stirred) {
         putBack(kept, laid);
       }
+      const rest = kept.filter((one) => !pair?.includes(one));
+      const made =
+        pair &&
+        (joinOf(pair[0], pair[1], star, random) ??
+          paidBy(rest, joinOf(pair[0], pair[1], star, random, true), { energy, momentum }));
+      if (made !== undefined) {
+        kept = [...rest, made.planet];
+        joined.push(made.joining);
+      } else if (still) {
+        uncrossed.add(arrangedOf(low, high));
+        return;
+      }
     }
-    if (!close(false, group, [], before, kept, { out: [], down, slack, joined })) {
-      putBack(group, places);
+    if (!close(false, crossing, [], before, kept, { out: [], down, slack, joined })) {
+      putBack(crossing, places);
       uncrossed.add(arrangedOf(low, high));
     }
   };

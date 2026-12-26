@@ -21,7 +21,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 
 ## What a crossing of giants does
 
-- In 30 percent of crossings of three or more, two drawn at random merge (their appendix A2) where their paths cross or touch, at a point and radial motions drawn at random, with their momentum (derived here); the heat is half the reduced mass times their speed apart squared, the blow's speed adding their escape speed.
+- In 30 percent of crossings of three or more, two drawn at random merge (their appendix A2) where their paths cross, at a point and radial motions drawn at random, with their momentum. Paths apart are first stretched to touch, each at its own angular momentum: the fall of the two onto each other lends the energy, out of the speed and heat of the blow, and two it cannot join scatter (derived here).
 - Otherwise each takes the stretch of their equation 46, the heaviest's mass over the two's times their escape speed over the speed round the star, times a Rayleigh draw of mean square 1 (their equations 37 and 38), the heaviest from the second; the farthest past 1 is thrown out with no energy (their equations 45 and 50). Orbits lean by half their stretch in radians (their section 2.3).
 - A lone survivor takes a stretch drawn about their equation 41, the share of angular momentum the lost body took, a third of it wide, below 1 (their equation 43). Two or more take their equation 48: one, weighted by its mass squared, goes in with the energy left (their equation 50), the others out to a nearest point of their equation 49. If none passes 1, all keep their stretches, the lighter moved out to a nearest point at their old orbit (their equation 9).
 - A body that is not a giant is taken only where a giant on its new orbit reaches it, and is then stirred in its time (below).
@@ -34,9 +34,10 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 ## What a crossing of small bodies does
 
 - The bodies whose paths reach the pair with a draw of 1 take the stretches of their equation 46, each from the heaviest, it from the second, and lean by half; the farthest past 1 is thrown out, the rest keeping their stretch over its (their equation 47); one whose nearest point is inside the star falls in.
-- Otherwise each orbit moves by its stretch, the pair apart, any other by a share f + (1 − |f|)R of it: f is two thirds (`LEANING`) of the mass inside it less that outside over both, R even from −1 to 1 (Ida and Lin 2010, their steps 3 and 4). One factor on the moves and one on all orbits hold energy and angular momentum, with the nearest small body on either side (chosen for play); if none can, they scatter unmerged (derived here).
+- Otherwise each orbit moves by its stretch, the pair apart, any other by a share f + (1 − |f|)R of it: f is two thirds (`LEANING`) of the mass inside it less that outside over both, R even from −1 to 1 (Ida and Lin 2010, their steps 3 and 4). One factor on the moves and one on all orbits hold energy and angular momentum among those that cross and, with two beyond Hill's limit, the third in their spacing (derived here).
 - Then one pair of those whose paths still meet merges, weighted by the inverse cube of its orbit (their step 6), or none; neighbours that would cross again sooner than they can strike count as meeting (derived here).
-- A pair whose gap is over twice what their stretches of equation 46 with a draw of 1 bridge strikes then: paths that meet over a gap pass at half its share of the orbit or more of the orbital speed (derived here), so over the escape speed, where passes bend little (Goldreich, Lithwick and Sari 2004, their sections 3.1 and 11.2; Petrovich and others 2014, their section 3.1; [three followed](encounters-sun.md)).
+- A pair whose gap is over twice what their stretches of equation 46 with a draw of 1 bridge strikes first: paths that meet over a gap pass at half its share of the orbit or more of the orbital speed (derived here), so over the escape speed, where passes bend little (Goldreich, Lithwick and Sari 2004, their sections 3.1 and 11.2; Petrovich and others 2014, their section 3.1; [three followed](encounters-sun.md)).
+- So do two alone who no longer meet once moved, and one no factors hold. What the fall cannot lend the others of the crossing pay, each orbit moving at most by its stretch; else nothing moves and the pair waits until either changes (`uncrossed`; derived here).
 - A body a giant stirs takes the stretch of their equation 46 from it. Past 1 it is thrown out, and the giant adds to its own, at an angle drawn at random, the stretch a lone survivor takes (derived here; checked on [Sun disks](encounters-sun.md)). Else it moves out to the orbit whose nearest point is its old one (their step 6), the giant taking up the energy and angular momentum.
 
 ## The tides
@@ -54,7 +55,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 
 ## Checks
 
-- Mass, energy and angular momentum balance on every encounter to a part in 10⁹, what left counted, in drawn sets of giants and small bodies, chains and embryos round a giant.
+- Mass, energy and angular momentum balance on every encounter to a part in 10⁹, what left counted.
 - An Earth stretched 0.5 round 0.1 Suns is round in 0.05 million years at 0.01 AU and 5 at 0.02, and holds 0.035 after a billion at 0.05; Driscoll and Barnes (2015, their section 4.1): 1, 100, and 0.002 after ten billion.
 - The time to cross, the lag and crossings of giants against orbits followed: [Sun disks](encounters-sun.md).
 - Every encounter settles on seven made Sun disks where crossings calm bodies stretched near 1, round giants stir bodies outward, or a fall leaves a lone round neighbour more angular momentum than its orbit holds, and on a start where the tide draws a heavy body past its light neighbour, which then cross.

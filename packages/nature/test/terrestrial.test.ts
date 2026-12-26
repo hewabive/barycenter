@@ -452,7 +452,7 @@ test("the starts of Raymond and others 2007 round the Sun leave as many planets 
 });
 
 test("the starts of Raymond and others 2007 round 0.6 Suns leave as many planets a run in its habitable zone, and as heavy in the mean, as their four runs: 1 to 2, 0.06 to 0.18 Earths", {
-  todo: "they leave 3.3 a run, of 0.05 Earths: issue #130",
+  todo: "they leave 2.8 a run, of 0.06 Earths: issue #130",
 }, () => {
   const { each, mean } = temperateOf(LIGHTER.dwarf);
   const said = `${each.toFixed(2)} a run of ${mean.toFixed(3)} Earths`;

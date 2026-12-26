@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fullOf, rateOf } from "../src/figure.ts";
-import type { Blow } from "../src/history.ts";
+import { type Blow, blowBy } from "../src/history.ts";
 import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, EARTH_RADIUS, GRAVITY, HOUR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import {
@@ -353,6 +353,23 @@ test("the blows a planet was told merge however fast, and those from all sides l
   const back = leans.filter((lean) => lean > Math.PI / 2).length / leans.length;
   assert.ok(Math.abs(under - 0.05) < 0.012, `${under} lean under 0.45`);
   assert.ok(Math.abs(back - 0.5) < 0.03, `${back} turn backward`);
+});
+
+test("two whose fall onto each other lent their orbits its energy strike no slower than two that circle in touch", () => {
+  const random = createRandom(7);
+  const mass = 1.2 * EARTH_MASS;
+  const body = { mass, radius: EARTH_RADIUS * Math.cbrt(1.2), turning: 0.33 };
+  const leaving = Math.sqrt((GRAVITY * mass) / (body.radius * Math.cbrt(0.5)));
+  const fall = 0.125 * mass * leaving ** 2;
+  for (const lent of [0, 0.3, 0.5, 0.9, 1]) {
+    const blow = blowBy(mass / 2, mass, leaving * Math.sqrt(1 - lent), -lent * fall);
+    const pace = Math.sqrt(Math.max(0.5, 1 - lent));
+    assert.ok(Math.abs(blow.speed / leaving - pace) < 1e-12, `${lent} lent`);
+    assert.ok(Math.abs(blow.heat / fall + Math.min(0.5, lent)) < 1e-12, `${lent} lent`);
+    const spin = stirredSpin(random, body);
+    const struck = drawStruck(random, { ...body, icy: false, calm: false, spin }, () => true, blow);
+    assert.ok(Number.isFinite(leanOf(struck.spin)) && struck.energy > 0, `${lent} lent`);
+  }
 });
 
 test("one Earth can lay an upright Uranus on its side, and a hundredth of it cannot", () => {

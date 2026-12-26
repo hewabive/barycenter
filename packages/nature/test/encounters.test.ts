@@ -9,6 +9,7 @@ import {
   encountersOf,
   forcedOf,
   type Grown,
+  joinOf,
   keptOf,
   massOf,
   mergedId,
@@ -39,6 +40,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
+import * as Real from "../src/real.ts";
 import { laplaceOf, turningOf } from "../src/secular.ts";
 import { RUNS } from "../src/solar.ts";
 
@@ -165,14 +167,14 @@ const balanced = (runs: Encounters[]) => {
       encounters.reduce((sum, { fallen: down }) => sum + down.length, 0),
       fallen.length,
     );
-    for (const { before, after, out, star, heat } of encounters) {
+    for (const { before, after, out, star, heat, joined } of encounters) {
       events++;
       const kept = (one: number, two: number) => Math.abs(one - two) <= 1e-9 * Math.abs(one);
       assert.ok(kept(before.mass, after.mass + out.mass + star.mass), "mass");
       assert.ok(kept(before.energy, after.energy + out.energy + star.energy + heat), "energy");
       assert.ok(kept(before.momentum, after.momentum + out.momentum + star.momentum), "momentum");
       assert.equal(out.energy, 0);
-      assert.ok(heat >= 0);
+      assert.ok(heat >= 0 || joined.length === 1);
     }
   }
   return events;
@@ -205,7 +207,7 @@ test("mass, energy and angular momentum balance on every encounter, with what le
   assert.ok(balanced(runs) > 200);
 });
 
-test("bodies handed out of the order of their orbits merge as neighbours in orbit", () => {
+test("bodies handed out of the order of their orbits merge as neighbours in orbit, and one far off is left as it was", () => {
   const mass = 0.1 * EARTH_MASS;
   const bodies = [rocky(mass, AU), rocky(mass, 3 * AU), rocky(mass, 1.01 * AU)];
   const { encounters } = encountersOf(
@@ -216,6 +218,36 @@ test("bodies handed out of the order of their orbits merge as neighbours in orbi
     encounters[0]?.joined[0]?.from.toSorted((one, two) => one - two),
     [0, 2],
   );
+  assert.ok(encounters.every((met) => !met.bodies.includes(1)));
+});
+
+test("two round bodies merge on the angular momentum they had, the energy their orbits lack lent by their fall onto each other, and too far apart they do not", () => {
+  const random = createRandom(8);
+  let lent = 0;
+  for (let draw = 0; draw < 200; draw++) {
+    const [one, two] = [1, 1 + 0.6 * random.next()].map((orbit, id) => ({
+      ...planetOf((0.05 + random.next()) * EARTH_MASS, orbit * AU),
+      id,
+    }));
+    const held = totalsOf([one, two], SUN_MASS);
+    const pair = (massOf(one) * massOf(two)) / held.mass;
+    const fall =
+      (GRAVITY * massOf(one) * massOf(two)) / (sizeOf(massOf(one), 0) + sizeOf(massOf(two), 0));
+    const made = joinOf(one, two, SUN_MASS, random);
+    if (made === undefined) {
+      const span = (two.orbit - one.orbit) / two.orbit;
+      assert.ok((0.375 * Real.pow(span, 2) * pair * GRAVITY * SUN_MASS) / one.orbit > 0.5 * fall);
+      continue;
+    }
+    lent++;
+    const { planet, joining } = made;
+    const after = totalsOf([planet], SUN_MASS);
+    assert.ok(Math.abs(after.momentum / held.momentum - 1) < 1e-12);
+    assert.ok(Math.abs((after.energy + joining.heat) / held.energy - 1) < 1e-12);
+    const struck = 0.5 * pair * Real.pow(joining.speed, 2);
+    assert.ok(Math.abs((struck - fall - joining.heat) / fall) < 1e-9 && joining.heat <= 0);
+  }
+  assert.ok(lent > 50 && lent < 190, `${lent}`);
 });
 
 const UNCROSSED = [
@@ -277,17 +309,17 @@ test("every encounter after the gas holds energy and angular momentum on made Su
 
 test("small bodies cross in the order the tide leaves them, where it draws a heavy one past its light neighbour", () => {
   const laid = [
-    [0.0384, 0.00809],
-    [0.554, 0.00953],
-    [0.361, 0.00991],
-    [0.302, 0.013],
+    [0.0354, 0.00863],
+    [2, 0.0112],
+    [2.04, 0.0117],
+    [0.3, 0.0169],
   ];
   const after = encountersOf(
     { bodies: laid.map(([mass, orbit]) => rocky(mass * EARTH_MASS, orbit * AU)), end: 5e6 * YEAR },
     {
       star: SUN_MASS,
       age: AGE,
-      luck: 1702,
+      luck: 493,
       surfaceAt: (time) => lifeIn(SUN_MASS, 0, time).radius,
       track: trackOf(SUN_MASS, null, 0),
     },
@@ -438,7 +470,10 @@ test("the marks the encounters leave on a planet lead it from the orbit it had a
       for (const { solids, gas, blow, joined } of history.marks) {
         const other = joined === undefined ? 0 : massOf(joined.marks.at(-1) ?? joined);
         assert.ok(Math.abs(other - (blow?.mass ?? 0)) <= 1e-12 * held);
-        assert.ok(blow === undefined || (blow.mass <= held && blow.speed > 0 && blow.heat >= 0));
+        if (blow !== undefined) {
+          const pair = (blow.mass * (blow.whole - blow.mass)) / blow.whole;
+          assert.ok(blow.mass <= held && blow.heat < 0.5 * pair * Real.pow(blow.speed, 2));
+        }
         assert.ok(Math.abs((held + (blow?.mass ?? 0)) / (solids + gas) - 1) < 1e-12);
         held = solids + gas;
         seen.struck += blow === undefined ? 0 : 1;
@@ -508,22 +543,33 @@ test("an Earth stretched to a half round a tenth of a Sun is round within a mill
   assert.ok(leftAt(0.05, 1e9) > 1e-2, `${leftAt(0.05, 1e9)}`);
 });
 
-test("a pair whose paths can only meet faster than any near it escapes strikes as it crosses, and one that meets slower parts in some draws", () => {
+test("a pair whose paths can only meet faster than any near it escapes strikes and leaves the third as it was, and one that meets slower moves it in most draws", () => {
   const gap = 0.14;
-  const strikesAt = (orbit: number) => {
+  const firstsAt = (orbit: number) => {
     const bodies = [1, 1 + gap, (1 + gap) * 1.37].map((far) => ({
       ...rocky(EARTH_MASS, far * orbit * AU),
       stretch: 0.6 * gap,
     }));
-    const firsts = runsOf(40, () => bodies).map(({ encounters }) => encounters[0].joined.length);
-    return mean(firsts);
+    const firsts = runsOf(40, () => bodies).map(({ encounters }) => encounters[0]);
+    const isMoved = ({ stood, moved, joined }: Encounter) =>
+      stood.some(({ id, orbit }) => {
+        const seat = moved.find((one) => one.id === id);
+        return (
+          !joined.some(({ from }) => from.includes(id)) &&
+          Math.abs((seat?.orbit ?? 0) / orbit - 1) > 1e-6
+        );
+      });
+    return {
+      struck: mean(firsts.map(({ joined }) => joined.length)),
+      moved: firsts.filter(isMoved).length / firsts.length,
+    };
   };
-  assert.equal(strikesAt(0.015), 1);
-  assert.ok(strikesAt(1) < 0.8);
+  assert.deepEqual(firstsAt(0.015), { struck: 1, moved: 0 });
+  assert.ok(firstsAt(1).moved > 0.8, JSON.stringify(firstsAt(1)));
 });
 
 test("planets their own tides round before their paths cross do not cross, and do where no tide acts", () => {
-  const bodies = [0.015, 0.021, 0.0294].map((orbit) => ({
+  const bodies = [0.015, 0.01875, 0.02344].map((orbit) => ({
     ...rocky(EARTH_MASS, orbit * AU),
     stretch: 0.04,
   }));

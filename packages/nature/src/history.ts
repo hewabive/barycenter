@@ -45,6 +45,13 @@ export function strikeOf({ mass, whole, speed }: Omit<Blow, "heat">): number {
   return 0.5 * mass * (1 - mass / whole) * Real.pow(speed, 2);
 }
 
+export function blowBy(mass: number, whole: number, speed: number, heat: number): Blow {
+  const struck = strikeOf({ mass, whole, speed });
+  const short = Math.max(0, (struck - heat) / 2 - struck);
+  const least = Math.sqrt((struck + short) / strikeOf({ mass, whole, speed: 1 }));
+  return { mass, whole, speed: Math.max(speed, least), heat: heat + short };
+}
+
 export function grownBy(
   { growth, joinings }: Pick<Line, "growth" | "joinings">,
   time: number,
@@ -152,7 +159,7 @@ export function historiesOf(
         gas: one.gas + two.gas,
         from: seatOf(first >= second ? one : two),
         to,
-        blow: { mass: Math.min(first, second), whole: first + second, speed, heat },
+        blow: blowBy(Math.min(first, second), first + second, speed, heat),
         joined: known(lighter),
       });
       histories.set(id, own);
