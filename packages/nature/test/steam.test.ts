@@ -1575,6 +1575,8 @@ test("a body is drawn no wider at once as its air or the steam in it passes 0.1 
   assert.ok(thin >= 0 && thin < 10, `${thin} m as air passes 0.1 bar`);
 });
 
+const OWN_VOLUME = (BOLTZMANN * WATER_CRITICAL[0]) / (8 * WATER_CRITICAL[1]);
+
 test("a steam world is drawn toward the top of its steam by the share of its ground it hides, and cut to that top", async (t) => {
   let topped = 0;
   for (const { seed, name, label } of examplesOf("steamLimb")) {
@@ -1586,12 +1588,13 @@ test("a steam world is drawn toward the top of its steam by the share of its gro
       const { mass, radius, air, heat, gases = [] } = body.physics;
       const moles = gases.reduce((sum, share, at) => sum + share / WEIGHT_LIST[at], 0);
       const weight = gases.reduce((sum, share) => sum + share, 0) / moles;
-      const tall = (warmth: number) => {
-        const span = ((BOLTZMANN * warmth) / (weight * DALTON)) * Math.log(air / LIMB_AIR);
+      const tall = (warmth: number, own = 0) => {
+        const work = BOLTZMANN * warmth * Math.log(air / LIMB_AIR) + own * (air - LIMB_AIR);
+        const span = work / (weight * DALTON);
         const bound = 1 / radius - span / (GRAVITY * mass);
         return bound > 0 ? 1 / bound : Number.POSITIVE_INFINITY;
       };
-      const [low, high] = [tall(limb.heat), tall(heat)];
+      const [low, high] = [tall(limb.heat), tall(heat, OWN_VOLUME)];
       topped += Number.isFinite(high) ? 1 : 0;
       assert.ok(limb.radius > low && limb.radius < high, `${low} ${limb.radius} ${high}`);
       const drawn = radius + (limb.radius - radius) * hiddenShare(body.physics);
