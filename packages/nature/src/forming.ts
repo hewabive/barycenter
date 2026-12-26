@@ -19,7 +19,7 @@ import {
   weakenedOf,
   zoneOf,
 } from "./cores.ts";
-import { type Dust, dustOf, sharesOf } from "./dust.ts";
+import { type Dust, dustOf, type Gap, sharesOf } from "./dust.ts";
 import { besideOf, blowOf, crossingOf, giantOf } from "./encounters.ts";
 import { type Gathering, type Recorder, recorderOf, thinnedOf } from "./gathering.ts";
 import type { Joined } from "./history.ts";
@@ -93,6 +93,7 @@ export interface Given {
 
 export interface FormingSetup {
   luck: number;
+  gap?: Gap;
   count?: number;
   stepShare?: number;
   given?: Given;
@@ -271,8 +272,9 @@ export function formingOf(
   const disk = whole.afresh();
   const last = whole.end * (1 - 1e-9);
   const beside: Beside = { ...UNTOUCHED };
-  const { given } = setup;
-  const dust = given?.dust ?? dustOf(whole.level, star, sharesOf(mixture));
+  const { given, gap } = setup;
+  const dust =
+    given?.dust ?? dustOf(whole.level, star, sharesOf(mixture), gap === undefined ? {} : { gap });
   const base = given?.mediumOf(beside) ?? mediumOf(whole, star, mixture, dust, beside);
   const edge = disk.inner;
   const swarm = swarmOf(dust, edge, mixture);
@@ -735,19 +737,21 @@ export function formingOf(
     own.stirred += (0.5 * whole * square * GRAVITY * star) / now.orbit;
     own.fresh += whole;
   };
-  const feed = (span: number, fluxes: Map<Core, number>) => {
+  const feed = (span: number, before: Map<Core, { flux: number; layer: number }>) => {
     const taking = [...entries]
       .reverse()
       .filter((entry) => !frozen(entry) || sumOf(entry.fresh) > 0);
     const eaten = taking.map(({ fresh }) => sumOf(fresh));
     const got = dust.advance(
       time,
-      taking.map(({ core, before }, index) => {
-        const passing = (fluxes.get(core) ?? 0) * span;
+      taking.map(({ core, before: { orbit } }, index) => {
+        const { flux = 0, layer = 0 } = before.get(core) ?? {};
+        const passing = flux * span;
         return {
-          orbit: before.orbit,
+          orbit,
           share: passing > 0 ? Math.min(SHARE_MOST, eaten[index] / passing) : 0,
           isolated: core.isolated !== undefined && !(eaten[index] > 0),
+          sweeping: layer > 0 ? eaten[index] / (layer * span) : 0,
         };
       }),
     );
@@ -847,7 +851,7 @@ export function formingOf(
         paces.set(entry, Math.max(-most, Math.min(most, pace)) * entry.core.state.orbit);
       }
     }
-    const fluxes = new Map(entries.map(({ core }) => [core, core.rates.flux]));
+    const fluxes = new Map(entries.map(({ core }) => [core, core.rates]));
     const began = time;
     let target = time + sync;
     const takers = new Map<Entry, Taker>();

@@ -18,6 +18,24 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, ca
 - The times to 0.03 to 0.9 Earths of Fortier and others (2013, their Fig. 3, at 6 AU, gas 2.4·10^-11 g/cm³ as their equation 56 needs, their text 10^-9) are held to a factor of 2, as their balanced and followed stretches differ. Planetesimals of 1 km starting cold reach 0.1 Earths in 1.0·10^5 years, theirs 2.7·10^5. Not mended (issue #107).
 - The example planet of NGPPS (Emsenhuber and others 2021a, their Fig. 8, in place at 9.55 AU) has 0.087 Earths at 10^4 years, 1 at 0.48 million years and a capture radius then 9 times its core; the track gives 0.074, 0.42 million years and 12, held to 0.05 to 0.15, 0.24 to 1 and 4.5 to 18.
 
+## In a ring
+
+- Where pebbles stand higher than a core reaches, it takes 4.2 q St/h of what lies within its orbit in the time of a radian, q being its mass over that of the star and h the height of the pebbles over the orbit; it is 4.9 in Jiang and Ormel (2023, their equation 19) and 6.3 in Morbidelli (2020, his equation 16; derived here).
+- A core of 0.1 Earths in the two rings of Morbidelli (2020, his figures 2 and 3), 40 Earths of dust at 75 AU and 10.2 at 5, places told in w²/r, w the width of the bump and r its peak (the first four held within a third; tested):
+
+| ring  | place       | ours                          | his              |
+| ----- | ----------- | ----------------------------- | ---------------- |
+| 75 AU | −0.5        | 0.27 at 1.6 million years     | 0.27             |
+| 75 AU | −0.5        | 0.64 at 3                     | 0.8              |
+| 75 AU | 0           | 0.77 at 3                     | 1.1              |
+| 75 AU | 3           | 0.11 at 3                     | 0.11             |
+| 5 AU  | −0.5 and 0  | the whole ring by 0.45 to 0.5 | by less than 0.5 |
+| 5 AU  | 3           | 0.56 at 3                     | 3.5              |
+| 5 AU  | at its trap | the whole ring by 1.7         | by 2.5           |
+
+- The torque holds a core there at −0.5 to 0.1 in the far ring for his 0.2 to 0.4, and in the near one at 0.5 for his 0.6 while small and at 2.35 for his 2.7 at 3 Earths (held within 0.8; tested). In the far one the gas loses its heat at once in ours; were it to keep it, the linear torque would hold the small core at his 0.2 (derived here).
+- In the rings of Lau and others (2022, their table 1), whose dust weighs as much as the gas in the middle, a body of three of their characteristic masses reaches a tenth of the mass that stops pebbles in 10 to 17 thousand years at 14 AU and 0.12 to 0.19 million at 100, at Stokes numbers of 0.05 to 0.03, where theirs take 22 to 34 thousand and 0.12 to 0.22 million (computed here).
+
 ## In a made disk
 
 - Round a Sun in the disks of the first eight clouds pebbles bring 3.5·10^-6 to 1.7·10^-5 Earths a year past 10 AU at a million years, at Stokes 0.011 to 0.013, 19 to 110 times less than Lambrechts and Johansen (2014, their equation 14) for the gas there and the dust it came with, as by then most of that dust lies in planetesimals or in the star (computed here).

@@ -26,6 +26,7 @@ export interface Place {
   surfaceFall: number;
   heatFall: number;
   flux: number;
+  layer: number;
   stokes: number;
   solids: number;
   size: number;
@@ -36,6 +37,14 @@ export interface Place {
 export interface Torque {
   lindblad: number;
   corotation: number;
+}
+
+export interface Pebbles {
+  stokes: number;
+  layer: number;
+  slower: number;
+  height: number;
+  turbulence: number;
 }
 
 export interface Beside {
@@ -167,6 +176,7 @@ export interface CoreState {
 
 export interface CoreRates {
   flux: number;
+  layer: number;
   height: number;
   viscosity: number;
   inflow: number;
@@ -220,6 +230,7 @@ export interface Core {
 
 const restingRates = (): CoreRates => ({
   flux: 0,
+  layer: 0,
   height: 1,
   viscosity: 0,
   inflow: 0,
@@ -261,6 +272,7 @@ export const emptyPlace = (): Place => ({
   surfaceFall: 0,
   heatFall: 0,
   flux: 0,
+  layer: 0,
   stokes: 0,
   solids: 0,
   size: 0,
@@ -791,6 +803,25 @@ export function haltOf(edge: number, mass: number, star: number): number {
   return edge / (1 - drinkingReachOf(mass, star));
 }
 
+export function pebblesTakenOf(ratio: number, orbit: number, turn: number, pebbles: Pebbles) {
+  const { stokes, layer, height, turbulence } = pebbles;
+  const slower = Math.abs(pebbles.slower);
+  const headwind = slower * orbit * turn;
+  const settling = (SETTLED.mass * ratio) / (slower * slower * slower);
+  const caught = slower > 0 ? Real.exp(-Real.pow(stokes / settling, SETTLED.tail)) : 1;
+  const wide = Real.cbrt((Math.min(stokes, HILL_STOKES) / HILL_STOKES) * (ratio / 3)) * orbit;
+  const passing = Math.max(turn * wide, headwind);
+  const reach = caught * wide * Math.sqrt((turn * wide) / passing);
+  const thick = height * orbit * Math.min(1, Math.sqrt(turbulence / stokes));
+  return (
+    2 *
+    reach *
+    passing *
+    layer *
+    Math.min(1, (Math.PI * reach) / (2 * Math.sqrt(2 * Math.PI) * thick))
+  );
+}
+
 export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
   const { star, flow = 1, turbulence } = medium;
   const place = emptyPlace();
@@ -814,25 +845,17 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const waved = (ratio * orbit * orbit * turn) / (star * thin * opened);
     const wave = waved * surface;
     let pebbles = 0;
-    if (growing.isolated === undefined && flux > 0) {
+    if (growing.isolated === undefined && place.layer > 0) {
+      const slower = 0.5 * thin * fall;
+      const lying = { stokes, layer: place.layer, slower, height, turbulence };
+      pebbles = pebblesTakenOf(ratio, orbit, turn, lying);
+    } else if (growing.isolated === undefined && flux > 0) {
       const slower = 0.5 * thin * fall;
       const headwind = slower * orbit * turn;
       const speed = (2 * stokes * headwind + 1.5 * flow * (spread / orbit)) / (1 + stokes * stokes);
       const layer = flux / (2 * Math.PI * orbit * speed);
-      const settling = (SETTLED.mass * ratio) / (slower * slower * slower);
-      const caught = slower > 0 ? Real.exp(-Real.pow(stokes / settling, SETTLED.tail)) : 1;
-      const wide = Real.cbrt((Math.min(stokes, HILL_STOKES) / HILL_STOKES) * (ratio / 3)) * orbit;
-      const passing = Math.max(turn * wide, headwind);
-      const reach = caught * wide * Math.sqrt((turn * wide) / passing);
-      const thick = height * orbit * Math.min(1, Math.sqrt(turbulence / stokes));
-      pebbles = Math.min(
-        flux,
-        2 *
-          reach *
-          passing *
-          layer *
-          Math.min(1, (Math.PI * reach) / (2 * Math.sqrt(2 * Math.PI) * thick)),
-      );
+      const lying = { stokes, layer, slower, height, turbulence };
+      pebbles = Math.min(flux, pebblesTakenOf(ratio, orbit, turn, lying));
     }
     const hill = orbit * Real.cbrt(mass / (3 * star));
     const half = PLANETESIMALS.zone * hill;
@@ -987,6 +1010,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const { rounding } = round.sweptAt(growing.stretch);
     return {
       flux,
+      layer: place.layer,
       height,
       viscosity: turbulence,
       inflow: carried,
@@ -1193,7 +1217,7 @@ export function mediumOf(
     viscosityAt: (orbit, time) => disk.stirAt(orbit, time),
     aroundAt: (orbit, time, stretch) => {
       const { whole, ahead, wide } = disk.aroundAt(orbit, time, stretch);
-      const left = beside?.thinned ?? 1;
+      const left = (beside?.thinned ?? 1) * (dust?.dipAt(orbit, stretch)?.left ?? 1);
       return { whole: left * whole, ahead: left * ahead, wide: left * wide };
     },
     flow: TORQUE.flow,
@@ -1208,6 +1232,11 @@ export function mediumOf(
         place.heat *= beside.cooled;
       }
       place.height = heightOf(place.heat, orbit, star);
+      const dip = dust?.dipAt(orbit, place.height);
+      if (dip !== undefined) {
+        place.surface *= dip.left;
+        place.surfaceFall += dip.fall;
+      }
       const density = place.surface / (Math.sqrt(2 * Math.PI) * place.height * orbit);
       place.opacity = gasOpacityOf(place.heat, density, metals);
       place.size = size;
@@ -1217,6 +1246,13 @@ export function mediumOf(
       const thin = place.height * place.height;
       const headwind = 0.5 * thin * pressureFallOf(place.surfaceFall, place.heatFall);
       const stokes = dust?.stokesAt(orbit) ?? 0;
+      place.layer = 0;
+      if (dust !== undefined && dip !== undefined && place.surface > 0 && stokes > 0) {
+        place.flux = 0;
+        place.stokes = stokes;
+        place.layer = dust.solidAt(orbit);
+        return;
+      }
       if (dust === undefined || !(place.surface > 0) || !(headwind > 0) || !(stokes > 0)) {
         place.flux = 0;
         place.stokes = 0;

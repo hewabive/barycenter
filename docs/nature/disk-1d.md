@@ -1,6 +1,6 @@
 # How the gas of a disk is followed
 
-The gas of a disk moved along its radius from its first gas to its last: its cells and steps, its books, the gap its dust may see, and how close it comes to published runs. What falls into it is in [disk-birth](disk-birth.md), what moves it in [disk-drive](disk-drive.md), its heat in [disk-heat](disk-heat.md), its winds in [disk-winds](disk-winds.md), its dust in [dust](dust.md).
+The gas of a disk moved along its radius from its first gas to its last: its cells and steps, its books, the gap it may be given, and how close it comes to published runs. What falls into it is in [disk-birth](disk-birth.md), what moves it in [disk-drive](disk-drive.md), its heat in [disk-heat](disk-heat.md), its winds in [disk-winds](disk-winds.md), its dust in [dust](dust.md).
 Code: `packages/nature/src/viscous.ts` (`levelOf`, `cellsOf`, `HORIZON`, `GONE_GAS`), `nebula.ts` (`gasDiskOf`), `dust.ts` (`gapOf`, `GAPS`).
 Tests: `packages/nature/test/viscous.test.ts`, `torque.test.ts`, `dust.test.ts`.
 
@@ -23,7 +23,7 @@ Tests: `packages/nature/test/viscous.test.ts`, `torque.test.ts`, `dust.test.ts`.
 
 ## A gap in every disk
 
-- The dust of a disk may be given one gap, which it alone sees (`gapOf`). The bump that holds its ring is given, not reckoned: nobody has settled what makes the gaps that are seen, and no body stands in ours.
+- A disk may be given one gap, which its dust and its cores see and the flow of its gas does not (`gapOf`). The bump that holds its ring is given, not reckoned: nobody has settled what makes the gaps that are seen, and no body stands in ours.
 - It is dug at 0.1 to 0.4 million years, at 0.05 to 0.75 of the radius that holds 1 − 1/e of the gas then, as a body of 150 to 1050 Earths would dig it, each drawn evenly (`GAPS`). With one such gap in every disk Delussu and others (2024, their table 2 and section 3.1) meet the spectral slopes and the sizes of measured disks.
 - That hour stands, as rings are seen so young: HL Tau and Oph IRS 63 have them at a few 10^5 years (Drążkowska and others 2023, their section 2.2.1). Of 19 young disks few show any, or thick dust hides them (Ohashi and others 2023).
 - It leaves 1/(1 + 0.04 K) of the gas at its floor, and 4x/K′^¼ − 0.32 on its walls, x being the distance over its orbit (Kanagawa and others 2018, their equations 10 and 33, the second solved for the gas; tested). Both K take the stirring of the dust and the heat of the hour. It stands whole at once and stays.
@@ -40,7 +40,7 @@ Tests: `packages/nature/test/viscous.test.ts`, `torque.test.ts`, `dust.test.ts`.
 
 ## Known wrong
 
-- The growth of cores does not see the gap yet.
+- The disks of made systems are given no gap.
 - What the gap keeps hangs on its hour. Dug later by the whole of the infall, as the disks of Delussu and others begin whole, it leaves 0.16, 1.1 and 5 Earths to be seen at 2 million years round 0.2, 0.5 and 1 Suns, for 3, 8 and 14 (32 disks each, computed here).
 - The ring is narrower than a cell. Cells four times narrower hold as much dust within an eighth, but heaped up to twice as high over the gas (32 and 24 disks, computed here).
 - Heat does not pass along the radius, neither as radiation nor with the gas, as both do in Bell and Lin (1994, their equation 5). While the cloud falls in, radiation would give or take some 0.1 of the fourth power of the heat where the gas nears 900 K, 0.5 to 3 AU out round 0.2 Suns and 3 to 10 round two, and at one place 0.64, which is 13 percent in heat; the flow at most 0.06 (4 to 6 disks of each mass, computed here).

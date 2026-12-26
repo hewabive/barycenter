@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
-import { dustOf, sharesOf } from "../src/dust.ts";
+import { dustOf, gapOf, sharesOf } from "../src/dust.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
 import {
   adiabaticOf,
@@ -369,6 +369,19 @@ test("a companion cuts the module's disk at the zone's edges: no gas, planetesim
   assert.ok(near(made.end, end, 0.01), `${made.end} s for ${end}`);
   assert.ok(made.seeds < 16 && made.bodies.every(({ born }) => born <= rim), `${made.seeds}`);
   keepsItsSolids(made, "cut by its companion");
+});
+
+test("growth in disks with a gap keeps its solids, and has more than twice the planetesimals to grow from", () => {
+  for (const disk of [0, 1]) {
+    const host = hostOf(0.2, 2);
+    const { cloud, gas } = sunOf(disk, host);
+    const [smooth, ringed] = [{}, { gap: gapOf(disk + 1) }].map((setup) =>
+      formingOf(gas, host.mass, cloud, { luck: disk + 1, ...setup }),
+    );
+    keepsItsSolids(ringed, `disk ${disk} with a gap`);
+    const more = ringed.budget.laid / smooth.budget.laid;
+    assert.ok(more > 2, `disk ${disk}: ${more}`);
+  }
 });
 
 test("the disk round both stars of a pair begins at the hole they keep, and is read there as it lies", () => {

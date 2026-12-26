@@ -55,6 +55,12 @@ export interface Stop {
   orbit: number;
   share: number;
   isolated: boolean;
+  sweeping?: number;
+}
+
+export interface Dip {
+  left: number;
+  fall: number;
 }
 
 export interface Books {
@@ -81,6 +87,7 @@ export interface Dust {
   held(): number;
   solidAt(orbit: number): number;
   stokesAt(orbit: number): number;
+  dipAt(orbit: number, height: number): Dip | undefined;
   madeIn(near: number, far: number): Made;
   iceAt(orbit: number): number;
 }
@@ -253,6 +260,8 @@ export function dustOf(
   const sizes = row().fill(grains.fresh);
   const large = row().fill(1);
   const dips = row().fill(1);
+  const swept = row();
+  let leftAt: ((orbit: number) => number) | undefined;
   const [flows, stirs, drops, drifts, passed] = Array.from({ length: 5 }, line);
   const [outward, giving, taking, caught, passing] = Array.from({ length: 5 }, line);
   const books: Books = { landed: 0, fallen: 0, beyond: 0, taken: 0, turned: 0, blown: 0 };
@@ -284,9 +293,10 @@ export function dustOf(
     const orbit = place * reach;
     level.readAt(orbit, time, local);
     const height = Math.sqrt(squaredSoundOf(local.heat)) / (turnAt(orbit) * orbit);
-    const dipAt = gappedOf(mass / star, height, stirring);
+    const gappedAt = gappedOf(mass / star, height, stirring);
+    leftAt = (at) => gappedAt(at / orbit - 1);
     for (const [at, middle] of places.entries()) {
-      dips[at] = dipAt(middle / orbit - 1);
+      dips[at] = leftAt(middle);
     }
   };
 
@@ -394,8 +404,10 @@ export function dustOf(
 
   const stopAt = (stops: Stop[]) => {
     passed.fill(1);
-    for (const { orbit, share, isolated } of stops) {
+    swept.fill(0);
+    for (const { orbit, share, isolated, sweeping = 0 } of stops) {
       passed[cellOf(orbit)] *= isolated ? 0 : 1 - share;
+      swept[cellOf(orbit)] += sweeping;
     }
   };
 
@@ -415,6 +427,7 @@ export function dustOf(
     const [lying, share] = [laid[kind], frozen[kind]];
     const blownAt = (cell: number) =>
       gusts[cell] * areas[cell] * (1 - share[cell] * (1 - carried[cell]));
+    const sweptAt = (cell: number) => (isStopped ? swept[cell] * share[cell] * large[cell] : 0);
     for (let edge = 0; edge <= count; edge++) {
       const [near, far] = [Math.max(0, edge - 1), Math.min(count - 1, edge)];
       const isBetween = edge > 0 && edge < count;
@@ -447,7 +460,8 @@ export function dustOf(
       }
     }
     for (let cell = 0; cell < count; cell++) {
-      middle[cell] = areas[cell] / span + blownAt(cell) + giving[cell + 1] + taking[cell];
+      middle[cell] =
+        areas[cell] / span + blownAt(cell) + sweptAt(cell) + giving[cell + 1] + taking[cell];
       upper[cell] = caught[cell + 1] - taking[cell + 1];
       right[cell] =
         (areas[cell] * lying[cell]) / span +
@@ -468,7 +482,7 @@ export function dustOf(
     }
     if (isStopped) {
       for (let cell = 0; cell < count; cell++) {
-        eaten[cell] += caught[cell] * lying[cell] * span;
+        eaten[cell] += (caught[cell] + sweptAt(cell)) * lying[cell] * span;
       }
     }
     books.landed += falling * drops[count] * shares[kind] * span;
@@ -486,8 +500,13 @@ export function dustOf(
         continue;
       }
       let left = 1;
-      for (const [index, { orbit, share, isolated }] of stops.entries()) {
-        if (cellOf(orbit) === cell && !isolated) {
+      for (const [index, { orbit, share, isolated, sweeping = 0 }] of stops.entries()) {
+        if (cellOf(orbit) !== cell) {
+          continue;
+        }
+        if (sweeping > 0) {
+          got[index] += (mass * sweeping) / swept[cell];
+        } else if (!isolated && !(swept[cell] > 0)) {
           got[index] += (mass * left * share) / (1 - passed[cell]);
           left *= 1 - share;
         }
@@ -633,6 +652,13 @@ export function dustOf(
       ),
     solidAt: (orbit) => solid[cellOf(orbit)] * large[cellOf(orbit)],
     stokesAt: (orbit) => stokes[cellOf(orbit)],
+    dipAt: (orbit, height) => {
+      if (leftAt === undefined) {
+        return undefined;
+      }
+      const [near, far] = [leftAt(orbit * Real.exp(-height)), leftAt(orbit * Real.exp(height))];
+      return { left: leftAt(orbit), fall: Real.log(near / far) / (2 * height) };
+    },
     madeIn: (near, far) => {
       const sum: Made = { mass: 0, water: 0, cold: 0, heat: 0 };
       const last = Math.min(count - 1, cellAt(far) + 1);

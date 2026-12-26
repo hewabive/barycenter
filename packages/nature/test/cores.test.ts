@@ -18,6 +18,7 @@ import {
   mediumOf,
   PLANETESIMALS,
   type Place,
+  pebblesTakenOf,
   seedOf,
   stirringOf,
   swarmAfterOf,
@@ -386,6 +387,116 @@ test("a core where the pressure of the gas peaks takes no more pebbles than drif
     const { rates } = coreOf(seed, peaked);
     assert.ok(rates.flux > 0 && rates.pebbles === rates.flux, `${mass} Earths`);
   }
+});
+
+const FAR_RING = {
+  orbit: 75 * AU,
+  bump: 17 * AU,
+  dust: 4.5 * AU,
+  mass: 40 * EARTH_MASS,
+  heat: 22,
+  height: heightOf(22, 75 * AU, SUN_MASS),
+  surface: 100,
+  opacity: 0.003,
+};
+const NEAR_RING = {
+  orbit: 5 * AU,
+  bump: 0.067 * 17 * AU,
+  dust: 0.067 * 4.5 * AU,
+  mass: 10.2 * EARTH_MASS,
+  heat: 120,
+  height: 0.05,
+  surface: 100 / 0.067 ** 1.5,
+  opacity: 0.3,
+};
+const RINGED = { stokes: 3e-3, turbulence: 2.3e-4, seed: 0.1 * EARTH_MASS };
+
+function trapIn({ orbit, bump, heat, height, surface, opacity }: typeof FAR_RING, mass: number) {
+  const pushAt = (apart: number) => {
+    const at = orbit + (apart * bump * bump) / orbit;
+    const place: Place = {
+      ...emptyPlace(),
+      surface: surface * (at / orbit) ** 2 * Math.exp(-(((at - orbit) / bump) ** 2) / 2),
+      surfaceFall: (at * (at - orbit)) / bump ** 2 - 2,
+      heat: (heat * orbit) / at,
+      heatFall: 1,
+      height,
+      opacity,
+    };
+    const viscous = RINGED.turbulence * height * height;
+    const { lindblad, corotation } = torqueOf(
+      place,
+      mass / SUN_MASS,
+      viscous,
+      coolingOf(place, at, SUN_MASS),
+    );
+    return lindblad + corotation;
+  };
+  let [near, far] = [-3, 5];
+  for (let pass = 0; pass < 30; pass++) {
+    const middle = (near + far) / 2;
+    [near, far] = pushAt(middle) > 0 ? [middle, far] : [near, middle];
+  }
+  return near;
+}
+
+function grownIn(
+  ring: typeof FAR_RING,
+  apartAt: (mass: number) => number,
+  hours: number[],
+): number[] {
+  const { orbit, bump, dust, height } = ring;
+  const [step, told] = [1e3 * YEAR, [] as number[]];
+  let mass = RINGED.seed;
+  for (let time = 0; told.length < hours.length; time += step) {
+    if (time >= hours[told.length] * MEGAYEAR) {
+      told.push(mass / EARTH_MASS);
+    }
+    const apart = apartAt(mass);
+    const off = (apart * bump * bump) / orbit / dust;
+    const peak = (ring.mass + RINGED.seed - mass) / ((2 * Math.PI) ** 1.5 * orbit * dust);
+    const lying = {
+      ...RINGED,
+      layer: peak * Math.exp(-(off * off) / 2),
+      slower: 0.5 * height * height * apart,
+      height,
+    };
+    mass += step * pebblesTakenOf(mass / SUN_MASS, orbit, turnOf(orbit), lying);
+  }
+  return told;
+}
+
+test("a core of a tenth of an Earth in the rings of Morbidelli 2020 grows as his do, within a third: to 0.8 and 1.1 Earths in 3 million years in one at 75 AU, half a unit inside its peak and on it, and by all of one at 5 AU within half a million", () => {
+  const [early, late] = grownIn(FAR_RING, () => -0.5, [1.6, 3]);
+  const [peaked] = grownIn(FAR_RING, () => 0, [3]);
+  const [outside] = grownIn(FAR_RING, () => 3, [3]);
+  for (const [ours, his] of [
+    [early, 0.27],
+    [late, 0.8],
+    [peaked, 1.1],
+    [outside, 0.112],
+  ]) {
+    assert.ok(Math.abs(ours / his - 1) < 1 / 3, `75 AU: ${ours} for ${his}`);
+  }
+  for (const apart of [-0.5, 0]) {
+    const [grown] = grownIn(NEAR_RING, () => apart, [0.5]);
+    assert.ok(grown > (0.9 * NEAR_RING.mass) / EARTH_MASS, `5 AU, ${apart}: ${grown}`);
+  }
+});
+
+test("the torque holds a core in the rings of Morbidelli 2020 where his does, within 0.8 of his unit, and the core that follows its trap at 5 AU takes the whole ring before his does at 2.5 million years", () => {
+  for (const [ring, mass, his] of [
+    [FAR_RING, 0.1, 0.2],
+    [FAR_RING, 1.1, 0.4],
+    [NEAR_RING, 0.1, 0.6],
+    [NEAR_RING, 3, 2.7],
+  ] as const) {
+    const ours = trapIn(ring, mass * EARTH_MASS);
+    assert.ok(Math.abs(ours - his) < 0.8, `${mass} Earths: ${ours} for ${his}`);
+  }
+  const [early, late] = grownIn(NEAR_RING, (mass) => trapIn(NEAR_RING, mass), [0.5, 2.5]);
+  assert.ok(early < (0.3 * NEAR_RING.mass) / EARTH_MASS, `${early}`);
+  assert.ok(late > (0.95 * NEAR_RING.mass) / EARTH_MASS, `${late}`);
 });
 
 test("the envelope widens the capture radius as Ormel and Kobayashi 2012 show in their Fig. 12", () => {
@@ -851,6 +962,40 @@ test("the medium of a made disk carries the pebbles that lie in it, and a seed g
   const last = track.nodes[track.nodes.length - 1];
   assert.ok(last.solids > 0.01 * EARTH_MASS);
   assert.ok(track.ended === "edge" || last.time === disk.end);
+});
+
+test("a core at the gap of a disk takes the pebbles that lie there, is pushed out by the wall of the gap and in beyond it, and the gas it meets is thin in the gap", () => {
+  const cloud = cloudOf(3);
+  const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
+  const disk = gasDiskOf(star, cloud, 0.5);
+  const gap = { hour: 0.25 * MEGAYEAR, place: 0.5, mass: 600 * EARTH_MASS };
+  const [smooth, ringed] = [{}, { gap }].map((setup) => {
+    const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud), setup);
+    dust.advance(MEGAYEAR);
+    return { dust, medium: mediumOf(disk, SUN_MASS, cloud, dust) };
+  });
+  let [most, ring] = [0, 0];
+  for (let orbit = 5 * AU; orbit < 200 * AU; orbit *= 1.02) {
+    if (ringed.dust.solidAt(orbit) > most) {
+      [most, ring] = [ringed.dust.solidAt(orbit), orbit];
+    }
+  }
+  const ratesAt = (medium: Medium, orbit: number) => {
+    const seed = { mass: EARTH_MASS, orbit, time: MEGAYEAR, edge: disk.inner };
+    return coreOf(seed, medium).rates;
+  };
+  const pushAt = (orbit: number) => {
+    const { lindblad, corotation } = ratesAt(ringed.medium, orbit).round;
+    return lindblad + corotation;
+  };
+  assert.ok(pushAt(0.9 * ring) > 0, `${pushAt(0.9 * ring)}`);
+  assert.ok(pushAt(1.3 * ring) < 0, `${pushAt(1.3 * ring)}`);
+  const [plain, held] = [smooth, ringed].map(({ medium }) => ratesAt(medium, ring).pebbles);
+  assert.ok(held > 10 * plain, `${held / plain}`);
+  const [bare, thin] = [emptyPlace(), emptyPlace()];
+  smooth.medium.fill(bare, 0.7 * ring, MEGAYEAR);
+  ringed.medium.fill(thin, 0.7 * ring, MEGAYEAR);
+  assert.ok(thin.surface < 0.5 * bare.surface, `${thin.surface / bare.surface}`);
 });
 
 test("planetesimals are the denser the less ice they are made of, between the ice and the rock of NGPPS", () => {

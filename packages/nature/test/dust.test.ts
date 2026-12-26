@@ -546,6 +546,20 @@ test("the ring of Stammler and others 2019 turns to planetesimals as in their ru
   assert.ok(Math.abs(made - 1) < 1 / 5, `${made}`);
 });
 
+test("cores in a ring share what they sweep from it by how fast they sweep, and take it as fast as the dust that lies there allows", () => {
+  const dust = dustOf(bumpLevel(), SUN_MASS, [0.01, 0, 0, 0], { traps: { ...TRAPS, share: 0 } });
+  dust.advance(3 * MEGAYEAR);
+  const [orbit, held, layer] = [BUMP.centre, dust.held(), dust.solidAt(BUMP.centre)];
+  const [quick, slow] = [2, 1].map((times) => (times * 1e-3 * held) / (layer * 0.01 * MEGAYEAR));
+  const stops = [quick, slow].map((sweeping) => ({ orbit, share: 0, isolated: false, sweeping }));
+  const got = dust.advance(3.01 * MEGAYEAR, stops);
+  const [taken, fallen] = [got[0] + got[1], held - dust.held()];
+  assert.ok(Math.abs(got[0] / got[1] - 2) < 1e-9, `${got[0] / got[1]}`);
+  assert.ok(Math.abs(taken / dust.books.taken - 1) < 1e-9, `${taken / dust.books.taken}`);
+  assert.ok(taken > 0.9 * 3e-3 * held && taken <= 3e-3 * held, `${taken / held}`);
+  assert.ok(fallen >= taken * (1 - 1e-9), `${fallen / taken}`);
+});
+
 const GAPPED = { hour: 0.25 * MEGAYEAR, place: 0.5, mass: 600 * EARTH_MASS };
 
 test("a gap holds a ring of dust at its outer wall that smooth disks have long lost, by cells four times narrower the same within a third, and its books close", () => {
