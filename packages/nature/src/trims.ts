@@ -26,8 +26,13 @@ const LIGHT_DIGITS = 3;
 export const trimHeld = (held: number, water: number) =>
   held >= (1 - SWITCHING) * water ? water : trim(held);
 
-export function trimmedInner({ rock, iron, dried }: Inner): Inner {
-  return { rock: trim(rock), iron: trim(iron), dried: trim(dried) };
+export function trimmedInner({ rock, iron, dried, loose = 0 }: Inner): Inner {
+  return {
+    rock: trim(rock),
+    iron: trim(iron),
+    dried: trim(dried),
+    ...(loose > 0 ? { loose: trim(loose) } : {}),
+  };
 }
 
 export function trimmedBands(bands: Bands): Bands {

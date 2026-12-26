@@ -21,6 +21,7 @@ import type { Band, Heats, Parting, Physics, Warmed } from "./types.ts";
 export interface Cradle {
   cloud: Cloud;
   gas: number;
+  sulfur?: number;
   glowAt: (time: number) => number;
   coldAt?: (orbit: number, time: number) => number;
 }
@@ -97,10 +98,16 @@ export function heatsIn(body: Hot, radius: number): Heats {
   };
 }
 
-function growingIn(history: History, { cloud, gas, glowAt, coldAt }: Cradle): Growing {
+function growingIn(history: History, { cloud, gas, sulfur, glowAt, coldAt }: Cradle): Growing {
   const sunned = (orbit: number, time: number) =>
     Real.pow(glowAt(time) / (16 * Math.PI * RADIATION * orbit * orbit), 0.25);
-  return { line: history, gas, makes: makesOf(cloud), coldAt: coldAt ?? sunned };
+  return {
+    line: history,
+    gas,
+    ...(sulfur === undefined ? {} : { sulfur }),
+    makes: makesOf(cloud),
+    coldAt: coldAt ?? sunned,
+  };
 }
 
 const clearOf = ({ sea, mixes }: Pick<Hot, "sea" | "mixes">): number => {
@@ -147,19 +154,19 @@ export function warmedIn(
       ...stones.map(({ shell, melts }) => ({ shell, ...stonyState(shell, melts, shell.joules) })),
       ...mixes.map(({ shell, melts }) => ({ shell, ...mixedState(shell, melts, shell.joules) })),
     ];
-    const meanOf = (kind: "rock" | "iron", [mass, warmth]: [number, number]) => {
-      const whole = layers.reduce((sum, { shell }) => sum + shell[kind], mass);
-      const warm = layers.reduce((sum, { shell, heat }) => sum + shell[kind] * heat, warmth);
-      return whole > 0 ? warm / whole : 0;
-    };
-    const rock = meanOf("rock", [0, 0]);
-    const iron = meanOf("iron", [body.core.mass, body.core.joules / IRON_WARMTH]);
+    const { core } = body;
+    const stony = layers.reduce((sum, { shell }) => sum + shell.rock, 0);
+    const warm = layers.reduce((sum, { shell, heat }) => sum + shell.rock * heat, 0);
+    const rock = stony > 0 ? warm / stony : 0;
+    const iron = core.mass > 0 ? core.joules / (core.mass * IRON_WARMTH) : rock;
+    const metal = core.mass + layers.reduce((sum, { shell }) => sum + shell.iron, 0);
+    const loose = metal > 0 ? 1 - core.mass / metal : 0;
     const clear = body.sea.mass + sumOver(body.mixes).ice;
     const stored = mixes.reduce((sum, { shell, melts }) => {
       const { heat } = mixedState(shell, melts, shell.joules);
       return sum + shell.joules - plainOf(shell) * heat;
     }, body.sea.joules);
-    return { rock, iron: iron > 0 ? iron : rock, ice: clear > 0 ? stored / clear : 0 };
+    return { rock, iron, loose, ice: clear > 0 ? stored / clear : 0 };
   };
   return () => {
     known ??= walked();

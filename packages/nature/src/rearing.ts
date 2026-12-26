@@ -239,7 +239,13 @@ export function rearedBy(
       joinings,
       marks: [],
     };
-    const cradle: Cradle = { cloud, gas: nursery.until, glowAt, coldAt };
+    const cradle: Cradle = {
+      cloud,
+      gas: nursery.until,
+      sulfur: lot.sulfur,
+      glowAt,
+      coldAt,
+    };
     const { dawn, clear } = course;
     const whole = { time: last.time, mass: 1, gas: 1 };
     const shares = { iron: shareOf("iron"), rock: shareOf("rock"), ice };

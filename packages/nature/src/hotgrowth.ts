@@ -46,6 +46,7 @@ export interface Struck {
 export interface Growing {
   line: Past;
   gas: number;
+  sulfur?: number;
   makes: Make[];
   coldAt: (orbit: number, time: number) => number;
 }
@@ -202,12 +203,12 @@ export function hotOf(
   finer = 1,
   told?: (body: Hot) => void,
 ): Hot {
-  const { line, gas, makes, coldAt } = growing;
+  const { line, gas, sulfur, makes, coldAt } = growing;
   const { growth, marks = [] } = line;
   const ends = growth[growth.length - 1].time;
   const blows = blowsOf(line);
   const most = SHELLS * finer;
-  const body = started(growth[0].time);
+  const body = started(growth[0].time, sulfur);
   const fall = (from: Gathering | null, to: Gathering, time: number) => {
     const lot = lotOf(from, to, makes, from === null ? 0 : time - body.time);
     const moved = marks.findLast((mark) => mark.time <= time);

@@ -291,11 +291,13 @@ export interface Inner {
   rock: number;
   iron: number;
   dried: number;
+  loose?: number;
 }
 
 export interface Warmed {
   rock: number;
   iron: number;
+  loose: number;
   ice: number;
 }
 

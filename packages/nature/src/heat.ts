@@ -33,6 +33,8 @@ import {
   rockWith,
   shareUnder,
 } from "./lid.ts";
+import { MELT_SPAN, solidusIn } from "./melts.ts";
+import { RUNNY } from "./parting.ts";
 import {
   airlessGround,
   aloftOf,
@@ -232,7 +234,7 @@ const IRON_LIGHTER = 700 / 11900;
 const IRON_CONDUCT = 70;
 const IRON_FREEZING = 1.05e6;
 const LIQUIDUS = [0.88 * 1809, 31e9, 0.512];
-const SULFUR_MOST = 0.213;
+export const SULFUR_MOST = 0.213;
 const SULFUR_KEPT = [0.12, 278.6, 31];
 export const SULFUR_EARTH = SULFUR_MOST * SULFUR_KEPT[0];
 const EUTECTIC = [1263, 21e9, 50.4e9, 0.598];
@@ -1356,6 +1358,18 @@ function lyingOn(stone: Stone, { air, gases = [], water }: Surface): number {
   return weightOf(water - aloft, stone.mass, stone.core / stone.mass);
 }
 
+const SINKING = 12;
+
+function sinkingOf({ radius, heart, core, mantle }: Stone): number {
+  const [wide, inner] = [Real.pow(radius, 3), Real.pow(heart, 3)];
+  const dense = mantle / (wide - inner);
+  const lying =
+    ((core - dense * inner) * (radius * radius - heart * heart)) / 2 +
+    (dense * (wide * radius * radius - inner * heart * heart)) / 5;
+  const parted = (0.6 * core * core) / heart + 3 * dense * lying;
+  return GRAVITY * (parted - (0.6 * Real.pow(core + mantle, 2)) / radius);
+}
+
 function castOf(stone: Stone) {
   const { radius, heart, core, joint, centre, sulfur } = stone;
   const cored = heart > 0;
@@ -1423,6 +1437,23 @@ function castOf(stone: Stone) {
       growing: wide / (3 * IRON_FREEZING * frozen * frozen * wide - held * cooled),
     };
   };
+  const [wide, inner] = [Real.pow(radius, 3), Real.pow(heart, 3)];
+  const beds = Array.from({ length: SINKING }, (_, index) => {
+    const middle = Real.cbrt(inner + ((index + 0.5) / SINKING) * (wide - inner));
+    const pressure =
+      (joint * (radius * radius - middle * middle)) / (radius * radius - heart * heart);
+    return {
+      softens: solidusIn(pressure),
+      drains: thawOf(sulfur, pressure) / rockHeatAt(1, pressure),
+    };
+  });
+  const sunkAt = (rock: number, under: number) =>
+    beds.reduce((sum, { softens, drains }, index) => {
+      const melted = Math.max(0, Math.min(1, (rock - softens) / (RUNNY * MELT_SPAN)));
+      const sinking = rock < drains ? melted : 1;
+      return sum + sinking * Math.max(0, Math.min(1, under * SINKING - index));
+    }, 0) / SINKING;
+  const freed = cored ? Math.max(0, sinkingOf(stone)) / stone.mass : 0;
   const storedBy = (top: number) => {
     let [low, high] = [held * top - IRON_FREEZING, held * top];
     for (let halving = 0; halving < 50; halving++) {
@@ -1462,6 +1493,8 @@ function castOf(stone: Stone) {
     held,
     coreAt,
     storedBy,
+    sunkAt,
+    freed,
     steepness,
     silicate,
     shellOf,
@@ -1496,7 +1529,8 @@ function cooked(
   const begunBy = (made: typeof cast): Inner => {
     const { held, lift, warmest, storedBy } = made;
     if (warmed !== undefined) {
-      return { rock: warmed.rock, iron: storedBy(warmed.iron * lift), dried: 0 };
+      const { rock, iron, loose } = warmed;
+      return { rock, iron: storedBy(iron * lift), dried: 0, loose: cored ? loose : 0 };
     }
     const hot = held * Math.max(ROCK_START * lift + step, warmest);
     const mixed = (molten: number, solid: number) => melted * molten + (1 - melted) * solid;
@@ -1506,9 +1540,10 @@ function cooked(
           rock: mixed(ROCK_START, left.rock),
           iron: mixed(hot, left.iron),
           dried: mixed(0, left.dried),
+          loose: mixed(0, left.loose ?? 0),
         };
   };
-  let { rock, iron: stored, dried } = begunBy(cast);
+  let { rock, iron: stored, dried, loose = 0 } = begunBy(cast);
   let state = cast.coreAt(stored);
   let time = outset;
   let lost =
@@ -1603,6 +1638,7 @@ function cooked(
       growing,
       shown,
       dried,
+      loose,
       ocean,
       clocked,
       hull: hull === null ? null : copiedLid(hull),
@@ -1614,7 +1650,7 @@ function cooked(
       ({ cast, rock, stored, state, time, lost, melt, crust, enriched, kindled, passed } = kept);
       ({ processed, rate, magma, moving, turned, air, damp, venting, kneaded, bound } = kept);
       ({ since, bearing, lying, dampThen, waterThen, shell, end, shed, shown, dried } = kept);
-      ({ surfaced, made, ocean, clocked, growing } = kept);
+      ({ surfaced, made, ocean, clocked, growing, loose } = kept);
       hull = kept.hull === null ? null : copiedLid(kept.hull);
       Object.assign(flows, ran);
       past.length = lived;
@@ -1691,6 +1727,9 @@ function cooked(
       deepened,
       held,
       coreAt,
+      storedBy,
+      sunkAt,
+      freed,
       silicate,
       shellOf,
       depthOf,
@@ -1727,7 +1766,7 @@ function cooked(
     const molten = time >= struck && time < froze;
     const freezing = !clocked && time >= froze;
     if (molten || freezing) {
-      ({ rock, iron: stored, dried } = begunBy(cast));
+      ({ rock, iron: stored, dried, loose = 0 } = begunBy(cast));
       state = coreAt(stored);
       hull = null;
       shell = Math.min(deep, LID_THINNEST);
@@ -1783,7 +1822,10 @@ function cooked(
     const gone = time - outset;
     const young = time < froze ? gone : Math.min(gone, FROZEN_SPAN * (time - froze));
     const beyond = hull === null ? 0 : 1 - shareUnder(hull, heart);
-    const holding = mantle * ROCK_HEAT * (0.5 * (1 + lift) - beyond);
+    const store = ROCK_HEAT + (loose * core * IRON_HEAT) / mantle;
+    const holding = mantle * store * (0.5 * (1 + lift) - beyond);
+    const sunken = core * (1 - loose);
+    const seated = seam * Real.pow(1 - loose, 2 / 3);
     const widest = Math.min(
       until - time,
       Math.max(young, SPAN_FROM) * spanShare,
@@ -1831,7 +1873,7 @@ function cooked(
         ROCK_CONDUCT_DEEP *
         Math.max(gap, 0) *
         Real.pow((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT), 1 / 3);
-      passed = cored && !ocean ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
+      passed = sunken > 0 && !ocean ? (gap > 0 ? Math.max(led, risen) : led) * seated : 0;
       const decay =
         mantle *
         stone.decay *
@@ -1889,7 +1931,7 @@ function cooked(
             warming > 0 && ROCK_MOLTEN - rock < pace * rock
               ? age
               : pace * Math.abs(rock / (warming || 1e-30)),
-            cored ? pace * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
+            sunken > 0 ? pace * Math.abs((sunken * held * state.top) / (passed || 1e-30)) : age,
           )
         : span;
       const short = until - time - span;
@@ -1984,7 +2026,7 @@ function cooked(
           heart,
           dense: mantle / silicate,
           conduct: ROCK_CONDUCT,
-          store: ROCK_HEAT,
+          store,
           deeper: 0.5 * (1 + lift),
           lift,
           made: made / mantle,
@@ -1999,9 +2041,9 @@ function cooked(
           lava: ERUPTED * magma,
           latent: MELT_LATENT,
           ground,
-          seam: cored ? seam : 0,
+          seam: seated,
           risen: gap > 0 ? risen / gap : 0,
-          core: cored && cooling > 0 ? core / cooling : Number.POSITIVE_INFINITY,
+          core: sunken > 0 && cooling > 0 ? sunken / cooling : Number.POSITIVE_INFINITY,
           molten: ROCK_MOLTEN,
         };
         begun ??= bed;
@@ -2031,11 +2073,26 @@ function cooked(
       }
       const next = rock + warmer * length;
       rock = Math.min(ROCK_MOLTEN, next);
-      if (cored) {
-        stored -= (passed * length) / core;
+      if (sunken > 0) {
+        stored -= (passed * length) / sunken;
         state = coreAt(stored);
       }
       if (!midway) {
+        const falling = Math.min(
+          loose,
+          sunkAt(rock, hull === null ? 1 : shareUnder(hull, heart)) - 1 + loose,
+        );
+        if (falling > 0) {
+          const [joined, whole] = [storedBy(rock * lift), sunken + falling * core];
+          const spread = (freed * stone.mass * falling) / (mantle + whole);
+          const taken = falling * core * (joined - (held * rock * lift - IRON_FREEZING));
+          stored = (sunken * stored + falling * core * joined) / whole + spread;
+          state = coreAt(stored);
+          loose -= falling;
+          const warmest = rock + (mantle * spread - taken) / holding;
+          rock = Math.min(ROCK_MOLTEN, warmest);
+          spilled += ((warmest - rock) * holding) / span;
+        }
         melt = poured + spilled;
         shown = hull === null ? lost + (chilled * face) / span : Math.max(0, hull.top);
         shed = shown + melt + surfaced;
@@ -2066,14 +2123,19 @@ function cooked(
   }
   const { deep, sunk, face, seam, dense, snowing, steepness, depthOf } = cast;
   const { heart } = cast.stone;
-  const flux = cored ? passed / seam : 0;
+  const seated = 1 - loose;
+  const pulled = sunk * Real.cbrt(seated);
+  const flux = cored && seated > 0 ? passed / (seam * Real.pow(seated, 2 / 3)) : 0;
   const steep = conductOf(sulfur) * steepness * state.top;
-  const growth = snowing ? 0 : (heart * state.growing * Math.max(0, passed)) / core;
+  const growth =
+    snowing || !(seated > 0)
+      ? 0
+      : (heart * Real.cbrt(seated) * state.growing * Math.max(0, passed)) / (core * seated);
   const stirring =
     state.frozen >= 1
       ? 0
-      : (IRON_SWELL * sunk * (flux - steep)) / (dense * IRON_HEAT) +
-        sunk * IRON_LIGHTER * Real.pow(state.frozen, 3) * growth;
+      : (IRON_SWELL * pulled * (flux - steep)) / (dense * IRON_HEAT) +
+        pulled * IRON_LIGHTER * Real.pow(state.frozen, 3) * growth;
   recorded(
     past,
     nodes,
@@ -2091,7 +2153,7 @@ function cooked(
     tide,
   );
   return {
-    inner: { rock, iron: stored, dried },
+    inner: { rock, iron: seated > 0 ? stored : cast.storedBy(rock * cast.lift), dried, loose },
     flows: { ...flows, crust },
     metamorphosing,
     serpentinizing,
@@ -2116,7 +2178,10 @@ function cooked(
     melt,
     crust: depthOf(crust),
     enriched,
-    core: cored ? { sulfur, heat: state.top, flux, steep, frozen: state.frozen, stirring } : null,
+    core:
+      cored && seated > 0
+        ? { sulfur, heat: state.top, flux, steep, frozen: state.frozen, stirring }
+        : null,
   };
 }
 

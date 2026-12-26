@@ -1619,7 +1619,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       const airborne = lot.gas >= GAS_BEARING;
       const recorded = history !== undefined && history.growth.length > 0 ? history : null;
       const glowAt = (time: number) => zone.shine(time).glow;
-      const grownIn = { cloud: zone.cloud, gas: zone.airy, glowAt };
+      const grownIn = { cloud: zone.cloud, gas: zone.airy, sulfur: lot.sulfur, glowAt };
       const parted = (physics: Physics, age: number): Physics =>
         recorded === null ? physics : { ...physics, ...partingOf(recorded, grownIn, physics, age) };
       const climb =

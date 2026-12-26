@@ -1,8 +1,17 @@
-import { ironHeatAt, ROCK_CONDUCT, SULFUR_EARTH, thawOf, type Warmth, warmthOf } from "./heat.ts";
+import {
+  type Core,
+  ironHeatAt,
+  ROCK_CONDUCT,
+  SULFUR_EARTH,
+  thawOf,
+  type Warmth,
+  warmthOf,
+} from "./heat.ts";
 import {
   type Form,
   type Interior,
   interiorOf,
+  type Layer,
   type Matter,
   rockHeatAt,
   SOLIDUS_REACH,
@@ -333,6 +342,18 @@ function joined(zones: Zone[]): Zone[] {
   }, []);
 }
 
+function asWarmAsRock(
+  { sulfur = SULFUR_EARTH }: Physics,
+  rock: Layer | undefined,
+  warmth: Warmth | null,
+): Pick<Core, "heat" | "frozen" | "stirring"> | null {
+  if (rock === undefined || warmth?.mantle == null) {
+    return null;
+  }
+  const heat = rockHeatAt(warmth.mantle, rock.pressure);
+  return { heat, frozen: heat < thawOf(sulfur, rock.pressure) ? 1 : 0, stirring: 0 };
+}
+
 function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null): Section {
   let zones = inside.strata.map((stratum, index) =>
     zone(stratum.matter, inside.strata[index - 1]?.radius ?? 0, stratum.radius, {
@@ -344,7 +365,7 @@ function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null)
   const heart = inside.layers.find(({ matter }) => matter === "iron")?.radius ?? 0;
   const rock = inside.layers.find(({ matter }) => matter === "rock");
   const iced = inside.layers.some(({ matter }) => matter === "ice");
-  const core = warmth?.core ?? null;
+  const core = warmth?.core ?? asWarmAsRock(physics, rock, warmth);
   if (heart > 0) {
     const frozen = heart * Math.min(1, core?.frozen ?? 0);
     const stirred = (core?.stirring ?? 0) > 0;

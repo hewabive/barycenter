@@ -11,6 +11,7 @@ import {
   VACUUM,
   windAt,
 } from "../src/field.ts";
+import type { GivenPlanet } from "../src/given.ts";
 import { sulfurOf } from "../src/heat.ts";
 import { radiusOf } from "../src/interior.ts";
 import {
@@ -244,7 +245,6 @@ test("the wind of a star presses as measured at the Earth and holds a field in",
 });
 
 test("every body of a made system has a field that can be reckoned, and moons lie inside their planet's", () => {
-  let inside = 0;
   let shielded = 0;
   for (let seed = 1; seed <= 60; seed++) {
     const system = sketched(seed, { star: null });
@@ -260,12 +260,29 @@ test("every body of a made system has a field that can be reckoned, and moons li
       assert.ok(press >= 0 && reach >= body.physics.radius, `${label} reach ${reach}`);
       if (host !== null) {
         assert.equal(host, body.parent, label);
-        inside += 1;
       }
       shielded += Number.isFinite(reach) ? 1 : 0;
     }
   }
-  assert.ok(inside > 20 && shielded > 100, `inside ${inside}, shielded ${shielded}`);
+  assert.ok(shielded > 100, `${shielded}`);
+});
+
+test("a moon as near a Jupiter as Ganymede lies inside its field, and a body alone at that place in the wind of the star", () => {
+  const moon = { mass: 1.48e23, orbit: 1.07e9 };
+  const orbit = 5.2 * ASTRONOMICAL_UNIT;
+  const jupiter = { mass: JUPITER_MASS, orbit, made: { gas: 0.95 }, moons: [moon] };
+  const lone = { ...moon, orbit, moons: [] };
+  const layoutOf = (planet: GivenPlanet) => ({
+    star: { mass: SUN_MASS },
+    zones: [{ planets: [planet] }],
+  });
+  const [near, far] = [jupiter, lone].map((planet) => {
+    const system = sketchSystem(1, { star: null, age: AGE, layout: layoutOf(planet) });
+    const { id } = system.bodies[system.bodies.length - 1];
+    return { ...shieldOf(system, id), parent: system.bodies[id].parent };
+  });
+  assert.ok(near.inside !== null && near.inside === near.parent && near.press > 0);
+  assert.equal(far.inside, null);
 });
 
 interface Turning {

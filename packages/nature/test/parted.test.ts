@@ -214,6 +214,34 @@ test("the rock of a body that gathered cool goes on from the heat its growth lef
   assert.equal(readAt(3.1).vent?.molten?.warmed, undefined);
 });
 
+test("metal left among the rock is no core until rock melts, then sinks as hot as that rock: core-field.md", () => {
+  const lately = (mass: number, from: number, age: number) =>
+    laidWith(mass, [], from + age, 0.01, lateTo(mass, from)).bodies[1].physics;
+  const cold = lately(2e-3 * EARTH_MASS, 6, 500);
+  assert.equal(cold.vent?.molten?.warmed?.loose, 1);
+  assert.equal(warmthOf(cold, null)?.core, null);
+  const [early, late] = [3.01, 500].map((age) => lately(0.05 * EARTH_MASS, 5, age));
+  for (const { vent } of [early, late]) {
+    assert.ok((vent?.molten?.warmed?.loose ?? 0) > 0.3, `${vent?.molten?.warmed?.loose}`);
+  }
+  const { core, mantle } = warmthOf(late, null) ?? { core: null, mantle: 0 };
+  assert.ok(core !== null && mantle !== null);
+  assert.ok(core.frozen < 1 && close(core.heat, mantle, 0.1), `${core.heat} under ${mantle}`);
+});
+
+test("a core the walk of heat does not know is shown as hot as the rock on it, and frozen where that is cold: section.md", () => {
+  const { physics } = laidWith(2e-3 * EARTH_MASS, [], 506, 0.01, lateTo(2e-3 * EARTH_MASS, 6))
+    .bodies[1];
+  assert.equal(warmthOf(physics, null)?.core, null);
+  const { parting: _, ...sunk } = physics;
+  const [core] = sectionOf(sunk, null)?.zones ?? [];
+  const mantle = warmthOf(physics, null)?.mantle ?? 0;
+  assert.ok(
+    core.stuff === "iron" && core.solid && close(core.top ?? 0, mantle, 0.05),
+    `${core.top}`,
+  );
+});
+
 test("the ice of a body that gathered cool goes on from the warmth its growth left it: ice-shells.md", () => {
   const mass = 1e-3 * EARTH_MASS;
   const cool = laidWith(mass, [], 9.01, 0.01, lateTo(mass, 6, 0), 0.4);

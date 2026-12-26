@@ -1,4 +1,5 @@
-import { ROCK_HEAT } from "./heat.ts";
+import { ROCK_HEAT, SULFUR_EARTH, thawOf } from "./heat.ts";
+import { rockHeatAt } from "./interior.ts";
 import {
   IRON_WARMTH,
   iceWarmth,
@@ -23,6 +24,7 @@ export interface Pool {
 
 export interface Hot {
   time: number;
+  sulfur: number;
   stones: Shell[];
   mixes: Shell[];
   core: Pool;
@@ -41,6 +43,7 @@ export interface Laid {
   middle: number;
   outer: number;
   melts: number;
+  drains: number;
 }
 
 export interface Layout {
@@ -59,8 +62,9 @@ const CLOSE = 1e-5;
 export const volumeOf = ({ iron, rock, ice }: Make) =>
   iron / LOOSE.iron + rock / LOOSE.rock + ice / LOOSE.ice;
 
-export const started = (time: number): Hot => ({
+export const started = (time: number, sulfur = SULFUR_EARTH): Hot => ({
   time,
+  sulfur,
   stones: [],
   mixes: [],
   core: { mass: 0, joules: 0 },
@@ -178,12 +182,22 @@ export function laidOut(body: Hot, radius: number): Layout {
   const room = Real.pow(radius, 3) / sumOf(layersOf(body), ({ volume }) => volume);
   let cube = (body.core.mass / LOOSE.iron) * room;
   const heart = Real.cbrt(cube);
+  const drainsAt = (pressure: number) =>
+    body.sulfur > SULFUR_EARTH
+      ? thawOf(body.sulfur, pressure) / rockHeatAt(1, pressure)
+      : Number.POSITIVE_INFINITY;
   const laid = (shell: Shell, meltsAt: (pressure: number) => number): Laid => {
     const wide = volumeOf(shell) * room;
     const middle = Real.cbrt(cube + wide / 2);
     cube += wide;
     const pressure = centre * Math.max(0, 1 - Real.pow(middle / radius, 2));
-    return { shell, middle, outer: Real.cbrt(cube), melts: meltsAt(pressure) };
+    return {
+      shell,
+      middle,
+      outer: Real.cbrt(cube),
+      melts: meltsAt(pressure),
+      drains: drainsAt(pressure),
+    };
   };
   const stones = body.stones.map((shell) => laid(shell, solidusIn));
   return { heart, stones, mixes: body.mixes.map((shell) => laid(shell, thawedAt)) };
@@ -239,19 +253,22 @@ function rockFallen(body: Hot, mixes: Laid[], radius: number): number {
 function metalSunk(body: Hot, stones: Laid[], radius: number): number {
   const melted = stones
     .filter(({ shell }) => shell.iron > 0)
-    .map(({ shell, melts }) => ({ shell, ...stonyState(shell, melts, shell.joules) }))
-    .filter(({ shell, melt }) => melt > shell.spent);
+    .map(({ shell, melts, drains }) => {
+      const { heat, melt } = stonyState(shell, melts, shell.joules);
+      return { shell, heat, melt, drained: heat >= drains };
+    })
+    .filter(({ shell, melt, drained }) => drained || melt > shell.spent);
   if (melted.length === 0) {
     return 0;
   }
   const before = bindingOf(body, radius);
   let sunk = 0;
-  for (const { shell, heat, melt } of melted) {
-    const [had, has] = [Math.min(1, shell.spent / RUNNY), Math.min(1, melt / RUNNY)];
+  for (const { shell, heat, melt, drained } of melted) {
+    const [had, has] = [Math.min(1, shell.spent / RUNNY), drained ? 1 : Math.min(1, melt / RUNNY)];
     const iron = has < 1 ? (shell.iron * (has - had)) / (1 - had) : shell.iron;
     shell.iron -= iron;
     shell.joules -= iron * IRON_WARMTH * heat;
-    shell.spent = melt;
+    shell.spent = Math.max(shell.spent, melt);
     body.core.mass += iron;
     body.core.joules += iron * IRON_WARMTH * heat;
     sunk += iron;

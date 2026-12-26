@@ -5,6 +5,7 @@ import { ALUMINIUM, aliveAt } from "../src/aluminium.ts";
 import { envelopeTrackOf } from "../src/envelope.ts";
 import { formingOf } from "../src/forming.ts";
 import type { Gathering } from "../src/gathering.ts";
+import { SULFUR_EARTH, SULFUR_MOST } from "../src/heat.ts";
 import { blowsOf, type Growing, hotOf, type Past, widthsOf } from "../src/hotgrowth.ts";
 import type { Make } from "../src/melts.ts";
 import { joulesIn, wholeOf } from "../src/parting.ts";
@@ -44,16 +45,20 @@ const growingOf = (line: Past, make: Make, cold: number, gas = 0): Growing => ({
   coldAt: () => cold,
 });
 
+const blowBy = ([heavy, light]: [number, number], make: Make) => {
+  const width = widthsOf(make);
+  const speed = Math.sqrt((2 * GRAVITY * (heavy + light)) / (width(heavy) + width(light)));
+  return { mass: light, whole: heavy + light, speed, heat: 0 };
+};
+
 const struckAt = (
   time: number,
-  [heavy, light]: [number, number],
+  masses: [number, number],
   make: Make,
   line: Past,
   joined: Past,
 ): Past => {
-  const width = widthsOf(make);
-  const speed = Math.sqrt((2 * GRAVITY * (heavy + light)) / (width(heavy) + width(light)));
-  const blow = { mass: light, whole: heavy + light, speed, heat: 0 };
+  const blow = blowBy(masses, make);
   return {
     ...line,
     marks: [{ time: time * MILLION, to: { orbit: ASTRONOMICAL_UNIT }, blow, joined }],
@@ -73,6 +78,17 @@ const LATE = struckAt(
   grownOver(0.2 * EARTH_MASS, 0.1, 3),
 );
 
+const JOINED: Past = {
+  ...grownOver(0.8 * EARTH_MASS, 0.1, 3),
+  joinings: [
+    {
+      time: 1.5 * MILLION,
+      blow: blowBy([0.4 * EARTH_MASS, 0.2 * EARTH_MASS], DRY),
+      joined: grownOver(0.2 * EARTH_MASS, 0.1, 1.2),
+    },
+  ],
+};
+
 test("the heat brought into a body is what it holds and what it gave off, and its mass is what it gathered", () => {
   const cases: [Past, Make, number][] = [
     [grownOver(2.6e20, 0, 1), DRY, 170],
@@ -81,6 +97,7 @@ test("the heat brought into a body is what it holds and what it gave off, and it
     [grownOver(9.4e20, 3, 6), ICY, 168],
     [grownOver(EARTH_MASS, 0.1, 3), ICY, 100],
     [LATE, DRY, 255],
+    [JOINED, DRY, 255],
   ];
   for (const [line, make, cold] of cases) {
     for (const finer of [1, 3]) {
@@ -162,6 +179,16 @@ test("the metal of a planet of rock follows its melt with no switch: a body on t
     sunkIn(grown(grownOver(6.4e23, 5, 9.4), MARTIAN, 215, 20, finer)),
   );
   assert.ok(Math.abs(plain - fine) < 0.05, `${plain} ${fine}`);
+});
+
+test("metal with the sulfur of the cold sinks out of rock that is not molten yet, and metal without it stays: parting.md", () => {
+  const make: Make = { iron: 0.2, rock: 0.8, ice: 0 };
+  const line = grownOver(6e22, 2.4, 3.4, 1);
+  const [rich, poor] = [SULFUR_MOST, SULFUR_EARTH].map((sulfur) =>
+    hotOf({ ...growingOf(line, make, 200), sulfur }, 1500 * MILLION, widthsOf(make)),
+  );
+  assert.equal(sunkIn(poor), 0);
+  assert.ok(sunkIn(rich) > 0.2, `${sunkIn(rich)}`);
 });
 
 test("a body half of ice and as small as Rhea stays mixed when no aluminium 26 is left, and one of an Earth parts whole", () => {
@@ -256,13 +283,10 @@ test("each core of a disk is walked with the solids of its record, whole and by 
     return { iron, rock, ice: water + ice };
   });
   const coldAt = (orbit: number) => 280 / Math.sqrt(orbit / ASTRONOMICAL_UNIT);
-  let struck = 0;
   for (const { growth, joinings, solids } of made.bodies) {
     const growing = { line: { growth, joinings }, gas: made.end, makes, coldAt };
     const body = hotOf(growing, made.end, widthsOf(DRY));
-    struck += joinings.length;
     assert.ok(Math.abs(wholeOf(body) / solids - 1) < 1e-9, `${wholeOf(body)} ${solids}`);
     assert.ok(Math.abs((joulesIn(body) + body.lost) / body.brought - 1) < 1e-12);
   }
-  assert.ok(struck > 0);
 });

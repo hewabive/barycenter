@@ -3089,7 +3089,14 @@ export function shaped(
     from: course.done,
     to: frozenAt(course),
     ...(warmed !== undefined && warmed.rock < ROCK_START
-      ? { warmed: { rock: trim(warmed.rock), iron: trim(warmed.iron), ice: trim(warmed.ice) } }
+      ? {
+          warmed: {
+            rock: trim(warmed.rock),
+            iron: trim(warmed.iron),
+            loose: trim(warmed.loose),
+            ice: trim(warmed.ice),
+          },
+        }
       : {}),
     ...(melted === undefined || left === null
       ? {}
