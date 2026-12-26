@@ -2,6 +2,7 @@ import { spent } from "../census/claims/measures.ts";
 import { warmthOf } from "../src/heat.ts";
 import {
   type Body,
+  describedOf,
   type Plan,
   type Sketch,
   type Swallowed,
@@ -312,12 +313,27 @@ function rounded(body: Body, system: Sketch): boolean {
   return host !== undefined && !starborn(host.physics) && laid > 0 && stretch < ROUNDED * laid;
 }
 
-function grownMelt(body: Body, seed: number): boolean {
+function keepsMass({ physics }: Body, system: Sketch, from: number, to: number): boolean {
+  const laid = physics.mass + physics.lost;
+  const alike = (describedOf(system)?.zones ?? [])
+    .flatMap(({ planets }) => planets)
+    .filter(({ mass = 0 }) => Math.abs(mass / laid - 1) < 0.01);
+  const still = alike.every(({ done = Number.NaN, levels = [] }) => {
+    const [first, ...later] = levels.length > 0 ? levels.map(({ time }) => time) : [done];
+    return first <= from && later.every((time) => time <= from || time > to);
+  });
+  return alike.length > 0 && still && physics.lost < 0.5 * GROWN * physics.mass;
+}
+
+function grownMelt(body: Body, system: Sketch, seed: number): boolean {
   const from = meltOf(body);
   if (from === null || from <= 0) {
     return false;
   }
   const melted = from + MELT_BEFORE;
+  if (keepsMass(body, system, from, melted)) {
+    return true;
+  }
   const [before, at] = [from, melted].map(
     (age) =>
       laidAt(seed, BIG_LATE, age).bodies.find(({ name }) => name === body.name)?.physics.mass,
@@ -686,7 +702,7 @@ export const PICKS = {
     plan: BIG_LATE,
     most: 200,
     count: 1,
-    where: (body, _system, seed) => solid(body) && grownMelt(body, seed),
+    where: (body, system, seed) => solid(body) && grownMelt(body, system, seed),
     momentsOf: (body) => [meltOf(body) ?? 0],
   },
   rainedIce: {
