@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { groundFlat } from "../src/ground.ts";
 import {
   type Body,
   ceilingOf,
@@ -113,6 +114,14 @@ test("the frame of a body turns once a day about its pole and back again", () =>
   }
 });
 
+const unrisen = (body: Body, at: { x: number; y: number; z: number }, flat: number) => {
+  const pole = poleOf(body);
+  const along = at.x * pole.x + at.y * pole.y + at.z * pole.z;
+  return (
+    body.physics.radius / Math.hypot(Math.sqrt(Math.max(0, 1 - along ** 2)), along / (1 - flat))
+  );
+};
+
 test("the surface of a round solid body stays under its ceiling and a gas body has none", () => {
   const { system } = laidRead();
   const crust = crustOf(system);
@@ -125,21 +134,47 @@ test("the surface of a round solid body stays under its ceiling and a gas body h
       continue;
     }
     assert.ok(!wrapped(body.physics));
+    const flat = groundFlat(body.physics);
     let highest = 0;
     let lowest = Number.POSITIVE_INFINITY;
+    let [top, foot] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
     for (const at of points) {
       const surface = crust.surface(body.id, 0, at.x * radius, at.y * radius, at.z * radius);
+      const risen = surface - unrisen(body, at, flat);
       highest = Math.max(highest, surface);
       lowest = Math.min(lowest, surface);
+      top = Math.max(top, risen);
+      foot = Math.min(foot, risen);
     }
     assert.ok(highest < ceilingOf(body), `${body.name} rises to ${highest - radius}`);
     assert.ok(lowest > 0.75 * (1 - flatOf(body.physics)) * radius);
     const { sea, peak, height } = body.relief;
     if (sea === null || sea < peak) {
-      assert.ok(highest - lowest > 0.2 * height, `${body.name} is flat`);
+      assert.ok(top - foot > 0.2 * height, `${body.name} is flat`);
     } else {
-      assert.ok(highest - lowest < 1e-2 * height, `${body.name} stands out of its sea`);
+      assert.ok(top - foot < 1e-2 * height, `${body.name} stands out of its sea`);
     }
+  }
+});
+
+test("a drowned world that turns in five hours is as flat as its spin makes it and level all over", () => {
+  const physics = probeOf({ suns: 1, age: 4.5 * GIGAYEAR, earths: 1, water: 0.05, turn: 18000 });
+  const relief = reliefOf(physics, 1);
+  const lone = { ...LONE, id: 0, name: "sea", seed: 1, parent: null, physics, relief };
+  const body: Body = { ...lone, day: physics.day, tilt: 0.7, swing: 2 };
+  const { sea, peak, height } = relief;
+  assert.ok(
+    landable(body) && sea !== null && sea >= peak,
+    `its sea at ${sea}, its peak at ${peak}`,
+  );
+  const { radius } = physics;
+  const flat = flatOf(physics);
+  assert.ok(flat * radius > 10 * height, `${flat} of ${radius} over ${height}`);
+  const crust = crustOf({ bodies: [body] });
+  for (const at of [poleOf(body), ...scatter(200, createRandom(3))]) {
+    const surface = crust.surface(0, 0, at.x * radius, at.y * radius, at.z * radius);
+    const off = surface - unrisen(body, at, flat);
+    assert.ok(Math.abs(off) < 1e-2 * height, `${off} m out of its sea`);
   }
 });
 
