@@ -75,11 +75,7 @@ type Name = keyof typeof SPECIES;
 const MASSED_FOR_ORGANICS: Name = "methane";
 
 export const FREEZING: number[] = [
-  ...new Set(
-    Object.values(SPECIES)
-      .filter(({ frozen }: Species) => frozen !== "held")
-      .map(({ heat }: Species) => heat),
-  ),
+  ...new Set(Object.values(SPECIES).map(({ heat }: Species) => heat)),
 ].sort((left, right) => left - right);
 
 const formulaOf = (name: Name): Formula => SPECIES[name].formula;

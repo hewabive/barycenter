@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf, type Elements, elementsOf, SUN_MIXTURE } from "../src/cloud.ts";
-import { carriersOf, condensed, ironOf, solidsOf } from "../src/solids.ts";
+import { carriersOf, condensed, FREEZING, ironOf, solidsOf } from "../src/solids.ts";
 
 const DALTONS = {
   hydrogen: 1.008,
@@ -92,6 +92,7 @@ const CARRIED = ["carbon", "nitrogen"] as const;
 const CARRIED_HEATS = [
   2000, 500, 401, 400, 351, 350, 300, 200, 150, 110, 109, 60, 47, 25, 21, 20, 10,
 ];
+const EDGES_OF_ROCK_WATER_AND_ICE = [20, 30, 47, 150, 371, 672, 1314, 1338, 1343];
 
 test("each atom of carbon and nitrogen has one carrier at every heat, all solid when frozen", () => {
   for (const magnesium of [0.6, 1.23, 2.6]) {
@@ -124,6 +125,25 @@ test("each atom of carbon and nitrogen has one carrier at every heat, all solid 
       for (const atom of CARRIED) {
         near(warmer[atom] / elements[atom], 1, 1e-12, `${atom} with all frozen`);
       }
+    }
+  }
+});
+
+test("the edges of carbon and nitrogen split no band of rock, water and ice", () => {
+  assert.ok(EDGES_OF_ROCK_WATER_AND_ICE.every((edge) => FREEZING.includes(edge)));
+  const edgeOf = (edges: number[], heat: number) => edges.find((edge) => heat <= edge) ?? heat;
+  const partsOf = (mixture: Parameters<typeof solidsOf>[0], heat: number) => {
+    const { iron, rock, water, ice, mass, dust } = solidsOf(mixture, heat);
+    return { iron, rock, water, ice, mass, dust };
+  };
+  for (let seed = 1; seed <= 40; seed++) {
+    const cloud = cloudOf(seed);
+    for (let heat = 5; heat < 1400; heat += 3) {
+      assert.deepEqual(
+        partsOf(cloud, edgeOf(FREEZING, heat)),
+        partsOf(cloud, edgeOf(EDGES_OF_ROCK_WATER_AND_ICE, heat)),
+        `cloud ${seed} at ${heat} K`,
+      );
     }
   }
 });
