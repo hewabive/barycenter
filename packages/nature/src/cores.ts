@@ -467,6 +467,14 @@ export function envelopeRateOf(terms: EnvelopeTerms, envelope: number, core = te
   );
 }
 
+export function stallOf({ cooling, contracting, core: laid }: EnvelopeTerms, core: number): number {
+  const grown = core / laid;
+  const cooled = COOLING_FALL * cooling * Real.pow(grown, COOLING_BY_CORE);
+  const contracted = CONTRACTING_RISE * contracting * Real.pow(grown, CONTRACTING_BY_CORE);
+  const share = (cooled * Real.pow(ENVELOPE_SHARE, COOLING_FALL)) / contracted;
+  return core * Real.pow(share, 1 / (COOLING_FALL + CONTRACTING_RISE));
+}
+
 export function envelopeAfterOf(
   terms: EnvelopeTerms,
   envelope: number,
