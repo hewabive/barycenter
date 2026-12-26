@@ -347,6 +347,55 @@ test("ground hotter than its foot for a billion years melts a lid into the rock 
   assert.ok(Math.abs(few.rock - many.rock) < 5, `${few.rock} K, ${many.rock} K`);
 });
 
+test("rock never goes under the coldest of its lid, its core, its ground and itself, however thick the lid and long the step: rock-lid.md", () => {
+  const [radius, heart] = [4.4e5, 2.6e5];
+  const most = radius - heart;
+  let walked = 0;
+  for (const walk of ["one stage", "two"]) {
+    for (const thick of [200, 2e4, 0.7 * most, 0.9985 * most]) {
+      for (const [foot, top] of [
+        [180, 160],
+        [180, 500],
+        [400, 600],
+        [900, 300],
+      ]) {
+        for (const rock of [150, 200, 600, 1300]) {
+          for (const iron of [rock - 30, rock + 400]) {
+            for (const [ground, years] of [top, 160, 900].flatMap((heat) =>
+              [1e4, 1e6, 1e8].map((span) => [heat, span]),
+            )) {
+              const under: Bed = {
+                ...bed,
+                heart,
+                deeper: 1,
+                made: 0,
+                rock,
+                foot: rock - 6.2e-5 * rock ** 2,
+                lean: 1 - 1.24e-4 * rock,
+                turning: 0,
+                ground,
+                seam: 4 * Math.PI * heart ** 2,
+                core: 5e23,
+              };
+              const lid = { ...lidOver(radius, heart, 50e3, foot, top, 4.2), thick, rock, iron };
+              const coldest = Math.min(rock, iron, ground, ...lid.heats);
+              if (walk === "two") {
+                lidThrough(lid, under, under, years * 3.156e7);
+              } else {
+                lidAfter(lid, under, years * 3.156e7);
+              }
+              const told = `${walk}, ${thick} m of ${foot} to ${top} K, ${rock} K over ${iron}, ground ${ground}, ${years} years: ${lid.rock}`;
+              assert.ok(lid.rock > (1 - 1e-6) * coldest, told);
+              walked += 1;
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.ok(walked > 2000, `${walked}`);
+});
+
 test("a copy of a lid is walked without moving the lid it was taken from", () => {
   const lid = begun();
   const told = { ...lid, heats: [...lid.heats] };

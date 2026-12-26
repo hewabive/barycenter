@@ -1431,6 +1431,46 @@ test("rock whose ground cools through the foot of a lid gives off at least half 
   }
 });
 
+test("cold rock whose ground turns hotter than itself never cools for it, and warms through its lid within twice the pace of plain conduction: rock-lid.md", () => {
+  const [parted, turned, cold] = [0.2, 4.6, 160];
+  const rockAt = (age: number, hot: number) => {
+    const past: Surface[] = [
+      { since: parted, heat: cold },
+      { since: turned, heat: hot },
+    ].map(({ since, heat }) => ({
+      since: since * GIGAYEAR,
+      heat,
+      sea: false,
+      air: 0,
+      water: 0,
+      held: 0,
+      ...even(heat, 0),
+    }));
+    const vent = { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0.1, past };
+    const done = parted * GIGAYEAR;
+    const warmed = { rock: 189, iron: 189, loose: 1, ice: 0 };
+    const molten = { from: done, to: done, fresh: true as const, warmed };
+    const moon = { ...made(1.5e21, 0.33, 0, hot, age * GIGAYEAR), vent, molten };
+    return warmthOf(moon, null)?.mantle ?? Number.NaN;
+  };
+  const conducted = [
+    [0.05, 0.003],
+    [0.2, 0.127],
+    [0.5, 0.422],
+    [1, 0.719],
+    [2, 0.934],
+  ];
+  for (const hot of [300, 608, 900]) {
+    for (const [span, share] of conducted) {
+      const [calm, warm] = [cold, hot].map((heat) => rockAt(turned + span, heat));
+      const taken = (warm - calm) / (hot - cold);
+      const label = `${hot} K for ${span} Gyr: ${calm} to ${warm} K`;
+      assert.ok(warm >= calm - 0.01 && warm < hot + 100, label);
+      assert.ok(taken > share / 2 - 0.01 && taken < 2 * share + 0.01, `${label}, ${taken}`);
+    }
+  }
+});
+
 const stateOf = (since: number, liquid: boolean, water = 1.4e21): Surface => ({
   since,
   heat: liquid ? 288 : 250,

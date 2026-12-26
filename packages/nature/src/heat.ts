@@ -1852,9 +1852,9 @@ function cooked(
         halfway === null
           ? (ROCK_CONDUCT * drop) / deep
           : ROCK_CONDUCT * restLead(outer, heart) * (rock - brink);
-      const colder = halfway === null ? 0 : Math.max(0, ground - coldestOf(halfway));
-      const free =
-        (ROCK_CONDUCT * stir * Real.pow(drop + colder, 4 / 3)) / Real.pow(ROCK_CRIT, 1 / 3);
+      const coldest = halfway === null ? ground : Math.min(ground, coldestOf(halfway));
+      const fall = Math.max(rockHeatAt(rock, surface.air) - coldest, 1e-3);
+      const free = (ROCK_CONDUCT * stir * Real.pow(fall, 4 / 3)) / Real.pow(ROCK_CRIT, 1 / 3);
       const lidded =
         LID * ROCK_CONDUCT * stir * Real.pow((GAS_CONSTANT * rock * rock) / ROCK_BARRIER, 4 / 3);
       const turning = moving ? free : Math.min(free, lidded);

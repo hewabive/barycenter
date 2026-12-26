@@ -152,6 +152,8 @@ export function restLead(outer: number, heart: number): number {
 }
 
 export function lidThrough(lid: Lid, from: Bed, to: Bed, span: number): Crossed {
+  const whole = copiedLid(lid);
+  const coldest = Math.min(lid.rock, lid.iron, to.ground, coldestOf(lid));
   const first = copiedLid(lid);
   const early = lidAfter(first, bedBetween(from, to, STAGE), STAGE * span);
   const beyond = (was: number, is: number) => was + ((1 - STAGE) / STAGE) * (is - was);
@@ -163,6 +165,11 @@ export function lidThrough(lid: Lid, from: Bed, to: Bed, span: number): Crossed 
     lid.heats[at] = beyond(lid.heats[at], first.heats[at]);
   }
   const late = lidAfter(lid, to, STAGE * span);
+  if (lid.rock < coldest) {
+    const crossed = lidAfter(whole, to, span);
+    Object.assign(lid, whole);
+    return crossed;
+  }
   const over = (one: number, two: number) => (1 - STAGE) * one + STAGE * two;
   return {
     lost: over(early.lost, late.lost),
@@ -248,12 +255,15 @@ function footFound(
   let [low, high] = [LID_THINNEST, (lid.radius - bed.heart) * (1 - REST_THINNEST)];
   let next = begun;
   let tried = stepped(lid, bed, span, next, before);
+  if (tried.spare > 0 && !tried.takes) {
+    return { ...tried, thick: next };
+  }
   const inner = lid.radius - next;
   const face = 4 * Math.PI * inner * inner;
   const joining = (bed.dense * bed.store * (bed.rock - bed.foot) * face) / span;
   let guess = next - tried.spare / (joining + Math.abs(tried.up) / next);
   for (let turn = 0; turn < FRONT_TURNS; turn++) {
-    [low, high] = tried.spare > 0 ? [low, next] : [next, high];
+    [low, high] = tried.spare > 0 && (tried.takes || next >= begun) ? [low, next] : [next, high];
     guess = guess > low && guess < high ? guess : (low + high) / 2;
     if (Math.abs(guess - next) <= FRONT_CLOSE * next) {
       break;
@@ -329,7 +339,7 @@ function stepped(
   span: number,
   next: number,
   before: number,
-): Crossed & { spare: number; up: number; rock: number } {
+): Crossed & { spare: number; up: number; rock: number; takes: boolean } {
   const { radius, rock: warm, iron } = lid;
   const { heart, dense, conduct, store, made, turning, melt, lava, ground, lean, lift } = bed;
   const foot = bed.foot + lean * (warm - bed.rock);
@@ -385,13 +395,14 @@ function stepped(
   const up = led + grip * warmed;
   const sunken = store * melt * (foot + lean * warmed - found[0]);
   const poured = lava * (store * (warm + warmed - ground) + bed.latent);
-  const fall = warm - foot + (1 - lean) * warmed;
-  const rising =
-    Math.max(turning, conduct * restLead(inner, heart) * fall) * 4 * Math.PI * inner * inner;
+  const step = warm - foot + (1 - lean) * warmed;
+  const resting = conduct * restLead(inner, heart) * step;
+  const rising = Math.max(turning, resting) * 4 * Math.PI * inner * inner;
   return {
     spare: given + rising - sunken - up,
     up,
     rock: warm + warmed,
+    takes: turning > resting ? warm >= found[0] : up >= 0,
     lost: up + molten + hotter * warmed - poured - given,
     poured,
     passed: passing - (touch * lift * warmed) / easing,
