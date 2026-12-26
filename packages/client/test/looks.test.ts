@@ -358,15 +358,34 @@ function drawnOver(body: Body, edges: number[], facing: boolean, fuzz: number): 
   return drawn;
 }
 
-const groundOf = (seed: number, frequency: number): Body => {
-  const [, body] = laidAs(GATHERED).bodies;
-  return { ...body, seed, relief: { ...body.relief, frequency, warp: 0.55, ridge: 0.7 } };
-};
+const CAP = 0.0899;
+const GROUNDS: [label: string, seed: number, climbs: [from: number, to: number] | null][] = [
+  ["ground that climbs just beyond the rim of the cap", 642, [0.9, 1.6]],
+  ["ground that climbs just within the rim of the cap", 154, [0.3, 1]],
+  ["ground that falls from the pole to the rim of the cap", 580, [0.9, 0.1]],
+  ["ground as high within the cap as around it", 86, null],
+];
+
+function groundOf(seed: number, frequency = 1.8): Body {
+  const shape = { frequency, warp: 0.55, ridge: 0.7 };
+  return { seed, relief: { ...shape, sea: null, peak: 0.5, height: 0, craters: 0 } } as Body;
+}
+
+function heightAround({ seed, relief }: Body, share: number): number {
+  const line = share * CAP - 1;
+  const level = Math.sqrt(1 - line ** 2);
+  const heights = Array.from({ length: TURNS }, (_, turn) => {
+    const angle = (2 * Math.PI * turn) / TURNS;
+    const [x, z] = [level * Math.sin(angle), level * Math.cos(angle)];
+    return elevationAt(seed, relief, { x, y: line, z });
+  });
+  return heights.reduce((sum, height) => sum + height, 0) / TURNS;
+}
 
 const drawnToShare = (grounds: Body[]) => {
   for (const body of grounds) {
     const label = `ground ${body.seed}`;
-    for (const width of [1e-4, 1e-3, 0.01, 0.0899, 0.0901, 0.3]) {
+    for (const width of [1e-4, 1e-3, 0.01, CAP, 0.0901, 0.3]) {
       const [from, to] = [width - 1, 1 - width];
       const shapes: [edges: number[], facing: boolean, fuzz: number][] = [
         [[-1, from], true, 0],
@@ -382,19 +401,21 @@ const drawnToShare = (grounds: Body[]) => {
         const cover = edges.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0) / 2;
         const drawn = drawnOver(body, edges, facing, fuzz);
         const told = `${label}: ${drawn} for ${cover} over ${edges} at ${fuzz}`;
-        assert.ok(Math.abs(drawn / cover - 1) < 0.07, told);
+        assert.ok(Math.abs(drawn / cover - 1) < 0.04, told);
       }
     }
   }
 };
 
-test("a cap is drawn over the share of its body the core gives it, however narrow", () => {
+test("a cap is drawn over the share of its body the core gives it, however narrow and steep its ground", () => {
+  for (const [label, seed, climbs] of GROUNDS) {
+    const body = groundOf(seed);
+    const [from, to] = climbs ?? [0.5, 1.5];
+    const climb = heightAround(body, to) - heightAround(body, from);
+    assert.ok(climbs === null ? Math.abs(climb) < 0.1 : climb > 0.4, `${label}: ${climb}`);
+  }
+  drawnToShare(GROUNDS.map(([, seed]) => groundOf(seed)));
   drawnToShare([1, 2, 3, 4].map((seed) => groundOf(seed, 1.5 + 0.1 * seed)));
-});
-
-test("a cap is drawn over the share of its body the core gives it on ground that falls steeply past its edge", {
-  todo: "a cap of 0.045 of the body is drawn 11 percent too wide on such ground, as its edge is evened by the heights where it is given and not where it is drawn: issue #707",
-}, () => {
   drawnToShare([groundOf(1275011996, 1.7618678693659604)]);
 });
 

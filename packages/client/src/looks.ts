@@ -1046,7 +1046,10 @@ function ground(skin: Skin, change: (shade: number) => number): Skin {
 
 const NO_SPAN = 3;
 const SOFT_LEAST = 1e-6;
-const RIM_SAMPLES = 64;
+const RIM_POINTS = 384;
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+const RIM_HEIGHT = 1.5;
+const RIM_STEPS = 20;
 
 type Quad = [number, number, number, number];
 
@@ -1178,21 +1181,46 @@ export const BARE_BRIM: Brim = {
   steeps: [0, 0, 0, 0],
 };
 
-function strayAlong({ seed, relief }: Body, toward: Vector, line: number): number {
+interface Verge {
+  edge: number;
+  soft: number;
+  inner: number;
+  pole: number | null;
+}
+
+function groundOver({ seed, relief }: Body, toward: Vector, low: number, high: number) {
   const helper = Math.abs(toward.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
   const first = normalize(cross(helper, toward));
   const second = cross(toward, first);
-  const level = Math.sqrt(1 - line ** 2);
-  let sum = 0;
-  for (let turn = 0; turn < RIM_SAMPLES; turn++) {
-    const angle = (2 * Math.PI * turn) / RIM_SAMPLES;
-    const [along, aside] = [level * Math.cos(angle), level * Math.sin(angle)];
+  return Array.from({ length: RIM_POINTS }, (_, point) => {
+    const line = low + ((high - low) * (point + 0.5)) / RIM_POINTS;
+    const level = Math.sqrt(1 - line ** 2);
+    const [along, aside] = [level * Math.cos(GOLDEN * point), level * Math.sin(GOLDEN * point)];
     const x = line * toward.x + along * first.x + aside * second.x;
     const y = line * toward.y + along * first.y + aside * second.y;
     const z = line * toward.z + along * first.z + aside * second.z;
-    sum += elevationAt(seed, relief, { x: z, y: x, z: y });
+    return { line, height: elevationAt(seed, relief, { x: z, y: x, z: y }) };
+  });
+}
+
+function spanOf(body: Body, toward: Vector, { edge, soft, inner, pole }: Verge): number {
+  const reach = soft * (1 + ICE_JITTER * RIM_HEIGHT);
+  const low = Math.max(-1, edge - reach);
+  const high = Math.min(1, edge + reach);
+  const ground = groundOver(body, toward, low, high);
+  const given = (inner > 0 ? high - edge : edge - low) / (high - low);
+  const drawnFrom = (span: number) =>
+    ground.reduce((sum, { line, height }) => {
+      const deep = inner * (line - span) + ICE_JITTER * soft * height;
+      const beyond = pole === null ? 1 : smooth(-soft, soft, deep + 2 * Math.abs(line - pole));
+      return sum + Math.max(0, smooth(-soft, soft, deep) + beyond - 1);
+    }, 0) / RIM_POINTS;
+  let [wide, narrow] = [edge - inner * reach, edge + inner * reach];
+  for (let step = 0; step < RIM_STEPS; step++) {
+    const span = (wide + narrow) / 2;
+    [wide, narrow] = drawnFrom(span) > given ? [span, narrow] : [wide, span];
   }
-  return sum / RIM_SAMPLES;
+  return (wide + narrow) / 2;
 }
 
 export function brimOf(body: Body, edges: number[], toward: Vector): Brim {
@@ -1201,20 +1229,24 @@ export function brimOf(body: Body, edges: number[], toward: Vector): Brim {
     softs: [...BARE_BRIM.softs],
     steeps: [...BARE_BRIM.steeps],
   };
+  const isPole = (edge: number) => Math.abs(edge) >= 1;
+  const acrossFrom = (at: number) => (at % 2 === 0 ? at + 1 : at - 1);
   edges.forEach((edge, at) => {
-    if (Math.abs(edge) < 1) {
+    if (!isPole(edge)) {
       const room = Math.min(edge - (edges[at - 1] ?? -1), (edges[at + 1] ?? 1) - edge);
       const soft = Math.max(SOFT_LEAST, Math.min(ICE_EDGE, room / 2));
-      const outward = at % 2 === 0 ? 1 : -1;
-      brim.spans[at] = edge + outward * ICE_JITTER * soft * strayAlong(body, toward, edge);
+      const inner = at % 2 === 0 ? 1 : -1;
+      const other = edges[acrossFrom(at)];
+      const pole = isPole(other) ? other : null;
+      brim.spans[at] = spanOf(body, toward, { edge, soft, inner, pole });
       brim.softs[at] = soft;
       brim.steeps[at] = Math.sqrt(1 - edge ** 2);
     }
   });
   edges.forEach((edge, at) => {
-    if (Math.abs(edge) >= 1) {
-      const other = at % 2 === 0 ? at + 1 : at - 1;
-      const across = Math.abs(edges[other]) >= 1 ? edges[other] : brim.spans[other];
+    if (isPole(edge)) {
+      const other = acrossFrom(at);
+      const across = isPole(edges[other]) ? edges[other] : brim.spans[other];
       brim.spans[at] = 2 * edge - across;
       brim.softs[at] = brim.softs[other];
       brim.steeps[at] = brim.steeps[other];
