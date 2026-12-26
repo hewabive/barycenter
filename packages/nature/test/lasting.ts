@@ -1,9 +1,12 @@
+import assert from "node:assert/strict";
 import { bounded } from "../bin/watch.ts";
 import { GIGAYEAR, type Plan, type Sketch, SUN_MASS, starborn } from "../src/index.ts";
 import { orbitThen, recordFor, tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
+import { spread } from "./spread.ts";
 
 export interface Lasting {
+  what: string;
   failures: string[];
   reads: number;
   falls: number;
@@ -47,6 +50,9 @@ const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map((age) =>
 const NEAR = 1e-6 * GIGAYEAR;
 const KEPT = 1e-3;
 const ICE_ALONE = 0.999;
+const WINDOW = Array.from({ length: 43 }, (_, at) => at + 1);
+export const FIRST = [2, 3, 4, 6, 7, 9, 13, 16, 19, 20, 21, 23, 24, 26, 27, 30, 31, 32, 33, 34, 43];
+export const REST = WINDOW.filter((seed) => !FIRST.includes(seed));
 
 function seenIn(system: Sketch, age: number): Read {
   const bodies = new Map<string, Seen>();
@@ -321,13 +327,35 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
       }
     }
   }
-  return { failures, reads: reads.size, falls: falls.size, losses, swung };
+  return { what, failures, reads: reads.size, falls: falls.size, losses, swung };
+}
+
+export function ownStar(seed: number): string {
+  return `seed ${seed} own star`;
 }
 
 export function lastingOf(seeds: number[]): Lasting[] {
-  return seeds.map((seed) => lastedOf(`seed ${seed} own star`, seed, { star: null }));
+  return seeds.map((seed) => lastedOf(ownStar(seed), seed, { star: null }));
 }
 
 export function lastingAtSunOf(seeds: number[]): Lasting[] {
   return seeds.map((seed) => lastedOf(`seed ${seed} Sun`, seed, { star: SUN_MASS }));
+}
+
+export async function lastingThrough(seeds: number[]): Promise<Lasting[]> {
+  const readAs = (name: string) =>
+    spread<Lasting[]>(new URL(import.meta.url), name, seeds, 3).then((parts) => parts.flat());
+  return [...(await readAs("lastingAtSunOf")), ...(await readAs("lastingOf"))];
+}
+
+export function heldThrough(parts: Lasting[], seeds: number[]): void {
+  const sumOf = (key: "reads" | "falls" | "losses" | "swung") =>
+    parts.reduce((total, part) => total + part[key], 0);
+  assert.equal(new Set(parts.map(({ what }) => what)).size, 2 * seeds.length);
+  assert.deepEqual(
+    parts.flatMap(({ failures }) => failures),
+    [],
+  );
+  const told = `${sumOf("falls")} falls and ${sumOf("losses")} losses, ${sumOf("swung")} by cycles, in ${sumOf("reads")} reads`;
+  assert.ok(sumOf("falls") > 0, told);
 }

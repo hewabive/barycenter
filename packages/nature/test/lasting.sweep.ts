@@ -2,25 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR } from "../src/index.ts";
 import { YEAR } from "../src/physics.ts";
-import { type Lasting, lastedOf } from "./lasting.ts";
-import { spread } from "./spread.ts";
+import { FIRST, heldThrough, type Lasting, lastedOf, lastingThrough, ownStar } from "./lasting.ts";
 import { COLLIDED, laidAs, planOf, SWUNG_ACROSS, YOUNG_GIANT } from "./worlds.ts";
 
-const WINDOW = [1, 2, 3, 5, 4, ...Array.from({ length: 38 }, (_, at) => at + 6)];
-const lastingIn = (name: string, seeds: number[]) =>
-  spread<Lasting[]>(new URL("./lasting.ts", import.meta.url), name, seeds, 3);
+let read: Promise<Lasting[]> | undefined;
+const firstRead = () => {
+  read ??= lastingThrough(FIRST);
+  return read;
+};
 
 test("a body read at one age is at every later one a body, swallowed, freed, gathered or lost by a rule, it falls at one time whatever age it is read at, and the list of what a star swallowed names only bodies that were", async () => {
-  const parts = [
-    ...(await lastingIn("lastingAtSunOf", WINDOW)),
-    ...(await lastingIn("lastingOf", WINDOW)),
-  ].flat();
-  const sumOf = (key: "reads" | "falls" | "losses" | "swung") =>
-    parts.reduce((total, part) => total + part[key], 0);
-  const failures = parts.flatMap((part) => part.failures);
-  assert.deepEqual(failures, []);
-  const told = `${sumOf("falls")} falls and ${sumOf("losses")} losses, ${sumOf("swung")} by cycles, in ${sumOf("reads")} reads`;
-  assert.ok(sumOf("falls") > 0, told);
+  heldThrough(await firstRead(), FIRST);
 });
 
 const ROUND_COLLISION = [-50, 1900, 1e5].map((years) => COLLIDED + years * YEAR);
@@ -43,8 +35,8 @@ test("a planet that a late collision leaves to cycles, and they carry across ano
 });
 
 test("a moon that lost its place sixty degrees from another does not come back", async () => {
-  const failures = (await lastingIn("lastingOf", [24])).flat().flatMap((part) => part.failures);
-  assert.deepEqual(failures, []);
+  const lasted = (await firstRead()).find(({ what }) => what === ownStar(24));
+  assert.deepEqual(lasted?.failures, []);
 });
 
 test("a moon is a body while its planet is wide, as it was before and is after", () => {

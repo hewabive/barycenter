@@ -1,7 +1,7 @@
 # The system
 
 Code: `packages/nature/src/system.ts` (`sketchSystem`, `surveySystem`, `tracedSystem`, `laid`, `SYSTEM_SALT`), `stub.ts` (`createSystem`, `LONE`), `record.ts` (`recordOf`, `changedAt`, `eventful`), `kindling.ts` (`bornMarks`, `marksOf`).
-Tests: `packages/nature/test/stub.test.ts`, `alike.test.ts`, `record.test.ts`, `sharing.test.ts`, `lasting.sweep.ts`; gate `hash` (`rows.ts`).
+Tests: `packages/nature/test/stub.test.ts`, `alike.test.ts`, `record.test.ts`, `sharing.test.ts`, `lasting.sweep.ts`, `lasting-rest.sweep.ts`; gate `hash` (`rows.ts`).
 
 - A system is made by the core from the seed of the world, in a stream of random numbers of its own, so a change of the generator leaves the cells and regions of a seed where they were. The first number of that stream was the seed of a home body; it is drawn and passed over, so that every seed keeps its system. Names, the seeds of the other bodies and their places on their orbits come from a second stream, so a change of the physics leaves the names of a system alone as long as it has the same bodies.
 - Each zone draws from a stream of its own, by the order in which the stars make the zones, and each body from one of its own, by its zone and its slot: its make, its growth, its tilt, its moons and its leans ([layout](layout.md)), so a body added or gone moves the draws of no other.
