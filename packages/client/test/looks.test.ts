@@ -289,30 +289,36 @@ test("deep air takes its color from what its gases take in, and the acid over ho
 const seasonal = (winter: Rime["winter"]) => winter.flat().some((share) => share > 0 && share < 1);
 
 test("ice is drawn over the spans of its bands, around a pole, in a belt or away from its star", () => {
-  for (const { body, label } of examplesOf("polarCapped")) {
-    const capped = rimeOf(body.physics);
-    assert.equal(capped.facing, false, label);
-    assert.ok(capped.sea[0] === -1 && capped.sea[3] === 1 && capped.land[0] === -1, label);
-    const { winter } = body.physics;
-    assert.ok(winter !== undefined && winter.lands.length === WEIGHTS.length, label);
-    const year = WEIGHTS.reduce((sum, weight, band) => {
-      const land = winter.lands[band];
-      return sum + weight * ((1 - land) * winter.sea[band] + land * winter.land[band]);
-    }, 0);
-    const share = `${label}: ${capped.share} of a year of ${year}`;
-    assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) - 1e-4, share);
-    assert.ok(Math.abs(capped.share - year) < 0.01, share);
-    const lasting = rimeOf({ ...body.physics, winter: { ...winter, sea: [], land: [] } }).share;
-    const ice = body.physics.bands?.ice ?? 1;
-    assert.ok(Math.abs(lasting - ice) < 1e-4, `${label}: ${lasting} against ${ice}`);
-    const [south, north] = capped.thaw;
-    const come = MIDDLES.filter((_, band) => seasonal([capped.winter[band]]));
-    assert.ok(
-      south < north && come.every((middle) => middle < south || middle > north),
-      `${label}: ${capped.thaw} with ice that comes and goes at ${come}`,
-    );
-    assert.ok(come.length > 0 || (south === -2 && north === 2), `${label}: ${capped.thaw}`);
-  }
+  const { bodies } = solarSurvey("R0", { detail: 1 });
+  const physicsOf = (name: string) => (bodies.find((one) => one.name === name) as Body).physics;
+  const [earth, mars] = [physicsOf("Earth"), physicsOf("Mars")];
+  const { bands, winter } = earth;
+  assert.ok(bands !== undefined && bands.edges.length === 4 && bands.ice < 0.1);
+  const { ice } = bands;
+  const capped = rimeOf(earth);
+  assert.equal(capped.facing, false);
+  assert.ok(capped.sea[0] === -1 && capped.sea[3] === 1);
+  assert.ok(winter !== undefined && winter.lands.length === WEIGHTS.length);
+  const year = WEIGHTS.reduce((sum, weight, band) => {
+    const land = winter.lands[band];
+    return sum + weight * ((1 - land) * winter.sea[band] + land * winter.land[band]);
+  }, 0);
+  const share = `${capped.share} of a year of ${year}`;
+  assert.ok(capped.share >= ice - 1e-4, share);
+  assert.ok(Math.abs(capped.share - year) < 0.01, share);
+  const lasting = rimeOf({ ...earth, winter: { ...winter, sea: [], land: [] } }).share;
+  assert.ok(Math.abs(lasting - ice) < 1e-4, `${lasting} against ${ice}`);
+  const [south, north] = capped.thaw;
+  const come = MIDDLES.filter((_, band) => seasonal([capped.winter[band]]));
+  assert.ok(
+    south < north && come.every((middle) => middle < south || middle > north),
+    `${capped.thaw} with ice that comes and goes at ${come}`,
+  );
+  assert.ok(come.length > 0);
+  const dry = rimeOf(mars);
+  assert.equal(dry.facing, false);
+  assert.ok(dry.sea.length === 0 && dry.land[0] === -1 && dry.land[3] === 1);
+  assert.ok(Math.abs(dry.share - (mars.bands?.ice ?? 1)) < 1e-4, `${dry.share}`);
   for (const { body, label } of examplesOf("bare")) {
     const bare = rimeOf(body.physics);
     assert.equal(bare.share, 0, label);

@@ -58,7 +58,6 @@ const STEAMY = 300;
 const STEAM_WORLD = "steam world";
 const HIDDEN = 100;
 const RUNGS = 5;
-const SMALL_CAPS = 0.1;
 const EYE_ICE = 0.5;
 const MODULE_REACH = { least: 0.1, most: 5 };
 
@@ -404,20 +403,6 @@ const outsideModule = (system: Sketch) => {
 };
 
 const hostOf = (body: Body, { bodies }: Sketch) => bodies.find(({ id }) => id === body.parent);
-
-const polarCapped = (body: Body) => {
-  const { bands } = body.physics;
-  return (
-    solid(body) &&
-    bands !== undefined &&
-    !bands.facing &&
-    floodedOf(body.physics) > 0 &&
-    bands.edges.length === 4 &&
-    bands.edges[0] === -1 &&
-    bands.edges[3] === 1 &&
-    bands.ice < SMALL_CAPS
-  );
-};
 
 const eyed = (body: Body) => {
   const { bands } = body.physics;
@@ -793,12 +778,6 @@ export const PICKS = {
     most: 1000,
     count: 2,
     where: moonHeld,
-  },
-  polarCapped: {
-    plan: { star: null },
-    most: 1000,
-    count: 1,
-    where: polarCapped,
   },
   bare: {
     plan: { star: null },

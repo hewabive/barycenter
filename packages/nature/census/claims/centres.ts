@@ -287,7 +287,6 @@ export const PLACED: Claim = {
   says: "a step of the numbers of the drawn scale is within a thousandth of how near a body comes to what it circles",
   layout: "process",
   seeds: [1, 300],
-  todo: "1 body of seed 102 is not: 24 pairs of its neighbors cross, each widens the drawn scale anew, to 4 x 10^14 units in all, and the place of that body is told to a hundredth of its orbit: issue #703, orbits.md",
   asks({ system }, tell) {
     const adrift = system.bodies.filter(
       (body) => body.parent !== null && !placedOnDrawn(system, body),
