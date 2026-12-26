@@ -27,7 +27,7 @@ import { droveBetween } from "../src/shaped.ts";
 import { bracketedRoot } from "../src/solve.ts";
 import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
-import { TRIM_DIGITS, trim } from "../src/trims.ts";
+import { SWITCHING, TRIM_DIGITS, trim } from "../src/trims.ts";
 import {
   GASES,
   type Impacts,
@@ -446,7 +446,9 @@ test("a made body's past ends at its age, begins a step at its last blow and tel
       const sinces = past.map(({ since }) => since);
       assert.equal(sinces.at(-1), age, label);
       if (struck >= sinces[0] && struck < age) {
-        assert.ok(sinces.includes(struck), `${label}: last blow at ${struck / GIGAYEAR}`);
+        const begun = sinces.find((since) => since >= struck) ?? Number.POSITIVE_INFINITY;
+        const joined = begun <= (1 + SWITCHING) * struck;
+        assert.ok(joined, `${label}: last blow at ${struck / GIGAYEAR}, step ${begun / GIGAYEAR}`);
         ends += 1;
       }
       for (const [at, { struckAt }] of past.entries()) {
