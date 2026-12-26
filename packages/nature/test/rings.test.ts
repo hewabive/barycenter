@@ -28,12 +28,10 @@ test("a ring is the wreck of a moon: it comes late, thins and is gone", async ()
   const thinned = sum("thinned");
   const torn = sum("torn");
   const gathered = sum("gathered");
-  const later = sum("later");
   const wrecks = new Set(parts.flatMap((part) => [...part.wrecks]));
   assert.ok(born > 20 && gone > 20 && thinned > 40, `${born} born, ${gone} gone, ${thinned}`);
   assert.ok(torn > 0, `${torn} rings came as a moon was lost`);
   assert.ok(gathered > 0, `${gathered} moons were gathered from a ring`);
-  assert.ok(later > 0, `${later} looks at a moon that followed another`);
   assert.deepEqual([...wrecks].sort(), ["break", "gas", "return", "tide"]);
 });
 

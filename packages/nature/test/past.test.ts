@@ -603,11 +603,12 @@ test("the past of a body that loses water between two reads is the same at eithe
 
 const TOLD_WITHIN = 0.5 * 10 ** (1 - TRIM_DIGITS);
 
-test("a moon a ring gathers is one body from its gathering on, and once lost is lost for good", async (t) => {
+test("a moon a ring gathers is one body from its gathering on, once lost is lost for good, and is followed by one of a later turn", async (t) => {
   for (const [world, ages] of REGATHERED) {
     await t.test(world.label, () => {
       const gathered = new Map<string, { born: number; since: number }>();
       const lost = new Set<string>();
+      const turns: number[] = [];
       for (const age of ages.map((each) => each * GIGAYEAR)) {
         const now = laidAs(world, age).bodies.filter((body) => body.gathered !== null);
         for (const { name, gathered: told } of now) {
@@ -619,6 +620,9 @@ test("a moon a ring gathers is one body from its gathering on, and once lost is 
             Math.abs(first.born - born) <= TOLD_WITHIN * (first.since + since),
             `${name} gathered at ${born}, before at ${first.born}`,
           );
+          if (!gathered.has(name)) {
+            turns.push(told?.turn ?? 0);
+          }
           gathered.set(name, first);
         }
         for (const name of gathered.keys()) {
@@ -628,6 +632,11 @@ test("a moon a ring gathers is one body from its gathering on, and once lost is 
         }
       }
       assert.ok(gathered.size > 1 && lost.size > 0, `${gathered.size} moons, ${lost.size} lost`);
+      assert.ok(turns[0] >= 1, `${turns}`);
+      assert.ok(
+        turns.slice(1).every((turn, at) => turn > turns[at]),
+        `turns ${turns}`,
+      );
     });
   }
 });

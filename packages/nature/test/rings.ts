@@ -19,7 +19,6 @@ export interface Wrecks {
   thinned: number;
   torn: number;
   gathered: number;
-  later: number;
   wrecks: Set<string>;
   sprung: string[];
   giants: number;
@@ -34,7 +33,6 @@ export function wrecksOf(seeds: number[]): Wrecks {
   let thinned = 0;
   let torn = 0;
   let gathered = 0;
-  let later = 0;
   const wrecks = new Set<string>();
   const sprung: string[] = [];
   let giants = 0;
@@ -107,7 +105,6 @@ export function wrecksOf(seeds: number[]): Wrecks {
           assert.ok(host !== null && host.parent !== null && !starborn(host.physics), label);
           assert.ok(body.gathered.turn >= 1 && body.gathered.since >= 0, label);
           assert.ok(body.gathered.since <= ages[at] * GIGAYEAR, label);
-          later += body.gathered.turn > 1 ? 1 : 0;
         }
       }
     });
@@ -116,7 +113,7 @@ export function wrecksOf(seeds: number[]): Wrecks {
     ringed += counted.ringed;
     dense += counted.dense;
   }
-  return { born, gone, thinned, torn, gathered, later, wrecks, sprung, giants, ringed, dense };
+  return { born, gone, thinned, torn, gathered, wrecks, sprung, giants, ringed, dense };
 }
 
 type Look = ReturnType<typeof surveySystem>;
