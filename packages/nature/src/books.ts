@@ -42,6 +42,7 @@ export interface Books {
   laidHeat: number;
   laidSteam: number;
   laidDeep: number;
+  decked: number;
   stood: Standing;
   reading: Lit | null;
   degassing: number;

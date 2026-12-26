@@ -815,6 +815,7 @@ export function shaped(
     laidHeat: 0,
     laidSteam: 0,
     laidDeep: 0,
+    decked: 0,
     stood: standingOn(born, framing.radius),
     reading: null,
     degassing: EARTH_DEGASSED,
@@ -1477,7 +1478,7 @@ export function shaped(
     books.surfaces.length === 0 ? NO_DECK : deckingOf({ sky: sky(), light, hue, radius, air });
   const deckFrom = (sky: () => Sky, light: number, radius: number, hue: number): Deck => {
     const before = books.surfaces[books.surfaces.length - 1];
-    return before === undefined || !before.sea
+    return before === undefined || !(books.decked > 0)
       ? NO_DECK
       : deckOver(sky, light, radius, hue, before.air);
   };
@@ -2457,27 +2458,29 @@ export function shaped(
     solve: (deck: Deck, trap: Trap) => Solved,
     standing: boolean,
     trap: Trap,
-  ): Solved => {
+  ): Solved & { decked: number } => {
     const held = ({ swung }: Solved) => openHeld(swung);
-    const found = solve(before, trap);
-    if (!standing) {
-      return found;
-    }
     const had = before.deck > 0;
+    const begun = had ? books.decked : 0;
     let whole: Deck | null = null;
-    const wholeOf = () => (whole ??= had ? before : full(found.zoned.climate.air));
+    let found: Solved | null = null;
+    const wholeOf = () => (whole ??= had ? before : full((found as Solved).zoned.climate.air));
     const deckOf = (share: number): Deck =>
       share === 0
         ? NO_DECK
         : share === 1
           ? wholeOf()
           : { ...wholeOf(), deck: share * wholeOf().deck };
+    found = solve(deckOf(begun), trap);
+    if (!standing) {
+      return { ...found, decked: begun };
+    }
     const solveAt = (share: number) => solve(deckOf(share), trap);
     const fits = ({ state, read }: Tried<number, Solved>) => held(read) === state > 0;
-    return settledOf<number, Solved>(
-      { state: had ? 1 : 0, read: found },
+    const settled = settledOf<number, Solved>(
+      { state: begun, read: found },
       {
-        toward: (start) => (fits(start) || !(wholeOf().deck > 0) ? null : 1 - start.state),
+        toward: (start) => (fits(start) || !(wholeOf().deck > 0) ? null : start.state > 0 ? 0 : 1),
         solve: solveAt,
         holds: fits,
         between: (start, other) => {
@@ -2492,7 +2495,8 @@ export function shaped(
           return crossing === null ? null : opened ? crossing.before : crossing.after;
         },
       },
-    ).read;
+    );
+    return { ...settled.read, decked: settled.state };
   };
   const quenchedBy = ({ crown }: Beneath, open: number): number => {
     const before = books.surfaces[books.surfaces.length - 1];
@@ -3218,6 +3222,7 @@ export function shaped(
     books.laidDeep = deepUnder(taken, surface);
     books.laidAt = node.time;
     books.laidHeat = read.zoned.climate.heat;
+    books.decked = read.decked;
     books.laidSteam = steamIn(read.zoned.climate);
     walk.ahead();
     droveBefore = drove;
