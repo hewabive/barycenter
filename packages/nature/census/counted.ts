@@ -1,3 +1,4 @@
+import { bounded, watch } from "../bin/watch.ts";
 import {
   classOf,
   GIGAYEAR,
@@ -37,6 +38,13 @@ export interface Counted {
 
 const WATCH = { classOf, starborn, wrapped, GIGAYEAR };
 
+function apart<Made>(seed: number, what: string, run: () => Made): Made {
+  const label = `seed ${seed} of pnpm census`;
+  const made = bounded(`${label}, ${what}`, run);
+  watch("system", `${label}, counted once ${what}`);
+  return made;
+}
+
 export function countedOf(
   seed: number,
   at: number,
@@ -44,8 +52,10 @@ export function countedOf(
   seen: (system: Sketch) => void = () => {},
 ): Counted {
   const plan = { star: null, layout };
-  const { made: system, misses } = missesOf(() => tracedSystem(seed, plan));
-  const survey = surveySystem(seed, plan);
+  const { made: system, misses } = apart(seed, "laid", () =>
+    missesOf(() => tracedSystem(seed, plan)),
+  );
+  const survey = apart(seed, "surveyed", () => surveySystem(seed, plan));
   const detailed = layout === "process" && at < DETAIL_SYSTEMS;
   const tally = { ...emptyTally(), ...missedEmpty(layout === "process"), ...trackedEmpty() };
   const flaws = unreadOf(misses, seed, 1);
@@ -60,14 +70,17 @@ export function countedOf(
     Object.assign(tally, flawsEmpty(), settledEmpty(), turnedEmpty());
     flawsCount(system, seed, "own", tally, flaws);
     if (at < YOUNG_SYSTEMS) {
-      flawsCount(youngOf(seed), seed, "young", tally, flaws);
+      const young = apart(seed, "laid young", () => youngOf(seed));
+      flawsCount(young, seed, "young", tally, flaws);
     }
     if (detailed) {
       const each = DETAILS.map((detail) => {
         const { made, misses: missed } =
           detail === 1
             ? { made: system, misses }
-            : missesOf(() => sketchSystem(seed, { star: null, detail }));
+            : apart(seed, `laid at detail ${detail}`, () =>
+                missesOf(() => sketchSystem(seed, { star: null, detail })),
+              );
         missedCount(missed, `detail-${detail}`, tally);
         if (detail !== 1) {
           flaws.push(...unreadOf(missed, seed, detail));
