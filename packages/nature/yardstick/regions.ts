@@ -211,11 +211,10 @@ export function standingIn(
     accompany(star, KIN_EDGE * Math.sqrt(suns), likely(mass), dice, kin, false);
     const cloud = cloudOf(seed + 1);
     const held = light === null ? cloud : { ...cloud, crowd: { ...cloud.crowd, light } };
-    const spin = dice.next();
     const laidBy = (within: Star[], mate: Mate | null, hole = 0) => {
       const weighed = within.reduce((sum, { physics }) => sum + physics.mass, 0);
       const lit = { mass: weighed, glow: glowsOf(within), ...windingOf(within) };
-      return gasDiskOf(lit, held, spin, mate, hole, COARSE);
+      return gasDiskOf(lit, held, star.luck, mate, hole, COARSE);
     };
     const readOf =
       (disk: GasDisk) =>

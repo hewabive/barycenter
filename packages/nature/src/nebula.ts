@@ -1,3 +1,4 @@
+import { startOf } from "./braking.ts";
 import { type Cloud, type Mixture, metalsOf } from "./cloud.ts";
 import { lifeIn } from "./metals.ts";
 import { midHeatOf, type Shone, warmthOf } from "./midplane.ts";
@@ -7,7 +8,7 @@ import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
   DALTON,
-  DAY,
+  fastestOf,
   GAS_WEIGHT,
   GRAVITY,
   SUN_RADIUS,
@@ -68,8 +69,7 @@ export interface GasDisk {
   heightAt(orbit: number, time: number): number;
 }
 
-const HELD_TURN = { mean: 0.67617866, spread: 0.3056733, least: 0.77 };
-export const TURN = Real.pow(10, HELD_TURN.mean) * DAY;
+const TURN = (2 * Math.PI) / startOf(0.5);
 const LIT = 1e6 * YEAR;
 const FALLING = {
   whole: 1.1,
@@ -112,17 +112,6 @@ const TRUNCATION = {
     ],
   },
 };
-
-function boundedOf(luck: number, least: number, most: number): number {
-  const [low, high] = [cumulativeOf(least), cumulativeOf(most)];
-  return deviateOf(low + luck * (high - low));
-}
-
-export function heldTurnOf(luck: number): number {
-  const { mean, spread, least } = HELD_TURN;
-  const deviate = boundedOf(luck, (Real.log10(least) - mean) / spread, Number.POSITIVE_INFINITY);
-  return DAY * Real.pow(10, mean + spread * deviate);
-}
 
 export function corotationOf(mass: number, turn = TURN): number {
   return Real.cbrt((GRAVITY * mass * turn * turn) / (4 * Math.PI * Math.PI));
@@ -256,7 +245,7 @@ function diskOf(
 export function gasDiskOf(
   star: Hearth,
   cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
-  spin: number,
+  luck: number,
   mate: Mate | null = null,
   hole = 0,
   finer = PLAIN,
@@ -266,7 +255,9 @@ export function gasDiskOf(
   const lit = (orbit: number) =>
     midHeatOf(warmthOf(star.mass, metals, DRIVE.warming, orbit), shone, 0);
   const rim = mate === null ? Number.POSITIVE_INFINITY : tidalOf(star.mass, mate, lit);
-  const inner = Math.max(hole, corotationOf(star.mass, heldTurnOf(spin)));
+  const radius = shone.grazing / shone.glow;
+  const held = Math.min(startOf(luck), fastestOf(star.mass, radius));
+  const inner = Math.max(hole, corotationOf(star.mass, (2 * Math.PI) / held));
   const disk = diskOf(star, { inner, rim }, cloud, finer);
   disk.level.advance(HORIZON);
   return disk;

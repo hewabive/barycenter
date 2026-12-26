@@ -16,6 +16,7 @@ import {
   RADIATION,
   SUN_GLOW,
   SUN_MASS,
+  starTurn,
   YEAR,
 } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
@@ -61,6 +62,24 @@ const drawnStar = (dice: Random) => {
   };
   return { suns, star };
 };
+test("the gas of a disk begins where it goes round in the day its star shows while it has a disk, up to the fastest that holds together", () => {
+  for (const suns of [0.2, 1, 2]) {
+    const mass = suns * SUN_MASS;
+    const star = {
+      mass,
+      glow: (time: number) => lifeIn(mass, 0, Math.max(time, 1e4 * YEAR)).glow,
+      ...loneWindingOf(mass),
+    };
+    for (const luck of [0.01, 0.3, 0.5, 0.95]) {
+      const { inner } = gasDiskOf(star, cloudOf(1), luck, null, 0, COARSE);
+      const year = 2 * Math.PI * Math.sqrt(inner ** 3 / (GRAVITY * mass));
+      const life = lifeIn(mass, 0, MEGAYEAR);
+      const day = starTurn(mass, MEGAYEAR, life, luck, [], undefined, 0, 2 * MEGAYEAR);
+      near(year / day, 1, 1e-9, `${suns} Suns, luck ${luck}`);
+    }
+  }
+});
+
 const READ_AT = [0, 0.43, 0.5, 1, 1.5, 2, 3, 5].map((age) => age * MEGAYEAR);
 const toldAt = (row: number[], time: number) => {
   const at = READ_AT.indexOf(time);
@@ -318,7 +337,6 @@ test("what falls onto those of the smallest stars that still feed is as Manara a
 });
 
 const FEEDING_TODO: Record<string, string> = {
-  "sigma Orionis": "issue #100: 65 in 100 feed in the light of sigma Orionis, where 30 are counted",
   "25 Orionis":
     "issue #100: 1 in 100 feeds at the age of 25 Orionis in its light, where 6 are counted",
 };
@@ -360,9 +378,9 @@ test("pairs closer than 40 AU keep a disk, round either star or both, as often a
 
 const DUSTY_TODO: Record<string, string> = {
   "lambda Orionis":
-    "issue #100: 8 in 100 keep a disk at 4 million years in the light of lambda Orionis, where 23 are counted",
+    "issue #100: 9 in 100 keep a disk at 4 million years in the light of lambda Orionis, where 23 are counted",
   "25 Orionis":
-    "issue #100: 2 in 100 keep a disk to the age of 25 Orionis in its light, where 12 in 100 are counted",
+    "issue #100: 1 in 100 keeps a disk to the age of 25 Orionis in its light, where 12 in 100 are counted",
 };
 
 test("stars and pairs of ten regions keep disks as often as Ribas and others count them, each region in its own light", async (t) => {

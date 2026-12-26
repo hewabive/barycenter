@@ -325,7 +325,6 @@ const SPIKE_SALT = 0x6b43a9b5;
 const LOCK_SALT = 0x7137449b;
 const STRIKE_SALT = 0x4f1bbcdd;
 const STRIKE_TURN = 0x2545f491;
-const SPIN_SALT = 0x5a827999;
 const SPIKE_SHARE = 0.5;
 const SPIKE_FROM = [0.3, 0.8];
 const BELT_ICY = 0.25;
@@ -693,7 +692,6 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       drafts[id].lost?.at ?? Number.POSITIVE_INFINITY,
     );
   const belted = new Set<Draft>();
-  const youngSpins = createRandom(world ^ SPIN_SALT);
   const posts = new Map<Star, Post>();
   const gathered = new Map<Star, Gathered>();
   const freed = new Map<Star, number>();
@@ -3097,7 +3095,6 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
   };
 
   const gather = (star: Star, hold: number, held: Mate | null): Gathered => {
-    const spin = youngSpins.next();
     const within = [star, ...star.kin].map((_, level) => [
       star,
       ...star.kin.slice(0, level).flatMap(starsOf),
@@ -3106,7 +3103,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     const gases = laid.map((span, level) => {
       const glow = glowsOf(within[level], litOf, metals);
       const lit = { mass: span.centre.mass, glow, ...windingOf(within[level], litOf, metals) };
-      return gasDiskOf(lit, cloud, spin, span.mate, span.inner);
+      return gasDiskOf(lit, cloud, star.luck, span.mate, span.inner);
     });
     for (const [level, { centre, next }] of laid.entries()) {
       const { end } = gases[level];

@@ -196,7 +196,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e314627c6a30438e and `p
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |
-| X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.295 | 0.295 to 0.334 | 0.295 |
+| X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.294 | 0.294 to 0.334 | 0.294 |
 | X4 | Earth | heat flow | 31 to 276 mW/m² | 73.2 | 72.8 to 73.3 | 73.3 |
 | X4 | Mars | heat flow | 6.7 to 60 mW/m² | 25.5 | 23 to 25.5 | 25.5 |
 | X4 | Moon | heat flow | 5 to 45 mW/m² | 15 | 15 to 15 | 15 |
