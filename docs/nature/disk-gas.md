@@ -24,16 +24,16 @@ Tests: `packages/nature/test/nebula.test.ts`.
 ## What falls onto its star
 
 - The checks here and below are read in 3.5 Habing, the middle light of the stars with disks in Lupus, as they are measured there, in Taurus and in Chamaeleon I, in 2.9 to 4.6 (Anania and others 2025a, their table 2).
-- At a million years stars of 0.4 to 0.8 Suns take 8.3·10^-9 Suns a year on the median, 0.67 of a power of ten wide from 16 to 84 percent (computed here). Hartmann and others (1998) measure 10^-8 round stars of 0.27 to 0.87 Suns with a systematic error of up to three times (their section 2.2); close enough is that factor.
-- It falls with age as the −1.70 power from half a million to five million years over the disks that feed a star 10^-9.4 Suns a year or more, the least Hartmann and others list (DQ Tauri, their table 1). They find 1.40 ± 0.29 in Taurus and Chamaeleon I (their preferred fit); close enough is their error, and ours lies a hundredth past it, a todo of issue #100.
-- At two million years, the age of Chamaeleon I ([disk-regions](disk-regions.md)), stars of 0.4 to 0.8, 0.8 to 1.25 and 1.5 to 3 Suns take 10^-8.62, 10^-8.38 and 10^-7.89 Suns a year on the median (computed here), between the single fit of Manara and others (2017, their equation 5) and their broken one (their equation 4) at the middle mass of each bin; close enough is their 0.35 of a power of ten, the error of a rate (their section 3.2).
-- Those of 0.1 to 0.2 Suns that still feed then take 10^-9.69 (computed here), where the higher fit and that error allow 10^-9.85.
-- Over stars of 0.15 Suns and up it rises then as their mass to the 1.2 (computed here), where Testi and others (2022, their table H.1) fit 1.2 ± 0.4 in Lupus and 1.3 ± 0.4 in Chamaeleon I over such stars, and 1.6 ± 0.3 and 2.3 ± 0.3 over all they have there; close enough is either fit over 0.15 Suns within its error.
+- At a million years stars of 0.4 to 0.8 Suns take 8.1·10^-9 Suns a year on the median, 0.67 of a power of ten wide from 16 to 84 percent (computed here). Hartmann and others (1998) measure 10^-8 round stars of 0.27 to 0.87 Suns with a systematic error of up to three times (their section 2.2); close enough is that factor.
+- It falls with age as the −1.71 power from half a million to five million years over the disks that feed a star 10^-9.4 Suns a year or more, the least Hartmann and others list (DQ Tauri, their table 1). They find 1.40 ± 0.29 in Taurus and Chamaeleon I (their preferred fit); close enough is their error, and ours lies two hundredths past it, a todo of issue #100.
+- At two million years, the age of Chamaeleon I ([disk-regions](disk-regions.md)), stars of 0.4 to 0.8, 0.8 to 1.25 and 1.5 to 3 Suns take 10^-8.69, 10^-8.40 and 10^-7.89 Suns a year on the median (computed here), between the single fit of Manara and others (2017, their equation 5) and their broken one (their equation 4) at the middle mass of each bin; close enough is their 0.35 of a power of ten, the error of a rate (their section 3.2).
+- Those of 0.1 to 0.2 Suns that still feed then take 10^-9.80 (computed here), where the higher fit and that error allow 10^-9.85.
+- Over stars of 0.15 Suns and up it rises then as their mass to the 1.5 (computed here), where Testi and others (2022, their table H.1) fit 1.2 ± 0.4 in Lupus and 1.3 ± 0.4 in Chamaeleon I over such stars, and 1.6 ± 0.3 and 2.3 ± 0.3 over all they have there; close enough is either fit over 0.15 Suns within its error.
 
 ## What it holds
 
-- At 1.5 million years, the age of Taurus, the disks that keep gas hold 1.5 percent of their star on the median (computed here), 5 times the 0.3 percent Andrews and others (2013) find from the dust times a hundred. Masses from dust at 1.3 mm are lower bounds, as the opacity taken is near the highest it can be (Tychoniec and others 2020). The test holds it under 8 times.
-- What they hold over what they pass on is 5.1 million years round stars of 0.4 to 0.8 Suns at 2 million years and 3.4 round those of 0.2 to 0.4, where Manara and others (2016) find 1 to 3 million in Lupus from the dust (computed here).
+- At 1.5 million years, the age of Taurus, the disks that keep gas hold 1.1 percent of their star on the median (computed here), 4 times the 0.3 percent Andrews and others (2013) find from the dust times a hundred. Masses from dust at 1.3 mm are lower bounds, as the opacity taken is near the highest it can be (Tychoniec and others 2020). The test holds it under 8 times.
+- What they hold over what they pass on is 3.9 million years round stars of 0.4 to 0.8 Suns at 2 million years and 2.7 round those of 0.2 to 0.4, where Manara and others (2016) find 1 to 3 million in Lupus from the dust (computed here).
 
 ## How far it reaches
 
@@ -41,15 +41,15 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 | Habing, age in million years | Gas: 0.1, 0.3, 0.6, 1, 2 Suns | Carbon monoxide              |
 | ---------------------------- | ----------------------------- | ---------------------------- |
-| none, 2                      | 282, 201, 177, 133, 129       | 366, 407, 440, 366, 261      |
-| 3.5, 2                       | 27, 81, 140, 133, 129         | 44, 133, 261, 348, 261       |
-| 20, 3                        | none left, 42, 88, 133, 155   | none left, 73, 147, 254, 290 |
-| drawn for clouds, 1          | 13, 29, 56, 73, 90            | 20, 37, 79, 114, 163         |
+| none, 2                      | 62, 75, 97, 114, 129          | 100, 129, 172, 212, 254      |
+| 3.5, 2                       | 25, 64, 97, 114, 129          | 39, 111, 168, 212, 254       |
+| 20, 3                        | none left, 39, 81, 117, 155   | none left, 62, 126, 201, 290 |
+| drawn for clouds, 1          | 13, 26, 55, 73, 90            | 19, 37, 77, 114, 163         |
 
 - Trapman and others (2025) measure that monoxide out to 74.5 AU on the median in Lupus, 1 to 3 million years old, and 109 in Upper Scorpius, 2 to 6, nine tenths of its light, round stars of type M3 to K6, some 0.3 to 1 Sun. Ansdell and others (2018, their table 3) measure 68 to 462 AU for 22 disks in Lupus, by their word mostly the heaviest round the heaviest stars.
-- Ours round such stars hold monoxide out to 133 to 348 AU in Lupus and 73 to 254 in Upper Scorpius at 3 million years: 1.8 to 4.7 times as far as measured in Lupus, and 0.7 to 2.3 times in Upper Scorpius.
+- Ours round such stars hold monoxide out to 111 to 212 AU in Lupus and 62 to 201 in Upper Scorpius at 3 million years: 1.5 to 2.8 times as far as measured in Lupus, and 0.6 to 1.8 times in Upper Scorpius.
 
 ## Known wrong
 
-- Of the smallest stars only those that take in much still feed at two million years: from 0.1 to 0.2 Suns they take 0.16 of a power of ten more than is allowed (above).
+- Of the smallest stars only those that take in much still feed at two million years: from 0.1 to 0.2 Suns they take 0.05 of a power of ten more than is allowed (above).
 - Every loss to the light and spin of a star is reckoned as the disk is laid, before its planets are. What they take from the gas and the gaps they open do not move when the winds end it: in 8 disks of 10 round a Sun they would by under 5 percent, at most by a third (computed here).

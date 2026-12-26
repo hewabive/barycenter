@@ -38,7 +38,7 @@ const OWN: [suns: number, light: number, thousandths: number[]][] = [
 ];
 const OWN_POWER = 0.518;
 const OWN_SPEED = 1e4;
-const OWN_REACH = [0.1, 20];
+const OWN_REACH = [0.1, 15];
 const OWN_STEPS = 400;
 const FACE = 10;
 const FAR_HEATS = [3500, 50000];
@@ -116,13 +116,15 @@ export function xrayLostOf(mass: number, xray: number, orbit: number): number {
 const ownStride = Real.log(OWN_REACH[1] / OWN_REACH[0]) / OWN_STEPS;
 
 const ownRows = OWN.map(([suns, light, thousandths]) => {
+  const fluxAt = (place: number) =>
+    FACE * Real.pow(10, polynomialOf(thousandths, Real.log10(place)) / 1000);
   const taken = [0];
   for (let step = 0; step < OWN_STEPS; step++) {
     const place = OWN_REACH[0] * Real.exp((step + 0.5) * ownStride);
-    const flux = FACE * Real.pow(10, polynomialOf(thousandths, Real.log10(place)) / 1000);
-    taken.push(taken[step] + 2 * Math.PI * place * place * flux * ownStride);
+    taken.push(taken[step] + 2 * Math.PI * place * place * fluxAt(place) * ownStride);
   }
-  return { suns, light, taken };
+  const brim = Math.PI * OWN_REACH[1] * OWN_REACH[1] * fluxAt(OWN_REACH[1]);
+  return { suns, light, taken, brim };
 });
 
 function ownOf(mass: number): (read: (row: (typeof ownRows)[number]) => number) => number {
@@ -146,10 +148,11 @@ export function ownShareFor(mass: number): (orbit: number) => number {
     }
     const step = Math.min(OWN_STEPS, Real.log(place / OWN_REACH[0]) / ownStride);
     const below = Math.min(OWN_STEPS - 1, Math.floor(step));
+    const out = Math.max(1, place / OWN_REACH[1]);
     return Real.exp(
-      read(({ taken }) => {
+      read(({ taken, brim }) => {
         const inside = taken[below] + (taken[below + 1] - taken[below]) * (step - below);
-        return Real.log(inside / taken[OWN_STEPS]);
+        return Real.log((inside + brim * (out * out - 1)) / taken[OWN_STEPS]);
       }),
     );
   };

@@ -262,7 +262,7 @@ test("what falls onto them falls with age as Hartmann and others measure, within
   const fall =
     -logs.reduce((sum, age, index) => sum + (age - meanAge) * (rates[index] - meanRate), 0) /
     logs.reduce((sum, age) => sum + (age - meanAge) ** 2, 0);
-  const todo = "issue #100: it falls as the −1.70 power of age, where 1.40 ± 0.29 is measured";
+  const todo = "issue #100: it falls as the −1.71 power of age, where 1.40 ± 0.29 is measured";
   await t.test("from half a million years to five", { todo }, () => {
     assert.ok(Math.abs(fall - 1.4) < 0.29, `${fall}`);
   });
@@ -312,7 +312,7 @@ test("what falls onto those of the smallest stars that still feed is as Manara a
   const rates = ratesAt(CHAMAELEON.age * MEGAYEAR, 0.1, 0.2);
   assert.ok(rates.length > 0, "smallest stars that feed");
   const todo =
-    "issue #100: they take in 10^-9.69 Suns a year on the median, where the most their fits and the error of a rate allow is 10^-9.85";
+    "issue #100: they take in 10^-9.80 Suns a year on the median, where the most their fits and the error of a rate allow is 10^-9.85";
   await t.test("from 0.1 to 0.2 Suns", { todo }, () => {
     const median = medianOf(rates);
     assert.ok(median > low - 0.35 && median < high + 0.35, `${median}`);
@@ -350,12 +350,7 @@ const REGIONS: Region[] = [
     ...TAURUS,
     counted: [
       { ...SUNLIKE, share: 0.59, error: 0.09 },
-      {
-        ...SMALLEST,
-        share: 0.32,
-        error: 0.1,
-        todo: "issue #100: 67 in 100 feed in the light of Taurus, where 32 are counted",
-      },
+      { ...SMALLEST, share: 0.32, error: 0.1 },
     ],
   },
   {
@@ -380,7 +375,7 @@ const REGIONS: Region[] = [
         over: leastWideOf,
         share: 0.3,
         error: 0.17,
-        todo: "issue #100: 66 in 100 feed in the light of sigma Orionis, where 30 are counted",
+        todo: "issue #100: 65 in 100 feed in the light of sigma Orionis, where 30 are counted",
       },
     ],
   },
@@ -491,7 +486,6 @@ interface Dusty {
   error: number;
   cool?: [number, number];
   todo?: string;
-  coolTodo?: string;
 }
 
 const DUSTY: Dusty[] = [
@@ -514,20 +508,18 @@ const DUSTY: Dusty[] = [
     ...ORIONIS_25,
     share: 0.12,
     error: 0.07,
-    todo: "issue #100: 3 in 100 keep a disk to the age of 25 Orionis in its light, where 12 in 100 are counted",
+    todo: "issue #100: 2 in 100 keep a disk to the age of 25 Orionis in its light, where 12 in 100 are counted",
   },
   {
     ...SCORPIUS,
     share: 0.09,
     error: 0.02,
     cool: [0.14, 0.03],
-    coolTodo:
-      "issue #100: 30 in 100 are seen at 24 µm at the age of Upper Scorpius in its light, where 14 are counted",
   },
 ];
 
 test("stars and pairs of ten regions keep disks as often as Ribas and others count them, each region in its own light", async (t) => {
-  for (const { name, light, age, share, error, todo, cool, coolTodo } of DUSTY) {
+  for (const { name, light, age, share, error, todo, cool } of DUSTY) {
     const stars = seenIn(light, age, [0.1, 3]);
     await t.test(name, { todo }, () => {
       const kept = stars.map((star) => star.kept);
@@ -536,7 +528,7 @@ test("stars and pairs of ten regions keep disks as often as Ribas and others cou
     if (cool !== undefined) {
       const heavier = seenIn(light, age, [0.4, 3]);
       const seen = heavier.map((star) => star.cool);
-      await t.test(`${name} at 24 µm, stars of 0.4 Suns and up`, { todo: coolTodo }, () =>
+      await t.test(`${name} at 24 µm, stars of 0.4 Suns and up`, () =>
         assertCounted(seen, ...cool),
       );
     }
@@ -654,7 +646,7 @@ test("disks end as Haisch and others count them, to three million years", async 
     above(litAt(ORION_LIGHT), 0.16),
     1.5,
     0.8,
-    "issue #100: 21 in 100 disks are left in that light where 80 in 100 are counted",
+    "issue #100: 20 in 100 disks are left in that light where 80 in 100 are counted",
   );
   await counted(
     "IC 348, whose light is not known, in the light clouds draw",
@@ -699,7 +691,7 @@ test("lives hardly follow the mass of the star from a tenth of a Sun to three", 
   await t.test(
     "stars of 0.1 to 0.5 and of 1 to 3 Suns",
     {
-      todo: "issue #100: disks of 1 to 3 Suns live 3.1 times those of 0.1 to 0.5 Suns, which end too soon",
+      todo: "issue #100: disks of 1 to 3 Suns live 3.2 times those of 0.1 to 0.5 Suns, which end too soon",
     },
     () => {
       const ended = (list: typeof disks) => medianOf(list.map(({ end }) => end));

@@ -7,14 +7,14 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 ## Its end
 
 - It ends when its gas is down to the 10^-6 Suns (`GONE_GAS`) or the 10^-3 g/cm² that end it in [disk-1d](disk-1d.md), and none is followed past 30 million years (`HORIZON`; chosen for play).
-- Its last stage begins when the winds of its star take more than flows in to them: the gas inside runs out onto the star, and they take the rest from inside out. It lasts 3, 17 and 13 percent of the life of the disk on the median round 0.2, 0.6 and 1 Sun in 3.5 Habing, from the moment the star is fed under 10^-12 Suns a year, and 25 to 61 with no light of a cluster (60 disks each, computed here). Owen and others (2011, their section 5.1) find 10 to 20 percent under X-rays, for stirring alone.
+- Its last stage begins when the winds of its star take more than flows in to them: the gas inside runs out onto the star, and they take the rest from inside out. It lasts 1, 10 and 7 percent of the life of the disk on the median round 0.2, 0.6 and 1 Sun, from the moment the star is fed under 10^-12 Suns a year, in 3.5 Habing and with no light of a cluster alike (60 disks each, computed here). Owen and others (2011, their section 5.1) find 10 to 20 percent under X-rays, for stirring alone.
 - Under ionizing light alone the outer disk goes in a time near that the star was fed (Clarke and others 2001, their section 3.2). Nothing sweeps it off at once: thermal sweeping seems ruled out (Picogna and others 2019, their section 3.4).
 - In bright clusters their light sets the edge a disk spreads to, and then takes it from outside in.
 
 ## What sets how long it lives
 
-- Round stars of 0.14, 0.28, 0.57 and 1 Sun disks live 2.7, 5.4, 6.6 and 7.9 million years on the median in 3.5 Habing and 17.3, 16.5, 16.5 and 11.5 with no light of a cluster (computed here, 100 disks each). So the rise with the mass of the star is the work of that light: it strips the gas lightly held round small stars first.
-- Counted, it goes the other way over a Sun: in nine clusters older ones hold fewer disks round stars heavier than the Sun than round Suns, by about one deviation each (Kennedy and Kenyon 2009, their abstract). Ours of 1 to 3 Suns live 3.1 times as long as those of 0.1 to 0.5 in the light drawn for clouds (computed here), a todo of issue #100. A wind that grows as the gas goes shortens long lives and short ones alike ([disk-drive](disk-drive.md)), so it does not mend this.
+- Round stars of 0.14, 0.28, 0.57 and 1 Sun disks live 2.4, 4.4, 5.0 and 6.7 million years on the median in 3.5 Habing and 3.1, 4.6, 5.0 and 6.7 with no light of a cluster (computed here, 100 disks each). So lives rise with the mass of the star by its own light alone: past 15 of its lengths, 19 AU round 0.14 Suns and 133 round one, that takes each area alike ([disk-winds](disk-winds.md)), and the light of a cluster strips the gas lightly held round small stars on top.
+- Counted, it goes the other way over a Sun: in nine clusters older ones hold fewer disks round stars heavier than the Sun than round Suns, by about one deviation each (Kennedy and Kenyon 2009, their abstract). Ours of 1 to 3 Suns live 3.2 times as long as those of 0.1 to 0.5 in the light drawn for clouds (computed here), a todo of issue #100. A wind that grows as the gas goes shortens long lives and short ones alike ([disk-drive](disk-drive.md)), so it does not mend this.
 
 ## Checks
 
@@ -25,8 +25,8 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 | Cluster, age in million years | Light, Habing  | Ours, counted |
 | ----------------------------- | -------------- | ------------- |
 | NGC 2024, 0.3                 | 126 463        | 1.00, 0.85    |
-| Trapezium, 1.5                | 33 714         | 0.21, 0.80    |
-| IC 348, 2.3                   | as clouds draw | 0.57, 0.65    |
+| Trapezium, 1.5                | 33 714         | 0.20, 0.80    |
+| IC 348, 2.3                   | as clouds draw | 0.55, 0.65    |
 | NGC 2264, 3.2                 | as clouds draw | 0.56, 0.52    |
 
 - Those lights are the most NGC 2024 may have and the middle of the Orion Nebula Cluster (Anania and others 2025a, their table 2); those of IC 348 and NGC 2264 are unknown here, so both are laid in the light clouds draw, 475 Habing at the middle ([birth-cloud](birth-cloud.md); computed here).

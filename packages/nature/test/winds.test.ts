@@ -116,29 +116,46 @@ test("the ionizing light of a photosphere is that Sternberg and others 2003 comp
   assert.ok(photonsOf(5772, SUN_RADIUS) < 35, "the photosphere of a Sun sends next to none");
 });
 
-test("the wind of the light of its star is that Komaki and others 2021 fit, and sums to the rate of their abstract", () => {
-  for (const [suns, light, share] of [
-    [0.5, 30.9, 1],
-    [0.7, 31.3, 0.85],
-    [1, 31.7, 0.89],
-    [1.7, 32.3, 1.02],
-    [3, 32.9, 0.34],
-    [7, 36.5, 1.7],
+test("the wind of the light of its star is that Komaki and others 2021 fit, and sums to the rates of their figure 3", () => {
+  for (const [suns, light, theirs, share] of [
+    [0.5, 30.9, 7.6e-10, 1.17],
+    [0.7, 31.3, 2.2e-9, 0.95],
+    [1, 31.7, 4.2e-9, 1.13],
+    [1.7, 32.3, 1.3e-8, 1.25],
+    [3, 32.9, 1.6e-8, 1.12],
+    [7, 36.5, 2.9e-7, 1.66],
   ]) {
     const rate = ownWindOf(suns * SUN_MASS, 10 ** light * ERG) / RATE;
-    near(rate / (7.3e-9 * suns * suns), share, 0.01, `${suns} Suns`);
+    near(rate / theirs, share, 0.01, `${suns} Suns`);
   }
   const far = 10 ** 31.7 * ERG;
   const whole = ownWindOf(SUN_MASS, far);
   near(ownWindOf(SUN_MASS, 10 * far) / whole, 10 ** 0.518, 1e-12, "their equation 11");
   const bound = (GRAVITY * SUN_MASS) / 1e8;
-  const flux =
-    (whole * (ownShareOf(SUN_MASS, 1.01 * bound) - ownShareOf(SUN_MASS, 0.99 * bound))) /
-    (Math.PI * bound * bound * (1.01 ** 2 - 0.99 ** 2));
-  near(Math.log10(flux / 10), -12.6, 0.005, "their table 2 at G M over (10 km/s)^2");
+  const fluxAt = (place: number) =>
+    (whole *
+      (ownShareOf(SUN_MASS, 1.01 * place * bound) - ownShareOf(SUN_MASS, 0.99 * place * bound))) /
+    (Math.PI * (place * bound) ** 2 * (1.01 ** 2 - 0.99 ** 2));
+  near(Math.log10(fluxAt(1) / 10), -12.6, 0.005, "their table 2 at G M over (10 km/s)^2");
   assert.equal(ownShareOf(SUN_MASS, 0.1 * bound), 0);
-  assert.equal(ownShareOf(SUN_MASS, 20 * bound), 1);
-  assert.equal(ownShareOf(SUN_MASS, 100 * bound), 1);
+  near(ownShareOf(SUN_MASS, 15 * bound), 1, 1e-12, "the edge of their run");
+});
+
+test("past the edge of the runs of Komaki and others the wind of the light of its star takes as much of each area, as in their disks of 2023", () => {
+  const fluxAt = (mass: number, orbit: number) =>
+    (ownWindOf(mass, 10 ** 31.7 * ERG) *
+      (ownShareOf(mass, 1.001 * orbit) - ownShareOf(mass, 0.999 * orbit))) /
+    (4e-3 * Math.PI * orbit * orbit);
+  for (const suns of [0.2, 0.5, 0.8, 1, 2]) {
+    const mass = suns * SUN_MASS;
+    const bound = (GRAVITY * mass) / 1e8;
+    const edge = fluxAt(mass, 14.98 * bound);
+    for (const place of [15.02, 20, 40, 200]) {
+      near(fluxAt(mass, place * bound) / edge, 1, 0.03, `${suns} Suns, ${place} lengths`);
+    }
+  }
+  const level = fluxAt(SUN_MASS, 300 * AU) / 10;
+  assert.ok(level > 0.4 * 2.3e-14 && level < 2.3e-14, `${level} for the 2.3e-14 of their figure 9`);
 });
 
 test("under the lightest star of Komaki and others the wind of the light of its star goes on as the square of the mass", () => {
