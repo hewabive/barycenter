@@ -6,6 +6,7 @@ import {
   conservedOf,
   countedOf,
   issueOf,
+  likeSunOf,
   linesOf,
   type Row,
   rebuiltOf,
@@ -303,6 +304,32 @@ test("radii are judged smeared as measured, the valley where planets are fewest,
   for (const id of ["scatter-terran", "scatter-neptunian", "scatter-jovian"]) {
     assert.equal(tagOf("layer", id), "held", id);
   }
+});
+
+test("the Solar System is like itself, and no more with a planet inside Mercury, without its giants or with too few bare planets", () => {
+  const planet = (mass: number, orbit: number, fluid = false) => ({
+    mass,
+    orbit,
+    stretch: 0,
+    size: 1,
+    fluid,
+  });
+  const inner = [planet(0.055, 0.387), planet(0.815, 0.723), planet(1, 1), planet(0.107, 1.524)];
+  const outer = [
+    planet(317.8, 5.2, true),
+    planet(95.2, 9.58, true),
+    planet(14.5, 19.2, true),
+    planet(17.1, 30.1, true),
+  ];
+  const likeOf = (bodies: Kept[]) => likeSunOf(diskOf(bodies));
+  assert.deepEqual(likeOf([...inner, ...outer]), [true, true, true]);
+  assert.deepEqual(likeOf([planet(3, 0.1), ...inner, ...outer]), [true, true, false]);
+  assert.deepEqual(likeOf([...inner, ...outer.slice(2)]), [false, true, true]);
+  assert.deepEqual(likeOf([...inner.slice(1), planet(5, 2, true)]), [false, false, true]);
+  const likeLineOf = (bodies: Kept[]) =>
+    linesOf([diskOf(bodies)], true).find((line) => line.startsWith("Like the Solar System"));
+  assert.match(likeLineOf([...inner, ...outer]) ?? "", /100\.00 % with all three/);
+  assert.equal(likeLineOf([{ mass: 1, orbit: 1, stretch: 0, size: 1 }]), undefined);
 });
 
 test("the layer of a Sun disk draws free planets and records each power of ten of mass", () => {

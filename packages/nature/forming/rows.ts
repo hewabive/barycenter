@@ -1312,6 +1312,25 @@ function shownOf(value: number): string {
   return String(Number(value.toPrecision(3)));
 }
 
+const LIKE_SUN = {
+  giant: { least: 95, beyond: 3 },
+  small: { masses: [0.05, 10], within: 3, count: 4 },
+  clear: { least: 0.05, within: 0.387 },
+};
+
+export function likeSunOf({ bodies }: Disk): boolean[] {
+  const { giant, small, clear } = LIKE_SUN;
+  const [least, most] = small.masses;
+  return [
+    bodies.some(({ mass, orbit }) => mass >= giant.least && orbit > giant.beyond),
+    bodies.filter(
+      ({ mass, orbit, fluid }) =>
+        fluid === false && mass >= least && mass <= most && orbit < small.within,
+    ).length >= small.count,
+    bodies.every(({ mass, orbit }) => mass < clear.least || orbit >= clear.within),
+  ];
+}
+
 export function linesOf(found: Disk[], forms: boolean): string[] {
   const count = found.length;
   const crossed = found
@@ -1477,6 +1496,18 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     shared(
       () => `Giants of 30 Earths or more beyond 30.7 AU: ${beyond.toFixed(1)} a hundred stars.`,
     ),
+    ...(found.every(({ bodies }) => bodies.every(({ fluid }) => fluid !== undefined))
+      ? [
+          forming(() => {
+            const { giant, small, clear } = LIKE_SUN;
+            const like = found.map(likeSunOf);
+            const shareOf = (test: (one: boolean[]) => boolean) =>
+              ((100 * like.filter(test).length) / count).toFixed(2);
+            const [far, inner, bare] = [0, 1, 2].map((at) => shareOf((one) => one[at]));
+            return `Like the Solar System, of ${count} Suns: ${far} % with a giant of ${giant.least} Earths or more beyond ${giant.beyond} AU; ${inner} % with ${small.count} bodies or more of ${small.masses.join(" to ")} Earths without an envelope inside ${small.within} AU; ${bare} % with nothing of ${clear.least} Earths or more inside ${clear.within} AU; ${shareOf((one) => one.every(Boolean))} % with all three.`;
+          }),
+        ]
+      : []),
     ...(leaned
       ? [
           shared(

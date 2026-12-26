@@ -23,6 +23,7 @@ export interface Kept {
   orbit: number;
   stretch: number;
   size: number;
+  fluid?: boolean;
 }
 
 export interface Seen {

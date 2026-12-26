@@ -2,8 +2,8 @@ import { drawnGapOf } from "../src/dust.ts";
 import {
   type Encounters,
   encountersOf,
-  massOf,
   type Planet,
+  pulledOf,
   sizeOf,
   unheldIn,
 } from "../src/encounters.ts";
@@ -24,11 +24,13 @@ export interface Moduled {
 }
 
 export function keptOf(planet: Planet): Kept {
+  const { mass, radius, fluid } = pulledOf(planet);
   return {
-    mass: massOf(planet) / EARTH_MASS,
+    mass: mass / EARTH_MASS,
     orbit: planet.orbit / ASTRONOMICAL_UNIT,
     stretch: planet.stretch,
-    size: sizeOf(massOf(planet), planet.gas) / EARTH_RADIUS,
+    size: radius / EARTH_RADIUS,
+    fluid,
   };
 }
 
