@@ -317,6 +317,8 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 
 const ONE_PAST_SEEDS = Array.from({ length: 29 }, (_, at) => at + 1);
 const LATE_PARTED = 3;
+const GROWING_TODO =
+  "a planet read while it grows is walked whole as the body it is at its age, so at 8 million years, with 0.4 of its mass, the heat out of its rock is 0.323 W/m2 at 0.18 million years where a later read tells 0.280: issue #706, water.md W1";
 
 let readTwice: Promise<ReadTwice[]> | null = null;
 const readTwiceBy = () => {
@@ -402,6 +404,30 @@ test("a planet whose first stage ends before the first step of the grid keeps on
   const ending = early.before?.[0]?.past.filter(({ since }) => since === levels[1].time) ?? [];
   assert.equal(ending.length, 2);
   assert.deepEqual(partedAt(early, later), []);
+});
+
+test("a planet read while it still grows toward its first level keeps the steps a later read tells", {
+  todo: GROWING_TODO,
+}, () => {
+  const MEGAYEAR = 1e6 * YEAR;
+  const levels = [
+    { time: 12 * MEGAYEAR, mass: 0.6, gas: 1 },
+    { time: 30 * MEGAYEAR, mass: 1, gas: 1 },
+  ];
+  const planet = {
+    orbit: 1.05 * ASTRONOMICAL_UNIT,
+    mass: EARTH_MASS,
+    made: { gas: 0, water: 5e-4 },
+    done: levels[1].time,
+    levels,
+    moons: [],
+  };
+  const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+  const readAt = (age: number) => sketchSystem(1, { star: null, age, layout }).bodies[1].physics;
+  const [growing, grown, later] = [8 * MEGAYEAR, 20 * MEGAYEAR, 4.5 * GIGAYEAR].map(readAt);
+  assert.ok(growing.mass < grown.mass && (later.before?.length ?? 0) === 1);
+  assert.deepEqual(partedAt(grown, later), []);
+  assert.deepEqual(partedAt(growing, later), []);
 });
 
 test("a made body's past ends at its age, begins a step at its last blow and tells each later blow in the step that holds it", async () => {
