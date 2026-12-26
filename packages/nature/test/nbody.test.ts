@@ -12,9 +12,10 @@ import {
   type Member,
   SUN_MASS,
   SUN_RADIUS,
+  type Survey,
   starborn,
 } from "../src/index.ts";
-import { surveyed } from "./systems.ts";
+import { surveyed, trimmedOf } from "./systems.ts";
 import { LONE_GIANT, planOf } from "./worlds.ts";
 
 const UP = { x: 0, y: 0, z: 1 };
@@ -67,18 +68,33 @@ function arrange(circles: Circle[]) {
   return assemble(members, at, speed);
 }
 
-test("the tree of a made system holds the orbits the generator gave its bodies", () => {
+const cutOf = (value: number) => trimmedOf(value) / value;
+
+function weightOf(system: Survey, id: number): number {
+  const kids = system.bodies.filter(({ parent }) => parent === id);
+  return kids.reduce((sum, kid) => sum + weightOf(system, kid.id), system.bodies[id].physics.mass);
+}
+
+test("the tree of a made system holds the orbits the generator gave its bodies, but for their cut digits and the mass within each, as its nearest point magnifies them", () => {
   for (let seed = 1; seed <= 24; seed++) {
     const system = surveyed(seed, { star: null });
     const jacobi = jacobiOf(system);
-    for (const body of system.bodies) {
-      if (body.parent === null || body.shared !== null) {
+    for (const { id, name, parent, shared, physics } of system.bodies) {
+      if (parent === null || shared !== null) {
         continue;
       }
-      const label = `seed ${seed} ${body.name}`;
-      assert.ok(Math.abs(jacobi.orbits[body.id] / body.physics.orbit - 1) < 1e-3, label);
-      assert.ok(Math.abs(jacobi.stretches[body.id] - body.physics.stretch) < 1e-3, label);
-      assert.ok(Math.abs(jacobi.years[body.id] / body.physics.year - 1) < 1e-3, label);
+      const { orbit, stretch, year, mass } = physics;
+      const hub = system.bodies[parent].physics.mass;
+      const within = system.bodies
+        .filter((other) => other.parent === parent && other.id !== id)
+        .filter((other) => other.physics.orbit <= orbit)
+        .reduce((sum, other) => sum + weightOf(system, other.id), weightOf(system, id) - mass);
+      const pull = 3 * cutOf(orbit) + 2 * cutOf(year) + cutOf(hub) + within / hub;
+      const magnified = (pull * (1 + stretch)) / (1 - stretch);
+      const label = `seed ${seed} ${name}, stretched ${stretch}, a pull off by ${pull}`;
+      assert.ok(Math.abs(jacobi.orbits[id] / orbit - 1) < magnified, label);
+      assert.ok(Math.abs(jacobi.stretches[id] - stretch) < pull * (1 + stretch), label);
+      assert.ok(Math.abs(jacobi.years[id] / year - 1) < 2 * magnified, label);
     }
   }
 });

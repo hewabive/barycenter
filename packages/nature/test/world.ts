@@ -1,47 +1,31 @@
 import assert from "node:assert/strict";
 import { breakOf, limitOf, paceOf, storeOf } from "../src/figure.ts";
-import {
-  GIGAYEAR,
-  type Sketch,
-  sketchSystem,
-  starborn,
-  surveySystem,
-  wrapped,
-} from "../src/index.ts";
+import { GIGAYEAR, type Sketch, starborn, surveySystem, wrapped } from "../src/index.ts";
 import { turningOf } from "../src/interior.ts";
-import {
-  ASTRONOMICAL_UNIT,
-  densityOf,
-  EARTH_MASS,
-  GRAVITY,
-  HOUR,
-  ICY_SHARE,
-} from "../src/physics.ts";
-import { INTACT_MOST, LARGE_MOST } from "../src/strike.ts";
+import { ASTRONOMICAL_UNIT, densityOf, EARTH_MASS, GRAVITY, ICY_SHARE } from "../src/physics.ts";
+import { INTACT_MOST, LARGE_MOST, unitOf } from "../src/strike.ts";
 import { recordFor } from "../src/system.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
 import type { Body } from "../src/types.ts";
 import { sketched, surveyed } from "./systems.ts";
 
-export interface Mooned {
+export interface Taken {
   earths: number;
   lunar: number;
   midway: number;
   midwayLunar: number;
-}
-
-export interface Taken extends Mooned {
   held: number;
   near: number;
   free: number;
   tied: number;
   nearer: number;
   kept: number;
-  days: number[];
+  spins: number[];
   heaviest: number;
 }
 
 const HALF_MOON = 0.5 * 7.342e22;
+const MERCURY = 3.301e23;
 const MIDWAY = [0.5 * ASTRONOMICAL_UNIT, 4 * ASTRONOMICAL_UNIT];
 const LUMP = 1e-4;
 const DOUBLE = 0.04;
@@ -62,37 +46,6 @@ function heldBy(body: Body, bodies: Body[]): number {
 
 const icyIn = ({ ice, lost, mass }: Body["physics"]) => ice + lost / mass >= ICY_SHARE;
 
-type Placed = Pick<Body, "id" | "parent" | "physics">;
-
-const noneMooned = (): Mooned => ({ earths: 0, lunar: 0, midway: 0, midwayLunar: 0 });
-
-function countMooned(found: Mooned, { id, physics }: Placed, bodies: Placed[]): void {
-  if (wrapped(physics) || icyIn(physics) || physics.mass <= 0.5 * EARTH_MASS) {
-    return;
-  }
-  const large = bodies.some((moon) => moon.parent === id && moon.physics.mass > HALF_MOON);
-  found.earths += 1;
-  found.lunar += large ? 1 : 0;
-  if (physics.orbit >= MIDWAY[0] && physics.orbit <= MIDWAY[1]) {
-    found.midway += 1;
-    found.midwayLunar += large ? 1 : 0;
-  }
-}
-
-export function moonedOf(seeds: number[]): Mooned {
-  const found = noneMooned();
-  for (const seed of seeds) {
-    const { bodies } = sketchSystem(seed, { star: null, age: 0.2 * GIGAYEAR });
-    for (const body of bodies) {
-      const star = body.parent === null ? null : bodies[body.parent];
-      if (star !== null && starborn(star.physics) && !starborn(body.physics)) {
-        countMooned(found, body, bodies);
-      }
-    }
-  }
-  return found;
-}
-
 function bidOf(system: Sketch, body: Body): number {
   const held = recordFor(system, body.name)?.legs.find(({ what }) => what === "held");
   return held === undefined || !Number.isFinite(held.from)
@@ -107,8 +60,11 @@ export function takenOf(seeds: number[]): Taken {
   let tied = 0;
   let nearer = 0;
   let kept = 0;
-  const days: number[] = [];
-  const mooned = noneMooned();
+  const spins: number[] = [];
+  let earths = 0;
+  let lunar = 0;
+  let midway = 0;
+  let midwayLunar = 0;
   let heaviest = 0;
   for (const seed of seeds) {
     const drawn = sketched(seed, { star: null });
@@ -158,11 +114,19 @@ export function takenOf(seeds: number[]): Taken {
         assert.ok(whole || most < DOUBLE * born, `${label} is a pair too heavy`);
         if (!icy) {
           heaviest = Math.max(heaviest, most / physics.mass);
-          if (physics.mass > 0.2 * EARTH_MASS && physics.lock === undefined) {
-            days.push(physics.day / HOUR);
+          const merged = physics.before !== undefined && physics.before.length > 0;
+          if (merged && physics.mass > 0.2 * EARTH_MASS && physics.lock === undefined) {
+            spins.push(heldBy(young, once) / unitOf(physics));
+          }
+          const earthy = physics.mass > 0.5 * EARTH_MASS;
+          const mooned = earthy && most > HALF_MOON ? 1 : 0;
+          earths += earthy ? 1 : 0;
+          lunar += mooned;
+          if (physics.mass > MERCURY && physics.orbit > MIDWAY[0] && physics.orbit < MIDWAY[1]) {
+            midway += 1;
+            midwayLunar += mooned;
           }
         }
-        countMooned(mooned, young, once);
       }
       const holder = moons.find((moon) => moon.physics.year === day);
       if (holder !== undefined) {
@@ -173,5 +137,18 @@ export function takenOf(seeds: number[]): Taken {
       }
     }
   }
-  return { held, near, free, tied, nearer, kept, days, heaviest, ...mooned };
+  return {
+    earths,
+    lunar,
+    midway,
+    midwayLunar,
+    held,
+    near,
+    free,
+    tied,
+    nearer,
+    kept,
+    spins,
+    heaviest,
+  };
 }

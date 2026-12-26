@@ -128,7 +128,7 @@ const MOON_GIVEN = {
 };
 
 const WAY_LOST =
-  "a way to another planet ends unsettled, 1e10 to 5e11 m off on the three given worlds that lose it, with no trouble given: issue #469, architecture.md";
+  "a way to another planet ends unsettled, 1e10 to 6e11 m off on three given worlds that stand upright and on more that lean, with no trouble given: issue #469, architecture.md";
 
 const WAY_DOWN_LOST =
   "a way down from a moon ends unsettled and under the ground, 860 to 900 km under it on a given Earth with its Moon, as a pass bound to its planet is read off a curve between two far points of the forecast: issue #600, architecture.md";
@@ -138,12 +138,14 @@ const rockAt = (
   units: number,
   stretch: number,
   moons: GivenPlanet["moons"] = [],
+  tilt = 0,
 ): GivenPlanet => ({
   orbit: units * ASTRONOMICAL_UNIT,
   stretch,
   mass: earths * EARTH_MASS,
   made: { gas: 0 },
   moons,
+  tilt,
 });
 
 const givenRails = (suns: number, planets: GivenPlanet[]) => {
@@ -236,14 +238,16 @@ interface Crossing {
   suns: number;
   inner: [units: number, stretch: number];
   outer: [units: number, stretch: number];
-  lost: "out" | "in" | null;
+  lean: number;
+  lost: ("out" | "in")[];
 }
 
 const CROSSINGS: Crossing[] = [
-  { suns: 1, inner: [1, 0.0167], outer: [1.52, 0.093], lost: "in" },
-  { suns: 1, inner: [1, 0.05], outer: [5, 0.05], lost: "out" },
-  { suns: 0.225, inner: [20.7, 0.35], outer: [41, 0.46], lost: "out" },
-  { suns: 0.225, inner: [20.7, 0.05], outer: [41, 0.05], lost: null },
+  { suns: 1, inner: [1, 0.0167], outer: [1.52, 0.093], lean: 0, lost: ["in"] },
+  { suns: 1, inner: [1, 0.0167], outer: [1.52, 0.093], lean: 1.2, lost: ["out", "in"] },
+  { suns: 1, inner: [1, 0.05], outer: [5, 0.05], lean: 0, lost: ["out"] },
+  { suns: 0.225, inner: [20.7, 0.35], outer: [41, 0.46], lean: 0, lost: ["out"] },
+  { suns: 0.225, inner: [20.7, 0.05], outer: [41, 0.05], lean: 0, lost: [] },
 ];
 
 function beyondOf(
@@ -268,11 +272,14 @@ function beyondOf(
 }
 
 test("a way to another planet leaves the hold of the first and passes the second as asked", async (t) => {
-  for (const { suns, inner, outer, lost } of CROSSINGS) {
-    const flown = givenRails(suns, [rockAt(0.1, ...inner), rockAt(0.1, ...outer)]);
+  for (const { suns, inner, outer, lean, lost } of CROSSINGS) {
+    const flown = givenRails(
+      suns,
+      [inner, outer].map((orbit) => rockAt(0.1, ...orbit, [], lean)),
+    );
     for (const way of ["out", "in"] as const) {
-      const label = `${way} between ${inner[0]} and ${outer[0]} AU, stretched ${inner[1]} and ${outer[1]}, round ${suns} Suns`;
-      await t.test(label, { todo: way === lost ? WAY_LOST : false }, () => {
+      const label = `${way} between ${inner[0]} and ${outer[0]} AU, stretched ${inner[1]} and ${outer[1]}, leaning by ${lean}, round ${suns} Suns`;
+      await t.test(label, { todo: lost.includes(way) ? WAY_LOST : false }, () => {
         const { way: led, off } = way === "out" ? beyondOf(flown, 1, 2) : beyondOf(flown, 2, 1);
         assert.ok(led.settled && off < 5e3, `${off} m off`);
       });

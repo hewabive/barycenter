@@ -19,10 +19,20 @@ export interface World {
   layout: GivenSystem;
 }
 
+const LEAN = 0.14;
+
+const leaning = (planet: GivenPlanet): GivenPlanet => ({
+  ...planet,
+  told: { lean: LEAN, ...planet.told },
+});
+
 export const planOf = ({ layout, age }: World, then = age): Plan => ({
   star: null,
   age: then,
-  layout,
+  layout: {
+    ...layout,
+    zones: layout.zones.map((zone) => ({ ...zone, planets: zone.planets.map(leaning) })),
+  },
 });
 
 export const laidAs = (world: World, then?: number): Sketch => sketched(1, planOf(world, then));
@@ -373,6 +383,29 @@ export const MOON_CARRIED_OFF: World[] = [500, 600, 700].map((apart) => ({
   label: `a moon the tide carries out past what the cycles leave, under a companion at ${apart} AU`,
   age: 2 * GIGAYEAR,
   layout: rockUnder(apart, 1.3, 5, 0, [[0.001, 0.0001]]),
+}));
+
+export const SWUNG_LOOSE: World[] = [120, 130, 140].map((near) => ({
+  label: `a gas dwarf with a moon at sixty degrees from one ${near} million metres off that meets the next in a resonance`,
+  age: 0.2 * GIGAYEAR,
+  layout: {
+    star: { mass: 0.5 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 14 * ASTRONOMICAL_UNIT,
+            mass: 11 * EARTH_MASS,
+            made: { gas: 0.05 },
+            moons: [
+              { mass: 1.3e21, orbit: near * 1e6, stretch: 0, beside: 1e16 },
+              { mass: 6e21, orbit: 1.62 * near * 1e6, stretch: 0 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 }));
 
 export const DRAWN_OVAL: World[] = [0.115, 0.12, 0.125].map((units) => ({

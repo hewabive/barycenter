@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DAY, GIGAYEAR, YEAR } from "../src/physics.ts";
+import { breakOf } from "../src/figure.ts";
+import { turningOf } from "../src/interior.ts";
+import { DAY, GIGAYEAR, GRAVITY, YEAR } from "../src/physics.ts";
 import { legAt, skyAt } from "../src/record.ts";
+import { unitOf } from "../src/strike.ts";
 import { recordFor } from "../src/system.ts";
+import type { Physics } from "../src/types.ts";
 import { planetsOf, sketched } from "./systems.ts";
 
 const close = (one: number, other: number, share: number) =>
   Math.abs(one - other) <= share * Math.max(Math.abs(one), Math.abs(other));
 
-test("the day of a planet runs into the day its star holds it at, but for a heavy moon or a planet swallowed at that moment", () => {
+test("the day of a planet runs into the day its star holds it at, but for a moon that turns it on or a planet swallowed at that moment", () => {
   let joined = 0;
   let early = 0;
   let heavy = 0;
@@ -28,9 +32,17 @@ test("the day of a planet runs into the day its star holds it at, but for a heav
       }
       if (!close(eve, then, 0.1)) {
         const after = sketched(seed, { star: null, age: held * (1 + 1e-3) });
+        const later = after.bodies.find(({ name }) => name === body.name);
+        const lent = after.bodies
+          .filter(({ parent, physics }) => parent === later?.id && physics.year < eve)
+          .reduce((sum, { physics: { mass, orbit } }) => sum + mass * Math.sqrt(orbit), 0);
+        const lack = (physics: Physics) =>
+          (unitOf(physics) * turningOf(physics) * 2 * Math.PI * (1 / eve - 1 / then)) /
+          breakOf(physics.mass, physics.radius);
         assert.ok(
-          after.bodies.every(({ name }) => name !== body.name),
-          `seed ${seed}, ${body.name}, not swallowed at its hold: ${eve / DAY} ${then / DAY}`,
+          later === undefined ||
+            lent * Math.sqrt(GRAVITY * later.physics.mass) > lack(later.physics),
+          `seed ${seed}, ${body.name}, neither swallowed at its hold nor turned on by a moon that falls: ${eve / DAY} ${then / DAY}`,
         );
         continue;
       }

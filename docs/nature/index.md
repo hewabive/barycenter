@@ -34,7 +34,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [envelope-loss](envelope-loss.md): gas lost as a disk clears and by hard light
 - [struck-gas](struck-gas.md): the gas a merger takes
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, mergers
-- [chains](chains.md): cores caught in resonance in the gas: when a chain catches, stretches, lets go, and crosses without gas
+- [chains](chains.md): cores caught in resonance: when a chain catches, stretches, lets go, and crosses without gas
 - [forming-checks](forming-checks.md): many cores in one disk against observed giants and NGPPS, the forming sheets
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each
 - [encounters-sun](encounters-sun.md): encounters over Sun disks of the sheet and published embryos: chains kept whole, stretch of giants, planets thrown out
@@ -107,7 +107,8 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [cloud-deck](cloud-deck.md): cloud under the star of a slow body
 - [rain](rain.md): rain, runoff and the classes of climate
 - [moons](moons.md): which are born, what they are made of, their first orbits
-- [giant-impacts](giant-impacts.md): what an impact leaves, how planets are finished, their spin
+- [giant-impacts](giant-impacts.md): what one leaves
+- [struck-spins](struck-spins.md): day, lean, moon of impacts
 - [moon-tides](moon-tides.md): paths, momentum of a planet and its moon, losses, moons a scattered giant keeps
 - [gas-yield](gas-yield.md): the yield of bodies in gas to their moons and their star
 - [leaning-tides](leaning-tides.md): tides of moons on leaning orbits, and of fast ones in gas
@@ -116,7 +117,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [rings](rings.md): rings, belts
 - [ring-moons](ring-moons.md): the moons rings gather
 - [planet-disks](planet-disks.md): disks of young planets
-- [spin-lock](spin-lock.md): one day per body, braking, resonances of spin, rounding
+- [spin-lock](spin-lock.md): braking, resonances of spin, rounding
 - [life](life.md): when life begins, ends and comes back, the record a body keeps; [evidence](evidence/life.md)
 - [organic](organic.md): life without oxygen, the organic carbon of the crust; evidence with life
 - [oxygenic](oxygenic.md): oxygenic life, what it makes, what of it decays or is buried by phosphorus, where low oxygen ends; [evidence](evidence/oxygenic.md) and with life

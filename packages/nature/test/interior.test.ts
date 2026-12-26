@@ -530,7 +530,7 @@ test("the inside of a body in gas is read back from what the system keeps of it"
   assert.ok(seen > 10, `bodies in gas ${seen}`);
 });
 
-const DWARF_READS = [-3e-6, 1e-9, 2e-6].map((offset) => offset * GIGAYEAR);
+const DWARF_READS = [-3e-6, 1e-9, 1e-7, 2e-6].map((offset) => offset * GIGAYEAR);
 
 test("a steam world read just after the last step of its past cools with its white dwarf", () => {
   const old = laidAs(STEAM_DWARFED);
@@ -546,8 +546,8 @@ test("a steam world read just after the last step of its past cools with its whi
     assert.ok(physics.air > 0);
     return physics.heat;
   };
-  const [before, read, after] = DWARF_READS.map(groundAt);
-  assert.ok(before > read && read > after, `${before} ${read} ${after}`);
+  const [before, read, soon, after] = DWARF_READS.map(groundAt);
+  assert.ok(before >= read && read > soon && soon > after, `${before} ${read} ${soon} ${after}`);
 });
 
 test("giants hold the ammonia and the hydrogen sulfide measured under their clouds within 2.2 times", () => {

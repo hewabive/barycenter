@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fullOf, limitOf, rateOf, storeOf } from "../src/figure.ts";
 import { turningOf } from "../src/interior.ts";
+import { drawnBack, leanOf } from "../src/leans.ts";
 import { framesOf, type Spin, stageAt } from "../src/momentum.ts";
 import { DAY, EARTH_MASS, EARTH_RADIUS, GIGAYEAR, GRAVITY, HOUR, YEAR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
@@ -22,11 +23,13 @@ import {
 import { lengthOf } from "../src/vector.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
+import { GATHERED, laidAs, planetOf } from "./worlds.ts";
 
 const NEVER = Number.POSITIVE_INFINITY;
 const BORN = 1e7 * YEAR;
 const PARTS = 16;
 const CLOSE = 1e-9;
+const DEGREE = Math.PI / 180;
 const HEAVY = 0.08;
 const TIMES = Array.from({ length: 66 }, (_, at) => BORN + 13 * GIGAYEAR * (at / 65) ** 3);
 
@@ -264,6 +267,53 @@ test("what a moon takes its planet loses, and only a star, a fallen or a lost mo
     `${held} held, ${fell} fell, ${pressed} caught`,
   );
   assert.ok(most > 0);
+});
+
+test("a moon that falls leaves its planet all it holds from the Laplace radius on, wherever it was born and however the planet leans", () => {
+  const bearer = bearerOf({ ...earth, day: 500 * HOUR });
+  const [frame] = framesOf(bearer);
+  const [level, share] = [6, 0.01];
+  const born = aloneOf(bearer).store(BORN);
+  let fallen = 0;
+  for (const tilt of [0, 30, 60, 75, 80, 90, 100, 105, 128, 180]) {
+    for (const start of [4, 9]) {
+      const lean = leanOf(tilt * DEGREE, null, level * EARTH_RADIUS);
+      const rider = { ...riderOf(bearer, share, start), lean };
+      const path = pathOf(bearer, rider);
+      const label = `${tilt} degrees from ${start} radii`;
+      assert.ok(path.ending === "fell", `${label}: ${path.ending}`);
+      const crosses = start > level && drawnBack(lean.beyond, false);
+      const from = crosses ? Math.min(start, level) : start;
+      const [mass, moon] = [bearer.stages[0].mass, rider.mass];
+      const swing =
+        ((mass * moon) / (mass + moon)) * Math.sqrt(GRAVITY * (mass + moon) * from * EARTH_RADIUS);
+      const after = path.spin.store(path.end * (1 + CLOSE));
+      assert.ok(
+        Math.abs(after / (born + swing) - 1) < 1e-6,
+        `${label}: ${after} of ${born + swing}`,
+      );
+      const rate = path.spin.rate(path.end * (1 + CLOSE));
+      assert.ok(
+        Math.abs(rate / (frame.pace * rateOf(after / frame.unit, earth.turning)) - 1) < 1e-9,
+      );
+      fallen += 1;
+    }
+  }
+  assert.equal(fallen, 20);
+});
+
+test("a slow planet a tenth of an Earth falls into turns as fast after, upright or leaning past a right angle", () => {
+  const { age, label, layout } = GATHERED;
+  const [upright, past] = [0.14, 2.2].map((lean) => {
+    const zones = layout.zones.map((zone) => ({
+      ...zone,
+      planets: zone.planets.map((planet) => ({ ...planet, told: { ...planet.told, lean } })),
+    }));
+    const planet = planetOf(laidAs({ age, label, layout: { ...layout, zones } }, 0.2 * GIGAYEAR));
+    assert.ok(Math.abs((planet.tilt ?? 0) - lean) < 1e-9, `${planet.tilt} for ${lean}`);
+    return planet.physics.day / HOUR;
+  });
+  assert.ok(upright < 10 && Math.abs(past / upright - 1) < 1e-3, `${upright} and ${past} hours`);
 });
 
 test("a planet and the moon an impact left it keep what the impact gave them, however heavy the moon", () => {

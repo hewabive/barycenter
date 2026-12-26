@@ -966,6 +966,7 @@ function* moduleOf(
     made: {
       gas: planet.gas / massOf(planet),
       shed: planet.gas < planet.solids,
+      blows: history.marks.flatMap(({ blow }) => blow ?? []),
       ...(water === undefined ? {} : { water }),
     },
     dwarf: false,

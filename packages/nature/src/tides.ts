@@ -374,8 +374,9 @@ function hemOf(rider: Rider, orbit: number, waved: boolean): number {
   return orbit <= level * (1 + CLOSE) && drawnBack(beyond, waved) ? level : NEVER;
 }
 
-export function strandedOf(bearer: Bearer, lean: Lean, orbit: number): boolean {
-  return orbit > lean.level && drawnBack(lean.beyond, wavedIn(givingAt(bearer, 0)));
+function strandedOf(bearer: Bearer, at: number, rider: Rider, orbit: number): boolean {
+  const { beyond, level } = rider.lean ?? LEVEL;
+  return orbit > level * (1 + CLOSE) && drawnBack(beyond, wavedIn(givingAt(bearer, at)));
 }
 
 function pieceAt(pieces: Piece[], time: number): Piece {
@@ -512,12 +513,36 @@ function courseOf(bearer: Bearer, rider: Rider, start: number, spin: number): Co
   return { strands, end: stand.time, ending: "fell" };
 }
 
+function arrivalOf(bearer: Bearer, rider: Rider, start: number, store: number) {
+  if (!strandedOf(bearer, stageAt(bearer, start), rider, rider.orbit)) {
+    return { strands: [], pieces: [], when: start, orbit: rider.orbit, store };
+  }
+  const strands: Strand[] = [];
+  aloneFrom(bearer, strands, start, store);
+  const alone = spinOf(bearer, strands);
+  const way = pathOf(bearer, { ...rider, led: false, born: start }, alone);
+  const { level } = rider.lean ?? LEVEL;
+  const reached = way.pieces.find(({ from }) => orbitAt(bearer, way, from) <= level * (1 + CLOSE));
+  const when = Math.min(reached?.from ?? NEVER, way.end);
+  return {
+    strands: strands.filter(({ from }) => from < when),
+    pieces: way.pieces.filter(({ from }) => from < when),
+    when,
+    orbit: when === NEVER ? level : orbitAt(bearer, way, when),
+    store: when === NEVER ? 0 : alone.store(when),
+  };
+}
+
 function ledFrom(bearer: Bearer, rider: Rider, start: number, store: number): Path {
-  const { strands, end, ending } = courseOf(bearer, rider, start, store);
-  const spin = spinOf(bearer, strands);
+  const come = arrivalOf(bearer, rider, start, store);
+  const { strands, end, ending } =
+    come.when === NEVER
+      ? { strands: [], end: NEVER, ending: null }
+      : courseOf(bearer, { ...rider, orbit: come.orbit, born: come.when }, come.when, come.store);
+  const spin = spinOf(bearer, [...come.strands, ...strands]);
   return {
     rider,
-    pieces: strands.filter(({ swing }) => swing > 0),
+    pieces: [...come.pieces, ...strands.filter(({ swing }) => swing > 0)],
     end,
     ending,
     spin,
@@ -886,7 +911,7 @@ function driveOf(
     return still(from, pushed, "lost");
   }
   const lead = riders.findIndex((rider, member) => rider.led && !passive[member]);
-  if (lead >= 0 && from < bearer.tied) {
+  if (lead >= 0 && from < bearer.tied && !strandedOf(bearer, at, riders[lead], orbits[lead])) {
     const towards = (sign: number) =>
       sign * pullBy((member) => (member === lead ? sign : signs[member])) * scales[lead];
     const load = {

@@ -31,6 +31,7 @@ export interface GivenMoon {
   tip?: number;
   begun?: number;
   told?: Partial<Lot>;
+  beside?: number;
 }
 
 export interface Share {

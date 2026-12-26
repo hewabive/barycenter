@@ -379,6 +379,11 @@ export function moonsOf(
       const moon = kin(each.mass, each.orbit, false, null, dice, each);
       settle(moon);
       moons.push(moon);
+      if (each.beside !== undefined) {
+        const sway = between(rare, TROJAN_SWAY[0], TROJAN_SWAY[1]);
+        const share = trojan(1, sway, moon.physics.mass / host.mass, moon.physics.year);
+        moons.push(sharing(moon, each.beside, share));
+      }
     }
     return moons;
   }

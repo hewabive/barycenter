@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fullOf, rateOf } from "../src/figure.ts";
+import type { Blow } from "../src/history.ts";
 import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, EARTH_RADIUS, GRAVITY, HOUR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import {
@@ -20,6 +21,7 @@ import {
   unitOf,
   vaporOf,
 } from "../src/strike.ts";
+import type { Vector } from "../src/types.ts";
 import { add, cross, lengthOf, scale } from "../src/vector.ts";
 
 const MOON_MASS = 7.342e22;
@@ -311,6 +313,63 @@ test("impacts are drawn as fast and as steep as perfect accretion has them, and 
   const published = (Math.SQRT2 / 0.4) * 0.24 * 0.62 * 1.19;
   assert.ok(Math.abs(published / (2 / 3.3) - 1) < 0.04, `${published}`);
   assert.ok(Math.abs(Math.hypot(2 / 3.3, squared(stirred)) / (2.35 / 3.3) - 1) < 0.01);
+});
+
+const leanOf = (spin: Vector) => Math.acos(spin.z / lengthOf(spin));
+
+const blowOf = (whole: number, share: number, fast: number): Blow => {
+  const mass = share * whole;
+  return { mass, whole, speed: fast, heat: 0.5 * mass * (1 - share) * fast ** 2 };
+};
+
+test("the blows a planet was told merge however fast, and those from all sides leave its axis any way", () => {
+  const random = createRandom(21);
+  const leans = Array.from({ length: 4000 }, () => {
+    let spin = stirredSpin(random, {
+      mass: 0.2 * EARTH_MASS,
+      radius: EARTH_RADIUS * Math.cbrt(0.2),
+      turning: 0.33,
+    });
+    for (const [part, share, fast] of [
+      [0.4, 0.5, 0],
+      [0.6, 1 / 3, 5e3],
+      [1, 0.4, 6e4],
+    ]) {
+      const mass = part * EARTH_MASS;
+      const body = { mass, radius: EARTH_RADIUS * Math.cbrt(part), turning: 0.33 };
+      const struck = drawStruck(
+        random,
+        { ...body, icy: false, calm: false, spin },
+        () => true,
+        blowOf(mass, share, fast),
+      );
+      const lost = struck.escaped.mass + (struck.moon?.mass ?? 0);
+      assert.ok(Math.abs((struck.mass + lost) / mass - 1) < 1e-9);
+      spin = struck.spin;
+    }
+    return leanOf(spin);
+  });
+  const under = leans.filter((lean) => lean < 0.45).length / leans.length;
+  const back = leans.filter((lean) => lean > Math.PI / 2).length / leans.length;
+  assert.ok(Math.abs(under - 0.05) < 0.012, `${under} lean under 0.45`);
+  assert.ok(Math.abs(back - 0.5) < 0.03, `${back} turn backward`);
+});
+
+test("one Earth can lay an upright Uranus on its side, and a hundredth of it cannot", () => {
+  const random = createRandom(98);
+  const uranus = { mass: 14.54 * EARTH_MASS, radius: 2.5362e7, turning: 0.23 };
+  const rate = (2 * Math.PI) / (17.24 * HOUR);
+  const upright = { x: 0, y: 0, z: 0.23 * uranus.mass * uranus.radius ** 2 * rate };
+  const leaned = (share: number) =>
+    Array.from({ length: 1000 }, () => {
+      const body = { ...uranus, icy: true, calm: false, spin: upright };
+      return leanOf(drawStruck(random, body, () => true, blowOf(uranus.mass, share, 0)).spin);
+    }).sort((one, two) => one - two);
+  const heavy = leaned(1 / 14.54);
+  const light = leaned(0.01 / 14.54);
+  const aside = heavy.filter((lean) => lean > (80 * Math.PI) / 180).length / heavy.length;
+  assert.ok(aside > 0.2 && aside < 0.6, `${aside} lean past 80 degrees`);
+  assert.ok(light[999] < (3 * Math.PI) / 180, `${light[999]}`);
 });
 
 test("an embryo is a sixth of an Earth at 1 AU and heavier farther out", () => {

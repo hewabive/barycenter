@@ -435,10 +435,12 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         );
       const gas = planet.gas / massOf(planet);
       const shed = planet.gas < planet.solids;
-      assert.deepEqual(laid.lot, lotWith({ gas, shed, water }));
+      const blows = history.marks.flatMap(({ blow }) => blow ?? []);
+      assert.ok(blows.length > 0, "a merged body holds the blows that merged it");
+      assert.deepEqual(laid.lot, lotWith({ gas, shed, water, blows }));
       if (water > 0.01) {
         wet++;
-        assert.notEqual(laid.lot.damp, lotWith({ gas, shed }).damp);
+        assert.notEqual(laid.lot.damp, lotWith({ gas, shed, blows }).damp);
       }
     }
   }

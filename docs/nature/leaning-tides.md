@@ -1,8 +1,8 @@
 # Tides of leaning moons
 
 Which way the tide carries a moon by the lean of its orbit and the turning of its planet, and which part of that tide meets a yield in gas. How far a yield carries it is in [moon-tides](moon-tides.md), the yield itself in [gas-yield](gas-yield.md).
-Code: `packages/nature/src/leans.ts` (`partsOf`, `partsAround`, `leanOf`, `pushOf`, `wavedAt`, `WAVES_REACH`), `tides.ts` (`pathOf`, `hemOf`, `strandedOf`), `momentum.ts` (`marched`), `system.ts` (`swayed`).
-Tests: `packages/nature/test/leans.test.ts`, `tides.test.ts`.
+Code: `packages/nature/src/leans.ts` (`partsOf`, `partsAround`, `leanOf`, `pushOf`, `wavedAt`, `WAVES_REACH`), `tides.ts` (`pathOf`, `hemOf`, `strandedOf`, `arrivalOf`), `momentum.ts` (`marched`), `system.ts` (`swayed`).
+Tests: `packages/nature/test/leans.test.ts`, `tides.test.ts`, `momentum.test.ts`.
 
 ## Five parts
 
@@ -26,8 +26,9 @@ Tests: `packages/nature/test/leans.test.ts`, `tides.test.ts`.
 ## At the Laplace radius
 
 - A moon that is pushed out inside the Laplace radius and drawn in beyond it comes to that radius from either side and rests on it, for as long as the two pushes stand against each other. It is laid on the radius itself, so no step carries it over and back.
-- This asks a planet that leans far over, as beyond the radius an upright moon keeps to the plane of the orbit of the planet and so leans to its equator as the planet does.
-- A moon born beyond the radius of such a planet is not the one that shares its momentum with it, though it be the heaviest ([moon-tides](moon-tides.md)).
+- A moon born with its planet goes about it the way it spins, on both sides of the radius. The bulge and the star do not tell a pole from its opposite, so of the two ways round in the plane that lasts such a moon has the one within a right angle of the spin (Tremaine and others 2009, their equations 20). Beyond the radius of a planet that leans past 90° it circles backward to the year and leans to the equator by 180° less the lean of the planet.
+- So it rests on the radius only where its planet leans by 76.8 to 103.2°, or by 68.6 to 111.4° in gas (computed here).
+- The heaviest moon, if born beyond the radius of a planet that leans so far, is drawn in while the planet turns as one with no moon. From the radius on, or from where it is torn if that is farther out, the two keep their momentum between them ([moon-tides](moon-tides.md)), so a fall leaves the planet all the orbit held there (`arrivalOf`; test "a moon that falls leaves its planet all it holds").
 
 ## Checks
 
@@ -35,7 +36,9 @@ Tests: `packages/nature/test/leans.test.ts`, `tides.test.ts`.
 
 ## Known wrong
 
-- The heaviest moon, which shares its momentum with the planet, is moved as an upright one whatever the lean of the planet: beyond the Laplace radius of a solid planet its push should be 2 percent less where that planet leans as the Earth, and 21 percent less at 45° (computed here).
+- The heaviest moon, where it shares its momentum with the planet, is moved as an upright one whatever the lean of the planet: beyond the Laplace radius of a solid planet its push should be 2 percent less where that planet leans as the Earth, 21 percent less at 45°, 52 at 60° and all of it at 76.8° (computed here).
+- What an orbit loses beyond the radius of a planet that leans by 76.8 to 103.2° goes to the planet across its spin and rights it, as the tide acts between the two alone (derived here). Here the lean stays, and that part is lost: 29 percent of what the orbit held for a moon born at twice the radius.
+- From 0.9 to 1.25 of the radius of a planet that leans by 68.875 to 111.125° no round orbit lasts, and moons that drift in through there swing in stretch, in one run up to 0.45 (Tremaine and others 2009). Here they come through on their round orbit.
 - The yield of waves changes with the beat by orders of magnitude around its average (Ogilvie 2013), and Triton hangs on one part at one beat, so its pace is no surer than that.
 - The core of a giant yields of itself at every beat (Remus and others 2012), also to the parts that meet no waves. Its share is not told apart from that of the waves, so those parts are given none of it.
 - A tide also turns the plane of a leaning orbit and rounds it. Here the lean of a moon stays as it is born, and its stretch is lost by the tide in the moon alone.

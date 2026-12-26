@@ -207,7 +207,6 @@ import {
   type Stage,
   shownOf,
   spaceOf,
-  strandedOf,
   type Train,
   tidedBy,
   tidedStages,
@@ -274,6 +273,9 @@ const GIVEN_SALT = 0x428a2f98;
 export const KIN_EDGE = 20000 * ASTRONOMICAL_UNIT;
 const KIN_HELD = 20;
 const CLEAR_ROOM = 1.15;
+const beyondOf = ({ tilt }: Draft, tip: number | null) =>
+  tip === null ? ((tilt ?? 0) > Math.PI / 2 ? Math.PI : 0) : gentle(tip);
+
 const strayed = ({ inner, outer }: Ground, orbit: number, stretch: number) =>
   orbit * (1 - stretch) < inner || orbit * (1 + stretch) > outer;
 const ANCHOR_IN = 1.6;
@@ -989,13 +991,10 @@ function laid(world: number, plan: Plan): Laid {
       .filter((moon) => moon.shared === null && !moon.apart)
       .sort((left, right) => left.physics.orbit - right.physics.orbit);
     const natal = bearer.bulge?.((2 * Math.PI) / bearer.day, bearer.stages[0]) ?? 0;
-    const leanFor = ({ tip, level }: Kin) => leanOf(tilt, tip ?? 0, level(natal));
     const lead = turning
       ? riders.reduce<Kin | null>(
           (most, moon) =>
-            moon.tip === null &&
-            (most === null || moon.physics.mass > most.physics.mass) &&
-            !strandedOf(bearer, leanFor(moon), moon.physics.orbit)
+            moon.tip === null && (most === null || moon.physics.mass > most.physics.mass)
               ? moon
               : most,
           null,
@@ -1017,7 +1016,7 @@ function laid(world: number, plan: Plan): Laid {
         seed: Math.floor(moon.lot.vigor * 0x7fffffff),
         regular: moon.tip === null,
         damping: dampingOf(moon.physics, groundOf(moon.site.record)),
-        lean: leanFor(moon),
+        lean: leanOf(tilt, moon.tip, moon.level(natal)),
       };
     });
     const walkers = riders.map(({ physics, site, locking, begun }) => ({
@@ -1264,7 +1263,7 @@ function laid(world: number, plan: Plan): Laid {
       lean: null,
       sided: (beyond) =>
         beyond
-          ? { slant: null, plane: parent, lean: gentle(moon.tip ?? 0) }
+          ? { slant: null, plane: parent, lean: beyondOf(drafts[parent], moon.tip) }
           : { slant: moon.tip, plane: null, lean: null },
       beat: drafts[parent].beat,
       shared: sharedNow(),
@@ -1608,9 +1607,7 @@ function laid(world: number, plan: Plan): Laid {
             );
       const grewAt = kind === "module" ? placed.born : undefined;
       const tilted = ownOf(seed, DRAWS.tilt);
-      const steep = tilted.next() < 0.1;
-      const drawnTilt = steep ? between(tilted, 0.5, 1.75) : MAX_TILT * tilted.next();
-      const tilt = placed.tilt ?? drawnTilt;
+      const tilt = placed.tilt ?? lot.lean ?? MAX_TILT * tilted.next();
       const stillIn = (span: Stretch, whole: number) =>
         Math.max(span.from, whole + tiedFrom(span.start.orbit, star.mass, mass * shareIn(span)));
       const laidStill: Ways = {
@@ -2660,7 +2657,7 @@ function laid(world: number, plan: Plan): Laid {
               seed: Math.floor(lot.vigor * 0x7fffffff) ^ Math.imul(at + 1, 0x9e3779b1),
               regular: true,
               damping: dampingOf(stuff, ground),
-              lean: leanOf(tied ? 0 : tilt, 0, level),
+              lean: leanOf(tied ? 0 : tilt, null, level),
             };
             const before = gathered.flatMap((path) => {
               const fate = fateOf(bearer, path, link.born);
@@ -2790,7 +2787,7 @@ function laid(world: number, plan: Plan): Laid {
             member.sided = (beyond) => ({
               slant: null,
               plane: beyond ? id : null,
-              lean: beyond ? 0 : null,
+              lean: beyond ? beyondOf(drafts[id], null) : null,
             });
             member.aboard = (time) => {
               const spot = spotOf(at, time);
@@ -2999,7 +2996,7 @@ function laid(world: number, plan: Plan): Laid {
           ...draft,
           physics: other,
           tide: tideFor(other),
-          tilt: MAX_TILT * paired.next(),
+          tilt: twin.lean ?? MAX_TILT * paired.next(),
           seed: mixedOf(seed, DRAWS.trojan),
           beat: beatOf(other, star, distance),
           shared: { ...trojan(side, sway, part, planet.year), with: id },

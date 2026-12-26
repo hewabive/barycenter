@@ -2,10 +2,11 @@ import { CARBON_PER_WATER, CARBON_SPREAD } from "./carbon.ts";
 import { elementsOf, SUN_MIXTURE, thoriumOf } from "./cloud.ts";
 import { giantShare, lawful, ownHeat } from "./cooled.ts";
 import { diskOf, ICE_GRAIN, ROCK_GRAIN } from "./disks.ts";
-import { breakOf, paceOf, rateOf, storeOf } from "./figure.ts";
+import { breakOf, fullOf, paceOf, rateOf, storeOf } from "./figure.ts";
 import { starSent } from "./glare.ts";
 import { joinedAt } from "./growth.ts";
 import { sulfurOf } from "./heat.ts";
+import type { Blow } from "./history.ts";
 import { leastWrap, radiusOf, turningOf, wrapped } from "./interior.ts";
 import { type Birth, birthOf, moonMix, planetMix } from "./mix.ts";
 import { NITROGEN_PER_CARBON, NITROGEN_SPREAD } from "./nitrogen.ts";
@@ -48,10 +49,19 @@ import type { Site } from "./sites.ts";
 import { ironOf } from "./solids.ts";
 import { bracketedRoot } from "./solve.ts";
 import { amid, between, decades, widthsAlong, widthsHalved } from "./spans.ts";
-import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
+import {
+  anyhow,
+  drawStruck,
+  INTACT_MOST,
+  isolationOf,
+  type Struck as Merged,
+  type Merging,
+  stirredSpin,
+  unitOf,
+} from "./strike.ts";
 import { tornAt } from "./tides.ts";
 import type { Disk, Gas, Physics, Planted, Vector } from "./types.ts";
-import { lengthOf } from "./vector.ts";
+import { lengthOf, scale } from "./vector.ts";
 
 export interface Lot {
   mass: number;
@@ -76,6 +86,7 @@ export interface Lot {
   struck?: number;
   free: number | null;
   before: number | null;
+  lean?: number;
   moon: Laying | null;
   ring: Disk[];
   rim: Disk[];
@@ -100,6 +111,7 @@ interface Finish {
   before: number | null;
   moon: Struck | null;
   struck: number | null;
+  lean: number | null;
 }
 
 const DOUBLE_LEAST = 0.04;
@@ -393,41 +405,76 @@ export function doubleOdds(earths: number): number {
   return (DOUBLE_ICE_SHARE * left) / ICY_MOONS;
 }
 
+interface Finishing {
+  orbit: number;
+  day: number;
+  vigor: number;
+  fluid: boolean;
+  blows: Blow[];
+}
+
+const leanedBy = (spin: Vector): number =>
+  Real.acos(Math.max(-1, Math.min(1, spin.z / lengthOf(spin))));
+
 function finishOf(
   body: Pick<Physics, "mass" | "radius" | "iron" | "rock" | "ice" | "gas">,
-  orbit: number,
-  day: number,
-  vigor: number,
-): Finish {
+  { orbit, day, vigor, fluid, blows }: Finishing,
+): Finish | null {
   const { mass, radius } = body;
   const earths = mass / EARTH_MASS;
   const icy = body.ice >= ICY_SHARE;
-  const calm = mass < isolationOf(orbit);
+  const calm = blows.length === 0 && mass < isolationOf(orbit);
   const chance = createRandom(Math.floor(vigor * 0x7fffffff) ^ FINISH_SALT);
+  if (fluid && blows.length === 0) {
+    return null;
+  }
   if (calm && !(icy && earths < ICY_MOONS_MOST && chance.next() < ICY_MOONS)) {
-    return { day, before: null, moon: null, struck: null };
+    return { day, before: null, moon: null, struck: null, lean: null };
   }
   const turning = turningOf(body);
-  const held = (spin: Vector, left: number) =>
-    rateOf(lengthOf(spin) / unitOf({ mass: left, radius }), turning) * breakOf(mass, radius);
+  const sized = (heft: number) => ({
+    mass: heft,
+    radius: radius * Real.cbrt(heft / mass),
+    turning,
+  });
+  const dayOf = (spin: Vector, held: Pick<Merging, "mass" | "radius">) =>
+    (2 * Math.PI) / (rateOf(lengthOf(spin) / unitOf(held), turning) * breakOf(mass, radius));
+  const own = () => unitOf(body) * storeOf(paceOf({ mass, radius, day }), turning);
+  const heldBy = (spin: Vector, held: Pick<Merging, "mass" | "radius">): Vector =>
+    scale(spin, Math.min(1, (fullOf(turning) * unitOf(held)) / lengthOf(spin)));
   const double = calm && mass < INTACT_MOST && chance.next() < doubleOdds(earths);
-  const spin = calm
-    ? anyhow(chance, unitOf(body) * storeOf(paceOf({ mass, radius, day }), turning))
-    : stirredSpin(chance, { mass, radius, turning });
-  const struck = drawStruck(
-    chance,
-    { mass, radius, turning, icy, calm, spin },
-    ({ mass, moon }) => !calm || (moon !== null && moon.mass >= DOUBLE_LEAST * mass === double),
-  );
+  const fits = ({ mass, moon }: Merged) =>
+    !calm || (moon !== null && moon.mass >= DOUBLE_LEAST * mass === double);
+  const falls = blows.length === 0 ? [undefined] : blows;
+  let target = sized(falls[0] === undefined ? mass : falls[0].whole);
+  let spin = fluid
+    ? { x: 0, y: 0, z: own() }
+    : calm
+      ? anyhow(chance, own())
+      : stirredSpin(chance, target);
+  let before = spin;
+  let struck: Merged | undefined;
+  for (const blow of falls) {
+    target = sized(blow?.whole ?? mass);
+    before = heldBy(spin, blow === undefined ? target : sized(blow.whole - blow.mass));
+    struck = drawStruck(chance, { ...target, icy, calm, spin: before }, fits, blow);
+    spin = struck.spin;
+  }
+  if (struck === undefined) {
+    throw new Error("a planet is finished by no impact");
+  }
   return {
-    day: (2 * Math.PI) / held(struck.spin, struck.mass),
-    before: (2 * Math.PI) / held(spin, mass),
-    moon: struck.moon && {
-      share: struck.moon.mass / struck.mass,
-      reach: struck.moon.orbit / radius,
-      whole: struck.moon.whole,
-    },
-    struck: struck.energy,
+    day: dayOf(spin, { ...target, mass: struck.mass }),
+    before: fluid ? null : dayOf(before, target),
+    moon: fluid
+      ? null
+      : struck.moon && {
+          share: struck.moon.mass / struck.mass,
+          reach: struck.moon.orbit / target.radius,
+          whole: struck.moon.whole,
+        },
+    struck: fluid ? null : struck.energy,
+    lean: leanedBy(spin),
   };
 }
 
@@ -435,6 +482,7 @@ export interface Made {
   gas: number;
   shed?: boolean;
   water?: number;
+  blows?: Blow[];
 }
 
 export interface Fitted {
@@ -574,18 +622,22 @@ export function lotOf(
         ? DAY * decades(draw, 1.3, 2.4)
         : HOUR * decades(draw, 0.9, 1.8);
   const turns = locked ? null : spunBy(random);
-  const finished =
-    frame.fluid || !starborn(site.around)
-      ? null
-      : finishOf(
-          { mass, gas, ...frame },
-          site.orbit,
-          turns ?? spunBy(createRandom(Math.floor(vigor * 0x7fffffff) ^ LOCKED_SALT)),
+  const finished = starborn(site.around)
+    ? finishOf(
+        { mass, gas, ...frame },
+        {
+          orbit: site.orbit,
+          day: turns ?? spunBy(createRandom(Math.floor(vigor * 0x7fffffff) ^ LOCKED_SALT)),
           vigor,
-        );
+          fluid: frame.fluid,
+          blows: made?.blows ?? [],
+        },
+      )
+    : null;
+  const { struck = null, lean = null } = finished ?? {};
   const finish =
     turns === null || finished === null
-      ? { day: turns, before: null, moon: null, struck: finished?.struck ?? null }
+      ? { day: turns, before: null, moon: null, struck, lean }
       : finished;
   const { day: free, before } = finish;
   const part = finish.moon && finish.moon.share / (1 - gas);
@@ -627,7 +679,8 @@ export function lotOf(
     shed,
     inflow,
     ...(site.cloud === undefined ? {} : { thorium: thoriumOf(site.cloud) }),
-    ...(finish.struck === null ? {} : { struck: finish.struck }),
+    ...(struck === null ? {} : { struck }),
+    ...(lean === null ? {} : { lean }),
   };
 }
 

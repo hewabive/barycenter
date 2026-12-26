@@ -22,17 +22,9 @@ import { orbitThen, recordFor, sketchSystem, slippedAt, tracedSystem } from "../
 import { type Bearer, fateOf, pathOf } from "../src/tides.ts";
 import type { Body, Sketch } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
-import {
-  type Falling,
-  fallOf,
-  PICKS,
-  SHAKEN_FROM,
-  SWUNG_BY,
-  shakenLooseOf,
-  tornFallingOf,
-} from "./picks.ts";
+import { type Falling, fallOf, PICKS, shakenLooseOf, tornFallingOf } from "./picks.ts";
 import { girthRoomOf } from "./systems.ts";
-import { planOf, ROUND_EIGHT_SUNS } from "./worlds.ts";
+import { laidAs, planOf, ROUND_EIGHT_SUNS, SWUNG_LOOSE } from "./worlds.ts";
 
 const sun = trackOf(SUN_MASS);
 const widest = lifeOf(SUN_MASS, starLife(SUN_MASS)).swell;
@@ -288,20 +280,35 @@ test("a ringed planet in gas goes with a star that leaves the system, which is l
   }
 });
 
+const SWUNG_BY = 10 * GIGAYEAR;
+
 test("a moon the swing of a resonance shakes loose from sixty degrees is a body until then, whatever age it is read at", async (t) => {
-  const { star } = PICKS.swungLoose.plan;
-  for (const { seed, body: moon, label } of examplesOf("swungLoose")) {
-    await t.test(label, () => {
-      const { name } = moon;
-      const reads = [SWUNG_BY, 1.3 * SWUNG_BY].map((age) => tracedSystem(seed, { star, age }));
-      const [loss, again] = reads.map((read) => lossIn(read, name, SHAKEN_FROM, SWUNG_BY));
-      assert.ok(loss > 1.1 * SHAKEN_FROM && loss < SWUNG_BY, `lost at ${loss / GIGAYEAR}`);
+  for (const world of SWUNG_LOOSE) {
+    await t.test(world.label, () => {
+      const { bodies: laid } = laidAs(world);
+      const beside = laid.filter(({ shared }) => shared !== null);
+      assert.equal(beside.length, 1, "a moon stands at sixty degrees from another");
+      const [{ name, shared }] = beside;
+      const led = laid[shared?.with ?? 0].name;
+      const reads = [SWUNG_BY, 1.3 * SWUNG_BY].map((age) => tracedSystem(1, planOf(world, age)));
+      const [loss, again] = reads.map((read) => lossIn(read, name, world.age, SWUNG_BY));
+      assert.ok(loss > 1.1 * world.age && loss < SWUNG_BY, `lost at ${loss / GIGAYEAR}`);
+      const { bodies } = laidAs(world, loss * (1 - 1e-9));
+      const [lead] = bodies.filter((body) => body.name === led).map(({ physics }) => physics);
+      const [star, planet] = bodies.map(({ physics }) => physics);
+      const hold = hillOf(planet.orbit * (1 - planet.stretch), planet.mass, star.mass);
+      assert.ok(lead.stretch > 0.03, "a resonance has stretched the orbit of the two");
+      assert.ok(lead.orbit * (1 + lead.stretch) < SHARE_REST * hold, "deep in the planet's hold");
       assert.equal(again, loss, "read later");
-      const bodyAt = (age: number) =>
-        sketchSystem(seed, { star, age }).bodies.some((body) => body.name === name);
-      assert.ok(bodyAt(loss * (1 - 1e-9)), "just before its loss");
-      assert.ok(!bodyAt(loss * (1 + 1e-9)), "just after its loss");
-      assert.ok(!reads.some(({ bodies }) => bodies.some((body) => body.name === name)));
+      assert.ok(
+        bodies.some((body) => body.name === name),
+        "just before its loss",
+      );
+      const after = [loss * (1 + 1e-9), ...reads.map(({ bodies: [sun] }) => sun.physics.age)];
+      for (const age of after) {
+        const gone = !laidAs(world, age).bodies.some((body) => body.name === name);
+        assert.ok(gone, `after its loss, read at ${age / GIGAYEAR}`);
+      }
     });
   }
 });

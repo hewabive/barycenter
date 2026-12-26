@@ -1,4 +1,5 @@
 import { flattenedOf, fullOf, limitOf, softOf } from "./figure.ts";
+import type { Blow } from "./history.ts";
 import { ASTRONOMICAL_UNIT, densityOf, EARTH_MASS, GRAVITY } from "./physics.ts";
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
@@ -32,6 +33,7 @@ const SHARES = [0.05, 0.5];
 const HASTE = 0.96;
 const STIRRED = 0.215 * 0.4;
 const HALVINGS = 60;
+const HEAD_ON = 0.999;
 const ISOLATED = [0.16 * EARTH_MASS, 0.75];
 
 export interface Striker {
@@ -68,6 +70,12 @@ export interface Merging {
   icy: boolean;
   calm: boolean;
   spin: Vector;
+}
+
+interface Meeting {
+  share: number;
+  graze: number;
+  pace: number;
 }
 
 const STILL: Vector = { x: 0, y: 0, z: 0 };
@@ -253,13 +261,42 @@ export function anyhow(random: Random, spin: number): Vector {
   return scale(normalize(anyVector(random)), spin);
 }
 
-export function drawStrike(random: Random, body: Merging): Strike {
-  const { mass, radius, turning, icy, calm, spin } = body;
+function grazeMost(share: number, pace: number): number {
+  let [low, high] = [0, 1];
+  if (mergingPace(share, high) >= pace) {
+    return high;
+  }
+  for (let halving = 0; halving < HALVINGS; halving++) {
+    const middle = (low + high) / 2;
+    if (mergingPace(share, middle) >= pace) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
+}
+
+function drawnMeeting(random: Random, calm: boolean): Meeting {
   const [least, most] = SHARES;
   const share = least * Real.pow(most / least, random.next());
   const graze = Math.sqrt(random.next());
   const haste = HASTE * Real.log(1 - random.next());
-  const pace = calm ? 1 : Math.sqrt(1 - haste);
+  return { share, graze, pace: calm ? 1 : Math.sqrt(1 - haste) };
+}
+
+function toldMeeting(random: Random, { mass, whole, heat }: Blow, radius: number): Meeting {
+  const share = mass / whole;
+  const apart = radius * (Real.cbrt(share) + Real.cbrt(1 - share));
+  const fast = (heat * apart) / (mass * (1 - share) * GRAVITY * whole);
+  const pace = Math.min(Math.sqrt(1 + fast), HEAD_ON * mergingPace(share, 0));
+  return { share, graze: grazeMost(share, pace) * Math.sqrt(random.next()), pace };
+}
+
+export function drawStrike(random: Random, body: Merging, blow?: Blow): Strike {
+  const { mass, radius, turning, icy, calm, spin } = body;
+  const { share, graze, pace } =
+    blow === undefined ? drawnMeeting(random, calm) : toldMeeting(random, blow, radius);
   const [target, impactor] = [1 - share, share].map((part) => ({
     mass: part * mass,
     radius: Real.cbrt(part) * radius,
@@ -267,15 +304,21 @@ export function drawStrike(random: Random, body: Merging): Strike {
   }));
   const apart = target.radius + impactor.radius;
   const swift = pace * Math.sqrt((2 * GRAVITY * mass) / apart);
+  const luck = random.next();
+  const about = normalize(anyVector(random));
+  const side = normalize(cross(about, anyVector(random)));
   return {
     target: { ...target, spin },
     impactor,
-    offset: { x: apart, y: 0, z: 0 },
-    rate: { x: -swift * Math.sqrt(1 - Real.pow(graze, 2)), y: swift * graze, z: 0 },
+    offset: scale(side, apart),
+    rate: add(
+      scale(side, -swift * Math.sqrt(1 - Real.pow(graze, 2))),
+      scale(cross(about, side), swift * graze),
+    ),
     radius,
     turning,
     icy,
-    luck: random.next(),
+    luck,
   };
 }
 
@@ -283,9 +326,10 @@ export function drawStruck(
   random: Random,
   body: Merging,
   fits: (struck: Struck) => boolean = () => true,
+  blow?: Blow,
 ): Struck {
   for (;;) {
-    const struck = strikeOf(drawStrike(random, body));
+    const struck = strikeOf(drawStrike(random, body, blow));
     if (struck.merged && fits(struck)) {
       return struck;
     }

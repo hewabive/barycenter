@@ -43,6 +43,7 @@ import { missesOf } from "../src/solve.ts";
 import { orbitThen, ridersOf } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
+import { STEAM_GAS, waterVapor } from "../src/vapor.ts";
 import { bornAt, type Course, MOON_FROM } from "../src/water.ts";
 import { type Example, examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
@@ -745,14 +746,16 @@ test("a planet under steam is a lamp to its moons by what leaves the top of its 
   }
 });
 
-const madeWithMass = ({ mass, lost, radius, light, ice }: Physics, label: string) => {
+const madeWithMass = ({ mass, lost, radius, light, ice, age }: Physics, label: string) => {
   const made = mass + lost;
   const bare = (light / (4 * RADIATION)) ** 0.25;
   const bound = (escapeOf(made, radius) ** 2 * 18.015 * DALTON) / (2 * BOLTZMANN * bare);
-  if (bound < 10) {
+  const sent = waterVapor(bare) / Math.sqrt(2 * Math.PI * STEAM_GAS * bare);
+  const given = (4 * Math.PI * radius ** 2 * sent * age) / made;
+  if (bound < 10 && given > 1) {
     assert.equal(ice, 0, `${label} keeps ${ice} of water outside its rock at ${bare} K`);
   }
-  if (bound > 40) {
+  if (bound > 40 || given < 1e-3) {
     assert.ok(Math.abs(mass / made - 1) < 1e-3, `${label} ${mass} of ${made}`);
   }
 };

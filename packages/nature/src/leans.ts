@@ -56,8 +56,10 @@ export function partsAround(tilt: number, lean: number): Parts {
   return [two, one, none, minus, back];
 }
 
-export function leanOf(tilt: number, tip: number, level: number): Lean {
-  return { near: partsOf(tip), beyond: partsAround(tilt, gentle(tip)), level };
+export function leanOf(tilt: number, tip: number | null, level: number): Lean {
+  return tip === null
+    ? { near: UPRIGHT, beyond: partsOf(Math.min(tilt, Math.PI - tilt)), level }
+    : { near: partsOf(tip), beyond: partsAround(tilt, gentle(tip)), level };
 }
 
 export function wavedAt(order: number): number {

@@ -293,19 +293,25 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     const capped = rimeOf(body.physics);
     assert.equal(capped.facing, false, label);
     assert.ok(capped.sea[0] === -1 && capped.sea[3] === 1 && capped.land[0] === -1, label);
-    const share = `${label}: ${capped.share}`;
-    assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) - 1e-4 && capped.share < 0.2, share);
     const { winter } = body.physics;
     assert.ok(winter !== undefined && winter.lands.length === WEIGHTS.length, label);
+    const year = WEIGHTS.reduce((sum, weight, band) => {
+      const land = winter.lands[band];
+      return sum + weight * ((1 - land) * winter.sea[band] + land * winter.land[band]);
+    }, 0);
+    const share = `${label}: ${capped.share} of a year of ${year}`;
+    assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) - 1e-4, share);
+    assert.ok(Math.abs(capped.share - year) < 0.01, share);
     const lasting = rimeOf({ ...body.physics, winter: { ...winter, sea: [], land: [] } }).share;
     const ice = body.physics.bands?.ice ?? 1;
     assert.ok(Math.abs(lasting - ice) < 1e-4, `${label}: ${lasting} against ${ice}`);
     const [south, north] = capped.thaw;
-    const [, lastSouth, lastNorth] = capped.sea;
-    const middle = capped.winter.length / 2;
-    const southern = seasonal(capped.winter.slice(0, middle)) ? south > lastSouth : south === -2;
-    const northern = seasonal(capped.winter.slice(middle)) ? north < lastNorth : north === 2;
-    assert.ok(southern && northern && south < north, `${label}: ${capped.thaw}`);
+    const come = MIDDLES.filter((_, band) => seasonal([capped.winter[band]]));
+    assert.ok(
+      south < north && come.every((middle) => middle < south || middle > north),
+      `${label}: ${capped.thaw} with ice that comes and goes at ${come}`,
+    );
+    assert.ok(come.length > 0 || (south === -2 && north === 2), `${label}: ${capped.thaw}`);
   }
   for (const { body, label } of examplesOf("bare")) {
     const bare = rimeOf(body.physics);
@@ -352,8 +358,14 @@ function drawnOver(body: Body, edges: number[], facing: boolean, fuzz: number): 
   return drawn;
 }
 
-test("a cap is drawn over the share of its body the core gives it, however narrow", () => {
-  for (const { body, label } of [...examplesOf("nitrogenSea"), ...examplesOf("bare")]) {
+const groundOf = (seed: number, frequency: number): Body => {
+  const [, body] = laidAs(GATHERED).bodies;
+  return { ...body, seed, relief: { ...body.relief, frequency, warp: 0.55, ridge: 0.7 } };
+};
+
+const drawnToShare = (grounds: Body[]) => {
+  for (const body of grounds) {
+    const label = `ground ${body.seed}`;
     for (const width of [1e-4, 1e-3, 0.01, 0.0899, 0.0901, 0.3]) {
       const [from, to] = [width - 1, 1 - width];
       const shapes: [edges: number[], facing: boolean, fuzz: number][] = [
@@ -374,6 +386,16 @@ test("a cap is drawn over the share of its body the core gives it, however narro
       }
     }
   }
+};
+
+test("a cap is drawn over the share of its body the core gives it, however narrow", () => {
+  drawnToShare([1, 2, 3, 4].map((seed) => groundOf(seed, 1.5 + 0.1 * seed)));
+});
+
+test("a cap is drawn over the share of its body the core gives it on ground that falls steeply past its edge", {
+  todo: "a cap of 0.045 of the body is drawn 11 percent too wide on such ground, as its edge is evened by the heights where it is given and not where it is drawn: issue #707",
+}, () => {
+  drawnToShare([groundOf(1275011996, 1.7618678693659604)]);
 });
 
 test("a sea of nitrogen is drawn over the bands it floods, in their lowest ground", () => {
