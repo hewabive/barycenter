@@ -1,12 +1,14 @@
 import { type PerspectiveCamera, Vector3 } from "three";
 import type { Cutaway, Note } from "./cutaway.ts";
 import { el, SVG } from "./dom.ts";
+import { keepsRight, keepsWay } from "./keeps.ts";
 
 const NOTE_GAP = 4;
 const NOTE_WIDE = 230;
 const NOTE_CLEAR = 28;
 const NOTE_EDGE = 12;
-const SMALLEST = 70;
+const NOTE_TILT = 0.15;
+const SMALLEST = 50;
 const ROOM_LEAST = 0.2;
 const ROOM_MOST = 0.4;
 
@@ -47,6 +49,9 @@ export function createNotes(root: HTMLElement): Notes {
   let measured = "";
   let leads: SVGPolylineElement[] = [];
   let dots: SVGCircleElement[] = [];
+  let onRight = true;
+  let forward = true;
+  let outerFirst = true;
   const point = new Vector3();
   const seat = new Vector3();
   const build = (notes: Note[]) => {
@@ -108,31 +113,26 @@ export function createNotes(root: HTMLElement): Notes {
         heights = cards.map((card) => card.offsetHeight);
         measured = `${narrow}`;
       }
-      const sides = [1, -1].map((side) => {
-        const at =
-          cutaway === null
-            ? centre
-            : screen(camera, cutaway.anchor(0.7, side, point), width, height);
-        return { side, x: at.x };
-      });
-      const [right, left] = sides[0].x >= sides[1].x ? sides : [sides[1], sides[0]];
+      const seen = (reach: number, side: number) =>
+        cutaway === null
+          ? centre
+          : screen(camera, cutaway.anchor(reach, side, point), width, height);
       const roomRight = width - NOTE_EDGE - (centre.x + disc + NOTE_CLEAR);
       const roomLeft = centre.x - disc - NOTE_CLEAR - NOTE_EDGE;
-      const onRight = roomRight >= wide || roomRight >= roomLeft;
-      const face = onRight ? right.side : left.side;
+      onRight = keepsRight(onRight, roomRight, roomLeft, wide);
+      const spread = seen(1, 1).x - seen(1, -1).x;
+      forward = keepsWay(forward, onRight ? spread : -spread, NOTE_TILT * disc);
+      const face = forward ? 1 : -1;
+      outerFirst = keepsWay(outerFirst, centre.y - seen(1, face).y, NOTE_TILT * disc);
       const column = onRight
         ? Math.min(centre.x + disc + NOTE_CLEAR, width - NOTE_EDGE - wide)
         : Math.max(centre.x - disc - NOTE_CLEAR, NOTE_EDGE + wide);
       const placed: Placed[] = shown
-        .map((note) => {
-          const at =
-            cutaway === null
-              ? centre
-              : screen(camera, cutaway.anchor(note.reach, face, point), width, height);
-          return { note, x: at.x, y: at.y, ahead: at.ahead };
-        })
-        .filter(({ ahead, x, y }) => ahead && x >= 0 && x <= width && y >= 0 && y <= height)
-        .sort((one, two) => one.y - two.y);
+        .map((note) => ({ note, ...seen(note.reach, face) }))
+        .filter(({ ahead, x, y }) => ahead && x >= 0 && x <= width && y >= 0 && y <= height);
+      if (!outerFirst) {
+        placed.reverse();
+      }
       const tall = placed.map(({ note }) => heights[shown.indexOf(note)] ?? 0);
       const rows = placed.map(({ y }) => y);
       for (let index = 1; index < rows.length; index++) {

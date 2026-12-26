@@ -451,6 +451,10 @@ button.stat .value {
   display: block;
 }
 
+.cut-notes.narrow .cut-note strong {
+  white-space: normal;
+}
+
 .cut-notes.narrow .cut-note span {
   display: none;
 }
