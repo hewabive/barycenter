@@ -25,6 +25,7 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 ## Known wrong
 
+- The infall stops in one step, and the heat it stirs up with it: at 1 AU a disk of a Sun cools from 927 to 214 K within 6 thousand years (computed here), and seeds of cores are sown in a burst as it does. No work held here gives by place how strongly what falls stirs a disk.
 - The gas of made disks goes as about the 0.9 power of the star. What falls onto stars of two million years asks for 1.6 ± 0.2 (computed here from Manara and others 2017 and Alcalá and others 2017).
 - All clouds feed their disks at one pace, and only the landing radius is drawn. So disks of one star are more alike than measured ones, few are heavy, and none breaks, though broken ones are seen (Kratter and Lodato 2016).
 - Class 0 disks are lighter here than the 158 Earths of dust of Tychoniec and others (2020).

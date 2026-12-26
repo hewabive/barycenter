@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
-import { type Dust, dustOf, GRAINS, KINDS, passingOf, sharesOf, TRAPS } from "../src/dust.ts";
+import {
+  type Dust,
+  dustOf,
+  GAPS,
+  GRAINS,
+  gapOf,
+  gappedOf,
+  KINDS,
+  passingOf,
+  sharesOf,
+  TRAPS,
+} from "../src/dust.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { gasDiskOf } from "../src/nebula.ts";
 import {
@@ -381,6 +392,81 @@ test("the dust of a disk is all told at every age: what lies in the gas, went in
     assert.ok(mass > 0 && Math.abs(mass / dust.books.turned - 1) < 1e-9, `${seed}: ${mass}`);
     assert.ok(dust.books.taken > 0, `${seed}: ${dust.books.taken}`);
   }
+});
+
+test("a gap is as deep as equation 10 of Kanagawa and others 2018 tells and, where a tenth to four fifths of the gas is left, as wide as their equation 33", () => {
+  for (const [ratio, height, stirring] of [
+    [1e-3, 0.05, 1e-3],
+    [5e-4, 0.03, 1e-2],
+    [2e-3, 0.08, 3e-4],
+  ]) {
+    const leftAt = gappedOf(ratio, height, stirring);
+    const wide = ratio ** 2 / height ** 3 / stirring;
+    assert.ok(Math.abs(leftAt(0) * (1 + (0.04 * wide) / height ** 2) - 1) < 1e-12);
+    for (const left of [0.1, 0.3, 0.5, 0.8]) {
+      const half = ((0.5 * left + 0.16) * wide ** 0.25) / 2;
+      const [near, far] = [leftAt(-half), leftAt(half)];
+      const expected = Math.max(left, leftAt(0));
+      assert.ok(Math.abs(near - expected) < 1e-12 && near === far, `${near} for ${expected}`);
+    }
+    assert.equal(leftAt(wide ** 0.25), 1);
+  }
+});
+
+test("gaps are drawn evenly between the ends of the set of Delussu and others 2024", () => {
+  const gaps = Array.from({ length: 4000 }, (_, luck) => gapOf(luck));
+  for (const [key, [least, most]] of [
+    ["hour", GAPS.hours],
+    ["place", GAPS.places],
+    ["mass", GAPS.masses],
+  ] as ["hour" | "place" | "mass", number[]][]) {
+    const drawn = gaps.map((gap) => (gap[key] - least) / (most - least)).sort((a, b) => a - b);
+    assert.ok(drawn[0] >= 0 && drawn[drawn.length - 1] <= 1, key);
+    const off = Math.max(...drawn.map((share, index) => Math.abs(share - index / drawn.length)));
+    assert.ok(off < 0.03, `${key}: ${off}`);
+  }
+});
+
+const GAPPED = { hour: 0.25 * MEGAYEAR, place: 0.5, mass: 600 * EARTH_MASS };
+
+test("a gap holds a ring of dust at its outer wall that smooth disks have long lost, by cells four times narrower the same within a third, and its books close", () => {
+  const cloud = cloudOf(3);
+  const { level } = gasDiskOf(star, cloud, 0.5);
+  const [smooth, ringed, finer] = [
+    {},
+    { gap: GAPPED },
+    { gap: GAPPED, finer: { cells: 4, steps: 1 } },
+  ].map((setup) => dustOf(level, SUN_MASS, sharesOf(cloud), setup));
+  for (const dust of [smooth, ringed, finer]) {
+    dust.advance(2 * MEGAYEAR);
+    assert.ok(Math.abs(booksOf(dust)) < 1e-12, `${booksOf(dust)}`);
+  }
+  assert.ok(ringed.held() > 50 * smooth.held(), `${ringed.held() / smooth.held()}`);
+  assert.ok(Math.abs(finer.held() / ringed.held() - 1) < 1 / 3, `${finer.held() / ringed.held()}`);
+  let [most, ring] = [0, 0];
+  for (let orbit = AU; orbit < 200 * AU; orbit *= 1.02) {
+    if (ringed.solidAt(orbit) > most) {
+      [most, ring] = [ringed.solidAt(orbit), orbit];
+    }
+  }
+  assert.ok(ringed.solidAt(ring / 2) < 1e-2 * most, `${ringed.solidAt(ring / 2) / most}`);
+  assert.ok(ringed.solidAt(ring * 2) < 0.1 * most, `${ringed.solidAt(ring * 2) / most}`);
+});
+
+test("a gap is dug at its hour however the dust is asked, and changes nothing before", () => {
+  const cloud = cloudOf(3);
+  const { level } = gasDiskOf(star, cloud, 0.5);
+  const [smooth, once, often] = [{}, { gap: GAPPED }, { gap: GAPPED }].map((setup) =>
+    dustOf(level, SUN_MASS, sharesOf(cloud), setup),
+  );
+  smooth.advance(GAPPED.hour);
+  once.advance(GAPPED.hour);
+  assert.equal(once.held(), smooth.held());
+  once.advance(0.6 * MEGAYEAR);
+  for (let step = 1; step <= 40; step++) {
+    often.advance(0.015 * step * MEGAYEAR);
+  }
+  assert.ok(Math.abs(often.held() / once.held() - 1) < 0.01, `${often.held() / once.held()}`);
 });
 
 test("a disk whose gas begins past the cells of dust, as round a wide pair, is followed, and its books close", () => {

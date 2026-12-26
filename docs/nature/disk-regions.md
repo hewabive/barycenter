@@ -50,11 +50,27 @@ Warm dust round stars of 0.1 to 3 Suns, and dust seen at 24 µm round those of 0
 - By mass, in Chamaeleon I, 0.56, 0.77 and 0.80 of ours from 0.1 to 0.3, 0.3 to 1 and 1 to 3 Suns keep a disk, the one round both stars with it (300 stars each, computed here), where Luhman and others (2008, their table 10) count 0.43 ± 0.05, 0.64 ± 0.06 and 0.74 ± 0.10 of the types that stand for those masses.
 - In Taurus 0.31 of our pairs closer than 40 AU and 1.00 of our lone stars from 0.25 to 2.5 Suns keep one (of 395 and 949 among 1500 stars, computed here), where Kraus and others (2012, their section 4) count 0.37 (+0.09/−0.07) and 0.80 (+0.04/−0.06).
 
+## Dust that is seen
+
+- Measured disks are of two kinds: those with rings, holes or an extent over 40 AU keep their dust for 10 million years, the compact ones lose it (van der Marel and Mulders 2021, their fits to the star's mass in table 2). The first are 9 percent of the disks round stars of 0.1 to 0.5 Suns, 27 to 1 Sun and half or more above (their figure 6).
+- Ours stand without planets in the light of the regions measured, 3.5 Habing, are counted as Pascucci and others (2016, their equation 2) count theirs, and only while their gas lasts (Earths, middles of 32 disks each, computed here), smooth and with the gap of [dust](dust.md):
+
+| Suns | smooth at 1, 2, 3 My | compact, 1 to 3 My | with the gap at 1, 2, 3 My | with structure, all ages |
+| ---- | -------------------- | ------------------ | -------------------------- | ------------------------ |
+| 0.2  | 0.33, 0.02, 0.002    | 0.68               | 6.5, 4.0, 3.0              | 4                        |
+| 0.5  | 1.7, 0.20, 0.05      | 1.9                | 15, 10, 7.8                | 10                       |
+| 1    | 9.4, 0.7, 0.2        | 4.0                | 30, 19, 15                 | 20                       |
+
+- Close enough is the scatter of their fit, 0.55 in the logarithm, 3.5 times. With the gap all hold to the disks with structure.
+
 ## Known wrong
 
+- Smooth disks hold to the compact ones for a million years only and are 6 to 340 times too empty by 2 and 3.
+- With a gap in every disk most light stars have too much dust, as few of theirs show structure. At a million years ours have 5 times the 1.2 Earths that Pascucci and others (2016, their table 4) fit to all of Taurus at 0.2 Suns, and 3 and 2 times the 5 and 16 at 0.5 and 1. Two of three of ours lie within 0.4 of a power of ten, where theirs scatter by 0.7 to 0.8 either way.
 - Our disks end too much alike: too many live while they are young and too few grow old. In 25 Orionis 0.02 keep a disk where 0.12 are counted, and 0.01 feed where 0.06 do. In Upper Scorpius 0.25 of the stars of 0.4 Suns and up are seen at 24 µm, where 0.14 are counted, within the twice allowed.
 - Lone stars keep their disks too often while they are young: 1.00 against 0.80 in Taurus, which they put at 0.80 to 0.85 with the pairs they miss. Those of 0.25 to 2 Suns feed too often there and in Chamaeleon I, each within twice the count and above it, and in sigma Orionis 0.65 do where 0.30 are counted, over twice.
 - Our lightest stars end their disks too much at once: of those of 0.08 to 0.15 Suns 0.64 feed in Taurus and 0.18 in Chamaeleon I, half a million years older, where 0.32 are counted in both, each just within the twice and the half allowed.
 - In the bright light of lambda Orionis 0.08 keep a disk where 0.23 are counted, under the half allowed.
 - So in weak light too many are left young and in strong light too few last. Most systems are born in strong light: the middle of the clouds is 520 Habing, and two in three lie from 48 to 7600 ([birth-cloud](birth-cloud.md)). Of stars of 0.08 to 0.25 Suns 0.22 keep warm dust at 1.5 million years in it and 0.01 at 3, where 0.64 and 0.23 do in the light of Taurus (100 each, computed here).
 - That middle is taken over the stars born now within 1 to 2 kpc of the Sun (Winter and others 2020), while the planets ours are compared with go round old stars of the field. In what light those were born is not asked.
+- A disk meets the light of its cluster at 0.44 million years, and the gas that may hide a cluster for longer is not reckoned. In 3.5 Habing throughout, stars of 0.2 Suns make 1.4 times the planets over a tenth of an Earth within 129 days and 1.2 times their mass, those of 0.5 Suns 1.1 times both (48 disks each, computed here).

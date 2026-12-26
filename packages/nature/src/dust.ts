@@ -1,6 +1,15 @@
 import type { Mixture } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
-import { ASTRONOMICAL_UNIT, BOLTZMANN, DALTON, GAS_WEIGHT, GRAVITY, YEAR } from "./physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
+  EARTH_MASS,
+  GAS_WEIGHT,
+  GRAVITY,
+  YEAR,
+} from "./physics.ts";
+import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import { solidsOf } from "./solids.ts";
 import { DRIVE } from "./torque.ts";
@@ -27,9 +36,16 @@ export interface Grains {
   fresh: number;
 }
 
+export interface Gap {
+  hour: number;
+  place: number;
+  mass: number;
+}
+
 export interface DustSetup {
   traps?: Traps;
   grains?: Grains;
+  gap?: Gap;
   stirring?: number;
   finer?: { cells: number; steps: number };
 }
@@ -87,6 +103,15 @@ export const GRAINS: Grains = {
   bulk: { icy: 1000, rocky: 3000 },
   fresh: 1e-6,
 };
+export const GAPS = {
+  hours: [0.1e6 * YEAR, 0.4e6 * YEAR],
+  places: [0.05, 0.75],
+  masses: [150 * EARTH_MASS, 1050 * EARTH_MASS],
+  deep: 0.04,
+  wall: { steep: 4, foot: 0.32 },
+};
+const GAP_SALT = 0x1f83d9ab;
+const WITHIN = -Real.expm1(-1);
 export const MIXED = 10;
 const CALM = 1.01;
 const VAPOUR = { level: 28.868, slope: 6132.9, weight: 18.015 };
@@ -103,6 +128,23 @@ const STEEP_PLAIN = 2.75;
 const EXPONENT_MOST = 50;
 const CARRIED = 1.5;
 const PASSING = { from: -5, stride: 0.02, count: 800 };
+
+export function gapOf(luck: number): Gap {
+  const random = createRandom(luck ^ GAP_SALT);
+  const between = ([least, most]: number[]) => least + (most - least) * random.next();
+  return {
+    hour: between(GAPS.hours),
+    place: between(GAPS.places),
+    mass: between(GAPS.masses),
+  };
+}
+
+export function gappedOf(ratio: number, height: number, stirring: number) {
+  const wide = (ratio * ratio) / (height * height * height * stirring);
+  const floor = 1 / (1 + (GAPS.deep * wide) / (height * height));
+  const steep = GAPS.wall.steep / Math.sqrt(Math.sqrt(wide));
+  return (apart: number) => Math.max(floor, Math.min(1, steep * Math.abs(apart) - GAPS.wall.foot));
+}
 
 export function sharesOf(cloud: Mixture): number[] {
   const dustAt = (heat: number) => solidsOf(cloud, heat).dust;
@@ -157,7 +199,7 @@ export function dustOf(
   level: Level,
   star: number,
   shares: number[],
-  { traps = TRAPS, grains = GRAINS, stirring = TURBULENCE, finer }: DustSetup = {},
+  { traps = TRAPS, grains = GRAINS, gap, stirring = TURBULENCE, finer }: DustSetup = {},
 ): Dust {
   const { infall } = level;
   const { inner, outer, open } = level.cells;
@@ -187,10 +229,12 @@ export function dustOf(
   const [middle, upper, right, eaten, gusts, carried, rounds] = Array.from({ length: 7 }, row);
   const sizes = row().fill(grains.fresh);
   const large = row().fill(1);
+  const dips = row().fill(1);
   const [flows, stirs, drops, drifts, outward, mixing, passed] = Array.from({ length: 7 }, line);
   const books: Books = { landed: 0, fallen: 0, beyond: 0, taken: 0, turned: 0, blown: 0 };
   const local: Local = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
   let time = 0;
+  let coming = gap;
 
   const cellAt = (orbit: number) => Math.floor(Real.log(orbit / inner) / stride);
   const cellOf = (orbit: number) => Math.max(0, Math.min(count - 1, cellAt(orbit)));
@@ -199,7 +243,25 @@ export function dustOf(
     for (let cell = 0; cell < count; cell++) {
       level.readAt(places[cell], at, local);
       heat[cell] = local.heat;
-      gas[cell] = local.surface;
+      gas[cell] = local.surface * dips[cell];
+    }
+  };
+
+  const dig = ({ place, mass }: Gap) => {
+    read(time);
+    const lying = gas.reduce((sum, surface, cell) => sum + surface * areas[cell], 0);
+    let [cell, left] = [0, WITHIN * lying];
+    while (cell < count - 1 && left > gas[cell] * areas[cell]) {
+      left -= gas[cell] * areas[cell];
+      cell++;
+    }
+    const reach = Math.sqrt(edges[cell] * edges[cell] + left / (Math.PI * gas[cell]));
+    const orbit = place * reach;
+    level.readAt(orbit, time, local);
+    const height = Math.sqrt(squaredSoundOf(local.heat)) / (turnAt(orbit) * orbit);
+    const dipAt = gappedOf(mass / star, height, stirring);
+    for (const [at, middle] of places.entries()) {
+      dips[at] = dipAt(middle / orbit - 1);
     }
   };
 
@@ -503,7 +565,11 @@ export function dustOf(
     advance: (until, stops = []) => {
       const got = stops.map(() => 0);
       while (time < until * (1 - 1e-12)) {
-        const left = until - time;
+        if (coming && time >= coming.hour * (1 - 1e-12)) {
+          dig(coming);
+          coming = undefined;
+        }
+        const left = (coming ? Math.min(until, coming.hour) : until) - time;
         const most = Math.max(STEP.first, pace * time);
         step(left < STEP.last * most ? left : most, stops, got);
       }
