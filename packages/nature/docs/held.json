@@ -147,6 +147,14 @@
     "wind": {
       "most": 0,
       "cause": "the first count held"
+    },
+    "slow": {
+      "most": 0,
+      "cause": "none is counted"
+    },
+    "slow-empirical": {
+      "most": 0,
+      "cause": "none is counted"
     }
   }
 }

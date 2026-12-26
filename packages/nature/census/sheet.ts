@@ -1,7 +1,9 @@
+import { SYSTEM_SECONDS } from "../bin/bounds.ts";
 import type { LaidFrom } from "../src/index.ts";
 import { settledSheet } from "./detailed.ts";
 import { digestOf } from "./digest.ts";
 import { flawsSheet } from "./flaws.ts";
+import { SLOW_ROWS } from "./held.ts";
 import { missedSheet } from "./missed.ts";
 import { pairsSheet } from "./pairs.ts";
 import { countOf, ROWS, type Tally } from "./rows.ts";
@@ -54,7 +56,16 @@ export function headOf(
   );
 }
 
-export function sheetOf(head: string, tally: Tally, layout: LaidFrom, found: Found[]): string {
+export function sheetOf(
+  head: string,
+  tally: Tally,
+  layout: LaidFrom,
+  found: Found[],
+  ended: number[] = [],
+): string {
+  const all = tally.systems + ended.length;
+  const seeds = [...ended].sort((one, two) => one - two).join(", ");
+  const without = ended.length === 0 ? "" : ` Seeds ended as over ${SYSTEM_SECONDS} s: ${seeds}.`;
   const lines = ROWS.map(({ id, of, says }) => {
     const base = of === null ? "" : `${countOf(of, tally)} \`${of}\``;
     return `| \`${id}\` | ${countOf(id, tally)} | ${base} | ${says} |`;
@@ -62,9 +73,12 @@ export function sheetOf(head: string, tally: Tally, layout: LaidFrom, found: Fou
   return [
     head,
     "",
+    `Counted: ${tally.systems} of ${all} systems.${without}`,
+    "",
     "| Row | Number | Of | What is counted |",
     "| --- | ---: | ---: | --- |",
     ...lines,
+    `| \`${SLOW_ROWS[layout]}\` | ${ended.length} |  | Systems ended as over their time, which no other row counts. |`,
     "",
     ...metalsSheet(tally),
     ...pairsSheet(tally),

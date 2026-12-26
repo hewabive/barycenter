@@ -35,6 +35,7 @@ export interface Claim {
   says: string;
   layout: LaidFrom;
   seeds?: [first: number, last: number];
+  names?: number[];
   known?: Known;
   todo?: string;
   asks: (asked: Asked, tell: Tell) => void;
@@ -140,12 +141,17 @@ export function countsTold(tally: Tally, layout: LaidFrom, claims: Claim[] = CLA
     );
 }
 
-export function claimsUnheld(tally: Tally, layout: LaidFrom, claims: Claim[] = CLAIMS): Unheld {
+export function claimsUnheld(
+  tally: Tally,
+  layout: LaidFrom,
+  claims: Claim[] = CLAIMS,
+  ended: number[] = [],
+): Unheld {
   const unheld: Unheld = { told: [], near: [], broken: [], slack: [] };
   for (const claim of claims.filter((one) => one.layout === layout)) {
-    const { says, known, todo } = claim;
+    const { says, known, todo, names = [] } = claim;
     const told = toldOf(claim, tally);
-    const bounds = claim.bounds(told, CLAIMED);
+    const bounds = claim.bounds(told, CLAIMED - ended.length);
     const out = bounds.filter((bound) => spareOf(bound) < 0);
     const farthest = Math.min(...bounds.map(spareOf));
     for (const bound of bounds) {
@@ -153,6 +159,9 @@ export function claimsUnheld(tally: Tally, layout: LaidFrom, claims: Claim[] = C
       const near = turns && nearOf(bound) ? unheld.near : unheld.told;
       const kept = todo === undefined && out.includes(bound) ? unheld.broken : near;
       kept.push(`${says}: ${boundText(bound)}`);
+    }
+    for (const seed of names.filter((one) => ended.includes(one))) {
+      unheld.broken.push(`${says}: it names seed ${seed}, which was ended as over its time`);
     }
     if (todo !== undefined && out.length === 0) {
       unheld.broken.push(`${says}: it holds, so its todo has to go: ${todo}`);

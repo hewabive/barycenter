@@ -44,6 +44,7 @@ import {
   type SlowSeeds,
   STAGES,
   slowSeedsIn,
+  TWICE,
   uncarried,
 } from "./jobs.ts";
 import { GATE, keyedOf, treeNow } from "./keys.ts";
@@ -151,8 +152,8 @@ const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of boun
 const GATE_LINE = /^ {2}(moved|out of bounds|apart|slack): /;
 const SHEET = "packages/nature/bin/gate.ts";
 const DATA = "-data";
-const TOLD = /^(?:flawed|broken|known|near|rose|slack): .*$/gm;
-const COUNTED = ["census", EMPIRICAL];
+const TOLD = /^(?:flawed|broken|known|near|ended|rose|slack): .*$/gm;
+const COUNTED = ["census", EMPIRICAL, TWICE];
 const STOPPED = 130;
 const SECOND = 1000;
 

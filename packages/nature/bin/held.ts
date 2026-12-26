@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { HELD_WHOLE, type Held } from "../census/held.ts";
+import { HELD_WHOLE, type Held, SLOW_ROWS } from "../census/held.ts";
 
 const HELD = new URL("../docs/held.json", import.meta.url);
 
@@ -9,7 +9,9 @@ export function heldNow(): Held {
 
 export function heldWritten(held: Held): void {
   const ordered = Object.fromEntries(
-    HELD_WHOLE.filter((row) => held[row] !== undefined).map((row) => [row, held[row]]),
+    [...HELD_WHOLE, ...Object.values(SLOW_ROWS)]
+      .filter((row) => held[row] !== undefined)
+      .map((row) => [row, held[row]]),
   );
   writeFileSync(HELD, `${JSON.stringify({ held: ordered }, null, 2)}\n`);
 }

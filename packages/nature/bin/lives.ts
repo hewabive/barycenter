@@ -50,6 +50,7 @@ export interface Listed {
   detail: number;
   code: string;
   commit: string;
+  ended?: number[];
 }
 
 export interface Lives extends Listed {
@@ -145,8 +146,10 @@ export function livesLine({ living, seas, bodies, detail }: Lives, path: string)
 }
 
 function listedLine(lives: Lives): string {
-  const { set, systems, detail, code, commit, living, seas, bodies } = lives;
-  return `${living} living, ${seas} open seas, ${solidIn(bodies)} solid bodies: ${systems} systems of the set ${set} at detail ${detail}, code ${code}, over commit ${commit}`;
+  const { set, systems, detail, code, commit, living, seas, bodies, ended = [] } = lives;
+  const without =
+    ended.length === 0 ? "" : ` but for the seeds over their time (${ended.join(", ")})`;
+  return `${living} living, ${seas} open seas, ${solidIn(bodies)} solid bodies: ${systems} systems${without} of the set ${set} at detail ${detail}, code ${code}, over commit ${commit}`;
 }
 
 function bodyLine(body: Life | undefined): string {

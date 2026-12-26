@@ -261,13 +261,21 @@ test("the sheet says what it was made from and each number with what it is of", 
   assert.equal(
     lines.length,
     ROWS.length +
-      5 +
+      8 +
       metalsSheet(tally).length +
       pairsSheet(tally).length +
       trackedSheet(tally).length +
       missedSheet(tally, false, []).length,
   );
   assert.ok(lines.includes("| `relax` | 3 |"));
+  assert.equal(lines[2], "Counted: 7 of 7 systems.");
+  const lacking = sheetOf(head, { ...tally, systems: 1498 }, "empirical", [], [1159, 20]);
+  assert.equal(
+    lacking.split("\n")[2],
+    "Counted: 1498 of 1500 systems. Seeds ended as over 750 s: 20, 1159.",
+  );
+  assert.equal(countsIn(lacking)["slow-empirical"], 2);
+  assert.equal(countsIn(sheetOf(head, tally, "empirical", []))["slow-empirical"], 0);
   const flawed = {
     ...tally,
     ...flawsEmpty(),

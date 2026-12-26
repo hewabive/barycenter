@@ -1,3 +1,4 @@
+import type { LaidFrom } from "../src/index.ts";
 import { detailKey } from "./detailed.ts";
 import { SELDOM } from "./missed.ts";
 import type { Tally } from "./rows.ts";
@@ -16,6 +17,8 @@ export const HELD_ROWS = [
 ];
 
 export const HELD_WHOLE: string[] = [...HELD_ROWS, ...SELDOM];
+
+export const SLOW_ROWS: Record<LaidFrom, string> = { process: "slow", empirical: "slow-empirical" };
 
 const COUNTED = /^\| `([\w-]+)` \| (\d[\d ]*) \|/gm;
 

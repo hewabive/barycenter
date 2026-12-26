@@ -1,8 +1,7 @@
-import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { CLAIMED, claimsUnheld, countsTold } from "../census/claimed.ts";
+import { CLAIMED, CLAIMS, claimsUnheld, countsTold } from "../census/claimed.ts";
 import { type Counted, countedAll, countedOf, type Detailed } from "../census/counted.ts";
 import { flawedOf } from "../census/flaws.ts";
 import {
@@ -12,6 +11,7 @@ import {
   HELD_ROWS,
   HELD_WHOLE,
   judgedOf,
+  SLOW_ROWS,
 } from "../census/held.ts";
 import type { Tally } from "../census/rows.ts";
 import { DETAIL_SYSTEMS, DETAILS } from "../census/settled.ts";
@@ -38,6 +38,7 @@ import {
   livesListed,
   livesOf,
 } from "./lives.ts";
+import { laidEach } from "./parts.ts";
 import { RECORDS } from "./records.ts";
 import { type Gathered, gatheredOf, type Laid, type Share, type Shared } from "./shares.ts";
 import { bounded } from "./watch.ts";
@@ -63,6 +64,7 @@ const { values, positionals } = parseArgs({
     check: { type: "boolean", default: false },
     part: { type: "string" },
     parts: { type: "string", default: String(PARTS) },
+    past: { type: "string", default: "0" },
     share: { type: "string" },
     into: { type: "string" },
     from: { type: "string" },
@@ -131,7 +133,11 @@ function print(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
-function hire(part: number, parts: number, layout: LaidFrom): Promise<Part> {
+function placedOf(part: number, parts: number): { seed: number; at: number }[] {
+  return seedsOf(set, systems).flatMap((seed, at) => (at % parts === part ? [{ seed, at }] : []));
+}
+
+function hire(part: number, parts: number, layout: LaidFrom, ended: number[]): Promise<Part[]> {
   const told = [
     "--set",
     set,
@@ -145,31 +151,23 @@ function hire(part: number, parts: number, layout: LaidFrom): Promise<Part> {
     String(parts),
     ...(detail === null ? [] : ["--detail", String(detail)]),
   ];
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [process.argv[1], ...told], {
-      stdio: ["ignore", "pipe", "inherit"],
-    });
-    const chunks: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => {
-      chunks.push(chunk);
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) {
-        resolve(JSON.parse(String(Buffer.concat(chunks))) as Part);
-      } else {
-        reject(new Error(`The worker on part ${part} stopped with code ${code}.`));
-      }
-    });
-  });
+  return laidEach<Part>(
+    placedOf(part, parts).map(({ seed }) => seed),
+    (done) => [process.argv[1], ...told, "--past", String(done)],
+    (seed, seconds) => {
+      ended.push(seed);
+      print(`ended: seed ${seed} after ${seconds.toFixed(0)} s, over its time and not counted`);
+    },
+  );
 }
 
 async function counted(layout: LaidFrom, { at, of }: Share): Promise<Laid> {
   const waiting = Array.from({ length: PARTS }, (_, part) => at + of * part);
   const parts: Part[] = [];
+  const ended: number[] = [];
   const work = async () => {
     for (let part = waiting.shift(); part !== undefined; part = waiting.shift()) {
-      parts.push(await hire(part, of * PARTS, layout));
+      parts.push(...(await hire(part, of * PARTS, layout, ended)));
     }
   };
   await Promise.all(Array.from({ length: jobs }, work));
@@ -178,19 +176,20 @@ async function counted(layout: LaidFrom, { at, of }: Share): Promise<Laid> {
     print(`known: ${claim}`);
   }
   const red = faultsOf(tally, flaws, broken);
-  return { tally, found, lives: parts.flatMap(({ lives }) => lives), detailed, red };
+  return { tally, found, lives: parts.flatMap(({ lives }) => lives), detailed, ended, red };
 }
 
 function guarded(layout: LaidFrom): boolean {
-  return set === "first" && layout === "process" && systems >= DETAIL_SYSTEMS;
+  return set === "first" && systems >= (layout === "process" ? DETAIL_SYSTEMS : CLAIMED);
 }
 
-function rowsHeld(): string[] {
-  return systems === CLAIMED ? HELD_WHOLE : HELD_ROWS;
+function rowsHeld(layout: LaidFrom): string[] {
+  const rows = systems === CLAIMED ? HELD_WHOLE : HELD_ROWS;
+  return [...(layout === "process" && guarded(layout) ? rows : []), SLOW_ROWS[layout]];
 }
 
-function judged(counts: Tally): void {
-  const { rose, slack } = judgedOf(counts, heldNow(), rowsHeld());
+function judged(counts: Tally, rows: string[]): void {
+  const { rose, slack } = judgedOf(counts, heldNow(), rows);
   for (const line of [...rose, ...slack]) {
     print(line);
   }
@@ -224,7 +223,7 @@ function unfaulted(red: string[]): void {
   }
 }
 
-function claimsTold({ tally, whole }: Gathered, layout: LaidFrom): string[] {
+function claimsTold({ tally, whole, ended }: Gathered, layout: LaidFrom): string[] {
   if (set !== "first" || systems < CLAIMED) {
     return [];
   }
@@ -235,7 +234,7 @@ function claimsTold({ tally, whole }: Gathered, layout: LaidFrom): string[] {
     }
     return [];
   }
-  const { told, near, broken, slack } = claimsUnheld(tally, layout);
+  const { told, near, broken, slack } = claimsUnheld(tally, layout, CLAIMS, ended);
   const lines = { count: told, near, slack, broken };
   for (const [name, said] of Object.entries(lines)) {
     for (const line of said) {
@@ -253,9 +252,7 @@ function check(head: string, layout: LaidFrom): void {
   const page = existsSync(sheet) ? readFileSync(sheet, "utf8") : null;
   const made = page === null ? null : page.split("\n")[0];
   if (page !== null && made === head) {
-    if (guarded(layout)) {
-      judged(countsIn(page));
-    }
+    judged(countsIn(page), rowsHeld(layout));
     print(`${shown} is made from the present code.`);
     return;
   }
@@ -270,10 +267,10 @@ function accept(head: string, layout: LaidFrom): void {
   const made = existsSync(sheet) ? readFileSync(sheet, "utf8") : null;
   if (!guarded(layout) || made === null || made.split("\n")[0] !== head) {
     throw new Error(
-      `${SHEETS[layout]} is not made from the present code for the first set of at least ${DETAIL_SYSTEMS} systems in the process layout; nothing is accepted.`,
+      `${SHEETS[layout]} is not made from the present code for the first set of at least ${DETAIL_SYSTEMS} systems in the process layout or ${CLAIMED} in the empirical; nothing is accepted.`,
     );
   }
-  const accepted = acceptedOf(countsIn(made), heldNow(), values.rise ?? null, rowsHeld());
+  const accepted = acceptedOf(countsIn(made), heldNow(), values.rise ?? null, rowsHeld(layout));
   const written = accepted.refused.length === 0;
   if (written) {
     heldWritten(accepted.held);
@@ -327,9 +324,17 @@ async function gathered(head: string, layout: LaidFrom): Promise<Gathered> {
   return gatheredOf(shares, head);
 }
 
-function listedOf(lives: Life[]): Lives {
+function listedOf(lives: Life[], ended: number[]): Lives {
   const { code } = sourceNow();
-  return livesListed({ set, systems, detail: detail ?? 1, code, commit: basisNow() }, lives);
+  const listed = {
+    set,
+    systems,
+    detail: detail ?? 1,
+    code,
+    commit: basisNow(),
+    ended: ended.sort((one, two) => one - two),
+  };
+  return livesListed(listed, lives);
 }
 
 function kept(listed: Lives): void {
@@ -338,7 +343,7 @@ function kept(listed: Lives): void {
 
 function comparable(detailed: Detailed[]): void {
   const code = codeHere();
-  if (code === null) {
+  if (code === null || detailed.length === 0) {
     return;
   }
   for (const detail of DETAILS) {
@@ -353,20 +358,21 @@ function comparable(detailed: Detailed[]): void {
 }
 
 async function list(head: string): Promise<void> {
-  const { lives, red } = await gathered(head, "process");
+  const { lives, ended, red } = await gathered(head, "process");
   unfaulted(red);
   if (headNow("process") !== head) {
     throw new Error("The code changed while its systems were laid; nothing is written.");
   }
-  kept(listedOf(lives));
+  kept(listedOf(lives, ended));
+  judged({ [SLOW_ROWS.process]: ended.length }, [SLOW_ROWS.process]);
 }
 
 async function make(head: string, layout: LaidFrom): Promise<void> {
   const start = performance.now();
   const laid = await gathered(head, layout);
-  const { tally, found, lives, detailed } = laid;
+  const { tally, found, lives, detailed, ended } = laid;
   unfaulted([...laid.red, ...claimsTold(laid, layout)]);
-  const page = pageOf(head, tally, layout, found);
+  const page = pageOf(head, tally, layout, found, ended);
   if (values.print) {
     process.stdout.write(page);
     return;
@@ -375,7 +381,7 @@ async function make(head: string, layout: LaidFrom): Promise<void> {
     throw new Error("The code changed while its systems were counted; nothing is written.");
   }
   if (layout === "process") {
-    const listed = listedOf(lives);
+    const listed = listedOf(lives, ended);
     if (listed.living !== tally.living || listed.seas !== tally.sea) {
       throw new Error(
         `The list holds ${listed.living} living bodies and ${listed.seas} open seas, the sheet ${tally.living} and ${tally.sea}; nothing is written.`,
@@ -388,22 +394,18 @@ async function make(head: string, layout: LaidFrom): Promise<void> {
   print(`${SHEETS[layout]}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
   if (guarded(layout)) {
     comparable(detailed);
-    judged(countsIn(page));
   }
+  judged(countsIn(page), rowsHeld(layout));
 }
 
 if (values.part !== undefined) {
   const layout = laidFrom;
-  const part = Number(values.part);
-  const parts = Number(values.parts);
-  const placed = seedsOf(set, systems).flatMap((seed, at) =>
-    at % parts === part ? [{ seed, at }] : [],
-  );
-  const lives: Life[] = [];
-  const each = placed.flatMap(({ seed, at }) => {
+  const placed = placedOf(Number(values.part), Number(values.parts));
+  for (const { seed, at } of placed.slice(Number(values.past))) {
+    const lives: Life[] = [];
     const told = detail === null ? "" : `detail: ${detail}, `;
     const label = `sketchSystem(${seed}, { star: null, ${told}layout: "${layout}" }) counted by pnpm census`;
-    return bounded(label, () => {
+    const each = bounded(label, () => {
       if (detail !== null) {
         lives.push(...livesOf(sketchSystem(seed, { star: null, layout, detail }).bodies, seed));
         return [];
@@ -413,9 +415,9 @@ if (values.part !== undefined) {
       };
       return [countedOf(seed, at, layout, seen)];
     });
-  });
-  const told: Part = { ...countedAll(each), lives };
-  process.stdout.write(JSON.stringify(told));
+    const laid: Part = { ...countedAll(each), lives };
+    print(JSON.stringify(laid));
+  }
 } else if (values.apart) {
   const [one, two] = positionals.map((said) => livesIn(pathOf(said)));
   for (const line of apartLines(one, two)) {

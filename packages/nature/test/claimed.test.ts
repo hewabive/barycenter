@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { laidEach } from "../bin/parts.ts";
 import { gatheredOf, type Shared } from "../bin/shares.ts";
 import { boundText, nearOf, spareOf } from "../census/bounds.ts";
 import { CLAIMS, type Claim, claimed, claimsUnheld, countsTold } from "../census/claimed.ts";
 import { MIXED } from "../census/claims/mixes.ts";
 import { SHARED } from "../census/claims/shared.ts";
 import { STARS } from "../census/claims/stars.ts";
+import { judgedOf, SLOW_ROWS } from "../census/held.ts";
 import type { Tally } from "../census/rows.ts";
 import type { Blow } from "../src/history.ts";
 import {
@@ -229,6 +232,7 @@ test("the shares of a census are counted together though one is red or missing, 
     found: [],
     lives: [],
     detailed: [],
+    ended: [],
     red,
   });
   const whole = gatheredOf([shareOf(2), shareOf(0), shareOf(1)], head);
@@ -246,6 +250,66 @@ test("the shares of a census are counted together though one is red or missing, 
   assert.throws(() => gatheredOf([shareOf(0), shareOf(0), shareOf(1)], head), /each once/);
   assert.throws(() => gatheredOf([shareOf(0)], "other code"), /other code/);
   assert.throws(() => gatheredOf([], head), /each once/);
+});
+
+const partOf = (never: number, seeds: number[]) => {
+  const ended: number[] = [];
+  const file = fileURLToPath(new URL("./part.ts", import.meta.url));
+  const laid = laidEach<{ seed: number }>(
+    seeds,
+    (done) => [file, ...[never, done, ...seeds].map(String)],
+    (seed) => ended.push(seed),
+  );
+  return { laid, ended };
+};
+
+test("a share goes on past a seed that never ends, and past no worker that fails otherwise", async () => {
+  for (const never of [1, 3, 5]) {
+    const { laid, ended } = partOf(never, [1, 2, 3, 4, 5]);
+    const left = [1, 2, 3, 4, 5].filter((seed) => seed !== never);
+    assert.deepEqual(
+      (await laid).map(({ seed }) => seed),
+      left,
+    );
+    assert.deepEqual(ended, [never]);
+  }
+  await assert.rejects(partOf(3, [1, -2, 4]).laid, /stopped with code 1 at seed -2/);
+});
+
+test("a census without a seed that was ended asks its claims of the others, but for one that names it, and its count rises", () => {
+  const shares = [[1159], []].map(
+    (ended, at): Shared => ({
+      head: "one code",
+      at,
+      of: 2,
+      tally: { systems: 750 - ended.length },
+      found: [],
+      lives: [],
+      detailed: [],
+      ended,
+      red: [],
+    }),
+  );
+  const { tally, ended, red, whole } = gatheredOf(shares, "one code");
+  assert.deepEqual([tally, ended, red, whole], [{ systems: 1499 }, [1159], [], true]);
+  const claim = (id: string, names: number[] = []): Claim => ({
+    id,
+    says: `claim ${id}`,
+    layout: "process",
+    names,
+    asks: () => {},
+    bounds: (_, systems) => [{ what: "systems", count: tally.systems, least: systems }],
+  });
+  const claims = [claim("all"), claim("other", [7]), claim("named", [7, 1159])];
+  const unheld = claimsUnheld(tally, "process", claims, ended);
+  assert.deepEqual(unheld.broken, [
+    "claim named: it names seed 1159, which was ended as over its time",
+  ]);
+  const row = SLOW_ROWS.process;
+  assert.deepEqual(
+    judgedOf({ [row]: ended.length }, { [row]: { most: 0, cause: "none" } }, [row]).rose,
+    ["rose: slow 1 over 0 held"],
+  );
 });
 
 test("a claim broken beyond the seeds it is held for is told apart, and only more such systems than are held fail it", () => {

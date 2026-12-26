@@ -13,6 +13,7 @@ export interface Laid {
   found: Found[];
   lives: Life[];
   detailed: Detailed[];
+  ended: number[];
   red: string[];
 }
 
@@ -40,6 +41,7 @@ export function gatheredOf(shares: Shared[], head: string): Gathered {
     found: placed.flatMap(({ found }) => found),
     lives: placed.flatMap(({ lives }) => lives),
     detailed: placed.flatMap(({ detailed }) => detailed),
+    ended: placed.flatMap(({ ended }) => ended),
     red: [
       ...(missing.length === 0 ? [] : [`Of ${of} shares ${missing.join(", ")} are missing.`]),
       ...placed.flatMap(({ at, red }) => red.map((why) => `Share ${at} of ${of} is red: ${why}`)),
