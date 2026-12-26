@@ -40,11 +40,6 @@ const near = (value: number, wanted: number, share: number, what: string) =>
   assert.ok(Math.abs(value - wanted) <= share * wanted, `${what}: ${value}, not ${wanted}`);
 
 const MISSED: [number, number, string][] = [
-  ...[0, 1].map((light): [number, number, string] => [
-    5,
-    light,
-    "issue #100: from 5 AU the disk lives 4.1 million years against 2.6, a hair over half again",
-  ]),
   [
     80,
     100,
