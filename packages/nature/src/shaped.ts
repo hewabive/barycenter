@@ -3140,6 +3140,7 @@ export function shaped(
   let drove: Drove | null = null;
   let droveBefore: Drove | null = null;
   let regimeNow: number | null = null;
+  let turnedEarly = false;
   let cutBehind: number | null = null;
   let cutLast: number | null = null;
   let cutOpen: number | null = null;
@@ -3249,18 +3250,55 @@ export function shaped(
       return taken;
     };
     const turned = (time: number) => time >= until || regimeOf(takenAt(time)) !== regimeNow;
-    const between = (low: number, high: number, width: number) =>
-      bracketedRoot((time) => (turned(time) ? -1 : 1), low, high, width, "event", {
-        most: EVENT_HALVINGS,
-      });
-    let { under, over: high } = between(start, end, floor);
+    const halvedTo = (
+      low: number,
+      high: number,
+      width: number,
+      sure: (time: number) => boolean | null,
+    ) => {
+      let [under, over] = [low, high];
+      for (let rounds = 0; over - under > width; rounds++) {
+        if (rounds === EVENT_HALVINGS) {
+          return { under, over, pending: null, missed: true };
+        }
+        const at = Number.isFinite(over) ? (under + over) / 2 : 2 * under;
+        const there = sure(at);
+        if (there === null) {
+          return { under, over, pending: at, missed: false };
+        }
+        [under, over] = there ? [under, at] : [at, over];
+      }
+      return { under, over, pending: null, missed: false };
+    };
+    const between = (low: number, high: number, width: number, early: boolean) => {
+      let [calm, turn] = [low, Math.min(high, until)];
+      let guessing = early;
+      for (;;) {
+        const known = (time: number) => (time <= calm ? false : time >= turn ? true : null);
+        const { under, over, pending, missed } = halvedTo(low, high, width, known);
+        if (pending === null) {
+          if (missed) {
+            missedAt("event");
+          }
+          return { under, over };
+        }
+        const lowest = guessing
+          ? halvedTo(low, high, width, (time) => known(time) ?? true).over
+          : Number.NaN;
+        guessing = false;
+        const time = lowest > calm && lowest < turn ? lowest : pending;
+        [calm, turn] = turned(time) ? [calm, time] : [time, turn];
+      }
+    };
+    let { under, over: high } = between(start, end, floor, turnedEarly);
+    turnedEarly = under === start;
     for (let round = 0; sealing && round < SEALING_ROUNDS; round++) {
       const lying = left.get(under) ?? 0;
       const lost =
         under > start ? stood - lying : lying - (left.get(high) ?? leftOf(takenAt(high)));
       const span = under > start ? under - start : high - under;
       const width = lost > 0 ? (SEALING_LOSES * lying * span) / lost : floor;
-      ({ under, over: high } = between(under, high, width));
+      ({ under, over: high } = between(under, high, width, false));
     }
     walk.back(mark);
     books.degassing = kept.degassing;
