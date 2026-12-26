@@ -13,12 +13,14 @@ import {
   type CoreState,
   coreOf,
   emptyPlace,
+  haltOf,
   type Medium,
   mediumOf,
+  weakenedOf,
   zoneOf,
 } from "./cores.ts";
-import { dustOf, sharesOf } from "./dust.ts";
-import { blowOf, crossingOf } from "./encounters.ts";
+import { type Dust, dustOf, sharesOf } from "./dust.ts";
+import { besideOf, blowOf, crossingOf, giantOf } from "./encounters.ts";
 import { type Gathering, type Recorder, recorderOf, thinnedOf } from "./gathering.ts";
 import type { Joined } from "./history.ts";
 import { lifeIn } from "./metals.ts";
@@ -83,10 +85,17 @@ export interface Forming {
   budget: Budget;
 }
 
+export interface Given {
+  start: { mass: number; orbit: number }[];
+  dust: Dust;
+  mediumOf(beside: Beside): Medium;
+}
+
 export interface FormingSetup {
   luck: number;
   count?: number;
   stepShare?: number;
+  given?: Given;
 }
 
 interface Own {
@@ -114,6 +123,8 @@ interface Entry {
   outer: Step | null;
   loose: number;
   crossed: number;
+  pace: number;
+  room: number;
   before: CoreState;
 }
 
@@ -137,7 +148,6 @@ const SYNC = {
 };
 const SHARE_MOST = 0.99;
 const TOUCHING = 1e-9;
-const STILL = { lindblad: 0, corotation: 0, height: 1 };
 const UNTOUCHED: Beside = { thinned: 1, cooled: 1, flow: Number.POSITIVE_INFINITY };
 const GROWTHS = 5;
 const PASSED = 1e-6;
@@ -198,7 +208,6 @@ export interface Member {
   mass: number;
   orbit: number;
   drift: number;
-  frozen: boolean;
 }
 
 export function apartOf(inner: Member, outer: Member, star: number): number {
@@ -228,10 +237,10 @@ const standingOf = ({ state, rates }: Core): Standing => ({
 
 export function paceOf(members: Member[]): number {
   let [weight, pushed] = [0, 0];
-  for (const { mass, orbit, drift, frozen } of members) {
+  for (const { mass, orbit, drift } of members) {
     const held = mass * Math.sqrt(orbit);
     weight += held;
-    pushed += frozen ? 0 : (held * drift) / orbit;
+    pushed += (held * drift) / orbit;
   }
   return pushed / weight;
 }
@@ -262,8 +271,9 @@ export function formingOf(
   const disk = whole.afresh();
   const last = whole.end * (1 - 1e-9);
   const beside: Beside = { ...UNTOUCHED };
-  const dust = dustOf(whole.level, star, sharesOf(mixture));
-  const base = mediumOf(whole, star, mixture, dust, beside);
+  const { given } = setup;
+  const dust = given?.dust ?? dustOf(whole.level, star, sharesOf(mixture));
+  const base = given?.mediumOf(beside) ?? mediumOf(whole, star, mixture, dust, beside);
   const edge = disk.inner;
   const swarm = swarmOf(dust, edge, mixture);
   let [zoneNear, zoneFar] = [0, Number.POSITIVE_INFINITY];
@@ -281,22 +291,19 @@ export function formingOf(
     },
     solidsIn: zoned(swarm.solidsIn),
   };
-  const orbits = seedsOf(star, edge, setup.luck, setup.count).filter((orbit) => orbit <= disk.rim);
+  const orbits = given
+    ? []
+    : seedsOf(star, edge, setup.luck, setup.count).filter((orbit) => orbit <= disk.rim);
   const entries: Entry[] = [];
   const unborn = orbits.map((orbit, id) => ({ orbit, id }));
   const place = emptyPlace();
-  const seedOf = (orbit: number, id: number, time: number): Entry | undefined => {
-    medium.fill(place, orbit, time);
-    const first = (4 / 3) * Math.PI * Real.pow(place.size, 3) * place.bulk;
-    const asked = SEEDS.grown * first;
-    const half = zoneOf(orbit, asked, star);
-    const lying = swarm.solidsIn(orbit - half, orbit + half);
-    if (!(lying >= asked)) {
-      return undefined;
-    }
-    const [gathered, hours] = [FREEZING.map(() => 0), noHours()];
-    const all = { rows: hours, share: 1 };
-    swarm.drain(orbit - half, orbit + half, -Real.log1p(-asked / lying), gathered, all);
+  const begunOf = (
+    orbit: number,
+    id: number,
+    time: number,
+    gathered: number[],
+    hours = noHours(),
+  ): Entry => {
     const mass = sumOf(gathered);
     const core = coreOf({ mass, orbit, time, edge }, medium, setup.stepShare);
     return {
@@ -322,8 +329,24 @@ export function formingOf(
       outer: null,
       loose: 0,
       crossed: 0,
+      pace: 0,
+      room: SYNC.drift,
       before: { ...core.state },
     };
+  };
+  const seedOf = (orbit: number, id: number, time: number): Entry | undefined => {
+    medium.fill(place, orbit, time);
+    const first = (4 / 3) * Math.PI * Real.pow(place.size, 3) * place.bulk;
+    const asked = SEEDS.grown * first;
+    const half = zoneOf(orbit, asked, star);
+    const lying = swarm.solidsIn(orbit - half, orbit + half);
+    if (!(lying >= asked)) {
+      return undefined;
+    }
+    const [gathered, hours] = [FREEZING.map(() => 0), noHours()];
+    const all = { rows: hours, share: 1 };
+    swarm.drain(orbit - half, orbit + half, -Real.log1p(-asked / lying), gathered, all);
+    return begunOf(orbit, id, time, gathered, hours);
   };
   const sow = (time: number) => {
     for (const { orbit, id } of [...unborn]) {
@@ -359,24 +382,26 @@ export function formingOf(
   let caught = 0;
   let steps = 0;
   let next = orbits.length;
-  const frozen = (entry: Entry) => entry.core.ended === "edge" || entry.core.state.orbit <= edge;
   const massOf = (entry: Entry) => entry.core.state.solids + entry.core.state.gas;
+  const frozen = (entry: Entry) => entry.core.state.orbit <= haltOf(edge, massOf(entry), star);
+  const roundOf = (entry: Entry) => {
+    const { round } = entry.core.rates;
+    return frozen(entry) ? { ...round, lindblad: 0, corotation: 0 } : round;
+  };
   const memberOf = (entry: Entry): Member => ({
     mass: massOf(entry),
     orbit: entry.core.state.orbit,
-    drift: entry.core.rates.drift,
-    frozen: frozen(entry),
+    drift: weakenedOf(roundOf(entry), entry.core.stretch).drift,
   });
   const linkedOf = (entry: Entry): Linked => {
-    const { drift, slope, rounding } = entry.core.rates;
+    const { drift, slope } = weakenedOf(roundOf(entry), entry.core.stretch);
     const { orbit } = entry.core.state;
-    const still = frozen(entry);
     return {
       mass: massOf(entry),
       orbit,
-      pace: still ? 0 : drift / orbit,
-      slope: still ? 0 : slope / orbit,
-      rounding: still ? 0 : rounding,
+      pace: drift / orbit,
+      slope: slope / orbit,
+      rounding: entry.core.rates.rounding,
     };
   };
   const enter = (entry: Entry) => {
@@ -511,6 +536,8 @@ export function formingOf(
       outer: null,
       loose: 0,
       crossed: 0,
+      pace: 0,
+      room: SYNC.drift,
       before: { ...core.state },
     };
     enter(entry);
@@ -531,7 +558,7 @@ export function formingOf(
     const stretches = stretchesOf(
       group.map((entry) => ({
         ...linkedOf(entry),
-        round: frozen(entry) ? STILL : entry.core.rates.round,
+        round: roundOf(entry),
         stretch: entry.core.stretch,
       })),
       linksOf(group),
@@ -600,13 +627,18 @@ export function formingOf(
   const crossingsOf = () => {
     const crossings = new Map<Entry, number>();
     const still = entries.filter(frozen);
+    const states = entries.map(({ core }) => core.state);
+    const isGiant = (state: CoreState) => giantOf(state, star);
     const steady = new Set(
       groupsOf(still)
         .filter((chain) => steadinessOf(chain.map(linkedOf), linksOf(chain), star) >= 1)
         .flatMap((chain) => chain.slice(0, -1)),
     );
-    for (const [index, high] of still.slice(1).entries()) {
-      const low = still[index];
+    for (const [index, high] of entries.slice(1).entries()) {
+      const low = entries[index];
+      if (!frozen(low) || !frozen(high)) {
+        continue;
+      }
       const isTouching = low.outer === null && touchingOf(ovalOf(low), ovalOf(high)) < 1 + TOUCHING;
       if (isTouching) {
         crossings.set(low, 1);
@@ -614,7 +646,11 @@ export function formingOf(
         low.crossed = 0;
       } else {
         const [one, two] = [low, high].map(({ core: { state } }) => ({ ...state, stretch: 0 }));
-        crossings.set(low, Math.max(1, crossingOf(one, two, star)));
+        const beside = besideOf(states, index, isGiant);
+        const crossing = crossingOf(one, two, star, beside);
+        if (crossing === 0 || beside < Number.POSITIVE_INFINITY) {
+          crossings.set(low, Math.max(1, crossing));
+        }
       }
     }
     return crossings;
@@ -761,7 +797,11 @@ export function formingOf(
   };
   let time = 0;
   let spanLeft = Number.POSITIVE_INFINITY;
-  const most = STEPS_MOST * orbits.length;
+  for (const { mass, orbit } of given?.start ?? []) {
+    const gathered = FREEZING.map((_, band) => (band === 0 ? mass : 0));
+    entries.push(begunOf(orbit, next++, time, gathered));
+  }
+  const most = STEPS_MOST * (orbits.length + entries.length);
   while (time < disk.end && steps < most) {
     for (const entry of entries) {
       look(entry);
@@ -775,20 +815,29 @@ export function formingOf(
     );
     const paces = new Map<Entry, number>();
     const groups = groupsOf();
+    const turning = new Map<Entry[], number>();
     for (const group of groups) {
       const pace = paceOf(group.map(memberOf));
+      const [lead] = group;
+      const hasTurned = pace * lead.pace < 0;
+      lead.room = hasTurned ? lead.room / 2 : Math.min(SYNC.drift, 2 * lead.room);
+      lead.pace = group.length > 1 ? pace : 0;
+      const isTurning = group.length > 1 && lead.room < SYNC.drift;
+      if (isTurning) {
+        turning.set(group, pace);
+      }
       for (const entry of group) {
         entry.core.held = group.length > 1;
         paces.set(
           entry,
-          frozen(entry) && group.length === 1
+          isTurning || (frozen(entry) && group.length === 1)
             ? 0
             : group.length > 1
               ? pace * entry.core.state.orbit
               : entry.core.rates.drift,
         );
       }
-      if (group.length > 1 && pace !== 0) {
+      if (group.length > 1 && pace !== 0 && !isTurning) {
         sync = Math.min(sync, SYNC.drift / Math.abs(pace));
       }
     }
@@ -811,6 +860,12 @@ export function formingOf(
       sync = Math.min(sync, (1 - crossed) * crossing);
     }
     sync = Math.min(sync, SYNC.dust * Math.max(time, SYNC.settled));
+    for (const [group, pace] of turning) {
+      const most = group[0].room / sync;
+      for (const entry of group) {
+        paces.set(entry, Math.max(-most, Math.min(most, pace)) * entry.core.state.orbit);
+      }
+    }
     const fluxes = new Map(entries.map(({ core }) => [core, core.rates.flux]));
     const began = time;
     let target = time + sync;
@@ -848,7 +903,9 @@ export function formingOf(
     }
     const drinking = [...takers.keys()];
     const lying = disk.level.held;
-    const drawn = drawnTo(disk.level, target, [...takers.values()], star);
+    const drawn = given
+      ? [...takers.values()].map(({ gas }) => ({ times: [time, target], gas: [gas, gas] }))
+      : drawnTo(disk.level, target, [...takers.values()], star);
     target = Math.min(target, disk.end);
     const { held } = disk.level;
     spanLeft =

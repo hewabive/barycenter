@@ -358,7 +358,8 @@ export function sizeOf(mass: number, gas: number): number {
 }
 
 export const massOf = (planet: Pick<Planet, "solids" | "gas">) => planet.solids + planet.gas;
-const radiusOfPlanet = (planet: Planet) => sizeOf(massOf(planet), planet.gas);
+const radiusOfPlanet = (planet: Pick<Planet, "solids" | "gas">) =>
+  sizeOf(massOf(planet), planet.gas);
 
 export function pulledOf(planet: Planet) {
   const mass = massOf(planet);
@@ -403,11 +404,27 @@ export function escapeOf(one: Planet, two: Planet, orbit: number, star: number):
   return Math.sqrt((2 * (massOf(one) + massOf(two)) * orbit) / (reach * star));
 }
 
-export function giantOf(planet: Planet, star: number): boolean {
+export function giantOf(planet: Pick<Planet, "solids" | "gas" | "orbit">, star: number): boolean {
   const mass = massOf(planet);
   return (
     mass > GIANT.mass &&
     Math.sqrt((2 * mass * planet.orbit) / (radiusOfPlanet(planet) * star)) > GIANT.escape
+  );
+}
+
+export function besideOf<Body extends { orbit: number }>(
+  bodies: Body[],
+  index: number,
+  isGiant: (body: Body) => boolean,
+): number {
+  const [below, above] = [bodies[index - 1], bodies[index + 2]];
+  return Math.min(
+    below === undefined || isGiant(below)
+      ? Number.POSITIVE_INFINITY
+      : 1 - below.orbit / bodies[index].orbit,
+    above === undefined || isGiant(above)
+      ? Number.POSITIVE_INFINITY
+      : 1 - bodies[index + 1].orbit / above.orbit,
   );
 }
 
@@ -1239,15 +1256,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       if (giant.has(low) || giant.has(high)) {
         continue;
       }
-      const [below, above] = [planets[index - 1], planets[index + 2]];
-      const beside = Math.min(
-        below === undefined || giant.has(below)
-          ? Number.POSITIVE_INFINITY
-          : 1 - below.orbit / low.orbit,
-        above === undefined || giant.has(above)
-          ? Number.POSITIVE_INFINITY
-          : 1 - high.orbit / above.orbit,
-      );
+      const beside = besideOf(planets, index, (planet) => giant.has(planet));
       consider(low, high, beside === Number.POSITIVE_INFINITY, false, beside);
     }
     const chosen: { at: number; low: Planet; high: Planet; giants: boolean } | undefined = first;

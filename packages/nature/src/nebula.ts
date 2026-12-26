@@ -17,6 +17,7 @@ import * as Real from "./real.ts";
 import { solidsOf } from "./solids.ts";
 import { DRIVE } from "./torque.ts";
 import {
+  type Around,
   type Fineness,
   HORIZON,
   type Infall,
@@ -58,6 +59,7 @@ export interface GasDisk {
   fallenAt(time: number): number;
   readAt(orbit: number, time: number, place: Local): void;
   stirAt(orbit: number, time: number): number;
+  aroundAt(orbit: number, time: number, stretch: number): Around;
   surfaceAt(orbit: number, time: number): number;
   surfaceFallAt(orbit: number, time: number): number;
   flowAt(orbit: number, time: number): number;
@@ -241,6 +243,7 @@ function diskOf(
     fallenAt: level.fallenAt,
     readAt: level.readAt,
     stirAt: level.stirAt,
+    aroundAt: level.aroundAt,
     surfaceAt: read("surface"),
     surfaceFallAt: read("surfaceFall"),
     flowAt: level.flowAt,
