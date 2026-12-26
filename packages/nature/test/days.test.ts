@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { quickestOf } from "../src/interior.ts";
-import { starborn, YEAR } from "../src/physics.ts";
+import { sketchSystem } from "../src/index.ts";
+import { quickestOf, wrapped } from "../src/interior.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  EARTH_MASS,
+  GIGAYEAR,
+  HOUR,
+  SUN_MASS,
+  starborn,
+  YEAR,
+} from "../src/physics.ts";
 import { legAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { examplesOf } from "./examples.ts";
@@ -54,4 +63,39 @@ test("a body is shown with the day its record gives at its age, the day its clim
   }
   assert.ok(apart.spun > 350 && apart.held > 150 && apart.paired > 5, JSON.stringify(apart));
   assert.ok(moved > 40, `${moved} turn otherwise than at birth`);
+});
+
+test("a given planet that ends wrapped in gas turns no faster than its limit while it is a bare part of its mass, as when it is whole", () => {
+  const [bare, whole] = [1, 3].map((age) =>
+    sketchSystem(7, {
+      star: null,
+      age: age * GIGAYEAR,
+      layout: {
+        star: { mass: SUN_MASS },
+        zones: [
+          {
+            planets: [0.06, 0.12, 0.25, 0.4].map((share, at) => ({
+              orbit: 2 ** at * ASTRONOMICAL_UNIT,
+              mass: 5 * EARTH_MASS,
+              stretch: 0.02,
+              moons: [],
+              made: { gas: 3e-3, water: 0.33 },
+              levels: [
+                { time: 0.01 * GIGAYEAR, mass: share, gas: 0.04 },
+                { time: 2 * GIGAYEAR, mass: 1, gas: 1 },
+              ],
+              done: 2 * GIGAYEAR,
+              told: { free: HOUR, before: null },
+            })),
+          },
+        ],
+      },
+    }).bodies.slice(1),
+  );
+  assert.ok(bare.length === 4 && !bare.some(({ physics }) => wrapped(physics)));
+  assert.ok(whole.length === 4 && whole.every(({ physics }) => wrapped(physics)));
+  for (const { name, physics } of [...bare, ...whole]) {
+    const least = quickestOf(physics);
+    assert.ok(physics.day > (1 - 2e-3) * least, `${name}: ${physics.day} s of ${least}`);
+  }
 });

@@ -1758,9 +1758,7 @@ function laid(world: number, plan: Plan): Laid {
           },
         );
         const shares = { iron: frame.iron, rock: frame.rock, ice: frame.ice, gas };
-        return frame.fluid || !gaseous
-          ? quickestOf({ mass: heft, radius: frame.radius, ...shares })
-          : 0;
+        return quickestOf({ mass: heft, radius: frame.radius, ...shares });
       };
       const turning = (
         told: Chronicle,
