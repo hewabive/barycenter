@@ -8,7 +8,9 @@ import {
 } from "./chains.ts";
 import { type Mixture, metalsOf } from "./cloud.ts";
 import {
+  apartOf,
   type Beside,
+  boundaryOf,
   type Core,
   type CoreState,
   coldOf,
@@ -16,12 +18,15 @@ import {
   emptyPlace,
   haltOf,
   type Medium,
+  type Member,
   mediumOf,
+  STABLE,
   weakenedOf,
   zoneOf,
 } from "./cores.ts";
 import { type Dust, dustOf, type Gap, sharesOf } from "./dust.ts";
 import { besideOf, blowOf, crossingOf, giantOf } from "./encounters.ts";
+import { type Feeding, feedingOf } from "./feeding.ts";
 import { type Gathering, type Recorder, recorderOf, thinnedOf } from "./gathering.ts";
 import type { Joined } from "./history.ts";
 import { lifeIn } from "./metals.ts";
@@ -56,6 +61,7 @@ export interface Formed {
   isolated: number | undefined;
   crossover: number | undefined;
   outer: Step | null;
+  stirred: [eccentricity: number, inclination: number];
   growth: Gathering[];
   joinings: Joined[];
 }
@@ -69,6 +75,7 @@ export interface Budget {
   drained: number;
   thrown: number;
   steamed: number;
+  small: number;
 }
 
 export interface Forming {
@@ -76,6 +83,8 @@ export interface Forming {
   drunk: number;
   shed: number;
   bodies: Formed[];
+  small: Formed[];
+  feeding: (fine?: number) => Feeding;
   belts: Belt[];
   seeds: number;
   unborn: number;
@@ -147,7 +156,6 @@ const SEEDS = {
   apart: 10,
   misses: 100,
 };
-const STABLE = 2 * Math.sqrt(3);
 const FIRST = STEPS.filter((step) => orderOf(step) === 1);
 const SYNC = {
   time: 0.25,
@@ -216,15 +224,8 @@ export function seedsOf(
   return placed.sort((left, right) => left - right);
 }
 
-export interface Member {
-  mass: number;
-  orbit: number;
+export interface Mover extends Member {
   drift: number;
-}
-
-export function apartOf(inner: Member, outer: Member, star: number): number {
-  const middle = (inner.orbit + outer.orbit) / 2;
-  return (outer.orbit - inner.orbit) / (middle * Real.cbrt((inner.mass + outer.mass) / (3 * star)));
 }
 
 export function joinedOf(inner: Member, outer: Member): number {
@@ -232,11 +233,6 @@ export function joinedOf(inner: Member, outer: Member): number {
     (inner.mass * Math.sqrt(inner.orbit) + outer.mass * Math.sqrt(outer.orbit)) /
     (inner.mass + outer.mass);
   return root * root;
-}
-
-export function boundaryOf(inner: Member, outer: Member): number {
-  const [near, far] = [Math.sqrt(inner.mass), Math.sqrt(outer.mass)];
-  return (outer.orbit * near + inner.orbit * far) / (near + far);
 }
 
 const standingOf = ({ state, rates }: Core): Standing => ({
@@ -247,7 +243,7 @@ const standingOf = ({ state, rates }: Core): Standing => ({
   rates,
 });
 
-export function paceOf(members: Member[]): number {
+export function paceOf(members: Mover[]): number {
   let [weight, pushed] = [0, 0];
   for (const { mass, orbit, drift } of members) {
     const held = mass * Math.sqrt(orbit);
@@ -273,6 +269,13 @@ export function adiabaticOf(
     Real.pow(Math.sqrt(3) * Math.abs(coefficientsOf(step.fast)[0]), 4 / 3)
   );
 }
+
+const bareAt =
+  (medium: Medium, last: number): Medium["fill"] =>
+  (place, orbit) => {
+    medium.fill(place, orbit, last);
+    [place.surface, place.flux, place.stokes] = [0, 0, 0];
+  };
 
 export function formingOf(
   whole: GasDisk,
@@ -437,7 +440,7 @@ export function formingOf(
     const { round } = entry.core.rates;
     return frozen(entry) ? { ...round, lindblad: 0, corotation: 0 } : round;
   };
-  const memberOf = (entry: Entry): Member => ({
+  const memberOf = (entry: Entry): Mover => ({
     mass: massOf(entry),
     orbit: entry.core.state.orbit,
     drift: weakenedOf(roundOf(entry), entry.core.stretch).drift,
@@ -1003,16 +1006,19 @@ export function formingOf(
     }
   }
   const small = entries.filter((entry) => !isEmbryo(entry));
+  const lying = swarm.copy();
   for (const { state } of small.map(({ core }) => core)) {
-    swarm.giveBack(state.orbit, state.solids);
+    lying.giveBack(state.orbit, state.solids);
     shed += state.gas;
+    state.gas = 0;
   }
   for (const [index, entry] of entries.entries()) {
     const above = entries[index + 1];
     entry.outer = above !== undefined && isEmbryo(above) ? entry.outer : null;
   }
-  const bodies = entries.filter(isEmbryo).map(
-    ({ core, own, born: from, gathered, hours, seeds, outer }): Formed => ({
+  const formedOf = ({ core, own, born: from, gathered, hours, seeds, outer }: Entry): Formed => {
+    const cold = Real.pow(core.rates.cold, 2);
+    return {
       solids: core.state.solids,
       gas: core.state.gas,
       pebbles: core.state.pebbles,
@@ -1024,10 +1030,13 @@ export function formingOf(
       isolated: core.isolated,
       crossover: core.crossover,
       outer,
+      stirred: [core.state.eccentricity || cold, core.state.inclination || cold / 4],
       growth: own.recorder.told(),
       joinings: own.joinings,
-    }),
-  );
+    };
+  };
+  const bodies = entries.filter(isEmbryo).map(formedOf);
+  const left = small.map(formedOf);
   const isCut = time < disk.end;
   if (isCut) {
     disk.level.advance(HORIZON);
@@ -1038,7 +1047,13 @@ export function formingOf(
     drunk: disk.level.taken.reduce((total, mass) => total + mass, 0),
     shed,
     bodies,
-    belts: swarm.belts(),
+    small: left,
+    feeding: (fine) =>
+      feedingOf(
+        { star, end: disk.end, swarm, fill: bareAt(base, last), bodies, small: left },
+        fine,
+      ),
+    belts: lying.belts(),
     seeds: orbits.length,
     unborn: unborn.length + small.length,
     merged,
@@ -1054,8 +1069,8 @@ export function formingOf(
         beyond +
         blown +
         dust.held() +
-        swarm.left() +
-        swarm.vented() +
+        lying.left() +
+        lying.vented() +
         steamed,
       dust: landed,
       laid: turned,
@@ -1063,6 +1078,7 @@ export function formingOf(
       drained,
       thrown,
       steamed,
+      small: left.reduce((total, seed) => total + seed.solids, 0),
     },
   };
 }

@@ -45,9 +45,10 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [chains](chains.md): cores caught in resonance: when a chain catches, stretches, lets go, and crosses without gas
 - [chains-edge](chains-edge.md): chains where their gas ends
 - [forming-checks](forming-checks.md): forming against observed giants and NGPPS, its sheets
-- [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each
+- [feeding](feeding.md): growth after the gas
+- [encounters](encounters.md): when neighbours cross, giants thrown out, merged or sent in, chains broken, bodies stirred
 - [giant-lanes](giant-lanes.md): reach and lanes of giants
-- [encounters-sun](encounters-sun.md): encounters over Sun disks and published embryos
+- [encounters-sun](encounters-sun.md): encounters over Sun disks and published starts
 - [transits](transits.md): planets after the encounters as Kepler finds and vets them, by period and size, and the radii of small ones
 - [ties](ties.md): tie of inner planets to cold giants on the forming sheets, each row counted as surveyed
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions

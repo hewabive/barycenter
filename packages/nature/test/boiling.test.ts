@@ -683,8 +683,15 @@ test("two planets that merge hand on the gas, the solids and the heat of both, a
     const planet = { id: 2, solids, gas: 0, gathered: [4], seeds: 2, ...seat };
     const encounter = {
       time,
-      stood: made.map(({ orbit }, id) => ({ id, orbit, stretch: 0.1, tilt: 0 })),
-      moved: [{ id: 2, ...seat }],
+      stood: made.map(({ solids, orbit }, id) => ({
+        id,
+        solids,
+        gas: 0,
+        orbit,
+        stretch: 0.1,
+        tilt: 0,
+      })),
+      moved: [{ id: 2, solids, gas: 0, ...seat }],
       joined: [{ from: [0, 1], into: 2, speed, heat: 0 }],
     };
     const met = { bodies: [planet], encounters: [encounter] } as unknown as Encounters;

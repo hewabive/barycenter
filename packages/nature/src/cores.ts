@@ -63,6 +63,8 @@ export interface Medium {
   viscosityAt?(orbit: number, time: number): number;
   aroundAt?(orbit: number, time: number, stretch: number): Around;
   bare?: boolean;
+  girth?: number;
+  oval?: number;
   fill(place: Place, orbit: number, time: number): void;
   solidsIn?(inner: number, outer: number): number;
   torqueAt?(place: Place): Torque;
@@ -289,6 +291,37 @@ export const seedOf = (orbit: number, edge: number): Seed => ({
 
 export const zoneOf = (orbit: number, mass: number, star: number) =>
   PLANETESIMALS.zone * orbit * Real.cbrt(mass / (3 * star));
+
+export interface Member {
+  mass: number;
+  orbit: number;
+}
+
+export const STABLE = 2 * Math.sqrt(3);
+
+export function apartOf(inner: Member, outer: Member, star: number): number {
+  const middle = (inner.orbit + outer.orbit) / 2;
+  return (outer.orbit - inner.orbit) / (middle * Real.cbrt((inner.mass + outer.mass) / (3 * star)));
+}
+
+export function boundaryOf(inner: Member, outer: Member): number {
+  const [near, far] = [Math.sqrt(inner.mass), Math.sqrt(outer.mass)];
+  return (outer.orbit * near + inner.orbit * far) / (near + far);
+}
+
+export interface Reach {
+  near: number;
+  far: number;
+  width: number;
+}
+
+export function reachOf(orbit: number, half: number, oval: number): Reach {
+  if (oval === 0) {
+    return { near: orbit - half, far: orbit + half, width: 4 * Math.PI * orbit * half };
+  }
+  const [near, far] = [Math.max(0, orbit * (1 - oval) - half), orbit * (1 + oval) + half];
+  return { near, far, width: Math.PI * (far * far - near * near) };
+}
 
 export const pressureFallOf = (surfaceFall: number, heatFall: number) =>
   surfaceFall + heatFall / 2 + 1.5;
@@ -859,11 +892,10 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     }
     const hill = orbit * Real.cbrt(mass / (3 * star));
     const half = PLANETESIMALS.zone * hill;
-    const zone = medium.solidsIn
-      ? Math.max(0, medium.solidsIn(orbit - half, orbit + half) - state.removed)
-      : 0;
-    const held = medium.solidsIn ? zone / (4 * Math.PI * orbit * half) : place.solids;
-    const core = coreRadiusOf(state.solids, isMostlyIce(place.bulk));
+    const { near, far, width } = reachOf(orbit, half, medium.oval ?? 0);
+    const zone = medium.solidsIn ? Math.max(0, medium.solidsIn(near, far) - state.removed) : 0;
+    const held = medium.solidsIn ? zone / width : place.solids;
+    const core = Math.max(coreRadiusOf(state.solids, isMostlyIce(place.bulk)), medium.girth ?? 0);
     let capture = core;
     let planetesimals = 0;
     let taking = 0;
@@ -980,9 +1012,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const thrown = (mass * orbit) / (2 * star * capture);
     const solids = pebbles + planetesimals;
     const swept = planetesimals * (1 + thrown * thrown);
-    const thinning = medium.solidsIn
-      ? (taking * (1 + thrown * thrown)) / (4 * Math.PI * orbit * half)
-      : 0;
+    const thinning = medium.solidsIn ? (taking * (1 + thrown * thrown)) / width : 0;
     growing.feeding = solids;
     terms.solids = solids;
     const gas = surface > 0 ? envelopeRateOf(terms, state.gas) : 0;

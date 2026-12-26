@@ -10,7 +10,7 @@ import {
   SUN_RADIUS,
   YEAR,
 } from "../src/physics.ts";
-import { createRandom } from "../src/random.ts";
+import { createRandom, type Random } from "../src/random.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MY = 1e6 * YEAR;
@@ -107,13 +107,20 @@ const chambersStarts = (): Start[] => {
   ];
 };
 
-const raymondStart = (luck: number): Start => {
-  const random = createRandom(1000 + luck);
-  const [inner, outer, slope] = [0.5, 4.5, 1.5];
+interface Laying {
+  inner: number;
+  outer: number;
+  slope: number;
+  earths: number;
+  count: number;
+  apart: [least: number, more: number];
+}
+
+const embryosOf = (random: Random, laying: Laying): Body[] => {
+  const { inner, outer, slope, earths, count, apart } = laying;
   const power = 2 - slope;
-  const annulus = (from: number, to: number) => (to ** power - from ** power) / power;
-  const sigma = 2.5 / annulus(inner, outer);
-  const draws = Array.from({ length: 400 }, () => 3 + 3 * random.next());
+  const sigma = (earths * power) / (outer ** power - inner ** power);
+  const draws = Array.from({ length: 400 }, () => apart[0] + apart[1] * random.next());
   const layOut = (scale: number) => {
     const laid: [number, number][] = [];
     let at = inner;
@@ -128,20 +135,52 @@ const raymondStart = (luck: number): Start => {
     }
     return laid;
   };
-  let [low, high] = [1e-6, 1];
+  let [low, high] = [1e-9, 1];
   for (let turn = 0; turn < 80; turn++) {
     const middle = Math.sqrt(low * high);
-    [low, high] = layOut(middle).length > 88 ? [middle, high] : [low, middle];
+    [low, high] = layOut(middle).length > count ? [middle, high] : [low, middle];
   }
   const laid = layOut(high);
   const sum = laid.reduce((all, [mass]) => all + mass, 0);
-  const embryos = laid.map(([mass, au]) => rocky((mass / sum) * 2.5 * EARTH_MASS, au * AU));
+  return laid.map(([mass, au]) => rocky((mass / sum) * earths * EARTH_MASS, au * AU));
+};
+
+const raymondStart = (luck: number): Start => {
+  const random = createRandom(1000 + luck);
+  const [inner, outer, slope] = [0.5, 4.5, 1.5];
+  const power = 2 - slope;
+  const embryos = embryosOf(random, {
+    inner,
+    outer,
+    slope,
+    earths: 2.5,
+    count: 88,
+    apart: [3, 3],
+  });
   const small = Array.from({ length: 1000 }, () => {
     const au = (inner ** power + random.next() * (outer ** power - inner ** power)) ** (1 / power);
     return rocky(0.0025 * EARTH_MASS, au * AU);
   });
   const giants = [giant(JUPITER_MASS, 5.45 * AU), giant(SATURN_MASS, 8.18 * AU)];
   return startOf([...embryos, ...small, ...giants], embryos.length);
+};
+
+const LIGHTER = {
+  sun: { suns: 1, inner: 0.5, outer: 4, earths: 4.95, count: 75, zone: [0.8, 1.5] },
+  dwarf: { suns: 0.6, inner: 0.12, outer: 1, earths: 0.75, count: 100, zone: [0.2, 0.37] },
+};
+
+const temperateOf = ({ suns, zone, ...laid }: (typeof LIGHTER)["sun"]) => {
+  const runs = Array.from({ length: 2 * DRAWS }, (_, at) => {
+    const random = createRandom(1001 + at);
+    const embryos = embryosOf(random, { ...laid, slope: 1, apart: [5, 5] });
+    const bodies = embryos.map((body) => ({ ...body, stretch: 0.02 * random.next() }));
+    return grownOf(startOf(bodies, bodies.length), 200 * MY, at + 1, suns).planets.filter(
+      ({ orbit }) => orbit >= zone[0] * AU && orbit <= zone[1] * AU,
+    );
+  });
+  const count = runs.flat().length;
+  return { each: count / runs.length, mean: massIn(runs.flat()) / count / EARTH_MASS };
 };
 
 const hansenStart = (luck: number): Start => {
@@ -160,10 +199,10 @@ interface Grew {
   shareAt: (id: number, share: number) => number;
 }
 
-const grownOf = (start: Start, age: number, luck: number): Grew => {
+const grownOf = (start: Start, age: number, luck: number, suns = 1): Grew => {
   const run = encountersOf(
     { bodies: start.bodies, end: 0 },
-    { star: SUN_MASS, age, luck, surfaceAt: () => SUN_RADIUS },
+    { star: suns * SUN_MASS, age, luck, surfaceAt: () => suns * SUN_RADIUS },
   );
   const mass = new Map(start.bodies.map((body, id) => [id, body.solids + body.gas]));
   const holding = new Map(start.embryo.map((embryo, id) => [id, embryo]));
@@ -404,4 +443,18 @@ test("sixteen embryos strike within a tenth of the 1.4 times their escape speed 
     );
     assert.ok(near(stretch, 0.1, 0.1), `${stretch}`);
   }
+});
+
+test("the starts of Raymond and others 2007 round the Sun leave as many planets a run in its habitable zone, and as heavy in the mean, as their four runs: none to 2, 0.31 Earths to the 3.07 that four with a mean of 1 leave the heaviest", () => {
+  const { each, mean } = temperateOf(LIGHTER.sun);
+  const said = `${each.toFixed(2)} a run of ${mean.toFixed(3)} Earths`;
+  assert.ok(each > 0 && each <= 2 && mean >= 0.31 && mean <= 3.07, said);
+});
+
+test("the starts of Raymond and others 2007 round 0.6 Suns leave as many planets a run in its habitable zone, and as heavy in the mean, as their four runs: 1 to 2, 0.06 to 0.18 Earths", {
+  todo: "they leave 3.3 a run, of 0.05 Earths: issue #130",
+}, () => {
+  const { each, mean } = temperateOf(LIGHTER.dwarf);
+  const said = `${each.toFixed(2)} a run of ${mean.toFixed(3)} Earths`;
+  assert.ok(each >= 1 && each <= 2 && mean >= 0.06 && mean <= 0.18, said);
 });

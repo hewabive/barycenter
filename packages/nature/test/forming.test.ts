@@ -3,18 +3,10 @@ import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
+import { apartOf, boundaryOf } from "../src/cores.ts";
 import { drawnGapOf, dustOf, gapOf, sharesOf } from "../src/dust.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
-import {
-  adiabaticOf,
-  apartOf,
-  boundaryOf,
-  type Forming,
-  formingOf,
-  joinedOf,
-  paceOf,
-  seedsOf,
-} from "../src/forming.ts";
+import { adiabaticOf, type Forming, formingOf, joinedOf, paceOf, seedsOf } from "../src/forming.ts";
 import { trackOf } from "../src/infall.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import {

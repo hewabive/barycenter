@@ -1,4 +1,5 @@
 import { mixedOf } from "./architecture.ts";
+import type { Fed, Feeding } from "./feeding.ts";
 import type { Formed } from "./forming.ts";
 import type { Blow } from "./history.ts";
 import { type Sinker, sinkerOf, type Track } from "./infall.ts";
@@ -23,7 +24,7 @@ export interface Planet {
 
 export type Neighbour = Pick<Planet, "solids" | "gas" | "orbit" | "stretch">;
 export type Seat = Pick<Planet, "orbit" | "stretch" | "tilt">;
-export type Seated = Seat & Pick<Planet, "id">;
+export type Seated = Seat & Pick<Planet, "id" | "solids" | "gas">;
 
 export interface Totals {
   mass: number;
@@ -68,6 +69,7 @@ export interface Encounters {
   encounters: Encounter[];
   uncrossed: number;
   unstirred: number;
+  fed?: Fed;
 }
 
 interface Due {
@@ -83,6 +85,7 @@ export interface EncounterSetup {
   luck: number;
   surfaceAt: (time: number) => number;
   track?: Track;
+  feeding?: Feeding;
 }
 
 const GIANT = { mass: 30 * EARTH_MASS, escape: 1 };
@@ -769,7 +772,14 @@ export function unheldIn(encounters: Encounter[]): Encounter[] {
 }
 
 const seatedOf = (planets: Planet[]): Seated[] =>
-  planets.map(({ id, orbit, stretch, tilt }) => ({ id, orbit, stretch, tilt }));
+  planets.map(({ id, solids, gas, orbit, stretch, tilt }) => ({
+    id,
+    solids,
+    gas,
+    orbit,
+    stretch,
+    tilt,
+  }));
 
 const placesOf = (planets: Planet[]): Seat[] =>
   planets.map(({ orbit, stretch, tilt }) => ({ orbit, stretch, tilt }));
@@ -816,7 +826,9 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   let unstirred = 0;
   let time = forming.end;
   let standing = seatedOf(planets);
-  const { track } = setup;
+  const { track, feeding } = setup;
+  let waits: { key: string; from: number; spent: number; total: number }[] = [];
+  let clocks = new Map<string, { from: number; spent: number }>();
   const sinkers = new Map<Planet, { sinker: Sinker; orbit: number; stretch: number }>();
   const sinkerFor = (planet: Planet, tide: Track) => {
     const known = sinkers.get(planet);
@@ -943,6 +955,20 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       changes.set(planet.id, (changes.get(planet.id) ?? 0) + 1);
     }
     const gone = new Set(touched.map(({ id }) => id));
+    const stood = standing.filter(({ id }) => gone.has(id));
+    if (feeding !== undefined) {
+      for (const seat of stood) {
+        feeding.tell(seat, time);
+      }
+      for (const joining of lost.joined) {
+        const [one, two] = joining.from.map((id) => stood.find((seat) => seat.id === id));
+        const isFirst = one === undefined || two === undefined || massOf(one) >= massOf(two);
+        feeding.joined(joining, isFirst ? 0 : 1);
+      }
+      for (const planet of fresh) {
+        feeding.moved(planet);
+      }
+    }
     encounters.push({
       time,
       giants,
@@ -951,7 +977,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       ejected: thrown.map(({ id }) => id),
       fallen: lost.down.map(({ id }) => id),
       joined: lost.joined,
-      stood: standing.filter(({ id }) => gone.has(id)),
+      stood,
       moved: seatedOf(kept),
       before,
       after: totalsOf(kept, star),
@@ -1311,7 +1337,19 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       unstirred++;
     }
   };
-  let [still, left] = [0, planets.length];
+  const sweepUp = (until: number) => {
+    if (feeding === undefined) {
+      return;
+    }
+    const sprung = feeding.feed(planets, until);
+    for (const { id } of sprung) {
+      since.set(id, until);
+    }
+    planets = [...planets, ...sprung].sort((one, two) => one.orbit - two.orbit);
+    standing = seatedOf(planets);
+    time = Math.max(time, until);
+  };
+  let [still, left, latest] = [0, planets.length, time];
   for (;;) {
     const giants = planets.filter((planet) => giantOf(planet, star));
     const giant = new Set(giants);
@@ -1324,6 +1362,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         : { ...planet, stretch: Math.min(STRETCH_MOST, planet.stretch + forced) };
     };
     let first: Due | undefined;
+    waits = [];
     const consider = (
       low: Planet,
       high: Planet,
@@ -1331,13 +1370,19 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       among: boolean,
       beside = Number.POSITIVE_INFINITY,
     ) => {
-      const start = Math.max(since.get(low.id) ?? 0, since.get(high.id) ?? 0);
+      const key = arrangedOf(low, high);
       const crossing = crossingOf(led(low), led(high), star, beside);
-      if ((alone && crossing > 0) || uncrossed.has(arrangedOf(low, high))) {
+      if ((alone && crossing > 0) || uncrossed.has(key)) {
         return;
       }
+      const { from, spent } = clocks.get(key) ?? {
+        from: Math.max(since.get(low.id) ?? 0, since.get(high.id) ?? 0),
+        spent: 0,
+      };
       const lag = among ? 0 : collidingOf(low, high, star, drawsOf(DRAWS.lag, low, high).next());
-      const at = Math.max(time, start + crossing * spreadOf(low, high) + lag);
+      const wait = crossing * spreadOf(low, high);
+      const at = Math.max(time, from + (1 - spent) * wait + (1 - spent) * lag);
+      waits.push({ key, from, spent, total: wait + lag });
       if (first === undefined || at < first.at) {
         first = { at, low, high, meets: among ? "giants" : "small" };
       }
@@ -1366,15 +1411,27 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     }
     const chosen: Due | undefined = first;
     const due = chosen !== undefined && chosen.at <= age;
-    const onward = chosen !== undefined && chosen.at > time;
-    if (drawnBy(due ? chosen.at : age)) {
+    const target = due ? chosen.at : age;
+    const reach = feeding === undefined ? target : Math.min(target, feeding.next(time));
+    if (drawnBy(reach)) {
+      sweepUp(time);
+      continue;
+    }
+    sweepUp(reach);
+    if (reach < target) {
+      clocks = new Map(
+        waits.map(({ key, from, spent, total }) => [
+          key,
+          { from: Math.max(from, reach), spent: spent + Math.max(0, reach - from) / total },
+        ]),
+      );
       continue;
     }
     if (chosen === undefined || !due) {
       break;
     }
-    still = onward || planets.length < left ? 0 : still + 1;
-    left = planets.length;
+    still = chosen.at > latest || planets.length < left ? 0 : still + 1;
+    [left, latest] = [planets.length, chosen.at];
     if (still > planets.length * planets.length) {
       throw new RangeError(
         `${still} crossings among ${planets.length} bodies come at ${time} s and none moves on or takes a body away`,
@@ -1398,5 +1455,6 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     encounters,
     uncrossed: uncrossed.size,
     unstirred,
+    ...(feeding === undefined ? {} : { fed: feeding.told() }),
   };
 }
