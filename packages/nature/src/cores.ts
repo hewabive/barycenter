@@ -65,6 +65,7 @@ export interface Medium {
   bare?: boolean;
   girth?: number;
   oval?: number;
+  lean?: number;
   fill(place: Place, orbit: number, time: number): void;
   solidsIn?(inner: number, outer: number): number;
   torqueAt?(place: Place): Torque;
@@ -207,6 +208,7 @@ export interface CoreRates {
   share: number;
   stirred: [number, number];
   damped: [number, number];
+  rubbed: [number, number];
   cold: number;
   squares: [number, number];
   pull: [number, number];
@@ -256,6 +258,7 @@ const restingRates = (): CoreRates => ({
   share: 0,
   stirred: [0, 0],
   damped: [0, 0],
+  rubbed: [0, 0],
   cold: 0,
   squares: [0, 0],
   pull: [0, 0],
@@ -679,6 +682,10 @@ const shapeP = (ratio: number) =>
   (ratio - 0.36251) / (0.061547 + 0.16112 * ratio + 0.054473 * ratio * ratio);
 const shapeQ = (ratio: number) =>
   (0.71946 - ratio) / (0.21239 + 0.49764 * ratio + 0.14369 * ratio * ratio);
+const shapeHandedP = (ratio: number) =>
+  (1.90233 + 0.83739 * ratio) / (1 + 2.50429 * ratio + 1.06402 * ratio * ratio);
+const shapeHandedQ = (ratio: number) =>
+  (ratio * (0.7854 + 0.055626 * ratio)) / (1 + 2.49329 * ratio + 1.0363 * ratio * ratio);
 
 export function collisionOf(eccentricity: number, inclination: number, reach: number): number {
   const ratio = Math.min(1, inclination / eccentricity);
@@ -735,6 +742,17 @@ function stirringAlong(eccentricity: number, inclination: number, along: Along):
   return along === 0
     ? nearStirOf(eccentricity, inclination, square, spread)
     : tiltedStirOf(eccentricity, inclination, square, spread);
+}
+
+export function handedOf(eccentricity: number, inclination: number): [number, number] {
+  const square = stirSquareOf(eccentricity, inclination);
+  const spread = 8 * stirSpreadOf(eccentricity, inclination, square);
+  const calm = square > 0 ? Real.log1p(10 * square) / square : 10;
+  const ratio = Math.min(1, inclination / eccentricity);
+  return [
+    calm * eccentricity * eccentricity + shapeHandedP(ratio) * spread,
+    calm * inclination * inclination + shapeHandedQ(ratio) * spread,
+  ];
 }
 
 export function dampingOf(
@@ -892,7 +910,23 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     }
     const hill = orbit * Real.cbrt(mass / (3 * star));
     const half = PLANETESIMALS.zone * hill;
-    const { near, far, width } = reachOf(orbit, half, medium.oval ?? 0);
+    const { oval = 0, lean = 0 } = medium;
+    const { near, far, width } = reachOf(orbit, half, oval);
+    const pastOf = (eccentricitySquare: number, inclinationSquare: number): [number, number] => [
+      (orbit * Math.sqrt(eccentricitySquare + oval * oval)) / hill,
+      (orbit * Math.sqrt(inclinationSquare + lean * lean)) / hill,
+    ];
+    const partsOf = (squares: [number, number]): [number, number] => {
+      if (oval === 0 && lean === 0) {
+        return [0, 0];
+      }
+      const [near, tilted] = handedOf(...pastOf(...squares));
+      return [near / (oval * oval + squares[0]), tilted / (lean * lean + squares[1])];
+    };
+    const givenOf = (squares: [number, number]): [number, number] => {
+      const [near, tilted] = partsOf(squares);
+      return [near * oval * oval, tilted * lean * lean];
+    };
     const zone = medium.solidsIn ? Math.max(0, medium.solidsIn(near, far) - state.removed) : 0;
     const held = medium.solidsIn ? zone / width : place.solids;
     const core = Math.max(coreRadiusOf(state.solids, isMostlyIce(place.bulk)), medium.girth ?? 0);
@@ -901,6 +935,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     let taking = 0;
     let stirred: [number, number] = [0, 0];
     let damped: [number, number] = [0, 0];
+    let rubbed: [number, number] = [0, 0];
     let at: [number, number] = [0, 0];
     let pull: [number, number] = [0, 0];
     let bend: [number, number] = [0, 0];
@@ -910,9 +945,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         state.eccentricity > 0
           ? [state.eccentricity, state.inclination]
           : [cold * cold, (cold * cold) / 4];
-      const [eccentricity, inclination] = squares.map(
-        (square) => (orbit * Math.sqrt(square)) / hill,
-      );
+      const [eccentricity, inclination] = pastOf(...squares);
       const gas = surface / (Math.sqrt(2 * Math.PI) * height * orbit);
       const take = (rate: number) => {
         capture = medium.bare
@@ -948,15 +981,16 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       const kick = (turn * mass) / (6 * Math.PI * PLANETESIMALS.stirring * star);
       const self = (Math.sqrt((GRAVITY * orbit) / star) * held * own) / 6;
       const swarmOf = (eccentricitySquare: number, inclinationSquare: number) => {
-        const [near, tilted] = stirringOf(
-          (orbit * Math.sqrt(eccentricitySquare)) / hill,
-          (orbit * Math.sqrt(inclinationSquare)) / hill,
-        );
+        const [near, tilted] = stirringOf(...pastOf(eccentricitySquare, inclinationSquare));
         const [nearSelf, tiltedSelf] = stirringOf(
           (2 * Math.sqrt(eccentricitySquare)) / own,
           (2 * Math.sqrt(inclinationSquare)) / own,
         );
-        const kicked = [kick * near + self * nearSelf, kick * tilted + self * tiltedSelf];
+        const given = givenOf([eccentricitySquare, inclinationSquare]);
+        const kicked = [
+          kick * (near + given[0]) + self * nearSelf,
+          kick * (tilted + given[1]) + self * tiltedSelf,
+        ];
         const slowed = dampingOf(place, orbit, turn, [eccentricitySquare, inclinationSquare]);
         return {
           kicked,
@@ -968,16 +1002,14 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         };
       };
       const pullAlong = (eccentricitySquare: number, inclinationSquare: number, along: Along) => {
-        const [eccentricity, inclination] = [
-          (orbit * Math.sqrt(eccentricitySquare)) / hill,
-          (orbit * Math.sqrt(inclinationSquare)) / hill,
-        ];
+        const [eccentricity, inclination] = pastOf(eccentricitySquare, inclinationSquare);
         const [eccentricitySelf, inclinationSelf] = [
           (2 * Math.sqrt(eccentricitySquare)) / own,
           (2 * Math.sqrt(inclinationSquare)) / own,
         ];
+        const given = givenOf([eccentricitySquare, inclinationSquare])[along];
         const kicked =
-          kick * stirringAlong(eccentricity, inclination, along) +
+          kick * (stirringAlong(eccentricity, inclination, along) + given) +
           self * stirringAlong(eccentricitySelf, inclinationSelf, along);
         const slowed = dampingOf(place, orbit, turn, [eccentricitySquare, inclinationSquare]);
         return kicked / (along === 0 ? eccentricitySquare : inclinationSquare) - slowed[along];
@@ -985,6 +1017,9 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       const here = swarmOf(squares[0], squares[1]);
       stirred = [here.kicked[0], here.kicked[1]];
       damped = here.slowed;
+      const rub = (turn * orbit * hill * held) / (3 * star);
+      const [near, tilted] = partsOf(squares);
+      rubbed = [rub * near, rub * tilted];
       at = squares;
       pull = [here.pulls[0], here.pulls[1]];
       bend = [
@@ -1064,6 +1099,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       share: 1 / (1 + thrown * thrown),
       stirred,
       damped,
+      rubbed,
       cold,
       squares: at,
       pull,

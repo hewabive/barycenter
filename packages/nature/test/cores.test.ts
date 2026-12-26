@@ -13,6 +13,7 @@ import {
   drinkingReachOf,
   effectiveOf,
   emptyPlace,
+  handedOf,
   isolationOf,
   type Medium,
   mediumOf,
@@ -619,6 +620,44 @@ test("stirring stays finite and tends to 73 along the plane as the tilt goes to 
       previous = off;
     }
     assert.ok(previous < 1e-9, `${eccentricity}: ${previous}`);
+  }
+});
+
+test("what a body hands planetesimals of its own stretch and tilt follows the integrals of Ohtsuki and others, and with it none is calmed below nought", () => {
+  const steps = 2000;
+  const wholeOf = (square: number) => {
+    let [mean, root, half, sum, weight] = [1, Math.sqrt(1 - square), 0, square / 2, 1];
+    for (let turn = 0; turn < 8; turn++) {
+      [mean, root, half] = [(mean + root) / 2, Math.sqrt(mean * root), (mean - root) / 2];
+      sum += weight * half * half;
+      weight *= 2;
+    }
+    return (Math.PI / (2 * mean)) * (1 - sum);
+  };
+  for (const ratio of [0.05, 0.2, 0.5, 0.8, 1]) {
+    let [along, across] = [0, 0];
+    for (let step = 0; step < steps; step++) {
+      const square = ((step + 0.5) / steps) ** 2;
+      const under = (ratio + (1 / ratio - ratio) * square) * (1 + 3 * square) * steps;
+      const whole = wholeOf((3 * (1 - square)) / 4);
+      along += ((1 - square) * whole) / under;
+      across += (square * whole) / under;
+    }
+    const [eccentricity, inclination] = [300, 300 * ratio];
+    const lambda = (inclination * (eccentricity ** 2 + inclination ** 2)) / 12;
+    const share = (576 * Math.log1p(lambda ** 2)) / (Math.PI * eccentricity * inclination);
+    const [near, tilted] = handedOf(eccentricity, inclination);
+    assert.ok(Math.abs(near / (share * along) - 1) < 1e-3, `${ratio}: ${near / share} ${along}`);
+    assert.ok(Math.abs(tilted / (share * across) - 1) < 1e-3, `${ratio}: ${tilted / share}`);
+  }
+  for (const eccentricity of [1e-3, 0.1, 1, 10, 100]) {
+    for (const ratio of [1e-6, 1e-3, 0.1, 0.5, 0.8, 1, 10, 1e4]) {
+      const inclination = eccentricity * ratio;
+      const [stirred, given] = [stirringOf, handedOf].map((of) => of(eccentricity, inclination));
+      for (const along of [0, 1]) {
+        assert.ok(stirred[along] + given[along] > 0, `${eccentricity} ${ratio} ${along}`);
+      }
+    }
   }
 });
 

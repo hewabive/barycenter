@@ -9,7 +9,7 @@ import { type Feeding, feedingOf, seatAfter, type Table } from "../src/feeding.t
 import { type Formed, type Forming, formingOf } from "../src/forming.ts";
 import { sulfurOf } from "../src/heat.ts";
 import { historiesOf } from "../src/history.ts";
-import { describedOf, type GivenSystem, sketchSystem } from "../src/index.ts";
+import { describedOf, type GivenPlanet, type GivenSystem, sketchSystem } from "../src/index.ts";
 import { trackOf } from "../src/infall.ts";
 import { makeUpOf } from "../src/makeup.ts";
 import { sulfuredOf } from "../src/parted.ts";
@@ -268,6 +268,84 @@ test("a body far out eats the same whether or not the tide of the star calms a p
   );
 });
 
+test("a body on a stretched orbit meets the planetesimals at its own speed through them, and eats hardly more than it runs into", () => {
+  const [mass, end, span, surface] = [0.1 * EARTH_MASS, MEGAYEAR, 1000 * YEAR, 100];
+  const eatenAt = (stretch: number) => {
+    const table = tableOf({
+      star: SUN_MASS,
+      near: 0.3 * AU,
+      far: 3 * AU,
+      surfaceAt: () => surface,
+      seeds: [{ mass, orbit: AU }],
+      end,
+      stretch: 1e-3,
+    });
+    const planets = planetsOf(table.bodies, stretch);
+    feedingOf(table).feed(planets, end + span);
+    return planets[0].solids - mass;
+  };
+  const radius = Math.cbrt((3 * mass) / (4 * Math.PI * PLANETESIMALS.rocky));
+  const [across, turns] = [surface * Math.PI * radius ** 2, (2 * Math.PI * span) / YEAR];
+  const [round, oval] = [0, 0.3].map((stretch) => eatenAt(stretch) / (across * turns));
+  assert.ok(oval > 0.5 && oval < 2, `${oval}`);
+  assert.ok(round > 30 * oval, `${round} ${oval}`);
+});
+
+test("a body only tilted, or only stretched, hands planetesimals what it has, and calms neither of theirs below its start", () => {
+  const [end, start] = [MEGAYEAR, 1e-3];
+  for (const [stretch, tilt] of [
+    [0, 0.08],
+    [0.3, 0],
+  ]) {
+    const table = tableOf({
+      star: SUN_MASS,
+      near: 0.3 * AU,
+      far: 3 * AU,
+      surfaceAt: () => 10,
+      seeds: [{ mass: 0.1 * EARTH_MASS, orbit: AU }],
+      end,
+      stretch: start,
+    });
+    const { swarm } = table;
+    const feeding = feedingOf({ ...table, swarm: { ...swarm, copy: () => swarm } });
+    const planets = planetsOf(table.bodies).map((planet) => ({ ...planet, stretch, tilt }));
+    eat(feeding, planets, end, 100 * end);
+    const [eccentricity, inclination] = swarm.stirredIn(0.99 * AU, 1.01 * AU).map(Math.sqrt);
+    assert.ok(eccentricity > 10 * start, `${stretch} ${tilt}: ${eccentricity}`);
+    assert.ok(inclination > 10 * start, `${stretch} ${tilt}: ${inclination}`);
+  }
+});
+
+test("planetesimals round a stretched body and lay it flat, some ten times as fast in ten times as many", () => {
+  const [end, stretch] = [MEGAYEAR, 0.3];
+  const [thin, thick] = [10, 100].map((surface) => {
+    const table = tableOf({
+      star: SUN_MASS,
+      near: 0.3 * AU,
+      far: 3 * AU,
+      surfaceAt: () => surface,
+      seeds: [{ mass: 0.1 * EARTH_MASS, orbit: AU }],
+      end,
+      stretch: 1e-3,
+    });
+    const feeding = feedingOf(table);
+    const planets = planetsOf(table.bodies).map((one) => ({ ...one, stretch, tilt: stretch / 2 }));
+    return [6, 1000].map((until, at) => {
+      eat(feeding, planets, (at === 0 ? 1 : 6) * end, until * end);
+      return { ...planets[0] };
+    });
+  });
+  for (const [key, began] of [
+    ["stretch", stretch],
+    ["tilt", stretch / 2],
+  ] as const) {
+    const ratio = (began - thick[0][key]) / (began - thin[0][key]);
+    assert.ok(ratio > 5 && ratio < 20, `${key}: ${ratio} times as fast in ten times as much`);
+    assert.ok(thick[1][key] < 0.02 && thick[1][key] > 0, `${key}: ${thick[1][key]}`);
+  }
+  assert.ok(thin[1].stretch < stretch / 2, `${thin[1].stretch}`);
+});
+
 test("where the gas goes nothing jumps: a body eats on at the rate its core has in the ground and the stirring the gas left", () => {
   const seeds = [0.01, 0.03, 0.1, 0.3, 1].map((earths, at) => ({
     mass: earths * EARTH_MASS,
@@ -365,6 +443,8 @@ test("a planet has one record of its growth at whatever age its system is read: 
   );
 });
 
+const heldAtFirst = ({ mass = 0, levels = [] }: GivenPlanet) => mass * (levels[0]?.mass ?? 0);
+
 test("a seed that becomes a body after the gas is listed whole from that hour and not before, if it then holds a twentieth of its last mass, and its system written down and given back is the same", () => {
   let begun = 0;
   for (const seed of [2, 3, 4]) {
@@ -373,7 +453,8 @@ test("a seed that becomes a body after the gas is listed whole from that hour an
     const given: GivenSystem = JSON.parse(JSON.stringify(describedOf(made)));
     const again = sketchSystem(seed, { star: null, age: 5 * GIGAYEAR, layout: given });
     assert.deepEqual(again.bodies, made.bodies, `seed ${seed}`);
-    for (const planet of given.zones.flatMap(({ planets }) => planets)) {
+    const started = given.zones.flatMap(({ planets }) => planets);
+    for (const planet of started) {
       const { begun: from, mass = 0, levels = [] } = planet;
       const [first = { mass: 0 }] = levels;
       if (from === undefined || from > 4 * GIGAYEAR || first.mass < BORN_SHARE) {
@@ -384,7 +465,11 @@ test("a seed that becomes a body after the gas is listed whole from that hour an
       );
       const fresh = after.filter(({ name }) => !before.some((body) => body.name === name));
       const own = fresh.filter(({ physics }) => near(physics.mass, mass * first.mass, 0.01));
-      assert.equal(own.length, 1, `seed ${seed}, from ${from / MEGAYEAR} million years`);
+      const alike = started.filter(
+        (one) => one.begun === from && near(heldAtFirst(one), mass * first.mass, 0.01),
+      );
+      const label = `seed ${seed}, from ${from / MEGAYEAR} million years`;
+      assert.equal(own.length, alike.length, label);
       begun += 1;
     }
   }

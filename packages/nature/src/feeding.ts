@@ -4,6 +4,7 @@ import {
   type Core,
   coreOf,
   type Medium,
+  PLANETESIMALS,
   reachOf,
   STABLE,
   zoneOf,
@@ -104,6 +105,8 @@ const SYNC = 0.1;
 const BUDGE = 0.25;
 const WILD = 0.95;
 const SLIVER = 1e-4;
+const EASED = 0.2;
+const GRAIN = (4 / 3) * Math.PI * Real.pow(PLANETESIMALS.size, 3) * PLANETESIMALS.rocky;
 const EMBRYO = 0.01 * EARTH_MASS;
 const TOLD = { solids: 2, orbit: 0.03, stretch: 0.03 };
 const PASSED = 1 + 1e-12;
@@ -127,13 +130,19 @@ const dishOf = ({ planet, gathered }: Eater): Dish => ({
   bands: gathered,
 });
 
+const rootOf = ({ orbit, stretch, tilt }: Seat) =>
+  Math.sqrt(orbit * (1 - stretch * stretch)) * Real.cos(tilt);
+
+const easedOf = (own: number, least: number, fall: number) =>
+  own * own > least ? Math.sqrt(least + (own * own - least) * Real.exp(-fall)) : own;
+
 export function seatAfter(
   { orbit, stretch, tilt }: Seat,
   mass: number,
   eaten: Lump,
   thrown: Lump,
 ): { seat: Seat; work: number; root: number } {
-  const held = mass * Math.sqrt(orbit * (1 - stretch * stretch)) * Real.cos(tilt);
+  const held = mass * rootOf({ orbit, stretch, tilt });
   const whole = mass + eaten.mass;
   const kept = { stretch: (stretch * mass) / whole, tilt: (tilt * mass) / whole };
   const level = (1 - kept.stretch * kept.stretch) * Real.pow(Real.cos(kept.tilt), 2);
@@ -177,7 +186,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     near = far;
   }
   let time = end;
-  let [eaten, work] = [0, 0];
+  let [eaten, work, lent] = [0, 0, 0];
   const thrown: Book = { mass: 0, energy: 0, momentum: 0, bands: FREEZING.map(() => 0) };
   const meals: Meal[] = [];
   const sprung: Sprung[] = [];
@@ -244,19 +253,37 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       thrown.bands[band] += mass;
     }
   };
-  const seatedBy = (eater: Eater, ate: Dish, off: Dish) => {
+  const reseat = (eater: Eater, seat: Seat) => {
     const { planet, pending } = eater;
-    const mass = massOf(planet);
-    const { seat, work: raised, root } = seatAfter(planet, mass, ate, off);
     const ratio = (after: number, before: number) => (before > 0 ? after / before : 1);
     eater.pending = {
       orbit: pending.orbit * (seat.orbit / planet.orbit),
       stretch: pending.stretch * ratio(seat.stretch, planet.stretch),
       tilt: pending.tilt * ratio(seat.tilt, planet.tilt),
     };
+    Object.assign(planet, seat);
+  };
+  const rub = (eater: Eater, squares: [number, number], falls: [number, number]) => {
+    const { planet } = eater;
+    if (falls[0] === 0 && falls[1] === 0) {
+      return;
+    }
+    const share = GRAIN / massOf(planet);
+    const seat = {
+      orbit: planet.orbit,
+      stretch: easedOf(planet.stretch, share * squares[0], falls[0]),
+      tilt: easedOf(planet.tilt, share * squares[1], falls[1]),
+    };
+    lent += massOf(planet) * (rootOf(seat) - rootOf(planet));
+    reseat(eater, seat);
+  };
+  const seatedBy = (eater: Eater, ate: Dish, off: Dish) => {
+    const { planet } = eater;
+    const mass = massOf(planet);
+    const { seat, work: raised, root } = seatAfter(planet, mass, ate, off);
     work += raised * pull;
     throwOut(off, root);
-    Object.assign(planet, seat);
+    reseat(eater, seat);
     planet.solids += ate.mass;
     for (const [band, share] of ate.bands.entries()) {
       planet.gathered[band] += share;
@@ -265,6 +292,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
   const enter = ({ planet, near, far }: Eater) => {
     [zoneNear, zoneFar] = [near, far];
     medium.oval = planet.stretch;
+    medium.lean = planet.tilt;
     medium.girth = planet.gas > 0 ? sizeOf(massOf(planet), planet.gas) : 0;
   };
   const split = (all: Eater[]) => {
@@ -318,9 +346,16 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       core.state = { ...core.state, time: at, orbit, solids, gas, eccentricity, inclination };
       [core.state.removed, core.state.thinned] = [0, 0];
       core.refresh();
-      const { removed, share } = core.rates;
-      const span = Math.min(core.spanOf(), budge / ((1 - share) * removed), until - at);
+      const { removed, share, rubbed } = core.rates;
+      const easing = [
+        (planet.stretch * planet.stretch) / eccentricity,
+        (planet.tilt * planet.tilt) / inclination,
+      ].map((ratio, along) =>
+        ratio > 1 ? (EASED * fine) / rubbed[along] : Number.POSITIVE_INFINITY,
+      );
+      const span = Math.min(core.spanOf(), budge / ((1 - share) * removed), ...easing, until - at);
       core.step(span);
+      rub(eater, [eccentricity, inclination], [rubbed[0] * span, rubbed[1] * span]);
       const { state } = core;
       swarm.stirTo(low, high, [Math.min(WILD, state.eccentricity), state.inclination]);
       const [ate, off, dish] = [emptyDish(), emptyDish(), emptyDish()];
@@ -510,7 +545,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
         left: {
           mass: sumOf("mass"),
           energy: (-pull * sumOf("inverse")) / 2,
-          momentum: sumOf("root") * Math.sqrt(pull),
+          momentum: (sumOf("root") - lent) * Math.sqrt(pull),
           bands: rest.bands.map((_, band) =>
             lumps.reduce((sum, { bands }) => sum + bands[band], 0),
           ),
