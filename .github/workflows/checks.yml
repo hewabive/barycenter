@@ -27,6 +27,8 @@ jobs:
     outputs:
       find: ${{ steps.plan.outputs.find }}
       first: ${{ steps.plan.outputs.first }}
+      count: ${{ steps.plan.outputs.count }}
+      counted: ${{ steps.plan.outputs.counted }}
       found: ${{ steps.plan.outputs.found }}
       then: ${{ steps.plan.outputs.then }}
       last: ${{ steps.plan.outputs.last }}
@@ -112,6 +114,82 @@ jobs:
           path: ${{ runner.temp }}/data
           retention-days: 1
           if-no-files-found: ignore
+
+  begun:
+    needs: plan
+    if: needs.plan.outputs.count != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: "true"
+
+  count:
+    needs: [plan, begun]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.count != '[]' }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.plan.outputs.count) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage count --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --apart
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+          if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}-data
+          path: ${{ runner.temp }}/data
+          retention-days: 1
+          if-no-files-found: ignore
+
+  counted:
+    needs: [plan, count]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.counted != '[]' }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.plan.outputs.counted) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ matrix.name }}-share-*-data
+          path: ${{ runner.temp }}/data
+          merge-multiple: true
+      - name: Run
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage counted --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --apart
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+          if-no-files-found: error
 
   found:
     needs: [plan, find]
@@ -258,7 +336,7 @@ jobs:
           if-no-files-found: ignore
 
   paced:
-    needs: [plan, found]
+    needs: [plan, found, counted]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.last != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

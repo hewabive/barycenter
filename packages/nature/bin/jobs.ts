@@ -40,7 +40,9 @@ export type Kind = (typeof KINDS)[number];
 export const STAGES = [
   "find",
   "first",
+  "count",
   "found",
+  "counted",
   "carry",
   "then",
   "carried",
@@ -169,6 +171,7 @@ export const SHEETS: Sheet[] = [
 export const COSTS_PATH = "docs/generated/costs.json";
 export const SETUP = "setup";
 export const SHARED = /^(.+)-share-(\d+)-of-(\d+)$/;
+const EARLY: Kind = "census";
 const SLOTS = 20;
 const SHARE_SECONDS = 240;
 const SHARE_SLACK = 0.2;
@@ -484,12 +487,12 @@ function gateUnit(costs: Costs, kind: "gate" | typeof BODIES): Unit {
   };
 }
 
-function composeJob(sheet: Sheet | null): Job {
+function composeJob(sheet: Sheet | null, stage: Stage = "compose"): Job {
   const name = sheet?.name ?? "examples";
   return {
     name,
     kind: sheet?.kind ?? "examples",
-    stage: sheet === null ? "found" : "compose",
+    stage,
     seconds: 0,
     units: [
       {
@@ -523,7 +526,7 @@ function examplesJobs(costs: Costs): Job[] {
         units: [unit],
       };
     }),
-    composeJob(null),
+    composeJob(null, "found"),
   ];
 }
 
@@ -646,21 +649,28 @@ export function planOf(
   const waiting = new Set(tried.map(({ name }) => name));
   const carrying = carryJobs(tried, costs);
   const parts = carrying.filter(({ stage }) => stage === "carry").length;
+  const early = jobs.filter(
+    ({ kind, units }) => finding > 0 && kind === EARLY && units.every(({ shared }) => shared),
+  );
+  const beside = finding === 0 ? 1 + parts : finding + Math.min(early.length, 1);
   const first = jobs
     .filter(({ units }) => units.every((unit) => !unit.shared && !waits(unit)))
-    .slice(0, SLOTS - Math.max(finding, 1) - (finding === 0 ? parts : 0));
-  const rest = jobs.filter((job) => !first.includes(job));
+    .slice(0, SLOTS - beside);
+  const rest = jobs.filter((job) => !first.includes(job) && !early.includes(job));
   const free = rest.filter(({ name }) => uncarried([name], waiting).length > 0);
   const then = free.slice(0, Math.max(0, SLOTS - first.length - 1 - parts));
   const staged = (stage: Stage) => (job: Omit<Job, "stage">) => ({ ...job, stage });
   return [
     ...examples,
     ...first.map(staged("first")),
+    ...early.map(staged("count")),
     ...carrying,
     ...then.map(staged("then")),
     ...free.slice(then.length).map(staged("last")),
     ...rest.filter((job) => !free.includes(job)).map(staged("whole")),
-    ...SHEETS.filter(({ name }) => cut.has(name)).map(composeJob),
+    ...SHEETS.filter(({ name }) => cut.has(name)).map((sheet) =>
+      composeJob(sheet, early.length > 0 && sheet.kind === EARLY ? "counted" : "compose"),
+    ),
   ];
 }
 
@@ -695,12 +705,12 @@ function unitNamed(name: string): Unit {
 }
 
 function jobNamed(name: string, stage: Stage): Job {
-  if (stage === "compose" || stage === "found") {
+  if (stage === "compose" || stage === "counted" || stage === "found") {
     const sheet = SHEETS.find((one) => one.name === name);
     if (sheet === undefined && name !== "examples") {
       throw new Error(`No sheet is named ${name}.`);
     }
-    return composeJob(sheet ?? null);
+    return composeJob(sheet ?? null, stage);
   }
   const units = name.split("+").map(unitNamed);
   return { name, kind: units[0].kind, stage, seconds: 0, units };

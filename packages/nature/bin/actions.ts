@@ -147,7 +147,7 @@ const FOUND_PAUSE = 3000;
 const DOWNLOAD_TRIES = 4;
 const DOWNLOAD_PAUSE = 10000;
 const STEP = "Run";
-const UNSHOWN = ["plan", "paced"];
+const UNSHOWN = ["plan", "begun", "paced"];
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/gm;
 const GATE_LINE = /^ {2}(moved|out of bounds|apart|slack): /;
 const SHEET = "packages/nature/bin/gate.ts";
@@ -739,6 +739,7 @@ function measuredOf(
       result === null ||
       !endedWhole(result, jobs) ||
       result.stage === "compose" ||
+      result.stage === "counted" ||
       result.stage === "carry" ||
       result.stage === "carried" ||
       result.stage === "found"

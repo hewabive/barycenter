@@ -11,7 +11,7 @@ import {
   sharesIn,
   wholeText,
 } from "../bin/carried.ts";
-import { type Costs, carriedBy, planOf, uncarried } from "../bin/jobs.ts";
+import { type Costs, carriedBy, type Kind, planOf, uncarried } from "../bin/jobs.ts";
 
 const HEAD = "Made by `pnpm forming` from the code it reaches, aa: 4000 disks.";
 const PAGE = [HEAD, "", "## Score", "", "| `miss` | 0.4 |", ""].join("\n");
@@ -34,6 +34,10 @@ const PART: Part = {
   count: 600,
   differs: null,
 };
+
+function isOfCensus(name: string): boolean {
+  return name.startsWith("census-share-");
+}
 
 function carriedTo(text: string, times: number): string {
   return Array.from({ length: times }).reduce<string>(
@@ -137,4 +141,23 @@ test("without a sheet to carry the plan is as it was, and no plan passes the job
       jobs.every(({ name, stage }) => stage === "whole" || !/^forming(-stars)?-share-/.test(name)),
     );
   }
+});
+
+test("the census shares start beside the search of the examples in a slot kept for them, and are composed apart from the rest", () => {
+  const plannedOf = (...kinds: Kind[]) => {
+    const jobs = planOf(["sweeps", "census", "census-2", ...kinds], new Set(), COSTS);
+    return (stage: string) => jobs.filter((job) => job.stage === stage).map(({ name }) => name);
+  };
+  const beside = plannedOf("examples");
+  assert.deepEqual(
+    beside("count").sort(),
+    [0, 1, 2].map((at) => `census-share-${at}-of-3`),
+  );
+  assert.equal(beside("find").length + beside("first").length, 19);
+  assert.equal([...beside("then"), ...beside("last")].some(isOfCensus), false);
+  assert.deepEqual([beside("counted"), beside("compose")], [["census"], ["census-2"]]);
+  const alone = plannedOf();
+  assert.deepEqual([...alone("count"), ...alone("counted")], []);
+  assert.equal([...alone("then"), ...alone("last")].filter(isOfCensus).length, 3);
+  assert.deepEqual(alone("compose"), ["census", "census-2"]);
 });
