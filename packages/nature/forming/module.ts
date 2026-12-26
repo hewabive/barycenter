@@ -1,3 +1,4 @@
+import { drawnGapOf } from "../src/dust.ts";
 import {
   type Encounters,
   encountersOf,
@@ -55,7 +56,7 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
   const { cloud, metals, gas } = sunOf(seed, host);
   const age = hostAgeOf(seed, host);
   const luck = seed + 1;
-  const made = formingOf(gas, host.mass, cloud, { luck });
+  const made = formingOf(gas, host.mass, cloud, { luck, gap: drawnGapOf(host.mass, luck) });
   const place = {
     star: host.mass,
     metals,

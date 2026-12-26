@@ -15,6 +15,7 @@ import { metalsOf } from "./cloud.ts";
 import { coldOf } from "./cold.ts";
 import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
 import type { GivenMoon, Zone } from "./drafts.ts";
+import { drawnGapOf } from "./dust.ts";
 import { type EncounterSetup, encountersOf, massOf, type Planet } from "./encounters.ts";
 import { type Forming, formingOf } from "./forming.ts";
 import { type Level, levelsBy } from "./growth.ts";
@@ -880,7 +881,7 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
     return known;
   }
   const luck = zonedOf(world, dice.zone, ZONE_DRAWS.module);
-  const formed = formingOf(gas, mass, zone.cloud, { luck });
+  const formed = formingOf(gas, mass, zone.cloud, { luck, gap: drawnGapOf(mass, luck) });
   const place = placeOf(zone, formed.disk);
   const made = { ...formed, bodies: clearedOf(formed.bodies, place, prime) };
   const met = encountersOf(made, { ...hostingOf(zone), age: prime, luck });

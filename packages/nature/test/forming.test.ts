@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
-import { dustOf, gapOf, sharesOf } from "../src/dust.ts";
+import { drawnGapOf, dustOf, gapOf, sharesOf } from "../src/dust.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
 import {
   adiabaticOf,
@@ -435,7 +435,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       placed.push(step.value);
     }
     const luck = zonedOf(seed, 0, ZONE_DRAWS.module);
-    const formed = formingOf(zone.gas, mass, zone.cloud, { luck });
+    const formed = formingOf(zone.gas, mass, zone.cloud, { luck, gap: drawnGapOf(mass, luck) });
     const { disk } = formed;
     const place = { star: mass, metals, disk, hardAt: (time: number) => zone.shine(time).hard };
     const made = { ...formed, bodies: clearedOf(formed.bodies, place, SUN.age) };

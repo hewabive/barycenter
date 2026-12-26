@@ -7,6 +7,7 @@ import {
   EARTH_MASS,
   GAS_WEIGHT,
   GRAVITY,
+  SUN_MASS,
   YEAR,
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
@@ -118,7 +119,12 @@ export const GAPS = {
   deep: 0.04,
   wall: { steep: 4, foot: 0.32 },
 };
+export const RINGED = [
+  { share: 0.13, steep: 1.46 },
+  { share: 0.2, steep: 0.57 },
+];
 const GAP_SALT = 0x1f83d9ab;
+const RINGED_SALT = 0x5be0cd19;
 const SHAKEN = { everyWay: 2.6, least: 1e-3 };
 
 export function neededAt(stokes: number, stirred: number): number {
@@ -160,6 +166,17 @@ export function gapOf(luck: number): Gap {
     place: between(GAPS.places),
     mass: between(GAPS.masses),
   };
+}
+
+export function ringedShareOf(star: number): number {
+  return RINGED.reduce(
+    (sum, { share, steep }) => sum + share * Real.pow(star / SUN_MASS, steep),
+    0,
+  );
+}
+
+export function drawnGapOf(star: number, luck: number): Gap | undefined {
+  return createRandom(luck ^ RINGED_SALT).next() < ringedShareOf(star) ? gapOf(luck) : undefined;
 }
 
 export function gappedOf(ratio: number, height: number, stirring: number) {

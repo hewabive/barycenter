@@ -4,6 +4,7 @@ import { cloudOf } from "../src/cloud.ts";
 import {
   CLUMPING,
   type Dust,
+  drawnGapOf,
   dustOf,
   GAPS,
   GRAINS,
@@ -432,6 +433,22 @@ test("gaps are drawn evenly between the ends of the set of Delussu and others 20
     assert.ok(drawn[0] >= 0 && drawn[drawn.length - 1] <= 1, key);
     const off = Math.max(...drawn.map((share, index) => Math.abs(share - index / drawn.length)));
     assert.ok(off < 0.03, `${key}: ${off}`);
+  }
+});
+
+test("as many disks have a gap as van der Marel and Mulders 2021 count with structure by the mass of the star", () => {
+  for (const [suns, counted, off] of [
+    [0.3, 0.09, 0.08],
+    [0.75, 0.27, 0.12],
+    [1.25, 0.5, 0.27],
+    [2, 0.63, 0.2],
+  ]) {
+    const gaps = Array.from({ length: 4000 }, (_, luck) => drawnGapOf(suns * SUN_MASS, luck));
+    const share = gaps.filter((gap) => gap !== undefined).length / gaps.length;
+    assert.ok(Math.abs(share - counted) < off, `${suns} Suns: ${share} for ${counted}`);
+    for (const [luck, gap] of gaps.entries()) {
+      assert.deepEqual(gap ?? gapOf(luck), gapOf(luck));
+    }
   }
 });
 

@@ -93,7 +93,7 @@ export interface Given {
 
 export interface FormingSetup {
   luck: number;
-  gap?: Gap;
+  gap?: Gap | undefined;
   count?: number;
   stepShare?: number;
   given?: Given;
