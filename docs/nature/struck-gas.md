@@ -10,7 +10,7 @@ Tests: `packages/nature/test/boiling.test.ts`.
 - A merger adds the solids, the gas and the heat of both. The energy of the blow is ½ m₁m₂/(m₁ + m₂) v², v the speed at which the two touch, the fall onto each other in it.
 - Half of that energy stays as heat (`STRUCK_KEPT`): the middle of the 0.4 to 0.6 that Carter and others (2018, not read) find in runs of blows like that of the Moon, as Biersteker and Schlichting (2019, their section 3.3) give it.
 - A planet with no gas brings the heat its rock starts with under a lid, 1620 K ([heat](heat.md); chosen for play).
-- From its first merger on, a planet's core and the base of its envelope are at one heat, as Biersteker and Schlichting (2019, their section 2.1.1) take it for molten rock with no crust: they meet within 100 years (`HELD`; a setting of the reckoning, 10 years giving the same masses below within 4 percent, computed here). The 10^5 years of [envelope-loss](envelope-loss.md) are what the scheme of Rogers and others (2024, their section 3.2) can follow, and what boils off as the disk goes hardly hangs on them, by their word.
+- From its first merger on, a planet's core and the base of its envelope are at one heat, as Biersteker and Schlichting (2019, their section 2.1.1) take it for molten rock with no crust: they meet within 100 years (`HELD`; a setting of the reckoning, 10 years giving the same masses below within a percent, computed here). The 10^5 years of [envelope-loss](envelope-loss.md) are what the scheme of Rogers and others (2024, their section 3.2) can follow, and what boils off as the disk goes hardly hangs on them, by their word.
 - A mark holds the gas left when the next mark comes, or at the age the system is laid at.
 
 ## Left out
@@ -29,12 +29,12 @@ Tests: `packages/nature/test/boiling.test.ts`.
 | -------------- | ------ | ----------------- | ----- | ------ |
 | 3              | 0.5    | 0.005             | 0.035 | 0.044  |
 | 3              | 0.5    | 0.02              | 0.044 | 0.052  |
-| 3              | 0.5    | 0.05              | 0.057 | 0.072  |
-| 3              | 0.5    | 0.12              | 0.077 | 0.118  |
-| 3              | 1      | 0.02              | 0.050 | 0.056  |
-| 3              | 1      | 0.12              | 0.094 | 0.128  |
-| 3              | 2      | 0.12              | 0.107 | 0.130  |
-| 5              | 0.5    | 0.05              | 0.067 | 0.084  |
+| 3              | 0.5    | 0.05              | 0.056 | 0.072  |
+| 3              | 0.5    | 0.12              | 0.076 | 0.118  |
+| 3              | 1      | 0.02              | 0.048 | 0.056  |
+| 3              | 1      | 0.12              | 0.092 | 0.128  |
+| 3              | 2      | 0.12              | 0.104 | 0.130  |
+| 5              | 0.5    | 0.05              | 0.066 | 0.084  |
 
 - Close enough is a factor of two, their own doubt in the heat of a blow (their section 3.3); the tests hold these eight. As in theirs a planet loses all or next to nothing: under a tenth and over nine tenths lie a factor of 1.1 to 1.6 apart in mass.
 

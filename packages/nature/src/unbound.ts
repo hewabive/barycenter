@@ -1,4 +1,4 @@
-import { escapingOf, holdingOf, labelOf } from "./boiling.ts";
+import { escapingOf, holdingOf } from "./boiling.ts";
 import {
   type Boundary,
   type Built,
@@ -11,6 +11,7 @@ import {
   SOLVE,
   type Turn,
 } from "./envelope.ts";
+import { labelOf } from "./isentropes.ts";
 import { BOLTZMANN, DALTON, GAS_WEIGHT, GRAVITY, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 
@@ -355,6 +356,9 @@ export function outflowTrackOf(setup: OutflowSetup): OutflowTrack {
       span * Math.min(1.5, OUTFLOW.change / Math.max(change, 1e-9)),
       Math.max(span, OUTFLOW.age * (time - setup.start)),
     );
+  }
+  if (ended === "time" && time < setup.end) {
+    ended = "stuck";
   }
   return { nodes, steps, structures, ended, burst };
 }

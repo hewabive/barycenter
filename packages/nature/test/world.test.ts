@@ -35,10 +35,12 @@ import {
   wrapped,
 } from "../src/index.ts";
 import {
+  BOLTZMANN,
   DALTON,
   DAY,
   densityOf,
   fledBetween,
+  GAS_WEIGHT,
   hillOf,
   lifeOf,
   mainOf,
@@ -53,7 +55,7 @@ import {
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { lockOf } from "../src/tides.ts";
-import { GASES } from "../src/types.ts";
+import { GASES, type Physics } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 import { SEEDS, sketched, sketches } from "./systems.ts";
 import { BELTED, DRAWN_IN, laidAs, YOUNG_WIDE } from "./worlds.ts";
@@ -96,6 +98,8 @@ test("a system has one star at its root and others around it", () => {
   }
 });
 
+const inGas = (physics: Physics) => wrapped(physics) && !starborn(physics);
+
 test("the physics of every body holds together", () => {
   for (const { label: world, system } of sketches()) {
     for (const body of system.bodies) {
@@ -116,7 +120,7 @@ test("the physics of every body holds together", () => {
       assert.ok(
         spent(physics) ||
           swollen ||
-          (density > 50 && density < (physics.glow > 0 ? 200000 : 20000)),
+          ((inGas(physics) || density > 50) && density < (physics.glow > 0 ? 200000 : 20000)),
         `${label}: ${density}`,
       );
       assert.equal(physics.glow > 0, wrapped(physics), label);
@@ -187,31 +191,40 @@ test("the physics of every body holds together", () => {
   }
 });
 
-const DENSE_LEAST = 50;
-const WIDE_MOST = 2;
-const STILL_WIDE =
-  "at 10 million years, 3.44 Earths with 0.111 of gas, it is 7.82 Earth radii wide and 39.7 kg/m³: issue #400, gas-cooling.md";
+const HELD_LEAST = 20;
 
-test("a young gas dwarf of more than 3 Earths is denser than 50 kg/m³", async (t) => {
-  const densities = examplesOf("youngGasDwarf").map(({ label, body: { physics } }) => ({
+const heldBy = ({ mass, radius, heat }: Physics) =>
+  (GRAVITY * mass * GAS_WEIGHT * DALTON) / (BOLTZMANN * heat * radius);
+
+const looseOf = (bodies: { label: string; physics: Physics }[]) =>
+  bodies
+    .map(({ label, physics }) => ({ label, held: heldBy(physics) }))
+    .filter(({ held }) => !(held >= HELD_LEAST))
+    .map(({ label, held }) => `${label}: ${held}`);
+
+test("a planet in gas is no wider than a twentieth of GM/c², where Owen and Wu 2016 see its boil-off end", () => {
+  const bodies = sketches().flatMap(({ label, system }) =>
+    system.bodies
+      .filter(({ physics }) => inGas(physics))
+      .map(({ name, physics }) => ({ label: `${label}, ${name}`, physics })),
+  );
+  assert.ok(bodies.length > 15, `${bodies.length} planets in gas`);
+  assert.deepEqual(looseOf(bodies), []);
+});
+
+test("a young gas dwarf of more than 3 Earths is no wider than a twentieth of GM/c²", () => {
+  const dwarfs = examplesOf("youngGasDwarf").map(({ label, body: { physics } }) => ({
     label,
-    density: densityOf(physics.mass, physics.radius),
+    physics,
   }));
-  const wide = densities.filter(({ density }) => !(density > DENSE_LEAST));
-  const told = wide.map(({ label, density }) => `${label}: ${density}`).join(", ");
-  await t.test(`all but ${WIDE_MOST} of ${densities.length} made ones`, () => {
-    assert.ok(wide.length <= WIDE_MOST, told);
-  });
   const { physics } = laidAs(YOUNG_WIDE).bodies[1];
   assert.ok(
     classOf(physics) === "gas dwarf" && physics.mass > 3 * EARTH_MASS,
     `${classOf(physics)} of ${physics.mass / EARTH_MASS} Earths`,
   );
-  await t.test(YOUNG_WIDE.label, { todo: STILL_WIDE }, () => {
-    const density = densityOf(physics.mass, physics.radius);
-    assert.ok(density > DENSE_LEAST, `${density}`);
-  });
+  assert.deepEqual(looseOf([...dwarfs, { label: YOUNG_WIDE.label, physics }]), []);
 });
+
 test("the ring of a body its star drew in ends at 0.33 of its Hill radius where it circles now", () => {
   const readAt = (age?: number) => {
     const [star, planet] = laidAs(DRAWN_IN, age).bodies;

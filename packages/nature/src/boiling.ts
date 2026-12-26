@@ -1,6 +1,8 @@
 import { gasOpacityOf, gasStateOf } from "./envelope.ts";
+import { columns, HEATS, isentropesOf, LABELS, lines } from "./isentropes.ts";
 import { BOLTZMANN, DALTON, GAS_WEIGHT, GRAVITY, RADIATION, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
+import { type Still, stillAt } from "./still.ts";
 
 export interface Wrapped {
   core: number;
@@ -36,14 +38,6 @@ export interface Boiling {
   stepShare?: number;
 }
 
-interface Rows {
-  heats: Float64Array;
-  pressure: Float64Array;
-  density: Float64Array;
-  lift: Float64Array;
-  energy: Float64Array;
-}
-
 interface Row {
   label: number;
   first: number;
@@ -58,24 +52,24 @@ interface Row {
     heat: number;
     adiabatic: number;
   };
+  over: { heat: number; pressure: number; density: number; swollen: number };
   pressure: Float64Array;
   lift: Float64Array;
   energy: Float64Array;
 }
 
-interface Isotherms {
-  lift: Float64Array;
-  density: Float64Array;
-  energy: Float64Array;
+interface Column {
+  densityByLift: Float64Array;
+  energyByLift: Float64Array;
+  liftByDensity: Float64Array;
+  thinnest: number;
 }
 
-interface Isotherm extends Isotherms {
+interface Isotherm {
   heat: number;
-  worthHeat: number;
-  lifts: number;
-  densities: number;
-  byLift: { density: Float64Array; energy: Float64Array };
-  byDensity: Float64Array;
+  part: number;
+  cold: Column;
+  warm: Column;
 }
 
 interface Layer {
@@ -91,13 +85,10 @@ interface Read {
   base: number;
 }
 
-const [LABEL_FROM, LABEL_TO, LABEL_STEP] = [-12, 26, 0.1];
 const [PRESSURE_FROM, PRESSURE_TO, PRESSURE_STEP] = [-18, 32, 0.05];
-const MIDDLE = 0.5 * (LABEL_FROM + LABEL_TO);
-const [HEAT_FROM, HEAT_TO, HEAT_STEP, HEAT_REFERENCE] = [20, 1e5, 0.05, 1000];
+const MIDDLE = 0.5 * (LABELS.from + LABELS.to);
 export const STORED = 1e3;
 const HELD = { years: 1e5, molten: 1e2 };
-const STEEPEST = 0.05;
 const SPEED = { share: Real.exp(-0.5) };
 const EFFICIENCY = 0.1;
 const STEP = {
@@ -105,91 +96,27 @@ const STEP = {
   first: 100 * YEAR,
   least: 1e-6 * YEAR,
   fading: 0.2,
+  warmed: 0.02,
   felt: 1e-3,
   age: 0.4,
   idle: 1e-4,
   steps: 4000,
 };
-const SOLVE = { rounds: 60, close: 1e-7, nudge: 1e-4, newton: 10, leap: 0.5 };
+const SOLVE = { rounds: 60, close: 1e-7, lit: 1e-3, nudge: 1e-4, newton: 10, leap: 0.5 };
 const SKIN = 1e-9;
 const CRAMPED = 1.001;
 const GONE = 1e-9;
 const DEPTH = 2 / 3;
 const THINNEST = 0.01;
+const EDGE = 1e-3;
+const LACKS = 0.9;
 const DENSITIES: [number, number] = [-700, 14];
 const INVERSE = 3;
 const OVERFULL = 50;
 
-let kept: Rows | undefined;
-let isotherms: Isotherms | undefined;
-
-const columns = Math.round(Real.log(HEAT_TO / HEAT_FROM) / HEAT_STEP) + 1;
-const lines = Math.round((LABEL_TO - LABEL_FROM) / LABEL_STEP) + 1;
 const depths = Math.round((PRESSURE_TO - PRESSURE_FROM) / PRESSURE_STEP) + 1;
-
-function rowsOf(): Rows {
-  const heats = Float64Array.from({ length: columns }, (_, at) =>
-    Real.exp(Real.log(HEAT_FROM) + at * HEAT_STEP),
-  );
-  const pressure = new Float64Array(lines * columns);
-  const density = new Float64Array(lines * columns);
-  const lift = new Float64Array(lines * columns);
-  const energy = new Float64Array(lines * columns);
-  const slopeOf = (level: number, heat: number) =>
-    1 / Math.max(STEEPEST, gasStateOf(Real.exp(level), heat).adiabatic);
-  const middle = Math.round(Real.log(HEAT_REFERENCE / HEAT_FROM) / HEAT_STEP);
-  const levels = new Float64Array(columns);
-  for (let line = 0; line < lines; line++) {
-    levels[middle] = LABEL_FROM + line * LABEL_STEP;
-    for (const way of [1, -1]) {
-      const half = Real.exp((way * HEAT_STEP) / 2);
-      for (let at = middle + way; at >= 0 && at < columns; at += way) {
-        const [level, heat] = [levels[at - way], heats[at - way]];
-        const span = way * HEAT_STEP;
-        const one = slopeOf(level, heat);
-        const two = slopeOf(level + 0.5 * span * one, heat * half);
-        const three = slopeOf(level + 0.5 * span * two, heat * half);
-        const four = slopeOf(level + span * three, heats[at]);
-        levels[at] = level + (span / 6) * (one + 2 * two + 2 * three + four);
-      }
-    }
-    for (let at = 0; at < columns; at++) {
-      const index = line * columns + at;
-      pressure[index] = Real.exp(levels[at]);
-      const state = gasStateOf(pressure[index], heats[at]);
-      density[index] = state.density;
-      energy[index] = state.energy;
-      lift[index] =
-        at === 0
-          ? 0
-          : lift[index - 1] +
-            0.5 *
-              (pressure[index] / density[index] + pressure[index - 1] / density[index - 1]) *
-              (levels[at] - levels[at - 1]);
-    }
-  }
-  return { heats, pressure, density, lift, energy };
-}
-
-export function labelOf(pressure: number, heat: number): number {
-  kept ??= rowsOf();
-  const { pressure: levels } = kept;
-  const across = Math.min(columns - 1.000001, Math.max(0, Real.log(heat / HEAT_FROM) / HEAT_STEP));
-  const at = Math.floor(across);
-  const part = across - at;
-  const levelOf = (line: number) => {
-    const thin = Real.log(levels[line * columns + at]);
-    return thin + part * (Real.log(levels[line * columns + at + 1]) - thin);
-  };
-  const wanted = Real.log(pressure);
-  let [low, high] = [0, lines - 1];
-  while (high - low > 1) {
-    const middle = (low + high) >> 1;
-    [low, high] = levelOf(middle) <= wanted ? [middle, high] : [low, middle];
-  }
-  const [below, above] = [levelOf(low), levelOf(high)];
-  return LABEL_FROM + (low + (wanted - below) / (above - below)) * LABEL_STEP;
-}
+const READS = INVERSE * depths;
+const READS_A_FOLD = 1 / PRESSURE_STEP;
 
 const soundOf = (heat: number) => (BOLTZMANN * heat) / (GAS_WEIGHT * DALTON);
 
@@ -225,163 +152,87 @@ const DEEP = 10;
 const SPOTS = [...NODES.map((node) => -node).reverse(), ...NODES].map((node) => 0.5 * (1 + node));
 const SHARES = [...[...WEIGHTS].reverse(), ...WEIGHTS].map((weight) => 0.5 * weight);
 
-const madeColumns = new Uint8Array(columns);
+const known: (Column | undefined)[] = [];
 
-function isothermsOf(): Isotherms {
-  return {
-    lift: new Float64Array(columns * depths),
-    density: new Float64Array(columns * depths),
-    energy: new Float64Array(columns * depths),
-  };
-}
-
-function columnOf({ lift, density, energy }: Isotherms, at: number): void {
-  if (madeColumns[at] === 1) {
-    return;
-  }
-  const heat = Real.exp(Real.log(HEAT_FROM) + at * HEAT_STEP);
-  const square = soundOf(heat);
-  let before = 1;
-  for (let depth = 0; depth < depths; depth++) {
-    const level = PRESSURE_FROM + depth * PRESSURE_STEP;
-    const index = at * depths + depth;
-    const state = gasStateOf(Real.exp(level), heat);
-    const squeezed = Real.exp(level) / (state.density * square);
-    density[index] = Real.log(state.density);
-    energy[index] = state.energy;
-    lift[index] = depth === 0 ? level : lift[index - 1] + 0.5 * (before + squeezed) * PRESSURE_STEP;
-    before = squeezed;
-  }
-  madeColumns[at] = 1;
-}
-
-const isotherm: Isotherm = {
-  heat: Number.NaN,
-  worthHeat: Number.NaN,
-  lift: new Float64Array(depths),
-  density: new Float64Array(depths),
-  energy: new Float64Array(depths),
-  lifts: 0,
-  densities: 0,
-  byLift: {
-    density: new Float64Array(INVERSE * depths),
-    energy: new Float64Array(INVERSE * depths),
-  },
-  byDensity: new Float64Array(INVERSE * depths),
-};
-
-const invertedCount = (from: Float64Array) =>
-  Math.min(INVERSE * depths, Math.ceil((from[depths - 1] - from[0]) / PRESSURE_STEP) + 2);
-
-function invertedOf(
-  from: Float64Array,
-  to: Float64Array,
-  out: Float64Array,
-  first: number,
-  until: number,
-  cursor: number,
-): number {
+function readingOf(from: Float64Array, to: Float64Array): Float64Array {
   const last = depths - 1;
-  let at = cursor;
-  for (let index = first; index < until; index++) {
+  const values = new Float64Array(READS);
+  let at = 0;
+  for (let index = 0; index < values.length; index++) {
     const value = from[0] + index * PRESSURE_STEP;
     while (at < last - 1 && from[at + 1] <= value) {
       at++;
     }
     const share = (value - from[at]) / (from[at + 1] - from[at]);
-    out[index] = to[at] + share * (to[at + 1] - to[at]);
+    values[index] = to[at] + share * (to[at + 1] - to[at]);
   }
-  return at;
+  return values;
 }
 
-let liftsFilled = 0;
-let liftsCursor = 0;
-let densitiesFilled = 0;
-let densitiesCursor = 0;
+function columnOf(at: number): Column {
+  const made = known[at];
+  if (made !== undefined) {
+    return made;
+  }
+  const heat = Real.exp(Real.log(HEATS.from) + at * HEATS.step);
+  const square = soundOf(heat);
+  const [lift, density] = [new Float64Array(depths), new Float64Array(depths)];
+  const energy = new Float64Array(depths);
+  let before = 1;
+  for (let depth = 0; depth < depths; depth++) {
+    const level = PRESSURE_FROM + depth * PRESSURE_STEP;
+    const state = gasStateOf(Real.exp(level), heat);
+    const squeezed = Real.exp(level) / (state.density * square);
+    density[depth] = Real.log(state.density);
+    energy[depth] = state.energy;
+    lift[depth] = depth === 0 ? level : lift[depth - 1] + 0.5 * (before + squeezed) * PRESSURE_STEP;
+    before = squeezed;
+  }
+  const column = {
+    densityByLift: readingOf(lift, density),
+    energyByLift: readingOf(lift, energy),
+    liftByDensity: readingOf(density, lift),
+    thinnest: density[0],
+  };
+  known[at] = column;
+  return column;
+}
+
+const acrossOf = (heat: number) =>
+  Math.min(columns - 1.000001, Math.max(0, Real.log(heat / HEATS.from) / HEATS.step));
+
+let isotherm: Isotherm | undefined;
 
 function isothermAt(heat: number): Isotherm {
-  if (heat === isotherm.heat) {
-    return isotherm;
+  if (isotherm === undefined || heat !== isotherm.heat) {
+    const across = acrossOf(heat);
+    const at = Math.floor(across);
+    isotherm = { heat, part: across - at, cold: columnOf(at), warm: columnOf(at + 1) };
   }
-  blendedOf(heat, "lift");
-  blendedOf(heat, "density");
-  isotherm.lifts = invertedCount(isotherm.lift);
-  isotherm.densities = invertedCount(isotherm.density);
-  liftsFilled = 0;
-  liftsCursor = 0;
-  densitiesFilled = 0;
-  densitiesCursor = 0;
-  isotherm.heat = heat;
   return isotherm;
 }
 
-function worthOf(curve: Isotherm): Isotherm {
-  if (curve.worthHeat !== curve.heat) {
-    blendedOf(curve.heat, "energy");
-    const count = invertedCount(curve.lift);
-    invertedOf(curve.lift, curve.energy, curve.byLift.energy, 0, count, 0);
-    curve.worthHeat = curve.heat;
-  }
-  return curve;
+function readAt(values: Float64Array, place: number): number {
+  const at = Math.floor(Math.min(READS - 1.000001, Math.max(0, place)));
+  return values[at] + (place - at) * (values[at + 1] - values[at]);
 }
 
-function blendedOf(heat: number, key: keyof Isotherms): void {
-  isotherms ??= isothermsOf();
-  const across = Math.min(columns - 1.000001, Math.max(0, Real.log(heat / HEAT_FROM) / HEAT_STEP));
-  const at = Math.floor(across);
-  const part = across - at;
-  columnOf(isotherms, at);
-  columnOf(isotherms, at + 1);
-  const values = isotherms[key];
-  const blended = isotherm[key];
-  const [low, high] = [at * depths, (at + 1) * depths];
-  for (let depth = 0; depth < depths; depth++) {
-    blended[depth] = values[low + depth] + part * (values[high + depth] - values[low + depth]);
-  }
+function densityAt({ part, cold, warm }: Isotherm, lift: number): number {
+  const place = (lift - PRESSURE_FROM) * READS_A_FOLD;
+  const low = readAt(cold.densityByLift, place);
+  return low + part * (readAt(warm.densityByLift, place) - low);
 }
 
-const lowestOf = (count: number, from: number, value: number) =>
-  Math.floor(Math.min(count - 1.000001, Math.max(0, (value - from) / PRESSURE_STEP)));
-
-function readAt(values: Float64Array, at: number, from: number, value: number): number {
-  const slope = (values[at + 1] - values[at]) / PRESSURE_STEP;
-  return values[at] + (value - from - at * PRESSURE_STEP) * slope;
+function energyAt({ part, cold, warm }: Isotherm, lift: number): number {
+  const place = (lift - PRESSURE_FROM) * READS_A_FOLD;
+  const low = readAt(cold.energyByLift, place);
+  return low + part * (readAt(warm.energyByLift, place) - low);
 }
 
-const AHEAD = 32;
-
-function densityAt(curve: Isotherm, lift: number): number {
-  const from = curve.lift[0];
-  const at = lowestOf(curve.lifts, from, lift);
-  if (at + 2 > liftsFilled) {
-    const until = Math.min(curve.lifts, at + 2 + AHEAD);
-    const out = curve.byLift.density;
-    liftsCursor = invertedOf(curve.lift, curve.density, out, liftsFilled, until, liftsCursor);
-    liftsFilled = until;
-  }
-  return readAt(curve.byLift.density, at, from, lift);
-}
-
-const energyAt = (curve: Isotherm, lift: number) =>
-  readAt(curve.byLift.energy, lowestOf(curve.lifts, curve.lift[0], lift), curve.lift[0], lift);
-
-function liftAt(curve: Isotherm, density: number): number {
-  const from = curve.density[0];
-  const at = lowestOf(curve.densities, from, density);
-  if (at + 2 > densitiesFilled) {
-    const until = Math.min(curve.densities, at + 2 + AHEAD);
-    const out = curve.byDensity;
-    densitiesCursor = invertedOf(
-      curve.density,
-      curve.lift,
-      out,
-      densitiesFilled,
-      until,
-      densitiesCursor,
-    );
-    densitiesFilled = until;
-  }
-  return readAt(curve.byDensity, at, from, density);
+function liftAt({ part, cold, warm }: Isotherm, density: number): number {
+  const low = readAt(cold.liftByDensity, (density - cold.thinnest) * READS_A_FOLD);
+  const high = readAt(warm.liftByDensity, (density - warm.thinnest) * READS_A_FOLD);
+  return low + part * (high - low);
 }
 
 let toppedHeat = Number.NaN;
@@ -442,31 +293,33 @@ function layerOf(
   out.mass = (4 * Math.PI * density * span * sum) / bondi;
   if (worthy) {
     const pull = bondi * soundOf(curve.heat);
-    const valued = worthOf(curve);
     let worth = 0;
     for (let at = 0; at < SPOTS.length; at++) {
       const place = 1 / (1 / reach - (span * SPOTS[at]) / bondi);
       const lift = top - span * SPOTS[at];
       const square = place * place;
       const weight = SHARES[at] * Real.exp(densityAt(curve, lift) - base) * (square * square);
-      worth += weight * (energyAt(valued, lift) - pull / place);
+      worth += weight * (energyAt(curve, lift) - pull / place);
     }
     out.energy = (4 * Math.PI * density * span * worth) / bondi;
   }
   return out;
 }
 
-function rowAt(label: number, heat: number, row: Row): Row {
-  kept ??= rowsOf();
-  const { pressure, density, lift, energy } = kept;
+const still: Still = { hotter: 0, swollen: 0 };
+
+function rowAt(label: number, outside: number, row: Row): Row {
+  const { pressure, density, lift, energy } = isentropesOf();
+  const { hotter, swollen } = stillAt(label, outside, still);
+  const heat = outside * Real.exp(hotter);
   row.label = label;
-  const place = Math.min(lines - 1.000001, Math.max(0, (label - LABEL_FROM) / LABEL_STEP));
+  const place = Math.min(lines - 1.000001, Math.max(0, (label - LABELS.from) / LABELS.step));
   const line = Math.floor(place);
   const share = place - line;
   const [low, high] = [line * columns, (line + 1) * columns];
   const blend = (values: Float64Array, at: number) =>
     values[low + at] + share * (values[high + at] - values[low + at]);
-  const across = Math.min(columns - 1.000001, Math.max(0, Real.log(heat / HEAT_FROM) / HEAT_STEP));
+  const across = acrossOf(heat);
   const at = Math.floor(across);
   const part = across - at;
   const [thin, thick] = [blend(pressure, at), blend(pressure, at + 1)];
@@ -478,7 +331,12 @@ function rowAt(label: number, heat: number, row: Row): Row {
     blend(density, at) * Real.exp(part * Real.log(blend(density, at + 1) / blend(density, at)));
   row.top.lift = blend(lift, at) + part * (blend(lift, at + 1) - blend(lift, at));
   row.top.energy = blend(energy, at) + part * (blend(energy, at + 1) - blend(energy, at));
-  row.top.adiabatic = HEAT_STEP / steep;
+  row.top.adiabatic = HEATS.step / steep;
+  const pushed = Real.exp(swollen);
+  row.over.heat = outside;
+  row.over.swollen = swollen;
+  row.over.pressure = row.top.pressure * pushed;
+  row.over.density = (row.top.density * pushed * heat) / outside;
   row.low = low;
   row.share = share;
   row.filled = at + 1;
@@ -486,7 +344,7 @@ function rowAt(label: number, heat: number, row: Row): Row {
 }
 
 function fillTo(row: Row, at: number): void {
-  const { pressure, lift, energy } = kept as Rows;
+  const { pressure, lift, energy } = isentropesOf();
   const { low, share } = row;
   const until = Math.min(columns, at + 8);
   for (let index = row.filled; index < until; index++) {
@@ -508,7 +366,7 @@ function readOf(
   out: Read,
   valued = false,
 ): Read {
-  const heats = (kept as Rows).heats;
+  const { heats } = isentropesOf();
   const floor = 1 / body.radius;
   let inside = GRAVITY * (body.core + whole);
   let gas = 0;
@@ -568,14 +426,15 @@ const emptyRow = (): Row => ({
   low: 0,
   share: 0,
   top: { pressure: 0, density: 0, lift: 0, energy: 0, heat: 0, adiabatic: 0 },
+  over: { heat: Number.NaN, pressure: 0, density: 0, swollen: 0 },
   pressure: new Float64Array(columns),
   lift: new Float64Array(columns),
   energy: new Float64Array(columns),
 });
 
 function thickLabelOf(density: number, heat: number, guess: number, row: Row): number {
-  const missOf = (label: number) => Real.log(rowAt(label, heat, row).top.density / density);
-  return nearOf(missOf, guess, 0.01, [LABEL_FROM, LABEL_TO], SOLVE.close);
+  const missOf = (label: number) => Real.log(rowAt(label, heat, row).over.density / density);
+  return leanOf(missOf, guess, 0.01, [LABELS.from, LABELS.to], SOLVE.close);
 }
 
 const shiningOf = (row: Row, mass: number) =>
@@ -583,19 +442,21 @@ const shiningOf = (row: Row, mass: number) =>
   (3 * gasOpacityOf(row.top.pressure, row.top.heat) * row.top.pressure);
 
 function faceOf(row: Row, mass: number, reach: number): number {
-  const { heat, pressure } = row.top;
+  const { heat, pressure } = row.over;
   const bondi = (GRAVITY * mass) / soundOf(heat);
   const opaque = Real.log((DEPTH * GRAVITY * mass) / pressure);
-  const missOf = (deep: number) => {
-    const place = 1 / (1 / reach - deep);
-    const opacity = gasOpacityOf(Math.max(pressure * Real.exp(-bondi * deep), THINNEST), heat);
-    return Real.log(opacity * place * place) - bondi * deep - opaque;
+  const lackOf = (folds: number) => {
+    const place = 1 / (1 / reach - folds / bondi);
+    const opacity = gasOpacityOf(Math.max(pressure * Real.exp(-folds), THINNEST), heat);
+    return folds + opaque - Real.log(opacity * place * place);
   };
-  if (!(missOf(0) > 0)) {
+  const lack = lackOf(0);
+  if (!(lack < 0)) {
     return reach;
   }
-  const farthest = Math.max(0, 1 / reach - 2 / bondi);
-  return 1 / (1 / reach - rootOf(missOf, 0, farthest, SOLVE.close * (1 / reach)));
+  const farthest = Math.max(0, bondi / reach - 2);
+  const folds = leanOf(lackOf, -lack, 0.1, [0, farthest], SOLVE.close * (bondi / reach));
+  return 1 / (1 / reach - folds / bondi);
 }
 
 function rootOf(
@@ -662,6 +523,28 @@ function nearOf(
   return at;
 }
 
+function leanOf(
+  missOf: (at: number) => number,
+  guess: number,
+  stride: number,
+  [least, most]: [number, number],
+  close: number,
+): number {
+  let at = Math.min(most, Math.max(least, guess));
+  let miss = missOf(at);
+  let lean = 1;
+  for (let round = 0; round < SOLVE.newton; round++) {
+    const next = Math.min(most, Math.max(least, at - miss / lean));
+    if (Math.abs(next - at) < close) {
+      return next;
+    }
+    const then = missOf(next);
+    lean = Math.min(10, Math.max(0.1, (then - miss) / (next - at)));
+    [at, miss] = [next, then];
+  }
+  return nearOf(missOf, guess, stride, [least, most], close);
+}
+
 interface Trial {
   label: number;
   depth: number;
@@ -708,21 +591,55 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   let limited = false;
   let resting = false;
   let ceiling = Number.POSITIVE_INFINITY;
-  const bondiOf = (mass: number) => (GRAVITY * mass) / soundOf(around.heat);
-  const sonicOf = (mass: number) => bondiOf(mass) / 2;
+  let own = 0;
+  let overHeat = around.heat;
+  let swollen = 0;
+  let edge = 0;
+  const bondiOf = (mass: number) => (GRAVITY * mass) / soundOf(overHeat);
+  const sonicOf = (mass: number) => (GRAVITY * mass) / (2 * soundOf(around.heat));
   const deepestOf = (outer: number) => Real.log(Math.max(2 * skin, surface - 1 / outer));
   const reachAt = (at: number) => 1 / (surface - Real.exp(at));
   let burst = 0;
   const ended = (left: number): Boiled => ({ gas: left, warm: { label, heat }, burst });
   const layer: Layer = { mass: 0, held: 0, energy: 0 };
-  const curveOf = () => isothermAt(around.heat);
-  const logHeldAt = (reach: number, mass: number, outer: number) =>
-    thinnedOf(curveOf(), row.top.density, bondiOf(mass) * (1 / reach - 1 / outer));
+  const curveOf = () => isothermAt(overHeat);
+  const farOf = (dense: number, mass: number, outer: number): number => {
+    const [within, beyond] = [soundOf(overHeat), soundOf(around.heat)];
+    const deep = Real.log(EDGE / within) - dense;
+    if (!(deep > 0)) {
+      edge = outer;
+      return dense + Real.log(within / beyond);
+    }
+    edge = 1 / (1 / outer + deep / bondiOf(mass));
+    return Real.log(EDGE / beyond) - ((GRAVITY * mass) / beyond) * (1 / edge - 1 / outer);
+  };
+  const ownOf = (light: number) => {
+    const square = soundOf(around.heat);
+    const pressure = Math.max(EDGE, around.density * square);
+    const depth = (gasOpacityOf(pressure, around.heat) * pressure * edge) / square;
+    return (3 * Math.max(DEPTH, depth) * light) / (8 * Math.PI * RADIATION * edge * edge);
+  };
+  const logHeldAt = (reach: number, mass: number, outer: number) => {
+    const deep = bondiOf(mass) * (1 / reach - 1 / outer);
+    return farOf(thinnedOf(curveOf(), row.over.density, deep), mass, outer);
+  };
+  const lyingOf = (
+    density: number,
+    swelling: number,
+    mass: number,
+    reach: number,
+    outer: number,
+  ): number => {
+    const even = layerOf(curveOf(), density, bondiOf(mass), reach, outer, layer).mass;
+    const pushed = density * soundOf(overHeat) * (1 - Real.exp(-swelling));
+    const lacking = (4 * Math.PI * Real.pow(reach, 4) * pushed) / (GRAVITY * mass);
+    return even - Math.min(LACKS * even, lacking);
+  };
   const heldAt = (reach: number, mass: number, outer: number) =>
     Real.exp(logHeldAt(reach, mass, outer));
   const wholeAt = (reach: number, mass: number, outer: number) =>
     readOf(row, body, gas, reach, read).gas +
-    layerOf(curveOf(), row.top.density, bondiOf(mass), reach, outer, layer).mass;
+    lyingOf(row.over.density, row.over.swollen, mass, reach, outer);
   const depthOf = (wanted: (reach: number) => number, outer: number) => {
     const missOf = (at: number) => wanted(reachAt(at));
     const bounds: [number, number] = [shallowest, deepestOf(outer)];
@@ -738,33 +655,70 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     span: number,
     start: number,
   ) => {
-    const bondi = bondiOf(mass);
-    const curve = curveOf();
+    const lyingAt = (at: number) => lyingOf(Real.exp(at), swollen, mass, lowest, outer);
     const missOf = (at: number) => {
-      layerOf(curve, Real.exp(at), bondi, lowest, outer, layer);
-      return Real.log((layer.mass + span * lossOf(Real.exp(layer.held))) / gas);
+      const lying = lyingAt(at);
+      return Real.log((lying + span * lossOf(Real.exp(farOf(layer.held, mass, outer)))) / gas);
     };
-    const whole = nearOf(
-      (at) => Real.log(layerOf(curve, Real.exp(at), bondi, lowest, outer, layer).mass / gas),
-      start,
-      0.01,
-      DENSITIES,
-      1e-9,
-    );
-    const at = span > 0 ? nearOf(missOf, whole, 1e-3, [whole - 60, whole], 1e-9) : whole;
-    const held = Real.exp(layerOf(curve, Real.exp(at), bondi, lowest, outer, layer).held);
+    const whole = leanOf((at) => Real.log(lyingAt(at) / gas), start, 0.01, DENSITIES, 1e-9);
+    const at = span > 0 ? leanOf(missOf, whole, 1e-3, [whole - 60, whole], 1e-9) : whole;
+    lyingAt(at);
+    const held = Real.exp(farOf(layer.held, mass, outer));
     const guess = Number.isNaN(label) ? MIDDLE : label;
-    return { label: thickLabelOf(Real.exp(at), around.heat, guess, row), held };
+    return { label: thickLabelOf(Real.exp(at), overHeat, guess, row), held };
   };
+  let warmer = 0;
   const touchOf = () => {
+    const touchAt = (at: number) => {
+      warmer = at;
+      overHeat = around.heat * Real.exp(at);
+      const touch = touchedOf();
+      own = touch === undefined ? 0 : ownOf(touch.light);
+      return { touch, miss: Real.log(litHeatOf() / overHeat) };
+    };
+    const takenOf = (touch: ReturnType<typeof touchedOf>) => {
+      own = Real.pow(overHeat, 4) - Real.pow(around.heat, 4);
+      return touch;
+    };
+    let [low, high] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
+    let last = Number.NaN;
+    let lean = 1;
+    let next = warmer;
+    for (let round = 0; round < SOLVE.rounds && high - low > SOLVE.lit; round++) {
+      const [at, before] = [warmer, last];
+      const { touch, miss } = touchAt(next);
+      if (touch === undefined ? next === 0 : Math.abs(miss) <= SOLVE.lit) {
+        return takenOf(touch);
+      }
+      [low, high] = miss > 0 ? [next, high] : [low, next];
+      last = touch === undefined ? Number.NaN : miss;
+      const leaning = (before - last) / (next - at);
+      lean = leaning > 0 ? Math.min(10, Math.max(0.3, leaning)) : lean;
+      next += miss / lean;
+      if (touch === undefined || next <= low || next >= high) {
+        next = low < 0 && (next <= 0 || touch === undefined) ? 0 : 0.5 * (Math.max(0, low) + high);
+      }
+    }
+    return takenOf(touchAt(Math.max(0, low)).touch);
+  };
+  const litHeatOf = () => Real.pow(Real.pow(around.heat, 4) + own, 0.25);
+  const eased = (lit: number): number => {
+    const [cold, now] = [Real.pow(around.heat, 4), litHeatOf()];
+    const [low, high] = [-STEP.warmed, STEP.warmed].map(
+      (by) => Real.pow(now * Real.exp(by), 4) - cold,
+    );
+    const sought = own > 0 && lit > 0 ? Math.sqrt(own * lit) : lit;
+    return Math.max(0, low, Math.min(high, sought));
+  };
+  const touchedOf = () => {
     const mass = core + gas;
     const outer = Math.max(CRAMPED * radius, sonicOf(mass));
     const calm = calmOf(mass, outer, () => 0, 0, DENSITIES[0]);
-    if (calm.label < LABEL_TO && calm.held >= around.density) {
+    if (calm.label < LABELS.to && calm.held >= around.density) {
       return undefined;
     }
     const overOf = (trial: number) => {
-      rowAt(trial, around.heat, row);
+      rowAt(trial, overHeat, row);
       const full = wholeAt(outer, mass, outer);
       if (full < gas) {
         return 100 + Real.log(gas / full);
@@ -773,14 +727,15 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       return logHeldAt(reach, mass, outer) - Real.log(around.density);
     };
     depth = Number.NaN;
-    const found = rootOf(overOf, LABEL_FROM, Math.min(calm.label, LABEL_TO), SOLVE.close);
+    const found = rootOf(overOf, LABELS.from, Math.min(calm.label, LABELS.to), SOLVE.close);
     overOf(found);
     const reach = reachAt(depth);
     readOf(row, body, gas, reach, read, true);
     const energy =
       read.energy +
-      layerOf(curveOf(), row.top.density, bondiOf(mass), reach, outer, layer, true).energy;
-    return { label: found, heat: read.base, cooling: Math.abs(energy) / shiningOf(row, mass) };
+      layerOf(curveOf(), row.over.density, bondiOf(mass), reach, outer, layer, true).energy;
+    const light = shiningOf(row, mass);
+    return { label: found, heat: read.base, light, cooling: Math.abs(energy) / light };
   };
   const startOf = (): Warm | undefined => {
     const age = boiling.from - boiling.begun;
@@ -792,11 +747,15 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
         const tried = touchOf();
         return tried === undefined ? OVERFULL : Real.log(tried.cooling / age);
       };
-      const least = Real.log(GONE * core);
+      const [least, most] = [Real.log(GONE * core), Real.log(whole)];
+      const ends = new Map([
+        [most, touch === undefined ? OVERFULL : Real.log(touch.cooling / age)],
+        [least, missOf(least)],
+      ]);
       gas =
-        missOf(least) > 0
+        (ends.get(least) ?? 0) > 0
           ? 0
-          : Real.exp(rootOf(missOf, least, Real.log(whole), SOLVE.close, "from"));
+          : Real.exp(rootOf((at) => ends.get(at) ?? missOf(at), least, most, SOLVE.close, "from"));
       touch = gas > 0 ? touchOf() : undefined;
       burst = whole - gas;
     }
@@ -822,8 +781,8 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   const strippedOf = (mass: number, face: number) =>
     (EFFICIENCY * Math.PI * face * face * face * (around.hard ?? 0)) / (GRAVITY * mass);
   const judge = (trial: Trial, mass: number, outer: number, span: number): Trial => {
-    if (trial.label !== row.label || around.heat !== row.top.heat) {
-      rowAt(trial.label, around.heat, row);
+    if (trial.label !== row.label || overHeat !== row.over.heat) {
+      rowAt(trial.label, overHeat, row);
     }
     const reach = reachAt(trial.depth);
     const held = wholeAt(reach, mass, outer);
@@ -845,7 +804,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   const trials = [emptyTrial(), emptyTrial(), emptyTrial()];
   const quickOf = (mass: number, outer: number, span: number, guess: number) => {
     const [at, byLabel, byDepth] = trials;
-    const [highest, deepest] = [Math.min(label + 10 * most, LABEL_TO), deepestOf(outer)];
+    const [highest, deepest] = [Math.min(label + 10 * most, LABELS.to), deepestOf(outer)];
     at.label = guess;
     at.depth = depth;
     judge(at, mass, outer, span);
@@ -891,33 +850,51 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   const pullOf = (trial: Trial, span: number) =>
     read.warmth > 0 ? trial.balance : -span * trial.light + stored * (heat - trial.heat);
   const restsIn = (mass: number, outer: number, span: number): boolean => {
-    rowAt(Math.min(label + 1, LABEL_TO), around.heat, row);
-    const holds = layerOf(curveOf(), row.top.density, bondiOf(mass), lowest, outer, layer).mass;
+    rowAt(Math.min(label + 1, LABELS.to), overHeat, row);
+    const { density } = row.over;
+    const holds = layerOf(curveOf(), density, bondiOf(mass), lowest, outer, layer).mass;
     ceiling =
       holds > gas
-        ? calmOf(mass, outer, (held) => lossOf(mass, held, lowest), span, Real.log(row.top.density))
-            .label
+        ? calmOf(mass, outer, (held) => lossOf(mass, held, lowest), span, Real.log(density)).label
         : Number.POSITIVE_INFINITY;
-    if (ceiling > Math.min(label + 10 * most, LABEL_TO)) {
+    if (ceiling > Math.min(label + 10 * most, LABELS.to)) {
       return false;
     }
     const [at] = trials;
     at.label = ceiling;
     at.depth = shallowest;
-    return pullOf(judge(at, mass, outer, span), span) < 0;
+    if (!(pullOf(judge(at, mass, outer, span), span) < 0)) {
+      return false;
+    }
+    const { heat: turned } = row.top;
+    const [cold, hot] = [Real.pow(overHeat, 4), Real.pow(turned, 4)];
+    const shareOf = (base: number) => (Real.pow(base, 4) - cold) / (hot - cold);
+    const mixed = span / settling;
+    const given = (stored * mixed) / (1 + mixed);
+    const base = rootOf(
+      (warm) => given * (heat - warm) - span * at.light * shareOf(warm),
+      overHeat,
+      turned,
+      SOLVE.close * overHeat,
+    );
+    at.light *= shareOf(base);
+    at.base = base;
+    at.heat = (heat + mixed * base) / (1 + mixed);
+    swollen = (row.over.swollen * (base - overHeat)) / (turned - overHeat);
+    return true;
   };
   const slowOf = (mass: number, outer: number, span: number, guess: number) => {
     const [at] = trials;
     const pullAt = (trial: number) => {
       at.label = trial;
-      rowAt(trial, around.heat, row);
+      rowAt(trial, overHeat, row);
       at.depth = depthOf((reach) => {
         const held = wholeAt(reach, mass, outer);
         return held + span * lossOf(mass, heldAt(reach, mass, outer), reach) - gas;
       }, outer);
       return pullOf(judge(at, mass, outer, span), span);
     };
-    const highest = Math.min(ceiling, label + 10 * most, LABEL_TO);
+    const highest = Math.min(ceiling, label + 10 * most, LABELS.to);
     const lowestLabel = Math.min(label, highest) - 10 * most;
     pullAt(nearOf(pullAt, guess, 0.01, [lowestLabel, highest], SOLVE.close));
     return at;
@@ -960,6 +937,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       return resting ? trials[0] : slowOf(mass, outer, span, guess);
     };
     limited = false;
+    overHeat = litHeatOf();
     let next = solvedOf();
     if (asksMore(mass, next, next.reach) && asksMore(mass, next, faceOf(row, mass, next.reach))) {
       limited = true;
@@ -967,7 +945,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     }
     const change = Math.max(
       Real.log(gas / Math.max(next.left, 1e-300)),
-      next.left > GONE * core ? Math.abs(next.label - label) : 0,
+      next.left > GONE * core && !resting ? Math.abs(next.label - label) : 0,
     );
     if (change > 3 * most && span > STEP.least) {
       span *= Math.max(0.1, (1.5 * most) / change);
@@ -981,7 +959,9 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     if (gas <= GONE * core) {
       return ended(0);
     }
+    swollen = resting ? swollen : row.over.swollen;
     pressed = heldAt(next.reach, mass, outer);
+    own = eased(ownOf(next.light));
     if (rate >= 0 && (around.density <= STEP.felt * pressed || around.density === 0)) {
       const face = around.hard === undefined ? 0 : faceOf(row, mass, next.reach);
       const ahead = Math.max(next.lost, strippedOf(mass, Math.min(outer, face)));

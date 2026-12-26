@@ -116,6 +116,64 @@ test("the fast outflow keeps the gas the detailed one keeps, within a factor of 
   }
 });
 
+test("from the cold side of a disk to its warm one the fast outflow keeps the gas the detailed one keeps, within a tenth", () => {
+  const host = hostOf(1, 8);
+  const { metals, gas: disk } = sunOf(1, host);
+  const place = { star: host.mass, metals, disk, hardAt: () => 0 };
+  for (const [solids, share, orbit] of [
+    [2, 0.2, 3],
+    [2, 0.15, 1.5],
+    [2, 0.2, 0.8],
+    [2, 0.2, 0.4],
+    [4, 0.1, 0.15],
+  ]) {
+    const mass = solids * EARTH_MASS;
+    const { last: start, fading } = partedOf(disk, orbit * AU);
+    const end = disk.end + 1e7 * YEAR;
+    const around = clearingOf(place, orbit * AU);
+    const shared = { fading, begun: 0 };
+    const { nodes } = outflowTrackOf({
+      ...shared,
+      core: mass,
+      coreRadius: fortneyOf(solids),
+      envelope: share * mass,
+      start,
+      end,
+      heat: (time) => around(time).heat,
+      density: (time) => around(time).density,
+    });
+    const fast = boiledOf(
+      { core: mass, radius: fortneyOf(solids), gas: share * mass },
+      { ...shared, from: start, to: end, around },
+    );
+    const ratio = fast.gas / nodes[nodes.length - 1].envelope;
+    const label = `${solids} Earths with ${share} of gas at ${orbit} AU`;
+    assert.ok(Math.abs(ratio - 1) < 0.1, `${label}: ${ratio}`);
+  }
+});
+
+test("a planet of a third of the Earth or less keeps nothing of its gas in the light of 300 K and more, nor one of a hundredth at 45 K", () => {
+  const fading = 4e4 * YEAR;
+  const warm = [300, 500, 800, 1000].flatMap((heat) =>
+    [0.05, 0.1, 0.2, 0.3].map((solids) => ({ solids, heat, share: 0.01, first: 1e-6 })),
+  );
+  const cold = [0.01, 0.02].map((solids) => ({ solids, heat: 45, share: 1e-5, first: 1e-8 }));
+  for (const { solids, heat, share, first } of [...warm, ...cold]) {
+    const mass = solids * EARTH_MASS;
+    const { gas } = boiledOf(
+      { core: mass, radius: fortneyOf(solids), gas: share * mass },
+      {
+        from: 0,
+        to: 1e7 * YEAR,
+        fading,
+        begun: ROGERS.begun,
+        around: (time) => ({ heat, density: first * Math.exp(-time / fading) }),
+      },
+    );
+    assert.equal(gas, 0, `${solids} Earths at ${heat} K: ${gas / mass}`);
+  }
+});
+
 test("nothing leaves a planet whose disk is as dense as the gas at its sonic point", () => {
   const mass = 3 * EARTH_MASS;
   assert.equal(escapingOf(mass, 1e-6, 1e-6, 800), 0);
