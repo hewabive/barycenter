@@ -25,6 +25,7 @@ import { type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { lifeIn } from "./metals.ts";
 import { type Braced, looseOf, type Room, type Seat } from "./moons.ts";
 import type { GasDisk } from "./nebula.ts";
+import { makesOf } from "./parted.ts";
 import {
   ASTRONOMICAL_UNIT,
   BROWN_LEAST,
@@ -54,7 +55,6 @@ import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { type Aged, agedOf, clearedOf, type Place, strippedOf } from "./shedding.ts";
 import type { Site } from "./sites.ts";
-import { FREEZING, solidsOf } from "./solids.ts";
 import { amid, between } from "./spans.ts";
 import type { Belt } from "./swarm.ts";
 import { poleAt, tipped, turnedBy } from "./swings.ts";
@@ -744,7 +744,7 @@ export interface Raised {
   born: number;
   history: History;
   levels: Level[];
-  water?: number;
+  water: number;
 }
 
 interface Run {
@@ -818,20 +818,19 @@ const gainedIn = ({ since, solids, gas, marks }: History) =>
     ({ time }, index, held) => time !== held[index + 1]?.time,
   );
 
+const icesOf = ({ cloud }: Pick<Zone, "cloud">) => makesOf(cloud).map(({ ice }) => ice);
+
 export function raisedOf(zone: Zone, made: Forming, { bodies, histories }: Aged): Raised[] {
-  const wet = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
+  const wet = icesOf(zone);
   return bodies.map((planet) => {
     const history = histories.get(planet.id);
     if (history === undefined) {
       throw new Error(`planet ${planet.id} has no history`);
     }
     const { born } = made.bodies[history.origin];
-    const grown = { planet, born, history, levels: levelsBy(gainedIn(history), planet) };
-    if (planet.id < made.bodies.length) {
-      return grown;
-    }
+    const levels = levelsBy(gainedIn(history), planet);
     const water = sumOf(planet.gathered.map((mass, band) => mass * wet[band]));
-    return water > 0 ? { ...grown, water: water / sumOf(planet.gathered) } : grown;
+    return { planet, born, history, levels, water: water / sumOf(planet.gathered) };
   });
 }
 
@@ -1019,7 +1018,7 @@ export function gatheringOf(
       : { kind: bound(one) ? "cut" : "freed" };
     return { history: one.history, fate };
   });
-  const wet = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
+  const wet = icesOf(zone);
   const zoned = { prime, age, stars: [...zone.stars], inner: zone.gas.inner, rim: zone.gas.rim };
   return recordedOf(run, kept, wet, zoned);
 }
@@ -1124,7 +1123,7 @@ function* moduleOf(
       gas: planet.gas / massOf(planet),
       shed: planet.gas < planet.solids,
       blows: history.marks.flatMap(({ blow }) => blow ?? []),
-      ...(water === undefined ? {} : { water }),
+      water,
     },
     dwarf: false,
   }));

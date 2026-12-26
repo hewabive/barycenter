@@ -10,7 +10,6 @@ import {
   GRAVITY,
   glowOf,
   hillOf,
-  ICY_SHARE,
   lightAt,
   RADIATION,
   READ_MOST,
@@ -261,8 +260,7 @@ export function rearedBy(
       risen: risenIn(line, cradle, shares, READ_MOST),
       warmed: warmedIn(line, cradle, shares, last.time),
     };
-    const beyond = ice >= ICY_SHARE;
-    const made: Made = { beyond, ...(beyond ? { water: ice } : {}) };
+    const made: Made = { water: ice };
     return { mass, orbit, made, reared: { course: own, host: course, line, cradle } };
   };
   return raisedBy(nursery, random).satellites.map(raisedAs);

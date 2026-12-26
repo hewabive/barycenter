@@ -20,6 +20,7 @@ import { loneWindingOf } from "../src/kindling.ts";
 import {
   DRAWS,
   diceOf,
+  gatheringOf,
   layoutOf,
   ownOf,
   type Placed,
@@ -422,8 +423,7 @@ test("the gas the planets hold and what they lost in falls is what their disk ga
 });
 
 test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water; it is whole at its last merger or as the disk ends", () => {
-  let merged = 0;
-  let wet = 0;
+  const wet = { left: 0, struck: 0 };
   const airy = { struck: 0, left: 0 };
   for (let seed = 1; seed <= 6; seed++) {
     const zone = zoneOf(seed, SUN);
@@ -447,7 +447,10 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       track: trackOf(mass, null, metals),
     });
     const after = agedOf(formed.bodies, made.bodies, met, place, SUN.age);
-    const icy = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
+    const icy = FREEZING.map((heat) => {
+      const { water, ice } = solidsOf(zone.cloud, heat);
+      return water + ice;
+    });
     const parts = new Map(
       made.bodies.map((body, id) => [
         id,
@@ -473,6 +476,15 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         });
       }
     }
+    const record = gatheringOf(zone, diceOf(seed, 0), SUN.age, SUN.age, (laid) => ({
+      seed: laid,
+      name: "",
+    }));
+    const told = new Map(
+      (record?.bodies ?? []).flatMap(({ fate, points }) =>
+        fate.kind === "listed" ? [[fate.seed, points.at(-1)?.water]] : [],
+      ),
+    );
     for (const { planet, born, water, history } of raisedOf(zone, made, after)) {
       const part = parts.get(planet.id);
       assert.ok(part !== undefined);
@@ -480,6 +492,8 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       assert.equal((history.marks.at(-1) ?? history).solids, planet.solids);
       const laid = placed.find(({ kind, orbit }) => kind === "module" && orbit === planet.orbit);
       if (laid !== undefined) {
+        const said = told.get(laid.seed);
+        assert.ok(said !== undefined && Math.abs(said - water) < 1e-12, `${said} and ${water}`);
         airy[planet.id < made.bodies.length ? "left" : "struck"]++;
         assert.equal(laid.done, part.whole);
         assert.equal(laid.levels?.[0].time, disk.end);
@@ -487,12 +501,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         assert.deepEqual(last, { time: part.whole, mass: 1, gas: 1 });
         assert.equal(struck > 0, part.whole > disk.end);
       }
-      if (planet.id < made.bodies.length || part.water === 0) {
-        assert.equal(water, undefined);
-        continue;
-      }
-      merged++;
-      assert.ok(water !== undefined && near(water, part.water / part.solids, 1e-9), `${water}`);
+      assert.ok(near(water, part.water / part.solids, 1e-9), `${water}`);
       if (laid === undefined) {
         continue;
       }
@@ -512,14 +521,15 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       const gas = planet.gas / massOf(planet);
       const shed = planet.gas < planet.solids;
       const blows = history.marks.flatMap(({ blow }) => blow ?? []);
-      assert.ok(blows.length > 0, "a merged body holds the blows that merged it");
+      const struck = planet.id >= made.bodies.length;
+      assert.equal(blows.length > 0, struck, "a merged body holds the blows that merged it");
       assert.deepEqual(laid.lot, lotWith({ gas, shed, water, blows }));
       if (water > 0.01) {
-        wet++;
+        wet[struck ? "struck" : "left"]++;
         assert.notEqual(laid.lot.damp, lotWith({ gas, shed, blows }).damp);
       }
     }
   }
-  assert.ok(merged > 5 && wet > 2, `${merged} ${wet}`);
+  assert.ok(wet.struck > 2 && wet.left > 2, `${wet.struck} ${wet.left}`);
   assert.ok(airy.struck > 0 && airy.left > 0, `${airy.struck} ${airy.left}`);
 });

@@ -63,7 +63,8 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [pair-test](pair-test.md): whether two bodies keep their orbits
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit
-- [composition](composition.md): the share of gas and its loss, iron and water gathered
+- [composition](composition.md): gas, iron, drawn water
+- [gathered-water](gathered-water.md)
 - [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
 - [giant-light](giant-light.md): over a Jupiter, by core or hot

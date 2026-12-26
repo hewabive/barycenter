@@ -2,7 +2,7 @@
 
 Owns: the water of a solid body from birth to its age, in its rock or outside it.
 Parts: water lost past the runaway, what it drags and what the mass lost does, W3 to W5, in [water-loss](water-loss.md).
-Not here: water gathered and what a core takes `composition.md`; when a body runs away `runaway.md` and when steam ends `steam.md`; the leak past the cold trap `moist-leak.md`; heavy air lost `air-escape.md`; oxygen left `oxygen.md`; melt `gases.md`; when there is sea `sea.md`.
+Not here: water gathered, the core's part `gathered-water.md`; when a body runs away `runaway.md` and when steam ends `steam.md`; the leak past the cold trap `moist-leak.md`; heavy air lost `air-escape.md`; oxygen left `oxygen.md`; melt `gases.md`; when there is sea `sea.md`.
 Comparisons, E1 to E8: `evidence/water.md`. Counts: `../generated/census.md`, `steam`, `sea` and `zone`.
 Code: `packages/nature/src/water.ts` (`walkOf`, `pastOf`), `blowing.ts` (`blownOver`), `physics.ts` (`vaporStands`), `heat.ts` (`subductedOf`, `keptInMelt`), `shaped.ts` (`shaped`, the pass).
 Tests: `packages/nature/test/water.test.ts`, `past.test.ts`, `moons.test.ts`, `wind.test.ts`; gate `solar`, `venus` (`rows.ts`).

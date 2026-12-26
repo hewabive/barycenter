@@ -96,7 +96,6 @@ const siteAt = (distance: number, course: Course) => ({
 const lotWith = (mass: number, gas: number, site: ReturnType<typeof siteAt>): Lot =>
   lotOf(mass, site, createRandom(3), false, false, undefined, undefined, {
     gas: gas / mass,
-    beyond: true,
     water: 0.3,
   });
 

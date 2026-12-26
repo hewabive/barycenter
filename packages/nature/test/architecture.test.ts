@@ -497,6 +497,36 @@ test("a planet born where it lies draws as any laid body, and born beyond the fr
   assert.ok(far.damp >= 0.3 && here.damp < 0.3, `${far.damp} ${here.damp}`);
 });
 
+test("a body told what water it gathered holds that and draws none, and is icy from a tenth on, wherever it was born: gathered-water.md", () => {
+  const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
+  const orbit = 0.1 * ASTRONOMICAL_UNIT;
+  const site: Site = {
+    star: sun,
+    distance: orbit,
+    around: sun,
+    orbit,
+    lent: 0,
+    stretch: 0,
+    tied: false,
+    detail: 1,
+    past: null,
+  };
+  for (const born of [orbit, 100 * orbit]) {
+    const lotWith = (water: number) =>
+      lotOf(EARTH_MASS, site, createRandom(3), false, false, born, undefined, { gas: 0, water });
+    const [dry, damp, icy] = [0, 0.09, 0.2].map(lotWith);
+    assert.deepEqual([dry.beyond, damp.beyond, icy.beyond], [false, false, true]);
+    assert.equal(dry.damp, 0);
+    assert.ok(damp.damp > 0.05 && damp.damp < 0.09, `${damp.damp}`);
+    assert.equal(icy.damp, 0.2);
+    assert.ok(dry.metal > 0 && damp.metal > dry.metal);
+    within(icy.metal / dry.metal, [1 - 1e-12, 1 + 1e-12], "the iron of an icy body");
+    const { ice, heat, radius } = shaped(dry, site);
+    assert.equal(ice, 0);
+    assert.ok(Number.isFinite(heat) && Number.isFinite(radius), `${heat} ${radius}`);
+  }
+});
+
 test("a body given its envelope keeps it: no loss at birth, none of it later", () => {
   const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
   for (const [reach, earths] of [

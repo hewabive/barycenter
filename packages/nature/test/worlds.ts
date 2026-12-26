@@ -680,18 +680,18 @@ export const FROZEN_LATE = heldBy(
 
 export const BRAKED: World[] = [
   heldBy("four planets a star of 1 Sun has rounded and dried", 1, 5, [
-    [0.04, 0.4, 0.2, 0.2],
-    [0.06, 0.5, 0.15, 0.2],
-    [0.09, 0.4, 0.1, 0.25],
+    [0.04, 0.4, 0.09, 0.2],
+    [0.06, 0.5, 0.08, 0.2],
+    [0.09, 0.4, 0.07, 0.25],
     [0.14, 0.3, 0.06, 0.2],
   ]),
   heldBy("three planets a star of 0.5 Suns has rounded and dried", 0.5, 5, [
-    [0.02, 0.5, 0.2, 0.25],
-    [0.035, 0.7, 0.1, 0.2],
-    [0.06, 0.2, 0.1, 0.25],
+    [0.02, 0.5, 0.09, 0.25],
+    [0.035, 0.7, 0.08, 0.2],
+    [0.06, 0.2, 0.07, 0.25],
   ]),
   heldBy(
-    "two planets born beyond the ice, that keep no past, rounded and dried by a star of 0.5 Suns",
+    "two icy planets, that keep no past, rounded and dried by a star of 0.5 Suns",
     0.5,
     5,
     [
@@ -1072,8 +1072,8 @@ export const SWALLOWED_PAIR: World = {
   },
 };
 
-export const WET_TO_STRIKE: World = {
-  label: "five wet planets at 4 to 7.5 AU, where an impact may strike a moon from each",
+const wetToStrike = (label: string, by: number): World => ({
+  label,
   age: 2 * GIGAYEAR,
   layout: {
     star: { mass: SUN_MASS },
@@ -1089,12 +1089,21 @@ export const WET_TO_STRIKE: World = {
           orbit: units * ASTRONOMICAL_UNIT,
           mass: earths * EARTH_MASS,
           stretch: 0,
-          made: { gas: 0, water },
+          made: { gas: 0, water: by * water },
         })),
       },
     ],
   },
-};
+});
+
+export const WET_TO_STRIKE = wetToStrike(
+  "five wet planets at 4 to 7.5 AU, where an impact may strike a moon from each",
+  1,
+);
+export const ICY_TO_STRIKE = wetToStrike(
+  "the same five with 0.12 to 0.3 of their mass in water",
+  30,
+);
 
 export const YOUNG_GIANT: World = {
   label: "a giant of 300 Earths, still wide, the first of its three moons close to it",

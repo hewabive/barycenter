@@ -275,7 +275,7 @@ test("a planet without gas that waits for its last blow is whole as of the one b
 });
 
 test("a wet planet keeps lost what it lost before gas wrapped it, at whatever age it is read: water-loss.md", () => {
-  const made = { gas: 0.002, water: 0.3 };
+  const made = { gas: 0.003, water: 0.3 };
   const levels = [
     { time: 2 * MEGAYEAR, mass: 0.6, gas: 0 },
     { time: 60 * MEGAYEAR, mass: 1, gas: 1 },

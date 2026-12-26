@@ -481,7 +481,6 @@ function finishOf(
 
 export interface Made {
   gas?: number;
-  beyond?: boolean;
   shed?: boolean;
   water?: number;
   blows?: Blow[];
@@ -547,7 +546,9 @@ export function lotOf(
   const odds = (typical / (1 - typical)) * decades(random, -0.3, 0.3);
   const gathered = odds / (1 + odds);
   const beyond =
-    made?.beyond ?? (born ?? then.distance) > frostOf(lit) * (caught ? 1 : iceReachOf(site.around));
+    made?.water === undefined
+      ? (born ?? then.distance) > frostOf(lit) * (caught ? 1 : iceReachOf(site.around))
+      : made.water >= ICY_SHARE;
   const spot = random.next();
   const delivered =
     made?.water ??
