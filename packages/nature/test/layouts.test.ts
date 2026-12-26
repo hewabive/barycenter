@@ -171,7 +171,19 @@ test("a group is laid by its own stars and not by one star of their mass, which 
   assert.ok(pair.length > lone.length, `${pair} AU round pairs, ${lone} round one star`);
 });
 
-test("a hole round a pair takes the bodies inside it and leaves those past it a mass, and the ledger counts what it took", () => {
+type Oval = Pick<Placed, "orbit" | "stretch">;
+
+const farOf = ({ orbit, stretch }: Oval) => orbit * (1 + stretch);
+
+const nearOf = ({ orbit, stretch }: Oval) => orbit * (1 - stretch);
+
+const waitedOn = ({ history }: Placed): Oval[] => {
+  assert.ok(history !== undefined);
+  const left = new Map(history.marks.map(({ time, to }) => [time, to]));
+  return [{ orbit: history.orbit, stretch: 0 }, ...left.values()];
+};
+
+test("a hole round a pair takes the bodies whose paths have come inside it and leaves the others a mass, and the ledger counts what it took", () => {
   const pair = groupOf(2, [0.9, 0.9]);
   const { mass } = pair.centre;
   const gas = gasDiskOf(
@@ -182,11 +194,11 @@ test("a hole round a pair takes the bodies inside it and leaves those past it a 
   assert.ok(Math.abs(gas.radius / ASTRONOMICAL_UNIT - 5) < 1e-9, `${gas.radius}`);
   const laidPast = (inner: number) => {
     const laying = layoutOf({ ...pair, gas, inner, floor: inner }, diceOf(1, 0), SUN.age, 1);
-    const orbits: number[] = [];
+    const nearest: number[] = [];
     let step = laying.next();
     while (!step.done) {
       assert.ok(step.value.mass > 0 && step.value.orbit > inner);
-      orbits.push(step.value.orbit);
+      nearest.push(Math.min(...[...waitedOn(step.value), step.value].map(nearOf)));
       step = laying.next(step.value.mass);
     }
     const { by, ledger } = step.value;
@@ -194,26 +206,22 @@ test("a hole round a pair takes the bodies inside it and leaves those past it a 
     const { formed, kept, cut, freed, lost } = ledger;
     assert.ok(formed > 0.1 * EARTH_MASS, `${formed}`);
     assert.ok(Math.abs((kept + cut + freed + lost) / formed - 1) < 1e-9, `${kept} ${cut} ${lost}`);
-    return { orbits: orbits.sort((left, right) => left - right), cut };
+    return { nearest: nearest.sort((left, right) => left - right), cut };
   };
-  const { orbits } = laidPast(gas.inner);
-  assert.ok(orbits.length > 2, `${orbits.length} without a hole`);
-  const some = laidPast(0.9 * orbits[Math.ceil(orbits.length / 2)]);
-  assert.ok(some.orbits.length > 0 && some.orbits.length < orbits.length, `${some.orbits.length}`);
+  const { nearest } = laidPast(gas.inner);
+  assert.ok(nearest.length > 2, `${nearest.length} without a hole`);
+  const middle = Math.ceil(nearest.length / 2);
+  const some = laidPast(0.9 * nearest[middle]);
+  assert.ok(
+    some.nearest.length >= nearest.length - middle && some.nearest.length < nearest.length,
+    `${some.nearest.length} of ${nearest.length}`,
+  );
   const none = laidPast(100 * gas.radius);
-  assert.equal(none.orbits.length, 0);
+  assert.equal(none.nearest.length, 0);
   assert.ok(some.cut > 0 && none.cut > some.cut, `${some.cut} ${none.cut}`);
 });
 
 test("a planet of the module is laid where every orbit it has waited on lies inside the edges a companion sets, and its last beyond the floor of a lone star", () => {
-  type Oval = Pick<Placed, "orbit" | "stretch">;
-  const farOf = ({ orbit, stretch }: Oval) => orbit * (1 + stretch);
-  const nearOf = ({ orbit, stretch }: Oval) => orbit * (1 - stretch);
-  const waitedOn = ({ history }: Placed): Oval[] => {
-    assert.ok(history !== undefined);
-    const left = new Map(history.marks.map(({ time, to }) => [time, to]));
-    return [{ orbit: history.orbit, stretch: 0 }, ...left.values()];
-  };
   const asked = { far: 0, near: 0, floor: 0 };
   for (const seed of SEEDS) {
     for (const zone of [zoneOf(seed, middleOf(1, seed)), groupOf(seed, [0.5, 0.5])]) {
