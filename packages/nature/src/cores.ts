@@ -118,6 +118,7 @@ const ENVELOPE = {
   rounds: 200,
   close: 4e-15,
   stride: 0.05,
+  turns: 8,
 };
 const LINDBLAD = [-2.5, -1.7, 0.1];
 const TESTED_WARMING = -0.2;
@@ -508,16 +509,30 @@ export function envelopeAfterOf(
   let [lowMiss, highMiss] = [missOf(low), 0];
   if (lowMiss < 0) {
     const top = Real.log(most);
-    for (let stride = ENVELOPE.stride; ; stride *= 2) {
-      high = Math.min(top, low + stride);
-      highMiss = missOf(high);
-      if (highMiss >= 0) {
-        break;
+    const isMetBy = (edge: number) => {
+      for (let stride = ENVELOPE.stride; low < edge; stride *= 2) {
+        high = Math.min(edge, low + stride);
+        highMiss = missOf(high);
+        if (highMiss >= 0) {
+          return true;
+        }
+        [low, lowMiss] = [high, highMiss];
       }
-      if (high >= top) {
+      return false;
+    };
+    const rise = CONTRACTING_RISE * contracted;
+    const slack = (ENVELOPE_SOLIDS * core) / span;
+    const fall = COOLING_FALL * cooled * Real.pow(ENVELOPE_SHARE, COOLING_FALL);
+    const turnedOf = (falling: number) =>
+      Real.pow((slack + falling) / rise, 1 / (CONTRACTING_RISE - 1));
+    let turn = turnedOf(0);
+    if (!isMetBy(Math.min(top, Real.log(turn * core)))) {
+      for (let round = 0; low < top && round < ENVELOPE.turns; round++) {
+        turn = turnedOf(fall * Real.pow(turn, -COOLING_FALL - 1));
+      }
+      if (!isMetBy(Math.min(top, Real.log(turn * core)))) {
         return most;
       }
-      [low, lowMiss] = [high, highMiss];
     }
   } else if (from === least) {
     return least;

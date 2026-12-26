@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { HYDROGEN_ADIABATS } from "../src/adiabats.ts";
-import { envelopeAfterOf, envelopeTermsOf } from "../src/cores.ts";
+import { envelopeAfterOf, envelopeRateOf, envelopeTermsOf } from "../src/cores.ts";
 import {
   type CoreAt,
   envelopeOf,
@@ -275,6 +275,28 @@ test("giant 1 of NGPPS II, their Fig. 14: from its stall to crossover, faster th
   assert.ok(ratio > 1 / 1.87 && ratio < 1.87, `${span} Myr from the stall`);
   const stalled = track.crossover.core / EARTH_MASS;
   assert.ok(Math.abs(stalled - 10.38) < 0.05, `${stalled} Earths`);
+});
+
+test("a step of the envelope ends at the first mass that closes it, also where it begins near the stall and heavier masses close it too", () => {
+  for (const earths of [5, 10, 20, 40]) {
+    const core = earths * EARTH_MASS;
+    const terms = envelopeTermsOf(core, 0, 67, 1e-9, 5 * AU, SUN_MASS, (1e-2 * EARTH_MASS) / YEAR);
+    for (const share of [1e-8, 1e-6, 1e-4, 1e-2, 0.1, 0.2, 0.25, 0.3]) {
+      const from = share * core;
+      for (let span = 100 * YEAR; span < MEGAYEAR; span *= 1.2) {
+        const missOf = (mass: number) => mass - from - span * envelopeRateOf(terms, mass, core);
+        const most = from + span * terms.held;
+        let first = from;
+        while (first < Math.min(most, 2 * core) && missOf(first) < 0) {
+          first *= 1.002;
+        }
+        const closed = first < 2 * core ? Math.min(first, most) : most;
+        const ratio = envelopeAfterOf(terms, from, span, core) / closed;
+        const told = `${earths} Earths from ${share} in ${span / YEAR} years: ${ratio}`;
+        assert.ok(ratio > 0.997 && ratio < 1.001, told);
+      }
+    }
+  }
 });
 
 const fastCrossoverOf = (

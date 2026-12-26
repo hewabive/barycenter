@@ -49,6 +49,7 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 ## Steps
 
 - The track takes midpoint steps in time, each at most a quarter of the age, a fifth of the mass and a twentieth of the orbit, and at most 4000 steps (chosen for play).
+- The gas of a step is solved backward and is the least mass that closes the step (derived here). The rate falls up to the stall and rises beyond it, so heavier masses can close it too and would carry a stalled core to runaway. What a step lacks of closing is least at one mass, and the search goes no further than that.
 - The mean squares of the planetesimals' eccentricity and inclination are followed by their equations through the gas (Fortier and others 2013, their equations 31 and 32), as NGPPS follows them (Emsenhuber and others 2021a, their section 3.3.1).
 - Each steps in its logarithm by its pull, the stirring over the square less the damping, taken as a straight line in the logarithm about the middle of the step and solved exactly over it (derived here): it reaches the balance of stirring and damping at any length of step, as their stretches reach it (Fortier and others 2013, their section 4.2 and Fig. 3).
 - A step moves the logarithm by at most a half unless it lies within that of its balance; where the middle of a step lies in no gas, the step takes the pull and the k of its start (chosen for play). They are followed wherever gas damps them, however little the zone holds, as only their own stirring hangs on that (derived here).
