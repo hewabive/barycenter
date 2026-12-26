@@ -1,22 +1,22 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 79def247cac97149, by the rows of `packages/nature/census` 01ff76fdbf77d804: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` e24109a9c78b178f, by the rows of `packages/nature/census` f0f73c8ab2b7dae9: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
 | `systems` | 1 500 |  | Systems made, each read at its own age. |
-| `systems-sea` | 79 | 1 500 `systems` | Systems that hold a body counted in `sea`. |
+| `systems-sea` | 80 | 1 500 `systems` | Systems that hold a body counted in `sea`. |
 | `bodies` | 16 317 |  | Bodies of those systems, stars, brown dwarfs and remnants among them. |
 | `gas` | 4 392 | 16 317 `bodies` | Bodies with iron, rock or ice in them whose gas from the disk presses on what lies under it with 1000 bar or more: gas giants, ice giants and gas dwarfs, hot or not. |
 | `solid` | 9 768 | 16 317 `bodies` | Bodies with iron, rock or ice in them that are not in `gas`: planets, moons and lumps. |
 | `moons` | 7 430 | 9 768 `solid` | Solid bodies that circle a body with iron, rock or ice in it. |
-| `sea` | 86 | 9 768 `solid` | Solid bodies with open water now: those whose class is ocean, sea, eyeball or living world. |
-| `ocean` | 48 | 86 `sea` | Those whose class is ocean world. |
-| `eyeball` | 1 | 86 `sea` | Those whose class is eyeball world. |
-| `sea-m` | 25 | 86 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
-| `sea-k` | 17 | 86 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
-| `sea-g` | 17 | 86 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
-| `sea-f` | 27 | 86 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
-| `sea-hotter` | 0 | 86 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
-| `frozen-sea` | 26 | 9 768 `solid` | Solid bodies whose class is frozen sea world. |
+| `sea` | 87 | 9 768 `solid` | Solid bodies with open water now: those whose class is ocean, sea, eyeball or living world. |
+| `ocean` | 48 | 87 `sea` | Those whose class is ocean world. |
+| `eyeball` | 1 | 87 `sea` | Those whose class is eyeball world. |
+| `sea-m` | 25 | 87 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `sea-k` | 17 | 87 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `sea-g` | 18 | 87 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `sea-f` | 27 | 87 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `sea-hotter` | 0 | 87 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
+| `frozen-sea` | 25 | 9 768 `solid` | Solid bodies whose class is frozen sea world. |
 | `snowball` | 122 | 9 768 `solid` | Solid bodies whose class is snowball world. |
 | `steam` | 199 | 9 768 `solid` | Solid bodies whose class is steam world, steam body or steam lump. |
 | `steam-m` | 53 | 199 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
@@ -57,10 +57,10 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 79def247cac9
 | `thin-10km-warm` | 3 | 2 560 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `walked` | 1 883 | 9 768 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
 | `zone` | 119 | 9 768 `solid` | Solid bodies of 0.1 to 10 Earths with 10^-5 of their mass or more as water outside their rock, between the runaway greenhouse for their mass and the maximum greenhouse of Kopparapu and others (2014) of a star on the main sequence of 2600 to 7200 K. |
-| `zone-open` | 33 | 119 `zone` | Those with 10 mbar of air or more and open water, below 330 K. |
+| `zone-open` | 34 | 119 `zone` | Those with 10 mbar of air or more and open water, below 330 K. |
 | `zone-hot` | 13 | 119 `zone` | Those with 10 mbar of air or more at 330 K or more. |
 | `zone-cycling` | 0 | 119 `zone` | Those with 10 mbar of air or more and no open water, below 330 K, whose last step of the past takes turns between frozen and open. |
-| `zone-frozen` | 48 | 119 `zone` | Those with 10 mbar of air or more and no open water, below 330 K, that do not cycle. |
+| `zone-frozen` | 47 | 119 `zone` | Those with 10 mbar of air or more and no open water, below 330 K, that do not cycle. |
 | `zone-thin` | 25 | 119 `zone` | Those under less than 10 mbar of air. |
 | `braked` | 1 080 | 9 768 `solid` | Solid bodies that circle a star, brown dwarf or remnant and whose spin it has braked to a whole or half number of turns an orbit. |
 | `braked-1` | 1 028 | 1 080 `braked` | Those that turn once an orbit. |
@@ -218,11 +218,11 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `sending` | 0 |
 | `root` | 0 |
 | `relax` | 0 |
-| `stirring` | 4 |
+| `stirring` | 0 |
 | `sharing` | 0 |
 | `cold-trap` | 102 |
 | `rime` | 257 |
-| `rise` | 6 |
+| `rise` | 5 |
 | `rise-jump` | 59 |
 | `reach` | 0 |
 | `loss-heat` | 0 |
@@ -238,21 +238,18 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `nights` | 0 |
 | `number` | 0 |
 | `mantle-oxygen` | 0 |
-| `sea-heat` | 17 |
+| `sea-heat` | 18 |
 | `steps` | 12 |
 | `wind` | 0 |
 
 - `laying`: seed 872 at detail 1
-- `stirring`: seed 248 at detail 1
-- `stirring`: seed 684 at detail 1
-- `stirring`: seed 1042 at detail 1
-- `stirring`: seed 1248 at detail 1
 - `sea-heat`: seed 134 at detail 1
 - `sea-heat`: seed 230 at detail 1
 - `sea-heat`: seed 248 at detail 1
 - `sea-heat`: seed 317 at detail 1
 - `sea-heat`: seed 524 at detail 1
 - `sea-heat`: seed 553 at detail 1
+- `sea-heat`: seed 684 at detail 1
 - `sea-heat`: seed 763 at detail 1
 - `sea-heat`: seed 795 at detail 1
 - `sea-heat`: seed 887 at detail 1
