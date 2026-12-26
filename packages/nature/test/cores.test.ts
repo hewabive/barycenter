@@ -9,6 +9,7 @@ import {
   coreOf,
   coreRadiusOf,
   coreTrackOf,
+  driftedBy,
   drinkingReachOf,
   effectiveOf,
   emptyPlace,
@@ -464,6 +465,19 @@ test("a stretch steps along its pull in its logarithm and reaches its balance at
   }
   assert.ok(near(swarmAfterOf(square, square, pull, bend, 1e9 * YEAR), balance, 1e-12));
   assert.ok(near(swarmAfterOf(square, square, pull, 0, 3 * YEAR), square * Math.exp(6), 1e-12));
+});
+
+test("a body whose fall goes evenly to nought at a trap settles on it as the closed way does, in a step of any length, and leaps over none", () => {
+  const [trap, from, rate] = [0.1, 0.11, 3];
+  const driftAt = (orbit: number) => -rate * (orbit - trap);
+  for (const span of [0.01, 0.3, 1, 5, 100]) {
+    const first = driftAt(from);
+    const reached = from + driftedBy(first, driftAt(from + (first * span) / 2), span);
+    const closed = trap + (from - trap) * Math.exp(-rate * span);
+    assert.ok(Math.abs(reached - closed) < 1e-12, `${span}: ${reached} for ${closed}`);
+  }
+  assert.equal(driftedBy(-1, -2, 0.25), -0.5);
+  assert.equal(driftedBy(0, 2, 0.25), 0.5);
 });
 
 test("a core at 9.55 AU that grinds nothing, as in their model, grows as the example planet of NGPPS I along their Fig. 8, read to some 5 percent, within a factor of two", () => {

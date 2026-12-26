@@ -250,6 +250,11 @@ const restingRates = (): CoreRates => ({
   bend: [0, 0],
 });
 
+export function driftedBy(first: number, middle: number, span: number): number {
+  const bend = first === 0 ? 0 : 2 * (middle / first - 1);
+  return bend < 0 ? (first * span * Real.expm1(bend)) / bend : middle * span;
+}
+
 export const emptyPlace = (): Place => ({
   surface: 0,
   height: 0,
@@ -1132,7 +1137,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         now,
         pacing,
         span,
-        Math.max(halt, now.orbit + moving * second.drift * span),
+        Math.max(halt, now.orbit + moving * driftedBy(rates.drift, second.drift, span)),
         second.squares[0] > 0 ? second : rates,
         rates.zone,
       );

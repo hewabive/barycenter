@@ -6,8 +6,8 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## Rock made where it stands
 
-- Between 0.5 and 1.5 AU the Solar System holds 2 Earths of rock with hardly any water. Made disks of 0.2, 0.5, 1 and 2 Suns make 1.2, 7.6, 13 and 22 Earths of planetesimals there, but only 0, 0, 1.1 and 4.6 with under a tenth of water (middles of 32 to 48 disks each, computed here).
-- That is because only light warms the middle of a disk once its cloud has fallen in ([disk-heat](disk-heat.md)), so water freezes from 0.6 AU on round a Sun at a million years, and most planetesimals are made after the infall.
+- Between 0.5 and 1.5 AU the Solar System holds 2 Earths of rock with hardly any water. Made disks of 0.2, 0.5, 1 and 2 Suns make 1.3, 6.1, 9.4 and 11 Earths of planetesimals there, but only 0, 0.2, 2.9 and 8.5 with under a tenth of water (middles of 20 and of 32 disks each, computed here).
+- That is because only light warms the middle of a disk once its cloud has fallen in ([disk-heat](disk-heat.md)), so water freezes from 0.8 AU on round a Sun at a million years, and most planetesimals are made after the infall.
 - Five published ways make dry rock there. Each is held here against the disks this model makes round a Sun, and none is taken:
 
 | way                                                                                                                                         | what it needs                                                                                                 | what our disks have                                                                               |
@@ -18,15 +18,15 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 | Pebbles feed bodies inside the line of ice (Lambrechts and others 2019)                                                                     | bodies of 0.01 Earths there, and pebbles that settle                                                          | bodies there grow so until they hold pebbles off, at 0.3 Earths and more, but on icy pebbles      |
 | Planetesimals lie there from the start (Emsenhuber and others 2021a)                                                                        | a profile laid by hand, 5.3 Earths from 0.3 to 1 AU                                                           | no process that lays it                                                                           |
 
-- The numbers of the last column are middles over 16 disks, for pebbles over 24 (computed here). Of pebbles 120 Earths pass 1 AU after the infall.
+- The numbers of the last column are middles over 16 disks, for pebbles over 24 (computed here). Of pebbles 100 Earths pass 1 AU after the infall.
 
 ## Rock from beyond the line of ice
 
-- The planets of the inner disk are born past the line of ice and are carried in as they grow. Of the bodies of 0.1 to 30 Earths that stand between 0.5 and 1.5 AU as the gas ends 67, 79, 100 and 100 in a hundred were born beyond 1.5 AU round 0.2, 0.5, 1 and 2 Suns, half of all past 1.6, 2.1, 3.7 and 8.8 AU (48 disks a star, computed here).
+- The planets of the inner disk are born past the line of ice and are carried in as they grow. Of the bodies of 0.1 to 30 Earths that stand between 0.5 and 1.5 AU as the gas ends 33, 86, 98 and 100 in a hundred were born beyond 1.5 AU round 0.2, 0.5, 1 and 2 Suns, half of all past 1.3, 2.3, 4.1 and 6.6 AU (48 disks a star, computed here).
 - How dry they are is told by what their planetesimals lost as aluminium 26 heated them, and that goes with the hour they were made in. A body keeps that hour for all it ate: by the heat it froze at and in bins of 70 000 years, a tenth of the half-life, the last for all made after 3 million (`HOURS`; chosen for play). Pebbles have none.
 - Whether such rock may be that of the Earth is open. Lichtenberg and others (2021) let the parents of the dry meteorites form with ice between 1.3 and 7.5 AU, 0.2 to 0.35 million years from the first fall, and dry out within themselves. Morbidelli and others (2022) let them form of rock alone near 1 AU and take what forms at the line of ice for the parents of the other, carbonaceous kind; by its isotopes the Earth is of the first (Lichtenberg and others 2021). Our disks make their planetesimals later than the first, and with ice where the second have none.
 
 ## Known wrong
 
 - No planetesimal loses water by its own heat yet, and no pebble in the envelope of the body it falls to, so planets keep the ice of their parts wherever they were born.
-- Round 0.2 Suns a disk leaves 6.2 bodies of a tenth of an Earth and more inside 0.5 AU, but only 0.5 over an Earth (48 disks at the age of their stars, computed here), where a star has 2.5 planets of 1 to 4 Earth radii within 200 days (Dressing and Charbonneau 2015).
+- Round 0.2 Suns a disk leaves 4.7 bodies of a tenth of an Earth and more inside 0.5 AU, but only 0.4 over an Earth (48 disks at the age of their stars, computed here), where a star has 2.5 planets of 1 to 4 Earth radii within 200 days (Dressing and Charbonneau 2015).
