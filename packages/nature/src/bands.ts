@@ -256,6 +256,7 @@ const ENGINE_POWER = 0.6;
 const STIR_CLOSE = 1e-4;
 const STIR_ROUNDS = 40;
 const STIR_STRIDE = 1;
+const STIR_PATIENCE = BRACKET_ROUNDS / 2;
 const EARTH_ENGINE = 19.75;
 const EARTH_ENGINE_LIGHT = 203;
 export const SEA_SALT = 35 / 965;
@@ -1307,8 +1308,13 @@ function stirredAt(given: Spreading, whole: number, light: number): boolean {
   }
   const marched = fixedPoint(
     { at: first, miss: begun, other: first, otherMiss: begun },
-    ({ at, miss }) => {
-      const next = at + Math.min(STIR_STRIDE, miss);
+    ({ at, miss }, round) => {
+      const hurried = Real.pow(2, round - STIR_PATIENCE) * miss;
+      const next =
+        at +
+        (round < STIR_PATIENCE
+          ? Math.min(STIR_STRIDE, miss)
+          : Math.max(-STIR_STRIDE, Math.min(STIR_STRIDE, hurried)));
       return { at: next, miss: missOf(next), other: at, otherMiss: miss };
     },
     ({ miss, otherMiss }, before) =>

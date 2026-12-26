@@ -1003,6 +1003,25 @@ const PEAKED: BandRead = {
   transport: 0.3047,
 };
 
+const SHOULDERED: BandRead = {
+  heat: 277.337,
+  sent: [
+    2.0436e-3, 0.032744, 0.52395, 4.914, 20.412, 41.781, 56.983, 63.182, 72.554, 82.999, 95.486,
+    107.38, 120.59, 138.15, 160.45, 190.46, 231.59,
+  ],
+  taken: [106.944, 106.128, 103.392, 104.334, 106.328, 107.843, 109.582, 110.064, 110.41],
+  flow: 0.15553,
+  gases: stocked({
+    hydrogen: 5.921e-5,
+    methane: 3.8475e-6,
+    water: 6.8004e-3,
+    nitrogen: 8.371e-6,
+    "carbon dioxide": 0.993128,
+  }),
+  air: 96635.7,
+  transport: 0.3002,
+};
+
 const byArea = (even: number[]) =>
   Array.from({ length: BANDS }, (_, band) => {
     let sum = 0;
@@ -1107,6 +1126,14 @@ test("bands whose stirring leaves them no balance past the peak of their curve s
   }
   for (let at = 4; at < hottest.length; at++) {
     assert.ok(hottest[at] < hottest[at - 1], said);
+  }
+});
+
+test("bands whose stirring all but balances above where it does end their march past that place", () => {
+  for (let part = 0.65; part < 0.67; part += 0.0005) {
+    const transport = part * SHOULDERED.transport;
+    const { misses } = missesOf(() => spreadRead({ ...SHOULDERED, transport }));
+    assert.deepEqual([...misses], [], `${part.toFixed(4)} of the transport`);
   }
 });
 
