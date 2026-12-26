@@ -145,10 +145,9 @@ test("the water kept by birth is the law's, and all of it where aluminium can no
   const even = { silicate: 0.65 * 0.64, iron: 0.65 * 0.36, ice: 0.35 };
   const born = 4.5 * HOURS.each;
   const law = baked({ ...even, radius: 5e4, born, surface: 150 }).water;
-  assert.ok(Math.abs(waterKept(even, born, 150, 5e4) - law) < 1e-6);
-  const between = { silicate: 0.655 * 0.645, iron: 0.655 * 0.355, ice: 0.345 };
-  const near = baked({ ...between, radius: 5e4, born, surface: 150 }).water;
-  assert.ok(Math.abs(waterKept(between, born, 150, 5e4) - near) < 0.005);
+  assert.equal(waterKept(even, born, 150, 5e4), law);
+  const doubled = { silicate: 2 * even.silicate, iron: 2 * even.iron, ice: 2 * even.ice };
+  assert.equal(waterKept(doubled, born, 150, 5e4), law);
   assert.ok(law < 0.6);
   assert.equal(waterKept(even, (HOURS.count - 0.5) * HOURS.each, 150, 5e4), 1);
   assert.equal(waterKept({ ...even, ice: 0 }, born, 150, 5e4), 1);

@@ -216,41 +216,20 @@ export function baked(body: Planetesimal, rock: Rock = ROCK, baking: Baking = BA
   };
 }
 
-export const KEPT_GRID = { share: 0.01, heat: 10 };
-const keptBefore = new Map<string, number>();
-
-function keptOnGrid(ice: number, rocky: number, surface: number, born: number, radius: number) {
-  const key = `${ice} ${rocky} ${surface} ${born} ${radius}`;
-  const known = keptBefore.get(key);
-  if (known !== undefined) {
-    return known;
-  }
-  const share = ice * KEPT_GRID.share;
-  const silicate = (1 - share) * rocky * KEPT_GRID.share;
-  const body = { silicate, iron: 1 - share - silicate, ice: share, radius, born, surface };
-  const table = tableOf(body, ROCK, false);
-  const given = silicate * ALUMINIUM.heat * aliveAt(Math.max(born, ALUMINIUM.begins));
-  const kept =
-    share <= 0 || given <= heldAt(table, DRIED) - heldAt(table, surface) ? 1 : baked(body).water;
-  keptBefore.set(key, kept);
-  return kept;
-}
-
 export function waterKept(stuff: Stuff, born: number, surface: number, radius: number): number {
   const whole = stuff.silicate + stuff.iron + stuff.ice;
   if (!(stuff.ice > 0 && whole > 0)) {
     return 1;
   }
-  const [ice, rocky] = [stuff.ice / whole, stuff.silicate / (stuff.silicate + stuff.iron)].map(
-    (share) => share / KEPT_GRID.share,
-  );
-  const [low, lean] = [Math.floor(ice), Math.floor(rocky)];
-  const [up, rich] = [ice - low, rocky - lean];
-  const around = Math.round(surface / KEPT_GRID.heat) * KEPT_GRID.heat;
-  const at = (step: number, shift: number) =>
-    keptOnGrid(low + step, lean + shift, around, born, radius);
-  return (
-    (1 - up) * ((1 - rich) * at(0, 0) + rich * at(0, 1)) +
-    up * ((1 - rich) * at(1, 0) + rich * at(1, 1))
-  );
+  const body = {
+    silicate: stuff.silicate / whole,
+    iron: stuff.iron / whole,
+    ice: stuff.ice / whole,
+    radius,
+    born,
+    surface,
+  };
+  const table = tableOf(body, ROCK, false);
+  const given = body.silicate * ALUMINIUM.heat * aliveAt(Math.max(born, ALUMINIUM.begins));
+  return given <= heldAt(table, DRIED) - heldAt(table, surface) ? 1 : baked(body).water;
 }

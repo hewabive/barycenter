@@ -2,7 +2,7 @@
 
 What a planetesimal keeps of its water, carbonate, carbon monoxide and organic carbon while aluminium 26 heats it, and where organic grains burn in the disk. The swarm of planetesimals bakes by it as they are made.
 
-Code: `packages/nature/src/baking.ts` (`baked`, `waterKept`, `KEPT_GRID`, `ROCK`, `BAKING`, `organicKept`, `ORGANIC`, `DRIED`, `CARBONATE_GONE`), `aluminium.ts` (`ALUMINIUM`, `aliveAt`), `solids.ts` (`sootAfter`, `KEROGEN`), `swarm.ts` (`swarmOf`).
+Code: `packages/nature/src/baking.ts` (`baked`, `waterKept`, `ROCK`, `BAKING`, `organicKept`, `ORGANIC`, `DRIED`, `CARBONATE_GONE`), `aluminium.ts` (`ALUMINIUM`, `aliveAt`), `solids.ts` (`sootAfter`, `KEROGEN`), `swarm.ts` (`swarmOf`, `BANDS`).
 Tests: `packages/nature/test/baking.test.ts`.
 
 ## How it heats
@@ -21,9 +21,8 @@ Tests: `packages/nature/test/baking.test.ts`.
 - The curve is fit here to 23 chondrites. For each, the insoluble carbon (Alexander and others 2007, their table 1) is divided by its share of matrix, which those authors set at half for the CM chondrites and at the mean of the class where none is measured. That is set against the heat its organic matter records over ten million years (Cody and others 2008, their table 1).
 - The bodies below 500 K hold 0.89 of the carbon per matrix of Ivuna, and the scatter about the curve is 0.23 of it; a test holds both. Nitrogen goes with the carbon (unchecked).
 - The rate law of kerogen I that Li and others (2021b) take for the disk would burn all organic carbon by 420 K in ten million years. The chondrites keep theirs to 700 K, so that law does not hold in bodies. What they keep had already passed through the disk. Alexander and others (2007) read its loss in the bodies as oxidation.
-- In the swarm, the planetesimals of the band of water ice and of the coldest band are bodies of 50 km radius, the 100 km across that [dust](dust.md) makes them at, of that band's solids, their surface at the heat they were made at.
+- In the swarm, the planetesimals of the band of water ice and of the coldest band are bodies of 50 km radius, the 100 km across that [dust](dust.md) makes them at, of that band's solids, their surface at the band's own heat, 100 K and 25 K (`BANDS`; chosen for play).
 - Each keeps the water the law gives for the middle of the hour it was made in (`HOURS`, [dust](dust.md)). What it loses leaves the solids and is not followed, and its rock goes to the dry band. A test holds that what bodies take, what is left and what left as water add up to what was made.
-- The law is read on a grid of 0.01 in the share of ice and of silicate in rock, and of 10 K in the heat around (`KEPT_GRID`; chosen for play), between whose points it moves by less than 0.005 (a test holds this).
 
 ## Where organic grains burn
 
@@ -76,3 +75,4 @@ Each group of meteorites as a body of 50 km of the Sun's solids, made at the hou
 - Carbon and nitrogen left past a tenth melted would part into iron, and this parting is not made. The curve keeps 0.0065 of the organic carbon at 1470 K. In a body of the organic matter of Orgueil, 2 percent carbon by mass with 3.49 atoms of nitrogen to 100 of carbon (Alexander and others 2007, their tables 1 and 2), that gives its iron 15 to 23 ppm nitrogen (computed here). That is 40 to 70 times less than the least of the 0.1 to 0.5 percent that Grewal and others (2019) place within what iron meteorites carry.
 - The colder ices of the coldest band leave with its water at 1223 K, though carbon monoxide and its like leave far below that, so the law keeps too much of them.
 - A cell of the swarm gives the mean of all it made, so the rock dried early in it is not told apart from the wet rock made later.
+- The swarm bakes a band at its own heat, not at that of the cell it is made in. Across the band of water ice, 47 to 150 K, this moves the water kept by up to 0.044 at one hour of birth, and across the coldest band by up to 0.012 (computed here).

@@ -93,6 +93,18 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
     () => new Float64Array(cells),
   );
   let vented = 0;
+  const keptOf = [
+    { stuff: wetStuff, surface: BANDS.wet },
+    { stuff: coldStuff, surface: BANDS.cold },
+  ].map(({ stuff, surface }) => {
+    const known = new Float64Array(HOURS.count).fill(Number.NaN);
+    return (hour: number) => {
+      if (Number.isNaN(known[hour])) {
+        known[hour] = waterKept(stuff, (hour + 0.5) * HOURS.each, surface, TRAPS.size / 2);
+      }
+      return known[hour];
+    };
+  });
 
   const hourNow = () => Math.min(HOURS.count - 1, Math.floor(dust.time / HOURS.each));
 
@@ -144,17 +156,16 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
         );
         const iced = Math.max(0, made.water / made.mass - (ofCold * (wet - rock)) / whole);
         const ofWet = Math.min(1 - ofCold, (iced * wet) / (wet - rock) || 0);
-        const born = (hourNow() + 0.5) * HOURS.each;
+        const hour = hourNow();
         const [wetFresh, coldFresh] = [
           made.mass * ofWet - wetMade[cell],
           made.mass * ofCold - coldMade[cell],
         ].map((mass) => Math.max(0, mass));
         wetMade[cell] += wetFresh;
         coldMade[cell] += coldFresh;
-        const [wetDried, coldDried] = [
-          wetFresh * (1 - waterKept(wetStuff, born, made.heat, TRAPS.size / 2)),
-          coldFresh * (1 - waterKept(coldStuff, born, made.heat, TRAPS.size / 2)),
-        ];
+        const [wetDried, coldDried] = [wetFresh, coldFresh].map(
+          (mass, band) => mass * (1 - keptOf[band](hour)),
+        );
         wetGone[cell] += wetDried;
         coldGone[cell] += coldDried;
         const out = wetDried * wetStuff.ice + coldDried * coldStuff.ice;
