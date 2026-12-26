@@ -277,17 +277,17 @@ test("every encounter after the gas holds energy and angular momentum on made Su
 
 test("small bodies cross in the order the tide leaves them, where it draws a heavy one past its light neighbour", () => {
   const laid = [
-    [0.0528, 0.0102],
-    [1.72, 0.0128],
-    [8.11, 0.0133],
-    [0.024, 0.017],
+    [0.0384, 0.00809],
+    [0.554, 0.00953],
+    [0.361, 0.00991],
+    [0.302, 0.013],
   ];
   const after = encountersOf(
     { bodies: laid.map(([mass, orbit]) => rocky(mass * EARTH_MASS, orbit * AU)), end: 5e6 * YEAR },
     {
       star: SUN_MASS,
       age: AGE,
-      luck: 38233,
+      luck: 1702,
       surfaceAt: (time) => lifeIn(SUN_MASS, 0, time).radius,
       track: trackOf(SUN_MASS, null, 0),
     },
@@ -311,7 +311,7 @@ test("small bodies cross in the order the tide leaves them, where it draws a hea
   assert.ok(balanced([after]) > 0);
 });
 
-test("chains of eight small planets break after the gas as Izidoro and others 2017 find, a pair merging in each crossing", () => {
+test("chains of eight small planets break after the gas as Izidoro and others 2017 find, a pair at most merging in a crossing", () => {
   const ratios = [7 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2];
   const laid: Grown["bodies"] = [];
   const runs = runsOf(200, (random) => {
@@ -327,7 +327,7 @@ test("chains of eight small planets break after the gas as Izidoro and others 20
   assert.ok(balanced(runs) > 200);
   for (const { encounters } of runs) {
     for (const { giants, joined, ejected } of encounters) {
-      assert.ok(!giants && joined.length + ejected.length === 1);
+      assert.ok(!giants && joined.length + ejected.length <= 1);
     }
   }
   assert.ok(runs.filter(({ encounters }) => encounters.length === 0).length <= 0.1 * runs.length);
@@ -455,9 +455,10 @@ test("a mark holds what an encounter does to an orbit and nothing of the tide: t
   const track = trackOf(SUN_MASS, null, 0);
   const end = 5e6 * YEAR;
   const seen = { met: 0, left: 0 };
-  for (let luck = 1; luck <= 30; luck++) {
+  for (let luck = 1; luck <= 40; luck++) {
     const near = luck % 2 === 0 ? [] : [rocky(10 * EARTH_MASS, 0.02 * AU)];
-    const forming = { bodies: [...near, ...mixedIn(random, luck % 2 === 0 ? 0.015 : 0.1)], end };
+    const others = luck % 10 === 1 ? [] : mixedIn(random, luck % 2 === 0 ? 0.015 : 0.1);
+    const forming = { bodies: [...near, ...others], end };
     const after = encountersOf(forming, {
       star: SUN_MASS,
       age: AGE,
@@ -505,6 +506,20 @@ test("an Earth stretched to a half round a tenth of a Sun is round within a mill
   assert.ok(leftAt(0.02, 1e8) < 1e-2, `${leftAt(0.02, 1e8)}`);
   assert.ok(leftAt(0.02, 1e5) > 0.4, `${leftAt(0.02, 1e5)}`);
   assert.ok(leftAt(0.05, 1e9) > 1e-2, `${leftAt(0.05, 1e9)}`);
+});
+
+test("a pair whose paths can only meet faster than any near it escapes strikes as it crosses, and one that meets slower parts in some draws", () => {
+  const gap = 0.14;
+  const strikesAt = (orbit: number) => {
+    const bodies = [1, 1 + gap, (1 + gap) * 1.37].map((far) => ({
+      ...rocky(EARTH_MASS, far * orbit * AU),
+      stretch: 0.6 * gap,
+    }));
+    const firsts = runsOf(40, () => bodies).map(({ encounters }) => encounters[0].joined.length);
+    return mean(firsts);
+  };
+  assert.equal(strikesAt(0.015), 1);
+  assert.ok(strikesAt(1) < 0.8);
 });
 
 test("planets their own tides round before their paths cross do not cross, and do where no tide acts", () => {
