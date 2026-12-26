@@ -337,6 +337,7 @@ const KEPT_SEAS = [
 ].flatMap((world) => [0.005, 0.02].map((kept) => ({ ...world, kept })));
 
 const SEA_ROUNDING = 1e-4;
+const CRITICAL = 647;
 
 function rainsOut({ mass, lost, radius, vent }: Physics, label: string): Surface[] {
   const past = vent?.past ?? [];
@@ -349,6 +350,23 @@ function rainsOut({ mass, lost, radius, vent }: Physics, label: string): Surface
     `${label} rains out at ${since / GIGAYEAR} under ${light} W/m², where steam condenses under ${limit}`,
   );
   return past.slice(first);
+}
+
+const steamed = ({ sea, heat }: Surface) => !sea && heat >= CRITICAL;
+
+function turnsByLight({ mass, lost, radius }: Physics, later: Surface[], label: string): void {
+  later.forEach((step, at) => {
+    const { sea, light = Number.NaN, hue = 0, since } = step;
+    const limit = condensesAt(mass + lost, radius, hue);
+    const told = `${label} at ${since / GIGAYEAR} under ${light} W/m², where steam condenses under ${limit}`;
+    assert.ok(!steamed(step) || light >= limit, `steam again: ${told}`);
+    assert.ok(!(sea && at > 0 && steamed(later[at - 1])) || light < limit, `rains: ${told}`);
+  });
+}
+
+function neverSteams(physics: Physics, label: string): void {
+  const again = rainsOut(physics, label).find(steamed);
+  assert.equal(again, undefined, `${label} is steam again at ${again?.since}`);
 }
 
 function frozeOver(later: Surface[]): boolean {
@@ -369,22 +387,27 @@ function loopsOnce(physics: Physics, label: string, rained: "sea" | "ice" | null
     return;
   }
   const later = rainsOut(physics, label);
+  turnsByLight(physics, later, label);
   if (rained === "ice") {
-    assert.ok(later.every(({ heat }) => heat < 647) && !later[later.length - 1].sea, label);
+    assert.ok(!later[later.length - 1].sea, label);
     return;
   }
-  for (const { sea, air, heat, since } of later) {
+  const again = later.findIndex(steamed);
+  for (const { sea, air, heat, since } of again < 0 ? later : later.slice(0, again)) {
     const boils = waterVapor(heat) * (1 - SEA_ROUNDING);
     assert.ok(
       sea && (heat < MELTING || air >= boils),
       `${label} at ${since / GIGAYEAR}: ${air} Pa over ${heat} K`,
     );
   }
+  if (again >= 0) {
+    return;
+  }
   const named = classOf(physics);
   assert.ok(["ocean world", "eyeball world", "living world"].includes(named), `${label}: ${named}`);
 }
 
-test("steam rains out once under the light at which it condenses and never comes back, or is never a sea once whole, as its star brightens: sea.md, steam.md, growth.md", async (t) => {
+test("steam rains out under the light at which it condenses and comes back only over it, or is never a sea once whole, as its star brightens: sea.md, steam.md, growth.md", async (t) => {
   for (const { body, label } of examplesOf("steamGoneWild")) {
     await t.test(label, () => {
       loopsOnce(body.physics, label, null);
@@ -398,11 +421,13 @@ test("steam rains out once under the light at which it condenses and never comes
   }
 });
 
-test("steam rains out once as ice and never melts again as its star brightens", async (t) => {
+test("steam that rains out as ice never comes back round a red dwarf, and round any star only over the light at which it condenses", async (t) => {
   for (const world of FROZEN_STEAM) {
     const label = steamedLabel(world);
     await t.test(label, () => {
-      loopsOnce(probeOf({ ...world, age: 12 * GIGAYEAR }), label, "ice");
+      const physics = probeOf({ ...world, age: 12 * GIGAYEAR });
+      loopsOnce(physics, label, "ice");
+      neverSteams(physics, label);
     });
   }
   for (const { body, label } of examplesOf("rainedIce")) {
@@ -420,11 +445,13 @@ test("steam that never rains out is never a sea as its star brightens", async (t
   }
 });
 
-test("a sea that early steam rained out stays to 12 billion years", async (t) => {
+test("a sea that early steam rained out stays to 12 billion years, or until its star gives more light than lets steam condense", async (t) => {
   for (const world of KEPT_SEAS) {
     const label = steamedLabel(world);
     await t.test(label, () => {
-      loopsOnce(probeOf({ ...world, age: 12 * GIGAYEAR }), label, "sea");
+      const physics = probeOf({ ...world, age: 12 * GIGAYEAR });
+      loopsOnce(physics, label, "sea");
+      neverSteams(physics, label);
     });
   }
   for (const world of LOST_SEAS) {
