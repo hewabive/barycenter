@@ -160,13 +160,14 @@ const LANCZOS = [
 const GAMMA = { terms: 500, close: 1e-15, least: 1e-300 };
 
 const heftOf = (planet: Looked) => planet.solids + planet.gas;
+const radiusOf = (planet: Looked) => planet.radius ?? sizeOf(heftOf(planet), planet.gas);
 
-export function keptOf({ solids, gas, orbit, stretch, radius }: Looked): Kept {
+export function keptOf(planet: Looked): Kept {
   return {
-    mass: (solids + gas) / EARTH_MASS,
-    orbit: orbit / ASTRONOMICAL_UNIT,
-    stretch,
-    size: (radius ?? sizeOf(solids + gas, gas)) / EARTH_RADIUS,
+    mass: heftOf(planet) / EARTH_MASS,
+    orbit: planet.orbit / ASTRONOMICAL_UNIT,
+    stretch: planet.stretch,
+    size: radiusOf(planet) / EARTH_RADIUS,
   };
 }
 
@@ -257,7 +258,7 @@ export function seenOf(bodies: Looked[], seed: number): Seen {
     if (heftOf(planet) > SEEN.most * EARTH_MASS || period * KEPLER.transits > KEPLER.whole) {
       return [];
     }
-    const depth = ((planet.radius ?? sizeOf(heftOf(planet), planet.gas)) / SUN_RADIUS) ** 2;
+    const depth = (radiusOf(planet) / SUN_RADIUS) ** 2;
     return [
       {
         planet,
@@ -329,7 +330,7 @@ export function seenOf(bodies: Looked[], seed: number): Seen {
         Math.cbrt((heftOf(inner) + heftOf(outer)) / (3 * SUN_MASS)) *
         ((inner.orbit + outer.orbit) / 2);
       seen.apart.push([(outer.orbit - inner.orbit) / hill, share]);
-      seen.heavier[0] += heftOf(outer) > heftOf(inner) ? share : 0;
+      seen.heavier[0] += radiusOf(outer) > radiusOf(inner) ? share : 0;
       seen.heavier[1] += share;
     }
   }

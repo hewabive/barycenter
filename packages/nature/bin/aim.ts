@@ -21,6 +21,7 @@ import {
   scoresOf,
   sideOf,
   starLinesOf,
+  waterLineOf,
 } from "../forming/aims.ts";
 import { deviationOf, issueOf, type Row, whereOf } from "../forming/rows.ts";
 import { sharedRecords } from "./bases.ts";
@@ -239,7 +240,7 @@ const based = before === null ? null : await madeBy(before);
 const grown = await madeBy(present);
 rowsPrinted(sideOf(grown), based === null ? null : sideOf(based));
 print("");
-for (const line of starLinesOf(grown)) {
+for (const line of [waterLineOf(grown), ...starLinesOf(grown)]) {
   print(line);
 }
 if (values.out !== undefined) {

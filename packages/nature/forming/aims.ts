@@ -73,7 +73,6 @@ const ORDER = [
   /^mass-/,
   /^giants-/,
   /^pairs-/,
-  /^water-/,
   /^grether/,
 ];
 const HEAT = 5780;
@@ -91,7 +90,6 @@ const BRYSON = { heats: [4800, 6300], sizes: [0.5, 1.5], rates: [0.37, 0.6], spa
 const DRESSING = { sizes: [1, 1.5], rate: 0.16, span: [0.09, 0.33] };
 const COLD = { reach: [4, 8], least: 0.01 };
 const WARM = { reach: [0.5, 1.5], masses: [0.1, 10], most: 0.1 };
-const DRY = [0, 0.1] as [number, number];
 const PAIRS = [
   { span: [3.2, 10], theirs: 0.14, bound: [0.06, 0.25] },
   { span: [10, 32], theirs: 0.29, bound: [0.19, 0.48] },
@@ -197,37 +195,6 @@ const OWN: Own[] = [
     issues: { module: { low: 389 } },
     says: `planets of 1 to 1.5 Earth radii an M dwarf between the moist and the maximum greenhouse of Kopparapu and others 2013, ${ON} 0.4 and 0.6 Suns, as Dressing and Charbonneau 2015 count them`,
     oursOf: (grown) => countedIn(grown, RED, EDGES.dressing, DRESSING.sizes),
-  },
-  {
-    id: "water-none-4-8",
-    theirs: 0,
-    shown: "0",
-    bound: DRY,
-    error: null,
-    issues: { module: { high: 210 } },
-    says: `planets at 4 to 8 AU with under a hundredth of water in their solids, ${ON} 0.8, 1 and 1.2 Suns; no survey counts them, the large moons of Jupiter past Europa are half ice; the bound is chosen`,
-    oursOf: (grown) =>
-      sharedBy(
-        grown,
-        ({ orbit }) => within(orbit, COLD.reach),
-        ({ water }) => water < COLD.least,
-      ),
-  },
-  {
-    id: "water-much-0.5-1.5",
-    theirs: 0,
-    shown: "0",
-    bound: DRY,
-    error: null,
-    issues: { module: { high: 210 } },
-    says: `planets of 0.1 to 10 Earths without an envelope at 0.5 to 1.5 AU with over a tenth of water, ${ON} 0.8, 1 and 1.2 Suns; no survey counts them, Venus, the Earth and Mars hold under a hundredth; the bound is chosen`,
-    oursOf: (grown) =>
-      sharedBy(
-        grown,
-        ({ orbit, mass, fluid }) =>
-          !fluid && within(orbit, WARM.reach) && within(mass, WARM.masses),
-        ({ water }) => water > WARM.most,
-      ),
   },
 ];
 
@@ -360,6 +327,25 @@ export function scoresOf(
     ),
     counted: judged.length,
   };
+}
+
+export function waterLineOf(grown: Grown[]): string {
+  const percent = (share: number) => `${(100 * share).toFixed(0)} %`;
+  const cold = sharedBy(
+    grown,
+    ({ orbit }) => within(orbit, COLD.reach),
+    ({ water }) => water < COLD.least,
+  );
+  const warm = sharedBy(
+    grown,
+    ({ orbit, mass, fluid }) => !fluid && within(orbit, WARM.reach) && within(mass, WARM.masses),
+    ({ water }) => water > WARM.most,
+  );
+  return (
+    `Told and held to nothing, as no survey counts it, ${ON} ${SUN_LIKE.join(", ")} Suns: ` +
+    `${percent(cold)} of planets at ${COLD.reach.join(" to ")} AU hold under a hundredth of water, ` +
+    `${percent(warm)} of those of ${WARM.masses.join(" to ")} Earths without an envelope at ${WARM.reach.join(" to ")} AU over a tenth.`
+  );
 }
 
 export function starLinesOf(grown: Grown[]): string[] {

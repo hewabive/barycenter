@@ -675,7 +675,7 @@ export function targetsOf(irons: number[]): Target[] {
       theirs: 0.654,
       bound: [0.327, 1],
       issues: {},
-      says: "seen neighbours with the outer heavier (Weiss 2018: 0.654 larger)",
+      says: "seen neighbours with the outer the larger (Weiss 2018)",
     },
   ];
   targets.push(
