@@ -39,6 +39,7 @@ Tests: `packages/nature/test/midplane.test.ts`.
 
 ## Known wrong
 
+- The heat of a disk does not follow the dust that is left in it. As its friction is freed high up, the depth of that dust hardly heats its middle. Why the light it takes does not follow its small dust stands in [disk-light](disk-light.md).
 - Nothing of what a wind frees high up reaches our middle plane. In Mori and others it warms the heaviest disk at 1 AU from 106 to 146 K, and the others there by up to 12 K.
 - Within some 0.5 AU gas over some 800 K may keep itself stirred, as it ionizes itself, and stay hot; the calm and the hot disk are then both possible, by what went before (Mori and others 2019, their sections 4.1 and 5.3). Ours is hot there only where light makes it so, once its infall has ended.
 - The dust in the middle is stirred by 3·10^-4 ([dust](dust.md)), and the heat that would free there is left out, as the middle of Mori and others is calm. Freed through the depth it would hold 1 AU round a Sun at 260 K for 154 at a million years (20 disks, computed here).

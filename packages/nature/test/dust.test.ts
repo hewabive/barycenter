@@ -479,13 +479,23 @@ test("dust in a standing bump of the pressure settles into a ring as narrow as e
   }
 });
 
-test("grains clump at the share of dust in the middle that Li and Youdin 2021 fit, 0.35 at a Stokes number of 0.3 and 2.5 at 0.01, with no step between", () => {
-  assert.ok(Math.abs(neededAt(0.3) / 0.35 - 1) < 0.06, `${neededAt(0.3)}`);
-  assert.equal(neededAt(0.01), 2.5);
-  assert.equal(neededAt(0.001), 2.5);
-  for (let stokes = 0.005; stokes < 1; stokes *= 1.01) {
-    const step = neededAt(1.01 * stokes) / neededAt(stokes);
-    assert.ok(Math.abs(step - 1) < 0.02, `${stokes}: ${step}`);
+const LIM = [
+  { stokes: 0.01, stirred: 4e-5, stays: 0.04, falls: 0.065 },
+  { stokes: 0.01, stirred: 1.3e-4, stays: 0.1, falls: 0.125 },
+  { stokes: 0.01, stirred: 3.6e-4, stays: 0.2, falls: 0.25 },
+  { stokes: 0.03, stirred: 4e-5, stays: 0.03, falls: 0.04 },
+  { stokes: 0.03, stirred: 1.3e-4, stays: 0.045, falls: 0.05 },
+  { stokes: 0.03, stirred: 3.6e-4, stays: 0.09, falls: 0.1 },
+  { stokes: 0.1, stirred: 4e-5, stays: 0.015, falls: 0.02 },
+  { stokes: 0.1, stirred: 1.3e-4, stays: 0.02, falls: 0.024 },
+  { stokes: 0.1, stirred: 3.6e-4, stays: 0.04, falls: 0.045 },
+];
+
+test("grains need as much dust to fall together in stirred gas as in the runs of Lim and others 2024 at three sizes, within an eighth of the two that bound it", () => {
+  for (const { stokes, stirred, stays, falls } of LIM) {
+    const needed = neededAt(stokes, stirred);
+    const told = `${stokes} at ${stirred}: ${needed} for ${stays} to ${falls}`;
+    assert.ok(needed > stays * (1 - 1 / 8) && needed < falls * (1 + 1 / 8), told);
   }
 });
 
@@ -525,7 +535,10 @@ test("the ring of Stammler and others 2019 turns to planetesimals as in their ru
     traps: { ...TRAPS, share: 0 },
     grains: { ...GRAINS, breaking: 10, unlike: 0.999999, bulk: { icy: 1600, rocky: 1600 } },
     stirring: 1e-3,
-    clumping: { ...CLUMPING, neededAt: () => 1 },
+    clumping: {
+      ...CLUMPING,
+      neededAt: (stokes, stirred) => 1 / Math.sqrt(1 + stokes / stirred),
+    },
     finer: { cells: 2, steps: 1 },
   });
   dust.advance(STAMMLER.ends);

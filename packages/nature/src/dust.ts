@@ -112,24 +112,17 @@ export const GAPS = {
   wall: { steep: 4, foot: 0.32 },
 };
 const GAP_SALT = 0x1f83d9ab;
-const NEEDED = { small: 0.01, large: 0.02, most: 2.5 };
+const SHAKEN = { everyWay: 2.6, least: 1e-3 };
 
-export function neededAt(stokes: number): number {
-  const fitOf = (size: number) => {
-    const log = Real.log10(size);
-    return Real.pow(10, (0.48 * log + 0.87) * log - 0.11);
-  };
-  const { small, large, most } = NEEDED;
-  if (stokes >= large) {
-    return fitOf(stokes);
-  }
-  const share = stokes > small ? Real.log(stokes / small) / Real.log(large / small) : 0;
-  return most * Real.pow(fitOf(large) / most, share);
+export function neededAt(stokes: number, stirred: number): number {
+  const size = Real.log10(stokes);
+  const shaken = Real.log10(Math.max(SHAKEN.everyWay * stirred, SHAKEN.least * stokes));
+  return Real.pow(10, (0.15 * shaken - 0.24 * size + 1.18) * shaken - 1.48 * size);
 }
 
 export interface Clumping {
   pace: number;
-  neededAt: (stokes: number) => number;
+  neededAt: (stokes: number, stirred: number) => number;
 }
 
 export const CLUMPING: Clumping = { pace: 0.1, neededAt };
@@ -526,9 +519,11 @@ export function dustOf(
   const clump = ({ pace, neededAt }: Clumping, span: number) => {
     for (let cell = 0; cell < count; cell++) {
       const [size, stirred] = [stokes[cell], (stirs[cell] + stirs[cell + 1]) / 2];
-      const flat = 1 + large[cell] * (Math.sqrt(1 + size / stirred) - 1);
-      const most = (neededAt(size) * gas[cell]) / flat;
-      if (size > 0 && solid[cell] > most) {
+      if (!(size > 0) || !(large[cell] > 0)) {
+        continue;
+      }
+      const most = (neededAt(size, stirred) * gas[cell]) / large[cell];
+      if (solid[cell] > most) {
         const settling = pace * large[cell] * size * turns[cell];
         const left = Math.max(most / solid[cell], Real.exp(-settling * span));
         bind(cell, 1 - left);
