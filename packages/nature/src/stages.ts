@@ -83,6 +83,14 @@ export function stagesOf(made: Physics, from: number, laid: number, lasting: boo
   return stages;
 }
 
+export function spentAt(made: Physics, from: number, laid: number): number {
+  if (bornOf(made).ice < 1) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const spent = stagesOf(made, from, laid, true).find(({ mass }) => mass <= 0);
+  return spent?.from ?? Number.POSITIVE_INFINITY;
+}
+
 export function bornAs(next: Physics, from: Physics): Physics {
   const whole = unspent.get(from);
   if (whole !== undefined) {

@@ -180,7 +180,7 @@ import { shaped } from "./shaped.ts";
 import { facingOf, groundOf, type Posted, ridden, type Site, stillOf, turningAs } from "./sites.ts";
 import { between, decades, firstOf, HOLD_HALVINGS, SWEEP_WIDE, smooth, sweepTo } from "./spans.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
-import { bornOf, bornWidth, stagesOf, worn } from "./stages.ts";
+import { bornOf, bornWidth, spentAt, stagesOf, worn } from "./stages.ts";
 import { apseAt, fullTurn, gentle, planeAt, poleAt, tipped } from "./swings.ts";
 import {
   aloneOf,
@@ -1235,11 +1235,7 @@ function laid(world: number, plan: Plan): Laid {
     const leftAt = () => Math.min(buriedAt(), stirred, strainedAt());
     let melted: number | undefined;
     const meltedAt = () => {
-      melted ??=
-        bornOf(moon.physics).ice < 1
-          ? Number.POSITIVE_INFINITY
-          : (stagesOf(moon.physics, 0, prime, true).find(({ mass }) => mass <= 0)?.from ??
-            Number.POSITIVE_INFINITY);
+      melted ??= spentAt(moon.physics, moon.begun ?? sway.born, prime);
       return melted;
     };
     const sharedNow = (): Draft["shared"] => {
@@ -1497,13 +1493,38 @@ function laid(world: number, plan: Plan): Laid {
         beacons: zone.beacons,
         swing: null,
       });
+      const grown =
+        moon.site.course === undefined ? undefined : followerOf(moon.site.course, moon.begun);
+      const spentBy = (time: number) => {
+        if (bornOf(moon.physics).ice < 1) {
+          return false;
+        }
+        const { centre } = zone;
+        const site = {
+          star: { ...centre, age: time },
+          distance: loosed.orbit * litReach(1, loosed.stretch),
+          lent: zone.lent,
+          record,
+          past: null,
+          course: grown,
+          around: centre,
+          ...loosed,
+          tied: false,
+          detail,
+        };
+        return !remains(shaped(moon.lot, site, 1, 0, null, false));
+      };
       draft.aged = (moment, last) => {
         const ground = grounds.get(zone);
         const drift = own.at(moment);
         const reach = drift.orbit * (ground?.widened ?? 1);
         if (drift.fell !== null || ground === undefined) {
           draft.gone = true;
-          draft.fell = drift.fell;
+          if (drift.fell !== null && spentBy(drift.fell)) {
+            draft.left = drift.fell;
+          } else {
+            draft.fell = drift.fell;
+          }
           return;
         }
         if (strayed(ground, reach, drift.stretch)) {
@@ -1525,8 +1546,7 @@ function laid(world: number, plan: Plan): Laid {
           lent: ground.lent,
           record,
           past,
-          course:
-            moon.site.course === undefined ? undefined : followerOf(moon.site.course, moon.begun),
+          course: grown,
         };
         const here = {
           ...setting,

@@ -1017,6 +1017,47 @@ function movedLate({ gas, mass, units, stretch }: Shift): History {
   };
 }
 
+const thrownWith = (
+  suns: number,
+  { orbit, mass, stretch }: { orbit: number; mass: number; stretch: number },
+  moon: number,
+): GivenSystem => ({
+  star: { mass: suns * SUN_MASS },
+  zones: [
+    {
+      planets: [
+        {
+          orbit: orbit * ASTRONOMICAL_UNIT,
+          mass: mass * EARTH_MASS,
+          stretch,
+          made: { gas: 0 },
+          moons: [
+            {
+              mass: moon * EARTH_MASS,
+              orbit: 1.5e8,
+              stretch: 0,
+              told: { damp: 1 },
+            },
+          ],
+          history: movedLate({ gas: 0, mass: [mass, mass], units: [orbit, orbit], stretch }),
+        },
+      ],
+    },
+  ],
+});
+
+export const LOOSE_AND_SPENT: World = {
+  label: "a moon of ice alone, torn from a planet thrown late onto an orbit stretched 0.984",
+  age: 12 * GIGAYEAR,
+  layout: thrownWith(1, { orbit: 7, mass: 1, stretch: 0.984 }, 0.0022),
+};
+
+export const ICY_BY_DWARF: World = {
+  label: "a moon of ice alone by 0.12 Suns, of a planet thrown late onto an orbit stretched 0.5",
+  age: 1.1 * GIGAYEAR,
+  layout: thrownWith(0.12, { orbit: 0.3, mass: 0.4, stretch: 0.5 }, 0.001),
+};
+
 export const SWUNG_ACROSS: World[] = [0.1, 0.4].map((stretch) => ({
   label: `a planet a giant holds stiff until another strikes it inward late, left at a stretch of ${stretch} under a companion`,
   age: 1.5 * GIGAYEAR,

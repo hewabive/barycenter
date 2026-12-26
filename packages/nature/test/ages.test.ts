@@ -43,7 +43,14 @@ import {
   surveyed,
   trimmedOf,
 } from "./systems.ts";
-import { DRAWN_OVAL, laidAs, planetOf, type World } from "./worlds.ts";
+import {
+  DRAWN_OVAL,
+  ICY_BY_DWARF,
+  LOOSE_AND_SPENT,
+  laidAs,
+  planetOf,
+  type World,
+} from "./worlds.ts";
 
 const AGED_SEEDS = Array.from({ length: 14 }, (_, at) => at + 1);
 
@@ -612,6 +619,23 @@ test("a swallowed planet is listed with its mass at the end of the star before",
   );
   assert.deepEqual(masses, [listed.mass, listed.mass], EATEN.label);
   assert.ok(listed.mass < 0.995 * DRIED, `${listed.mass / DRIED} of its mass at birth`);
+});
+
+test("a moon of ice alone that boiled away on an orbit of its own is not swallowed where that orbit ends: star-tides.md", () => {
+  const { label } = LOOSE_AND_SPENT;
+  const readAt = (age: number) => laidAs(LOOSE_AND_SPENT, age * GIGAYEAR).bodies;
+  const loose = readAt(9).find(({ freed }) => freed !== null);
+  assert.ok(loose !== undefined, `${label}: none is loose`);
+  const [, planet, ...left] = readAt(11);
+  assert.deepEqual([planet.name, left], [loose.freed?.from, []], label);
+  const fallen = readAt(12).flatMap(({ swallowed }) => swallowed.map(({ name }) => name));
+  assert.deepEqual(fallen, [planet.name], label);
+});
+
+test("the light of the hours before a moon was born takes nothing of it, so what throws its planet sets it free: star-tides.md", () => {
+  const [, planet, moon] = laidAs(ICY_BY_DWARF).bodies;
+  assert.equal(moon.physics.ice, 1, ICY_BY_DWARF.label);
+  assert.equal(moon.freed?.from, planet.name, ICY_BY_DWARF.label);
 });
 
 test("a body laid before the last end walks its past once, and only when asked", () => {
