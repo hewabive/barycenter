@@ -1158,7 +1158,7 @@ body[data-layout="side"].timed:not(.bare) {
   }
 
   & #panel {
-    height: 46dvh;
+    height: 36dvh;
   }
 
   &:is([data-open~="time"], [data-open~="camera"]) {
@@ -1167,7 +1167,7 @@ body[data-layout="side"].timed:not(.bare) {
     }
 
     & #panel {
-      height: 30dvh;
+      height: 25dvh;
     }
   }
 
