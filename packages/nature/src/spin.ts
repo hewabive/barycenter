@@ -269,12 +269,12 @@ export function brakingOf(body: Braked): Braking {
     const year = 2 * Math.PI * Math.sqrt(Real.pow(wide, 3) / (GRAVITY * (around + mass)));
     return { wide, year };
   };
-  const spellAt = (time: number, oval: number, lock: number, kaula: Kaula): Spell => ({
+  const spellAt = (time: number, oval: number, lock: number, kaula?: Kaula): Spell => ({
     time,
     orbit: shapeAt(oval).wide,
     stretch: oval,
     lock: fluid ? fluidLock(oval) : lock,
-    tide: fluid ? fluidTide(oval) : kneadingOf(lock, kaula),
+    tide: fluid ? fluidTide(oval) : kneadingOf(lock, kaula ?? kaulaOf(oval)),
   });
   const fadeOf = (time: number, { orbit: wide, stretch: oval, tide }: Spell, most = false) => {
     const { year } = shapeAt(oval);
@@ -290,40 +290,49 @@ export function brakingOf(body: Braked): Braking {
       (mass * Real.pow(turn, 2) * Real.pow(wide, 2) * Real.pow(oval, 2))
     );
   };
-  const first = kaulaOf(stretch);
-  const lock = fluid ? fluidLock(stretch) : landedOf(body, first, Number.POSITIVE_INFINITY);
-  const spells = [spellAt(from, stretch, lock, first)];
+  const begun = (): Spell => {
+    if (fluid || body.turns === 1) {
+      return spellAt(from, stretch, 1);
+    }
+    const kaula = kaulaOf(stretch);
+    return spellAt(from, stretch, landedOf(body, kaula, Number.POSITIVE_INFINITY), kaula);
+  };
+  const spells = [begun()];
   const slips: Slip[] = [];
-  while (spells.length < SPELLS_MOST) {
+  let ended = false;
+  const step = () => {
     const last = spells[spells.length - 1];
     const { time, stretch: oval } = last;
-    if (time >= READ_MOST || oval === 0) {
-      break;
-    }
-    const brisk = fadeOf(time, last, true);
     const left = READ_MOST - time;
-    if (brisk * left < STILL) {
-      break;
+    ended =
+      spells.length >= SPELLS_MOST ||
+      !(left > 0) ||
+      oval === 0 ||
+      fadeOf(time, last, true) * left < STILL;
+    if (ended) {
+      return;
     }
     const fade = fadeOf(time, last);
     const span = Math.min(left, STEP_ROUND / fade, Math.max(STEP_TIME * time, 1e-3 * READ_MOST));
     const middle = oval * Real.exp((-fade * span) / 4);
-    const halfway = spellAt(time + span / 2, middle, last.lock, kaulaOf(middle));
-    const faded = fadeOf(time + span / 2, halfway);
-    const step = Math.min(span, (2 * STEP_ROUND) / faded);
-    const ended = oval * Real.exp((-faded * step) / 2);
-    const rounded = ended < ROUND_LEAST ? 0 : ended;
+    const faded = fadeOf(time + span / 2, spellAt(time + span / 2, middle, last.lock));
+    const taken = Math.min(span, (2 * STEP_ROUND) / faded);
+    const ovalAt = (share: number) => oval * Real.exp((-faded * taken * share) / 2);
+    const rounded = ovalAt(1) < ROUND_LEAST ? 0 : ovalAt(1);
+    if (fluid) {
+      spells.push(spellAt(time + taken, rounded, last.lock));
+      return;
+    }
     const kaula = kaulaOf(rounded);
     const holds = (shape: Kaula) =>
       last.lock === 1 ||
       keptOf(tugOf({ ...body, orbit: last.orbit }, Math.round(2 * last.lock - 2), shape));
-    if (fluid || holds(kaula)) {
-      spells.push(spellAt(time + step, rounded, last.lock, kaula));
-      continue;
+    if (holds(kaula)) {
+      spells.push(spellAt(time + taken, rounded, last.lock, kaula));
+      return;
     }
     let low = 0;
     let high = 1;
-    const ovalAt = (share: number) => oval * Real.exp((-faded * step * share) / 2);
     for (let halving = 0; halving < SLIP_HALVINGS; halving++) {
       const half = (low + high) / 2;
       if (holds(kaulaOf(ovalAt(half)))) {
@@ -332,15 +341,21 @@ export function brakingOf(body: Braked): Braking {
         high = half;
       }
     }
-    const when = time + step * high;
+    const when = time + taken * high;
     const shape = kaulaOf(ovalAt(high));
     const landed = landedOf({ ...body, orbit: last.orbit }, shape, last.lock);
     spells.push(spellAt(when, ovalAt(high), last.lock, shape));
     spells.push(spellAt(when, ovalAt(high), landed, shape));
     slips.push({ from: when, lock: landed });
-  }
+  };
+  const walkPast = (time: number) => {
+    while (!ended && spells[spells.length - 1].time <= time) {
+      step();
+    }
+  };
   const before: Spell = { time: 0, orbit, stretch, lock: 0, tide: 0 };
   const seatOf = (time: number) => {
+    walkPast(time);
     let low = 0;
     let high = spells.length - 1;
     while (low < high) {
@@ -355,8 +370,14 @@ export function brakingOf(body: Braked): Braking {
   };
   return {
     from,
-    spells,
-    slips,
+    get spells() {
+      walkPast(Number.POSITIVE_INFINITY);
+      return spells;
+    },
+    get slips() {
+      walkPast(Number.POSITIVE_INFINITY);
+      return slips;
+    },
     at(time) {
       if (time < from) {
         return before;
@@ -387,6 +408,7 @@ export function brakingOf(body: Braked): Braking {
       return spells[seatOf(time) + 1]?.time ?? Number.POSITIVE_INFINITY;
     },
     still(until) {
+      walkPast(from);
       return spells.length === 1 || until <= from;
     },
   };

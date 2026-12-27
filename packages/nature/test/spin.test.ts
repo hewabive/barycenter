@@ -247,6 +247,21 @@ test("the table of a braked planet gives what its orbit gives up, the same at wh
   assert.ok(slipped > 10, `${slipped}`);
 });
 
+test("a braked planet asked early gives what it gives once its whole life is walked", () => {
+  const close = earthAt(0.06, 0.3 * SUN_MASS);
+  for (let seed = 1; seed <= 20; seed++) {
+    const body = { ...solid(close, 0.12, drawn(seed)), fluid: seed % 4 === 0 };
+    const whole = brakingOf(body);
+    assert.ok(whole.spells.length > 10);
+    for (const time of [0.5, 1.1, 3, 40, 1000].map((share) => share * body.from)) {
+      const early = brakingOf(body);
+      assert.deepEqual(early.at(time), whole.at(time));
+      assert.equal(early.next(time), whole.next(time));
+    }
+    assert.equal(brakingOf(body).still(AGE), whole.still(AGE));
+  }
+});
+
 test("a planet in gas rounds by what it yields turning as its star holds it, not as it was born", () => {
   const body = { mass: JUPITER_MASS, radius: 8e7, around: SUN_MASS, orbit: 7e9 };
   const held = {
