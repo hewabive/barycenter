@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { LAMP_LEAST } from "../../src/courses.ts";
 import {
+  angleBetween,
   type Body,
   BROWN_LEAST,
   classOf,
@@ -11,6 +12,7 @@ import {
   lampsOf,
   moltenOf,
   type Physics,
+  poleOf,
   positionOf,
   SKY_LIGHT,
   type Sketch,
@@ -18,12 +20,14 @@ import {
   seenGlow,
   seenShare,
   starborn,
+  stoodOf,
   swayOf,
   weightOf,
   wrapped,
 } from "../../src/index.ts";
 import { rockHeatAt } from "../../src/interior.ts";
 import { condensesAt, litReach, meltingAt, RADIATION, shareOf } from "../../src/physics.ts";
+import { normalize } from "../../src/vector.ts";
 import type { Claim } from "../claimed.ts";
 import { placedOnDrawn, spent } from "./measures.ts";
 
@@ -201,12 +205,10 @@ export const LAMPS: Claim = {
       if (placedOnDrawn(system, body)) {
         const drawn = from(false);
         const truly = from(true);
-        const span = Math.hypot(truly.x, truly.y, truly.z);
-        const scale = span / Math.hypot(drawn.x, drawn.y, drawn.z);
-        for (const axis of ["x", "y", "z"] as const) {
-          const off = (drawn[axis] * scale - truly[axis]) / span;
-          assert.ok(Math.abs(off) < 0.02, `${label}: drawn ${off} off its direction`);
-        }
+        const off =
+          angleBetween(normalize(drawn), poleOf(stoodOf(body))) -
+          angleBetween(normalize(truly), poleOf(body));
+        assert.ok(Math.abs(off) < 0.02, `${label}: drawn ${off} radians off its season`);
       }
       const oval = body.physics.stretch;
       const swing = system.bodies

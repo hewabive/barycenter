@@ -125,7 +125,7 @@ test("a turn that grows in the frame of a disk goes round its pole as the planet
     const turned = (angle: number) =>
       new Vector3(Math.cos(angle), 0, Math.sin(angle)).applyQuaternion(frame);
     const course = (anomaly: number) => {
-      const { x, y, z } = courseOf(body, anomaly);
+      const { x, y, z } = courseOf(body, anomaly, true);
       return new Vector3(x, y, z);
     };
     const drawn = turned(1).cross(turned(1.01)).normalize();

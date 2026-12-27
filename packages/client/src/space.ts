@@ -1,5 +1,5 @@
 import {
-  anomalyOf,
+  angleAt,
   type Body,
   centreOf,
   clearedBy,
@@ -12,6 +12,7 @@ import {
   inflowOf,
   midplaneOf,
   ORBIT_POWER,
+  ovalOf,
   planeOf,
   poleOf,
   poseOf,
@@ -28,6 +29,7 @@ import {
   shownLight,
   spinOf,
   starborn,
+  stoodOf,
   swayOf,
   thinningOf,
   wrapped as wrappedIn,
@@ -374,8 +376,8 @@ export function createSpace(
   controls.zoomSpeed = (coarse.matches ? 1.5 : 2.5) * (real ? REAL_ZOOM : 1);
   controls.minDistance = APPROACH;
   const span = (id: number): number => {
-    const { parent, orbit, physics } = system.bodies[id];
-    return parent === null ? 0 : span(parent) + orbit * (1 + physics.stretch);
+    const { parent, orbit } = system.bodies[id];
+    return parent === null ? 0 : span(parent) + orbit * (1 + ovalOf(system.bodies[id]));
   };
   const brim = Math.max(
     ...system.bodies.map(
@@ -525,7 +527,9 @@ export function createSpace(
     );
   const rooted = looks.filter((owner) => strewn(owner).length > 0);
   const leanOf = (owner: Look, hub: number | null) =>
-    diskFrameOf(hub === null ? midplaneOf(owner.body) : planeOf(system.bodies[hub]));
+    diskFrameOf(
+      hub === null ? midplaneOf(stoodOf(owner.body)) : planeOf(stoodOf(system.bodies[hub])),
+    );
   const insideOf = (owner: Look, disk: Disk, suns: boolean) =>
     system.bodies
       .filter(
@@ -939,7 +943,7 @@ export function createSpace(
     return { sine: Math.sin(half), cosine: Math.cos(half) };
   });
   const traced = (source: Body, share: number) => {
-    const oval = source.physics.stretch;
+    const oval = ovalOf(source);
     const nearest = courseOf(source, 0);
     const beside = courseOf(source, Math.PI / 2);
     const major = new Vector3(nearest.x, nearest.y, nearest.z).multiplyScalar(share / (1 - oval));
@@ -1638,15 +1642,16 @@ export function createSpace(
     for (const look of looks) {
       const at = positionOf(system, look.body.id, shown);
       look.frame.position.set(at.x, at.y, at.z);
-      turn.set(look.body.tilt, look.body.swing, 0);
-      twirl.setFromAxisAngle(upward, spinOf(look.body, shown));
+      const leaning = stoodOf(look.body);
+      turn.set(leaning.tilt, leaning.swing, 0);
+      twirl.setFromAxisAngle(upward, spinOf(look.body, shown) + (look.body.scheme?.roll ?? 0));
       look.frame.quaternion.setFromEuler(turn).multiply(twirl);
     }
     for (const look of looks) {
       if (look.toward !== null) {
         const mate = looks[look.toward];
         const head = mate.body.parent === look.body.id ? look.body : mate.body;
-        const pole = poleOf(head);
+        const pole = poleOf(stoodOf(head));
         axis.set(pole.x, pole.y, pole.z);
         stanceOf(look.frame.position, mate.frame.position, axis, look.frame.quaternion);
       }
@@ -1672,7 +1677,7 @@ export function createSpace(
     for (const track of tracks) {
       const middle = centreOf(system, track.about, shown);
       const { shift: ahead } = poseOf(system, track.about, shown);
-      track.anomaly = anomalyOf(system.bodies[track.about], shown, ahead);
+      track.anomaly = angleAt(system.bodies[track.about], shown, ahead);
       track.middle.set(middle.x, middle.y, middle.z);
       track.line.position
         .copy(track.middle)

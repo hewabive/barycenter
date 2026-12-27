@@ -3,6 +3,7 @@ export { deckShare } from "./bands.ts";
 export { stirringOf } from "./braking.ts";
 export { FLAWS, type Flaw, type Found, flawsOf, flawsOfBody, groundedOf } from "./consistency.ts";
 export {
+  angleAt,
   anomalyOf,
   centreOf,
   courseOf,
@@ -12,6 +13,7 @@ export {
   lampsAt,
   lampsOf,
   midplaneOf,
+  ovalOf,
   type Places,
   placesOf,
   planeOf,
@@ -19,6 +21,7 @@ export {
   poseOf,
   positionOf,
   spinOf,
+  stoodOf,
   swayOf,
   weightOf,
 } from "./courses.ts";

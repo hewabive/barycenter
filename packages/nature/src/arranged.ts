@@ -2,6 +2,7 @@ import { wideOf } from "./companions.ts";
 import { lobeOf } from "./pairs.ts";
 import { lightAt, seenRadius, starborn, yearOf } from "./physics.ts";
 import * as Real from "./real.ts";
+import { schemed } from "./schemed.ts";
 import { smooth } from "./spans.ts";
 import { trim, trimUp } from "./trims.ts";
 import type { Body, Disk, Lane } from "./types.ts";
@@ -24,8 +25,8 @@ const ANCHOR_DAY = 1200;
 const MOON_REACH = 1.16;
 const CLEARANCE = 1.35;
 const STAR_ROOM = 1.7;
-const PLANET_GAP = 3;
-const MOON_GAP = 0.8;
+const PLANET_GAP = 0.5;
+const MOON_GAP = 0.2;
 
 function clearing(value: number, least: number): number {
   const kept = trim(value);
@@ -64,6 +65,9 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
     const gap = sun ? PLANET_GAP : MOON_GAP;
     const room = sun ? STAR_ROOM : CLEARANCE;
     let edge = own * room;
+    let last: number | null = null;
+    const beyond = (at: number) =>
+      last === null ? edge : edge + Math.max(gap, drawn(at) - drawn(last));
     const belts = sun ? physics.disks : physics.disks.filter((disk) => disk.lasts === 0);
     const around = [
       ...bodies
@@ -77,8 +81,7 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
         const span = Math.max(reach(child.id), ...sharers.map((other) => reach(other.id)));
         const wide = Math.max(radius[child.id], ...sharers.map((other) => radius[other.id]));
         const spare = (room - 1) * Math.max(0, wide - own);
-        const oval = child.physics.stretch;
-        const clear = (edge + span + spare) / (1 - oval);
+        const clear = beyond(child.physics.orbit) + span + spare;
         const tight = starborn(child.physics)
           ? Math.max(snug(child, bodies[id]), snug(bodies[id], child))
           : 0;
@@ -86,21 +89,25 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
         for (const other of sharers) {
           orbit[other.id] = orbit[child.id];
         }
-        edge = orbit[child.id] * (1 + oval) + span + gap + spare;
+        edge = orbit[child.id] + span + spare;
+        last = child.physics.orbit;
       } else if (belt !== null) {
-        const inner = clearing(Math.max(drawn(belt.inner), edge), edge);
+        const clear = beyond(belt.inner);
+        const inner = clearing(Math.max(drawn(belt.inner), clear), clear);
         const outer = trim((inner * drawn(belt.outer)) / drawn(belt.inner));
         lanes[id].push({ inner, outer, year: turn(belt, physics.mass) });
-        edge = outer + gap;
+        edge = outer;
+        last = belt.outer;
       }
     }
-    return around.length === 0 ? own : edge - gap;
+    return around.length === 0 ? own : edge;
   };
   for (const body of bodies) {
     if (body.parent === null) {
       reach(body.id);
     }
   }
+  const schemes = schemed(bodies);
   return bodies.map((body) => {
     const year = body.parent === null ? 0 : pace(body.physics.year, anchor.year, ANCHOR_YEAR);
     const { lock } = body.physics;
@@ -141,6 +148,7 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
             ? pace(body.physics.day, anchor.year, ANCHOR_YEAR)
             : pace(body.physics.day, anchor.day, ANCHOR_DAY),
       disks: lanes[body.id],
+      scheme: schemes[body.id],
     };
   });
 }

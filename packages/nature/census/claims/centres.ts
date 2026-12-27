@@ -16,6 +16,7 @@ import {
   swayOf,
   weightOf,
 } from "../../src/index.ts";
+import { normalize } from "../../src/vector.ts";
 import type { Claim, Tell } from "../claimed.ts";
 import { placedOnDrawn, sharing } from "./measures.ts";
 
@@ -287,7 +288,6 @@ export const PLACED: Claim = {
   says: "a step of the numbers of the drawn scale is within a thousandth of how near a body comes to what it circles",
   layout: "process",
   seeds: [1, 300],
-  todo: "planets stretched far beside each other are each drawn past the far point of the one before, so the drawn scale grows until its numbers are too coarse for 8 moons of seeds 1 to 300: issue #712, client.md",
   asks({ system }, tell) {
     const adrift = system.bodies.filter(
       (body) => body.parent !== null && !placedOnDrawn(system, body),
@@ -300,7 +300,7 @@ export const PLACED: Claim = {
 
 export const OVALS: Claim = {
   id: "ovals",
-  says: "an orbit is an oval in a plane of its own, swept as the pull of its centre bids, and drawn as it is",
+  says: "an orbit is an oval in a plane of its own, swept as the pull of its centre bids, and drawn as a circle on the side it is on",
   layout: "process",
   seeds: [1, 150],
   asks({ seed, system }, tell) {
@@ -337,11 +337,18 @@ export const OVALS: Claim = {
         `${label}: farthest`,
       );
       if (placedOnDrawn(system, body)) {
+        const first = from(nearest, false);
         for (const [at, tick] of ticks.entries()) {
           const [real, drawn] = [places[at], from(tick, false)];
-          const off = Math.hypot(drawn.x - real.x, drawn.y - real.y, drawn.z - real.z);
-          const told = `${label}: at ${tick} drawn ${off} of its orbit off`;
+          const off = Math.abs(Math.hypot(drawn.x, drawn.y, drawn.z) - 1);
+          const told = `${label}: at ${tick} drawn ${off} of its orbit off its circle`;
           assert.ok(off < 1e-6 + drawn.rounding, told);
+          const aside = Math.abs(
+            angleBetween(normalize(drawn), normalize(first)) -
+              angleBetween(normalize(real), normalize(near)),
+          );
+          const slack = 1e-6 + Math.sqrt(8 * drawn.rounding);
+          assert.ok(aside < slack, `${label}: at ${tick} drawn ${aside} radians off its side`);
         }
       }
       const sweep = {

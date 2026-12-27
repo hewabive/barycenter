@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sharing, spent } from "../census/claims/measures.ts";
+import { arranged } from "../src/arranged.ts";
 import { zonedClimate } from "../src/bands.ts";
 import { GROWN_MOST } from "../src/disks.ts";
 import { hardOf, ionizingOf, SUN_IONIZING, starSent, windOf } from "../src/glare.ts";
@@ -10,6 +11,7 @@ import {
   classOf,
   climateOf,
   columnOf,
+  createSystem,
   EARTH_AIR,
   EARTH_GRAVITY,
   EARTH_MASS,
@@ -17,6 +19,9 @@ import {
   GIGAYEAR,
   GRAVITY,
   hubOf,
+  midplaneOf,
+  planeOf,
+  poleOf,
   positionOf,
   STAR_LEAST,
   SUN_GLOW,
@@ -25,8 +30,10 @@ import {
   seaCover,
   shareOf,
   sketchSystem,
+  spinOf,
   starborn,
   stocked,
+  stoodOf,
   strippedShare,
   surveySystem,
   swayOf,
@@ -57,7 +64,8 @@ import {
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { lockOf } from "../src/tides.ts";
-import { GASES, type Physics } from "../src/types.ts";
+import { type Body, GASES, type Physics, type Vector } from "../src/types.ts";
+import { cross, dot, normalize } from "../src/vector.ts";
 import { SEEDS, sketched, sketches } from "./systems.ts";
 import { BELTED, CYCLED, DRAWN_IN, LONE_GIANT, laidAs, YOUNG_GIANT, YOUNG_WIDE } from "./worlds.ts";
 
@@ -78,15 +86,14 @@ test("a system has one star at its root and others around it", () => {
         continue;
       }
       const around = system.bodies[body.parent];
-      const oval = body.physics.stretch;
-      assert.ok(body.orbit * (1 - oval) > body.radius + around.radius);
+      assert.ok(body.orbit > body.radius + around.radius);
       if (sharing(system, body)) {
         continue;
       }
       const share = 1 - swayOf(system, body.id);
       const center = centreOf(system, body.id, 1234);
       const away = Math.hypot(at.x - center.x, at.y - center.y, at.z - center.z) / share;
-      assert.ok(away > body.orbit * (1 - oval) - 1e-9 && away < body.orbit * (1 + oval) + 1e-9);
+      assert.ok(Math.abs(away / body.orbit - 1) < 1e-9);
       const later = hubOf(system, body.id, 1234 + body.year);
       const moved = centreOf(system, body.id, 1234 + body.year);
       const drift = Math.hypot(
@@ -285,10 +292,7 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
     };
     const reach = (id: number): number => {
       const moons = system.bodies.filter((moon) => moon.parent === id);
-      return Math.max(
-        own(id),
-        ...moons.map((moon) => moon.orbit * (1 + moon.physics.stretch) + reach(moon.id)),
-      );
+      return Math.max(own(id), ...moons.map((moon) => moon.orbit + reach(moon.id)));
     };
     const root = system.bodies[0];
     root.disks.forEach((lane, index) => {
@@ -301,11 +305,8 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
         }
         const span = reach(planet.id);
         const inside = planet.physics.orbit < belt.inner;
-        const oval = planet.physics.stretch;
         assert.ok(
-          inside
-            ? planet.orbit * (1 + oval) + span < lane.inner
-            : planet.orbit * (1 - oval) - span > lane.outer,
+          inside ? planet.orbit + span < lane.inner : planet.orbit - span > lane.outer,
           `${world}, ${planet.name} and a belt`,
         );
       }
@@ -322,11 +323,8 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
       }
       around.forEach((child, index) => {
         const before = index === 0 ? null : around[index - 1];
-        const edge =
-          before === null
-            ? own(body.id)
-            : before.orbit * (1 + before.physics.stretch) + reach(before.id);
-        const clear = child.orbit * (1 - child.physics.stretch) - reach(child.id) > edge;
+        const edge = before === null ? own(body.id) : before.orbit + reach(before.id);
+        const clear = child.orbit - reach(child.id) > edge;
         assert.ok(clear, `${label}, ${before?.name}, ${child.name}`);
         assert.equal(child.day === child.year, child.physics.day === child.physics.year, label);
       });
@@ -348,8 +346,98 @@ test("a planet is drawn clear of a belt it lies on the edge of", () => {
   const [[lane], [belt]] = [root.disks, root.physics.disks];
   const near = [inside.physics.orbit / belt.inner, outside.physics.orbit / belt.outer];
   assert.ok(near[0] > 0.99 && near[0] < 1 && near[1] > 1 && near[1] < 1.01, `${near}`);
-  assert.ok(inside.orbit * (1 + inside.physics.stretch) + inside.radius < lane.inner);
-  assert.ok(outside.orbit * (1 - outside.physics.stretch) - outside.radius > lane.outer);
+  assert.ok(inside.orbit + inside.radius < lane.inner);
+  assert.ok(outside.orbit - outside.radius > lane.outer);
+});
+
+test("on the drawn scale what circles a star goes round in one plane, and a moon over the equator of its planet, each the way it goes", () => {
+  let moons = 0;
+  for (const { label: world, system } of sketches()) {
+    const flat = ({ x, y, z }: Vector) => Math.hypot(x, z) < 1e-9 * Math.abs(y);
+    for (const body of system.bodies) {
+      if (body.parent === null) {
+        continue;
+      }
+      const label = `${world}, ${body.name}`;
+      const host = system.bodies[body.parent];
+      const up = planeOf(stoodOf(body));
+      if (starborn(host.physics)) {
+        assert.ok(flat(up), label);
+        assert.ok(flat(midplaneOf(stoodOf(host))), label);
+        const along = dot(planeOf(body), midplaneOf(host));
+        assert.ok(along * dot(up, midplaneOf(stoodOf(host))) >= 0, label);
+      } else {
+        const equator = poleOf(stoodOf(host));
+        assert.ok(Math.abs(Math.abs(dot(up, equator)) - 1) < 1e-9, label);
+        assert.ok(dot(up, equator) * dot(planeOf(body), poleOf(host)) >= 0, label);
+        moons += 1;
+      }
+    }
+  }
+  assert.ok(moons > 10, `${moons} moons`);
+});
+
+test("on the drawn scale a body turns to the middle it circles the ground it turns there on the real one", () => {
+  const seenFrom = (
+    { tilt, swing }: { tilt: number; swing: number },
+    turn: number,
+    way: Vector,
+  ) => {
+    const up = poleOf({ tilt, swing });
+    const zero = { x: Math.cos(swing), y: 0, z: -Math.sin(swing) };
+    const angle = Math.atan2(-dot(way, cross(zero, up)), dot(way, zero)) - turn;
+    return { level: dot(way, up), across: Math.cos(angle), along: Math.sin(angle) };
+  };
+  let read = 0;
+  for (const { label: world, system } of sketches()) {
+    for (const body of system.bodies) {
+      if (body.parent === null || sharing(system, body)) {
+        continue;
+      }
+      for (const tick of [0, 777]) {
+        const from = (real: boolean) => {
+          const [at, middle] = [
+            hubOf(system, body.id, tick, real),
+            centreOf(system, body.id, tick, real),
+          ];
+          return normalize({ x: middle.x - at.x, y: middle.y - at.y, z: middle.z - at.z });
+        };
+        const turn = spinOf(body, tick);
+        const real = seenFrom(body, turn, from(true));
+        const drawn = seenFrom(stoodOf(body), turn + (body.scheme?.roll ?? 0), from(false));
+        const label = `${world}, ${body.name} at ${tick}`;
+        assert.ok(Math.abs(real.level - drawn.level) < 1e-6, `${label}: height of its noon`);
+        if (Math.abs(real.level) < 0.99) {
+          const off = Math.hypot(real.across - drawn.across, real.along - drawn.along);
+          assert.ok(off < 1e-5, `${label}: ${off} off its noon`);
+        }
+        read += 1;
+      }
+    }
+  }
+  assert.ok(read > 100);
+});
+
+test("orbits that lie close are drawn close, and the gaps between groups stay", () => {
+  const [home] = createSystem(1).bodies.slice(1);
+  const at = (id: number, orbit: number, stretch: number): Body => ({
+    ...home,
+    id,
+    physics: { ...home.physics, orbit: orbit * home.physics.orbit, stretch },
+  });
+  const star = createSystem(1).bodies[0];
+  const planets = [1, 1.02, 1.04, 1.6].map((orbit, index) => at(index + 1, orbit, 0.6));
+  const { radius, orbit, year, day } = home.physics;
+  const [, one, two, three, far] = arranged([star, ...planets], { radius, orbit, year, day });
+  const free = (inner: Body, outer: Body) =>
+    outer.orbit - inner.orbit - inner.radius - outer.radius;
+  for (const [inner, outer] of [
+    [one, two],
+    [two, three],
+  ]) {
+    assert.ok(free(inner, outer) > 0.4 && free(inner, outer) < 0.6, `${free(inner, outer)}`);
+  }
+  assert.ok(free(three, far) > 10 * free(one, two), `${free(three, far)}`);
 });
 
 test("a survey is the same system on its real scale, with its clock in seconds", () => {
