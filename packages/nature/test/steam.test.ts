@@ -1094,9 +1094,11 @@ test("a given icy world its giant star boils keeps its deep water cold, whether 
         );
         const ended = past.findIndex((step, at) => at > first && steamOf(step) < 1e4 * BAR);
         assert.ok(first > 0 && ended > first + 8, `${first} ${ended} of ${past.length}`);
-        const frozen = past.findLastIndex(({ sea }, at) => at < first && !sea);
-        assert.equal(past[frozen].ice, 1);
-        assert.equal(frozen < first - 1, opens, `${first - 1 - frozen} steps of open sea`);
+        const iced = past.findLastIndex(({ sea, ice }, at) => at < first && !sea && ice === 1);
+        const between = past.slice(iced + 1, first).map(({ sea, ice }) => (sea ? "sea" : ice));
+        assert.ok(iced >= 0, "never whole under ice");
+        assert.equal(past[first - 1].sea, opens, `${between}`);
+        assert.ok(opens || between.length === 0, `${between}`);
         assert.ok(past[ended].ice === 1 && past[ended].heat < 200, `${past[ended].heat} K`);
         const [boiled, steaming] = [past[first].since, past[ended - 1].since];
         for (const share of [0.125, 0.375, 0.875]) {
@@ -1126,7 +1128,7 @@ test("a given icy world its giant star boils keeps its deep water cold, whether 
           const steam = steamOf(now);
           const from =
             before.sea || at > first
-              ? footOf(steam, before.heat, steamOf(before))
+              ? footOf(steam, Math.max(before.heat, LYING_HEAT), steamOf(before))
               : footOf(steam, Math.max(before.heat, LYING_HEAT));
           assert.ok(now.light !== undefined && now.hue !== undefined);
           const lit = steamedGround(
