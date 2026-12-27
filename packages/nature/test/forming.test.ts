@@ -501,7 +501,8 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         assert.deepEqual(last, { time: part.whole, mass: 1, gas: 1 });
         assert.equal(struck > 0, part.whole > disk.end);
       }
-      assert.ok(near(water, part.water / part.solids, 1e-9), `${water}`);
+      const held = part.water / part.solids;
+      assert.ok(Math.abs(water - held) <= 1e-9 * held, `${water} for ${held}`);
       if (laid === undefined) {
         continue;
       }

@@ -41,7 +41,7 @@ const DEPTHS = { thick: (1 / 2) * (3 / 8), thin: 2 * 2 * 2.4 };
 const CLIMBS = { flared: 0.5, grains: 2, vapour: EVAPORATING.heat + 0.5 };
 const WARMED = { rounds: 60, close: 1e-3 };
 export const VEIL = { opacity: 130, share: 1e-3, ring: 0.4, bend: 8 / 7 };
-const FACED = { rounds: 60, close: 1e-9, most: 12, first: 3 };
+const FACED = { rounds: 100, close: 1e-9, most: 12, first: 3 };
 const HOT = { stirring: 1e-2, heat: 900, wide: 12.5 };
 const WALL = {
   glow: 1.92 * SUN_GLOW,
@@ -126,24 +126,26 @@ export function faceOf(
 ): Face {
   const above = depth / Math.sqrt(2 * Math.PI);
   let [low, high, height, flare] = [0, FACED.most, guess, 0];
+  let last = Number.POSITIVE_INFINITY;
   for (let round = 0; round < FACED.rounds; round++) {
     const crest = crestOf(height);
     const steep = height / crest;
     flare = Math.max(0, (steep * SHONE.flare + VEIL.bend * rise) / (steep + VEIL.bend));
     const caught = ring + flare * height * slim;
     const left = above * crest * Real.exp(-(height * height) / 2);
-    if (left > caught) {
+    const miss = left > 0 ? Real.log(left / caught) : Number.NEGATIVE_INFINITY;
+    if (miss > 0) {
       low = height;
     } else {
       high = height;
     }
-    const move =
-      left > 0 && caught > 0 ? (height * Real.log(left / caught)) / (steep + 1) : -height;
-    if (Math.abs(move) < FACED.close || high - low < FACED.close) {
+    if (Math.abs(miss) < FACED.close || high - low < FACED.close) {
       return { height, flare };
     }
-    const next = height + move;
-    height = next > low && next < high ? next : (low + high) / 2;
+    const next = height * (1 + miss / (steep + 1));
+    const isNearer = 2 * Math.abs(miss) <= Math.abs(last) && next > low && next < high;
+    height = isNearer ? next : (low + high) / 2;
+    last = miss;
   }
   missedAt("face");
   return { height, flare };

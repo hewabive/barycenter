@@ -27,6 +27,7 @@ import {
   SUN_RADIUS,
   YEAR,
 } from "../src/physics.ts";
+import { missesOf } from "../src/solve.ts";
 import { DRIVE, TORQUE } from "../src/torque.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -227,6 +228,23 @@ test("its lit face stands where the starlight that grazes it is spent in the sma
         }
         const label = `${depth}, ${rise}, ${slim}`;
         near(above / (1e-3 + flare * height * slim), 1, 0.05, `spent above ${height}: ${label}`);
+      }
+    }
+  }
+});
+
+test("its lit face stands at one height whatever height it had before", () => {
+  for (const depth of [1e-3, 0.01, 1, 1e3, 1e6]) {
+    for (const rise of [-12, -5, -1, 1]) {
+      for (const slim of [0.01, 0.1, 0.4]) {
+        const veil = { depth, rise };
+        const plain = faceOf(veil, 1e-5, slim);
+        for (const before of [1e-300, 6.6e-11, 1e-9, 1e-3, 0.3, 6, 11.9]) {
+          const { made, misses } = missesOf(() => faceOf(veil, 1e-5, slim, before));
+          const label = `${depth}, ${rise}, ${slim} from ${before}`;
+          assert.equal(misses.size, 0, label);
+          assert.ok(Math.abs(made.height - plain.height) < 1e-8, `${made.height}: ${label}`);
+        }
       }
     }
   }
