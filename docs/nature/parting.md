@@ -2,7 +2,7 @@
 
 What heats a body as it gathers, when its metal sinks and when its ice rises. It holds for planets whose record of growth the forming module gives ([gathering](gathering.md)).
 
-Code: `packages/nature/src/hotgrowth.ts` (`hotOf`, `hotThrough`, `blowsOf`, `widthsOf`, `STEP`, `SHELLS`), `parting.ts` (`part`, `laidOut`, `LOOSE`), `warming.ts` (`topOf`, `shone`, `conducted`), `melts.ts` (`stonyState`, `mixedState`, `seaState`), `aluminium.ts` (`ALUMINIUM`, `aliveAt`), `parted.ts` (`partingOf`, `heatsIn`, `grewIn`), `whiteness.ts` (`brightWith`), `interior.ts` (`interiorOf`).
+Code: `packages/nature/src/hotgrowth.ts` (`hotOf`, `hotThrough`, `joinedOf`, `blowsOf`, `widthsOf`, `STEP`, `SHELLS`), `parting.ts` (`part`, `laidOut`, `LOOSE`), `warming.ts` (`topOf`, `shone`, `conducted`), `melts.ts` (`stonyState`, `mixedState`, `seaState`), `aluminium.ts` (`ALUMINIUM`, `aliveAt`), `parted.ts` (`partingOf`, `heatsIn`, `grewIn`), `whiteness.ts` (`brightWith`), `interior.ts` (`interiorOf`).
 Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.test.ts`.
 
 ## What the body is made of

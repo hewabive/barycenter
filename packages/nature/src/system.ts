@@ -66,6 +66,7 @@ import { type Mark, type Sinker, type Sun, sinkerOf, type Track, trackOf } from 
 import { bulgeOf, bulgingOf, quickestOf, radiusOf, turningOf, wrapped } from "./interior.ts";
 import {
   dwarfTurn,
+  glowingOf,
   glowsOf,
   type Lit,
   marksOf,
@@ -1628,8 +1629,12 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         throw new Error(`the body of seed ${seed} has lost the record of its growth`);
       }
       const moves = history ?? placed.moves ?? null;
-      const glowAt = (time: number) => zone.shine(time).glow;
-      const grownIn = { cloud: zone.cloud, gas: zone.airy, sulfur: lot.sulfur, glowAt };
+      const grownIn = {
+        cloud: zone.cloud,
+        gas: zone.airy,
+        sulfur: lot.sulfur,
+        glowAt: zone.glow,
+      };
       const parted = (physics: Physics, age: number): Physics =>
         history === null ? physics : { ...physics, ...partingOf(history, grownIn, physics, age) };
       const climb =
@@ -2382,7 +2387,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         zone.cloud,
         lot,
         placed.moons,
-        { history, cloud: zone.cloud, glowAt },
+        { history, cloud: zone.cloud, glowAt: zone.glow },
       );
       const hold = hillOf(cradle.orbit * (1 - cradle.stretch), birth.mass, star.mass);
       const swollenAt = (begun: number | undefined) =>
@@ -3238,6 +3243,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         airy: gas.end,
         gas,
         shine: centres[level],
+        glow: glowingOf(within[level], litOf, metals),
         marks: [
           ...marksOf(within[level], 0, metals),
           ...lateMarks(within[level]),

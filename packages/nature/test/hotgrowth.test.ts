@@ -274,6 +274,26 @@ test("a body stands to the last bit where its walk ends there, though the walk g
   }
 });
 
+test("a body that joined another is, to the last bit, what it is walked anew, when its walk is kept for other ages, and none is taken for one in another light or of another make: parting.md", () => {
+  const line = structuredClone(JOINED);
+  for (const age of [70, 700, 4000]) {
+    for (const [make, cold] of [
+      [DRY, 200],
+      [DRY, 900],
+      [MARTIAN, 200],
+    ] as const) {
+      const anew = growingOf(line, make, cold, 2);
+      const known = `${make.iron} ${make.rock} ${make.ice}`;
+      for (const time of ["first", "again"]) {
+        const kept = hotOf({ ...anew, known }, age * MILLION, widthsOf(make));
+        const walked = hotOf(anew, age * MILLION, widthsOf(make));
+        assert.deepEqual(kept, walked, `${age} million years at ${cold} K, asked ${time}`);
+      }
+    }
+  }
+  assert.ok(blowsOf(line).length > 0);
+});
+
 test("pebbles bring none of their fall inside and leave a body colder than planetesimals do, but under the gas of a disk they are laid on a hot ground", () => {
   const heatOf = (pebbles: number, gas: number) => {
     const line = grownOver(0.3 * EARTH_MASS, 5, 6, pebbles);

@@ -49,8 +49,11 @@ export interface Growing {
   sulfur?: number;
   makes: Make[];
   coldAt: (orbit: number, time: number) => number;
+  known?: string;
 }
 
+const MAKES_KEPT = 4;
+const joinedHot = new WeakMap<Past, Map<string, Hot>>();
 const STRUCK_KEPT = 0.5;
 const SHELLS = 12;
 const STEAM_AT = Real.pow(STEAM.most / RADIATION, 0.25);
@@ -202,17 +205,35 @@ interface Walk {
   next: number;
 }
 
-const copied = ({ body, entry, next }: Walk): Walk => ({
-  body: {
-    ...body,
-    stones: body.stones.map((shell) => ({ ...shell })),
-    mixes: body.mixes.map((shell) => ({ ...shell })),
-    core: { ...body.core },
-    sea: { ...body.sea },
-  },
-  entry,
-  next,
+const twinOf = (body: Hot): Hot => ({
+  ...body,
+  stones: body.stones.map((shell) => ({ ...shell })),
+  mixes: body.mixes.map((shell) => ({ ...shell })),
+  core: { ...body.core },
+  sea: { ...body.sea },
 });
+
+const copied = ({ body, entry, next }: Walk): Walk => ({ body: twinOf(body), entry, next });
+
+function joinedOf(growing: Growing, joined: Past, time: number, widthAt: Width, finer: number) {
+  const { known, coldAt, ...rest } = growing;
+  const walked = () => hotOf({ ...rest, coldAt, line: joined }, time, widthAt, finer);
+  if (known === undefined) {
+    return walked();
+  }
+  const { orbit } = joined.growth[0];
+  const key = [known, finer, time, coldAt(orbit, joined.growth[0].time), coldAt(orbit, time)];
+  const told = key.join(" ");
+  const kept = joinedHot.get(joined) ?? new Map<string, Hot>();
+  joinedHot.set(joined, kept);
+  const body = kept.get(told) ?? walked();
+  kept.delete(told);
+  kept.set(told, body);
+  if (kept.size > MAKES_KEPT) {
+    kept.delete(kept.keys().next().value ?? told);
+  }
+  return twinOf(body);
+}
 
 function walkerOf(growing: Growing, widthAt: Width, finer: number) {
   const { line, gas, sulfur, makes, coldAt } = growing;
@@ -276,7 +297,7 @@ function walkerOf(growing: Growing, widthAt: Width, finer: number) {
     if (body.time >= event) {
       const { blow, joined } = blows[walk.next];
       walk.next++;
-      struckBy(body, blow, hotOf({ ...growing, line: joined }, event, widthAt, finer));
+      struckBy(body, blow, joinedOf(growing, joined, event, widthAt, finer));
       thin(body.mixes, most);
       thin(body.stones, most);
       part(body, widthAt(wholeOf(body)), most);

@@ -105,7 +105,11 @@ export function heatsIn(body: Hot, radius: number): Heats {
   };
 }
 
-function growingIn(history: History, { cloud, gas, sulfur, glowAt, coldAt }: Cradle): Growing {
+function growingIn(
+  history: History,
+  { cloud, gas, sulfur, glowAt, coldAt }: Cradle,
+  { iron, rock, ice }: Make,
+): Growing {
   const sunned = (orbit: number, time: number) =>
     Real.pow(glowAt(time) / (16 * Math.PI * RADIATION * orbit * orbit), 0.25);
   return {
@@ -114,6 +118,7 @@ function growingIn(history: History, { cloud, gas, sulfur, glowAt, coldAt }: Cra
     ...(sulfur === undefined ? {} : { sulfur }),
     makes: sulfur === undefined ? makesOf(cloud) : sulfuredOf(cloud, sulfur),
     coldAt: coldAt ?? sunned,
+    ...(coldAt === undefined ? { known: [gas, sulfur, iron, rock, ice].join(" ") } : {}),
   };
 }
 
@@ -158,7 +163,7 @@ export function grewIn(
   let known: Paced | null = null;
   let warmed: Warmed | null = null;
   const paced = () => {
-    known ??= hotThrough(growingIn(history, cradle), done, until, widthAt, (body) =>
+    known ??= hotThrough(growingIn(history, cradle, share), done, until, widthAt, (body) =>
       nodes.push([body.time, clearOf(body)]),
     );
     return known;
@@ -191,8 +196,9 @@ export function partingOf(
   age: number,
 ): Partial<Pick<Physics, "parting" | "heats" | "day">> {
   const { iron, rock, ice } = physics;
-  const widthAt = widthsOf({ iron, rock, ice });
-  const body = hotOf(growingIn(history, cradle), age, widthAt);
+  const make = { iron, rock, ice };
+  const widthAt = widthsOf(make);
+  const body = hotOf(growingIn(history, cradle, make), age, widthAt);
   const parting = partingIn(body);
   return {
     ...(parting === null

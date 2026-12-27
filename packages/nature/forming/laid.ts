@@ -1,6 +1,6 @@
 import { GROWN_MOST } from "../src/disks.ts";
 import type { Zone } from "../src/drafts.ts";
-import { marksOf, shineOf, starOf } from "../src/kindling.ts";
+import { glowingOf, marksOf, shineOf, starOf } from "../src/kindling.ts";
 import {
   blockOf,
   FLOOR_SHARE,
@@ -72,6 +72,7 @@ export function zoneOf(seed: number, host: Host, mate: Mate | null = null): Zone
     airy: gas.end,
     gas,
     shine: shineOf([sun], undefined, metals),
+    glow: glowingOf([sun], undefined, metals),
     marks: marksOf([sun], 0, metals),
     cloud,
     companion: null,

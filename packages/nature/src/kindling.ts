@@ -183,7 +183,15 @@ export function glowsOf(
   litOf: (star: Star, time: number) => Lit | null = () => null,
   metals = 0,
 ): (time: number) => number {
-  return lamped((time) => {
+  return lamped(glowingOf(stars, litOf, metals));
+}
+
+export function glowingOf(
+  stars: Star[],
+  litOf: (star: Star, time: number) => Lit | null = () => null,
+  metals = 0,
+): (time: number) => number {
+  return (time) => {
     let glow = 0;
     for (const star of stars) {
       const born = star.physics.mass;
@@ -197,7 +205,7 @@ export function glowsOf(
       glow += (litOf(star, time) ?? lifeIn(born, metals, time)).glow;
     }
     return glow;
-  });
+  };
 }
 
 export interface Winding {

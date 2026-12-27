@@ -210,6 +210,7 @@ export interface Zone {
   airy: number;
   gas: GasDisk;
   shine: (time: number) => Shine;
+  glow: (time: number) => number;
   marks: number[];
   cloud: Cloud;
   companion: number | null;

@@ -129,9 +129,13 @@ export function thinnedOf(growth: Gathering[], whole: number): Gathering[] {
 }
 
 export function gatheredAt(growth: Gathering[], time: number): Gathering {
-  const next = growth.findIndex((entry) => entry.time > time);
-  if (next <= 0) {
-    return next === 0 ? growth[0] : growth[growth.length - 1];
+  let [next, past] = [0, growth.length];
+  while (next < past) {
+    const middle = (next + past) >> 1;
+    [next, past] = growth[middle].time > time ? [next, middle] : [middle + 1, past];
+  }
+  if (next === 0 || next === growth.length) {
+    return growth[Math.max(0, next - 1)];
   }
   const [before, after] = [growth[next - 1], growth[next]];
   const share = (time - before.time) / (after.time - before.time);
