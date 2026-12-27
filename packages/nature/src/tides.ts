@@ -2,7 +2,18 @@ import { balanced } from "./contacts.ts";
 import { spreadOf } from "./disks.ts";
 import { limitOf, paceOf } from "./figure.ts";
 import { interiorOf, turningOf } from "./interior.ts";
-import { ALL_MET, drawnBack, type Lean, metBy, type Parts, pushOf, UPRIGHT } from "./leans.ts";
+import {
+  ALL_MET,
+  drawnBack,
+  edgeUnder,
+  type Lean,
+  type Met,
+  metBy,
+  NONE_MET,
+  type Parts,
+  pushOf,
+  UPRIGHT,
+} from "./leans.ts";
 import {
   aloneFrom,
   bornSpin,
@@ -604,7 +615,12 @@ function flipOf(
   return NEVER;
 }
 
-export function pathOf(bearer: Bearer, rider: Rider, spin: Spin = aloneOf(bearer)): Path {
+export function pathOf(
+  bearer: Bearer,
+  rider: Rider,
+  spin: Spin = aloneOf(bearer),
+  known: Met = ALL_MET,
+): Path {
   if (rider.led) {
     return ledPath(bearer, rider);
   }
@@ -624,7 +640,7 @@ export function pathOf(bearer: Bearer, rider: Rider, spin: Spin = aloneOf(bearer
   let over = orbit > level;
   const monthOf = (place: number) => Math.sqrt(load.whole / Real.pow(place, 3));
   const turnAt = (when: number) => (when < tied ? spin.rate(when) : 0);
-  let met = ALL_MET;
+  let met = known;
   const pushAt = (parts: Parts, place: number, when: number) =>
     pushOf(parts, monthOf(place), turnAt(when), load.waved, met);
   lay(0);
@@ -835,6 +851,7 @@ function signsOf(
   orbits: number[],
   time: number,
   spin: Spin,
+  mets: Met[] = [],
 ): number[] {
   const stage = givingAt(bearer, stageAt(bearer, time));
   const turn = time < bearer.tied ? spin.rate(time) : 0;
@@ -844,7 +861,13 @@ function signsOf(
     }
     const { near, beyond, level } = rider.lean ?? LEVEL;
     const month = Math.sqrt((GRAVITY * (stage.mass + rider.mass)) / Real.pow(orbits[at], 3));
-    return pushOf(orbits[at] > level * (1 + CLOSE) ? beyond : near, month, turn, wavedIn(stage));
+    return pushOf(
+      orbits[at] > level * (1 + CLOSE) ? beyond : near,
+      month,
+      turn,
+      wavedIn(stage),
+      mets[at],
+    );
   });
 }
 
@@ -856,13 +879,14 @@ function driveOf(
   from: number,
   start: number,
   spin: Spin,
+  mets: Met[],
 ): Leg {
   const at = stageAt(bearer, from);
   const stage = givingAt(bearer, at);
   const width = widthAt(bearer, at);
   const bound = boundAt(bearer, from);
   const orbits = scales.map((scale) => Real.pow(scale * start, 1 / POWER) / width);
-  const signs = signsOf(bearer, riders, orbits, from, spin);
+  const signs = signsOf(bearer, riders, orbits, from, spin, mets);
   const pullBy = (sign: (member: number) => number) => {
     const heft = heftOf(
       riders.map((rider, member) => ({
@@ -883,11 +907,20 @@ function driveOf(
       edge: edge / scales[member],
     };
   });
+  const wavy = wavedIn(stage) && from < bearer.tied;
   const floor = riders.reduce((most, rider, member) => {
-    const { level } = rider.lean ?? LEVEL;
-    return orbits[member] > level * (1 + CLOSE)
-      ? Math.max(most, Real.pow(width * level, POWER) / scales[member])
-      : most;
+    const { near, beyond, level } = rider.lean ?? LEVEL;
+    const over = orbits[member] > level * (1 + CLOSE);
+    const whole = GRAVITY * (stage.mass + rider.mass);
+    const month = Math.sqrt(whole / Real.pow(orbits[member], 3));
+    const beat = wavy
+      ? edgeUnder(over ? beyond : near, month, spin.rate(from), mets[member])
+      : NEVER;
+    const edge = Real.cbrt(whole / Real.pow(beat, 2)) * (1 - CLOSE);
+    return Math.max(
+      most,
+      Real.pow(width * Math.max(edge, over ? level : 0), POWER) / scales[member],
+    );
   }, 0);
   const lowest = limits.reduce(
     (best, limit, member) => (limit.torn > limits[best].torn ? member : best),
@@ -1130,6 +1163,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
   const closed = new Map<Tie, Lock>();
   let parted: { time: number; ties: Tie[] } = { time: -NEVER, ties: [] };
   const lefts = new Map<number, { since: number; stretch: number }[]>();
+  const felt = new Map<number, { since: number; met: Met }[]>();
   const locks: Lock[] = [];
   const pairOf = (one: number, other: number) => `${Math.min(one, other)}:${Math.max(one, other)}`;
   const lineOf = (unit: Unit, entry: number, time: number) => {
@@ -1146,6 +1180,20 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
   };
   const orbitOf = (value: number, time: number) =>
     Real.pow(value, 1 / POWER) / widthAt(bearer, stageAt(bearer, time));
+  const metAt = (entry: number, time: number) =>
+    felt.get(entry)?.findLast(({ since }) => since <= time)?.met ?? ALL_MET;
+  const feel = (entry: number, time: number) => {
+    const stage = givingAt(bearer, stageAt(bearer, time));
+    if (!wavedIn(stage) || time >= bearer.tied) {
+      return;
+    }
+    const unit = units.get(entry);
+    const still = unit?.members.length === 1 && paceAt(unit.pieces, time) === 0;
+    const orbit = orbitOf(levelOf(entry, time), time);
+    const month = Math.sqrt((GRAVITY * (stage.mass + entries[entry].mass)) / Real.pow(orbit, 3));
+    const met = metBy(month, spinAt(time).rate(time), still ? NONE_MET : metAt(entry, time));
+    felt.set(entry, [...(felt.get(entry) ?? []), { since: time, met }]);
+  };
   const easedAt = (entry: number, time: number, orbitThen: () => number) => {
     const rider = entries[entry];
     const left = lefts.get(entry)?.findLast(({ since }) => since <= time);
@@ -1198,7 +1246,10 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       const turn = Math.sqrt((GRAVITY * (host.mass + other.mass)) / Real.pow(orbits[1], 3));
       return Math.min(OFFSET_MOST, shared / (step.fast * turn));
     }
-    const signs = signsOf(bearer, [one, other], orbits, time, spinAt(time));
+    const signs = signsOf(bearer, [one, other], orbits, time, spinAt(time), [
+      metAt(inner, time),
+      metAt(outer, time),
+    ]);
     const pair: Member[] = [
       { mass: one.mass, orbit: orbits[0], sign: signs[0] },
       { mass: other.mass, orbit: orbits[1], sign: signs[1] },
@@ -1362,7 +1413,8 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     const host = hostAt(time);
     const members = unit.members.map((entry) => entries[entry]);
     const orbits = unit.members.map((entry) => orbitOf(lineOf(unit, entry, time).value, time));
-    const signs = signsOf(bearer, members, orbits, time, spinAt(time));
+    const mets = unit.members.map((entry) => metAt(entry, time));
+    const signs = signsOf(bearer, members, orbits, time, spinAt(time), mets);
     const links = unit.ties.map((tie): [number, number] => [
       unit.members.indexOf(tie.inner),
       unit.members.indexOf(tie.outer),
@@ -1412,7 +1464,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     const rider = { ...entries[entry], orbit: orbitOf(values.get(entry) ?? 0, time), born: time };
     return rider.led
       ? ledFrom(bearer, rider, time, spinAt(time).store(time))
-      : pathOf(bearer, rider, spinAt(time));
+      : pathOf(bearer, rider, spinAt(time), metAt(entry, time));
   };
   const chainOf = (sorted: number[], ties: Tie[], time: number, values: Map<number, number>) => {
     const anchor = sorted.find((entry) => !own(entry)) ?? null;
@@ -1429,7 +1481,16 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     );
     const leg =
       anchor === null
-        ? driveOf(bearer, riders, scales, passive, time, base, spinAt(time))
+        ? driveOf(
+            bearer,
+            riders,
+            scales,
+            passive,
+            time,
+            base,
+            spinAt(time),
+            sorted.map((entry) => metAt(entry, time)),
+          )
         : scanOf(
             bearer,
             fixed[anchor],
@@ -1450,7 +1511,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       return { swing, pace, least: pace, most: pace };
     }
     const spin = spinAt(time);
-    const [sign] = signsOf(bearer, [rider], [orbit], time, spin);
+    const [sign] = signsOf(bearer, [rider], [orbit], time, spin, [metAt(entry, time)]);
     const pace =
       rider.led && time < bearer.tied && spin.held(time)
         ? paceAt(aloneAt(entry, time, values).pieces, time)
@@ -1702,6 +1763,9 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
           }
         }
       }
+    }
+    for (const entry of asked) {
+      feel(entry, time);
     }
     const values = new Map([...asked].map((entry) => [entry, levelOf(entry, time)]));
     const kept = balanceOf([...asked], [...met], time, values);

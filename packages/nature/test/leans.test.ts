@@ -16,8 +16,10 @@ import {
   cycleOf,
   fateOf,
   orbitAt,
+  type Path,
   pathOf,
   type Rider,
+  trainOf,
 } from "../src/tides.ts";
 
 const NEVER = Number.POSITIVE_INFINITY;
@@ -216,4 +218,34 @@ test("a moon that circles over twice as fast as its planet in gas turns meets no
   const solid = bearerOf({ ...MARS, day: 60 * DAY }, null);
   const small = riderOf(1e18, 5 * MARS.radius);
   assert.ok(fateOf(solid, pathOf(solid, small), GIGAYEAR).fell);
+});
+
+test("moons that come down to the edge of the waves one after another keep their room and stop as the outer comes to it, round a planet that turns evenly and one its star turns faster: leaning-tides.md", () => {
+  const giant = { mass: 3.1e27, radius: 7.7e7, day: 19.6 * HOUR };
+  const even = bearerOf(giant, 1e-6);
+  const hurried = { ...bearerOf(giant, 1e-6, 12 * GIGAYEAR), bid: 19.5 * HOUR };
+  const edge = Math.cbrt((GRAVITY * giant.mass) / ((4 * Math.PI) / giant.day) ** 2);
+  for (const bearer of [even, hurried]) {
+    for (const [inner, outer] of [
+      [4.5e22, 8.5e22],
+      [8.5e22, 4.5e22],
+    ]) {
+      const moons = [riderOf(inner, 1.05 * edge), riderOf(outer, 1.45 * edge)];
+      const { paths, spin } = trainOf(bearer, moons);
+      const at = (path: Path, age: number) => fateOf(bearer, path, age * GIGAYEAR).orbit;
+      const share = (path: Path, age: number) =>
+        monthOf(giant, at(path, age)) / spin.rate(age * GIGAYEAR);
+      const told = `${inner} and ${outer} kg, day bid ${bearer.bid / HOUR} h`;
+      const first = share(paths[0], 0.19);
+      assert.ok(Math.abs(first - 2) < 0.02, `${told}: ${first} of the turning at rest`);
+      const hill = Math.cbrt((inner + outer) / (3 * giant.mass));
+      for (const age of [0.3, 1, 3, 10]) {
+        const [near, far] = paths.map((path) => at(path, age));
+        const room = (2 * (far - near)) / ((far + near) * hill);
+        assert.ok(room > 5.24, `${told} at ${age}: ${room} Hill radii`);
+      }
+      const last = share(paths[1], 10);
+      assert.ok(Math.abs(last - 2) < 0.02, `${told}: ${last} of the turning at the end`);
+    }
+  }
 });

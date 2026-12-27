@@ -19,6 +19,7 @@ const WAVES_SLACK = 0.01;
 
 export const UPRIGHT: Parts = [1, 0, 0, 0, 0];
 export const ALL_MET: Met = [true, true, true, true, true];
+export const NONE_MET: Met = [false, false, false, false, false];
 
 function partsAt(across: number): Parts {
   if (across === 1) {
@@ -73,6 +74,13 @@ function meets(at: number, month: number, turn: number, met: Met): boolean {
 
 export function metBy(month: number, turn: number, met: Met): Met {
   return ORDERS.map((_, at) => meets(at, month, turn, met));
+}
+
+export function edgeUnder(parts: Parts, month: number, turn: number, met: Met): number {
+  return ORDERS.reduce((least, order, at) => {
+    const edge = ((WAVES_REACH + order) * turn) / 2;
+    return parts[at] > 0 && met[at] && edge > month ? Math.min(least, edge) : least;
+  }, Number.POSITIVE_INFINITY);
 }
 
 export function pushOf(
