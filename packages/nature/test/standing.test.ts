@@ -30,6 +30,7 @@ import {
   SOLAR_PATH,
   solarStanding,
 } from "../bin/records.ts";
+import { timesReused } from "../bin/reused.ts";
 import { SHEETS as CHECKED, READ, REGIONS_PATH, YARDSTICK_PATH } from "../bin/sheets.ts";
 import { groupsFound } from "../bin/tests.ts";
 import { groupUnit, partsRecorded, standingNow, unitsAsked } from "../bin/units.ts";
@@ -256,6 +257,64 @@ test("two runs beside each other each add their costs to what the other wrote", 
   assert.deepEqual(both.runs, [3, 2, 1]);
   assert.deepEqual(both.seconds, { gate: [310, 300], forming: [950, 900] });
   assert.deepEqual(both.files, { "a.test.ts": [5] });
+});
+
+test("a unit left out gives the times of its record once, and only when its run is newer than those counted", () => {
+  const files = ["made-one", "made-two"];
+  const units = [90, 91].map((at) => groupUnit({ threads: 1, kept: 20, files }, at));
+  const parts = files.map((file) => `file-${file}`);
+  const names = [...units.map(({ name }) => name), "gate", "sweeps"];
+  const keys = new Map([...names, ...parts].map((name) => [name, KEY]));
+  const lanes = [["made-lane"], ["made-lane", "made-last"]].map((some) => ({
+    threads: 1,
+    kept: 20,
+    files: some,
+  }));
+  const folder = mkdtempSync(join(tmpdir(), "standing-"));
+  const timed = (log: string[], seconds: number, run: number | null, name: string) => {
+    const by = run === null ? "" : `, run ${run} of GitHub Actions`;
+    recorded(name, KEY, `pnpm made${by}`, seconds, log.join("\n"), "abcdef012345", {}, folder);
+  };
+  const timesOf = (counted: number[], left = names) =>
+    timesReused({ left: new Set(left), keys, units, lanes, counted }, folder);
+  const nothing = { measured: new Map(), spent: new Map() };
+  const spent = ["spent 41.2 s: test/made-one.test.ts", "spent 9.0 s: test/made-two.test.ts"];
+  try {
+    timed([...spent, "passed in 51 s: made-one made-two"], 50.6, 7, "check-91");
+    timed(["passed in 3 s: made-one"], 3.4, 8, "file-made-one");
+    timed(["passed in 2 s: made-two"], 2.1, 5, "file-made-two");
+    timed(WHOLE, 600, 7, "gate");
+    timed(["passed in 30 s: made-lane", "passed in 90 s: made-lane made-last"], 90, 7, "sweeps");
+    const whole = timesOf([6, 4], ["check-91", "gate", "sweeps"]);
+    assert.deepEqual(
+      whole.measured,
+      new Map([
+        ["check-91", 50.6],
+        ["gate", 600],
+        ["sweeps-1", 30],
+        ["sweeps-2", 90],
+      ]),
+    );
+    assert.deepEqual(
+      whole.spent,
+      new Map([
+        ["made-one", 41.2],
+        ["made-two", 9],
+      ]),
+    );
+    const inParts = timesOf([6, 4], ["check-92"]);
+    assert.deepEqual(inParts, { ...nothing, spent: new Map([["made-one", 3.4]]) });
+    assert.deepEqual(timesOf([6, 4], []), nothing);
+    const costs = { runs: [6, 4], seconds: { gate: [500] } };
+    const after = costsAfter(costs, 9, whole.measured, whole.spent, {});
+    assert.deepEqual(after.seconds.gate, [600, 500]);
+    assert.deepEqual(timesOf(after.runs), nothing);
+    assert.deepEqual(timesOf([6, 8]), nothing);
+    timed(WHOLE, 600, null, "gate");
+    assert.deepEqual(timesOf([], ["gate"]), nothing);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test("one slow run of the last four moves no unit in the plan", () => {

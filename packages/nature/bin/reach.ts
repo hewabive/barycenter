@@ -306,7 +306,7 @@ export function sweepsReach(): Reach {
   const sweeps = readdirSync(SWEEPS)
     .filter((name) => name.endsWith(".sweep.ts"))
     .map((name) => new URL(name, SWEEPS));
-  return reachOf([...sweeps, new URL("./sweeps.ts", import.meta.url)]);
+  return reachOf([...sweeps, new URL("./spawned.ts", import.meta.url)]);
 }
 
 function examplesNow(): string | null {

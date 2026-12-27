@@ -71,6 +71,18 @@ test("no forming sheet hashes the list of solvers, so a solver named anew leaves
   }
 });
 
+test("the sweeps hash the code of each sweep and what starts it, and not the number of disks round a star", () => {
+  const { kept } = sweepsReach();
+  for (const name of ["test/rings.sweep.ts", "bin/spawned.ts", "src/layout.ts"]) {
+    assert.ok((kept.get(new URL(name, NATURE).href) ?? []).length > 0, name);
+  }
+  const stars = new URL("forming/stars.ts", NATURE);
+  const counted = readFileSync(stars, "utf8").indexOf("const STAR_DISKS = ");
+  assert.ok(counted >= 0, "forming/stars.ts holds the number of disks");
+  const spans = kept.get(stars.href) ?? [];
+  assert.ok(!spans.some(([from, to]) => counted >= from && counted < to));
+});
+
 test("the head of each forming sheet hashes every function its disks run, and that of the sweeps every function a system runs", async () => {
   const session = new Session();
   session.connect();

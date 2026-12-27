@@ -65,8 +65,10 @@ import {
   sweepsStanding,
 } from "./records.ts";
 import { heldTo, type Resumed, resumedOf, runIdOf } from "./resumed.ts";
+import { timesReused } from "./reused.ts";
 import { ran } from "./spawned.ts";
 import { spentIn } from "./spent.ts";
+import { lanesFound } from "./sweeps.ts";
 import { STAYING } from "./tests.ts";
 import { checkUnitsNow, partsLine, partsRecorded, standingNow } from "./units.ts";
 import { type Look, watchedTo } from "./watching.ts";
@@ -979,7 +981,21 @@ try {
       .filter((sheet) => names.some((one) => SHARED.exec(one)?.[1] === sheet))
       .map((sheet) => [sheet, slowSeedsFor(jobs, names, sheet)]),
   );
-  const after = costsAfter(costsNow(), id, measured, spent, slow);
+  const before = costsNow();
+  const reused = timesReused({
+    left: leftNames,
+    keys: new Map([...final.keys, ["sweeps", final.sweeps.key]]),
+    units: checkUnitsNow(),
+    lanes: lanesFound(),
+    counted: before.runs,
+  });
+  const after = costsAfter(
+    before,
+    id,
+    new Map([...reused.measured, ...measured]),
+    new Map([...reused.spent, ...spent]),
+    slow,
+  );
   if (values.write && measured.size > 0) {
     writeFileSync(join(ROOT, COSTS_PATH), costsText(after));
   }
@@ -991,6 +1007,13 @@ try {
             .filter(([name]) => !SHARED.test(name))
             .map(([name, seconds]) => `${name} ${seconds.toFixed(0)}`)
             .join(", ")}`,
+          ...(reused.measured.size === 0
+            ? []
+            : [
+                `costs of records no run counted: ${[...reused.measured]
+                  .map(([name, seconds]) => `${name} ${seconds.toFixed(0)}`)
+                  .join(", ")}`,
+              ]),
           values.write ? `written into ${COSTS_PATH}` : `--write keeps them in ${COSTS_PATH}`,
           ...(spent.size === 0
             ? []
