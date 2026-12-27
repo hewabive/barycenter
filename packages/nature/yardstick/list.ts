@@ -712,6 +712,18 @@ const MAKEUP: Entry[] = [
     ["scatter-terran", "scatter-neptunian", "scatter-jovian"],
   ),
   lone(
+    "red-densities",
+    6,
+    "C",
+    ["Luque and Pallé 2022", "Rogers and others 2023"],
+    "34 planets chosen by the light of their stars, as dense as rock, as half ice and less, 7 of them round one star; a little hydrogen over rock passes for half ice, and few are as cool as the habitable zone",
+    {
+      sheet: "none",
+      where: "on `docs/nature/small-targets.md`",
+      theirs: "0.62, 0.18 and 0.21, none between the first two",
+    },
+  ),
+  lone(
     "trappist-1",
     6,
     "B",
