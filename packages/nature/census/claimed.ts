@@ -1,6 +1,6 @@
 import type { LaidFrom, Sketch, Survey } from "../src/index.ts";
 import { type Bound, boundText, nearOf, spareOf } from "./bounds.ts";
-import { CENTRES, CYCLES, LEANS, NEIGHBORS, OVALS, PLACED } from "./claims/centres.ts";
+import { CENTRES, CYCLES, LEANS, NEIGHBORS, OVALS, PLACED, STIRRED } from "./claims/centres.ts";
 import { APART, LAMPS, LAVA, LIT, RARE, SWUNG, VARIED } from "./claims/drawn.ts";
 import { COINS, MADE } from "./claims/empirical.ts";
 import { MIXED } from "./claims/mixes.ts";
@@ -67,6 +67,7 @@ export const CLAIMS: Claim[] = [
   SHRUNK,
   SHARED,
   NEIGHBORS,
+  STIRRED,
   PLACED,
   OVALS,
   MIXED,

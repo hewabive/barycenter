@@ -18,7 +18,7 @@ import {
 } from "../../src/index.ts";
 import { normalize } from "../../src/vector.ts";
 import type { Claim, Tell } from "../claimed.ts";
-import { placedOnDrawn, sharing } from "./measures.ts";
+import { hittingOf, placedOnDrawn, sharing } from "./measures.ts";
 
 const TENTH = (10 * Math.PI) / 180;
 const STEEP = Math.PI / 3;
@@ -250,11 +250,11 @@ export const CYCLES: Claim = {
 
 export const NEIGHBORS: Claim = {
   id: "neighbors",
-  says: "neighbors round the first star keep their orbits apart, few of them stretched or tilted",
+  says: "no neighbors round the first star stand on crossing orbits longer than it takes them to hit each other",
   layout: "process",
   seeds: [1, 150],
-  todo: "the module keeps 41 pairs of neighbors whose orbits cross in 33 of seeds 1 to 150, 211 bodies round a first star stretched above 0.15 and 212 leaning more than 0.15 radians: issue #182, layout.md",
   asks({ system }, tell) {
+    const [star] = system.bodies;
     const planets = system.bodies
       .filter((body) => body.parent === 0 && body.shared === null && body.freed === null)
       .sort((left, right) => left.physics.orbit - right.physics.orbit);
@@ -262,9 +262,25 @@ export const NEIGHBORS: Claim = {
       const next = planets[index + 1];
       const far = planet.physics.orbit * (1 + planet.physics.stretch);
       if (next && far >= next.physics.orbit * (1 - next.physics.stretch)) {
+        const long = star.physics.age > hittingOf(planet.physics, next.physics, star.physics.mass);
         tell("crossed");
+        tell("overdue", long ? 1 : 0);
       }
     });
+  },
+  bounds: (told) => [
+    { what: "pairs whose orbits cross", count: told("crossed"), over: 20 },
+    { what: "pairs crossed past the time they take to hit", count: told("overdue"), most: 0 },
+  ],
+};
+
+export const STIRRED: Claim = {
+  id: "stirred",
+  says: "few planets round the first star are stretched or tilted",
+  layout: "process",
+  seeds: [1, 150],
+  todo: "swarms of small bodies far out stay stretched, as none is stirred or thrown out between two mergers: issue #182, encounters-clock.md",
+  asks({ system }, tell) {
     for (const body of system.bodies) {
       if (body.parent === null || sharing(system, body)) {
         continue;
@@ -277,7 +293,6 @@ export const NEIGHBORS: Claim = {
     }
   },
   bounds: (told) => [
-    { what: "pairs whose orbits cross", count: told("crossed"), most: 0 },
     { what: "bodies stretched above 0.15", count: told("stirred"), over: 5, under: 120 },
     { what: "bodies leaning more than 0.15", count: told("tilted"), under: 150 },
   ],

@@ -376,6 +376,6 @@ test("a claim with a todo is told once it holds, and never while it does not", (
   const toldWith = (tally: Tally) =>
     claimsUnheld(tally, claim.layout).broken.filter((line) => line.startsWith(`${claim.says}: `));
   assert.deepEqual(toldWith({}), []);
-  assert.equal(claim.id, "neighbors");
-  assert.equal(toldWith({ "claim-neighbors-stirred": 6 }).length, 1);
+  assert.equal(claim.id, "stirred");
+  assert.equal(toldWith({ "claim-stirred-stirred": 6 }).length, 1);
 });
