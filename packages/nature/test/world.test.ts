@@ -440,6 +440,28 @@ test("orbits that lie close are drawn close, and the gaps between groups stay", 
   assert.ok(free(three, far) > 10 * free(one, two), `${free(three, far)}`);
 });
 
+test("a void about a small star is drawn narrower, and the orbits beyond it keep their gaps", () => {
+  const [star, home] = createSystem(1).bodies;
+  const { radius, orbit, year, day } = home.physics;
+  const drawn = (share: number, small: number) => {
+    const planets = [1, 1.5, 2.2].map((span, index) => ({
+      ...home,
+      id: index + 1,
+      physics: { ...home.physics, orbit: share * span * orbit },
+    }));
+    const sun = { ...star, physics: { ...star.physics, radius: small * star.physics.radius } };
+    return arranged([sun, ...planets], { radius, orbit, year, day });
+  };
+  const [near, wide, dead] = [drawn(0.2, 1), drawn(5, 1), drawn(5, 0.012)];
+  const free = ([sun, first]: Body[]) => first.orbit / sun.radius;
+  assert.ok(free(near) < 3 && free(wide) > 3, `${free(near)}, ${free(wide)}`);
+  assert.ok(dead[1].orbit < 0.6 * wide[1].orbit, `${dead[1].orbit} by ${wide[1].orbit}`);
+  for (const at of [2, 3]) {
+    const [gap, same] = [dead, wide].map((bodies) => bodies[at].orbit - bodies[at - 1].orbit);
+    assert.ok(Math.abs(gap / same - 1) < 1e-3, `${gap} for ${same}`);
+  }
+});
+
 test("a survey is the same system on its real scale, with its clock in seconds", () => {
   for (const seed of [1, 2, 26, 396]) {
     const plan = { star: null };
