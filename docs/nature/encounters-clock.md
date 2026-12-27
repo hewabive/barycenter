@@ -1,8 +1,8 @@
 # When neighbours cross
 
-How long bodies without gas keep their order, after the gas ([encounters](encounters.md)) and inside its inner edge ([chains-edge](chains-edge.md)). Three neighbours cross in the time of two if their resonances fill the space between them, and four or more in the time of their row.
-Code: `packages/nature/src/encounters.ts` (`crossingOf`, `besideOf`, `rowOf`, `waitingOf`, `fillingOf`, `collidingOf`).
-Tests: `packages/nature/test/encounters.test.ts`.
+How long bodies without gas keep their order, after the gas ([encounters](encounters.md)) and inside its inner edge ([chains-edge](chains-edge.md)). Three neighbours cross in the time of two if their resonances fill the space between them, four or more in the time of their row, and a chain in resonance is judged whole.
+Code: `packages/nature/src/encounters.ts` (`crossingOf`, `besideOf`, `rowOf`, `waitingOf`, `fillingOf`, `steadyFrom`, `collidingOf`), `chains.ts` (`steadinessOf`).
+Tests: `packages/nature/test/encounters.test.ts`, `chains.test.ts`.
 
 ## Two neighbours
 
@@ -26,6 +26,15 @@ Tests: `packages/nature/test/encounters.test.ts`.
 - Each pair of a row takes a share of its rate, as 10^(−K/0.7) of its own spacing over the sum of all (derived here), so the closest mostly crosses first. All are counted and drawn anew when any of the row changes.
 - Neighbours the tide draws within 2√3 mutual Hill radii cross at that moment (`closingBy`).
 
+## A chain in resonance
+
+- Neighbours the gas left caught in resonance ([chains](chains.md)) stay so until either changes (chosen for play). Two caught always stay, as Hill's limit alone sets theirs (Goldberg and others 2022, their note 2).
+- A chain of three or more stands by a chance that grows with its χ, how much slower its slowest beat is than its fastest libration (`steadinessOf`): one half at 10^0.874 = 7.5 and a logistic of 2.33 a power of ten (`LINKED`; fit here). It is drawn as the least χ the chain needs (`steadyFrom`), once for the chain and anew for what is left of it when a member changes.
+- The fit is to what Goldberg and others (2022, their section 4 and figure 4) count, 30 that stood and 54 that broke among the chains the gas left in the runs of Izidoro and others (2021), each counted once: middle 7.5 (5.6 to 9.9), 2.3 ± 0.6 a power of ten. Their printed curve, its middle at 4.1, gives both kinds equal weight, so it is no chance to last: about 3, where 5 of 24 stood, it says 0.44.
+- They name two cuts, on light planets and on pairs too close, and none by how a system ended; why no more of the 250 runs Izidoro and others name are among them they do not say. They leave out planets under 0.3 Earths; here all count, as those round light stars are light.
+- They followed 50 million years, so the chance to break is a least one. Clean chains, with small swings, break only near χ = 1 (their section 3), as those of Matsumoto and others (2012) do.
+- A chain that stands does not cross, and its links are no gaps of a row. The members of one that does not cross as if they were not caught, as Matsumoto and others find of chains over their longest.
+
 ## Beside what is published
 
 | What | Theirs | Here |
@@ -33,13 +42,13 @@ Tests: `packages/nature/test/encounters.test.ts`.
 | Five Earths 8.4 to 13 Hill radii apart that hold 10⁸, 10⁹, 10¹⁰ turns (Obertas and others 2017, their table 2) | 0.79, 0.47, 0.28 | 0.65, 0.43, 0.26 |
 | Even planets of 10⁻⁷ Suns, five or more, 8 and 10 apart: logarithm of turns (Chambers and others 1996, their table I) | 6.1, 7.6 | 5.6, 7.4 |
 | Seven of 3 to 9 Earths 9 and 10 apart that hold 10^8.5 turns (Pu and Wu 2015, their equation 11) | 0.57, 0.87 | 0.50, 0.84 |
+| Longest steady chain at 6:5, 7:6, 8:7 of 10⁻⁵ Suns and 4:3 of 10⁻⁴ (Matsumoto and others 2012, their table 1), here by χ ≥ 1 | 8, 4, 3, 7 | 7, 5, 2, 5 |
 
 - Twelve groups each of three, four, five and seven planets of 3 to 9 Earths, 8.75 ± 1.5 Hill radii apart and round, followed by their orbits for 5×10⁷ turns: 12, 9, 8 and 5 hold, where the rules expect 12, 6.3, 5.7 and 5.4 (computed here).
 
 ## Known wrong
 
-- Chains in resonance cross in the time of any row, where Matsumoto and others (2012) find those of no more than 3 to 8 planets, by their resonance and mass, not to cross.
-- More pairs stay in resonance than are counted. The chains the gas leaves are too light and too far apart to cross by themselves, where those of Izidoro and others (2017) mostly do, and no other cause parts them here; so the row `periods-2.1` of [the sheet](../generated/forming.md) stands high (Fabrycky and others 2014) until the disk gives heavier chains.
+- More pairs stay in resonance than are counted. The chains the gas leaves are too light and too far apart to cross by themselves, where those of Izidoro and others (2017) mostly do, and no other cause parts them here; so of the neighbours Kepler would see too many stand closer than 1.5 in period, the row `periods-1.5` of [the sheet](../generated/forming.md) (Fabrycky and others 2014), until the disk gives heavier chains.
 - Even planets hold up to 10⁴ times shorter or longer as their periods stand near a commensurability (Obertas and others 2017, their section 5.1), not followed.
 - Close light planets cross too soon: even ones of 10⁻⁷ Suns 6 mutual Hill radii apart after 10^3.7 turns, where Chambers and others (1996, their table I) give 10^4.6, a factor of eight; from 8 to 10 apart within a factor of four.
 - Uneven light planets hold too often: of twelve groups of seven of 0.05 to 0.15 Earths, 9.75 ± 1.5 apart, none holds 5×10⁷ turns, where the rules expect 4.3 (computed here).

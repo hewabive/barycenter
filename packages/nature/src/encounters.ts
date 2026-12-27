@@ -1,4 +1,5 @@
 import { mixedOf } from "./architecture.ts";
+import { steadinessOf } from "./chains.ts";
 import type { Fed, Feeding } from "./feeding.ts";
 import type { Formed } from "./forming.ts";
 import type { Blow } from "./history.ts";
@@ -7,6 +8,7 @@ import { radiusOf, wrapped } from "./interior.ts";
 import { EARTH_MASS, GRAVITY, READ_MOST, SUN_MASS, yearOf } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
+import type { Step } from "./resonance.ts";
 import { scatter, type Taken } from "./scattering.ts";
 import { laplaceOf, tugsOf, turningOf } from "./secular.ts";
 import { type Braking, brakingOf } from "./spin.ts";
@@ -96,6 +98,7 @@ const CROSSING = { scale: 2.3, spread: 0.43, stable: 2 * Math.sqrt(3), oval: 0.9
 const FILLING = 6.55;
 const LEANS = 0.25;
 const ROW = { gaps: 3, apart: 20, members: 4 };
+const LINKED = { middle: 0.874, slope: 2.33 };
 const LASTING = { mass: 6 * EARTH_MASS, spacing: 0.5, uneven: 0.5, first: 0.6, time: 0.35 };
 const STEPS = 1e6;
 const REACHED = { inner: [1.2, 0.28], outer: [1.7, 0.31], within: 2, overlap: 2.2 };
@@ -126,6 +129,7 @@ const DRAWS = {
   move: 7,
   wait: 8,
   row: 9,
+  chain: 10,
 };
 const NEAR = { last: 8, most: 0.1 };
 const LEANING = 2 / 3;
@@ -545,6 +549,9 @@ export function fillingOf([low, middle, high]: Neighbour[], star: number): numbe
   return (FILLING * (masses / star) * Real.pow(share * (1 - share), 1.5)) / Real.pow(spacing, 4);
 }
 
+export const steadyFrom = (draw: number): number =>
+  Real.pow(10, LINKED.middle + Real.log(draw / (1 - draw)) / LINKED.slope);
+
 export interface Row<Body> {
   bodies: Body[];
   held: boolean[];
@@ -945,7 +952,7 @@ function putBack(planets: Planet[], places: Seat[]): void {
 
 export interface Grown {
   bodies: (Pick<Formed, "solids" | "gas" | "gathered" | "seeds" | "orbit"> &
-    Partial<Pick<Formed, "growth" | "joinings">> & {
+    Partial<Pick<Formed, "growth" | "joinings" | "outer">> & {
       stretch?: number;
       apse?: number;
     })[];
@@ -968,6 +975,9 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     .sort((one, two) => one.orbit - two.orbit);
   const apses = new Map<number, number>(
     forming.bodies.flatMap(({ apse }, id) => (apse === undefined ? [] : [[id, apse]])),
+  );
+  const links = new Map<number, Step>(
+    forming.bodies.flatMap(({ outer }, id) => (outer ? [[id, outer]] : [])),
   );
   const since = new Map<number, number>(planets.map(({ id }) => [id, forming.end]));
   const changes = new Map<number, number>();
@@ -1069,6 +1079,34 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         changes.get(high.id) ?? 0,
       ),
     );
+  const steadyAmong = (giants: Set<Planet>): Set<Planet> => {
+    const steady = new Set<Planet>();
+    let chain: Planet[] = [];
+    let steps: Step[] = [];
+    for (const [index, planet] of planets.entries()) {
+      const next = planets[index + 1];
+      const step = links.get(planet.id);
+      const holds =
+        step !== undefined &&
+        next?.id === planet.id + 1 &&
+        [planet, next].every((one) => !giants.has(one) && !changes.has(one.id));
+      chain.push(planet);
+      if (holds) {
+        steps.push(step);
+        continue;
+      }
+      const members = chain.map((one) => ({ mass: massOf(one), orbit: one.orbit }));
+      const lot = mixedOf(setup.luck, DRAWS.chain, ...chain.map(({ id }) => id));
+      const least = steadyFrom(createRandom(lot).next());
+      if (steps.length > 0 && steadinessOf(members, steps, star) >= least) {
+        for (const member of chain.slice(0, -1)) {
+          steady.add(member);
+        }
+      }
+      [chain, steps] = [[], []];
+    }
+    return steady;
+  };
   const spreadOf = (low: Planet, high: Planet) =>
     Real.pow(10, CROSSING.spread * normalOf(drawsOf(DRAWS.spread, low, high)));
   const excitedOf = (planet: Planet, by: Planet, draw: number) =>
@@ -1556,6 +1594,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     };
     const followed = planets.map(led);
     const heavy = new Set(giants.map(({ id }) => id));
+    const steady = steadyAmong(giant);
     let first: Due | undefined;
     waits = [];
     const consider = (
@@ -1600,13 +1639,16 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       if (giant.has(low) || giant.has(high)) {
         continue;
       }
+      if (steady.has(low) && crossingOf(low, high, star) > 0) {
+        continue;
+      }
       const beside = besideOf(planets, index, (planet) => giant.has(planet));
       const row = rowOf(
         followed,
         index,
         star,
         ({ id }) => heavy.has(id),
-        () => false,
+        (at) => steady.has(planets[at]),
       );
       consider(low, high, beside === Number.POSITIVE_INFINITY, false, beside, row);
     }

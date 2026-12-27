@@ -297,7 +297,11 @@ export function growthsOf(members: Linked[], steps: Step[], star: number): numbe
   return growths;
 }
 
-export function steadinessOf(members: Linked[], steps: Step[], star: number): number {
+export function steadinessOf(
+  members: Pick<Linked, "mass" | "orbit">[],
+  steps: Step[],
+  star: number,
+): number {
   let [slowest, fastest] = [Number.POSITIVE_INFINITY, 0];
   for (const [index, { fast, slow }] of steps.entries()) {
     const { mass, orbit } = members[index];

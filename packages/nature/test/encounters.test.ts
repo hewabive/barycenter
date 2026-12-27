@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { diskOf } from "../forming/disks.ts";
+import { steadinessOf } from "../src/chains.ts";
 import {
   besideOf,
   clearingOf,
@@ -26,6 +27,7 @@ import {
   secularOf,
   settle,
   sizeOf,
+  steadyFrom,
   totalsOf,
   unheldIn,
   waitingOf,
@@ -233,6 +235,69 @@ test("the closest pair of a row waits least at one draw, and a giant or a gap of
   assert.equal(rowOf(bodies, 1, SUN_MASS, none, none).bodies.length, 5);
   const third = (planet: Planet) => planet === bodies[3];
   assert.equal(rowOf(bodies, 1, SUN_MASS, third, none).bodies.length, 3);
+});
+
+test("as many chains stay whole at each steadiness as of the 84 systems Goldberg and others 2022 follow in their figure 4, within twice the scatter of their count", () => {
+  const random = createRandom(37);
+  const least = Array.from({ length: 20000 }, () => steadyFrom(random.next()));
+  for (const [middle, whole, broken] of [
+    [-0.89, 1, 10],
+    [0.03, 1, 12],
+    [0.48, 5, 19],
+    [0.88, 13, 10],
+    [1.24, 7, 2],
+    [1.77, 3, 1],
+  ]) {
+    const share = least.filter((one) => one <= 10 ** middle).length / least.length;
+    const count = whole + broken;
+    const scatter = Math.sqrt(count * share * (1 - share));
+    assert.ok(
+      Math.abs(whole - share * count) <= 2 * Math.max(scatter, 0.5),
+      `${share * count} of ${count} about 10^${middle}, theirs ${whole}`,
+    );
+  }
+});
+
+test("planets the gas leaves in resonance cross as often as the same planets free, but for the share their steadiness keeps", () => {
+  const crossedOf = (count: number, mass: number, fast: number, linked: boolean) => {
+    const step = { fast, slow: fast - 1 };
+    const ratio = Math.cbrt(fast / step.slow) ** 2;
+    const bodies = Array.from({ length: count }, (_, at) => ({
+      ...rocky(mass * EARTH_MASS, 0.1 * AU * ratio ** at),
+      outer: linked && at < count - 1 ? step : null,
+    }));
+    const members = bodies.map(({ solids, orbit }) => ({ mass: solids, orbit }));
+    const steadiness = steadinessOf(
+      members,
+      Array.from({ length: count - 1 }, () => step),
+      SUN_MASS,
+    );
+    const lucks = Array.from({ length: 200 }, (_, luck) => luck);
+    const met = lucks.filter((luck) => {
+      const setup = { star: SUN_MASS, age: 5e9 * YEAR, luck, surfaceAt: () => SUN_RADIUS };
+      return encountersOf({ bodies, end: 0 }, setup).encounters.length > 0;
+    });
+    return { steadiness, share: met.length / lucks.length };
+  };
+  const random = createRandom(41);
+  const least = Array.from({ length: 20000 }, () => steadyFrom(random.next()));
+  for (const [count, mass, fast] of [
+    [10, 8, 5],
+    [8, 5, 4],
+    [5, 5, 4],
+    [5, 3, 4],
+  ]) {
+    const free = crossedOf(count, mass, fast, false).share;
+    const { steadiness, share } = crossedOf(count, mass, fast, true);
+    const loose = least.filter((one) => one > steadiness).length / least.length;
+    assert.ok(free > 0.5, `${free} cross when free`);
+    assert.ok(
+      Math.abs(share - free * loose) < 0.1,
+      `${share} at a steadiness of ${steadiness}, ${free} when free`,
+    );
+  }
+  const pair = crossedOf(2, 8, 8, true);
+  assert.equal(pair.share, 0);
 });
 
 test("two beside a far third cross where their stretches make their resonances overlap by the equation 19 of Hadden and Lithwick 2018, and not under it", () => {

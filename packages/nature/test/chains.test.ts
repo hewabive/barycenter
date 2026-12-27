@@ -377,6 +377,22 @@ test("from the bodies and the gas of Izidoro and others 2017 the inner edge keep
   assert.ok(middle > 3 && middle < 5.5, `${middle} Earths`);
 });
 
+test("a chain is steady up to the number of planets Matsumoto and others 2012 find in their table 1, to a third in the measure", () => {
+  for (const [fast, share, most] of [
+    [6, 1e-5, 8],
+    [7, 1e-5, 4],
+    [8, 1e-5, 3],
+    [4, 1e-4, 7],
+  ]) {
+    const [last, next] = [most, most + 1].map((count) => {
+      const fasts = Array.from({ length: count - 1 }, () => fast);
+      const bodies = Array.from({ length: count }, () => ({ share, pace: 0, rounding: 0 }));
+      return steadinessOf(membersOf(bodies, fasts), fasts.map(stepOf), SUN_MASS);
+    });
+    assert.ok(last >= 2 / 3 && next <= 1.5, `${fast}: ${last} at ${most}, ${next} beyond`);
+  }
+});
+
 test("a chain is steady up to the masses Goldberg and others 2022 print, and a pair at any (their equation 6)", () => {
   const steadyAt = (share: number, count: number, fast: number) => {
     const bodies = Array.from({ length: count }, () => ({ share, pace: 0, rounding: 0 }));
