@@ -303,7 +303,10 @@ const TURNED_FROM = 3.17 * GIGAYEAR;
 const TURNED_TO = 3.23 * GIGAYEAR;
 const SOON = 1e-3 * GIGAYEAR;
 
-test("a sea that freezes over again soon after it opened is seen to, however late in the life of its body", () => {
+const stateOf = ({ open, turns }: Surface) =>
+  turns !== undefined ? "turning" : open > 0 ? "open" : "frozen";
+
+test("a sea that freezes over again soon after it opened is seen to, however late in the life of its body, in steps of their own or as the turns of one", () => {
   const { vent } = probeOf({
     suns: 1,
     age: TURNED_TO,
@@ -312,15 +315,22 @@ test("a sea that freezes over again soon after it opened is seen to, however lat
     living: late({ weathering: 30 }, TURNED_FROM),
   });
   const past = vent?.past ?? [];
-  const turns = past.filter(
-    ({ open, since }, at) => since > TURNED_FROM && open > 0 !== past[at - 1].open > 0,
+  const changes = past.filter(
+    (step, at) => step.since > TURNED_FROM && stateOf(step) !== stateOf(past[at - 1]),
   );
-  const spells = turns.flatMap(({ open, since }, at) =>
-    open > 0 ? [((turns[at + 1]?.since ?? TURNED_TO) - since) / GIGAYEAR] : [],
+  const walked = changes.flatMap((step, at) =>
+    stateOf(step) === "open" ? [(changes[at + 1]?.since ?? TURNED_TO) - step.since] : [],
   );
+  const turned = past.flatMap(({ since, turns }, at) => {
+    const span = since - Math.max(TURNED_FROM, past[at - 1]?.since ?? 0);
+    return turns === undefined || span <= 0
+      ? []
+      : Array.from({ length: Math.floor(span / turns.period) }, () => turns.warm * turns.period);
+  });
+  const spells = [...walked, ...turned];
   assert.ok(
-    spells.length >= 2 && spells.every((spell) => spell * GIGAYEAR < SOON),
-    `open for ${spells} billion years`,
+    spells.length >= 2 && spells.every((spell) => spell > 0 && spell < SOON),
+    `open for ${spells.map((spell) => spell / GIGAYEAR)} billion years`,
   );
 });
 
