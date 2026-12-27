@@ -27,14 +27,14 @@ export const PUBLISHED = [
 export const rootMeanSquare = (spins: number[]): number =>
   Math.sqrt(spins.reduce((sum, spin) => sum + spin ** 2, 0) / spins.length);
 
-function rockyOf({ lot, site, history }: Placed): Struck | null {
+function rockyOf({ lot, site, moves }: Placed): Struck | null {
   const body = { ...lot, ...framed(lot, site) };
   if (wrapped(body) || body.ice >= ICY_SHARE) {
     return null;
   }
   const { mass, radius, free: day } = body;
   const { share, reach } = lot.moon ?? { share: 0, reach: 0 };
-  const merged = history?.marks.some(({ blow }) => blow !== undefined);
+  const merged = moves?.marks.some(({ blow }) => blow !== undefined);
   if (!merged || day === null) {
     return { mass, share, spin: null };
   }
