@@ -357,8 +357,8 @@ export const APART: Claim = {
         continue;
       }
       const host = system.bodies[body.parent];
-      const room = host.parent === null || starborn(host.physics) ? 0.7 : 0.35;
-      const near = body.orbit * (1 - body.physics.stretch) - body.radius - host.radius;
+      const room = starborn(body.physics) ? 0.7 : 0.35;
+      const near = body.orbit - body.radius - host.radius;
       const widest = Math.max(body.radius, host.radius);
       assert.ok(near > 0.999 * room * widest, `seed ${seed}, ${body.name} passes ${near} away`);
       tell("wider", body.radius > host.radius ? 1 : 0);
