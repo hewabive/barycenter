@@ -25,14 +25,31 @@ How much faster than the longest step the gas must settle for its path to be lef
 
 | `handed`     | over 10^-3 | 10^-4 to 10^-3 | 10^-5 to 10^-4 | 10^-7 to 10^-5 | not ended, of 1205 |
 | ------------ | ---------- | -------------- | -------------- | -------------- | ------------------ |
-| 1            | 1.0, 6     | 2.0, 7         | 1.9, 14        | 3.8, 24        | 3                  |
-| 3            | 0.9, 5     | 2.0, 7         | 1.8, 14        | 3.8, 26        | 1                  |
-| 10           | 0.7, 4     | 1.9, 7         | 1.9, 14        | 4.3, 26        | 1                  |
-| 30           | 0.7, 4     | 1.7, 7         | 1.9, 14        | 3.6, 26        | 3                  |
-| 100          | 0.7, 4     | 1.5, 6         | 1.8, 14        | 3.0, 19        | 0                  |
-| never let go | 0.7, 4     | 1.4, 6         | 1.5, 14        | 1.7, 11        | 24                 |
+| 1            | 1.0, 6     | 2.0, 7         | 2.4, 18        | 3.6, 20        | 0                  |
+| 3            | 0.9, 5     | 2.0, 7         | 2.1, 13        | 3.0, 14        | 0                  |
+| 10           | 0.7, 3     | 1.8, 6         | 2.1, 13        | 3.3, 18        | 0                  |
+| 30           | 0.7, 3     | 1.8, 6         | 2.0, 13        | 3.7, 16        | 0                  |
+| 100          | 0.7, 3     | 1.6, 6         | 2.0, 13        | 2.6, 11        | 0                  |
+| never let go | 0.7, 3     | 1.4, 6         | 1.6, 13        | 2.1, 14        | 27                 |
 
 All lie far within the factor of two; 100 is taken as the nearest to the judge that ends every one of these walks.
+
+## Where little gas is left
+
+Under 10^-4 of the core in gas (`scant`) a step takes more of it, as that share over what is left to the power 1/4 (`easing`). Both are set by the error against the same judge on the same walks, in percent (computed here):
+
+| power, from | over 10^-3 | 10^-4 to 10^-3 | 10^-5 to 10^-4 | 10^-7 to 10^-5 | thousands of steps |
+| ----------- | ---------- | -------------- | -------------- | -------------- | ------------------ |
+| 0           | 0.7, 3     | 1.6, 6         | 1.8, 13        | 3.0, 17        | 324                |
+| 0.15, 10^-4 | 0.7, 3     | 1.6, 6         | 1.9, 13        | 2.9, 14        | 196                |
+| 0.25, 10^-4 | 0.7, 3     | 1.6, 6         | 2.0, 13        | 2.6, 11        | 163                |
+| 0.35, 10^-4 | 0.7, 3     | 1.6, 6         | 2.1, 13        | 4.6, 20        | 146                |
+| 0.5, 10^-4  | 0.7, 3     | 1.6, 6         | 2.2, 14        | 7.6, 44        | 134                |
+| 0.25, 10^-3 | 0.7, 3     | 1.7, 7         | 2.6, 17        | 4.8, 22        | 130                |
+
+A quarter from 10^-4 is the longest step that no share of the gas pays for. Left out of both tables is one walk that hard light strips at a steady rate: the judge ends it bare, the fast form some 10^4 years short of that, with 10^-7 of its core (computed here).
+
+Over a long past the small error grows with the loss. A planet of 1.3 Earths round a Sun keeps 1.8·10^-6 of its mass in gas after 9 billion years and is at 188 K, where steps a quarter and an eighth as long leave 2.5·10^-6 and 206 K (computed here).
 
 ## Where the loss ends
 

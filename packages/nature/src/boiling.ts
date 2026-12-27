@@ -103,6 +103,8 @@ const STEP = {
   warmed: 0.02,
   balances: 6,
   handed: 100,
+  scant: 1e-4,
+  easing: 0.25,
   felt: 1e-3,
   age: 0.4,
   idle: 1e-4,
@@ -117,6 +119,7 @@ const THINNEST = 0.01;
 const EDGE = 1e-3;
 const LACKS = 0.9;
 const DENSITIES: [number, number] = [-700, 14];
+const [LACK_LEAST, LACK_MOST] = [1e-13, 60];
 const INVERSE = 3;
 const OVERFULL = 50;
 
@@ -582,6 +585,63 @@ function leanOf(
   return nearOf(missOf, guess, stride, [least, most], close);
 }
 
+interface Lying {
+  lying: number;
+  held: number;
+}
+
+interface Drained {
+  at: number;
+  lost: number;
+  blown: number;
+}
+
+interface Lacked extends Omit<Drained, "blown"> {
+  held: number;
+  needed: number;
+}
+
+function lackedOf(
+  lackedAt: (lack: number) => Lacked,
+  first: number,
+  most: number,
+  close: number,
+): Lacked {
+  let [low, high] = [0, most];
+  let last = Math.min(first, 0.5 * most);
+  let found = lackedAt(last);
+  let lack = last * Real.exp(Math.max(-0.7, Math.min(0.7, found.held - found.needed)));
+  for (let round = 0; round < SOLVE.rounds && high - low > LACK_LEAST; round++) {
+    if (Math.abs(found.held - found.needed) < close) {
+      return found;
+    }
+    [low, high] = found.held > found.needed ? [last, high] : [low, last];
+    if (!(lack > low && lack < high)) {
+      lack = low > 0 ? Math.sqrt(low * high) : high / 30;
+    }
+    const next = lackedAt(lack);
+    const steep = Math.max(0, (found.held - next.held) / (lack - last));
+    const lean = Math.max(0, (next.needed - found.needed) / Real.log(lack / last));
+    [found, last] = [next, lack];
+    lack = crossingOf(steep, lean, next.held - next.needed + steep * last, last);
+  }
+  return found;
+}
+
+function crossingOf(steep: number, lean: number, sum: number, from: number): number {
+  let at = 0;
+  const rise = steep * from;
+  for (let round = 0; round < SOLVE.newton; round++) {
+    const raised = rise * Real.exp(at);
+    const by = (raised + lean * at - sum) / (raised + lean);
+    at -= by;
+    if (Math.abs(by) < 1e-10) {
+      break;
+    }
+  }
+  return from * Real.exp(at);
+}
+
 interface Trial {
   label: number;
   depth: number;
@@ -687,28 +747,58 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       : nearOf(missOf, depth, 0.02, bounds, SOLVE.close);
     return depth;
   };
-  const calmOf = (
+  const drainedOf = (
     mass: number,
-    outer: number,
-    lossOf: (held: number) => number,
     span: number,
-    start: number,
-  ) => {
-    const lyingAt = (at: number) => lyingOf(Real.exp(at), swollen, mass, lowest, outer);
-    const missOf = (at: number) => {
-      const lying = lyingAt(at);
-      return Real.log((lying + span * lossOf(Real.exp(farOf(layer.held, mass, outer)))) / gas);
+    whole: number,
+    least: number,
+    first: number,
+    lyingAt: (at: number) => Lying,
+    boundsAt: (at: number) => [number, number],
+  ): Drained => {
+    const calm = lyingAt(whole);
+    const { density, heat } = around;
+    const calmly = escapingOf(mass, Real.exp(calm.held), density, heat);
+    const lackedAt = (lack: number): Lacked => {
+      const at = whole - lack;
+      const { lying, held } = lyingAt(at);
+      const lost = Math.max(0, calm.lying - lying) / span;
+      return { at, lost, held, needed: Real.log(holdingOf(mass, lost, density, heat)) };
     };
-    const whole = leanOf((at) => Real.log(lyingAt(at) / gas), start, 0.01, DENSITIES, 1e-9);
-    const at = span > 0 ? leanOf(missOf, whole, 1e-3, [whole - 60, whole], 1e-9) : whole;
-    lyingAt(at);
-    const held = Real.exp(farOf(layer.held, mass, outer));
+    const start = first > 0 ? first : Math.min(1e-3, (span * calmly) / gas);
+    const { at: free, lost: blown } =
+      span * calmly > 1e-9 * gas
+        ? lackedOf(lackedAt, start, whole - least, 1e-9)
+        : { at: whole, lost: calmly };
+    const [bare, full] = boundsAt(free);
+    const side = blown > full ? 1 : blown < bare ? 0 : undefined;
+    if (side === undefined) {
+      return { at: free, lost: blown, blown };
+    }
+    const missOf = (at: number) => Real.log((lyingAt(at).lying + span * boundsAt(at)[side]) / gas);
+    const at = leanOf(missOf, free, 0.01, [least, whole], 1e-9);
+    return { at, lost: boundsAt(at)[side], blown };
+  };
+  const calmOf = (mass: number, outer: number, span: number, start: number) => {
+    const lyingAt = (at: number): Lying => {
+      const lying = lyingOf(Real.exp(at), swollen, mass, lowest, outer);
+      return { lying, held: farOf(layer.held, mass, outer) };
+    };
+    const missOf = (at: number) => Real.log(lyingAt(at).lying / gas);
+    const whole = leanOf(missOf, start, 0.01, DENSITIES, 1e-9);
+    const bounds = span > 0 ? boundsOf(mass, lowest) : undefined;
+    const { at, blown } =
+      bounds === undefined
+        ? { at: whole, blown: 0 }
+        : drainedOf(mass, span, whole, whole - LACK_MOST, 0, lyingAt, () => bounds);
+    const held = Real.exp(lyingAt(at).held);
     const thick = Number.isNaN(label)
       ? warmestLabelOf(Real.exp(at), overHeat, row)
       : thickLabelOf(Real.exp(at), overHeat, label, row);
-    return { label: thick, held };
+    return { label: thick, held, blown, whole };
   };
   let warmer = 0;
+  let touching = { label: Number.NaN, depth: Number.NaN, whole: DENSITIES[0] };
   const touchOf = () => {
     const touchAt = (at: number) => {
       warmer = at;
@@ -754,7 +844,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   const touchedOf = () => {
     const mass = core + gas;
     const outer = Math.max(CRAMPED * radius, sonicOf(mass));
-    const calm = calmOf(mass, outer, () => 0, 0, DENSITIES[0]);
+    const calm = calmOf(mass, outer, 0, touching.whole);
     if (calm.label < LABELS.to && calm.held >= around.density) {
       return undefined;
     }
@@ -767,9 +857,19 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       const reach = reachAt(depthOf((place) => wholeAt(place, mass, outer) - gas, outer));
       return logHeldAt(reach, mass, outer) - Real.log(around.density);
     };
-    depth = Number.NaN;
-    const found = rootOf(overOf, LABELS.from, Math.min(calm.label, LABELS.to), SOLVE.close);
+    const thickest = Math.min(calm.label, LABELS.to);
+    depth = touching.depth;
+    const found = Number.isNaN(touching.label)
+      ? rootOf(overOf, LABELS.from, thickest, SOLVE.close)
+      : nearOf(
+          (trial) => -overOf(trial),
+          touching.label,
+          0.05,
+          [LABELS.from, thickest],
+          SOLVE.close,
+        );
     overOf(found);
+    touching = { label: found, depth, whole: calm.whole };
     const reach = reachAt(depth);
     readOf(row, body, gas, reach, read, true);
     const energy =
@@ -809,15 +909,22 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     4 * Math.PI * RADIATION * Real.pow(around.heat, 4) * face * face;
   const asksMore = (mass: number, { lost, reach }: Trial, face: number) =>
     lost * GRAVITY * mass > shoneOn(face) * reach;
-  const lossOf = (mass: number, held: number, reach: number) => {
-    const blown = escapingOf(mass, held, around.density, around.heat);
+  const boundsOf = (mass: number, reach: number): [number, number] => {
     const hard = around.hard ?? 0;
-    if (!(limited && blown > 0) && !(hard > 0)) {
-      return blown;
+    if (!limited && !(hard > 0)) {
+      return [0, Number.POSITIVE_INFINITY];
     }
     const face = faceOf(row, mass, reach);
-    const slowed = limited ? Math.min(blown, (shoneOn(face) * reach) / (GRAVITY * mass)) : blown;
-    return Math.max(slowed, strippedOf(mass, face));
+    const most = limited ? (shoneOn(face) * reach) / (GRAVITY * mass) : Number.POSITIVE_INFINITY;
+    return [strippedOf(mass, face), most];
+  };
+  const lossOf = (mass: number, held: number, reach: number) => {
+    const blown = escapingOf(mass, held, around.density, around.heat);
+    if (!(limited && blown > 0) && !((around.hard ?? 0) > 0)) {
+      return blown;
+    }
+    const [least, most] = boundsOf(mass, reach);
+    return Math.max(Math.min(blown, most), least);
   };
   const strippedOf = (mass: number, face: number) =>
     (EFFICIENCY * Math.PI * face * face * face * (around.hard ?? 0)) / (GRAVITY * mass);
@@ -894,11 +1001,9 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     rowAt(Math.min(label + 1, LABELS.to), overHeat, row);
     const { density } = row.over;
     const holds = layerOf(curveOf(), density, bondiOf(mass), lowest, outer, layer).mass;
-    ceiling =
-      holds > gas
-        ? calmOf(mass, outer, (held) => lossOf(mass, held, lowest), span, Real.log(density)).label
-        : Number.POSITIVE_INFINITY;
-    if (ceiling > Math.min(label + 10 * most, LABELS.to)) {
+    const calm = holds > gas ? calmOf(mass, outer, span, Real.log(density)) : undefined;
+    ceiling = calm?.label ?? Number.POSITIVE_INFINITY;
+    if (calm === undefined || ceiling > Math.min(label + 10 * most, LABELS.to)) {
       return false;
     }
     const [at] = trials;
@@ -921,19 +1026,42 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     at.light *= shareOf(base);
     at.base = base;
     at.heat = (heat + mixed * base) / (1 + mixed);
+    const [least, full] = boundsOf(mass, lowest);
+    at.lost = Math.max(Math.min(calm.blown, full), least);
+    at.left = Math.max(0, gas - span * at.lost);
     swollen = (row.over.swollen * (base - overHeat)) / (turned - overHeat);
     return true;
   };
   const slowOf = (mass: number, outer: number, span: number, guess: number) => {
     const [at] = trials;
+    const bounds: [number, number] = [shallowest, deepestOf(outer)];
+    let whole = Number.isNaN(depth) ? 0.5 * (bounds[0] + bounds[1]) : depth;
+    let first = 0;
+    const lyingAt = (place: number): Lying => {
+      const reach = reachAt(place);
+      return { lying: wholeAt(reach, mass, outer), held: logHeldAt(reach, mass, outer) };
+    };
+    const boundsAt = (place: number) => boundsOf(mass, reachAt(place));
+    const thinned = (): Drained => {
+      const { lying, held } = lyingAt(shallowest);
+      const lost = lossOf(mass, Real.exp(held), reachAt(shallowest));
+      if (lying + span * lost >= gas) {
+        return { at: shallowest, lost, blown: lost };
+      }
+      whole = leanOf((place) => Real.log(lyingAt(place).lying / gas), whole, 0.02, bounds, 1e-9);
+      return drainedOf(mass, span, whole, shallowest, first, lyingAt, boundsAt);
+    };
     const pullAt = (trial: number) => {
       at.label = trial;
       rowAt(trial, overHeat, row);
-      at.depth = depthOf((reach) => {
-        const held = wholeAt(reach, mass, outer);
-        return held + span * lossOf(mass, heldAt(reach, mass, outer), reach) - gas;
-      }, outer);
-      return pullOf(judge(at, mass, outer, span), span);
+      const drained = thinned();
+      first = Math.max(0, whole - drained.at);
+      depth = drained.at;
+      at.depth = depth;
+      judge(at, mass, outer, span);
+      at.lost = drained.lost;
+      at.left = Math.max(0, gas - span * drained.lost);
+      return pullOf(at, span);
     };
     const highest = Math.min(ceiling, label + 10 * most, LABELS.to);
     const lowestLabel = Math.min(label, highest) - 10 * most;
@@ -1004,8 +1132,9 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       overHeat = litHeatOf();
       next = solvedOf();
     }
+    const relief = Math.max(1, Real.pow((STEP.scant * core) / gas, STEP.easing));
     const change = Math.max(
-      (STEP.most / STEP.lost) * Real.log(gas / Math.max(next.left, 1e-300)),
+      (STEP.most / (STEP.lost * relief)) * Real.log(gas / Math.max(next.left, 1e-300)),
       next.left > GONE * core
         ? Math.min(1, STEP.handed * settlingIn(next)) * Math.abs(next.label - label)
         : 0,
