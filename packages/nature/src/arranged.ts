@@ -63,42 +63,50 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
     }));
     const own = Math.max(trim(radius[id]), ...lanes[id].map((lane) => lane.outer));
     const gap = sun ? PLANET_GAP : MOON_GAP;
-    const room = sun ? STAR_ROOM : CLEARANCE;
-    let edge = own * room;
+    const wideRoom = sun ? STAR_ROOM : CLEARANCE;
+    let edge = own;
     let last: number | null = null;
-    const beyond = (at: number) =>
-      last === null ? edge : edge + Math.max(gap, drawn(at) - drawn(last));
+    const beyond = (at: number, room: number) =>
+      Math.max(own * room, last === null ? 0 : edge + Math.max(gap, drawn(at) - drawn(last)));
     const belts = sun ? physics.disks : physics.disks.filter((disk) => disk.lasts === 0);
     const around = [
       ...bodies
         .filter((child) => child.parent === id && child.shared === null)
-        .map((child) => ({ at: child.physics.orbit, child, belt: null })),
-      ...belts.map((belt) => ({ at: belt.inner, child: null, belt })),
+        .map((child) => ({ at: child.physics.orbit, child, belt: null, lane: null })),
+      ...belts.flatMap((belt) => {
+        const lane = { inner: 0, outer: 0, year: turn(belt, physics.mass) };
+        lanes[id].push(lane);
+        return [
+          { at: belt.inner, child: null, belt, lane },
+          { at: belt.outer, child: null, belt: null, lane },
+        ];
+      }),
     ].sort((left, right) => left.at - right.at);
-    for (const { child, belt } of around) {
+    for (const { at, child, belt, lane } of around) {
       if (child !== null) {
         const sharers = bodies.filter((other) => other.shared?.with === child.id);
         const span = Math.max(reach(child.id), ...sharers.map((other) => reach(other.id)));
         const wide = Math.max(radius[child.id], ...sharers.map((other) => radius[other.id]));
+        const star = starborn(child.physics);
+        const room = star ? wideRoom : CLEARANCE;
         const spare = (room - 1) * Math.max(0, wide - own);
-        const clear = beyond(child.physics.orbit) + span + spare;
-        const tight = starborn(child.physics)
-          ? Math.max(snug(child, bodies[id]), snug(bodies[id], child))
-          : 0;
-        orbit[child.id] = clearing(Math.max(drawn(child.physics.orbit), clear, tight), clear);
+        const clear = beyond(at, room) + span + spare;
+        const tight = star ? Math.max(snug(child, bodies[id]), snug(bodies[id], child)) : 0;
+        orbit[child.id] = clearing(Math.max(drawn(at), clear, tight), clear);
         for (const other of sharers) {
           orbit[other.id] = orbit[child.id];
         }
         edge = orbit[child.id] + span + spare;
-        last = child.physics.orbit;
       } else if (belt !== null) {
-        const clear = beyond(belt.inner);
-        const inner = clearing(Math.max(drawn(belt.inner), clear), clear);
-        const outer = trim((inner * drawn(belt.outer)) / drawn(belt.inner));
-        lanes[id].push({ inner, outer, year: turn(belt, physics.mass) });
-        edge = outer;
-        last = belt.outer;
+        const clear = beyond(at, wideRoom);
+        lane.inner = clearing(Math.max(drawn(at), clear), clear);
+        edge = lane.inner;
+      } else {
+        const clear = beyond(at, wideRoom);
+        lane.outer = clearing(clear, clear);
+        edge = lane.outer;
       }
+      last = at;
     }
     return around.length === 0 ? own : edge;
   };
