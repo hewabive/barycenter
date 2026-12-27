@@ -5,6 +5,7 @@ import { laidEach } from "../bin/parts.ts";
 import { gatheredOf, type Shared } from "../bin/shares.ts";
 import { boundText, nearOf, spareOf } from "../census/bounds.ts";
 import { CLAIMS, type Claim, claimed, claimsUnheld, countsTold } from "../census/claimed.ts";
+import { LAVA } from "../census/claims/drawn.ts";
 import { MIXED } from "../census/claims/mixes.ts";
 import { SHARED } from "../census/claims/shared.ts";
 import { STARS } from "../census/claims/stars.ts";
@@ -54,6 +55,27 @@ const NEARING_MOONS: World = {
               { mass: 8.93e22, orbit: 0.9 * 4.217e8, stretch: 0 },
               { mass: 4.8e22, orbit: 0.96 * 6.709e8, stretch: 0 },
             ],
+          },
+        ],
+      },
+    ],
+  },
+};
+
+const FROZEN_UNDER_STEAM = 2e-3 * GIGAYEAR;
+
+const LEFT_BY_LIGHT: World = {
+  label: "a planet a fifth of water, whose young star has just let its steam go",
+  age: 0.0172 * GIGAYEAR,
+  layout: {
+    star: { mass: 0.533 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 0.36 * ASTRONOMICAL_UNIT,
+            mass: 0.46 * EARTH_MASS,
+            made: { gas: 0, water: 0.2 },
           },
         ],
       },
@@ -187,6 +209,28 @@ test("given stars near and past their end are of each rare kind, and hold what t
   for (const world of RARE_STARS) {
     assert.equal(toldOf(STARS, world)[`claim-stars-holds ${world.kind}`], 1, world.label);
   }
+});
+
+test("lava whose ocean has frozen lies under steam that still owes its heat, and under none that has had the time to give it back", () => {
+  const { label, age } = LEFT_BY_LIGHT;
+  const plan = planOf(LEFT_BY_LIGHT);
+  const survey = surveySystem(1, plan);
+  const saidAt = (times: number) => {
+    const system = tracedSystem(1, plan);
+    const [planet] = system.bodies.filter(({ parent }) => parent !== null);
+    const { impacts } = planet.physics;
+    assert.ok(impacts !== undefined && impacts !== null);
+    planet.physics.impacts = { ...impacts, since: FROZEN_UNDER_STEAM };
+    planet.physics.age = times * age;
+    const tally: Tally = {};
+    const { broken } = claimed({ seed: 1, system, survey }, LAVA.layout, tally, [LAVA]);
+    return { broken, cooling: tally["claim-lava-cooling"] ?? 0 };
+  };
+  assert.deepEqual(saidAt(1), { broken: [], cooling: 1 }, label);
+  const older = saidAt(10);
+  assert.equal(older.cooling, 0);
+  assert.equal(older.broken.length, 1);
+  assert.match(older.broken[0], /^lava lies where /);
 });
 
 test("a claim whose counts are out of their bounds is told by its words", () => {

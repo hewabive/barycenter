@@ -18,5 +18,6 @@ Tests: `packages/nature/test/iceball.test.ts`, `bands.test.ts`, `steam.test.ts`,
 
 ## Known wrong
 
+- The walk of the water reads the light at which steam condenses on the width a body has with its water lying, not aloft. At 0.46 Earths with a fifth of water around a star of 0.53 Suns it reads 1074 W/m², where the width under the steam gives 1100, so such steam begins to cool late (computed here).
 - Under nothing but its own vapor the bands, with snow where vapor settles (`ice.md`), open 1.1 to 3.5 percent above the light at which a body beyond the frost line opens by the colour of its star (above), at 2396 W/m² around a Sun (computed here), so such a body opens that much early.
 - That a frozen body stays frozen past its runaway light has no example at a settled detail: a body that shows it needs the runaway light kept with each step, a later step of structure.

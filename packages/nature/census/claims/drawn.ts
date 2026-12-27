@@ -26,7 +26,16 @@ import {
   wrapped,
 } from "../../src/index.ts";
 import { rockHeatAt } from "../../src/interior.ts";
-import { condensesAt, litReach, meltingAt, RADIATION, shareOf } from "../../src/physics.ts";
+import {
+  BRIGHT_AIR,
+  condensesAt,
+  gravityOf,
+  litReach,
+  meltingAt,
+  RADIATION,
+  shareOf,
+} from "../../src/physics.ts";
+import { owedBy } from "../../src/steam.ts";
 import { normalize } from "../../src/vector.ts";
 import type { Claim } from "../claimed.ts";
 import { placedOnDrawn, spent } from "./measures.ts";
@@ -292,8 +301,8 @@ const noonBy = ({ light }: Physics) => (light / RADIATION) ** 0.25;
 function meltedBy(
   system: Sketch,
   { parent, physics }: Body,
-): "noon" | "steam" | "air" | "ocean" | null {
-  const { air, light, mass, radius, impacts } = physics;
+): "noon" | "steam" | "air" | "cooling" | "ocean" | null {
+  const { age, air, heat, light, mass, radius, impacts } = physics;
   const steam = shareOf(physics, "water") * air;
   let host = system.bodies[parent ?? 0];
   while (!starborn(host.physics)) {
@@ -302,15 +311,20 @@ function meltedBy(
   if (noonBy(physics) > meltingAt(air, steam)) {
     return "noon";
   }
-  if (air > 0 && light > condensesAt(mass, radius, host.physics.heat, steam)) {
+  const lacked = condensesAt(mass, radius, host.physics.heat, steam) - light;
+  if (air > 0 && lacked < 0) {
     return steam > 0 ? "steam" : "air";
+  }
+  const mostGiven = (((1 - BRIGHT_AIR) * lacked) / 4) * age;
+  if (steam > 0 && mostGiven < owedBy(steam, heat, gravityOf(mass, radius))) {
+    return "cooling";
   }
   return impacts?.since === Number.POSITIVE_INFINITY ? "ocean" : null;
 }
 
 export const LAVA: Claim = {
   id: "lava",
-  says: "lava lies where light melts bare rock at noon or, under an air, keeps steam from raining, or where the ocean of magma of its birth or its last blow has not frozen, and on every bare ground that turns under its star twice as well lit as that",
+  says: "lava lies where light melts bare rock at noon or, under an air, keeps steam from raining, or where steam would still owe heat had it lacked all its age the light it lacks now, or where the ocean of magma of its birth or its last blow has not frozen, and on every bare ground that turns under its star twice as well lit as that",
   layout: "process",
   seeds: [1, 300],
   asks({ seed, system }, tell) {
@@ -337,6 +351,7 @@ export const LAVA: Claim = {
     { what: "bodies light melts at noon", count: told("noon"), over: 0 },
     { what: "bodies molten under steam light keeps", count: told("steam"), over: 0 },
     { what: "bodies molten under other air in as strong a light", count: told("air") },
+    { what: "bodies molten under steam that still owes its heat", count: told("cooling") },
     { what: "bodies whose ocean of magma has not frozen", count: told("ocean"), over: 0 },
     {
       what: "bare bodies that turn, lit twice as well as melts rock",
