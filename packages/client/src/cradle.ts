@@ -285,7 +285,6 @@ export function createCradle(stage: HTMLElement, turned: (on: boolean) => void):
     draw();
   };
   const list = () => {
-    picks.hidden = zones.length < 2;
     picks.replaceChildren(
       ...zones.map(({ stars }, at) =>
         el(
@@ -321,6 +320,7 @@ export function createCradle(stage: HTMLElement, turned: (on: boolean) => void):
       write(reason, lacking);
       root.classList.toggle("unformed", next.length === 0);
       shut.hidden = known === null;
+      picks.hidden = next.length < 2;
       if (!root.isConnected) {
         stage.append(root);
         turned(true);
