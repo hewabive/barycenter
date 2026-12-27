@@ -36,10 +36,11 @@ import {
 } from "../src/layout.ts";
 import { lifeIn, wholeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
-import { balanceHeat } from "../src/physics.ts";
+import { balanceHeat, frostOf } from "../src/physics.ts";
 import { momentOf } from "../src/planets.ts";
 import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
+import { FREEZING, solidsOf } from "../src/solids.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
@@ -357,6 +358,32 @@ test("a body that stands as the gas ends weighs at a tenth and at half of its gr
     }
   }
   assert.ok(read > 10, `${read} read`);
+});
+
+test("a belt of the module holds the ice its planetesimals gathered: none well inside the frost line, and past it no more than the coldest solids hold as ices", () => {
+  const seen = { dry: 0, icy: 0 };
+  for (const seed of SEEDS) {
+    const zone = zoneOf(seed, SUN);
+    const laying = layoutOf(zone, diceOf(seed, 0), SUN.age, 1);
+    let step = laying.next();
+    while (!step.done) {
+      step = laying.next(step.value.mass);
+    }
+    const frost = frostOf(zone.centre.glow);
+    const ices = FREEZING.map((heat) => solidsOf(zone.cloud, heat));
+    const most = Math.max(...ices.map(({ water, ice }) => water + ice));
+    for (const { inner, outer, ice } of step.value.belts) {
+      assert.ok(ice >= 0 && ice <= most * (1 + 1e-9), `seed ${seed}: ${ice} of ${most}`);
+      if (outer < 0.4 * frost) {
+        seen.dry++;
+        assert.equal(ice, 0, `seed ${seed}, a belt out to ${outer / frost} of the frost line`);
+      } else if (inner > 3 * frost) {
+        seen.icy++;
+        assert.ok(ice > most / 10, `seed ${seed}: ${ice} from ${inner / frost} frost lines on`);
+      }
+    }
+  }
+  assert.ok(seen.dry > 3 && seen.icy > 2, JSON.stringify(seen));
 });
 
 test("the planets laid in a zone lean about its plane so that they turn about it as a whole", () => {

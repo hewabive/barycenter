@@ -941,7 +941,7 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   const after = agedOf(formed.bodies, made.bodies, met, place, prime);
   const run: Run = {
     formed: solidsIn(made.bodies) + (met.fed?.eaten ?? 0),
-    belts: (met.fed?.belts ?? made.belts).map((belt) => ({ ...belt, gathered: [] })),
+    belts: met.fed?.belts ?? made.belts,
     bodies: raisedOf(zone, made, after),
     ejected: after.ejected,
     lost: solidsIn([...after.ejected, ...after.fallen, ...after.drawn.map(({ planet }) => planet)]),
@@ -1200,11 +1200,13 @@ function* moduleOf(
     (belt) =>
       within({ orbit: belt.inner, stretch: 0 }) && belt.outer <= Math.min(zone.outer, jacobi),
   );
+  const wet = icesOf(zone);
   const strips = fits.map((belt) => {
     const middle = Math.sqrt(belt.inner * belt.outer);
     const drawn = beltOf(middle, star, random);
     const mass = Math.min(belt.mass, drawn.mass);
-    return { inner: belt.inner, outer: belt.outer, middle, ice: drawn.ice, mass };
+    const ice = sumOf(belt.gathered.map((part, band) => part * wet[band])) / belt.mass;
+    return { inner: belt.inner, outer: belt.outer, middle, ice, mass };
   });
   const belts = sumOf(run.belts.map(({ mass }) => mass));
   const carried = sumOf(strips.map(({ mass }) => mass));
