@@ -420,7 +420,7 @@ test("a body whose carbon lies beyond the climates of its branch spends its whol
   }
 });
 
-const CLOSE = 0.01;
+const CLOSE = 0.003;
 const STRIDE = 0.1;
 
 const coldestOpen = ({ carbon, sound }: Sounded): Sounding | null => {

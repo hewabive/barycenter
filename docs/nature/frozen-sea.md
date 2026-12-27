@@ -35,7 +35,9 @@ Tests: `packages/nature/test/carbon.test.ts`, `life.test.ts`.
 
 In `carbon.test.ts`, by the start of its test's name: "a sea frozen over and its air": every mole kept to 10^-9. "a sea frozen over shares": over a very wide opening as C8 to 10^-5. "the Earth's sea takes": 0.15 to 0.3 of its rock's gas, round the two published shares. "space takes from a sea": all it may take, to a hundredth. "light that takes all the air": under 10^-9 of the carbon is left aloft. "space meets the gas": one step and 200 lose alike to 6 percent (chosen for play).
 
-There too, "nine small cold worlds whose frozen sea shares": the middle one keeps the carbon of its rock at detail 2 and 4 within an eighth of detail 8 (chosen for play). Each of them keeps 0.86 to 1.02 of it, and three under a hundredth more light 0.85 to 0.98 (computed here).
+There too, "nine small cold worlds whose frozen sea shares": the middle one keeps the carbon of its rock at detail 2 and 4 within an eighth of detail 8 (chosen for play). Each of them keeps 0.86 to 1.03 of it, and three under a hundredth more light 0.83 to 0.95 (computed here).
+
+Beside the tolerance on one store of carbon ([glacials](glacials.md) U1), light takes 3 to 7 times what the opening passes on one of those worlds. Bodies that turn gain gas there, but for the first step of 0.3 Earths at 0.52 AU of 0.7 Suns that turns, which loses 0.1. A third of the tolerance changes nothing on the first. On the second it cuts that step in two at detail 1 and moves the warm share after it by 0.012 at most and the period by 4 percent, and nothing at 2 (computed here).
 
 In `life.test.ts`, "rock gives an Earth held frozen over": its star dimmed to 0.6 at 3.9 billion years, its air gathers from rock, beside what its sea takes, the 0.1 bar of carbon dioxide that ends a snowball under dust at the latest (Abbot and Pierrehumbert 2010) no sooner than 3 million years after it froze, and the 0.29 that ends a clean one (Le Hir and others 2008b) no later than 58. The shorter glaciation is dated at 3.0 to 15.2 million years, the longer at 57.0 to 59.0 (Hoffman and others 2017, table 1).
 

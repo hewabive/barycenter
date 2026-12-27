@@ -1198,12 +1198,12 @@ test("rock draws at the rate of its end from a step that starts with no carbon, 
   }
 });
 
-test("a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4: its life in each of eight near ones, its class in all but one and, within 5 percent, its oxygen in the middle of them", () => {
-  const family = [5.5e-3, 5e-3].flatMap((water) =>
-    [2.3788e17, 2.39856e17, 2.4092e17, 2.4168e17].map((age) => ({ water, age })),
-  );
-  const told = family.map(({ water, age }) => {
-    const seas = [1, 2, 4].map((detail) => {
+const warmSeas = new Map<string, { kind: string; living: boolean; oxygen: number }[]>();
+const warmSeasAt = (water: number, age: number) => {
+  const key = `${water} ${age}`;
+  const seas =
+    warmSeas.get(key) ??
+    [1, 2, 4].map((detail) => {
       const body = probeOf({
         suns: 0.0898,
         age,
@@ -1217,6 +1217,28 @@ test("a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 
       const oxygen = body.air * body.gases[GASES.indexOf("oxygen")];
       return { kind: classOf(body), living: (body.biota?.since ?? null) !== null, oxygen };
     });
+  warmSeas.set(key, seas);
+  return seas;
+};
+
+for (const water of [5.5e-3, 5e-3]) {
+  test(`a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4 with ${water} of water: its class, its life and, within 5 percent, its oxygen`, () => {
+    const told = warmSeasAt(water, 7.6 * GIGAYEAR);
+    const said = told.map(({ kind, oxygen }) => `${kind} ${oxygen} Pa`).join(", ");
+    const oxygens = told.map(({ oxygen }) => oxygen);
+    for (const { kind, living } of told) {
+      assert.ok(living === told[0].living && kind === told[0].kind, said);
+    }
+    assert.ok(Math.max(...oxygens) < 1.05 * Math.min(...oxygens) + 100, said);
+  });
+}
+
+test("a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4: its life in each of eight near ones, its class in all but one and, within 5 percent, its oxygen in the middle of them", () => {
+  const family = [5.5e-3, 5e-3].flatMap((water) =>
+    [2.3788e17, 7.6 * GIGAYEAR, 2.4092e17, 2.4168e17].map((age) => ({ water, age })),
+  );
+  const told = family.map(({ water, age }) => {
+    const seas = warmSeasAt(water, age);
     const oxygens = seas.map(({ oxygen }) => oxygen);
     return {
       said: `${water} at ${age} s: ${seas.map(({ kind, oxygen }) => `${kind} ${oxygen} Pa`).join(", ")}`,
@@ -1392,14 +1414,14 @@ test("nine small cold worlds whose frozen sea shares its carbon between rock and
   await t.test(
     "in each of them",
     {
-      todo: "they keep 0.86 to 0.94 of what they keep at detail 8 at 2 and 0.89 to 1.02 at 4, all of it lost in the one step from the opening of their first sea to its freezing, in which light takes half their carbon: issue #606, frozen-sea.md",
+      todo: "they keep 0.86 to 0.94 of what they keep at detail 8 at 2 and 0.89 to 1.03 at 4, all of it lost in the one step from the opening of their first sea to its freezing, in which light takes half their carbon: issue #606, frozen-sea.md",
     },
     () => assert.ok(shares.flat().every(within), `${shares}`),
   );
   await t.test(
     "in each of three under a hundredth more light",
     {
-      todo: "they keep 0.85 to 0.94 of what they keep at detail 8 at 2 and 0.91 to 0.98 at 4: issue #606, frozen-sea.md",
+      todo: "they keep 0.83 to 0.88 of what they keep at detail 8 at 2 and 0.88 to 0.95 at 4: issue #606, frozen-sea.md",
     },
     () => {
       const warmer = sharesUnder([0.505]);
