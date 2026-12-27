@@ -28,7 +28,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { sketchSystem } from "../src/system.ts";
+import { gatheringsOf, sketchSystem } from "../src/system.ts";
 import { BORN_SHARE } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
@@ -270,7 +270,8 @@ const beltRoundAt = (seed: number, name: string, age: number) => {
   const body = bodies.find((each) => each.name === name);
   const orbit = body?.physics.orbit ?? Number.NaN;
   const belt = disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
-  return { mass: body?.physics.mass ?? 0, belt, gassy: disks.some(({ gas }) => gas > 0) };
+  const { mass = 0, lost = 0 } = body?.physics ?? {};
+  return { mass, laid: mass + lost, belt, gassy: disks.some(({ gas }) => gas > 0) };
 };
 
 const EATEN = 0.05;
@@ -291,18 +292,51 @@ const wholeFrom = (seed: number, name: string, mass: number) =>
 const gasEndOf = (seed: number, name: string) =>
   firstAt((age) => !beltRoundAt(seed, name, age).gassy, 0.2, 200);
 
-test("a body too light to clear its orbit lies in a belt far out, and is whole at once, as the gas of the disk of its star ends or at its last merger, when it holds gas: gathering.md", async (t) => {
+const RECORD_NEAR = 0.03;
+
+const gatheredOf = (seed: number, name: string) => {
+  for (const { record } of gatheringsOf(seed, PICKS.bigInBelt.plan)) {
+    const own = record?.bodies.find(({ fate }) => fate.kind === "listed" && fate.name === name);
+    if (record && own) {
+      return { end: record.end, points: own.points };
+    }
+  }
+  throw new Error(`seed ${seed}, ${name} has no record of its growth`);
+};
+
+test("a body too light to clear its orbit lies in a belt far out, and when it holds gas it weighs what its record holds as the gas of the disk of its star ends and at each later step, and keeps to that weight between them: gathering.md", async (t) => {
   for (const { seed, name, label, body } of examplesOf("bigInBelt")) {
     await t.test(label, async (u) => {
-      const { mass, belt } = beltRoundAt(seed, name, 400);
+      const { belt } = beltRoundAt(seed, name, 400);
       assert.ok(belt !== undefined && belt.ice > 0.4, "a belt of ice around it");
-      assert.ok(body.physics.gas > 0, "gas on it");
-      const done = wholeFrom(seed, name, mass);
-      const { after: end } = gasEndOf(seed, name);
-      if (Math.abs(done.after / end - 1) > EATEN) {
-        const held = beltRoundAt(seed, name, done.before).mass;
-        assert.ok(done.after > end && held < 0.98 * mass, `${held} of ${mass} at ${done.before}`);
-        assert.equal(beltRoundAt(seed, name, Math.sqrt(end * done.before)).mass, held);
+      const { gas, mass, lost, before = [] } = body.physics;
+      assert.ok(gas > 0, "gas on it");
+      const { end, points } = gatheredOf(seed, name);
+      const recorded = (time: number) => {
+        const point = points.findLast((each) => each.time <= time * (1 + 1e-9));
+        return point === undefined ? 0 : point.solids + point.gas;
+      };
+      const steps = before.filter(({ done }) => done > (1 - 1e-6) * end);
+      const last = { done: 400 * MYR, mass: mass + lost };
+      for (const step of [...steps, last]) {
+        const share = step.mass / recorded(step.done);
+        const told = `${share} of its record at ${step.done / MYR} million years`;
+        assert.ok(Math.abs(share - 1) < RECORD_NEAR, told);
+      }
+      const near = (one: number, other: number) => Math.abs(one / other - 1) < 1e-3;
+      for (const [at, step] of steps.entries()) {
+        const next = steps[at + 1];
+        const until = next?.done ?? last.done;
+        const ages = [1.001 * step.done, Math.sqrt(step.done * until), 0.999 * until];
+        const held = ages.map((time) => beltRoundAt(seed, name, time / MYR).laid);
+        const told = `${held} for ${step.mass} from ${step.done / MYR} million years`;
+        const later = next === undefined ? last.mass : step.mass;
+        assert.ok(near(held[0], step.mass) && near(held[2], later), told);
+        assert.ok(near(held[1], step.mass) || near(held[1], later), told);
+      }
+      if (steps.length === 0) {
+        const { laid } = beltRoundAt(seed, name, (1.001 * end) / MYR);
+        assert.ok(near(laid, last.mass), `${laid} of ${last.mass} as the gas ends`);
       }
       await u.test("the leftover is still there", { todo: LEFTOVER_LATE }, () => {
         const { belt: young } = beltRoundAt(seed, name, 20);
