@@ -1435,6 +1435,22 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     return held ? made : undefined;
   };
   const smallCross = (pair: Planet[], giants: Set<Planet>) => {
+    const payersOf = (crossing: Planet[], low: Planet, high: Planet) => {
+      const own = (planet: Planet) => crossing.includes(planet);
+      const [first, last] = [planets.findIndex(own), planets.findLastIndex(own)];
+      const joins = (one: Planet, two: Planet) =>
+        !giants.has(one) && !giants.has(two) && spacingOf(one, two, star) <= ROW.apart;
+      let [from, to] = [first, last];
+      while (from > 0 && joins(planets[from - 1], planets[from])) {
+        from--;
+      }
+      while (to < planets.length - 1 && joins(planets[to], planets[to + 1])) {
+        to++;
+      }
+      return [...planets.slice(from, first), ...planets.slice(last + 1, to + 1)].toSorted(
+        (one, two) => gapOf(one, low, high) - gapOf(two, low, high),
+      );
+    };
     let [first, last] = pair.map((planet) => planets.indexOf(planet)).sort((one, two) => one - two);
     const [low, high] = [planets[first], planets[last]];
     const random = drawsOf(DRAWS.small, low, high);
@@ -1462,7 +1478,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       crossing.push(third);
       crossing.sort((one, two) => one.orbit - two.orbit);
     }
-    const before = totalsOf(crossing, star);
+    let before = totalsOf(crossing, star);
     const places = placesOf(crossing);
     const ranked = [...crossing].sort((one, two) => massOf(two) - massOf(one));
     const [heaviest, second] = ranked;
@@ -1504,10 +1520,20 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         putBack(kept, laid);
       }
       const rest = kept.filter((one) => !pair?.includes(one));
-      const made =
-        pair &&
-        (joinOf(pair[0], pair[1], star, random) ??
-          paidBy(rest, joinOf(pair[0], pair[1], star, random, true), { energy, momentum }));
+      let made = pair && joinOf(pair[0], pair[1], star, random);
+      if (pair !== undefined && made === undefined) {
+        const owed = joinOf(pair[0], pair[1], star, random, true);
+        made = paidBy(rest, owed, { energy, momentum });
+        const payers = still && owed !== undefined ? payersOf(crossing, low, high) : [];
+        while (made === undefined && payers.length > 0) {
+          const payer = payers.shift() as Planet;
+          crossing.push(payer);
+          rest.push(payer);
+          places.push(...placesOf([payer]));
+          before = totalsOf(crossing, star);
+          made = paidBy(rest, owed, before);
+        }
+      }
       if (made !== undefined) {
         kept = [...rest, made.planet];
         joined.push(made.joining);

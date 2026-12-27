@@ -322,7 +322,7 @@ test("the start of Raymond and others with Jupiter and Saturn on round orbits le
 });
 
 test("the start of Hansen leaves a Mars of 0.02 to 0.2 Earths beyond 1.3 AU in at least half his 57 percent of runs with Jupiter from the start", {
-  todo: "18 of 96 runs do: most bodies left so far out are heavier: issue #130",
+  todo: "26 of 96 runs do: most bodies left so far out are heavier: issue #130",
 }, () => {
   const kept = LUCKS.filter((luck) => {
     const { planets } = grownOf(hansenStart(luck), 1000 * MY, luck);
@@ -452,7 +452,7 @@ test("the starts of Raymond and others 2007 round the Sun leave as many planets 
 });
 
 test("the starts of Raymond and others 2007 round 0.6 Suns leave as many planets a run in its habitable zone, and as heavy in the mean, as their four runs: 1 to 2, 0.06 to 0.18 Earths", {
-  todo: "they leave 2.8 a run, of 0.06 Earths: issue #130",
+  todo: "they leave 3.6 a run, of 0.04 Earths: issue #130",
 }, () => {
   const { each, mean } = temperateOf(LIGHTER.dwarf);
   const said = `${each.toFixed(2)} a run of ${mean.toFixed(3)} Earths`;

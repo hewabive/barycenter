@@ -300,6 +300,31 @@ test("planets the gas leaves in resonance cross as often as the same planets fre
   assert.equal(pair.share, 0);
 });
 
+test("planets near the star whose paths lie apart merge, their neighbours lending what the fall of the two does not, in all but one of a hundred crossings", () => {
+  for (const [gap, orbit] of [
+    [0.1, 0.015],
+    [0.12, 0.02],
+  ]) {
+    const runs = Array.from({ length: 40 }, (_, luck) =>
+      encountersOf(
+        {
+          bodies: Array.from({ length: 7 }, (_, at) =>
+            rocky(EARTH_MASS, orbit * AU * (1 + gap) ** at),
+          ),
+          end: 0,
+        },
+        { star: SUN_MASS, age: 5e9 * YEAR, luck, surfaceAt: () => SUN_RADIUS },
+      ),
+    );
+    const [met, stuck] = [
+      runs.reduce((sum, { encounters }) => sum + encounters.length, 0),
+      runs.reduce((sum, { uncrossed }) => sum + uncrossed, 0),
+    ];
+    assert.ok(met > 100 && stuck <= 0.01 * met, `${stuck} of ${met}`);
+    assert.ok(balanced(runs) >= met);
+  }
+});
+
 test("two beside a far third cross where their stretches make their resonances overlap by the equation 19 of Hadden and Lithwick 2018, and not under it", () => {
   const [low, high, far] = spacedOf(Array(3).fill(EARTH_MASS), [15, 19]);
   const apart = 1 - low.orbit / high.orbit;
