@@ -306,6 +306,15 @@ test("a sea frozen over shares its carbon with the air as an open one does where
   }
 });
 
+test("a sea frozen over with a remnant of carbon too small for a part of it to be told apart parts it and misses nothing", () => {
+  const whole = 5e-316;
+  const shut = shutOf(whole, 2000);
+  assert.ok(fleeableOf(whole, 0, shut) > 0 && fleeableOf(whole, 0, shut) < 1e-300);
+  const { made, misses } = missesOf(() => partedOf(whole, 0, shut));
+  assert.equal(misses.has("root"), false);
+  assert.ok(made.under <= whole, `${made.under} of ${whole}`);
+});
+
 test("the opening passes 16 mol a year through each square meter at the difference of the Earth's air before industry, over 30,000 km² of the Earth", () => {
   const passed = passingOf(FACE, YEAR, WEIGHED) / WEIGHED;
   assert.ok(near(passed * 28.4, 16 * OPENING * FACE), `${passed}`);

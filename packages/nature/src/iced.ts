@@ -81,7 +81,7 @@ export function partedOf(whole: number, gone: number, shut: Shut): Parted {
   const lackOf = (air: number) => whole - seaUnder(air).under - air;
   const air =
     most > 0
-      ? bracketedRoot(lackOf, 0, most, PARTED_CLOSE * most, "root", {
+      ? bracketedRoot(lackOf, 0, most, Math.max(PARTED_CLOSE * most, Number.MIN_VALUE), "root", {
           start: most,
           step: (at, lack) => {
             const next = at - (lack * (at - before.at)) / (lack - before.lack);
