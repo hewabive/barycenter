@@ -25,13 +25,13 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [disk-birth](disk-birth.md): gas at birth: mass, radius, stability, fragments
 - [disk-drive](disk-drive.md): what moves the gas: stirring, a magnetic wind
 - [disk-gas](disk-gas.md): gas a system reads, its mass, reach and infall against measured disks
-- [disk-winds](disk-winds.md): winds of X-rays, ionizing and far ultraviolet light
-- [disk-end](disk-end.md): its end, lives of disks against those measured
+- [disk-winds](disk-winds.md): of X-rays, ionizing and far ultraviolet light
+- [disk-end](disk-end.md): lives of disks against those measured
 - [disk-regions](disk-regions.md): disks kept and stars fed in young regions
 - [disk-heat](disk-heat.md): heat and height of the gas
-- [disk-light](disk-light.md): light of a disk
-- [disk-1d](disk-1d.md): how the gas is followed along its radius
-- [dust](dust.md): planetesimals; [baking](baking.md)
+- [disk-light](disk-light.md)
+- [disk-1d](disk-1d.md): the gas followed along its radius
+- [dust](dust.md): planetesimals, [of a ring](ring-planetesimals.md); [baking](baking.md)
 - [dry-rock](dry-rock.md): where inner rock is born
 - [cores](cores.md): one core in the gas: its pebbles, planetesimals, gas and steps
 - [core-gas](core-gas.md): gas entering a core past its gap and leaving its disk

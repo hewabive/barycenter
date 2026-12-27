@@ -31,7 +31,7 @@ Tests: `packages/nature/test/viscous.test.ts`, `torque.test.ts`, `dust.test.ts`.
 - That hour stands, as rings are seen so young: HL Tau and Oph IRS 63 have them at a few 10^5 years (Drążkowska and others 2023, their section 2.2.1). Of 19 young disks few show any, or thick dust hides them (Ohashi and others 2023).
 - It leaves 1/(1 + 0.04 K) of the gas at its floor, and 4x/K′^¼ − 0.32 on its walls, x being the distance over its orbit (Kanagawa and others 2018, their equations 10 and 33, the second solved for the gas; tested). Both K take the stirring of the dust and the heat of the hour. It stands whole at once and stays.
 - Delussu and others ask for grains that break at 5 m/s or more. Ours hold at 2, as a ring holds by the square of that speed over the stirring (derived here), and ours are stirred by about the least they allow. The ring stands at 20 AU on the middle, 7 to 25 in two of three (0.2 and 1 Suns, computed here).
-- What it keeps beside measured disks is in [disk-regions](disk-regions.md). The dust a gap holds is told there and here for rings that make no planetesimals; how they make them is in [dust](dust.md).
+- What it keeps beside measured disks is in [disk-regions](disk-regions.md). The dust a gap holds is told there and here for rings that make no planetesimals; how they make them is in [ring-planetesimals](ring-planetesimals.md).
 
 ## Checks
 

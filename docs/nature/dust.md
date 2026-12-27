@@ -1,7 +1,7 @@
 # Dust and planetesimals
 
-How the dust of a disk lands with its gas, grows into pebbles, drifts, and becomes planetesimals where pebbles are held up. What cores take of both is in [cores](cores.md), the gas in [disk-birth](disk-birth.md) and [disk-1d](disk-1d.md), how rock comes near the star in [dry-rock](dry-rock.md).
-Code: `packages/nature/src/dust.ts` (`dustOf`, `sharesOf`, `neededAt`, `TRAPS`, `GRAINS`, `CLUMPING`), `swarm.ts` (`swarmOf`, `beltsOf`).
+How the dust of a disk lands with its gas, grows into pebbles, drifts, and becomes planetesimals where pebbles are held up. What cores take of both is in [cores](cores.md), the gas in [disk-birth](disk-birth.md) and [disk-1d](disk-1d.md), how rock comes near the star in [dry-rock](dry-rock.md), the planetesimals of the ring of a gap in [ring-planetesimals](ring-planetesimals.md).
+Code: `packages/nature/src/dust.ts` (`dustOf`, `sharesOf`, `TRAPS`, `GRAINS`), `swarm.ts` (`swarmOf`, `beltsOf`).
 Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## The dust
@@ -52,16 +52,6 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 - Planetesimals stay where they are made. They keep the make and the heat of the dust they came from, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
 - They are followed as bodies of 300 m, as in NGPPS (Emsenhuber and others 2021a, their Table 1), and do not grind one another down. They weigh 3.2 g/cm³ where dry and 1 where icy, and between by their ice.
 
-## The planetesimals of a ring
-
-- The ring of a gap ([disk-1d](disk-1d.md)) holds its pebbles, so its planetesimals come by another law. Where its large grains lie thicker than they need to clump, a tenth of the dust turns to planetesimals in the time they take to settle (`CLUMPING`; Stammler and others 2019, their section 3.4).
-- How thick that is beside the gas is what Lim and others (2024, their equation 19) fit to runs in stirred gas: 0.18, 0.11 and 0.08 at Stokes numbers of 0.01, 0.02 and 0.03 where ours is stirred (`neededAt`; tested). They add up the stirring of three ways, 2.6 times that of one, as ours is (their Table 2). Beyond 0.01 to 0.1 their fit is carried on (derived here).
-- Traps catch no more pebbles in a disk with a gap than pass a place on the whole, their drift less what mixing carries back (derived here); Lenz and others (2020, their section 4.3) leave out the dust that traps hold. With no gap they go by the drift alone: the disk of Lenz and others (2019) stirred by 10^-2 makes 34 Earths so and 23 the other way, for their 40 (computed here).
-- A ring keeps the dust its gas bears without clumping. Whether a tenth or a hundredth turns in a settling time, the same is left at 2 million years (24 disks, computed here).
-- On the disk of Stammler and others, whose grains clump once they weigh as much as the gas in the middle, the ring makes 520 Earths for their 600 (held within a fifth), on cells half as wide as ours.
-- No run held here has grains like ours, of Stokes numbers of 0.01 to 0.04, in a ring of stirred gas. Lim and others have no ring. In the calm ring of Onishi and Sekiya (2017) those of 0.01 clump within 100 turns. Such grains make nothing in a bump they only cross (Carrera and Simon 2022). Ours stay: mixing would take 160 to 800 turns to carry them out, and they fall back in 4 to 12 (computed here).
-- Its dust does not fall together by its own weight: five in six stay under 0.04 of the density at which the star's tide lets it (Carrera and others 2021, their equation 1; computed here).
-
 ## The clock
 
 - Time begins as the cloud begins to fall. At 1 AU a Sun's disk is hottest at 0.2 million years, some 1060 K (computed here), so its first solids are of that age. All later ages of meteorites are counted from there.
@@ -75,8 +65,6 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## Known wrong
 
-- On the disk of Stammler and others half the planetesimals come by 0.35 million years, where theirs take 0.8 (their figure 4), as dust at 100 to 200 AU grows too fast from its first size. On our own cells they are 402 Earths.
-- A ring may need less dust than Lim and others ask without one, as its headwind falls to nothing in the middle. With a tenth of it rings keep a seventh of their dust at a million years and make 1.3 to 1.4 times the planetesimals (24 disks, computed here).
 - Grains do not bounce. The speeds measured for it run from 0.04 to 1 m/s (Jiang and others 2024). At the first a disk of a Sun would make an eightieth of its planetesimals, at the second two fifths (24 disks, computed here).
 - Three smaller things are left out: grains that settle or circle at unlike speeds, which break none that the two here do not; the push of dust on the gas, which moves the dust held by about a tenth (computed here), as Toci and others (2021) find it not significant where dust drifts fast.
 - Planetesimals are made 100 km across and eaten as bodies of 300 m. What would grind the one to the other is not made.
