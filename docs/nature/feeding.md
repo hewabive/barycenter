@@ -1,7 +1,7 @@
 # Growth after the gas
 
 What the bodies of [forming](forming.md) eat of the planetesimals that outlast the gas, from its last moment to the prime their system is laid at ([layout](layout.md)), walked together with their [encounters](encounters.md), which end there too.
-Code: `packages/nature/src/feeding.ts` (`feedingOf`, `seatAfter`), `cores.ts` (`coreOf`, `reachOf`, `handedOf`), `swarm.ts`; `encounters.ts` walks it, `history.ts` and `shedding.ts` read it.
+Code: `packages/nature/src/feeding.ts` (`feedingOf`, `seatAfter`), `cores.ts` (`coreOf`, `reachOf`, `passingOf`, `handedOf`), `swarm.ts`; `encounters.ts` walks it, `history.ts` and `shedding.ts` read it.
 Tests: `packages/nature/test/feeding.test.ts`.
 
 ## The law
@@ -14,7 +14,9 @@ Tests: `packages/nature/test/feeding.test.ts`.
 - How stirred the planetesimals are is kept with the ground, not with the body: one that has moved finds the ground there as calm as it was, and the ground it left as wild (derived here). Where no body stood as the gas ended it has the stirring of the nearest.
 - Where the mean square of their eccentricity passes 0.95 (`WILD`) all in the zone are thrown out (their section 3.3.2).
 - A body holding gas catches with its own radius. In the gas its envelope, open to the disk, caught much farther out, so one of about an Earth, its envelope still thin, can eat twenty times slower from that moment (computed here). A bare core eats on at its rate in the gas.
-- Seeds still under 0.01 Earths eat too. A larger body whose path comes within 2√3 mutual Hill radii takes one in as it takes planetesimals; two of them so near merge. One that reaches 0.01 Earths is a body from that hour, with a record of its own; a read of an earlier age does not list it (`begun` in [layout](layout.md)), nor, as with any planet, one that holds under a twentieth of its last mass (`BORN_SHARE`). The place of a seed that had too little ground to begin in the gas stays empty.
+- Seeds still under 0.01 Earths eat too. One that reaches 0.01 Earths is a body from that hour, with a record of its own; a read of an earlier age does not list it (`begun` in [layout](layout.md)), nor, as with any planet, one that holds under a twentieth of its last mass (`BORN_SHARE`). The place of a seed that had too little ground to begin in the gas stays empty.
+- A larger body meets a seed that lies within 2√3 mutual Hill radii of its path, and two seeds so near meet too, at the rate at which it meets planetesimals (Inaba and others 2001), by the size and mass of the two and its own stretch and tilt (`passingOf`; within a factor of 2 of a run through a box, tested). A seed goes whole, at an hour drawn by that rate (derived here), and one passed by keeps its round path.
+- So a round body of 0.1 Earths, by the shear of the orbits alone, takes one of 0.005 in some 2000 years at 1 AU, 40 thousand at 5 and 1.5 million at 30; stretched by 2√3 Hill radii it takes a hundred to five hundred times as long, with no jump between (tested), and at 10 AU, of 0.2 Earths and stretched by 0.5, some 240 billion years (computed here).
 
 ## What it does to an orbit
 

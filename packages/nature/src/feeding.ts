@@ -1,12 +1,12 @@
+import { mixedOf } from "./architecture.ts";
 import {
-  apartOf,
   boundaryOf,
   type Core,
   coreOf,
   type Medium,
   PLANETESIMALS,
+  passingOf,
   reachOf,
-  STABLE,
   zoneOf,
 } from "./cores.ts";
 import {
@@ -22,6 +22,7 @@ import type { Formed } from "./forming.ts";
 import { type Gathering, type Recorder, recorderOf } from "./gathering.ts";
 import type { Joined } from "./history.ts";
 import { EARTH_MASS, GRAVITY } from "./physics.ts";
+import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import { FREEZING } from "./solids.ts";
 import type { Belt, Lump, Swarm } from "./swarm.ts";
@@ -70,6 +71,7 @@ export interface Feeding {
 
 export interface Table {
   star: number;
+  luck: number;
   end: number;
   swarm: Swarm;
   fill: Medium["fill"];
@@ -95,6 +97,8 @@ interface Eater {
   pending: Seat;
   near: number;
   far: number;
+  passed: number;
+  spared: number;
 }
 
 interface Dish extends Lump {
@@ -110,6 +114,7 @@ const GRAIN = (4 / 3) * Math.PI * Real.pow(PLANETESIMALS.size, 3) * PLANETESIMAL
 const EMBRYO = 0.01 * EARTH_MASS;
 const TOLD = { solids: 2, orbit: 0.03, stretch: 0.03 };
 const PASSED = 1 + 1e-12;
+const SPARED_SALT = 0x5ee6b1c7;
 const STILL: Seat = { orbit: 1, stretch: 1, tilt: 1 };
 
 const emptyDish = (): Dish => ({ mass: 0, root: 0, inverse: 0, bands: FREEZING.map(() => 0) });
@@ -159,7 +164,7 @@ const lastsOf = (joinings: Joined[]): Gathering[] =>
   joinings.flatMap(({ joined }) => [...joined.growth.slice(-1), ...lastsOf(joined.joinings)]);
 
 export function feedingOf(table: Table, fine = 1): Feeding {
-  const { star, end, bodies, small: seeds } = table;
+  const { star, luck, end, bodies, small: seeds } = table;
   const swarm = table.swarm.copy();
   const pull = GRAVITY * star;
   let [zoneNear, zoneFar] = [0, Number.POSITIVE_INFINITY];
@@ -216,6 +221,8 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       pending: STILL,
       near: 0,
       far: Number.POSITIVE_INFINITY,
+      passed: 0,
+      spared: -Real.log(createRandom(mixedOf(luck, SPARED_SALT, id)).next()),
     };
   };
   let small: Eater[] = seeds.map((seed, at) => {
@@ -397,33 +404,45 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     seatedBy(eater, ate, off);
     return ate.mass;
   };
-  const reaches = ({ planet }: Eater, { planet: lesser }: Eater) => {
-    const [near, far] = [planet.orbit * (1 - planet.stretch), planet.orbit * (1 + planet.stretch)];
-    const one = { mass: massOf(planet), orbit: Math.min(far, Math.max(near, lesser.orbit)) };
-    const two = { mass: lesser.solids, orbit: lesser.orbit };
-    const [low, high] = one.orbit <= two.orbit ? [one, two] : [two, one];
-    return apartOf(low, high, star) < STABLE;
+  const passes = ({ planet }: Eater, { planet: lesser }: Eater) => {
+    const [one, two] = [planet, lesser].map((body) => {
+      const mass = massOf(body);
+      return { ...body, mass, radius: sizeOf(mass, body.gas) };
+    });
+    return passingOf(one, two, star);
   };
-  const gather = (grown: Eater[]) => {
+  const takes = (eater: Eater, lesser: Eater, span: number) => {
+    const { near, far, pace } = passes(eater, lesser);
+    const { orbit } = lesser.planet;
+    lesser.passed += orbit > near && orbit < far ? pace * span : 0;
+    return lesser.passed >= lesser.spared;
+  };
+  const gather = (grown: Eater[], span: number) => {
     for (const eater of grown) {
-      const near = small.filter((lesser) => reaches(eater, lesser));
-      small = small.filter((lesser) => !near.includes(lesser));
-      for (const lesser of near) {
-        eaten += swallow(eater, lesser, eater.core.rates.share);
+      const taken = small.filter((lesser) => takes(eater, lesser, span));
+      small = small.filter((lesser) => !taken.includes(lesser));
+      for (const lesser of taken) {
+        eaten += swallow(eater, lesser, passes(eater, lesser).share);
       }
     }
-    for (let at = 0; at < small.length - 1; ) {
-      const [low, high] = [small[at], small[at + 1]];
-      if (!reaches(low, high)) {
-        at++;
+    const apart: Eater[] = [];
+    for (const eater of small) {
+      const last = apart.at(-1);
+      if (last === undefined) {
+        apart.push(eater);
         continue;
       }
-      const [heavy, light] = low.planet.solids >= high.planet.solids ? [low, high] : [high, low];
+      const [heavy, light] =
+        last.planet.solids >= eater.planet.solids ? [last, eater] : [eater, last];
+      if (!takes(heavy, light, span)) {
+        apart.push(eater);
+        continue;
+      }
       swallow(heavy, light, 1);
       heavy.planet.seeds += light.planet.seeds;
-      small.splice(at, 2, heavy);
-      at = Math.max(0, at - 1);
+      apart[apart.length - 1] = heavy;
     }
+    small = apart;
   };
   const spring = (): Planet[] => {
     const grown = small.filter(({ planet }) => planet.solids >= EMBRYO);
@@ -491,7 +510,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
         eaten += eater.risen ? mass : 0;
       }
       small.sort((one, two) => one.planet.orbit - two.planet.orbit);
-      gather(grown);
+      gather(grown, until - time);
       time = until;
       for (const eater of grown) {
         eater.recorder.note(nowOf(eater, time));

@@ -326,6 +326,31 @@ export function reachOf(orbit: number, half: number, oval: number): Reach {
   return { near, far, width: Math.PI * (far * far - near * near) };
 }
 
+export interface Passing {
+  mass: number;
+  radius: number;
+  orbit: number;
+  stretch: number;
+  tilt: number;
+}
+
+export function passingOf(
+  { mass, radius, orbit, stretch, tilt }: Passing,
+  met: Pick<Passing, "mass" | "radius">,
+  star: number,
+): Reach & { pace: number; share: number } {
+  const whole = mass + met.mass;
+  const turn = Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
+  const hill = orbit * Real.cbrt(whole / (3 * star));
+  const capture = radius + met.radius;
+  const reach = reachOf(orbit, STABLE * hill, stretch);
+  const past = orbit / hill;
+  const taking = turn * hill * hill * collisionOf(past * stretch, past * tilt, capture / hill);
+  const thrown = (whole * orbit) / (2 * star * capture);
+  const leaving = 1 + thrown * thrown;
+  return { ...reach, pace: (taking * leaving) / reach.width, share: 1 / leaving };
+}
+
 export const pressureFallOf = (surfaceFall: number, heatFall: number) =>
   surfaceFall + heatFall / 2 + 1.5;
 
@@ -688,7 +713,7 @@ const shapeHandedQ = (ratio: number) =>
   (ratio * (0.7854 + 0.055626 * ratio)) / (1 + 2.49329 * ratio + 1.0363 * ratio * ratio);
 
 export function collisionOf(eccentricity: number, inclination: number, reach: number): number {
-  const ratio = Math.min(1, inclination / eccentricity);
+  const ratio = eccentricity > 0 ? Math.min(1, inclination / eccentricity) : 1;
   const high =
     ((reach * reach) / (2 * Math.PI)) *
     (shapeF(ratio) + (6 * shapeG(ratio)) / (reach * eccentricity * eccentricity));

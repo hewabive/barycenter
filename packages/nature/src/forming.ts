@@ -1050,7 +1050,15 @@ export function formingOf(
     small: left,
     feeding: (fine) =>
       feedingOf(
-        { star, end: disk.end, swarm, fill: bareAt(base, last), bodies, small: left },
+        {
+          star,
+          luck: setup.luck,
+          end: disk.end,
+          swarm,
+          fill: bareAt(base, last),
+          bodies,
+          small: left,
+        },
         fine,
       ),
     belts: lying.belts(),

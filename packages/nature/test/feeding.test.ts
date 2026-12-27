@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf } from "../src/cloud.ts";
-import { coreOf, type Medium, PLANETESIMALS, type Place, zoneOf } from "../src/cores.ts";
+import { coreOf, type Medium, PLANETESIMALS, type Place, passingOf, zoneOf } from "../src/cores.ts";
 import type { Dust } from "../src/dust.ts";
 import { encountersOf, type Planet, totalsOf } from "../src/encounters.ts";
 import { type Feeding, feedingOf, seatAfter, type Table } from "../src/feeding.ts";
@@ -13,7 +13,15 @@ import { describedOf, type GivenPlanet, type GivenSystem, sketchSystem } from ".
 import { trackOf } from "../src/infall.ts";
 import { makeUpOf } from "../src/makeup.ts";
 import { sulfuredOf } from "../src/parted.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, SUN_MASS, SUN_RADIUS, YEAR } from "../src/physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  GRAVITY,
+  SUN_MASS,
+  SUN_RADIUS,
+  YEAR,
+} from "../src/physics.ts";
 import { FREEZING } from "../src/solids.ts";
 import { bandOf, noHours, type Swarm, swarmOf } from "../src/swarm.ts";
 import type { Physics } from "../src/types.ts";
@@ -103,7 +111,7 @@ function tableOf({ star, near, far, surfaceAt, seeds, end, stretch }: Laying): T
     const gas = { height: 0.03, surface: 0, surfaceFall: 1, heatFall: 0.5, flux: 0, stokes: 0 };
     Object.assign(place, { ...gas, heat: 200, solids: 0, size, bulk });
   };
-  return { star, end, swarm, fill, bodies, small: [] };
+  return { star, luck: 1, end, swarm, fill, bodies, small: [] };
 }
 
 test("what bodies eat and throw out after the gas, and what lies on, hold the mass, energy and angular momentum the gas left, and the solids of each band of heat, to every age", () => {
@@ -228,6 +236,58 @@ test("what a body eats brings its own angular momentum and rounds and flattens i
   assert.ok(near(2 * levelOf(grown), levelOf(seat) + 1, 1e-12));
   const { seat: robbed } = seatAfter(seat, 1, none, lump(0.5, 1));
   assert.ok(near(robbed.orbit, 1 / 1.5, 1e-12) && robbed.stretch === seat.stretch);
+});
+
+test("a body on a stretched orbit meets the seeds on its way one by one, as fast as one that runs through a box as wide and high as its path, and a round one takes those of its zone alone", () => {
+  const [mass, seed, stretch, count] = [0.2 * EARTH_MASS, 5e-4 * EARTH_MASS, 0.3, 40];
+  const ring = Array.from({ length: count }, (_, at) => (0.75 + (0.5 * (at + 0.5)) / count) * AU);
+  const reach = (Math.cbrt(0.2) + Math.cbrt(5e-4)) * EARTH_RADIUS;
+  const speed = stretch * Math.sqrt((GRAVITY * SUN_MASS) / AU);
+  const drawn = 1 + (2 * GRAVITY * (mass + seed)) / (reach * speed ** 2);
+  const box = Math.PI * ((1 + stretch) ** 2 - (1 - stretch) ** 2) * AU ** 2 * stretch * AU;
+  const wait = box / (Math.PI * reach ** 2 * drawn * speed);
+  const takenBy = (oval: number, span: number) => {
+    const lucks = Array.from({ length: 10 }, (_, luck) => {
+      const table = tableOf({
+        star: SUN_MASS,
+        near: 0.5 * AU,
+        far: 1.5 * AU,
+        surfaceAt: () => 0,
+        seeds: [{ mass, orbit: AU }, ...ring.map((orbit) => ({ mass: seed, orbit }))],
+        end: MEGAYEAR,
+        stretch: 0.01,
+      });
+      const [body, ...small] = table.bodies;
+      const planets = planetsOf([body], oval);
+      eat(feedingOf({ ...table, luck, bodies: [body], small }), planets, MEGAYEAR, span);
+      return (planets[0].solids - mass) / (count * seed);
+    });
+    return sumOf(lucks) / lucks.length;
+  };
+  const zone = 2 * Math.sqrt(3) * Math.cbrt((mass + seed) / (3 * SUN_MASS)) * AU;
+  const within = ring.filter((orbit) => Math.abs(orbit - AU) < zone).length / count;
+  assert.ok(near(takenBy(0, wait), within, 1e-3), `${takenBy(0, wait)} for ${within}`);
+  const [early, late] = [0.03, 1].map((share) => takenBy(stretch, MEGAYEAR + share * wait));
+  assert.ok(early < 0.06, `${early} of the seeds at once`);
+  assert.ok(late > 1 - Math.exp(-0.5) && late < 1 - Math.exp(-2), `${late} in one wait`);
+});
+
+test("how fast a body meets a seed falls evenly from a round path to a stretched one, over the edge of its zone too", () => {
+  for (const [mass, orbit] of [0.1, 1].flatMap((mass) => [1, 5, 30].map((far) => [mass, far]))) {
+    const hill = Math.cbrt((mass * EARTH_MASS) / (3 * SUN_MASS));
+    const seed = { mass: 5e-3 * EARTH_MASS, radius: 0.2 * EARTH_RADIUS };
+    const paces = Array.from({ length: 121 }, (_, at) => {
+      const stretch = at === 0 ? 0 : hill * 1e-2 * 1.06 ** at;
+      const seat = { orbit: orbit * AU, stretch, tilt: stretch / 2 };
+      const body = { mass: mass * EARTH_MASS, radius: Math.cbrt(mass) * EARTH_RADIUS, ...seat };
+      return passingOf(body, seed, SUN_MASS).pace;
+    });
+    for (const [at, pace] of paces.slice(1).entries()) {
+      const fall = pace / paces[at];
+      assert.ok(fall > 0.8 && fall < 1.001, `${mass} Earths at ${orbit} AU, step ${at}: ${fall}`);
+    }
+    assert.ok(paces[0] > 100 * paces[120], `${paces[0] / paces[120]}`);
+  }
 });
 
 test("a body far out eats the same whether or not the tide of the star calms a planet close in", () => {
