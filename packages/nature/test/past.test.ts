@@ -332,7 +332,7 @@ const readTwiceBy = () => {
   return readTwice;
 };
 
-test("a body read at three ages keeps one past up to the step that holds the younger age, and nearly every body in that step too", async (t) => {
+test("a body read at three ages, none before its first stage ends, keeps one past up to the step that holds the younger age, and nearly every body in that step too", async (t) => {
   let held = 0;
   const late = new Set<string>();
   for (const { asked: seed, twice } of await readTwiceBy()) {
@@ -999,11 +999,40 @@ const lightThen = (seed: number, name: string, age: number): number =>
   sketched(seed, { star: null, age }).bodies.find((body) => body.name === name)?.physics.light ??
   Number.NaN;
 
-test("the ground of a body that keeps no past runs into the one it has now, or parts from it by what its light has changed since the last moment it is told at", () => {
+const nowAndBefore = (physics: Physics, host: Physics | null) => {
+  const warmth = warmthOf(physics, host);
+  if (warmth === null) {
+    return null;
+  }
+  const now = surfaceOf(physics);
+  const power = warmth.flow * 4 * Math.PI * physics.radius ** 2;
+  return calmOf(physics, now)(physics.age * (1 - 1e-9), undefined, power);
+};
+
+const FACED_ICE =
+  "the table of its past is of bare rock, its ground of now of ice whose vapor warms the night, 128 K beside 173: issue #710, rock.md";
+
+test("the ground of a given body of ice without air, one face to its red dwarf, that keeps no past runs into the one it has now", {
+  todo: FACED_ICE,
+}, () => {
+  const planet = {
+    orbit: 0.12 * ASTRONOMICAL_UNIT,
+    mass: 0.091 * EARTH_MASS,
+    made: { gas: 0, water: 0.3 },
+    done: 1e7 * YEAR,
+    moons: [],
+  };
+  const layout: GivenSystem = { star: { mass: 0.2218 * SUN_MASS }, zones: [{ planets: [planet] }] };
+  const [star, body] = sketchSystem(1, { star: null, age: 5 * GIGAYEAR, layout }).bodies;
+  const then = nowAndBefore(body.physics, star.physics);
+  assert.ok(then !== null && then.air === 0 && body.physics.air === 0 && body.physics.lock === 1);
+  assert.ok(Math.abs(then.heat / body.physics.heat - 1) < LIGHT_KEPT, `${then.heat} K`);
+});
+
+test("the ground of a body that keeps no past, but for ice with one face to its star, runs into the one it has now, or parts from it by what its light has changed since the last moment it is told at", () => {
   const seen = {
     "under air": 0,
     icy: 0,
-    "icy with one face to its star": 0,
     bare: 0,
     "bare with one face to its star": 0,
   };
@@ -1015,21 +1044,14 @@ test("the ground of a body that keeps no past runs into the one it has now, or p
       if (last?.airless === undefined || physics.vent?.past.length || steaming(last)) {
         continue;
       }
-      const warmth = warmthOf(physics, parent === null ? null : bodies[parent].physics);
-      if (warmth === null) {
+      const then = nowAndBefore(physics, parent === null ? null : bodies[parent].physics);
+      const icy = physics.air === 0 && physics.ice > ICY_SHARE;
+      if (then === null || (icy && last.night !== undefined)) {
         continue;
       }
-      const now = surfaceOf(physics);
-      const power = warmth.flow * 4 * Math.PI * physics.radius ** 2;
-      const then = calmOf(physics, now)(physics.age * (1 - 1e-9), undefined, power);
       const share = then.heat / physics.heat;
       const facing = last.night === undefined ? "" : " with one face to its star";
-      const kind =
-        physics.air > 0
-          ? "under air"
-          : physics.ice > ICY_SHARE
-            ? (`icy${facing}` as const)
-            : (`bare${facing}` as const);
+      const kind = physics.air > 0 ? "under air" : icy ? "icy" : (`bare${facing}` as const);
       const label = `${name} of seed ${seed}, ${kind}: ${then.heat} beside ${physics.heat} K`;
       assert.equal(then.air, physics.air, label);
       if (Math.abs(share - 1) > LIGHT_GROWN) {

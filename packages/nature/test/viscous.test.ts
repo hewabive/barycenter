@@ -308,7 +308,7 @@ test("a disk's life hardly follows the radius it is born with under a bright clu
   );
 });
 
-test("no ring stands in the gas inside 3 AU while its cloud falls in, whatever its cells and its steps", async (t) => {
+test("no ring stands in the gas inside 3 AU while what falls stirs it more than it stirs itself, whatever its cells and its steps", async (t) => {
   for (const finer of [
     { cells: 1, steps: 1 },
     { cells: 1, steps: 4 },
@@ -320,7 +320,7 @@ test("no ring stands in the gas inside 3 AU while its cloud falls in, whatever i
         const within = disk.level.cells.places.filter(
           (orbit) => orbit > 0.1 * AU && orbit < 3 * AU,
         );
-        for (const hour of [0.3, 0.35, 0.4, 0.43]) {
+        for (const hour of [0.1, 0.13, 0.16, 0.19]) {
           const time = hour * MEGAYEAR;
           let least = Number.POSITIVE_INFINITY;
           for (const orbit of within) {

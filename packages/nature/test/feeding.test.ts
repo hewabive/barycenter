@@ -11,6 +11,7 @@ import { sulfurOf } from "../src/heat.ts";
 import { historiesOf } from "../src/history.ts";
 import { describedOf, type GivenPlanet, type GivenSystem, sketchSystem } from "../src/index.ts";
 import { trackOf } from "../src/infall.ts";
+import { wrapped } from "../src/interior.ts";
 import { makeUpOf } from "../src/makeup.ts";
 import { sulfuredOf } from "../src/parted.ts";
 import {
@@ -486,7 +487,7 @@ test("an earlier age tells the past a later one does: the same meetings at the s
   }
 });
 
-test("a planet has one record of its growth at whatever age its system is read: an earlier read tells the first levels of a later one and shows the next", () => {
+test("a planet with a ground has one record of its growth at whatever age its system is read: an earlier read tells the first levels of a later one and shows the next", () => {
   let [read, grew, late] = [0, 0, 0];
   for (const seed of [2, 3, 4, 5, 6, 7, 8]) {
     const reads = [0.1, 1, 5].map(
@@ -496,7 +497,7 @@ test("a planet has one record of its growth at whatever age its system is read: 
       for (const later of reads.slice(at + 1)) {
         for (const { name, parent, physics } of later) {
           const then = early.find((body) => body.name === name);
-          if (parent !== 0) {
+          if (parent !== 0 || wrapped(physics)) {
             continue;
           }
           if (then === undefined) {

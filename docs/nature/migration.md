@@ -33,9 +33,9 @@ Tests: `packages/nature/test/cores.test.ts`.
 
 ## In a made disk
 
-- Where its fall warms the gas and grains hold the heat in, its heat falls steeply outward and cores may move outward. While its cloud still falls, at 0.3 million years, the median disk of a Sun turns none outward past 0.5 AU; in those that do, cores of up to 5 to 27 Earths go out at 1.3 to 2.3 AU, the gap taking the corotation part of heavier ones (computed here, 40 clouds).
-- Later only light warms it ([disk-heat](disk-heat.md)), and past 0.1 AU every core falls in (computed here). The disks of Liu and others and of Bitsch and others above keep such a zone, as the friction of their gas warms their middle.
-- In the median disk of a Sun at a million years a lone core of up to 1.3 Earths is held at its inner edge, and of 1.9 at 0.3 million years (computed here, 40 clouds), where NGPPS holds up to 8 to 11 (Emsenhuber and others 2021a, their section 5.1.3 and Fig. 10): the gap of the turbulence takes the corotation part as e to the −K/20 (above), and the turbulence saturates it. That is no fault by itself, as NGPPS has one α, 2·10^-3, for its gas and its torque (their equation 2, Table 1 and section 5.1.1), where here the turbulence is the calmer of two. Issue #236.
+- Where its fall warms the gas and grains hold the heat in, its heat falls steeply outward and cores may move outward. At 0.3 million years, as the last of its cloud falls, no disk of a Sun turns a core outward past 0.5 AU; nearer, but past three times the inner edge, 37 of 40 turn some, the median disk those of up to 2.1 Earths, the gap taking the corotation part of heavier ones (computed here, 40 clouds).
+- Later only light warms it ([disk-heat](disk-heat.md)), and past 0.5 AU every core falls in (40 clouds at a million years, computed here). The disks of Liu and others and of Bitsch and others above keep such a zone, as the friction of their gas warms their middle.
+- In the median disk of a Sun at a million years a lone core of up to 1.3 Earths is held at its inner edge, and of 1.8 at 0.3 million years (computed here, 40 clouds), where NGPPS holds up to 8 to 11 (Emsenhuber and others 2021a, their section 5.1.3 and Fig. 10): the gap of the turbulence takes the corotation part as e to the −K/20 (above), and the turbulence saturates it. That is no fault by itself, as NGPPS has one α, 2·10^-3, for its gas and its torque (their equation 2, Table 1 and section 5.1.1), where here the turbulence is the calmer of two. Issue #236.
 
 ## Known wrong
 

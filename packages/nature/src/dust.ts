@@ -624,11 +624,11 @@ export function dustOf(
 
   const step = (span: number, stops: Stop[], got: number[]) => {
     const half = time + span / 2;
-    const isFalling = infall !== undefined && time <= infall.ends;
-    const falling = isFalling
-      ? (infall.whole * (infall.fallenBy(time + span) - infall.fallenBy(time))) / span
-      : 0;
-    const reach = isFalling ? infall.landing(infall.fallenBy(half)) : 0;
+    const falling =
+      infall === undefined
+        ? 0
+        : (infall.whole * Math.max(0, infall.fallenBy(time + span) - infall.fallenBy(time))) / span;
+    const reach = infall === undefined ? 0 : infall.landing(infall.fallenBy(half));
     for (let edge = 0; edge <= count; edge++) {
       flows[edge] = level.flowAt(edge === 0 ? inner * (1 + 1e-4) : edges[edge], half);
       const moved = infall === undefined ? 0 : level.stirAt(edges[edge], half);

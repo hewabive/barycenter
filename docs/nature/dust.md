@@ -58,8 +58,8 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 - With the numbers of Lenz and others (2019) in place of these, their own disk makes 121 and 158 Earths past its line of ice for shares of 0.1 and 0.8, where they show 120 and 150 (figures 4 and 9, by eye; held within a fifth). Cells four times narrower and steps three times shorter move the whole by under 2 percent (tested).
 - Stirred by 10^-2 it makes 94 for their 110 at 0.8, and 23 for their 40 at 0.1 (a todo of issue #100). Their traps catch pebbles as fast as they drift, ours no more than pass a place on the whole ([ring-planetesimals](ring-planetesimals.md)); by the drift alone ours would make 34 (computed here).
-- A made disk of a Sun makes 65 Earths on the middle, 28 to 120 in two of three, of 1.8 percent of its dust, one of 0.2 Suns 7. Round a Sun half of them are made by 0.51 million years and nine tenths by 0.73 (32 disks each, computed here). Steps a fifth as long move the middle of disks of 0.2 to 2 Suns by 1 percent at most (24 disks each, computed here).
-- Of these 0.06 Earths lie inside 0.3 AU and 3.6 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
+- A smooth disk of a Sun makes 71 Earths on the middle, 32 to 126 in two of three, of 1.8 percent of its dust, one of 0.2 Suns 10. Round a Sun half of them are made by 0.34 million years and nine tenths by 0.55 (32 disks each, computed here). Steps a fifth as long move the middle of disks of 0.2 to 2 Suns by 1 percent at most (24 disks each, computed here).
+- Of these 0.013 Earths lie inside 0.3 AU and 3.3 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
 - Planetesimals stay where they are made. They keep the make and the heat of the dust they came from, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
 - They are followed as bodies of 300 m, as in NGPPS (Emsenhuber and others 2021a, their Table 1), and do not grind one another down. They weigh 3.2 g/cm³ where dry and 1 where icy, and between by their ice.
 

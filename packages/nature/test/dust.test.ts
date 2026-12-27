@@ -296,7 +296,14 @@ const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) 
 test("a trap springs once the gas at its place has turned as often as it asks on the mean, gas new from the cloud having turned not once: past the reach of what falls it keeps up with the turns since the start, within it it waits until little falls", () => {
   const cloud = cloudOf(3);
   const disk = gasDiskOf(star, cloud, 0.5);
-  const ends = disk.level.infall?.ends ?? 0;
+  const fallenBy = (time: number) => disk.level.infall?.fallenBy(time) ?? 1;
+  const hourOf = (share: number) => {
+    let hour = 0;
+    while (fallenBy(hour) < share) {
+      hour += 0.01 * MEGAYEAR;
+    }
+    return hour;
+  };
   const farthest = (sprung: number, time: number) => {
     const every = { ...TRAPS, share: 1e-9, size: 1e-3, stokes: 1e-12, sprung };
     const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud), {
@@ -311,7 +318,7 @@ test("a trap springs once the gas at its place has turned as often as it asks on
     return place;
   };
   const turnedBy = (sprung: number, time: number) => (time / YEAR / sprung) ** (2 / 3);
-  const [early, late] = [0.3 * MEGAYEAR, MEGAYEAR];
+  const [early, ends, late] = [hourOf(0.87), hourOf(0.99), MEGAYEAR];
   const beyond = farthest(TRAPS.sprung, early) / turnedBy(TRAPS.sprung, early);
   assert.ok(Math.abs(beyond - 1) < 0.08, `${beyond}`);
   const within = farthest(2e4, early) / turnedBy(2e4, early);
@@ -760,7 +767,7 @@ test("a gap holds a ring of dust at its outer wall that smooth disks have long l
   }
   assert.ok(ringed.held() > 30 * smooth.held(), `${ringed.held() / smooth.held()}`);
   assert.ok(Math.abs(finer.held() / ringed.held() - 1) < 1 / 3, `${finer.held() / ringed.held()}`);
-  const madeOf = (dust: Dust) => dust.madeIn(0, NEVER).mass;
+  const madeOf = (dust: Dust) => dust.madeIn(0.6 * GAPPED.ring, NEVER).mass;
   assert.ok(madeOf(ringed) > 2 * madeOf(smooth), `${madeOf(ringed) / madeOf(smooth)}`);
   assert.ok(
     Math.abs(madeOf(finer) / madeOf(ringed) - 1) < 1 / 4,

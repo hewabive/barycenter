@@ -11,11 +11,13 @@ import {
   fastestOf,
   GAS_WEIGHT,
   GRAVITY,
+  SUN_MASS,
   SUN_RADIUS,
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { solidsOf } from "./solids.ts";
+import { bracketedRoot } from "./solve.ts";
 import { DRIVE } from "./torque.ts";
 import {
   type Around,
@@ -71,16 +73,22 @@ export interface GasDisk {
 
 const TURN = (2 * Math.PI) / startOf(0.5);
 const LIT = 1e6 * YEAR;
-const FALLING = {
-  whole: 1.1,
-  fading: 0.2e6 * YEAR,
+export const FALLING = {
+  whole: 1.2,
+  stars: [0.12 * SUN_MASS, 0.58 * SUN_MASS, 2.8 * SUN_MASS],
+  halves: [0.07e6 * YEAR, 0.06e6 * YEAR, 0.05e6 * YEAR],
+  within: 2500 * ASTRONOMICAL_UNIT,
+  shining: 0.8,
+  size: 3.2 * SUN_RADIUS,
+  sized: 0.9 * SUN_MASS,
+  swelling: 0.34,
   land: 3 * ASTRONOMICAL_UNIT,
   reach: 37 * ASTRONOMICAL_UNIT,
   loose: 3e-2,
-  shining: 0.5,
-  size: 2.5 * SUN_RADIUS,
   youngest: 1e4 * YEAR,
 };
+const ENVELOPE_CUTS = 64;
+const DROPPING = (Math.PI * Real.pow(FALLING.within, 1.5)) / (2 * Math.sqrt(2 * GRAVITY));
 const ROOM = 2;
 const TRUNCATION = {
   shares: [0.1, 0.2, 0.3, 0.4, 0.5],
@@ -161,25 +169,74 @@ const shoneOf = (star: Pick<Hearth, "glow" | "grazing">, time: number): Shone =>
   grazing: star.grazing(time),
 });
 
+export function halfLifeOf(mass: number): number {
+  const { stars, halves } = FALLING;
+  const next = Math.max(1, Math.min(stars.length - 1, stars.filter((star) => star < mass).length));
+  const share = Real.log(mass / stars[next - 1]) / Real.log(stars[next] / stars[next - 1]);
+  return halves[next - 1] * Real.pow(halves[next] / halves[next - 1], share);
+}
+
+export interface Envelope {
+  first: number;
+  leftAt: (time: number) => number;
+}
+
+export function envelopeOf(mass: number, half: number): Envelope {
+  const pace = half / (Math.LN2 * DROPPING);
+  const left = new Float64Array(ENVELOPE_CUTS + 1);
+  const cut = 1 / ENVELOPE_CUTS;
+  const steepAt = (first: number, share: number, still: number) =>
+    pace * first * Math.sqrt(Math.max(0, first * share + mass - still));
+  const missAt = (first: number) => {
+    for (let at = 0; at < ENVELOPE_CUTS; at++) {
+      const [share, still] = [at * cut, left[at]];
+      const one = steepAt(first, share, still);
+      const two = steepAt(first, share + cut / 2, still + (one * cut) / 2);
+      const three = steepAt(first, share + cut / 2, still + (two * cut) / 2);
+      const four = steepAt(first, share + cut, still + three * cut);
+      left[at + 1] = still + (cut * (one + 2 * two + 2 * three + four)) / 6;
+    }
+    return mass - left[ENVELOPE_CUTS];
+  };
+  const most = 1.01 * Real.pow((1.5 * mass) / pace, 2 / 3);
+  const { value: first } = bracketedRoot(missAt, 0, most, 1e-12 * mass, "envelope");
+  missAt(first);
+  const leftAt = (time: number) => {
+    const spot = ENVELOPE_CUTS * Real.pow(2, -time / half);
+    const at = Math.min(ENVELOPE_CUTS - 1, Math.floor(spot));
+    const part = spot - at;
+    const [near, far] = [left[at], left[at + 1]];
+    const [low, high] = [near, far].map(
+      (still, side) => cut * steepAt(first, (at + side) * cut, still),
+    );
+    const bend = far - near;
+    return (
+      near + part * (low + part * (3 * bend - 2 * low - high + part * (low + high - 2 * bend)))
+    );
+  };
+  return { first, leftAt };
+}
+
 export function infallOf(
   star: Pick<Hearth, "mass" | "glow">,
   cloud: Pick<Cloud, "reach"> & Mixture,
 ): Infall {
-  const { fading } = FALLING;
-  const all = Real.expm1(-SHELTERED / fading);
+  const sent = FALLING.whole * star.mass;
+  const { leftAt } = envelopeOf(sent, halfLifeOf(sent));
+  const all = leftAt(0);
   const land = FALLING.land * (cloud.reach / FALLING.reach);
   const metals = metalsOf(cloud);
   const [half, whole] = [0.5, 1].map((share) => lifeIn(share * star.mass, metals, LIT).glow);
   const steep = Real.log(half / whole) / Real.log(0.5);
   return {
-    whole: FALLING.whole * star.mass,
-    ends: SHELTERED,
+    whole: sent,
     loose: FALLING.loose,
-    fallenBy: (time) => Real.expm1(-Math.min(time, SHELTERED) / fading) / all,
+    fallenBy: (time) => (all - leftAt(time)) / all,
     landing: () => land,
     glow: (mass, feed, time) =>
       star.glow(Math.max(time, FALLING.youngest)) * Real.pow(mass / star.mass, steep) +
-      (FALLING.shining * GRAVITY * mass * feed) / FALLING.size,
+      (FALLING.shining * GRAVITY * mass * feed) /
+        (FALLING.size * Real.pow(mass / FALLING.sized, FALLING.swelling)),
   };
 }
 

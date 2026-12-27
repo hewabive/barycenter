@@ -42,7 +42,6 @@ export interface Fineness {
 
 export interface Infall {
   whole: number;
-  ends: number;
   loose: number;
   fallenBy: (time: number) => number;
   landing: (share: number) => number;
@@ -246,7 +245,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   let [time, steps, step, held, leaving] = [0, 0, STEP.least, laid, 0];
   let [poured, fallen, blown, escaped, lifted] = [0, 0, 0, 0, 0];
   let gale: Gale | null = null;
-  let [end, ended, warmed] = [Number.POSITIVE_INFINITY, false, false];
+  let [end, ended, warmed, isLaid] = [Number.POSITIVE_INFINITY, false, false, false];
   const { infall } = setup;
   const stirs = new Float64Array(count).fill(stirring);
   const [sources, climbs, walls] = Array.from({ length: 3 }, () => new Float64Array(count));
@@ -262,12 +261,15 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   const starNow = () =>
     infall === undefined ? star.mass : Math.min(star.mass, Math.max(fallen, STAR_SEED * star.mass));
 
+  const comingAt = (at: number) =>
+    infall === undefined ? 0 : infall.whole * (1 - infall.fallenBy(at));
+
   const fallIn = () => {
-    if (infall === undefined || (time > infall.ends && falling === 0)) {
+    if (infall === undefined || (steps > 0 && falling === 0)) {
       return;
     }
     const [then, next] = [infall.fallenBy(time), infall.fallenBy(time + step)];
-    falling = time > infall.ends ? 0 : (infall.whole * (next - then)) / step;
+    falling = (infall.whole * Math.max(0, next - then)) / step;
     const reach = infall.landing((then + next) / 2);
     missed = falling * landedIn(inner, reach);
     for (let cell = 0; cell < count; cell++) {
@@ -401,7 +403,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       last === undefined ||
       time >= last.time * (1 + MARKED) ||
       held <= last.held * (1 - MARKED) ||
-      (falling === 0 && feeding() <= last.feed * (1 - 2 * MARKED)) ||
+      feeding() <= last.feed * (1 - 2 * MARKED) ||
       ((always || time === hidden) && time > last.time);
     if (isNew) {
       const isRead = setup.kept === true || last === undefined;
@@ -584,8 +586,9 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       steps++;
       const next = left <= calm ? stop : time + step;
       warmed = false;
-      const isFed = infall !== undefined && time < infall.ends;
-      if (!isFed && (held < gone || most < thinnest)) {
+      const isThin = held < gone || most < thinnest;
+      isLaid ||= !isThin;
+      if (isThin && (isLaid || comingAt(next) < gone)) {
         const massShare = held < gone ? (heldThen - gone) / (heldThen - held) : 1;
         const mostShare = most < thinnest ? (mostThen - thinnest) / (mostThen - most) : 1;
         end = Math.max(

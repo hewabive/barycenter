@@ -109,6 +109,11 @@ export const stepAt = (time: number): number[] => {
   return [nodes[next - 1] / GIGAYEAR, nodes[next] / GIGAYEAR];
 };
 
+const firstWhole = ({ before = [], impacts }: Physics): number => {
+  const struck = impacts?.since ?? 0;
+  return before[0]?.done ?? (Number.isFinite(struck) ? struck : 0);
+};
+
 export interface ReadTwice extends Told {
   own: {
     name: string;
@@ -133,6 +138,7 @@ export function readTwiceOf([seed]: number[]): ReadTwice {
         if (
           toldOf(body.physics).length < 2 ||
           again === undefined ||
+          body.physics.age < firstWhole(again.physics) ||
           !(sameAs(body.physics, again.physics) || madeAnew(body.physics, again.physics))
         ) {
           return [];

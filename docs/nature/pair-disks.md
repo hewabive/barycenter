@@ -24,14 +24,14 @@ Tests: `packages/nature/test/nebula.test.ts`, `disks.sweep.ts`, `field.test.ts`,
 
 ## Known wrong
 
-- The share of close pairs with a disk is met in all and not by distance. At 1.5 million years all of those under 1 AU keep one, round both stars, 0.14 of those at 1 to 5 AU, 0.01 at 5 to 15 and 0.23 at 15 to 40 (87, 109, 106 and 93 pairs, computed here), where Kraus and others (2012, their section 5) find one share at all distances.
-- Beside a companion within 10 AU hardly a planet over an Earth is left, where some are counted, and at 10 to 32 AU twice as many as counted. Those within 300 days, over those of the same stars alone, as the gas ends (48 disks round stars like the Sun, computed here), beside the points of Wang and others that Moe and Kratter (2021, their figure 3) show:
+- The share of close pairs with a disk is met in all and not by distance. At 1.5 million years all of those under 1 AU keep one, round both stars, 0.14 of those at 1 to 5 AU, none at 5 to 15 and 0.43 at 15 to 40 (84, 116, 93 and 79 pairs, computed here), where Kraus and others (2012, their section 5) find one share at all distances.
+- Beside a companion at 3.2 to 32 AU some three times as many planets over an Earth are left as are counted. Those within 300 days, over those of the same stars alone, as the gas ends (48 disks round stars like the Sun, computed here), beside the points of Wang and others that Moe and Kratter (2021, their figure 3) show:
 
 | Companion, AU | Ours        | Counted             |
 | ------------- | ----------- | ------------------- |
-| 3.2 to 10     | 0.02 ± 0.02 | 0.14 (0.06 to 0.25) |
-| 10 to 32      | 0.72 ± 0.16 | 0.29 (0.19 to 0.48) |
+| 3.2 to 10     | 0.44 ± 0.12 | 0.14 (0.06 to 0.25) |
+| 10 to 32      | 0.87 ± 0.19 | 0.29 (0.19 to 0.48) |
 | 32 to 100     | 1.00 ± 0.21 | 0.62 (0.39 to 0.85) |
-| 100 to 320    | 1.02 ± 0.21 | 0.87 (0.65 to 1.09) |
+| 100 to 320    | 1.00 ± 0.21 | 0.87 (0.65 to 1.09) |
 
-- The nearest lose their gas 0.64 million years after the first fall of their cloud, a fifth of a million after the last (middle of the 48, computed here), before any body holds a hundredth of an Earth in 32 of them.
+- Beside a companion at 3.2 to 10 AU the gas ends 1.08 million years after the first fall of the cloud, and in 45 of 48 disks a body holds a hundredth of an Earth by then. At 1 to 3.2 AU it ends at 0.93 million, with no such body in 39 of 48 and no planet over an Earth within 300 days in any (middles of the 48, computed here).

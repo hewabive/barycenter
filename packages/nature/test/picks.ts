@@ -508,7 +508,8 @@ function warmedByStar(body: Body, system: Sketch, seed: number): boolean {
     const then = laidAt(seed, WILD_EARLY, age);
     const again = then.bodies.find(({ name }) => name === body.name);
     const now = again === undefined ? null : takenBy(again, then);
-    if (now === null || now < (1 + TAKEN_RISE) * taken) {
+    const struck = again?.physics.impacts?.since !== body.physics.impacts?.since;
+    if (now === null || struck || now < (1 + TAKEN_RISE) * taken) {
       return false;
     }
     taken = now;

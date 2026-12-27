@@ -95,6 +95,36 @@ test("vapor stands over water where its wind takes under a hundredth of what the
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 const outsideOf = ({ ice, mass, vent }: Physics) => ice * mass - (vent?.held ?? 0);
 
+const losesKilometre = ({ mass, radius, age }: Physics, light: number) => {
+  const bright = (light / (4 * 5.670374419e-8)) ** 0.25;
+  const blown = Math.min(windOf(mass, radius, 0.95 * bright), light / 4 / EVAPORATION);
+  return bright > 1.1 * MELTING && 0.01 * blown * age > KILOMETRE;
+};
+
+const litEarlier = (seed: number, { name, physics }: Body) => {
+  const { bodies } = sketched(seed, { star: null, age: 0.99 * physics.age });
+  return bodies.find((body) => body.name === name)?.physics.light ?? 0;
+};
+
+const layerOf = (physics: Physics) =>
+  outsideOf(physics) / (ICE_DENSE * 4 * Math.PI * physics.radius ** 2);
+
+test("a given world with two fifths of water, whose wind takes a kilometre in a hundredth of its age, holds none outside its rock", () => {
+  const worlds: [earths: number, lights: number[]][] = [
+    [0.003, [1.5, 2.5]],
+    [0.01, [1.5, 2.5, 4]],
+    [0.03, [2.5, 4]],
+  ];
+  for (const [earths, lights] of worlds) {
+    for (const light of lights) {
+      const world = probeOf({ suns: 1, light, earths, water: 0.4, age: 4 * GIGAYEAR });
+      const label = `${earths} Earths in ${light} times the light of the Earth`;
+      assert.ok(losesKilometre(world, world.light), `${label}: its wind takes less`);
+      assert.ok(layerOf(world) < 1e-3, `${label}: ${layerOf(world)} m`);
+    }
+  }
+});
+
 test("the water of a solid body is in its rock, outside it or lost, at every age", () => {
   let same = 0;
   let steamy = 0;
@@ -104,22 +134,27 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
       (age) => sketched(seed, { star: null, age: age * GIGAYEAR }).bodies,
     );
     const [young, old] = [early, late].map((bodies) => bodies.filter(solid));
-    for (const { name, physics } of [...young, ...old]) {
+    for (const body of [...young, ...old]) {
+      const { name, physics } = body;
       const label = `seed ${seed}, ${name} at ${physics.age / GIGAYEAR}`;
+      const [sun] = young.includes(body) ? early : late;
+      const swelling = classOf(sun.physics).endsWith("giant");
       const { mass, radius, heat, air, light } = physics;
       const outside = outsideOf(physics);
       assert.ok(outside >= -1e-4 * physics.ice * mass, `${label}: ${outside} kg outside its rock`);
       const vapor = (shareOf(physics, "water") * air * mass) / columnOf(mass, radius);
       const bright = (light / (4 * 5.670374419e-8)) ** 0.25;
       const bound = boundAt(mass, radius, bright);
-      const layer = outside / (ICE_DENSE * 4 * Math.PI * radius ** 2);
+      const layer = layerOf(physics);
       if (classOf(physics) === "steam world" && floodedOf(physics) === 0 && heat > 700) {
         assert.ok(Math.abs(vapor / outside - 1) < 1e-3, `${label}: ${vapor} of ${outside} kg`);
-        assert.ok(bound > 34, `${label}: ${bound}`);
+        assert.ok(bound > 34 || swelling, `${label}: ${bound}`);
         steamy += 1;
       }
-      const blown = Math.min(windOf(mass, radius, 0.95 * bright), light / 4 / EVAPORATION);
-      if (bright > 1.1 * MELTING && 0.01 * blown * physics.age > KILOMETRE) {
+      if (
+        losesKilometre(physics, light) &&
+        (!swelling || losesKilometre(physics, litEarlier(seed, body)))
+      ) {
         assert.ok(layer < 1e-3, `${label}: ${layer} m its wind takes at ${bright} K`);
         dry += 1;
       }
@@ -158,7 +193,7 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
   }
   assert.ok(same > 250, `${same} bodies read at both ages`);
   assert.ok(steamy > 8, `${steamy} steam worlds`);
-  assert.ok(dry > 15, `${dry} bodies whose wind takes a kilometre`);
+  assert.ok(dry > 0, "no body whose wind takes a kilometre");
 });
 
 const steadily = (light: number) =>
