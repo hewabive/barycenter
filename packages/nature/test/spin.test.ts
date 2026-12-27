@@ -110,12 +110,48 @@ test("bodies are as triaxial as Zanazzi and Lai let them be", () => {
 
 test("a low tide kneads a body that keeps one face as before, and a faster one at any stretch", () => {
   for (const stretch of [0.01, 0.02, 0.04]) {
-    assert.ok(near(kneadingOf(1, kaulaOf(stretch)), stretch ** 2, 0.02), `${stretch}`);
+    assert.ok(near(kneadingOf(1, stretch), stretch ** 2, 0.02), `${stretch}`);
   }
-  const still = (lock: number) => kneadingOf(lock, kaulaOf(1e-4)) * (21 / 2);
+  const still = (lock: number) => kneadingOf(lock, 1e-4) * (21 / 2);
   assert.ok(near(still(1.5), 0.75, 1e-3) && near(still(2), 1.5, 1e-3));
   assert.ok(near(fluidLock(0.02), 1 + 6 * 0.02 ** 2, 1e-5));
   assert.ok(near(fluidLock(0.2056), 1.256, 1e-3));
+});
+
+function summedOf(lock: number, stretch: number): number {
+  const last = Math.ceil(Math.max(30, 12 * (1 - stretch) ** -1.5));
+  const parts = 6 * last;
+  const terms = Array.from({ length: last + 13 }, (_, at) => at - 12);
+  const twice = terms.map(() => 0);
+  const plain = terms.map(() => 0);
+  for (let part = 0; part < parts / 2; part++) {
+    const anomaly = (2 * Math.PI * (part + 0.5)) / parts;
+    const far = 1 - stretch * Math.cos(anomaly);
+    const mean = anomaly - stretch * Math.sin(anomaly);
+    const doubled =
+      4 *
+      Math.atan2(
+        Math.sqrt(1 + stretch) * Math.sin(anomaly / 2),
+        Math.sqrt(1 - stretch) * Math.cos(anomaly / 2),
+      );
+    for (const [at, term] of terms.entries()) {
+      twice[at] += (2 * Math.cos(doubled - (2 + term) * mean)) / (far * far * parts);
+      plain[at] += (2 * Math.cos(term * mean)) / (far * far * parts);
+    }
+  }
+  const heat = (term: number, at: number) =>
+    0.75 * twice[at] ** 2 * Math.abs(2 + term - 2 * lock) +
+    0.5 * plain[at] ** 2 * Math.max(0, term);
+  return terms.reduce((sum, term, at) => sum + heat(term, at), 0) / (21 / 2);
+}
+
+test("the heat of the tide in a stretched body is the sum of all its terms, however many there are", () => {
+  for (const lock of [1, 1.5, 3]) {
+    for (const stretch of [0.05, 0.3, 0.6, 0.8, 0.9, 0.95]) {
+      const [summed, read] = [summedOf(lock, stretch), kneadingOf(lock, stretch)];
+      assert.ok(near(read, summed, 1e-3), `${read} for ${summed} at ${stretch} in ${lock}`);
+    }
+  }
 });
 
 const solid = (body: typeof MERCURY, stretch: number, draws: number[]): Braked => ({

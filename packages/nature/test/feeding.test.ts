@@ -528,7 +528,7 @@ const heldAtFirst = ({ mass = 0, levels = [] }: GivenPlanet) => mass * (levels[0
 
 test("a seed that becomes a body after the gas is listed whole from that hour and not before, if it then holds a twentieth of its last mass, and its system written down and given back is the same", () => {
   let begun = 0;
-  for (const seed of [2, 3, 4]) {
+  for (const seed of [2, 3, 4, 5, 6]) {
     const star = 0.2 * SUN_MASS;
     const made = sketchSystem(seed, { star, age: 5 * GIGAYEAR });
     const given: GivenSystem = JSON.parse(JSON.stringify(describedOf(made)));

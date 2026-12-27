@@ -53,7 +53,6 @@ type Lying = Pick<Pull, "orbit" | "around"> & { stretch: number };
 interface Kaula {
   from: number;
   twice: number[];
-  none: number[];
 }
 
 export interface Tug {
@@ -89,6 +88,7 @@ const STEP_TIME = 3;
 const SPELLS_MOST = 400;
 const SLIP_HALVINGS = 24;
 const ANDRADE_TURN = (ANDRADE * Math.PI) / 2;
+const KNEAD_PARTS = 12;
 
 export function kaulaOf(stretch: number): Kaula {
   const reach = Math.ceil(
@@ -100,7 +100,6 @@ export function kaulaOf(stretch: number): Kaula {
   const from = stretch < TERMS_BACK[0] ? TERMS_BACK[2] : TERMS_BACK[1];
   const samples = Math.max(SAMPLES_LEAST, SAMPLES * reach);
   const twice = new Array<number>(reach - from + 1).fill(0);
-  const none = new Array<number>(reach + 1).fill(0);
   const narrow = Math.sqrt(1 - stretch * stretch);
   for (let sample = 0; sample < samples / 2; sample++) {
     const anomaly = (2 * Math.PI * (sample + 0.5)) / samples;
@@ -122,27 +121,51 @@ export function kaulaOf(stretch: number): Kaula {
       im = re * sine + im * cosine;
       re = turned;
     }
-    re = 1;
-    im = 0;
-    for (let at = 0; at <= reach; at++) {
-      none[at] += weight * re;
-      const turned = re * cosine - im * sine;
-      im = re * sine + im * cosine;
-      re = turned;
-    }
   }
-  return { from, twice, none };
+  return { from, twice };
 }
 
-export function kneadingOf(lock: number, { from, twice, none }: Kaula): number {
+export function kneadingOf(lock: number, stretch: number): number {
+  const parts = 2 * Math.ceil(KNEAD_PARTS / Math.sqrt(1 - stretch));
+  const narrow = Math.sqrt(1 - stretch * stretch);
+  const [sines, cosines, along, across, near, weights] = Array.from(
+    { length: 6 },
+    () => new Float64Array(parts),
+  );
   let sum = 0;
-  for (let at = 0; at < twice.length; at++) {
-    sum += 0.75 * Real.pow(twice[at], 2) * Math.abs(2 + from + at - 2 * lock);
+  for (let part = 0; part < parts; part++) {
+    const anomaly = (2 * Math.PI * (part + 0.5)) / parts;
+    const [cosine, sine] = [Real.cos(anomaly), Real.sin(anomaly)];
+    const far = 1 - stretch * cosine;
+    const mean = anomaly - stretch * sine;
+    const pull = 1 / (far * far * far);
+    const [x, y] = [(cosine - stretch) / far, (narrow * sine) / far];
+    const [even, odd] = [pull * (x * x - y * y), pull * 2 * x * y];
+    const [turned, swung] = [Real.cos(2 * lock * mean), Real.sin(2 * lock * mean)];
+    sines[part] = Real.sin(mean / 2);
+    cosines[part] = Real.cos(mean / 2);
+    along[part] = even * turned + odd * swung;
+    across[part] = odd * turned - even * swung;
+    near[part] = pull;
+    weights[part] = far / parts;
+    const fall = (3 * stretch * sine * pull) / (far * far);
+    const turning = pull * ((2 * narrow) / (far * far) - 2 * lock);
+    if (part < parts / 2) {
+      sum += weights[part] * weights[part] * (fall * fall + 0.75 * turning * turning);
+    }
   }
-  for (let at = 1; at < none.length; at++) {
-    sum += 0.5 * Real.pow(none[at], 2) * at;
+  for (let one = 0; one < parts / 2; one++) {
+    for (let two = 0; two < parts; two++) {
+      if (two !== one) {
+        const half = sines[two] * cosines[one] - cosines[two] * sines[one];
+        const [first, second] = [along[two] - along[one], across[two] - across[one]];
+        const third = near[two] - near[one];
+        const apart = 0.75 * (first * first + second * second) + 0.25 * third * third;
+        sum += (weights[one] * weights[two] * apart) / (4 * half * half);
+      }
+    }
   }
-  return sum / TIDE;
+  return (2 * sum) / TIDE;
 }
 
 function swayingOf(stretch: number): [pulled: number, turned: number, spun: number] {
@@ -269,12 +292,12 @@ export function brakingOf(body: Braked): Braking {
     const year = 2 * Math.PI * Math.sqrt(Real.pow(wide, 3) / (GRAVITY * (around + mass)));
     return { wide, year };
   };
-  const spellAt = (time: number, oval: number, lock: number, kaula?: Kaula): Spell => ({
+  const spellAt = (time: number, oval: number, lock: number): Spell => ({
     time,
     orbit: shapeAt(oval).wide,
     stretch: oval,
     lock: fluid ? fluidLock(oval) : lock,
-    tide: fluid ? fluidTide(oval) : kneadingOf(lock, kaula ?? kaulaOf(oval)),
+    tide: fluid ? fluidTide(oval) : kneadingOf(lock, oval),
   });
   const fadeOf = (time: number, { orbit: wide, stretch: oval, tide }: Spell, most = false) => {
     const { year } = shapeAt(oval);
@@ -295,7 +318,7 @@ export function brakingOf(body: Braked): Braking {
       return spellAt(from, stretch, 1);
     }
     const kaula = kaulaOf(stretch);
-    return spellAt(from, stretch, landedOf(body, kaula, Number.POSITIVE_INFINITY), kaula);
+    return spellAt(from, stretch, landedOf(body, kaula, Number.POSITIVE_INFINITY));
   };
   const spells = [begun()];
   const slips: Slip[] = [];
@@ -319,16 +342,10 @@ export function brakingOf(body: Braked): Braking {
     const taken = Math.min(span, (2 * STEP_ROUND) / faded);
     const ovalAt = (share: number) => oval * Real.exp((-faded * taken * share) / 2);
     const rounded = ovalAt(1) < ROUND_LEAST ? 0 : ovalAt(1);
-    if (fluid) {
-      spells.push(spellAt(time + taken, rounded, last.lock));
-      return;
-    }
-    const kaula = kaulaOf(rounded);
     const holds = (shape: Kaula) =>
-      last.lock === 1 ||
       keptOf(tugOf({ ...body, orbit: last.orbit }, Math.round(2 * last.lock - 2), shape));
-    if (holds(kaula)) {
-      spells.push(spellAt(time + taken, rounded, last.lock, kaula));
+    if (fluid || last.lock === 1 || holds(kaulaOf(rounded))) {
+      spells.push(spellAt(time + taken, rounded, last.lock));
       return;
     }
     let low = 0;
@@ -344,8 +361,8 @@ export function brakingOf(body: Braked): Braking {
     const when = time + taken * high;
     const shape = kaulaOf(ovalAt(high));
     const landed = landedOf({ ...body, orbit: last.orbit }, shape, last.lock);
-    spells.push(spellAt(when, ovalAt(high), last.lock, shape));
-    spells.push(spellAt(when, ovalAt(high), landed, shape));
+    spells.push(spellAt(when, ovalAt(high), last.lock));
+    spells.push(spellAt(when, ovalAt(high), landed));
     slips.push({ from: when, lock: landed });
   };
   const walkPast = (time: number) => {
