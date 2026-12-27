@@ -3711,6 +3711,9 @@ export function shaped(
     const held = trimHeld(made.held, trim(made.ice) * trim(made.mass));
     const { ledger } = made.breath ?? books;
     const { surface } = made;
+    if (marched !== null && surface !== null && surface.since < site.star.age) {
+      missedAt("steps");
+    }
     return {
       carbon: trim(made.giving * DIOXIDE_WEIGHT),
       held,
