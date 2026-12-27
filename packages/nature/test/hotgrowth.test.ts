@@ -7,12 +7,12 @@ import { formingOf } from "../src/forming.ts";
 import type { Gathering } from "../src/gathering.ts";
 import { SULFUR_EARTH, SULFUR_MOST } from "../src/heat.ts";
 import { blowsOf, type Growing, hotOf, hotThrough, type Past, widthsOf } from "../src/hotgrowth.ts";
-import type { Make } from "../src/melts.ts";
-import { joulesIn, wholeOf } from "../src/parting.ts";
+import { iceWarmth, type Make, plainOf } from "../src/melts.ts";
+import { joulesIn, laidOut, started, wholeOf } from "../src/parting.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
 import * as Real from "../src/real.ts";
 import { FREEZING, solidsOf } from "../src/solids.ts";
-import { topOf } from "../src/warming.ts";
+import { conducted, topOf } from "../src/warming.ts";
 
 const MILLION = 1e6 * YEAR;
 const DRY: Make = { iron: 0.32, rock: 0.68, ice: 0 };
@@ -225,6 +225,28 @@ test("a body of rock and ice parts by half at one mass, whether its steps are pl
   const [plain, fine] = [1, 8].map(halfAt);
   assert.ok(Math.abs(plain / fine - 1) < 0.1, `${plain} ${fine}`);
   assert.ok(plain > 1.5e22 && plain < 4e22, `${plain}`);
+});
+
+test("water freshly melted out of ice and rock freezes over them, and lets out as much heat in one long step as in sixteen: parting.md", () => {
+  const mass = 6e22;
+  const radius = widthsOf(ICY)(mass);
+  const wet = mass / 100;
+  const top = topOf({ mass, radius, wet, flow: 0, lit: 29, wrapped: false });
+  const heats = [285, 285, 285, 285, 285, 285, 285, 280, 275, 260, 200, 100];
+  const lostIn = (steps: number) => {
+    const body = started(0);
+    body.mixes = heats.map((heat) => {
+      const make = { iron: 0, rock: mass / 24, ice: mass / 24 };
+      return { ...make, joules: plainOf(make) * heat + make.ice * iceWarmth(heat), spent: 0 };
+    });
+    body.sea = { mass: wet, joules: wet * iceWarmth(265) };
+    for (let step = 0; step < steps; step++) {
+      conducted(body, laidOut(body, radius), radius, (77 * MILLION) / steps, top);
+    }
+    return body.lost;
+  };
+  const [plain, fine] = [1, 16].map(lostIn);
+  assert.ok(Math.abs(plain / fine - 1) < 0.2, `${plain} ${fine}`);
 });
 
 test("a planet that stood cooled and parted before its last blow is molten again by it, takes the core of the lesser whole, and cools once more", () => {

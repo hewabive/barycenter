@@ -96,6 +96,7 @@ const CLOSE_HEAT = 1e-2;
 const TURNS = 12;
 const SHED = 0.25;
 const SPENT = 1e-3;
+const LIDS = { rounds: 8, close: 0.2 };
 
 export const fourth = (heat: number) => Real.pow(heat, 4);
 
@@ -199,6 +200,18 @@ function lidOf(inner: Node[], roof: number, pull: number, thaw: number, iced: nu
 const crossedBy = (deep: number, lid: number) =>
   deep / Real.cbrt(1 + Real.pow(deep / (lid * LID_TURN), 3)) / ROCK_CONDUCT;
 
+function coverWith(inner: Node[], lid: number): void {
+  const edge = inner[inner.length - 1].outer;
+  for (const node of inner) {
+    const [high, middle] = [edge - node.outer, edge - node.middle].map((deep) =>
+      crossedBy(deep, lid),
+    );
+    const low = crossedBy(edge - Math.max(0, 2 * node.middle - node.outer), lid);
+    node.above = middle - high;
+    node.below = low - middle;
+  }
+}
+
 function leavingFrom(body: Hot, last: Node, heat: number, edge: Edge): number {
   const { radius, span, top, bed } = edge;
   const { ground } = top;
@@ -229,7 +242,7 @@ function leavingFrom(body: Hot, last: Node, heat: number, edge: Edge): number {
   return area / ((crust + Math.min(radius - bed, grown)) / 2 / conduct + 1 / outward);
 }
 
-function settle(body: Hot, nodes: Node[], edge: Edge): void {
+function settle(body: Hot, nodes: Node[], edge: Edge): number {
   const { span } = edge;
   const { ground } = edge.top;
   const count = nodes.length;
@@ -272,16 +285,14 @@ function settle(body: Hot, nodes: Node[], edge: Edge): void {
       break;
     }
   }
-  for (let at = 0; at < count; at++) {
-    const next = at < count - 1 ? leads[at] * (heats[at] - heats[at + 1]) : 0;
-    const gone = (at < count - 1 ? next : leaving * (heats[at] - ground)) * span;
-    nodes[at].pool.joules -= gone;
-    if (at < count - 1) {
-      nodes[at + 1].pool.joules += gone;
-    } else {
-      body.lost += gone;
-    }
+  for (let at = 0; at < count - 1; at++) {
+    const passed = leads[at] * (heats[at] - heats[at + 1]) * span;
+    nodes[at].pool.joules -= passed;
+    nodes[at + 1].pool.joules += passed;
   }
+  const gone = leaving * (heats[count - 1] - ground) * span;
+  nodes[count - 1].pool.joules -= gone;
+  return gone;
 }
 
 export function conducted(
@@ -312,29 +323,21 @@ export function conducted(
   const [rocky, icy] = [stones.map((at) => nodeOf(at, false)), mixes.map((at) => nodeOf(at, true))];
   nodes.push(...rocky, ...icy);
   const bed = nodes[nodes.length - 1].outer;
-  const roofs = [
-    icy.length > 0 ? icy[0].stateAt(icy[0].pool.joules).heat : null,
-    sea.mass > 0 ? seaState(sea.mass, sea.joules).heat : null,
-    ground,
-  ].filter((heat) => heat !== null);
-  for (const inner of [rocky, icy]) {
-    if (inner.length === 0) {
-      continue;
+  const beds = [
+    { inner: rocky, shells: body.stones, thaw: THAWED },
+    { inner: icy, shells: body.mixes, thaw: mixes[0]?.melts ?? THAWED },
+  ].filter(({ inner }) => inner.length > 0);
+  const roofOver = (inner: Node[]) => {
+    if (inner === rocky && icy.length > 0) {
+      return icy[0].stateAt(icy[0].pool.joules).heat;
     }
-    const shells = inner === icy ? body.mixes : body.stones;
-    const iced = sumOf(shells, ({ ice }) => ice / LOOSE.ice) / sumOf(shells, volumeOf);
-    const thaw = inner === icy ? mixes[0].melts : THAWED;
-    const lid = lidOf(inner, roofs[inner === icy && icy.length > 0 ? 1 : 0], pull, thaw, iced);
-    const edge = inner[inner.length - 1].outer;
-    for (const node of inner) {
-      const [high, middle] = [edge - node.outer, edge - node.middle].map((deep) =>
-        crossedBy(deep, lid),
-      );
-      const low = crossedBy(edge - Math.max(0, 2 * node.middle - node.outer), lid);
-      node.above = middle - high;
-      node.below = low - middle;
-    }
-  }
+    return sea.mass > 0 ? seaState(sea.mass, sea.joules).heat : ground;
+  };
+  const stirringNow = () =>
+    beds.map(({ inner, shells, thaw }) => {
+      const iced = sumOf(shells, ({ ice }) => ice / LOOSE.ice) / sumOf(shells, volumeOf);
+      return 1 / lidOf(inner, roofOver(inner), pull, thaw, iced);
+    });
   const wet = sea.mass > DAMP * wholeOf(body);
   if (wet) {
     const { heat, melt } = seaState(sea.mass, sea.joules);
@@ -347,5 +350,40 @@ export function conducted(
       above: 0,
     });
   }
-  settle(body, nodes, { radius, span, top, bed });
+  const edge = { radius, span, top, bed };
+  const held = nodes.map(({ pool }) => pool.joules);
+  const settledUnder = (stirring: number[]) => {
+    for (const [at, { pool }] of nodes.entries()) {
+      pool.joules = held[at];
+    }
+    for (const [at, { inner }] of beds.entries()) {
+      coverWith(inner, 1 / stirring[at]);
+    }
+    return settle(body, nodes, edge);
+  };
+  let stirring = stirringNow();
+  let gone = settledUnder(stirring);
+  const bounds = beds.map(() => ({ low: 0, high: Number.POSITIVE_INFINITY }));
+  for (let round = 0; round < LIDS.rounds; round++) {
+    const next = stirringNow();
+    if (
+      next.every(
+        (at, bed) => Math.abs(at - stirring[bed]) <= LIDS.close * Math.max(at, stirring[bed]),
+      )
+    ) {
+      break;
+    }
+    stirring = stirring.map((used, at) => {
+      const bound = bounds[at];
+      if (next[at] > used) {
+        bound.low = used;
+      } else {
+        bound.high = used;
+      }
+      const guess = next[at] > 0 && used > 0 ? Math.sqrt(next[at] * used) : (next[at] + used) / 2;
+      return guess > bound.low && guess < bound.high ? guess : (bound.low + bound.high) / 2;
+    });
+    gone = settledUnder(stirring);
+  }
+  body.lost += gone;
 }

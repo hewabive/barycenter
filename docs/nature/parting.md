@@ -29,6 +29,7 @@ Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.tes
 - Without gas the ground shines away its light and what falls. Where a body has water over it and more than 282 W/m² to give off, that water is steam, which lets no more through (`STEAM`; Goldblatt and others 2013), until the ground under it glows through as in [steam](steam.md).
 - Rock more than 0.4 molten turns over freely and sheds its heat as fast as the ground can give it off (`RUNNY`; the melt at which rock flows like a liquid, Lebrun and others 2013, their paragraph 12). The core cools with it when the rock on it is so molten.
 - Below that melt, heat leaves by the still lid of [rock-lid](rock-lid.md), with the stiffness of rock at no melt and no water, and in the mix by that of ice at its melting point once ice fills 0.35 of the volume (`ICE_BINDS`, about where grains of rock no longer touch; chosen for play). Between the two the stiffness goes by powers of the share of ice.
+- That lid is found together with the heat at the end of the step, to a fifth in up to 8 rounds (`LIDS`, a setting of the reckoning). It is as thick as what lies over it is colder: water just melted out lies warm there and freezes within a long step.
 - The light on the body is that of its star at that time and on that orbit, without the reflected part (chosen for play).
 
 ## When it parts
