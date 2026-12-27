@@ -37,12 +37,12 @@ Tests: `packages/nature/test/encounters.test.ts`, `chains.test.ts`.
 
 ## Beside what is published
 
-| What | Theirs | Here |
-| ---- | ------ | ---- |
-| Five Earths 8.4 to 13 Hill radii apart that hold 10⁸, 10⁹, 10¹⁰ turns (Obertas and others 2017, their table 2) | 0.79, 0.47, 0.28 | 0.65, 0.43, 0.26 |
-| Even planets of 10⁻⁷ Suns, five or more, 8 and 10 apart: logarithm of turns (Chambers and others 1996, their table I) | 6.1, 7.6 | 5.6, 7.4 |
-| Seven of 3 to 9 Earths 9 and 10 apart that hold 10^8.5 turns (Pu and Wu 2015, their equation 11) | 0.57, 0.87 | 0.50, 0.84 |
-| Longest steady chain at 6:5, 7:6, 8:7 of 10⁻⁵ Suns and 4:3 of 10⁻⁴ (Matsumoto and others 2012, their table 1), here by χ ≥ 1 | 8, 4, 3, 7 | 7, 5, 2, 5 |
+| What                                                                                                                         | Theirs           | Here             |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------- | ---------------- |
+| Five Earths 8.4 to 13 Hill radii apart that hold 10⁸, 10⁹, 10¹⁰ turns (Obertas and others 2017, their table 2)               | 0.79, 0.47, 0.28 | 0.65, 0.43, 0.26 |
+| Even planets of 10⁻⁷ Suns, five or more, 8 and 10 apart: logarithm of turns (Chambers and others 1996, their table I)        | 6.1, 7.6         | 5.6, 7.4         |
+| Seven of 3 to 9 Earths 9 and 10 apart that hold 10^8.5 turns (Pu and Wu 2015, their equation 11)                             | 0.57, 0.87       | 0.50, 0.84       |
+| Longest steady chain at 6:5, 7:6, 8:7 of 10⁻⁵ Suns and 4:3 of 10⁻⁴ (Matsumoto and others 2012, their table 1), here by χ ≥ 1 | 8, 4, 3, 7       | 7, 5, 2, 5       |
 
 - Twelve groups each of three, four, five and seven planets of 3 to 9 Earths, 8.75 ± 1.5 Hill radii apart and round, followed by their orbits for 5×10⁷ turns: 12, 9, 8 and 5 hold, where the rules expect 12, 6.3, 5.7 and 5.4 (computed here).
 
