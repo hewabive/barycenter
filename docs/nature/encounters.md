@@ -12,12 +12,13 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 
 - A giant is over 30 Earths with an escape speed above its speed round the star (Ida and others 2013, their equation 51). Radii are by [layers](layers.md), a table of seven masses by seven shares of gas (`sizeOf`), a body under 0.01 Earths as dense as one of 0.01 (to 0.0001 within 1 percent, tested), solids of the Earth's iron share, 0.32, and no ice, which would move the escape speed by a twentieth (derived here).
 - Neighbours cross after the time Zhou and others (2007, their equations 3 and 4) fit to the spacing in mutual Hill radii, mean mass and stretches, in years near 1 AU, here in periods of the mean orbit (derived here), from the last change of either, drawn once a pair and arrangement with a spread of 0.43 in its logarithm (Petit and others 2020, their section 5).
-- The stretch in it is the mean of the two over half the gap, 1 where opposed paths touch (Zhou and others 2007, their equations 1 and 2), followed up to 0.9 and held there above (`CROSSING`). Ida and Lin (2010, their equation 16) and Ida and others (2013, their equation 53) keep the constants and take half of it, which makes a stretched pair wait 10 to 5000 times longer: it is not followed.
+- The stretch in it is the mean of the two over half the gap, 1 where opposed paths touch (Zhou and others 2007, their equations 1 and 2), followed up to 0.9 and held there above (`CROSSING`). Ida and Lin (2010, their equation 16) and Ida and others (2013, their equation 53) take half of it with the same constants, so a stretched pair waits 10 to 5000 times longer: not followed.
 - Beside a third small body the spacing in it is that of an even chain of the same generalised spacing, 2 δ₁ δ₂ / (δ₁ + δ₂), each δ a gap over the farther orbit, the nearer neighbour counted (Petit and others 2020, their equation 45).
+- That time is used past where it holds: round bodies of a share m of the star over 1.16 m^¼ apart in that spacing cross far later or never (Petit and others 2020, their equation 61; Obertas and others 2017), short chains in resonance not at all (Matsumoto and others 2012).
 - Neighbours closer than 2√3 mutual Hill radii cross at once (Zhou and others 2007, their equation 1). Two giants alone cross only so, as Jupiter and Saturn keep apart; three or more after their time (their appendix A3), with the giants whose paths reach the pair when it takes the stretches of their equation 46 with a draw of 1.
-- Bodies that are not giants cross so with their small neighbours (their appendix A3, 2-b) and, as they add it in step 7, a lag later, drawn even from 10^5.5 to 10^6.5 periods of the mean orbit, the time to collide of Ida and Lin (2010, their step 8; `collidingOf`), who wait the crossing alone past 10^5.5 periods, up to 11 times less (derived here); two with no small neighbour beside only inside the limit. A giant stirs a small body in its reach, after a time drawn for the two ([giant-lanes](giant-lanes.md)).
-- They keep one clock, each crossing after the last; here each pair its own, as zones far apart grow at once.
-- Each pair draws from a stream keyed to its two bodies and to how often each has changed (`drawsOf`, `mergedId`), so a body added or gone moves only the encounters it has part in.
+- Bodies that are not giants cross so with their small neighbours (their appendix A3, 2-b) and, by its step 7, a lag later, drawn even from 10^5.5 to 10^6.5 periods of the mean orbit, the time to collide of Ida and Lin (2010, their step 8; `collidingOf`), who wait the crossing alone past 10^5.5 periods, up to 11 times less (derived here); two with no small neighbour beside only inside the limit. A giant stirs a small body in its reach, after a time drawn for the two ([giant-lanes](giant-lanes.md)).
+- They keep one clock; here each pair keeps its own, as zones far apart grow at once.
+- Each pair draws from a stream keyed to its two bodies and to how often each has changed (`drawsOf`, `mergedId`), so a body added or gone moves only its own encounters.
 
 ## What a crossing of giants does
 
@@ -28,7 +29,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - Farther off it falls into the star or keeps its orbit by the stretch the giants force on it, as the gas ends and after each encounter ([giant-lanes](giant-lanes.md)).
 - After each crossing the orbits kept are scaled together to hold the energy less what was thrown out, fell or became heat; a small body thrown out takes the angular momentum left, else the orbits spread by rank or their stretches move together until it is held (derived here). A body that falls takes its energy and the angular momentum of a path grazing the star ([star-life](star-life.md)).
 - If none can hold it and a body fell or was thrown out, the orbits kept take their drawn stretches scaled to the energy and the star's spin the rest (derived here). If all fall, the star takes what they leave.
-- Else the bodies keep the orbits they had, and the pair does not meet again until either changes (`uncrossed`; derived here).
+- Else the bodies keep their orbits, and the pair does not meet again until either changes (`uncrossed`; derived here).
 - Where raising the stretches together cannot shed enough, as when a round giant takes up what a body it stirs outward gains, every stretch rises by one share of its lack to 0.99 (`STRETCH_MOST`), its tilt by half that (chosen for play).
 
 ## What a crossing of small bodies does
@@ -48,19 +49,19 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 
 ## The record
 
-- Each encounter, as each merger, fall and loss of giants, holds its time, the bodies touched, the giants scattered, those thrown out and fallen, each merger with its speed and heat, the mass, energy and angular momentum of those touched, kept, thrown out and fallen, and the heat; a merged body keeps its solids, gas and what it gathered by the heat it condensed at ([giant-impacts](giant-impacts.md)).
+- Each encounter holds its time, the bodies touched, the giants scattered, each merger with its speed and heat, the mass, energy and angular momentum of those touched, kept, thrown out and fallen, and the heat; a merged body keeps its solids, gas and what it gathered by the heat it condensed at ([giant-impacts](giant-impacts.md)).
 - It holds too the orbit, stretch and lean of each body touched before and of each kept after. On a planet it leaves a mark (`Mark`): its time, the solids and gas held from then on ([struck-gas](struck-gas.md)), both orbits, and for a merger both masses, the speed, the heat and the record of the lighter. The marks of a planet follow the heavier part of each merger (`historiesOf`).
-- A mark widens or narrows the orbit the planet comes on by the ratio of a (1 − e²) after it to that before it, and sets its stretch and lean, so the tide between two marks is no part of them, an orbit the planet's own tide has rounded, which keeps a (1 − e²), is moved as if it had not, and a planet none meets keeps the orbit it had as the gas ended (`seatAt`; derived here). What is read of the marks is on [gathering](gathering.md).
-- Left out: the record rounds a planet by its made body, with ice, spin and the draw of its waves, so its stretch at an encounter may differ.
+- A mark widens or narrows the orbit the planet comes on by the ratio of a (1 − e²) after it to that before it, and sets its stretch and lean, so the tide between two marks is no part of them, an orbit its own tide has rounded is moved as if it had not, and a planet none meets keeps the orbit it had as the gas ended (`seatAt`; derived here). What reads them: [gathering](gathering.md).
+- Left out: the record rounds a planet by its made body, with ice, spin and the draw of its waves, so its stretch may differ.
 
 ## Checks
 
 - Mass, energy and angular momentum balance on every encounter to a part in 10⁹.
 - An Earth stretched 0.5 round 0.1 Suns is round in 0.05 million years at 0.01 AU and 5 at 0.02, and holds 0.035 after a billion at 0.05; Driscoll and Barnes (2015, their section 4.1): 1, 100, and 0.002 after ten billion.
 - The time to cross, the lag and crossings of giants against orbits followed: [Sun disks](encounters-sun.md).
-- Every encounter settles on seven made Sun disks where that is hard, as where a fall leaves a lone round neighbour more angular momentum than its orbit holds, and on a start where the tide draws a heavy body past its light neighbour, which then cross.
+- Every encounter settles on seven made Sun disks where that is hard, as where a fall leaves a lone round neighbour too much angular momentum, and on a start where the tide draws a heavy body past its light neighbour.
 - Where no tide draws them the marks lead each planet of 60 draws of giants and small bodies to the orbit the module ends it on, to the last digit; with the tide of a Sun carried between the marks, each of 40 draws to a part in 10⁴.
-- Embryos of 0.05 Earths 2.4 Hill radii from a round Jupiter at 5 AU are all stirred, 99 percent thrown out, and none 3.2 from it, as Ida and others (2013, their section 2.4) find most small bodies near crossing giants thrown out or fallen.
+- Embryos of 0.05 Earths 2.4 Hill radii from a round Jupiter at 5 AU are all stirred, 99 percent thrown out, and none 3.2 from it, as Ida and others (2013, their section 2.4) find of most near crossing giants.
 
 ## How close is close enough
 
