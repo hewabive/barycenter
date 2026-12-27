@@ -44,7 +44,7 @@ Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 
 ## Without gas
 
-- Inside the inner edge neighbours cross and merge as [chains-edge](chains-edge.md) says.
+- Inside the inner edge neighbours cross and merge as [chains-edge](chains-edge.md) says, after the gas as [encounters-clock](encounters-clock.md).
 - A chain among them stays while the slowest beat of its neighbouring periods is faster than its fastest libration, χ ≥ 1 (Goldberg and others 2022, their equations 2 to 5; `steadinessOf`), beats that vanish left out; two linked bodies always stay, as theirs are set by the Hill limit. Their own limit on equal masses (equation 6) is met to 20 percent (tested).
 - Clean chains of Goldberg and others break near χ = 1 as their masses grow (their section 3), but those of formation runs stay whole for 10⁹ turns only over about 3 (their section 4 and Fig. 4). A chain between 1 and 3 is kept here that theirs would mostly break.
 

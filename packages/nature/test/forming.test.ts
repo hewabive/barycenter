@@ -487,8 +487,10 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         return told / sumOf(gatheredBy(history, time));
       });
       const [last] = tells.slice(-1);
+      const ended = levels.at(-1)?.time;
+      const untold = ended === since || marks.some(({ time }) => time === ended) ? last : 1;
       assert.ok(
-        tells.slice(0, -1).every((told) => near(told, 1, 0.03)),
+        tells.slice(0, -1).every((told) => near(told, untold, 0.02)),
         `${tells}`,
       );
       assert.ok(last > 0.97 && last < 4 / 3 + 0.03, `${tells}`);

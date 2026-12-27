@@ -1,27 +1,17 @@
 # Encounters after the gas
 
-The bodies of [forming](forming.md), eating on ([feeding](feeding.md)), are carried to an age by the prescriptions of Ida and others (2013), only giants followed (`encountersOf`): neighbours cross when their time is up and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record; the moons giants keep: [moon-tides](moon-tides.md). [Layout](layout.md) reads it.
-Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`, `crossingOf`), `history.ts` (`Mark`, `historiesOf`, `seatAt`), `infall.ts` (`sinkerOf`).
+The bodies of [forming](forming.md), eating on ([feeding](feeding.md)), are carried to an age by the prescriptions of Ida and others (2013), only giants followed (`encountersOf`): neighbours cross when their time is up ([encounters-clock](encounters-clock.md)) and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record; the moons giants keep: [moon-tides](moon-tides.md). [Layout](layout.md) reads it.
+Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`), `history.ts` (`Mark`, `historiesOf`, `seatAt`), `infall.ts` (`sinkerOf`).
 Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `unsettled`, `uncrossed`, `unstirred` (`forming/rows.ts`).
 
 ## Known wrong
 
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted (`unstirred`).
-
-## When neighbours cross
-
-- A giant is over 30 Earths with an escape speed above its speed round the star (Ida and others 2013, their equation 51). Radii are by [layers](layers.md), a table of seven masses by seven shares of gas (`sizeOf`), a body under 0.01 Earths as dense as one of 0.01 (to 0.0001 within 1 percent, tested), solids of the Earth's iron share, 0.32, and no ice, which would move the escape speed by a twentieth (derived here).
-- Neighbours cross after the time Zhou and others (2007, their equations 3 and 4) fit to the spacing in mutual Hill radii, mean mass and stretches, in years near 1 AU, here in periods of the mean orbit (derived here), from the last change of either, drawn once a pair and arrangement with a spread of 0.43 in its logarithm (Petit and others 2020, their section 5).
-- The stretch in it is the mean of the two over half the gap, 1 where opposed paths touch (Zhou and others 2007, their equations 1 and 2), followed up to 0.9 and held there above (`CROSSING`). Ida and Lin (2010, their equation 16) and Ida and others (2013, their equation 53) take half of it with the same constants, so a stretched pair waits 10 to 5000 times longer: not followed.
-- Beside a third small body the spacing in it is that of an even chain of the same generalised spacing, 2 δ₁ δ₂ / (δ₁ + δ₂), each δ a gap over the farther orbit, the nearer neighbour counted (Petit and others 2020, their equation 45).
-- That time is used past where it holds: round bodies of a share m of the star over 1.16 m^¼ apart in that spacing cross far later or never (Petit and others 2020, their equation 61; Obertas and others 2017), short chains in resonance not at all (Matsumoto and others 2012).
-- Neighbours closer than 2√3 mutual Hill radii cross at once (Zhou and others 2007, their equation 1). Two giants alone cross only so, as Jupiter and Saturn keep apart; three or more after their time (their appendix A3), with the giants whose paths reach the pair when it takes the stretches of their equation 46 with a draw of 1.
-- Bodies that are not giants cross so with their small neighbours (their appendix A3, 2-b) and, by its step 7, a lag later, drawn even from 10^5.5 to 10^6.5 periods of the mean orbit, the time to collide of Ida and Lin (2010, their step 8; `collidingOf`), who wait the crossing alone past 10^5.5 periods, up to 11 times less (derived here); two with no small neighbour beside only inside the limit. A giant stirs a small body in its reach, after a time drawn for the two ([giant-lanes](giant-lanes.md)).
-- They keep one clock; here each pair keeps its own, as zones far apart grow at once.
-- Each pair draws from a stream keyed to its two bodies and to how often each has changed (`drawsOf`, `mergedId`), so a body added or gone moves only its own encounters.
+- The inner edge of the gas stays where it is as the disk goes ([forming](forming.md)), so it draws no chain apart; Izidoro and others (2017, their section 8), whose edge is fixed too, name its moving among what may break chains. No size for it is known here.
 
 ## What a crossing of giants does
 
+- A giant is over 30 Earths with an escape speed above its speed round the star (Ida and others 2013, their equation 51). Radii are by [layers](layers.md), a table of seven masses by seven shares of gas (`sizeOf`), a body under 0.01 Earths as dense as one of 0.01 (to 0.0001 within 1 percent, tested), solids of the Earth's iron share, 0.32, and no ice, which would move the escape speed by a twentieth (derived here).
 - The giants that cross, the pair and those whose paths reach it, are followed body by body, each pulled by the star and the others (`scatter`), from places and nearest points drawn at random, their leans opposed; a pair whose paths lie apart is first stretched to touch, and leans as much. The energy moves by 4×10⁻⁵ in 6000 turns.
 - Two that touch merge; one at the star's surface falls in and moves the star; one unbound, a hundred times past the widest first orbit, is thrown out (chosen for play). Orbits are read round the star and the bodies nearer to it (derived here).
 - They are followed until the energy and angular momentum of each pair keep it apart for good (Gladman 1993, his equations 12 and 13), or for 10⁶ steps a system (`STEPS`; chosen for play, for cost). If a pair still crosses, the giant of least mass over orbit is thrown out and the others go in by its energy (derived here).

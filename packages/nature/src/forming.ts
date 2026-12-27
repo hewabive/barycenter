@@ -25,7 +25,7 @@ import {
   zoneOf,
 } from "./cores.ts";
 import { type Dust, dustOf, type Gap, sharesOf } from "./dust.ts";
-import { besideOf, blowOf, crossingOf, giantOf } from "./encounters.ts";
+import { besideOf, blowOf, crossingOf, giantOf, rowOf, waitingOf } from "./encounters.ts";
 import { type Feeding, feedingOf } from "./feeding.ts";
 import { type Gathering, type Recorder, recorderOf, thinnedOf } from "./gathering.ts";
 import type { Joined } from "./history.ts";
@@ -173,6 +173,7 @@ const GROWTHS = 5;
 const PASSED = 1e-6;
 const BESIDE = 0.1;
 const REACHED = 1 - 1e-9;
+const WAITED: Step = { fast: 0, slow: 0 };
 const STEPS_MOST = 4000;
 const YOUNGEST = 1e4 * YEAR;
 
@@ -664,7 +665,7 @@ export function formingOf(
   const crossingsOf = () => {
     const crossings = new Map<Entry, number>();
     const still = entries.filter(frozen);
-    const states = entries.map(({ core }) => core.state);
+    const states = entries.map(({ core: { state } }) => ({ ...state, stretch: 0 }));
     const isGiant = (state: CoreState) => giantOf(state, star);
     const steady = new Set(
       groupsOf(still)
@@ -682,12 +683,11 @@ export function formingOf(
       } else if (steady.has(low)) {
         low.crossed = 0;
       } else {
-        const [one, two] = [low, high].map(({ core: { state } }) => ({ ...state, stretch: 0 }));
         const beside = besideOf(states, index, isGiant);
-        const crossing = crossingOf(one, two, star, beside);
-        if (crossing === 0 || beside < Number.POSITIVE_INFINITY) {
-          crossings.set(low, Math.max(1, crossing));
-        }
+        const crossing = crossingOf(states[index], states[index + 1], star, beside);
+        const row = rowOf(states, index, star, isGiant, (at) => steady.has(entries[at]));
+        const draw = drawOf(low.id, high.id, WAITED);
+        crossings.set(low, Math.max(1, waitingOf(row, star, crossing, draw)));
       }
     }
     return crossings;

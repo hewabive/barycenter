@@ -4,7 +4,7 @@ import type { Formed } from "./forming.ts";
 import type { Blow } from "./history.ts";
 import { type Sinker, sinkerOf, type Track } from "./infall.ts";
 import { radiusOf, wrapped } from "./interior.ts";
-import { EARTH_MASS, GRAVITY, READ_MOST, yearOf } from "./physics.ts";
+import { EARTH_MASS, GRAVITY, READ_MOST, SUN_MASS, yearOf } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { scatter, type Taken } from "./scattering.ts";
@@ -23,7 +23,8 @@ export interface Planet {
   tilt: number;
 }
 
-export type Neighbour = Pick<Planet, "solids" | "gas" | "orbit" | "stretch">;
+export type Neighbour = Pick<Planet, "solids" | "gas" | "orbit" | "stretch"> &
+  Partial<Pick<Planet, "tilt">>;
 export type Seat = Pick<Planet, "orbit" | "stretch" | "tilt">;
 export type Seated = Seat & Pick<Planet, "id" | "solids" | "gas">;
 
@@ -92,6 +93,10 @@ export interface EncounterSetup {
 
 const GIANT = { mass: 30 * EARTH_MASS, escape: 1 };
 const CROSSING = { scale: 2.3, spread: 0.43, stable: 2 * Math.sqrt(3), oval: 0.9 };
+const FILLING = 6.55;
+const LEANS = 0.25;
+const ROW = { gaps: 3, apart: 20, members: 4 };
+const LASTING = { mass: 6 * EARTH_MASS, spacing: 0.5, uneven: 0.5, first: 0.6, time: 0.35 };
 const STEPS = 1e6;
 const REACHED = { inner: [1.2, 0.28], outer: [1.7, 0.31], within: 2, overlap: 2.2 };
 const LEAVING = { scale: 3.2e-6, slope: 7.4 };
@@ -111,7 +116,17 @@ const SETTLED = 1e-12;
 const HELD = 1e-9;
 const SWEEPS = 60;
 const MERGED = 1048576;
-const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4, lag: 5, apse: 6, move: 7, wait: 8 };
+const DRAWS = {
+  spread: 1,
+  giants: 2,
+  small: 3,
+  stir: 4,
+  lag: 5,
+  apse: 6,
+  move: 7,
+  wait: 8,
+  row: 9,
+};
 const NEAR = { last: 8, most: 0.1 };
 const LEANING = 2 / 3;
 const COLLIDING = { least: 5.5, most: 6.5 };
@@ -472,6 +487,15 @@ export function besideOf<Body extends { orbit: number }>(
 const gapOf = ({ orbit }: Planet, low: Planet, high: Planet) =>
   orbit < low.orbit ? 1 - orbit / low.orbit : 1 - high.orbit / orbit;
 
+const turnOf = (orbit: number, star: number) =>
+  2 * Math.PI * Math.sqrt(Real.pow(orbit, 3) / (GRAVITY * star));
+
+const isClose = (low: Neighbour, high: Neighbour, star: number) =>
+  Math.abs(high.orbit - low.orbit) <
+  CROSSING.stable *
+    Real.cbrt((massOf(low) + massOf(high)) / (3 * star)) *
+    ((low.orbit + high.orbit) / 2);
+
 export function crossingOf(
   low: Neighbour,
   high: Neighbour,
@@ -481,7 +505,7 @@ export function crossingOf(
   const apart = Math.abs(high.orbit - low.orbit);
   const mean = Math.sqrt(low.orbit * high.orbit);
   const masses = massOf(low) + massOf(high);
-  if (apart < CROSSING.stable * Real.cbrt(masses / (3 * star)) * ((low.orbit + high.orbit) / 2)) {
+  if (isClose(low, high, star)) {
     return 0;
   }
   const hill = Real.cbrt(masses / (3 * star)) * Math.min(low.orbit, high.orbit);
@@ -489,15 +513,116 @@ export function crossingOf(
   const stretch = Math.min(CROSSING.oval, ((low.stretch + high.stretch) * mean) / apart);
   const first = -2 + stretch - 0.27 * share;
   const slope = 18.7 + 1.1 * share - (16.8 + 1.2 * share) * stretch;
-  const turn = 2 * Math.PI * Math.sqrt(Real.pow(mean, 3) / (GRAVITY * star));
   const own = 1 - Math.min(low.orbit, high.orbit) / Math.max(low.orbit, high.orbit);
   const even = beside === Number.POSITIVE_INFINITY ? apart : (2 * apart * beside) / (own + beside);
-  return turn * Real.pow(10, first + slope * Real.log10(even / (CROSSING.scale * hill)));
+  return (
+    turnOf(mean, star) * Real.pow(10, first + slope * Real.log10(even / (CROSSING.scale * hill)))
+  );
+}
+
+const wideOf = ({ stretch, tilt = 0 }: Neighbour) => stretch + LEANS * tilt;
+
+const nearestOf = (low: Neighbour, high: Neighbour) =>
+  Math.max(0, 1 - (low.orbit * (1 + wideOf(low))) / (high.orbit * Math.max(0, 1 - wideOf(high))));
+
+const spacingOf = (low: Neighbour, high: Neighbour, star: number) =>
+  (nearestOf(low, high) * high.orbit * Math.max(0, 1 - wideOf(high))) /
+  (((low.orbit + high.orbit) / 2) * Real.cbrt((massOf(low) + massOf(high)) / (3 * star)));
+
+export function fillingOf([low, middle, high]: Neighbour[], star: number): number {
+  const [inner, outer] = [nearestOf(low, middle), nearestOf(middle, high)];
+  if (inner === 0 || outer === 0) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const share = inner / (inner + outer);
+  const [below, above] = [low.orbit / middle.orbit, middle.orbit / high.orbit];
+  const masses = Math.sqrt(
+    massOf(low) * massOf(high) +
+      massOf(middle) * massOf(high) * Real.pow(share / below, 2) +
+      massOf(low) * massOf(middle) * Real.pow(above * (1 - share), 2),
+  );
+  const spacing = (inner * outer) / (inner + outer);
+  return (FILLING * (masses / star) * Real.pow(share * (1 - share), 1.5)) / Real.pow(spacing, 4);
+}
+
+export interface Row<Body> {
+  bodies: Body[];
+  held: boolean[];
+  at: number;
+}
+
+export function rowOf<Body extends Neighbour>(
+  bodies: Body[],
+  index: number,
+  star: number,
+  isGiant: (body: Body) => boolean,
+  isHeld: (at: number) => boolean,
+): Row<Body> {
+  const joins = (at: number) =>
+    at >= 0 &&
+    at < bodies.length - 1 &&
+    !isGiant(bodies[at]) &&
+    !isGiant(bodies[at + 1]) &&
+    spacingOf(bodies[at], bodies[at + 1], star) <= ROW.apart;
+  let [first, last] = [index, index + 1];
+  const alone = !joins(index);
+  while (!alone && first > index - ROW.gaps && joins(first - 1)) {
+    first--;
+  }
+  while (!alone && last < index + 1 + ROW.gaps && joins(last)) {
+    last++;
+  }
+  const held = bodies.slice(first, last).map((_, gap) => isHeld(first + gap));
+  return { bodies: bodies.slice(first, last + 1), held, at: index - first };
+}
+
+export function waitingOf(
+  row: Row<Neighbour>,
+  star: number,
+  crossing: number,
+  draw: number,
+): number {
+  if (crossing === 0) {
+    return 0;
+  }
+  const { bodies, at } = row;
+  if (bodies.length >= ROW.members) {
+    return lastingOf(row, star, draw);
+  }
+  const filled = bodies.length === 3 && fillingOf(bodies, star) >= 1;
+  return filled || overlaps(bodies[at], bodies[at + 1], star) ? crossing : Number.POSITIVE_INFINITY;
+}
+
+function lastingOf({ bodies, held, at }: Row<Neighbour>, star: number, draw: number): number {
+  const shares = held.map(
+    (_, index) =>
+      ((massOf(bodies[index]) + massOf(bodies[index + 1])) / 2 / star) * (SUN_MASS / LASTING.mass),
+  );
+  const spacings = shares.map(
+    (share, index) => spacingOf(bodies[index], bodies[index + 1], star) * Real.pow(share, 1 / 12),
+  );
+  const meanOf = (values: number[]) => {
+    const loose = values.filter((_, index) => !held[index]);
+    return loose.reduce((sum, value) => sum + value, 0) / loose.length;
+  };
+  const mean = meanOf(spacings);
+  const spread = Math.sqrt(meanOf(spacings.map((spacing) => Real.pow(spacing - mean, 2))));
+  const whole = LASTING.spacing * (mean - LASTING.uneven * spread) - LASTING.first;
+  const own = spacings[at];
+  const others = held.filter((isHeld) => !isHeld).length;
+  const part =
+    others *
+    meanOf(
+      spacings.map((spacing) => Real.pow(10, (LASTING.spacing / LASTING.time) * (own - spacing))),
+    );
+  const left = Math.sqrt(-Real.log(1 - Real.pow(draw, part)));
+  const turns = Real.pow(10, (whole - left) / LASTING.time);
+  return (turnOf(bodies[0].orbit, star) * turns) / meanOf(shares);
 }
 
 export function collidingOf(low: Neighbour, high: Neighbour, star: number, draw: number): number {
   const mean = Math.sqrt(low.orbit * high.orbit);
-  const turn = 2 * Math.PI * Math.sqrt(Real.pow(mean, 3) / (GRAVITY * star));
+  const turn = turnOf(mean, star);
   const [least, most] = [Real.pow(10, COLLIDING.least), Real.pow(10, COLLIDING.most)];
   return turn * (least + draw * (most - least));
 }
@@ -513,8 +638,14 @@ export function reachedOf(giant: Neighbour, body: Neighbour, star: number): bool
   if (inside) {
     return shortOf(giant, body, star) <= REACHED.within;
   }
-  const lap = Real.cbrt(share + massOf(body) / star) * Real.pow(body.orbit / apart, 4 / 3);
-  return body.stretch + giant.stretch >= (apart / body.orbit) * Real.exp(-REACHED.overlap * lap);
+  return overlaps(giant, body, star);
+}
+
+function overlaps(low: Neighbour, high: Neighbour, star: number): boolean {
+  const apart = high.orbit - low.orbit;
+  const share = (massOf(low) + massOf(high)) / star;
+  const lap = Real.cbrt(share) * Real.pow(high.orbit / apart, 4 / 3);
+  return high.stretch + low.stretch >= (apart / high.orbit) * Real.exp(-REACHED.overlap * lap);
 }
 
 function shortOf(giant: Neighbour, body: Neighbour, star: number): number {
@@ -901,6 +1032,31 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     }
     drawn.push(first);
     return true;
+  };
+  const closingBy = (until: number, giants: Set<Planet>): number => {
+    if (track === undefined) {
+      return until;
+    }
+    let first = until;
+    for (const [index, high] of planets.slice(1).entries()) {
+      const low = planets[index];
+      const closeAt = (at: number) => {
+        const [one, two] = [low, high].map((planet) => ({
+          ...planet,
+          orbit: sinkerFor(planet, track).sinker.at(at).orbit,
+        }));
+        return two.orbit <= one.orbit || isClose(one, two, star);
+      };
+      if (giants.has(low) || giants.has(high) || closeAt(time) || !closeAt(first)) {
+        continue;
+      }
+      let since = time;
+      for (let halving = 0; halving < HALVINGS; halving++) {
+        const middle = (since + first) / 2;
+        [since, first] = closeAt(middle) ? [since, middle] : [middle, first];
+      }
+    }
+    return first;
   };
   const drawsOf = (purpose: number, low: Planet, high: Planet): Random =>
     createRandom(
@@ -1398,6 +1554,8 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         ? planet
         : { ...planet, stretch: Math.min(STRETCH_MOST, planet.stretch + forced) };
     };
+    const followed = planets.map(led);
+    const heavy = new Set(giants.map(({ id }) => id));
     let first: Due | undefined;
     waits = [];
     const consider = (
@@ -1406,19 +1564,29 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       alone: boolean,
       among: boolean,
       beside = Number.POSITIVE_INFINITY,
+      row?: Row<Planet>,
     ) => {
-      const key = arrangedOf(low, high);
+      const pair = arrangedOf(low, high);
       const crossing = crossingOf(led(low), led(high), star, beside);
-      if ((alone && crossing > 0) || uncrossed.has(key)) {
+      if ((alone && crossing > 0) || uncrossed.has(pair)) {
         return;
       }
+      const long = row !== undefined && crossing > 0 && row.bodies.length >= ROW.members;
+      const bodies = long ? row.bodies : [low, high];
+      const marks = [row?.at ?? 0, ...bodies.flatMap(({ id }) => [id, changes.get(id) ?? 0])];
+      const drawn = crossing * spreadOf(low, high);
+      const draw = createRandom(mixedOf(setup.luck, DRAWS.row, ...marks)).next();
+      const wait = row === undefined ? drawn : waitingOf(row, star, drawn, draw);
+      if (wait === Number.POSITIVE_INFINITY) {
+        return;
+      }
+      const key = long ? marks.join(" ") : pair;
       const { from, spent } = clocks.get(key) ?? {
-        from: Math.max(since.get(low.id) ?? 0, since.get(high.id) ?? 0),
+        from: Math.max(...bodies.map(({ id }) => since.get(id) ?? 0)),
         spent: 0,
       };
       const lag = among ? 0 : collidingOf(low, high, star, drawsOf(DRAWS.lag, low, high).next());
-      const wait = crossing * spreadOf(low, high);
-      const at = Math.max(time, from + (1 - spent) * wait + (1 - spent) * lag);
+      const at = Math.max(time, from + (1 - spent) * (wait + lag));
       waits.push({ key, from, spent, total: wait + lag });
       if (first === undefined || at < first.at) {
         first = { at, low, high, meets: among ? "giants" : "small" };
@@ -1433,7 +1601,14 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         continue;
       }
       const beside = besideOf(planets, index, (planet) => giant.has(planet));
-      consider(low, high, beside === Number.POSITIVE_INFINITY, false, beside);
+      const row = rowOf(
+        followed,
+        index,
+        star,
+        ({ id }) => heavy.has(id),
+        () => false,
+      );
+      consider(low, high, beside === Number.POSITIVE_INFINITY, false, beside, row);
     }
     for (const giant of giants) {
       for (const planet of planets) {
@@ -1449,7 +1624,10 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     const chosen: Due | undefined = first;
     const due = chosen !== undefined && chosen.at <= age;
     const target = due ? chosen.at : age;
-    const reach = feeding === undefined ? target : Math.min(target, feeding.next(time));
+    const reach = closingBy(
+      feeding === undefined ? target : Math.min(target, feeding.next(time)),
+      giant,
+    );
     if (drawnBy(reach)) {
       sweepUp(time);
       continue;

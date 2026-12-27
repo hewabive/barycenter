@@ -181,7 +181,7 @@ test("a body that ate only after the gas is of the iron, rock and sulfur of the 
     near: 0.5 * AU,
     far: 1.5 * AU,
     surfaceAt: () => 100,
-    seeds: [0.6, 0.65, 0.7, 0.9, 0.95, 1.2, 1.3].map((orbit) => ({
+    seeds: [0.6, 0.62, 0.64, 0.66, 0.68, 0.9, 0.95, 1.2, 1.3].map((orbit) => ({
       orbit: orbit * AU,
       mass: 1e-4 * EARTH_MASS,
     })),
@@ -687,7 +687,7 @@ test("46 seeds of a hundredth of an Earth in 3.67 Earths of planetesimals to 2 A
   assert.ok(early > 0.25 && early < 0.6, `${early}`);
   assert.ok(middle - early < early && late - middle < early, `${early} ${middle} ${late}`);
   for (const luck of [1, 2, 3]) {
-    const setup = { star: SUN_MASS, age: 400 * MEGAYEAR, luck, surfaceAt: () => SUN_RADIUS };
+    const setup = { star: SUN_MASS, age: 4000 * MEGAYEAR, luck, surfaceAt: () => SUN_RADIUS };
     const met = encountersOf(table, { ...setup, feeding: feedingOf(table) });
     const eaten = (met.fed?.eaten ?? 0) / lying;
     assert.ok(eaten > 1.1 * late && eaten > 0.75, `${eaten} and alone ${late}`);

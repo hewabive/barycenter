@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { diskOf } from "../forming/disks.ts";
 import {
+  besideOf,
   clearingOf,
   crossingOf,
   type Encounter,
@@ -20,12 +21,14 @@ import {
   ratesOf,
   reachedOf,
   roundedBy,
+  rowOf,
   STRETCH_MOST,
   secularOf,
   settle,
   sizeOf,
   totalsOf,
   unheldIn,
+  waitingOf,
 } from "../src/encounters.ts";
 import { historiesOf, seatAt } from "../src/history.ts";
 import { sinkerOf, trackOf } from "../src/infall.ts";
@@ -133,6 +136,114 @@ test("a third body farther off than the pair lets it wait as long as an even cha
   );
   assert.ok(Math.abs(even / crossingOf(low, high, SUN_MASS) - 1) < 1e-12);
   within(uneven / even, 10, 2, "their section 6.2: an order of magnitude");
+});
+
+const EVENLY = (count: number, mass: number, ratio: number) =>
+  Array.from({ length: count }, (_, at) => planetOf(mass, AU * Real.pow(ratio, (2 * at) / 3)));
+const spacedOf = (masses: number[], gaps: number[]): Planet[] => {
+  let orbit = 0.1 * AU;
+  return masses.map((mass, at) => {
+    if (at > 0) {
+      const half = (Math.cbrt((masses[at - 1] + mass) / (3 * SUN_MASS)) * gaps[at - 1]) / 2;
+      orbit *= (1 + half) / (1 - half);
+    }
+    return planetOf(mass, orbit);
+  });
+};
+const none = () => false;
+const gaussOf = (random: Random) =>
+  Math.sqrt(-2 * Math.log(1 - random.next())) * Math.cos(2 * Math.PI * random.next());
+const firstOf = (bodies: Planet[], random: Random): number => {
+  const turn = 2 * Math.PI * Math.sqrt(bodies[0].orbit ** 3 / (GRAVITY * SUN_MASS));
+  const waits = bodies.slice(1).map((high, at) => {
+    const own = crossingOf(bodies[at], high, SUN_MASS, besideOf(bodies, at, none));
+    const row = rowOf(bodies, at, SUN_MASS, none, none);
+    return waitingOf(row, SUN_MASS, own * 10 ** (0.43 * gaussOf(random)), random.next());
+  });
+  return Math.min(...waits) / turn;
+};
+
+test("three planets of a hundred thousandth of the Sun cross until their periods stand 1.195 apart, as Petit and others 2020 find in their figure 9", () => {
+  const waitOf = (ratio: number) =>
+    waitingOf(rowOf(EVENLY(3, 1e-5 * SUN_MASS, ratio), 0, SUN_MASS, none, none), SUN_MASS, 1, 0.5);
+  assert.deepEqual([1.1, 1.15, 1.185].map(waitOf), [1, 1, 1]);
+  assert.deepEqual([1.205, 1.3].map(waitOf), [Infinity, Infinity]);
+});
+
+test("of five Earths evenly 8.4 to 13 mutual Hill radii apart as many hold 10^8, 10^9 and 10^10 turns, to a seventh, as Obertas and others 2017 give in their table 2", () => {
+  const random = createRandom(17);
+  const drawn = [
+    [8.4, 8.8, 814],
+    [8.8, 9.6, 1591],
+    [9.6, 10.6, 1099],
+    [10.6, 11.8, 628],
+    [11.8, 13, 558],
+  ].flatMap(([least, most, count]) =>
+    Array.from({ length: count }, () => {
+      const gap = least + (most - least) * random.next();
+      return firstOf(spacedOf(Array(5).fill(EARTH_MASS), Array(4).fill(gap)), random);
+    }),
+  );
+  for (const [turns, share] of [
+    [1e8, 0.79],
+    [1e9, 0.47],
+    [1e10, 0.28],
+  ]) {
+    const held = drawn.filter((wait) => wait > turns).length / drawn.length;
+    assert.ok(Math.abs(held - share) < 1 / 7, `${held} hold ${turns} turns, theirs ${share}`);
+  }
+});
+
+test("seven planets of 3 to 9 Earths at uneven distances hold as long as Pu and Wu 2015 find in their equation 11, to a fifth of the systems", () => {
+  const random = createRandom(23);
+  for (const spacing of [8, 9, 10, 11]) {
+    const drawn = Array.from({ length: 600 }, () => {
+      const offs = Array.from({ length: 6 }, () => gaussOf(random));
+      const middle = mean(offs);
+      const wide = Math.sqrt(mean(offs.map((off) => (off - middle) ** 2)));
+      const spread = 3 * random.next();
+      const gaps = offs.map((off) => spacing + spread / 2 + (spread * (off - middle)) / wide);
+      const masses = Array.from({ length: 7 }, () => (3 + 6 * random.next()) * EARTH_MASS);
+      return firstOf(spacedOf(masses, gaps), random);
+    });
+    for (const power of [6.5, 7.5, 8.5, 9.5]) {
+      const share = 1 - Math.exp(-(Math.max(0, 0.5 * spacing - 0.6 - 0.35 * power) ** 2));
+      const held = drawn.filter((wait) => wait > 10 ** power).length / drawn.length;
+      assert.ok(Math.abs(held - share) < 0.2, `${spacing}: ${held} at 10^${power}, not ${share}`);
+    }
+  }
+});
+
+test("even planets of a ten millionth of the Sun 8 to 10 mutual Hill radii apart cross in the time Chambers and others 1996 fit in their table I for five and more, to a factor of four", () => {
+  const random = createRandom(29);
+  for (const gap of [8, 9, 10]) {
+    const waits = Array.from({ length: 400 }, () =>
+      firstOf(spacedOf(Array(5).fill(1e-7 * SUN_MASS), Array(4).fill(gap)), random),
+    );
+    within(median(waits), 10 ** (0.765 * gap - 0.03), 4, `${gap} mutual Hill radii apart`);
+  }
+});
+
+test("the closest pair of a row waits least at one draw, and a giant or a gap of over 20 mutual Hill radii ends a row", () => {
+  const bodies = spacedOf(Array(7).fill(EARTH_MASS), [12, 9, 12, 12, 25, 9]);
+  const waitOf = (at: number) =>
+    waitingOf(rowOf(bodies, at, SUN_MASS, none, none), SUN_MASS, 1, 0.5);
+  assert.ok([0, 2, 3].every((at) => waitOf(at) > 3 * waitOf(1)));
+  assert.deepEqual([4, 5].map(waitOf), [Infinity, Infinity]);
+  assert.equal(rowOf(bodies, 1, SUN_MASS, none, none).bodies.length, 5);
+  const third = (planet: Planet) => planet === bodies[3];
+  assert.equal(rowOf(bodies, 1, SUN_MASS, third, none).bodies.length, 3);
+});
+
+test("two beside a far third cross where their stretches make their resonances overlap by the equation 19 of Hadden and Lithwick 2018, and not under it", () => {
+  const [low, high, far] = spacedOf(Array(3).fill(EARTH_MASS), [15, 19]);
+  const apart = 1 - low.orbit / high.orbit;
+  const most = apart * Math.exp(-2.2 * Math.cbrt((2 * EARTH_MASS) / SUN_MASS) * apart ** (-4 / 3));
+  const waitAt = (share: number) => {
+    const bodies = [low, high].map((body) => ({ ...body, stretch: (share * most) / 2 }));
+    return waitingOf(rowOf([...bodies, far], 0, SUN_MASS, none, none), SUN_MASS, 1, 0.5);
+  };
+  assert.deepEqual([0.99, 1.01].map(waitAt), [Infinity, 1]);
 });
 
 const FOLLOWED = [
@@ -337,7 +448,7 @@ test("every encounter after the gas holds energy and angular momentum on made Su
   }
 });
 
-test("small bodies cross in the order the tide leaves them, where it draws a heavy one past its light neighbour", () => {
+test("a heavy planet the tide draws onto its light neighbour crosses it before it passes it", () => {
   const laid = [
     [0.0354, 0.00863],
     [2, 0.0112],
@@ -366,10 +477,8 @@ test("small bodies cross in the order the tide leaves them, where it draws a hea
   const orbitIn = (seats: { id: number; orbit: number }[], one: number) =>
     seats.find(({ id }) => id === one)?.orbit ?? Number.NaN;
   assert.ok(orbitIn(met.moved, heavy) > laid[0][1] * AU, "it begins outside");
-  assert.ok(
-    orbitIn(crossed.stood, heavy) < orbitIn(crossed.stood, light),
-    "it crosses from inside",
-  );
+  const gap = orbitIn(crossed.stood, heavy) / orbitIn(crossed.stood, light) - 1;
+  assert.ok(gap > 0 && gap < 0.06, `it crosses ${gap} of the orbit outside`);
   assert.ok(balanced([after]) > 0);
 });
 
@@ -408,7 +517,7 @@ test("chains of eight small planets break after the gas as Izidoro and others 20
 test("small bodies far out that throw one of theirs out keep their stretch over its, as Ida and others 2013 find in their equation 47, one in a hundred at most at the bound", () => {
   const runs = runsOf(200, (random) => {
     const bodies: Grown["bodies"] = [];
-    for (let orbit = 15 * AU; orbit < 45 * AU; orbit *= 1.06 + 0.08 * random.next()) {
+    for (let orbit = 15 * AU; orbit < 45 * AU; orbit *= 1.03 + 0.04 * random.next()) {
       bodies.push(rocky((0.02 + 0.1 * random.next()) * EARTH_MASS, orbit));
     }
     return bodies;
@@ -600,7 +709,7 @@ test("a pair whose paths can only meet faster than any near it escapes strikes a
 });
 
 test("planets their own tides round before their paths cross do not cross, and do where no tide acts", () => {
-  const bodies = [0.015, 0.01875, 0.02344].map((orbit) => ({
+  const bodies = [0.012, 0.01464, 0.01786, 0.02179].map((orbit) => ({
     ...rocky(EARTH_MASS, orbit * AU),
     stretch: 0.04,
   }));

@@ -15,7 +15,7 @@ Tests: `packages/nature/test/chains.test.ts`, on the starts of `chained.ts`.
 
 ## Inside the edge
 
-- Bodies with no gas on their round are not rounded. Neighbours there cross after the time of [encounters](encounters.md), a third beside them counted as there, at stretch nil, with no draw, and merge (chosen for play). Two alone stand unless they are closer than 2√3 mutual Hill radii. Two whose orbits touch merge at once unless they are linked (derived here).
+- Bodies with no gas on their round are not rounded. Neighbours there cross after the time of [encounters-clock](encounters-clock.md), at stretch nil, and merge (chosen for play). Two alone stand unless they are closer than 2√3 mutual Hill radii. Two whose orbits touch merge at once unless they are linked (derived here).
 - Members of a chain pressed inside the edge stay in it. Followed body by body, up to five of 3 to 4 Earths stand so inside an edge at 0.1 AU (Izidoro and others 2017, their figure 3), and more at down to 0.022 AU inside a trap at 0.1 (Lambrechts and others 2019, their figure 8).
 
 ## Beside published runs
