@@ -31,7 +31,7 @@ Cores among planetesimals that wear down ([forming](forming.md)), grown together
 ## In a ring
 
 - Where pebbles stand higher than a core reaches, it takes 4.2 q St/h of what lies within its orbit in the time of a radian, q being its mass over that of the star and h the height of the pebbles over the orbit; it is 4.9 in Jiang and Ormel (2023, their equation 19) and 6.3 in Morbidelli (2020, his equation 16; derived here).
-- A core of 0.1 Earths in the two rings of Morbidelli (2020, his figures 2 and 3), 40 Earths of dust at 75 AU and 10.2 at 5, places told in w²/r, w the width of the bump and r its peak (the first four held within 35 percent; tested):
+- A core of 0.1 Earths in the two rings of Morbidelli (2020, his figures 2 and 3), 40 Earths of dust at 75 AU and 10.2 at 5, places told in w²/r, w the width of the bump and r its peak (those at 75 AU held within a third, the one on the peak as a todo; tested):
 
 | ring  | place       | ours                          | his              |
 | ----- | ----------- | ----------------------------- | ---------------- |
