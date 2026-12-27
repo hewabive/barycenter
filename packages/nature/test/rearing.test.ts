@@ -198,6 +198,43 @@ test("a Jupiter at the place of Jupiter gets moons with a share of its mass with
   assert.ok(middle > 2.1e-4 / 4 && middle < 2.1e-4 * 4, `${shares}`);
 });
 
+test("a giant and a gas dwarf, with a record of their growth or without, raise the same moons at every detail of their walk and whatever it took of them: satellites.md", () => {
+  const shapes = [
+    { mass: JUPITER_MASS, gas: JUPITER_MASS - CORE, distance: 5.2 },
+    { mass: 4 * EARTH_MASS, gas: 0.6 * EARTH_MASS, distance: 2.5 },
+  ];
+  const walks = [
+    { detail: 2, worn: 0 },
+    { detail: 4, worn: 0 },
+    { detail: 1, worn: 1e-9 },
+  ];
+  for (const { mass, gas, distance } of shapes) {
+    let raised = 0;
+    const records = [null, historyOf(mass, distance * ASTRONOMICAL_UNIT, mass - gas)];
+    for (const vigor of VIGORS) {
+      for (const history of records) {
+        const madeBy = ({ detail, worn }: (typeof walks)[number]) => {
+          const site = { ...siteAt(distance * ASTRONOMICAL_UNIT, COURSE), detail };
+          const lot = { ...lotWith(mass, gas, site), vigor };
+          const walked = shaped(lot, site);
+          const host = { ...walked, mass: walked.mass * (1 - worn) };
+          const raising = { history, cloud, glowAt: () => SUN_GLOW };
+          return rearedBy(host, lot, site, raising, glowingOf(host, COURSE.done)).map(
+            ({ mass, orbit, made, reared }) => ({ mass, orbit, made, line: reared.line }),
+          );
+        };
+        const first = madeBy({ detail: 1, worn: 0 });
+        raised += first.length;
+        for (const walk of walks) {
+          const told = `${mass / EARTH_MASS} Earths, ${vigor}, ${history !== null}, ${walk.detail}, ${walk.worn}`;
+          assert.deepEqual(madeBy(walk), first, told);
+        }
+      }
+    }
+    assert.ok(raised > 0, `${mass / EARTH_MASS} Earths`);
+  }
+});
+
 test("the moons of a Jupiter hold next to no ice where Io goes and hold it from where Callisto goes: satellites.md", () => {
   const raised = VIGORS.flatMap((vigor) => {
     const { all, endOf } = raisedOf(JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, vigor);

@@ -25,7 +25,7 @@ Tests: `packages/nature/test/satellites.test.ts`, `rearing.test.ts`, `moons.test
 - Where the field holds the disk off, the first moon stops at that edge and holds the chain behind it until the chain is heavier than the disk (their appendix A); then the first moon goes on inward. Moons inside an edge that moves outward stay.
 - The dust of the disk as it is shown thins with what the giant has gathered, not with its moons, as dust falls with the gas to the end ([planet-disks](planet-disks.md)).
 - The moons end with the gas ([planet-disks](planet-disks.md), `TRICKLE`). One is made when it is over 10^-5 of its planet (`LARGE`), the least Sasaki and others count, or over 10^-5 of Jupiter round a heavier one (chosen for play); the small moons of [moons](moons.md) stand for the lighter.
-- A giant with no record of its growth is fed by the waning stream Sasaki and others give Saturn: its mass in five million years at first, falling to a ten-thousandth by the day it is whole (`WANING`).
+- A giant with no record of its growth is fed by the waning stream Sasaki and others give Saturn: its mass as its gas ended, before any loss of its later life, in five million years at first, falling to a ten-thousandth by the day it is whole (`WANING`).
 - A moon keeps its record from a ten-millionth of its planet on: its mass, its orbit and what fell at which heat. Its make, its heat and its parting are read from it as those of a planet are ([growth](growth.md), [parting](parting.md)), the ground under it as warm as the disk, and as the light of planet and star once the gas is gone.
 
 ## Checks

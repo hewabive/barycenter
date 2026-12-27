@@ -14,6 +14,7 @@ import {
   RADIATION,
   READ_MOST,
   YEAR,
+  yearOf,
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
@@ -47,25 +48,54 @@ export interface Raised {
 
 type Rearing = Site & { course: Course };
 
+type Nursed = Pick<Physics, "orbit" | "stretch" | "day">;
+
 const REACH = 1 / 25;
 const STIRRING = [-3, -2];
 const WANING = { gathering: 5e6 * YEAR, nodes: 40 };
 const REARING_SALT = 0x2f6b1d93;
 
 interface Youth {
+  mass: number;
   width: number;
   glow: number;
   field: number;
 }
 
-function youthOf(planet: Physics, lot: Lot, site: Rearing, age: number): Youth {
-  const share = grownShare(site.course, age);
-  const held = { mass: lot.mass * share, gas: gasWith(lot.gas, site.course, share) };
+function heldAt(lot: Lot, course: Course, time: number): { mass: number; gas: number } {
+  const share = grownShare(course, time);
+  return { mass: lot.mass * share, gas: gasWith(lot.gas, course, share) };
+}
+
+function youthOf({ orbit, stretch, day }: Nursed, lot: Lot, site: Rearing, age: number): Youth {
+  const held = heldAt(lot, site.course, age);
   const young = framed({ ...lot, ...held }, { ...site, star: { ...site.star, age } });
-  const { iron, rock, ice, radius: width } = young;
-  const glow = glowOf(width, young.inner);
-  const whole = { ...planet, ...held, iron, rock, ice, radius: width, heat: young.inner, glow };
-  return { width, glow, field: fieldOf(whole, site.star)?.surface ?? 0 };
+  const { iron, rock, ice, radius: width, inner: heat, light } = young;
+  const glow = glowOf(width, heat);
+  const whole: Physics = {
+    ...held,
+    radius: width,
+    iron,
+    rock,
+    ice,
+    lost: 0,
+    heat,
+    coldest: heat,
+    hottest: heat,
+    glow,
+    light,
+    air: 0,
+    gases: [],
+    life: 0,
+    vigor: lot.vigor,
+    age,
+    orbit,
+    stretch,
+    year: yearOf(orbit, site.around.mass),
+    day,
+    disks: [],
+  };
+  return { mass: held.mass, width, glow, field: fieldOf(whole, site.star)?.surface ?? 0 };
 }
 
 function edgeOf(mass: number, { width, field }: Youth, fed: number): number {
@@ -77,15 +107,15 @@ function edgeOf(mass: number, { width, field }: Youth, fed: number): number {
 }
 
 export function walledOf(
-  planet: Physics,
+  planet: Nursed,
   lot: Lot,
   site: Rearing,
   done: number,
   moon: Physics,
 ): boolean {
   const youth = youthOf(planet, lot, site, done);
-  const edge = edgeOf(planet.mass, youth, lot.inflow * planet.mass);
-  const dense = densityOf(planet.mass, youth.width);
+  const edge = edgeOf(youth.mass, youth, lot.inflow * youth.mass);
+  const dense = densityOf(youth.mass, youth.width);
   return edge > tornAt(youth.width, dense, densityOf(moon.mass, moon.radius), true);
 }
 
@@ -103,7 +133,11 @@ export function streamsOf(history: History, star: number): Stream[] {
   return streams;
 }
 
-function wanedOf({ mass, orbit, stretch }: Physics, star: number, done: number): Stream[] {
+function wanedOf(
+  { mass, orbit, stretch }: Pick<Physics, "mass" | "orbit" | "stretch">,
+  star: number,
+  done: number,
+): Stream[] {
   const reach = REACH * hillOf(orbit * (1 - stretch), mass, star);
   const pace = Real.log(1 / TRICKLE) / done;
   const whole = mass / (WANING.gathering * pace);
@@ -113,20 +147,21 @@ function wanedOf({ mass, orbit, stretch }: Physics, star: number, done: number):
   });
 }
 
-function farAt(host: Physics, history: History | null, time: number): number {
+function farAt(host: Nursed, history: History | null, time: number): number {
   return history === null ? host.orbit : gatheredAt(history.growth, time).orbit;
 }
 
 export function nurseryOf(
-  host: Physics,
+  host: Nursed,
   lot: Lot,
   site: Rearing,
   { history, cloud, glowAt }: Raising,
   stirring: number,
 ): Nursery {
   const { around, course } = site;
+  const whole = { ...host, mass: heldAt(lot, course, course.done).mass };
   const streams =
-    history === null ? wanedOf(host, around.mass, course.done) : streamsOf(history, around.mass);
+    history === null ? wanedOf(whole, around.mass, course.done) : streamsOf(history, around.mass);
   const last = streams[streams.length - 1].time;
   const until = history === null ? last : Math.min(fedUntil(course), last);
   const [glow, distance] = [glowAt(until), farAt(host, history, until)];
@@ -198,7 +233,7 @@ export function partedAs(physics: Physics, reared: Reared | undefined, age: numb
 }
 
 export function rearedBy(
-  host: Physics,
+  host: Nursed,
   lot: Lot,
   site: Rearing,
   raising: Raising,
