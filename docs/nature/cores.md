@@ -56,3 +56,7 @@ Tests: `packages/nature/test/cores.test.ts`, `recycling.test.ts`, `forming.test.
 - Steps sixteen times shorter move the times of the tracks of Fortier and others and of NGPPS in [core-checks](core-checks.md) by at most 21 percent (measured here).
 - Steps eight times shorter move what the lone core of the Sun disk 3802 of [the sheet](../generated/forming.md) eats of planetesimals, its seed laid by luck 1 to 6, by at most 15 percent (tested), a bound inside those 21 percent and the factor 2 of [core-checks](core-checks.md).
 - One part in 2^52 of the star's mass changes no body, merger or capture of eight Sun disks of the sheet. It moves masses and orbits by at most a hundred-thousandth (tested), in seven of the eight by under a ten-millionth (computed here), as each step takes its zone in closed form and its envelope to the last few bits, and the gas of the disk is stepped by what leaves it and not by the difference of what lies there ([disk-1d](disk-1d.md)). What is left grows in long-lived chains, as a small move of a distance is a large one of the time to cross, and the steps end at that time.
+
+## Known wrong
+
+- The disk stands still in its steps, so a core can cross the isolation mass in one: its length may decide if pebbles stop.
