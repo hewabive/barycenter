@@ -519,10 +519,10 @@ const lateStaysAt = (detail: number) =>
     const late = past.slice(caps + 1);
     const told = `detail ${detail}, ${share} of the water: ${late.map(({ open }) => open)}`;
     assert.ok(caps >= 0 && late.length > 0 && !(late[late.length - 1].open > 0), told);
-    const stay = late.reduce(
-      (sum, { open, since }, at) => (open > 0 ? sum + late[at + 1].since - since : sum),
-      0,
-    );
+    const stay = late.slice(1).reduce((sum, { since, turns }, at) => {
+      const open = turns?.warm ?? (late[at].open > 0 ? 1 : 0);
+      return sum + open * (since - late[at].since);
+    }, 0);
     return stay / (1e-3 * GIGAYEAR);
   });
 
@@ -534,9 +534,7 @@ test("the late sea of cold worlds of Mars's mass and 0.352 oceans, 1 percent mor
   }
 });
 
-test("the late sea of each of five cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, lies open 10 to 25 million years at detail 1", {
-  todo: "each is told open for 29 to 32 million years, as its last open step stands for 9.4 to 9.8 of them, though read at any age in that step it is frozen over: issue #608, water-caps.md",
-}, () => {
+test("the late sea of each of five cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, lies open 10 to 25 million years at detail 1", () => {
   const stays = lateStaysAt(1);
   assert.ok(
     stays.every((stay) => stay > 10 && stay < 25),

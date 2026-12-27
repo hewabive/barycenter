@@ -569,10 +569,10 @@ export function passedOver<T extends Sounding>(
   return { ...spentOf(branches, edges, cycle, seat, span), cycle };
 }
 
-export function strayed({ edges, balance }: Omit<Found<Sounding>, Side>, seat: Seat): boolean {
+export function strayed({ open, edges, balance }: Found<Sounding>, seat: Seat): boolean {
   const { low, high } = edges;
   return balance === "frozen" && !seat.open
-    ? seat.carbon > high
+    ? seat.carbon > Math.max(high, open[0]?.reach.carbon ?? high)
     : balance === "open" && seat.open && seat.carbon < low;
 }
 

@@ -337,6 +337,27 @@ test("an open sea with no balance over ice that finds one goes to its edge, free
   assert.equal(branchesFrom(climateOf(2), { ...start, leaves: true }, BOUNDS)?.balance, null);
 });
 
+test("a sea that has just frozen over at the edge of its open branch stays on the frozen one, however little of the step is left", () => {
+  const sound = (carbon: number, beside: Side | Sounding): Sounding => {
+    const was = typeof beside === "string" ? beside === "open" : beside.open;
+    const open = carbon >= (was ? 5 : 50);
+    return { open, reach: { carbon, given: 1, drawn: open ? 10 : carbon / 2, back: 0 } };
+  };
+  const seat = seatOf(true, 9);
+  const found = branchesFrom(sound, { seat, edges: null, cold: 0.3 }, BOUNDS);
+  assert.ok(found !== null && found.balance === "frozen");
+  const edge = found.open[0].reach.carbon;
+  const falling = passedOver(found, seat, 1000).shares.open.reduce(
+    (sum, { time }) => sum + time,
+    0,
+  );
+  const { seat: closed } = passedOver(found, seat, falling * (1 + 1e-6));
+  assert.ok(!closed.open && closed.carbon <= edge, `${closed.carbon}`);
+  assert.ok(closed.carbon > found.edges.high, `${closed.carbon} over ${found.edges.high}`);
+  assert.ok(!strayed(found, closed));
+  assert.ok(strayed(found, { ...closed, carbon: 1.01 * edge }));
+});
+
 test("a body past the edge of its branch leaves it where its step is too short to bring it back", () => {
   const seat = seatOf(false, 20);
   const found = branchesFrom(icedLand, { seat, edges: null, cold: seat.carbon }, BOUNDS);
