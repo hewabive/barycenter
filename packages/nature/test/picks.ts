@@ -39,7 +39,7 @@ import { sealedUnder } from "../src/stores.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
-import { partsOf, trimmedOf } from "./systems.ts";
+import { partsOf } from "./systems.ts";
 
 export interface Pick {
   plan: Plan;
@@ -76,7 +76,6 @@ const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
-const HEAVY_YOUNG: Plan = { star: 10 * SUN_MASS, age: 0.01 * GIGAYEAR };
 const WILD_KEPT: Plan = { star: null, age: 2 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
 const WILD_THIRD: Plan = { star: null, age: 3 * GIGAYEAR };
@@ -89,7 +88,6 @@ const STAR_SHARE = 0.9;
 const TAKEN_RISE = 1e-3;
 const VAPOR_HELD = 34.6;
 const VAPOR_REST = 1000;
-const STAR_LEFT = 0.5 * GIGAYEAR;
 const HOLED: Plan = { star: 20 * SUN_MASS, age: 0.03 * GIGAYEAR };
 const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
 const HEAVY_MOON = 5e-3;
@@ -127,61 +125,6 @@ const root = (body: Body) => body.parent === null && starborn(body.physics);
 export const fallOf = (star: Body, { since }: Swallowed) => star.physics.age - since;
 
 const fallenPlanets = (star: Body) => star.swallowed.filter(({ of }) => of === null);
-
-export interface Falling {
-  planet: Swallowed;
-  torn: Swallowed[];
-  kept: Swallowed[];
-}
-
-export function fallingOf(star: Body): Falling[] {
-  return fallenPlanets(star).map((planet) => {
-    const moons = star.swallowed.filter(({ of }) => of === planet.name);
-    return {
-      planet,
-      torn: moons
-        .filter(({ since }) => since < planet.since)
-        .sort((one, two) => two.since - one.since),
-      kept: moons.filter(({ since }) => since >= planet.since),
-    };
-  });
-}
-
-export const tornFallingOf = (star: Body) =>
-  fallingOf(star).find(({ torn, kept }) => torn.length > 0 && kept.length > 0);
-
-const gatheredOf = (body: Body, { bodies }: Sketch) =>
-  bodies
-    .filter((moon) => moon.parent === body.id && moon.gathered !== null)
-    .map(({ name }) => name);
-
-export function gatheredFallOf(body: Body, system: Sketch, seed: number): number | null {
-  const gathered = gatheredOf(body, system);
-  if (!onRoot(body, system) || gathered.length === 0) {
-    return null;
-  }
-  const [star] = sketchSystem(seed, SUN_LATE).bodies;
-  const fallen = star.swallowed.filter(
-    ({ name, of }) =>
-      (name === body.name && of === null) || (gathered.includes(name) && of === body.name),
-  );
-  if (fallen.length !== gathered.length + 1) {
-    return null;
-  }
-  return eveOf(
-    star,
-    fallen.map(({ since }) => since),
-  );
-}
-
-const eveOf = (star: Body, sinces: number[]) => {
-  const first = Math.max(...sinces);
-  return star.physics.age - first - 2 * trimmedOf(first);
-};
-
-export function tornEveOf(star: Body, { planet, kept }: Falling): number {
-  return eveOf(star, [planet.since, ...kept.map(({ since }) => since)]);
-}
 
 const onRoot = (body: Body, { bodies }: Sketch) =>
   body.parent !== null && root(bodies[body.parent]) && !starborn(body.physics);
@@ -625,23 +568,6 @@ export const PICKS = {
     where: (body) => root(body) && fallenPlanets(body).length > 0,
     momentsOf: (body) => [fallOf(body, fallenPlanets(body)[0]) * (1 - FALL_EVE)],
   },
-  tornFalling: {
-    plan: SUN_LATE,
-    most: 200,
-    count: 1,
-    where: (body) => root(body) && tornFallingOf(body) !== undefined,
-    momentsOf: (body) => {
-      const falling = tornFallingOf(body);
-      return falling === undefined ? [] : [tornEveOf(body, falling)];
-    },
-  },
-  gatheredFalling: {
-    plan: SUN_PRIME,
-    most: 200,
-    count: 1,
-    where: (body, system, seed) => gatheredFallOf(body, system, seed) !== null,
-    momentsOf: (body, system, seed) => [gatheredFallOf(body, system, seed) ?? 0],
-  },
   moonKept: {
     plan: WILD_KEPT,
     most: 100,
@@ -890,24 +816,6 @@ export const PICKS = {
     where: (body, system, seed) =>
       onRoot(body, system) && shakenLooseOf(body, system, seed).length > 0,
     momentsOf: () => [SHAKEN_FROM],
-  },
-  leftWithStar: {
-    plan: HEAVY_YOUNG,
-    most: 120,
-    count: 3,
-    where: (body, system, seed) => {
-      const star = hostOf(body, system);
-      return (
-        star !== undefined &&
-        star.parent !== null &&
-        starborn(star.physics) &&
-        !starborn(body.physics) &&
-        wrapped(body.physics) &&
-        body.physics.disks.length > 0 &&
-        !laidAt(seed, HEAVY_YOUNG, STAR_LEFT).bodies.some(({ name }) => name === star.name)
-      );
-    },
-    momentsOf: () => [STAR_LEFT],
   },
   litByHostAlone: {
     plan: HOLED,

@@ -11,6 +11,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { recordFor } from "../src/system.ts";
+import type { Disk } from "../src/types.ts";
 import { sketched } from "./systems.ts";
 
 export interface World {
@@ -782,6 +783,22 @@ export const GATHERED_BESIDE: World = {
   },
 };
 
+const ringOf = (inner: number, outer: number, ice: number): Disk => ({
+  inner,
+  outer,
+  mass: 1e21,
+  depth: 1,
+  ice,
+  gas: 0,
+  grain: 1,
+  height: 10,
+  flare: 0,
+  fade: 1,
+  since: 0,
+  lasts: 10 * GIGAYEAR,
+  wreck: null,
+});
+
 export const DRAWN_IN: World = {
   label: "a giant of 1000 Earths with a ring that its star of 0.7 Suns draws in",
   age: 8 * GIGAYEAR,
@@ -793,23 +810,7 @@ export const DRAWN_IN: World = {
           {
             ...giantAt(0.035, 1000),
             told: {
-              rim: [
-                {
-                  inner: 1e8,
-                  outer: 1e9,
-                  mass: 1e21,
-                  depth: 1,
-                  ice: 0,
-                  gas: 0,
-                  grain: 1,
-                  height: 10,
-                  flare: 0,
-                  fade: 1,
-                  since: 0,
-                  lasts: 10 * GIGAYEAR,
-                  wreck: null,
-                },
-              ],
+              rim: [ringOf(1e8, 1e9, 0)],
               breaks: [GIGAYEAR],
               wear: 10 * GIGAYEAR,
             },
@@ -839,23 +840,7 @@ export const CHASING_AT_RIM: World[] = [
             mass: earths * EARTH_MASS,
             made: { gas },
             told: {
-              ring: [
-                {
-                  inner,
-                  outer,
-                  mass: 1e21,
-                  depth: 1,
-                  ice: 1,
-                  gas: 0,
-                  grain: 1,
-                  height: 10,
-                  flare: 0,
-                  fade: 1,
-                  since: 0,
-                  lasts: 10 * GIGAYEAR,
-                  wreck: null,
-                },
-              ],
+              ring: [ringOf(inner, outer, 1)],
               breaks: [0.5 * GIGAYEAR],
               wear: 10 * GIGAYEAR,
             },
@@ -1284,5 +1269,87 @@ export const SWUNG_ACROSS: World[] = [0.1, 0.4].map((stretch) => ({
         ],
       },
     ],
+  },
+}));
+
+export const FALLING_WITH_MOONS: World[] = [
+  { units: 1.5, stretch: 0.1, far: 0.03 },
+  { units: 1.7, stretch: 0.2, far: 0.024 },
+].map(({ units, stretch, far }) => ({
+  label: `a giant at ${units} AU, stretched ${stretch}, that falls into its swelling star of 1 Sun, a moon at ${far} AU torn away`,
+  age: 12.5 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            ...giantAt(units, 300, [
+              [0.02, 0.004],
+              [0.02, 0.01],
+              [0.02, far],
+            ]),
+            stretch,
+          },
+        ],
+      },
+    ],
+  },
+}));
+
+interface Shedding {
+  units: number;
+  earths: number;
+  gas: number;
+  inner: number;
+  moon: number;
+}
+
+const sheddingAt = ({ units, earths, gas, inner, moon }: Shedding): GivenPlanet => {
+  const ring = [ringOf(inner, 1.5 * inner, 0)];
+  return {
+    orbit: units * ASTRONOMICAL_UNIT,
+    mass: earths * EARTH_MASS,
+    stretch: 0,
+    made: { gas },
+    told: { shed: 3e-5, ring, rim: ring, breaks: [0], wear: 3e8 * YEAR },
+    moons: [{ mass: 1e-4 * earths * EARTH_MASS, orbit: moon, stretch: 0 }],
+  };
+};
+
+export const FALLING_WITH_GATHERED: World[] = [
+  {
+    label: "a planet of 1.7 Earths that its star of 1 Sun swallows with the moon its ring gathered",
+    age: 12.5 * GIGAYEAR,
+    layout: {
+      ...GATHERED.layout,
+      zones: [{ planets: [{ ...GATHERED_HOST, orbit: 0.8 * ASTRONOMICAL_UNIT }] }],
+    },
+  },
+  {
+    label: "a gas dwarf that its star of 1 Sun swallows with the chain of moons its ring gathered",
+    age: 12.5 * GIGAYEAR,
+    layout: {
+      star: { mass: SUN_MASS },
+      zones: [
+        { planets: [sheddingAt({ units: 1, earths: 17, gas: 0.15, inner: 6e7, moon: 5e8 })] },
+      ],
+    },
+  },
+];
+
+export const GONE_WITH_STAR: World[] = [
+  { suns: 2, apart: 400, units: 3, earths: 95, gas: 0.8, inner: 1.2e8, moon: 1e9 },
+  { suns: 1.5, apart: 1000, units: 2, earths: 17, gas: 0.15, inner: 6e7, moon: 5e8 },
+  { suns: 1.2, apart: 100, units: 1.2, earths: 60, gas: 0.6, inner: 1.2e8, moon: 8e8 },
+].map(({ suns, apart, ...planet }) => ({
+  label: `a planet of ${planet.earths} Earths with a ring round a star of ${suns} Suns, ${apart} AU from one of 10`,
+  age: 0.01 * GIGAYEAR,
+  layout: {
+    star: {
+      mass: 10 * SUN_MASS,
+      kin: [{ mass: suns * SUN_MASS, orbit: apart * ASTRONOMICAL_UNIT, stretch: 0.2 }],
+    },
+    zones: [{ planets: [] }, { planets: [sheddingAt(planet)] }],
   },
 }));

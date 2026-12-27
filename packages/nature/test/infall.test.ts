@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sinkerOf, trackOf } from "../src/infall.ts";
+import { wrapped } from "../src/interior.ts";
 import { wholeIn } from "../src/metals.ts";
 import { SHARE_REST } from "../src/moons.ts";
 import {
@@ -15,17 +16,26 @@ import {
   JUPITER_MASS,
   lifeOf,
   SUN_MASS,
+  starborn,
   starLife,
   starTurn,
   YEAR,
 } from "../src/physics.ts";
 import { orbitThen, recordFor, sketchSystem, slippedAt, tracedSystem } from "../src/system.ts";
 import { type Bearer, fateOf, pathOf, tornAt } from "../src/tides.ts";
-import type { Body, Sketch } from "../src/types.ts";
+import type { Body, Sketch, Swallowed } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
-import { type Falling, fallOf, PICKS, shakenLooseOf, tornFallingOf } from "./picks.ts";
+import { fallOf, PICKS, shakenLooseOf } from "./picks.ts";
 import { girthRoomOf, trimmedOf } from "./systems.ts";
-import { laidAs, planOf, ROUND_EIGHT_SUNS, SWUNG_LOOSE } from "./worlds.ts";
+import {
+  FALLING_WITH_GATHERED,
+  FALLING_WITH_MOONS,
+  GONE_WITH_STAR,
+  laidAs,
+  planOf,
+  ROUND_EIGHT_SUNS,
+  SWUNG_LOOSE,
+} from "./worlds.ts";
 
 const sun = trackOf(SUN_MASS);
 const widest = lifeOf(SUN_MASS, starLife(SUN_MASS)).swell;
@@ -224,6 +234,8 @@ test("a moon shaken loose from sixty degrees is traced while it is a body and no
 
 const SHED = 1.2;
 
+const STAR_LEFT = 0.5 * GIGAYEAR;
+
 const lossIn = (read: Sketch, name: string, from: number, until: number) => {
   let [held, lost] = [from, until];
   for (let halving = 0; halving < 60; halving++) {
@@ -265,13 +277,15 @@ test("a moon shaken loose from sixty degrees is lost at one time, whatever age i
 });
 
 test("a ringed planet in gas goes with a star that leaves the system, which is laid at each age after", async (t) => {
-  const { star } = PICKS.leftWithStar.plan;
-  for (const { seed, body: planet, system, moments, label } of examplesOf("leftWithStar")) {
-    await t.test(label, () => {
-      const [left] = moments;
-      const gone = [planet.name, system.bodies[planet.parent ?? 0].name];
-      for (const age of [left, 6 * left, 24 * left]) {
-        const { bodies } = sketchSystem(seed, { star, age });
+  for (const world of GONE_WITH_STAR) {
+    await t.test(world.label, () => {
+      const { bodies: laid } = laidAs(world);
+      const planet = laid.find(({ parent, physics }) => parent === 1 && !starborn(physics));
+      assert.ok(planet !== undefined && wrapped(planet.physics), "a planet in gas");
+      assert.ok(planet.physics.disks.length > 0, "with a ring");
+      const gone = [planet.name, laid[1].name];
+      for (const age of [STAR_LEFT, 6 * STAR_LEFT, 24 * STAR_LEFT]) {
+        const { bodies } = sketchSystem(1, planOf(world, age));
         assert.ok(!bodies.some(({ name }) => gone.includes(name)), `${gone} at ${age / GIGAYEAR}`);
         for (const { name, physics } of bodies) {
           const read = [physics.orbit, physics.radius, physics.heat, physics.glow];
@@ -459,20 +473,56 @@ test("a moon its planet's oval orbit leaves less room for rests within it and is
 const AFTER = 0.0034 * GIGAYEAR;
 const CHAINED = 0.04047 * GIGAYEAR;
 
+interface Falling {
+  planet: Swallowed;
+  torn: Swallowed[];
+  kept: Swallowed[];
+}
+
+function fallingOf(star: Body): Falling[] {
+  return star.swallowed
+    .filter(({ of }) => of === null)
+    .map((planet) => {
+      const moons = star.swallowed.filter(({ of }) => of === planet.name);
+      return {
+        planet,
+        torn: moons
+          .filter(({ since }) => since < planet.since)
+          .sort((one, two) => two.since - one.since),
+        kept: moons.filter(({ since }) => since >= planet.since),
+      };
+    });
+}
+
+function tornFallingOf(star: Body): Falling {
+  const falling = fallingOf(star).find(({ torn, kept }) => torn.length > 0 && kept.length > 0);
+  assert.ok(falling !== undefined, "a planet falls in with one moon and without another");
+  return falling;
+}
+
+const eveOf = (star: Body, sinces: number[]) => {
+  const first = Math.max(...sinces);
+  return star.physics.age - first - 2 * trimmedOf(first);
+};
+
+function tornEveOf(star: Body, { planet, kept }: Falling): number {
+  return eveOf(star, [planet.since, ...kept.map(({ since }) => since)]);
+}
+
 const readsAfter = (star: Body, { planet, torn }: Falling) => {
   const [down, last] = [planet, torn[0]].map((one) => fallOf(star, one));
   return { between: (down + last) / 2, late: last + AFTER };
 };
 
 test("a moon is torn from a planet its star draws in at the edge of the hold, by the stretch it has", async (t) => {
-  for (const { seed, body: star, moments, label } of examplesOf("tornFalling")) {
-    await t.test(label, () => {
-      const [eve] = moments;
+  for (const world of FALLING_WITH_MOONS) {
+    await t.test(world.label, () => {
+      const [star] = laidAs(world).bodies;
       const falling = tornFallingOf(star);
-      assert.ok(falling !== undefined);
+      const eve = tornEveOf(star, falling);
       const { planet, torn } = falling;
       const { between } = readsAfter(star, falling);
-      const read = (age: number) => tracedSystem(seed, { star: SUN_MASS, age });
+      const read = (age: number) => tracedSystem(1, planOf(world, age));
       const [first, later] = [eve, between].map(read);
       for (const { name } of torn) {
         const loss = lossIn(first, name, GIGAYEAR, eve);
@@ -497,14 +547,14 @@ test("a moon is torn from a planet its star draws in at the edge of the hold, by
 });
 
 test("the moons of a planet drawn into its star are torn away or go in with it", async (t) => {
-  for (const { seed, body: star, moments, label } of examplesOf("tornFalling")) {
-    await t.test(label, () => {
-      const [eve] = moments;
+  for (const world of FALLING_WITH_MOONS) {
+    await t.test(world.label, () => {
+      const [star] = laidAs(world).bodies;
       const falling = tornFallingOf(star);
-      assert.ok(falling !== undefined);
+      const eve = tornEveOf(star, falling);
       const { planet, torn, kept } = falling;
       const reads = readsAfter(star, falling);
-      const at = (age: number) => sketchSystem(seed, { star: SUN_MASS, age });
+      const at = (age: number) => sketchSystem(1, planOf(world, age));
       const last = at(eve);
       const sun = last.bodies[0];
       const host = last.bodies.find((body) => body.name === planet.name);
@@ -578,23 +628,28 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
       );
     });
   }
-  for (const { seed, name, system, moments, label } of examplesOf("gatheredFalling")) {
-    await t.test(label, () => {
-      const [eve] = moments;
-      const chained = (age: number) => sketchSystem(seed, { star: SUN_MASS, age });
-      const before = chained(eve);
-      const planet = before.bodies.find((body) => body.name === name);
-      assert.ok(planet !== undefined);
-      const gathered = before.bodies
-        .filter((body) => body.parent === planet.id && body.gathered !== null)
-        .map((body) => body.name);
-      const picked = system.bodies.find((body) => body.name === name);
-      assert.deepEqual(
-        gathered,
-        system.bodies
-          .filter((body) => body.parent === picked?.id && body.gathered !== null)
-          .map((body) => body.name),
+  for (const world of FALLING_WITH_GATHERED) {
+    await t.test(world.label, () => {
+      const [star] = laidAs(world).bodies;
+      const { name } = star.swallowed.find(({ of }) => of === null) ?? {};
+      const chained = (age: number) => sketchSystem(1, planOf(world, age));
+      const gatheredAt = (age: number) => {
+        const { bodies } = chained(age);
+        const planet = bodies.find((body) => body.name === name);
+        assert.ok(planet !== undefined);
+        return bodies
+          .filter((body) => body.parent === planet.id && body.gathered !== null)
+          .map((body) => body.name);
+      };
+      const gathered = gatheredAt(4.5 * GIGAYEAR);
+      assert.ok(gathered.length > 0, "its ring has gathered a moon");
+      const eve = eveOf(
+        star,
+        star.swallowed
+          .filter((entry) => entry.of === null || gathered.includes(entry.name))
+          .map(({ since }) => since),
       );
+      assert.deepEqual(gatheredAt(eve), gathered);
       const swallowed = new Map(
         chained(eve + CHAINED).bodies[0].swallowed.map((entry) => [entry.name, entry]),
       );
