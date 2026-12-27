@@ -1576,35 +1576,37 @@ test("plates, the crust that binds water and the carbon read one state of the se
   }
 });
 
+const givenAt = (time: number, all: number, plates = true) => ({
+  time,
+  degassed: all,
+  held: all,
+  power: all,
+  mantle: all,
+  piped: all,
+  plates,
+  beneath: {
+    rock: all,
+    own: all,
+    still: all,
+    stir: all,
+    lid: all,
+    crown: { heat: all, leads: all },
+  },
+  flows: {
+    swept: all,
+    renewed: all,
+    buried: all,
+    sunk: all,
+    melted: all,
+    drawn: all,
+    vented: all,
+    crust: all,
+    metamorphosed: all,
+    serpentinized: all,
+  },
+});
+
 test("what a rock gives and the heat from below at a falling pace are read within a step a third as far off as by even shares, evenly in the first step, and never run past the ends of a step whose pace jumps", () => {
-  const givenAt = (time: number, all: number) => ({
-    time,
-    degassed: all,
-    held: all,
-    power: all,
-    mantle: all,
-    piped: all,
-    beneath: {
-      rock: all,
-      own: all,
-      still: all,
-      stir: all,
-      lid: all,
-      crown: { heat: all, leads: all },
-    },
-    flows: {
-      swept: all,
-      renewed: all,
-      buried: all,
-      sunk: all,
-      melted: all,
-      drawn: all,
-      vented: all,
-      crust: all,
-      metamorphosed: all,
-      serpentinized: all,
-    },
-  });
   const falling = (time: number) => givenAt(time, 1 - Math.exp(-time));
   for (const width of [0.1, 0.2, 0.4]) {
     const [older, from, to] = [falling(1 - width), falling(1), falling(1 + width)];
@@ -1637,6 +1639,19 @@ test("what a rock gives and the heat from below at a falling pace are read withi
       read.every((held, at) => at === 0 || held > read[at - 1]),
       `${before}: ${read}`,
     );
+  }
+});
+
+test("the heat from below is not blended with that of the step before where the plates stopped or began between them, while the mantle and what the rock gives still are", () => {
+  for (const plates of [true, false]) {
+    const [older, from] = [givenAt(0, 5, plates), givenAt(1, 4, plates)];
+    const [to, last] = [givenAt(2, 2, !plates), givenAt(3, 1, !plates)];
+    const { held, flows, mantle, power, piped, beneath } = droveBetween(older, from, to, 1.25);
+    assert.deepEqual([flows.melted, mantle, beneath?.rock], Array(3).fill(held));
+    assert.ok(held > 3 && held < 4, `${held} held`);
+    assert.deepEqual([power, piped, beneath?.stir, beneath?.crown?.leads], Array(4).fill(2));
+    const after = droveBetween(from, to, last, 2.5);
+    assert.deepEqual([after.power, after.piped, after.beneath?.stir], Array(3).fill(1.5));
   }
 });
 

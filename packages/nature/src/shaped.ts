@@ -334,6 +334,7 @@ interface Drove {
   mantle: number;
   piped: number;
   beneath: Beneath | null;
+  plates: boolean;
 }
 
 type Blend = (start: number, end: number, before: number | undefined) => number;
@@ -385,19 +386,32 @@ export function droveBetween(older: Drove | null, from: Drove, to: Drove, time: 
   };
   const at = (of: (one: Drove) => number) =>
     blend(of(from), of(to), earlier === null ? undefined : of(earlier));
-  const nearer = past < to.time - time ? from : to;
-  const beneath =
-    from.beneath === null || to.beneath === null
-      ? nearer.beneath
-      : beneathBetween(from.beneath, to.beneath, earlier?.beneath ?? null, nearer.beneath, blend);
+  const mantle = at(({ mantle }) => mantle);
+  const heatBetween = (): Pick<Drove, "power" | "piped" | "beneath"> => {
+    if (from.plates !== to.plates) {
+      const { power, piped, beneath } = to;
+      return { power, piped, beneath: beneath === null ? null : { ...beneath, rock: mantle } };
+    }
+    const alike = earlier?.plates === from.plates ? earlier : null;
+    const under = (of: (one: Drove) => number) =>
+      blend(of(from), of(to), alike === null ? undefined : of(alike));
+    const nearer = past < to.time - time ? from : to;
+    return {
+      power: under(({ power }) => power),
+      piped: under(({ piped }) => piped),
+      beneath:
+        from.beneath === null || to.beneath === null
+          ? nearer.beneath
+          : beneathBetween(from.beneath, to.beneath, alike?.beneath ?? null, nearer.beneath, blend),
+    };
+  };
   return {
     time,
     degassed: at(({ degassed }) => degassed),
     held: at(({ held }) => held),
-    power: at(({ power }) => power),
-    mantle: at(({ mantle }) => mantle),
-    piped: at(({ piped }) => piped),
-    beneath,
+    mantle,
+    ...heatBetween(),
+    plates: to.plates,
     flows: {
       swept: at(({ flows }) => flows.swept),
       renewed: at(({ flows }) => flows.renewed),
@@ -422,6 +436,7 @@ const droveOf = (time: number, drive: Driving): Drove => ({
   mantle: drive.mantle,
   piped: drive.ground.piped,
   beneath: drive.beneath,
+  plates: drive.ground.plates,
 });
 
 function sameDrive(one: Drive, other: Drive): boolean {
