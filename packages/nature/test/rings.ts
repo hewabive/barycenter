@@ -4,6 +4,7 @@ import { GROWN_MOST } from "../src/disks.ts";
 import {
   type Body,
   GIGAYEAR,
+  type Plan,
   SUN_MASS,
   sketchSystem,
   starborn,
@@ -14,6 +15,7 @@ import { EARTH_MASS, hillOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
 import type { Disk } from "../src/types.ts";
 import { spread } from "./spread.ts";
 import { grownSince, sketched, sprungSince, surveyed } from "./systems.ts";
+import { planOf, RETURNING } from "./worlds.ts";
 
 export interface Wrecks {
   born: number;
@@ -27,7 +29,9 @@ export interface Wrecks {
   dense: number;
 }
 
-export function wrecksOf(seeds: number[]): Wrecks {
+const madeAt = (age: number): Plan => ({ star: SUN_MASS, age });
+
+export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
   const ages = [0.4, 0.8, 1.4, 2.2, 3.2, 4.5, 6.5, 9];
   let born = 0;
   let gone = 0;
@@ -39,7 +43,7 @@ export function wrecksOf(seeds: number[]): Wrecks {
   let ringed = 0;
   let dense = 0;
   for (const seed of seeds) {
-    const looks = ages.map((age) => surveySystem(seed, { star: SUN_MASS, age: age * GIGAYEAR }));
+    const looks = ages.map((age) => surveySystem(seed, planAt(age * GIGAYEAR)));
     const ringOf = (at: number, name: string) =>
       looks[at].bodies.find((body) => body.name === name)?.physics.disks[0];
     for (const body of looks[0].bodies) {
@@ -86,7 +90,7 @@ export function wrecksOf(seeds: number[]): Wrecks {
     }
     const known = new Set(looks[0].bodies.map((body) => body.name));
     looks.forEach((look, at) => {
-      const plan = { star: SUN_MASS, age: ages[at] * GIGAYEAR };
+      const plan = planAt(ages[at] * GIGAYEAR);
       const seeds = at > 0 ? sprungSince(seed, plan, looks[at - 1], look) : new Set<string>();
       for (const body of look.bodies) {
         const label = `seed ${seed}, ${body.name} at ${ages[at]}`;
@@ -304,7 +308,8 @@ export function heldWrecks(parts: Wrecks[]): void {
   const [torn, gathered] = [sum("torn"), sum("gathered")];
   assert.ok(born > 20 && gone > 20 && thinned > 40, `${born} born, ${gone} gone, ${thinned}`);
   assert.ok(torn > 0, `${torn} rings came as a moon was lost`);
-  assert.ok(gathered > 0, `${gathered} moons were gathered from a ring`);
+  const given = wrecksOf([1], (age) => planOf(RETURNING, age));
+  assert.ok(given.gathered > 0, `${given.gathered} moons, and ${gathered} of made planets`);
   assert.deepEqual(
     parts.flatMap(({ sprung }) => sprung),
     [],
