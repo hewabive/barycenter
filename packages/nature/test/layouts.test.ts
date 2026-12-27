@@ -178,7 +178,7 @@ const farOf = ({ orbit, stretch }: Oval) => orbit * (1 + stretch);
 const nearOf = ({ orbit, stretch }: Oval) => orbit * (1 - stretch);
 
 const waitedOn = ({ history }: Placed): Oval[] => {
-  assert.ok(history !== undefined);
+  assert.ok(history !== null);
   const left = new Map(history.marks.map(({ time, to }) => [time, to]));
   return [{ orbit: history.orbit, stretch: 0 }, ...left.values()];
 };
@@ -318,6 +318,45 @@ test("a system told by its seed and plan tells how each zone the module laid gat
     }
   }
   assert.ok(read > 0 && listed > 0);
+});
+
+const SMALL_GAIN = 0.03;
+
+test("a body that stands as the gas ends weighs at a tenth and at half of its growth what the record of its zone holds: climb.md", () => {
+  let read = 0;
+  for (const seed of [3, 4]) {
+    const plan = { star: null };
+    for (const { record } of gatheringsOf(seed, plan)) {
+      if (record === null) {
+        continue;
+      }
+      const massesAt = (age: number) =>
+        new Map(
+          surveySystem(seed, { ...plan, age }).bodies.map(({ seed, physics }) => [
+            seed,
+            physics.mass + physics.lost,
+          ]),
+        );
+      const standing = massesAt(record.end);
+      for (const { fate, points } of record.bodies) {
+        if (fate.kind !== "listed" || !standing.has(fate.seed)) {
+          continue;
+        }
+        const held = points
+          .filter(({ time }) => time <= record.end)
+          .map(({ time, solids, gas }) => ({ time, mass: solids + gas }));
+        for (const part of [0.1, 0.5]) {
+          const then = held.find(({ mass }) => mass >= part * held[held.length - 1].mass);
+          const label = `seed ${seed}, ${fate.name} at ${part} of its growth`;
+          assert.ok(then !== undefined, label);
+          const weighs = (massesAt(then.time).get(fate.seed) ?? 0) / then.mass;
+          assert.ok(Math.abs(weighs - 1) < SMALL_GAIN, `${label}: ${weighs} of its record`);
+          read += 1;
+        }
+      }
+    }
+  }
+  assert.ok(read > 10, `${read} read`);
 });
 
 test("the planets laid in a zone lean about its plane so that they turn about it as a whole", () => {

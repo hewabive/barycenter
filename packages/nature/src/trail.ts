@@ -1,4 +1,4 @@
-import { type History, movedBy } from "./history.ts";
+import { type Moves, movedBy } from "./history.ts";
 import type { Drift, Mark, Sinker, Sun } from "./infall.ts";
 import * as Real from "./real.ts";
 import type { Braking } from "./spin.ts";
@@ -56,8 +56,8 @@ export interface Trail {
   lockAt: (time: number) => number;
 }
 
-export function leapsOf(history: History | undefined): Leap[] {
-  return (history?.marks ?? []).map((mark) => ({
+export function leapsOf(moves: Moves | null): Leap[] {
+  return (moves?.marks ?? []).map((mark) => ({
     at: mark.time,
     moved: (stood) => {
       const { orbit, stretch } = movedBy(mark, stood);

@@ -1624,15 +1624,18 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         history,
       } = placed;
       const airborne = lot.gas >= GAS_BEARING;
-      const recorded = history !== undefined && history.growth.length > 0 ? history : null;
+      if (history !== null && history.growth.length === 0) {
+        throw new Error(`the body of seed ${seed} has lost the record of its growth`);
+      }
+      const moves = history ?? placed.moves ?? null;
       const glowAt = (time: number) => zone.shine(time).glow;
       const grownIn = { cloud: zone.cloud, gas: zone.airy, sulfur: lot.sulfur, glowAt };
       const parted = (physics: Physics, age: number): Physics =>
-        recorded === null ? physics : { ...physics, ...partingOf(recorded, grownIn, physics, age) };
+        history === null ? physics : { ...physics, ...partingOf(history, grownIn, physics, age) };
       const climb =
-        levels === undefined || recorded === null
+        levels === undefined || history === null
           ? {}
-          : { climb: climbOf(heldBy(recorded), levels[0], lot.gas) };
+          : { climb: climbOf(heldBy(history), levels[0], lot.gas) };
       const growth = { done, ...(levels === undefined ? {} : { levels }), ...climb };
       const least = Math.min(BORN_SHARE, growth.climb?.[0].mass ?? BORN_SHARE);
       const blows = airborne
@@ -1640,9 +1643,8 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         : levelsOf(growth)
             .filter(isStruck)
             .map(({ time }) => time);
-      const leaps = leapsOf(history);
-      const cradled =
-        history === undefined ? { orbit, stretch } : { orbit: history.orbit, stretch: 0 };
+      const leaps = leapsOf(moves);
+      const cradled = moves === null ? { orbit, stretch } : { orbit: moves.orbit, stretch: 0 };
       const shareIn = ({ until }: Stretch) =>
         until === Number.POSITIVE_INFINITY
           ? 1
@@ -1888,11 +1890,11 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         dawn: zone.dawn,
         ...(airborne || lot.mass < FLASH_LEAST * EARTH_MASS ? { steam: 0 } : { melts: true }),
         clear: zone.airy,
-        ...(recorded === null || airborne
+        ...(history === null || airborne
           ? {}
           : {
-              risen: risenIn(recorded, grownIn, sharesOf(lot.gas, lot.damp, lot.metal), READ_MOST),
-              warmed: warmedIn(recorded, grownIn, sharesOf(lot.gas, lot.damp, lot.metal), done),
+              risen: risenIn(history, grownIn, sharesOf(lot.gas, lot.damp, lot.metal), READ_MOST),
+              warmed: warmedIn(history, grownIn, sharesOf(lot.gas, lot.damp, lot.metal), done),
             }),
       };
       const turnedAlone = (own: Lot, bid: number): Spin => {
@@ -1952,7 +1954,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
                 pulledIn(span),
                 span.start.orbit,
                 span.start.stretch,
-                Math.max(span.from, history?.since ?? 0),
+                Math.max(span.from, moves?.since ?? 0),
                 braking,
               ),
         caught: caughtIn,
@@ -2383,7 +2385,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         zone.cloud,
         lot,
         placed.moons,
-        { history: recorded, cloud: zone.cloud, glowAt },
+        { history, cloud: zone.cloud, glowAt },
       );
       const hold = hillOf(cradle.orbit * (1 - cradle.stretch), birth.mass, star.mass);
       const swollenAt = (begun: number | undefined) =>
@@ -2446,7 +2448,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         airborne &&
         innermost !== undefined &&
         lot.shed > 0 &&
-        !walledOf(planet, lot, { ...site, course, record }, done, innermost.physics, recorded)
+        !walledOf(planet, lot, { ...site, course, record }, done, innermost.physics, history)
           ? lot.shed * planet.mass
           : 0;
       const fedBy =

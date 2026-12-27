@@ -34,13 +34,8 @@ const girthIn = (record: Chronicle, time: number) =>
   girthOf({ orbit: orbitIn(record, time), stretch: legAt(record, time).stretch(time) });
 
 const movedOn = (first: number, marks: (Pick<Mark, "time" | "from" | "to"> & Partial<Mark>)[]) => ({
-  origin: 0,
   since: 3 * MEGAYEAR,
   orbit: first * ASTRONOMICAL_UNIT,
-  solids: EARTH_MASS,
-  gas: 0,
-  growth: [],
-  joinings: [],
   marks: marks.map((mark) => ({ solids: EARTH_MASS, gas: 0, ...mark })),
 });
 
@@ -64,7 +59,7 @@ test("a planet stands on the orbit each encounter leaves it on from its time on,
       { time: 3 * MEGAYEAR, mass: 0.6, gas: 1 },
       { time: 30 * MEGAYEAR, mass: 1, gas: 1 },
     ],
-    history: movedOn(0.7, [
+    moves: movedOn(0.7, [
       { time: 30 * MEGAYEAR, from: seat(0.7, 0), to: seat(0.9, 0.1) },
       { time: 800 * MEGAYEAR, from: seat(0.9, 0.1), to: seat(1.05, 0.05) },
     ]),
@@ -93,9 +88,9 @@ test("a planet stands on the orbit each encounter leaves it on from its time on,
 test("a planet its star holds stays held through an encounter, turning by the orbit it is left on, and a merger lets it go until the tide has braked it again", () => {
   const star = 0.2 * SUN_MASS;
   const at = GIGAYEAR;
-  const history = movedOn(0.1, [{ time: at, from: seat(0.1, 0), to: seat(0.12, 0) }]);
+  const moves = movedOn(0.1, [{ time: at, from: seat(0.1, 0), to: seat(0.12, 0) }]);
   const planet = {
-    ...{ mass: EARTH_MASS, made: { gas: 0, water: 0 }, moons: [], history },
+    ...{ mass: EARTH_MASS, made: { gas: 0, water: 0 }, moons: [], moves },
     ...{ orbit: 0.12 * ASTRONOMICAL_UNIT, stretch: 0 },
   };
   const legsOf = (own: GivenPlanet) =>
@@ -131,7 +126,7 @@ test("a moon out of the hold its planet keeps on the orbit an encounter leaves i
     ...{ mass: EARTH_MASS, made: { gas: 0, water: 0 }, done: 3 * MEGAYEAR },
     ...{ orbit: ASTRONOMICAL_UNIT, stretch: 0.6 },
     moons: [{ mass: 1e-4 * EARTH_MASS, orbit: 0.3 * hill }],
-    history: movedOn(1, [{ time: at, from: seat(1, 0), to: seat(1, 0.6) }]),
+    moves: movedOn(1, [{ time: at, from: seat(1, 0), to: seat(1, 0.6) }]),
   };
   const [early, late] = [0.4 * GIGAYEAR, GIGAYEAR].map(
     (age) => readOf(SUN_MASS, planet, age).system.bodies,
@@ -154,8 +149,8 @@ test("the trail of a made planet starts where the gas left it and has after its 
         .filter(({ mass }) => Math.abs(mass / (physics.mass + physics.lost) - 1) < 1e-4)
         .sort((one, other) => apart(one) - apart(other));
       const record = recordFor(system, name);
-      const history = planet?.history;
-      if (history === undefined || planet === undefined || record === null) {
+      const history = planet?.history ?? null;
+      if (history === null || record === null) {
         continue;
       }
       if (record.legs.some(({ what }) => what === "swings")) {

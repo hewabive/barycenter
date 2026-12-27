@@ -25,6 +25,7 @@ import {
   type GatheredPoint,
   type History,
   type Line,
+  type Moves,
   pointsOf,
   waitsOf,
 } from "./history.ts";
@@ -187,7 +188,8 @@ export interface Placed {
   lot: Lot;
   done: number;
   levels?: Level[];
-  history?: History;
+  history: History | null;
+  moves?: Moves;
   begun?: number;
   seed: number;
   born?: number;
@@ -695,6 +697,7 @@ export function* ladderOf(
       pitch,
       lot,
       done,
+      history: null,
       seed,
     };
     const retinue = yield placed;
@@ -746,7 +749,8 @@ export interface Body {
   gas?: number | Fitted;
   made?: Made;
   levels?: Level[];
-  history?: History;
+  history: History | null;
+  moves?: Moves;
   begun?: number;
   dwarf: boolean;
 }
@@ -958,13 +962,6 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   return run;
 }
 
-const laidHistoryOf = ({ growth, joinings, marks, ...rest }: History): History => ({
-  ...rest,
-  growth: [],
-  joinings: [],
-  marks: marks.map(({ joined, ...mark }) => mark),
-});
-
 function keepingOf(zone: Zone) {
   const jacobi = jacobiOf(zone.centre.mass);
   const held = ({ orbit, stretch }: Around) => orbit * (1 + stretch) <= jacobi;
@@ -1083,7 +1080,7 @@ export function gatheringOf(
 
 export function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed {
   const { kind, orbit, mass, stretch, seed, born, gas, made, levels, begun, dwarf, own } = body;
-  const { history } = body;
+  const { history, moves } = body;
   const { tied, laid, site, lot, ...growth } = boundOf(body, zone.centre.mass, prime, (tied) => {
     const laid = tied ? TIED_LAID * stretch : stretch;
     const site = siteOf(zone, orbit, laid, tied, detail, dwarf);
@@ -1106,7 +1103,8 @@ export function placedOf(zone: Zone, body: Body, prime: number, detail: number):
     pitch: 0,
     lot,
     ...growth,
-    ...(history === undefined ? {} : { history }),
+    history,
+    ...(moves === undefined ? {} : { moves }),
     ...(begun === undefined ? {} : { begun }),
     seed,
     born,
@@ -1140,6 +1138,7 @@ function brownOf(zone: Zone, dice: Dice, bodies: Body[]): Body[] {
       own: { slant: 0, node: 0 },
       seed: mixedOf(zonedOf(dice.world, dice.zone, ZONE_DRAWS.brown), 1),
       born: outermost,
+      history: null,
       dwarf: true,
     },
   ];
@@ -1178,7 +1177,7 @@ function* moduleOf(
     seed: mixedOf(moduled, planet.id),
     born,
     levels,
-    history: laidHistoryOf(history),
+    history,
     ...(begun === undefined ? {} : { begun }),
     made: {
       gas: planet.gas / massOf(planet),
@@ -1300,6 +1299,7 @@ function* layerOf(
       own: { slant: planet.lean, node: planet.node },
       seed: planet.seed,
       born: planet.orbit,
+      history: null,
       gas:
         empirical && planet.envelope > 0
           ? {
@@ -1318,6 +1318,7 @@ function* layerOf(
       own: { slant: giant.lean, node: giant.node },
       seed: giant.seed,
       born: giant.orbit,
+      history: null,
       dwarf: false,
     })),
     ...temperate.map((planet) => ({
@@ -1328,6 +1329,7 @@ function* layerOf(
       own: { slant: planet.lean, node: planet.node },
       seed: planet.seed,
       born: planet.orbit,
+      history: null,
       gas: 0,
       dwarf: false,
     })),
@@ -1339,6 +1341,7 @@ function* layerOf(
       own: { slant: planet.lean, node: planet.node },
       seed: planet.seed,
       born: planet.orbit,
+      history: null,
       dwarf: false,
     })),
   ].filter(withinOf(zone, nearest));

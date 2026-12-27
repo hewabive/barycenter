@@ -41,6 +41,8 @@ export interface History extends Line {
   marks: Mark[];
 }
 
+export type Moves = Pick<History, "since" | "orbit" | "marks">;
+
 export function strikeOf({ mass, whole, speed }: Omit<Blow, "heat">): number {
   return 0.5 * mass * (1 - mass / whole) * Real.pow(speed, 2);
 }

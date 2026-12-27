@@ -1,5 +1,5 @@
 import type { GivenMoon } from "../src/drafts.ts";
-import type { History } from "../src/history.ts";
+import type { Moves } from "../src/history.ts";
 import type { Body, GivenPlanet, GivenSystem, Plan, Sketch } from "../src/index.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -1164,25 +1164,18 @@ interface Shift {
   stretch: number;
 }
 
-function movedLate({ gas, mass, units, stretch }: Shift): History {
-  const [held, then] = mass.map((earths) => ({
-    solids: (1 - gas) * earths * EARTH_MASS,
-    gas: gas * earths * EARTH_MASS,
-  }));
-  const [orbit, next] = units.map((each) => each * ASTRONOMICAL_UNIT);
+function movedLate({ gas, mass, units, stretch }: Shift): Moves {
   const whole = mass[1] * EARTH_MASS;
+  const [orbit, next] = units.map((each) => each * ASTRONOMICAL_UNIT);
   const met = whole - mass[0] * EARTH_MASS;
   return {
-    origin: 0,
     since: 1e7 * YEAR,
     orbit,
-    ...held,
-    growth: [],
-    joinings: [],
     marks: [
       {
         time: COLLIDED,
-        ...then,
+        solids: (1 - gas) * whole,
+        gas: gas * whole,
         from: { orbit, stretch: 0, tilt: 0 },
         to: { orbit: next, stretch, tilt: 0 },
         ...(met > 0 ? { blow: { mass: met, whole, speed: 1.2e5, heat: 0 } } : {}),
@@ -1213,7 +1206,7 @@ const thrownWith = (
               told: { damp: 1 },
             },
           ],
-          history: movedLate({ gas: 0, mass: [mass, mass], units: [orbit, orbit], stretch }),
+          moves: movedLate({ gas: 0, mass: [mass, mass], units: [orbit, orbit], stretch }),
         },
       ],
     },
@@ -1254,7 +1247,7 @@ export const LEANING_PAIR: World = {
               { time: 1e7 * YEAR, mass: 0.5, gas: 1 },
               { time: COLLIDED, mass: 1, gas: 1, struck: 0.5 },
             ],
-            history: movedLate({ gas: 0, mass: [1, 2], units: [0.8, 0.7], stretch: 0.03 }),
+            moves: movedLate({ gas: 0, mass: [1, 2], units: [0.8, 0.7], stretch: 0.03 }),
           },
         ],
       },
@@ -1278,7 +1271,7 @@ export const SWUNG_ACROSS: World[] = [0.1, 0.4].map((stretch) => ({
           giantAt(1.25, 3000),
           {
             ...giantAt(2.5, 3000),
-            history: movedLate({ gas: 0.9, mass: [1500, 3000], units: [4, 2.5], stretch: 0 }),
+            moves: movedLate({ gas: 0.9, mass: [1500, 3000], units: [4, 2.5], stretch: 0 }),
           },
           {
             orbit: 5 * ASTRONOMICAL_UNIT,
@@ -1286,7 +1279,7 @@ export const SWUNG_ACROSS: World[] = [0.1, 0.4].map((stretch) => ({
             stretch,
             made: { gas: 0 },
             moons: [],
-            history: movedLate({ gas: 0, mass: [1, 1], units: [5, 5], stretch }),
+            moves: movedLate({ gas: 0, mass: [1, 1], units: [5, 5], stretch }),
           },
         ],
       },

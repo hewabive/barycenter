@@ -68,6 +68,7 @@ export function* givenOf(
       stretch: 0,
       born: planet.orbit,
       dwarf: false,
+      history: null,
       ...own,
       ...madeFor(planet),
     };

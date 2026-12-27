@@ -3,7 +3,7 @@
 What a planet weighs, holds and is warmed by up to its first level ([gathering](gathering.md)).
 
 Code: `packages/nature/src/growth.ts` (`climbOf`), `history.ts` (`heldBy`).
-Tests: `packages/nature/test/growth.test.ts`, `record.test.ts`.
+Tests: `packages/nature/test/growth.test.ts`, `record.test.ts`, `layouts.test.ts`.
 
 - Up to the first level a planet of the module weighs what its record says it had gathered, mergers in the gas included, and holds the gas of that hour (`climbOf`; [gathering](gathering.md#the-record-from-its-seed)). What it has lost since is taken from that in step. So it is there, and its past begins, from the first entry of its record on, however small or great a part of it that holds, and what falls on it warms its ground by the pace of the record.
 - It holds at each time the gas its record tells.
