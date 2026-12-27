@@ -345,7 +345,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     while (at < until) {
       const { orbit, solids, gas } = planet;
       const { half, low, high, lying, budge, wider } = zoneNow(eater);
-      if (!(lying > SLIVER * swarm.touchedIn(low, high))) {
+      if (!(lying > Math.max(GRAIN, SLIVER * swarm.touchedIn(low, high)))) {
         break;
       }
       const [eccentricity, inclination] = swarm.stirredIn(low, high);

@@ -238,6 +238,27 @@ test("what a body eats brings its own angular momentum and rounds and flattens i
   assert.ok(near(robbed.orbit, 1 / 1.5, 1e-12) && robbed.stretch === seat.stretch);
 });
 
+test("ground that holds less than one planetesimal is bare: a body in it stands as it stood, however little it is", () => {
+  const lone = (4 / 3) * Math.PI * PLANETESIMALS.size ** 3 * PLANETESIMALS.rocky;
+  const [near, far] = [0.95 * AU, 1.05 * AU];
+  const area = Math.PI * (far ** 2 - near ** 2);
+  for (const part of [0.9, 1e-9, 1e-150, 1e-300]) {
+    const table = tableOf({
+      star: SUN_MASS,
+      near,
+      far,
+      surfaceAt: () => (part * lone) / area,
+      seeds: [{ mass: EARTH_MASS, orbit: AU }],
+      end: MEGAYEAR,
+      stretch: 0.01,
+    });
+    const planets = planetsOf(table.bodies, 0.3);
+    const stood = structuredClone(planets);
+    eat(feedingOf(table), planets, MEGAYEAR, 5 * GIGAYEAR);
+    assert.deepEqual(planets, stood, `${part} of a planetesimal`);
+  }
+});
+
 test("a body on a stretched orbit meets the seeds on its way one by one, as fast as one that runs through a box as wide and high as its path, and a round one takes those of its zone alone", () => {
   const [mass, seed, stretch, count] = [0.2 * EARTH_MASS, 5e-4 * EARTH_MASS, 0.3, 40];
   const ring = Array.from({ length: count }, (_, at) => (0.75 + (0.5 * (at + 0.5)) / count) * AU);

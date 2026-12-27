@@ -22,6 +22,7 @@ Tests: `packages/nature/test/feeding.test.ts`.
 
 - What a body eats brings its own angular momentum from the round orbit it lay on; stretch and tilt fall as the mass grows, and the energy left is heat (derived here).
 - What it throws out leaves with no energy, so the body pays for it and moves in (derived here; NGPPS leaves the body where it is). It is thrown in portions, each moving the body by at most a quarter of its half zone (`BUDGE`; chosen for play), so a body that leaves the ground it stirred stops throwing from it.
+- Ground that holds less than one planetesimal of rock is bare: a body there eats, throws and stirs nothing more (derived here; tested).
 
 ## The walk
 
