@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 2023 declarations of 121 files it reaches, 4305cf1407e6b84f: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 2064 declarations of 144 files it reaches, 2b64c7e76bc0ec99: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, and its leans, as laid, with no tide or later life.
 
 ## Score
 
@@ -51,7 +51,7 @@ Each row is held to published data by the mass of the star, as the rows of the s
 | Row | Disks | What is counted |
 | --- | ---: | --- |
 | `unsettled` | 0 | disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum |
-| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals left, the pebbles no core took, the dust no front reached and the dust left vapour at the front, differ from their seeds and dust at birth by over a part in a million |
+| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals and the dust left, differ from their seeds and dust by over a part in a million |
 | `cut` | 0 | disks that reach their limit of steps before their gas ends |
 
 ## Stars

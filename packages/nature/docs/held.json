@@ -5,8 +5,8 @@
       "cause": "none is counted"
     },
     "detail-heat": {
-      "most": 28,
-      "cause": "Two neighbors cross by the stretch over half their gap and by how far a third stands (Zhou and others 2007; Petit and others 2020, their equation 45), so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 50,
+      "cause": "The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-class": {
       "most": 4,
@@ -17,36 +17,36 @@
       "cause": "none is counted"
     },
     "detail-oxygen": {
-      "most": 1,
-      "cause": "Two neighbors cross by the stretch over half their gap and by how far a third stands (Zhou and others 2007; Petit and others 2020, their equation 45), so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 2,
+      "cause": "The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-unsettled": {
-      "most": 13,
-      "cause": "Two neighbors cross by the stretch over half their gap and by how far a third stands (Zhou and others 2007; Petit and others 2020, their equation 45), so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 26,
+      "cause": "The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-1": {
-      "most": 0,
-      "cause": "none is counted"
+      "most": 3,
+      "cause": "One body rings between an open sea and ice, where the step takes the other state of a ring of two (carbon.md, C9); the others hold in two states under the lying of the walk (#51). The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: the line of the lying that lets both states hold."
     },
     "detail-spiked-other-1": {
-      "most": 82,
-      "cause": "A body a giant reaches goes in its own time, and one past the edge of that reach stays (Morrison and Malhotra 2015; Hadden and Lithwick 2018; Hadden and Tremaine 2023), so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 39,
+      "cause": "The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-2": {
-      "most": 0,
-      "cause": "none is counted"
+      "most": 4,
+      "cause": "One body rings between an open sea and ice, where the step takes the other state of a ring of two (carbon.md, C9); the others hold in two states under the lying of the walk (#51). The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: the line of the lying that lets both states hold."
     },
     "detail-spiked-other-2": {
-      "most": 82,
-      "cause": "Two neighbors cross by the stretch over half their gap and by how far a third stands (Zhou and others 2007; Petit and others 2020, their equation 45), so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 41,
+      "cause": "The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-4": {
-      "most": 0,
-      "cause": "none is counted"
+      "most": 4,
+      "cause": "One body rings between an open sea and ice, where the step takes the other state of a ring of two (carbon.md, C9); the others hold in two states under the lying of the walk (#51). The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: the line of the lying that lets both states hold."
     },
     "detail-spiked-other-4": {
-      "most": 76,
-      "cause": "Two neighbors cross by the stretch over half their gap and by how far a third stands (Zhou and others 2007; Petit and others 2020, their equation 45), so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 38,
+      "cause": "The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "laying": {
       "most": 0,
@@ -117,8 +117,8 @@
       "cause": "the first count held"
     },
     "escape": {
-      "most": 2,
-      "cause": "A step ends its 400 parts before the light it has for the loss of carbon dioxide is spent. Two neighbors cross by the stretch over half their gap and by how far a third stands (Zhou and others 2007; Petit and others 2020, their equation 45), so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 0,
+      "cause": "none is counted"
     },
     "fled-share": {
       "most": 0,
@@ -137,14 +137,22 @@
       "cause": "the first count held"
     },
     "sea-heat": {
-      "most": 10,
-      "cause": "The heat a step reads for its sea and the heat it gives stay apart, as the rounds go round between an open sea and ice, or between two heats of an open sea. Two neighbors cross by the stretch over half their gap and by how far a third stands (Zhou and others 2007; Petit and others 2020, their equation 45), so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 2,
+      "cause": "The heat a step reads for its sea and the heat it gives stay apart, as the rounds go round between an open sea and ice, or between two heats of an open sea. The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "steps": {
-      "most": 13,
-      "cause": "#675: the walk of heat of a small body ends before its age. Two neighbors cross by the stretch over half their gap and by how far a third stands (Zhou and others 2007; Petit and others 2020, their equation 45), so the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 11,
+      "cause": "#675: the walk of heat of a small body ends before its age. The disks, the growth and the make-up of every planet are made anew, so the bodies under this count are others than before. Not traced: what each of them is."
     },
     "wind": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "warmth": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "face": {
       "most": 0,
       "cause": "the first count held"
     },
@@ -155,10 +163,6 @@
     "slow-empirical": {
       "most": 0,
       "cause": "none is counted"
-    },
-    "draining": {
-      "most": 0,
-      "cause": "the first count held"
     }
   }
 }

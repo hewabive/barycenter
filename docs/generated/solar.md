@@ -92,7 +92,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e314627c6a30438e and `p
 | E5 | Earth | land | 0.1 to 0.5 share | 0.227 | 0 to 0.362 | 0.288 |
 | E6 | Earth | heat flow | 25 to 70 TW | 37.3 | 37.3 to 37.4 | 37.3 |
 | E7 | Earth | mantle | 1470 to 1770 K | 1620 | 1620 to 1620 | 1620 |
-| E8 | Earth | inner core | 0 to 1800 km | 1060 | 985 to 1090 | 1060 |
+| E8 | Earth | inner core | 0 to 1800 km | 1060 | 986 to 1090 | 1060 |
 | E9 | Earth | dipole | 2.57e+22 to 2.31e+23 A m² | 8.87e+22 | 8.65e+22 to 8.89e+22 | 8.86e+22 |
 | E10 | Earth | day | 16 to 30 h | 14.9 | 14.8 to 15 | 14.9 |
 | E11 | Moon | distance | 50 to 66 Earth radii | 53.4 | 53.3 to 53.5 | 53.4 |
@@ -134,7 +134,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e314627c6a30438e and `p
 | M3 | Moon, 4 Gyr ago | core stirred | yes | 0 | 0 | 0 |
 | M4 | Moon, 3 Gyr ago | erupts | yes | 0 | 0 | 0 |
 | M4 | Moon, 1 Gyr ago | erupts | no | 0 | 0 | 0 |
-| M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.84e+9 | 1.82e+9 to 1.85e+9 | 1.84e+9 |
+| M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.85e+9 | 1.82e+9 to 1.85e+9 | 1.85e+9 |
 | M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
 | V1 | Venus | carbon dioxide | 30 to 300 bar | 79.2 | 15.7 to 138 | 79.2 |
 | V2 | Venus | ground | 650 to 850 K | 759 | 522 to 770 | 759 |

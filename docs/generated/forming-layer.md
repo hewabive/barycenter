@@ -1,8 +1,8 @@
-Made by `pnpm forming --layout layer` from `packages/nature/bin/forming.ts` and the 2086 declarations of 121 files it reaches, 1d8994fa3714b777: 4000 Sun disks with their clouds' metals, each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `ladderOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round a Sun of 5 billion years with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life; the inner planets under 10 days and the giants are weighed by their cloud's iron; the planets free or beyond 10 AU follow Sumi and others 2023 in each power of ten of mass, free planets drawn by their law where the layer's bodies beyond 10 AU are fewer, which are so inputs here.
+Made by `pnpm forming --layout layer` from `packages/nature/bin/forming.ts` and the 2125 declarations of 144 files it reaches, 1f9c3dec3ccbbfa9: 4000 Sun disks with their clouds' metals, each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `ladderOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round a Sun of 5 billion years with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life; the inner planets under 10 days and the giants are weighed by their cloud's iron; the planets free or beyond 10 AU follow Sumi and others 2023 in each power of ten of mass, free planets drawn by their law where the layer's bodies beyond 10 AU are fewer, which are so inputs here.
 
 ## Score
 
-Each row is held to the published data: their value within a factor of two, or their published span. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of 400 draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. Each row is tagged for this layout: input where the layout drew from its data, so its pass proves nothing and it is not counted; held where nothing the layout draws from used its data; beside where the layout was made with it in sight. A row the layout gives no value is shown with —, not counted. `pnpm forming --layout layer --compare <sha>` sets this score beside the sheet of a commit.
+Each row is held to the published data: their value within a factor of two, or their published span. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of 400 draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. Each row is tagged for this layout: input where the layout drew from its data, so its pass proves nothing and it is not counted; held where nothing the layout draws from used its data; beside where the layout was made with it in sight; told where theirs is only reckoned, so ours stands beside it, held to nothing and not counted. A row the layout gives no value is shown with —, not counted. `pnpm forming --layout layer --compare <sha>` sets this score beside the sheet of a commit.
 
 | Score | Value | σ | What is counted |
 | --- | ---: | ---: | --- |
@@ -11,6 +11,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `near` | 3 |  | counted rows beyond their bounds by less than twice their σ |
 | `out` | 2 |  | counted rows beyond their bounds by more than twice their σ |
 | `input` | 36 |  | rows this layout drew from, shown and not counted |
+| `told` | 1 |  | rows theirs only reckon, shown and not counted |
 
 ## Rows
 
@@ -38,7 +39,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `free-jupiters` | 0.109 | 0.0051 | 0.05 |  | 0 to 0.25 | within | held |  | free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25) |
 | `free` | 21.3 | 0.077 | 21 |  | 8 to 44 | within | input |  | free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44) |
 | `free-slope` | 0.889 | 0.00315 | 0.96 |  | 0.69 to 1.43 | within | input |  | their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43) |
-| `chains` | — | — | 0.05 |  | 0 to 0.1 | — | held |  | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
+| `chains` | — | — | 0.05 |  | 0 to 0.1 | — | told |  | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
 | `seen-2` | 0.206 | 0.0105 | 0.172 |  | 0.0862 to 0.345 | within | input |  | seen with 2 over seen with 1 (Fabrycky 2014: 243 over 1409) |
 | `seen-3` | 0.275 | 0.0227 | 0.35 |  | 0.175 to 0.7 | within | input |  | seen with 3 over seen with 2 (Fabrycky 2014: 85 over 243) |
 | `seen-alone` | 0.145 | 0.00514 | 0.32 |  | 0.16 to 0.64 | out | input | #159 | mean stretch of planets seen alone (Xie 2016) |
@@ -48,7 +49,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `periods-2.1` | 0.59 | 0.258 | 2 |  | 1 to 4 | near | input |  | seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22) |
 | `apart` | 23.8 | 0.785 | 21.9 |  | 10.9 to 43.8 | within | input |  | seen neighbours, median spacing in mutual Hill radii (Weiss 2018, fig. 14) |
 | `apart-10` | 0.994 | 0.0017 | 0.93 |  | 0.465 to 1 | within | input |  | seen neighbours 10 mutual Hill radii or more apart (Weiss 2018) |
-| `heavier` | 0.564 | 0.0173 | 0.654 |  | 0.327 to 1 | within | input |  | seen neighbours with the outer heavier (Weiss 2018: 0.654 larger) |
+| `heavier` | 0.64 | 0.0162 | 0.654 |  | 0.327 to 1 | within | input |  | seen neighbours with the outer the larger (Weiss 2018) |
 | `rv-inner` | 0.432 | 0.00807 | 0.276 | ×0.826 to ×1.21, Rosenthal and others 2022, table 2 | 0.138 to 0.552 | within | held |  | stars with a planet of 2 to 30 Earths of M sin i from 0.023 to 1 AU (Rosenthal 2022: P(I), from radial velocities) |
 | `cold-inner` | 0.191 | 0.00965 | 0.41 | ×0.683 to ×1.37, Rosenthal and others 2022, table 2 | 0.205 to 0.82 | near | held |  | of those, stars with a giant of 30 to 6000 Earths of M sin i from 0.23 to 10 AU (Rosenthal 2022: P(O|I), against P(O) 0.176) |
 | `inner-cold` | 0.394 | 0.0169 | 0.42 | ×0.69 to ×1.4, Rosenthal and others 2022, table 2 | 0.21 to 0.84 | within | held |  | of stars with such a giant, those with such an inner planet (Rosenthal 2022: P(I|O), against P(I) 0.276) |
@@ -80,7 +81,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | Row | Disks | What is counted |
 | --- | ---: | --- |
 | `unsettled` | 0 | disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum |
-| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals left, the pebbles no core took, the dust no front reached and the dust left vapour at the front, differ from their seeds and dust at birth by over a part in a million |
+| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals and the dust left, differ from their seeds and dust by over a part in a million |
 | `cut` | 0 | disks that reach their limit of steps before their gas ends |
 | `unrecorded` | 0 | disks where, in some power of ten of mass from 0.33 to 6660 Earths, the planets thrown out, the bodies beyond 10 AU and the free planets drawn are not as many as Sumi and others 2023 drew, or as the first two where they are more |
 

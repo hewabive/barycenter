@@ -1,16 +1,17 @@
-Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 1970 declarations of 120 files it reaches, bedb3861194d44a9: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 2009 declarations of 143 files it reaches, 6a0d5ea827d919d6: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
 
 ## Score
 
-Each row is held to the published data: their value within a factor of two, or their published span. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of 400 draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. Each row is tagged for this layout: input where the layout drew from its data, so its pass proves nothing and it is not counted; held where nothing the layout draws from used its data; beside where the layout was made with it in sight. A row the layout gives no value is shown with —, not counted. `pnpm forming --layout ladder --compare <sha>` sets this score beside the sheet of a commit.
+Each row is held to the published data: their value within a factor of two, or their published span. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of 400 draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. Each row is tagged for this layout: input where the layout drew from its data, so its pass proves nothing and it is not counted; held where nothing the layout draws from used its data; beside where the layout was made with it in sight; told where theirs is only reckoned, so ours stands beside it, held to nothing and not counted. A row the layout gives no value is shown with —, not counted. `pnpm forming --layout ladder --compare <sha>` sets this score beside the sheet of a commit.
 
 | Score | Value | σ | What is counted |
 | --- | ---: | ---: | --- |
-| `within` | 17 | 0.679 | counted rows of 40 within their bounds |
-| `miss` | 1.46 | 0.101 | mean over the 40 counted rows of the absolute ln of ours over theirs, a factor of 4.29 |
+| `within` | 17 | 0.681 | counted rows of 40 within their bounds |
+| `miss` | 1.45 | 0.101 | mean over the 40 counted rows of the absolute ln of ours over theirs, a factor of 4.28 |
 | `near` | 6 |  | counted rows beyond their bounds by less than twice their σ |
 | `out` | 17 |  | counted rows beyond their bounds by more than twice their σ |
 | `input` | 15 |  | rows this layout drew from, shown and not counted |
+| `told` | 1 |  | rows theirs only reckon, shown and not counted |
 
 ## Rows
 
@@ -38,7 +39,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `free-jupiters` | 0.0267 | 0.00248 | 0.05 |  | 0 to 0.25 | within | held |  | free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25) |
 | `free` | 0.895 | 0.0123 | 21 |  | 8 to 44 | out | held | — | free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44) |
 | `free-slope` | 0.115 | 0.00182 | 0.96 |  | 0.69 to 1.43 | out | held | — | their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43) |
-| `chains` | — | — | 0.05 |  | 0 to 0.1 | — | held |  | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
+| `chains` | — | — | 0.05 |  | 0 to 0.1 | — | told |  | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
 | `seen-2` | 0.0185 | 0.00541 | 0.172 |  | 0.0862 to 0.345 | out | beside | — | seen with 2 over seen with 1 (Fabrycky 2014: 243 over 1409) |
 | `seen-3` | 0.0343 | 0.0281 | 0.35 |  | 0.175 to 0.7 | near | beside |  | seen with 3 over seen with 2 (Fabrycky 2014: 85 over 243) |
 | `seen-alone` | 0.0953 | 0.00479 | 0.32 |  | 0.16 to 0.64 | out | beside | — | mean stretch of planets seen alone (Xie 2016) |
@@ -48,7 +49,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `periods-2.1` | 19.3 | 92900000000 | 2 |  | 1 to 4 | near | held |  | seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22) |
 | `apart` | 26.7 | 0.598 | 21.9 |  | 10.9 to 43.8 | within | held |  | seen neighbours, median spacing in mutual Hill radii (Weiss 2018, fig. 14) |
 | `apart-10` | 0.998 | 0.00129 | 0.93 |  | 0.465 to 1 | within | held |  | seen neighbours 10 mutual Hill radii or more apart (Weiss 2018) |
-| `heavier` | 0.624 | 0.0493 | 0.654 |  | 0.327 to 1 | within | held |  | seen neighbours with the outer heavier (Weiss 2018: 0.654 larger) |
+| `heavier` | 0.62 | 0.0499 | 0.654 |  | 0.327 to 1 | within | held |  | seen neighbours with the outer the larger (Weiss 2018) |
 | `rv-inner` | 0.333 | 0.00772 | 0.276 | ×0.826 to ×1.21, Rosenthal and others 2022, table 2 | 0.138 to 0.552 | within | held |  | stars with a planet of 2 to 30 Earths of M sin i from 0.023 to 1 AU (Rosenthal 2022: P(I), from radial velocities) |
 | `cold-inner` | 0.149 | 0.00994 | 0.41 | ×0.683 to ×1.37, Rosenthal and others 2022, table 2 | 0.205 to 0.82 | near | held |  | of those, stars with a giant of 30 to 6000 Earths of M sin i from 0.23 to 10 AU (Rosenthal 2022: P(O|I), against P(O) 0.176) |
 | `inner-cold` | 0.229 | 0.0146 | 0.42 | ×0.69 to ×1.4, Rosenthal and others 2022, table 2 | 0.21 to 0.84 | within | held |  | of stars with such a giant, those with such an inner planet (Rosenthal 2022: P(I|O), against P(I) 0.276) |
@@ -65,10 +66,10 @@ Each row is held to the published data: their value within a factor of two, or t
 | `hsu-2-32` | 0.0192 | 0.00218 | 0.274 | ×0.877 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.137 to 0.548 | out | held | — | planets of 2 to 4 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
 | `valley-1.29` | 0.0633 | 0.00191 | 0.08 | ×0.838 to ×1.16, Fulton and others 2017, table 3 | 0.04 to 0.16 | within | held |  | planets of 1.29 to 1.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
 | `valley-1.59` | 0.0397 | 0.0016 | 0.0334 | ×0.725 to ×1.28, Fulton and others 2017, table 3 | 0.0167 to 0.0668 | within | held |  | planets of 1.59 to 1.77 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
-| `valley-2.19` | 0.00857 | 0.000656 | 0.098 | ×0.837 to ×1.16, Fulton and others 2017, table 3 | 0.049 to 0.196 | out | held | #170 | planets of 2.19 to 2.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
+| `valley-2.19` | 0.00857 | 0.000657 | 0.098 | ×0.837 to ×1.16, Fulton and others 2017, table 3 | 0.049 to 0.196 | out | held | #170 | planets of 2.19 to 2.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
 | `valley` | 4.63 | 0.356 | 0.341 | ×0.68 to ×1.32, Fulton and others 2017, table 3, in quadrature | 0.17 to 0.682 | out | held | #170 | the floor of the valley over the peak beyond it: valley-1.59 over valley-2.19 (Fulton and others 2017, table 3) |
-| `valley-fall` | -0.09 | 0.0981 | 0.09 | ×0.955 to ×1.1, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | near | held |  | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |
-| `desert` | 0.000498 | 0.000305 | 0.0061 | ×0.885 to ×1.11, Zhu and Dong 2021, section 2.1.2 | 0.00305 to 0.0122 | out | held | — | planets of 2 to 8 Earth radii a star under 4 days, the hot Neptune desert, each radius smeared by 7.000000000000001 % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %) |
+| `valley-fall` | -0.06 | 0.0998 | 0.09 | ×0.955 to ×1.1, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | near | held |  | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |
+| `desert` | 0.000503 | 0.000308 | 0.0061 | ×0.885 to ×1.11, Zhu and Dong 2021, section 2.1.2 | 0.00305 to 0.0122 | out | held | — | planets of 2 to 8 Earth radii a star under 4 days, the hot Neptune desert, each radius smeared by 7.000000000000001 % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %) |
 | `scatter-terran` | 0.00348 | 0.0000409 | 0.0403 | ×0.841 to ×1.23, Chen and Kipping 2017, table 1 | 0.0202 to 0.0806 | out | held | #198 | planets under 2.04 Earths on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 4.03 %) |
 | `scatter-neptunian` | 0.0325 | 0.000902 | 0.146 | ×0.911 to ×1.12, Chen and Kipping 2017, table 1 | 0.073 to 0.292 | out | held | #198 | planets of 2.04 Earths to 0.414 Jupiters on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 14.6 %) |
 | `scatter-jovian` | 0.0184 | 0.00128 | 0.0737 | ×0.939 to ×1.06, Chen and Kipping 2017, table 1 | 0.0369 to 0.147 | out | held | #198 | planets of 0.414 Jupiters to 0.08 Suns on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 7.37 %) |
@@ -80,7 +81,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | Row | Disks | What is counted |
 | --- | ---: | --- |
 | `unsettled` | 0 | disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum |
-| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals left, the pebbles no core took, the dust no front reached and the dust left vapour at the front, differ from their seeds and dust at birth by over a part in a million |
+| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals and the dust left, differ from their seeds and dust by over a part in a million |
 | `cut` | 0 | disks that reach their limit of steps before their gas ends |
 
 ## Lines
@@ -92,5 +93,5 @@ Each row is held to the published data: their value within a factor of two, or t
 - Giants of 30 Earths or more beyond 30.7 AU: 1.5 a hundred stars.
 - Stars with a planet of each class of the tie rows, whatever else they hold, as their surveys see them: Rosenthal and others 2022, inner 0.333 and outer 0.216, theirs 0.276 and 0.176; Bonomo and others 2023, cold 0.118, theirs 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small of 2 to 20 Earths inside 0.5 AU 0.217 and cold 0.091, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, Kepler-like 0.643 and cold Jupiters 0.106, theirs 0.30 and 0.10. M sin i is the mass along the census's line of sight of each disk.
 - Planets crossing the Sun: 0.041 a disk and look, found by Kepler 6.5 % in 16 months and 14.8 % in 47.
-- The valley, where planets of 1 to 4 Earth radii from 3 to 30 days are fewest against those 0.15 beside it in the natural logarithm of the radius, smoothed over 0.05: 2.50 Earth radii at 10 days, the radius falling as the period to the power -0.09, holding 0.27 of what lies beside it; Zhu and Dong 2021 give 1.9 ± 0.2 Earth radii and 0.09.
+- The valley, where planets of 1 to 4 Earth radii from 3 to 30 days are fewest against those 0.15 beside it in the natural logarithm of the radius, smoothed over 0.05: 2.50 Earth radii at 10 days, the radius falling as the period to the power -0.06, holding 0.28 of what lies beside it; Zhu and Dong 2021 give 1.9 ± 0.2 Earth radii and 0.09.
 - Seen by number: 10.3, 0.2, 0.0, 0.0, 0.0, 0.0.
