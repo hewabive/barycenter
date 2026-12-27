@@ -63,7 +63,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [small-targets](small-targets.md): the targets for small planets, disks, the habitable zone and companions
 - [architecture](architecture.md): a star's inner small planets from the fit to Kepler's, their envelopes and loss, its giants by radial velocity and free planets by microlensing ([giant-fits](giant-fits.md)), carried to other stars
 - [pair-test](pair-test.md): whether two bodies keep their orbits
-- [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
+- [orbits](orbits.md): motion, shared orbits, survey; [the drawn scale](drawn-scale.md)
 - [light](light.md): light and heat received, lamps, the swing over an orbit
 - [composition](composition.md): gas, iron, drawn water
 - [gathered-water](gathered-water.md)

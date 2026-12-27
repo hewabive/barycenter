@@ -1,6 +1,6 @@
 # Orbits and the tree
 
-Code: `packages/nature/src/arranged.ts` (`PLANET_GAP`, `MOON_GAP`, `CLEARANCE`, `STAR_ROOM`, `ranked`, `arranged`, `measured`), `schemed.ts` (`schemed`), `trims.ts` (`SWITCHING`, `trimHeld`, `trimmed`), `courses.ts` (`treeOf`, `placesOf`, `anomalyOf`, `angleAt`, `stoodOf`, `swayOf`), `moons.ts` (`CHASE_SHARE`, `TROJAN_MOONS`, `TROJAN_SWAY`), `system.ts` (`TROJAN_PLANETS`, `surveySystem`).
+Code: `packages/nature/src/arranged.ts` (`measured`), `trims.ts` (`SWITCHING`, `trimHeld`, `trimmed`), `courses.ts` (`treeOf`, `placesOf`, `anomalyOf`, `angleAt`, `stoodOf`, `swayOf`), `moons.ts` (`CHASE_SHARE`, `TROJAN_MOONS`, `TROJAN_SWAY`), `system.ts` (`TROJAN_PLANETS`, `surveySystem`).
 Tests: `packages/nature/test/centres.test.ts`, `world.test.ts`, `rings.test.ts`; census claims `census/claims/centres.ts`, `shared.ts`.
 
 ## The tree
@@ -21,19 +21,7 @@ Tests: `packages/nature/test/centres.test.ts`, `world.test.ts`, `rings.test.ts`;
 - How long a chase lasts is not known here, so it lasts as long as its moons do. Dermott and Murray put it at the year over the power 5/3 of the share of the pair (Murray and Dermott 1999, page 110): 10^11 years for Janus and Epimetheus, 2·10^7 for a pair of 6·10^-7 that goes round in 0.3 days (computed here). Ćuk and others (2012) follow light ones for 10^8 rounds and find them stable, against that estimate. Neither counts the star, which pulls at a pair that lies out to a fifth of the hold of its planet.
 - The number of moons at sixty degrees from a moon has no source: the census holds only that such moons are made (`census/claims/shared.ts`).
 
-## Places and scales
+## Places
 
 - The orbit of a body has a stretch, kept with its physics, and a plane, a turn of that plane about the pole of the system and a direction of its nearest point, kept with the body. The place of a body follows from the tick by the equation of Kepler, solved in five steps of Newton, and the client draws the track of an orbit from the same function. The axis of a body has a tilt and a direction of its own. These angles and the stretches come from a third stream of random numbers, so adding them left most bodies of a seed what they were.
-- The drawn scale is a scheme to look a system over, so it shows neither the stretch nor the tilt of an orbit (chosen for play). What circles a star goes in circles in one plane, that of its disks as drawn, and what circles any other body goes in circles over its equator, where its rings lie.
-  - Each goes round the way it does in truth, forward or backward, and stands on the side of its centre where it stands in truth, so on a long oval it is quick on its circle where it is near its star.
-  - An axis keeps its lean to the orbit, and a body turns the ground to its centre that it turns there in truth.
-  - This is kept beside the orbit (`scheme` of a body), and the drawing alone reads it: light, heat and the flight follow the orbit itself.
 - Physics is in SI units and is rounded to five significant digits when the system is made, but for the moments of a past ([water](water.md) W1). The water a body holds in its rock, when that is all its water to a ten-thousandth (`SWITCHING`; chosen: a numerical setting), is its rounded share times its rounded mass (`trimHeld`), so the rounding leaves none outside the rock.
-- The conventional scale is worked out once and stored with the body; on the stub (above) the radius, the orbit, the year and the day of its planet stand in the place of those of the Earth.
-  - A radius is the real one, relative to that of the Earth, raised to the power 0.45 (chosen for play), so a star is about eight times and a giant about three times as wide as an Earth. A period is relative to the year on the orbit where the light of the star is that of the Sun on the Earth, and a day to 24 hours, both raised to the power 0.6 (chosen for play).
-  - An orbit around a star, the second one too, is the real one, relative to that same orbit, raised to the power 0.37, and the orbit of a moon grows with the square root of the real one (chosen for play).
-  - An orbit is then moved outward to clear the body inside it, each with its ring and moons, by as much as these powers set the two apart, and by 0.5 (`PLANET_GAP`) around a star and 0.2 (`MOON_GAP`) around any other body at least (chosen for play), so orbits that lie close make one tight bundle and the gaps between such groups stay.
-  - Each edge of a belt takes its place among the orbits by the same rule, so a body that goes round inside a belt is drawn inside it. A body carries the drawn edges and the period of each of its disks.
-  - The nearest planet or moon stands at least 1.35 radii (`CLEARANCE`) of what it circles from its middle, with its own width beside that, and a star or a disk of a star 1.7 (`STAR_ROOM`; chosen for play). Where a body is wider than the one it circles, as a giant planet of a white dwarf, the wider of the two sets that room.
-  - Where the power sets the first orbit or belt of a star beyond 3 (`HOLLOW`; chosen for play) drawn radii of that star, it stands at the geometric mean of the two, and all beyond it move inward by as much, so a white dwarf that has lost its near planets is not drawn in a wide void.
-  - Each of these is rounded to the five digits kept as it is placed, up where the nearest would leave less than its room, and the next is placed from the rounded ones, so the room holds on the numbers a body is given.
