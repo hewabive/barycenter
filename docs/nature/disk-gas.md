@@ -2,7 +2,7 @@
 
 The disk of gas of a young star: what it is made from, its inner edge, and its checks against what measured disks hold, how far they reach and what they pass on to their stars. Its mass and radius at birth are in [disk-birth](disk-birth.md), what drives it in [disk-drive](disk-drive.md), how it is followed along its radius in [disk-1d](disk-1d.md), its winds in [disk-winds](disk-winds.md), its heat in [disk-heat](disk-heat.md), its end in [disk-end](disk-end.md), its cut by a companion in [pair-disks](pair-disks.md).
 Code: `packages/nature/src/nebula.ts` (`gasDiskOf`, `corotationOf`).
-Tests: `packages/nature/test/nebula.test.ts`.
+Tests: `packages/nature/test/nebula.test.ts`, `field.test.ts`.
 
 ## One disk for all that reads it
 
@@ -24,6 +24,7 @@ Tests: `packages/nature/test/nebula.test.ts`.
 ## What falls onto its star
 
 - The checks here and below are read in 3.5 Habing, the middle light of the stars with disks in Lupus, as they are measured there, in Taurus and in Chamaeleon I, in 2.9 to 4.6 (Anania and others 2025a, their table 2).
+- A Sun of half a million years takes in 10^-8.21 to 10^-6.67 Suns a year, the least and the most of the five stars of 0.8 to 1.25 Suns whose lines of hydrogen Natta and others (2006, their table C.1) measure in ρ Ophiuchi, every star there read on the track of half a million years; close enough is that span (`field.test.ts`). Two more lie under 10^-8.23 and 10^-8.84 Suns a year, and two are not measured.
 - At a million years stars of 0.4 to 0.8 Suns take 8.1·10^-9 Suns a year on the median, 0.67 of a power of ten wide from 16 to 84 percent (computed here). Hartmann and others (1998) measure 10^-8 round stars of 0.27 to 0.87 Suns with a systematic error of up to three times (their section 2.2); close enough is that factor.
 - It falls with age as the −1.71 power from half a million to five million years over the disks that feed a star 10^-9.4 Suns a year or more, the least Hartmann and others list (DQ Tauri, their table 1). They find 1.40 ± 0.29 in Taurus and Chamaeleon I (their preferred fit); close enough is their error, and ours lies two hundredths past it, a todo of issue #100.
 - At two million years, the age of Chamaeleon I ([disk-regions](disk-regions.md)), stars of 0.4 to 0.8, 0.8 to 1.25 and 1.5 to 3 Suns take 10^-8.69, 10^-8.40 and 10^-7.89 Suns a year on the median (computed here), between the single fit of Manara and others (2017, their equation 5) and their broken one (their equation 4) at the middle mass of each bin; close enough is their 0.35 of a power of ten, the error of a rate (their section 3.2).
