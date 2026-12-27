@@ -47,11 +47,18 @@ import {
   trimmedOf,
 } from "./systems.ts";
 import {
+  COLLIDED,
   DRAWN_OVAL,
   ICY_BY_DWARF,
+  LATE_WHOLE,
   LOOSE_AND_SPENT,
   laidAs,
   planetOf,
+  RINGED_EARLY,
+  RINGED_LATE,
+  THROWN_BEFORE_MOON,
+  THROWN_NEAR_MOON,
+  THROWN_WITH_MOON,
   type World,
 } from "./worlds.ts";
 
@@ -677,6 +684,38 @@ test("the light of the hours before a moon was born takes nothing of it, so what
   const [, planet, moon] = laidAs(ICY_BY_DWARF).bodies;
   assert.equal(moon.physics.ice, 1, ICY_BY_DWARF.label);
   assert.equal(moon.freed?.from, planet.name, ICY_BY_DWARF.label);
+});
+
+test("nothing befalls a moon before its planet has grown enough to have it: moon-tides.md", async (t) => {
+  const ages = [0.5, 0.99, 1.01, 2.9, 3.1, 4].map((age) => age * GIGAYEAR);
+  const besides = (world: World) =>
+    ages.map((age) =>
+      laidAs(world, age)
+        .bodies.slice(2)
+        .map(({ freed }) => freed !== null),
+    );
+  await t.test("a throw before it is there leaves no body from nothing", () => {
+    assert.deepEqual(besides(THROWN_BEFORE_MOON), [[], [], [], [], [], []]);
+  });
+  await t.test("a throw once it is there sets it free", () => {
+    assert.deepEqual(besides(THROWN_WITH_MOON), [[false], [false], [true], [true], [true], [true]]);
+    const { freed } = laidAs(THROWN_WITH_MOON).bodies[2];
+    assert.ok(freed !== null && Math.abs(THROWN_WITH_MOON.age - freed.since - COLLIDED) < YEAR);
+  });
+  await t.test("one inside what the throw left of the hold comes with the growth", () => {
+    assert.deepEqual(besides(THROWN_NEAR_MOON), [[], [], [], [], [false], [false]]);
+  });
+  await t.test("its fall makes a ring as long after it came, whenever that was", () => {
+    const wreckAt = (world: World, from: number) => {
+      const { disks } = laidAs(world, from + 0.5 * GIGAYEAR).bodies[1].physics;
+      assert.equal(disks.length, 1, world.label);
+      return 0.5 * GIGAYEAR - disks[0].since;
+    };
+    const [early, late] = [wreckAt(RINGED_EARLY, 1e7 * YEAR), wreckAt(RINGED_LATE, LATE_WHOLE)];
+    assert.ok(early > 0 && Math.abs(late / early - 1) < 0.1, `${early / late}`);
+    const before = laidAs(RINGED_LATE, 0.99 * LATE_WHOLE).bodies[1].physics.disks;
+    assert.deepEqual(before, []);
+  });
 });
 
 test("a body laid before the last end walks its past once, and only when asked", () => {

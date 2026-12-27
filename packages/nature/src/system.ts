@@ -262,6 +262,7 @@ import {
   followerOf,
   grownShare,
   MOON_FROM,
+  reachedAt,
   sentOf,
   WHOLE,
 } from "./water.ts";
@@ -561,6 +562,21 @@ function heldOf(inner: Seat, outer: Seat, star: number): boolean {
   }
   return staysApart(inner, outer, star);
 }
+
+const leastShown = (course: Pick<Course, "climb"> | undefined): number =>
+  Math.min(BORN_SHARE, course?.climb?.[0].mass ?? BORN_SHARE);
+
+function appearsAt({ reared, site, tip }: Pick<Kin, "reared" | "site" | "tip">): number {
+  if (reared !== undefined) {
+    return timeOf(reared.course, leastShown(reared.course));
+  }
+  if (site.course === undefined) {
+    return 0;
+  }
+  return tip === null ? reachedAt(followerOf(site.course), BORN_SHARE) : timeOf(site.course, 1);
+}
+
+const startOf = (moon: Kin, born: number): number => Math.max(moon.begun ?? born, appearsAt(moon));
 
 function crowdedOf(inner: Row, outer: Row, born: number, now: number): boolean {
   const read = (row: Row) => ({ ...row, orbit: row.now, stretch: row.round });
@@ -998,7 +1014,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       return {
         mass,
         orbit,
-        born: moon.begun ?? born,
+        born: startOf(moon, born),
         stretch,
         grain: densityOf(mass, radius),
         far:
@@ -1012,10 +1028,10 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
         lean: leanOf(tilt, moon.tip, moon.level(natal)),
       };
     });
-    const walkers = riders.map(({ physics, site, locking, begun }) => ({
-      physics,
-      ground: groundOf(site.record),
-      from: Math.max(begun ?? born, locking),
+    const walkers = riders.map((moon) => ({
+      physics: moon.physics,
+      ground: groundOf(moon.site.record),
+      from: Math.max(startOf(moon, born), moon.locking),
     }));
     const train = walkedTrain(bearer, seats, walkers, [], alone ?? undefined);
     trains.push(train);
@@ -1023,7 +1039,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     const ways = new Map(riders.map((moon, at) => [moon, paths[at]]));
     const bodies = new Map<Kin, Stage[]>();
     const bodyThen = (moon: Kin, time: number) => {
-      const stages = bodies.get(moon) ?? stagesOf(moon.physics, moon.begun ?? born, prime, true);
+      const stages = bodies.get(moon) ?? stagesOf(moon.physics, startOf(moon, born), prime, true);
       bodies.set(moon, stages);
       return stages[stageAt({ stages }, time)].mass;
     };
@@ -1192,7 +1208,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     const fresh = partedAs(whole, moon.reared, prime);
     const physics = beside === null ? fresh : { ...fresh, year: beside, day: beside, lock: 1 };
     const chasing = moon.shared === null ? moon.apart : moon.shared.lead.apart;
-    const sprung = moon.begun ?? (chasing ? sway.since : 0);
+    const sprung = startOf(moon, chasing ? sway.since : 0);
     const origin = Math.max(sway.born, sprung);
     const widths = drafts[parent].widths ?? [{ from: 0, radius: around.radius }];
     let buried: number | undefined;
@@ -1237,7 +1253,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     const leftAt = () => Math.min(buriedAt(), stirred, strainedAt());
     let melted: number | undefined;
     const meltedAt = () => {
-      melted ??= spentAt(moon.physics, moon.begun ?? sway.born, prime);
+      melted ??= spentAt(moon.physics, startOf(moon, sway.born), prime);
       return melted;
     };
     const sharedNow = (): Draft["shared"] => {
@@ -1336,7 +1352,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       const { reared } = moon;
       const share =
         reared === undefined ? smooth(MOON_FROM, 1, host.share) : shareAt(reared.course, age);
-      const least = Math.min(BORN_SHARE, reared?.course.climb?.[0].mass ?? BORN_SHARE);
+      const least = leastShown(reared?.course);
       const fed = reared === undefined ? 0 : lot.mass * paceAt(reared.course, age);
       const fate = course(age);
       const orbit = settledAt(fate, age);
@@ -1410,7 +1426,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       bulge: () => bulgeOf(moon.physics),
     };
     const standing = moon.moons.filter((small) => remains(small.physics));
-    const lesser = swayed(carrier, standing, false, false, 0, moon.begun ?? sway.born);
+    const lesser = swayed(carrier, standing, false, false, 0, startOf(moon, sway.born));
     const glimmer = glimmering(moon.physics, site.course?.done ?? 0, record);
     for (const [at, small] of moon.moons.entries()) {
       adopt(
@@ -1475,6 +1491,11 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       const mark =
         drift === null ? found : { time: freedAt ?? 0, orbit: drift.orbit, stretch: drift.stretch };
       if (mark === null || ended <= mark.time || !draft.aboard?.(mark.time)) {
+        return;
+      }
+      if (mark.time === appearsAt(moon)) {
+        draft.gone = true;
+        draft.left = mark.time;
         return;
       }
       if (!lifted && !torn(mark)) {
@@ -1642,7 +1663,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
           ? {}
           : { climb: climbOf(heldBy(history), levels[0], lot.gas) };
       const growth = { done, ...(levels === undefined ? {} : { levels }), ...climb };
-      const least = Math.min(BORN_SHARE, growth.climb?.[0].mass ?? BORN_SHARE);
+      const least = leastShown(growth);
       const blows = airborne
         ? [done]
         : levelsOf(growth)
@@ -2523,7 +2544,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
             ...(way?.pieces ?? []).map(({ from }) => from),
             ...record.marks.flatMap((mark) => [mark * (1 - Number.EPSILON), mark]),
           ];
-          const born = moon.begun ?? done;
+          const born = startOf(moon, done);
           loosen(drafts[at], moon, id, zone, born, sinking, course, sway.freed(led), turns, riding);
         }
       }
@@ -2599,7 +2620,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
           const fates = sway.at(time);
           const standing = sway.riders.flatMap((moon) => {
             const fate = fates.get(moon);
-            return fate === undefined || fate.fell || fate.lost || time < (moon.begun ?? sway.born)
+            return fate === undefined || fate.fell || fate.lost || time < startOf(moon, sway.born)
               ? []
               : [{ mass: moon.physics.mass, orbit: fate.orbit, stretch: moon.physics.stretch }];
           });

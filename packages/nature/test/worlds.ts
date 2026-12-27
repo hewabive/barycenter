@@ -1232,6 +1232,44 @@ export const LOOSE_AND_SPENT: World = {
   layout: thrownWith(1, { orbit: 7, mass: 1, stretch: 0.984 }, 0.0022),
 };
 
+export const LATE_WHOLE = 3 * GIGAYEAR;
+
+const lateWith = (label: string, first: number, moon: number, stretch: number): World => ({
+  label: `a planet of 2 Earths, ${first} of it there at its last impact, ${label}`,
+  age: 4 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 5 * ASTRONOMICAL_UNIT,
+            mass: 2 * EARTH_MASS,
+            stretch,
+            made: { gas: 0 },
+            told: { free: 100 * HOUR },
+            done: 1e7 * YEAR,
+            levels: [
+              { time: 1e7 * YEAR, mass: first, gas: 1 },
+              { time: LATE_WHOLE, mass: 1, gas: 1 },
+            ],
+            moons: [{ mass: 0.001 * EARTH_MASS, orbit: moon, stretch: 0 }],
+            ...(stretch > 0
+              ? { moves: movedLate({ gas: 0, mass: [2, 2], units: [5, 5], stretch }) }
+              : {}),
+          },
+        ],
+      },
+    ],
+  },
+});
+
+export const THROWN_BEFORE_MOON = lateWith("thrown wide of its moon", 0.5, 6e8, 0.9);
+export const THROWN_WITH_MOON = lateWith("thrown wide of its moon", 0.9, 6e8, 0.9);
+export const THROWN_NEAR_MOON = lateWith("thrown, its moon near", 0.5, 2.2e8, 0.9);
+export const RINGED_LATE = lateWith("with a moon that falls", 0.5, 1.5e7, 0);
+export const RINGED_EARLY = lateWith("with a moon that falls", 0.9, 1.5e7, 0);
+
 export const ICY_BY_DWARF: World = {
   label: "a moon of ice alone by 0.12 Suns, of a planet thrown late onto an orbit stretched 0.5",
   age: 1.1 * GIGAYEAR,
