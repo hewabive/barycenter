@@ -225,7 +225,16 @@ import {
   type Warmed,
   warmings,
 } from "./stages.ts";
-import { type Beneath, footOf, type Lag, limbOf, owedBy, seaFoot, soakedBy } from "./steam.ts";
+import {
+  type Beneath,
+  type Crown,
+  footOf,
+  type Lag,
+  limbOf,
+  owedBy,
+  seaFoot,
+  soakedBy,
+} from "./steam.ts";
 import { sealedUnder } from "./stores.ts";
 import { upperAir } from "./trap.ts";
 import {
@@ -306,27 +315,74 @@ interface Drove {
   degassed: number;
   held: number;
   flows: Flows;
+  power: number;
+  mantle: number;
+  piped: number;
+  beneath: Beneath | null;
+}
+
+type Blend = (start: number, end: number, before: number | undefined) => number;
+
+function beneathBetween(
+  from: Beneath,
+  to: Beneath,
+  older: Beneath | null,
+  nearer: Beneath | null,
+  blend: Blend,
+): Beneath {
+  const at = (of: (one: Beneath) => number) =>
+    blend(of(from), of(to), older === null ? undefined : of(older));
+  const { crown: lower } = from;
+  const { crown: upper } = to;
+  const crown: Crown | undefined =
+    lower === undefined || upper === undefined
+      ? nearer?.crown
+      : {
+          heat: blend(lower.heat, upper.heat, older?.crown?.heat),
+          leads: blend(lower.leads, upper.leads, older?.crown?.leads),
+        };
+  const least = nearer?.least;
+  return {
+    rock: at(({ rock }) => rock),
+    own: at(({ own }) => own),
+    still: at(({ still }) => still),
+    stir: at(({ stir }) => stir),
+    lid: at(({ lid }) => lid),
+    ...(crown === undefined ? {} : { crown }),
+    ...(least === undefined ? {} : { least }),
+  };
 }
 
 export function droveBetween(older: Drove | null, from: Drove, to: Drove, time: number): Drove {
   const span = to.time - from.time;
   const past = time - from.time;
-  const at = (of: (one: Drove) => number) => {
-    const start = of(from);
-    const rate = (of(to) - start) / span;
+  const earlier = older !== null && from.time > older.time ? older : null;
+  const blend: Blend = (start, end, before) => {
+    const rate = (end - start) / span;
     const straight = start + rate * past;
-    if (older === null || !(from.time > older.time)) {
+    if (earlier === null || before === undefined) {
       return straight;
     }
-    const before = (start - of(older)) / (from.time - older.time);
-    const bend = (rate - before) / (to.time - older.time);
+    const slope = (start - before) / (from.time - earlier.time);
+    const bend = (rate - slope) / (to.time - earlier.time);
     const most = Math.abs(rate) / span;
     return straight + Math.max(-most, Math.min(most, bend)) * past * (past - span);
   };
+  const at = (of: (one: Drove) => number) =>
+    blend(of(from), of(to), earlier === null ? undefined : of(earlier));
+  const nearer = past < to.time - time ? from : to;
+  const beneath =
+    from.beneath === null || to.beneath === null
+      ? nearer.beneath
+      : beneathBetween(from.beneath, to.beneath, earlier?.beneath ?? null, nearer.beneath, blend);
   return {
     time,
     degassed: at(({ degassed }) => degassed),
     held: at(({ held }) => held),
+    power: at(({ power }) => power),
+    mantle: at(({ mantle }) => mantle),
+    piped: at(({ piped }) => piped),
+    beneath,
     flows: {
       swept: at(({ flows }) => flows.swept),
       renewed: at(({ flows }) => flows.renewed),
@@ -341,6 +397,17 @@ export function droveBetween(older: Drove | null, from: Drove, to: Drove, time: 
     },
   };
 }
+
+const droveOf = (time: number, drive: Driving): Drove => ({
+  time,
+  degassed: drive.degassed,
+  held: drive.held,
+  flows: drive.flows,
+  power: drive.power,
+  mantle: drive.mantle,
+  piped: drive.ground.piped,
+  beneath: drive.beneath,
+});
 
 function sameDrive(one: Drive, other: Drive): boolean {
   return (
@@ -3210,13 +3277,23 @@ export function shaped(
     if (drove === null || !(time < aimed) || !(aimed > drove.time)) {
       return plated;
     }
-    const { degassed, held, flows } = droveBetween(
+    const { degassed, held, flows, power, mantle, piped, beneath } = droveBetween(
       droveBefore,
       drove,
-      { time: aimed, degassed: now.degassed, held: now.held, flows: now.flows },
+      droveOf(aimed, now),
       Math.max(time, drove.time),
     );
-    return { ...plated, degassed, held, flows };
+    return {
+      ...plated,
+      degassed,
+      held,
+      flows,
+      power,
+      mantle,
+      beneath,
+      rise: riseOf(mantle, plates),
+      ground: { plates, piped },
+    };
   };
   const walkOne = (time: number, drive: Driving): Then => {
     books.degassing = drive.degassed;
@@ -3251,7 +3328,7 @@ export function shaped(
     books.laidSteam = steamIn(read.zoned.climate);
     walk.ahead();
     droveBefore = drove;
-    drove = { time: node.time, degassed: drive.degassed, held: drive.held, flows: drive.flows };
+    drove = droveOf(node.time, drive);
     regimeNow = regimeOf({ node, at, read });
   };
   const locate = (

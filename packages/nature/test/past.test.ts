@@ -1576,11 +1576,22 @@ test("plates, the crust that binds water and the carbon read one state of the se
   }
 });
 
-test("what a rock gives at a falling pace is read within a step a third as far off as by even shares, evenly in the first step, and never runs past the ends of a step whose pace jumps", () => {
+test("what a rock gives and the heat from below at a falling pace are read within a step a third as far off as by even shares, evenly in the first step, and never run past the ends of a step whose pace jumps", () => {
   const givenAt = (time: number, all: number) => ({
     time,
     degassed: all,
     held: all,
+    power: all,
+    mantle: all,
+    piped: all,
+    beneath: {
+      rock: all,
+      own: all,
+      still: all,
+      stir: all,
+      lid: all,
+      crown: { heat: all, leads: all },
+    },
     flows: {
       swept: all,
       renewed: all,
@@ -1601,13 +1612,20 @@ test("what a rock gives at a falling pace is read within a step a third as far o
       const time = 1 + share * width;
       const right = falling(time).held;
       const even = from.held + share * (to.held - from.held);
-      const { degassed, held, flows } = droveBetween(older, from, to, time);
+      const { degassed, held, flows, power, mantle, piped, beneath } = droveBetween(
+        older,
+        from,
+        to,
+        time,
+      );
       assert.ok(
         Math.abs(held - right) < Math.abs(even - right) / 3,
         `${width} ${share}: ${held} and ${even} where it gives ${right}`,
       );
-      assert.equal(degassed, held);
-      assert.equal(flows.melted, held);
+      assert.deepEqual(
+        [degassed, flows.melted, power, mantle, piped, beneath?.stir, beneath?.crown?.leads],
+        Array(7).fill(held),
+      );
       assert.ok(Math.abs(droveBetween(null, from, to, time).held - even) < 1e-12);
     }
   }
