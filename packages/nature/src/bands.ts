@@ -982,8 +982,14 @@ function wholeAt(balance: number, absorbed: number, flow: number): number {
 }
 
 function heldUnder(given: Spreading, band: number, brightest: number, whole: number): number {
-  const brought = spreadSent[band] - whole * forced[band] - given.flow;
-  return heatSending(given, band, whole * brightest + given.flow + Math.max(0, brought));
+  const { mean, absorbed, flow, sent } = given;
+  const brought = spreadSent[band] - whole * forced[band] - flow;
+  const light = whole * brightest + flow + Math.max(0, brought);
+  const held = heatSending(given, band, light);
+  const balance = absorbed + flow;
+  return sent === undefined && balance > 0
+    ? Math.min(held, mean * Real.pow(light / balance, 0.25))
+    : held;
 }
 
 function settle(given: Spreading, band: number, goal: number, close = INVERSE_CLOSE): void {
@@ -1193,7 +1199,7 @@ export interface Spread {
   mean: number;
   slope: number;
   flow: number;
-  sent: Sent;
+  sent: Sent | undefined;
   gases: number[];
   air: number;
   transport: number;

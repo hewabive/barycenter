@@ -1158,6 +1158,31 @@ test("a band whose brightest day is its mean day is held at its steady heat and 
   });
 });
 
+test("a band of which only the slope of its light is told is held on a day of four times its light as its curve would hold it", () => {
+  const mean = 1600;
+  const balance = RADIATION * mean ** 4;
+  const forced = Array.from(MIDDLES, () => balance);
+  const given = {
+    forced,
+    mean,
+    slope: (4 * balance) / mean,
+    flow: 0,
+    gases: stocked({ "carbon dioxide": 1 }),
+    air: 45,
+    transport: 0.01,
+  };
+  const sent = {
+    light: (heat: number) => RADIATION * heat ** 4,
+    slope: (heat: number) => 4 * RADIATION * heat ** 3,
+  };
+  const brightest = forced.map((light) => 4 * light);
+  const told = heldBands({ ...given, sent }, brightest);
+  heldBands({ ...given, sent: undefined }, brightest).forEach((heat, band) => {
+    near(heat, told[band], 1, `band ${band}`);
+    near(heat, mean * Math.SQRT2, 1, `band ${band}`);
+  });
+});
+
 test("bands that take in more than their curve sends at any heat close by energy", () => {
   const { heats, top } = peakedRead();
   assert.ok(top < Math.max(...PEAKED.taken), `${top}`);
