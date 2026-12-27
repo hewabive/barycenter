@@ -2392,7 +2392,7 @@ export function runawayLight(tipping: Omit<Tipping, "moles">): number {
   );
 }
 
-function condensesUnder(pull: number, well: number, hue: number, water?: number): number {
+export function condensesUnder(pull: number, well: number, hue: number, water?: number): number {
   const last = CONDENSING.length - 1;
   const along = Math.max(0, Math.min(last, (hue - CONDENSING_FROM) / CONDENSING_STEP));
   const at = Math.min(last - 1, Math.floor(along));
@@ -3018,8 +3018,8 @@ function reckonedClimate(given: Volatiles): Climate {
       liquidAt(heat, air, salt);
     const settledAir = air;
     const settledHeat = heat;
-    const spareOf = (lag: Lag) =>
-      RADIATION * lit * (1 - lag.limit / lightAt(given.glow, given.distance));
+    const spareOf = (limit: number) =>
+      RADIATION * lit * (1 - limit / lightAt(given.glow, given.distance));
     const warmedFrom = (ground: number) => {
       if (!boiled) {
         return ground;
@@ -3032,7 +3032,7 @@ function reckonedClimate(given: Volatiles): Climate {
       if (lag === undefined) {
         return deepGround(ground, beneath, partials[WATER], pull, load);
       }
-      return warmedGround(ground, beneath, partials[WATER], pull, lag, spareOf(lag), load);
+      return warmedGround(ground, beneath, partials[WATER], pull, lag, spareOf(lag.limit), load);
     };
     let settled: ReturnType<typeof roundAt> | null = null;
     const sent = (at: number) => {
@@ -3066,7 +3066,8 @@ function reckonedClimate(given: Volatiles): Climate {
     const through = steamed
       ? letThrough(settledHeat, ground, partials[WATER], given.pull)
       : RADIATION * inner * shine;
-    const passing = steamed && lag !== undefined ? Math.max(through, -spareOf(lag)) : through;
+    const kept = lag?.limit ?? (beneath?.least === undefined ? 0 : limit);
+    const passing = steamed ? Math.max(through, -spareOf(kept)) : through;
     const shaded =
       aloft > 0
         ? warmedFrom(skied(groundOver(lit, inner, 0, partials, settledHeat, brink)))

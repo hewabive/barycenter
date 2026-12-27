@@ -9,6 +9,7 @@ import {
   classOf,
   climateOf,
   condensesAt,
+  condensesUnder,
   DALTON,
   EARTH_LIGHT,
   EARTH_MASS,
@@ -686,6 +687,22 @@ test("air sends out from its top the light it takes in and the heat that passes 
   }
   const deep = under(461, SUN, { water: 1e5 }, EARTH_PULL, passing(0.1));
   assert.ok(deep.heat > 3000 && givenOff(deep.radiant ?? 0) < 400, `${deep.heat} ${deep.radiant}`);
+});
+
+test("steam over a ground a blow melted sends out no less than the light that would keep it aloft, however little its star gives: warmth.md", () => {
+  const melted = { rock: 3000, own: 0, still: 0, stir: 0, lid: 0 };
+  const beneath: Beneath = { ...melted, least: { store: 1, under: () => 3000 } };
+  for (const bars of [270, 1e4, 1e6]) {
+    const keeps = condensesUnder(EARTH_PULL, FLAT, SUN, bars * BAR);
+    for (const share of [0.1, 0.5, 0.9]) {
+      const light = (share * keeps) / 4;
+      const found = under(light, SUN, { water: bars }, EARTH_PULL, beneath);
+      const sent = givenOff(found.radiant ?? Number.NaN);
+      const least = (keeps / 4) * (1 - (found.bright ?? Number.NaN));
+      const told = `${bars} bar under ${light} W/m²: ${sent} of ${least} W/m²`;
+      assert.ok(found.heat >= 3000 && sent > 0.99 * least, told);
+    }
+  }
 });
 
 test("the ground lies where what passes its rock is what its steam lets through", () => {
