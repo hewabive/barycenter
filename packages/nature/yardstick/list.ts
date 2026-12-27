@@ -360,15 +360,19 @@ const DISKS: Entry[] = [
     "structured",
     2,
     "B",
-    ["van der Marel and Mulders 2021"],
-    "disks with rings or a hole by the mass of the star, seen by telescopes that part them unevenly",
-    { sheet: "none", where: "on `docs/nature/disk-1d.md`", theirs: "0.13 M^1.46 + 0.20 M^0.57" },
+    ["van der Marel and Mulders 2021", "Guerra-Alvarado and others 2025"],
+    "disks with a ring past 25 AU by the mass of the star, and with one past 4 AU in Lupus",
+    {
+      sheet: "none",
+      where: "on `docs/nature/disk-1d.md`",
+      theirs: "0.13 M^1.46 + 0.20 M^0.57; 23 of 62",
+    },
     {
       spent: [
         {
-          constant: "RINGED",
+          constant: "GAPS",
           file: "src/dust.ts",
-          how: "the share of disks with a gap is drawn from it",
+          how: "the share of disks with a gap and the places of their rings are fit to them",
         },
       ],
     },

@@ -13,9 +13,9 @@ import {
   KINDS,
   neededAt,
   passingOf,
-  ringedShareOf,
   sharesOf,
   TRAPS,
+  wallOf,
 } from "../src/dust.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
@@ -426,13 +426,12 @@ test("a gap is as deep as equation 10 of Kanagawa and others 2018 tells and, whe
   }
 });
 
-test("gaps are drawn evenly between the ends of the set of Delussu and others 2024", () => {
-  const gaps = Array.from({ length: 4000 }, (_, luck) => gapOf(luck));
+test("the hours of gaps and what digs them are drawn evenly between the ends of the set of Delussu and others 2024", () => {
+  const gaps = Array.from({ length: 4000 }, (_, luck) => gapOf(SUN_MASS, luck));
   for (const [key, [least, most]] of [
     ["hour", GAPS.hours],
-    ["place", GAPS.places],
     ["mass", GAPS.masses],
-  ] as ["hour" | "place" | "mass", number[]][]) {
+  ] as ["hour" | "mass", number[]][]) {
     const drawn = gaps.map((gap) => (gap[key] - least) / (most - least)).sort((a, b) => a - b);
     assert.ok(drawn[0] >= 0 && drawn[drawn.length - 1] <= 1, key);
     const off = Math.max(...drawn.map((share, index) => Math.abs(share - index / drawn.length)));
@@ -440,19 +439,48 @@ test("gaps are drawn evenly between the ends of the set of Delussu and others 20
   }
 });
 
-test("as many disks have a gap as van der Marel and Mulders 2021 count with structure by the mass of the star", () => {
+const ringedOf = (suns: number, least: number) => {
+  const gaps = Array.from({ length: 4000 }, (_, luck) => drawnGapOf(suns * SUN_MASS, luck));
+  for (const [luck, gap] of gaps.entries()) {
+    assert.deepEqual(gap ?? gapOf(suns * SUN_MASS, luck), gapOf(suns * SUN_MASS, luck));
+  }
+  return gaps.filter((gap) => gap !== undefined && gap.ring >= least).length / gaps.length;
+};
+
+test("as many disks have a ring past 25 AU as van der Marel and Mulders 2021 count with structure by the mass of the star", () => {
   for (const [suns, counted, off] of [
     [0.3, 0.09, 0.08],
     [0.75, 0.27, 0.12],
     [1.25, 0.5, 0.27],
     [2, 0.63, 0.2],
   ]) {
-    const gaps = Array.from({ length: 4000 }, (_, luck) => drawnGapOf(suns * SUN_MASS, luck));
-    const share = gaps.filter((gap) => gap !== undefined).length / gaps.length;
+    const share = ringedOf(suns, 25 * AU);
     assert.ok(Math.abs(share - counted) < off, `${suns} Suns: ${share} for ${counted}`);
-    for (const [luck, gap] of gaps.entries()) {
-      assert.deepEqual(gap ?? gapOf(luck), gapOf(luck));
-    }
+  }
+});
+
+test("as many disks have a ring past 4 AU as Guerra-Alvarado and others 2025 see in Lupus, and as many as they may have missed in the smallest", () => {
+  for (const [suns, seen, missed, count] of [
+    [0.15, 6, 11, 30],
+    [0.35, 3, 3, 7],
+    [0.57, 12, 4, 20],
+    [1.1, 2, 0, 5],
+  ]) {
+    const share = ringedOf(suns, 4 * AU);
+    const chance = Math.sqrt((share * (1 - share)) / count);
+    const [least, most] = [seen / count - 2 * chance, (seen + missed) / count + 2 * chance];
+    assert.ok(share > least && share < most, `${suns} Suns: ${share} for ${least} to ${most}`);
+  }
+});
+
+test("the wall of a gap ends where equation 33 of Kanagawa and others 2018 leaves all of the gas", () => {
+  for (const [ratio, height, stirring] of [
+    [1e-3, 0.05, 1e-3],
+    [2e-3, 0.08, 3e-4],
+  ]) {
+    const wall = wallOf(ratio, height, stirring);
+    const leftAt = gappedOf(ratio, height, stirring);
+    assert.ok(leftAt(0.999 * wall) < 1 && leftAt(1.001 * wall) === 1, `${wall}`);
   }
 });
 
@@ -581,7 +609,7 @@ test("cores in a ring share what they sweep from it by how fast they sweep, and 
   assert.ok(fallen >= taken * (1 - 1e-9), `${fallen / taken}`);
 });
 
-const GAPPED = { hour: 0.25 * MEGAYEAR, place: 0.5, mass: 600 * EARTH_MASS };
+const GAPPED = { hour: 0.25 * MEGAYEAR, ring: 25 * AU, mass: 600 * EARTH_MASS };
 
 test("a gap holds a ring of dust at its outer wall that smooth disks have long lost, by cells four times narrower the same within a third, and its books close", () => {
   const cloud = cloudOf(3);
@@ -609,6 +637,7 @@ test("a gap holds a ring of dust at its outer wall that smooth disks have long l
       [most, ring] = [ringed.solidAt(orbit), orbit];
     }
   }
+  assert.ok(ring > 0.75 * GAPPED.ring && ring < 1.05 * GAPPED.ring, `${ring / AU} AU`);
   assert.ok(ringed.solidAt(ring / 2) < 1e-2 * most, `${ringed.solidAt(ring / 2) / most}`);
   assert.ok(ringed.solidAt(ring * 2) < 0.1 * most, `${ringed.solidAt(ring * 2) / most}`);
 });
@@ -636,7 +665,7 @@ const lightOf = (suns: number, seed: number, isRinged: boolean) => {
   };
   const cloud = { ...drawn, crowd: { ...drawn.crowd, light: 3.5 } };
   const { level, end } = gasDiskOf(lit, cloud, 0.5, null, 0, COARSE);
-  const dust = dustOf(level, mass, sharesOf(drawn), isRinged ? { gap: gapOf(seed) } : {});
+  const dust = dustOf(level, mass, sharesOf(drawn), isRinged ? { gap: gapOf(mass, seed) } : {});
   const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
   const wider = 1.1;
   return [1, 2, 3].flatMap((age) => {
@@ -667,7 +696,7 @@ const lightOf = (suns: number, seed: number, isRinged: boolean) => {
 test("the light of made disks falls with its wavelength as Ansdell and others 2018 fit it in Lupus, the faster the fainter it is, within what a tenth of the flux makes in either band", () => {
   const lights = [0.2, 0.5, 1].flatMap((suns) =>
     Array.from({ length: 24 }, (_, seed) =>
-      lightOf(suns, seed + 1, seed + 0.5 < 24 * ringedShareOf(suns * SUN_MASS)),
+      lightOf(suns, seed + 1, seed + 0.5 < 24 * GAPS.share),
     ).flat(),
   );
   const close = (Math.SQRT2 * 0.1) / Math.log(338 / 225.4);

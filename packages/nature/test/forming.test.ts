@@ -376,7 +376,7 @@ test("growth in disks with a gap keeps its solids, and has more than twice the p
   for (const disk of [0, 1]) {
     const host = hostOf(0.2, 2);
     const { cloud, gas } = sunOf(disk, host);
-    const [smooth, ringed] = [{}, { gap: gapOf(disk + 1) }].map((setup) =>
+    const [smooth, ringed] = [{}, { gap: gapOf(host.mass, disk + 1) }].map((setup) =>
       formingOf(gas, host.mass, cloud, { luck: disk + 1, ...setup }),
     );
     keepsItsSolids(ringed, `disk ${disk} with a gap`);

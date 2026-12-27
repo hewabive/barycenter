@@ -25,17 +25,17 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 | Class I                                 | counted | ours | scatter | by carbon | scatter by carbon |
 | --------------------------------------- | ------- | ---- | ------- | --------- | ----------------- |
-| Perseus at 1.3 mm, mJy                  | 7.46    | 6.30 | 0.59    | 16.0      | 0.53              |
-| Perseus at 9 mm, µJy                    | 104     | 15.7 | 0.70    | 166       | 0.59              |
-| Orion at 0.87 mm, mJy                   | 16      | 8.71 | 0.59    | 18.6      | 0.53              |
-| Orion at 9 mm, µJy                      | 79      | 8.43 | 0.70    | 89.2      | 0.59              |
-| Ophiuchus at 1.33 mm, Earths            | 3.83    | 15.6 | 0.59    | 39.9      | 0.53              |
-| Ophiuchus round 0.3 to 0.7 Suns, Earths | 14.4    | 27.9 | 0.45    | 67.6      | 0.41              |
+| Perseus at 1.3 mm, mJy                  | 7.46    | 6.61 | 0.60    | 16.8      | 0.53              |
+| Perseus at 9 mm, µJy                    | 104     | 18.4 | 0.64    | 174       | 0.59              |
+| Orion at 0.87 mm, mJy                   | 16      | 9.24 | 0.59    | 19.7      | 0.52              |
+| Orion at 9 mm, µJy                      | 79      | 9.86 | 0.64    | 93.4      | 0.59              |
+| Ophiuchus at 1.33 mm, Earths            | 3.83    | 16.3 | 0.60    | 41.8      | 0.53              |
+| Ophiuchus round 0.3 to 0.7 Suns, Earths | 14.4    | 28.8 | 0.45    | 69.9      | 0.40              |
 
 - The counts are of Tychoniec and others (2020, their table A.2), Tobin and others (2020, their tables 7 and 8), Williams and others (2019, their table 2) and Trapman and others (2025b, their table 2), the last two in Earths by one recipe. The median of Orion at 9 mm is taken down by 1.9, as the disks seen there are so much brighter than all at 0.87 mm, and it still holds some light of hot gas (computed here from Tobin and others 2020).
 - Over both makes of grains the birth stands by Perseus and Orion: at 0.87 and 1.3 mm by either, within about twice, at 9 mm by carbon alone. So where gas lands is not fitted anew.
-- The disks here are thick: they show 0.14 of what thin dust would at 1.3 mm and 0.57 at 9 (computed here).
-- A landing radius of 1.5 AU, or a stirring of 0.01 or 0.1, takes that light and its radii further from both regions. One of 6 AU would bring the light to 0.96 and 0.61 of theirs, with radii a tenth too wide and Ophiuchus further off (500 stars each, computed here). Their dust holds 63 percent of itself within 25 AU on the median (computed here), where Class I disks of Orion hold it within 27 (Sheehan and others 2022, their table 2).
+- The disks here are thick: they show 0.14 of what thin dust would at 1.3 mm and 0.55 at 9 (computed here).
+- A landing radius of 1.5 AU, or a stirring of 0.01 or 0.1, takes that light and its radii further from both regions. One of 6 AU would bring the light to 1.00 and 0.66 of theirs, with radii a tenth too wide and Ophiuchus further off (500 stars each, computed here). Their dust holds 63 percent of itself within 22 AU on the median (computed here), where Class I disks of Orion hold it within 27 (Sheehan and others 2022, their table 2).
 - No made disk breaks under its own weight. The least Toomre parameter, c_s Ω/(πGΣ), of any ring at any time is 2.4, 1.7, 1.4 and 1.3 in twelve disks each round 0.2, 0.5, 1 and 2 Suns, in the first ten thousand years of the infall or as it ends, and a thin disk breaks under 1 (computed here; Kratter and Lodato 2016, their equations 2 and 14).
 - So the module makes no brown dwarfs by the breaking of disks; those of [companions](companions.md) are drawn.
 
@@ -45,7 +45,7 @@ Tests: `packages/nature/test/nebula.test.ts`.
 - The gas of made disks goes as about the 0.9 power of the star. What falls onto stars of two million years asks for 1.6 ± 0.2 (computed here from Manara and others 2017 and Alcalá and others 2017).
 - All clouds feed their disks at one pace, and only the landing radius is drawn. So disks of one star are more alike than measured ones, few are heavy, and none breaks, though broken ones are seen (Kratter and Lodato 2016).
 - Class 0 disks are lighter here than the 158 Earths of dust of Tychoniec and others (2020).
-- At 9 mm Class I disks with our grains are 7 times too dim for Perseus and 9 for Orion. From 9 to 1.3 mm their light goes as the 3.0 power of the frequency, for 2.1 in Perseus, and to 0.87 as the 2.9, for 2.2 in Orion; by carbon as the 2.3 (1500 stars, computed here).
-- No size of grains and no more dust mends that with the opacities of [disk-light](disk-light.md): at the size that shines most in each ring they reach 0.33 of Perseus, and with eight times the dust 0.53, then 1.8 times too bright at 1.3 mm (120 stars, computed here).
-- Class I disks here shine 4.1 times as bright as those of Ophiuchus by our grains, on the very edge of what the errors of both allow, and 10 times by carbon, though 1.9 and 4.7 times the ten of AGE-PRO there. Some of the Class I of Ophiuchus may be Class II seen through dust (Tobin and others 2020, their section 4.1).
+- At 9 mm Class I disks with our grains are 6 times too dim for Perseus and 8 for Orion. From 9 to 1.3 mm their light goes as the 3.0 power of the frequency, for 2.1 in Perseus, and to 0.87 as the 2.9, for 2.2 in Orion; by carbon as the 2.3 (1500 stars, computed here).
+- No size of grains and no more dust mends that with the opacities of [disk-light](disk-light.md): at the size that shines most in each ring they reach 0.37 of Perseus, and with eight times the dust 0.63, then 1.9 times too bright at 1.3 mm (120 stars, computed here).
+- Class I disks here shine 4.3 times as bright as those of Ophiuchus by our grains, on the very edge of what the errors of both allow, and 11 times by carbon, though 2.0 and 4.9 times the ten of AGE-PRO there. Some of the Class I of Ophiuchus may be Class II seen through dust (Tobin and others 2020, their section 4.1).
 - A disk round both stars of a pair gets gas only where the hole they keep is narrower than the landing radius. A wide pair may gather its own gas farther out, as what made it turned faster; the module does not know that.

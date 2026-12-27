@@ -1,4 +1,4 @@
-import type { Mixture } from "./cloud.ts";
+import { bell, type Mixture } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -39,7 +39,7 @@ export interface Grains {
 
 export interface Gap {
   hour: number;
-  place: number;
+  ring: number;
   mass: number;
 }
 
@@ -120,16 +120,14 @@ export const GRAINS: Grains = {
   fresh: 1e-6,
 };
 export const GAPS = {
+  share: 0.65,
+  rings: { middle: 35 * ASTRONOMICAL_UNIT, steep: 1.25, wide: 0.55 },
   hours: [0.1e6 * YEAR, 0.4e6 * YEAR],
-  places: [0.05, 0.75],
   masses: [150 * EARTH_MASS, 1050 * EARTH_MASS],
   deep: 0.04,
   wall: { steep: 4, foot: 0.32 },
 };
-export const RINGED = [
-  { share: 0.13, steep: 1.46 },
-  { share: 0.2, steep: 0.57 },
-];
+const SETTLED = 6;
 const GAP_SALT = 0x1f83d9ab;
 const RINGED_SALT = 0x5be0cd19;
 const SHAKEN = { everyWay: 2.6, least: 1e-3 };
@@ -146,7 +144,6 @@ export interface Clumping {
 }
 
 export const CLUMPING: Clumping = { pace: 0.1, neededAt };
-const WITHIN = -Real.expm1(-1);
 export const MIXED = 10;
 const CALM = 1.01;
 const VAPOUR = { level: 28.868, slope: 6132.9, weight: 18.015 };
@@ -165,29 +162,32 @@ const EVEN = 1e-6;
 const CARRIED = 1.5;
 const PASSING = { from: -5, stride: 0.02, count: 800 };
 
-export function gapOf(luck: number): Gap {
+export function gapOf(star: number, luck: number): Gap {
   const random = createRandom(luck ^ GAP_SALT);
   const between = ([least, most]: number[]) => least + (most - least) * random.next();
+  const { middle, steep, wide } = GAPS.rings;
   return {
     hour: between(GAPS.hours),
-    place: between(GAPS.places),
     mass: between(GAPS.masses),
+    ring: middle * Real.pow(star / SUN_MASS, steep) * Real.pow(10, wide * bell(random)),
   };
 }
 
-export function ringedShareOf(star: number): number {
-  return RINGED.reduce(
-    (sum, { share, steep }) => sum + share * Real.pow(star / SUN_MASS, steep),
-    0,
-  );
+export function drawnGapOf(star: number, luck: number): Gap | undefined {
+  return createRandom(luck ^ RINGED_SALT).next() < GAPS.share ? gapOf(star, luck) : undefined;
 }
 
-export function drawnGapOf(star: number, luck: number): Gap | undefined {
-  return createRandom(luck ^ RINGED_SALT).next() < ringedShareOf(star) ? gapOf(luck) : undefined;
+function widthOf(ratio: number, height: number, stirring: number): number {
+  return (ratio * ratio) / (height * height * height * stirring);
+}
+
+export function wallOf(ratio: number, height: number, stirring: number): number {
+  const wide = widthOf(ratio, height, stirring);
+  return ((1 + GAPS.wall.foot) / GAPS.wall.steep) * Math.sqrt(Math.sqrt(wide));
 }
 
 export function gappedOf(ratio: number, height: number, stirring: number) {
-  const wide = (ratio * ratio) / (height * height * height * stirring);
+  const wide = widthOf(ratio, height, stirring);
   const floor = 1 / (1 + (GAPS.deep * wide) / (height * height));
   const steep = GAPS.wall.steep / Math.sqrt(Math.sqrt(wide));
   return (apart: number) => Math.max(floor, Math.min(1, steep * Math.abs(apart) - GAPS.wall.foot));
@@ -305,19 +305,17 @@ export function dustOf(
     }
   };
 
-  const dig = ({ place, mass }: Gap) => {
-    read(time);
-    const lying = gas.reduce((sum, surface, cell) => sum + surface * areas[cell], 0);
-    let [cell, left] = [0, WITHIN * lying];
-    while (cell < count - 1 && left > gas[cell] * areas[cell]) {
-      left -= gas[cell] * areas[cell];
-      cell++;
-    }
-    const reach = Math.sqrt(edges[cell] * edges[cell] + left / (Math.PI * gas[cell]));
-    const orbit = place * reach;
+  const heightAt = (orbit: number) => {
     level.readAt(orbit, time, local);
-    const height = Math.sqrt(squaredSoundOf(local.heat)) / (turnAt(orbit) * orbit);
-    const gappedAt = gappedOf(mass / star, height, stirring);
+    return Math.sqrt(squaredSoundOf(local.heat)) / (turnAt(orbit) * orbit);
+  };
+
+  const dig = ({ ring, mass }: Gap) => {
+    let orbit = ring;
+    for (let turn = 0; turn < SETTLED; turn++) {
+      orbit = ring / (1 + wallOf(mass / star, heightAt(orbit), stirring));
+    }
+    const gappedAt = gappedOf(mass / star, heightAt(orbit), stirring);
     leftAt = (at) => gappedAt(at / orbit - 1);
     for (const [at, middle] of places.entries()) {
       dips[at] = leftAt(middle);

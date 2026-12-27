@@ -968,7 +968,7 @@ test("a core at the gap of a disk takes the pebbles that lie there, is pushed ou
   const cloud = cloudOf(3);
   const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
   const disk = gasDiskOf(star, cloud, 0.5);
-  const gap = { hour: 0.25 * MEGAYEAR, place: 0.5, mass: 600 * EARTH_MASS };
+  const gap = { hour: 0.25 * MEGAYEAR, ring: 25 * AU, mass: 600 * EARTH_MASS };
   const [smooth, ringed] = [{}, { gap }].map((setup) => {
     const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud), setup);
     dust.advance(MEGAYEAR);
