@@ -2094,10 +2094,9 @@ export function shaped(
     };
     return {
       hoard: hoardOf(kept, fled),
-      booked: (change) => {
-        const kept = books.hoard.surface + change;
-        return hoardOf(kept, spreadOf(top - kept));
-      },
+      brought: top,
+      asked,
+      booked: (part) => hoardOf(top - part * asked, part * flown),
       reach: {
         carbon: kept,
         given: given / carried.span,
@@ -3097,10 +3096,11 @@ export function shaped(
     if (starved && (!start.seat.open || start.seat.held)) {
       return null;
     }
-    const { shares, seat, cycle } =
-      starved && whole.cycle !== null
+    const { shares, seat } =
+      starved && whole.seat.held
         ? passedOver({ ...found, balance: "frozen" }, start.seat, span)
         : whole;
+    const cycle = starved ? null : whole.cycle;
     if (strayed(found, seat)) {
       return null;
     }
@@ -3109,11 +3109,21 @@ export function shaped(
       ...shares.frozen.map((share, index) => ({ one: frozen[index], ...share })),
     ]
       .filter(({ time }) => time > 0)
-      .map(({ one, time, change }) => ({
-        one,
-        share: time / span,
-        change: change / (time / span),
-      }));
+      .map(({ one, time, change }) => ({ one, share: time / span, change }));
+    const [thawed, closed] = [true, false].map((open) => {
+      const own = parts.filter(({ one }) => one.open === open);
+      return {
+        asked: own.reduce((sum, { one, share }) => sum + share * one.carbon.asked, 0),
+        taken: own.reduce(
+          (sum, { one, share, change }) =>
+            sum + share * (one.carbon.brought - books.hoard.surface) - change,
+          0,
+        ),
+      };
+    });
+    const drewOf = (own: typeof thawed, other: typeof thawed) =>
+      own.asked > 0 ? (own.taken + (other.asked > 0 ? 0 : other.taken)) / own.asked : 0;
+    const [drewOpen, drewFrozen] = [drewOf(thawed, closed), drewOf(closed, thawed)];
     const breathing = parts.flatMap(({ one, share }) =>
       one.read.breath === null ? [] : [{ share, value: one.read.breath }],
     );
@@ -3133,9 +3143,9 @@ export function shaped(
     const told = soundedAt(carbon, beside, { ledger, fled });
     const shown = told !== null && told.open === warm ? told : beside;
     const mixed = mixedOf(
-      parts.map(({ one, share, change }) => ({
+      parts.map(({ one, share }) => ({
         share,
-        value: stocksOf(one.carbon.booked(change)),
+        value: stocksOf(one.carbon.booked(one.open ? drewOpen : drewFrozen)),
       })),
     );
     const { hoard } = shown.carbon;

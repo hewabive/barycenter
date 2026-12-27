@@ -31,7 +31,7 @@ Tests: `packages/nature/test/glacials.test.ts`, `life.test.ts` ("the freezes of 
 - A body goes along its branch to the edge, over to the other and along that, and is in its cycle once its carbon passes the mean of it. From there each step ends at that mean, however it is cut.
 - Each climate counts for the time spent beside it, and gains or loses the carbon of that time. Carbon, oxygen, nitrogen, the gas that fled and the water that broke up are laid together by those times; each climate keeps its mass, so the step does. Land weathers in the open ones alone.
 - Air and sea share their carbon at once in either state, as a turn is long beside the million years that takes under ice ([frozen-sea](frozen-sea.md)).
-- Water flees by the air of each state for its share of the time, and so does gas, with the carbon of that climate made good as it flees. 0.3 Earths at 0.52 AU of 0.7 Suns were walked spell by spell in steps of 0.2 million years. Over 0.9 to 1.9 billion years its cycle at detail 1 and 4 is open 16 and 14 percent less of the time, breaks up 15 and 9 percent less water, loses 6 and 7 percent more carbon and rusts 17 and 3 percent more rock (computed here).
+- Water flees by the air of each state for its share of the time, and so does gas, with the carbon of that climate made good as it flees. 0.3 Earths at 0.52 AU of 0.7 Suns were walked spell by spell in steps of 0.2 million years. Over 0.9 to 1.9 billion years its cycle at detail 1 and 4 is open 16 and 14 percent less of the time, breaks up 15 and 9 percent less water, loses 0 and 2 percent less carbon and rusts 17 and 3 percent more rock (computed here).
 - The state told has lost the gas of its step, not that of its own climate.
 
 ### U4 The state at an age (`phaseOf`)

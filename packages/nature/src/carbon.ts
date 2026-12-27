@@ -85,7 +85,9 @@ export interface Sinks {
 
 export interface Hoarding {
   hoard: Hoard;
-  booked: (change: number) => Hoard;
+  brought: number;
+  asked: number;
+  booked: (part: number) => Hoard;
   reach: Reach;
   miss: number;
   dioxide: number;
