@@ -637,10 +637,12 @@ export function settle(
       const scaled = Math.min(STRETCH_MOST, stretch * scale);
       planet.orbit = factor * shifted(index, spread);
       planet.stretch = scaled + (STRETCH_MOST - scaled) * rise;
-      planet.tilt = tilt * scale + (planet.stretch - scaled) / 2;
+      const isBack = tilt > Math.PI / 2;
+      const lean = (isBack ? Math.PI - tilt : tilt) * scale + (planet.stretch - scaled) / 2;
+      planet.tilt = isBack ? Math.PI - lean : lean;
       sum += momentumOf(planet, star);
     }
-    return sum - momentum;
+    return momentum < 0 ? momentum - sum : sum - momentum;
   };
   const solve = (low: number, high: number, run: (value: number) => number) => {
     const [first, last] = [run(low), run(high)];
@@ -667,7 +669,7 @@ export function settle(
   if (miss < 0) {
     return (
       (many && solve(0, SPREAD_MOST, (spread) => place(spread, 1))) ||
-      solve(0, 1, (scale) => place(many ? SPREAD_MOST : 0, scale))
+      solve(0, 1, (scale) => place(0, scale))
     );
   }
   return (

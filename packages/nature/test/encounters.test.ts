@@ -22,6 +22,7 @@ import {
   roundedBy,
   STRETCH_MOST,
   secularOf,
+  settle,
   sizeOf,
   totalsOf,
   unheldIn,
@@ -295,6 +296,39 @@ test("a crossing in which every body falls, or all but one it throws out, gives 
   const throwing = emptied.filter(({ ejected }) => ejected.length > 0).length;
   assert.ok(throwing > 5 && emptied.length - throwing > 20, `${throwing} of ${emptied.length}`);
   assert.ok(balanced(emptied) > 0);
+});
+
+test("bodies settle on the energy and angular momentum asked where the giant turns backward, near the paths they had, and on the mirrored ones if all are mirrored", () => {
+  const laid = (isMirrored: boolean) => {
+    const giant = { ...planetOf(7 * JUPITER_MASS, 0.3 * AU), stretch: 0.88, tilt: 2.6 };
+    const small = { ...planetOf(0.05 * JUPITER_MASS, 0.36 * AU), id: 1, stretch: 0.24, tilt: 0.12 };
+    return [giant, small].map((one) => ({
+      ...one,
+      tilt: isMirrored ? Math.PI - one.tilt : one.tilt,
+    }));
+  };
+  const settledOn = (isMirrored: boolean, share: number) => {
+    const bodies = laid(isMirrored);
+    const { energy, momentum } = totalsOf(bodies, SUN_MASS);
+    assert.ok(settle(bodies, 1.002 * energy, share * momentum, SUN_MASS), `${share}`);
+    const held = totalsOf(bodies, SUN_MASS);
+    assert.ok(Math.abs(held.energy / (1.002 * energy) - 1) < 1e-9);
+    assert.ok(Math.abs(held.momentum / (share * momentum) - 1) < 1e-9);
+    return bodies;
+  };
+  for (const share of [0.99, 1.003, 1.01]) {
+    const [bodies, mirrored] = [settledOn(false, share), settledOn(true, share)];
+    for (const [at, { orbit, stretch, tilt }] of bodies.entries()) {
+      assert.ok(
+        Math.abs(orbit / laid(false)[at].orbit - 1) < 0.05,
+        `${orbit / AU} AU for ${share}`,
+      );
+      const other = mirrored[at];
+      assert.ok(Math.abs(other.orbit / orbit - 1) < 1e-9);
+      assert.ok(Math.abs(other.stretch - stretch) < 1e-9);
+      assert.ok(Math.abs(Math.PI - other.tilt - tilt) < 1e-9, `${tilt}`);
+    }
+  }
 });
 
 test("every encounter after the gas holds energy and angular momentum on made Sun disks", () => {
