@@ -50,7 +50,7 @@ export function oligarchsOf(run: number): GivenPlanet[] {
       made: { gas: 0, water: 0, blows: met.flatMap(({ blow }) => blow ?? []) },
       levels,
       done: levels[levels.length - 1].time,
-      history,
+      moves: history,
     };
   });
 }
