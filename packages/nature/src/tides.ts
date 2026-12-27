@@ -1,3 +1,4 @@
+import { balanced } from "./contacts.ts";
 import { spreadOf } from "./disks.ts";
 import { limitOf, paceOf } from "./figure.ts";
 import { interiorOf, turningOf } from "./interior.ts";
@@ -865,7 +866,7 @@ function driveOf(
   const pullBy = (sign: (member: number) => number) => {
     const heft = heftOf(
       riders.map((rider, member) => ({
-        mass: passive[member] ? 0 : rider.mass,
+        mass: rider.mass,
         orbit: orbits[member],
         sign: sign(member),
       })),
@@ -1126,6 +1127,8 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
   const births = new Map<string, number>();
   const meetings = new Map<Unit, Map<Unit, Meeting | null>>();
   const opened = new Map<Tie, Lock>();
+  const closed = new Map<Tie, Lock>();
+  let parted: { time: number; ties: Tie[] } = { time: -NEVER, ties: [] };
   const lefts = new Map<number, { since: number; stretch: number }[]>();
   const locks: Lock[] = [];
   const pairOf = (one: number, other: number) => `${Math.min(one, other)}:${Math.max(one, other)}`;
@@ -1296,7 +1299,10 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       const far = lineOf(high, outer, start);
       const ratio = far.value / near.value;
       const floor = floorOf(inner, outer, start, stop);
-      const parting = paceAt(high.pieces, start) >= paceAt(low.pieces, start);
+      const parting =
+        paceAt(high.pieces, start) >= paceAt(low.pieces, start) ||
+        (start === parted.time &&
+          parted.ties.some((tie) => tie.inner === inner && tie.outer === outer));
       const crossing: Level[] = [
         { value: floor, step: null, slant: false },
         ...levels.filter(({ value }) => value > floor * (1 + CLOSE)),
@@ -1379,15 +1385,12 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     );
     return { orbits, forced, heats, drives };
   };
-  const sidesOf = (members: number[], ties: Tie[], without: Tie | null, from: number) => {
+  const sidesOf = (ties: Tie[], from: number) => {
     const side = new Set<number>([from]);
     const queue = [from];
     while (queue.length > 0) {
       const entry = queue.pop() ?? from;
       for (const tie of ties) {
-        if (tie === without) {
-          continue;
-        }
         const next = tie.inner === entry ? tie.outer : tie.outer === entry ? tie.inner : -1;
         if (next >= 0 && !side.has(next)) {
           side.add(next);
@@ -1395,7 +1398,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
         }
       }
     }
-    return members.filter((entry) => side.has(entry));
+    return [...side];
   };
   const sortedBy = (members: number[], values: Map<number, number>) =>
     [...members].sort((left, right) => (values.get(left) ?? 0) - (values.get(right) ?? 0));
@@ -1437,13 +1440,55 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
           );
     return { anchor, scales, leg };
   };
-  const paceAlong = (side: number[], ties: Tie[], time: number, values: Map<number, number>) => {
-    const sorted = sortedBy(side, values);
-    const { pieces } =
-      sorted.length === 1
-        ? aloneAt(sorted[0], time, values)
-        : chainOf(sorted, ties, time, values).leg;
-    return paceAt(pieces, time);
+  const swungOf = (entry: number, time: number, values: Map<number, number>, held: boolean) => {
+    const rider = entries[entry];
+    const at = stageAt(bearer, time);
+    const orbit = orbitOf(values.get(entry) ?? 0, time);
+    const swing = rider.mass * Math.sqrt(orbit);
+    if (!own(entry)) {
+      const pace = paceAt(fixed[entry].pieces, time);
+      return { swing, pace, least: pace, most: pace };
+    }
+    const spin = spinAt(time);
+    const [sign] = signsOf(bearer, [rider], [orbit], time, spin);
+    const pace =
+      rider.led && time < bearer.tied && spin.held(time)
+        ? paceAt(aloneAt(entry, time, values).pieces, time)
+        : (sign * pullOf(givingAt(bearer, at), rider.mass)) / Real.pow(orbit, POWER);
+    const { far } = limitsOf(bearer, at, rider);
+    const month = hemOf(rider, orbit, wavedIn(givingAt(bearer, at)));
+    const rest = Math.min(far, Real.pow(widthAt(bearer, at) * month, POWER)) * (1 - CLOSE);
+    const walled = held && sign > 0 && (values.get(entry) ?? 0) >= rest;
+    return { swing, pace, least: -NEVER, most: walled ? 0 : NEVER };
+  };
+  const balanceOf = (members: number[], ties: Tie[], time: number, values: Map<number, number>) => {
+    const sorted = sortedBy(members, values);
+    const contacts = ties.map(({ inner, outer, step }) => {
+      const [near, far] = [sorted.indexOf(inner), sorted.indexOf(outer)];
+      const between = far - near + (step === null ? sorted.length : 0);
+      return { inner: near, outer: far, rank: between * sorted.length + near };
+    });
+    const loose = new Set<number>();
+    for (;;) {
+      const { pushes } = balanced(
+        sorted.map((entry) => swungOf(entry, time, values, !loose.has(entry))),
+        contacts,
+      );
+      const shoved = ties.flatMap(({ inner, outer, step }, at) =>
+        step === null &&
+        pushes[at] > 0 &&
+        entries[inner].mass > entries[outer].mass &&
+        !loose.has(outer)
+          ? [outer]
+          : [],
+      );
+      if (shoved.length === 0) {
+        return ties.filter((_, at) => pushes[at] > 0);
+      }
+      for (const entry of shoved) {
+        loose.add(entry);
+      }
+    }
   };
   const buildOf = (
     members: number[],
@@ -1496,40 +1541,16 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     ties: Tie[],
     time: number,
     values: Map<number, number>,
-    fresh: Set<Tie>,
   ): Unit[] => {
     const left = new Set(members);
     const formed: Unit[] = [];
     while (left.size > 0) {
       const [first] = left;
-      const part = sidesOf(members, ties, null, first);
+      const part = sidesOf(ties, first);
       for (const entry of part) {
         left.delete(entry);
       }
-      const inside = ties.filter((tie) => part.includes(tie.inner) && part.includes(tie.outer));
-      const parting = inside.find((tie) => {
-        if (fresh.has(tie)) {
-          return false;
-        }
-        const [inner, outer] = [tie.inner, tie.outer].map((entry) => {
-          const side = sidesOf(part, inside, tie, entry);
-          const held = inside.filter((other) => other !== tie && side.includes(other.inner));
-          return paceAlong(side, held, time, values);
-        });
-        return outer >= inner;
-      });
-      if (parting !== undefined) {
-        formed.push(
-          ...formOf(
-            part,
-            inside.filter((tie) => tie !== parting),
-            time,
-            values,
-            fresh,
-          ),
-        );
-        continue;
-      }
+      const inside = ties.filter((tie) => part.includes(tie.inner));
       const unit = buildOf(part, inside, time, values);
       if (inside.length > 0) {
         inside.forEach((tie) => {
@@ -1653,19 +1674,56 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       spans[entry].push({ from: time, to: NEVER, unit });
     }
   };
-  const replace = (old: Unit[], members: number[], ties: Tie[], time: number, fresh: Set<Tie>) => {
-    const values = new Map(members.map((entry) => [entry, levelOf(entry, time)]));
-    for (const unit of old) {
+  const replace = (old: Unit[], members: number[], ties: Tie[], time: number) => {
+    if (parted.time !== time) {
+      parted = { time, ties: [] };
+    }
+    const all = new Set(old);
+    const asked = new Set(members);
+    const met = new Set(ties);
+    const joins = (tie: Tie) =>
+      !met.has(tie) &&
+      (asked.has(tie.inner) || asked.has(tie.outer)) &&
+      [tie.inner, tie.outer].every((entry) => {
+        const unit = units.get(entry);
+        return asked.has(entry) || (unit !== undefined && !all.has(unit));
+      });
+    for (let tie = parted.ties.find(joins); tie !== undefined; tie = parted.ties.find(joins)) {
+      met.add(tie);
+      for (const entry of [tie.inner, tie.outer]) {
+        const unit = units.get(entry);
+        if (unit !== undefined && !all.has(unit)) {
+          all.add(unit);
+          for (const member of unit.members) {
+            asked.add(member);
+          }
+          for (const other of unit.ties) {
+            met.add(other);
+          }
+        }
+      }
+    }
+    const values = new Map([...asked].map((entry) => [entry, levelOf(entry, time)]));
+    const kept = balanceOf([...asked], [...met], time, values);
+    parted.ties = [
+      ...parted.ties.filter((tie) => !met.has(tie)),
+      ...[...met].filter((tie) => !kept.includes(tie)),
+    ];
+    for (const unit of all) {
       retire(unit, time);
     }
-    for (const unit of formOf(members, ties, time, values, fresh)) {
+    for (const unit of formOf([...asked], kept, time, values)) {
       settle(unit, time);
     }
     const standing = new Set<Tie>();
     for (const unit of live) {
       for (const tie of unit.ties) {
         standing.add(tie);
-        if (tie.step !== null && !opened.has(tie)) {
+        const shut = closed.get(tie);
+        if (shut !== undefined && shut.to === time) {
+          shut.to = NEVER;
+          opened.set(tie, shut);
+        } else if (tie.step !== null && !opened.has(tie)) {
           const lock = {
             inner: entries[tie.inner],
             outer: entries[tie.outer],
@@ -1676,6 +1734,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
             to: NEVER,
           };
           opened.set(tie, lock);
+          closed.set(tie, lock);
           locks.push(lock);
         }
         const lock = opened.get(tie);
@@ -1739,7 +1798,6 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
             unit.members.filter((entry) => entry !== gone),
             unit.ties.filter((tie) => tie.inner !== gone && tie.outer !== gone),
             unit.stop,
-            new Set(),
           );
         };
       }
@@ -1757,7 +1815,6 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
               unit.members,
               unit.ties.filter((other) => other !== tie),
               tie.loose,
-              new Set(),
             );
           };
         }
@@ -1817,7 +1874,6 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
                   unit.members.filter((entry) => entry !== squeezed),
                   unit.ties.filter((tie) => tie.inner !== squeezed && tie.outer !== squeezed),
                   meeting.time,
-                  new Set(),
                 );
               }
               return;
@@ -1839,7 +1895,6 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
               [...near.members, ...far.members],
               [...near.ties, ...far.ties, tie],
               meeting.time,
-              new Set([tie]),
             );
           };
         }

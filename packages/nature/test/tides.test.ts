@@ -320,8 +320,74 @@ test("moons that draw apart are never caught, and moons that cannot be caught ke
   const wedge = 2.625 * Math.cbrt((strays[0].mass + strays[1].mass) / (3 * jupiter.mass));
   const clear = (1 + 0.005 + wedge) / (1 - 0.005 - wedge);
   assert.ok(Math.abs(outer / inner / clear - 1) < 1e-6, `${outer / inner} against ${clear}`);
-  const alone = fateOf(bearer, pathOf(bearer, strays[0]), late).orbit;
-  assert.ok(Math.abs(inner / alone - 1) < 1e-6, "the heavier holds its course");
+  const [near, far] = strays.map(({ mass, orbit }) => ({ mass, level: orbit ** 6.5 }));
+  const [slow, fast] = [far.mass, near.mass].map((mass) => pullOf(jupiter, mass));
+  const step = clear ** 6.5;
+  const met = (far.level - step * near.level) / (step * fast - slow);
+  const pulled = near.mass ** 2 + far.mass ** 2 / clear ** 6;
+  const swung = near.mass + far.mass * Math.sqrt(clear);
+  const shared = near.level + fast * met + pullOf(jupiter, pulled / swung) * (late - met);
+  assert.ok(met > 0 && met < late, `${met / GIGAYEAR}`);
+  assert.ok(Math.abs(inner / shared ** (1 / 6.5) - 1) < 1e-9, "the two share their momentum");
+});
+
+const PRESSED_BEARER: Bearer = {
+  ...bearerOf({ ...earth, mass: 2e25, radius: 1.2e7, day: 12 * HOUR }, NEVER, 1.2e10),
+  rest: 0.36,
+  edge: 0.4,
+};
+const pressedMoon = (mass: number, orbit: number, stretch: number, born: number): Rider => ({
+  ...riderOf(mass, orbit, 1900),
+  stretch,
+  born: born * MYR,
+});
+const PRESSED = [
+  pressedMoon(9.47e20, 1.536e8, 0.3506, 0),
+  pressedMoon(1.2e21, 2.103e8, 0.4804, 10),
+  pressedMoon(1.58e22, 4.139e8, 0.0597, 20),
+  pressedMoon(4.79e20, 6.116e8, 0.7534, 0),
+  pressedMoon(4.31e21, 8.234e8, 0.0116, 20),
+];
+
+test("five moons that all press on each other at one moment go on together, whatever the order they are told in", () => {
+  const { paths } = trainOf(PRESSED_BEARER, PRESSED);
+  const told = [4, 2, 0, 3, 1];
+  const turned = trainOf(
+    PRESSED_BEARER,
+    told.map((at) => PRESSED[at]),
+  ).paths;
+  for (const time of [30 * MYR, GIGAYEAR, 5 * GIGAYEAR]) {
+    const orbits = paths.map((path) => fateOf(PRESSED_BEARER, path, time).orbit);
+    for (const [place, at] of told.entries()) {
+      const other = fateOf(PRESSED_BEARER, turned[place], time).orbit;
+      assert.ok(Math.abs(other / orbits[at] - 1) < 1e-12, `${at}: ${other} and ${orbits[at]}`);
+    }
+    for (let at = 1; at < orbits.length; at++) {
+      assert.ok(orbits[at] > orbits[at - 1], `${orbits}`);
+    }
+  }
+});
+
+test("moons that press on each other hold as much angular momentum as the tide alone has given them", () => {
+  const { paths } = trainOf(PRESSED_BEARER, PRESSED);
+  const { mass: host } = PRESSED_BEARER.stages[0];
+  const heldAt = (time: number) =>
+    paths.reduce((sum, path) => sum + swingAt(PRESSED_BEARER, path, time), 0);
+  const givenAt = (time: number) =>
+    paths.reduce((sum, { rider: { mass } }, at) => {
+      const { orbit } = fateOf(PRESSED_BEARER, paths[at], time);
+      const pace = pullOf(earthlike, mass) / orbit ** 6.5 / 13;
+      return sum + swingAt(PRESSED_BEARER, paths[at], time) * pace;
+    }, 0);
+  const earthlike = { ...PRESSED_BEARER.stages[0], tide: PRESSED_BEARER.tide };
+  const [from, until, steps] = [25 * MYR, 2 * GIGAYEAR, 4000];
+  const span = (until - from) / steps;
+  const given = Array.from({ length: steps }, (_, step) =>
+    givenAt(from + (step + 0.5) * span),
+  ).reduce((sum, torque) => sum + torque * span, 0);
+  const gained = heldAt(until) - heldAt(from);
+  const light = PRESSED.reduce((sum, { mass }) => sum + mass, 0) / host;
+  assert.ok(gained > 0 && Math.abs(gained / given - 1) < light, `${gained} for ${given}`);
 });
 
 test("a heavy moon falling as its planet slows to its month presses the moons inside it down in turn", () => {
