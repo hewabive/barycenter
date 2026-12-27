@@ -142,6 +142,17 @@ const turnedHohmannOf = (pull: number, from: number, to: number, turned: number)
   return Math.sqrt(round ** 2 + leaving ** 2 - 2 * round * leaving * Math.cos(turned));
 };
 
+const fallOf = (rails: Rails, [moon, planet]: [number, number], time: number, park: number) => {
+  const [moonAt, planetAt] = [moon, planet].map((id) => placedAt(rails, id, time));
+  const [far, speed] = [0, 3].map((from) =>
+    Math.hypot(...[0, 1, 2].map((at) => moonAt[from + at] - planetAt[from + at])),
+  );
+  const low = rails.radii[planet] + 3e5;
+  const free = speed - Math.sqrt((2 * rails.pulls[planet] * low) / (far * (far + low)));
+  const pull = rails.pulls[moon];
+  return Math.sqrt(free ** 2 + (2 * pull) / park) - Math.sqrt(pull / park);
+};
+
 const rocketSpanOf = (cost: number) =>
   ((PARKED_MASS * drive.exhaust) / drive.force) * (1 - Math.exp(-cost / drive.exhaust));
 
@@ -384,13 +395,17 @@ test("a way down to the body a moon circles is found from the moon", async (t) =
   await t.test("a given Earth from its Moon at 29 moments", { todo: WAY_DOWN_LOST }, () => {
     assert.deepEqual(missed, []);
   });
-  const { rails, parked, planet, moon: own, label } = scene();
+  const { rails, parked, heightOf, planet, moon: own, label } = scene();
   const { way, over } = downOf({ rails, parked }, [own, planet], 8000);
   const lost = !way.settled && over < 0;
   await t.test(label, { todo: lost ? WAY_DOWN_LOST : false }, () => {
     assert.ok(way.settled, `${over} m`);
     assert.ok(Math.abs(over - 3e5) < 1500);
-    assert.ok(way.cost < 1200);
+    const least = fallOf(rails, [own, planet], 8000, rails.radii[own] + heightOf(own));
+    assert.ok(
+      way.cost >= least / ABOVE_HOHMANN && way.cost <= ABOVE_HOHMANN * least,
+      `${way.cost} m/s where a fall of Hohmann from the moon takes ${least}`,
+    );
   });
 });
 
