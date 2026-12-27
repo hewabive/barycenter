@@ -7,6 +7,7 @@ Tests: `packages/nature/test/feeding.test.ts`.
 ## The law
 
 - It is the law of [cores](cores.md) with the gas at nothing, and no switch: planetesimals outlast the gas, only what calms them goes with it (Emsenhuber and others 2021a, their sections 3.3.2 and 6.1). They have no pebbles, no gas to take and no torque.
+- The planetesimals still grind one another as in the gas ([forming](forming.md)). No gas brings the pieces to a body, so what is ground is lost to the planets, booked by its mass, energy, momentum and heat (derived here).
 - A body eats from 5 Hill radii inside the nearest point of its orbit to 5 outside the farthest (their section 4.3.3), a zone that overlaps the next parted from it as in the gas.
 - It meets the planetesimals at its own speed through them too: the chance to catch one and the stirring hang on the eccentricity and tilt of the two relative to each other (Inaba and others 2001, their equation 6), by squares the sum of theirs and its own (derived here). A tenth of an Earth stretched by 0.3 eats about what it runs into, under a thirtieth of what a round one takes of the same ground (tested).
 - Their meetings share out stretch and tilt (`handedOf`): the planetesimals gain, the body loses, each part by its share of their relative motion (Ohtsuki and others 2002, their equations 6 and 22 to 26; the integrals of their equation 21 fitted here to 3 parts in 10⁵). A body weighs far more than one of them, so of its own stretch it keeps at the least theirs by the root of the ratio of their masses. It stays at its distance, and the angular momentum it gains is theirs (derived here). Its squared stretch and tilt fall by at most a fifth a step while they lead (`EASED`; chosen for play).
@@ -22,7 +23,7 @@ Tests: `packages/nature/test/feeding.test.ts`.
 
 - What a body eats brings its own angular momentum from the round orbit it lay on; stretch and tilt fall as the mass grows, and the energy left is heat (derived here).
 - What it throws out leaves with no energy, so the body pays for it and moves in (derived here; NGPPS leaves the body where it is). It is thrown in portions, each moving the body by at most a quarter of its half zone (`BUDGE`; chosen for play), so a body that leaves the ground it stirred stops throwing from it.
-- Ground that holds less than one planetesimal of rock is bare: a body there eats, throws and stirs nothing more (derived here; tested).
+- Ground that holds less than one planetesimal is bare: a body there eats, throws and stirs nothing more (derived here; tested).
 
 ## The walk
 
@@ -40,7 +41,7 @@ Tests: `packages/nature/test/feeding.test.ts`.
 
 ## Checks
 
-- How close is close enough: a factor of 2 in what is eaten, as the size of the planetesimals, 300 m, sets the pace and no work read here follows such growth round a light star (chosen for play).
+- How close is close enough: a factor of 2 in what is eaten, as the size of the planetesimals sets the pace and no work read here follows such growth round a light star (chosen for play).
 - Emsenhuber and others (2021a, their section 6): 46 seeds of 0.01 Earths in 3.67 Earths of planetesimals to 2 AU round the Sun, that do not meet, take half of them by 4 million years, a gas calming them, and little after. Here, with no gas at all, a third by 4.4 million years, a half by 40 and two thirds by 400. When they meet, theirs take nearly all; here none meets in 400 million years, and by 4 billion they take four fifths (computed here). Of 23 seeds theirs take over half when they meet; here a third, as they do not meet in 400 million years (computed here).
 - Ciesla and others (2015): round 0.2 Suns, with no gas, seeds of 0.01 Earths in as much of planetesimals to 0.8 AU end in the habitable zone at 0.05 to 0.1 AU slightly heavier than they began, within 10 to 20 percent of each other, most never having met. Here none meets, and the one there ends a twentieth heavier: its zone holds little and nothing comes in from beyond, where their planetesimals wander.
 - Kokubo and Ida (1998) follow by their orbits bodies that grow in 100 kg/m² of planetesimals at 1 AU: when they hold 34 percent of the mass they stand 5 to 10 Hill radii apart. Here seeds of 0.001 Earths laid 10 apart fall to 4 as they grow and stand 8 apart in the middle when they hold a third (tested), a third of the pairs under 5, waiting for their blow. Later, with the ground bare, they stand 20 to 30 apart (computed here).

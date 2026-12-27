@@ -20,6 +20,7 @@ import {
   type Medium,
   type Member,
   mediumOf,
+  radiusOf,
   STABLE,
   weakenedOf,
   zoneOf,
@@ -30,7 +31,7 @@ import { type Feeding, feedingOf } from "./feeding.ts";
 import { type Gathering, type Recorder, recorderOf, thinnedOf } from "./gathering.ts";
 import type { Joined } from "./history.ts";
 import { lifeIn } from "./metals.ts";
-import type { GasDisk } from "./nebula.ts";
+import { type GasDisk, heightOf } from "./nebula.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
@@ -46,13 +47,14 @@ import {
 } from "./resonance.ts";
 import { drawnTo, gasIn, type Standing, type Taker } from "./sinks.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
-import { type Belt, bandOf, noHours, swarmOf } from "./swarm.ts";
+import { type Belt, bandOf, type Eater, noHours, type Pieces, swarmOf } from "./swarm.ts";
 import { GONE_GAS, HORIZON, type Local } from "./viscous.ts";
 
 export interface Formed {
   solids: number;
   gas: number;
   pebbles: number;
+  pieces: number;
   orbit: number;
   born: number;
   gathered: number[];
@@ -66,7 +68,7 @@ export interface Formed {
   joinings: Joined[];
 }
 
-export interface Budget {
+export interface Budget extends Pieces {
   began: number;
   held: number;
   dust: number;
@@ -108,6 +110,7 @@ export interface FormingSetup {
   gap?: Gap | undefined;
   count?: number;
   stepShare?: number;
+  grinds?: boolean;
   given?: Given;
 }
 
@@ -140,6 +143,7 @@ interface Entry {
   crossed: number;
   pace: number;
   room: number;
+  awaited: number;
   before: CoreState;
 }
 
@@ -163,6 +167,7 @@ const SYNC = {
   dust: 0.02,
   settled: 1e4 * YEAR,
   drift: 0.05,
+  fed: 0.1,
   closing: 0.25,
   last: 1e-3,
 };
@@ -292,7 +297,7 @@ export function formingOf(
     given?.dust ?? dustOf(whole.level, star, sharesOf(mixture), gap === undefined ? {} : { gap });
   const base = given?.mediumOf(beside) ?? mediumOf(whole, star, mixture, dust, beside);
   const edge = disk.inner;
-  const swarm = swarmOf(dust, edge, mixture);
+  const swarm = swarmOf(dust, edge, star, mixture);
   let [zoneNear, zoneFar] = [0, Number.POSITIVE_INFINITY];
   const zoned = (lyingIn: (near: number, far: number) => number) => (near: number, far: number) => {
     const [low, high] = [Math.max(near, zoneNear), Math.min(far, zoneFar)];
@@ -307,6 +312,8 @@ export function formingOf(
       base.fill(place, orbit, Math.min(time, last));
     },
     solidsIn: zoned(swarm.solidsIn),
+    bodyIn: swarm.bodyIn,
+    grinds: setup.grinds ?? true,
   };
   const orbits = given
     ? []
@@ -354,18 +361,50 @@ export function formingOf(
       crossed: 0,
       pace: 0,
       room: SYNC.drift,
+      awaited: 0,
       before: { ...core.state },
     };
+  };
+  const firstAt = (orbit: number) => {
+    const half = zoneOf(orbit, SEEDS.embryo, star);
+    return swarm.bodyIn(orbit - half, orbit + half);
+  };
+  const raise = (entry: Entry) => {
+    const { core, own, gathered, hours, near, far } = entry;
+    const { orbit, solids, gas } = core.state;
+    const asked = SEEDS.grown * firstAt(orbit);
+    const lacking = asked - solids - gas;
+    if (!(lacking > 0)) {
+      return;
+    }
+    const half = zoneOf(orbit, asked, star);
+    const [low, high] = [Math.max(orbit - half, near), Math.min(orbit + half, far)];
+    const lying = high > low ? swarm.solidsIn(low, high) : 0;
+    if (!(lying > lacking)) {
+      return;
+    }
+    const given = FREEZING.map(() => 0);
+    const all = { rows: hours, share: 1 };
+    const got = swarm.drain(low, high, -Real.log1p(-lacking / lying), given, all);
+    core.state.solids += got;
+    own.fresh += got;
+    for (const [band, mass] of given.entries()) {
+      gathered[band] += mass;
+      own.boulders[band] += mass;
+    }
+    enter(entry);
+    core.refresh();
   };
   const seedOf = (waiting: Unborn, time: number): Entry | undefined => {
     const { orbit, id } = waiting;
     medium.fill(place, orbit, time);
-    const first = (4 / 3) * Math.PI * Real.pow(place.size, 3) * place.bulk;
+    const first = firstAt(orbit);
+    place.size = radiusOf(first, place.bulk);
     const asked = SEEDS.grown * first;
     const half = zoneOf(orbit, asked, star);
     const lying = swarm.solidsIn(orbit - half, orbit + half);
     waiting.calm = coldOf(place, orbit, star, lying / (4 * Math.PI * orbit * half)) || waiting.calm;
-    if (!(lying >= asked)) {
+    if (!(asked > 0 && lying >= asked)) {
       return undefined;
     }
     const [gathered, hours] = [FREEZING.map(() => 0), noHours()];
@@ -375,6 +414,9 @@ export function formingOf(
     return begunOf(orbit, id, time, gathered, hours, stirred);
   };
   const sow = (time: number) => {
+    for (const entry of entries) {
+      raise(entry);
+    }
     for (const waiting of [...unborn]) {
       const { orbit, id } = waiting;
       const outer = entries.findIndex(({ core }) => core.state.orbit > orbit);
@@ -537,12 +579,15 @@ export function formingOf(
       inclination: heavy.core.state.inclination,
       removed: 0,
       thinned: 0,
+      ground: 0,
+      pieces: one.pieces + two.pieces,
     };
     const earliest = (left: number | undefined, right: number | undefined) =>
       left === undefined ? right : right === undefined ? left : Math.min(left, right);
     core.isolated = earliest(low.core.isolated, high.core.isolated);
     core.crossover = heavy.core.crossover;
     core.feeding = low.core.feeding + high.core.feeding;
+    core.fed = low.core.fed + high.core.fed;
     const joined = (growth: Gathering[]): Joined => ({
       time: one.time,
       blow,
@@ -576,6 +621,7 @@ export function formingOf(
       crossed: 0,
       pace: 0,
       room: SYNC.drift,
+      awaited: 0,
       before: { ...core.state },
     };
     enter(entry);
@@ -754,23 +800,28 @@ export function formingOf(
     const { core, own } = entry;
     const now = core.state;
     const pebbles = now.pebbles - from.pebbles;
-    const big = Math.max(0, now.solids - from.solids - pebbles);
+    const small = now.pieces - from.pieces;
+    const big = Math.max(0, now.solids - from.solids - pebbles - small);
     const half = zoneOf(from.orbit, from.solids + from.gas, star);
     const [near, far] = [from.orbit - half, from.orbit + half];
     const [low, high] = [Math.max(near, entry.near), Math.min(far, entry.far)];
     const ofBig = FREEZING.map(() => 0);
     let whole = 0;
-    if (high > low) {
-      const wider = (far - near) / (high - low);
+    const leaving = now.removed + now.ground;
+    if (high > low && leaving > 0) {
+      const milling = now.ground / leaving;
+      const spread = (1 - milling) * ((far - near) / (high - low)) + milling;
       const share = now.removed > 0 ? Math.min(1, big / now.removed) : 0;
       const hours = { rows: entry.hours, share };
-      const off = swarm.drain(low, high, now.thinned * wider, ofBig, hours);
+      const worn = { share: milling / spread };
+      const off = swarm.drain(low, high, now.thinned * spread, ofBig, hours, undefined, worn);
       whole = now.removed > 0 ? Math.min(off, (big * off) / now.removed) : 0;
       shareOut(ofBig, off > 0 ? whole / off : 0);
       thrown += off - whole;
     }
     now.solids += whole - big;
-    [now.removed, now.thinned] = [0, 0];
+    entry.awaited += small;
+    [now.removed, now.thinned, now.ground] = [0, 0, 0];
     took += pebbles;
     if (core.middle !== undefined && pebbles > 0) {
       const band = bandOf(core.middle.heat);
@@ -796,6 +847,46 @@ export function formingOf(
     const square = (5 / 8) * now.eccentricity + now.inclination / 2;
     own.stirred += (0.5 * whole * square * GRAVITY * star) / now.orbit;
     own.fresh += whole;
+  };
+  const stream = (span: number) => {
+    const eaters = entries.map((entry): Eater => {
+      const { core, near, far } = entry;
+      const mass = massOf(entry);
+      const half = zoneOf(core.state.orbit, mass, star);
+      const [low, high] = [
+        Math.max(core.state.orbit - half, near),
+        Math.min(core.state.orbit + half, far),
+      ];
+      const isEating = !frozen(entry) && high > low;
+      return {
+        near: low,
+        far: high,
+        mass,
+        pace: isEating ? (core.rates.mill.pace * 2 * half) / (high - low) : 0,
+        stops: core.isolated !== undefined,
+        given: FREEZING.map(() => 0),
+      };
+    });
+    swarm.stream(span, eaters, (at, orbit) => {
+      disk.readAt(orbit, Math.min(time, last), at);
+      at.height = heightOf(at.heat, orbit, star);
+    });
+    for (const [index, entry] of entries.entries()) {
+      const { core, own, gathered } = entry;
+      const { given } = eaters[index];
+      const got = sumOf(given);
+      core.state.solids += got - entry.awaited;
+      core.state.pieces += got - entry.awaited;
+      core.fed = got / span;
+      entry.awaited = 0;
+      for (const [band, mass] of given.entries()) {
+        for (const { entry: noted } of own.waiting) {
+          noted.pebbles[band] += mass * Math.max(0, 1 - (time - noted.time) / span);
+        }
+        gathered[band] += mass;
+        own.pebbles[band] += mass;
+      }
+    }
   };
   const feed = (span: number, before: Map<Core, { flux: number; layer: number }>) => {
     const taking = [...entries].reverse().filter((entry) => !frozen(entry) || entry.eaten > 0);
@@ -831,6 +922,7 @@ export function formingOf(
       }
     }
     swarm.takeIn();
+    stream(span);
   };
   const record = (entry: Entry) => {
     const { core, own } = entry;
@@ -904,6 +996,10 @@ export function formingOf(
       sync = Math.min(sync, (1 - crossed) * crossing);
     }
     sync = Math.min(sync, SYNC.dust * Math.max(time, SYNC.settled));
+    for (const entry of entries) {
+      const { fed } = entry.core;
+      sync = fed > 0 ? Math.min(sync, (SYNC.fed * massOf(entry)) / fed) : sync;
+    }
     for (const [group, pace] of turning) {
       const most = group[0].room / sync;
       for (const entry of group) {
@@ -1022,6 +1118,7 @@ export function formingOf(
       solids: core.state.solids,
       gas: core.state.gas,
       pebbles: core.state.pebbles,
+      pieces: core.state.pieces,
       orbit: core.state.orbit,
       born: from,
       gathered,
@@ -1042,6 +1139,7 @@ export function formingOf(
     disk.level.advance(HORIZON);
   }
   const { landed, turned, fallen: drained, beyond, blown } = dust.books;
+  const pieces = swarm.pieces();
   return {
     disk,
     drunk: disk.level.taken.reduce((total, mass) => total + mass, 0),
@@ -1058,6 +1156,7 @@ export function formingOf(
           fill: bareAt(base, last),
           bodies,
           small: left,
+          grinds: setup.grinds ?? true,
         },
         fine,
       ),
@@ -1079,11 +1178,15 @@ export function formingOf(
         dust.held() +
         lying.left() +
         lying.vented() +
+        pieces.strayed +
+        pieces.boiled +
+        pieces.adrift +
         steamed,
       dust: landed,
       laid: turned,
       pebbles: took,
       drained,
+      ...pieces,
       thrown,
       steamed,
       small: left.reduce((total, seed) => total + seed.solids, 0),

@@ -16,6 +16,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import type { Pieces } from "../src/swarm.ts";
 import { type Ties, tieLook, untied } from "./tie.ts";
 
 export interface Kept {
@@ -51,7 +52,7 @@ export interface Freed {
   added: number[];
 }
 
-export interface Ledger {
+export interface Ledger extends Pieces {
   dust: number;
   laid: number;
   pebbles: number;

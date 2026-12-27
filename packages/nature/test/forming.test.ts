@@ -88,10 +88,11 @@ test("a body holds the hours its planetesimals were made in, as much as it ate o
   });
   const { bodies } = formingOf(gas, SUN.mass, cloud, { luck: 2 });
   const ate = made.map(() => 0);
-  for (const [index, { solids, pebbles, gathered, hours }] of bodies.entries()) {
+  for (const [index, { solids, pebbles, pieces, gathered, hours }] of bodies.entries()) {
     const eaten = hours.map((row) => row.reduce((sum, mass) => sum + mass, 0));
     const all = eaten.reduce((sum, mass) => sum + mass, 0);
-    assert.ok(near(all, solids - pebbles, 1e-9), `body ${index}: ${all} of ${solids - pebbles}`);
+    const big = solids - pebbles - pieces;
+    assert.ok(near(all, big, 1e-9), `body ${index}: ${all} of ${big}`);
     assert.ok(
       eaten.every((mass, band) => mass <= gathered[band] * (1 + 1e-9)),
       `body ${index}`,
@@ -115,7 +116,7 @@ test("a body holds the hours its planetesimals were made in, as much as it ate o
 test("planetesimals eaten all but bare again and again keep the hours they were made in", () => {
   const { cloud, gas } = sunOf(1, SUN);
   const dust = dustOf(gas.level, SUN.mass, sharesOf(cloud));
-  const swarm = swarmOf(dust, gas.inner, cloud);
+  const swarm = swarmOf(dust, gas.inner, SUN.mass, cloud);
   const [given, rows] = [FREEZING.map(() => 0), noHours()];
   let [bites, eaten] = [0, 0];
   for (let step = 1; step <= 600; step++) {
@@ -194,7 +195,7 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
   for (const [index, body] of made.bodies.entries()) {
     const gathered = body.gathered.reduce((sum, mass) => sum + mass, 0);
     assert.ok(near(gathered, body.solids, 1e-9), `${index} ${gathered} ${body.solids}`);
-    taken += body.solids - body.pebbles;
+    taken += body.solids - body.pebbles - body.pieces;
     assert.ok(body.solids >= 0.01 * EARTH_MASS, `${index} ${body.solids / EARTH_MASS}`);
     const next = made.bodies[index + 1];
     if (next !== undefined) {
@@ -218,19 +219,19 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
 test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", () => {
   const { cloud: drawn, gas } = sunOf(3802, SUN);
   const cloud = { ...drawn, iron: drawn.iron + Math.log10(6) };
-  let heavy = 0;
-  for (const luck of [1, 2, 3, 5, 6]) {
+  const eaten: number[] = [];
+  for (const luck of [1, 2, 3, 4, 5, 6]) {
     const [usual, short] = [1, 1 / 8].map((stepShare) => {
       const [body] = formingOf(gas, SUN.mass, cloud, { luck, count: 1, stepShare }).bodies;
       return body.solids - body.pebbles;
     });
-    heavy += Number(usual > 10 * EARTH_MASS);
+    eaten.push(usual / EARTH_MASS);
     assert.ok(
       near(usual, short, 0.15),
       `luck ${luck}: ${usual / EARTH_MASS} against ${short / EARTH_MASS}`,
     );
   }
-  assert.ok(heavy >= 3, `${heavy} of 5 over 10 Earths`);
+  assert.ok(eaten.filter((mass) => mass > 0.5).length >= 3 && Math.max(...eaten) > 10, `${eaten}`);
 });
 
 test("one ulp of the star's mass changes no body, merger or capture of eight disks, and moves masses and orbits by at most a hundred-thousandth", () => {

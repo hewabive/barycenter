@@ -3,7 +3,7 @@
 How close the track of one core comes to published tracks and to the giants of stars counted by their iron, by the rules of [cores](cores.md).
 
 Code: `packages/nature/src/cores.ts` (`coreTrackOf`, `mediumOf`), `packages/nature/forming/rows.ts`.
-Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, capture and the width of a rocky core); rows `iron-slope` and `hot` of [the sheet](../generated/forming.md).
+Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, capture and the width of a rocky core), `grinding.test.ts` (cores among bodies that grind); rows `iron-slope` and `hot` of [the sheet](../generated/forming.md).
 
 ## How close is close enough
 
@@ -18,23 +18,33 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, ca
 - The times to 0.03 to 0.9 Earths of Fortier and others (2013, their Fig. 3, at 6 AU, gas 2.4·10^-11 g/cm³ as their equation 56 needs, their text 10^-9) are held to a factor of 2, as their balanced and followed stretches differ. Planetesimals of 1 km starting cold reach 0.1 Earths in 1.0·10^5 years, theirs 2.7·10^5. Not mended (issue #107).
 - The example planet of NGPPS (Emsenhuber and others 2021a, their Fig. 8, in place at 9.55 AU) has 0.087 Earths at 10^4 years, 1 at 0.48 million years and a capture radius then 9 times its core; the track gives 0.074, 0.42 million years and 12, held to 0.05 to 0.15, 0.24 to 1 and 4.5 to 18.
 
+- Bodies of 100 km at 2 g/cm³, set to grow as their rings fill and not ground, reach the mass of the Moon at 0.34, 0.75, 0.42, 0.83 and 0.75 million years, where those of Voelkel and others (2021, their figures 2 to 4, without pebbles) do at 0.26, 0.55, 0.38, 0.65 and 0.7: 6 Earths of planetesimals at 0.6 and 1 AU, 13 at 1 and 1.5, and 27 at 2. Held to a factor of 2.5.
+
+## Among bodies that grind
+
+Cores among planetesimals that wear down ([forming](forming.md)), grown together through `formingOf` beside the runs of Kobayashi and others (2011): solids of 10 and 3 times the least-mass nebula, icy bodies of one size, nothing that migrates, no pebbles, 10 million years.
+
+- Without air, among bodies of 10 km, they end at 0.57 to 1.15 and at 0.48 to 1.27 of the masses of their figure 3, read by eye, from 3.2 to 13 AU, held to a factor of 2.2 (tested). At 6.4 AU in the richer disk the course of their figure 6 is met within the same from 0.4 million years on (tested); at 0.2 ours has 0.39 of theirs (computed here).
+- The pieces that drag leaves whole are within a factor of 1.5 of their equations 28 and 29: some 12 m beside a core of 0.03 Earths at 6.4 AU, 0.8 m beside one of 20 (tested).
+- Of the pieces that drift past, a core with air catches what Levison and others (2010, their figure 8) show: of 3 m within a factor of 1.6, of 10 m up to 2.2 times as much at one Earth and 1.2 at 18 (tested). One Earth catches 0.027 and 0.13 of them there.
+
 ## In a ring
 
 - Where pebbles stand higher than a core reaches, it takes 4.2 q St/h of what lies within its orbit in the time of a radian, q being its mass over that of the star and h the height of the pebbles over the orbit; it is 4.9 in Jiang and Ormel (2023, their equation 19) and 6.3 in Morbidelli (2020, his equation 16; derived here).
-- A core of 0.1 Earths in the two rings of Morbidelli (2020, his figures 2 and 3), 40 Earths of dust at 75 AU and 10.2 at 5, places told in w²/r, w the width of the bump and r its peak (the first four held within a third; tested):
+- A core of 0.1 Earths in the two rings of Morbidelli (2020, his figures 2 and 3), 40 Earths of dust at 75 AU and 10.2 at 5, places told in w²/r, w the width of the bump and r its peak (the first four held within 35 percent; tested):
 
 | ring  | place       | ours                          | his              |
 | ----- | ----------- | ----------------------------- | ---------------- |
-| 75 AU | −0.5        | 0.27 at 1.6 million years     | 0.27             |
-| 75 AU | −0.5        | 0.64 at 3                     | 0.8              |
-| 75 AU | 0           | 0.77 at 3                     | 1.1              |
+| 75 AU | −0.5        | 0.26 at 1.6 million years     | 0.27             |
+| 75 AU | −0.5        | 0.61 at 3                     | 0.8              |
+| 75 AU | 0           | 0.73 at 3                     | 1.1              |
 | 75 AU | 3           | 0.11 at 3                     | 0.11             |
-| 5 AU  | −0.5 and 0  | the whole ring by 0.45 to 0.5 | by less than 0.5 |
-| 5 AU  | 3           | 0.56 at 3                     | 3.5              |
+| 5 AU  | −0.5 and 0  | the whole ring by 0.47 to 0.5 | by less than 0.5 |
+| 5 AU  | 3           | 0.54 at 3                     | 3.5              |
 | 5 AU  | at its trap | the whole ring by 1.7         | by 2.5           |
 
 - The torque holds a core there at −0.5 to 0.1 in the far ring for his 0.2 to 0.4, and in the near one at 0.5 for his 0.6 while small and at 2.35 for his 2.7 at 3 Earths (held within 0.8; tested). In the far one the gas loses its heat at once in ours; were it to keep it, the linear torque would hold the small core at his 0.2 (derived here).
-- In the rings of Lau and others (2022, their table 1), whose dust weighs as much as the gas in the middle, a body of three of their characteristic masses reaches a tenth of the mass that stops pebbles in 10 to 17 thousand years at 14 AU and 0.12 to 0.19 million at 100, at Stokes numbers of 0.05 to 0.03, where theirs take 22 to 34 thousand and 0.12 to 0.22 million (computed here).
+- In the rings of Lau and others (2022, their table 1), whose dust weighs as much as the gas in the middle, a body of three of their characteristic masses reaches a tenth of the mass that stops pebbles in 12 to 20 thousand years at 14 AU and 0.14 to 0.22 million at 100, at Stokes numbers of 0.05 to 0.03, where theirs take 22 to 34 thousand and 0.12 to 0.22 million (computed here).
 
 ## In a made disk
 
@@ -42,3 +52,26 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, ca
 - Giants rise with the iron as 10 to 2.0 times it by Fischer and Valenti (2005), with no error, and to 1.2, 1.0 to 1.4, by Johnson and others (2010), who fit the star's mass too: counted for the cores of a disk grown together by `iron-slope` in [the sheet](../generated/forming.md), not for lone seeds, 16 at birth from 0.1 to 40 AU as NGPPS places embryos.
 - NGPPS has 300 Earths round a fifth of Suns (Emsenhuber and others 2021), in six bins of iron from −0.6 to 0.5 in 0, 0, 8, 19, 43 and 48 percent (their Fig. 26), and one embryo in 19 ends with 2 to 10 Earths; lone seeds are held to neither.
 - In NGPPS and Wright and others (2012) about 1 percent of Suns have a giant inside 0.1 AU, a share the cores of a disk grown together meet within a factor of two ([forming](forming.md), `hot`).
+
+## Known wrong
+
+- **Cores with air among pieces.** With air ours part from figure 3 of Kobayashi and others (2011) by up to 7 times either way. A copy of their run, made from the equations they print, with their rings and the whole range of sizes, parts from it as far. So the figure does not follow from the text alone, and nothing here is fitted to it. Earths after 10 million years, theirs by eye (computed here; a dash where they show none):
+
+| bodies, solids   | from             | 3.2 AU | 4.5  | 6.4  | 9     | 13    |
+| ---------------- | ---------------- | ------ | ---- | ---- | ----- | ----- |
+| 10 km, 10 times  | ours             | 14     | 18   | 27   | 32    | 41    |
+|                  | copy of the text | 91     | 69   | 44   | 50    | 85    |
+|                  | their figure     | 5.7    | 4.3  | 3.7  | 4.5   | 10    |
+| 10 km, 3 times   | ours             | 0.94   | 0.63 | 0.37 | 0.16  | 0.046 |
+|                  | copy of the text | 15     | 3.7  | 5.6  | 5.4   | 0.094 |
+|                  | their figure     | 0.57   | 0.67 | 1.2  | 1.0   | 0.13  |
+| 100 km, 10 times | ours             | 14     | 17   | 26   | 1.0   | 0.14  |
+|                  | copy of the text | 42     | 41   | 52   | 44    | 0.39  |
+|                  | their figure     | 16     | 24   | 29   | 11    | 0.26  |
+| 100 km, 3 times  | ours             | 0.55   | 0.32 | 0.10 | 0.020 | 0.010 |
+|                  | copy of the text | 4.7    | 6.1  | 0.89 | 0.064 | –     |
+|                  | their figure     | 3.6    | 1.9  | 0.37 | 0.04  | –     |
+
+- In the copy pieces caught at 0.3 of the rate bring the cores among bodies of 10 km in the richer disk within a factor of 4 of the figure to 13 AU (computed here). The text gives no reason for it.
+- **The sizes between.** Ours are whole or pieces, with none of the bodies between that the copy and theirs have. So among bodies of 100 km cores grow too slowly: without air they end at 0.13 to 0.5 of their figure 3, where the copy has 0.6 to 1.5 (computed here).
+- Planetesimals do not grow among themselves: only the seeds and cores do ([forming](forming.md)).

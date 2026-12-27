@@ -21,8 +21,6 @@ export interface Traps {
   apart: number;
   turns: number;
   sprung: number;
-  size: number;
-  bulk: number;
   stokes: number;
   steep: number;
 }
@@ -78,6 +76,7 @@ export interface Made {
   water: number;
   cold: number;
   heat: number;
+  body: number;
 }
 
 export interface Grown {
@@ -105,8 +104,6 @@ export const TRAPS: Traps = {
   apart: 5,
   turns: 100,
   sprung: 1600,
-  size: 1e5,
-  bulk: 1200,
   stokes: 0.005,
   steep: 12 / Math.LN10,
 };
@@ -143,9 +140,25 @@ export interface Clumping {
   least: number;
   most: number;
   neededAt: (stokes: number, stirred: number) => number;
+  massOf: (gas: number, thick: number, height: number, turn: number) => number;
 }
 
-export const CLUMPING: Clumping = { pace: 0.1, least: 0.01, most: 1, neededAt };
+const CLUMP = { mass: 5e-5, dust: 0.02 };
+
+export function clumpOf(gas: number, thick: number, height: number, turn: number): number {
+  const dense = gas / (Math.sqrt(2 * Math.PI) * height);
+  const pull = (4 * Math.PI * GRAVITY * dense) / (turn * turn);
+  const share = CLUMP.mass * Math.sqrt((thick / CLUMP.dust) * Math.PI * pull);
+  return share * dense * height * height * height;
+}
+
+export const CLUMPING: Clumping = {
+  pace: 0.1,
+  least: 0.01,
+  most: 1,
+  neededAt,
+  massOf: clumpOf,
+};
 export const MIXED = 10;
 const WIND_BASE = 4;
 const CALM = 1.01;
@@ -283,13 +296,12 @@ export function dustOf(
   const turnAt = (orbit: number) => Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
   const turns = places.map(turnAt);
   const edgeTurns = edges.map(turnAt);
-  const least = (Math.PI / 6) * Real.pow(traps.size, 3) * traps.bulk;
   const joiningOf = passingOf(traps);
 
   const laid = KINDS.map(row);
   const made = KINDS.map(row);
   const frozen = KINDS.map(row);
-  const [heat, gas, solid, stokes, tops, whole, warmth] = Array.from({ length: 7 }, row);
+  const [heat, gas, solid, stokes, tops, whole, warmth, bodies] = Array.from({ length: 8 }, row);
   const [middle, upper, right, eaten, gusts, carried, rounds] = Array.from({ length: 7 }, row);
   const sizes = row().fill(grains.fresh);
   const large = row().fill(1);
@@ -559,6 +571,9 @@ export function dustOf(
     }
   };
 
+  const needing = (size: number, stirred: number, cell: number) =>
+    clumping.neededAt(size, stirred) * gas[cell];
+
   const turn = (span: number, falling: number) => {
     for (let cell = 0; cell < count; cell++) {
       const fell = (falling * (drops[cell + 1] - drops[cell]) * span) / areas[cell];
@@ -567,7 +582,8 @@ export function dustOf(
     }
   };
 
-  const bind = (cell: number, share: number) => {
+  const bind = (cell: number, share: number, body: number) => {
+    const lying = whole[cell];
     for (const kind of KINDS.keys()) {
       const turned = share * frozen[kind][cell] * laid[kind][cell];
       laid[kind][cell] -= turned;
@@ -577,25 +593,39 @@ export function dustOf(
       solid[cell] -= turned;
       books.turned += turned * areas[cell];
     }
+    bodies[cell] += (whole[cell] - lying) * Real.log(body);
+  };
+
+  const thickIn = (cell: number) => {
+    const top = tops[cell];
+    const stirred = (stirs[cell] + stirs[cell + 1]) / 2;
+    if (!(top > clumping.least)) {
+      return { share: 0, size: clumping.least, needed: needing(clumping.least, stirred, cell) };
+    }
+    const steep = large[cell] === grains.large.broken ? 0.5 : 1.5;
+    const [low, high] = [clumping.least / top, Math.min(1, clumping.most / top)];
+    const [under, within] = [Real.pow(low, steep), Real.pow(high, steep)];
+    const share = within - under;
+    const size = ((steep / (steep + 1)) * top * (high * within - low * under)) / share;
+    return { share, size, needed: needing(size, stirred, cell) };
+  };
+
+  const bodyIn = (cell: number, column: number) => {
+    const height = Math.sqrt(squaredSoundOf(heat[cell])) / turns[cell];
+    return clumping.massOf(gas[cell], column / gas[cell], height, turns[cell]);
   };
 
   const clump = (span: number) => {
     for (let cell = 0; cell < count; cell++) {
-      const top = tops[cell];
-      if (!(top > clumping.least)) {
+      if (!(tops[cell] > clumping.least)) {
         continue;
       }
-      const steep = large[cell] === grains.large.broken ? 0.5 : 1.5;
-      const [low, high] = [clumping.least / top, Math.min(1, clumping.most / top)];
-      const [under, within] = [Real.pow(low, steep), Real.pow(high, steep)];
-      const share = within - under;
-      const size = ((steep / (steep + 1)) * top * (high * within - low * under)) / share;
-      const stirred = (stirs[cell] + stirs[cell + 1]) / 2;
-      const most = (clumping.neededAt(size, stirred) * gas[cell]) / share;
+      const { share, size, needed } = thickIn(cell);
+      const most = needed / share;
       if (solid[cell] > most) {
         const settling = clumping.pace * share * size * turns[cell];
         const left = Math.max(most / solid[cell], Real.exp(-settling * span));
-        bind(cell, 1 - left);
+        bind(cell, 1 - left, bodyIn(cell, solid[cell] * share));
       }
     }
   };
@@ -612,12 +642,13 @@ export function dustOf(
       const joining = joiningOf(tops[cell]);
       const flux = round * inward * solid[cell] * joining;
       const lasting = (traps.turns * 2 * Math.PI) / turns[cell];
-      if (flux * traps.share * lasting > least) {
+      const body = flux > 0 ? bodyIn(cell, thickIn(cell).needed) : 0;
+      if (flux * traps.share * lasting > body) {
         const height = Math.sqrt(squaredSoundOf(heat[cell])) / turns[cell];
         const share = -Real.expm1(
           (-traps.share * inward * joining * Math.min(span, sprung)) / (traps.apart * height),
         );
-        bind(cell, share);
+        bind(cell, share, body);
       }
     }
   };
@@ -714,7 +745,7 @@ export function dustOf(
       return { left: leftAt(orbit), fall: Real.log(near / far) / (2 * height) };
     },
     madeIn: (near, far) => {
-      const sum: Made = { mass: 0, water: 0, cold: 0, heat: 0 };
+      const sum: Made = { mass: 0, water: 0, cold: 0, heat: 0, body: 0 };
       const last = Math.min(count - 1, cellAt(far) + 1);
       for (let cell = Math.max(0, cellAt(near) - 1); cell <= last; cell++) {
         const [low, high] = [Math.max(near, edges[cell]), Math.min(far, edges[cell + 1])];
@@ -724,8 +755,10 @@ export function dustOf(
           sum.water += part * made[WATER][cell];
           sum.cold += part * made[ICES][cell];
           sum.heat += part * warmth[cell];
+          sum.body += part * bodies[cell];
         }
       }
+      sum.body = sum.mass > 0 ? Real.exp(sum.body / sum.mass) : 0;
       sum.heat = sum.mass > 0 ? sum.heat / sum.mass : 0;
       return sum;
     },

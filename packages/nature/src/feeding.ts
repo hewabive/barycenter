@@ -1,14 +1,5 @@
 import { mixedOf } from "./architecture.ts";
-import {
-  boundaryOf,
-  type Core,
-  coreOf,
-  type Medium,
-  PLANETESIMALS,
-  passingOf,
-  reachOf,
-  zoneOf,
-} from "./cores.ts";
+import { boundaryOf, type Core, coreOf, type Medium, passingOf, reachOf, zoneOf } from "./cores.ts";
 import {
   type Joining,
   massOf,
@@ -57,6 +48,7 @@ export interface Fed {
   eaten: number;
   left: Book;
   thrown: Book;
+  ground: Book;
   work: number;
 }
 
@@ -77,6 +69,7 @@ export interface Table {
   fill: Medium["fill"];
   bodies: Formed[];
   small: Formed[];
+  grinds?: boolean;
 }
 
 interface Eater {
@@ -110,7 +103,6 @@ const BUDGE = 0.25;
 const WILD = 0.95;
 const SLIVER = 1e-4;
 const EASED = 0.2;
-const GRAIN = (4 / 3) * Math.PI * Real.pow(PLANETESIMALS.size, 3) * PLANETESIMALS.rocky;
 const EMBRYO = 0.01 * EARTH_MASS;
 const TOLD = { solids: 2, orbit: 0.03, stretch: 0.03 };
 const PASSED = 1 + 1e-12;
@@ -181,6 +173,8 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       const [low, high] = [Math.max(near, zoneNear), Math.min(far, zoneFar)];
       return high > low ? (swarm.solidsIn(low, high) * (far - near)) / (high - low) : 0;
     },
+    bodyIn: swarm.bodyIn,
+    grinds: table.grinds ?? true,
   };
   let near = 0;
   const ground = [...bodies, ...seeds].sort((one, two) => one.orbit - two.orbit);
@@ -193,6 +187,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
   let time = end;
   let [eaten, work, lent] = [0, 0, 0];
   const thrown: Book = { mass: 0, energy: 0, momentum: 0, bands: FREEZING.map(() => 0) };
+  const worn = emptyDish();
   const meals: Meal[] = [];
   const sprung: Sprung[] = [];
   const eaters = new Map<number, Eater>();
@@ -270,12 +265,12 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     };
     Object.assign(planet, seat);
   };
-  const rub = (eater: Eater, squares: [number, number], falls: [number, number]) => {
+  const rub = (eater: Eater, body: number, squares: [number, number], falls: [number, number]) => {
     const { planet } = eater;
     if (falls[0] === 0 && falls[1] === 0) {
       return;
     }
-    const share = GRAIN / massOf(planet);
+    const share = body / massOf(planet);
     const seat = {
       orbit: planet.orbit,
       stretch: easedOf(planet.stretch, share * squares[0], falls[0]),
@@ -345,13 +340,14 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     while (at < until) {
       const { orbit, solids, gas } = planet;
       const { half, low, high, lying, budge, wider } = zoneNow(eater);
-      if (!(lying > Math.max(GRAIN, SLIVER * swarm.touchedIn(low, high)))) {
+      const body = swarm.bodyIn(low, high);
+      if (!(lying > Math.max(body, SLIVER * swarm.touchedIn(low, high)))) {
         break;
       }
       const [eccentricity, inclination] = swarm.stirredIn(low, high);
       enter(eater);
       core.state = { ...core.state, time: at, orbit, solids, gas, eccentricity, inclination };
-      [core.state.removed, core.state.thinned] = [0, 0];
+      [core.state.removed, core.state.thinned, core.state.ground] = [0, 0, 0];
       core.refresh();
       const { removed, share, rubbed } = core.rates;
       const easing = [
@@ -362,11 +358,16 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       );
       const span = Math.min(core.spanOf(), budge / ((1 - share) * removed), ...easing, until - at);
       core.step(span);
-      rub(eater, [eccentricity, inclination], [rubbed[0] * span, rubbed[1] * span]);
+      rub(eater, body, [eccentricity, inclination], [rubbed[0] * span, rubbed[1] * span]);
       const { state } = core;
       swarm.stirTo(low, high, [Math.min(WILD, state.eccentricity), state.inclination]);
       const [ate, off, dish] = [emptyDish(), emptyDish(), emptyDish()];
-      swarm.drain(low, high, state.thinned * wider, dish.bands, undefined, dish);
+      const milling = state.ground > 0 ? state.ground / (state.ground + state.removed) : 0;
+      const spread = (1 - milling) * wider + milling;
+      swarm.drain(low, high, state.thinned * spread, dish.bands, undefined, dish, {
+        share: milling / spread,
+        into: worn,
+      });
       const kept = state.removed > 0 ? Math.max(0, state.solids - solids) / state.removed : 0;
       serve(ate, dish, Math.min(1, kept));
       serve(off, dish, 1 - Math.min(1, kept));
@@ -570,6 +571,12 @@ export function feedingOf(table: Table, fine = 1): Feeding {
           ),
         },
         thrown: { ...thrown, bands: [...thrown.bands] },
+        ground: {
+          mass: worn.mass,
+          energy: (-pull * worn.inverse) / 2,
+          momentum: worn.root * Math.sqrt(pull),
+          bands: [...worn.bands],
+        },
         work,
       };
     },

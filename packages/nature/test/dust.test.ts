@@ -5,6 +5,7 @@ import { TURBULENCE } from "../src/disks.ts";
 import {
   basePullOf,
   CLUMPING,
+  clumpOf,
   type Dust,
   drawnGapOf,
   dustOf,
@@ -43,6 +44,7 @@ const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
 const NEVER = 1e4 * AU;
 const UNCLUMPED = { ...CLUMPING, pace: 0 };
+const LENZ_BODIES = { ...UNCLUMPED, massOf: () => (Math.PI / 6) * 1e5 ** 3 * 1200 };
 
 type Told = Pick<
   Level,
@@ -84,7 +86,7 @@ const lenzDust = (stirring: number, share: number, finer?: { cells: number; step
   const rock = LENZ.dust / 2;
   const dust = dustOf(lenzLevel(stirring), SUN_MASS, [rock, rock, 0, 0], {
     traps: { ...TRAPS, share, sprung: 0, stokes: 0.01, steep: Number.POSITIVE_INFINITY },
-    clumping: UNCLUMPED,
+    clumping: LENZ_BODIES,
     grains: { ...GRAINS, breaking: 10, bulk: { icy: 1200, rocky: 1200 } },
     stirring,
     ...(finer === undefined ? {} : { finer }),
@@ -180,7 +182,7 @@ function laterLevel(): Level {
 
 const laterDust = (dust: number, finer?: { cells: number; steps: number }) => {
   const later = dustOf(laterLevel(), SUN_MASS, [dust, 0, 0, 0], {
-    clumping: UNCLUMPED,
+    clumping: LENZ_BODIES,
     grains: { ...GRAINS, bulk: { icy: 1200, rocky: 1200 } },
     stirring: LATER.stirring,
     ...(finer === undefined ? {} : { finer }),
@@ -305,10 +307,10 @@ test("a trap springs once the gas at its place has turned as often as it asks on
     return hour;
   };
   const farthest = (sprung: number, time: number) => {
-    const every = { ...TRAPS, share: 1e-9, size: 1e-3, stokes: 1e-12, sprung };
+    const every = { ...TRAPS, share: 1e-9, stokes: 1e-12, sprung };
     const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud), {
       traps: every,
-      clumping: UNCLUMPED,
+      clumping: { ...UNCLUMPED, massOf: () => 1 },
     });
     dust.advance(time);
     let place = 0.1;
@@ -659,6 +661,56 @@ test("grains need as much dust to fall together in stirred gas as in the runs of
     const needed = neededAt(stokes, stirred);
     const told = `${stokes} at ${stirred}: ${needed} for ${stays} to ${falls}`;
     assert.ok(needed > stays * (1 - 1 / 8) && needed < falls * (1 + 1 / 8), told);
+  }
+});
+
+test("a clump falls together to the mass of the law of Liu and others 2020 (their equation 13), within a factor of 3.4 of what single runs give and under the largest bodies of others, as their Table 1 lists them", () => {
+  const height = 0.05 * AU;
+  const turn = Math.sqrt((GRAVITY * 0.1 * SUN_MASS) / AU ** 3);
+  const madeAt = (thick: number, pull: number) => {
+    const dense = (pull * turn * turn) / (4 * Math.PI * GRAVITY);
+    const mass = clumpOf(Math.sqrt(2 * Math.PI) * dense * height, thick, height, turn);
+    return { mass, unit: dense * height ** 3 };
+  };
+  const { mass } = madeAt(0.02, 1 / Math.PI);
+  assert.ok(Math.abs(mass / (5e-6 * EARTH_MASS) - 1) < 0.06, `${mass / EARTH_MASS}`);
+  for (const [thick, pull, theirs] of [
+    [0.02, 0.1, 9.1e-5],
+    [0.1, 0.05, 4.1e-5],
+    [0.02, 0.05, 2.7e-5],
+  ]) {
+    const { mass, unit } = madeAt(thick, pull);
+    const ratio = mass / unit / theirs;
+    assert.ok(ratio > 1 / 3.4 && ratio < 3.4, `${thick} ${pull}: ${ratio}`);
+  }
+  for (const [pull, largest] of [
+    [0.1, 4.5e-4],
+    [0.05, 2.4e-4],
+    [0.02, 2e-4],
+  ]) {
+    const { mass, unit } = madeAt(0.02, pull);
+    assert.ok(mass / unit < largest, `${pull}`);
+  }
+});
+
+test("planetesimals of the belt round a Sun are born 100 to 1000 km across, as the sizes of the asteroids ask (Morbidelli and others 2009), and the farther out the larger", () => {
+  for (const seed of [1, 2, 3]) {
+    const cloud = cloudOf(seed);
+    const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
+    const disk = gasDiskOf(star, cloud, 0.5);
+    const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud));
+    dust.advance(disk.end * (1 - 1e-9));
+    const across = [
+      [0.5, 1],
+      [2.1, 3.3],
+      [10, 30],
+    ].map(([low, high]) => {
+      const { mass, body } = dust.madeIn(low * AU, high * AU);
+      assert.ok(mass > 0, `${seed}`);
+      return (2 * Math.cbrt((3 * body) / (4 * Math.PI * 1500))) / 1e3;
+    });
+    assert.ok(across[1] > 100 && across[1] < 1000, `${seed}: ${across}`);
+    assert.ok(across[0] < across[1] && across[1] < across[2], `${seed}: ${across}`);
   }
 });
 

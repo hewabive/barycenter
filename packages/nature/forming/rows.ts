@@ -1279,7 +1279,7 @@ export function conservedOf(found: Disk[]): Conserved[] {
     {
       id: "created",
       count: found.filter((disk) => Math.abs(disk.excess) > KEPT_WITHIN).length,
-      says: "disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals and the dust left, differ from their seeds and dust by over a part in a million",
+      says: "disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals, the pieces ground off them and the dust left, differ from their seeds and dust by over a part in a million",
     },
     {
       id: "cut",
@@ -1539,7 +1539,7 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     forming(() => {
       const ledger = (pick: (solids: Ledger) => number, digits = 1) =>
         mean(found.map(({ solids }) => (solids === undefined ? 0 : pick(solids)))).toFixed(digits);
-      return `Solids of a disk on the mean: ${ledger(({ dust }) => dust)} Earths of dust, of which ${ledger(({ laid }) => laid)} become planetesimals, ${ledger(({ pebbles }) => pebbles, 2)} feed cores as pebbles and ${ledger(({ drained }) => drained)} go into the star; cores throw ${ledger(({ thrown }) => thrown, 2)} of planetesimals out.`;
+      return `Solids of a disk on the mean: ${ledger(({ dust }) => dust)} Earths of dust, of which ${ledger(({ laid }) => laid)} become planetesimals, ${ledger(({ pebbles }) => pebbles, 2)} feed cores as pebbles and ${ledger(({ drained }) => drained)} go into the star. Of the planetesimals ${ledger(({ milled }) => milled)} are ground to pieces, of which ${ledger(({ strayed }) => strayed)} drift into the star, ${ledger(({ boiled }) => boiled, 2)} boil off and ${ledger(({ adrift }) => adrift, 2)} are left as the gas goes; cores throw ${ledger(({ thrown }) => thrown, 2)} out.`;
     }),
     shared(
       () =>

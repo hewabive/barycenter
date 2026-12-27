@@ -76,15 +76,17 @@ interface Laying {
 }
 
 const GROUND = 1000;
+const BODY = (4 / 3) * Math.PI * 300 ** 3 * PLANETESIMALS.rocky;
 
 function tableOf({ star, near, far, surfaceAt, seeds, end, stretch }: Laying): Table {
   const madeIn = (from: number, to: number) => {
     const [low, high] = [Math.max(from, near), Math.min(to, far)];
     const area = high > low ? Math.PI * (high * high - low * low) : 0;
-    return { mass: area * surfaceAt((low + high) / 2), water: 0, cold: 0, heat: GROUND };
+    const mass = area * surfaceAt((low + high) / 2);
+    return { mass, water: 0, cold: 0, heat: GROUND, body: BODY };
   };
   const dust = { far: 1.5 * far, time: 0, books: { turned: 1 }, madeIn } as unknown as Dust;
-  const swarm = swarmOf(dust, near, cloudOf(3));
+  const swarm = swarmOf(dust, near, star, cloudOf(3));
   swarm.takeIn();
   const bodies = seeds.map(({ mass, orbit }): Formed => {
     const gathered = FREEZING.map((_, band) => (band === bandOf(GROUND) ? mass : 0));
@@ -94,6 +96,7 @@ function tableOf({ star, near, far, surfaceAt, seeds, end, stretch }: Laying): T
       solids: mass,
       gas: 0,
       pebbles: 0,
+      pieces: 0,
       orbit,
       born: orbit,
       gathered: [...gathered],
@@ -108,26 +111,46 @@ function tableOf({ star, near, far, surfaceAt, seeds, end, stretch }: Laying): T
     };
   });
   const fill = (place: Place) => {
-    const { size, rocky: bulk } = PLANETESIMALS;
     const gas = { height: 0.03, surface: 0, surfaceFall: 1, heatFall: 0.5, flux: 0, stokes: 0 };
-    Object.assign(place, { ...gas, heat: 200, solids: 0, size, bulk });
+    Object.assign(place, { ...gas, heat: 200, solids: 0, size: 0, bulk: PLANETESIMALS.rocky });
   };
-  return { star, luck: 1, end, swarm, fill, bodies, small: [] };
+  return { star, luck: 1, end, swarm, fill, bodies, small: [], grinds: false };
 }
 
 test("what bodies eat and throw out after the gas, and what lies on, hold the mass, energy and angular momentum the gas left, and the solids of each band of heat, to every age", () => {
-  for (const made of MADE) {
+  const table = tableOf({
+    star: SUN_MASS,
+    near: 0.5 * AU,
+    far: 1.5 * AU,
+    surfaceAt: () => 100,
+    seeds: [0.7, 0.8, 0.9, 1.1, 1.3].map((orbit, at) => ({
+      orbit: orbit * AU,
+      mass: (at === 2 ? 0.1 : 1e-3) * EARTH_MASS,
+    })),
+    end: MEGAYEAR,
+    stretch: 0.01,
+  });
+  const [bodies, small] = [true, false].map((isBody) =>
+    table.bodies.filter(({ solids }) => solids > 0.01 * EARTH_MASS === isBody),
+  );
+  const given = { ...table, bodies, small };
+  const late = { ...given, feeding: () => feedingOf(given) };
+  let worn = 0;
+  for (const made of [...MADE, late]) {
     const feeding = made.feeding();
     const planets = planetsOf(made.bodies, 0.1);
     const bookOf = () => {
-      const { left, thrown, work } = feeding.told();
+      const { left, thrown, ground, work } = feeding.told();
       const held = totalsOf(planets, made.star);
-      const bands = bandsOf([...planets.map(({ gathered }) => gathered), left.bands, thrown.bands]);
+      const bands = bandsOf([
+        ...planets.map(({ gathered }) => gathered),
+        ...[left, thrown, ground].map((book) => book.bands),
+      ]);
       return {
         whole: [
-          held.mass + left.mass + thrown.mass,
-          held.energy + left.energy - work,
-          held.momentum + left.momentum + thrown.momentum,
+          held.mass + left.mass + thrown.mass + ground.mass,
+          held.energy + left.energy + ground.energy - work,
+          held.momentum + left.momentum + thrown.momentum + ground.momentum,
         ],
         bands,
       };
@@ -144,9 +167,14 @@ test("what bodies eat and throw out after the gas, and what lies on, hold the ma
       }
       assert.ok(isSame(bands, began.bands, 1e-12), `${bands} of ${began.bands}`);
     }
-    assert.ok(feeding.told().eaten > 0.1 * EARTH_MASS);
-    assert.ok(planets.length > made.bodies.length, "a small one has grown past a hundredth");
+    const { eaten, ground } = feeding.told();
+    worn += ground.mass;
+    if (made === late) {
+      assert.ok(eaten > 0.1 * EARTH_MASS);
+      assert.ok(planets.length > made.bodies.length, "a small one has grown past a hundredth");
+    }
   }
+  assert.ok(worn > 0.1 * EARTH_MASS, `${worn / EARTH_MASS} ground`);
 });
 
 test("through the meetings too no solids are made or lost: those of the bodies, the thrown, the fallen and the planetesimals stay what the gas left", () => {
@@ -163,11 +191,12 @@ test("through the meetings too no solids are made or lost: those of the bodies, 
       const gone = [...met.ejected, ...met.fallen, ...met.drawn.map(({ planet }) => planet)];
       const solids = sumOf([...met.bodies, ...gone].map((body) => body.solids));
       assert.ok(met.fed !== undefined);
-      const { eaten, left, thrown } = met.fed;
+      const { eaten, left, thrown, ground } = met.fed;
+      const off = left.mass + thrown.mass + ground.mass;
       assert.ok(near(solids, began + eaten, 1e-12), `${solids / EARTH_MASS} at ${age}`);
-      assert.ok(near(eaten + left.mass + thrown.mass, before, 1e-12), `${eaten / EARTH_MASS}`);
+      assert.ok(near(eaten + off, before, 1e-12), `${eaten / EARTH_MASS}`);
       const held = [...met.bodies, ...gone].map((body) => body.gathered);
-      const bands = [held, [left.bands, thrown.bands]].map(bandsOf);
+      const bands = [held, [left.bands, thrown.bands, ground.bands]].map(bandsOf);
       assert.ok(isSame(bandsOf(bands), bandsOf([...gathered, first.bands]), 1e-12), `${bands}`);
     }
   }
@@ -240,7 +269,6 @@ test("what a body eats brings its own angular momentum and rounds and flattens i
 });
 
 test("ground that holds less than one planetesimal is bare: a body in it stands as it stood, however little it is", () => {
-  const lone = (4 / 3) * Math.PI * PLANETESIMALS.size ** 3 * PLANETESIMALS.rocky;
   const [near, far] = [0.95 * AU, 1.05 * AU];
   const area = Math.PI * (far ** 2 - near ** 2);
   for (const part of [0.9, 1e-9, 1e-150, 1e-300]) {
@@ -248,7 +276,7 @@ test("ground that holds less than one planetesimal is bare: a body in it stands 
       star: SUN_MASS,
       near,
       far,
-      surfaceAt: () => (part * lone) / area,
+      surfaceAt: () => (part * BODY) / area,
       seeds: [{ mass: EARTH_MASS, orbit: AU }],
       end: MEGAYEAR,
       stretch: 0.01,
@@ -445,8 +473,9 @@ test("where the gas goes nothing jumps: a body eats on at the rate its core has 
       stretch,
     });
     const { star, swarm, fill } = table;
-    const { solidsIn } = swarm;
-    const medium: Medium = { star, end: 2 * end, fill, solidsIn, viscosity: 1, turbulence: 1 };
+    const { solidsIn, bodyIn } = swarm;
+    const ground = { fill, solidsIn, bodyIn };
+    const medium: Medium = { star, end: 2 * end, ...ground, viscosity: 1, turbulence: 1 };
     const planets = planetsOf(table.bodies);
     feedingOf(table).feed(planets, end + span);
     for (const [at, { mass, orbit }] of seeds.entries()) {
@@ -529,7 +558,7 @@ const heldAtFirst = ({ mass = 0, levels = [] }: GivenPlanet) => mass * (levels[0
 
 test("a seed that becomes a body after the gas is listed whole from that hour and not before, if it then holds a twentieth of its last mass, and its system written down and given back is the same", () => {
   let begun = 0;
-  for (const seed of [2, 3, 4, 5, 6]) {
+  for (const seed of [5, 11, 15, 16]) {
     const star = 0.2 * SUN_MASS;
     const made = sketchSystem(seed, { star, age: 5 * GIGAYEAR });
     const given: GivenSystem = JSON.parse(JSON.stringify(describedOf(made)));

@@ -1,7 +1,8 @@
 import { type Stuff, waterKept } from "./baking.ts";
 import type { Mixture } from "./cloud.ts";
-import { type Dust, TRAPS } from "./dust.ts";
-import { YEAR } from "./physics.ts";
+import { bulkOf, emptyPlace, type Place, pieceOf, radiusOf, stoppingOf } from "./cores.ts";
+import type { Dust } from "./dust.ts";
+import { EARTH_MASS, GRAVITY, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 
@@ -25,9 +26,35 @@ export interface Lump {
 
 export type Squares = [eccentricity: number, inclination: number];
 
+export interface Worn extends Lump {
+  bands: number[];
+}
+
+export interface Milling {
+  share: number;
+  into?: Worn;
+}
+
+export interface Eater {
+  near: number;
+  far: number;
+  mass: number;
+  pace: number;
+  stops: boolean;
+  given: number[];
+}
+
+export interface Pieces {
+  milled: number;
+  strayed: number;
+  boiled: number;
+  adrift: number;
+}
+
 export interface Swarm {
   solidsIn(near: number, far: number): number;
   touchedIn(near: number, far: number): number;
+  bodyIn(near: number, far: number): number;
   stirredIn(near: number, far: number): Squares;
   stirTo(near: number, far: number, squares: Squares): void;
   takeIn(): void;
@@ -38,7 +65,10 @@ export interface Swarm {
     given: number[],
     hours?: Hours,
     lump?: Lump,
+    milling?: Milling,
   ): number;
+  stream(span: number, eaters: Eater[], readAt: (place: Place, orbit: number) => void): void;
+  pieces(): Pieces;
   giveBack(orbit: number, mass: number): void;
   left(): number;
   lying(): Lump & { bands: number[] };
@@ -50,6 +80,9 @@ export interface Swarm {
 const GRID = { from: 0.5, cells: 512 };
 const BELT = 0.5;
 const BANDS = { dry: 200, wet: 100, cold: 25 };
+const UNFED = 0.01 * EARTH_MASS;
+const ROUNDED = 1e-9;
+const DRYING = { from: 1e3, stride: Real.log(2) / 2, nodes: 28 };
 export const HOURS = { each: 7e4 * YEAR, count: 44 };
 
 export const noHours = () => FREEZING.map(() => new Array<number>(HOURS.count).fill(0));
@@ -86,7 +119,7 @@ export function beltsOf(
   return belts;
 }
 
-export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
+export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture): Swarm {
   const { cells } = GRID;
   const inner = Real.log(GRID.from * edge);
   const width = (Real.log(dust.far) - inner) / cells;
@@ -95,9 +128,16 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
   );
   const laid = new Float64Array(cells);
   const [dryBand, wetBand, coldBand] = [BANDS.dry, BANDS.wet, BANDS.cold].map(bandOf);
-  const [rock, wet, whole] = [dryBand, wetBand, coldBand].map(
-    (band) => solidsOf(mixture, FREEZING[band]).dust,
+  const dustIn = FREEZING.map((freezing) => solidsOf(mixture, freezing).dust);
+  const isIcy = FREEZING.map((freezing) => solidsOf(mixture, freezing).water > 0);
+  const [rock, wet, whole] = [dryBand, wetBand, coldBand].map((band) => dustIn[band]);
+  const pieces = FREEZING.map(() => new Float64Array(cells));
+  const [bodies, toldBodies, toldWater, toldCold] = Array.from(
+    { length: 4 },
+    () => new Float64Array(cells),
   );
+  const place = emptyPlace();
+  let [milled, strayed, boiled] = [0, 0, 0];
   const makes: [band: number, share: number][][] = Array.from({ length: cells }, () => []);
   const parts = new Float64Array(cells * HOURS.count);
   const wholes = new Float64Array(cells);
@@ -120,12 +160,23 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
     { stuff: wetStuff, surface: BANDS.wet },
     { stuff: coldStuff, surface: BANDS.cold },
   ].map(({ stuff, surface }) => {
-    const known = new Float64Array(HOURS.count).fill(Number.NaN);
-    return (hour: number) => {
-      if (Number.isNaN(known[hour])) {
-        known[hour] = waterKept(stuff, (hour + 0.5) * HOURS.each, surface, TRAPS.size / 2);
+    const { from, stride, nodes } = DRYING;
+    const known = new Float64Array(HOURS.count * nodes).fill(Number.NaN);
+    const bulk = bulkOf(stuff.ice / (stuff.silicate + stuff.iron + stuff.ice));
+    const keptAt = (hour: number, node: number) => {
+      const at = hour * nodes + node;
+      if (Number.isNaN(known[at])) {
+        const radius = from * Real.exp(node * stride);
+        known[at] = waterKept(stuff, (hour + 0.5) * HOURS.each, surface, radius);
       }
-      return known[hour];
+      return known[at];
+    };
+    return (hour: number, body: number) => {
+      const at = Real.log(radiusOf(body, bulk) / from) / stride;
+      const across = Math.min(nodes - 1, Math.max(0, at));
+      const low = Math.min(nodes - 2, Math.floor(across));
+      const [near, far] = [keptAt(hour, low), keptAt(hour, low + 1)];
+      return near + (across - low) * (far - near);
     };
   });
 
@@ -152,6 +203,31 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
     return far > near ? (far * far - near * near) / (above * above - below * below) : 0;
   };
 
+  const melt = (cell: number, heat: number) => {
+    const warm = bandOf(heat);
+    const next = isIcy[warm] ? warm : dryBand;
+    for (let band = 0; band < warm && isIcy[band]; band++) {
+      const mass = pieces[band][cell];
+      if (mass > 0) {
+        const stays = Math.min(1, dustIn[next] / dustIn[band]);
+        pieces[next][cell] += mass * stays;
+        pieces[band][cell] = 0;
+        boiled += mass * (1 - stays);
+      }
+    }
+  };
+
+  const driftOf = (orbit: number, mass: number, ice: number) => {
+    if (!(place.surface > 0)) {
+      return 0;
+    }
+    const bulk = bulkOf(ice);
+    const size = pieceOf(place, orbit, star, mass, bulk);
+    const { stokes, slower } = stoppingOf(place, orbit, star, bulk, size);
+    const speed = slower * Math.sqrt((GRAVITY * star) / orbit);
+    return Math.max(0, (2 * speed) / (stokes + 1 / stokes));
+  };
+
   const over = (held: Float64Array, oval: Float64Array, tilted: Float64Array): Swarm => ({
     solidsIn: (near, far) => {
       const last = cellOf(far);
@@ -168,6 +244,16 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
         sum += partOf(cell, near, far) > 0 ? held[cell] : 0;
       }
       return sum;
+    },
+    bodyIn: (near, far) => {
+      const last = cellOf(far);
+      let [mass, sum] = [0, 0];
+      for (let cell = cellOf(near); cell <= last; cell++) {
+        const lying = partOf(cell, near, far) * held[cell];
+        mass += lying;
+        sum += lying * bodies[cell];
+      }
+      return mass > 0 ? Real.exp(sum / mass) : 0;
     },
     stirredIn: (near, far) => {
       const last = cellOf(far);
@@ -200,21 +286,24 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
         }
         const fresh = made.mass - laid[cell];
         laid[cell] = made.mass;
-        const ofCold = Math.min(
-          1,
-          (made.cold / made.mass) * (whole / Math.max(whole - wet, 0)) || 0,
-        );
-        const iced = Math.max(0, made.water / made.mass - (ofCold * (wet - rock)) / whole);
+        const sinceOf = (told: Float64Array, now: number) => {
+          const isTold = fresh > ROUNDED * made.mass;
+          const got = isTold ? (now - told[cell]) / fresh : now / made.mass;
+          told[cell] = now;
+          return Math.max(0, got);
+        };
+        const body = sinceOf(toldBodies, made.mass * Real.log(made.body));
+        const [water, cold] = [sinceOf(toldWater, made.water), sinceOf(toldCold, made.cold)];
+        bodies[cell] = (held[cell] * bodies[cell] + fresh * body) / (held[cell] + fresh);
+        const ofCold = Math.min(1, cold * (whole / Math.max(whole - wet, 0)) || 0);
+        const iced = Math.max(0, water - (ofCold * (wet - rock)) / whole);
         const ofWet = Math.min(1 - ofCold, (iced * wet) / (wet - rock) || 0);
         const hour = hourNow();
-        const [wetFresh, coldFresh] = [
-          made.mass * ofWet - wetMade[cell],
-          made.mass * ofCold - coldMade[cell],
-        ].map((mass) => Math.max(0, mass));
+        const [wetFresh, coldFresh] = [fresh * ofWet, fresh * ofCold];
         wetMade[cell] += wetFresh;
         coldMade[cell] += coldFresh;
-        const [wetDried, coldDried] = [wetFresh, coldFresh].map(
-          (mass, band) => mass * (1 - keptOf[band](hour)),
+        const [wetDried, coldDried] = [wetFresh, coldFresh].map((mass, band) =>
+          mass > 0 ? mass * (1 - keptOf[band](hour, Real.exp(body))) : 0,
         );
         wetGone[cell] += wetDried;
         coldGone[cell] += coldDried;
@@ -223,11 +312,13 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
         vented += out;
         makeAt(held, cell, fresh - out);
         const shares = [
-          made.mass * (1 - ofCold - ofWet) +
+          made.mass -
+            wetMade[cell] -
+            coldMade[cell] +
             wetGone[cell] * (1 - wetStuff.ice) +
             coldGone[cell] * (1 - coldStuff.ice),
-          made.mass * ofWet - wetGone[cell],
-          made.mass * ofCold - coldGone[cell],
+          wetMade[cell] - wetGone[cell],
+          coldMade[cell] - coldGone[cell],
         ].map((mass) => Math.max(0, mass));
         const sum = shares.reduce((total, mass) => total + mass, 0);
         makes[cell] = [
@@ -237,17 +328,34 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
         ];
       }
     },
-    drain: (near, far, depth, given, hours, lump) => {
+    drain: (near, far, depth, given, hours, lump, milling) => {
       const last = cellOf(far);
       const share = -Real.expm1(-depth);
       let taken = 0;
       for (let cell = cellOf(near); cell <= last; cell++) {
-        const out = partOf(cell, near, far) * held[cell] * share;
-        if (!(out > 0)) {
+        const leaving = partOf(cell, near, far) * held[cell] * share;
+        if (!(leaving > 0)) {
           continue;
         }
-        held[cell] -= out;
+        held[cell] -= leaving;
+        const ground = leaving * (milling?.share ?? 0);
+        const out = leaving - ground;
         taken += out;
+        if (milling?.into !== undefined) {
+          milling.into.mass += ground;
+          milling.into.root += ground * Math.sqrt(middles[cell]);
+          milling.into.inverse += ground / middles[cell];
+        } else {
+          milled += ground;
+        }
+        for (const [band, of] of ground > 0 ? makes[cell] : []) {
+          const mass = ground * of;
+          if (milling?.into !== undefined) {
+            milling.into.bands[band] += mass;
+          } else {
+            pieces[band][cell] += mass;
+          }
+        }
         for (const [band, of] of makes[cell]) {
           given[band] += out * of;
           const each = hours === undefined ? 0 : (hours.share * out * of) / wholes[cell];
@@ -267,6 +375,53 @@ export function swarmOf(dust: Dust, edge: number, mixture: Mixture): Swarm {
       }
       return taken;
     },
+    stream: (span, eaters, readAt) => {
+      const coming = FREEZING.map(() => 0);
+      let outer = eaters.length - 1;
+      for (let cell = cells - 1; cell >= 0; cell--) {
+        while (outer >= 0 && eaters[outer].near >= bounds[cell + 1]) {
+          outer--;
+        }
+        if (!coming.some((mass) => mass > 0) && !pieces.some((lying) => lying[cell] > 0)) {
+          continue;
+        }
+        const orbit = middles[cell];
+        const isInside = bounds[cell + 1] <= edge;
+        const here: [eater: Eater, eats: number][] = [];
+        for (let at = outer; at >= 0 && eaters[at].far > bounds[cell]; at--) {
+          const eater = eaters[at];
+          here.push([eater, partOf(cell, eater.near, eater.far) * eater.pace * span]);
+        }
+        const inward = eaters[outer - here.length];
+        const isHeld =
+          inward?.stops && inward.far <= bounds[cell] && inward.far > (bounds[cell - 1] ?? 0);
+        const eats = here.reduce((sum, [, of]) => sum + of, 0);
+        const { mass } = here[0]?.[0] ?? eaters[outer + 1] ?? eaters[outer] ?? { mass: UNFED };
+        readAt(place, orbit);
+        const wide = bounds[cell + 1] - bounds[cell];
+        const [rocky, icy] = [0, 1].map((ice) =>
+          isHeld || isInside ? 0 : (driftOf(orbit, mass, ice) * span) / wide,
+        );
+        for (const [band, lying] of pieces.entries()) {
+          const all = lying[cell] + coming[band];
+          const run = isIcy[band] ? icy : rocky;
+          const left = isInside ? 0 : all / (1 + run + eats);
+          for (const [{ given }, of] of here) {
+            given[band] += of * left;
+          }
+          coming[band] = isInside ? all : run * left;
+          lying[cell] = left;
+        }
+        melt(cell, place.heat);
+      }
+      strayed += coming.reduce((sum, mass) => sum + mass, 0);
+    },
+    pieces: () => ({
+      milled,
+      strayed,
+      boiled,
+      adrift: pieces.reduce((sum, row) => row.reduce((all, mass) => all + mass, sum), 0),
+    }),
     giveBack: (orbit, mass) => {
       const cell = cellOf(orbit);
       if (wholes[cell] > 0) {

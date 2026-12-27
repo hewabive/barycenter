@@ -1,7 +1,7 @@
 # The planetesimals of clumps
 
-How pebbles that lie thick beside the gas fall together to planetesimals, in the ring of a gap and anywhere else. The gap is in [disk-1d](disk-1d.md), the dust and the planetesimals that traps make in [dust](dust.md).
-Code: `packages/nature/src/dust.ts` (`neededAt`, `CLUMPING`).
+How pebbles that lie thick beside the gas fall together to planetesimals, in the ring of a gap and anywhere else. The gap is in [disk-1d](disk-1d.md), the dust and the planetesimals that traps make in [dust](dust.md), what becomes of them in [forming](forming.md).
+Code: `packages/nature/src/dust.ts` (`neededAt`, `clumpOf`, `CLUMPING`).
 Tests: `packages/nature/test/dust.test.ts`.
 
 - One law holds in every cell of every disk, with a gap or without. Where pebbles lie thicker than they need to clump, a tenth of them turns to planetesimals in the time they take to settle (`CLUMPING`; Stammler and others 2019, their section 3.4).
@@ -17,7 +17,18 @@ Tests: `packages/nature/test/dust.test.ts`.
 - No run held here has grains like ours, of Stokes numbers of 0.01 to 0.04, in a ring of stirred gas. Lim and others have no ring. In the calm ring of Onishi and Sekiya (2017) those of 0.01 clump within 100 turns. Such grains make nothing in a bump they only cross (Carrera and Simon 2022). Ours stay: mixing would take 160 to 800 turns to carry them out, and they fall back in 4 to 12 (computed here).
 - Its dust does not fall together by its own weight: five in six stay under 0.04 of the density at which the star's tide lets it (Carrera and others 2021, their equation 1; computed here).
 
+## How heavy a body is born
+
+- A clump falls together to 5·10^-5 (Z/0.02)^½ (πγ)^½ ρH³ (`CLUMP`; Liu and others 2020, their equation 12): ρ the gas in the middle, H its height, Z the pebbles beside the gas and γ = 4πGρ/Ω² the pull of the gas on itself beside that of the star. They fit it to the runs of five works, of Z 0.02 to 0.1 and γ 0.02 to 0.32 (their Table 1 and figure 4). Single runs lie within a factor of 3.4 of it (tested).
+- Traps make bodies of the same law at the dust that clumps need there, as they stand for clumps in gatherings too small for our cells (derived here).
+- So round a Sun bodies are born 240 km across at 0.3 to 1 AU, 660 at 2.1 to 3.3 and 1000 to 1300 from 6 to 40, round 0.2 Suns 210, 540 and 690 to 900, at 1 to 3.2 g/cm³ by their ice (32 smooth disks each, on the middle, computed here).
+- The belt asks for bodies born 100 to several 100 km across, perhaps 1000 (Morbidelli and others 2009b): ours are held to 100 to 1000 (tested). Weidenschilling (2011) makes the belt from bodies of 0.05 to 0.2 km too, if grains stick to that size in nearly still gas. Ours break long before.
+- One mass stands for all that a clump makes: in the runs most of the mass is in the heaviest (Abod and others 2019).
+- The mass Abod and others (2019, their equation 23) read from their runs goes as the cube of the pebbles' surface. Those runs hold Z at 0.1, γ at 0.02 and the Stokes number at 0.05, and try the headwind alone, so nothing in them tests the cube. In our gas it would give bodies of 1600 to 5600 km across from 1 to 25 AU (one disk, computed here).
+
 ## Known wrong
+
+- **Small bodies far out.** Bright disks of debris would hold 1000 to 10 000 Earths if their bodies reached 200 km, so theirs are of some kilometres (Krivov and Wyatt 2021). Ours are born 1200 km across at 40 to 80 AU round a Sun, though only 0.14 Earths of them (32 disks, on the middle, computed here).
 
 - **The small grains of the inner disk.** Where the gas is over 900 K and stirs itself, dust heaps at 0.3 to 1.5 AU for some 80 thousand years about a quarter of a million into the infall, in grains of Stokes numbers of 0.0002 to 0.0006. It is gone by 0.3 million, as the gas there calms and sweeps it in (12 disks each round 0.2, 0.5 and 1 Suns, computed here). Morbidelli and others (2022) let grains clump once they weigh half as much as the gas in the middle, however small, and make 4.5 Earths at 0.75 to 0.9 AU so.
 - Were ours to clump by the need of Lim and others carried on to them, disks round 0.2, 0.5 and 1 Suns would make 23, 15 and 9 Earths more where smooth and 24, 23 and 4 where they have a gap. A hundred stars of these masses would then have 10, 23 and 11 giants of over 100 Earths within 0.5 AU, for none, none and 1.5 now (48 disks of each kind, computed here). The answer lies between.

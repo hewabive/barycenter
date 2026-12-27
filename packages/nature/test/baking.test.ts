@@ -3,8 +3,9 @@ import { test } from "node:test";
 import { ALUMINIUM } from "../src/aluminium.ts";
 import { BAKING, type Baked, baked, organicKept, ROCK, waterKept } from "../src/baking.ts";
 import { SUN_MIXTURE } from "../src/cloud.ts";
+import { bulkOf } from "../src/cores.ts";
 import type { Dust, Made } from "../src/dust.ts";
-import { ASTRONOMICAL_UNIT, YEAR } from "../src/physics.ts";
+import { ASTRONOMICAL_UNIT, SUN_MASS, YEAR } from "../src/physics.ts";
 import { FREEZING, solidsOf, sootAfter } from "../src/solids.ts";
 import { bandOf, HOURS, noHours, swarmOf } from "../src/swarm.ts";
 
@@ -155,9 +156,10 @@ test("the water kept by birth is the law's, and all of it where aluminium can no
 
 const swarmAt = (time: number) => {
   const wet = solidsOf(SUN_MIXTURE, 100);
+  const body = (4 / 3) * Math.PI * 5e4 ** 3 * bulkOf(wet.water);
   const madeIn = (near: number, far: number): Made => {
     const mass = (1e20 * (far * far - near * near)) / ASTRONOMICAL_UNIT ** 2;
-    return { mass, water: wet.water * mass, cold: 0, heat: 100 };
+    return { mass, water: wet.water * mass, cold: 0, heat: 100, body };
   };
   const dust = {
     far: 20 * ASTRONOMICAL_UNIT,
@@ -165,7 +167,7 @@ const swarmAt = (time: number) => {
     books: { turned: 1 },
     madeIn,
   } as unknown as Dust;
-  const swarm = swarmOf(dust, 4 * ASTRONOMICAL_UNIT, SUN_MIXTURE);
+  const swarm = swarmOf(dust, 4 * ASTRONOMICAL_UNIT, SUN_MASS, SUN_MIXTURE);
   swarm.takeIn();
   const given = FREEZING.map(() => 0);
   const hours = { rows: noHours(), share: 1 };
@@ -173,6 +175,37 @@ const swarmAt = (time: number) => {
   const made = madeIn(2 * ASTRONOMICAL_UNIT, 20 * ASTRONOMICAL_UNIT).mass;
   return { swarm, given, hours, taken, made, wet };
 };
+
+test("planetesimals lose no more water than they bring, though ice colder than what lies there falls on it late", () => {
+  const [wet, cold] = [100, 25].map((heat) => solidsOf(SUN_MIXTURE, heat));
+  const body = (4 / 3) * Math.PI * 5e5 ** 3 * bulkOf(wet.water);
+  const dust = {
+    far: 20 * ASTRONOMICAL_UNIT,
+    time: 0,
+    books: { turned: 0 },
+    madeIn: (near: number, far: number): Made => {
+      const once = (1e20 * (far * far - near * near)) / ASTRONOMICAL_UNIT ** 2;
+      const late = dust.books.turned - 1;
+      const water = (wet.water + late * (cold.water / cold.dust)) * once;
+      return { mass: (1 + late) * once, water, cold: late * once * 0.5, heat: 50, body };
+    },
+  };
+  const swarm = swarmOf(dust as unknown as Dust, 4 * ASTRONOMICAL_UNIT, SUN_MASS, SUN_MIXTURE);
+  let lying = 0;
+  for (const [hour, turned] of [
+    [0.2, 1],
+    [0.3, 1.1],
+    [0.31, 1.3],
+  ]) {
+    [dust.time, dust.books.turned] = [hour * 1e6 * YEAR, turned];
+    swarm.takeIn();
+    const { mass, bands } = swarm.lying();
+    assert.ok(mass > lying && bands.every((held) => held >= 0), `${hour}: ${mass} after ${lying}`);
+    lying = mass;
+  }
+  const laid = dust.madeIn(2 * ASTRONOMICAL_UNIT, 20 * ASTRONOMICAL_UNIT).mass;
+  assert.ok(Math.abs((swarm.left() + swarm.vented()) / laid - 1) < 1e-9);
+});
 
 test("planetesimals made early give their lost water up and their rock to the dry band", () => {
   const [wetBand, dryBand] = [bandOf(100), bandOf(200)];
