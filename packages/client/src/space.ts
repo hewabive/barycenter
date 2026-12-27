@@ -96,6 +96,18 @@ import {
 import { createGrader, GRADES, type Grader } from "./grade.ts";
 import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts";
+import {
+  type Aim,
+  aimOf,
+  asideOf,
+  between,
+  eased,
+  type Hop,
+  hopOf,
+  litSide,
+  passOver,
+  wayOf,
+} from "./hops.ts";
 import { balanced, fogOf, glowOf, holeOf, lightOf, shiningOf } from "./looks.ts";
 import { createIris, GLARE_SHARES } from "./meter.ts";
 import { createNebula } from "./nebula.ts";
@@ -180,14 +192,16 @@ interface Shift {
   from: number;
   to: number;
   share: number;
+  hop: Hop;
+  left: Vector3;
 }
 
 interface Glide {
-  from: number;
   to: number;
   share: number;
+  hop: Hop;
   toward: Vector3 | null;
-  start: Vector3 | null;
+  start: { aim: Aim; clear: number[] } | null;
 }
 
 interface Press {
@@ -212,9 +226,7 @@ const CHART_GONE = 11;
 const RIG_BASE = 16;
 const RIG_PER_RADIUS = 14;
 const RIG_SPAN = 4;
-const RIG_CLEAR = 3.5;
-const SHIFT_TIME = 0.7;
-const GLIDE_TIME = 1.1;
+const STRIDE = 0.05;
 const PICK_SHARE = 0.012;
 const STARS = 2600;
 const SKY_STAR = 1.6;
@@ -228,8 +240,6 @@ const LABEL_GAP = 12;
 const KIN_CLEARANCE = 70;
 const NAME_WIDTH = 64;
 const NAME_HEIGHT = 20;
-const SUNLIT_TURN = 0.6;
-const SUNLIT_LIFT = 0.3;
 const STAR_CLEAR = 1.7;
 const OVER_DISK = (20 * Math.PI) / 180;
 const SWING_LEAST = 0.005;
@@ -305,10 +315,6 @@ const SNAPPED = 0.01;
 
 const slopeFor = (width: number, height: number) =>
   Math.tan((FIELD_OF_VIEW * Math.PI) / 360) / Math.min(1, width / height);
-
-function eased(share: number): number {
-  return share * share * (3 - 2 * share);
-}
 
 function ramp(value: number, from: number, to: number): number {
   const share = (Math.log(value) - Math.log(from)) / (Math.log(to) - Math.log(from));
@@ -1167,14 +1173,22 @@ export function createSpace(
   let since = performance.now();
   let chart = real ? 0 : 1;
   let busy = () => false;
-  const shift: Shift = { from: first.body.id, to: first.body.id, share: 1 };
+  const hopTo = (to: number, gap = 0) =>
+    hopOf(camera.position.length(), to, gap, Math.tan((FIELD_OF_VIEW * Math.PI) / 360));
+  const shift: Shift = {
+    from: first.body.id,
+    to: first.body.id,
+    share: 1,
+    hop: hopTo(camera.position.length()),
+    left: new Vector3(),
+  };
   const whirlRound = (look: Look) =>
     gushes.find(({ taker, passing }) => taker === look && !passing.hits)?.whirls ?? null;
   let glide: Glide | null = null;
   if (home === null && whirlRound(star) !== null) {
-    const distance = camera.position.length();
-    const start = camera.position.clone().normalize();
-    glide = { from: distance, to: distance, share: 1, toward: null, start };
+    const to = camera.position.length();
+    const start = { aim: aimOf(camera.position.clone().normalize()), clear: [] };
+    glide = { to, share: 1, hop: hopTo(to), toward: null, start };
   }
   const frameListeners: ((elapsed: number) => void)[] = [];
   const presentListeners: (() => void)[] = [];
@@ -1243,12 +1257,20 @@ export function createSpace(
       if (left !== null && left !== home && left !== star && left !== sharp) {
         left.refine(rough);
       }
-      shift.from = shift.to;
-      shift.to = id;
-      shift.share = 0;
       look?.refine(fine);
-      reopen();
     }
+    shift.left.copy(spot).sub(frameOf(shift.to).position);
+    if (shift.share >= 1) {
+      shift.left.set(0, 0, 0);
+    }
+    const gap = beside
+      .copy(frameOf(shift.to).position)
+      .add(shift.left)
+      .distanceTo(frameOf(id).position);
+    shift.from = shift.to;
+    shift.to = id;
+    shift.share = placed ? 0 : 1;
+    reopen();
     for (const listener of focusListeners) {
       listener(id);
     }
@@ -1260,14 +1282,25 @@ export function createSpace(
           ? Math.max(usual, framed(id))
           : usual
         : Math.min(outmost, Math.max(APPROACH * girthOf(id), reach));
-    const turned =
-      look !== null && id !== homeId && (look.body.parent !== null || whirlRound(look) !== null);
+    shift.hop = hopTo(wanted, gap);
     glide = {
-      from: camera.position.length(),
       to: wanted,
-      share: 0,
+      share: shift.share,
+      hop: shift.hop,
       toward: null,
-      start: turned ? camera.position.clone().normalize() : null,
+      start:
+        look === null || id === homeId
+          ? null
+          : {
+              aim: aimOf(facing.copy(camera.position).normalize()),
+              clear: suns.map(({ body }) =>
+                Math.min(
+                  STAR_CLEAR * body.radius,
+                  camera.position.distanceTo(places[body.id]),
+                  body.id === id ? wanted : Number.POSITIVE_INFINITY,
+                ),
+              ),
+            },
     };
     stale = true;
   };
@@ -1279,10 +1312,9 @@ export function createSpace(
   const turn = new Euler(0, 0, 0, "YXZ");
   const twirl = new Quaternion();
   const spot = new Vector3();
-  const pose = new Quaternion();
-  const still = new Quaternion();
   const rig = new Quaternion();
   const places = looks.map(() => new Vector3());
+  const suns = looks.filter((look) => starborn(look.body.physics));
   const across = new Quaternion();
   const along = new Quaternion();
   const tiny = looks.map(() => false);
@@ -1298,15 +1330,13 @@ export function createSpace(
   const rays = [new Vector3(), new Vector3()];
   const facing = new Vector3();
   const sunlit = new Vector3();
-  const swing = new Quaternion();
-  const partway = new Quaternion();
   const upward = new Vector3(0, 1, 0);
   const clearances: (() => number)[] = [];
   const plumbed = { up: new Vector3(0, 1, 0), share: 0 };
   const stood = new Quaternion();
   const reachNow = () => {
     const from = girthOf(shift.from);
-    return from + (girthOf(shift.to) - from) * eased(shift.share);
+    return from * (girthOf(shift.to) / from) ** eased(shift.share);
   };
 
   const beside = new Vector3();
@@ -1580,7 +1610,27 @@ export function createSpace(
     }
   };
 
+  let placed = false;
+  const sideOf = (look: Look, from: Aim, distance: number): Aim => {
+    const { parent, physics, id } = look.body;
+    let side = from;
+    if (parent !== null) {
+      const sun = looks[sources[id][0] ?? star.body.id];
+      sunlit.copy(sun.frame.position).sub(look.frame.position).applyQuaternion(rig);
+      const apart = sunlit.length();
+      const aside = asideOf(apart, distance, STAR_CLEAR * sun.body.radius);
+      const most = starborn(physics) ? Math.PI : undefined;
+      side = litSide(from, aimOf(sunlit.normalize()), aside, most);
+    }
+    const whirl = whirlRound(look);
+    if (whirl === null) {
+      return side;
+    }
+    axis.copy(upward).applyQuaternion(whirl.mesh.quaternion).applyQuaternion(rig);
+    return aimOf(raisedOver(wayOf(side, sunlit), axis, whirl.rise + OVER_DISK));
+  };
   const arrange = (shown: number) => {
+    placed = true;
     for (const listener of arrangeListeners) {
       listener(shown);
     }
@@ -1654,26 +1704,25 @@ export function createSpace(
 
     const to = lookOf(shift.to);
     const share = eased(shift.share);
-    const reach = reachNow();
-    spot.copy(frameOf(shift.from).position).lerp(frameOf(shift.to).position, share);
-    pose.copy(frameOf(shift.from).quaternion).slerp(frameOf(shift.to).quaternion, share);
+    spot
+      .copy(frameOf(shift.from).position)
+      .add(shift.left)
+      .lerp(frameOf(shift.to).position, shift.hop.gone(shift.share));
 
     const distance = camera.position.length();
-    const near = RIG_BASE + RIG_PER_RADIUS * reach;
-    const away = real ? 1 : ramp(distance, near, near * RIG_SPAN);
-    const loose = Math.min(outmost, Math.max(near * RIG_SPAN, RIG_CLEAR * spot.length()));
-    const adrift = ramp(distance, loose / RIG_SPAN, loose);
-    rig.copy(pose).slerp(still, away).invert();
+    const homeward = shift.to === homeId ? share : shift.from === homeId ? 1 - share : 0;
+    rig.identity();
+    if (home !== null && !real) {
+      const near = RIG_BASE + RIG_PER_RADIUS * home.body.radius;
+      const held = homeward * (1 - ramp(distance, near, near * RIG_SPAN));
+      rig.slerp(home.frame.quaternion, held).invert();
+    }
     if (real && plumbed.share > 0) {
       rig.slerp(stood.setFromUnitVectors(plumbed.up, upward), plumbed.share);
     }
     world.quaternion.copy(rig);
-    world.position
-      .copy(spot)
-      .multiplyScalar(adrift - 1)
-      .applyQuaternion(rig);
+    world.position.copy(spot).negate().applyQuaternion(rig);
 
-    const homeward = shift.to === homeId ? share : shift.from === homeId ? 1 - share : 0;
     chart = real ? 0 : homeward * (1 - ramp(distance, CHART_FULL, CHART_GONE));
 
     if (glide?.toward && home !== null) {
@@ -1682,27 +1731,13 @@ export function createSpace(
       camera.lookAt(0, 0, 0);
     }
     if (glide?.start && to !== null) {
-      if (to.body.parent === null) {
-        sunlit.copy(glide.start);
-      } else {
-        const sun = looks[sources[to.body.id][0] ?? star.body.id];
-        sunlit.copy(sun.frame.position).sub(to.frame.position).applyQuaternion(rig);
-        const apart = sunlit.length();
-        const clear = STAR_CLEAR * sun.body.radius;
-        const cosine = (apart ** 2 + glide.to ** 2 - clear ** 2) / (2 * apart * glide.to);
-        const aside = cosine < 1 ? Math.acos(Math.max(-1, cosine)) : 0;
-        sunlit.normalize().applyAxisAngle(upward, Math.max(SUNLIT_TURN, aside));
-        sunlit.y += SUNLIT_LIFT;
-      }
-      const whirl = whirlRound(to);
-      if (whirl !== null) {
-        axis.copy(upward).applyQuaternion(whirl.mesh.quaternion).applyQuaternion(rig);
-        raisedOver(sunlit, axis, whirl.rise + OVER_DISK);
-      }
-      swing.setFromUnitVectors(glide.start, sunlit.normalize());
-      partway.identity().slerp(swing, eased(glide.share));
-      facing.copy(glide.start).applyQuaternion(partway);
-      camera.position.copy(facing).setLength(distance);
+      const { aim, clear } = glide.start;
+      const way = between(aim, sideOf(to, aim, glide.to), eased(glide.share));
+      wayOf(way, camera.position).multiplyScalar(distance);
+      suns.forEach((sun, at) => {
+        facing.copy(sun.frame.position).applyQuaternion(rig).add(world.position);
+        passOver(camera.position, facing, clear[at] ?? 0);
+      });
       camera.lookAt(0, 0, 0);
     }
     if (glide !== null && glide.share >= 1) {
@@ -2363,20 +2398,22 @@ export function createSpace(
     requestAnimationFrame(animate);
     const elapsed = Math.max(0, (now - previous) / 1000);
     previous = Math.max(previous, now);
+    const stride = Math.min(STRIDE, elapsed);
     if (shift.share < 1) {
-      shift.share = Math.min(1, shift.share + elapsed / SHIFT_TIME);
+      shift.share = Math.min(1, shift.share + stride / shift.hop.time);
       stale = true;
     }
     if (glide !== null) {
-      glide.share = Math.min(1, glide.share + elapsed / GLIDE_TIME);
-      const length = Math.exp(
-        Math.log(glide.from) + (Math.log(glide.to) - Math.log(glide.from)) * eased(glide.share),
-      );
-      camera.position.setLength(length);
+      glide.share = Math.min(1, glide.share + stride / glide.hop.time);
+      camera.position.setLength(glide.hop.distance(glide.share));
       stale = true;
     }
     const reach = reachNow();
     controls.minDistance = APPROACH * reach;
+    controls.maxDistance = Math.max(
+      outmost + FAR_VIEW * spot.length(),
+      glide === null ? 0 : camera.position.length(),
+    );
     const span = ((camera.position.length() - reach) / reach) * slopeOf(camera);
     controls.rotateSpeed = Math.min(1, span / Math.PI);
     controls.update();
@@ -2519,7 +2556,8 @@ export function createSpace(
       reopen();
       const distance = camera.position.length();
       if (on && shift.share >= 1 && distance < framed(shift.to)) {
-        glide = { from: distance, to: framed(shift.to), share: 0, toward: null, start: null };
+        const to = framed(shift.to);
+        glide = { to, share: 0, hop: hopTo(to), toward: null, start: null };
       }
     },
     plumb(up, share) {
@@ -2537,10 +2575,12 @@ export function createSpace(
       }
       const distance = camera.position.length();
       const within = shift.share >= 1 && distance <= CHART_FULL;
+      const to = within ? distance : HOME_VIEW;
+      const flying = shift.share < 1;
       glide = {
-        from: distance,
-        to: within ? distance : HOME_VIEW,
-        share: within ? 1 : 0,
+        to,
+        share: within ? 1 : flying ? shift.share : 0,
+        hop: flying ? shift.hop : hopTo(to),
         toward: toward.clone(),
         start: null,
       };
