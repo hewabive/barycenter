@@ -12,7 +12,7 @@ import {
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS, YEAR } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
 import { GATHERED } from "../src/tides.ts";
-import type { Ringed, Wrecks } from "./rings.ts";
+import type { Ringed } from "./rings.ts";
 import { spread } from "./spread.ts";
 import {
   CHASING_AT_RIM,
@@ -23,30 +23,6 @@ import {
   RING_FED,
   type World,
 } from "./worlds.ts";
-
-let wrecksMade: Promise<Wrecks[]> | undefined;
-
-const wrecksRead = () => {
-  const seeds = Array.from({ length: 60 }, (_, at) => at + 1);
-  wrecksMade ??= spread<Wrecks>(new URL("./rings.ts", import.meta.url), "wrecksOf", seeds, 3);
-  return wrecksMade;
-};
-
-const summed = (parts: Wrecks[], key: Exclude<keyof Wrecks, "sprung">) =>
-  parts.reduce((total, part) => total + part[key], 0);
-
-test("a ring is the wreck of a moon: it comes late, thins and is gone", async () => {
-  const parts = await wrecksRead();
-  const sum = (key: Exclude<keyof Wrecks, "sprung">) => summed(parts, key);
-  const born = sum("born");
-  const gone = sum("gone");
-  const thinned = sum("thinned");
-  const torn = sum("torn");
-  const gathered = sum("gathered");
-  assert.ok(born > 20 && gone > 20 && thinned > 40, `${born} born, ${gone} gone, ${thinned}`);
-  assert.ok(torn > 0, `${torn} rings came as a moon was lost`);
-  assert.ok(gathered > 0, `${gathered} moons were gathered from a ring`);
-});
 
 const FED_BY: [world: World, age: number, wreck: Wreck][] = [
   ...CHASING_AT_RIM.map((world): [World, number, Wreck] => [world, 0.02, "gas"]),
@@ -131,21 +107,12 @@ const bornOrGathered = ({ world, host, pair }: ReturnType<typeof chasingIn>) => 
   );
 };
 
-test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", async (t) => {
-  const chasing = CHASING_AT_RIM.map(chasingIn);
-  const sprung = (await wrecksRead()).flatMap((part) => part.sprung);
-  await t.test(
-    "pairs that chase at the rim",
-    {
-      todo: "a pair that chases at the rim of a dense ring springs after its planet and is marked neither as born with it nor as gathered: issue #213, rings.md and orbits.md",
-    },
-    () => {
-      for (const each of chasing) {
-        assert.ok(bornOrGathered(each), each.world.label);
-      }
-      assert.deepEqual(sprung, []);
-    },
-  );
+test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
+  todo: "a pair that chases at the rim of a dense ring springs after its planet and is marked neither as born with it nor as gathered: issue #213, rings.md and orbits.md",
+}, () => {
+  for (const each of CHASING_AT_RIM.map(chasingIn)) {
+    assert.ok(bornOrGathered(each), each.world.label);
+  }
 });
 
 const lastOrbitOf = (system: Sketch, { name, physics }: Body): number => {

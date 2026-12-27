@@ -12,6 +12,7 @@ import {
 } from "../src/index.ts";
 import { EARTH_MASS, hillOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
 import type { Disk } from "../src/types.ts";
+import { spread } from "./spread.ts";
 import { grownSince, sketched, sprungSince, surveyed } from "./systems.ts";
 
 export interface Wrecks {
@@ -286,4 +287,27 @@ export function nestedOf(seeds: number[]): number[] {
     }
     return count;
   });
+}
+
+const WRECKED_TO = 34;
+const WINDOW = Array.from({ length: 60 }, (_, at) => at + 1);
+export const FIRST = WINDOW.filter((seed) => seed <= WRECKED_TO);
+export const REST = WINDOW.filter((seed) => seed > WRECKED_TO);
+export function wrecksThrough(seeds: number[]): Promise<Wrecks[]> {
+  return spread<Wrecks>(new URL(import.meta.url), "wrecksOf", seeds, 3);
+}
+
+export function heldWrecks(parts: Wrecks[]): void {
+  const sum = (key: Exclude<keyof Wrecks, "sprung">) =>
+    parts.reduce((total, part) => total + part[key], 0);
+  const [born, gone, thinned] = [sum("born"), sum("gone"), sum("thinned")];
+  const [torn, gathered] = [sum("torn"), sum("gathered")];
+  assert.ok(born > 20 && gone > 20 && thinned > 40, `${born} born, ${gone} gone, ${thinned}`);
+  assert.ok(torn > 0, `${torn} rings came as a moon was lost`);
+  assert.ok(gathered > 0, `${gathered} moons were gathered from a ring`);
+  assert.deepEqual(
+    parts.flatMap(({ sprung }) => sprung),
+    [],
+    "a moon of a pair springs after its planet",
+  );
 }
