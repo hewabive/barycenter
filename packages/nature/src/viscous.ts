@@ -466,13 +466,14 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       }
       const rate = taking / beyond;
       gale ??= { taking, rate, from: edges[peak + 1] * Real.exp(-within * stride) };
-      const gust = Math.min(rate * left, STRIPPED_MOST * beyond);
+      const isLast = rate * left <= STRIPPED_MOST * beyond;
+      const gust = isLast ? rate * left : STRIPPED_MOST * beyond;
       surface[peak] *= 1 - (within * gust) / beyond;
       for (let cell = peak + 1; cell < count; cell++) {
         surface[cell] *= 1 - gust / beyond;
       }
       lost += gust;
-      left -= gust / rate;
+      left = isLast ? 0 : left - gust / rate;
     }
     return lost;
   };
