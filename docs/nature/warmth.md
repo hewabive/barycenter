@@ -46,7 +46,7 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 
 ### T6 How the balance is found (`CLIMATE_EXACT`, `CLIMATE_LEAP`)
 
-- The temperature and the air it keeps are found together by repeating a step that goes half the way to the temperature the last one gives, until neither moves by 10^-8 (`CLIMATE_EXACT`) of itself, in at most 400 rounds (`CLIMATE_ROUNDS`). Every third step leaps to where the last three point, unless that is farther than 2 (`CLIMATE_LEAP`) times the last of them.
+- The temperature and the air it keeps are found together by repeating a step that goes half the way to the temperature the last one gives, until neither moves by 10^-8 (`CLIMATE_EXACT`) of itself, in at most 400 rounds (`CLIMATE_ROUNDS`). Every third step leaps to where the last three point, unless that is farther than 2 (`CLIMATE_LEAP`) times the last of them or at no heat at all, as where the air the steps hold drops with a sea that comes down (`world.test.ts`).
 - How near that comes to the end of plain steps: E3.
 
 ## How close is close enough

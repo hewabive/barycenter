@@ -563,6 +563,25 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
   assert.deepEqual(far.gases, []);
 });
 
+test("a world of 8270 bar of frozen water at 10 W/m² from a red dwarf finds its balance from a start far above it, across the heat at which its sea comes down", () => {
+  const frozenDeep = {
+    glow: 0.0027 * SUN_GLOW,
+    distance: 0.6 * ASTRONOMICAL_UNIT,
+    pull: 3.2,
+    hue: 2920,
+    stock: stocked({ water: 8.27e8, nitrogen: 7640, "carbon dioxide": 3.85e5 }),
+    pool: 1.23e5,
+    frozen: false,
+    laid: true,
+    cold: 76.4,
+  };
+  const { heat } = climateOf(frozenDeep);
+  for (const hint of [300, 600, 1200, 1225, 1300, 3000]) {
+    const from = climateOf({ ...frozenDeep, hint }).heat;
+    assert.ok(Math.abs(from / heat - 1) < 1e-7, `from ${hint} K: ${from} K, from none ${heat} K`);
+  }
+});
+
 test("the light of the star takes a thin wrap of gas from a body near it", () => {
   const mass = 3 * EARTH_MASS;
   const radius = 1.35 * EARTH_RADIUS;

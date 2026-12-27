@@ -3003,7 +3003,10 @@ function reckonedClimate(given: Volatiles): Climate {
         const third = heat;
         const bend = third - 2 * second + first;
         const leap = bend === 0 ? 0 : -Real.pow(third - second, 2) / bend;
-        heat = Math.abs(leap) <= CLIMATE_LEAP * Math.abs(third - second) ? third + leap : third;
+        heat =
+          Math.abs(leap) <= CLIMATE_LEAP * Math.abs(third - second) && third + leap > 0
+            ? third + leap
+            : third;
         trailed = 0;
       }
     }
