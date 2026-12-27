@@ -110,7 +110,7 @@ test("the shares of a sheet that a share may carry wait for its parts, and fall 
     false,
   );
   const whole = namesAt("whole");
-  assert.equal(whole.filter((name) => name.startsWith("forming-stars-share-")).length, 48);
+  assert.equal(whole.filter((name) => name.startsWith("forming-stars-share-")).length, 20);
   assert.ok(whole.every((name) => name.includes("-share-")));
   const carried = carriedBy(["docs/generated/forming-stars.md"]);
   assert.deepEqual(

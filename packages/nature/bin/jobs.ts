@@ -187,6 +187,7 @@ export const SHARED = /^(.+)-share-(\d+)-of-(\d+)$/;
 const EARLY: Kind = "census";
 const SLOTS = 20;
 const SHARE_SECONDS = 240;
+const DISK_SHARE_SECONDS = 600;
 const SHARE_SLACK = 0.2;
 const CARRY_SECONDS = 180;
 const EXAMPLES_SECONDS = 90;
@@ -196,6 +197,7 @@ const LIGHT_SECONDS = 30;
 const GROUP_SECONDS = 800;
 const BESIDE = 2;
 const KEPT_RUNS = 4;
+const JUMP = 2;
 const ONLY = /^Only: (.*)$/m;
 const LEFT = /^Left: (.*)$/m;
 const CARRY = /^Carry: (.*)$/m;
@@ -243,12 +245,20 @@ export function middleOf(kept: number[]): number | null {
   return kept.length === 0 ? null : (sorted[Math.floor(half)] + sorted[Math.ceil(half)]) / 2;
 }
 
+export function keptTime(kept: number[]): number | null {
+  const [newest, ...older] = kept;
+  const before = middleOf(older);
+  return before !== null && (newest > JUMP * before || JUMP * newest < before)
+    ? newest
+    : middleOf(kept);
+}
+
 function costOf(costs: Costs, name: string, unknown: number): number {
-  return middleOf(costs.seconds[name] ?? []) ?? unknown;
+  return keptTime(costs.seconds[name] ?? []) ?? unknown;
 }
 
 export function fileCostsOf({ files = {} }: Costs): Map<string, number> {
-  return new Map(Object.entries(files).map(([name, kept]) => [name, middleOf(kept) ?? 0]));
+  return new Map(Object.entries(files).map(([name, kept]) => [name, keptTime(kept) ?? 0]));
 }
 
 function groupCostOf(costs: Costs, name: string, files: string[]): number {
@@ -276,7 +286,7 @@ function keptWith(
 function shareSecondsOf({ seconds }: Costs, sheet: string): number[] {
   const shares = Object.entries(seconds).flatMap(([name, kept]) => {
     const [, of, at, all] = SHARED.exec(name) ?? [];
-    return of === sheet ? [{ at: Number(at), of: Number(all), seconds: middleOf(kept) ?? 0 }] : [];
+    return of === sheet ? [{ at: Number(at), of: Number(all), seconds: keptTime(kept) ?? 0 }] : [];
   });
   return shares.every(({ of }) => of === shares.length)
     ? shares.sort((one, two) => one.at - two.at).map((share) => share.seconds)
@@ -426,11 +436,12 @@ function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
   if (sheet.alone === true) {
     return [wholeUnit(sheet, seconds)];
   }
+  const size = sheet.kind === "forming" ? DISK_SHARE_SECONDS : SHARE_SECONDS;
   const own = shareSecondsOf(costs, sheet.name);
-  if (own.length > 1 && Math.abs(seconds / own.length / SHARE_SECONDS - 1) <= SHARE_SLACK) {
+  if (own.length > 1 && Math.abs(seconds / own.length / size - 1) <= SHARE_SLACK) {
     return own.map((share, at) => shareUnit(sheet, at, own.length, share));
   }
-  const shares = Math.max(1, Math.ceil(seconds / SHARE_SECONDS));
+  const shares = Math.max(1, Math.ceil(seconds / size));
   if (shares === 1) {
     return [wholeUnit(sheet, seconds)];
   }

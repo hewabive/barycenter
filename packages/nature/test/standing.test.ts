@@ -10,6 +10,7 @@ import {
   checkUnitOf,
   costsAfter,
   EMPIRICAL,
+  keptTime,
   kindsOf,
   middleOf,
   packed,
@@ -268,6 +269,26 @@ test("one slow run of the last four moves no unit in the plan", () => {
       ({ seconds }) => seconds,
     );
   assert.deepEqual(planned([310, 2000, 300, 290]), planned([305]));
+});
+
+test("a unit whose newest time is over twice or under half the middle of the older ones counts by it alone", () => {
+  assert.equal(keptTime([]), null);
+  assert.equal(keptTime([40000, 13000, 13000, 13000]), 40000);
+  assert.equal(keptTime([40000, 40000, 13000, 13000]), 40000);
+  assert.equal(keptTime([41000, 40000, 40000, 13000]), 40000);
+  assert.equal(keptTime([310, 2000, 300, 290]), 305);
+  assert.equal(keptTime([200, 110, 100, 90]), 105);
+  assert.equal(keptTime([201, 110, 100, 90]), 201);
+  assert.equal(keptTime([50, 110, 100, 90]), 95);
+  assert.equal(keptTime([49, 110, 100, 90]), 49);
+});
+
+test("a forming sheet is cut into shares of 600 s and a census into shares of 240 s", () => {
+  const costs: Costs = { runs: [], seconds: { forming: [1800], census: [1800] } };
+  const shares = (kind: "forming" | "census") =>
+    planOf([kind], new Set(), costs).filter(({ name }) => SHARED.exec(name)?.[1] === kind).length;
+  assert.equal(shares("forming"), 3);
+  assert.equal(shares("census"), 8);
 });
 
 test("the shares that hold a system the last run took long over start before the rest of their sheet, until a run finds it fast", () => {
