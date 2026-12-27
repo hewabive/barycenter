@@ -7,6 +7,7 @@ import {
   FROZEN_OVER,
   type Frost,
   fallenOf,
+  heldBands,
   type Lantern,
   lentBands,
   SEA_SALT,
@@ -291,6 +292,30 @@ test("a dimmer Sun freezes the Earth over, and it stays frozen when the light co
   const back = earth({ light: 1 }, frost);
   assert.equal(back.bands.wet, 0);
   assert.ok(back.climate.heat < 260, `${back.climate.heat}`);
+});
+
+test("the ice of a cold Earth under thin air ends within a band of one line at one carbon, whether its carbon falls or rises", () => {
+  const cold = (step: number, before: Frost | null) =>
+    earth({ light: 0.8, thin: 0.25, carbon: 0.3 * 10 ** (-step / 100) }, before);
+  const iceEnds = ({ bands }: ReturnType<typeof cold>) => {
+    const [south, north] = bands.edges.length === 4 ? bands.edges.slice(1, 3) : [-1, 1];
+    return (degrees(north) - degrees(south)) / 2;
+  };
+  const falling: ReturnType<typeof cold>[] = [];
+  let next = cold(0, null);
+  while (next.bands.wet > 0) {
+    falling.push(next);
+    next = cold(falling.length, next.frost);
+  }
+  const last = iceEnds(falling[falling.length - 1]);
+  assert.ok(last > 25 && last < 38, `freezes over from ${last} degrees`);
+  let { frost } = falling[falling.length - 3];
+  for (let step = falling.length - 4; step >= 0; step--) {
+    const risen = cold(step, frost);
+    frost = risen.frost;
+    const apart = iceEnds(falling[step]) - iceEnds(risen);
+    assert.ok(Math.abs(apart) < 180 / BANDS, `${apart} degrees apart at step ${step}`);
+  }
 });
 
 const frozenEarth =
@@ -1101,6 +1126,37 @@ const peakedRead = () => {
   }
   return { heats, top, peak };
 };
+
+test("a band whose brightest day is its mean day is held at its steady heat and no lower, whatever heat the others bring it", () => {
+  const mean = 262;
+  const sent = {
+    light: (heat: number) => 205 + 1.8 * (heat - mean),
+    slope: () => 1.8,
+  };
+  const lit = Array.from(MIDDLES, (line) => 1.25 - 0.75 * line * line);
+  const share = lit.reduce((sum, light, band) => sum + light * WEIGHTS[band], 0);
+  const given = {
+    forced: lit.map((light) => (light * 205) / share),
+    mean,
+    slope: 1.8,
+    flow: 0,
+    sent,
+    gases: stocked({ nitrogen: 1 }),
+    air: 3e4,
+    transport: 0.4,
+  };
+  const heats = spreadBands(given);
+  const held = heldBands(given, given.forced);
+  const brighter = heldBands(
+    given,
+    given.forced.map((light) => 1.5 * light),
+  );
+  assert.ok(sent.light(heats[BANDS - 1]) > 1.1 * given.forced[BANDS - 1], "no heat is brought");
+  heats.forEach((heat, band) => {
+    assert.ok(held[band] > heat - 0.01, `${held[band]} under ${heat}, band ${band}`);
+    near(brighter[band] - held[band], given.forced[band] / 2 / 1.8, 0.01, `band ${band}`);
+  });
+});
 
 test("bands that take in more than their curve sends at any heat close by energy", () => {
   const { heats, top } = peakedRead();

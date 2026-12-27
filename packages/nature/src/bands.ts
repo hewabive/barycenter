@@ -981,6 +981,11 @@ function wholeAt(balance: number, absorbed: number, flow: number): number {
   return absorbed > 0 ? Math.max(0, balance - flow) / absorbed : 0;
 }
 
+function heldUnder(given: Spreading, band: number, brightest: number, whole: number): number {
+  const brought = spreadSent[band] - whole * forced[band] - given.flow;
+  return heatSending(given, band, whole * brightest + given.flow + Math.max(0, brought));
+}
+
 function settle(given: Spreading, band: number, goal: number, close = INVERSE_CLOSE): void {
   let steep = spreadSteep[band];
   let last = Number.NaN;
@@ -1194,11 +1199,11 @@ export interface Spread {
   transport: number;
 }
 
-export function spreadBands(given: Spread): number[] {
+function spreadingOf(given: Spread): Spreading {
   forced.set(given.forced);
   shining.fill(1);
   linkFaces(given.transport);
-  spreadHeat({
+  const spreading = {
     mean: given.mean,
     slope: given.slope,
     absorbed: meanOf(forced),
@@ -1206,8 +1211,22 @@ export function spreadBands(given: Spread): number[] {
     sent: given.sent,
     damp: dampOf(given.gases, given.air, given.mean, STEAMED),
     engine: true,
-  });
+  };
+  spreadHeat(spreading);
+  return spreading;
+}
+
+export function spreadBands(given: Spread): number[] {
+  spreadingOf(given);
   return listOf(spreadHeats);
+}
+
+export function heldBands(given: Spread, brightest: ArrayLike<number>): number[] {
+  const spreading = spreadingOf(given);
+  const whole = wholeOf(spreading);
+  return Array.from({ length: BANDS }, (_, band) =>
+    heldUnder(spreading, band, brightest[band], whole),
+  );
 }
 
 interface Coldest {
@@ -3010,6 +3029,7 @@ function banded(
   const banding = sloped && air > 0 && !shut;
   let absorbed = 0;
   let warming = 1;
+  let heldAt = (_: number, brightest: number) => heldHeat(warming * brightest + own);
   let floor = floorAir;
   const heatsOver = (settled: Float64Array, onward = false): void => {
     absorbed = 0;
@@ -3036,10 +3056,6 @@ function banded(
       absorbed += (forced[band] * SIZES[band]) / BANDS;
     }
     warming = absorbed > 0 && shown > 0 ? shown / absorbed : 1;
-    for (let band = 0; band < BANDS; band++) {
-      const peak = (place.host * shape.peak[band] + place.lent * side[band] + place.fall) / 4;
-      ceiling[band] = heldHeat(warming * absorbing[band] * peak + own);
-    }
     const nightward = sky.facing ? nightwardOf(climate, given.pull, place.radius, absorbed) : null;
     for (let band = 0; band < BANDS; band++) {
       shining[band] = thick || rime === null ? 1 : 1 - rime.shares[band] * (1 - rime.shine);
@@ -3066,6 +3082,8 @@ function banded(
       } else {
         shareHeat({ ...spreading, ...nightward });
       }
+      const whole = wholeOf(spreading);
+      heldAt = (band, brightest) => heldUnder(spreading, band, brightest, whole);
       let dark = Number.POSITIVE_INFINITY;
       for (let band = 0; band < BANDS; band++) {
         steady[band] = spreadHeats[band];
@@ -3155,7 +3173,8 @@ function banded(
   }
   for (let band = 0; band < BANDS; band++) {
     steady[band] = Math.max(floor, steady[band]);
-    ceiling[band] = Math.max(ceiling[band], steady[band]);
+    const peak = (place.host * shape.peak[band] + place.lent * side[band] + place.fall) / 4;
+    ceiling[band] = Math.max(steady[band], heldAt(band, absorbing[band] * peak));
     const dim = (place.host * shape.dim[band] + place.lent * side[band] + place.fall) / 4;
     const least = heldHeat(warming * absorbing[band] * dim + own);
     basement[band] = Math.max(floor, Math.min(steady[band], least));
