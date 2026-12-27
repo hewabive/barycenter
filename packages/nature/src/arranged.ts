@@ -27,6 +27,7 @@ const CLEARANCE = 1.35;
 const STAR_ROOM = 1.7;
 const PLANET_GAP = 0.5;
 const MOON_GAP = 0.2;
+const HOLLOW = 3;
 
 function clearing(value: number, least: number): number {
   const kept = trim(value);
@@ -82,6 +83,9 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
         ];
       }),
     ].sort((left, right) => left.at - right.at);
+    const first = sun && around.length > 0 ? drawn(around[0].at) : 0;
+    const drawnIn = Math.max(0, first - Math.sqrt(first * HOLLOW * own));
+    const placed = (at: number) => drawn(at) - drawnIn;
     for (const { at, child, belt, lane } of around) {
       if (child !== null) {
         const sharers = bodies.filter((other) => other.shared?.with === child.id);
@@ -92,14 +96,14 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
         const spare = (room - 1) * Math.max(0, wide - own);
         const clear = beyond(at, room) + span + spare;
         const tight = star ? Math.max(snug(child, bodies[id]), snug(bodies[id], child)) : 0;
-        orbit[child.id] = clearing(Math.max(drawn(at), clear, tight), clear);
+        orbit[child.id] = clearing(Math.max(placed(at), clear, tight), clear);
         for (const other of sharers) {
           orbit[other.id] = orbit[child.id];
         }
         edge = orbit[child.id] + span + spare;
       } else if (belt !== null) {
         const clear = beyond(at, wideRoom);
-        lane.inner = clearing(Math.max(drawn(at), clear), clear);
+        lane.inner = clearing(Math.max(placed(at), clear), clear);
         edge = lane.inner;
       } else {
         const clear = beyond(at, wideRoom);
