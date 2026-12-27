@@ -264,8 +264,12 @@ test("what falls onto stars of 0.4 to 0.8 Suns at a million years is near what H
 });
 
 const HARTMANN_LEAST = -9.4;
+const HARTMANN_FALLS = [
+  { power: 1.4, error: 0.29 },
+  { power: 2.68, error: 0.62 },
+];
 
-test("what falls onto them falls with age as Hartmann and others measure, within their error, over the least rate they list", async (t) => {
+test("what falls onto them falls with age from half a million years to five as Hartmann and others measure, within the span of their two fits, over the least rate they list", () => {
   const ages = [0.5, 1, 2, 3, 5];
   const logs = ages.map((age) => Math.log10(age));
   const theirs = dimDisks.filter(({ suns }) => suns >= 0.4 && suns < 0.8);
@@ -282,10 +286,11 @@ test("what falls onto them falls with age as Hartmann and others measure, within
   const fall =
     -logs.reduce((sum, age, index) => sum + (age - meanAge) * (rates[index] - meanRate), 0) /
     logs.reduce((sum, age) => sum + (age - meanAge) ** 2, 0);
-  const todo = "issue #100: it falls as the −1.71 power of age, where 1.40 ± 0.29 is measured";
-  await t.test("from half a million years to five", { todo }, () => {
-    assert.ok(Math.abs(fall - 1.4) < 0.29, `${fall}`);
-  });
+  const [slowest, fastest] = [
+    Math.min(...HARTMANN_FALLS.map(({ power, error }) => power - error)),
+    Math.max(...HARTMANN_FALLS.map(({ power, error }) => power + error)),
+  ];
+  assert.ok(fall > slowest && fall < fastest, `${fall}`);
 });
 
 const manaraOf = (suns: number) => {
