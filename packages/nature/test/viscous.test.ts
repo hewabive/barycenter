@@ -126,6 +126,30 @@ test("the gas a disk is born with is kept, falls onto its star, is blown or lift
   assert.equal(walled.escaped, 0);
 });
 
+test("what the light of its star and the field lift from each place of a disk adds up to what its books say they took, within a twentieth", () => {
+  const disk = walked(sun, {
+    laid: similarAt(0.05 * SUN_MASS, 30 * AU),
+    light: 0,
+    inner: corotationOf(SUN_MASS),
+    metals: 0,
+    kept: true,
+  });
+  const { places, areas } = disk.cells;
+  const stride = 1.005;
+  const lying = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+  let taken = 0;
+  for (let time = 1e3 * YEAR; time < disk.end; time *= stride) {
+    const span = Math.min(time * (stride - 1), disk.end - time);
+    for (const [cell, orbit] of places.entries()) {
+      disk.readAt(orbit, time + span / 2, lying);
+      const blown = disk.blowingAt(orbit, time + span / 2) * span;
+      taken += Math.min(blown, lying.surface) * areas[cell];
+    }
+  }
+  assert.ok(disk.lifted > 0.1 * disk.mass && disk.blown > 0.1 * disk.mass);
+  near(taken, disk.lifted + disk.blown, 0.05, "lifted and blown");
+});
+
 test("what bodies ask of the gas is taken in the step that spreads it, never more than lies there, and told by cell", () => {
   const open = levelOf(sun, {
     laid: similarAt(0.02 * SUN_MASS, 20 * AU),

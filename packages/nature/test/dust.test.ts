@@ -448,6 +448,15 @@ test("a wind lifts from its base the grains equation 25 of Booth and Clarke 2021
   }
 });
 
+test("a magnetic wind that loses half its gas by each face lifts the grains equation 6 of Giacalone and others 2019 tells, within a twentieth", () => {
+  const [bulk, base] = [3.5, 0.06];
+  const flux = (1e-8 * SUN_MASS) / YEAR / (4 * Math.PI * Math.log(1e3) * AU * AU);
+  const squared = (BOLTZMANN * 200) / (GAS_WEIGHT * DALTON);
+  const pull = (base * GRAVITY * SUN_MASS) / (AU * AU);
+  const size = ((2 / Math.PI) * entrainedOf(flux, pull, squared, 1) ** 2 * 1e3) / bulk;
+  assert.ok(Math.abs(size / 0.35 - 1) < 0.05, `${size} micrometres`);
+});
+
 test("the wind of its star leaves a disk as much dust beside its gas where it lifts every grain, and more where some are too large, and its books close", () => {
   const [laid, blowing] = [1, 0.8 / MEGAYEAR];
   const level: Told = {

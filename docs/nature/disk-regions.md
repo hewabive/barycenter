@@ -38,18 +38,18 @@ Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`; the [sheet](../
 
 | Suns | others at 1, 2, 3 My | compact, 1 to 3 My | ring past 25 AU at 1, 2, 3 My | with structure, all ages |
 | ---- | -------------------- | ------------------ | ----------------------------- | ------------------------ |
-| 0.2  | 0.34, 0.030, 0.003   | 0.68               | 1.0, 0.045, 0.005             | 4                        |
+| 0.2  | 0.34, 0.030, 0.003   | 0.68               | 1.0, 0.044, 0.004             | 4                        |
 | 0.5  | 1.7, 0.31, 0.093     | 1.9                | 6.9, 3.4, 1.3                 | 10                       |
-| 1    | 6.9, 0.74, 0.33      | 4.0                | 15, 8.8, 6.3                  | 20                       |
+| 1    | 6.8, 0.74, 0.33      | 4.0                | 15, 8.8, 6.3                  | 20                       |
 
 - Close enough is the scatter of their fit, 0.55 in the logarithm, 3.5 times. Those with a ring past 25 AU hold to it for two million years round half a Sun and three round one; round 0.2 Suns 7 of 96 have one, 4 times too empty at one.
 - Which grains disks hold is not known, and it moves their light 2 to 8 times. So both kinds together, by the share of disks with a gap, are read with our grains and with amorphous carbon ([disk-light](disk-light.md)), and a count is out only when it is out by both. The scatter is that of two in three, in powers of ten:
 
 | Suns | together at 1, 2, 3 My | scatter          | by carbon at 1, 2, 3 My | scatter by carbon |
 | ---- | ---------------------- | ---------------- | ----------------------- | ----------------- |
-| 0.2  | 0.367, 0.0300, 0.00321 | 0.54, 0.73, 0.89 | 1.56, 0.211, 0.0266     | 0.37, 0.64, 0.85  |
-| 0.5  | 2.16, 0.589, 0.109     | 0.58, 0.83, 1.05 | 5.74, 2.46, 0.637       | 0.41, 0.57, 0.77  |
-| 1    | 8.66, 2.06, 0.994      | 0.43, 0.76, 0.90 | 19.3, 6.86, 4.14        | 0.34, 0.53, 0.63  |
+| 0.2  | 0.366, 0.0298, 0.00308 | 0.54, 0.73, 0.88 | 1.56, 0.209, 0.0252     | 0.37, 0.64, 0.85  |
+| 0.5  | 2.13, 0.587, 0.109     | 0.58, 0.84, 1.06 | 5.75, 2.46, 0.634       | 0.41, 0.57, 0.77  |
+| 1    | 8.64, 2.06, 0.989      | 0.43, 0.76, 0.90 | 19.3, 6.75, 4.13        | 0.35, 0.53, 0.63  |
 
 - The [yardstick](../generated/yardstick.md) lays them beside Taurus, Chamaeleon I and Lupus (Pascucci and others 2016, their table 4; Ansdell and others 2016).
 - The share and the places of the gaps are given to ours by such counts, which so check neither. Which stars keep a disk is told by its gas, which does not see the gap.
@@ -57,9 +57,9 @@ Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`; the [sheet](../
 ## Known wrong
 
 - By the sheet two counts are out over all the ages their work allows, both of Upper Scorpius, which Ribas and others put at 9 million years or more: 0.01 of ours keep warm dust then, where 0.09 are counted, and 0.03 are seen at 24 µm, where 0.14 are. Past their bounds by less than twice the errors of both lie the disks of the Trapezium ([disk-end](disk-end.md)) and the warm dust of lambda Orionis.
-- Disks with no ring past 25 AU hold to the compact ones for a million years only: round 0.2 Suns they are 23 and 210 times too empty at 2 and 3, round 0.5 and 1 Suns 6 and 5 at 2, 20 and 12 at 3. By carbon only those of 0.2 are out, 27 times at 3.
+- Disks with no ring past 25 AU hold to the compact ones for a million years only: round 0.2 Suns they are 23 and 240 times too empty at 2 and 3, round 0.5 and 1 Suns 6 and 5 at 2, 20 and 12 at 3. By carbon only those of 0.2 are out, 28 times at 3.
 - Rings lose their dust to [planetesimals](ring-planetesimals.md): those past 25 AU are 90 and 900 times too empty round 0.2 Suns by 2 and 3 million years, by carbon 8 and 120, and 7 times round 0.5 by 3. Did they make none, they would keep 3.4 Earths round 0.2 Suns at 2 and 6 round 0.5 at 3.
-- So all disks together hold too little. Of the 0.6, 3.4 and 13 Earths of Chamaeleon I round 0.2, 0.5 and 1 Suns, 2 to 3 million years old, they hold 0.05, 0.17 and 0.16 at two, by carbon 0.35, 0.72 and 0.53, and less at three. Over both makes of grains that is near round 0.2 Suns and within the errors round the others.
+- So all disks together hold too little. Of the 0.6, 3.4 and 13 Earths of Chamaeleon I round 0.2, 0.5 and 1 Suns, 2 to 3 million years old, they hold 0.05, 0.17 and 0.16 at two, by carbon 0.35, 0.72 and 0.52, and less at three. Over both makes of grains that is near round 0.2 Suns and within the errors round the others.
 - Ours of one star scatter by 0.4 to 0.6 of a power of ten at a million years, where theirs do by 0.7 to 0.8, as ours do at two.
 - Disks with a gap are too small: at a million years 68 percent of their light comes from within 19, 17 and 26 AU on the middle round 0.2, 0.5 and 1 Suns, where disks are counted as large from 40 AU.
 - Our disks end too much alike: too many live while they are young and too few grow old. In 25 Orionis 0.01 keep a disk where 0.12 are counted, and 0.01 feed where 0.06 do. In Upper Scorpius 0.28 of the stars of 0.4 Suns and up are seen at 24 µm, where 0.14 are counted, within the twice allowed.

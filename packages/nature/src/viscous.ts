@@ -393,6 +393,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     warmed = true;
   };
   const feeding = () => (across[0] * flow[0] + pull[0]) * surface[0] + missed;
+  const liftedAt = (cell: number) => (lifts[cell] * heat[cell]) / swift;
+
   const mark = (always: boolean) => {
     const last = marks.at(-1);
     const isNew =
@@ -414,7 +416,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
         swift,
         swell: starNow() < star.mass ? growing / starNow() : 0,
         gale,
-        blowing: isRead ? rates.slice() : null,
+        blowing: isRead ? rates.map((rate, cell) => rate + liftedAt(cell) * surface[cell]) : null,
       });
     }
   };
@@ -500,7 +502,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
         areas[cell] / step +
         (across[cell] + across[cell + 1]) * flow[cell] * (1 + climbs[cell]) +
         pull[cell] +
-        (lifts[cell] * heat[cell]) / swift +
+        liftedAt(cell) +
         eaten;
       lower[cell] = cell > 0 ? -across[cell] * flow[cell - 1] * (1 + climbs[cell - 1]) : 0;
       upper[cell] =
@@ -533,7 +535,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     fallen += fed;
     escaped += past;
     for (let cell = 0; cell < count; cell++) {
-      const rising = ((lifts[cell] * heat[cell]) / swift) * surface[cell] * step;
+      const rising = liftedAt(cell) * surface[cell] * step;
       const eaten = sinks === null ? 0 : sinks[cell] * areas[cell] * surface[cell] * step;
       lifted += rising;
       taken[cell] += eaten;
