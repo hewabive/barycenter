@@ -271,14 +271,9 @@ export function diskUnder(
   return level;
 }
 
-export function standingIn(
-  light: Lit,
-  age: number,
-  range: [number, number],
-  count = STARS,
-): Standing[] {
+function drawnIn(light: Lit, age: number, range: [number, number]): (seed: number) => Standing {
   const [dice, kin, seats] = [createRandom(23), createRandom(24), createRandom(25)];
-  return Array.from({ length: count }, (_, seed) => {
+  return (seed) => {
     const suns = bornIn(range, dice);
     const seat =
       light !== null && typeof light === "object"
@@ -327,8 +322,18 @@ export function standingIn(
       };
     };
     return { suns, apart: orbit, born, at };
-  });
+  };
 }
 
-export const seenIn = (light: Lit, age: number, range: [number, number], count = STARS) =>
-  standingIn(light, age, range, count).map(({ suns, apart, at }) => ({ suns, apart, ...at(age) }));
+export const standingIn = (light: Lit, age: number, range: [number, number], count = STARS) => {
+  const drawn = drawnIn(light, age, range);
+  return Array.from({ length: count }, (_, seed) => drawn(seed));
+};
+
+export const seenIn = (light: Lit, age: number, range: [number, number], count = STARS) => {
+  const drawn = drawnIn(light, age, range);
+  return Array.from({ length: count }, (_, seed) => {
+    const { suns, apart, at } = drawn(seed);
+    return { suns, apart, ...at(age) };
+  });
+};
