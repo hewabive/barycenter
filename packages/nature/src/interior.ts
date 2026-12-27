@@ -1140,7 +1140,14 @@ type Made = Pick<Physics, "mass" | "radius" | "heat" | "glow"> &
   Partial<Pick<Physics, "air" | "gases" | "vent" | "bands">> &
   Shares;
 
-export function groundedShares(physics: Made): { mass: number; shares: Shares } {
+const seaLaid = ({ bands, vent }: Made): boolean =>
+  (bands?.flooded ?? 0) > 0 || (vent?.past ?? []).some(({ flooded }) => flooded > 0);
+
+export function groundedShares(made: Made): { mass: number; shares: Shares } {
+  const physics =
+    made.parting !== undefined && seaLaid(made)
+      ? { ...made, parting: { ...made.parting, ice: 1 } }
+      : made;
   const held = heldOf(physics);
   const open = physics.ice - held;
   const { air, gases, parting } = physics;

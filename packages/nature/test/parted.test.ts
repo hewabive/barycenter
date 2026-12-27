@@ -13,7 +13,7 @@ import { solarSurvey } from "../src/runs.ts";
 import { sectionOf } from "../src/section.ts";
 import { FREEZING } from "../src/solids.ts";
 import { recordFor, tracedSystem } from "../src/system.ts";
-import { GASES, type Parting, type Physics } from "../src/types.ts";
+import { type Bands, GASES, type Parting, type Physics } from "../src/types.ts";
 import { WATER_TRIPLE } from "../src/vapor.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
 
@@ -106,6 +106,28 @@ test("the water a body holds in its air or drinks into its rock is taken from it
   assert.ok(close(cold, (0.2 * 0.4 + 0.4 * 0.4 + 0.4 * 0.4) * mass, 1e-3), `${cold / mass}`);
   for (const air of [1e6, 1e8]) {
     assert.ok(close(mixUnder(900, air), cold, 1e-3), `${air} ${mixUnder(900, air) / cold}`);
+  }
+});
+
+test("water the walk lays as a sea, open or frozen, lies apart however little of it the record let rise, and a body it never gave a sea keeps its mix: parting.md", () => {
+  const mass = 0.05 * EARTH;
+  const parting = { core: 0.9, metal: 0.05, rock: 0.99, ice: 0.07 };
+  const body = { mass, radius: solidWidth(mass, ICY), heat: 270, glow: 0, gas: 0, ...ICY, parting };
+  const covered = (flooded: number, open: number): Bands => ({
+    ...{ open, wet: flooded, flooded, ice: flooded - open, cold: 250, warm: 280, low: 0, high: 0 },
+    ...{ edges: [], snow: [], bare: [], salt: 0, facing: false, stores: [] },
+  });
+  const apart = (bands?: Bands) => {
+    const { layers } = interiorOf({ ...body, ...(bands === undefined ? {} : { bands }) }) ?? {
+      layers: [],
+    };
+    const clear = layers.filter(({ matter }) => matter === "ice");
+    return clear.reduce((sum, layer) => sum + layer.mass, 0) / (ICY.ice * mass);
+  };
+  assert.ok(close(apart(), parting.ice, 1e-3), `${apart()}`);
+  assert.ok(close(apart(covered(0, 0)), parting.ice, 1e-3), `${apart(covered(0, 0))}`);
+  for (const bands of [covered(1, 0.9), covered(0.4, 0)]) {
+    assert.ok(close(apart(bands), 1, 1e-6), `${bands.flooded}: ${apart(bands)}`);
   }
 });
 
