@@ -209,14 +209,14 @@ export function readAtStepsOf([index]: number[]): ReadAtSteps {
   return { asked: index, label, steps: past.length, reads };
 }
 
-const POOR_SEA =
-  "poor in carbon, a sea under ice swings from step to step between none and what limestone leaves it: rock takes none at 30 million years from the first of these with seven times that, and none at 40 from the second with five: issue #696, weathering.md";
+export const POOR_SEA =
+  "poor in carbon, a sea under ice swings from step to step between none and what limestone leaves it: rock takes none at 30 million years from one of these with seven times that, and none at 40 from another with five: issue #696, weathering.md";
 export const SHALLOW_SEAS = [
-  { water: 3e-4, light: 0.45, carbon: 1, todo: POOR_SEA },
-  { water: 3e-4, light: 0.46, carbon: 1, todo: POOR_SEA },
-  { water: 3.3e-4, light: 0.45, carbon: 1, todo: POOR_SEA },
-  { water: 3e-4, light: 0.46, carbon: 2, todo: false },
-  { water: 3.3e-4, light: 0.45, carbon: 2, todo: false },
+  { water: 3e-4, light: 0.45, carbon: 1, swings: true },
+  { water: 3e-4, light: 0.46, carbon: 1, swings: true },
+  { water: 3.3e-4, light: 0.45, carbon: 1, swings: true },
+  { water: 3e-4, light: 0.46, carbon: 2, swings: false },
+  { water: 3.3e-4, light: 0.45, carbon: 2, swings: false },
 ];
 export const HELD_WORLD = {
   suns: 0.338,

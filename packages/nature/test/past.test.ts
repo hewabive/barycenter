@@ -52,6 +52,7 @@ import {
   ONE_PAST,
   PARTS,
   type Parting,
+  POOR_SEA,
   partedAt,
   type ReadAtSteps,
   type ReadTwice,
@@ -1498,15 +1499,32 @@ test("plates, the crust that binds water and the carbon read one state of the se
   const [shallows, helds, drawns] = [SHALLOW_SEAS, HELD_LIGHTS, HELD_LIGHTS_DRAWN].map(
     ({ length }) => worlds.splice(0, length),
   );
-  for (const [at, { water, light, carbon, todo }] of SHALLOW_SEAS.entries()) {
+  const shallowAsked = (at: number) => {
+    const { water, light, carbon } = SHALLOW_SEAS[at];
     const label = `${water} of water with ${carbon} of the usual carbon under ${light} of the Earth's light`;
-    await t.test(label, { todo }, () => {
-      const { frozen, liquid, closing, scarce, span } = oneSeaRead(label, taken, shallows[at]);
-      const met = `${frozen} ${liquid} ${closing}`;
-      assert.ok(frozen > 0 && liquid > 0 && (closing > 0 || carbon > 1), met);
-      fewPoor(label, scarce, span);
-    });
+    const { frozen, liquid, closing, scarce, span } = oneSeaRead(label, taken, shallows[at]);
+    const met = `${frozen} ${liquid} ${closing}`;
+    assert.ok(frozen > 0 && liquid > 0 && (closing > 0 || carbon > 1), met);
+    fewPoor(label, scarce, span);
+  };
+  const [swinging, steady] = [true, false].map((poor) =>
+    [...SHALLOW_SEAS.keys()].filter((at) => SHALLOW_SEAS[at].swings === poor),
+  );
+  for (const at of steady) {
+    const { water, light } = SHALLOW_SEAS[at];
+    await t.test(`${water} of water under ${light} of the Earth's light`, () => shallowAsked(at));
   }
+  await t.test("seas under ice poor in carbon", { todo: POOR_SEA }, () => {
+    const failed = swinging.flatMap((at) => {
+      try {
+        shallowAsked(at);
+        return [];
+      } catch (error) {
+        return [String(error)];
+      }
+    });
+    assert.deepEqual(failed, []);
+  });
   const own =
     "of these the rock takes no carbon from any with less of its own than limestone leaves it";
   await t.test(own, { todo: "#676" }, () => {
@@ -1822,9 +1840,7 @@ test("a world read at the end of each of its steps, and a year, a thousand and a
   assert.deepEqual(wrong, []);
 });
 
-test("a read of a world whose ground is still molten agrees with its walk as closely", {
-  todo: "read at 1.3025 billion years it stands at 1467 K where a later read tells 1387 there, as the last of its melt spends its heat in one step from 1 to 1.32: issue #598, water.md",
-}, async () => {
+test("a read of a world whose ground is still molten agrees with its walk as closely", async () => {
   const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.molten));
   assert.deepEqual(wrong, []);
 });
