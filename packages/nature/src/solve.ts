@@ -34,6 +34,7 @@ export const SOLVERS = [
   "wind",
   "warmth",
   "face",
+  "climate",
 ] as const;
 
 export type Solver = (typeof SOLVERS)[number];
@@ -59,6 +60,16 @@ export interface Bracketing {
 
 const ROOT_MOST = 64;
 const SECANT_FLATTEST = -0.5;
+const LAW_CLOSE = 1e-12;
+const WALK_ROOM = 2;
+const WALK_OVER = 1.5;
+const WALK_SHARE = 0.01;
+
+export interface Walked {
+  at: number;
+  met: boolean;
+  asked: number;
+}
 
 export type Misses = ReadonlySet<Solver>;
 
@@ -250,4 +261,81 @@ export function bracketedRoot(
     value = Number.NaN;
   }
   return found(true, Number.isFinite(over) ? (under + over) / 2 : at);
+}
+
+function lawEdge(lawOf: (at: number) => string, law: string, near: number, far: number) {
+  let [inside, outside] = [near, far];
+  while (Math.abs(outside - inside) > LAW_CLOSE * Math.abs(inside)) {
+    const middle = (inside + outside) / 2;
+    if (lawOf(middle) === law) {
+      inside = middle;
+    } else {
+      outside = middle;
+    }
+  }
+  return { inside, outside };
+}
+
+export function firstZero(
+  lackOf: (at: number) => number,
+  lawOf: (at: number) => string,
+  from: number,
+  exact: number,
+  most: number,
+): Walked {
+  let at = from;
+  let lack = lackOf(at);
+  let asked = 1;
+  const way = Math.sign(lack);
+  let law = lawOf(at);
+  let step = Math.min(Math.abs(lack) / 2, WALK_SHARE * at);
+  let run = step;
+  let trend = 0;
+  let sloped = 0;
+  while (way !== 0 && asked < most && Number.isFinite(step) && step > 0) {
+    const ahead = Math.max(at + way * step, at / 2);
+    const edge = lawOf(ahead) === law ? null : lawEdge(lawOf, law, at, ahead);
+    const to = edge?.inside ?? ahead;
+    const span = Math.abs(to - at);
+    const next = span > 0 ? lackOf(to) : lack;
+    asked += 1;
+    if (Math.sign(next) !== way) {
+      let before = { at, lack };
+      const [low, high] = way > 0 ? [at, to] : [to, at];
+      const root = bracketedRoot(lackOf, low, high, exact * Math.abs(at), null, {
+        step: (point, value) => {
+          const slope = (value - before.lack) / (point - before.at);
+          before = { at: point, lack: value };
+          return slope < 0 ? point - value / slope : Number.NaN;
+        },
+      });
+      return { at: root.value, met: root.converged, asked: asked + root.rounds };
+    }
+    const slope = span > 0 ? Math.abs(next - lack) / span : 0;
+    if (Math.abs(lack) + Math.abs(next) < WALK_ROOM * Math.max(slope, sloped) * span) {
+      step = span / 2;
+      continue;
+    }
+    const turn = Math.sign(next - lack);
+    run = turn === trend ? run + span : span;
+    trend = turn;
+    sloped = slope;
+    const nearer = Math.abs(next) < Math.abs(lack);
+    [at, lack] = [to, next];
+    if (edge !== null) {
+      const past = lackOf(edge.outside);
+      asked += 1;
+      if (Math.sign(past) !== way) {
+        return { at, met: true, asked };
+      }
+      [at, lack, law] = [edge.outside, past, lawOf(edge.outside)];
+      step = Math.min(Math.abs(lack) / 2, WALK_SHARE * at);
+      [run, trend, sloped] = [step, 0, 0];
+      continue;
+    }
+    const reach =
+      nearer && slope > 0 ? (WALK_OVER * Math.abs(lack)) / slope : Number.POSITIVE_INFINITY;
+    step = Math.min(2 * span, run, reach, WALK_SHARE * at);
+  }
+  return { at, met: way === 0, asked };
 }

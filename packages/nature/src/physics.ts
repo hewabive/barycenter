@@ -20,7 +20,7 @@ import {
   sealKey,
   startKey,
 } from "./recall.ts";
-import { bracketedRoot, missedAt } from "./solve.ts";
+import { bracketedRoot, firstZero, missedAt } from "./solve.ts";
 import { amid } from "./spans.ts";
 import { dawnShape, mainShape, type Shape, type Star, settlingOf, withinOf } from "./stars.ts";
 import {
@@ -2971,6 +2971,23 @@ function reckonedClimate(given: Volatiles): Climate {
     };
     const start = (lightAt(given.glow, given.distance) * (1 - BRIGHT_AIR)) / 4;
     let heat = given.hint ?? heldHeat(start + flow);
+    const from = heat;
+    const exact = given.exact ?? CLIMATE_EXACT;
+    const lawOf = (at: number) => {
+      const held = partialsAt(at);
+      const wet = given.stock[WATER];
+      const marks = [
+        sumOf(held) > THICK_AIR,
+        at >= WATER_CRITICAL[0],
+        at >= WATER_TRIPLE[0],
+        cold > at,
+        pooled && Math.min(wet, HUMIDITIES[WATER] * seaVapor(at)) > dryOf(held),
+      ];
+      for (const [index, part] of held.entries()) {
+        marks.push(part < given.stock[index]);
+      }
+      return marks.map((mark) => (mark ? 1 : 0)).join("");
+    };
     let air = sumOf(given.stock);
     let partials = given.stock;
     let bright = BRIGHT_AIR;
@@ -2981,15 +2998,16 @@ function reckonedClimate(given: Volatiles): Climate {
     let trailed = 0;
     let first = 0;
     let second = 0;
+    let met = false;
     for (let round = 0; round < CLIMATE_ROUNDS; round++) {
       const found = roundAt(heat);
       const moved = found.next - heat;
-      const exact = given.exact ?? CLIMATE_EXACT;
       const settled =
         Math.abs(moved) <= exact * heat &&
         Math.abs(found.air - air) <= exact * Math.max(found.air, 1);
       ({ air, partials, bright, lit, inner, aloft, brink } = found);
       if (settled) {
+        met = true;
         break;
       }
       heat += 0.5 * moved;
@@ -3008,6 +3026,15 @@ function reckonedClimate(given: Volatiles): Climate {
             ? third + leap
             : third;
         trailed = 0;
+      }
+    }
+    if (!met) {
+      const walked = firstZero((at) => roundAt(at).next - at, lawOf, from, exact, CLIMATE_ROUNDS);
+      if (walked.met) {
+        heat = walked.at;
+        ({ air, partials, bright, lit, inner, aloft, brink } = roundAt(heat));
+      } else {
+        missedAt("climate");
       }
     }
     const salt = given.salt ?? 0;

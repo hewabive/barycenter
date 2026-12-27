@@ -47,6 +47,9 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 ### T6 How the balance is found (`CLIMATE_EXACT`, `CLIMATE_LEAP`)
 
 - The temperature and the air it keeps are found together by repeating a step that goes half the way to the temperature the last one gives, until neither moves by 10^-8 (`CLIMATE_EXACT`) of itself, in at most 400 rounds (`CLIMATE_ROUNDS`). Every third step leaps to where the last three point, unless that is farther than 2 (`CLIMATE_LEAP`) times the last of them or at no heat at all, as where the air the steps hold drops with a sea that comes down (`world.test.ts`).
+- Where the rounds end without meeting, the balance is the first one the ground meets as it warms or cools from where it starts, the way the first step points. A walk goes from there by strides no longer than a hundredth of the heat (`WALK_SHARE`) nor than the stretch over which the step was last seen to change one way, and closes by secants on the first heat where the step points back, to 10^-8 (`CLIMATE_EXACT`) of the heat.
+- The walk asks both sides of each heat where a law of the round leaps: the air past 10 mbar (`THICK_AIR`), the critical and the triple point of water, the cold trap, the steam of a sea past the dry air and a gas all of whose stock is in the air. Where the step points back beyond one, the balance stands on it (`world.test.ts`). Two balances closer than a stride may be passed.
+- A walk that meets none in 400 asks keeps where the rounds ended and counts as a miss of `climate` (`SOLVERS`).
 - How near that comes to the end of plain steps: E3.
 
 ## How close is close enough

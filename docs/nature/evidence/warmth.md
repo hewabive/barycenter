@@ -19,6 +19,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E3 Convergence (T6)
 
 - Stocks drawn from made systems end within a ten-thousandth of where two thousand plain steps end, but for a few under about 10 mbar of air, where carbon dioxide frosts out and the light sent back turns from that of air to that of dust (kept).
+- Where the rounds do not meet, the walk of T6 closes on the balance the rounds head for, or on a leap of the law, as at 10 mbar of steam over a sea, which the rounds swing across without end (`world.test.ts`). The step keeps the sign it starts with at 200 even heats between the start of each such climate drawn from made systems and its balance (computed here).
 
 ## E4 The heat of known bodies (T3)
 

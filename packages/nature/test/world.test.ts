@@ -58,13 +58,16 @@ import {
   seenRadius,
   shoreOf,
   starSpan,
+  THICK_AIR,
   wornBetween,
   YEAR,
   yearOf,
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
+import { firstZero } from "../src/solve.ts";
 import { lockOf } from "../src/tides.ts";
 import { type Body, GASES, type Physics, type Vector } from "../src/types.ts";
+import { WATER_CRITICAL } from "../src/vapor.ts";
 import { cross, dot, normalize } from "../src/vector.ts";
 import { SEEDS, sketched, sketches } from "./systems.ts";
 import { BELTED, CYCLED, DRAWN_IN, LONE_GIANT, laidAs, YOUNG_GIANT, YOUNG_WIDE } from "./worlds.ts";
@@ -689,6 +692,79 @@ test("a world of 8270 bar of frozen water at 10 W/m² from a red dwarf finds its
   for (const hint of [300, 600, 1200, 1225, 1300, 3000]) {
     const from = climateOf({ ...frozenDeep, hint }).heat;
     assert.ok(Math.abs(from / heat - 1) < 1e-7, `from ${hint} K: ${from} K, from none ${heat} K`);
+  }
+});
+
+test("a world of 7780 bar of water under 42.6 Suns at 3.74 AU has a balance under the critical point of water and one over it, and comes to the lower from below and to the upper from above", () => {
+  const steamy = {
+    glow: 42.6 * SUN_GLOW,
+    distance: 3.74 * ASTRONOMICAL_UNIT,
+    pull: 1.94,
+    hue: 4620,
+    stock: stocked({ water: 7.78e8 }),
+    pool: 4.5e4,
+    frozen: true,
+    boil: 1.42e4,
+    well: 2.67e6,
+    laid: true,
+    flow: 0.457,
+    salt: 0.0375,
+  };
+  const lower = climateOf(steamy).heat;
+  const upper = climateOf({ ...steamy, hint: 2000 }).heat;
+  assert.ok(lower < WATER_CRITICAL[0] && upper > WATER_CRITICAL[0], `${lower} K, ${upper} K`);
+  for (const hint of [300, 458, 600, 646]) {
+    const found = climateOf({ ...steamy, hint }).heat;
+    assert.ok(Math.abs(found / lower - 1) < 1e-7, `from ${hint} K: ${found} K, not ${lower} K`);
+  }
+  for (const hint of [648, 900]) {
+    const found = climateOf({ ...steamy, hint }).heat;
+    assert.ok(Math.abs(found / upper - 1) < 1e-7, `from ${hint} K: ${found} K, not ${upper} K`);
+  }
+});
+
+test("a sea under 8710 bar of water at 6.65 AU of a star of 42.5 Suns stays where its steam reaches 10 mbar, whose thick air would cool it and thin air warm it, from below and from above", () => {
+  const edged = {
+    glow: 42.5 * SUN_GLOW,
+    distance: 6.65 * ASTRONOMICAL_UNIT,
+    pull: 1.78,
+    hue: 9830,
+    stock: stocked({ water: 8.71e8 }),
+    pool: 3.76e4,
+    frozen: false,
+    well: 4.28e6,
+    flow: 0.0224,
+  };
+  const { heat, air } = climateOf(edged);
+  assert.ok(Math.abs(air / THICK_AIR - 1) < 1e-6, `${air} Pa at ${heat} K`);
+  for (const hint of [200, 260, 290, 320]) {
+    const found = climateOf({ ...edged, hint }).heat;
+    assert.ok(Math.abs(found / heat - 1) < 1e-7, `from ${hint} K: ${found} K, not ${heat} K`);
+  }
+});
+
+test("the walk to a balance stops at the first zero of the lack in the way it points, or at a leap of the law where the lack turns back", () => {
+  const three = (at: number) => -(at - 639) * (at - 645) * (at - 851);
+  const edgeAt = (heat: number) => (at: number) => (at >= heat ? "over" : "under");
+  const cases = [
+    { lack: three, law: edgeAt(647.1), from: 458, first: 639 },
+    { lack: three, law: edgeAt(647.1), from: 700, first: 851 },
+    { lack: three, law: edgeAt(647.1), from: 2000, first: 851 },
+    { lack: (at: number) => (at < 647.1 ? 5 : -5), law: edgeAt(647.1), from: 458, first: 647.1 },
+    {
+      lack: (at: number) => 2 - 4 * Math.exp(-(((at - 512) / 18) ** 2)),
+      law: edgeAt(1e9),
+      from: 400,
+      first: 497.01,
+    },
+    { lack: (at: number) => -1e-7 * (at - 450), law: edgeAt(1e9), from: 300, first: 450 },
+  ];
+  for (const { lack, law, from, first } of cases) {
+    const walked = firstZero(lack, law, from, 1e-10, 400);
+    assert.ok(
+      walked.met && Math.abs(walked.at - first) < 0.01,
+      `from ${from} K: ${walked.at} K, not ${first} K`,
+    );
   }
 });
 
