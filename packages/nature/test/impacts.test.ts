@@ -223,7 +223,9 @@ function throwsAlike([seed, ages, name, star]: Losing): number {
   assert.ok(later.lost >= first.lost, `${name} lost ${first.lost} then ${later.lost}`);
   const past = (first.vent?.past ?? []).filter(({ since }) => since < first.age);
   const struck = past.filter(({ thrown }) => thrown !== undefined && thrown > 0);
-  assert.ok(struck.length > 0, `${name} is struck in no step`);
+  const begun = first.impacts?.since ?? Number.POSITIVE_INFINITY;
+  const isStruck = past.some(({ since }) => since > begun);
+  assert.equal(struck.length > 0, isStruck, `${name} is struck in ${struck.length} steps`);
   for (const step of past) {
     const again = later.vent?.past.find(({ since }) => since === step.since)?.thrown;
     const thrown = step.thrown ?? 0;
@@ -233,7 +235,7 @@ function throwsAlike([seed, ages, name, star]: Losing): number {
   return struck.length;
 }
 
-test("a body that keeps losing its water throws off the same in each step at whatever age it is read", async (t) => {
+test("a body that keeps losing its water throws off the same in each step at whatever age it is read, and nothing before its ground froze", async (t) => {
   const { star } = PICKS.bigLosing.plan;
   for (const { seed, name, label } of examplesOf("bigLosing")) {
     const steps: number[] = [];
