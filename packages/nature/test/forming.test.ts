@@ -218,24 +218,20 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
   }
 });
 
-test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", async (t) => {
+test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", () => {
   const { cloud: drawn, gas } = sunOf(3802, SUN);
   const cloud = { ...drawn, iron: drawn.iron + Math.log10(6) };
-  const eatenAt = (luck: number, stepShare: number) => {
-    const [body] = formingOf(gas, SUN.mass, cloud, { luck, count: 1, stepShare }).bodies;
-    return body.solids - body.pebbles;
-  };
   let heavy = 0;
   for (const luck of [1, 2, 3, 5, 6]) {
-    const usual = eatenAt(luck, 1);
-    heavy += Number(usual > 10 * EARTH_MASS);
-    const todo =
-      luck === 6 &&
-      "at the usual step it misses the mass that stops its pebbles by 0.5 percent as the disk warms at once, and eats 24 percent more: cores.md";
-    await t.test(`luck ${luck}`, { todo }, () => {
-      const short = eatenAt(luck, 1 / 8);
-      assert.ok(near(usual, short, 0.15), `${usual / EARTH_MASS} against ${short / EARTH_MASS}`);
+    const [usual, short] = [1, 1 / 8].map((stepShare) => {
+      const [body] = formingOf(gas, SUN.mass, cloud, { luck, count: 1, stepShare }).bodies;
+      return body.solids - body.pebbles;
     });
+    heavy += Number(usual > 10 * EARTH_MASS);
+    assert.ok(
+      near(usual, short, 0.15),
+      `luck ${luck}: ${usual / EARTH_MASS} against ${short / EARTH_MASS}`,
+    );
   }
   assert.ok(heavy >= 3, `${heavy} of 5 over 10 Earths`);
 });
