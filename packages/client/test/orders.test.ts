@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Choice, choiceOf } from "../src/choice.ts";
-import { createOrders, type Made, madeFrom } from "../src/orders.ts";
+import { createOrders, gatheredBy, type Made, madeFrom, type Word } from "../src/orders.ts";
 
-const MADE: Made = { scales: { drawn: { bodies: [] }, real: { bodies: [], unit: 1 } } };
+const MADE: Made = {
+  scales: { drawn: { bodies: [] }, real: { bodies: [], unit: 1 } },
+};
 const FAILED: Made = { scales: null };
 
 function shop() {
@@ -87,4 +89,48 @@ test("a hand that failed is told of and let go, and the next system is made by a
   orders.ask(of("?seed=1"));
   hands[1].finish();
   assert.deepEqual(done, ["?seed=1 failed", "?seed=1"]);
+});
+
+test("the record of forming is told as it comes, again to one who asks anew, and handed over with the system", () => {
+  const told: string[] = [];
+  let hear: (word: Word) => void = () => {};
+  const orders = createOrders(
+    (heard) => {
+      hear = heard;
+      return { make: () => {}, stop: () => {} };
+    },
+    (choice, _, { unformed }) => told.push(`done ${madeFrom(choice)} ${unformed}`),
+    (choice, { unformed }) =>
+      told.push(`${madeFrom(choice)}${choice.real ? " real" : ""} ${unformed}`),
+  );
+  orders.ask(of("?seed=1"));
+  hear({ zones: [], unformed: [5] });
+  orders.ask(of("?seed=1&scale=real"));
+  hear(MADE);
+  orders.ask(of("?seed=1&age=2"));
+  hear(MADE);
+  assert.deepEqual(told, ["?seed=1 5", "?seed=1 real 5", "done ?seed=1 5", "done ?seed=1&age=2 "]);
+});
+
+test("the stars of a system stand for a reason only where the core followed none of its zones", () => {
+  const record = { end: 1, prime: 2, age: 2, stars: [3], inner: 1, rim: 2, belts: [], bodies: [] };
+  const born = {
+    ...record,
+    bodies: [{ id: 0, born: 1, points: [], fate: { kind: "freed" as const } }],
+  };
+  const zone = (stars: number[], kept: typeof born | typeof record | null) => ({
+    star: "Ara",
+    stars,
+    record: kept,
+  });
+  assert.deepEqual(gatheredBy([zone([5, 6], null), zone([7], null)]), {
+    zones: [],
+    unformed: [5, 6],
+  });
+  assert.deepEqual(gatheredBy([zone([5], null), zone([3], record)]), { zones: [], unformed: [] });
+  assert.deepEqual(gatheredBy([zone([5], null), zone([3], born)]), {
+    zones: [born],
+    unformed: [],
+  });
+  assert.deepEqual(gatheredBy([]), { zones: [], unformed: [] });
 });

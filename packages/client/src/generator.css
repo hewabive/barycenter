@@ -52,8 +52,12 @@ body.bare :is(#topbar, #panel, #tools, .deck, .caption, .fps) {
   white-space: nowrap;
 }
 
-#topbar .views {
+#topbar :is(.formation, .views) {
   margin-left: auto;
+}
+
+#topbar .formation + .views {
+  margin-left: 0;
 }
 
 .views button {
@@ -338,7 +342,7 @@ select {
   pointer-events: none;
 }
 
-#stage.making :is(canvas, .labels) {
+#stage.making > :is(canvas, .labels) {
   opacity: 0.4;
 }
 
@@ -353,6 +357,114 @@ select {
   white-space: nowrap;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.cradle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: min(620px, 100% - 16px);
+  max-height: calc(100% - 16px);
+  padding: 8px 10px;
+  overflow: hidden auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  transform: translate(-50%, -50%);
+}
+
+.cradle :is(header, .course, .legend) {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.cradle .naming {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.cradle .round {
+  min-width: 0;
+  max-width: 50%;
+  text-overflow: ellipsis;
+}
+
+.cradle .reason {
+  margin: 0 0 4px;
+}
+
+.cradle:not(.unformed) .reason,
+.cradle.unformed > :not(header, .reason) {
+  display: none;
+}
+
+.cradle .nursery {
+  display: block;
+  width: 100%;
+  height: clamp(130px, 34vh, 300px);
+}
+
+.cradle .slide {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+.cradle .slide::before {
+  position: absolute;
+  top: 50%;
+  left: calc(8px + (100% - 16px) * var(--gasless));
+  width: 1px;
+  height: 14px;
+  background: var(--muted);
+  transform: translateY(-50%);
+  content: "";
+}
+
+.cradle .slide input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.cradle .play {
+  min-width: 40px;
+}
+
+.cradle .standing {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+
+.cradle .tally {
+  min-height: 1lh;
+  color: var(--muted);
+}
+
+@media (max-width: 480px) {
+  .cradle header {
+    flex-wrap: wrap;
+  }
+
+  .cradle .round {
+    order: 1;
+    width: 100%;
+    max-width: none;
+  }
+
+  .cradle .tally {
+    min-height: 2lh;
+  }
+}
+
+#stage:has(.cradle) .working {
+  display: none;
 }
 
 #panel {
@@ -394,12 +506,16 @@ select {
 .footed {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
   margin-top: 6px;
   padding: 0 4px;
 }
 
-.belting {
+.footed .name {
+  flex: 1;
+}
+
+.footed button {
   padding: 1px 9px;
   font-size: 12px;
 }
@@ -551,7 +667,7 @@ select {
   margin-bottom: 10px;
 }
 
-.openers .lacking:not(.active) {
+:is(.openers .lacking, .formation.lacking):not(.active) {
   color: var(--muted);
   border-style: dashed;
 }
@@ -873,7 +989,15 @@ div.topic {
   border-radius: 50%;
 }
 
-.charts .legend {
+.cradle .legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+
+:is(.charts, .cradle) .legend {
   color: var(--muted);
   font-size: 12px;
 }
@@ -891,7 +1015,7 @@ div.topic {
     min-height: 36px;
   }
 
-  .belting {
+  .footed button {
     min-height: 36px;
     padding: 1px 14px;
   }
@@ -942,13 +1066,13 @@ div.topic {
   }
 }
 
-@media (max-width: 1530px), (pointer: coarse) and (max-width: 1640px) {
+@media (max-width: 1625px), (pointer: coarse) and (max-width: 1745px) {
   .title {
     display: none;
   }
 }
 
-@media (max-width: 1435px), (pointer: coarse) and (max-width: 1540px) {
+@media (max-width: 1530px), (pointer: coarse) and (max-width: 1645px) {
   [data-layout="wide"] #topbar .aging {
     display: none;
   }

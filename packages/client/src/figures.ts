@@ -37,9 +37,9 @@ export const exposureTold = (daylights: number): string => {
   return more ? `Exposure ${told} × daylight` : `Exposure 1/${told} of daylight`;
 };
 export const share = (value: number) => `${figure(100 * value)}%`;
-export const counted = (count: number, unit: string) => {
+export const counted = (count: number, unit: string, units = `${unit}s`) => {
   const told = figure(count);
-  return `${told} ${told === "1" ? unit : `${unit}s`}`;
+  return `${told} ${told === "1" ? unit : units}`;
 };
 export const squeeze = (pascals: number) =>
   pascals >= 1e8

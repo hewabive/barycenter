@@ -24,6 +24,7 @@ import {
   RUN_NAMES,
   runOf,
 } from "./choice.ts";
+import { createCradle } from "./cradle.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
 import { createDossier, OPEN_FIRST } from "./dossier.ts";
 import type { Dossier } from "./facts.ts";
@@ -46,10 +47,11 @@ import { icon } from "./icons.ts";
 import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
 import { flameOf, shownOf } from "./looks.ts";
 import type { Scales } from "./making.ts";
-import { createOrders, type Made, madeFrom } from "./orders.ts";
+import { createOrders, type Made, madeFrom, type Risen, type Word } from "./orders.ts";
 import { css } from "./palette.ts";
 import { dayOf, hourOf, spanOf } from "./readout.ts";
 import { linesOf } from "./records.ts";
+import { unformedTold } from "./rising.ts";
 import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./roster.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
@@ -86,16 +88,28 @@ const RUN_TOLD: Record<RunName, string> = {
 const namedOf = ({ run, seed }: Choice) =>
   run === null ? `the system of seed ${seed}` : "the Solar System";
 const noticeOf = (next: Choice) => `Making ${namedOf(next)}${next.detail > 1 ? " in detail" : ""}…`;
-let heard: (next: Choice, made: Made) => void = () => {};
+let heard: (next: Choice, made: Made, risen: Risen) => void = () => {};
 const orders = createOrders(
   (told) => {
     const maker = new Worker(new URL("./maker.ts", import.meta.url), { type: "module" });
-    maker.addEventListener("message", ({ data }: MessageEvent<Made>) => told(data));
+    maker.addEventListener("message", ({ data }: MessageEvent<Word>) => told(data));
     maker.addEventListener("error", () => told({ scales: null }));
     return { make: (next) => maker.postMessage(next), stop: () => maker.terminate() };
   },
-  (next, made) => heard(next, made),
+  (next, made, risen) => heard(next, made, risen),
+  (next, { zones, unformed }) => {
+    if (fresh) {
+      cradle.show(zones, noticeOf(next), unformedTold(next, unformed));
+    }
+  },
 );
+let fresh = true;
+interface Laid {
+  from: string;
+  scales: Scales;
+  risen: Risen;
+}
+const formedTold = (next: Choice) => `How ${namedOf(next)} formed`;
 
 let choice = choiceOf(location.search);
 const arrival = shotOf(location.search);
@@ -131,15 +145,36 @@ const marked = <Item extends HTMLElement>(item: Item, name: string): Item => {
   item.classList.add(name);
   return item;
 };
+const formation = marked(
+  button("Formation", "", () => {
+    if (cradle.shown()) {
+      cradle.close();
+      return;
+    }
+    annals.close();
+    unveil();
+    cradle.show(
+      laid.risen.zones,
+      formedTold(choice),
+      unformedTold(choice, laid.risen.unformed),
+      new Map(system.bodies.map(({ seed, name }) => [seed, name])),
+    );
+  }),
+  "formation",
+);
+const cradle = createCradle(stage, (on) => formation.classList.toggle("active", on));
 const working = el("div", { class: "working", role: "status" }, noticeOf(choice));
 stage.append(working);
-const refused = (next: Choice) => write(working, `The model could not make ${namedOf(next)}.`);
-let laid = await new Promise<{ from: string; scales: Scales }>((done) => {
-  heard = (next, { scales }) => {
+const refused = (next: Choice) => {
+  cradle.clear();
+  write(working, `The model could not make ${namedOf(next)}.`);
+};
+let laid = await new Promise<Laid>((done) => {
+  heard = (next, { scales }, risen) => {
     if (scales === null) {
       refused(next);
     } else {
-      done({ from: madeFrom(next), scales });
+      done({ from: madeFrom(next), scales, risen });
     }
   };
   orders.ask(choice);
@@ -919,18 +954,19 @@ const reveal = (id: number) => {
   }
   enlist();
 };
+const unveil = () => {
+  for (const tool of tools.layout() === "tall" ? STAGED : []) {
+    if (tools.shows(tool)) {
+      tools.press(tool);
+    }
+  }
+};
 const annals = createAnnals(
   dossier.openers,
   linesOf(keptOf(TIMELINE_KEPT)),
   (lines) => keep(TIMELINE_KEPT, lines),
   (age) => go({ age }),
-  () => {
-    for (const tool of tools.layout() === "tall" ? STAGED : []) {
-      if (tools.shows(tool)) {
-        tools.press(tool);
-      }
-    }
-  },
+  unveil,
 );
 document.body.append(annals.root);
 const present = (told: Dossier, body: Body | null) => {
@@ -998,8 +1034,10 @@ const about = el(
   el("details", {}, el("summary", {}, "Description as stored"), raw),
 );
 required<HTMLElement>("#panel").append(picker, about);
+const tight = window.matchMedia("(max-width: 1170px), (pointer: coarse) and (max-width: 1275px)");
 const arrange = () => {
-  if (tools.layout() === "wide") {
+  const wide = tools.layout() === "wide";
+  if (wide) {
     picker.prepend(summary);
     topbar.append(views, cutter, copyLink, tools.root, others);
   } else {
@@ -1009,11 +1047,17 @@ const arrange = () => {
     tools.root.append(others);
     document.body.append(tools.root);
   }
+  if (wide && !tight.matches) {
+    views.before(formation);
+  } else {
+    belting.before(formation);
+  }
   gazed();
   refresh();
   reach();
 };
 arrange();
+tight.addEventListener("change", arrange);
 
 const depthOf = (body: Body): number =>
   body.parent === null ? 0 : 1 + depthOf(system.bodies[body.parent]);
@@ -1113,6 +1157,12 @@ const filled = () => {
   ageSlide.value = String(Math.log10(age / GIGAYEAR));
   write(ageRead, lived(age));
   finer.classList.toggle("active", choice.detail > 1);
+  formation.disabled = false;
+  const unformed = laid.risen.zones.length === 0;
+  formation.classList.toggle("lacking", unformed);
+  formation.title = unformed
+    ? unformedTold(choice, laid.risen.unformed)
+    : "Show how the planets of this system formed";
 };
 const settle = (kept: number | null, rescaled = false) => {
   const last = entries[chosen]?.girdles ?? [];
@@ -1240,6 +1290,7 @@ const open = (next: Choice) => {
   seedField.value = String(seeded.seed);
   if (address(next) === address(choice)) {
     orders.drop();
+    cradle.clear();
     space.see(gaze);
     stay();
     return;
@@ -1247,6 +1298,7 @@ const open = (next: Choice) => {
   write(fps, "making…");
   stage.classList.add("making");
   delete document.body.dataset.done;
+  const same = pending !== null && madeFrom(pending) === madeFrom(next);
   pending = next;
   if (madeFrom(next) === laid.from) {
     orders.drop();
@@ -1255,14 +1307,20 @@ const open = (next: Choice) => {
   } else {
     write(working, noticeOf(next));
     stage.append(working);
+    if (!same) {
+      cradle.clear();
+    }
+    formation.disabled = true;
+    fresh = !alike(next);
     orders.ask(next);
   }
   gazed();
 };
-heard = (next, { scales }) => {
+heard = (next, { scales }, risen) => {
   if (scales !== null) {
-    laid = { from: madeFrom(next), scales };
+    laid = { from: madeFrom(next), scales, risen };
     build();
+    cradle.clear();
     return;
   }
   stay();
@@ -1285,3 +1343,4 @@ const land = (shot: Shot): number | null => {
   return focus?.id ?? null;
 };
 settle(land(arrival));
+cradle.clear();
