@@ -1307,6 +1307,9 @@ function plateAfter(
   dense: number,
   span: number,
 ): Plate {
+  if (chill <= 0) {
+    return { shell, grew: 0, chilled: 0 };
+  }
   const pace = (2 * ROCK_CONDUCT * drop) / (dense * ROCK_HEAT * chill);
   const grown = Math.max(shell, Math.min(most, Math.sqrt(shell * shell + pace * span)));
   return {

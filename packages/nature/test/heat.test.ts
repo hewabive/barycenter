@@ -10,10 +10,12 @@ import {
   decayOf,
   ERUPTED,
   givenOf,
+  IRON_HEAT,
   keptInMelt,
   litThrough,
   overturnOf,
   platesOf,
+  ROCK_HEAT,
   riseOf,
   SULFUR_EARTH,
   strewnOver,
@@ -1467,6 +1469,55 @@ test("cold rock whose ground turns hotter than itself never cools for it, and wa
       const label = `${hot} K for ${span} Gyr: ${calm} to ${warm} K`;
       assert.ok(warm >= calm - 0.01 && warm < hot + 100, label);
       assert.ok(taken > share / 2 - 0.01 && taken < 2 * share + 0.01, `${label}, ${taken}`);
+    }
+  }
+});
+
+test("cold rock under plates and a sea hotter than itself gives off no heat and warms by its own decay alone, and past the heat of its sea it stays the hotter: rock-lid.md", () => {
+  const [mass, ice, begun, laid] = [4.7e22, 0.044, 290, 0.007];
+  const madeBy = (age: number, iron: number) => {
+    const store = ROCK_HEAT + (IRON_HEAT * iron) / (1 - iron - ice);
+    const parts = 1000;
+    const step = ((age - laid) * GIGAYEAR) / parts;
+    const each = Array.from({ length: parts }, (_, at) =>
+      decayOf(laid * GIGAYEAR + (at + 0.5) * step),
+    );
+    return each.reduce((sum, power) => sum + power * step, 0) / store;
+  };
+  const readAt = (age: number, hot: number, iron: number) => {
+    const sea = { since: 0, heat: hot, sea: true, air: 1e5, water: ice * mass, held: 0 };
+    const vent = { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0.1 };
+    const past: Surface[] = [{ ...sea, ...even(hot, 1) }];
+    const done = laid * GIGAYEAR;
+    const warmed = { rock: begun, iron: begun, loose: 1, ice: 0 };
+    const molten = { from: done, to: done, warmed };
+    const moon = { ...made(mass, iron, ice, hot, age * GIGAYEAR), vent: { ...vent, past }, molten };
+    const warmth = warmthOf(moon, null);
+    assert.ok(warmth?.plates && warmth.mantle !== null, `${hot} K at ${age} Gyr: plates`);
+    const face = 4 * Math.PI * moon.radius ** 2;
+    const decay = mass * (1 - iron - ice) * decayOf(moon.age);
+    return { rock: warmth.mantle, given: (warmth.flow * face) / decay };
+  };
+  const colder: [hot: number, ages: number[]][] = [
+    [340, [0.05, 0.1]],
+    [365, [0.1, 0.15]],
+    [420, [0.15, 0.25, 0.3]],
+    [500, [0.3, 0.5]],
+  ];
+  for (const [hot, ages] of colder) {
+    for (const age of ages) {
+      const [{ rock, given }, own] = [readAt(age, hot, 0.32), madeBy(age, 0.32)];
+      const label = `${hot} K at ${age} Gyr: ${rock} K of ${begun + own}, ${given} given off`;
+      assert.ok(begun + own < hot, `${label}: rock colder than its sea`);
+      assert.ok(Math.abs((rock - begun) / own - 1) < 0.02, label);
+      assert.ok(given < 0.01, label);
+    }
+    for (const iron of [0, 0.32]) {
+      for (const age of [0.6, 1, 2, 4.5]) {
+        const [{ rock }, own] = [readAt(age, hot, iron), begun + madeBy(age, iron)];
+        const label = `${hot} K at ${age} Gyr, ${iron} of iron: ${rock} K of ${own}`;
+        assert.ok(rock > hot && rock < own + 1, label);
+      }
     }
   }
 });
