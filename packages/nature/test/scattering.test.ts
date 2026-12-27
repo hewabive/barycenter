@@ -19,11 +19,11 @@ const passer = (id: number, mass: number, orbit: number, rest: Partial<Passer> =
   ...rest,
 });
 
-const passedBy = (passers: Passer[], steps: number, luck: number) => {
+const passedBy = (passers: Passer[], steps: number, luck: number, surface = SUN_RADIUS) => {
   const masses = new Map(passers.map(({ id, mass }) => [id, mass]));
   const found = scatter(passers, {
     star: SUN_MASS,
-    surface: SUN_RADIUS,
+    surface,
     steps,
     random: createRandom(luck),
     join: (one, two) => {
@@ -96,6 +96,25 @@ test("giants that cross end apart, one with one left, or at the last turn, and w
     lost += 3 - last.length;
   }
   assert.ok(lost > 1 && ended > 0 && ended < 12, `${lost} lost, ${ended} at rest`);
+});
+
+test("a giant that falls into the star takes along only what it held, and the others keep their angular momentum", () => {
+  let falls = 0;
+  for (let luck = 1; luck <= 60; luck++) {
+    let before = [1.5, 2.2, 3.2].map((orbit, id) =>
+      passer(id, 2 * HEAVY, orbit, { stretch: 0.6, tilt: 0.1 }),
+    );
+    for (const { down, out, met, kept } of passedBy(before, 2e4, luck, 10 * SUN_RADIUS).passings) {
+      if (down.length === 1 && out.length === 0 && kept.length > 0) {
+        const left = heldBy(kept).momentum + down[0].momentum;
+        const share = left / heldBy(before).momentum;
+        assert.ok(Math.abs(share - 1) < 0.01, `${share} left by the fall of luck ${luck}`);
+        falls += 1;
+      }
+      before = down.length + out.length + met.length > 0 ? kept : before;
+    }
+  }
+  assert.ok(falls > 5, `${falls} falls`);
 });
 
 test("two that meet are one body on the path of both, no slower than they fall onto each other", () => {

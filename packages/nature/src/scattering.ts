@@ -438,6 +438,13 @@ export function scatter(
   const strike = (over: number) => {
     const fallen = bodies.findIndex((_, at) => touched(-1, at, over, surface / reach));
     if (fallen >= 0) {
+      const share = motion.masses[fallen] / (1 + motion.masses[fallen]);
+      for (const values of [motion.at, motion.speed]) {
+        const moved = [0, 1, 2].map((axis) => share * values[3 * fallen + axis]);
+        for (let axis = 0; axis < values.length; axis++) {
+          values[axis] -= Math.floor(axis / 3) === fallen ? 0 : moved[axis % 3];
+        }
+      }
       tell({ down: [take(fallen)] });
       return;
     }
