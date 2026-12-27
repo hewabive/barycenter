@@ -53,6 +53,7 @@ import {
   MERCURY_RADIANTS,
   MOON_RADIANTS,
 } from "../src/solar.ts";
+import { missesOf } from "../src/solve.ts";
 import { createSystem } from "../src/stub.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
@@ -525,6 +526,38 @@ test("a small body with a core, long frozen through, has one heat whatever the s
     assert.ok(between(long.flow / short.flow, 0.997, 1.003), told);
     assert.ok(between(long.core.heat / short.core.heat, 0.997, 1.003), told);
     assert.ok(long.core.heat > ground && long.flow * face(body) > long.decay, told);
+  }
+});
+
+test("rock under a lid that stirs far less than it could walks to its age and has one heat whatever the step", () => {
+  const icy = made(3.1e19, 0.032, 0.918, 75, 13 * GIGAYEAR);
+  const pull = { orbit: 5.6e7, around: 4.9e25, heat: 0, most: 0.2, airless: 140, stretch: 0.01 };
+  const bursting = {
+    ...made(3.2e21, 0.36, 0, 140, 13 * GIGAYEAR),
+    lock: 1,
+    laid: 0.01,
+    stretch: 0.009,
+    orbit: pull.orbit,
+    pulls: [
+      { ...pull, since: 0.37 * GIGAYEAR, rounding: 0 },
+      { ...pull, since: 0.3746 * GIGAYEAR, rounding: 2e-7 },
+      { ...pull, since: 0.3749 * GIGAYEAR, rounding: 0 },
+      { ...pull, since: GIGAYEAR, rounding: 0 },
+    ],
+  };
+  for (const [name, body, around] of [
+    ["icy", icy, null],
+    ["bursting", bursting, { ...sun, mass: pull.around }],
+  ] as const) {
+    const [long, short] = [1, 4].map((detail) => {
+      const { made: warmth, misses } = missesOf(() => warmthOf({ ...body, detail }, around));
+      assert.ok(!misses.has("steps"), `${name} at detail ${detail}`);
+      return warmth;
+    });
+    const told = `${name}: ${long?.flow}, ${short?.flow}`;
+    assert.ok(long?.core && short?.core, told);
+    assert.ok(between(long.flow / short.flow, 0.99, 1.01), told);
+    assert.ok(between(long.core.heat / short.core.heat, 0.99, 1.01), told);
   }
 });
 

@@ -254,6 +254,7 @@ const FROZEN_SPAN = 3;
 const NODE_MET = 1e-14;
 const PACE = 0.02;
 const STEPS_MOST = 4000;
+const STRIDE_GROWN = 2;
 const DRY_SOLIDUS = [1423, 1.2e-7 - 1.54e-8];
 const MELTED_RISING = 1.2e-10;
 const UPWELLING = 1.16;
@@ -1107,6 +1108,20 @@ function workOn({ mass, radius }: Pick<Physics, "mass" | "radius">, orbit: numbe
   return (TIDE * GRAVITY * Real.pow(host, 2) * Real.pow(radius, 5) * turn) / Real.pow(orbit, 6);
 }
 
+interface Strode {
+  span: number;
+  cooled: number;
+}
+
+function strideOf(most: number, warming: number, gained: number, last: Strode | null): number {
+  const stirred = most / Math.abs(warming || 1e-30);
+  if (last === null || warming >= 0) {
+    return stirred;
+  }
+  const lidded = most / Math.max(1e-30, Math.abs(gained - last.cooled));
+  return Math.max(stirred, Math.min(lidded, STRIDE_GROWN * last.span));
+}
+
 const settledOf = ({ parting, heats, ...physics }: Physics): Physics => physics;
 
 export function walkedDamping(physics: Physics, pulls: Pull[]): Damping | null {
@@ -1606,6 +1621,7 @@ function cooked(
   const pace = PACE / detail;
   const stepsMost = STEPS_MOST * detail;
   const longest = age / (STEPS * detail);
+  let strode: Strode | null = null;
   const marked = () => {
     const kept = {
       cast,
@@ -1646,6 +1662,7 @@ function cooked(
       clocked,
       hull: hull === null ? null : copiedLid(hull),
       end,
+      strode,
     };
     const [ran, lived, kneadedBack] = [{ ...flows }, past.length, tide?.mark()];
     const coverBack = cover.mark();
@@ -1654,6 +1671,7 @@ function cooked(
       ({ processed, rate, magma, moving, turned, air, damp, venting, kneaded, bound } = kept);
       ({ since, bearing, lying, dampThen, waterThen, shell, end, shed, shown, dried } = kept);
       ({ surfaced, made, ocean, clocked, growing, loose } = kept);
+      strode = kept.strode;
       hull = kept.hull === null ? null : copiedLid(kept.hull);
       Object.assign(flows, ran);
       past.length = lived;
@@ -1933,7 +1951,7 @@ function cooked(
             ahead,
             warming > 0 && ROCK_MOLTEN - rock < pace * rock
               ? age
-              : pace * Math.abs(rock / (warming || 1e-30)),
+              : strideOf(pace * rock, warming, gained / holding, hull === null ? null : strode),
             sunken > 0 ? pace * Math.abs((sunken * held * state.top) / (passed || 1e-30)) : age,
           )
         : span;
@@ -2096,6 +2114,8 @@ function cooked(
           rock = Math.min(ROCK_MOLTEN, warmest);
           spilled += ((warmest - rock) * holding) / span;
         }
+        strode =
+          hull === null ? null : { span, cooled: gained / holding - (rock - start.rock) / span };
         melt = poured + spilled;
         shown = hull === null ? lost + (chilled * face) / span : Math.max(0, hull.top);
         shed = shown + melt + surfaced;

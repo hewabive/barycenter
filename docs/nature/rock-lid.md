@@ -33,12 +33,13 @@ Tests: `packages/nature/test/lid.test.ts`, `heat.test.ts`.
 ## Its steps
 
 - The heat of the shells and the place of the foot are found at the end of a step, so no step is too long for them, in two parts of 0.29 of it each, the second from where the first points to, with the heat, the turning and the melt of the mantle straight over the step. That is right to the second power of the step (derived here; `STAGE`).
-- Where that point would leave the rock colder than its lid, its core and its ground, the step is taken in one part, which never does (`lid.test.ts`).
+- Where that would leave the rock colder than lid, core and ground, the step is taken in one part, which never does (`lid.test.ts`).
 - Where the melt freezes hangs on the heat of the shells and is found with it, in rounds until no shell's share moves by 10^-4 (`LAID_CLOSE`; chosen: numerical setting).
 - Over any walk what comes in at the foot and is made in the shells is what they hold and what leaves by the top, to 10^-6 of it (`lid.test.ts`).
-- Rock whose plates stop for a billion years and start again has lost what left by the top, less what it made: exactly, with the cold of its plates counted (`lid.test.ts`), and to 5 K for an Earth (`heat.test.ts`), as the heat of rock under plates is told without the cold of its plates, which thin from 48 to 39 km as the still billion years warm it by 49 K (computed here).
-- The heat of the rock below and that of the top of the core are found in the same step as the lid, each losing what the next gains. A small body in the end has so little rock under its lid that its heat would swing from step to step if it were found before or after it.
-- The heat Mars, the Moon and Venus give off now is the same at detail 1 as at 16 to 0.2 percent and what Venus melts now to 0.3 (computed here). So is that of small bodies with a core that have been frozen for billions of years (`heat.test.ts`).
+- Rock whose plates rest a billion years and start again has lost what left by the top, less what it made: exactly, with the cold of its plates counted (`lid.test.ts`), and to 5 K for an Earth (`heat.test.ts`), whose heat is told without the cold of its plates: they thin from 48 to 39 km as those years warm it by 49 K (computed here).
+- The heat of the rock and of the core's top are found with the lid, each losing what the next gains. Else the little rock under a small body's lid swings in heat.
+- Where rock could stir up more heat than comes in, what the lid took in the last step sets the next, at most twice as long (`strideOf`; chosen for play), as thick lids take far less (derived here).
+- The heat Mars, the Moon and Venus give off now is the same at detail 1 as at 16 to 0.2 percent and what Venus melts now to 0.3 (computed here). So is that of small bodies with a core, long frozen (`heat.test.ts`).
 
 ## How close it is
 
