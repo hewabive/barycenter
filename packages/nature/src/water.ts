@@ -576,12 +576,12 @@ export function walkOf(
   };
   const blowingAt = (time: number, lost: number, widthBy?: WidthOf) => {
     const { state, limit, aloft, heat } = groundAt(time, lost, widthBy);
-    const { mass, radius, light, lying } = state;
+    const { mass, radius, starlit, lying } = state;
     return {
       mass,
       radius,
       heat,
-      light: grownShare(course, time) < LEAST_GROWN ? 0 : light,
+      light: grownShare(course, time) < LEAST_GROWN ? 0 : starlit,
       aloft,
       icy: time < course.done ? 1 : body.iceAt(1),
       leaving: lying > 0 ? () => leavingFrom(time, state, limit, aloft) : null,
@@ -611,13 +611,13 @@ export function walkOf(
     limit: number,
     aloft: boolean,
   ): Leaving | null => {
-    const { mass, radius, light, shine, lying } = state;
+    const { mass, radius, starlit, shine, lying } = state;
     const pull = gravityOf(mass, radius);
     const well = pull * radius;
-    const lit = (light * (1 - BRIGHT_AIR)) / 4;
+    const lit = (starlit * (1 - BRIGHT_AIR)) / 4;
     const brim = wetLevel(pull).vapor;
     if (aloft) {
-      return { wind: steamWind(lit, light / limit, lying, pull, well, shine.hue), brim };
+      return { wind: steamWind(lit, starlit / limit, lying, pull, well, shine.hue), brim };
     }
     const part = swollenPart(time, state, limit);
     const sea = part === null ? null : swollenSea(part, pull, well, lying);
