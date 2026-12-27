@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { LAMP_LEAST } from "../../src/courses.ts";
 import {
+  type Body,
   BROWN_LEAST,
   classOf,
   GIGAYEAR,
@@ -12,6 +13,7 @@ import {
   type Physics,
   positionOf,
   SKY_LIGHT,
+  type Sketch,
   STAR_LEAST,
   seenGlow,
   seenShare,
@@ -21,7 +23,7 @@ import {
   wrapped,
 } from "../../src/index.ts";
 import { rockHeatAt } from "../../src/interior.ts";
-import { litReach, shareOf } from "../../src/physics.ts";
+import { condensesAt, litReach, meltingAt, RADIATION, shareOf } from "../../src/physics.ts";
 import type { Claim } from "../claimed.ts";
 import { placedOnDrawn, spent } from "./measures.ts";
 
@@ -281,15 +283,65 @@ export const RARE: Claim = {
   ],
 };
 
+const MOLTEN_LEAST = 0.02;
+
+const noonBy = ({ light }: Physics) => (light / RADIATION) ** 0.25;
+
+function meltedBy(
+  system: Sketch,
+  { parent, physics }: Body,
+): "noon" | "steam" | "air" | "ocean" | null {
+  const { air, light, mass, radius, impacts } = physics;
+  const steam = shareOf(physics, "water") * air;
+  let host = system.bodies[parent ?? 0];
+  while (!starborn(host.physics)) {
+    host = system.bodies[host.parent ?? 0];
+  }
+  if (noonBy(physics) > meltingAt(air, steam)) {
+    return "noon";
+  }
+  if (air > 0 && light > condensesAt(mass, radius, host.physics.heat, steam)) {
+    return steam > 0 ? "steam" : "air";
+  }
+  return impacts?.since === Number.POSITIVE_INFINITY ? "ocean" : null;
+}
+
 export const LAVA: Claim = {
   id: "lava",
-  says: "lava lies on some bodies among many systems, in few of them",
+  says: "lava lies where light melts bare rock at noon or, under an air, keeps steam from raining, or where the ocean of magma of its birth or its last blow has not frozen, and on every bare ground that turns under its star twice as well lit as that",
   layout: "process",
   seeds: [1, 300],
-  asks({ system }, tell) {
-    tell("molten", system.bodies.some((body) => moltenOf(body.physics) > 0.02) ? 1 : 0);
+  asks({ seed, system }, tell) {
+    for (const body of system.bodies) {
+      const { physics } = body;
+      if (body.parent === null || starborn(physics) || wrapped(physics)) {
+        continue;
+      }
+      const label = `seed ${seed}, ${body.name}`;
+      const molten = moltenOf(physics);
+      if (molten > MOLTEN_LEAST) {
+        const by = meltedBy(system, body);
+        assert.ok(by !== null, `${label}: lava under ${physics.light} W/m² and no ocean of magma`);
+        tell(by);
+      }
+      const turns = physics.bands?.facing !== true;
+      if (turns && physics.air === 0 && physics.light > 2 * RADIATION * meltingAt(0, 0) ** 4) {
+        assert.ok(molten > MOLTEN_LEAST, `${label}: solid under ${physics.light} W/m²`);
+        tell("blazed");
+      }
+    }
   },
-  bounds: (told) => [{ what: "systems with lava", count: told("molten"), over: 8, under: 110 }],
+  bounds: (told) => [
+    { what: "bodies light melts at noon", count: told("noon"), over: 0 },
+    { what: "bodies molten under steam light keeps", count: told("steam"), over: 0 },
+    { what: "bodies molten under other air in as strong a light", count: told("air") },
+    { what: "bodies whose ocean of magma has not frozen", count: told("ocean"), over: 0 },
+    {
+      what: "bare bodies that turn, lit twice as well as melts rock",
+      count: told("blazed"),
+      over: 0,
+    },
+  ],
 };
 
 export const APART: Claim = {
