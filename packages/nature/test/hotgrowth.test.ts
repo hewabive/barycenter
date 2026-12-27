@@ -6,7 +6,7 @@ import { envelopeTrackOf } from "../src/envelope.ts";
 import { formingOf } from "../src/forming.ts";
 import type { Gathering } from "../src/gathering.ts";
 import { SULFUR_EARTH, SULFUR_MOST } from "../src/heat.ts";
-import { blowsOf, type Growing, hotOf, type Past, widthsOf } from "../src/hotgrowth.ts";
+import { blowsOf, type Growing, hotOf, hotThrough, type Past, widthsOf } from "../src/hotgrowth.ts";
 import type { Make } from "../src/melts.ts";
 import { joulesIn, wholeOf } from "../src/parting.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
@@ -243,6 +243,35 @@ test("a planet that stood cooled and parted before its last blow is molten again
   assert.ok(after.heat > 1.4 * before.heat, `${before.heat} ${after.heat}`);
   const end = joulesIn(last) / wholeOf(last);
   assert.ok(Math.abs(end / before.heat - 1) < 0.1, `${before.heat} ${end}`);
+});
+
+test("a body stands to the last bit where its walk ends there, though the walk goes on: parting.md", () => {
+  const until = 4000 * MILLION;
+  for (const [line, make] of [
+    [LATE, DRY],
+    [JOINED, DRY],
+    [grownOver(9.4e20, 3, 6), ICY],
+  ] as const) {
+    const growing = growingOf(line, make, 200, 2);
+    const whole: number[] = [];
+    const last = hotOf(growing, until, widthsOf(make), 1, ({ time }) => whole.push(time));
+    for (const age of [0, 0.05, 1.5, 2.9, 3, 59, 60, 60.0001, 700, 4000]) {
+      const told: number[] = [];
+      const { reach, stood } = hotThrough(
+        growing,
+        age * MILLION,
+        until,
+        widthsOf(make),
+        ({ time }) => told.push(time),
+      );
+      reach(10 * MILLION);
+      const ended = hotOf(growing, age * MILLION, widthsOf(make));
+      assert.deepEqual(stood(), ended, `${age} million years`);
+      reach(until);
+      assert.deepEqual(told, whole);
+    }
+    assert.ok(last.time === until && whole.length > 40, `${whole.length} steps`);
+  }
 });
 
 test("pebbles bring none of their fall inside and leave a body colder than planetesimals do, but under the gas of a disk they are laid on a hot ground", () => {

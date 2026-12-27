@@ -5,7 +5,7 @@ import { climbOf, fedUntil, gasWith, gatheredBy, TRICKLE } from "./growth.ts";
 import { type History, heldBy, type Line } from "./history.ts";
 import { framed, type Lot, type Made, sharesOf } from "./lots.ts";
 import { makeUpOf } from "./makeup.ts";
-import { type Cradle, makesOf, partingOf, risenIn, warmedIn } from "./parted.ts";
+import { type Cradle, grewIn, makesOf, partingOf } from "./parted.ts";
 import {
   densityOf,
   GRAVITY,
@@ -311,8 +311,7 @@ export function rearedBy(
       dawn,
       ...(clear === undefined ? {} : { clear }),
       steam: 0,
-      risen: risenIn(line, cradle, shares, READ_MOST),
-      warmed: warmedIn(line, cradle, shares, last.time),
+      ...grewIn(line, cradle, shares, last.time, READ_MOST),
     };
     const made: Made = { water: ice, metal, sulfur };
     return { mass, orbit, made, reared: { course: own, host: course, line, cradle } };

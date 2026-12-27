@@ -196,20 +196,31 @@ function struckBy(body: Hot, { mass, whole, speed }: Blow, other: Hot): void {
 
 export type Width = (mass: number) => number;
 
-export function hotOf(
-  growing: Growing,
-  age: number,
-  widthAt: Width,
-  finer = 1,
-  told?: (body: Hot) => void,
-): Hot {
+interface Walk {
+  body: Hot;
+  entry: Gathering;
+  next: number;
+}
+
+const copied = ({ body, entry, next }: Walk): Walk => ({
+  body: {
+    ...body,
+    stones: body.stones.map((shell) => ({ ...shell })),
+    mixes: body.mixes.map((shell) => ({ ...shell })),
+    core: { ...body.core },
+    sea: { ...body.sea },
+  },
+  entry,
+  next,
+});
+
+function walkerOf(growing: Growing, widthAt: Width, finer: number) {
   const { line, gas, sulfur, makes, coldAt } = growing;
   const { growth, marks = [] } = line;
   const ends = growth[growth.length - 1].time;
   const blows = blowsOf(line);
   const most = SHELLS * finer;
-  const body = started(growth[0].time, sulfur);
-  const fall = (from: Gathering | null, to: Gathering, time: number) => {
+  const fall = (body: Hot, from: Gathering | null, to: Gathering, time: number) => {
     const lot = lotOf(from, to, makes, from === null ? 0 : time - body.time);
     const moved = marks.findLast((mark) => mark.time <= time);
     const lit = coldAt(moved?.to.orbit ?? to.orbit, time);
@@ -218,13 +229,16 @@ export function hotOf(
     thin(body.stones, most);
     return { top, fresh: lot.added.rock };
   };
-  fall(null, growth[0], body.time);
-  let entry = growth[0];
-  let next = 0;
-  const walkTo = (time: number, to: Gathering) => {
+  const begun = (): Walk => {
+    const body = started(growth[0].time, sulfur);
+    fall(body, null, growth[0], body.time);
+    return { body, entry: growth[0], next: 0 };
+  };
+  const walkTo = (walk: Walk, time: number, to: Gathering) => {
+    const { body } = walk;
     const span = time - body.time;
-    const { top, fresh } = fall(entry, to, time);
-    entry = to;
+    const { top, fresh } = fall(body, walk.entry, to, time);
+    walk.entry = to;
     decayed(body, fresh, span);
     const radius = widthAt(wholeOf(body));
     const layout = laidOut(body, radius);
@@ -237,34 +251,96 @@ export function hotOf(
     body.time = time;
     part(body, radius, most, layout);
   };
-  while (body.time < age) {
+  const eventOf = ({ next }: Walk) => blows[next]?.time ?? Number.POSITIVE_INFINITY;
+  const aheadOf = (walk: Walk, age: number) => {
+    const { time } = walk.body;
+    const calm = STEP.struck * (time - (blows[walk.next - 1]?.time ?? 0));
+    const step = Math.max(STEP.first, Math.min(STEP.time * time, calm)) / finer;
+    return Math.min(time + step, eventOf(walk), age, time < ends ? ends : age);
+  };
+  const stepIn = (walk: Walk, age: number) => {
+    const { body } = walk;
     body.steps++;
-    const event = blows[next]?.time ?? Number.POSITIVE_INFINITY;
+    const event = eventOf(walk);
     if (event > body.time) {
-      const grows = body.time < ends;
-      const calm = STEP.struck * (body.time - (blows[next - 1]?.time ?? 0));
-      const step = Math.max(STEP.first, Math.min(STEP.time * body.time, calm)) / finer;
-      let time = Math.min(body.time + step, event, age, grows ? ends : age);
-      let to = grows ? gatheredAt(growth, time) : entry;
-      const [had, least] = [solidsIn(entry), body.time * (1 + STEP.least)];
+      let time = aheadOf(walk, age);
+      let to = body.time < ends ? gatheredAt(growth, time) : walk.entry;
+      const [had, least] = [solidsIn(walk.entry), body.time * (1 + STEP.least)];
       const share = (STEP.growth / finer) * wholeOf(body);
       while (solidsIn(to) - had > share && time > least) {
         time = (body.time + time) / 2;
         to = gatheredAt(growth, time);
       }
-      walkTo(time, to);
+      walkTo(walk, time, to);
     }
     if (body.time >= event) {
-      const { blow, joined } = blows[next];
-      next++;
+      const { blow, joined } = blows[walk.next];
+      walk.next++;
       struckBy(body, blow, hotOf({ ...growing, line: joined }, event, widthAt, finer));
       thin(body.mixes, most);
       thin(body.stones, most);
       part(body, widthAt(wholeOf(body)), most);
     }
-    told?.(body);
+  };
+  return { begun, aheadOf, stepIn };
+}
+
+export function hotOf(
+  growing: Growing,
+  age: number,
+  widthAt: Width,
+  finer = 1,
+  told?: (body: Hot) => void,
+): Hot {
+  const { begun, stepIn } = walkerOf(growing, widthAt, finer);
+  const walk = begun();
+  while (walk.body.time < age) {
+    stepIn(walk, age);
+    told?.(walk.body);
   }
-  return body;
+  return walk.body;
+}
+
+export interface Paced {
+  reach: (time: number) => void;
+  stood: () => Hot;
+}
+
+export function hotThrough(
+  growing: Growing,
+  age: number,
+  until: number,
+  widthAt: Width,
+  told: (body: Hot) => void,
+): Paced {
+  const { begun, aheadOf, stepIn } = walkerOf(growing, widthAt, 1);
+  const walk = begun();
+  let there: Walk | null = null;
+  const step = () => {
+    if (there === null && !(walk.body.time < age && aheadOf(walk, until) <= age)) {
+      there = copied(walk);
+    }
+    stepIn(walk, until);
+    told(walk.body);
+  };
+  return {
+    reach: (time) => {
+      const { body } = walk;
+      while (body.time < until && (body.steps === 0 || body.time < time)) {
+        step();
+      }
+    },
+    stood: () => {
+      while (there === null && walk.body.time < until) {
+        step();
+      }
+      there ??= copied(walk);
+      while (there.body.time < age) {
+        stepIn(there, age);
+      }
+      return there.body;
+    },
+  };
 }
 
 export function widthsOf(share: Make): Width {

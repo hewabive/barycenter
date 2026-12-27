@@ -2,13 +2,13 @@
 
 How bright the ground of an icy body is while its ice and rock lie mixed, and once the ice has risen clear. How far that has gone is in [parting](parting.md), the light clear ice sends back in [ice](ice.md).
 
-Code: `packages/nature/src/whiteness.ts` (`iceAlbedo`, `brightWith`, `BRIGHT_MIX`), `parted.ts` (`risenIn`), `physics.ts` (`frozenBright`), `bands.ts`.
+Code: `packages/nature/src/whiteness.ts` (`iceAlbedo`, `brightWith`, `BRIGHT_MIX`), `parted.ts` (`grewIn`), `physics.ts` (`frozenBright`), `bands.ts`.
 Tests: `packages/nature/test/iceball.test.ts`, `parted.test.ts`, `bands.test.ts`.
 
 ## Rules
 
 - The ground of a frozen body with thin air or none sends back what clear ice does in the light of its star, 0.53 round the Sun ([ice](ice.md)), where its ice has risen clear of its rock. Where the two are still one mix it sends back 0.11 (`BRIGHT_MIX`), as Callisto does (Squyres and Veverka 1982), round every star (chosen for play). Both are over the whole spectrum and all angles, as a climate asks.
-- Between them it goes evenly by the share of its ice that has risen (`brightWith`, `risenIn`; chosen for play), at every time of its past. Frost of other gases adds to it ([frost](frost.md)).
+- Between them it goes evenly by the share of its ice that has risen (`brightWith`, `grewIn`; chosen for play), at every time of its past. Frost of other gases adds to it ([frost](frost.md)).
 - One rule holds for a ball of ice and for a sea frozen from above, so bodies on either side of a tenth of ice are as warm, within a percent (`iceball.test.ts`).
 - Its 0.53 lies within what is measured on Europa, 0.62 ± 0.14 (Buratti and Veverka 1983), on Mimas, 0.49 (+0.05, −0.14; Howett and others 2010), and on Dione, 0.44 ± 0.13, and Rhea, 0.58 ± 0.12 (Howett and others 2014). Tethys, with 0.67 ± 0.11, lies over it (Howett and others 2010).
 - A body without a record counts as risen, so moons and dwarfs are bright, unless it is told how far it has parted (`parted` in `solar.ts`).

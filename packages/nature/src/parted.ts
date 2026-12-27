@@ -1,6 +1,6 @@
 import type { Cloud, Mixture } from "./cloud.ts";
 import type { History } from "./history.ts";
-import { type Growing, hotOf, widthsOf } from "./hotgrowth.ts";
+import { type Growing, hotOf, hotThrough, type Paced, widthsOf } from "./hotgrowth.ts";
 import { quickestOf, wrapped } from "./interior.ts";
 import {
   IRON_WARMTH,
@@ -122,30 +122,6 @@ const clearOf = ({ sea, mixes }: Pick<Hot, "sea" | "mixes">): number => {
   return ice > 0 ? sea.mass / ice : 1;
 };
 
-export function risenIn(
-  history: History,
-  cradle: Cradle,
-  share: Make,
-  until: number,
-): (time: number) => number {
-  let known: [time: number, risen: number][] | null = null;
-  const walked = () => {
-    const nodes: [time: number, risen: number][] = [];
-    const growing = growingIn(history, cradle);
-    hotOf(growing, until, widthsOf(share), 1, (body) => nodes.push([body.time, clearOf(body)]));
-    return nodes;
-  };
-  return (time) => {
-    known ??= walked();
-    const next = known.findIndex(([at]) => at >= time);
-    if (next <= 0) {
-      return known[next === 0 ? 0 : known.length - 1]?.[1] ?? 1;
-    }
-    const [[from, low], [to, high]] = [known[next - 1], known[next]];
-    return low + ((high - low) * (time - from)) / (to - from);
-  };
-}
-
 export function warmedFrom(body: Hot, radius: number): Warmed {
   const { core, sea } = body;
   const { stones, mixes } = laidOut(body, radius);
@@ -170,21 +146,41 @@ export function warmedFrom(body: Hot, radius: number): Warmed {
   };
 }
 
-export function warmedIn(
+export function grewIn(
   history: History,
   cradle: Cradle,
   share: Make,
   done: number,
-): () => Warmed {
-  let known: Warmed | null = null;
-  const walked = (): Warmed => {
-    const widthAt = widthsOf(share);
-    const body = hotOf(growingIn(history, cradle), done, widthAt);
-    return warmedFrom(body, widthAt(wholeOf(body)));
-  };
-  return () => {
-    known ??= walked();
+  until: number,
+): { risen: (time: number) => number; warmed: () => Warmed } {
+  const nodes: [time: number, risen: number][] = [];
+  const widthAt = widthsOf(share);
+  let known: Paced | null = null;
+  let warmed: Warmed | null = null;
+  const paced = () => {
+    known ??= hotThrough(growingIn(history, cradle), done, until, widthAt, (body) =>
+      nodes.push([body.time, clearOf(body)]),
+    );
     return known;
+  };
+  const risen = (time: number) => {
+    paced().reach(time);
+    const next = nodes.findIndex(([at]) => at >= time);
+    if (next <= 0) {
+      return nodes[next === 0 ? 0 : nodes.length - 1]?.[1] ?? 1;
+    }
+    const [[from, low], [to, high]] = [nodes[next - 1], nodes[next]];
+    return low + ((high - low) * (time - from)) / (to - from);
+  };
+  return {
+    risen,
+    warmed: () => {
+      if (warmed === null) {
+        const body = paced().stood();
+        warmed = warmedFrom(body, widthAt(wholeOf(body)));
+      }
+      return warmed;
+    },
   };
 }
 

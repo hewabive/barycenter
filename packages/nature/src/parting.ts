@@ -43,7 +43,7 @@ export interface Laid {
   middle: number;
   outer: number;
   melts: number;
-  drains: number;
+  pressure: number;
 }
 
 export interface Layout {
@@ -182,10 +182,6 @@ export function laidOut(body: Hot, radius: number): Layout {
   const room = Real.pow(radius, 3) / sumOf(layersOf(body), ({ volume }) => volume);
   let cube = (body.core.mass / LOOSE.iron) * room;
   const heart = Real.cbrt(cube);
-  const drainsAt = (pressure: number) =>
-    body.sulfur > SULFUR_EARTH
-      ? thawOf(body.sulfur, pressure) / rockHeatAt(1, pressure)
-      : Number.POSITIVE_INFINITY;
   const laid = (shell: Shell, meltsAt: (pressure: number) => number): Laid => {
     const wide = volumeOf(shell) * room;
     const middle = Real.cbrt(cube + wide / 2);
@@ -196,7 +192,7 @@ export function laidOut(body: Hot, radius: number): Layout {
       middle,
       outer: Real.cbrt(cube),
       melts: meltsAt(pressure),
-      drains: drainsAt(pressure),
+      pressure,
     };
   };
   const stones = body.stones.map((shell) => laid(shell, solidusIn));
@@ -251,11 +247,15 @@ function rockFallen(body: Hot, mixes: Laid[], radius: number): number {
 }
 
 function metalSunk(body: Hot, stones: Laid[], radius: number): number {
+  const drainsAt = (pressure: number) =>
+    body.sulfur > SULFUR_EARTH
+      ? thawOf(body.sulfur, pressure) / rockHeatAt(1, pressure)
+      : Number.POSITIVE_INFINITY;
   const melted = stones
     .filter(({ shell }) => shell.iron > 0)
-    .map(({ shell, melts, drains }) => {
+    .map(({ shell, melts, pressure }) => {
       const { heat, melt } = stonyState(shell, melts, shell.joules);
-      return { shell, heat, melt, drained: heat >= drains };
+      return { shell, heat, melt, drained: heat >= drainsAt(pressure) };
     })
     .filter(({ shell, melt, drained }) => drained || melt > shell.spent);
   if (melted.length === 0) {
