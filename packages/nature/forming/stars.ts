@@ -48,6 +48,7 @@ const COLD_GIANTS_ISSUE = 394;
 const MULDERS_ISSUE = 436;
 const BROWN_ISSUE = 438;
 const THICK_GAS_ISSUE = 688;
+const LIGHT_STARS_ISSUE = 718;
 
 const JUPITER_RADII = 11.21;
 const BOOTSTRAP_SEED = 1;
@@ -471,16 +472,19 @@ function dwarfTargets(): StarTarget[] {
     oursOf,
   });
   return [
-    fixed(
-      "dressing",
-      2.5,
-      [0.2, 0.2],
-      "Dressing and Charbonneau 2015, section 7.1",
-      "planets of 1 to 4 Earth radii a star on orbits of 0.5 to 200 days round early M dwarfs, theirs of 2661 to 3999 K, ours the mean of 0.4 and 0.6 Suns (Dressing and Charbonneau 2015)",
-      both,
-      (mean) => mean("dressing", both),
-      DWARFS,
-    ),
+    {
+      ...fixed(
+        "dressing",
+        2.5,
+        [0.2, 0.2],
+        "Dressing and Charbonneau 2015, section 7.1",
+        "planets of 1 to 4 Earth radii a star on orbits of 0.5 to 200 days round early M dwarfs, theirs of 2661 to 3999 K, ours the mean of 0.4 and 0.6 Suns (Dressing and Charbonneau 2015)",
+        both,
+        (mean) => mean("dressing", both),
+        DWARFS,
+      ),
+      issues: { module: { low: LIGHT_STARS_ISSUE } },
+    },
     {
       ...fixed(
         "dressing-3-4",
