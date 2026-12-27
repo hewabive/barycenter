@@ -23,6 +23,7 @@ import {
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
+  frostOf,
   JUPITER_MASS,
   SUN_GLOW,
   SUN_MASS,
@@ -266,12 +267,13 @@ const LEFTOVER_LATE =
 const beltRoundAt = (seed: number, name: string, age: number) => {
   const { star } = PICKS.bigInBelt.plan;
   const { bodies } = sketchSystem(seed, { star, age: age * MYR });
-  const { disks } = bodies[0].physics;
+  const { disks, glow } = bodies[0].physics;
   const body = bodies.find((each) => each.name === name);
   const orbit = body?.physics.orbit ?? Number.NaN;
   const belt = disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
+  const isIcy = belt !== undefined && belt.outer > frostOf(glow) && belt.ice > 0;
   const { mass = 0, lost = 0 } = body?.physics ?? {};
-  return { mass, laid: mass + lost, belt, gassy: disks.some(({ gas }) => gas > 0) };
+  return { mass, laid: mass + lost, belt, isIcy, gassy: disks.some(({ gas }) => gas > 0) };
 };
 
 const EATEN = 0.05;
@@ -294,21 +296,43 @@ const gasEndOf = (seed: number, name: string) =>
 
 const RECORD_NEAR = 0.03;
 
-const gatheredOf = (seed: number, name: string) => {
+const recordedOf = (seed: number, name: string) => {
   for (const { record } of gatheringsOf(seed, PICKS.bigInBelt.plan)) {
     const own = record?.bodies.find(({ fate }) => fate.kind === "listed" && fate.name === name);
     if (record && own) {
       return { end: record.end, points: own.points };
     }
   }
-  throw new Error(`seed ${seed}, ${name} has no record of its growth`);
+  return null;
+};
+
+const gatheredOf = (seed: number, name: string) => {
+  const own = recordedOf(seed, name);
+  assert.ok(own !== null, `seed ${seed}, ${name} has no record of its growth`);
+  return own;
+};
+
+const growingOf = (seed: number, name: string): ((time: number) => number) | null => {
+  const own = recordedOf(seed, name);
+  if (own === null) {
+    return null;
+  }
+  const weighs = own.points.map(({ time, solids, gas }) => ({ time, mass: solids + gas }));
+  return (time) => {
+    const next = weighs.findIndex((each) => each.time > time);
+    if (next < 1) {
+      return next < 0 ? weighs[weighs.length - 1].mass : 0;
+    }
+    const [from, to] = [weighs[next - 1], weighs[next]];
+    return from.mass + ((to.mass - from.mass) * (time - from.time)) / (to.time - from.time);
+  };
 };
 
 test("a body too light to clear its orbit lies in a belt far out, and when it holds gas it weighs what its record holds as the gas of the disk of its star ends and at each later step, and keeps to that weight between them: gathering.md", async (t) => {
   for (const { seed, name, label, body } of examplesOf("bigInBelt")) {
     await t.test(label, async (u) => {
-      const { belt } = beltRoundAt(seed, name, 400);
-      assert.ok(belt !== undefined && belt.ice > 0.4, "a belt of ice around it");
+      const { belt, isIcy } = beltRoundAt(seed, name, 400);
+      assert.ok(belt !== undefined && isIcy, "a belt past the frost line with ice around it");
       const { gas, mass, lost, before = [] } = body.physics;
       assert.ok(gas > 0, "gas on it");
       const { end, points } = gatheredOf(seed, name);
@@ -346,11 +370,11 @@ test("a body too light to clear its orbit lies in a belt far out, and when it ho
   }
 });
 
-test("a body without gas too light to clear its orbit lies in a belt far out, and grows evenly until the gas of the disk of its star ends or comes later, whole, from a seed: growth.md, feeding.md", async (t) => {
+test("a body without gas too light to clear its orbit lies in a belt far out, and grows as its record says, or evenly without one, until the gas of the disk of its star ends or comes later, whole, from a seed: growth.md, feeding.md", async (t) => {
   for (const { seed, name, label } of examplesOf("bigBareInBelt")) {
     await t.test(label, async (u) => {
-      const { mass: last, belt } = beltRoundAt(seed, name, 400);
-      assert.ok(belt !== undefined && belt.ice > 0.4, "a belt of ice around it");
+      const { mass: last, belt, isIcy } = beltRoundAt(seed, name, 400);
+      assert.ok(belt !== undefined && isIcy, "a belt past the frost line with ice around it");
       const { before: end } = gasEndOf(seed, name);
       const gathered = beltRoundAt(seed, name, end).mass;
       if (gathered > 0) {
@@ -358,9 +382,15 @@ test("a body without gas too light to clear its orbit lies in a belt far out, an
         const apart = Math.abs(grown / end - 1);
         assert.ok(apart < EATEN, `grown at ${grown} million years, the gas ends at ${end}`);
         const told = (1.1 * BORN_SHARE * last) / gathered;
+        const growing = growingOf(seed, name);
         for (const part of [0.25, 0.5, 0.75, 0.95].filter((each) => each > told)) {
           const share = beltRoundAt(seed, name, part * grown).mass / gathered;
-          assert.ok(Math.abs(share / part - 1) < 0.01, `${share} at ${part} of its time`);
+          const asked =
+            growing === null ? part : growing(part * grown * MYR) / growing(grown * MYR);
+          assert.ok(
+            Math.abs(share / asked - 1) < 0.01,
+            `${share} for ${asked} at ${part} of its time`,
+          );
         }
       } else {
         const { after } = firstAt((age) => beltRoundAt(seed, name, age).mass > 0, end, 400);

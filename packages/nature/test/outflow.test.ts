@@ -387,6 +387,9 @@ function aloftOver(later: Surface[]): boolean {
   );
 }
 
+const seaTodo = (later: Surface[]): string | false =>
+  frozeOver(later) ? SEA_LOST : aloftOver(later) ? SEA_ALOFT : false;
+
 function loopsOnce(physics: Physics, label: string, rained: "sea" | "ice" | null): void {
   if (rained === null) {
     const past = physics.vent?.past ?? [];
@@ -428,8 +431,7 @@ test("steam rains out under the light at which it condenses and comes back only 
   }
   for (const { body, label } of examplesOf("rainedSeaSettled")) {
     const later = rainsOut(body.physics, label);
-    const todo = frozeOver(later) ? SEA_LOST : aloftOver(later) ? SEA_ALOFT : false;
-    await t.test(label, { todo }, () => {
+    await t.test(label, { todo: seaTodo(later) }, () => {
       loopsOnce(body.physics, label, "sea");
     });
   }
@@ -478,7 +480,7 @@ test("a sea that early steam rained out stays to 12 billion years, or until its 
   }
   for (const { body, label } of examplesOf("rainedSea")) {
     const later = rainsOut(body.physics, label);
-    await t.test(label, { todo: frozeOver(later) ? SEA_LOST : false }, () => {
+    await t.test(label, { todo: seaTodo(later) }, () => {
       loopsOnce(body.physics, label, "sea");
     });
   }

@@ -99,6 +99,31 @@ const TORN: World[] = [
   },
 ];
 
+export const HELD_BY_MOONS: World[] = [
+  { earths: 0.1, share: 0.1, units: 3 },
+  { earths: 0.3, share: 0.08, units: 5 },
+].map(({ earths, share, units }) => ({
+  label: `a planet of ${earths} Earths held by a moon of ${share} of its mass`,
+  seed: 1,
+  age: 4.5 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: units * ASTRONOMICAL_UNIT,
+            mass: earths * EARTH_MASS,
+            stretch: 0.02,
+            made: { gas: 0, water: 0.3 },
+            moons: [{ mass: share * earths * EARTH_MASS, orbit: 2e8, stretch: 0 }],
+          },
+        ],
+      },
+    ],
+  },
+}));
+
 const BESIDE = {
   suns: [0.3, 0.6, 0.9, 1.1],
   units: [0.04, 0.07, 0.12, 0.2, 0.35, 0.6, 1.1],

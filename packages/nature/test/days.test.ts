@@ -16,7 +16,7 @@ import { legAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
-import { besideStar, laidAs } from "./worlds.ts";
+import { besideStar, HELD_BY_MOONS, laidAs } from "./worlds.ts";
 
 const close = (one: number, other: number, share: number) =>
   Math.abs(one - other) <= share * Math.max(Math.abs(one), Math.abs(other));
@@ -24,18 +24,23 @@ const close = (one: number, other: number, share: number) =>
 test("a body is shown with the day its record gives at its age, the day its climate reads", () => {
   const apart = { spun: 0, held: 0, paired: 0 };
   let moved = 0;
-  const given = [1, 2, 3, 4];
   const seeds = new Set([
-    ...given,
     ...Array.from({ length: 40 }, (_, at) => at + 31),
     ...examplesOf("moonHeld").map(({ seed }) => seed),
   ]);
-  for (const seed of seeds) {
+  const looked = [
+    ...[...[1, 2, 3, 4].map(besideStar), ...HELD_BY_MOONS].map((world) => ({
+      whose: world.label,
+      at: (then?: number) => laidAs(world, then),
+    })),
+    ...[...seeds].map((seed) => ({
+      whose: `seed ${seed}`,
+      at: (then?: number) => sketched(seed, { star: null, ...(then && { age: then }) }),
+    })),
+  ];
+  for (const { whose, at } of looked) {
     for (const years of [null, 5e7, 2e9, 9e9]) {
-      const then = years === null ? undefined : years * YEAR;
-      const system = given.includes(seed)
-        ? laidAs(besideStar(seed), then)
-        : sketched(seed, { star: null, ...(then && { age: then }) });
+      const system = at(years === null ? undefined : years * YEAR);
       const { bodies } = system;
       for (const body of bodies) {
         const { name, parent, physics, shared } = body;
@@ -44,7 +49,7 @@ test("a body is shown with the day its record gives at its age, the day its clim
         if (record === null || host === null || starborn(physics)) {
           continue;
         }
-        const label = `seed ${seed} at ${years}, ${name}`;
+        const label = `${whose} at ${years}, ${name}`;
         const age = years === null ? physics.age : years * YEAR;
         const { day } = skyAt(record, age, physics.year);
         const lead = bodies.find(

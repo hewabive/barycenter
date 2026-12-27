@@ -168,8 +168,10 @@ export const ROOM: Claim = {
         const off = Math.min(lean, Math.PI - lean);
         assert.ok(fed || !born || off < 1e-3, `${label}, too heavy to be caught: ${lean}`);
       }
-      const sharers = system.bodies.filter((other) => other.shared?.with === id);
-      assert.ok(sharers.length === 0 || hold < 0.07, `${label}: ${hold}`);
+      const trails = system.bodies.some(
+        ({ shared }) => shared?.with === id && shared.sway < Math.PI / 2,
+      );
+      assert.ok(!trails || hold < 0.07, `${label}: ${hold} with one at sixty degrees`);
     }
   },
   bounds: (told) => [

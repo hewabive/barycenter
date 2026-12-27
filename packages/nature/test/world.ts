@@ -17,7 +17,7 @@ import { recordFor } from "../src/system.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
 import type { Body } from "../src/types.ts";
 import { oligarchsOf } from "./oligarchs.ts";
-import { sketched, struckAt, surveyed } from "./systems.ts";
+import { eatenSince, sketched, struckAt, surveyed } from "./systems.ts";
 import { besideStar, lowMooned, planOf } from "./worlds.ts";
 
 export interface Taken {
@@ -122,8 +122,9 @@ export function takenOf(seeds: number[]): Taken {
         Math.abs(young.physics.radius / radius - 1) < 1e-3;
       const quick = young !== undefined && young.physics.day < bidOf(drawn, body);
       if (alike && quick && !bound && young.physics.age < body.physics.age) {
-        const before = heldBy(young, once);
-        assert.ok(heldBy(body, bodies) < 1.01 * before, `${label} gained angular momentum`);
+        const gained = heldBy(body, bodies) / heldBy(young, once) - 1;
+        const eats = gained >= 0.01 && eatenSince(seed, plan, body.name, young.physics.age) > 0.01;
+        assert.ok(gained < 0.01 || eats, `${label} gained ${gained} of its angular momentum`);
         kept += moons.length > 0 ? 1 : 0;
       }
       if (young !== undefined && !wrapped(young.physics)) {

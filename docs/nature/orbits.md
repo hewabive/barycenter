@@ -18,6 +18,7 @@ Tests: `packages/nature/test/centres.test.ts`, `world.test.ts`, `rings.test.ts`;
 
 ## Known wrong
 
+- How long a chase lasts is not known here, so it lasts as long as its moons do. Dermott and Murray put it at the year over the power 5/3 of the share of the pair (Murray and Dermott 1999, page 110): 10^11 years for Janus and Epimetheus, 2·10^7 for a pair of 6·10^-7 that goes round in 0.3 days (computed here). Ćuk and others (2012) follow light ones for 10^8 rounds and find them stable, against that estimate. Neither counts the star, which pulls at a pair that lies out to a fifth of the hold of its planet.
 - The number of moons at sixty degrees from a moon has no source: the census holds only that such moons are made (`census/claims/shared.ts`).
 
 ## Places and scales

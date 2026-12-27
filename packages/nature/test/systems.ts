@@ -2,6 +2,7 @@ import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { isStruck } from "../src/growth.ts";
 import {
   describedOf,
+  gatheringsOf,
   type Plan,
   type Sketch,
   SUN_MASS,
@@ -149,6 +150,25 @@ const toldOf = (system: Sketch, physics: Physics) =>
 
 export const struckTimeOf = (system: Sketch, physics: Physics) =>
   toldOf(system, physics)?.levels?.findLast(isStruck)?.time ?? 0;
+
+export function eatenSince(seed: number, plan: Plan, name: string, since: number): number {
+  for (const { record } of gatheringsOf(seed, plan)) {
+    const own = record?.bodies.find(({ fate }) => fate.kind === "listed" && fate.name === name);
+    if (own === undefined) {
+      continue;
+    }
+    const weighs = own.points.map(({ time, solids, gas }) => ({ time, mass: solids + gas }));
+    const whole = weighs[weighs.length - 1].mass;
+    const next = weighs.findIndex(({ time }) => time > since);
+    if (next < 1) {
+      return next < 0 ? 0 : 1;
+    }
+    const [from, to] = [weighs[next - 1], weighs[next]];
+    const share = (since - from.time) / (to.time - from.time);
+    return 1 - (from.mass + share * (to.mass - from.mass)) / whole;
+  }
+  return 0;
+}
 
 export function struckAt(system: Sketch, physics: Physics): number {
   const own = toldOf(system, physics);
