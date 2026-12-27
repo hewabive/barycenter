@@ -16,6 +16,7 @@ import {
   yearOf,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import { pasts, stagesOf } from "../src/stages.ts";
 import {
   aloneOf,
   type Bearer,
@@ -42,6 +43,8 @@ import {
   trainOf,
   yieldOf,
 } from "../src/tides.ts";
+import type { Physics } from "../src/types.ts";
+import type { Then } from "../src/water.ts";
 
 const MYR = 1e6 * YEAR;
 const NEVER = Number.POSITIVE_INFINITY;
@@ -717,4 +720,21 @@ test("moons that meet inside the floor of a tie are laid on, and two held in ste
   const { paths } = trainOf(bearer, riders);
   const [held, later] = [5, 12].map((time) => ratioAt(bearer, paths, 2, 1, time * GIGAYEAR));
   assert.ok(Math.abs(later / held - 1) < 1e-3, `${held} ${later}`);
+});
+
+test("a moon laid while its planet still eats weighs in its stages what it weighs then, up to its whole mass, and less again as its ice goes", () => {
+  const whole = 4e21;
+  const weighed = [0.07, 0.4, 1, 1, 0.9].map((share, at) => ({
+    time: (at + 1) * GIGAYEAR,
+    mass: share * whole,
+  }));
+  const moon = { mass: whole, radius: 1e6, lost: 0, iron: 0, rock: 0, ice: 1, gas: 0 };
+  const made = moon as unknown as Physics;
+  pasts.set(made, { nodes: weighed as Then[], later: () => [] });
+  const stages = stagesOf(made, GIGAYEAR, 4 * GIGAYEAR, true);
+  for (const { time, mass } of weighed) {
+    const held = stages[stageAt({ stages }, time)].mass;
+    assert.ok(Math.abs(held / mass - 1) < 1e-6, `${held} for ${mass} at ${time / GIGAYEAR}`);
+  }
+  assert.equal(stages.length, 4);
 });

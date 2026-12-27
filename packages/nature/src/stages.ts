@@ -76,7 +76,7 @@ export function stagesOf(made: Physics, from: number, laid: number, lasting: boo
   for (const node of nodes) {
     const mass = weightAt(node.time);
     const last = stages[stages.length - 1].mass;
-    if (node.time > opening && mass < last * (1 - STAGE_LEAST)) {
+    if (node.time > opening && Math.abs(mass - last) > last * STAGE_LEAST) {
       stages.push(stageOf(node.time, mass));
     }
   }
