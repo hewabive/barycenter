@@ -91,8 +91,16 @@ export interface Then {
   arose: number | null;
   poured: boolean;
   store: number;
+  spending: readonly Spent[];
   escape: Escape;
 }
+
+export interface Spent {
+  time: number;
+  store: number;
+}
+
+const UNSPENT: readonly Spent[] = [];
 
 export interface Escape {
   from: number;
@@ -259,7 +267,10 @@ export function storeAt(nodes: Then[], time: number): number {
   if (to.time === time || !(from.store > 0)) {
     return to.time === time ? to.store : 0;
   }
-  return from.store + ((to.store - from.store) * (time - from.time)) / (to.time - from.time);
+  const { spending } = to;
+  const past = spending.findIndex((step) => step.time >= time);
+  const [low, high] = past > 0 ? [spending[past - 1], spending[past]] : [from, to];
+  return low.store + ((high.store - low.store) * (time - low.time)) / (high.time - low.time);
 }
 
 export function reachedAt(course: Course, share: number): number {
@@ -496,6 +507,7 @@ export function walkOf(
   let freed = 0;
   let freezing = store === null ? frozenAt(course) : Number.POSITIVE_INFINITY;
   let stored = store?.heat ?? 0;
+  let spending: Spent[] = [];
   const nodes: Then[] = [];
   const clear = course.clear ?? 0;
   const melts = store !== null || freezing > course.done;
@@ -696,6 +708,7 @@ export function walkOf(
     }
   };
   const spendTo = (time: number) => {
+    spending = [];
     if (freezing < Number.POSITIVE_INFINITY || time < course.done) {
       return;
     }
@@ -720,6 +733,7 @@ export function walkOf(
     const end = endOf(time);
     const width = (end - before) / LACKED_PARTS;
     const most = SPENT_PART * (store?.heat ?? 0);
+    spending = [{ time: before, store: stored }];
     let from = before;
     let stride = width;
     const moves = (span: number) => from + span > from;
@@ -727,8 +741,10 @@ export function walkOf(
     const frozenBy = (date: number) => {
       if (!partial || date <= time) {
         freezeAt(date);
+        spending.push({ time: date, store: 0 });
       } else {
         stored *= 1 - (time - from) / (date - from);
+        spending.push({ time, store: stored });
       }
     };
     while (time > from) {
@@ -746,6 +762,7 @@ export function walkOf(
       }
       if (!(drain(0) < Number.POSITIVE_INFINITY)) {
         freezeAt(from);
+        spending.push({ time: from, store: 0 });
         return;
       }
       stride = span;
@@ -774,6 +791,7 @@ export function walkOf(
       stored =
         partial && from + span > time ? stored + ((left - stored) * (time - from)) / span : left;
       from += span;
+      spending.push({ time: Math.min(from, time), store: stored });
     }
   };
   const insert = (fine: number, next: number) => {
@@ -945,6 +963,7 @@ export function walkOf(
           arose,
           poured,
           store: store !== null && time >= course.done && time <= freezing ? stored : 0,
+          spending: store !== null && time >= course.done && time <= freezing ? spending : UNSPENT,
           escape: fled,
         });
         open = openAt(time, walk.lost);

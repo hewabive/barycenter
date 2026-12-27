@@ -9,6 +9,7 @@ Tests: `packages/nature/test/oxygen.test.ts`, `life.test.ts`, `past.test.ts`; ga
 ### O7 Molten rock takes oxygen (`ferricOf`, `oxygenIn`, `oxygenShared`)
 
 - Air and molten rock share oxygen under its pressure, the rock at its ground's heat, as it froze that step or as its last impact's heat holds it (`meltUnder`). Its ferric share is Hirschmann's (2022, equation 21, table 2) fit to 478 silicate liquids at 1468 to 2197 K and 1 bar, with the peridotites of Sossi and others (2020), for rock like the Earth's (McDonough and Sun 1995), its composition giving −116 K of his 4158 over the heat (`FERRIC_WARM`; derived here).
+  - The heat of the impact is read within a step along the parts the walk spent it by, the same however late the body is read (`storeAt`; `past.test.ts`).
 - Shares in E3, often past his heats and pressures. Pressure on the liquid and dense oxygen's fugacity nearly cancel, left out (chosen for play; E4).
 - The rock starts with the ferric share its redox (`gases.md` G6) gives at 1473 K (`DEGASSING`, `laidFerric`), 0.013 to 0.16 (derived here), never giving off more oxygen than it took. All the iron of an Earth's rock, 6.26 percent (`MANTLE_IRON`; McDonough and Sun 1995, as Claire and others 2006 give it), holds the oxygen of 29 oceans once ferric.
 
