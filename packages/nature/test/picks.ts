@@ -35,6 +35,7 @@ import {
 } from "../src/physics.ts";
 import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
+import { sealedUnder } from "../src/stores.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
@@ -371,10 +372,41 @@ const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
 
 const BURIED_STEPS = 10;
 
+const cagedIn = ({ stores }: Surface) =>
+  stores.some(({ phase, column }) => phase === "clathrate" && column > 0);
+
+const heldUnder = ({ mass, radius }: Physics, { water, heat, cold, flow = 0 }: Surface) =>
+  sealedUnder(
+    water / (ICE_DENSE * 4 * Math.PI * radius ** 2),
+    Math.min(heat, cold),
+    flow,
+    gravityOf(mass, radius),
+  );
+
+export function buriedStretches(
+  physics: Physics,
+  past: Surface[],
+): [formed: number, ended: number][] {
+  const stretches: [number, number][] = [];
+  const shut = (step: Surface) => step.flooded > 0 && !(step.open > 0) && heldUnder(physics, step);
+  for (let at = 0; at < past.length; at++) {
+    if (cagedIn(past[at])) {
+      const formed = at;
+      while (at < past.length && shut(past[at])) {
+        at++;
+      }
+      stretches.push([formed, at]);
+    }
+  }
+  return stretches;
+}
+
 const buriedSteps = (body: Body) => {
-  const past = pastOf(body);
-  const formed = past.findIndex(({ stores }) => stores.some(({ phase }) => phase === "clathrate"));
-  return formed < 0 ? 0 : past.length - formed;
+  const stretches = buriedStretches(body.physics, pastOf(body));
+  const [first] = stretches;
+  return first === undefined || first[0] === 0
+    ? 0
+    : Math.max(...stretches.map(([formed, ended]) => ended - formed));
 };
 
 const MOON_LOSS = 1e-4;
