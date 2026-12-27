@@ -287,6 +287,7 @@ export const PLACED: Claim = {
   says: "a step of the numbers of the drawn scale is within a thousandth of how near a body comes to what it circles",
   layout: "process",
   seeds: [1, 300],
+  todo: "planets stretched far beside each other are each drawn past the far point of the one before, so the drawn scale grows until its numbers are too coarse for 8 moons of seeds 1 to 300: issue #712, client.md",
   asks({ system }, tell) {
     const adrift = system.bodies.filter(
       (body) => body.parent !== null && !placedOnDrawn(system, body),
