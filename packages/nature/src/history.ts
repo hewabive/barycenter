@@ -11,34 +11,59 @@ export interface Blow {
   heat: number;
 }
 
-export interface Line {
+export interface Line<Growth = Gathering[]> {
   since: number;
   orbit: number;
   solids: number;
   gas: number;
-  growth: Gathering[];
-  joinings: Joined[];
+  growth: Growth;
+  joinings: Joined<Growth>[];
 }
 
-export interface Joined {
+export interface Joined<Growth = Gathering[]> {
   time: number;
   blow: Blow;
-  joined: Line;
+  joined: Line<Growth>;
 }
 
-export interface Mark {
+export interface Mark<Growth = Gathering[]> {
   time: number;
   solids: number;
   gas: number;
   from: Seat;
   to: Seat;
   blow?: Blow;
-  joined?: History;
+  joined?: History<Growth>;
 }
 
-export interface History extends Line {
+export interface History<Growth = Gathering[]> extends Line<Growth> {
   origin: number;
-  marks: Mark[];
+  marks: Mark<Growth>[];
+}
+
+function lineAs<From, To>(line: Line<From>, turned: (growth: From) => To): Line<To> {
+  return {
+    ...line,
+    growth: turned(line.growth),
+    joinings: line.joinings.map((joining) => ({
+      ...joining,
+      joined: lineAs(joining.joined, turned),
+    })),
+  };
+}
+
+export function historyAs<From, To>(
+  history: History<From>,
+  turned: (growth: From) => To,
+): History<To> {
+  const { origin, marks } = history;
+  return {
+    ...lineAs(history, turned),
+    origin,
+    marks: marks.map(({ joined, ...mark }) =>
+      joined === undefined ? mark : { ...mark, joined: historyAs(joined, turned) },
+    ),
+  };
 }
 
 export type Moves = Pick<History, "since" | "orbit" | "marks">;

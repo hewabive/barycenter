@@ -152,3 +152,56 @@ export function gatheredAt(growth: Gathering[], time: number): Gathering {
     gas: between(before.gas, after.gas),
   };
 }
+
+export interface Packed {
+  entries: number;
+  bands: number;
+  moved: Uint8Array;
+  values: Float64Array;
+}
+
+function rowTo(row: Float64Array, entry: Gathering): void {
+  const { time, orbit, stretch, stirred, fresh, gas, pebbles, boulders } = entry;
+  row.set([time, orbit, stretch, stirred, fresh, gas]);
+  row.set(pebbles, CHANNELS);
+  row.set(boulders, CHANNELS + pebbles.length);
+}
+
+export function packedOf(growth: Gathering[]): Packed {
+  const [entries, bands] = [growth.length, growth[0]?.pebbles.length ?? 0];
+  const width = CHANNELS + 2 * bands;
+  const moved = new Uint8Array(Math.ceil((entries * width) / 8));
+  const values: number[] = [];
+  let [row, last] = [new Float64Array(width), new Float64Array(width)];
+  for (const [at, entry] of growth.entries()) {
+    rowTo(row, entry);
+    for (let column = 0; column < width; column++) {
+      if (!Object.is(row[column], last[column])) {
+        const place = at * width + column;
+        moved[place >> 3] |= 1 << (place & 7);
+        values.push(row[column]);
+      }
+    }
+    [row, last] = [last, row];
+  }
+  return { entries, bands, moved, values: Float64Array.from(values) };
+}
+
+export function unpackedOf({ entries, bands, moved, values }: Packed): Gathering[] {
+  const width = CHANNELS + 2 * bands;
+  const row = new Float64Array(width);
+  let next = 0;
+  return Array.from({ length: entries }, (_, at) => {
+    for (let column = 0; column < width; column++) {
+      const place = at * width + column;
+      if ((moved[place >> 3] & (1 << (place & 7))) !== 0) {
+        row[column] = values[next++];
+      }
+    }
+    const [time, orbit, stretch, stirred, fresh, gas] = row;
+    const [pebbles, boulders] = [CHANNELS, CHANNELS + bands].map((from) =>
+      Array.from(row.subarray(from, from + bands)),
+    );
+    return { time, orbit, stretch, pebbles, boulders, stirred, fresh, gas };
+  });
+}

@@ -2,6 +2,8 @@ import { mixedOf } from "./architecture.ts";
 import type { Cloud } from "./cloud.ts";
 import type { GivenStar } from "./companions.ts";
 import type { Zone } from "./drafts.ts";
+import { type Packed, packedOf, unpackedOf } from "./gathering.ts";
+import { type History, historyAs } from "./history.ts";
 import {
   type Dice,
   type Layout,
@@ -14,22 +16,47 @@ import {
 } from "./layout.ts";
 import type { Lot, Made } from "./lots.ts";
 
-export interface GivenPlanet extends Partial<Omit<Placed, "site">> {
+export interface GivenPlanet<Past = History> extends Partial<Omit<Placed, "site" | "history">> {
   orbit: number;
   mass: number;
+  history?: Past | null;
   told?: Partial<Lot>;
   made?: Made;
 }
 
-export interface GivenZone extends Partial<Zoning> {
-  planets: GivenPlanet[];
+export interface GivenZone<Past = History> extends Partial<Zoning> {
+  planets: GivenPlanet<Past>[];
 }
 
-export interface GivenSystem {
+export interface GivenSystem<Past = History> {
   star: Omit<GivenStar, "orbit">;
   cloud?: Cloud;
   prime?: number;
-  zones: GivenZone[];
+  zones: GivenZone<Past>[];
+}
+
+function givenAs<From, To>(
+  given: GivenSystem<From>,
+  turned: (history: From) => To,
+): GivenSystem<To> {
+  return {
+    ...given,
+    zones: given.zones.map((zone) => ({
+      ...zone,
+      planets: zone.planets.map(({ history, ...planet }) =>
+        history === undefined
+          ? planet
+          : { ...planet, history: history === null ? null : turned(history) },
+      ),
+    })),
+  };
+}
+
+export function packedAway(given: GivenSystem): () => GivenSystem {
+  const packed: GivenSystem<History<Packed>> = givenAs(given, (history) =>
+    historyAs(history, packedOf),
+  );
+  return () => givenAs(packed, (history) => historyAs(history, unpackedOf));
 }
 
 export function plainOf({ site: _, ...plain }: Placed): GivenPlanet {

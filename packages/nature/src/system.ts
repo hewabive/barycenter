@@ -48,7 +48,7 @@ import {
   type Zone,
 } from "./drafts.ts";
 import { edgeOf } from "./field.ts";
-import { type GivenSystem, type GivenZone, givenOf, plainOf } from "./given.ts";
+import { type GivenSystem, type GivenZone, givenOf, packedAway, plainOf } from "./given.ts";
 import {
   climbOf,
   fedUntil,
@@ -406,7 +406,7 @@ const pasts = new WeakMap<Body[], Past>();
 const pathed = new WeakMap<Body[], { name: string; born: number }[]>();
 const locked = new WeakMap<Body[], Stepped[]>();
 const zonings = new WeakMap<Body[], Zoned[]>();
-const givens = new WeakMap<Body[], GivenSystem>();
+const givens = new WeakMap<Body[], () => GivenSystem>();
 
 interface Seat {
   kind: LaidBy;
@@ -4291,7 +4291,10 @@ function laidFor(world: number, plan: Plan, survey: boolean): Laid {
   return made;
 }
 
-function sketchOf({ bodies, anchor, steps, zones, riders, given }: Laid): Sketch {
+function sketchOf(
+  { bodies, anchor, steps, zones, riders }: Laid,
+  given: () => GivenSystem,
+): Sketch {
   const sketch = { bodies: arranged(bodies, anchor) };
   locked.set(sketch.bodies, steps);
   pathed.set(sketch.bodies, riders);
@@ -4301,13 +4304,14 @@ function sketchOf({ bodies, anchor, steps, zones, riders, given }: Laid): Sketch
 }
 
 export function sketchSystem(world: number, plan: Plan): Sketch {
-  return sketchOf(laidFor(world, plan, false));
+  const made = laidFor(world, plan, false);
+  return sketchOf(made, packedAway(made.given));
 }
 
 export function tracedSystem(world: number, plan: Plan): Sketch {
   const made = laidFor(world, plan, false);
-  const sketch = sketchOf(made);
-  const { traces, records, spinning } = made;
+  const { traces, records, spinning, given } = made;
+  const sketch = sketchOf(made, () => given);
   pasts.set(sketch.bodies, { traces, records, spinning });
   return sketch;
 }
@@ -4352,7 +4356,7 @@ export function gatheringsOf(world: number, plan: Plan): GatheredZone[] {
 }
 
 export function describedOf(system: Sketch): GivenSystem | null {
-  return givens.get(system.bodies) ?? null;
+  return givens.get(system.bodies)?.() ?? null;
 }
 
 export function ridersOf(system: Sketch): { name: string; born: number }[] {

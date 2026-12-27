@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Gathering, gatheredAt, recorderOf, solidsIn, WITHIN } from "../src/gathering.ts";
+import {
+  type Gathering,
+  gatheredAt,
+  packedOf,
+  recorderOf,
+  solidsIn,
+  unpackedOf,
+  WITHIN,
+} from "../src/gathering.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, YEAR } from "../src/physics.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -73,4 +81,20 @@ test("a leap of the body stands in its record as two entries at one time, and wh
   assert.equal(told[at].time, told[at - 1].time);
   assert.equal(solidsIn(gatheredAt(told, before.time)), solidsIn(after));
   assert.ok(gatheredAt(told, before.time - YEAR).orbit < 1.01 * before.orbit);
+});
+
+test("a record packed away comes back to the last bit, with bands that fill, stand and empty, and its bands of nothing take no room", () => {
+  const told = recorded();
+  const [filled] = told.slice(-1);
+  const emptied = { ...filled, pebbles: [0, filled.pebbles[1], -0], fresh: 0 };
+  const growth = [...told, emptied, { ...emptied, time: filled.time + YEAR }];
+  assert.deepStrictEqual(unpackedOf(packedOf(growth)), growth);
+  assert.deepStrictEqual(unpackedOf(packedOf([])), []);
+  const wider = growth.map((entry) => ({
+    ...entry,
+    pebbles: [...entry.pebbles, 0, 0, 0],
+    boulders: [0, 0, 0, ...entry.boulders],
+  }));
+  assert.deepStrictEqual(unpackedOf(packedOf(wider)), wider);
+  assert.equal(packedOf(wider).values.length, packedOf(growth).values.length);
 });
