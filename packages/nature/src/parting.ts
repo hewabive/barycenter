@@ -22,6 +22,13 @@ export interface Pool {
   joules: number;
 }
 
+export interface Stirred {
+  now: number;
+  before: number;
+}
+
+export type Bed = "stones" | "mixes";
+
 export interface Hot {
   time: number;
   sulfur: number;
@@ -36,6 +43,7 @@ export interface Hot {
   ground: number;
   flow: number;
   steps: number;
+  stirred: Partial<Record<Bed, Stirred>>;
 }
 
 export interface Laid {
@@ -76,6 +84,7 @@ export const started = (time: number, sulfur = SULFUR_EARTH): Hot => ({
   ground: 0,
   flow: 0,
   steps: 0,
+  stirred: {},
 });
 
 const layersOf = ({ core, stones, mixes, sea }: Hot) => [

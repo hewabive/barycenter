@@ -24,6 +24,7 @@ import {
   THAWED,
 } from "./melts.ts";
 import {
+  type Bed,
   DAMP,
   type Hot,
   type Laid,
@@ -31,6 +32,7 @@ import {
   LOOSE,
   type Pool,
   RUNNY,
+  type Stirred,
   volumeOf,
   wholeOf,
 } from "./parting.ts";
@@ -96,7 +98,7 @@ const CLOSE_HEAT = 1e-2;
 const TURNS = 12;
 const SHED = 0.25;
 const SPENT = 1e-3;
-const LIDS = { rounds: 8, close: 0.2 };
+const LIDS = { rounds: 4, close: 0.2, turn: 2 };
 
 export const fourth = (heat: number) => Real.pow(heat, 4);
 
@@ -295,6 +297,9 @@ function settle(body: Hot, nodes: Node[], edge: Edge): number {
   return gone;
 }
 
+const aheadOf = ({ now, before }: Stirred): number =>
+  now > 0 && before > 0 ? now * Math.max(1 / LIDS.turn, Math.min(LIDS.turn, now / before)) : now;
+
 export function conducted(
   body: Hot,
   { stones, mixes, heart }: Layout,
@@ -324,8 +329,8 @@ export function conducted(
   nodes.push(...rocky, ...icy);
   const bed = nodes[nodes.length - 1].outer;
   const beds = [
-    { inner: rocky, shells: body.stones, thaw: THAWED },
-    { inner: icy, shells: body.mixes, thaw: mixes[0]?.melts ?? THAWED },
+    { name: "stones" as Bed, inner: rocky, shells: body.stones, thaw: THAWED },
+    { name: "mixes" as Bed, inner: icy, shells: body.mixes, thaw: mixes[0]?.melts ?? THAWED },
   ].filter(({ inner }) => inner.length > 0);
   const roofOver = (inner: Node[]) => {
     if (inner === rocky && icy.length > 0) {
@@ -361,11 +366,15 @@ export function conducted(
     }
     return settle(body, nodes, edge);
   };
-  let stirring = stirringNow();
+  const known = beds.flatMap(({ name }) => body.stirred[name] ?? []);
+  let stirring = known.length === beds.length ? known.map(aheadOf) : stirringNow();
+  const before = known.length === beds.length ? known.map(({ now }) => now) : stirring;
+  let last = stirring;
   let gone = settledUnder(stirring);
   const bounds = beds.map(() => ({ low: 0, high: Number.POSITIVE_INFINITY }));
   for (let round = 0; round < LIDS.rounds; round++) {
     const next = stirringNow();
+    last = next;
     if (
       next.every(
         (at, bed) => Math.abs(at - stirring[bed]) <= LIDS.close * Math.max(at, stirring[bed]),
@@ -385,5 +394,8 @@ export function conducted(
     });
     gone = settledUnder(stirring);
   }
+  body.stirred = Object.fromEntries(
+    beds.map(({ name }, at) => [name, { now: last[at], before: before[at] }]),
+  );
   body.lost += gone;
 }
