@@ -27,10 +27,12 @@ import {
 import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { EVAPORATION } from "../src/swell.ts";
+import { gatheringsOf } from "../src/system.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { iceVaporOf, waterVapor } from "../src/vapor.ts";
 import { type Course, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
+import { PICKS } from "./picks.ts";
 import { partsOf, trimmedOf } from "./systems.ts";
 import { LOST_SEAS, laidAs, MELTED, steamedLabel } from "./worlds.ts";
 
@@ -423,7 +425,10 @@ const rainedOut = (past: Surface[]) =>
     ({ gases, air }, at) => at > fullest(past) && (gases?.[WATER] ?? 0) * air < RAINED,
   );
 
-function steamLiftedOf({ mass, lost, radius, vent }: Physics, startOf = fullest) {
+function steamLiftedOf(
+  { mass, lost, radius, vent }: Physics,
+  { startOf = fullest, gasEnds = 0 } = {},
+) {
   const past = vent?.past ?? [];
   const born = mass + lost;
   const start = startOf(past);
@@ -435,7 +440,8 @@ function steamLiftedOf({ mass, lost, radius, vent }: Physics, startOf = fullest)
     const span = ends[1].since - ends[0].since;
     const hard = ends.map(({ ultraviolet }) => ultraviolet?.hard ?? 0);
     const steam = Math.min(...ends.map(({ gases }) => gases?.[WATER] ?? 0));
-    least += steam * liftable(born, radius, Math.min(...hard) * span);
+    const clear = Math.min(span, Math.max(0, ends[1].since - gasEnds));
+    least += steam * liftable(born, radius, Math.min(...hard) * clear);
     const blown = ends.some(({ heat }) => !holdsGas(born, radius, heat, "water"));
     most += blown
       ? (Math.PI * radius ** 2 * Math.max(...ends.map(({ light }) => light ?? 0)) * span) /
@@ -451,7 +457,7 @@ function steamLiftedOf({ mass, lost, radius, vent }: Physics, startOf = fullest)
   };
 }
 
-function meltedLoses(body: Physics | undefined, label: string): void {
+function meltedLoses(body: Physics | undefined, label: string, gasEnds?: number): void {
   assert.ok(body?.vent !== undefined, label);
   const parts = partsOf(body);
   const steps = parts.flatMap(({ vent }) => vent?.past ?? []);
@@ -471,7 +477,7 @@ function meltedLoses(body: Physics | undefined, label: string): void {
   }
   for (const [at, part] of parts.entries()) {
     if ((part.vent?.past.length ?? 0) > 0) {
-      const { dropped, least, most, slack } = steamLiftedOf(part);
+      const { dropped, least, most, slack } = steamLiftedOf(part, { gasEnds });
       assert.ok(
         dropped >= least - slack && dropped <= most + slack,
         `${label}, part ${at}: ${dropped} kg of water lost since the most it held, where hard light lifts ${least} to ${most}`,
@@ -490,7 +496,7 @@ test("a world whose steam rained out loses water as hard light lifts it: moist-l
   for (const world of LOST_SEAS) {
     await t.test(steamedLabel(world), { todo: STEAM_KEPT }, () => {
       const body = probeOf({ ...world, age: 12 * GIGAYEAR });
-      const { dropped, least } = steamLiftedOf(body, rainedOut);
+      const { dropped, least } = steamLiftedOf(body, { startOf: rainedOut });
       assert.ok(dropped >= least, `${dropped} kg of water lost where hard light lifts ${least}`);
     });
   }
@@ -502,9 +508,14 @@ test("a planet whose ground is as hot as its mantle gives off its carbon, keeps 
       meltedLoses(physics, label);
     });
   }
-  for (const { body, label } of examplesOf("meltedGround")) {
+  for (const { seed, name, body, label } of examplesOf("meltedGround")) {
     await t.test(label, () => {
-      meltedLoses(body.physics, label);
+      const gathered = gatheringsOf(seed, PICKS.meltedGround.plan);
+      const home = gathered.find(({ record }) =>
+        record?.bodies.some(({ fate }) => fate.kind === "listed" && fate.name === name),
+      );
+      assert.ok(home?.record, `${label}: no record of its growth`);
+      meltedLoses(body.physics, label, home.record.end);
     });
   }
 });
