@@ -1,7 +1,7 @@
 import type { Cloud } from "./cloud.ts";
 import { fieldOf, VACUUM } from "./field.ts";
 import { type Gathering, gatheredAt } from "./gathering.ts";
-import { climbOf, fedUntil, gasWith, TRICKLE } from "./growth.ts";
+import { climbOf, fedUntil, gasWith, gatheredBy, TRICKLE } from "./growth.ts";
 import { type History, heldBy, type Line } from "./history.ts";
 import { framed, type Lot, type Made, sharesOf } from "./lots.ts";
 import { makeUpOf } from "./makeup.ts";
@@ -176,9 +176,10 @@ export function nurseryOf(
   stirring: number,
 ): Nursery {
   const { around, course } = site;
-  const whole = { ...host, mass: heldAt(lot, course, course.done).mass };
+  const ended = gatheredBy(course);
+  const whole = { ...host, mass: heldAt(lot, course, ended).mass };
   const streams =
-    history === null ? wanedOf(whole, around.mass, course.done) : streamsOf(history, around.mass);
+    history === null ? wanedOf(whole, around.mass, ended) : streamsOf(history, around.mass);
   const last = streams[streams.length - 1].time;
   const until = history === null ? last : Math.min(fedUntil(course), last);
   const [glow, distance] = [glowAt(until), farAt(host, history, until)];
@@ -258,7 +259,7 @@ export function rearedBy(
 ): Raised[] {
   const { course } = site;
   const { history, cloud, glowAt } = raising;
-  if (history === null ? !(course.done > 0) : history.growth.length < 2) {
+  if (history === null ? !(gatheredBy(course) > 0) : history.growth.length < 2) {
     return [];
   }
   const random = createRandom(Math.floor(lot.vigor * 0x7fffffff) ^ REARING_SALT);

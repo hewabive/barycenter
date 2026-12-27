@@ -141,7 +141,7 @@ test("the disk of a Jupiter reaches as far from it as Canup and Ward take for Ju
   }
 });
 
-test("a planet that grows by blows once its gas has ended raises its moons as wide as it was when the gas ended: satellites.md", () => {
+test("a planet that grows by blows once its gas has ended raises its moons in that gas alone, as wide as it was when the gas ended: satellites.md", () => {
   const distance = 1.6 * ASTRONOMICAL_UNIT;
   const [mass, core] = [4 * EARTH_MASS, 3.4 * EARTH_MASS];
   const history = historyOf(mass, distance, core);
@@ -149,16 +149,22 @@ test("a planet that grows by blows once its gas has ended raises its moons as wi
     { time: ENDED * MILLION, mass: 1 / 3, gas: 1 },
     { time: 60 * MILLION, mass: 1, gas: 1 },
   ];
-  const nursed = (whole: number, course: Course) => {
+  const nursed = (whole: number, course: Course, told: History | null = history) => {
     const site = siteAt(distance, course);
     const lot = lotWith(whole, history.gas, site);
-    const raising = { history, cloud, glowAt: () => SUN_GLOW };
+    const raising = { history: told, cloud, glowAt: () => SUN_GLOW };
     return nurseryOf(shaped(lot, site), lot, site, raising, 3e-3);
   };
   const lone = nursed(mass, COURSE);
-  const struck = nursed(3 * mass, { ...COURSE, done: 60 * MILLION, levels });
+  const late = { ...COURSE, done: 60 * MILLION, levels };
+  const struck = nursed(3 * mass, late);
   assert.ok(lone.width > 10 * EARTH_RADIUS, `${lone.width / EARTH_RADIUS}`);
   assert.ok(Math.abs(struck.width / lone.width - 1) < 0.03, `${struck.width / lone.width}`);
+  for (const told of [history, null]) {
+    const { until, streams } = nursed(3 * mass, late, told);
+    assert.ok(until <= ENDED * MILLION, `fed until ${until / MILLION} million years`);
+    assert.ok((streams.at(-1)?.time ?? 0) <= ENDED * MILLION * (1 + 1e-9));
+  }
 });
 
 test("a moon of a Jupiter is born while gas still falls on it and is whole when the gas ends, holding what its record tells: satellites.md", () => {
