@@ -52,7 +52,10 @@ const KEPT = 1e-3;
 const ICE_ALONE = 0.999;
 const WINDOW = Array.from({ length: 43 }, (_, at) => at + 1);
 export const FIRST = [2, 3, 4, 6, 7, 9, 13, 16, 19, 20, 21, 23, 24, 26, 27, 30, 31, 32, 33, 34, 43];
-export const REST = WINDOW.filter((seed) => !FIRST.includes(seed));
+const REST_TO = 22;
+const others = WINDOW.filter((seed) => !FIRST.includes(seed));
+export const REST = others.filter((seed) => seed <= REST_TO);
+export const LAST = others.filter((seed) => seed > REST_TO);
 
 function seenIn(system: Sketch, age: number): Read {
   const bodies = new Map<string, Seen>();
