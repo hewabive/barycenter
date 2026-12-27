@@ -101,7 +101,6 @@ const ROUNDED = 0.5;
 const MELT_BEFORE = 0.0035 * GIGAYEAR;
 export const SHAKEN_FROM = 0.2 * GIGAYEAR;
 const GROWN = 1e-3;
-const OWN_LIGHT = 0.9;
 const MELTED = 0.5;
 export const FALL_EVE = 1e-3;
 const THIN_CRATERS = 0.4;
@@ -280,16 +279,6 @@ function grownMelt(body: Body, system: Sketch, seed: number): boolean {
       laidAt(seed, BIG_LATE, age).bodies.find(({ name }) => name === body.name)?.physics.mass,
   );
   return before !== undefined && at !== undefined && Math.abs(before / at - 1) < GROWN;
-}
-
-function ownStarLit(body: Body, system: Sketch): boolean {
-  const record = recordFor(system, body.name);
-  return (
-    record !== null &&
-    pastOf(body).every(
-      ({ since, light }) => light === undefined || lentAt(record, since) <= (1 - OWN_LIGHT) * light,
-    )
-  );
 }
 
 export function meltingIn(physics: Physics): { solid: Surface; molten: Surface } | null {
@@ -659,22 +648,6 @@ export const PICKS = {
     count: 1,
     where: (body, system, seed) => solid(body) && grownMelt(body, system, seed),
     momentsOf: (body) => [meltOf(body) ?? 0],
-  },
-  rainedIce: {
-    plan: WILD_LATE,
-    most: 400,
-    count: 3,
-    where: (body, system) => {
-      const last = lastStepOf(body);
-      return (
-        solid(body) &&
-        rainedOut(body) &&
-        last !== undefined &&
-        !last.sea &&
-        last.ice > 0 &&
-        ownStarLit(body, system)
-      );
-    },
   },
   rainedSea: {
     plan: BIG_LATE,

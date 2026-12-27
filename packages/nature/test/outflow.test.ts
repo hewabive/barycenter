@@ -28,7 +28,7 @@ import type { Physics, Surface } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, WIDTH_POWER, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { LOST_SEAS, steamedLabel } from "./worlds.ts";
+import { FROZEN_FROM_STEAM, LOST_SEAS, laidAs, planetOf, steamedLabel } from "./worlds.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const OCEAN = 1.4e21;
@@ -444,9 +444,11 @@ test("steam that rains out as ice never comes back round a red dwarf, and round 
       neverSteams(physics, label);
     });
   }
-  for (const { body, label } of examplesOf("rainedIce")) {
-    await t.test(label, () => {
-      loopsOnce(body.physics, label, "ice");
+  for (const world of FROZEN_FROM_STEAM) {
+    await t.test(world.label, () => {
+      const { physics } = planetOf(laidAs(world));
+      assert.ok((physics.vent?.past.at(-1)?.ice ?? 0) > 0, `${world.label} ends without ice`);
+      loopsOnce(physics, world.label, "ice");
     });
   }
 });

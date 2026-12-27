@@ -1413,3 +1413,15 @@ export const litByHosts = (): { label: string; body: Body }[] =>
         return { body, label: `${world.label}: its moon of ${earths} Earths` };
       });
   });
+
+export const FROZEN_FROM_STEAM: World[] = [
+  heldBy("1 Earth, 0.002 of it water, at 0.25 AU from 0.35 Suns", 0.35, 12, [
+    [0.25, 1, 0.002, 0.02],
+  ]),
+  heldBy("0.7 Earths, 0.002 of it water, at 0.35 AU from 0.5 Suns", 0.5, 12, [
+    [0.35, 0.7, 0.002, 0.02],
+  ]),
+  heldBy("0.5 Earths, 0.003 of it water, at 0.55 AU from 0.7 Suns", 0.7, 12, [
+    [0.55, 0.5, 0.003, 0.02],
+  ]),
+];
