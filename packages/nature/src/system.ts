@@ -3690,7 +3690,13 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
   }
   for (const draft of drafts) {
     const { physics } = draft;
-    if (draft.gone || draft.absent || starborn(physics) || wrapped(physics)) {
+    const isWrapped = wrapped(physics);
+    if (
+      draft.gone ||
+      draft.absent ||
+      starborn(physics) ||
+      (isWrapped && physics.before === undefined)
+    ) {
       continue;
     }
     let body = draft;
@@ -3765,6 +3771,10 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       const until = stages[turn + 1]?.done ?? whole;
       return { ...stage, past: strewnOn({ mass, radius, from, approach }, past, until, turn).past };
     });
+    if (isWrapped) {
+      draft.physics = { ...physics, before };
+      continue;
+    }
     const { impacts, past: kept } = strewnOn(target, vent?.past ?? [], age, stages.length);
     const blows = {
       finished: body === draft && steam > 0 ? whole : null,

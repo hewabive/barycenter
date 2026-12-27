@@ -5,7 +5,7 @@ import { CLOSED_FLOOR, type Hoard } from "../src/carbon.ts";
 import type { GivenSystem } from "../src/given.ts";
 import { airlessHeat, calmOf, PLATES_HOTTEST, platesOf, warmthOf } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
-import { radiusOf } from "../src/interior.ts";
+import { radiusOf, wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   BRIGHT_ROCK,
@@ -434,6 +434,30 @@ test("a planet read while it still grows toward its first level keeps the steps 
   assert.ok(growing.mass < grown.mass && (later.before?.length ?? 0) === 1);
   assert.deepEqual(partedAt(grown, later), []);
   assert.deepEqual(partedAt(growing, later), []);
+});
+
+test("a planet that gas wraps in its last stage keeps the strikes it took as bare rock, and is told none since", () => {
+  const MEGAYEAR = 1e6 * YEAR;
+  const levels = [
+    { time: 3 * MEGAYEAR, mass: 0.3, gas: 0 },
+    { time: 40 * MEGAYEAR, mass: 0.5, gas: 0 },
+    { time: 200 * MEGAYEAR, mass: 1, gas: 1 },
+  ];
+  const planet = {
+    orbit: 1.05 * ASTRONOMICAL_UNIT,
+    mass: 2.6 * EARTH_MASS,
+    made: { gas: 0.01, water: 5e-4 },
+    done: levels[2].time,
+    levels,
+    moons: [],
+  };
+  const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+  const readAt = (age: number) => sketchSystem(1, { star: null, age, layout }).bodies[1].physics;
+  const [rock, later] = [100 * MEGAYEAR, 4.5 * GIGAYEAR].map(readAt);
+  assert.ok(!wrapped(rock) && wrapped(later) && later.before?.length === 2);
+  assert.deepEqual(partedAt(rock, later), []);
+  assert.ok(toldOf(rock).filter(({ struck }) => (struck ?? 0) > 0).length > 10);
+  assert.equal(later.impacts, undefined);
 });
 
 test("a made body's past ends at its age, begins a step at its last blow and tells each later blow in the step that holds it", async () => {
