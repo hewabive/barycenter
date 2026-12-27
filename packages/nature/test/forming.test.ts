@@ -9,11 +9,13 @@ import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
 import { adiabaticOf, type Forming, formingOf, joinedOf, paceOf, seedsOf } from "../src/forming.ts";
 import { sweptIn, WITHIN } from "../src/gathering.ts";
 import type { History } from "../src/history.ts";
+import { blowsOf } from "../src/hotgrowth.ts";
 import { trackOf } from "../src/infall.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import {
   DRAWS,
   diceOf,
+  GAS_BEARING,
   gatheringOf,
   layoutOf,
   ownOf,
@@ -537,9 +539,13 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         );
       const gas = planet.gas / massOf(planet);
       const shed = planet.gas < planet.solids;
-      const blows = history.marks.flatMap(({ blow }) => blow ?? []);
+      const airborne = gas >= GAS_BEARING;
+      const blows = airborne
+        ? history.marks.flatMap(({ blow }) => blow ?? [])
+        : blowsOf(history).map(({ blow }) => blow);
       const struck = struckAt !== undefined;
-      assert.equal(blows.length > 0, struck, "a merged body holds the blows that merged it");
+      const merged = struck || (!airborne && history.joinings.length > 0);
+      assert.equal(blows.length > 0, merged, "a merged body holds the blows that merged it");
       assert.deepEqual(laid.lot, lotWith({ gas, shed, water, ...make, blows }));
       assert.equal(laid.lot.sulfur, make.sulfur);
       if (water > 0.01) {

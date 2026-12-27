@@ -377,6 +377,9 @@ export function moonsOf(
   const clearOf = (inner: Seat, outer: Pick<Seat, "mass" | "orbit">, stretch: number) =>
     outer.orbit * (1 - stretch) - inner.far >=
     wedgeOf(inner, outer.mass) * (inner.orbit + outer.orbit);
+  const tornBy = ({ mass, radius, orbit, stretch }: Physics) =>
+    orbit * (1 - stretch) <=
+    tornAt(host.radius, densityOf(host.mass, host.radius), densityOf(mass, radius));
   const laying = bearing?.moon ?? null;
   const made =
     laying === null ? null : { mass: laying.share * host.mass, orbit: laying.reach * host.radius };
@@ -406,8 +409,7 @@ export function moonsOf(
     const birth = fluid || caught || bearing === null ? null : debrisOf(bearing.beyond);
     const moon = { ...kin(mass, place, caught, birth), stray: true };
     const { orbit, stretch } = moon.physics;
-    const grain = densityOf(moon.physics.mass, moon.physics.radius);
-    if (orbit * (1 - stretch) <= tornAt(host.radius, densityOf(host.mass, host.radius), grain)) {
+    if (tornBy(moon.physics)) {
       continue;
     }
     const seat = seats.at(-1);
@@ -525,7 +527,8 @@ export function moonsOf(
     const own = createRandom(Math.floor(host.vigor * 0x7fffffff) ^ LAYING_SALT);
     const birth = birthOf(laying.icy, laying.whole, laying.share);
     const by = { random: own, turns: own, rare: own };
-    return [...moons, kin(lead.mass, lead.orbit, false, birth, by)];
+    const moon = kin(lead.mass, lead.orbit, false, birth, by);
+    return tornBy(moon.physics) ? moons : [...moons, moon];
   }
   if (high <= low) {
     return moons;

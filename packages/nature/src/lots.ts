@@ -411,7 +411,7 @@ interface Finishing {
   day: number;
   vigor: number;
   fluid: boolean;
-  blows: Blow[];
+  blows?: Blow[];
 }
 
 const leanedBy = (spin: Vector): number =>
@@ -424,9 +424,9 @@ function finishOf(
   const { mass, radius } = body;
   const earths = mass / EARTH_MASS;
   const icy = body.ice >= ICY_SHARE;
-  const calm = blows.length === 0 && mass < isolationOf(orbit);
+  const calm = blows === undefined ? mass < isolationOf(orbit) : blows.length === 0;
   const chance = createRandom(Math.floor(vigor * 0x7fffffff) ^ FINISH_SALT);
-  if (fluid && blows.length === 0) {
+  if (fluid && !blows?.length) {
     return null;
   }
   if (calm && !(icy && earths < ICY_MOONS_MOST && chance.next() < ICY_MOONS)) {
@@ -446,7 +446,8 @@ function finishOf(
   const double = calm && mass < INTACT_MOST && chance.next() < doubleOdds(earths);
   const fits = ({ mass, moon }: Merged) =>
     !calm || (moon !== null && moon.mass >= DOUBLE_LEAST * mass === double);
-  const falls = blows.length === 0 ? [undefined] : blows;
+  const falls = blows?.length ? blows : [undefined];
+  const grown = mass / (blows?.at(-1)?.whole ?? mass);
   let target = sized(falls[0] === undefined ? mass : falls[0].whole);
   let spin = fluid
     ? { x: 0, y: 0, z: own() }
@@ -465,13 +466,13 @@ function finishOf(
     throw new Error("a planet is finished by no impact");
   }
   return {
-    day: dayOf(spin, { ...target, mass: struck.mass }),
+    day: dayOf(spin, { radius, mass: struck.mass * grown }),
     before: fluid ? null : dayOf(before, target),
     moon: fluid
       ? null
       : struck.moon && {
-          share: struck.moon.mass / struck.mass,
-          reach: struck.moon.orbit / target.radius,
+          share: struck.moon.mass / (struck.mass * grown),
+          reach: struck.moon.orbit / (radius * grown),
           whole: struck.moon.whole,
         },
     struck: fluid ? null : struck.energy,
@@ -644,7 +645,7 @@ export function lotOf(
           day: turns ?? spunBy(createRandom(Math.floor(vigor * 0x7fffffff) ^ LOCKED_SALT)),
           vigor,
           fluid: frame.fluid,
-          blows: made?.blows ?? [],
+          ...(made?.blows === undefined ? {} : { blows: made.blows }),
         },
       )
     : null;

@@ -2,7 +2,6 @@ import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { isStruck } from "../src/growth.ts";
 import {
   describedOf,
-  gatheringsOf,
   type Plan,
   type Sketch,
   SUN_MASS,
@@ -13,7 +12,7 @@ import {
 import { ageIn } from "../src/metals.ts";
 import { litReach } from "../src/physics.ts";
 import { type Chronicle, legAt } from "../src/record.ts";
-import { tracedSystem } from "../src/system.ts";
+import { type GatheredZone, tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import type { Body, Physics } from "../src/types.ts";
 import { BORN_SHARE } from "../src/water.ts";
@@ -151,8 +150,8 @@ const toldOf = (system: Sketch, physics: Physics) =>
 export const struckTimeOf = (system: Sketch, physics: Physics) =>
   toldOf(system, physics)?.levels?.findLast(isStruck)?.time ?? 0;
 
-export function eatenSince(seed: number, plan: Plan, name: string, since: number): number {
-  for (const { record } of gatheringsOf(seed, plan)) {
+export function eatenSince(gathered: GatheredZone[], name: string, since: number): number {
+  for (const { record } of gathered) {
     const own = record?.bodies.find(({ fate }) => fate.kind === "listed" && fate.name === name);
     if (own === undefined) {
       continue;
@@ -170,10 +169,20 @@ export function eatenSince(seed: number, plan: Plan, name: string, since: number
   return 0;
 }
 
-export function struckAt(system: Sketch, physics: Physics): number {
-  const own = toldOf(system, physics);
-  const last = own?.levels?.findLast(isStruck);
-  return own === undefined || last === undefined ? laidOf(physics) : last.mass * own.mass;
+export function struckAt(gathered: GatheredZone[], { name, physics }: Body): number {
+  for (const { record } of gathered) {
+    const bodies = record?.bodies ?? [];
+    const own = bodies.find(({ fate }) => fate.kind === "listed" && fate.name === name);
+    if (own === undefined) {
+      continue;
+    }
+    const joined = bodies.flatMap(({ fate }) =>
+      fate.kind === "joined" && fate.into === own.id ? [fate.time] : [],
+    );
+    const then = own.points.findLast(({ time }) => time <= Math.max(...joined));
+    return then === undefined ? laidOf(physics) : then.solids + then.gas;
+  }
+  return laidOf(physics);
 }
 
 export function sprungSince(seed: number, plan: Plan, early: Survey, late: Survey): Set<string> {

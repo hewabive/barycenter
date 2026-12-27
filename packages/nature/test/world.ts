@@ -13,7 +13,7 @@ import {
 import { turningOf } from "../src/interior.ts";
 import { densityOf, EARTH_MASS, GRAVITY } from "../src/physics.ts";
 import { INTACT_MOST, LARGE_MOST, unitOf } from "../src/strike.ts";
-import { recordFor } from "../src/system.ts";
+import { gatheringsOf, recordFor } from "../src/system.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
 import type { Body } from "../src/types.ts";
 import { oligarchsOf } from "./oligarchs.ts";
@@ -95,6 +95,7 @@ export function takenOf(seeds: number[]): Taken {
     const drawn = sketched(seed, plan);
     const { bodies } = surveyed(seed, plan);
     const once = surveySystem(seed, { ...plan, age: 0.2 * GIGAYEAR }).bodies;
+    const gathered = gatheringsOf(seed, plan);
     for (const body of bodies) {
       const star = body.parent === null ? null : bodies[body.parent];
       if (star === null || !starborn(star.physics) || starborn(body.physics)) {
@@ -123,7 +124,7 @@ export function takenOf(seeds: number[]): Taken {
       const quick = young !== undefined && young.physics.day < bidOf(drawn, body);
       if (alike && quick && !bound && young.physics.age < body.physics.age) {
         const gained = heldBy(body, bodies) / heldBy(young, once) - 1;
-        const eats = gained >= 0.01 && eatenSince(seed, plan, body.name, young.physics.age) > 0.01;
+        const eats = gained >= 0.01 && eatenSince(gathered, body.name, young.physics.age) > 0.01;
         assert.ok(gained < 0.01 || eats, `${label} gained ${gained} of its angular momentum`);
         kept += moons.length > 0 ? 1 : 0;
       }
@@ -133,7 +134,7 @@ export function takenOf(seeds: number[]): Taken {
         const own = once.filter((moon) => moon.parent === young.id);
         const most = Math.max(0, ...own.map((moon) => moon.physics.mass));
         const made = drawn.bodies[body.id].physics;
-        const past = struckAt(drawn, made) > LARGE_MOST[icy ? "ice" : "rock"];
+        const past = struckAt(gathered, drawn.bodies[body.id]) > LARGE_MOST[icy ? "ice" : "rock"];
         const solid = !wrapped(made);
         assert.ok(!solid || !past || most <= LUMP * physics.mass, `${label} has too large a moon`);
         const born = physics.mass + physics.lost;

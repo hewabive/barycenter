@@ -651,6 +651,27 @@ test("no moon that is never a body pulls on the others: moon-tides.md", () => {
   }
 });
 
+test("a moon the growth of its planet drew in to where it is torn is not made: struck-spins.md", () => {
+  const moonsAt = (reach: number) => {
+    const moon = { share: 1e-4, reach, whole: false, icy: false };
+    const planet = {
+      orbit: 3 * ASTRONOMICAL_UNIT,
+      mass: 0.2 * EARTH_MASS,
+      done: 1e7 * YEAR,
+      made: { gas: 0 },
+      told: { moon },
+    };
+    const layout = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+    const system = sketched(1, { star: null, age: 2e7 * YEAR, layout });
+    const { mass } = system.bodies[1].physics;
+    return (
+      ridersOf(system).length +
+      system.bodies.filter((body) => body.parent === 1 && body.physics.mass > 5e-5 * mass).length
+    );
+  };
+  assert.deepEqual([1.3, 6].map(moonsAt), [0, 2]);
+});
+
 test("a giant yields to the tides of its moons as inertial waves over its core, as the giants of the Sun do", () => {
   const { middle: jupiterYield } = JUPITER_YIELDS;
   assert.ok(jupiterYield > 1.102e-5 - 2 * 0.203e-5, `Jupiter ${jupiterYield}`);

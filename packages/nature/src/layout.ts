@@ -29,6 +29,7 @@ import {
   pointsOf,
   waitsOf,
 } from "./history.ts";
+import { blowsOf } from "./hotgrowth.ts";
 import { trackOf } from "./infall.ts";
 import { bareHeatAt, type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { type MakeUp, makeUpOf } from "./makeup.ts";
@@ -1158,6 +1159,11 @@ function* yielded(
   }
 }
 
+const struckIn = (history: History, gas: number): Blow[] =>
+  gas < GAS_BEARING
+    ? blowsOf(history).map(({ blow }) => blow)
+    : history.marks.flatMap(({ blow }) => blow ?? []);
+
 function* moduleOf(
   zone: Zone,
   dice: Dice,
@@ -1185,7 +1191,7 @@ function* moduleOf(
     made: {
       gas: planet.gas / massOf(planet),
       shed: planet.gas < planet.solids,
-      blows: history.marks.flatMap(({ blow }) => blow ?? []),
+      blows: struckIn(history, planet.gas / massOf(planet)),
       water,
       ...make,
     },
