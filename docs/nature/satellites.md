@@ -42,9 +42,6 @@ Tests: `packages/nature/test/satellites.test.ts`, `rearing.test.ts`, `moons.test
 
 ## Known wrong
 
-- Callisto is half parted by its moment of inertia. Moons here of 0.6 to 0.85 Ganymedes with ice part nine tenths or more, and with solids of 100 km every moon parts whole (computed here).
-- Saturn has one large moon. A Saturn at its place has four here in the middle, the largest with two thirds of their mass (computed here).
-- In more than half of the runs of Sasaki and others where a Jupiter has four moons the inner two gathered mostly rock and the outer two mostly ice. Here none of 33 is so: the inner two gathered half ice, and the moons within 6 radii of a Jupiter at the place of Jupiter 0.27 in the middle, drawn in from beyond the ice line, though the disk is no colder than theirs (computed here).
 - Moons end with the gas, and pairs that would cross later stay as they are: by the same fit 48 of 106 pairs round a Jupiter would within the age of the Sun, 16 of them near a commensurability that may hold them. The pairs of the four real moons take 8 billion years and more (computed here).
 - A giant of 0.1 to 0.4 Jupiters far from its star holds 2 to 5 ten-thousandths of its mass in moons in the middle of 40 runs, and up to 9 in one of ten, where Saturn has 2.5 (computed here). Its disk is tall for its light mass, and the equation above gives it nearly as much.
 - Where the gas of a giant far from its star ends within some 10^5 years, the disk outweighs the chain its field's edge holds, and the moons keep four to seven times the share of those of Jupiter (computed here). No work follows so wide a disk.

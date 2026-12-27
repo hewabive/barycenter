@@ -67,7 +67,6 @@ Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.tes
 
 ## Known wrong
 
-- Callisto, grown from planetesimals, parts whole, where it has parted only in part. Grown from small pieces it is mixed at first and nine tenths parted within half a billion years, as uranium, thorium and potassium warm it: Barr and Canup (2008) say only ice that turns over can carry that heat off, and rock among it hinders that (computed here). [satellites](satellites.md) has the moons a giant raises.
 - A blow heats a body evenly, where the side that is struck takes more.
 - A body in the disk gets the open light of its star, though the dust lets none through along the plane of the disk and only the heat of the disk reaches it. For a hundredth of an Earth 4 AU from a star of 1.3 Suns that light is up to a third of what it gives off at 0.7 million years, and for half an Earth 2 percent at 3 million (computed here).
 - The climate does not know the warm gas of the disk: a growing body whose sea it keeps open is told frozen, under a skin of ice.
