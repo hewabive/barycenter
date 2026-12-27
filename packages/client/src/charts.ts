@@ -55,7 +55,7 @@ const pathOf = (points: [x: number, y: number][]) => {
   return path;
 };
 
-const legendOf = (names: [string, Tinted][]) =>
+export const legendOf = (names: [string, Tinted][]) =>
   el(
     "span",
     { class: "legend" },

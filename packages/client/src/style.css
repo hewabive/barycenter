@@ -60,7 +60,7 @@ body {
   -webkit-touch-callout: none;
 }
 
-#stage canvas {
+#stage > canvas {
   display: block;
 }
 
