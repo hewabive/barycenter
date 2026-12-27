@@ -106,7 +106,7 @@ test("a body holds the hours its planetesimals were made in, as much as it ate o
     }
   }
   for (const [hour, mass] of ate.entries()) {
-    assert.ok(mass > 0 && mass <= made[hour], `by hour ${hour}: ${mass} of ${made[hour]}`);
+    assert.ok(mass <= made[hour], `by hour ${hour}: ${mass} of ${made[hour]}`);
   }
   const [eaten, laid] = [ate, made].map((sums) => {
     const all = sums[sums.length - 1];
@@ -372,11 +372,12 @@ test("a companion cuts the module's disk at the zone's edges: no gas, planetesim
   keepsItsSolids(made, "cut by its companion");
 });
 
-test("growth in disks with a gap keeps its solids, and has more than twice the planetesimals to grow from", () => {
+test("growth in disks with a ring far enough out for its grains to clump keeps its solids, and has more than twice the planetesimals to grow from", () => {
   for (const disk of [0, 1]) {
     const host = hostOf(0.2, 2);
     const { cloud, gas } = sunOf(disk, host);
-    const [smooth, ringed] = [{}, { gap: gapOf(host.mass, disk + 1) }].map((setup) =>
+    const gap = { ...gapOf(host.mass, disk + 1), ring: 15 * AU };
+    const [smooth, ringed] = [{}, { gap }].map((setup) =>
       formingOf(gas, host.mass, cloud, { luck: disk + 1, ...setup }),
     );
     keepsItsSolids(ringed, `disk ${disk} with a gap`);

@@ -140,10 +140,12 @@ export function neededAt(stokes: number, stirred: number): number {
 
 export interface Clumping {
   pace: number;
+  least: number;
+  most: number;
   neededAt: (stokes: number, stirred: number) => number;
 }
 
-export const CLUMPING: Clumping = { pace: 0.1, neededAt };
+export const CLUMPING: Clumping = { pace: 0.1, least: 0.01, most: 1, neededAt };
 export const MIXED = 10;
 const WIND_BASE = 4;
 const CALM = 1.01;
@@ -254,7 +256,14 @@ export function dustOf(
   level: Level,
   star: number,
   shares: number[],
-  { traps = TRAPS, grains = GRAINS, gap, clumping, stirring = TURBULENCE, finer }: DustSetup = {},
+  {
+    traps = TRAPS,
+    grains = GRAINS,
+    gap,
+    clumping = CLUMPING,
+    stirring = TURBULENCE,
+    finer,
+  }: DustSetup = {},
 ): Dust {
   const { infall } = level;
   const { inner, outer, open } = level.cells;
@@ -293,7 +302,6 @@ export function dustOf(
   const local: Local = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
   let time = 0;
   let coming = gap;
-  let ringed = clumping;
 
   const cellAt = (orbit: number) => Math.floor(Real.log(orbit / inner) / stride);
   const cellOf = (orbit: number) => Math.max(0, Math.min(count - 1, cellAt(orbit)));
@@ -571,15 +579,21 @@ export function dustOf(
     }
   };
 
-  const clump = ({ pace, neededAt }: Clumping, span: number) => {
+  const clump = (span: number) => {
     for (let cell = 0; cell < count; cell++) {
-      const [size, stirred] = [stokes[cell], (stirs[cell] + stirs[cell + 1]) / 2];
-      if (!(size > 0) || !(large[cell] > 0)) {
+      const top = tops[cell];
+      if (!(top > clumping.least)) {
         continue;
       }
-      const most = (neededAt(size, stirred) * gas[cell]) / large[cell];
+      const steep = large[cell] === grains.large.broken ? 0.5 : 1.5;
+      const [low, high] = [clumping.least / top, Math.min(1, clumping.most / top)];
+      const [under, within] = [Real.pow(low, steep), Real.pow(high, steep)];
+      const share = within - under;
+      const size = ((steep / (steep + 1)) * top * (high * within - low * under)) / share;
+      const stirred = (stirs[cell] + stirs[cell + 1]) / 2;
+      const most = (clumping.neededAt(size, stirred) * gas[cell]) / share;
       if (solid[cell] > most) {
-        const settling = pace * large[cell] * size * turns[cell];
+        const settling = clumping.pace * share * size * turns[cell];
         const left = Math.max(most / solid[cell], Real.exp(-settling * span));
         bind(cell, 1 - left);
       }
@@ -594,8 +608,7 @@ export function dustOf(
       }
       const [size, round] = [stokes[cell], 2 * Math.PI * places[cell]];
       const drifting = ((-(drifts[cell] + drifts[cell + 1]) / 2) * size) / (1 + size * size);
-      const most = ringed ? passing[cell] / (round * solid[cell]) : drifting;
-      const inward = Math.max(0, Math.min(drifting, most));
+      const inward = Math.max(0, Math.min(drifting, passing[cell] / (round * solid[cell])));
       const joining = joiningOf(tops[cell]);
       const flux = round * inward * solid[cell] * joining;
       const lasting = (traps.turns * 2 * Math.PI) / turns[cell];
@@ -643,10 +656,8 @@ export function dustOf(
     }
     freeze();
     turn(span, falling);
+    clump(span);
     gather(span);
-    if (ringed) {
-      clump(ringed, span);
-    }
     time += span;
   };
 
@@ -672,7 +683,6 @@ export function dustOf(
       while (time < until * (1 - 1e-12)) {
         if (coming && time >= coming.hour * (1 - 1e-12)) {
           dig(coming);
-          ringed ??= CLUMPING;
           coming = undefined;
         }
         const left = (coming ? Math.min(until, coming.hour) : until) - time;

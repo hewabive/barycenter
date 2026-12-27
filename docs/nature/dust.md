@@ -46,26 +46,27 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## The planetesimals
 
-- Pebbles that drift are held up by traps anywhere in the disk, and a share of them becomes planetesimals over five heights of the gas (Lenz and others 2019). A trap lasts 100 turns, and makes some only where it gathers a body 100 km across in that time (`TRAPS`; theirs).
+- Pebbles that drift are held up by traps anywhere in the disk, and a share of them becomes planetesimals over five heights of the gas (Lenz and others 2019). A trap lasts 100 turns, and makes some only where it gathers a body 100 km across in that time (`TRAPS`; theirs). Where they lie thick enough to clump by themselves, they do ([ring-planetesimals](ring-planetesimals.md)).
 - The numbers are one whole set, that of the disk Lenz and others (2020) find most fit for the Solar System: a share of 0.05, broken at 2 m/s, stirred by 3·10^-4, traps from 1600 turns on, half the grains of a Stokes number of 0.005 held and 0.97 of those of 0.01 (their equation 31).
 - Their disk is laid whole, ours falls in. So the 1600 turns are those the gas of a place has made on the mean: one more with each turn, and gas new from the cloud has made none (derived here).
 - On that disk, the planetesimals after a million years beside their figure B.2, by eye, with the heat read back from their figure B.3 (held within a third from 2 AU out, within three times inside):
 
 | AU          | 0.45 | 1   | 2   | 3   | 10  | 20   |
 | ----------- | ---- | --- | --- | --- | --- | ---- |
-| ours, g/cm² | 2.0  | 13  | 40  | 26  | 1.6 | 0.11 |
+| ours, g/cm² | 1.8  | 13  | 40  | 26  | 1.6 | 0.11 |
 | theirs      | 1    | 9   | 38  | 28  | 1.9 | 0.15 |
 
 - With the numbers of Lenz and others (2019) in place of these, their own disk makes 121 and 158 Earths past its line of ice for shares of 0.1 and 0.8, where they show 120 and 150 (figures 4 and 9, by eye; held within a fifth). Cells four times narrower and steps three times shorter move the whole by under 2 percent (tested).
-- A made disk of a Sun makes 71 Earths on the middle, 33 to 120 in two of three, of 1.9 percent of its dust, one of 0.2 Suns 8. Round a Sun half of them are made by 0.51 million years and nine tenths by 0.73 (32 disks each, computed here). Steps a fifth as long move the middle of disks of 0.2 to 2 Suns by 1 percent at most (24 disks each, computed here).
-- Of these 0.08 Earths lie inside 0.3 AU and 4.4 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
+- Stirred by 10^-2 it makes 94 for their 110 at 0.8, and 23 for their 40 at 0.1 (a todo of issue #100). Their traps catch pebbles as fast as they drift, ours no more than pass a place on the whole ([ring-planetesimals](ring-planetesimals.md)); by the drift alone ours would make 34 (computed here).
+- A made disk of a Sun makes 69 Earths on the middle, 30 to 120 in two of three, of 1.8 percent of its dust, one of 0.2 Suns 7. Round a Sun half of them are made by 0.51 million years and nine tenths by 0.73 (32 disks each, computed here). Steps a fifth as long move the middle of disks of 0.2 to 2 Suns by 1 percent at most (24 disks each, computed here).
+- Of these 0.06 Earths lie inside 0.3 AU and 3.6 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
 - Planetesimals stay where they are made. They keep the make and the heat of the dust they came from, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
 - They are followed as bodies of 300 m, as in NGPPS (Emsenhuber and others 2021a, their Table 1), and do not grind one another down. They weigh 3.2 g/cm³ where dry and 1 where icy, and between by their ice.
 
 ## The clock
 
 - Time begins as the cloud begins to fall. At 1 AU a Sun's disk is hottest at 0.2 million years, some 1060 K (computed here), so its first solids are of that age. All later ages of meteorites are counted from there.
-- Half the planetesimals round a Sun are made within 0.32 million years of that hour, and nine tenths within 0.54 million (32 disks, computed here). The parents of iron meteorites formed within a million (Morbidelli and others 2022).
+- Half the planetesimals round a Sun are made within 0.33 million years of that hour, and nine tenths within 0.54 million (32 disks, computed here). The parents of iron meteorites formed within a million (Morbidelli and others 2022).
 
 ## How strongly the dust is stirred
 
@@ -75,9 +76,9 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## Known wrong
 
-- Grains do not bounce. The speeds measured for it run from 0.04 to 1 m/s (Jiang and others 2024). At the first a disk of a Sun would make an eightieth of its planetesimals, at the second two fifths (24 disks, computed here).
+- Grains do not bounce. The speeds measured for it run from 0.04 to 1 m/s (Jiang and others 2024). At the first a smooth disk of a Sun would make next to no planetesimals, at the second three tenths of its own (24 disks, computed here).
 - Three smaller things are left out: grains that settle or circle at unlike speeds, which break none that the two here do not; the push of dust on the gas, which moves the dust held by about a tenth (computed here), as Toci and others (2021) find it not significant where dust drifts fast.
-- The magnetic wind leaves every grain in the disk, though the balance for the winds of light would hold for it too. With its loss put into that balance the seen dust falls by 1 percent at most on the middle, and the planetesimals by 2 to 4 percent in smooth disks and by 6 to 28 in those with a gap (24 disks each of 0.2 to 1 Suns, computed here).
+- The magnetic wind leaves every grain in the disk, though the balance for the winds of light would hold for it too. With its loss put into that balance the seen dust falls by 1 percent at most on the middle, and the planetesimals by 2 to 4 percent in smooth disks and by 3 to 7 in those with a gap (96 disks each of 0.2 to 1 Suns, computed here).
 - Planetesimals are made 100 km across and eaten as bodies of 300 m. What would grind the one to the other is not made.
-- Hardly any planetesimals are made late. The parents of chondrites formed 2 million years after the first solids or later (Morbidelli and others 2022, their section S5), and small bodies of the Kuiper belt too, as they never parted inside. A body of 10 km and half ice made when half of ours are would warm to 360 to 450 K by aluminium 26 (computed here), far past what the ices of comets bear. Of a disk of a Sun 0.1 percent on the mean is made so late (32 disks, computed here), as its pebbles are gone by then.
+- Hardly any planetesimals are made late. The parents of chondrites formed 2 million years after the first solids or later (Morbidelli and others 2022, their section S5), and small bodies of the Kuiper belt too, as they never parted inside. A body of 10 km and half ice made when half of ours are would warm to 360 to 450 K by aluminium 26 (computed here), far past what the ices of comets bear. Of a disk of a Sun 0.05 percent on the mean is made so late (32 disks, computed here), as its pebbles are gone by then.
 - In the hot gas near the star ([disk-drive](disk-drive.md)) dust is stirred by a tenth of what stirs the gas, as in a heavy disk (`MIXED`); no work held here tells the share for gas its own field stirs.

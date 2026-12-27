@@ -31,7 +31,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [disk-heat](disk-heat.md): heat and height of the gas
 - [disk-light](disk-light.md)
 - [disk-1d](disk-1d.md): the gas followed along its radius
-- [dust](dust.md): planetesimals, [of a ring](ring-planetesimals.md); [baking](baking.md)
+- [dust](dust.md): planetesimals, [of clumps](ring-planetesimals.md); [baking](baking.md)
 - [dry-rock](dry-rock.md): where inner rock is born
 - [cores](cores.md): one core in the gas: its pebbles, planetesimals, gas and steps
 - [core-gas](core-gas.md): gas entering a core past its gap and leaving its disk
