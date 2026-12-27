@@ -823,6 +823,31 @@ test("carbon that comes through a step is met by the light as in many short step
   }
 });
 
+test("carbon made good as it flees leaves in step with the light, many times over what stands, and the search for it ends", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const stands = 10;
+  const goneUnder = (power: number) => {
+    const fleeing = {
+      aloftOf: (now: number[]) => now,
+      lostAt: (cooled: number) => power * (1 - 0.8 * cooled),
+      dragged: stocked({}),
+      recombined: stocked({}),
+      pull: 9.8,
+    };
+    const held = { total: stands, aloftOf: (amount: number) => amount, renewed: true };
+    const air = stocked({ "carbon dioxide": stands });
+    const { made, misses } = missesOf(() => fledApart(air, fleeing, held));
+    assert.deepEqual([...misses.keys()], [], `${power}`);
+    return made[carbon] * stands;
+  };
+  const least = goneUnder(1);
+  assert.ok(least > 0 && least < stands, `${least}`);
+  for (const times of [1e2, 1e4, 1e6]) {
+    const gone = goneUnder(times);
+    assert.ok(Math.abs(gone / (times * least) - 1) < 1e-6, `${times}: ${gone} for ${least}`);
+  }
+});
+
 test("a step in which light takes all the gas aloft early on loses what comes over the rest of it too, as many short steps do", () => {
   const carbon = GASES.indexOf("carbon dioxide");
   const gift = 1e4;

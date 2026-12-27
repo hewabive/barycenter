@@ -1938,8 +1938,7 @@ export function shaped(
     const flownAt = (amount: number) => {
       const total = pressed(free(amount));
       const aloft = pressed(partedAt(free(amount), 0).aloft);
-      const leftAt = (_: number, gone: number) => total + gone;
-      ({ gone: leaving, fallen } = fleeing(aloft, { total, aloftOf, leftAt }, least));
+      ({ gone: leaving, fallen } = fleeing(aloft, { total, aloftOf, renewed: true }, least));
       flown = (leaving[DIOXIDE] * aloft) / pressed(1);
       return flown;
     };

@@ -2482,7 +2482,8 @@ export interface Dissolved {
   total: number;
   aloftOf: (total: number, gone: number, passed: number) => number;
   fleeableOf?: (total: number, gone: number, passed: number) => number;
-  leftAt?: (passed: number, gone: number) => number;
+  leftAt?: (passed: number) => number;
+  renewed?: boolean;
   edge?: number;
   airOf?: (total: number, gone: number, passed: number) => number;
 }
@@ -2619,13 +2620,14 @@ export function fledWithin(
   const aloftShare = stock.map((amount, index) => (whole[index] > 0 ? amount / whole[index] : 1));
   const trace = FLED_TRACE * heavyOf(stock);
   const leftAt = dissolved?.leftAt;
+  const renewed = dissolved?.renewed === true;
   let highest = 0;
   const highestOf = () => Math.max(highest, gone[CARBON]);
   const openAt =
     dissolved === null || leftAt === undefined
       ? undefined
       : (passed: number) => {
-          const left = Math.max(0, leftAt(passed, gone[CARBON]) - gone[CARBON]);
+          const left = Math.max(0, leftAt(passed) - gone[CARBON]);
           const open = fleeableIn(dissolved, left, gone[CARBON], passed);
           highest = Math.max(highest, open);
           return open;
@@ -2648,8 +2650,8 @@ export function fledWithin(
       steady = steadyPart(openAt, start, Math.min(rest, 2 * steady), heavyOf(now), highestOf);
       const rising = openAt(start + steady) > openAt(start);
       read = start + (rising ? steady : steady / 2);
-      total = Math.max(0, leftAt(read, gone[CARBON]) - gone[CARBON]);
-      const before = Math.max(0, leftAt(start, gone[CARBON]) - gone[CARBON]);
+      total = Math.max(0, leftAt(read) - gone[CARBON]);
+      const before = Math.max(0, leftAt(start) - gone[CARBON]);
       fresh =
         fleeableIn(dissolved, total, gone[CARBON], read) >
         2 * fleeableIn(dissolved, before, gone[CARBON], start);
@@ -2686,7 +2688,8 @@ export function fledWithin(
     }
     const held = carbon === null ? 0 : Math.max(0, carbon - now[CARBON]);
     const kept = body + held;
-    const cutting = fresh ? want.map((amount, index) => (index === CARBON ? 0 : amount)) : want;
+    const cutting =
+      fresh || renewed ? want.map((amount, index) => (index === CARBON ? 0 : amount)) : want;
     const small = kept < trace ? 1 : partOf(now, cutting, carbon, kept, body, trace);
     const even = leftAt === undefined ? small : Math.min(small, steady / rest);
     const part =
@@ -2697,7 +2700,9 @@ export function fledWithin(
       if (!(want[index] > 0)) {
         continue;
       }
-      if (index === CARBON && carbon !== null && total !== null && dissolved !== null) {
+      if (index === CARBON && renewed) {
+        gone[index] += part * want[index];
+      } else if (index === CARBON && carbon !== null && total !== null && dissolved !== null) {
         const took = Math.min(carbon, part * want[index]);
         total -= took;
         gone[index] += took;
