@@ -65,6 +65,7 @@ import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { type Aged, agedOf, clearedOf, type Place, strippedOf } from "./shedding.ts";
 import type { Site } from "./sites.ts";
+import { type Misses, missesAgain, missesOf } from "./solve.ts";
 import { amid, between } from "./spans.ts";
 import type { Belt } from "./swarm.ts";
 import { poleAt, tipped, turnedBy } from "./swings.ts";
@@ -812,7 +813,7 @@ interface Gone {
   history: History | undefined;
 }
 
-const runs = new Map<string, Run>();
+const runs = new Map<string, { made: Run; misses: Misses }>();
 
 const sumOf = (masses: number[]) => masses.reduce((whole, mass) => whole + mass, 0);
 
@@ -920,18 +921,25 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
       `the module is given a disk of ${zone.gas.mass} kg ending at ${zone.gas.end} s`,
     );
   }
-  const { world } = dice;
-  const mass = zone.centre.mass;
   const { gas } = zone;
   if (!(gas.rim > gas.inner)) {
     return null;
   }
   const stars = zone.stars.join("+");
-  const key = [world, dice.zone, stars, prime, gas.inner, gas.rim, gas.end].join(" ");
-  const known = runs.get(key);
-  if (known !== undefined) {
-    return known;
+  const key = [dice.world, dice.zone, stars, prime, gas.inner, gas.rim, gas.end].join(" ");
+  const run = runs.get(key) ?? missesOf(() => runIn(zone, dice, prime));
+  runs.set(key, run);
+  if (runs.size > RUNS_KEPT) {
+    runs.delete(runs.keys().next().value ?? key);
   }
+  missesAgain(run.misses);
+  return run.made;
+}
+
+function runIn(zone: Zone, dice: Dice, prime: number): Run {
+  const { world } = dice;
+  const mass = zone.centre.mass;
+  const { gas } = zone;
   const luck = zonedOf(world, dice.zone, ZONE_DRAWS.module);
   const formed = formingOf(gas, mass, zone.cloud, { luck, gap: drawnGapOf(mass, luck) });
   const place = placeOf(zone, formed.disk);
@@ -939,7 +947,7 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   const feeding = formed.feeding();
   const met = encountersOf(made, { ...hostingOf(zone), age: prime, luck, feeding });
   const after = agedOf(formed.bodies, made.bodies, met, place, prime);
-  const run: Run = {
+  return {
     formed: solidsIn(made.bodies) + (met.fed?.eaten ?? 0),
     belts: met.fed?.belts ?? made.belts,
     bodies: raisedOf(zone, made, after),
@@ -955,11 +963,6 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
     ],
     gone: goneOf(after),
   };
-  runs.set(key, run);
-  if (runs.size > RUNS_KEPT) {
-    runs.delete(runs.keys().next().value ?? key);
-  }
-  return run;
 }
 
 function keepingOf(zone: Zone) {

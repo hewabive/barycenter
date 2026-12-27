@@ -35,6 +35,7 @@ export const SOLVERS = [
   "warmth",
   "face",
   "climate",
+  "outflow",
 ] as const;
 
 export type Solver = (typeof SOLVERS)[number];

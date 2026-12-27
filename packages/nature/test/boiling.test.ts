@@ -26,6 +26,7 @@ import {
   partedOf,
   strippedOf,
 } from "../src/shedding.ts";
+import { missesOf } from "../src/solve.ts";
 import { outflowTrackOf } from "../src/unbound.ts";
 import { type Fineness, PLAIN } from "../src/viscous.ts";
 
@@ -219,6 +220,38 @@ test("half the step keeps the same gas", () => {
     const [whole, half] = [1, 0.5].map((stepShare) => boiledOf(body, { ...boiling, stepShare }));
     const kept = half.gas / whole.gas;
     assert.ok(Math.abs(kept - 1) < 0.05, `${solids} at ${orbit} AU: ${kept}`);
+  }
+});
+
+const HOT = [
+  { core: 0.1, gas: 1e-5, heat: 349, warm: 1e4 },
+  { core: 2, gas: 3e-7, heat: 349, warm: 1e4 },
+  { core: 3.27, gas: 2.4e-8, heat: 349, warm: 1e4 },
+];
+
+test("the outflow is followed to its end where a core hot from a blow heats the last thin gas", () => {
+  for (const { core, gas, heat, warm } of HOT) {
+    const mass = core * EARTH_MASS;
+    let asked = 0;
+    const { misses } = missesOf(() =>
+      boiledOf(
+        { core: mass, radius: EARTH_RADIUS * core ** 0.27, gas: gas * mass },
+        {
+          from: 0,
+          to: 1e8 * YEAR,
+          around: () => {
+            asked++;
+            return { heat, density: 0, hard: 1e-6 };
+          },
+          fading: 1e5 * YEAR,
+          begun: 0,
+          warm: { label: 6.5, heat: warm },
+        },
+      ),
+    );
+    const said = `${gas} of a core of ${core} Earths`;
+    assert.deepEqual([...misses], [], said);
+    assert.ok(asked < 3000, `${said}: ${asked} steps`);
   }
 });
 

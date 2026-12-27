@@ -19,6 +19,21 @@ Tests: `packages/nature/test/boiling.test.ts`, `world.test.ts`.
 - A step a quarter as long moves the gas those 40 bodies keep by 5.8 percent at most (computed here); half the step moves it by under 5 percent in the tests.
 - The books close: gas before is gas after and gas lost, and the solids do not move (tested).
 
+## Where the path is let go
+
+How much faster than the longest step the gas must settle for its path to be left for the balance (`handed`) is set by the error against a judge: a walk with steps four times finer, its label followed in full and the heat at its top found with its light in every step. On 1190 walks, in the disk and after blows, that the judge ends, the difference in the gas kept, root mean square and at most, in percent, by the share of the core that the gas is (computed here):
+
+| `handed`     | over 10^-3 | 10^-4 to 10^-3 | 10^-5 to 10^-4 | 10^-7 to 10^-5 | not ended, of 1205 |
+| ------------ | ---------- | -------------- | -------------- | -------------- | ------------------ |
+| 1            | 1.0, 6     | 2.0, 7         | 1.9, 14        | 3.8, 24        | 3                  |
+| 3            | 0.9, 5     | 2.0, 7         | 1.8, 14        | 3.8, 26        | 1                  |
+| 10           | 0.7, 4     | 1.9, 7         | 1.9, 14        | 4.3, 26        | 1                  |
+| 30           | 0.7, 4     | 1.7, 7         | 1.9, 14        | 3.6, 26        | 3                  |
+| 100          | 0.7, 4     | 1.5, 6         | 1.8, 14        | 3.0, 19        | 0                  |
+| never let go | 0.7, 4     | 1.4, 6         | 1.5, 14        | 1.7, 11        | 24                 |
+
+All lie far within the factor of two; 100 is taken as the nearest to the judge that ends every one of these walks.
+
 ## Where the loss ends
 
 - Its photosphere ends at 0.018 to 0.039 of GM/c_s², under the twentieth at which Owen and Wu (2016, their section 3.1) see the loss end (computed here for gas that falls by e in 0.05 to 3 million years, 0.1 to 3 Earths, 250 to 1000 K). The tests hold made planets in gas to that twentieth.

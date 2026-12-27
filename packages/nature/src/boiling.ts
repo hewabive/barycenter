@@ -2,6 +2,7 @@ import { gasOpacityOf, gasStateOf } from "./envelope.ts";
 import { columns, HEATS, isentropesOf, LABELS, lines } from "./isentropes.ts";
 import { BOLTZMANN, DALTON, GAS_WEIGHT, GRAVITY, RADIATION, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
+import { missedAt } from "./solve.ts";
 import { LABELS_APART, type Still, stillAt } from "./still.ts";
 
 export interface Wrapped {
@@ -100,6 +101,8 @@ const STEP = {
   least: 1e-6 * YEAR,
   fading: 0.2,
   warmed: 0.02,
+  balances: 6,
+  handed: 100,
   felt: 1e-3,
   age: 0.4,
   idle: 1e-4,
@@ -590,6 +593,7 @@ interface Trial {
   heat: number;
   full: number;
   balance: number;
+  store: number;
 }
 
 const emptyTrial = (): Trial => ({
@@ -603,6 +607,7 @@ const emptyTrial = (): Trial => ({
   heat: 0,
   full: 0,
   balance: 0,
+  store: 0,
 });
 
 export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
@@ -833,8 +838,8 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     trial.base = read.base;
     trial.heat = warmed;
     trial.full = Real.log((held + span * lost) / gas);
-    trial.balance =
-      trial.label - label - (span * light - stored * (heat - warmed)) / (constant * read.warmth);
+    trial.store = constant * read.warmth;
+    trial.balance = trial.label - label - (span * light - stored * (heat - warmed)) / trial.store;
     return trial;
   };
   const trials = [emptyTrial(), emptyTrial(), emptyTrial()];
@@ -946,7 +951,9 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   let span = STEP.first * share;
   let pressed = around.density;
   let rate = 0;
-  for (let steps = 0; time < boiling.to && steps < STEP.steps; ) {
+  let losing = Number.POSITIVE_INFINITY;
+  let steps = 0;
+  while (time < boiling.to && steps < STEP.steps) {
     span = Math.min(span, boiling.to - time);
     around = boiling.around(time + span);
     if (around.density > STEP.felt * pressed) {
@@ -979,9 +986,29 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       limited = true;
       next = solvedOf();
     }
+    const oldest = age * (time - boiling.from + STEP.first);
+    const settlingIn = ({ lost, light, store }: Trial): number => {
+      const drained = (STEP.lost * share * gas) / Math.max(losing, lost, Number.MIN_VALUE);
+      return resting ? 0 : store / (light * Math.min(drained, oldest, boiling.to - time));
+    };
+    const settles = settlingIn(next) < 1;
+    let [low, high] = [0, Number.POSITIVE_INFINITY];
+    for (let round = 0; settles && round < STEP.balances; round++) {
+      const given = ownOf(next.light);
+      if (Math.abs(given - own) < STEP.warmed * (Real.pow(around.heat, 4) + own)) {
+        break;
+      }
+      [low, high] = given > own ? [own, high] : [low, own];
+      const middle = own > 0 ? Math.sqrt(own * given) : given;
+      own = middle > low && middle < high ? middle : Math.sqrt(low * high);
+      overHeat = litHeatOf();
+      next = solvedOf();
+    }
     const change = Math.max(
       (STEP.most / STEP.lost) * Real.log(gas / Math.max(next.left, 1e-300)),
-      next.left > GONE * core && !resting ? Math.abs(next.label - label) : 0,
+      next.left > GONE * core
+        ? Math.min(1, STEP.handed * settlingIn(next)) * Math.abs(next.label - label)
+        : 0,
     );
     if (change > 3 * most && span > STEP.least) {
       span *= Math.max(0.1, (1.5 * most) / change);
@@ -997,18 +1024,22 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     }
     swollen = resting ? swollen : row.over.swollen;
     pressed = heldAt(next.reach, mass, outer);
-    own = eased(ownOf(next.light));
+    losing = next.lost;
+    own = settles ? own : eased(ownOf(next.light));
     if (rate >= 0 && (around.density <= STEP.felt * pressed || around.density === 0)) {
       const face = around.hard === undefined ? 0 : faceOf(row, mass, next.reach);
       const ahead = Math.max(next.lost, strippedOf(mass, Math.min(outer, face)));
       if (ahead * (boiling.to - time) < STEP.idle * gas) {
-        break;
+        return ended(gas);
       }
     }
     span = Math.min(
       span * Math.min(3, most / Math.max(change, 1e-9)),
       Math.max(span * 1.0001, age * (time - boiling.from + STEP.first)),
     );
+  }
+  if (time < boiling.to) {
+    missedAt("outflow");
   }
   return ended(gas);
 }
