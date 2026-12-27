@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { blownOver } from "../src/blowing.ts";
 import {
   ASTRONOMICAL_UNIT,
+  aloftOf,
   CRITICAL,
   climateOf,
   columnOf,
@@ -11,6 +12,7 @@ import {
   EARTH_GRAVITY,
   EARTH_MASS,
   EARTH_RADIUS,
+  floodedOf,
   GIGAYEAR,
   gravityOf,
   liquidAt,
@@ -261,6 +263,44 @@ test("a deep sea the light swells up to the threshold is still a sea under its s
         assert.ok(liquidAt(heat, air, 0), told);
         assert.ok(heat > 640, told);
       }
+    }
+  }
+});
+
+const BOILING_UNDER_HYDROGEN = [
+  {
+    earths: 0.677,
+    water: 0.2157,
+    gas: 0.00072656,
+    age: 0.03,
+    suns: 0.924,
+    lights: [0.00906, 0.00909, 0.00915, 0.00921, 0.00924, 0.00927],
+  },
+  {
+    earths: 0.578,
+    water: 0.174,
+    gas: 0.00027,
+    age: 0.42,
+    suns: 2,
+    lights: [0.0342, 0.0343, 0.0346, 0.0349, 0.035],
+  },
+];
+
+test("a given body of deep water under the hydrogen it was born with has all its water in its air or in a sea as its light boils the sea past the critical point", () => {
+  for (const { earths, water, gas, age, suns, lights } of BOILING_UNDER_HYDROGEN) {
+    for (const light of lights) {
+      const physics = probeOf({
+        suns,
+        age: age * GIGAYEAR,
+        earths,
+        water,
+        gas,
+        light,
+        beyond: true,
+      });
+      const left = physics.ice - aloftOf(physics);
+      const told = `${earths} Earths, ${water} of them water, at ${light} of the light of the Earth: ${physics.heat} K, ${left} of its mass neither in its air`;
+      assert.ok(left <= 2 * DAMP_LEAST || floodedOf(physics) > 0, `${told} nor in a sea`);
     }
   }
 });

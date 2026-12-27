@@ -3114,7 +3114,11 @@ function reckonedClimate(given: Volatiles): Climate {
       ? null
       : settle(true, false, swelling);
   const mild = swollen?.thawed ? swollen : calm?.sea ? calm : null;
-  const found = mild ?? settle(false, calm === null);
+  const dry = mild ?? settle(false, calm === null);
+  const leavesSea =
+    given.stock[WATER] - (dry.gases[WATER] ?? 0) * dry.air >= given.pool &&
+    liquidAt(dry.heat, dry.air, given.salt ?? 0);
+  const found = mild === null && calm !== null && calm.heat >= CRITICAL && leavesSea ? calm : dry;
   if (found.air < TRACE_AIR) {
     return bareClimate(
       given,
