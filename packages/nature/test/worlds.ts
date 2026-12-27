@@ -1,11 +1,14 @@
 import type { GivenMoon } from "../src/drafts.ts";
 import type { Moves } from "../src/history.ts";
 import type { Body, GivenPlanet, GivenSystem, Plan, Sketch } from "../src/index.ts";
+import { wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
   GIGAYEAR,
   HOUR,
+  holeRadius,
+  STAR_LEAST,
   SUN_MASS,
   starborn,
   YEAR,
@@ -1353,3 +1356,60 @@ export const GONE_WITH_STAR: World[] = [
     zones: [{ planets: [] }, { planets: [sheddingAt(planet)] }],
   },
 }));
+
+const HOLED: World[] = [
+  {
+    suns: 20,
+    damp: 0.05,
+    giant: giantAt(30, 1000, [
+      [0.3, 0.005],
+      [0.5, 0.01],
+      [1, 0.03],
+    ]),
+  },
+  {
+    suns: 20,
+    damp: 0.2,
+    giant: giantAt(100, 5000, [
+      [0.1, 0.005],
+      [1, 0.01],
+      [2, 0.03],
+    ]),
+  },
+  { suns: 30, damp: 0.05, giant: giantAt(50, 300, [[0.3, 0.01]]) },
+].map(({ suns, damp, giant }) => ({
+  label: `a planet of ${Math.round(giant.mass / EARTH_MASS)} Earths round what a star of ${suns} Suns leaves`,
+  age: 0.03 * GIGAYEAR,
+  layout: {
+    star: { mass: suns * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          { ...giant, moons: (giant.moons ?? []).map((moon) => ({ ...moon, told: { damp } })) },
+        ],
+      },
+    ],
+  },
+}));
+
+export const litByHosts = (): { label: string; body: Body }[] =>
+  HOLED.flatMap((world) => {
+    const { bodies } = laidAs(world);
+    const [{ physics: star }] = bodies;
+    if (star.radius >= 1.5 * holeRadius(star.mass)) {
+      throw new Error(`${world.label}: no black hole`);
+    }
+    return bodies
+      .filter(
+        ({ parent, physics }) =>
+          parent !== null &&
+          parent !== 0 &&
+          bodies[parent].physics.mass < STAR_LEAST &&
+          !wrapped(physics) &&
+          (physics.air ?? 0) > 0,
+      )
+      .map((body) => {
+        const earths = Number((body.physics.mass / EARTH_MASS).toPrecision(1));
+        return { body, label: `${world.label}: its moon of ${earths} Earths` };
+      });
+  });

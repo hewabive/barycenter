@@ -23,12 +23,10 @@ import {
   GIGAYEAR,
   givenOff,
   gravityOf,
-  holeRadius,
   ICE_DENSE,
   MELTING,
   moltenOf,
   RADIATION,
-  STAR_LEAST,
   SUN_MASS,
   YEAR,
   yearOf,
@@ -88,7 +86,6 @@ const STAR_SHARE = 0.9;
 const TAKEN_RISE = 1e-3;
 const VAPOR_HELD = 34.6;
 const VAPOR_REST = 1000;
-const HOLED: Plan = { star: 20 * SUN_MASS, age: 0.03 * GIGAYEAR };
 const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
 const HEAVY_MOON = 5e-3;
 const LENT = 0.5;
@@ -816,23 +813,6 @@ export const PICKS = {
     where: (body, system, seed) =>
       onRoot(body, system) && shakenLooseOf(body, system, seed).length > 0,
     momentsOf: () => [SHAKEN_FROM],
-  },
-  litByHostAlone: {
-    plan: HOLED,
-    most: 60,
-    count: 7,
-    where: (body, system) => {
-      const host = hostOf(body, system);
-      const star = host === undefined ? undefined : hostOf(host, system);
-      return (
-        solid(body) &&
-        (body.physics.air ?? 0) > 0 &&
-        host !== undefined &&
-        host.physics.mass < STAR_LEAST &&
-        star !== undefined &&
-        star.physics.radius < 1.5 * holeRadius(star.physics.mass)
-      );
-    },
   },
   mooned: {
     plan: { star: null },

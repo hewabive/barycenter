@@ -60,6 +60,7 @@ import { WATER_CRITICAL } from "../src/vapor.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
 import { examplesOf } from "./examples.ts";
 import { meltingIn, PICKS, steamStepOf } from "./picks.ts";
+import { litByHosts } from "./worlds.ts";
 
 const BAR = 1e5;
 const EARTH_PULL = 9.81;
@@ -358,7 +359,9 @@ test("light of a colour no air lets through still gives the ground under steam a
 });
 
 test("a world lit by its host alone, round a black hole, has a coldest and a warmest season", async (t) => {
-  for (const { label, body } of examplesOf("litByHostAlone")) {
+  const lit = litByHosts();
+  assert.equal(lit.length, 7, "seven worlds with air");
+  for (const { label, body } of lit) {
     await t.test(label, () => {
       const { bands, vent } = body.physics;
       assert.ok(bands !== undefined, "no bands");
