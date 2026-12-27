@@ -18,6 +18,11 @@ export interface Seep {
   above: (oxygen: number) => Upper;
 }
 
+export interface Spell {
+  share: number;
+  seep: Seep;
+}
+
 export const TRAP_HEAT = 145;
 const OZONE_TRAP = [
   { oxygen: 6e-8, heat: TRAP_HEAT },
@@ -171,4 +176,25 @@ export function seepedOf(seep: Seep, flowing: (upper: Upper) => Outflow, span: n
     }
   }
   return found;
+}
+
+export function seepedThrough(
+  spells: Spell[],
+  flowing: (upper: Upper) => Outflow,
+  span: number,
+): Outflow {
+  const flows = spells.map(({ share, seep }) => ({ share, flow: seepedOf(seep, flowing, span) }));
+  const meanOf = (told: (flow: Outflow) => number) =>
+    flows.reduce((sum, { share, flow }) => sum + share * told(flow), 0);
+  const water = meanOf((flow) => flow.water);
+  return {
+    water,
+    left: water > 0 ? meanOf((flow) => flow.left * flow.water) / water : 0,
+    lifted: meanOf((flow) => flow.lifted),
+    carried: {
+      oxygen: meanOf(({ carried }) => carried.oxygen),
+      nitrogen: meanOf(({ carried }) => carried.nitrogen),
+      carbon: meanOf(({ carried }) => carried.carbon),
+    },
+  };
 }

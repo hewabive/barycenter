@@ -1,4 +1,5 @@
 import { CARBONATE_WEATHERING, facesOf, LAND_WEATHERING, OXIDATIVE } from "./carbon.ts";
+import { spellsOf, type Turned } from "./glacials.ts";
 import { boilOf, scorchOf, sterileOf } from "./impacts.ts";
 import { dissolvedOf } from "./limestone.ts";
 import type { Lot } from "./lots.ts";
@@ -27,6 +28,7 @@ import {
   type Lineage,
   type Living,
   type Planted,
+  type Setting,
   type Surface,
 } from "./types.ts";
 import { type Course, frozenAt } from "./water.ts";
@@ -141,22 +143,6 @@ export type Need =
   | "alkaline"
   | "oxygen";
 
-export type Setting = Pick<
-  Surface,
-  | "open"
-  | "wet"
-  | "flooded"
-  | "cold"
-  | "low"
-  | "air"
-  | "gases"
-  | "ultraviolet"
-  | "serpentine"
-  | "acidity"
-  | "heat"
-  | "through"
->;
-
 export interface Shut {
   surface: Need;
   vents: Need;
@@ -237,24 +223,45 @@ export function litOf(step: Pick<Surface, "wet" | "light">): boolean {
   return step.wet > 0 && (step.light ?? 0) > 0;
 }
 
-export function windowOf(step: Setting): boolean {
-  return surfaceNeed(step) === null || ventsNeed(step) === null;
+export function windowOf(step: Setting & Pick<Surface, "turns">): boolean {
+  return spellsOf(step).some(({ step }) => surfaceNeed(step) === null || ventsNeed(step) === null);
 }
 
 interface Reach {
   surface: number;
   vents: number;
+  either: number;
 }
 
-function reachOf(step: Setting & { since: number }, next: number, fed: number): Reach {
+function reachOf(
+  step: Setting & Pick<Surface, "since" | "turns">,
+  next: number,
+  fed: number,
+): Reach {
   const { since } = step;
-  const surface =
-    surfaceNeed(step) === null
-      ? next
-      : surfaceNeed(step, true) === null
-        ? Math.min(next, Math.max(since, fed))
-        : since;
-  return { surface, vents: ventsNeed(step) === null ? next : since };
+  const reach = { surface: since, vents: since, either: since };
+  for (const { share, step: spell } of spellsOf(step)) {
+    const surface =
+      surfaceNeed(spell) === null
+        ? next
+        : surfaceNeed(spell, true) === null
+          ? Math.min(next, Math.max(since, fed))
+          : since;
+    const vents = ventsNeed(spell) === null ? next : since;
+    reach.surface += share * (surface - since);
+    reach.vents += share * (vents - since);
+    reach.either += share * (Math.max(surface, vents) - since);
+  }
+  return reach;
+}
+
+function litIn(step: Surface): number {
+  return spellsOf(step).reduce((sum, { share, step }) => sum + (litOf(step) ? share : 0), 0);
+}
+
+function endIn(step: Surface): Ending | null {
+  const ends = spellsOf(step).map(({ step }) => endOf(step));
+  return ends.find((end) => end !== null) ?? null;
 }
 
 interface Blow {
@@ -295,17 +302,19 @@ export function shutOf(past: readonly Surface[], speed: Speeds = null): Shut | n
     if (feeding !== null) {
       fed = Math.max(fed, feeding + FEEDING_YEARS);
     }
-    const needs = { surface: surfaceNeed(step, fedHere), vents: ventsNeed(step) };
-    if (needs.surface === null || needs.vents === null) {
-      return null;
-    }
-    if (!(step.open + step.wet > 0 || step.flooded > 0)) {
-      continue;
-    }
-    for (const path of ["surface", "vents"] as const) {
-      const need = needs[path];
-      if (need !== null) {
-        tallies[path].set(need, (tallies[path].get(need) ?? 0) + 1);
+    for (const { step: spell } of spellsOf(step)) {
+      const needs = { surface: surfaceNeed(spell, fedHere), vents: ventsNeed(spell) };
+      if (needs.surface === null || needs.vents === null) {
+        return null;
+      }
+      if (!(spell.open + spell.wet > 0 || spell.flooded > 0)) {
+        continue;
+      }
+      for (const path of ["surface", "vents"] as const) {
+        const need = needs[path];
+        if (need !== null) {
+          tallies[path].set(need, (tallies[path].get(need) ?? 0) + 1);
+        }
       }
     }
   }
@@ -340,7 +349,7 @@ const lineageFrom = (): Lineage => ({
 function counted(lineage: Lineage, from: number, to: number, reach: Reach): number {
   const surface = Math.max(0, Math.min(to, reach.surface) - from);
   const vents = Math.max(0, Math.min(to, reach.vents) - from);
-  const span = Math.max(surface, vents);
+  const span = Math.max(0, Math.min(to, reach.either) - from);
   lineage.window += span;
   lineage.surface += surface;
   lineage.vents += vents;
@@ -386,19 +395,19 @@ export function originOf(
     lit = 0;
     onset = null;
   };
-  const shine = (from: number, to: number) => {
+  const shine = (from: number, to: number, share: number) => {
     if (light === null || lineage.since === null || onset !== null) {
       return;
     }
     const start = Math.max(from, lineage.since);
-    const left = (dark - lit) / light.rate;
+    const left = (dark - lit) / (share * light.rate);
     if (left <= to - start) {
       onset = start + left;
     } else {
-      lit += light.rate * Math.max(0, to - start);
+      lit += share * light.rate * Math.max(0, to - start);
     }
   };
-  const open = (from: number, to: number, reach: Reach, shone: boolean) => {
+  const open = (from: number, to: number, reach: Reach, shone: number) => {
     const span = counted(lineage, from, to, reach);
     if (lineage.since === null) {
       const left = (need - gathered) / rate;
@@ -410,13 +419,13 @@ export function originOf(
         gathered += rate * span;
       }
     }
-    if (shone) {
-      shine(from, to);
+    if (shone > 0) {
+      shine(from, to, shone);
     }
   };
   const { finished, frozen, before = [], speed } = blows;
   const melts = finished === null ? before : [...before, { finished, frozen }];
-  const spanOf = (from: number, to: number, reach: Reach, shone: boolean) => {
+  const spanOf = (from: number, to: number, reach: Reach, shone: number) => {
     let start = from;
     for (const { finished, frozen } of melts) {
       if (finished >= to) {
@@ -438,11 +447,11 @@ export function originOf(
   for (let at = 0; at < past.length && past[at].since <= until; at++) {
     const step = past[at];
     const next = Math.min(past[at + 1]?.since ?? until, until);
-    const cause = lineage.since === null ? null : endOf(step);
+    const cause = lineage.since === null ? null : endIn(step);
     if (cause !== null) {
       end(step.since, cause);
     }
-    const shone = litOf(step);
+    const shone = litIn(step);
     const blow = blowOf(past[at + 1], step.since, next, blows.radius, speed);
     if (blow === null) {
       spanOf(step.since, next, reachOf(step, next, fed), shone);
@@ -468,7 +477,7 @@ export function plantedOf(past: readonly Surface[], until: number, planted: Plan
   for (let at = 0; at < past.length && past[at].since <= until; at++) {
     const step = past[at];
     const next = Math.min(past[at + 1]?.since ?? until, until);
-    const cause = lineage.since === null ? null : endOf(step);
+    const cause = lineage.since === null ? null : endIn(step);
     if (cause !== null) {
       Object.assign(lineage, { since: null, ended: step.since, cause });
     }
@@ -526,8 +535,9 @@ export function makingOf(step: Lit): number {
   return ((MAKING_NOW / EARTH_FACE) * step.wet * seen * fixedOf(step)) / MAKING_SEA;
 }
 
-export function breathingOf(step: Lit): Biota {
-  return { ...ANOXIC, oxygenic: true, making: makingOf(step) };
+export function breathingOf(step: Lit & Turned): Biota {
+  const making = spellsOf(step).reduce((sum, { share, step }) => sum + share * makingOf(step), 0);
+  return { ...ANOXIC, oxygenic: true, making };
 }
 
 export function omegaOf(share: number): number {

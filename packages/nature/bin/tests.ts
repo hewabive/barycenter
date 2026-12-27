@@ -28,7 +28,7 @@ export const GROUPS: Group[] = [
     threads: 2,
     alone: 3,
     kept: 20,
-    files: ["docs", "embryos", "ground", "redox", "taken", "turning"],
+    files: ["docs", "embryos", "glacials", "ground", "redox", "taken", "turning"],
   },
   {
     threads: 1,

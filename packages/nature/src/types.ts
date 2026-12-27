@@ -236,6 +236,7 @@ export interface Surface extends Bands {
   flow?: number;
   melt?: number;
   cycling?: boolean;
+  turns?: Turns;
   serpentine?: number;
   acidity?: number;
   ultraviolet?: Ultraviolet;
@@ -246,6 +247,30 @@ export interface Surface extends Bands {
   through?: boolean;
   freezes?: boolean;
   left?: number;
+}
+
+export type Setting = Pick<
+  Surface,
+  | "open"
+  | "wet"
+  | "flooded"
+  | "cold"
+  | "low"
+  | "air"
+  | "gases"
+  | "ultraviolet"
+  | "serpentine"
+  | "acidity"
+  | "heat"
+  | "through"
+>;
+
+export interface Turns {
+  warm: number;
+  period: number;
+  dioxide: { froze: number; thawed: number };
+  drawn: { land: number; sea: number };
+  other?: Setting;
 }
 
 export interface Biota {

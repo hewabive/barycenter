@@ -11,6 +11,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts`.
 
 ### L1 The window (`windowOf`, `surfaceNeed`, `ventsNeed`, `fedOf`)
 
+- A step that turns between ice and open sea ([glacials](glacials.md) U5) is open for the share of each state that has what a path needs, whichever of the two it shows (`spellsOf`).
 - A step is open to life where a published path has what it needs, feedstock made and gathered in a small place, not a sea (Benner and others 2020); either will do (chosen for play), under 395 K (`HOTTEST_LIFE`) in the yearly mean of the coldest band, the 122 °C where _Methanopyrus kandleri_ strain 116 grows under pressure (Takai and others 2008).
 - The surface (Patel and others 2015; Pearce and others 2017; Rimmer and others 2018) asks:
   - any land above the sea (chosen for play) and open water for all or part of the year;

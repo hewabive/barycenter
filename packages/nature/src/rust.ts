@@ -1,3 +1,4 @@
+import { spellsOf } from "./glacials.ts";
 import { diffusedWater } from "./outflow.ts";
 import { EARTH_OXYGEN, gravityOf, ROCK_MELT, THICK_AIR } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -82,7 +83,11 @@ export function rustOf({ air, mass, radius, vent }: Physics): number {
     }
     const span = at === 0 ? 0 : step.since - vent.past[at - 1].since;
     const paid = (step.reducing ?? 0) / 2 / face;
-    gained += Math.max(0, leftOxygen(step, pull) - paid) * span;
+    const left = spellsOf(step).reduce(
+      (sum, { share, step }) => sum + share * Math.max(0, leftOxygen(step, pull) - paid),
+      0,
+    );
+    gained += left * span;
     aired = Math.max(aired, rustedUnder((step.gases?.[OXYGEN] ?? 0) * step.air));
   });
   return 1 - (1 - aired) * Real.exp((-HIDING * gained) / COAT_OXYGEN);

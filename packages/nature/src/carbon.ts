@@ -1,3 +1,4 @@
+import type { Reach } from "./glacials.ts";
 import { SIZES } from "./grid.ts";
 import { ERUPTED, type Flows } from "./heat.ts";
 import { EARTH_CHARGE, saturationFor } from "./limestone.ts";
@@ -84,6 +85,9 @@ export interface Sinks {
 
 export interface Hoarding {
   hoard: Hoard;
+  booked: (change: number) => Hoard;
+  reach: Reach;
+  miss: number;
   dioxide: number;
   over: number;
   soaked: number;
@@ -94,6 +98,7 @@ export interface Hoarding {
   fallen: number;
   fled: number[];
   weathered: Weathered;
+  outrun: boolean;
   unmet: Solver[];
 }
 

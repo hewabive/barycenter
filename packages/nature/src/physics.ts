@@ -2482,7 +2482,7 @@ export interface Dissolved {
   total: number;
   aloftOf: (total: number, gone: number, passed: number) => number;
   fleeableOf?: (total: number, gone: number, passed: number) => number;
-  leftAt?: (passed: number) => number;
+  leftAt?: (passed: number, gone: number) => number;
   edge?: number;
   airOf?: (total: number, gone: number, passed: number) => number;
 }
@@ -2625,7 +2625,7 @@ export function fledWithin(
     dissolved === null || leftAt === undefined
       ? undefined
       : (passed: number) => {
-          const left = Math.max(0, leftAt(passed) - gone[CARBON]);
+          const left = Math.max(0, leftAt(passed, gone[CARBON]) - gone[CARBON]);
           const open = fleeableIn(dissolved, left, gone[CARBON], passed);
           highest = Math.max(highest, open);
           return open;
@@ -2648,8 +2648,8 @@ export function fledWithin(
       steady = steadyPart(openAt, start, Math.min(rest, 2 * steady), heavyOf(now), highestOf);
       const rising = openAt(start + steady) > openAt(start);
       read = start + (rising ? steady : steady / 2);
-      total = Math.max(0, leftAt(read) - gone[CARBON]);
-      const before = Math.max(0, leftAt(start) - gone[CARBON]);
+      total = Math.max(0, leftAt(read, gone[CARBON]) - gone[CARBON]);
+      const before = Math.max(0, leftAt(start, gone[CARBON]) - gone[CARBON]);
       fresh =
         fleeableIn(dissolved, total, gone[CARBON], read) >
         2 * fleeableIn(dissolved, before, gone[CARBON], start);

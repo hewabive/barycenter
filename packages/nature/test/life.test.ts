@@ -8,6 +8,7 @@ import {
   type Hoard,
   LAND_WEATHERING,
 } from "../src/carbon.ts";
+import { spellsOf } from "../src/glacials.ts";
 import { shiningGlare } from "../src/glare.ts";
 import { givenOf, platesOf, warmthOf } from "../src/heat.ts";
 import {
@@ -153,6 +154,16 @@ const [wetLifeless, wetLifelessFinest] = [SETTLED, 2 * SETTLED].map((detail) =>
 const wetLiving = once(() => breathed({ ...WET_EARTH, detail: SETTLED }));
 const wetFine = () => wetLiving().body;
 const wetFinest = once(() => probeOf({ ...WET_EARTH, detail: 2 * SETTLED }));
+const poorLifeless = once(() =>
+  probeOf({
+    ...EARTH,
+    age: 1.05 * GIGAYEAR,
+    light: 0.77,
+    carbon: 0.8,
+    detail: SETTLED,
+    living: () => null,
+  }),
+);
 const DRY_MARS = {
   suns: 1,
   age: 4.567 * GIGAYEAR,
@@ -184,7 +195,9 @@ const FREE_VENUS = {
   seed: 11,
 };
 const freeVenus = once(() => breathed(FREE_VENUS));
-const wantingFeed = pastOf(youngCoarse().body).find(
+const spelled = (past: Surface[]) =>
+  past.flatMap((step) => spellsOf(step).map(({ step: { turns, ...spell } }) => spell as Surface));
+const wantingFeed = spelled(pastOf(youngCoarse().body)).find(
   (step) => windowOf(step) && litOf(step) && surfaceNeed(step) === "feed",
 ) as Surface;
 const steps = (states: Partial<Surface>[], each = 0.1 * GIGAYEAR): Surface[] =>
@@ -208,15 +221,25 @@ const STURTIAN = 59 * MYR;
 
 const frozenOver = (step: Surface) => step.flooded > 0 && step.open <= 0;
 const dioxideOf = (step: Surface) => (step.gases?.[DIOXIDE] ?? 0) * step.air;
+const iced = (step: Surface) => step.turns === undefined && frozenOver(step);
 const freezesOf = (past: Surface[]) =>
   past.flatMap((step, at) => {
-    if (at === 0 || !frozenOver(step) || frozenOver(past[at - 1])) {
+    if (at === 0 || !iced(step) || iced(past[at - 1])) {
       return [];
     }
-    const end = past.findIndex((later, after) => after > at && !frozenOver(later));
+    const end = past.findIndex((later, after) => after > at && !iced(later));
     return [
       { first: step, under: past.slice(at + 1, end < 0 ? undefined : end), after: past[end] },
     ];
+  });
+
+const turningOf = (past: Surface[]) =>
+  past.flatMap((step, at) => {
+    const { since, turns } = step;
+    const span = since - (past[at - 1]?.since ?? since);
+    return turns === undefined
+      ? []
+      : [{ since, turns, count: span / turns.period, iced: (1 - turns.warm) * turns.period }];
   });
 
 test("a step is open to life while water lies open on its surface and is not too hot", () => {
@@ -332,6 +355,38 @@ test("a quick rate starts life soon after water opens, a slow one not in four bi
   const slow = originOf(past, opened.since + 4 * GIGAYEAR, drawn(RATE_LEAST));
   assert.equal(slow.origins, 0);
   assert.ok(slow.window > 3 * GIGAYEAR);
+});
+
+test("a step that turns between ice and open sea opens the window for its warm share, whichever of its states is shown, and life in it ends as neither state ends it", () => {
+  const span = 0.1 * GIGAYEAR;
+  const warm = 0.2;
+  const told = {
+    warm,
+    period: 0.02 * GIGAYEAR,
+    dioxide: { froze: 100, thawed: 1e4 },
+    drawn: { land: 0, sea: 0 },
+  };
+  const spellOf = (state: Partial<Surface>) => {
+    const { cold, low, air, open, wet, flooded, heat } = { ...wantingFeed, ...state };
+    return { ...wantingFeed, ...state, cold, low, air, open, wet, flooded, heat };
+  };
+  const seen = [
+    { ...spellOf({}), turns: { ...told, other: spellOf(frozen) } },
+    { ...spellOf(frozen), turns: { ...told, other: spellOf({}) } },
+  ].map((step) => {
+    const past = [
+      { ...step, since: 0 },
+      { ...wantingFeed, ...dry, since: span },
+    ];
+    return originOf(past, span * (1 - 1e-9), drawn(RATE_MOST));
+  });
+  const alone = originOf(steps([{}, dry]), span * (1 - 1e-9), drawn(RATE_MOST));
+  assert.ok(alone.window > 0.9 * span, `${alone.window / span}`);
+  for (const lineage of seen) {
+    assert.ok(Math.abs(lineage.window / alone.window - warm) < 1e-6, `${lineage.window / span}`);
+    assert.equal(lineage.ended, null);
+  }
+  assert.ok(Math.abs((seen[0].since as number) / (seen[1].since as number) - 1) < 1e-12);
 });
 
 test("life ends when its water dries or runs away, lives on under ice and comes back", () => {
@@ -842,7 +897,7 @@ test("oxygenic life does not begin in a sea frozen over from the start of life t
   }
 });
 
-test("oxygenic life begins only in lit time: after a sea frozen over opens, and later by the time a freeze held it dark", () => {
+test("oxygenic life begins only in lit time: after a sea frozen over opens, later by the time a freeze held it dark, and in a step that turns by the share of it that one of its two states is lit, never where neither is", () => {
   const under = { ...wantingFeed, ...land, ...frozen, serpentine: SERPENTINE };
   const opened = { ...wantingFeed, ...land, serpentine: SERPENTINE };
   assert.ok(litOf(opened) && !litOf(under) && windowOf(under));
@@ -862,10 +917,33 @@ test("oxygenic life begins only in lit time: after a sea frozen over opens, and 
   assert.ok(near(thawed.oxygenic, 0.3 * GIGAYEAR + onset - since), `${thawed.oxygenic}`);
   assert.ok(near(broken.oxygenic, onset + 0.2 * GIGAYEAR), `${broken.oxygenic}`);
   assert.equal(never.oxygenic, null);
+  const turnsTo = (state: Partial<Surface>) => {
+    const { cold, low, air, open, wet, flooded, heat } = { ...wantingFeed, ...state };
+    return {
+      ...under,
+      turns: {
+        warm: 0.5,
+        period: 0.01 * GIGAYEAR,
+        dioxide: { froze: 100, thawed: 1e4 },
+        drawn: { land: 0, sea: 0 },
+        other: { cold, low, air, open, wet, flooded, heat, serpentine: SERPENTINE },
+      },
+    };
+  };
+  const [shone, unlit] = [turnsTo(opened), turnsTo(under)];
+  const litWithin = (step: Surface) => spelled([step]).some(litOf);
+  assert.ok(litWithin({ ...wantingFeed, ...shone }) && !litWithin({ ...wantingFeed, ...unlit }));
+  const [half, dark] = [shone, unlit].map((state) =>
+    walked([state, state, state, state, state, state]),
+  );
+  assert.ok(half.since !== null && dark.since !== null);
+  assert.ok(near(half.oxygenic, half.since + 2 * (onset - since)), `${half.oxygenic}`);
+  assert.equal(dark.oxygenic, null);
   for (const past of [loneCoarse().body, turned()].map(pastOf)) {
     for (let seed = 0; seed < 40; seed++) {
       const { oxygenic } = originOf(past, lastOf(past), chanceOf(seed), lightOf(seed));
-      assert.ok(oxygenic === null || litOf(stepAt(past, oxygenic)), `${seed}: ${oxygenic}`);
+      const lit = oxygenic === null || litWithin(stepAt(past, oxygenic));
+      assert.ok(lit, `${seed}: ${oxygenic}`);
     }
   }
 });
@@ -1306,12 +1384,22 @@ test("an Earth whose life turns oxygenic opens within the Sturtian of each freez
       `${at}: ${dioxideOf(first)} to ${dioxideOf(after)} Pa`,
     );
   }
+  for (const { since, turns, iced } of turningOf(past).filter(({ since }) => since > onset)) {
+    assert.ok(iced <= STURTIAN, `${since / MYR} Myr: ${iced / MYR} Myr`);
+    assert.ok(turns.dioxide.thawed > turns.dioxide.froze, `${since / MYR} Myr`);
+  }
   assert.ok(past[past.length - 1].open > 0);
 });
 
 test("the freezes of an Earth that turns between ice and open sea end as carbon dioxide builds up, at the settled detail", () => {
-  const freezes = freezesOf(pastOf(turned()));
-  assert.ok(freezes.length > 0, "the lifeless Earth freezes");
+  const past = pastOf(turned());
+  const turning = turningOf(past);
+  assert.ok(turning.length > 0, "the lifeless Earth turns");
+  for (const { since, turns } of turning) {
+    const { froze, thawed } = turns.dioxide;
+    assert.ok(thawed > froze, `${since / MYR} Myr: ${froze} to ${thawed} Pa`);
+  }
+  const freezes = freezesOf(past);
   for (const { first, after } of freezes) {
     const at = `${first.since / MYR} Myr`;
     assert.ok(after !== undefined, `${at}: frozen to its age`);
@@ -1322,14 +1410,17 @@ test("the freezes of an Earth that turns between ice and open sea end as carbon 
   }
 });
 
-test("a freeze of an Earth that turns between ice and open sea weathers no land under its ice, at the settled detail", {
-  todo: "the last step before some thaws keeps a quarter of the rain of the open sky it tried, 3 to 11·10^12 mol a year: issue #273",
-}, () => {
+test("a freeze of an Earth that turns between ice and open sea weathers no land under its ice, at the settled detail", () => {
   for (const { first, under } of freezesOf(pastOf(turned()))) {
     assert.ok(
       under.every(({ weathered }) => weathered === 0),
       `${first.since / MYR} Myr`,
     );
+  }
+  const iced = pastOf(turned()).filter((step) => step.turns !== undefined && frozenOver(step));
+  assert.ok(iced.length > 0, "none of its turns is seen under ice");
+  for (const { since, weathered } of iced) {
+    assert.equal(weathered, 0, `${since / MYR} Myr`);
   }
 });
 
@@ -1340,20 +1431,24 @@ test("an Earth whose young rock gives less gas than ours now freezes over and th
     const past = pastOf(body);
     const [from, to] = [0.1 * GIGAYEAR, GIGAYEAR];
     const within = past.filter(({ since }) => since > from && since < to);
-    const drawnIn = within.map(
-      (step) => ((step.weathered ?? 0) + (step.altered ?? 0)) * spanAt(past, step.since),
-    );
+    const drawnIn = within.map(({ since, weathered: land = 0, altered: sea = 0, turns }) => {
+      const drawn = turns?.drawn ?? { land, sea };
+      return (drawn.land + drawn.sea) * spanAt(past, since);
+    });
     return {
-      turns: freezesOf(past).filter(({ first }) => first.since > from && first.since < to),
+      turns: turningOf(past)
+        .filter(({ since }) => since > from && since < to)
+        .reduce((sum, { count }) => sum + count, 0),
+      frozen: freezesOf(past).filter(({ first }) => first.since > from && first.since < to),
       drawn: drawnIn.reduce((sum, drawn) => sum + drawn, 0) / (to - from),
     };
   };
-  const [poor, rich] = [youth(turned()), youth(wetLifeless())];
-  const told = `${poor.turns.length} turns at ${poor.drawn / VOLCANOES_NOW} of today's gas, ${rich.turns.length} at ${rich.drawn / VOLCANOES_NOW}`;
+  const [poor, rich] = [youth(poorLifeless()), youth(wetLifeless())];
+  const told = `${poor.turns} turns at ${poor.drawn / VOLCANOES_NOW} of today's gas, ${rich.turns} at ${rich.drawn / VOLCANOES_NOW}`;
   assert.ok(poor.drawn < VOLCANOES_NOW && rich.drawn > VOLCANOES_NOW, told);
-  assert.ok(poor.turns.length >= 3 && rich.turns.length === 0, told);
+  assert.ok(poor.turns >= 3 && rich.turns === 0 && rich.frozen.length === 0, told);
   assert.ok(
-    poor.turns.every(({ after }) => after !== undefined),
+    poor.frozen.every(({ after }) => after !== undefined),
     told,
   );
 });

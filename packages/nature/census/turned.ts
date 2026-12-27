@@ -40,6 +40,9 @@ const SAID: Record<Cause, string> = {
 };
 
 export function stateOf(surface: Surface): string {
+  if (surface.turns !== undefined) {
+    return "turning";
+  }
   const parts = [
     surface.laid === true ? "laid" : null,
     surface.through === true ? "through" : null,
@@ -89,6 +92,9 @@ export function spikesOf(
   return past.flatMap((step, at) => {
     const [before, after] = [past[at - 1], past[at + 1]];
     if (before === undefined || after === undefined || !(step.since > from)) {
+      return [];
+    }
+    if ([before, step, after].some(({ turns }) => turns !== undefined)) {
       return [];
     }
     const rise = step.heat - before.heat;

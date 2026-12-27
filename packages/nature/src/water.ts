@@ -43,7 +43,7 @@ import { bracketedRoot, fixedPoint } from "./solve.ts";
 import { smooth } from "./spans.ts";
 import { type Beneath, letThrough, steamWind } from "./steam.ts";
 import { swellOf, swollenSea, wetLevel, windFrom } from "./swell.ts";
-import { type Seep, seepedOf } from "./trap.ts";
+import { type Spell, seepedThrough } from "./trap.ts";
 import { GASES, type Gas, type Warmed } from "./types.ts";
 import { waterVapor } from "./vapor.ts";
 
@@ -476,7 +476,7 @@ export interface Moment {
 
 export type Tipped = (moment: Moment) => Tipping;
 
-export type Seeping = (mass: number, radius: number) => Seep | null;
+export type Seeping = () => Spell[];
 
 export type Lasting = (lacked: number, mass: number, radius: number) => boolean;
 
@@ -492,7 +492,7 @@ export function walkOf(
   record: Chronicle,
   detail: number,
   tipped: Tipped = unseen,
-  seeping: Seeping = () => null,
+  seeping: Seeping = () => [],
   mixing: () => Mixed = () => UNMIXED,
   lasting: Lasting | null = null,
   opening: Opening | null = null,
@@ -855,14 +855,14 @@ export function walkOf(
             share: 0,
             carried: UNMIXED,
           };
-          const liftedBy = (start: number, to: number, seep: Seep | null = null) => {
+          const liftedBy = (start: number, to: number, spells: Spell[] = []) => {
             const opened = Math.max(start, clear);
             const span = to - opened;
             if (!(span > 0)) {
               return 0;
             }
             const dose = doseBetween(opened, to);
-            if (seep === null) {
+            if (spells.length === 0) {
               const followed = before >= course.done;
               const air = followed ? mixing() : UNMIXED;
               const drained = drainedOf(mass, radius, dose, span, bare, air, followed);
@@ -874,7 +874,7 @@ export function walkOf(
             }
             const flowing = ({ water, mixed }: Upper) =>
               outflowOf(mass, radius, dose, span, water, mixed);
-            const flow = seepedOf(seep, flowing, span);
+            const flow = seepedThrough(spells, flowing, span);
             const part = flow.water > bare ? bare / flow.water : 1;
             const most = liftable(mass, radius, dose);
             fled.spent = part * flow.lifted;
@@ -897,8 +897,8 @@ export function walkOf(
             }
             walk.lost += liftedBy(before, time);
           } else {
-            const seep = before >= freezing && !steamed ? seeping(mass, radius) : null;
-            walk.lost += seep === null ? 0 : liftedBy(before, time, seep);
+            const spells = before >= freezing && !steamed ? seeping() : [];
+            walk.lost += spells.length === 0 ? 0 : liftedBy(before, time, spells);
           }
           return { loss: walk.lost - lostBefore, now, then, fled, molten };
         };

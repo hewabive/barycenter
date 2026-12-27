@@ -78,14 +78,15 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [tide-heat](tide-heat.md): kneading, its yield
 - [ice-shells](ice-shells.md): over seas, kneaded
 - [core-field](core-field.md): iron cores, the field of a body
-- [section](section.md): what the cut of a body or star shows
+- [section](section.md): the cut of a body or star
 - [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle; [evidence](evidence/gases.md)
 - [grip](grip.md): which gas is held, by the wind of each gas inside the frost line and by grip; evidence with gases
 - [water](water.md): water in and over the rock, followed from birth; [evidence](evidence/water.md)
-- [water-loss](water-loss.md): water lost past the runaway, the heavy gas it drags, what the mass lost does; evidence with water
-- [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md), [of melt](evidence/carbon-melt.md)
+- [water-loss](water-loss.md): water lost past the runaway, gas dragged, the mass lost; evidence with water
+- [carbon](carbon.md): gathered, given, drawn; [evidence](evidence/carbon.md), [of melt](evidence/carbon-melt.md)
 - [weathering](weathering.md): land and sea floor; evidence with carbon
 - [frozen-sea](frozen-sea.md): the carbon under ice
+- [glacials](glacials.md): ice and sea in turns
 - [seawater](seawater.md): its pH and limestone
 - [closed-floor](closed-floor.md): the salt of the deepest seas
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases

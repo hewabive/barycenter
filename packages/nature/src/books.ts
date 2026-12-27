@@ -1,5 +1,6 @@
 import type { Frost, Place } from "./bands.ts";
 import type { Hoard, Wash } from "./carbon.ts";
+import type { Edges, Seat, Side, Sounding } from "./glacials.ts";
 import type { Mantle } from "./oxygen.ts";
 import type { Volatiles } from "./physics.ts";
 import type { Breath, Ledger } from "./redox.ts";
@@ -32,6 +33,18 @@ interface Lit {
   light: number;
 }
 
+export interface Face {
+  surface: Surface;
+  trap: Trap;
+}
+
+export interface Turning extends Edges {
+  open: Face;
+  frozen: Face;
+  seat: Seat;
+  spells: { share: number; face: Face }[];
+}
+
 export interface Books {
   hoard: Hoard;
   ledger: Ledger;
@@ -43,6 +56,9 @@ export interface Books {
   laidSteam: number;
   laidDeep: number;
   decked: number;
+  face: Face | null;
+  turning: Turning | null;
+  resting: Face | null;
   stood: Standing;
   reading: Lit | null;
   degassing: number;
@@ -52,3 +68,11 @@ export interface Books {
 }
 
 export const audits: ((hoard: Hoard, breath: Breath | null, ledger: Ledger) => void)[] = [];
+
+export interface Sounded {
+  time: number;
+  carbon: number;
+  sound: (carbon: number, beside: Side | Sounding) => Sounding | null;
+}
+
+export const listeners: ((sounded: Sounded) => void)[] = [];

@@ -20,7 +20,7 @@ import {
   type Zoned,
   zonedClimate,
 } from "./bands.ts";
-import { audits, type Books, type Trap } from "./books.ts";
+import { audits, type Books, type Face, listeners, type Trap, type Turning } from "./books.ts";
 import {
   adsorbingOf,
   aloftOf,
@@ -36,6 +36,7 @@ import {
   type Falling,
   fallenIn,
   fallingBy,
+  type Hoard,
   type Hoarding,
   halfwayWash,
   halfwayWeathered,
@@ -63,6 +64,18 @@ import {
   weatheredOf,
 } from "./carbon.ts";
 import { frameOf, WIDTH_LOST } from "./frames.ts";
+import {
+  branchesFrom,
+  mixedOf,
+  type Passed,
+  passedOver,
+  phaseOf,
+  type Share,
+  type Side,
+  type Sounding,
+  type Start,
+  strayed,
+} from "./glacials.ts";
 import { SUN_IONIZING } from "./glare.ts";
 import { BANDS } from "./grid.ts";
 import {
@@ -236,7 +249,7 @@ import {
   soakedBy,
 } from "./steam.ts";
 import { sealedUnder } from "./stores.ts";
-import { upperAir } from "./trap.ts";
+import { type Seep, type Spell, upperAir } from "./trap.ts";
 import {
   SWITCHING,
   stopsOf,
@@ -261,7 +274,9 @@ import {
   type Molten,
   type Physics,
   type Rain,
+  type Setting,
   type Surface,
+  type Turns,
   type Vent,
   type Whole,
   type Winter,
@@ -450,17 +465,41 @@ const LAID_HOLDS = 1e-3;
 const LAYINGS_MOST = 4;
 const FALL_SOON = 0.75;
 const SEALING_LOSES = 0.1;
+const OUTRUN = 0.1;
 const SEALING_ROUNDS = 3;
 const OPEN_HELD = 8;
+const BOILS_HELD = 16;
 const WARM_HELD = 32;
 const ROUNDS_MOST = 12;
 const SLIDE_MOST = 40;
 const EDGE_ROUNDS = 24;
 const SETTLE_ROUNDS = 8;
+const HOLDS_NEAR = 2;
 const EDGE_CLOSES = 0.005;
-const EDGE_MEETS = 0.0005;
 const EDGE_STRIDE = 0.02;
-const EDGE_WIDENS = 4;
+const CARBON_LEAST = 1e-12;
+
+const SETTING = [
+  "open",
+  "wet",
+  "flooded",
+  "cold",
+  "low",
+  "air",
+  "gases",
+  "ultraviolet",
+  "serpentine",
+  "acidity",
+  "heat",
+  "through",
+] as const satisfies (keyof Setting)[];
+
+function settingOf(surface: Surface): Setting {
+  const held = SETTING.filter((key) => surface[key] !== undefined);
+  return Object.fromEntries(held.map((key) => [key, surface[key]])) as unknown as Setting;
+}
+
+const COLDER = 0.98;
 const WIDTH_READS = 1;
 const WASH_AGREE = 1e-3;
 const UNPLATED: Ground = { plates: false, piped: 0 };
@@ -496,7 +535,18 @@ interface Nights {
 
 interface Escaping {
   within: (dissolved: Dissolved | null, least?: number) => Fled;
-  asked: number;
+  asked: () => number;
+}
+
+interface Pin {
+  carbon: number;
+  turning: boolean;
+  passed?: Passing;
+}
+
+interface Passing {
+  ledger: Ledger | undefined;
+  fled: number[];
 }
 const BALANCE_CLIMATE = 1e-5;
 const DIOXIDE = GASES.indexOf("carbon dioxide");
@@ -624,7 +674,8 @@ interface Drive {
   ground: Ground;
 }
 
-type Driving = Drive & { flows: Flows; mantle: number; held: number };
+type Flowing = Drive & { flows: Flows };
+type Driving = Flowing & { mantle: number; held: number };
 
 interface Makeup {
   mass: number;
@@ -644,7 +695,6 @@ interface Kept extends Makeup {
   limb: Limb | null;
   giving: number;
   weathered: Weathered | null;
-  cycling: boolean;
   steady: boolean;
   laid: boolean;
   through: boolean;
@@ -690,6 +740,10 @@ interface Swung {
   winter: Winter;
   frost: Frost;
   margins: Pick<Margins, "open">;
+}
+
+function stocksOf({ mantle, crust, store, surface, fled, organic, methane }: Hoard) {
+  return { mantle, crust, store, surface, fled, organic, methane };
 }
 
 function decidedBy(found: boolean, by: number, was: boolean | undefined): boolean {
@@ -889,6 +943,9 @@ export function shaped(
     laidSteam: 0,
     laidDeep: 0,
     decked: 0,
+    face: null,
+    turning: null,
+    resting: null,
     stood: standingOn(born, framing.radius),
     reading: null,
     degassing: EARTH_DEGASSED,
@@ -909,14 +966,27 @@ export function shaped(
       bare: null,
     },
   };
+  const lastLaid = (): Surface | undefined =>
+    books.face?.surface ?? books.surfaces[books.surfaces.length - 1];
+  const trapNow = (): Trap => books.face?.trap ?? books.trap;
+  const facing = <T>(face: Face | null, make: () => T): T => {
+    const before = books.face;
+    books.face = face ?? before;
+    try {
+      return make();
+    } finally {
+      books.face = before;
+    }
+  };
   const bedSeed = skeletonSeedOf(lot.vigor);
   let bedNow: Bed | null = null;
+  let searched: "found" | "lost" | null = null;
   const bedAt = (mass: number, radius: number, time: number, ground: Ground, facing: boolean) =>
     bedOf(mass, radius, ground.plates, ground.piped, bedSeed, time, poleOf(facing));
   const widthUnder = ({ grown, water }: Pick<Then, "grown" | "water">, aloft: number) =>
     widthHeld(grown, Math.max(0, water - aloft));
   const coverOver = (mass: number, radius: number, steam: number | null): Cover => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     const press = columnOf(mass, radius) / mass;
     let moles = 0;
     let weight = 0;
@@ -937,7 +1007,7 @@ export function shaped(
     }
     const mass = open / (4 * Math.PI * Real.pow(radius, 2));
     const steam = mass * gravityOf(node.mass, radius);
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     if (before === undefined) {
       return arose > freezing
         ? { ground: footOf(steam, LYING_HEAT), span: time - arose, limit, mass }
@@ -960,10 +1030,10 @@ export function shaped(
     };
   };
   const lastingOver: Lasting = (lacked, mass, radius) => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     const steam = (before?.gases?.[STEAM] ?? 0) * (before?.air ?? 0);
     const given = (lacked * (1 - BRIGHT_AIR)) / 4;
-    return steam > 0 && given < owedBy(steam, before.heat, gravityOf(mass, radius));
+    return steam > 0 && given < owedBy(steam, before?.heat ?? 0, gravityOf(mass, radius));
   };
   const storeFloor = (store: number, press: number, wet: number) =>
     Math.max(meltingAt(press, wet), frame.foot(store, press, wet));
@@ -976,7 +1046,7 @@ export function shaped(
   };
   const meltUnder = (node: Then, beneath: Beneath, radius: number, open: number): Melt | null => {
     const ferric = laidFerric(lot.redox);
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     const dry = node.light < node.boil;
     const { heat: lit, air, gases } = before ?? { heat: 0, air: 0, gases: [] };
     const vapor = partialOf({ gases, air }, STEAM);
@@ -1003,7 +1073,7 @@ export function shaped(
     };
   };
   const seaHeld = (mass: number, radius: number, open: number): Sea | null => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     if (before === undefined || !(before.open > 0)) {
       return null;
     }
@@ -1022,18 +1092,17 @@ export function shaped(
       : !steaming && (trap.laid === true || poured || rained());
   };
   const rained = (): boolean => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     return (
       before !== undefined &&
       before.heat >= FREEZING &&
       partialOf({ gases: before.gases ?? [], air: before.air }, STEAM) >= waterVapor(FREEZING)
     );
   };
-  const openBefore = (): boolean =>
-    books.surfaces[books.surfaces.length - 1]?.sea === true || rained();
+  const openBefore = (): boolean => lastLaid()?.sea === true || rained();
   const seaNow = ({ laid }: Trap): boolean => laid === true;
   const openHeld = ({ bands, margins }: Swung): boolean =>
-    decidedBy(bands.open > 0, margins.open, books.surfaces[books.surfaces.length - 1]?.sea);
+    decidedBy(bands.open > 0, margins.open, lastLaid()?.sea);
   const laidGiven = ({
     laid,
     through,
@@ -1283,7 +1352,7 @@ export function shaped(
     const sea = laidOver(trap, lying, mass, radius, bed, rise).flooded;
     const pressed = pressOn(lying, mass, radius, core, bed, rise);
     const floor = sea > 0 ? pressed : 0;
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     const air = before?.air ?? 0;
     const closed = (steam === null ? pressed : air) > CLOSED_FLOOR;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
@@ -1383,7 +1452,7 @@ export function shaped(
     ).value;
   };
   const sharingFor = (mass: number, radius: number) => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     const face = 4 * Math.PI * Real.pow(radius, 2);
     const pull = gravityOf(mass, radius);
     const pressing = (OXYGEN_PAIR * columnOf(mass, radius)) / mass;
@@ -1414,7 +1483,7 @@ export function shaped(
     time: number,
     land: number,
   ) => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     if (biota === null || !biota.oxygenic || !before?.gases?.length) {
       return null;
     }
@@ -1446,7 +1515,7 @@ export function shaped(
     };
   };
   const burningFor = (biota: Biota | null, held: boolean[], mass: number, radius: number) => {
-    const before = books.surfaces[books.surfaces.length - 1]?.gases;
+    const before = lastLaid()?.gases;
     if (biota === null || !(biota.methane > 0) || !held[METHANE] || !before?.length) {
       return null;
     }
@@ -1538,7 +1607,7 @@ export function shaped(
       ? { ...trap, cold: undefined, wet: undefined, sunk: 0 }
       : trap;
   const movedOver = (time: number): number =>
-    Math.max(0, time - Math.max(freezing, books.trap.coldAt));
+    Math.max(0, time - Math.max(freezing, trapNow().coldAt));
   const nitrogenOf = (degassed: number, part: number, column: number, mass: number) =>
     (nitrogenGiven(partedAt(part * share), degassed) * column) / mass;
   const deckOver = (
@@ -1550,7 +1619,7 @@ export function shaped(
   ): Deck =>
     books.surfaces.length === 0 ? NO_DECK : deckingOf({ sky: sky(), light, hue, radius, air });
   const deckFrom = (sky: () => Sky, light: number, radius: number, hue: number): Deck => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     return before === undefined || !(books.decked > 0)
       ? NO_DECK
       : deckOver(sky, light, radius, hue, before.air);
@@ -1574,7 +1643,7 @@ export function shaped(
   };
   const tippingAt: Tipped = (moment) => {
     const { time, light, mass, radius, hue } = moment;
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     const gases = before?.gases ?? [];
     const aired =
       before === undefined || before.air < THICK_AIR
@@ -1606,11 +1675,11 @@ export function shaped(
       : null;
     return crossing?.after.state ?? Number.POSITIVE_INFINITY;
   };
-  const seepAt: Seeping = () => {
-    const before = books.surfaces[books.surfaces.length - 1];
+  const seepIn = (share: number): Spell[] => {
+    const before = lastLaid();
     const { mass, radius } = books.stood;
     if (before === undefined || before.gases === undefined || before.air < THICK_AIR) {
-      return null;
+      return [];
     }
     const { air, heat } = before;
     const column = columnOf(mass, radius);
@@ -1622,7 +1691,7 @@ export function shaped(
         : null;
     const sea = melt === null ? seaHeld(mass, radius, before.water) : null;
     const rest = Math.max(0, gases[OXYGEN] - (books.ledger.oxygen * OXYGEN_PAIR * column) / mass);
-    return {
+    const seep: Seep = {
       air: ((air - gases[STEAM]) * mass) / column,
       held: (books.ledger.oxygen + books.ledger.dissolved + books.ledger.magma) * OXYGEN_PAIR,
       taken: () => books.sinkAhead() * OXYGEN_PAIR,
@@ -1632,7 +1701,12 @@ export function shaped(
         return upperAir({ ground: heat, gases, wet: before.flooded > 0 });
       },
     };
+    return [{ share, seep }];
   };
+  const seepAt: Seeping = () =>
+    books.turning === null
+      ? seepIn(1)
+      : books.turning.spells.flatMap(({ share, face }) => facing(face, () => seepIn(share)));
   const climateFrom = (
     volatilesOf: (dioxide: number) => Volatiles,
     place: Place,
@@ -1641,7 +1715,7 @@ export function shaped(
     wettest: number | null | undefined,
     shift: number,
   ) => {
-    let hint = books.surfaces[books.surfaces.length - 1]?.heat;
+    let hint = lastLaid()?.heat;
     let lifted: Lifted | null = null;
     return (dioxide: number, left = WHOLE) => {
       const whole = volatilesOf(dioxide);
@@ -1681,8 +1755,9 @@ export function shaped(
     redox: number,
     edged: boolean,
     round: Over | null,
+    pin: Pin | null,
   ): Hoarding => {
-    const last = books.surfaces[books.surfaces.length - 1];
+    const last = lastLaid();
     const begin: Over = {
       climate: { air: last?.air ?? 0, gases: last?.gases ?? [], heat: last?.heat ?? 0 },
       stands: books.hoard.stands ?? 0,
@@ -1769,7 +1844,7 @@ export function shaped(
     const airborne = free(books.hoard.surface - books.hoard.under) + books.hoard.methane;
     const gifts = carried.given + back;
     const shut: Shut | null =
-      frozen && pooled > 0
+      frozen && pooled > 0 && pin?.turning !== true
         ? {
             stood: airborne + (gifts > 0 ? ((gifts - sunken) * carried.sudden) / gifts : 0),
             brought: airborne + gifts - sunken,
@@ -1817,16 +1892,18 @@ export function shaped(
     const lasting = (amount: number, gone: number) => {
       const { stands, drawn: met } = drawnAt(amount, gone);
       const last = rateOf(met);
-      begun ??= drawnAt(stood, 0, 0, sky === begin ? sea : seaUnder(begin)).drawn;
-      walk = drawnThrough({
-        stood,
-        first: begun.land + begun.sea,
-        end: amount,
-        last: met.land + met.sea,
-        span: carried.span,
-      });
+      if (pin?.turning !== true) {
+        begun ??= drawnAt(stood, 0, 0, sky === begin ? sea : seaUnder(begin)).drawn;
+        walk = drawnThrough({
+          stood,
+          first: begun.land + begun.sea,
+          end: amount,
+          last: met.land + met.sea,
+          span: carried.span,
+        });
+      }
       standing = stands;
-      weathered = walk === null ? met : drawnBetween(begun, met, walk.mean);
+      weathered = walk === null || begun === null ? met : drawnBetween(begun, met, walk.mean);
       ending = met;
       const inorganic = rateOf(weathered);
       pacing = last - inorganic;
@@ -1841,15 +1918,27 @@ export function shaped(
     let { gone: leaving, fallen } = STILL;
     let flown = 0;
     let staying = top;
+    const aloftOf = (total: number, gone: number, passed: number) =>
+      pressed(partedAt(total / pressed(1), gone / pressed(1), passed).aloft);
+    const flownAt = (amount: number) => {
+      const total = pressed(free(amount));
+      const aloft = pressed(partedAt(free(amount), 0).aloft);
+      const leftAt = (_: number, gone: number) => total + gone;
+      ({ gone: leaving, fallen } = fleeing(aloft, { total, aloftOf, leftAt }, least));
+      flown = (leaving[DIOXIDE] * aloft) / pressed(1);
+      return flown;
+    };
     const flownOf = (amount: number, drawn: number) => {
+      if (pin?.turning === true) {
+        return flownAt(amount);
+      }
       const end = Math.max(0, top - drawn);
       const pace = amount > 0 ? drawn / amount : 0;
       const met = edged ? end : top;
       const { aloft } = partedAt(free(met), 0);
       const dissolved = {
         total: pressed(free(met)),
-        aloftOf: (total: number, gone: number, passed: number) =>
-          pressed(partedAt(total / pressed(1), gone / pressed(1), passed).aloft),
+        aloftOf,
         ...(shut === null
           ? {}
           : {
@@ -1928,10 +2017,22 @@ export function shaped(
       marking("fled-nitrogen", apart() === 0);
       return losses;
     };
+    if (pin !== null) {
+      losing(pin.carbon);
+    }
     const balanced =
-      holding && drawing
-        ? balancedOf(books.hoard.surface, given, carried.span, losing, () => losses + pacing, stood)
-        : top - flownOf(top, 0);
+      pin !== null
+        ? pin.carbon
+        : holding && drawing
+          ? balancedOf(
+              books.hoard.surface,
+              given,
+              carried.span,
+              losing,
+              () => losses + pacing,
+              stood,
+            )
+          : top - flownOf(top, 0);
     const held = carried.span > 0 ? (laying.methane * moles) / carried.span : 0;
     const sinking = lastingOf(weathered, carried, lidded) + laying.buried + held;
     const drawn = sinking * carried.span;
@@ -1940,19 +2041,28 @@ export function shaped(
       flownOf(balanced, drawnBeside(top - flown, balanced, drawn));
     }
     const kept = booked ? staying : balanced;
-    const taken = top - kept;
+    const passes = passingOf(face, carried.span, pressed(1));
+    const outrun =
+      pin?.turning === true &&
+      flown - (gifts - sunken) > OUTRUN * passes * sharedOf(free(kept), partition).aloft;
     const asked = drawn + flown;
-    const spread = asked > 0 ? (taken * flown) / asked : 0;
-    const fled = booked ? flown : spread;
-    const removed = taken - fled;
-    const organic = sinking > 0 ? (removed * laying.buried) / sinking : 0;
-    const methane = sinking > 0 ? (removed * held) / sinking : 0;
-    const laid = laidOf(removed - organic - methane, weathered, carried, lidded);
+    const spreadOf = (taken: number) => (asked > 0 ? (taken * flown) / asked : 0);
+    const laidBy = (removed: number) => {
+      const organic = sinking > 0 ? (removed * laying.buried) / sinking : 0;
+      const methane = sinking > 0 ? (removed * held) / sinking : 0;
+      return {
+        organic,
+        methane,
+        laid: laidOf(removed - organic - methane, weathered, carried, lidded),
+      };
+    };
+    const fled = booked ? flown : spreadOf(top - kept);
     const { aloft, over, under } = partedAt(free(kept), fled);
     const thinned = wetted && nitrogen > pressed(aloft) / FALL_FAR;
     const met = pool === undefined ? 0 : metBy({ aloft: over, under }, pool);
-    return {
-      hoard: {
+    const hoardOf = (kept: number, fled: number): Hoard => {
+      const { organic, methane, laid } = laidBy(top - kept - fled);
+      return {
         time: at.time,
         gathered: Math.max(books.hoard.gathered, hoarded * at.part),
         mantle: carried.mantle + laid.mantle,
@@ -1966,7 +2076,21 @@ export function shaped(
         organic: books.hoard.organic - back + organic,
         methane,
         flows,
+      };
+    };
+    return {
+      hoard: hoardOf(kept, fled),
+      booked: (change) => {
+        const kept = books.hoard.surface + change;
+        return hoardOf(kept, spreadOf(top - kept));
       },
+      reach: {
+        carbon: kept,
+        given: given / carried.span,
+        drawn: losses,
+        back: ending.land + ending.sea - lastingOf(ending, carried, lidded),
+      },
+      miss: top > 0 ? (balanced + losses * carried.span) / top - 1 : 0,
       dioxide: pressed(aloft),
       over: pressed(over),
       soaked: pooled > 0 ? under / pooled : 0,
@@ -1980,10 +2104,12 @@ export function shaped(
               bound: adsorbing,
             }
           : { total: pressed(free(kept) - under), bound: adsorbing },
-      giving: carried.span > 0 ? (carried.given + laid.back) / carried.span : 0,
+      giving:
+        carried.span > 0 ? (carried.given + laidBy(top - kept - fled).laid.back) / carried.span : 0,
       fallen: thinned ? Math.min(fallenIn(walk), fallen) : fallenIn(walk),
       fled: leaving,
       weathered: ending,
+      outrun,
       unmet: [...unmet],
     };
   };
@@ -1994,8 +2120,9 @@ export function shaped(
   }
   interface Template extends Used {
     wet: number | null | undefined;
+    frost: Frost | null;
+    open: boolean;
   }
-  let edge: { near: Template; read: number } | null = null;
   const zonedFor = (
     trap: Trap,
     at: Pick<Then, "time" | "mass" | "radius" | "light" | "boil"> & { part: number },
@@ -2010,12 +2137,12 @@ export function shaped(
     buryingAt: ((dioxide: number) => Burying) | null = null,
     back = 0,
     redox = lot.redox,
+    pin: Pin | null = null,
   ): {
     zoned: Zoned;
     given: Volatiles;
     carbon: Hoarding | null;
     fled: number[];
-    cycling: boolean;
   } => {
     const weathering = flows !== null && !lot.beyond;
     const column = columnOf(at.mass, at.radius);
@@ -2028,8 +2155,9 @@ export function shaped(
       coldest: number | undefined,
       wettest: number | null | undefined,
       over: Over | null = null,
+      pin: Pin | null = null,
     ) => {
-      const ground = Math.min(books.surfaces[books.surfaces.length - 1]?.heat ?? 0, coldest ?? 0);
+      const ground = Math.min(lastLaid()?.heat ?? 0, coldest ?? 0);
       const kept =
         trap.sunk > 0 &&
         wettest === null &&
@@ -2038,7 +2166,7 @@ export function shaped(
       const buried = kept
         ? (1 - (trap.bare ?? 0)) * Math.min(trap.sunk, (HYDRATE_HELD * open) / at.mass)
         : 0;
-      const carbon =
+      const carbonOf = (wash: Wash | null) =>
         flows === null || lot.beyond
           ? null
           : carbonAt(
@@ -2064,8 +2192,10 @@ export function shaped(
               redox,
               nights !== null && nights.edge > 0,
               over,
+              pin,
             );
-      const leaving = carbon?.fled ?? fleeing(null).within(null).gone;
+      const carbon = carbonOf(wash);
+      const leaving = pin?.passed?.fled ?? carbon?.fled ?? fleeing(null).within(null).gone;
       const volatiles = volatilesOf(carbon?.dioxide ?? null, leaving);
       const caged =
         carbon === null
@@ -2088,14 +2218,14 @@ export function shaped(
         ...(carbon === null ? {} : { brine: carbon.brine }),
       };
       const zoned = zonedClimate(given, place, before, rained || weathering);
-      return { zoned, given, carbon, fled: leaving, wash: washOf(zoned) };
+      return { zoned, given, carbon, fled: leaving, wash: washOf(zoned), carbonOf };
     };
     type Round = ReturnType<typeof roundOf>;
     type Drawing = Pick<Used, "wash" | "cold">;
     const frost = trap.frost;
     const from = thawedOf(frost);
     const thawing = ({ zoned }: Round) => thawedOf(zoned.frost) > from + THAWING;
-    const last = books.surfaces[books.surfaces.length - 1];
+    const last = lastLaid();
     const triedBy = ({ zoned }: Round, { over }: Used): Echo => ({
       read: Math.max(FREEZING, over?.climate.heat ?? last?.heat ?? 0),
       gave: Math.max(FREEZING, zoned.climate.heat),
@@ -2133,9 +2263,80 @@ export function shaped(
     const moved = (round: Round, used: Used, sought: Sought | null) =>
       shifted(round, used) || warmed(round, used, sought);
     const used: Used = { wash: trap.sinking, cold: trap.cold, over: null };
+    interface Rounds {
+      round: Round;
+      used: Used;
+      count: number;
+      out: boolean;
+      prior: number | null;
+      sought: Sought | null;
+    }
+    const isOpen = ({ zoned }: Round) => zoned.bands.open > 0;
+    const templateOf = ({ round }: Rounds, from: Frost | null = frost): Template => ({
+      frost: from,
+      open: isOpen(round),
+      wash: round.wash,
+      cold: round.zoned.cold,
+      wet: round.zoned.wet,
+      over: { climate: round.zoned.climate, stands: round.carbon?.hoard.stands ?? 0 },
+    });
+    interface Pinned {
+      from: Template;
+      sought: Sought | null;
+      chill: Sought | null;
+      now: Rounds | null;
+      turned: Rounds | null;
+      back: boolean;
+    }
+    const pinnedAt = (pin: Pin, from: Template, count: number): Rounds => {
+      const { value } = fixedPoint<Pinned>(
+        { from, sought: null, chill: null, now: null, turned: null, back: false },
+        ({ from: { wash, cold, wet, over, frost, open }, sought, chill, now, turned }) => {
+          const round = roundOf(frost, wash, cold, wet, over, pin);
+          const turn = (now?.count ?? count) + 1;
+          const used = { wash: round.wash, cold, over };
+          const laid = { round, used, count: turn, out: false, prior: null, sought };
+          if (isOpen(round) === open) {
+            const next = { ...templateOf(laid, frost), over: overOf(round, used, sought) };
+            const seeking = warmed(round, used, sought)
+              ? soughtBy(triedBy(round, used), sought)
+              : sought;
+            const chilled =
+              cold === undefined || next.cold === undefined
+                ? null
+                : { read: cold, gave: next.cold };
+            const colder = chilled === null ? 0 : headedFrom(chilled, chill) - chilled.gave;
+            return {
+              from: {
+                ...next,
+                ...(next.cold === undefined ? {} : { cold: next.cold + colder }),
+                ...(typeof next.wet === "number" ? { wet: next.wet + colder } : {}),
+              },
+              sought: seeking,
+              chill: chilled === null ? null : soughtBy(chilled, chill),
+              now: laid,
+              turned,
+              back: false,
+            };
+          }
+          const next = templateOf(laid, round.zoned.frost);
+          const back = turned !== null;
+          return { from: next, sought: null, chill: null, now: laid, turned: turned ?? laid, back };
+        },
+        ({ now, back }) => back || (now !== null && !moved(now.round, now.used, now.sought)),
+        SETTLE_ROUNDS,
+        null,
+      );
+      const now = (value.back ? value.turned : value.now) as Rounds;
+      const carbon = now.round.carbonOf(now.round.wash);
+      return { ...now, round: { ...now.round, carbon } };
+    };
+    if (pin !== null) {
+      return pinnedAt(pin, { ...used, wet: trap.wet, frost, open: last?.sea === true }, 0).round;
+    }
     const lone = roundOf(frost, used.wash, used.cold, trap.wet);
     if (lone.carbon === null) {
-      return { ...lone, cycling: false };
+      return lone;
     }
     const apart = (one: number, other: number) =>
       Math.max(one, other) > NIGHT_APART * Math.min(one, other);
@@ -2204,11 +2405,11 @@ export function shaped(
         }
       }
       const sides = { under: low.night, over: high.night };
-      const { asked } = fleeing(
+      const asked = fleeing(
         aloftOf(high.total, thick.given.brine as Brine),
         { ...sides, edge: high.total },
         thin.fled,
-      );
+      ).asked();
       return { ...sides, edge: most - low.total < asked / 2 ? low.total : high.total };
     };
     nights = nightsOf();
@@ -2217,14 +2418,6 @@ export function shaped(
     const opened = ({ zoned }: Round) => decidedBy(zoned.bands.open > 0, zoned.margins.open, false);
     const opening = (round: Round) => frozenOver && opened(round);
     const leaves = (round: Round) => opening(round) || thawing(round);
-    interface Rounds {
-      round: Round;
-      used: Used;
-      count: number;
-      out: boolean;
-      prior: number | null;
-      sought: Sought | null;
-    }
     const openOf = ({ round }: Rounds) => round.zoned.bands.open > 0;
     const settles = ({ round, used, out, sought }: Rounds) => out || !moved(round, used, sought);
     const met = ({ round, used, sought }: Omit<Rounds, "out">) =>
@@ -2248,128 +2441,58 @@ export function shaped(
       read: amountOf(used.wash, land),
       gave: amountOf(round.wash, land),
     });
-    const templateOf = ({ round }: Rounds): Template => ({
-      wash: round.wash,
-      cold: round.zoned.cold,
-      wet: round.zoned.wet,
-      over: { climate: round.zoned.climate, stands: round.carbon?.hoard.stands ?? 0 },
-    });
-    const laidOn = (amount: number, land: number[], from: Template, count: number): Rounds => {
-      const { value } = fixedPoint<{ from: Template; now: Rounds | null }>(
-        { from, now: null },
-        ({ from: { wash, cold, wet, over }, now }) => {
-          const drawing = wash ?? UNWASHED;
-          const share = amount / amountOf(drawing, land);
-          const used = {
-            wash: { ...drawing, bare: drawing.bare.map((bare) => share * bare) },
-            cold,
-            over,
-          };
-          const round = roundOf(frost, used.wash, cold, wet, over);
-          const turn = (now?.count ?? count) + 1;
-          const laid = { round, used, count: turn, out: false, prior: null, sought: null };
-          const next = templateOf(laid);
-          return { from: amountOf(next.wash, land) > 0 ? next : { ...next, wash }, now: laid };
-        },
-        ({ now }) => now !== null && (!openOf(now) || !warmed(now.round, now.used, null)),
-        SETTLE_ROUNDS,
-        null,
-      );
-      return value.now as Rounds;
-    };
-    interface Balancing {
-      now: Rounds;
-      open: Rounds;
-      over: Rounds | null;
-      near: Template;
-      stride: number;
-      steep: number | null;
-    }
-    const crossed = (seen: Rounds[]): Balancing | null => {
+    const crossed = (seen: Rounds[]): { froze: Rounds; now: Rounds } | null => {
       const [froze, now] = seen.slice(-2);
       if (last?.sea !== true || now === undefined || !openOf(now) || openOf(froze)) {
         return null;
       }
       const { land } = now.round.wash;
-      const past = { ...used, wet: trap.wet };
-      const gives = (one: Template | undefined) => amountOf(one?.wash ?? null, land) > 0;
-      const near = [edge?.near, past].find(gives) ?? templateOf(now);
       const [shut, opened] = [drawnOn(land, froze), drawnOn(land, now)];
-      return shut.read > opened.read && opened.gave > opened.read
-        ? { now, open: now, over: froze, near, stride: EDGE_STRIDE, steep: null }
-        : null;
+      return shut.read > opened.read && opened.gave > opened.read ? { froze, now } : null;
     };
-    const balancedFrom = (from: Balancing): Rounds => {
-      const { land } = from.open.round.wash;
-      const drawnBy = (one: Rounds) => drawnOn(land, one);
-      const missOf = (one: Rounds) => Math.abs(drawnBy(one).gave / drawnBy(one).read - 1);
-      const touching = (low: Rounds, high: Rounds) =>
-        drawnBy(low).read >= (1 - EDGE_MEETS * (1 + 1e-6)) * drawnBy(high).read;
-      const stands = ({ now }: Balancing) =>
-        openOf(now) &&
-        missOf(now) <= EDGE_CLOSES &&
-        !warmed(now.round, now.used, null) &&
-        Math.abs((now.round.zoned.cold ?? 0) / (now.used.cold ?? 0) - 1) <= EDGE_CLOSES;
-      const amountIn = ({ open, over, stride, steep }: Balancing) => {
-        const { read, gave } = drawnBy(open);
-        if (over === null) {
-          return read * (1 + stride);
-        }
-        const most = drawnBy(over).read;
-        if (touching(open, over)) {
-          return most;
-        }
-        const middle = (read + most) / 2;
-        const aimed = steep === null ? most * (1 - stride) : read + (gave - read) / (1 + steep);
-        return aimed > read && aimed < (1 - EDGE_MEETS / 2) * most ? aimed : middle;
+    const surfaceIn = ({ round }: Rounds) => round.carbon?.hoard.surface ?? 0;
+    const balancedFrom = ({ froze, now }: { froze: Rounds; now: Rounds }): Rounds => {
+      interface Side {
+        at: number;
+        miss: number;
+        read: Rounds;
+      }
+      const most = Real.log(surfaceIn(now));
+      const least = Math.min(Real.log(surfaceIn(froze)), most - EDGE_STRIDE);
+      const sideOf = (at: number, near: Rounds): Side => {
+        const read = pinnedAt(
+          { carbon: Real.exp(at), turning: false },
+          templateOf(near),
+          now.count,
+        );
+        const miss = read.round.carbon?.miss ?? 0;
+        return { at, miss: openOf(read) ? miss : Number.NaN, read };
       };
-      const { value } = fixedPoint<Balancing>(
-        from,
-        (sides) => {
-          const { open, over, steep } = sides;
-          const first = sides.now === from.now && edge !== null ? edge.read : amountIn(sides);
-          const now = laidOn(first, land, sides.near, sides.now.count);
-          const stride = sides.now === from.now ? sides.stride : EDGE_WIDENS * sides.stride;
-          if (!openOf(now)) {
-            return { ...sides, now, over: now, stride };
-          }
-          const [before, after] = [drawnBy(open), drawnBy(now)];
-          const next = {
-            now,
-            near: after.gave > 0 ? templateOf(now) : sides.near,
-            stride,
-            steep:
-              open === from.open || after.read === before.read
-                ? steep
-                : Math.max(0, (before.gave - after.gave) / (after.read - before.read)),
+      const { value } = fixedPoint<{ low: Side; high: Side; found: Side | null }>(
+        {
+          low: { at: least, miss: Number.NaN, read: froze },
+          high: { at: most, miss: Number.NaN, read: now },
+          found: null,
+        },
+        ({ low, high }) => {
+          const middle = (low.at + high.at) / 2;
+          const aimed = low.at - (low.miss * (high.at - low.at)) / (high.miss - low.miss);
+          const side = sideOf(aimed > low.at && aimed < high.at ? aimed : middle, high.read);
+          return {
+            low: side.miss > 0 ? low : side,
+            high: side.miss > 0 ? side : high,
+            found: Math.abs(side.miss) <= EDGE_CLOSES ? side : null,
           };
-          if (after.read > after.gave) {
-            return { ...next, open, over: now };
-          }
-          const [above] = [over, from.over].filter(
-            (one) => one !== null && drawnBy(one).read > after.read * (1 + 1e-9),
-          );
-          return { ...next, open: now, over: above ?? null };
         },
-        (sides) => {
-          const { now, open, over } = sides;
-          return (
-            stands(sides) ||
-            (over !== null && touching(open, over) && (openOf(over) || now === over))
-          );
-        },
+        ({ low, high, found }) => found !== null || high.at - low.at <= EDGE_CLOSES,
         EDGE_ROUNDS,
         "rounds",
       );
-      const { now, open, over } = value;
-      const taken =
-        stands(value) || over === null
-          ? now
-          : openOf(over) && missOf(open) < missOf(over)
-            ? open
-            : over;
-      edge = { near: value.near, read: drawnBy(taken).read };
-      return taken;
+      const { read } = value.found ?? value.low;
+      const { wash, cold, wet, over } = templateOf(read);
+      const round = roundOf(frost, wash, cold, wet, over);
+      searched = value.found !== null && isOpen(round) ? "found" : "lost";
+      return { ...read, round, used: { wash, cold, over } };
     };
     const roundsFrom = (from: Rounds, out: (round: Round) => boolean): Rounds => {
       const seen = [from];
@@ -2491,7 +2614,7 @@ export function shaped(
             : other,
       },
     );
-    return { ...settled.read.round, cycling: !settled.held };
+    return settled.read.round;
   };
   type Balance = ReturnType<typeof zonedFor>;
   type Solved = Balance & { swung: Swung; trap: Trap };
@@ -2572,13 +2695,13 @@ export function shaped(
     return { ...settled.read, decked: settled.state };
   };
   const quenchedBy = ({ crown }: Beneath, open: number): number => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     return crown === undefined || !(open > 0) || before === undefined || before.laid === true
       ? 0
       : crown.leads * Math.max(0, before.heat - UNDER_ICE);
   };
   const readOn =
-    (at: At, { degassed, flows, rise, power, beneath, ground }: Drive) =>
+    (at: At, { degassed, flows, rise, power, beneath, ground }: Drive, pin: Pin | null = null) =>
     (radius: number, found: Weathered | null, trap: Trap) => {
       const { time, mass, open, biota } = at;
       const column = columnOf(mass, radius);
@@ -2593,7 +2716,7 @@ export function shaped(
       const steam = closing === undefined ? null : steamOver(closing, open);
       const bed = bedAt(mass, radius, time, ground, at.sky.facing);
       const land = 1 - laidOver(trap, open - (steam ?? 0), mass, radius, bed, rise).flooded;
-      const breath =
+      const breathed =
         closing === undefined || flows === null
           ? null
           : breathAt(
@@ -2613,6 +2736,10 @@ export function shaped(
               breathingFor(biota, at.holding, mass, radius, time, land),
               found,
             );
+      const breath =
+        breathed === null || pin?.passed?.ledger === undefined
+          ? breathed
+          : { ...breathed, ledger: pin.passed.ledger };
       const airing = airingOf(breath, mass, radius, land);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
         stockOf(
@@ -2643,10 +2770,10 @@ export function shaped(
         const below =
           sea > 0 ? stock.map((amount, index) => (index === OXYGEN ? amount * sea : 0)) : null;
         return pulling === null
-          ? { within: () => STILL, asked: 0 }
+          ? { within: () => STILL, asked: () => 0 }
           : {
               within: (dissolved, least) => fledWithin(stock, pulling, dissolved, least, below),
-              asked: nights === null ? 0 : wantedOf(stock, pulling)[DIOXIDE],
+              asked: () => wantedOf(stock, pulling)[DIOXIDE],
             };
       };
       const volatilesUnder =
@@ -2714,6 +2841,7 @@ export function shaped(
               buryingFor(biota, volatilesOf),
               back,
               breath?.redox,
+              pin,
             ),
           place,
           from,
@@ -2726,14 +2854,23 @@ export function shaped(
         at.boil === undefined || at.light < at.boil,
         darkened ? { ...trap, frost: FROZEN_OVER } : trap,
       );
-      return { ...solved, place, column, flow, under, lag, breath, stockAt, bed };
+      const sea = openHeld(solved.swung);
+      return { ...solved, sea, place, column, flow, under, lag, breath, stockAt, bed };
     };
-  type Read = ReturnType<ReturnType<typeof readOn>>;
-  interface Taken {
-    node: Then;
-    drive: Driving;
+  type Read = ReturnType<ReturnType<typeof readOn>> & {
+    turned?: Turns;
+    breathed?: Breath;
+  };
+  interface Stepped {
     at: At;
     read: Read;
+    turning: Turning | null;
+    resting: Face | null;
+    closes: number | null;
+  }
+  interface Taken extends Stepped {
+    node: Then;
+    drive: Driving;
   }
   const laidIn = (read: Read): Weathered | null =>
     read.breath?.lived && read.carbon !== null ? read.carbon.weathered : null;
@@ -2791,11 +2928,10 @@ export function shaped(
       biota: biotaAt(node.time),
     };
   };
-  const stepOf = (node: Then, drive: Drive) => {
-    edge = null;
+  const stepOf = (node: Then, drive: Drive, pin: Pin | null = null) => {
     const at = atOf(node);
-    const read = readOn(at, drive);
-    const released = releasedAt(books.trap, node.time);
+    const read = readOn(at, drive, pin);
+    const released = releasedAt(trapNow(), node.time);
     const start = { ...released, laid: heldSea(released, node.light >= node.boil, node.poured) };
     const steamed = node.light >= node.boil && node.steady ? at.open : 0;
     const aloftOf = (one: Read) => (steamIn(one.zoned.climate) * node.mass) / one.column;
@@ -2823,7 +2959,7 @@ export function shaped(
     const melted = shiftedFlows(flows, books.ledger.flows).melted;
     const laidNow = read.trap.laid === true;
     const throughKept = laidNow && read.trap.through;
-    const lain = books.surfaces[books.surfaces.length - 1]?.laid === true;
+    const lain = lastLaid()?.laid === true;
     const { climate, closing } = read.zoned;
     const freezes =
       laidNow &&
@@ -2834,7 +2970,7 @@ export function shaped(
     return {
       since: node.time,
       heat: trim(climate.heat),
-      sea: openHeld(read.swung),
+      sea: read.sea,
       air: trim(climate.air),
       water: trim(at.open),
       held: trim(node.held),
@@ -2846,8 +2982,17 @@ export function shaped(
         breath: read.breath,
         flow: read.flow,
         melt: span > 0 ? Math.max(0, melted) / span : 0,
-        cycling: read.cycling,
+        cycling: read.turned !== undefined,
       }),
+      ...(read.turned === undefined
+        ? {}
+        : {
+            turns: {
+              ...read.turned,
+              warm: trim(read.turned.warm),
+              period: trim(read.turned.period),
+            },
+          }),
       ultraviolet: litAt(node.time, node.distance),
       ...(laidNow && !throughKept && read.carbon !== null
         ? {
@@ -2870,6 +3015,244 @@ export function shaped(
       ...trimmedBands(read.swung.bands),
     };
   };
+  const trapAfter = (node: Then, { zoned, swung, trap, place }: Read, time: number): Trap => {
+    const laid = trap.laid === true;
+    return {
+      frost: swung.frost,
+      cold: zoned.cold,
+      wet: zoned.wet,
+      shift: zoned.shift,
+      sunk: (cagedIn(swung.bands) * 4 * Math.PI * Real.pow(place.radius, 2)) / node.mass,
+      coldAt: time,
+      washing: zoned.rain === null ? null : washOf(zoned),
+      sinking: washOf(zoned),
+      laid,
+      through: laid && trap.through,
+      left: laid ? basined(trap) : trap.laid === false ? trap.left : 0,
+      bare: null,
+    };
+  };
+  const faceAt = (node: Then, { at, read }: Stepped, flows: Flows, time: number): Face => ({
+    surface: surfaceOf(node, at, read, flows),
+    trap: trapAfter(node, read, time),
+  });
+  interface Sounded extends Stepped, Sounding {
+    carbon: Hoarding;
+    face: Face | null;
+  }
+  const soundingOf = (node: Then, drive: Flowing, faces: Record<Side, Face | null>) => {
+    const { coldAt } = books.trap;
+    const faceOf = (one: Sounded | Side): Face | null => {
+      if (typeof one === "string") {
+        return faces[one];
+      }
+      one.face ??= faceAt(node, one, drive.flows, coldAt);
+      return one.face;
+    };
+    return (carbon: number, beside: Sounded | Side, passed?: Passing): Sounded | null => {
+      const pin = { carbon, turning: true, ...(passed === undefined ? {} : { passed }) };
+      const { at, read } = facing(faceOf(beside), () => stepOf(node, drive, pin));
+      if (read.carbon === null || !at.holding[DIOXIDE]) {
+        return null;
+      }
+      const { reach } = read.carbon;
+      const { sea: open, carbon: booked } = read;
+      const alone = { turning: null, resting: null, closes: null, face: null };
+      return { at, read, ...alone, open, reach, carbon: booked };
+    };
+  };
+  const turnedOf = (
+    node: Then,
+    drive: Flowing,
+    start: Start,
+    faces: Record<Side, Face | null>,
+  ): Stepped | null => {
+    const span = node.time - books.hoard.time;
+    const soundedAt = soundingOf(node, drive, faces);
+    const { surface: laid, mantle, crust, store, organic } = books.hoard;
+    const owned = laid + mantle + crust + store + organic + start.seat.carbon;
+    const found = branchesFrom(soundedAt, start, { low: CARBON_LEAST * owned, high: owned });
+    if (found === null) {
+      return null;
+    }
+    const { open, frozen, edges } = found;
+    const starvedIn = ({ shares }: Passed) =>
+      shares.frozen.some(({ time }, index) => time > 0 && frozen[index].carbon.outrun);
+    const whole = passedOver(found, start.seat, span);
+    const starved = starvedIn(whole);
+    if (starved && (!start.seat.open || start.seat.held)) {
+      return null;
+    }
+    const { shares, seat, cycle } =
+      starved && whole.cycle !== null
+        ? passedOver({ ...found, balance: "frozen" }, start.seat, span)
+        : whole;
+    if (strayed(found, seat)) {
+      return null;
+    }
+    const parts = [
+      ...shares.open.map((share, index) => ({ one: open[index], ...share })),
+      ...shares.frozen.map((share, index) => ({ one: frozen[index], ...share })),
+    ]
+      .filter(({ time }) => time > 0)
+      .map(({ one, time, change }) => ({
+        one,
+        share: time / span,
+        change: change / (time / span),
+      }));
+    const breathing = parts.flatMap(({ one, share }) =>
+      one.read.breath === null ? [] : [{ share, value: one.read.breath }],
+    );
+    const mean = breathing.length === 0 ? null : mixedOf(breathing);
+    const ledger =
+      mean === null ? undefined : { ...mean.ledger, time: node.time, flows: drive.flows };
+    const fled = parts[0].one.read.fled.map((_, gas) =>
+      parts.reduce((sum, { one, share }) => sum + share * one.read.fled[gas], 0),
+    );
+    const { open: warm, carbon } =
+      seat.held && cycle !== null ? cycle.at(phaseOf(node.time, cycle.period, lot.vigor)) : seat;
+    const side = warm ? open : frozen;
+    const beside =
+      (warm
+        ? side.find(({ reach }) => reach.carbon >= carbon)
+        : side.findLast(({ reach }) => reach.carbon <= carbon)) ?? side[warm ? side.length - 1 : 0];
+    const told = soundedAt(carbon, beside, { ledger, fled });
+    const shown = told !== null && told.open === warm ? told : beside;
+    const mixed = mixedOf(
+      parts.map(({ one, share, change }) => ({
+        share,
+        value: stocksOf(one.carbon.booked(change)),
+      })),
+    );
+    const { hoard } = shown.carbon;
+    const under = hoard.surface > 0 ? (mixed.surface * hoard.under) / hoard.surface : 0;
+    const spanOf = (side: Share[]) => side.reduce((sum, { time }) => sum + time, 0);
+    const warmth = spanOf(shares.open) / span;
+    const nearestIn = (side: Sounded[], carbon: number) =>
+      side.reduce((near, one) =>
+        Math.abs(one.reach.carbon - carbon) < Math.abs(near.reach.carbon - carbon) ? one : near,
+      );
+    const midOf = (side: Sounded[], passed: Share[]) => {
+      const held = passed.reduce((sum, { time }, at) => sum + time * side[at].reach.carbon, 0);
+      return nearestIn(side, held / spanOf(passed));
+    };
+    const spells = [
+      { warm: true, share: warmth, side: open, passed: shares.open },
+      { warm: false, share: 1 - warmth, side: frozen, passed: shares.frozen },
+    ].flatMap(({ warm, share, side, passed }) =>
+      cycle === null || !(spanOf(passed) > 0)
+        ? []
+        : [{ warm, share, face: faceAt(node, midOf(side, passed), drive.flows, node.time) }],
+    );
+    const other = spells.find(({ warm }) => warm !== shown.open)?.face;
+    const turns = seat.held || spells.length > 1;
+    const dioxideAt = (carbon: number) =>
+      partialOf(faceAt(node, nearestIn(frozen, carbon), drive.flows, node.time).surface, DIOXIDE);
+    return {
+      at: shown.at,
+      read: {
+        ...shown.read,
+        fled,
+        carbon: { ...shown.carbon, hoard: { ...hoard, ...mixed, under }, fallen: 1 },
+        breath:
+          shown.read.breath === null || ledger === undefined
+            ? shown.read.breath
+            : { ...shown.read.breath, ledger },
+        ...(mean === null || ledger === undefined ? {} : { breathed: { ...mean, ledger } }),
+        ...(cycle === null || !turns
+          ? {}
+          : {
+              turned: {
+                warm: warmth,
+                period: cycle.period,
+                dioxide: { froze: dioxideAt(edges.low), thawed: dioxideAt(edges.high) },
+                drawn: mixedOf(
+                  parts.map(({ one, share }) => ({ share, value: one.carbon.weathered })),
+                ),
+                ...(other === undefined ? {} : { other: settingOf(other.surface) }),
+              },
+            }),
+      },
+      resting:
+        cycle === null && !shown.open && !starved
+          ? faceAt(node, shown, drive.flows, node.time)
+          : null,
+      closes:
+        cycle === null && !seat.open && start.seat.open
+          ? books.hoard.time + spanOf(shares.open)
+          : null,
+      turning:
+        cycle === null
+          ? null
+          : {
+              ...edges,
+              open: faceAt(node, open[open.length - 1], drive.flows, node.time),
+              frozen: faceAt(node, frozen[0], drive.flows, node.time),
+              seat,
+              spells: spells.map(({ share, face }) => ({ share, face })),
+            },
+    };
+  };
+  const holds = (node: Then, drive: Flowing, plain: Stepped): boolean => {
+    const { carbon, zoned } = plain.read;
+    if (carbon === null || searched !== "found") {
+      return false;
+    }
+    const face = faceAt(node, plain, drive.flows, books.trap.coldAt);
+    const pin = { carbon: carbon.hoard.surface, turning: true };
+    const { read } = facing(face, () => stepOf(node, drive, pin));
+    return read.sea && Math.abs(read.zoned.climate.heat - zoned.climate.heat) < HOLDS_NEAR;
+  };
+  const passedOf = (node: Then, drive: Flowing, placed: boolean): Stepped => {
+    const { turning, resting } = books;
+    if (resting !== null) {
+      const seat = { open: false, carbon: books.hoard.surface, held: false };
+      const start = { seat, edges: null, cold: seat.carbon };
+      const rested = turnedOf(node, drive, start, { open: null, frozen: resting });
+      if (rested !== null) {
+        return rested;
+      }
+    }
+    if (turning !== null) {
+      const { seat, low, high } = turning;
+      const start = { seat, edges: { low, high }, cold: COLDER * low };
+      const turned = turnedOf(node, drive, start, turning);
+      if (turned !== null) {
+        return turned;
+      }
+    }
+    const open = turning?.seat.open ?? ((regimeNow ?? 0) & OPEN_HELD) > 0;
+    const face = turning === null ? null : turning[open ? "open" : "frozen"];
+    searched = null;
+    const plain = {
+      ...facing(face, () => stepOf(node, drive)),
+      turning: null,
+      resting: null,
+      closes: null,
+    };
+    const { carbon, sea } = plain.read;
+    if (
+      turning !== null ||
+      regimeNow === null ||
+      carbon === null ||
+      (placed && !open) ||
+      (sea === open && (searched === null || holds(node, drive, plain)))
+    ) {
+      return plain;
+    }
+    const seat = { open, carbon: books.hoard.surface, held: false };
+    const other = sea ? null : faceAt(node, plain, drive.flows, books.trap.coldAt);
+    const faces = open ? { open: null, frozen: other } : { open: other, frozen: null };
+    const cold = open ? COLDER * Math.min(carbon.hoard.surface, seat.carbon) : seat.carbon;
+    const leaves = open && !sea;
+    const turned = turnedOf(node, drive, { seat, edges: null, cold, leaves }, faces);
+    if (turned === null) {
+      return plain;
+    }
+    const falls = open && sea && !turned.read.sea;
+    const stands = turned.turning === null && (turned.read.sea || falls);
+    return (placed ? stands : falls || !differs({ node, ...turned })) ? turned : plain;
+  };
   const commit = (node: Then, at: At, read: Read, degassed: number) => {
     const {
       zoned,
@@ -2889,7 +3272,7 @@ export function shaped(
       books.hoard = carbon.hoard;
       carbon.unmet.forEach(missedAt);
       for (const audit of audits) {
-        audit(books.hoard, breath, books.ledger);
+        audit(books.hoard, read.breathed ?? breath, books.ledger);
       }
     }
     if (breath !== null) {
@@ -2910,21 +3293,7 @@ export function shaped(
       books.fled[NITROGEN] = (given * node.mass) / column;
     }
     books.escaped = walk.nodes.length;
-    const laidNow = read.trap.laid === true;
-    books.trap = {
-      frost: swung.frost,
-      cold: zoned.cold,
-      wet: zoned.wet,
-      shift: zoned.shift,
-      sunk: (cagedIn(swung.bands) * 4 * Math.PI * Real.pow(radius, 2)) / node.mass,
-      coldAt: node.time,
-      washing: zoned.rain === null ? null : washOf(zoned),
-      sinking: washOf(zoned),
-      laid: laidNow,
-      through: laidNow && read.trap.through,
-      left: laidNow ? basined(read.trap) : read.trap.laid === false ? read.trap.left : 0,
-      bare: null,
-    };
+    books.trap = trapAfter(node, read, node.time);
     books.stood = standingOn(node.mass, radius);
     books.reading = zoned.frozen ? { given, place, light: node.light } : null;
     bedNow = read.bed;
@@ -2968,7 +3337,6 @@ export function shaped(
           : null,
       giving: read.carbon?.giving ?? 0,
       weathered: read.carbon?.weathered ?? null,
-      cycling: read.cycling,
       steady: at.steady,
       laid: laidNow,
       through: laidNow && read.trap.through,
@@ -3016,7 +3384,6 @@ export function shaped(
     limb: null,
     giving: 0,
     weathered: null,
-    cycling: false,
     steady,
     laid: false,
     through: false,
@@ -3110,7 +3477,7 @@ export function shaped(
       biota: biotaAt(site.star.age),
     };
     const read = readOn(at, drive);
-    const released = releasedAt(books.trap, site.star.age);
+    const released = releasedAt(trapNow(), site.star.age);
     const steamy = at.boil !== undefined && at.light >= at.boil;
     const start = { ...released, laid: heldSea(released, steamy) };
     const steamed = steamy ? steaming : 0;
@@ -3133,7 +3500,7 @@ export function shaped(
     const { at, read } =
       aged !== null && aged.node === node && sameDrive(aged.drive, drive)
         ? aged
-        : stepOf(node, drive);
+        : passedOf(node, { ...drive, flows }, false);
     closing.splice(0, 1, { node, at, read });
     const { mass } = node;
     const after = (share: number) => (share * born) / mass;
@@ -3188,7 +3555,7 @@ export function shaped(
     gases: [],
   });
   const mixedNow = (): Mixed => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     const node = walk.nodes[walk.nodes.length - 1];
     if (before?.gases === undefined || node === undefined) {
       return UNMIXED;
@@ -3233,7 +3600,8 @@ export function shaped(
             const bed = bedNow ?? rockBedOf(node.mass, radius, false, 0);
             return breathAt(books.trap, next, node, flows, node.mass, radius, open, rise, bed).sink;
           };
-    walk.to(time, held, beneath, books.surfaces.length === 0 ? undefined : openBefore());
+    const open = books.turning !== null || openBefore();
+    walk.to(time, held, beneath, books.surfaces.length === 0 ? undefined : open);
   };
   let drove: Drove | null = null;
   let droveBefore: Drove | null = null;
@@ -3256,15 +3624,18 @@ export function shaped(
       (laid ? 1 : 0) +
       (laid && read.trap.through ? 2 : 0) +
       (flooded > 0 ? 4 : 0) +
-      (openHeld(read.swung) ? OPEN_HELD : 0) +
-      (read.swung.bands.facing && openHeld(read.swung) && read.zoned.climate.heat > FREEZING
-        ? WARM_HELD
-        : 0) +
-      (at.open >= DAMP_LEAST * at.mass && node.light >= node.boil ? 16 : 0)
+      (read.sea ? OPEN_HELD : 0) +
+      (read.swung.bands.facing && read.sea && read.zoned.climate.heat > FREEZING ? WARM_HELD : 0) +
+      (at.open >= DAMP_LEAST * at.mass && node.light >= node.boil ? BOILS_HELD : 0)
     );
   };
+  const differs = (taken: Pick<Taken, "node" | "at" | "read" | "turning">): boolean => {
+    const apart = regimeOf(taken) ^ (regimeNow ?? 0);
+    const turns = taken.turning !== null || books.turning !== null;
+    return (turns ? apart & BOILS_HELD : apart) !== 0;
+  };
   const driveAt = (time: number, aimed: number, now: Driving): Driving => {
-    const before = books.surfaces[books.surfaces.length - 1];
+    const before = lastLaid();
     const plates = before === undefined ? now.ground.plates : platesOf(before);
     const plated =
       plates === now.ground.plates
@@ -3302,7 +3673,7 @@ export function shaped(
   };
   const triedAt = (time: number, drive: Driving): Taken => {
     const node = walkOne(time, drive);
-    return { node, drive, ...stepOf(node, drive) };
+    return { node, drive, ...passedOf(node, drive, true) };
   };
   const deepUnder = ({ node, read }: Taken, { sea, water }: Surface): number => {
     const { heat } = read.zoned.climate;
@@ -3318,6 +3689,13 @@ export function shaped(
   };
   const committed = (taken: Taken) => {
     const { node, at, read, drive } = taken;
+    for (const listener of listeners) {
+      const { open = null, frozen = null } = books.turning ?? {};
+      const own = soundingOf(node, drive, { open, frozen });
+      const sound = (carbon: number, beside: Side | Sounding) =>
+        own(carbon, beside as Side | Sounded);
+      listener({ time: node.time, carbon: books.hoard.surface, sound });
+    }
     const surface = surfaceOf(node, at, read, drive.flows, drive.beneath);
     commit(node, at, read, drive.degassed);
     books.surfaces.push(surface);
@@ -3329,6 +3707,8 @@ export function shaped(
     walk.ahead();
     droveBefore = drove;
     drove = droveOf(node.time, drive);
+    books.turning = taken.turning;
+    books.resting = taken.resting;
     regimeNow = regimeOf({ node, at, read });
   };
   const locate = (
@@ -3358,7 +3738,7 @@ export function shaped(
       tries.set(time, taken);
       return taken;
     };
-    const turned = (time: number) => time >= until || regimeOf(takenAt(time)) !== regimeNow;
+    const turned = (time: number) => time >= until || differs(takenAt(time));
     const halvedTo = (
       low: number,
       high: number,
@@ -3379,8 +3759,10 @@ export function shaped(
       }
       return { under, over, pending: null, missed: false };
     };
+    const { closes } = met;
     const between = (low: number, high: number, width: number, early: boolean) => {
       let [calm, turn] = [low, Math.min(high, until)];
+      let aims = closes === null ? 0 : 2;
       let guessing = early;
       for (;;) {
         const known = (time: number) => (time <= calm ? false : time >= turn ? true : null);
@@ -3395,7 +3777,15 @@ export function shaped(
           ? halvedTo(low, high, width, (time) => known(time) ?? true).over
           : Number.NaN;
         guessing = false;
-        const time = lowest > calm && lowest < turn ? lowest : pending;
+        const beside =
+          closes !== null && aims > 0
+            ? halvedTo(low, high, width, (time) => known(time) ?? time >= closes)
+            : null;
+        aims -= 1;
+        const time =
+          [beside?.over, beside?.under, lowest].find(
+            (at) => at !== undefined && at > calm && at < turn,
+          ) ?? pending;
         [calm, turn] = turned(time) ? [calm, time] : [time, turn];
       }
     };
@@ -3438,17 +3828,17 @@ export function shaped(
       if (time === walk.frozen && passed.has(time)) {
         now = { ...now, held: node.held };
       }
-      if (
-        passed.has(time) ||
-        (!ending && books.surfaces[books.surfaces.length - 1]?.since === node.time)
-      ) {
+      if (passed.has(time) || (!ending && lastLaid()?.since === node.time)) {
         continue;
       }
       const degassing = books.degassing;
       const { sinkAhead } = books;
       const again: Taken | null = solved?.node.time === time ? solved : null;
       solved = null;
-      let tried = again === null ? { node, drive, ...stepOf(node, drive) } : { ...again, node };
+      let tried =
+        again === null
+          ? { node, drive, ...passedOf(node, drive, placed.has(time)) }
+          : { ...again, node };
       const fallen = tried.read.carbon?.fallen ?? 1;
       const told = settled !== null && time === site.star.age;
       if (!told && time !== fell && time !== located && start !== undefined && fallen < FALL_SOON) {
@@ -3475,7 +3865,7 @@ export function shaped(
         start !== undefined &&
         regimeNow !== null
       ) {
-        if (regimeOf(tried) !== regimeNow) {
+        if (differs(tried)) {
           const end = Math.min(
             walk.endOf(time),
             closingStep?.from === start ? closingStep.by : Number.POSITIVE_INFINITY,
@@ -3515,7 +3905,7 @@ export function shaped(
         Object.assign(books, { degassing, sinkAhead });
         cutBehind = cuts ? time : null;
         cutLast = cuts ? time : cutLast;
-        cutOpen = cuts && regimeOf(tried) === regimeNow ? time : null;
+        cutOpen = cuts && !differs(tried) ? time : null;
         return null;
       }
       committed(tried);

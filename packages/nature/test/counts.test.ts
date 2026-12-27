@@ -514,6 +514,13 @@ test("a past turns where its state differs from both neighbours at two steps in 
     { at: 7, cause: "impact" },
     { at: 10, cause: "other" },
   ]);
+  const drawn = { land: 0, sea: 0 };
+  const dioxide = { froze: 100, thawed: 1e4 };
+  const cycled = { cycling: true, turns: { warm: 0.2, period: 20 * MYR, dioxide, drawn } };
+  const phases = turning.map((step, at) => ({ ...step, heat: 200 + 80 * (at % 2), ...cycled }));
+  assert.ok(phases.every((step) => stateOf(step) === "turning"));
+  assert.deepEqual(turnsOf(phases), []);
+  assert.deepEqual(spikesOf([turning[0], ...phases], from, null), []);
   assert.deepEqual(
     spikesOf(spiked, from, Number.POSITIVE_INFINITY).map(({ cause }) => cause),
     ["star", "other", "other"],
