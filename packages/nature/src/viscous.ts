@@ -130,6 +130,7 @@ export interface Level {
   readAt(orbit: number, time: number, place: Local): void;
   flowAt(orbit: number, time: number): number;
   galeAt(time: number): Gale | null;
+  blowingAt(orbit: number, time: number): number;
 }
 
 interface Mark {
@@ -143,6 +144,7 @@ interface Mark {
   swift: number;
   swell: number;
   gale: Gale | null;
+  blowing: Float64Array | null;
 }
 
 export const PLAIN: Fineness = { cells: 1, steps: 1 };
@@ -412,6 +414,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
         swift,
         swell: starNow() < star.mass ? growing / starNow() : 0,
         gale,
+        blowing: isRead ? rates.slice() : null,
       });
     }
   };
@@ -768,6 +771,12 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     galeAt: (at) => {
       const { from, to, part } = seek(at);
       return at >= end ? null : part < 0.5 ? from.gale : to.gale;
+    },
+    blowingAt: (orbit, at) => {
+      const { from, to, part } = seek(at);
+      const cell = Math.floor(spotOf(orbit) + 0.5);
+      const blowing = part < 0.5 ? from.blowing : to.blowing;
+      return at >= end || cell < 0 || cell >= count ? 0 : (blowing?.[cell] ?? 0) / areas[cell];
     },
   };
 }

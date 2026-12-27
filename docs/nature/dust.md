@@ -6,7 +6,7 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## The dust
 
-- It lands with the gas, in the cloud's shares ([birth-cloud](birth-cloud.md)), and is moved by it on the same cells. One story runs from the first moment to the last gas: what lands is what lies in the disk, went into the star, left outward or in the wind of the cluster's light, fed cores or became planetesimals, to 10^-12 of it (`dust.test.ts`).
+- It lands with the gas, in the cloud's shares ([birth-cloud](birth-cloud.md)), and is moved by it on the same cells. One story runs from the first moment to the last gas: what lands is what lies in the disk, went into the star, left outward or in the winds of light, fed cores or became planetesimals, to 10^-12 of it (`dust.test.ts`).
 - What drifts and what is mixed over the wall between two cells are one flow, the steady one between their middles (derived here). So a bump of the pressure gathers a ring as narrow as Morbidelli (2020, equation 5) tells, within 2 percent down to half a cell (tested).
 - It is of four kinds (`KINDS`). Two of rock turn to vapour at 1400 and 1000 K, as in Morbidelli and others (2022). Water freezes by its vapour pressure (unchecked), and the colder ices at 47 K, the middle of what Öberg and others (2011) give for carbon dioxide.
 - Grains grow by e in the turns it takes the dust to meet its own share of the gas (Appelgren and others 2023, their equation 11), up to the size at which they break or drift away faster than they grow. Of those sizes 0.37 and 0.55 are taken (their equations 12 and 13), and 0.75 or 0.97 of the dust is in the large grains (Emsenhuber and others 2023, their equation 3). Both follow Birnstiel and others (2012).
@@ -33,6 +33,16 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 | 1000          | 1          | 100      | 10^-2    | 0.57 | 0.60   |
 
 - At 10 and 10 000 Habing ours are 0.03 for 0.10 and 0.50 for 0.38. The grids of rates differ there: theirs has a floor of 10^-10 Suns a year, and they lay their own drop at strong light to it. Our dust is down to a hundredth in one to two times their time.
+- The wind of the light of its own star takes grains by the same balance (`entrainedOf`), up to the size that gas rising to the base of the wind still holds against its fall to the middle plane (Booth and Clarke 2021, their equation 24, whatever drives the wind). That base stands 4 heights of the gas up (`WIND_BASE`; theirs), and each face gives half of the loss. What is lifted leaves: the wind above carries grains some ten times as large (theirs).
+- Of the dust there it takes the part that lies in grains up to that size, the root of its ratio to the largest (Hutchison and Clarke 2021, their section 4). For the loss that Sellek and others (2024, their equations 15 and 16) fit to their wind of a Sun, beside their figure 14, read by eye (held within a fifth):
+
+| AU                              | 3.2          | 10           | 32           | 100        |
+| ------------------------------- | ------------ | ------------ | ------------ | ---------- |
+| largest grain, µm: ours, theirs | 0.031, 0.035 | 0.054, 0.059 | 0.090, 0.090 | 0.37, 0.34 |
+| of the dust, %: ours, theirs    | 0.43, 0.46   | 0.78, 0.81   | 1.5, 1.5     | 5.6, 5.6   |
+
+- They put the loss of both faces into this balance of one, and so does the table. Our disks give it the half, so their grains are half as large.
+- Smooth disks of 0.2 to 1 Suns so hold 2 to 5 percent less seen dust at 1 to 3 million years on the middle, and those with a gap 0 to 3, than under a wind that leaves every grain (48 disks each, computed here).
 
 ## The planetesimals
 
@@ -67,6 +77,7 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 - Grains do not bounce. The speeds measured for it run from 0.04 to 1 m/s (Jiang and others 2024). At the first a disk of a Sun would make an eightieth of its planetesimals, at the second two fifths (24 disks, computed here).
 - Three smaller things are left out: grains that settle or circle at unlike speeds, which break none that the two here do not; the push of dust on the gas, which moves the dust held by about a tenth (computed here), as Toci and others (2021) find it not significant where dust drifts fast.
+- The magnetic wind leaves every grain in the disk, though the balance for the winds of light would hold for it too. With its loss put into that balance the seen dust falls by 1 percent at most on the middle, and the planetesimals by 2 to 4 percent in smooth disks and by 6 to 28 in those with a gap (24 disks each of 0.2 to 1 Suns, computed here).
 - Planetesimals are made 100 km across and eaten as bodies of 300 m. What would grind the one to the other is not made.
 - Hardly any planetesimals are made late. The parents of chondrites formed 2 million years after the first solids or later (Morbidelli and others 2022, their section S5), and small bodies of the Kuiper belt too, as they never parted inside. A body of 10 km and half ice made when half of ours are would warm to 360 to 450 K by aluminium 26 (computed here), far past what the ices of comets bear. Of a disk of a Sun 0.1 percent on the mean is made so late (32 disks, computed here), as its pebbles are gone by then.
 - In the hot gas near the star ([disk-drive](disk-drive.md)) dust is stirred by a tenth of what stirs the gas, as in a heavy disk (`MIXED`); no work held here tells the share for gas its own field stirs.

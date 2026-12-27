@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import {
+  basePullOf,
   CLUMPING,
   type Dust,
   drawnGapOf,
   dustOf,
+  entrainedOf,
   GAPS,
   GRAINS,
   gapOf,
@@ -40,7 +42,10 @@ const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
 const NEVER = 1e4 * AU;
 
-type Told = Pick<Level, "cells" | "readAt" | "flowAt" | "stirAt" | "galeAt" | "infall">;
+type Told = Pick<
+  Level,
+  "cells" | "readAt" | "flowAt" | "stirAt" | "galeAt" | "blowingAt" | "infall"
+>;
 
 const LENZ = { gas: 0.05 / 1.01, reach: 35 * AU, heat: 158.9, fall: 0.4, dust: 0.01, icy: 170 };
 const LENZ_ICE = AU * (LENZ.heat / LENZ.icy) ** (1 / LENZ.fall);
@@ -57,6 +62,7 @@ function lenzLevel(stirring: number): Level {
   };
   const level: Told = {
     galeAt: () => null,
+    blowingAt: () => 0,
     cells: { inner: 0.3 * AU, stride: 0.0618 } as Level["cells"],
     infall: undefined,
     readAt: (orbit, _, place) => {
@@ -147,6 +153,7 @@ function laterLevel(): Level {
   };
   const level: Told = {
     galeAt: () => null,
+    blowingAt: () => 0,
     cells: { inner: 0.15 * AU, outer: 1000 * AU, open: true, stride: 0.0618 } as Level["cells"],
     infall: undefined,
     readAt: (orbit, time, place) => {
@@ -230,6 +237,7 @@ function fragileLevel(stirring: number): Level {
   };
   const level: Told = {
     galeAt: () => null,
+    blowingAt: () => 0,
     cells: { inner: AU, outer: 1000 * AU, open: true, stride: 0.0618 } as Level["cells"],
     infall: undefined,
     readAt: (orbit, time, place) => {
@@ -375,6 +383,79 @@ test("at 1000 Habing round a Sun that share is theirs within 0.05 too", {
   isBlownAs(1000, 1, 100, 1e-3, 0.429);
 });
 
+const SELLEK = {
+  whole: (4.3178e-9 * SUN_MASS) / YEAR,
+  powers: [-1.2108, 9.6815, -31.226, 52.293, -48.475, 25.093, -7.6443],
+  gas: 0.1 * SUN_MASS,
+  reach: 100 * AU,
+  heat: 270,
+  breaking: 1,
+  stirring: 1e-3,
+};
+
+function sellekAt(orbit: number) {
+  const { whole, powers, gas, reach, heat, breaking, stirring } = SELLEK;
+  const far = Math.log10(orbit / AU);
+  const [held, steep] = [
+    powers.reduce((sum, one, index) => sum + one * far ** (6 - index), 0),
+    powers.slice(0, 6).reduce((sum, one, index) => sum + (6 - index) * one * far ** (5 - index), 0),
+  ];
+  const squared = (BOLTZMANN * heat * (orbit / AU) ** -0.5) / (GAS_WEIGHT * DALTON);
+  const surface = (gas * Math.exp(-orbit / reach)) / (2 * Math.PI * reach * orbit);
+  return {
+    flux: (whole * 10 ** held * steep) / (2 * Math.PI * orbit * orbit),
+    squared,
+    height: Math.sqrt((squared * orbit) / (GRAVITY * SUN_MASS)),
+    load: (surface * breaking ** 2) / (3 * stirring * squared),
+  };
+}
+
+const liftedBy = (flux: number, orbit: number, squared: number, height: number) =>
+  (2 / Math.PI) * entrainedOf(flux, basePullOf(SUN_MASS, orbit, height), squared, 1) ** 2 * 1e3;
+
+test("a wind lifts from its base the grains equation 25 of Booth and Clarke 2021 tells, and by the loss of both faces that Sellek and others 2024 fit those of their figure 14 and the share of the dust they are, as read by eye, within a fifth", () => {
+  const height = 0.05;
+  const squared = (height * height * GRAVITY * SUN_MASS) / (10 * AU);
+  const plain = liftedBy(1e-11, 10 * AU, squared, height) / (1 + 16 * height * height) ** 1.5;
+  assert.ok(Math.abs(plain / 0.63 - 1) < 0.02, `${plain} micrometres`);
+  for (const [place, size, share] of [
+    [3.16, 0.035, 0.0046],
+    [10, 0.059, 0.0081],
+    [31.6, 0.09, 0.0152],
+    [100, 0.34, 0.056],
+  ]) {
+    const orbit = place * AU;
+    const { flux, squared, height, load } = sellekAt(orbit);
+    const ours = liftedBy(flux, orbit, squared, height);
+    assert.ok(Math.abs(ours / size - 1) < 0.2, `${place} AU: ${ours} micrometres for ${size}`);
+    const part = entrainedOf(flux, basePullOf(SUN_MASS, orbit, height), squared, load);
+    assert.ok(Math.abs(part / share - 1) < 0.2, `${place} AU: ${part} of the dust for ${share}`);
+  }
+});
+
+test("the wind of its star leaves a disk as much dust beside its gas where it lifts every grain, and more where some are too large, and its books close", () => {
+  const [laid, blowing] = [1, 0.8 / MEGAYEAR];
+  const level: Told = {
+    ...bumpLevel(),
+    readAt: (_, time, place) => {
+      place.heat = 60;
+      place.surface = laid - blowing * time;
+    },
+    blowingAt: () => blowing,
+  };
+  const [small, large] = [0.01, 1].map((breaking) => {
+    const dust = dustOf(level as Level, SUN_MASS, [0.01, 0, 0, 0], {
+      traps: { ...TRAPS, share: 0 },
+      grains: { ...GRAINS, breaking, unlike: 0.999999, fresh: 1e-9 },
+    });
+    dust.advance(MEGAYEAR);
+    assert.ok(Math.abs(booksOf(dust)) < 1e-12, `${booksOf(dust)}`);
+    return dust.grainsAt(100 * AU).solid / (0.2 * 0.01);
+  });
+  assert.ok(Math.abs(small - 1) < 0.05, `${small}`);
+  assert.ok(large > 2, `${large}`);
+});
+
 test("with no light from outside the dust of that disk is down to a hundredth after 3.2 million years, as in table 1 of Sellek and others 2020", () => {
   const [level, dust] = shoneOn(0, 1, 100, 1e-3);
   const leftAt = (time: number) => {
@@ -499,6 +580,7 @@ function bumpLevel(): Level {
     flowAt: () => 0,
     stirAt: () => 0,
     galeAt: () => null,
+    blowingAt: () => 0,
   };
   return level as Level;
 }
@@ -575,6 +657,7 @@ function stammlerLevel(): Level {
     flowAt: () => 0,
     stirAt: () => 0,
     galeAt: () => null,
+    blowingAt: () => 0,
   };
   return level as Level;
 }

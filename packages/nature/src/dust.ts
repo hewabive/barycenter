@@ -145,6 +145,7 @@ export interface Clumping {
 
 export const CLUMPING: Clumping = { pace: 0.1, neededAt };
 export const MIXED = 10;
+const WIND_BASE = 4;
 const CALM = 1.01;
 const VAPOUR = { level: 28.868, slope: 6132.9, weight: 18.015 };
 const ROCK = { heats: [1400, 1000], steep: 40 };
@@ -215,15 +216,15 @@ export function vapourMostOf(heat: number, turn: number): number {
   return (density * Math.sqrt(2 * Math.PI) * Math.sqrt(squaredSoundOf(heat))) / turn;
 }
 
-export function entrainedOf(
-  taking: number,
-  star: number,
-  thin: number,
-  squared: number,
-  load: number,
-) {
-  const carried = (Math.sqrt((8 / Math.PI) * squared) * taking) / (8 * GRAVITY * star * thin);
-  return carried < load ? Math.sqrt(carried / load) : 1;
+export function entrainedOf(flux: number, pull: number, squared: number, load: number): number {
+  const lifted = ((Math.PI / 2) * Math.sqrt((8 / Math.PI) * squared) * flux) / pull;
+  return lifted < load ? Math.sqrt(lifted / load) : 1;
+}
+
+export function basePullOf(star: number, orbit: number, height: number): number {
+  const base = WIND_BASE * height;
+  const across = 1 + base * base;
+  return (GRAVITY * star * base) / (orbit * orbit * across * Math.sqrt(across));
 }
 
 export function passingOf({
@@ -414,18 +415,26 @@ export function dustOf(
   };
 
   const blow = (at: number) => {
-    gusts.fill(0);
     const gale = level.galeAt(at);
-    if (gale === null) {
-      return;
-    }
-    for (let cell = cellOf(gale.from); cell < count; cell++) {
-      const share = Math.min(1, Real.log(edges[cell + 1] / gale.from) / stride);
-      const squared = squaredSoundOf(heat[cell]);
-      const height = Math.sqrt(squared) / (turns[cell] * places[cell]);
-      const thin = height / Math.sqrt(1 + height * height);
-      gusts[cell] = Math.max(0, share) * gale.rate;
-      carried[cell] = entrainedOf(gale.taking, star, thin, squared, tops[cell] * gas[cell]);
+    for (let cell = 0; cell < count; cell++) {
+      const [orbit, squared] = [places[cell], squaredSoundOf(heat[cell])];
+      const height = Math.sqrt(squared) / (turns[cell] * orbit);
+      const load = tops[cell] * gas[cell];
+      const blowing = gas[cell] > TRACE ? level.blowingAt(orbit, at) : 0;
+      let [leaving, lifted] = [0, 0];
+      if (blowing > 0) {
+        leaving = blowing / gas[cell];
+        lifted = leaving * entrainedOf(blowing / 2, basePullOf(star, orbit, height), squared, load);
+      }
+      if (gale !== null && edges[cell + 1] > gale.from) {
+        const gust = Math.min(1, Real.log(edges[cell + 1] / gale.from) / stride) * gale.rate;
+        const sphere = 4 * Math.PI * orbit * orbit * (height / Math.sqrt(1 + height * height));
+        const pull = (GRAVITY * star) / (orbit * orbit);
+        leaving += gust;
+        lifted += gust * entrainedOf(gale.taking / sphere, pull, squared, load);
+      }
+      gusts[cell] = leaving;
+      carried[cell] = leaving > 0 ? lifted / leaving : 1;
     }
   };
 
