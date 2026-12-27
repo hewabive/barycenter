@@ -24,6 +24,8 @@ interface Line {
 
 const LAYER = { apart: 5, step: 0.5, steps: 40, even: 1e-4 };
 
+export const LABELS_APART = LAYER.apart * LABELS.step;
+
 const known = new Map<number, Line>();
 
 function climbOf(pressure: number, heat: number): { outside: number; swollen: number } {

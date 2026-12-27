@@ -359,24 +359,26 @@ function denseOf(): (pressure: number, heat: number) => GasState | undefined {
     const share = along - at;
     const heatAt = (line: number) =>
       fine * (heat[line][at] + share * (heat[line][at + 1] - heat[line][at]));
-    if (logHeat < heatAt(0) || logHeat > heatAt(heat.length - 1)) {
+    if (logHeat > heatAt(heat.length - 1)) {
       return undefined;
     }
+    const coldest = heatAt(0);
+    const warm = Math.max(logHeat, coldest);
     let line = 0;
-    while (line < heat.length - 2 && heatAt(line + 1) < logHeat) {
+    while (line < heat.length - 2 && heatAt(line + 1) < warm) {
       line += 1;
     }
-    const across = (logHeat - heatAt(line)) / (heatAt(line + 1) - heatAt(line));
+    const across = (warm - heatAt(line)) / (heatAt(line + 1) - heatAt(line));
     const blend = (table: number[][], column: number) =>
       table[line][column] + across * (table[line + 1][column] - table[line][column]);
     const valueAt = (table: number[][]) =>
       blend(table, at) + share * (blend(table, at + 1) - blend(table, at));
     const steepness = ((blend(heat, at + 1) - blend(heat, at)) * fine) / pressure.step;
-    return {
-      density: Math.LN10 * fine * valueAt(density),
-      energy: valueAt(energies),
-      adiabatic: steepness,
-    };
+    const found = Math.LN10 * fine * valueAt(density);
+    const energyAt = (logged: number) =>
+      mixtureOf(Real.exp(found), warmedOf(Real.pow(10, logged))).energy;
+    const cooled = warm > logHeat ? energyAt(logHeat) - energyAt(coldest) : 0;
+    return { density: found, energy: valueAt(energies) + cooled, adiabatic: steepness };
   };
 }
 

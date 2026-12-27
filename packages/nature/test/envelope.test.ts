@@ -205,6 +205,26 @@ test("the envelope gas joins the adiabats of Chabrier and Debras 2021", () => {
   assert.ok(Math.abs(molecular - 1 / (1 + held)) < 2e-3, `${molecular}`);
 });
 
+test("envelope gas pressed past the coldest adiabat of Chabrier and Debras grows no denser than its pressure, nor by its cold", () => {
+  const { pressure, fine, density, heat } = HYDROGEN_ADIABATS;
+  const heats = [100, 300, 1000, 1549, 2000, 3000];
+  for (let level = 8; level < 13; level += 0.05) {
+    for (const kelvin of heats) {
+      const steep = gasStateOf(10 ** (level + 0.05), kelvin).density;
+      const ratio = steep / gasStateOf(10 ** level, kelvin).density;
+      assert.ok(ratio > 1 && ratio < 10 ** 0.05, `${kelvin} K at 1e${level} Pa: ${ratio}`);
+    }
+  }
+  for (const level of [10, 11, 12]) {
+    const column = Math.round((level - pressure.from) / pressure.step);
+    const edge = 10 ** (fine * heat[0][column]);
+    const cold = gasStateOf(10 ** level, edge / 4);
+    const ratio = cold.density / 10 ** (fine * density[0][column]);
+    assert.ok(Math.abs(ratio - 1) < 0.02, `1e${level} Pa: ${ratio}`);
+    assert.ok(cold.energy < gasStateOf(10 ** level, edge).energy, `1e${level} Pa`);
+  }
+});
+
 test("critical cores of Ikoma and others 2000 lie between grains held to 170 K and to 1600 K", () => {
   const rate = (1e-6 * EARTH_MASS) / YEAR;
   for (const [opacity, critical] of [
@@ -411,6 +431,8 @@ const INNER_FAULTS: Record<number, string> = {
     "its detailed envelope holds no structure with the 0.021 Earths of gas the module gives it at its start, and its track is empty: issue #423, cores.md",
   0.04215:
     "its detailed envelope holds no structure with the 1.66 Earths of gas the module gives it at its start, and its track is empty: issue #423, cores.md",
+  0.07035:
+    "its detailed envelope holds no structure with the 0.947 Earths of gas the module gives it at its start, as gas that lies still holds 0.874 at most there, and its track is empty: issue #423, cores.md",
 };
 
 const runsAwayAsDetailed = ({ star, orbit, core, medium, envelope }: InnerCore) => {

@@ -561,6 +561,65 @@ test("an envelope that can keep only what still meets its disk starts with it", 
   assert.ok(boiled.burst > 0 && boiled.burst < body.gas, `${boiled.burst / body.gas}`);
 });
 
+test("an envelope whose still gas would be pressed past every known adiabat starts with what cools within its age", () => {
+  const body = { core: 7.084458235434157e25, radius: 12167209.676566882, gas: 2.45819815610817e25 };
+  const around = () => ({ heat: 1611.9521125218014, density: 3.8687458976237865e-8 });
+  const from = 68931883530100.664;
+  const keptOf = (begun: number, gas = body.gas) => {
+    const { burst } = boiledOf(
+      { ...body, gas },
+      { from, to: from + YEAR, around, fading: 0.1 * from, begun },
+    );
+    return (gas - burst) / body.core;
+  };
+  const { burst } = outflowTrackOf({
+    core: body.core,
+    coreRadius: body.radius,
+    envelope: body.gas,
+    start: from,
+    end: from + YEAR,
+    heat: () => around().heat,
+    density: () => around().density,
+    fading: 0.1 * from,
+    begun: 0,
+  });
+  const kept = keptOf(0);
+  const ratio = (kept * body.core) / (body.gas - burst);
+  assert.ok(ratio > 0.5 && ratio < 2, `${kept} ${ratio}`);
+  for (const share of [0.2, 0.5, 0.9]) {
+    assert.ok(
+      Math.abs(keptOf(0, share * kept * body.core) / (share * kept) - 1) < 1e-9,
+      `${share}`,
+    );
+  }
+  assert.ok(Math.abs(keptOf(0, 0.7 * body.gas) / kept - 1) < 1e-3, `${keptOf(0, 0.7 * body.gas)}`);
+  assert.ok(keptOf(-20 * from) > 2 * kept, `${keptOf(-20 * from)}`);
+});
+
+test("an envelope that could meet its disk on several adiabats starts on the warmest, where its cooling brings it first", () => {
+  const body = {
+    core: 1.0346079578807321e25,
+    radius: 8966931.259549407,
+    gas: 8.744665196874535e23,
+  };
+  const around = () => ({ heat: 546.2473230498555, density: 9.669412889264697e-7 });
+  const from = 166183631648583;
+  const shared = { fading: 0.1 * from, begun: 0 };
+  const fast = boiledOf(body, { ...shared, from, to: from + YEAR, around });
+  const { burst } = outflowTrackOf({
+    ...shared,
+    core: body.core,
+    coreRadius: body.radius,
+    envelope: body.gas,
+    start: from,
+    end: from + YEAR,
+    heat: () => around().heat,
+    density: () => around().density,
+  });
+  const ratio = (body.gas - fast.burst) / (body.gas - burst);
+  assert.ok(ratio > 0.5 && ratio < 2, `${ratio}`);
+});
+
 const BIERSTEKER = [
   { core: 3, radius: 1.32, orbit: 0.5, gas: 0.005, half: 0.044 },
   { core: 3, radius: 1.32, orbit: 0.5, gas: 0.02, half: 0.052 },

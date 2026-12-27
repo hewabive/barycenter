@@ -2,7 +2,7 @@ import { gasOpacityOf, gasStateOf } from "./envelope.ts";
 import { columns, HEATS, isentropesOf, LABELS, lines } from "./isentropes.ts";
 import { BOLTZMANN, DALTON, GAS_WEIGHT, GRAVITY, RADIATION, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
-import { type Still, stillAt } from "./still.ts";
+import { LABELS_APART, type Still, stillAt } from "./still.ts";
 
 export interface Wrapped {
   core: number;
@@ -63,6 +63,9 @@ interface Column {
   energyByLift: Float64Array;
   liftByDensity: Float64Array;
   thinnest: number;
+  lift: Float64Array;
+  density: Float64Array;
+  energy: Float64Array;
 }
 
 interface Isotherm {
@@ -86,7 +89,6 @@ interface Read {
 }
 
 const [PRESSURE_FROM, PRESSURE_TO, PRESSURE_STEP] = [-18, 32, 0.05];
-const MIDDLE = 0.5 * (LABELS.from + LABELS.to);
 export const STORED = 1e3;
 const HELD = { years: 1e5, molten: 1e2 };
 const SPEED = { share: Real.exp(-0.5) };
@@ -194,6 +196,9 @@ function columnOf(at: number): Column {
     energyByLift: readingOf(lift, energy),
     liftByDensity: readingOf(density, lift),
     thinnest: density[0],
+    lift,
+    density,
+    energy,
   };
   known[at] = column;
   return column;
@@ -218,14 +223,32 @@ function readAt(values: Float64Array, place: number): number {
   return values[at] + (place - at) * (values[at + 1] - values[at]);
 }
 
+function stiffAt({ lift: lifts }: Column, values: Float64Array, lift: number): number {
+  let [low, high] = [0, depths - 1];
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    [low, high] = lifts[middle] < lift ? [middle, high] : [low, middle];
+  }
+  const share = (lift - lifts[low]) / (lifts[high] - lifts[low]);
+  return values[low] + share * (values[high] - values[low]);
+}
+
 function densityAt({ part, cold, warm }: Isotherm, lift: number): number {
   const place = (lift - PRESSURE_FROM) * READS_A_FOLD;
+  if (place > READS - 1) {
+    const low = stiffAt(cold, cold.density, lift);
+    return low + part * (stiffAt(warm, warm.density, lift) - low);
+  }
   const low = readAt(cold.densityByLift, place);
   return low + part * (readAt(warm.densityByLift, place) - low);
 }
 
 function energyAt({ part, cold, warm }: Isotherm, lift: number): number {
   const place = (lift - PRESSURE_FROM) * READS_A_FOLD;
+  if (place > READS - 1) {
+    const low = stiffAt(cold, cold.energy, lift);
+    return low + part * (stiffAt(warm, warm.energy, lift) - low);
+  }
   const low = readAt(cold.energyByLift, place);
   return low + part * (readAt(warm.energyByLift, place) - low);
 }
@@ -432,6 +455,16 @@ const emptyRow = (): Row => ({
   lift: new Float64Array(columns),
   energy: new Float64Array(columns),
 });
+
+function warmestLabelOf(density: number, heat: number, row: Row): number {
+  const missOf = (label: number) => Real.log(rowAt(label, heat, row).over.density / density);
+  const nextOf = (label: number) => Math.min(LABELS.to, label + LABELS_APART);
+  let at = LABELS.from;
+  while (at < LABELS.to && missOf(nextOf(at)) < 0) {
+    at = nextOf(at);
+  }
+  return at < LABELS.to ? rootOf(missOf, at, nextOf(at), SOLVE.close) : at;
+}
 
 function thickLabelOf(density: number, heat: number, guess: number, row: Row): number {
   const missOf = (label: number) => Real.log(rowAt(label, heat, row).over.density / density);
@@ -665,8 +698,10 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     const at = span > 0 ? leanOf(missOf, whole, 1e-3, [whole - 60, whole], 1e-9) : whole;
     lyingAt(at);
     const held = Real.exp(farOf(layer.held, mass, outer));
-    const guess = Number.isNaN(label) ? MIDDLE : label;
-    return { label: thickLabelOf(Real.exp(at), overHeat, guess, row), held };
+    const thick = Number.isNaN(label)
+      ? warmestLabelOf(Real.exp(at), overHeat, row)
+      : thickLabelOf(Real.exp(at), overHeat, label, row);
+    return { label: thick, held };
   };
   let warmer = 0;
   const touchOf = () => {

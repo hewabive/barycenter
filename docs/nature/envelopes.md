@@ -35,6 +35,7 @@ Made systems read its gas and opacity alone, for the gas small planets lose ([en
   - The energy of H2 is summed over its states in rotation, ortho and para in balance, with its vibration.
 - Above 10^7 Pa it joins, by 10^8 Pa (chosen for play), the adiabats of hydrogen and helium of Chabrier and Debras (2021). From them come the density, the adiabatic gradient along them and the energy along them, the energy starting from the ideal gas at 10^5 Pa.
   - The ideal gas alone is up to 2.1 times too dense at 10^11 Pa and 2·10^4 K. Joining moves the envelope by 3 %.
+  - Gas colder than their coldest adiabat, 40 K at 10^5 Pa and 1560 K at 10^11, has the density of that adiabat at its pressure, and its energy less what the ideal gas gives up in cooling from it (derived here). From there to twice the heat the density falls by 0.2 to 12 % at 10^9 to 10^13 Pa, while the ideal gas at half that heat would be 9 to 150 times too dense (computed here).
 - NGPPS uses Saumon and others (1995), which has no open table.
 
 ## Checks
@@ -75,7 +76,7 @@ Made systems read its gas and opacity alone, for the gas small planets lose ([en
 - Each step of the core solves it implicitly from the last, with the solids the core takes at their mean over the step, never under 10^-8 of the core (chosen for play), to 4·10^-15 of its logarithm, keeping of the two ends found the one nearer the root (chosen for play).
 - Between the two the envelope stalls, where its rate is least, at the mass `stallOf` gives in closed form (derived here). The rate is convex in the mass, so the first mass that closes a step lies below the peak of mass less start less span times rate, or nowhere: a step looks up to that peak, and takes the most it may when nothing closes it there. So no core passes its stall in a step too short for it. One long step ends at 0.69 to 1 of what a thousand short ones give, 2.362^(−1/2.362) being the least a step backward in time leaves of a rate that falls to the power 1.362 (derived here; 1 to 8 Earths, `envelope.test.ts`).
 - It follows this envelope within 1.42 times in mass, the median over the 6911 tracks of the root mean square of the logarithm, 1.32 inside 1 AU. Of the 107 tracks where both cross over, it does within 1.25 times in the age of the disk in 104; of the 21 of them that start under a tenth of their core, within 1.25 times from the start in 20.
-- Example A crosses over at 1.011 Myr against 0.986 here: held to 1.25 times, the bound of example A against NGPPS (chosen for play). The same bound holds 20 cores of made disks inside 1 AU in the tests: each runs away within 1.25 times as late from its start as here, or neither does by the end of its disk.
+- Example A crosses over at 1.011 Myr against 0.986 here: held to 1.25 times, the bound of example A against NGPPS (chosen for play). The same bound holds 19 cores of made disks inside 1 AU in the tests: each runs away within 1.25 times as late from its start as here, or neither does by the end of its disk.
 
 ## Cost
 
