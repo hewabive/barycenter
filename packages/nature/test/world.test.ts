@@ -275,8 +275,6 @@ test("the ring of a body its star drew in ends at 0.33 of its Hill radius where 
   assert.ok(Math.abs(disks[0].outer / room - 1) < 1e-3, `${disks[0].outer / room}`);
 });
 
-const WITHIN_BELT: string[] = [];
-
 const FAR_DRAWN_SEEDS = [174, 367];
 
 test("the drawn scale keeps the order and the nesting of the real one", () => {
@@ -300,13 +298,15 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
       assert.ok(lane.outer > lane.inner && lane.inner > root.radius, world);
       for (const planet of system.bodies.filter((body) => body.parent === 0)) {
         const within = planet.physics.orbit >= belt.inner && planet.physics.orbit <= belt.outer;
-        if (within && WITHIN_BELT.includes(`${world}, ${planet.name}`)) {
-          continue;
-        }
         const span = reach(planet.id);
+        const [near, far] = [planet.orbit - span, planet.orbit + span];
         const inside = planet.physics.orbit < belt.inner;
         assert.ok(
-          inside ? planet.orbit + span < lane.inner : planet.orbit - span > lane.outer,
+          within
+            ? near > lane.inner && far < lane.outer
+            : inside
+              ? far < lane.inner
+              : near > lane.outer,
           `${world}, ${planet.name} and a belt`,
         );
       }
