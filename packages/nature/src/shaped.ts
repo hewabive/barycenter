@@ -3633,6 +3633,7 @@ export function shaped(
     }
     const held = trimHeld(made.held, trim(made.ice) * trim(made.mass));
     const { ledger } = made.breath ?? books;
+    const { surface } = made;
     return {
       carbon: trim(made.giving * DIOXIDE_WEIGHT),
       held,
@@ -3640,7 +3641,10 @@ export function shaped(
       redoxNow: trim(redoxIn(ledger)),
       ferric: trim(ledger.ferric),
       molten: moltenNow,
-      past: made.surface === null ? [] : [...books.surfaces, made.surface],
+      past:
+        surface === null
+          ? []
+          : [...books.surfaces.filter(({ since }) => since < surface.since), surface],
     };
   };
   const settling = (degassed: number, power: number | null, beneath: Beneath | null): Kept => {
