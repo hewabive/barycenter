@@ -5,7 +5,7 @@ Read when judging or re-fitting the numbers of rock that turns over and melts: w
 ## E1 Published numbers
 
 - The start of melting, 1423 K and 1.2·10^-7 K a pascal over an adiabat that rises by 1.54·10^-8, and 12 percent of melt for each GPa risen (`DRY_SOLIDUS`, `MELTED_RISING`): O'Rourke and Korenaga (2012, equations 9 and 11, table 1, where the 12 stands as percent).
-- That adiabat is a law apart from `rockHeatAt`, by which the insides are read: heat there goes as density, falls by 10 K down to 7 GPa and lies 118 K under this one there (computed here).
+- That adiabat is a law apart from `rockHeatAt`, by which the insides are read: heat there goes as density, falls by 10 K down to 7 GPa and lies 118 K under this one there (computed here). The rock under a lid is never read as cooler at its foot than at its top (`rockLiftAt`): what swells as it warms does not cool as it sinks, and with less the last of a mantle under a lid would hold no heat (derived here).
 - The speed of rock under a still lid (`STILL_SPEED`): O'Rourke and Korenaga (2012, equation 6), after Solomatov and Moresi (2000).
 - Rock a hundred times stiffer once its water is gone, by e^(−share of the mantle passed) (`LID_DRIED`): the most of the 1, 10 and 100 O'Rourke and Korenaga (2012) try and the one value of O'Rourke and Korenaga (2015) for Venus.
 - The 3 W/m/K of crust in a lid (`CRUST_CONDUCT`): Morschhauser and others (2011) for Mars and Tosi and others (2017) for an Earth, each over rock of 4. The rock here leads 4.2 (Driscoll and Barnes 2015).

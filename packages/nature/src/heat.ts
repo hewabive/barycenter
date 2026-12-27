@@ -8,9 +8,9 @@ import {
   type Layer,
   POROUS_UNDER,
   ROCK_DEEP_FROM,
-  ROCK_GRIP,
   radiusOf,
   rockHeatAt,
+  rockLiftAt,
   weightOf,
   wrapped,
 } from "./interior.ts";
@@ -1378,7 +1378,7 @@ function castOf(stone: Stone) {
   const sunk = cored ? (GRAVITY * core) / Real.pow(heart, 2) : 0;
   const face = 4 * Math.PI * Real.pow(radius, 2);
   const seam = 4 * Math.PI * Real.pow(heart, 2);
-  const lift = Real.pow(denseAt("rock", joint) / denseAt("rock", 0), ROCK_GRIP);
+  const lift = rockLiftAt(joint);
   const deepened = smooth(0, 1, joint / ROCK_DEEP_FROM - 1);
   const dense = cored ? denseAt("iron", joint) : 1;
   const shells = Array.from({ length: SHELLS + 1 }, (_, index) => {

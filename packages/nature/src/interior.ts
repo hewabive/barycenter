@@ -497,6 +497,10 @@ export function rockHeatAt(mantle: number, pressure: number): number {
   return mantle * Real.pow(denseAt("rock", pressure) / denseAt("rock", 0), ROCK_GRIP);
 }
 
+export function rockLiftAt(pressure: number): number {
+  return Math.max(1, rockHeatAt(1, pressure));
+}
+
 function curveAt(curve: number[], pressure: number): number {
   return curve[0] + curve[1] * pressure + curve[2] * pressure * pressure;
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { rockLiftAt } from "../src/interior.ts";
 import {
   type Bed,
   copiedLid,
@@ -350,9 +351,10 @@ test("ground hotter than its foot for a billion years melts a lid into the rock 
 test("rock never goes under the coldest of its lid, its core, its ground and itself, however thick the lid and long the step: rock-lid.md", () => {
   const [radius, heart] = [4.4e5, 2.6e5];
   const most = radius - heart;
+  const lifts = [0, 2e9, 5e9, 2.5e10].map(rockLiftAt);
   let walked = 0;
   for (const walk of ["one stage", "two"]) {
-    for (const thick of [200, 2e4, 0.7 * most, 0.9985 * most]) {
+    for (const thick of [200, 2e4, 0.7 * most, 0.9985 * most, 0.999 * most]) {
       for (const [foot, top] of [
         [180, 160],
         [180, 500],
@@ -361,13 +363,14 @@ test("rock never goes under the coldest of its lid, its core, its ground and its
       ]) {
         for (const rock of [150, 200, 600, 1300]) {
           for (const iron of [rock - 30, rock + 400]) {
-            for (const [ground, years] of [top, 160, 900].flatMap((heat) =>
-              [1e4, 1e6, 1e8].map((span) => [heat, span]),
+            for (const [ground, years, lift] of [top, 160, 900].flatMap((heat) =>
+              [1e4, 1e6, 1e8].flatMap((span) => lifts.map((lift) => [heat, span, lift])),
             )) {
               const under: Bed = {
                 ...bed,
                 heart,
-                deeper: 1,
+                deeper: 0.5 * (1 + lift),
+                lift,
                 made: 0,
                 rock,
                 foot: rock - 6.2e-5 * rock ** 2,
@@ -378,13 +381,13 @@ test("rock never goes under the coldest of its lid, its core, its ground and its
                 core: 5e23,
               };
               const lid = { ...lidOver(radius, heart, 50e3, foot, top, 4.2), thick, rock, iron };
-              const coldest = Math.min(rock, iron, ground, ...lid.heats);
+              const coldest = Math.min(rock, iron / lift, ground, ...lid.heats);
               if (walk === "two") {
                 lidThrough(lid, under, under, years * 3.156e7);
               } else {
                 lidAfter(lid, under, years * 3.156e7);
               }
-              const told = `${walk}, ${thick} m of ${foot} to ${top} K, ${rock} K over ${iron}, ground ${ground}, ${years} years: ${lid.rock}`;
+              const told = `${walk}, ${thick} m of ${foot} to ${top} K, ${rock} K over ${iron}, ground ${ground}, lift ${lift}, ${years} years: ${lid.rock}`;
               assert.ok(lid.rock > (1 - 1e-6) * coldest, told);
               walked += 1;
             }
