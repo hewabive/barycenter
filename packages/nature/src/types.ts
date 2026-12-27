@@ -359,6 +359,17 @@ export interface Body {
   slanted: Slanted | null;
   midplane: Plane | null;
   skewed: Skewed | null;
+  scheme?: Scheme;
+}
+
+export interface Scheme {
+  slant: number;
+  node: number;
+  apse: number;
+  tilt: number;
+  swing: number;
+  roll: number;
+  midplane: Plane | null;
 }
 
 export interface Plane {

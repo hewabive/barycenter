@@ -2,7 +2,7 @@ import { litReach, SKY_LIGHT, seenGlow, starborn } from "./physics.ts";
 import * as Real from "./real.ts";
 import type { Step } from "./resonance.ts";
 import { poleAt } from "./swings.ts";
-import type { Body, Sketch, Vector } from "./types.ts";
+import type { Body, Plane, Scheme, Sketch, Vector } from "./types.ts";
 
 export interface Lamp {
   source: number;
@@ -211,18 +211,25 @@ export function lampsAt(system: Sketch, id: number, tick: number): Lamp[] {
   });
 }
 
+export const stoodOf = (body: Body): Body | Scheme => body.scheme ?? body;
+
+export function ovalOf({ physics, scheme }: Body, real = false): number {
+  return real || scheme === undefined ? physics.stretch : 0;
+}
+
 export function courseOf(body: Body, anomaly: number, real = false, scale = 1): Vector {
-  const oval = body.physics.stretch;
+  const oval = ovalOf(body, real);
+  const { slant, node, apse } = real ? body : stoodOf(body);
   const reach = scale * (real ? body.physics.orbit : body.orbit);
   const along = reach * (Real.cos(anomaly) - oval);
   const across = reach * Math.sqrt(1 - Real.pow(oval, 2)) * Real.sin(anomaly);
-  const ahead = along * Real.cos(body.apse) - across * Real.sin(body.apse);
-  const aside = along * Real.sin(body.apse) + across * Real.cos(body.apse);
-  const flat = -aside * Real.cos(body.slant);
+  const ahead = along * Real.cos(apse) - across * Real.sin(apse);
+  const aside = along * Real.sin(apse) + across * Real.cos(apse);
+  const flat = -aside * Real.cos(slant);
   return {
-    x: ahead * Real.cos(body.node) + flat * Real.sin(body.node),
-    y: aside * Real.sin(body.slant),
-    z: flat * Real.cos(body.node) - ahead * Real.sin(body.node),
+    x: ahead * Real.cos(node) + flat * Real.sin(node),
+    y: aside * Real.sin(slant),
+    z: flat * Real.cos(node) - ahead * Real.sin(node),
   };
 }
 
@@ -242,6 +249,16 @@ export function anomalyOf(body: Body, tick: number, shift = 0): number {
     anomaly -= (anomaly - oval * Real.sin(anomaly) - mean) / (1 - oval * Real.cos(anomaly));
   }
   return anomaly;
+}
+
+export function angleAt(body: Body, tick: number, shift = 0, real = false): number {
+  if (real || body.scheme === undefined) {
+    return anomalyOf(body, tick, shift);
+  }
+  const oval = body.physics.stretch;
+  const half = anomalyOf(body, tick) / 2;
+  const [across, along] = [Math.sqrt(1 + oval), Math.sqrt(1 - oval)];
+  return shift + 2 * Real.atan2(across * Real.sin(half), along * Real.cos(half));
 }
 
 export function placesOf(system: Sketch, tick: number, real = false): Places {
@@ -269,7 +286,7 @@ export function placesOf(system: Sketch, tick: number, real = false): Places {
       const reaches = group.map((member, at) => {
         const body = system.bodies[member];
         const { shift, scale } = poses[at];
-        return courseOf(body, anomalyOf(body, tick, shift), real, scale);
+        return courseOf(body, angleAt(body, tick, shift, real), real, scale);
       });
       const whole = group.reduce((sum, member) => sum + weights[member], 0);
       const pull = shares[index] / whole;
@@ -335,7 +352,7 @@ export function heatAt(system: Sketch, id: number, tick: number): number {
     : heat - ((heat - coldest) * (1 - now)) / (1 - share(1 + oval));
 }
 
-export function poleOf(body: Body): Vector {
+export function poleOf(body: Pick<Body, "tilt" | "swing">): Vector {
   const lean = Real.sin(body.tilt);
   return {
     x: lean * Real.sin(body.swing),
@@ -344,11 +361,11 @@ export function poleOf(body: Body): Vector {
   };
 }
 
-export function midplaneOf(body: Body): Vector {
+export function midplaneOf(body: Pick<Body, "tilt" | "swing" | "midplane">): Vector {
   return body.midplane === null ? poleOf(body) : poleAt(body.midplane.slant, body.midplane.node);
 }
 
-export function planeOf(body: Body): Vector {
+export function planeOf(body: Plane): Vector {
   const lean = Real.sin(body.slant);
   return {
     x: lean * Real.sin(body.node),
