@@ -74,6 +74,7 @@ import {
   createSwarm,
   diskFrameOf,
   frameOver,
+  HAZE_SHOWN,
   type Mist,
   type Shroud,
 } from "./belts.ts";
@@ -302,8 +303,6 @@ const METER_DARK = 0.25;
 const LENT_LEAST = 0.02;
 const DARK = new Color(0, 0, 0);
 const DUST_RIDES = 0.6;
-const HAZE_SHOWN = 5e-5;
-const HAZE_HIDES = 1e-3;
 const BURIED = 0.01;
 const SIGHTED = [
   [0.9, 0],
@@ -1616,8 +1615,8 @@ export function createSpace(
       const { ember } = one.look;
       shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light * exposure.value);
     });
-    for (const { mesh, peak, deep } of spread.drifts) {
-      mesh.visible = peak * exposure.value > HAZE_SHOWN || deep > HAZE_HIDES;
+    for (const haze of spread.drifts) {
+      haze.mesh.visible = haze.show(exposure.value);
     }
     for (const { mesh, peak } of beams) {
       mesh.visible = peak * exposure.value > HAZE_SHOWN;

@@ -3310,6 +3310,15 @@ export const DUST_LOBES: Lobe[][] = [
   [[1, 0.5]],
 ];
 export const DUST_KEPT = [0.08, 0.2];
+const LEANED = DUST_LOBES.map((of) =>
+  of.reduce((sum, [share, lean]) => sum + (share * (1 + lean)) / (1 - lean) ** 2, 0),
+);
+
+export function sentMost(fine: number): number {
+  const between = ([coarse, small]: number[]) => coarse + (small - coarse) * fine;
+  return 0.25 * between(DUST_KEPT) * between(LEANED);
+}
+
 const lobes = (of: Lobe[]) =>
   of.map(([share, lean]) => `${real(share)} * glint(${real(lean)}, cosine)`).join(" + ");
 
@@ -3407,8 +3416,9 @@ float wound(vec2 aim, float reach) {
 }
 `;
 
-const hazeVertex = (at: string) => `
+const hazeVertex = (at: string, given = "") => `
 uniform vec4 lopsided;
+${given}
 varying vec3 vRay;
 
 void main() {
@@ -3419,7 +3429,10 @@ void main() {
 `;
 
 export const HAZE_VERTEX = hazeVertex("position");
-export const DUST_VERTEX = hazeVertex("position * vec2(1.0 + lopsided.x, 1.0).xyx");
+export const DUST_VERTEX = hazeVertex(
+  "position * vec2((1.0 + lopsided.x) * brim.x / span.y, brim.y / hull.y).xyx",
+  "uniform vec2 brim;\nuniform vec2 span;\nuniform vec3 hull;",
+);
 
 export const HAZE_FRAGMENT = `
 uniform sampler2D lanes;
