@@ -104,6 +104,7 @@ export const GROUPS: Group[] = [
   { threads: 1, alone: 3, kept: 20, files: ["wrecks"] },
   { threads: 1, alone: 3, kept: 20, files: ["wrecks-rest"] },
   { threads: 1, kept: 20, files: ["glacials"] },
+  { threads: 1, alone: 3, kept: 20, files: ["taken-rest"] },
   {
     threads: 1,
     kept: 30,

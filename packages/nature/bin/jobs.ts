@@ -195,6 +195,7 @@ const FIRST_LEAST = 2;
 const SETUP_SECONDS = 20;
 const LIGHT_SECONDS = 30;
 const GROUP_SECONDS = 800;
+const LANE_SECONDS = 1000;
 const BESIDE = 2;
 const KEPT_RUNS = 4;
 const JUMP = 2;
@@ -265,7 +266,7 @@ function groupCostOf(costs: Costs, name: string, files: string[]): number {
   const known = fileCostsOf(costs);
   return files.every((file) => known.has(file))
     ? summed(files.map((file) => known.get(file) ?? 0))
-    : costOf(costs, name, GROUP_SECONDS);
+    : Math.max(costOf(costs, name, 0), GROUP_SECONDS);
 }
 
 function keptWith(
@@ -489,7 +490,7 @@ function sweepUnits(costs: Costs): Unit[] {
       kind: "sweeps",
       reads: readsExamples(lane.files),
       shared: false,
-      seconds: costOf(costs, name, SHARE_SECONDS),
+      seconds: Math.max(costOf(costs, name, 0), LANE_SECONDS),
       sheets: [],
       tasks: () => [laneRan(lane)],
     };

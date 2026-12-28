@@ -51,11 +51,12 @@ const NEAR = 1e-6 * GIGAYEAR;
 const KEPT = 1e-3;
 const ICE_ALONE = 0.999;
 const WINDOW = Array.from({ length: 43 }, (_, at) => at + 1);
-export const FIRST = [2, 3, 4, 6, 7, 9, 13, 16, 19, 20, 21, 23, 24, 26, 27, 33, 34, 43];
-const REST_TO = 22;
-const others = WINDOW.filter((seed) => !FIRST.includes(seed));
-export const REST = others.filter((seed) => seed <= REST_TO);
-export const LAST = others.filter((seed) => seed > REST_TO);
+export const FIRST = [21, 1, 34, 24, 14, 17, 29];
+export const NEXT = [41, 25, 26, 30, 4, 37, 32, 20, 8, 5, 2, 43];
+export const REST = [23, 12, 11, 16, 35, 3, 7, 13, 36];
+export const LAST = [42, 18, 9, 31, 19, 28, 39];
+const NAMED = [...FIRST, ...NEXT, ...REST, ...LAST];
+export const MORE = WINDOW.filter((seed) => !NAMED.includes(seed));
 
 function seenIn(system: Sketch, age: number): Read {
   const bodies = new Map<string, Seen>();
