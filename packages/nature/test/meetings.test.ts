@@ -151,3 +151,33 @@ test("a pair opened late takes nothing from the time before, though one of the t
   assert.ok(before.stretch > 0);
   assert.deepEqual(meetings.lumpOf(one, late)[0].gathered, before);
 });
+
+test("a body whose stretch is all but nought, its square the least a number can hold, gathers what a round one does", () => {
+  const gatheredOf = (stretch: number) => {
+    const laid = [
+      { mass: 0.044, orbit: 0.1, stretch, tilt: 0 },
+      { mass: 7.2, orbit: 0.15, stretch: 0, tilt: 0 },
+    ].map(({ mass, orbit, ...lying }, id) => ({
+      ...lying,
+      id,
+      gas: 0,
+      solids: mass * EARTH_MASS,
+      orbit: orbit * AU,
+    }));
+    const meetings = meetingsOf<(typeof laid)[number]>(
+      SUN_MASS,
+      ({ solids }) => sizeOf(solids, 0),
+      () => Number.POSITIVE_INFINITY,
+    );
+    meetings.seat(laid, 0);
+    meetings.open(laid[0], laid[1]);
+    meetings.seat(laid, 1e10);
+    assert.ok(meetings.meets(laid[0], laid[1]));
+    return [1e10, 2e10].map((time) =>
+      meetings.lumpOf(laid[0], time).map(({ gathered }) => gathered),
+    );
+  };
+  const least = 2.3e-162;
+  assert.ok(least * least === Number.MIN_VALUE);
+  assert.deepEqual(gatheredOf(least), gatheredOf(0));
+});

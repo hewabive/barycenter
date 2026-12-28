@@ -193,14 +193,19 @@ const isSame = (one: Gathered, two: Gathered) =>
   one.tilt === two.tilt &&
   one.levelled === two.levelled;
 
+function calmingOf(eased: number, square: number): number {
+  const rate = Math.max(0, -eased) / square;
+  return Number.isFinite(rate) ? rate : 0;
+}
+
 function ratesOf({ oval, lean }: Seat, swayed: Swayed): Gathered {
   const easing = swayed.easing + Math.min(0, swayed.stretching);
   const levelling = swayed.levelling + Math.min(0, swayed.tilting);
   return {
     stretch: Math.max(0, swayed.stretching) + Math.max(0, easing),
-    calmed: oval > 0 ? Math.max(0, -easing) / oval : 0,
+    calmed: calmingOf(easing, oval),
     tilt: Math.max(0, swayed.tilting) + Math.max(0, levelling),
-    levelled: lean > 0 ? Math.max(0, -levelling) / lean : 0,
+    levelled: calmingOf(levelling, lean),
   };
 }
 
