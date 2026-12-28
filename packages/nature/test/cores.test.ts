@@ -779,6 +779,45 @@ test("a body whose fall goes evenly to nought at a trap settles on it as the clo
   assert.equal(driftedBy(0, 2, 0.25), 0.5);
 });
 
+test("a body that stood at a trap and is carried off by a chain falls by cut steps once the chain lets it go, and one that half a step takes past its star is an error", () => {
+  let here = 0;
+  const [trap, start] = [0.2 * AU, MEGAYEAR];
+  const medium: Medium = {
+    ...fortierDisk(100),
+    fill: (place, orbit, time) => {
+      fortierDisk(100).fill(place, orbit, time);
+      here = orbit;
+      [place.solids, place.size] = [0, 0];
+    },
+    torqueAt: () => ({ lindblad: 100 * Math.sign(trap - here), corotation: 0 }),
+  };
+  const core = coreOf(
+    { mass: EARTH_MASS, orbit: 1.0001 * trap, time: start, edge: 0.01 * AU },
+    medium,
+  );
+  const span = 1e4 * YEAR;
+  core.step(span);
+  core.refresh();
+  assert.ok(core.standing && Math.abs(core.state.orbit / trap - 1) < 1e-3, `${core.state.orbit}`);
+  const uncut = (core.spanOf() * Math.abs(core.rates.drift)) / core.state.orbit;
+  assert.ok(uncut > 0.1, `${uncut} of its orbit`);
+  core.held = true;
+  core.state.orbit = 1.5 * trap;
+  core.refresh();
+  core.step(span);
+  core.refresh();
+  core.held = false;
+  const { orbit } = core.state;
+  const [cut, drift] = [core.spanOf(), Math.abs(core.rates.drift)];
+  assert.ok(cut * drift <= 0.05 * orbit * (1 + 1e-12), `${(cut * drift) / orbit} of its orbit`);
+  assert.throws(
+    () => core.step((3 * orbit) / drift),
+    /^Error: at 1020000 years half a step of \d+ years takes a core of 1\.\d+ Earths from 0\.3000 to -0\.1500 AU$/,
+  );
+  core.step(cut);
+  assert.ok(core.state.orbit > 0.94 * orbit && core.state.orbit < orbit, `${core.state.orbit}`);
+});
+
 test("a body whose torque ends in a bend is set down where it ends, from either side, and two that part by a hair end closer", () => {
   const [trap, close] = [0.1, 1e-5];
   const driftAt = (orbit: number) => {

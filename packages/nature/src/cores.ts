@@ -5,6 +5,7 @@ import { type Filling, filledAfterOf, filledRateOf, fillingOf } from "./filling.
 import { gasOpacityOf, stirredBy } from "./midplane.ts";
 import { type GasDisk, heightOf } from "./nebula.ts";
 import {
+  ASTRONOMICAL_UNIT,
   BOLTZMANN,
   DALTON,
   EARTH_MASS,
@@ -853,6 +854,16 @@ export function pebblesTakenOf(
   return Math.max(settled, sweptBy(bent, PASSED.speed * turn * hill));
 }
 
+function fallenThrough({ time, orbit, solids, gas }: CoreState, drift: number, span: number) {
+  const [hour, years] = [time, span].map((seconds) => (seconds / YEAR).toFixed(0));
+  const [earths, from, to] = [
+    (solids + gas) / EARTH_MASS,
+    orbit / ASTRONOMICAL_UNIT,
+    (orbit + (drift * span) / 2) / ASTRONOMICAL_UNIT,
+  ].map((value) => value.toPrecision(4));
+  return `at ${hour} years half a step of ${years} years takes a core of ${earths} Earths from ${from} to ${to} AU`;
+}
+
 export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
   const { star, flow = 1, turbulence } = medium;
   const place = emptyPlace();
@@ -1205,6 +1216,9 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       const moving = growing.held ? 0 : 1;
       const halt = haltOf(seed.edge, now.solids + now.gas, star);
       const middle = advance(now, rates, span / 2, now.orbit + (moving * rates.drift * span) / 2);
+      if (!(middle.orbit > 0)) {
+        throw new Error(fallenThrough(now, rates.drift, span));
+      }
       const second = ratesOf(middle);
       const drifted = carriedBy(
         moving * rates.drift,
@@ -1214,12 +1228,9 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         STEP.rest * now.orbit,
         (moved) => ratesOf({ ...middle, orbit: now.orbit + moved }).drift,
       );
-      growing.standing = isStanding(
-        growing.standing,
-        moving * rates.drift,
-        second.drift,
-        drifted / now.orbit,
-      );
+      growing.standing =
+        !growing.held &&
+        isStanding(growing.standing, moving * rates.drift, second.drift, drifted / now.orbit);
       growing.state = advance(
         now,
         second,
