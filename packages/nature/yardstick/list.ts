@@ -100,7 +100,12 @@ const HARDEGREE = ["Hardegree-Ullman and others 2019"];
 const ROSENTHAL = ["Rosenthal and others 2022"];
 const TYCHONIEC = ["Tychoniec and others 2020"];
 const TOBIN = ["Tobin and others 2020"];
+const WILLIAMS = ["Williams and others 2019"];
+const TAKEN_DOWN =
+  "the median of brighter disks taken down to that of all, with some light of hot gas in it";
 const BOTH = "ours is read with two makes of grains and is out only when it is out by both";
+const ALL_FOUR =
+  "ours is read with two makes of grains by two clocks of the classes and is out only when it is out by all four";
 const DUST = `their light counted as ours is, so light stands beside light; ours are the middles of 96 disks told on a page and not made by a command; ${BOTH}`;
 const SUNS = ["0.2", "0.5", "1"] as const;
 
@@ -123,6 +128,7 @@ const dusty = (
 
 const young = (
   id: string,
+  grade: Grade,
   works: string[],
   sample: string,
   row: string,
@@ -132,9 +138,9 @@ const young = (
   lone(
     `light-${id}`,
     2,
-    "B",
+    grade,
     works,
-    `${sample}; ${BOTH}`,
+    `${sample}; ${ALL_FOUR}`,
     { sheet: "birth", row, theirs: { value, low, high } },
     spent.length === 0 ? {} : { spent },
   );
@@ -289,36 +295,88 @@ const DISKS: Entry[] = [
     { "0.2": ["B", 2.2, 0.56, 4.3], "0.5": ["B", 11, 3.5, 19], "1": ["B", 40, 13, 63] },
   ),
   young(
+    "perseus-0-1.3",
+    "B",
+    TYCHONIEC,
+    "42 disks of Class 0",
+    "0 of Perseus at 1.3 mm, mJy",
+    [34.7, 24.9, 48.3],
+  ),
+  young(
+    "perseus-0-9",
+    "B",
+    TYCHONIEC,
+    "56 disks of Class 0, 9 of them limits, freed of the light of hot gas",
+    "0 of Perseus at 9 mm, µJy",
+    [315, 252, 393],
+  ),
+  young(
+    "orion-0-0.87",
+    "A",
+    TOBIN,
+    "133 disks of Class 0, 8 of them limits",
+    "0 of Orion at 0.87 mm, mJy",
+    [42, 34, 52],
+  ),
+  young(
+    "orion-0-9",
+    "B",
+    TOBIN,
+    `140 disks of Class 0, 18 of them limits, ${TAKEN_DOWN}`,
+    "0 of Orion at 9 mm, µJy",
+    [161, 116, 223],
+  ),
+  young(
     "perseus-1.3",
+    "B",
     TYCHONIEC,
     "34 disks of Class I, one of them a limit",
-    "Perseus at 1.3 mm, mJy",
+    "I of Perseus at 1.3 mm, mJy",
     [7.46, 5.2, 10.7],
     [LANDED],
   ),
   young(
     "perseus-9",
+    "B",
     TYCHONIEC,
     "43 disks of Class I, 13 of them limits, freed of the light of hot gas",
-    "Perseus at 9 mm, µJy",
+    "I of Perseus at 9 mm, µJy",
     [104, 80, 135],
     [LANDED],
   ),
   young(
     "orion-0.87",
+    "A",
     TOBIN,
     "150 disks of Class I, 20 of them limits",
-    "Orion at 0.87 mm, mJy",
+    "I of Orion at 0.87 mm, mJy",
     [16, 13, 19.6],
     [REACHED],
   ),
   young(
     "orion-9",
+    "B",
     TOBIN,
-    "59 disks of Class I, 16 of them limits, the median of brighter disks taken down to that of all, with some light of hot gas in it",
-    "Orion at 9 mm, µJy",
+    `59 disks of Class I, 16 of them limits, ${TAKEN_DOWN}`,
+    "I of Orion at 9 mm, µJy",
     [79, 53, 117],
     [REACHED],
+  ),
+  young(
+    "orion-flat-0.87",
+    "A",
+    TOBIN,
+    "132 disks with a flat spectrum, 14 of them limits",
+    "Flat of Orion at 0.87 mm, mJy",
+    [13.1, 10.7, 16.1],
+  ),
+  young(
+    "orion-flat-9",
+    "B",
+    TOBIN,
+    `35 disks with a flat spectrum, 9 of them limits, ${TAKEN_DOWN}`,
+    "Flat of Orion at 9 mm, µJy",
+    [89, 52, 151],
   ),
   lone(
     "radii-orion",
@@ -335,16 +393,34 @@ const DISKS: Entry[] = [
   ),
   young(
     "ophiuchus",
-    ["Williams and others 2019"],
+    "B",
+    WILLIAMS,
     "28 disks of Class I, some of them Class II behind dust, by their recipe",
-    "Ophiuchus at 1.33 mm, Earths",
+    "I of Ophiuchus at 1.33 mm, Earths",
     [3.83, 2.52, 5.45],
   ),
   young(
+    "ophiuchus-flat",
+    "B",
+    WILLIAMS,
+    "50 disks with a flat spectrum, by their recipe",
+    "Flat of Ophiuchus at 1.33 mm, Earths",
+    [2.49, 1.67, 3.31],
+  ),
+  young(
+    "ophiuchus-2",
+    "A",
+    WILLIAMS,
+    "172 disks of Class II, by their recipe",
+    "II of Ophiuchus at 1.33 mm, Earths",
+    [0.78, 0.67, 0.9],
+  ),
+  young(
     "ophiuchus-half",
+    "B",
     ["Trapman and others 2025b"],
     "ten disks of Class I and flat, by the same recipe",
-    "Ophiuchus round 0.3 to 0.7 Suns, Earths",
+    "Ophiuchus at half a Sun, Earths",
     [14.4, 7.7, 26.8],
   ),
   lone(

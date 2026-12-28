@@ -63,11 +63,12 @@ const SHEETS: Sheets = {
     "| 1    | 0.1, 0.02, 9           | 0.6, 0.6, 0.6 | 0.1, 0.02, 9            | 0.6, 0.6, 0.6     |",
   ].join("\n"),
   birth: [
-    "| Class I   | counted | ours | scatter | by carbon | scatter by carbon |",
-    "| --------- | ------- | ---- | ------- | --------- | ----------------- |",
-    "| dim, mJy  | 10      | 1    | 0.6     | 12        | 0.6               |",
-    "| lit, mJy  | 10      | 90   | 0.6     | 400       | 0.6               |",
-    "| bare, mJy | 10      | 90   |         | 400       | 0.6               |",
+    "| Young disks | counted | ours by clocks 1, 2 | scatter  | by carbon by clocks 1, 2 | scatter by carbon |",
+    "| ----------- | ------- | ------------------- | -------- | ------------------------ | ----------------- |",
+    "| dim, mJy    | 10      | 1, 2                | 0.6, 0.6 | 12, 30                   | 0.6, 0.6          |",
+    "| soon, mJy   | 10      | 90, 12              | 0.6, 0.6 | 400, 90                  | 0.6, 0.6          |",
+    "| lit, mJy    | 10      | 90, 80              | 0.6, 0.6 | 400, 300                 | 0.6, 0.6          |",
+    "| bare, mJy   | 10      | 90, 80              |          | 400, 300                 | 0.6, 0.6          |",
   ].join("\n"),
   met: new Map([["a planet", true]]),
 };
@@ -207,16 +208,29 @@ test("the dust told on a page is out only when it is out at every age of the wor
   assert.match(older.rows[1].ours, /^0\.02 at 2, 9 at 3 million years/);
 });
 
-test("what is read by its light is out only when it is out by both makes of grains, and tells both factors", () => {
-  const list = [dust("0.5"), dust("0.5", [2, 3]), light("dim, mJy"), light("lit, mJy")];
+test("what is read by its light is out only when it is out by both makes of grains and by both clocks, and tells both factors", () => {
+  const list = [
+    dust("0.5"),
+    dust("0.5", [2, 3]),
+    light("dim, mJy"),
+    light("lit, mJy"),
+    light("soon, mJy"),
+  ];
   const board = boardOf(list, SHEETS);
   assert.deepEqual(
     board.rows.map(({ verdict }) => verdict),
-    ["within", "out", "within", "out"],
+    ["within", "out", "within", "out", "within"],
   );
-  assert.match(board.rows[3].ours, /^90, with amorphous carbon 400,/);
+  assert.match(
+    board.rows[3].ours,
+    /^90 by clock 1, 80 by clock 2, with amorphous carbon 400 by clock 1, 300 by clock 2,/,
+  );
   const table = linesOf(board).join("\n");
-  for (const told of ["0.0833 or 0.833 (0.0167 to 0.833)", "0.1 or 1.2", "9 or 40"]) {
+  for (const told of [
+    "0.0833 or 0.833 (0.0167 to 0.833)",
+    "0.1 or 1.2 (0.1 to 3)",
+    "9 or 40 (8 to 40)",
+  ]) {
     assert.ok(table.includes(`| ${told} |`), told);
   }
   assert.throws(() => boardOf([light("bare, mJy")], SHEETS), /scatter/);
@@ -228,7 +242,7 @@ test("the pages of the regions and of the birth tell what stands in the list, by
     LIST.filter(({ ours }) => ours.sheet === "page" || ours.sheet === "birth"),
     { ...SHEETS, ...pages },
   );
-  assert.equal(rows.length, 15);
+  assert.equal(rows.length, 23);
   assert.ok(rows.every(({ factor, beside = 0 }) => (factor ?? 0) > 0 && beside > 0));
   for (const { ours } of LIST) {
     if (ours.sheet === "birth") {

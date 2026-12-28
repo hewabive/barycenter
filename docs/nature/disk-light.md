@@ -52,8 +52,8 @@ Tests: `packages/nature/test/midplane.test.ts`, `forming.test.ts`, `dust.test.ts
 
 ## Known wrong
 
-- At longer waves the dust of made disks is too dim. Over 14.4 mJy at 0.89 mm its light goes from 3.1 to 0.89 mm as the 2.56 power of the frequency on the mean, where Lupus shows 2.23 ± 0.06 (Tazzari and others 2021), and a tenth of the flux in either band makes 0.11. At 9 mm it is 6 to 8 times too dim ([disk-birth](disk-birth.md)).
-- Grains of amorphous carbon would meet both, with 2.08 and 1.2 to 1.7 times the light at 9 mm, and are 1.1 to 1.2 times too wide, but shine twice as bright as Perseus at 1.3 mm (computed here). The hour and the depth of our gaps come from a work that chose them by such slopes, with those grains (Delussu and others 2024). Which grains disks hold is not settled, so what is counted by its light is judged with both.
+- At longer waves the dust of made disks is too dim. Over 14.4 mJy at 0.89 mm its light goes from 3.1 to 0.89 mm as the 2.56 power of the frequency on the mean, where Lupus shows 2.23 ± 0.06 (Tazzari and others 2021), and a tenth of the flux in either band makes 0.11. At 9 mm it is 7 to 12 times too dim in Class I and 28 to 31 in Class 0 ([disk-birth](disk-birth.md)).
+- Grains of amorphous carbon would meet both, with 2.08 and 0.5 to 1.7 times the light at 9 mm, and are 1.1 to 1.2 times too wide, but shine 1.7 to 2.5 times as bright as Class I of Perseus at 1.3 mm (computed here). The hour and the depth of our gaps come from a work that chose them by such slopes, with those grains (Delussu and others 2024). Which grains disks hold is not settled, so what is counted by its light is judged with both.
 - TW Hya and the disk of Flock and others are about a fifth colder here than theirs.
 - Past some 150 AU the face stands too high: at 0.28 of the distance round RXJ 1615 at 164 AU, where 0.168 is seen (computed here). There the small dust does settle, or is less.
 - No part of the face throws a shadow on what lies behind it, and scattered light does not count. So where the gas thins fast outward the middle falls to the heat of its cloud.

@@ -49,7 +49,7 @@ const SPENT = "spent";
 const SPENT_IN_PART = "spent in part";
 const HOLDS = ["A", "B"];
 const TOGETHER = "together";
-const CLASS_ONE = "ours";
+const OURS = "ours";
 const CARBON = "by carbon";
 const SCATTER = "scatter";
 const DISKS = 96;
@@ -236,10 +236,10 @@ function pageOf(
 
 function birthOf(page: string, { row, theirs }: Extract<Ours, { sheet: "birth" }>): Reading {
   return overBoth(
-    [CLASS_ONE, CARBON].map((head) => readsOf(page, row, head, YOUNG_STARS)),
+    [OURS, CARBON].map((head) => readsOf(page, row, head, YOUNG_STARS)),
     theirs,
     row.split(", ")[1],
-    ([{ value }]) => shown(value),
+    (reads) => reads.map(({ age, value }) => `${shown(value)} by clock ${age}`).join(", "),
     "docs/nature/disk-birth.md",
   );
 }
