@@ -45,6 +45,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 | other air, no table of pulls                     |            0.1 |         2.7 |       66 |
 | no air, icy, no table of pulls                   |            0.1 |         0.4 |      5.0 |
 
+- The row under steam is of rock held at 2000 K at most. Rock that long decay takes past that under a still lid lies within 1 K of its march, at 2432 K under 38 GPa of steam (computed here; test "the rock of a steam world that keeps no past follows", which asks 5).
 - The row of dead stars is of systems chosen for them and read at 10 billion years. Its bodies are small moons whose rock has cooled to under 350 K. At that age hot moons of a swollen star lie up to 58 K from their march (computed here).
 - Without that lid the two ways of following a body differ: in a march plates move under a sea frozen over, as [heat](../heat.md) has it, where K3 and K4 take a body frozen over to have no sea and a lid. Icy bodies and those with other air then have rock up to 340 K hotter than their march (computed here).
 - The two farthest of those with other air have an open sea now, and in the march it lies under ice for long. K3 gives them plates throughout, the march a lid under that ice; without the lid of the check both are within about 1 K of their march (computed here).

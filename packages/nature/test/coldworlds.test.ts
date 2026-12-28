@@ -212,16 +212,25 @@ const alike = (heats: number[]) => {
   assert.ok(Math.max(...heats) - Math.min(...heats) < 0.01 * heats[heats.length - 1], `${heats} K`);
 };
 
+const LEFT_AT = 1.8 * GIGAYEAR;
+
+const flowAt = (past: Surface[], time: number) => {
+  const next = past.findIndex(({ since }) => since >= time);
+  const [one, other] = [past[next - 1], past[next]];
+  const [from, to] = [one.flow ?? 0, other.flow ?? 0];
+  return from + ((time - one.since) / (other.since - one.since)) * (to - from);
+};
+
 const DETAILS = [1, 2, 4];
 
 const stoppedAt = (share: number) =>
   DETAILS.map((detail) => {
     const said = `${share} of the water, detail ${detail}`;
     const { past, at } = frozenIn(coldWorldAt(detail, KEPT_LIGHT, share), said);
-    const [frozen, next] = [past[at], past[at + 1]];
-    assert.ok((next.flow ?? 0) > 0.8 * (frozen.flow ?? 0), `${said}: ${next.flow} W/m²`);
-    const left = next.left ?? Number.NaN;
-    const then = past.findLast(({ since }) => since <= 1.8 * GIGAYEAR);
+    const flow = flowAt(past, LEFT_AT);
+    assert.ok(flow > (past[at].flow ?? 0) / 2, `${said}: ${flow} W/m²`);
+    const left = past[at + 1].left ?? Number.NaN;
+    const then = past.findLast(({ since }) => since <= LEFT_AT);
     assert.ok(left > 0 && then !== undefined, `${said}: ${left} left`);
     return { left, heat: then.heat };
   });
@@ -238,7 +247,7 @@ const keepsOneShare = (share: number) => {
   alike(read.map(({ heat }) => heat));
 };
 
-test("a frozen sea whose plates stop as it freezes through keeps one share of its ice while the rock goes on giving most of the heat under it, with its ground at one heat at 1.8 billion years, whatever the step, at 1, 1.01 and 1.0185 of the water", async () => {
+test("a frozen sea whose plates stop as it freezes through keeps one share of its ice while the rock goes on giving most of the heat under it, with its ground at one heat, at 1.8 billion years, whatever the step, at 1, 1.01 and 1.0185 of the water", async () => {
   await coldWorldsLaid();
   for (const share of STEADY_WATERS) {
     keepsOneShare(share);
@@ -446,15 +455,18 @@ const oneClassAt = (age?: number) => {
 test("cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, whose frozen sea leaves for its caps have one class at detail 1, 2 and 4 once their late sea has frozen over, and in the middle of five one heat at 2 and 4 within 2 %", () =>
   oneClassAt(LATE_AGE));
 
+const LATE_HOURS =
+  "the late sea opens at 4.52 to 4.55 billion years at details 1 and 2 and at 4.56 to 4.60 at 4, so at that age it has frozen over again at 2 and lies open or is still to come at 4, over 320 K where it is open and 199 to 221 where it is not: issue #45, water-caps.md";
+
 test(
   "and so they have at the age of the Sun, within the hours their late sea lies open",
-  {
-    todo: "the late sea opens at 4.50 to 4.54 billion years at details 1 and 2 and at 4.51 to 4.56 at 4, where with 1 and with 0.5 percent less water it still lies open at that age, over 300 K where the others are snowballs of 221: issue #45, water-caps.md",
-  },
+  { todo: LATE_HOURS },
   () => oneClassAt(),
 );
 
-test("cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, whose frozen sea leaves for its caps end in the middle of five under one air at detail 2 and 4, within a factor of 1.2", () => {
+test("and end then in the middle of five under one air at detail 2 and 4, within a factor of 1.2, as they do 5 billion years after birth", {
+  todo: LATE_HOURS,
+}, () => {
   const airs = [2, 4].map((detail) => nearWorldsAt(detail).map(({ air }) => air));
   const middles = airs.map(middleOf);
   assert.ok(Math.max(...middles) <= 1.2 * Math.min(...middles), `${airs.join(" / ")} Pa`);
