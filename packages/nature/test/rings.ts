@@ -104,7 +104,7 @@ export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
         } else {
           assert.ok(
             known.has(body.name) || body.gathered !== null || waited,
-            `${label}: new from a ring, from a seed that became a body, or round a planet that grew`,
+            `${label}: new from a ring, from a seed that became a body, or of a planet that grew`,
           );
         }
         known.add(body.name);
@@ -127,8 +127,9 @@ export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
 type Look = ReturnType<typeof surveySystem>;
 
 function hostGrown(before: Look, look: Look, body: Body): boolean {
-  const host = body.parent === null ? undefined : look.bodies[body.parent];
-  const then = before.bodies.find(({ name }) => name === host?.name);
+  const own = body.parent === null ? undefined : look.bodies[body.parent].name;
+  const from = body.freed?.from ?? own;
+  const [then, host] = [before, look].map(({ bodies }) => bodies.find(({ name }) => name === from));
   return then !== undefined && grownSince(then.physics, host?.physics);
 }
 
