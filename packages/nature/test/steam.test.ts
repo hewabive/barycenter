@@ -26,6 +26,7 @@ import {
   SUN_GLOW,
   SUN_HEAT,
   seenRadius,
+  shareOf,
   steamedGround,
   steamTipping,
   stocked,
@@ -1276,27 +1277,56 @@ test("a step of the past of a steam world is what the world read at that time is
   }
 });
 
-test("the ground of a world that ran away warms at each read as its star brightens and melts only late: steam-ground.md", async (t) => {
+test("the ground of a world that ran away warms at each read as its star brightens, as long as its steam stays, and melts only late: steam-ground.md", async (t) => {
   const { star } = PICKS.bigMelting.plan;
-  for (const { seed, name, body, label } of examplesOf("bigMelting")) {
+  const keeping = (age: number) =>
+    probeOf({
+      suns: 2.5,
+      age,
+      orbit: 6.3,
+      earths: 0.33,
+      water: 0.02,
+      marked: true,
+      living: () => null,
+    });
+  const worlds = [
+    {
+      label: "0.33 Earths, 0.02 of it water",
+      physics: keeping(0.7092 * GIGAYEAR),
+      readAt: keeping,
+    },
+    ...examplesOf("bigMelting").map(({ seed, name, body, label }) => ({
+      label,
+      physics: body.physics,
+      readAt: (age: number) => {
+        const system = sketchSystem(seed, { star, age });
+        const found = system.bodies.find((one) => one.name === name);
+        assert.ok(found !== undefined);
+        return found.physics;
+      },
+    })),
+  ];
+  let stayed = 0;
+  for (const { label, physics, readAt } of worlds) {
     await t.test(label, () => {
-      const melting = meltingIn(body.physics);
+      const melting = meltingIn(physics);
       assert.ok(melting !== null, "it melts over a solid ground");
       const [before, after] = [melting.solid.since, melting.molten.since];
       const ages = [0, 0.25, 0.5, 0.75, 1].map((share) => before + share * (after - before));
-      const grounds = ages.map((age) => {
-        const system = sketchSystem(seed, { star, age });
-        const rishath = system.bodies.find((body) => body.name === name);
-        assert.ok(rishath !== undefined);
-        return rishath.physics;
-      });
+      const grounds = ages.map(readAt);
       assert.ok(moltenOf(grounds[0]) === 0, `${grounds[0].heat}`);
+      const steams = grounds.map(({ air, gases }) => air * shareOf({ gases }, "water"));
+      const stays = steams.map((steam, at) => at > 0 && steam > 0.99 * steams[at - 1]);
       for (let at = 1; at < grounds.length; at++) {
-        assert.ok(grounds[at].heat > grounds[at - 1].heat, `${ages[at]}: ${grounds[at].heat}`);
+        if (stays[at]) {
+          stayed++;
+          assert.ok(grounds[at].heat > grounds[at - 1].heat, `${ages[at]}: ${grounds[at].heat}`);
+        }
       }
       assert.ok(moltenOf(grounds[grounds.length - 1]) > 0.5, `${grounds[grounds.length - 1].heat}`);
     });
   }
+  assert.ok(stayed > 0, "no world keeps its steam from one read to the next");
 });
 
 function sea(light: number, bars: Partial<Record<Gas, number>>, hue = SUN_HEAT) {
