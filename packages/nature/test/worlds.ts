@@ -1029,6 +1029,33 @@ export const RAINED_LATE: World[] = (
   ),
 );
 
+const roundPair = (world: World, suns: number, units: number): World => ({
+  ...world,
+  layout: {
+    star: {
+      ...world.layout.star,
+      kin: [{ mass: suns * SUN_MASS, orbit: units * ASTRONOMICAL_UNIT, stretch: 0 }],
+    },
+    zones: [{ planets: [] }, { planets: [] }, ...world.layout.zones],
+  },
+});
+
+export const RAINED_BY_PAIR: World[] = [1.05, 1.07, 1.09].map((units) =>
+  roundPair(
+    joinedBy(
+      heldBy(
+        `0.378 Earths, 0.0072 of it water, at ${units} AU from a pair of 0.9 and 0.26 Suns, struck last at 0.2 billion years`,
+        0.9,
+        12,
+        [[units, 0.378, 0.0072, 0.03]],
+      ),
+      STRUCK_LATE,
+    ),
+    0.26,
+    0.25,
+  ),
+);
+
 export const LIT_NIGHT: World = {
   label: "a bare planet of 0.01 Earths whose night a second star of 1 Sun lights from 0.6 AU",
   age: 10 * GIGAYEAR,

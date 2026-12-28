@@ -209,35 +209,46 @@ const LIT_SEAS = [
   { light: 1.1, earths: 1, water: 1e-3 },
 ];
 
+const CYCLING_SEAS = [
+  { light: 1.1, earths: 1, water: 3e-4 },
+  { light: 1.15, earths: 1, water: 3e-4 },
+  { light: 1, earths: 2, water: 3e-4 },
+];
+
 const seasByTurns = (): { label: string; physics: Physics }[] => [
   ...SEAS_BY_TURNS.map((world) => ({
     label: world.label,
     physics: planetOf(laidAs(world)).physics,
   })),
-  ...LIT_SEAS.map((lit) => ({
+  ...[...LIT_SEAS, ...CYCLING_SEAS].map((lit) => ({
     label: `${lit.earths} Earths, ${lit.water} of it water, under ${lit.light} of the Earth's light`,
     physics: probeOf({ suns: 1, age: 4.5 * GIGAYEAR, ...lit }),
   })),
 ];
 
 test("a sea and the cloud over it are found together and do not come and go by turns", async (t) => {
+  let cycling = 0;
   for (const { label, physics } of seasByTurns()) {
     const past = physics.vent?.past ?? [];
+    cycling += past.some(({ turns }) => turns !== undefined) ? 1 : 0;
     assert.ok(
       past.some(({ flooded }) => flooded > 0) && past.filter(({ open }) => open > 0).length > 2,
       `${label} opens at ${past.filter(({ open }) => open > 0).length} steps`,
     );
     await t.test(label, () => {
-      let turns = 0;
+      let row = 0;
       let most = 0;
-      past.forEach(({ open, flooded }, at) => {
+      past.forEach((step, at) => {
         const before = past[at - 1];
         const turned =
-          before !== undefined && flooded > 0 && before.flooded > 0 && open > 0 !== before.open > 0;
-        turns = turned ? turns + 1 : 0;
-        most = Math.max(most, turns);
+          before !== undefined &&
+          [before, step].every(({ flooded, turns }) => flooded > 0 && turns === undefined) &&
+          step.open > 0 !== before.open > 0;
+        row = turned ? row + 1 : 0;
+        most = Math.max(most, row);
       });
       assert.ok(most < 3, `${label} turns ${most} times in a row`);
     });
   }
+  assert.ok(cycling >= CYCLING_SEAS.length, `${cycling} worlds freeze and thaw within a step`);
 });

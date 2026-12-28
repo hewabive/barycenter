@@ -52,7 +52,7 @@ Tests: `packages/nature/test/water.test.ts`, `past.test.ts`, `moons.test.ts`, `w
 
 ## How close is close enough
 
-In `water.test.ts` by the start of its test's name: "vapor stands over water": a hundredth within 2 percent, ten bodies. "the water of a solid body": 10^-4 of its water at every age. "steam stays with a body": the ten worlds its pick finds, two to each half decade of light. "a sea and the cloud": at most 2 turns in a row.
+In `water.test.ts` by the start of its test's name: "vapor stands over water": a hundredth within 2 percent, ten bodies. "the water of a solid body": 10^-4 of its water at every age. "steam stays with a body": twelve given worlds. "a sea and the cloud": at most 2 turns in a row, [cycling](glacials.md) steps left out.
 
 Gate `venus` "free 3.36 oceans": 661.5 to 808.5 K, 44.4 to 178 bar of CO2; `solar` "Earth lifeless" 259.2 to 325 K; airless rows. `KEPT_FROZEN` is held only by these rows. No test: exchange, still lid (E7), dwarfs (E8).
 

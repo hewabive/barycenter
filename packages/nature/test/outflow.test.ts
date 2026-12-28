@@ -44,6 +44,7 @@ import {
   LOST_SEAS,
   laidAs,
   planetOf,
+  RAINED_BY_PAIR,
   RAINED_LATE,
   steamedLabel,
 } from "./worlds.ts";
@@ -393,6 +394,9 @@ const SEA_LOST =
 const SEA_ALOFT =
   "a sea that light boils again counts all its water as steam over a ground held under the critical point, where hot steam lies over a cold sea: issue #51, deep-water.md";
 
+const SEA_AT_EDGE =
+  "a sea with a quarter of ice over it freezes over within a step under 4 bar of carbon dioxide or more, where a sea under less light stays open, and the places at which it does move with the length of the steps: issue #314, bands.md";
+
 const FROZEN_STEAM = [
   { suns: 0.125, orbit: 0.08, earths: 0.3 },
   { suns: 0.125, orbit: 0.0972, earths: 0.108 },
@@ -468,8 +472,8 @@ function aloftOver(later: Surface[]): boolean {
   );
 }
 
-const seaTodo = (later: Surface[]): string | false =>
-  frozeOver(later) ? SEA_LOST : aloftOver(later) ? SEA_ALOFT : false;
+const seaTodo = (later: Surface[], frozen: string): string | false =>
+  frozeOver(later) ? frozen : aloftOver(later) ? SEA_ALOFT : false;
 
 function staysRained(physics: Physics, later: Surface[], label: string): boolean {
   turnsByLight(physics, later, label);
@@ -517,6 +521,7 @@ function loopsOnce(
 async function seaOfLegs(
   t: TestContext,
   { body, system, label }: Pick<Example, "body" | "system" | "label">,
+  frozen = SEA_LOST,
 ): Promise<void> {
   const { physics } = body;
   const legs = legsOf(system, physics);
@@ -526,7 +531,7 @@ async function seaOfLegs(
       staysRained(physics, seaFrom(physics, label, growing), label);
     });
   }
-  await t.test(label, { todo: seaTodo(rainsOut(physics, label, last)) }, () => {
+  await t.test(label, { todo: seaTodo(rainsOut(physics, label, last), frozen) }, () => {
     loopsOnce(physics, label, "sea", last);
   });
 }
@@ -594,6 +599,34 @@ test("a sea that early steam rained out stays to 12 billion years, or until its 
   for (const world of RAINED_LATE) {
     const system = laidAs(world);
     await seaOfLegs(t, { body: planetOf(system), system, label: world.label });
+  }
+  for (const world of RAINED_BY_PAIR) {
+    const system = laidAs(world);
+    await seaOfLegs(t, { body: planetOf(system), system, label: world.label }, SEA_AT_EDGE);
+  }
+});
+
+const GROWING_SEAS = [
+  { world: { suns: 2.5, orbit: 6, earths: 1, kept: 0.02 }, millions: [2.9, 3.4, 4, 5, 7] },
+  { world: { suns: 2.5, orbit: 6.5, earths: 1, kept: 0.05 }, millions: [2.9, 3.1, 3.2] },
+  { world: { suns: 2, orbit: 4.5, earths: 1, kept: 0.04 }, millions: [5.4, 5.7, 5.8] },
+  { world: { suns: 1.7, orbit: 3, earths: 1, kept: 0.04 }, millions: [8.4, 8.8, 9.15] },
+];
+
+test("a world that still grows holds steam only over the light at which steam condenses at its mass then, and a sea only under it", async (t) => {
+  for (const { world, millions } of GROWING_SEAS) {
+    await t.test(steamedLabel(world), () => {
+      const states = millions.map((million) => {
+        const { mass, radius, light, vent } = probeOf({ ...world, age: million * MEGAYEAR });
+        const step = vent?.past.at(-1);
+        const told = `at ${million} million years, ${mass / EARTH_MASS} Earths under ${light} W/m²`;
+        assert.ok(step !== undefined && mass < 0.2 * world.earths * EARTH_MASS, told);
+        const limit = condensesAt(mass, radius, step.hue ?? 0);
+        assert.ok(step.sea ? light < limit : !steamed(step) || light >= limit, `${told}: ${limit}`);
+        return step.sea ? "sea" : steamed(step) ? "steam" : "ice";
+      });
+      assert.ok(states.includes("sea") && states.includes("steam"), `${states}`);
+    });
   }
 });
 
