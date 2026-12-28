@@ -15,7 +15,7 @@ Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`.
 - The one stirred ring held here holds no gravity, and its grains are of a Stokes number of 0.1, 10 to 15 times ours at a million years (computed here). In it some 2 in 100 of the dust stand over 1000 times the gas and none over 2000 (Xu and Bai 2022b, their figure A, by eye), the tide's density at Q of 180 and 350 (derived here).
 - A ring keeps the dust its gas bears without clumping. Whether a tenth or a hundredth turns in a settling time, the same is left at 2 million years (32 disks each round 0.2, 0.5 and 1 Suns, computed here).
 - On the disk of Stammler and others (2019), whose grains of every size clump once they weigh as much as the gas in the middle, the ring begins to make planetesimals at 0.23 million years for their 0.3 (tested), and makes 482 Earths for their 600 (tested within a fifth), on cells four times narrower 514.
-- No run held here has grains like ours, of Stokes numbers of 0.005 to 0.01, in a ring of stirred gas. Lim and others have no ring. In the calm ring of Onishi and Sekiya (2017) those of 0.01 clump within 100 turns. Such grains make nothing in a bump they only cross (Carrera and Simon 2022). Ours stay: mixing would take 600 turns and more to carry them out, and they fall back in 17 to 31 (middles of 20 disks each round 0.2, 0.5 and 1 Suns, computed here).
+- No run held here has grains like ours, of Stokes numbers of 0.006 to 0.01, in a ring of stirred gas. Lim and others have no ring. In the calm ring of Onishi and Sekiya (2017) those of 0.01 clump within 100 turns. Such grains make nothing in a bump they only cross (Carrera and Simon 2022). Ours stay: mixing would take 270 turns and more to carry them out, and they fall back in 16 to 27 (middles of 20 disks each round 0.2, 0.5 and 1 Suns, computed here).
 - Its dust does not fall together by its own weight: five in six stay under 0.02 of the density at which the star's tide lets it (Carrera and others 2021, their equation 1; computed here).
 
 ## What passes a gap
@@ -29,8 +29,9 @@ Of the dust outside 5 AU, the share gone past a planet there after 0.1, 1 and 10
 | 95     | 0.02, 0.39, 0.99 | 0.01, 0.21, 0.91             | 0.01, 0.03, 0.11 | 0.02, 0.19, 0.99 |
 | 318    | 0.01, 0.13, 0.82 | 0.00, 0.03, 0.27             | 0.02, 0.03, 0.05 | 0.03, 0.17, 0.98 |
 
-- Theirs move by the density upwind over 14.5 cells to an e-fold (the public setup of their runs). The rates of Pfeil do the same so laid, within 5 percent, up to 30 Earths. On 48 cells and more they let 7 times less past 95 and 318 Earths in 10 million years, however the dust is moved (computed here). So most of what passes in their figure is likely the width of its cells. It is not proven: no run of every size on finer cells is known here.
-- Past 95 and 318 Earths theirs let 1.1 to 4 times as much as those rates on their own cells. Why is not known; small grains in eight sizes let no more pass (computed here).
+- Theirs move by the density upwind over 14.5 cells to an e-fold (their public setup). The rates of Pfeil do the same so laid, within 5 percent, up to 30 Earths. On 48 cells and more they let 7 times less past 95 and 318 Earths in 10 million years, however the dust is moved (computed here). So most of what passes in their figure is likely the width of its cells, though no run of every size on finer cells is known.
+- Past 95 and 318 Earths theirs let 1.1 to 4 times as much as those rates on their own cells, which small grains in eight sizes do not mend (computed here).
+- In ten runs in two dimensions of Pfeil and others (2025, their figures 6, 8 and 9), of 32 to 191 Earths at 5.2 AU, ours hold 0.57 to 1.5 times their dust from 2 to 5.2 AU after 0.53 million years where theirs hold over 0.2 Earths, 3 to 80 times where under 0.03 (computed here).
 - Of ours 0.01 to 0.02 lies between the planet and its ring from the first. Cells three times narrower and steps four times shorter move ours by under a quarter (tested).
 
 ## How heavy a body is born
@@ -53,7 +54,7 @@ Of the dust outside 5 AU, the share gone past a planet there after 0.1, 1 and 10
 | 10^-3    | 318    | 0.42, 0.55             | 0.043, 0.0004               |
 | 10^-4    | 95     | 0.35, 0.56             | 0.069, 0.0001               |
 
-- So the dust parts us, not the gas: along one line none of it slips past a ring as it does round a body in two. Gaps in the gas are 2.8 times as deep as theirs where a tenth of it or more is left.
+- So the dust parts us, not the gas, though growing grains pass ours much as theirs (above). Gaps in the gas are 2.8 times as deep as theirs where a tenth of it or more is left.
 - Light bodies hold pebbles off too soon: the pressure turns beyond 4.8 Earths where the gas is 0.044 high and stirred by 3·10^-4, for 14 by Bitsch and others (2018, their equations 10 and 11), beyond 14 for 25 at 0.05 and 10^-3 (computed here).
 - **Small bodies far out.** Bright disks of debris would hold 1000 to 10 000 Earths if their bodies reached 200 km, so theirs are of some kilometres (Krivov and Wyatt 2021). Ours are born 790 km across at 40 to 80 AU round a Sun, though only 0.10 Earths of them (32 disks, on the middle, computed here).
 

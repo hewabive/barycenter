@@ -43,20 +43,20 @@ Tests: `packages/nature/test/nebula.test.ts`, `field.test.ts`.
 
 | Habing, age in million years | Gas: 0.1, 0.3, 0.6, 1, 2 Suns | Carbon monoxide              |
 | ---------------------------- | ----------------------------- | ---------------------------- |
-| none, 2                      | 62, 75, 97, 114, 129          | 100, 129, 172, 212, 254      |
-| 3.5, 2                       | 25, 64, 97, 114, 129          | 39, 111, 168, 212, 254       |
-| 20, 3                        | none left, 39, 81, 117, 155   | none left, 62, 126, 201, 290 |
-| drawn for clouds, 1          | 13, 26, 55, 73, 90            | 19, 37, 77, 114, 163         |
+| none, 2                      | 64, 75, 97, 117, 129          | 81, 117, 155, 196, 235       |
+| 3.5, 2                       | 26, 66, 100, 117, 129         | 33, 97, 155, 196, 235        |
+| 20, 3                        | none left, 39, 81, 120, 155   | none left, 55, 117, 181, 268 |
+| drawn for clouds, 1          | 8, 26, 56, 75, 90             | 11, 35, 77, 114, 159         |
 
 - Trapman and others (2025a) measure that monoxide out to 74.5 AU on the median in Lupus, 1 to 3 million years old, and 109 in Upper Scorpius, 2 to 6, nine tenths of its light, round stars of type M3 to K6, some 0.3 to 1 Sun. Ansdell and others (2018, their table 3) measure 68 to 462 AU for 22 disks in Lupus, by their word mostly the heaviest round the heaviest stars.
-- Ours round such stars hold monoxide out to 111 to 212 AU in Lupus and 62 to 201 in Upper Scorpius at 3 million years: 1.5 to 2.8 times as far as measured in Lupus, and 0.6 to 1.8 times in Upper Scorpius.
+- Ours round such stars hold monoxide out to 97 to 196 AU in Lupus and 55 to 181 in Upper Scorpius at 3 million years: 1.3 to 2.6 times as far as measured in Lupus, and 0.5 to 1.7 times in Upper Scorpius.
 - Sanchis and others (2021, their table 2; the radius of 68 percent of a Gaussian times 1.42) see it farther, in the disks of Lupus bright enough: to 136, 157, 171 and 260 AU on the middle round 0.2 to 0.4, 0.6, 0.9 and 1.6 Suns, 27 in all. That is about as far as ours.
 
 ## Known wrong
 
 - The gas shown round a star is that of its disk with nobody in it, while its planets grow in the disk they eat from. That one ends 3.2 percent later to 4.2 sooner, mostly within 0.5 (24 disks each round 0.2 to 2 Suns, computed here), so a planet may be done before the gas it is seen in. Close enough is 5 (`disks.test.ts`; chosen for play).
-- Disks of one star are nearly all of one size. Their monoxide scatters by 0.04 to 0.1 of a power of ten (60 disks each round 0.3 to 1.2 Suns, 1 to 3 million years old), where the measured do by 0.3 to 0.4 about a line in the star's mass (Sanchis and others 2021; Trapman and others 2025a; computed here). The radii of clouds are drawn 0.42 wide ([disk-birth](disk-birth.md)), but the gas spreads from where it lands while the cloud still falls, and its own radius goes as theirs to the 0.2 then and to the 0.1 at 2 million years (40 disks round half a Sun, computed here).
-- So a ring drawn far out ([disk-1d](disk-1d.md)) finds little dust. With a tenth of the light at least, 0.02, 0.14, 0.26 and 0.33 of all disks show one past 25 AU at a million years round 0.2, 0.5, 1 and 2 Suns, for 0.09, 0.18, 0.33 and 0.65 that van der Marel and Mulders (2021, their equation 2) count (192 disks each, 96 round two Suns, computed here).
+- Disks of one star are nearly all of one size. Their monoxide scatters by 0.06 to 0.08 of a power of ten in the light of Lupus (60 disks each round 0.3 to 1.2 Suns, 1 to 3 million years old), where the measured do by 0.3 to 0.4 about a line in the star's mass (Sanchis and others 2021; Trapman and others 2025a; computed here). The radii of clouds are drawn 0.42 wide ([disk-birth](disk-birth.md)), but the gas spreads from where it lands while the cloud still falls, and its own radius goes as theirs to the 0.2 then and to the 0.1 at 2 million years (40 disks round half a Sun, computed here).
+- So a ring drawn far out ([disk-1d](disk-1d.md)) finds little dust. With a tenth of the light at least, 0.04, 0.14, 0.27 and 0.29 of all disks show one past 25 AU at a million years round 0.2, 0.5, 1 and 2 Suns, for 0.09, 0.18, 0.33 and 0.65 that van der Marel and Mulders (2021, their equation 2) count (192 disks each, 96 round two Suns, computed here).
 - Disks hold too much gas, though what falls onto their stars fits. Round 0.5 Suns in 3.5 Habing it is 0.042 Suns on the middle at half a million years, 8.0·10^-3 at 2 million and 3.0·10^-3 at 3 (32 disks, computed here): 6, 8 and 4 times the 7.0·10^-3, 9.4·10^-4 and 6.8·10^-4 of Ophiuchus, Lupus and Upper Scorpius, ten disks each (Trapman and others 2025b, their section 3). At 5 million the disks that are left hold 0.8 of the last. Their monoxide reaches too far with it (above).
 - Those masses are fit with the light of the dust at 1.3 mm beside the molecules and a ratio of gas to dust drawn between 10 and 1000 (Trapman and others 2025b, their section 3.4 and table 5). That alone makes the light rise from disk to disk as the gas to the 0.47, 0.29 to 0.64, where the two are free of each other, against the 0.55, 0.45 to 0.65, measured over their 30 disks (computed here, at errors of 0.3 of a power of ten in what the molecules tell). So the excess is read against masses that are not free of the dust's light.
 - Of the smallest stars only those that take in much still feed at two million years: from 0.1 to 0.2 Suns they take 0.05 of a power of ten more than is allowed (above).
