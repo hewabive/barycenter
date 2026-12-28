@@ -3616,6 +3616,8 @@ export function shaped(
     from: trim(molten.from),
     to: Math.min(trim(molten.to), site.star.age),
   };
+  const tellsMolten =
+    moltenNow.fresh !== undefined || moltenNow.left !== undefined || moltenNow.to > moltenNow.from;
   const innerOf = (): Physics => ({
     ...bodyOf(settledOnce, null),
     mass: born,
@@ -4041,7 +4043,7 @@ export function shaped(
     return {
       ...(detail === 1 ? {} : { detail }),
       ...(vent === null ? {} : { vent }),
-      ...(vent !== null || fluid || moltenNow.fresh === undefined ? {} : { molten: moltenNow }),
+      ...(vent !== null || fluid || !tellsMolten ? {} : { molten: moltenNow }),
       ...(site.pulls === undefined ? {} : { pulls: site.pulls }),
       ...(site.pulls === undefined || site.tied ? {} : { laid: site.stretch }),
       ...(lock === undefined ? {} : { lock }),

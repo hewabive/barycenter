@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import type { GivenMoon } from "../src/drafts.ts";
 import { gasWith } from "../src/growth.ts";
+import { ROCK_MOLTEN, warmthOf } from "../src/heat.ts";
 import {
   describedOf,
   type GivenSystem,
@@ -11,6 +12,7 @@ import {
   sketchSystem,
   wrapped,
 } from "../src/index.ts";
+import { solidusAt } from "../src/interior.ts";
 import { woundOf } from "../src/life.ts";
 import { sharesOf } from "../src/lots.ts";
 import {
@@ -272,6 +274,18 @@ test("a planet without gas that waits for its last blow is whole as of the one b
   }
   assert.ok(readAt(last + 0.1 * MEGAYEAR).heat > 1000);
   stands(4.5 * GIGAYEAR, 1);
+});
+
+test("a planet of much water whose light holds its ground molten under its steam tells its reader of that ocean: growth.md", () => {
+  const made = { gas: 0, water: 0.13 };
+  const planet = { orbit: 0.5 * ASTRONOMICAL_UNIT, mass: EARTH_MASS, made, moons: [] };
+  const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+  const { bodies } = sketchSystem(1, { star: null, age: AGE, layout });
+  const { physics } = bodies[1];
+  const label = `${physics.heat} K under ${physics.air} Pa, ${JSON.stringify(physics.molten)}`;
+  assert.ok(physics.vent === undefined && physics.heat > solidusAt(physics.air), label);
+  assert.ok(physics.molten !== undefined && physics.molten.to >= physics.age, label);
+  assert.equal(warmthOf(physics, bodies[0].physics)?.mantle, ROCK_MOLTEN);
 });
 
 test("the moon of a planet that waits for a merger starts with the merger that takes its planet past six tenths of its mass: growth.md", () => {
