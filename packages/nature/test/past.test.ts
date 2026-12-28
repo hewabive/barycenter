@@ -1750,6 +1750,12 @@ const CUT_DRY: Probe[] = CUT_LIGHTS.map((light) => ({
   age: GIGAYEAR,
   detail: 4,
 }));
+const CUT_SMALL: Probe[] = [0.68, 0.69, 0.7, 0.71, 0.72].map((light) => ({
+  ...CUT_DRY[0],
+  light,
+  earths: 0.3,
+  age: 0.2 * GIGAYEAR,
+}));
 const CUT_WALKS: Probe[] = [
   ...[0.14, 0.145, 0.148].map((orbit) => ({
     suns: 0.246,
@@ -1761,6 +1767,7 @@ const CUT_WALKS: Probe[] = [
   })),
   { suns: 1, light: 0.431, earths: 0.107, water: 0.3, vigor: 0.7, age: 4.567 * GIGAYEAR },
   ...CUT_DRY,
+  ...CUT_SMALL,
 ];
 
 const COVERED_WALKS = CUT_WALKS.filter(({ orbit }) => orbit === 0.145 || orbit === 0.148);

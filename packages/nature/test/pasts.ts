@@ -237,7 +237,7 @@ export const HELD_LIGHTS = [0.35, 0.36, 0.37];
 export const HELD_LIGHTS_DRAWN = [0.39, 0.4, 0.41];
 export const LEAN_LIGHT = 0.41;
 export const LEAN_SEA =
-  "a sea frozen over ends its steps empty, and its rock is told to take none, for a third of its past, though rock took the gas the sea was given through them: issue #696";
+  "a sea frozen over ends its steps empty, and its rock is told to take none, for nearly half of its past, though rock took the gas the sea was given through them: issue #696";
 const MOST_KEPT = CARBON_KEPT * HELD_WORLD.earths * EARTH_MASS;
 const GIVEN_FOR_CARBON_LEFT_AFTER_STEAM = 1.6;
 const CARBON_LEFT_AFTER_STEAM = {
@@ -275,7 +275,7 @@ export const SEAS: Probe[] = [
     hoard: CARBON_LEFT_AFTER_STEAM,
     light,
   })),
-  { ...HELD_WORLD, ...HELD_MAKE, light: LEAN_LIGHT },
+  { ...HELD_WORLD, ...HELD_MAKE, light: LEAN_LIGHT, detail: 2 },
 ];
 
 export interface SeaWorld extends Told {
