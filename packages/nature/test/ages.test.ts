@@ -17,12 +17,18 @@ import {
   surveySystem,
   wrapped,
 } from "../src/index.ts";
+import { radiusOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
 import {
+  BRIGHT_AIR,
+  condensesAt,
   EARTH_MASS,
   frostOf,
+  gravityOf,
+  holdsGas,
   lifeOf,
   mainOf,
+  RADIATION,
   SUN_RADIUS,
   starDawn,
   starHeat,
@@ -32,6 +38,7 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { withinOf } from "../src/stars.ts";
+import { steamWind } from "../src/steam.ts";
 import type { Body } from "../src/types.ts";
 import {
   girthOf,
@@ -64,15 +71,29 @@ import {
 
 const AGED_SEEDS = Array.from({ length: 14 }, (_, at) => at + 1);
 
-const WET_UNDER_HEAT = 1;
+function steamBlown(physics: Physics, light: number, hue: number): boolean {
+  const { mass, lost, iron, rock, ice } = physics;
+  const born = mass + lost;
+  const left = mass / born;
+  const parts = { iron: iron * left, rock: rock * left, ice: ice * left + lost / born, gas: 0 };
+  const radius = radiusOf(born, parts);
+  const pull = gravityOf(born, radius);
+  const face = 4 * Math.PI * radius ** 2;
+  const steam = (lost * pull) / face;
+  const part = light / condensesAt(born, radius, hue, steam);
+  const lit = (light * (1 - BRIGHT_AIR)) / 4;
+  const wind = part < 1 ? 0 : steamWind(lit, part, steam, pull, pull * radius, hue);
+  const bare = (light / (4 * RADIATION)) ** 0.25;
+  return wind * face * GIGAYEAR > lost || !holdsGas(born, radius, bare, "water");
+}
 
-test("a system can be given the age of its star", () => {
+test("a system can be given the age of its star, and what lost a part of its ice is one the wind of its own steam takes it from", () => {
   let icy = 0;
   let lone = 0;
-  const wet: string[] = [];
   for (const seed of AGED_SEEDS) {
     const system = surveyed(seed, { star: SUN_MASS, age: sunAt(seed, 11.39 * GIGAYEAR) });
     const centre = system.bodies[0].physics;
+    const hue = starHeat(centre.glow, centre.radius);
     const calm = system.bodies.every((body) => body.passages.length === 0);
     lone += calm ? 1 : 0;
     assert.ok(!calm || classOf(centre) === "red giant", `seed ${seed}: ${classOf(centre)}`);
@@ -88,7 +109,9 @@ test("a system can be given the age of its star", () => {
         const isWhole = lost <= 0.1 * ice * mass;
         assert.ok(isWhole || heat > 200, `${label}: ${lost} lost of its ice at ${heat} K`);
         if (ice <= 0.25 && ice >= 1e-3 && !isWhole) {
-          wet.push(label);
+          const light = centre.glow / (4 * Math.PI * near ** 2);
+          const told = `${label}: ${lost} lost of its ice under ${light} W/m², more than its wind takes`;
+          assert.ok(steamBlown(body.physics, light, hue), told);
         }
         const named = classOf(body.physics);
         const frozen = /^(ice|snowball|frozen sea) /.test(named);
@@ -98,7 +121,6 @@ test("a system can be given the age of its star", () => {
     }
   }
   assert.ok(icy > 3, `${icy} bodies kept the ice they formed of`);
-  assert.ok(wet.length <= WET_UNDER_HEAT, `lost a part of their ice alone: ${wet.join("; ")}`);
   assert.ok(lone >= 8, `${lone} of ${AGED_SEEDS.length} stars were left alone by their companions`);
 });
 
