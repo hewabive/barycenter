@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { bounded } from "../bin/watch.ts";
-import { GIGAYEAR, SUN_MASS, type Survey, starborn, surveySystem } from "../src/index.ts";
+import {
+  type Body,
+  GIGAYEAR,
+  SUN_MASS,
+  type Survey,
+  starborn,
+  surveySystem,
+} from "../src/index.ts";
 import { lifeIn } from "../src/metals.ts";
 import { recordFor } from "../src/system.ts";
 import { spread } from "./spread.ts";
@@ -84,8 +91,27 @@ export function lookedOf(seeds: number[]): Looked {
     };
     const swungBy = (name: string, system: Survey) =>
       recordIn(system, name)?.legs.some(({ what }) => what === "swings") ?? false;
-    const thrown = (system: Survey, later: Survey) => (name: string) =>
-      !names(later).includes(name) && (cycled(system).has(name) || swungBy(name, later));
+    const metBy = ({ parent, physics }: Body, system: Survey, later: Survey) => {
+      const beside = system.bodies.filter((body) => body.parent === parent);
+      const stays = beside
+        .filter(({ name }) => names(later).includes(name))
+        .map((body) => body.physics.orbit);
+      const low = Math.max(0, ...stays.filter((orbit) => orbit < physics.orbit));
+      const high = Math.min(...stays.filter((orbit) => orbit > physics.orbit));
+      return beside.filter(
+        ({ physics: { mass, orbit } }) => mass >= physics.mass && orbit >= low && orbit <= high,
+      );
+    };
+    const thrown = (system: Survey, later: Survey) => (name: string) => {
+      const own = system.bodies.find((body) => body.name === name);
+      return (
+        own !== undefined &&
+        !names(later).includes(name) &&
+        metBy(own, system, later).some(
+          (body) => cycled(system).has(body.name) || swungBy(body.name, later),
+        )
+      );
+    };
     const freedAfter = (system: Survey, early: Survey) => {
       const loose = system.bodies.filter(
         ({ freed, physics }) => freed !== null && physics.age - freed.since > ageOf(early),
