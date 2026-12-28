@@ -505,23 +505,79 @@ test("the dust of a disk is all told at every age: what lies in the gas, went in
   }
 });
 
-test("a gap is as deep as equation 10 of Kanagawa and others 2018 tells and, where a tenth to four fifths of the gas is left, as wide as their equation 33", () => {
-  for (const [ratio, height, stirring] of [
-    [1e-3, 0.05, 1e-3],
-    [5e-4, 0.03, 1e-2],
-    [2e-3, 0.08, 3e-4],
-  ]) {
-    const leftAt = gappedOf(ratio, height, stirring);
-    const wide = ratio ** 2 / height ** 3 / stirring;
-    assert.ok(Math.abs(leftAt(0) * (1 + (0.04 * wide) / height ** 2) - 1) < 1e-12);
-    for (const left of [0.1, 0.3, 0.5, 0.8]) {
-      const half = ((0.5 * left + 0.16) * wide ** 0.25) / 2;
-      const [near, far] = [leftAt(-half), leftAt(half)];
-      const expected = Math.max(left, leftAt(0));
-      assert.ok(Math.abs(near - expected) < 1e-12 && near === far, `${near} for ${expected}`);
+const DUG = [
+  [1e-3, 0.05, 1e-3],
+  [5e-4, 0.03, 1e-2],
+  [2e-3, 0.08, 3e-4],
+];
+
+test("a gap is as deep as equation 10 of Kanagawa and others 2018 tells, and leaves a tenth, a half and nine tenths of the gas where equations 15 and 16 of Duffell 2020 put them by that depth", () => {
+  for (const [ratio, height, stirring] of DUG) {
+    const at = gappedOf(ratio, height, stirring);
+    const deep = (0.04 * ratio ** 2) / height ** 5 / stirring;
+    assert.ok(Math.abs(at(0).left * (1 + deep) - 1) < 1e-12);
+    for (const left of [0.1, 0.5, 0.9]) {
+      const heavier = Math.sqrt((deep * left) / (1 - left));
+      if (heavier < 1) {
+        continue;
+      }
+      const reach = 7 / height ** 1.5 / stirring ** 0.25;
+      const root = ((heavier ** 3 - 1) / reach ** 3) ** (1 / 6);
+      for (const side of [-root, root]) {
+        const told = at((1 + side) ** 6 - 1).left;
+        assert.ok(Math.abs(told - left) < 1e-9, `${told} for ${left}`);
+      }
     }
-    assert.equal(leftAt(wide ** 0.25), 1);
   }
+});
+
+test("the gas beside a body lies as the marks of figure 6 of Duffell 2020 show, read by eye, within a tenth of what the disk had", () => {
+  for (const [ratio, stirring, orbit, seen] of [
+    [1.3e-4, 0.01, 1.03, 0.79],
+    [2.6e-4, 0.01, 1.03, 0.56],
+    [5.1e-4, 0.01, 1.03, 0.32],
+    [1e-3, 0.01, 1.03, 0.11],
+    [5.1e-4, 0.01, 1.25, 0.7],
+    [1e-3, 0.01, 1.25, 0.42],
+  ]) {
+    const { left } = gappedOf(ratio, 0.05, stirring)(orbit - 1);
+    assert.ok(Math.abs(left - seen) < 0.1, `${ratio} at ${orbit}: ${left} for ${seen}`);
+  }
+});
+
+test("gaps in the gas are as wide as the runs of Zhang and others 2018 by their equations 17, 19 and 21 and table 1, within a quarter", () => {
+  let counted = 0;
+  for (const height of [0.05, 0.07, 0.1]) {
+    for (const stirring of [1e-4, 1e-3, 1e-2]) {
+      for (const earths of [11, 33, 95, 318, 954]) {
+        const ratio = (earths * EARTH_MASS) / SUN_MASS;
+        if (0.002 * (ratio * height ** -2.81 * stirring ** -0.38) ** 2.64 < 0.1) {
+          continue;
+        }
+        const at = gappedOf(ratio, height, stirring);
+        const rows = Array.from({ length: 3000 }, (_, index) => {
+          const orbit = 0.2 * 1.001 ** index;
+          return { orbit, gas: at(orbit - 1).left / orbit };
+        });
+        const beyond = rows.filter(({ orbit }) => orbit > 1 + wallOf(ratio, height, stirring) / 2);
+        const peak = beyond.reduce((most, row) => (row.gas > most.gas ? row : most));
+        const inside = rows.filter(({ orbit }) => orbit > 0.5 && orbit < peak.orbit);
+        const bottom = inside.reduce((least, row) => (row.gas < least.gas ? row : least));
+        const edge = (peak.gas + bottom.gas) / 2;
+        const far = rows.find(({ orbit, gas }) => orbit > bottom.orbit && gas >= edge);
+        const near = rows.findLast(({ orbit, gas }) => orbit < bottom.orbit && gas >= edge);
+        assert.ok(far !== undefined);
+        const wide = (far.orbit - (near?.orbit ?? 0.2)) / far.orbit;
+        const told = 1.05 * (ratio * height ** -0.18 * stirring ** -0.31) ** 0.26;
+        assert.ok(
+          Math.abs(Math.log(wide / told)) < Math.log(1.25),
+          `${height} ${stirring} ${earths}: ${wide} for ${told}`,
+        );
+        counted++;
+      }
+    }
+  }
+  assert.equal(counted, 27);
 });
 
 test("the hours of gaps and what digs them are drawn evenly between the ends of the set of Delussu and others 2024", () => {
@@ -571,14 +627,21 @@ test("as many disks have a ring past 4 AU as Guerra-Alvarado and others 2025 see
   }
 });
 
-test("the wall of a gap ends where equation 33 of Kanagawa and others 2018 leaves all of the gas", () => {
-  for (const [ratio, height, stirring] of [
-    [1e-3, 0.05, 1e-3],
-    [2e-3, 0.08, 3e-4],
-  ]) {
-    const wall = wallOf(ratio, height, stirring);
-    const leftAt = gappedOf(ratio, height, stirring);
-    assert.ok(leftAt(0.999 * wall) < 1 && leftAt(1.001 * wall) === 1, `${wall}`);
+test("the ring of a gap is put where the pressure of a disk that falls as the -2.75 power turns beyond the body, and a gap too shallow to turn it is put by its steepest place", () => {
+  const pressedBy = (at: ReturnType<typeof gappedOf>) => (orbit: number) =>
+    at(orbit - 1).left * orbit ** -2.75;
+  for (const [ratio, height, stirring] of DUG) {
+    const pressed = pressedBy(gappedOf(ratio, height, stirring));
+    const ring = 1 + wallOf(ratio, height, stirring);
+    assert.ok(pressed(ring) > pressed(0.999 * ring) && pressed(ring) > pressed(1.001 * ring));
+    for (let orbit = ring; orbit < 5 * ring; orbit *= 1.01) {
+      assert.ok(pressed(1.01 * orbit) < pressed(orbit), `${orbit} beyond ${ring}`);
+    }
+  }
+  const shallow = gappedOf(3e-5, 0.08, 1e-3);
+  const steepest = wallOf(3e-5, 0.08, 1e-3);
+  for (let apart = 0.01; apart < 2; apart += 0.01) {
+    assert.ok(shallow(apart).rise < 1.001 * shallow(steepest).rise, `${apart}`);
   }
 });
 

@@ -44,16 +44,17 @@ Of the dust outside 5 AU, the share gone past a planet there after 0.1, 1 and 10
 
 ## Known wrong
 
-- **Gaps of heavy bodies are too empty.** Of the light of the ring they leave less than those Zhang and others (2018, their equations 22 to 24 and tables 1 and 2) print from runs in two dimensions, and they are wider. On their disk, 0.07 high at the planet, after 1000 turns, for grains up to 0.1 mm with a Stokes number of 0.016 there, in one dimension and blurred as theirs (computed here):
+- **Gaps of heavy bodies are too empty.** Of the light of the ring they leave less than those Zhang and others (2018, their equations 22 to 24 and tables 1 and 2) print from runs in two dimensions, and they are wider, though in the gas ours are as wide as theirs within a quarter (tested). On their disk, 0.07 high at the planet, after 1000 turns, for grains up to 0.1 mm with a Stokes number of 0.016 there, in one dimension and blurred as theirs (computed here):
 
 | stirring | Earths | width, theirs and ours | light left, theirs and ours |
 | -------- | ------ | ---------------------- | --------------------------- |
-| 10^-3    | 33     | 0.19, 0.21             | 0.59, 0.56                  |
-| 10^-3    | 110    | 0.29, 0.52             | 0.19, 0.015                 |
-| 10^-3    | 330    | 0.43, 0.56             | 0.040, 0.0003               |
-| 10^-4    | 110    | 0.37, 0.58             | 0.056, 0.00002              |
+| 10^-3    | 33     | 0.19, 0.19             | 0.59, 0.77                  |
+| 10^-3    | 95     | 0.27, 0.50             | 0.22, 0.028                 |
+| 10^-3    | 318    | 0.42, 0.55             | 0.043, 0.0004               |
+| 10^-4    | 95     | 0.35, 0.56             | 0.069, 0.0001               |
 
-- Lighter bodies would dig too much as well: the walls of [disk-1d](disk-1d.md) hold where under half of the gas is left (Kanagawa and others 2017, their section 3). Of 96 of ours two leave more, round 1 and 2 Suns (computed here).
+- So the dust parts us, not the gas: along one line none of it slips past a ring as it does round a body in two. Gaps in the gas are 2.8 times as deep as theirs where a tenth of it or more is left.
+- Light bodies hold pebbles off too soon: the pressure turns beyond 4.8 Earths where the gas is 0.044 high and stirred by 3·10^-4, for 14 by Bitsch and others (2018, their equations 10 and 11), beyond 14 for 25 at 0.05 and 10^-3 (computed here).
 - **Small bodies far out.** Bright disks of debris would hold 1000 to 10 000 Earths if their bodies reached 200 km, so theirs are of some kilometres (Krivov and Wyatt 2021). Ours are born 790 km across at 40 to 80 AU round a Sun, though only 0.10 Earths of them (32 disks, on the middle, computed here).
 
 - **The small grains of the inner disk.** Where the gas is over 900 K and stirs itself, dust heaps at 0.2 to 0.4 AU for some 90 thousand years about a quarter of a million into the infall, in grains of Stokes numbers of 0.0001 to 0.0002. It is gone by 0.3 million, as the gas there calms and sweeps it in (12 disks each round 0.2, 0.5 and 1 Suns, computed here). Morbidelli and others (2022) let grains clump once they weigh half as much as the gas in the middle, however small, and make 4.5 Earths at 0.75 to 0.9 AU so.

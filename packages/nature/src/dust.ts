@@ -119,7 +119,7 @@ export const GAPS = {
   hours: [0.1e6 * YEAR, 0.4e6 * YEAR],
   masses: [150 * EARTH_MASS, 1050 * EARTH_MASS],
   deep: 0.04,
-  wall: { steep: 4, foot: 0.32 },
+  reach: 7,
 };
 const SETTLED = 6;
 const GAP_SALT = 0x1f83d9ab;
@@ -172,6 +172,7 @@ const TRACE = 1e-6;
 const SPECK = 1e-12;
 const BARE = 1e-24;
 const STEEP_PLAIN = 2.75;
+const RINGING = { stride: 0.01, count: 250, halves: 30 };
 const EXPONENT_MOST = 50;
 const EVEN = 1e-6;
 const CARRIED = 1.5;
@@ -197,20 +198,36 @@ export function drawnGapOf(star: number, luck: number): Gap | undefined {
   return createRandom(luck ^ RINGED_SALT).next() < GAPS.share ? gapOf(star, luck) : undefined;
 }
 
-function widthOf(ratio: number, height: number, stirring: number): number {
-  return (ratio * ratio) / (height * height * height * stirring);
+export function gappedOf(ratio: number, height: number, stirring: number) {
+  const cubed = height * height * height;
+  const deep = (GAPS.deep * ratio * ratio) / (cubed * height * height * stirring);
+  const near = GAPS.reach / Math.sqrt(cubed * Math.sqrt(stirring));
+  return (apart: number) => {
+    const root = Real.pow(1 + apart, 1 / 6);
+    const wing = near * (root - 1) * (root - 1);
+    const beyond = 1 + wing * wing * wing;
+    const taken = deep / Real.cbrt(beyond * beyond);
+    const part = root === 1 ? 0 : ((beyond - 1) * root) / (beyond * (root - 1));
+    return { left: 1 / (1 + taken), rise: (2 * part * taken) / (3 * (1 + taken)) };
+  };
 }
 
 export function wallOf(ratio: number, height: number, stirring: number): number {
-  const wide = widthOf(ratio, height, stirring);
-  return ((1 + GAPS.wall.foot) / GAPS.wall.steep) * Math.sqrt(Math.sqrt(wide));
-}
-
-export function gappedOf(ratio: number, height: number, stirring: number) {
-  const wide = widthOf(ratio, height, stirring);
-  const floor = 1 / (1 + (GAPS.deep * wide) / (height * height));
-  const steep = GAPS.wall.steep / Math.sqrt(Math.sqrt(wide));
-  return (apart: number) => Math.max(floor, Math.min(1, steep * Math.abs(apart) - GAPS.wall.foot));
+  const at = gappedOf(ratio, height, stirring);
+  const { stride, count, halves } = RINGING;
+  const apartAt = (index: number) => Real.expm1(index * stride);
+  let [last, steepest] = [0, 0];
+  for (let index = 1; index <= count; index++) {
+    const { rise } = at(apartAt(index));
+    last = rise >= Math.min(STEEP_PLAIN, steepest) ? index : last;
+    steepest = Math.max(steepest, rise);
+  }
+  let [near, far] = [apartAt(last), apartAt(last + 1)];
+  for (let half = 0; steepest > STEEP_PLAIN && half < halves; half++) {
+    const middle = (near + far) / 2;
+    [near, far] = at(middle).rise > STEEP_PLAIN ? [middle, far] : [near, middle];
+  }
+  return near;
 }
 
 function againstOf(steep: number): number {
@@ -383,7 +400,7 @@ export function dustOf(
       orbit = ring / (1 + wallOf(mass / star, heightAt(orbit), stirring));
     }
     const gappedAt = gappedOf(mass / star, heightAt(orbit), stirring);
-    leftAt = (at) => gappedAt(at / orbit - 1);
+    leftAt = (at) => gappedAt(at / orbit - 1).left;
     for (const [at, middle] of places.entries()) {
       dips[at] = leftAt(middle);
     }
