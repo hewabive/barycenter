@@ -1100,11 +1100,24 @@ export function depthsOf(body: Body, count: number): number[] {
   );
 }
 
+const LAID_LEAST = 1e-3;
+const LAID_TOUCHED = 0.5 * LAID_LEAST;
+const LAID_ROUNDED = 1.001;
+
+const traced = ({ spans, cover }: { spans: number[]; cover: number }) => {
+  const under = WEIGHTS.reduce(
+    (sum, weight, band) => sum + (coveredShare(spans, band) > LAID_TOUCHED ? weight : 0),
+    0,
+  );
+  return under === 0 || cover <= LAID_ROUNDED * LAID_LEAST * under;
+};
+
 export function layersOf(physics: Physics, room: number): Layer[] {
   const stores = physics.bands === undefined || wrapped(physics) ? [] : physics.bands.stores;
   return stores
     .map((store, at) => ({ store, at }))
     .filter(({ store }) => store.phase !== "clathrate" && store.cover > 0 && store.spans.length > 1)
+    .filter(({ store }) => store.phase === "liquid" || !traced(store))
     .sort((one, other) => other.store.cover - one.store.cover)
     .slice(0, room)
     .sort((one, other) => LAID_ORDER.indexOf(one.store.gas) - LAID_ORDER.indexOf(other.store.gas))
@@ -1249,8 +1262,8 @@ export function brimOf(body: Body, edges: number[], toward: Vector): Brim {
     }
   });
   edges.forEach((edge, at) => {
-    if (isPole(edge)) {
-      const other = acrossFrom(at);
+    const other = acrossFrom(at);
+    if (isPole(edge) && edges[other] !== edge) {
       const across = isPole(edges[other]) ? edges[other] : brim.spans[other];
       brim.spans[at] = 2 * edge - across;
       brim.softs[at] = brim.softs[other];
