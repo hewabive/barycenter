@@ -71,6 +71,7 @@ import {
   STREAK_SCALES,
   STREAK_WIDE,
   SWARM_VERTEX,
+  sentMost,
 } from "./shaders.ts";
 import { chart } from "./textures.ts";
 
@@ -141,8 +142,7 @@ export interface Haze {
   spirals: Vector4[];
   faint: { value: number };
   shines: Color[];
-  peak: number;
-  deep: number;
+  show(exposure: number): boolean;
   passed(at: Vector3): number;
   passing(from: Vector3, eye: Vector3): number;
   turn(tick: number, pitch: number): void;
@@ -198,6 +198,8 @@ const CLEARED_TURNS = 12;
 export const DUST = 0xb39474;
 const FROST = 0xaab4bd;
 const HAZE_LEAST = 2e-5;
+export const HAZE_SHOWN = 5e-5;
+const HAZE_HIDES = 1e-3;
 const HAZE_SIDES = 64;
 const HAZE_COARSE = 0.7;
 const SKINNED = 0.3;
@@ -448,8 +450,8 @@ export function createHaze(
   const lanes: number[] = [];
   const tones: number[] = [];
   let hot = 0;
-  let peak = 0;
-  let deep = 0;
+  const shown = new Float32Array(HAZE_COLUMNS);
+  const slants = new Float32Array(HAZE_COLUMNS);
   let burning = BURNT_LEAST;
   profile.dense.forEach((seen, column) => {
     const far = profile.far[column];
@@ -461,8 +463,8 @@ export function createHaze(
     tones.push(Math.log(Math.max(burnt, BURNT_LEAST)));
     burning = Math.max(burning, burnt);
     const slant = Math.min(1, seen / profile.tall[column]);
-    peak = Math.max(peak, slant * (lamp.sent(far) + burnt));
-    deep = Math.max(deep, slant);
+    shown[column] = slant * (sentMost(profile.fine[column]) * lamp.sent(far) + burnt);
+    slants[column] = slant;
     hot = ember > EMBER_LEAST ? (column + 1) / (HAZE_COLUMNS - 1) : hot;
   });
   const eye = new Vector3();
@@ -511,6 +513,7 @@ export function createHaze(
   const heart = { value: -1 };
   const span = new Vector2(profile.inner, profile.outer);
   const hull = new Vector3(profile.outer, shade.top, shade.steep);
+  const brim = new Vector2(profile.outer, shade.top);
   const blockers = Array.from({ length: BLOCKER_ROOM }, () => new Vector4(0, 0, 0, 0));
   const blockerPoles = Array.from({ length: BLOCKER_ROOM }, () => new Vector4(0, 1, 0, 0));
   const lopsided = new Vector4(0, 1, 0, 1);
@@ -524,6 +527,7 @@ export function createHaze(
     eye: { value: eye },
     span: { value: span },
     hull: { value: hull },
+    brim: { value: brim },
     screens: { value: screens },
     screenPoles: { value: screenPoles },
     wraps: { value: wraps },
@@ -576,7 +580,7 @@ export function createHaze(
       renderer,
       mesh.geometry,
       layOf(profile, shade.steep, shade.deepest > SKINNED),
-      { dark: deep, burnt: burning },
+      { dark: Math.max(...slants), burnt: burning },
       {
         ...shared,
         strata: { value: chart(strata.flat(), HAZE_COLUMNS, 1, RGBAFormat) },
@@ -604,8 +608,17 @@ export function createHaze(
     spirals,
     faint,
     shines,
-    peak,
-    deep,
+    show(exposure) {
+      const seen = shown.findLastIndex(
+        (light, column) => light * exposure > HAZE_SHOWN || slants[column] > HAZE_HIDES,
+      );
+      const last = Math.min(HAZE_COLUMNS - 1, seen + 1);
+      brim.set(
+        profile.inner * (profile.outer / profile.inner) ** (last / (HAZE_COLUMNS - 1)),
+        Math.max(...shade.hull.subarray(0, last + 1)),
+      );
+      return seen >= 0;
+    },
     passed: (at) => Math.exp(-shadowAt(profile, shade, Math.hypot(at.x, at.z), at.y)),
     passing: (from, at) => passingOf(profile, shade.top, from, at),
     turn(tick, texel) {

@@ -331,6 +331,7 @@ uniform vec3 shines[${BLOCKER_ROOM}];
 uniform vec4 spirals[${SPIRAL_ROOM}];
 uniform vec4 lopsided;
 uniform vec3 burning;
+uniform vec2 brim;
 ${LAID}
 ${OPEN_PAST}
 ${SLAB}
@@ -342,14 +343,14 @@ bool spanned(vec3 ray, float level, float climb, out float first, out float last
   first = -1e30;
   last = 1e30;
   if (climb > 1e-9) {
-    float low = (-hull.y - eye.y) / ray.y;
-    float high = (hull.y - eye.y) / ray.y;
+    float low = (-brim.y - eye.y) / ray.y;
+    float high = (brim.y - eye.y) / ray.y;
     first = min(low, high);
     last = max(low, high);
-  } else if (abs(eye.y) > hull.y) {
+  } else if (abs(eye.y) > brim.y) {
     return false;
   }
-  float brink = span.y * (1.0 + lopsided.x);
+  float brink = brim.x * (1.0 + lopsided.x);
   float lean = dot(eye.xz, ray.xz);
   float aside = dot(eye.xz, eye.xz);
   if (level > 1e-6) {
@@ -752,11 +753,11 @@ export function createFilm(
       renderer.setRenderTarget(null);
     },
     look(camera, share) {
-      const { eye, span, hull, lopsided } = uniforms;
+      const { eye, span, hull, brim, lopsided } = uniforms;
       const dish = {
         inner: span.value.x,
-        outer: span.value.y,
-        top: hull.value.y,
+        outer: brim.value.x,
+        top: brim.value.y,
         steep: hull.value.z,
         lopsided: lopsided.value.x,
       };
