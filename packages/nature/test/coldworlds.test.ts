@@ -247,7 +247,7 @@ const keepsOneShare = (share: number) => {
   alike(read.map(({ heat }) => heat));
 };
 
-test("a frozen sea whose plates stop as it freezes through keeps one share of its ice while the rock goes on giving most of the heat under it, with its ground at one heat, at 1.8 billion years, whatever the step, at 1, 1.01 and 1.0185 of the water", async () => {
+test("a frozen sea whose plates stop as it freezes through keeps one share of its ice while the rock goes on giving most of the heat under it, with its ground at one heat, at 1.8 billion years, whatever the step, at 0.9935, 1, 1.01 and 1.0185 of the water", async () => {
   await coldWorldsLaid();
   for (const share of STEADY_WATERS) {
     keepsOneShare(share);
@@ -255,9 +255,9 @@ test("a frozen sea whose plates stop as it freezes through keeps one share of it
 });
 
 test(
-  "and so does one at 0.9935 of the water",
+  "and so does one at 0.957 of the water",
   {
-    todo: "at detail 4 it freezes through at 0.069 billion years, as its flow of heat dips to 0.0739 W/m², and its ice is gone by 0.183, where the steps of details 1 and 2 go over the dip and it freezes through at 1.74 and 1.72; d440e9c9 does the same at details 8 and 16, at 0.066: issue #45, water-caps.md",
+    todo: "at details 2, 4 and 8 it freezes through at 0.064 to 0.065 billion years, as its flow of heat falls to 0.076 W/m², and its ice is gone by 0.176, where detail 1 steps over that hour and it freezes through at 1.52: issue #45, water-caps.md",
   },
   () => keepsOneShare(DIPPED_WATER),
 );
