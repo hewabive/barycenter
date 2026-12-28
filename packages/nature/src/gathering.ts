@@ -11,6 +11,7 @@ export interface Gathering {
 
 export interface Recorder {
   note(entry: Gathering): void;
+  stay(time: number): void;
   leap(entry: Gathering): void;
   told(): Gathering[];
 }
@@ -87,26 +88,28 @@ export function recorderOf(first: Gathering, least = 0): Recorder {
       open(latest);
     }
   };
+  const note = (entry: Gathering) => {
+    if (!(entry.time > latest.time)) {
+      return;
+    }
+    channelsTo(values, entry);
+    slacksTo(slacks, values, least);
+    if (strays(entry.time - origin.time)) {
+      keep();
+    }
+    const span = entry.time - origin.time;
+    for (let at = 0; at < count; at++) {
+      const pace = (values[at] - from[at]) / span;
+      const slack = slacks[at] / span;
+      low[at] = Math.max(low[at], pace - slack);
+      high[at] = Math.min(high[at], pace + slack);
+    }
+    latest = entry;
+  };
   open(first);
   return {
-    note: (entry) => {
-      if (!(entry.time > latest.time)) {
-        return;
-      }
-      channelsTo(values, entry);
-      slacksTo(slacks, values, least);
-      if (strays(entry.time - origin.time)) {
-        keep();
-      }
-      const span = entry.time - origin.time;
-      for (let at = 0; at < count; at++) {
-        const pace = (values[at] - from[at]) / span;
-        const slack = slacks[at] / span;
-        low[at] = Math.max(low[at], pace - slack);
-        high[at] = Math.min(high[at], pace + slack);
-      }
-      latest = entry;
-    },
+    note,
+    stay: (time) => note({ ...latest, time }),
     leap: (entry) => {
       keep();
       kept.push(entry);

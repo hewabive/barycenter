@@ -58,7 +58,7 @@ export interface Feeding {
   feed(planets: Planet[], until: number): Planet[];
   tell(stood: Seated, time: number): void;
   joined(joining: Joining, heavier: number): void;
-  moved(planet: Planet): void;
+  moved(planet: Planet, time: number): void;
   told(): Fed;
 }
 
@@ -86,7 +86,7 @@ interface Eater {
   recorder: Recorder;
   joined: Gathering[];
   risen: boolean;
-  leapt: boolean;
+  leapt: number | null;
   level: number;
   pending: Seat;
   near: number;
@@ -211,7 +211,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       recorder: recorderOf(latest, risen ? 0 : EMBRYO),
       joined: risen ? [] : lastsOf(formed.joinings),
       risen,
-      leapt: false,
+      leapt: null,
       level: planet.solids,
       pending: STILL,
       near: 0,
@@ -499,9 +499,10 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       const grown = planets.map(settledOn);
       const all = [...grown, ...small].sort((one, two) => one.planet.orbit - two.planet.orbit);
       for (const eater of grown) {
-        if (eater.leapt) {
-          eater.recorder.leap(nowOf(eater, time));
-          eater.leapt = false;
+        if (eater.leapt !== null) {
+          eater.recorder.stay(eater.leapt);
+          eater.recorder.leap(nowOf(eater, eater.leapt));
+          eater.leapt = null;
         }
       }
       split(all);
@@ -543,13 +544,11 @@ export function feedingOf(table: Table, fine = 1): Feeding {
         eaters.set(into, eater);
       }
     },
-    moved: (planet) => {
-      const eater = eaters.get(planet.id);
-      if (eater !== undefined) {
-        eater.leapt = true;
-        eater.level = planet.solids === eater.planet.solids ? eater.level : planet.solids;
-        eater.planet = planet;
-      }
+    moved: (planet, at) => {
+      const eater = eaters.get(planet.id) ?? settledOn(planet);
+      eater.leapt = at;
+      eater.level = planet.solids === eater.planet.solids ? eater.level : planet.solids;
+      eater.planet = planet;
     },
     told: () => {
       const rest = swarm.lying();

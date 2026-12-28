@@ -15,6 +15,7 @@ import type { Dust } from "../src/dust.ts";
 import { encountersOf, type Planet, sizeOf, totalsOf } from "../src/encounters.ts";
 import { type Feeding, feedingOf, seatAfter, type Table } from "../src/feeding.ts";
 import { type Formed, type Forming, formingOf } from "../src/forming.ts";
+import { gatheredAt, solidsIn, sweptIn } from "../src/gathering.ts";
 import { sulfurOf } from "../src/heat.ts";
 import { historiesOf } from "../src/history.ts";
 import { describedOf, type GivenPlanet, type GivenSystem, sketchSystem } from "../src/index.ts";
@@ -278,6 +279,35 @@ test("what a body eats brings its own angular momentum and rounds and flattens i
   assert.ok(near(2 * levelOf(grown), levelOf(seat) + 1, 1e-12));
   const { seat: robbed } = seatAfter(seat, 1, none, lump(0.5, 1));
   assert.ok(near(robbed.orbit, 1 / 1.5, 1e-12) && robbed.stretch === seat.stretch);
+});
+
+test("a body moved between two meals stands in its record as it stood until that hour, and what it eats next it eats after it", () => {
+  const table = tableOf({
+    star: SUN_MASS,
+    near: 0.5 * AU,
+    far: 2 * AU,
+    surfaceAt: () => 100,
+    seeds: [{ mass: 0.1 * EARTH_MASS, orbit: AU }],
+    end: MEGAYEAR,
+    stretch: 0.01,
+  });
+  const feeding = feedingOf(table);
+  const [body] = planetsOf(table.bodies);
+  const passes = [1.009 * MEGAYEAR, 1.5 * 1.009 * MEGAYEAR];
+  for (const [at, time] of passes.entries()) {
+    feeding.feed([body], time / 1.009);
+    const { solids, orbit } = body;
+    Object.assign(body, { orbit: 1.05 * orbit, stretch: 0.05 });
+    feeding.moved(body, time);
+    feeding.feed([body], 1.1 * time);
+    assert.ok(body.solids > 1.02 * solids, `${body.solids / solids} of meal ${at}`);
+    const growth = feeding.told().growths.get(0) ?? [];
+    const [before, after] = [1 - 1e-9, 1].map((share) => gatheredAt(growth, share * time));
+    assert.ok(near(solidsIn(before), solids, 1e-12) && near(solidsIn(after), solids, 1e-12));
+    assert.ok(near(before.orbit, orbit, 1e-6) && near(after.orbit, 1.05 * orbit, 1e-12));
+    const held = solids + sumOf(sweptIn(growth, time, 1.1 * time));
+    assert.ok(near(held, body.solids, 1e-12), `${held / body.solids} at the end`);
+  }
 });
 
 test("ground that holds less than one planetesimal is bare: a body in it stands as it stood, however little it is", () => {

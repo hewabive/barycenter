@@ -31,6 +31,7 @@ Tests: `packages/nature/test/feeding.test.ts`; how it meets published runs: [fee
 ## The walk
 
 - Steps end at fixed moments, each a tenth later than the last from the end of the gas (`SYNC`; chosen for play), at each encounter but a pass within a hundredth of the time since the last step (`BRIEF`; chosen for play), where the tide of the star calms a stretch or takes a body, and at the last age. Their moments do not hang on that age, so an earlier one tells the past a later one does.
+- A body moved between two steps stands in its record as it stood until that hour, and what the next step feeds it is booked after it (derived here): so what a mark holds and what its record gathered from there on make the body it is (tested).
 - A zone that holds under a ten-thousandth of what lies in the rings of the grid it touches counts as empty (`SLIVER`; chosen for play). A ring is mixed whole at each step, so a hair of a full one at the edge would fill again as fast as it is eaten, and hold the walk to steps of years.
 - Steps three times finer leave the same bodies, their solids together within a tenth after 5 billion years (tested).
 - A pair of neighbours waits for its crossing by shares: each step takes from the wait the share it is of the whole wait of the pair as it then is (derived here). A pair that does not change crosses when it did.

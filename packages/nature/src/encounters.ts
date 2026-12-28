@@ -1203,7 +1203,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         feeding.joined(joining, isFirst ? 0 : 1);
       }
       for (const planet of fresh) {
-        feeding.moved(planet);
+        feeding.moved(planet, time);
       }
     }
     encounters.push({
