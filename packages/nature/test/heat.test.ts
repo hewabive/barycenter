@@ -14,6 +14,7 @@ import {
   IRON_HEAT,
   keptInMelt,
   litThrough,
+  MELT_LATENT,
   overturnOf,
   platesOf,
   ROCK_HEAT,
@@ -27,7 +28,7 @@ import {
   warmthOf,
 } from "../src/heat.ts";
 import { hotOf, widthsOf } from "../src/hotgrowth.ts";
-import { interiorOf, radiusOf, rockHeatAt, wrapped } from "../src/interior.ts";
+import { interiorOf, radiusOf, rockHeatAt, solidusAt, wrapped } from "../src/interior.ts";
 import { warmedFrom } from "../src/parted.ts";
 import { wholeOf } from "../src/parting.ts";
 import {
@@ -1084,6 +1085,16 @@ test("moons in step keep an oval that their planet's tide pays for, Io more with
   assert.ok(Math.abs(closing / paid - 2) < 1e-9);
 });
 
+function moltenWholeAt(physics: Physics, rock: number, lid: number): [number, number] {
+  const layers = interiorOf(physics)?.layers ?? [];
+  const over = layers[layers.findIndex(({ matter }) => matter === "rock") + 1];
+  const pull = (GRAVITY * physics.mass) / physics.radius ** 2;
+  const pressure = (over?.pressure ?? physics.air) + CRUST_DENSE * pull * lid;
+  const deep = pressure / 1e9;
+  const melted = deep > 10 ? solidusAt(pressure) : 2053.15 + 45 * deep - 2 * deep ** 2;
+  return [rockHeatAt(rock, pressure), melted + MELT_LATENT / ROCK_HEAT];
+}
+
 test("every solid body of a made system has a heat that can be reckoned", () => {
   for (let seed = 1; seed <= 40; seed++) {
     const { bodies } = sketched(seed, { star: null });
@@ -1097,11 +1108,14 @@ test("every solid body of a made system has a heat that can be reckoned", () => 
       const label = `${seed} ${body.name}`;
       assert.ok(Number.isFinite(warmth.flow) && warmth.flow >= 0, `${label} flow ${warmth.flow}`);
       assert.ok(warmth.decay >= 0 && warmth.tide >= 0 && warmth.melt >= 0, label);
-      const coldest = Math.min(30, body.physics.heat);
-      assert.ok(
-        warmth.mantle === null || between(warmth.mantle, coldest, 2000),
-        `${label} rock ${warmth.mantle}, where that of Kerath, seed 26, is at 28 K over ground of 13`,
-      );
+      if (warmth.mantle !== null) {
+        assert.ok(
+          warmth.mantle >= Math.min(30, body.physics.heat),
+          `${label} rock ${warmth.mantle}, where that of Kerath, seed 26, is at 28 K over ground of 13`,
+        );
+        const [held, whole] = moltenWholeAt(body.physics, warmth.mantle, warmth.lid);
+        assert.ok(held < whole, `${label} rock at ${held} K is molten whole from ${whole}`);
+      }
       assert.ok(warmth.crust >= 0 && warmth.crust <= warmth.lid * (1 + 1e-9), `${label} crust`);
       assert.ok(between(warmth.enriched, 0, 1), `${label} enriched ${warmth.enriched}`);
       if (warmth.core !== null) {
@@ -1116,7 +1130,7 @@ test("every solid body of a made system has a heat that can be reckoned", () => 
   }
 });
 
-test("rock gives off its gas as it melts, and a heavy lid stops it", () => {
+test("rock gives off its gas as it melts, and less now under a still lid", () => {
   const wet = (physics: Physics): Physics => ({
     ...physics,
     air: 1e5,
@@ -1133,8 +1147,15 @@ test("rock gives off its gas as it melts, and a heavy lid stops it", () => {
   assert.ok(lidded && plated && lidded.magma < plated.magma, `under one lid ${lidded?.magma}`);
   const red = warmthOf(mars(AGE, 210), null)?.degassed ?? 0;
   assert.ok(red > 0.1 * earth && red < 0.5 * earth, `Mars gives off ${red}`);
-  const heavy = warmthOf(made(5 * EARTH_MASS, 0.325, 0, 300), null);
-  assert.ok(heavy && heavy.magma === 0, "a heavy lid stops melting");
+});
+
+test("five and ten Earths under a still lid no longer melt, as O'Rourke and Korenaga find", {
+  todo: "214 and 580 km³ a year, as crust founders at 29 and 20 km for their 70 and 62: issue #692, evidence/heat.md",
+}, () => {
+  for (const earths of [5, 10]) {
+    const magma = warmthOf(made(earths * EARTH_MASS, 0.325, 0, 300), null)?.magma ?? 0;
+    assert.equal(magma, 0, `${earths} Earths: ${(magma * YEAR) / CRUST_DENSE / 1e9} km³ a year`);
+  }
 });
 
 const passed = (earths: number, heat: number) =>
@@ -1150,9 +1171,7 @@ test("Venus and a planet of one Earth under a still lid melt within a factor of 
   }
 });
 
-test("five and ten Earths under a still lid melt within a factor of two of the mantle O'Rourke and Korenaga find", {
-  todo: "3.6 mantles for 0.84 and 1.5 for 0.68, as rock is held at 2000 K and melt brings up all heat above: issue #692, evidence/heat.md",
-}, () => {
+test("five and ten Earths under a still lid melt within a factor of two of the mantle O'Rourke and Korenaga find", () => {
   for (const [earths, theirs] of [
     [5, 0.84],
     [10, 0.68],
@@ -1162,9 +1181,7 @@ test("five and ten Earths under a still lid melt within a factor of two of the m
   }
 });
 
-test("five Earths under a still lid melt less of their mantle than one, and ten less than five, as O'Rourke and Korenaga find", {
-  todo: "1.7, 3.6 and 1.5 mantles for 1.22, 0.84 and 0.68, as rock is held at 2000 K and melt brings up all heat above: issue #692, evidence/heat.md",
-}, () => {
+test("five Earths under a still lid melt less of their mantle than one, and ten less than five, as O'Rourke and Korenaga find", () => {
   const [one, five, ten] = [1, 5, 10].map((earths) => passed(earths, 300));
   assert.ok(five < one && ten < five, `${one}, ${five} and ${ten} mantles`);
 });
@@ -1216,6 +1233,30 @@ test("a heavy old world of deep sea keeps its air as the last of the crust its p
   assert.ok(Math.max(...airs) < 2 * Math.min(...airs), `${Math.max(...airs)} Pa at most`);
   const given = world.air * (1 - (world.gases[GASES.indexOf("oxygen")] ?? 0));
   assert.ok(given < 1e7 && world.heat < 450, `${given} Pa, ${world.heat} K`);
+});
+
+test("rock that aluminium 26 warms under plates is held at 2000 K, and its heat is walked to the end", () => {
+  const sea = { air: 1e5, gases: [0, 0, 0, 0, 0.01, 0.79, 0.2, 0], ice: 2.3e-3 };
+  for (const mass of [1e21, 1e22, 1e23]) {
+    const molten = { from: 0, to: 0, fresh: true as const };
+    const small = { ...made(mass, 0.3, 2.3e-3, 288, 3e-3 * GIGAYEAR), ...sea, molten };
+    const { made: warmth, misses } = missesOf(() => warmthOf(small, null));
+    assert.ok(warmth?.plates && (warmth.mantle ?? 0) <= 2000, `${mass} kg: ${warmth?.mantle} K`);
+    assert.equal(misses.size, 0);
+  }
+});
+
+test("rock that decay alone warms passes 2000 K, and melt and mantle passed hang little on the length of steps", () => {
+  const [coarse, fine] = [1, 8].map((detail) =>
+    warmthOf({ ...made(10 * EARTH_MASS, 0.325, 0, 300), detail }, null),
+  );
+  assert.ok(coarse?.inner && fine?.inner && (coarse.mantle ?? 0) > 2100, `${coarse?.mantle} K`);
+  assert.ok(Math.abs(coarse.inner.dried / fine.inner.dried - 1) < 0.01);
+  assert.ok(Math.abs(coarse.magma / fine.magma - 1) < 0.01, `${coarse.magma}, ${fine.magma}`);
+  assert.ok(
+    between(warmthOf(io, jupiter)?.mantle ?? 0, 1999, 2000),
+    "a tide leaves rock at 2000 K",
+  );
 });
 
 test("crust that melts again under a still lid brings up heat, and is no new mantle melted and gives no gas", () => {

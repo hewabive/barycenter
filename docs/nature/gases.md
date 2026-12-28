@@ -2,7 +2,7 @@
 
 Owns: the gases a solid body starts with; rock that rises and melts, its crust; the gas it gives off, how oxidized.
 Parts: which gas a body can hold, G9 and G10, in [grip](grip.md).
-Not here: heat of the rock, lids and plates `heat.md`, the melt that brings up heat over 2000 K `heat-left-out.md`; carbon `carbon.md`; nitrogen `nitrogen.md`; water of the rock and the wind of its steam `water.md` W2, W6, W7; sulfur and the balance of reducing gas `oxygen.md`; heavy air lost to hard light `air-escape.md`.
+Not here: heat of the rock, lids and plates `heat.md`, the melt that brings up a tide's heat over 2000 K `heat-left-out.md`; carbon `carbon.md`; nitrogen `nitrogen.md`; water of the rock and the wind of its steam `water.md` W2, W6, W7; sulfur and the balance of reducing gas `oxygen.md`; heavy air lost to hard light `air-escape.md`.
 Comparisons, E1 to E11: `evidence/gases.md`; fitted numbers and checks: `evidence/heat.md`. Counts: `../generated/census.md`, `barren`, `desert`, `thin`.
 Code: `packages/nature/src/heat.ts` (`cooked`: one step of the rock; `onsetOf`, `meltShareOf`, `stillSpeedOf`, `givenOf`, `keptInMelt`), `shaped.ts` (`stockOf`, `ventedOf`), `lots.ts` (`redoxOf`).
 Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
@@ -24,9 +24,9 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 ### G3 Share that melts (`onsetOf`, `meltShareOf`)
 
 - Rock melts as it rises, from where its adiabat crosses the dry peridotite solidus up to the ground under plates, as under a ridge, or to the foot of a still lid, cutting the column short (Kite and others 2009).
-- That solidus is 1423 K at no pressure and rises by 1.2·10^-7 K a pascal, over an adiabat that rises by 1.54·10^-8 (`DRY_SOLIDUS`; O'Rourke and Korenaga 2012, equation 9 and table 1). So rock melts from (T − 1423 K)/1.046·10^-7 pascals up, 1.9 GPa at 1620 K and 5.5 at the 2000 K it is held at. It is `rockHeatAt` within 18 K (`evidence/heat.md` E1).
+- That solidus is 1423 K at no pressure and rises by 1.2·10^-7 K a pascal, over an adiabat that rises by 1.54·10^-8 (`DRY_SOLIDUS`; O'Rourke and Korenaga 2012, equation 9 and table 1). So rock melts from (T − 1423 K)/1.046·10^-7 pascals up, 1.9 GPa at 1620 K and 5.5 at 2000 K. It is `rockHeatAt` within 18 K (`evidence/heat.md` E1).
 - The column starts under all that lies on the rock: the air, and the water by its layer ([layers](layers.md)), over the share its sea covers under plates and spread over the whole ground under a still lid (derived here). So rock under water meets its solidus nearer the ground, 105 K higher over the adiabat at 1 GPa, and deep water ends melt, crust and the gas that comes with them (Kite and others 2009; Noack and others 2016, section 3.1.2; Kite and Ford 2018; Krissansen-Totton and others 2021, sections A.2 and 3.2).
-- Under 5.5 GPa of water or more nothing melts, as rock gets no hotter than 2000 K.
+- Under 6.7 GPa of water nothing melts up to 10 Earths, whose rock warms to 2126 K at most (computed here).
 - Rock melts by 12 percent for each GPa it rises past its solidus (`MELTED_RISING`; O'Rourke and Korenaga 2012, table 1), so the mean share is half that at the top (their equation 11).
 - Mantle makes melt at the rate it rises times the mean share molten over the column (as Kite and others 2009 reckon crust).
 - As the crust holds mantle melt its solidus is higher, straight up to 150 K (`DEPLETED`) at a crust of 0.2 (`DEPLETING`) of the volume of its rock (Morschhauser and others 2011), and melt is reckoned as from rock that much cooler (chosen for play). The crust that counts is what it has, not all it made.
@@ -65,7 +65,7 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 In `heat.test.ts`, by the start of its test's name:
 
 - "rock gives off its gas": under 0.1 by 0.1 billion years of what an Earth with plates gives off by now; a still lid melting less now; Mars 0.1 to 0.5 of the Earth.
-- Still lids: Venus and one Earth pass, within a factor of two (chosen for play), the mantle O'Rourke and Korenaga (2012) find (`evidence/heat.md` E5). Todos: so do 5 and 10 Earths, the heavier less; a still lid gives off more by 0.5 billion years than plates do.
+- Still lids: Venus and 1, 5 and 10 Earths pass, within a factor of two (chosen for play), the mantle O'Rourke and Korenaga (2012) find (`evidence/heat.md` E4), the heavier less. Todo: a still lid gives off more by 0.5 billion years than plates do.
 - "melt and the gas": an Earth melts 6 to 12·10^13 kg a year, over 3 times as much at 1 billion years; Mars melts at 1 billion years, Mercury at 0.25, and neither now. Todos: Mercury at 1; they and the Moon until their last dated lavas.
 - "melt leaves a crust": Mercury 17 to 53 km, the Earth under 12 km with under 0.05 of its heat sources, the Moon under 43 km and 10^9 kg a year at 3.5 billion years. Mars 30 to 72 km with 0.3 to 0.7. Todo: Venus melts 0.15 to 4 km³ a year.
 - "Io is heated": 1 to 20 mm of lava a year over its face.

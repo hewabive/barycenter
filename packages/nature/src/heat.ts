@@ -284,7 +284,7 @@ const STILL_SPEED = 0.38;
 const STILL_RHEOLOGY = 2.23;
 const LID_DROP = 1;
 const LID_FORGOTTEN_TURNS = 3;
-const MELT_LATENT = 6e5;
+export const MELT_LATENT = 6e5;
 export const ERUPTED = 0.2;
 const DRAINING = 0.2;
 const PARTITION = 0.002;
@@ -1687,6 +1687,7 @@ function cooked(
   let damp = 0;
   let venting = 0;
   let kneaded = 0;
+  let stirred = true;
   let bound = 0;
   let since = Number.NaN;
   let bearing: Surface | null = null;
@@ -1731,6 +1732,7 @@ function cooked(
       cast,
       owned,
       sealed,
+      stirred,
       rock,
       stored,
       state,
@@ -1778,7 +1780,7 @@ function cooked(
       ({ processed, rate, magma, moving, turned, air, damp, venting, kneaded, bound } = kept);
       ({ since, bearing, lying, dampThen, waterThen, shell, end, shed, shown, dried } = kept);
       ({ surfaced, made, ocean, clocked, loose } = kept);
-      ({ strode, owned, sealed } = kept);
+      ({ strode, owned, sealed, stirred } = kept);
       hull = kept.hull === null ? null : copiedLid(kept.hull);
       Object.assign(flows, ran);
       past.length = lived;
@@ -1949,7 +1951,7 @@ function cooked(
       }
       hull = null;
     } else if (hull !== null && ground >= brinkAt(footNow(hull.thick)) && meltedAway(hull)) {
-      rock = Math.min(ROCK_MOLTEN, rockWith(hull, inside));
+      rock = Math.min(Math.max(ROCK_MOLTEN, rock), rockWith(hull, inside));
       hull = null;
     } else if (hull === null && !ocean && brinkAt(footNow(shell)) >= ground + LID_DROP) {
       const hot = footNow(shell);
@@ -1981,14 +1983,17 @@ function cooked(
       Math.max(young, SPAN_FROM) * spanShare,
       horizon === null && until === age ? longest : until,
     );
+    const hold =
+      ocean || moving || stirred ? Math.max(ROCK_MOLTEN, rock) : Number.POSITIVE_INFINITY;
     const ahead =
-      tide === null || ocean || ROCK_MOLTEN - rock < pace * rock
+      tide === null || ocean || hold - rock < pace * rock
         ? widest
         : tide.within(time, widest, surface, pace * rock * holding);
     let span = 0;
     let kneading = 0;
     let left = 0;
     let remelted = 0;
+    let sudden = 0;
     let begun: Bed | null = null;
     let chilled = 0;
     for (const midway of [true, false]) {
@@ -2033,7 +2038,8 @@ function cooked(
         decayOf(midway ? time : time + span / 2, stone.thorium, stone.potassium);
       const alive = fresh === undefined || time < froze ? 0 : aliveAt(time + span / 2);
       kindled = decay * enriched;
-      made = decay - kindled + (mantle * ALUMINIUM.heat * alive) / ALUMINIUM.life;
+      sudden = (mantle * ALUMINIUM.heat * alive) / ALUMINIUM.life;
+      made = decay - kindled + sudden;
       surfaced = hull === null ? kindled : 0;
       if (midway && tide === null) {
         const { column, ground } = cast.stone;
@@ -2102,7 +2108,7 @@ function cooked(
       span = midway
         ? Math.min(
             ahead,
-            warming > 0 && ROCK_MOLTEN - rock < pace * rock
+            warming > 0 && hold - rock < pace * rock
               ? age
               : strideOf(pace * rock, warming, gained / holding, hull === null ? null : strode),
             sunken > 0 ? pace * Math.abs((sunken * held * state.top) / (passed || 1e-30)) : age,
@@ -2110,7 +2116,7 @@ function cooked(
         : span;
       const short = until - time - span;
       span = short > NODE_MET * until && short < SWITCHING * (until - outset) ? until - time : span;
-      const capping = ((ROCK_MOLTEN - start.rock) / span) * holding;
+      const capping = ((hold - start.rock) / span) * holding;
       const spare = gained - lost - piped - capping;
       const overflow = !moving && share > 0 && spare > 0 ? spare / carried : 0;
       magma += overflow;
@@ -2190,15 +2196,15 @@ function cooked(
       let warmer = warming;
       let poured = piped;
       raised = 0;
-      const filling = ((ROCK_MOLTEN - rock) * holding) / length;
+      const filling = ((hold - rock) * holding) / length;
       let spilled = Math.max(0, gained - lost - piped - filling);
       left = lost;
       if (moving) {
-        const risen = Math.min(ROCK_MOLTEN, rock + warming * length);
+        const risen = Math.min(hold, rock + warming * length);
         const grown = plate === null ? balanced : plate.shell - plate.lean * (risen - asked);
         chilled = (spared * (grown - start.shell) + eased * (risen - rock)) / length;
         const paid = plate?.young ? 0 : chilled;
-        spilled = risen < ROCK_MOLTEN ? 0 : Math.max(0, gained - lost + paid - filling);
+        spilled = risen < hold ? 0 : Math.max(0, gained - lost + paid - filling);
         left = lost - paid;
         chilled = plate?.young ? chilled : 0;
         shell = Math.min(deep, grown);
@@ -2225,7 +2231,7 @@ function cooked(
           seam: seated,
           risen: gap > 0 ? risen / gap : 0,
           core: sunken > 0 && cooling > 0 ? sunken / cooling : Number.POSITIVE_INFINITY,
-          molten: ROCK_MOLTEN,
+          molten: hold,
         };
         begun ??= bed;
         ({ lost, poured, passed, spilled, left, remelted, raised } = midway
@@ -2253,7 +2259,7 @@ function cooked(
         crust = most;
       }
       const next = rock + warmer * length;
-      rock = Math.min(ROCK_MOLTEN, next);
+      rock = Math.min(hold, next);
       if (sunken > 0) {
         stored -= (passed * length) / sunken;
         state = coreAt(stored);
@@ -2276,12 +2282,13 @@ function cooked(
           const room = holdingUnder(radius, radius - (hull?.thick ?? 0), inside) / silicate;
           const each = (mantle * ROCK_HEAT + loose * core * IRON_HEAT) * room;
           const warmest = rock + (had + pulled - heatHeld()) / each;
-          rock = Math.min(ROCK_MOLTEN, warmest);
+          rock = Math.min(hold, warmest);
           spilled += ((warmest - rock) * each) / span;
         }
         strode =
           hull === null ? null : { span, cooled: gained / holding - (rock - start.rock) / span };
         melt = poured + spilled;
+        stirred = kneading + sudden > made + kindled - sudden;
         const put = (made + (hull === null ? 0 : kindled) + kneading) * span + pulled;
         const gone = (left + melt) * span;
         const most = Math.abs(begunWith) + Math.abs(put) + Math.abs(gone) + core * IRON_FREEZING;

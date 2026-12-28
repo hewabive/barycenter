@@ -63,7 +63,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 - The walk of the heat takes steps of at most 0.05 (`SPAN_SHARE`) of the time gone, each with the rates of its middle (`../heat.md`). With steps of a quarter and of a sixteenth of that and nothing else changed (computed here):
   - An Earth under plates moves by 0.2 percent at most.
-  - Under a still lid Venus, Mars, the Moon, Mercury and an Earth move by 0.3 percent at most in their heat, their rock and their crust and by 1.3 in what they pass. Five Earths pass 26 percent less, as melt from the hold at 2000 K hangs on the step.
+  - Under a still lid Venus, Mars, the Moon, Mercury and an Earth move by 0.3 percent at most in their heat, their rock and their crust and by 1.3 in what they pass. So do five and ten Earths.
 
 ## E12 Nitrogen of an Earth (N1, N2)
 
