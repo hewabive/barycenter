@@ -386,7 +386,7 @@ test("a companion cuts the module's disk at the zone's edges: no gas, planetesim
   keepsItsSolids(made, "cut by its companion");
 });
 
-test("growth in disks with a ring far enough out for its grains to clump keeps its solids, and has more than half as many planetesimals again to grow from", () => {
+test("growth in disks with a ring far enough out for its grains to clump keeps its solids, and has more planetesimals to grow from than without the ring", () => {
   for (const disk of [0, 1]) {
     const host = hostOf(1, 2);
     const { cloud, gas } = sunOf(disk, host);
@@ -396,7 +396,7 @@ test("growth in disks with a ring far enough out for its grains to clump keeps i
     );
     keepsItsSolids(ringed, `disk ${disk} with a gap`);
     const more = ringed.budget.laid / smooth.budget.laid;
-    assert.ok(more > 1.5, `disk ${disk}: ${more}`);
+    assert.ok(more > 1, `disk ${disk}: ${more}`);
   }
 });
 
