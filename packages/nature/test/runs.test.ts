@@ -60,6 +60,8 @@ test("each body of a run takes the sulfur of where it circled the Sun as it form
   assert.ok(earth > 0.02 && earth < 0.034, `the Earth ${earth}`);
   assert.ok(mars > 0.13 && mars < 0.17, `Mars ${mars}`);
   assert.equal(sulfurIn("Moon"), earth);
+  assert.ok((physicsOf(now, "Mercury").silicon ?? 0) > 0.06);
+  assert.equal(physicsOf(now, "Moon").silicon ?? 0, 0);
   assert.ok(sulfurIn("Ganymede") > mars);
   assert.equal(sulfurIn("Ganymede"), sulfurIn("Titan"));
 });

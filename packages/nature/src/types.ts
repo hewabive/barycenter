@@ -105,6 +105,7 @@ export interface Physics {
   pulls?: Pull[];
   grounds?: Lit[];
   sulfur?: number;
+  silicon?: number;
   decay?: number;
   thorium?: number;
   potassium?: number;

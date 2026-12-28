@@ -72,6 +72,7 @@ export interface Probe {
   marked?: boolean;
   luck?: number;
   sulfur?: number;
+  silicon?: number;
   origin?: number;
   seed?: number;
   detail?: number;
@@ -236,6 +237,7 @@ export type Make = Pick<
   | "vent"
   | "keeps"
   | "sulfur"
+  | "silicon"
   | "origin"
   | "planted"
 >;
@@ -252,6 +254,7 @@ export function madeOf(heft: number, make: Make): Partial<Lot> {
     metal: damp < 1 ? ((make.iron ?? EARTH_IRON) + cored) / (1 - damp) : 0,
     beyond,
     sulfur: make.sulfur ?? SULFUR_EARTH,
+    silicon: make.silicon ?? 0,
     blend: make.blend ?? { "carbon dioxide": 1 },
     ...heldOf(make, (1 - gas) * damp * heft),
     redox: make.redox ?? EARTH_REDOX,
@@ -269,7 +272,7 @@ export function madeOf(heft: number, make: Make): Partial<Lot> {
 
 export function probeOf(probe: Probe): Physics {
   const { site, heft, tied, turn } = sitedOf(probe);
-  const { iron: metal = EARTH_IRON, sulfur = SULFUR_EARTH } = probe;
+  const { iron: metal = EARTH_IRON, sulfur = SULFUR_EARTH, silicon = 0 } = probe;
   const drawn = lotOf(
     heft,
     site,
@@ -278,7 +281,7 @@ export function probeOf(probe: Probe): Physics {
     false,
     undefined,
     undefined,
-    { metal, sulfur },
+    { metal, sulfur, silicon },
   );
   const lot: Lot = {
     ...drawn,

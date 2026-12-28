@@ -3,7 +3,7 @@ import { letGoOf } from "./braking.ts";
 import { type Cloud, SUN_DENSITY, SUN_MIXTURE } from "./cloud.ts";
 import type { GivenMoon } from "./drafts.ts";
 import type { GivenPlanet, GivenSystem } from "./given.ts";
-import { decayGiven, sulfurOf } from "./heat.ts";
+import { decayGiven, siliconOf, sulfurOf } from "./heat.ts";
 import { reliefOf } from "./landform.ts";
 import type { Lot } from "./lots.ts";
 import {
@@ -98,21 +98,23 @@ export function firstOrbitOf(run: Run, moon: Moon): number {
     : path.reach * KILOMETRE;
 }
 
-function sulfurFor(bodies: Bodies, { path }: Given): number {
+function formedAt(bodies: Bodies, { path }: Given): number {
   const formed = path.around === "Sun" ? path : bodies[path.around].path;
   if (!("reach" in formed)) {
     throw new Error("A body forms where a planet circles the Sun.");
   }
-  return sulfurOf(balanceHeat(SUN_GLOW, formed.reach * ASTRONOMICAL_UNIT, 0));
+  return balanceHeat(SUN_GLOW, formed.reach * ASTRONOMICAL_UNIT, 0);
 }
 
 function lotFor(bodies: Bodies, given: Given, more: Partial<Lot> = {}): Partial<Lot> {
   const { delivered, kept, hoard, redox, iron, vigor, decay, radiants, parted } = given;
   const { gas, beyond, blend, vent, keeps } = given;
   const mass = massOf(given);
+  const formed = formedAt(bodies, given);
   const make: Make = {
     iron,
-    sulfur: sulfurFor(bodies, given),
+    sulfur: sulfurOf(formed),
+    silicon: given.path.around === "Sun" ? siliconOf(formed) : 0,
     redox,
     vigor,
     ...(radiants === undefined ? { decay } : decayGiven(radiants)),

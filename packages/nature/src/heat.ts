@@ -240,6 +240,8 @@ const IRON_CONDUCT = 70;
 const IRON_FREEZING = 1.05e6;
 const LIQUIDUS = [1809, 31e9, 0.512];
 const ALLOYED = [0.12, 135.8e9];
+const SILICON_TAKEN = [0.065, 252, 290];
+const SILICON_LOWERS = 0.8;
 export const SULFUR_MOST = 0.213;
 const SULFUR_KEPT = [0.12, 278.6, 31];
 export const SULFUR_EARTH = SULFUR_MOST * SULFUR_KEPT[0];
@@ -413,11 +415,33 @@ export function sulfurOf(formed: number): number {
   return SULFUR_MOST * Math.min(1, kept * Real.exp((earth - formed) / scale));
 }
 
-export function thawOf(sulfur: number, pressure: number, edge: number, solid = 0): number {
+export function siliconOf(formed: number): number {
+  const [most, rusted, reduced] = SILICON_TAKEN;
+  return most * Math.min(1, Math.max(0, (formed - rusted) / (reduced - rusted)));
+}
+
+export interface Alloy {
+  sulfur: number;
+  silicon: number;
+}
+
+export const alloyOf = ({
+  sulfur = SULFUR_EARTH,
+  silicon = 0,
+}: Pick<Physics, "sulfur" | "silicon">): Alloy => ({ sulfur, silicon });
+
+export function thawOf(
+  { sulfur, silicon }: Alloy,
+  pressure: number,
+  edge: number,
+  solid = 0,
+): number {
   const [lowered, earthly] = ALLOYED;
   const taken = Math.min(1, edge / earthly);
   const alloy =
-    LIQUIDUS[0] * Real.pow(1 + pressure / LIQUIDUS[1], LIQUIDUS[2]) * (1 - lowered * taken);
+    LIQUIDUS[0] *
+    Real.pow(1 + pressure / LIQUIDUS[1], LIQUIDUS[2]) *
+    (1 - lowered * taken - SILICON_LOWERS * silicon * (1 - taken));
   const counted = SULFUR_EARTH * taken;
   if (sulfur <= counted) {
     return alloy;
@@ -1271,7 +1295,7 @@ interface Stone {
   load: number;
   joint: number;
   centre: number;
-  sulfur: number;
+  alloy: Alloy;
   decay: number;
   thorium: number;
   potassium: number;
@@ -1409,7 +1433,7 @@ function sinkingOf({ radius, heart, core, mantle }: Stone): number {
 }
 
 function castOf(stone: Stone) {
-  const { radius, heart, core, load, joint, centre, sulfur } = stone;
+  const { radius, heart, core, load, joint, centre, alloy } = stone;
   const cored = heart > 0;
   const deep = radius - heart;
   const pull = (GRAVITY * stone.mass) / Real.pow(radius, 2);
@@ -1436,11 +1460,11 @@ function castOf(stone: Stone) {
     return {
       share,
       rise,
-      thaw: thawOf(sulfur, pressure, joint, share * share * share) / rise,
+      thaw: thawOf(alloy, pressure, joint, share * share * share) / rise,
     };
   });
   const snowed = shells.map(
-    ({ share, thaw }) => thawOf(sulfur, joint, joint, share * share * share) - thaw,
+    ({ share, thaw }) => thawOf(alloy, joint, joint, share * share * share) - thaw,
   );
   const first = snowed.findIndex((over) => over > 0);
   const back = first > 0 ? snowed[first] / (snowed[first] - snowed[first - 1]) : 0;
@@ -1497,7 +1521,7 @@ function castOf(stone: Stone) {
       (joint * (radius * radius - middle * middle)) / (radius * radius - heart * heart);
     return {
       softens: solidusIn(pressure),
-      drains: thawOf(sulfur, pressure, joint) / rockHeatAt(1, pressure),
+      drains: thawOf(alloy, pressure, joint) / rockHeatAt(1, pressure),
     };
   });
   const sunkAt = (rock: number, under: number) =>
@@ -1587,7 +1611,8 @@ function cooked(
   farthest: () => number | null,
   outset: number,
 ): Cooked {
-  const { mantle, core, sulfur } = stone;
+  const { mantle, core, alloy } = stone;
+  const { sulfur } = alloy;
   const cored = stone.heart > 0;
   let cast = castOf(stone);
   const step = Math.max(
@@ -2486,7 +2511,7 @@ function stoneOf(physics: Physics, { layers, centre }: Interior): Stone | null {
         load: outside?.pressure ?? 0,
         joint: rock.pressure,
         centre,
-        sulfur: physics.sulfur ?? SULFUR_EARTH,
+        alloy: alloyOf(physics),
         decay: physics.decay ?? 1,
         thorium: physics.thorium ?? 1,
         potassium: physics.potassium ?? 1,

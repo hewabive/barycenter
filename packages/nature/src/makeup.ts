@@ -1,6 +1,6 @@
 import type { Mixture } from "./cloud.ts";
 import { type Gathering, gatheredAt } from "./gathering.ts";
-import { sulfurOf } from "./heat.ts";
+import { siliconOf, sulfurOf } from "./heat.ts";
 import type { Line, Mark } from "./history.ts";
 import { sulfuredOf } from "./parted.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
@@ -8,6 +8,7 @@ import { FREEZING, solidsOf } from "./solids.ts";
 export interface MakeUp {
   metal: number;
   sulfur: number;
+  silicon: number;
 }
 
 export type Grower = Pick<Line, "since" | "growth" | "joinings"> & {
@@ -56,16 +57,19 @@ export function makeUpOf(
     return iron - sulfur;
   });
   const gathered = FREEZING.map(() => 0);
-  let [iron, kept] = [0, 0];
+  let [iron, kept, taken] = [0, 0, 0];
   eachTaken(line, Number.POSITIVE_INFINITY, (mass, band, orbit, time) => {
     gathered[band] += mass;
     iron += mass * bare[band];
-    kept += mass * bare[band] * sulfurOf(heatIn(heatAt(orbit, time), band));
+    const heat = heatIn(heatAt(orbit, time), band);
+    kept += mass * bare[band] * sulfurOf(heat);
+    taken += mass * bare[band] * siliconOf(heat);
   });
   const sulfur = iron > 0 ? kept / iron : 0;
   const makes = sulfuredOf(cloud, sulfur);
   const sumOf = (kind: "iron" | "rock") =>
     gathered.reduce((sum, mass, band) => sum + mass * makes[band][kind], 0);
   const metal = sumOf("iron");
-  return { metal: metal / (metal + sumOf("rock")), sulfur };
+  const silicon = iron > 0 ? taken / iron : 0;
+  return { metal: metal / (metal + sumOf("rock")), sulfur, silicon };
 }

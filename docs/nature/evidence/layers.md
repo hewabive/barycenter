@@ -1,9 +1,9 @@
 # How close the inside of a solid body comes
 
-What the adiabat of [layers](../layers.md) is held to.
+What the adiabat of [layers](../layers.md) and the melting of iron in [core-field](../core-field.md) are held to.
 
-Code: `packages/nature/src/interior.ts` (`rockHeatAt`, `ROCK_WARMING`).
-Tests: `packages/nature/test/interior.test.ts` ("rock that turns over warms downward").
+Code: `packages/nature/src/interior.ts` (`rockHeatAt`, `ROCK_WARMING`), `heat.ts` (`thawOf`, `siliconOf`).
+Tests: `packages/nature/test/interior.test.ts` ("rock that turns over warms downward"), `heat.test.ts` ("iron with sulfur freezes", "Mercury with the").
 
 ## The adiabat of the Earth
 
@@ -17,3 +17,13 @@ Tests: `packages/nature/test/interior.test.ts` ("rock that turns over warms down
 
 - From 1600 K without pressure Tackley and others (2013, their section 3.1.3) reckon about 2350 K at the foot of the Earth's mantle and 3630 at that of 10 Earths, where the curve has 2614 and 5041 (computed here): the most it may be too hot.
 - Nor need rock that deep follow an adiabat. In their models small planets stand under it and those of 5 Earths and more over it past some 300 GPa, by about 1000 K near the foot, as rock too stiff to turn over warms until it does (their section 3.2.3).
+
+## The start of freezing of a core
+
+- The core of Mars so freezes at 1433 K at its top, within the 1300 to 1500 K that Davies and Pommier (2018) give there.
+- 2 and 8 percent freeze from 1892 and 1719 K at 5.1 GPa and 5 from 2008 K at 20, where Laneuville and others (2014, their section 3.2) quote 1900 and 1760 K and Pommier and others (2018) find 1970 ± 50. With 8 to 20 percent it lies 150 to 224 K under what Buono and Walker (2011) give at 6 and 10 GPa ([core-field](../core-field.md), Known wrong).
+- Silicon by place: a body from inside an edge of rust has 6 to 7 percent in its core in Rubie and others (2015, read in full, their section 6), and this edge lies at 0.92 to 1.22 AU in their six runs (their table 4), 290 to 252 K here. The rule goes straight from one to the other (derived here).
+- Five of their bodies (their table 7) end with 6.48, 1.2 and 0.98 percent from 1.13, 1.14 and 1.16 AU, where the rule has 1.7, 1.5 and 1.1, and with 0.15 and 0.02 from 1.53 and 1.58, where it has none. Each run has one sharp edge, so a place near it takes all or little, and the rule only their mean.
+- The lowering by silicon rests on one measurement: iron with sulfur and 2.8 percent of silicon in the melt starts to freeze about 50 K lower at 15 GPa than with sulfur alone (Tao and Fei 2021, their section 3), 2.3 percent of the melting point of iron there. More silicon is that line carried on, and by the 4 percent they put in the lowering would be 0.6 for each percent.
+- Mercury takes 6.5 percent by this rule, where 13.5 to 14.8 is thought (Tao and Fei 2021, after Namur and others 2016), twice as much: its core formed from rock poorer in oxygen than any of Rubie and others, which is not explained here (issue #747). With 6.5 it has 85 km of crust and a core solid to 0.80 of its radius, with 13.5 to 14.8 44 to 42 km and 0.72 to 0.71 (computed here), where 35 ± 18 km is found (Padovan and others 2015).
+- By the step at the foot of the rock ([core-field](../core-field.md)) the core of Venus starts at 4737 K, where Armann and Tackley (2012) start it at 4025 K and O'Rourke and Korenaga (2015) at 4000 to 4400 K, that of Mars at 2462 K and that of Mercury, molten through, at 2171 K.

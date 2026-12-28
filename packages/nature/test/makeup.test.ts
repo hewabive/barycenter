@@ -53,6 +53,7 @@ test("a body that gathered where the Earth goes has the sulfur of the Earth and 
 test("a body from beyond the ice has all its sulfur and more iron for it, and one from near the star next to none", () => {
   const [near, earth, far] = [0.3, 1, 5].map((units) => makeUp(madeAt(units)));
   assert.equal(far.sulfur, SULFUR_MOST);
+  assert.ok(far.silicon < 1e-3 && near.silicon > 0.06, `${far.silicon} ${near.silicon}`);
   assert.ok(near.sulfur < 0.01 * SULFUR_EARTH, `${near.sulfur}`);
   assert.ok(far.metal > 1.1 * earth.metal, `${far.metal} ${earth.metal}`);
 });

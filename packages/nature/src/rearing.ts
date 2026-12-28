@@ -290,7 +290,7 @@ export function rearedBy(
       joinings,
       marks: [],
     };
-    const { metal, sulfur } = makeUpOf(line, cloud, nursedAt);
+    const { metal, sulfur, silicon } = makeUpOf(line, cloud, nursedAt);
     const cradle: Cradle = {
       cloud,
       gas: nursery.until,
@@ -313,7 +313,7 @@ export function rearedBy(
       steam: 0,
       ...grewIn(line, cradle, shares, last.time, READ_MOST),
     };
-    const made: Made = { water: ice, metal, sulfur };
+    const made: Made = { water: ice, metal, sulfur, silicon };
     return { mass, orbit, made, reared: { course: own, host: course, line, cradle } };
   };
   return raisedBy(nursery, random).satellites.map(raisedAs);

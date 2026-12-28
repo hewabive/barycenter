@@ -4066,6 +4066,7 @@ export function shaped(
         ? {}
         : { parting: { core: 0, metal: lot.parted, rock: lot.parted, ice: lot.parted } }),
       sulfur: lot.sulfur,
+      ...(lot.silicon > 0 ? { silicon: lot.silicon } : {}),
       mass: made.mass,
       radius: made.radius,
       iron: made.iron,

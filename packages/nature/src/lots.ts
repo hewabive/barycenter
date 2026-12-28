@@ -5,7 +5,7 @@ import { diskOf, ICE_GRAIN, ROCK_GRAIN } from "./disks.ts";
 import { breakOf, fullOf, paceOf, rateOf, storeOf } from "./figure.ts";
 import { starSent } from "./glare.ts";
 import { joinedAt } from "./growth.ts";
-import { sulfurOf } from "./heat.ts";
+import { siliconOf, sulfurOf } from "./heat.ts";
 import type { Blow } from "./history.ts";
 import { leastWrap, radiusOf, turningOf, wrapped } from "./interior.ts";
 import { type Birth, birthOf, moonMix, planetMix } from "./mix.ts";
@@ -71,6 +71,7 @@ export interface Lot {
   metal: number;
   beyond: boolean;
   sulfur: number;
+  silicon: number;
   luck: number;
   vent: number;
   blend: Partial<Record<Gas, number>>;
@@ -486,6 +487,7 @@ export interface Made {
   water?: number;
   metal?: number;
   sulfur?: number;
+  silicon?: number;
   blows?: Blow[];
 }
 
@@ -573,6 +575,7 @@ export function lotOf(
   random.next();
   random.next();
   const sulfur = made?.sulfur ?? sulfurOf(young);
+  const silicon = made?.silicon ?? siliconOf(young);
   const alloy = made?.metal ?? sulfuredWith(ironOf(elementsOf(site.cloud ?? SUN_MIXTURE)), sulfur);
   const cored = beyond ? 0 : coredOf(delivered, whole);
   const damp = delivered - cored;
@@ -613,7 +616,7 @@ export function lotOf(
   const gone = made?.gas === undefined ? 0 : brought - kept;
   const mass = whole * (1 - gone);
   const gas = kept / (1 - gone);
-  const core = { mass, vigor, gas, damp, metal, beyond, sulfur };
+  const core = { mass, vigor, gas, damp, metal, beyond, sulfur, silicon };
   const frame = framed(core, site);
   const luck = random.next();
   const vent = decades(random, -2.5, 2);
@@ -714,7 +717,7 @@ export function remains({ mass, radius }: Physics): boolean {
 
 export function brokenOff(drawn: Lot, host: Lot, birth: Birth, site: Site): Lot {
   const { beyond, sulfur, vent, blend, redox } = host;
-  const lot = { ...drawn, ...moonMix(host, birth), beyond, sulfur, vent, blend, redox };
+  const lot = { ...drawn, ...moonMix(host, birth), beyond, sulfur, silicon: 0, vent, blend, redox };
   if (lot.ring.length === 0) {
     return lot;
   }

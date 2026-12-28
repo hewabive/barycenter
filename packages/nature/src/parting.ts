@@ -258,7 +258,7 @@ function rockFallen(body: Hot, mixes: Laid[], radius: number): number {
 function metalSunk(body: Hot, stones: Laid[], radius: number): number {
   const drainsAt = (pressure: number) =>
     body.sulfur > SULFUR_EARTH
-      ? thawOf(body.sulfur, pressure, pressure) / rockHeatAt(1, pressure)
+      ? thawOf({ sulfur: body.sulfur, silicon: 0 }, pressure, pressure) / rockHeatAt(1, pressure)
       : Number.POSITIVE_INFINITY;
   const melted = stones
     .filter(({ shell }) => shell.iron > 0)

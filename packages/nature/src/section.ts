@@ -1,8 +1,8 @@
 import {
+  alloyOf,
   type Core,
   ironHeatAt,
   ROCK_CONDUCT,
-  SULFUR_EARTH,
   thawOf,
   type Warmth,
   warmthOf,
@@ -343,7 +343,7 @@ function joined(zones: Zone[]): Zone[] {
 }
 
 function asWarmAsRock(
-  { sulfur = SULFUR_EARTH }: Physics,
+  physics: Physics,
   rock: Layer | undefined,
   warmth: Warmth | null,
 ): Pick<Core, "heat" | "frozen" | "stirring"> | null {
@@ -351,7 +351,11 @@ function asWarmAsRock(
     return null;
   }
   const heat = rockHeatAt(warmth.mantle, rock.pressure);
-  return { heat, frozen: heat < thawOf(sulfur, rock.pressure, rock.pressure) ? 1 : 0, stirring: 0 };
+  return {
+    heat,
+    frozen: heat < thawOf(alloyOf(physics), rock.pressure, rock.pressure) ? 1 : 0,
+    stirring: 0,
+  };
 }
 
 function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null): Section {
@@ -562,7 +566,7 @@ function growingSection(physics: Physics, inside: Interior, heats: Heats): Secti
       }
       const [foot, above] = [each.pressure ?? 0, zones[index + 1]?.pressure ?? 0];
       const seam = rockHeatAt(core, above);
-      const molten = seam > thawOf(physics.sulfur ?? SULFUR_EARTH, above, above);
+      const molten = seam > thawOf(alloyOf(physics), above, above);
       const heat = ironHeatAt(seam, above, foot);
       return { ...each, solid: !molten, stirred: molten, heat, top: seam };
     });
@@ -657,7 +661,7 @@ function fluidSection(physics: Physics, inside: Interior): Section {
   const seam = strata.find(({ matter }) => matter === "rock")?.pressure ?? joint;
   const rocky = strata.some(({ matter }) => matter === "rock");
   const ironTop = rocky ? rockHeatAt(potential, seam) : warm;
-  const sulfur = physics.sulfur ?? SULFUR_EARTH;
+  const alloy = alloyOf(physics);
   const rock: Fusion = {
     warm: (pressure) => rockHeatAt(potential, pressure),
     melts: solidusAt,
@@ -665,7 +669,7 @@ function fluidSection(physics: Physics, inside: Interior): Section {
   };
   const iron: Fusion = {
     warm: (pressure) => ironHeatAt(ironTop, seam, pressure),
-    melts: (pressure) => thawOf(sulfur, pressure, seam),
+    melts: (pressure) => thawOf(alloy, pressure, seam),
     reach: IRON_REACH,
   };
   const zones = strata.flatMap((stratum, index) => {

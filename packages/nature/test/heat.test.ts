@@ -19,6 +19,7 @@ import {
   ROCK_HEAT,
   riseOf,
   SULFUR_EARTH,
+  siliconOf,
   strewnOver,
   sulfurOf,
   thawOf,
@@ -110,6 +111,10 @@ const hermes = (age = AGE): Physics => ({
   ...decayGiven(MERCURY_RADIANTS),
 });
 
+const HERMES_TAKES = {
+  sulfur: formedAt(0.387),
+  silicon: siliconOf(balanceHeat(SUN_GLOW, 0.387 * ASTRONOMICAL_UNIT, 0)),
+};
 const held = (physics: Physics, orbit: number, stretch: number, days: number): Physics => ({
   ...physics,
   orbit,
@@ -331,7 +336,7 @@ test("iron with sulfur freezes in small bodies where Laneuville and others (2014
     [0.05, 20e9, 20e9, 1973, 50],
     [SULFUR_EARTH, 330e9, 135.8e9, 5580, 50],
   ]) {
-    const thaw = thawOf(sulfur, pressure, edge);
+    const thaw = thawOf({ sulfur, silicon: 0 }, pressure, edge);
     assert.ok(Math.abs(thaw - known) < close, `${sulfur} at ${pressure}: ${thaw}`);
   }
 });
@@ -1332,11 +1337,28 @@ test("the decay of Mars makes as much of what it gives off as where a lid holds 
   }
 });
 
-test("Mercury with the sulfur of its own place has a crust as thick as measured", {
-  todo: "155 km, as its core holds no silicon here and starts too hot: #747, evidence/heat.md",
+test("Mercury with the sulfur and silicon of its own place has a crust as thick as measured", {
+  todo: "85 km, as its place gives it half the silicon its core is thought to hold: #747, evidence/heat.md",
 }, () => {
-  const crust = warmthOf({ ...hermes(), sulfur: formedAt(0.387) }, null)?.crust;
+  const crust = warmthOf({ ...hermes(), ...HERMES_TAKES }, null)?.crust;
   assert.ok(crust !== undefined && between(crust, 17e3, 53e3), `${crust}`);
+});
+
+test("Mercury with the silicon its core is thought to hold has a crust as thick as measured", () => {
+  for (const silicon of [0.135, 0.148]) {
+    const crust = warmthOf({ ...hermes(), ...HERMES_TAKES, silicon }, null)?.crust;
+    assert.ok(crust !== undefined && between(crust, 17e3, 53e3), `${silicon}: ${crust}`);
+  }
+});
+
+test("a core takes silicon where its body formed near the star, and freezes lower for it only where the Earth's own is not counted", () => {
+  assert.ok(between(HERMES_TAKES.silicon, 0.06, 0.07), `${HERMES_TAKES.silicon}`);
+  assert.ok(between(siliconOf(balanceHeat(SUN_GLOW, 1.52 * ASTRONOMICAL_UNIT, 0)), 0, 0.012));
+  const plain = { sulfur: 0, silicon: 0 };
+  const mixed = { sulfur: 0, silicon: 0.0284 };
+  const lowered = thawOf(plain, 15e9, 0) - thawOf(mixed, 15e9, 0);
+  assert.ok(between(lowered, 40, 60), `${lowered} K`);
+  assert.equal(thawOf(mixed, 330e9, 135.8e9), thawOf(plain, 330e9, 135.8e9));
 });
 
 test("the crust of Mars is as thick as measured", () => {
