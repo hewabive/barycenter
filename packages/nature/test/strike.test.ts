@@ -372,6 +372,32 @@ test("two whose fall onto each other lent their orbits its energy strike no slow
   }
 });
 
+test("they strike no slower than that at any width the planet has when its spin is reckoned, and leave it a spin", () => {
+  const random = createRandom(7);
+  const mass = 25 * EARTH_MASS;
+  const least = 4 * EARTH_RADIUS;
+  for (const share of [0.02, 0.186, 0.5]) {
+    const reach = least * (Math.cbrt(share) + Math.cbrt(1 - share));
+    const leaving = Math.sqrt((2 * GRAVITY * mass) / reach);
+    const fall = 0.5 * share * (1 - share) * mass * leaving ** 2;
+    for (const lent of [0, 0.3, 0.5, 1]) {
+      const blow = blowBy(share * mass, mass, leaving * Math.sqrt(1 - lent), -lent * fall);
+      for (const wide of [1, 1.5, 2.1, 5]) {
+        const body = { mass, radius: wide * least, turning: 0.25, icy: true, calm: false };
+        const spin = stirredSpin(random, body);
+        const strike = drawStrike(random, { ...body, spin }, blow);
+        const apart = lengthOf(strike.offset);
+        const pace = lengthOf(strike.rate) / Math.sqrt((2 * GRAVITY * mass) / apart);
+        const told = `${share} of it, ${lent} lent, ${wide} times as wide: ${pace}`;
+        const own = Math.sqrt(Math.max(0.5, 1 - Math.min(0.5, lent) * wide));
+        assert.ok(Math.abs(pace / own - 1) < 1e-9, told);
+        const struck = drawStruck(random, { ...body, spin }, () => true, blow);
+        assert.ok(Number.isFinite(leanOf(struck.spin)) && struck.energy > 0, told);
+      }
+    }
+  }
+});
+
 test("one Earth can lay an upright Uranus on its side, and a hundredth of it cannot", () => {
   const random = createRandom(98);
   const uranus = { mass: 14.54 * EARTH_MASS, radius: 2.5362e7, turning: 0.23 };

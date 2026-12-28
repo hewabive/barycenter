@@ -34,6 +34,7 @@ const HASTE = 0.96;
 const STIRRED = 0.215 * 0.4;
 const HALVINGS = 60;
 const HEAD_ON = 0.999;
+const CIRCLING = 0.5;
 const ISOLATED = [0.16 * EARTH_MASS, 0.75];
 
 export interface Striker {
@@ -289,7 +290,7 @@ function toldMeeting(random: Random, { mass, whole, heat }: Blow, radius: number
   const share = mass / whole;
   const apart = radius * (Real.cbrt(share) + Real.cbrt(1 - share));
   const fast = (heat * apart) / (mass * (1 - share) * GRAVITY * whole);
-  const pace = Math.min(Math.sqrt(1 + fast), HEAD_ON * mergingPace(share, 0));
+  const pace = Math.min(Math.sqrt(Math.max(CIRCLING, 1 + fast)), HEAD_ON * mergingPace(share, 0));
   return { share, graze: grazeMost(share, pace) * Math.sqrt(random.next()), pace };
 }
 
