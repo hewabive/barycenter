@@ -15,6 +15,7 @@ import {
   BOLTZMANN,
   CRITICAL,
   classOf,
+  condensesAt,
   DALTON,
   escapeOf,
   floodedOf,
@@ -115,7 +116,17 @@ const hotPast = (body: Body) => pastOf(body).some(({ heat }) => heat > HOT);
 const rainedOut = (body: Body) => {
   const past = pastOf(body);
   const hot = past.findIndex(({ heat }) => heat > HOT);
-  return hot >= 0 && past.slice(hot).some(({ sea }) => sea);
+  const first = past.findIndex(({ sea }, at) => at > hot && sea);
+  return hot >= 0 && first > 0 && past[first - 1].ice === 0;
+};
+
+const isSteamToTheBrightest = (body: Body) => {
+  const { mass, lost, radius } = body.physics;
+  const past = pastOf(body);
+  const lights = past.map(({ light = 0 }) => light);
+  return past
+    .slice(0, lights.indexOf(Math.max(...lights)) + 1)
+    .every(({ light = 0, hue = 0 }) => light >= condensesAt(mass + lost, radius, hue));
 };
 
 const lastStepOf = (body: Body) => pastOf(body).at(-1);
@@ -615,10 +626,7 @@ export const PICKS = {
     plan: BIG_LATE,
     most: 200,
     count: 2,
-    where: (body) => {
-      const last = lastStepOf(body);
-      return solid(body) && hotPast(body) && last !== undefined && !last.sea && last.ice === 0;
-    },
+    where: (body) => solid(body) && hotPast(body) && isSteamToTheBrightest(body),
   },
   steamBound: {
     plan: { star: null },
