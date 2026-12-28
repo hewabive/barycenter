@@ -39,6 +39,7 @@ import { coefficientsOf } from "../src/resonance.ts";
 import { agedOf, clearedOf } from "../src/shedding.ts";
 import { FREEZING, solidsOf } from "../src/solids.ts";
 import { bandOf, beltsOf, HOURS, noHours, swarmOf } from "../src/swarm.ts";
+import { misreadLosses } from "./chained.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const sumOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
@@ -241,6 +242,11 @@ test("the lone core of disk 3802 eats within 15 percent of what it eats at steps
     );
   }
   assert.ok(eaten.filter((mass) => mass > 0.5).length >= 3 && Math.max(...eaten) > 10, `${eaten}`);
+});
+
+test("what the gas has lost is read where a body stands within a step, not where the step found it", () => {
+  const { asked, most } = misreadLosses();
+  assert.ok(asked > 100 && most < 1e-12, `${asked} readings, off by up to ${most}`);
 });
 
 test("one ulp of the star's mass changes no body, merger or capture of eight disks, and moves masses and orbits by at most a hundred-thousandth", () => {

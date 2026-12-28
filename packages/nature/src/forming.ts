@@ -309,8 +309,11 @@ export function formingOf(
     get end() {
       return disk.end;
     },
-    fill: (place, orbit, time) => {
-      base.fill(place, orbit, Math.min(time, last));
+    fill: (place, orbit, at) => {
+      if (beside.flow < Number.POSITIVE_INFINITY) {
+        leftAt(orbit, beside);
+      }
+      base.fill(place, orbit, Math.min(at, last));
     },
     solidsIn: zoned(swarm.solidsIn),
     bodyIn: swarm.bodyIn,
@@ -508,12 +511,15 @@ export function formingOf(
   const [now, bare] = [0, 1].map(
     (): Local => ({ heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 }),
   );
-  const look = ({ beside: seen, core: { state } }: Entry) => {
-    const { orbit, time } = state;
+  const leftAt = (orbit: number, seen: Beside) => {
     disk.readAt(orbit, time, now);
     whole.readAt(orbit, Math.min(time, last), bare);
     seen.thinned = bare.surface > 0 ? now.surface / bare.surface : 0;
     seen.cooled = now.heat / bare.heat;
+  };
+  const look = ({ beside: seen, core }: Entry) => {
+    const { orbit } = core.state;
+    leftAt(orbit, seen);
     seen.flow = Math.max(0, disk.flowAt((1 + BESIDE) * orbit, time));
   };
   const split = () => {

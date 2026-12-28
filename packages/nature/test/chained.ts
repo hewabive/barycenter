@@ -29,6 +29,8 @@ interface Quiet {
   heatAt(orbit: number, time: number): number;
   stokes: number;
   fluxAt(time: number): number;
+  leftAt?(orbit: number): number;
+  seen?(orbit: number, thinned: number): void;
 }
 type Start = Given["start"];
 export type Chained = Pick<Forming, "bodies" | "merged" | "fallen" | "caught">;
@@ -44,6 +46,7 @@ const fallOf = (at: (orbit: number) => number, orbit: number) => {
 
 function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
   const { inner, end, viscosity, viscosityAt, surfaceAt, heatAt, stokes, fluxAt } = quiet;
+  const { leftAt = () => 1, seen } = quiet;
   const read = (orbit: number, time: number) => ({
     surface: surfaceAt(orbit, time),
     heat: heatAt(orbit, time),
@@ -83,6 +86,9 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
     aroundAt: (orbit, time, stretch) =>
       aroundOf((share) => surfaceAt(share * orbit, time), stretch),
     fill: (place, orbit, time) => {
+      if (beside.flow < Number.POSITIVE_INFINITY) {
+        seen?.(orbit, beside.thinned);
+      }
       Object.assign(place, read(orbit, time), {
         height: widthOf(heatAt(orbit, time), orbit),
         opacity: 0.1,
@@ -101,7 +107,13 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
     level: { held: 1, taken: [], advance: () => {} },
     readAt: (orbit: number, time: number, place: object) => Object.assign(place, read(orbit, time)),
     flowAt: () => 0,
-    afresh: () => disk,
+    afresh: () => ({
+      ...disk,
+      readAt: (orbit: number, time: number, place: object) => {
+        const { surface, ...rest } = read(orbit, time);
+        return Object.assign(place, rest, { surface: surface * leftAt(orbit) });
+      },
+    }),
   } as unknown as GasDisk;
   return formingOf(disk, SUN_MASS, cloudOf(3), { luck, given: { start, dust, mediumOf } });
 }
@@ -130,6 +142,30 @@ export function heldAtDeadZone(earths: number[], height: number): Chained {
     rowOf(earths, 1.2, 2 ** (2 / 3) * 1.03),
     1,
   );
+}
+
+export function misreadLosses(): { asked: number; most: number } {
+  const leftAt = (orbit: number) => 1 / (1 + (orbit / AU) ** 4);
+  let [asked, most] = [0, 0];
+  chainedIn(
+    {
+      inner: INNER,
+      end: 1e5 * YEAR,
+      viscosity: 1e-3,
+      surfaceAt: (orbit) => 1.7e4 * (AU / orbit),
+      heatAt: (orbit) => heatFor(0.04, orbit),
+      stokes: 0,
+      fluxAt: () => 0,
+      leftAt,
+      seen: (orbit, thinned) => {
+        asked += 1;
+        most = Math.max(most, Math.abs(thinned / leftAt(orbit) - 1));
+      },
+    },
+    rowOf([5], 1, 1),
+    1,
+  );
+  return { asked, most };
 }
 
 const edged = (orbit: number) => (orbit > INNER ? Math.tanh((orbit - INNER) / (0.05 * INNER)) : 0);
