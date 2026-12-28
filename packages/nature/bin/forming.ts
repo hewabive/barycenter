@@ -106,7 +106,7 @@ interface Drawing {
   stars: boolean;
 }
 
-const CONSERVED = ["unsettled", "created", "cut"];
+const CONSERVED = ["unsettled", "created", "cut", "numberless"];
 const WHOLE: Share = { at: 0, of: 1 };
 const SHARE = /^(\d+)\/(\d+)$/;
 const READING = { every: 4, block: 64 };

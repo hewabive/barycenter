@@ -84,6 +84,7 @@ export interface Disk {
   joined: number;
   events: number;
   unsettled: number;
+  numberless: number;
   uncrossed?: number;
   unstirred?: number;
   excess: number;
@@ -102,6 +103,12 @@ export type Looked = Pick<Planet, "solids" | "gas" | "orbit" | "stretch" | "tilt
   node?: number;
   radius?: number;
 };
+
+export const numberlessIn = (bodies: Looked[]): number =>
+  bodies.filter(
+    ({ solids, gas, orbit, stretch, tilt }) =>
+      ![solids, gas, orbit, stretch, tilt].every(Number.isFinite),
+  ).length;
 
 export interface Sun {
   cloud: Cloud;

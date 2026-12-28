@@ -236,6 +236,7 @@ function diskOf({ iron, planets }: Grown): Disk {
     joined: 0,
     events: 0,
     unsettled: 0,
+    numberless: 0,
     excess: 0,
     cut: false,
     crossed: undefined,

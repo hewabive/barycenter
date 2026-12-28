@@ -1305,6 +1305,11 @@ export function conservedOf(found: Disk[]): Conserved[] {
       count: found.filter((disk) => disk.cut).length,
       says: "disks that reach their limit of steps before their gas ends",
     },
+    {
+      id: "numberless",
+      count: found.filter((disk) => disk.numberless > 0).length,
+      says: `disks with a body whose mass, orbit, stretch or tilt is no finite number: ${found.reduce((sum, { numberless }) => sum + numberless, 0)} bodies`,
+    },
     ...(found.some(({ uncrossed }) => uncrossed !== undefined)
       ? [
           {

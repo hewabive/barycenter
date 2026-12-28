@@ -14,7 +14,16 @@ import { trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, YEAR } from "../src/physics.ts";
 import { agedOf, clearedOf } from "../src/shedding.ts";
-import { type Disk, type Host, hostAgeOf, type Kept, SUN, sunOf, unseen } from "./seen.ts";
+import {
+  type Disk,
+  type Host,
+  hostAgeOf,
+  type Kept,
+  numberlessIn,
+  SUN,
+  sunOf,
+  unseen,
+} from "./seen.ts";
 
 const MIDDLING = 0.5;
 const CHAIN = { least: 1, within: 1, members: 3 };
@@ -102,6 +111,12 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
     joined: after.encounters.reduce((sum, { joined }) => sum + joined.length, 0),
     events: after.encounters.length,
     unsettled: unheldIn(after.encounters).length,
+    numberless: numberlessIn([
+      ...after.bodies,
+      ...after.ejected,
+      ...after.fallen,
+      ...after.drawn.map(({ planet }) => planet),
+    ]),
     uncrossed: after.uncrossed,
     unstirred: after.unstirred,
     excess: made.budget.held / made.budget.began - 1,

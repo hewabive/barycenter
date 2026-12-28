@@ -24,6 +24,7 @@ import {
   ironsOf,
   type Kept,
   type Looked,
+  numberlessIn,
   seenOf,
   unseen,
 } from "../forming/seen.ts";
@@ -52,6 +53,7 @@ function diskOf(bodies: Kept[], leans = bodies.map(() => 1), ties = untied()): D
     joined: 0,
     events: 0,
     unsettled: 0,
+    numberless: 0,
     excess: 0,
     cut: false,
     crossed: undefined,
@@ -439,4 +441,25 @@ test("the layer of a Sun disk draws free planets and records each power of ten o
   const layer = layerOf(2);
   assert.ok((layer.free?.added.length ?? 0) > 0);
   assert.equal(conservedOf([layer]).find(({ id }) => id === "unrecorded")?.count, 0);
+});
+
+test("a sheet counts each disk with a body whose mass, orbit, stretch or tilt is no finite number", () => {
+  const sound: Looked = {
+    solids: EARTH_MASS,
+    gas: 0,
+    orbit: ASTRONOMICAL_UNIT,
+    stretch: 0,
+    tilt: 0,
+  };
+  assert.equal(numberlessIn([sound]), 0);
+  for (const place of ["solids", "gas", "orbit", "stretch", "tilt"] as const) {
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      assert.equal(numberlessIn([sound, { ...sound, [place]: value }]), 1, `${place} ${value}`);
+    }
+  }
+  const countOf = (found: Disk[]) => conservedOf(found).find(({ id }) => id === "numberless");
+  const disk = diskOf([]);
+  assert.equal(countOf([disk, disk])?.count, 0);
+  assert.equal(countOf([disk, { ...disk, numberless: 2 }])?.count, 1);
+  assert.match(countOf([disk, { ...disk, numberless: 2 }])?.says ?? "", /: 2 bodies$/);
 });

@@ -2,7 +2,7 @@
 
 The bodies of [forming](forming.md), eating on ([feeding](feeding.md)), are carried to an age by the prescriptions of Ida and others (2013), only giants followed (`encountersOf`): neighbours cross when their time is up, and small bodies whose paths meet strike and stretch each other at their own rates ([encounters-clock](encounters-clock.md)); they throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record; the moons giants keep: [moon-tides](moon-tides.md). [Layout](layout.md) reads it.
 Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`), `meetings.ts` (`meetingsOf`), `history.ts` (`Mark`, `historiesOf`, `seatAt`), `infall.ts` (`sinkerOf`).
-Tests: `packages/nature/test/encounters.test.ts`, `meetings.test.ts`, `forming.test.ts`; forming `unsettled`, `uncrossed`, `unstirred` (`forming/rows.ts`).
+Tests: `packages/nature/test/encounters.test.ts`, `meetings.test.ts`, `forming.test.ts`; forming `unsettled`, `numberless`, `uncrossed`, `unstirred` (`forming/rows.ts`).
 
 ## Known wrong
 
