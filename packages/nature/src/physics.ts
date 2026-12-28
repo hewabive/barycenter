@@ -472,6 +472,7 @@ export interface Climate {
   sent?: Sent;
   passed: number;
   radiant?: number;
+  swollen?: true;
   trace?: number[];
 }
 
@@ -3175,6 +3176,7 @@ function reckonedClimate(given: Volatiles): Climate {
     slope: found.slope(),
     passed: found.passed,
     radiant: found.radiant,
+    ...(found === swollen ? { swollen: true } : {}),
     ...(found.sent === undefined ? {} : { sent: found.sent }),
   };
 }

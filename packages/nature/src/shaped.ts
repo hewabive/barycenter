@@ -2374,8 +2374,11 @@ export function shaped(
         },
         ({ now, back }) => back || (now !== null && !moved(now.round, now.used, now.sought)),
         SETTLE_ROUNDS,
-        null,
+        "held-carbon",
       );
+      if (value.back) {
+        missedAt("held-turning");
+      }
       const now = (value.back ? value.turned : value.now) as Rounds;
       const carbon = now.round.carbonOf(now.round.wash);
       return { ...now, round: { ...now.round, carbon } };
@@ -3109,7 +3112,8 @@ export function shaped(
       const { reach } = read.carbon;
       const { sea: open, carbon: booked } = read;
       const alone = { turning: null, resting: null, closes: null, face: null };
-      return { at, read, ...alone, open, reach, carbon: booked };
+      const swollen = read.zoned.climate.swollen === true;
+      return { at, read, ...alone, open, swollen, reach, carbon: booked };
     };
   };
   const turnedOf = (

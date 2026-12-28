@@ -38,6 +38,8 @@ export const SOLVERS = [
   "climate",
   "outflow",
   "envelope",
+  "held-carbon",
+  "held-turning",
 ] as const;
 
 export type Solver = (typeof SOLVERS)[number];

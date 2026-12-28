@@ -20,7 +20,7 @@ import {
   strayed,
 } from "../src/glacials.ts";
 import { CRITICAL, GIGAYEAR, YEAR } from "../src/physics.ts";
-import { probeOf } from "../src/probe.ts";
+import { type Probe, probeOf } from "../src/probe.ts";
 import type { Physics, Surface } from "../src/types.ts";
 import { nodesTo } from "../src/water.ts";
 
@@ -449,6 +449,59 @@ const icedLand = (carbon: number, beside: Sounding | Side): Sounding => {
   return { open, reach: { ...reach, drawn: open ? 2 * carbon : (carbon / 2) ** 3 } };
 };
 
+const swollenLand =
+  (past: boolean, steep = 0.1) =>
+  (carbon: number, beside: Sounding | Side): Sounding => {
+    const { open, reach } = climateOf(steep)(carbon, beside);
+    const swells =
+      typeof beside === "string"
+        ? past && beside === "open"
+        : beside.swollen === true || (beside.open && carbon < 1.2 * FOLDS.high);
+    return open && swells
+      ? { open, swollen: true, reach: { ...reach, drawn: 0.01 * carbon } }
+      : { open, reach };
+  };
+
+test("a frozen body long past its thaw goes to the sea that stands at its carbon, and not under the swollen air a sea at its thaw goes to", () => {
+  const seat = { ...seatOf(false, 20), held: true };
+  const found = branchesFrom(swollenLand(false), { seat, edges: null, cold: 0.3 }, BOUNDS);
+  assert.ok(found !== null && found.balance === "open");
+  assert.ok(found.open.every(({ swollen }) => swollen !== true));
+  const { seat: rested } = passedOver(found, seat, 1e5);
+  assert.ok(rested.open && Math.abs(rested.carbon / 10 - 1) < 0.02, `${rested.carbon}`);
+});
+
+test("a sea under swollen air goes to the balance of that air and one without to its own, though both could stand at the carbon they start from", () => {
+  for (const carbon of [6, 9, 20]) {
+    for (const [past, rest] of [
+      [true, 100],
+      [false, 10],
+    ] as const) {
+      const seat = seatOf(true, carbon);
+      const found = branchesFrom(
+        swollenLand(past),
+        { edges: null, cold: 0.3, seat },
+        { ...BOUNDS, high: 1e3 },
+      );
+      const told = `${past} from ${carbon}`;
+      assert.ok(found !== null && found.balance === "open", told);
+      assert.ok(
+        found.open.every(({ swollen }) => (swollen === true) === past),
+        told,
+      );
+      const { seat: rested } = passedOver(found, seat, 1e5);
+      assert.ok(rested.open && Math.abs(rested.carbon / rest - 1) < 0.02, `${rested.carbon}`);
+    }
+  }
+});
+
+test("a sea that goes under swollen air on its way down finds no balance between the two seas", () => {
+  for (const seat of [seatOf(true, 9), { ...seatOf(false, 20), held: true }]) {
+    const start = { seat, edges: null, cold: 0.3 };
+    assert.equal(branchesFrom(swollenLand(false, 2), start, BOUNDS), null, JSON.stringify(seat));
+  }
+});
+
 test("an open sea with no balance over ice that finds one goes to its edge, freezes and rests there for good, however its step is cut", () => {
   const seat = seatOf(true, 9);
   const start = { seat, edges: null, cold: 0.3 };
@@ -775,6 +828,74 @@ test("a given sea stands open from 1 to 3 billion years, once its ice has thawed
     [],
   );
   assert.ok(between <= 80, `${between} of ${steps.length} between`);
+});
+
+interface Searched {
+  own: Sounding;
+  found: Found<Sounding> | null;
+  seat: Seat;
+}
+
+const searchedOn = (
+  planet: Pick<Probe, "earths" | "water" | "tied" | "light" | "dimmed">,
+  frozen: boolean,
+): Searched[] => {
+  const told: Searched[] = [];
+  const listener = ({ time, carbon, sound }: Sounded) => {
+    if (time < 0.53 * GIGAYEAR) {
+      return;
+    }
+    const own = sound(carbon, "open");
+    const ice = [1, 3, 10, 30, 100, 300]
+      .map((down) => (frozen ? sound(carbon / down, "frozen") : null))
+      .find((one) => one?.open === false);
+    assert.ok(own?.open, `no sea under ${planet.light} of the light`);
+    assert.ok(!frozen || ice !== undefined, `no ice under ${planet.light} of the light`);
+    const seat = { open: !frozen, carbon, held: frozen };
+    const found = branchesFrom(
+      (at, beside: Sounding | Side) => {
+        const face = beside === "open" ? own : beside === "frozen" ? ice : beside;
+        return sound(at, face ?? beside);
+      },
+      { seat, edges: null, cold: ice?.reach.carbon ?? 0.05 * carbon },
+      { low: 1e-6 * carbon, high: 1e4 * carbon },
+    );
+    told.push({ own, found, seat });
+  };
+  listeners.push(listener);
+  try {
+    probeOf({ suns: 1, nitrogen: 3, age: 0.6 * GIGAYEAR, ...planet });
+  } finally {
+    listeners.splice(listeners.indexOf(listener), 1);
+  }
+  assert.ok(told.length > 0, `no step under ${planet.light} of the light`);
+  return told;
+};
+
+test("a given planet frozen past its thaw is led to the carbon its open sea rests at within a tenth, though the sea at its thaw leads elsewhere", () => {
+  const dimmed = { from: 0.3 * GIGAYEAR, to: 0.5 * GIGAYEAR, share: 0.5 };
+  for (const light of [0.98, 1.02]) {
+    const planet = { earths: 0.544, water: 6e-4, tied: true, light, dimmed };
+    for (const { found, seat } of searchedOn(planet, true)) {
+      const said = `${light} of the light, ${seat.carbon} mol`;
+      assert.ok(found !== null && found.balance === "open", said);
+      assert.ok((found.frozen.at(-1)?.reach.carbon ?? Infinity) < seat.carbon / 3, said);
+      const rested = passedOver(found, seat, 10 * GIGAYEAR).seat;
+      const apart = rested.carbon / seat.carbon - 1;
+      assert.ok(rested.open && Math.abs(apart) < 0.1, `${said}: ${rested.carbon}`);
+    }
+  }
+});
+
+test("a given planet that stands under swollen air since it ran away is led along that sea alone, to its balance", () => {
+  const dimmed = { from: 0.3 * GIGAYEAR, to: 0.32 * GIGAYEAR, share: 1.5 };
+  const planet = { earths: 0.1, water: 0.1, light: 0.98, dimmed };
+  const swollen = searchedOn(planet, false).filter(({ own }) => own.swollen);
+  assert.ok(swollen.length > 0, "no sea under swollen air");
+  for (const { found, seat } of swollen) {
+    assert.ok(found !== null && found.balance === "open", `${seat.carbon} mol`);
+    assert.ok(found.open.every((one) => one.open && one.swollen));
+  }
 });
 
 test("a sea that turns one face to its star and lies open beside bare land rains on it and weathers it at every step, also where the search for its edge finds no balance: weathering.md", () => {

@@ -21,6 +21,7 @@ export interface Edges {
 
 export interface Sounding {
   open: boolean;
+  swollen?: boolean;
   reach: Reach;
 }
 
@@ -361,6 +362,19 @@ function finite<T extends Sounding>(sound: Sound<T>, whose: string): Sound<T> {
   };
 }
 
+function ofOneSea<T extends Sounding>(sound: Sound<T>): Sound<T> {
+  let kind: boolean | null = null;
+  return (carbon, beside) => {
+    const one = sound(carbon, beside);
+    if (one === null || !one.open) {
+      return one;
+    }
+    const swollen = one.swollen === true;
+    kind ??= swollen;
+    return swollen === kind ? one : null;
+  };
+}
+
 export function branchesFrom<T extends Sounding>(
   asked: Sound<T>,
   {
@@ -374,7 +388,7 @@ export function branchesFrom<T extends Sounding>(
   }: Start,
   bounds: Edges,
 ): Found<T> | null {
-  const sound = finite(asked, whose);
+  const sound = ofOneSea(finite(asked, whose));
   const free = !seat.held;
   const down = edges?.low ?? null;
   const own = free && seat.open ? sound(seat.carbon, "open") : null;
@@ -418,7 +432,12 @@ export function branchesFrom<T extends Sounding>(
       : { ...steadyOn(rises.on, "frozen"), open: lowered };
   }
   const above = falls !== null && seat.carbon > rises.off.reach.carbon;
-  const stands = above ? null : openFrom(sound, rises.off, bounds);
+  const passed = !seat.open && seat.carbon > rises.off.reach.carbon;
+  const met = passed ? sound(seat.carbon, rises.on[rises.on.length - 1]) : rises.off;
+  if (met === null) {
+    return null;
+  }
+  const stands = above ? null : openFrom(sound, met.open ? met : rises.off, bounds);
   const thaws = above ? falls : stands && followed(sound, stands, down, bounds);
   if (thaws === null) {
     return null;
