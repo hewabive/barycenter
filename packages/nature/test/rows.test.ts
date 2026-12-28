@@ -25,6 +25,7 @@ import {
   type Kept,
   type Looked,
   numberlessIn,
+  numberlessOver,
   seenOf,
   unseen,
 } from "../forming/seen.ts";
@@ -457,6 +458,11 @@ test("a sheet counts each disk with a body whose mass, orbit, stretch or tilt is
       assert.equal(numberlessIn([sound, { ...sound, [place]: value }]), 1, `${place} ${value}`);
     }
   }
+  const [formed, lost] = [sound, { ...sound, solids: Number.NaN }];
+  assert.equal(numberlessOver([formed, lost], [sound]), 1, "left out as the gas ends");
+  assert.equal(numberlessOver([formed, { ...sound, orbit: Number.NaN }], [sound]), 1);
+  assert.equal(numberlessOver([formed, lost], [sound, { ...sound, tilt: Number.NaN }]), 1);
+  assert.equal(numberlessOver([formed], [sound]), 0);
   const countOf = (found: Disk[]) => conservedOf(found).find(({ id }) => id === "numberless");
   const disk = diskOf([]);
   assert.equal(countOf([disk, disk])?.count, 0);

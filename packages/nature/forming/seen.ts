@@ -110,6 +110,17 @@ export const numberlessIn = (bodies: Looked[]): number =>
       ![solids, gas, orbit, stretch, tilt].every(Number.isFinite),
   ).length;
 
+export const numberlessOver = (
+  formed: Pick<Looked, "solids" | "gas" | "orbit">[],
+  after: Looked[],
+): number =>
+  Math.max(
+    numberlessIn(
+      formed.map(({ solids, gas, orbit }) => ({ solids, gas, orbit, stretch: 0, tilt: 0 })),
+    ),
+    numberlessIn(after),
+  );
+
 export interface Sun {
   cloud: Cloud;
   metals: number;
