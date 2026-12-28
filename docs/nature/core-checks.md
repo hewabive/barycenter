@@ -45,6 +45,7 @@ Cores among planetesimals that wear down ([forming](forming.md)), grown together
 
 - The torque holds a core there at −0.5 to 0.1 in the far ring for his 0.2 to 0.4, and in the near one at 0.5 for his 0.6 while small and at 2.35 for his 2.7 at 3 Earths (held within 0.8; tested). In the far one the gas loses its heat at once in ours; were it to keep it, the linear torque would hold the small core at his 0.2 (derived here).
 - In the rings of Lau and others (2022, their table 1), whose dust weighs as much as the gas in the middle, a body of three of their characteristic masses reaches a tenth of the mass that stops pebbles in 12 to 20 thousand years at 14 AU and 0.14 to 0.22 million at 100, at Stokes numbers of 0.05 to 0.03, where theirs take 22 to 34 thousand and 0.12 to 0.22 million (computed here).
+- In the dust of the rings drawn here ([disk-1d](disk-1d.md)) the rate of Bitsch and others (2015b) takes a core from 0.1 to 10 Earths in 1.1 times our time in the middle, 0.9 to 1.5 (12 cores past 8 AU; computed here).
 
 ## In a made disk
 

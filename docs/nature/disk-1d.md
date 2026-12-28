@@ -23,7 +23,7 @@ Tests: `packages/nature/test/viscous.test.ts`, `torque.test.ts`, `dust.test.ts`.
 
 ## The gap some disks have
 
-- A share of the disks is given one gap, which its dust and its cores see and the flow of its gas does not (`drawnGapOf`). The bump that holds its ring is given, not reckoned: nobody has settled what makes the gaps that are seen, and no body stands in ours. Rings may as well be the work of giants that stand already, so a giant grown in one of ours does not prove that rings make them.
+- A share of the disks is given one gap, which its dust and its cores see and the flow of its gas does not (`drawnGapOf`). The bump that holds its ring is given, not reckoned: what makes those that are seen is not settled, and no body stands in ours. Nearly all giants past 1 AU of a Sun grow in one (computed here): no proof, as rings may be the work of giants that stand already.
 - Every disk has the same chance of a gap, 0.65, and its ring stands at 35 AU times M^1.25, M being the star in Suns, 0.55 of a power of ten wide (`GAPS`; fit here to the next two counts at once). They bear a share of 0.55 to 0.75 and a ring at 25 to 45 AU round a Sun that goes as M to M^1.5; rings at one place for all stars fit far worse.
 - Of all disks 0.12, 0.32, 0.45 and 0.54 then have a ring past 25 AU round 0.3, 0.75, 1.25 and 2 Suns, where van der Marel and Mulders (2021, their equation 2 and figure 6) count 0.09, 0.27, 0.50 and 0.63.
 - In Lupus Guerra-Alvarado and others (2025, their tables 2, B.1, C.1 and C.2) see 62 disks of weighed stars to 4 AU: 23 with a ring or a hole, 6 of 30 round stars under 0.25 Suns and 12 of 20 round 0.45 to 0.8, and 19 too small or blurred to tell. Seven rings are read by eye (their figure 11), five are those of Huang and others (2018).
