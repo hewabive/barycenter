@@ -43,11 +43,14 @@ interface Read {
   bodies: Map<string, Seen>;
   taken: Map<string, Taken>;
   lost: Map<string, number>;
+  ended: number[];
 }
 
-interface Dealt {
-  sun: number[];
-  own: number[];
+interface Asked {
+  seed: number;
+  star: number | null;
+  ladder: number[];
+  parts: number[][];
 }
 
 export interface Known {
@@ -63,38 +66,66 @@ const KEPT = 1e-3;
 const ICE_ALONE = 0.999;
 export const SEEDS = Array.from({ length: 43 }, (_, at) => at + 1);
 
-interface Dear {
-  seed: number;
-  star: number | null;
-  ladder: number[];
-  parts: number[][];
-}
-
-const dearOf = (seed: number, star: number | null, cuts: number[], more: number[] = []): Dear => {
-  const [ends, marks] = [cuts, more].map((ages) => ages.map((age) => age * GIGAYEAR));
-  const ladder = [...new Set([...LADDER, ...ends, ...marks])].sort((one, other) => one - other);
-  const edges = [0, ...ends, Number.POSITIVE_INFINITY];
-  const parts = edges
+const readIn = (seed: number, star: number | null, cuts: number[]): Asked => {
+  const edges = cuts.map((age) => age * GIGAYEAR);
+  const ladder = [...new Set([...LADDER, ...edges])].sort((one, other) => one - other);
+  const ends = [0, ...edges, Number.POSITIVE_INFINITY];
+  const parts = ends
     .slice(1)
-    .map((edge, at) => ladder.filter((age) => age >= edges[at] && age <= edge));
+    .map((end, at) => ladder.filter((age) => age >= ends[at] && age <= end));
   return { seed, star, ladder, parts };
 };
-export const DEAR = [
-  dearOf(34, SUN_MASS, [9, 9.13, 9.3550546], [9.3550531]),
-  dearOf(34, null, [3.2339, 3.2447, 3.3835595], [3.383558]),
-  dearOf(31, SUN_MASS, [9, 10.5]),
-  dearOf(39, SUN_MASS, [0.06, 0.2, 0.8, 4.5, 10.5, 11.17]),
+const sun = (seed: number, cuts: number[] = []) => readIn(seed, SUN_MASS, cuts);
+const own = (seed: number, cuts: number[] = []) => readIn(seed, null, cuts);
+export const LANES: Asked[][] = [
+  [sun(34, [4.5, 9.17, 9.186, 9.3, 10.5]), own(24)],
+  [sun(31, [4.5, 9, 10.126, 10.2, 10.5])],
+  [sun(27, [0.1, 10.5, 11.64]), sun(23), own(41), own(19), own(40), sun(1)],
+  [sun(35, [9, 10.186, 10.22]), sun(5), sun(6), sun(16), sun(20), own(22), own(26), sun(28)],
+  [own(34, [1, 3.242, 3.382]), sun(29), sun(3), own(7), own(8), own(20), sun(13), own(21), own(1)],
+  [sun(11, [10.5, 10.6]), sun(12), sun(14), sun(7), own(32), own(38), own(33), own(36), own(18)],
+  [
+    sun(37, [9.3]),
+    own(35),
+    sun(30),
+    sun(32),
+    own(6),
+    own(13),
+    sun(4),
+    own(31),
+    sun(26),
+    sun(21),
+    own(28),
+  ],
+  [
+    sun(33, [10.73]),
+    sun(25),
+    own(17),
+    sun(41),
+    own(37),
+    sun(22),
+    own(11),
+    own(27),
+    own(4),
+    sun(18),
+  ],
+  [sun(39, [11.2]), sun(43), sun(2), own(12), sun(38), own(14), sun(10), own(16), own(23), own(42)],
+  [
+    sun(9, [9.364]),
+    sun(17),
+    own(30),
+    sun(8),
+    own(43),
+    own(25),
+    own(29),
+    sun(36),
+    own(9),
+    sun(15),
+    own(15),
+  ],
+  [sun(19, [12.33]), sun(40, [8.341]), own(5), own(2), sun(42), own(10), own(3), own(39), sun(24)],
 ];
-const DEAR_PARTS = DEAR.flatMap((dear) => dear.parts.map((part) => ({ dear, part })));
-export const LISTS: Dealt[] = [
-  { sun: [32, 9, 14, 33, 36, 25, 12, 29, 21, 1, 24, 15], own: [30, 12, 1, 7, 9, 24] },
-  { sun: [11], own: [4, 14, 31, 33, 21, 42] },
-  { sun: [27], own: [37, 38, 2, 29, 10, 8] },
-  { sun: [40, 26, 20, 10], own: [13, 11, 41, 40, 6, 26] },
-  { sun: [17, 3, 23, 38, 28, 41, 18, 4], own: [35, 25, 19, 36] },
-  { sun: [35, 30, 22, 42, 8, 37], own: [5, 3, 16, 20, 22, 32, 28, 27, 15, 18] },
-  { sun: [19, 7, 43, 2, 6, 5, 16, 13], own: [17, 43, 39, 23] },
-];
+const PIECES = LANES.flat().flatMap((asked) => asked.parts.map((part) => ({ asked, part })));
 
 function seenIn(system: Sketch, age: number): Read {
   const bodies = new Map<string, Seen>();
@@ -122,7 +153,10 @@ function seenIn(system: Sketch, age: number): Read {
     }
   }
   const lost = new Map(lossesOf(system).map(({ name, at }) => [name, at]));
-  return { age, bodies, taken, lost };
+  const shed = system.bodies.flatMap(({ passages }) =>
+    passages.filter(({ kind }) => kind === "shed").map(({ from }) => from),
+  );
+  return { age, bodies, taken, lost, ended: [...new Set(shed)] };
 }
 
 function keptOf(taken: Taken, age: number): number {
@@ -180,6 +214,15 @@ function crossedAsGasWent(body: Seen, before: Read, after: Read): boolean {
   return gasWent && crossed && companion && !after.taken.has(body.name);
 }
 
+const askedOf = (age: number, name: string, time: number) => `${name} read at ${age} at ${time}`;
+
+function moonsGone(read: Read, reads: Iterable<Read>): Set<string> {
+  const moons = [...reads]
+    .filter(({ age }) => age < read.age)
+    .flatMap(({ bodies }) => [...bodies.values()].filter(({ moon }) => moon));
+  return new Set(moons.map(({ name }) => name).filter((name) => !read.bodies.has(name)));
+}
+
 export function lastedOf(
   what: string,
   seed: number,
@@ -196,7 +239,14 @@ export function lastedOf(
     if (known !== undefined) {
       return known;
     }
-    const read = seenIn(laidAt(age), age);
+    const system = laidAt(age);
+    const read = seenIn(system, age);
+    const falls = [...read.taken.values()].map(({ fell }) => (fell - NEAR + fell) / 2);
+    for (const name of moonsGone(read, reads.values())) {
+      for (const time of [age, ...falls]) {
+        stood.set(askedOf(age, name, time), orbitThen(system, name, time) !== null);
+      }
+    }
     reads.set(age, read);
     return read;
   };
@@ -208,7 +258,7 @@ export function lastedOf(
     return laid.system;
   };
   const stoodAt = (age: number, name: string, time: number): boolean => {
-    const asked = `${name} read at ${age} at ${time}`;
+    const asked = askedOf(age, name, time);
     const stands = stood.get(asked) ?? orbitThen(systemAt(age), name, time) !== null;
     stood.set(asked, stands);
     return stands;
@@ -262,13 +312,22 @@ export function lastedOf(
         continue;
       }
       let [low, high] = [first.age, last.age];
-      while (high - low > 2 * NEAR) {
-        const middle = (low + high) / 2;
-        if (readAt(middle).bodies.has(body.name)) {
-          low = middle;
-        } else {
-          high = middle;
+      const narrowed = (age: number) => {
+        if (age <= low || age >= high) {
+          return;
         }
+        if (readAt(age).bodies.has(body.name)) {
+          low = age;
+        } else {
+          high = age;
+        }
+      };
+      for (const at of last.ended) {
+        narrowed(at - NEAR / 2);
+        narrowed(at + NEAR / 2);
+      }
+      while (high - low > 2 * NEAR) {
+        narrowed((low + high) / 2);
       }
     }
   }
@@ -393,20 +452,6 @@ export function ownStar(seed: number): string {
   return `seed ${seed} own star`;
 }
 
-export function lastingOf(seeds: number[]): Lasting[] {
-  return seeds.map((seed) => lastedOf(ownStar(seed), seed, { star: null }));
-}
-
-export function lastingAtSunOf(seeds: number[]): Lasting[] {
-  return seeds.map((seed) => lastedOf(`seed ${seed} Sun`, seed, { star: SUN_MASS }));
-}
-
-export async function lastingThrough({ sun, own }: Dealt): Promise<Lasting[]> {
-  const readAs = (name: string, seeds: number[]) =>
-    spread<Lasting[]>(new URL(import.meta.url), name, seeds, 3).then((parts) => parts.flat());
-  return [...(await readAs("lastingAtSunOf", sun)), ...(await readAs("lastingOf", own))];
-}
-
 export function lastedInParts(parts: Known[], ask: (known: Known) => Lasting): Lasting {
   return ask({
     reads: new Map(parts.flatMap(({ reads }) => [...reads])),
@@ -414,30 +459,44 @@ export function lastedInParts(parts: Known[], ask: (known: Known) => Lasting): L
   });
 }
 
-const dearLasted = ({ seed, star }: Dear, ladder: number[], known: Known): Lasting =>
-  lastedOf(star === null ? ownStar(seed) : `seed ${seed} Sun`, seed, { star }, ladder, known);
+const nameOf = ({ seed, star }: Asked) => (star === null ? ownStar(seed) : `seed ${seed} Sun`);
 
-export function dearKnownOf([place]: number[]): Known {
-  const { dear, part } = DEAR_PARTS[place];
+const lastedAs = (asked: Asked, ladder: number[], known: Known): Lasting =>
+  lastedOf(nameOf(asked), asked.seed, { star: asked.star }, ladder, known);
+
+interface Piece {
+  known: Known;
+  told: string;
+}
+
+export function pieceRead([place]: number[]): Piece {
+  const { asked, part } = PIECES[place];
   const known = nothingKnown();
-  dearLasted(dear, part, known);
-  return known;
+  const begun = performance.now();
+  lastedAs(asked, part, known);
+  const seconds = Math.round((performance.now() - begun) / 1000);
+  const [from, to] = [part[0], part[part.length - 1]].map((age) => age / GIGAYEAR);
+  return { known, told: `${nameOf(asked)} ${from} to ${to}: ${known.reads.size} in ${seconds} s` };
 }
 
-export async function heldDear(asked: Dear): Promise<void> {
-  const places = DEAR_PARTS.flatMap(({ dear }, place) => (dear === asked ? [place] : []));
-  const known = await spread<Known>(new URL(import.meta.url), "dearKnownOf", places, 4);
-  const lasted = lastedInParts(known, (all) => dearLasted(asked, asked.ladder, all));
-  const [sun, own] = asked.star === null ? [[], [asked.seed]] : [[asked.seed], []];
-  heldThrough([lasted], { sun, own });
+export async function lastingThrough(lane: Asked[]): Promise<Lasting[]> {
+  const places = PIECES.flatMap(({ asked }, place) => (lane.includes(asked) ? [place] : []));
+  const read = await spread<Piece>(new URL(import.meta.url), "pieceRead", places, 4);
+  process.stdout.write(`pieces read: ${read.map(({ told }) => told).join(", ")}\n`);
+  return lane.map((asked) =>
+    lastedInParts(
+      read.filter((_, at) => PIECES[places[at]].asked === asked).map(({ known }) => known),
+      (known) => lastedAs(asked, asked.ladder, known),
+    ),
+  );
 }
 
-export function heldThrough(parts: Lasting[], { sun, own }: Dealt): void {
+export function heldThrough(lasted: Lasting[], lane: Asked[]): void {
   const sumOf = (key: "reads" | "falls" | "losses" | "swung") =>
-    parts.reduce((total, part) => total + part[key], 0);
-  assert.equal(new Set(parts.map(({ what }) => what)).size, sun.length + own.length);
+    lasted.reduce((total, one) => total + one[key], 0);
+  assert.equal(new Set(lasted.map(({ what }) => what)).size, lane.length);
   assert.deepEqual(
-    parts.flatMap(({ failures }) => failures),
+    lasted.flatMap(({ failures }) => failures),
     [],
   );
   const told = `${sumOf("falls")} falls and ${sumOf("losses")} losses, ${sumOf("swung")} by cycles, in ${sumOf("reads")} reads`;

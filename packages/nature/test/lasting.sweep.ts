@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GIGAYEAR } from "../src/index.ts";
+import { GIGAYEAR, SUN_MASS } from "../src/index.ts";
 import { YEAR } from "../src/physics.ts";
 import {
-  DEAR,
   heldThrough,
+  LANES,
   type Lasting,
-  LISTS,
   lastedInParts,
   lastedOf,
   lastingThrough,
@@ -18,22 +17,22 @@ import { COLLIDED, laidAs, planOf, SWUNG_ACROSS, YOUNG_GIANT } from "./worlds.ts
 
 let read: Promise<Lasting[]> | undefined;
 const firstRead = () => {
-  read ??= lastingThrough(LISTS[0]);
+  read ??= lastingThrough(LANES[0]);
   return read;
 };
 
 test("a body read at one age is at every later one a body, swallowed, freed, gathered or lost by a rule, it falls at one time whatever age it is read at, and the list of what a star swallowed names only bodies that were", async () => {
-  heldThrough(await firstRead(), LISTS[0]);
+  heldThrough(await firstRead(), LANES[0]);
 });
 
-test("the lists of the long sweeps hold each of their seeds once round a Sun and once round its own star", () => {
-  for (const by of ["sun", "own"] as const) {
-    const dear = DEAR.filter(({ star }) => (star === null) === (by === "own"));
-    const held = [...dear.map(({ seed }) => seed), ...LISTS.flatMap((list) => list[by])];
+test("the lanes of the long sweeps hold each of their seeds once round a Sun and once round its own star", () => {
+  for (const star of [SUN_MASS, null]) {
+    const seeds = LANES.flat()
+      .filter((asked) => asked.star === star)
+      .map(({ seed }) => seed);
     assert.deepEqual(
-      held.sort((one, other) => one - other),
+      seeds.sort((one, other) => one - other),
       SEEDS,
-      by,
     );
   }
 });

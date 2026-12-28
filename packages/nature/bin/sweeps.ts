@@ -12,19 +12,19 @@ import {
 } from "./spawned.ts";
 
 export const LANES: Group[] = [
-  { threads: 2, kept: 20, files: ["lasting"] },
+  { threads: 4, kept: 20, files: ["lasting"] },
+  { threads: 4, kept: 20, files: ["lasting-2"] },
+  { threads: 4, kept: 20, files: ["lasting-3"] },
+  { threads: 4, kept: 20, files: ["lasting-4"] },
+  { threads: 4, kept: 20, files: ["lasting-5"] },
+  { threads: 4, kept: 20, files: ["lasting-6"] },
+  { threads: 4, kept: 20, files: ["lasting-7"] },
+  { threads: 4, kept: 20, files: ["lasting-8"] },
+  { threads: 4, kept: 20, files: ["lasting-9"] },
+  { threads: 4, kept: 20, files: ["lasting-10"] },
+  { threads: 4, kept: 20, files: ["lasting-11"] },
   { threads: 3, kept: 20, files: ["rings"] },
   { threads: 1, kept: 20, files: ["centres", "disks"] },
-  { threads: 4, kept: 20, files: ["lasting-dear1"] },
-  { threads: 4, kept: 20, files: ["lasting-dear2"] },
-  { threads: 2, kept: 20, files: ["lasting-dear3"] },
-  { threads: 4, kept: 20, files: ["lasting-dear4"] },
-  { threads: 2, kept: 20, files: ["lasting-2"] },
-  { threads: 2, kept: 20, files: ["lasting-3"] },
-  { threads: 2, kept: 20, files: ["lasting-4"] },
-  { threads: 2, kept: 20, files: ["lasting-5"] },
-  { threads: 2, kept: 20, files: ["lasting-6"] },
-  { threads: 2, kept: 20, files: ["lasting-7"] },
 ];
 const ENDING = ".sweep.ts";
 

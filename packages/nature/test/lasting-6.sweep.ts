@@ -1,6 +1,6 @@
 import { test } from "node:test";
-import { heldThrough, LISTS, lastingThrough } from "./lasting.ts";
+import { heldThrough, LANES, lastingThrough } from "./lasting.ts";
 
-test("a body read at one age is at every later one a body, swallowed, freed, gathered or lost by a rule, it falls at one time whatever age it is read at, and the list of what a star swallowed names only bodies that were: list 6 of the seeds", async () => {
-  heldThrough(await lastingThrough(LISTS[5]), LISTS[5]);
+test("a body read at one age is at every later one a body, swallowed, freed, gathered or lost by a rule, it falls at one time whatever age it is read at, and the list of what a star swallowed names only bodies that were: lane 6 of the systems", async () => {
+  heldThrough(await lastingThrough(LANES[5]), LANES[5]);
 });

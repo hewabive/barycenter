@@ -12,6 +12,7 @@ import {
   wholeText,
 } from "../bin/carried.ts";
 import { type Costs, carriedBy, type Kind, planOf, uncarried } from "../bin/jobs.ts";
+import { LANES } from "../bin/sweeps.ts";
 
 const HEAD = "Made by `pnpm forming` from the code it reaches, aa: 4000 disks.";
 const PAGE = [HEAD, "", "## Score", "", "| `miss` | 0.4 |", ""].join("\n");
@@ -143,7 +144,7 @@ test("without a sheet to carry the plan is as it was, and no plan passes the job
   }
 });
 
-test("the census shares start beside the search of the examples in a slot kept for them, and are composed apart from the rest", () => {
+test("the census shares and the lanes of the sweeps start beside the search of the examples in a slot kept for them, and the shares are composed apart from the rest", () => {
   const plannedOf = (...kinds: Kind[]) => {
     const jobs = planOf(["sweeps", "census", "census-2", ...kinds], new Set(), COSTS);
     return (stage: string) => jobs.filter((job) => job.stage === stage).map(({ name }) => name);
@@ -155,9 +156,12 @@ test("the census shares start beside the search of the examples in a slot kept f
   );
   assert.equal(beside("find").length + beside("first").length, 19);
   assert.equal([...beside("then"), ...beside("last")].some(isOfCensus), false);
+  const isLane = (name: string) => name.startsWith("sweeps-");
+  assert.deepEqual([...beside("then"), ...beside("last"), ...beside("count")].filter(isLane), []);
+  assert.equal([...beside("first"), ...beside("lanes")].filter(isLane).length, LANES.length);
   assert.deepEqual([beside("counted"), beside("compose")], [["census"], ["census-2"]]);
   const alone = plannedOf();
-  assert.deepEqual([...alone("count"), ...alone("counted")], []);
+  assert.deepEqual([...alone("lanes"), ...alone("count"), ...alone("counted")], []);
   assert.equal([...alone("then"), ...alone("last")].filter(isOfCensus).length, 3);
   assert.deepEqual(alone("compose"), ["census", "census-2"]);
 });

@@ -43,6 +43,7 @@ export type Kind = (typeof KINDS)[number];
 export const STAGES = [
   "find",
   "first",
+  "lanes",
   "count",
   "found",
   "counted",
@@ -680,17 +681,20 @@ export function planOf(
   const early = jobs.filter(
     ({ kind, units }) => finding > 0 && kind === EARLY && units.every(({ shared }) => shared),
   );
-  const beside = finding === 0 ? 1 + parts : finding + Math.min(early.length, 1);
-  const first = jobs
-    .filter(({ units }) => units.every((unit) => !unit.shared && !waits(unit)))
-    .slice(0, SLOTS - beside);
-  const rest = jobs.filter((job) => !first.includes(job) && !early.includes(job));
+  const alone = jobs.filter(({ units }) => units.every((unit) => !unit.shared && !waits(unit)));
+  const swept = finding === 0 ? [] : alone.filter(({ kind }) => kind === "sweeps");
+  const beside = finding === 0 ? 1 + parts : finding + Math.min(early.length + swept.length, 1);
+  const first = alone.slice(0, SLOTS - beside);
+  const lanes = swept.filter((job) => !first.includes(job));
+  const begun = new Set([...first, ...lanes, ...early]);
+  const rest = jobs.filter((job) => !begun.has(job));
   const free = rest.filter(({ name }) => uncarried([name], waiting).length > 0);
   const then = free.slice(0, Math.max(0, SLOTS - first.length - 1 - parts));
   const staged = (stage: Stage) => (job: Omit<Job, "stage">) => ({ ...job, stage });
   return [
     ...examples,
     ...first.map(staged("first")),
+    ...lanes.map(staged("lanes")),
     ...early.map(staged("count")),
     ...carrying,
     ...then.map(staged("then")),
