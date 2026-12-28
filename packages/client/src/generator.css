@@ -822,6 +822,12 @@ body.timed:not(.bare, [data-open~="bodies"], [data-open~="facts"]) {
   opacity: 0.22;
 }
 
+.plot .turning {
+  fill: var(--text);
+  opacity: 0.12;
+  shape-rendering: crispEdges;
+}
+
 .plot .layer {
   stroke: var(--ground);
   stroke-width: 1;
@@ -987,6 +993,11 @@ div.topic {
   height: 7px;
   margin-right: 4px;
   border-radius: 50%;
+}
+
+.legend i.turning {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
 }
 
 .cradle .legend i {

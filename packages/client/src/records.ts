@@ -12,7 +12,7 @@ import {
   warmthOf,
   YEAR,
 } from "@barycenter/nature";
-import { CLIMATES } from "./climatefacts.ts";
+import { CLIMATES, turnTold } from "./climatefacts.ts";
 import { figure, lived, share } from "./figures.ts";
 import type { Tinted } from "./palette.ts";
 import { pressureOf } from "./readout.ts";
@@ -39,6 +39,7 @@ export type Drawn =
 export interface Plot {
   name: string;
   drawn: Drawn;
+  turning?: boolean[];
   told: string[];
   unit: (value: number) => string;
 }
@@ -403,11 +404,14 @@ export function historyOf(
         low: past.map(({ cold }) => cold),
         high: past.map(({ warm }) => warm),
       },
-      told: past.map(({ heat, cold, warm }) =>
-        warm - cold < 1
-          ? kelvins(heat)
-          : `${kelvins(heat)}, from ${figure(cold)} to ${figure(warm)} by place`,
-      ),
+      told: past.map(({ heat, cold, warm, open, turns }) => {
+        const wide = warm - cold < 1 ? "" : `, from ${figure(cold)} to ${figure(warm)} by place`;
+        const other =
+          turns?.other === undefined
+            ? ""
+            : `; ${kelvins(turns.other.heat)} while ${open > 0 ? "frozen" : "open"}`;
+        return `${kelvins(heat)}${wide}${other}`;
+      }),
       unit: kelvins,
     },
     past.some(({ air }) => air >= AIR_LEAST)
@@ -441,7 +445,12 @@ export function historyOf(
       : {
           name: "Sea and ice",
           drawn: { kind: "line", scale: "even", runs: seas },
-          told: past.map((_, at) => toldParts(seas, at)),
+          ...(past.some(({ turns }) => turns !== undefined)
+            ? { turning: past.map(({ turns }) => turns !== undefined) }
+            : {}),
+          told: past.map(({ turns }, at) =>
+            turns === undefined ? toldParts(seas, at) : turnTold(turns),
+          ),
           unit: share,
         },
     {

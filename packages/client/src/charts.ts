@@ -55,7 +55,9 @@ const pathOf = (points: [x: number, y: number][]) => {
   return path;
 };
 
-export const legendOf = (names: [string, Tinted][]) =>
+const TURNING = "in turns";
+
+export const legendOf = (names: [string, Tinted][], turning = false) =>
   el(
     "span",
     { class: "legend" },
@@ -64,6 +66,7 @@ export const legendOf = (names: [string, Tinted][]) =>
       dot.style.backgroundColor = painted(tint);
       return el("span", {}, dot, name);
     }),
+    turning ? el("span", {}, el("i", { class: "turning" }), TURNING) : null,
   );
 
 function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number, docked: boolean) {
@@ -85,6 +88,14 @@ function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number, d
   const between = (upper: [number, number][], lower: [number, number][]) =>
     `${pathOf(upper)}${pathOf(lower.reverse()).replace("M", "L")}Z`;
   const dots: { values: number[]; y: (value: number) => number; dot: SVGElement }[] = [];
+  plot.turning?.forEach((turning, at) => {
+    if (turning) {
+      const [from, to] = [at, at + 1].map((edge) => x(chronicle.edges[edge]));
+      picture.append(
+        svg("rect", { class: "turning", x: from, y: HEAD, width: to - from, height: tall }),
+      );
+    }
+  });
   for (const { at } of chronicle.ticks) {
     picture.append(svg("line", { class: "grid", x1: x(at), x2: x(at), y1: HEAD, y2: floor }));
   }
@@ -197,7 +208,9 @@ function plotOf(plot: Plot, chronicle: Chronicle, wide: number, grown: number, d
         "figcaption",
         {},
         el("b", {}, plot.name),
-        names.length > (drawn.kind === "blocks" ? 0 : 1) ? legendOf(names) : null,
+        names.length > (drawn.kind === "blocks" ? 0 : 1) || plot.turning !== undefined
+          ? legendOf(names, plot.turning !== undefined)
+          : null,
         told,
       ),
       picture as unknown as HTMLElement,
