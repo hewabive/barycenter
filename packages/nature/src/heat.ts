@@ -1354,28 +1354,25 @@ function brinkLeanAt(heat: number): number {
 
 interface Plate {
   shell: number;
-  grew: number;
-  chilled: number;
+  young: boolean;
+  cold: number;
+  lean: number;
 }
 
 function plateAfter(
   shell: number,
-  most: number,
+  steady: { shell: number; lean: number },
   drop: number,
-  chill: number,
-  dense: number,
+  cold: number,
   span: number,
 ): Plate {
-  if (chill <= 0) {
-    return { shell, grew: 0, chilled: 0 };
+  if (cold <= 0) {
+    return { shell, young: false, cold: 0, lean: 0 };
   }
-  const pace = (2 * ROCK_CONDUCT * drop) / (dense * ROCK_HEAT * chill);
-  const grown = Math.max(shell, Math.min(most, Math.sqrt(shell * shell + pace * span)));
-  return {
-    shell: grown,
-    grew: Math.min(1, (grown * grown - shell * shell) / (pace * span)),
-    chilled: dense * ROCK_HEAT * chill * (grown - shell),
-  };
+  const grown = Math.sqrt(shell * shell + (2 * ROCK_CONDUCT * drop * span) / cold);
+  return grown < steady.shell
+    ? { shell: grown, young: true, cold, lean: 0 }
+    : { ...steady, young: false, cold };
 }
 
 function thickAt(heat: number, viscous: number): number {
@@ -1670,7 +1667,6 @@ function cooked(
   let metamorphosing = 0;
   let serpentinizing = 0;
   let shell = Math.min(cast.deep, LID_THINNEST);
-  let growing = true;
   let hull: Lid | null = null;
   let owned: number | null = null;
   let sealed = false;
@@ -1734,7 +1730,6 @@ function cooked(
       dampThen,
       waterThen,
       shell,
-      growing,
       shown,
       dried,
       loose,
@@ -1750,7 +1745,7 @@ function cooked(
       ({ cast, rock, stored, state, time, lost, melt, crust, enriched, kindled, passed } = kept);
       ({ processed, rate, magma, moving, turned, air, damp, venting, kneaded, bound } = kept);
       ({ since, bearing, lying, dampThen, waterThen, shell, end, shed, shown, dried } = kept);
-      ({ surfaced, made, ocean, clocked, growing, loose } = kept);
+      ({ surfaced, made, ocean, clocked, loose } = kept);
       ({ strode, owned, sealed } = kept);
       hull = kept.hull === null ? null : copiedLid(kept.hull);
       Object.assign(flows, ran);
@@ -1892,7 +1887,6 @@ function cooked(
       owned = null;
       hull = null;
       shell = Math.min(deep, LID_THINNEST);
-      growing = true;
       [crust, enriched] = [0, 0];
     }
     if (molten) {
@@ -1920,7 +1914,6 @@ function cooked(
         shell = Math.min(deep, hull.thick, steady);
         const plate = lidOver(radius, heart, shell, brinkAt(footNow(shell)), ground, ROCK_CONDUCT);
         rock = rockOnceIn(hull, plate, inside);
-        growing = true;
       }
       hull = null;
     } else if (hull !== null && ground >= brinkAt(footNow(hull.thick)) && meltedAway(hull)) {
@@ -2017,18 +2010,22 @@ function cooked(
       const gained = made * under + kneading + passed;
       lost = ocean ? gained : lost;
       const balanced = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
+      const thinning =
+        balanced < deep && free > still
+          ? ROCK_BARRIER / (3 * GAS_CONSTANT * rock * rock) + 1 / (3 * drop)
+          : 0;
       const plate =
-        moving && growing && !ocean
+        moving && !ocean
           ? plateAfter(
               start.shell,
-              balanced,
+              { shell: balanced, lean: balanced * thinning },
               drop,
-              hot - (brink + ground) / 2,
-              mantle / silicate,
+              (mantle / silicate) * ROCK_HEAT * (hot - (brink + ground) / 2),
               midway ? ahead / 2 : span,
             )
           : null;
-      lost *= 1 - (plate?.grew ?? 0);
+      const spared = plate === null ? 0 : plate.cold * face;
+      lost = plate?.young ? 0 : lost;
       const lid = moving ? balanced : Math.min(deep, shell);
       const renewal = moving ? (UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2) : 0;
       const stiffening = (STILL_RHEOLOGY * GAS_CONSTANT * hot * hot) / ROCK_BARRIER;
@@ -2051,7 +2048,24 @@ function cooked(
       magma = upwelling * share;
       const carried = ROCK_HEAT * (hull === null ? drop : stiffening) + MELT_LATENT;
       const piped = moving ? 0 : magma * carried;
-      const warming = (gained - lost - piped) / holding;
+      const eased =
+        plate === null || plate.young || thinning === 0
+          ? 0
+          : ((mantle / silicate) *
+              ROCK_HEAT *
+              plate.shell *
+              face *
+              hot *
+              (1 - brinkLeanAt(hot) / 2)) /
+            rock;
+      const asked = rock;
+      const thicker =
+        plate === null || plate.young
+          ? 0
+          : plate.shell - start.shell + plate.lean * (asked - start.rock);
+      const warming =
+        (gained - lost - piped + (spared * thicker) / (midway ? ahead / 2 : span)) /
+        (holding + spared * (plate?.lean ?? 0) - eased);
       span = midway
         ? Math.min(
             ahead,
@@ -2146,9 +2160,14 @@ function cooked(
       let spilled = Math.max(0, gained - lost - piped - filling);
       left = lost;
       if (moving) {
-        shell = plate?.shell ?? balanced;
-        chilled = plate?.chilled ?? 0;
-        growing = midway ? growing : shell < balanced;
+        const risen = Math.min(ROCK_MOLTEN, rock + warming * length);
+        const grown = plate === null ? balanced : plate.shell - plate.lean * (risen - asked);
+        chilled = (spared * (grown - start.shell) + eased * (risen - rock)) / length;
+        const paid = plate?.young ? 0 : chilled;
+        spilled = risen < ROCK_MOLTEN ? 0 : Math.max(0, gained - lost + paid - filling);
+        left = lost - paid;
+        chilled = plate?.young ? chilled : 0;
+        shell = Math.min(deep, grown);
       } else if (hull !== null) {
         halfway = midway ? copiedLid(hull) : hull;
         const bed: Bed = {
@@ -2237,7 +2256,7 @@ function cooked(
         if (!(Math.abs(owned - begunWith - put + gone) <= HEAT_CLOSE * most)) {
           missedAt("heat-balance");
         }
-        shown = hull === null ? lost + (chilled * face) / span : Math.max(0, hull.top);
+        shown = hull === null ? lost + chilled : Math.max(0, hull.top);
         shed = shown + melt + surfaced;
         time = until - time - span < SWITCHING * (until - outset) ? until : time + span;
         if (past.length < nodes.length && nodes[past.length] <= time) {

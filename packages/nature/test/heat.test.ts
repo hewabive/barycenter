@@ -1704,10 +1704,10 @@ const stateOf = (since: number, liquid: boolean, water = 1.4e21): Surface => ({
 
 const EARTH_WARMTH = 288;
 
-const heatBooks = (turns: [number, number][]) => {
+const heatBooks = (turns: [number, number][], heft = EARTH_MASS) => {
   const at = (age: number, turning = true, detail = 1) => {
     const body: Physics = {
-      ...made(EARTH_MASS, 0.325, 2.3e-4, EARTH_WARMTH, age * GIGAYEAR),
+      ...made(heft, 0.325, 2.3e-4, EARTH_WARMTH, age * GIGAYEAR),
       detail,
       air: 1e5,
       gases: [0, 0, 0, 0, 0.01, 0.79, 0.2, 0],
@@ -1730,7 +1730,17 @@ const heatBooks = (turns: [number, number][]) => {
     assert.ok(warmth?.core && heart && warmth.mantle !== null);
     const given = warmth.flow * face(body);
     const gained = warmth.decay + warmth.core.flux * 4 * Math.PI * heart.radius ** 2;
-    return { rock: warmth.mantle, flow: warmth.flow, given, gained, net: given - gained };
+    const { under = warmth.mantle, own } = warmth.beneath ?? { own: 0 };
+    const led = warmth.flow - own;
+    return {
+      rock: warmth.mantle,
+      under,
+      led,
+      flow: warmth.flow,
+      given,
+      gained,
+      net: given - gained,
+    };
   };
   const leftOver = (from: number, until: number, turning: boolean) => {
     const count = 30;
@@ -1794,6 +1804,36 @@ test("an Earth gives off, over the first hundred million years after its rock fr
     assert.ok(cold / (kelvin * GIGAYEAR) > 10, told);
     assert.ok(Math.abs(net / kelvin - lost) < 5, told);
   }
+});
+
+test("a small body whose plates thicken for billions of years gives off what its rock and its plates lost", () => {
+  const heft = 0.04 * EARTH_MASS;
+  const { at, leftOver } = heatBooks([[1e-4, 0.7]], heft);
+  const body = made(heft, 0.325, 2.3e-4, EARTH_WARMTH);
+  const layers = interiorOf(body)?.layers ?? [];
+  const stone = layers.filter(({ matter }) => matter === "rock");
+  const iron = layers.filter(({ matter }) => matter === "iron");
+  const mass = stone.reduce((sum, layer) => sum + layer.mass, 0);
+  const [outer, inner] = [stone, iron].map((some) => Math.max(...some.map(({ radius }) => radius)));
+  const [deep, shallow] = [
+    Math.max(...stone.map(({ pressure }) => pressure)),
+    Math.min(...stone.map(({ pressure }) => pressure)),
+  ];
+  const dense = mass / ((4 / 3) * Math.PI * (outer ** 3 - inner ** 3));
+  const heldAt = (age: number) => {
+    const { rock, under, led } = at(age);
+    const thick = (ROCK_LEADS * (under - EARTH_WARMTH)) / led;
+    const foot = under - (2.23 * 8.314 * under ** 2) / 3e5;
+    const cold = dense * ROCK_HOLDS * thick * (under - (foot + EARTH_WARMTH) / 2) * face(body);
+    const warmer = (rockHeatAt(1, shallow) + rockHeatAt(1, deep)) / 2;
+    return { whole: mass * ROCK_HOLDS * rock * warmer - cold, cold };
+  };
+  const [first, last] = [1.5, 4.5].map(heldAt);
+  const given = leftOver(1.5, 4.5, true) * GIGAYEAR;
+  const lost = first.whole - last.whole;
+  const told = `${given} J given off, ${lost} lost, ${last.cold - first.cold} of them by the plates`;
+  assert.ok(last.cold - first.cold > 0.1 * lost, told);
+  assert.ok(Math.abs(given - lost) < 0.04 * lost, told);
 });
 
 test("the heat of an Earth whose rock has just frozen falls no faster than that of a half space, and does not leap where its plate is as thick as plates that turn, at detail 1 and 4", () => {
