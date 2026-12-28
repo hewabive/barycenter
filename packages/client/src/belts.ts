@@ -124,6 +124,11 @@ export interface Lamp {
   burn(far: number, thick: number): number;
 }
 
+export interface Sight {
+  kept(off: number): number;
+  least(far: number): number;
+}
+
 export interface Haze {
   mesh: Mesh;
   film(renderer: WebGLRenderer, exposure: { value: number }): Film;
@@ -142,7 +147,7 @@ export interface Haze {
   spirals: Vector4[];
   faint: { value: number };
   shines: Color[];
-  show(exposure: number, glare: number): boolean;
+  show(exposure: number, sight: Sight): boolean;
   passed(at: Vector3): number;
   passing(from: Vector3, eye: Vector3): number;
   turn(tick: number, pitch: number): void;
@@ -199,6 +204,7 @@ export const DUST = 0xb39474;
 const FROST = 0xaab4bd;
 const HAZE_LEAST = 2e-5;
 export const HAZE_SHOWN = 5e-5;
+export const BARE: Sight = { kept: () => 1, least: () => 0 };
 export const AHEAD = [0, 3, 6, 9, 12, 16, 22, 30, 45, 90, 180].map(
   (angle) => (angle * Math.PI) / 180,
 );
@@ -442,17 +448,16 @@ export function clearest(
   ember: number,
   sent: number[],
   reach: number,
-  glare: number,
+  left: Sight["kept"],
 ): number {
   const behind = Math.max(sent[AHEAD.length - 2], sent[AHEAD.length - 1]);
   if (reach >= 1) {
     return light * behind + ember;
   }
-  const left = (angle: number) => Math.exp(-glare / Math.asin(reach * Math.sin(angle)) ** 2);
-  const edge = left(Math.PI / 2);
+  const kept = (angle: number) => left(Math.asin(reach * Math.sin(angle)));
   return AHEAD.slice(1, -1).reduce(
-    (most, angle, at) => Math.max(most, (light * sent[at] + ember) * left(angle)),
-    (light * behind + ember) * edge,
+    (most, angle, at) => Math.max(most, (light * sent[at] + ember) * kept(angle)),
+    (light * behind + ember) * kept(Math.PI / 2),
   );
 }
 
@@ -634,7 +639,7 @@ export function createHaze(
     spirals,
     faint,
     shines,
-    show(exposure, glare) {
+    show(exposure, { kept, least }) {
       const apart = eye.length();
       const lone = !(blockers[1].w > 0);
       const reachOf = (column: number) =>
@@ -647,10 +652,13 @@ export function createHaze(
         if (light * sents[column][0] + ember <= HAZE_SHOWN) {
           return false;
         }
-        return (
-          !lone ||
-          clearest(light, ember, sents[column], reachOf(column) / apart, glare) > HAZE_SHOWN
-        );
+        if (!lone) {
+          return true;
+        }
+        const reach = reachOf(column) / apart;
+        const from = least(apart * Math.max(0, 1 - reach));
+        const left = (off: number) => (off < from ? 0 : kept(off));
+        return clearest(light, ember, sents[column], reach, left) > HAZE_SHOWN;
       });
       const last = Math.min(HAZE_COLUMNS - 1, seen + 1);
       brim.set(reachOf(last), Math.max(...shade.hull.subarray(0, last + 1)));

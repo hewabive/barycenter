@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Color, Vector3 } from "three";
-import { brightOf, hoodOf, lentBy, overcast, slitsOf, spreadOver, unhidden } from "../src/bared.ts";
+import {
+  brightOf,
+  hoodOf,
+  lentBy,
+  overcast,
+  pastEdge,
+  slitsOf,
+  spreadOver,
+  unhidden,
+} from "../src/bared.ts";
 
 const eye = new Vector3(0, 0, 0);
 const star = new Vector3(0, 0, -100);
@@ -71,6 +80,31 @@ test("a hood keeps out a star ten degrees past the edge of the frame, and none i
   assert.equal(hoodOf(aside(edge + 10.1), 0, lens), 0);
   assert.equal(hoodOf(aside(edge + 10.1), (10.2 * Math.PI) / 180, lens), 1);
   assert.equal(hoodOf(aside(180), 0, lens), 0);
+});
+
+test("no ray of the frame comes nearer to a star than its way past the edge", () => {
+  const lens = { x: 0.6, y: 0.36 };
+  const rays = Array.from({ length: 41 * 41 }, (_, at) =>
+    new Vector3(
+      lens.x * (((at % 41) - 20) / 20),
+      lens.y * ((Math.floor(at / 41) - 20) / 20),
+      -1,
+    ).normalize(),
+  );
+  for (let step = 0; step < 400; step++) {
+    const high = 1 - (2 * step + 1) / 400;
+    const level = Math.sqrt(1 - high * high);
+    const toward = new Vector3(level * Math.cos(2.4 * step), high, level * Math.sin(2.4 * step));
+    const nearest = Math.min(...rays.map((ray) => ray.angleTo(toward)));
+    assert.ok(pastEdge(toward, lens) <= nearest + 1e-9, `${toward.toArray()}`);
+  }
+  const edge = Math.atan(lens.x);
+  assert.equal(pastEdge(new Vector3(0, 0, -1), lens), 0);
+  assert.ok(
+    Math.abs(pastEdge(new Vector3(Math.sin(edge + 0.2), 0, -Math.cos(edge + 0.2)), lens) - 0.2) <
+      1e-9,
+  );
+  assert.ok(pastEdge(new Vector3(0, 0, 1), lens) > 2.5);
 });
 
 test("a star behind dust is seen strip by strip, and the strips add up to its disc", () => {

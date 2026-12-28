@@ -57,6 +57,16 @@ function outsideOf(toward: Vector3, lens: Frame): number {
 export const hoodOf = (toward: Vector3, wide: number, lens: Frame): number =>
   1 - MathUtils.smoothstep(outsideOf(toward, lens) - wide, 0, HOOD);
 
+export const pastEdge = (toward: Vector3, lens: Frame): number => {
+  const [across, up] = [Math.hypot(1, lens.x), Math.hypot(1, lens.y)];
+  return Math.max(
+    0,
+    Math.asin((Math.abs(toward.x) + lens.x * toward.z) / across),
+    Math.asin((Math.abs(toward.y) + lens.y * toward.z) / up),
+    Math.acos(MathUtils.clamp(-toward.z, -1, 1)) - Math.atan(Math.hypot(lens.x, lens.y)),
+  );
+};
+
 export const spreadOver = (toward: Vector3, lens: Frame, share: number): number =>
   (4 * lens.x * lens.y * share) / Math.PI + outsideOf(toward, lens) ** 2;
 
