@@ -1,6 +1,6 @@
 import { FROZEN_OVER, type Frost, type Sky, vaporOpening } from "./bands.ts";
 import { CARBON_KEPT, CARBON_WEIGHT, freedOf } from "./carbon.ts";
-import { type Growth, gasWith, standingShare } from "./growth.ts";
+import { type Growth, gasWith, levelsOf, standingShare } from "./growth.ts";
 import { decayOf } from "./heat.ts";
 import { radiusOf, rockHeatAt, solidOf, solidWidth, wrapped } from "./interior.ts";
 import { framed, type Lot, sharesOf } from "./lots.ts";
@@ -125,15 +125,24 @@ function grownTo(lot: Lot, growth: Growth, share: number): Gathered {
   return { mass: lot.mass * share, ...sharesOf(gas, lot.damp, lot.metal) };
 }
 
-function lastBare(lot: Lot, course: Course): { share: number; age: number } {
+function lastBare(lot: Lot, course: Course, now: number): { share: number; age: number } {
+  const isBare = (share: number) => !wrapped(grownTo(lot, course, standingShare(course, share)));
+  const grown = [...(course.climb ?? []), ...levelsOf(course)]
+    .map(({ mass }) => mass)
+    .filter((share) => share > 0 && share < now)
+    .sort((one, other) => one - other);
+  const marks = [0, ...grown, now];
+  const from = marks.findLastIndex((share, at) => at === 0 || isBare(share));
+  const [under, over] = [marks[from], marks[from + 1]];
   let [bare, deep] = [0, 1];
   for (let halving = 0; halving < WRAP_HALVINGS; halving++) {
     const middle = (bare + deep) / 2;
-    const held = grownTo(lot, course, standingShare(course, middle));
-    [bare, deep] = wrapped(held) ? [bare, middle] : [middle, deep];
+    const isUnder = middle <= under || (middle < over && isBare(middle));
+    [bare, deep] = isUnder ? [middle, deep] : [bare, middle];
   }
-  const share = standingShare(course, bare);
-  return { share, age: reachedAt(course, bare) * (share < bare ? BEFORE : 1) };
+  const last = Math.max(bare, under);
+  const share = standingShare(course, last);
+  return { share, age: reachedAt(course, last) * (share < last ? BEFORE : 1) };
 }
 
 function goneBare(lot: Lot, site: Site, share: number, losing: Losing): number {
@@ -144,7 +153,7 @@ function goneBare(lot: Lot, site: Site, share: number, losing: Losing): number {
   if (!wrapped(grownTo(lot, course, share))) {
     return 0;
   }
-  const { share: bare, age: last } = lastBare(lot, course);
+  const { share: bare, age: last } = lastBare(lot, course, share);
   const record = site.record ?? stillOf(site, yearOf(orbit, around.mass + lot.mass), lot.free);
   const age = Math.min(star.age, last);
   const then = {
@@ -155,7 +164,8 @@ function goneBare(lot: Lot, site: Site, share: number, losing: Losing): number {
     past: null,
     record,
   };
-  return losing(then, bare);
+  const { mass, ice } = grownTo(lot, course, bare);
+  return Math.min(losing(then, bare), ice * mass);
 }
 
 function partedCourse({ parted }: Lot, course: Course): Course {

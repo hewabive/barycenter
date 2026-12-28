@@ -13,6 +13,7 @@ import {
   starborn,
   YEAR,
 } from "../src/physics.ts";
+import { FREEZING } from "../src/solids.ts";
 import { recordFor } from "../src/system.ts";
 import type { Disk } from "../src/types.ts";
 import { sketched } from "./systems.ts";
@@ -609,6 +610,64 @@ export const BARE_AND_STRUCK: (World & { stands: boolean; struck: boolean })[] =
       ],
     },
   })),
+);
+
+const ROCK_KIND = 4;
+
+const grownBy = (label: string, marks: [years: number, earths: number, gas: number][]): World => {
+  const orbit = 0.6 * ASTRONOMICAL_UNIT;
+  const growth = marks.map(([years, earths, gas]) => ({
+    time: years * YEAR,
+    orbit,
+    stretch: 0,
+    pebbles: FREEZING.map(() => 0),
+    boulders: FREEZING.map((_, kind) => (kind === ROCK_KIND ? earths * EARTH_MASS : 0)),
+    stirred: 0,
+    fresh: 0,
+    gas: gas * EARTH_MASS,
+  }));
+  const { time: since, gas } = growth[growth.length - 1];
+  const solids = marks[marks.length - 1][1] * EARTH_MASS;
+  return {
+    label,
+    age: since,
+    layout: {
+      star: { mass: SUN_MASS },
+      zones: [
+        {
+          planets: [
+            {
+              orbit,
+              mass: solids + gas,
+              told: { gas: gas / (solids + gas), damp: 0.002 },
+              done: since,
+              levels: [{ time: since, mass: 1, gas: 1 }],
+              history: { since, orbit, solids, gas, growth, joinings: [], origin: 0, marks: [] },
+            },
+          ],
+        },
+      ],
+    },
+  };
+};
+
+export const BARE_AGAIN: (World & { isWrappedLate: boolean })[] = [8.5e-4, 9e-4, 9.5e-4].flatMap(
+  (gas) =>
+    [gas, 1.2e-3].map((last) => ({
+      isWrappedLate: last > gas,
+      ...grownBy(
+        `a planet that takes ${gas} Earths of gas by a million years and grows to 8 Earths of rock and ${last} of gas by 8`,
+        [
+          [2e5, 0.01, 0],
+          [8e5, 0.3, 1e-5],
+          [1e6, 0.4, gas],
+          [2e6, 0.8, gas],
+          [4e6, 2.8, gas],
+          [6e6, 5.6, last],
+          [8e6, 8, last],
+        ],
+      ),
+    })),
 );
 
 export const DRAWN_OVAL: World[] = [0.115, 0.12, 0.125].map((units) => ({

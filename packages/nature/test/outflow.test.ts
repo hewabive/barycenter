@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hardOf, ionizingOf, windOf } from "../src/glare.ts";
+import { wrapped } from "../src/interior.ts";
 import { type Drained, drainedOf, flowOf, type Mixed, outflowOf, UNMIXED } from "../src/outflow.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -28,7 +29,14 @@ import type { Physics, Surface } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, WIDTH_POWER, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { FROZEN_FROM_STEAM, LOST_SEAS, laidAs, planetOf, steamedLabel } from "./worlds.ts";
+import {
+  BARE_AGAIN,
+  FROZEN_FROM_STEAM,
+  LOST_SEAS,
+  laidAs,
+  planetOf,
+  steamedLabel,
+} from "./worlds.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const OCEAN = 1.4e21;
@@ -316,6 +324,37 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
   assert.equal(spareOf(idle, 4), 4);
   assert.equal(spareOf({ ...idle, spent: 7 }, 4), 3);
   assert.equal(spareOf({ ...idle, spent: 5, share: 0.5 }, 4), 2);
+});
+
+test("a planet its gas wraps and later rock lays bare is a body at every age, and what light took of its water never falls: water-loss.md", async (t) => {
+  for (const { isWrappedLate, ...world } of BARE_AGAIN) {
+    await t.test(world.label, () => {
+      let taken = 0;
+      for (const [millions, isWrapped] of [
+        [0.9, false],
+        [1.1, true],
+        [1.5, true],
+        [2, true],
+        [3.5, false],
+        [4, false],
+        [5, isWrappedLate],
+        [6, isWrappedLate],
+        [8.1, isWrappedLate],
+        [20, isWrappedLate],
+      ] as const) {
+        const { physics } = planetOf(laidAs(world, millions * 1e6 * YEAR));
+        const { mass, radius, heat, lost } = physics;
+        const told = `at ${millions} million years: ${mass} kg, ${radius} m, ${heat} K, ${lost} kg lost`;
+        assert.ok(
+          [mass, radius, heat].every((value) => value > 0 && value < Infinity),
+          told,
+        );
+        assert.equal(wrapped(physics), isWrapped, told);
+        assert.ok(lost >= taken, `${told}, ${taken} before`);
+        taken = lost;
+      }
+    });
+  }
 });
 
 const SEA_LOST =
