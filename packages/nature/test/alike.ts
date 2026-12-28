@@ -225,9 +225,12 @@ export function lookedOf(seeds: number[]): Looked {
   return { drawn, swallowed, crowded, kept, outward: [...outward] };
 }
 
-const LOOKED = [...Array.from({ length: 40 }, (_, at) => at + 11), 53, 164, 174];
-export const FIRST = [31, 11, 35, 17, 40, 47, 36, 32, 43, 26, 37, 12, 14, 20, 46, 15, 21, 53];
-export const REST = LOOKED.filter((seed) => !FIRST.includes(seed));
+export const FIRST = [
+  34, 11, 27, 35, 53, 33, 49, 25, 43, 48, 37, 26, 40, 14, 44, 38, 23, 46, 50, 13, 15, 21, 24, 18,
+];
+export const REST = [
+  31, 47, 19, 39, 174, 351, 30, 17, 45, 32, 36, 29, 42, 20, 164, 12, 41, 16, 22, 28,
+];
 const OUTWARD: string[] = [];
 
 export async function heldAlike(seeds: number[]): Promise<void> {
