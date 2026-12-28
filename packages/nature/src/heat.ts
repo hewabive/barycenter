@@ -1573,7 +1573,10 @@ function castOf(stone: Stone) {
     const inner = Real.cbrt(Real.pow(radius, 3) - volume);
     return volume / (radius * radius + radius * inner + inner * inner);
   };
-  const sinks = CRUST_THICKEST / (CRUST_DENSE * pull);
+  const sinks = Math.min(
+    CRUST_THICKEST / (CRUST_DENSE * pull),
+    depthOf(CRUST_DENSE * DEPLETING * silicate),
+  );
   const stirAt = (heat: number, viscous: number) =>
     Real.pow((ROCK_SWELL * pull) / (ROCK_SPREAD * thickAt(heat, viscous)), 1 / 3);
   return {

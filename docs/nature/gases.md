@@ -29,12 +29,12 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 - Under 5.5 GPa of water or more nothing melts, as rock gets no hotter than 2000 K.
 - Rock melts by 12 percent for each GPa it rises past its solidus (`MELTED_RISING`; O'Rourke and Korenaga 2012, table 1), so the mean share is half that at the top (their equation 11).
 - Mantle makes melt at the rate it rises times the mean share molten over the column (as Kite and others 2009 reckon crust).
-- As the crust holds mantle melt its solidus is higher, straight up to 150 K (`DEPLETED`) at a crust of 0.2 (`DEPLETING`) of the volume of its rock (Morschhauser and others 2011) and no further (chosen for play), so melt is reckoned as from rock that much cooler (chosen for play). The crust that counts is what it has, not all it made.
+- As the crust holds mantle melt its solidus is higher, straight up to 150 K (`DEPLETED`) at a crust of 0.2 (`DEPLETING`) of the volume of its rock (Morschhauser and others 2011), and melt is reckoned as from rock that much cooler (chosen for play). The crust that counts is what it has, not all it made.
 
 ### G4 Crust and its heat sources (`PARTITION`, `CRUST_THICKEST`)
 
 - The melt is the crust, of 2900 kg/m³ (`CRUST_DENSE`; Katz and others 2003), and takes heat sources with it by accumulated fractional melting with a partition of 0.002 (`PARTITION`; Morschhauser and others 2011, equations 25 to 28): melt of the mean share F holds (1 − (1 − F)^500)/F times what a kilogram of mantle holds. The crust keeps them; their heat warms the lid it lies in ([rock-lid](rock-lid.md)) or, under plates, leaves through the ground.
-- No thicker than the lid, nor than 1.73 GPa (`CRUST_THICKEST`) at its foot, the 65 ± 7 km at most that Semprich and others (2025) find basalt keeps on Venus at 10 K/km before its foot melts or founders (derived with their 3000 kg/m³ and Venus's gravity). What would lie deeper sinks back with its share of the heat sources (Morschhauser and others 2011).
+- No thicker than the lid, nor than 1.73 GPa (`CRUST_THICKEST`) at its foot, the 65 ± 7 km at most that Semprich and others (2025) find basalt keeps on Venus at 10 K/km before its foot melts or founders (derived with their 3000 kg/m³ and Venus's gravity). Nor more than `DEPLETING` of its rock, which has no more basalt to give (derived here). What is over sinks back with its share of the heat sources (Morschhauser and others 2011).
 - Under plates it sinks as fast as they renew the ground, the square of their thickness over 1.16 times the diffusivity, 160 million years on the Earth (chosen for play). In a step crust made and sunk are taken together.
 
 ### G5 Gas that leaves (`cooked`)

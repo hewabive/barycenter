@@ -1220,6 +1220,27 @@ test("a heavy old world of deep sea keeps its air as the last of the crust its p
   assert.ok(given < 1e7 && world.heat < 450, `${given} Pa, ${world.heat} K`);
 });
 
+test("a moon that tides melt many times over makes no more crust than a fifth of its rock", () => {
+  const tide = { orbit: 5.6e7, around: 4.9e25, heat: 0, most: 0.2, stretch: 0.01 };
+  for (const mass of [6e20, 3.2e21, 5e22]) {
+    const moon = made(mass, 0.36, 0, 140);
+    const pulls = [0, 2e-6, 0].map((rounding, at) => ({
+      ...tide,
+      airless: moon.heat,
+      since: [0.37, 0.3746, 0.3776][at] * GIGAYEAR,
+      rounding,
+    }));
+    const kneaded = { ...moon, lock: 1, laid: 0.01, stretch: 0.009, orbit: tide.orbit, pulls };
+    const warmth = warmthOf(kneaded, { ...sun, mass: tide.around });
+    assert.ok(warmth !== null && (warmth.inner?.dried ?? 0) > 10, `${mass} kg melts over`);
+    const crust = moon.radius ** 3 - (moon.radius - warmth.crust) ** 3;
+    const core = interiorOf(moon)?.layers.find(({ matter }) => matter === "iron");
+    assert.ok(core, `${mass} kg has a core`);
+    const share = crust / (moon.radius ** 3 - core.radius ** 3);
+    assert.ok(between(share, 0.15, 0.2001), `${mass} kg: ${share} of its rock`);
+  }
+});
+
 test("melt and gas under a still lid hang little on the length of steps", () => {
   const venus = made(0.815 * EARTH_MASS, 0.325, 0, 737);
   const [coarse, fine] = [1, 4].map((detail) => warmthOf({ ...venus, detail }, null));
@@ -1363,7 +1384,7 @@ test("the decay of Mars makes as much of what it gives off as where a lid holds 
 });
 
 test("Mercury with the sulfur and silicon of its own place has a crust as thick as measured", {
-  todo: "85 km, as its place gives it half the silicon its core is thought to hold: #747, evidence/heat.md",
+  todo: "73 km, as its place gives it half the silicon its core is thought to hold: #747, evidence/heat.md",
 }, () => {
   const crust = warmthOf({ ...hermes(), ...HERMES_TAKES }, null)?.crust;
   assert.ok(crust !== undefined && between(crust, 17e3, 53e3), `${crust}`);
