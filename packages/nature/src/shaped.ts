@@ -3084,7 +3084,8 @@ export function shaped(
     const soundedAt = soundingOf(node, drive, faces);
     const { surface: laid, mantle, crust, store, organic } = books.hoard;
     const owned = laid + mantle + crust + store + organic + start.seat.carbon;
-    const found = branchesFrom(soundedAt, start, { low: CARBON_LEAST * owned, high: owned });
+    const bounds = { low: CARBON_LEAST * owned, high: owned };
+    const found = branchesFrom(soundedAt, { ...start, span }, bounds);
     if (found === null) {
       return null;
     }

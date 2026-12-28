@@ -34,6 +34,7 @@ export interface Start {
   cold: number;
   leaves?: boolean;
   rises?: boolean;
+  span?: number;
 }
 
 export interface Found<T extends Sounding> {
@@ -203,6 +204,11 @@ function nearOf(one: Sounding): number {
   return Math.max(EDGE_LEAST, Math.min(EDGE_NEAR, lacksOf(one) / EDGE_STEEP));
 }
 
+function partedBy(last: Sounding, off: Sounding): boolean {
+  const gap = Math.abs(Real.log(off.reach.carbon / last.reach.carbon));
+  return gap < Math.min(lacksOf(last), lacksOf(off));
+}
+
 function closedOn<T extends Sounding>(sound: Sound<T>, on: T[]): T[] {
   let nodes = on;
   let beyond: T[] = [];
@@ -256,6 +262,7 @@ function followed<T extends Sounding>(
   start: T,
   edge: number | null,
   bounds: Edges,
+  vain: (last: T, off: T) => boolean = () => false,
 ): Followed<T> | null {
   const { open } = start;
   if (heldAt(start) && lacksOf(start) > BALANCE_NEAR) {
@@ -294,6 +301,10 @@ function followed<T extends Sounding>(
     } else {
       off = next;
     }
+    const near = on[on.length - 1];
+    if (off !== null && vain(near, off)) {
+      return null;
+    }
   }
   return heldAt(on[on.length - 1]) ? { on: closedOn(sound, on), off: null } : { on, off };
 }
@@ -303,6 +314,9 @@ function frozenFrom<T extends Sounding>(sound: Sound<T>, from: number, bounds: E
     const one = sound(carbon, "frozen");
     if (one === null || !one.open) {
       return one;
+    }
+    if (carbon === from && sound(bounds.low, "frozen")?.open) {
+      return null;
     }
   }
   return null;
@@ -335,13 +349,14 @@ function reaching<T extends Sounding>(branch: T[], { low, high }: Edges): T[] {
 
 export function branchesFrom<T extends Sounding>(
   sound: Sound<T>,
-  { seat, edges, cold, leaves = false, rises: goes = seat.held }: Start,
+  { seat, edges, cold, leaves = false, rises: goes = seat.held, span = Infinity }: Start,
   bounds: Edges,
 ): Found<T> | null {
   const free = !seat.held;
   const down = edges?.low ?? null;
   const own = free && seat.open ? sound(seat.carbon, "open") : null;
-  const falls = own?.open ? followed(sound, own, down, bounds) : null;
+  const stays = (last: T, off: T) => leaves && heldAt(off) && partedBy(last, off);
+  const falls = own?.open ? followed(sound, own, down, bounds, stays) : null;
   if (own?.open && falls === null) {
     return null;
   }
@@ -353,7 +368,15 @@ export function branchesFrom<T extends Sounding>(
   if (coldest === null || (leaves && heldAt(coldest))) {
     return null;
   }
-  const rises = followed(sound, coldest, edges?.high ?? null, bounds);
+  const vain = (last: T, off: T) => {
+    const far = last.reach.carbon > seat.carbon + off.reach.given * span;
+    if (!heldAt(off) || !(seat.open ? far : !goes)) {
+      return false;
+    }
+    const stands = sound(off.reach.carbon, off);
+    return stands?.open === true && heldAt(stands) && partedBy(last, stands);
+  };
+  const rises = followed(sound, coldest, edges?.high ?? null, bounds, vain);
   if (rises === null) {
     return null;
   }

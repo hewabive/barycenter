@@ -616,6 +616,40 @@ test("a step of any span from any seat, on an edge, within rounding of it or pas
   }
 });
 
+test("a balance a body cannot come to within its step is refused before the edge is sought closely, and only one its walk would have strayed from", () => {
+  const start = { edges: null, cold: 0.3 };
+  const askedBy = (seat: Seat, more: { span?: number; rises?: boolean }) => {
+    const asked: number[] = [];
+    const found = branchesFrom(climateOf(0.1, asked), { ...start, seat, ...more }, BOUNDS);
+    return { found, asked: asked.length };
+  };
+  let refused = 0;
+  for (const held of [false, true]) {
+    for (const carbon of [0.5, 2, 3.5]) {
+      const seat = { open: held || carbon < FOLDS.low, carbon, held };
+      const whole = askedBy(seat, {});
+      if (whole.found === null) {
+        assert.ok(!seat.open);
+        assert.ok(whole.asked < 0.7 * askedBy(seat, { rises: true }).asked, `${whole.asked}`);
+        continue;
+      }
+      assert.equal(whole.found.balance, "open");
+      for (const span of [0.1, 0.5, 1, 2, 4, 8]) {
+        const told = `${JSON.stringify(seat)} over ${span}`;
+        const { found, asked } = askedBy(seat, { span });
+        if (found === null) {
+          refused += 1;
+          assert.ok(strayed(whole.found, passedOver(whole.found, seat, span).seat), told);
+          assert.ok(asked < 0.7 * whole.asked, `${told}: ${asked} of ${whole.asked}`);
+        } else {
+          assert.deepEqual(found, whole.found, told);
+        }
+      }
+    }
+  }
+  assert.ok(refused > 3, `${refused}`);
+});
+
 const smallAt = (age: number) =>
   probeOf({ suns: 0.7, orbit: 0.52, earths: 0.3, water: 0.002, age: age * GIGAYEAR }).vent?.past ??
   [];
