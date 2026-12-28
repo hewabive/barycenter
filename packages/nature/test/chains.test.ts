@@ -12,7 +12,7 @@ import {
 import { weakenedOf } from "../src/cores.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS } from "../src/physics.ts";
 import type { Step } from "../src/resonance.ts";
-import { type Chained, heldAtDeadZone, pebbledChain, wanderedChain } from "./chained.ts";
+import { type Chained, heldAtDeadZone, pebbledChain, sweptUp, wanderedChain } from "./chained.ts";
 
 const near = (value: number, expected: number, share: number) =>
   Math.abs(value / expected - 1) <= share;
@@ -358,6 +358,15 @@ test("a chain set down where its torques cancel does not hang on a last digit: t
   assert.equal(two.bodies.length, 3);
   for (const [index, { orbit }] of one.bodies.entries()) {
     assert.ok(near(two.bodies[index].orbit, orbit, 1e-9), `${index}: ${orbit}`);
+  }
+});
+
+test("a chain that stands at an edge moving out meets every body it is carried past: time never runs back, and those before it are swept into one", () => {
+  for (const apart of [1.012, 1.03]) {
+    const { bodies, merged, fallen, back } = sweptUp(1e-5, apart);
+    const swept = Math.floor(Math.log(2) / Math.log(apart));
+    assert.deepEqual([back, fallen, bodies.length, merged], [0, 0, 1, swept]);
+    assert.ok(near(bodies[0].solids, 5 * EARTH_MASS, 1e-12));
   }
 });
 

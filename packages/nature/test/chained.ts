@@ -33,7 +33,7 @@ interface Quiet {
   seen?(orbit: number, thinned: number): void;
 }
 type Start = Given["start"];
-export type Chained = Pick<Forming, "bodies" | "merged" | "fallen" | "caught">;
+export type Chained = Pick<Forming, "bodies" | "merged" | "fallen" | "caught"> & { back: number };
 
 const widthOf = (heat: number, orbit: number) =>
   Math.sqrt((heat * BOLTZMANN * orbit) / (GRAVITY * SUN_MASS * GAS_WEIGHT * DALTON));
@@ -54,7 +54,7 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
     heatFall: fallOf((at) => heatAt(at, time), orbit),
   });
   let passed: { orbit: number; share: number }[] = [];
-  let fed = 0;
+  let [fed, back] = [0, 0];
   const passing = (orbit: number, time: number) =>
     passed.reduce((left, one) => (one.orbit > orbit ? left * (1 - one.share) : left), fluxAt(time));
   const dust: Dust = {
@@ -64,6 +64,7 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
     advance: (until, stops = []) => {
       passed = stops.map(({ orbit, share, isolated }) => ({ orbit, share: isolated ? 1 : share }));
       const [span, middle] = [until - fed, (until + fed) / 2];
+      back = Math.max(back, -span);
       fed = until;
       return stops.map(({ orbit, share }) => share * passing(orbit, middle) * span);
     },
@@ -117,7 +118,8 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
       },
     }),
   } as unknown as GasDisk;
-  return formingOf(disk, SUN_MASS, cloudOf(3), { luck, given: { start, dust, mediumOf } });
+  const made = formingOf(disk, SUN_MASS, cloudOf(3), { luck, given: { start, dust, mediumOf } });
+  return { ...made, back };
 }
 
 const rowOf = (earths: number[], first: number, apart: number): Start =>
@@ -280,5 +282,32 @@ export function wanderedChain(run: number): Chained {
     },
     start,
     run + 1,
+  );
+}
+
+export function sweptUp(earths: number, apart: number): Chained {
+  const heat = heatFor(0.03, AU);
+  const first = 1e4 * YEAR;
+  const edgeAt = (time: number) => 0.6 * AU * (Math.max(first, time) / first) ** 0.2;
+  const start: Start = [{ mass: 5 * EARTH_MASS, orbit: 0.62 * AU }];
+  for (let orbit = 0.75 * AU; orbit < 1.5 * AU; orbit *= apart) {
+    start.push({ mass: earths * EARTH_MASS, orbit });
+  }
+  return chainedIn(
+    {
+      inner: 0.3 * AU,
+      end: MY,
+      viscosity: 1e-3,
+      surfaceAt: (orbit, time) => {
+        const x = Math.min(1, Math.max(0, (1.15 - orbit / edgeAt(time)) / 0.22));
+        const risen = 100 ** (-x * x * (3 - 2 * x));
+        return ((2e-4 * SUN_MASS) / (AU * AU)) * (orbit / AU) ** -1.5 * risen;
+      },
+      heatAt: () => heat,
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    start,
+    1,
   );
 }

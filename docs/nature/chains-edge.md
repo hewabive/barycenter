@@ -12,6 +12,7 @@ Tests: `packages/nature/test/chains.test.ts`, on the starts of `chained.ts`.
 - No factor for a body faster than sound is laid on it, as they lay none. The torque of [migration](migration.md) acts beside it, faded by the stretch. The part of that torque that the rising surface gives holds a round body, and this push a stretched one.
 - A body inside the edge, or so near that it would draw on the hole, feels no torque of migration (`haltOf`). It feels this push, and is rounded, as far as its round leads through gas.
 - A chain settles where its pace turns, and is set down there as a lone body is ([cores](cores.md)): the place where the shares of its members' torques sum to nought is closed in on, all their orbits moved by one share (`carriedBy`). It then stands and moves with that place as the gas changes, and does not shorten the steps of its disk, until the place is gone, a link lets go or a body is caught. It is led there before its links are judged, as past that place its members draw apart.
+- Moved so by up to a hundredth of its distance in one turn, it may pass a body beside it. It is moved before the turn asks who has met or passed a resonance, so what it is carried past merges or is caught (`follow`, `meet`; tested).
 - For given masses there is one such place that holds. Each member is pushed out only in a narrow band at the edge, so the sum can be nought once for each member there; but with any but the innermost in the band those inside it are pulled in, and the link to them is drawn apart and lets go (derived here).
 
 ## Inside the edge

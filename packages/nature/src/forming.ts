@@ -550,6 +550,12 @@ export function formingOf(
       }
     }
   };
+  const survey = () => {
+    for (const entry of entries) {
+      look(entry);
+    }
+    split();
+  };
   const groupsOf = (among = entries) => {
     const groups: Entry[][] = [];
     for (const entry of among) {
@@ -995,11 +1001,7 @@ export function formingOf(
   }
   const most = STEPS_MOST * (orbits.length + entries.length);
   while (time < disk.end && steps < most) {
-    for (const entry of entries) {
-      look(entry);
-    }
-    split();
-    follow();
+    survey();
     settle();
     let sync = Math.min(
       disk.end - time,
@@ -1141,6 +1143,8 @@ export function formingOf(
     }
     sow(time);
     cross(crossings, sync);
+    survey();
+    follow();
     meet(sync);
     if (entries.length > 0 && entries[0].core.state.orbit < edge) {
       const surface = lifeIn(star, metals, Math.max(time, YOUNGEST)).radius;
