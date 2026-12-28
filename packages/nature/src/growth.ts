@@ -147,6 +147,13 @@ export function timeOf(growth: Growth, share: number): number {
   return (levels.find(({ mass }) => mass >= share) ?? levels[levels.length - 1]).time;
 }
 
+export function timePast(growth: Growth, share: number): number {
+  const levels = levelsOf(growth);
+  return levels[0].mass > share
+    ? timeOf(growth, share)
+    : (levels.find(({ mass }) => mass > share) ?? levels[levels.length - 1]).time;
+}
+
 export function paceAt(growth: Growth, time: number): number {
   const [first] = levelsOf(growth);
   if (time >= first.time || time < (growth.born ?? 0)) {

@@ -1,6 +1,6 @@
 import { SEA_SALT } from "./bands.ts";
 import { blownOver, type Leaving, type WidthOf } from "./blowing.ts";
-import { type Growth, paceAt, shareAt, timeOf } from "./growth.ts";
+import { type Growth, paceAt, shareAt, timeOf, timePast } from "./growth.ts";
 import { drainedOf, type Mixed, outflowOf, partOf, UNMIXED, type Upper } from "./outflow.ts";
 import {
   airlessGround,
@@ -295,7 +295,7 @@ function growthMarks(course: Course, detail: number): number[] {
 export function followerOf(host: Course, begun?: number): Course {
   const { warmed: _, ...followed } = host;
   return begun === undefined
-    ? { ...followed, host, born: reachedAt(host, MOON_FROM) }
+    ? { ...followed, host, born: timePast(host, MOON_FROM) }
     : bornAt(host, begun);
 }
 

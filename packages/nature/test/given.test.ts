@@ -274,6 +274,47 @@ test("a planet without gas that waits for its last blow is whole as of the one b
   stands(4.5 * GIGAYEAR, 1);
 });
 
+test("the moon of a planet that waits for a merger starts with the merger that takes its planet past six tenths of its mass: growth.md", () => {
+  const [first, last] = [3 * MEGAYEAR, 12 * MEGAYEAR];
+  for (const waiting of [0.59, 0.6]) {
+    const layout: GivenSystem = {
+      star: { mass: SUN_MASS },
+      zones: [
+        {
+          planets: [
+            {
+              orbit: ASTRONOMICAL_UNIT,
+              mass: EARTH_MASS,
+              made: { gas: 0 },
+              done: last,
+              levels: [
+                { time: first, mass: waiting, gas: 1 },
+                { time: last, mass: 1, gas: 1 },
+              ],
+              moons: [{ mass: 0.012 * EARTH_MASS, orbit: 3.8e8, stretch: 0 }],
+            },
+          ],
+        },
+      ],
+    };
+    const massesAt = (age: number) =>
+      sketchSystem(1, { star: null, age, layout }).bodies.map(({ physics }) => {
+        const { mass, radius, heat } = physics;
+        const told = `${waiting} at ${age / MEGAYEAR} Myr: ${mass} kg, ${radius} m, ${heat} K`;
+        assert.ok(
+          [mass, radius, heat].every((value) => value > 0 && value < Infinity),
+          told,
+        );
+        return mass / EARTH_MASS;
+      });
+    for (const age of [0.7 * first, 1.1 * first, 0.9 * last]) {
+      assert.equal(massesAt(age).length, 2, `${waiting} at ${age / MEGAYEAR} Myr`);
+    }
+    const [, , moon] = massesAt(1.1 * last);
+    assert.ok(Math.abs(moon / 0.012 - 1) < 1e-3, `${waiting}: a moon of ${moon} Earths`);
+  }
+});
+
 test("a wet planet keeps lost what it lost before gas wrapped it, at whatever age it is read: water-loss.md", () => {
   const made = { gas: 0.003, water: 0.3 };
   const levels = [
