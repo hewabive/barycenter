@@ -319,9 +319,9 @@ test("a drawn planet loses as its disk clears what a made body of its solids and
 });
 
 const SWUNG = 0.15;
-const JUMPING = { suns: 2, seed: 0, orbit: 0.3 };
+const JUMPING = { suns: 2, seed: 1, orbit: 0.3 };
 const JUMPING_TODO =
-  "the gas beside an opening hole falls by jumps from step to step of the disk, over its last hundredth 1.39 times as fast as where the rule parts it: issue #728, envelope-loss.md";
+  "the gas beside an opening hole falls by jumps from step to step of the disk, over its last hundredth 1.17 times as fast as where the rule parts it: issue #728, envelope-loss.md";
 const paceTo = (disk: GasDisk, touched: number, last: number) =>
   10 * Math.log(disk.surfaceAt(touched, 0.99 * last) / disk.surfaceAt(touched, last));
 
