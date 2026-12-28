@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Session } from "node:inspector/promises";
 import { test } from "node:test";
-import { formingReach, type Reach, sweepsReach } from "../bin/reach.ts";
+import { formingReach, type Reach, sweepsFilesNow, sweepsReach } from "../bin/reach.ts";
 import { diskOf } from "../forming/disks.ts";
 import { ladderOf } from "../forming/ladder.ts";
 import { layerOf } from "../forming/layer.ts";
@@ -81,6 +81,14 @@ test("the sweeps hash the code of each sweep and what starts it, and not the num
   assert.ok(counted >= 0, "forming/stars.ts holds the number of disks");
   const spans = kept.get(stars.href) ?? [];
   assert.ok(!spans.some(([from, to]) => counted >= from && counted < to));
+});
+
+test("no sweep reaches the examples, so finding them anew leaves the key of the sweeps", () => {
+  const files = sweepsFilesNow();
+  assert.ok(files.includes("packages/nature/test/lasting.ts"));
+  for (const name of ["examples.json", "examples.ts"]) {
+    assert.ok(!files.includes(`packages/nature/test/${name}`), name);
+  }
 });
 
 test("the head of each forming sheet hashes every function its disks run, and that of the sweeps every function a system runs", async () => {

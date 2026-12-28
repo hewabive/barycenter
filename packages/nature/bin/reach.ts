@@ -309,23 +309,10 @@ export function sweepsReach(): Reach {
   return reachOf([...sweeps, new URL("./spawned.ts", import.meta.url)]);
 }
 
-function examplesNow(): string | null {
-  const file = new URL("examples.json", SWEEPS);
-  return existsSync(file) ? readFileSync(file, "utf8") : null;
-}
-
 export function sweepsFilesNow(): string[] {
-  return [...sweepsReach().kept.keys(), new URL("examples.json", SWEEPS).href].map((href) =>
-    relative(ROOT, fileURLToPath(href)),
-  );
-}
-
-export function sweepsKeyOf(head: string, examples: string | null): string {
-  const told =
-    examples === null ? "none" : createHash("sha256").update(examples).digest("hex").slice(0, 8);
-  return `${head}-${told}-${process.version}`;
+  return [...sweepsReach().kept.keys()].map((href) => relative(ROOT, fileURLToPath(href)));
 }
 
 export function sweepsKeyNow(): string {
-  return sweepsKeyOf(sweepsReach().head, examplesNow());
+  return `${sweepsReach().head}-${process.version}`;
 }

@@ -52,7 +52,7 @@ import { listsIn, livesIn, livesKept, livesLine } from "./lives.ts";
 import { namedIn } from "./named.ts";
 import { flaggedIn } from "./picked.ts";
 import { type Branch, branchOf } from "./pushed.ts";
-import { sweepsKeyNow, sweepsKeyOf, sweepsReach } from "./reach.ts";
+import { sweepsKeyNow } from "./reach.ts";
 import {
   EXAMPLES_PATH,
   GOLDEN_PATH,
@@ -80,7 +80,7 @@ interface Taken {
   tree: string;
   changed: string[];
   keys: Keys;
-  sweeps: { head: string; key: string };
+  sweeps: string;
 }
 
 interface Made {
@@ -220,7 +220,7 @@ function takenNow(): Taken {
   }
   try {
     const keys = keysNow();
-    const sweeps = { head: sweepsReach().head, key: sweepsKeyNow() };
+    const sweeps = sweepsKeyNow();
     said("git", ["add", "-A", "--", "."], undefined, { GIT_INDEX_FILE: index });
     const tree = said("git", ["write-tree"], undefined, { GIT_INDEX_FILE: index });
     const changed = said("git", ["diff-tree", "-r", "--name-status", "--no-renames", parent, tree])
@@ -300,7 +300,7 @@ function committed(
     "",
   ].join("\n");
   const commit = said("git", ["commit-tree", taken.tree, "-p", taken.parent, "-F", "-"], message);
-  if (!sameKeys(keysNow(), taken.keys) || sweepsKeyNow() !== taken.sweeps.key) {
+  if (!sameKeys(keysNow(), taken.keys) || sweepsKeyNow() !== taken.sweeps) {
     throw new Error("The tree changed while it was taken; nothing is pushed.");
   }
   return { ...taken, commit };
@@ -648,7 +648,7 @@ function checkPlaced(
 function sweepsPlaced(
   expected: Job[],
   jobs: string,
-  [key, apart]: [string, string],
+  key: string,
   id: number,
   parent: string,
 ): string {
@@ -659,9 +659,7 @@ function sweepsPlaced(
   const found = results.flatMap(({ result }) => (result === null ? [] : [result]));
   const failed = found.filter(({ code }) => code !== 0).map(({ name }) => name);
   const node = found.find((result) => result.node !== process.version)?.node;
-  const keyed = found.filter((result) =>
-    keysOf(result).some((one) => one !== key && one !== apart),
-  );
+  const keyed = found.filter((result) => keysOf(result).some((one) => one !== key));
   const why =
     missing.length > 0
       ? `${missing.join(", ")} did not report`
@@ -984,7 +982,7 @@ try {
   const before = costsNow();
   const reused = timesReused({
     left: leftNames,
-    keys: new Map([...final.keys, ["sweeps", final.sweeps.key]]),
+    keys: new Map([...final.keys, ["sweeps", final.sweeps]]),
     units: checkUnitsNow(),
     lanes: lanesFound(),
     counted: before.runs,
@@ -1039,8 +1037,6 @@ try {
     [...final.keys].filter(([one, key]) => here.get(one) !== key).map(([one]) => one),
   );
   const expected = examples === undefined ? final.keys : keysNow(overrides);
-  const { head } = final.sweeps;
-  const swept = examples === undefined ? final.sweeps.key : sweepsKeyOf(head, examples.text);
   if (values.write) {
     for (const { path, text } of made) {
       writeFileSync(join(ROOT, path), text);
@@ -1075,7 +1071,7 @@ try {
   const records = [
     ...checkPlaced(ofKind("check"), jobs, expected, moved, id, final.parent),
     ...(ofKind("sweeps").length > 0
-      ? [sweepsPlaced(ofKind("sweeps"), jobs, [swept, sweepsKeyOf(head, null)], id, final.parent)]
+      ? [sweepsPlaced(ofKind("sweeps"), jobs, final.sweeps, id, final.parent)]
       : []),
     ...(!gating
       ? []
@@ -1085,7 +1081,7 @@ try {
           ? ["gate: no record, as the worktree changed what it reaches during the run"]
           : [gatePlaced(jobs, gateKey, id, final.parent)]),
   ];
-  const standing = new Map([...expected, [GATE.name, acceptedKey], ["sweeps", swept]]);
+  const standing = new Map([...expected, [GATE.name, acceptedKey], ["sweeps", final.sweeps]]);
   const recordedNames = [
     ...[...ofKind("check").flatMap((job) => job.units), ...ofKind("gate")].map(
       ({ name: one }) => one,
@@ -1122,7 +1118,7 @@ try {
     `keys of the tree pushed for records: ${[...final.keys]
       .filter(([one]) => !one.startsWith("file-"))
       .map(([one, key]) => `${one} ${key.slice(0, 8)}`)
-      .join(", ")}, of the sweeps ${swept}`,
+      .join(", ")}, of the sweeps ${final.sweeps}`,
     "",
     rowOf(["job", "exit", "start", "end", "seconds", "wall", "setup", "cpu"], width),
     ...rows,
