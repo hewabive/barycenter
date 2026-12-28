@@ -776,7 +776,7 @@ test("small frozen worlds that thaw as their Sun brightens, short of the light o
   }
 });
 
-test("a frozen world warms as its star brightens and stays frozen whole short of the melt of its own ice", () => {
+test("a frozen world held to its star throughout or never warms as its star brightens and stays frozen whole short of the melt of its own ice", () => {
   for (const { seed, name, label, body } of examplesOf("warmedByStar")) {
     const reads = [body.physics];
     for (const age of [0.75, 0.85, 0.94]) {
@@ -786,6 +786,7 @@ test("a frozen world warms as its star brightens and stays frozen whole short of
       reads.push(again.physics);
     }
     for (let at = 1; at < reads.length; at++) {
+      assert.equal(reads[at].bands?.facing, body.physics.bands?.facing, label);
       assert.ok(
         reads[at].heat > reads[at - 1].heat && reads[at].heat < 255,
         `${label}: ${reads[at].heat}`,
