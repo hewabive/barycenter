@@ -7,7 +7,6 @@ import {
   type Swallowed,
   sketchSystem,
   starborn,
-  zonesOf,
 } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
 import {
@@ -56,7 +55,6 @@ const STEAM_WORLD = "steam world";
 const HIDDEN = 100;
 const RUNGS = 5;
 const EYE_ICE = 0.5;
-const MODULE_REACH = { least: 0.1, most: 5 };
 
 const SUN_LATE: Plan = { star: SUN_MASS, age: 12.5 * GIGAYEAR };
 const WILD_LATE: Plan = { star: null, age: 12 * GIGAYEAR };
@@ -287,17 +285,6 @@ const layerOf = ({ physics }: Body) =>
 
 export const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
-
-const outsideModule = (system: Sketch) => {
-  const zones = zonesOf(system).map(({ centre, stars }) => ({
-    suns: centre.mass / SUN_MASS,
-    heaviest: Math.max(...stars) / SUN_MASS,
-  }));
-  return (
-    zones.some(({ heaviest }) => heaviest > MODULE_REACH.most) &&
-    zones.every(({ suns, heaviest }) => suns < MODULE_REACH.least || heaviest > MODULE_REACH.most)
-  );
-};
 
 const hostOf = (body: Body, { bodies }: Sketch) => bodies.find(({ id }) => id === body.parent);
 
@@ -618,15 +605,6 @@ export const PICKS = {
         ({ gas, phase }) => gas === "nitrogen" && phase === "liquid",
       ) ??
         false),
-  },
-  beyondModule: {
-    plan: { star: null },
-    most: 700,
-    count: 3,
-    where: (body, system) =>
-      body.parent === null &&
-      outsideModule(system) &&
-      system.bodies.some(({ physics }) => !starborn(physics)),
   },
   mooned: {
     plan: { star: null },

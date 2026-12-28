@@ -43,7 +43,6 @@ import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
 import { solidsOf } from "../src/solids.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
-import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
@@ -475,6 +474,17 @@ test("a system is laid by processes unless told", () => {
 
 const isPeopled = ({ bodies }: Sketch) => bodies.some(({ physics }) => !starborn(physics));
 
+const MODULE_REACH = { least: 0.1, most: 5 };
+
+const BEYOND_MODULE = [
+  [5.5, 3],
+  [7.3, 3],
+  [7.9, 6],
+  [19, 1],
+  [0.04, 2],
+  [0.07, 9],
+] as const;
+
 test("the same seed in the two layouts keeps its stars and zones and lays its planets anew", () => {
   let peopled = 0;
   for (const seed of SEEDS.slice(0, 4)) {
@@ -498,22 +508,27 @@ test("the same seed in the two layouts keeps its stars and zones and lays its pl
     }
   }
   assert.ok(peopled > 1, `${peopled} seeds have planets`);
-  for (const { seed } of examplesOf("beyondModule")) {
+  for (const [suns, seed] of BEYOND_MODULE) {
+    const label = `a star of ${suns} Suns, seed ${seed}`;
     const [made, drawn] = (["process", "empirical"] as const).map((layout) =>
-      sketchSystem(seed, { star: null, layout }),
+      sketchSystem(seed, { star: suns * SUN_MASS, layout }),
     );
+    assert.ok(isPeopled(made), `${label}: no planets`);
     for (const system of [made, drawn]) {
-      assert.ok(
-        zonesOf(system).every(({ by }) => by === "layer"),
-        `seed ${seed}`,
-      );
+      for (const { by, centre, stars } of zonesOf(system)) {
+        const heaviest = Math.max(...stars) / SUN_MASS;
+        const isWithin =
+          centre.mass >= MODULE_REACH.least * SUN_MASS && heaviest <= MODULE_REACH.most;
+        assert.ok(!isWithin, `${label}: a zone round ${heaviest} Suns`);
+        assert.equal(by, "layer", label);
+      }
     }
     assert.deepEqual(
       starsOf(drawn).map(({ mass, age }) => [mass, age]),
       starsOf(made).map(({ mass, age }) => [mass, age]),
-      `seed ${seed}`,
+      label,
     );
-    assert.notDeepEqual(drawn.bodies, made.bodies, `seed ${seed}`);
+    assert.notDeepEqual(drawn.bodies, made.bodies, label);
   }
 });
 
