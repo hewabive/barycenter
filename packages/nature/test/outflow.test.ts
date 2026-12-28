@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import { hardOf, ionizingOf, windOf } from "../src/glare.ts";
 import { wrapped } from "../src/interior.ts";
 import { type Drained, drainedOf, flowOf, type Mixed, outflowOf, UNMIXED } from "../src/outflow.ts";
@@ -28,7 +28,8 @@ import { recordOf, standing } from "../src/record.ts";
 import type { Physics, Surface } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, WIDTH_POWER, walkOf } from "../src/water.ts";
-import { examplesOf } from "./examples.ts";
+import { type Example, examplesOf } from "./examples.ts";
+import { struckTimeOf } from "./systems.ts";
 import {
   BARE_AGAIN,
   FROZEN_FROM_STEAM,
@@ -381,10 +382,17 @@ const KEPT_SEAS = [
 const SEA_ROUNDING = 1e-4;
 const CRITICAL = 647;
 
-function rainsOut({ mass, lost, radius, vent }: Physics, label: string): Surface[] {
+function legsOf({ vent }: Physics, finished: number): Surface[][] {
   const past = vent?.past ?? [];
+  const growing = past.filter(({ since }) => since <= finished);
+  return growing.some(({ sea }) => sea)
+    ? [growing, past.filter(({ since }) => since > finished)]
+    : [past];
+}
+
+function seaFrom({ mass, lost, radius }: Physics, label: string, past: Surface[]): Surface[] {
   const first = past.findIndex(({ sea }) => sea);
-  assert.ok(first > 0 && past.some(({ heat }) => heat > 1800), label);
+  assert.ok(first >= 0, `${label} holds no sea`);
   const { light = Number.POSITIVE_INFINITY, hue = 0, since } = past[first];
   const limit = condensesAt(mass + lost, radius, hue);
   assert.ok(
@@ -392,6 +400,11 @@ function rainsOut({ mass, lost, radius, vent }: Physics, label: string): Surface
     `${label} rains out at ${since / GIGAYEAR} under ${light} W/m², where steam condenses under ${limit}`,
   );
   return past.slice(first);
+}
+
+function rainsOut(physics: Physics, label: string, past = physics.vent?.past ?? []): Surface[] {
+  assert.ok(past.length > 0 && !past[0].sea && past.some(({ heat }) => heat > 1800), label);
+  return seaFrom(physics, label, past);
 }
 
 const steamed = ({ sea, heat }: Surface) => !sea && heat >= CRITICAL;
@@ -429,7 +442,25 @@ function aloftOver(later: Surface[]): boolean {
 const seaTodo = (later: Surface[]): string | false =>
   frozeOver(later) ? SEA_LOST : aloftOver(later) ? SEA_ALOFT : false;
 
-function loopsOnce(physics: Physics, label: string, rained: "sea" | "ice" | null): void {
+function staysRained(physics: Physics, later: Surface[], label: string): boolean {
+  turnsByLight(physics, later, label);
+  const again = later.findIndex(steamed);
+  for (const { sea, air, heat, since } of again < 0 ? later : later.slice(0, again)) {
+    const boils = waterVapor(heat) * (1 - SEA_ROUNDING);
+    assert.ok(
+      sea && (heat < MELTING || air >= boils),
+      `${label} at ${since / GIGAYEAR}: ${air} Pa over ${heat} K`,
+    );
+  }
+  return again < 0;
+}
+
+function loopsOnce(
+  physics: Physics,
+  label: string,
+  rained: "sea" | "ice" | null,
+  leg?: Surface[],
+): void {
   if (rained === null) {
     const past = physics.vent?.past ?? [];
     assert.ok(
@@ -441,25 +472,31 @@ function loopsOnce(physics: Physics, label: string, rained: "sea" | "ice" | null
     assert.equal(after, undefined, `${label} holds a sea at ${after?.since}, whole at ${whole}`);
     return;
   }
-  const later = rainsOut(physics, label);
-  turnsByLight(physics, later, label);
+  const later = rainsOut(physics, label, leg);
   if (rained === "ice") {
+    turnsByLight(physics, later, label);
     assert.ok(!later[later.length - 1].sea, label);
     return;
   }
-  const again = later.findIndex(steamed);
-  for (const { sea, air, heat, since } of again < 0 ? later : later.slice(0, again)) {
-    const boils = waterVapor(heat) * (1 - SEA_ROUNDING);
-    assert.ok(
-      sea && (heat < MELTING || air >= boils),
-      `${label} at ${since / GIGAYEAR}: ${air} Pa over ${heat} K`,
-    );
-  }
-  if (again >= 0) {
+  if (!staysRained(physics, later, label)) {
     return;
   }
   const named = classOf(physics);
   assert.ok(["ocean world", "eyeball world", "living world"].includes(named), `${label}: ${named}`);
+}
+
+async function seaOfLegs(t: TestContext, { body, system, label }: Example): Promise<void> {
+  const { physics } = body;
+  const legs = legsOf(physics, struckTimeOf(system, physics));
+  const last = legs[legs.length - 1];
+  for (const growing of legs.slice(0, -1)) {
+    await t.test(`${label}, till the impact that ends its growth`, () => {
+      staysRained(physics, seaFrom(physics, label, growing), label);
+    });
+  }
+  await t.test(label, { todo: seaTodo(rainsOut(physics, label, last)) }, () => {
+    loopsOnce(physics, label, "sea", last);
+  });
 }
 
 test("steam rains out under the light at which it condenses and comes back only over it, or is never a sea once whole, as its star brightens: sea.md, steam.md, growth.md", async (t) => {
@@ -468,11 +505,8 @@ test("steam rains out under the light at which it condenses and comes back only 
       loopsOnce(body.physics, label, null);
     });
   }
-  for (const { body, label } of examplesOf("rainedSeaSettled")) {
-    const later = rainsOut(body.physics, label);
-    await t.test(label, { todo: seaTodo(later) }, () => {
-      loopsOnce(body.physics, label, "sea");
-    });
+  for (const example of examplesOf("rainedSeaSettled")) {
+    await seaOfLegs(t, example);
   }
 });
 
@@ -517,11 +551,8 @@ test("a sea that early steam rained out stays to 12 billion years, or until its 
       loopsOnce(probeOf({ ...world, age: 12 * GIGAYEAR }), label, "sea");
     });
   }
-  for (const { body, label } of examplesOf("rainedSea")) {
-    const later = rainsOut(body.physics, label);
-    await t.test(label, { todo: seaTodo(later) }, () => {
-      loopsOnce(body.physics, label, "sea");
-    });
+  for (const example of examplesOf("rainedSea")) {
+    await seaOfLegs(t, example);
   }
 });
 
