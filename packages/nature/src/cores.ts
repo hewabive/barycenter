@@ -16,6 +16,7 @@ import {
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
+import { bracketedRoot } from "./solve.ts";
 import { DRIVE, TORQUE } from "./torque.ts";
 import type { Around } from "./viscous.ts";
 
@@ -101,10 +102,12 @@ export interface CoreTrack {
   ended: "gas" | "edge";
 }
 
-const STEP = {
+export const STEP = {
   growth: 0.2,
   envelope: 0.1,
   drift: 0.05,
+  rest: 1e-4,
+  leave: 0.01,
   time: 0.25,
   swarm: 0.5,
   first: YEAR,
@@ -243,9 +246,11 @@ export interface Core {
   feeding: number;
   fed: number;
   held: boolean;
+  standing: boolean;
   stretch: number;
   ended: "gas" | "edge";
   refresh(): void;
+  roundAt(orbit: number): CoreRates["round"];
   stretchTo(stretch: number): void;
   settle(): void;
   spanOf(): number;
@@ -288,6 +293,33 @@ const restingRates = (): CoreRates => ({
 export function driftedBy(first: number, middle: number, span: number): number {
   const bend = first === 0 ? 0 : 2 * (middle / first - 1);
   return bend < 0 ? (first * span * Real.expm1(bend)) / bend : middle * span;
+}
+
+export const isStanding = (stood: boolean, first: number, beyond: number, moved: number) =>
+  first * beyond < 0 || (stood && Math.abs(moved) < STEP.leave);
+
+export function carriedBy(
+  first: number,
+  half: number,
+  beyond: number,
+  span: number,
+  close: number,
+  driftAt: (moved: number) => number,
+): number {
+  if (first * beyond >= 0) {
+    return driftedBy(first, beyond, span);
+  }
+  const way = Math.sign(first);
+  let last = { at: 0, drift: Math.abs(first) };
+  const step = (at: number, drift: number) => {
+    const { at: from, drift: was } = last;
+    last = { at, drift };
+    return at + (drift * (at - from)) / (was - drift);
+  };
+  const start = (Math.abs(half) * first) / (first - beyond);
+  const pulled = (at: number) => way * driftAt(way * at);
+  const rest = bracketedRoot(pulled, 0, Math.abs(half), close, null, { start, step }).value;
+  return -way * rest * Real.expm1((-Math.abs(first) * span) / rest);
 }
 
 export const emptyPlace = (): Place => ({
@@ -1321,11 +1353,13 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     feeding: 0,
     fed: 0,
     held: false,
+    standing: false,
     stretch: 0,
     ended: "gas",
     refresh: () => {
       growing.rates = ratesOf(growing.state);
     },
+    roundAt: (orbit) => ratesOf({ ...growing.state, orbit }).round,
     stretchTo: (stretch) => {
       growing.stretch = stretch;
       const { round, rounding } = growing.rates;
@@ -1355,7 +1389,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
           Math.max(rates.solids + Math.max(0, rates.gas), Number.MIN_VALUE),
         (stepShare * STEP.growth * (now.gas + STEP.envelope * now.solids)) /
           Math.max(rates.gas, Number.MIN_VALUE),
-        growing.held
+        growing.held || growing.standing
           ? Number.POSITIVE_INFINITY
           : (stepShare * STEP.drift * now.orbit) /
               Math.max(Math.abs(rates.drift), Number.MIN_VALUE),
@@ -1371,11 +1405,25 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       const halt = haltOf(seed.edge, now.solids + now.gas, star);
       const middle = advance(now, rates, span / 2, now.orbit + (moving * rates.drift * span) / 2);
       const second = ratesOf(middle);
+      const drifted = carriedBy(
+        moving * rates.drift,
+        middle.orbit - now.orbit,
+        moving * second.drift,
+        span,
+        STEP.rest * now.orbit,
+        (moved) => ratesOf({ ...middle, orbit: now.orbit + moved }).drift,
+      );
+      growing.standing = isStanding(
+        growing.standing,
+        moving * rates.drift,
+        second.drift,
+        drifted / now.orbit,
+      );
       growing.state = advance(
         now,
         second,
         span,
-        Math.max(halt, now.orbit + moving * driftedBy(rates.drift, second.drift, span)),
+        Math.max(halt, now.orbit + drifted),
         second,
         rates.zone,
       );

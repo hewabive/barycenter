@@ -4,6 +4,7 @@ import { cloudOf } from "../src/cloud.ts";
 import {
   type CoreTrack,
   captureOf,
+  carriedBy,
   collisionOf,
   coolingOf,
   coreOf,
@@ -746,6 +747,30 @@ test("a body whose fall goes evenly to nought at a trap settles on it as the clo
   }
   assert.equal(driftedBy(-1, -2, 0.25), -0.5);
   assert.equal(driftedBy(0, 2, 0.25), 0.5);
+});
+
+test("a body whose torque ends in a bend is set down where it ends, from either side, and two that part by a hair end closer", () => {
+  const [trap, close] = [0.1, 1e-5];
+  const driftAt = (orbit: number) => {
+    const out = (trap - orbit) / 2e-3;
+    return out > 0 ? 3 * Math.tanh(out) : 0.4 * Math.expm1(out);
+  };
+  const reachedFrom = (from: number, half: number) => {
+    const first = driftAt(from);
+    const span = 2 * (half / Math.abs(first));
+    const moved = (first * span) / 2;
+    const driftBy = (by: number) => driftAt(from + by);
+    return from + carriedBy(first, moved, driftBy(moved), span, close, driftBy);
+  };
+  for (const off of [-2e-3, -3e-4, 1e-4, 2e-3]) {
+    for (const half of [2.1e-3, 5e-3, 0.025]) {
+      const reached = reachedFrom(trap + off, half);
+      const told = `${off} off, half a step of ${half}: ${reached}`;
+      assert.ok(Math.abs(reached - trap) < 0.4 * Math.abs(off) + close, told);
+      const parted = reachedFrom(trap + off + 1e-9, half) - reached;
+      assert.ok(Math.abs(parted) < 1e-9, `${told}, parted by ${parted}`);
+    }
+  }
 });
 
 test("a core at 9.55 AU that grinds nothing, as in their model, grows as the example planet of NGPPS I along their Fig. 8, read to some 5 percent, within a factor of two", () => {

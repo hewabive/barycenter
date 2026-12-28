@@ -13,15 +13,18 @@ import {
   boundaryOf,
   type Core,
   type CoreState,
+  carriedBy,
   coldOf,
   coreOf,
   emptyPlace,
   haltOf,
+  isStanding,
   type Medium,
   type Member,
   mediumOf,
   radiusOf,
   STABLE,
+  STEP,
   weakenedOf,
   zoneOf,
 } from "./cores.ts";
@@ -47,6 +50,7 @@ import {
 } from "./resonance.ts";
 import { drawnTo, gasIn, type Standing, type Taker } from "./sinks.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
+import { bracketedRoot } from "./solve.ts";
 import { type Belt, bandOf, type Eater, noHours, type Pieces, swarmOf } from "./swarm.ts";
 import { GONE_GAS, HORIZON, type Local } from "./viscous.ts";
 
@@ -141,8 +145,7 @@ interface Entry {
   outer: Step | null;
   loose: number;
   crossed: number;
-  pace: number;
-  room: number;
+  stood: boolean;
   awaited: number;
   before: CoreState;
 }
@@ -363,8 +366,7 @@ export function formingOf(
       outer: null,
       loose: 0,
       crossed: 0,
-      pace: 0,
-      room: SYNC.drift,
+      stood: false,
       awaited: 0,
       before: { ...core.state },
     };
@@ -492,6 +494,13 @@ export function formingOf(
     orbit: entry.core.state.orbit,
     drift: weakenedOf(roundOf(entry), entry.core.stretch).drift,
   });
+  const movedOf = (entry: Entry, moved: number): Mover => {
+    enter(entry);
+    const { core } = entry;
+    const orbit = core.state.orbit * Real.exp(moved);
+    const round = frozen(entry) ? roundOf(entry) : core.roundAt(orbit);
+    return { mass: massOf(entry), orbit, drift: weakenedOf(round, core.stretch).drift };
+  };
   const linkedOf = (entry: Entry): Linked => {
     const { drift, slope } = weakenedOf(roundOf(entry), entry.core.stretch);
     const { orbit } = entry.core.state;
@@ -626,8 +635,7 @@ export function formingOf(
       outer: null,
       loose: 0,
       crossed: 0,
-      pace: 0,
-      room: SYNC.drift,
+      stood: false,
       awaited: 0,
       before: { ...core.state },
     };
@@ -670,6 +678,7 @@ export function formingOf(
     const low = group[link];
     low.outer = null;
     low.loose = 0;
+    group[0].stood = false;
     opened.add(low);
   };
   const layFreed = () => {
@@ -691,6 +700,27 @@ export function formingOf(
       }
     }
     opened.clear();
+  };
+  const follow = () => {
+    for (const group of groupsOf()) {
+      const [lead] = group;
+      if (group.length === 1 || !lead.stood) {
+        continue;
+      }
+      const pace = paceOf(group.map(memberOf));
+      const way = Math.sign(pace);
+      const paceBy = (moved: number) =>
+        way * paceOf(group.map((entry) => movedOf(entry, way * moved)));
+      lead.stood = paceBy(STEP.leave) <= 0;
+      if (lead.stood && pace !== 0) {
+        const rest = bracketedRoot(paceBy, 0, STEP.leave, STEP.rest, null).value;
+        shift(group, lead.core.state.orbit * Real.exp(way * rest));
+        for (const member of group) {
+          enter(member);
+          member.core.refresh();
+        }
+      }
+    }
   };
   const settle = () => {
     const waiting = groupsOf();
@@ -800,6 +830,9 @@ export function formingOf(
                 low.loose = 0;
                 caught++;
                 const group = groupsOf().find((members) => members.includes(low)) as Entry[];
+                for (const member of group) {
+                  member.stood = false;
+                }
                 shift(group, group[0].core.state.orbit);
                 for (const member of group) {
                   enter(member);
@@ -966,6 +999,7 @@ export function formingOf(
       look(entry);
     }
     split();
+    follow();
     settle();
     let sync = Math.min(
       disk.end - time,
@@ -974,29 +1008,17 @@ export function formingOf(
     );
     const paces = new Map<Entry, number>();
     const groups = groupsOf();
-    const turning = new Map<Entry[], number>();
     for (const group of groups) {
       const pace = paceOf(group.map(memberOf));
-      const [lead] = group;
-      const hasTurned = pace * lead.pace < 0;
-      lead.room = hasTurned ? lead.room / 2 : Math.min(SYNC.drift, 2 * lead.room);
-      lead.pace = group.length > 1 ? pace : 0;
-      const isTurning = group.length > 1 && lead.room < SYNC.drift;
-      if (isTurning) {
-        turning.set(group, pace);
-      }
+      const isChain = group.length > 1;
       for (const entry of group) {
-        entry.core.held = group.length > 1;
-        paces.set(
-          entry,
-          isTurning || (frozen(entry) && group.length === 1)
-            ? 0
-            : group.length > 1
-              ? pace * entry.core.state.orbit
-              : entry.core.rates.drift,
-        );
+        const { core } = entry;
+        core.held = isChain;
+        const own = frozen(entry) || core.standing ? 0 : core.rates.drift;
+        const shared = group[0].stood ? 0 : pace * core.state.orbit;
+        paces.set(entry, isChain ? shared : own);
       }
-      if (group.length > 1 && pace !== 0 && !isTurning) {
+      if (isChain && pace !== 0 && !group[0].stood) {
         sync = Math.min(sync, SYNC.drift / Math.abs(pace));
       }
     }
@@ -1023,10 +1045,16 @@ export function formingOf(
       const { fed } = entry.core;
       sync = fed > 0 ? Math.min(sync, (SYNC.fed * (massOf(entry) + SYNC.crumb)) / fed) : sync;
     }
-    for (const [group, pace] of turning) {
-      const most = group[0].room / sync;
+    for (const group of groups.filter(({ length }) => length > 1)) {
+      const paceBy = (moved: number) => paceOf(group.map((entry) => movedOf(entry, moved)));
+      const [lead] = group;
+      const pace = paceOf(group.map(memberOf));
+      const half = (pace * sync) / 2;
+      const beyond = paceBy(half);
+      const moved = carriedBy(pace, half, beyond, sync, STEP.rest, paceBy);
+      lead.stood = isStanding(lead.stood, pace, beyond, moved);
       for (const entry of group) {
-        paces.set(entry, Math.max(-most, Math.min(most, pace)) * entry.core.state.orbit);
+        paces.set(entry, (moved / sync) * entry.core.state.orbit);
       }
     }
     const fluxes = new Map(entries.map(({ core }) => [core, core.rates]));

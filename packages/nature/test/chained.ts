@@ -121,7 +121,7 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
 const rowOf = (earths: number[], first: number, apart: number): Start =>
   earths.map((mass, index) => ({ mass: mass * EARTH_MASS, orbit: first * AU * apart ** index }));
 
-export function heldAtDeadZone(earths: number[], height: number): Chained {
+export function heldAtDeadZone(earths: number[], height: number, years = 6e4): Chained {
   const heat = heatFor(height, AU);
   const risen = (orbit: number) => {
     const x = Math.min(1, Math.max(0, (1.15 - orbit / AU) / 0.22));
@@ -130,7 +130,7 @@ export function heldAtDeadZone(earths: number[], height: number): Chained {
   return chainedIn(
     {
       inner: 0.5 * AU,
-      end: 6e4 * YEAR,
+      end: years * YEAR,
       viscosity: 5e-4,
       viscosityAt: (orbit) =>
         5e-4 * 100 ** Math.min(1, Math.max(0, 0.5 + (1 - orbit / AU) / (1.2 * height))),
