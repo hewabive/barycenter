@@ -1688,6 +1688,7 @@ function cooked(
   let venting = 0;
   let kneaded = 0;
   let stirred = true;
+  let climbed = 0;
   let bound = 0;
   let since = Number.NaN;
   let bearing: Surface | null = null;
@@ -1795,16 +1796,13 @@ function cooked(
     const { inside, stone: solid } = cast;
     return rock * warmedTo(inside.warming, solid.radius, solid.radius - thick);
   };
-  const beneathNow = (): Beneath => {
+  const beneathNow = (ahead = 0): Beneath => {
     const { deep, face, stirAt, silicate } = cast;
-    const under = moving ? footNow(shell) : hull === null ? undefined : footNow(hull.thick);
+    const foot = moving ? footNow(shell) : hull === null ? undefined : footNow(hull.thick);
     const own = (melt + surfaced + kneadedOf(tide)) / face;
-    const plain = beneathOf(
-      under === undefined ? { rock } : { rock, under },
-      deep,
-      stirAt(rock, viscousNow()),
-      own,
-    );
+    const then = rock + ahead;
+    const under = foot === undefined ? {} : { under: foot + ahead };
+    const plain = beneathOf({ rock: then, ...under }, deep, stirAt(then, viscousNow()), own);
     if (hull === null) {
       return plain;
     }
@@ -1829,7 +1827,7 @@ function cooked(
       { ...flows, crust },
       riseOf(rock, moving),
       power,
-      beneathNow(),
+      beneathNow(walking ? 0 : climbed / 2),
       { plates: moving, piped: power > 0 ? Math.min(1, Math.max(0, melt - raised) / power) : 0 },
     );
     const cut = cutAt();
@@ -2300,6 +2298,7 @@ function cooked(
         }
         shown = hull === null ? lost + chilled : Math.max(0, hull.top);
         shed = shown + melt + surfaced;
+        climbed = rock - start.rock;
         time = until - time - span < SWITCHING * (until - outset) ? until : time + span;
         if (past.length < nodes.length && nodes[past.length] <= time) {
           recorded(
