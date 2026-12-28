@@ -1248,7 +1248,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const rime = rimeOf(body.physics);
     const layers = layersOf(body.physics, LAYER_ROOM);
     const clime = new Vector4(
-      rime.share > 0 ? 1 : 0,
+      rime.share > 0 && (wet || (skin?.frosted ?? 0) > 0) ? 1 : 0,
       skin?.lift ?? 0,
       skin?.snowy ?? 0,
       wet ? 1 : 0,

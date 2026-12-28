@@ -1189,18 +1189,20 @@ const SOLID = `
   wet = clime.w * (1.0 - smoothstep(-edge, edge, height));
   albedo = mix(land, water, wet);
   for (int index = 0; index < ${LAYER_ROOM}; index++) {
-    vec4 tone = layerTones[index];
-    float laid = spanned(layers[3 * index], layers[3 * index + 1], layers[3 * index + 2], line, stray, fuzz);
-    if (tone.a > 0.5) {
-      float share = texture2D(profile, vec2(northward, 0.75))[index];
-      float place = share * ${real(DEPTH_ROOM - 1)};
-      int step = min(int(place), ${DEPTH_ROOM - 2});
-      float level = mix(depths[step], depths[step + 1], place - float(step));
-      laid = share <= 0.0 ? 0.0 : share >= 1.0 ? 1.0 : smoothstep(-edge, edge, level - height);
+    if (coats[index] > 0.0) {
+      vec4 tone = layerTones[index];
+      float laid = spanned(layers[3 * index], layers[3 * index + 1], layers[3 * index + 2], line, stray, fuzz);
+      if (tone.a > 0.5) {
+        float share = texture2D(profile, vec2(northward, 0.75))[index];
+        float place = share * ${real(DEPTH_ROOM - 1)};
+        int step = min(int(place), ${DEPTH_ROOM - 2});
+        float level = mix(depths[step], depths[step + 1], place - float(step));
+        laid = share <= 0.0 ? 0.0 : share >= 1.0 ? 1.0 : smoothstep(-edge, edge, level - height);
+      }
+      laid *= coats[index];
+      albedo = mix(albedo, tone.rgb, laid);
+      wet = mix(wet, tone.a, laid);
     }
-    laid *= coats[index];
-    albedo = mix(albedo, tone.rgb, laid);
-    wet = mix(wet, tone.a, laid);
   }
   bump = relish;
   float pool = 0.0;

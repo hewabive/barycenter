@@ -22,10 +22,12 @@ import {
   WEIGHTS,
 } from "@barycenter/nature";
 import { Color } from "three";
+import { LEAST_COVER } from "../../nature/src/stores.ts";
 import { examplesOf } from "../../nature/test/examples.ts";
 import { GATHERED, laidAs } from "../../nature/test/worlds.ts";
 import {
   airlessOf,
+  BARE_BRIM,
   type Brim,
   brimOf,
   cellsOf,
@@ -253,6 +255,26 @@ test("a cap of thin frost is drawn by the part of a coat the core counts its lig
   assert.ok(Math.abs(half - 0.5) < 1e-12, `${half}`);
   const [film] = coats("ice", 6.2e-6);
   assert.ok(film > 0 && film < 1e-3, `${film}`);
+});
+
+const coverOf = (spans: number[]) =>
+  spans.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0) / 2;
+
+test("the least of an ice the core lays stands for none, and a zone of no width has no soft edge", () => {
+  const drawn = (phase: string, spans: number[], cover = coverOf(spans)) => {
+    const store = { gas: "nitrogen", phase, column: 1, cover, spans };
+    const physics = { bands: { stores: [store] }, gases: GASES.map(() => 0) };
+    return layersOf(physics as unknown as Physics, 4).length;
+  };
+  const coldest = WEIGHTS.length / 2;
+  const belt = LEAST_COVER * (WEIGHTS[coldest - 1] + WEIGHTS[coldest]);
+  assert.equal(drawn("ice", [-belt, belt]), 0);
+  assert.equal(drawn("ice", [-1.1 * belt, 1.1 * belt]), 1);
+  assert.equal(drawn("liquid", [-belt, belt]), 1);
+  assert.equal(drawn("ice", [-1, -1, 1, 1], 3.8e-6), 0);
+  assert.equal(drawn("ice", [-1, -0.99999, 0.99999, 1]), 1);
+  assert.equal(drawn("ice", [-1, 1]), 1);
+  assert.deepEqual(brimOf(groundOf(86), [-1, -1, 1, 1], { x: 0, y: 1, z: 0 }), BARE_BRIM);
 });
 
 test("deep air takes its color from what its gases take in, and the acid over hot dry carbon dioxide", () => {
