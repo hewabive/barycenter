@@ -898,6 +898,18 @@ test("a given planet that stands under swollen air since it ran away is led alon
   }
 });
 
+const THROWN_AGES = [0.565, 0.57, 0.6, 0.7];
+const PARTED = 5;
+
+test("a given planet that ran away and has its sea again is told at one ground read at 0.565, 0.57, 0.6 and 0.7 billion years", {
+  todo: "it is told at 493, 304, 491 and 224 K, as a step from 0.562 billion years can throw it under swollen air or freeze it: issue #764",
+}, () => {
+  const dimmed = { from: 0.3 * GIGAYEAR, to: 0.32 * GIGAYEAR, share: 1.5 };
+  const planet = { suns: 1, nitrogen: 3, earths: 0.1, water: 0.1, light: 0.98, dimmed };
+  const heats = THROWN_AGES.map((age) => probeOf({ ...planet, age: age * GIGAYEAR }).heat);
+  assert.ok(Math.max(...heats) - Math.min(...heats) < PARTED, `${heats} K`);
+});
+
 test("a sea that turns one face to its star and lies open beside bare land rains on it and weathers it at every step, also where the search for its edge finds no balance: weathering.md", () => {
   for (const water of [5e-3, 5.4e-3]) {
     const { vent } = probeOf({
