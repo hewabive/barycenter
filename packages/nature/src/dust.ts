@@ -58,11 +58,6 @@ export interface Stop {
   sweeping?: number;
 }
 
-export interface Dip {
-  left: number;
-  fall: number;
-}
-
 export interface Books {
   landed: number;
   fallen: number;
@@ -100,7 +95,8 @@ export interface Dust {
   solidAt(orbit: number): number;
   stokesAt(orbit: number): number;
   grainsAt(orbit: number): Grown;
-  dipAt(orbit: number, height: number): Dip | undefined;
+  leftAt(orbit: number): number;
+  dipAt(orbit: number, height: number): number | undefined;
   madeIn(near: number, far: number): Made;
   iceAt(orbit: number): number;
 }
@@ -930,12 +926,13 @@ export function dustOf(
         steep: tops[cell] > 0 ? 4 - leanIn(cell).lean : grains.steep.broken,
       };
     },
+    leftAt: (orbit) => leftAt?.(orbit) ?? 1,
     dipAt: (orbit, height) => {
       if (leftAt === undefined) {
         return undefined;
       }
       const [near, far] = [leftAt(orbit * Real.exp(-height)), leftAt(orbit * Real.exp(height))];
-      return { left: leftAt(orbit), fall: Real.log(near / far) / (2 * height) };
+      return Real.log(near / far) / (2 * height);
     },
     madeIn: (near, far) => {
       const sum: Made = { mass: 0, water: 0, cold: 0, heat: 0, body: 0 };

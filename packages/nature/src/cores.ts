@@ -1281,7 +1281,7 @@ export function mediumOf(
     viscosityAt: (orbit, time) => disk.stirAt(orbit, time),
     aroundAt: (orbit, time, stretch) => {
       const { whole, ahead, wide } = disk.aroundAt(orbit, time, stretch);
-      const left = (beside?.thinned ?? 1) * (dust?.dipAt(orbit, stretch)?.left ?? 1);
+      const left = (beside?.thinned ?? 1) * (dust?.leftAt(orbit) ?? 1);
       return { whole: left * whole, ahead: left * ahead, wide: left * wide };
     },
     flow: TORQUE.flow,
@@ -1299,11 +1299,9 @@ export function mediumOf(
         place.heat *= beside.cooled;
       }
       place.height = heightOf(place.heat, orbit, star);
+      place.surface *= dust?.leftAt(orbit) ?? 1;
       const dip = dust?.dipAt(orbit, place.height);
-      if (dip !== undefined) {
-        place.surface *= dip.left;
-        place.surfaceFall += dip.fall;
-      }
+      place.surfaceFall += dip ?? 0;
       const density = place.surface / (Math.sqrt(2 * Math.PI) * place.height * orbit);
       place.opacity = gasOpacityOf(place.heat, density, metals);
       place.size = 0;

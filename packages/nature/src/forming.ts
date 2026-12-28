@@ -1097,7 +1097,7 @@ export function formingOf(
     const lying = disk.level.held;
     const drawn = given
       ? [...takers.values()].map(({ gas }) => ({ times: [time, target], gas: [gas, gas] }))
-      : drawnTo(disk.level, target, [...takers.values()], star);
+      : drawnTo(disk.level, target, [...takers.values()], star, dust.leftAt);
     target = Math.min(target, disk.end);
     const { held } = disk.level;
     spanLeft =

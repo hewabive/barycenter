@@ -88,7 +88,13 @@ function standingAt(path: Standing[], pace: number) {
   };
 }
 
-export function drawnTo(level: Level, until: number, takers: Taker[], star: number): Drawn[] {
+export function drawnTo(
+  level: Level,
+  until: number,
+  takers: Taker[],
+  star: number,
+  leftAt: (orbit: number) => number,
+): Drawn[] {
   const { taken, cells } = level;
   const { areas } = cells;
   const start = level.time;
@@ -167,12 +173,13 @@ export function drawnTo(level: Level, until: number, takers: Taker[], star: numb
       const whole = zoneInto(zone, orbit, orbit * drinkingReachOf(mass, star), cells);
       const { first, parts } = zone;
       const lying = parts.reduce((sum, part, place) => sum + part * surface[first + place], 0);
+      const left = leftAt(orbit);
       if (!(lying > 0 && span > 0)) {
         parts.length = 0;
         continue;
       }
       const { height, viscosity } = rates;
-      const entering = (entryOf(mass, star, orbit, height, viscosity) * lying) / whole;
+      const entering = (entryOf(mass, star, orbit, height, viscosity) * left * lying) / whole;
       const most = gas + entering * span;
       const reckoned = gasAt(level.time + step);
       const { filling } = rates;

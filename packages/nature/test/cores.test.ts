@@ -14,6 +14,7 @@ import {
   drinkingReachOf,
   effectiveOf,
   emptyPlace,
+  entryOf,
   handedOf,
   isolationOf,
   type Medium,
@@ -44,6 +45,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
+import { drawnTo } from "../src/sinks.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -1154,6 +1156,49 @@ test("a core at the gap of a disk takes the pebbles that lie there, is pushed ou
   smooth.medium.fill(bare, 0.7 * ring, MEGAYEAR);
   ringed.medium.fill(thin, 0.7 * ring, MEGAYEAR);
   assert.ok(thin.surface < 0.5 * bare.surface, `${thin.surface / bare.surface}`);
+});
+
+test("a giant is given what it draws from the gas its torque reads, in the gap of a disk as outside it", () => {
+  const cloud = cloudOf(3);
+  const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
+  const disk = gasDiskOf(star, cloud, 0.5);
+  const gap = { hour: 0.25 * MEGAYEAR, ring: 25 * AU, mass: 600 * EARTH_MASS };
+  const mass = 300 * EARTH_MASS;
+  const span = 100 * YEAR;
+  for (const setup of [{}, { gap }]) {
+    const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud), setup);
+    dust.advance(MEGAYEAR);
+    const medium = mediumOf(disk, SUN_MASS, cloud, dust);
+    const lefts = [14, 17, 20, 23, 30].map((far) => {
+      const orbit = far * AU;
+      const { rates } = coreOf({ mass, orbit, time: MEGAYEAR, edge: disk.inner }, medium);
+      const place = emptyPlace();
+      medium.fill(place, orbit, MEGAYEAR);
+      const asked = entryOf(mass, SUN_MASS, orbit, rates.height, rates.viscosity) * place.surface;
+      const { level } = disk.afresh();
+      level.advance(MEGAYEAR);
+      const whole = level.held + level.taken.reduce((sum, value) => sum + value, 0);
+      const path = [
+        {
+          time: MEGAYEAR,
+          orbit,
+          solids: mass,
+          gas: 0,
+          rates: { ...rates, filling: null, gas: 1, held: 1 },
+        },
+        { time: 2 * MEGAYEAR, orbit, solids: mass, gas: 1e9 * mass, rates },
+      ];
+      const taker = { gas: 0, pace: 0, path };
+      const [{ gas }] = drawnTo(level, MEGAYEAR + span, [taker], SUN_MASS, dust.leftAt);
+      const given = gas[gas.length - 1];
+      assert.ok(Math.abs(given / (asked * span) - 1) < 0.05, `${far} AU: ${given / asked / span}`);
+      const taken = level.taken.reduce((sum, value) => sum + value, 0);
+      assert.ok(Math.abs(taken / given - 1) < 1e-9, `${far} AU: ${taken / given}`);
+      assert.ok(whole > given);
+      return dust.leftAt(orbit);
+    });
+    assert.ok(Math.min(...lefts) < 0.1 === (setup.gap !== undefined), `${lefts}`);
+  }
 });
 
 test("planetesimals are the denser the less ice they are made of, between the ice and the rock of NGPPS", () => {

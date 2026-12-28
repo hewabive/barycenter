@@ -73,7 +73,7 @@ const grownIn = (level: Level, takers: Taker[], until: number, turns = 1): numbe
   let gas = takers.map((taker) => taker.gas);
   for (let turn = 1; turn <= turns; turn++) {
     const now = takers.map((taker, index) => ({ ...taker, gas: gas[index] }));
-    const drawn = drawnTo(level, from + ((until - from) * turn) / turns, now, SUN_MASS);
+    const drawn = drawnTo(level, from + ((until - from) * turn) / turns, now, SUN_MASS, () => 1);
     gas = drawn.map(({ gas: row }) => row[row.length - 1]);
   }
   return gas;

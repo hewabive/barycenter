@@ -7,8 +7,9 @@ Tests: `packages/nature/test/sinks.test.ts`, `cores.test.ts`, `forming.test.ts`.
 ## What may enter
 
 - The area a second from which gas enters its Hill sphere, D, is 0.29 r²Ωq^(4/3)/h² (Tanigawa and Tanaka 2016, their equation 8), over 1 + 0.04 K, the depth of its gap as the torque of [migration](migration.md) reads it, K of the turbulence of the middle plane there (Tanaka and others 2020, their equations 2 to 4 and 28, after Kanagawa and others 2018; Ida and others 2018, their equation 18).
-- A core takes D times the surface of the gas beside it, or what its envelope takes in at that surface where that is less.
+- A core takes D times the surface of the gas beside it, or what its envelope takes in at that surface where that is less. In a gap that is drawn ([disk-1d](disk-1d.md)) that is the gas the gap leaves (`leftAt`), for what it asks, what the disk gives it and what pushes it alike (tested).
 - Hydrodynamics has checked the rate of entry only up to a Jupiter; above it, runs find it both higher and much lower (Tanaka and others 2020, their section 5).
+- With the gap alone to stop them, dug as if gas that is hardly stirred could not flow back, Ginzburg and Chiang (2019, their equation 18) end giants at 0.8 Jupiters in our disks at 8 to 32 AU at our stirring, 0.35 to 1.1; ours end at 1.2, 0.6 to 1.7 (39 giants; computed here). Theirs draw as Bondi has it, ours by the law above, and stop as the gas of the disk goes, as those of Tanaka and others do.
 
 ## Where it comes from
 
