@@ -77,6 +77,7 @@ test("a way between two places in a given time is the one a ship then flies", ()
 
 const PARKED_MASS = 2e4;
 const ABOVE_HOHMANN = 1.1;
+const ABOVE_CONIC = 0.1;
 
 function sceneOf() {
   const [{ seed, body, system: sketch }] = examplesOf("moonedBeside");
@@ -348,17 +349,70 @@ test("a way to another planet leaves the hold of the first and passes the second
   await t.test(label, { todo: way.settled ? false : WAY_LOST }, () => {
     assert.ok(way.settled && off < 5e3, `${off} m off`);
   });
-  await t.test(
-    `${label}: its cost and its time`,
-    {
-      todo: "the way to another planet costs 4830 to 5440 m/s and takes more than 100 days, bounds read off Haraon of seed 46 with no source, and no law of Hohmann holds between planets on oval orbits: issue #437, verify.md",
-    },
-    () => {
-      const days = (way.approach.time - way.kick.time) / 86400;
-      assert.ok(way.cost > 4830 && way.cost < 5440, `${way.cost} m/s`);
-      assert.ok(days > 100, `${days} days`);
-    },
-  );
+});
+
+const PUSH_WASTED =
+  "a way between two given planets costs 10.7 km/s where the conic between its two places asks 6.4, as one settled way in six costs 1.4 to 2 times that: issue #469, architecture.md";
+
+interface RoundWay {
+  suns: number;
+  inner: number;
+  outer: number;
+  led: "out" | "in";
+  isWasted?: boolean;
+}
+
+const ROUND_WAYS: RoundWay[] = [
+  { suns: 1, inner: 1, outer: 1.3, led: "out" },
+  { suns: 1, inner: 1, outer: 1.3, led: "in" },
+  { suns: 1, inner: 1, outer: 2, led: "in", isWasted: true },
+  { suns: 1, inner: 0.4, outer: 0.7, led: "in" },
+  { suns: 0.3, inner: 0.3, outer: 0.5, led: "in" },
+];
+
+test("a way between upright planets on round orbits costs what the conic between its two places asks, and never less than the transfer of Hohmann: architecture.md", async (t) => {
+  for (const { suns, inner, outer, led, isWasted = false } of ROUND_WAYS) {
+    const label = `${led} between ${inner} and ${outer} AU round ${suns} Suns`;
+    const given = givenRails(
+      suns,
+      [inner, outer].map((units) => ({ ...rockAt(1, units, 0), told: { lean: 0 } })),
+    );
+    const { rails, parked } = given;
+    const [from, to] = led === "out" ? [1, 2] : [2, 1];
+    const { way, off } = beyondOf(given, from, to);
+    assert.ok(way.settled && off < 5e3, `${label}: ${off} m off`);
+    const { time } = way.kick;
+    const { state } = parked(from, time);
+    const [sun, own] = [0, from].map((id) => rails.pulls[id]);
+    const start = Math.hypot(
+      ...[0, 1, 2].map((axis) => state[axis] - placedAt(rails, from, time)[axis]),
+    );
+    const burnTo = (free: number) =>
+      Math.sqrt(free ** 2 + (2 * own) / start) - Math.sqrt(own / start);
+    const aroundSun = (id: number, then: number) => {
+      const [body, star] = [id, 0].map((each) => placedAt(rails, each, then));
+      return body.map((part, axis) => part - star[axis]);
+    };
+    const leaving = aroundSun(from, time);
+    const coming = aroundSun(to, way.approach.time);
+    const pole = roundOf(leaving, new Float64Array(6));
+    const leg = lambert(
+      sun,
+      [leaving[0], leaving[1], leaving[2]],
+      [coming[0], coming[1], coming[2]],
+      way.approach.time - time,
+      [pole[0], pole[1], pole[2]],
+    );
+    assert.ok(leg !== null);
+    const asked = burnTo(Math.hypot(...leg.leave.map((part, axis) => part - leaving[3 + axis])));
+    const [leaves, comes] = led === "out" ? [inner, outer] : [outer, inner];
+    const least = burnTo(hohmannOf(sun, leaves * ASTRONOMICAL_UNIT, comes * ASTRONOMICAL_UNIT));
+    const told = `${label}: ${way.cost} m/s where the conic asks ${asked} and the transfer of Hohmann ${least}`;
+    assert.ok(way.cost >= least, told);
+    await t.test(label, { todo: isWasted ? PUSH_WASTED : false }, () => {
+      assert.ok(Math.abs(way.cost / asked - 1) < ABOVE_CONIC, told);
+    });
+  }
 });
 
 const MOON_ASKED = Array.from({ length: 29 }, (_, at) => 1000 + 700 * at);
