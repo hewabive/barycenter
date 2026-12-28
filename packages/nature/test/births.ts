@@ -1,8 +1,17 @@
+import assert from "node:assert/strict";
 import { GIGAYEAR } from "../src/index.ts";
+import { spread } from "./spread.ts";
 import { sketched } from "./systems.ts";
-import { planFor } from "./world.ts";
+import { GIVEN, planFor } from "./world.ts";
 
 const AGES = [0.5, 2, 4, 6, 9, 11];
+const SEEDS = [
+  ...Array.from({ length: 60 }, (_, at) => at + 1),
+  ...Array.from({ length: 30 }, (_, at) => GIVEN.merged + at),
+];
+
+export const FIRST = SEEDS.filter((_, at) => at % 2 === 0);
+export const REST = SEEDS.filter((_, at) => at % 2 === 1);
 
 export interface Births {
   stars: number;
@@ -31,4 +40,15 @@ export function birthsOf(seeds: number[]): Births {
     }
   }
   return found;
+}
+
+export async function heldBirths(seeds: number[]): Promise<void> {
+  const told = await spread<Births>(new URL(import.meta.url), "birthsOf", seeds, 3);
+  assert.deepEqual(
+    told.flatMap(({ moved }) => moved),
+    [],
+  );
+  const stars = told.reduce((sum, each) => sum + each.stars, 0);
+  const bodies = told.reduce((sum, each) => sum + each.bodies, 0);
+  assert.ok(stars > 150 && bodies > 1500, `${stars} stars and ${bodies} bodies read again`);
 }

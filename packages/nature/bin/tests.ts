@@ -79,6 +79,7 @@ export const GROUPS: Group[] = [
   { threads: 1, kept: 20, files: ["feeding", "forming", "life", "satellites", "terrestrial"] },
   { threads: 1, kept: 20, files: ["carbon"] },
   { threads: 1, kept: 20, files: ["births", "boiling", "envelope", "temperate"] },
+  { threads: 1, alone: 3, kept: 20, files: ["births-rest"] },
   { threads: 1, kept: 20, files: ["biota", "encounters", "impacts"] },
   { threads: 1, kept: 20, files: ["drawn", "layouts", "sharing", "viscous", "water"] },
   { threads: 1, kept: 20, files: ["flight", "given", "reach", "spin", "stability", "trail"] },
