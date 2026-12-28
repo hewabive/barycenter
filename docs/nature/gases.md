@@ -65,7 +65,7 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 In `heat.test.ts`, by the start of its test's name:
 
 - "rock gives off its gas": under 0.1 by 0.1 billion years of what an Earth with plates gives off by now; a still lid melting less now; Mars 0.1 to 0.5 of the Earth.
-- "an Earth under a still lid and a hot ground": mantle passed within a factor of two of the 1.22 of O'Rourke and Korenaga (2012), read off their figure, as crust leads less here (chosen for play). Todos: five Earths pass less of their mantle than one; a still lid gives off more by 0.5 billion years than plates do.
+- Todos on still lids: Venus and planets of 1, 5 and 10 Earths pass, within a factor of two (chosen for play), the mantle O'Rourke and Korenaga (2012) find (`evidence/heat.md` E5), the heavier less; a still lid gives off more by 0.5 billion years than plates do.
 - "melt and the gas": an Earth melts 6 to 12·10^13 kg a year, over 3 times as much at 1 billion years; Mars melts at 1 billion years, Mercury at 0.25, and neither now. Todos: Mercury at 1; they and the Moon until their last dated lavas.
 - "melt leaves a crust": Mercury 17 to 53 km, the Earth under 12 km with under 0.05 of its heat sources, the Moon under 43 km and 10^9 kg a year at 3.5 billion years. Mars 30 to 72 km with 0.3 to 0.7. Todo: Venus melts 0.15 to 4 km³ a year.
 - "Io is heated": 1 to 20 mm of lava a year over its face.
