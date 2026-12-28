@@ -25,7 +25,7 @@ import { orbitThen, recordFor, sketchSystem, slippedAt, tracedSystem } from "../
 import { type Bearer, fateOf, pathOf, tornAt } from "../src/tides.ts";
 import type { Body, Sketch, Swallowed } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
-import { fallOf, PICKS, shakenLooseOf } from "./picks.ts";
+import { fallOf, PICKS } from "./picks.ts";
 import { girthRoomOf, trimmedOf } from "./systems.ts";
 import {
   FALLING_WITH_GATHERED,
@@ -34,7 +34,9 @@ import {
   laidAs,
   planOf,
   ROUND_EIGHT_SUNS,
+  SHAKEN_LOOSE,
   SWUNG_LOOSE,
+  type World,
 } from "./worlds.ts";
 
 const sun = trackOf(SUN_MASS);
@@ -217,17 +219,30 @@ test("a planet is drawn into its giant star and left in its list", async (t) => 
   }
 });
 
+const SHAKEN_FROM = 0.2 * GIGAYEAR;
+
+const shakenOf = (world: World, system: Sketch): string => {
+  const { bodies: before } = laidAs(world, SHAKEN_FROM);
+  const beside = before.filter(({ shared }) => shared !== null);
+  assert.equal(beside.length, 1, "a moon stands at sixty degrees from another");
+  const [{ name, shared }] = beside;
+  const lead = before[shared?.with ?? 0].name;
+  assert.ok(
+    system.bodies.some((body) => body.name === lead),
+    "the other is there still",
+  );
+  assert.ok(!system.bodies.some((body) => body.name === name), "and it is not");
+  assert.ok(!system.bodies.some(({ swallowed }) => swallowed.some((one) => one.name === name)));
+  return name;
+};
+
 test("a moon shaken loose from sixty degrees is traced while it is a body and not once it is lost", async (t) => {
-  for (const { seed, body: planet, system, moments, label } of examplesOf("shakenLoose")) {
-    await t.test(label, () => {
-      const [before] = moments;
-      const { age } = planet.physics;
-      const shaken = shakenLooseOf(planet, system, seed);
-      assert.ok(shaken.length > 0);
-      for (const name of shaken) {
-        assert.ok(orbitThen(system, name, before) !== null, `${name} at ${before / GIGAYEAR}`);
-        assert.equal(orbitThen(system, name, age), null, `${name} at ${age / GIGAYEAR}`);
-      }
+  for (const world of SHAKEN_LOOSE) {
+    await t.test(world.label, () => {
+      const system = tracedSystem(1, planOf(world));
+      const name = shakenOf(world, system);
+      assert.ok(orbitThen(system, name, SHAKEN_FROM) !== null, "while it is a body");
+      assert.equal(orbitThen(system, name, world.age), null, "once it is lost");
     });
   }
 });
@@ -250,28 +265,26 @@ const lossIn = (read: Sketch, name: string, from: number, until: number) => {
 };
 
 test("a moon shaken loose from sixty degrees is lost at one time, whatever age it is read at", async (t) => {
-  const { star } = PICKS.shakenLoose.plan;
-  for (const { seed, body: planet, system, moments, label } of examplesOf("shakenLoose")) {
-    await t.test(label, () => {
-      const [before] = moments;
-      const { age } = planet.physics;
-      const { name: sun, physics } = system.bodies[planet.parent ?? 0];
+  for (const world of SHAKEN_LOOSE) {
+    await t.test(world.label, () => {
+      const { age } = world;
+      const system = tracedSystem(1, planOf(world));
+      const name = shakenOf(world, system);
+      const { name: sun, physics } = system.bodies[0];
       const ended = wholeIn(SUN_MASS, physics.metals ?? 0) * SHED;
-      const later = [2 * age, ended].map((read) => tracedSystem(seed, { star, age: read }));
-      const left = later[1].bodies.find(({ name }) => name === sun);
+      const later = [2 * age, ended].map((read) => tracedSystem(1, planOf(world, read)));
+      const left = later[1].bodies.find((body) => body.name === sun);
       assert.ok(left !== undefined && left.physics.mass < 0.6 * SUN_MASS, "its star has shed");
-      for (const name of shakenLooseOf(planet, system, seed)) {
-        const loss = lossIn(system, name, before, age);
-        const bodyAt = (moment: number) =>
-          sketchSystem(seed, { star, age: moment }).bodies.some((body) => body.name === name);
-        assert.ok(loss > before && loss < age, `${name} is lost at ${loss / GIGAYEAR}`);
-        for (const read of later) {
-          assert.equal(lossIn(read, name, before, age), loss, `${name} read later`);
-          assert.ok(!read.bodies.some((body) => body.name === name), `${name} comes back`);
-        }
-        assert.ok(bodyAt(loss * (1 - 1e-9)), `${name} just before its loss`);
-        assert.ok(!bodyAt(loss * (1 + 1e-9)), `${name} just after its loss`);
+      const loss = lossIn(system, name, SHAKEN_FROM, age);
+      const bodyAt = (moment: number) =>
+        laidAs(world, moment).bodies.some((body) => body.name === name);
+      assert.ok(loss > SHAKEN_FROM && loss < age, `lost at ${loss / GIGAYEAR}`);
+      for (const read of later) {
+        assert.equal(lossIn(read, name, SHAKEN_FROM, age), loss, "read later");
+        assert.ok(!read.bodies.some((body) => body.name === name), "it comes back");
       }
+      assert.ok(bodyAt(loss * (1 - 1e-9)), "just before its loss");
+      assert.ok(!bodyAt(loss * (1 + 1e-9)), "just after its loss");
     });
   }
 });

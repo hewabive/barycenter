@@ -32,6 +32,7 @@ import { type Named, RUNS } from "../src/solar.ts";
 import { scatter } from "../src/sphere.ts";
 import { examplesOf } from "./examples.ts";
 import { surveyed } from "./systems.ts";
+import { BARE_AND_STRUCK, laidAs } from "./worlds.ts";
 
 const seeds = [1, 2, 4, 6, 7, 10, 11, 12, 16, 21, 24, 26, 36, 73, 81, 102, 138, 305, 344, 2161];
 
@@ -72,9 +73,18 @@ test("a bare body keeps the craters struck in it and air, a sea and gas leave no
       thinlyStruck(body, body.name);
     }
   }
-  for (const { body, label } of examplesOf("thinlyStruck")) {
-    await t.test(label, () => {
-      thinlyStruck(body, label);
+  for (const world of BARE_AND_STRUCK) {
+    await t.test(world.label, () => {
+      const { bodies } = laidAs(world);
+      const body = bodies.find(({ parent, physics }) => parent === 0 && physics.mass < 1e23);
+      assert.ok(body !== undefined);
+      const { air, heat, ice, impacts, age } = body.physics;
+      assert.ok(air === 0 && ice === 0 && heat < 600, "a bare body");
+      assert.ok(impacts !== undefined);
+      const { craters, since } = impacts;
+      assert.deepEqual([age > since, craters > 0], [world.stands, world.struck]);
+      assert.ok(body.relief.craters <= 0.4, `${body.relief.craters}`);
+      thinlyStruck(body, world.label);
     });
   }
 });

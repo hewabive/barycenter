@@ -60,8 +60,6 @@
     "nitrogenSea": [[3, "Vituis"], [7, "Hatua"]],
     "beyondModule": [[113, "Halir"], [218, "Rishal"], [239, "Ketus"]],
     "innerLit": [[5, "Zevea"], [31, "Zedoon"], [44, "Mom"]],
-    "thinlyStruck": [[125, "Rion"], [236, "Zetuon"], [561, "Moshal"]],
-    "shakenLoose": [[22, "Tanom", [0.2]]],
     "mooned": [[2, "Arliis"]],
     "moonedBeside": [[2, "Arliis"]],
     "pairLit": [[13, "Nolim"]],
@@ -77,7 +75,6 @@
     "steamGoneWild": [[3, "Eltua"], [7, "Hasham"], [7, "Ketun"], [7, "Vilix"]],
     "rainedSeaSettled": [[13, "Nonom"]],
     "waterLost": [[7, "Nomith"], [12, "Susham"]],
-    "justFinished": [[61, "Tarax"], [65, "Kerax"]],
     "warmedByStar": [[7, "Vivea"]],
     "vaporHeld": [
       [2, "Ritul"],

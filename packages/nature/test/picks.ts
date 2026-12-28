@@ -12,12 +12,10 @@ import {
 } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
 import {
-  ASTRONOMICAL_UNIT,
   BOLTZMANN,
   CRITICAL,
   classOf,
   DALTON,
-  EARTH_MASS,
   escapeOf,
   floodedOf,
   GIGAYEAR,
@@ -29,7 +27,6 @@ import {
   RADIATION,
   SUN_MASS,
   YEAR,
-  yearOf,
 } from "../src/physics.ts";
 import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
@@ -61,15 +58,10 @@ const RUNGS = 5;
 const EYE_ICE = 0.5;
 const MODULE_REACH = { least: 0.1, most: 5 };
 
-const SUN_PRIME: Plan = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
 const SUN_LATE: Plan = { star: SUN_MASS, age: 12.5 * GIGAYEAR };
 const WILD_LATE: Plan = { star: null, age: 12 * GIGAYEAR };
 const WILD_SETTLED: Plan = { ...WILD_LATE, detail: 8 };
 const WILD_YOUNG: Plan = { star: null, age: 0.01 * GIGAYEAR };
-const WILD_FINISHED: Plan = { star: null, age: 0.015 * GIGAYEAR };
-const FINISHED_WITHIN = 0.007 * GIGAYEAR;
-const FINISHED_AT = 0.8 * ASTRONOMICAL_UNIT;
-const FINISHED_LEAST = 0.1 * EARTH_MASS;
 const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
@@ -99,20 +91,13 @@ const PAST_STEPS = 40;
 const ROUNDED_FIRST = GIGAYEAR;
 const ROUNDED = 0.5;
 const MELT_BEFORE = 0.0035 * GIGAYEAR;
-export const SHAKEN_FROM = 0.2 * GIGAYEAR;
 const GROWN = 1e-3;
 const MELTED = 0.5;
 export const FALL_EVE = 1e-3;
-const THIN_CRATERS = 0.4;
-const BARE_HEAT = 600;
-const BARE_MASS = 1e23;
 const MANTLE_HOT = 2000;
 const WALKED = 20;
 const FREEZING_EDGE = 5;
 const RAIN_FINE = 1e-4;
-const UNBORN = 0;
-const SPARED = 1;
-const STRUCK_KINDS = 3;
 
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 
@@ -147,25 +132,6 @@ function laidAt(seed: number, plan: Plan, age: number): Sketch {
   const system = laidNow.get(key) ?? sketchSystem(seed, { ...plan, age });
   laidNow.set(key, system);
   return system;
-}
-
-export function shakenLooseOf(planet: Body, { bodies }: Sketch, seed: number): string[] {
-  const before = laidAt(seed, SUN_PRIME, SHAKEN_FROM).bodies;
-  const then = before.find(({ name }) => name === planet.name);
-  const listed = new Set(bodies.flatMap(({ swallowed }) => swallowed.map(({ name }) => name)));
-  return before
-    .filter(({ name, parent, shared }) => {
-      if (then === undefined || parent !== then.id || shared === null) {
-        return false;
-      }
-      const lead = before.find(({ id }) => id === shared.with)?.name;
-      return (
-        !listed.has(name) &&
-        !bodies.some((body) => body.name === name) &&
-        bodies.some((body) => body.name === lead && body.parent === planet.id)
-      );
-    })
-    .map(({ name }) => name);
 }
 
 const heavyMoonsOf = (body: Body, { bodies }: Sketch) =>
@@ -405,17 +371,6 @@ const warmWithin = (body: Body, system: Sketch) => {
   const host = hostOf(body, system);
   return host !== undefined && givenOff(host.physics.heat) > 2 * givenOff(brightOf(host));
 };
-
-const bareSmall = ({ physics }: Body) =>
-  physics.air === 0 && physics.heat < BARE_HEAT && physics.mass < BARE_MASS && physics.ice === 0;
-
-function struckKindOf({ physics }: Body): number {
-  const { craters, since } = physics.impacts ?? { craters: 0, since: 0 };
-  return physics.age < since ? UNBORN : craters === 0 ? SPARED : SPARED + 1;
-}
-
-const thinlyStruck = (body: Body) =>
-  solid(body) && bareSmall(body) && body.relief.craters <= THIN_CRATERS;
 
 const firstMoonOf = (body: Body, { bodies }: Sketch) =>
   bodies.find((moon) => moon.parent === body.id);
@@ -772,22 +727,6 @@ export const PICKS = {
     count: 3,
     where: (body, system) => airless(body, system) && warmWithin(body, system),
   },
-  thinlyStruck: {
-    plan: { star: null },
-    most: 1000,
-    count: 1,
-    rungs: STRUCK_KINDS,
-    where: thinlyStruck,
-    rungOf: struckKindOf,
-  },
-  shakenLoose: {
-    plan: SUN_PRIME,
-    most: 120,
-    count: 1,
-    where: (body, system, seed) =>
-      onRoot(body, system) && shakenLooseOf(body, system, seed).length > 0,
-    momentsOf: () => [SHAKEN_FROM],
-  },
   mooned: {
     plan: { star: null },
     most: 300,
@@ -888,24 +827,6 @@ export const PICKS = {
     most: 200,
     count: 2,
     where: (body, _, seed) => solid(body) && pastOf(body).length > 1 && lostWater(body, seed),
-  },
-  justFinished: {
-    plan: WILD_FINISHED,
-    most: 300,
-    count: 2,
-    where: (body, system) => {
-      const { mass, orbit, year, age, impacts } = body.physics;
-      const since = impacts?.since ?? Number.POSITIVE_INFINITY;
-      return (
-        solid(body) &&
-        onRoot(body, system) &&
-        mass >= FINISHED_LEAST &&
-        orbit <= FINISHED_AT &&
-        year >= yearOf(FINISHED_AT, SUN_MASS) &&
-        since <= age &&
-        age - since <= FINISHED_WITHIN
-      );
-    },
   },
   warmedByStar: {
     plan: WILD_EARLY,

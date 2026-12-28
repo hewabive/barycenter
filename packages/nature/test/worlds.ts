@@ -535,6 +535,82 @@ export const SWUNG_LOOSE: World[] = [120, 130, 140].map((near) => ({
   },
 }));
 
+export const SHAKEN_LOOSE: World[] = [0.002, 0.005, 0.01].map((earths) => ({
+  label: `a planet as the Earth at 3 AU whose tide carries off a moon of ${earths} Earths with a mate at sixty degrees`,
+  age: 4.5 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 3 * ASTRONOMICAL_UNIT,
+            mass: EARTH_MASS,
+            made: { gas: 0 },
+            moons: [{ mass: earths * EARTH_MASS, orbit: 2e7, stretch: 0, beside: 1e17 }],
+          },
+        ],
+      },
+    ],
+  },
+}));
+
+const rockWhole = (units: number, mass: number, whole: number): GivenPlanet => ({
+  orbit: units * ASTRONOMICAL_UNIT,
+  mass,
+  made: { gas: 0, water: 0 },
+  done: whole,
+});
+
+export const JUST_FINISHED: World[] = [0.65, 0.72, 0.8].flatMap((units) =>
+  [9e6, 12e6].map((years) => ({
+    label: `a planet of 0.3 Earths at ${units} AU of half a Sun, whole at ${years / 1e6} million years`,
+    age: 1.5e7 * YEAR,
+    layout: {
+      star: { mass: 0.5 * SUN_MASS },
+      zones: [{ planets: [rockWhole(units, 0.3 * EARTH_MASS, years * YEAR)] }],
+    },
+  })),
+);
+
+const WHOLE_LATE = 3e7 * YEAR;
+
+export const BARE_AND_STRUCK: (World & { stands: boolean; struck: boolean })[] = [
+  { told: "still gathering", age: 4e6 * YEAR, beside: true, stands: false, struck: false },
+  {
+    told: "with nothing left to strike it",
+    age: GIGAYEAR,
+    beside: false,
+    stands: true,
+    struck: false,
+  },
+  {
+    told: "struck for 50 thousand years",
+    age: WHOLE_LATE + 5e4 * YEAR,
+    beside: true,
+    stands: true,
+    struck: true,
+  },
+].flatMap(({ told, age, beside, stands, struck }) =>
+  [1.6, 2, 2.5].map((units) => ({
+    label: `a bare body of 3e22 kg at ${units} AU, ${told}`,
+    age,
+    stands,
+    struck,
+    layout: {
+      star: { mass: SUN_MASS },
+      zones: [
+        {
+          planets: [
+            rockWhole(units, 3e22, WHOLE_LATE),
+            ...(beside ? [rockWhole(1, EARTH_MASS, 1e7 * YEAR)] : []),
+          ],
+        },
+      ],
+    },
+  })),
+);
+
 export const DRAWN_OVAL: World[] = [0.115, 0.12, 0.125].map((units) => ({
   label: `a gas giant drawn in by a Sun from ${units} AU and a stretch of 0.7`,
   age: 11 * GIGAYEAR,

@@ -33,6 +33,7 @@ import { gatheringsOf, sketchSystem } from "../src/system.ts";
 import { BORN_SHARE } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
+import { JUST_FINISHED, laidAs } from "./worlds.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MYR = 1e6 * YEAR;
@@ -406,14 +407,20 @@ test("a body without gas too light to clear its orbit lies in a belt far out, an
 });
 
 test("a rocky planet is finished by an impact whose ring of rubble fades within a hundred million years", async (t) => {
-  for (const { seed, name, label } of examplesOf("justFinished")) {
-    await t.test(label, () => {
+  for (const world of JUST_FINISHED) {
+    await t.test(world.label, () => {
+      const at = (age: number) => {
+        const [star, planet] = laidAs(world, age * MYR).bodies;
+        assert.ok(planet.parent === star.id);
+        return { star: star.physics, planet: planet.physics };
+      };
+      const { impacts, age } = at(15).planet;
+      const since = impacts?.since ?? Number.POSITIVE_INFINITY;
+      assert.ok(since <= age && age - since <= 7 * MYR, "its last impact is just over");
       const ringAt = (age: number) => {
-        const { bodies } = sketchSystem(seed, { star: null, age: age * MYR });
-        const planet = bodies.find((body) => body.name === name);
-        assert.ok(planet !== undefined && planet.parent !== null);
-        const { orbit } = planet.physics;
-        return bodies[planet.parent].physics.disks.find(
+        const { star, planet } = at(age);
+        const { orbit } = planet;
+        return star.disks.find(
           ({ inner, outer, gas }) =>
             inner > 0.85 * orbit &&
             inner < orbit &&
