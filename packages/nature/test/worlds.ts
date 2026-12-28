@@ -183,8 +183,22 @@ export interface Torn {
   label: string;
 }
 
-export const tornMoons = (): Torn[] =>
-  TORN.flatMap((world) => {
+const ovalMoons = (world: World, stretch: number): World => ({
+  ...world,
+  layout: {
+    ...world.layout,
+    zones: world.layout.zones.map((zone) => ({
+      ...zone,
+      planets: zone.planets.map(({ moons = [], ...planet }) => ({
+        ...planet,
+        moons: moons.map((moon) => ({ ...moon, stretch })),
+      })),
+    })),
+  },
+});
+
+export const tornMoons = (stretch = 0): Torn[] =>
+  TORN.map((world) => ovalMoons(world, stretch)).flatMap((world) => {
     const system = laidAs(world);
     return system.bodies
       .filter(({ freed }) => freed !== null)

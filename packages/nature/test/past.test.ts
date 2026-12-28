@@ -742,6 +742,20 @@ test("a moon torn from its planet keeps each step it had there", async (t) => {
   }
 });
 
+test("a moon laid on a stretched orbit has one past of its years by its planet, read before it is torn away or after", async (t) => {
+  for (const torn of tornMoons(0.1)) {
+    const { held, later } = tornReads(torn);
+    const todo =
+      held.physics.pulls === undefined
+        ? undefined
+        : "read after, its past leaves out the tides it had by its planet, so 20 to 26 of its steps part, issue #757";
+    await t.test(torn.label, { todo }, () => {
+      const parted = later.map(({ bodies: [body] }) => partedAt(held.physics, body.physics));
+      assert.deepEqual(parted, [[], [], []]);
+    });
+  }
+});
+
 const MOONED: World[] = [
   ROUNDED_MOONS,
   WARM_MOONS,
