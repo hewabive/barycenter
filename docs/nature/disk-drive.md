@@ -26,4 +26,7 @@ Tests: `packages/nature/test/torque.test.ts`.
 
 ## Known wrong
 
+- Which of the gas sweeps the grains, which lie near the middle plane, is not settled; ours go with the mean of the whole column. In runs with a magnetic wind (Aoyama and Bai 2023, their figure 10, read from its lines, the gas taken as a Gaussian) the gas 0.2 heights up moves at 0.41, 2.3 and 2.2 times that mean in the gaps of planets of 1, 3 and 5 thermal masses.
+- It weighs most where a gap stands near the star. With the wind's part of our flow at 0.41 of itself disks with a ring at 4 to 12 AU round a Sun keep 9 Earths of dust at 3 million years, at 2.3 times itself 0.1, a factor of 85, and as it is 2. With a ring at 12 to 40 AU they keep 8, 5 and 9, as the drift there beats the gas (20 disks and more each, computed here).
+- The gas falls in by a stirring of 2.2·10^-3 where its grains are stirred by 3·10^-4 ([dust](dust.md)). Both hold only where the gas falls above the grains, yet they go with it.
 - The lever arm of 3 lies inside what is measured round the youngest stars, 1.6 to 5, and under the 4 and more of the jets of atoms (Tabone and others 2022, their section 4.1). Most slow winds of molecules have 1.6 to 1.8 (Pascucci and others 2023, their section 4.1.3). At 2 the stars take in a third of what is counted at a million years, and disks live 7 percent shorter (computed here).
