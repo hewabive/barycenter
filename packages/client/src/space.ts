@@ -1616,7 +1616,10 @@ export function createSpace(
       shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light * exposure.value);
     });
     for (const haze of spread.drifts) {
-      haze.mesh.visible = haze.show(exposure.value);
+      const star = found.find(({ look }) => look === haze.owner);
+      const { r, g, b } = haze.owner.ember;
+      const glare = gaze.lens && star ? star.light * Math.min(r, g, b) * PER_TURN : 0;
+      haze.mesh.visible = haze.show(exposure.value, glare * exposure.value);
     }
     for (const { mesh, peak } of beams) {
       mesh.visible = peak * exposure.value > HAZE_SHOWN;
