@@ -659,18 +659,32 @@ export function formingOf(
       core.stretchTo(share * stretches[index]);
     }
   };
+  const opened = new Set<Entry>();
   const cut = (group: Entry[], link: number) => {
     const low = group[link];
-    const [inner, outer] = [group.slice(0, link + 1), group.slice(link + 1)].map((part) =>
-      paceOf(part.map(memberOf)),
-    );
-    const share = inner >= outer ? 1 - PASSED : 1 + PASSED;
     low.outer = null;
     low.loose = 0;
-    for (const { core, before } of entries.slice(entries.indexOf(low) + 1)) {
-      core.state.orbit *= share;
-      before.orbit *= share;
+    opened.add(low);
+  };
+  const layFreed = () => {
+    const groups = groupsOf();
+    for (const [index, inner] of groups.slice(0, -1).entries()) {
+      const low = inner[inner.length - 1];
+      if (!opened.has(low)) {
+        continue;
+      }
+      const outer = groups[index + 1];
+      const [near, far] = [inner, outer].map((freed) => {
+        rest(freed);
+        return paceOf(freed.map(memberOf));
+      });
+      const share = near >= far ? 1 - PASSED : 1 + PASSED;
+      for (const { core, before } of entries.slice(entries.indexOf(low) + 1)) {
+        core.state.orbit *= share;
+        before.orbit *= share;
+      }
     }
+    opened.clear();
   };
   const settle = () => {
     const waiting = groupsOf();
@@ -682,6 +696,7 @@ export function formingOf(
         waiting.push(group.slice(0, link + 1), group.slice(link + 1));
       }
     }
+    layFreed();
   };
   const looseningOf = (groups: Entry[][]) => {
     const growths = new Map<Entry, number>();
@@ -707,6 +722,7 @@ export function formingOf(
         }
       }
     }
+    layFreed();
   };
   const ovalOf = ({ core }: Entry) => ({ orbit: core.state.orbit, stretch: core.stretch });
   const crossingsOf = () => {

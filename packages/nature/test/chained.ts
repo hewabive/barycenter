@@ -31,7 +31,7 @@ interface Quiet {
   fluxAt(time: number): number;
 }
 type Start = Given["start"];
-export type Chained = Pick<Forming, "bodies" | "merged" | "fallen">;
+export type Chained = Pick<Forming, "bodies" | "merged" | "fallen" | "caught">;
 
 const widthOf = (heat: number, orbit: number) =>
   Math.sqrt((heat * BOLTZMANN * orbit) / (GRAVITY * SUN_MASS * GAS_WEIGHT * DALTON));

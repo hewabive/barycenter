@@ -366,10 +366,19 @@ test("from the seeds, the gas and the pebbles of Lambrechts and others 2019 an e
   assert.ok(kept >= 5, `${kept} of 6`);
 });
 
+const WANDERED = Array.from({ length: 6 }, (_, run) => wanderedChain(run));
+
+test("a pair that lets go of a commensurability passes it: from the bodies and the gas of Izidoro and others 2017 fewer than two are caught for each body they begin with", () => {
+  for (const [run, { bodies, merged, fallen, caught }] of WANDERED.entries()) {
+    const begun = bodies.length + merged + fallen;
+    assert.ok(caught < 2 * begun, `run ${run}: ${caught} caught of ${begun} bodies`);
+  }
+});
+
 test("from the bodies and the gas of Izidoro and others 2017 the inner edge keeps 5 to 10 planets inside 0.5 AU, half of them under 5.5 Earths, as theirs", () => {
   const all: number[] = [];
-  for (let run = 0; run < 6; run++) {
-    const left = innerOf(wanderedChain(run), 0.5).map(({ earths }) => earths);
+  for (const [run, chain] of WANDERED.entries()) {
+    const left = innerOf(chain, 0.5).map(({ earths }) => earths);
     assert.ok(left.length >= 5 && left.length <= 10, `run ${run}: ${left}`);
     all.push(...left);
   }
