@@ -10,11 +10,11 @@ import { type Mixture, metalsOf } from "./cloud.ts";
 import {
   apartOf,
   type Beside,
+  bornStretchOf,
   boundaryOf,
   type Core,
   type CoreState,
   carriedBy,
-  coldOf,
   coreOf,
   emptyPlace,
   haltOf,
@@ -22,7 +22,6 @@ import {
   type Medium,
   type Member,
   mediumOf,
-  radiusOf,
   STABLE,
   STEP,
   weakenedOf,
@@ -104,7 +103,7 @@ export interface Forming {
 }
 
 export interface Given {
-  start: { mass: number; orbit: number }[];
+  start: { mass: number; orbit: number; stirred?: number }[];
   dust: Dust;
   mediumOf(beside: Beside): Medium;
 }
@@ -420,19 +419,17 @@ export function formingOf(
     const { orbit, id } = waiting;
     medium.fill(place, orbit, time);
     const first = firstAt(orbit);
-    place.size = radiusOf(first, place.bulk);
     const asked = SEEDS.grown * first;
     const half = zoneOf(orbit, asked, star);
     const lying = swarm.solidsIn(orbit - half, orbit + half);
-    waiting.calm = coldOf(place, orbit, star, lying / (4 * Math.PI * orbit * half)) || waiting.calm;
+    waiting.calm = bornStretchOf(place) || waiting.calm;
     if (!(asked > 0 && lying >= asked)) {
       return undefined;
     }
     const [gathered, hours] = [FREEZING.map(() => 0), noHours()];
     const all = { rows: hours, share: 1 };
     swarm.drain(orbit - half, orbit + half, -Real.log1p(-asked / lying), gathered, all);
-    const stirred = place.surface > 0 ? 0 : waiting.calm;
-    return begunOf(orbit, id, time, gathered, hours, stirred);
+    return begunOf(orbit, id, time, gathered, hours, waiting.calm);
   };
   const sow = (time: number) => {
     for (const entry of entries) {
@@ -934,13 +931,10 @@ export function formingOf(
   };
   const stream = (span: number) => {
     const eaters = entries.map((entry): Eater => {
-      const { core, near, far } = entry;
+      const { core } = entry;
       const mass = massOf(entry);
       const half = zoneOf(core.state.orbit, mass, star);
-      const [low, high] = [
-        Math.max(core.state.orbit - half, near),
-        Math.min(core.state.orbit + half, far),
-      ];
+      const [low, high] = reachedBy(entry);
       const isEating = !frozen(entry) && high > low;
       return {
         near: low,
@@ -970,6 +964,28 @@ export function formingOf(
         gathered[band] += mass;
         own.pebbles[band] += mass;
       }
+    }
+  };
+  const reachedBy = ({ core: { state }, near, far }: Entry): [low: number, high: number] => {
+    const half = zoneOf(state.orbit, state.solids + state.gas, star);
+    return [Math.max(state.orbit - half, near), Math.min(state.orbit + half, far)];
+  };
+  const calmed = () => {
+    const zones = entries.map(reachedBy);
+    const lay = () => zones.map(([low, high]) => (high > low ? swarm.solidsIn(low, high) : 0));
+    const before = lay();
+    swarm.takeIn();
+    for (const [index, lying] of lay().entries()) {
+      const { state } = entries[index].core;
+      const old = lying > 0 ? before[index] / lying : 1;
+      if (!(old < 1 && state.eccentricity > 0)) {
+        continue;
+      }
+      enter(entries[index]);
+      medium.fill(place, state.orbit, state.time);
+      const born = Real.pow(bornStretchOf(place), 2);
+      state.eccentricity = old * state.eccentricity + (1 - old) * born;
+      state.inclination = old * state.inclination + ((1 - old) * born) / 4;
     }
   };
   const feed = (span: number, before: Map<Core, { flux: number; layer: number }>) => {
@@ -1005,7 +1021,7 @@ export function formingOf(
         }
       }
     }
-    swarm.takeIn();
+    calmed();
     stream(span);
   };
   const record = (entry: Entry) => {
@@ -1017,9 +1033,9 @@ export function formingOf(
   };
   let time = 0;
   let spanLeft = Number.POSITIVE_INFINITY;
-  for (const { mass, orbit } of given?.start ?? []) {
+  for (const { mass, orbit, stirred } of given?.start ?? []) {
     const gathered = FREEZING.map((_, band) => (band === 0 ? mass : 0));
-    entries.push(begunOf(orbit, next++, time, gathered));
+    entries.push(begunOf(orbit, next++, time, gathered, noHours(), stirred));
   }
   const most = STEPS_MOST * (orbits.length + entries.length);
   while (time < disk.end && steps < most) {

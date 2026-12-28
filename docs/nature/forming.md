@@ -2,14 +2,15 @@
 
 All the seeds of one disk grow together through its gas (`formingOf`), each by the rules of [cores](cores.md), on one disk of planetesimals and one flow of pebbles, until the gas ends. It returns the bodies then, each with the solids it took by the heat at which they condensed and the belts no core took. The generator lays every zone round 0.1 Suns or more whose heaviest star is of up to 5 by it alone ([layout](layout.md)).
 Code: `packages/nature/src/forming.ts` (`formingOf`), `swarm.ts` (`swarmOf`), `cores.ts` (`grindOf`, `pieceOf`, `strengthOf`), `packages/nature/forming/module.ts`.
-Tests: `packages/nature/test/forming.test.ts`, `grinding.test.ts`; the [sheet](../generated/forming.md).
+Tests: `packages/nature/test/forming.test.ts`, `seeds.test.ts`, `grinding.test.ts`; the [sheet](../generated/forming.md).
 Its checks against observed planets and NGPPS are in [forming-checks](forming-checks.md).
 
 ## Seeds
 
-- A seed begins as one body of 100 first masses, a first mass being that of one planetesimal, as soon as the ring it feeds from holds that much, and it takes its solids out of that ring (`SEEDS`). So bodies grow from the planetesimals of [dust](dust.md) alone, and nothing is put in by hand. One that begins where the gas has gone finds them as calm as they last were there under it (chosen for play).
+- A seed begins as one body of 100 first masses, a first mass being that of one planetesimal, as soon as the ring it feeds from holds that much, and it takes its solids out of that ring (`SEEDS`). So bodies grow from the planetesimals of [dust](dust.md) alone, and nothing is put in by hand.
 - It stands for the largest body of its ring: Liu and others (2020, their section 2.5) put that at 100 to 1000 of the mass the many have. While the ring makes heavier bodies than its first, a lighter core is brought up to 100 of them out of the ring, its books kept (`raise`; derived here; tested).
-- The swarm it begins in is calm, stirred by itself alone (chosen for play).
+- Planetesimals are born calm: their mean eccentricity is half of η, by which the gas lags the orbit, and their inclination half of that, as the filament they fall out of is some η of its orbit wide (Lorek and Johansen 2022, their section 3.2), and at least 10^-5 where η is nought, as 10^-6 and 10^-5 gave Liu and others (2019b) the same (`bornStretchOf`).
+- Those made in the zone of a core lie with the ones it has stirred, at the mean of the squares by mass (derived here; tested). Where the gas has gone they are as calm as those last born there (chosen for play).
 - A body under 0.01 Earths, the mass NGPPS gives its embryos (Emsenhuber and others 2021a, their Table 1), is still one of the planetesimals: striking a larger one it is eaten, and after the gas it eats on ([feeding](feeding.md)). Its record runs from its seed all the same ([gathering](gathering.md)).
 - Places lie even in the logarithm of the distance from the inner edge of the gas ([disk-gas](disk-gas.md)) to 40 AU times the cube root of the star in Suns (Emsenhuber and others 2021a; Burn and others 2021), no two closer than 10 Hill radii of an embryo, until a hundred draws in a row find no room. They so stand 15 apart on the mean, as embryos are born in the runs of Voelkel and others (2021), who find 10 once they have grown.
 - That makes about 200 round a Sun and 120 round a fifth of one. NGPPS gives every disk 100, 28 apart (Emsenhuber and others 2021a, their section 4.5), which leaves ground that no small body feeds on.

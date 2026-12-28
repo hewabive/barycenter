@@ -19,6 +19,8 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, ca
 - The example planet of NGPPS (Emsenhuber and others 2021a, their Fig. 8, in place at 9.55 AU) has 0.087 Earths at 10^4 years, 1 at 0.48 million years and a capture radius then 9 times its core; the track gives 0.074, 0.42 million years and 12, held to 0.05 to 0.15, 0.24 to 1 and 4.5 to 18.
 
 - Bodies of 100 km at 2 g/cm³, set to grow as their rings fill and not ground, reach the mass of the Moon at 0.34, 0.75, 0.42, 0.83 and 0.75 million years, where those of Voelkel and others (2021, their figures 2 to 4, without pebbles) do at 0.26, 0.55, 0.38, 0.65 and 0.7: 6 Earths of planetesimals at 0.6 and 1 AU, 13 at 1 and 1.5, and 27 at 2. Held to a factor of 2.5.
+- The heaviest of planetesimals born calm gains 1.5, 1.2 and 1.0 times in ten thousand years what figure 4 of Lorek and Johansen (2022) shows at 5, 10 and 25 AU, on their gas and their surface of solids (held to a factor of 2; tested). Given the course of that surface, which thins as their ring spreads, our eating keeps to their masses within 30 percent from 2 to 25 AU for a million years (computed here).
+- In the ring of Liu and others (2019b, their figure 6a) at 2.7 AU a body goes from 0.002 to 0.01 Earths in 0.21 to 0.24 million years, theirs in 0.21 (computed here).
 
 ## Among bodies that grind
 

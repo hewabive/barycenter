@@ -1095,7 +1095,7 @@ test("a stretched orbit weakens the torque as Emsenhuber and others 2021a print 
   }
 });
 
-test("the torque opens the zone of outward migration of Liu and others 2019, their Fig. 2a", () => {
+test("the torque opens the zone of outward migration of Liu and others 2019a, their Fig. 2a", () => {
   const turbulence = 1e-3;
   for (const [orbit, low, high] of [
     [0.1, 2.0, 12.0],

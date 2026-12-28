@@ -160,6 +160,7 @@ const STRENGTH = {
   size: 0.01,
   bound: 9,
 };
+const BORN = { share: 0.5, least: 1e-5 };
 const PIECES = { stirred: 73, calm: 0.5 };
 const WEARING = { crumbs: 5 / 3, largest: 0.2, calming: 2 / 15, reach: 60, step: 0.05 };
 export const DRAG = { coefficient: 1, friction: 1.211, reynolds: 20, crossing: 2e-19 };
@@ -698,6 +699,11 @@ export function coldOf(place: Place, orbit: number, star: number, solids: number
       Real.pow(bulk, 2 / 15)) /
     (Real.pow(DRAG.coefficient * gas, 0.2) * Real.pow(star, 0.4))
   );
+}
+
+export function bornStretchOf({ surface, height, surfaceFall, heatFall }: Place): number {
+  const headwind = 0.5 * height * height * Math.abs(pressureFallOf(surfaceFall, heatFall));
+  return surface > 0 ? Math.max(BORN.least, BORN.share * headwind) : 0;
 }
 
 export const drinkingReachOf = (mass: number, star: number) =>
