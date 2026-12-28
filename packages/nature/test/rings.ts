@@ -211,11 +211,13 @@ export function cradlesOf(seeds: number[]): Cradles {
           continue;
         }
         const label = `seed ${seed} at ${years}, ${body.name}`;
-        const { mass, radius, orbit, stretch } = body.physics;
-        const whole =
-          grown.flatMap(({ bodies }) => bodies).find(({ name }) => name === body.name)?.physics
-            .mass ?? 0;
-        assert.ok(starborn(sun) && years < 1e7 && mass < whole, `${label}: still growing`);
+        const { mass, gas, radius, orbit, stretch } = body.physics;
+        const whole = grown
+          .flatMap(({ bodies }) => bodies)
+          .find(({ name }) => name === body.name)?.physics;
+        const isGrowing =
+          whole !== undefined && (mass < whole.mass || (mass === whole.mass && gas < whole.gas));
+        assert.ok(starborn(sun) && years < 1e7 && isGrowing, `${label}: still growing`);
         const hold = hillOf(orbit * (1 - stretch), mass, sun.mass);
         const moons = system.bodies.filter((moon) => moon.parent === body.id);
         const lanes = drawn.bodies[body.id].disks.slice(-pieces.length);
