@@ -399,6 +399,30 @@ test("space takes the air over a frozen sea down to the edge of its night, howev
   }
 });
 
+test("a step in which all other gas flees while rock draws a great store of carbon to nothing never runs out of parts", () => {
+  const [carbon, nitrogen] = [GASES.indexOf("carbon dioxide"), GASES.indexOf("nitrogen")];
+  const [air, store, frost] = [100, 1e4, 1e-3];
+  const fleeing = {
+    aloftOf: (now: number[]) => now.map((amount, index) => (index === carbon ? 0 : amount)),
+    lostAt: () => 100 * air,
+    dragged: stocked({}),
+    recombined: stocked({}),
+    pull: PULL,
+  };
+  for (const pace of [10, 33, 35, 37, 39, 60, 63, 66, 100]) {
+    const { made, misses } = missesOf(() =>
+      fledApart(stocked({ nitrogen: air, "carbon dioxide": frost }), fleeing, {
+        total: store,
+        aloftOf: (left) => Math.min(left, frost),
+        fleeableOf: (left) => Math.min(left, frost),
+        leftAt: (passed) => surfaceWithin({ stood: store, end: 0, pace }, passed),
+      }),
+    );
+    assert.deepEqual([...misses], [], `${pace}`);
+    assert.ok(Math.abs(made[nitrogen] - 1) < 1e-9 && made[carbon] === 0, `${pace}: ${made}`);
+  }
+});
+
 test("light that takes all the air over a frozen sea leaves none, however near the balance of the step was found", () => {
   const whole = 6e18;
   for (const passing of [0, 1e-3, 100]) {

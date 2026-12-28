@@ -2550,9 +2550,10 @@ function steadyPart(
   longest: number,
   body: number,
   highestOf: () => number,
+  trace: number,
 ): number {
   const here = leftAt(passed);
-  const fallen = Math.max(FLED_GAS_PART * here, FLED_GAS_LEAST * body);
+  const fallen = Math.max(FLED_GAS_PART * here, FLED_GAS_LEAST * body, trace);
   const steadyOver = (part: number) => {
     const change = leftAt(passed + part) - here;
     return change > 0
@@ -2647,7 +2648,14 @@ export function fledWithin(
     parts += 1;
     if (dissolved !== null && leftAt !== undefined && openAt !== undefined) {
       const start = 1 - rest;
-      steady = steadyPart(openAt, start, Math.min(rest, 2 * steady), heavyOf(now), highestOf);
+      steady = steadyPart(
+        openAt,
+        start,
+        Math.min(rest, 2 * steady),
+        heavyOf(now),
+        highestOf,
+        trace,
+      );
       const rising = openAt(start + steady) > openAt(start);
       read = start + (rising ? steady : steady / 2);
       total = Math.max(0, leftAt(read) - gone[CARBON]);
