@@ -203,7 +203,9 @@ export const LAMPS: Claim = {
         tell("lent", lamp.source === star.id ? 0 : 1);
       }
       const heavy = system.bodies.some(
-        (other) => other.parent !== null && swayOf(system, other.id) >= 0.01,
+        (other) =>
+          (other.parent === star.id || other.parent === body.id) &&
+          swayOf(system, other.id) >= 0.01,
       );
       if (body.parent !== star.id || heavy) {
         continue;
