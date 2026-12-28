@@ -28,6 +28,27 @@ import { CHASING_AT_RIM, planOf, type World, YOUNG_STAR } from "./worlds.ts";
 const SEED = 6;
 const PLAN = { star: null };
 
+const steamedWith = (gas: number): World => ({
+  label: `a planet of 5.5 Earths that took ${gas} of its mass as gas, under less light than steam needs`,
+  age: 1.2 * GIGAYEAR,
+  layout: {
+    star: { mass: 0.456 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 0.162 * ASTRONOMICAL_UNIT,
+            mass: 5.46 * EARTH_MASS,
+            stretch: 0,
+            told: { gas, damp: 0.004 },
+            moons: [],
+          },
+        ],
+      },
+    ],
+  },
+});
+
 const RARE_STARS: (World & { kind: string })[] = [
   { kind: "red giant", suns: 1, age: 11.52 },
   { kind: "white supergiant", suns: 15, age: 0.0142 },
@@ -231,6 +252,27 @@ test("lava whose ocean has frozen lies under steam that still owes its heat, and
   assert.equal(older.cooling, 0);
   assert.equal(older.broken.length, 1);
   assert.match(older.broken[0], /^lava lies where /);
+});
+
+test("lava lies under steam that would rain alone where hydrogen keeps the ground that hot, and not once the hydrogen is taken away", () => {
+  const saidOf = (gas: number, isStripped: boolean) => {
+    const plan = planOf(steamedWith(gas));
+    const system = tracedSystem(1, plan);
+    const { physics } = system.bodies[1];
+    const { air, gases } = physics;
+    const [hydrogen] = gases;
+    if (isStripped) {
+      physics.gases = gases.map((share, at) => (at === 0 ? 0 : share / (1 - hydrogen)));
+      physics.air = air * (1 - hydrogen);
+    }
+    const tally: Tally = {};
+    const asked = { seed: 1, system, survey: surveySystem(1, plan) };
+    const { broken } = claimed(asked, LAVA.layout, tally, [LAVA]);
+    return { broken: broken.length, held: tally["claim-lava-held"] ?? 0 };
+  };
+  assert.deepEqual(saidOf(8e-5, false), { broken: 0, held: 1 });
+  assert.deepEqual(saidOf(8e-5, true), { broken: 1, held: 0 });
+  assert.deepEqual(saidOf(0, false), { broken: 0, held: 0 });
 });
 
 test("a claim whose counts are out of their bounds is told by its words", () => {
