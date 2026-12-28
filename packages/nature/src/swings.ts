@@ -94,6 +94,14 @@ function pulled(j: Vector, e: Vector, axis: Vector, relativity: number): [Vector
   ];
 }
 
+function heldWithin(j: Vector, e: Vector): { j: Vector; e: Vector } {
+  if (dot(e, e) < 1) {
+    return { j, e };
+  }
+  const whole = Math.sqrt(dot(j, j) + dot(e, e)) * (1 + Number.EPSILON);
+  return { j: mixed([j, 1 / whole]), e: mixed([e, 1 / whole]) };
+}
+
 function stepped(j: Vector, e: Vector, axis: Vector, relativity: number, step: number) {
   const [a1, b1] = pulled(j, e, axis, relativity);
   const [a2, b2] = pulled(
@@ -109,10 +117,10 @@ function stepped(j: Vector, e: Vector, axis: Vector, relativity: number, step: n
     relativity,
   );
   const [a4, b4] = pulled(mixed([j, 1], [a3, step]), mixed([e, 1], [b3, step]), axis, relativity);
-  return {
-    j: mixed([j, 1], [a1, step / 6], [a2, step / 3], [a3, step / 3], [a4, step / 6]),
-    e: mixed([e, 1], [b1, step / 6], [b2, step / 3], [b3, step / 3], [b4, step / 6]),
-  };
+  return heldWithin(
+    mixed([j, 1], [a1, step / 6], [a2, step / 3], [a3, step / 3], [a4, step / 6]),
+    mixed([e, 1], [b1, step / 6], [b2, step / 3], [b3, step / 3], [b4, step / 6]),
+  );
 }
 
 interface Swing {

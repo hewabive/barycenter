@@ -728,6 +728,38 @@ test("a moon lost from a planet that cycles keeps the cycles of its years, alike
   }
 });
 
+test("an orbit that begins all but upright to its puller swings to a stretch near 1 and never to it, and its light is a number over every window", () => {
+  const axis = { x: 0, y: 1, z: 0 };
+  for (const level of [0, 0.003, 0.02]) {
+    for (const oval of [0.001, 0.035, 0.3]) {
+      for (const turn of [0.2, 0.9, 1.5]) {
+        for (const relativity of [0, 3e-4, 0.01]) {
+          const [size, lift] = [Math.sqrt(1 - oval ** 2), Math.sqrt(1 - level ** 2)];
+          const start = {
+            j: { x: size * lift, y: size * level, z: 0 },
+            e: {
+              x: -oval * Math.sin(turn) * level,
+              y: oval * Math.sin(turn) * lift,
+              z: oval * Math.cos(turn),
+            },
+          };
+          const swept = sweptOf(start, axis, relativity, 60);
+          const label = `${level} ${oval} ${turn} ${relativity}`;
+          assert.ok(swept.most(0, 60) < 1 && swept.ends(0, 60).most < 1, label);
+          for (const [from, to] of [
+            [0, 0.5],
+            [0, 1.7],
+            [20, 30],
+          ]) {
+            const light = swept.mean(from, to);
+            assert.ok(light >= 1 && light < Number.POSITIVE_INFINITY, `${label}: ${light}`);
+          }
+        }
+      }
+    }
+  }
+});
+
 test("a swinging orbit is swept over its cycle as it goes, and over as many as a step holds", () => {
   const axis = { x: 0, y: 0, z: 1 };
   const lean = Math.PI / 3;
