@@ -55,6 +55,9 @@ export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
         const before = ringOf(at - 1, body.name);
         const now = ringOf(at, body.name);
         const passed = (ages[at] - ages[at - 1]) * GIGAYEAR;
+        const wide = looks[at - 1].bodies.find((each) => each.name === body.name);
+        const host = looks[at].bodies.find((each) => each.name === body.name);
+        const merged = wide !== undefined && grownSince(wide.physics, host?.physics);
         if (now !== undefined) {
           assert.ok(now.lasts >= 1e8 * YEAR && now.lasts <= 1e9 * YEAR, label);
           assert.ok(now.since >= 0 && now.since <= ages[at] * GIGAYEAR, label);
@@ -62,10 +65,7 @@ export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
         }
         if (before === undefined && now !== undefined) {
           born += 1;
-          const wide = looks[at - 1].bodies.find((each) => each.name === body.name);
           const covered = wide !== undefined && now.inner < 1.05 * wide.physics.radius;
-          const host = looks[at].bodies.find((each) => each.name === body.name);
-          const merged = wide !== undefined && grownSince(wide.physics, host?.physics);
           const isFresh = covered || now.since <= 1.001 * passed;
           const said = `${label}: fed since the last look, or its planet merged since: issue #709`;
           assert.ok(isFresh || merged, said);
@@ -84,7 +84,8 @@ export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
           Math.abs(now.since - before.since - passed) < 1e-3 * passed
         ) {
           thinned += 1;
-          assert.ok(now.mass < before.mass, `${label}: ${before.mass} to ${now.mass}`);
+          const said = `${label}: ${before.mass} to ${now.mass}, or its planet merged since: issue #709`;
+          assert.ok(now.mass < before.mass || merged, said);
         }
       }
     }
