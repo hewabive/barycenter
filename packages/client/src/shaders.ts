@@ -1065,9 +1065,10 @@ float gritOf() {
   float blur = max(spread.x, max(spread.y, spread.z));
   float total = 0.0;
 ${GRIT_SCALES.map(
-  (scale, index) =>
-    `  total += ${real(GRIT_DEPTHS[index])} * (1.0 - smoothstep(${real(0.25 / scale)}, ${real(1 / scale)}, blur))
-    * grains(vGrit * ${real(scale)}, ${Math.round(GRIT_SPAN * scale) - 1});`,
+  (scale, index) => `  if (gritty > 0.0 && blur < ${real(1 / scale)}) {
+    total += ${real(GRIT_DEPTHS[index])} * (1.0 - smoothstep(${real(0.25 / scale)}, ${real(1 / scale)}, blur))
+      * grains(vGrit * ${real(scale)}, ${Math.round(GRIT_SPAN * scale) - 1});
+  }`,
 ).join("\n")}
   return 1.0 + 2.0 * gritty * total;
 }
@@ -1216,6 +1217,7 @@ const SOLID = `
     albedo = mix(albedo, palette[2] * mix(${real(MUSH_SHADE)}, ${real(LAVA_SHADE)}, pool), mush);
     bump *= 1.0 - max(${real(MUSH_LEVEL)} * mush, pool);
   }
+#ifndef SKYLESS
   vec4 heap = vec4(0.0);
   vec2 level = vec2(${real(CLEAR_LEVEL)});
   vec2 peak = vec2(0.0);
@@ -1234,6 +1236,7 @@ const SOLID = `
     piled = deck.x * sentBy(heap.xw, level, peak);
     cover = piled.x;
   }
+#endif
 `;
 
 const GAS_UNIFORMS = `
@@ -1325,7 +1328,7 @@ const GAS = `
 
 const SOLID_STANCE = `
   float depth = bump * mix(1.0, 0.3, wet);
-  vec3 charted = albedo * hillshade(at, slope, depth);
+  vec3 charted = chart > 0.0 ? albedo * hillshade(at, slope, depth) : vec3(0.0);
 
 #ifdef TILED
   albedo *= mix(gritOf(), 1.0, wet);
@@ -1392,7 +1395,7 @@ float shutBy(float ball, float off) {
 
 float openAt(vec3 spot, int lamp) {
   vec4 bulb = bulbs[lamp];
-  if (bulb.w <= 0.0) {
+  if (bulb.w <= 0.0 || casters[0].w <= 0.0) {
     return 1.0;
   }
   vec3 up = bulb.xyz - spot;
@@ -1525,6 +1528,7 @@ vec3 grazedOf(vec3 passed, vec3 here, float deep, vec3 foot, vec3 back, vec3 sun
 `;
 
 const SOLID_LENT = `
+#ifndef SKYLESS
 #ifdef MEASURED
     vec2 sunward = sunwardOf(dot(lofty, suns[lamp]), thin);
     vec3 once = onceOf(veil, slanted, curl, sunward);
@@ -1533,18 +1537,23 @@ const SOLID_LENT = `
     }
     aired += shines[lamp] * open * singleOf(fog) * once
       * againOf(held, slanted, sunward.x, sideOf(dot(eye, suns[lamp])));
-    vec3 decked = shines[lamp] * open
-      * sentUp(vec3(1.0), vec3(${real(DECK_HELD)}), vec3(${real(DECK_DEEP)}), slanted, downward, 1.0);
-    veiled += decked * reachedOf(oversOne, downward);
-    wisped += decked * reachedOf(oversTwo, downward);
+    if (deck.x > ${real(DECK_SEEN)}) {
+      vec3 decked = shines[lamp] * open
+        * sentUp(vec3(1.0), vec3(${real(DECK_HELD)}), vec3(${real(DECK_DEEP)}), slanted, downward, 1.0);
+      veiled += decked * reachedOf(oversOne, downward);
+      wisped += decked * reachedOf(oversTwo, downward);
+    }
 #else
     aired += shines[lamp] * (${real(FOG_LIGHT)} * there * open) * crossed
       * lentTo(seen, dot(lofty, suns[lamp]), thin, dip);
+#endif
 #endif`;
 
 const SOLID_AIR = `
-  vec3 veiled = vec3(0.0);
   float midday = 0.0;
+  vec3 struck = vec3(1.0);
+#ifndef SKYLESS
+  vec3 veiled = vec3(0.0);
   float steep = max(dot(round, eye), 0.0);
   float away = length(cameraPosition - vPlace) / girth;
   float stand = sqrt(1.0 + 2.0 * steep * away + away * away);
@@ -1564,9 +1573,9 @@ const SOLID_AIR = `
   float slanted = max(slant, 1e-4);
   float curl = bentOf(slanted, thin);
   vec3 wisped = vec3(0.0);
-  vec3 struck = vec3(1.0);
 #else
   vec3 crossed = 1.0 - rimward * exp(-passed * exp(min(deep * deep, ${real(ALOFT_MOST)})));
+#endif
 #endif`;
 
 const SKY_SIDE = [0.14, 0.3];
@@ -1596,6 +1605,7 @@ vec3 laidOver(vec3 skied, vec3 below, vec3 gone, vec3 risen) {
 `;
 
 const SOLID_LIMB = `
+#ifndef SKYLESS
   vec3 through = exp(-veil * slant);
 #ifdef MEASURED
   vec3 risen = risenOf(fog, veil, slanted, albedo);
@@ -1631,6 +1641,7 @@ const SOLID_LIMB = `
     orbited = laidOver(skied, orbited, through, risen);
   }
   charted += fog * (1.0 - through) * (0.4 * pow(1.0 - steep, 3.0));
+#endif
   gl_FragColor = vec4(mix(orbited, charted, chart), 1.0);`;
 
 const FLUID_LIMB = `
@@ -1700,11 +1711,16 @@ const SOLID_FALL = `
       float phase = min(acos(clamp(dot(eye, suns[lamp]), -1.0, 1.0)), 3.1);
       fall = mix(fall, soiled(fall, dot(normal, eye), phase), dull);
     }
+    float dawned = smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high + spans[lamp]);
+#ifdef SKYLESS
+    struck = lamp == 0 ? vec3(open) : struck;
+    shone += shines[lamp] * (open * fall * dawned);
+#else
     vec2 downward = sunwardOf(high, thin);
     vec3 straight = straightOf(veil, downward);
     struck = lamp == 0 ? straight * open : struck;
-    shone += shines[lamp] * open
-      * (fall * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high + spans[lamp]) * straight + skyOf(fog, veil, downward));`;
+    shone += shines[lamp] * open * (fall * dawned * straight + skyOf(fog, veil, downward));
+#endif`;
 
 const SOLID_DAY = `
     float high = dot(round, suns[lamp]);
@@ -1712,13 +1728,20 @@ const SOLID_DAY = `
     if (there < 0.5) {
       continue;
     }
+#ifdef SKYLESS
+    if (high + spans[lamp] <= ${real(-TRUE_EDGE)}) {
+      continue;
+    }
+#endif
     open *= openAt(vPlace - modelMatrix[3].xyz, lamp);
     float day = smoothstep(0.0, ${real(DAY_EDGE[1])}, high);
 ${SOLID_FALL}
 #else
     float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * there;
     shone += shines[lamp] * (${real(DAYLIGHT)} * clamp(dot(normal, suns[lamp]), 0.0, 1.0) * day * open);
+#ifndef SKYLESS
     veiled += shines[lamp] * (${real(FOG_LIGHT)} * day * open * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0));
+#endif
 #endif
     midday = lamp == 0 ? day : midday;
 ${SOLID_LENT}`;
