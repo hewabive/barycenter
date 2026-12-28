@@ -18,7 +18,7 @@ export type Asks = "population" | "law" | "possible";
 export type Ours =
   | { sheet: "forming" | "stars"; row: string; whole?: Whole; shown?: string; unlike?: string }
   | { sheet: "regions"; row: string; unlike?: true }
-  | { sheet: "page"; row: string; theirs: Whole; ages: [number, number] }
+  | { sheet: "page"; row: string; theirs: Whole; ages: [number, number]; among?: number }
   | { sheet: "birth"; row: string; theirs: Whole }
   | { sheet: "census"; hits: string; of: string; theirs: Whole }
   | { sheet: "pairs"; row: string }
@@ -108,6 +108,23 @@ const ALL_FOUR =
   "ours is read with two makes of grains by two clocks of the classes and is out only when it is out by all four";
 const DUST = `their light counted as ours is, so light stands beside light; ours are the middles of 96 disks told on a page and not made by a command; ${BOTH}`;
 const SUNS = ["0.2", "0.5", "1"] as const;
+
+const UNSEEN: Record<(typeof SUNS)[number], [string, number, Whole]> = {
+  "0.2": ["0.14 to 0.25", 16, { value: 0.31, low: 0.19, high: 0.47 }],
+  "0.5": ["0.39 to 0.7", 13, { value: 0, low: 0, high: 0.27 }],
+  "1": ["0.7 to 1.6", 15, { value: 0.067, low: 0.012, high: 0.27 }],
+};
+const unseen = SUNS.map((row): Entry => {
+  const [suns, among, theirs] = UNSEEN[row];
+  return lone(
+    `unseen-chamaeleon-i-${row}`,
+    2,
+    "B",
+    ["Pascucci and others 2016"],
+    `disks under three times the error of their light, star by star round ${suns} Suns, lone or over 2 arcseconds from the next, few in number; the error holds the closer pairs and a disk their list misses, and ours shine enough in the infrared to stand on such a list; ours are the shares of 96 disks told on a page and not made by a command; ${BOTH}`,
+    { sheet: "page", row, theirs, ages: [2, 3], among },
+  );
+});
 
 const dusty = (
   region: string,
@@ -280,6 +297,7 @@ const DISKS: Entry[] = [
     "their own survey of 93 disks, 66 of them seen, down to a fifth of an Earth round light stars and one round heavier ones",
     { "0.2": ["A", 0.59, 0.4, 0.88], "0.5": ["A", 3.4, 2.6, 4.4], "1": ["A", 13, 10, 16] },
   ),
+  ...unseen,
   ...dusty(
     "taurus",
     [1, 2],

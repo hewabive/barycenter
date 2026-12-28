@@ -43,15 +43,16 @@ Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`; the [sheet](../
 | 1    | 2.2, 0.63, 0.30      | 4.0                | 14, 9.3, 6.6                  | 20                       |
 
 - Close enough is the scatter of their fit, 0.55 in the logarithm, 3.5 times. Those with a ring past 25 AU hold to it for two million years round half a Sun and three round one; round 0.2 Suns 7 of 96 have one, 3 times too empty at one.
-- Which grains disks hold is not known, and it moves their light 2 to 8 times. So both kinds together, by the share of disks with a gap, are read with our grains and with amorphous carbon ([disk-light](disk-light.md)), and a count is out only when it is out by both. The scatter is that of two in three, in powers of ten:
+- Which grains disks hold is not known, and it moves their light 2 to 8 times. So both kinds together, by the share of disks with a gap, are read with our grains and with amorphous carbon ([disk-light](disk-light.md)), and a count is out only when it is out by both. The scatter is that of two in three, in powers of ten; unseen are those under 0.16, 0.8 and 0.8 Earths, three times the error of the images of Chamaeleon I:
 
-| Suns | together at 1, 2, 3 My | scatter          | by carbon at 1, 2, 3 My | scatter by carbon |
-| ---- | ---------------------- | ---------------- | ----------------------- | ----------------- |
-| 0.2  | 0.354, 0.0314, 0.00321 | 0.53, 0.70, 0.77 | 1.51, 0.205, 0.0295     | 0.38, 0.61, 0.73  |
-| 0.5  | 1.77, 0.374, 0.101     | 0.62, 0.84, 1.09 | 4.41, 1.60, 0.593       | 0.45, 0.60, 0.78  |
-| 1    | 5.47, 1.69, 0.842      | 0.59, 0.77, 0.90 | 10.3, 5.48, 3.43        | 0.45, 0.54, 0.66  |
+| Suns | together at 1, 2, 3 My | scatter          | by carbon at 1, 2, 3 My | scatter by carbon | unseen at 1, 2, 3 My | unseen by carbon at 1, 2, 3 My |
+| ---- | ---------------------- | ---------------- | ----------------------- | ----------------- | -------------------- | ------------------------------ |
+| 0.2  | 0.354, 0.0314, 0.00321 | 0.53, 0.70, 0.77 | 1.51, 0.205, 0.0295     | 0.38, 0.61, 0.73  | 0.21, 0.81, 0.93     | 0.02, 0.44, 0.82               |
+| 0.5  | 1.77, 0.374, 0.101     | 0.62, 0.84, 1.09 | 4.41, 1.60, 0.593       | 0.45, 0.60, 0.78  | 0.31, 0.58, 0.67     | 0.05, 0.25, 0.54               |
+| 1    | 5.47, 1.69, 0.842      | 0.59, 0.77, 0.90 | 10.3, 5.48, 3.43        | 0.45, 0.54, 0.66  | 0.09, 0.42, 0.50     | 0.01, 0.08, 0.16               |
 
 - The [yardstick](../generated/yardstick.md) lays them beside Taurus, Chamaeleon I and Lupus (Pascucci and others 2016, their table 4; Ansdell and others 2016).
+- Unseen in Chamaeleon I are 5 of 16 disks round stars of 0.14 to 0.25 Suns, none of 13 to 0.7 and 1 of 15 to 1.6, those alone or 2 arcseconds from the next (their tables 1 and 3); with closer pairs and the one disk their list lacks, at most 3 of 20 in the last two. The list is of disks seen in the infrared, and ours, dim or not, outshine the star there and would stand on it (computed here).
 - The share and the places of the gaps are given to ours by such counts, which so check neither. Which stars keep a disk is told by its gas, which does not see the gap.
 
 ## Known wrong
@@ -66,6 +67,4 @@ Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`; the [sheet](../
 - Lone stars keep their disks too often while they are young: 0.99 against 0.80 in Taurus, which they put at 0.80 to 0.85 with the pairs they miss. Those of 0.25 to 2 Suns feed too often there and in Chamaeleon I, each within twice the count and above it, and in sigma Orionis 0.59 do where 0.30 are counted, at the edge of twice.
 - Our lightest stars end their disks too much at once: of those of 0.08 to 0.15 Suns 0.58 feed in Taurus and 0.22 in Chamaeleon I, half a million years older, where 0.32 are counted in both, each within the twice and the half allowed.
 - In the bright light of lambda Orionis 0.09 keep a disk where 0.23 are counted, under the half allowed.
-- So in weak light too many are left young and in strong light too few last. Most systems are born in strong light: the middle of the clouds is 520 Habing, and two in three lie from 48 to 7600 ([birth-cloud](birth-cloud.md)). Of stars of 0.08 to 0.25 Suns 0.22 keep warm dust at 1.5 million years in it and 0.02 at 3, where 0.63 and 0.23 do in the light of Taurus (100 each, computed here).
-- That middle is taken over the stars born now within 1 to 2 kpc of the Sun (Winter and others 2020), while ours are compared with planets of old stars of the field. In what light those were born is not asked.
-- A disk meets the light of its cluster at 0.44 million years, about as long as the gas of a cluster hides one ([disk-end](disk-end.md)). In 3.5 Habing throughout, stars of 0.2 Suns make 1.4 times the planets over a tenth of an Earth within 129 days and 1.2 times their mass, those of 0.5 Suns 1.1 times both (48 disks each, computed here).
+- So in weak light too many are left young and in strong light, where most systems are born ([disk-end](disk-end.md)), too few last.

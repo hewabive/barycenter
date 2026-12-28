@@ -51,6 +51,7 @@ const HOLDS = ["A", "B"];
 const TOGETHER = "together";
 const OURS = "ours";
 const CARBON = "by carbon";
+const UNSEEN = ["unseen at", "unseen by carbon"];
 const SCATTER = "scatter";
 const DISKS = 96;
 const YOUNG_STARS = 1500;
@@ -169,9 +170,13 @@ interface Read {
   age: number;
   value: number;
   scatter: number;
+  few?: number;
 }
 
-function readsOf(page: string, row: string, head: string, stars: number): Read[] {
+const scatterOf = (share: number, count: number) =>
+  share > 0 ? Math.sqrt((1 - share) / (share * count)) : 0;
+
+function readsOf(page: string, row: string, head: string, stars: number, shares = false): Read[] {
   const table = tablesOf(page).find(
     ({ heads, rows }) => rows.has(row) && heads.some((name) => name.startsWith(head)),
   );
@@ -180,15 +185,24 @@ function readsOf(page: string, row: string, head: string, stars: number): Read[]
     throw new Error(`No table of the page tells ${row} ${head}.`);
   }
   const at = table.heads.findIndex((name) => name.startsWith(head));
-  if (!table.heads[at + 1]?.startsWith(SCATTER)) {
+  if (!shares && !table.heads[at + 1]?.startsWith(SCATTER)) {
     throw new Error(`No ${SCATTER} stands beside ${row} ${head}.`);
   }
   const ages = (table.heads[at].match(/[\d.]+/g) ?? ["0"]).map(Number);
-  const [values, spreads] = [cells[at], cells[at + 1]].map((cell) =>
-    cell.split(", ").map(Number.parseFloat),
-  );
-  if ([values, spreads].some((told) => told.length !== ages.length || told.some(Number.isNaN))) {
+  const [values, spreads = []] = cells
+    .slice(at, at + (shares ? 1 : 2))
+    .map((cell) => cell.split(", ").map(Number.parseFloat));
+  const told = shares ? [values] : [values, spreads];
+  if (told.some((cell) => cell.length !== ages.length || cell.some(Number.isNaN))) {
     throw new Error(`Not every age of ${row} ${head} has its value and its ${SCATTER}.`);
+  }
+  if (shares) {
+    return ages.map((age, index) => ({
+      age,
+      value: values[index],
+      scatter: scatterOf(values[index], stars),
+      few: FEW / stars,
+    }));
   }
   return ages.map((age, index) => ({
     age,
@@ -205,7 +219,7 @@ function overBoth(
   page: string,
 ): Reading {
   const reads = [...ours, ...carbon];
-  const factors = reads.map(({ value }) => value / theirs.value);
+  const factors = reads.map(({ value }) => value / (theirs.value || theirs.high));
   return {
     theirs: `${wholeShown(theirs)} ${unit}`,
     ours: `${toldOf(ours)}, with amorphous carbon ${toldOf(carbon)}, told on \`${page}\``,
@@ -220,14 +234,15 @@ function overBoth(
 
 function pageOf(
   page: string,
-  { row, theirs, ages: [young, old] }: Extract<Ours, { sheet: "page" }>,
+  { row, theirs, ages: [young, old], among }: Extract<Ours, { sheet: "page" }>,
 ): Reading {
+  const shares = among !== undefined;
   return overBoth(
-    [TOGETHER, CARBON].map((head) =>
-      readsOf(page, row, head, DISKS).filter(({ age }) => age >= young && age <= old),
+    (shares ? UNSEEN : [TOGETHER, CARBON]).map((head) =>
+      readsOf(page, row, head, DISKS, shares).filter(({ age }) => age >= young && age <= old),
     ),
     theirs,
-    "Earths",
+    shares ? `of ${among} disks` : "Earths",
     (reads) =>
       `${reads.map(({ age, value }) => `${shown(value)} at ${age}`).join(", ")} million years`,
     "docs/nature/disk-regions.md",

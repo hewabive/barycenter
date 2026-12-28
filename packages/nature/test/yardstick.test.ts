@@ -56,11 +56,11 @@ const SHEETS: Sheets = {
     "| ---- | ------ |",
     "| 0.2  | 0.1    |",
     "",
-    "| Suns | together at 1, 2, 3 My | scatter       | by carbon at 1, 2, 3 My | scatter by carbon |",
-    "| ---- | ---------------------- | ------------- | ----------------------- | ----------------- |",
-    "| 0.2  | 0.4, 0.01, 0.002       | 0.6, 0.6, 0.6 | 0.5, 0.02, 0.002        | 0.6, 0.6, 0.6     |",
-    "| 0.5  | 0.1, 0.02, 0.002       | 0.6, 0.6, 0.6 | 1, 0.2, 0.02            | 0.6, 0.6, 0.6     |",
-    "| 1    | 0.1, 0.02, 9           | 0.6, 0.6, 0.6 | 0.1, 0.02, 9            | 0.6, 0.6, 0.6     |",
+    "| Suns | together at 1, 2, 3 My | scatter       | by carbon at 1, 2, 3 My | scatter by carbon | unseen at 1, 2, 3 My | unseen by carbon at 1, 2, 3 My |",
+    "| ---- | ---------------------- | ------------- | ----------------------- | ----------------- | -------------------- | ------------------------------ |",
+    "| 0.2  | 0.4, 0.01, 0.002       | 0.6, 0.6, 0.6 | 0.5, 0.02, 0.002        | 0.6, 0.6, 0.6     | 0.1, 0.9, 0.9        | 0, 0.4, 0.8                    |",
+    "| 0.5  | 0.1, 0.02, 0.002       | 0.6, 0.6, 0.6 | 1, 0.2, 0.02            | 0.6, 0.6, 0.6     | 0.1, 0.9, 0.9        | 0, 0.7, 0.8                    |",
+    "| 1    | 0.1, 0.02, 9           | 0.6, 0.6, 0.6 | 0.1, 0.02, 9            | 0.6, 0.6, 0.6     | 0, 0.9, 0.9          | 0, 0, 0.8                      |",
   ].join("\n"),
   birth: [
     "| Young disks | counted | ours by clocks 1, 2 | scatter  | by carbon by clocks 1, 2 | scatter by carbon |",
@@ -208,6 +208,27 @@ test("the dust told on a page is out only when it is out at every age of the wor
   assert.match(older.rows[1].ours, /^0\.02 at 2, 9 at 3 million years/);
 });
 
+test("the share of disks under the reach of a survey is out only by both makes of grains at every age of the work, and stands beside a count of none", () => {
+  const unseen = (row: string, theirs: { value: number; low: number; high: number }): Entry =>
+    entryOf(row, 2, { ours: { sheet: "page", row, theirs, ages: [2, 3], among: 15 } });
+  const none = { value: 0, low: 0, high: 0.2 };
+  const { rows } = boardOf(
+    [unseen("0.2", { value: 0.3, low: 0.2, high: 0.45 }), unseen("0.5", none), unseen("1", none)],
+    SHEETS,
+  );
+  assert.deepEqual(
+    rows.map(({ verdict }) => verdict),
+    ["within", "out", "within"],
+  );
+  assert.match(rows[0].theirs, /of 15 disks$/);
+  assert.match(rows[2].ours, /^0\.9 at 2, 0\.9 at 3 million years, with amorphous carbon 0 at 2,/);
+  assert.throws(
+    () =>
+      boardOf([unseen("0.5", none)], { ...SHEETS, page: SHEETS.page.replaceAll("unseen", "dim") }),
+    /unseen/,
+  );
+});
+
 test("what is read by its light is out only when it is out by both makes of grains and by both clocks, and tells both factors", () => {
   const list = [
     dust("0.5"),
@@ -242,7 +263,7 @@ test("the pages of the regions and of the birth tell what stands in the list, by
     LIST.filter(({ ours }) => ours.sheet === "page" || ours.sheet === "birth"),
     { ...SHEETS, ...pages },
   );
-  assert.equal(rows.length, 23);
+  assert.equal(rows.length, 26);
   assert.ok(rows.every(({ factor, beside = 0 }) => (factor ?? 0) > 0 && beside > 0));
   for (const { ours } of LIST) {
     if (ours.sheet === "birth") {
