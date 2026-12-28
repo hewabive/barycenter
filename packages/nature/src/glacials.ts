@@ -33,6 +33,7 @@ export interface Start {
   edges: Edges | null;
   cold: number;
   leaves?: boolean;
+  rises?: boolean;
 }
 
 export interface Found<T extends Sounding> {
@@ -67,9 +68,7 @@ export interface Cycle {
   period: number;
   span: number;
   warm: number;
-  mean: number;
   shares: Shares;
-  at: (phase: number) => { open: boolean; carbon: number };
 }
 
 export interface Spent {
@@ -103,7 +102,7 @@ export function spellsOf<T extends Turned>(step: T): Spell<T>[] {
 interface Way {
   span: number;
   whole: boolean;
-  reached: { carbon: number; time: number; pace: number }[];
+  end: number;
   shares: Share[];
 }
 
@@ -119,6 +118,7 @@ const EDGE_LEAST = 0.001;
 const EDGE_STEEP = 16;
 const WINDOW_LEAST = 4;
 const PHASE_SALT = 0x7c1e;
+const PHASE_LOOSE = 0.2;
 export const PHASE_HELD = 1e-3;
 
 function rateAt(low: Reach, high: Reach, part: number): number {
@@ -141,10 +141,10 @@ function goneBy(part: number, from: number, to: number): number {
 
 function wayOf(branch: Reach[], from: number, to: number, most = Number.POSITIVE_INFINITY): Way {
   const shares = branch.map(() => ({ time: 0, change: 0 }));
-  const reached: Way["reached"] = [];
   const rises = to > from;
   const bounds = branch.slice(1).map((high, at) => ({ low: branch[at], high, at }));
   let spent = 0;
+  let end = from;
   for (const { low, high, at } of rises ? bounds : bounds.reverse()) {
     const [first, last] = rises
       ? [at === 0 ? from : Math.max(from, low.carbon), Math.min(to, high.carbon)]
@@ -160,7 +160,6 @@ function wayOf(branch: Reach[], from: number, to: number, most = Number.POSITIVE
       Math.max(0, Math.min(1, Real.log(carbon / low.carbon) / wide));
     let here = first;
     let pace = Math.abs(rateAt(low, high, partOf(first)));
-    reached.push({ carbon: here, time: spent, pace });
     for (let step = 1; step <= WAY_PARTS; step++) {
       const next = step === WAY_PARTS ? last : first * Real.pow(last / first, step / WAY_PARTS);
       const paced = Math.abs(rateAt(low, high, partOf(next)));
@@ -177,39 +176,15 @@ function wayOf(branch: Reach[], from: number, to: number, most = Number.POSITIVE
         shares[index].change += share * (there - here);
       }
       spent += time;
-      reached.push({ carbon: there, time: spent, pace: paced });
+      end = there;
       if (part < 1) {
-        return { span: spent, whole: false, reached, shares };
+        return { span: spent, whole: false, end, shares };
       }
       here = next;
       pace = paced;
     }
   }
-  return { span: spent, whole: true, reached, shares };
-}
-
-function endOf({ reached }: Way, from: number): number {
-  return reached[reached.length - 1]?.carbon ?? from;
-}
-
-function carbonAfter({ reached }: Way, time: number): number {
-  const at = reached.findIndex((step) => step.time >= time);
-  if (at <= 0) {
-    return reached[at < 0 ? reached.length - 1 : 0].carbon;
-  }
-  const [before, after] = [reached[at - 1], reached[at]];
-  const part = (time - before.time) / (after.time - before.time);
-  const gone = goneBy(part, before.pace, after.pace);
-  return before.carbon + gone * (after.carbon - before.carbon);
-}
-
-function heldIn({ reached }: Way): number {
-  let sum = 0;
-  for (let at = 1; at < reached.length; at++) {
-    const [before, after] = [reached[at - 1], reached[at]];
-    sum += ((before.carbon + after.carbon) / 2) * (after.time - before.time);
-  }
-  return sum;
+  return { span: spent, whole: true, end, shares };
 }
 
 const heldAt = ({ open, reach }: Sounding): boolean => heldBy(reach, open);
@@ -357,7 +332,7 @@ function reaching<T extends Sounding>(branch: T[], { low, high }: Edges): T[] {
 
 export function branchesFrom<T extends Sounding>(
   sound: Sound<T>,
-  { seat, edges, cold, leaves = false }: Start,
+  { seat, edges, cold, leaves = false, rises: goes = seat.held }: Start,
   bounds: Edges,
 ): Found<T> | null {
   const free = !seat.held;
@@ -380,8 +355,18 @@ export function branchesFrom<T extends Sounding>(
     return null;
   }
   if (rises.off === null) {
-    const rest = steadyOn(rises.on, "frozen");
-    return leaves ? null : { ...rest, open: falls?.on.toReversed() ?? [] };
+    if (leaves) {
+      return null;
+    }
+    const stood = seat.held && seat.open ? sound(seat.carbon, "open") : null;
+    const lowers = stood?.open ? followed(sound, stood, down, bounds) : falls;
+    if (stood?.open && lowers === null) {
+      return null;
+    }
+    const lowered = lowers?.on.toReversed() ?? [];
+    return stood?.open && lowers?.off === null
+      ? steadyOn(lowered, "open")
+      : { ...steadyOn(rises.on, "frozen"), open: lowered };
   }
   const above = falls !== null && seat.carbon > rises.off.reach.carbon;
   const stands = above ? null : openFrom(sound, rises.off, bounds);
@@ -391,7 +376,8 @@ export function branchesFrom<T extends Sounding>(
   }
   const open = thaws.on.toReversed();
   if (thaws.off === null) {
-    return seat.held || seat.open ? steadyOn(open, "open") : null;
+    const rest = steadyOn(open, "open");
+    return seat.open ? rest : goes ? { ...rest, frozen: rises.on } : null;
   }
   const frozen = [thaws.off, ...rises.on]
     .sort((one, other) => one.reach.carbon - other.reach.carbon)
@@ -456,7 +442,7 @@ function settledOn(branch: Reach[], open: boolean, from: number, span: number): 
   const none: Share[] = [];
   return {
     shares: open ? { open: shares, frozen: none } : { open: none, frozen: shares },
-    seat: { open, carbon: way === null ? from : endOf(way, from), held: false },
+    seat: { open, carbon: way?.end ?? from, held: false },
   };
 }
 
@@ -477,96 +463,113 @@ export function cycleOf({ open, frozen }: Branches, { low, high }: Edges): Cycle
     period: whole > 0 ? (span * lasting) / whole : span,
     span,
     warm,
-    mean: (heldIn(thawed) + heldIn(closed)) / span,
     shares: { open: thawed.shares, frozen: closed.shares },
-    at: (phase) =>
-      phase < warm
-        ? { open: true, carbon: carbonAfter(thawed, phase * span) }
-        : { open: false, carbon: carbonAfter(closed, (phase - warm) * span) },
   };
+}
+
+function walkedOf(turns: number, from: number, aimed: number | null): number {
+  const apart = aimed === null ? 0 : aimed - from - turns;
+  const loose = PHASE_LOOSE * Math.max(0, turns - 1);
+  const passed = turns + Math.max(-loose, Math.min(loose, apart - Math.round(apart)));
+  return passed - Math.floor(passed);
 }
 
 export function spentOf(
   branches: Branches,
-  edges: Edges,
+  { low, high }: Edges,
   cycle: Cycle,
   from: Seat,
   span: number,
+  aimed: number | null = null,
 ): Spent {
-  const shares: Shares = {
-    open: branches.open.map(() => ({ time: 0, change: 0 })),
-    frozen: branches.frozen.map(() => ({ time: 0, change: 0 })),
-  };
-  let left = span;
+  const shares = unspentOn(branches);
   let now = from;
-  const add = (side: keyof Shares, passed: Share[], times = 1) => {
+  let left = span;
+  const add = (side: Side, passed: Share[], times = 1) => {
     for (const [at, { time, change }] of passed.entries()) {
       shares[side][at].time += times * time;
       shares[side][at].change += times * change;
     }
   };
-  const pass = (open: boolean, to: number) => {
-    const side = open ? "open" : "frozen";
-    const way = wayOf(branches[side], now.carbon, to, left);
-    add(side, way.shares);
-    left = Math.max(0, left - way.span);
-    now = { open, carbon: endOf(way, now.carbon), held: false };
-    return way.whole;
+  const crosses = () => {
+    const { open, carbon, held } = now;
+    const edge = open ? low : high;
+    if (open ? carbon > edge : carbon < edge) {
+      const side = open ? "open" : "frozen";
+      const way = wayOf(branches[side], carbon, edge, left);
+      add(side, way.shares);
+      left = Math.max(0, left - way.span);
+      if (!way.whole) {
+        now = { open, carbon: way.end, held };
+        return false;
+      }
+      now = { open: !open, carbon: edge, held: held || !open };
+      return true;
+    }
+    now = { open: !open, carbon, held };
+    return true;
   };
-  const { low, high } = edges;
-  const { mean } = cycle;
-  const arrives =
-    now.held ||
-    (now.open === now.carbon >= mean
-      ? pass(now.open, mean)
-      : now.open
-        ? (now.carbon <= low || pass(true, low)) && pass(false, mean)
-        : (now.carbon >= high || pass(false, high)) && pass(true, mean));
-  if (!arrives) {
-    return { shares, seat: now };
+  const onEdge = () => now.carbon === (now.open ? high : low);
+  do {
+    if (!crosses()) {
+      return { shares, seat: now };
+    }
+  } while (!onEdge());
+  const turns = left / cycle.span;
+  const walked = walkedOf(turns, now.open ? 0 : cycle.warm, aimed);
+  add("open", cycle.shares.open, turns - walked);
+  add("frozen", cycle.shares.frozen, turns - walked);
+  left = walked * cycle.span;
+  now = { ...now, held: now.held || turns > walked };
+  if (crosses()) {
+    crosses();
   }
-  const moved = mean - now.carbon;
-  const times = left / cycle.span;
-  add("open", cycle.shares.open, times);
-  add("frozen", cycle.shares.frozen, times);
-  for (const [at, { time }] of cycle.shares.open.entries()) {
-    shares.open[at].change += (moved * time) / cycle.span;
-  }
-  for (const [at, { time }] of cycle.shares.frozen.entries()) {
-    shares.frozen[at].change += (moved * time) / cycle.span;
-  }
-  return { shares, seat: { open: now.open, carbon: mean, held: true } };
+  return { shares, seat: now };
 }
 
-function fallenOn({ open, frozen }: Branches, { carbon: from }: Seat, span: number): Spent {
-  const way = wayOf(open, from, Math.min(from, open[0].carbon), span);
-  const carbon = endOf(way, from);
-  if (!way.whole) {
-    const shares = { open: way.shares, frozen: frozen.map(() => ({ time: 0, change: 0 })) };
-    return { shares, seat: { open: true, carbon, held: false } };
+function unspentOn({ open, frozen }: Branches): Shares {
+  return {
+    open: open.map(() => ({ time: 0, change: 0 })),
+    frozen: frozen.map(() => ({ time: 0, change: 0 })),
+  };
+}
+
+function restedOn(branches: Branches, side: Side, seat: Seat, span: number): Spent {
+  const opens = side === "open";
+  const own = opens ? branches.frozen : branches.open;
+  if (seat.open === opens || own.length === 0) {
+    return settledOn(branches[side], opens, seat.carbon, span);
   }
-  const { shares, seat } = settledOn(frozen, false, carbon, span - way.span);
-  return { shares: { ...shares, open: way.shares }, seat };
+  const edge = opens
+    ? Math.max(seat.carbon, own[own.length - 1].carbon)
+    : Math.min(seat.carbon, own[0].carbon);
+  const way = wayOf(own, seat.carbon, edge, span);
+  const rest = way.whole
+    ? settledOn(branches[side], opens, way.end, span - way.span)
+    : { shares: unspentOn(branches), seat: { ...seat, carbon: way.end } };
+  return {
+    shares: opens
+      ? { open: rest.shares.open, frozen: way.shares }
+      : { open: way.shares, frozen: rest.shares.frozen },
+    seat: rest.seat,
+  };
 }
 
 export function passedOver<T extends Sounding>(
   { open, frozen, edges, balance }: Found<T>,
   seat: Seat,
   span: number,
+  aimedAt: (cycle: Cycle) => number | null = () => null,
 ): Passed {
   const branches = {
     open: open.map(({ reach }) => reach),
     frozen: frozen.map(({ reach }) => reach),
   };
   if (balance !== null) {
-    const falls = balance === "frozen" && open.length > 0;
-    const spent = falls
-      ? fallenOn(branches, seat, span)
-      : settledOn(branches[balance], balance === "open", seat.carbon, span);
-    return { ...spent, cycle: null };
+    return { ...restedOn(branches, balance, seat, span), cycle: null };
   }
   const cycle = cycleOf(branches, edges);
-  return { ...spentOf(branches, edges, cycle, seat, span), cycle };
+  return { ...spentOf(branches, edges, cycle, seat, span, aimedAt(cycle)), cycle };
 }
 
 export function strayed({ open, edges, balance }: Found<Sounding>, seat: Seat): boolean {

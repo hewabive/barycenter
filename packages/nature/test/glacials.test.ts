@@ -207,13 +207,99 @@ test("a step of a body that turns spends all its time and moves its carbon by wh
         cut = spentOf(branches, edges, cycle, cut, span / 7).seat;
       }
       assert.equal(cut.held, seat.held, told);
+      assert.equal(cut.open, seat.open, told);
       assert.ok(Math.abs(cut.carbon / seat.carbon - 1) < 2e-3, `${told}: ${cut.carbon}`);
-      assert.ok(seat.open === cut.open || seat.held, told);
     }
   }
-  const { shares } = spentOf(branches, edges, cycle, { open: true, carbon: 1.7, held: true }, 400);
-  const warm = shares.open.reduce((sum, { time }) => sum + time, 0) / 400;
-  assert.ok(Math.abs(warm - cycle.warm) < 1e-9);
+});
+
+const TURNING = {
+  edges: { low: 1, high: 4 },
+  branches: {
+    open: [
+      { carbon: 1, given: 1, drawn: 1.5, back: 0 },
+      { carbon: 4, given: 1, drawn: 4, back: 0 },
+    ],
+    frozen: flat([1, 4], 1, 0.1),
+  },
+};
+
+test("a step of a part of a turn, of one, three or thirty ends by one rule at the place on the turn its time brings the body to, whole turns warm for the share of the cycle", () => {
+  const { branches, edges } = TURNING;
+  const cycle = cycleOf(branches, edges);
+  const warmOf = ({ open }: Shares) => open.reduce((sum, { time }) => sum + time, 0);
+  for (const start of [
+    { open: true, carbon: 4, held: true },
+    { open: true, carbon: 1.7, held: true },
+    { open: false, carbon: 2.2, held: true },
+  ]) {
+    for (const part of [0, 0.02, 0.3, 0.7, 0.999]) {
+      const one = spentOf(branches, edges, cycle, start, part * cycle.span);
+      for (const turns of [1, 3, 30]) {
+        const { shares, seat } = spentOf(
+          branches,
+          edges,
+          cycle,
+          start,
+          (turns + part) * cycle.span,
+        );
+        const told = `${JSON.stringify(start)} over ${turns + part}: ${JSON.stringify(seat)}`;
+        assert.equal(seat.open, one.seat.open, told);
+        assert.ok(Math.abs(seat.carbon / one.seat.carbon - 1) < 5e-3, told);
+        const whole = (warmOf(shares) - warmOf(one.shares)) / (turns * cycle.span);
+        assert.ok(Math.abs(whole - cycle.warm) < 1e-3, `${told}: ${whole} for ${cycle.warm}`);
+      }
+    }
+  }
+});
+
+test("a body is in its cycle once it has thawed at its edge: freezing over, or left under ice by an edge that moved, it is not", () => {
+  const { branches, edges } = TURNING;
+  const cycle = cycleOf(branches, edges);
+  const inCycle = (open: boolean, carbon: number, turns: number) =>
+    spentOf(branches, edges, cycle, { open, carbon, held: false }, turns * cycle.span).seat;
+  const fallen = inCycle(true, 9, 1.2);
+  assert.ok(!fallen.open && !fallen.held, JSON.stringify(fallen));
+  const left = inCycle(true, 0.5, 0.2);
+  assert.ok(!left.open && !left.held && left.carbon > 0.5, JSON.stringify(left));
+  const thawed = inCycle(false, 3.9, 0.1);
+  assert.ok(thawed.open && thawed.held, JSON.stringify(thawed));
+  assert.ok(inCycle(true, 1.2, 1.5).held);
+});
+
+test("the phase of an age says nothing of the end of a step within a turn, moves it by at most a fifth of the turns beyond the first and rules after many, and each branch closes its books by what it is given and draws", () => {
+  const { branches, edges } = TURNING;
+  const cycle = cycleOf(branches, edges);
+  const start = { open: true, carbon: 4, held: true };
+  const placeOf = ({ open, carbon }: Seat): number => {
+    let [before, after] = open ? [0, cycle.warm] : [cycle.warm, 1];
+    for (let round = 0; round < 30; round++) {
+      const middle = (before + after) / 2;
+      const there = spentOf(branches, edges, cycle, start, middle * cycle.span).seat.carbon;
+      [before, after] = (open ? there > carbon : there < carbon)
+        ? [middle, after]
+        : [before, middle];
+    }
+    return before;
+  };
+  const apartOf = (one: number, other: number) => Math.abs(one - other - Math.round(one - other));
+  for (const aimed of [0.02, 0.2, 0.5, 0.95]) {
+    for (const turns of [0.01, 0.3, 0.9, 1.4, 2.6, 7.7, 30.2]) {
+      const span = turns * cycle.span;
+      const { shares, seat } = spentOf(branches, edges, cycle, start, span, aimed);
+      const told = `${turns} turns toward ${aimed}: ${JSON.stringify(seat)}`;
+      const place = placeOf(seat);
+      const loose = Math.max(0, turns - 1) / 5;
+      assert.ok(apartOf(place, turns) < loose + 1e-3, `${told}, ${place}`);
+      const ruled = turns < 3.5 + cycle.warm || apartOf(place, aimed) < 1e-3;
+      assert.ok(ruled, `${told}, ${place}`);
+      assert.ok(Math.abs(sumOf(shares, "time") / span - 1) < 1e-9, told);
+      assert.ok(Math.abs(sumOf(shares, "change") - (seat.carbon - 4)) < 1e-9, told);
+      const under = shares.frozen.reduce((sum, { time }) => sum + time, 0);
+      const gained = shares.frozen.reduce((sum, { change }) => sum + change, 0);
+      assert.ok(Math.abs(gained - 0.9 * under) < 1e-9 * span, `${told}: ${gained} in ${under}`);
+    }
+  }
 });
 
 test("the phase of a cycle is open for its warm share of all times, runs on with the time, and holds for a thousandth of the age however brief the cycle", () => {
@@ -294,6 +380,35 @@ test("a sea that finds a balance on its way down stays there and holds no cycle"
     assert.ok(Math.abs(passed.seat.carbon - 2) < 0.03, `${passed.seat.carbon}`);
     assert.ok(Math.abs(change - (passed.seat.carbon - from)) < 1e-9, `${change}`);
   }
+});
+
+test("a body in its cycle leaves it for a balance from where it stands: frozen it thaws first, open it freezes first", () => {
+  const [closed, thawed] = [
+    { ...seatOf(false, 2), held: true },
+    { ...seatOf(true, 3), held: true },
+  ];
+  const start = { edges: null, cold: 0.3 };
+  const warm = branchesFrom(climateOf(0.5), { ...start, seat: closed }, BOUNDS);
+  assert.ok(warm !== null && warm.balance === "open");
+  const rising = passedOver(warm, closed, 1);
+  assert.ok(
+    !rising.seat.open && Math.abs(rising.seat.carbon - 2.95) < 1e-6,
+    `${rising.seat.carbon}`,
+  );
+  const plain = { ...start, seat: seatOf(false, 2) };
+  assert.equal(branchesFrom(climateOf(0.5), plain, BOUNDS), null);
+  assert.equal(branchesFrom(climateOf(0.5), { ...plain, rises: true }, BOUNDS)?.balance, "open");
+  const risen = passedOver(warm, closed, 1000);
+  assert.ok(risen.seat.open && Math.abs(risen.seat.carbon - 2) < 0.03, `${risen.seat.carbon}`);
+  const under = risen.shares.frozen.reduce((sum, { time }) => sum + time, 0);
+  assert.ok(Math.abs(under - 2 / 0.95) < 0.05, `${under}`);
+  const cold = branchesFrom(icedLand, { ...start, seat: thawed }, BOUNDS);
+  assert.ok(cold !== null && cold.balance === "frozen");
+  const falling = passedOver(cold, thawed, 0.1);
+  assert.ok(falling.seat.open && falling.seat.carbon < 3, `${falling.seat.carbon}`);
+  const rested = passedOver(cold, thawed, 1000);
+  assert.ok(!rested.seat.open && Math.abs(rested.seat.carbon / 2 - 1) < 0.02);
+  assert.ok(rested.shares.open.some(({ time }) => time > 0));
 });
 
 test("a frozen body whose thaw has moved below its carbon stays with the balance beneath it, and thaws where there is none", () => {
@@ -441,12 +556,27 @@ test("a body whose carbon lies beyond the climates of its branch spends its whol
   }
 });
 
+const smallAt = (age: number) =>
+  probeOf({ suns: 0.7, orbit: 0.52, earths: 0.3, water: 0.002, age: age * GIGAYEAR }).vent?.past ??
+  [];
+
+test("a small body that turns has one past whatever age it is read at, and only the step that ends at that age is its own", () => {
+  const whole = smallAt(2);
+  assert.ok(whole.filter(({ turns }) => turns !== undefined).length > 5);
+  for (const age of [1.21, 1.6]) {
+    const before = smallAt(age).slice(0, -1);
+    assert.ok(before.some(({ turns }) => turns !== undefined));
+    assert.deepEqual(before, whole.slice(0, before.length), `${age}`);
+  }
+});
+
 const CLOSE = 0.003;
 const STRIDE = 0.1;
+const WIDEST = 40;
 
 const coldestOpen = ({ carbon, sound }: Sounded): Sounding | null => {
   let last = sound(carbon, "open");
-  for (let up = 1; up <= 8 && last !== null && !last.open; up++) {
+  for (let up = 1; up <= WIDEST && last !== null && !last.open; up++) {
     last = sound(carbon * Math.exp(STRIDE * up), "open");
   }
   if (last === null || !last.open) {
@@ -468,11 +598,15 @@ const coldestOpen = ({ carbon, sound }: Sounded): Sounding | null => {
 
 const seaAtEdge = (orbit: number, share: number, detail: number) => {
   const drew = new Map<number, number>();
+  const iced = new Set<number>();
   const listener = (sounded: Sounded) => {
     if (sounded.time > GIGAYEAR) {
       const coldest = coldestOpen(sounded);
       assert.ok(coldest !== null, `no open sea at ${orbit} AU after ${sounded.time / GIGAYEAR}`);
       drew.set(sounded.time, coldest.reach.drawn / coldest.reach.given);
+      if (sounded.sound(sounded.carbon, "frozen")?.open === false) {
+        iced.add(sounded.time);
+      }
     }
   };
   listeners.push(listener);
@@ -493,11 +627,14 @@ const seaAtEdge = (orbit: number, share: number, detail: number) => {
       vigor: 0.657,
       detail,
     });
-    let turned = false;
+    let [turned, before] = [false, false];
     return (vent?.past ?? []).flatMap(({ since, open, turns }) => {
       const draws = drew.get(since);
+      const opened = (open ?? 0) > 0;
       turned ||= turns !== undefined;
-      const state = { open: (open ?? 0) > 0, turns: turns !== undefined, turned };
+      const lies = !opened && !before && iced.has(since);
+      before = opened;
+      const state = { open: opened, turns: turns !== undefined, turned, lies };
       const told = `${orbit} AU, ${share} of the water, detail ${detail}, ${since / GIGAYEAR} billion years: draws ${draws}, ${JSON.stringify(state)}`;
       return draws === undefined ? [] : [{ ...state, draws, told }];
     });
@@ -506,7 +643,7 @@ const seaAtEdge = (orbit: number, share: number, detail: number) => {
   }
 };
 
-test("a given sea stands open from 1 to 3 billion years while the coldest open sea it could be draws 5 percent less than it is given or under, and turns or lies frozen while that draws as much more, at detail 1, 2 and 4, and few of its steps lie between", () => {
+test("a given sea stands open from 1 to 3 billion years, once its ice has thawed, while the coldest open sea it could be draws 5 percent less than it is given or under, and turns or lies frozen while that draws as much more, at detail 1, 2 and 4, and few of its steps lie between", () => {
   const near = [0.602, 0.603, 0.604, 0.605, 0.606, 0.607];
   const steps = [
     ...[1, 2].flatMap((detail) =>
@@ -519,10 +656,14 @@ test("a given sea stands open from 1 to 3 billion years while the coldest open s
   const less = steps.filter(({ draws }) => draws <= 0.95);
   const more = steps.filter(({ draws }) => draws >= 1.05);
   const between = steps.length - less.length - more.length;
-  assert.deepEqual(told(less.filter(({ open, turns }) => turns || !open)), []);
+  assert.deepEqual(told(less.filter(({ open, turns, lies }) => turns || !(open || lies))), []);
   assert.deepEqual(told(more.filter(({ open, turns }) => open && !turns)), []);
   assert.deepEqual(
-    told(steps.filter(({ draws, open, turns, turned }) => turned && draws < 1 && !open && !turns)),
+    told(
+      steps.filter(
+        ({ draws, open, turns, turned, lies }) => turned && draws < 1 && !open && !turns && !lies,
+      ),
+    ),
     [],
   );
   assert.ok(between <= 80, `${between} of ${steps.length} between`);

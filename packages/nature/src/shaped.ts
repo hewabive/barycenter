@@ -3091,13 +3091,15 @@ export function shaped(
     const { open, frozen, edges } = found;
     const starvedIn = ({ shares }: Passed) =>
       shares.frozen.some(({ time }, index) => time > 0 && frozen[index].carbon.outrun);
-    const whole = passedOver(found, start.seat, span);
+    const whole = passedOver(found, start.seat, span, ({ period }) =>
+      phaseOf(node.time, period, lot.vigor),
+    );
     const starved = starvedIn(whole);
-    if (starved && (!start.seat.open || start.seat.held)) {
+    if (starved && !start.seat.open) {
       return null;
     }
     const { shares, seat } =
-      starved && whole.seat.held
+      starved && whole.cycle !== null
         ? passedOver({ ...found, balance: "frozen" }, start.seat, span)
         : whole;
     const cycle = starved ? null : whole.cycle;
@@ -3133,8 +3135,7 @@ export function shaped(
     const fled = parts[0].one.read.fled.map((_, gas) =>
       parts.reduce((sum, { one, share }) => sum + share * one.read.fled[gas], 0),
     );
-    const { open: warm, carbon } =
-      seat.held && cycle !== null ? cycle.at(phaseOf(node.time, cycle.period, lot.vigor)) : seat;
+    const { open: warm, carbon } = seat;
     const side = warm ? open : frozen;
     const beside =
       (warm
@@ -3231,7 +3232,7 @@ export function shaped(
     const { turning, resting } = books;
     if (resting !== null) {
       const seat = { open: false, carbon: books.hoard.surface, held: false };
-      const start = { seat, edges: null, cold: seat.carbon };
+      const start = { seat, edges: null, cold: seat.carbon, rises: true };
       const rested = turnedOf(node, drive, start, { open: null, frozen: resting });
       if (rested !== null) {
         return rested;
@@ -3239,7 +3240,7 @@ export function shaped(
     }
     if (turning !== null) {
       const { seat, low, high } = turning;
-      const start = { seat, edges: { low, high }, cold: COLDER * low };
+      const start = { seat, edges: { low, high }, cold: COLDER * low, rises: true };
       const turned = turnedOf(node, drive, start, turning);
       if (turned !== null) {
         return turned;

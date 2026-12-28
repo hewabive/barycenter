@@ -526,6 +526,25 @@ const lateStaysAt = (detail: number) =>
     return stay / (1e-3 * GIGAYEAR);
   });
 
+test("the air the late sea of cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, leaves 5 billion years after birth is one at detail 1, 2 and 4, within a factor of 1.2", () => {
+  const airs = [1, 2, 4].map((detail) =>
+    NEAR_WATERS.map((share) => coldWorldAt(detail, COLD_LIGHT, share, LATE_AGE).air),
+  );
+  const all = airs.flat();
+  assert.ok(Math.max(...all) <= 1.2 * Math.min(...all), `${airs.join(" / ")} Pa`);
+});
+
+test("a cold world whose late sea has frozen over again has one past whatever age it is read at, and only the step that ends at that age is its own", () => {
+  const whole = coldWorldAt(1, COLD_LIGHT, 1, LATE_AGE).vent?.past ?? [];
+  const sea = whole.findLast(({ open }) => open > 0);
+  assert.ok(sea !== undefined && sea.since > 4 * GIGAYEAR);
+  for (const age of [4.65, 4.72]) {
+    const past = coldWorldAt(1, COLD_LIGHT, 1, age * GIGAYEAR).vent?.past ?? [];
+    const before = past.slice(0, -1);
+    assert.deepEqual(before, whole.slice(0, before.length), `${age}`);
+  }
+});
+
 test("the late sea of cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, freezes over again in each at detail 1, 2 and 4 and lies open 10 to 25 million years in the middle of five at 2 and 4", () => {
   const [, ...finer] = [1, 2, 4].map((detail) => lateStaysAt(detail));
   for (const stays of finer) {
