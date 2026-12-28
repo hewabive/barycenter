@@ -93,7 +93,7 @@ test("a disk that a magnetic wind drains is held and passed on as the exact solu
   }
 });
 
-test("inside a hundredth of its radius the gas of a disk passes inward at the pace of its viscosity and its wind", () => {
+test("inside a hundredth of its radius the gas of a disk passes inward at the pace of its viscosity and its wind, each told apart", () => {
   for (const [name, drive] of DRIVES) {
     const { flow, order, stirring } = torqueOf(drive);
     const level = walked(drive, 100 * AU);
@@ -103,8 +103,16 @@ test("inside a hundredth of its radius the gas of a disk passes inward at the pa
       const viscosity = (stirring * gasSoundOf(place.heat)) / turnAt(orbit);
       const tapered = 1 - (INNER / orbit) ** order;
       const steady = (3 * Math.PI * viscosity * place.surface * flow) / tapered;
-      const passed = level.flowAt(orbit, 0.3 * MEGAYEAR);
-      near(passed / steady, 1, FLOW_WITHIN, `${name}, at ${orbit / AU} AU`);
+      const parts = { driven: 0, stirred: 0, swollen: 0 };
+      const passed = level.flowAt(orbit, 0.3 * MEGAYEAR, parts);
+      const told = `${name}, at ${orbit / AU} AU`;
+      near(passed / steady, 1, FLOW_WITHIN, told);
+      const { driven, stirred, swollen } = parts;
+      near((driven + stirred + swollen) / passed, 1, 1e-12, told);
+      assert.equal(swollen, 0, told);
+      const drawn =
+        (3 * Math.PI * drive.draining * gasSoundOf(place.heat) * place.surface) / turnAt(orbit);
+      near(driven, drawn, FLOW_WITHIN * passed, `${told}, by the wind`);
     }
   }
   assert.equal(torqueOf({ stirring: 1e-3, draining: 0, lever: 3 }).flow, 1, "alone");

@@ -128,9 +128,15 @@ export interface Level {
   feedAt(time: number): number;
   fallenAt(time: number): number;
   readAt(orbit: number, time: number, place: Local): void;
-  flowAt(orbit: number, time: number): number;
+  flowAt(orbit: number, time: number, parts?: Flows): number;
   galeAt(time: number): Gale | null;
   blowingAt(orbit: number, time: number): number;
+}
+
+export interface Flows {
+  driven: number;
+  stirred: number;
+  swollen: number;
 }
 
 interface Mark {
@@ -778,8 +784,11 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       place > inner && at < end ? Math.max(0, lyingAt(laid, part, place)) / place : 0;
     return aroundOf((share) => lying(share * orbit), stretch);
   };
-  const flowAt = (orbit: number, at: number) => {
+  const flowAt = (orbit: number, at: number, parts?: Flows) => {
     if (!(orbit < outer) || at >= end) {
+      if (parts) {
+        [parts.driven, parts.stirred, parts.swollen] = [0, 0, 0];
+      }
       return 0;
     }
     const { laid, heat: warmth, part } = profilesAt(at);
@@ -794,12 +803,21 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       const pushed = edge < count ? far * roots[edge] * stirIn(edge, at) : 0;
       const swollen =
         edge < count ? 2 * Math.PI * places[edge] * nodeOf(laid, part, edge, false) * swell : 0;
-      return across[edge] * (pushed - near) + 3 * Math.PI * draining * far + swollen;
+      const stirred = across[edge] * (pushed - near);
+      const driven = 3 * Math.PI * draining * far;
+      return { driven, stirred, swollen, whole: stirred + driven + swollen };
     };
     const spot = Math.max(0, Real.log(orbit / inner) / stride);
     const edge = Math.min(count - 1, Math.floor(spot));
-    const low = through(edge);
-    return low + (spot - edge) * (through(edge + 1) - low);
+    const [low, high] = [through(edge), through(edge + 1)];
+    const between = (part: keyof typeof low) =>
+      low[part] + (spot - edge) * (high[part] - low[part]);
+    if (parts) {
+      parts.driven = between("driven");
+      parts.stirred = between("stirred");
+      parts.swollen = between("swollen");
+    }
+    return between("whole");
   };
   warmUp();
   mark(true);
