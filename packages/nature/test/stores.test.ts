@@ -1276,17 +1276,28 @@ test("what a frozen world buried stays below while its sea lies shut under a she
   }
 });
 
-test("and what lies beside a sea in the step it comes and freezes is what its books leave there", {
-  todo: "the books dissolve 1.38e6 kg/m² of carbon dioxide in the new sea of a body of 0.12 Earths, and the step still shows it beside the sea, 8.4 times what lies there: issue #702, frozen-sea.md",
-}, () => {
-  for (const { seed, name, body } of examplesOf("buriedFrozen")) {
-    const past = body.physics.vent?.past ?? [];
-    for (const [, ended] of buriedStretches(body.physics, past)) {
-      if (ended < past.length && past[ended].flooded > 0 && comesIn(past, ended - 1)) {
-        opensWhole(seed, name, ended);
+const FROZEN_AS_IT_COMES = 17;
+
+test("a made system has a sea that comes and freezes in one step", async (t) => {
+  const { bodies } = sketchSystem(FROZEN_AS_IT_COMES, PICKS.buriedFrozen.plan);
+  const coming = bodies.flatMap(({ name, physics }) => {
+    const past = physics.vent?.past ?? [];
+    return buriedStretches(physics, past)
+      .map(([, ended]) => ({ name, ended }))
+      .filter(({ ended }) => past[ended]?.flooded > 0 && comesIn(past, ended - 1));
+  });
+  assert.ok(coming.length > 0);
+  await t.test(
+    "and what lies beside it in that step is what its books leave there",
+    {
+      todo: "the books dissolve 1.23e6 kg/m² of carbon dioxide in the new sea of a body of 0.13 Earths, and the step still shows it beside the sea, 15 times what lies there: issue #702, frozen-sea.md",
+    },
+    () => {
+      for (const { name, ended } of coming) {
+        opensWhole(FROZEN_AS_IT_COMES, name, ended);
       }
-    }
-  }
+    },
+  );
 });
 
 function opensWhole(seed: number, name: string, opened: number): void {
