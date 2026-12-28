@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { bounded } from "../bin/watch.ts";
 import { GIGAYEAR, type Plan, type Sketch, SUN_MASS, starborn } from "../src/index.ts";
-import { orbitThen, recordFor, tracedSystem } from "../src/system.ts";
+import { lossesOf, orbitThen, tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import { spread } from "./spread.ts";
 
@@ -22,8 +22,6 @@ interface Seen {
   freed: string | null;
   gathered: boolean;
   shared: boolean;
-  cycling: boolean;
-  hostCycling: boolean;
   mass: number;
   ice: number;
   drawn: boolean;
@@ -44,6 +42,7 @@ interface Read {
   age: number;
   bodies: Map<string, Seen>;
   taken: Map<string, Taken>;
+  lost: Map<string, number>;
 }
 
 const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map((age) => age * GIGAYEAR);
@@ -72,8 +71,6 @@ function seenIn(system: Sketch, age: number): Read {
       freed: body.freed?.from ?? null,
       gathered: body.gathered !== null,
       shared: body.shared !== null,
-      cycling: body.slanted?.by === "cycles",
-      hostCycling: host?.slanted?.by === "cycles",
       mass: physics.mass,
       ice: physics.ice,
       drawn: body.drawn !== null,
@@ -85,7 +82,8 @@ function seenIn(system: Sketch, age: number): Read {
       taken.set(name, { name, of, by: body.name, fell: age - since, since });
     }
   }
-  return { age, bodies, taken };
+  const lost = new Map(lossesOf(system).map(({ name, at }) => [name, at]));
+  return { age, bodies, taken, lost };
 }
 
 function keptOf(taken: Taken, age: number): number {
@@ -106,7 +104,7 @@ function lostByRule(body: Seen, before: Read, after: Read, ended: () => boolean)
   if (body.moon) {
     return (
       body.shared ||
-      body.hostCycling ||
+      after.lost.has(body.name) ||
       body.ice > ICE_ALONE ||
       massesMoved(before, after) ||
       ended()
@@ -114,8 +112,8 @@ function lostByRule(body: Seen, before: Read, after: Read, ended: () => boolean)
   }
   const siblings = [...after.bodies.values()].filter(({ host }) => host === body.host);
   return (
-    body.cycling ||
-    siblings.some(({ cycling, drawn }) => cycling || drawn) ||
+    after.lost.has(body.name) ||
+    siblings.some(({ drawn }) => drawn) ||
     massesMoved(before, after) ||
     crossedAsGasWent(body, before, after)
   );
@@ -166,14 +164,6 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
     return laid.system;
   };
   const traceAt = (age: number, name: string, time: number) => orbitThen(systemAt(age), name, time);
-  const swungIn = ({ host }: Seen, before: Read, age: number) =>
-    [...before.bodies.values()].some(
-      (body) =>
-        body.host === host &&
-        recordFor(systemAt(age), body.name)?.legs.some(
-          ({ what, from }) => what === "swings" && from > before.age && from <= age,
-        ),
-    );
   const sorted = () => [...reads.keys()].sort((left, right) => left - right);
   for (const age of ladder) {
     readAt(age);
@@ -201,6 +191,7 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
       known = after;
     }
   }
+  const failures: string[] = [];
   let losses = 0;
   let swung = 0;
   const settled = sorted();
@@ -208,6 +199,17 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
     const [first, last] = [readAt(settled[at]), readAt(settled[at + 1])];
     for (const body of first.bodies.values()) {
       if (body.moon || body.gathered || last.bodies.has(body.name) || last.taken.has(body.name)) {
+        continue;
+      }
+      losses++;
+      const told = last.lost.get(body.name);
+      if (told !== undefined) {
+        swung++;
+        const around = [Math.max(first.age, told - NEAR), Math.min(last.age, told + NEAR)];
+        const [stands, stays] = around.map((age) => readAt(age).bodies.has(body.name));
+        if (told <= first.age || !stands || stays) {
+          failures.push(`${what}, ${body.name}: listed as lost at ${told / GIGAYEAR}, and is not`);
+        }
         continue;
       }
       let [low, high] = [first.age, last.age];
@@ -219,13 +221,8 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
           high = middle;
         }
       }
-      losses++;
-      if (readAt(low).bodies.get(body.name)?.cycling) {
-        swung++;
-      }
     }
   }
-  const failures: string[] = [];
   const seen = new Map<string, number>();
   const fallen = new Map<string, { taken: Taken; age: number }>();
   const strayed = new Set<string>();
@@ -293,8 +290,18 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
         failures.push(`${label(taken.name)}: swallowed of ${taken.of}, round ${of} just before`);
       }
     }
+    for (const name of read.lost.keys()) {
+      if (read.bodies.has(name)) {
+        failures.push(`${label(name)}: lost and a body`);
+      }
+    }
     if (before === null) {
       continue;
+    }
+    for (const [name, at] of before.lost) {
+      if (read.lost.get(name) !== at) {
+        failures.push(`${label(name)}: lost at ${billions(at)}, then at ${read.lost.get(name)}`);
+      }
     }
     for (const was of before.taken.values()) {
       if (!read.taken.has(was.name) && read.bodies.has(was.by)) {
@@ -325,8 +332,7 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
         continue;
       }
       const lost = () => traceAt(age, body.name, age) === null;
-      const swungAway = () => !body.moon && !body.star && swungIn(body, before, age);
-      if (!lostByRule(body, before, read, lost) && !swungAway()) {
+      if (!lostByRule(body, before, read, lost)) {
         failures.push(`${label(body.name)}: round ${body.host}, lost by no rule`);
       }
     }

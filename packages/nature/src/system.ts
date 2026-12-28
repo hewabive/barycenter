@@ -370,8 +370,16 @@ interface Laid {
   spinning: Map<string, Spin>;
   steps: Stepped[];
   riders: { name: string; born: number }[];
+  losses: Loss[];
   zones: Zoned[];
   given: GivenSystem;
+}
+
+export interface Loss {
+  name: string;
+  of: string;
+  at: number;
+  beside: string | null;
 }
 
 export interface GatheredZone {
@@ -405,6 +413,7 @@ export interface Stepped {
 
 const pasts = new WeakMap<Body[], Past>();
 const pathed = new WeakMap<Body[], { name: string; born: number }[]>();
+const parting = new WeakMap<Body[], Loss[]>();
 const locked = new WeakMap<Body[], Stepped[]>();
 const zonings = new WeakMap<Body[], Zoned[]>();
 const givens = new WeakMap<Body[], () => GivenSystem>();
@@ -4282,6 +4291,19 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
   const riders = drafts.flatMap(({ rider }, at) =>
     rider === undefined ? [] : [{ name: names[at], born: rider.born }],
   );
+  const parted = drafts
+    .flatMap(({ gone, fell, lost, stripped, parent, path }, at): Loss[] => {
+      const hour = stripped ?? lost?.at;
+      const listed = path?.from ?? Number.NEGATIVE_INFINITY;
+      if (!gone || fell !== null || parent === null || hour === undefined) {
+        return [];
+      }
+      const beside = lost?.beside == null ? null : names[index.get(lost.beside) ?? -1];
+      return hour > age || hour <= listed
+        ? []
+        : [{ name: names[at], of: names[parent], at: hour, beside }];
+    })
+    .sort((left, right) => left.at - right.at);
   return {
     bodies: ranked(finished),
     anchor,
@@ -4291,6 +4313,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     steps,
     zones,
     riders,
+    losses: parted,
     given: { star: starred, cloud, prime, zones: laidZones.map(({ told }) => told) },
   };
 }
@@ -4323,12 +4346,13 @@ function laidFor(world: number, plan: Plan, survey: boolean): Laid {
 }
 
 function sketchOf(
-  { bodies, anchor, steps, zones, riders }: Laid,
+  { bodies, anchor, steps, zones, riders, losses }: Laid,
   given: () => GivenSystem,
 ): Sketch {
   const sketch = { bodies: arranged(bodies, anchor) };
   locked.set(sketch.bodies, steps);
   pathed.set(sketch.bodies, riders);
+  parting.set(sketch.bodies, losses);
   zonings.set(sketch.bodies, zones);
   givens.set(sketch.bodies, given);
   return sketch;
@@ -4348,10 +4372,11 @@ export function tracedSystem(world: number, plan: Plan): Sketch {
 }
 
 export function surveySystem(world: number, plan: Plan): Survey {
-  const { bodies, anchor, steps, zones, riders } = laidFor(world, plan, true);
+  const { bodies, anchor, steps, zones, riders, losses } = laidFor(world, plan, true);
   const survey = { bodies: measured(bodies, anchor.radius), unit: anchor.radius };
   locked.set(survey.bodies, steps);
   pathed.set(survey.bodies, riders);
+  parting.set(survey.bodies, losses);
   zonings.set(survey.bodies, zones);
   return survey;
 }
@@ -4392,6 +4417,10 @@ export function describedOf(system: Sketch): GivenSystem | null {
 
 export function ridersOf(system: Sketch): { name: string; born: number }[] {
   return pathed.get(system.bodies) ?? [];
+}
+
+export function lossesOf(system: Sketch): Loss[] {
+  return parting.get(system.bodies) ?? [];
 }
 
 export function stepsOf(system: Sketch): Stepped[] {

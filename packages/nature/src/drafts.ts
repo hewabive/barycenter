@@ -88,6 +88,7 @@ export interface Draft {
   pulls?: (age: number) => Pull[];
   path?: Path;
   lost?: Lost;
+  stripped?: number;
   planted?: Planted;
   walked?: (() => Physics) | null;
 }
@@ -136,6 +137,7 @@ export interface Path {
 export interface Lost {
   at: number;
   fell: boolean;
+  beside: Draft | null;
 }
 
 export interface Spell {

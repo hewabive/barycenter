@@ -5,6 +5,7 @@ import type { GivenSystem } from "../src/given.ts";
 import { clearOf, holdOf, nestOf, starborn, surveySystem } from "../src/index.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, JUPITER_MASS, SUN_MASS } from "../src/physics.ts";
 import { swung } from "../src/swings.ts";
+import { lossesOf } from "../src/system.ts";
 
 test("the stability of nested orbits follows the published fits", () => {
   const near = (value: number, wanted: number) => Math.abs(value / wanted - 1) < 0.02;
@@ -135,6 +136,69 @@ test("where a cycle carries a planet across its neighbor the one that has gather
         assert.deepEqual(left, [stays], `${label}, detail ${detail}, at ${age}`);
       }
     }
+  }
+});
+
+const FAR_MOONED: GivenSystem = {
+  ...carriedAcross([]),
+  zones: [
+    {
+      planets: [
+        {
+          ...planetAt(7, 0),
+          mass: 2 * EARTH_MASS,
+          made: { gas: 0 },
+          moons: [{ mass: 1e-3 * EARTH_MASS, orbit: 0.021 * ASTRONOMICAL_UNIT }],
+        },
+      ],
+    },
+  ],
+};
+
+test("a system lists each body its cycles took, with the one whose orbit it came to cross and the hour halving finds, the same at every detail and age: planes.md", () => {
+  const given = [
+    {
+      label: "a planet carried across its neighbor",
+      layout: carriedAcross([
+        [3, 0.02],
+        [10, 2],
+      ]),
+      spanned: [0.01, 0.1],
+      beside: 1,
+    },
+    { label: "a moon left outside", layout: FAR_MOONED, spanned: [0.08, 0.12], beside: 0 },
+  ];
+  for (const { label, layout, spanned, beside } of given) {
+    const laidAt = (age: number, detail = 1) =>
+      surveySystem(1, { star: null, layout, age: age * GIGAYEAR, detail });
+    let [before, after] = spanned;
+    const { bodies } = laidAt(before);
+    const listed = lossesOf(laidAt(1));
+    assert.equal(listed.length, 1, label);
+    const [{ name, of, at, beside: other }] = listed;
+    const lost = bodies.find((body) => body.name === name);
+    assert.equal(bodies.find(({ id }) => id === lost?.parent)?.name, of, label);
+    const crossed = bodies.filter((body) => body.name === other);
+    assert.equal(crossed.length, beside, label);
+    assert.ok(
+      crossed.every(({ parent }) => parent === lost?.parent),
+      `${label}: ${other}`,
+    );
+    for (const detail of [1, 4]) {
+      for (const age of [0.15, 0.5, 4.5]) {
+        const told = lossesOf(laidAt(age, detail));
+        assert.deepEqual(told, listed, `${label}, detail ${detail}, at ${age}`);
+      }
+    }
+    while (after - before > 1e-6) {
+      const middle = (before + after) / 2;
+      const laid = laidAt(middle);
+      const stands = laid.bodies.some((body) => body.name === name);
+      assert.equal(lossesOf(laid).length, stands ? 0 : 1, `${label} at ${middle}`);
+      [before, after] = stands ? [middle, after] : [before, middle];
+    }
+    const hour = at / GIGAYEAR;
+    assert.ok(hour > before && hour <= after, `${label}: ${hour}, not ${before} to ${after}`);
   }
 });
 

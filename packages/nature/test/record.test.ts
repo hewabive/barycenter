@@ -42,6 +42,7 @@ import { fluidLock } from "../src/spin.ts";
 import { sweptOf, swung } from "../src/swings.ts";
 import {
   describedOf,
+  lossesOf,
   orbitThen,
   recordFor,
   ridersOf,
@@ -630,7 +631,7 @@ test("a system laid with its past is the one laid without, and that one names wh
     const survey = surveySystem(seed, plan);
     const traced = tracedSystem(seed, plan);
     assert.deepEqual(traced, now);
-    for (const told of [stepsOf, zonesOf, ridersOf, describedOf]) {
+    for (const told of [stepsOf, zonesOf, ridersOf, lossesOf, describedOf]) {
       assert.deepEqual(told(traced), told(now), told.name);
     }
     let answered = 0;

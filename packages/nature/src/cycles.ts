@@ -304,9 +304,11 @@ export function cyclersOf({
         const lostAt = parted === low ? held : spell.from + (parted ?? high) * unit;
         if (lostAt < Math.min(to, points[at + 1] ?? to)) {
           const { met, fell } = bound;
+          const beside = met === null ? null : row[met].draft;
+          const goes = beside === null ? planet : lighterOf(planet, beside, lostAt);
           return {
-            goes: met === null ? planet : lighterOf(planet, row[met].draft, lostAt),
-            lost: { at: lostAt, fell },
+            goes,
+            lost: { at: lostAt, fell, beside: goes === beside ? planet : beside },
             inmost: Math.max(place, met ?? place),
           };
         }
@@ -377,6 +379,9 @@ export function cyclesOf({ world, age, cyclers, drafts, posts, index, kept, part
       );
       if (lost === null || lost > until) {
         return;
+      }
+      if (aboard?.(lost)) {
+        moon.stripped = lost;
       }
       moon.trace = (then) => (then < lost ? trace(then) : null);
       moon.aboard = aboard === null ? null : (then) => then < lost && aboard(then);

@@ -18,8 +18,8 @@ test("a body read at one age is at every later one a body, swallowed, freed, gat
 const ROUND_COLLISION = [-50, 1900, 1e5].map((years) => COLLIDED + years * YEAR);
 
 test("a planet that a late collision leaves to cycles, and they carry across another, is lost by their rule, whether it is read as it swings or not", () => {
-  const swung = SWUNG_ACROSS.map((world) => {
-    const [before, , after] = ROUND_COLLISION.map((age) =>
+  const seen = SWUNG_ACROSS.map((world) => {
+    const [before, between, after] = ROUND_COLLISION.map((age) =>
       laidAs(world, age).bodies.filter(({ parent }) => parent === 0),
     );
     assert.equal(before.length, after.length + 1, `${world.label}: one is lost`);
@@ -28,10 +28,10 @@ test("a planet that a late collision leaves to cycles, and they carry across ano
     }
     const lasted = lastedOf(world.label, 1, planOf(world), ROUND_COLLISION);
     assert.deepEqual(lasted.failures, []);
-    assert.equal(lasted.losses, 1, world.label);
-    return lasted.swung;
+    assert.deepEqual([lasted.losses, lasted.swung], [1, 1], world.label);
+    return between.some(({ slanted }) => slanted?.by === "cycles");
   });
-  assert.deepEqual(swung, [1, 0]);
+  assert.deepEqual(seen, [true, false]);
 });
 
 test("a moon that lost its place sixty degrees from another does not come back", async () => {
