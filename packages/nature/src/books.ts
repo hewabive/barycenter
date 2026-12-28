@@ -55,7 +55,7 @@ export interface Books {
   laidHeat: number;
   laidSteam: number;
   laidDeep: number;
-  decked: number;
+  decked: boolean;
   face: Face | null;
   turning: Turning | null;
   resting: Face | null;

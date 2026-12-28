@@ -17,13 +17,12 @@ export interface Settling<State, Read> {
   toward: (start: Tried<State, Read>) => State | null;
   solve: (state: State) => Read;
   holds: (other: Tried<State, Read>) => boolean;
-  between?: (start: Tried<State, Read>, other: Tried<State, Read>) => Tried<State, Read> | null;
   standing?: (start: Tried<State, Read>, other: Tried<State, Read>) => Tried<State, Read>;
 }
 
 export function settledOf<State, Read>(
   start: Tried<State, Read>,
-  { toward, solve, holds, between, standing }: Settling<State, Read>,
+  { toward, solve, holds, standing }: Settling<State, Read>,
 ): Settled<State, Read> {
   const next = toward(start);
   if (next === null) {
@@ -32,10 +31,6 @@ export function settledOf<State, Read>(
   const other = { state: next, read: solve(next) };
   if (holds(other)) {
     return { ...other, held: true };
-  }
-  const shared = between?.(start, other) ?? null;
-  if (shared !== null) {
-    return { ...shared, held: true };
   }
   return { ...(standing?.(start, other) ?? start), held: false };
 }

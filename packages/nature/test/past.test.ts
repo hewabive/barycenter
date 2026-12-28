@@ -1962,3 +1962,27 @@ test("a world read soon after a step its ground cooled into, letting out less th
   const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.lidded));
   assert.deepEqual(wrong, []);
 });
+
+test("a light given world held to its star whose sea cools under its deck of cloud never leaps back to a hot sea", () => {
+  for (const detail of [1, 4]) {
+    const { vent } = probeOf({
+      suns: 0.32,
+      age: 0.45 * GIGAYEAR,
+      orbit: 0.1126,
+      earths: 0.22,
+      kept: 0.033,
+      carbon: 2,
+      redox: 0.5,
+      vent: 3,
+      tied: true,
+      stretch: 0,
+      detail,
+    });
+    const past = vent?.past ?? [];
+    const hot = past.findIndex(({ sea, heat }) => sea && heat > 320);
+    const cooled = past.findIndex(({ sea, heat }, at) => at > hot && sea && heat < 290);
+    assert.ok(hot >= 0 && cooled > hot, `detail ${detail}: its hot sea does not cool`);
+    const leaps = past.filter(({ sea, heat }, at) => at > cooled && sea && heat > 300);
+    assert.equal(leaps.length, 0, `detail ${detail}: ${leaps.map(({ heat }) => heat.toFixed(0))}`);
+  }
+});
