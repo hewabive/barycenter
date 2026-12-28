@@ -3,80 +3,12 @@ import { test } from "node:test";
 import { warmthOf } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
 import { quickestOf, wrapped } from "../src/interior.ts";
-import {
-  ASTRONOMICAL_UNIT,
-  EARTH_MASS,
-  GIGAYEAR,
-  HOUR,
-  SUN_MASS,
-  starborn,
-  YEAR,
-} from "../src/physics.ts";
-import { legAt, skyAt } from "../src/record.ts";
-import { recordFor } from "../src/system.ts";
-import { examplesOf } from "./examples.ts";
-import { sketched } from "./systems.ts";
-import { besideStar, HELD_BY_MOONS, laidAs } from "./worlds.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, HOUR, SUN_MASS, YEAR } from "../src/physics.ts";
+import { shownThrough } from "./days.ts";
 
-const close = (one: number, other: number, share: number) =>
-  Math.abs(one - other) <= share * Math.max(Math.abs(one), Math.abs(other));
-
-test("a body is shown with the day its record gives at its age, the day its climate reads", () => {
-  const apart = { spun: 0, held: 0, paired: 0 };
-  let moved = 0;
-  const seeds = new Set([
-    ...Array.from({ length: 40 }, (_, at) => at + 31),
-    ...examplesOf("moonHeld").map(({ seed }) => seed),
-  ]);
-  const looked = [
-    ...[...[1, 2, 3, 4].map(besideStar), ...HELD_BY_MOONS].map((world) => ({
-      whose: world.label,
-      at: (then?: number) => laidAs(world, then),
-    })),
-    ...[...seeds].map((seed) => ({
-      whose: `seed ${seed}`,
-      at: (then?: number) => sketched(seed, { star: null, ...(then && { age: then }) }),
-    })),
-  ];
-  for (const { whose, at } of looked) {
-    for (const years of [null, 5e7, 2e9, 9e9]) {
-      const system = at(years === null ? undefined : years * YEAR);
-      const { bodies } = system;
-      for (const body of bodies) {
-        const { name, parent, physics, shared } = body;
-        const host = parent === null ? null : bodies[parent].physics;
-        const record = recordFor(system, name);
-        if (record === null || host === null || starborn(physics)) {
-          continue;
-        }
-        const label = `${whose} at ${years}, ${name}`;
-        const age = years === null ? physics.age : years * YEAR;
-        const { day } = skyAt(record, age, physics.year);
-        const lead = bodies.find(
-          (moon) => moon.parent === body.id && moon.physics.year === physics.day,
-        );
-        const loss = lead === undefined ? 0 : lead.physics.lost / lead.physics.mass;
-        if (physics.lock === undefined && lead === undefined) {
-          const least = skyAt(record, age * (1 - 6e-5), physics.year).day;
-          const most = skyAt(record, age * (1 + 6e-5), physics.year).day;
-          const [low, high] = [Math.min(least, day, most), Math.max(least, day, most)];
-          const off = physics.day < low || physics.day > high;
-          assert.ok(!off || quickestOf(physics) >= physics.day * (1 - 1e-4), `${label}: ${day}`);
-          const first = legAt(record, 0).spin?.(0) ?? day;
-          moved += Math.abs(first / physics.day - 1) > 0.05 ? 1 : 0;
-          apart.spun += 1;
-        } else if (starborn(host) && shared === null && loss < 1e-4) {
-          const inside = bodies
-            .filter((other) => other.parent === parent && other.physics.orbit <= physics.orbit)
-            .reduce((sum, other) => sum + other.physics.mass, 0);
-          const alone = lead === undefined ? Math.sqrt(1 + inside / host.mass) : 1;
-          assert.ok(close(day, physics.day * alone, 1e-4), `${label}: ${day} ${physics.day}`);
-          apart[lead === undefined ? "held" : "paired"] += 1;
-        }
-      }
-    }
-  }
-  assert.ok(apart.spun > 350 && apart.held > 150 && apart.paired > 5, JSON.stringify(apart));
+test("a body is shown with the day its record gives at its age, the day its climate reads", async () => {
+  const { spun, held, paired, moved } = await shownThrough();
+  assert.ok(spun > 350 && held > 150 && paired > 5, `${spun} spun, ${held} held, ${paired} paired`);
   assert.ok(moved > 40, `${moved} turn otherwise than at birth`);
 });
 

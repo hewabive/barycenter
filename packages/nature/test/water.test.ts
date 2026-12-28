@@ -1,50 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { radiusOf, wrapped } from "../src/interior.ts";
+import { radiusOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
-  BOLTZMANN,
   balanceHeat,
-  classOf,
   columnOf,
-  DALTON,
   EARTH_MASS,
   EARTH_RADIUS,
-  escapeOf,
-  floodedOf,
   GIGAYEAR,
-  ICE_DENSE,
-  iceOf,
-  MELTING,
   SUN_GLOW,
   SUN_HEAT,
   SUN_MASS,
   shareOf,
-  starborn,
   vaporStands,
   YEAR,
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
-import type { Body, Physics } from "../src/types.ts";
-import { waterVapor } from "../src/vapor.ts";
 import { coolingLimit, type Grown, pastOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { grownSince, sketched } from "./systems.ts";
-
-const STEAM = 18.015 * DALTON;
-const KILOMETRE = 1e6;
-const EVAPORATION = 2.5e6;
-
-const boundAt = (mass: number, radius: number, heat: number) =>
-  (escapeOf(mass, radius) ** 2 * STEAM) / (2 * BOLTZMANN * heat);
-
-const windOf = (mass: number, radius: number, heat: number) => {
-  const bound = boundAt(mass, radius, heat);
-  const sound = Math.sqrt((BOLTZMANN * heat) / STEAM);
-  const share = Math.min(1 / Math.sqrt(2 * Math.PI), (bound / 2) ** 2 * Math.exp(1.5 - bound));
-  return (waterVapor(heat) * share) / sound;
-};
+import { boundAt, layerOf, losesKilometre, outsideOf, wateredThrough } from "./waters.ts";
 
 test("a cooling step whose end is the mark before it takes the boil itself as its limit, the value the limit runs into as the step shrinks from a million years towards nought", () => {
   const [boil, light, rising] = [1070, 278, 100 / (1e6 * YEAR)];
@@ -92,23 +67,6 @@ test("vapor stands over water where its wind takes under a hundredth of what the
   }
 });
 
-const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
-const outsideOf = ({ ice, mass, vent }: Physics) => ice * mass - (vent?.held ?? 0);
-
-const losesKilometre = ({ mass, radius, age }: Physics, light: number) => {
-  const bright = (light / (4 * 5.670374419e-8)) ** 0.25;
-  const blown = Math.min(windOf(mass, radius, 0.95 * bright), light / 4 / EVAPORATION);
-  return bright > 1.1 * MELTING && 0.01 * blown * age > KILOMETRE;
-};
-
-const litEarlier = (seed: number, { name, physics }: Body) => {
-  const { bodies } = sketched(seed, { star: null, age: 0.99 * physics.age });
-  return bodies.find((body) => body.name === name)?.physics.light ?? 0;
-};
-
-const layerOf = (physics: Physics) =>
-  outsideOf(physics) / (ICE_DENSE * 4 * Math.PI * physics.radius ** 2);
-
 test("a given world with two fifths of water, whose wind takes a kilometre in a hundredth of its age, holds none outside its rock", () => {
   const worlds: [earths: number, lights: number[]][] = [
     [0.003, [1.5, 2.5]],
@@ -125,72 +83,8 @@ test("a given world with two fifths of water, whose wind takes a kilometre in a 
   }
 });
 
-test("the water of a solid body is in its rock, outside it or lost, at every age", () => {
-  let same = 0;
-  let steamy = 0;
-  let dry = 0;
-  for (let seed = 1; seed <= 60; seed++) {
-    const [early, late] = [1, 4].map(
-      (age) => sketched(seed, { star: null, age: age * GIGAYEAR }).bodies,
-    );
-    const [young, old] = [early, late].map((bodies) => bodies.filter(solid));
-    for (const body of [...young, ...old]) {
-      const { name, physics } = body;
-      const label = `seed ${seed}, ${name} at ${physics.age / GIGAYEAR}`;
-      const [sun] = young.includes(body) ? early : late;
-      const swelling = classOf(sun.physics).endsWith("giant");
-      const { mass, radius, heat, air, light } = physics;
-      const outside = outsideOf(physics);
-      assert.ok(outside >= -1e-4 * physics.ice * mass, `${label}: ${outside} kg outside its rock`);
-      const vapor = (shareOf(physics, "water") * air * mass) / columnOf(mass, radius);
-      const bright = (light / (4 * 5.670374419e-8)) ** 0.25;
-      const bound = boundAt(mass, radius, bright);
-      const layer = layerOf(physics);
-      if (classOf(physics) === "steam world" && floodedOf(physics) === 0 && heat > 700) {
-        assert.ok(Math.abs(vapor / outside - 1) < 1e-3, `${label}: ${vapor} of ${outside} kg`);
-        assert.ok(bound > 34 || swelling, `${label}: ${bound}`);
-        steamy += 1;
-      }
-      if (
-        losesKilometre(physics, light) &&
-        (!swelling || losesKilometre(physics, litEarlier(seed, body)))
-      ) {
-        assert.ok(layer < 1e-3, `${label}: ${layer} m its wind takes at ${bright} K`);
-        dry += 1;
-      }
-      assert.ok(
-        air > 0 || heat < MELTING || iceOf(physics) > 0 || layer < 100,
-        `${label}: ${layer} m at ${heat} K, with no air, sea or ice`,
-      );
-      for (const then of physics.vent?.past ?? []) {
-        const whole = physics.ice * mass + physics.lost;
-        const most = whole * (1 + 1e-4) + Number.EPSILON * mass;
-        assert.ok(then.water + then.held <= most, `${label} at ${then.since}`);
-      }
-    }
-    const growing = ({ parent }: Body) => {
-      const host = parent === null ? undefined : early[parent];
-      return (
-        host !== undefined &&
-        !starborn(host.physics) &&
-        grownSince(host.physics, late.find(({ name }) => name === host.name)?.physics)
-      );
-    };
-    for (const body of young.filter((one) => !growing(one))) {
-      const { name, physics } = body;
-      const later = old.find((one) => one.name === name)?.physics;
-      const rock = (body: Physics) => (body.rock + body.iron) * body.mass;
-      if (later === undefined || Math.abs(rock(later) / rock(physics) - 1) > 1e-6) {
-        continue;
-      }
-      const whole = (body: Physics) => body.ice * body.mass + body.lost;
-      assert.ok(
-        Math.abs(whole(later) - whole(physics)) <= 1e-4 * whole(physics) + 1e-9 * physics.mass,
-        `seed ${seed}, ${name}: ${whole(physics)} and ${whole(later)} kg of water`,
-      );
-      same += 1;
-    }
-  }
+test("the water of a solid body is in its rock, outside it or lost, at every age", async () => {
+  const { same, steamy, dry } = await wateredThrough();
   assert.ok(same > 250, `${same} bodies read at both ages`);
   assert.ok(steamy > 8, `${steamy} steam worlds`);
   assert.ok(dry > 0, "no body whose wind takes a kilometre");

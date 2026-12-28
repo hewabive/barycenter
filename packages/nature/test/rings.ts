@@ -43,7 +43,7 @@ export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
   let ringed = 0;
   let dense = 0;
   for (const seed of seeds) {
-    const looks = ages.map((age) => surveySystem(seed, planAt(age * GIGAYEAR)));
+    const looks = ages.map((age) => surveyed(seed, planAt(age * GIGAYEAR)));
     const ringOf = (at: number, name: string) =>
       looks[at].bodies.find((body) => body.name === name)?.physics.disks[0];
     for (const body of looks[0].bodies) {
@@ -293,10 +293,13 @@ export function nestedOf(seeds: number[]): number[] {
   });
 }
 
-const WRECKED_TO = 34;
 const WINDOW = Array.from({ length: 60 }, (_, at) => at + 1);
-export const FIRST = WINDOW.filter((seed) => seed <= WRECKED_TO);
-export const REST = WINDOW.filter((seed) => seed > WRECKED_TO);
+export const FIRST = [
+  11, 35, 47, 48, 39, 60, 54, 52, 30, 9, 32, 33, 26, 36, 43, 17, 25, 14, 37, 20, 53, 44, 3, 58, 46,
+  23, 29, 28, 1, 16, 18, 24,
+];
+export const REST = WINDOW.filter((seed) => !FIRST.includes(seed));
+
 export function wrecksThrough(seeds: number[]): Promise<Wrecks[]> {
   return spread<Wrecks>(new URL(import.meta.url), "wrecksOf", seeds, 3);
 }
