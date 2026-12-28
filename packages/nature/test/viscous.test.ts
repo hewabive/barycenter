@@ -192,8 +192,8 @@ test("a disk is stirred more where it is hotter than 900 K, and its gas is at le
     const told = `${time / MEGAYEAR} million years, ${edge / AU} AU`;
     assert.ok(edge > 0.05 * AU && edge < 0.12 * AU, told);
     const [within, there, beyond] = [edge / 1.3, edge, 1.3 * edge].map(readAt);
-    assert.ok(within.stir > 0.95e-2 && within.stir <= 1e-2, `${told}: ${within.stir} inside`);
-    assert.ok(there.stir > 3e-3 && there.stir < 9e-3, `${told}: ${there.stir} on it`);
+    assert.ok(within.stir > 2.85e-2 && within.stir <= 3e-2, `${told}: ${within.stir} inside`);
+    assert.ok(there.stir > 3e-3 && there.stir < 2.7e-2, `${told}: ${there.stir} on it`);
     near(beyond.stir, DRIVE.stirring, 0.01, `${told}, outside`);
     assert.ok(beyond.surface > 2 * within.surface, `${told}: ${beyond.surface / within.surface}`);
   }

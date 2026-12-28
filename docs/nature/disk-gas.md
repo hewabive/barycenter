@@ -10,14 +10,14 @@ Tests: `packages/nature/test/nebula.test.ts`, `field.test.ts`.
 - Its inner edge is the orbit that turns with its star while the star holds its disk. That turn is the first day of the star, which it keeps as long as its disk lasts ([star-braking](star-braking.md)), or the fastest that holds it together at a million years where that is slower ([star-day](star-day.md)). The edge so lies at 1.5 radii of the star then or farther (derived here). It is alike at every mass, as in Burn and others (2021, their section 2.3.3).
 - That day is 4.76 days in the middle, and 0.82 and 13.4 for the 5th and 95th star of a hundred. NGPPS draws it from the stars of NGC 2264 with disks, log-normal about 4.7 days, 0.31 of a power of ten wide and none under 0.77 days (Emsenhuber and others 2021, their section 3.5, after Venuti and others 2017), which makes those two 1.5 and 15 days (computed here).
 - Its surface thins to nought at that edge by one less the 1.22 power of the edge over the distance at birth, as a steady flow under both torques ends at an open edge; without a magnetic wind that power is a half (Emsenhuber and others 2021a, their equation 13). The rest is raised to keep its mass (derived here).
-- Inside the orbit where light keeps it over 900 K the gas is stirred more ([disk-drive](disk-drive.md), [disk-light](disk-light.md)) and so lies up to 4.5 times thinner. That edge comes in as the star dims. In AU at 0.7, 1, 2 and 3 million years, with the orbit where a body of 3 Earths is held (middles of 24 disks each, computed here):
+- Inside the orbit where light keeps it over 900 K the gas is stirred more ([disk-drive](disk-drive.md), [disk-light](disk-light.md)) and so lies up to 14 times thinner. That edge comes in as the star dims. In AU at 0.7, 1, 2 and 3 million years (middles of 24 disks each, computed here):
 
-| Suns | 900 K                                | 3 Earths held              | Inner edge |
-| ---- | ------------------------------------ | -------------------------- | ---------- |
-| 0.2  | 0.032 and 0.027, in half and a third | 0.036, 0.034, 0.036, 0.019 | 0.032      |
-| 0.5  | 0.064, 0.055, 0.041, 0.035           | 0.070, 0.062, 0.052, 0.054 | 0.044      |
-| 1    | 0.123, 0.107, 0.083, 0.072           | 0.144, 0.123, 0.095, 0.094 | 0.055      |
-| 2    | 0.198, 0.186, 0.175, 0.197           | 0.246, 0.228, 0.236, 0.335 | 0.069      |
+| Suns | 900 K                                                        | Inner edge |
+| ---- | ------------------------------------------------------------ | ---------- |
+| 0.2  | 0.034, 0.029, 0.022, 0.019, in 0.6, 0.4, 0.3, 0.2 of them    | 0.033      |
+| 0.5  | 0.070, 0.059, 0.044, 0.038, the last two in half and a third | 0.045      |
+| 1    | 0.133, 0.115, 0.088, 0.077                                   | 0.056      |
+| 2    | 0.216, 0.197, 0.182, 0.202                                   | 0.071      |
 
 - While its cloud falls in, the gas is over 900 K out to 0.5 to 3 AU by its own weight, and stirred so ([disk-birth](disk-birth.md)).
 
@@ -60,4 +60,5 @@ Tests: `packages/nature/test/nebula.test.ts`, `field.test.ts`.
 - Disks hold too much gas, though what falls onto their stars fits. Round 0.5 Suns in 3.5 Habing it is 0.042 Suns on the middle at half a million years, 8.0·10^-3 at 2 million and 3.0·10^-3 at 3 (32 disks, computed here): 6, 8 and 4 times the 7.0·10^-3, 9.4·10^-4 and 6.8·10^-4 of Ophiuchus, Lupus and Upper Scorpius, ten disks each (Trapman and others 2025b, their section 3). At 5 million the disks that are left hold 0.8 of the last. Their monoxide reaches too far with it (above).
 - Those masses are fit with the light of the dust at 1.3 mm beside the molecules and a ratio of gas to dust drawn between 10 and 1000 (Trapman and others 2025b, their section 3.4 and table 5). That alone makes the light rise from disk to disk as the gas to the 0.47, 0.29 to 0.64, where the two are free of each other, against the 0.55, 0.45 to 0.65, measured over their 30 disks (computed here, at errors of 0.3 of a power of ten in what the molecules tell). So the excess is read against masses that are not free of the dust's light.
 - Of the smallest stars only those that take in much still feed at two million years: from 0.1 to 0.2 Suns they take 0.05 of a power of ten more than is allowed (above).
+- The gas shown round a young star ends where the field of the star stops it, and the gas its planets grow in where the gas turns with the star, so the two edges of one disk part: round a Sun they lie at 3.8 and 4.8 days at half a million years, at 2.8 and 4.8 at 2 (9 clouds, computed here).
 - Every loss to the light and spin of a star is reckoned as the disk is laid, before its planets are. What they take from the gas and the gaps they open do not move when the winds end it: in 8 disks of 10 round a Sun they would by under 5 percent, at most by a third (computed here).

@@ -42,7 +42,7 @@ const CLIMBS = { flared: 0.5, grains: 2, vapour: EVAPORATING.heat + 0.5 };
 const WARMED = { rounds: 60, close: 1e-3 };
 export const VEIL = { opacity: 130, share: 1e-3, ring: 0.4, bend: 8 / 7 };
 const FACED = { rounds: 100, close: 1e-9, most: 12, first: 3 };
-export const HOT = { stirring: 1e-2, heat: 900, wide: 12.5 };
+export const HOT = { stirring: 3e-2, heat: 900, wide: 12.5 };
 const WALL = {
   glow: 1.92 * SUN_GLOW,
   power: 0.6,

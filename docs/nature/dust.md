@@ -58,7 +58,7 @@ Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`, `forming.test.ts`.
 
 ## The clock
 
-- Time begins as the cloud begins to fall. At 1 AU a Sun's disk is hottest at 0.1 million years, 1130 K (computed here; tested), so its first solids are of that age, and meteorites are dated from there.
+- Time begins as the cloud begins to fall. At 1 AU a Sun's disk is hottest at 0.06 million years, 1060 K (computed here; tested), and within 10 K of that from 0.04 to 0.08 (computed here), so its first solids are of that age, and meteorites are dated from there.
 - Half the planetesimals round a Sun are made within 0.34 million years of that hour, and nine tenths within 0.72 million (32 disks, computed here). The parents of iron meteorites formed within a million (Morbidelli and others 2022).
 
 ## How strongly the dust is stirred

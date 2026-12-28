@@ -249,7 +249,7 @@ test("the first solids, from which aluminium 26 is counted, are of the hour a Su
     }
   }
   assert.ok(Math.abs(hour - ALUMINIUM.begins) < 0.02 * MEGAYEAR, `${hour / MEGAYEAR}`);
-  assert.ok(hottest > 1080 && hottest < 1180, `${hottest}`);
+  assert.ok(hottest > 1010 && hottest < 1110, `${hottest}`);
 });
 
 test("a trap springs once the gas at its place has turned as often as it asks on the mean, gas new from the cloud having turned not once: past the reach of what falls it keeps up with the turns since the start, within it it waits until little falls", () => {
