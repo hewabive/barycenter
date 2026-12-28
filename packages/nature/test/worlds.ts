@@ -984,7 +984,7 @@ export const DRAWN_IN: World = {
   },
 };
 
-const DRAWS_A_CHASING_PAIR = 28;
+export const DRAWS_A_CHASING_PAIR = 28;
 
 export const CHASING_AT_RIM: World[] = [
   { suns: 1, units: 5, earths: 20, gas: 0.2, ring: [3.2e7, 5e7] },

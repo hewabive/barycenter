@@ -24,7 +24,7 @@ import {
 } from "../src/index.ts";
 import { FREEZING } from "../src/solids.ts";
 import { tracedSystem } from "../src/system.ts";
-import { CHASING_AT_RIM, planOf, type World, YOUNG_STAR } from "./worlds.ts";
+import { CHASING_AT_RIM, DRAWS_A_CHASING_PAIR, planOf, type World, YOUNG_STAR } from "./worlds.ts";
 
 const SEED = 6;
 const PLAN = { star: null };
@@ -198,6 +198,53 @@ test("given pairs trade places at the rim of a ring, and hold what the census as
     assert.equal(told["claim-shared-chases"], 1, world.label);
     assert.equal(told["claim-shared-rimmed"], 1, world.label);
   }
+});
+
+const CHASING_PAST_ITS_RING: World = {
+  label: "two moons that chase past where the ring of a giant of 11 Jupiters has worn away",
+  age: 1.8 * GIGAYEAR,
+  seed: DRAWS_A_CHASING_PAIR,
+  layout: {
+    star: { mass: 1.3 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 5 * ASTRONOMICAL_UNIT,
+            mass: 11 * JUPITER_MASS,
+            made: { gas: 0.97 },
+            told: {
+              ring: [
+                {
+                  inner: 9.2e7,
+                  outer: 2.5e8,
+                  mass: 1e21,
+                  depth: 1,
+                  ice: 1,
+                  gas: 0,
+                  grain: 1,
+                  height: 10,
+                  flare: 0,
+                  fade: 1,
+                  since: 0,
+                  lasts: 0.17 * GIGAYEAR,
+                  wreck: null,
+                },
+              ],
+              breaks: [0.5 * GIGAYEAR],
+              wear: 0.17 * GIGAYEAR,
+            },
+          },
+        ],
+      },
+    ],
+  },
+};
+
+test("a given pair that outlives the ring of a heavy giant trades places within the tidal limit its ice had, and holds what the census asks of made ones", () => {
+  const told = toldOf(SHARED, CHASING_PAST_ITS_RING);
+  assert.equal(told["claim-shared-chases"], 1);
+  assert.equal(told["claim-shared-rimmed"], 0);
 });
 
 test("a small planet stands ahead of or behind a given one, and holds what the census asks of made ones", () => {

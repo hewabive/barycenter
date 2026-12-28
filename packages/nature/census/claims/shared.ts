@@ -1,5 +1,15 @@
 import assert from "node:assert/strict";
-import { type Physics, poseOf, positionOf, starborn, weightOf, wrapped } from "../../src/index.ts";
+import { ICE_GRAIN } from "../../src/disks.ts";
+import {
+  densityOf,
+  type Physics,
+  poseOf,
+  positionOf,
+  rocheOf,
+  starborn,
+  weightOf,
+  wrapped,
+} from "../../src/index.ts";
 import type { Claim } from "../claimed.ts";
 
 const MOST = { chases: 40 / 721, moons: 2500 / 721, planets: 25 / 721 };
@@ -71,7 +81,9 @@ export const SHARED: Claim = {
         const laid = (physics: Physics) => physics.mass + physics.lost;
         assert.ok(laid(lead.physics) < 6 * laid(body.physics), `${label}: of like mass`);
         const rim = Math.max(0, ...host.physics.disks.map((disk) => disk.outer));
-        const near = Math.max(4 * host.physics.radius, 1.5 * rim);
+        const { mass, radius } = host.physics;
+        const reached = rim > 0 ? rim : rocheOf(radius, densityOf(mass, radius), ICE_GRAIN);
+        const near = Math.max(4 * radius, 1.5 * reached);
         assert.ok(body.physics.orbit > rim && body.physics.orbit < near, label);
         tell("rimmed", rim > 0 ? 1 : 0);
         tell("chases");
