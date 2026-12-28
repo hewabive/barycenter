@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type CoreRates, coreRadiusOf, drinkingReachOf, entryOf } from "../src/cores.ts";
+import { gappedOf } from "../src/dust.ts";
 import { filledAfterOf, filledRateOf, fillingOf } from "../src/filling.ts";
 import { gasSoundOf } from "../src/midplane.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
@@ -68,12 +69,21 @@ const takerOf = (gas: number, orbit = ORBIT, core = 20 * EARTH_MASS): Taker => {
     ],
   };
 };
-const grownIn = (level: Level, takers: Taker[], until: number, turns = 1): number[] => {
+const isOpen = () => 1;
+const gapped = gappedOf(150 * (EARTH_MASS / SUN_MASS), HEIGHT, STIRRING);
+const inGap = (orbit: number) => gapped(orbit / ORBIT - 1).left;
+const grownIn = (
+  level: Level,
+  takers: Taker[],
+  until: number,
+  turns = 1,
+  leftAt: (orbit: number) => number = isOpen,
+): number[] => {
   const from = level.time;
   let gas = takers.map((taker) => taker.gas);
   for (let turn = 1; turn <= turns; turn++) {
     const now = takers.map((taker, index) => ({ ...taker, gas: gas[index] }));
-    const drawn = drawnTo(level, from + ((until - from) * turn) / turns, now, SUN_MASS, () => 1);
+    const drawn = drawnTo(level, from + ((until - from) * turn) / turns, now, SUN_MASS, leftAt);
     gas = drawn.map(({ gas: row }) => row[row.length - 1]);
   }
   return gas;
@@ -118,11 +128,16 @@ test("the gas planets take is missing in the disk, to the last cell, and two tha
   assert.ok(Math.abs(gas[0] / gas[1] - 1) < 0.05, `${gas.map((mass) => mass / EARTH_MASS)}`);
 });
 
-test("what a planet takes hangs neither on the turns of growth nor on the cells and steps of the disk", () => {
-  for (const earths of [30, 300]) {
+test("what a planet takes hangs neither on the turns of growth nor on the cells and steps of the disk, in a gap not its own as outside it", () => {
+  assert.ok(inGap(ORBIT) < 0.1, `${inGap(ORBIT)}`);
+  for (const [leftAt, earths] of [isOpen, inGap].flatMap((left) =>
+    [30, 300].map((mass) => [left, mass] as const),
+  )) {
     const grown = (finer: number, turns: number) =>
-      grownIn(laidOut(finer), [takerOf(earths * EARTH_MASS)], 2 * MEGAYEAR, turns)[0];
+      grownIn(laidOut(finer), [takerOf(earths * EARTH_MASS)], 2 * MEGAYEAR, turns, leftAt)[0] -
+      earths * EARTH_MASS;
     const plain = grown(1, 1);
+    assert.ok(plain > EARTH_MASS, `${plain / EARTH_MASS} on ${earths} Earths`);
     for (const [finer, turns] of [
       [1, 8],
       [1, 64],
@@ -132,7 +147,7 @@ test("what a planet takes hangs neither on the turns of growth nor on the cells 
       const other = grown(finer, turns);
       assert.ok(
         Math.abs(other / plain - 1) < 0.01,
-        `${earths} Earths of gas, ${finer} times the cells, ${turns} turns: ${other / plain}`,
+        `${earths} Earths of gas, ${leftAt(ORBIT)} left, ${finer} times the cells, ${turns} turns: ${other / plain}`,
       );
     }
   }
