@@ -5,8 +5,8 @@ Tests: forming `chains`, `stretch`, `round`, `free`, `free-slope`, `free-jupiter
 
 ## Known wrong
 
-- The starts of Chambers (2001) leave too many: among 2.6 planets of over 0.05 Earths inside 2 AU, 2.1 single embryos stretched by 0.1 to 0.7 stay there and 7 past it, where he leaves 2 to 4 in all, the rest swept up or fallen into the Sun. Hits alone take them here. The resonances of Jupiter's period, not followed, may clear them there (unchecked).
-- How often passes throw a small body out is held to nothing: where the swarms of 5 Earths followed by their orbits lost a body, their energy broke (computed here).
+- The starts of Chambers (2001) leave too many: among 2.6 planets of over 0.05 Earths inside 2 AU, 2.1 single embryos, stretched by 0.26 in the middle, stay there and 8 bodies past it, where he leaves 2 to 4 in all, the rest swept up or fallen into the Sun. Hits alone take them here. The resonances of Jupiter's period, not followed, may clear them there (unchecked).
+- How often passes throw a small body out is held to nothing: where the swarms of 5 Earths followed by their orbits lost a body, their energy broke (computed here). By Goldreich and others (2004, their equation 114, to the order of magnitude) bodies of 0.08 Earths 20 AU from 0.4 Suns take 6×10¹² years to throw each other out (computed here).
 
 ## Over the sheet
 
