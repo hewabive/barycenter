@@ -1,6 +1,7 @@
 import {
   faceOf,
   gasSoundOf,
+  HOT,
   midHeatOf,
   SHONE,
   type Shone,
@@ -160,6 +161,7 @@ const MARKED = 0.03;
 const HEAVY = { stirring: 3e-2, from: 1.3, to: 1, settled: 1e-9 };
 const FACING = 0.5;
 const NUDGED = { by: 1e-3, log: Real.log1p(1e-3), most: 50 };
+const DRAWN = { from: 0.75 * HOT.heat, close: 3e-3, rounds: 12, root: 1e-5, least: 1e-3 };
 const STAR_SEED = 1e-3;
 
 export const landedIn = (orbit: number, reach: number) =>
@@ -248,7 +250,10 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   let [end, ended, warmed, isLaid] = [Number.POSITIVE_INFINITY, false, false, false];
   const { infall } = setup;
   const stirs = new Float64Array(count).fill(stirring);
-  const [sources, climbs, walls] = Array.from({ length: 3 }, () => new Float64Array(count));
+  const [sources, climbs, walls, before, about] = Array.from(
+    { length: 5 },
+    () => new Float64Array(count),
+  );
   const logs = places.map(Real.log);
   const [heights, raises, depths, shades] = Array.from(
     { length: 4 },
@@ -315,7 +320,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   };
 
   const settled = { stir: stirring, heat: 0, warmth: warmths[0] };
-  const settle = (cell: number, lying: number, calm: number, now: number, guess: number) => {
+  let calm = stirring;
+  const settle = (cell: number, lying: number, now: number, guess: number) => {
     const missAt = (stir: number) => {
       settled.stir = stir;
       settled.warmth = warmthIn(cell, now, stir);
@@ -341,26 +347,27 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     });
     missAt(value);
   };
-  const stirUp = (cell: number, calm: number, now: number) => {
-    const lying = surface[cell];
+  const stirUp = (cell: number, now: number, lying: number) => {
     climbs[cell] = 0;
     if (!(lying > 0)) {
       stirs[cell] = calm;
       warmths[cell] = warmthIn(cell, now, calm);
       return;
     }
-    settle(cell, lying, calm, now, heat[cell]);
+    settle(cell, lying, now, heat[cell]);
     const { heat: warm, warmth } = settled;
     const stir = stirredBy(settled.stir, warm);
     [stirs[cell], heat[cell], warmths[cell]] = [stir, warm, warmth];
     if (stir > calm && cell > 0 && cell < count - 1) {
-      settle(cell, lying * (1 + NUDGED.by), calm, now, warm);
+      settle(cell, lying * (1 + NUDGED.by), now, warm);
       const nudged = stirredBy(settled.stir, settled.heat);
       const climb = Real.log((nudged * settled.heat) / (stir * warm)) / NUDGED.log;
       climbs[cell] = Math.min(NUDGED.most, Math.max(0, climb));
     }
   };
 
+  const flowIn = (cell: number) =>
+    (stirs[cell] * kinetics[cell] * heat[cell] * roots[cell]) / swift;
   const warmUp = () => {
     if (steps % STEP.lights === 0) {
       shone.glow = star.glow(time);
@@ -379,16 +386,16 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       face();
     }
     const swell = now < star.mass ? growing / now : 0;
-    const calm = infall === undefined ? 0 : Math.max(stirring, (infall.loose * falling) / rushing);
+    calm = infall === undefined ? 0 : Math.max(stirring, (infall.loose * falling) / rushing);
     for (let cell = 0; cell < count; cell++) {
       if (infall !== undefined) {
-        stirUp(cell, calm, now);
+        stirUp(cell, now, surface[cell]);
       }
       heat[cell] =
         steady?.[cell] ??
         midHeatOf(warmths[cell], shone, surface[cell], heat[cell], walls[cell], raises[cell]);
       const kinetic = (kinetics[cell] * heat[cell]) / swift;
-      flow[cell] = stirs[cell] * kinetic * roots[cell];
+      flow[cell] = flowIn(cell);
       pull[cell] =
         3 * Math.PI * draining * kinetic + 2 * Math.PI * places[cell] * places[cell] * swell;
     }
@@ -498,7 +505,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     }
   };
 
-  const spread = (sinks: Float64Array | null) => {
+  const solve = (sinks: Float64Array | null) => {
     for (let cell = 0; cell < count; cell++) {
       const eaten = sinks === null ? 0 : sinks[cell] * areas[cell];
       middle[cell] =
@@ -512,14 +519,14 @@ export function levelOf(star: Hearth, setup: Setup): Level {
         cell < count - 1
           ? -across[cell + 1] * flow[cell + 1] * (1 + climbs[cell + 1]) - pull[cell + 1]
           : 0;
-      right[cell] = (areas[cell] * surface[cell]) / step;
+      right[cell] = (areas[cell] * before[cell]) / step;
       if (infall !== undefined) {
         const [near, far] = [Math.max(0, cell - 1), Math.min(count - 1, cell + 1)];
         right[cell] +=
           sources[cell] +
-          (across[cell] + across[cell + 1]) * flow[cell] * climbs[cell] * surface[cell] -
-          across[cell] * flow[near] * climbs[near] * surface[near] -
-          across[cell + 1] * flow[far] * climbs[far] * surface[far];
+          (across[cell] + across[cell + 1]) * flow[cell] * climbs[cell] * about[cell] -
+          across[cell] * flow[near] * climbs[near] * about[near] -
+          across[cell + 1] * flow[far] * climbs[far] * about[far];
       }
     }
     for (let cell = 1; cell < count; cell++) {
@@ -531,6 +538,75 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     for (let cell = count - 2; cell >= 0; cell--) {
       surface[cell] = (right[cell] - upper[cell] * surface[cell + 1]) / middle[cell];
     }
+  };
+
+  const lyingFor = (cell: number, now: number) => {
+    const from = about[cell];
+    const grown = (1 + climbs[cell]) * (surface[cell] / from - 1);
+    const share = Math.max(DRAWN.least, 1 + grown);
+    const wanted = Real.log(stirs[cell] * heat[cell] * from * share);
+    const missAt = (at: number) => {
+      const lying = Real.exp(at);
+      settle(cell, lying, now, heat[cell]);
+      return wanted - Real.log(stirredBy(settled.stir, settled.heat) * settled.heat * lying);
+    };
+    const start = Real.log(Math.max(DRAWN.least * from, surface[cell]));
+    const known = missAt(start);
+    if (Math.abs(known) < DRAWN.close && surface[cell] > 0) {
+      return surface[cell];
+    }
+    const [still, moved] = [Real.log(from), Real.log(from * share)];
+    let last = { at: still, miss: Real.log(share) };
+    const { value } = bracketedRoot(
+      missAt,
+      Math.min(still, moved),
+      Math.max(still, moved),
+      DRAWN.root,
+      "warmth",
+      {
+        start,
+        known,
+        step: (at, miss) => {
+          const slope = at === last.at ? -1 : (miss - last.miss) / (at - last.at);
+          last = { at, miss };
+          return at - miss / slope;
+        },
+      },
+    );
+    return Real.exp(value);
+  };
+
+  const draw = (sinks: Float64Array | null) => {
+    before.set(surface);
+    about.set(surface);
+    solve(sinks);
+    if (infall === undefined) {
+      return;
+    }
+    const now = starNow();
+    const isHot = (cell: number) =>
+      heat[cell] > DRAWN.from && about[cell] > 0 && cell > 0 && cell < count - 1;
+    for (let round = 0; round < DRAWN.rounds; round++) {
+      let apart = 0;
+      for (let cell = 0; cell < count; cell++) {
+        about[cell] = isHot(cell) ? lyingFor(cell, now) : surface[cell];
+        apart = Math.max(apart, Math.abs(surface[cell] / about[cell] - 1));
+      }
+      if (!(apart > DRAWN.close)) {
+        return;
+      }
+      for (let cell = 0; cell < count; cell++) {
+        if (isHot(cell)) {
+          stirUp(cell, now, about[cell]);
+          flow[cell] = flowIn(cell);
+        }
+      }
+      solve(sinks);
+    }
+  };
+
+  const spread = (sinks: Float64Array | null) => {
+    draw(sinks);
     const fed = feeding() * step;
     const past = across[count] * flow[count - 1] * surface[count - 1] * step;
     leaving = fed + past - falling * step;

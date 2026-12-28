@@ -339,6 +339,56 @@ test("no ring stands in the gas inside 3 AU while what falls stirs it more than 
   }
 });
 
+const RING = 1.2;
+
+const ringsIn = (disk: GasDisk, time: number) => {
+  const within = disk.level.cells.places.filter(
+    (orbit) => orbit > 1.3 * disk.inner && orbit < 3 * AU,
+  );
+  const pressures = within.map(
+    (orbit) => disk.surfaceAt(orbit, time) * Math.sqrt(disk.heatAt(orbit, time) / orbit ** 3),
+  );
+  const rings: { rise: number; foot: number; top: number }[] = [];
+  let foot = 0;
+  for (let cell = 1; cell <= within.length; cell++) {
+    if (pressures[cell] > pressures[cell - 1]) {
+      continue;
+    }
+    const rise = pressures[cell - 1] / pressures[foot];
+    if (rise > RING) {
+      const [low, high] = [foot, cell - 1].map((at) => disk.heatAt(within[at], time));
+      rings.push({ rise, foot: low, top: high });
+    }
+    foot = cell;
+  }
+  return rings;
+};
+
+test("once its cloud is in, one ring at most stands in the gas inside 3 AU, at the edge of the gas that stirs itself, as high at shorter steps and in finer cells", () => {
+  for (const [seed, suns] of [0.2, 0.5, 1, 2].entries()) {
+    const [usual, slower, finer] = [
+      { cells: 1, steps: 1 },
+      { cells: 1, steps: 4 },
+      { cells: 2, steps: 1 },
+    ].map((each) => gasDiskOf(shining(suns), cloudOf(seed + 1), 0.5, null, 0, each));
+    for (const hour of [0.25, 0.35, 0.5]) {
+      const time = hour * MEGAYEAR;
+      const told = `${suns} Suns, ${hour} million years`;
+      const [rings, slow, fine] = [usual, slower, finer].map((disk) => ringsIn(disk, time));
+      for (const each of [rings, slow, fine]) {
+        assert.ok(each.length <= 1, `${told}: ${JSON.stringify(each)}`);
+      }
+      if (hour === 0.25) {
+        continue;
+      }
+      const [{ rise, foot, top }] = rings;
+      assert.ok(foot > 870 && top < 900, `${told}: from ${foot} to ${top} K`);
+      assert.ok(Math.abs(slow[0].rise / rise - 1) < 0.05, `${told}: ${rise}, ${slow[0].rise}`);
+      assert.ok(Math.abs(fine[0].rise / rise - 1) < 0.35, `${told}: ${rise}, ${fine[0].rise}`);
+    }
+  }
+});
+
 const PLACES = [0.1, 0.3, 1, 3, 10, 30];
 const SHARES = [0.01, 0.03, 0.1, 0.2, 0.4, 0.6, 0.8];
 
