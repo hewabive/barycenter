@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { hittingOf } from "../census/claims/measures.ts";
 import { centredOf } from "../src/courses.ts";
 import {
   assemble,
@@ -9,7 +10,9 @@ import {
   JUPITER_MASS,
   jacobiOf,
   type Sketch,
+  type Survey,
   standingsOf,
+  starborn,
   surveySystem,
   trial,
 } from "../src/index.ts";
@@ -62,13 +65,35 @@ test("a planet in its cycles loses for good, and on its record, the moons its na
   }
 });
 
-test("made systems keep their bodies for three hundred turns when all pull on all", async (t) => {
+const areStillMeeting = ({ bodies }: Survey, one: number, other: number): boolean => {
+  const [low, high] = [one, other]
+    .map((id) => bodies[id])
+    .toSorted((left, right) => left.physics.orbit - right.physics.orbit);
+  if (low.parent === null || low.parent !== high.parent) {
+    return false;
+  }
+  const { physics } = bodies[low.parent];
+  const far = low.physics.orbit * (1 + low.physics.stretch);
+  const near = high.physics.orbit * (1 - high.physics.stretch);
+  return starborn(physics) && far >= near && physics.age < hittingOf(low, high, physics.mass);
+};
+
+test("made systems keep their bodies for three hundred turns when all pull on all, but for two whose paths cross and that have yet to hit each other: encounters.md", async (t) => {
+  let [asked, still] = [0, 0];
   for (let seed = 1; seed <= 5; seed++) {
     await t.test(`seed ${seed}`, () => {
-      const { losses } = trial(surveyed(seed, { star: null }), 300);
-      assert.deepEqual(losses, []);
+      const system = surveyed(seed, { star: null });
+      const { losses } = trial(system, 300);
+      const meets = losses.map(({ body, other }) => areStillMeeting(system, body, other));
+      assert.deepEqual(
+        losses.filter((_, at) => !meets[at]),
+        [],
+      );
+      asked += system.bodies.length;
+      still += meets.filter(Boolean).length;
     });
   }
+  assert.ok(asked > 60 && still < 0.05 * asked, `${still} of ${asked} bodies left out`);
 });
 
 test("a moon torn from its planet does not go on crossing the orbit of that planet", {
