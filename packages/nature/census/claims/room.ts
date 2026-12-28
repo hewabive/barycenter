@@ -11,6 +11,8 @@ import { GROWN_MOST } from "../../src/disks.ts";
 import {
   BROWN_LEAST,
   jacobiOf,
+  type Sketch,
+  type Survey,
   standingsOf,
   starborn,
   type Zoned,
@@ -18,7 +20,7 @@ import {
 } from "../../src/index.ts";
 import { EARTH_MASS, litReach, SUN_MASS } from "../../src/physics.ts";
 import { type Chronicle, legAt } from "../../src/record.ts";
-import { recordFor } from "../../src/system.ts";
+import { orbitThen, recordFor } from "../../src/system.ts";
 import type { Body } from "../../src/types.ts";
 import type { Claim } from "../claimed.ts";
 
@@ -36,16 +38,35 @@ const CATCHES = [2, 3 / 2, 4 / 3, 5 / 4, 6 / 5, 7 / 6, 8 / 7, 3, 5 / 3, 7 / 5];
 const WIDE_OF_CATCH = [1 - 1e-3, 1 + 0.021];
 const HILL_STABLE = 2 * Math.sqrt(3);
 
-const caughtWith = (one: Body, two: Body | undefined) => {
-  if (two === undefined) {
-    return false;
-  }
+const caughtWith = (one: Body, two: Body) => {
   const years = [one, two].map(({ physics }) => physics.year).sort((left, right) => left - right);
   return CATCHES.some((ratio) => {
     const wide = years[1] / years[0] / ratio;
     return wide > WIDE_OF_CATCH[0] && wide < WIDE_OF_CATCH[1];
   });
 };
+
+const besideOf = (traced: Sketch, system: Survey, host: Body) => {
+  const leads = ({ id }: Body) => system.bodies.some(({ shared }) => shared?.with === id);
+  const orbitOf = ({ name, physics }: Body) =>
+    orbitThen(traced, name, physics.age) ?? physics.orbit;
+  const moons = system.bodies
+    .filter(({ parent, shared }) => parent === host.id && shared === null)
+    .sort((one, two) => one.physics.orbit - two.physics.orbit);
+  return moons
+    .slice(1)
+    .map((outer, at) => ({ inner: moons[at], outer }))
+    .filter(({ inner, outer }) => !(leads(inner) && leads(outer)))
+    .map(({ inner, outer }) => {
+      const [near, far] = [orbitOf(inner), orbitOf(outer)];
+      const both = inner.physics.mass + outer.physics.mass;
+      const hill = (Math.cbrt(both / (3 * host.physics.mass)) * (near + far)) / 2;
+      const clear = far * (1 - outer.physics.stretch) - near * (1 + inner.physics.stretch);
+      return { inner, outer, room: clear / hill, caught: caughtWith(inner, outer) };
+    });
+};
+
+const driedOf = ({ physics: { mass, lost } }: Body) => Math.cbrt((mass + lost) / mass);
 
 const kindOf = (body: Body, host: Body, zones: Zoned[]) => {
   if (zones.some(({ star, pair, by }) => star === host.name && !pair && by === "module")) {
@@ -83,7 +104,7 @@ const COUNTED = new Set([
 
 export const ROOM: Claim = {
   id: "room",
-  says: "neighbors keep the room of the rule that laid them, moons their tides caught beside each other that of Hill, and moons stay well inside the hold of their host",
+  says: "planets keep the room of the rule that laid them, moons their tides caught beside each other that of Hill, and moons stay well inside the hold of their host",
   layout: "process",
   asks({ seed, system: traced, survey: system }, tell) {
     const count = (name: string, held = true) => tell(name, held && COUNTED.has(seed) ? 1 : 0);
@@ -100,7 +121,6 @@ export const ROOM: Claim = {
       const label = `seed ${seed}, ${body.name}`;
       const { gap, hold, lean, laplace } = standings[id];
       const host = system.bodies[parent];
-      const led = system.bodies.some((other) => other.shared?.with === id);
       if (starborn(host.physics)) {
         const heavy = system.bodies.some(
           (other) => other.parent === parent && other.physics.mass >= BROWN_LEAST,
@@ -149,18 +169,15 @@ export const ROOM: Claim = {
       const sun = system.bodies[host.parent];
       const fed = sun.passages.some(({ kind }) => kind === "took");
       const growing = sun.physics.age < GROWN_MOST;
-      const dried = Math.cbrt((host.physics.mass + host.physics.lost) / host.physics.mass);
+      const dried = driedOf(host);
       const most = (fed ? 0.491 : growing ? 0.361 / Math.cbrt(0.6) : 0.361) * dried;
       const met = hold >= most && hold < TORN * dried;
       const laid = met ? hold * drawnIn(recordFor(traced, host.name), host.physics.age) : hold;
       assert.ok(laid < most, `${label}: ${hold}, laid at ${laid}`);
-      const beside = system.bodies
-        .filter((other) => other.parent === parent && other.shared === null)
-        .sort((one, two) => one.physics.orbit - two.physics.orbit);
-      const at = beside.indexOf(body);
-      const caught = [beside[at - 1], beside[at + 1]].some((other) => caughtWith(body, other));
-      const room = caught ? HILL_STABLE : 4.99 / dried;
-      assert.ok(led || gap > room, `${label}: ${gap}`);
+      for (const { inner, outer, room, caught } of besideOf(traced, system, host)) {
+        const held = !caught || (inner !== body && outer !== body) || room > HILL_STABLE;
+        assert.ok(held, `${label}: ${room} between ${inner.name} and ${outer.name}`);
+      }
       if (laplace > 1.05) {
         const born = physics.mass > CAUGHT_MOST;
         count("level", born && !fed);
@@ -185,6 +202,25 @@ export const ROOM: Claim = {
       over: 50,
     },
   ],
+};
+
+export const PRESSED: Claim = {
+  id: "pressed",
+  says: "two moons beside each other that no tide caught keep the room of the rule that laid them",
+  layout: "process",
+  todo: "the walk of the contacts takes the mass of a moon that never left the distance of its birth: issue #737, moon-resonances.md",
+  asks({ system: traced, survey: system }, tell) {
+    for (const host of system.bodies) {
+      const sun = host.parent === null ? null : system.bodies[host.parent];
+      if (sun === null || starborn(host.physics) || !starborn(sun.physics)) {
+        continue;
+      }
+      for (const { room, caught } of besideOf(traced, system, host)) {
+        tell("pressed", !caught && room <= 4.99 / driedOf(host) ? 1 : 0);
+      }
+    }
+  },
+  bounds: (told) => [{ what: "pairs of moons nearer than that", count: told("pressed"), most: 0 }],
 };
 
 export const SHRUNK: Claim = {

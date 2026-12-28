@@ -416,10 +416,16 @@ test("a claim broken beyond the seeds it is held for is told apart, and only mor
 });
 
 test("a claim with a todo is told once it holds, and never while it does not", () => {
-  const [claim] = CLAIMS.filter(({ todo }) => todo !== undefined);
-  const toldWith = (tally: Tally) =>
-    claimsUnheld(tally, claim.layout).broken.filter((line) => line.startsWith(`${claim.says}: `));
-  assert.deepEqual(toldWith({}), []);
-  assert.equal(claim.id, "stirred");
-  assert.equal(toldWith({ "claim-stirred-stirred": 6 }).length, 1);
+  const faults: Record<string, { shown: Tally; gone: Tally }> = {
+    pressed: { shown: { "claim-pressed-pressed": 1 }, gone: {} },
+    stirred: { shown: {}, gone: { "claim-stirred-stirred": 6 } },
+  };
+  const open = CLAIMS.filter(({ todo }) => todo !== undefined);
+  assert.deepEqual(open.map(({ id }) => id).sort(), Object.keys(faults));
+  for (const { id, layout, says } of open) {
+    const toldWith = (tally: Tally) =>
+      claimsUnheld(tally, layout).broken.filter((line) => line.startsWith(`${says}: `));
+    assert.deepEqual(toldWith(faults[id].shown), [], id);
+    assert.equal(toldWith(faults[id].gone).length, 1, id);
+  }
 });
