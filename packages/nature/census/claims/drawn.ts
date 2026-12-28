@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { LAMP_LEAST } from "../../src/courses.ts";
+import { warmthOf } from "../../src/heat.ts";
 import {
   angleBetween,
   type Body,
@@ -316,7 +317,7 @@ const groundUnder = ({ air, gases, light, mass, radius }: Physics, hue: number):
 function meltedBy(
   system: Sketch,
   { parent, physics }: Body,
-): "noon" | "steam" | "air" | "cooling" | "held" | "ocean" | null {
+): "noon" | "steam" | "air" | "cooling" | "held" | "rock" | "ocean" | null {
   const { age, air, heat, light, mass, radius, impacts } = physics;
   const steam = shareOf(physics, "water") * air;
   let host = system.bodies[parent ?? 0];
@@ -337,12 +338,16 @@ function meltedBy(
   if (air > 0 && groundUnder(physics, host.physics.heat) > meltingAt(air, steam)) {
     return "held";
   }
+  const given = warmthOf(physics, system.bodies[parent ?? 0].physics)?.flow ?? 0;
+  if (steam > 0 && (4 * given) / (1 - BRIGHT_AIR) > lacked) {
+    return "rock";
+  }
   return impacts?.since === Number.POSITIVE_INFINITY ? "ocean" : null;
 }
 
 export const LAVA: Claim = {
   id: "lava",
-  says: "lava lies where light melts bare rock at noon or, under an air, keeps steam from raining, or where the heat that air holds back melts rock though steam alone would rain, or where steam would still owe heat had it lacked all its age the light it lacks now, or where the ocean of magma of its birth or its last blow has not frozen, and on every bare ground that turns under its star twice as well lit as that",
+  says: "lava lies where light melts bare rock at noon or, under an air, keeps steam from raining, or where the heat that air holds back melts rock though steam alone would rain, or where its own rock gives as much heat as the light it lacks, or where steam would still owe heat had it lacked all its age the light it lacks now, or where the ocean of magma of its birth or its last blow has not frozen, and on every bare ground that turns under its star twice as well lit as that",
   layout: "process",
   seeds: [1, 300],
   asks({ seed, system }, tell) {
@@ -371,6 +376,7 @@ export const LAVA: Claim = {
     { what: "bodies molten under other air in as strong a light", count: told("air") },
     { what: "bodies molten under steam that still owes its heat", count: told("cooling") },
     { what: "bodies molten by the heat their air holds back", count: told("held") },
+    { what: "bodies molten under steam the heat of their rock keeps", count: told("rock") },
     { what: "bodies whose ocean of magma has not frozen", count: told("ocean"), over: 0 },
     {
       what: "bare bodies that turn, lit twice as well as melts rock",

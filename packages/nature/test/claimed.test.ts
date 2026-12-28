@@ -22,6 +22,7 @@ import {
   starborn,
   surveySystem,
 } from "../src/index.ts";
+import { FREEZING } from "../src/solids.ts";
 import { tracedSystem } from "../src/system.ts";
 import { CHASING_AT_RIM, planOf, type World, YOUNG_STAR } from "./worlds.ts";
 
@@ -252,6 +253,47 @@ test("lava whose ocean has frozen lies under steam that still owes its heat, and
   assert.equal(older.cooling, 0);
   assert.equal(older.broken.length, 1);
   assert.match(older.broken[0], /^lava lies where /);
+});
+
+const MEGAYEAR = GIGAYEAR / 1000;
+
+const gatheredBy = (whole: number): World => {
+  const [mass, orbit, gas] = [0.26 * EARTH_MASS, 9 * ASTRONOMICAL_UNIT, 1.6e-4];
+  const ices = FREEZING.filter((heat) => heat < 200).length;
+  const gathered = (time: number, share: number) => ({
+    ...{ time: time * MEGAYEAR, orbit, stretch: 0, stirred: 0, fresh: 0, gas: share * gas * mass },
+    pebbles: FREEZING.map(() => 0),
+    boulders: FREEZING.map((heat) =>
+      heat < 200 ? (0.4 * share * mass) / ices : heat === 350 ? 0.6 * share * mass : 0,
+    ),
+  });
+  const since = whole * MEGAYEAR;
+  const planet = {
+    ...{ mass, orbit, stretch: 0, made: { gas, water: 0.2 }, moons: [], done: since },
+    levels: [{ time: since, mass: 1, gas: 1 }],
+    history: {
+      ...{ origin: 0, since, orbit, solids: mass, gas: gas * mass, joinings: [], marks: [] },
+      growth: [gathered(whole - 0.9, 0.01), gathered(whole, 1)],
+    },
+  };
+  return {
+    label: `an icy planet of 0.26 Earths at 9 AU, whole ${whole} million years after the first solids`,
+    age: since + 0.5 * MEGAYEAR,
+    layout: { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] },
+  };
+};
+
+test("lava lies far from a star under steam that aluminium 26 keeps aloft in a planet gathered early, and not in one gathered late", () => {
+  const saidOf = (whole: number) => {
+    const plan = planOf(gatheredBy(whole));
+    const system = tracedSystem(1, plan);
+    const tally: Tally = {};
+    const asked = { seed: 1, system, survey: surveySystem(1, plan) };
+    const { broken } = claimed(asked, LAVA.layout, tally, [LAVA]);
+    return { broken, rock: tally["claim-lava-rock"] ?? 0 };
+  };
+  assert.deepEqual(saidOf(1.1), { broken: [], rock: 1 });
+  assert.deepEqual(saidOf(4), { broken: [], rock: 0 });
 });
 
 test("lava lies under steam that would rain alone where hydrogen keeps the ground that hot, and not once the hydrogen is taken away", () => {
