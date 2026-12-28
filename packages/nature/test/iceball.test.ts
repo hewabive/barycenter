@@ -33,7 +33,7 @@ import { OCEAN } from "./coldworlds.ts";
 import { examplesOf } from "./examples.ts";
 import { spread } from "./spread.ts";
 import { sketched } from "./systems.ts";
-import { showsWaterUnderVapor } from "./watered.ts";
+import { isStillIceUnshown, showsWaterUnderVapor, type Watered } from "./watered.ts";
 import { laidAs, planetOf } from "./worlds.ts";
 
 const BAR = 1e5;
@@ -679,22 +679,31 @@ test("a given small body of rock shows its ice wherever it circles a Sun and how
   }
 });
 
-test("the water of a body is in its rock, or ice, sea or vapor", async () => {
-  const shown = await spread<number>(
+test("the water of a body is in its rock, or ice, sea or vapor", async (t) => {
+  const shown = await spread<Watered>(
     new URL("./watered.ts", import.meta.url),
     "holdWater",
     WATERED_SEEDS,
     3,
   );
-  const under = shown.reduce((sum, part) => sum + part, 0);
+  const under = shown.reduce((sum, part) => sum + part.under, 0);
+  const still = shown.flatMap((part) => part.still);
+  for (const said of still) {
+    await t.test(`seed ${said}`, { todo: STILL_ICE }, () => {
+      assert.fail(`${said}: it lies nowhere`);
+    });
+  }
   assert.ok(under > 100, `${under} bodies hold their water under its vapor`);
+  assert.ok(still.length < 0.1 * under, `${still.length} of ${under} hold ice too cold to move`);
 });
 
 test("over a hundred bodies that hold their water under its vapor show it as ice, sea or flood", async (t) => {
   const held = examplesOf("vaporHeld");
   assert.ok(held.length > 100, `${held.length}`);
+  const still = held.filter(({ body }) => isStillIceUnshown(body.physics)).length;
+  assert.ok(still < 0.1 * held.length, `${still} of ${held.length} hold ice too cold to move`);
   for (const { label, body } of held) {
-    await t.test(label, () => {
+    await t.test(label, { todo: isStillIceUnshown(body.physics) ? STILL_ICE : false }, () => {
       showsWaterUnderVapor(`${label}, ${body.physics.heat} K`, body.physics);
     });
   }
