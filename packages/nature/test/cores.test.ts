@@ -4,6 +4,7 @@ import { cloudOf } from "../src/cloud.ts";
 import {
   type Beside,
   type Core,
+  type CoreNode,
   type CoreTrack,
   captureOf,
   carriedBy,
@@ -122,6 +123,26 @@ const lastOf = (track: CoreTrack) => {
   const last = track.nodes[track.nodes.length - 1];
   return { ...last, mass: (last.solids + last.gas) / EARTH_MASS, orbit: last.orbit / AU };
 };
+
+const passedAt = (nodes: CoreNode[], of: (node: CoreNode) => number, value: number) => {
+  const next = nodes.findIndex((node) => of(node) >= value);
+  if (next < 1) {
+    return nodes[next];
+  }
+  const [before, after] = [nodes[next - 1], nodes[next]];
+  const share = (value - of(before)) / (of(after) - of(before));
+  const between = (read: (node: CoreNode) => number) =>
+    read(before) + share * (read(after) - read(before));
+  return {
+    time: between(({ time }) => time),
+    solids: between(({ solids }) => solids),
+    capture: between(({ capture }) => capture),
+    eccentricity: between(({ eccentricity }) => eccentricity),
+  };
+};
+const nodeAt = (nodes: CoreNode[], time: number) => passedAt(nodes, (node) => node.time, time);
+const nodeOf = (nodes: CoreNode[], solids: number) =>
+  passedAt(nodes, (node) => node.solids, solids);
 
 test("a core in the 2D Hill regime follows the closed track of Johansen and others", () => {
   const [stokes, share, start] = [0.1, 0.02, 25 * AU];
@@ -617,10 +638,7 @@ test("planetesimals stirred and damped build a core as Fortier and others 2013 i
     };
     const track = start === "balance" ? undefined : coreTrackOf(seed, fortierDisk(size));
     const times = track
-      ? masses.map(
-          (mass) =>
-            track.nodes.find((node) => node.solids >= mass * EARTH_MASS)?.time ?? Number.NaN,
-        )
+      ? masses.map((mass) => nodeOf(track.nodes, mass * EARTH_MASS)?.time ?? Number.NaN)
       : fortierBalancedTimes(size, masses);
     times.forEach((time, index) => {
       const ratio = time / YEAR / figure[index];
@@ -893,11 +911,10 @@ test("a core at 9.55 AU that grinds nothing, as in their model, grows as the exa
     torqueAt: () => ({ lindblad: 0, corotation: 0 }),
   };
   const track = coreTrackOf(seedOf(orbit, 0.1 * AU), medium);
-  const [early, later] = [1e4, 1e5].map((years) => {
-    const node = track.nodes.filter((one) => one.time <= years * YEAR).at(-1);
-    return (node?.solids ?? 0) / EARTH_MASS;
-  });
-  const one = track.nodes.find((node) => node.solids >= EARTH_MASS);
+  const [early, later] = [1e4, 1e5].map(
+    (years) => (nodeAt(track.nodes, years * YEAR)?.solids ?? 0) / EARTH_MASS,
+  );
+  const one = nodeOf(track.nodes, EARTH_MASS);
   assert.ok(one !== undefined);
   const hour = one.time / MEGAYEAR;
   const widened = one.capture / coreRadiusOf(one.solids, true);
@@ -968,7 +985,7 @@ function voelkelHourOf(earths: number, au: number, grown: number): number {
   const mass = grown * (4 / 3) * Math.PI * radius ** 3 * bulk;
   const seed = { mass, orbit, time: 0.01 * MEGAYEAR, edge: 0.1 * AU };
   const { nodes } = coreTrackOf(seed, medium);
-  return (nodes.find((node) => node.solids >= VOELKEL.embryo)?.time ?? Number.NaN) / MEGAYEAR;
+  return (nodeOf(nodes, VOELKEL.embryo)?.time ?? Number.NaN) / MEGAYEAR;
 }
 
 test("bodies of 100 km that grow as their rings fill reach the mass of the Moon when they do in the runs without pebbles of Voelkel and others 2021, read by eye from their figures 2 to 4, within a factor of 2.5", () => {
@@ -1004,7 +1021,7 @@ test("where the gas goes a core eats on, at first as fast as before, from planet
     { nodes: under, until: gone },
     { nodes: under, until: 3 * gone },
     { nodes: bared, until: 3 * gone },
-  ].map(({ nodes, until }) => nodes.findLast(({ time }) => time < until));
+  ].map(({ nodes, until }) => nodeAt(nodes, until));
   assert.ok(last !== undefined && calm !== undefined && wild !== undefined);
   const stirred = { ...seed, mass: last.solids, stirred: last.eccentricity };
   const [before, after] = [0, 1].map(

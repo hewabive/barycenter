@@ -116,8 +116,11 @@ test("a body holds the hours its planetesimals were made in, as much as it ate o
   const eaten = sumOf(ate.map((sum) => 1 - sum / whole));
   const laid = bodies.reduce((mean, { hours, growth }) => {
     const all = sumOf(growth[growth.length - 1].boulders);
-    const last = growth.find(({ boulders }) => sumOf(boulders) >= 0.99 * all);
-    const hour = Math.floor((last?.time ?? 0) / HOURS.each);
+    const next = growth.findIndex(({ boulders }) => sumOf(boulders) >= 0.99 * all);
+    const [before, after] = [growth[Math.max(0, next - 1)], growth[next]];
+    const [had, has] = [before, after].map(({ boulders }) => sumOf(boulders));
+    const share = has > had ? (0.99 * all - had) / (has - had) : 1;
+    const hour = Math.floor((before.time + share * (after.time - before.time)) / HOURS.each);
     return mean + (sumOf(hours.map(sumOf)) / whole) * meanBy(hour);
   }, 0);
   assert.ok(Math.abs(eaten - laid) < 2, `${eaten} against ${laid} hours`);
@@ -226,7 +229,7 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
   }
 });
 
-test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", () => {
+test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the factor 2 of the cores' page", () => {
   const { cloud: drawn, gas } = sunOf(3802, SUN);
   const cloud = { ...drawn, iron: drawn.iron + Math.log10(6) };
   const eaten: number[] = [];
