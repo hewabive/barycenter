@@ -82,6 +82,7 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
     viscosity,
     flow: 1,
     turbulence: viscosity,
+    evenly: true,
     ...(viscosityAt === undefined ? {} : { viscosityAt }),
     aroundAt: (orbit, time, stretch) =>
       aroundOf((share) => surfaceAt(share * orbit, time), stretch),

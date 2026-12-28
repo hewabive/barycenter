@@ -10,7 +10,7 @@ Tests: `packages/nature/test/cores.test.ts`, `recycling.test.ts`, `forming.test.
 
 - A made disk (`mediumOf`) gives the core the gas, heat and height of [disk-gas](disk-gas.md) where it stands, and how steeply each falls off there, read from the gas as it lies ([disk-1d](disk-1d.md)). Its pressure falls as the surface, half the heat and 3/2 together.
 - Pebbles and planetesimals come from the dust that lies there and then, by one story from the first moment to the last gas ([dust](dust.md)).
-- Two αs, as Ida and others (2018, their equations 4, 17 and 18) have them. The turbulence of the middle plane, 3·10^-4 (`TURBULENCE`; Pinte and others 2016), stirs pebbles, saturates the corotation torque and opens a core's gap ([migration](migration.md)). The stirring that moves the gas, 2.2·10^-3 (`DRIVE.stirring`; [disk-drive](disk-drive.md)), sets its flow and surface and what reaches a core ([core-gas](core-gas.md)).
+- Two αs, as Ida and others (2018, their equations 4, 17 and 18) have them. The turbulence of the middle plane, 3·10^-4 (`TURBULENCE`; Pinte and others 2016) and in gas over 900 K that of the gas (`stirredBy`; [disk-drive](disk-drive.md)), saturates the corotation torque and opens a core's gap ([migration](migration.md)); pebbles feel the first alone. The stirring that moves the gas, 2.2·10^-3 (`DRIVE.stirring`; [disk-drive](disk-drive.md)), sets its flow and surface and what reaches a core ([core-gas](core-gas.md)).
 
 ## Pebbles
 
@@ -55,7 +55,7 @@ Tests: `packages/nature/test/cores.test.ts`, `recycling.test.ts`, `forming.test.
 - Where the gas has gone, as in the hole the light of the star opens, nothing damps them and the core eats on from planetesimals as wild as they are (Emsenhuber and others 2021a, their section 3.3.2: their planetesimals outlast the gas, and only the damping ends).
 - Steps sixteen times shorter move the times of the tracks of Fortier and others and of NGPPS in [core-checks](core-checks.md) by at most 21 percent (measured here).
 - Steps eight times shorter move what the lone core of the Sun disk 3802 of [the sheet](../generated/forming.md) eats of planetesimals by 82 percent by luck 3, 20 and 32 by 1 and 2 and at most 4 by the others (a todo asks 15): one that falls crosses many cells in a round.
-- One part in 2^52 of the star's mass changes no body, merger or capture of eight Sun disks of the sheet. It moves masses and orbits by at most a hundred-thousandth (tested), in seven of the eight by under a ten-millionth (computed here), as each step takes its zone in closed form and its envelope to the last few bits, and the gas of the disk is stepped by what leaves it and not by the difference of what lies there ([disk-1d](disk-1d.md)). What is left grows in long-lived chains, as a small move of a distance is a large one of the time to cross, and the steps end at that time.
+- One part in 2^52 of the star's mass moves a mass or an orbit by over 10^-5 in 2 of 24 disks round a Sun and by over 0.01 in 1 (tested; these only fall), in 4 and 1 of 72, the middle one by 2·10^-10 (computed here), as each step takes its zone in closed form and its envelope to the last bits, and the gas of the disk is stepped by what leaves, not by the difference of what lies ([disk-1d](disk-1d.md)). What is left grows in long chains: steps end at the time to cross, which a small move changes much.
 
 ## Known wrong
 

@@ -20,6 +20,7 @@ import { historiesOf } from "../src/history.ts";
 import { describedOf, type GivenPlanet, type GivenSystem, sketchSystem } from "../src/index.ts";
 import { trackOf } from "../src/infall.ts";
 import { wrapped } from "../src/interior.ts";
+import { UNTOLD } from "../src/layout.ts";
 import { makeUpOf } from "../src/makeup.ts";
 import { sulfuredOf } from "../src/parted.ts";
 import {
@@ -611,7 +612,7 @@ test("a planet with a ground has one record of its growth at whatever age its sy
           const label = `seed ${seed}, ${name}`;
           const shown = told.length - 1;
           assert.deepEqual(told.slice(0, shown), whole.slice(0, shown), label);
-          assert.ok(near(told[shown].mass, whole[shown].mass, 1e-3), label);
+          assert.ok(near(told[shown].mass, whole[shown].mass, UNTOLD), label);
           read += 1;
           grew += whole.length > told.length ? 1 : 0;
         }

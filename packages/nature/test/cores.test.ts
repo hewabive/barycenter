@@ -1055,39 +1055,39 @@ test("the gas of the disk of Flock and others 2019 is a sixth to a tenth as deep
   }
 });
 
-test("bodies of 0.1 to 10 Earths that sink in that disk are held at the edge of its hot gas, at 0.12 to 0.18 AU, theirs at some 0.13", () => {
-  const placeAt = (orbit: number): Place => {
-    const heat = flockHeatAt(orbit);
-    const height = heightOf(heat, orbit, SUN_MASS);
-    const [near, far] = [orbit * (1 - height), orbit * (1 + height)];
-    const [within, beyond] = [near, far].map((at) => at * flockSurfaceAt(at));
-    return {
-      ...emptyPlace(),
-      surface: flockSurfaceAt(orbit),
-      heat,
-      height,
-      surfaceFall: 1 - (beyond - within) / (height * (within + beyond)),
-      heatFall: -Math.log(flockHeatAt(far) / flockHeatAt(near)) / Math.log(far / near),
-      opacity: 0.07,
-    };
+test("bodies of 0.1 to 10 Earths that sink in that disk are held at the edge of its hot gas, at 0.12 to 0.18 AU, theirs at some 0.13, by the torque a core in a made disk feels", () => {
+  const flock: Medium = {
+    star: SUN_MASS,
+    end: 10 * MEGAYEAR,
+    viscosity: FLOCK.calm,
+    turbulence: FLOCK.calm,
+    viscosityAt: flockStirAt,
+    fill: (place, orbit) => {
+      const heat = flockHeatAt(orbit);
+      const height = heightOf(heat, orbit, SUN_MASS);
+      const [near, far] = [orbit * (1 - height), orbit * (1 + height)];
+      const [within, beyond] = [near, far].map((at) => at * flockSurfaceAt(at));
+      Object.assign(place, emptyPlace(), {
+        surface: flockSurfaceAt(orbit),
+        heat,
+        height,
+        surfaceFall: 1 - (beyond - within) / (height * (within + beyond)),
+        heatFall: -Math.log(flockHeatAt(far) / flockHeatAt(near)) / Math.log(far / near),
+        opacity: 0.07,
+      });
+    },
+  };
+  const heldAt = (earths: number, medium: Medium) => {
+    for (let orbit = AU; orbit > 0.08 * AU; orbit /= 1.002) {
+      const seed = { mass: earths * EARTH_MASS, orbit, time: MEGAYEAR, edge: 0.01 * AU };
+      if (coreOf(seed, medium).rates.drift > 0) {
+        return orbit / AU;
+      }
+    }
+    return 0;
   };
   for (const earths of [0.1, 1, 3, 10]) {
-    let orbit = AU;
-    let turning = -1;
-    while (turning < 0 && orbit > 0.08 * AU) {
-      orbit /= 1.002;
-      const place = placeAt(orbit);
-      const stirring = flockStirAt(orbit) * place.height ** 2;
-      const ratio = (earths * EARTH_MASS) / SUN_MASS;
-      const { lindblad, corotation } = torqueOf(
-        place,
-        ratio,
-        stirring,
-        coolingOf(place, orbit, SUN_MASS),
-      );
-      turning = lindblad + corotation;
-    }
-    const held = orbit / AU;
+    const held = heldAt(earths, flock);
     assert.ok(held > 0.12 && held < 0.18, `${earths} Earths are held at ${held} AU`);
   }
 });

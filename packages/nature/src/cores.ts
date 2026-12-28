@@ -1,7 +1,7 @@
 import { type Mixture, metalsOf } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
 import type { Dust } from "./dust.ts";
-import { gasOpacityOf } from "./midplane.ts";
+import { gasOpacityOf, stirredBy } from "./midplane.ts";
 import { type GasDisk, heightOf } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -61,6 +61,7 @@ export interface Medium {
   viscosity: number;
   flow?: number;
   turbulence: number;
+  evenly?: boolean;
   viscosityAt?(orbit: number, time: number): number;
   aroundAt?(orbit: number, time: number, stretch: number): Around;
   bare?: boolean;
@@ -1076,12 +1077,13 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const thin = height * height;
     const fall = pressureFallOf(place.surfaceFall, place.heatFall);
     const ratio = mass / star;
-    const gapped = (ratio * ratio) / (thin * thin * height * turbulence);
+    const churning = medium.evenly ? turbulence : stirredBy(turbulence, place.heat);
+    const gapped = (ratio * ratio) / (thin * thin * height * churning);
     const opened = 1 + GAP.depth * gapped;
     const spread = viscosity * thin * orbit * orbit * turn;
     const { lindblad, corotation } =
       medium.torqueAt?.(place) ??
-      torqueOf(place, ratio, turbulence * thin, coolingOf(place, orbit, star));
+      torqueOf(place, ratio, churning * thin, coolingOf(place, orbit, star));
     const waved = (ratio * orbit * orbit * turn) / (star * thin * opened);
     const wave = waved * surface;
     let pebbles = 0;
@@ -1212,7 +1214,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       const reach = caughtAt(rate, piece, 0) + piece;
       mill.pace = pebblesTakenOf(ratio, orbit, turn, lying, reach) / width;
     }
-    const reaching = entryOf(mass, star, orbit, height, turbulence);
+    const reaching = entryOf(mass, star, orbit, height, churning);
     const passing = 3 * Math.PI * flow * spread;
     const carried = passing * surface;
     const entering =
@@ -1254,7 +1256,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       flux,
       layer: place.layer,
       height,
-      viscosity: turbulence,
+      viscosity: churning,
       inflow: carried,
       solids,
       pebbles,

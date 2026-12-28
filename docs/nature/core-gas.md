@@ -6,7 +6,7 @@ Tests: `packages/nature/test/sinks.test.ts`, `cores.test.ts`, `forming.test.ts`.
 
 ## What may enter
 
-- The area a second from which gas enters its Hill sphere, D, is 0.29 r²Ωq^(4/3)/h² (Tanigawa and Tanaka 2016, their equation 8), over 1 + 0.04 K, the depth of its gap as the torque of [migration](migration.md) reads it, K of the turbulence of the middle plane (Tanaka and others 2020, their equations 2 to 4 and 28, after Kanagawa and others 2018; Ida and others 2018, their equation 18).
+- The area a second from which gas enters its Hill sphere, D, is 0.29 r²Ωq^(4/3)/h² (Tanigawa and Tanaka 2016, their equation 8), over 1 + 0.04 K, the depth of its gap as the torque of [migration](migration.md) reads it, K of the turbulence of the middle plane there (Tanaka and others 2020, their equations 2 to 4 and 28, after Kanagawa and others 2018; Ida and others 2018, their equation 18).
 - A core takes D times the surface of the gas beside it, or what its envelope takes in at that surface where that is less.
 - Hydrodynamics has checked the rate of entry only up to a Jupiter; above it, runs find it both higher and much lower (Tanaka and others 2020, their section 5).
 
