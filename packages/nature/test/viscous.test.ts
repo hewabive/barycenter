@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cloudOf } from "../src/cloud.ts";
+import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
-import { corotationOf, type GasDisk, gasDiskOf, type Mate } from "../src/nebula.ts";
+import { corotationOf, type GasDisk, gasDiskOf, infallOf, type Mate } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -14,7 +14,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { DRIVE } from "../src/torque.ts";
-import { HORIZON, type Level, levelOf, type Setup, SHELTERED } from "../src/viscous.ts";
+import { GONE_GAS, HORIZON, type Level, levelOf, type Setup, SHELTERED } from "../src/viscous.ts";
 import { COARSE, cutAt, similarAt } from "./disks.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
@@ -247,6 +247,71 @@ test("what is left of its cloud hides a disk from the light of its cluster", () 
   assert.ok(lit.massAt(2 * SHELTERED) < 0.9 * unlit.massAt(2 * SHELTERED), "it is bared");
 });
 
+test("a disk does not end while its cloud still falls, close in or far out, open or cut at a fifth of an AU", () => {
+  for (const [far, steep, rim] of [
+    [200, 2.2, Number.POSITIVE_INFINITY],
+    [0.3, 0, Number.POSITIVE_INFINITY],
+    [0.3, 0, 0.2],
+    [11, 0, 0.2],
+  ]) {
+    const infall = {
+      ...infallOf(sun, cloudOf(5)),
+      landing: (share: number) => far * AU * share ** steep,
+    };
+    const { end } = walked(sun, {
+      laid: (cells) => new Float64Array(cells.places.length),
+      infall,
+      light: 3.5,
+      hidden: SHELTERED,
+      inner: corotationOf(SUN_MASS),
+      rim: rim * AU,
+      metals: 0,
+      finer: COARSE,
+    });
+    const coming = infall.whole * (1 - infall.fallenBy(end));
+    assert.ok(
+      coming < GONE_GAS,
+      `landing at ${far} AU, cut at ${rim}: ${coming / GONE_GAS} times what counts as gone is still to come at its end, ${end / MEGAYEAR}`,
+    );
+  }
+});
+
+const ENDS = 0.04;
+const thinFrom = (disk: GasDisk) => {
+  let [low, high] = [0.5 * disk.end, disk.end];
+  while (high - low > 1e-6 * disk.end) {
+    const middle = (low + high) / 2;
+    [low, high] = disk.massAt(middle) > GONE_GAS ? [middle, high] : [low, middle];
+  }
+  return high;
+};
+
+test("a disk a cloud still feeds round a tenth of a Sun is thin as near the same hour at half the step and in half the cells as other disks end, holds the same last gas and ends in the same hour", () => {
+  for (const seed of [1, 3]) {
+    const cloud = cloudOf(seed);
+    const metals = metalsOf(cloud);
+    const mass = 0.1 * SUN_MASS;
+    const star = {
+      mass,
+      glow: (time: number) => lifeIn(mass, metals, Math.max(time, 1e4 * YEAR)).glow,
+      ...loneWindingOf(mass),
+    };
+    const [plain, fine] = [1, 2].map((finer) =>
+      gasDiskOf(star, cloud, 0.5, null, 0, { cells: finer, steps: finer }),
+    );
+    const hour = `cloud ${seed}: ends at ${(plain.end / MEGAYEAR).toFixed(4)} and ${(fine.end / MEGAYEAR).toFixed(4)}`;
+    assert.ok(Math.abs(plain.end / fine.end - 1) < 1e-4, hour);
+    const [thin, thinner] = [plain, fine].map(thinFrom);
+    const fall = `cloud ${seed}: thin from ${(thin / MEGAYEAR).toFixed(4)} and ${(thinner / MEGAYEAR).toFixed(4)}`;
+    assert.ok(thin < 0.95 * plain.end && Math.abs(thin / thinner - 1) < ENDS, fall);
+    for (const share of [0.93, 0.95, 0.97, 0.99]) {
+      const [one, two] = [plain, fine].map((disk) => disk.surfaceAt(0.1 * AU, share * fine.end));
+      const told = `cloud ${seed}, ${share} of its life: ${one.toPrecision(3)} and ${two.toPrecision(3)}`;
+      assert.ok(two > 0 && Math.abs(one / two - 1) < 0.05, told);
+    }
+  }
+});
+
 test("the light of its cluster takes less from a disk while its pebbles have not come from its edge", () => {
   const livesWith = (dustAt?: Setup["dustAt"]) =>
     walked(sun, {
@@ -433,7 +498,7 @@ test("no answer of a disk hangs on its cells or its steps, whole, cut by its clu
           ),
         );
       }
-      assert.ok(Math.max(...ends) < 0.04, `ends within ${Math.max(...ends)}`);
+      assert.ok(Math.max(...ends) < ENDS, `ends within ${Math.max(...ends)}`);
       assert.ok(middleOf(moves, 0.5) < middle, `the middle of moves ${middleOf(moves, 0.5)}`);
       assert.ok(middleOf(moves, 0.9) < most, `nine in ten within ${middleOf(moves, 0.9)}`);
     });

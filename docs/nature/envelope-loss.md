@@ -36,17 +36,17 @@ The tenth sets what is left there only where a planet keeps much of it. Round 0.
 ## The pace of the disk
 
 - The gas round a planet is that of its disk ([disk-gas](disk-gas.md)) to its end. The outflow starts at its parting: the moment from which that gas falls by e in under a tenth of its age (`partingOf`, `PARTED`; chosen for play, after the tenth of its life in which a disk clears: Alexander and others 2014). It is found on 64 equal steps of the life of the disk, then twice on eighths of a step (`PARTINGS`, a setting of the reckoning: 512 move what is kept by a hundredth at most in 99 cases of 100, computed here).
-- The gas a disk still holds at its end ([disk-end](disk-end.md)) falls on at the pace it had over the last thousandth of its life (`ENDING`, a setting of the reckoning: ten times more or less moves what is kept by a tenth at most, computed here), and by e in each tenth of its age where that was slower, as in a disk cut at thirty million years (chosen for play).
+- The gas a disk holds at its end ([disk-end](disk-end.md)) falls on at the pace it had over the last hundredth of its life, its longest step (`ENDING`, a setting of the reckoning: a tenth of it moves 6 planets in sum by 6 percent, computed here), and by e in each tenth of its age where that was slower, as in a disk cut at thirty million years (chosen for play).
 - The time in which the gas at 0.1 AU falls by e from its parting, in thousand years, and the share of its gas a planet keeps as the disk clears, middle values of 12 disks (computed here):
 
 | Star, Suns | Falls by e | 5 Earths, 5 percent of gas, 0.1 AU | 3 Earths, 10 percent, 0.3 AU |
 | ---------- | ---------- | ---------------------------------- | ---------------------------- |
-| 0.1        | 58         | 0.998                              | 0.89                         |
-| 0.3        | 136        | 0.96                               | 0.74                         |
-| 0.5        | 168        | 0.41                               | 0.26                         |
-| 1          | 263        | 0.10                               | 0.05                         |
-| 2          | 250        | 0                                  | 0                            |
-| 3          | 128        | 0                                  | 0                            |
+| 0.1        | 81         | 1.00                               | 1.00                         |
+| 0.3        | 139        | 0.98                               | 0.78                         |
+| 0.5        | 170        | 0.43                               | 0.27                         |
+| 1          | 260        | 0.11                               | 0.06                         |
+| 2          | 251        | 0                                  | 0                            |
+| 3          | 139        | 0                                  | 0                            |
 
 - Twice the cells and half the steps of the disk move these shares by 1.5 percent, on the root mean square of the logarithm over 5 planets in 12 disks from 0.1 to 1 Sun (computed here). Close enough is 5 on the sum over 6 disks (`boiling.test.ts`; chosen for play).
 - Rogers and others (2024) take 10^4 to 10^6 years for that fall, 10^5 as usual, and find what a planet keeps set by its cooling time over this pace (their section 4.3).

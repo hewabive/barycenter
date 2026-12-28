@@ -161,8 +161,16 @@ const GONE_SURFACE = 1e-2;
 export const TRACE = 1e-12;
 const HELD_SHARE = 1 - Real.exp(-1);
 const GRID = { stride: 1 / 16, least: 32, far: 1000 * ASTRONOMICAL_UNIT, reaches: 10 };
-const STEP = { share: 0.01, renewed: 1e-4, least: 10 * YEAR, slower: 1 / 4, lights: 8 };
+const STEP = {
+  share: 0.01,
+  renewed: 1e-4,
+  least: 10 * YEAR,
+  slower: 1 / 4,
+  lights: 8,
+  blown: 0.03,
+};
 const STRIPPED_MOST = 0.9;
+const END_CLOSE = 1e-9;
 const MARKED = 0.03;
 const HEAVY = { stirring: 3e-2, from: 1.3, to: 1, settled: 1e-9 };
 const FACING = 0.5;
@@ -253,7 +261,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   let [time, steps, step, held, leaving] = [0, 0, STEP.least, laid, 0];
   let [poured, fallen, blown, escaped, lifted] = [0, 0, 0, 0, 0];
   let gale: Gale | null = null;
-  let [end, ended, warmed, isLaid] = [Number.POSITIVE_INFINITY, false, false, false];
+  let [end, ended, warmed, blowing] = [Number.POSITIVE_INFINITY, false, false, 0];
   const { infall } = setup;
   const stirs = new Float64Array(count).fill(stirring);
   const [sources, climbs, walls, before, about] = Array.from(
@@ -628,6 +636,48 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     }
   };
 
+  const loseToWinds = () => {
+    if (time >= hidden && bared >= 0) {
+      const gust = stripped(step);
+      blown += gust;
+      leaving += gust;
+    }
+    blowOwn();
+    let kept = 0;
+    for (let cell = 0; cell < count; cell++) {
+      const lost = Math.min(surface[cell], (rates[cell] * step) / areas[cell]);
+      blown += lost * areas[cell];
+      leaving += lost * areas[cell];
+      surface[cell] -= lost;
+      kept += surface[cell] * areas[cell];
+    }
+    held = kept;
+  };
+
+  const walk = (sinks: Float64Array | null) => {
+    const [since, whole] = [time, step];
+    const passes = blowing > 0 ? (blowing * whole) / (STEP.blown * held) : 0;
+    const parts = Math.max(1, Math.ceil(Math.min(passes, whole / STEP.least)));
+    let left = 0;
+    step = whole / parts;
+    for (let part = 0; part < parts; part++) {
+      time = since + part * step;
+      fallIn();
+      spread(sinks);
+      loseToWinds();
+      left += leaving;
+    }
+    [time, step, leaving] = [since, whole, left];
+  };
+
+  const thickest = () => surface.reduce((most, value) => Math.max(most, value), 0);
+  const fellTo = (line: number, then: number, now: number) => {
+    if (now >= line) {
+      return 1;
+    }
+    return then > line ? (then - line) / (then - now) : 0;
+  };
+
   const advance = (until: number, taking?: Taking) => {
     while (time < until && end === Number.POSITIVE_INFINITY) {
       if (!warmed) {
@@ -647,37 +697,22 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       const stop = Math.min(until, HORIZON, time < hidden ? hidden : HORIZON);
       const left = stop - time;
       step = left <= calm ? left : left < 2 * calm ? left / 2 : calm;
-      const [heldThen, mostThen] = [held, surface.reduce((most, value) => Math.max(most, value))];
-      fallIn();
-      spread(taking?.(surface, step) ?? null);
-      if (time >= hidden && bared >= 0) {
-        const gust = stripped(step);
-        blown += gust;
-        leaving += gust;
-      }
-      blowOwn();
-      let [kept, most] = [0, 0];
-      for (let cell = 0; cell < count; cell++) {
-        const lost = Math.min(surface[cell], (rates[cell] * step) / areas[cell]);
-        blown += lost * areas[cell];
-        leaving += lost * areas[cell];
-        surface[cell] -= lost;
-        kept += surface[cell] * areas[cell];
-        most = Math.max(most, surface[cell]);
-      }
-      held = kept;
+      const [heldThen, mostThen, blownThen] = [held, thickest(), blown];
+      walk(taking?.(surface, step) ?? null);
+      blowing = (blown - blownThen) / step;
       steps++;
       const next = left <= calm ? stop : time + step;
       warmed = false;
-      const isThin = held < gone || most < thinnest;
-      isLaid ||= !isThin;
-      if (isThin && (isLaid || comingAt(next) < gone)) {
-        const massShare = held < gone ? (heldThen - gone) / (heldThen - held) : 1;
-        const mostShare = most < thinnest ? (mostThen - thinnest) / (mostThen - most) : 1;
-        end = Math.max(
-          STEP.least,
-          time + Math.max(0, Math.min(massShare, mostShare)) * (next - time),
-        );
+      const thinned = Math.min(
+        fellTo(gone, heldThen, held),
+        fellTo(thinnest, mostThen, thickest()),
+      );
+      if (thinned < 1 && comingAt(next) < gone) {
+        const drained =
+          comingAt(time) > gone
+            ? bracketedRoot((at) => comingAt(at) - gone, time, next, END_CLOSE * next, null).over
+            : time;
+        end = Math.max(STEP.least, drained, time + thinned * (next - time));
         ended = true;
       }
       time = next;
