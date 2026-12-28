@@ -187,6 +187,7 @@ export interface Space {
   visit(toward: Vector3): void;
   frame(id: number): Group;
   paint(id: number): Paint | null;
+  skyless(id: number): boolean;
   bare(id: number, next: boolean): void;
   onClearance(listener: () => number): void;
   sharpen(id: number | null): void;
@@ -2583,6 +2584,7 @@ export function createSpace(
     },
     frame: (id) => looks[id].frame,
     paint: (id) => looks[id].paint,
+    skyless: (id) => looks[id].skyless,
     bare(id, next) {
       looks[id].bare(next);
       stale = true;

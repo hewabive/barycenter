@@ -172,6 +172,7 @@ export interface Look {
   shines: Color[];
   dusk: number;
   paint: Paint | null;
+  skyless: boolean;
   toward: number | null;
   detail(): number;
   relief(): CubeTexture;
@@ -1061,6 +1062,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       shines: [],
       dusk: 0,
       paint: null,
+      skyless: false,
       toward: mold === null || mate === null ? null : mate.body.id,
       ...surfaced,
       warm: () => false,
@@ -1156,6 +1158,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       shines: [],
       dusk: 0,
       paint: null,
+      skyless: false,
       toward: null,
       detail: () => shown.size,
       relief: () => blank,
@@ -1212,6 +1215,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const clouds = skin === null ? [] : cloudsSeen(body);
     const led = new Vector2(clouds[0]?.led ?? 0, clouds[1]?.led ?? 0);
     const weather = weatherOf(body, clouds.length === 0);
+    const skyless =
+      skin !== null && veil.lengthSq() === 0 && clouds.length === 0 && skin.streaks === 0;
     const overcast = clouds.length === 0 ? null : overcastTextureOf(clouds);
     const over = (cloud: Cloud | undefined) =>
       new Vector3(...veilOf(body.physics, cloud?.above ?? 1));
@@ -1428,7 +1433,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       new ShaderMaterial({
         vertexShader: LUMP_VERTEX,
         fragmentShader: bodyFragment(giant !== null),
-        defines,
+        defines: skyless ? { ...defines, SKYLESS: "" } : defines,
         uniforms,
       }),
     );
@@ -1606,6 +1611,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         return dusk.value;
       },
       paint: skin === null ? null : uniforms,
+      skyless,
       toward: null,
       ...surface,
       warm(heat, glare) {

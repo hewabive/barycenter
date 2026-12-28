@@ -158,7 +158,11 @@ export function createTerrain(space: Space, system: Survey): Terrain {
     const made = new ShaderMaterial({
       vertexShader: TILE_VERTEX,
       fragmentShader: bodyFragment(false),
-      defines: { ...space.defines, TILED: "" },
+      defines: {
+        ...space.defines,
+        TILED: "",
+        ...(space.skyless(body.id) ? { SKYLESS: "" } : {}),
+      },
       side: DoubleSide,
       uniforms: {
         ...paint,
