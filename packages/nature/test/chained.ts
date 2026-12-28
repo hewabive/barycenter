@@ -1,4 +1,5 @@
 import { cloudOf } from "../src/cloud.ts";
+import { pressureFallOf } from "../src/cores.ts";
 import type { Dust } from "../src/dust.ts";
 import { type Forming, formingOf, type Given } from "../src/forming.ts";
 import type { GasDisk } from "../src/nebula.ts";
@@ -94,15 +95,17 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
       if (beside.flow < Number.POSITIVE_INFINITY) {
         seen?.(orbit, beside.thinned);
       }
-      Object.assign(place, read(orbit, time), {
-        surface: surfaceAt(orbit, time) * beside.thinned,
+      const here = read(orbit, time);
+      const isDrifting = here.surface > 0 && pressureFallOf(here.surfaceFall, here.heatFall) > 0;
+      Object.assign(place, here, {
+        surface: here.surface * beside.thinned,
         height: widthOf(heatAt(orbit, time), orbit),
         opacity: 0.1,
         size: 0,
         bulk: 3000,
         solids: 0,
         stokes,
-        flux: surfaceAt(orbit, time) > 0 ? passing(orbit, time) : 0,
+        flux: isDrifting ? passing(orbit, time) : 0,
       });
     },
   });
