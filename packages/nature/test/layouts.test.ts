@@ -37,11 +37,11 @@ import {
 } from "../src/layout.ts";
 import { lifeIn, wholeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
-import { balanceHeat, frostOf } from "../src/physics.ts";
+import { balanceHeat, YEAR } from "../src/physics.ts";
 import { momentOf } from "../src/planets.ts";
 import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
-import { FREEZING, solidsOf } from "../src/solids.ts";
+import { solidsOf } from "../src/solids.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
@@ -254,7 +254,7 @@ test("a planet of the module is laid where every orbit it has waited on lies ins
   assert.ok(Math.min(asked.far, asked.near, asked.floor) > 3, JSON.stringify(asked));
 });
 
-test("the record of a zone the module gathers ends each body once, lists the planets laid, and follows each from its seed", () => {
+test("the record of a zone the module gathers ends each body once, lists the planets laid, and follows each from its seed, which stands where it was laid and holds no gas: gathering.md", () => {
   const ended = new Map<string, number>();
   for (const seed of SEEDS) {
     const whole = zoneOf(seed, middleOf(1, seed));
@@ -271,8 +271,13 @@ test("the record of a zone the module gathers ends each body once, lists the pla
       );
       const order = (one: number, two: number) => one - two;
       assert.deepEqual(listed.sort(order), laid.sort(order), `seed ${seed}`);
-      for (const { id, points, fate } of bodies) {
-        assert.ok(bodies[id].id === id && points[0].solids < 0.01 * EARTH_MASS, `seed ${seed}`);
+      for (const { id, born, points, fate } of bodies) {
+        const [{ orbit, solids, gas }] = points;
+        assert.deepEqual([bodies[id].id, orbit, gas], [id, born, 0], `seed ${seed}`);
+        assert.ok(
+          points.every((point) => point.solids >= solids * (1 - 1e-9)),
+          `seed ${seed}`,
+        );
         assert.ok(points.every(({ time }, at) => at === 0 || time >= points[at - 1].time));
         const kind = fate.kind === "joined" && fate.time < end ? "merged in the gas" : fate.kind;
         ended.set(kind, (ended.get(kind) ?? 0) + 1);
@@ -367,30 +372,33 @@ test("a body that stands as the gas ends weighs at a tenth and at half of its gr
   assert.ok(read > 10, `${read} read`);
 });
 
-test("a belt of the module holds the ice its planetesimals gathered: none well inside the frost line, and past it no more than the coldest solids hold as ices", () => {
-  const seen = { dry: 0, icy: 0 };
+const COLDEST_BAND = 25;
+const READ_AGES = Array.from({ length: 48 }, (_, at) => 5e3 * 1.2 ** at * YEAR);
+
+test("a belt of the module holds the ice its planetesimals gathered: never more than solids hold at the coldest its place was while the gas lasted, and in some all of that, as not every planetesimal bakes dry: feeding.md, baking.md", () => {
+  const seen = { dry: 0, whole: 0 };
   for (const seed of SEEDS) {
-    const zone = zoneOf(seed, SUN);
-    const laying = layoutOf(zone, diceOf(seed, 0), SUN.age, 1);
+    const { gas, cloud, ...zone } = zoneOf(seed, SUN);
+    const laying = layoutOf({ ...zone, gas, cloud }, diceOf(seed, 0), SUN.age, 1);
     let step = laying.next();
     while (!step.done) {
       step = laying.next(step.value.mass);
     }
-    const frost = frostOf(zone.centre.glow);
-    const ices = FREEZING.map((heat) => solidsOf(zone.cloud, heat));
-    const most = Math.max(...ices.map(({ water, ice }) => water + ice));
+    const heldAt = (heat: number) => {
+      const { water, ice } = solidsOf(cloud, heat);
+      return water + ice;
+    };
+    const coldestAt = (orbit: number) =>
+      Math.min(...READ_AGES.filter((age) => age < gas.end).map((age) => gas.heatAt(orbit, age)));
     for (const { inner, outer, ice } of step.value.belts) {
-      assert.ok(ice >= 0 && ice <= most * (1 + 1e-9), `seed ${seed}: ${ice} of ${most}`);
-      if (outer < 0.4 * frost) {
-        seen.dry++;
-        assert.equal(ice, 0, `seed ${seed}, a belt out to ${outer / frost} of the frost line`);
-      } else if (inner > 3 * frost) {
-        seen.icy++;
-        assert.ok(ice > most / 10, `seed ${seed}: ${ice} from ${inner / frost} frost lines on`);
-      }
+      const most = heldAt(Math.max(COLDEST_BAND, coldestAt(outer)));
+      const label = `seed ${seed}: ${ice} of ${most} from ${inner / ASTRONOMICAL_UNIT} AU`;
+      assert.ok(ice >= 0 && ice <= most * (1 + 1e-9), label);
+      seen.dry += most === 0 ? 1 : 0;
+      seen.whole += most > 0 && ice > 0.99 * most ? 1 : 0;
     }
   }
-  assert.ok(seen.dry > 3 && seen.icy > 2, JSON.stringify(seen));
+  assert.ok(seen.dry > 3 && seen.whole > 2, JSON.stringify(seen));
 });
 
 test("the planets laid in a zone lean about its plane so that they turn about it as a whole", () => {
