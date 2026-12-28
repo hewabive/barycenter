@@ -60,15 +60,15 @@ In `redox.test.ts`:
 
 Elsewhere:
 
-- Gate `venus`, in partial pressures: Venus as measured, at most 2·10^-4 bar of oxygen, the 10^15 kg, about 0.2 mbar, under which Krissansen-Totton and others (2021, their Text C) count a run as Venus, from at least one free row whose water kept from the core lies in the 0.07 to 3.3 oceans Krissansen-Totton and others (2021) reach it from (E6); each row that meets it carries the bound. Their Figure S8 holds only the runs that reach Venus: their code at the medians of its ranges leaves 11.6 bar from 1.74 oceans (E6).
-- The other free rows are guards with no target, as no published work reaches Venus from each water, held to the oxygen in all the water kept from the core, by moles beside its carbon. The wettest breaks if oxygen is counted twice, the others at 2.4 to 5.3 times theirs.
+- Gate `venus`, in partial pressures: Venus as measured, at most 2·10^-4 bar of oxygen, the 10^15 kg, about 0.2 mbar, under which Krissansen-Totton and others (2021, their Text C) count a run as Venus, from at least one free row whose water kept from the core lies in the 0.07 to 3.3 oceans Krissansen-Totton and others (2021) reach it from (E6); each row that meets it carries the bound. None does, and 0.97 oceans, marked missed, holds 48 (`evidence/sinks.md` E3). Their Figure S8 holds only runs that reach Venus (E6).
+- The other free rows are guards with no target, as no published work reaches Venus from each water, held to the oxygen in all the water kept from the core, by moles beside its carbon. They break at 1.9 to 2.2 times the oxygen they hold.
 - What takes the oxygen of a free Venus: lava and gas that reduces take at most the oxygen of 300 m of water, 500 under ground molten in a runaway (Warren and Kite 2023, sections 1, 3), ions some 10^12 years a bar (Gillmann and others 2022, section 2.3.1; computed here). How much they keep hangs on the Sun before 0.15 billion years: one that turns as the middle star of its clusters does ([star-braking](star-braking.md)) drags less oxygen off with its hydrogen (computed here). "free 3.36 oceans" (`evidence/carbon.md` E9): 690 to 780 K; 70 to 115 bar of carbon dioxide.
 - An Earth's reducing gas, none: Kasting (2013) allows 1.2 to 8.4·10^12 from volcanoes. Its past hydrogen, none: at most 10^-2 bar 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Red dwarfs' oxygen, none.
 
 ## Known wrong
 
 - Left out: hydrogen of melt whose iron its water makes ferric as it crystallizes, at least 3·10^12 mol a year at ridges now (Worman and others 2020), a quarter of the reducing gas if added. Either way the card's Earth keeps under 10^-6 of today's oxygen at detail 1 and 8 from 2.6 billion years ago, K 0.055 to 0.108 without it and 0.044 to 0.062 with it (computed here; solar sheet E31, E32); without, it buries under a quarter of Holland's (2002) 10 ± 3.3·10^12 of carbon now (E10).
-- One crust takes lava's oxygen at its top (O11) and gives the gas of O4 from its body, where Claire and others (2006) keep the two in boxes apart, so oxidation at the top lowers the reducing gas from below, by at most the order of the 6 bar of oxygen lava takes over the life of the free Venus of 3.36 oceans, and by 4 to 7 percent as banded iron joins it on the lone Earth (computed here).
+- One crust takes lava's oxygen at its top (O11) and gives the gas of O4 from its body, where Claire and others (2006) keep the two in boxes apart, so oxidation at the top lowers the reducing gas from below, by at most the order of the 0.7 bar of oxygen lava takes over the life of the free Venus of 3.36 oceans, and by 4 to 7 percent as banded iron joins it on the lone Earth (computed here).
 
 ## Left out
 

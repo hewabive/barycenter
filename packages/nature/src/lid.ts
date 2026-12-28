@@ -9,6 +9,9 @@ const REST_THINNEST = 1e-3;
 const STAGE = 1 - Math.SQRT1_2;
 const BRITTLE = 1000;
 const CRUST_CONDUCT = 3;
+const CRUST_MELTS = 1273;
+const REMELT_TURNS = 40;
+const REMELT_CLOSE = 1e-4;
 const LAID_TURNS = 30;
 const LAID_CLOSE = 1e-4;
 const CARRIED_CLOSE = 0.02;
@@ -65,6 +68,8 @@ export interface Crossed {
   passed: number;
   spilled: number;
   left: number;
+  remelted: number;
+  raised: number;
 }
 
 const edges = new Float64Array(LAYERS + 1);
@@ -78,6 +83,7 @@ const share = new Float64Array(LAYERS);
 const stowed = new Float64Array(LAYERS);
 const due = new Float64Array(LAYERS);
 const owed = new Float64Array(LAYERS);
+const drawn = new Float64Array(LAYERS);
 
 const cubed = (at: number) => at * at * at;
 
@@ -258,6 +264,8 @@ export function lidThrough(lid: Lid, from: Bed, to: Bed, span: number): Crossed 
     passed: over(early.passed, late.passed),
     spilled: over(early.spilled, late.spilled),
     left: over(early.left, late.left),
+    remelted: over(early.remelted, late.remelted),
+    raised: over(early.raised, late.raised),
   };
 }
 
@@ -341,10 +349,12 @@ function footFound(
   span: number,
   begun: number,
   before: number,
-): ReturnType<typeof stepped> & { thick: number } {
-  let [low, high] = [LID_THINNEST, (lid.radius - bed.heart) * (1 - REST_THINNEST)];
-  let next = begun;
-  let tried = stepped(lid, bed, span, next, before);
+): Stepped & { thick: number } {
+  const most = (lid.radius - bed.heart) * (1 - REST_THINNEST);
+  const holding = thinnestHolding(lid, bed);
+  let [low, high] = [Math.max(LID_THINNEST, holding < most ? holding : 0), most];
+  let next = Math.max(begun, low);
+  let tried = remelting(lid, bed, span, next, before, 0);
   if (tried.spare > 0 && !tried.takes) {
     return { ...tried, thick: next };
   }
@@ -360,10 +370,84 @@ function footFound(
     }
     const [was, spare] = [next, tried.spare];
     next = guess;
-    tried = stepped(lid, bed, span, next, before);
+    tried = remelting(lid, bed, span, next, before, tried.remelted);
     guess = next - (tried.spare * (next - was)) / (tried.spare - spare);
   }
   return { ...tried, thick: next };
+}
+
+function crustFootAt({ crust }: Lid, next: number): { under: number; over: number } {
+  const at = ((next - crust) * LAYERS) / next - 0.5;
+  const under = Math.min(LAYERS - 1, Math.max(0, Math.floor(at)));
+  return { under, over: Math.max(-0.5, at - under) };
+}
+
+function crustFootHeat(lid: Lid, next: number, foot: number, ground: number): number {
+  const { under, over } = crustFootAt(lid, next);
+  const here = found[under];
+  if (over < 0) {
+    return here - 2 * over * (foot - here);
+  }
+  return under === LAYERS - 1
+    ? here + 2 * over * (ground - here)
+    : here + over * (found[under + 1] - here);
+}
+
+function thinnestHolding({ crust }: Lid, { foot, ground }: Bed): number {
+  if (ground >= CRUST_MELTS) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const hotter = Math.max(0, foot - CRUST_MELTS) / Math.max(1, foot - ground);
+  return hotter > 0 ? crust / (1 - hotter / LAYERS) : 0;
+}
+
+function drawnFrom(lid: Lid, next: number, remelted: number): void {
+  drawn.fill(0);
+  const { under, over } = crustFootAt(lid, next);
+  const above = under === LAYERS - 1 ? 0 : Math.max(0, over);
+  drawn[under] = remelted * (1 - above);
+  if (above > 0) {
+    drawn[under + 1] = remelted * above;
+  }
+}
+
+function remelting(
+  lid: Lid,
+  bed: Bed,
+  span: number,
+  next: number,
+  before: number,
+  last: number,
+): Stepped {
+  const tryOf = (remelted: number) => {
+    drawnFrom(lid, next, remelted);
+    const tried = stepped(lid, bed, span, next, before);
+    return { tried, over: crustFootHeat(lid, next, tried.foot, bed.ground) - CRUST_MELTS };
+  };
+  let { tried, over } = tryOf(0);
+  if (!(lid.crust > 0 && over > 0 && next >= thinnestHolding(lid, bed))) {
+    return tried;
+  }
+  const each = bed.latent + bed.store * (CRUST_MELTS - bed.ground);
+  let [low, high] = [0, Number.POSITIVE_INFINITY];
+  let [was, spare] = [0, over];
+  let remelted = last > 0 ? last : Math.abs(tried.up) / each;
+  for (let turn = 0; turn < REMELT_TURNS; turn++) {
+    ({ tried, over } = tryOf(remelted));
+    if (Math.abs(over) <= REMELT_CLOSE) {
+      break;
+    }
+    [low, high] = over > 0 ? [remelted, high] : [low, remelted];
+    const guess = remelted - (over * (remelted - was)) / (over - spare);
+    [was, spare] = [remelted, over];
+    remelted =
+      guess > low && guess < high
+        ? Math.min(guess, 8 * remelted)
+        : high < Number.POSITIVE_INFINITY
+          ? (low + high) / 2
+          : 4 * remelted;
+  }
+  return tried;
 }
 
 function leading({ radius, crust }: Lid, conduct: number, from: number, to: number): number {
@@ -423,13 +507,15 @@ function topOf(lid: Lid, ground: number, conduct: number): number {
   return 4 * Math.PI * leads * (heats[LAYERS - 1] - ground);
 }
 
-function stepped(
-  lid: Lid,
-  bed: Bed,
-  span: number,
-  next: number,
-  before: number,
-): Omit<Crossed, "left"> & { spare: number; up: number; rock: number; takes: boolean } {
+interface Stepped extends Omit<Crossed, "left"> {
+  spare: number;
+  up: number;
+  rock: number;
+  foot: number;
+  takes: boolean;
+}
+
+function stepped(lid: Lid, bed: Bed, span: number, next: number, before: number): Stepped {
   const { radius, rock: warm, iron } = lid;
   const { heart, dense, conduct, store, made, turning, melt, lava, ground, lean, lift } = bed;
   const wide = next / LAYERS;
@@ -446,6 +532,7 @@ function stepped(
   const first = 4 * Math.PI * leading(lid, conduct, inner, inner + wide / 2);
   let leads = first;
   let within = 0;
+  let remelted = 0;
   let sinking = store * melt;
   for (let at = 0; at < LAYERS; at++) {
     const frozen = share[at] * (melt - lava);
@@ -457,11 +544,15 @@ function stepped(
     const holds = (dense * store * volumes[at]) / span;
     const crusted = crustIn(lid, inner + at * wide, last ? radius : inner + (at + 1) * wide);
     within += crusted;
-    const eased = holds + leads + over + sunk - (at === 0 ? 0 : leads * ratio[at - 1]);
+    remelted += drawn[at];
+    const coming = sinking + store * remelted;
+    const going = sunk + store * remelted;
+    const eased = holds + leads + over + going - (at === 0 ? 0 : leads * ratio[at - 1]);
     const below = leads * (at === 0 ? foot : found[at - 1]);
     const brought = frozen * (store * under + bed.latent);
-    ratio[at] = (over + sinking) / eased;
-    const warmed = dense * volumes[at] * made + bed.baked * crusted + owed[at];
+    ratio[at] = (over + coming) / eased;
+    const warmed =
+      dense * volumes[at] * made + bed.baked * crusted + owed[at] - bed.latent * drawn[at];
     found[at] = (holds * kept[at] + warmed + brought + below) / eased;
     felt[at] = (leads * (at === 0 ? leaning : felt[at - 1]) + store * frozen * rise) / eased;
     leads = over;
@@ -488,6 +579,10 @@ function stepped(
   for (let at = 0; at < LAYERS; at++) {
     found[at] += felt[at] * warmed;
   }
+  let again = 0;
+  for (let at = 0; at < LAYERS; at++) {
+    again += drawn[at] * (store * (found[at] - ground) + bed.latent);
+  }
   const up = led + grip * warmed;
   const sunken = store * melt * (foot + leaning * warmed - found[0]);
   const poured = lava * (store * (under + rise * warmed - ground) + bed.latent);
@@ -500,7 +595,10 @@ function stepped(
     rock: warm + warmed,
     takes: turning > resting ? under >= found[0] : up >= 0,
     lost: up + molten + hotter * warmed - poured - given,
-    poured,
+    poured: poured + again,
+    remelted,
+    raised: again,
+    foot: foot + leaning * warmed,
     passed: passing - (touch * lift * warmed) / easing,
     spilled: warm + warmed < bed.molten ? 0 : Math.max(0, spared - needed * warmed),
   };

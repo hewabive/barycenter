@@ -4149,7 +4149,8 @@ export function shaped(
         ? UNPLATED
         : {
             plates: marched.plates,
-            piped: power !== null && power > 0 ? Math.min(1, Math.max(0, marched.melt) / power) : 0,
+            piped:
+              power !== null && power > 0 ? Math.min(1, Math.max(0, marched.piped) / power) : 0,
           },
   });
   const aged =

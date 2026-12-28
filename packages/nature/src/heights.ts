@@ -186,7 +186,7 @@ export function laidOf(physics: Physics, warmth: Warmth | null): Laid | null {
     blended: solid?.matter === "blend",
     plates: warmth?.plates ?? false,
     continents: EARTH_CONTINENTS,
-    piped: flow > 0 ? Math.min(1, (warmth?.melt ?? 0) / flow) : 0,
+    piped: flow > 0 ? Math.min(1, (warmth?.piped ?? 0) / flow) : 0,
     roof: warmth?.sea?.roof ?? null,
   };
 }

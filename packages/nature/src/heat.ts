@@ -173,6 +173,7 @@ export interface Warmth {
   stretch: number;
   flow: number;
   melt: number;
+  piped: number;
   magma: number;
   plates: boolean;
   turned: number | null;
@@ -1346,6 +1347,7 @@ interface Cooked {
   lid: number;
   lost: number;
   melt: number;
+  piped: number;
   crust: number;
   enriched: number;
   core: Core | null;
@@ -1668,6 +1670,7 @@ function cooked(
     cast.face;
   let shed = 0;
   let melt = 0;
+  let raised = 0;
   let crust = 0;
   let enriched = 0;
   let kindled = 0;
@@ -1735,6 +1738,7 @@ function cooked(
       lost,
       shed,
       melt,
+      raised,
       crust,
       enriched,
       kindled,
@@ -1769,7 +1773,8 @@ function cooked(
     const [ran, lived, kneadedBack] = [{ ...flows }, past.length, tide?.mark()];
     const coverBack = cover.mark();
     const back = () => {
-      ({ cast, rock, stored, state, time, lost, melt, crust, enriched, kindled, passed } = kept);
+      ({ cast, rock, stored, state, time, lost, melt, raised, crust, enriched, kindled, passed } =
+        kept);
       ({ processed, rate, magma, moving, turned, air, damp, venting, kneaded, bound } = kept);
       ({ since, bearing, lying, dampThen, waterThen, shell, end, shed, shown, dried } = kept);
       ({ surfaced, made, ocean, clocked, loose } = kept);
@@ -1823,7 +1828,7 @@ function cooked(
       riseOf(rock, moving),
       power,
       beneathNow(),
-      { plates: moving, piped: power > 0 ? Math.min(1, Math.max(0, melt) / power) : 0 },
+      { plates: moving, piped: power > 0 ? Math.min(1, Math.max(0, melt - raised) / power) : 0 },
     );
     const cut = cutAt();
     const before = cut === null ? undefined : marks.findLast((mark) => mark.time <= cut);
@@ -1983,6 +1988,7 @@ function cooked(
     let span = 0;
     let kneading = 0;
     let left = 0;
+    let remelted = 0;
     let begun: Bed | null = null;
     let chilled = 0;
     for (const midway of [true, false]) {
@@ -2131,7 +2137,7 @@ function cooked(
         sweeping = (reached * freed) / mantle;
         const decarbonated =
           moving || crust <= 0 ? Number.POSITIVE_INFINITY : decarbonatedIn(halfway, ground, brink);
-        const burying = crusted > decarbonated ? magma / shellOf(decarbonated) : 0;
+        const burying = crusted > decarbonated ? (magma + remelted) / shellOf(decarbonated) : 0;
         const sinking =
           !moving &&
           burying === 0 &&
@@ -2183,6 +2189,7 @@ function cooked(
       }
       let warmer = warming;
       let poured = piped;
+      raised = 0;
       const filling = ((ROCK_MOLTEN - rock) * holding) / length;
       let spilled = Math.max(0, gained - lost - piped - filling);
       left = lost;
@@ -2221,7 +2228,7 @@ function cooked(
           molten: ROCK_MOLTEN,
         };
         begun ??= bed;
-        ({ lost, poured, passed, spilled, left } = midway
+        ({ lost, poured, passed, spilled, left, remelted, raised } = midway
           ? lidAfter(halfway, bed, length)
           : lidThrough(halfway, begun, bedBeyond(begun, bed), length));
         const sinking = (ROCK_HEAT * magma) / rim;
@@ -2365,6 +2372,7 @@ function cooked(
       : Math.min(deep, shell),
     lost: shown + melt + surfaced,
     melt,
+    piped: melt - raised,
     crust: depthOf(crust),
     enriched,
     core:
@@ -2680,6 +2688,7 @@ export function warmthOf(
     stretch: now?.stretch ?? physics.stretch,
     flow: lost + kneaded / face,
     melt: stone?.melt ?? 0,
+    piped: stone?.piped ?? 0,
     magma: stone?.magma ?? 0,
     plates: stone?.plates ?? false,
     turned: stone?.turned ?? null,

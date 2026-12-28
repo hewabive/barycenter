@@ -1140,9 +1140,7 @@ test("rock gives off its gas as it melts, and a heavy lid stops it", () => {
 const passed = (earths: number, heat: number) =>
   warmthOf(made(earths * EARTH_MASS, 0.325, 0, heat), null)?.inner?.dried ?? 0;
 
-test("Venus and a planet of one Earth under a still lid melt within a factor of two of the mantle O'Rourke and Korenaga find", {
-  todo: "3.4 mantles for 1.25 and 2.6 for 1.22, as crust stays however hot it is: issue #693, evidence/heat.md",
-}, () => {
+test("Venus and a planet of one Earth under a still lid melt within a factor of two of the mantle O'Rourke and Korenaga find", () => {
   for (const [earths, heat, theirs] of [
     [0.815, 730, 1.25],
     [1, 300, 1.22],
@@ -1153,7 +1151,7 @@ test("Venus and a planet of one Earth under a still lid melt within a factor of 
 });
 
 test("five and ten Earths under a still lid melt within a factor of two of the mantle O'Rourke and Korenaga find", {
-  todo: "4.2 mantles for 0.84 and 10 for 0.68, as rock is held at 2000 K and melt brings up all heat above: issue #692, evidence/heat.md",
+  todo: "3.6 mantles for 0.84 and 1.5 for 0.68, as rock is held at 2000 K and melt brings up all heat above: issue #692, evidence/heat.md",
 }, () => {
   for (const [earths, theirs] of [
     [5, 0.84],
@@ -1165,7 +1163,7 @@ test("five and ten Earths under a still lid melt within a factor of two of the m
 });
 
 test("five Earths under a still lid melt less of their mantle than one, and ten less than five, as O'Rourke and Korenaga find", {
-  todo: "2.6, 4.2 and 10 mantles for 1.22, 0.84 and 0.68, as rock is held at 2000 K and melt brings up all heat above: issue #692, evidence/heat.md",
+  todo: "1.7, 3.6 and 1.5 mantles for 1.22, 0.84 and 0.68, as rock is held at 2000 K and melt brings up all heat above: issue #692, evidence/heat.md",
 }, () => {
   const [one, five, ten] = [1, 5, 10].map((earths) => passed(earths, 300));
   assert.ok(five < one && ten < five, `${one}, ${five} and ${ten} mantles`);
@@ -1220,6 +1218,12 @@ test("a heavy old world of deep sea keeps its air as the last of the crust its p
   assert.ok(given < 1e7 && world.heat < 450, `${given} Pa, ${world.heat} K`);
 });
 
+test("crust that melts again under a still lid brings up heat, and is no new mantle melted and gives no gas", () => {
+  const venus = warmthOf(made(0.815 * EARTH_MASS, 0.325, 0, 737), null);
+  assert.ok(venus && !venus.plates && venus.melt > 0, `${venus?.melt} W`);
+  assert.deepEqual([venus.magma, venus.rate, venus.metamorphosing, venus.piped], [0, 0, 0, 0]);
+});
+
 test("a moon that tides melt many times over makes no more crust than a fifth of its rock", () => {
   const tide = { orbit: 5.6e7, around: 4.9e25, heat: 0, most: 0.2, stretch: 0.01 };
   for (const mass of [6e20, 3.2e21, 5e22]) {
@@ -1243,11 +1247,18 @@ test("a moon that tides melt many times over makes no more crust than a fifth of
 
 test("melt and gas under a still lid hang little on the length of steps", () => {
   const venus = made(0.815 * EARTH_MASS, 0.325, 0, 737);
-  const [coarse, fine] = [1, 4].map((detail) => warmthOf({ ...venus, detail }, null));
-  assert.ok(coarse && fine && !coarse.plates && coarse.magma > 0);
-  for (const measure of ["degassed", "magma"] as const) {
-    const [was, is] = [coarse[measure], fine[measure]];
-    assert.ok(Math.abs(was / is - 1) < 0.05, `${measure}: ${was}, ${is}`);
+  for (const [age, measures] of [
+    [2, ["degassed", "magma"]],
+    [4.567, ["degassed"]],
+  ] as const) {
+    const [coarse, fine] = [1, 4].map((detail) =>
+      warmthOf({ ...venus, age: age * GIGAYEAR, detail }, null),
+    );
+    assert.ok(coarse && fine && !coarse.plates && coarse.degassed > 0);
+    for (const measure of measures) {
+      const [was, is] = [coarse[measure], fine[measure]];
+      assert.ok(Math.abs(was / is - 1) < 0.05, `${age}, ${measure}: ${was}, ${is}`);
+    }
   }
 });
 
@@ -1260,13 +1271,15 @@ test("crust is heated as plates carry it down or a still lid buries it below whe
     rock: 1 - 0.325 - 2.3e-4,
   };
   const earth = warmthOf(wet, null);
-  const venus = warmthOf(made(0.815 * EARTH_MASS, 0.325, 0, 737), null);
+  const venus = warmthOf(made(0.815 * EARTH_MASS, 0.325, 0, 737, 2 * GIGAYEAR), null);
   assert.ok(earth?.plates && venus && !venus.plates && venus.magma > 0);
   assert.equal(venus.metamorphosing, venus.magma);
   const heated = ({ flows }: NonNullable<typeof earth>) => flows.metamorphosed / flows.melted;
-  for (const warmth of [earth, venus]) {
-    assert.ok(between(heated(warmth), 0.95, 1), `${heated(warmth)}`);
-  }
+  assert.ok(between(heated(earth), 0.95, 1), `${heated(earth)}`);
+  const cool = venus.flows.melted - venus.flows.metamorphosed;
+  const breaking = (835.5 - 737) / ((1273 - 737) / 66 - 3.125);
+  const over = cool / CRUST_DENSE / face(made(0.815 * EARTH_MASS, 0.325, 0, 737)) / 1e3;
+  assert.ok(between(over, 0, breaking), `${over} km not heated, ${breaking} over the depth`);
   for (const body of [mars(), luna()]) {
     const warmth = warmthOf(body, null);
     assert.ok(warmth && warmth.flows.melted > 0, `${warmth?.flows.melted}`);
@@ -1413,7 +1426,7 @@ test("the crust of Mars is as thick as measured", () => {
 });
 
 test("Venus melts as much rock a year as the works on its volcanoes reckon", {
-  todo: "39 km³, as one still lid lies over it all its life: issue #693, evidence/heat.md",
+  todo: "no new melt since 3.9 billion years and 115 km³ of crust melted again, as one still lid lies over it all its life: issue #693, evidence/heat.md",
 }, () => {
   const venus = warmthOf(made(0.815 * EARTH_MASS, 0.325, 0, 737), null);
   const melt = ((venus?.magma ?? 0) * YEAR) / CRUST_DENSE / 1e9;

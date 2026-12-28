@@ -39,13 +39,14 @@ The rock starts at 1620 K as its last magma ocean freezes (`../heat.md`; `heat.m
 
 The free rows of `venus` in the gate with another start, bar of oxygen now, by the oceans drawn, of which the core takes half (computed here):
 
-| start, K | 0.97 to 1.2 | 1.3 | 1.5 | 1.74 | 2   | 2.5 |
-| -------- | ----------- | --- | --- | ---- | --- | --- |
-| 1620     | 0           | 10  | 26  | 45   | 65  | 104 |
-| 1660     | 0           | 0   | 10  | 30   | 51  | 90  |
-| 1700     | 0           | 0   | 0   | 10   | 32  | 72  |
-| 1760     | 0           | 0   | 0   | 0    | 0   | 41  |
-| 1900     |             |     |     | 0    | 0   | 0   |
+| start, K | 0.97 | 1.2 | 1.3 | 1.5 | 1.74 | 2   | 2.5 |
+| -------- | ---- | --- | --- | --- | ---- | --- | --- |
+| 1620     | 48   | 67  | 75  | 91  | 110  | 132 | 172 |
+| 1660     | 45   | 64  | 71  | 88  | 108  | 130 | 170 |
+| 1700     | 39   | 59  | 66  | 82  | 103  | 124 | 165 |
+| 1760     | 22   | 42  | 50  | 67  | 88   | 110 | 151 |
+| 1900     | 0    | 0   | 0   | 0   | 15   | 40  | 85  |
 
-- Of the 158 bar that lost water leaves at 2 oceans, crust heated under the hot ground takes 57, sulfur 9 and lava 5; a third of the rock passes through melt (computed here).
-- The code of Krissansen-Totton and others (2021) at the medians of its ranges leaves 11.6 bar at 1.74 oceans, so ours keeps some four times as much there. Lava and gas take the oxygen of at most 300 m of water by Warren and Kite (2023), so a Venus of more than about an ocean that is clean now is not what they find either.
+- Venus is clean, under some 89 bar of carbon dioxide; Krissansen-Totton and others (2021, Text C) count a run as Venus under 0.2 mbar of oxygen and over 40 bar of carbon dioxide. At 1620 K none of these waters is clean, and 0.14 to 0.3 oceans, which are, hold 5 to 10 bar of air in all, as carbon comes with the water: the row of 0.97 is marked missed in the gate (computed here).
+- Rock that melts late and little is why: 1.1 mantles pass through melt at 0.97 and 2 oceans, 1.25 in O'Rourke and Korenaga (2012), and at 2 oceans the gas of crust heated asks for 7 bar of oxygen by weight, sulfur for 1 and lava takes 0.7. The start of 1900 K passes 6.7 (computed here).
+- The runs of Krissansen-Totton and others (2021) that reach Venus melt too much by their own word, as they take plates for it (Text C). Their code at the medians of its ranges leaves 11.6 bar at 1.74 oceans, a tenth of ours. Lava and gas take the oxygen of at most 300 m of water by Warren and Kite (2023), so a Venus of more than about an ocean that is clean now is not what they find either.

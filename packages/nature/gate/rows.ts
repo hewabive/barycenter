@@ -458,6 +458,7 @@ export const UNREACHED =
   "docs/nature, a guard with no target, past the water published runs reach Venus from";
 const OXYGEN_FREE = new Set([0.97]);
 const VENUS_MELT_ISSUE = "#693";
+const VENUS_CLEAN_ISSUE = "#765";
 
 function oceansOf(oceans: number, earths: number): number {
   return (oceans * EARTH_OCEAN) / (earths * EARTH_MASS);
@@ -485,6 +486,7 @@ function oxygenBound(oceans: number): Bound {
       of: "oxygen",
       most: VENUS_OXYGEN,
       source: `${REACHED}, under the 10^15 kg of oxygen, about 0.2 mbar, of their Venus, ${here}`,
+      missed: VENUS_CLEAN_ISSUE,
     };
   }
   const reached = kept >= REACHED_KEPT.least && kept <= REACHED_KEPT.most;

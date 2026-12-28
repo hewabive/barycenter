@@ -34,7 +34,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E6 Venus (G2 to G5)
 
-- It melts from 0.22 billion years, 150 km³ a year at most near 0.66 and 43 now, 8.6 of them lava, its rock warming from 1620 to 1946 K at 3 billion years (computed here; `heat.md` E5). The card's Venus: rows V9 and V10 of the solar sheet.
+- It melts to 3.9 billion years, 98 km³ a year at most near 0.54, a fifth of it lava, its rock warming from 1620 to 1903 K at 2.7 billion years. Its crust melts again from 0.6, 290 km³ a year then and 115 now (computed here; `heat.md` E5). The card's Venus: rows V9 and V10 of the solar sheet.
 - Now 0.15 to 4 km³ of melt a year by the three works Constantinou and others (2026, section 4) gather; 0.5 to 3 on the mean over the last 500 million years in the models of Gillmann and Tackley (2014, section 3.2); 0.3 to 11 and 4.6 to 9.2 of lava for the sulfur dioxide of its clouds, by two works Armann and Tackley (2012, section 1.1) give; a vent grew from 2.2 to 4.0 km² within eight months as Magellan watched (Herrick and Hensley 2023).
 
 ## E7 Io (G2, G5)
@@ -63,7 +63,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 - The walk of the heat takes steps of at most 0.05 (`SPAN_SHARE`) of the time gone, each with the rates of its middle (`../heat.md`). With steps of a quarter and of a sixteenth of that and nothing else changed (computed here):
   - An Earth under plates moves by 0.2 percent at most.
-  - Under a still lid Venus, Mars, the Moon, Mercury and an Earth move by 0.3 percent at most in their heat, their rock and their crust and by 0.5 in what they pass, and Venus by 0.3 in what it melts now. Five Earths pass 8 percent less, as they hardly melt before all heat over 2000 K comes up as melt.
+  - Under a still lid Venus, Mars, the Moon, Mercury and an Earth move by 0.3 percent at most in their heat, their rock and their crust and by 1.3 in what they pass. Five Earths pass 26 percent less, as melt from the hold at 2000 K hangs on the step.
 
 ## E12 Nitrogen of an Earth (N1, N2)
 

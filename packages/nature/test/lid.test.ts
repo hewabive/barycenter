@@ -68,21 +68,24 @@ test("what the rock below gives a lid and what the lid makes stay in it or leave
   ]) {
     const lid = begun();
     const baked = crust > 0 ? 2e12 : 0;
-    let most = 0;
+    let [most, again] = [0, 0];
     for (let step = 0; step < 60; step++) {
       const [before, thick] = [storedIn(lid), lid.thick];
       const span = 0.05 * (step + 1) * 1e-2 * GIGAYEAR;
       const books = { ...bed, turning, melt, lava: 0.2 * melt, crust, baked };
-      const { lost } = lidAfter(lid, books, span);
+      const { lost, poured, remelted } = lidAfter(lid, books, span);
+      again += remelted;
       const joined = bed.dense * bed.store * bed.under * bulk(RADIUS - thick, RADIUS - lid.thick);
       const made = bed.dense * bed.made * bulk(RADIUS, RADIUS - lid.thick) + baked;
-      const gained = (lost + made - lid.top) * span;
+      const lava = books.lava * (bed.store * (lid.rock - bed.ground) + bed.latent);
+      const gained = (lost + made - lid.top - (poured - lava)) * span;
       most = Math.max(most, Math.abs(storedIn(lid) - before - joined - gained) / (lid.top * span));
     }
     assert.ok(
       most < 1e-6,
       `turning ${turning}, melt ${melt}, crust ${crust}: ${most} of what leaves`,
     );
+    assert.equal(again > 0, crust > 0, `crust ${crust}: ${again} melts again`);
   }
 });
 
@@ -182,6 +185,37 @@ test("a crust that makes heat and leads less of it than rock stands as warm at i
       const wanted = heatAt((count - at - 0.5) * wide);
       assert.ok(Math.abs(lid.heats[at] - wanted) < 12, `${at}: ${lid.heats[at]} for ${wanted} K`);
     }
+  }
+});
+
+const crustFoot = (lid: Lid) => {
+  const wide = lid.thick / lid.heats.length;
+  const at = (lid.thick - lid.crust) / wide - 0.5;
+  const under = Math.floor(at);
+  return lid.heats[under] + (at - under) * (lid.heats[under + 1] - lid.heats[under]);
+};
+
+test("crust gets no hotter than 1273 K at its foot, and what melts of it hangs little on the length of steps", () => {
+  const plate = 4 * Math.PI * RADIUS ** 2;
+  const walked = (steps: number) => {
+    const lid = over(RADIUS, HEART, 100e3);
+    let again = 0;
+    for (let step = 0; step < steps; step++) {
+      const span = GIGAYEAR / steps;
+      const crust = 30e3 + (30e3 * (step + 1)) / steps;
+      const books = { ...bed, ground: 730, crust, baked: 0.02 * plate };
+      again += lidAfter(lid, books, span).remelted * span;
+      assert.ok(crustFoot(lid) < 1273.01, `step ${step} of ${steps}: ${crustFoot(lid)} K`);
+    }
+    return { again, thick: lid.thick, rock: lid.rock };
+  };
+  const fine = walked(320);
+  assert.ok(fine.again > 0);
+  for (const steps of [20, 40, 80]) {
+    const { again, thick, rock } = walked(steps);
+    const near = 1 / steps;
+    assert.ok(Math.abs(again / fine.again - 1) < near, `${steps} steps: ${again / fine.again}`);
+    assert.ok(Math.abs(thick / fine.thick - 1) < near && Math.abs(rock - fine.rock) < 1);
   }
 });
 

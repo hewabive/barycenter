@@ -65,14 +65,14 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 In `heat.test.ts`, by the start of its test's name:
 
 - "rock gives off its gas": under 0.1 by 0.1 billion years of what an Earth with plates gives off by now; a still lid melting less now; Mars 0.1 to 0.5 of the Earth.
-- Todos on still lids: Venus and planets of 1, 5 and 10 Earths pass, within a factor of two (chosen for play), the mantle O'Rourke and Korenaga (2012) find (`evidence/heat.md` E5), the heavier less; a still lid gives off more by 0.5 billion years than plates do.
+- Still lids: Venus and one Earth pass, within a factor of two (chosen for play), the mantle O'Rourke and Korenaga (2012) find (`evidence/heat.md` E5). Todos: so do 5 and 10 Earths, the heavier less; a still lid gives off more by 0.5 billion years than plates do.
 - "melt and the gas": an Earth melts 6 to 12·10^13 kg a year, over 3 times as much at 1 billion years; Mars melts at 1 billion years, Mercury at 0.25, and neither now. Todos: Mercury at 1; they and the Moon until their last dated lavas.
 - "melt leaves a crust": Mercury 17 to 53 km, the Earth under 12 km with under 0.05 of its heat sources, the Moon under 43 km and 10^9 kg a year at 3.5 billion years. Mars 30 to 72 km with 0.3 to 0.7. Todo: Venus melts 0.15 to 4 km³ a year.
 - "Io is heated": 1 to 20 mm of lava a year over its face.
 - "deep water ends the melt", of an Earth held at one ground (`evidence/gases.md` E16):
   - with plates, under 100 oceans it stops making crust between 1 and 4 billion years; under 50 it still melts, under half of what it does under one;
-  - with a still lid 50 oceans, 1.4 GPa, have ended the melt by now, which they have not under plates, with less than half the gas of one, and 100 end it by 0.2 billion years (chosen for play). Kite and Ford (2018, section 2.4) find 1 to 3 GPa curtail it.
-- "melt and gas under a still lid": Venus at detail 4 passes as much mantle and melts as much now as at 1, within 5 percent (chosen for play).
+  - with a still lid 50 oceans, 1.4 GPa, have ended the melt by now, which they have not under plates, with less than half the gas of one, and 100 end it by 0.2 billion years (chosen for play); 1 to 3 GPa curtail it (Kite and Ford 2018, section 2.4).
+- "melt and gas under a still lid": Venus at detail 4 gives as much gas as at 1, and at 2 billion years melts as much, within 5 percent (chosen for play).
 - "the gas of a mantle splits": hydrogen over water 0.015 to 0.03 at 3.5 above, 0.7 to 1.5 at the buffer; monoxide over dioxide 0.7 to 1.5 a decade above; half the water kept (0.4 to 0.6) under 1 bar.
 
 Elsewhere:
