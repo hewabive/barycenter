@@ -645,6 +645,27 @@ test("stirring stays finite and tends to 73 along the plane as the tilt goes to 
   }
 });
 
+test("a core whose planetesimals are stretched but lost all tilt over a long step grows on by numbers, where some are left and where none are", () => {
+  for (const left of [1e21, 0]) {
+    const core = coreOf(
+      { mass: 10 * EARTH_MASS, orbit: 0.5 * AU, time: 0, edge: 0.1 * AU },
+      { ...fortierDisk(100), grinds: true, solidsIn: () => left, bodyIn: () => 1e16 },
+    );
+    [core.state.eccentricity, core.state.inclination] = [0.026, 0];
+    core.refresh();
+    const { solids, removed, pull, bend, mill } = core.rates;
+    const told = [solids, removed, ...pull, ...bend, mill.grind];
+    assert.ok(told.every(Number.isFinite), `${told}, ${left} kg left`);
+    const span = core.spanOf();
+    assert.ok(span > 0, `${span}`);
+    core.step(span);
+    core.refresh();
+    const { solids: grown, inclination } = core.state;
+    assert.ok(grown >= 10 * EARTH_MASS && inclination >= 0, `${grown} ${inclination}`);
+    assert.ok(left === 0 || inclination > 0, `${inclination}`);
+  }
+});
+
 test("what a body hands planetesimals of its own stretch and tilt follows the integrals of Ohtsuki and others, and with it none is calmed below nought", () => {
   const steps = 2000;
   const wholeOf = (square: number) => {

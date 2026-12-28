@@ -925,7 +925,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     if ((state.eccentricity > 0 || cold > 0) && place.size > 0) {
       const squares: [number, number] =
         state.eccentricity > 0
-          ? [state.eccentricity, state.inclination]
+          ? [state.eccentricity, state.inclination || state.eccentricity / 4]
           : [cold * cold, (cold * cold) / 4];
       const [eccentricity, inclination] = pastOf(...squares);
       const take = (rate: number) => {
