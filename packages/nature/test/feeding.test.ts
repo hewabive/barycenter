@@ -690,6 +690,41 @@ test("a giant that has emptied its zone lets the hair of a full ring at its edge
   assert.ok(steps < 1000, `${steps}`);
 });
 
+test("a seed that grew in bare ground tells no stretch of planetesimals: those beside it keep that of the bodies round them, and none eats at them for ever", () => {
+  const table = tableOf({
+    star: SUN_MASS,
+    near: 0.05 * AU,
+    far: 0.2 * AU,
+    surfaceAt: () => 1e-9,
+    seeds: [0.099, 0.115].map((orbit) => ({ mass: EARTH_MASS, orbit: orbit * AU })),
+    end: 6.87e6 * YEAR,
+    stretch: 1e-8,
+    body: 1e6,
+  });
+  const small = [0.0935, 0.1043].map((orbit) => ({
+    ...table.bodies[0],
+    solids: 1e-15 * EARTH_MASS,
+    orbit: orbit * AU,
+    stirred: [0, 0] as [number, number],
+  }));
+  let steps = 0;
+  const least: number[] = [];
+  const copy = () => {
+    const own = table.swarm.copy();
+    const stirredIn: Swarm["stirredIn"] = (...zone) => {
+      const squares = own.stirredIn(...zone);
+      least.push(...squares);
+      steps += 1;
+      assert.ok(steps < 1000);
+      return squares;
+    };
+    return { ...own, stirredIn };
+  };
+  const feeding = feedingOf({ ...table, small, grinds: true, swarm: { ...table.swarm, copy } });
+  eat(feeding, planetsOf(table.bodies), table.end, 1.1 * table.end);
+  assert.ok(least.length > 0 && least.every((square) => square > 1e-17), `${Math.min(...least)}`);
+});
+
 test("seeds of a hundredth of an Earth round a star of 0.2 Suns without gas end near what they began with and do not meet, as those Ciesla and others 2015 follow", () => {
   const [inner, outer, seeds] = [0.03 * AU, 0.8 * AU, 11];
   const star = 0.2 * SUN_MASS;

@@ -175,7 +175,9 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     grinds: table.grinds ?? true,
   };
   let near = 0;
-  const ground = [...bodies, ...seeds].sort((one, two) => one.orbit - two.orbit);
+  const ground = [...bodies, ...seeds]
+    .filter(({ stirred }) => stirred.every((square) => square > 0))
+    .sort((one, two) => one.orbit - two.orbit);
   for (const [at, { orbit, stirred }] of ground.entries()) {
     const next = ground[at + 1];
     const far = next === undefined ? Number.POSITIVE_INFINITY : Math.sqrt(orbit * next.orbit);
