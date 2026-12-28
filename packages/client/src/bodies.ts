@@ -20,6 +20,7 @@ import {
   CubeTexture,
   type Data3DTexture,
   DataTexture,
+  DataUtils,
   DoubleSide,
   Float32BufferAttribute,
   Group,
@@ -97,12 +98,14 @@ import {
   rimeOf,
   rimOf,
   SHADOW,
+  type Spells,
   SUN_CELLS,
   seasonOf,
   shiningOf,
   skinOf,
   veilOf,
   WAVES,
+  wintersInto,
 } from "./looks.ts";
 import type { Passing } from "./passing.ts";
 import { createProminences } from "./prominences.ts";
@@ -176,6 +179,7 @@ export interface Look {
   light(rays: Vector3[], chart: number, tick: number): void;
   lend(lent: Lent[]): void;
   warm(heat: number, glare: number[]): boolean;
+  season?(phase: number, timely: number): void;
   hold(up: Vector3): void;
   falling?: Falling | null;
   torn?: Torn | null;
@@ -275,6 +279,7 @@ const PROMINENCE_DRIFT = 0.00004;
 const STORM_LEAST = 1e-6;
 const VENT_FACED = 0.83;
 const NOWHERE = new Vector3();
+const SEASON_STEP = 1e-3;
 const UNLENT: Lent = { ray: NOWHERE, span: 0, light: new Color(0, 0, 0) };
 
 function sightOf(camera: Camera, globe: Mesh): Sight | null {
@@ -478,6 +483,30 @@ function gritOf(body: Body, hoop: Hoop): DataTexture {
 
 function profileTextureOf(body: Body, layers: Layer[]): DataTexture {
   return chart(profileOf(body.physics, layers), PROFILE_TEXELS, 2);
+}
+
+function seasoned(
+  profile: DataTexture,
+  spells: Spells,
+  timely: { value: number },
+): NonNullable<Look["season"]> {
+  const texels = profile.image.data as Uint16Array;
+  let drawn = Number.POSITIVE_INFINITY;
+  return (phase, share) => {
+    timely.value = share;
+    if (share > 0 && Math.abs(phase - drawn) > SEASON_STEP) {
+      wintersInto(
+        (texel, sea, land) => {
+          texels[4 * texel + 2] = DataUtils.toHalfFloat(sea);
+          texels[4 * texel + 3] = DataUtils.toHalfFloat(land);
+        },
+        spells,
+        phase,
+      );
+      profile.needsUpdate = true;
+      drawn = phase;
+    }
+  };
 }
 
 function overcastTextureOf(clouds: Cloud[]): DataTexture {
@@ -1220,6 +1249,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       wet ? 1 : 0,
     );
     const profile = skin === null ? null : profileTextureOf(body, layers);
+    const timely = { value: 0 };
     const toward = new Vector3(0, 1, 0);
     const evened = toward.clone();
     const quads = (count: number) => Array.from({ length: count }, () => new Vector4());
@@ -1342,6 +1372,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             held: { value: rims[0].into },
             snowed: { value: rims[1].into },
             profile: { value: profile },
+            timely,
             thaw: { value: new Vector2(...rime.thaw) },
             toward: { value: toward },
             marks: {
@@ -1589,6 +1620,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         relit();
         return true;
       },
+      ...(profile === null || rime.spells === null
+        ? {}
+        : { season: seasoned(profile, rime.spells, timely) }),
       hold() {},
       measure(on) {
         measured = on;

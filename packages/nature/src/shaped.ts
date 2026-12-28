@@ -302,6 +302,7 @@ import {
   walkOf,
 } from "./water.ts";
 import { FUSION, meltingOf, shareAfter } from "./watercaps.ts";
+import { longerOf } from "./winters.ts";
 
 interface Airing {
   oxygen: number;
@@ -797,6 +798,7 @@ function swungBands(reading: Reading, now: Bands, { least, most }: Ends): Swung 
       sea: either(low.winter.sea, high.winter.sea),
       land: either(low.winter.land, high.winter.land),
       lands: melted ? high.winter.lands : low.winter.lands,
+      ...longerOf(low.winter, high.winter),
     },
     frost: low.frost,
     margins: { open: Math.min(low.margins.open, high.margins.open) },

@@ -156,7 +156,16 @@ export function trimmedLineage(lineage: Lineage): Lineage {
 export function trimmedWinter(winter: Winter): Winter {
   const kept = (shares: number[]) =>
     shares.some((share) => share > 0) ? shares.map((share) => Math.round(100 * share) / 100) : [];
-  return { sea: kept(winter.sea), land: kept(winter.land), lands: winter.lands.map(trim) };
+  const told = (spells: number[][]) =>
+    spells.map((ends) => ends.map((end) => Math.round(1000 * end) / 1000));
+  return {
+    sea: kept(winter.sea),
+    land: kept(winter.land),
+    lands: winter.lands.map(trim),
+    ...(winter.spells === undefined
+      ? {}
+      : { spells: { sea: told(winter.spells.sea), land: told(winter.spells.land) } }),
+  };
 }
 
 const trimmedParting = ({ core, metal, rock, ice }: Parting): Parting => ({

@@ -204,6 +204,7 @@ export interface Winter {
   sea: number[];
   land: number[];
   lands: number[];
+  spells?: { sea: number[][]; land: number[][] };
 }
 
 export interface Rain {

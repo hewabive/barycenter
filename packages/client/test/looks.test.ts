@@ -43,6 +43,7 @@ import {
   livelyOf,
   meanOf,
   mirrorOf,
+  offWintersOf,
   type Rim,
   type Rime,
   recipeOf,
@@ -287,6 +288,37 @@ test("deep air takes its color from what its gases take in, and the acid over ho
 });
 
 const seasonal = (winter: Rime["winter"]) => winter.flat().some((share) => share > 0 && share < 1);
+
+test("ice of a part of the year lies over each band for that part, in its own winter", () => {
+  const { bodies } = solarSurvey("R0", { detail: 1 });
+  const { physics } = bodies.find((one) => one.name === "Earth") as Body;
+  const { winter, spells } = rimeOf(physics);
+  assert.ok(spells !== null);
+  const steps = 400;
+  const under = { sea: MIDDLES.map(() => 0), land: MIDDLES.map(() => 0) };
+  for (let step = 0; step < steps; step++) {
+    for (const [ground, at] of [
+      ["sea", 0],
+      ["land", 1],
+    ] as const) {
+      offWintersOf(spells[ground], step / steps).forEach((off, band) => {
+        under[ground][band] += off < winter[band][at] ? 1 / steps : 0;
+      });
+    }
+  }
+  winter.forEach(([sea, land], band) => {
+    assert.ok(Math.abs(under.sea[band] - sea) < 0.01, `sea ${band}: ${under.sea[band]} of ${sea}`);
+    assert.ok(
+      Math.abs(under.land[band] - land) < 0.01,
+      `land ${band}: ${under.land[band]} of ${land}`,
+    );
+  });
+  const [summer, later] = [0.1, 0.6].map((phase) => offWintersOf(spells.land, phase));
+  const north = winter.findLastIndex(([, land]) => land > 0.2 && land < 0.8);
+  const south = MIDDLES.length - 1 - north;
+  assert.ok(summer[north] > 0.8 && later[north] < 0.2, `${summer[north]} ${later[north]}`);
+  assert.ok(summer[south] < 0.2 && later[south] > 0.8, `${summer[south]} ${later[south]}`);
+});
 
 test("ice is drawn over the spans of its bands, around a pole, in a belt or away from its star", () => {
   const { bodies } = solarSurvey("R0", { detail: 1 });

@@ -116,7 +116,7 @@ space.onFrame((elapsed) => {
   brew();
   if (live.dirty) {
     settle();
-    space.clock(live.flight.time, 0, weather);
+    space.clock(live.flight.time, 0, weather, live.paused ? 0 : WARPS[live.level]);
     live.dirty = false;
   }
   const [overX, overY, overZ] = relative(live.about);

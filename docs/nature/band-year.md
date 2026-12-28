@@ -1,8 +1,8 @@
 # The year of a band
 
 How each band follows its year on land and sea, how warm and cold it gets, and how the gas of the air and the coldest band are found together. The bands themselves are in [bands](bands.md).
-Code: `packages/nature/src/bands.ts` (`pairedOf`, `seriesOf`, `floorOf`, `zonedClimate`, `solvedOf`, `nextCold`, `loneCold`).
-Tests: `packages/nature/test/bands.test.ts`, `nights.test.ts`, `phases.test.ts`, `sky.test.ts`; gate `solar` (`rows.ts`).
+Code: `packages/nature/src/bands.ts` (`pairedOf`, `seriesOf`, `floorOf`, `zonedClimate`, `solvedOf`, `nextCold`, `loneCold`), `winters.ts` (`spellsUnder`, `longerOf`), `courses.ts` (`seasonAt`).
+Tests: `packages/nature/test/bands.test.ts`, `winters.test.ts`, `nights.test.ts`, `phases.test.ts`, `sky.test.ts`; gate `solar` (`rows.ts`).
 
 ## The year of a band
 
@@ -14,8 +14,16 @@ Tests: `packages/nature/test/bands.test.ts`, `nights.test.ts`, `phases.test.ts`,
 - A body held to its star keeps no memory of its ice, so its search starts from bare bands, whose night is far smaller than that of a frozen world. Where the coldest band so found is over twice (`NIGHT_APART`) as warm or as cold as the one its step starts from, and there is gas to hold, the body is solved with that coldest band held, and the search goes on from the state it stood in. The number is a numerical setting (chosen for play): 1.5 and 3 give the same edges (computed here).
 - So a given world gives its gas back under brighter light than it takes it, and both edges stand in steps of 40 and of 10 W/m² and at details 1, 2 and 4 (`nights.test.ts`).
 
+## When a band is cold
+
+- With the body now is kept when each band is cold (`Winter.spells`; `winters.ts`): for its open sea and for its land the pairs of the times at which its year crosses the freezing point of its brine or 0 °C, downward and upward, as shares of the year from the nearest point of the orbit. They stand empty where the band is frozen all year or never, and are left out where no band has any. A spell across the nearest point ends past 1. The share of the year a band is frozen is the sum of its spells.
+- A crossing is found between two moments of the year on the cubic through the four around it, so it does not hang on how many moments the year is read at: within 0.01 of a year on 8, 32 and 128 (`winters.test.ts`).
+- Where the stretch of an orbit sways and a body is told by the two ends of that sway, each band keeps the spells of the end at which it is frozen longer, whole, as it keeps that share (`longerOf`): no spell is put together from two years.
+- As the year of the bands has the northern summer at the nearest point ([bands](bands.md)), `seasonAt` tells the time of that year at a tick by how far the body has gone round from its own northern summer. So its star stands as high over each latitude as the spells ask, on the true scale and the drawn one. Where the lean of its axis to its orbit has a sine under twice the stretch (`SEASONS_BY_LEAN`; derived here), its distance moves the light of the mean latitude more than its lean, and the time is told from its nearest point.
+
 ## Known wrong
 
+- A body that leans and goes round on a long oval passes its nearest point in some other season than its northern summer, and its two halves are then shown the winters of that other year. The sea of an Earth at 1 AU, leaning 23.4 degrees on an orbit stretched by 0.19, is frozen for 0.30 of the year over its north and 0.36 over its south (computed here), whichever half it is that has its summer near the star.
 - An open sea can take two climates at one carbon, as its last step left it. Given Earths of 0.25 to 0.78 bar of nitrogen under 0.7 to 0.9 of the light stand up to 3.9 K and 7 degrees of ice edge apart, mostly within 2.5 times the carbon at which they freeze over (computed here). On bands of 1 degree up to 3.1 K and 4 degrees stay, where the year-round snow of land jumps from 40 to 60 degrees to the pole. Wagner and Eisenman (2015) find one edge, in a model without land.
 - So the probe Earth of [evidence](evidence/carbon.md) E6 can stand up to 4.9 K and 0.15 of its face of ice apart at one carbon between 0.9 and 3.4 billion years, within 1.7 times the carbon at which it freezes over (computed here). What that does to a body that turns stands in [glacials](glacials.md), Known wrong.
 - A sea on a body leaning 52 degrees, whose light over the year is nearly even at all latitudes, can rest cold and half open where no fall or rise of carbon leads: on 0.3 Earths under a bar of carbon dioxide at 267 K, 8 K under the climate reached from above (computed here). Only a long step lands there. Rose and others (2017) find such states on steep planets and leave them out of their count.
