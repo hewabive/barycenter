@@ -25,7 +25,7 @@ export interface Example {
   moments: number[];
 }
 
-export type Told = [name: string, rung: number, moments: number[] | null];
+export type Told = [name: string, moments: number[] | null];
 
 export type Found = Record<string, Told[]>;
 
@@ -33,26 +33,17 @@ export interface Taker {
   listed: Listed;
   offer: (seed: number, found: Told[]) => void;
   full: () => boolean;
-  lacking: () => number[];
+  lacking: () => number;
 }
 
 export const PICKED = Object.keys(PICKS) as Picked[];
 
-function rungIn(pick: Pick, body: Body, system: Sketch, seed: number): number | null {
+function toldOf(pick: Pick, body: Body, system: Sketch, seed: number): Told | null {
   if (!pick.where(body, system, seed)) {
     return null;
   }
-  const rung = pick.rungOf?.(body) ?? 0;
-  return Number.isInteger(rung) && rung >= 0 && rung < (pick.rungs ?? 1) ? rung : null;
-}
-
-function toldOf(pick: Pick, body: Body, system: Sketch, seed: number): Told | null {
-  const rung = rungIn(pick, body, system, seed);
-  if (rung === null) {
-    return null;
-  }
   const moments = pick.momentsOf?.(body, system, seed).map((moment) => moment / GIGAYEAR) ?? null;
-  return [body.name, rung, moments];
+  return [body.name, moments];
 }
 
 export function foundIn(key: string, seed: number): Found {
@@ -83,19 +74,17 @@ export function toldIn(pick: Pick, system: Sketch, seed: number): Told[] {
 
 export function takerOf(pick: Pick): Taker {
   const listed: Listed = [];
-  const taken = new Array<number>(pick.rungs ?? 1).fill(0);
   return {
     listed,
     offer: (seed, found) => {
-      for (const [name, rung, moments] of found) {
-        if (taken[rung] < pick.count) {
-          taken[rung] += 1;
+      for (const [name, moments] of found) {
+        if (listed.length < pick.count) {
           listed.push(moments === null ? [seed, name] : [seed, name, moments]);
         }
       }
     },
-    full: () => taken.every((count) => count === pick.count),
-    lacking: () => taken.map((count) => pick.count - count),
+    full: () => listed.length === pick.count,
+    lacking: () => pick.count - listed.length,
   };
 }
 
@@ -122,7 +111,7 @@ export function examplesOf(picked: Picked): Example[] {
     if (body === undefined || found === null) {
       throw new Error(`${label} is no longer one that ${picked} picks: ${told}`);
     }
-    if (JSON.stringify(found[2] ?? undefined) !== JSON.stringify(kept)) {
+    if (JSON.stringify(found[1] ?? undefined) !== JSON.stringify(kept)) {
       throw new Error(`${label} is no longer at the moments of ${picked}: ${told}`);
     }
     taker.offer(seed, [found]);
@@ -130,7 +119,7 @@ export function examplesOf(picked: Picked): Example[] {
     return { seed, name, body, system, label, moments };
   });
   if (!taker.full() || taker.listed.length !== listed.length) {
-    throw new Error(`${picked} lists ${listed.length}, not ${pick.count} of each rung: ${told}`);
+    throw new Error(`${picked} lists ${listed.length}, not ${pick.count}: ${told}`);
   }
   return examples;
 }

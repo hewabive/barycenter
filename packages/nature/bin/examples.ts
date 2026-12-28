@@ -203,8 +203,8 @@ function takersOf(): Takers {
   return Object.fromEntries(PICKED.map((picked) => [picked, takerOf(PICKS[picked])])) as Takers;
 }
 
-export function soughtTo({ most, count, rungs = 1 }: Pick, listed: Listed = []): number {
-  if (listed.length !== count * rungs) {
+export function soughtTo({ most, count }: Pick, listed: Listed = []): number {
+  if (listed.length !== count) {
     return most;
   }
   const last = Math.max(...listed.map(([seed]) => seed));
@@ -220,9 +220,9 @@ export function shortIn({ lanes, takers }: Scanned): Short[] {
     picks
       .filter((picked) => !takers[picked].full())
       .map((picked) => {
-        const { most, count, rungs = 1 }: Pick = PICKS[picked];
+        const { most, count }: Pick = PICKS[picked];
         const sought = Math.min(most, merged - 1);
-        return { picked, taken: takers[picked].listed.length, wanted: count * rungs, sought, most };
+        return { picked, taken: takers[picked].listed.length, wanted: count, sought, most };
       }),
   );
 }
@@ -522,7 +522,7 @@ async function main(): Promise<void> {
     const then = JSON.stringify(before.picks[picked] ?? null);
     const moved = then === JSON.stringify(listed) ? "same" : "moved";
     const shown = listed.map(([seed, name]) => `${name} ${seed}`).join(", ");
-    const lacked = takers[picked].full() ? "" : `, lacks ${takers[picked].lacking().join(" ")}`;
+    const lacked = takers[picked].full() ? "" : `, lacks ${takers[picked].lacking()}`;
     process.stdout.write(`${picked} (${moved}${lacked}): ${shown}\n`);
   }
   for (const line of weighingLines(weighedOf(seenOf(scan)))) {

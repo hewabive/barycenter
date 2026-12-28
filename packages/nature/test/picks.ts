@@ -32,8 +32,6 @@ export interface Pick {
   most: number;
   count: number;
   where: (body: Body, system: Sketch, seed: number) => boolean;
-  rungOf?: (body: Body) => number;
-  rungs?: number;
   momentsOf?: (body: Body, system: Sketch, seed: number) => number[];
 }
 

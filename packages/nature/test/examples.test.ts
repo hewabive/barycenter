@@ -24,12 +24,8 @@ import { ENDLESS } from "./endless.ts";
 import { type Kept, keptNow, type Listed, PICKED, takerOf, toldIn } from "./examples.ts";
 import { PICKS, type Pick, type Picked } from "./picks.ts";
 
-const madeFor = ({ count, rungs = 1 }: Pick) =>
-  Array.from({ length: count * rungs }, (_, at): [string, number, null] => [
-    `body ${at}`,
-    at % rungs,
-    null,
-  ]);
+const madeFor = ({ count }: Pick) =>
+  Array.from({ length: count }, (_, at): [string, null] => [`body ${at}`, null]);
 
 test("the examples are those the picks find in the code as it stands", () => {
   assert.deepEqual(staleOf(keptNow()), [], "run pnpm examples --write");
@@ -57,19 +53,16 @@ test("a file of examples made without a seed is stale, whatever else it holds", 
 });
 
 test("a pick is asked of the bodies of a seed until the seed has given all it can take", () => {
-  const rungs: Record<string, number> = { b: 0, c: 0, d: 1, e: 1, f: 0 };
   const system = { bodies: ["a", "b", "c", "d", "e", "f"].map((name) => ({ name })) } as Sketch;
   const asked: string[] = [];
   const pick: Pick = {
     plan: { star: null },
     most: 10,
-    count: 1,
-    rungs: 2,
+    count: 2,
     where: ({ name }: Body) => {
       asked.push(name);
-      return name in rungs;
+      return ["b", "d", "e"].includes(name);
     },
-    rungOf: ({ name }: Body) => rungs[name],
   };
   const told = toldIn(pick, system, 7);
   assert.deepEqual(asked, ["a", "b", "c", "d"]);
@@ -83,7 +76,7 @@ test("a pick is asked of the bodies of a seed until the seed has given all it ca
 });
 
 test("a pick is sought past its last kept seed, and to its own most when it lacks one", () => {
-  const pick = { ...PICKS[PICKED[0]], most: 1000, count: 2, rungs: 1 };
+  const pick = { ...PICKS[PICKED[0]], most: 1000, count: 2 };
   const at = (...seeds: number[]): Listed => seeds.map((seed) => [seed, "body"]);
   assert.equal(soughtTo(pick, at(3, 5)), 35);
   assert.equal(soughtTo(pick, at(3, 805)), 886);
