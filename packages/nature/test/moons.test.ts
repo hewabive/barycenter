@@ -46,7 +46,7 @@ import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/
 import type { Physics, Sketch } from "../src/types.ts";
 import { STEAM_GAS, waterVapor } from "../src/vapor.ts";
 import { bornAt, type Course, MOON_FROM } from "../src/water.ts";
-import { type Example, examplesOf } from "./examples.ts";
+import type { Example } from "./examples.ts";
 import { sketched } from "./systems.ts";
 import { laidAs, planetOf, type World } from "./worlds.ts";
 
@@ -751,8 +751,94 @@ const litOf = ({ body, system, label }: Pick<Example, "body" | "system" | "label
   return { host: host.physics, star: system.bodies[host.parent ?? 0].physics, share, gets, slack };
 };
 
+interface Lamp {
+  suns: number;
+  units: number;
+  earths: number;
+  water?: number;
+  icy?: boolean;
+  stretch?: number;
+  years?: number;
+  moon: [earths: number, units: number, water?: number];
+}
+
+const lampedAt = (
+  { suns, units, earths, water, icy, stretch = 0, years = 4, moon }: Lamp,
+  under = "without air",
+): World => ({
+  label: `a moon of ${earths} Earths ${under} at ${units} AU from ${suns} Suns, ${years} billion years old`,
+  age: years * GIGAYEAR,
+  layout: {
+    star: { mass: suns * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: units * ASTRONOMICAL_UNIT,
+            mass: earths * EARTH_MASS,
+            stretch,
+            made: { gas: 0, ...(water === undefined ? {} : { water }) },
+            ...(icy === true ? { told: { beyond: true } } : {}),
+            moons: [
+              {
+                mass: moon[0] * EARTH_MASS,
+                orbit: moon[1] * ASTRONOMICAL_UNIT,
+                stretch: 0,
+                ...(moon[2] === undefined ? {} : { made: { gas: 0, water: moon[2] } }),
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+});
+
+const loneMoonOf = (world: World) => {
+  const { label } = world;
+  const system = laidAs(world);
+  const [body, ...others] = system.bodies.filter(({ parent }) => parent === planetOf(system).id);
+  assert.ok(body !== undefined && others.length === 0, label);
+  return { label, body, system };
+};
+
+const STEAM_LAMPS: Lamp[] = [
+  { suns: 1.33, units: 0.58, earths: 0.16, water: 0.012, years: 0.166, moon: [6.2e-3, 3.4e-4] },
+  { suns: 1.33, units: 0.74, earths: 0.109, water: 0.0085, years: 0.166, moon: [2.9e-6, 2.3e-4] },
+  { suns: 1.33, units: 1.47, earths: 0.215, water: 0.023, years: 0.166, moon: [1.35e-4, 5e-4] },
+  { suns: 1.76, units: 0.66, earths: 1.85, water: 0.017, years: 0.91, moon: [4.6e-8, 2.7e-4] },
+  { suns: 1.76, units: 1.73, earths: 3.16, water: 0.036, years: 0.91, moon: [6e-3, 1.7e-3] },
+  { suns: 1, units: 0.5, earths: 1, water: 0.03, years: 0.5, moon: [1e-3, 5e-4, 0.3] },
+  { suns: 1, units: 0.6, earths: 3, water: 0.3, icy: true, years: 2, moon: [2e-3, 8e-4, 0.3] },
+  { suns: 0.7, units: 0.4, earths: 2, water: 0.05, years: 1, moon: [2e-3, 6e-4, 0.1] },
+];
+
+const BIG_STEAM_LAMPS: Lamp[] = [
+  { suns: 2.5, units: 4.88, earths: 0.69, water: 0.03, years: 0.243, moon: [1.15e-2, 1.34e-3] },
+  {
+    suns: 2.5,
+    units: 3.5,
+    earths: 0.69,
+    water: 0.03,
+    years: 0.243,
+    moon: [1.15e-2, 1.34e-3, 0.01],
+  },
+  { suns: 2.5, units: 3, earths: 2, water: 0.03, years: 0.3, moon: [2e-2, 2e-3, 0.3] },
+];
+
+const HIDDEN = 100;
+
+const steamLampOf = (lamp: Lamp) => {
+  const example = loneMoonOf(lampedAt(lamp, "under steam"));
+  const { heat, limb, radiant } = litOf(example).host;
+  assert.ok(limb?.boiled === true && radiant !== undefined, `${example.label}: no steam over it`);
+  const hidden = givenOff(heat) / givenOff(radiant);
+  assert.ok(hidden > HIDDEN, `${example.label}: its ground gives ${hidden} of what its top sends`);
+  return example;
+};
+
 test("a moon of a planet under steam gets no more than what leaves the top of its planet's air", () => {
-  for (const example of [...examplesOf("underSteam"), ...examplesOf("hiddenUnderSteam")]) {
+  for (const example of [...STEAM_LAMPS, ...BIG_STEAM_LAMPS].map(steamLampOf)) {
     const { label } = example;
     const { host, share, gets, slack } = litOf(example);
     assert.ok(host.radiant !== undefined, `${label}: its planet sends out nothing`);
@@ -762,7 +848,7 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
 });
 
 test("a planet under steam is a lamp to its moons by what leaves the top of its air: light.md", () => {
-  for (const example of [...examplesOf("underSteam"), ...examplesOf("hiddenUnderSteam")]) {
+  for (const example of [...STEAM_LAMPS, ...BIG_STEAM_LAMPS].map(steamLampOf)) {
     const { body, system, label } = example;
     const { radiant, radius } = litOf(example).host;
     assert.ok(radiant !== undefined, `${label}: its planet sends out nothing`);
@@ -792,49 +878,18 @@ const madeWithMass = (physics: Physics, label: string) => {
 };
 
 test("a moon of a planet under steam is made with its mass, less the water it cannot hold: water.md", async (t) => {
-  for (const { body, label } of examplesOf("underSteam")) {
+  for (const { body, label } of STEAM_LAMPS.map(steamLampOf)) {
     await t.test(label, () => madeWithMass(body.physics, label));
   }
 });
 
 test("a moon of a planet under steam round a star of 2 to 5 Suns is made with its mass, less the water it cannot hold: water.md", async (t) => {
-  for (const { body, label } of examplesOf("bigUnderSteam")) {
+  for (const { body, label } of BIG_STEAM_LAMPS.map(steamLampOf)) {
     await t.test(label, () => madeWithMass(body.physics, label));
   }
 });
 
 const LAMP_OWN = 1e-4;
-
-interface Lamp {
-  suns: number;
-  units: number;
-  earths: number;
-  water?: number;
-  stretch?: number;
-  years?: number;
-  moon: [earths: number, units: number];
-}
-
-const lampedAt = ({ suns, units, earths, water, stretch = 0, years = 4, moon }: Lamp): World => ({
-  label: `a moon of ${earths} Earths without air at ${units} AU from ${suns} Suns, ${years} billion years old`,
-  age: years * GIGAYEAR,
-  layout: {
-    star: { mass: suns * SUN_MASS },
-    zones: [
-      {
-        planets: [
-          {
-            orbit: units * ASTRONOMICAL_UNIT,
-            mass: earths * EARTH_MASS,
-            stretch,
-            made: { gas: 0, ...(water === undefined ? {} : { water }) },
-            moons: [{ mass: moon[0] * EARTH_MASS, orbit: moon[1] * ASTRONOMICAL_UNIT, stretch: 0 }],
-          },
-        ],
-      },
-    ],
-  },
-});
 
 const LAMPS_STILL: Lamp[] = [
   { suns: 1, units: 0.4, earths: 0.02, moon: [2e-6, 6e-5] },
@@ -858,12 +913,9 @@ const LAMPS_WITHIN: Lamp[] = [
 ];
 
 const lampOf = (lamp: Lamp) => {
-  const world = lampedAt(lamp);
-  const { label } = world;
-  const system = laidAs(world);
-  const [body, ...others] = system.bodies.filter(({ parent }) => parent === planetOf(system).id);
-  assert.ok(body !== undefined && others.length === 0, label);
-  const { host, star, ...rest } = litOf({ label, body, system });
+  const example = loneMoonOf(lampedAt(lamp));
+  const { label } = example;
+  const { host, star, ...rest } = litOf(example);
   assert.equal(host.air, 0, label);
   const flow = warmthOf(host, star)?.flow ?? 0;
   return { label, host, ...rest, own: flow / givenOff(host.heat) };

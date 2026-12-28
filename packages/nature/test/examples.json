@@ -3,7 +3,6 @@
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.055979847908745]]],
     "moonKept": [[2, "Eltul"], [2, "Olmiis"], [2, "Rivea"], [2, "Eldom"]],
-    "bigUnderSteam": [[5, "Kelith"]],
     "bigPlanetLit": [[25, "Tashal"]],
     "bigInBelt": [[4, "Keven"]],
     "bigBareInBelt": [[2, "Momim"]],
@@ -14,29 +13,6 @@
     "bigRounded": [[3, "Motur"], [5, "Vivex"]],
     "steamGone": [[9, "Motun"], [9, "Kelim"]],
     "steamPast": [[6, "Oll"], [30, "Moven"], [34, "Rinox"], [34, "Notux"]],
-    "underSteam": [
-      [34, "Noshas"],
-      [34, "Tadom"],
-      [34, "Zedom"],
-      [69, "Suvea"],
-      [69, "Elon"],
-      [69, "Molith"],
-      [72, "Elvem"],
-      [80, "Olvem"],
-      [92, "Virar"],
-      [92, "Olis"],
-      [92, "Vishais"],
-      [92, "Tashar"]
-    ],
-    "hiddenUnderSteam": [
-      [34, "Noshas"],
-      [34, "Tadom"],
-      [34, "Zedom"],
-      [69, "Suvea"],
-      [69, "Elon"],
-      [69, "Molith"],
-      [72, "Elvem"]
-    ],
     "bare": [[2, "Arliis"]],
     "eyed": [[6, "Ritun"]],
     "mooned": [[2, "Hanom"]],

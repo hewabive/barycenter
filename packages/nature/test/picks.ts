@@ -38,7 +38,6 @@ export interface Pick {
 const WATER = GASES.indexOf("water");
 const STEAMY = 300;
 const STEAM_WORLD = "steam world";
-const HIDDEN = 100;
 const EYE_ICE = 0.5;
 
 const SUN_LATE: Plan = { star: SUN_MASS, age: 12.5 * GIGAYEAR };
@@ -235,11 +234,6 @@ const eyed = (body: Body) => {
   );
 };
 
-const litMoon = (body: Body, system: Sketch) => {
-  const host = hostOf(body, system);
-  return host !== undefined && host.physics.glow === 0 && body.physics.glow === 0;
-};
-
 const firstMoonOf = (body: Body, { bodies }: Sketch) =>
   bodies.find((moon) => moon.parent === body.id);
 
@@ -374,13 +368,6 @@ export const PICKS = {
     count: 4,
     where: keptMoon,
   },
-  bigUnderSteam: {
-    plan: BIG_PRIME,
-    most: 200,
-    count: 1,
-    where: (body, system) =>
-      litMoon(body, system) && hostOf(body, system)?.physics.limb?.boiled === true,
-  },
   bigPlanetLit: {
     plan: BIG_LATE,
     most: 200,
@@ -468,27 +455,6 @@ export const PICKS = {
     count: 4,
     where: (body) =>
       solid(body) && classOf(body.physics) === STEAM_WORLD && pastOf(body).some(steamy),
-  },
-  underSteam: {
-    plan: { star: null },
-    most: 300,
-    count: 12,
-    where: (body, system) =>
-      litMoon(body, system) && hostOf(body, system)?.physics.limb?.boiled === true,
-  },
-  hiddenUnderSteam: {
-    plan: { star: null },
-    most: 300,
-    count: 7,
-    where: (body, system) => {
-      const host = hostOf(body, system)?.physics;
-      return (
-        litMoon(body, system) &&
-        host?.limb?.boiled === true &&
-        host.radiant !== undefined &&
-        givenOff(host.heat) > HIDDEN * givenOff(host.radiant)
-      );
-    },
   },
   bare: {
     plan: { star: null },
