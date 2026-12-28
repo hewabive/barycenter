@@ -543,6 +543,25 @@ test("bodies settle on the energy and angular momentum asked where the giant tur
   }
 });
 
+test("two bodies that lean settle on the angular momentum asked however round they are, by more lean and no turn past a right angle", () => {
+  const tilts = [0.17, 0.097];
+  for (const stretch of [1e-19, 1e-17, 1e-15, 1e-12, 1e-6]) {
+    const bodies = [
+      { ...planetOf(0.09 * EARTH_MASS, 10.6 * AU), tilt: tilts[0] },
+      { ...planetOf(0.11 * EARTH_MASS, 11.2 * AU), id: 1, stretch, tilt: tilts[1] },
+    ];
+    const { energy, momentum } = totalsOf(bodies, SUN_MASS);
+    const asked = (1 - 2e-4) * momentum;
+    assert.ok(settle(bodies, energy, asked, SUN_MASS), `${stretch}`);
+    const held = totalsOf(bodies, SUN_MASS);
+    assert.ok(Math.abs(held.momentum / asked - 1) < 1e-9, `${stretch}: ${held.momentum / asked}`);
+    assert.ok(Math.abs(held.energy / energy - 1) < 1e-9, `${stretch}`);
+    for (const [at, { tilt }] of bodies.entries()) {
+      assert.ok(tilt >= tilts[at] && tilt < 1.02 * tilts[at], `${stretch}: ${tilt}`);
+    }
+  }
+});
+
 test("every encounter after the gas holds energy and angular momentum on made Sun disks", () => {
   for (const seed of MADE) {
     assert.equal(diskOf(seed).unsettled, 0, `disk ${seed}`);
