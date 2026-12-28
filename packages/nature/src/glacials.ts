@@ -108,6 +108,7 @@ interface Way {
 
 const WAY_PARTS = 16;
 const WAY_EVEN = 1e-6;
+const PACE_LEAST = 1e-100;
 const RUNG = 0.4;
 const BALANCE_HALVINGS = 50;
 const BALANCE_ROUNDS = 8;
@@ -143,6 +144,8 @@ function wayOf(branch: Reach[], from: number, to: number, most = Number.POSITIVE
   const shares = branch.map(() => ({ time: 0, change: 0 }));
   const rises = to > from;
   const bounds = branch.slice(1).map((high, at) => ({ low: branch[at], high, at }));
+  const paceAt = (low: Reach, high: Reach, part: number) =>
+    Math.max(PACE_LEAST, Math.abs(rateAt(low, high, part)));
   let spent = 0;
   let end = from;
   for (const { low, high, at } of rises ? bounds : bounds.reverse()) {
@@ -159,12 +162,12 @@ function wayOf(branch: Reach[], from: number, to: number, most = Number.POSITIVE
     const partOf = (carbon: number) =>
       Math.max(0, Math.min(1, Real.log(carbon / low.carbon) / wide));
     let here = first;
-    let pace = Math.abs(rateAt(low, high, partOf(first)));
+    let pace = paceAt(low, high, partOf(first));
     for (let step = 1; step <= WAY_PARTS; step++) {
       const next = step === WAY_PARTS ? last : first * Real.pow(last / first, step / WAY_PARTS);
-      const paced = Math.abs(rateAt(low, high, partOf(next)));
+      const paced = paceAt(low, high, partOf(next));
       const whole = Math.abs(next - here) * slownessOf(pace, paced);
-      const part = Math.min(1, (most - spent) / whole);
+      const part = whole > most - spent ? (most - spent) / whole : 1;
       const there = part < 1 ? here + (next - here) * goneBy(part, pace, paced) : next;
       const time = part * whole;
       const over = partOf(Math.sqrt(here * there));

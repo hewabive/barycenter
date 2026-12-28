@@ -6,6 +6,8 @@ import {
   branchesFrom,
   cycleOf,
   type Edges,
+  type Found,
+  type Passed,
   PHASE_HELD,
   passedOver,
   phaseOf,
@@ -553,6 +555,64 @@ test("a body whose carbon lies beyond the climates of its branch spends its whol
       assert.ok(Math.abs(sumOf(shares, "change") - (seat.carbon - from)) < 1e-9, label);
       assert.ok(Math.abs(seat.carbon - 2) <= Math.abs(from - 2) + 1e-6, label);
     }
+  }
+});
+
+test("a step of any span from any seat, on an edge, within rounding of it or past it, spends all of its time on the branches and tells numbers, and a body whose carbon neither comes nor goes stands", () => {
+  const nodesOf = (carbons: number[], given: number, drawn: (carbon: number) => number) =>
+    carbons.map((carbon) => ({ carbon, given, drawn: drawn(carbon), back: 0 }));
+  const [low, high] = [1, 1.5];
+  const wide = [low, 1.2, high];
+  const branches = [
+    { open: nodesOf([low, high], 1, () => 30), frozen: nodesOf([low, high], 1, () => 0) },
+    { open: nodesOf(wide, 1, (carbon) => 1.5 * carbon), frozen: nodesOf(wide, 1, () => 0.9) },
+    { open: nodesOf([low, high], 1e-9, () => 1), frozen: nodesOf([low, high], 1e-9, () => 0) },
+  ];
+  const carbons = [0.3, 0.999, 1.1, 1.499, 1.7, 9].concat(
+    [low, high].flatMap((edge) =>
+      Array.from({ length: 41 }, (_, at) => edge * (1 + (at - 20) * Number.EPSILON)),
+    ),
+  );
+  const said = ({ shares, seat }: Passed, span: number, told: string) => {
+    const all = [...shares.open, ...shares.frozen];
+    assert.ok(Number.isFinite(seat.carbon) && seat.carbon > 0, told);
+    assert.ok(
+      all.every(({ time, change }) => time >= 0 && Number.isFinite(change)),
+      told,
+    );
+    assert.ok(Math.abs(sumOf(shares, "time") / span - 1) < 1e-6, told);
+  };
+  for (const [at, both] of branches.entries()) {
+    const named = {
+      open: both.open.map((reach) => ({ open: true, reach })),
+      frozen: both.frozen.map((reach) => ({ open: false, reach })),
+      edges: { low, high },
+    };
+    const { span: whole } = cycleOf(both, named.edges);
+    for (const balance of [null, "open", "frozen"] as const) {
+      for (const open of [true, false]) {
+        for (const carbon of carbons) {
+          const off = Math.abs(carbon - (open ? low : high));
+          for (const span of [1e-9, off, off / 29, 0.3 * whole, whole, 7.7 * whole]) {
+            if (span > 0) {
+              const passed = passedOver({ ...named, balance }, seatOf(open, carbon), span);
+              said(passed, span, `branches ${at}, ${balance}, ${open} at ${carbon} over ${span}`);
+            }
+          }
+        }
+      }
+    }
+  }
+  const still = [
+    { open: false, reach: { carbon: 0.7, given: 1, drawn: 0, back: 0 } },
+    { open: false, reach: { carbon: 1.1, given: 0, drawn: 0, back: 0 } },
+    { open: false, reach: { carbon: 1.2, given: 0, drawn: 0, back: 0 } },
+  ];
+  const found = { open: [], frozen: still, edges: { low: 0.7, high: 1.2 }, balance: "frozen" };
+  for (const span of [1e-9, 1, 1e12]) {
+    const passed = passedOver(found as Found<Sounding>, seatOf(false, 1.6), span);
+    said(passed, span, `still over ${span}`);
+    assert.deepEqual(passed.seat, seatOf(false, 1.6), `${span}`);
   }
 });
 
