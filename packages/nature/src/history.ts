@@ -1,5 +1,6 @@
-import type { Encounter, Grown, Seat, Seated } from "./encounters.ts";
+import type { Encounter, Grown, Planet, Seat, Seated } from "./encounters.ts";
 import type { Fed } from "./feeding.ts";
+import type { Forming } from "./forming.ts";
 import { type Gathering, gatheredAt, solidsIn, sweptIn } from "./gathering.ts";
 import type { Held } from "./growth.ts";
 import * as Real from "./real.ts";
@@ -237,6 +238,29 @@ export function historiesOf(
     known(id).growth = growth;
   }
   return histories;
+}
+
+export interface Settled {
+  planet: Planet;
+  born: number;
+  history: History;
+  begun?: number;
+}
+
+export function settledOf(
+  made: Pick<Forming, "bodies" | "small">,
+  { bodies, histories }: { bodies: Planet[]; histories: Map<number, History> },
+): Settled[] {
+  return bodies.map((planet) => {
+    const history = histories.get(planet.id);
+    if (history === undefined) {
+      throw new Error(`planet ${planet.id} has no history`);
+    }
+    const first = made.bodies[history.origin];
+    const { born } = first ?? made.small[history.origin - made.bodies.length];
+    const begun = first === undefined ? { begun: history.since } : {};
+    return { planet, born, history, ...begun };
+  });
 }
 
 export function waitsOf({ orbit, marks }: History): Pick<Seat, "orbit" | "stretch">[] {

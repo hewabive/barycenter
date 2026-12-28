@@ -8,7 +8,7 @@ import { drawnGapOf, dustOf, gapOf, sharesOf } from "../src/dust.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
 import { adiabaticOf, type Forming, formingOf, joinedOf, paceOf, seedsOf } from "../src/forming.ts";
 import { sweptIn, WITHIN } from "../src/gathering.ts";
-import type { History } from "../src/history.ts";
+import { type History, settledOf } from "../src/history.ts";
 import { blowsOf } from "../src/hotgrowth.ts";
 import { trackOf } from "../src/infall.ts";
 import { loneWindingOf } from "../src/kindling.ts";
@@ -474,7 +474,10 @@ test("a body the encounters merge takes the water its parts gathered and the bir
         fate.kind === "listed" ? [[fate.seed, points.at(-1)?.water]] : [],
       ),
     );
-    for (const { planet, born, water, make, history, levels } of raisedOf(zone, made, after)) {
+    for (const { planet, born, water, make, history, levels } of raisedOf(
+      zone,
+      settledOf(made, after),
+    )) {
       const { origin, since, marks } = history;
       const [seed] =
         formed.bodies[origin] === undefined

@@ -920,28 +920,35 @@ const halvedOf = (
   seen: number,
 ) => (transit * looked + sighted * seen) / (transit + sighted);
 
-function tiesOf(found: Disk[]): Map<string, number> {
+export function readIn(found: Disk[]): Disk[] {
+  const read = found.flatMap((disk) =>
+    disk.read === undefined ? [] : [{ ...disk, ...disk.read }],
+  );
+  return read.length > 0 ? read : found;
+}
+
+function tiesOf(found: Disk[], read: Disk[]): Map<string, number> {
   const { inner, outer, small, small2025, mixed2025, cold2025, superEarth, cold } = SIGHTED;
   const allOf = (measure: Measure) => sightedShareOf(found, measure, null);
   const coldSmall = halvedOf(
     HALVES.bonomo2025,
-    lookedShareOf(found, "bonomo2025"),
+    lookedShareOf(read, "bonomo2025"),
     sightedShareOf(found, cold2025, small2025, mixed2025),
   );
   const coldSuper = halvedOf(
     HALVES.zhu,
-    lookedShareOf(found, "zhu"),
+    lookedShareOf(read, "zhu"),
     sightedShareOf(found, cold, superEarth),
   );
   return new Map([
     ["rv-inner", allOf(inner)],
     ["cold-inner", sightedShareOf(found, outer, inner)],
     ["inner-cold", sightedShareOf(found, inner, outer)],
-    ["cold-small-2023", lookedShareOf(found, "bonomo2023")],
+    ["cold-small-2023", lookedShareOf(read, "bonomo2023")],
     ["cold-small-2025", coldSmall],
     ["small-cold-2025", ratioOf(allOf(small) * coldSmall, allOf(cold2025))],
     ["cold-super", coldSuper],
-    ["super-cold", ratioOf(pickedShareOf(found, keplerLikeOf) * coldSuper, allOf(cold))],
+    ["super-cold", ratioOf(pickedShareOf(read, keplerLikeOf) * coldSuper, allOf(cold))],
   ]);
 }
 
@@ -1014,14 +1021,15 @@ function valuesOf(found: Disk[]): Map<string, number> {
       ? Number.NaN
       : chains.filter(({ broken }) => broken === undefined).length / chains.length,
   );
+  const read = readIn(found);
   const counts = FABRYCKY.map((_, index) =>
-    found.reduce((sum, { seen }) => sum + seen.counts[index], 0),
+    read.reduce((sum, { seen }) => sum + seen.counts[index], 0),
   );
   for (const index of [1, 2]) {
     values.set(`seen-${index + 1}`, counts[index] / counts[index - 1]);
   }
   const tallied = (key: "singles" | "multis") => {
-    const [sum, weight] = found.reduce(
+    const [sum, weight] = read.reduce(
       ([one, two], { seen }) => [one + seen[key][0], two + seen[key][1]],
       [0, 0],
     );
@@ -1029,7 +1037,7 @@ function valuesOf(found: Disk[]): Map<string, number> {
   };
   values.set("seen-alone", tallied("singles"));
   values.set("seen-together", tallied("multis"));
-  const upto = found.flatMap(({ seen }) => seen.ratios).filter(([ratio]) => ratio <= 4);
+  const upto = read.flatMap(({ seen }) => seen.ratios).filter(([ratio]) => ratio <= 4);
   values.set(
     "periods-1.5",
     shareOf(upto, (ratio) => ratio < 1.5),
@@ -1046,7 +1054,7 @@ function valuesOf(found: Disk[]): Map<string, number> {
         1e-12,
       ),
   );
-  const apart = found.flatMap(({ seen }) => seen.apart).sort((one, two) => one[0] - two[0]);
+  const apart = read.flatMap(({ seen }) => seen.apart).sort((one, two) => one[0] - two[0]);
   const whole = apart.reduce((sum, [, weight]) => sum + weight, 0);
   let middle = 0;
   for (let index = 0, sum = 0; index < apart.length; index++) {
@@ -1061,15 +1069,15 @@ function valuesOf(found: Disk[]): Map<string, number> {
     "apart-10",
     shareOf(apart, (value) => value >= 10),
   );
-  const heavier = found.reduce(
+  const heavier = read.reduce(
     ([one, two], { seen }) => [one + seen.heavier[0], two + seen.heavier[1]],
     [0, 0],
   );
   values.set("heavier", heavier[0] / Math.max(heavier[1], 1e-12));
-  for (const [id, value] of tiesOf(found)) {
+  for (const [id, value] of tiesOf(found, read)) {
     values.set(id, value);
   }
-  const kept = found.flatMap(({ bodies }) => bodies);
+  const kept = read.flatMap(({ bodies }) => bodies);
   HSU.rates.forEach((rates, band) => {
     const [small, large] = [HSU.sizes[band], HSU.sizes[band + 1]];
     rates.forEach((_, bin) => {
@@ -1079,7 +1087,7 @@ function valuesOf(found: Disk[]): Map<string, number> {
         kept.filter(
           ({ orbit, size }) =>
             size >= small && size < large && daysOf(orbit) >= short && daysOf(orbit) < long,
-        ).length / count,
+        ).length / read.length,
       );
     });
   });
@@ -1087,7 +1095,8 @@ function valuesOf(found: Disk[]): Map<string, number> {
   for (const [least, most] of VALLEY.bins) {
     values.set(
       `valley-${least}`,
-      close.reduce((sum, { size }) => sum + smearedIn(size, least, most, VALLEY.smear), 0) / count,
+      close.reduce((sum, { size }) => sum + smearedIn(size, least, most, VALLEY.smear), 0) /
+        read.length,
     );
   }
   values.set(
@@ -1103,7 +1112,7 @@ function valuesOf(found: Disk[]): Map<string, number> {
       .reduce(
         (sum, { size }) => sum + smearedIn(size, DESERT.sizes[0], DESERT.sizes[1], DESERT.smear),
         0,
-      ) / count,
+      ) / read.length,
   );
   for (const { id, least, most } of SCATTERS) {
     values.set(id, scatterOf(kept, least, most));
@@ -1341,6 +1350,8 @@ export function likeSunOf({ bodies }: Disk): boolean[] {
 
 export function linesOf(found: Disk[], forms: boolean): string[] {
   const count = found.length;
+  const read = readIn(found);
+  const readMean = (pick: (disk: Disk) => number) => mean(read.map(pick));
   const crossed = found
     .map(({ crossed: time }) => time)
     .filter((time) => time !== undefined)
@@ -1376,9 +1387,9 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     perHundredOf(found, 30, inner, outer).toFixed(1);
   const percentOf = (span: 1 | 2) =>
     (
-      (100 * summed(({ seen }) => seen.found[span])) /
+      (100 * readMean(({ seen }) => seen.found[span])) /
       Math.max(
-        summed(({ seen }) => seen.found[0]),
+        readMean(({ seen }) => seen.found[0]),
         1e-12,
       )
     ).toFixed(1);
@@ -1520,7 +1531,7 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
       ? [
           shared(
             () =>
-              `Stars with a planet of each class of the tie rows, whatever else they hold, as their surveys see them: Rosenthal and others 2022, inner ${sighted(SIGHTED.inner)} and outer ${sighted(SIGHTED.outer)}, theirs 0.276 and 0.176; Bonomo and others 2023, cold ${sighted(SIGHTED.cold2023)}, theirs 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small of 2 to 20 Earths inside 0.5 AU ${sighted(SIGHTED.small)} and cold ${sighted(SIGHTED.cold2025)}, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, Kepler-like ${pickedShareOf(found, keplerLikeOf).toFixed(3)} and cold Jupiters ${sighted(SIGHTED.cold)}, theirs 0.30 and 0.10. M sin i is the mass along the census's line of sight of each disk.`,
+              `Stars with a planet of each class of the tie rows, whatever else they hold, as their surveys see them: Rosenthal and others 2022, inner ${sighted(SIGHTED.inner)} and outer ${sighted(SIGHTED.outer)}, theirs 0.276 and 0.176; Bonomo and others 2023, cold ${sighted(SIGHTED.cold2023)}, theirs 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small of 2 to 20 Earths inside 0.5 AU ${sighted(SIGHTED.small)} and cold ${sighted(SIGHTED.cold2025)}, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, Kepler-like ${pickedShareOf(read, keplerLikeOf).toFixed(3)} and cold Jupiters ${sighted(SIGHTED.cold)}, theirs 0.30 and 0.10. M sin i is the mass along the census's line of sight of each disk.`,
           ),
         ]
       : []),
@@ -1543,15 +1554,15 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     }),
     shared(
       () =>
-        `Planets crossing the Sun: ${summed(({ seen }) => seen.found[0]).toFixed(3)} a disk and look, found by Kepler ${percentOf(1)} % in 16 months and ${percentOf(2)} % in 47.`,
+        `Planets crossing the Sun: ${readMean(({ seen }) => seen.found[0]).toFixed(3)} a disk and look, found by Kepler ${percentOf(1)} % in 16 months and ${percentOf(2)} % in 47.`,
     ),
     shared(() => {
-      const { fall, at, depth } = valleyOf(found.flatMap(({ bodies }) => bodies));
+      const { fall, at, depth } = valleyOf(read.flatMap(({ bodies }) => bodies));
       return `The valley, where planets of ${VALLEY_FIT.sizes[0]} to ${VALLEY_FIT.sizes[1]} Earth radii from ${VALLEY_FIT.days[0]} to ${VALLEY_FIT.days[1]} days are fewest against those ${(VALLEY_FIT.beside * VALLEY_FIT.width).toFixed(2)} beside it in the natural logarithm of the radius, smoothed over ${VALLEY_FIT.width}: ${at.toFixed(2)} Earth radii at 10 days, the radius falling as the period to the power ${fall.toFixed(2)}, holding ${depth.toFixed(2)} of what lies beside it; Zhu and Dong 2021 give 1.9 ± 0.2 Earth radii and 0.09.`;
     }),
     shared(
       () =>
-        `Seen by number: ${FABRYCKY.map((_, index) => found.reduce((sum, { seen }) => sum + seen.counts[index], 0).toFixed(1)).join(", ")}.`,
+        `Seen by number: ${FABRYCKY.map((_, index) => read.reduce((sum, { seen }) => sum + seen.counts[index], 0).toFixed(1)).join(", ")}, on ${read.length} disks.`,
     ),
     forming(
       () =>
@@ -1570,7 +1581,7 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     ),
     forming(
       () =>
-        `Bodies of an Earth or more at the gas's end inside ${INNERMOST[0]} AU: ${inside(INNERMOST[0])} in all, ${inside(INNERMOST[1])} inside ${INNERMOST[1]} AU; after, planets of ${HSU.sizes[0]} Earth radius or more under ${HSU.periods[0]} days: ${summed(({ bodies }) => bodies.filter(({ orbit, size }) => size >= HSU.sizes[0] && daysOf(orbit) < HSU.periods[0]).length).toFixed(3)} a star.`,
+        `Bodies of an Earth or more at the gas's end inside ${INNERMOST[0]} AU: ${inside(INNERMOST[0])} in all, ${inside(INNERMOST[1])} inside ${INNERMOST[1]} AU; after, planets of ${HSU.sizes[0]} Earth radius or more under ${HSU.periods[0]} days: ${readMean(({ bodies }) => bodies.filter(({ orbit, size }) => size >= HSU.sizes[0] && daysOf(orbit) < HSU.periods[0]).length).toFixed(3)} a star.`,
     ),
     forming(
       () =>

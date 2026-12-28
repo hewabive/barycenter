@@ -2,12 +2,20 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Session } from "node:inspector/promises";
 import { test } from "node:test";
-import { formingReach, type Reach, sweepsFilesNow, sweepsReach } from "../bin/reach.ts";
-import { diskOf } from "../forming/disks.ts";
+import {
+  formingReach,
+  type Reach,
+  readingReach,
+  sweepsFilesNow,
+  sweepsReach,
+} from "../bin/reach.ts";
+import { madeOf } from "../forming/disks.ts";
 import { ladderOf } from "../forming/ladder.ts";
 import { layerOf } from "../forming/layer.ts";
-import { type Disk, type Host, hostOf, stagedOf } from "../forming/seen.ts";
+import { type Disk, type Host, hostOf, SUN, stagedOf } from "../forming/seen.ts";
+import { readOf } from "../forming/sizes.ts";
 import { STAGES, STAR_DISKS } from "../forming/stars.ts";
+import type { Settled } from "../src/history.ts";
 import { sketchSystem, surveySystem } from "../src/index.ts";
 
 interface Covered {
@@ -21,6 +29,16 @@ const SEEDS = [0, 1, 2];
 const SUNS = [0.2, 1.4];
 const BURNING = 2;
 const WORLD = 3;
+const settledRoundSuns: Settled[][] = [];
+
+function diskOf(seed: number, host?: Host): Disk {
+  const { disk, settled } = madeOf(seed, host);
+  if (host === undefined) {
+    settledRoundSuns.push(settled);
+  }
+  return disk;
+}
+
 const LAYOUTS: [string, (seed: number, host?: Host) => Disk][] = [
   ["disks", diskOf],
   ["ladder", ladderOf],
@@ -71,6 +89,20 @@ test("no forming sheet hashes the list of solvers, so a solver named anew leaves
   }
 });
 
+test("the key of a forming sheet holds how disks form and none of what reads their radii: no climate, no air, no system laid", () => {
+  const readers = ["forming/sizes.ts", "forming/sized.ts", "src/layout.ts", "src/shaped.ts"];
+  const read = readingReach();
+  for (const name of readers) {
+    assert.ok(read.kept.has(new URL(name, NATURE).href), name);
+  }
+  for (const stars of [false, true]) {
+    const { kept } = formingReach(new URL("../forming/disks.ts", import.meta.url), stars);
+    for (const name of readers) {
+      assert.ok(!kept.has(new URL(name, NATURE).href), name);
+    }
+  }
+});
+
 test("the sweeps hash the code of each sweep and what starts it, and not the number of disks round a star", () => {
   const { kept } = sweepsReach();
   for (const name of ["test/rings.sweep.ts", "bin/spawned.ts", "src/layout.ts"]) {
@@ -116,6 +148,13 @@ test("the head of each forming sheet hashes every function its disks run, and th
       });
       assert.deepEqual(outside(stars, formingReach(adapter, true)), [], `${name} --stars`);
     }
+    assert.equal(settledRoundSuns.length, SEEDS.length);
+    const read = await ranIn(session, () => {
+      for (const [at, settled] of settledRoundSuns.entries()) {
+        readOf(settled, SEEDS[at], SUN);
+      }
+    });
+    assert.deepEqual(outside(read, readingReach()), [], "the radii");
     const system = await ranIn(session, () => {
       sketchSystem(WORLD, { star: null });
       surveySystem(WORLD, { star: null });

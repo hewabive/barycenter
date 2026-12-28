@@ -9,6 +9,7 @@ import {
 } from "../src/encounters.ts";
 import { type Forming, formingOf } from "../src/forming.ts";
 import { hardOf } from "../src/glare.ts";
+import { type Settled, settledOf } from "../src/history.ts";
 import { trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, YEAR } from "../src/physics.ts";
@@ -21,6 +22,7 @@ const CHAIN = { least: 1, within: 1, members: 3 };
 export interface Moduled {
   disk: Disk;
   after: Encounters;
+  settled: Settled[];
 }
 
 export function keptOf(planet: Planet): Kept {
@@ -120,5 +122,5 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
     broken: chain.length > 0 && touched !== undefined ? touched.time / YEAR : undefined,
     seen: unseen(),
   };
-  return { disk, after };
+  return { disk, after, settled: settledOf(made, after) };
 }

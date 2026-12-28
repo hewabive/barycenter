@@ -110,6 +110,8 @@ type Field =
 
 type Tally = Record<Field, number>;
 
+const READ_FIELDS: Field[] = ["dressing", "dressingLarge", "hardegree", "mulders", "bryant"];
+
 type Mean = (field: Field, readings: Reading[]) => number;
 
 export interface StarTarget extends Target {
@@ -586,7 +588,7 @@ function rowsFrom(targets: StarTarget[], tallies: Tally[][], picks: number[][]):
         if (known !== undefined) {
           return known;
         }
-        const value = meanOf(picks[at].map((index) => tallies[at][index][field]));
+        const value = meanTold(picks[at].map((index) => tallies[at][index][field]));
         means.set(key, value);
         return value;
       }),
@@ -610,8 +612,21 @@ function rowsFrom(targets: StarTarget[], tallies: Tally[][], picks: number[][]):
   return targets.map((target) => ({ ...target, ours: target.oursOf(mean, slope) }));
 }
 
-const talliesOf = (made: Disk[][]) =>
-  made.map((disks, at) => disks.map((disk) => tallyOf(disk, READINGS[at].suns)));
+const meanTold = (values: number[]) => meanOf(values.filter((value) => !Number.isNaN(value)));
+
+function talliedOf(disks: Disk[], suns: number): Tally[] {
+  const tallies = disks.map((disk) => tallyOf(disk, suns));
+  if (disks.every(({ read }) => read === undefined)) {
+    return tallies;
+  }
+  return disks.map((disk, index) => {
+    const read = disk.read === undefined ? null : tallyOf({ ...disk, ...disk.read }, suns);
+    const told = READ_FIELDS.map((field) => [field, read?.[field] ?? Number.NaN]);
+    return { ...tallies[index], ...Object.fromEntries(told) };
+  });
+}
+
+const talliesOf = (made: Disk[][]) => made.map((disks, at) => talliedOf(disks, READINGS[at].suns));
 
 const madeTargetsOf = (made: Disk[][]) =>
   starTargetsOf(made[READINGS.indexOf(readingOf(1))].map(({ iron }) => iron));
@@ -658,11 +673,11 @@ export function starLinesOf(made: Disk[][], ages: number[]): string[] {
   return [
     ...READINGS.map(({ suns, stage }, at) => {
       const disks = made[at];
-      const tallies = disks.map((disk) => tallyOf(disk, suns));
+      const tallies = talliedOf(disks, suns);
       const share = (test: (disk: Disk) => boolean) => disks.filter(test).length / disks.length;
       const perDisk = (pick: (disk: Disk) => number) =>
         (disks.reduce((sum, disk) => sum + pick(disk), 0) / disks.length).toFixed(2);
-      return `${shown(suns)} Suns${stage === undefined ? "" : `, ${STAGE_NAMES[stage]} stars`}, ${disks.length} disks at ${(ages[at] / YEAR / 1e9).toFixed(2)} billion years${stage === undefined ? "" : " on the mean"}: a giant of 300 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 300)))} %, of 30 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 30)))} %; counted as Johnson and others 2010 ${percent(meanOf(tallies.map(({ johnson }) => johnson)))} %; bodies ${perDisk(({ bodies }) => bodies.length)} a disk, of 1 to 4 Earth radii inside 200 days ${perDisk((disk) => tallyOf(disk, suns).dressing)}.`;
+      return `${shown(suns)} Suns${stage === undefined ? "" : `, ${STAGE_NAMES[stage]} stars`}, ${disks.length} disks at ${(ages[at] / YEAR / 1e9).toFixed(2)} billion years${stage === undefined ? "" : " on the mean"}: a giant of 300 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 300)))} %, of 30 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 30)))} %; counted as Johnson and others 2010 ${percent(meanOf(tallies.map(({ johnson }) => johnson)))} %; bodies ${perDisk(({ bodies }) => bodies.length)} a disk, of 1 to 4 Earth radii inside 200 days ${meanTold(tallies.map(({ dressing }) => dressing)).toFixed(2)}.`;
     }),
   ];
 }

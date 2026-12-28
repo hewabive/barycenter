@@ -17,7 +17,7 @@ import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
 import type { GivenMoon, Zone } from "./drafts.ts";
 import { drawnGapOf } from "./dust.ts";
 import { type EncounterSetup, encountersOf, massOf, type Planet } from "./encounters.ts";
-import { type Forming, formingOf } from "./forming.ts";
+import { formingOf } from "./forming.ts";
 import { sweptIn } from "./gathering.ts";
 import { isStruck, type Level, levelsBy, type Part } from "./growth.ts";
 import {
@@ -27,6 +27,8 @@ import {
   type Line,
   type Moves,
   pointsOf,
+  type Settled,
+  settledOf,
   waitsOf,
 } from "./history.ts";
 import { blowsOf } from "./hotgrowth.ts";
@@ -757,12 +759,8 @@ export interface Body {
   dwarf: boolean;
 }
 
-export interface Raised {
-  planet: Planet;
-  born: number;
-  history: History;
+export interface Raised extends Settled {
   levels: Level[];
-  begun?: number;
   water: number;
   make: MakeUp;
 }
@@ -870,22 +868,18 @@ export function gainedIn(
 
 const icesOf = ({ cloud }: Pick<Zone, "cloud">) => makesOf(cloud).map(({ ice }) => ice);
 
-export function raisedOf(zone: Zone, made: Forming, { bodies, histories }: Aged): Raised[] {
+export function raisedOf(zone: Zone, settled: Settled[]): Raised[] {
   const wet = icesOf(zone);
   const heatAt = (orbit: number) => bareHeatAt(zone.centre.glow, zone.lent, orbit);
-  return bodies.map((planet) => {
-    const history = histories.get(planet.id);
-    if (history === undefined) {
-      throw new Error(`planet ${planet.id} has no history`);
-    }
-    const first = made.bodies[history.origin];
-    const { born } = first ?? made.small[history.origin - made.bodies.length];
-    const begun = first === undefined ? { begun: history.since } : {};
-    const levels = levelsBy(gainedIn(history, planet), planet);
+  return settled.map((one) => {
+    const { planet, history } = one;
     const water = sumOf(planet.gathered.map((mass, band) => mass * wet[band]));
-    const make = makeUpOf(history, zone.cloud, heatAt);
-    const held = { water: water / sumOf(planet.gathered), make };
-    return { planet, born, history, levels, ...held, ...begun };
+    return {
+      ...one,
+      levels: levelsBy(gainedIn(history, planet), planet),
+      water: water / sumOf(planet.gathered),
+      make: makeUpOf(history, zone.cloud, heatAt),
+    };
   });
 }
 
@@ -951,7 +945,7 @@ function runIn(zone: Zone, dice: Dice, prime: number): Run {
   return {
     formed: solidsIn(made.bodies) + (met.fed?.eaten ?? 0),
     belts: met.fed?.belts ?? made.belts,
-    bodies: raisedOf(zone, made, after),
+    bodies: raisedOf(zone, settledOf(made, after)),
     ejected: after.ejected,
     lost: solidsIn([...after.ejected, ...after.fallen, ...after.drawn.map(({ planet }) => planet)]),
     end: place.disk.end,
@@ -1164,6 +1158,34 @@ const struckIn = (history: History, gas: number): Blow[] =>
     ? blowsOf(history).map(({ blow }) => blow)
     : history.marks.flatMap(({ blow }) => blow ?? []);
 
+export function raisedBodyOf(
+  { planet, born, water, make, levels, begun, history }: Raised,
+  { world, zone }: Pick<Dice, "world" | "zone">,
+): Body {
+  const mass = massOf(planet);
+  const gas = planet.gas / mass;
+  return {
+    kind: "module",
+    orbit: planet.orbit,
+    mass,
+    stretch: planet.stretch,
+    own: { slant: planet.tilt, node: nodeOf(world, zone, planet.id) },
+    seed: mixedOf(zonedOf(world, zone, ZONE_DRAWS.module), planet.id),
+    born,
+    levels,
+    history,
+    ...(begun === undefined ? {} : { begun }),
+    made: {
+      gas,
+      shed: planet.gas < planet.solids,
+      blows: struckIn(history, gas),
+      water,
+      ...make,
+    },
+    dwarf: false,
+  };
+}
+
 function* moduleOf(
   zone: Zone,
   dice: Dice,
@@ -1176,27 +1198,7 @@ function* moduleOf(
   const run = ranOf(zone, dice, prime);
   const raised = run?.bodies ?? [];
   const staying = raised.filter(stays);
-  const moduled = zonedOf(world, dice.zone, ZONE_DRAWS.module);
-  const bodies: Body[] = staying.map(({ planet, born, water, make, levels, begun, history }) => ({
-    kind: "module" as const,
-    orbit: planet.orbit,
-    mass: massOf(planet),
-    stretch: planet.stretch,
-    own: { slant: planet.tilt, node: nodeOf(world, dice.zone, planet.id) },
-    seed: mixedOf(moduled, planet.id),
-    born,
-    levels,
-    history,
-    ...(begun === undefined ? {} : { begun }),
-    made: {
-      gas: planet.gas / massOf(planet),
-      shed: planet.gas < planet.solids,
-      blows: struckIn(history, planet.gas / massOf(planet)),
-      water,
-      ...make,
-    },
-    dwarf: false,
-  }));
+  const bodies = staying.map((one) => raisedBodyOf(one, dice));
   yield* yielded(zone, [...bodies, ...brownOf(zone, dice, bodies)], prime, detail);
   const planetsOf = (some: Raised[]) => some.map(({ planet }) => planet);
   const loose = planetsOf(raised.filter((one) => !bound(one)));

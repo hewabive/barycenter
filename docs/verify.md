@@ -158,6 +158,8 @@ Commands from the root of the repository. Nothing here changes a file unless the
 - A sheet is made whole when a digest differs, after 10 carries (`CARRIES`, chosen: under the 16 shares, so none is tried twice), and after any change outside `src` that it reaches, as a share proves nothing of the code that judges the disks.
 - A carry can miss a change that moves few disks. A share holds 250 Sun disks, or 75 of each star: a change that moves 1.2 % of the Sun disks, or 4 % of those of one star alone, is missed one time in 20, and half as many disks one time in 5. So a disk that newly breaks a conservation can stay unseen until the next whole make.
 - A digest differs on the last digit, so a sheet is also made whole when no row it shows would move.
+- The radii of the module's sheets are read through the climate on every fourth disk and have a key of their own, told above the rows. No digest holds them, and neither they nor the climate make a sheet stale: `--check` says when they are older than the present climate. After a step that means to move radii make both sheets whole.
+- A planet whose climate throws does not stop a sheet: the rows of radii leave it out, and it stands under Flaws with its seed and its error. The command and `--check` then fail, until a sheet made whole on the mended climate names none. A climate that never ends is stopped by the watch, and nothing is written.
 
 ### Work on the sheet
 

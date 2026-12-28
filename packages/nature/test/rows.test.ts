@@ -27,6 +27,8 @@ import {
   seenOf,
   unseen,
 } from "../forming/seen.ts";
+import { apartOf } from "../forming/sized.ts";
+import { READINGS, starJudgedOf } from "../forming/stars.ts";
 import { HALVES, type Ties, untied } from "../forming/tie.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -325,6 +327,38 @@ test("radii are judged smeared as measured, the valley where planets are fewest,
   }
 });
 
+test("rows of radii stand on the disks whose planets are read at their age, rows of masses on every disk", () => {
+  const giant = { mass: 300, orbit: 3, stretch: 0, size: 11 };
+  const [cold, warm] = [1.9, 2.3].map((size) => ({ mass: 6, orbit: 0.05, stretch: 0, size }));
+  const plain = [diskOf([cold]), diskOf([cold, giant]), diskOf([cold, giant]), diskOf([])];
+  const read = [
+    { ...plain[0], read: { bodies: [warm], seen: unseen(), flaws: [] } },
+    ...plain.slice(1),
+  ];
+  const valuesIn = (disks: Disk[]) =>
+    new Map(rowsOf(disks, targetsOf(ironsOf(4))).map((row) => [row.id, row.ours]));
+  const told = ["giants-30", "hsu-1-0.5", "hsu-2-0.5"];
+  assert.deepEqual(
+    [plain, read].map((disks) => told.map((id) => valuesIn(disks).get(id))),
+    [
+      [50, 0.75, 0],
+      [50, 0, 1],
+    ],
+  );
+  const starred = [plain, read].map((disks) => {
+    const { rows } = starJudgedOf(
+      READINGS.map(() => disks),
+      "module",
+      [],
+    );
+    return ["mass-0.9-1.1", "dressing"].map((id) => rows.find((row) => row.id === id)?.ours);
+  });
+  assert.deepEqual(starred, [
+    [50, 0.75],
+    [50, 1],
+  ]);
+});
+
 test("the Solar System is like itself, and no more with a planet inside Mercury, without its giants or with too few bare planets", () => {
   const planet = (mass: number, orbit: number, fluid = false) => ({
     mass,
@@ -349,6 +383,31 @@ test("the Solar System is like itself, and no more with a planet inside Mercury,
     linesOf([diskOf(bodies)], true).find((line) => line.startsWith("Like the Solar System"));
   assert.match(likeLineOf([...inner, ...outer]) ?? "", /100\.00 % with all three/);
   assert.equal(likeLineOf([{ mass: 1, orbit: 1, stretch: 0, size: 1 }]), undefined);
+});
+
+test("a planet whose climate throws is named with its error, and hides none of its neighbours", () => {
+  const thrown = new Error("the walk ends beyond its bound");
+  const readBut = (fails: (some: number[]) => boolean) => (some: number[]) => {
+    if (fails(some)) {
+      throw thrown;
+    }
+    return some.map((one) => one * 10);
+  };
+  const planets = [1, 2, 3];
+  const readIf = (fails: (some: number[]) => boolean) => apartOf(planets, readBut(fails));
+  assert.deepEqual(
+    readIf(() => false),
+    [10, 20, 30],
+  );
+  assert.deepEqual(
+    readIf((some) => some.includes(2)),
+    [10, thrown, 30],
+  );
+  assert.deepEqual(
+    readIf((some) => some.length > 1),
+    [thrown, thrown, thrown],
+    "an error of the planets together is told of each",
+  );
 });
 
 test("the layer of a Sun disk draws free planets and records each power of ten of mass", () => {

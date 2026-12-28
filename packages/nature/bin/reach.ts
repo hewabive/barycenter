@@ -33,9 +33,11 @@ type Parsed = Omit<Statement, "start" | "end" | "text" | "words">;
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const FORMING = new URL("./forming.ts", import.meta.url);
-const ADAPTERS = ["disks", "ladder", "layer"].map(
-  (name) => new URL(`../forming/${name}.ts`, FORMING),
-);
+const READER = new URL("../forming/sizes.ts", FORMING);
+const ADAPTERS = [
+  ...["disks", "ladder", "layer"].map((name) => new URL(`../forming/${name}.ts`, FORMING)),
+  READER,
+];
 const STARRED = new URL("../forming/stars.ts", import.meta.url);
 const SWEEPS = new URL("../test/", import.meta.url);
 const CORE = new URL("../src/", import.meta.url).href;
@@ -288,6 +290,10 @@ export function reachOf(entries: URL[], left: ReadonlySet<string> = new Set()): 
 export function formingReach(adapter: URL, stars: boolean): Reach {
   const others = ADAPTERS.filter(({ href }) => href !== adapter.href).map(({ href }) => href);
   return reachOf([FORMING], new Set(stars ? others : [...others, STARRED.href]));
+}
+
+export function readingReach(): Reach {
+  return reachOf([READER]);
 }
 
 export function outsideHead({ kept }: Reach): string {

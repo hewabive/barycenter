@@ -60,6 +60,18 @@ export interface Ledger extends Pieces {
   thrown: number;
 }
 
+export interface Flaw {
+  mass: number;
+  orbit: number;
+  error: string;
+}
+
+export interface Read {
+  bodies: Kept[];
+  seen: Seen;
+  flaws: Flaw[];
+}
+
 export interface Disk {
   iron: number;
   cost: number;
@@ -83,6 +95,7 @@ export interface Disk {
   seen: Seen;
   conditioned?: Conditioning;
   free?: Freed;
+  read?: Read;
 }
 
 export type Looked = Pick<Planet, "solids" | "gas" | "orbit" | "stretch" | "tilt"> & {
