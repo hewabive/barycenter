@@ -2120,16 +2120,19 @@ function cooked(
         );
         let pulled = 0;
         if (falling > 0) {
+          const had = heatHeld();
+          const whole = sunken + falling * core;
           pulled = freed * stone.mass * falling;
-          const [joined, whole] = [storedBy(rock * lift), sunken + falling * core];
-          const spread = (freed * stone.mass * falling) / (mantle + whole);
-          const taken = falling * core * (joined - (held * rock * lift - IRON_FREEZING));
-          stored = (sunken * stored + falling * core * joined) / whole + spread;
+          stored =
+            (sunken * stored + falling * core * storedBy(rock * lift)) / whole +
+            pulled / (mantle + whole);
           state = coreAt(stored);
           loose -= falling;
-          const warmest = rock + (mantle * spread - taken) / holding;
+          const aside = hull === null ? 0 : 1 - shareUnder(hull, heart);
+          const each = (mantle * ROCK_HEAT + loose * core * IRON_HEAT) * (0.5 * (1 + lift) - aside);
+          const warmest = rock + (had + pulled - heatHeld()) / each;
           rock = Math.min(ROCK_MOLTEN, warmest);
-          spilled += ((warmest - rock) * holding) / span;
+          spilled += ((warmest - rock) * each) / span;
         }
         strode =
           hull === null ? null : { span, cooled: gained / holding - (rock - start.rock) / span };

@@ -601,8 +601,14 @@ test("rock, lid and core hold what comes in less what leaves in each step, throu
       }
     }
   }
+  const cool = gathered({ ...ganymede, sulfur: formedAt(5.2) }, 160, 0.6, 6);
+  assert.ok(!missesOf(() => warmthOf(cool, jupiter)).misses.has("heat-balance"), "iron sinks");
   for (const body of [mars(), luna(), hermes(), earth(), made(0.815 * EARTH_MASS, 0.325, 0, 737)]) {
     assert.ok(!missesOf(() => warmthOf(body, null)).misses.has("heat-balance"), `${body.mass} kg`);
+  }
+  for (const seed of [14, 32]) {
+    const { misses } = missesOf(() => sketched(seed, { star: null }));
+    assert.ok(!misses.has("heat-balance"), `seed ${seed}`);
   }
 });
 
