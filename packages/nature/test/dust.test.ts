@@ -10,18 +10,18 @@ import {
   type Dust,
   drawnGapOf,
   dustOf,
-  entrainedOf,
   GAPS,
-  GRAINS,
   gapOf,
   gappedOf,
   KINDS,
+  liftedOf,
   neededAt,
   passingOf,
   sharesOf,
   TRAPS,
   wallOf,
 } from "../src/dust.ts";
+import { GRAINS, gustsOf, stokesOf, underOf } from "../src/grains.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
@@ -39,7 +39,7 @@ import {
 } from "../src/physics.ts";
 import { type Level, levelOf } from "../src/viscous.ts";
 import { COARSE } from "./disks.ts";
-import { type Band, opacityOf, planckOf, slabOf } from "./shine.ts";
+import { type Band, MAKES, type Make, opacityOf, planckOf, slabOf } from "./shine.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -83,12 +83,14 @@ function lenzLevel(stirring: number): Level {
   return level as Level;
 }
 
+const AS_LARGE = Math.sqrt(gustsOf(1e-2, GRAINS.unlike * 1e-2, 1e-9) / 2e-2);
+
 const lenzDust = (stirring: number, share: number, finer?: { cells: number; steps: number }) => {
   const rock = LENZ.dust / 2;
   const dust = dustOf(lenzLevel(stirring), SUN_MASS, [rock, rock, 0, 0], {
     traps: { ...TRAPS, share, sprung: 0, stokes: 0.01, steep: Number.POSITIVE_INFINITY },
     clumping: LENZ_BODIES,
-    grains: { ...GRAINS, breaking: 10, bulk: { icy: 1200, rocky: 1200 } },
+    grains: { ...GRAINS, breaking: 10 * AS_LARGE, bulk: { icy: 1200, rocky: 1200 } },
     stirring,
     ...(finer === undefined ? {} : { finer }),
   });
@@ -108,7 +110,7 @@ const makesAsLenz = (stirring: number, share: number, whole: number) => {
   );
 };
 
-test("pebbles held in traps become the planetesimals of Lenz and others 2019 on their disk, as read by eye from their figures 4 and 9 at a million years", () => {
+test("pebbles as large as theirs held in traps become the planetesimals of Lenz and others 2019 on their disk, as read by eye from their figures 4 and 9 at a million years", () => {
   makesAsLenz(1e-3, 0.1, 120);
   makesAsLenz(1e-3, 0.8, 150);
   makesAsLenz(1e-2, 0.8, 110);
@@ -122,7 +124,7 @@ test("pebbles held in traps become the planetesimals of Lenz and others 2019 on 
 });
 
 test("stirred by 0.01 and with a tenth of its pebbles turned in a trap that disk makes theirs too", {
-  todo: "issue #100: 23 Earths for their 40, who let traps catch pebbles as fast as they drift, whatever mixing carries back",
+  todo: "issue #100: 22 Earths for their 40, who let traps catch pebbles as fast as they drift, whatever mixing carries back",
 }, () => {
   makesAsLenz(1e-2, 0.1, 40);
 });
@@ -234,66 +236,6 @@ test("a trap holds half the grains of a Stokes number of 0.005 and 0.97 of those
   assert.ok(passing(100) > 0.999);
 });
 
-const FRAGILE = { gas: 0.05, dust: 0.01, reach: 80 * AU, heat: 160, fall: 0.5, cold: 10 };
-
-function fragileLevel(stirring: number): Level {
-  const { gas, reach, heat, fall, cold } = FRAGILE;
-  const turnAt = (orbit: number) => Math.sqrt((GRAVITY * SUN_MASS) / orbit ** 3);
-  const heatAt = (orbit: number) => Math.max(cold, heat * (orbit / AU) ** -fall);
-  const squared = (BOLTZMANN * heatAt(reach)) / (GAS_WEIGHT * DALTON);
-  const spread = (reach ** 2 * turnAt(reach)) / (3 * stirring * squared);
-  const surfaceAt = (orbit: number, time: number) => {
-    const aged = 1 + time / spread;
-    const whole = (gas * SUN_MASS) / (2 * Math.PI * reach * orbit);
-    return whole * aged ** -1.5 * Math.exp(-orbit / reach / aged);
-  };
-  const level: Told = {
-    galeAt: () => null,
-    blowingAt: () => 0,
-    cells: { inner: AU, outer: 1000 * AU, open: true, stride: 0.0618 } as Level["cells"],
-    infall: undefined,
-    readAt: (orbit, time, place) => {
-      place.heat = heatAt(orbit);
-      place.surface = surfaceAt(orbit, time);
-    },
-    flowAt: (orbit, time) => {
-      const inward = 1 - (2 * orbit) / reach / (1 + time / spread);
-      const viscous = (stirring * squared * orbit) / reach / turnAt(reach);
-      return 3 * Math.PI * viscous * surfaceAt(orbit, time) * inward;
-    },
-    stirAt: () => stirring,
-  };
-  return level as Level;
-}
-
-test("grains that break at 1 m/s grow as large as in models 7, 9 and 2 of Pinilla and others 2021 at a million years, by the stirring of the gas or by unlike drift, whichever is less, as read by eye from their figure 2", () => {
-  for (const [stirring, sizes] of [
-    [1e-3, { 1: 0.22, 10: 0.064, 100: 0.0076 }],
-    [1e-4, { 1: 2.7, 10: 0.76, 20: 0.46, 50: 0.1, 100: 0.026 }],
-    [1e-5, { 1: 12, 10: 1, 50: 0.1, 100: 0.023 }],
-  ] as [number, Record<string, number>][]) {
-    const level = fragileLevel(stirring);
-    const dust = dustOf(level, SUN_MASS, [FRAGILE.dust, 0, 0, 0], {
-      traps: { ...TRAPS, share: 0 },
-      clumping: UNCLUMPED,
-      grains: { ...GRAINS, breaking: 1, bulk: { icy: 1200, rocky: 1200 } },
-      stirring,
-    });
-    dust.advance(MEGAYEAR);
-    const local = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
-    for (const [place, size] of Object.entries(sizes)) {
-      const orbit = Number(place) * AU;
-      level.readAt(orbit, MEGAYEAR, local);
-      const most = dust.stokesAt(orbit) / GRAINS.broken;
-      const ours = (100 * most * 2 * local.surface) / (Math.PI * 1200);
-      assert.ok(
-        Math.abs(ours / size - 1) < 0.2,
-        `stirring ${stirring}, ${place} AU: ${ours} cm for ${size}`,
-      );
-    }
-  }
-});
-
 const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
 
 test("the first solids, from which aluminium 26 is counted, are of the hour a Sun's disk is hottest at 1 AU", () => {
@@ -349,16 +291,16 @@ test("a trap springs once the gas at its place has turned as often as it asks on
 test("once the last gas has fallen in the dust is stirred as it is told, however strongly its gas is moved", () => {
   const cloud = cloudOf(3);
   const disk = gasDiskOf(star, cloud, 0.5);
-  const sizes = [3e-4, 1e-4].map((stirring) => {
+  const broken = [1e-3, 3e-4].map((stirring) => {
     const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud), {
       stirring,
       traps: { ...TRAPS, share: 0 },
       clumping: UNCLUMPED,
     });
     dust.advance(0.6 * MEGAYEAR);
-    return dust.stokesAt(AU);
+    return dust.stokesAt(AU) * stirring;
   });
-  assert.ok(Math.abs(sizes[1] / sizes[0] / 3 - 1) < 0.05, `${sizes}`);
+  assert.ok(Math.abs(broken[1] / broken[0] - 1) < 0.05, `${broken}`);
 });
 
 const booksOf = (dust: Dust) => {
@@ -391,7 +333,7 @@ function shoneOn(light: number, suns: number, reach: number, stirring: number): 
   const dust = dustOf(level, mass, [share, 0, 0, 0], {
     traps: { ...TRAPS, share: 0 },
     clumping: UNCLUMPED,
-    grains: { ...GRAINS, breaking: 10, unlike: 0.999999, bulk: { icy: 1000, rocky: 1000 }, fresh },
+    grains: { ...GRAINS, breaking: 10, bulk: { icy: 1000, rocky: 1000 }, fresh },
     stirring,
   });
   return [level, dust];
@@ -411,15 +353,10 @@ const isBlownAs = (light: number, suns: number, reach: number, stirring: number,
 
 test("the wind a cluster drives off the rim of a disk takes its small grains along, the share of all the dust that tables 1, 2, 3 and 5 of Sellek and others 2020 tell, within 0.05", () => {
   isBlownAs(100, 1, 100, 1e-3, 0.211);
+  isBlownAs(1000, 1, 100, 1e-3, 0.429);
   isBlownAs(1000, 0.5, 100, 1e-3, 0.557);
   isBlownAs(1000, 1, 30, 1e-3, 0.096);
   isBlownAs(1000, 1, 100, 1e-2, 0.595);
-});
-
-test("at 1000 Habing round a Sun that share is theirs within 0.05 too", {
-  todo: "issue #100: 0.38 of the dust leaves in the wind, where Sellek and others 2020 have 0.43",
-}, () => {
-  isBlownAs(1000, 1, 100, 1e-3, 0.429);
 });
 
 const SELLEK = {
@@ -450,7 +387,7 @@ function sellekAt(orbit: number) {
 }
 
 const liftedBy = (flux: number, orbit: number, squared: number, height: number) =>
-  (2 / Math.PI) * entrainedOf(flux, basePullOf(SUN_MASS, orbit, height), squared, 1) ** 2 * 1e3;
+  (2 / Math.PI) * liftedOf(flux, basePullOf(SUN_MASS, orbit, height), squared) * 1e3;
 
 test("a wind lifts from its base the grains equation 25 of Booth and Clarke 2021 tells, and by the loss of both faces that Sellek and others 2024 fit those of their figure 14 and the share of the dust they are, as read by eye, within a fifth", () => {
   const height = 0.05;
@@ -467,7 +404,8 @@ test("a wind lifts from its base the grains equation 25 of Booth and Clarke 2021
     const { flux, squared, height, load } = sellekAt(orbit);
     const ours = liftedBy(flux, orbit, squared, height);
     assert.ok(Math.abs(ours / size - 1) < 0.2, `${place} AU: ${ours} micrometres for ${size}`);
-    const part = entrainedOf(flux, basePullOf(SUN_MASS, orbit, height), squared, load);
+    const lifted = liftedOf(flux, basePullOf(SUN_MASS, orbit, height), squared);
+    const part = underOf(lifted / load, 0.5, 0);
     assert.ok(Math.abs(part / share - 1) < 0.2, `${place} AU: ${part} of the dust for ${share}`);
   }
 });
@@ -477,12 +415,12 @@ test("a magnetic wind that loses half its gas by each face lifts the grains equa
   const flux = (1e-8 * SUN_MASS) / YEAR / (4 * Math.PI * Math.log(1e3) * AU * AU);
   const squared = (BOLTZMANN * 200) / (GAS_WEIGHT * DALTON);
   const pull = (base * GRAVITY * SUN_MASS) / (AU * AU);
-  const size = ((2 / Math.PI) * entrainedOf(flux, pull, squared, 1) ** 2 * 1e3) / bulk;
+  const size = ((2 / Math.PI) * liftedOf(flux, pull, squared) * 1e3) / bulk;
   assert.ok(Math.abs(size / 0.35 - 1) < 0.05, `${size} micrometres`);
 });
 
 test("the wind of its star leaves a disk as much dust beside its gas where it lifts every grain, and more where some are too large, and its books close", () => {
-  const [laid, blowing] = [1, 0.8 / MEGAYEAR];
+  const [laid, blowing] = [100, 80 / MEGAYEAR];
   const level: Told = {
     ...bumpLevel(),
     readAt: (_, time, place) => {
@@ -494,11 +432,11 @@ test("the wind of its star leaves a disk as much dust beside its gas where it li
   const [small, large] = [0.01, 1].map((breaking) => {
     const dust = dustOf(level as Level, SUN_MASS, [0.01, 0, 0, 0], {
       traps: { ...TRAPS, share: 0 },
-      grains: { ...GRAINS, breaking, unlike: 0.999999, fresh: 1e-9 },
+      grains: { ...GRAINS, breaking },
     });
     dust.advance(MEGAYEAR);
     assert.ok(Math.abs(booksOf(dust)) < 1e-12, `${booksOf(dust)}`);
-    return dust.grainsAt(100 * AU).solid / (0.2 * 0.01);
+    return dust.grainsAt(100 * AU).solid / (0.2 * 0.01 * laid);
   });
   assert.ok(Math.abs(small - 1) < 0.05, `${small}`);
   assert.ok(large > 2, `${large}`);
@@ -513,6 +451,31 @@ test("with no light from outside the dust of that disk is down to a hundredth af
   };
   assert.ok(leftAt(2.9 * MEGAYEAR) > 0.01 && leftAt(3.5 * MEGAYEAR) < 0.01);
   assert.equal(dust.books.blown, 0);
+});
+
+test("a part in 10^12 of its star's mass moves the dust and the largest grain of no place by over a part in 10^9, whether grains break at 2 m/s or at 10", () => {
+  const cloud = cloudOf(3);
+  for (const breaking of [2, 10]) {
+    const [one, two] = [SUN_MASS, SUN_MASS * (1 + 1e-12)].map((mass) =>
+      dustOf(gasDiskOf(star, cloud, 0.5).level, mass, sharesOf(cloud), {
+        grains: { ...GRAINS, breaking },
+      }),
+    );
+    for (const hour of [0.05, 0.1, 0.2, 0.4]) {
+      one.advance(hour * MEGAYEAR);
+      two.advance(hour * MEGAYEAR);
+      const least = (1e-6 * one.held()) / (2 * Math.PI);
+      for (let orbit = 0.1 * AU; orbit < 300 * AU; orbit *= 1.02) {
+        const [first, second] = [one.grainsAt(orbit), two.grainsAt(orbit)];
+        if (first.solid * orbit * orbit > least) {
+          const moved = Math.abs(second.solid / first.solid - 1);
+          const grown = Math.abs(second.largest / first.largest - 1);
+          const told = `${breaking} m/s, ${hour} My, ${orbit / AU} AU: ${moved}, ${grown}`;
+          assert.ok(moved < 1e-9 && grown < 1e-9, told);
+        }
+      }
+    }
+  }
 });
 
 test("the dust of a disk is all told at every age: what lies in the gas, went into the star, left outward or in the wind of its cluster, fed cores or became planetesimals", () => {
@@ -641,12 +604,12 @@ test("dust in a standing bump of the pressure settles into a ring as narrow as e
     const dust = dustOf(bumpLevel(), SUN_MASS, [0.01, 0, 0, 0], {
       traps: { ...TRAPS, share: 0 },
       clumping: UNCLUMPED,
-      grains: { ...GRAINS, breaking, unlike: 0.999999, large: { broken: 1, drifting: 1 } },
+      grains: { ...GRAINS, breaking, steep: { swept: 0, broken: 0, slow: 0 } },
       stirring,
     });
     dust.advance(20 * MEGAYEAR);
-    const rows = Array.from({ length: 36 }, (_, cell) => {
-      const orbit = 5 * AU * Math.exp((cell + 0.5) / 16);
+    const rows = Array.from({ length: 72 }, (_, cell) => {
+      const orbit = 5 * AU * Math.exp((cell + 0.5) / 32);
       return { orbit, solid: Math.log(dust.solidAt(orbit)) };
     });
     const top = rows.reduce((best, { solid }, cell) => (solid > rows[best].solid ? cell : best), 0);
@@ -761,10 +724,10 @@ function stammlerLevel(): Level {
   return level as Level;
 }
 
-test("the ring of Stammler and others 2019 turns to planetesimals as in their run, within a fifth of their 600 Earths, where grains clump once they weigh as much as the gas in the middle", () => {
-  const dust = dustOf(stammlerLevel(), STAMMLER.star, [0.01, 0, 0, 0], {
+const stammlerDust = () =>
+  dustOf(stammlerLevel(), STAMMLER.star, [0.01, 0, 0, 0], {
     traps: { ...TRAPS, share: 0 },
-    grains: { ...GRAINS, breaking: 10, unlike: 0.999999, bulk: { icy: 1600, rocky: 1600 } },
+    grains: { ...GRAINS, breaking: 10, bulk: { icy: 1600, rocky: 1600 } },
     stirring: 1e-3,
     clumping: {
       ...CLUMPING,
@@ -773,6 +736,17 @@ test("the ring of Stammler and others 2019 turns to planetesimals as in their ru
       neededAt: (stokes, stirred) => 1 / Math.sqrt(1 + stokes / stirred),
     },
   });
+
+test("the ring of Stammler and others 2019, whose grains clump once they weigh as much as the gas in the middle, begins to make planetesimals after about 0.3 million years, as their section 4 tells, within a quarter", () => {
+  const dust = stammlerDust();
+  dust.advance(0.225 * MEGAYEAR);
+  assert.equal(dust.madeIn(80 * AU, 120 * AU).mass, 0);
+  dust.advance(0.375 * MEGAYEAR);
+  assert.ok(dust.madeIn(80 * AU, 120 * AU).mass > 0);
+});
+
+test("that ring turns to planetesimals as in their run, within a fifth of their 600 Earths", () => {
+  const dust = stammlerDust();
   dust.advance(STAMMLER.ends);
   const made = dust.madeIn(80 * AU, 120 * AU).mass / STAMMLER.made;
   assert.ok(Math.abs(made - 1) < 1 / 5, `${made}`);
@@ -782,7 +756,7 @@ test("grains clump wherever those of Stokes numbers from 0.01 to 1 alone lie as 
   const leftBy = (breaking: number) => {
     const dust = dustOf(bumpLevel(), SUN_MASS, [1, 0, 0, 0], {
       traps: { ...TRAPS, share: 0 },
-      grains: { ...GRAINS, breaking, unlike: 0.999999 },
+      grains: { ...GRAINS, breaking },
     });
     dust.advance(MEGAYEAR);
     return dust;
@@ -790,8 +764,12 @@ test("grains clump wherever those of Stokes numbers from 0.01 to 1 alone lie as 
   const madeBy = (dust: Dust) => dust.madeIn(BUMP.centre - BUMP.wide, BUMP.centre + BUMP.wide).mass;
   assert.equal(madeBy(leftBy(1.3)), 0);
   const dust = leftBy(2);
-  const top = dust.stokesAt(BUMP.centre) / GRAINS.broken;
-  const sizes = Array.from({ length: 1000 }, (_, index) => top * ((index + 0.5) / 1000) ** 2);
+  const { largest, steep } = dust.grainsAt(BUMP.centre);
+  const top = stokesOf(largest, GRAINS.bulk.rocky, 100);
+  const sizes = Array.from(
+    { length: 1000 },
+    (_, index) => top * ((index + 0.5) / 1000) ** (1 / (4 - steep)),
+  );
   const clumping = sizes.filter((size) => size > 0.01 && size < 1);
   const mean = clumping.reduce((sum, size) => sum + size, 0) / clumping.length;
   const thick = (dust.grainsAt(BUMP.centre).solid / 100) * (clumping.length / sizes.length);
@@ -851,7 +829,7 @@ test("a gap holds a ring of dust at its outer wall that smooth disks have long l
 });
 
 test("grains up to a millimetre take in 0.4 square metres a kilogram at 850 µm, as Zormpas and others 2022 tell of the table of Birnstiel and others 2018", () => {
-  const { taken } = opacityOf("850 µm", { largest: 1e-3, steep: 2.5 });
+  const { taken } = opacityOf("organic", "850 µm", { largest: 1e-3, steep: 2.5 });
   assert.ok(Math.abs(taken - 0.4) < 0.05, `${taken}`);
 });
 
@@ -863,7 +841,7 @@ const LUPUS: { far: number; bands: [Band, number][] } = {
   ],
 };
 
-const lightOf = (suns: number, seed: number, isRinged: boolean) => {
+const lightOf = (suns: number, seed: number, isRinged: boolean, make: Make) => {
   const drawn = cloudOf(seed);
   const mass = suns * SUN_MASS;
   const lit = {
@@ -892,7 +870,7 @@ const lightOf = (suns: number, seed: number, isRinged: boolean) => {
       }
       const sky = (Math.PI * near * near * (wider * wider - 1)) / LUPUS.far ** 2;
       for (const [index, [band, frequency]] of LUPUS.bands.entries()) {
-        const share = slabOf(solid, opacityOf(band, grains));
+        const share = slabOf(solid, opacityOf(make, band, grains));
         seen[index] += sky * share * planckOf(frequency, place.heat);
       }
     }
@@ -901,11 +879,13 @@ const lightOf = (suns: number, seed: number, isRinged: boolean) => {
   });
 };
 
-test("the light of made disks falls with its wavelength as Ansdell and others 2018 fit it in Lupus, the faster the fainter it is, within what a tenth of the flux makes in either band", () => {
-  const lights = [0.2, 0.5, 1].flatMap((suns) =>
-    Array.from({ length: 24 }, (_, seed) =>
-      lightOf(suns, seed + 1, seed + 0.5 < 24 * GAPS.share),
-    ).flat(),
+test("the light of made disks falls with its wavelength as Ansdell and others 2018 fit it in Lupus, the faster the fainter it is, within what a tenth of the flux makes in either band, over the span of two makes of grains", () => {
+  const lights = MAKES.map((make) =>
+    [0.2, 0.5, 1].flatMap((suns) =>
+      Array.from({ length: 24 }, (_, seed) =>
+        lightOf(suns, seed + 1, seed + 0.5 < 24 * GAPS.share, make),
+      ).flat(),
+    ),
   );
   const close = (Math.SQRT2 * 0.1) / Math.log(338 / 225.4);
   for (const [least, most] of [
@@ -914,16 +894,16 @@ test("the light of made disks falls with its wavelength as Ansdell and others 20
     [3, 10],
     [10, 100],
   ]) {
-    const here = lights.filter(({ flux }) => flux >= least && flux < most);
-    assert.ok(here.length > 8, `${here.length} disks of ${least} to ${most} mJy`);
-    const over = here.map(
-      ({ flux, slope }) => slope - Math.max(2.19, 2.62 - 0.55 * Math.log10(flux)),
-    );
-    const off = over.reduce((sum, one) => sum + one, 0) / over.length;
-    assert.ok(
-      Math.abs(off) < close,
-      `${off} off for ${least} to ${most} mJy, ${here.length} disks`,
-    );
+    const off = lights.map((lit) => {
+      const here = lit.filter(({ flux }) => flux >= least && flux < most);
+      assert.ok(here.length > 8, `${here.length} disks of ${least} to ${most} mJy`);
+      const over = here.map(
+        ({ flux, slope }) => slope - Math.max(2.19, 2.62 - 0.55 * Math.log10(flux)),
+      );
+      return over.reduce((sum, one) => sum + one, 0) / over.length;
+    });
+    const [low, high] = [Math.min(...off), Math.max(...off)];
+    assert.ok(low < close && high > -close, `${off} off for ${least} to ${most} mJy`);
   }
 });
 

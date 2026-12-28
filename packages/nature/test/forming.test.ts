@@ -79,7 +79,7 @@ test("a disk whose gas begins past the reach of the seeds has none, and one that
   assert.ok(seeds.length > 0 && seeds.every((orbit) => orbit >= inner && orbit <= reach));
 });
 
-test("a body holds the hours its planetesimals were made in, as much as it ate of them, all bodies never more by an hour than the disk alone had made by it, and on the mean within 0.14 million years of the hour the disk makes its own", () => {
+test("a body holds the hours its planetesimals were made in, as much as it ate of them, all bodies never more by an hour than the disk alone had made by it, and on the mean within 0.14 million years of those the disk had made when the body stopped eating", () => {
   const { cloud, gas } = sunOf(1, SUN);
   const alone = dustOf(sunOf(1, SUN).gas.level, SUN.mass, sharesOf(cloud));
   const made = Array.from({ length: HOURS.count - 1 }, (_, hour) => {
@@ -106,10 +106,17 @@ test("a body holds the hours its planetesimals were made in, as much as it ate o
   for (const [hour, mass] of ate.entries()) {
     assert.ok(mass <= made[hour], `by hour ${hour}: ${mass} of ${made[hour]}`);
   }
-  const [eaten, laid] = [ate, made].map((sums) => {
-    const all = sums[sums.length - 1];
-    return sums.reduce((mean, sum) => mean + (1 - sum / all), 0);
-  });
+  const sumOf = (masses: number[]) => masses.reduce((sum, mass) => sum + mass, 0);
+  const meanBy = (hour: number) =>
+    sumOf(made.slice(0, hour + 1).map((sum) => 1 - sum / made[Math.min(hour, made.length - 1)]));
+  const whole = ate[ate.length - 1];
+  const eaten = sumOf(ate.map((sum) => 1 - sum / whole));
+  const laid = bodies.reduce((mean, { hours, growth }) => {
+    const all = sumOf(growth[growth.length - 1].boulders);
+    const last = growth.find(({ boulders }) => sumOf(boulders) >= 0.99 * all);
+    const hour = Math.floor((last?.time ?? 0) / HOURS.each);
+    return mean + (sumOf(hours.map(sumOf)) / whole) * meanBy(hour);
+  }, 0);
   assert.ok(Math.abs(eaten - laid) < 2, `${eaten} against ${laid} hours`);
 });
 
@@ -217,7 +224,7 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
 });
 
 test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", {
-  todo: "issue #750: 0.45 for 0.29 Earths by luck 1, as a core that falls eats where a round of the forming begins and ends",
+  todo: "issue #750: 0.63 for 0.35 Earths by luck 3, as a core that falls eats where a round of the forming begins and ends",
 }, () => {
   const { cloud: drawn, gas } = sunOf(3802, SUN);
   const cloud = { ...drawn, iron: drawn.iron + Math.log10(6) };

@@ -1,6 +1,17 @@
 import { bell, type Mixture } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
 import {
+  GRAINS,
+  type Grains,
+  leanOf,
+  type Milled,
+  meanSizeOf,
+  millOf,
+  type Surroundings,
+  stokesOf,
+  underOf,
+} from "./grains.ts";
+import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
   DALTON,
@@ -23,16 +34,6 @@ export interface Traps {
   sprung: number;
   stokes: number;
   steep: number;
-}
-
-export interface Grains {
-  breaking: number;
-  unlike: number;
-  broken: number;
-  drifting: number;
-  large: { broken: number; drifting: number };
-  bulk: { icy: number; rocky: number };
-  fresh: number;
 }
 
 export interface Gap {
@@ -82,7 +83,12 @@ export interface Made {
 export interface Grown {
   solid: number;
   largest: number;
-  steep: 3.5 | 2.5;
+  steep: number;
+}
+
+interface Ways {
+  giving: Float64Array;
+  taking: Float64Array;
 }
 
 export interface Dust {
@@ -106,15 +112,6 @@ export const TRAPS: Traps = {
   sprung: 1600,
   stokes: 0.005,
   steep: 12 / Math.LN10,
-};
-export const GRAINS: Grains = {
-  breaking: 2,
-  unlike: 0.3,
-  broken: 0.37,
-  drifting: 0.55,
-  large: { broken: 0.75, drifting: 0.97 },
-  bulk: { icy: 1000, rocky: 3000 },
-  fresh: 1e-6,
 };
 export const GAPS = {
   share: 0.65,
@@ -171,7 +168,8 @@ const [WATER, ICES] = [KINDS.indexOf("water"), KINDS.indexOf("cold")];
 const GRID = { far: 400 * ASTRONOMICAL_UNIT, reaches: 10 };
 const STEP = { share: 0.01, first: 100 * YEAR, last: 1.3 };
 const TRACE = 1e-6;
-const STEEP_LEAST = 0.1;
+const SPECK = 1e-12;
+const BARE = 1e-24;
 const STEEP_PLAIN = 2.75;
 const EXPONENT_MOST = 50;
 const EVEN = 1e-6;
@@ -232,9 +230,8 @@ export function vapourMostOf(heat: number, turn: number): number {
   return (density * Math.sqrt(2 * Math.PI) * Math.sqrt(squaredSoundOf(heat))) / turn;
 }
 
-export function entrainedOf(flux: number, pull: number, squared: number, load: number): number {
-  const lifted = ((Math.PI / 2) * Math.sqrt((8 / Math.PI) * squared) * flux) / pull;
-  return lifted < load ? Math.sqrt(lifted / load) : 1;
+export function liftedOf(flux: number, pull: number, squared: number): number {
+  return ((Math.PI / 2) * Math.sqrt((8 / Math.PI) * squared) * flux) / pull;
 }
 
 export function basePullOf(star: number, orbit: number, height: number): number {
@@ -299,20 +296,38 @@ export function dustOf(
   const edgeTurns = edges.map(turnAt);
   const joiningOf = passingOf(traps);
 
-  const laid = KINDS.map(row);
+  const fine = KINDS.map(row);
+  const coarse = KINDS.map(row);
+  const vapour = KINDS.map(row);
   const made = KINDS.map(row);
   const frozen = KINDS.map(row);
-  const [heat, gas, solid, stokes, tops, whole, warmth, bodies] = Array.from({ length: 8 }, row);
-  const [middle, upper, right, eaten, gusts, carried, rounds] = Array.from({ length: 7 }, row);
+  const [heat, gas, solid, lumps, tops, whole, warmth, bodies] = Array.from({ length: 8 }, row);
+  const [upper, right, eaten, gusts, rounds, sweeping, breaking] = Array.from({ length: 7 }, row);
+  const [bits, stokes, lifted, carried, held] = Array.from({ length: 5 }, row);
+  const [across, slant, toward, aside] = Array.from({ length: 4 }, row);
+  const [bitsGot, lumpsGot, motes] = [row(), row(), row()];
   const sizes = row().fill(grains.fresh);
-  const large = row().fill(1);
   const dips = row().fill(1);
   const swept = row();
   let leftAt: ((orbit: number) => number) | undefined;
   const [flows, stirs, drops, drifts, passed] = Array.from({ length: 5 }, line);
-  const [outward, giving, taking, caught, passing] = Array.from({ length: 5 }, line);
+  const [between, riding, mixing, caught, passing] = Array.from({ length: 5 }, line);
+  const [ofLumps, ofBits, ofGas] = Array.from({ length: 3 }, () => ({
+    giving: line(),
+    taking: line(),
+  }));
   const books: Books = { landed: 0, fallen: 0, beyond: 0, taken: 0, turned: 0, blown: 0 };
   const local: Local = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+  const around: Surroundings = {
+    heat: 0,
+    gas: 0,
+    squared: 0,
+    turn: 0,
+    pull: 0,
+    stirring: 0,
+    bulk: 0,
+  };
+  const milled: Milled = { sweeping: 0, breaking: 0, grown: 0, middle: 0, small: 0, large: 0 };
   let time = 0;
   let coming = gap;
 
@@ -344,13 +359,12 @@ export function dustOf(
     }
   };
 
-  const frozenShareOf = (kind: number, cell: number) => {
+  const frozenShareOf = (kind: number, cell: number, lying: number) => {
     const warm = heat[cell];
     if (kind === ICES) {
       return warm <= COLD ? 1 : 0;
     }
     if (kind === WATER) {
-      const lying = laid[WATER][cell];
       const most = vapourMostOf(warm, turns[cell]);
       return lying > most ? 1 - most / lying : 0;
     }
@@ -358,13 +372,26 @@ export function dustOf(
   };
 
   const freeze = () => {
-    solid.fill(0);
+    motes.fill(0);
+    lumps.fill(0);
     for (const kind of KINDS.keys()) {
-      const [share, lying] = [frozen[kind], laid[kind]];
+      const [small, large, gone, share] = [fine[kind], coarse[kind], vapour[kind], frozen[kind]];
       for (let cell = 0; cell < count; cell++) {
-        share[cell] = frozenShareOf(kind, cell);
-        solid[cell] += share[cell] * lying[cell];
+        const dust = small[cell] + large[cell];
+        const lying = dust + gone[cell];
+        const now = frozenShareOf(kind, cell, lying);
+        share[cell] = now;
+        if (now < 1 || gone[cell] > 0) {
+          small[cell] = now * lying * (dust > 0 ? small[cell] / dust : 1);
+          large[cell] = dust > 0 ? now * lying * (large[cell] / dust) : 0;
+          gone[cell] = (1 - now) * lying;
+        }
+        motes[cell] += small[cell];
+        lumps[cell] += large[cell];
       }
+    }
+    for (let cell = 0; cell < count; cell++) {
+      solid[cell] = motes[cell] + lumps[cell];
     }
   };
 
@@ -374,64 +401,132 @@ export function dustOf(
       return STEEP_PLAIN;
     }
     const pressures = (gas[far] / gas[near]) * Math.sqrt(heat[far] / heat[near]);
-    return Math.max(STEEP_LEAST, Math.abs(Real.log(pressures) / (2 * stride) - 1.5));
+    return Math.abs(Real.log(pressures) / (2 * stride) - 1.5);
   };
 
-  const dragIn = (cell: number) => {
+  const bulkIn = (cell: number) => {
     const { bulk } = grains;
     const icy = shares[WATER] > 0 ? frozen[WATER][cell] : 0;
-    const heavy = bulk.rocky * Real.pow(bulk.icy / bulk.rocky, icy);
-    return ((Math.PI / 4) * heavy) / gas[cell];
+    return icy === 1 ? bulk.icy : bulk.rocky * Real.pow(bulk.icy / bulk.rocky, icy);
   };
 
-  const grow = (span: number, falling: number) => {
-    const { breaking, unlike, broken, drifting, fresh } = grains;
+  const sift = (cell: number) => {
+    const small = motes[cell];
+    const lacking = grains.emptied * solid[cell] - lumps[cell];
+    if (!(lacking > 0)) {
+      return;
+    }
+    const part = Math.min(1, lacking / small);
+    const left = lumps[cell] / (lumps[cell] + part * small);
+    sizes[cell] = Math.max(grains.fresh, left * sizes[cell]);
+    for (const kind of KINDS.keys()) {
+      const moved = part * fine[kind][cell];
+      coarse[kind][cell] += moved;
+      fine[kind][cell] -= moved;
+    }
+    lumps[cell] += part * small;
+    motes[cell] -= part * small;
+  };
+
+  const grow = (span: number) => {
     for (let cell = 0; cell < count; cell++) {
-      let newly = 0;
-      if (falling > 0) {
-        for (const kind of KINDS.keys()) {
-          newly += frozen[kind][cell] * shares[kind];
-        }
-        newly *= (falling * (drops[cell + 1] - drops[cell]) * span) / areas[cell];
-      }
-      if (!(gas[cell] > TRACE) || !(solid[cell] + newly > 0)) {
+      sweeping[cell] = 0;
+      breaking[cell] = 0;
+      held[cell] = lumps[cell];
+      if (!(gas[cell] > TRACE)) {
+        bits[cell] = 0;
         stokes[cell] = 0;
         tops[cell] = 0;
-        sizes[cell] = fresh;
+        sizes[cell] = grains.fresh;
         continue;
       }
-      const drag = dragIn(cell);
+      const bulk = bulkIn(cell);
+      if (!(solid[cell] > BARE * gas[cell])) {
+        sizes[cell] = grains.fresh;
+        stokes[cell] = stokesOf(grains.fresh, bulk, gas[cell]);
+        bits[cell] = stokes[cell];
+        tops[cell] = 0;
+        continue;
+      }
+      sift(cell);
+      held[cell] = lumps[cell];
       const squared = squaredSoundOf(heat[cell]);
-      const [round, steep] = [(GRAVITY * star) / places[cell], steepnessAt(cell)];
-      const stirred = (breaking * breaking) / (3 * stirs[cell]);
-      const apart = (breaking * Math.sqrt(round)) / (steep * (1 - unlike));
-      const breaks = (broken * Math.min(stirred, apart)) / squared;
-      const falls = (drifting * solid[cell] * round) / (gas[cell] * squared * steep);
-      const isBroken = breaks < falls;
-      const growing = Math.min(EXPONENT_MOST, (span * turns[cell] * solid[cell]) / gas[cell]);
-      const grown = Math.min(Math.min(breaks, falls) / drag, sizes[cell] * Real.exp(growing));
-      sizes[cell] = Math.max(fresh, (solid[cell] * grown + newly * fresh) / (solid[cell] + newly));
-      large[cell] = isBroken ? grains.large.broken : grains.large.drifting;
-      stokes[cell] = drag * sizes[cell];
-      tops[cell] = stokes[cell] / (isBroken ? broken : drifting);
+      around.heat = heat[cell];
+      around.gas = gas[cell];
+      around.squared = squared;
+      around.turn = turns[cell];
+      around.pull = (steepnessAt(cell) * squared) / (places[cell] * turns[cell]);
+      around.stirring = (stirs[cell] + stirs[cell + 1]) / 2;
+      around.bulk = bulk;
+      const small = Math.max(SPECK * lumps[cell], motes[cell]);
+      millOf(around, small, lumps[cell], sizes[cell], span, grains, milled);
+      sweeping[cell] = milled.sweeping;
+      breaking[cell] = milled.breaking;
+      sizes[cell] = Math.max(grains.fresh, milled.grown);
+      bits[cell] = milled.small;
+      stokes[cell] = milled.large;
+      tops[cell] = stokesOf(milled.middle, bulk, gas[cell]);
     }
+  };
+
+  const leanIn = (cell: number) => {
+    const small = Math.max(SPECK * lumps[cell], motes[cell]);
+    const ratio = Math.sqrt(grains.least / Math.max(grains.fresh, sizes[cell]));
+    return { ratio, lean: leanOf(small, Math.max(SPECK * small, lumps[cell]), ratio) };
   };
 
   const acrossOf = (row: Float64Array, edge: number, outward: number) =>
     outward > 0 ? (row[edge - 1] + row[edge]) / 2 : row[Math.min(count - 1, edge)];
 
+  const move = (edge: number, size: number, share: number, kept: number, into: Ways) => {
+    const round = 2 * Math.PI * edges[edge];
+    const slow = 1 + size * size;
+    let outward =
+      round * (riding[edge] * (1 - share) + (share * (riding[edge] + drifts[edge] * size)) / slow);
+    let stopped = Math.max(0, -outward) * kept;
+    if (kept === 1) {
+      outward += stopped;
+      stopped = 0;
+    }
+    if (mixing[edge] > 0) {
+      const lagging = size * share;
+      const mixed = mixing[edge] / (1 + lagging * lagging);
+      const steep = (outward * between[edge]) / mixed;
+      const against = againstOf(steep);
+      into.giving[edge] = (mixed * (against + steep)) / gas[edge - 1];
+      into.taking[edge] = (mixed * against) / gas[edge];
+      return (stopped * between[edge]) / gas[edge];
+    }
+    into.giving[edge] = edge > 0 ? Math.max(0, outward) : 0;
+    into.taking[edge] = edge < count ? Math.max(0, -outward) : 0;
+    return stopped;
+  };
+
   const slide = () => {
-    for (let edge = 1; edge < count; edge++) {
-      const [near, far] = [edge - 1, edge];
-      if (!(gas[near] > 0) || !(gas[far] > 0)) {
-        drifts[edge] = 0;
-        continue;
+    for (let edge = 0; edge <= count; edge++) {
+      const [near, far] = [Math.max(0, edge - 1), Math.min(count - 1, edge)];
+      const isBetween = edge > 0 && edge < count;
+      const amid = isBetween ? Math.sqrt(gas[near] * gas[far]) : gas[far];
+      const round = 2 * Math.PI * edges[edge];
+      between[edge] = amid;
+      riding[edge] = amid > TRACE ? -flows[edge] / (round * amid) : 0;
+      drifts[edge] = 0;
+      mixing[edge] = 0;
+      if (isBetween && gas[near] > 0 && gas[far] > 0) {
+        const pressures = (gas[far] / gas[near]) * Math.sqrt(heat[far] / heat[near]);
+        const fall = Real.log(pressures) / stride - 1.5;
+        const squared = squaredSoundOf((heat[near] + heat[far]) / 2);
+        drifts[edge] = (squared * fall) / (edges[edge] * edgeTurns[edge]);
+        if (gas[near] > TRACE && gas[far] > TRACE) {
+          mixing[edge] =
+            (((stirs[edge] * squared) / edgeTurns[edge]) * amid * round) /
+            (places[far] - places[near]);
+        }
       }
-      const pressures = (gas[far] / gas[near]) * Math.sqrt(heat[far] / heat[near]);
-      const fall = Real.log(pressures) / stride - 1.5;
-      drifts[edge] =
-        (acrossOf(large, edge, fall) * squaredSoundOf((heat[near] + heat[far]) / 2) * fall) /
-        (edges[edge] * edgeTurns[edge]);
+      const kept = edge < count ? 1 - passed[edge] : 0;
+      caught[edge] = move(edge, acrossOf(stokes, edge, drifts[edge]), 1, kept, ofLumps);
+      move(edge, acrossOf(bits, edge, drifts[edge]), 1, 0, ofBits);
+      move(edge, 0, 0, 0, ofGas);
     }
   };
 
@@ -442,20 +537,31 @@ export function dustOf(
       const height = Math.sqrt(squared) / (turns[cell] * orbit);
       const load = tops[cell] * gas[cell];
       const blowing = gas[cell] > TRACE ? level.blowingAt(orbit, at) : 0;
-      let [leaving, lifted] = [0, 0];
+      let [leaving, little, much] = [0, 0, 0];
+      const lift = (rate: number, flux: number, pull: number) => {
+        leaving += rate;
+        const part = load > 0 ? liftedOf(flux, pull, squared) / load : 1;
+        if (part >= 1) {
+          little += rate;
+          much += rate;
+          return;
+        }
+        const { ratio, lean } = leanIn(cell);
+        const [under, below] = [underOf(part, lean, ratio), underOf(ratio, lean, ratio)];
+        little += rate * Math.min(1, under / below);
+        much += (rate * Math.max(0, under - below)) / (1 - below);
+      };
       if (blowing > 0) {
-        leaving = blowing / gas[cell];
-        lifted = leaving * entrainedOf(blowing / 2, basePullOf(star, orbit, height), squared, load);
+        lift(blowing / gas[cell], blowing / 2, basePullOf(star, orbit, height));
       }
       if (gale !== null && edges[cell + 1] > gale.from) {
         const gust = Math.min(1, Real.log(edges[cell + 1] / gale.from) / stride) * gale.rate;
         const sphere = 4 * Math.PI * orbit * orbit * (height / Math.sqrt(1 + height * height));
-        const pull = (GRAVITY * star) / (orbit * orbit);
-        leaving += gust;
-        lifted += gust * entrainedOf(gale.taking / sphere, pull, squared, load);
+        lift(gust, gale.taking / sphere, (GRAVITY * star) / (orbit * orbit));
       }
       gusts[cell] = leaving;
-      carried[cell] = leaving > 0 ? lifted / leaving : 1;
+      lifted[cell] = little;
+      carried[cell] = much;
     }
   };
 
@@ -468,86 +574,122 @@ export function dustOf(
     }
   };
 
-  const pebblesOver = (kind: number, edge: number) => {
-    if (edge >= count || !(passed[edge] < 1) || !(outward[edge] < 0)) {
-      return 0;
-    }
-    const [size, round] = [stokes[edge], 2 * Math.PI * edges[edge]];
-    const carried = gas[edge] > TRACE ? -flows[edge] / (round * gas[edge]) : 0;
-    const slid = drifts[edge] / acrossOf(large, edge, drifts[edge]);
-    const inward = -(carried + slid * size) / (1 + size * size);
-    const pebbles = round * frozen[kind][edge] * large[edge] * Math.max(0, inward);
-    return Math.min(-outward[edge], pebbles) * (1 - passed[edge]);
+  const landingOf = (cell: number, falling: number) => falling * (drops[cell + 1] - drops[cell]);
+
+  const landedLarge = (cell: number) => {
+    const { least, fresh } = grains;
+    const apart = Math.sqrt(least * Math.max(fresh, sizes[cell]));
+    return apart < fresh ? 1 - underOf(apart / fresh, 0.5, Math.sqrt(least / fresh)) : 0;
   };
 
-  const carry = (kind: number, span: number, falling: number, isStopped: boolean) => {
-    const [lying, share] = [laid[kind], frozen[kind]];
-    const blownAt = (cell: number) =>
-      gusts[cell] * areas[cell] * (1 - share[cell] * (1 - carried[cell]));
-    const sweptAt = (cell: number) => (isStopped ? swept[cell] * share[cell] * large[cell] : 0);
-    for (let edge = 0; edge <= count; edge++) {
-      const [near, far] = [Math.max(0, edge - 1), Math.min(count - 1, edge)];
-      const isBetween = edge > 0 && edge < count;
-      const between = isBetween ? Math.sqrt(gas[near] * gas[far]) : gas[far];
-      const round = 2 * Math.PI * edges[edge];
-      const carried = between > TRACE ? -flows[edge] / (round * between) : 0;
-      const size = acrossOf(stokes, edge, drifts[edge]);
-      const loose = acrossOf(share, edge, drifts[edge]);
-      outward[edge] =
-        round *
-        (carried * (1 - loose) + (loose * (carried + drifts[edge] * size)) / (1 + size * size));
-      caught[edge] = isStopped ? pebblesOver(kind, edge) : 0;
-      if (isStopped && passed[edge] === 0) {
-        outward[edge] += caught[edge];
-        caught[edge] = 0;
-      }
-      giving[edge] = edge > 0 ? Math.max(0, outward[edge]) : 0;
-      taking[edge] = edge < count ? Math.max(0, -outward[edge]) : 0;
-      if (isBetween && gas[near] > TRACE && gas[far] > TRACE) {
-        const lagging = size * loose;
-        const spread =
-          (stirs[edge] * squaredSoundOf((heat[near] + heat[far]) / 2)) /
-          (edgeTurns[edge] * (1 + lagging * lagging));
-        const mixing = (spread * between * round) / (places[far] - places[near]);
-        const steep = (outward[edge] * between) / mixing;
-        const against = againstOf(steep);
-        giving[edge] = (mixing * (against + steep)) / gas[near];
-        taking[edge] = (mixing * against) / gas[far];
-        caught[edge] *= between / gas[far];
-      }
+  const waft = (kind: number, span: number, falling: number) => {
+    const [gone, share] = [vapour[kind], frozen[kind]];
+    for (let cell = 0; cell < count; cell++) {
+      const own = areas[cell] / span;
+      const landing = landingOf(cell, falling) * shares[kind] * (1 - share[cell]);
+      const from = ofGas.giving[cell];
+      let middle = own + gusts[cell] * areas[cell] + ofGas.giving[cell + 1] + ofGas.taking[cell];
+      middle += cell > 0 ? from * upper[cell - 1] : 0;
+      upper[cell] = -ofGas.taking[cell + 1] / middle;
+      right[cell] = (own * gone[cell] + landing + (cell > 0 ? from * right[cell - 1] : 0)) / middle;
+    }
+    gone[count - 1] = right[count - 1];
+    for (let cell = count - 2; cell >= 0; cell--) {
+      gone[cell] = right[cell] - upper[cell] * gone[cell + 1];
     }
     for (let cell = 0; cell < count; cell++) {
-      middle[cell] =
-        areas[cell] / span + blownAt(cell) + sweptAt(cell) + giving[cell + 1] + taking[cell];
-      upper[cell] = caught[cell + 1] - taking[cell + 1];
-      right[cell] =
-        (areas[cell] * lying[cell]) / span +
-        falling * (drops[cell + 1] - drops[cell]) * shares[kind];
-      if (cell > 0) {
-        const factor = -giving[cell] / middle[cell - 1];
-        middle[cell] -= factor * upper[cell - 1];
-        right[cell] -= factor * right[cell - 1];
-      }
+      books.blown += gusts[cell] * areas[cell] * gone[cell] * span;
     }
-    lying[count - 1] = right[count - 1] / middle[count - 1];
+    books.fallen += ofGas.taking[0] * gone[0] * span;
+    books.beyond += ofGas.giving[count] * gone[count - 1] * span;
+  };
+
+  const carry = (kind: number, span: number, falling: number) => {
+    const [lying, grown, share] = [fine[kind], coarse[kind], frozen[kind]];
+    for (let cell = 0; cell < count; cell++) {
+      const own = areas[cell] / span;
+      const milling = sweeping[cell] * areas[cell];
+      const grinding = breaking[cell] * areas[cell];
+      const landing = landingOf(cell, falling) * shares[kind] * share[cell];
+      const heavy = landing > 0 ? landing * landedLarge(cell) : 0;
+      let kept = own + lifted[cell] * areas[cell] + ofBits.giving[cell + 1] + ofBits.taking[cell];
+      let stayed = own + lossIn(cell);
+      let [over, under] = [-grinding, -milling];
+      let [first, second] = [own * lying[cell] + landing - heavy, own * grown[cell] + heavy];
+      if (cell > 0) {
+        const [low, high] = [ofBits.giving[cell], ofLumps.giving[cell]];
+        const at = cell - 1;
+        kept += low * across[at] + high * toward[at];
+        stayed += low * slant[at] + high * aside[at];
+        over += low * slant[at];
+        under += high * toward[at];
+        first += low * bitsGot[at];
+        second += high * lumpsGot[at];
+      }
+      const [top, bottom] = [kept - under, stayed - over];
+      const whole = top * stayed - over * kept;
+      const [up, down] = [-ofBits.taking[cell + 1], caught[cell + 1] - ofLumps.taking[cell + 1]];
+      across[cell] = (bottom * up) / whole;
+      slant[cell] = (-over * down) / whole;
+      toward[cell] = (-under * up) / whole;
+      aside[cell] = (top * down) / whole;
+      bitsGot[cell] = (bottom * first - over * second) / whole;
+      lumpsGot[cell] = (top * second - under * first) / whole;
+    }
+    lying[count - 1] = bitsGot[count - 1];
+    grown[count - 1] = lumpsGot[count - 1];
     for (let cell = count - 2; cell >= 0; cell--) {
-      lying[cell] = (right[cell] - upper[cell] * lying[cell + 1]) / middle[cell];
+      const [little, much] = [lying[cell + 1], grown[cell + 1]];
+      lying[cell] = bitsGot[cell] - across[cell] * little - slant[cell] * much;
+      grown[cell] = lumpsGot[cell] - toward[cell] * little - aside[cell] * much;
     }
     for (let edge = 0; edge < count; edge++) {
-      const net = taking[edge] * lying[edge] - (edge > 0 ? giving[edge] * lying[edge - 1] : 0);
-      passing[edge] += net * acrossOf(share, edge, drifts[edge]);
+      passing[edge] +=
+        ofLumps.taking[edge] * grown[edge] -
+        (edge > 0 ? ofLumps.giving[edge] * grown[edge - 1] : 0);
     }
-    if (isStopped) {
-      for (let cell = 0; cell < count; cell++) {
-        eaten[cell] += (caught[cell] + sweptAt(cell)) * lying[cell] * span;
-      }
+    for (let cell = 0; cell < count; cell++) {
+      eaten[cell] += (caught[cell] + swept[cell]) * grown[cell] * span;
+      books.blown +=
+        (lifted[cell] * lying[cell] + carried[cell] * grown[cell]) * areas[cell] * span;
     }
     books.landed += falling * drops[count] * shares[kind] * span;
     books.fallen += falling * drops[0] * shares[kind] * span;
-    books.fallen += (taking[0] - caught[0]) * lying[0] * span;
-    books.beyond += giving[count] * lying[count - 1] * span;
+    books.fallen +=
+      (ofBits.taking[0] * lying[0] + (ofLumps.taking[0] - caught[0]) * grown[0]) * span;
+    books.beyond +=
+      (ofBits.giving[count] * lying[count - 1] + ofLumps.giving[count] * grown[count - 1]) * span;
+  };
+
+  const lossIn = (cell: number) =>
+    carried[cell] * areas[cell] + swept[cell] + ofLumps.giving[cell + 1] + ofLumps.taking[cell];
+
+  const weigh = (span: number, falling: number) => {
     for (let cell = 0; cell < count; cell++) {
-      books.blown += blownAt(cell) * lying[cell] * span;
+      const own = areas[cell] / span;
+      let [floating, landing] = [0, 0];
+      for (const kind of KINDS.keys()) {
+        floating += fine[kind][cell];
+        landing += falling > 0 ? shares[kind] * frozen[kind][cell] : 0;
+      }
+      let middle = own + lossIn(cell) + breaking[cell] * areas[cell];
+      let sum = (own * held[cell] + sweeping[cell] * areas[cell] * floating) * sizes[cell];
+      if (landing > 0) {
+        sum += landing * landingOf(cell, falling) * landedLarge(cell) * grains.fresh;
+      }
+      if (cell > 0) {
+        middle += ofLumps.giving[cell] * upper[cell - 1];
+        sum += ofLumps.giving[cell] * right[cell - 1];
+      }
+      upper[cell] = (caught[cell + 1] - ofLumps.taking[cell + 1]) / middle;
+      right[cell] = sum / middle;
+    }
+    for (let cell = count - 1; cell >= 0; cell--) {
+      right[cell] -= cell < count - 1 ? upper[cell] * right[cell + 1] : 0;
+    }
+    for (let cell = 0; cell < count; cell++) {
+      const lying = KINDS.reduce((sum, _, kind) => sum + coarse[kind][cell], 0);
+      sizes[cell] = lying > 0 ? Math.max(grains.fresh, right[cell] / lying) : grains.fresh;
     }
   };
 
@@ -577,37 +719,38 @@ export function dustOf(
 
   const turn = (span: number, falling: number) => {
     for (let cell = 0; cell < count; cell++) {
-      const fell = (falling * (drops[cell + 1] - drops[cell]) * span) / areas[cell];
+      const fell = (landingOf(cell, falling) * span) / areas[cell];
       const more = (turns[cell] * span) / (2 * Math.PI);
       rounds[cell] = gas[cell] > TRACE ? (rounds[cell] + more) / (1 + fell / gas[cell]) : 0;
     }
   };
 
-  const bind = (cell: number, share: number, body: number) => {
+  const bind = (cell: number, mass: number, body: number) => {
     const lying = whole[cell];
+    const share = Math.min(1, mass / lumps[cell]);
     for (const kind of KINDS.keys()) {
-      const turned = share * frozen[kind][cell] * laid[kind][cell];
-      laid[kind][cell] -= turned;
+      const turned = share * coarse[kind][cell];
+      coarse[kind][cell] -= turned;
       made[kind][cell] += turned;
       whole[cell] += turned;
       warmth[cell] += turned * heat[cell];
       solid[cell] -= turned;
       books.turned += turned * areas[cell];
     }
+    lumps[cell] *= 1 - share;
     bodies[cell] += (whole[cell] - lying) * Real.log(body);
   };
 
   const thickIn = (cell: number) => {
     const top = tops[cell];
     const stirred = (stirs[cell] + stirs[cell + 1]) / 2;
-    if (!(top > clumping.least)) {
+    const { ratio, lean } = leanIn(cell);
+    const [low, high] = [Math.max(ratio, clumping.least / top), Math.min(1, clumping.most / top)];
+    if (!(high > low) || !(lumps[cell] > 0)) {
       return { share: 0, size: clumping.least, needed: needing(clumping.least, stirred, cell) };
     }
-    const steep = large[cell] === grains.large.broken ? 0.5 : 1.5;
-    const [low, high] = [clumping.least / top, Math.min(1, clumping.most / top)];
-    const [under, within] = [Real.pow(low, steep), Real.pow(high, steep)];
-    const share = within - under;
-    const size = ((steep / (steep + 1)) * top * (high * within - low * under)) / share;
+    const share = underOf(high, lean, ratio) - underOf(low, lean, ratio);
+    const size = top * meanSizeOf(low, high, lean);
     return { share, size, needed: needing(size, stirred, cell) };
   };
 
@@ -618,7 +761,7 @@ export function dustOf(
 
   const clump = (span: number) => {
     for (let cell = 0; cell < count; cell++) {
-      if (!(tops[cell] > clumping.least)) {
+      if (!(tops[cell] > clumping.least) || !(lumps[cell] > 0)) {
         continue;
       }
       const { share, size, needed } = thickIn(cell);
@@ -626,7 +769,7 @@ export function dustOf(
       if (solid[cell] > most) {
         const settling = clumping.pace * share * size * turns[cell];
         const left = Math.max(most / solid[cell], Real.exp(-settling * span));
-        bind(cell, 1 - left, bodyIn(cell, solid[cell] * share));
+        bind(cell, (1 - left) * solid[cell], bodyIn(cell, solid[cell] * share));
       }
     }
   };
@@ -634,14 +777,14 @@ export function dustOf(
   const gather = (span: number) => {
     for (let cell = 0; cell < count; cell++) {
       const sprung = (2 * Math.PI * (rounds[cell] - traps.sprung)) / turns[cell];
-      if (!(sprung > 0) || !(solid[cell] > 0)) {
+      if (!(sprung > 0) || !(lumps[cell] > 0)) {
         continue;
       }
       const [size, round] = [stokes[cell], 2 * Math.PI * places[cell]];
       const drifting = ((-(drifts[cell] + drifts[cell + 1]) / 2) * size) / (1 + size * size);
-      const inward = Math.max(0, Math.min(drifting, passing[cell] / (round * solid[cell])));
+      const inward = Math.max(0, Math.min(drifting, passing[cell] / (round * lumps[cell])));
       const joining = joiningOf(tops[cell]);
-      const flux = round * inward * solid[cell] * joining;
+      const flux = round * inward * lumps[cell] * joining;
       const lasting = (traps.turns * 2 * Math.PI) / turns[cell];
       const body = flux > 0 ? bodyIn(cell, thickIn(cell).needed) : 0;
       if (flux * traps.share * lasting > body) {
@@ -649,7 +792,7 @@ export function dustOf(
         const share = -Real.expm1(
           (-traps.share * inward * joining * Math.min(span, sprung)) / (traps.apart * height),
         );
-        bind(cell, share, body);
+        bind(cell, share * lumps[cell], body);
       }
     }
   };
@@ -669,23 +812,20 @@ export function dustOf(
     }
     read(half);
     freeze();
-    grow(span, falling);
+    grow(span);
     blow(half);
+    stopAt(stops);
     slide();
-    const isStopped = stops.length > 0;
-    if (isStopped) {
-      stopAt(stops);
-      eaten.fill(0);
-    }
+    eaten.fill(0);
     passing.fill(0);
     for (const kind of KINDS.keys()) {
       if (shares[kind] > 0) {
-        carry(kind, span, falling, isStopped);
+        waft(kind, span, falling);
+        carry(kind, span, falling);
       }
     }
-    if (isStopped) {
-      deal(stops, got);
-    }
+    weigh(span, falling);
+    deal(stops, got);
     freeze();
     turn(span, falling);
     clump(span);
@@ -695,10 +835,13 @@ export function dustOf(
 
   if (infall === undefined) {
     read(0);
+    const part = landedLarge(0);
     for (const kind of KINDS.keys()) {
       for (let cell = 0; cell < count; cell++) {
-        laid[kind][cell] = shares[kind] * gas[cell];
-        books.landed += laid[kind][cell] * areas[cell];
+        const lying = shares[kind] * gas[cell];
+        coarse[kind][cell] = part * lying;
+        fine[kind][cell] = lying - coarse[kind][cell];
+        books.landed += lying * areas[cell];
       }
     }
     freeze();
@@ -724,18 +867,18 @@ export function dustOf(
       return got;
     },
     held: () =>
-      laid.reduce(
+      [...fine, ...coarse, ...vapour].reduce(
         (sum, lying) => lying.reduce((all, surface, cell) => all + surface * areas[cell], sum),
         0,
       ),
-    solidAt: (orbit) => solid[cellOf(orbit)] * large[cellOf(orbit)],
+    solidAt: (orbit) => lumps[cellOf(orbit)],
     stokesAt: (orbit) => stokes[cellOf(orbit)],
     grainsAt: (orbit) => {
       const cell = cellOf(orbit);
       return {
         solid: solid[cell],
-        largest: tops[cell] > 0 ? tops[cell] / dragIn(cell) : grains.fresh,
-        steep: large[cell] === grains.large.broken ? 3.5 : 2.5,
+        largest: sizes[cell],
+        steep: tops[cell] > 0 ? 4 - leanIn(cell).lean : grains.steep.broken,
       };
     },
     dipAt: (orbit, height) => {

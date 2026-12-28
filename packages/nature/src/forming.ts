@@ -168,6 +168,7 @@ const SYNC = {
   settled: 1e4 * YEAR,
   drift: 0.05,
   fed: 0.1,
+  crumb: 1e-4 * EARTH_MASS,
   closing: 0.25,
   last: 1e-3,
 };
@@ -998,7 +999,7 @@ export function formingOf(
     sync = Math.min(sync, SYNC.dust * Math.max(time, SYNC.settled));
     for (const entry of entries) {
       const { fed } = entry.core;
-      sync = fed > 0 ? Math.min(sync, (SYNC.fed * massOf(entry)) / fed) : sync;
+      sync = fed > 0 ? Math.min(sync, (SYNC.fed * (massOf(entry) + SYNC.crumb)) / fed) : sync;
     }
     for (const [group, pace] of turning) {
       const most = group[0].room / sync;
