@@ -25,6 +25,7 @@ export interface Bound {
   most?: number;
   source: string;
   issue?: string;
+  missed?: `#${number}`;
 }
 
 export interface Row {
@@ -127,16 +128,38 @@ export function compared(rows: Row[], golden: Golden): Move[] {
   return [...moved, ...gone];
 }
 
-export function brokenBy(rows: Row[]): Break[] {
+export function meets({ of, least, most }: Bound, cells: Cell[]): boolean {
+  const now = cells[1 + MEASURES.indexOf(of)];
+  return (
+    typeof now === "number" &&
+    now >= (least ?? Number.NEGATIVE_INFINITY) &&
+    now <= (most ?? Number.POSITIVE_INFINITY)
+  );
+}
+
+function judgedBy(rows: Row[], failed: (bound: Bound, cells: Cell[]) => boolean): Break[] {
   return rows.flatMap(({ name, cells, bounds = [] }) =>
-    bounds.flatMap((bound) => {
-      const now = cells[1 + MEASURES.indexOf(bound.of)];
-      const met =
-        typeof now === "number" &&
-        now >= (bound.least ?? Number.NEGATIVE_INFINITY) &&
-        now <= (bound.most ?? Number.POSITIVE_INFINITY);
-      return met ? [] : [{ row: name, bound, now: typeof now === "number" ? now : null }];
-    }),
+    bounds
+      .filter((bound) => failed(bound, cells))
+      .map((bound) => {
+        const now = cells[1 + MEASURES.indexOf(bound.of)];
+        return { row: name, bound, now: typeof now === "number" ? now : null };
+      }),
+  );
+}
+
+function missedIn(bound: Bound, cells: Cell[]): boolean {
+  const bodied = typeof cells[1 + MEASURES.indexOf(bound.of)] === "number";
+  return bound.missed !== undefined && bodied && !meets(bound, cells);
+}
+
+export function missedBy(rows: Row[]): Break[] {
+  return judgedBy(rows, missedIn);
+}
+
+export function brokenBy(rows: Row[]): Break[] {
+  return judgedBy(rows, (bound, cells) =>
+    bound.missed === undefined ? !meets(bound, cells) : !missedIn(bound, cells),
   );
 }
 

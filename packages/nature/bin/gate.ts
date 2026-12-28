@@ -12,6 +12,7 @@ import {
   type Golden,
   MEASURES,
   type Move,
+  missedBy,
   type Row,
 } from "../gate/compare.ts";
 import {
@@ -248,7 +249,9 @@ function table(rows: Row[]): void {
   for (const { name, cells, bounds = [] } of rows) {
     const [kind, ...rest] = cells;
     const said = rest.map((cell) => String(cell).padStart(CELL_WIDTH)).join("");
-    const issues = [...new Set(bounds.flatMap(({ issue }) => issue ?? []))].join(" ");
+    const issues = [...new Set(bounds.flatMap(({ issue, missed }) => missed ?? issue ?? []))].join(
+      " ",
+    );
     print(`  ${name.padEnd(NAME_WIDTH)}${String(kind).padEnd(KIND_WIDTH)}${said}  ${issues}`);
   }
 }
@@ -258,9 +261,17 @@ function moveLine({ row, of, old, now }: Move): string {
 }
 
 function breakLine({ row, bound, now }: Break): string {
-  const { of, least, most, source, issue } = bound;
+  const { of, least, most, source, issue, missed } = bound;
   const span = `${least ?? "any"} to ${most ?? "any"}`;
-  return `  out of bounds: ${row}, ${of} ${now ?? "none"} is not ${span} (${source}${issue === undefined ? "" : `, ${issue}`})`;
+  const met = missed !== undefined && now !== null;
+  const said = met ? `is ${span} again, so its mark is to be taken away` : `is not ${span}`;
+  const tied = missed ?? issue;
+  return `  out of bounds: ${row}, ${of} ${now ?? "none"} ${said} (${source}${tied === undefined ? "" : `, ${tied}`})`;
+}
+
+function missLine({ row, bound, now }: Break): string {
+  const { of, least, most, source, missed } = bound;
+  return `  known miss: ${row}, ${of} ${now} is not ${least ?? "any"} to ${most ?? "any"} (${source}, ${missed})`;
 }
 
 function readGolden(): Record<string, Golden> {
@@ -463,10 +474,12 @@ async function judge(): Promise<void> {
   const judged: Judged[] = [];
   let moved = 0;
   let broken = 0;
+  let known = 0;
   for (const group of chosen.filter((each) => each !== "time")) {
     const rows = group === "hash" ? hashed(told) : rowsIn(told, group);
     const moves = compared(rows, golden[group] ?? {});
     const breaks = brokenBy(rows);
+    const misses = missedBy(rows);
     const bounds = rows.reduce((sum, row) => sum + (row.bounds?.length ?? 0), 0);
     print(
       `${group}: ${rows.length} rows, ${bounds} bounds, ` +
@@ -475,7 +488,11 @@ async function judge(): Promise<void> {
     if (group !== "hash" && (values.list || values.group !== undefined)) {
       table(rows);
     }
-    for (const line of [...breaks.map(breakLine), ...moves.map(moveLine)]) {
+    for (const line of [
+      ...breaks.map(breakLine),
+      ...misses.map(missLine),
+      ...moves.map(moveLine),
+    ]) {
       print(line);
     }
     accepted[group] = acceptedOf(rows, golden[group] ?? {});
@@ -487,6 +504,7 @@ async function judge(): Promise<void> {
     });
     moved += moves.length;
     broken += breaks.length;
+    known += misses.length;
   }
   const apart = bodyParts.length > 0 ? stepsTold(bodyParts, told, readParted()) : 0;
   if (chosen.includes("time")) {
@@ -517,6 +535,7 @@ async function judge(): Promise<void> {
       ...(share === null ? {} : { steal: share.steal }),
     });
   }
+  print(`bounds: ${broken} out of bounds, ${known} known ${known === 1 ? "miss" : "misses"}`);
 }
 
 function sideBySide(coarse: Row[], fine: Row[]): void {

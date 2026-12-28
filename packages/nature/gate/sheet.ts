@@ -27,7 +27,7 @@ const SAYS: Record<string, string> = {
   solar:
     "The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 billion years under the light of their own orbit: an Earth of 4.12 oceans and no life, Mars with the oceans after its name, a cold world of the mass and light of Mars with several times its water, whose heat no published work gives and no bound holds, Mercury and the Moon with the share of their mass in water after theirs, Ganymede under the light of the Earth and under its own, Europa and Titan.",
   venus:
-    "A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion years, made with the oceans of the Earth after its name, of which its core keeps about half, as the bounds of the free rows say, turning once in a day (free). Venus as measured is reached from at least one water inside the range published runs reach it from: each free row that meets it carries it, and the others are guards held at the oxygen they give.",
+    "A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion years, made with the oceans of the Earth after its name, of which its core keeps about half, as the bounds of the free rows say, turning once in a day (free). Venus as measured is reached from at least one water inside the range published runs reach it from: each free row that meets it carries it, or the one marked missed where none does, and the others are guards held at the oxygen they give.",
   twins:
     "Bodies of made systems at a threshold, laid alone by `probeOf` with all their system gave them, at their own age or at the age after the name in billions of years.",
   made: "The Solar System of the runs R0 and `tuned` (`docs/nature/solar-system.md`), told and laid as one given system, each body read at 4.567 billion years.",
@@ -53,12 +53,12 @@ export function headOf(golden: string, rows: string): string {
     `\`packages/nature/gate/rows.ts\` ${rows}, laying no body: each row as \`pnpm gate --accept\` ` +
     `last kept it, which a passing \`pnpm gate\` holds within ${heat} percent in heat and a factor ` +
     `of ${TOLERANCE.factor} in every other measure, and the bounds of \`rows.ts\` with their sources ` +
-    "and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as " +
+    "and issues, one the model does not meet marked missed. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as " +
     "partial pressures in bar; open sea and ice as shares of the face."
   );
 }
 
-function boundText({ of, least, most, source, issue }: Bound): string {
+function boundText({ of, least, most, source, issue, missed }: Bound): string {
   const unit = UNITS[of];
   const span =
     least === undefined
@@ -66,7 +66,12 @@ function boundText({ of, least, most, source, issue }: Bound): string {
       : most === undefined
         ? `${least} ${unit} or more`
         : `${least} to ${most} ${unit}`;
-  return `${of} ${span} (${source}${issue === undefined ? "" : `, ${issue}`})`;
+  const told = [
+    source,
+    ...(issue === undefined ? [] : [issue]),
+    ...(missed === undefined ? [] : [`missed, ${missed}`]),
+  ];
+  return `${of} ${span} (${told.join(", ")})`;
 }
 
 function table({ group, rows, bounds }: Grouped): string[] {

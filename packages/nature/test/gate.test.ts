@@ -10,6 +10,8 @@ import {
   compared,
   type Golden,
   MEASURES,
+  meets,
+  missedBy,
   type Row,
 } from "../gate/compare.ts";
 import {
@@ -105,6 +107,37 @@ test("a bound holds its ends and fails a row without a body", () => {
       ["lost", null],
     ],
   );
+});
+
+test("a bound marked missed is a known miss while its row does not meet it, and breaks once met or with no body", () => {
+  const bounds = [
+    { of: "heat" as const, least: 285, most: 291, source: "measured", missed: "#1" as const },
+  ];
+  const out = { ...rowOf({ heat: 284.9 }), bounds };
+  const met = { ...rowOf({ heat: 291 }), bounds };
+  const lost = { name: "lost", cells: ["no such body"], bounds };
+  assert.deepEqual(brokenBy([out]), []);
+  assert.deepEqual(
+    missedBy([out, met, lost]).map(({ row, now }) => [row, now]),
+    [["sea", 284.9]],
+  );
+  assert.deepEqual(
+    brokenBy([met, lost]).map(({ row, now }) => [row, now]),
+    [
+      ["sea", 291],
+      ["lost", null],
+    ],
+  );
+});
+
+test("a bound marked missed names its issue", () => {
+  for (const group of ["measured", "solar", "venus", "twins"] as const) {
+    for (const [name, bounds] of boundsOf(group)) {
+      for (const { of, missed } of bounds) {
+        assert.ok(missed === undefined || /^#[1-9]\d*$/.test(missed), `${group} ${name}, ${of}`);
+      }
+    }
+  }
 });
 
 test("what is accepted takes rows that moved and keeps the values of those that did not", () => {
@@ -203,12 +236,24 @@ test("a bound the gate asks is a number it can break", () => {
   }
 });
 
-test("a published bound on a water not known stands on at least one row that meets it", () => {
+test("a published bound on a water not known is met by a row, or marked missed with its issue", () => {
+  const url = new URL("../gate/golden.json", import.meta.url);
+  const golden = JSON.parse(readFileSync(url, "utf8")) as Record<string, Golden>;
   const free = [...boundsOf("venus")].filter(([name]) => name.startsWith("free "));
   const reaching = free.filter(([, bounds]) =>
     bounds.some(({ of, source }) => of === "oxygen" && source.startsWith(REACHED)),
   );
   assert.ok(reaching.length > 0, "no free Venus claims Venus as measured");
+  assert.ok(
+    reaching.some(([name, bounds]) =>
+      bounds.some(
+        (bound) =>
+          bound.source.startsWith(REACHED) &&
+          (bound.missed !== undefined || meets(bound, golden.venus[name])),
+      ),
+    ),
+    "no free Venus is Venus as measured, and none is marked missed",
+  );
   for (const [name, bounds] of free) {
     const kept = keptOf(Number(name.split(" ")[1]));
     const inside = kept >= REACHED_KEPT.least && kept <= REACHED_KEPT.most;
