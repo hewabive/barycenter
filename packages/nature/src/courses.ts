@@ -3,6 +3,7 @@ import * as Real from "./real.ts";
 import type { Step } from "./resonance.ts";
 import { poleAt } from "./swings.ts";
 import type { Body, Plane, Scheme, Sketch, Vector } from "./types.ts";
+import { cross, dot, lengthOf, scale as scaled, subtract } from "./vector.ts";
 
 export interface Lamp {
   source: number;
@@ -15,6 +16,7 @@ const KEPLER_MOST = 40;
 const KEPLER_EXACT = 1e-12;
 const KEPLER_STEEP = 0.8;
 const KEPLER_LEAD = 0.85;
+const SEASONS_BY_LEAN = 2;
 export const LAMP_LEAST = 1e-3;
 const CHASE_SHARP = 0.97;
 const ALONE = { ahead: 0, sway: 0, lane: 0, year: 1, phase: 0 };
@@ -329,8 +331,7 @@ export function positionOf(system: Sketch, id: number, tick: number, real = fals
   return placesOf(system, tick, real).at[id];
 }
 
-export function heatAt(system: Sketch, id: number, tick: number): number {
-  const { heat, coldest, hottest } = system.bodies[id].physics;
+export function litPathOf(system: Sketch, id: number): Body {
   let path = system.bodies[id];
   while (path.parent !== null) {
     const host = system.bodies[path.parent];
@@ -339,6 +340,12 @@ export function heatAt(system: Sketch, id: number, tick: number): number {
     }
     path = host;
   }
+  return path;
+}
+
+export function heatAt(system: Sketch, id: number, tick: number): number {
+  const { heat, coldest, hottest } = system.bodies[id].physics;
+  const path = litPathOf(system, id);
   const oval = path.physics.stretch;
   if (path.parent === null || oval <= 0 || hottest - coldest <= 0) {
     return heat;
@@ -350,6 +357,28 @@ export function heatAt(system: Sketch, id: number, tick: number): number {
   return now >= 1
     ? heat + ((hottest - heat) * (now - 1)) / (share(1 - oval) - 1)
     : heat - ((heat - coldest) * (1 - now)) / (1 - share(1 + oval));
+}
+
+export function seasonAt(system: Sketch, id: number, tick: number, real = false): number {
+  const body = system.bodies[id];
+  const path = litPathOf(system, id);
+  if (path.parent === null) {
+    return 0;
+  }
+  const oval = path.physics.stretch;
+  const { shift } = poseOf(system, path.id, tick);
+  const part = (mean: number) => mean / (2 * Math.PI) - Math.floor(mean / (2 * Math.PI));
+  const pole = poleOf(body);
+  const axis = planeOf(real ? path : stoodOf(path));
+  const summer = subtract(pole, scaled(axis, dot(pole, axis)));
+  if (!(lengthOf(summer) > SEASONS_BY_LEAN * oval)) {
+    return part(path.phase + (2 * Math.PI * tick) / path.year + shift);
+  }
+  const out = courseOf(path, angleAt(path, tick, shift, real), real);
+  const half = Real.atan2(-dot(axis, cross(summer, out)), -dot(summer, out)) / 2;
+  const anomaly =
+    2 * Real.atan2(Math.sqrt(1 - oval) * Real.sin(half), Math.sqrt(1 + oval) * Real.cos(half));
+  return part(anomaly - oval * Real.sin(anomaly));
 }
 
 export function poleOf(body: Pick<Body, "tilt" | "swing">): Vector {

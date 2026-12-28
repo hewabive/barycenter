@@ -12,6 +12,7 @@ export {
   type Lamp,
   lampsAt,
   lampsOf,
+  litPathOf,
   midplaneOf,
   ovalOf,
   type Places,
@@ -20,6 +21,7 @@ export {
   poleOf,
   poseOf,
   positionOf,
+  seasonAt,
   spinOf,
   stoodOf,
   swayOf,
@@ -81,6 +83,7 @@ export { activeRossby, FLARE_ENERGIES, type Glare, glareOf, xrayShare } from "./
 export {
   CUTS,
   coveredShare,
+  lineAt,
   MIDDLES,
   type Profile,
   profileAt,

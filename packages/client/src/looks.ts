@@ -18,6 +18,7 @@ import {
   groundFlat,
   HOUR,
   holeRadius,
+  lineAt,
   MIDDLES,
   moltenOf,
   normalize,
@@ -43,6 +44,7 @@ import {
   upperAirOf,
   type Vector,
   WEIGHTS,
+  type Winter,
   wrapped,
 } from "@barycenter/nature";
 import { Color } from "three";
@@ -1132,10 +1134,13 @@ function openLit({ bands }: Physics): number {
   return open / lit;
 }
 
+export type Spells = NonNullable<Winter["spells"]>;
+
 export interface Rime {
   sea: number[];
   land: number[];
   winter: [sea: number, land: number][];
+  spells: Spells | null;
   thaw: [from: number, to: number];
   facing: boolean;
   afloat: number;
@@ -1282,6 +1287,7 @@ export function rimeOf(physics: Physics): Rime {
     sea: outerOf(sea),
     land: outerOf(land),
     winter: shares,
+    spells: winter?.spells ?? null,
     thaw: thawOf(shares),
     facing: bands?.facing ?? false,
     afloat,
@@ -1291,17 +1297,62 @@ export function rimeOf(physics: Physics): Rime {
 
 export const PROFILE_TEXELS = 720;
 const CHANNELS = 4;
+const TEXEL_LINES = Array.from({ length: PROFILE_TEXELS }, (_, texel) =>
+  Math.sin(Math.PI * ((texel + 0.5) / PROFILE_TEXELS - 0.5)),
+);
+
+function offWinter(spells: number[], phase: number): number {
+  let whole = 0;
+  let least = 1;
+  for (let at = 0; at + 1 < spells.length; at += 2) {
+    whole += spells[at + 1] - spells[at];
+  }
+  for (let at = 0; at + 1 < spells.length; at += 2) {
+    const long = spells[at + 1] - spells[at];
+    const off = Math.abs(phase - (spells[at] + spells[at + 1]) / 2) % 1;
+    least = long > 0 ? Math.min(least, (2 * Math.min(off, 1 - off) * whole) / long) : least;
+  }
+  return least;
+}
+
+export function offWintersOf(spells: number[][], phase: number): number[] {
+  const offs = spells.map((own) => (own.length > 0 ? offWinter(own, phase) : null));
+  return offs.map((own, band) => {
+    for (let far = 0; far < offs.length; far++) {
+      const near = own ?? offs[band - far] ?? offs[band + far] ?? null;
+      if (near !== null) {
+        return near;
+      }
+    }
+    return 1;
+  });
+}
+
+export function wintersInto(
+  into: (texel: number, sea: number, land: number) => void,
+  { sea, land }: Spells,
+  phase: number,
+): void {
+  const [afloat, ashore] = [sea, land].map((spells) =>
+    spells.length > 0 ? offWintersOf(spells, phase) : null,
+  );
+  TEXEL_LINES.forEach((line, texel) => {
+    into(
+      texel,
+      afloat === null ? 1 : lineAt(afloat, line),
+      ashore === null ? 1 : lineAt(ashore, line),
+    );
+  });
+}
 
 export function profileOf(physics: Physics, layers: Layer[]): number[] {
   const flooded = floodedOf(physics);
-  const read = Array.from({ length: PROFILE_TEXELS }, (_, texel) =>
-    profileAt(physics, Math.sin(Math.PI * ((texel + 0.5) / PROFILE_TEXELS - 0.5))),
-  );
+  const read = TEXEL_LINES.map((line) => profileAt(physics, line));
   return [
     ...read.flatMap(({ frozen, snowed }) => [
       flooded === 0 ? 0 : frozen,
       flooded === 1 ? 0 : snowed,
-      0,
+      1,
       1,
     ]),
     ...read.flatMap(({ stores }) =>

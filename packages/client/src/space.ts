@@ -10,6 +10,7 @@ import {
   fallOf,
   heatAt,
   inflowOf,
+  litPathOf,
   midplaneOf,
   ORBIT_POWER,
   ovalOf,
@@ -24,6 +25,7 @@ import {
   type StarSystem,
   SUN_GLOW,
   SUN_MASS,
+  seasonAt,
   sectionOf,
   seenGlow,
   shownLight,
@@ -157,7 +159,7 @@ export interface Space {
   chart(): number;
   size(): { width: number; height: number };
   invalidate(): void;
-  clock(tick: number, pace: number, weather?: number): void;
+  clock(tick: number, pace: number, weather?: number, rate?: number): void;
   lively(busy: () => boolean): void;
   onFrame(listener: (elapsed: number) => void): void;
   onPresent(listener: () => void): void;
@@ -245,6 +247,10 @@ const NAME_HEIGHT = 20;
 const STAR_CLEAR = 1.7;
 const OVER_DISK = (20 * Math.PI) / 180;
 const SWING_LEAST = 0.005;
+const YEARS_SEEN = 0.1;
+const YEARS_BLURRED = 0.4;
+const SEASON_EASE = 400;
+const LONGEST_LAPSE = 100;
 const SWAY_LEAST = 0.03;
 const HALO_SLACK = 1.1;
 const BALL_SLACK = 1.5;
@@ -1174,6 +1180,8 @@ export function createSpace(
   let tick = 0;
   let pace = 0;
   let weather: number | null = null;
+  let rate = 0;
+  let flown = 0;
   let since = performance.now();
   let chart = real ? 0 : 1;
   let busy = () => false;
@@ -1325,6 +1333,8 @@ export function createSpace(
   const swung = looks.map(
     ({ body }) => body.physics.hottest > (1 + SWING_LEAST) * body.physics.coldest,
   );
+  const timely = looks.map(() => 1);
+  const years = looks.map((_, index) => litPathOf(system, index).year);
   const glaring = looks.filter((look) => look.halo > 0);
   const axis = new Vector3();
   const seat = new Vector3();
@@ -1799,6 +1809,14 @@ export function createSpace(
       const wide = (look.body.radius * pixels) / Math.max(gap, 1e-6);
       tiny[index] = 2 * wide < SPECK_PIXELS;
       look.recede(tiny[index]);
+      if (look.season !== undefined && !tiny[index]) {
+        const wanted = 1 - ramp(rate / years[index], YEARS_SEEN, YEARS_BLURRED);
+        const left = wanted - timely[index];
+        timely[index] =
+          Math.abs(left) < 0.01 ? wanted : timely[index] + left * Math.min(1, flown / SEASON_EASE);
+        stale = stale || timely[index] !== wanted;
+        look.season(seasonAt(system, index, shown, real), timely[index]);
+      }
       if (look === home || look === star || look === to || look === sharp) {
         continue;
       }
@@ -2202,6 +2220,7 @@ export function createSpace(
   const graded = () => (gaze.measured ? grader.grade(settled) : GRADES[0]);
   const draw = (now: number) => {
     stale = false;
+    flown = Math.min(LONGEST_LAPSE, now - presented);
     presented = now;
     const grade = graded();
     if (renderer.getPixelRatio() !== density * grade.share) {
@@ -2472,10 +2491,11 @@ export function createSpace(
     chart: () => chart,
     size: () => ({ width: stage.clientWidth, height: stage.clientHeight }),
     invalidate,
-    clock(nextTick, nextPace, nextWeather) {
+    clock(nextTick, nextPace, nextWeather, nextRate = nextPace) {
       tick = nextTick;
       pace = nextPace;
       weather = nextWeather ?? null;
+      rate = nextRate;
       since = performance.now();
       stale = true;
     },

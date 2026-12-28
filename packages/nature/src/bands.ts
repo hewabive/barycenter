@@ -89,6 +89,7 @@ import {
 } from "./vapor.ts";
 import { closingOf, flyingOf, leaverOf, MELTS_FROM, type Over } from "./watercaps.ts";
 import { brightWith, fittedShare, iceAlbedo, planck, type Whiteness } from "./whiteness.ts";
+import { NO_SPELLS, spanOf, spelled, spellsUnder } from "./winters.ts";
 
 export interface Lantern {
   share: number;
@@ -3272,6 +3273,8 @@ function banded(
     boiledDown(atSea, count, boiling);
   }
   let frozenAny = false;
+  const seaSpells: number[][] = [];
+  const landSpells: number[][] = [];
   for (let band = 0; band < BANDS && sea > 0; band++) {
     let weight = 0;
     let warmest = Number.NEGATIVE_INFINITY;
@@ -3289,7 +3292,9 @@ function banded(
       seaFrozen += heat < melting ? 1 : 0;
     }
     seaCold[band] = seaColdBand / weight;
-    seaWinter[band] = seaFrozen / count;
+    seaSpells[band] =
+      seaFrozen > 0 && seaFrozen < count ? spellsUnder(atSea, band, count, melting) : NO_SPELLS;
+    seaWinter[band] = seaSpells[band].length > 0 ? spanOf(seaSpells[band]) : seaFrozen / count;
     seaMargins[band] = warmest - melting;
     openMargins[band] = coldest - melting;
   }
@@ -3332,7 +3337,11 @@ function banded(
       landFrozen += onLand[at] < FREEZING ? 1 : 0;
     }
     landCold[band] = landColdBand / weight;
-    landWinter[band] = landFrozen / count;
+    landSpells[band] =
+      snowy && landFrozen > 0 && landFrozen < count
+        ? spellsUnder(onLand, band, count, FREEZING)
+        : NO_SPELLS;
+    landWinter[band] = landSpells[band].length > 0 ? spanOf(landSpells[band]) : landFrozen / count;
     landMargins[band] = snowy ? warmestQuarter(onLand, count, band) - FREEZING : 1;
   }
   const seaIce = new Array<number>(BANDS).fill(0);
@@ -3560,6 +3569,7 @@ function banded(
       sea: sea > 0 ? listOf(seaWinter) : [],
       land: snowy ? listOf(landWinter) : [],
       lands: sea > 0 ? [...lands] : [],
+      ...spelled(seaSpells, landSpells),
     },
     frost: {
       sea: seaIce,

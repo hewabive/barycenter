@@ -1078,6 +1078,8 @@ const SEA_DAPPLE = [0.3, 0.6];
 const LAND_DAPPLE = [0.8, 0.5];
 const DAPPLE_JITTER = 0.2;
 const WINTER_EDGE = 0.06;
+const WINTER_SWAY = 1.2;
+const WINTER_STRAY = 0.05;
 
 const SOLID_UNIFORMS = `
 uniform vec2 melt;
@@ -1121,6 +1123,7 @@ uniform vec4 held[3];
 uniform vec4 snowed[3];
 uniform sampler2D profile;
 uniform vec2 thaw;
+uniform float timely;
 uniform vec3 toward;
 
 float spanned(vec4 spans, vec4 softs, vec4 steeps, float line, float stray, float fuzz) {
@@ -1158,17 +1161,17 @@ const SOLID = `
   if (clime.x > 0.0) {
     float chill = clime.y * max(rise, 0.0) + stray;
     vec2 seasonal = vec2(0.0);
-    if (line <= thaw.x || line >= thaw.y) {
-      vec2 winter = texture2D(profile, vec2(northward, 0.25)).rg;
-      vec2 dapple = clamp(
-        vec2(
-          ${real(SEA_DAPPLE[0])} + ${real(SEA_DAPPLE[1])} * smoothstep(0.0, 0.22, -height),
-          ${real(LAND_DAPPLE[0])} - ${real(LAND_DAPPLE[1])} * rise
-        ) + ${real(DAPPLE_JITTER)} * other,
-        ${real(WINTER_EDGE)},
-        ${real(1 - WINTER_EDGE)}
-      );
-      seasonal = smoothstep(dapple - ${real(WINTER_EDGE)}, dapple + ${real(WINTER_EDGE)}, winter);
+    float strayed = northward + timely * ${real(WINTER_STRAY)} * other;
+    float met = sin((clamp(strayed, 0.0, 1.0) - 0.5) * ${real(Math.PI)});
+    if (met <= thaw.x || met >= thaw.y) {
+      vec4 winter = texture2D(profile, vec2(strayed, 0.25));
+      vec2 dapple = vec2(
+        ${real(SEA_DAPPLE[0])} + ${real(SEA_DAPPLE[1])} * smoothstep(0.0, 0.22, -height),
+        ${real(LAND_DAPPLE[0])} - ${real(LAND_DAPPLE[1])} * rise
+      ) + ${real(DAPPLE_JITTER)} * other;
+      vec2 off = winter.ba + ${real(WINTER_SWAY)} * winter.rg * (1.0 - winter.rg) * (dapple - 0.5);
+      vec2 from = clamp(mix(dapple, off, timely), ${real(WINTER_EDGE)}, ${real(1 - WINTER_EDGE)});
+      seasonal = smoothstep(from - ${real(WINTER_EDGE)}, from + ${real(WINTER_EDGE)}, winter.rg);
     }
     iced = max(spanned(held[0], held[1], held[2], line, chill, fuzz), seasonal.x);
     cold = frosted * max(spanned(snowed[0], snowed[1], snowed[2], line, chill, fuzz), seasonal.y);
