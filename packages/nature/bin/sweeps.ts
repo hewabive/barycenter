@@ -25,6 +25,7 @@ export const LANES: Group[] = [
   { threads: 4, kept: 20, files: ["lasting-11"] },
   { threads: 3, kept: 20, files: ["rings"] },
   { threads: 1, kept: 20, files: ["centres", "disks"] },
+  { threads: 4, kept: 20, files: ["lasting-12"] },
 ];
 const ENDING = ".sweep.ts";
 

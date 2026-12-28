@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { writeSync } from "node:fs";
 import { bounded } from "../bin/watch.ts";
 import { GIGAYEAR, type Plan, type Sketch, SUN_MASS, starborn } from "../src/index.ts";
 import { lossesOf, orbitThen, tracedSystem } from "../src/system.ts";
@@ -51,6 +52,7 @@ interface Asked {
   star: number | null;
   ladder: number[];
   parts: number[][];
+  before: number[];
 }
 
 export interface Known {
@@ -60,7 +62,9 @@ export interface Known {
 
 export const nothingKnown = (): Known => ({ reads: new Map(), stood: new Map() });
 
-const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map((age) => age * GIGAYEAR);
+export const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map(
+  (age) => age * GIGAYEAR,
+);
 const NEAR = 1e-6 * GIGAYEAR;
 const KEPT = 1e-3;
 const ICE_ALONE = 0.999;
@@ -73,27 +77,55 @@ const readIn = (seed: number, star: number | null, cuts: number[]): Asked => {
   const parts = ends
     .slice(1)
     .map((end, at) => ladder.filter((age) => age >= ends[at] && age <= end));
-  return { seed, star, ladder, parts };
+  return { seed, star, ladder, parts, before: [] };
 };
 const sun = (seed: number, cuts: number[] = []) => readIn(seed, SUN_MASS, cuts);
 const own = (seed: number, cuts: number[] = []) => readIn(seed, null, cuts);
+const halved = (asked: Asked, met: number): [Asked, Asked] => {
+  const edge = met * GIGAYEAR;
+  const half = (holds: (age: number) => boolean): Asked => ({
+    ...asked,
+    ladder: asked.ladder.filter(holds),
+    parts: asked.parts.filter((part) => part.every(holds)),
+  });
+  const before = asked.ladder.filter((age) => age < edge);
+  return [half((age) => age <= edge), { ...half((age) => age >= edge), before }];
+};
+const [YOUNG_39, OLD_39] = halved(
+  sun(39, [0.05, 0.08, 0.1, 0.13, 0.15, 0.19, 0.22, 0.28, 0.6, 1.01, 1.9, 9, 11.2]),
+  0.19,
+);
 export const LANES: Asked[][] = [
   [sun(34, [4.5, 9.17, 9.186, 9.3, 10.5]), own(24)],
   [sun(31, [4.5, 9, 10.126, 10.2, 10.5])],
-  [sun(27, [0.1, 10.5, 11.64]), sun(23), own(41), own(19), own(40), sun(1)],
+  [
+    sun(27, [0.1, 10.5, 11.64]),
+    sun(43),
+    sun(38),
+    sun(23),
+    own(16),
+    own(41),
+    own(19),
+    own(40),
+    sun(1),
+  ],
   [sun(35, [9, 10.186, 10.22]), sun(5), sun(6), sun(16), sun(20), own(22), own(26), sun(28)],
   [own(34, [1, 3.242, 3.382]), sun(29), sun(3), own(7), own(8), own(20), sun(13), own(21), own(1)],
   [sun(11, [10.5, 10.6]), sun(12), sun(14), sun(7), own(32), own(38), own(33), own(36), own(18)],
   [
     sun(37, [9.3]),
+    sun(32),
     own(35),
     sun(30),
-    sun(32),
+    own(12),
+    own(14),
     own(6),
     own(13),
     sun(4),
     own(31),
     sun(26),
+    own(23),
+    own(42),
     sun(21),
     own(28),
   ],
@@ -109,7 +141,7 @@ export const LANES: Asked[][] = [
     own(4),
     sun(18),
   ],
-  [sun(39, [11.2]), sun(43), sun(2), own(12), sun(38), own(14), sun(10), own(16), own(23), own(42)],
+  [YOUNG_39, sun(10)],
   [
     sun(9, [9.364]),
     sun(17),
@@ -124,8 +156,12 @@ export const LANES: Asked[][] = [
     own(15),
   ],
   [sun(19, [12.33]), sun(40, [8.341]), own(5), own(2), sun(42), own(10), own(3), own(39), sun(24)],
+  [sun(2), OLD_39],
 ];
-const PIECES = LANES.flat().flatMap((asked) => asked.parts.map((part) => ({ asked, part })));
+const PIECES = LANES.flat().flatMap((asked) => [
+  ...asked.parts.map((part) => ({ asked, part, searched: true })),
+  ...(asked.before.length > 0 ? [{ asked, part: asked.before, searched: false }] : []),
+]);
 
 function seenIn(system: Sketch, age: number): Read {
   const bodies = new Map<string, Seen>();
@@ -223,6 +259,11 @@ function moonsGone(read: Read, reads: Iterable<Read>): Set<string> {
   return new Set(moons.map(({ name }) => name).filter((name) => !read.bodies.has(name)));
 }
 
+const laidAs = (what: string, seed: number, plan: Plan, age: number): Sketch =>
+  bounded(`${what} at ${age / GIGAYEAR} billion years in test/lasting.ts`, () =>
+    tracedSystem(seed, { ...plan, age }),
+  );
+
 export function lastedOf(
   what: string,
   seed: number,
@@ -230,10 +271,7 @@ export function lastedOf(
   ladder = LADDER,
   { reads, stood } = nothingKnown(),
 ): Lasting {
-  const laidAt = (age: number) =>
-    bounded(`${what} at ${age / GIGAYEAR} billion years in test/lasting.ts`, () =>
-      tracedSystem(seed, { ...plan, age }),
-    );
+  const laidAt = (age: number) => laidAs(what, seed, plan, age);
   const readAt = (age: number): Read => {
     const known = reads.get(age);
     if (known !== undefined) {
@@ -464,30 +502,57 @@ const nameOf = ({ seed, star }: Asked) => (star === null ? ownStar(seed) : `seed
 const lastedAs = (asked: Asked, ladder: number[], known: Known): Lasting =>
   lastedOf(nameOf(asked), asked.seed, { star: asked.star }, ladder, known);
 
-interface Piece {
-  known: Known;
-  told: string;
+export function backIn(asked: Asked, { reads }: Known, earlier: Known[]): string[] {
+  const met = reads.get(asked.ladder[0]);
+  if (asked.before.length === 0 || met === undefined) {
+    return [];
+  }
+  const namesIn = (read: Read) => [...read.bodies.values()].filter(({ gathered }) => !gathered);
+  const seen = earlier.flatMap(({ reads }) => [...reads.values()]).flatMap(namesIn);
+  const gone = new Set(seen.map(({ name }) => name).filter((name) => !met.bodies.has(name)));
+  const back = [...reads.values()].flatMap(namesIn).filter(({ name }) => gone.has(name));
+  const label = (name: string) => `${nameOf(asked)}, ${name}`;
+  return [
+    ...new Set(back.map(({ name }) => `${label(name)}: comes back after its lanes meet`)),
+    ...[...met.taken.keys()].map((name) => `${label(name)}: fell before its lanes meet`),
+  ];
 }
 
-export function pieceRead([place]: number[]): Piece {
-  const { asked, part } = PIECES[place];
+export function pieceRead([place]: number[]): Known {
+  const { asked, part, searched } = PIECES[place];
   const known = nothingKnown();
   const begun = performance.now();
-  lastedAs(asked, part, known);
+  if (searched) {
+    lastedAs(asked, part, known);
+  } else {
+    for (const age of part) {
+      const system = laidAs(nameOf(asked), asked.seed, { star: asked.star }, age);
+      known.reads.set(age, seenIn(system, age));
+    }
+  }
   const seconds = Math.round((performance.now() - begun) / 1000);
   const [from, to] = [part[0], part[part.length - 1]].map((age) => age / GIGAYEAR);
-  return { known, told: `${nameOf(asked)} ${from} to ${to}: ${known.reads.size} in ${seconds} s` };
+  writeSync(
+    1,
+    `pieces read: ${nameOf(asked)} ${from} to ${to}: ${known.reads.size} in ${seconds} s\n`,
+  );
+  return known;
 }
 
 export async function lastingThrough(lane: Asked[]): Promise<Lasting[]> {
   const places = PIECES.flatMap(({ asked }, place) => (lane.includes(asked) ? [place] : []));
-  const read = await spread<Piece>(new URL(import.meta.url), "pieceRead", places, 4);
-  process.stdout.write(`pieces read: ${read.map(({ told }) => told).join(", ")}\n`);
+  const read = await spread<Known>(new URL(import.meta.url), "pieceRead", places, 4);
+  const readFor = (asked: Asked, searched: boolean) =>
+    read.filter((_, at) => {
+      const piece = PIECES[places[at]];
+      return piece.asked === asked && piece.searched === searched;
+    });
   return lane.map((asked) =>
-    lastedInParts(
-      read.filter((_, at) => PIECES[places[at]].asked === asked).map(({ known }) => known),
-      (known) => lastedAs(asked, asked.ladder, known),
-    ),
+    lastedInParts(readFor(asked, true), (known) => {
+      const lasted = lastedAs(asked, asked.ladder, known);
+      const back = backIn(asked, known, readFor(asked, false));
+      return { ...lasted, failures: [...lasted.failures, ...back] };
+    }),
   );
 }
 

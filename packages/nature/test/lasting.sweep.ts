@@ -4,6 +4,7 @@ import { GIGAYEAR, SUN_MASS } from "../src/index.ts";
 import { YEAR } from "../src/physics.ts";
 import {
   heldThrough,
+  LADDER,
   LANES,
   type Lasting,
   lastedInParts,
@@ -25,15 +26,30 @@ test("a body read at one age is at every later one a body, swallowed, freed, gat
   heldThrough(await firstRead(), LANES[0]);
 });
 
-test("the lanes of the long sweeps hold each of their seeds once round a Sun and once round its own star", () => {
+test("the lanes of the long sweeps hold each of their seeds once round a Sun and once round its own star, from the first age of the ladder to the last, each part from the age the one before it ends at", () => {
   for (const star of [SUN_MASS, null]) {
-    const seeds = LANES.flat()
-      .filter((asked) => asked.star === star)
-      .map(({ seed }) => seed);
+    const asked = LANES.flat().filter((one) => one.star === star);
+    const seeds = new Set(asked.map(({ seed }) => seed));
     assert.deepEqual(
-      seeds.sort((one, other) => one - other),
+      [...seeds].sort((one, other) => one - other),
       SEEDS,
     );
+    for (const seed of SEEDS) {
+      const held = asked.filter((one) => one.seed === seed);
+      const parts = held.flatMap(({ parts }) => parts);
+      const ages = parts.flatMap((part, at) => (at === 0 ? part : part.slice(1)));
+      assert.deepEqual(
+        parts.slice(1).map(([first]) => first),
+        parts.slice(0, -1).map((part) => part[part.length - 1]),
+        `seed ${seed}`,
+      );
+      assert.deepEqual(
+        ages.filter((age) => LADDER.includes(age)),
+        LADDER,
+        `seed ${seed}`,
+      );
+      assert.deepEqual([...new Set(held.flatMap(({ ladder }) => ladder))], ages, `seed ${seed}`);
+    }
   }
 });
 
