@@ -20,6 +20,7 @@ import {
   coldestOf,
   copiedLid,
   crownOf,
+  heatOf,
   LID_THINNEST,
   type Lid,
   ledAtFoot,
@@ -255,6 +256,7 @@ const NODE_MET = 1e-14;
 const PACE = 0.02;
 const STEPS_MOST = 4000;
 const STRIDE_GROWN = 2;
+const HEAT_CLOSE = 1e-9;
 const DRY_SOLIDUS = [1423, 1.2e-7 - 1.54e-8];
 const MELTED_RISING = 1.2e-10;
 const UPWELLING = 1.16;
@@ -1838,6 +1840,16 @@ function cooked(
     if (hull !== null) {
       hull.iron = state.top;
     }
+    const heatHeld = () => {
+      const warmed = ROCK_HEAT + (loose * core * IRON_HEAT) / mantle;
+      const deeper = 0.5 * (1 + lift);
+      const within =
+        hull === null
+          ? mantle * warmed * deeper * rock
+          : heatOf({ ...hull, rock }, { dense: mantle / silicate, store: warmed, heart, deeper });
+      return within + core * ((1 - loose) * stored - loose * IRON_FREEZING);
+    };
+    const begunWith = heatHeld();
     const start = { rock, stored, state, shell, crust, enriched, dried };
     let halfway: Lid | null = hull;
     const gone = time - outset;
@@ -1858,6 +1870,7 @@ function cooked(
         : tide.within(time, widest, surface, pace * rock * holding);
     let span = 0;
     let kneading = 0;
+    let left = 0;
     let begun: Bed | null = null;
     let chilled = 0;
     for (const midway of [true, false]) {
@@ -2036,7 +2049,9 @@ function cooked(
       }
       let warmer = warming;
       let poured = piped;
-      let spilled = rock + warming * length > ROCK_MOLTEN ? gained - lost - piped : 0;
+      const filling = ((ROCK_MOLTEN - rock) * holding) / length;
+      let spilled = Math.max(0, gained - lost - piped - filling);
+      left = lost;
       if (moving) {
         shell = plate?.shell ?? balanced;
         chilled = plate?.chilled ?? 0;
@@ -2068,7 +2083,7 @@ function cooked(
           molten: ROCK_MOLTEN,
         };
         begun ??= bed;
-        ({ lost, poured, passed, spilled } = midway
+        ({ lost, poured, passed, spilled, left } = midway
           ? lidAfter(halfway, bed, length)
           : lidThrough(halfway, begun, bedBeyond(begun, bed), length));
         const sinking = (ROCK_HEAT * magma) / rim;
@@ -2103,7 +2118,9 @@ function cooked(
           loose,
           sunkAt(rock, hull === null ? 1 : shareUnder(hull, heart)) - 1 + loose,
         );
+        let pulled = 0;
         if (falling > 0) {
+          pulled = freed * stone.mass * falling;
           const [joined, whole] = [storedBy(rock * lift), sunken + falling * core];
           const spread = (freed * stone.mass * falling) / (mantle + whole);
           const taken = falling * core * (joined - (held * rock * lift - IRON_FREEZING));
@@ -2117,6 +2134,12 @@ function cooked(
         strode =
           hull === null ? null : { span, cooled: gained / holding - (rock - start.rock) / span };
         melt = poured + spilled;
+        const put = (made + (hull === null ? 0 : kindled) + kneading) * span + pulled;
+        const gone = (left + melt) * span;
+        const most = Math.abs(begunWith) + Math.abs(put) + Math.abs(gone) + core * IRON_FREEZING;
+        if (!(Math.abs(heatHeld() - begunWith - put + gone) <= HEAT_CLOSE * most)) {
+          missedAt("heat-balance");
+        }
         shown = hull === null ? lost + (chilled * face) / span : Math.max(0, hull.top);
         shed = shown + melt + surfaced;
         time = until - time - span < SWITCHING * (until - outset) ? until : time + span;

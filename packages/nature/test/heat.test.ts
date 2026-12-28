@@ -561,39 +561,48 @@ test("rock under a lid that stirs far less than it could walks to its age and ha
   }
 });
 
-test("rock and its lid hold what comes in less what leaves in each step, through bursts of tide that melt them and in whole systems", () => {
-  const pull = { orbit: 5.6e7, around: 4.9e25, heat: 0, most: 0.2, airless: 140, stretch: 0.01 };
+test("rock, lid and core hold what comes in less what leaves in each step, through bursts of tide that melt them, under a lid, plates or neither", () => {
+  const pull = { orbit: 5.6e7, around: 4.9e25, heat: 0, most: 0.2, stretch: 0.01 };
   const host = { ...sun, mass: pull.around };
-  const burst = (mass: number, rounding: number, lasting: number): Physics => ({
-    ...made(mass, 0.36, 0, 140),
+  const burst = (body: Physics, rounding: number, lasting: number): Physics => ({
+    ...body,
     lock: 1,
     laid: 0.01,
     stretch: 0.009,
     orbit: pull.orbit,
     pulls: [
-      { ...pull, since: 0.37 * GIGAYEAR, rounding: 0 },
-      { ...pull, since: 0.3746 * GIGAYEAR, rounding },
-      { ...pull, since: (0.3746 + lasting) * GIGAYEAR, rounding: 0 },
-      { ...pull, since: GIGAYEAR, rounding: 0 },
-    ],
+      [0.37, 0],
+      [0.3746, rounding],
+      [0.3746 + lasting, 0],
+      [1, 0],
+    ].map(([since, power]) => ({
+      ...pull,
+      airless: body.heat,
+      since: since * GIGAYEAR,
+      rounding: power,
+    })),
   });
-  for (const mass of [6e20, 3.2e21, 5e22]) {
+  const kneaded: [name: string, body: Physics][] = [
+    ["a small moon", made(6e20, 0.36, 0, 140)],
+    ["a moon", made(3.2e21, 0.36, 0, 140)],
+    ["a large moon", made(5e22, 0.36, 0, 140)],
+    ["a moon on molten ground", made(5e22, 0.3, 0, 1900)],
+    ["a planet on molten ground", made(3e24, 0.3, 0, 1900)],
+    ["a planet with plates", earth()],
+  ];
+  for (const [name, body] of kneaded) {
     for (const power of [2e-8, 2e-7, 2e-6]) {
       for (const lasting of [3e-5, 3e-4, 3e-3]) {
         const { made: warmth, misses } = missesOf(() =>
-          warmthOf(burst(mass, power, lasting), host),
+          warmthOf(burst(body, power, lasting), host),
         );
-        assert.ok(warmth !== null && warmth.lid > 0, `${mass} kg has a lid`);
-        assert.ok(!misses.has("lid-heat"), `${mass} kg, ${power} W/kg for ${lasting}`);
+        assert.ok(warmth !== null && warmth.lid > 0, `${name} has a lid`);
+        assert.ok(!misses.has("heat-balance"), `${name}, ${power} W/kg for ${lasting}`);
       }
     }
   }
-  for (const body of [mars(), luna(), hermes(), made(0.815 * EARTH_MASS, 0.325, 0, 737)]) {
-    assert.ok(!missesOf(() => warmthOf(body, null)).misses.has("lid-heat"), `${body.mass} kg`);
-  }
-  for (const seed of [14, 32]) {
-    const { misses } = missesOf(() => sketched(seed, { star: null }));
-    assert.ok(!misses.has("lid-heat"), `seed ${seed}`);
+  for (const body of [mars(), luna(), hermes(), earth(), made(0.815 * EARTH_MASS, 0.325, 0, 737)]) {
+    assert.ok(!missesOf(() => warmthOf(body, null)).misses.has("heat-balance"), `${body.mass} kg`);
   }
 });
 

@@ -31,7 +31,7 @@ export const SOLVERS = [
   "mantle-oxygen",
   "sea-heat",
   "steps",
-  "lid-heat",
+  "heat-balance",
   "wind",
   "warmth",
   "face",
