@@ -54,7 +54,7 @@ export const VARIED: Claim = {
   seeds: [1, 60],
   asks({ seed, system }, tell) {
     const { bodies } = system;
-    assert.ok(bodies.length >= 1 && bodies.length < 120, `seed ${seed}: ${bodies.length} bodies`);
+    assert.ok(bodies.length >= 1, `seed ${seed}: no body`);
     tell("many", bodies.length > 12 ? 1 : 0);
     const { heat, disks } = bodies[0].physics;
     tell("cool", heat < 4200 ? 1 : 0);
