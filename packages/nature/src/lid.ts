@@ -1,3 +1,4 @@
+import { missedAt } from "./solve.ts";
 import type { Crown } from "./steam.ts";
 
 const LAYERS = 16;
@@ -11,6 +12,8 @@ const BRITTLE = 1000;
 const CRUST_CONDUCT = 3;
 const LAID_TURNS = 30;
 const LAID_CLOSE = 1e-4;
+const HEAT_CLOSE = 1e-9;
+const CARRIED_CLOSE = 0.02;
 const BALL = (4 / 3) * Math.PI;
 
 export interface Lid {
@@ -63,6 +66,9 @@ const found = new Float64Array(LAYERS);
 const felt = new Float64Array(LAYERS);
 const aimed = new Float64Array(LAYERS);
 const share = new Float64Array(LAYERS);
+const stowed = new Float64Array(LAYERS);
+const due = new Float64Array(LAYERS);
+const owed = new Float64Array(LAYERS);
 
 const cubed = (at: number) => at * at * at;
 
@@ -153,10 +159,19 @@ export function restLead(outer: number, heart: number): number {
 
 export function lidThrough(lid: Lid, from: Bed, to: Bed, span: number): Crossed {
   const whole = copiedLid(lid);
+  const middle = bedBetween(from, to, 0.5);
+  const held = heatOf(lid, to);
   const coldest = Math.min(lid.rock, lid.iron, to.ground, coldestOf(lid));
   const first = copiedLid(lid);
   const early = lidAfter(first, bedBetween(from, to, STAGE), STAGE * span);
   const beyond = (was: number, is: number) => was + ((1 - STAGE) / STAGE) * (is - was);
+  const below = beyond(rockIn(whole, to), rockIn(first, to));
+  markedOut(whole);
+  due.set(stowed);
+  markedOut(first);
+  for (let at = 0; at < LAYERS; at++) {
+    due[at] = beyond(due[at], stowed[at]);
+  }
   const most = (lid.radius - to.heart) * (1 - REST_THINNEST);
   lid.thick = Math.min(most, Math.max(LID_THINNEST, beyond(lid.thick, first.thick)));
   lid.rock = beyond(lid.rock, first.rock);
@@ -164,19 +179,63 @@ export function lidThrough(lid: Lid, from: Bed, to: Bed, span: number): Crossed 
   for (let at = 0; at < LAYERS; at++) {
     lid.heats[at] = beyond(lid.heats[at], first.heats[at]);
   }
-  const late = lidAfter(lid, to, STAGE * span);
-  if (lid.rock < coldest) {
-    const crossed = lidAfter(whole, to, span);
+  const inOne = (): Crossed => {
+    const crossed = lidAfter(whole, middle, span);
     Object.assign(lid, whole);
+    closedOn(lid, held, middle, crossed, lid.top, span);
     return crossed;
+  };
+  const rate = (to.dense * to.store) / (STAGE * span);
+  markedOut(lid);
+  let apart = 0;
+  for (let at = 0; at < LAYERS; at++) {
+    owed[at] = rate * (due[at] - stowed[at]);
+    apart = Math.max(apart, Math.abs(due[at] / stowed[at] - 1));
+  }
+  if (!(apart <= CARRIED_CLOSE)) {
+    owed.fill(0);
+    return inOne();
+  }
+  const fed = to.fed + rate * (below - rockIn(lid, to));
+  const late = lidAfter(lid, { ...to, fed }, STAGE * span);
+  owed.fill(0);
+  if (lid.rock < coldest) {
+    return inOne();
   }
   const over = (one: number, two: number) => (1 - STAGE) * one + STAGE * two;
-  return {
+  const crossed = {
     lost: over(early.lost, late.lost),
     poured: over(early.poured, late.poured),
     passed: over(early.passed, late.passed),
     spilled: over(early.spilled, late.spilled),
   };
+  closedOn(lid, held, middle, crossed, over(first.top, lid.top), span);
+  return crossed;
+}
+
+function rockIn({ radius, thick, rock }: Lid, { heart, deeper }: Bed): number {
+  return rock * holdingUnder(radius, radius - thick, heart, deeper);
+}
+
+function heatOf(lid: Lid, bed: Bed): number {
+  return bed.dense * bed.store * (markedOut(lid) + rockIn(lid, bed));
+}
+
+function closedOn(
+  lid: Lid,
+  held: number,
+  bed: Bed,
+  { poured, passed, spilled }: Crossed,
+  top: number,
+  span: number,
+): void {
+  const made = bed.dense * bed.made * BALL * (cubed(lid.radius) - cubed(bed.heart)) + bed.baked;
+  const gained = (made + bed.fed + passed) * span;
+  const given = (top + poured + spilled) * span;
+  const apart = Math.abs(heatOf(lid, bed) - held - gained + given);
+  if (!(apart <= HEAT_CLOSE * (held + Math.abs(gained) + Math.abs(given)))) {
+    missedAt("lid-heat");
+  }
 }
 
 function bedBetween(from: Bed, to: Bed, share: number): Bed {
@@ -364,7 +423,7 @@ function stepped(
     const below = under * (at === 0 ? foot : found[at - 1]);
     const brought = frozen * (store * warm + bed.latent);
     ratio[at] = (over + sinking) / eased;
-    const warmed = dense * volumes[at] * made + bed.baked * crusted;
+    const warmed = dense * volumes[at] * made + bed.baked * crusted + owed[at];
     found[at] = (holds * kept[at] + warmed + brought + below) / eased;
     felt[at] = (under * (at === 0 ? lean : felt[at - 1]) + store * frozen) / eased;
     under = over;
@@ -417,7 +476,8 @@ function markedOut({ radius, thick, heats }: Lid): number {
     edges[at + 1] = cubed(
       at === LAYERS - 1 ? radius : radius - thick + ((at + 1) * thick) / LAYERS,
     );
-    whole += BALL * (edges[at + 1] - edges[at]) * heats[at];
+    stowed[at] = BALL * (edges[at + 1] - edges[at]) * heats[at];
+    whole += stowed[at];
   }
   return whole;
 }

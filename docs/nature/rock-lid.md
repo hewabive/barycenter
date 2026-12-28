@@ -33,12 +33,12 @@ Tests: `packages/nature/test/lid.test.ts`, `heat.test.ts`.
 ## Its steps
 
 - The heat of the shells and the place of the foot are found at the end of a step, so no step is too long for them, in two parts of 0.29 of it each, the second from where the first points to, with the heat, the turning and the melt of the mantle straight over the step. That is right to the second power of the step (derived here; `STAGE`).
-- Where that would leave the rock colder than lid, core and ground, the step is taken in one part, which never does (`lid.test.ts`).
+- Where that leaves rock colder than lid, core and ground, or a shell over 0.02 off its heat (`CARRIED_CLOSE`; chosen: numerical setting), the step is taken in one part, which never does (`lid.test.ts`).
 - Where the melt freezes hangs on the heat of the shells and is found with it, in rounds until no shell's share moves by 10^-4 (`LAID_CLOSE`; chosen: numerical setting).
-- Over any walk what comes in at the foot and is made in the shells is what they hold and what leaves by the top, to 10^-6 of it (`lid.test.ts`).
+- In a step rock and lid hold what comes in less what goes, to 10^-9 of the heat they hold and move, or the system counts as `lid-heat` ([verify](../verify.md); `HEAT_CLOSE`; chosen: numerical setting, as rounding reaches 3·10^-11, computed here). What thickness and temperature carried on hold short of the heat carried on is made up in each shell and in the rock (derived).
 - Rock whose plates rest a billion years and start again has lost what left by the top, less what it made: exactly, with the cold of its plates counted (`lid.test.ts`), and to 5 K for an Earth (`heat.test.ts`), whose heat is told without the cold of its plates: they thin from 48 to 39 km as those years warm it by 49 K (computed here).
 - The heat of the rock and of the core's top are found with the lid, each losing what the next gains. Else the little rock under a small body's lid swings in heat.
-- Where rock could stir up more heat than comes in, what the lid took in the last step sets the next, at most twice as long (`strideOf`; chosen for play), as thick lids take far less (derived here).
+- Where rock could stir up more heat than comes in, what the lid took in the last step sets the next, at most twice as long (`strideOf`; chosen for play), as thick lids take less (derived here).
 - The heat Mars, the Moon and Venus give off now is the same at detail 1 as at 16 to 0.2 percent and what Venus melts now to 0.3 (computed here). So is that of small bodies with a core, long frozen (`heat.test.ts`).
 
 ## How close it is
@@ -47,7 +47,6 @@ Tests: `packages/nature/test/lid.test.ts`, `heat.test.ts`.
 - The rock of Dione, Rhea, Titania and Oberon gives off now 0.93 to 0.98 of what a ball of it does that conducts out from its birth, followed in a hundred shells (`heat.test.ts`; computed here): theirs turned over while young and lost more then.
 - With 64 shells the bodies of [heat-checks](heat-checks.md) give off the same to half a percent, and the crusts of Mars, the Moon and Mercury are 1.4 percent thicker (computed here).
 - Where the plates of a cold world of Mars's mass stop at 1.8 billion years, the heat through its ground falls from 57 to 48 mW/m² in a tenth of a billion years, to 43 in 0.3 and to 29 in 2.3. Its lid is 176 km thick after 0.3 and 257 after 2.3, and its rock warms by some 100 K (computed here). The lid of the Mars of Breuer and Spohn (2003, their paragraphs 23 to 25 and Figure 3) grows from 50 km, where its plates stop, to some 300 in 0.27 billion years and to 375 to 395 from one billion on, and its rock warms by some 200 K.
-- A lone Mars gives off 73 to 63 mW/m² from 0.2 to 0.7 billion years, 59 at one, 45 at two and 26 now (computed here). The Mars of Morschhauser and others (2011, their Figure 2c), under a still lid from its start, gives 74 to 80 from 0.1 to 0.6 billion years, some 62 at one, 40 at two and 20 now.
 - Where the water of worlds of 0.2 to 0.33 Earths goes aloft from a hot sea, it loses to the lid what a half space of rock takes as its top warms, to 15 percent (`steam.test.ts`).
 - Io, in balance with its tide, gives off what its tide and its decay make, to 1 percent (`heat.test.ts`).
 
