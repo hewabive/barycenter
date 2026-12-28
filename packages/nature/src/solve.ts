@@ -344,3 +344,7 @@ export function firstZero(
   }
   return { at, met: way === 0, asked };
 }
+
+export function polynomialOf(factors: number[], value: number): number {
+  return factors.reduce((sum, factor) => sum * value + factor, 0);
+}

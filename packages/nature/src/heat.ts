@@ -78,7 +78,7 @@ import {
   warmedBy,
   yieldingIn,
 } from "./shell.ts";
-import { missedAt } from "./solve.ts";
+import { missedAt, polynomialOf } from "./solve.ts";
 import { type Beneath, hotUnder, passedAt } from "./steam.ts";
 import { afloatOn, easedIn, type Locked, lockedOn, type Strained, WATER_DENSE } from "./strains.ts";
 import { type Damping, ICE_STIFF, PULL_FIRST, PULL_NODES, ROCK_STIFF, yieldOf } from "./tides.ts";
@@ -246,7 +246,17 @@ export const SULFUR_MOST = 0.213;
 const SULFUR_KEPT = [0.12, 278.6, 31];
 export const SULFUR_EARTH = SULFUR_MOST * SULFUR_KEPT[0];
 const EUTECTIC = [1263, 21e9, 50.4e9, 0.598];
-const EUTECTIC_SULFUR = [0.29, 10e9, -0.48];
+const EUTECTIC_SULFUR = [0.235, 0.5];
+const SULFIDE_LIQUIDUS = [
+  [-2.4724, 28.025, 9.1404, 581.71, 3394.8],
+  [1.7978, -6.7881, -197.69, -271.69, -8219.5],
+  [-0.1702, -9.3959, 163.53, -319.35, 5698.6],
+  [-0.2308, 7.1, -64.118, 105.98, -1621.9],
+  [0.2302, -5.3688, 38.124, -46.681, 1813.8],
+];
+const LIQUIDUS_BENT = [10e9, 14e9];
+const SULFIDE_MOST = 0.87;
+const SULFIDE_WEIGHTS = [55.845, 32.06];
 export const DRAINED_FROM = 0.5;
 const SULFIDE_CONDUCT = [40, 0.16];
 const WARMED_BY = 2.5e9;
@@ -452,11 +462,24 @@ export function thawOf(
     alloy,
     least * Real.pow(1 + Math.max(0, pressure - flat) / scale, power),
   );
-  const [most, falling, bend] = EUTECTIC_SULFUR;
-  const share = most * Real.pow(1 + pressure / falling, bend);
-  const over = sulfur - counted;
-  const room = (share - counted) * (1 - solid);
-  return over >= room ? eutectic : alloy - ((alloy - eutectic) * over) / room;
+  return alloy - (alloy - eutectic) * fallenBy((sulfur - counted) / (1 - solid), pressure);
+}
+
+function fallenBy(sulfur: number, pressure: number): number {
+  const [bent, straight] = LIQUIDUS_BENT;
+  const [share, falling] = EUTECTIC_SULFUR;
+  const way = (sulfur / share) * Real.pow(Math.max(1, pressure / bent), falling);
+  if (pressure >= straight) {
+    return Math.min(1, way);
+  }
+  const [iron, sulfide] = SULFIDE_WEIGHTS;
+  const mixed = Math.min(share * way, 0.5);
+  const moles = Math.min(SULFIDE_MOST, (mixed * iron) / (sulfide * (1 - mixed)));
+  const levels = SULFIDE_LIQUIDUS.map((row) => polynomialOf(row, Math.min(pressure, bent) / 1e9));
+  const pure = levels[levels.length - 1];
+  const fallen = Math.min(1, (pure - polynomialOf(levels, moles)) / (pure - EUTECTIC[0]));
+  const unbent = Math.max(0, pressure - bent) / (straight - bent);
+  return fallen + (Math.min(1, way) - fallen) * unbent;
 }
 
 function conductOf(sulfur: number): number {

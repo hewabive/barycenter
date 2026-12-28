@@ -1,5 +1,6 @@
 import { ASTRONOMICAL_UNIT, BOLTZMANN, GRAVITY, LIGHT_SPEED, SUN_MASS, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
+import { polynomialOf } from "./solve.ts";
 import { CLUSTER_WINDS } from "./stripping.ts";
 
 const RATE = SUN_MASS / YEAR;
@@ -47,10 +48,6 @@ const FAR_STIRRED = Real.pow(10, -3.3);
 const FAR_FALL = 0.04 * 0.8;
 const SQUARE_CENTIMETRE = 1e-4;
 const GRAMS = 0.1;
-
-function polynomialOf(factors: number[], value: number): number {
-  return factors.reduce((sum, factor) => sum * value + factor, 0);
-}
 
 const peaks = CUMULATIVE.map(([, factors]) => {
   let [best, at] = [Number.NEGATIVE_INFINITY, 0];

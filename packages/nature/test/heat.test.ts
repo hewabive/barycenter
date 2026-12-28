@@ -329,8 +329,16 @@ test("the core of the Moon still has molten iron, and freezes from its top now, 
   assert.ok(core.stirring < 0, `${core.stirring}`);
 });
 
-test("iron with sulfur freezes in small bodies where Laneuville and others (2014) and Pommier and others (2018) have it, and the alloy of the Earth where its inner core ends", () => {
+test("iron with sulfur freezes in small bodies where Buono and Walker (2011), Laneuville and others (2014) and Pommier and others (2018) have it, and the alloy of the Earth where its inner core ends", () => {
   for (const [sulfur, pressure, edge, known, close] of [
+    [0.08, 1e5, 1e5, 1680, 60],
+    [0.2, 1e5, 1e5, 1629, 60],
+    [0.08, 3e9, 3e9, 1755, 60],
+    [0.2, 3e9, 3e9, 1589, 60],
+    [0.12, 6e9, 6e9, 1788, 60],
+    [0.2, 6e9, 6e9, 1567, 60],
+    [0.08, 10e9, 10e9, 1919, 60],
+    [0.16, 10e9, 10e9, 1675, 60],
     [0.02, 5.1e9, 4.6e9, 1900, 60],
     [0.08, 5.1e9, 4.6e9, 1760, 60],
     [0.05, 20e9, 20e9, 1973, 50],
