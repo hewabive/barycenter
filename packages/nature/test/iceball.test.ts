@@ -8,6 +8,7 @@ import { iceballHeats, vaporHeat, vaporSent, vaporSlope } from "../src/iceball.t
 import { createSystem, GIGAYEAR } from "../src/index.ts";
 import { vaporOf } from "../src/phases.ts";
 import {
+  ASTRONOMICAL_UNIT,
   DAY,
   EARTH_MASS,
   EARTH_RADIUS,
@@ -16,6 +17,7 @@ import {
   MELTING,
   runawayLight,
   SUN_HEAT,
+  SUN_MASS,
   steamTipping,
   stocked,
   YEAR,
@@ -32,6 +34,7 @@ import { examplesOf } from "./examples.ts";
 import { spread } from "./spread.ts";
 import { sketched } from "./systems.ts";
 import { showsWaterUnderVapor } from "./watered.ts";
+import { laidAs, planetOf } from "./worlds.ts";
 
 const BAR = 1e5;
 const DEGREE = Math.PI / 180;
@@ -649,6 +652,32 @@ test("given seas on near orbits freeze over at one moment, read soon after it an
 });
 
 const WATERED_SEEDS = Array.from({ length: 45 }, (_, at) => at + 1);
+
+const STILL_ICE =
+  "ice too cold to move that would cover less than half of the ground lies nowhere, 480 m to 1.9 km of it over four given bodies: issue #744, ice.md";
+
+test("a given small body of rock shows its ice wherever it circles a Sun and however little it is: ice.md", async (t) => {
+  for (const [units, damp, isLost] of [
+    [10, 0.0005, false],
+    [10, 0.002, false],
+    [15, 0.002, true],
+    [40, 0.0005, true],
+    [40, 0.001, true],
+    [40, 0.002, true],
+    [40, 0.0035, false],
+  ] as const) {
+    const label = `0.0012 Earths with ${damp} of water at ${units} AU`;
+    await t.test(label, { todo: isLost ? STILL_ICE : false }, () => {
+      const planet = {
+        ...{ orbit: units * ASTRONOMICAL_UNIT, mass: 0.0012 * EARTH_MASS, stretch: 0, moons: [] },
+        told: { gas: 0, damp },
+      };
+      const layout = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+      const { physics } = planetOf(laidAs({ label, age: 3 * GIGAYEAR, layout }));
+      showsWaterUnderVapor(`${label}, ${physics.heat} K`, physics);
+    });
+  }
+});
 
 test("the water of a body is in its rock, or ice, sea or vapor", async () => {
   const shown = await spread<number>(
