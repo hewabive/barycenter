@@ -888,8 +888,8 @@ test("a given planet frozen past its thaw is led to the carbon its open sea rest
 });
 
 test("a given planet that stands under swollen air since it ran away is led along that sea alone, to its balance", () => {
-  const dimmed = { from: 0.3 * GIGAYEAR, to: 0.32 * GIGAYEAR, share: 1.5 };
-  const planet = { earths: 0.1, water: 0.1, light: 0.98, dimmed };
+  const dimmed = { from: 0.3 * GIGAYEAR, to: 0.32 * GIGAYEAR, share: 1.8 };
+  const planet = { earths: 0.1, water: 0.05, light: 0.975, dimmed };
   const swollen = searchedOn(planet, false).filter(({ own }) => own.swollen);
   assert.ok(swollen.length > 0, "no sea under swollen air");
   for (const { found, seat } of swollen) {
