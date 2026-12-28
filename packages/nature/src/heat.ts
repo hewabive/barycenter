@@ -30,6 +30,7 @@ import {
   lidThrough,
   meltedAway,
   metIn,
+  pressLid,
   restLead,
   rockOnceIn,
   rockWith,
@@ -1557,6 +1558,20 @@ function castOf(stone: Stone) {
   };
 }
 
+function heatIn(
+  { mantle, core }: Stone,
+  { inside, silicate }: ReturnType<typeof castOf>,
+  hull: Lid | null,
+  { rock, stored, loose }: { rock: number; stored: number; loose: number },
+): number {
+  const store = ROCK_HEAT + (loose * core * IRON_HEAT) / mantle;
+  const within =
+    hull === null
+      ? mantle * store * inside.deeper * rock
+      : heatOf({ ...hull, rock }, { dense: mantle / silicate, store, ...inside });
+  return within + core * ((1 - loose) * stored - loose * IRON_FREEZING);
+}
+
 function cooked(
   stone: Stone,
   stoneAt: (then: Surface) => Stone,
@@ -1632,6 +1647,8 @@ function cooked(
   let shell = Math.min(cast.deep, LID_THINNEST);
   let growing = true;
   let hull: Lid | null = null;
+  let owned: number | null = null;
+  let sealed = false;
   let ocean = false;
   let clocked = froze === 0;
   let shown = lost;
@@ -1661,6 +1678,8 @@ function cooked(
   const marked = () => {
     const kept = {
       cast,
+      owned,
+      sealed,
       rock,
       stored,
       state,
@@ -1707,7 +1726,7 @@ function cooked(
       ({ processed, rate, magma, moving, turned, air, damp, venting, kneaded, bound } = kept);
       ({ since, bearing, lying, dampThen, waterThen, shell, end, shed, shown, dried } = kept);
       ({ surfaced, made, ocean, clocked, growing, loose } = kept);
-      strode = kept.strode;
+      ({ strode, owned, sealed } = kept);
       hull = kept.hull === null ? null : copiedLid(kept.hull);
       Object.assign(flows, ran);
       past.length = lived;
@@ -1774,15 +1793,24 @@ function cooked(
       marks.push(marked());
     }
     const under = stoneAt(surface);
+    let pressed = 0;
+    if (time === outset) {
+      owned = null;
+    }
     if (under !== cast.stone) {
-      const { joint } = cast.stone;
+      const before = heatIn(stone, cast, hull, { rock, stored, loose });
+      const was = cast;
       cast = castOf(under);
       stored =
         time === outset
           ? begunBy(cast).iron
-          : cast.held * ironHeatAt(state.top, joint, under.joint) -
+          : cast.held * ironHeatAt(state.top, was.stone.joint, under.joint) -
             IRON_FREEZING * Real.pow(state.frozen, 3);
       state = cast.coreAt(stored);
+      if (hull !== null) {
+        pressLid(hull, under.radius, was.inside, cast.inside);
+      }
+      pressed = heatIn(stone, cast, hull, { rock, stored, loose }) - before;
     }
     const {
       deep,
@@ -1836,6 +1864,7 @@ function cooked(
     if (molten || freezing) {
       ({ rock, iron: stored, dried, loose = 0 } = begunBy(cast));
       state = coreAt(stored);
+      owned = null;
       hull = null;
       shell = Math.min(deep, LID_THINNEST);
       growing = true;
@@ -1886,15 +1915,8 @@ function cooked(
     if (hull !== null) {
       hull.iron = state.top;
     }
-    const heatHeld = () => {
-      const warmed = ROCK_HEAT + (loose * core * IRON_HEAT) / mantle;
-      const within =
-        hull === null
-          ? mantle * warmed * inside.deeper * rock
-          : heatOf({ ...hull, rock }, { dense: mantle / silicate, store: warmed, ...inside });
-      return within + core * ((1 - loose) * stored - loose * IRON_FREEZING);
-    };
-    const begunWith = heatHeld();
+    const heatHeld = () => heatIn(stone, cast, hull, { rock, stored, loose });
+    const begunWith = owned !== null && sealed === (hull !== null) ? owned + pressed : heatHeld();
     const start = { rock, stored, state, shell, crust, enriched, dried };
     let halfway: Lid | null = hull;
     const gone = time - outset;
@@ -2185,7 +2207,9 @@ function cooked(
         const put = (made + (hull === null ? 0 : kindled) + kneading) * span + pulled;
         const gone = (left + melt) * span;
         const most = Math.abs(begunWith) + Math.abs(put) + Math.abs(gone) + core * IRON_FREEZING;
-        if (!(Math.abs(heatHeld() - begunWith - put + gone) <= HEAT_CLOSE * most)) {
+        owned = heatHeld();
+        sealed = hull !== null;
+        if (!(Math.abs(owned - begunWith - put + gone) <= HEAT_CLOSE * most)) {
           missedAt("heat-balance");
         }
         shown = hull === null ? lost + (chilled * face) / span : Math.max(0, hull.top);

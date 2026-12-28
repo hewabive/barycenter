@@ -110,6 +110,16 @@ export function copiedLid(lid: Lid): Lid {
   return { ...lid, heats: lid.heats.slice() };
 }
 
+export function pressLid(lid: Lid, radius: number, from: Inside, to: Inside): void {
+  for (let at = 0; at < LAYERS; at++) {
+    const depth = lid.thick * (1 - (at + 0.5) / LAYERS);
+    lid.heats[at] *=
+      warmedTo(to.warming, radius, radius - depth) /
+      warmedTo(from.warming, lid.radius, lid.radius - depth);
+  }
+  lid.radius = radius;
+}
+
 export function coldestOf({ heats }: Lid): number {
   return heats.reduce((coldest, heat) => Math.min(coldest, heat));
 }

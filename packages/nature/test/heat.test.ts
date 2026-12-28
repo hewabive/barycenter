@@ -656,6 +656,19 @@ test("rock, lid and core hold what comes in less what leaves in each step, throu
   }
 });
 
+test("rock and core gain no heat but the work of the weight as water that comes and goes presses them anew: layers.md", () => {
+  for (const [earths, water, light] of [
+    [0.3, 0.01, 2],
+    [0.8, 0.001, 1.91],
+    [2, 0.003, 3],
+  ]) {
+    const { misses } = missesOf(() =>
+      probeOf({ suns: 1, age: GIGAYEAR, light, earths, water, tied: false, seed: 1, detail: 1 }),
+    );
+    assert.ok(!misses.has("heat-balance"), `${earths} Earths`);
+  }
+});
+
 test("the rock of Dione, Rhea, Titania and Oberon gives off now more than its decay makes and no more than a ball of it conducts out", () => {
   for (const [mass, ice, ground] of [
     [1.0955e21, 0.5, 77.1],
