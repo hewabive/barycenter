@@ -13,6 +13,7 @@ import {
   bornStretchOf,
   boundaryOf,
   type Core,
+  type CoreRates,
   type CoreState,
   carriedBy,
   coreOf,
@@ -27,7 +28,7 @@ import {
   weakenedOf,
   zoneOf,
 } from "./cores.ts";
-import { type Dust, dustOf, type Gap, sharesOf } from "./dust.ts";
+import { type Dust, dustOf, type Gap, type Stop, sharesOf } from "./dust.ts";
 import { besideOf, blowOf, crossingOf, giantOf, rowOf, waitingOf } from "./encounters.ts";
 import { type Feeding, feedingOf } from "./feeding.ts";
 import { type Gathering, type Recorder, recorderOf, thinnedOf } from "./gathering.ts";
@@ -159,6 +160,16 @@ interface Entry {
   before: CoreState;
 }
 
+interface Stood extends Standing {
+  rates: CoreRates;
+  eaten: number;
+}
+
+interface Leg {
+  from: Stood;
+  to: Stood;
+}
+
 interface Unborn extends Sown {
   id: number;
   calm: number;
@@ -184,6 +195,7 @@ const SYNC = {
   last: 1e-3,
 };
 const SHARE_MOST = 0.99;
+const LEGS = 4;
 const TOUCHING = 1e-9;
 const UNTOUCHED: Beside = { thinned: 1, cooled: 1, flow: Number.POSITIVE_INFINITY };
 const GROWTHS = 5;
@@ -258,12 +270,13 @@ export function joinedOf(inner: Member, outer: Member): number {
   return root * root;
 }
 
-const standingOf = ({ state, rates }: Core): Standing => ({
+const standingOf = ({ core: { state, rates }, eaten }: Entry): Stood => ({
   time: state.time,
   orbit: state.orbit,
   solids: state.solids,
   gas: state.gas,
   rates,
+  eaten,
 });
 
 function stuckAt(time: number, step: number, members: Mover[]): string {
@@ -917,8 +930,9 @@ export function formingOf(
     const pebbles = now.pebbles - from.pebbles;
     const small = now.pieces - from.pieces;
     const big = Math.max(0, now.solids - from.solids - pebbles - small);
-    const half = zoneOf(from.orbit, from.solids + from.gas, star);
-    const [near, far] = [from.orbit - half, from.orbit + half];
+    const amid = (from.orbit + now.orbit) / 2;
+    const half = zoneOf(amid, from.solids + from.gas, star);
+    const [near, far] = [amid - half, amid + half];
     const [low, high] = [Math.max(near, entry.near), Math.min(far, entry.far)];
     const ofBig = FREEZING.map(() => 0);
     let whole = 0;
@@ -963,29 +977,50 @@ export function formingOf(
     own.stirred += (0.5 * whole * square * GRAVITY * star) / now.orbit;
     own.fresh += whole;
   };
-  const stream = (span: number) => {
-    const eaters = entries.map((entry): Eater => {
-      const { core } = entry;
+  const legsOf = (entry: Entry, path: Stood[]): Leg[] => {
+    const apart = zoneOf(entry.core.state.orbit, massOf(entry), star) / LEGS;
+    const last = path[path.length - 1];
+    const legs: Leg[] = [];
+    let [from] = path;
+    for (const to of path) {
+      if (Math.abs(to.orbit - from.orbit) > apart) {
+        legs.push({ from, to });
+        from = to;
+      }
+    }
+    return legs.length > 0 && from !== last ? [...legs, { from, to: last }] : legs;
+  };
+  const eatersOf = (entry: Entry, legs: Leg[], span: number): Eater[] => {
+    const { core, near, far } = entry;
+    const given = FREEZING.map(() => 0);
+    if (legs.length === 0) {
       const mass = massOf(entry);
       const half = zoneOf(core.state.orbit, mass, star);
       const [low, high] = reachedBy(entry);
       const isEating = !frozen(entry) && high > low;
-      return {
-        near: low,
-        far: high,
-        mass,
-        pace: isEating ? (core.rates.mill.pace * 2 * half) / (high - low) : 0,
-        stops: core.isolated !== undefined,
-        given: FREEZING.map(() => 0),
-      };
+      const pace = isEating ? (core.rates.mill.pace * 2 * half) / (high - low) : 0;
+      return [{ near: low, far: high, mass, pace, stops: core.isolated !== undefined, given }];
+    }
+    const eaters = legs.map(({ from, to }): Eater => {
+      const mass = (from.solids + from.gas + to.solids + to.gas) / 2;
+      const [inner, outer] = [from.orbit, to.orbit].sort((one, other) => one - other);
+      const [below, above] = [inner, outer].map((orbit) => zoneOf(orbit, mass, star));
+      const [low, high] = [Math.max(near, inner - below), Math.min(far, outer + above)];
+      const eats = ((from.rates.mill.pace + to.rates.mill.pace) / 2) * (below + above);
+      const pace = high > low ? (eats * (to.time - from.time)) / (span * (high - low)) : 0;
+      return { near: low, far: high, mass, pace, stops: false, given };
     });
-    swarm.stream(span, eaters, (at, orbit) => {
+    return eaters.sort((one, other) => one.near - other.near);
+  };
+  const stream = (span: number, ways: Map<Entry, Leg[]>) => {
+    const along = entries.map((entry) => eatersOf(entry, ways.get(entry) ?? [], span));
+    swarm.stream(span, along.flat(), (at, orbit) => {
       disk.readAt(orbit, Math.min(time, last), at);
       at.height = heightOf(at.heat, orbit, star);
     });
     for (const [index, entry] of entries.entries()) {
       const { core, own, gathered } = entry;
-      const { given } = eaters[index];
+      const [{ given }] = along[index];
       const got = sumOf(given);
       core.state.solids += got - entry.awaited;
       core.state.pieces += got - entry.awaited;
@@ -1022,22 +1057,37 @@ export function formingOf(
       state.inclination = old * state.inclination + ((1 - old) * born) / 4;
     }
   };
-  const feed = (span: number, before: Map<Core, { flux: number; layer: number }>) => {
+  const feed = (
+    span: number,
+    before: Map<Core, { flux: number; layer: number }>,
+    ways: Map<Entry, Leg[]>,
+  ) => {
     const taking = [...entries].reverse().filter((entry) => !frozen(entry) || entry.eaten > 0);
     const eaten = taking.map((entry) => entry.eaten);
-    const got = dust.advance(
-      time,
-      taking.map(({ core, before: { orbit } }, index) => {
-        const { flux = 0, layer = 0 } = before.get(core) ?? {};
-        const passing = flux * span;
-        return {
-          orbit,
-          share: passing > 0 ? Math.min(SHARE_MOST, eaten[index] / passing) : 0,
-          isolated: core.isolated !== undefined && !(eaten[index] > 0),
-          sweeping: layer > 0 ? eaten[index] / (layer * span) : 0,
-        };
-      }),
-    );
+    const stopOf = (orbit: number, mass: number, flux: number, layer: number): Stop => ({
+      orbit,
+      share: flux * span > 0 ? Math.min(SHARE_MOST, mass / (flux * span)) : 0,
+      isolated: false,
+      sweeping: layer > 0 ? mass / (layer * span) : 0,
+    });
+    const stops = taking.map((entry, index): Stop[] => {
+      const legs = ways.get(entry) ?? [];
+      if (legs.length > 0 && eaten[index] > 0) {
+        return legs.map(({ from, to }) => {
+          const [flux, layer] = [
+            (from.rates.flux + to.rates.flux) / 2,
+            (from.rates.layer + to.rates.layer) / 2,
+          ];
+          const swept = from.rates.layer > 0 && to.rates.layer > 0 ? layer : 0;
+          return stopOf((from.orbit + to.orbit) / 2, to.eaten - from.eaten, flux, swept);
+        });
+      }
+      const { flux = 0, layer = 0 } = before.get(entry.core) ?? {};
+      const isolated = entry.core.isolated !== undefined && !(eaten[index] > 0);
+      return [{ ...stopOf(entry.before.orbit, eaten[index], flux, layer), isolated }];
+    });
+    const gained = dust.advance(time, stops.flat());
+    const got = stops.map(({ length }) => sumOf(gained.splice(0, length)));
     for (const [index, { core, own, fresh, gathered, steamed: gone }] of taking.entries()) {
       if (!(eaten[index] > 0)) {
         continue;
@@ -1056,7 +1106,7 @@ export function formingOf(
       }
     }
     calmed();
-    stream(span);
+    stream(span, ways);
   };
   const record = (entry: Entry) => {
     const { core, own } = entry;
@@ -1140,12 +1190,13 @@ export function formingOf(
     const began = time;
     let target = time + sync;
     const takers = new Map<Entry, Taker>();
+    const ways = new Map<Entry, Leg[]>();
     for (const entry of entries) {
       const { core } = entry;
-      const path = [standingOf(core)];
       entry.before = { ...core.state };
       entry.fresh.fill(0);
       [entry.eaten, entry.steamed] = [0, 0];
+      const path = [standingOf(entry)];
       while (!frozen(entry) && core.state.time < target && steps < most) {
         steps++;
         const from = { ...core.state };
@@ -1164,12 +1215,13 @@ export function formingOf(
         }
         enter(entry);
         core.refresh();
-        path.push(standingOf(core));
+        path.push(standingOf(entry));
       }
       core.state.time = frozen(entry) ? target : core.state.time;
       if (path.length > 1) {
         const pace = core.held ? (paces.get(entry) ?? 0) / entry.before.orbit : 0;
         takers.set(entry, { gas: entry.before.gas, path, pace });
+        ways.set(entry, core.held ? [] : legsOf(entry, path));
       }
     }
     const drinking = [...takers.keys()];
@@ -1212,7 +1264,7 @@ export function formingOf(
     for (const { core } of entries) {
       core.state.time = time;
     }
-    feed(time - began, fluxes);
+    feed(time - began, fluxes, ways);
     for (const entry of entries) {
       record(entry);
       enter(entry);
