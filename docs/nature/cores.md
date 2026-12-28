@@ -42,7 +42,7 @@ Tests: `packages/nature/test/cores.test.ts`, `recycling.test.ts`, `forming.test.
 
 ## Gas
 
-- A core takes gas as fast as its envelope cools and contracts, by the fast form fitted to the envelope solved at the detailed level ([envelopes](envelopes.md)). The envelope crosses over when it is as heavy as the core.
+- A core takes gas as fast as its envelope cools and contracts, by the table made from the envelope solved at the detailed level ([envelopes](envelopes.md)). The envelope crosses over when it is as heavy as the core.
 - It takes no faster than gas enters past its gap from the disk beside it, and what it takes is gone from that disk ([core-gas](core-gas.md)).
 
 ## Steps

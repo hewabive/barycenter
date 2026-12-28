@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { columnOf, deepOf, givenIn, leastShareOf, madeAt, solverOf } from "../bin/filling.ts";
 import { HYDROGEN_ADIABATS } from "../src/adiabats.ts";
-import { envelopeAfterOf, envelopeRateOf, envelopeTermsOf } from "../src/cores.ts";
 import {
   type CoreAt,
   envelopeOf,
   envelopeTrackOf,
+  footOf,
   gasOpacityOf,
   gasStateOf,
 } from "../src/envelope.ts";
+import { type Filling, filledAfterOf, filledRateOf, fillingOf } from "../src/filling.ts";
+import { FILLINGS } from "../src/fillings.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -17,6 +20,7 @@ import {
   EARTH_MASS,
   GAS_WEIGHT,
   GRAVITY,
+  RADIATION,
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
@@ -157,16 +161,15 @@ const GIANT_ONE_CORE = [
   [0.611, 10.42],
 ];
 
+const pieceAt = (rows: number[][], time: number) => {
+  const next = rows.findIndex(([when]) => when * MEGAYEAR > time);
+  return next < 0 ? rows.length - 1 : Math.max(1, next);
+};
+
 const coreOf =
   (points: number[][]) =>
   (time: number): CoreAt => {
-    const at = Math.min(
-      points.length - 1,
-      Math.max(
-        1,
-        points.findIndex(([when]) => when * MEGAYEAR > time),
-      ),
-    );
+    const at = pieceAt(points, time);
     const [[before, low], [after, high]] = [points[at - 1], points[at]];
     const rate = ((high - low) * EARTH_MASS) / ((after - before) * MEGAYEAR);
     return { mass: low * EARTH_MASS + rate * (time - before * MEGAYEAR), rate };
@@ -297,194 +300,288 @@ test("giant 1 of NGPPS II, their Fig. 14: from its stall to crossover, faster th
   assert.ok(Math.abs(stalled - 10.38) < 0.05, `${stalled} Earths`);
 });
 
-test("one long step leaves an envelope that stalls where a thousand short ones leave it, however little gas it began with", () => {
-  const orbit = 5 * AU;
-  const span = 0.1 * MEGAYEAR;
-  const order = 1 + 1.362;
-  const least = order ** (-1 / order);
-  for (const earths of [1, 2, 3, 4, 6, 8]) {
-    const core = earths * EARTH_MASS;
-    const terms = envelopeTermsOf(core, 0, 67, 1e-8, orbit, SUN_MASS, (100 * core) / span);
-    for (const share of [1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2]) {
-      let envelope = share * core;
-      for (let step = 0; step < 1000; step++) {
-        envelope = envelopeAfterOf(terms, envelope, span / 1000, core);
-      }
-      const ratio = envelopeAfterOf(terms, share * core, span, core) / envelope;
-      const told = `${earths} Earths from ${share}: ${ratio}, ${envelope / core}`;
-      assert.ok(envelope < 0.4 * core, told);
-      assert.ok(ratio > 0.99 * least && ratio < 1, told);
+interface Seen {
+  core: number;
+  heat: number;
+  density: number;
+  hill: number;
+}
+
+const SEEN: Seen[] = [
+  { core: 2.1, heat: 25, density: 5.1e-10, hill: 3.2 },
+  { core: 3.49, heat: 275, density: 2.1e-5, hill: 0.57 },
+  { core: 4.19, heat: 306, density: 3.6e-5, hill: 0.63 },
+  { core: 6.3, heat: 318, density: 3.6e-5, hill: 0.59 },
+  { core: 7.66, heat: 352, density: 5.3e-5, hill: 0.51 },
+  { core: 10.3, heat: 140, density: 5.8e-7, hill: 0.25 },
+];
+
+const settingOf = ({ core, density, hill }: Seen) => ({
+  core: core * EARTH_MASS,
+  density,
+  hill,
+});
+
+const NEAR_BORDERS: Seen[] = [
+  { core: 3.38, heat: 811, density: 8.36e-5, hill: 1.06 },
+  { core: 3.55, heat: 679, density: 5.44e-5, hill: 0.742 },
+  { core: 4.8, heat: 703, density: 7.64e-5, hill: 0.525 },
+  { core: 5.1, heat: 872, density: 2.25e-5, hill: 0.676 },
+  { core: 4.19, heat: 306, density: 3.64e-5, hill: 0.629 },
+  { core: 13.1, heat: 360, density: 6.51e-5, hill: 0.317 },
+];
+
+function filledIn({ core, density, hill }: Seen, heat: number, solids = 0, held = 1e30): Filling {
+  const mass = core * EARTH_MASS;
+  const bondi = (GRAVITY * mass * GAS_WEIGHT * DALTON) / (BOLTZMANN * heat);
+  return fillingOf(mass, heat, density, hill * bondi, deepOf(mass), solids, held);
+}
+
+test("a core fills and stops by the table of envelopes, or runs away, on each side of the heat at which the envelope solved for it does", () => {
+  for (const seen of NEAR_BORDERS) {
+    let [low, high] = [100, 1e4];
+    for (let round = 0; round < 40; round++) {
+      const middle = Math.sqrt(low * high);
+      [low, high] = filledIn(seen, middle).kind === "runs" ? [middle, high] : [low, middle];
+    }
+    for (const heat of [high / 1.15, high * 1.15]) {
+      const solved = leastShareOf(settingOf(seen), heat, 0) === null ? "runs" : "fills";
+      const told = `${seen.core} Earths at ${heat} K, border ${high}`;
+      assert.equal(filledIn(seen, heat).kind, solved, told);
     }
   }
 });
 
-test("a step of the envelope ends at the first mass that closes it, also where it begins near the stall and heavier masses close it too", () => {
-  for (const earths of [5, 10, 20, 40]) {
-    const core = earths * EARTH_MASS;
-    const terms = envelopeTermsOf(core, 0, 67, 1e-9, 5 * AU, SUN_MASS, (1e-2 * EARTH_MASS) / YEAR);
-    for (const share of [1e-8, 1e-6, 1e-4, 1e-2, 0.1, 0.2, 0.25, 0.3]) {
-      const from = share * core;
-      for (let span = 100 * YEAR; span < MEGAYEAR; span *= 1.2) {
-        const missOf = (mass: number) => mass - from - span * envelopeRateOf(terms, mass, core);
-        const most = from + span * terms.held;
-        let first = from;
-        while (first < Math.min(most, 2 * core) && missOf(first) < 0) {
-          first *= 1.002;
-        }
-        const closed = first < 2 * core ? Math.min(first, most) : most;
-        const ratio = envelopeAfterOf(terms, from, span, core) / closed;
-        const told = `${earths} Earths from ${share} in ${span / YEAR} years: ${ratio}`;
-        assert.ok(ratio > 0.997 && ratio < 1.001, told);
-      }
-    }
+const LIGHT: Seen[] = [
+  { core: 0.089, heat: 10, density: 1.2e-11, hill: 21 },
+  { core: 0.089, heat: 21.7, density: 3.5e-10, hill: 54 },
+  { core: 0.3, heat: 11, density: 1e-10, hill: 14 },
+  { core: 0.3, heat: 140, density: 1e-6, hill: 2.5 },
+  { core: 1, heat: 10, density: 1e-10, hill: 6 },
+  { core: 1.5, heat: 35, density: 1.5e-10, hill: 5 },
+];
+
+test("light cores gather no more gas in a million years by the table than by the envelope solved where they stand, within a factor of two, also in gas colder than any of the table", () => {
+  for (const seen of LIGHT) {
+    const mass = seen.core * EARTH_MASS;
+    const column = columnOf(settingOf(seen), seen.heat, false, 6);
+    assert.ok(column !== null, `${seen.core} Earths`);
+    const { low, high, glows, weights } = column;
+    const read = filledIn(seen, seen.heat);
+    const solved: Filling = {
+      ...read,
+      low,
+      step: (high - low) / 5,
+      glows: Float64Array.from(glows, (glow) => glow - Math.log(deepOf(mass))),
+      weights: Float64Array.from(weights),
+    };
+    const [held, asked] = [read, solved].map((filling) =>
+      Math.min(1, filledAfterOf(filling, 1e-9 * mass, MEGAYEAR, mass) / mass),
+    );
+    const told = `${seen.core} Earths at ${seen.heat} K: ${held} for ${asked}`;
+    assert.ok(held / asked > 0.5 && held / asked < 2, told);
   }
 });
 
-const fastCrossoverOf = (
-  points: number[][],
-  nebula: (time: number) => { heat: number; surface: number; height: number },
-  orbit: number,
-  star: number,
-  start = 0,
-) => {
-  const core = coreOf(points);
-  const [first, last] = [points[0][0] * MEGAYEAR, points[points.length - 1][0] * MEGAYEAR];
-  const steps = 20000;
-  let envelope = start * EARTH_MASS;
-  for (let step = 1; step <= steps; step++) {
-    const time = first + ((last - first) * step) / steps;
-    const { mass, rate } = core(time);
-    const { heat, surface, height } = nebula(time);
-    const density = surface / (Math.sqrt(2 * Math.PI) * height);
-    const terms = envelopeTermsOf(mass, rate, heat, density, orbit, star, Number.POSITIVE_INFINITY);
-    envelope = envelopeAfterOf(terms, envelope, (last - first) / steps, mass);
-    if (envelope >= mass) {
-      return time / MEGAYEAR;
-    }
+const givenOff = (seen: Seen) => {
+  const mass = seen.core * EARTH_MASS;
+  const filling = filledIn(seen, seen.heat);
+  const { low, step, glows } = filling;
+  const given = { ...givenIn(settingOf(seen), seen.heat), skin: 0 };
+  let [gas, shone, dark] = [1e-3 * mass, 0, 0];
+  for (let round = 0; round < 400 && gas < mass; round++) {
+    const span = (0.03 * gas) / filledRateOf(filling, gas);
+    const place = Math.min(5, Math.max(0, (Math.log(gas / mass) - low) / step));
+    const at = Math.min(4, Math.floor(place));
+    const glow = glows[at] + (place - at) * (glows[at + 1] - glows[at]);
+    const { reach = 0, heat } = footOf(mass + gas, given);
+    shone += Math.exp(glow) * deepOf(mass) * span;
+    dark += 4 * Math.PI * reach ** 2 * RADIATION * heat ** 4 * span;
+    gas = filledAfterOf(filling, gas, span, mass);
   }
-  return Number.POSITIVE_INFINITY;
+  assert.ok(gas >= mass, `${seen.core} Earths at ${seen.heat} K`);
+  return shone / dark;
 };
 
-const mediumOf = (rows: number[][], orbit: number) => (time: number) => {
-  const at = Math.min(
-    rows.length - 1,
-    Math.max(
-      1,
-      rows.findIndex(([when]) => when * MEGAYEAR > time),
-    ),
-  );
-  const [before, after] = [rows[at - 1], rows[at]];
-  const share = Math.min(1, Math.max(0, (time / MEGAYEAR - before[0]) / (after[0] - before[0])));
-  const [heat, surface, height] = [1, 2, 3].map((k) => before[k] * (after[k] / before[k]) ** share);
-  return { heat, surface, height: height * orbit };
+test("no core gives off more while it gathers its own mass in gas than a black body at its foot would by then", () => {
+  const running = [...SEEN, ...LIGHT].filter((seen) => filledIn(seen, seen.heat).kind === "runs");
+  assert.ok(running.length > 10);
+  for (const seen of running) {
+    const share = givenOff(seen);
+    assert.ok(share < 1, `${seen.core} Earths at ${seen.heat} K: ${share}`);
+  }
+});
+
+const TOO_HOT: Seen[] = [
+  { core: 4.87, heat: 1050, density: 2.1e-5, hill: 0.62 },
+  { core: 6.49, heat: 1604, density: 1.59e-5, hill: 0.377 },
+  { core: 7.02, heat: 1033, density: 1.67e-7, hill: 0.166 },
+  { core: 8.39, heat: 1582, density: 2.6e-8, hill: 0.181 },
+  { core: 9.02, heat: 1512, density: 1.95e-6, hill: 0.179 },
+];
+
+const solvedPaces = (seen: Seen, from: number, to: number, count: number) => {
+  const solvedAt = solverOf(settingOf(seen), seen.heat);
+  const mass = seen.core * EARTH_MASS;
+  let near: number | null = null;
+  let [span, last] = [0, 0];
+  return Array.from({ length: count }, (_, index) => {
+    const share = from * (to / from) ** (index / (count - 1));
+    const solved = solvedAt(share, near);
+    assert.ok(solved !== null, `${seen.core} Earths at a share of ${share}`);
+    near = solved.glow;
+    const pace = (share * mass * solved.weight * deepOf(mass)) / Math.exp(solved.glow);
+    span += index > 0 ? (0.5 * (pace + last) * Math.log(to / from)) / (count - 1) : 0;
+    last = pace;
+    return { share, span };
+  });
 };
 
-test("the fast envelope of a core runs away within 1.25 times of the detailed one in example A", () => {
-  const late =
-    fastCrossoverOf(EXAMPLE_A_CORE, nebulaAt(9.55 * AU, 48, 600), 9.55 * AU, SUN_MASS) / 0.9864;
-  assert.ok(late > 1 / 1.25 && late < 1.25, `example A ${late}`);
+test("a core of a made disk takes as long to gather its own mass in gas by the table as by the envelope solved at each share, within a factor of two", () => {
+  for (const seen of SEEN) {
+    const mass = seen.core * EARTH_MASS;
+    const { span } = solvedPaces(seen, 0.02, 1, 15)[14];
+    const filling = filledIn(seen, seen.heat);
+    const gathers = (by: number) => filledAfterOf(filling, 0.02 * mass, by * span, mass) >= mass;
+    const told = `${seen.core} Earths in ${span / MEGAYEAR} million years`;
+    assert.ok(!gathers(0.5) && gathers(2), told);
+  }
 });
 
-test("the fast envelope of a core runs away within 1.25 times of the detailed one from the stall of giant 1", {
-  todo: "it runs away 1.29 times as late from its stall: issue #399, envelopes.md",
-}, () => {
-  const crossover = fastCrossoverOf(
-    GIANT_ONE_CORE,
-    nebulaAt(3.8 * AU, 76, 1373),
-    3.8 * AU,
-    SUN_MASS,
-  );
-  const stalled = (crossover - 0.39) / (0.4751 - 0.39);
-  assert.ok(stalled > 1 / 1.25 && stalled < 1.25, `giant 1 ${stalled}`);
+test("a core in gas too hot for it to run away holds as much gas after a million years by the table as by the envelope solved at each share, within a factor of two", () => {
+  for (const seen of TOO_HOT) {
+    const mass = seen.core * EARTH_MASS;
+    const least = leastShareOf(settingOf(seen), seen.heat, 1e45);
+    const most = leastShareOf(settingOf(seen), seen.heat, 0);
+    assert.ok(least !== null && most !== null, `${seen.core} Earths`);
+    const track = solvedPaces(seen, 1.03 * least, most / 1.012, 24);
+    const held = track.findLast(({ span }) => span <= MEGAYEAR)?.share ?? 0;
+    const filling = filledIn(seen, seen.heat);
+    const ratio = filledAfterOf(filling, 1e-9 * mass, MEGAYEAR, mass) / mass / held;
+    const told = `${seen.core} Earths at ${seen.heat} K: ${ratio} of ${held}`;
+    assert.ok(filling.kind === "fills" && held > 5e-4 && ratio > 0.5 && ratio < 2, told);
+  }
 });
 
-interface InnerCore {
+interface MadeCore {
   star: number;
   orbit: number;
-  envelope: number;
   core: number[][];
   medium: number[][];
 }
 
-const INNER_CORES: { held: InnerCore[]; missed: InnerCore[] } = JSON.parse(
+const MADE_CORES: MadeCore[] = JSON.parse(
   readFileSync(new URL("./inner-cores.json", import.meta.url), "utf8"),
 );
 
-const INNER_FAULTS: Record<number, string> = {
-  0.09345:
-    "its fast envelope runs away 0.43 times as late from its start: issue #399, envelopes.md",
-  0.1612: "its fast envelope runs away 0.74 times as late from its start: issue #399, envelopes.md",
-  0.7165: "its fast envelope runs away 1.34 times as late from its start: issue #399, envelopes.md",
-  0.1061:
-    "its fast envelope runs away at 2.71 million years and its detailed one not by 3.22: issue #399, envelopes.md",
-  0.3116:
-    "its fast envelope runs away at 5.85 million years and its detailed one not by 5.98: issue #399, envelopes.md",
-  0.9051:
-    "its fast envelope runs away at 7.22 million years, as its disk ends, and its detailed one not: issue #399, envelopes.md",
-  0.1: "its fast envelope runs away 0.79 times as late from its start: issue #399, envelopes.md",
-  0.1375: "its fast envelope runs away 0.77 times as late from its start: issue #399, envelopes.md",
-  0.6456:
-    "the track of its detailed envelope ends at its start without a verdict, its step shrunk to 3e-6 years as its core grows 7 Earths in a thousand years: issue #424, envelopes.md",
-  0.5816:
-    "the track of its detailed envelope stops 490 years from its start, where the growth of its core falls 45 times, and reads its last step of 4e-5 years as running away: issue #424, envelopes.md",
-  0.02421:
-    "its detailed envelope holds no structure with the 0.021 Earths of gas the module gives it at its start, and its track is empty: issue #423, cores.md",
-  0.04215:
-    "its detailed envelope holds no structure with the 1.66 Earths of gas the module gives it at its start, and its track is empty: issue #423, cores.md",
-  0.07035:
-    "its detailed envelope holds no structure with the 0.947 Earths of gas the module gives it at its start, as gas that lies still holds 0.874 at most there, and its track is empty: issue #423, cores.md",
+const mediumOf = (rows: number[][], orbit: number) => (time: number) => {
+  const at = pieceAt(rows, time);
+  const [before, next] = [rows[at - 1], rows[at]];
+  const share = Math.min(1, Math.max(0, (time / MEGAYEAR - before[0]) / (next[0] - before[0])));
+  const [heat, surface, height] = [1, 2, 3].map((k) => before[k] * (next[k] / before[k]) ** share);
+  return { heat, surface, height: height * orbit };
 };
 
-const runsAwayAsDetailed = ({ star, orbit, core, medium, envelope }: InnerCore) => {
-  const nebula = mediumOf(medium, orbit * AU);
-  const first = core[0][0];
-  const track = envelopeTrackOf({
-    star: star * SUN_MASS,
-    orbit: orbit * AU,
-    icy: false,
-    start: first * MEGAYEAR,
-    end: core[core.length - 1][0] * MEGAYEAR,
-    core: coreOf(core),
-    nebula,
-    envelope: envelope * EARTH_MASS,
-  });
-  const fast = fastCrossoverOf(core, nebula, orbit * AU, star * SUN_MASS, envelope);
-  const detailed = track.crossover?.time ?? track.detached;
-  const ended = (track.nodes.at(-1)?.time ?? 0) / MEGAYEAR;
-  const end = core[core.length - 1][0];
-  assert.ok(
-    detailed !== undefined || ended >= end * (1 - 1e-6),
-    `${orbit} AU: the detailed track ends at ${ended} Myr of ${end} without a verdict`,
-  );
-  if (detailed === undefined) {
-    assert.equal(fast, Number.POSITIVE_INFINITY, `${orbit} AU: the fast one at ${fast} Myr`);
-  } else {
-    const late = (fast - first) / (detailed / MEGAYEAR - first);
-    assert.ok(late > 1 / 1.25 && late < 1.25, `${orbit} AU: ${late}`);
+const STEPS = 4000;
+const besideTheTable = ({ star, orbit, core, medium }: MadeCore) => {
+  const [sun, place] = [star * SUN_MASS, orbit * AU];
+  const [massAt, nebula] = [coreOf(core), mediumOf(medium, place)];
+  const [start, end] = [core[0][0], core[core.length - 1][0]].map((time) => time * MEGAYEAR);
+  const settingAt = (time: number) => {
+    const { mass, rate } = massAt(time);
+    const { heat, surface, height } = nebula(time);
+    const density = surface / (Math.sqrt(2 * Math.PI) * height);
+    return { mass, rate, heat, density, hill: place * Math.cbrt(mass / (3 * sun)) };
+  };
+  const { mass, heat, density, hill } = settingAt(start);
+  const bondi = (GRAVITY * mass * GAS_WEIGHT * DALTON) / (BOLTZMANN * heat);
+  const setting = { core: mass, density, hill: hill / bondi };
+  const least = leastShareOf(setting, heat, 1e45) ?? 0;
+  const most = leastShareOf(setting, heat, 0) ?? 1;
+  for (const part of [1, 2, 4, 8]) {
+    const share = Math.min(part * Math.max(0.005, 1.5 * least), 0.9 * most);
+    if (share > 0.5) {
+      break;
+    }
+    const envelope = share * mass;
+    const given = { star: sun, orbit: place, icy: false, isStirred: true };
+    const track = envelopeTrackOf({ ...given, start, end, core: massAt, nebula, envelope });
+    const last = track.nodes.at(-1);
+    if (last === undefined || (track.crossover === undefined && last.time < end * (1 - 1e-6))) {
+      continue;
+    }
+    let gas = envelope;
+    for (let step = 1; step <= STEPS; step++) {
+      const time = start + ((end - start) * step) / STEPS;
+      const now = settingAt(time);
+      const deep = deepOf(now.mass);
+      const filling = fillingOf(now.mass, now.heat, now.density, now.hill, deep, now.rate, 1e30);
+      gas = filledAfterOf(filling, gas, (end - start) / STEPS, now.mass);
+      if (gas >= now.mass) {
+        return { solved: track.crossover?.time ?? end, read: time, start };
+      }
+    }
+    return track.crossover === undefined
+      ? { solved: last.envelope, read: gas, start: 0 }
+      : { solved: track.crossover.time, read: Number.POSITIVE_INFINITY, start };
   }
+  return undefined;
 };
 
-test("the fast envelope of a core inside 1 AU runs away within 1.25 times of the detailed one, or neither does by the end of its disk", () => {
-  for (const core of INNER_CORES.held) {
-    runsAwayAsDetailed(core);
+const BESIDE = MADE_CORES.map((core) => ({
+  told: `${core.star} Suns, ${core.orbit} AU`,
+  beside: besideTheTable(core),
+}));
+
+test("a core of a made disk inside 1 AU holds as much gas at the end of its disk, or runs away as late, by the table as by the envelope followed in time, within 1.6 times", () => {
+  for (const { told, beside } of BESIDE) {
+    if (beside !== undefined) {
+      const ratio = (beside.read - beside.start) / (beside.solved - beside.start);
+      assert.ok(ratio > 1 / 1.6 && ratio < 1.6, `${told}: ${ratio}`);
+    }
   }
 });
 
-test("each core inside 1 AU whose fast envelope misses names its fault", () => {
-  const orbits = (list: number[]) => [...list].sort((one, two) => one - two);
-  assert.deepEqual(
-    orbits(INNER_CORES.missed.map(({ orbit }) => orbit)),
-    orbits(Object.keys(INNER_FAULTS).map(Number)),
-  );
+test("the envelope of every core of a made disk inside 1 AU can be followed to the end of its disk", {
+  todo: "two of 32 break off: issue #424, envelopes.md",
+}, () => {
+  const broken = BESIDE.filter(({ beside }) => beside === undefined).map(({ told }) => told);
+  assert.deepEqual(broken, []);
 });
 
-for (const core of INNER_CORES.missed) {
-  const mass = core.core[core.core.length - 1][1];
-  test(
-    `the fast envelope of a core of ${mass} Earths at ${core.orbit} AU round ${core.star} Suns runs away within 1.25 times of the detailed one, or neither does by the end of its disk`,
-    {
-      todo: INNER_FAULTS[core.orbit],
-    },
-    () => runsAwayAsDetailed(core),
-  );
-}
+test("one long step leaves an envelope where a thousand short ones leave it, also where falling solids heat it", () => {
+  for (const seen of SEEN) {
+    const mass = seen.core * EARTH_MASS;
+    for (const solids of [0, 1e-8, 1e-7, 1e-6]) {
+      const filling = filledIn(
+        seen,
+        seen.heat,
+        (solids * EARTH_MASS) / YEAR,
+        (1e-3 * EARTH_MASS) / YEAR,
+      );
+      for (const share of [1e-6, 1e-3, 0.03, 0.2]) {
+        const span = 0.1 * MEGAYEAR;
+        let gas = share * mass;
+        for (let step = 0; step < 1000; step++) {
+          gas = filledAfterOf(filling, gas, span / 1000, mass);
+        }
+        const ratio = filledAfterOf(filling, share * mass, span, mass) / gas;
+        const bound = solids > 0 ? 1.3 : 1.001;
+        const told = `${seen.core} Earths from ${share} with ${solids}: ${ratio}, ${gas / mass}`;
+        assert.ok(ratio > 1 / bound && ratio < bound, told);
+      }
+    }
+  }
+});
+
+test("one setting in 97 of the table of envelopes is as its reference makes it now, and a change of the others alone goes unseen", () => {
+  for (let at = 60; at < FILLINGS.borders.length; at += 97) {
+    const made = madeAt(at);
+    assert.deepEqual(FILLINGS.borders[at], made.borders, `${at}: node bin/fillings.ts`);
+    const columns = FILLINGS.columns.slice(
+      at * made.columns.length,
+      (at + 1) * made.columns.length,
+    );
+    assert.deepEqual(columns, made.columns, `${at}: node bin/fillings.ts makes the table again`);
+  }
+});

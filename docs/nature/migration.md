@@ -39,6 +39,7 @@ Tests: `packages/nature/test/cores.test.ts`.
 - At an edge of 0.03 in height Romanova and others (2019) see 5 and 15 Earths held in 3D where the surface rises as r^3.3 and r^1.2. Ours asks 0.7 and 0.9 there at a stirring of 0.03, 0.5 and 3.2 at 0.01, and holds neither at 3·10^-4 (computed here). Their gas has no viscosity, as the bodies' own motion keeps the corotation torque alive, so they show that an edge traps, and not by what stirring.
 - Liu and others (2017, their equation 17) hold up to 7 Earths at a height of 0.025 and a stirring of 0.01; ours holds those where the surface rises as r^1.7 (computed here).
 - Bodies as light as 3 Earths rest farther out in that edge ([disk-gas](disk-gas.md)). Cores held there wait for those that come after them, meet and merge, so fewer and heavier ones stand near the star (computed here).
+- Past 8 AU a giant ends, in the middle, at 0.87 of the orbit of its first 30 Earths, where the formula of Kanagawa and others on a disk no planet drinks from takes the same giants to 0.59. It drinks the gas that would push it: with the torque on the gas as if it drank none, giants there end at 0.66 (computed here, 75 clouds).
 
 ## Known wrong
 

@@ -1,12 +1,5 @@
-import {
-  type CoreRates,
-  drinkingReachOf,
-  type EnvelopeTerms,
-  entryOf,
-  envelopeAfterOf,
-  envelopeRateOf,
-  stallOf,
-} from "./cores.ts";
+import { type CoreRates, drinkingReachOf, entryOf } from "./cores.ts";
+import { filledAfterOf } from "./filling.ts";
 import * as Real from "./real.ts";
 import { type Cells, type Level, TRACE } from "./viscous.ts";
 
@@ -15,10 +8,7 @@ export interface Standing {
   orbit: number;
   solids: number;
   gas: number;
-  rates: Pick<
-    CoreRates,
-    "core" | "cooling" | "contracting" | "solids" | "height" | "viscosity" | "gas" | "held"
-  >;
+  rates: Pick<CoreRates, "filling" | "solids" | "height" | "viscosity" | "gas" | "held">;
 }
 
 export interface Taker {
@@ -96,18 +86,6 @@ function standingAt(path: Standing[], pace: number) {
       orbit: (from.orbit + part * (to.orbit - from.orbit)) * moved,
     };
   };
-}
-
-function afterOf(
-  terms: EnvelopeTerms,
-  gas: number,
-  most: number,
-  step: number,
-  solids: number,
-): number {
-  const slowest = Math.max(gas, Math.min(most, stallOf(terms, solids)));
-  const isHeld = envelopeRateOf(terms, slowest, solids) >= terms.held;
-  return isHeld ? most : envelopeAfterOf(terms, gas, step, solids);
 }
 
 export function drawnTo(level: Level, until: number, takers: Taker[], star: number): Drawn[] {
@@ -197,10 +175,11 @@ export function drawnTo(level: Level, until: number, takers: Taker[], star: numb
       const entering = (entryOf(mass, star, orbit, height, viscosity) * lying) / whole;
       const most = gas + entering * span;
       const reckoned = gasAt(level.time + step);
+      const { filling } = rates;
       const grown =
-        rates.gas < FREE * rates.held
+        rates.gas < FREE * rates.held || filling === null
           ? reckoned
-          : afterOf({ ...rates, held: entering }, gas, most, span, solids);
+          : filledAfterOf({ ...filling, solids: rates.solids, held: entering }, gas, span, solids);
       const rate = Math.max(0, Math.min(most, grown) - gas) / (step * lying);
       for (const [place, part] of parts.entries()) {
         parts[place] = (part * rate) / areas[first + place];

@@ -26,6 +26,7 @@ export interface EnvelopeSetup {
   nebula(time: number): Nebula;
   grains?: Grains;
   envelope?: number;
+  isStirred?: boolean;
 }
 
 export interface StaticSetup {
@@ -77,7 +78,7 @@ const ROTATION = 87.6;
 const VIBRATION = 5987;
 const GRID = { heat: [1, 5.3, 0.02], pressure: [-8, 14, 0.04] };
 const DENSE = { from: 7, to: 8 };
-const GRAINS = 0.003;
+export const GRAINS = 0.003;
 const BELL_LIN = {
   ice: [2e-4, 0, 2],
   thawing: [2e16, 0, -7],
@@ -95,6 +96,7 @@ const FREEDMAN = {
   switch: 800,
 };
 const BOUNDARY = { bondi: 1, hill: 1 / 4, depth: 2 / 3 };
+const FOOT = { bondi: 0.4, hill: 1 / 4, steps: 200 };
 const CORE_ENERGY = 3 / 5;
 const STEP = { pressure: 0.25, radius: 0.08, mass: 0.05, heat: 0.05 };
 const TRACK = {
@@ -542,6 +544,8 @@ export interface Boundary {
   opacity: Float64Array;
   hill: boolean;
   reach?: number;
+  isStirred?: boolean;
+  skin?: number;
 }
 
 export interface Turn {
@@ -579,16 +583,45 @@ const SIZE = 5;
 const looked: Looked = { density: 0, adiabatic: 0, energy: 0, opacity: 0 };
 const [k1, k2, k3, k4, trial, probe] = [0, 1, 2, 3, 4, 5].map(() => new Float64Array(SIZE));
 
-export function builtOf(total: number, luminosity: number, boundary: Boundary): Built {
+export function footOf(total: number, given: Boundary): Boundary {
+  const bondi = (GRAVITY * total) / given.sound;
+  const hill = given.orbit * Real.cbrt(total / (3 * given.star));
+  const top = Math.min(bondi, hill);
+  const reach = Math.min(FOOT.bondi * bondi, FOOT.hill * hill, top);
+  const at: Looked = { density: 0, adiabatic: 0, energy: 0, opacity: 0 };
+  const lift = (GRAVITY * total * (1 / reach - 1 / top)) / FOOT.steps;
+  let [level, warmth] = [Real.log(given.pressure), Real.log(given.heat)];
+  for (let step = 0; step < FOOT.steps; step++) {
+    lookUp(Real.exp(level), Real.exp(warmth), given.opacity, at);
+    const half = (0.5 * lift * at.density) / Real.exp(level);
+    const middle = Real.exp(level + half);
+    lookUp(middle, Real.exp(warmth + half * at.adiabatic), given.opacity, at);
+    const risen = (lift * at.density) / middle;
+    level += risen;
+    warmth += risen * at.adiabatic;
+  }
+  const [pressure, heat] = [Real.exp(level), Real.exp(warmth)];
+  lookUp(pressure, heat, given.opacity, at);
+  const skin = given.skin ?? BOUNDARY.depth;
+  return { ...given, pressure, heat, density: at.density, reach, skin };
+}
+
+const footedOf = (total: number, given: Boundary): Boundary =>
+  given.isStirred && given.reach === undefined ? footOf(total, given) : given;
+
+export function builtOf(total: number, luminosity: number, given: Boundary): Built {
+  const boundary = footedOf(total, given);
   const { core, coreRadius, opacity } = boundary;
   const radius = outerRadiusOf(total, boundary);
   const wanted = total - core;
-  const depth = Math.max(
-    envelopeOpacityOf(boundary.pressure, boundary.density, boundary.heat, boundary.grains) *
-      boundary.density *
-      radius,
-    BOUNDARY.depth,
-  );
+  const depth =
+    boundary.skin ??
+    Math.max(
+      envelopeOpacityOf(boundary.pressure, boundary.density, boundary.heat, boundary.grains) *
+        boundary.density *
+        radius,
+      BOUNDARY.depth,
+    );
   const surfaceHeat = Real.pow(
     Real.pow(boundary.heat, 4) +
       (3 * depth * luminosity) / (8 * Math.PI * RADIATION * radius * radius),
@@ -809,9 +842,10 @@ export interface Held {
 export function heldOf(
   total: number,
   guess: number,
-  boundary: Boundary,
+  given: Boundary,
   close = SOLVE.inner,
 ): Held | undefined {
+  const boundary = footedOf(total, given);
   const wanted = total - boundary.core;
   const missOf = (logLuminosity: number) => {
     const built = builtOf(total, Real.exp(logLuminosity), boundary);
@@ -991,6 +1025,7 @@ export function envelopeTrackOf(setup: EnvelopeSetup): EnvelopeTrack {
       grains,
       opacity,
       hill: true,
+      isStirred: setup.isStirred ?? false,
     };
   };
   const mostOf = (time: number, total: number) => {

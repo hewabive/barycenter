@@ -1,10 +1,10 @@
 # One envelope in the gas
 
 The gas envelope of one core in the attached phase is solved at the detailed level, as NGPPS solves it (Emsenhuber and others 2021a, their sections 2.3 to 2.5). `envelopeTrackOf` follows it in time from a given core and disk, from the envelope the core's glow holds or a given one; `envelopeOf` gives one structure.
-Code: `packages/nature/src/envelope.ts` (`envelopeTrackOf`, `envelopeOf`, `GRAINS`, `grainOpacityOf`, `gasOpacityOf`, `gasStateOf`), `cores.ts` (`ENVELOPE`, `envelopeTermsOf`, `envelopeRateOf`, `envelopeAfterOf`).
+Code: `packages/nature/src/envelope.ts` (`envelopeTrackOf`, `envelopeOf`, `GRAINS`, `grainOpacityOf`, `gasOpacityOf`, `gasStateOf`), `filling.ts` (`fillingOf`, `filledRateOf`, `filledAfterOf`), `bin/filling.ts`.
 Tests: `packages/nature/test/envelope.test.ts`.
 
-Made systems read its gas and opacity alone, for the gas small planets lose ([envelope-loss](envelope-loss.md)). It is the reference the fast form below is fitted to, by which a core takes gas ([cores](cores.md)); its gap from NGPPS's printed planets is below.
+Made systems read its gas and opacity for the gas small planets lose ([envelope-loss](envelope-loss.md)), and a table made from it for the gas cores take ([cores](cores.md)).
 
 ## Structure
 
@@ -24,7 +24,7 @@ Made systems read its gas and opacity alone, for the gas small planets lose ([en
 ## Opacity
 
 - The opacity is the larger of two, as NGPPS takes it: Bell and Lin (1994), their grain laws 1 to 4 times 0.003 (`GRAINS`; Mordasini and others 2014) and their gas laws 5 to 8 as published, each sharp in its range of temperature; and the grain-free gas fit of Freedman and others (2014), their equations 3 to 5 and table 2 at solar metals.
-- Their smoothing "following Lin and Papaloizou (1985)" is printed for three laws only (Lin and Papaloizou 1985, their equation 66). Carried to all eight, it would move the runaway of example A by 2·10^-4 and the crossover of giant 1 by 10^-3 (measured, not adopted).
+- Their smoothing "following Lin and Papaloizou (1985)" is printed for three laws only (Lin and Papaloizou 1985, their equation 66). Carried to all eight, it moves the runaway of example A by 2·10^-4 and the crossover of giant 1 by 10^-3 (measured, not adopted).
 - Freedman's fit lies 1.1 to 1.9 times above their full table at 1300 to 2000 K, and 0.25 to 0.8 times it at 900 to 1100 K from 10^4 dyn/cm² up. That is within their own factor 2 at 90 % of points. The table in the fit's place would move the runaway by 10^-3 and giant 1 by 7·10^-3 (measured, not adopted).
 - A constant grain opacity below a given temperature may be set instead, as Ikoma and others (2000) take it.
 
@@ -45,9 +45,7 @@ Made systems read its gas and opacity alone, for the gas small planets lose ([en
 - Ikoma and others (2000, their table 6) give critical cores at 0.01 and 0.1 cm²/g of grains set below 170 K, none given above, and 10^-6 Earths a year, with the Bondi radius as the outer one. They lie between this model's critical cores with grains held below 170 K and below 1600 K.
 - **Example A of NGPPS I** (Emsenhuber and others 2021a, their figures 5, 7 and 8) runs in the medium of the cores test, with their core in time.
   - Its envelope lies within 25 % of theirs, the integral of their figure 5's rate, for cores of 4 to 15 Earths.
-  - Below 4 Earths theirs lies under the plotted axis of that rate and cannot be read.
   - It runs away at 0.986 Myr, against their crossover at 1.059 Myr (bound 1.25 times).
-  - Its luminosity follows their figure 7 where it can be read.
 
 ## The gap from NGPPS
 
@@ -61,22 +59,28 @@ Made systems read its gas and opacity alone, for the gas small planets lose ([en
 - **Untested causes:** the lagged correction of their equation 63; their misprinted equations 43 and 44, whose form in their code is not known; the comparisons themselves, as their figure 5 is a run apart from their figures 7 and 8, and their figure 14 comes from a run of 100 seeds whose orbit and disk are not given.
 - **Impacts.** A giant impact on the core, as in giant 1 at 0.61 Myr, sends the luminosity up and empties the quasi-static envelope; theirs is kept.
 
-## The outer radius at close orbits (#394)
+## The foot in the gas of the disk
 
-- Runaway at close orbits hangs on the outer radius. At 0.1 AU, 1000 K and 6·10^-3 kg/m³, the nebula of Lee and others (2014), a core of 10 Earths takes half its mass in gas in 0.33 Myr when bound by the smaller of the Bondi and Hill radii, as they bind it, in 1.7 by half the Hill radius and in 19 by the quarter taken here (computed here), where they find 0.82 with dust (their Fig. 7). A quarter Hill radius lies 14 times inside the Bondi radius there, and 3 times at 5 AU and 100 K.
-- Lee and others (2014, their p. 12) find the time to run away going as the outer radius to the power −1.2, and call their times hard lower limits. In 3D runs gas flows through the outer envelope and slows its cooling (Lambrechts and Lega 2017; Moldenhauer and others 2021), so the envelope held is smaller than the Hill sphere, but none times runaway at 0.03 to 0.3 AU.
-- The quarter is NGPPS's after the 3D runs of Lissauer and others (2009). No check holds it at close orbits (issue #394).
+- Gas of the disk flows through the outer envelope of a core and carries its heat off. So far in the envelope has the entropy of the disk; from there down, the foot, it cools as one that lies still (Ali-Dib and others 2020). Made systems lay the foot at the smaller of a quarter Hill radius and 0.4 Bondi radii, GM/c_s² (`FOOT`, `isStirred`).
+- In 3D the envelope cools as in 1D inside 0.4 Bondi radii at 0.1 AU, in gas that sheds its heat fast (Bailey and Zhu 2024); at 5 AU it is bound inside 0.2 Hill radii, and gas only passes outside 0.4 (Lambrechts and Lega 2017). Ali-Dib and others (2020) take 0.3 of the smaller radius. The quarter is NGPPS's, after Lissauer and others (2009).
+- Along the histories of 558 cores of made disks a foot at 0.2 or 0.3 Hill radii leaves those over 1.5 Earths 0.65 or 1.4 times the gas in the middle, lighter ones 0.72 or 1.03; the same cores run away, most as early (computed here).
+- Grains of 0.001 or 0.01 for 0.003 fill a core to its own mass 0.4 or 3 times as late at 20 to 35 K, and 1 or 1.5 at 300 K in dense gas (9 states; computed here).
+- The gas over the foot takes its heat along, so the foot needs no more skin than a black body, the least of NGPPS: T⁴ = T_foot⁴ + L/(4πσR²) (derived here). It moves the time to run away by under 10 percent; gas too thin to hold its light would move it by 13 percent at most at 20 AU, and is not followed (computed here, 12 states).
+- From 0.2 to 0.35 AU a core lies between two cases, and no work settles it: at 0.1 AU, in dense gas that keeps its heat, the disk renews an envelope down to the core and it stands still (Moldenhauer and others 2021, 2022); at 5 AU one that radiates is renewed only outside 0.1 to 0.2 Hill radii and cools as in 1D (Zhu and others 2021).
+- With the heat of the disk at the foot, as NGPPS lays it, a core of 10 Earths runs away at 0.8 million years at 0.3 AU and at 0.17 at 1 AU; with its entropy after 10 and at 0.24; at 0.1 AU with neither (computed here).
+- An envelope that lies still out to the Hill radius takes half of 10 Earths in 0.33 million years at 0.1 AU, 1000 K and 6·10^-3 kg/m³ (computed here), where Lee and others (2014) find 0.82 with dust (their Fig. 7).
 
-## The fast form
+## The table of made disks
 
-- A core of a made disk takes gas by a fast form of this envelope ([cores](cores.md)). The envelope gains 1/0.072 times what its cooling and its contraction radiate, less the solids the core takes, each counted in Earths a year (fitted here).
-- Cooling, while falling solids heat the envelope, falls as the envelope over the core to the power 1.36 (fitted here). Contraction rises as it to the power 6.17 (chosen for play): the tracks below stop within a few thousand years of their crossover, and fitted free the power falls to 0.6, with which a stalled core's envelope grows past it as a power of time instead of running away (issue #399).
-- Each is e to a constant plus powers times the logarithms of the core over 10 Earths (3.77 and 6.50), the heat of the gas over 100 K (0.125 and −2.94), its density in the middle plane over 10^-9 kg/m³ (0.20 and 0.21), the distance in AU (0.55 and −1.98) and the outer radius over the Bondi radius, 1/(1 + 4R_B/R_H) for the core alone (−0.35 and 5.40; `ENVELOPE.hill`), plus a number times the square of the logarithm of the heat (−0.67 and −0.42) (`ENVELOPE`; fitted here).
-- It is fitted to tracks of this envelope: 174 cores of made disks of 0.5 to 2 Suns that cross over or reach 4 Earths, from within 1.5 times their last orbit to the end of their disk, those that start under a tenth of their core weighted more; one in 16 of 6735 pieces of cores of 0.5 Earths and more in 100 more disks of 0.3 to 2 Suns; example A and giant 1. Of their points 98 in 100 lie at 50 to 1500 K, 5·10^-11 to 2·10^-4 kg/m³ and 0.02 to 35 AU: the range it is fitted on. Beyond it, it is carried unchecked.
-- Each step of the core solves it implicitly from the last, with the solids the core takes at their mean over the step, never under 10^-8 of the core (chosen for play), to 4·10^-15 of its logarithm, keeping of the two ends found the one nearer the root (chosen for play).
-- Between the two the envelope stalls, where its rate is least, at the mass `stallOf` gives in closed form (derived here). The rate is convex in the mass, so the first mass that closes a step lies below the peak of mass less start less span times rate, or nowhere: a step looks up to that peak, and takes the most it may when nothing closes it there. So no core passes its stall in a step too short for it. One long step ends at 0.69 to 1 of what a thousand short ones give, 2.362^(−1/2.362) being the least a step backward in time leaves of a rate that falls to the power 1.362 (derived here; 1 to 8 Earths, `envelope.test.ts`).
-- It follows this envelope within 1.42 times in mass, the median over the 6911 tracks of the root mean square of the logarithm, 1.32 inside 1 AU. Of the 107 tracks where both cross over, it does within 1.25 times in the age of the disk in 104; of the 21 of them that start under a tenth of their core, within 1.25 times from the start in 20.
-- Example A crosses over at 1.011 Myr against 0.986 here: held to 1.25 times, the bound of example A against NGPPS (chosen for play). The same bound holds 19 cores of made disks inside 1 AU in the tests: each runs away within 1.25 times as late from its start as here, or neither does by the end of its disk.
+- A core of a made disk takes gas by a table of this envelope (`fillings.ts`, made by `node bin/fillings.ts`; `fillingOf`): 10 cores of 0.05 to 51 Earths, 7 densities in the middle plane of 6·10^-11 to 5·10^-4 kg/m³, 6 ratios of the Hill to the Bondi radius of 0.06 to 1.6, over which nothing changes, and 13 heats. A test makes one of its 420 settings in 97 anew.
+- By the heat of the disk there are two kinds. Over one border there is a share at which the envelope is as cold as the disk, and the core fills up to that and stops; under it, it runs away, the time to that growing without end towards the border. The heats of the table go from there down to that under which the gas on the adiabat of the disk alone has no end, or 12 K, and colder gas is read as the coldest (chosen for play).
+- At six shares of the core from the least to the most, the table holds the light L and the energy W that a gain of gas frees, over GM/R of the core. The gas grows by L less the light of falling solids, over W, and no faster than it comes (`filledRateOf`). Between shares the logarithm of L and W run straight, and a step follows them in closed form, with L as the core to the power 5 (`BY_CORE`; 4.7 to 6 computed here).
+- Over the border a setting between those of the table is read from each at a heat that goes, by 0.6 in the logarithm of the heat, from as far over its own border to the same heat (`SHIFT`; fitted here on 218 solved states): hydrogen falls apart at one heat whatever the core.
+- A core under 0.05 Earths is read as the lightest at a heat raised as the ratio of the two to the power 2/3 (`LIGHTER`; derived here): it is as deep in its gas.
+- One long step leaves what a thousand short ones do, to 0.1 %, and to 30 % where falling solids heat the envelope (`envelope.test.ts`).
+- Beside the envelope solved at 875 states of made disks, after 0.1, 1 and 5 million years, half of the shares over 0.001 lie within 5 %, 84 in 100 within 16 %, 98 within 1.45 times, and the farthest is 3.2 times too small, 12 Earths at 2040 K; smaller shares miss by up to thousands of times. Along the histories of 530 cores from 0.05 Earths up, 84 in 100 end within 16 %, 98 within 1.5 times, two of 0.05 to 0.15 Earths past twice (computed here).
+- With nothing falling on it, a core gives off under a black body at its foot while it gathers its own mass (tested). Pebbles that free more than that warm the foot (derived here).
+- Of 32 histories of cores inside 1 AU the 30 that can be followed to their end agree within 1.3 times, and one within 1.55 (computed here).
 
 ## Cost
 

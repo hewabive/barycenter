@@ -1,10 +1,10 @@
 import { type Mixture, metalsOf } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
 import type { Dust } from "./dust.ts";
+import { type Filling, filledAfterOf, filledRateOf, fillingOf } from "./filling.ts";
 import { gasOpacityOf, stirredBy } from "./midplane.ts";
 import { type GasDisk, heightOf } from "./nebula.ts";
 import {
-  ASTRONOMICAL_UNIT,
   BOLTZMANN,
   DALTON,
   EARTH_MASS,
@@ -127,21 +127,6 @@ const SWEPT = { along: 0.868, across: 0.088, nudge: 1e-4 };
 const WEAKENING = { turned: 2.02, low: 2.25, power: 1.2, high: 2.84, half: 0.5, least: 0.01 };
 const CAPTURE = 0.29;
 const GAS_REACH = 0.5;
-const ENVELOPE = {
-  cooling: [-13.139, 3.771, 1.362, 0.125, 0.202, 0.546, -0.35, -0.67],
-  contracting: [1.718, 6.503, 6.171, -2.936, 0.214, -1.983, 5.4, -0.422],
-  solids: Real.exp(-2.626),
-  core: 10 * EARTH_MASS,
-  share: 0.1,
-  heat: 100,
-  density: 1e-9,
-  hill: 1 / 4,
-  least: 1e-8,
-  rounds: 200,
-  close: 4e-15,
-  stride: 0.05,
-  turns: 8,
-};
 const LINDBLAD = [-2.5, -1.7, 0.1];
 const TESTED_WARMING = -0.2;
 const COROTATION = {
@@ -209,9 +194,7 @@ export interface CoreRates {
   solids: number;
   pebbles: number;
   gas: number;
-  core: number;
-  cooling: number;
-  contracting: number;
+  filling: Filling | null;
   held: number;
   round: {
     lindblad: number;
@@ -267,9 +250,7 @@ const restingRates = (): CoreRates => ({
   solids: 0,
   pebbles: 0,
   gas: 0,
-  core: 0,
-  cooling: 0,
-  contracting: 0,
+  filling: null,
   held: 0,
   round: { lindblad: 0, corotation: 0, height: 1 },
   drift: 0,
@@ -512,197 +493,6 @@ export function weakenedOf(
       fading * held +
       (further - swept) / SWEPT.nudge,
   };
-}
-
-export interface EnvelopeTerms {
-  core: number;
-  cooling: number;
-  contracting: number;
-  solids: number;
-  held: number;
-}
-
-export function envelopeTermsOf(
-  core: number,
-  solids: number,
-  heat: number,
-  density: number,
-  orbit: number,
-  star: number,
-  held: number,
-): EnvelopeTerms {
-  const [scale, byCore, , byHeat, byDensity, byOrbit, byOuter, bySquare] = ENVELOPE.cooling;
-  const [high, byCoreHigh, , byHeatHigh, byDensityHigh, byOrbitHigh, byOuterHigh, bySquareHigh] =
-    ENVELOPE.contracting;
-  const earths = Real.log(core / ENVELOPE.core);
-  const bondi = (GRAVITY * core * GAS_WEIGHT * DALTON) / (BOLTZMANN * heat);
-  const hill = orbit * Real.cbrt(core / (3 * star));
-  const [warmth, thickness, distance, outer] = [
-    Real.log(heat / ENVELOPE.heat),
-    Real.log(density / ENVELOPE.density),
-    Real.log(orbit / ASTRONOMICAL_UNIT),
-    -Real.log(1 + bondi / (ENVELOPE.hill * hill)),
-  ];
-  return {
-    core,
-    cooling:
-      (Real.exp(
-        scale +
-          byCore * earths +
-          byHeat * warmth +
-          byDensity * thickness +
-          byOrbit * distance +
-          byOuter * outer +
-          bySquare * warmth * warmth,
-      ) *
-        EARTH_MASS) /
-      YEAR,
-    contracting:
-      (Real.exp(
-        high +
-          byCoreHigh * earths +
-          byHeatHigh * warmth +
-          byDensityHigh * thickness +
-          byOrbitHigh * distance +
-          byOuterHigh * outer +
-          bySquareHigh * warmth * warmth,
-      ) *
-        EARTH_MASS) /
-      YEAR,
-    solids,
-    held,
-  };
-}
-
-const [, COOLING_BY_CORE, COOLING_FALL] = ENVELOPE.cooling;
-const [, CONTRACTING_BY_CORE, CONTRACTING_RISE] = ENVELOPE.contracting;
-const ENVELOPE_LEAST = ENVELOPE.least;
-const ENVELOPE_SHARE = ENVELOPE.share;
-const ENVELOPE_SOLIDS = ENVELOPE.solids;
-
-function grownRateOf(
-  cooled: number,
-  contracted: number,
-  envelope: number,
-  core: number,
-  solids: number,
-  held: number,
-): number {
-  const share = Math.max(envelope, ENVELOPE_LEAST * core) / core;
-  const radiated =
-    cooled * Real.pow(share / ENVELOPE_SHARE, -COOLING_FALL) +
-    contracted * Real.pow(share, CONTRACTING_RISE);
-  return Math.min((radiated - solids) / ENVELOPE_SOLIDS, held);
-}
-
-export function envelopeRateOf(terms: EnvelopeTerms, envelope: number, core = terms.core): number {
-  const { cooling, contracting, solids, held } = terms;
-  if (!(cooling > 0) || !(core > 0)) {
-    return 0;
-  }
-  const grown = core / terms.core;
-  return grownRateOf(
-    cooling * Real.pow(grown, COOLING_BY_CORE),
-    contracting * Real.pow(grown, CONTRACTING_BY_CORE),
-    envelope,
-    core,
-    solids,
-    held,
-  );
-}
-
-export function stallOf({ cooling, contracting, core: laid }: EnvelopeTerms, core: number): number {
-  const grown = core / laid;
-  const cooled = COOLING_FALL * cooling * Real.pow(grown, COOLING_BY_CORE);
-  const contracted = CONTRACTING_RISE * contracting * Real.pow(grown, CONTRACTING_BY_CORE);
-  const share = (cooled * Real.pow(ENVELOPE_SHARE, COOLING_FALL)) / contracted;
-  return core * Real.pow(share, 1 / (COOLING_FALL + CONTRACTING_RISE));
-}
-
-export function envelopeAfterOf(
-  terms: EnvelopeTerms,
-  envelope: number,
-  span: number,
-  core: number,
-): number {
-  const least = ENVELOPE.least * core;
-  const from = Math.max(envelope, least);
-  if (!(terms.cooling > 0) || !(span > 0) || !(core > 0)) {
-    return envelope;
-  }
-  const most = from + span * Math.max(0, terms.held);
-  const grown = core / terms.core;
-  const cooled = terms.cooling * Real.pow(grown, COOLING_BY_CORE);
-  const contracted = terms.contracting * Real.pow(grown, CONTRACTING_BY_CORE);
-  const { solids, held } = terms;
-  const missOf = (level: number) => {
-    const mass = Real.exp(level);
-    return mass - from - span * grownRateOf(cooled, contracted, mass, core, solids, held);
-  };
-  const start = Real.log(from);
-  let [low, high] = [start, start];
-  let [lowMiss, highMiss] = [missOf(low), 0];
-  if (lowMiss < 0) {
-    const top = Real.log(most);
-    const isMetBy = (edge: number) => {
-      for (let stride = ENVELOPE.stride; low < edge; stride *= 2) {
-        high = Math.min(edge, low + stride);
-        highMiss = missOf(high);
-        if (highMiss >= 0) {
-          return true;
-        }
-        [low, lowMiss] = [high, highMiss];
-      }
-      return false;
-    };
-    const rise = CONTRACTING_RISE * contracted;
-    const slack = (ENVELOPE_SOLIDS * core) / span;
-    const fall = COOLING_FALL * cooled * Real.pow(ENVELOPE_SHARE, COOLING_FALL);
-    const turnedOf = (falling: number) =>
-      Real.pow((slack + falling) / rise, 1 / (CONTRACTING_RISE - 1));
-    let turn = turnedOf(0);
-    if (!isMetBy(Math.min(top, Real.log(turn * core)))) {
-      for (let round = 0; low < top && round < ENVELOPE.turns; round++) {
-        turn = turnedOf(fall * Real.pow(turn, -COOLING_FALL - 1));
-      }
-      if (!isMetBy(Math.min(top, Real.log(turn * core)))) {
-        return most;
-      }
-    }
-  } else if (from === least) {
-    return least;
-  } else {
-    [high, highMiss] = [low, lowMiss];
-    const bottom = Real.log(least);
-    for (let stride = ENVELOPE.stride; ; stride *= 2) {
-      low = Math.max(bottom, high - stride);
-      lowMiss = missOf(low);
-      if (lowMiss < 0) {
-        break;
-      }
-      if (low <= bottom) {
-        return least;
-      }
-      [high, highMiss] = [low, lowMiss];
-    }
-  }
-  const close = ENVELOPE.close * Math.max(1, Math.abs(low));
-  let [lowSize, highSize] = [-lowMiss, highMiss];
-  for (let round = 0; round < ENVELOPE.rounds && high - low > close; round++) {
-    const level = (low * highMiss - high * lowMiss) / (highMiss - lowMiss);
-    if (!(level > low && level < high)) {
-      break;
-    }
-    const miss = missOf(level);
-    if (miss < 0) {
-      [low, lowMiss, lowSize] = [level, miss, -miss];
-      highMiss /= 2;
-    } else {
-      [high, highMiss, highSize] = [level, miss, miss];
-      lowMiss /= 2;
-    }
-  }
-  return Real.exp(lowSize < highSize ? low : high);
 }
 
 export function coreRadiusOf(mass: number, icy: boolean): number {
@@ -1221,15 +1011,29 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       medium.beside === undefined
         ? (reaching / (reaching + passing)) * carried
         : Math.min(reaching * surface, medium.beside.flow);
-    const terms = envelopeTermsOf(state.solids, 0, place.heat, dense, orbit, star, entering);
+    const filling =
+      surface > 0
+        ? fillingOf(
+            state.solids,
+            place.heat,
+            dense,
+            orbit * Real.cbrt(state.solids / (3 * star)),
+            (GRAVITY * state.solids) / core,
+            0,
+            entering,
+          )
+        : null;
     const isolation = isolating * thin * height * (1 + (fall - 2.5) / 6);
     const thrown = (mass * orbit) / (2 * star * capture);
     const solids = pebbles + planetesimals + mill.fed;
     const swept = planetesimals * (1 + thrown * thrown);
     const thinning = medium.solidsIn ? (taking * (1 + thrown * thrown)) / width : 0;
     growing.feeding = solids;
-    terms.solids = solids;
-    const gas = surface > 0 ? envelopeRateOf(terms, state.gas) : 0;
+    let gas = 0;
+    if (filling !== null) {
+      filling.solids = solids;
+      gas = filledRateOf(filling, state.gas);
+    }
     const deep = (GAP.depth * gapped) / opened;
     const seen =
       medium.beside === undefined && carried > 0 ? 1 - (deep * Math.max(0, gas)) / carried : 1;
@@ -1261,10 +1065,8 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       solids,
       pebbles,
       gas,
-      core: state.solids,
-      cooling: surface > 0 ? terms.cooling : 0,
-      contracting: terms.contracting,
-      held: terms.held,
+      filling,
+      held: entering,
       round,
       drift,
       slope,
@@ -1314,18 +1116,15 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       orbit,
       solids: from.solids + taken,
       pebbles: from.pebbles + pebbles,
-      gas: envelopeAfterOf(
-        {
-          core: rates.core,
-          cooling: rates.cooling,
-          contracting: rates.contracting,
-          solids: span > 0 ? taken / span : rates.solids,
-          held: rates.held,
-        },
-        from.gas,
-        span,
-        from.solids + taken,
-      ),
+      gas:
+        rates.filling === null
+          ? from.gas
+          : filledAfterOf(
+              { ...rates.filling, solids: span > 0 ? taken / span : rates.solids },
+              from.gas,
+              span,
+              from.solids + taken,
+            ),
       eccentricity,
       inclination,
       removed: from.removed + removed,

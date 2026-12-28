@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  type CoreRates,
-  drinkingReachOf,
-  entryOf,
-  envelopeAfterOf,
-  envelopeRateOf,
-  envelopeTermsOf,
-} from "../src/cores.ts";
+import { type CoreRates, coreRadiusOf, drinkingReachOf, entryOf } from "../src/cores.ts";
+import { filledAfterOf, filledRateOf, fillingOf } from "../src/filling.ts";
 import { gasSoundOf } from "../src/midplane.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
 import { drawnTo, gasIn, type Taker } from "../src/sinks.ts";
@@ -51,10 +45,19 @@ const laidOut = (finer = 1): Level => {
 const summed = (row: ArrayLike<number>) => Array.from(row).reduce((sum, value) => sum + value, 0);
 const wholeOf = (level: Level) =>
   level.held + level.fallen + level.blown + level.escaped + level.lifted + summed(level.taken);
+const fillingAt = (core: number, orbit: number) =>
+  fillingOf(
+    core,
+    heatAt(orbit),
+    1e-8,
+    orbit * Math.cbrt(core / (3 * SUN_MASS)),
+    (GRAVITY * core) / coreRadiusOf(core, false),
+    0,
+    0,
+  );
 const takerOf = (gas: number, orbit = ORBIT, core = 20 * EARTH_MASS): Taker => {
-  const terms = envelopeTermsOf(core, 0, heatAt(orbit), 1e-8, orbit, SUN_MASS, 0);
-  const known = { height: HEIGHT, viscosity: STIRRING, gas: 1, held: 1 };
-  const rates = { ...terms, ...known } satisfies Partial<CoreRates>;
+  const known = { height: HEIGHT, viscosity: STIRRING, solids: 0, gas: 1, held: 1 };
+  const rates = { filling: fillingAt(core, orbit), ...known } satisfies Partial<CoreRates>;
   const standing = { orbit, solids: core, gas, rates };
   return {
     gas,
@@ -147,26 +150,25 @@ test("a planet takes no more than its envelope takes in, and one with no gas rou
   assert.equal(summed(inside.taken), 0);
 });
 
-test("a core with next to no gas fills to the envelope at which it stalls and does not leap past it to a giant between two steps of the disk", () => {
+test("a core with next to no gas fills as its envelope lets it, up to half its own mass, and does not leap past that to a giant between two steps of the disk", () => {
   for (const earths of [1, 1.5, 2, 3, 4, 6, 8, 10]) {
     const core = earths * EARTH_MASS;
     const taker = takerOf(1e-6 * core, ORBIT, core);
-    const terms = envelopeTermsOf(core, 0, heatAt(ORBIT), 1e-8, ORBIT, SUN_MASS, 0);
-    terms.held = entryOf(core, SUN_MASS, ORBIT, HEIGHT, STIRRING) * 1000 * (AU / ORBIT);
+    const filling = fillingAt(core, ORBIT);
+    filling.held = entryOf(core, SUN_MASS, ORBIT, HEIGHT, STIRRING) * 1000 * (AU / ORBIT);
     const walked = [{ time: 0, gas: taker.gas }];
-    for (let now = walked[0]; now.gas < core && now.time < MEGAYEAR; now = walked[0]) {
-      const step = (0.01 * now.gas) / envelopeRateOf(terms, now.gas);
-      const gas = envelopeAfterOf(terms, now.gas, step, core);
+    for (let now = walked[0]; now.gas < 0.5 * core && now.time < MEGAYEAR; now = walked[0]) {
+      const step = (0.01 * now.gas) / filledRateOf(filling, now.gas);
+      const gas = filledAfterOf(filling, now.gas, step, core);
       walked.unshift({ time: now.time + step, gas });
     }
     for (const share of [0.1, 0.4, 0.7]) {
       const span = share * walked[0].time;
       const filled = walked.find(({ time }) => time <= span)?.gas ?? 0;
-      assert.ok(filled < 0.5 * core, `${earths} Earths stall: ${filled / core}`);
       const level = laidOut();
       const [grown] = grownIn(level, [taker], level.time + span);
       const told = `${earths} Earths in ${span / YEAR} years: ${grown / core} for ${filled / core}`;
-      assert.ok(grown > 0.65 * filled && grown < 1.05 * filled, told);
+      assert.ok(grown > 0.93 * filled && grown < 1.05 * filled, told);
     }
   }
 });

@@ -37,7 +37,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [core-gas](core-gas.md): gas entering a core past its gap and leaving its disk
 - [core-checks](core-checks.md): one core's track against published ones, giants by iron round made disks
 - [migration](migration.md): torque on a core, how heat and gaps change it
-- [envelopes](envelopes.md): a core's gas, detailed and fast, its gap from NGPPS
+- [envelopes](envelopes.md): a core's gas, solved and tabled, its gap from NGPPS
 - [envelope-loss](envelope-loss.md): gas lost as a disk clears and by hard light
 - [outflow-checks](outflow-checks.md): how close that comes
 - [struck-gas](struck-gas.md): gas a merger takes
