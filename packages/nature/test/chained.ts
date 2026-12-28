@@ -285,12 +285,12 @@ export function wanderedChain(run: number): Chained {
   );
 }
 
-export function sweptUp(earths: number, apart: number): Chained {
+export function sweptUp(earths: number, apart: number, from = 0.75): Chained {
   const heat = heatFor(0.03, AU);
   const first = 1e4 * YEAR;
   const edgeAt = (time: number) => 0.6 * AU * (Math.max(first, time) / first) ** 0.2;
   const start: Start = [{ mass: 5 * EARTH_MASS, orbit: 0.62 * AU }];
-  for (let orbit = 0.75 * AU; orbit < 1.5 * AU; orbit *= apart) {
+  for (let orbit = from * AU; orbit < 2 * from * AU; orbit *= apart) {
     start.push({ mass: earths * EARTH_MASS, orbit });
   }
   return chainedIn(

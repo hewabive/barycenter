@@ -370,6 +370,13 @@ test("a chain that stands at an edge moving out meets every body it is carried p
   }
 });
 
+test("a disk whose next step does not go on stops, and names the hour and the two bodies: a planet of 5 Earths laid outside its neighbour", () => {
+  assert.throws(
+    () => sweptUp(1e-5, 1.5, 0.5),
+    /a step of -\d+\.\d+ years at 0\.0+ years: 5\.000 Earths at 0\.620000 AU before 0\.00001000 Earths at 0\.500000 AU/,
+  );
+});
+
 test("from the seeds, the gas and the pebbles of Lambrechts and others 2019 an edge at 0.1 AU keeps a chain of planets of 0.5 to 12 Earths at 0.022 to 0.15 AU, as theirs, in most of twelve runs", () => {
   let kept = 0;
   for (let run = 0; run < 12; run++) {

@@ -253,6 +253,21 @@ const standingOf = ({ state, rates }: Core): Standing => ({
   rates,
 });
 
+function stuckAt(time: number, step: number, members: Mover[]): string {
+  const [hour, span] = [time, step].map((seconds) => (seconds / YEAR).toPrecision(6));
+  const at = members.findIndex(
+    ({ mass, orbit, drift }, index) =>
+      !(mass > 0 && Number.isFinite(mass) && Number.isFinite(drift)) ||
+      members[index + 1]?.orbit <= orbit,
+  );
+  const told = (at < 0 ? [] : members.slice(at, at + 2)).map(
+    ({ mass, orbit }) =>
+      `${(mass / EARTH_MASS).toPrecision(4)} Earths at ${(orbit / ASTRONOMICAL_UNIT).toPrecision(6)} AU`,
+  );
+  const bodies = told.length > 0 ? told.join(" before ") : "all bodies in order";
+  return `the disk takes a step of ${span} years at ${hour} years: ${bodies}`;
+}
+
 export function paceOf(members: Mover[]): number {
   let [weight, pushed] = [0, 0];
   for (const { mass, orbit, drift } of members) {
@@ -1046,6 +1061,9 @@ export function formingOf(
     for (const entry of entries) {
       const { fed } = entry.core;
       sync = fed > 0 ? Math.min(sync, (SYNC.fed * (massOf(entry) + SYNC.crumb)) / fed) : sync;
+    }
+    if (!(time + sync > time)) {
+      throw new Error(stuckAt(time, sync, entries.map(memberOf)));
     }
     for (const group of groups.filter(({ length }) => length > 1)) {
       const paceBy = (moved: number) => paceOf(group.map((entry) => movedOf(entry, moved)));
