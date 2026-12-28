@@ -19,8 +19,10 @@ import {
   spentOf,
   strayed,
 } from "../src/glacials.ts";
-import { GIGAYEAR } from "../src/physics.ts";
+import { GIGAYEAR, YEAR } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
+import type { Physics, Surface } from "../src/types.ts";
+import { nodesTo } from "../src/water.ts";
 
 interface Model {
   gas: number;
@@ -368,6 +370,18 @@ test("the edges of both branches are found from any seat, closer where the colde
       assert.ok(found.edges.low >= 1 && found.edges.low < 1 + near, `${told}: ${found.edges.low}`);
       assert.ok(found.edges.high <= 4 && found.edges.high > 3.92, `${told}: ${found.edges.high}`);
     }
+  }
+});
+
+test("a search for turns refuses a climate that gives or draws no finite carbon, and names the body it is asked of", () => {
+  const start = { seat: seatOf(true, 9), edges: null, cold: 0.3, whose: "a body of 6e22 kg" };
+  for (const rates of [
+    { given: Number.POSITIVE_INFINITY, drawn: Number.NaN },
+    { given: Number.NaN, drawn: 1 },
+    { given: 1, drawn: Number.POSITIVE_INFINITY },
+  ]) {
+    const sound = (carbon: number) => ({ open: true, reach: { carbon, back: 0, ...rates } });
+    assert.throws(() => branchesFrom(sound, start, BOUNDS), /a body of 6e22 kg is given/);
   }
 });
 
@@ -761,4 +775,29 @@ test("a given sea stands open from 1 to 3 billion years, once its ice has thawed
     [],
   );
   assert.ok(between <= 80, `${between} of ${steps.length} between`);
+});
+
+test("a given small sea whose only step ends at the age it is read at, on a mark of the grid, is told as it is just before that mark, a step of no length that turns nothing: glacials.md", () => {
+  const mark = nodesTo(5e6 * YEAR, 1).find((time) => time > 3e6 * YEAR);
+  assert.ok(mark !== undefined);
+  for (const orbit of [1.57, 1.6, 1.63]) {
+    const readAt = (age: number): Physics =>
+      probeOf({
+        suns: 1,
+        age,
+        orbit,
+        earths: 0.01,
+        water: 0.03,
+        born: 0.96 * mark,
+        clear: 0.6 * mark,
+        living: () => null,
+      });
+    const near: Physics = readAt((1 - 1e-6) * mark);
+    const on: Physics = readAt(mark);
+    const past: Surface[] = on.vent?.past ?? [];
+    assert.deepEqual([past.length, past.at(-1)?.since], [1, mark]);
+    assert.ok((past.at(-1)?.open ?? 0) > 0 && past.at(-1)?.turns === undefined, `${orbit} AU`);
+    assert.ok(Math.abs(on.heat - near.heat) < 0.01, `${orbit} AU: ${near.heat} and ${on.heat} K`);
+    assert.ok(Math.abs(on.air / near.air - 1) < 1e-4, `${orbit} AU: ${near.air}, ${on.air} Pa`);
+  }
 });

@@ -28,7 +28,8 @@ Tests: `packages/nature/test/glacials.test.ts`, `life.test.ts` ("the freezes of 
 
 ### U3 What a step hands on (`spentOf`, `turnedOf`)
 
-- A step starts where on its turn the last one ended, and goes along its branch to the edge, over to the other and along that. Whole turns in it are averaged, the rest is walked: one rule for a tenth of a turn and for a hundred.
+- A step starts where on its turn the last one ended, and goes along its branch to the edge, over to the other and along that. Whole turns in it are averaged, the rest is walked.
+- A step of no length gives no rate and has no turns (derived here).
 - Each climate counts for the time spent beside it, and gains or loses the carbon of that time. Carbon, oxygen, nitrogen, the gas that fled and the water that broke up are laid together by those times; each climate keeps its mass, so the step does. Land weathers in the open ones alone.
 - Air and sea share their carbon at once in either state, as a turn is long beside the million years that takes under ice ([frozen-sea](frozen-sea.md)).
 - Water flees by the air of each state for its share of the time, and so does gas, with the carbon of that climate made good as it flees. 0.3 Earths at 0.52 AU of 0.7 Suns were walked spell by spell in steps of 0.2 million years. From 0.9 to 1.9 billion years its cycle at detail 1 and 4 is open 15 and 16 percent less, breaks up 15 and 9 percent less water, loses 3 and 4 less carbon and rusts 17 and 3 more rock (computed here).
@@ -46,7 +47,7 @@ Tests: `packages/nature/test/glacials.test.ts`, `life.test.ts` ("the freezes of 
 - A step of the past that turns carries `cycling` and `turns`: `warm`, the share of the step with open water; `period`, how long one turn lasts; `dioxide`, that of its air as it freezes and as it thaws; `drawn`, what land and sea floor draw on the mean; `other`, what life asks of the state not shown. Everything else is the state its phase shows.
 - A body is in its cycle once it has thawed of itself; till then a step spent whole in one state is told as that state.
 - Life ([life](life.md)) counts each state for its share of the time, for origin, light and what shuts it out, and ends only where either state ends it. Rust and the oxygen left by lost water count both. The census counts a run of such steps as one state (`census/turned.ts`), and the row `zone-cycling` the last step's.
-- The heat below ([heat](heat.md)) reads the state shown, as it does for any step.
+- The heat below ([heat](heat.md)) reads the state shown.
 
 ## How close is close enough
 

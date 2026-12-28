@@ -35,6 +35,7 @@ export interface Start {
   leaves?: boolean;
   rises?: boolean;
   span?: number;
+  whose?: string;
 }
 
 export interface Found<T extends Sounding> {
@@ -347,11 +348,33 @@ function reaching<T extends Sounding>(branch: T[], { low, high }: Edges): T[] {
   ];
 }
 
+function finite<T extends Sounding>(sound: Sound<T>, whose: string): Sound<T> {
+  return (carbon, beside) => {
+    const one = sound(carbon, beside);
+    if (one !== null && !Number.isFinite(one.reach.given - one.reach.drawn)) {
+      const { given, drawn } = one.reach;
+      throw new RangeError(
+        `On ${carbon} mol of carbon ${whose} is given ${given} mol a second and draws ${drawn}.`,
+      );
+    }
+    return one;
+  };
+}
+
 export function branchesFrom<T extends Sounding>(
-  sound: Sound<T>,
-  { seat, edges, cold, leaves = false, rises: goes = seat.held, span = Infinity }: Start,
+  asked: Sound<T>,
+  {
+    seat,
+    edges,
+    cold,
+    leaves = false,
+    rises: goes = seat.held,
+    span = Infinity,
+    whose = "a body",
+  }: Start,
   bounds: Edges,
 ): Found<T> | null {
+  const sound = finite(asked, whose);
   const free = !seat.held;
   const down = edges?.low ?? null;
   const own = free && seat.open ? sound(seat.carbon, "open") : null;

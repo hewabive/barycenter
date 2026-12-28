@@ -1801,11 +1801,12 @@ export function shaped(
       baked: ground >= CRITICAL,
       face,
     });
+    const pacedOf = (amount: number) => (carried.span > 0 ? amount / carried.span : 0);
     const wettable = !closed && liquid > 0;
     const adsorbing = last === undefined ? 0 : adsorbingOf(ground, pull, 1 - last.flooded);
     const frozen = last !== undefined && last.flooded > 0 && last.open <= 0;
     const step = shiftedFlows(flows, books.hoard.flows);
-    const melt = carried.span > 0 ? step.melted / carried.span : 0;
+    const melt = pacedOf(step.melted);
     const lidded = !(step.renewed > 0);
     const sinksAt = (climate: Pick<Climate, "air" | "gases" | "heat">): Sinks | null => {
       if (!seaNow(trap) || trap.through || climate.heat >= CRITICAL) {
@@ -1878,7 +1879,7 @@ export function shaped(
     const layingOf = (amount: number, gone: number) => {
       laying =
         buryingAt === null ? NOT_BURYING : buryingAt(pressed(partedAt(free(amount), gone).aloft));
-      return laying.buried + (laying.methane * moles) / carried.span;
+      return laying.buried + pacedOf(laying.methane * moles);
     };
     const partialUnder = (climate: Climate, over: number) =>
       shut === null ? partialOf(climate, DIOXIDE) : partialWith(climate, DIOXIDE, pressed(over));
@@ -2010,7 +2011,7 @@ export function shaped(
     };
     const lossesAt = (amount: number) => {
       const { drawn, gone } = sharedWith(amount);
-      losses = drawn + gone / carried.span;
+      losses = drawn + pacedOf(gone);
       return losses;
     };
     const losing = (amount: number) => {
@@ -2047,7 +2048,7 @@ export function shaped(
               stood,
             )
           : top - flownOf(top, 0);
-    const held = carried.span > 0 ? (laying.methane * moles) / carried.span : 0;
+    const held = pacedOf(laying.methane * moles);
     const sinking = lastingOf(weathered, carried, lidded) + laying.buried + held;
     const drawn = sinking * carried.span;
     const booked = shut !== null || edged;
@@ -2099,7 +2100,7 @@ export function shaped(
       booked: (part) => hoardOf(top - part * asked, part * flown),
       reach: {
         carbon: kept,
-        given: given / carried.span,
+        given: pacedOf(given),
         drawn: losses,
         back: ending.land + ending.sea - lastingOf(ending, carried, lidded),
       },
@@ -3081,11 +3082,15 @@ export function shaped(
     faces: Record<Side, Face | null>,
   ): Stepped | null => {
     const span = node.time - books.hoard.time;
-    const soundedAt = soundingOf(node, drive, faces);
     const { surface: laid, mantle, crust, store, organic } = books.hoard;
     const owned = laid + mantle + crust + store + organic + start.seat.carbon;
+    if (!(span > 0 && owned > 0)) {
+      return null;
+    }
+    const soundedAt = soundingOf(node, drive, faces);
+    const whose = `a body of ${trim(node.mass)} kg at ${trim(site.orbit)} m, ${trim(node.time)} s old`;
     const bounds = { low: CARBON_LEAST * owned, high: owned };
-    const found = branchesFrom(soundedAt, { ...start, span }, bounds);
+    const found = branchesFrom(soundedAt, { ...start, span, whose }, bounds);
     if (found === null) {
       return null;
     }
