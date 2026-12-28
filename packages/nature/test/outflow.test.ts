@@ -37,7 +37,7 @@ import type { Physics, Surface } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, WIDTH_POWER, walkOf } from "../src/water.ts";
 import { type Example, examplesOf } from "./examples.ts";
-import { struckTimeOf } from "./systems.ts";
+import { legsOf } from "./systems.ts";
 import {
   BARE_AGAIN,
   FROZEN_FROM_STEAM,
@@ -410,14 +410,6 @@ const KEPT_SEAS = [
 const SEA_ROUNDING = 1e-4;
 const CRITICAL = 647;
 
-function legsOf({ vent }: Physics, finished: number): Surface[][] {
-  const past = vent?.past ?? [];
-  const growing = past.filter(({ since }) => since <= finished);
-  return growing.some(({ sea }) => sea)
-    ? [growing, past.filter(({ since }) => since > finished)]
-    : [past];
-}
-
 function seaFrom({ mass, lost, radius }: Physics, label: string, past: Surface[]): Surface[] {
   const first = past.findIndex(({ sea }) => sea);
   assert.ok(first >= 0, `${label} holds no sea`);
@@ -515,7 +507,7 @@ function loopsOnce(
 
 async function seaOfLegs(t: TestContext, { body, system, label }: Example): Promise<void> {
   const { physics } = body;
-  const legs = legsOf(physics, struckTimeOf(system, physics));
+  const legs = legsOf(system, physics);
   const last = legs[legs.length - 1];
   for (const growing of legs.slice(0, -1)) {
     await t.test(`${label}, till the impact that ends its growth`, () => {

@@ -14,7 +14,7 @@ import { litReach } from "../src/physics.ts";
 import { type Chronicle, legAt } from "../src/record.ts";
 import { type GatheredZone, tracedSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
-import type { Body, Physics } from "../src/types.ts";
+import type { Body, Physics, Surface } from "../src/types.ts";
 import { BORN_SHARE } from "../src/water.ts";
 
 export const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -149,6 +149,15 @@ const toldOf = (system: Sketch, physics: Physics) =>
 
 export const struckTimeOf = (system: Sketch, physics: Physics) =>
   toldOf(system, physics)?.levels?.findLast(isStruck)?.time ?? 0;
+
+export function legsOf(system: Sketch, physics: Physics): Surface[][] {
+  const finished = struckTimeOf(system, physics);
+  const past = physics.vent?.past ?? [];
+  const growing = past.filter(({ since }) => since <= finished);
+  return growing.some(({ sea }) => sea)
+    ? [growing, past.filter(({ since }) => since > finished)]
+    : [past];
+}
 
 export function eatenSince(gathered: GatheredZone[], name: string, since: number): number {
   for (const { record } of gathered) {

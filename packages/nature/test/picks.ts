@@ -35,7 +35,7 @@ import { sealedUnder } from "../src/stores.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
-import { partsOf } from "./systems.ts";
+import { legsOf, partsOf } from "./systems.ts";
 
 export interface Pick {
   plan: Plan;
@@ -113,11 +113,11 @@ const onRoot = (body: Body, { bodies }: Sketch) =>
 
 const hotPast = (body: Body) => pastOf(body).some(({ heat }) => heat > HOT);
 
-const rainedOut = (body: Body) => {
-  const past = pastOf(body);
-  const hot = past.findIndex(({ heat }) => heat > HOT);
-  const first = past.findIndex(({ sea }, at) => at > hot && sea);
-  return hot >= 0 && first > 0 && past[first - 1].ice === 0;
+const rainedOut = ({ physics }: Body, system: Sketch) => {
+  const leg = legsOf(system, physics).at(-1) ?? [];
+  const hot = leg.findIndex(({ heat }) => heat > HOT);
+  const first = leg.findIndex(({ sea }) => sea);
+  return hot >= 0 && first > hot && leg[first - 1].ice === 0;
 };
 
 const isSteamToTheBrightest = (body: Body) => {
@@ -620,7 +620,7 @@ export const PICKS = {
     plan: BIG_LATE,
     most: 200,
     count: 1,
-    where: (body) => solid(body) && rainedOut(body),
+    where: (body, system) => solid(body) && rainedOut(body, system),
   },
   steamGone: {
     plan: BIG_LATE,
@@ -828,7 +828,7 @@ export const PICKS = {
     plan: WILD_SETTLED,
     most: 100,
     count: 1,
-    where: (body) => solid(body) && rainedOut(body),
+    where: (body, system) => solid(body) && rainedOut(body, system),
   },
   waterLost: {
     plan: WILD_THIRD,
