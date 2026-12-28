@@ -24,18 +24,28 @@ export interface Lid {
   top: number;
 }
 
-export interface Bed {
+export interface Inside {
   heart: number;
+  deeper: number;
+  warming: Warming;
+}
+
+export interface Warming {
+  top: number;
+  slope: number;
+  bend: number;
+}
+
+export interface Bed extends Inside {
   dense: number;
   conduct: number;
   store: number;
-  deeper: number;
   lift: number;
   made: number;
   crust: number;
   baked: number;
   fed: number;
-  rock: number;
+  under: number;
   foot: number;
   lean: number;
   turning: number;
@@ -132,17 +142,49 @@ export function meltedAway({ thick }: Lid): boolean {
   return thick <= LID_THINNEST * (1 + THINNEST_CLOSE);
 }
 
-export function rockWith(lid: Lid, heart: number, deeper: number): number {
-  return rockOnceIn(lid, { ...lid, thick: 0 }, heart, deeper);
+export function rockWith(lid: Lid, inside: Inside): number {
+  return rockOnceIn(lid, { ...lid, thick: 0 }, inside);
 }
 
-export function rockOnceIn(lid: Lid, plate: Lid, heart: number, deeper: number): number {
-  const holding = ({ radius, thick }: Lid) => holdingUnder(radius, radius - thick, heart, deeper);
+export function rockOnceIn(lid: Lid, plate: Lid, inside: Inside): number {
+  const holding = ({ radius, thick }: Lid) => holdingUnder(radius, radius - thick, inside);
   return (lid.rock * holding(lid) + markedOut(lid) - markedOut(plate)) / holding(plate);
 }
 
-function holdingUnder(radius: number, inner: number, heart: number, deeper: number): number {
-  return BALL * (deeper * (cubed(radius) - cubed(heart)) - (cubed(radius) - cubed(inner)));
+export function warmingOf(
+  radius: number,
+  heart: number,
+  { top, foot, rising }: { top: number; foot: number; rising: number },
+): Warming {
+  const wide = radius * radius - heart * heart;
+  const slope = rising / (2 * radius);
+  return { top, slope, bend: ((foot - top) / wide - slope) / wide };
+}
+
+export function warmedTo({ top, slope, bend }: Warming, radius: number, inner: number): number {
+  const down = radius * radius - inner * inner;
+  return top + down * (slope + bend * down);
+}
+
+function heldOver({ top, slope, bend }: Warming, radius: number, inner: number): number {
+  const square = radius * radius;
+  const within = (at: number) => {
+    const [cube, inward] = [cubed(at) / 3, at * at];
+    return (
+      cube * (top + square * (slope + bend * square)) -
+      cube * inward * 0.6 * (slope + 2 * bend * square) +
+      (cube * inward * inward * 3 * bend) / 7
+    );
+  };
+  return 3 * BALL * (within(radius) - within(inner));
+}
+
+export function holdingUnder(
+  radius: number,
+  inner: number,
+  { heart, deeper, warming }: Inside,
+): number {
+  return BALL * deeper * (cubed(radius) - cubed(heart)) - heldOver(warming, radius, inner);
 }
 
 export function restLead(outer: number, heart: number): number {
@@ -209,14 +251,11 @@ export function lidThrough(lid: Lid, from: Bed, to: Bed, span: number): Crossed 
   };
 }
 
-function rockIn(
-  { radius, thick, rock }: Lid,
-  { heart, deeper }: Pick<Bed, "heart" | "deeper">,
-): number {
-  return rock * holdingUnder(radius, radius - thick, heart, deeper);
+function rockIn({ radius, thick, rock }: Lid, inside: Inside): number {
+  return rock * holdingUnder(radius, radius - thick, inside);
 }
 
-export function heatOf(lid: Lid, bed: Pick<Bed, "dense" | "store" | "heart" | "deeper">): number {
+export function heatOf(lid: Lid, bed: Inside & Pick<Bed, "dense" | "store">): number {
   return bed.dense * bed.store * (markedOut(lid) + rockIn(lid, bed));
 }
 
@@ -228,7 +267,7 @@ function bedBetween(from: Bed, to: Bed, share: number): Bed {
     crust: along(from.crust, to.crust),
     baked: along(from.baked, to.baked),
     fed: along(from.fed, to.fed),
-    rock: along(from.rock, to.rock),
+    under: along(from.under, to.under),
     foot: along(from.foot, to.foot),
     lean: along(from.lean, to.lean),
     turning: along(from.turning, to.turning),
@@ -274,7 +313,7 @@ function freezing(heats: Float64Array, bed: Bed): number {
     const under = at === 0 ? bed.foot : (heats[at] + heats[at - 1]) / 2;
     const over = at === LAYERS - 1 ? bed.ground : (heats[at] + heats[at + 1]) / 2;
     const warm = over >= BRITTLE ? 1 : under <= BRITTLE ? 0 : (under - BRITTLE) / (under - over);
-    aimed[at] = volumes[at] * warm * Math.max(0, bed.rock - heats[at]);
+    aimed[at] = volumes[at] * warm * Math.max(0, bed.under - heats[at]);
     whole += aimed[at];
   }
   let apart = 0;
@@ -301,7 +340,7 @@ function footFound(
   }
   const inner = lid.radius - next;
   const face = 4 * Math.PI * inner * inner;
-  const joining = (bed.dense * bed.store * (bed.rock - bed.foot) * face) / span;
+  const joining = (bed.dense * bed.store * (bed.under - bed.foot) * face) / span;
   let guess = next - tried.spare / (joining + Math.abs(tried.up) / next);
   for (let turn = 0; turn < FRONT_TURNS; turn++) {
     [low, high] = tried.spare > 0 && (tried.takes || next >= begun) ? [low, next] : [next, high];
@@ -383,12 +422,19 @@ function stepped(
 ): Omit<Crossed, "left"> & { spare: number; up: number; rock: number; takes: boolean } {
   const { radius, rock: warm, iron } = lid;
   const { heart, dense, conduct, store, made, turning, melt, lava, ground, lean, lift } = bed;
-  const foot = bed.foot + lean * (warm - bed.rock);
-  const gained = relaid(lid, next, foot) - before;
   const wide = next / LAYERS;
   const inner = radius - next;
+  const grown =
+    heldOver(bed.warming, radius, inner) - heldOver(bed.warming, radius, radius - lid.thick);
+  const joined = BALL * (cubed(radius - lid.thick) - cubed(inner));
+  const rise = warmedTo(bed.warming, radius, inner);
+  const under = rise * warm;
+  const leaning = rise * lean;
+  const foot = bed.foot + lean * (under - bed.under);
+  const laid = joined > 0 ? foot - warm * (rise - grown / joined) : foot;
+  const gained = relaid(lid, next, laid) - before;
   const first = 4 * Math.PI * leading(lid, conduct, inner, inner + wide / 2);
-  let under = first;
+  let leads = first;
   let within = 0;
   let sinking = store * melt;
   for (let at = 0; at < LAYERS; at++) {
@@ -401,14 +447,14 @@ function stepped(
     const holds = (dense * store * volumes[at]) / span;
     const crusted = crustIn(lid, inner + at * wide, last ? radius : inner + (at + 1) * wide);
     within += crusted;
-    const eased = holds + under + over + sunk - (at === 0 ? 0 : under * ratio[at - 1]);
-    const below = under * (at === 0 ? foot : found[at - 1]);
-    const brought = frozen * (store * warm + bed.latent);
+    const eased = holds + leads + over + sunk - (at === 0 ? 0 : leads * ratio[at - 1]);
+    const below = leads * (at === 0 ? foot : found[at - 1]);
+    const brought = frozen * (store * under + bed.latent);
     ratio[at] = (over + sinking) / eased;
     const warmed = dense * volumes[at] * made + bed.baked * crusted + owed[at];
     found[at] = (holds * kept[at] + warmed + brought + below) / eased;
-    felt[at] = (under * (at === 0 ? lean : felt[at - 1]) + store * frozen) / eased;
-    under = over;
+    felt[at] = (leads * (at === 0 ? leaning : felt[at - 1]) + store * frozen * rise) / eased;
+    leads = over;
   }
   found[LAYERS - 1] += ratio[LAYERS - 1] * ground;
   for (let at = LAYERS - 2; at >= 0; at--) {
@@ -416,16 +462,15 @@ function stepped(
     felt[at] += ratio[at] * felt[at + 1];
   }
   const led = first * (foot - found[0]);
-  const grip = first * (lean - felt[0]);
-  const molten = melt * (store * (warm - found[0]) + bed.latent);
-  const hotter = store * melt * (1 - felt[0]);
-  const grown = BALL * (edges[0] - cubed(inner));
+  const grip = first * (leaning - felt[0]);
+  const molten = melt * (store * (under - found[0]) + bed.latent);
+  const hotter = store * melt * (rise - felt[0]);
   const given = (dense * store * (warm * grown - gained)) / span;
   const lying = BALL * (cubed(inner) - cubed(heart));
   const touch = bed.seam * Math.max(conduct / (inner - heart), bed.risen);
   const easing = 1 + (touch * span) / bed.core;
   const passing = (touch * (iron - lift * warm)) / easing;
-  const holding = (dense * store * holdingUnder(radius, inner, heart, bed.deeper)) / span;
+  const holding = (dense * store * holdingUnder(radius, inner, bed)) / span;
   const beneath = bed.baked * (1 - within);
   const spared = dense * made * lying + beneath + bed.fed + passing + given - molten - led;
   const needed = holding + (touch * lift) / easing + grip + hotter;
@@ -434,16 +479,16 @@ function stepped(
     found[at] += felt[at] * warmed;
   }
   const up = led + grip * warmed;
-  const sunken = store * melt * (foot + lean * warmed - found[0]);
-  const poured = lava * (store * (warm + warmed - ground) + bed.latent);
-  const step = warm - foot + (1 - lean) * warmed;
+  const sunken = store * melt * (foot + leaning * warmed - found[0]);
+  const poured = lava * (store * (under + rise * warmed - ground) + bed.latent);
+  const step = under - foot + (rise - leaning) * warmed;
   const resting = conduct * restLead(inner, heart) * step;
   const rising = Math.max(turning, resting) * 4 * Math.PI * inner * inner;
   return {
     spare: given + rising - sunken - up,
     up,
     rock: warm + warmed,
-    takes: turning > resting ? warm >= found[0] : up >= 0,
+    takes: turning > resting ? under >= found[0] : up >= 0,
     lost: up + molten + hotter * warmed - poured - given,
     poured,
     passed: passing - (touch * lift * warmed) / easing,

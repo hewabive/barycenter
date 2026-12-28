@@ -21,6 +21,8 @@ import {
   copiedLid,
   crownOf,
   heatOf,
+  holdingUnder,
+  type Inside,
   LID_THINNEST,
   type Lid,
   ledAtFoot,
@@ -33,6 +35,8 @@ import {
   rockOnceIn,
   rockWith,
   shareUnder,
+  warmedTo,
+  warmingOf,
 } from "./lid.ts";
 import { MELT_SPAN, solidusIn } from "./melts.ts";
 import { RUNNY } from "./parting.ts";
@@ -75,7 +79,7 @@ import {
   yieldingIn,
 } from "./shell.ts";
 import { missedAt } from "./solve.ts";
-import { type Beneath, passedAt } from "./steam.ts";
+import { type Beneath, hotUnder, passedAt } from "./steam.ts";
 import { afloatOn, easedIn, type Locked, lockedOn, type Strained, WATER_DENSE } from "./strains.ts";
 import { type Damping, ICE_STIFF, PULL_FIRST, PULL_NODES, ROCK_STIFF, yieldOf } from "./tides.ts";
 import {
@@ -241,6 +245,7 @@ export const SULFUR_EARTH = SULFUR_MOST * SULFUR_KEPT[0];
 const EUTECTIC = [1263, 21e9, 50.4e9, 0.598];
 const EUTECTIC_SULFUR = [0.29, 10e9, -0.48];
 const SULFIDE_CONDUCT = [40, 0.16];
+const WARMED_BY = 2.5e9;
 const CORE_STEP = 2550;
 const CORE_STEP_GROWTH = 3 / 4;
 const CORE_STEP_LEAST = 400;
@@ -360,8 +365,9 @@ function wetsGround(surface: Pick<Surface, "flooded" | "through" | "freezes">): 
   return surface.flooded > 0 && surface.through !== true && surface.freezes !== true;
 }
 
-export function overturnOf({ rock, still, stir }: Beneath, ground: number, air: number): number {
-  const drop = Math.max(rockHeatAt(rock, air) - ground, 1e-3);
+export function overturnOf(beneath: Beneath, ground: number, air: number): number {
+  const { still, stir } = beneath;
+  const drop = Math.max(hotUnder(beneath, air) - ground, 1e-3);
   const lid = ROCK_CONDUCT / Math.max(still, stir * Real.cbrt(drop));
   return Real.pow(lid, 2) / (UPWELLING * ROCK_SPREAD);
 }
@@ -1257,6 +1263,7 @@ interface Stone {
   mantle: number;
   core: number;
   heart: number;
+  load: number;
   joint: number;
   centre: number;
   sulfur: number;
@@ -1292,9 +1299,15 @@ interface Cooked {
   beneath: Beneath;
 }
 
-function beneathOf(rock: number, deep: number, stir: number, own: number): Beneath {
+function beneathOf(
+  { rock, under }: Pick<Beneath, "rock" | "under">,
+  deep: number,
+  stir: number,
+  own: number,
+): Beneath {
   return {
     rock,
+    ...(under === undefined ? {} : { under }),
     own,
     still: ROCK_CONDUCT / deep,
     stir: (ROCK_CONDUCT * stir) / Real.pow(ROCK_CRIT, 1 / 3),
@@ -1391,7 +1404,7 @@ function sinkingOf({ radius, heart, core, mantle }: Stone): number {
 }
 
 function castOf(stone: Stone) {
-  const { radius, heart, core, joint, centre, sulfur } = stone;
+  const { radius, heart, core, load, joint, centre, sulfur } = stone;
   const cored = heart > 0;
   const deep = radius - heart;
   const pull = (GRAVITY * stone.mass) / Real.pow(radius, 2);
@@ -1399,6 +1412,16 @@ function castOf(stone: Stone) {
   const face = 4 * Math.PI * Real.pow(radius, 2);
   const seam = 4 * Math.PI * Real.pow(heart, 2);
   const lift = rockLiftAt(joint);
+  const eased = rockLiftAt(load);
+  const inside: Inside = {
+    heart,
+    deeper: 0.5 * (eased + lift),
+    warming: warmingOf(radius, heart, {
+      top: eased,
+      foot: lift,
+      rising: ((rockLiftAt(WARMED_BY) - 1) / WARMED_BY) * denseAt("rock", 0) * pull,
+    }),
+  };
   const deepened = smooth(0, 1, joint / ROCK_DEEP_FROM - 1);
   const dense = cored ? denseAt("iron", joint) : 1;
   const shells = Array.from({ length: SHELLS + 1 }, (_, index) => {
@@ -1506,6 +1529,7 @@ function castOf(stone: Stone) {
     face,
     seam,
     lift,
+    inside,
     deepened,
     dense,
     warmest: shells[0].thaw,
@@ -1567,7 +1591,8 @@ function cooked(
   let state = cast.coreAt(stored);
   let time = outset;
   let lost =
-    passedAt(beneathOf(rock, cast.deep, cast.stirAt(rock, LID_VISCOUS), 0), rock, 0) * cast.face;
+    passedAt(beneathOf({ rock }, cast.deep, cast.stirAt(rock, LID_VISCOUS), 0), rock, 0) *
+    cast.face;
   let shed = 0;
   let melt = 0;
   let crust = 0;
@@ -1684,10 +1709,20 @@ function cooked(
   };
   const viscousNow = () =>
     moving ? ROCK_VISCOUS : LID_VISCOUS * Real.pow(LID_DRIED, -Real.expm1(-dried));
+  const footNow = (thick: number) => {
+    const { inside, stone: solid } = cast;
+    return rock * warmedTo(inside.warming, solid.radius, solid.radius - thick);
+  };
   const beneathNow = (): Beneath => {
     const { deep, face, stirAt, silicate } = cast;
+    const under = moving ? footNow(shell) : hull === null ? undefined : footNow(hull.thick);
     const own = (melt + surfaced + kneadedOf(tide)) / face;
-    const plain = beneathOf(rock, deep, stirAt(rock, viscousNow()), own);
+    const plain = beneathOf(
+      under === undefined ? { rock } : { rock, under },
+      deep,
+      stirAt(rock, viscousNow()),
+      own,
+    );
     if (hull === null) {
       return plain;
     }
@@ -1695,7 +1730,7 @@ function cooked(
       dense: mantle / silicate,
       conduct: ROCK_CONDUCT,
       store: ROCK_HEAT,
-      foot: brinkAt(rock),
+      foot: brinkAt(footNow(hull.thick)),
       made: made / mantle,
       baked: kindled,
     };
@@ -1747,6 +1782,7 @@ function cooked(
       face,
       seam,
       lift,
+      inside,
       deepened,
       held,
       coreAt,
@@ -1816,24 +1852,25 @@ function cooked(
     }
     if (moving) {
       for (let turn = 0; hull !== null && turn < LID_FORGOTTEN_TURNS; turn++) {
-        const fall = Math.max(rockHeatAt(rock, surface.air) - ground, 1e-3);
+        const fall = Math.max(footNow(shell) - ground, 1e-3);
         const steady = Real.pow(ROCK_CRIT / fall, 1 / 3) / stirAt(rock, ROCK_VISCOUS);
         shell = Math.min(deep, hull.thick, steady);
-        const plate = lidOver(radius, heart, shell, brinkAt(rock), ground, ROCK_CONDUCT);
-        rock = rockOnceIn(hull, plate, heart, 0.5 * (1 + lift));
+        const plate = lidOver(radius, heart, shell, brinkAt(footNow(shell)), ground, ROCK_CONDUCT);
+        rock = rockOnceIn(hull, plate, inside);
         growing = true;
       }
       hull = null;
-    } else if (hull !== null && ground >= brinkAt(rock) && meltedAway(hull)) {
-      rock = Math.min(ROCK_MOLTEN, rockWith(hull, heart, 0.5 * (1 + lift)));
+    } else if (hull !== null && ground >= brinkAt(footNow(hull.thick)) && meltedAway(hull)) {
+      rock = Math.min(ROCK_MOLTEN, rockWith(hull, inside));
       hull = null;
-    } else if (hull === null && !ocean && brinkAt(rock) >= ground + LID_DROP) {
-      const brink = brinkAt(rock);
+    } else if (hull === null && !ocean && brinkAt(footNow(shell)) >= ground + LID_DROP) {
+      const hot = footNow(shell);
+      const brink = brinkAt(hot);
       const over = (thick: number) => lidOver(radius, heart, thick, brink, ground, ROCK_CONDUCT);
       const plate = over(shell);
       plate.rock = rock;
-      hull = over(Math.max(LID_THINNEST, (shell * (brink - ground)) / (rock - ground)));
-      rock = rode ? rockOnceIn(plate, hull, heart, 0.5 * (1 + lift)) : rock;
+      hull = over(Math.max(LID_THINNEST, (shell * (brink - ground)) / (hot - ground)));
+      rock = rode ? rockOnceIn(plate, hull, inside) : rock;
       hull.rock = rock;
       shell = hull.thick;
     }
@@ -1842,11 +1879,10 @@ function cooked(
     }
     const heatHeld = () => {
       const warmed = ROCK_HEAT + (loose * core * IRON_HEAT) / mantle;
-      const deeper = 0.5 * (1 + lift);
       const within =
         hull === null
-          ? mantle * warmed * deeper * rock
-          : heatOf({ ...hull, rock }, { dense: mantle / silicate, store: warmed, heart, deeper });
+          ? mantle * warmed * inside.deeper * rock
+          : heatOf({ ...hull, rock }, { dense: mantle / silicate, store: warmed, ...inside });
       return within + core * ((1 - loose) * stored - loose * IRON_FREEZING);
     };
     const begunWith = heatHeld();
@@ -1854,9 +1890,9 @@ function cooked(
     let halfway: Lid | null = hull;
     const gone = time - outset;
     const young = time < froze ? gone : Math.min(gone, FROZEN_SPAN * (time - froze));
-    const beyond = hull === null ? 0 : 1 - shareUnder(hull, heart);
     const store = ROCK_HEAT + (loose * core * IRON_HEAT) / mantle;
-    const holding = mantle * store * (0.5 * (1 + lift) - beyond);
+    const roomed = holdingUnder(radius, radius - (hull?.thick ?? 0), inside) / silicate;
+    const holding = mantle * store * roomed;
     const sunken = core * (1 - loose);
     const seated = seam * Real.pow(1 - loose, 2 / 3);
     const widest = Math.min(
@@ -1875,19 +1911,20 @@ function cooked(
     let chilled = 0;
     for (const midway of [true, false]) {
       const viscous = viscousNow();
+      const deepest = halfway?.thick ?? (moving ? shell : null);
+      const hot = deepest === null ? rockHeatAt(rock, surface.air) : footNow(deepest);
       const stir = stirAt(rock, viscous);
-      drop = Math.max(rockHeatAt(rock, surface.air) - ground, 1e-3);
-      const warm = rock;
-      const brink = brinkAt(rock);
+      drop = Math.max(hot - ground, 1e-3);
+      const brink = brinkAt(hot);
       const under = halfway === null ? 1 : shareUnder(halfway, heart);
       const outer = halfway === null ? radius : radius - halfway.thick;
       const rim = halfway === null ? face : 4 * Math.PI * outer * outer;
       const still =
         halfway === null
           ? (ROCK_CONDUCT * drop) / deep
-          : ROCK_CONDUCT * restLead(outer, heart) * (rock - brink);
+          : ROCK_CONDUCT * restLead(outer, heart) * (hot - brink);
       const coldest = halfway === null ? ground : Math.min(ground, coldestOf(halfway));
-      const fall = Math.max(rockHeatAt(rock, surface.air) - coldest, 1e-3);
+      const fall = Math.max(hot - coldest, 1e-3);
       const free = (ROCK_CONDUCT * stir * Real.pow(fall, 4 / 3)) / Real.pow(ROCK_CRIT, 1 / 3);
       const lidded =
         LID * ROCK_CONDUCT * stir * Real.pow((GAS_CONSTANT * rock * rock) / ROCK_BARRIER, 4 / 3);
@@ -1930,7 +1967,7 @@ function cooked(
               start.shell,
               balanced,
               drop,
-              rock - (brink + ground) / 2,
+              hot - (brink + ground) / 2,
               mantle / silicate,
               midway ? ahead / 2 : span,
             )
@@ -1938,7 +1975,7 @@ function cooked(
       lost *= 1 - (plate?.grew ?? 0);
       const lid = moving ? balanced : Math.min(deep, shell);
       const renewal = moving ? (UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2) : 0;
-      const stiffening = (STILL_RHEOLOGY * GAS_CONSTANT * rock * rock) / ROCK_BARRIER;
+      const stiffening = (STILL_RHEOLOGY * GAS_CONSTANT * hot * hot) / ROCK_BARRIER;
       const depleted = Math.min(
         DEPLETED,
         (DEPLETED * crust) / (CRUST_DENSE * DEPLETING * silicate),
@@ -2059,19 +2096,18 @@ function cooked(
       } else if (hull !== null) {
         halfway = midway ? copiedLid(hull) : hull;
         const bed: Bed = {
-          heart,
+          ...inside,
           dense: mantle / silicate,
           conduct: ROCK_CONDUCT,
           store,
-          deeper: 0.5 * (1 + lift),
           lift,
           made: made / mantle,
           crust: crusted,
           baked: kindled,
           fed: kneading,
-          rock: warm,
+          under: hot,
           foot: brink,
-          lean: brinkLeanAt(warm),
+          lean: brinkLeanAt(hot),
           turning,
           melt: magma,
           lava: ERUPTED * magma,
@@ -2088,7 +2124,7 @@ function cooked(
           : lidThrough(halfway, begun, bedBeyond(begun, bed), length));
         const sinking = (ROCK_HEAT * magma) / rim;
         const ledUp = ledAtFoot(halfway, brink, ROCK_CONDUCT);
-        const climbing = (warm - brink) / Math.max(turning, still, ledUp);
+        const climbing = (hot - brink) / Math.max(turning, still, ledUp);
         shell =
           halfway.thick +
           ROCK_CONDUCT * (sinking > 0 ? Real.log1p(sinking * climbing) / sinking : climbing);
@@ -2128,8 +2164,8 @@ function cooked(
             pulled / (mantle + whole);
           state = coreAt(stored);
           loose -= falling;
-          const aside = hull === null ? 0 : 1 - shareUnder(hull, heart);
-          const each = (mantle * ROCK_HEAT + loose * core * IRON_HEAT) * (0.5 * (1 + lift) - aside);
+          const room = holdingUnder(radius, radius - (hull?.thick ?? 0), inside) / silicate;
+          const each = (mantle * ROCK_HEAT + loose * core * IRON_HEAT) * room;
           const warmest = rock + (had + pulled - heatHeld()) / each;
           rock = Math.min(ROCK_MOLTEN, warmest);
           spilled += ((warmest - rock) * each) / span;
@@ -2405,6 +2441,7 @@ function readOf(past: Surface[]): Reckoning {
 function stoneOf(physics: Physics, { layers, centre }: Interior): Stone | null {
   const iron = layers.find(({ matter }) => matter === "iron");
   const rock = layers.find(({ matter }) => matter === "rock");
+  const outside = rock === undefined ? undefined : layers[layers.indexOf(rock) + 1];
   return rock === undefined
     ? null
     : {
@@ -2413,6 +2450,7 @@ function stoneOf(physics: Physics, { layers, centre }: Interior): Stone | null {
         mantle: rock.mass,
         core: iron?.mass ?? 0,
         heart: iron?.radius ?? 0,
+        load: outside?.pressure ?? 0,
         joint: rock.pressure,
         centre,
         sulfur: physics.sulfur ?? SULFUR_EARTH,

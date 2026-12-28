@@ -2284,6 +2284,7 @@ const putCrown = keyingOf<Crown>({ heat: putKey, leads: putKey });
 
 const putBeneath = keyingOf<Beneath>({
   rock: putKey,
+  under: maybeKeyed(putKey),
   own: putKey,
   still: putKey,
   stir: putKey,

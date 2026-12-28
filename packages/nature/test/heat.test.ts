@@ -24,7 +24,7 @@ import {
   warmthOf,
 } from "../src/heat.ts";
 import { hotOf, widthsOf } from "../src/hotgrowth.ts";
-import { interiorOf, radiusOf, wrapped } from "../src/interior.ts";
+import { interiorOf, radiusOf, rockHeatAt, wrapped } from "../src/interior.ts";
 import { warmedFrom } from "../src/parted.ts";
 import { wholeOf } from "../src/parting.ts";
 import {
@@ -1717,12 +1717,15 @@ test("the heat of an Earth whose rock has just frozen falls no faster than that 
     const flows = ages.map((age) => at(age, true, detail).flow);
     const cooling =
       (ROCK_LEADS * (ROCK_FROZE - EARTH_WARMTH)) / Math.sqrt(Math.PI * 1e-6 * GIGAYEAR);
+    const { mass, radius } = made(EARTH_MASS, 0.325, 2.3e-4, EARTH_WARMTH);
+    const pressed = (3300 * GRAVITY * mass) / radius ** 2;
+    const warmer = (ROCK_FROZE * (rockHeatAt(1, 2.5e9) - 1) * pressed) / 2.5e9;
     for (const [step, age] of ages.slice(1).entries()) {
       const pace = flows[step + 1] / flows[step];
       const least = Math.sqrt(ages[step] / age);
       const told = `detail ${detail}, ${age} billion years: ${flows[step]} to ${flows[step + 1]} W/m²`;
       assert.ok(pace > 0.98 * least && pace < 1.02, told);
-      const share = (flows[step + 1] * Math.sqrt(age)) / cooling;
+      const share = flows[step + 1] / (cooling / Math.sqrt(age) + ROCK_LEADS * warmer);
       assert.ok(age > 0.05 || between(share, 0.9, 1.15), `${told}, ${share} of a half space`);
     }
   }

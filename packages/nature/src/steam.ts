@@ -404,6 +404,7 @@ export interface Floor {
 
 export interface Beneath {
   rock: number;
+  under?: number;
   own: number;
   still: number;
   stir: number;
@@ -492,6 +493,10 @@ export function letThrough(lit: number, ground: number, steam: number, pull: num
   return Math.max(still, letOut(lit, above, DEEPEST));
 }
 
+export function hotUnder({ rock, under }: Pick<Beneath, "rock" | "under">, air: number): number {
+  return under ?? rockHeatAt(rock, air);
+}
+
 export function passedAt(beneath: Beneath, rock: number, ground: number): number {
   const { own, still, stir, lid, crown } = beneath;
   if (crown !== undefined) {
@@ -521,7 +526,7 @@ function heldGround(
   pull: number,
   air: number,
 ): number {
-  const rock = rockHeatAt(beneath.rock, air);
+  const rock = hotUnder(beneath, air);
   const least = heatedGround(lit, beneath.own, steam, pull);
   const cooled = least > (beneath.crown?.heat ?? rock);
   if (lit >= rock || (least >= rock && !cooled)) {
@@ -675,7 +680,7 @@ export function warmedGround(
   if (!(steam > 0) || Math.abs(end - ground) <= CLOSE * end) {
     return end;
   }
-  const rock = rockHeatAt(beneath.rock, load.press);
+  const rock = hotUnder(beneath, load.press);
   const through = (at: number) => Math.max(letThrough(lit, at, steam, pull), -spare);
   const under = (at: number) => passedAt(beneath, rock, at) - through(at);
   const over = beneath.crown === undefined ? (at: number) => -through(at) : under;
@@ -752,7 +757,7 @@ export function rungsOf(veil: Veil): Rung[] {
   const wet = gases[WATER] ?? 0;
   const pull = (GRAVITY * mass) / Real.pow(radius, 2);
   const company = companyOf(gases);
-  const flow = passedAt(beneath, rockHeatAt(beneath.rock, air), heat);
+  const flow = passedAt(beneath, hotUnder(beneath, air), heat);
   const litAt = (pressure: number) => {
     const beside = { weight: company.weight * pressure, moles: company.moles * pressure };
     return litGround(sent, wet * pressure, pull, hue, beside);

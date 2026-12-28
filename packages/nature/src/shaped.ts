@@ -362,8 +362,13 @@ function beneathBetween(
           leads: blend(lower.leads, upper.leads, older?.crown?.leads),
         };
   const least = nearer?.least;
+  const under =
+    from.under === undefined || to.under === undefined
+      ? nearer?.under
+      : blend(from.under, to.under, older?.under);
   return {
     rock: at(({ rock }) => rock),
+    ...(under === undefined ? {} : { under }),
     own: at(({ own }) => own),
     still: at(({ still }) => still),
     stir: at(({ stir }) => stir),

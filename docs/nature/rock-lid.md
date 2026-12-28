@@ -1,6 +1,6 @@
 # The still lid of rock
 
-Code: `packages/nature/src/lid.ts` (`lidOver`, `lidThrough`, `lidAfter`, `restLead`, `rockOnceIn`), `heat.ts` (`cooked`, `plateAfter`, `brinkAt`, `LID`).
+Code: `packages/nature/src/lid.ts` (`lidOver`, `lidThrough`, `lidAfter`, `restLead`, `rockOnceIn`, `warmedTo`), `heat.ts` (`cooked`, `plateAfter`, `brinkAt`, `LID`).
 Tests: `packages/nature/test/lid.test.ts`, `heat.test.ts`.
 
 ## The rule
@@ -9,6 +9,9 @@ Tests: `packages/nature/test/lid.test.ts`, `heat.test.ts`.
 - A shell of rock leads 4.2 W/m/K and holds 1265 J/kg/K (Driscoll and Barnes 2015), and heat is led between two radii by the difference of their inverses, as in the ice of [ice-shells](ice-shells.md) (derived here).
 - Crust in the lid leads 3 W/m/K (`CRUST_CONDUCT`), as Morschhauser and others (2011) take for Mars and Tosi and others (2017) for an Earth over rock of 4. A shell cut by the foot of the crust leads as the two in line (`leading`; derived here).
 - The heat sources melt has carried into the crust warm the shells they lie in, spread evenly through the depth of the crust (`crustIn`), as O'Rourke and Korenaga (2012, their equation 38) hold them in theirs. Crust under the lid warms the rock.
+- The heat of the rock is carried as its potential heat, as it would be at no pressure, so a foot that moves leaves the heat held as it is (derived here). One function tells how much warmer rock is at the foot of the lid or plate the body has at that hour (`warmedTo`): by the adiabat of [layers](layers.md), its slope over the first 2.5 GPa (`WARMED_BY`; chosen: numerical setting) bent to end at the heat of the foot of the mantle.
+- The foot, what the lid leads up from it and the rock that joins it take that warmer heat, as Morschhauser and others (2011, their equations 4, 8 and 9) do, and so does the fall of heat through a plate, as in Driscoll and Barnes (2015).
+- Stiffness, the speed of turning and melt take the potential heat, as O'Rourke and Korenaga (2012, their equations 3, 6 and 9) write the laws whose numbers are used here. So does stiffness under plates: Driscoll and Barnes (2015) call theirs the mean heat of the mantle, but its 1630 K for the Earth of now is near the potential heat measured (derived here).
 - The foot of the lid stands where rock is 2.23 RT²/E cooler than the mantle, the span over which it stiffens (Kite and others 2009; [heat-left-out](heat-left-out.md)), and is found by its balance: what the mantle brings is what the lid leads up from its foot and what the rock that joins it needs, 1265 J/kg/K over that span (Morschhauser and others 2011, their equation 4 and table 1). They lay the heat in their lid at rest (their equation 5), without the heat it holds.
 - The mantle brings the heat of its turning, 0.53 times the 4.2 W/m/K and the cube root of its vigor, without the critical number 660, times RT² over those 300 kJ/mol to the power 4/3 (Solomatov and Moresi 2000), and no more than it would with no lid at all.
 - That is so while what lies over the rock is colder than it. Rock that turns takes in no lid warmer than itself, and rock at rest none that gives it heat: the foot stays where it is and the heat goes down (derived here).
@@ -26,8 +29,7 @@ Tests: `packages/nature/test/lid.test.ts`, `heat.test.ts`.
 - Ground under steam and its lid are found together: what the steam lets through ([deep-water](deep-water.md)) is what the lid gives at that ground, its shells followed with it over the step (`crownOf`; derived here). Ground hotter than its lid warms the lid; a night without light has no such heat to give, and stands as over rock that gives none. The flow told of a step is what the lid gave under the ground before it, so while the lid warms it comes a step late.
 - The past of a steam world is told in fine steps until its ground is as warm as over a lid at rest ([steam-ground](steam-ground.md); derived here).
 - A sea that is laid on hot ground cools it to 270 K at its floor, and the lid gives it the more. That heat, and not the flow under the steam, tells whether the sea freezes through ([water-caps](water-caps.md); `quenchedBy`; derived here).
-- So an Earth without plates 1.35 AU from a Sun, whose magma ocean ends at 38 million years under ground at 1361 K, does not freeze over at once. It keeps an open sea for 32 million years more, under 28 bar of carbon dioxide at first (computed here).
-- The rock under a lid holds what the whole mantle would at its heat, warmer with depth as under plates, less the room of the lid at the heat rock has on top, which is what a lid takes as it grows (derived here).
+- The rock under a lid holds what the whole mantle would at its heat, warmer with depth as under plates, less the room of the lid at the heat rock has at each depth, which is what a lid takes as it grows (derived here).
 - Melt under the lid, the crust it can bear and the air see the whole lid: down to where the mantle has its heat, by the fall over the last span at the pace the lid leads heat from its foot (`ledAtFoot`) or the mantle brings it, the greater, through rock that sinks as melt leaves (derived here): in young rock as deep as a half space cools (`heat.test.ts`).
 
 ## Its steps
@@ -39,14 +41,10 @@ Tests: `packages/nature/test/lid.test.ts`, `heat.test.ts`.
 - Rock whose plates rest a billion years and start again has lost what left by the top, less what it made: exactly, with the cold of its plates counted (`lid.test.ts`), and to 5 K for an Earth (`heat.test.ts`), whose heat is told without the cold of its plates: they thin from 48 to 39 km as those years warm it by 49 K (computed here).
 - The heat of the rock and of the core's top are found with the lid, each losing what the next gains. Else the little rock under a small body's lid swings in heat.
 - Where rock could stir up more heat than comes in, what the lid took in the last step sets the next, at most twice as long (`strideOf`; chosen for play), as thick lids take less (derived here).
-- The heat Mars, the Moon and Venus give off now is the same at detail 1 as at 16 to 0.2 percent and what Venus melts now to 0.3 (computed here). So is that of small bodies with a core, long frozen (`heat.test.ts`).
 
 ## How close it is
 
 - A lid over rock that brings nothing gives off what a cooling ball does, to 2 percent, from a hundred thousand years to a billion (`lid.test.ts`).
-- The rock of Dione, Rhea, Titania and Oberon gives off now 0.93 to 0.98 of what a ball of it does that conducts out from its birth, followed in a hundred shells (`heat.test.ts`; computed here): theirs turned over while young and lost more then.
-- With 64 shells the bodies of [heat-checks](heat-checks.md) give off the same to half a percent, and the crusts of Mars, the Moon and Mercury are 1.4 percent thicker (computed here).
-- Where the plates of a cold world of Mars's mass stop at 1.8 billion years, the heat through its ground falls from 57 to 48 mW/m² in a tenth of a billion years, to 43 in 0.3 and to 29 in 2.3. Its lid is 176 km thick after 0.3 and 257 after 2.3, and its rock warms by some 100 K (computed here). The lid of the Mars of Breuer and Spohn (2003, their paragraphs 23 to 25 and Figure 3) grows from 50 km, where its plates stop, to some 300 in 0.27 billion years and to 375 to 395 from one billion on, and its rock warms by some 200 K.
 - Where the water of worlds of 0.2 to 0.33 Earths goes aloft from a hot sea, it loses to the lid what a half space of rock takes as its top warms, to 15 percent (`steam.test.ts`).
 - Io, in balance with its tide, gives off what its tide and its decay make, to 1 percent (`heat.test.ts`).
 

@@ -34,6 +34,11 @@ Read when judging or re-fitting the numbers of rock that turns over and melts: w
 - Share of its decay in the heat Mars gives off: 0.60 with the make-up of Wänke and Dreibus, 0.516 to 0.618 in Plesa and others (2015); 0.63 with its own, 0.545 to 0.653 by the same work (`../heat-checks.md`).
 - The Moon gives off 14.9 mW/m², where 12 ± 2 to 18 ± 2 is reckoned. Its core is stirred through its whole life, as the field in its rocks asks 4.25 to 3.56 and 2.5 to 1 billion years ago (Tikoo and others 2017), but gives a thousandth of its strength (`../core-field.md`).
 - Mercury has a core solid to 0.76 of its radius and stirred now, and a field (Anderson and others 2011). Venus has a core that has not frozen and is still, and no field.
+- Where the plates of a cold world of Mars's mass stop at 1.8 billion years, the heat through its ground falls from 57 to 48 mW/m² in a tenth of a billion years, to 43 in 0.3 and to 29 in 2.3. Its lid is 176 km thick after 0.3 and 257 after 2.3, and its rock warms by some 100 K (computed here). The lid of the Mars of Breuer and Spohn (2003, their paragraphs 23 to 25 and Figure 3) grows from 50 km, where its plates stop, to some 300 in 0.27 billion years and to 375 to 395 from one billion on, and its rock warms by some 200 K.
+- With 64 shells the bodies of `../heat-checks.md` give off the same to half a percent, and the crusts of Mars, the Moon and Mercury are 1.4 percent thicker (computed here).
+- An Earth without plates 1.35 AU from a Sun, whose magma ocean ends at 38 million years under ground at 1361 K, does not freeze over at once. It keeps an open sea for 32 million years more, under 28 bar of carbon dioxide at first (computed here).
+- The heat Mars, the Moon and Venus give off now is the same at detail 1 as at 16 to 0.2 percent and what Venus melts now to 0.3 (computed here). So is that of small bodies with a core, long frozen (`heat.test.ts`).
+- The rock of Dione, Rhea, Titania and Oberon gives off now 0.93 to 0.98 of what a ball of it does that conducts out from its birth, followed in a hundred shells (`heat.test.ts`; computed here): theirs turned over while young and lost more then.
 
 ## E5 Checks that fail
 
