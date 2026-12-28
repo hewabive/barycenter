@@ -46,7 +46,8 @@ Tests: `packages/nature/test/viscous.test.ts`, `torque.test.ts`, `dust.test.ts`.
 
 ## Known wrong
 
-- The hole of the gap belongs to a body that is not there. A grown giant that walks from the ring into it stands in a gap nobody dug, beside its own, and drinks the thin gas left there: at 8 to 32 AU round a Sun its middle mass is 388 Earths, for 1270 if it drank as if there were no hole (134 disks; computed here).
+- The hole of the gap belongs to a body that is not there. A grown giant that walks from the ring into it stands in a gap nobody dug, beside its own, and drinks the thin gas left there: at 8 to 32 AU round a Sun its middle mass is 245 Earths, for 1122 if it drank as if there were no hole (300 disks; computed here).
+- The drag on milled pieces ([forming](forming.md)) and the air a body loses as its disk ends ([envelope-loss](envelope-loss.md)) are still reckoned in the gas as it would lie without the gap (what it moves is not measured).
 - That the share is one for all stars rests on seven holes in Lupus with rings at 4 to 13 AU, which the wind of light may have made (Guerra-Alvarado and others 2025, their section 4.4). Without them the fit gives 0.5 M^0.8 and rings at 45 AU times M^0.25: 0.13 of the disks round 0.2 Suns, 0.29 round half a Sun, 0.5 round one (computed here).
 - What the gap keeps hangs on its hour. Dug later by the whole of the infall, as the disks of Delussu and others begin whole, it leaves 0.07, 0.9 and 2.5 Earths to be seen at 2 million years round 0.2, 0.5 and 1 Suns, for 0.09, 1.7 and 6.6 (48 disks each, computed here).
 - Gas that spreads past the last cell is lost: 1.7 and 7.4 percent of all the gas of a Sun's disk that no cluster shines on, born at 37 and at 100 AU (computed here). The light of a cluster sets an edge inside the grid before that: in 3 Habing 0.14 percent is lost from 100 AU and next to none from 37.
