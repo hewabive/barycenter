@@ -161,7 +161,7 @@ function lighterShare(lighter: number, heavier: number): number {
 export function feedOf(star: Fed, bodies: readonly Fed[]): Feed {
   const kept = (owner: Fed) =>
     owner.physics.disks
-      .filter((disk) => disk.lasts === 0)
+      .filter((disk) => disk.lasts === 0 && disk.feed !== undefined)
       .map((disk) => ({ owner, disk, inside: circling(owner, disk, bodies) }));
   const nearest = <T extends { disk: Disk }>(list: T[]) =>
     list.sort((left, right) => left.disk.inner - right.disk.inner)[0];
@@ -172,10 +172,9 @@ export function feedOf(star: Fed, bodies: readonly Fed[]): Feed {
       ? kept(host).filter(({ disk }) => disk.inner > star.physics.orbit)
       : []),
   ]);
-  if (shared === undefined || shared.disk.gas <= 0) {
+  if (shared === undefined) {
     const own = nearest(kept(star).filter(({ inside }) => inside.length === 0));
-    const rate = own !== undefined && own.disk.gas > 0 ? (own.disk.feed ?? 0) : 0;
-    return { rate, room: Number.POSITIVE_INFINITY };
+    return { rate: own?.disk.feed ?? 0, room: Number.POSITIVE_INFINITY };
   }
   const { owner, inside } = shared;
   const group = owner.physics.mass + inside.reduce((sum, body) => sum + body.physics.mass, 0);
@@ -348,7 +347,7 @@ export function nebulaOf(cloud: Cloud): Disk[] {
     const low = edges[at];
     const high = edges[at + 1];
     if (belt !== null) {
-      const from = Real.pow(low, 1 - grown) * Real.pow(belt.inner, grown);
+      const from = Math.max(inner, Real.pow(low, 1 - grown) * Real.pow(belt.inner, grown));
       const to = Real.pow(high, 1 - grown) * Real.pow(belt.outer, grown);
       const spare = Math.max(0, strewn(from, to) - belt.mass) * Real.pow(1 - grown, 2);
       pieces.push({ inner: from, outer: to, mass: belt.mass + spare, ice: belt.ice });
@@ -394,7 +393,7 @@ export function nebulaOf(cloud: Cloud): Disk[] {
         gas,
         wear,
         fade,
-        ...(gas > 0 && cloud.feed !== undefined ? { feed: cloud.feed } : {}),
+        ...(gas > 0 && hole === inner && cloud.feed !== undefined ? { feed: cloud.feed } : {}),
       },
       dusty ? DUST : RUBBLE,
     );

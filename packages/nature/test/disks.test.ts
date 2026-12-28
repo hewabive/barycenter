@@ -30,6 +30,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { gatheringsOf, sketchSystem } from "../src/system.ts";
+import type { Disk } from "../src/types.ts";
 import { BORN_SHARE } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
@@ -260,6 +261,27 @@ test("a young star takes in gas while its disk reaches it, less with every year"
   assert.ok(holed[0].gas === 0 && holed.some((disk) => disk.gas > 0));
   assert.equal(inflowOf(star(3.9, holed), []), 0);
   assert.equal(inflowOf(star(1, []), []), 0);
+});
+
+test("a belt at the edge of a full disk and a ring of rubble inside it leave its star fed", () => {
+  const belt = diskOf(0.0499 * AU, 0.08 * AU, 0.05, { mass: 1e-3 * EARTH_MASS });
+  const here: Station = { orbit: Math.sqrt(0.0499 * 0.08) * AU, share: 0, mass: 0, laid: 0, belt };
+  const rate = 2e-8 * (SUN_MASS / YEAR);
+  const at = (age: number, stations: Station[]) =>
+    nebulaOf({ ...cloud(age, stations), feed: rate });
+  const inflow = (disks: Disk[]) =>
+    inflowOf({ id: 0, parent: null, physics: { mass: SUN_MASS, disks } as never }, []);
+  for (const age of [0.5, 1, 2]) {
+    const disks = at(age, [here, planet(1, 0.5, 1)]);
+    assert.equal(disks[0].inner, 0.05 * AU, `${age} million years`);
+    assert.ok(disks[0].gas > 0);
+    assert.equal(inflow(disks), rate);
+    const struck = diskOf(0.03 * AU, 0.04 * AU, 0, { mass: 1e-3 * EARTH_MASS });
+    assert.equal(inflow([struck, ...disks]), rate);
+  }
+  const holed = at(3.9, [here, planet(1, 0.5, 1)]);
+  assert.ok(holed[0].gas === 0 && holed.some(({ gas }) => gas > 0));
+  assert.equal(inflow(holed), 0);
 });
 
 const LEFTOVER_LATE =
