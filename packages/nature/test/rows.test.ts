@@ -28,7 +28,7 @@ import {
   unseen,
 } from "../forming/seen.ts";
 import { apartOf } from "../forming/sized.ts";
-import { READINGS, starJudgedOf } from "../forming/stars.ts";
+import { READINGS, starJudgedOf, starTargetsOf } from "../forming/stars.ts";
 import { HALVES, type Ties, untied } from "../forming/tie.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -149,6 +149,12 @@ test("a count over all of Kepler's primaries is held from its print to that of l
   }
   for (const id of ["rv-inner", "hot", "valley"]) {
     assert.equal(targets.get(id)?.upTo, undefined, id);
+  }
+  const stars = new Map(starTargetsOf(ironsOf(1)).map((target) => [target.id, target]));
+  assert.deepEqual(stars.get("dressing")?.bound, [2.5 / 2, 2.5 * 1.4 * 2]);
+  assert.ok((stars.get("hardegree-m4")?.upTo ?? 0) > 1.36);
+  for (const id of ["johnson-0.4", "bryant", "montet"]) {
+    assert.equal(stars.get(id)?.upTo, undefined, id);
   }
   const missOver = (ours: number) => scoreOf([{ ...small, ours }]).miss;
   assert.equal(missOver(0.25), 0);

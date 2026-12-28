@@ -119,7 +119,7 @@ const METAL_BINS = { from: -0.5, width: 0.15 };
 const SURVEYED = { reach: 2.5, pull: 20 };
 const COUNTED = { reach: 4 ** (2 / 3), pull: 30 };
 const FACTOR = 2;
-const LONE = { times: 1.8, error: 0.2 };
+export const LONE = { suns: { times: 1.8, error: 0.2 }, red: { times: 1.4, error: 0.1 } };
 const SLOPE = { johnson: 1.2, below: 0.2, fischer: 2.0 };
 const FIT = { rounds: 60, halvings: 50, close: 1e-10, most: 1 - 1e-6 };
 const BOOTSTRAP = { draws: 400, seed: 1 };
@@ -392,12 +392,13 @@ export function spreadOf(
 
 export const factorOf = (theirs: number): [number, number] => [theirs / FACTOR, theirs * FACTOR];
 
-function primariesOf(
+export function primariesOf(
   theirs: number,
   error: [number, number],
   from: string,
+  lone: { times: number; error: number } = LONE.suns,
 ): Pick<Target, "theirs" | "upTo" | "shown" | "bound" | "error"> {
-  const upTo = theirs * LONE.times;
+  const upTo = theirs * lone.times;
   const printed = spreadOf(theirs, [{ weight: 1, error }], from);
   return {
     theirs,
@@ -406,8 +407,8 @@ function primariesOf(
     bound: [factorOf(theirs)[0], factorOf(upTo)[1]],
     error: {
       down: printed.down,
-      up: Math.hypot(printed.up, Math.log(1 + LONE.error / LONE.times)),
-      from: `${from}, and upward the ${LONE.times} ± ${LONE.error} times more round lone stars (Moe and Kratter 2021, section 2.4)`,
+      up: Math.hypot(printed.up, Math.log(1 + lone.error / lone.times)),
+      from: `${from}, and upward the ${lone.times} ± ${lone.error} times more round lone stars (Moe and Kratter 2021, section 2.4)`,
     },
   };
 }

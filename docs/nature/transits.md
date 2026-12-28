@@ -41,12 +41,12 @@ Tests: `packages/nature/test/rows.test.ts`; forming `seen-alone`, `seen-together
 
 ## Counts over all of Kepler's stars
 
-- `hsu`, `desert` and the three bins of the valley count planets a star over all primaries Kepler looked at. Ours stand round lone stars.
-- Stars with a companion close by hold no planets close in, so lone stars hold 1.8 ± 0.2 times the count over all primaries like the Sun in a sample cut by brightness, as Kepler's is (Moe and Kratter 2021, their section 2.4).
-- So theirs runs from what is printed up to 1.8 times that, and ours is held within a factor of two of either end (`primariesOf`).
-- The upper end is the most it can be for Hsu and others (2019, their section 3.1): they leave out stars whose motion Gaia fits badly or that shine over 1.75 times as bright as the main sequence, and so some of the pairs. How many is not printed.
-- The 2.1 ± 0.3 for small planets is not taken. It counts besides the crossings hidden by the light of a wide companion (their section 3.3.2), and the brighter of those Hsu and others leave out.
-- `valley` is a ratio, which the pairs leave as it is. `rv-inner` and `hot` count stars whose pull is measured, close pairs left out, and stay as printed.
+- `hsu`, `desert` and the three bins of the valley, and `dressing` and `hardegree` round red dwarfs, count planets a star over all primaries Kepler looked at. Ours stand round lone stars.
+- Stars with a companion close by hold none close in. So in a sample cut by brightness, as Kepler's, lone stars like the Sun hold 1.8 ± 0.2 times the count over all primaries, red dwarfs 1.4 ± 0.1 (Moe and Kratter 2021, their section 2.4).
+- So theirs runs from the print up to 1.8 or 1.4 times it, ours held within a factor of two of either end (`primariesOf`).
+- The upper end is the most it can be for Hsu and others (2019, their section 3.1): they leave out stars Gaia fits badly or over 1.75 times as bright as the main sequence, and so some pairs, how many is not printed.
+- The 2.1 ± 0.3 for small planets is not taken. It counts besides the crossings a wide companion's light hides (their section 3.3.2), and Hsu and others leave out the brighter of those.
+- `valley` is a ratio, which pairs leave alone. `rv-inner` and `hot` count stars whose pull is measured, close pairs left out, and stay as printed.
 - The layer's radii are HM-C's. Ours are 1.2, 2.9 and 0.86 times theirs in the three bins, so the floor stands above the peak and `valley` is near at 1.1 (issue #170); the dip near 1.8 Earth radii at 10 days holds 0.83 of what lies beside it, too shallow to give its fall, 0.18 ± 0.16. Its desert holds three times theirs (issue #170). Its radii spread about the mass 2.5 times theirs under 2.04 Earths, near, within between, and a third of theirs above 0.41 Jupiters, out, as its giants are sized by the table below (issue #198).
 - In the module the line of fewest planets falls with the period as theirs does, yet the floor holds more than the peak (`valley`) and the desert far more than theirs (`desert`): nearly nine in ten planets at the floor of 160 Sun disks are cores of about 7 Earths that lost their envelopes ([envelope-loss](envelope-loss.md)), and the desert holds cores of 10 Earths and more, as cores are carried close in (issue #236) (computed here). Issue #170.
 - The module's bodies are read as they cross their star, on every fourth disk ([forming-checks](forming-checks.md)). The ladder's, and those that meet in the encounters, are sized by `sizeOf`, a table of mass and share of gas at one heat: a body of 2.5 Earths with 1 percent of gas is 1.40 Earth radii there and 1.82 in a made system, small planets with gas some 0.8 Earth radii too small (computed here). Issue #198.

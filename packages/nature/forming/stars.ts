@@ -13,6 +13,8 @@ import {
   deviationOf,
   factorOf,
   type LayoutName,
+  LONE,
+  primariesOf,
   type Row,
   type Score,
   scoreOf,
@@ -473,9 +475,18 @@ function dwarfTargets(): StarTarget[] {
     tags,
     oursOf,
   });
+  const overPrimaries = (...told: Parameters<typeof fixed>): StarTarget => {
+    const [, theirs, error, from] = told;
+    const row = fixed(...told);
+    return {
+      ...row,
+      ...primariesOf(theirs, error, from, LONE.red),
+      says: `${row.says}, over all primaries`,
+    };
+  };
   return [
     {
-      ...fixed(
+      ...overPrimaries(
         "dressing",
         2.5,
         [0.2, 0.2],
@@ -488,7 +499,7 @@ function dwarfTargets(): StarTarget[] {
       issues: { module: { low: LIGHT_STARS_ISSUE } },
     },
     {
-      ...fixed(
+      ...overPrimaries(
         "dressing-3-4",
         0.0968,
         [0.0281, 0.0508],
@@ -500,7 +511,7 @@ function dwarfTargets(): StarTarget[] {
       issues: { module: { low: THICK_GAS_ISSUE } },
     },
     {
-      ...fixed(
+      ...overPrimaries(
         "hardegree",
         1.19,
         [0.49, 0.7],
@@ -513,7 +524,7 @@ function dwarfTargets(): StarTarget[] {
       issues: { module: { high: THICK_GAS_ISSUE } },
     },
     ...typed.map(({ type, shownType, covers, theirs, error }) => ({
-      ...fixed(
+      ...overPrimaries(
         `hardegree-${type}`,
         theirs,
         error as [number, number],
