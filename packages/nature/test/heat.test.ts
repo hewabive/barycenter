@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EARTH_OCEAN } from "../src/carbon.ts";
 import { trim } from "../src/digits.ts";
+import { fieldOf } from "../src/field.ts";
 import {
   aheadOf,
   crustHeldOf,
@@ -20,6 +21,7 @@ import {
   SULFUR_EARTH,
   strewnOver,
   sulfurOf,
+  thawOf,
   walkedDamping,
   warmthOf,
 } from "../src/heat.ts";
@@ -287,19 +289,52 @@ test("Mars and the Moon erupt while young and not now, the core of Mars is still
 });
 
 const stirred = (body: Physics) => warmthOf(body, null)?.core?.stirring ?? 0;
-const FREEZES_LATE = "it freezes too late, along the curve of the alloy of the Earth: #746";
 const STILL_SOON = "it is still from 0.24 billion years, cause not traced: #746";
 for (const [name, body, todo] of [
   ["Mars at 0.25 billion years", mars(0.25 * GIGAYEAR), STILL_SOON],
   ["the Moon at 0.25 billion years", luna(0.25 * GIGAYEAR), null],
-  ["the Moon 2.5 billion years ago", luna(AGE - 2.5 * GIGAYEAR), FREEZES_LATE],
-  ["the Moon 1.5 billion years ago", luna(AGE - 1.5 * GIGAYEAR), FREEZES_LATE],
+  ["the Moon 2.5 billion years ago", luna(AGE - 2.5 * GIGAYEAR), null],
+  ["the Moon 1.5 billion years ago", luna(AGE - 1.5 * GIGAYEAR), null],
   ["the Moon a billion years ago", luna(AGE - GIGAYEAR), null],
 ] as const) {
   test(`the core of ${name} is stirred`, todo === null ? {} : { todo }, () => {
     assert.ok(stirred(body) > 0, `${stirred(body)}`);
   });
 }
+
+for (const [since, least, ours] of [
+  [4.25, 20e-6, "9 nT for 20 to 110 µT"],
+  [3.56, 20e-6, "6 nT for 20 to 110 µT"],
+  [2.5, 3e-6, "none for 5 ± 2 µT between 2.5 and 1"],
+  [1.5, 3e-6, "none for 5 ± 2 µT between 2.5 and 1"],
+  [1, 3e-6, "none for 5 ± 2 µT between 2.5 and 1"],
+] as const) {
+  test(`the Moon has the field its rocks recorded ${since} billion years ago`, {
+    todo: `${ours}: #748, evidence/heat.md`,
+  }, () => {
+    const moon = { ...luna(AGE - since * GIGAYEAR), day: 27.32 * DAY };
+    const surface = fieldOf(moon, null)?.surface ?? 0;
+    assert.ok(surface >= least, `${surface} T`);
+  });
+}
+
+test("the core of the Moon still has molten iron, and freezes from its top now, which stirs it no more", () => {
+  const core = warmthOf(luna(), null)?.core;
+  assert.ok(core && between(core.frozen, 0.3, 0.99), `${core?.frozen}`);
+  assert.ok(core.stirring < 0, `${core.stirring}`);
+});
+
+test("iron with sulfur freezes in small bodies where Laneuville and others (2014) and Pommier and others (2018) have it, and the alloy of the Earth where its inner core ends", () => {
+  for (const [sulfur, pressure, edge, known, close] of [
+    [0.02, 5.1e9, 4.6e9, 1900, 60],
+    [0.08, 5.1e9, 4.6e9, 1760, 60],
+    [0.05, 20e9, 20e9, 1973, 50],
+    [SULFUR_EARTH, 330e9, 135.8e9, 5580, 50],
+  ]) {
+    const thaw = thawOf(sulfur, pressure, edge);
+    assert.ok(Math.abs(thaw - known) < close, `${sulfur} at ${pressure}: ${thaw}`);
+  }
+});
 
 test("a core takes the sulfur of where its body formed, and Mars keeps its core molten", () => {
   assert.ok(between(formedAt(1), 0.02, 0.034), `the Earth ${formedAt(1)}`);
@@ -1087,7 +1122,7 @@ test("an Earth under a still lid and a hot ground melts within a factor of two o
 });
 
 test("five Earths under a still lid and a hot ground melt less of their mantle than one, as O'Rourke and Korenaga find", {
-  todo: "3.3 mantles for the 2.1 of one Earth, as rock is held at 2000 K and melt brings up all heat above, where theirs warms to 2200 K: issue #692, evidence/heat.md",
+  todo: "3.0 mantles for the 2.0 of one Earth, as rock is held at 2000 K and melt brings up all heat above, where theirs warms to 2200 K: issue #692, evidence/heat.md",
 }, () => {
   const [one, five] = [passed(1), passed(5)];
   assert.ok(five < one, `${five} mantles for ${one}`);
@@ -1284,13 +1319,20 @@ test("the decay of Mars makes as much of what it gives off as where a lid holds 
   }
 });
 
+test("Mercury with the sulfur of its own place has a crust as thick as measured", {
+  todo: "155 km, as its core holds no silicon here and starts too hot: #747, evidence/heat.md",
+}, () => {
+  const crust = warmthOf({ ...hermes(), sulfur: formedAt(0.387) }, null)?.crust;
+  assert.ok(crust !== undefined && between(crust, 17e3, 53e3), `${crust}`);
+});
+
 test("the crust of Mars is as thick as measured", () => {
   const crust = warmthOf(mars(), null)?.crust;
   assert.ok(crust !== undefined && between(crust, 30e3, 72e3), `${crust}`);
 });
 
 test("Venus melts as much rock a year as the works on its volcanoes reckon", {
-  todo: "43 km³, as one still lid lies over it all its life: issue #693, evidence/heat.md",
+  todo: "39 km³, as one still lid lies over it all its life: issue #693, evidence/heat.md",
 }, () => {
   const venus = warmthOf(made(0.815 * EARTH_MASS, 0.325, 0, 737), null);
   const melt = ((venus?.magma ?? 0) * YEAR) / CRUST_DENSE / 1e9;

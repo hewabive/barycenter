@@ -237,7 +237,8 @@ const IRON_SWELL = 1e-5;
 const IRON_LIGHTER = 700 / 11900;
 const IRON_CONDUCT = 70;
 const IRON_FREEZING = 1.05e6;
-const LIQUIDUS = [0.88 * 1809, 31e9, 0.512];
+const LIQUIDUS = [1809, 31e9, 0.512];
+const ALLOYED = [0.12, 135.8e9];
 export const SULFUR_MOST = 0.213;
 const SULFUR_KEPT = [0.12, 278.6, 31];
 export const SULFUR_EARTH = SULFUR_MOST * SULFUR_KEPT[0];
@@ -411,9 +412,13 @@ export function sulfurOf(formed: number): number {
   return SULFUR_MOST * Math.min(1, kept * Real.exp((earth - formed) / scale));
 }
 
-export function thawOf(sulfur: number, pressure: number): number {
-  const alloy = LIQUIDUS[0] * Real.pow(1 + pressure / LIQUIDUS[1], LIQUIDUS[2]);
-  if (sulfur <= SULFUR_EARTH) {
+export function thawOf(sulfur: number, pressure: number, edge: number, solid = 0): number {
+  const [lowered, earthly] = ALLOYED;
+  const taken = Math.min(1, edge / earthly);
+  const alloy =
+    LIQUIDUS[0] * Real.pow(1 + pressure / LIQUIDUS[1], LIQUIDUS[2]) * (1 - lowered * taken);
+  const counted = SULFUR_EARTH * taken;
+  if (sulfur <= counted) {
     return alloy;
   }
   const [least, flat, scale, power] = EUTECTIC;
@@ -423,9 +428,9 @@ export function thawOf(sulfur: number, pressure: number): number {
   );
   const [most, falling, bend] = EUTECTIC_SULFUR;
   const share = most * Real.pow(1 + pressure / falling, bend);
-  return sulfur >= share
-    ? eutectic
-    : alloy - ((alloy - eutectic) * (sulfur - SULFUR_EARTH)) / (share - SULFUR_EARTH);
+  const over = sulfur - counted;
+  const room = (share - counted) * (1 - solid);
+  return over >= room ? eutectic : alloy - ((alloy - eutectic) * over) / room;
 }
 
 function conductOf(sulfur: number): number {
@@ -1430,10 +1435,15 @@ function castOf(stone: Stone) {
     return {
       share,
       rise,
-      thaw: thawOf(sulfur, pressure) / rise,
+      thaw: thawOf(sulfur, pressure, joint, share * share * share) / rise,
     };
   });
-  const snowing = shells[SHELLS].thaw > shells[0].thaw;
+  const snowed = shells.map(
+    ({ share, thaw }) => thawOf(sulfur, joint, joint, share * share * share) - thaw,
+  );
+  const first = snowed.findIndex((over) => over > 0);
+  const back = first > 0 ? snowed[first] / (snowed[first] - snowed[first - 1]) : 0;
+  const snowsFrom = first < 0 ? Number.POSITIVE_INFINITY : (first - back) / SHELLS;
   for (let index = SHELLS - 1; index >= 0; index--) {
     shells[index].thaw = Math.max(shells[index].thaw, shells[index + 1].thaw);
   }
@@ -1486,7 +1496,7 @@ function castOf(stone: Stone) {
       (joint * (radius * radius - middle * middle)) / (radius * radius - heart * heart);
     return {
       softens: solidusIn(pressure),
-      drains: thawOf(sulfur, pressure) / rockHeatAt(1, pressure),
+      drains: thawOf(sulfur, pressure, joint) / rockHeatAt(1, pressure),
     };
   });
   const sunkAt = (rock: number, under: number) =>
@@ -1532,7 +1542,7 @@ function castOf(stone: Stone) {
     deepened,
     dense,
     warmest: shells[0].thaw,
-    snowing,
+    snowsFrom,
     held,
     coreAt,
     storedBy,
@@ -2205,14 +2215,14 @@ function cooked(
   if (walked === stepsMost) {
     missedAt("steps");
   }
-  const { deep, sunk, face, seam, dense, snowing, steepness, depthOf } = cast;
+  const { deep, sunk, face, seam, dense, snowsFrom, steepness, depthOf } = cast;
   const { heart } = cast.stone;
   const seated = 1 - loose;
   const pulled = sunk * Real.cbrt(seated);
   const flux = cored && seated > 0 ? passed / (seam * Real.pow(seated, 2 / 3)) : 0;
   const steep = conductOf(sulfur) * steepness * state.top;
   const growth =
-    snowing || !(seated > 0)
+    state.frozen >= snowsFrom || !(seated > 0)
       ? 0
       : (heart * Real.cbrt(seated) * state.growing * Math.max(0, passed)) / (core * seated);
   const stirring =

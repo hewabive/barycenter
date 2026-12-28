@@ -351,7 +351,7 @@ function asWarmAsRock(
     return null;
   }
   const heat = rockHeatAt(warmth.mantle, rock.pressure);
-  return { heat, frozen: heat < thawOf(sulfur, rock.pressure) ? 1 : 0, stirring: 0 };
+  return { heat, frozen: heat < thawOf(sulfur, rock.pressure, rock.pressure) ? 1 : 0, stirring: 0 };
 }
 
 function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null): Section {
@@ -562,7 +562,7 @@ function growingSection(physics: Physics, inside: Interior, heats: Heats): Secti
       }
       const [foot, above] = [each.pressure ?? 0, zones[index + 1]?.pressure ?? 0];
       const seam = rockHeatAt(core, above);
-      const molten = seam > thawOf(physics.sulfur ?? SULFUR_EARTH, above);
+      const molten = seam > thawOf(physics.sulfur ?? SULFUR_EARTH, above, above);
       const heat = ironHeatAt(seam, above, foot);
       return { ...each, solid: !molten, stirred: molten, heat, top: seam };
     });
@@ -665,7 +665,7 @@ function fluidSection(physics: Physics, inside: Interior): Section {
   };
   const iron: Fusion = {
     warm: (pressure) => ironHeatAt(ironTop, seam, pressure),
-    melts: (pressure) => thawOf(sulfur, pressure),
+    melts: (pressure) => thawOf(sulfur, pressure, seam),
     reach: IRON_REACH,
   };
   const zones = strata.flatMap((stratum, index) => {
