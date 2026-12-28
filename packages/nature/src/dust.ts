@@ -177,6 +177,7 @@ const EXPONENT_MOST = 50;
 const EVEN = 1e-6;
 const CARRIED = 1.5;
 const PASSING = { from: -5, stride: 0.02, count: 800 };
+const CELLS = 2;
 
 export function gapOf(star: number, luck: number): Gap {
   const random = createRandom(luck ^ GAP_SALT);
@@ -280,7 +281,7 @@ export function dustOf(
 ): Dust {
   const { infall } = level;
   const { inner, outer, open } = level.cells;
-  const stride = level.cells.stride / (finer?.cells ?? 1);
+  const stride = level.cells.stride / (CELLS * (finer?.cells ?? 1));
   const pace = STEP.share / (finer?.steps ?? 1);
   const count = Math.round(Real.log(Math.max(GRID.far / inner, GRID.reaches)) / stride);
   const row = () => new Float64Array(count);

@@ -772,7 +772,6 @@ test("the ring of Stammler and others 2019 turns to planetesimals as in their ru
       most: NEVER,
       neededAt: (stokes, stirred) => 1 / Math.sqrt(1 + stokes / stirred),
     },
-    finer: { cells: 2, steps: 1 },
   });
   dust.advance(STAMMLER.ends);
   const made = dust.madeIn(80 * AU, 120 * AU).mass / STAMMLER.made;

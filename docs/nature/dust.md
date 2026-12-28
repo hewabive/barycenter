@@ -6,7 +6,7 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## The dust
 
-- It lands with the gas, in the cloud's shares ([birth-cloud](birth-cloud.md)), and is moved by it on the same cells. One story runs from the first moment to the last gas: what lands is what lies in the disk, went into the star, left outward or in the winds of light, fed cores or became planetesimals, to 10^-12 of it (`dust.test.ts`).
+- It lands with the gas, in the cloud's shares ([birth-cloud](birth-cloud.md)), and is moved by it on cells half as wide. One story runs from the first moment to the last: what lands is what lies in the disk, went into the star, left outward or in the winds of light, fed cores or became planetesimals, to 10^-12 of it (`dust.test.ts`).
 - What drifts and what is mixed over the wall between two cells are one flow, the steady one between their middles (derived here). So a bump of the pressure gathers a ring as narrow as Morbidelli (2020, equation 5) tells, within 2 percent down to half a cell (tested).
 - It is of four kinds (`KINDS`). Two of rock turn to vapour at 1400 and 1000 K, as in Morbidelli and others (2022). Water freezes by its vapour pressure (unchecked), and the colder ices at 47 K, the middle of what Öberg and others (2011) give for carbon dioxide.
 - Grains grow by e in the turns it takes the dust to meet its own share of the gas (Appelgren and others 2023, their equation 11), up to the size at which they break or drift away faster than they grow. Of those sizes 0.37 and 0.55 are taken (their equations 12 and 13), and 0.75 or 0.97 of the dust is in the large grains (Emsenhuber and others 2023, their equation 3). Both follow Birnstiel and others (2012).
