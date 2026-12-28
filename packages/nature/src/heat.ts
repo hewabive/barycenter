@@ -247,6 +247,7 @@ const SULFUR_KEPT = [0.12, 278.6, 31];
 export const SULFUR_EARTH = SULFUR_MOST * SULFUR_KEPT[0];
 const EUTECTIC = [1263, 21e9, 50.4e9, 0.598];
 const EUTECTIC_SULFUR = [0.29, 10e9, -0.48];
+export const DRAINED_FROM = 0.5;
 const SULFIDE_CONDUCT = [40, 0.16];
 const WARMED_BY = 2.5e9;
 const CORE_STEP = 2600;
@@ -1518,7 +1519,7 @@ function castOf(stone: Stone) {
       (joint * (radius * radius - middle * middle)) / (radius * radius - heart * heart);
     return {
       softens: solidusIn(pressure),
-      drains: thawOf(alloy, pressure, joint) / rockHeatAt(1, pressure),
+      drains: thawOf(alloy, pressure, joint, 1 - DRAINED_FROM) / rockHeatAt(1, pressure),
     };
   });
   const sunkAt = (rock: number, under: number) =>

@@ -250,7 +250,7 @@ test("metal left among the rock is no core until rock melts, then sinks as hot a
   const cold = lately(2e-3 * EARTH_MASS, 6, 500);
   assert.equal(cold.vent?.molten?.warmed?.loose, 1);
   assert.equal(warmthOf(cold, null)?.core, null);
-  const [early, late] = [3.01, 500].map((age) => lately(0.05 * EARTH_MASS, 5, age));
+  const [early, late] = [3.01, 500].map((age) => lately(0.048 * EARTH_MASS, 5, age));
   for (const { vent } of [early, late]) {
     assert.ok((vent?.molten?.warmed?.loose ?? 0) > 0.3, `${vent?.molten?.warmed?.loose}`);
   }

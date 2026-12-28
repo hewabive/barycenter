@@ -1,4 +1,4 @@
-import { ROCK_HEAT, SULFUR_EARTH, thawOf } from "./heat.ts";
+import { DRAINED_FROM, ROCK_HEAT, SULFUR_EARTH, thawOf } from "./heat.ts";
 import { rockHeatAt } from "./interior.ts";
 import {
   IRON_WARMTH,
@@ -258,7 +258,8 @@ function rockFallen(body: Hot, mixes: Laid[], radius: number): number {
 function metalSunk(body: Hot, stones: Laid[], radius: number): number {
   const drainsAt = (pressure: number) =>
     body.sulfur > SULFUR_EARTH
-      ? thawOf({ sulfur: body.sulfur, silicon: 0 }, pressure, pressure) / rockHeatAt(1, pressure)
+      ? thawOf({ sulfur: body.sulfur, silicon: 0 }, pressure, pressure, 1 - DRAINED_FROM) /
+        rockHeatAt(1, pressure)
       : Number.POSITIVE_INFINITY;
   const melted = stones
     .filter(({ shell }) => shell.iron > 0)
