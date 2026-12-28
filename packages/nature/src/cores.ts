@@ -1157,6 +1157,14 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     ground: 0,
     pieces: 0,
   };
+  const turnsNear = () => {
+    const { feeding, rates } = growing;
+    const { orbit } = growing.state;
+    const beyond = orbit * (1 + Math.sign(rates.drift) * STEP.leave);
+    const turned = ratesOf({ ...growing.state, orbit: beyond }).drift * rates.drift <= 0;
+    growing.feeding = feeding;
+    return turned;
+  };
   const growing: Core = {
     state,
     rates: restingRates(),
@@ -1170,6 +1178,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     ended: "gas",
     refresh: () => {
       growing.rates = ratesOf(growing.state);
+      growing.standing &&= turnsNear();
     },
     roundAt: (orbit) => ratesOf({ ...growing.state, orbit }).round,
     stretchTo: (stretch) => {
@@ -1215,7 +1224,13 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       const { rates } = growing;
       const moving = growing.held ? 0 : 1;
       const halt = haltOf(seed.edge, now.solids + now.gas, star);
-      const middle = advance(now, rates, span / 2, now.orbit + (moving * rates.drift * span) / 2);
+      const halfway = now.orbit + (moving * rates.drift * span) / 2;
+      const middle = advance(
+        now,
+        rates,
+        span / 2,
+        growing.standing ? Math.max(halt, halfway) : halfway,
+      );
       if (!(middle.orbit > 0)) {
         throw new Error(fallenThrough(now, rates.drift, span));
       }
