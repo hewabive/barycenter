@@ -121,9 +121,13 @@ test("a melt that freezes in the last ten-thousandth of the time before a step e
   };
   const [dim, bright] = [0.2275, 0.2285];
   const [early, late] = [readUnder(dim), readUnder(bright)];
-  const lightAt = (time: number) =>
-    dim + ((bright - dim) * (time - early.frozen)) / (late.frozen - early.frozen);
-  const near = readUnder(lightAt((1 - 0.5e-4) * end));
+  const sought = (1 - 0.5e-4) * end;
+  const seekingFrom = (light: number, met: typeof early) => {
+    const next = light + ((bright - light) * (sought - met.frozen)) / (late.frozen - met.frozen);
+    return { light: next, met: readUnder(next) };
+  };
+  const first = seekingFrom(dim, early);
+  const near = seekingFrom(first.light, first.met).met;
   const label = `it freezes at ${near.frozen / end} of the end of the step`;
   assert.ok(near.frozen < end && near.frozen > (1 - 0.9e-4) * end, label);
   await t.test("leaves its rock the water that one a little sooner or later leaves it", () => {
