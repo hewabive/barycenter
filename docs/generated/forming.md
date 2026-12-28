@@ -1,6 +1,6 @@
 Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 2103 declarations of 111 files it reaches, 99d2364f54b75a52: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
 
-Whole: every disk is made by the code the first line names, on a worktree over commit c08148851aef.
+Carried, not whole: made whole on a worktree over commit c08148851aef and carried 1 times since, by shares 0 of 16, each made again by the code of its time and the same to the last digit, the last time to the 2103 declarations of 112 files it reaches, c6e1915a958918be. No other disk is made again since: the first line names the code that made them.
 
 ## Score
 
