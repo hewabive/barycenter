@@ -7,8 +7,8 @@ import {
   starborn,
   type Zoned,
 } from "../../src/index.ts";
-import { ASTRONOMICAL_UNIT, densityOf, EARTH_RADIUS, yearOf } from "../../src/physics.ts";
-import * as Real from "../../src/real.ts";
+import { meetingOf } from "../../src/meetings.ts";
+import { densityOf } from "../../src/physics.ts";
 import { tornAt } from "../../src/tides.ts";
 
 export function spent(physics: Physics): boolean {
@@ -87,12 +87,11 @@ export function coinedOf(zones: Zoned[]): Coined[] {
   );
 }
 
-const HITTING = { turns: Real.pow(10, 6.5), orbit: 0.5 * ASTRONOMICAL_UNIT };
+const OUTLASTED = 12;
 
-export function hittingOf(low: Physics, high: Physics, star: number): number {
-  const mean = Math.sqrt(low.orbit * high.orbit);
-  const emptier = ((mean / HITTING.orbit) * 2 * EARTH_RADIUS) / (low.radius + high.radius);
-  return HITTING.turns * emptier ** 2 * yearOf(mean, star);
+export function hittingOf(low: Body, high: Body, star: number): number {
+  const [one, two] = [low, high].map(({ physics, slant }) => ({ ...physics, tilt: slant }));
+  return OUTLASTED / (meetingOf(one, two, star)?.hits ?? 0);
 }
 
 const PLACED = 1e-3;

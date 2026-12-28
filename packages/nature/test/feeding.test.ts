@@ -4,7 +4,7 @@ import { SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf } from "../src/cloud.ts";
 import { coreOf, type Medium, PLANETESIMALS, type Place, passingOf, zoneOf } from "../src/cores.ts";
 import type { Dust } from "../src/dust.ts";
-import { encountersOf, type Planet, totalsOf } from "../src/encounters.ts";
+import { encountersOf, type Planet, sizeOf, totalsOf } from "../src/encounters.ts";
 import { type Feeding, feedingOf, seatAfter, type Table } from "../src/feeding.ts";
 import { type Formed, type Forming, formingOf } from "../src/forming.ts";
 import { sulfurOf } from "../src/heat.ts";
@@ -73,17 +73,19 @@ interface Laying {
   seeds: { mass: number; orbit: number }[];
   end: number;
   stretch: number;
+  body?: number;
 }
 
 const GROUND = 1000;
 const BODY = (4 / 3) * Math.PI * 300 ** 3 * PLANETESIMALS.rocky;
 
-function tableOf({ star, near, far, surfaceAt, seeds, end, stretch }: Laying): Table {
+function tableOf(laying: Laying): Table {
+  const { star, near, far, surfaceAt, seeds, end, stretch, body = BODY } = laying;
   const madeIn = (from: number, to: number) => {
     const [low, high] = [Math.max(from, near), Math.min(to, far)];
     const area = high > low ? Math.PI * (high * high - low * low) : 0;
     const mass = area * surfaceAt((low + high) / 2);
-    return { mass, water: 0, cold: 0, heat: GROUND, body: BODY };
+    return { mass, water: 0, cold: 0, heat: GROUND, body };
   };
   const dust = { far: 1.5 * far, time: 0, books: { turned: 1 }, madeIn } as unknown as Dust;
   const swarm = swarmOf(dust, near, star, cloudOf(3));
@@ -650,22 +652,26 @@ test("seeds of a hundredth of an Earth round a star of 0.2 Suns without gas end 
   assert.ok(grown > 1.02 && grown < 1.2, `${grown}`);
 });
 
-test("bodies that hold a third of a swarm of 100 kg/m² at 1 AU stand 5 to 10 Hill radii apart in the middle, as those Kokubo and Ida 1998 follow", () => {
-  const [inner, outer, mass, star] = [0.8 * AU, 1.2 * AU, 0.001 * EARTH_MASS, SUN_MASS];
-  const hillOf = (pair: number) => Math.cbrt(pair / (3 * star));
-  const width = 10 * hillOf(2 * mass) * AU;
+test("bodies of six times their radius in a swarm of 100 kg/m² at 1 AU hold a third of it after 20,000 years and stand 5 to 10 Hill radii apart in the middle, as those Kokubo and Ida 1998 follow, asked where true radii are as large beside Hill's", () => {
+  const [star, mass] = [SUN_MASS, 0.001 * EARTH_MASS];
+  const density = mass / ((4 / 3) * Math.PI * sizeOf(mass, 0) ** 3);
+  const nearer = 6 * Math.cbrt(density / 2000);
+  const [inner, outer, year] = [(0.8 * AU) / nearer, (1.2 * AU) / nearer, YEAR / nearer ** 1.5];
+  const hillOf = (body: number) => Math.cbrt(body / (3 * star));
+  const width = (10 * hillOf(2 * mass) * AU) / nearer;
   const count = Math.round((outer - inner) / width);
   const table = tableOf({
     star,
     near: inner,
     far: outer,
-    surfaceAt: () => 100,
+    surfaceAt: () => 100 * nearer ** 2,
     seeds: Array.from({ length: count }, (_, at) => ({ mass, orbit: inner + (at + 0.5) * width })),
-    end: 1000 * YEAR,
+    end: 100 * year,
     stretch: 0.0015,
+    body: 3e20,
   });
   const whole = table.swarm.left() + count * mass;
-  const setup = { star, age: 3.4 * MEGAYEAR, surfaceAt: () => SUN_RADIUS };
+  const setup = { star, age: 20_000 * year, surfaceAt: () => SUN_RADIUS };
   const grown = [1, 2, 3, 4, 5, 6, 7, 8].map((luck) =>
     encountersOf(table, { ...setup, luck, feeding: feedingOf(table) }).bodies.toSorted(
       (one, two) => one.orbit - two.orbit,
@@ -681,7 +687,7 @@ test("bodies that hold a third of a swarm of 100 kg/m² at 1 AU stand 5 to 10 Hi
       return large.slice(1).map((outside, at) => {
         const { orbit, solids } = large[at];
         const middle = (outside.orbit + orbit) / 2;
-        return (outside.orbit - orbit) / (hillOf(outside.solids + solids) * middle);
+        return (outside.orbit - orbit) / (hillOf((outside.solids + solids) / 2) * middle);
       });
     })
     .toSorted((one, two) => one - two);

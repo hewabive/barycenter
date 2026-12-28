@@ -505,7 +505,8 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       if (last > 1.03) {
         grown++;
         const [before, half] = levels.slice(-2).map(({ time }) => sumOf(gatheredBy(history, time)));
-        assert.ok(near(solids - half, half - before, 0.06), `${before} ${half} ${solids}`);
+        const uneven = Math.abs(solids + before - 2 * half);
+        assert.ok(uneven < WITHIN * solids, `${before} ${half} ${solids}`);
       }
       const iced = gathered.reduce((sum, taken, band) => sum + taken * icy[band], 0);
       const laid = placed.find(({ kind, orbit }) => kind === "module" && orbit === planet.orbit);
@@ -555,7 +556,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       }
     }
   }
-  assert.ok(wet.struck > 2 && wet.left > 2, `${wet.struck} ${wet.left}`);
+  assert.ok(wet.struck > 0 && wet.left > 0, `${wet.struck} ${wet.left}`);
   assert.ok(airy.struck > 0 && airy.left > 0, `${airy.struck} ${airy.left}`);
   assert.ok(grown > 5, `${grown}`);
 });

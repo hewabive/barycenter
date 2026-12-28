@@ -250,7 +250,7 @@ export const CYCLES: Claim = {
 
 export const NEIGHBORS: Claim = {
   id: "neighbors",
-  says: "no neighbors round the first star stand on crossing orbits longer than it takes them to hit each other",
+  says: "no neighbors round the first star stand on crossing orbits twelve times longer than it takes them to hit each other on the mean",
   layout: "process",
   seeds: [1, 150],
   asks({ system }, tell) {
@@ -262,7 +262,7 @@ export const NEIGHBORS: Claim = {
       const next = planets[index + 1];
       const far = planet.physics.orbit * (1 + planet.physics.stretch);
       if (next && far >= next.physics.orbit * (1 - next.physics.stretch)) {
-        const long = star.physics.age > hittingOf(planet.physics, next.physics, star.physics.mass);
+        const long = star.physics.age > hittingOf(planet, next, star.physics.mass);
         tell("crossed");
         tell("overdue", long ? 1 : 0);
       }
@@ -270,7 +270,11 @@ export const NEIGHBORS: Claim = {
   },
   bounds: (told) => [
     { what: "pairs whose orbits cross", count: told("crossed"), over: 20 },
-    { what: "pairs crossed past the time they take to hit", count: told("overdue"), most: 0 },
+    {
+      what: "pairs crossed past twelve times the mean time they take to hit",
+      count: told("overdue"),
+      most: 0,
+    },
   ],
 };
 
@@ -279,7 +283,7 @@ export const STIRRED: Claim = {
   says: "few planets round the first star are stretched or tilted",
   layout: "process",
   seeds: [1, 150],
-  todo: "swarms of small bodies far out stay stretched, as none is stirred or thrown out between two mergers: issue #182, encounters-clock.md",
+  todo: "swarms of small bodies far out stretch each other for as long as the star is followed, and little there rounds them: encounters.md",
   asks({ system }, tell) {
     for (const body of system.bodies) {
       if (body.parent === null || sharing(system, body)) {

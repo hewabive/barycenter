@@ -11,7 +11,7 @@ import {
 } from "./encounters.ts";
 import type { Formed } from "./forming.ts";
 import { type Gathering, type Recorder, recorderOf } from "./gathering.ts";
-import type { Joined } from "./history.ts";
+import { type Joined, TOLD } from "./history.ts";
 import { EARTH_MASS, GRAVITY } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
@@ -104,7 +104,6 @@ const WILD = 0.95;
 const SLIVER = 1e-4;
 const EASED = 0.2;
 const EMBRYO = 0.01 * EARTH_MASS;
-const TOLD = { solids: 2, orbit: 0.03, stretch: 0.03 };
 const PASSED = 1 + 1e-12;
 const SPARED_SALT = 0x5ee6b1c7;
 const STILL: Seat = { orbit: 1, stretch: 1, tilt: 1 };

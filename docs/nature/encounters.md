@@ -1,8 +1,8 @@
 # Encounters after the gas
 
-The bodies of [forming](forming.md), eating on ([feeding](feeding.md)), are carried to an age by the prescriptions of Ida and others (2013), only giants followed (`encountersOf`): neighbours cross when their time is up ([encounters-clock](encounters-clock.md)) and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record; the moons giants keep: [moon-tides](moon-tides.md). [Layout](layout.md) reads it.
-Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`), `history.ts` (`Mark`, `historiesOf`, `seatAt`), `infall.ts` (`sinkerOf`).
-Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `unsettled`, `uncrossed`, `unstirred` (`forming/rows.ts`).
+The bodies of [forming](forming.md), eating on ([feeding](feeding.md)), are carried to an age by the prescriptions of Ida and others (2013), only giants followed (`encountersOf`): neighbours cross when their time is up, and small bodies whose paths meet strike and stretch each other at their own rates ([encounters-clock](encounters-clock.md)); they throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record; the moons giants keep: [moon-tides](moon-tides.md). [Layout](layout.md) reads it.
+Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`), `meetings.ts` (`meetingsOf`), `history.ts` (`Mark`, `historiesOf`, `seatAt`), `infall.ts` (`sinkerOf`).
+Tests: `packages/nature/test/encounters.test.ts`, `meetings.test.ts`, `forming.test.ts`; forming `unsettled`, `uncrossed`, `unstirred` (`forming/rows.ts`).
 
 ## Known wrong
 
@@ -22,13 +22,14 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - Else the bodies keep their orbits, and the pair does not meet again until either changes (`uncrossed`; derived here).
 - Where raising the stretches together cannot shed enough, as when a round giant takes up what a body it stirs outward gains, every stretch rises by one share of its lack to 0.99 (`STRETCH_MOST`), its tilt by half that (chosen for play).
 
-## What a crossing of small bodies does
+## What small bodies do to each other
 
-- The bodies whose paths reach the pair with a draw of 1 take the stretches of their equation 46, the mass of the heaviest, for it of the second, over the two's times their escape speed over the speed round the star, times a Rayleigh draw of mean square 1 (their equations 37 and 38), and lean by half of it in radians (their section 2.3); the farthest past 1 is thrown out, the rest keeping their stretch over its (their equation 47); one with its nearest point in the star falls in.
-- Otherwise each orbit moves by its stretch, the pair apart, any other by a share f + (1 − |f|)R of it: f is two thirds (`LEANING`) of the mass inside it less that outside over both, R even from −1 to 1 (Ida and Lin 2010, their steps 3 and 4). One factor on the moves and one on all orbits hold energy and angular momentum among those that cross and, with two beyond Hill's limit, the third in their spacing (derived here).
-- Then one pair of those whose paths still meet merges, weighted by the inverse cube of its orbit (their step 6), or none, holding its angular momentum, at a point and radial motions drawn at random; paths apart are stretched to touch, the fall of the two onto each other lending the energy, out of the speed and heat of the blow (derived here); neighbours that would cross again sooner than they can strike count as meeting (derived here).
-- A pair whose gap is over twice what their stretches of equation 46 with a draw of 1 bridge strikes first: paths that meet over a gap pass at half its share of the orbit or more of the orbital speed (derived here), so over the escape speed, where passes bend little (Goldreich, Lithwick and Sari 2004, their sections 3.1 and 11.2; Petrovich and others 2014, their section 3.1; [three followed](encounters-sun.md)).
-- So do two alone who no longer meet once moved, and one no factors hold. What the fall cannot lend the others of the crossing pay, each orbit moving at most by its stretch, and, where the paths of the pair lie apart, further small neighbours of its row, nearest first, until it is paid; else nothing moves and the pair waits until either changes (`uncrossed`; derived here).
+- A pair whose paths meet strikes, or passes and stretches each other, at rates of its own ([encounters-clock](encounters-clock.md)). Near the star, where they pass faster than their escape speed, bodies strike before they stretch, and far out they stretch first (Goldreich, Lithwick and Sari 2004, their sections 3.1 and 11.2; Petrovich and others 2014, their section 3.1).
+- A strike merges the two, holding their angular momentum, at a point and radial motions drawn at random; paths apart are stretched to touch, the fall of the two onto each other lending the energy, out of the speed and heat of the blow (derived here).
+- What the fall cannot lend, the small neighbours of their row pay, nearest first, each orbit moving at most by the stretch of equation 46 of Ida and others (2013), until it is paid; else nothing moves and the pair waits until either changes (`uncrossed`; derived here).
+- Passes gather on a body until its squared stretch or lean has changed by twice itself and the square of its Hill radius (`LUMP`; chosen for play: once and three times give the same swarms and embryos). Then it moves in one encounter with those it meets that gathered half as much, and the strongest stirrer of each.
+- What passes give is a walk: stretch and lean each move by normal draws on two axes, whose squares sum to the gain on the mean, and what friction takes shrinks them (derived here). The logarithm of the orbit moves by a normal draw of four fifths of the squared gain in stretch (`WANDER`; derived here, for pushes that point any way).
+- The orbits of those that moved then draw together or spread by rank until they hold their energy and angular momentum (derived here). One stretched past 1 is thrown out, the farthest past it with what is then left over; one whose nearest point lies in the star falls in.
 - A body a giant stirs takes the stretch of their equation 46 from it. Past 1 it is thrown out, and the giant adds to its own, at an angle drawn at random (derived here), a stretch drawn about their equation 41, the share of angular momentum the lost body took, a third of it wide, below 1 (their equation 43; [checked](encounters-sun.md)). Else it moves out to the orbit whose nearest point is its old one (their step 6), the giant taking up the energy and angular momentum.
 
 ## The tides
@@ -40,7 +41,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 ## The record
 
 - Each encounter holds its time, the bodies touched, the giants scattered, each merger with its speed and heat, the mass, energy and angular momentum of those touched, kept, thrown out and fallen, and the heat; a merged body keeps its solids, gas and what it gathered by the heat it condensed at ([giant-impacts](giant-impacts.md)).
-- It holds too the orbit, stretch and lean of each body touched before and of each kept after. On a planet it leaves a mark (`Mark`): its time, the solids and gas held from then on ([struck-gas](struck-gas.md)), both orbits, and for a merger both masses, the speed, the heat and the record of the lighter. The marks of a planet follow the heavier part of each merger (`historiesOf`).
+- It holds too the orbit, stretch and lean of each body touched before and of each kept after. On a planet it leaves a mark (`Mark`): its time, the solids and gas held from then on ([struck-gas](struck-gas.md)), both orbits, and for a merger both masses, the speed, the heat and the record of the lighter. The marks of a planet follow the heavier part of each merger (`historiesOf`). Passes in a row are one mark until they have moved its orbit or stretch as far as eating must to leave one ([feeding](feeding.md)).
 - A mark widens or narrows the orbit the planet comes on by the ratio of a (1 − e²) after it to that before it, and sets its stretch and lean, so the tide between two marks is no part of them, an orbit its own tide has rounded is moved as if it had not, and a planet none meets keeps the orbit it had as the gas ended (`seatAt`; derived here). What reads them: [gathering](gathering.md).
 - Left out: the record rounds a planet by its made body, with ice, spin and the draw of its waves, so its stretch may differ.
 
@@ -48,7 +49,8 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 
 - Mass, energy and angular momentum balance on every encounter to a part in 10⁹.
 - An Earth stretched 0.5 round 0.1 Suns is round in 0.05 million years at 0.01 AU and 5 at 0.02, and holds 0.035 after a billion at 0.05; Driscoll and Barnes (2015, their section 4.1): 1, 100, and 0.002 after ten billion.
-- The time to cross, the lag and crossings of giants against orbits followed: [Sun disks](encounters-sun.md).
+- The time to cross, swarms of small bodies and crossings of giants against orbits followed: [Sun disks](encounters-sun.md).
+- A swarm read at six ages has at each the encounters it has on the way to the last, to the last digit, with a tide and without.
 - Every encounter settles on seven made Sun disks where that is hard, as where a fall leaves a lone round neighbour too much angular momentum, and on a start where the tide draws a heavy body past its light neighbour.
 - Where no tide draws them the marks lead each planet of 60 draws of giants and small bodies to the orbit the module ends it on, to the last digit; with the tide of a Sun carried between the marks, each of 40 draws to a part in 10⁴.
 - Embryos of 0.05 Earths 2.4 Hill radii from a round Jupiter at 5 AU are all stirred, 99 percent thrown out, and none 3.2 from it, as Ida and others (2013, their section 2.4) find of most near crossing giants.

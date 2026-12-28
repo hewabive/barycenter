@@ -130,6 +130,21 @@ const standingOf = (seated: Seated[], id: number): Seated => {
 
 const seatOf = ({ orbit, stretch, tilt }: Seat): Seat => ({ orbit, stretch, tilt });
 
+export const TOLD = { solids: 2, orbit: 0.03, stretch: 0.03 };
+
+const girthOf = ({ orbit, stretch }: Pick<Seat, "orbit" | "stretch">) =>
+  orbit * (1 - stretch * stretch);
+
+const isTold = ({ solids, from, to }: Mark, level: number) =>
+  solids >= TOLD.solids * level ||
+  Math.abs(to.orbit / from.orbit - 1) > TOLD.orbit ||
+  Math.abs(to.stretch - from.stretch) > TOLD.stretch;
+
+function joinedMarks(first: Mark, next: Mark): Mark {
+  const drift = girthOf(next.from) / girthOf(first.to);
+  return { ...next, from: { ...first.from, orbit: first.from.orbit * drift } };
+}
+
 interface Risen {
   bodies: Pick<Grown["bodies"][number], "solids" | "gas" | "orbit" | "growth" | "joinings">[];
   end: number;
@@ -157,22 +172,41 @@ export function historiesOf(
     }
     return history;
   };
-  const meals = [...(fed?.meals ?? [])];
-  const eatenBy = (time: number) => {
-    while (meals.length > 0 && meals[0].time <= time) {
-      const [{ id, ...mark }] = meals.splice(0, 1);
-      known(id).marks.push(mark);
+  const slight = new Map<History, Mark>();
+  const levels = new Map<History, number>();
+  const tell = (history: History, mark: Mark, isSlight = false) => {
+    const before = slight.get(history);
+    const whole = before === undefined ? mark : joinedMarks(before, mark);
+    slight.delete(history);
+    const level = levels.get(history) ?? history.solids;
+    if (isSlight && !isTold(whole, level)) {
+      slight.set(history, whole);
+    } else {
+      history.marks.push(whole);
+      levels.set(history, whole.solids >= TOLD.solids * level ? whole.solids : level);
     }
   };
-  for (const { time, stood, moved, joined } of encounters) {
-    eatenBy(time);
+  const tellRest = (history: History) => {
+    history.marks.push(...[slight.get(history)].flatMap((mark) => mark ?? []));
+    slight.delete(history);
+  };
+  const meals = [...(fed?.meals ?? [])];
+  const eatenBy = (time: number, passing: number[] = []) => {
+    while (meals.length > 0 && meals[0].time <= time) {
+      const [{ id, ...mark }] = meals.splice(0, 1);
+      tell(known(id), mark, mark.time === time && passing.includes(id));
+    }
+  };
+  for (const { time, bodies: touched, stood, moved, joined, giants } of encounters) {
+    const isPass = joined.length === 0 && !giants;
+    eatenBy(time, isPass ? touched : []);
     for (const seat of moved) {
       const { id, solids, gas } = seat;
       const to = seatOf(seat);
       const joining = joined.find(({ into }) => into === id);
       if (joining === undefined) {
         const from = seatOf(standingOf(stood, id));
-        known(id).marks.push({ time, solids, gas, from, to });
+        tell(known(id), { time, solids, gas, from, to }, isPass);
         continue;
       }
       const { from, speed, heat } = joining;
@@ -180,6 +214,8 @@ export function historiesOf(
       const [first, second] = [one, two].map(({ solids, gas }) => solids + gas);
       const [heavier, lighter] = first >= second ? from : [from[1], from[0]];
       const own = known(heavier);
+      tellRest(own);
+      tellRest(known(lighter));
       own.marks.push({
         time,
         solids: one.solids + two.solids,
@@ -189,10 +225,14 @@ export function historiesOf(
         blow: blowBy(Math.min(first, second), first + second, speed, heat),
         joined: known(lighter),
       });
+      levels.set(own, one.solids + two.solids);
       histories.set(id, own);
     }
   }
   eatenBy(Number.POSITIVE_INFINITY);
+  for (const history of [...slight.keys()]) {
+    tellRest(history);
+  }
   for (const [id, growth] of fed?.growths ?? []) {
     known(id).growth = growth;
   }
@@ -203,9 +243,6 @@ export function waitsOf({ orbit, marks }: History): Pick<Seat, "orbit" | "stretc
   const left = marks.filter(({ time }, at) => time !== marks[at + 1]?.time);
   return [{ orbit, stretch: 0 }, ...left.map(({ to }) => to)];
 }
-
-const girthOf = ({ orbit, stretch }: Pick<Seat, "orbit" | "stretch">) =>
-  orbit * (1 - stretch * stretch);
 
 export function movedBy({ from, to }: Mark, stood: Pick<Seat, "orbit" | "stretch">): Seat {
   return { ...to, orbit: to.orbit * (girthOf(stood) / girthOf(from)) };

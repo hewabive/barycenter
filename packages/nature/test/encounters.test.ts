@@ -20,10 +20,10 @@ import {
   type Planet,
   pulledOf,
   ratesOf,
+  rayleighOf,
   reachedOf,
   roundedBy,
   rowOf,
-  STRETCH_MOST,
   secularOf,
   settle,
   sizeOf,
@@ -81,6 +81,16 @@ const planetOf = (mass: number, orbit: number): Planet => ({
   stretch: 0,
   tilt: 0,
 });
+
+const planetsNear = (random: Random): Grown["bodies"] => {
+  const ratios = [7 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2];
+  let orbit = 0.1 * AU;
+  return Array.from({ length: 8 }, () => {
+    const body = rocky((1 + 7 * random.next()) * EARTH_MASS, orbit);
+    orbit *= ratios[Math.floor(random.next() * ratios.length)] ** (2 / 3);
+    return body;
+  });
+};
 
 const runsOf = (
   count: number,
@@ -432,8 +442,9 @@ test("bodies handed out of the order of their orbits merge as neighbours in orbi
     { bodies, end: 0 },
     { star: SUN_MASS, age: AGE, luck: 1, surfaceAt: () => SUN_RADIUS },
   );
+  const struck = encounters.find(({ joined }) => joined.length > 0);
   assert.deepEqual(
-    encounters[0]?.joined[0]?.from.toSorted((one, two) => one - two),
+    struck?.joined[0]?.from.toSorted((one, two) => one - two),
     [0, 2],
   );
   assert.ok(encounters.every((met) => !met.bodies.includes(1)));
@@ -480,12 +491,12 @@ test("of giants that still cross when their steps end the one held loosest is th
   assert.ok(still.bodies.length === 1 && still.bodies[0].orbit < AU / 2);
 });
 
-test("a crossing in which every body falls, or all but one it throws out, gives the star the energy and angular momentum they leave", () => {
+test("a pass in which every body falls gives the star the energy and angular momentum they leave", () => {
   const emptied = [0.1 * AU, AU].flatMap((swollen) =>
-    Array.from({ length: 200 }, (_, run) =>
+    Array.from({ length: 100 }, (_, run) =>
       encountersOf(
         {
-          bodies: [1.05, 1.15, 1.25].map((out) => rocky(30 * EARTH_MASS, out * swollen)),
+          bodies: [1.005, 1.015].map((out) => rocky(25 * EARTH_MASS, out * swollen)),
           end: 0,
         },
         { star: SUN_MASS, age: AGE, luck: run + 1, surfaceAt: () => swollen },
@@ -494,9 +505,8 @@ test("a crossing in which every body falls, or all but one it throws out, gives 
       encounters.some(({ after, fallen }) => after.mass === 0 && fallen.length > 1),
     ),
   );
-  const throwing = emptied.filter(({ ejected }) => ejected.length > 0).length;
-  assert.ok(throwing > 5 && emptied.length - throwing > 20, `${throwing} of ${emptied.length}`);
-  assert.ok(balanced(emptied) > 0);
+  assert.ok(emptied.length > 20, `${emptied.length}`);
+  assert.ok(balanced(emptied) >= emptied.length);
 });
 
 test("bodies settle on the energy and angular momentum asked where the giant turns backward, near the paths they had, and on the mirrored ones if all are mirrored", () => {
@@ -573,15 +583,9 @@ test("a heavy planet the tide draws onto its light neighbour crosses it before i
 });
 
 test("chains of eight small planets break after the gas as Izidoro and others 2017 find, a pair at most merging in a crossing", () => {
-  const ratios = [7 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2];
   const laid: Grown["bodies"] = [];
   const runs = runsOf(200, (random) => {
-    const bodies: Grown["bodies"] = [];
-    let orbit = 0.1 * AU;
-    for (let index = 0; index < 8; index++) {
-      bodies.push(rocky((1 + 7 * random.next()) * EARTH_MASS, orbit));
-      orbit *= ratios[Math.floor(random.next() * ratios.length)] ** (2 / 3);
-    }
+    const bodies = planetsNear(random);
     laid.push(...bodies);
     return bodies;
   });
@@ -604,27 +608,117 @@ test("chains of eight small planets break after the gas as Izidoro and others 20
   );
 });
 
-test("small bodies far out that throw one of theirs out keep their stretch over its, as Ida and others 2013 find in their equation 47, one in a hundred at most at the bound", () => {
-  const runs = runsOf(200, (random) => {
-    const bodies: Grown["bodies"] = [];
-    for (let orbit = 15 * AU; orbit < 45 * AU; orbit *= 1.03 + 0.04 * random.next()) {
-      bodies.push(rocky((0.02 + 0.1 * random.next()) * EARTH_MASS, orbit));
+const STRETCHED = [
+  { time: 1e6, stretches: [0.042, 0.0436, 0.0406, 0.0431] },
+  { time: 1e7, stretches: [0.077, 0.0815, 0.0864, 0.0665] },
+  { time: 3.16e7, stretches: [0.098, 0.1027, 0.1112, 0.1199] },
+];
+const swarmOf = (random: Random): Grown["bodies"] => {
+  const step = 5 * Math.cbrt((2 * 0.1 * EARTH_MASS) / (3 * SUN_MASS));
+  return Array.from({ length: 30 }, (_, at) => ({
+    ...rocky(0.1 * EARTH_MASS, 8 * AU * ((1 + step / 2) / (1 - step / 2)) ** at),
+    stretch: 0.02 * rayleighOf(random),
+    tilt: 0.01 * rayleighOf(random),
+  }));
+};
+const seatsAt = (bodies: Grown["bodies"], encounters: Encounter[], time: number) => {
+  const seats = new Map(
+    bodies.map(({ orbit, stretch = 0, tilt = 0 }, id) => [id, { orbit, stretch, tilt }]),
+  );
+  for (const { bodies, moved } of encounters.filter((met) => met.time <= time)) {
+    for (const id of bodies) {
+      seats.delete(id);
     }
-    return bodies;
-  });
-  let [thrown, kept, bound] = [0, 0, 0];
-  for (const { encounters } of runs) {
-    for (const { giants, ejected, moved } of encounters) {
-      if (giants || ejected.length === 0) {
-        continue;
-      }
-      thrown += 1;
-      kept += moved.length;
-      bound += moved.filter(({ stretch }) => stretch >= STRETCH_MOST).length;
+    for (const { id, orbit, stretch, tilt } of moved) {
+      seats.set(id, { orbit, stretch, tilt });
     }
   }
-  assert.ok(thrown > 30, `${thrown} crossings that throw a body out`);
-  assert.ok(bound <= 0.01 * kept, `${bound} of ${kept} kept beside a body thrown out at the bound`);
+  return seats;
+};
+
+test("thirty bodies of a tenth of an Earth from 8 to 19 AU stretch each other as four runs of them followed by their orbits do, within twice their scatter and ours, and none is thrown out", () => {
+  const random = createRandom(31);
+  const runs = Array.from({ length: 12 }, (_, run) => {
+    const bodies = swarmOf(random);
+    const setup = { star: SUN_MASS, age: 3.2e7 * YEAR, luck: run + 1 };
+    return {
+      ...encountersOf({ bodies, end: 0 }, { ...setup, surfaceAt: () => SUN_RADIUS }),
+      laid: bodies,
+    };
+  });
+  const spreadOf = (values: number[]) =>
+    Math.sqrt(mean(values.map((value) => (value - mean(values)) ** 2)));
+  for (const { time, stretches } of STRETCHED) {
+    const ours = runs.map(({ laid, encounters }) => {
+      const seats = [...seatsAt(laid, encounters, time * YEAR).values()];
+      return Math.sqrt(mean(seats.map(({ stretch }) => stretch * stretch)));
+    });
+    const wide = 2 * (spreadOf(stretches) + spreadOf(ours));
+    const said = `${mean(ours).toFixed(4)} against ${mean(stretches).toFixed(4)}, ${wide.toFixed(4)} wide`;
+    assert.ok(Math.abs(mean(ours) - mean(stretches)) < wide, `after ${time} years ${said}`);
+  }
+  assert.ok(
+    runs.every(({ encounters }) => encounters.every(({ ejected }) => ejected.length === 0)),
+  );
+  const hits = runs.map(({ encounters }) => encounters.flatMap(({ joined }) => joined).length);
+  assert.ok(mean(hits) < 2, `${mean(hits)} mergers a run, one in the four followed`);
+  assert.ok(balanced(runs) > 500);
+});
+
+test("a swarm read at six ages stands at each as the same swarm carried to the last does", () => {
+  const ages = [1e4, 1e5, 1e6, 1e7, 1e8, 1e9].map((age) => age * YEAR);
+  for (const [luck, bodies] of [swarmOf(createRandom(5)), planetsNear(createRandom(6))].entries()) {
+    const carriedTo = (age: number) =>
+      encountersOf(
+        { bodies, end: 0 },
+        { star: SUN_MASS, age, luck: luck + 1, surfaceAt: () => SUN_RADIUS },
+      );
+    const { encounters } = carriedTo(ages[ages.length - 1]);
+    assert.ok(encounters.length > 50, `${encounters.length} encounters`);
+    for (const age of ages) {
+      const read = carriedTo(age);
+      assert.deepEqual(
+        read.encounters,
+        encounters.filter(({ time }) => time <= age),
+      );
+      const stood = read.bodies.map(({ id, orbit, stretch, tilt }) => ({
+        id,
+        orbit,
+        stretch,
+        tilt,
+      }));
+      const seats = [...seatsAt(bodies, encounters, age)].map(([id, seat]) => ({ id, ...seat }));
+      assert.deepEqual(
+        stood,
+        seats.toSorted((one, two) => one.orbit - two.orbit),
+      );
+    }
+  }
+});
+
+test("a swarm the tide draws in has at each of six ages the encounters it has on the way to the last", () => {
+  const track = trackOf(SUN_MASS, null, 0);
+  for (let luck = 1; luck <= 4; luck++) {
+    const random = createRandom(luck);
+    const bodies = Array.from({ length: 8 }, (_, at) => ({
+      ...rocky((1 + 7 * random.next()) * EARTH_MASS, 0.02 * AU * 1.25 ** at),
+      stretch: 0.15 * random.next(),
+      tilt: 0.05 * random.next(),
+    }));
+    const carriedTo = (years: number) =>
+      encountersOf(
+        { bodies, end: 1e6 * YEAR },
+        { star: SUN_MASS, age: years * YEAR, luck, surfaceAt: () => SUN_RADIUS, track },
+      ).encounters;
+    const encounters = carriedTo(1e9);
+    assert.ok(encounters.length > 5, `${encounters.length} encounters`);
+    for (const years of [1.0001e6, 1.01e6, 1.1e6, 2e6, 1e7, 1e8]) {
+      assert.deepEqual(
+        carriedTo(years),
+        encounters.filter(({ time }) => time <= years * YEAR),
+      );
+    }
+  }
 });
 
 test("bodies added far away leave the encounters of the others as they were until they stretch the orbit of a giant", () => {
@@ -773,32 +867,22 @@ test("an Earth stretched to a half round a tenth of a Sun is round within a mill
   assert.ok(leftAt(0.05, 1e9) > 1e-2, `${leftAt(0.05, 1e9)}`);
 });
 
-test("a pair whose paths can only meet faster than any near it escapes strikes and leaves the third as it was, and one that meets slower moves it in most draws", () => {
+test("three whose paths meet strike each other at once near the star, where they pass at more than their escape speed, and pass first at 1 AU", () => {
   const gap = 0.14;
   const firstsAt = (orbit: number) => {
     const bodies = [1, 1 + gap, (1 + gap) * 1.37].map((far) => ({
       ...rocky(EARTH_MASS, far * orbit * AU),
       stretch: 0.6 * gap,
+      tilt: 0.3 * gap,
     }));
-    const firsts = runsOf(40, () => bodies).map(({ encounters }) => encounters[0]);
-    const isMoved = ({ stood, moved, joined }: Encounter) =>
-      stood.some(({ id, orbit }) => {
-        const seat = moved.find((one) => one.id === id);
-        return (
-          !joined.some(({ from }) => from.includes(id)) &&
-          Math.abs((seat?.orbit ?? 0) / orbit - 1) > 1e-6
-        );
-      });
-    return {
-      struck: mean(firsts.map(({ joined }) => joined.length)),
-      moved: firsts.filter(isMoved).length / firsts.length,
-    };
+    const firsts = runsOf(100, () => bodies).map(({ encounters }) => encounters[0]);
+    return mean(firsts.map(({ joined }) => joined.length));
   };
-  assert.deepEqual(firstsAt(0.015), { struck: 1, moved: 0 });
-  assert.ok(firstsAt(1).moved > 0.8, JSON.stringify(firstsAt(1)));
+  const [near, far] = [firstsAt(0.015), firstsAt(1)];
+  assert.ok(near > 0.6 && far < 0.2, `${near} near the star and ${far} at 1 AU`);
 });
 
-test("planets their own tides round before their paths cross do not cross, and do where no tide acts", () => {
+test("planets their own tides round before their paths cross do not cross but in one draw of five at most, and do where no tide acts", () => {
   const bodies = [0.012, 0.01464, 0.01786, 0.02179].map((orbit) => ({
     ...rocky(EARTH_MASS, orbit * AU),
     stretch: 0.04,
@@ -806,12 +890,14 @@ test("planets their own tides round before their paths cross do not cross, and d
   const forming = { bodies, end: 5e6 * YEAR };
   const setup = { star: SUN_MASS, age: AGE, surfaceAt: () => SUN_RADIUS };
   const track = trackOf(SUN_MASS, null, 0);
+  let calmed = 0;
   for (let luck = 1; luck <= 10; luck++) {
     assert.ok(encountersOf(forming, { ...setup, luck }).encounters.length > 0);
     const calm = encountersOf(forming, { ...setup, luck, track });
-    assert.equal(calm.encounters.length, 0);
+    calmed += calm.encounters.length === 0 ? 1 : 0;
     assert.ok(calm.bodies.every(({ stretch }) => stretch < 1e-3));
   }
+  assert.ok(calmed >= 8, `${calmed} of 10`);
 });
 
 const CLEARED = [

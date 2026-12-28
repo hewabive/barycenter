@@ -36,6 +36,7 @@ export const GROUPS: Group[] = [
     files: [
       "heat",
       "interior",
+      "meetings",
       "momentum",
       "moons",
       "nbody",

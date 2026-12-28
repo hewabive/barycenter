@@ -1,8 +1,8 @@
 # When neighbours cross
 
-How long bodies without gas keep their order, after the gas ([encounters](encounters.md)) and inside its inner edge ([chains-edge](chains-edge.md)). Three neighbours cross in the time of two if their resonances fill the space between them, four or more in the time of their row, and a chain in resonance is judged whole.
-Code: `packages/nature/src/encounters.ts` (`crossingOf`, `besideOf`, `rowOf`, `waitingOf`, `fillingOf`, `steadyFrom`, `collidingOf`), `chains.ts` (`steadinessOf`).
-Tests: `packages/nature/test/encounters.test.ts`, `chains.test.ts`; census claims `census/claims/centres.ts`.
+How long bodies without gas keep their order, after the gas ([encounters](encounters.md)) and inside its inner edge ([chains-edge](chains-edge.md)). Three neighbours cross in the time of two if their resonances fill the space between them, four or more in the time of their row, a chain in resonance is judged whole, and small bodies whose paths meet strike and stretch each other at rates of their own.
+Code: `packages/nature/src/encounters.ts` (`crossingOf`, `besideOf`, `rowOf`, `waitingOf`, `fillingOf`, `steadyFrom`), `meetings.ts` (`meetingOf`, `meetingsOf`), `chains.ts` (`steadinessOf`).
+Tests: `packages/nature/test/encounters.test.ts`, `meetings.test.ts`, `chains.test.ts`; census claims `census/claims/centres.ts`.
 
 ## Two neighbours
 
@@ -10,10 +10,20 @@ Tests: `packages/nature/test/encounters.test.ts`, `chains.test.ts`; census claim
 - The stretch in it is the mean of the two over half the gap, 1 where opposed paths of close neighbours touch and less for neighbours far apart (Zhou and others 2007, their equations 1 and 2), followed up to 0.9 and held there above (`CROSSING`). Ida and Lin (2010, their equation 16) and Ida and others (2013, their equation 53) take half of it with the same constants, so a stretched pair waits 10 to 5000 times longer: not followed.
 - Beside a third small body the spacing in it is that of an even chain of the same generalised spacing, 2 δ₁ δ₂ / (δ₁ + δ₂), each δ a gap over the farther orbit, the nearer neighbour counted (Petit and others 2020, their equation 45).
 - Neighbours closer than 2√3 mutual Hill radii cross at once (Zhou and others 2007, their equation 1). Two giants alone cross only so, as Jupiter and Saturn keep apart; three or more after their time (their appendix A3), with the giants whose paths reach the pair when it takes the stretches of their equation 46 with a draw of 1.
-- Bodies that are not giants cross so with their small neighbours (their appendix A3, 2-b) and, by its step 7, a lag later, drawn even from 10^5.5 to 10^6.5 periods of the mean orbit, the time to collide of Ida and Lin (2010, their step 8; `collidingOf`), which they give for Earth-size embryos at a fraction of an AU and here holds for all, who wait the crossing alone past 10^5.5 periods, up to 11 times less (derived here); two with no small neighbour beside only inside the limit. A giant stirs a small body in its reach, after a time drawn for the two ([giant-lanes](giant-lanes.md)).
-- Swarms of small bodies far out stand on crossing orbits for long: the time to collide goes as one over the share of the area the bodies fill (Ida and Lin 2010, their step 8). The census claim `neighbors` asks that no pair stands crossed longer than the 10^6.5 turns of two Earths at 0.5 AU, their "fraction of an AU" (chosen for play), scaled by that area (derived here); a sum over lean, speed and focusing gives those two 10^5.9 turns (computed here).
+- Bodies that are not giants cross so with their small neighbours (their appendix A3, 2-b): from then on their paths count as meeting. Two with no small neighbour cross only inside the limit. A giant stirs a small body in its reach, after a time drawn for the two ([giant-lanes](giant-lanes.md)).
 - They keep one clock; here each pair keeps its own, as zones far apart grow at once.
 - Each pair draws from a stream keyed to its two bodies and to how often each has changed (`drawsOf`, `mergedId`), so a body added or gone moves only its own encounters.
+
+## Small bodies whose paths meet
+
+- Two small bodies strike and stretch each other at rates by their sizes, stretches, leans and the room their orbits fill (`meetingOf`), not after the 10^5.5 to 10^6.5 periods of Ida and Lin (2010, their step 8).
+- Stretches scatter about e₁ and e₂ as Rayleigh draws. Two such orbits meet, a turn and a square Hill radius, exp(−b²/w²)/(2π^1.5 w) times, b the logarithm of the ratio of the orbits and w² = e₁² + e₂² (derived here), out to b² = 12 w² (`REACHING`; chosen for play: 6 and 24 leave the same chains and rows, 6 the same embryos, and 24 up to 0.7 more of the heaviest, as a pair that meets has no clock of its row).
+- They pass at a stretch of √((e₁² + e₂²)/2 + b²) and a lean of √(i₁² + i₂²) relative to each other (derived here). By these they strike (Inaba and others 2001, their equations 6 to 13), stir each other and share their stretch (Ohtsuki and others 2002, their equations 6 and 21 to 26), as a core and planetesimals do ([feeding](feeding.md)).
+- Within 2√3 Hill radii w² gains the square of two Hill radii, and the stretch and lean they pass at are at least 0.05 and 0.025 Hill radii (`HILL`; chosen for play), so round bodies begin to stir.
+- A pair whose time to cross is up meets over its gap: w² gains b² (chosen for play), until either merges or a giant stirs it.
+- They strike when the rate, summed over time, reaches −ln u, u an even draw of the pair (derived here), counted by its logarithmic mean while tides move the two (derived here).
+- The hits stand within a third of the sum over all places two such paths meet (Wetherill 1967, his intrinsic probability) at stretches of 0.05 to 0.6 (`meetings.test.ts`).
+- The census claim `neighbors` asks that no pair stands crossed for over twelve times the mean time to its hit, which one wait in 160,000 outlasts (derived here).
 
 ## A row
 
@@ -49,6 +59,8 @@ Tests: `packages/nature/test/encounters.test.ts`, `chains.test.ts`; census claim
 
 ## Known wrong
 
+- Past a stretch of 0.3 passes, by the law of Ohtsuki and others, stretch bodies too much and lean them too little: twelve of 5 Earths from 8 to 26 AU stand after 32 million years at 0.45 and a lean of 0.24, where five runs followed by their orbits give 0.36 of both; the squares sum to the same ([swarms](encounters-sun.md)). True passes lean fast bodies two to four times more (computed here).
+- The stretch giants force on a small body ([giant-lanes](giant-lanes.md)) does not count where it meets another, only its own.
 - More pairs stay in resonance than are counted. The chains the gas leaves are too light and too far apart to cross by themselves, where those of Izidoro and others (2017) mostly do, and no other cause parts them here; so of the neighbours Kepler would see too many stand closer than 1.5 in period, the row `periods-1.5` of [the sheet](../generated/forming.md) (Fabrycky and others 2014), until the disk gives heavier chains.
 - Even planets hold up to 10⁴ times shorter or longer as their periods stand near a commensurability (Obertas and others 2017, their section 5.1), not followed.
 - Close light planets cross too soon: even ones of 10⁻⁷ Suns 6 mutual Hill radii apart after 10^3.7 turns, where Chambers and others (1996, their table I) give 10^4.6, a factor of eight; from 8 to 10 apart within a factor of four.
