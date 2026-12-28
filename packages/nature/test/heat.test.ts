@@ -1246,6 +1246,34 @@ test("rock that aluminium 26 warms under plates is held at 2000 K, and its heat 
   }
 });
 
+test("rock whose star begins to round its orbit within a step is held at 2000 K in that step", () => {
+  const dwarf = { ...sun, mass: 0.45 * SUN_MASS };
+  const pull = { around: dwarf.mass, heat: 0 };
+  const begun = 8.12e-4 * GIGAYEAR;
+  const pulls = [
+    { ...pull, since: begun, orbit: 1.496e9, stretch: 0.05, rounding: 0.036, airless: 2117 },
+    {
+      ...pull,
+      since: 1.00005 * begun,
+      orbit: 1.4928e9,
+      stretch: 0.0197,
+      rounding: 1.3e-6,
+      airless: 1212,
+    },
+    { ...pull, since: 1.23 * begun, orbit: 1.4923e9, stretch: 0, rounding: 0, airless: 1171 },
+  ];
+  for (const [age, least] of [
+    [1.0002 * begun, 1999],
+    [1e-3 * GIGAYEAR, 1999],
+    [3 * GIGAYEAR, 1600],
+  ]) {
+    const planet = { ...made(2.4e24, 0.33, 0, 1026, age), lock: 1, orbit: 1.4923e9, pulls };
+    const { made: warmth, misses } = missesOf(() => warmthOf(planet, dwarf));
+    assert.ok(between(warmth?.mantle ?? 0, least, 2000), `${age} s: ${warmth?.mantle} K`);
+    assert.equal(misses.size, 0);
+  }
+});
+
 test("rock that decay alone warms passes 2000 K, and melt and mantle passed hang little on the length of steps", () => {
   const [coarse, fine] = [1, 8].map((detail) =>
     warmthOf({ ...made(10 * EARTH_MASS, 0.325, 0, 300), detail }, null),

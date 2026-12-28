@@ -1983,8 +1983,8 @@ function cooked(
       Math.max(young, SPAN_FROM) * spanShare,
       horizon === null && until === age ? longest : until,
     );
-    const hold =
-      ocean || moving || stirred ? Math.max(ROCK_MOLTEN, rock) : Number.POSITIVE_INFINITY;
+    const cap = Math.max(ROCK_MOLTEN, rock);
+    let hold = ocean || moving || stirred ? cap : Number.POSITIVE_INFINITY;
     const ahead =
       tide === null || ocean || hold - rock < pace * rock
         ? widest
@@ -2046,6 +2046,7 @@ function cooked(
         cooledTo(cover, time, column, shed / ground, { ground: surface.heat, lit: null });
       }
       kneading = (midway ? tide?.step(time, shed, surface, ahead) : tide?.over(time, span)) ?? 0;
+      hold = kneading + sudden > decay ? cap : hold;
       const gained = made * under + kneading + passed;
       lost = ocean ? gained : lost;
       const balanced = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
