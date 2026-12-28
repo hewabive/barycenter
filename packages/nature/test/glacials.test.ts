@@ -19,7 +19,7 @@ import {
   spentOf,
   strayed,
 } from "../src/glacials.ts";
-import { GIGAYEAR, YEAR } from "../src/physics.ts";
+import { CRITICAL, GIGAYEAR, YEAR } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import type { Physics, Surface } from "../src/types.ts";
 import { nodesTo } from "../src/water.ts";
@@ -775,6 +775,29 @@ test("a given sea stands open from 1 to 3 billion years, once its ice has thawed
     [],
   );
   assert.ok(between <= 80, `${between} of ${steps.length} between`);
+});
+
+test("a sea that turns one face to its star and lies open beside bare land rains on it and weathers it at every step, also where the search for its edge finds no balance: weathering.md", () => {
+  for (const water of [5e-3, 5.4e-3]) {
+    const { vent } = probeOf({
+      suns: 0.0898,
+      age: 3.8 * GIGAYEAR,
+      light: 0.373,
+      earths: 1.039,
+      water,
+      tied: true,
+      living: () => null,
+      seed: 11,
+      detail: 4,
+    });
+    const open = (vent?.past ?? []).filter(
+      (step) => step.open > 0 && step.flooded < 1 && step.ice === 0 && step.heat < CRITICAL,
+    );
+    assert.ok(open.length > 0, `no open sea with ${water} of water`);
+    const dry = open.filter(({ weathered = 0 }) => !(weathered > 0));
+    const told = dry.map(({ since, heat }) => `${since / GIGAYEAR} billion years: ${heat} K`);
+    assert.deepEqual(told, [], `${water} of water`);
+  }
 });
 
 test("a given small sea whose only step ends at the age it is read at, on a mark of the grid, is told as it is just before that mark, a step of no length that turns nothing: glacials.md", () => {

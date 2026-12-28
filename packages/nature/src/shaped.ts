@@ -3278,13 +3278,15 @@ export function shaped(
     const faces = open ? { open: null, frozen: other } : { open: other, frozen: null };
     const cold = open ? COLDER * Math.min(carbon.hoard.surface, seat.carbon) : seat.carbon;
     const leaves = open && !sea;
+    const lost = searched === "lost";
     const turned = turnedOf(node, drive, { seat, edges: null, cold, leaves }, faces);
     if (turned === null) {
       return plain;
     }
     const falls = open && sea && !turned.read.sea;
     const stands = turned.turning === null && (turned.read.sea || falls);
-    return (placed ? stands : falls || !differs({ node, ...turned })) ? turned : plain;
+    const kept = falls || lost || !differs({ node, ...turned });
+    return (placed ? stands : kept) ? turned : plain;
   };
   const commit = (node: Then, at: At, read: Read, degassed: number) => {
     const {
