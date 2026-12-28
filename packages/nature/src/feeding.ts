@@ -17,6 +17,7 @@ import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import { FREEZING } from "./solids.ts";
 import type { Belt, Lump, Swarm } from "./swarm.ts";
+import { sweptOf } from "./sweep.ts";
 
 export interface Meal {
   time: number;
@@ -102,7 +103,7 @@ const SYNC = 0.1;
 const BUDGE = 0.25;
 const WILD = 0.95;
 const SLIVER = 1e-4;
-const EASED = 0.2;
+const SWEPT = 0.01;
 const EMBRYO = 0.01 * EARTH_MASS;
 const PASSED = 1 + 1e-12;
 const SPARED_SALT = 0x5ee6b1c7;
@@ -128,9 +129,6 @@ const dishOf = ({ planet, gathered }: Eater): Dish => ({
 
 const rootOf = ({ orbit, stretch, tilt }: Seat) =>
   Math.sqrt(orbit * (1 - stretch * stretch)) * Real.cos(tilt);
-
-const easedOf = (own: number, least: number, fall: number) =>
-  own * own > least ? Math.sqrt(least + (own * own - least) * Real.exp(-fall)) : own;
 
 export function seatAfter(
   { orbit, stretch, tilt }: Seat,
@@ -166,6 +164,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     turbulence: 1,
     girth: 0,
     oval: 0,
+    sweeps: true,
     fill: table.fill,
     torqueAt: () => ({ lindblad: 0, corotation: 0 }),
     solidsIn: (near, far) => {
@@ -183,7 +182,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     swarm.stirTo(near, far, stirred);
     near = far;
   }
-  let time = end;
+  let [time, swept] = [end, end];
   let [eaten, work, lent] = [0, 0, 0];
   const thrown: Book = { mass: 0, energy: 0, momentum: 0, bands: FREEZING.map(() => 0) };
   const worn = emptyDish();
@@ -264,20 +263,6 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     };
     Object.assign(planet, seat);
   };
-  const rub = (eater: Eater, body: number, squares: [number, number], falls: [number, number]) => {
-    const { planet } = eater;
-    if (falls[0] === 0 && falls[1] === 0) {
-      return;
-    }
-    const share = body / massOf(planet);
-    const seat = {
-      orbit: planet.orbit,
-      stretch: easedOf(planet.stretch, share * squares[0], falls[0]),
-      tilt: easedOf(planet.tilt, share * squares[1], falls[1]),
-    };
-    lent += massOf(planet) * (rootOf(seat) - rootOf(planet));
-    reseat(eater, seat);
-  };
   const seatedBy = (eater: Eater, ate: Dish, off: Dish) => {
     const { planet } = eater;
     const mass = massOf(planet);
@@ -348,18 +333,11 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       core.state = { ...core.state, time: at, orbit, solids, gas, eccentricity, inclination };
       [core.state.removed, core.state.thinned, core.state.ground] = [0, 0, 0];
       core.refresh();
-      const { removed, share, rubbed } = core.rates;
-      const easing = [
-        (planet.stretch * planet.stretch) / eccentricity,
-        (planet.tilt * planet.tilt) / inclination,
-      ].map((ratio, along) =>
-        ratio > 1 ? (EASED * fine) / rubbed[along] : Number.POSITIVE_INFINITY,
-      );
-      const span = Math.min(core.spanOf(), budge / ((1 - share) * removed), ...easing, until - at);
+      const { removed, share } = core.rates;
+      const span = Math.min(core.spanOf(), budge / ((1 - share) * removed), until - at);
       core.step(span);
-      rub(eater, body, [eccentricity, inclination], [rubbed[0] * span, rubbed[1] * span]);
       const { state } = core;
-      swarm.stirTo(low, high, [Math.min(WILD, state.eccentricity), state.inclination]);
+      swarm.stirBy(low, high, [state.eccentricity - eccentricity, state.inclination - inclination]);
       const [ate, off, dish] = [emptyDish(), emptyDish(), emptyDish()];
       const milling = state.ground > 0 ? state.ground / (state.ground + state.removed) : 0;
       const spread = (1 - milling) * wider + milling;
@@ -387,6 +365,26 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       }
     }
     return whole;
+  };
+  const sweep = (eater: Eater, from: number, until: number) => {
+    const { planet } = eater;
+    for (let at = from; at < until; ) {
+      const { orbit, stretch, tilt } = planet;
+      const mass = massOf(planet);
+      const { near, far, width } = reachOf(orbit, zoneOf(orbit, mass, star), stretch);
+      const lying = swarm.solidsIn(near, far);
+      const body = swarm.bodyIn(near, far);
+      if (!(lying > Math.max(body, SLIVER * swarm.touchedIn(near, far)))) {
+        return;
+      }
+      const ground = { lying, body, width, squares: swarm.stirredIn(near, far) };
+      const now = sweptOf({ mass, orbit, stretch, tilt }, ground, star, until - at, fine);
+      const seat = { orbit, stretch: now.stretch, tilt: now.tilt };
+      lent += mass * (rootOf(seat) - rootOf(planet));
+      reseat(eater, seat);
+      swarm.stirBy(near, far, [now.handed[0] + now.sheared[0], now.handed[1] + now.sheared[1]]);
+      at = now.span < until - at ? at + now.span : until;
+    }
   };
   const swallow = (eater: Eater, lesser: Eater, share: number) => {
     const [ate, off] = [emptyDish(), emptyDish()];
@@ -508,6 +506,12 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       for (const eater of all) {
         const mass = graze(eater, until);
         eaten += eater.risen ? mass : 0;
+      }
+      if (until - swept > SWEPT * fine * until) {
+        for (const eater of all) {
+          sweep(eater, swept, until);
+        }
+        swept = until;
       }
       small.sort((one, two) => one.planet.orbit - two.planet.orbit);
       gather(grown, until - time);

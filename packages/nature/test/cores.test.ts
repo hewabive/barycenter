@@ -673,6 +673,54 @@ test("what a body hands planetesimals of its own stretch and tilt follows the in
   }
 });
 
+test("stirring and sharing alone stretch one and two sizes of planetesimals as the runs by orbits of Ohtsuki and others 2002 in their figure 7", () => {
+  const turn = Math.sqrt((GRAVITY * SUN_MASS) / AU ** 3);
+  const small = 1e21;
+  for (const { masses, theirs } of [
+    { masses: [small], theirs: [[0.00376, 0.00176]] },
+    {
+      masses: [small, 4 * small],
+      theirs: [
+        [0.00545, 0.0025],
+        [0.0041, 0.00183],
+      ],
+    },
+  ]) {
+    let parts = masses.map((mass) => ({
+      mass,
+      count: 100 / masses.length / mass,
+      e: 1e-8,
+      i: 2.5e-9,
+    }));
+    for (let time = 0; time < 1000; ) {
+      const span = Math.min(0.02 + time / 300, 1000 - time);
+      parts = parts.map((one) => {
+        let { e, i } = one;
+        for (const two of parts) {
+          const whole = one.mass + two.mass;
+          const hill = Math.cbrt(whole / (3 * SUN_MASS));
+          const past = [Math.sqrt(one.e + two.e) / hill, Math.sqrt(one.i + two.i) / hill] as const;
+          const [stirred, handed] = [stirringOf(...past), handedOf(...past)];
+          const pace =
+            (AU * AU * turn * two.count * hill ** 4 * two.mass * span * YEAR) / whole ** 2;
+          const shared = [
+            (two.mass * two.e - one.mass * one.e) / (one.e + two.e),
+            (two.mass * two.i - one.mass * one.i) / (one.i + two.i),
+          ];
+          e += pace * (two.mass * stirred[0] + shared[0] * handed[0]);
+          i += pace * (two.mass * stirred[1] + shared[1] * handed[1]);
+        }
+        return { ...one, e, i };
+      });
+      time += span;
+    }
+    for (const [at, { e, i }] of parts.entries()) {
+      assert.ok(Math.abs(Math.sqrt(e) / theirs[at][0] - 1) < 0.06, `${at}: ${Math.sqrt(e)}`);
+      assert.ok(Math.abs(Math.sqrt(i) / theirs[at][1] - 1) < 0.06, `${at}: ${Math.sqrt(i)}`);
+    }
+  }
+});
+
 test("a stretch steps along its pull in its logarithm and reaches its balance at any length of step", () => {
   const near = (value: number, expected: number, share: number) =>
     Math.abs(value / expected - 1) <= share;

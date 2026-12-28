@@ -57,6 +57,7 @@ export interface Swarm {
   bodyIn(near: number, far: number): number;
   stirredIn(near: number, far: number): Squares;
   stirTo(near: number, far: number, squares: Squares): void;
+  stirBy(near: number, far: number, gains: Squares): void;
   takeIn(): void;
   drain(
     near: number,
@@ -203,6 +204,17 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
     return far > near ? (far * far - near * near) / (above * above - below * below) : 0;
   };
 
+  const meanIn = (held: Float64Array, squares: Float64Array, near: number, far: number) => {
+    const last = cellOf(far);
+    let [mass, sum] = [0, 0];
+    for (let cell = cellOf(near); cell <= last; cell++) {
+      const lying = partOf(cell, near, far) * held[cell];
+      mass += lying;
+      sum += lying * squares[cell];
+    }
+    return mass > 0 ? sum / mass : 0;
+  };
+
   const melt = (cell: number, heat: number) => {
     const warm = bandOf(heat);
     const next = isIcy[warm] ? warm : dryBand;
@@ -272,6 +284,19 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         const part = partOf(cell, near, far);
         oval[cell] = (1 - part) * oval[cell] + part * eccentricity;
         tilted[cell] = (1 - part) * tilted[cell] + part * inclination;
+      }
+    },
+    stirBy: (near, far, gains) => {
+      const last = cellOf(far);
+      for (const [along, squares] of [oval, tilted].entries()) {
+        const added = Math.max(0, gains[along]);
+        const mean = gains[along] < 0 ? meanIn(held, squares, near, far) : 0;
+        const kept = mean > 0 ? Math.max(0, 1 + gains[along] / mean) : 1;
+        for (let cell = cellOf(near); cell <= last; cell++) {
+          const part = partOf(cell, near, far);
+          squares[cell] *= 1 - part * (1 - kept);
+          squares[cell] += part * added;
+        }
       }
     },
     takeIn: () => {

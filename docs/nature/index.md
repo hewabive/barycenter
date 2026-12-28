@@ -42,15 +42,15 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [outflow-checks](outflow-checks.md): how close that comes
 - [struck-gas](struck-gas.md): gas a merger takes
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, mergers
-- [chains](chains.md): cores caught in resonance: when a chain catches, stretches, lets go, and crosses without gas
+- [chains](chains.md): cores in resonance: when a chain catches, stretches, lets go, and crosses without gas
 - [chains-edge](chains-edge.md): chains where their gas ends
-- [forming-checks](forming-checks.md): forming against observed giants and NGPPS, its sheets
-- [feeding](feeding.md): growth after the gas
+- [forming-checks](forming-checks.md): against observed giants and NGPPS, its sheets
+- [feeding](feeding.md): growth after the gas; [checks](feeding-checks.md)
 - [encounters](encounters.md): giants thrown out, merged or sent in, bodies stirred
 - [encounters-clock](encounters-clock.md): when neighbours, rows and chains cross
 - [giant-lanes](giant-lanes.md): reach and lanes of giants
-- [encounters-sun](encounters-sun.md): encounters over Sun disks and published starts
-- [transits](transits.md): planets as Kepler finds them, by period and size, and radii of small ones
+- [encounters-sun](encounters-sun.md): over Sun disks and published starts
+- [transits](transits.md): planets as Kepler finds them, by period and size, radii of small ones
 - [ties](ties.md): tie of inner planets to cold giants on the forming sheets, each row counted as surveyed
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last

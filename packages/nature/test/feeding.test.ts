@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf } from "../src/cloud.ts";
-import { coreOf, type Medium, PLANETESIMALS, type Place, passingOf, zoneOf } from "../src/cores.ts";
+import {
+  coreOf,
+  type Medium,
+  PLANETESIMALS,
+  type Place,
+  passingOf,
+  reachOf,
+  zoneOf,
+} from "../src/cores.ts";
 import type { Dust } from "../src/dust.ts";
 import { encountersOf, type Planet, sizeOf, totalsOf } from "../src/encounters.ts";
 import { type Feeding, feedingOf, seatAfter, type Table } from "../src/feeding.ts";
@@ -25,6 +33,7 @@ import {
 } from "../src/physics.ts";
 import { FREEZING } from "../src/solids.ts";
 import { bandOf, noHours, type Swarm, swarmOf } from "../src/swarm.ts";
+import { sweptOf } from "../src/sweep.ts";
 import type { Physics } from "../src/types.ts";
 import { BORN_SHARE } from "../src/water.ts";
 
@@ -428,6 +437,65 @@ test("a body only tilted, or only stretched, hands planetesimals what it has, an
   }
 });
 
+test("planetesimals gain by sharing what the body loses, at any stretch, and hardly more in all from one that crosses ground many times as wide as its 10 Hill radii", () => {
+  const [mass, orbit, end] = [0.07 * EARTH_MASS, 40 * AU, MEGAYEAR];
+  for (const stretch of [0.01, 0.05, 0.15, 0.3, 0.6]) {
+    const { width } = reachOf(orbit, zoneOf(orbit, mass, SUN_MASS), stretch);
+    const lying = 0.5 * width;
+    const ground = { lying, body: BODY, width, squares: [1e-3, 2.5e-4] as [number, number] };
+    const rider = { mass, orbit, stretch, tilt: stretch / 2 };
+    const swept = sweptOf(rider, ground, SUN_MASS, GIGAYEAR);
+    for (const [along, lost] of [
+      stretch ** 2 - swept.stretch ** 2,
+      rider.tilt ** 2 - swept.tilt ** 2,
+    ].entries()) {
+      assert.ok(lost > 0 && near(lying * swept.handed[along], mass * lost, 1e-9), `${stretch}`);
+    }
+  }
+  for (const stretch of [0.15, 0.3]) {
+    const [inner, outer] = [15 * AU, 80 * AU];
+    const laying = { star: SUN_MASS, near: inner, far: outer, surfaceAt: () => 0.05 };
+    const table = tableOf({ ...laying, seeds: [{ mass, orbit }], end, stretch: 0.03 });
+    const { swarm } = table;
+    const feeding = feedingOf({ ...table, swarm: { ...swarm, copy: () => swarm } });
+    const planets = planetsOf(table.bodies, stretch);
+    const heldOf = () => swarm.stirredIn(inner, outer)[0] * swarm.solidsIn(inner, outer);
+    const before = heldOf();
+    eat(feeding, planets, end, 50 * end);
+    const lost = mass * (stretch ** 2 - planets[0].stretch ** 2);
+    const ratio = (heldOf() - before) / lost;
+    assert.ok(ratio > 1 && ratio < 1.25, `${stretch}: ${ratio} times what the body lost`);
+  }
+});
+
+test("the bodies of Kenyon and Bromley 2008 at 30 to 37 AU stir planetesimals of 100 km and more to the stretch of their figure 1 after 1 and 10 billion years", () => {
+  const [inner, outer, count, end] = [30 * AU, 37 * AU, 111, MEGAYEAR];
+  const table = tableOf({
+    star: SUN_MASS,
+    near: inner,
+    far: outer,
+    surfaceAt: () => 0.01,
+    seeds: Array.from({ length: count }, (_, at) => ({
+      mass: 0.0026 * EARTH_MASS,
+      orbit: inner * (outer / inner) ** ((at + 0.5) / count),
+    })),
+    end,
+    stretch: 1e-3,
+  });
+  const { swarm } = table;
+  const feeding = feedingOf({ ...table, swarm: { ...swarm, copy: () => swarm } });
+  let [planets, from] = [planetsOf(table.bodies), end];
+  for (const [until, theirs] of [
+    [GIGAYEAR, 0.062],
+    [10 * GIGAYEAR, 0.134],
+  ]) {
+    planets = eat(feeding, planets, from, until);
+    const stretch = Math.sqrt(swarm.stirredIn(inner, outer)[0]);
+    assert.ok(stretch > theirs / 1.25 && stretch < theirs * 1.25, `${stretch} against ${theirs}`);
+    from = until;
+  }
+});
+
 test("planetesimals round a stretched body and lay it flat, some ten times as fast in ten times as many", () => {
   const [end, stretch] = [MEGAYEAR, 0.3];
   const [thin, thick] = [10, 100].map((surface) => {
@@ -573,7 +641,7 @@ test("a seed that becomes a body after the gas is listed whole from that hour an
       if (from === undefined || from > 4 * GIGAYEAR || first.mass < BORN_SHARE) {
         continue;
       }
-      const [before, after] = [0.99, 1.01].map(
+      const [before, after] = [1 - 1e-4, 1 + 1e-4].map(
         (share) => sketchSystem(seed, { star, age: share * from }).bodies,
       );
       const fresh = after.filter(({ name }) => !before.some((body) => body.name === name));
