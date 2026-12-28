@@ -45,17 +45,56 @@ interface Read {
   lost: Map<string, number>;
 }
 
+interface Dealt {
+  sun: number[];
+  own: number[];
+}
+
+export interface Known {
+  reads: Map<number, Read>;
+  stood: Map<string, boolean>;
+}
+
+export const nothingKnown = (): Known => ({ reads: new Map(), stood: new Map() });
+
 const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map((age) => age * GIGAYEAR);
 const NEAR = 1e-6 * GIGAYEAR;
 const KEPT = 1e-3;
 const ICE_ALONE = 0.999;
-const WINDOW = Array.from({ length: 43 }, (_, at) => at + 1);
-export const FIRST = [21, 1, 34, 24, 14, 17, 29];
-export const NEXT = [41, 25, 26, 30, 4, 37, 32, 20, 8, 5, 2, 43];
-export const REST = [23, 12, 11, 16, 35, 3, 7, 13, 36];
-export const LAST = [42, 18, 9, 31, 19, 28, 39];
-const NAMED = [...FIRST, ...NEXT, ...REST, ...LAST];
-export const MORE = WINDOW.filter((seed) => !NAMED.includes(seed));
+export const SEEDS = Array.from({ length: 43 }, (_, at) => at + 1);
+
+interface Dear {
+  seed: number;
+  star: number | null;
+  ladder: number[];
+  parts: number[][];
+}
+
+const dearOf = (seed: number, star: number | null, cuts: number[], more: number[] = []): Dear => {
+  const [ends, marks] = [cuts, more].map((ages) => ages.map((age) => age * GIGAYEAR));
+  const ladder = [...new Set([...LADDER, ...ends, ...marks])].sort((one, other) => one - other);
+  const edges = [0, ...ends, Number.POSITIVE_INFINITY];
+  const parts = edges
+    .slice(1)
+    .map((edge, at) => ladder.filter((age) => age >= edges[at] && age <= edge));
+  return { seed, star, ladder, parts };
+};
+export const DEAR = [
+  dearOf(34, SUN_MASS, [9, 9.13, 9.3550546], [9.3550531]),
+  dearOf(34, null, [3.2339, 3.2447, 3.3835595], [3.383558]),
+  dearOf(31, SUN_MASS, [9, 10.5]),
+  dearOf(39, SUN_MASS, [0.06, 0.2, 0.8, 4.5, 10.5, 11.17]),
+];
+const DEAR_PARTS = DEAR.flatMap((dear) => dear.parts.map((part) => ({ dear, part })));
+export const LISTS: Dealt[] = [
+  { sun: [32, 9, 14, 33, 36, 25, 12, 29, 21, 1, 24, 15], own: [30, 12, 1, 7, 9, 24] },
+  { sun: [11], own: [4, 14, 31, 33, 21, 42] },
+  { sun: [27], own: [37, 38, 2, 29, 10, 8] },
+  { sun: [40, 26, 20, 10], own: [13, 11, 41, 40, 6, 26] },
+  { sun: [17, 3, 23, 38, 28, 41, 18, 4], own: [35, 25, 19, 36] },
+  { sun: [35, 30, 22, 42, 8, 37], own: [5, 3, 16, 20, 22, 32, 28, 27, 15, 18] },
+  { sun: [19, 7, 43, 2, 6, 5, 16, 13], own: [17, 43, 39, 23] },
+];
 
 function seenIn(system: Sketch, age: number): Read {
   const bodies = new Map<string, Seen>();
@@ -141,12 +180,17 @@ function crossedAsGasWent(body: Seen, before: Read, after: Read): boolean {
   return gasWent && crossed && companion && !after.taken.has(body.name);
 }
 
-export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER): Lasting {
+export function lastedOf(
+  what: string,
+  seed: number,
+  plan: Plan,
+  ladder = LADDER,
+  { reads, stood } = nothingKnown(),
+): Lasting {
   const laidAt = (age: number) =>
     bounded(`${what} at ${age / GIGAYEAR} billion years in test/lasting.ts`, () =>
       tracedSystem(seed, { ...plan, age }),
     );
-  const reads = new Map<number, Read>();
   const readAt = (age: number): Read => {
     const known = reads.get(age);
     if (known !== undefined) {
@@ -163,7 +207,12 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
     }
     return laid.system;
   };
-  const traceAt = (age: number, name: string, time: number) => orbitThen(systemAt(age), name, time);
+  const stoodAt = (age: number, name: string, time: number): boolean => {
+    const asked = `${name} read at ${age} at ${time}`;
+    const stands = stood.get(asked) ?? orbitThen(systemAt(age), name, time) !== null;
+    stood.set(asked, stands);
+    return stands;
+  };
   const sorted = () => [...reads.keys()].sort((left, right) => left - right);
   for (const age of ladder) {
     readAt(age);
@@ -323,7 +372,7 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
       const hostFell = host === undefined ? undefined : read.taken.get(host.name)?.fell;
       if (hostFell !== undefined) {
         const between = (before.age + hostFell) / 2;
-        if (!body.moon || traceAt(age, body.name, between) !== null) {
+        if (!body.moon || stoodAt(age, body.name, between)) {
           failures.push(`${label(body.name)}: round ${body.host} as it fell, not swallowed`);
         }
         continue;
@@ -331,7 +380,7 @@ export function lastedOf(what: string, seed: number, plan: Plan, ladder = LADDER
       if (host !== undefined && !read.bodies.has(host.name)) {
         continue;
       }
-      const lost = () => traceAt(age, body.name, age) === null;
+      const lost = () => !stoodAt(age, body.name, age);
       if (!lostByRule(body, before, read, lost)) {
         failures.push(`${label(body.name)}: round ${body.host}, lost by no rule`);
       }
@@ -352,16 +401,41 @@ export function lastingAtSunOf(seeds: number[]): Lasting[] {
   return seeds.map((seed) => lastedOf(`seed ${seed} Sun`, seed, { star: SUN_MASS }));
 }
 
-export async function lastingThrough(seeds: number[]): Promise<Lasting[]> {
-  const readAs = (name: string) =>
+export async function lastingThrough({ sun, own }: Dealt): Promise<Lasting[]> {
+  const readAs = (name: string, seeds: number[]) =>
     spread<Lasting[]>(new URL(import.meta.url), name, seeds, 3).then((parts) => parts.flat());
-  return [...(await readAs("lastingAtSunOf")), ...(await readAs("lastingOf"))];
+  return [...(await readAs("lastingAtSunOf", sun)), ...(await readAs("lastingOf", own))];
 }
 
-export function heldThrough(parts: Lasting[], seeds: number[]): void {
+export function lastedInParts(parts: Known[], ask: (known: Known) => Lasting): Lasting {
+  return ask({
+    reads: new Map(parts.flatMap(({ reads }) => [...reads])),
+    stood: new Map(parts.flatMap(({ stood }) => [...stood])),
+  });
+}
+
+const dearLasted = ({ seed, star }: Dear, ladder: number[], known: Known): Lasting =>
+  lastedOf(star === null ? ownStar(seed) : `seed ${seed} Sun`, seed, { star }, ladder, known);
+
+export function dearKnownOf([place]: number[]): Known {
+  const { dear, part } = DEAR_PARTS[place];
+  const known = nothingKnown();
+  dearLasted(dear, part, known);
+  return known;
+}
+
+export async function heldDear(asked: Dear): Promise<void> {
+  const places = DEAR_PARTS.flatMap(({ dear }, place) => (dear === asked ? [place] : []));
+  const known = await spread<Known>(new URL(import.meta.url), "dearKnownOf", places, 4);
+  const lasted = lastedInParts(known, (all) => dearLasted(asked, asked.ladder, all));
+  const [sun, own] = asked.star === null ? [[], [asked.seed]] : [[asked.seed], []];
+  heldThrough([lasted], { sun, own });
+}
+
+export function heldThrough(parts: Lasting[], { sun, own }: Dealt): void {
   const sumOf = (key: "reads" | "falls" | "losses" | "swung") =>
     parts.reduce((total, part) => total + part[key], 0);
-  assert.equal(new Set(parts.map(({ what }) => what)).size, 2 * seeds.length);
+  assert.equal(new Set(parts.map(({ what }) => what)).size, sun.length + own.length);
   assert.deepEqual(
     parts.flatMap(({ failures }) => failures),
     [],
