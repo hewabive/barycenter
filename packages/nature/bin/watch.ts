@@ -60,6 +60,10 @@ export function bounded<T>(label: string, run: () => T): T {
   watch("system", label, since);
   try {
     return run();
+  } catch (error) {
+    throw new Error(`${label}: ${error instanceof Error ? error.message : error}`, {
+      cause: error,
+    });
   } finally {
     unwatch("system");
     slowTold(label, (Date.now() - since) / 1000);
