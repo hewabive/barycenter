@@ -3310,13 +3310,16 @@ export const DUST_LOBES: Lobe[][] = [
   [[1, 0.5]],
 ];
 export const DUST_KEPT = [0.08, 0.2];
-const LEANED = DUST_LOBES.map((of) =>
-  of.reduce((sum, [share, lean]) => sum + (share * (1 + lean)) / (1 - lean) ** 2, 0),
-);
-
-export function sentMost(fine: number): number {
+export function sentToward(cosine: number, fine: number): number {
   const between = ([coarse, small]: number[]) => coarse + (small - coarse) * fine;
-  return 0.25 * between(DUST_KEPT) * between(LEANED);
+  const leaned = DUST_LOBES.map((of) =>
+    of.reduce(
+      (sum, [share, lean]) =>
+        sum + (share * (1 - lean ** 2)) / (1 + lean ** 2 - 2 * lean * cosine) ** 1.5,
+      0,
+    ),
+  );
+  return 0.25 * between(DUST_KEPT) * between(leaned);
 }
 
 const lobes = (of: Lobe[]) =>

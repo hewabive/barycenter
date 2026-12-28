@@ -12,6 +12,8 @@ import {
 } from "@barycenter/nature";
 import { Color, type ShaderMaterial, Vector3 } from "three";
 import {
+  AHEAD,
+  clearest,
   createBelt,
   createHaze,
   createJet,
@@ -22,14 +24,7 @@ import {
   type Lamp,
 } from "../src/belts.ts";
 import { balanced, lightOf } from "../src/looks.ts";
-import {
-  DUST_KEPT,
-  DUST_LOBES,
-  STREAK_ROWS,
-  STREAK_SCALES,
-  STREAK_WIDE,
-  sentMost,
-} from "../src/shaders.ts";
+import { DUST_LOBES, STREAK_ROWS, STREAK_SCALES, STREAK_WIDE, sentToward } from "../src/shaders.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const lampAt = (girth: number): Lamp => ({
@@ -189,7 +184,7 @@ test("a belt too thin for the plain view has a layer in the realistic one, as fa
     let [low, high] = [0, 1e9];
     for (let turn = 0; turn < 80; turn++) {
       const middle = (low + high) / 2;
-      [low, high] = show(middle) ? [low, middle] : [middle, high];
+      [low, high] = show(middle, 0) ? [low, middle] : [middle, high];
     }
     return high;
   };
@@ -212,26 +207,53 @@ test("a layer is drawn out to the farthest place where the exposure shows it", (
   );
   assert.ok(haze !== null);
   const { brim, hull } = (haze.mesh.material as ShaderMaterial).uniforms;
-  assert.equal(haze.show(1e-3), false);
-  assert.equal(haze.show(10), true);
+  assert.equal(haze.show(1e-3, 0), false);
+  assert.equal(haze.show(100, 0), true);
   assert.ok(brim.value.x > 1.8 && brim.value.x < 3, `${brim.value.x}`);
   assert.ok(brim.value.y < 0.02 * hull.value.y, `${brim.value.y} of ${hull.value.y}`);
-  assert.equal(haze.show(1e6), true);
+  assert.equal(haze.show(1e7, 0), true);
   assert.ok(brim.value.x > 390 && brim.value.y > 0.9 * hull.value.y);
 });
 
-test("no grain sends more toward the eye than the bound on what shows", () => {
-  for (const [at, lobes] of DUST_LOBES.entries()) {
-    for (let step = 0; step <= 100; step++) {
-      const cosine = 1 - step / 50;
-      const sent = lobes.reduce(
-        (sum, [share, lean]) =>
-          sum + (share * (1 - lean ** 2)) / (1 + lean ** 2 - 2 * lean * cosine) ** 1.5,
-        0,
+test("no dust shines through the glare of its star brighter than the bound on what shows", () => {
+  const sent = AHEAD.map((angle) => sentToward(Math.cos(angle), 0));
+  for (const reach of [0.01, 0.28, 0.9, 1.1, 4]) {
+    for (const glare of [0, 1e-5, 3e-3, 0.1]) {
+      const bound = clearest(1, 0.01, sent, reach, glare);
+      let most = 0;
+      for (let step = 1; step < 4000; step++) {
+        const turned = (Math.PI * step) / 4000;
+        const sine = reach * Math.sin(turned);
+        if (reach < 1 || turned > Math.PI / 2) {
+          const seen = sentToward(Math.cos(turned), 0) + 0.01;
+          const ahead = reach < 1 || sine < 1 ? Math.asin(Math.min(1, sine)) : Math.PI / 2;
+          most = Math.max(most, seen * Math.exp(-(reach < 1 ? glare : 0) / ahead ** 2));
+        }
+      }
+      assert.ok(bound >= most * (1 - 1e-9), `${reach} ${glare}: ${bound} under ${most}`);
+      assert.ok(
+        reach > 1 || glare > 0.01 || bound < 2 * most,
+        `${reach} ${glare}: ${bound} over ${most}`,
       );
-      assert.ok(0.25 * DUST_KEPT[at] * sent <= sentMost(at) * (1 + 1e-9));
     }
   }
+});
+
+test("dust near a star shows from afar where the star is hidden, and not in its glare", () => {
+  const disk = belt({ inner: 0.1 * AU, outer: 0.2 * AU, depth: 1e-6 });
+  const haze = createHaze(
+    [{ lane: { inner: 1, outer: 2, year: 1 }, disk, thinned: 0 }],
+    [],
+    lampAt(0.01),
+    false,
+    0,
+  );
+  assert.ok(haze !== null);
+  haze.eye.set(300, 0, 0);
+  assert.equal(haze.show(10, 0), true);
+  assert.equal(haze.show(10, 1e-3), false);
+  haze.eye.set(3, 0, 0);
+  assert.equal(haze.show(10, 1e-3), true);
 });
 
 test("dust sends all it scatters somewhere", () => {

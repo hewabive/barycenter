@@ -71,7 +71,7 @@ import {
   STREAK_SCALES,
   STREAK_WIDE,
   SWARM_VERTEX,
-  sentMost,
+  sentToward,
 } from "./shaders.ts";
 import { chart } from "./textures.ts";
 
@@ -142,7 +142,7 @@ export interface Haze {
   spirals: Vector4[];
   faint: { value: number };
   shines: Color[];
-  show(exposure: number): boolean;
+  show(exposure: number, glare: number): boolean;
   passed(at: Vector3): number;
   passing(from: Vector3, eye: Vector3): number;
   turn(tick: number, pitch: number): void;
@@ -199,6 +199,9 @@ export const DUST = 0xb39474;
 const FROST = 0xaab4bd;
 const HAZE_LEAST = 2e-5;
 export const HAZE_SHOWN = 5e-5;
+export const AHEAD = [0, 3, 6, 9, 12, 16, 22, 30, 45, 90, 180].map(
+  (angle) => (angle * Math.PI) / 180,
+);
 const HAZE_HIDES = 1e-3;
 const HAZE_SIDES = 64;
 const HAZE_COARSE = 0.7;
@@ -434,6 +437,25 @@ export function createSwarm(
   };
 }
 
+export function clearest(
+  light: number,
+  ember: number,
+  sent: number[],
+  reach: number,
+  glare: number,
+): number {
+  const behind = Math.max(sent[AHEAD.length - 2], sent[AHEAD.length - 1]);
+  if (reach >= 1) {
+    return light * behind + ember;
+  }
+  const left = (angle: number) => Math.exp(-glare / Math.asin(reach * Math.sin(angle)) ** 2);
+  const edge = left(Math.PI / 2);
+  return AHEAD.slice(1, -1).reduce(
+    (most, angle, at) => Math.max(most, (light * sent[at] + ember) * left(angle)),
+    (light * behind + ember) * edge,
+  );
+}
+
 export function createHaze(
   layers: Layer[],
   ridges: Ridge[],
@@ -450,7 +472,9 @@ export function createHaze(
   const lanes: number[] = [];
   const tones: number[] = [];
   let hot = 0;
-  const shown = new Float32Array(HAZE_COLUMNS);
+  const lights = new Float32Array(HAZE_COLUMNS);
+  const embers = new Float32Array(HAZE_COLUMNS);
+  const sents: number[][] = [];
   const slants = new Float32Array(HAZE_COLUMNS);
   let burning = BURNT_LEAST;
   profile.dense.forEach((seen, column) => {
@@ -463,7 +487,9 @@ export function createHaze(
     tones.push(Math.log(Math.max(burnt, BURNT_LEAST)));
     burning = Math.max(burning, burnt);
     const slant = Math.min(1, seen / profile.tall[column]);
-    shown[column] = slant * (sentMost(profile.fine[column]) * lamp.sent(far) + burnt);
+    lights[column] = slant * lamp.sent(far);
+    embers[column] = slant * burnt;
+    sents.push(AHEAD.map((angle) => sentToward(Math.cos(angle), profile.fine[column])));
     slants[column] = slant;
     hot = ember > EMBER_LEAST ? (column + 1) / (HAZE_COLUMNS - 1) : hot;
   });
@@ -608,15 +634,26 @@ export function createHaze(
     spirals,
     faint,
     shines,
-    show(exposure) {
-      const seen = shown.findLastIndex(
-        (light, column) => light * exposure > HAZE_SHOWN || slants[column] > HAZE_HIDES,
-      );
+    show(exposure, glare) {
+      const apart = eye.length();
+      const lone = !(blockers[1].w > 0);
+      const reachOf = (column: number) =>
+        profile.inner * (profile.outer / profile.inner) ** (column / (HAZE_COLUMNS - 1));
+      const seen = slants.findLastIndex((slant, column) => {
+        if (slant > HAZE_HIDES) {
+          return true;
+        }
+        const [light, ember] = [lights[column] * exposure, embers[column] * exposure];
+        if (light * sents[column][0] + ember <= HAZE_SHOWN) {
+          return false;
+        }
+        return (
+          !lone ||
+          clearest(light, ember, sents[column], reachOf(column) / apart, glare) > HAZE_SHOWN
+        );
+      });
       const last = Math.min(HAZE_COLUMNS - 1, seen + 1);
-      brim.set(
-        profile.inner * (profile.outer / profile.inner) ** (last / (HAZE_COLUMNS - 1)),
-        Math.max(...shade.hull.subarray(0, last + 1)),
-      );
+      brim.set(reachOf(last), Math.max(...shade.hull.subarray(0, last + 1)));
       return seen >= 0;
     },
     passed: (at) => Math.exp(-shadowAt(profile, shade, Math.hypot(at.x, at.z), at.y)),
