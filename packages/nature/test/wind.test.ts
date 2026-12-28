@@ -427,7 +427,7 @@ const rainedOut = (past: Surface[]) =>
 
 function steamLiftedOf(
   { mass, lost, radius, vent }: Physics,
-  { startOf = fullest, gasEnds = 0 } = {},
+  { startOf = fullest, gasEnds = 0, thinnest = 0 } = {},
 ) {
   const past = vent?.past ?? [];
   const born = mass + lost;
@@ -439,7 +439,12 @@ function steamLiftedOf(
     const ends = [past[at - 1], past[at]];
     const span = ends[1].since - ends[0].since;
     const hard = ends.map(({ ultraviolet }) => ultraviolet?.hard ?? 0);
-    const steam = Math.min(...ends.map(({ gases }) => gases?.[WATER] ?? 0));
+    const steam = Math.min(
+      ...ends.map(({ gases, air }) => {
+        const share = gases?.[WATER] ?? 0;
+        return share * air < thinnest ? 0 : share;
+      }),
+    );
     const clear = Math.min(span, Math.max(0, ends[1].since - gasEnds));
     least += steam * liftable(born, radius, Math.min(...hard) * clear);
     const blown = ends.some(({ heat }) => !holdsGas(born, radius, heat, "water"));
@@ -449,11 +454,14 @@ function steamLiftedOf(
       : WATER_PER_HYDROGEN * liftable(born, radius, Math.max(...hard) * span);
   }
   const held = past[start]?.water ?? 0;
+  const [first, last] = [past[start], past.at(-1)].map((step) =>
+    step === undefined ? 0 : step.water + step.held,
+  );
   return {
-    dropped: held - (past.at(-1)?.water ?? 0),
+    dropped: first - last,
     least: Math.min(least, held),
     most,
-    slack: trimmedOf(held),
+    slack: trimmedOf(first),
   };
 }
 
@@ -477,7 +485,10 @@ function meltedLoses(body: Physics | undefined, label: string, gasEnds?: number)
   }
   for (const [at, part] of parts.entries()) {
     if ((part.vent?.past.length ?? 0) > 0) {
-      const { dropped, least, most, slack } = steamLiftedOf(part, { gasEnds });
+      const { dropped, least, most, slack } = steamLiftedOf(part, {
+        gasEnds,
+        thinnest: RAINED,
+      });
       assert.ok(
         dropped >= least - slack && dropped <= most + slack,
         `${label}, part ${at}: ${dropped} kg of water lost since the most it held, where hard light lifts ${least} to ${most}`,
