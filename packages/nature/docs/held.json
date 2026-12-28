@@ -5,7 +5,7 @@
       "cause": "none is counted"
     },
     "detail-heat": {
-      "most": 67,
+      "most": 47,
       "cause": "Small neighbors cross in the time of their whole row and chains in resonance by the chance of their steadiness (encounters-clock.md), so more small planets are left and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-class": {
@@ -17,11 +17,11 @@
       "cause": "none is counted"
     },
     "detail-oxygen": {
-      "most": 3,
-      "cause": "Small neighbors cross in the time of their whole row and chains in resonance by the chance of their steadiness (encounters-clock.md), so more small planets are left and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 5,
+      "cause": "Planets take the impacts of their record and none is invented, so the pasts of the bodies under this count are others than before. Of the two that came one is a sea at its runaway light, which falls to either side by the step (#45), and one keeps half the oxygen at detail 1 that it keeps at detail 2."
     },
     "detail-unsettled": {
-      "most": 35,
+      "most": 21,
       "cause": "Small neighbors cross in the time of their whole row and chains in resonance by the chance of their steadiness (encounters-clock.md), so more small planets are left and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-1": {
@@ -29,15 +29,15 @@
       "cause": "none is counted"
     },
     "detail-spiked-other-1": {
-      "most": 28,
-      "cause": "Small neighbors cross in the time of their whole row and chains in resonance by the chance of their steadiness (encounters-clock.md), so more small planets are left and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 29,
+      "cause": "Planets take the impacts of their record and none is invented, so the pasts of the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-2": {
       "most": 0,
       "cause": "none is counted"
     },
     "detail-spiked-other-2": {
-      "most": 43,
+      "most": 36,
       "cause": "Small neighbors cross in the time of their whole row and chains in resonance by the chance of their steadiness (encounters-clock.md), so more small planets are left and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-4": {
@@ -45,7 +45,7 @@
       "cause": "none is counted"
     },
     "detail-spiked-other-4": {
-      "most": 39,
+      "most": 34,
       "cause": "Small neighbors cross in the time of their whole row and chains in resonance by the chance of their steadiness (encounters-clock.md), so more small planets are left and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "laying": {
@@ -117,8 +117,8 @@
       "cause": "the first count held"
     },
     "escape": {
-      "most": 0,
-      "cause": "none is counted"
+      "most": 1,
+      "cause": "One system of 1500, at detail 1 and not at 2: the nitrogen of a body flees in the first hundredth of a step and its carbon falls to nothing within it, and the search for the balance of that carbon cuts the loss by tenths of its last 10^-12 Pa until its 400 parts are over. It came with a past of recorded impacts."
     },
     "fled-share": {
       "most": 0,
@@ -137,12 +137,12 @@
       "cause": "the first count held"
     },
     "sea-heat": {
-      "most": 1,
-      "cause": "The heat a step reads for its sea and the heat it gives stay apart, as the rounds go round between an open sea and ice, or between two heats of an open sea. Small neighbors cross in the time of their whole row and chains in resonance by the chance of their steadiness (encounters-clock.md), so more small planets are left and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 0,
+      "cause": "none is counted"
     },
     "steps": {
-      "most": 14,
-      "cause": "#675: the walk of heat of a small body ends before its age. Small neighbors cross in the time of their whole row and chains in resonance by the chance of their steadiness (encounters-clock.md), so more small planets are left and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 15,
+      "cause": "#675: the walk of heat of a small body ends before its age. Planets take the impacts of their record and none is invented, so the pasts of the bodies under this count are others than before. Three came and two went."
     },
     "wind": {
       "most": 0,
@@ -153,6 +153,10 @@
       "cause": "the first count held"
     },
     "face": {
+      "most": 0,
+      "cause": "the first count held"
+    },
+    "climate": {
       "most": 0,
       "cause": "the first count held"
     },
