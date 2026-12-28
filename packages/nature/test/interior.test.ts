@@ -8,6 +8,7 @@ import {
   flatOf,
   interiorOf,
   radiusOf,
+  rockHeatAt,
   solidOf,
   solidWidth,
   turningOf,
@@ -308,6 +309,40 @@ test("the adiabats are those of the published tables where they start", () => {
         assert.ok(step === 0 || dense >= row[step - 1], `row ${index} step ${step}`);
       });
     });
+  }
+});
+
+test("rock that turns over warms downward by the published adiabat of the Earth and its steps", () => {
+  const potential = 1646 / rockHeatAt(1, 1.5e9);
+  assert.ok(Math.abs(potential - 1619) < 5, `${potential} K at rest`);
+  for (const [pressure, heat, most] of [
+    [7.1, 1726, 4],
+    [12.6, 1788, 4],
+    [14.1, 1863, 4],
+    [17.1, 1892, 4],
+    [18.7, 1950, 4],
+    [22.6, 1987, 4],
+    [25.2, 1976, 4],
+    [47.8, 2158, 10],
+    [86.9, 2394, 10],
+    [119, 2541, 10],
+    [130.4, 2587, 60],
+  ]) {
+    const warm = rockHeatAt(potential, pressure * 1e9);
+    assert.ok(Math.abs(warm - heat) < most, `${warm} K at ${pressure} GPa`);
+  }
+});
+
+test("rock warms downward in every phase and steps by its latent heat alone between two", () => {
+  let above = 1;
+  for (let pressure = 0.05; pressure < 3000; pressure *= 1.01) {
+    const under = rockHeatAt(1, pressure * 1e9);
+    assert.ok(under > above * 0.983 && under < above * 1.04, `${pressure} GPa`);
+    const stepped = [13.35, 17.9, 23.83, 120.1].some(
+      (border) => border <= pressure && border > pressure / 1.01,
+    );
+    assert.ok(stepped || (under > above && under < above * 1.005), `${pressure} GPa`);
+    above = under;
   }
 });
 

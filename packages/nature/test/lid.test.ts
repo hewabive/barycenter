@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rockLiftAt } from "../src/interior.ts";
+import { rockHeatAt } from "../src/interior.ts";
 import {
   type Bed,
   copiedLid,
@@ -360,7 +360,7 @@ test("ground hotter than its foot for a billion years melts a lid into the rock 
 test("rock never goes under the coldest of its lid, its core, its ground and itself, however thick the lid and long the step: rock-lid.md", () => {
   const [radius, heart] = [4.4e5, 2.6e5];
   const most = radius - heart;
-  const lifts = [0, 2e9, 5e9, 2.5e10].map(rockLiftAt);
+  const lifts = [0, 2e9, 5e9, 2.5e10].map((press) => rockHeatAt(1, press));
   let walked = 0;
   for (const walk of ["one stage", "two"]) {
     for (const thick of [200, 2e4, 0.7 * most, 0.9985 * most, 0.999 * most]) {

@@ -67,7 +67,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [light](light.md): light and heat received, lamps, the swing over an orbit
 - [composition](composition.md): gas, iron, drawn water
 - [gathered-water](gathered-water.md)
-- [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
+- [layers](layers.md): density, heat, radius, spin; [evidence](evidence/layers.md)
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
 - [giant-light](giant-light.md): over a Jupiter, by core or hot
 - [gas-cooling](gas-cooling.md): its still layer and tracks

@@ -632,7 +632,7 @@ test("the heat of a body warms the ground under its steam, but not past its own 
   for (const bars of [1, 10, 100, 1e3, 1e4, 1e5]) {
     const lit = under(400, SUN, { water: bars }).heat;
     const deep = deepGround(lit, mantle, bars * BAR, EARTH_PULL);
-    const rock = 1700 * (bars > 1e4 ? 1.2 : 1.01);
+    const rock = rockHeatAt(1700, bars * BAR) * (1 + 1e-9);
     assert.ok(deep >= lit && deep <= Math.max(lit, rock), `${bars} bar: ${lit} to ${deep}`);
   }
 });

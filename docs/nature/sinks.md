@@ -45,7 +45,7 @@ In `oxygen.test.ts`, by first words:
 
 ## Known wrong
 
-- Rock that freezes over a magma ocean takes too little oxygen, as the share of a mantle that melts under its ground jumps where the heat of rock jumps with depth (`rockHeatAt`): of 2960 bar that steam frees over 2.2 Earths in 0.38 billion years 589 are left in the air at detail 1, and 397 with an adiabat that rises without a jump (computed here).
+- Rock that freezes over a magma ocean takes too little oxygen, as the share of a mantle that melts under its ground leaps: from 0.15 of the Earth's at 2100 K to 0.36 at 2110, for its melting point over its adiabat falls with depth at 13.35 and 17.9 GPa, where rock steps up in heat (`rockHeatAt`; computed here).
 - Every mantle holds the Earth's 6.26 percent of iron (O7), and its serpentine (`serpentine.md` O3), crust heated and crust (`oxygen.md` O4, O5) and the iron its sea takes (`phosphorus.md` L9) are the Earth's, whatever its star. Spaargaren and others (2023, table 2) map the stars near the Sun to mantles of 3.17 to 7.57 percent iron at 2σ, the Earth's core taking the same share of it: a published map, not taken here.
   - Magnesium follows iron in the cloud here (`birth-cloud.md`), so that map would leave the Earth's iron to every cloud of the Sun's iron or more and give about 0.71 times at −0.5 (derived here). Putirka and Rarick (2019, figure 2a) find 2 to 12 percent FeO as cores take more or less of it, which no draw here holds.
   - At 0.51 and 1.21 times, all these together, B of the lone Earth at detail 1 is 2.7 to 2.8 and 0.74 times its own and K (`low-oxygen.md`) from 2.6 billion years ago 2.1 to 2.2 and 0.81 to 0.83 times; the probe Earth with drawn life holds 90 and 232 ppm of methane, against 190 (computed here).

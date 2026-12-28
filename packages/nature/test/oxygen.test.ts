@@ -171,7 +171,7 @@ test("a mantle is molten from its ground down to where its adiabat meets its sol
 });
 
 test("the melt of the Earth's dry mantle grows by no more than a twentieth of the mantle over 10 K of its warmth", {
-  todo: "it melts 0.151 of itself at 2220 K and 0.689 at 2230 K, as its adiabat jumps with the density of rock at its changes of phase: issue #306, heat.md",
+  todo: "it melts 0.147 of itself at 2100 K and 0.356 at 2110 K, as its melting point over its adiabat falls with depth where rock changes its phase: issue #306, layers.md",
 }, () => {
   const mantle = mantleOf(solidOf(EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
   assert.ok(mantle !== null);

@@ -10,7 +10,6 @@ import {
   ROCK_DEEP_FROM,
   radiusOf,
   rockHeatAt,
-  rockLiftAt,
   weightOf,
   wrapped,
 } from "./interior.ts";
@@ -1411,15 +1410,15 @@ function castOf(stone: Stone) {
   const sunk = cored ? (GRAVITY * core) / Real.pow(heart, 2) : 0;
   const face = 4 * Math.PI * Real.pow(radius, 2);
   const seam = 4 * Math.PI * Real.pow(heart, 2);
-  const lift = rockLiftAt(joint);
-  const eased = rockLiftAt(load);
+  const lift = rockHeatAt(1, joint);
+  const eased = rockHeatAt(1, load);
   const inside: Inside = {
     heart,
     deeper: 0.5 * (eased + lift),
     warming: warmingOf(radius, heart, {
       top: eased,
       foot: lift,
-      rising: ((rockLiftAt(WARMED_BY) - 1) / WARMED_BY) * denseAt("rock", 0) * pull,
+      rising: ((rockHeatAt(1, WARMED_BY) - 1) / WARMED_BY) * denseAt("rock", 0) * pull,
     }),
   };
   const deepened = smooth(0, 1, joint / ROCK_DEEP_FROM - 1);

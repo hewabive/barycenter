@@ -195,7 +195,13 @@ const TURNING_EVEN = 0.4;
 const LOVE_FLUID = 0.4;
 const STAR_FLAT = 0.2;
 const GAS_GUESS = 7e7;
-export const ROCK_GRIP = 1;
+const ROCK_WARMING = [
+  { from: 0, step: 1, scale: 14.02, power: 0.1514 },
+  { from: 13.35, step: 1.034, scale: 23.62, power: 0.1951 },
+  { from: 17.9, step: 1.023, scale: 17.92, power: 0.1818 },
+  { from: 23.83, step: 0.9827, scale: 27.33, power: 0.2441 },
+  { from: 120.1, step: 1.014, scale: 44.67, power: 0.3108 },
+];
 const SOLIDUS = [1085.7 + 273.15, 132.9e-9, -5.1e-18];
 const SOLIDUS_MOST = 10e9;
 const SOLIDUS_MIDDLE = [1661.2, 1.336e9, 7.437];
@@ -493,12 +499,30 @@ export function denseAt(matter: Hard, pressure: number): number {
   return read(phases[Math.max(0, index)], pressure);
 }
 
-export function rockHeatAt(mantle: number, pressure: number): number {
-  return mantle * Real.pow(denseAt("rock", pressure) / denseAt("rock", 0), ROCK_GRIP);
+interface Warming {
+  from: number;
+  scale: number;
+  power: number;
+  base: number;
 }
 
-export function rockLiftAt(pressure: number): number {
-  return Math.max(1, rockHeatAt(1, pressure));
+const warmingAt = ({ base, from, scale, power }: Warming, pressure: number) =>
+  base * Real.pow((scale + pressure) / (scale + from), power);
+
+const ROCK_WARMED = ROCK_WARMING.reduce<Warming[]>((phases, { from, step, scale, power }) => {
+  const above = phases[phases.length - 1];
+  const start = from * GIGAPASCAL;
+  const base = above === undefined ? step : step * warmingAt(above, start);
+  phases.push({ from: start, scale: scale * GIGAPASCAL, power, base });
+  return phases;
+}, []);
+
+export function rockHeatAt(mantle: number, pressure: number): number {
+  let index = ROCK_WARMED.length - 1;
+  while (index > 0 && !(pressure >= ROCK_WARMED[index].from)) {
+    index -= 1;
+  }
+  return mantle * warmingAt(ROCK_WARMED[index], Math.max(0, pressure));
 }
 
 function curveAt(curve: number[], pressure: number): number {
