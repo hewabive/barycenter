@@ -341,8 +341,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       [core.state.removed, core.state.thinned, core.state.ground] = [0, 0, 0];
       core.refresh();
       const { removed, share } = core.rates;
-      const span = Math.min(core.spanOf(), budge / ((1 - share) * removed), until - at);
-      core.step(span);
+      const span = core.step(Math.min(core.spanOf(), budge / ((1 - share) * removed), until - at));
       const { state } = core;
       swarm.stirBy(low, high, [state.eccentricity - eccentricity, state.inclination - inclination]);
       const [ate, off, dish] = [emptyDish(), emptyDish(), emptyDish()];

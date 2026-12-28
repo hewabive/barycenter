@@ -236,7 +236,7 @@ test("cores in the disk of Johansen and others become giants of over 100 Earths 
 });
 
 test("cores in the disk of Johansen and others become giants from 0.9 million years as near the star as their Fig. 6 shows, read by eye, within 15 percent", {
-  todo: "issue #102: from 7.25 AU for their 6.3, as a core fills from gas with the entropy of the disk",
+  todo: "issue #102: from 8 AU for their 6.3, as a core fills from gas with the entropy of the disk",
 }, () => {
   const [nearest] = giantStartsOf(0.02, 0.9);
   assert.ok(isNear(nearest, 6.3), `from ${nearest} AU`);
@@ -822,7 +822,7 @@ function trappedAt(orbit: number, steep: number, trapAt: (hour: number) => numbe
 const movedIn = (core: ReturnType<typeof trappedAt>) =>
   (core.spanOf() * Math.abs(core.rates.drift)) / core.state.orbit;
 
-test("a body that stood at a trap and is carried off by a chain falls by cut steps once the chain lets it go, and one that half a step takes past its star is an error", () => {
+test("a body that stood at a trap and is carried off by a chain falls by cut steps once the chain lets it go, whatever step is asked, and one whose torque is no number is an error", () => {
   const core = trappedAt(1.0001 * TRAP, 100, () => TRAP);
   core.step(1e4 * YEAR);
   core.refresh();
@@ -835,12 +835,14 @@ test("a body that stood at a trap and is carried off by a chain falls by cut ste
   core.held = false;
   const { orbit } = core.state;
   assert.ok(movedIn(core) <= 0.05 * (1 + 1e-12), `${movedIn(core)} of its orbit`);
+  const asked = (3 * orbit) / Math.abs(core.rates.drift);
+  assert.ok(core.step(asked) < 0.04 * asked);
+  assert.ok(core.state.orbit > 0.89 * orbit && core.state.orbit < orbit, `${core.state.orbit}`);
+  const lost = trappedAt(TRAP, Number.NaN, () => TRAP);
   assert.throws(
-    () => core.step((3 * orbit) / Math.abs(core.rates.drift)),
-    /^Error: at 1020000 years half a step of \d+ years takes a core of 1\.\d+ Earths from 0\.3000 to -0\.1500 AU$/,
+    () => lost.step(1e4 * YEAR),
+    /^Error: at 1000000 years half a step of 10000 years takes a core of 1\.000 Earths from 0\.2000 to NaN AU$/,
   );
-  core.step(core.spanOf());
-  assert.ok(core.state.orbit > 0.94 * orbit && core.state.orbit < orbit, `${core.state.orbit}`);
 });
 
 test("a body stands at a trap that moves in, though half a step of its drift would take it past the star, and falls by cut steps once the trap goes", () => {
@@ -1361,5 +1363,74 @@ test("planetesimals are the denser the less ice they are made of, between the ic
   for (const [index, { ice, bulk }] of seen.entries()) {
     assert.ok(bulk > PLANETESIMALS.icy && bulk <= PLANETESIMALS.rocky, `${ice}: ${bulk}`);
     assert.ok(index === 0 || bulk <= seen[index - 1].bulk, `${ice}: ${bulk}`);
+  }
+});
+
+const loneSteps = (share: number) => {
+  const cloud = cloudOf(1);
+  const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
+  const disk = gasDiskOf(star, cloud, 0.5);
+  const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud));
+  const medium = mediumOf(disk, SUN_MASS, cloud, dust);
+  dust.advance(0.6 * MEGAYEAR);
+  medium.solidsIn?.(0, 1e4 * AU);
+  const seed = { mass: 1e-3 * EARTH_MASS, orbit: AU, time: 0.3 * MEGAYEAR, edge: 0.1 * AU };
+  const core = coreOf(seed, medium, share);
+  let [farthest, most, past] = [0, 0, 0];
+  while (core.state.time < disk.end * (1 - 1e-12) && core.ended !== "edge") {
+    core.settle();
+    const { solids, orbit } = core.state;
+    const { isolation } = core.rates;
+    core.step(core.spanOf());
+    core.refresh();
+    farthest = Math.max(farthest, Math.abs(core.state.orbit / orbit - 1));
+    most = Math.max(most, core.state.solids / solids - 1);
+    past = solids < isolation ? Math.max(past, core.state.solids / isolation - 1) : past;
+  }
+  const { ended, standing, state } = core;
+  return { ended, standing, state, farthest, most, past };
+};
+
+test("a seed of a thousandth of an Earth at 1 AU that falls to where its torque ends and stands there ends with one mass within 3 percent at steps up to 8 times as long, none of which carries it over 0.06 of its orbit, adds over a quarter to it or takes it a hundredth past the mass that turns its pebbles back", () => {
+  const fine = loneSteps(1 / 8);
+  for (const share of [1, 1 / 2, 1 / 4]) {
+    const { ended, state, farthest, most, past } = loneSteps(share);
+    const told = `${share}: ${ended}, ${state.solids / fine.state.solids} of ${fine.state.solids / EARTH_MASS} Earths, ${farthest}, ${most}, ${past}`;
+    assert.ok(ended === "gas" && Math.abs(state.solids / fine.state.solids - 1) < 0.03, told);
+    assert.ok(farthest < 0.06 && most < 0.25 && past < 0.01, told);
+  }
+});
+
+test("a core that comes on planetesimals within a step stretches and tilts them by no more than a factor of e in one, and comes to that hour in under 100 steps", () => {
+  const come = 0.5 * MEGAYEAR;
+  const still = fortierDisk(1000);
+  const medium: Medium = {
+    ...still,
+    fill: (place, orbit, time) => {
+      still.fill(place, orbit, time);
+      place.solids *= time < come ? 0 : 1;
+    },
+  };
+  for (const mass of [0.01, 1, 100]) {
+    const seed = { mass: mass * EARTH_MASS, orbit: FORTIER.orbit, time: 0, edge: 0.1 * AU };
+    const core = coreOf(seed, medium);
+    let [most, steps] = [0, 0];
+    while (core.state.time < medium.end && steps < 1e4) {
+      steps += core.state.time < come ? 1 : 0;
+      core.settle();
+      const { eccentricity, inclination } = core.state;
+      core.step(core.spanOf());
+      core.refresh();
+      for (const [from, to] of [
+        [eccentricity || (core.middle?.cold ?? 0) ** 2, core.state.eccentricity],
+        [inclination || (core.middle?.cold ?? 0) ** 2 / 4, core.state.inclination],
+      ]) {
+        most = from > 0 ? Math.max(most, Math.abs(Math.log(to / from))) : most;
+      }
+    }
+    assert.ok(
+      core.state.eccentricity > 0 && most < 1.001 && steps < 100,
+      `${mass} Earths: ${most}, ${steps} steps`,
+    );
   }
 });

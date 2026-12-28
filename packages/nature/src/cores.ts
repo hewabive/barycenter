@@ -112,9 +112,11 @@ export const STEP = {
   leave: 0.01,
   time: 0.25,
   swarm: 0.5,
+  over: 2,
   first: YEAR,
   most: 4000,
 };
+const SWELLING_ROUNDS = 6;
 const SWARM_NUDGE = 1e-6;
 const NUDGED = 1 + SWARM_NUDGE;
 const NUDGED_LOG = Real.log(NUDGED);
@@ -240,7 +242,7 @@ export interface Core {
   stretchTo(stretch: number): void;
   settle(): void;
   spanOf(): number;
-  step(span: number): void;
+  step(asked: number): number;
 }
 
 const restingRates = (): CoreRates => ({
@@ -279,6 +281,11 @@ export function driftedBy(first: number, middle: number, span: number): number {
   return bend < 0 ? (first * span * Real.expm1(bend)) / bend : middle * span;
 }
 
+function fallenBy(first: number, half: number, beyond: number, span: number): number {
+  const fall = first === 0 ? 0 : (first - beyond) / half;
+  return fall > 0 ? (-first * Real.expm1(-fall * span)) / fall : beyond * span;
+}
+
 export const isStanding = (stood: boolean, first: number, beyond: number, moved: number) =>
   first * beyond < 0 || (stood && Math.abs(moved) < STEP.leave);
 
@@ -293,6 +300,19 @@ export function carriedBy(
   if (first * beyond >= 0) {
     return driftedBy(first, beyond, span);
   }
+  return settledBy(first, restOf(first, half, beyond, close, driftAt), span);
+}
+
+const settledBy = (first: number, rest: number, span: number) =>
+  -Math.sign(first) * rest * Real.expm1((-Math.abs(first) * span) / rest);
+
+function restOf(
+  first: number,
+  half: number,
+  beyond: number,
+  close: number,
+  driftAt: (moved: number) => number,
+): number {
   const way = Math.sign(first);
   let last = { at: 0, drift: Math.abs(first) };
   const step = (at: number, drift: number) => {
@@ -302,8 +322,7 @@ export function carriedBy(
   };
   const start = (Math.abs(half) * first) / (first - beyond);
   const pulled = (at: number) => way * driftAt(way * at);
-  const rest = bracketedRoot(pulled, 0, Math.abs(half), close, null, { start, step }).value;
-  return -way * rest * Real.expm1((-Math.abs(first) * span) / rest);
+  return bracketedRoot(pulled, 0, Math.abs(half), close, null, { start, step }).value;
 }
 
 export const emptyPlace = (): Place => ({
@@ -870,6 +889,27 @@ function fallenThrough({ time, orbit, solids, gas }: CoreState, drift: number, s
   return `at ${hour} years half a step of ${years} years takes a core of ${earths} Earths from ${from} to ${to} AU`;
 }
 
+function swellingSpanOf(filling: Filling, from: CoreState, most: number, span: number): number {
+  const beyond = (at: number) =>
+    filledAfterOf(filling, from.gas, at, from.solids) - from.gas - most;
+  let [low, high] = [0, span];
+  let [under, over] = [-most, beyond(span)];
+  if (over <= 0) {
+    return span;
+  }
+  const crossed = () => low + ((high - low) * under) / (under - over);
+  for (let round = 0; round < SWELLING_ROUNDS; round++) {
+    const at = crossed();
+    const off = beyond(at);
+    if (off > 0) {
+      [high, over, under] = [at, off, under / 2];
+    } else {
+      [low, under, over] = [at, off, over / 2];
+    }
+  }
+  return crossed();
+}
+
 export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
   const { star, flow = 1, turbulence } = medium;
   const place = emptyPlace();
@@ -1105,13 +1145,14 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       mill,
     };
   };
-  const stretchedOf = (from: CoreState, rates: CoreRates, span: number): [number, number] => {
-    const { squares, pull, bend, cold } = rates;
-    return [
-      swarmAfterOf(from.eccentricity || Real.pow(cold, 2), squares[0], pull[0], bend[0], span),
-      swarmAfterOf(from.inclination || Real.pow(cold, 2) / 4, squares[1], pull[1], bend[1], span),
-    ];
-  };
+  const squaresOf = ({ eccentricity, inclination }: CoreState, { cold }: CoreRates) => [
+    eccentricity || Real.pow(cold, 2),
+    inclination || Real.pow(cold, 2) / 4,
+  ];
+  const stretchedOf = (from: CoreState, rates: CoreRates, span: number) =>
+    squaresOf(from, rates).map((square, along) =>
+      swarmAfterOf(square, rates.squares[along], rates.pull[along], rates.bend[along], span),
+    );
   const advance = (
     from: CoreState,
     rates: CoreRates,
@@ -1150,6 +1191,27 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       ground: from.ground + ground,
       pieces: from.pieces + pieces,
     };
+  };
+  const calmFor = (from: CoreState, rates: CoreRates) => {
+    const { squares, pull, bend, mill } = rates;
+    const most = stepShare * STEP.swarm;
+    const spans = squaresOf(from, rates).map((square, along) =>
+      square > 0 && squares[along] > 0
+        ? swarmSpanOf(
+            pull[along] + bend[along] * Real.log(square / squares[along]),
+            bend[along],
+            most,
+          )
+        : Number.POSITIVE_INFINITY,
+    );
+    return Math.min(...spans, most / Math.max(mill.grind, Number.MIN_VALUE));
+  };
+  const roomFor = ({ solids, gas }: CoreState, { pebbles, isolation }: CoreRates) => {
+    const mass = solids + gas;
+    const most = stepShare * STEP.growth * mass;
+    return growing.isolated === undefined && pebbles > 0
+      ? Math.min(most, (1 + STEP.rest) * isolation - mass)
+      : most;
   };
   const state: CoreState = {
     time: seed.time,
@@ -1210,61 +1272,64 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     spanOf: () => {
       const { rates } = growing;
       const now = growing.state;
-      return Math.min(
+      const span = Math.min(
         medium.end - now.time,
         stepShare * STEP.time * Math.max(now.time, STEP.first),
-        (stepShare * STEP.growth * (now.solids + now.gas)) /
-          Math.max(rates.solids + Math.max(0, rates.gas), Number.MIN_VALUE),
-        (stepShare * STEP.growth * (now.gas + STEP.envelope * now.solids)) /
-          Math.max(rates.gas, Number.MIN_VALUE),
+        roomFor(now, rates) / Math.max(rates.solids, Number.MIN_VALUE),
         growing.held || growing.standing
           ? Number.POSITIVE_INFINITY
           : (stepShare * STEP.drift * now.orbit) /
               Math.max(Math.abs(rates.drift), Number.MIN_VALUE),
-        swarmSpanOf(rates.pull[0], rates.bend[0], stepShare * STEP.swarm),
-        swarmSpanOf(rates.pull[1], rates.bend[1], stepShare * STEP.swarm),
-        (stepShare * STEP.swarm) / Math.max(rates.mill.grind, Number.MIN_VALUE),
+        calmFor(now, rates),
       );
+      const swelling = stepShare * STEP.growth * (now.gas + STEP.envelope * now.solids);
+      return rates.filling === null ? span : swellingSpanOf(rates.filling, now, swelling, span);
     },
-    step: (span) => {
+    step: (asked) => {
       const now = growing.state;
       const { rates } = growing;
-      const moving = growing.held ? 0 : 1;
+      const first = growing.held ? 0 : rates.drift;
+      const farthest = stepShare * STEP.drift * now.orbit;
       const halt = haltOf(seed.edge, now.solids + now.gas, star);
-      const halfway = now.orbit + (moving * rates.drift * span) / 2;
-      const middle = advance(
-        now,
-        rates,
-        span / 2,
-        growing.standing ? Math.max(halt, halfway) : halfway,
-      );
-      if (!(middle.orbit > 0)) {
-        throw new Error(fallenThrough(now, rates.drift, span));
+      const triedOver = (span: number) => {
+        const pushed = Math.max(-farthest / 2, Math.min(farthest / 2, (first * span) / 2));
+        const half = growing.standing ? Math.max(halt - now.orbit, pushed) : pushed;
+        const middle = advance(now, rates, span / 2, now.orbit + half);
+        if (!(middle.orbit > 0)) {
+          throw new Error(fallenThrough(now, first, span));
+        }
+        const met = ratesOf(middle);
+        const beyond = growing.held ? 0 : met.drift;
+        if (!(first * beyond < 0)) {
+          return { span, beyond, met, drifted: fallenBy(first, half, beyond, span) };
+        }
+        const at = (moved: number) => ratesOf({ ...middle, orbit: now.orbit + moved });
+        const close = STEP.rest * now.orbit;
+        const rest = restOf(first, half, beyond, close, (moved) => at(moved).drift);
+        const way = Math.sign(first) * rest;
+        return { span, beyond, met: at(way), drifted: settledBy(first, rest, span) };
+      };
+      const allowedOver = ({ span, met, drifted }: ReturnType<typeof triedOver>) => {
+        return Math.min(
+          (farthest * span) / Math.max(Math.abs(drifted), Number.MIN_VALUE),
+          roomFor(now, rates) / Math.max(met.solids, Number.MIN_VALUE),
+          calmFor(now, met),
+        );
+      };
+      let tried = triedOver(asked);
+      for (let allowed = allowedOver(tried); allowed < tried.span; ) {
+        tried = triedOver(Math.max(allowed, tried.span / STEP.over));
+        allowed = STEP.over * allowedOver(tried);
       }
-      const second = ratesOf(middle);
-      const drifted = carriedBy(
-        moving * rates.drift,
-        middle.orbit - now.orbit,
-        moving * second.drift,
-        span,
-        STEP.rest * now.orbit,
-        (moved) => ratesOf({ ...middle, orbit: now.orbit + moved }).drift,
-      );
+      const { span, beyond, met, drifted } = tried;
       growing.standing =
-        !growing.held &&
-        isStanding(growing.standing, moving * rates.drift, second.drift, drifted / now.orbit);
-      growing.state = advance(
-        now,
-        second,
-        span,
-        Math.max(halt, now.orbit + drifted),
-        second,
-        rates.zone,
-      );
-      growing.middle = second;
+        !growing.held && isStanding(growing.standing, first, beyond, drifted / now.orbit);
+      growing.state = advance(now, met, span, Math.max(halt, now.orbit + drifted), met, rates.zone);
+      growing.middle = met;
       if (growing.state.orbit <= halt) {
         growing.ended = "edge";
       }
+      return span;
     },
   };
   growing.refresh();

@@ -1206,8 +1206,7 @@ export function formingOf(
         const left = target - core.state.time;
         const span = Math.min(core.spanOf(), left);
         enter(entry);
-        core.step(span);
-        if (span >= left) {
+        if (core.step(span) >= left) {
           core.state.time = target;
         }
         gather(entry, from);
