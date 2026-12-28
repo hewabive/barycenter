@@ -19,8 +19,9 @@ import {
 } from "../bin/examples.ts";
 import { laidWithin, type Told } from "../bin/laying.ts";
 import { flaggedIn, foundNowhere, givenUpLine, shortLine } from "../bin/picked.ts";
+import type { Body, Sketch } from "../src/index.ts";
 import { ENDLESS } from "./endless.ts";
-import { type Kept, keptNow, type Listed, PICKED } from "./examples.ts";
+import { type Kept, keptNow, type Listed, PICKED, takerOf, toldIn } from "./examples.ts";
 import { PICKS, type Pick, type Picked } from "./picks.ts";
 
 const madeFor = ({ count, rungs = 1 }: Pick) =>
@@ -53,6 +54,32 @@ test("a file of examples made without a seed is stale, whatever else it holds", 
     `${head} without 72 short of mooned, eyed`,
   );
   assert.equal(staleOf({ ...whole, head: headWithout(head, [], ["mooned"]) }, head).length, 1);
+});
+
+test("a pick is asked of the bodies of a seed until the seed has given all it can take", () => {
+  const rungs: Record<string, number> = { b: 0, c: 0, d: 1, e: 1, f: 0 };
+  const system = { bodies: ["a", "b", "c", "d", "e", "f"].map((name) => ({ name })) } as Sketch;
+  const asked: string[] = [];
+  const pick: Pick = {
+    plan: { star: null },
+    most: 10,
+    count: 1,
+    rungs: 2,
+    where: ({ name }: Body) => {
+      asked.push(name);
+      return name in rungs;
+    },
+    rungOf: ({ name }: Body) => rungs[name],
+  };
+  const told = toldIn(pick, system, 7);
+  assert.deepEqual(asked, ["a", "b", "c", "d"]);
+  const taker = takerOf(pick);
+  taker.offer(7, told);
+  assert.deepEqual(taker.listed, [
+    [7, "b"],
+    [7, "d"],
+  ]);
+  assert.ok(taker.full());
 });
 
 test("a pick is sought past its last kept seed, and to its own most when it lacks one", () => {

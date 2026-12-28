@@ -61,14 +61,24 @@ export function foundIn(key: string, seed: number): Found {
   return Object.fromEntries(
     picks
       .filter((picked) => seed <= PICKS[picked].most)
-      .map((picked) => [
-        picked,
-        system.bodies.flatMap((body): Told[] => {
-          const told = toldOf(PICKS[picked], body, system, seed);
-          return told === null ? [] : [told];
-        }),
-      ]),
+      .map((picked) => [picked, toldIn(PICKS[picked], system, seed)]),
   );
+}
+
+export function toldIn(pick: Pick, system: Sketch, seed: number): Told[] {
+  const { offer, full } = takerOf(pick);
+  const found: Told[] = [];
+  for (const body of system.bodies) {
+    if (full()) {
+      break;
+    }
+    const told = toldOf(pick, body, system, seed);
+    if (told !== null) {
+      found.push(told);
+      offer(seed, [told]);
+    }
+  }
+  return found;
 }
 
 export function takerOf(pick: Pick): Taker {
