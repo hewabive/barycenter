@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ALUMINIUM } from "../src/aluminium.ts";
 import { cloudOf } from "../src/cloud.ts";
 import { TURBULENCE } from "../src/disks.ts";
 import {
@@ -294,6 +295,20 @@ test("grains that break at 1 m/s grow as large as in models 7, 9 and 2 of Pinill
 });
 
 const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
+
+test("the first solids, from which aluminium 26 is counted, are of the hour a Sun's disk is hottest at 1 AU", () => {
+  const { level } = gasDiskOf(star, cloudOf(3), 0.5);
+  const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+  let [hottest, hour] = [0, 0];
+  for (let time = 0.02 * MEGAYEAR; time < 0.6 * MEGAYEAR; time += 0.005 * MEGAYEAR) {
+    level.readAt(AU, time, place);
+    if (place.heat > hottest) {
+      [hottest, hour] = [place.heat, time];
+    }
+  }
+  assert.ok(Math.abs(hour - ALUMINIUM.begins) < 0.02 * MEGAYEAR, `${hour / MEGAYEAR}`);
+  assert.ok(hottest > 1080 && hottest < 1180, `${hottest}`);
+});
 
 test("a trap springs once the gas at its place has turned as often as it asks on the mean, gas new from the cloud having turned not once: past the reach of what falls it keeps up with the turns since the start, within it it waits until little falls", () => {
   const cloud = cloudOf(3);

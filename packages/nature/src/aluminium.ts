@@ -2,7 +2,7 @@ import { YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 
 export const ALUMINIUM = {
-  begins: 0.2e6 * YEAR,
+  begins: 0.1e6 * YEAR,
   life: (0.717e6 * YEAR) / Math.LN2,
   heat: 1.085e7,
 };
