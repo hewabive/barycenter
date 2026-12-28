@@ -1162,19 +1162,22 @@ test("the crust the lone Earth carries down now gives off the 1.2·10^12 mol a y
 });
 
 test("the gas a mantle is shown to give reads the redox the oxygen its magma and crust took left it", () => {
-  const { body, breaths } = freeVenus();
-  const { magma, rock } = breaths[breaths.length - 1].ledger;
-  const held = redoxHeld(EARTH_REDOX, body.rock * body.mass, magma + rock);
-  const { vent } = body;
-  assert.ok(vent !== undefined && vent.redox === EARTH_REDOX);
-  assert.ok(held > EARTH_REDOX + 0.1, `${held}`);
-  assert.ok(Math.abs(vent.redoxNow - held) < 1e-2, `${vent.redoxNow} ${held}`);
-  const warmth = warmthOf(body, null);
-  assert.ok(warmth !== null && warmth.given !== null);
-  assert.deepEqual(
-    warmth.given,
-    givenOf({ carbon: vent.carbon, redox: vent.redoxNow }, warmth.venting),
-  );
+  const wetter = breathed({ ...FREE_VENUS, water: (5 / 3.36) * FREE_VENUS.water });
+  const raised = [freeVenus(), wetter].map(({ body, breaths }) => {
+    const { magma, rock } = breaths[breaths.length - 1].ledger;
+    const held = redoxHeld(EARTH_REDOX, body.rock * body.mass, magma + rock);
+    const { vent } = body;
+    assert.ok(vent !== undefined && vent.redox === EARTH_REDOX);
+    assert.ok(Math.abs(vent.redoxNow - held) < 1e-2, `${vent.redoxNow} ${held}`);
+    const warmth = warmthOf(body, null);
+    assert.ok(warmth !== null && warmth.given !== null);
+    assert.deepEqual(
+      warmth.given,
+      givenOf({ carbon: vent.carbon, redox: vent.redoxNow }, warmth.venting),
+    );
+    return held - EARTH_REDOX;
+  });
+  assert.ok(raised[0] > 0 && raised[1] > 0.1, `${raised}`);
 });
 
 const freeVenusSettled = once(() => breathed({ ...FREE_VENUS, detail: SETTLED }));

@@ -1,5 +1,5 @@
 import { DEGASSING, oxygenOver, redoxUnder } from "./heat.ts";
-import { denseAt, type Layer, rockHeatAt } from "./interior.ts";
+import { denseAt, type Layer, meltSpanAt, rockHeatAt } from "./interior.ts";
 import { GRAVITY, meltingAt } from "./physics.ts";
 import * as Real from "./real.ts";
 import { henryIn, WATER_TRIPLE, waterVapor } from "./vapor.ts";
@@ -77,26 +77,63 @@ export function mantleOf(layers: Layer[]): Mantle | null {
   return { above, depth };
 }
 
+interface MeltCurve {
+  heats: number[];
+  melts: number[];
+}
+
+function meltCurveOf({ above, depth }: Mantle, press: number, steam: number): MeltCurve {
+  const bends = depth
+    .flatMap((deep, at) => {
+      const pressure = press + deep;
+      const rise = rockHeatAt(1, pressure);
+      const thaws = meltingAt(pressure, steam);
+      const flows = (thaws + meltSpanAt(pressure)) / rise;
+      const over = above[Math.max(0, at - 1)];
+      const under = above[Math.min(above.length - 1, at + 1)];
+      const pace = (under - over) / 2 / (flows - thaws / rise);
+      return [
+        { heat: thaws / rise, turn: pace },
+        { heat: flows, turn: -pace },
+      ];
+    })
+    .sort((left, right) => left.heat - right.heat);
+  const heats = bends.map(({ heat }) => heat);
+  const melts = [0];
+  let pace = 0;
+  for (let at = 1; at < bends.length - 1; at++) {
+    pace += bends[at - 1].turn;
+    melts.push(melts[at - 1] + pace * (heats[at] - heats[at - 1]));
+  }
+  melts.push(above[above.length - 1]);
+  return { heats, melts };
+}
+
+function spanWith(from: number[], value: number): number {
+  let [low, high] = [0, from.length - 1];
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    [low, high] = from[middle] > value ? [low, middle] : [middle, high];
+  }
+  return low;
+}
+
 export function moltenIn(
-  { above, depth }: Mantle,
+  mantle: Mantle,
   rock: number,
   ground: number,
   press: number,
   steam: number,
 ): number {
+  const { heats, melts } = meltCurveOf(mantle, press, steam);
   const heat = Math.max(rock, ground / rockHeatAt(1, press));
-  let thaw = 0;
-  for (let level = 0; level < depth.length; level++) {
-    const pressure = press + depth[level];
-    const limit = meltingAt(pressure, steam) / rockHeatAt(1, pressure);
-    if (limit > heat) {
-      return level === 0
-        ? 0
-        : above[level - 1] + ((heat - thaw) / (limit - thaw)) * (above[level] - above[level - 1]);
-    }
-    thaw = limit;
+  const last = heats.length - 1;
+  if (heat <= heats[0] || heat >= heats[last]) {
+    return heat <= heats[0] ? 0 : melts[last];
   }
-  return above[above.length - 1];
+  const at = spanWith(heats, heat);
+  const along = (heat - heats[at]) / (heats[at + 1] - heats[at]);
+  return melts[at] + along * (melts[at + 1] - melts[at]);
 }
 
 export interface Stored {
@@ -109,73 +146,31 @@ export type Held = (store: number, press: number, steam: number) => Stored;
 const NOTHING_STORED: Stored = { heat: 0, melt: 0 };
 
 function heatTable(mantle: Mantle, press: number, steam: number): (store: number) => Stored {
-  const { above, depth } = mantle;
-  const whole = above[above.length - 1];
-  const limits = depth.map((deep) => meltingAt(press + deep, steam) / rockHeatAt(1, press + deep));
-  const reach: number[] = [];
-  for (const limit of limits) {
-    reach.push(Math.max(limit, reach[reach.length - 1] ?? limit));
+  const { heats, melts } = meltCurveOf(mantle, press, steam);
+  const stores = [0];
+  for (let at = 1; at < heats.length; at++) {
+    const warmed = ((heats[at] - heats[at - 1]) * (melts[at] + melts[at - 1])) / 2;
+    stores.push(stores[at - 1] + MAGMA_HEAT * warmed + MAGMA_LATENT * (melts[at] - melts[at - 1]));
   }
-  const kinks = [...limits].sort((left, right) => left - right);
-  const molten = (heat: number) => {
-    let [low, high] = [0, limits.length];
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      [low, high] = reach[middle] > heat ? [low, middle] : [middle + 1, high];
-    }
-    if (low === limits.length) {
-      return whole;
-    }
-    if (low === 0) {
-      return 0;
-    }
-    const [thaw, limit] = [limits[low - 1], limits[low]];
-    return above[low - 1] + ((heat - thaw) / (limit - thaw)) * (above[low] - above[low - 1]);
-  };
-  const parts = kinks.slice(1).map((to, at) => {
-    const from = kinks[at];
-    const wide = to - from;
-    const first = molten(from + wide / 4);
-    const last = molten(from + (3 * wide) / 4);
-    const slope = wide > 0 ? (2 * (last - first)) / wide : 0;
-    return { from, wide, start: first - (slope * wide) / 4, slope };
-  });
-  const warmths = [0];
-  for (const { wide, start, slope } of parts) {
-    warmths.push(warmths[warmths.length - 1] + wide * (start + (slope * wide) / 2));
-  }
-  const top = kinks[kinks.length - 1];
-  const full = MAGMA_LATENT * whole + MAGMA_HEAT * warmths[warmths.length - 1];
+  const last = heats.length - 1;
   return (store: number) => {
     if (!(store > 0)) {
       return NOTHING_STORED;
     }
-    if (store >= full) {
-      return { heat: top + (store - full) / (MAGMA_HEAT * whole), melt: whole };
+    if (store >= stores[last]) {
+      const over = (store - stores[last]) / (MAGMA_HEAT * melts[last]);
+      return { heat: heats[last] + over, melt: melts[last] };
     }
-    let below = 0;
-    for (const [at, { from, wide, start, slope }] of parts.entries()) {
-      const end = start + slope * wide;
-      const warm = MAGMA_HEAT * warmths[at];
-      if (store <= MAGMA_LATENT * start + warm) {
-        const melt = Math.min(start, Math.max(below, (store - warm) / MAGMA_LATENT));
-        return { heat: from, melt };
-      }
-      if (store <= MAGMA_LATENT * end + MAGMA_HEAT * warmths[at + 1]) {
-        const [a, b, c] = [
-          (MAGMA_HEAT * slope) / 2,
-          MAGMA_LATENT * slope + MAGMA_HEAT * start,
-          MAGMA_LATENT * start + warm - store,
-        ];
-        const into = Math.min(
-          wide,
-          Math.max(0, a > 0 ? (2 * -c) / (b + Math.sqrt(b * b - 4 * a * c)) : -c / b),
-        );
-        return { heat: from + into, melt: start + slope * into };
-      }
-      below = end;
-    }
-    return { heat: top, melt: whole };
+    const at = spanWith(stores, store);
+    const wide = heats[at + 1] - heats[at];
+    const slope = wide > 0 ? (melts[at + 1] - melts[at]) / wide : 0;
+    const [a, b, c] = [
+      (MAGMA_HEAT * slope) / 2,
+      MAGMA_LATENT * slope + MAGMA_HEAT * melts[at],
+      stores[at] - store,
+    ];
+    const into = Math.min(wide, Math.max(0, (2 * -c) / (b + Math.sqrt(b * b - 4 * a * c)) || 0));
+    return { heat: heats[at] + into, melt: melts[at] + slope * into };
   };
 }
 

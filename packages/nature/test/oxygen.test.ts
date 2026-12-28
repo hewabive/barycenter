@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { givenOf } from "../src/heat.ts";
-import { solidOf, solidusAt, solidusFall } from "../src/interior.ts";
+import { meltSpanAt, rockHeatAt, solidOf, solidusAt, solidusFall } from "../src/interior.ts";
 import {
   type Cover,
   ferricBars,
@@ -71,6 +71,18 @@ test("rock starts to melt deep down where it is found to", () => {
     assert.ok(solidusAt(pressure + 2e9) > solidusAt(pressure), `${pressure}`);
   }
   assert.ok(Math.abs(meltingAt(1e9, 0) - 1400 - 127.8) < 1, `${meltingAt(1e9, 0)}`);
+});
+
+test("rock is liquid deep down where it is found to be, always over where it starts to melt", () => {
+  const liquidAt = (pressure: number) => solidusAt(pressure) + meltSpanAt(pressure);
+  assert.ok(Math.abs(liquidAt(135e9) - 4725) < 150, `${liquidAt(135e9)}`);
+  for (const pressure of [10e9, 20e9]) {
+    const step = liquidAt(pressure * 1.001) / liquidAt(pressure * 0.999);
+    assert.ok(Math.abs(step - 1) < 0.025, `${pressure}: ${step}`);
+  }
+  for (let pressure = 0; pressure < 1e12; pressure += 1e9) {
+    assert.ok(meltSpanAt(pressure) > 120, `${pressure}: ${meltSpanAt(pressure)}`);
+  }
 });
 
 test("rock under steam starts to melt cooler, as its melt holds water", () => {
@@ -155,27 +167,41 @@ test("at a fixed mass of steam, a heavier gas raises water's partial pressure, s
   }
 });
 
-test("a mantle is molten from its ground down to where its adiabat meets its solidus", () => {
+test("rock melts evenly with its heat from its solidus to its liquidus, at the pressure it is under", () => {
+  for (const pressure of [0, 5e9, 15e9, 45e9, 135e9]) {
+    const rock = { above: [0, 1], depth: [pressure, pressure] };
+    const rise = rockHeatAt(1, pressure);
+    for (const share of [0, 0.1, 0.5, 0.9, 1]) {
+      const heat = (meltingAt(pressure, 0) + share * meltSpanAt(pressure)) / rise;
+      const melt = moltenIn(rock, heat, 0, 0, 0);
+      assert.ok(Math.abs(melt - share) < 1e-9, `${pressure}: ${melt} for ${share}`);
+    }
+  }
+});
+
+test("the Earth's mantle is liquid down to 45 to 50 GPa under a ground of 2450 K, and to its foot only over 2800 K, as Andrault and others find", () => {
+  for (const pressure of [45e9, 50e9]) {
+    const ground = (meltingAt(pressure, 0) + meltSpanAt(pressure)) / rockHeatAt(1, pressure);
+    assert.ok(Math.abs(ground - 2450) < 150, `${pressure}: ${ground}`);
+  }
   const mantle = mantleOf(solidOf(EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
   assert.ok(mantle !== null);
   const share = (heat: number) => moltenIn(mantle, heat, 0, 0, 0) / MANTLE;
   assert.equal(share(1300), 0);
-  assert.ok(between(share(1600), 0.02, 0.05), `${share(1600)}`);
-  assert.ok(between(share(2000), 0.07, 0.11), `${share(2000)}`);
+  assert.ok(share(1600) > 0 && share(2000) > 4 * share(1600), `${share(1600)} ${share(2000)}`);
   assert.ok(between(share(2300), 0.4, 0.8), `${share(2300)}`);
-  assert.ok(Math.abs(share(2700) - 1) < 1e-5, `${share(2700)}`);
+  assert.ok(share(2800) < 0.99, `${share(2800)}`);
+  assert.ok(Math.abs(share(3100) - 1) < 1e-5, `${share(3100)}`);
   const light = 0.107 * EARTH_MASS;
   const mars = mantleOf(solidOf(light, { iron: 0.24, rock: 0.76, ice: 0 }).layers);
   assert.ok(mars !== null);
   assert.ok(moltenIn(mars, 2000, 0, 0, 0) / (0.76 * light) > 4 * share(2000));
 });
 
-test("the melt of the Earth's dry mantle grows by no more than a twentieth of the mantle over 10 K of its warmth", {
-  todo: "it melts 0.147 of itself at 2100 K and 0.356 at 2110 K, as its melting point over its adiabat falls with depth where rock changes its phase: issue #306, layers.md",
-}, () => {
+test("the melt of the Earth's dry mantle grows by no more than a twentieth of the mantle over 10 K of its warmth", () => {
   const mantle = mantleOf(solidOf(EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
   assert.ok(mantle !== null);
-  for (let heat = 1400; heat < 2700; heat += 10) {
+  for (let heat = 1400; heat < 3100; heat += 10) {
     const grown = (moltenIn(mantle, heat + 10, 0, 0, 0) - moltenIn(mantle, heat, 0, 0, 0)) / MANTLE;
     assert.ok(grown <= 0.05, `${heat}: ${grown}`);
   }

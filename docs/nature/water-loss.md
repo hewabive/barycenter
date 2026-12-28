@@ -38,3 +38,7 @@ Tests: `packages/nature/test/outflow.test.ts`, `wind.test.ts`, `given.test.ts`; 
 ## How close is close enough
 
 In `outflow.test.ts`: "pure steam": 0.01 of the oxygen's share, 3 percent of the water, 0.1 to 100 W/m². "steam drags": 0.01 of carbon dioxide's share, threshold light of oxygen within 15, others 4 percent. "a minor gas": 10^-6. "carbon dioxide leaves": 5 percent. "hands its hydrogen": 10^-3 a decade. "split in two": 2 percent.
+
+## Known wrong
+
+- An ocean that light holds molten under its steam freezes later the longer the steps of its past: at 0.01 of water on LHS 1140 c and on LTT 1445 A b turning fast by 4 percent at detail 1 over 8, by 0.8 at 2 and by 0.2 at 4 (computed here; the cause is not traced). An air that hangs on millibars is then kept at one detail and lost at another.

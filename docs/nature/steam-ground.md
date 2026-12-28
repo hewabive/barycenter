@@ -26,5 +26,5 @@ Tests: `packages/nature/test/steam.test.ts`; gate `venus`, `twins` (`rows.ts`).
 
 ## Known wrong
 
-- Oxygen beside steam is taken as nitrogen, as no published column of steam with dense oxygen is known: on the free Venus rows at detail 1 after their last magma ocean, 27 to 154 bar of it beside 27 to 227 bar of steam lower the ground 14 to 73 K, the 2 oceans standing at 1128 K at 31.6 million years where without it they would stand 21 K higher (computed here).
-- The oxygen of the free Venus rows hangs on the detail of their past: 132 bar at detail 1 against 133 at 8 for 2 oceans, and 235 against 236 for 3.36 (computed here), as their melt's heat is read as a step ends.
+- Oxygen beside steam is taken as nitrogen, as no published column of steam with dense oxygen is known: on the free Venus rows at detail 1 after their last magma ocean, 7 to 839 bar of it beside 24 to 339 bar of steam lower the ground 9 to 100 K, the 2 oceans standing at 1124 K at 31.6 million years where without it they would stand 24 K higher (computed here).
+- The oxygen of the free Venus rows hangs on the detail of their past: 139 bar at detail 1 against 140 at 8 for 2 oceans, and 253 against 257 for 3.36 (computed here), as their melt's heat is read as a step ends.

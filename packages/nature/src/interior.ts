@@ -208,6 +208,9 @@ const SOLIDUS_MIDDLE = [1661.2, 1.336e9, 7.437];
 const SOLIDUS_DEEP = [2081.8, 101.69e9, 1.226];
 const SOLIDUS_DEEP_FROM = 20e9;
 export const SOLIDUS_REACH = 140e9;
+const LIQUIDUS = [1780 + 273.15, 45e-9, -2e-18];
+const LIQUIDUS_MIDDLE = [1982.1, 6.594e9, 5.374];
+const LIQUIDUS_DEEP = [2006.8, 34.65e9, 1.844];
 const WET_FALL = [43, 0.75];
 const WET_HELD = [12, 0.6, 1];
 const EMPTY: Interior = {
@@ -529,12 +532,21 @@ function curveAt(curve: number[], pressure: number): number {
   return curve[0] + curve[1] * pressure + curve[2] * pressure * pressure;
 }
 
-export function solidusAt(pressure: number): number {
+const meltCurve = (shallow: number[], middle: number[], deep: number[], pressure: number) => {
   if (pressure <= SOLIDUS_MOST) {
-    return curveAt(SOLIDUS, pressure);
+    return curveAt(shallow, pressure);
   }
-  const [base, scale, power] = pressure <= SOLIDUS_DEEP_FROM ? SOLIDUS_MIDDLE : SOLIDUS_DEEP;
+  const [base, scale, power] = pressure <= SOLIDUS_DEEP_FROM ? middle : deep;
   return base * Real.pow(pressure / scale + 1, 1 / power);
+};
+
+export function solidusAt(pressure: number): number {
+  return meltCurve(SOLIDUS, SOLIDUS_MIDDLE, SOLIDUS_DEEP, pressure);
+}
+
+export function meltSpanAt(pressure: number): number {
+  const known = Math.min(pressure, SOLIDUS_REACH);
+  return meltCurve(LIQUIDUS, LIQUIDUS_MIDDLE, LIQUIDUS_DEEP, known) - solidusAt(known);
 }
 
 export function solidusRise(pressure: number): number {
