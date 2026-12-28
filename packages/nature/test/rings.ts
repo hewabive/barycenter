@@ -11,7 +11,9 @@ import {
   surveySystem,
   wrapped,
 } from "../src/index.ts";
-import { EARTH_MASS, hillOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
+import { MOON_REST } from "../src/moons.ts";
+import { EARTH_MASS, GRAVITY, hillOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
+import { yieldOf } from "../src/tides.ts";
 import type { Disk } from "../src/types.ts";
 import { spread } from "./spread.ts";
 import { grownSince, sketched, sprungSince, surveyed } from "./systems.ts";
@@ -272,6 +274,12 @@ export function cradlesOf(seeds: number[]): Cradles {
   return { cradles, tipped };
 }
 
+function lastsOf(moon: number, host: Body["physics"], from: number): number {
+  const { mass, radius, ice, tide = null } = host;
+  const drawn = Math.sqrt(GRAVITY * (mass + moon)) * radius ** 5;
+  return from ** 6.5 / (19.5 * yieldOf({ mass, radius, ice, tide }) * (moon / mass) * drawn);
+}
+
 export function nestedOf(seeds: number[]): number[] {
   return [3e6 * YEAR, 3e7 * YEAR, GROWN_MOST, null].map((age) => {
     let count = 0;
@@ -291,6 +299,9 @@ export function nestedOf(seeds: number[]): number[] {
         assert.ok(body.physics.orbit < 0.34 * hold, `seed ${seed}, ${body.name}`);
         assert.ok(body.physics.orbit >= 1.4 * moon.physics.radius, `seed ${seed}, ${body.name}`);
         assert.ok(hold > 9 * moon.physics.radius, `seed ${seed}, ${body.name}`);
+        const lasts = lastsOf(body.physics.mass, moon.physics, MOON_REST * hold);
+        const said = `${bodies[0].physics.age / GIGAYEAR} billion years, its tide allows ${lasts / GIGAYEAR}`;
+        assert.ok(bodies[0].physics.age < lasts, `seed ${seed}, ${body.name}: ${said}`);
       }
     }
     return count;
