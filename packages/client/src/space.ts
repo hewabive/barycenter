@@ -62,9 +62,19 @@ import {
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { brightOf, hoodOf, lentBy, overcast, slitsOf, spreadOver, unhidden } from "./bared.ts";
+import {
+  brightOf,
+  hoodOf,
+  lentBy,
+  overcast,
+  pastEdge,
+  slitsOf,
+  spreadOver,
+  unhidden,
+} from "./bared.ts";
 import { type Beam, createBeam } from "./beams.ts";
 import {
+  BARE,
   createBelt,
   createCocoon,
   createCrossing,
@@ -77,6 +87,7 @@ import {
   HAZE_SHOWN,
   type Mist,
   type Shroud,
+  type Sight,
 } from "./belts.ts";
 import { createLooks, type Lent, type Look, type Paint } from "./bodies.ts";
 import { bridgeDepth, createBridge } from "./bridges.ts";
@@ -135,7 +146,7 @@ import {
 } from "./shaders.ts";
 import { openFar } from "./sight.ts";
 import { createSmoke } from "./smoke.ts";
-import { lumaOf } from "./spectra.ts";
+import { LUMA, lumaOf } from "./spectra.ts";
 import { createAnnulus, createWhirls, raisedOver } from "./whirls.ts";
 
 export interface Probe {
@@ -1509,6 +1520,38 @@ export function createSpace(
     });
     return slits === null ? null : { ...slits, axis };
   };
+  type Glaring = {
+    look: Look;
+    light: number;
+    open: { cover: ReturnType<typeof screenOf> | null };
+    toward: Vector3;
+  };
+  const sightPast = (
+    { look, light, open, toward }: Glaring,
+    lens: { x: number; y: number },
+  ): Sight => {
+    const tint = [look.ember.r, look.ember.g, look.ember.b];
+    const whole = lumaOf(tint);
+    const sent = gaze.lens ? light * PER_TURN * exposure.value : 0;
+    const edge = pastEdge(toward, lens);
+    const cover = open.cover;
+    const middle = cover?.place.clone().sub(camera.position) ?? new Vector3();
+    const near = middle.length();
+    const shut =
+      cover === null
+        ? 0
+        : Math.asin(Math.min(1, (cover.ball * cover.look.flat) / near)) -
+          middle.angleTo(places[look.body.id].clone().sub(camera.position));
+    return {
+      kept: (off) =>
+        tint.reduce(
+          (sum, shine, at) =>
+            sum + ((LUMA[at] * shine) / whole) * Math.exp((-sent * shine) / off ** 2),
+          0,
+        ),
+      least: (far) => Math.max(edge, near < far ? shut : 0),
+    };
+  };
   const expose = () => {
     if (shooting === null) {
       return;
@@ -1615,11 +1658,12 @@ export function createSpace(
       const { ember } = one.look;
       shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light * exposure.value);
     });
-    for (const haze of spread.drifts) {
+    for (const [at, haze] of spread.drifts.entries()) {
       const star = found.find(({ look }) => look === haze.owner);
-      const { r, g, b } = haze.owner.ember;
-      const glare = gaze.lens && star ? star.light * Math.min(r, g, b) * PER_TURN : 0;
-      haze.mesh.visible = haze.show(exposure.value, glare * exposure.value);
+      spread.films[at].group.visible = haze.show(
+        exposure.value,
+        star === undefined ? BARE : sightPast(star, lens),
+      );
     }
     for (const { mesh, peak } of beams) {
       mesh.visible = peak * exposure.value > HAZE_SHOWN;
@@ -2298,8 +2342,8 @@ export function createSpace(
     }
     smoke.draw(camera, settled, gaze.measured || mist === null ? grade.share : FINEST / texel);
     if (gaze.measured && shooting !== null) {
-      for (const [at, film] of films.entries()) {
-        if (drifts[at].mesh.visible) {
+      for (const film of films) {
+        if (film.group.visible) {
           film.cut();
           film.look(camera, grade.maps);
         }

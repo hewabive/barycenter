@@ -13,6 +13,7 @@ import {
 import { Color, type ShaderMaterial, Vector3 } from "three";
 import {
   AHEAD,
+  BARE,
   clearest,
   createBelt,
   createHaze,
@@ -184,7 +185,7 @@ test("a belt too thin for the plain view has a layer in the realistic one, as fa
     let [low, high] = [0, 1e9];
     for (let turn = 0; turn < 80; turn++) {
       const middle = (low + high) / 2;
-      [low, high] = show(middle, 0) ? [low, middle] : [middle, high];
+      [low, high] = show(middle, BARE) ? [low, middle] : [middle, high];
     }
     return high;
   };
@@ -207,11 +208,11 @@ test("a layer is drawn out to the farthest place where the exposure shows it", (
   );
   assert.ok(haze !== null);
   const { brim, hull } = (haze.mesh.material as ShaderMaterial).uniforms;
-  assert.equal(haze.show(1e-3, 0), false);
-  assert.equal(haze.show(100, 0), true);
+  assert.equal(haze.show(1e-3, BARE), false);
+  assert.equal(haze.show(100, BARE), true);
   assert.ok(brim.value.x > 1.8 && brim.value.x < 3, `${brim.value.x}`);
   assert.ok(brim.value.y < 0.02 * hull.value.y, `${brim.value.y} of ${hull.value.y}`);
-  assert.equal(haze.show(1e7, 0), true);
+  assert.equal(haze.show(1e7, BARE), true);
   assert.ok(brim.value.x > 390 && brim.value.y > 0.9 * hull.value.y);
 });
 
@@ -219,7 +220,7 @@ test("no dust shines through the glare of its star brighter than the bound on wh
   const sent = AHEAD.map((angle) => sentToward(Math.cos(angle), 0));
   for (const reach of [0.01, 0.28, 0.9, 1.1, 4]) {
     for (const glare of [0, 1e-5, 3e-3, 0.1]) {
-      const bound = clearest(1, 0.01, sent, reach, glare);
+      const bound = clearest(1, 0.01, sent, reach, (off) => Math.exp(-glare / off ** 2));
       let most = 0;
       for (let step = 1; step < 4000; step++) {
         const turned = (Math.PI * step) / 4000;
@@ -239,7 +240,7 @@ test("no dust shines through the glare of its star brighter than the bound on wh
   }
 });
 
-test("dust near a star shows from afar where the star is hidden, and not in its glare", () => {
+test("dust near a star is left out in its glare, behind what hides the star and past the frame", () => {
   const disk = belt({ inner: 0.1 * AU, outer: 0.2 * AU, depth: 1e-6 });
   const haze = createHaze(
     [{ lane: { inner: 1, outer: 2, year: 1 }, disk, thinned: 0 }],
@@ -249,11 +250,14 @@ test("dust near a star shows from afar where the star is hidden, and not in its 
     0,
   );
   assert.ok(haze !== null);
+  const glared = { ...BARE, kept: (off: number) => Math.exp(-1e-3 / off ** 2) };
   haze.eye.set(300, 0, 0);
-  assert.equal(haze.show(10, 0), true);
-  assert.equal(haze.show(10, 1e-3), false);
+  assert.equal(haze.show(10, BARE), true);
+  assert.equal(haze.show(10, glared), false);
+  assert.equal(haze.show(10, { ...BARE, least: () => 0.02 }), false);
+  assert.equal(haze.show(10, { ...BARE, least: (far) => (far > 299 ? 0.02 : 0) }), true);
   haze.eye.set(3, 0, 0);
-  assert.equal(haze.show(10, 1e-3), true);
+  assert.equal(haze.show(10, glared), true);
 });
 
 test("dust sends all it scatters somewhere", () => {
