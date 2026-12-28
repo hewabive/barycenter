@@ -754,7 +754,8 @@ export function settle(
     base.reduce((sum, { orbit }, index) => sum + masses[index] * Real.log(orbit), 0) / total,
   );
   const most = Math.max(...base.map(({ stretch }) => stretch));
-  const fastest = most > 0 ? STRETCH_MOST / most : 1;
+  const leanest = Math.max(...base.map(({ tilt }) => Math.min(tilt, Math.PI - tilt)));
+  const fastest = Math.min(STRETCH_MOST / most, Math.PI / 2 / leanest, Number.MAX_VALUE / 2);
   const order = base
     .map(({ orbit }, index) => ({ orbit, index }))
     .sort((one, two) => one.orbit - two.orbit)
@@ -805,15 +806,6 @@ export function settle(
     run(near);
     return true;
   };
-  const scaleTo = (most: number) => solve(1, most, (scale) => place(0, scale));
-  const isHeld = () => {
-    const held = planets.reduce((sum, planet) => sum + momentumOf(planet, star), 0);
-    return Math.abs(held - momentum) <= HELD * Math.abs(momentum);
-  };
-  const leanest = Math.max(...base.map(({ tilt }) => Math.min(tilt, Math.PI - tilt)));
-  const upright = leanest > 0 ? Math.PI / 2 / leanest : fastest;
-  const scaled = () =>
-    scaleTo(fastest) && (isHeld() || upright >= fastest || scaleTo(upright) || scaleTo(fastest));
   const many = planets.length > 1;
   const miss = place(0, 1);
   if (Math.abs(miss) <= SETTLED * Math.abs(momentum)) {
@@ -827,7 +819,7 @@ export function settle(
   }
   return (
     (nears && many && solve(-1, 0, (spread) => place(spread, 1))) ||
-    scaled() ||
+    solve(1, fastest, (scale) => place(0, scale)) ||
     (many && solve(-1, 0, (spread) => place(spread, fastest))) ||
     solve(0, 1, (rise) => place(0, 1, rise))
   );
