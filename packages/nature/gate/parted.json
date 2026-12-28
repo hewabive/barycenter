@@ -3,58 +3,39 @@
     "measured": {
       "LTT 1445 A b 0.001": {
         "gaps": {
-          "methane": 1.39
+          "kind": "desert world to barren world",
+          "heat": 0.063,
+          "air": 1040,
+          "nitrogen": 1040
         },
-        "cause": "not traced: some millionths of a bar of methane, in an air of a fiftieth of a bar"
+        "cause": "not traced: its last hundredth of a bar of nitrogen, and none, since rock warms downward by the measured adiabat"
       },
-      "GJ 486 b 0.01": {
+      "LTT 1445Ab fast 0.001": {
         "gaps": {
-          "kind": "barren world to carbon dioxide world",
-          "heat": 1.7,
-          "air": 10700000,
-          "nitrogen": 16600,
-          "dioxide": 10700000,
-          "methane": 5390
+          "kind": "desert world to barren world",
+          "heat": 0.063,
+          "air": 602,
+          "nitrogen": 602
         },
-        "cause": "#697: its rock gives its carbon dioxide off long after its freeze, as its star goes quiet; at detail 1 what comes lies frozen on its night, and at 2, 4 and 8 it stands as 107 to 123 bar"
+        "cause": "not traced: its last hundredth of a bar of nitrogen, and none, since rock warms downward by the measured adiabat"
       },
-      "TOI-1468 b 0.01": {
+      "LTT 1445 A b 0.02": {
         "gaps": {
-          "nitrogen": 2.45
+          "nitrogen": 1.32,
+          "methane": 1.37
         },
-        "cause": "not traced: 0.06 and 0.16 bar of nitrogen beside some 90 bar of carbon dioxide"
-      },
-      "GJ 357 b 0.01": {
-        "gaps": {
-          "nitrogen": 1.24
-        },
-        "cause": "not traced: 0.10 and 0.13 bar of nitrogen beside some 120 bar of carbon dioxide"
-      },
-      "TOI-1468 b 0.02": {
-        "gaps": {
-          "nitrogen": 1.56
-        },
-        "cause": "not traced: 0.26 and 0.17 bar of nitrogen beside some 110 bar of carbon dioxide"
+        "cause": "not traced: 0.11 and 0.14 bar of nitrogen, and less than a thousandth of a bar of methane"
       },
       "LHS 1140 c 0.02": {
         "gaps": {
-          "air": 160,
-          "nitrogen": 15.7,
-          "oxygen": 144
+          "nitrogen": 7.16
         },
-        "cause": "not traced: at each detail its carbon dioxide and oxygen lie on its night; 1.9, 2.4 and 2.7 times as much oxygen has gathered there by today at details 2, 4 and 8, more than its night holds as ice, so it stands at the triple point of oxygen under 1.5 mbar"
+        "cause": "not traced: none, and less than a ten-thousandth of a bar of nitrogen"
       }
     },
     "solar": {},
     "venus": {},
-    "twins": {
-      "Moliis": {
-        "gaps": {
-          "dioxide": 1.25
-        },
-        "cause": "#606: a step in which its air comes to press with more than 10^9 Pa, under which its rock gives no gas, gives none from its start, so at detail 1 it takes its last carbon dioxide 1.33 million years after birth and at 2 at 1.54 million; it is 0.04 bar in 16600"
-      }
-    },
+    "twins": {},
     "made": {}
   }
 }

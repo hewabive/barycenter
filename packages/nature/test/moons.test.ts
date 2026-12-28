@@ -805,7 +805,7 @@ test("a moon of a planet under steam round a star of 2 to 5 Suns is made with it
 
 const LAMP_OWN = 1e-4;
 
-const lampedAt = (earths: number, units: number): World => ({
+const lampedAt = (earths: number, units: number, far = 6e-5): World => ({
   label: `a moon of ${earths} Earths without air at ${units} AU`,
   age: 4 * GIGAYEAR,
   layout: {
@@ -818,7 +818,7 @@ const lampedAt = (earths: number, units: number): World => ({
             mass: earths * EARTH_MASS,
             made: { gas: 0 },
             moons: [
-              { mass: 1e-4 * earths * EARTH_MASS, orbit: 6e-5 * ASTRONOMICAL_UNIT, stretch: 0 },
+              { mass: 1e-4 * earths * EARTH_MASS, orbit: far * ASTRONOMICAL_UNIT, stretch: 0 },
             ],
           },
         ],
@@ -828,7 +828,8 @@ const lampedAt = (earths: number, units: number): World => ({
 });
 
 test("a moon of a planet without air is lit by its planet's ground", async (t) => {
-  const given = [lampedAt(0.02, 0.4), lampedAt(0.05, 0.7)].map((world) => {
+  const near = [lampedAt(0.02, 0.4), lampedAt(0.05, 0.7)];
+  const given = [...near, lampedAt(1, 60, 3e-4)].map((world) => {
     const system = laidAs(world);
     const [body, ...others] = system.bodies.filter(({ parent }) => parent === planetOf(system).id);
     assert.ok(body !== undefined && others.length === 0, world.label);
@@ -848,14 +849,14 @@ test("a moon of a planet without air is lit by its planet's ground", async (t) =
     assert.equal(glowFrom(host), glowOf(host.radius, host.heat), label);
   }
   const still = lit.filter(({ own }) => own < LAMP_OWN);
-  assert.ok(still.length >= given.length, `${still.length} planets give off next to no own heat`);
+  assert.ok(still.length >= near.length, `${still.length} planets give off next to no own heat`);
   for (const moon of still) {
     await t.test(moon.label, () => isLit(moon));
   }
   await t.test(
     "moons of planets that give off heat of their own",
     {
-      todo: "moons of planets without air at 20 to 32 K get 0.72 to 0.95 of what their ground gives, as their light lacks a third of the heat out of its rock: issue #391, moons.md",
+      todo: "the moon of an Earth without air 60 AU out, at 34 K, gets 0.75 of what its ground gives, as its light lacks half the heat out of its rock: issue #391, moons.md",
     },
     () => {
       for (const moon of lit.filter(({ own }) => own >= LAMP_OWN)) {

@@ -1237,6 +1237,8 @@ const bookedSketch = (seed: number, name: string) => {
   }
 };
 
+const comesIn = (past: Surface[], at: number) => !((past[at - 1]?.flooded ?? 0) > 0);
+
 test("what a frozen world buried stays below while its sea lies shut under a shell that bears it, lies as frost once its sea has left for its caps, and is all in the air, the sea, the rock or space once its sea opens or its shell thins", async (t) => {
   for (const { seed, name, body, label } of examplesOf("buriedFrozen")) {
     const { bands, vent } = body.physics;
@@ -1258,7 +1260,9 @@ test("what a frozen world buried stays below while its sea lies shut under a she
         }
         const [before, after] = [past[ended - 1], past[ended]];
         if (after.flooded > 0) {
-          opensWhole(seed, name, ended);
+          if (!comesIn(past, ended - 1)) {
+            opensWhole(seed, name, ended);
+          }
           continue;
         }
         assert.equal(carbonIn(after.stores, "clathrate"), 0, label);
@@ -1269,6 +1273,19 @@ test("what a frozen world buried stays below while its sea lies shut under a she
         );
       }
     });
+  }
+});
+
+test("and what lies beside a sea in the step it comes and freezes is what its books leave there", {
+  todo: "the books dissolve 1.38e6 kg/m² of carbon dioxide in the new sea of a body of 0.12 Earths, and the step still shows it beside the sea, 8.4 times what lies there: issue #702, frozen-sea.md",
+}, () => {
+  for (const { seed, name, body } of examplesOf("buriedFrozen")) {
+    const past = body.physics.vent?.past ?? [];
+    for (const [, ended] of buriedStretches(body.physics, past)) {
+      if (ended < past.length && past[ended].flooded > 0 && comesIn(past, ended - 1)) {
+        opensWhole(seed, name, ended);
+      }
+    }
   }
 });
 

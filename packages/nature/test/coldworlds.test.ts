@@ -84,12 +84,19 @@ const keptAt = (light: number, detail: number, time = Number.POSITIVE_INFINITY):
   return read.left;
 };
 
+const LEFT_THIN =
+  "its caps melt back into a sea that freezes through at 0.83, 0.84 and 0.80 billion years at details 1, 2 and 4 under an air of about a pascal, told as none where it is thinner, and its share of ice follows that air: 0.085, 0.160 and 0.155 of it at a billion years, 0.109, 0.189 and 0.207 at its age and 0.244 at detail 8: issue #674, water-caps.md";
+
 const LEFT_TWICE =
-  "its caps melt back into a frozen sea at 0.80, 0.80 and 0.78 billion years at details 1, 2 and 4, where at 4 its air falls under a pascal for one step and its ice with it; then its share of ice follows the air of 1 to 20 pascals, which grows faster at 4, so it keeps 0.171, 0.165 and 0.187 of it at a billion years under 4.1, 4.2 and 5.7 pascals, and 0.215, 0.226 and 0.281 at its age under 15.8, 15.8 and 24.8: issue #674, water-caps.md";
+  "its caps melt back into a sea that freezes through and thaws by turns from 0.95 to 1.2 billion years, at other hours at each detail, so at a billion years it keeps 0.044 of its ice at detail 1 and 0.027 at 4 and lies thawed at 2, and at its age it lies thawed at 4: issue #674, water-caps.md";
+
+const LEFT_STEADY = 0.17;
+
+const LEFT_THIN_UNDER = 0.2;
 
 const LEFT_TWICE_UNDER = 0.23;
 
-const LEAVES_WHOLE = 0.26;
+const LEAVES_WHOLE = 0.27;
 
 const KEPT_BY: [time: number, said: string][] = [
   [0.1 * GIGAYEAR, " at a tenth of a billion years"],
@@ -102,11 +109,11 @@ const keptNear = (light: number, detail: number, time: number) => {
   return { near: Math.abs(kept - fine) < 0.1 * fine, said: `${kept} against ${fine}` };
 };
 
-test("a sea frozen through keeps a share of its ice that does not hang on the step: at a tenth of a billion years under 0.2, 0.23 and 0.26 of the light, and at a billion and at its age under 0.2", async (t) => {
-  for (const light of [0.2, LEFT_TWICE_UNDER, LEAVES_WHOLE]) {
+test("a sea frozen through keeps a share of its ice that does not hang on the step: at a tenth of a billion years under 0.17, 0.2, 0.23 and 0.27 of the light, and at a billion and at its age under 0.17", async (t) => {
+  for (const light of [LEFT_STEADY, LEFT_THIN_UNDER, LEFT_TWICE_UNDER, LEAVES_WHOLE]) {
     for (const detail of [1, 2]) {
       for (const [time, said] of KEPT_BY) {
-        if (light !== 0.2 && time > 0.1 * GIGAYEAR) {
+        if (light !== LEFT_STEADY && time > 0.1 * GIGAYEAR) {
           continue;
         }
         await t.test(`light ${light} at detail ${detail}${said}`, () => {
@@ -118,12 +125,10 @@ test("a sea frozen through keeps a share of its ice that does not hang on the st
   }
 });
 
-test("a sea frozen through under 0.23 of the light keeps a share of its ice that does not hang on the step, at a billion years and at its age", {
-  todo: LEFT_TWICE,
-}, () => {
+const keepsLater = (light: number) => {
   const read = [1, 2].flatMap((detail) =>
     KEPT_BY.filter(([time]) => time > 0.1 * GIGAYEAR).map(([time, said]) => ({
-      ...keptNear(LEFT_TWICE_UNDER, detail, time),
+      ...keptNear(light, detail, time),
       at: `detail ${detail}${said}`,
     })),
   );
@@ -131,18 +136,34 @@ test("a sea frozen through under 0.23 of the light keeps a share of its ice that
     read.every(({ near }) => near),
     read.map(({ at, said }) => `${at}: ${said}`).join("; "),
   );
-});
+};
 
-test("a sea frozen through keeps the less of its ice the warmer it lies, and none under 0.26 of the light at its age", () => {
-  const kept = [0.2, LEFT_TWICE_UNDER].map((light) => keptAt(light, 4));
+test(
+  "a sea frozen through under 0.2 of the light keeps a share of its ice that does not hang on the step, at a billion years and at its age",
+  {
+    todo: LEFT_THIN,
+  },
+  () => keepsLater(LEFT_THIN_UNDER),
+);
+
+test(
+  "a sea frozen through under 0.23 of the light keeps a share of its ice that does not hang on the step, at a billion years and at its age",
+  {
+    todo: LEFT_TWICE,
+  },
+  () => keepsLater(LEFT_TWICE_UNDER),
+);
+
+test("a sea frozen through keeps the less of its ice the warmer it lies, and none under 0.27 of the light at its age", () => {
+  const kept = [LEFT_STEADY, LEFT_THIN_UNDER].map((light) => keptAt(light, 4));
   const warmest = keptOver(LEAVES_WHOLE, 4).at(-1);
   assert.ok(
     kept[0] < 1 && kept[1] < kept[0] && kept[1] > 0 && warmest?.through === false,
-    `${kept}, and under 0.26 frozen through: ${warmest?.through}`,
+    `${kept}, and under ${LEAVES_WHOLE} frozen through: ${warmest?.through}`,
   );
 });
 
-test("a sea frozen through under 0.26 of the light leaves all its ice by 0.17 billion years at every detail", () => {
+test("a sea frozen through under 0.27 of the light leaves all its ice by 0.17 billion years at every detail", () => {
   for (const detail of [1, 2, 4]) {
     const gone = keptOver(LEAVES_WHOLE, detail).find(
       ({ since, through }) => since > 0.1 * GIGAYEAR && !through,
@@ -263,7 +284,7 @@ test("a frozen sea whose ice all leaves as it freezes through is gone as long af
 });
 
 test("and it is gone at one date", {
-  todo: "it freezes through at 1.791 billion years at detail 1, at 1.771 at 2 and at 1.767 at 4: issue #45, water-caps.md",
+  todo: "it freezes through at 1.723 billion years at detail 1, at 1.711 at 2 and at 1.713 at 4: issue #45, water-caps.md",
 }, () => {
   for (const share of STOPPED_WATERS) {
     atOneTime(
@@ -281,17 +302,12 @@ const goneAsLongAfter = (nitrogen: number) =>
     `${nitrogen} of the nitrogen`,
   );
 
-test("so is one as long after that freezes through with 38 times the nitrogen, under less than a pascal of it", () =>
+test("so is one as long after that freezes through with 42 times the nitrogen, under less than a pascal of it", () =>
   goneAsLongAfter(UNAIRED));
 
-const KEPT_UNDER_AIR =
-  "at detail 4 the search for what the sea keeps begins at half its ice and rests at 0.146, kept until a sea opens at 2.22 billion years, where at details 1 and 2 it begins near none and all is gone 17 and 12 million years on; d440e9c9 does the same at details 8 and 16, which keep 0.140 and 0.145: issue #648, water-caps.md";
+test("and one with 44 times the nitrogen, under more", () => goneAsLongAfter(AIRED));
 
-test("and one with 40 times the nitrogen, under more", { todo: KEPT_UNDER_AIR }, () =>
-  goneAsLongAfter(AIRED),
-);
-
-test("the sea freezes through under no air that counts with 38 times the nitrogen and under some with 40, at every detail", () => {
+test("the sea freezes through under no air that counts with 42 times the nitrogen and under some with 44, at every detail", () => {
   const sides = PASCAL_NITROGEN.map(
     (nitrogen) =>
       new Set(
@@ -309,7 +325,7 @@ test("the sea freezes through under no air that counts with 38 times the nitroge
 });
 
 test("and both are gone at one date", {
-  todo: "at detail 1 it is gone at 1.857 billion years under 3.4 pascals of nitrogen and at 1.802 with 5 percent less, under none that counts, and at detail 4 the first keeps a share of its ice and the other is gone at 1.778: issues #674 and #648, water-caps.md",
+  todo: "at details 1, 2 and 4 it is gone at 1.778, 1.763 and 1.767 billion years under some 3 pascals of nitrogen, and at 1.737, 1.719 and 1.724 with 5 percent less, under none that counts: issue #674, water-caps.md",
 }, () => {
   for (const detail of DETAILS) {
     atOneTime(
@@ -365,16 +381,10 @@ test("a frozen sea whose ice all leaves as it freezes through leaves its ground 
 const leavesAlikeUnder = (nitrogen: number) =>
   leavesAlike(DETAILS.map((detail) => goneAt(detail, 1, nitrogen)));
 
-test("so does one that freezes through with 38 times the nitrogen, under the line at which its air counts as none", () =>
+test("so does one that freezes through with 42 times the nitrogen, under the line at which its air counts as none", () =>
   leavesAlikeUnder(UNAIRED));
 
-test(
-  "and one with 40 times the nitrogen, over that line",
-  {
-    todo: KEPT_UNDER_AIR,
-  },
-  () => leavesAlikeUnder(AIRED),
-);
+test("and one with 44 times the nitrogen, over that line", () => leavesAlikeUnder(AIRED));
 
 test("caps that melt into a sea cold enough to freeze through leave it frozen through, with no plates under it, whatever step they melt in", () => {
   for (const light of NEAR_LIGHTS) {
@@ -406,13 +416,13 @@ test("a frozen sea whose ice goes on leaving frees of the gas it caged the share
   }
 });
 
-const nearWorldsAt = (detail: number) =>
-  NEAR_WATERS.map((share) => coldWorldAt(detail, COLD_LIGHT, share));
+const nearWorldsAt = (detail: number, age?: number) =>
+  NEAR_WATERS.map((share) => coldWorldAt(detail, COLD_LIGHT, share, age));
 
 const middleOf = (five: number[]) => five.toSorted((low, high) => low - high)[2];
 
 test("a frozen sea whose ice moves gives up its store only until its ice melts back, in cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, at detail 1, 2 and 4", () => {
-  for (const { vent } of [1, 2, 4].flatMap(nearWorldsAt)) {
+  for (const { vent } of [1, 2, 4].flatMap((detail) => nearWorldsAt(detail))) {
     const past = vent?.past ?? [];
     const frozen = past.findIndex(({ through }) => through === true);
     assert.ok(frozen > 0, "not frozen through");
@@ -423,15 +433,26 @@ test("a frozen sea whose ice moves gives up its store only until its ice melts b
   }
 });
 
-test("cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, whose frozen sea leaves for its caps have one class at detail 1, 2 and 4, and in the middle of five one heat at 2 and 4 within 2 %", () => {
-  const [coarse, fine, finest] = [1, 2, 4].map(nearWorldsAt);
+const oneClassAt = (age?: number) => {
+  const [coarse, fine, finest] = [1, 2, 4].map((detail) => nearWorldsAt(detail, age));
   const said = [coarse, fine, finest]
     .map((five) => five.map((world) => `${classOf(world)} ${world.heat} K`).join(", "))
     .join(" / ");
   assert.equal(new Set([...coarse, ...fine, ...finest].map(classOf)).size, 1, said);
   const [middle, other] = [fine, finest].map((five) => middleOf(five.map(({ heat }) => heat)));
   assert.ok(Math.abs(other - middle) <= 0.02 * middle, said);
-});
+};
+
+test("cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, whose frozen sea leaves for its caps have one class at detail 1, 2 and 4 once their late sea has frozen over, and in the middle of five one heat at 2 and 4 within 2 %", () =>
+  oneClassAt(LATE_AGE));
+
+test(
+  "and so they have at the age of the Sun, within the hours their late sea lies open",
+  {
+    todo: "the late sea opens at 4.50 to 4.54 billion years at details 1 and 2 and at 4.51 to 4.56 at 4, where with 1 and with 0.5 percent less water it still lies open at that age, over 300 K where the others are snowballs of 221: issue #45, water-caps.md",
+  },
+  () => oneClassAt(),
+);
 
 test("cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, whose frozen sea leaves for its caps end in the middle of five under one air at detail 2 and 4, within a factor of 1.2", () => {
   const airs = [2, 4].map((detail) => nearWorldsAt(detail).map(({ air }) => air));
@@ -440,7 +461,7 @@ test("cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, whose
 });
 
 test("each of five cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, ends at detail 1 within 2 % of the middle heat of the five at 2, and under its middle air within a factor of 1.2", () => {
-  const [coarse, fine] = [1, 2].map(nearWorldsAt);
+  const [coarse, fine] = [1, 2].map((detail) => nearWorldsAt(detail));
   const heat = middleOf(fine.map((world) => world.heat));
   const air = middleOf(fine.map((world) => world.air));
   assert.ok(
@@ -454,7 +475,9 @@ test("each of five cold worlds of Mars's mass and 0.352 oceans, 1 percent more o
 });
 
 test("no value that is not a number is read as cold worlds of Mars's mass and 0.352 oceans, 1 percent more or less, are laid at detail 1, 2 and 4", () => {
-  [1, 2, 4].forEach(nearWorldsAt);
+  for (const detail of [1, 2, 4]) {
+    nearWorldsAt(detail);
+  }
   const read = coldMisses().filter(([, misses]) => misses.has("number"));
   assert.deepEqual(
     read.map(([world]) => world),

@@ -225,8 +225,8 @@ export function lookedOf(seeds: number[]): Looked {
   return { drawn, swallowed, crowded, kept, outward: [...outward] };
 }
 
-const LOOKED = [...Array.from({ length: 40 }, (_, at) => at + 11), 174];
-export const FIRST = [31, 11, 35, 17, 40, 47, 36, 32, 43, 26, 37, 12, 14, 20, 46, 15, 21];
+const LOOKED = [...Array.from({ length: 40 }, (_, at) => at + 11), 53, 164, 174];
+export const FIRST = [31, 11, 35, 17, 40, 47, 36, 32, 43, 26, 37, 12, 14, 20, 46, 15, 21, 53];
 export const REST = LOOKED.filter((seed) => !FIRST.includes(seed));
 const OUTWARD: string[] = [];
 

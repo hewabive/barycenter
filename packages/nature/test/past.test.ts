@@ -1275,7 +1275,6 @@ const UNDER_STEAM: Steamed[] = [
   {
     ...STILL_COOLS,
     what: "that world 8 million years later",
-    todo: "the heat its lid lets through holds its ground at 1470 K at each time, and at 1529 K where a march keeps the ground of its last step, which melts that lid away: 1.2 K apart, of 2.9 between its past and its present, issue #184",
     made: { ...STILL_COOLS.made, age: 0.025906 * GIGAYEAR },
   },
   {
