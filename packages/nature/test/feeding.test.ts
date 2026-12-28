@@ -625,9 +625,9 @@ test("a planet with a ground has one record of its growth at whatever age its sy
     );
     for (const [at, early] of reads.entries()) {
       for (const later of reads.slice(at + 1)) {
-        for (const { name, parent, physics } of later) {
+        for (const { name, parent, freed, physics } of later) {
           const then = early.find((body) => body.name === name);
-          if (parent !== 0 || wrapped(physics)) {
+          if (parent !== 0 || freed !== null || wrapped(physics)) {
             continue;
           }
           if (then === undefined) {
