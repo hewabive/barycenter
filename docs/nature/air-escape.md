@@ -10,7 +10,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 ### A1 When and how much (`fledBetween`, `liftable`)
 
-- At each step of its past from when its disk is gone and its last magma ocean has frozen (`water.md` W6), before which its magma holds most of its gas (chosen for play), the hard light over the flux of A2 lifts 0.1πR³/(GM) kilograms for each joule on a square meter: the tenth (`XUV_SHARE`; origin `water.md` W3 and `composition.md`) of its energy set against the depth of the pull, the rate set by energy of Zahnle and Catling (2017, equation 28).
+- At each step of its past from when its disk is gone and its last impact is past, over its last magma ocean too (`carbon.md` C2), the hard light over the flux of A2 lifts 0.1πR³/(GM) kilograms for each joule on a square meter: the tenth (`XUV_SHARE`; origin `water.md` W3 and `composition.md`) of its energy set against the depth of the pull, the rate set by energy of Zahnle and Catling (2017, equation 28).
 - Light up to that flux lifts nothing: the rate set by energy holds for the heat left over what air radiates and carries down (Johnson and others 2013), as runs for a Mars and ten Earths show (E1). That it sheds as much under any light is chosen for play.
 - Under the start wind and hot atoms (A5, A6) still take air.
 
@@ -59,7 +59,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 - There "light makes atoms hot": Mars loses 1.9 to 9.6·10^25 oxygen atoms a second now, the span of Lillis and others (2017), and by its carbon 3.2 to 36 mbar of carbon dioxide since 3.8 billion years, that of Hu and others (2015) for growth to the first to third power of the light (E7). Venus and the Earth lose none.
 - `outflow.test.ts` "the hard light of a step": what leaves never exceeds what the light could lift. "steam that rains out as ice": given worlds of 0.108 to 1 Earths round stars of 0.125 to 0.7 Suns, each lit by its own star alone, rain out once and stay frozen to 12 billion years at detail 1.
 - `stores.test.ts` "hard light takes": what lies on the ground stays. "heavy air too thin": the part of A3 within a thousandth. "heavy air lost in one step": one step and its halves lose the same air to 2 percent, thin or over seas holding 0.8 to 52 times its carbon dioxide; "carbon drawn down": to 5; "carbon that comes", "light takes all": to 2 (all chosen).
-- Gate `measured`: 13 planets at six waters, as their own is unknown, 10 under the air their work rules out, but for LTT 1445 A b at two, and at one around a faster star (E2).
+- Gate `measured`: 13 planets at six waters, as their own is unknown, 10 under the air their work rules out, but for TOI-1468 b at four, LTT 1445 A b at two, and at one around a faster star (E2).
 - Gate `solar`: Mercury and the Moon airless (`grip.md`), measured at 0.0001 of their mass in water and chosen at 0.01, beyond any published; Mars 181.8 to 222.2 K (`greenhouse.md`). `venus` "free 3.36 oceans": 44.4 to 178 bar of carbon dioxide, a partial pressure (`evidence/carbon.md` E9).
 - TRAPPIST-1 f, LHS 1478 b, GJ 357 b, LHS 1140 b (E3), the air of bodies like Mars (E4): none.
 

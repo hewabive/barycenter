@@ -12,6 +12,7 @@ export interface Mantle {
 export interface Melt {
   heat: number;
   mass: number;
+  through?: number;
   ferric: number;
 }
 

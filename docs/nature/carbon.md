@@ -4,7 +4,7 @@ Owns: the carbon of a solid body formed inside the frost line, in its mantle, cr
 Parts: weathering of land and sea floor and where none weathers (C5 to C7) in [weathering](weathering.md).
 Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; caps `caps.md` and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
 Comparisons: `evidence/carbon.md`, `evidence/carbon-melt.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
-Code: `packages/nature/src/carbon.ts`, `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `lid.ts` (`metIn`), `frames.ts` (`hoarded`, `freedAt`), `shaped.ts` (`carbonAt`, `breathAt`, `zonedFor`), `settle.ts` (`settledOf`), `pour.ts` (`pressOn`).
+Code: `packages/nature/src/carbon.ts`, `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `lid.ts` (`metIn`), `frames.ts` (`hoarded`), `shaped.ts` (`carbonAt`, `breathAt`, `zonedFor`), `settle.ts` (`settledOf`), `pour.ts` (`pressOn`).
 Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, `life.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -13,14 +13,17 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 
 - 0.073 kg of carbon (`CARBON_PER_WATER`) for each kilogram of water gathered out of its core, times a draw spread evenly in the logarithm over 0.4 decades (`CARBON_SPREAD`) either way, so 0.029 to 0.18 (the spread chosen for play): the carbon that cycles, not the deep's (Known wrong).
 - It is chosen for play in the Earth's 0.059 to 0.13, 8 percent under the 0.079 of Marty (2012; E1), which gives the gate's Venus about a tenth more carbon dioxide (computed here), as an Earth keeps 1.9 oceans out of its core where 1.57 cycle.
-- Never more than 10^-4 (`CARBON_KEPT`) of the body's mass, as Kite and Ford (2018, section 3.1) take less than 100 parts in a million to stay out of the core even when a fiftieth of an Earth is carbon.
-- It lies in mantle, crust and surface (air and sea together), starts in the mantle and grows with the body (Foley and Smye 2018), until the last magma ocean freezes (`water.md` W6).
+- Never more than 10^-4 (`CARBON_KEPT`) of the body's mass, as less than 100 parts in a million stay out of the core even of an Earth a fiftieth carbon (Kite and Ford 2018, section 3.1).
+- It lies in mantle, crust and surface (air and sea together), starts in the mantle and grows with the body (Foley and Smye 2018), until its last impact.
 - A body formed beyond the frost line keeps its ice's carbon dioxide in air and sea and weathers none (chosen for play).
 
-### C2 Magma ocean (`freedOf`)
+### C2 Magma ocean (`meltHolds`)
 
-- The rock keeps only the carbon dioxide in the 0.3 (`TRAPPED`) of melt it traps, as it keeps nitrogen (`nitrogen.md` N2), with the body as grown when its magma ocean freezes: 0.457 parts in a million by weight for each bar over it (4.57·10^-12 a pascal, `MELT_DIOXIDE`), the basalt law of Dixon and others (1995, as Bower and others 2022 give it) that they take for a magma ocean (equations 2 and 3). The rest goes to the surface: 0.90 of the carbon of an Earth, 0.98 of a Mars and 0.68 of a body of five Earths (computed here; E2).
-- Carbon gathered before the last giant impact goes to the core (Kite and Ford 2018), which the cap of C1 stands for.
+- Over the last magma ocean melt and air share it at each step: the melt holds 0.457 parts in a million by weight for each bar (4.57·10^-12 a pascal, `MELT_DIOXIDE`), the basalt law of Dixon and others (1995) as Bower and others (2022, equations 2 and 3) take it.
+- The melt is what the last impact still keeps molten (`growth.md`), at least the 0.3 (`TRAPPED`) that freezing rock traps (`nitrogen.md` N2). So gas comes as it freezes: 0.74 of an Earth's is aloft over a whole melt and 0.90 at the end, 0.39 and 0.68 at five Earths (computed here; E2).
+- Where a sea or its ice lies by the end of the step that freezes the rock, the trapped melt takes its share of all the carbon first, sea and air the rest (`soakedIn`).
+- One that cannot hold the gas gives it as that freezes (chosen for play).
+- Carbon gathered before the last giant impact goes to the core (Kite and Ford 2018): the cap of C1.
 
 ### C3 Mantle, plates and continents (`carriedOf`, `laidOf`)
 
@@ -29,7 +32,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 - Plates go down as fast as they renew the ground; 0.27 (`ARC_SHARE`) of what goes down comes back through arcs (Plank and Manning 2019, box 1), the rest goes into the mantle (Foley 2015). On the plates lies the carbonate the sea floor weathers and 0.41 of what land weathers, which settles on the deep floor.
 - The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt on each square meter over the Earth's (`facesOf`; COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB).
 - The 0.59 is chosen for play so that an Earth gives off from its mantle the 2.2·10^12 mol a year of ridges, arcs and plumes (Hayes and Waldbauer 2006, section 3; E1).
-- Of what a step lays at a steady pace, arcs and shelves give back within it 1 − (1 − e^(−k))/k of what they would in all, k their pace times the span, and its shelves hold over it (k − 1 + e^(−k))/k² of what they take in it on average. The balance of the step (C9) counts that return at the mean weathering of the step; the carbon coming in, against which burial is held (`oxygenic.md` L7), counts it and that store at the weathering of the last step, with oxygenic life at the mean of `phosphorus.md` L9 (`returningOf`, `storedOf`).
+- Of what a step lays at a steady pace, arcs and shelves give back within it 1 − (1 − e^(−k))/k of what they would in all, k their pace times the span, and its shelves hold over it (k − 1 + e^(−k))/k² of what they take in it on average. The balance of the step (C9) counts that return at its mean weathering; the carbon coming in, against which burial is held (`oxygenic.md` L7), counts it and that store at the last step's, with oxygenic life at the mean of `phosphorus.md` L9 (`returningOf`, `storedOf`).
 - Land weathers the store at 8·10^12 mol a year (`CARBONATE_WEATHERING`) times the store over 5.0·10^21 mol and its land's runoff over the Earth's, summed as in `weathering.md` C5 without limit, of the last step (`carbonateWeatheredOf`): COPSE's equation 20 and value (Lenton and others 2018, table 2), its own runoff and geography, no uplift or plants. The sea lays it again on the store, as COPSE lays all carbonate (their table 1): no carbon moves, but it comes in, and sends phosphorus to the sea (`oxygenic.md` L7).
 - Organic carbon: `organic.md` L5.
 
@@ -40,9 +43,9 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 ### C8 Air and sea (`Partition`)
 
 - Air and sea share their carbon by the chemistry of one sea ([seawater](seawater.md)), less that of caps (`caps.md`), clathrate and dry ground (`frost.md`). Only a sea laid (`sea.md` S7) and not frozen through holds carbon, as ice keeps out salt and gas. All share at once (`aloftOf`), not under ice ([page](frozen-sea.md)).
-- A step whose read turns where its water lies, or freezes its sea through, is read again with the state that leads to (`sea.md` S7), so its breath and carbon read the sea its climate lays. Where neither state holds, as when the carbon a sea gives up in freezing through opens it again, the step keeps the order of S7: the sea, and what carbon it keeps (chosen for play).
-- The floor bears the weight of all the water outside the rock, liquid or frozen, by its layer ([layers](layers.md)), poured into its heights as a sea would be (`pressOn`), laid or not (derived here).
-- A floor under more than 1 GPa is closed: no carbonate settles, and its sea holds carbon by the charge its rock gave it ([closed-floor](closed-floor.md)).
+- A step whose read turns where its water lies, or freezes its sea through, is read again with the state that leads to (`sea.md` S7), so breath and carbon read that sea. Where neither state holds, as when the carbon a sea gives up in freezing through opens it again, the step keeps the order of S7: the sea and its carbon (chosen for play).
+- The floor bears all the water outside the rock, liquid or frozen, by its layer ([layers](layers.md)), poured into its heights as a sea (`pressOn`), laid or not (derived here).
+- A floor under more than 1 GPa is closed: no carbonate settles, its sea holds carbon by the charge its rock gave ([closed-floor](closed-floor.md)).
 
 ### C9 Balance of a step (`balancedOf`)
 
@@ -52,14 +55,14 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 - Rounds back at one they had, after others apart, have no balance (`ringOf`): the step ends on the coldest of them reckoned on the runoff and cold trap of the last step's branch, as a frozen sea could else never open in one; 12 rounds without one end on the last such whose sea is read at its own heat, a step with no past on the first of all (chosen for play).
 - A step that starts frozen over weathers no land under snow, so carbon dioxide builds up (Walker and others 1981).
 - A round leaves the last step's ice where it opens a sea frozen over, on that step's runoff and cold trap till it is read at its own heat, or thaws over a quarter (`THAWING`) more snow; an open sea freezes over where its rounds end so (Hoffman and others 2017, figure 1).
-- Where that leaves a sea in the other state than the last step's, the body is asked whether it has a steady climate at all: one that has none freezes over and thaws in turns within the step ([glacials](glacials.md)). Its ice goes in about 2000 years, its carbon in about 10 million (same figure).
+- Where that leaves a sea not in the last step's state, the body is asked for a steady climate: one without freezes over and thaws in turns within the step ([glacials](glacials.md)). Its ice goes in about 2000 years, its carbon in about 10 million (same figure).
 - A ground at 647 K or more gives crust and continents back at once (`baked`): carbonate does not last on Venus (Gillmann and others 2022, section 2.4.2) and one that had a sea gives back about 20 bar in tens of millions of years (Constantinou and others 2026).
 - Carbon dioxide fleeing the air (`air-escape.md` A3) or dragged by steam (`water-loss.md` W4) is a sink of it: its parts read the surface on that way (`surfaceWithin`), less what has fled.
 - Life, which speeds land weathering two to tenfold (Graham and others 2024), enters only by its factor (`Biota`). Left out: clouds of frozen carbon dioxide.
 
 ## How close is close enough
 
-In `carbon.test.ts`, by the start of its test's name: "the sea holds": 4.5 to 5.5·10^16 mol aloft, 40 to 65 parts. "a freezing magma ocean": 0.88 to 0.92. "a sea too deep": 1.0 to 1.2 mol of charge a kilogram of sea, under 70 bar a kilometer. "carbon leaves the mantle", "rock whose melt", "carbonate laid on land": conservation, shelves 6.6 to 6.7·10^12. "melt over graphite": a tenth of Li and others. "carbonate weathers": 8.0·10^12 at the Earth's store and runoff.
+In `carbon.test.ts`, by the start of its test's name: "the sea holds": 4.5 to 5.5·10^16 mol aloft, 40 to 65 parts. "a freezing magma ocean": 0.88 to 0.92. "rock that freezes": a twentieth. "a sea too deep": 1.0 to 1.2 mol of charge a kilogram of sea, under 70 bar a kilometer. "carbon leaves the mantle", "rock whose melt", "carbonate laid on land": conservation, shelves 6.6 to 6.7·10^12. "melt over graphite": a tenth of Li and others. "carbonate weathers": 8.0·10^12 at the Earth's store and runoff.
 
 At detail 1 and 8: "the lifeless Earth of the gate is given": at its age within 1 percent; "... holds the same carbon dioxide": 3 percent, three times that as land weathers by its cube root, its heat 0.2 percent. At 1, 2 and 4 against 8 (chosen for play): "a young world whose land": its air a fifth, its heat 1 percent; "a hot young sea": its age at freezing, a twentieth, "... of" a thirtieth. "the carbon escape reads": a step against 2000.
 

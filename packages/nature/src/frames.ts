@@ -1,5 +1,5 @@
 import { FROZEN_OVER, type Frost, type Sky, vaporOpening } from "./bands.ts";
-import { CARBON_KEPT, CARBON_WEIGHT, freedOf } from "./carbon.ts";
+import { CARBON_KEPT, CARBON_WEIGHT, DIOXIDE_WEIGHT, freedOf } from "./carbon.ts";
 import { type Growth, gasWith, levelsOf, standingShare } from "./growth.ts";
 import { decayOf } from "./heat.ts";
 import { radiusOf, rockHeatAt, solidOf, solidWidth, wrapped } from "./interior.ts";
@@ -14,6 +14,7 @@ import { smooth } from "./spans.ts";
 import { trimmedLight } from "./trims.ts";
 import { GASES, type Gas, type Ultraviolet } from "./types.ts";
 import {
+  type Airing,
   type Course,
   type Foot,
   frozenAt,
@@ -104,7 +105,6 @@ export interface Frame {
   hue: number;
   hoarded: number;
   partedAt: (grown: number) => Nitrogen;
-  freedAt: (grown: number) => number;
   freezing: number;
   foot: Foot;
   melted: number | undefined;
@@ -291,7 +291,25 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
       ? undefined
       : held(warmed, 0, 0).melt / (mantle.above.at(-1) ?? 1);
   const melted = remade && lot.struck === 0 ? 0 : stirred;
-  const past = fluid ? null : pastOf(grownAs, given, record, detail, opening, store, brought);
+  const water = framing.ice * born;
+  const carbonMost = lot.uncapped ? Number.POSITIVE_INFINITY : CARBON_KEPT * born;
+  const hoarded =
+    lot.beyond || fluid ? 0 : Math.min(lot.carbon * water, carbonMost) / CARBON_WEIGHT;
+  const airing: Airing = (node, gone) => {
+    const { mass, radius, bare } = node;
+    if (!holdsGas(mass, radius, bare, "carbon dioxide")) {
+      return 0;
+    }
+    const face = 4 * Math.PI * Real.pow(radius, 2);
+    const pull = gravityOf(mass, radius);
+    const steam = (pull * (node.water - node.held)) / face;
+    const melt = held?.(node.store, steam, steam).melt ?? 0;
+    const whole = DIOXIDE_WEIGHT * (hoarded - (brought?.carbon ?? 0));
+    return Math.max(0, whole - gone) * freedOf(rockAt(node.grown), face, pull, melt);
+  };
+  const past = fluid
+    ? null
+    : pastOf(grownAs, given, record, detail, opening, store, brought, airing);
   const course: Course = finding
     ? { ...given, steam: (past?.frozen ?? given.done) - given.done }
     : given;
@@ -303,7 +321,6 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
     (past?.nodes ?? []).some((node) =>
       holdsGas(node.mass, node.radius, node.worst, "carbon dioxide"),
     );
-  const water = framing.ice * born;
   const lost = Math.min(water, past?.lost ?? 0);
   const left = {
     mass: born - lost,
@@ -318,9 +335,6 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
   const decay =
     rockAt(share) * (lot.decay ?? 1) * decayOf(site.star.age, lot.thorium, lot.potassium);
   const hue = record.shine(site.star.age).hue;
-  const carbonMost = lot.uncapped ? Number.POSITIVE_INFINITY : CARBON_KEPT * born;
-  const hoarded =
-    lot.beyond || fluid ? 0 : Math.min(lot.carbon * water, carbonMost) / CARBON_WEIGHT;
   const partedAt = (grown: number) => {
     const radius = grownWidth(grown);
     return frozenNitrogen(
@@ -329,14 +343,6 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
       4 * Math.PI * Real.pow(radius, 2),
       gravityOf(lot.mass * grown, radius),
       lot.redox,
-    );
-  };
-  const freedAt = (grown: number) => {
-    const radius = grownWidth(grown);
-    return freedOf(
-      rockAt(grown),
-      4 * Math.PI * Real.pow(radius, 2),
-      gravityOf(lot.mass * grown, radius),
     );
   };
   const freezing = frozenAt(course);
@@ -378,7 +384,6 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
     hue,
     hoarded,
     partedAt,
-    freedAt,
     freezing,
     foot,
     melted,

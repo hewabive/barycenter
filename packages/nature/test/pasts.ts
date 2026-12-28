@@ -1,7 +1,8 @@
 import { audits } from "../src/books.ts";
-import type { Hoard } from "../src/carbon.ts";
+import { CARBON_KEPT, type Hoard } from "../src/carbon.ts";
 import { sketchSystem } from "../src/index.ts";
-import { GIGAYEAR, YEAR } from "../src/physics.ts";
+import { NITROGEN_PER_CARBON } from "../src/nitrogen.ts";
+import { EARTH_MASS, GIGAYEAR, YEAR } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
 import { tracedSystem } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
@@ -234,6 +235,15 @@ export const HELD_WORLD = {
 export const HELD_MAKE = { iron: 0.324, carbon: 0.857, nitrogen: 1.07, redox: 0.241, vent: 40.1 };
 export const HELD_LIGHTS = [0.35, 0.36, 0.37];
 export const HELD_LIGHTS_DRAWN = [0.39, 0.4, 0.41];
+export const LEAN_LIGHT = 0.41;
+export const LEAN_SEA =
+  "a sea frozen over ends its steps empty, and its rock is told to take none, for a third of its past, though rock took the gas the sea was given through them: issue #696";
+const MOST_KEPT = CARBON_KEPT * HELD_WORLD.earths * EARTH_MASS;
+const GIVEN_FOR_CARBON_LEFT_AFTER_STEAM = 1.6;
+const CARBON_LEFT_AFTER_STEAM = {
+  carbon: GIVEN_FOR_CARBON_LEFT_AFTER_STEAM * MOST_KEPT,
+  nitrogen: HELD_MAKE.nitrogen * NITROGEN_PER_CARBON * MOST_KEPT,
+};
 
 function carbonInSeas(read: () => Physics) {
   const seas = new Map<number, { own: number; reached: number }>();
@@ -258,11 +268,14 @@ export const SEAS: Probe[] = [
     light,
     carbon,
   })),
-  ...[...HELD_LIGHTS, ...HELD_LIGHTS_DRAWN].map((light) => ({
+  ...HELD_LIGHTS.map((light) => ({ ...HELD_WORLD, ...HELD_MAKE, light })),
+  ...HELD_LIGHTS_DRAWN.map((light) => ({
     ...HELD_WORLD,
     ...HELD_MAKE,
+    hoard: CARBON_LEFT_AFTER_STEAM,
     light,
   })),
+  { ...HELD_WORLD, ...HELD_MAKE, light: LEAN_LIGHT },
 ];
 
 export interface SeaWorld extends Told {

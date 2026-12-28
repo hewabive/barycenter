@@ -19,7 +19,13 @@ export interface Outflow {
   carried: Mixed;
 }
 
+export interface Thinned {
+  passed: number;
+  water: number;
+}
+
 export interface Drained {
+  thinned: Thinned[];
   water: number;
   left: number;
   lifted: number;
@@ -220,6 +226,7 @@ export function drainedOf(
   water: number,
   mixed: Mixed,
   followed: boolean,
+  molten = false,
 ): Drained {
   const air = { ...mixed };
   const carried = { ...UNMIXED };
@@ -229,6 +236,7 @@ export function drainedOf(
   let rest = 1;
   let left = 0;
   let lifted = 0;
+  const thinned = [{ passed: 0, water }];
   for (let step = 0; step < STEPS_MOST && rest > REST_LEAST && steam > trace; step++) {
     const flow = outflowOf(mass, radius, rest * dose, rest * span, steam, air);
     if (!(flow.water > 0)) {
@@ -244,14 +252,27 @@ export function drainedOf(
     steam -= took;
     left += flow.left * took;
     lifted += part * flow.lifted;
-    air.oxygen += followed ? flow.left * took : 0;
+    air.oxygen += followed && !molten ? flow.left * took : 0;
     for (const gas of CARRIED) {
       const taken = Math.min(air[gas], part * flow.carried[gas]);
       carried[gas] += taken;
       air[gas] -= taken;
     }
     rest *= 1 - part;
+    thinned.push({ passed: 1 - rest, water: steam });
   }
   const most = liftable(mass, radius, dose);
-  return { water: water - steam, left, lifted, share: most > 0 ? lifted / most : 0, carried };
+  const share = most > 0 ? lifted / most : 0;
+  return { water: water - steam, left, lifted, share, carried, thinned };
+}
+
+export function thinnedAt(thinned: Thinned[], passed: number): number {
+  const after = thinned.findIndex((one) => one.passed >= passed);
+  if (after <= 0) {
+    return thinned.at(after)?.water ?? 0;
+  }
+  const [from, to] = [thinned[after - 1], thinned[after]];
+  return (
+    from.water + ((to.water - from.water) * (passed - from.passed)) / (to.passed - from.passed)
+  );
 }

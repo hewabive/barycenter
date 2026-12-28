@@ -222,6 +222,7 @@ const STURTIAN = 59 * MYR;
 const frozenOver = (step: Surface) => step.flooded > 0 && step.open <= 0;
 const dioxideOf = (step: Surface) => (step.gases?.[DIOXIDE] ?? 0) * step.air;
 const iced = (step: Surface) => step.turns === undefined && frozenOver(step);
+const thawedAt = (step: Surface) => step.turns?.dioxide.thawed ?? dioxideOf(step);
 const freezesOf = (past: Surface[]) =>
   past.flatMap((step, at) => {
     if (at === 0 || !iced(step) || iced(past[at - 1])) {
@@ -1380,8 +1381,8 @@ test("an Earth whose life turns oxygenic opens within the Sturtian of each freez
       `${at}: ${(after.since - first.since) / MYR} Myr`,
     );
     assert.ok(
-      dioxideOf(after) > dioxideOf(first),
-      `${at}: ${dioxideOf(first)} to ${dioxideOf(after)} Pa`,
+      thawedAt(after) > dioxideOf(first),
+      `${at}: ${dioxideOf(first)} to ${thawedAt(after)} Pa`,
     );
   }
   for (const { since, turns, iced } of turningOf(past).filter(({ since }) => since > onset)) {
@@ -1400,13 +1401,15 @@ test("the freezes of an Earth that turns between ice and open sea end as carbon 
     assert.ok(thawed > froze, `${since / MYR} Myr: ${froze} to ${thawed} Pa`);
   }
   const freezes = freezesOf(past);
-  for (const { first, after } of freezes) {
+  for (const { first, under, after } of freezes) {
     const at = `${first.since / MYR} Myr`;
+    const held = [first, ...under.slice(-1)].map(dioxideOf);
     assert.ok(after !== undefined, `${at}: frozen to its age`);
     assert.ok(
-      dioxideOf(after) > dioxideOf(first),
-      `${at}: ${dioxideOf(first)} to ${dioxideOf(after)} Pa`,
+      under.length === 0 || held[1] > held[0],
+      `${at}: ${held.join(" to ")} Pa under the ice`,
     );
+    assert.ok(thawedAt(after) > held[0], `${at}: ${held[0]} to ${thawedAt(after)} Pa`);
   }
 });
 

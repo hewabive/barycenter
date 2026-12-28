@@ -41,10 +41,10 @@ The free rows of `venus` in the gate with another start, bar of oxygen now, by t
 
 | start, K | 0.97 to 1.2 | 1.3 | 1.5 | 1.74 | 2   | 2.5 |
 | -------- | ----------- | --- | --- | ---- | --- | --- |
-| 1620     | 0           | 9   | 25  | 44   | 64  | 103 |
-| 1660     |             |     |     | 29   | 50  | 89  |
-| 1700     |             |     |     | 9    | 31  | 72  |
-| 1760     |             |     |     | 0    | 0   | 40  |
+| 1620     | 0           | 10  | 26  | 45   | 65  | 104 |
+| 1660     | 0           | 0   | 10  | 30   | 51  | 90  |
+| 1700     | 0           | 0   | 0   | 10   | 32  | 72  |
+| 1760     | 0           | 0   | 0   | 0    | 0   | 41  |
 | 1900     |             |     |     | 0    | 0   | 0   |
 
 - Of the 158 bar that lost water leaves at 2 oceans, crust heated under the hot ground takes 57, sulfur 9 and lava 5; a third of the rock passes through melt (computed here).

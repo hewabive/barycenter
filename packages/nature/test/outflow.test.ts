@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { hardOf, ionizingOf, windOf } from "../src/glare.ts";
 import { wrapped } from "../src/interior.ts";
-import { type Drained, drainedOf, flowOf, type Mixed, outflowOf, UNMIXED } from "../src/outflow.ts";
+import {
+  type Drained,
+  drainedOf,
+  flowOf,
+  type Mixed,
+  outflowOf,
+  thinnedAt,
+  UNMIXED,
+} from "../src/outflow.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -235,6 +243,26 @@ test("the outflow of a span split in two loses what it loses in one", () => {
     const kept = (drained: Drained) => drained.left - drained.carried.oxygen;
     near(kept(first) + kept(second), kept(whole), 0.02, `${label} oxygen`);
   }
+});
+
+test("steam over a magma ocean, whose melt takes the oxygen it leaves, flows off at one pace however its span is cut", () => {
+  const [mass, radius] = EARTH;
+  const [span, water] = [20 * MEGAYEAR, 2 * OCEAN];
+  const over = (parts: number, molten: boolean) => {
+    let left = water;
+    for (let part = 0; part < parts; part++) {
+      const [light, time] = [(10 * span) / parts, span / parts];
+      left -= drainedOf(mass, radius, light, time, left, UNMIXED, true, molten).water;
+    }
+    return water - left;
+  };
+  assert.ok(over(1, true) < 0.98 * water, `${over(1, true) / water}`);
+  near(over(8, true), over(1, true), 1e-3, "over magma in eight parts");
+  assert.ok(over(1, false) < over(1, true), "oxygen in the air slows the steam");
+  const { thinned, water: lost } = drainedOf(mass, radius, 10 * span, span, water, UNMIXED, true);
+  near(thinnedAt(thinned, 1), water - lost, 1e-12, "the steam left at the end");
+  assert.equal(thinnedAt(thinned, 0), water);
+  assert.ok(thinnedAt(thinned, 0.5) > water - lost && thinnedAt(thinned, 0.5) < water);
 });
 
 test("the hard light of a step is spent once, on the hydrogen first and on the heavy air after", () => {

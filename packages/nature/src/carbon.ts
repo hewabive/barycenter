@@ -119,6 +119,7 @@ export interface Laid {
 export interface Partition {
   pool?: Pool;
   bound: number;
+  melt?: number;
 }
 
 export const CARBON_WEIGHT = 0.012011;
@@ -301,6 +302,18 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   };
 }
 
+export function soakedIn(carried: Carried, surface: number, holds: number): Carried {
+  const { mantle, given, sudden, molten } = carried;
+  const soaked = Math.min(sudden, ((surface + sudden) * holds) / (1 + holds));
+  return {
+    ...carried,
+    mantle: mantle + soaked,
+    given: given - soaked,
+    sudden: sudden - soaked,
+    molten: molten - soaked,
+  };
+}
+
 export function organicPaceOf(share: number, land: number): number {
   const exposed = Math.max(0, land) / EARTH_LAND;
   const oxygen = Math.max(0, share) / OXYGEN_NOW;
@@ -320,8 +333,12 @@ export function organicStaying(span: number, pace: number): number {
   return paced > 0 ? -Real.expm1(-paced) / paced : 1;
 }
 
-export function freedOf(mantle: number, face: number, pull: number): number {
-  return face / (face + pull * TRAPPED * mantle * MELT_DIOXIDE);
+export function freedOf(mantle: number, face: number, pull: number, melt = 0): number {
+  return 1 / (1 + meltHolds(melt, mantle, face, pull));
+}
+
+export function meltHolds(melt: number, mantle: number, face: number, pull: number): number {
+  return (pull * Math.max(melt, TRAPPED * mantle) * MELT_DIOXIDE) / face;
 }
 
 export function lastingOf(weathered: Weathered, carried: Carried, lidded: boolean): number {
@@ -518,12 +535,12 @@ export function stuckOf(aloft: number, { bound }: Partition): number {
 }
 
 export function aloftOf(surface: number, partition: Partition): number {
-  const { bound, pool } = partition;
+  const { bound, pool, melt = 0 } = partition;
   if (!(surface > 0)) {
     return 0;
   }
   if (pool === undefined) {
-    return unstuckOf(surface, 1, partition);
+    return unstuckOf(surface, 1 / (1 + melt), partition);
   }
   const { aloft, under } = pool.least;
   return surface <= aloft + under + stuckOf(aloft, partition)

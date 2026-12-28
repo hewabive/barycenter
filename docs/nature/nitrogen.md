@@ -24,7 +24,7 @@ Tests: `packages/nature/test/nitrogen.test.ts`, `carbon.test.ts`; gate `solar`, 
 
 ### N4 What leaves
 
-- To space by the wind of `grip.md` G9, with what the rock has given off by then, by the drag of steam and with the rest of the heavy air (`air-escape.md` A1), never before the magma ocean has frozen.
+- To space by the wind of `grip.md` G9, with what the rock has given off by then, by the drag of steam and with the rest of the heavy air (`air-escape.md` A1), over the last magma ocean too. There the air holds what N2 leaves it once that has frozen, and not what a mantle all molten would (a gap).
 - Over a sea, the rock that weathers in a step reads the climate of its start under the nitrogen that stood and that of its end under the nitrogen the step leaves (the two rates of `weathering.md` C5). Loss and carbon hang on each other, so they are met together, the share lost to 10^-3 (`LOST_AGREE`; chosen: a numerical setting).
 - A step that starts with nitrogen over a tenth of the carbon dioxide it leaves aloft, and in whose first three quarters that nitrogen falls to a tenth, ends there, as one whose carbon falls so far does (`carbon.md` C9; chosen: numerical settings).
 

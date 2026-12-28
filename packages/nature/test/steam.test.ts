@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { audits } from "../src/books.ts";
+import type { Hoard } from "../src/carbon.ts";
 import { vaporSent } from "../src/iceball.ts";
 import { GIGAYEAR, sketchSystem, surveySystem } from "../src/index.ts";
 import { radiusOf, rockHeatAt, waterHeld } from "../src/interior.ts";
@@ -957,6 +959,82 @@ test("the last magma ocean of a given cold Earth lifts its ice as steam that its
     const cooled = owed / (((1 - SENT_BACK) * lacked) / 4);
     const passed = after.since - molten.since;
     assert.ok(passed > cooled, `${passed / YEAR} years, and ${cooled / YEAR} to cool`);
+  }
+});
+
+const DRIED = [
+  { earths: 0.9, orbit: 0.15, water: 6e-3 },
+  { earths: 0.9, orbit: 0.2, water: 4e-3 },
+  { earths: 2, orbit: 0.15, water: 2e-3 },
+];
+
+const driedOf = (given: (typeof DRIED)[number], detail: number) => {
+  const hoards: Hoard[] = [];
+  const audit = (hoard: Hoard) => {
+    hoards.push({ ...hoard });
+  };
+  audits.push(audit);
+  try {
+    const made = probeOf({
+      ...given,
+      suns: 1,
+      age: 0.2 * GIGAYEAR,
+      whole: 0.03 * GIGAYEAR,
+      tied: true,
+      marked: true,
+      living: () => null,
+      detail,
+    });
+    return { past: made.vent?.past ?? [], frozen: made.whole?.frozen ?? Number.NaN, hoards };
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+};
+
+test("the magma ocean of a given hot planet ends within a step, as its steam grows too thin to hold its ground molten, at one hour at detail 1, 2 and 4: steam.md", () => {
+  for (const given of DRIED) {
+    const label = JSON.stringify(given);
+    const [coarse, ...finer] = [1, 2, 4].map((detail) => driedOf(given, detail));
+    for (const { frozen } of finer) {
+      const apart = Math.abs(frozen / coarse.frozen - 1);
+      assert.ok(apart < 0.01, `${label}: ${frozen / GIGAYEAR} and ${coarse.frozen / GIGAYEAR}`);
+    }
+    for (const { past, frozen } of [coarse, ...finer]) {
+      const at = past.findIndex(({ since }) => Math.abs(since / frozen - 1) < 1e-9);
+      const [before, freezing, after] = past.slice(at - 1, at + 2);
+      const heats = `${label}: ${before.heat}, ${freezing.heat}, ${after.heat} K`;
+      assert.ok(before.heat > freezing.heat && freezing.heat > after.heat, heats);
+      const most = Math.max(...past.map(steamOf));
+      assert.ok(steamOf(freezing) < 0.03 * most, `${steamOf(freezing) / BAR} of ${most / BAR} bar`);
+      assert.equal(past.filter(({ since }) => Math.abs(since / frozen - 1) < 1e-9).length, 1);
+    }
+  }
+});
+
+test("over its last magma ocean a given hot planet holds the carbon dioxide its melt does not, more as the melt freezes, loses it with its steam and keeps count of all of it: carbon.md C2", () => {
+  for (const given of DRIED) {
+    const label = JSON.stringify(given);
+    const { past, frozen, hoards } = driedOf(given, 2);
+    const molten = hoards.filter(({ time }) => time > 0.03 * GIGAYEAR && time <= frozen);
+    const aloft = molten.map(({ surface, mantle }) => surface / (surface + mantle));
+    const [first, last] = [aloft[0], aloft[aloft.length - 1]];
+    assert.ok(aloft.length > 4 && first > 0.6 && first < 0.8, `${label}: ${aloft}`);
+    assert.ok(last > first + 0.1 && last < 0.95, `${label}: ${aloft}`);
+    aloft.slice(1).forEach((share, at) => {
+      assert.ok(share > aloft[at] - 1e-3, `${label}: ${aloft}`);
+    });
+    assert.ok(molten[molten.length - 1].fled > 0.3 * molten[0].gathered, label);
+    for (const hoard of hoards) {
+      const { mantle, crust, store, surface, fled, organic, methane, gathered } = hoard;
+      const held = mantle + crust + store + surface + fled + organic + methane;
+      assert.ok(Math.abs(held / gathered - 1) < 1e-9, `${label}: ${held} of ${gathered} mol`);
+    }
+    const dioxide = ({ gases = [], air }: Surface) => shareOf({ gases }, "carbon dioxide") * air;
+    const thick = past.filter(({ since }) => since > 0.03 * GIGAYEAR && since < frozen);
+    assert.ok(
+      thick.every((step) => dioxide(step) > 10 * BAR),
+      label,
+    );
   }
 });
 

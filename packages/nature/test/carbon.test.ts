@@ -5,6 +5,7 @@ import {
   adsorbingOf,
   aloftOf,
   balancedOf,
+  CARBON_KEPT,
   CARBONATE_WEATHERING,
   carbonateWeatheredOf,
   carriedOf,
@@ -50,6 +51,7 @@ import {
 import { classOf, sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
 import { brewAt, dissolvedOf, EARTH_CHARGE, seaSaturation, settlingOf } from "../src/limestone.ts";
+import { NITROGEN_PER_CARBON } from "../src/nitrogen.ts";
 import { redoxHeld } from "../src/oxygen.ts";
 import { mostCap } from "../src/phases.ts";
 import {
@@ -105,6 +107,10 @@ const NO_FLOWS = {
   crust: 0,
   metamorphosed: 0,
   serpentinized: 0,
+};
+const richer = (earths: number, times: number) => {
+  const carbon = CARBON_KEPT * earths * EARTH_MASS;
+  return { carbon: times * carbon, nitrogen: NITROGEN_PER_CARBON * carbon };
 };
 const both = (weathered: Weathered) => weathered.land + weathered.sea;
 const earthly = (thawed = EARTH_THAWED) => earthlyWash(EARTH_LAND, thawed, BANDS);
@@ -820,9 +826,45 @@ test("carbonate weathers on land at the pace of COPSE, by its store and the runo
   assert.equal(carbonateWeatheredOf(0, earthly()), 0);
 });
 
+test("rock that freezes as its water comes to lie as a sea, open or under ice, keeps the carbon its trapped melt holds and none of what the sea does, in given cold worlds of Mars's mass: carbon.md C2", () => {
+  const books: Hoard[] = [];
+  const audit = (hoard: Hoard) => books.push({ ...hoard });
+  audits.push(audit);
+  try {
+    const earths = 0.107;
+    const water = (0.3 * EARTH_OCEAN) / (earths * EARTH_MASS);
+    for (const [gigayears, iced] of [
+      [0.1, false],
+      [4.5, true],
+    ] as const) {
+      books.length = 0;
+      const age = gigayears * GIGAYEAR;
+      const body = probeOf({ suns: 1, age, light: 0.431, earths, water });
+      const froze = body.vent?.molten?.to ?? Number.NaN;
+      const near = (time: number) => Math.abs(time / froze - 1) < 1e-4;
+      const step = body.vent?.past.find(({ since }) => near(since));
+      assert.ok(step !== undefined && step.flooded > 0, `${gigayears}: no sea as it froze`);
+      assert.equal(step.open === 0, iced, `${gigayears}: ${step.open} open`);
+      const book = books.find(({ time }) => near(time));
+      assert.ok(book !== undefined, `${gigayears}: no book as it froze`);
+      const face = 4 * Math.PI * body.radius ** 2;
+      const holds = 1 - freedOf(body.rock * body.mass, face, gravityOf(body.mass, body.radius));
+      const kept = book.mantle / book.gathered;
+      assert.ok(Math.abs(kept / holds - 1) < 0.05, `${gigayears}: ${kept} kept, ${holds} held`);
+    }
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+});
+
 test("a freezing magma ocean gives most of its carbon to the air and keeps what its trapped melt holds", () => {
   const share = freedOf(0.675 * EARTH_MASS, FACE, gravityOf(EARTH_MASS, EARTH_RADIUS));
   assert.ok(between(share, 0.88, 0.92), `${share} of an Earth's carbon to the air`);
+  const mantle = 0.675 * EARTH_MASS;
+  const pull = gravityOf(EARTH_MASS, EARTH_RADIUS);
+  const whole = freedOf(mantle, FACE, pull, mantle);
+  assert.ok(between(whole, 0.72, 0.76), `${whole} aloft over a mantle all molten`);
+  assert.equal(freedOf(mantle, FACE, pull, 0.2 * mantle), share);
   const heavy = freedOf(
     5 * 0.675 * EARTH_MASS,
     2.4 * FACE,
@@ -1245,18 +1287,8 @@ const warmSeasAt = (water: number, age: number) => {
   return seas;
 };
 
-const WARM_SEAS: { water: number; todo?: string }[] = [
-  { water: 5.5e-3 },
-  {
-    water: 5e-3,
-    todo: "it holds 3.11, 3.14 and 3.37 MPa of oxygen at detail 1, 2 and 4, 8 percent apart: issue #45",
-  },
-];
-
-for (const { water, todo } of WARM_SEAS) {
-  test(`a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4 with ${water} of water: its class, its life and, within 5 percent, its oxygen`, {
-    todo,
-  }, () => {
+for (const water of [5.5e-3, 5e-3]) {
+  test(`a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4 with ${water} of water: its class, its life and, within 5 percent, its oxygen`, () => {
     const told = warmSeasAt(water, 7.6 * GIGAYEAR);
     const said = told.map(({ kind, oxygen }) => `${kind} ${oxygen} Pa`).join(", ");
     const oxygens = told.map(({ oxygen }) => oxygen);
@@ -1559,10 +1591,11 @@ test("a planet whose rim of ice finds no balance keeps its rim, one heat within 
     [0.99, 0.995, 1, 1.005, 1.01].map((share) => {
       const { heat, bands, air, gases } = probeOf({
         suns: 0.0898,
-        age: 7.6 * GIGAYEAR,
+        age: 7.4 * GIGAYEAR,
         light: 0.373,
         earths: 0.6,
         water: 0.005 * share,
+        hoard: richer(0.6, 1.24),
         tied: true,
         detail,
       });
@@ -1663,6 +1696,7 @@ test("a held world frozen over lays what its rock gives on its night in caps as 
         light: 0.55,
         earths: 0.3,
         water: 0.01,
+        hoard: richer(0.3, 1.09),
         tied: true,
         living: () => null,
         detail,

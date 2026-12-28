@@ -49,6 +49,8 @@ import {
   HELD_MAKE,
   HELD_WORLD,
   inThree,
+  LEAN_LIGHT,
+  LEAN_SEA,
   ONE_PAST,
   PARTS,
   type Parting,
@@ -1539,12 +1541,21 @@ function oneSeaRead(label: string, robbed: string[], { mass, radius, past, seas 
   return { ...met, scarce, span: past[past.length - 1].since };
 }
 
+function drawnRead(label: string, world: SeaWorld) {
+  const robbed: string[] = [];
+  const met = oneSeaRead(label, robbed, world);
+  assert.ok(met.liquid > 0 && met.airless > 10 && met.poor > 0, JSON.stringify(met));
+  assert.deepEqual(robbed, []);
+  return met;
+}
+
 test("plates, the crust that binds water and the carbon read one state of the sea at every step of the past, liquid at the rock or frozen to its floor, but that no plates begin in the one step of a melt that freezes through, and only where air, ground and sea are poor in carbon, or the sea comes in that step, does the rock take none, but for the step in which they become so", async (t) => {
   const taken: string[] = [];
   const worlds = await inThree<SeaWorld>("seaWorldOf", [...SEAS.keys()]);
   const [shallows, helds, drawns] = [SHALLOW_SEAS, HELD_LIGHTS, HELD_LIGHTS_DRAWN].map(
     ({ length }) => worlds.splice(0, length),
   );
+  const [lean] = worlds;
   const shallowAsked = (at: number) => {
     const { water, light, carbon } = SHALLOW_SEAS[at];
     const label = `${water} of water with ${carbon} of the usual carbon under ${light} of the Earth's light`;
@@ -1587,15 +1598,24 @@ test("plates, the crust that binds water and the carbon read one state of the se
     });
   }
   for (const [at, light] of HELD_LIGHTS_DRAWN.entries()) {
-    const label = `a held world under ${light} of the Earth's light, whose sea lies open until its land has drawn the carbon`;
+    const label = `a held world under ${light} of the Earth's light with carbon left after its steam, whose sea lies open until its land has drawn the carbon`;
     await t.test(label, () => {
-      const robbed: string[] = [];
-      const met = oneSeaRead(label, robbed, drawns[at]);
-      assert.ok(met.liquid > 0 && met.airless > 10 && met.poor > 0, JSON.stringify(met));
+      const met = drawnRead(label, drawns[at]);
       fewPoor(label, met.scarce, met.span);
-      assert.deepEqual(robbed, []);
     });
   }
+  const leanly = `a held world under ${LEAN_LIGHT} of the Earth's light with half the carbon left after its steam`;
+  await t.test(leanly, () => {
+    drawnRead(leanly, lean);
+  });
+  await t.test(
+    `${leanly}: its rock takes carbon but for a tenth of its past`,
+    { todo: LEAN_SEA },
+    () => {
+      const { scarce, span } = drawnRead(leanly, lean);
+      fewPoor(leanly, scarce, span);
+    },
+  );
 });
 
 const givenAt = (time: number, all: number, plates = true) => ({

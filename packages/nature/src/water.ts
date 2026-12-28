@@ -1,7 +1,15 @@
 import { SEA_SALT } from "./bands.ts";
 import { blownOver, type Leaving, type WidthOf } from "./blowing.ts";
 import { type Growth, paceAt, shareAt, timeOf, timePast } from "./growth.ts";
-import { drainedOf, type Mixed, outflowOf, partOf, UNMIXED, type Upper } from "./outflow.ts";
+import {
+  drainedOf,
+  type Mixed,
+  outflowOf,
+  partOf,
+  thinnedAt,
+  UNMIXED,
+  type Upper,
+} from "./outflow.ts";
 import {
   airlessGround,
   type Beside,
@@ -177,6 +185,7 @@ const WIDTH_TRIES = 4;
 const JUMP_CLOSE = 1e-6;
 const LACKED_PARTS = 8;
 const SPENT_PART = 1 / 64;
+const THINNED_PART = 0.5;
 const SPENT_HALVINGS = 40;
 const WARMING_LEAST = 1e-3;
 const CROSSING_SLACK = 1e-3;
@@ -445,15 +454,24 @@ export function pastOf(
   opening: Opening | null = null,
   store: Store | null = null,
   carried: Carried = UNMADE,
+  airing: Airing | null = null,
 ): Past {
-  const walk = walkOf(
+  const mixing = (): Mixed => {
+    const last = walk.nodes.at(-1);
+    if (airing === null || last === undefined) {
+      return UNMIXED;
+    }
+    const gone = walk.nodes.reduce((sum, node) => sum + node.escape.carried.carbon, 0);
+    return { ...UNMIXED, carbon: airing(last, gone) };
+  };
+  const walk: Walk = walkOf(
     body,
     course,
     record,
     detail,
     unseen,
     undefined,
-    undefined,
+    mixing,
     null,
     opening,
     null,
@@ -477,6 +495,8 @@ export interface Moment {
 export type Tipped = (moment: Moment) => Tipping;
 
 export type Seeping = () => Spell[];
+
+export type Airing = (node: Then, gone: number) => number;
 
 export type Lasting = (lacked: number, mass: number, radius: number) => boolean;
 
@@ -707,16 +727,31 @@ export function walkOf(
       times.splice(nodes.length, 0, end);
     }
   };
+  const thinningOver = (end: number, bare: number): ((moment: number) => number) => {
+    const opened = Math.max(before, clear);
+    const span = end - opened;
+    const { mass, radius, heat, distance } = at(Math.sqrt(before * end));
+    if (!(span > 0 && bare > 0) || !vaporStands(mass, radius, heat)) {
+      return () => bare;
+    }
+    const dose = sentBetween(hard, opened, end) / (4 * Math.PI * Real.pow(distance, 2));
+    const { thinned } = drainedOf(mass, radius, dose, span, bare, mixing(), true, true);
+    return (moment) => thinnedAt(thinned, (moment - opened) / span);
+  };
   const spendTo = (time: number) => {
     spending = [];
     if (freezing < Number.POSITIVE_INFINITY || time < course.done) {
       return;
     }
     const bare = Math.max(0, gatheredAt(time) - walk.lost);
+    const end = endOf(time);
+    const bareAt = before < course.done ? () => bare : thinningOver(end, bare);
     const drainsAt = (moment: number) => {
       const state = at(moment);
       const { mass, radius, heat, light, shine } = state;
-      const steam = vaporStands(mass, radius, heat) ? (columnOf(mass, radius) * bare) / mass : 0;
+      const steam = vaporStands(mass, radius, heat)
+        ? (columnOf(mass, radius) * bareAt(moment)) / mass
+        : 0;
       const face = 4 * Math.PI * Real.pow(radius, 2);
       const beside = sightOf(moment, state);
       const { press, wet } = loadOf(steam, beside);
@@ -730,7 +765,6 @@ export function walkOf(
       }
       return;
     }
-    const end = endOf(time);
     const width = (end - before) / LACKED_PARTS;
     const most = SPENT_PART * (store?.heat ?? 0);
     spending = [{ time: before, store: stored }];
@@ -750,6 +784,10 @@ export function walkOf(
     while (time > from) {
       const part = Math.min(end - from, width, 2 * stride);
       let span = moves(part) ? part : end - from;
+      const steam = bareAt(from);
+      while (bareAt(from + span) < THINNED_PART * steam && moves(span / 2)) {
+        span /= 2;
+      }
       let drain = drainsAt(from + span / 2);
       while (
         drain(0) < Number.POSITIVE_INFINITY &&
@@ -865,7 +903,8 @@ export function walkOf(
             if (spells.length === 0) {
               const followed = before >= course.done;
               const air = followed ? mixing() : UNMIXED;
-              const drained = drainedOf(mass, radius, dose, span, bare, air, followed);
+              const over = magma(time);
+              const drained = drainedOf(mass, radius, dose, span, bare, air, followed, over);
               fled.spent = drained.lifted;
               fled.share = drained.share;
               fled.carried = drained.carried;
