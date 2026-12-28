@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { GIGAYEAR, SUN_MASS, starborn, surveySystem } from "../src/index.ts";
+import { bounded } from "../bin/watch.ts";
+import { GIGAYEAR, SUN_MASS, type Survey, starborn, surveySystem } from "../src/index.ts";
 import { lifeIn } from "../src/metals.ts";
-import { recordFor, tracedSystem } from "../src/system.ts";
+import { recordFor } from "../src/system.ts";
 import { spread } from "./spread.ts";
 import {
   girthOf,
@@ -9,8 +10,10 @@ import {
   grownSince,
   metalsAt,
   shovedOf,
+  sketched,
   sprungSince,
   sunAt,
+  surveyed,
   trimmedOf,
 } from "./systems.ts";
 
@@ -29,10 +32,16 @@ export interface Looked {
 
 export function lookedOf(seeds: number[]): Looked {
   const outward = new Set<string>();
-  const at = (seed: number, age: number) =>
-    surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) });
-  const names = (system: ReturnType<typeof at>) => system.bodies.map((body) => body.name);
-  const circling = (system: ReturnType<typeof at>, moons: boolean) =>
+  const planAt = (seed: number, age: number) => ({
+    star: SUN_MASS,
+    age: sunAt(seed, age * GIGAYEAR),
+  });
+  const laidAt = (seed: number, age: number, lay: typeof surveySystem) =>
+    bounded(`seed ${seed} at ${age} billion years in test/alike.ts`, () =>
+      lay(seed, planAt(seed, age)),
+    );
+  const names = (system: Survey) => system.bodies.map((body) => body.name);
+  const circling = (system: Survey, moons: boolean) =>
     system.bodies
       .filter(({ parent, gathered }) => {
         const host = parent === null ? null : system.bodies[parent].physics;
@@ -45,47 +54,41 @@ export function lookedOf(seeds: number[]): Looked {
   let crowded = 0;
   let kept = 0;
   for (const seed of seeds) {
-    const prime = at(seed, 4.5);
+    const at = (age: number) => laidAt(seed, age, surveyed);
+    const ageOf = ({ bodies }: Survey) => bodies[0].physics.age;
+    const recordIn = (system: Survey, name: string) =>
+      recordFor(sketched(seed, { star: SUN_MASS, age: ageOf(system) }), name);
+    const prime = at(4.5);
     const known = new Map(prime.bodies.map((body) => [body.name, body]));
-    const hostOf = (system: ReturnType<typeof at>, name: string) => {
+    const hostOf = (system: Survey, name: string) => {
       const { parent } = system.bodies.find((body) => body.name === name) ?? { parent: null };
       return parent === null ? null : system.bodies[parent].name;
     };
-    const struckSince = (
-      before: ReturnType<typeof at>,
-      after: ReturnType<typeof at>,
-      name: string | null,
-    ) => {
+    const struckSince = (before: Survey, after: Survey, name: string | null) => {
       const [early, late] = [before, after].map(
         ({ bodies }) => bodies.find((body) => body.name === name)?.physics,
       );
       return early !== undefined && grownSince(early, late);
     };
-    const young = at(seed, 0.3);
-    const old = at(seed, 9.9);
-    const fallen = (system: ReturnType<typeof at>) =>
+    const young = at(0.3);
+    const old = at(9.9);
+    const fallen = (system: Survey) =>
       new Set(system.bodies.flatMap((body) => body.swallowed.map((taken) => taken.name)));
-    const cycled = (system: ReturnType<typeof at>) =>
+    const cycled = (system: Survey) =>
       new Set(
         system.bodies.filter((body) => body.slanted?.by === "cycles").map(({ name }) => name),
       );
-    const recordAt = (name: string, age: number) =>
-      recordFor(tracedSystem(seed, { star: SUN_MASS, age }), name);
-    const shoved = (name: string, age: number) => {
-      const until = sunAt(seed, age * GIGAYEAR);
-      const record = recordAt(name, until);
-      return record === null ? 1 : shovedOf(record, sunAt(seed, 4.5 * GIGAYEAR), until);
+    const shoved = (name: string, system: Survey) => {
+      const record = recordIn(system, name);
+      return record === null ? 1 : shovedOf(record, ageOf(prime), ageOf(system));
     };
-    const swungBy = (name: string, age: number) =>
-      recordAt(name, age)?.legs.some(({ what }) => what === "swings") ?? false;
-    const thrown =
-      (system: ReturnType<typeof at>, later: ReturnType<typeof at>) => (name: string) =>
-        !names(later).includes(name) &&
-        (cycled(system).has(name) || swungBy(name, later.bodies[0].physics.age));
-    const freedAfter = (system: ReturnType<typeof at>, early: ReturnType<typeof at>) => {
+    const swungBy = (name: string, system: Survey) =>
+      recordIn(system, name)?.legs.some(({ what }) => what === "swings") ?? false;
+    const thrown = (system: Survey, later: Survey) => (name: string) =>
+      !names(later).includes(name) && (cycled(system).has(name) || swungBy(name, later));
+    const freedAfter = (system: Survey, early: Survey) => {
       const loose = system.bodies.filter(
-        ({ freed, physics }) =>
-          freed !== null && physics.age - freed.since > early.bodies[0].physics.age,
+        ({ freed, physics }) => freed !== null && physics.age - freed.since > ageOf(early),
       );
       for (const { name, freed } of loose) {
         const born = names(early).includes(name);
@@ -94,11 +97,11 @@ export function lookedOf(seeds: number[]): Looked {
       }
       return new Set(loose.map(({ name }) => name));
     };
-    const since = (system: ReturnType<typeof at>, before: ReturnType<typeof at>) =>
+    const since = (system: Survey, before: Survey) =>
       circling(before, false).filter(
         (name) => !fallen(system).has(name) && !thrown(before, system)(name),
       );
-    const plan = { star: SUN_MASS, age: sunAt(seed, 4.5 * GIGAYEAR) };
+    const plan = planAt(seed, 4.5);
     const sprung = [sprungSince(seed, plan, young, prime), sprungSince(seed, plan, prime, old)];
     const lately = [freedAfter(prime, young), freedAfter(old, prime)].map(
       (freed, at) => new Set([...freed, ...sprung[at]]),
@@ -143,7 +146,8 @@ export function lookedOf(seeds: number[]): Looked {
       let [there, after] = [4.5, freed === null || physics.ice < 1 ? 4.5 : gone];
       while (!boiled.has(name) && after - there > BOILED_WITHIN) {
         const middle = (there + after) / 2;
-        const left = at(seed, middle).bodies.find((body) => body.name === name)?.physics;
+        const { bodies } = laidAt(seed, middle, surveySystem);
+        const left = bodies.find((body) => body.name === name)?.physics;
         if (left !== undefined && left.lost > left.mass) {
           boiled.set(name, true);
         }
@@ -152,7 +156,7 @@ export function lookedOf(seeds: number[]): Looked {
       return boiled.get(name) ?? false;
     };
     for (const age of [10.9, 11.3, 11.42, 11.56, 12.5]) {
-      const late = at(seed, age);
+      const late = at(age);
       const label = `seed ${seed} at ${age}`;
       const { swell } = lifeIn(SUN_MASS, metalsAt(seed), sunAt(seed, age * GIGAYEAR));
       const here = new Set(names(late));
@@ -217,7 +221,7 @@ export function lookedOf(seeds: number[]): Looked {
           const moved = (girthOf(now) * sun.mass) / (girthOf(once) * SUN_MASS);
           const room = girthRoomOf(once.physics.stretch, now.physics.stretch);
           const held = moved < 1 + room && (moved > 1 - 1e-3 || now.drawn !== null);
-          const wider = held ? moved : moved / shoved(once.name, age);
+          const wider = held ? moved : moved / shoved(once.name, late);
           if (!(wider < 1 + room)) {
             outward.add(`${seed} ${once.name}`);
           }
@@ -229,10 +233,9 @@ export function lookedOf(seeds: number[]): Looked {
   return { drawn, swallowed, crowded, kept, outward: [...outward] };
 }
 
-const LOOKED_TO = 34;
 const LOOKED = [...Array.from({ length: 40 }, (_, at) => at + 11), 174];
-export const FIRST = LOOKED.filter((seed) => seed <= LOOKED_TO);
-export const REST = LOOKED.filter((seed) => seed > LOOKED_TO);
+export const FIRST = [31, 11, 35, 17, 40, 47, 36, 32, 43, 26, 37, 12, 14, 20, 46, 15, 21];
+export const REST = LOOKED.filter((seed) => !FIRST.includes(seed));
 const OUTWARD: string[] = [];
 
 export async function heldAlike(seeds: number[]): Promise<void> {
