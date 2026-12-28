@@ -112,9 +112,9 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e314627c6a30438e and `p
 | E26 | Earth | water lost | at most 0.5 oceans | 0.0746 | 0.0285 to 0.107 | 0.055 |
 | E27 | Earth | methane | 1 to 10 ppm | 17.6 | 17.2 to 28 | 17.6 |
 | E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 934 | 852 to 1550 | 930 |
-| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 796 | 752 to 1290 | 787 |
+| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 796 | 751 to 1290 | 787 |
 | E29 | living Earth, 2.7 Gyr ago | hydrogen | at most 0.01 bar | 0 | 0 | 0 |
-| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0671 | 0.04 to 0.123 | 0.0775 |
+| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0671 | 0.0398 to 0.123 | 0.0775 |
 | E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0491 | 0.0276 to 0.1 | 0.0549 |
 | E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 7.22e-8 | 4.70e-8 to 9.33e-8 | 7.07e-8 |
 | E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 8.70e-8 | 5.77e-8 to 1.10e-7 | 8.60e-8 |
@@ -134,7 +134,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e314627c6a30438e and `p
 | M3 | Moon, 4 Gyr ago | core stirred | yes | 0 | 0 | 0 |
 | M4 | Moon, 3 Gyr ago | erupts | yes | 0 | 0 | 0 |
 | M4 | Moon, 1 Gyr ago | erupts | no | 0 | 0 | 0 |
-| M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.85e+9 | 1.82e+9 to 1.85e+9 | 1.85e+9 |
+| M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.84e+9 | 1.82e+9 to 1.85e+9 | 1.84e+9 |
 | M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
 | V1 | Venus | carbon dioxide | 30 to 300 bar | 79.2 | 15.7 to 138 | 79.2 |
 | V2 | Venus | ground | 650 to 850 K | 759 | 522 to 770 | 759 |

@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 2067 declarations of 145 files it reaches, a783e521e2eeb58d: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 2080 declarations of 146 files it reaches, 0380e31ca5bfe6f8: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, and its leans, as laid, with no tide or later life.
 
 ## Score
 
@@ -51,7 +51,7 @@ Each row is held to published data by the mass of the star, as the rows of the s
 | Row | Disks | What is counted |
 | --- | ---: | --- |
 | `unsettled` | 0 | disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum |
-| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals and the dust left, differ from their seeds and dust by over a part in a million |
+| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals, the pieces ground off them and the dust left, differ from their seeds and dust by over a part in a million |
 | `cut` | 0 | disks that reach their limit of steps before their gas ends |
 
 ## Stars

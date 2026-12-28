@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 2011 declarations of 144 files it reaches, 54b813b4a88e989c: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 2024 declarations of 145 files it reaches, 3351d5b31b602bf0: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
 
 ## Score
 
@@ -68,7 +68,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `valley-1.59` | 0.0397 | 0.0016 | 0.0334 | ×0.725 to ×1.28, Fulton and others 2017, table 3 | 0.0167 to 0.0668 | within | held |  | planets of 1.59 to 1.77 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
 | `valley-2.19` | 0.00857 | 0.000657 | 0.098 | ×0.837 to ×1.16, Fulton and others 2017, table 3 | 0.049 to 0.196 | out | held | #170 | planets of 2.19 to 2.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
 | `valley` | 4.63 | 0.356 | 0.341 | ×0.68 to ×1.32, Fulton and others 2017, table 3, in quadrature | 0.17 to 0.682 | out | held | #170 | the floor of the valley over the peak beyond it: valley-1.59 over valley-2.19 (Fulton and others 2017, table 3) |
-| `valley-fall` | -0.06 | 0.0998 | 0.09 | ×0.955 to ×1.1, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | near | held |  | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |
+| `valley-fall` | -0.06 | 0.1 | 0.09 | ×0.955 to ×1.1, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | near | held |  | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |
 | `desert` | 0.000503 | 0.000308 | 0.0061 | ×0.885 to ×1.11, Zhu and Dong 2021, section 2.1.2 | 0.00305 to 0.0122 | out | held | — | planets of 2 to 8 Earth radii a star under 4 days, the hot Neptune desert, each radius smeared by 7.000000000000001 % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %) |
 | `scatter-terran` | 0.00348 | 0.0000409 | 0.0403 | ×0.841 to ×1.23, Chen and Kipping 2017, table 1 | 0.0202 to 0.0806 | out | held | #198 | planets under 2.04 Earths on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 4.03 %) |
 | `scatter-neptunian` | 0.0325 | 0.000902 | 0.146 | ×0.911 to ×1.12, Chen and Kipping 2017, table 1 | 0.073 to 0.292 | out | held | #198 | planets of 2.04 Earths to 0.414 Jupiters on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 14.6 %) |
@@ -81,7 +81,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | Row | Disks | What is counted |
 | --- | ---: | --- |
 | `unsettled` | 0 | disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum |
-| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals and the dust left, differ from their seeds and dust by over a part in a million |
+| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals, the pieces ground off them and the dust left, differ from their seeds and dust by over a part in a million |
 | `cut` | 0 | disks that reach their limit of steps before their gas ends |
 
 ## Lines

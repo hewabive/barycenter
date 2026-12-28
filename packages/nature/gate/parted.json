@@ -48,24 +48,6 @@
     "solar": {},
     "venus": {},
     "twins": {
-      "Norath": {
-        "gaps": {
-          "heat": 0.11,
-          "air": 4.28,
-          "dioxide": 8.42,
-          "steam": 6.52,
-          "open": 1.61,
-          "ice": 2.75,
-          "methane": 3.96
-        },
-        "cause": "#273: it turns between ice over all of it and an open sea every 15 to 25 million years, at every detail; at its age it has just thawed at detail 2 and is about to freeze at 1, 4 and 8"
-      },
-      "Norath 1.15": {
-        "gaps": {
-          "methane": 1.22
-        },
-        "cause": "not traced: 0.0011 and 0.0009 bar of methane"
-      },
       "Moliis": {
         "gaps": {
           "dioxide": 1.25
