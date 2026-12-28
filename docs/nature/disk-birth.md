@@ -31,25 +31,25 @@ Tests: `packages/nature/test/nebula.test.ts`.
 
 | Class                                | counted | ours at 1, 2 | scatter    | by carbon at 1, 2 | scatter    |
 | ------------------------------------ | ------- | ------------ | ---------- | ----------------- | ---------- |
-| 0 of Perseus at 1.3 mm, mJy          | 34.7    | 7.71, 6.53   | 0.60, 0.65 | 22.2, 19.0        | 0.54, 0.57 |
-| 0 of Perseus at 9 mm, µJy            | 315     | 7.53, 7.53   | 0.61, 0.68 | 89.6, 83.5        | 0.67, 0.73 |
-| 0 of Orion at 0.87 mm, mJy           | 42      | 12.1, 10.2   | 0.59, 0.63 | 26.8, 22.9        | 0.54, 0.56 |
-| 0 of Orion at 9 mm, µJy              | 161     | 4.04, 4.04   | 0.61, 0.68 | 48.1, 44.8        | 0.67, 0.73 |
-| I of Perseus at 1.3 mm, mJy          | 7.46    | 7.17, 8.29   | 0.59, 0.59 | 20.0, 23.0        | 0.50, 0.51 |
-| I of Perseus at 9 mm, µJy            | 104     | 15.0, 12.8   | 0.66, 0.67 | 165, 152          | 0.59, 0.61 |
-| I of Orion at 0.87 mm, mJy           | 16      | 10.4, 12.3   | 0.56, 0.58 | 23.5, 27.1        | 0.49, 0.50 |
-| I of Orion at 9 mm, µJy              | 79      | 8.03, 6.89   | 0.66, 0.67 | 88.6, 81.6        | 0.59, 0.61 |
-| I of Ophiuchus at 1.33 mm, Earths    | 3.83    | 17.6, 20.4   | 0.59, 0.59 | 49.6, 57.1        | 0.50, 0.51 |
-| Ophiuchus at half a Sun, Earths      | 14.4    | 13.9, 27.4   | 0.56, 0.53 | 41.5, 72.9        | 0.47, 0.48 |
-| Flat of Orion at 0.87 mm, mJy        | 13.1    | 2.72, 9.06   | 0.62, 0.61 | 7.89, 20.4        | 0.53, 0.52 |
-| Flat of Orion at 9 mm, µJy           | 89      | 1.35, 6.39   | 0.86, 0.71 | 22.2, 77.0        | 0.72, 0.61 |
-| Flat of Ophiuchus at 1.33 mm, Earths | 2.49    | 4.30, 15.1   | 0.65, 0.63 | 16.0, 43.2        | 0.54, 0.53 |
-| II of Ophiuchus at 1.33 mm, Earths   | 0.78    | 0.275, 0.861 | 1.21, 1.16 | 1.90, 4.64        | 1.01, 0.94 |
+| 0 of Perseus at 1.3 mm, mJy          | 34.7    | 7.26, 6.03   | 0.59, 0.63 | 18.3, 15.3        | 0.53, 0.57 |
+| 0 of Perseus at 9 mm, µJy            | 315     | 8.76, 8.48   | 0.61, 0.69 | 97.3, 86.2        | 0.65, 0.71 |
+| 0 of Orion at 0.87 mm, mJy           | 42      | 11.0, 9.01   | 0.57, 0.62 | 22.2, 18.5        | 0.53, 0.57 |
+| 0 of Orion at 9 mm, µJy              | 161     | 4.70, 4.55   | 0.61, 0.69 | 52.2, 46.2        | 0.65, 0.71 |
+| I of Perseus at 1.3 mm, mJy          | 7.46    | 3.93, 6.13   | 0.66, 0.66 | 10.4, 15.0        | 0.55, 0.56 |
+| I of Perseus at 9 mm, µJy            | 104     | 12.4, 13.0   | 0.75, 0.72 | 98.0, 127         | 0.65, 0.66 |
+| I of Orion at 0.87 mm, mJy           | 16      | 5.73, 8.79   | 0.63, 0.64 | 12.8, 18.2        | 0.54, 0.55 |
+| I of Orion at 9 mm, µJy              | 79      | 6.68, 7.00   | 0.75, 0.72 | 52.6, 68.0        | 0.65, 0.66 |
+| I of Ophiuchus at 1.33 mm, Earths    | 3.83    | 9.64, 15.0   | 0.66, 0.66 | 25.7, 37.1        | 0.55, 0.56 |
+| Ophiuchus at half a Sun, Earths      | 14.4    | 5.45, 15.9   | 0.67, 0.62 | 18.6, 42.3        | 0.51, 0.52 |
+| Flat of Orion at 0.87 mm, mJy        | 13.1    | 0.952, 5.25  | 0.62, 0.69 | 3.41, 12.2        | 0.51, 0.58 |
+| Flat of Orion at 9 mm, µJy           | 89      | 0.471, 5.08  | 0.89, 0.83 | 6.87, 45.9        | 0.75, 0.73 |
+| Flat of Ophiuchus at 1.33 mm, Earths | 2.49    | 1.38, 8.63   | 0.66, 0.72 | 6.28, 24.4        | 0.53, 0.59 |
+| II of Ophiuchus at 1.33 mm, Earths   | 0.78    | 0.238, 0.489 | 0.99, 0.95 | 1.76, 3.08        | 0.84, 0.77 |
 
 - The counts are of Tychoniec and others (2020, their table A.2), Tobin and others (2020, their tables 7 and 8), Williams and others (2019, their table 2) and Trapman and others (2025b, their table 2; Class I and flat round 0.3 to 0.7 Suns), the last two in Earths by one recipe. The medians of Orion at 9 mm are taken down by 1.3, 1.9 and 1.1 (0, I and flat), as the disks seen there are so much brighter than all at 0.87 mm, and still hold some light of hot gas (computed here).
-- At 1.3 and 0.87 mm Class I of Perseus and Orion is met within 1.6 by our grains and shines up to 3.1 times too bright by carbon; Class 0 is met within 1.9 by carbon and is 3.5 to 5.3 times too dim by ours.
-- Nine tenths of the light of Class I lie within 0.87 of the radii of Orion at 0.87 mm and 0.74 at 9. Our disks are thick: they show 0.26 of what thin dust would at 1.3 mm and 0.63 at 9 (computed here).
-- Their dust holds 63 percent of itself within 21 AU on the median (computed here), where Class I disks of Orion hold it within 27 (Sheehan and others 2022, their table 2).
+- At 1.3 and 0.87 mm Class I of Perseus and Orion is met within 2.0 by carbon and is 1.2 to 2.8 times too dim by our grains; Class 0 is 1.9 to 2.3 times too dim by carbon and 3.8 to 5.8 by ours.
+- Nine tenths of the light of Class I lie within 0.61 of the radii of Orion at 0.87 mm and 0.49 at 9, by carbon 0.84 and 0.73. Our disks are thick: they show 0.17 of what thin dust would at 1.3 mm and 0.53 at 9 (computed here).
+- Their dust holds 63 percent of itself within 11 AU on the median (computed here), where Class I disks of Orion hold it within 27 (Sheehan and others 2022, their table 2).
 - No made disk breaks under its own weight. The least Toomre parameter, c_s Ω/(πGΣ), of any ring at any time is 1.7, 1.3, 1.2 and 1.1 in twelve disks each round 0.2, 0.5, 1 and 2 Suns, in the first 25 thousand years, and a thin disk breaks under 1 (computed here; Kratter and Lodato 2016, their equations 2 and 14).
 - So none makes a brown dwarf; those of [companions](companions.md) are drawn.
 
@@ -61,7 +61,8 @@ Tests: `packages/nature/test/nebula.test.ts`.
 - Where gas lands and how it is stirred are fit by the gas of Class I disks and not by their light. No work held here gives by place how strongly what falls stirs a disk.
 - The gas of made disks goes as about the 1.1 power of the star as Class I ends. What falls onto stars of two million years asks for 1.6 ± 0.2 (computed here from Manara and others 2017 and Alcalá and others 2017).
 - All clouds of one star feed their disks at one pace, and only the landing radius is drawn. So disks of one star are more alike than measured ones, few are heavy, and none breaks, though broken ones are seen (Kratter and Lodato 2016).
-- From Class I to a flat spectrum our light at 0.87 mm fades 3 to 4 times by the longer clock and 1.3 to 1.4 by the shorter, Orion's 1.2 (above).
-- Class I of Ophiuchus is met by neither: ours shine 4.6 to 5.3 times as bright by our grains and 13 to 15 by carbon, where the disks of Perseus and Orion are met.
-- **At 9 mm Class 0 is too dim**, 40 to 42 times by our grains and 3.3 to 3.8 by carbon. Class I is so by ours alone, 7 to 11 times. There their light goes as the 3.2 power of the frequency from 9 to 1.3 mm and the 3.1 to 0.87, for 2.1 in Perseus and 2.2 in Orion; by carbon as the 2.5 and 2.4 (computed here).
+- From Class I to a flat spectrum our light at 0.87 mm fades 6 times by the longer clock and 1.7 by the shorter, Orion's 1.2 (above).
+- The dust of Class I lies too near the star, within 0.4 of the distance measured, and so by our grains its light does (above).
+- Class I of Ophiuchus is met by neither: ours shine 2.5 to 3.9 times as bright by our grains and 7 to 10 by carbon, where the disks of Perseus and Orion are met by carbon.
+- **At 9 mm Class 0 is too dim**, 34 to 37 times by our grains and 3.1 to 3.7 by carbon. Class I is so by ours alone, 8 to 12 times. There their light goes as the 3.0 power of the frequency from 9 to 1.3 mm and the 2.9 to 0.87, for 2.1 in Perseus and 2.2 in Orion; by carbon as the 2.4 in both (computed here).
 - A disk round both stars of a pair gets gas only where the hole they keep is narrower than the landing radius. A wide pair may gather its own gas farther out, as what made it turned faster, which is left out.

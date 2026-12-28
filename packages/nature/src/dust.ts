@@ -25,7 +25,7 @@ import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import { solidsOf } from "./solids.ts";
 import { DRIVE } from "./torque.ts";
-import { type Level, type Local, landedIn } from "./viscous.ts";
+import { type Flows, type Level, type Local, landedIn } from "./viscous.ts";
 
 export interface Traps {
   share: number;
@@ -158,6 +158,7 @@ export const CLUMPING: Clumping = {
 };
 export const MIXED = 10;
 const WIND_BASE = 4;
+const STRESSED = 2.5;
 const CALM = 1.01;
 const VAPOUR = { level: 28.868, slope: 6132.9, weight: 18.015 };
 const ROCK = { heats: [1400, 1000], steep: 40 };
@@ -175,6 +176,10 @@ const EXPONENT_MOST = 50;
 const EVEN = 1e-6;
 const CARRIED = 1.5;
 const PASSING = { from: -5, stride: 0.02, count: 800 };
+const SETTLING = { from: -9, stride: 0.1, count: 181, heights: 120 };
+const SWEPT = Float64Array.from({ length: SETTLING.count }, (_, index) =>
+  sweptIn(Real.exp(SETTLING.from + index * SETTLING.stride)),
+);
 const CELLS = 2;
 
 export function gapOf(star: number, luck: number): Gap {
@@ -223,6 +228,29 @@ export function sharesOf(cloud: Mixture): number[] {
 }
 
 const squaredSoundOf = (heat: number) => (BOLTZMANN * heat) / (GAS_WEIGHT * DALTON);
+
+function sweptIn(settled: number): number {
+  const fine = STRESSED / SETTLING.heights;
+  let [moved, lying] = [0, 0];
+  for (let index = 0; index < 2 * SETTLING.heights; index++) {
+    const height = (index + 0.5) * fine;
+    const thinning = Real.exp((height * height) / 2);
+    const grains = Real.exp(-settled * (thinning - 1));
+    moved += height < STRESSED ? grains : 0;
+    lying += grains / thinning;
+  }
+  return (Math.sqrt(Math.PI / 2) / STRESSED) * (moved / lying);
+}
+
+export function sweptOf(settled: number): number {
+  const { from, stride, count } = SETTLING;
+  const at = settled > 0 ? (Real.log(settled) - from) / stride : -1;
+  if (at < 0) {
+    return 1;
+  }
+  const low = Math.min(Math.floor(at), count - 2);
+  return SWEPT[low] + Math.min(1, at - low) * (SWEPT[low + 1] - SWEPT[low]);
+}
 
 export function vapourMostOf(heat: number, turn: number): number {
   const pressure = Real.exp(VAPOUR.level - VAPOUR.slope / heat);
@@ -312,6 +340,8 @@ export function dustOf(
   let leftAt: ((orbit: number) => number) | undefined;
   const [flows, stirs, drops, drifts, passed] = Array.from({ length: 5 }, line);
   const [between, riding, mixing, caught, passing] = Array.from({ length: 5 }, line);
+  const [spreads, spreading] = [line(), line()];
+  const parts: Flows = { driven: 0, stirred: 0, swollen: 0 };
   const [ofLumps, ofBits, ofGas] = Array.from({ length: 3 }, () => ({
     giving: line(),
     taking: line(),
@@ -481,8 +511,8 @@ export function dustOf(
   const move = (edge: number, size: number, share: number, kept: number, into: Ways) => {
     const round = 2 * Math.PI * edges[edge];
     const slow = 1 + size * size;
-    let outward =
-      round * (riding[edge] * (1 - share) + (share * (riding[edge] + drifts[edge] * size)) / slow);
+    const ride = riding[edge] + spreading[edge] * (sweptOf(size / stirs[edge]) - 1);
+    let outward = round * (ride * (1 - share) + (share * (ride + drifts[edge] * size)) / slow);
     let stopped = Math.max(0, -outward) * kept;
     if (kept === 1) {
       outward += stopped;
@@ -510,6 +540,7 @@ export function dustOf(
       const round = 2 * Math.PI * edges[edge];
       between[edge] = amid;
       riding[edge] = amid > TRACE ? -flows[edge] / (round * amid) : 0;
+      spreading[edge] = amid > TRACE ? -spreads[edge] / (round * amid) : 0;
       drifts[edge] = 0;
       mixing[edge] = 0;
       if (isBetween && gas[near] > 0 && gas[far] > 0) {
@@ -805,7 +836,8 @@ export function dustOf(
         : (infall.whole * Math.max(0, infall.fallenBy(time + span) - infall.fallenBy(time))) / span;
     const reach = infall === undefined ? 0 : infall.landing(infall.fallenBy(half));
     for (let edge = 0; edge <= count; edge++) {
-      flows[edge] = level.flowAt(edge === 0 ? inner * (1 + 1e-4) : edges[edge], half);
+      flows[edge] = level.flowAt(edge === 0 ? inner * (1 + 1e-4) : edges[edge], half, parts);
+      spreads[edge] = parts.stirred;
       const moved = infall === undefined ? 0 : level.stirAt(edges[edge], half);
       stirs[edge] = moved > CALM * DRIVE.stirring ? Math.max(stirring, moved / MIXED) : stirring;
       drops[edge] = falling > 0 ? (edge < rim ? landedIn(edges[edge], reach) : 1) : 0;

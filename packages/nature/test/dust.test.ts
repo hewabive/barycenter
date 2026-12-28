@@ -18,6 +18,7 @@ import {
   neededAt,
   passingOf,
   sharesOf,
+  sweptOf,
   TRAPS,
   wallOf,
 } from "../src/dust.ts";
@@ -37,7 +38,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { type Level, levelOf } from "../src/viscous.ts";
+import { type Flows, type Level, levelOf } from "../src/viscous.ts";
 import { COARSE } from "./disks.ts";
 import { type Band, MAKES, type Make, opacityOf, planckOf, slabOf } from "./shine.ts";
 
@@ -310,6 +311,11 @@ const booksOf = (dust: Dust) => {
 
 const IRRADIATED = { gas: 100 * 1.898e27, dust: 0.01, heat: 279, fall: 0.5, fresh: 2e-7 };
 
+const sweptOnTheMean = (level: Level): Level =>
+  Object.create(level, {
+    flowAt: { value: (orbit: number, time: number) => level.flowAt(orbit, time) },
+  });
+
 function shoneOn(light: number, suns: number, reach: number, stirring: number): [Level, Dust] {
   const { gas, dust: share, heat, fall, fresh } = IRRADIATED;
   const mass = suns * SUN_MASS;
@@ -330,7 +336,7 @@ function shoneOn(light: number, suns: number, reach: number, stirring: number): 
       heat: (orbit) => heat * (orbit / AU) ** -fall,
     },
   );
-  const dust = dustOf(level, mass, [share, 0, 0, 0], {
+  const dust = dustOf(sweptOnTheMean(level), mass, [share, 0, 0, 0], {
     traps: { ...TRAPS, share: 0 },
     clumping: UNCLUMPED,
     grains: { ...GRAINS, breaking: 10, bulk: { icy: 1000, rocky: 1000 }, fresh },
@@ -351,7 +357,7 @@ const isBlownAs = (light: number, suns: number, reach: number, stirring: number,
   );
 };
 
-test("the wind a cluster drives off the rim of a disk takes its small grains along, the share of all the dust that tables 1, 2, 3 and 5 of Sellek and others 2020 tell, within 0.05", () => {
+test("the wind a cluster drives off the rim of a disk takes its small grains along, the share of all the dust that tables 1, 2, 3 and 5 of Sellek and others 2020 tell, within 0.05, where all of it goes with the mean of the gas as theirs does", () => {
   isBlownAs(100, 1, 100, 1e-3, 0.211);
   isBlownAs(1000, 1, 100, 1e-3, 0.429);
   isBlownAs(1000, 0.5, 100, 1e-3, 0.557);
@@ -442,7 +448,7 @@ test("the wind of its star leaves a disk as much dust beside its gas where it li
   assert.ok(large > 2, `${large}`);
 });
 
-test("with no light from outside the dust of that disk is down to a hundredth after 3.2 million years, as in table 1 of Sellek and others 2020", () => {
+test("with no light from outside the dust of that disk is down to a hundredth after 3.2 million years, as in table 1 of Sellek and others 2020, by the same mean", () => {
   const [level, dust] = shoneOn(0, 1, 100, 1e-3);
   const leftAt = (time: number) => {
     level.advance(time);
@@ -620,6 +626,63 @@ test("dust in a standing bump of the pressure settles into a ring as narrow as e
     const told = BUMP.wide / Math.sqrt(1 + dust.stokesAt(BUMP.centre) / stirring);
     assert.ok(Math.abs(width / told - 1) < 0.02, `${width / AU} for ${told / AU} AU`);
   }
+});
+
+test("the flow a field stirs takes grains at the middle plane at half its mean speed, as the stress even within 2.5 heights of the gas of Fromang and others 2011 tells, and those mixed over the column at the whole of it, each weighed by where it lies after Takeuchi and Lin 2002", () => {
+  assert.equal(sweptOf(0), 1);
+  assert.ok(Math.abs(sweptOf(1e6) - Math.sqrt(2 * Math.PI) / 5) < 1e-3, `${sweptOf(1e6)}`);
+  for (const settled of [1e-3, 0.03, 0.4, 5, 80]) {
+    let [moved, lying] = [0, 0];
+    for (let height = 5e-4; height < 6; height += 1e-3) {
+      const thinning = Math.exp(height ** 2 / 2);
+      const grains = Math.exp(-(height ** 2) / 2 - settled * (thinning - 1));
+      moved += height < 2.5 ? (grains * thinning * Math.sqrt(2 * Math.PI)) / 5 : 0;
+      lying += grains;
+    }
+    const [ours, theirs] = [sweptOf(settled), moved / lying];
+    assert.ok(Math.abs(ours - theirs) < 1e-3, `${settled}: ${ours} for ${theirs}`);
+  }
+});
+
+const EASY = { heat: 60, surface: 100, flow: 1e-8, stirring: 1e-3 };
+
+function easyLevel(moving: keyof Flows): Level {
+  const flow = (EASY.flow * SUN_MASS) / YEAR;
+  const level: Told = {
+    cells: { inner: 5 * AU, outer: 50 * AU, open: false, stride: 1 / 16 } as Level["cells"],
+    infall: undefined,
+    readAt: (orbit, _, place) => {
+      place.heat = EASY.heat;
+      place.surface = EASY.surface * (orbit / (20 * AU)) ** 1.5;
+    },
+    flowAt: (_, __, parts) => {
+      Object.assign(parts ?? {}, { driven: 0, stirred: 0, swollen: 0, [moving]: flow });
+      return flow;
+    },
+    stirAt: () => 0,
+    galeAt: () => null,
+    blowingAt: () => 0,
+  };
+  return level as Level;
+}
+
+test("where no pressure moves them, pebbles pass a place with the whole flow of the wind and of the growth of the star, and with the share of the stirred flow that is met where they lie", () => {
+  const passed = (moving: keyof Flows) => {
+    const dust = dustOf(easyLevel(moving), SUN_MASS, [0.01, 0, 0, 0], {
+      traps: { ...TRAPS, share: 0 },
+      clumping: UNCLUMPED,
+      stirring: EASY.stirring,
+    });
+    dust.advance(0.1 * MEGAYEAR);
+    const before = dust.books.fallen;
+    dust.advance(0.12 * MEGAYEAR);
+    return { fallen: dust.books.fallen - before, stokes: dust.stokesAt(5.2 * AU) };
+  };
+  const [driven, stirred, swollen] = [passed("driven"), passed("stirred"), passed("swollen")];
+  assert.equal(swollen.fallen, driven.fallen);
+  const share = stirred.fallen / driven.fallen;
+  const largest = sweptOf(stirred.stokes / EASY.stirring);
+  assert.ok(share > largest && share < 1.15 * largest, `${share} for ${largest}`);
 });
 
 const LIM = [
@@ -806,7 +869,7 @@ test("a gap holds a ring of dust at its outer wall that smooth disks have long l
     { gap: GAPPED, finer: { cells: 4, steps: 1 } },
   ].map((setup) => dustOf(level, SUN_MASS, sharesOf(cloud), setup));
   for (const dust of [smooth, ringed, finer]) {
-    dust.advance(2 * MEGAYEAR);
+    dust.advance(3 * MEGAYEAR);
     assert.ok(Math.abs(booksOf(dust)) < 1e-12, `${booksOf(dust)}`);
   }
   assert.ok(ringed.held() > 30 * smooth.held(), `${ringed.held() / smooth.held()}`);

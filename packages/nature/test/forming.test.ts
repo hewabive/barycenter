@@ -93,7 +93,8 @@ test("a body holds the hours its planetesimals were made in, as much as it ate o
     const eaten = hours.map((row) => row.reduce((sum, mass) => sum + mass, 0));
     const all = eaten.reduce((sum, mass) => sum + mass, 0);
     const big = solids - pebbles - pieces;
-    assert.ok(near(all, big, 1e-9), `body ${index}: ${all} of ${big}`);
+    const rounded = 32 * Number.EPSILON * solids;
+    assert.ok(Math.abs(all - big) < 1e-9 * big + rounded, `body ${index}: ${all} of ${big}`);
     assert.ok(
       eaten.every((mass, band) => mass <= gathered[band] * (1 + 1e-9)),
       `body ${index}`,
@@ -385,17 +386,17 @@ test("a companion cuts the module's disk at the zone's edges: no gas, planetesim
   keepsItsSolids(made, "cut by its companion");
 });
 
-test("growth in disks with a ring far enough out for its grains to clump keeps its solids, and has more than twice the planetesimals to grow from", () => {
+test("growth in disks with a ring far enough out for its grains to clump keeps its solids, and has more than half as many planetesimals again to grow from", () => {
   for (const disk of [0, 1]) {
-    const host = hostOf(0.2, 2);
+    const host = hostOf(1, 2);
     const { cloud, gas } = sunOf(disk, host);
-    const gap = { ...gapOf(host.mass, disk + 1), ring: 15 * AU };
+    const gap = { ...gapOf(host.mass, disk + 1), ring: 30 * AU };
     const [smooth, ringed] = [{}, { gap }].map((setup) =>
       formingOf(gas, host.mass, cloud, { luck: disk + 1, ...setup }),
     );
     keepsItsSolids(ringed, `disk ${disk} with a gap`);
     const more = ringed.budget.laid / smooth.budget.laid;
-    assert.ok(more > 2, `disk ${disk}: ${more}`);
+    assert.ok(more > 1.5, `disk ${disk}: ${more}`);
   }
 });
 
