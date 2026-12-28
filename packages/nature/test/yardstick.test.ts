@@ -24,6 +24,7 @@ import { boardOf, floorLine, linesOf, type Sheets } from "../yardstick/table.ts"
 const SOURCES = new URL("../../../docs/sources.md", import.meta.url);
 const REGIONS = new URL("../../../docs/nature/disk-regions.md", import.meta.url);
 const BIRTH = new URL("../../../docs/nature/disk-birth.md", import.meta.url);
+const END = new URL("../../../docs/nature/disk-end.md", import.meta.url);
 const NATURE = new URL("../", import.meta.url);
 const textOf = (path: string) => readFileSync(new URL(path, NATURE), "utf8");
 
@@ -69,6 +70,12 @@ const SHEETS: Sheets = {
     "| soon, mJy   | 10      | 90, 12              | 0.6, 0.6 | 400, 90                  | 0.6, 0.6          |",
     "| lit, mJy    | 10      | 90, 80              | 0.6, 0.6 | 400, 300                 | 0.6, 0.6          |",
     "| bare, mJy   | 10      | 90, 80              |          | 400, 300                 | 0.6, 0.6          |",
+  ].join("\n"),
+  end: [
+    "| Fall       | counted | ours over 2, 3 My | error    | by carbon over 2, 3 My | error by carbon |",
+    "| ---------- | ------- | ----------------- | -------- | ---------------------- | --------------- |",
+    "| far, times | 10      | 90, 400           | 0.1, 0.1 | 40, 90                 | 0.1, 0.1        |",
+    "| wide, times | 10     | 90, 400           | 0.1, 0.1 | 40, 90                 | 0.4, 0.1        |",
   ].join("\n"),
   met: new Map([["a planet", true]]),
 };
@@ -257,17 +264,35 @@ test("what is read by its light is out only when it is out by both makes of grai
   assert.throws(() => boardOf([light("bare, mJy")], SHEETS), /scatter/);
 });
 
-test("the pages of the regions and of the birth tell what stands in the list, by both makes of grains", () => {
-  const pages = { page: readFileSync(REGIONS, "utf8"), birth: readFileSync(BIRTH, "utf8") };
+test("the fall of the light of disks is judged by the error the page tells beside it", () => {
+  const list = ["far, times", "wide, times"].map((row) =>
+    entryOf(row, 2, { ours: { sheet: "end", row, theirs: { value: 10, low: 8, high: 12.5 } } }),
+  );
+  const { rows } = boardOf(list, SHEETS);
+  assert.deepEqual(
+    rows.map(({ verdict }) => verdict),
+    ["out", "near"],
+  );
+  assert.match(rows[0].ours, /^90 over 2 million years, 400 over 3 million years, with amorphous/);
+});
+
+test("the pages of the regions, of the birth and of the end tell what stands in the list, by both makes of grains", () => {
+  const pages = {
+    page: readFileSync(REGIONS, "utf8"),
+    birth: readFileSync(BIRTH, "utf8"),
+    end: readFileSync(END, "utf8"),
+  };
   const { rows } = boardOf(
-    LIST.filter(({ ours }) => ours.sheet === "page" || ours.sheet === "birth"),
+    LIST.filter(({ ours }) => ["page", "birth", "end"].includes(ours.sheet)),
     { ...SHEETS, ...pages },
   );
-  assert.equal(rows.length, 26);
+  assert.equal(rows.length, 28);
   assert.ok(rows.every(({ factor, beside = 0 }) => (factor ?? 0) > 0 && beside > 0));
   for (const { ours } of LIST) {
-    if (ours.sheet === "birth") {
-      const counted = pages.birth.split("\n").find((line) => line.startsWith(`| ${ours.row} `));
+    if (ours.sheet === "birth" || ours.sheet === "end") {
+      const counted = pages[ours.sheet]
+        .split("\n")
+        .find((line) => line.startsWith(`| ${ours.row} `));
       assert.equal(Number(counted?.split("|")[2]), ours.theirs.value, ours.row);
     }
   }

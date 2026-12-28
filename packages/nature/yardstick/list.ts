@@ -15,11 +15,13 @@ export const FLOORS = [
 export type Grade = "A" | "B" | "C" | "D";
 export type Asks = "population" | "law" | "possible";
 
+export type Lit = { sheet: "birth" | "end"; row: string; theirs: Whole };
+
 export type Ours =
   | { sheet: "forming" | "stars"; row: string; whole?: Whole; shown?: string; unlike?: string }
   | { sheet: "regions"; row: string; unlike?: true }
   | { sheet: "page"; row: string; theirs: Whole; ages: [number, number]; among?: number }
-  | { sheet: "birth"; row: string; theirs: Whole }
+  | Lit
   | { sheet: "census"; hits: string; of: string; theirs: Whole }
   | { sheet: "pairs"; row: string }
   | { sheet: "like" }
@@ -125,6 +127,21 @@ const unseen = SUNS.map((row): Entry => {
     { sheet: "page", row, theirs, ages: [2, 3], among },
   );
 });
+
+const FADED: [string, string, Whole][] = [
+  ["0.5", "round 0.5 Suns, times", { value: 2.8, low: 1.5, high: 7 }],
+  ["1", "round 1 Sun, times", { value: 1.6, low: 0.95, high: 3.8 }],
+];
+const faded = FADED.map(([suns, row, theirs]) =>
+  lone(
+    `fade-upper-scorpius-${suns}`,
+    2,
+    "B",
+    ["Pascucci and others 2016", "Hendler and others 2020"],
+    `how many times less light the disks left in Upper Scorpius give than those of Chamaeleon I, both by one recipe; the errors of their two fits taken apart, and the later distance of Chamaeleon I inside them; ours are the middles of the disks left of 288, told on a page and not made by a command; ${BOTH}`,
+    { sheet: "end", row, theirs },
+  ),
+);
 
 const dusty = (
   region: string,
@@ -298,6 +315,7 @@ const DISKS: Entry[] = [
     { "0.2": ["A", 0.59, 0.4, 0.88], "0.5": ["A", 3.4, 2.6, 4.4], "1": ["A", 13, 10, 16] },
   ),
   ...unseen,
+  ...faded,
   ...dusty(
     "taurus",
     [1, 2],

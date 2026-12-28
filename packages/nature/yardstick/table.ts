@@ -1,4 +1,4 @@
-import { type Entry, FLOORS, type Ours } from "./list.ts";
+import { type Entry, FLOORS, type Lit, type Ours } from "./list.ts";
 import { FEW, type Where, type Whole, whereAmong, whereIs } from "./verdict.ts";
 
 export interface Sheets {
@@ -9,6 +9,7 @@ export interface Sheets {
   solar: string;
   page: string;
   birth: string;
+  end: string;
   met: Map<string, boolean>;
 }
 
@@ -53,6 +54,7 @@ const OURS = "ours";
 const CARBON = "by carbon";
 const UNSEEN = ["unseen at", "unseen by carbon"];
 const SCATTER = "scatter";
+const ERROR = "error";
 const DISKS = 96;
 const YOUNG_STARS = 1500;
 const OF_MIDDLE = 1.25;
@@ -185,8 +187,10 @@ function readsOf(page: string, row: string, head: string, stars: number, shares 
     throw new Error(`No table of the page tells ${row} ${head}.`);
   }
   const at = table.heads.findIndex((name) => name.startsWith(head));
-  if (!shares && !table.heads[at + 1]?.startsWith(SCATTER)) {
-    throw new Error(`No ${SCATTER} stands beside ${row} ${head}.`);
+  const next = table.heads[at + 1] ?? "";
+  const known = next.startsWith(ERROR);
+  if (!shares && !known && !next.startsWith(SCATTER)) {
+    throw new Error(`No ${SCATTER} or ${ERROR} stands beside ${row} ${head}.`);
   }
   const ages = (table.heads[at].match(/[\d.]+/g) ?? ["0"]).map(Number);
   const [values, spreads = []] = cells
@@ -207,7 +211,7 @@ function readsOf(page: string, row: string, head: string, stars: number, shares 
   return ages.map((age, index) => ({
     age,
     value: values[index],
-    scatter: (spreads[index] * Math.LN10 * OF_MIDDLE) / Math.sqrt(stars),
+    scatter: spreads[index] * Math.LN10 * (known ? 1 : OF_MIDDLE / Math.sqrt(stars)),
   }));
 }
 
@@ -249,13 +253,19 @@ function pageOf(
   );
 }
 
-function birthOf(page: string, { row, theirs }: Extract<Ours, { sheet: "birth" }>): Reading {
+const LIT = {
+  birth: { path: "docs/nature/disk-birth.md", told: (age: number) => `by clock ${age}` },
+  end: { path: "docs/nature/disk-end.md", told: (age: number) => `over ${age} million years` },
+};
+
+function litOf(page: string, { sheet, row, theirs }: Lit): Reading {
+  const { path, told } = LIT[sheet];
   return overBoth(
     [OURS, CARBON].map((head) => readsOf(page, row, head, YOUNG_STARS)),
     theirs,
     row.split(", ")[1],
-    (reads) => reads.map(({ age, value }) => `${shown(value)} by clock ${age}`).join(", "),
-    "docs/nature/disk-birth.md",
+    (reads) => reads.map(({ age, value }) => `${shown(value)} ${told(age)}`).join(", "),
+    path,
   );
 }
 
@@ -354,7 +364,8 @@ export function readingOf({ held, ours }: Entry, sheets: Sheets): Reading {
     case "page":
       return pageOf(sheets.page, ours);
     case "birth":
-      return birthOf(sheets.birth, ours);
+    case "end":
+      return litOf(sheets[ours.sheet], ours);
     case "census":
       return censusOf(sheets.census, ours);
     case "pairs":

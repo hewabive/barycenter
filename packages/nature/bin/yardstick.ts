@@ -51,6 +51,7 @@ function sheetsNow(): Sheets {
     solar: textOf(READ.solar),
     page: textOf(READ.page),
     birth: textOf(READ.birth),
+    end: textOf(READ.end),
     met: metOf(measured, boundsOf("measured"), BARE_GUARD),
   };
 }

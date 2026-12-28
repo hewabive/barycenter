@@ -22,6 +22,7 @@ export const READ = {
   solar: "docs/generated/solar.md",
   page: "docs/nature/disk-regions.md",
   birth: "docs/nature/disk-birth.md",
+  end: "docs/nature/disk-end.md",
 };
 
 const census = (seconds: number) => ({ least: 4, most: 4, seconds, jobs: true });

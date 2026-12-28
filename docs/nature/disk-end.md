@@ -27,8 +27,19 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 - Round 2, 2.5, 3, 4 and 5 Suns disks live 4.8, 3.1, 2.3, 1.7 and 1.6 million years on the median (computed here, 200 disks each), where Stapper and others (2026, their equation 4) find dust for 4.6, 3.4, 2.6, 1.8 and 1.3 round Herbig stars, the size of that law known to 1.35 times; their text says 3 for 3 to 4 Suns. Close enough is a factor of two.
 - Mamajek (2009) finds at most a twentieth of Herbig stars, those over 2 Suns, keeping disks from 3 to 15 million years, and hot dust round stars over 1.3 Suns falling by e in 1.2 million, while by the lives of Stapper and others most of 2 and 2.5 Suns still keep dust at 3: the two disagree. Ribas and others (2015, their table 3) find 2 (+4/−2) in a hundred of stars of 2 Suns and over keeping inner disks at 3 to 11 million years.
 - The test holds Mamajek's twentieth past 5 million years over stars of 2 to 5 Suns drawn by the masses of Kroupa, as the passing stars of [birth-cloud](birth-cloud.md) take them, half of them under 2.8 Suns; it stops at the 5 Suns of the module ([layout](layout.md)). Of 400 disks so drawn 18 keep gas past 5 million years, where 20 are allowed (computed here).
+- The light of the disks left falls from Chamaeleon I at 2 to 3 million years to Upper Scorpius at 5 and more, the faster the lighter the star: 5.8 times round 0.2 Suns, 2.8 round half a Sun and 1.6 round one, by one recipe for both (Pascucci and others 2016, their table 4). The errors of the two fits taken apart let the last two be 1.5 to 5 and 0.95 to 2.7, and 1.4 times more with Chamaeleon I at 190 parsecs (Hendler and others 2020, their section 2.2.1) for the 160 they take.
+- Ours begin in 3.5 Habing and are read again in 20, as those regions are lit: over 2 and 3 million years from 3 and 2 to 5, over 4.3 from 2 to 6.3 (middles of those left of 288 lone disks, weighed by the share with a gap; errors in powers of ten; computed here). Over 5.6 million years they fall 40 times round a Sun, 20 by carbon.
+
+| Fall of the light     | counted | ours over 2, 3, 4.3 My | error            | by carbon over 2, 3, 4.3 My | error by carbon  |
+| --------------------- | ------- | ---------------------- | ---------------- | --------------------------- | ---------------- |
+| round 0.5 Suns, times | 2.8     | 19, 73, 262            | 0.12, 0.15, 0.51 | 17, 37, 111                 | 0.10, 0.11, 0.55 |
+| round 1 Sun, times    | 1.6     | 3.8, 7.5, 23           | 0.27, 0.29, 0.18 | 2.7, 3.9, 9.6               | 0.18, 0.16, 0.26 |
+
+- Round 0.2 Suns none of our 288 is left at 5 million years and round 0.3 Suns 16, too few to tell a fall.
 
 ## Known wrong
+
+- The dust of our disks fades too fast: round half a Sun 17 times at the least where 2.8 are counted and 7 allowed, and round a Sun as fast as is allowed only over the shortest time and by carbon.
 
 - In the Trapezium 0.39 of the disks of our lone stars are left, and as many with the companions of their stars (300 stars, computed here), where 0.80 are counted and some 0.7 of those of Winter and others (2019, their figure 4, by eye). Their disks, 0.1 Suns round every star, all last there in our law; ours hold 0.003, 0.010 and 0.025 Suns on the middle as the light comes. Were that light 0.4 or 0.2 million years old, 0.55 or 0.87 of ours would be left (computed here).
 - No longer shade than that history has is told by any work held here. In the cloud of 10^5 Suns of Qiao and others (2022, their section 3) the stars still buried are all under half a million years old, even in a cluster of 1.5 million, and Winter and Haworth (2022, their section 5.5) say the same of all such gas: it shields disks of up to some 0.5 million years, and hardly any older ones.
