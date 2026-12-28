@@ -37,6 +37,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `meetings.test.ts`, `forming.t
 - Between crossings each planet is drawn in by the tide it raises on the Sun ([star-tides](star-tides.md), `sinkerOf`) on the track of a Sun of its cloud's metals, its radius as above, its solids the Earth's, torn as a body in gas if it is one ([gas-bodies](gas-bodies.md)). Crossings read the orbits, stretches and order it leaves.
 - A planet the tide brings to where the Sun tears it, or an encounter to a nearest point inside the Sun, falls in then, before any later crossing, and is recorded (`drawn`).
 - Its own tide rounds it meanwhile and keeps its a (1 − e²) (`roundedBy`): one face to its star, it yields as cold rock softened by its heat, or in gas by its waves over its solids at the middle of their spread ([days and held spins](spin-lock.md), `brakingOf`). A crossing this puts off waits (`CALMED`, chosen for play).
+- A step ends where the tide brings two small neighbours so close that they cross at once. A pair within a billionth of that gap counts as there (`AT_EDGE`; derived here: at a stretch of 0.99 the last digit of the stretch moves the orbit by 1 part in 10¹⁴, so rounding cannot take the pair back out and end the next step at the same place).
 
 ## The record
 

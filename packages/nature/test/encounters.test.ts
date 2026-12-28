@@ -32,6 +32,7 @@ import {
   unheldIn,
   waitingOf,
 } from "../src/encounters.ts";
+import type { Feeding } from "../src/feeding.ts";
 import { historiesOf, seatAt } from "../src/history.ts";
 import { sinkerOf, trackOf } from "../src/infall.ts";
 import { radiusOf } from "../src/interior.ts";
@@ -849,6 +850,59 @@ test("a mark holds what an encounter does to an orbit and nothing of the tide: t
     }
   }
   assert.ok(seen.met > 0 && seen.left > 0, JSON.stringify(seen));
+});
+
+test("a pair the tide brings to the edge of close does not hold the time where the swarm rounds the orbit back off that edge", () => {
+  const star = 0.2 * SUN_MASS;
+  const end = 5e6 * YEAR;
+  const [inner, mass] = [1.07 * AU, 0.53 * EARTH_MASS];
+  const isApart = (orbit: number) =>
+    crossingOf(planetOf(0.02 * EARTH_MASS, inner), planetOf(mass, orbit), star) > 0;
+  let [close, apart] = [inner, 1.5 * inner];
+  for (let halving = 0; halving < 60; halving++) {
+    const middle = (close + apart) / 2;
+    [close, apart] = isApart(middle) ? [close, middle] : [middle, apart];
+  }
+  const orbit = apart * (1 + 1e-13);
+  const none = { mass: 0, energy: 0, momentum: 0, bands: [] };
+  const eaten = { meals: [], sprung: [], growths: new Map(), belts: [], eaten: 0, work: 0 };
+  const known = new Map([inner, orbit].map((before, id) => [id, before]));
+  let [feeds, reached] = [0, 0];
+  const feeding: Feeding = {
+    next: (time) => 1.05 * time,
+    feed: (planets, until) => {
+      [feeds, reached] = [feeds + 1, until];
+      assert.ok(feeds < 1000, `the time stands at ${until / YEAR} years`);
+      for (const planet of planets) {
+        const before = known.get(planet.id) ?? 0;
+        planet.orbit = Math.abs(planet.orbit / before - 1) < 1e-12 ? before : planet.orbit;
+        known.set(planet.id, planet.orbit);
+      }
+      return [];
+    },
+    tell: () => {},
+    joined: () => {},
+    moved: () => {},
+    told: () => ({ ...eaten, left: none, thrown: none, ground: none }),
+  };
+  encountersOf(
+    {
+      bodies: [
+        rocky(0.02 * EARTH_MASS, inner),
+        { ...rocky(mass, orbit), stretch: 0.988, tilt: 0.45 },
+      ],
+      end,
+    },
+    {
+      star,
+      age: 2 * end,
+      luck: 1,
+      surfaceAt: () => 0.2 * SUN_RADIUS,
+      track: trackOf(star, null, 0),
+      feeding,
+    },
+  );
+  assert.equal(reached, 2 * end);
 });
 
 test("an Earth stretched to a half round a tenth of a Sun is round within a million years at 0.01 AU and a hundred at 0.02, and at 0.05 still stretched after a billion, as Driscoll and Barnes find", () => {

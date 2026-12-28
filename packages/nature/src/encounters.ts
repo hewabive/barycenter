@@ -125,6 +125,7 @@ const CALMED = 0.99;
 const CALMING = 100;
 const SPREAD_MOST = 40;
 const HALVINGS = 80;
+const AT_EDGE = 1 + 1e-9;
 const SETTLED = 1e-12;
 const HELD = 1e-9;
 const SWEEPS = 60;
@@ -504,9 +505,10 @@ const gapOf = ({ orbit }: Planet, low: Planet, high: Planet) =>
 const turnOf = (orbit: number, star: number) =>
   2 * Math.PI * Math.sqrt(Real.pow(orbit, 3) / (GRAVITY * star));
 
-const isClose = (low: Neighbour, high: Neighbour, star: number) =>
+const isClose = (low: Neighbour, high: Neighbour, star: number, edge = 1) =>
   Math.abs(high.orbit - low.orbit) <
-  CROSSING.stable *
+  edge *
+    CROSSING.stable *
     Real.cbrt((massOf(low) + massOf(high)) / (3 * star)) *
     ((low.orbit + high.orbit) / 2);
 
@@ -1056,14 +1058,14 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     let first = until;
     for (const [index, high] of planets.slice(1).entries()) {
       const low = planets[index];
-      const closeAt = (at: number) => {
+      const closeAt = (at: number, edge = 1) => {
         const [one, two] = [low, high].map((planet) => ({
           ...planet,
           orbit: sinkerFor(planet, track).sinker.at(at).orbit,
         }));
-        return two.orbit <= one.orbit || isClose(one, two, star);
+        return two.orbit <= one.orbit || isClose(one, two, star, edge);
       };
-      if (giants.has(low) || giants.has(high) || closeAt(time) || !closeAt(first)) {
+      if (giants.has(low) || giants.has(high) || closeAt(time, AT_EDGE) || !closeAt(first)) {
         continue;
       }
       let since = time;
