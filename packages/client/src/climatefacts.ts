@@ -40,9 +40,23 @@ export const CLIMATES: Record<Koppen, [name: string, meaning: string]> = {
   EF: ["ice cap", "its warmest month at 0 °C or less, or snow all year"],
 };
 
+export const turnTold = ({ period, warm }: NonNullable<Surface["turns"]>): string => {
+  const [open, whole] = [lived(warm * period), lived(period)];
+  const [, ...unit] = whole.split(" ");
+  return `open ${open.replace(` ${unit.join(" ")}`, "")} of every ${whole}`;
+};
+
 export function waterPast(past: Surface[]): string[] {
-  const kindOf = (surface: Surface) =>
-    surface.open > 0 ? "open" : surface.flooded > 0 ? "frozen" : surface.ice > 0 ? "ice" : "dry";
+  const kindOf = ({ turns, open, flooded, ice }: Surface) =>
+    turns !== undefined
+      ? "turning"
+      : open > 0
+        ? "open"
+        : flooded > 0
+          ? "frozen"
+          : ice > 0
+            ? "ice"
+            : "dry";
   const runs: { kind: string; from: number; open: number[]; ice: number[] }[] = [];
   for (const surface of past) {
     const kind = kindOf(surface);
@@ -62,11 +76,13 @@ export function waterPast(past: Surface[]): string[] {
     const what =
       kind === "open"
         ? `open sea ${stretchOf(Math.min(...open), Math.max(...open))}${Math.max(...ice) > 0 ? `, ice ${iced}` : ""}`
-        : kind === "frozen"
-          ? "sea frozen over"
-          : kind === "ice"
-            ? `ice ${iced}`
-            : "dry";
+        : kind === "turning"
+          ? "sea freezing over and thawing in turns"
+          : kind === "frozen"
+            ? "sea frozen over"
+            : kind === "ice"
+              ? `ice ${iced}`
+              : "dry";
     return `${lived(from)}: ${what}`;
   });
   return runs.length > PAST_RUNS ? ["…", ...said] : said;
@@ -183,6 +199,7 @@ function seaFacts(physics: Physics): Fact[] {
   const stores = storeFacts(physics);
   const sea = stores.length > 0 ? "Sea of water" : "Sea";
   const frost = stores.length > 0 ? "Water ice the year round" : "Ice the year round";
+  const turns = physics.vent?.past.at(-1)?.turns;
   return [
     flooded === 0
       ? lacks(sea)
@@ -198,6 +215,16 @@ function seaFacts(physics: Physics): Fact[] {
             `covers ${share(flooded)}, frozen over`,
             wet > 0 ? `open part of the year on ${share(wet)} of the surface` : null,
           ),
+    ...(turns === undefined
+      ? []
+      : [
+          fact(
+            "Freezes over and thaws in turns",
+            turnTold(turns),
+            `now ${open > 0 ? "open" : "frozen"}`,
+            `freezes at ${pressureOf(turns.dioxide.froze, figure)} of carbon dioxide, thaws at ${pressureOf(turns.dioxide.thawed, figure)}`,
+          ),
+        ]),
     ...(depth === null
       ? []
       : [

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR, solarSurvey, surveySystem } from "@barycenter/nature";
+import { waterPast } from "../src/climatefacts.ts";
 import { fatesOf, sampledOf } from "../src/fate.ts";
 import { apartOf, type Doing, doingsOf, type Glimpse, glimpseOf, starsOf } from "../src/glimpse.ts";
 import {
@@ -98,6 +99,39 @@ test("a history told on past the age read is that of the greater age", () => {
   for (const name of own) {
     assert.ok(told.events.some((event) => event.name === name));
   }
+});
+
+test("a step that freezes and thaws in turns is marked and told with both its states", () => {
+  assert.ok(living?.physics.vent);
+  const { vent } = living.physics;
+  const [last, ...before] = [...vent.past].reverse();
+  const { warm: _, ...state } = last;
+  const turns = {
+    warm: 0.05,
+    period: 0.02 * GIGAYEAR,
+    dioxide: { froze: 0.1, thawed: 0.4 },
+    drawn: { land: 1, sea: 1 },
+    other: { ...state, heat: last.heat - 50 },
+  };
+  const turning = {
+    ...living.physics,
+    vent: { ...vent, past: [...before.reverse(), { ...last, turns }] },
+  };
+  const history = historyOf(turning, null);
+  assert.ok(history);
+  whole(history);
+  const [heat, seas] = ["Temperature", "Sea and ice"].map((name) =>
+    history.plots.find((plot) => plot.name === name),
+  );
+  assert.equal(seas?.turning?.filter(Boolean).length, 1);
+  assert.equal(seas?.turning?.[history.rest], true);
+  assert.match(seas?.told[history.rest] ?? "", /^open 1 of every 20 million years$/);
+  assert.match(heat?.told[history.rest] ?? "", /K while (frozen|open)$/);
+  assert.match(waterPast(turning.vent.past).at(-1) ?? "", /freezing over and thawing in turns$/);
+  assert.equal(
+    historyOf(living.physics, null)?.plots.some((plot) => plot.turning),
+    false,
+  );
 });
 
 test("dry and frozen worlds have whole records too, and what lacks one tells why", () => {

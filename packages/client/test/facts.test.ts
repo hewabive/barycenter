@@ -133,3 +133,28 @@ test("a body that still gathers tells its own heats and how far it has parted, n
   const settled = told(sun, "Mars", "R0").topics.flatMap(({ facts }) => facts);
   assert.equal(settled.filter(({ name }) => name === "Parted so far").length, 0);
 });
+
+test("a sea that freezes over and thaws in turns tells for how long, in which state it is and what ends each", () => {
+  const earth = sun.bodies.find(({ name }) => name === "Earth");
+  assert.ok(earth?.physics.vent);
+  const { vent } = earth.physics;
+  const turns = {
+    warm: 0.05,
+    period: 0.02 * GIGAYEAR,
+    dioxide: { froze: 1.7e5, thawed: 3.9e5 },
+    drawn: { land: 1, sea: 1 },
+  };
+  const past = vent.past.map((step, at) =>
+    at === vent.past.length - 1 ? { ...step, turns } : step,
+  );
+  const dossier = dossierOf(
+    sun,
+    { ...earth, physics: { ...earth.physics, vent: { ...vent, past } } },
+    null,
+  );
+  assert.deepEqual(factIn(dossier, "Sea and ice", "Freezes over and thaws in turns").told, [
+    "open 1 of every 20 million years",
+    "now open",
+    "freezes at 1.7 bar of carbon dioxide, thaws at 3.9 bar",
+  ]);
+});
