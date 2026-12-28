@@ -137,6 +137,25 @@ test("a sheet with one row a bin is merged into the present rows: orbits by thei
   assert.ok(Math.abs((rows.get("iron-0-2") ?? 0) - (0 + 2 * 10 + 3 * 4) / 6) < 1e-12);
 });
 
+test("a count over all of Kepler's primaries is held from its print to that of lone stars", () => {
+  const targets = new Map(targetsOf(ironsOf(1)).map((target) => [target.id, target]));
+  const small = targets.get("hsu-1-8");
+  assert.ok(small !== undefined);
+  assert.equal(small.shown, "0.187 to 0.337");
+  assert.deepEqual(small.bound, [0.187 / 2, 0.187 * 1.8 * 2]);
+  assert.ok((small.error?.up ?? 0) > Math.log(2 / 1.8));
+  for (const id of ["desert", "valley-1.59"]) {
+    assert.ok((targets.get(id)?.upTo ?? 0) > (targets.get(id)?.theirs ?? 0), id);
+  }
+  for (const id of ["rv-inner", "hot", "valley"]) {
+    assert.equal(targets.get(id)?.upTo, undefined, id);
+  }
+  const missOver = (ours: number) => scoreOf([{ ...small, ours }]).miss;
+  assert.equal(missOver(0.25), 0);
+  assert.ok(Math.abs(missOver(0.187 / 3) - Math.log(3)) < 1e-12);
+  assert.ok(Math.abs(missOver(0.187 * 1.8 * 3) - Math.log(3)) < 1e-12);
+});
+
 test("a row a layout drew from is shown and not counted; the module counts every row it gives", () => {
   const rows: Row[] = targetsOf(ironsOf(40)).map((target) => ({ ...target, ours: target.theirs }));
   const told = rows.filter(({ id }) => tagOf("module", id) !== "beside");

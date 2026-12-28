@@ -28,6 +28,7 @@ export interface Spread {
 export interface Target {
   id: string;
   theirs: number;
+  upTo?: number;
   shown: string;
   bound: [number, number];
   error: Spread | null;
@@ -118,6 +119,7 @@ const METAL_BINS = { from: -0.5, width: 0.15 };
 const SURVEYED = { reach: 2.5, pull: 20 };
 const COUNTED = { reach: 4 ** (2 / 3), pull: 30 };
 const FACTOR = 2;
+const LONE = { times: 1.8, error: 0.2 };
 const SLOPE = { johnson: 1.2, below: 0.2, fischer: 2.0 };
 const FIT = { rounds: 60, halvings: 50, close: 1e-10, most: 1 - 1e-6 };
 const BOOTSTRAP = { draws: 400, seed: 1 };
@@ -389,6 +391,26 @@ export function spreadOf(
 }
 
 export const factorOf = (theirs: number): [number, number] => [theirs / FACTOR, theirs * FACTOR];
+
+function primariesOf(
+  theirs: number,
+  error: [number, number],
+  from: string,
+): Pick<Target, "theirs" | "upTo" | "shown" | "bound" | "error"> {
+  const upTo = theirs * LONE.times;
+  const printed = spreadOf(theirs, [{ weight: 1, error }], from);
+  return {
+    theirs,
+    upTo,
+    shown: `${theirs} to ${shownOf(upTo)}`,
+    bound: [factorOf(theirs)[0], factorOf(upTo)[1]],
+    error: {
+      down: printed.down,
+      up: Math.hypot(printed.up, Math.log(1 + LONE.error / LONE.times)),
+      from: `${from}, and upward the ${LONE.times} ± ${LONE.error} times more round lone stars (Moe and Kratter 2021, section 2.4)`,
+    },
+  };
+}
 
 function hostsOf(disks: Disk[], { reach, pull }: { reach: number; pull: number }): boolean[] {
   const pullOf = (orbit: number, mass: number) =>
@@ -700,12 +722,9 @@ export function targetsOf(irons: number[]): Target[] {
       const id = `hsu-${small}-${short}`;
       targets.push({
         id,
-        theirs,
-        shown: String(theirs),
-        bound: factorOf(theirs),
-        error: spreadOf(
+        ...primariesOf(
           theirs,
-          [{ weight: 1, error: HSU.errors[band][bin] }],
+          HSU.errors[band][bin],
           "Hsu and others 2019, table 2, summed in quadrature",
         ),
         issues: {
@@ -714,25 +733,18 @@ export function targetsOf(irons: number[]): Target[] {
               ? { low: CLOSE_IN_ISSUE, high: CLOSE_IN_ISSUE }
               : { high: CLOSE_IN_ISSUE },
         },
-        says: `planets of ${small} to ${large} Earth radii a star on orbits of ${short} to ${long} days (Hsu 2019, table 2, summed)`,
+        says: `planets of ${small} to ${large} Earth radii a star on orbits of ${short} to ${long} days (Hsu 2019, table 2, summed, over all primaries, some close pairs cut)`,
       });
     });
   });
   VALLEY.bins.forEach(([least, most, theirs, error], bin) => {
     targets.push({
       id: `valley-${least}`,
-      theirs,
-      shown: String(theirs),
-      bound: factorOf(theirs),
-      error: spreadOf(
-        theirs,
-        [{ weight: 1, error: [error, error] }],
-        "Fulton and others 2017, table 3",
-      ),
+      ...primariesOf(theirs, [error, error], "Fulton and others 2017, table 3"),
       issues: everywhere(
         bin < VALLEY.peak ? { high: VALLEY_ISSUE } : { low: VALLEY_ISSUE, high: INNER_ISSUE },
       ),
-      says: `planets of ${least} to ${most} Earth radii a star on orbits under ${VALLEY.days} days, each radius smeared by ${100 * VALLEY.smear} % as theirs are measured (Fulton and others 2017, table 3)`,
+      says: `planets of ${least} to ${most} Earth radii a star on orbits under ${VALLEY.days} days, each radius smeared by ${100 * VALLEY.smear} % as theirs are measured (Fulton and others 2017, table 3, over all primaries)`,
     });
   });
   const [floor, peak] = [VALLEY.bins[VALLEY.floor], VALLEY.bins[VALLEY.peak]];
@@ -767,16 +779,9 @@ export function targetsOf(irons: number[]): Target[] {
   });
   targets.push({
     id: "desert",
-    theirs: DESERT.theirs,
-    shown: String(DESERT.theirs),
-    bound: factorOf(DESERT.theirs),
-    error: spreadOf(
-      DESERT.theirs,
-      [{ weight: 1, error: [DESERT.error, DESERT.error] }],
-      "Zhu and Dong 2021, section 2.1.2",
-    ),
+    ...primariesOf(DESERT.theirs, [DESERT.error, DESERT.error], "Zhu and Dong 2021, section 2.1.2"),
     issues: { module: { high: DESERT_ISSUE }, layer: { high: DESERT_ISSUE } },
-    says: `planets of ${DESERT.sizes[0]} to ${DESERT.sizes[1]} Earth radii a star under ${DESERT.days} days, the hot Neptune desert, each radius smeared by ${100 * DESERT.smear} % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %)`,
+    says: `planets of ${DESERT.sizes[0]} to ${DESERT.sizes[1]} Earth radii a star under ${DESERT.days} days, the hot Neptune desert, each radius smeared by ${100 * DESERT.smear} % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %, over all primaries)`,
   });
   for (const { id, theirs, error, says } of SCATTERS) {
     targets.push({
@@ -1162,6 +1167,8 @@ export function issueOf(row: Row, layout: LayoutName): number | undefined {
   return row.ours > row.bound[1] ? sides?.high : sides?.low;
 }
 
+const nearestOf = ({ ours, theirs, upTo = theirs }: Row) => Math.min(Math.max(ours, theirs), upTo);
+
 export function scoreOf(rows: Row[]): Score {
   return {
     within: rows.filter((row) => missOf(row) === 0).length,
@@ -1170,7 +1177,9 @@ export function scoreOf(rows: Row[]): Score {
         Math.min(
           MISS_MOST,
           row.theirs > 0
-            ? Math.abs(Math.log(Math.max(madeOver(row, row.ours), 0) / madeOver(row, row.theirs)))
+            ? Math.abs(
+                Math.log(Math.max(madeOver(row, row.ours), 0) / madeOver(row, nearestOf(row))),
+              )
             : missOf(row),
         ),
       ),
