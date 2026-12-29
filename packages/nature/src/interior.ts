@@ -987,6 +987,10 @@ export function leastWrap(mass: number, solids: Solids): number {
   return (4 * Math.PI * Real.pow(under, 4) * DEEP_AIR) / (GRAVITY * Real.pow(mass, 2));
 }
 
+export function solidUnder(mass: number, shares: Shares): Interior {
+  return solidOf(mass * (1 - shares.gas), shares);
+}
+
 export function wrapped(physics: Pick<Physics, "mass"> & Shares): boolean {
   if (physics.gas >= 1 || !(physics.gas > 0)) {
     return physics.gas >= 1;
@@ -1226,20 +1230,25 @@ export function groundedShares(made: Made): { mass: number; shares: Shares } {
   };
 }
 
+function gaseousOf(physics: Made): Interior {
+  const inner = starHeat(physics.glow, physics.radius);
+  const lit = Real.pow(Math.max(0, Real.pow(physics.heat, 4) - Real.pow(inner, 4)), 0.25);
+  return bodyOf(physics.mass, physics, inner, lit);
+}
+
 export function interiorOf(physics: Made): Interior | null {
   if (starborn(physics) && physics.mass >= STAR_LEAST) {
     return null;
   }
-  const { radius } = physics;
-  const fluid = wrapped(physics);
-  const inner = fluid ? starHeat(physics.glow, radius) : 0;
-  const lit = fluid
-    ? Real.pow(Math.max(0, Real.pow(physics.heat, 4) - Real.pow(inner, 4)), 0.25)
-    : 0;
-  const { mass, shares } = fluid
-    ? { mass: physics.mass, shares: physics }
-    : groundedShares(physics);
-  const found = bodyOf(mass, shares, inner, lit);
+  return wrapped(physics) ? scaledTo(physics.radius, gaseousOf(physics)) : interiorUnder(physics);
+}
+
+export function interiorUnder(physics: Made): Interior {
+  const { mass, shares } = groundedShares(physics);
+  return scaledTo(physics.radius, solidUnder(mass, shares));
+}
+
+function scaledTo(radius: number, found: Interior): Interior {
   const scale = radius / found.radius;
   const scaled = (at: number) => (at === found.radius ? radius : at * scale);
   return {

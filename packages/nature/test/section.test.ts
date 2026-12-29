@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { denseAt, radiusOf, SOLIDUS_REACH, solidusAt, wrapped } from "../src/interior.ts";
+import {
+  denseAt,
+  groundedShares,
+  interiorOf,
+  radiusOf,
+  SOLIDUS_REACH,
+  solidusAt,
+  wrapped,
+} from "../src/interior.ts";
 import { waterFrozen } from "../src/oxygen.ts";
 import {
+  BAR,
   EARTH_MASS,
   GIGAYEAR,
   JUPITER_MASS,
@@ -11,6 +20,7 @@ import {
   SUN_MASS,
   starHeat,
 } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 import { type Section, sectionOf } from "../src/section.ts";
 import { createSystem } from "../src/stub.ts";
 import type { Physics } from "../src/types.ts";
@@ -168,6 +178,59 @@ const inGas = (earths: number, gas: number, inner: number, lit: number) => {
   assert.ok(wrapped(physics));
   return cut(physics).zones;
 };
+
+const UNDER_HYDROGEN = { suns: 1, age: 4.5 * GIGAYEAR, earths: 0.26, kept: 0.44, beyond: true };
+
+const laidIn = (physics: Physics) =>
+  (interiorOf(physics)?.layers ?? []).reduce((sum, { mass }) => sum + mass, 0);
+
+const wholeBy = (physics: Physics) => {
+  const { mass } = groundedShares(physics);
+  const aloft = wrapped(physics) ? 0 : physics.mass - mass + physics.gas * physics.mass;
+  return (laidIn(physics) + aloft) / physics.mass;
+};
+
+test("a small icy body under 900 and 998 bar of hydrogen is cut into a sea under its air, and under 1002 into water under its gas, with all its mass laid once", async (t) => {
+  for (const [bar, gas] of [
+    [900, 0.0048614],
+    [998, 0.0053875],
+    [1002, 0.0054089],
+  ]) {
+    await t.test(`${bar} bar`, () => {
+      const physics = probeOf({ ...UNDER_HYDROGEN, orbit: 30, gas });
+      const section = cut(physics);
+      const stuffs = section.zones.map(({ stuff }) => stuff);
+      const wraps = bar > 1000;
+      assert.equal(wrapped(physics), wraps);
+      assert.equal(stuffs.includes("gas"), wraps, `${stuffs}`);
+      assert.equal(stuffs.at(-1), wraps ? "gas" : "air");
+      assert.ok(wraps || Math.abs(physics.air / BAR / bar - 1) < 2e-3, `${physics.air / BAR}`);
+      assert.ok(wraps || stuffs.at(-2) === "sea", `${stuffs}`);
+      assert.ok(Math.abs(wholeBy(physics) - 1) < 1e-6, `${wholeBy(physics)} of its mass`);
+    });
+  }
+});
+
+test("a body whose water is all steam over hot rock has no layer of the hydrogen in that steam", () => {
+  const steamy = probeOf({
+    ...UNDER_HYDROGEN,
+    earths: 0.4,
+    kept: 0.31,
+    iron: 0.25,
+    orbit: 0.5,
+    gas: 0.002,
+  });
+  const { mass, shares } = groundedShares(steamy);
+  assert.ok(!wrapped(steamy) && mass < 0.8 * steamy.mass, `${mass / steamy.mass} lies`);
+  assert.ok(wrapped({ mass, ...shares }), "what lies would be wrapped by as much gas");
+  const { layers } = interiorOf(steamy) ?? { layers: [] };
+  assert.deepEqual(
+    layers.map(({ matter }) => matter),
+    ["iron", "rock"],
+  );
+  assert.equal(layers[1].radius, steamy.radius);
+  assert.ok(Math.abs(wholeBy(steamy) - 1) < 1e-6, `${wholeBy(steamy)} of its mass`);
+});
 
 test("rock and iron under gas warm downward, and rock is molten where it is over its solidus", async (t) => {
   const seen = { molten: 0, solid: 0, uncharted: 0 };

@@ -5,11 +5,12 @@ import {
   groundedShares,
   type Interior,
   interiorOf,
+  interiorUnder,
   type Layer,
   POROUS_UNDER,
   ROCK_DEEP_FROM,
-  radiusOf,
   rockHeatAt,
+  solidUnder,
   weightOf,
   wrapped,
 } from "./interior.ts";
@@ -864,9 +865,9 @@ function bodyAt(physics: Physics, then: Surface, lying: boolean): Physics {
 type Grounded = ReturnType<typeof groundedShares>;
 
 function widenedBy(body: Physics, first: Grounded): Physics {
-  const once = { ...body, radius: radiusOf(first.mass, first.shares) };
+  const once = { ...body, radius: solidUnder(first.mass, first.shares).radius };
   const { mass, shares } = groundedShares(once);
-  return { ...body, radius: radiusOf(mass, shares) };
+  return { ...body, radius: solidUnder(mass, shares).radius };
 }
 
 function alike(one: Grounded, other: Grounded): boolean {
@@ -948,7 +949,7 @@ function mouldsOf(
     const grounded = groundedShares(body);
     if (last === null || last.mass !== body.mass || !alike(last.grounded, grounded)) {
       const whole = widenedBy(body, grounded);
-      last = { mass: body.mass, grounded, mould: mouldOf(whole, interiorOf(whole)?.layers ?? []) };
+      last = { mass: body.mass, grounded, mould: mouldOf(whole, interiorUnder(whole).layers) };
     }
     return last.mould;
   };
@@ -2467,7 +2468,7 @@ function bareOver({ mass, iron, rock, ice, gas }: Physics): (held: number) => nu
         ice: 0,
         gas: gas * share,
       };
-      last = { held, radius: radiusOf(left, shares) };
+      last = { held, radius: solidUnder(left, shares).radius };
     }
     return last.radius;
   };
@@ -2590,9 +2591,8 @@ function stonesOf(physics: Physics, listed: Stone, now: Surface): (then: Surface
     const water = then.water + then.held;
     if (last === null || last.water !== water) {
       const body = bodyAt(physics, { ...then, water, held: 0, air: 0, gases: [] }, true);
-      const whole = { ...body, radius: radiusOf(body.mass, body) };
-      const inside = interiorOf(whole);
-      last = { water, stone: (inside === null ? null : stoneOf(whole, inside)) ?? listed };
+      const whole = { ...body, radius: solidUnder(body.mass, body).radius };
+      last = { water, stone: stoneOf(whole, interiorUnder(whole)) ?? listed };
     }
     return last.stone;
   };
