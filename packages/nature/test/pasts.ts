@@ -298,6 +298,7 @@ const MELT_WITHIN = 2;
 const MELT_BEGUN = 0.01;
 const STEAM_ALOFT = 1e5;
 const RAINED_OUT = 0.5;
+const CRUST_MELTS = 1273;
 
 export const dimmingShare = (time: number) =>
   time < DIMMING.turn
@@ -321,25 +322,38 @@ export interface WalkedWorld extends Told {
   soon: Parting;
   molten: Parting;
   rained: Parting;
+  cooled: Parting;
+  other: Parting;
   wrong: string[];
 }
 
-export const WALKED = [1, 2].flatMap((detail) => [0.1, 0.08].map((earths) => ({ earths, detail })));
+export const WALKED = [1, 2].flatMap((detail) =>
+  [0.1, 0.08].map((earths) => ({ earths, water: 0.2, detail })),
+);
+export const WALKED_BETWEEN = [
+  ...WALKED,
+  ...[1, 2].map((detail) => ({ earths: 1, water: 0.02, detail })),
+];
+export const labelOf = ({ earths, detail }: (typeof WALKED)[number]) =>
+  `${earths} ${earths === 1 ? "Earth" : "Earths"} at detail ${detail}`;
 
 export function walkedOf([index]: number[]): WalkedWorld {
-  const { earths, detail } = WALKED[Math.floor(index / PARTS)];
+  const walked = WALKED_BETWEEN[Math.floor(index / PARTS)];
+  const { earths, water, detail } = walked;
   const dimmed = { from: DIMMING.from, to: DIMMING.to, share: dimmingShare };
   const readAt = (age: number) =>
-    probeOf({ suns: 0.6, orbit: 0.28, earths, water: 0.2, carbon: 1, detail, age, dimmed });
+    probeOf({ suns: 0.6, orbit: 0.28, earths, water, carbon: 1, detail, age, dimmed });
   const { vent } = readAt(2.99 * GIGAYEAR);
   const past = (vent?.past ?? []).filter(({ since }) => since > 0.05 * GIGAYEAR);
   const froze = vent?.molten?.to ?? 0;
   const begun = MELT_BEGUN * Math.max(...past.map(({ melt = 0 }) => melt));
-  const world = `${earths} Earths at detail ${detail}`;
+  const world = labelOf(walked);
   const wrong: string[] = [];
   const soon: Parting = { by: 0, where: "", reads: 0 };
   const molten: Parting = { by: 0, where: "", reads: 0 };
   const rained: Parting = { by: 0, where: "", reads: 0 };
+  const cooled: Parting = { by: 0, where: "", reads: 0 };
+  const other: Parting = { by: 0, where: "", reads: 0 };
   let halfway = 0;
   for (const [at, step] of past.slice(0, -1).entries()) {
     if (at % PARTS !== index % PARTS) {
@@ -356,6 +370,9 @@ export function walkedOf([index]: number[]): WalkedWorld {
       step.heat + ((age - step.since) / (next.since - step.since)) * (next.heat - step.heat);
     const node = step.since / GIGAYEAR;
     const covered = step.since < froze;
+    const between =
+      at > 0 && past[at - 1].heat >= CRUST_MELTS && step.heat < CRUST_MELTS ? cooled : other;
+    const [coldest, hottest] = [step.heat, next.heat].sort((one, two) => one - two);
     if (!turned && !afterRain && !covered) {
       const middle = (step.since + next.since) / 2;
       halfway = Math.max(halfway, Math.abs(readAt(middle).heat - walkAt(middle)));
@@ -370,6 +387,14 @@ export function walkedOf([index]: number[]): WalkedWorld {
           `${world}, ${after} years after ${node}: melt ${melt} where its walk has ${lowest} to ${most}`,
         );
       }
+      if (after > 0 && age < next.since) {
+        const outside = Math.max(coldest - read.heat, read.heat - hottest, 0);
+        between.reads += 1;
+        if (outside > between.by) {
+          between.by = outside;
+          between.where = `${after} years after ${node}`;
+        }
+      }
       const parting = covered ? molten : afterRain ? rained : soon;
       const parted = Math.abs(read.heat - walkAt(age));
       if (turned || after > SOON_AFTER_ENDS) {
@@ -382,5 +407,5 @@ export function walkedOf([index]: number[]): WalkedWorld {
       }
     }
   }
-  return { asked: index, world, halfway, soon, molten, rained, wrong };
+  return { asked: index, world, halfway, soon, molten, rained, cooled, other, wrong };
 }

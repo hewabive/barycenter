@@ -37,6 +37,7 @@ import {
 } from "../src/types.ts";
 import { eventFloor } from "../src/water.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
+import { todosOn } from "./examples.ts";
 import {
   AT_STEPS,
   CUT_AFTER,
@@ -50,6 +51,7 @@ import {
   inThree,
   LEAN_LIGHT,
   LEAN_SEA,
+  labelOf,
   ONE_PAST,
   PARTS,
   type Parting,
@@ -63,6 +65,7 @@ import {
   stepAt,
   toldOf,
   WALKED,
+  WALKED_BETWEEN,
   type WalkedWorld,
 } from "./pasts.ts";
 import { madeAnew, partsOf, sketched } from "./systems.ts";
@@ -1932,17 +1935,21 @@ const walkedWhole = (parts: WalkedWorld[]): WalkedWorld =>
     soon: farther(one.soon, other.soon),
     molten: farther(one.molten, other.molten),
     rained: farther(one.rained, other.rained),
+    cooled: farther(one.cooled, other.cooled),
+    other: farther(one.other, other.other),
     wrong: [...one.wrong, ...other.wrong],
   }));
 
 let walkedWorlds: Promise<WalkedWorld[]> | null = null;
-const walkedWorldsOf = () => {
-  const parts = Array.from({ length: PARTS * WALKED.length }, (_, part) => part);
+const walkedBetween = () => {
+  const parts = Array.from({ length: PARTS * WALKED_BETWEEN.length }, (_, part) => part);
   walkedWorlds ??= inThree<WalkedWorld>("walkedOf", parts).then((all) =>
-    WALKED.map((_, at) => walkedWhole(all.slice(PARTS * at, PARTS * (at + 1)))),
+    WALKED_BETWEEN.map((_, at) => walkedWhole(all.slice(PARTS * at, PARTS * (at + 1)))),
   );
   return walkedWorlds;
 };
+
+const walkedWorldsOf = async () => (await walkedBetween()).slice(0, WALKED.length);
 
 const partedOver = ({ world, halfway }: WalkedWorld, { by, where }: Parting) =>
   by > halfway
@@ -1971,6 +1978,44 @@ test("a read soon after the step in which steam rains out agrees with the state 
 }, async () => {
   const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.rained));
   assert.deepEqual(wrong, []);
+});
+
+const outsideOf = ({ world, halfway }: WalkedWorld, { by, where }: Parting) =>
+  by > halfway
+    ? [`${world}: ${by} K outside its two nodes ${where}, where halfway reads part by ${halfway}`]
+    : [];
+
+test("a read a year, a thousand and a hundred thousand years after a node whose ground has cooled under the 1273 K at which its crust melts lies between the states of its two nodes, within what a read halfway between two nodes parts by", async (t) => {
+  const CRUST_AGAIN =
+    "the crust that melts again gives the ground all its heat in the first step, however short it is: issue #782";
+  const todoOf = todosOn(WALKED_BETWEEN.map(labelOf), {
+    "0.08 Earths at detail 1": CRUST_AGAIN,
+    "0.08 Earths at detail 2": CRUST_AGAIN,
+    "1 Earth at detail 2": CRUST_AGAIN,
+  });
+  for (const walked of await walkedBetween()) {
+    const { world, cooled } = walked;
+    assert.ok(cooled.reads > 0, `${world}: its ground never cools under 1273 K`);
+    await t.test(world, { todo: todoOf(world) }, () => {
+      assert.deepEqual(outsideOf(walked, cooled), []);
+    });
+  }
+});
+
+test("a read as long after any other node lies between the states of its two nodes as closely", async (t) => {
+  const SEA_BY_ITS_STEP =
+    "a sea near its boil is told by the threshold its step began with, which a read a year on no longer has: issue #678";
+  const todoOf = todosOn(WALKED_BETWEEN.map(labelOf), {
+    "1 Earth at detail 1": SEA_BY_ITS_STEP,
+    "1 Earth at detail 2": SEA_BY_ITS_STEP,
+  });
+  for (const walked of await walkedBetween()) {
+    const { world, other } = walked;
+    assert.ok(other.reads > 0, `${world}: no read after a node`);
+    await t.test(world, { todo: todoOf(world) }, () => {
+      assert.deepEqual(outsideOf(walked, other), []);
+    });
+  }
 });
 
 test("a light given world held to its star whose sea cools under its deck of cloud never leaps back to a hot sea", () => {
