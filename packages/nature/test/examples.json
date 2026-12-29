@@ -13,7 +13,6 @@
     "eyed": [[6, "Ritun"]],
     "mooned": [[2, "Hanom"]],
     "moonedBeside": [[2, "Hanom"]],
-    "freezingSea": [[9, "Harar"]],
     "wholeSea": [[2, "Hanom"], [2, "Eltul"]],
     "rainedFromSteam": [[2, "Hanom", [0.01, 0.010258231750649096, 0.010341579883623121]]],
     "rainFine": [[3, "Sus"]],
@@ -22,7 +21,6 @@
     "rainedSeaSettled": [[2, "Hanom"]],
     "waterLost": [[6, "Oll"], [7, "Hasham"]],
     "warmedByStar": [[4, "Zetum"]],
-    "frozenAtLeast": [[2, "Hanom"]],
     "carbonBooked": [[2, "Hanom"], [6, "Oll"]]
   }
 }

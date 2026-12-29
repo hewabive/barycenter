@@ -7,17 +7,17 @@ import {
   condensesAt,
   EARTH_MASS,
   EARTH_RADIUS,
+  floodedOf,
   gravityOf,
+  MELTING,
   SUN_HEAT,
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { probeOf } from "../src/probe.ts";
+import { type Probe, probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { detailOf, nodesTo, walkOf } from "../src/water.ts";
-import { examplesOf } from "./examples.ts";
-import { PICKS } from "./picks.ts";
 
 const SEED = 32;
 const MARS = { suns: 1, age: 4.567 * GIGAYEAR, light: 0.431, earths: 0.107, water: 1e-4 };
@@ -69,15 +69,36 @@ test("a system kept for the next call is of the detail asked", () => {
   }
 });
 
-test("a young star's least of light falls on a step of the past at every detail", () => {
-  for (const { seed, name, label, body } of examplesOf("frozenAtLeast")) {
-    const plain = body.physics;
-    const fine = sketchSystem(seed, { star: null, detail: 2 }).bodies.find(
-      (one) => one.name === name,
-    )?.physics;
-    assert.ok(fine !== undefined, label);
-    assert.equal(classOf(plain), classOf(fine), label);
-    assert.ok(Math.abs(plain.heat / fine.heat - 1) < 0.02, `${label}: ${plain.heat} ${fine.heat}`);
+const FROZEN_AT_LEAST = [
+  { orbit: 0.23, earths: 0.159, water: 0.017 },
+  { orbit: 0.21, earths: 0.159, water: 0.017 },
+  { orbit: 0.25, earths: 0.159, water: 0.017 },
+  { orbit: 0.23, earths: 0.12, water: 0.017 },
+  { orbit: 0.23, earths: 0.2, water: 0.017 },
+  { orbit: 0.23, earths: 0.159, water: 0.01 },
+  { orbit: 0.23, earths: 0.159, water: 0.03 },
+];
+
+function freezesBeforeLeast({ vent }: Physics): void {
+  const past = vent?.past ?? [];
+  const lit = past.map((step) => step.light ?? 0);
+  const least = lit.indexOf(Math.min(...lit));
+  assert.ok(least > 0 && least < past.length - 1 && !past[least].sea, `${least}`);
+  assert.ok(past.slice(0, least).some(({ sea }) => sea));
+}
+
+test("a young star's least of light falls on a step of the past at every detail", async (t) => {
+  for (const world of FROZEN_AT_LEAST) {
+    const { orbit, earths, water } = world;
+    await t.test(`${earths} Earths, ${water} of it water, at ${orbit} AU`, () => {
+      const [plain, fine] = [1, 2].map((detail) =>
+        probeOf({ suns: 0.189, ...world, tied: true, age: 4.75 * GIGAYEAR, detail }),
+      );
+      freezesBeforeLeast(plain);
+      freezesBeforeLeast(fine);
+      assert.equal(classOf(plain), classOf(fine));
+      assert.ok(Math.abs(plain.heat / fine.heat - 1) < 0.02, `${plain.heat} ${fine.heat}`);
+    });
   }
 });
 
@@ -90,12 +111,8 @@ test("a sea that freezes on the way to its young star's least of light has one h
       const [plain, ...fine] = [1, 2, 4, 8].map((detail) =>
         probeOf({ suns: 0.3, light, earths: 0.5, water: 0.02, age: GIGAYEAR, detail }),
       );
-      for (const { vent } of [plain, ...fine]) {
-        const past = vent?.past ?? [];
-        const lit = past.map((step) => step.light ?? 0);
-        const least = lit.indexOf(Math.min(...lit));
-        assert.ok(least > 0 && least < past.length - 1 && !past[least].sea, `${least}`);
-        assert.ok(past.slice(0, least).some(({ sea }) => sea));
+      for (const physics of [plain, ...fine]) {
+        freezesBeforeLeast(physics);
       }
       for (const { heat } of fine) {
         assert.ok(Math.abs(plain.heat / heat - 1) < 0.02, `${plain.heat} ${heat}`);
@@ -188,23 +205,27 @@ test("the sea of a given cold world leaves for its caps from under frozen carbon
   }
 });
 
+const WHOLE_EARLY = 6.4e5 * YEAR;
+const SEAS_AT_EDGE = [
+  ...[0.49, 0.5, 0.51, 0.52, 0.53].map((light) => ({ suns: 1, earths: 2, light })),
+  ...[0.54, 0.56, 0.58].map((light) => ({ suns: 0.7, earths: 1, light })),
+];
+
 test("a sea at the edge of freezing settles at a coarse step and keeps its carbon dioxide steady", async (t) => {
-  for (const { seed, name, label } of examplesOf("freezingSea")) {
-    await t.test(label, () => {
-      settlesAtEdge(seed, name);
+  for (const world of SEAS_AT_EDGE) {
+    const { suns, earths, light } = world;
+    await t.test(`${earths} Earths of ${suns} Suns under ${light} of the Earth's light`, () => {
+      settlesAtEdge({ ...world, water: 0.003, whole: WHOLE_EARLY, age: 4.5 * GIGAYEAR });
     });
   }
 });
 
-function settlesAtEdge(seed: number, name: string): void {
+function settlesAtEdge(world: Probe): void {
   const dioxide = GASES.indexOf("carbon dioxide");
-  const [coarse, fine] = [1, 2].map((detail) => {
-    const body = sketchSystem(seed, { ...PICKS.freezingSea.plan, detail }).bodies.find(
-      (each) => each.name === name,
-    );
-    assert.ok(body !== undefined);
-    return body.physics;
-  });
+  const [coarse, fine] = [1, 2].map((detail) => probeOf({ ...world, detail }));
+  const { heat, vent } = coarse;
+  assert.ok(floodedOf(coarse) > 0 && heat >= MELTING && heat < MELTING + 5, `${heat} K`);
+  assert.ok((vent?.past ?? []).length > 40, "it has no past to swing in");
   assert.equal(classOf(coarse), classOf(fine));
   assert.ok(Math.abs(coarse.air / fine.air - 1) < 0.05, `${coarse.air} against ${fine.air}`);
   for (const physics of [coarse, fine]) {

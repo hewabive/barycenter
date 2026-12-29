@@ -63,7 +63,6 @@ const OVAL_HOST = 0.1;
 const STRUCK_STEPS = 20;
 const YOUNG_READ = 0.01 * GIGAYEAR;
 const MELTED = 0.5;
-const FREEZING_EDGE = 5;
 const RAIN_FINE = 1e-4;
 
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
@@ -279,25 +278,6 @@ function warmedByStar(body: Body, system: Sketch, seed: number): boolean {
   return true;
 }
 
-function frozenAtLeast(body: Body): boolean {
-  const past = pastOf(body);
-  const lit = (step: Surface) => step.light ?? 0;
-  return past.some((step, at) => {
-    if (!(at > 0 && at + 1 < past.length && lit(step) <= lit(past[at + 1]))) {
-      return false;
-    }
-    for (let back = at; back > 0 && lit(past[back]) < lit(past[back - 1]); back--) {
-      if (past[back].sea) {
-        return false;
-      }
-      if (past[back - 1].sea) {
-        return true;
-      }
-    }
-    return false;
-  });
-}
-
 export const PICKS = {
   bigPlanetLit: {
     plan: BIG_LATE,
@@ -396,17 +376,6 @@ export const PICKS = {
       firstMoonOf(body, system) !== undefined &&
       besideOf(body, system) !== undefined,
   },
-  freezingSea: {
-    plan: { star: null },
-    most: 1000,
-    count: 1,
-    where: (body) =>
-      solid(body) &&
-      body.physics.bands !== undefined &&
-      floodedOf(body.physics) > 0 &&
-      body.physics.heat >= MELTING &&
-      body.physics.heat < MELTING + FREEZING_EDGE,
-  },
   wholeSea: {
     plan: { star: null },
     most: 100,
@@ -460,12 +429,6 @@ export const PICKS = {
     most: 300,
     count: 1,
     where: (body, system, seed) => warmedByStar(body, system, seed),
-  },
-  frozenAtLeast: {
-    plan: WILD_OWN,
-    most: 300,
-    count: 1,
-    where: (body) => solid(body) && frozenAtLeast(body),
   },
   carbonBooked: {
     plan: WILD_OWN,
