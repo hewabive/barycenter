@@ -181,6 +181,12 @@ test("a row that is spent, of grade C or D, or not alike holds no floor", () => 
     entryOf("none", 4, { grade: "D" }),
     entryOf("mass", 5, { ours: { sheet: "forming", row: "mass", unlike: "outer heavier" } }),
   ];
+  const looked = boardOf([entryOf("low", 1, { looked: "ours were counted first" })], SHEETS);
+  assert.deepEqual([looked.floor, looked.rows[0].verdict], [null, "spent"]);
+  assert.match(
+    linesOf(looked).join("\n"),
+    /looked at before it was a row: ours were counted first/,
+  );
   assert.equal(boardOf(list, SHEETS).floor, null);
   assert.equal(
     freeLine(boardOf([...list, entryOf("low", 1)], SHEETS)),

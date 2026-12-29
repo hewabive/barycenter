@@ -166,6 +166,35 @@ test("a count over all of Kepler's primaries is held from its print to that of l
   assert.ok(Math.abs(missOver(0.187 * 1.8 * 3) - Math.log(3)) < 1e-12);
 });
 
+test("giants of heavy stars are held to the span of the three forms Wolthoff and others 2022 cannot decide between", () => {
+  const targets = new Map(starTargetsOf([0]).map((target) => [target.id, target]));
+  const spanOf = (id: string) => {
+    const { theirs, error } = targets.get(id) ?? { theirs: Number.NaN, error: null };
+    return [-(error?.down ?? 0), error?.up ?? 0].map((side) => theirs * Math.exp(side));
+  };
+  const close = (ours: number, theirs: number) => Math.abs(ours / theirs - 1) < 0.01;
+  const [level, spread] = [0.128, 0.027 / 0.128];
+  const bellOf = (suns: number) => level * Math.exp(-0.5 * ((suns - 1.68) / 0.7) ** 2);
+  const third = 0.673 * 3 ** 3.41 * Math.exp(-3 / 0.47);
+  const last = 0.268 * 3 ** 1.57 * Math.exp(-3 / 0.9);
+  assert.ok(close(targets.get("wolthoff-3")?.theirs ?? 0, bellOf(3)));
+  const [low, high] = spanOf("wolthoff-3");
+  assert.ok(close(low, bellOf(3) * (1 - spread)), `${low}`);
+  assert.ok(close(high, Math.max(third, last) * (1 + spread)), `${high}`);
+  const [least, most] = spanOf("wolthoff-2");
+  assert.ok(least < bellOf(2) * (1 - spread) && close(most, bellOf(2) * (1 + spread)));
+});
+
+test("close giants of evolved stars are the mean of our readings by the stars of Wolthoff and others 2022 in each", () => {
+  const near = starTargetsOf([0]).find(({ id }) => id === "wolthoff-80-285");
+  assert.ok(near !== undefined);
+  const slope = () => Number.NaN;
+  assert.ok(Math.abs(near.oursOf(() => 0.3, slope) - 0.3) < 1e-12);
+  const heavy = near.oursOf((_, [{ suns }]) => (suns > 2.25 ? 1 : 0), slope);
+  assert.ok(Math.abs(heavy - (94 + 56 + 21) / 639) < 1e-12);
+  assert.ok(near.covers.every((reading) => READINGS.includes(reading)));
+});
+
 test("a row a layout drew from is shown and not counted; the module counts every row it gives", () => {
   const rows: Row[] = targetsOf(ironsOf(40)).map((target) => ({ ...target, ours: target.theirs }));
   const told = rows.filter(({ id }) => tagOf("module", id) !== "beside");

@@ -54,6 +54,7 @@ export interface Entry {
   works: string[];
   ours: Ours;
   spent?: Spent[];
+  looked?: string;
   held?: true;
 }
 
@@ -718,6 +719,15 @@ const GIANTS: Entry[] = [
     "37 planets of 482 giants, whose masses come by tracks",
     ["wolthoff-1.6", "wolthoff-2", "wolthoff-2.5", "wolthoff-3"],
     "stars",
+  ),
+  lone(
+    "wolthoff-80-285",
+    4,
+    "B",
+    ["Wolthoff and others 2022"],
+    "37 planets of 482 giants of all masses, few of them so close",
+    { sheet: "stars", row: "wolthoff-80-285" },
+    { looked: "ours were counted by period to find what fills the row of 3 Suns" },
   ),
   ...formed(
     4,

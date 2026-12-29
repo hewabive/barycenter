@@ -81,6 +81,21 @@ const WOLTHOFF = {
   climbing: 19,
   burning: 29,
   masses: [1.6, 2, 2.5, 3],
+  drops: [
+    { level: 0.673, power: 3.41, iron: 1.45, drop: 0.47 },
+    { level: 0.268, power: 1.57, iron: 1.57, drop: 0.9 },
+  ],
+  near: { days: [80, 285], theirs: 0.0122, error: [0.0034, 0.0081] as [number, number] },
+  stars: [
+    { suns: [0.8, 1], count: 95 },
+    { suns: [1, 1.2], count: 129 },
+    { suns: [1.4], count: 117 },
+    { suns: [1.6], count: 48 },
+    { suns: [2], count: 79 },
+    { suns: [2.5], count: 94 },
+    { suns: [3], count: 56 },
+    { suns: [4], count: 21 },
+  ],
 };
 const CATALOGUED = 24;
 const REFFERT = { theirs: 0, most: 0.016, pull: 30, years: 4, jupiters: 30, low: 83, high: 36 };
@@ -99,6 +114,7 @@ type Field =
   | "fulton"
   | "johnson"
   | "wolthoff"
+  | "wolthoffNear"
   | "ghezzi"
   | "dressing"
   | "dressingLarge"
@@ -173,6 +189,13 @@ function tallyOf(disk: Disk, suns: number): Tally {
     wolthoff: any(
       ({ mass }, days) =>
         jupitersOf(mass) >= 0.8 && jupitersOf(mass) <= WOLTHOFF.most && days >= 89 && days <= 3168,
+    ),
+    wolthoffNear: any(
+      ({ mass }, days) =>
+        jupitersOf(mass) >= 0.8 &&
+        jupitersOf(mass) <= WOLTHOFF.most &&
+        days >= WOLTHOFF.near.days[0] &&
+        days < WOLTHOFF.near.days[1],
     ),
     ghezzi: any(
       ({ mass, orbit }) =>
@@ -307,16 +330,30 @@ function johnsonTargets(): StarTarget[] {
   ];
 }
 
+function climbed(suns: number, mean: Mean, field: Field): number {
+  const burning = mean(field, [readingOf(suns, STAGES.core)]);
+  if (!CLIMBING.includes(suns)) {
+    return burning;
+  }
+  const share = WOLTHOFF.climbing / (WOLTHOFF.climbing + WOLTHOFF.burning);
+  return share * mean(field, [readingOf(suns, STAGES.climb)]) + (1 - share) * burning;
+}
+
 function wolthoffTargets(irons: number[]): StarTarget[] {
   return WOLTHOFF.masses.map((suns): StarTarget => {
     const bell = Math.exp(-0.5 * ((suns - WOLTHOFF.middle) / WOLTHOFF.width) ** 2);
     const theirs = meanOf(
       irons.map((iron) => WOLTHOFF.level * bell * 10 ** (WOLTHOFF.iron * iron)),
     );
+    const dropped = WOLTHOFF.drops.map(({ level, power, iron: rise, drop }) =>
+      meanOf(
+        irons.map((iron) => level * suns ** power * Math.exp(-suns / drop) * 10 ** (rise * iron)),
+      ),
+    );
+    const whole = WOLTHOFF.error / WOLTHOFF.level;
+    const [least, most] = [Math.min(theirs, ...dropped), Math.max(theirs, ...dropped)];
     const burning = readingOf(suns, STAGES.core);
     const climbing = CLIMBING.includes(suns) ? readingOf(suns, STAGES.climb) : null;
-    const share =
-      climbing === null ? 0 : WOLTHOFF.climbing / (WOLTHOFF.climbing + WOLTHOFF.burning);
     return {
       id: `wolthoff-${shown(suns)}`,
       theirs,
@@ -327,24 +364,56 @@ function wolthoffTargets(irons: number[]): StarTarget[] {
         [
           {
             weight: 1,
-            error: [
-              theirs * (WOLTHOFF.error / WOLTHOFF.level),
-              theirs * (WOLTHOFF.error / WOLTHOFF.level),
-            ],
+            error: [theirs - least * (1 - whole), most * (1 + whole) - theirs],
           },
         ],
-        "Wolthoff and others 2022, equation 6, the error of its level alone",
+        "Wolthoff and others 2022, the span of equations 6, 8 and 10, between which their stars cannot decide, each with the error of the level of equation 6",
       ),
       issues: { module: { high: RISE_ISSUE, low: SCARCE_ISSUE } },
       says: `giants of ${shown(suns)} Suns${climbing === null ? " burning helium" : `, ${WOLTHOFF.climbing} of ${WOLTHOFF.climbing + WOLTHOFF.burning} on the red giant branch and the rest burning helium as the stars of 1.5 to 1.75 Suns of Wolthoff and others 2022, figure 3`}, with a companion of 0.8 to ${WOLTHOFF.most} Jupiters on an orbit of 89 to 3168 days, ours over their fit at the iron of our clouds, a bell in the star's mass about 1.68 Suns (Wolthoff and others 2022, equation 6)${suns <= 2 ? ", contested by Ghezzi and others 2018" : ""}`,
       covers: climbing === null ? [burning] : [climbing, burning],
       tags: FALLING,
-      oursOf: (mean) =>
-        climbing === null
-          ? mean("wolthoff", [burning])
-          : share * mean("wolthoff", [climbing]) + (1 - share) * mean("wolthoff", [burning]),
+      oursOf: (mean) => climbed(suns, mean, "wolthoff"),
     };
   });
+}
+
+function nearTarget(): StarTarget {
+  const { near, stars } = WOLTHOFF;
+  const isMain = (suns: number) => MAIN.includes(suns);
+  const whole = stars.reduce((sum, { count }) => sum + count, 0);
+  const masses = [...new Set(stars.flatMap(({ suns }) => suns))];
+  return {
+    id: `wolthoff-${near.days.join("-")}`,
+    theirs: near.theirs,
+    shown: shown(near.theirs),
+    bound: factorOf(near.theirs),
+    error: spreadOf(
+      near.theirs,
+      [{ weight: 1, error: near.error }],
+      "Wolthoff and others 2022, section 7.1",
+    ),
+    issues: { module: { high: RISE_ISSUE } },
+    says: `giant stars with a companion of 0.8 to ${WOLTHOFF.most} Jupiters on an orbit of ${near.days.join(" to ")} days, the first of three equal parts of the logarithm of the period to 3600 days; theirs 1.22, 6.2 and 3.75 % in the three, ours the mean of ${named(masses.filter(isMain))} Suns on the main sequence and 1.6 to 4 Suns as giants, weighed as their stars (Wolthoff and others 2022, section 7.1 and figure 3)`,
+    covers: masses.flatMap((one) => {
+      if (isMain(one)) {
+        return mains([one]);
+      }
+      const burning = readingOf(one, STAGES.core);
+      return CLIMBING.includes(one) ? [readingOf(one, STAGES.climb), burning] : [burning];
+    }),
+    tags: HELD,
+    oursOf: (mean) =>
+      stars.reduce(
+        (sum, { suns, count }) =>
+          sum +
+          (count / whole) *
+            (isMain(suns[0])
+              ? mean("wolthoffNear", mains(suns))
+              : climbed(suns[0], mean, "wolthoffNear")),
+        0,
+      ),
+  };
 }
 
 function ghezziTargets(irons: number[]): StarTarget[] {
@@ -594,6 +663,7 @@ export function starTargetsOf(irons: number[]): StarTarget[] {
     ...fultonTargets(),
     ...johnsonTargets(),
     ...wolthoffTargets(irons),
+    nearTarget(),
     ...ghezziTargets(irons),
     reffertTarget(),
     ...brownTargets(),

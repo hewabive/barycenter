@@ -410,7 +410,10 @@ export function readingOf({ held, ours }: Entry, sheets: Sheets): Reading {
   }
 }
 
-function spentAs({ spent }: Entry): string | null {
+function spentAs({ spent, looked }: Entry): string | null {
+  if (looked !== undefined) {
+    return SPENT;
+  }
   if (spent === undefined) {
     return null;
   }
@@ -462,9 +465,10 @@ function factorShown({ factor, beside, span }: Reading): string {
   return span === undefined ? told : `${told} (${span.map(shown).join(" to ")})`;
 }
 
-function whyOf({ why, spent = [] }: Entry): string {
+function whyOf({ why, spent = [], looked }: Entry): string {
   return [
     why,
+    ...(looked === undefined ? [] : [`looked at before it was a row: ${looked}`]),
     ...spent.map(({ constant, file, how }) => `spent on \`${constant}\` in \`${file}\`: ${how}`),
   ].join("; ");
 }
