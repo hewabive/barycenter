@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
 import { audits } from "../src/books.ts";
-import { DIOXIDE_WEIGHT, type Hoard } from "../src/carbon.ts";
+import { adsorbingOf, DIOXIDE_WEIGHT, type Hoard } from "../src/carbon.ts";
 import { BANDS, MIDDLES, SIZES } from "../src/grid.ts";
 import { condensingAt, hydrateVapor, POINTS, thickestCap, vaporOf } from "../src/phases.ts";
 import {
+  ADSORBED_POWER,
   ASTRONOMICAL_UNIT,
   type Brine,
   aloftIn as borneIn,
@@ -1258,6 +1259,17 @@ const heldUnder = ({ mass, radius }: Physics, { water, heat, cold, flow = 0 }: S
     gravityOf(mass, radius),
   );
 
+const pullOf = ({ mass, radius }: Physics) => gravityOf(mass, radius);
+
+const lyingIn = (physics: Physics, { stores, gases, air }: Surface) =>
+  carbonIn(stores) + ((gases?.[GASES.indexOf("carbon dioxide")] ?? 0) * air) / pullOf(physics);
+
+const stuckIn = (physics: Physics, { gases, air }: Surface, { heat, flooded }: Surface) => {
+  const pull = pullOf(physics);
+  const aloft = (gases?.[GASES.indexOf("carbon dioxide")] ?? 0) * air;
+  return (adsorbingOf(heat, pull, 1 - flooded) * aloft ** ADSORBED_POWER) / pull;
+};
+
 function buriedStretches(physics: Physics, past: Surface[]): [formed: number, ended: number][] {
   const stretches: [number, number][] = [];
   const shut = (step: Surface) => step.flooded > 0 && !(step.open > 0) && heldUnder(physics, step);
@@ -1311,6 +1323,8 @@ const BURIED: Laid[] = [
   litBy(0.5, 0.12, 0.02, 4.5),
   litBy(0.3, 0.19, 2.5e-4, 3),
   litBy(0.28, 0.19, 2.5e-4, 3),
+  litBy(0.3, 0.17, 3.5e-4, 3),
+  litBy(0.3, 0.17, 3e-4, 3),
 ];
 
 const CAGED_BARE = [litBy(0.3, 0.2, 3e-4, 3), litBy(0.3, 0.2, 4e-4, 3)];
@@ -1320,7 +1334,7 @@ const LEFT_CAGED =
 
 const comesIn = (past: Surface[], at: number) => !((past[at - 1]?.flooded ?? 0) > 0);
 
-test("what a frozen world buried stays below while its sea lies shut under a shell that bears it, lies as frost once its sea has left for its caps, and is all in the air, the sea, the rock or space once its sea opens or its shell thins", async (t) => {
+test("what a frozen world buried stays below while its sea lies shut under a shell that bears it, lies as frost, in the air and on dry ground but for what space took once its sea has left for its caps, and is all in the air, the sea, the rock or space once its sea opens or its shell thins", async (t) => {
   let [opened, bared] = [0, 0];
   for (const world of [...BURIED, ...CAGED_BARE]) {
     const { label, probe } = world;
@@ -1345,19 +1359,13 @@ test("what a frozen world buried stays below while its sea lies shut under a she
         if (ended === past.length) {
           continue;
         }
-        const [before, after] = [past[ended - 1], past[ended]];
-        if (after.flooded > 0) {
+        if (past[ended].flooded > 0) {
           if (!comesIn(past, ended - 1)) {
             opensWhole(booked, ended);
           }
           continue;
         }
-        assert.equal(carbonIn(after.stores, "clathrate"), 0, label);
-        const [held, frost] = [carbonIn(before.stores), carbonIn(after.stores, "ice")];
-        assert.ok(
-          Math.abs(frost / held - 1) < 0.05,
-          `${label}: ${held} kg/m² before, ${frost} after`,
-        );
+        leavesWhole(booked, ended, label);
       }
     });
   }
@@ -1389,23 +1397,39 @@ test("and what lies beside a sea in the step it comes and freezes is what its bo
   }
 });
 
+function leavesWhole({ physics, books }: Booked, left: number, label: string): void {
+  const [earlier, before, after] = (physics.vent?.past ?? []).slice(left - 2);
+  assert.equal(carbonIn(after.stores, "clathrate"), 0, label);
+  const weight = DIOXIDE_WEIGHT / (4 * Math.PI * physics.radius ** 2);
+  const [fled, gone] = [before, after].map(({ since }) => {
+    const hoard = books.findLast(({ time }) => Math.abs(time / since - 1) < DIGIT);
+    assert.ok(hoard !== undefined, `${label}: no book at ${since / GIGAYEAR}`);
+    return weight * hoard.fled;
+  });
+  const held = lyingIn(physics, before) + stuckIn(physics, before, earlier);
+  const kept = lyingIn(physics, after) + stuckIn(physics, after, before);
+  const lost = gone - fled;
+  assert.ok(
+    Math.abs((kept + lost) / held - 1) < 0.05,
+    `${label}: ${held} kg/m² before, ${kept} after and ${lost} gone to space`,
+  );
+}
+
 function opensWhole({ physics, books }: Booked, opened: number): void {
-  const { mass, radius, vent } = physics;
+  const { radius, vent } = physics;
   const [before, after] = (vent?.past ?? []).slice(opened - 1);
   const weight = DIOXIDE_WEIGHT / (4 * Math.PI * radius ** 2);
-  const lyingIn = ({ stores, gases, air }: Surface) =>
-    carbonIn(stores) +
-    ((gases?.[GASES.indexOf("carbon dioxide")] ?? 0) * air) / gravityOf(mass, radius);
   const wholeOf = ({ mantle, crust, store, surface, fled, organic, methane }: Hoard) =>
     mantle + crust + store + surface + fled + organic + methane;
   const at = (step: Surface) => books.filter(({ time }) => Math.abs(time / step.since - 1) < DIGIT);
   const shut = at(before).find(
-    ({ surface, under }) => Math.abs((weight * (surface - under)) / lyingIn(before) - 1) < DIGIT,
+    ({ surface, under }) =>
+      Math.abs((weight * (surface - under)) / lyingIn(physics, before) - 1) < DIGIT,
   );
-  assert.ok(shut !== undefined, `${lyingIn(before)} kg/m² lie in no book`);
+  assert.ok(shut !== undefined, `${lyingIn(physics, before)} kg/m² lie in no book`);
   const open = at(after).find((hoard) => Math.abs(wholeOf(hoard) / wholeOf(shut) - 1) < ADDED);
   assert.ok(open !== undefined, `the ${wholeOf(shut) * weight} kg/m² of the whole are not kept`);
   assert.equal(carbonIn(after.stores, "clathrate"), 0);
-  const [aloft, surface] = [lyingIn(after), weight * open.surface];
+  const [aloft, surface] = [lyingIn(physics, after), weight * open.surface];
   assert.ok(aloft <= surface * (1 + DIGIT), `${aloft} of ${surface} kg/m² on the surface`);
 }
