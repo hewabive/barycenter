@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { madeOf } from "../forming/disks.ts";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
@@ -248,6 +249,14 @@ test("the lone core of disk 3802 eats within 15 percent of what it eats at steps
 test("what the gas has lost is read where a body stands within a step, not where the step found it, and inside the edge, where it had none, none is lost", () => {
   const { asked, most } = misreadLosses();
   assert.ok(asked > 100 && most < 1e-12, `${asked} readings, off by up to ${most}`);
+});
+
+test("a chain that stood and leaves its place as it comes to its stretch goes on by steps cut to its pace: in a disk round a Sun that threw one, no body ends past 40 AU, where the outermost seeds are laid", () => {
+  const { disk } = madeOf(31);
+  assert.ok(disk.formed.length > 3);
+  for (const { mass, orbit } of disk.formed) {
+    assert.ok(orbit < 40, `${mass} Earths at ${orbit} AU`);
+  }
 });
 
 const formedRound = (star: number, disk: number) => {

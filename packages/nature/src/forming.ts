@@ -722,19 +722,26 @@ export function formingOf(
     }
     opened.clear();
   };
+  const pullOf = (group: Entry[]) => {
+    const pace = paceOf(group.map(memberOf));
+    const way = Math.sign(pace);
+    const pulled = (moved: number) =>
+      way * paceOf(group.map((entry) => movedOf(entry, way * moved)));
+    return { pace, way, pulled };
+  };
+  const standing = () => groupsOf().filter(([lead, second]) => second !== undefined && lead.stood);
+  const recheck = () => {
+    for (const group of standing()) {
+      group[0].stood = pullOf(group).pulled(STEP.leave) <= 0;
+    }
+  };
   const follow = () => {
-    for (const group of groupsOf()) {
+    recheck();
+    for (const group of standing()) {
       const [lead] = group;
-      if (group.length === 1 || !lead.stood) {
-        continue;
-      }
-      const pace = paceOf(group.map(memberOf));
-      const way = Math.sign(pace);
-      const paceBy = (moved: number) =>
-        way * paceOf(group.map((entry) => movedOf(entry, way * moved)));
-      lead.stood = paceBy(STEP.leave) <= 0;
-      if (lead.stood && pace !== 0) {
-        const rest = bracketedRoot(paceBy, 0, STEP.leave, STEP.rest, null).value;
+      const { pace, way, pulled } = pullOf(group);
+      if (pace !== 0) {
+        const rest = bracketedRoot(pulled, 0, STEP.leave, STEP.rest, null).value;
         shift(group, lead.core.state.orbit * Real.exp(way * rest));
         for (const member of group) {
           enter(member);
@@ -1018,6 +1025,7 @@ export function formingOf(
   while (time < disk.end && steps < most) {
     survey();
     settle();
+    recheck();
     let sync = Math.min(
       disk.end - time,
       SYNC.time * Math.max(time, SYNC.first),
