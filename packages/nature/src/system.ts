@@ -140,7 +140,7 @@ import {
   trojan,
   weightOfKin,
 } from "./moons.ts";
-import { type GasDisk, gasDiskOf, type Mate } from "./nebula.ts";
+import { type GasDisk, gasDiskOf, type Mate, passedOn, type Sent, sentTo } from "./nebula.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
 import { grewIn, partingOf } from "./parted.ts";
 import {
@@ -254,6 +254,7 @@ import type {
   Vector,
 } from "./types.ts";
 import { angleBetween, normalize, slerp } from "./vector.ts";
+import { PLAIN } from "./viscous.ts";
 import { rounded, warmedOf } from "./warmed.ts";
 import {
   BORN_SHARE,
@@ -3147,17 +3148,25 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     return { belts, row };
   };
 
-  const gather = (star: Star, hold: number, held: Mate | null): Gathered => {
+  const gather = (star: Star, hold: number, held: Mate | null, sent?: Sent): Gathered => {
     const within = [star, ...star.kin].map((_, level) => [
       star,
       ...star.kin.slice(0, level).flatMap(starsOf),
     ]);
     const laid = spans(star, hold, held);
-    const gases = laid.map((span, level) => {
+    const massesOf = (stars: Star[]) => stars.map(({ physics }) => physics.mass);
+    const [gases, beside]: [GasDisk[], Sent[]] = [[], []];
+    let inward = sent ?? sentTo(massesOf(starsOf(star)));
+    for (const [level, span] of [...laid.entries()].reverse()) {
       const glow = glowsOf(within[level], litOf, metals);
       const lit = { mass: span.centre.mass, glow, ...windingOf(within[level], litOf, metals) };
-      return gasDiskOf(lit, cloud, star.luck, span.mate, span.inner);
-    });
+      const gas = gasDiskOf(lit, cloud, star.luck, span.mate, span.inner, PLAIN, inward);
+      gases[level] = gas;
+      if (level > 0) {
+        const sides = [within[level - 1], starsOf(star.kin[level - 1])].map(massesOf);
+        [inward, beside[level - 1]] = passedOn(gas.level, inward, sides);
+      }
+    }
     for (const [level, { centre, next }] of laid.entries()) {
       const { end } = gases[level];
       for (const one of within[level]) {
@@ -3166,7 +3175,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       if (next !== null) {
         const { orbit, stretch } = next.physics;
         const mate = { mass: centre.mass, orbit, stretch };
-        gather(next, roomOf(centre.mass, next), mate);
+        gather(next, roomOf(centre.mass, next), mate, beside[level]);
       }
     }
     const made = { within, laid, gases };

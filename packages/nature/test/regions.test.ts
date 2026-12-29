@@ -114,7 +114,7 @@ const FEEDING_TODO: Record<string, string> = {
   "Upper Scorpius from 0.25 to 2 Suns":
     "issue #100: 20 in 100 feed at 6.3 million years, where 7 are counted",
   "sigma Orionis from 0.25 to 2 Suns":
-    "issue #100: 77 in 100 feed at 2.5 million years, where 30 are counted",
+    "issue #100: 78 in 100 feed at 2.5 million years, where 30 are counted",
 };
 
 for (const {

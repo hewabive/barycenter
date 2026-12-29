@@ -1,8 +1,8 @@
 # Disks of pairs of stars
 
 How long the disks of a pair of stars live, what each star of a pair takes in, and where the tides of a companion cut a disk of gas. The gas itself is in [disk-gas](disk-gas.md).
-Code: `packages/nature/src/nebula.ts` (`tidalOf`, `TRUNCATION`, `gasDiskOf`), `disks.ts` (`feedOf`, `inflowOf`, `lighterShare`, `CROSSING_SPLIT`).
-Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`, `disks.sweep.ts`, `field.test.ts`, `disks.test.ts`.
+Code: `packages/nature/src/nebula.ts` (`tidalOf`, `TRUNCATION`, `gasDiskOf`, `sentTo`, `passedOn`), `disks.ts` (`feedOf`, `inflowOf`, `lighterShare`, `CROSSING_SPLIT`).
+Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`, `viscous.test.ts`, `disks.sweep.ts`, `field.test.ts`, `disks.test.ts`.
 
 ## Life and the gas taken in
 
@@ -11,6 +11,9 @@ Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`, `disks.sweep.ts
 - Nothing is drawn for that: cut so near, disks drain soon after the fall of their cloud has faded, round a Sun with a companion at 5 AU 1.1 million years after the fall begins, at 10 AU 1.2 (computed here). At 1.5 million years 0.43 ± 0.03 of 232 pairs of 3 to 40 AU keep one in the light of Taurus (computed here), where 0.37 (+0.09/−0.07) are counted; close enough is that error.
 - Ours are counted from the some 3 AU on from which their list is whole by their word (their section 5). The answer does not hang on that: from 2.2 AU, where the closest pair of their table 1 stands, it is 0.46. By distance it is 0.67 at 3 to 5 AU, 0.34 at 5 to 15 and 0.38 at 15 to 40 (computed here), where they find one share at all distances.
 - A pair stands at its last distance from the first hour, so what lands outside the hole it keeps makes a disk round both. Such a disk of 0.03 Suns that no gas falls on lives 2.5 to 3 times as long round a pair at 1 AU as round a single star, and less with distance past 5 to 10 AU (Alexander 2012, his section 3).
+- What the clouds of the stars of a pair send is told once (`sentTo`, `passedOn`; derived here). What lands outside the hole makes the disk round both. Each star's own disk gets the rest of its own cloud and, at its cut, its share of what the disk round both passes on. With a third star the outermost disk comes first. Where nothing lands outside the hole each disk is fed by its own cloud alone.
+- So a star's own disk lasts as long as the one round both feeds it: at 3 to 40 AU 0.42 of our pairs have one at 1.5 million years and 0.24 at 3 (computed here).
+- The gas passed on brings the cloud's share of dust, whatever the disk round both has kept. By its own laws of dust that disk lets out 1.03 to 1.17 times as much (18 disks round pairs at 1.5 and 3 AU, computed here).
 - By their words "within a million years" ours end too late: at one million years all these pairs still have a disk, and half have lost it by 1.3, soon after their cloud has stopped feeding them (computed here). So the count is met at 1.5 and not at one.
 - Monin and others (2007, their section 4.2) find the shorter-lived disk of a pair living about six tenths of the longer on the mean, from how many pairs hold one disk against two, and the heavier star's the longer in 17 pairs of 24 where only one star has a disk; they read it as the lighter star's nearer cut (their section 4.3). Close enough is the ratio of the two lives within half again of theirs, as the model is young.
 - As every disk of a system takes its gas from one draw, the shorter of ours lives 0.77 of the longer round a Sun and round half a Sun, the heavier star's the longer in 36 and 33 pairs of 36 (companions of 0.2 to 0.8 of the star at 20 to 100 AU, computed here).
@@ -31,5 +34,6 @@ Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`, `disks.sweep.ts
 
 ## Known wrong
 
+- The stars of a pair take in more than the mass they are drawn with: what a cloud sends counts on the wind of a whole disk, and one that is cut loses little to wind. Half a Sun and a quarter of one take in 1.09 and 2.05 times theirs at 3 AU, 1.41 and 1.63 at 15 and 1.26 and 1.40 at 100 (middles of 24 clouds, computed here), a lone star within a tenth. A star is held at its mass, so the rest is in none.
 - Pairs closer than their list is whole keep their disks too often: at 1.5 million years all 75 of ours under 1 AU have one round both stars and 0.82 of the 62 at 1 to 3 AU (computed here). Of the five in Taurus known to turn in under a year three have one, a sample Kraus and others (2012, their section 5) call small and perhaps biased. If such pairs kept their disks they would expect dozens with a cleared middle there, and know 5 to 10 (their section 4).
 - Round a Sun with a companion at 5 to 10 AU the shorter disk lives 0.98 of the longer on the mean, and at 20 AU 0.94, as the tail of the fall feeds both till then: past the 0.9 that is close enough to Monin and others (above), which holds from 50 AU on, with 0.79 there and 0.71 at 100 (computed here).

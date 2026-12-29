@@ -41,11 +41,20 @@ export interface Fineness {
   steps: number;
 }
 
+export type Tally = (time: number) => number;
+
+export interface Given {
+  whole: number;
+  landedBy: Tally;
+  passedBy: Tally;
+}
+
 export interface Infall {
   whole: number;
-  fallenBy: (time: number) => number;
+  fallenBy: Tally;
   landing: (share: number) => number;
   glow: (mass: number, feed: number, time: number) => number;
+  given?: Given;
 }
 
 export interface Setup {
@@ -120,6 +129,9 @@ export interface Level {
   readonly taken: Float64Array;
   readonly cells: Cells;
   readonly infall: Infall | undefined;
+  readonly caught: number;
+  crossedAt(time: number): number;
+  sieved(by: Tally): Tally;
   advance(until: number, taking?: Taking): void;
   stirAt(orbit: number, time: number): number;
   aroundAt(orbit: number, time: number, stretch: number): Around;
@@ -143,6 +155,8 @@ interface Mark {
   held: number;
   feed: number;
   fallen: number;
+  landed: number;
+  within: number;
   laid: Float64Array | null;
   heat: Float64Array | null;
   stirs: Float64Array | null;
@@ -195,6 +209,20 @@ const STAR_SEED = 1e-3;
 
 export const landedIn = (orbit: number, reach: number) =>
   orbit >= reach ? 1 : 1 - Math.sqrt(1 - Math.sqrt(orbit / reach));
+
+export function fallOf({ whole, fallenBy, given }: Infall, from: number, to: number) {
+  return given === undefined
+    ? { landing: whole * Math.max(0, fallenBy(to) - fallenBy(from)), passed: 0 }
+    : {
+        landing: Math.max(0, given.landedBy(to) - given.landedBy(from)),
+        passed: Math.max(0, given.passedBy(to) - given.passedBy(from)),
+      };
+}
+
+const comingTo = ({ whole, fallenBy, given }: Infall, at: number) =>
+  given === undefined
+    ? whole * (1 - fallenBy(at))
+    : given.whole - given.landedBy(at) - given.passedBy(at);
 
 export function heavyStirOf(toomre: number, share: number): number {
   const calm = Math.max(HEAVY.least, toomre);
@@ -304,6 +332,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   const marks: Mark[] = [];
   let [time, steps, step, held, leaving] = [0, 0, STEP.least, laid, 0];
   let [poured, fallen, blown, escaped, lifted] = [0, 0, 0, 0, 0];
+  let [landed, within] = [0, 0];
   let gale: Gale | null = null;
   let [end, ended, warmed, blowing] = [Number.POSITIVE_INFINITY, false, false, 0];
   const { infall } = setup;
@@ -318,25 +347,25 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     () => new Float64Array(count),
   );
   const veiling = VEIL.opacity * VEIL.share * Real.pow(10, setup.metals);
-  let [swift, growing, falling, missed] = [1, 0, 0, 0];
+  let [swift, growing, falling, landing, missed] = [1, 0, 0, 0, 0];
   const starNow = () =>
     infall === undefined ? star.mass : Math.min(star.mass, Math.max(fallen, STAR_SEED * star.mass));
 
-  const comingAt = (at: number) =>
-    infall === undefined ? 0 : infall.whole * (1 - infall.fallenBy(at));
+  const comingAt = (at: number) => (infall === undefined ? 0 : comingTo(infall, at));
 
   const fallIn = () => {
     if (infall === undefined || (steps > 0 && falling === 0)) {
       return;
     }
-    const [then, next] = [infall.fallenBy(time), infall.fallenBy(time + step)];
-    falling = (infall.whole * Math.max(0, next - then)) / step;
-    const reach = infall.landing((then + next) / 2);
-    missed = falling * landedIn(inner, reach);
+    const fall = fallOf(infall, time, time + step);
+    landing = fall.landing / step;
+    falling = landing + fall.passed / step;
+    const reach = infall.landing((infall.fallenBy(time) + infall.fallenBy(time + step)) / 2);
+    missed = landing * landedIn(inner, reach);
     for (let cell = 0; cell < count; cell++) {
-      sources[cell] = falling * (landedIn(edges[cell + 1], reach) - landedIn(edges[cell], reach));
+      sources[cell] = landing * (landedIn(edges[cell + 1], reach) - landedIn(edges[cell], reach));
     }
-    sources[count - 1] += falling * (1 - landedIn(outer, reach));
+    sources[count - 1] += landing * (1 - landedIn(outer, reach)) + fall.passed / step;
   };
 
   const face = () => {
@@ -519,6 +548,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
         held,
         feed: feeding(),
         fallen,
+        landed,
+        within,
         laid: isRead ? surface.map((value, cell) => value * places[cell]) : null,
         heat: isRead ? readOf(heat, hotHeat) : null,
         stirs: isRead && infall !== undefined ? readOf(stirs, hotStirs) : null,
@@ -711,6 +742,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const past = across[count] * flow[count - 1] * surface[count - 1] * step;
     leaving = fed + past - falling * step;
     poured += falling * step;
+    landed += landing * step;
+    within += missed * step;
     fallen += fed;
     escaped += past;
     for (let cell = 0; cell < count; cell++) {
@@ -824,11 +857,27 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const part = to.time > from.time ? (at - from.time) / (to.time - from.time) : 0;
     return { from, to, part: Math.max(0, Math.min(1, part)) };
   };
-  const told = (key: "held" | "feed" | "fallen" | "swift" | "swell") => (at: number) => {
+  const told = (key: "held" | "feed" | "fallen" | "within" | "swift" | "swell") => (at: number) => {
     const { from, to, part } = seek(at);
     return from[key] + part * (to[key] - from[key]);
   };
-  const [heldAt, fallenAt] = [told("held"), told("fallen")];
+  const [heldAt, fallenAt, withinAt] = [told("held"), told("fallen"), told("within")];
+  const sieved = (by: Tally): Tally => {
+    const shares = marks.map((from, at) => {
+      const to = marks[at + 1] ?? from;
+      const came = to.landed - from.landed;
+      return came > 0 ? Math.min(1, (to.within - from.within) / came) : 1;
+    });
+    const kept = [by(marks[0].time)];
+    for (let at = 1; at < marks.length; at++) {
+      kept.push(kept[at - 1] + shares[at - 1] * (by(marks[at].time) - by(marks[at - 1].time)));
+    }
+    return (time) => {
+      seek(time);
+      const last = time > marks[marks.length - 1].time ? marks.length - 1 : after - 1;
+      return kept[last] + shares[last] * (by(time) - by(marks[last].time));
+    };
+  };
   const fedAt = (at: number) => {
     const { from, to, part } = seek(at);
     if (to.time <= from.time) {
@@ -976,6 +1025,11 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     taken,
     cells,
     infall,
+    get caught() {
+      return poured - within;
+    },
+    crossedAt: (at) => fallenAt(at) - withinAt(at),
+    sieved,
     advance,
     stirAt: (orbit, at) => {
       const spot = Math.max(0, Math.min(count - 1, spotOf(orbit)));

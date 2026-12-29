@@ -25,7 +25,7 @@ import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import { solidsOf } from "./solids.ts";
 import { DRIVE } from "./torque.ts";
-import { type Flows, type Level, type Local, landedIn } from "./viscous.ts";
+import { type Flows, fallOf, type Level, type Local, landedIn } from "./viscous.ts";
 
 export interface Traps {
   share: number;
@@ -844,17 +844,17 @@ export function dustOf(
 
   const step = (span: number, stops: Stop[], got: number[]) => {
     const half = time + span / 2;
-    const falling =
-      infall === undefined
-        ? 0
-        : (infall.whole * Math.max(0, infall.fallenBy(time + span) - infall.fallenBy(time))) / span;
+    const { landing, passed } =
+      infall === undefined ? { landing: 0, passed: 0 } : fallOf(infall, time, time + span);
+    const falling = (landing + passed) / span;
+    const straight = passed > 0 ? landing / (landing + passed) : 1;
     const reach = infall === undefined ? 0 : infall.landing(infall.fallenBy(half));
     for (let edge = 0; edge <= count; edge++) {
       flows[edge] = level.flowAt(edge === 0 ? inner * (1 + 1e-4) : edges[edge], half, parts);
       spreads[edge] = parts.stirred;
       const moved = infall === undefined ? 0 : level.stirAt(edges[edge], half);
       stirs[edge] = moved > CALM * DRIVE.stirring ? Math.max(stirring, moved / MIXED) : stirring;
-      drops[edge] = falling > 0 ? (edge < rim ? landedIn(edges[edge], reach) : 1) : 0;
+      drops[edge] = falling > 0 ? (edge < rim ? straight * landedIn(edges[edge], reach) : 1) : 0;
     }
     read(half);
     freeze();

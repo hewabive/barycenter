@@ -2,7 +2,15 @@ import { type Cloud, cloudOf, metalsOf } from "../src/cloud.ts";
 import { accompany, likely } from "../src/companions.ts";
 import { glowsOf, type Star, starOf, windingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
-import { type GasDisk, gasDiskOf, type Hearth, type Mate } from "../src/nebula.ts";
+import {
+  type GasDisk,
+  gasDiskOf,
+  type Hearth,
+  type Mate,
+  passedOn,
+  type Sent,
+  sentTo,
+} from "../src/nebula.ts";
 import { ASTRONOMICAL_UNIT, clearOf, GRAVITY, SUN_GLOW, SUN_MASS, YEAR } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
 import { solidsOf } from "../src/solids.ts";
@@ -255,8 +263,9 @@ export function diskUnder(
   hidden: number,
   mate: Mate | null = null,
   hole = 0,
-): Pick<GasDisk, "end" | "feedAt"> {
-  const disk = gasDiskOf(star, cloud, luck, mate, hole, COARSE);
+  sent?: Sent,
+): Pick<GasDisk, "end" | "feedAt" | "level"> {
+  const disk = gasDiskOf(star, cloud, luck, mate, hole, COARSE, sent);
   if (hidden <= SHELTERED) {
     return disk;
   }
@@ -274,7 +283,7 @@ export function diskUnder(
     finer: COARSE,
   });
   level.advance(HORIZON);
-  return level;
+  return { end: level.end, feedAt: level.feedAt, level };
 }
 
 function drawnIn(light: Lit, age: number, range: [number, number]): (seed: number) => Standing {
@@ -292,10 +301,10 @@ function drawnIn(light: Lit, age: number, range: [number, number]): (seed: numbe
     const cloud = cloudOf(seed + 1);
     const crowd = { ...cloud.crowd, light: seat.light ?? cloud.crowd.light };
     const held = { ...cloud, crowd };
-    const laidBy = (within: Star[], mate: Mate | null, hole = 0) => {
+    const laidBy = (within: Star[], mate: Mate | null, hole = 0, sent?: Sent) => {
       const weighed = within.reduce((sum, { physics }) => sum + physics.mass, 0);
       const lit = { mass: weighed, glow: glowsOf(within), ...windingOf(within) };
-      return diskUnder(lit, held, star.luck, hidden, mate, hole);
+      return diskUnder(lit, held, star.luck, hidden, mate, hole, sent);
     };
     const readOf =
       (disk: ReturnType<typeof diskUnder>) =>
@@ -309,14 +318,17 @@ function drawnIn(light: Lit, age: number, range: [number, number]): (seed: numbe
       return { suns, apart: 0, born, at: readOf(laidBy([star], null)) };
     }
     const { mass: other, orbit, stretch } = next.physics;
+    const sent = sentTo([mass, other]);
     if (orbit < AU) {
-      return { suns, apart: orbit, born, at: readOf(laidBy([star, next], null)) };
+      return { suns, apart: orbit, born, at: readOf(laidBy([star, next], null, 0, sent)) };
     }
     const hole = clearOf(other / (mass + other), stretch) * orbit;
-    const roundAt = readOf(laidBy([star, next], null, hole));
+    const round = laidBy([star, next], null, hole, sent);
+    const roundAt = readOf(round);
+    const [mine, theirs] = passedOn(round.level, sent, [[mass], [other]]);
     const eachAt = [
-      readOf(laidBy([star], { mass: other, orbit, stretch })),
-      readOf(laidBy([next], { mass, orbit, stretch })),
+      readOf(laidBy([star], { mass: other, orbit, stretch }, 0, mine)),
+      readOf(laidBy([next], { mass, orbit, stretch }, 0, theirs)),
     ];
     const at = (when: number): Read => {
       const [round, each] = [roundAt(when), eachAt.map((read) => read(when))];

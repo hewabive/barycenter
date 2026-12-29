@@ -1,5 +1,6 @@
 import { startOf } from "./braking.ts";
 import { type Cloud, type Mixture, metalsOf, TURNING } from "./cloud.ts";
+import { crossingShare } from "./disks.ts";
 import { lifeIn } from "./metals.ts";
 import { midHeatOf, type Shone, warmthOf } from "./midplane.ts";
 import { cumulativeOf, deviateOf } from "./normal.ts";
@@ -22,6 +23,7 @@ import { DRIVE } from "./torque.ts";
 import {
   type Around,
   type Fineness,
+  type Given,
   HORIZON,
   type Infall,
   type Level,
@@ -29,6 +31,7 @@ import {
   levelOf,
   PLAIN,
   SHELTERED,
+  type Tally,
 } from "./viscous.ts";
 
 export { cumulativeOf, deviateOf };
@@ -231,20 +234,56 @@ export function landingOf(mass: number, turn: number): (share: number) => number
   };
 }
 
+export interface Sent extends Given {
+  tallies: Tally[];
+  untouched: boolean;
+}
+
+const gatheredOf = (tallies: Tally[], passedBy: Tally, untouched: boolean): Sent => {
+  const landedBy: Tally = (time) => tallies.reduce((sum, tally) => sum + tally(time), 0);
+  const last = Number.POSITIVE_INFINITY;
+  return { tallies, untouched, passedBy, landedBy, whole: landedBy(last) + passedBy(last) };
+};
+
+export function sentTo(masses: number[]): Sent {
+  const tallies = masses.map((mass): Tally => {
+    const sent = sentOf(mass);
+    const { leftAt } = envelopeOf(sent, halfLifeOf(sent));
+    const all = leftAt(0);
+    return (time) => (sent * (all - leftAt(time))) / all;
+  });
+  return gatheredOf(tallies, () => 0, true);
+}
+
+export function passedOn(level: Level, sent: Sent, sides: number[][]): Sent[] {
+  const [one, other] = sides.map((masses) => masses.reduce((sum, mass) => sum + mass, 0));
+  const shares = [crossingShare(one, other), crossingShare(other, one)];
+  return sides.map((masses, side) => {
+    const from = side === 0 ? 0 : sides[0].length;
+    const tallies = sent.tallies.slice(from, from + masses.length);
+    return level.caught > 0
+      ? gatheredOf(tallies.map(level.sieved), (time) => shares[side] * level.crossedAt(time), false)
+      : gatheredOf(tallies, () => 0, sent.untouched);
+  });
+}
+
 export function infallOf(
   star: Pick<Hearth, "mass" | "glow">,
   cloud: Pick<Cloud, "turn"> & Mixture,
+  sent?: Sent,
 ): Infall {
-  const sent = sentOf(star.mass);
-  const { leftAt } = envelopeOf(sent, halfLifeOf(sent));
+  const whole = sentOf(star.mass);
+  const { leftAt } = envelopeOf(whole, halfLifeOf(whole));
   const all = leftAt(0);
   const metals = metalsOf(cloud);
-  const [half, whole] = [0.5, 1].map((share) => lifeIn(share * star.mass, metals, LIT).glow);
-  const steep = Real.log(half / whole) / Real.log(0.5);
+  const isOwn = sent === undefined || (sent.untouched && sent.tallies.length === 1);
+  const [half, full] = [0.5, 1].map((share) => lifeIn(share * star.mass, metals, LIT).glow);
+  const steep = Real.log(half / full) / Real.log(0.5);
   return {
-    whole: sent,
+    whole,
     fallenBy: (time) => (all - leftAt(time)) / all,
-    landing: landingOf(sent, cloud.turn),
+    landing: landingOf(whole, cloud.turn),
+    ...(isOwn ? {} : { given: sent }),
     glow: (mass, feed, time) =>
       star.glow(Math.max(time, FALLING.youngest)) * Real.pow(mass / star.mass, steep) +
       (FALLING.shining * GRAVITY * mass * feed) /
@@ -262,8 +301,9 @@ function diskOf(
   { inner, rim }: Seat,
   cloud: Pick<Cloud, "crowd" | "turn"> & Mixture,
   finer: Fineness,
+  sent?: Sent,
 ): GasDisk {
-  const infall = infallOf(star, cloud);
+  const infall = infallOf(star, cloud, sent);
   const level = levelOf(star, {
     laid: (cells) => new Float64Array(cells.places.length),
     ...(rim > inner ? { infall } : {}),
@@ -293,7 +333,7 @@ function diskOf(
       return level.end;
     },
     level,
-    afresh: () => diskOf(star, { inner, rim }, cloud, finer),
+    afresh: () => diskOf(star, { inner, rim }, cloud, finer, sent),
     shoneAt: (time) => shoneOf(star, time),
     massAt: level.massAt,
     feedAt: level.feedAt,
@@ -317,6 +357,7 @@ export function gasDiskOf(
   mate: Mate | null = null,
   hole = 0,
   finer = PLAIN,
+  sent?: Sent,
 ): GasDisk {
   const metals = metalsOf(cloud);
   const shone = shoneOf(star, LIT);
@@ -326,7 +367,7 @@ export function gasDiskOf(
   const radius = shone.grazing / shone.glow;
   const held = Math.min(startOf(luck), fastestOf(star.mass, radius));
   const inner = Math.max(hole, corotationOf(star.mass, (2 * Math.PI) / held));
-  const disk = diskOf(star, { inner, rim }, cloud, finer);
+  const disk = diskOf(star, { inner, rim }, cloud, finer, sent);
   disk.level.advance(HORIZON);
   return disk;
 }
