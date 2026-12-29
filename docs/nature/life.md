@@ -3,7 +3,7 @@
 Parts: life without oxygen and the organic carbon of the crust, L4 and L5, in [organic](organic.md); oxygenic life, what it makes and what of it decays, L6 and L7, in [oxygenic](oxygenic.md); the phosphorus that bounds what it buries, L9, in [phosphorus](phosphorus.md).
 
 Owns: when life may begin on a solid body, begins, ends and comes back, and its record.
-Not here: what a step keeps `heat.md`, `bands.md`; methane held `methane.md`; the gas that reduces `oxygen.md`; the look `../client.md`; the stub `system.md`.
+Not here: what a step keeps `heat.md`, `bands.md`; methane held `methane.md`; the gas that reduces `oxygen.md`; the look `../view/ground.md`; the stub `system.md`.
 Code: `packages/nature/src/life.ts` (those named below, `blowsOf`, `plantedOf`, `livingOf`), `lots.ts` (`lifeSeedOf`), `physics.ts` (`aliveOf`), `shaped.ts` (`biotaAt`, `bodyOf`), `types.ts` (`Lineage`).
 Tests: `packages/nature/test/life.test.ts`, `biota.test.ts`.
 

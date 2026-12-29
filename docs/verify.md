@@ -186,6 +186,10 @@ Commands from the root of the repository. Nothing here changes a file unless the
 
 ## In a browser
 
-Client changes are opened in a real browser, headless if there is none, and a screenshot is looked at before the commit.
+Client changes are opened in a real browser, headless if there is none, and a screenshot is looked at before the commit. The rules a picture is judged by are in [view](view/index.md).
+
+A change that is only to make the view faster is checked by pairs of pictures, before and after it, of one address at one exposure (`ev=`): they may differ by the last step of the screen and no more. The exposure is held, as the camera's own may hide a change or make one.
+
+What such a change saves is measured on a weak graphics card, by the clock on the wall over bursts of drawn frames that end in the read of one pixel, the variants in turns. The software renderer ranks the parts of a frame wrongly, the timer of the card counts waits for the screen too, and a page at rest draws no frame at all.
 
 A file of `packages/client/src` that no page loads is missing from the page without a word: types, lint, the build and the console of the browser stay clean. `loaded.test.ts` follows the imports from the scripts of the four pages and names each file they do not reach, stylesheets too, `env.d.ts` aside. A type import loads nothing and does not count, so a file of types alone is named as well.

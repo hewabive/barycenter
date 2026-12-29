@@ -1,0 +1,34 @@
+# Ground, glow and lava
+
+The skin of a solid body: its colors, its own glow, its lava, and how bare soil sends light back. Ice on it is in [ice-cover](ice-cover.md), the air over it in [air](air.md).
+Code: `packages/client/src/looks.ts`, `bodies.ts`, `gaze.ts`, `shaders.ts`.
+Tests: `packages/client/test/looks.test.ts`, `gaze.test.ts`, `glows.test.ts`.
+
+## Colors
+
+- A solid body has one shader for every skin: a ramp of colors by height, patches of a second color, cracks along steep slopes, ice and snow where the bands of its climate put them, a sea where its relief has a sea level, open or frozen, clouds, and a deck of fog that hides the ground under thick air.
+- The fog is white, and takes color from what the gases take in of the light: orange from the smog of methane, which thickens it in thinner air, and blue from oxygen and from steam that has run away; under the acid of hot dry carbon dioxide it is cream. A bare rock, a desert, a living world with seas and a shell of ice are sets of those numbers, and a body takes a blend of them by its air, its ice, its temperature and its life.
+- Dry ground takes its color from the rust the core gives it (`rustOf`; `../nature/albedo.md` L9), the gray of bare rock with none and the ocher of Mars with all, and its shape from its air. The land of a lifeless world with a sea is brown by the same share and keeps 0.4 (`PALE_LAND`; chosen for play) of that color with none, as rain without oxygen washes the iron out of soil (Catling and Zahnle 2020). A living world keeps its colors.
+
+## Glow and lava
+
+- A body that glows shows it. The glow has the color of a black body, taken a fifth cooler than the body and no hotter than 1400 K, so the hottest brown dwarf is no paler than the coolest star beside it. Ground is taken a fifth cooler too, but up to 2080 K (`LAVA_HUE`), that of rock at 2600 K, so lava goes from deep orange to pale yellow as it heats. The strength of a glow comes from the same scale as the lamps.
+- A body wrapped in gas glows through the gaps in its clouds, more in its dark belts, the same on every side, and below 1600 K with the magenta that sodium and potassium leave of the light. Rock glows by the heat of its place, molten or not. A glowing body is a lamp to its moons, and it lights its own ring from the inside, less by the cube of the distance.
+- Where rock melts on a solid body, the ground below a level is lava. The level follows the temperature of the place, which runs from that of the night side to that of the point under the star on a body with no air and is even under thick air, so an airless body has its lava on the day side and its lowlands melt first.
+- Between 1400 and 2000 K (`FLUID_SPAN`), from where the core lets rock melt to the liquidus of a mantle (Boukaré and others 2022), lava is pools in a mush of crystals: under two fifths of melt, at about 1673 K, such rock locks up and stands as a solid (Kite and others 2016). The pools take a greater share of it the hotter the place is, about half at 1700 K and nearly all over 2000 K; that it parts into pools, and their size and shape, are chosen for play.
+- The mush is matt and keeps 0.4 of the relief. The pools lie level and dark, and their star glints on them as on a sea, wider by the breadth of its disc in the sky (`mirrorOf`) and stronger, 0.55 (`LAVA_GLINT`) of the lamp where a sea gives 0.3 (`SEA_GLINT`): lava sends back 0.15 as a mirror (Essack and others 2020) where water sends 0.02, by the power of 0.3 of the scale of light.
+- Lava passes into the ground over a soft shore (`MUSH_SPAN`; chosen for play), as a lava planet has no sharp one (Boukaré and others 2022). It has no crust and no glowing cracks: those are of lakes that a heat from below keeps molten under a cold sky, and ground that its star holds over the melting point has nothing to freeze it.
+- All the ground of a solid body glows, molten or not, from the 650 K the scale of light starts a glow at. That scale draws a faint light far brighter against a strong one than an eye sees it, so that lava shows by day; under the melting point the glow of ground its star lights is taken back to its true fall (`GLOW_WASHED`), and hot bare rock keeps its gray. It glows in the color of the heat of each place and by the light a black body of that heat gives at 0.6 µm (`GLOW_STEEP`), against that of the point under the star.
+- Pools and mush of one heat glow alike, and lava is stained in its glow only where the place is hotter than 2400 K (`MOTLEY_FROM`): there it boils off faster than its currents mix it, and its make-up turns patchy (Kite and others 2016), drawn as broad soft stains that take up to 0.6 (`MOTLEY_DEPTH`; chosen for play) of the glow away. The glow is brightest under the star and fades through dull red into dark rock, and a slope turned from the star is cooler and darker. Fog over thick air hides it.
+- Where the temperature of a body swings by more than half a percent over its year, the client asks the core for the temperature at the tick, and sets the level of the lava, the edge of the frost and the strength of the glow anew each time it has moved by half a kelvin.
+
+## In the realistic view
+
+- Ground with no air over it sends light back in this view as the soil of the Moon does: by the disk function of Akimov (Schröder and others 2017, their equation 12), which leaves the full Moon even from its middle to its edge, times the fall with phase measured on the Moon (`SURGE`; Velikodsky and others 2010, their equation 2).
+- From the albedo of the Moon, 0.16, up to 0.78 (`SOIL`; computed here from Lane and Irvine 1973 and from a spot on Ceres of 0.6, which spreads its light 0.77 as an even ball does, Schröder and others 2017) a place sends more and more of its light back as an even ball does. The law gives way as air thickens from 10 to 300 Pa (`SOIL_AIR`; chosen for play).
+- The whole Moon so dims from 10° to 120° of phase within an eighth of what was measured (Lane and Irvine 1973), and within a fifth of Mercury (Mallama and others 2017).
+- At the rim of a ball its triangles are seen from the side, and a place read at the middle of a pixel may lie far outside them, on the day side. This view reads it inside them (`PLACED`, `RIMMED`), so the dark rim has no bright specks. Seen edge-on, the shell of air could even give no number at all there, and the lens would spread one such pixel over the whole frame and turn it black. So the lens takes such a pixel as dark (`soundOf`).
+
+## Known wrong
+
+- In the realistic view Mercury sends 0.67 to 0.84 of the light measured (computed here at phases from 5° to 90°, against Mallama and others 2017). The rusted ground of Mars is too red: at 10° it sends 0.7 of the green and 0.4 of the blue measured (computed here). Its fall with phase is no check, as the model leaves it far less air than it has.

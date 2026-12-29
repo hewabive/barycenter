@@ -16,6 +16,7 @@ Three pages show it, published at [hewabive.github.io/barycenter](https://hewabi
 - [Verification](docs/verify.md)
 - [Architecture](docs/architecture.md)
 - [Client](docs/client.md)
+- [View](docs/view/index.md)
 - [Game design](docs/design.md)
 - [Rules for agents](AGENTS.md)
 

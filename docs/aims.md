@@ -11,7 +11,7 @@ What the project wants, and how an agent judges its own work. The rules of the g
 - Every star stands in the neighborhood of the Sun: its metals, its cluster of birth ([birth-cloud](nature/birth-cloud.md)) and its sky are those found here, as most surveys that count planets look at stars near the Sun. Counts by lenses are made toward the middle of the Galaxy, so a gap to them may come from the place.
 - An empirical layout draws systems from fits to those statistics, as a reference beside the processes. It has no history of forming: its bodies stand where it draws them from their birth on, and all that follows the layout keeps the same rules. The two are never mixed in one system.
 - Where a law and a measurement of the same quantity differ, the law takes the measurement.
-- The realistic view shows honestly the body the model made. Where it looks wrong, the model is mended and not the picture (`client.md`).
+- The realistic view shows honestly the body the model made. Where it looks wrong, the model is mended and not the picture ([view](view/index.md)).
 - A biosphere comes next, then systems that form from their cloud (issue #33, in which planets may move), then a final calibration.
 
 ## How close is close enough

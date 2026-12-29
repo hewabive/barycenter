@@ -1,0 +1,43 @@
+# Dust in the realistic view
+
+What light dust sends back in the realistic view, how it is reckoned, and how dust and bodies hide each other in both.
+Code: `packages/client/src/dust.ts`, `sight.ts`, `haze.ts`, `shaders.ts`.
+Tests: `packages/client/test/dust.test.ts`, `sight.test.ts`, `haze.test.ts`.
+
+## Light
+
+- Belts and disks of dust are drawn in this view as the layer of the plain view is, every belt too, however thin, with the depth the core gives it. A place in the dust gets the light of its star by the distance, less what the dust on the way stops, and sends some of it to the eye once scattered. Dust hot enough glows as a black body: grains in thin dust are as warm as a gray ball at their distance, the wall of a thick disk 2^(1/2) times warmer. Round a pair each star lights the dust by itself.
+- What the plain view adds is left out: the light pressed together so that near and far dust both show, streaks, crescents, dust cleared round a near body, and the points of belts and swarms, which stand for no body of the core. A crescent is of grains of a millimeter, while small ones lie all round the ring (van der Marel and others 2013).
+- Dust in gas sends on 0.2 of the light it stops, and leans forward by 0.5, one of two pairs found for HD 142527 (Hunziker and others 2021).
+- Dust without gas sends on 0.08 (`DUST_KEPT`): 0.3 of the 0.265 that the light of zodiacal dust (Hong 1985) gives for its cross-section (Kelsall and others 1998), as the median of the 22 debris disks of Ren and others (2023) is to that dust by their measure (computed here). It sends it by the phase law of zodiacal dust (`DUST_LOBES`; Hong 1985), as nearly all dust round stars seems to have one law (Hughes and others 2018). From one debris disk to another the share is uncertain by a factor of 3. All dust is gray.
+- A planet in a lane of a disk with gas raises spiral arms by its mass and the height of the gas, 2.5 times as bright as the disk for a Jupiter where the gas is 0.05 of the distance high (`armOf`; Dong and Fung 2017, their equation 14, for infrared light, a disk seen from above and up to 3 Jupiters). Their form is that of the plain view.
+
+## How a ray is reckoned
+
+- This view draws dust at the size of the page (`dust.ts`). What a ray gets from a layer hangs on three numbers: where it meets the skin of the layer, its slant, and its turn about the star. A table of 640 by 32 by 22 (`PANES`; chosen for play) holds the light scattered on the way, the glow, the dark, and the height the light comes from.
+- The card fills it once for each disk, by a walk in steps of half a height of the dust (`CUT`; chosen for play), and a pixel reads it once, or up to 12 times across its width (`TAPS`; chosen for play), so far rings do not flicker. The distances of the table are even in the logarithm and set closer at the edge of the hole, within 0.06 of its radius (`BRINK`; chosen for play), as the wall there is thinner than a cell of an even table and its light would smear into the hole.
+- A layer is drawn only out to the farthest place where the exposure can show it: where the most its dust can add to the picture passes 5·10^-5 of white (`HAZE_SHOWN`; chosen for play), a sixth of the first step of the screen, or where it hides over a thousandth of what lies behind (`HAZE_HIDES`; chosen for play). So a view from within a belt as thin as that of Kuiper, whose light the exposure of a body there does not bring out, walks no ray through it. That most (`clearest`) is for an eye that looks along the layer.
+- Dust between the eye and its star sends the more light on the nearer it stands to the star in the sky, and is lost there in its glare; dust farther out than the eye only sends light back. No dust is counted nearer to the star than the edge of the frame (`pastEdge`), when the star is out of it, or than the limb of a body that hides both, so a ring close round a star behind the camera is left out. Round a pair, whose stars stand apart, none of this is counted.
+- The skin runs along the lit face of a thick disk, three of its heights up (`FACE_HEIGHT`; chosen for play), and down its inner and outer wall, so what is bright stays in one place of the table however the ray leans. A layer thin throughout has its skin along its middle.
+- What the table cannot hold is read from a map of the directions round the eye, made anew for each frame, with one ray a cell instead of one a pixel. Its size (`SIGHT`; chosen for play) is 512 turns by 256 slopes, and less for a far disk, whose widest cell then covers a pixel. These are the rays that lean less than the envelope of the layer rises, and all of them for an eye inside the layer.
+- The columns crowd toward the star and the rows toward the plane of the disk, where the view is finest, and only the cells in view are filled. Round a star that feeds from its disk there are two such maps, of the dust before the point of a ray that is nearest to the star and of the dust past it, and the gas that falls is drawn between them.
+- No round table fits the lopsided disk round a pair, so its steep rays are read from a second map, laid along the disk (`DECK`; chosen for play), of 512 turns by 192 distances. Only a ray that ends on a body inside the layer is walked for its own pixel.
+- A walk goes in steps of 0.7 of a height of the dust, at most 320 (`WALK`; chosen for play). A step grows as fewer are left, so a ray always gets to the far side. The empty space over the envelope is passed in hops. A step in deep dust the star still lights, over which the density or that light changes much, is taken again at a quarter of its length (`RETAKEN`; chosen for play), or the lit brim of a hole breaks into dashes.
+
+## How close it comes
+
+- Against a fine sum nine pixels of ten are within 0.03 of the bright parts of the disk (computed here, on a debris disk, a disk with gas and a ring round a pair). The rest lie on the edges of rings. So the belt of an old star is lost under the Milky Way, a young disk is lost in the glare of its star, and it stands out seen from the edge, where it hides that star and with it its glare. The button Lens takes the glare away.
+- Close to a planet deep in a disk with gas the dust hides everything, the planet too, and the page says so when under a hundredth of its light gets out (`BURIED`; chosen for play).
+
+## Dust before and past a body
+
+- Dust before and past a body is laid over the view apart, with what surrounds that body between them. In both views a ray that crosses the layer steeply is not cut inside it at the star of the disk: the whole crossing goes before or past the star.
+- The plain view presses the light of dust together, so two halves of a ray pressed apart would shine brighter than the whole. Both halves therefore walk the whole ray, and each gives its share of the pressed whole (`HAZE_FRAGMENT`). With nothing between them the two make the picture of dust that is not cut, and no ball shows round the streams of a young star.
+- In the realistic view all the dust on a ray goes to the half before or behind the star, from a table, where the ray is clear of dust on the other side. Where it meets dust on both sides, as beside the star or through both walls of the hole (`partingAt`), the depth of the dust before the cut and past it is summed in 10 steps each (`PARTED_STEPS`; chosen for play), and the light of the table is shared out by the two and is no more than they let through. So no edge shows where the gas inside the dust hides the far half and not the near one.
+- A layer that can neither send a visible light nor hide a thousandth is not drawn in the realistic view, and one that stops less than 1e-4 of the light of its star along its middle plane (`SHADE_LEAST`; chosen for play) throws no shade above that plane.
+
+## Known wrong
+
+- A disk with gas seen near its edge from so far that it is some ten pixels high shows from 0.12 less to 0.23 more light than a fine sum, as its lit rims are thinner than a pixel (computed here).
+- In the realistic view light scattered twice in dust is left out: it would add 0.16 to a disk with gas seen from above and up to 0.37 where the dust sends the light back toward its star (computed here from the H-functions of even scattering). A disk round a star of more than 2 Suns should be redder, by 1.3 from blue to red light (computed here from Ma and others 2024, who have five of them in infrared and red light). Dust lights no body, a body throws no shadow on dust, and a star does not light the disk of its companion.
+- The core has no fine dust that drifts from its belts toward the star, so no system has a zodiacal light, and its Solar System has no belts.

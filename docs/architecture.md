@@ -2,7 +2,7 @@
 
 All game logic runs on the server. The browser draws the state and sends orders. This keeps multiplayer over the internet possible without rework.
 
-The browser client is described in `client.md` and the model of nature behind the generator in `nature/index.md`.
+The browser client is described in `client.md`, what it draws in `view/index.md` and the model of nature behind the generator in `nature/index.md`.
 
 ## Stack
 

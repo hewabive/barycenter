@@ -78,6 +78,30 @@ test("the index names every page and no other", () => {
   );
 });
 
+test("a page on what is drawn is held as one on nature, by the index of its own folder", () => {
+  const drawn = (index: string) =>
+    judged(
+      [
+        { path: "docs/nature/index.md", text: "- [air](../view/air.md): not its index" },
+        { path: "docs/view/index.md", text: index },
+        {
+          path: "docs/view/air.md",
+          text: `${"a".repeat(201)}\n(Moon and others 2011) 3 (unchecked)`,
+        },
+        { path: "docs/client.md", text: "a".repeat(500) },
+      ],
+      KNOWN,
+      LIMITS,
+    );
+  const { index, line, citation, size, unchecked } = drawn("# View");
+  assert.deepEqual(
+    [index, line, citation, unchecked].map((finds) => finds.map(({ path }) => path)),
+    [["docs/view/air.md"], ["docs/view/air.md"], ["docs/view/air.md"], ["docs/view/air.md"]],
+  );
+  assert.equal(size.length, 0);
+  assert.equal(drawn("- [air](air.md): the air").index.length, 0);
+});
+
 test("a page and a line have a longest length", () => {
   const found = foundIn(`short\n${"a".repeat(201)}\n${"b\n".repeat(120)}`);
   assert.deepEqual(
