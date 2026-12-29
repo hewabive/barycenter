@@ -286,7 +286,7 @@ function fallenBy(first: number, half: number, beyond: number, span: number): nu
   return fall > 0 ? (-first * Real.expm1(-fall * span)) / fall : beyond * span;
 }
 
-export const isStanding = (stood: boolean, first: number, beyond: number, moved: number) =>
+const isStanding = (stood: boolean, first: number, beyond: number, moved: number) =>
   first * beyond < 0 || (stood && Math.abs(moved) < STEP.leave);
 
 export function carriedBy(

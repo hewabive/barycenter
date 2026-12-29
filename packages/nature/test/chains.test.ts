@@ -15,8 +15,10 @@ import type { Step } from "../src/resonance.ts";
 import {
   type Chained,
   closingFrom,
+  EDGE_ENDS,
   heldAtDeadZone,
   pebbledChain,
+  pressedInward,
   sweptUp,
   wanderedChain,
 } from "./chained.ts";
@@ -404,6 +406,20 @@ test("a pair caught at 5:4 whose inner joins a speck in the same hour is held on
   }
 });
 
+test("a chain goes to a place that moved inward by its pace, however far off it is: where the edge that holds it moves in at once by just under and just over a hundredth, it stands no further apart than the two edges a year, 700 and 3000 years on, and by then on its place", () => {
+  const heldAt = (share: number, after: number) => {
+    const { bodies, merged } = pressedInward(share, after);
+    assert.deepEqual([bodies.length, merged], [3, 0]);
+    return bodies[0].orbit;
+  };
+  for (const after of [1, 700, 3000]) {
+    const [under, over] = [0.0099, 0.0101].map((share) => heldAt(share, after));
+    assert.ok(over < under && near(over, under, 2.1e-4), `${after} years: ${over / under}`);
+  }
+  const [still, moved] = [0, 0.0101].map((share) => heldAt(share, 3000) / (1 - share));
+  assert.ok(near(moved, still, 1e-4), `${moved / still}`);
+});
+
 test("a chain that stands at an edge moving out meets every body it is carried past: time never runs back, and those before it are swept into one", () => {
   for (const apart of [1.012, 1.03]) {
     const { bodies, merged, fallen, back } = sweptUp(1e-5, apart);
@@ -440,11 +456,12 @@ test("from the seeds, the gas and the pebbles of Lambrechts and others 2019 an e
 
 const WANDERED = Array.from({ length: 6 }, (_, run) => wanderedChain(run));
 
-test("a pair that lets go of a commensurability passes it: from the bodies and the gas of Izidoro and others 2017 fewer than two are caught for each body they begin with, but where a chain swings about the edge", () => {
-  const passing = WANDERED.filter(
-    ({ bodies, merged, fallen, caught }) => caught < 2 * (bodies.length + merged + fallen),
-  );
-  assert.ok(passing.length >= 4, `${WANDERED.map(({ caught }) => caught)} caught`);
+test("a pair that lets go of a commensurability passes it: from the bodies and the gas of Izidoro and others 2017 fewer than two are caught for each body they begin with, but in chains that swing about the edge", () => {
+  for (const [run, { bodies, merged, fallen, caughtBeyond }] of WANDERED.entries()) {
+    const free = caughtBeyond.filter((orbit) => orbit > EDGE_ENDS).length;
+    const began = bodies.length + merged + fallen;
+    assert.ok(free < 2 * began, `run ${run}: ${free} of ${caughtBeyond.length}, ${began} bodies`);
+  }
 });
 
 test("from the bodies and the gas of Izidoro and others 2017 the inner edge keeps 5 to 10 planets inside 0.5 AU, half of them under 5.5 Earths, as theirs", () => {

@@ -272,7 +272,7 @@ const laidIn = (disk: number) => {
   return bodies;
 };
 
-test("one ulp of the star's mass moves a body by over a hundred-thousandth in at most two of 24 disks round a Sun, and by over a hundredth in one", () => {
+test("one ulp of the star's mass moves a body by over a hundred-thousandth in at most two of 24 disks round a Sun, and by over a ten-thousandth in none", () => {
   const moved = LAID.map((disk) => {
     const [one, two] = [laidIn(disk), formedRound(SUN.mass * (1 + Number.EPSILON), disk)].map(
       (bodies) => bodies.flatMap((body) => [body.solids, massOf(body), body.orbit]),
@@ -281,7 +281,7 @@ test("one ulp of the star's mass moves a body by over a hundred-thousandth in at
     return one.length === two.length ? Math.max(0, ...parted) : Number.POSITIVE_INFINITY;
   });
   const over = (share: number) => moved.filter((most) => most > share).length;
-  assert.ok(over(1e-5) <= 2 && over(1e-2) <= 1, `${moved}`);
+  assert.ok(over(1e-5) <= 2 && over(1e-4) === 0, `${moved}`);
 });
 
 test("no chain is stretched past where two of its neighbours' orbits touch, at most 0.59 for the inner of a pair at 2:1", () => {

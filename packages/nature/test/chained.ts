@@ -20,6 +20,7 @@ const AU = ASTRONOMICAL_UNIT;
 const MY = 1e6 * YEAR;
 const NEAR = 1e-4;
 const INNER = 0.1 * AU;
+export const EDGE_ENDS = 1.15 * INNER;
 
 interface Quiet {
   inner: number;
@@ -34,7 +35,7 @@ interface Quiet {
   seen?(orbit: number, thinned: number): void;
 }
 type Start = Given["start"];
-export type Chained = Pick<Forming, "bodies" | "small" | "merged" | "fallen" | "caught"> & {
+export type Chained = Pick<Forming, "bodies" | "small" | "merged" | "fallen" | "caughtBeyond"> & {
   back: number;
 };
 
@@ -343,6 +344,30 @@ export function sweptUp(earths: number, apart: number, from = 0.75): Chained {
       fluxAt: () => 0,
     },
     start,
+    1,
+  );
+}
+
+export function pressedInward(share: number, after: number): Chained {
+  const heat = heatFor(0.05, AU);
+  const moves = 3e4 * YEAR;
+  const edgeAt = (time: number) => AU * (time > moves ? 1 - share : 1);
+  return chainedIn(
+    {
+      inner: 0.5 * AU,
+      end: moves + after * YEAR,
+      viscosity: 5e-4,
+      surfaceAt: (orbit, time) => {
+        const x = Math.min(1, Math.max(0, (1.15 - orbit / edgeAt(time)) / 0.22));
+        return (
+          ((2e-4 * SUN_MASS) / (AU * AU)) * (orbit / AU) ** -1.5 * 100 ** (-x * x * (3 - 2 * x))
+        );
+      },
+      heatAt: () => heat,
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    rowOf([10, 10, 10], 1.2, 2 ** (2 / 3) * 1.03),
     1,
   );
 }
