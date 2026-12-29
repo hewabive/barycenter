@@ -50,6 +50,7 @@ const MULDERS_ISSUE = 436;
 const BROWN_ISSUE = 438;
 const THICK_GAS_ISSUE = 688;
 const LIGHT_STARS_ISSUE = 718;
+const SCARCE_ISSUE = 773;
 
 const JUPITER_RADII = 11.21;
 const BOOTSTRAP_SEED = 1;
@@ -277,10 +278,10 @@ function johnsonTargets(): StarTarget[] {
       ),
       issues:
         suns > 1
-          ? { module: { high: RISE_ISSUE } }
+          ? { module: { high: RISE_ISSUE, low: SCARCE_ISSUE } }
           : suns === 1
             ? { module: { high: INNER_ISSUE } }
-            : {},
+            : { module: { low: SCARCE_ISSUE } },
       says: `stars with ${counted}, ours${turned ? " read as subgiants" : ""} over their fit integrated over ${shown(suns - 0.3)} to ${shown(suns + 0.3)} Suns (Johnson and others 2010, section 6.2)`,
       covers,
       tags: DRAWN,
@@ -334,7 +335,9 @@ function wolthoffTargets(irons: number[]): StarTarget[] {
         ],
         "Wolthoff and others 2022, equation 6, the error of its level alone",
       ),
-      issues: { module: { high: RISE_ISSUE } },
+      issues: {
+        module: climbing === null ? { high: RISE_ISSUE } : { high: RISE_ISSUE, low: SCARCE_ISSUE },
+      },
       says: `giants of ${shown(suns)} Suns${climbing === null ? " burning helium" : `, ${WOLTHOFF.climbing} of ${WOLTHOFF.climbing + WOLTHOFF.burning} on the red giant branch and the rest burning helium as the stars of 1.5 to 1.75 Suns of Wolthoff and others 2022, figure 3`}, with a companion of 0.8 to ${WOLTHOFF.most} Jupiters on an orbit of 89 to 3168 days, ours over their fit at the iron of our clouds, a bell in the star's mass about 1.68 Suns (Wolthoff and others 2022, equation 6)${suns <= 2 ? ", contested by Ghezzi and others 2018" : ""}`,
       covers: climbing === null ? [burning] : [climbing, burning],
       tags: FALLING,
@@ -365,7 +368,7 @@ function ghezziTargets(irons: number[]): StarTarget[] {
         up,
         from: "Ghezzi and others 2018, equation 3, its level and power in quadrature",
       },
-      issues: { module: { high: RISE_ISSUE } },
+      issues: { module: { high: RISE_ISSUE, low: SCARCE_ISSUE } },
       says: `subgiants of ${shown(suns)} Suns with a giant of 0.5 to ${CATALOGUED} Jupiters inside ${JOHNSON.reach} AU, the reach of Johnson and others 2010 they draw on, ours over their fit at the iron of our clouds, rising as the star's mass to 1.05 (Ghezzi and others 2018, equation 3), contested by Wolthoff and others 2022`,
       covers,
       tags: HELD,
