@@ -2,7 +2,7 @@
 
 Code: `packages/nature/src/arranged.ts` (`PLANET_GAP`, `MOON_GAP`, `CLEARANCE`, `STAR_ROOM`, `HOLLOW`, `ranked`, `arranged`), `schemed.ts` (`schemed`).
 Tests: `packages/nature/test/world.test.ts`; census claims `census/claims/centres.ts`, `drawn.ts`.
-Not here: the rule of motion and the survey, which has the real scale `orbits.md`; the look `../client.md`.
+Not here: the rule of motion and the survey, which has the real scale `orbits.md`; the look `../view/index.md`.
 
 ## The scheme
 

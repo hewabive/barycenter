@@ -25,7 +25,7 @@ Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`, `drawn.test.ts`.
 
 - The upper air of a body, from which its light leaves, falls by e over a height kT/μg, μ being the mean weight of its gases, g the pull where the body is drawn and T the heat the body shines at (`radiant`), and no more than that of its ground.
 - Below it, down to the height of 0.1 bar or, in thinner air, to the ground, the air warms along the adiabat of a gas of two atoms, whose heat is 3.5 k a molecule (`TWO_ATOMS`), and that sets the height and the pressure at which the upper air begins (chosen for play): 18.5 km and 0.096 bar on an Earth of 288 K, and 3.4 km and 0.66 bar on the home of the game, which is given and not made and has no height (computed here).
-- Nothing of the core reads it. The client draws the edge of the air by it ([client.md](../client.md)).
+- Nothing of the core reads it. The client draws the edge of the air by it ([air](../view/air.md)).
 
 ## Known wrong
 

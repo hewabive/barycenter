@@ -77,7 +77,7 @@ const nearMeasured = (body: Physics, skin: number, measured: number[]) => {
 test(
   "the ball of Jupiter sends back each color of the light measured within a fifth",
   {
-    todo: "it sends 1.21 of the red, 1.29 of the green and 1.52 of the blue, as nothing in its clouds takes light in: issue #576, client.md",
+    todo: "it sends 1.21 of the red, 1.29 of the green and 1.52 of the blue, as nothing in its clouds takes light in: issue #576, view/giant-colors.md",
   },
   () => nearMeasured(bodyOf(124), 165, [0.557, 0.543, 0.464]),
 );
@@ -85,7 +85,7 @@ test(
 test(
   "the ball of Saturn sends back each color of the light measured within a fifth",
   {
-    todo: "it sends 0.89 of the red, 1.31 of the green and 1.93 of the blue, as no veil over its clouds takes light in: issue #578, client.md",
+    todo: "it sends 0.89 of the red, 1.31 of the green and 1.93 of the blue, as no veil over its clouds takes light in: issue #578, view/giant-colors.md",
   },
   () => nearMeasured(bodyOf(93.5, SATURN), 126, [0.631, 0.505, 0.365]),
 );
@@ -93,7 +93,7 @@ test(
 test(
   "the ball of Uranus sends back each color of the light measured within a fifth",
   {
-    todo: "it sends 1.3 of the red and 1.2 of the green and the blue, as its cloud of hydrogen sulfide is deep and white and no haze takes light in: issue #577, client.md",
+    todo: "it sends 1.3 of the red and 1.2 of the green and the blue, as its cloud of hydrogen sulfide is deep and white and no haze takes light in: issue #577, view/giant-colors.md",
   },
   () => nearMeasured(bodyOf(58, URANUS), 78, [0.31, 0.491, 0.569]),
 );
@@ -101,7 +101,7 @@ test(
 test(
   "the ball of Neptune sends back each color of the light measured within a fifth",
   {
-    todo: "it sends 1.7 of the red, 1.4 of the green and 1.2 of the blue, as its cloud of hydrogen sulfide is deep and white and no haze takes light in: issue #577, client.md",
+    todo: "it sends 1.7 of the red, 1.4 of the green and 1.2 of the blue, as its cloud of hydrogen sulfide is deep and white and no haze takes light in: issue #577, view/giant-colors.md",
   },
   () => nearMeasured(bodyOf(60.7, NEPTUNE), 81.4, [0.265, 0.445, 0.563]),
 );

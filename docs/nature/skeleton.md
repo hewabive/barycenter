@@ -1,7 +1,7 @@
 # Skeleton
 
 Owns: where the continents of a body with plates lie at any age, the large relief of a still lid, and from them the heights of each row of latitude.
-Not here: the heights of the whole body and the kind of its top `relief.md`; the bands `bands.md`; the sea poured into them `sea.md`; the map drawn from it `../client.md`.
+Not here: the heights of the whole body and the kind of its top `relief.md`; the bands `bands.md`; the sea poured into them `sea.md`; the map drawn from it `../view/maps.md`.
 Code: `packages/nature/src/skeleton.ts` (`skeletonOf`, `bedOf`, `continentsOf`, `lowOf`, `lensOf`).
 Tests: `packages/nature/test/skeleton.test.ts`.
 
