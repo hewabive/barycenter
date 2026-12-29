@@ -13,6 +13,7 @@ import {
   standingShare,
   timeOf,
 } from "../src/growth.ts";
+import { gainedIn } from "../src/layout.ts";
 import { YEAR } from "../src/physics.ts";
 
 const MILLION = 1e6 * YEAR;
@@ -187,5 +188,26 @@ test("a planet read before its later mergers climbs as the whole one does: gathe
     assert.ok(close(own * first.mass, whole), `${time}`);
     const held = gasWith((gas * first.gas) / first.mass, alone, own);
     assert.ok(close(held, gasWith(gas, growth, whole)), `${time} ${held}`);
+  }
+});
+
+test("a body that eats most of the rest at one stroke is whole from that stroke, and one that eats evenly from halfway through the rest", () => {
+  const entry = (time: number, eaten: number) => ({
+    time,
+    orbit: 1,
+    stretch: 0,
+    pebbles: [0],
+    boulders: [eaten],
+    stirred: 0,
+    fresh: 0,
+    gas: 0,
+  });
+  const lastOf = (growth: ReturnType<typeof entry>[]) =>
+    gainedIn({ since: DISK, solids: 1, gas: 0, marks: [], growth }, { solids: 1.4, gas: 0 }).at(-1)
+      ?.time;
+  const [stroke, end] = [6 * MILLION, 10 * MILLION];
+  const leapt = [entry(DISK, 0), entry(stroke, 0.1), entry(stroke, 0.35), entry(end, 0.4)];
+  for (const growth of [leapt, [entry(DISK, 0), entry(end, 0.4)]]) {
+    assert.ok(Math.abs((lastOf(growth) ?? 0) / stroke - 1) < 1e-12);
   }
 });

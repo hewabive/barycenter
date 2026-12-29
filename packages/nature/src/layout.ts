@@ -18,7 +18,7 @@ import type { GivenMoon, Zone } from "./drafts.ts";
 import { drawnGapOf } from "./dust.ts";
 import { type EncounterSetup, encountersOf, massOf, type Planet } from "./encounters.ts";
 import { formingOf } from "./forming.ts";
-import { sweptIn } from "./gathering.ts";
+import { type Gathering, gatheredAt, solidsIn as solidsHeld } from "./gathering.ts";
 import { isStruck, type Level, levelsBy, type Part } from "./growth.ts";
 import {
   type Blow,
@@ -857,13 +857,16 @@ export function gainedIn(
   if (rest <= UNTOLD * last.solids) {
     return told;
   }
-  const eatenBy = (time: number) => sumOf(sweptIn(growth, last.time, time));
-  const next = growth.findIndex(({ time }) => time > last.time && eatenBy(time) >= rest / 2);
+  const begun = solidsHeld(gatheredAt(growth, last.time));
+  const eatenIn = (entry: Gathering) => solidsHeld(entry) - begun;
+  const next = growth.findIndex((entry) => entry.time > last.time && eatenIn(entry) >= rest / 2);
   if (next < 0) {
     throw new Error("a planet holds more than its record gathered");
   }
-  const from = Math.max(last.time, growth[next - 1]?.time ?? 0);
-  const [before, after] = [from, growth[next].time].map(eatenBy);
+  const past = growth[next - 1];
+  const [from, before] =
+    past !== undefined && past.time > last.time ? [past.time, eatenIn(past)] : [last.time, 0];
+  const after = eatenIn(growth[next]);
   const time = from + ((rest / 2 - before) / (after - before)) * (growth[next].time - from);
   return [...told, { time, solids: whole.solids, gas: whole.gas, blow: null }];
 }

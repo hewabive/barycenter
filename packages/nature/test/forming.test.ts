@@ -17,6 +17,7 @@ import {
   DRAWS,
   diceOf,
   GAS_BEARING,
+  gainedIn,
   gatheringOf,
   layoutOf,
   ownOf,
@@ -527,7 +528,8 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       });
       const [last] = tells.slice(-1);
       const ended = levels.at(-1)?.time;
-      const untold = ended === since || marks.some(({ time }) => time === ended) ? last : 1;
+      const laidByMarks = gainedIn(history, { ...planet, solids: 0 });
+      const untold = gainedIn(history, planet).length > laidByMarks.length ? 1 : last;
       assert.ok(
         tells.slice(0, -1).every((told) => near(told, untold, 0.02)),
         `${tells}`,
@@ -541,8 +543,13 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       if (last > 1.03) {
         grown++;
         const [before, half] = levels.slice(-2).map(({ time }) => sumOf(gatheredBy(history, time)));
-        const uneven = Math.abs(solids + before - 2 * half);
-        assert.ok(uneven < WITHIN * solids, `${before} ${half} ${solids}`);
+        const middle = (solids + before) / 2;
+        const short = sumOf(gatheredBy(history, (ended ?? 0) * (1 - 1e-9)));
+        const margin = (WITHIN * solids) / 2;
+        assert.ok(
+          short < middle + margin && half > middle - margin,
+          `${before} ${short} ${half} ${solids}`,
+        );
       }
       const iced = gathered.reduce((sum, taken, band) => sum + taken * icy[band], 0);
       const laid = placed.find(({ kind, orbit }) => kind === "module" && orbit === planet.orbit);
