@@ -63,9 +63,7 @@ import {
   walkOf,
 } from "../src/water.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
-import { examplesOf } from "./examples.ts";
-import { PICKS } from "./picks.ts";
-import { sketched } from "./systems.ts";
+import { laidAs, planetOf, STEAM_ALOFT } from "./worlds.ts";
 
 const near = (found: number, wanted: number, within: number, label: string) =>
   assert.ok(Math.abs(found - wanted) <= within, `${label} ${found}`);
@@ -905,20 +903,15 @@ test("water all aloft leaves no film of brine, whatever rounding keeps of it", a
     }
     near(fallenOf(water, 0.999 * water) / water, 1e-3, 1e-12, `a thousandth of ${water}`);
   }
-  for (const { seed, body, label } of examplesOf("aloft")) {
-    await t.test(`${label}, its age moved in the fifth digit`, () => {
-      let steamy = 0;
+  for (const world of STEAM_ALOFT) {
+    await t.test(`${world.label}, its age moved in the fifth digit`, () => {
       for (const moved of ALOFT_MOVES) {
-        const age = body.physics.age * (1 + moved);
-        const { bodies } = sketched(seed, { ...PICKS.aloft.plan, age });
-        for (const { name, physics } of bodies) {
-          if (physics.bands !== undefined && physics.air > 0 && physics.heat > CRITICAL) {
-            assert.equal(physics.bands.salt, 0, `${name} at ${age / GIGAYEAR}`);
-            steamy += 1;
-          }
-        }
+        const age = world.age * (1 + moved);
+        const { bands, air, heat } = planetOf(laidAs(world, age)).physics;
+        const told = `${world.label} at ${age / GIGAYEAR}`;
+        assert.ok(bands !== undefined && air > 0 && heat > CRITICAL, `${told}: ${heat} K`);
+        assert.equal(bands.salt, 0, told);
       }
-      assert.ok(steamy > 0);
     });
   }
 });

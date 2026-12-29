@@ -8,6 +8,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
+  RADIATION,
   SUN_GLOW,
   SUN_HEAT,
   SUN_MASS,
@@ -17,9 +18,10 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
+import type { Physics } from "../src/types.ts";
 import { coolingLimit, type Grown, pastOf } from "../src/water.ts";
-import { examplesOf } from "./examples.ts";
 import { boundAt, layerOf, losesKilometre, outsideOf, wateredThrough } from "./waters.ts";
+import { laidAs, planetOf, SEAS_BY_TURNS, STEAM_BOUND } from "./worlds.ts";
 
 test("a cooling step whose end is the mark before it takes the boil itself as its limit, the value the limit runs into as the step shrinks from a million years towards nought", () => {
   const [boil, light, rising] = [1070, 278, 100 / (1e6 * YEAR)];
@@ -178,19 +180,54 @@ test("a growing body holds its vapor by the mass and the width it has once the w
   assert.ok(kept > 8, `${kept} bodies keep water`);
 });
 
+const RUNAWAY_PAST = 1800;
+const STEAM_KEPT = 34;
+const DEEP = 10;
+
 test("steam stays with a body that binds it, however hot the top of its air", () => {
-  for (const { body, label } of examplesOf("steamBound")) {
-    const { physics } = body;
+  const rungs = new Set<number>();
+  for (const world of STEAM_BOUND) {
+    const { label } = world;
+    const { physics } = planetOf(laidAs(world));
+    const { light, mass, radius } = physics;
+    const bright = (light / (4 * RADIATION)) ** 0.25;
+    assert.ok(light > RUNAWAY_PAST, `${label} under ${light} W/m²`);
+    assert.ok(boundAt(mass, radius, bright) > STEAM_KEPT, `${label} at ${bright} K`);
+    assert.ok(layerOf(physics) > DEEP, `${label}: ${layerOf(physics)} m of water`);
+    rungs.add(Math.floor(2 * Math.log10(light / RUNAWAY_PAST)));
     const steam = shareOf(physics, "water") * physics.air;
     const outside = (outsideOf(physics) * columnOf(physics.mass, physics.radius)) / physics.mass;
     assert.ok(steam / outside > 0.8 && steam / outside < 1.25, `${label}: ${steam} of ${outside}`);
   }
+  assert.ok(rungs.size >= 5, `light on ${[...rungs]} half decades over ${RUNAWAY_PAST} W/m²`);
 });
 
+const LIT_SEAS = [
+  { light: 0.8, earths: 1, water: 3e-4 },
+  { light: 0.8, earths: 0.5, water: 3e-4 },
+  { light: 1, earths: 1, water: 3e-3 },
+  { light: 1.1, earths: 1, water: 1e-3 },
+];
+
+const seasByTurns = (): { label: string; physics: Physics }[] => [
+  ...SEAS_BY_TURNS.map((world) => ({
+    label: world.label,
+    physics: planetOf(laidAs(world)).physics,
+  })),
+  ...LIT_SEAS.map((lit) => ({
+    label: `${lit.earths} Earths, ${lit.water} of it water, under ${lit.light} of the Earth's light`,
+    physics: probeOf({ suns: 1, age: 4.5 * GIGAYEAR, ...lit }),
+  })),
+];
+
 test("a sea and the cloud over it are found together and do not come and go by turns", async (t) => {
-  for (const { body, label } of examplesOf("clouded")) {
+  for (const { label, physics } of seasByTurns()) {
+    const past = physics.vent?.past ?? [];
+    assert.ok(
+      past.some(({ flooded }) => flooded > 0) && past.filter(({ open }) => open > 0).length > 2,
+      `${label} opens at ${past.filter(({ open }) => open > 0).length} steps`,
+    );
     await t.test(label, () => {
-      const past = body.physics.vent?.past ?? [];
       let turns = 0;
       let most = 0;
       past.forEach(({ open, flooded }, at) => {

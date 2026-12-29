@@ -10,12 +10,8 @@ import {
 } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
 import {
-  BOLTZMANN,
-  CRITICAL,
   classOf,
   condensesAt,
-  DALTON,
-  escapeOf,
   floodedOf,
   GIGAYEAR,
   givenOff,
@@ -23,7 +19,6 @@ import {
   ICE_DENSE,
   MELTING,
   moltenOf,
-  RADIATION,
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
@@ -45,15 +40,10 @@ export interface Pick {
   momentsOf?: (body: Body, system: Sketch, seed: number) => number[];
 }
 
-const STEAM = 18.015 * DALTON;
 const WATER = GASES.indexOf("water");
-const STEAM_BOUND = 34;
-const RUNAWAY_PAST = 1800;
-const DEEP = 10;
 const STEAMY = 300;
 const STEAM_WORLD = "steam world";
 const HIDDEN = 100;
-const RUNGS = 5;
 const EYE_ICE = 0.5;
 
 const SUN_LATE: Plan = { star: SUN_MASS, age: 12.5 * GIGAYEAR };
@@ -272,16 +262,6 @@ const buriedSteps = (body: Body) => {
     ? 0
     : Math.max(...stretches.map(([formed, ended]) => ended - formed));
 };
-
-const brightOf = ({ physics }: Body) => (physics.light / (4 * RADIATION)) ** 0.25;
-
-const boundOf = (body: Body) =>
-  (escapeOf(body.physics.mass, body.physics.radius) ** 2 * STEAM) /
-  (2 * BOLTZMANN * brightOf(body));
-
-const layerOf = ({ physics }: Body) =>
-  (physics.ice * physics.mass - (physics.vent?.held ?? 0)) /
-  (ICE_DENSE * 4 * Math.PI * physics.radius ** 2);
 
 export const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
@@ -526,28 +506,6 @@ export const PICKS = {
     count: 2,
     where: (body) => solid(body) && hotPast(body) && isSteamToTheBrightest(body),
   },
-  steamBound: {
-    plan: { star: null },
-    most: 400,
-    count: 2,
-    rungs: RUNGS,
-    where: (body) =>
-      solid(body) &&
-      body.physics.light > RUNAWAY_PAST &&
-      boundOf(body) > STEAM_BOUND &&
-      layerOf(body) > DEEP,
-    rungOf: (body) =>
-      Math.min(RUNGS - 1, Math.floor(2 * Math.log10(body.physics.light / RUNAWAY_PAST))),
-  },
-  clouded: {
-    plan: { star: null },
-    most: 300,
-    count: 3,
-    where: (body) =>
-      solid(body) &&
-      pastOf(body).some(({ flooded }) => flooded > 0) &&
-      pastOf(body).filter(({ open }) => open > 0).length > 2,
-  },
   steamPast: {
     plan: { star: null },
     most: 1000,
@@ -643,13 +601,6 @@ export const PICKS = {
     most: 100,
     count: 2,
     where: (body) => solid(body) && floodedOf(body.physics) >= 1,
-  },
-  aloft: {
-    plan: { star: null },
-    most: 300,
-    count: 1,
-    where: ({ physics }) =>
-      physics.bands !== undefined && physics.air > 0 && physics.heat > CRITICAL,
   },
   rainedFromSteam: {
     plan: { star: null },

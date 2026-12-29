@@ -13,19 +13,6 @@
     "bigShedCompanion": [[5, "Arlin", [1.4722193737484466]]],
     "bigRounded": [[3, "Motur"], [5, "Vivex"]],
     "steamGone": [[9, "Motun"], [9, "Kelim"]],
-    "steamBound": [
-      [6, "Oll"],
-      [8, "Ell"],
-      [8, "Tatum"],
-      [8, "Hanois"],
-      [10, "Elnoth"],
-      [14, "Rirais"],
-      [14, "Zemith"],
-      [14, "Arlir"],
-      [22, "Tanom"],
-      [38, "Arveth"]
-    ],
-    "clouded": [[2, "Hanom"], [2, "Sumil"], [11, "Elral"]],
     "steamPast": [[6, "Oll"], [30, "Moven"], [34, "Rinox"], [34, "Notux"]],
     "underSteam": [
       [34, "Noshas"],
@@ -59,7 +46,6 @@
     "pairLit": [[13, "Tatus"]],
     "freezingSea": [[9, "Harar"]],
     "wholeSea": [[2, "Hanom"], [2, "Eltul"]],
-    "aloft": [[6, "Oll"]],
     "rainedFromSteam": [[2, "Hanom", [0.01, 0.010258231750649096, 0.010341579883623121]]],
     "rainFine": [[3, "Sus"]],
     "steamLimb": [[2, "Hanom"], [3, "Artua"], [6, "Riral"]],

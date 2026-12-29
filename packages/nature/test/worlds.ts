@@ -882,6 +882,53 @@ export const STEAM_HELD: World[] = [
   ),
 ];
 
+const steamedBy = (
+  suns: number,
+  years: number,
+  [units, earths, water]: [units: number, earths: number, water: number],
+  told?: GivenPlanet["told"],
+): World =>
+  heldBy(
+    `${earths} Earths, ${water} of it water, at ${units} AU from ${suns} Suns, ${years} billion years old`,
+    suns,
+    years,
+    [[units, earths, water, 0]],
+    told,
+  );
+
+const ICY = { beyond: true };
+
+export const STEAM_BOUND: World[] = [
+  steamedBy(0.46, 7, [0.103, 1.38, 0.056]),
+  steamedBy(0.54, 8.5, [0.138, 0.67, 0.052]),
+  steamedBy(0.54, 8.5, [0.066, 0.83, 0.12]),
+  steamedBy(0.54, 8.5, [0.066, 1.2, 0.12]),
+  steamedBy(0.74, 1, [0.083, 1.27, 0.22], ICY),
+  steamedBy(0.29, 9.8, [0.0226, 0.93, 0.22], ICY),
+  steamedBy(1.07, 7.3, [0.24, 1.6, 0.039]),
+  steamedBy(0.74, 1, [0.037, 2.85, 0.11], ICY),
+  steamedBy(0.74, 1, [0.064, 1.44, 0.17], ICY),
+  steamedBy(0.29, 9.8, [0.014, 2.9, 0.28], ICY),
+  steamedBy(1.49, 0.19, [0.12, 4, 0.15], ICY),
+  steamedBy(1.49, 0.19, [0.12, 2.5, 0.2], ICY),
+];
+
+export const STEAM_ALOFT: World[] = [
+  steamedBy(0.46, 7, [0.103, 1.38, 0.056]),
+  steamedBy(0.46, 7, [0.103, 1, 0.056]),
+  steamedBy(0.46, 7, [0.12, 1.38, 0.056]),
+  steamedBy(0.46, 7, [0.164, 0.96, 0.21], ICY),
+];
+
+export const SEAS_BY_TURNS: World[] = [
+  steamedBy(0.19, 4.8, [0.23, 0.16, 0.017]),
+  steamedBy(0.19, 4.8, [0.23, 0.2, 0.017]),
+  steamedBy(0.19, 4.8, [0.2, 0.16, 0.017]),
+  steamedBy(0.5, 6.6, [0.24, 0.1, 0.01]),
+  steamedBy(0.5, 6.6, [0.39, 0.12, 0.004]),
+  steamedBy(0.5, 6.6, [0.39, 0.12, 0.008]),
+];
+
 export const FROZEN_LATE = heldBy(
   "a planet held by a star of 0.14 Suns, its sea open while it is young and frozen over when old",
   0.14,
