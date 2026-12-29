@@ -9,6 +9,7 @@ export interface Linked {
   pace: number;
   slope: number;
   rounding: number;
+  returning?: number;
 }
 
 export interface Drawn extends Pick<Linked, "mass" | "orbit" | "rounding"> {
@@ -261,11 +262,16 @@ export function restingOf(members: Linked[], steps: Step[], star: number): Resti
         (index < last ? beyond[index] * swings[index] : 0) +
         (index > 0 ? inside[index] * swings[index - 1] : 0),
     );
-    let [stirred, damped, driven] = [0, 0, 0];
-    for (const [index, { rounding }] of members.entries()) {
+    const pushes = steps.map((_, link) => stiff[link] * vectors[link][mode]);
+    let [stirred, damped, driven, returned] = [0, 0, 0, 0];
+    for (const [index, { rounding, returning = 0 }] of members.entries()) {
       const stirring = weights[index] * stirs[index] * stirs[index];
       stirred += stirring;
       damped += rounding * stirring;
+      const push =
+        (index > 0 ? steps[index - 1].fast * pushes[index - 1] : 0) -
+        (index < last ? steps[index].slow * pushes[index] : 0);
+      returned += (1.5 * returning * turns[index] * push * push) / weights[index];
     }
     for (const [link, { slow }] of steps.entries()) {
       const [near, far] = [link, link + 1].map((index) => {
@@ -277,7 +283,7 @@ export function restingOf(members: Linked[], steps: Step[], star: number): Resti
     }
     const nearness = (precession * stirred) / value;
     return {
-      growth: (driven - precession * damped) / (value * (1 + nearness)),
+      growth: (driven - returned - precession * damped) / (value * (1 + nearness)),
       nearness,
       swings,
     };

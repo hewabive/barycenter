@@ -106,7 +106,7 @@ function swungOf(
   members: Linked[],
   fasts: number[],
   time: number,
-  paceAt = (index: number, _: number) => members[index].pace,
+  paceAt = (index: number, _stretch: number, _moved: number) => members[index].pace,
 ) {
   const count = members.length;
   const pulls = fasts.map(pullsOf);
@@ -123,7 +123,9 @@ function swungOf(
       rate[index] = -rounding * along;
       rate[count + index] = -rounding * across;
       const square = along * along + across * across;
-      rate[2 * count + index] = paceAt(index, Math.sqrt(square)) - common - 2 * rounding * square;
+      const moved = Math.log((orbits[index] * UNIT) / members[index].orbit);
+      rate[2 * count + index] =
+        paceAt(index, Math.sqrt(square), moved) - common - 2 * rounding * square;
     }
     for (const [link, fast] of fasts.entries()) {
       const phase = state[3 * count + link];
@@ -295,6 +297,37 @@ test("a pair swings wider at the rate its averaged motion shows, and a chain wid
   const [, inner, outer] = calm;
   const [alone] = growthsOf([{ ...inner, pace: 0 }, outer], steps.slice(1), SUN_MASS);
   assert.ok(alone > 0, `${alone}`);
+});
+
+test("a pace that falls with the orbit takes from the growth of a swing what the averaged motion shows, and enough of it calms the swing", () => {
+  const pair = pairOf(10 ** -0.5, 1);
+  const chain = restedOf([4e-6, 2e-6, 8e-6], [3, 5], 300);
+  for (const { members, fasts, from, returning, share } of [
+    { members: pair, fasts: [3], from: 2e5, returning: [3e-5, 0], share: 0.03 },
+    { members: pair, fasts: [3], from: 2e5, returning: [0, 3e-5], share: 0.03 },
+    { members: pair, fasts: [3], from: 1e5, returning: [1e-4, 0], share: 0.03 },
+    { members: chain, fasts: [3, 5], from: 2.4e6, returning: [3e-5, 3e-5, 3e-5], share: 0.15 },
+  ]) {
+    const held = members.map((member, index) => ({
+      ...member,
+      returning: returning[index] / TURN,
+    }));
+    const widestOf = (all: Linked[]) =>
+      Math.max(
+        ...(restingOf(all, fasts.map(stepOf), SUN_MASS)?.modes ?? []).map(({ growth }) => growth),
+      );
+    const widest = widestOf(held);
+    const span = 2e5;
+    const { widthAt } = swungOf(
+      held,
+      fasts,
+      from + span + 4e4,
+      (index, _, moved) => held[index].pace - held[index].returning * moved,
+    );
+    const seen = Math.log(widthAt(from + span) / widthAt(from)) / span;
+    assert.ok(widestOf(members) > 0 && widest < widestOf(members), `${widest}`);
+    assert.ok(near(seen, widest, share), `${returning}: ${seen} ${widest}`);
+  }
 });
 
 test("a chain whose paces weaken with its stretch settles at one stretch from round or wide, and swings as its averaged motion shows", () => {
