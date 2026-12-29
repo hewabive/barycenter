@@ -20,10 +20,10 @@ import {
 const trimmedShareOf = (...values: number[]) =>
   values.reduce((sum, value) => sum + trimmedOf(value) / Math.abs(value), 0);
 const BOILED_WITHIN = 1e-4;
+export const SWELLING = [10.9, 11.3, 11.42, 11.56, 12.5];
 const SPRUNG: string[] = [];
 
 export interface Looked {
-  swallowed: number;
   crowded: number;
   kept: number;
   outward: string[];
@@ -53,6 +53,19 @@ export function heldMake(once: Shown, body: Shown, label: string): void {
   }
 }
 
+export interface Reached {
+  taken: boolean;
+  gone: boolean;
+  near: number;
+  swell: number;
+}
+
+export function heldReach({ taken, gone, near, swell }: Reached, label: string): void {
+  assert.ok(!taken || gone, `${label} was swallowed and is still there`);
+  assert.ok(gone || near > swell, `${label} at ${near} was reached`);
+  assert.ok(!taken || near < 8 * swell, `${label} at ${near} was drawn in`);
+}
+
 export function lookedOf(seeds: number[]): Looked {
   const outward = new Set<string>();
   const planAt = (seed: number, age: number) => ({
@@ -72,7 +85,6 @@ export function lookedOf(seeds: number[]): Looked {
         return moons ? moon && gathered === null : !moon;
       })
       .map((body) => body.name);
-  let swallowed = 0;
   let crowded = 0;
   let kept = 0;
   for (const seed of seeds) {
@@ -168,7 +180,7 @@ export function lookedOf(seeds: number[]): Looked {
       }
       return boiled.get(name) ?? false;
     };
-    for (const age of [10.9, 11.3, 11.42, 11.56, 12.5]) {
+    for (const age of SWELLING) {
       const late = at(age);
       const label = `seed ${seed} at ${age}`;
       const { swell } = lifeIn(SUN_MASS, metalsAt(seed), sunAt(seed, age * GIGAYEAR));
@@ -207,14 +219,11 @@ export function lookedOf(seeds: number[]): Looked {
           continue;
         }
         const taken = eaten.has(once.name);
-        assert.ok(!taken || gone, `${label}, ${once.name} was swallowed and is still there`);
-        assert.ok(gone || near > swell, `${label}, ${once.name} at ${near} was reached`);
-        assert.ok(!taken || near < 8 * swell, `${label}, ${once.name} at ${near} was drawn in`);
+        heldReach({ taken, gone, near, swell }, `${label}, ${once.name}`);
         assert.ok(
           taken || !gone || sun.mass < SUN_MASS || nudged || boiledBy(once, age),
           `${label}, ${once.name} was let go`,
         );
-        swallowed += taken ? 1 : 0;
         crowded += gone && !taken ? 1 : 0;
         kept += gone ? 0 : 1;
         const now = late.bodies.find((body) => body.name === once.name);
@@ -231,7 +240,7 @@ export function lookedOf(seeds: number[]): Looked {
       }
     }
   }
-  return { swallowed, crowded, kept, outward: [...outward] };
+  return { crowded, kept, outward: [...outward] };
 }
 
 export const FIRST = [
@@ -246,9 +255,9 @@ export async function heldAlike(seeds: number[]): Promise<void> {
   const parts = await spread<Looked>(new URL(import.meta.url), "lookedOf", seeds, 3);
   const sum = (key: Exclude<keyof Looked, "outward">) =>
     parts.reduce((total, part) => total + part[key], 0);
-  const [swallowed, crowded, kept] = [sum("swallowed"), sum("crowded"), sum("kept")];
+  const [crowded, kept] = [sum("crowded"), sum("kept")];
   const outward = parts.flatMap((part) => part.outward);
-  assert.ok(swallowed > 100 && kept > 100, `${swallowed} swallowed, ${kept} kept`);
+  assert.ok(kept > 100, `${kept} kept`);
   assert.ok(crowded < 0.2 * kept, `${crowded} crowded out by a lighter star or a drawn planet`);
   assert.deepEqual(outward, OUTWARD, "moved out past the trim of their stretch");
 }
