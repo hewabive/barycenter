@@ -133,7 +133,10 @@ function hostGrown(before: Look, look: Look, body: Body): boolean {
   const own = body.parent === null ? undefined : look.bodies[body.parent].name;
   const from = body.freed?.from ?? own;
   const [then, host] = [before, look].map(({ bodies }) => bodies.find(({ name }) => name === from));
-  return then !== undefined && grownSince(then.physics, host?.physics);
+  if (then === undefined) {
+    return host !== undefined && hostGrown(before, look, host);
+  }
+  return grownSince(then.physics, host?.physics);
 }
 
 function chasingAtRim(look: Look, body: Body): boolean {
