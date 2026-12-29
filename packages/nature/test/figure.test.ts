@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bulgedOf, flattenedOf, fullOf, limitOf, paceOf, rateOf, storeOf } from "../src/figure.ts";
 import { quickestOf, radiusOf, turningOf } from "../src/interior.ts";
-import { EARTH_MASS, EARTH_RADIUS, HOUR } from "../src/physics.ts";
+import { EARTH_MASS, EARTH_RADIUS, GIGAYEAR, HOUR } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 
 const within = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) < share;
@@ -125,4 +126,30 @@ test("Haumea turns as fast as a body of rock and ice may, and an Earth in 2.3 ho
   const shares = { iron: 0.3, rock: 0.7, ice: 0, gas: 0 };
   const earth = { mass: EARTH_MASS, radius: radiusOf(EARTH_MASS, shares), ...shares };
   assert.ok(within(quickestOf(earth), 2.34 * HOUR, 0.02), `${quickestOf(earth) / HOUR}`);
+});
+
+const HURRIED = [
+  { label: "bare rock", earths: 0.5, water: 0, light: 1.5 },
+  {
+    label: "a snowball that dried by less than a thousandth",
+    earths: 0.354,
+    water: 0.0102,
+    light: 0.1,
+  },
+  { label: "a world of a tenth of water", earths: 1, water: 0.1, light: 0.3 },
+  { label: "a planet wrapped in gas", earths: 8, water: 0, gas: 0.05, light: 0.3 },
+];
+
+test("a body told to turn faster than its figure allows, solid or in gas, turns at the most it allows with the mass, the make-up and the radius it is read with, and a slower one as it is told", async (t) => {
+  for (const { label, ...told } of HURRIED) {
+    await t.test(label, () => {
+      const world = { suns: 0.6, age: 0.2 * GIGAYEAR, ...told };
+      const most = quickestOf(probeOf(world));
+      const hurried = probeOf({ ...world, turn: 0.999 * most });
+      const limit = limitOf(turningOf(hurried));
+      assert.ok(within(paceOf(hurried), limit, 1e-9), `${paceOf(hurried)} against ${limit}`);
+      const calm = 1.01 * most;
+      assert.equal(probeOf({ ...world, turn: calm }).day, calm);
+    });
+  }
 });

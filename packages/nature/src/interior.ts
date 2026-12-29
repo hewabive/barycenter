@@ -1319,3 +1319,9 @@ export function quickestOf(physics: Solid & Pick<Physics, "radius">): number {
   const pace = limitOf(turningOf(physics));
   return (2 * Math.PI) / (pace * breakOf(physics.mass, physics.radius));
 }
+
+export function slowedTo(physics: Solid & Pick<Physics, "radius">, day: number): number {
+  const { mass, radius } = physics;
+  const calm = paceOf({ mass, radius, day }) < limitOf(TURNING_EVEN);
+  return calm ? day : Math.max(day, quickestOf(physics));
+}

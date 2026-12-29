@@ -107,7 +107,7 @@ import {
   shutWithin,
   sunkenOf,
 } from "./iced.ts";
-import { quickestOf, radiusOf, solidOf } from "./interior.ts";
+import { radiusOf, slowedTo, solidOf } from "./interior.ts";
 import {
   blowsOf,
   lineageOf,
@@ -4093,7 +4093,7 @@ function shapedIn(
       orbit: site.orbit,
       stretch: site.stretch,
       year,
-      day: lock === undefined ? Math.max(sky.day, fluid ? quickestOf(made) : 0) : year / lock,
+      day: lock === undefined ? slowedTo(made, sky.day) : year / lock,
       disks: lot.ring
         .filter((disk) => worst <= (disk.ice > RING_ICY ? ICE_LOST : RING_HEAT))
         .filter((disk) => grown > 0 && disk.inner >= RING_CLEAR * made.radius)
