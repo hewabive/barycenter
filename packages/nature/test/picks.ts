@@ -8,21 +8,11 @@ import {
   starborn,
 } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
-import {
-  classOf,
-  condensesAt,
-  floodedOf,
-  GIGAYEAR,
-  MELTING,
-  moltenOf,
-  SUN_MASS,
-  YEAR,
-} from "../src/physics.ts";
+import { floodedOf, GIGAYEAR, MELTING, moltenOf, SUN_MASS, YEAR } from "../src/physics.ts";
 import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
-import { legsOf } from "./systems.ts";
 
 export interface Pick {
   plan: Plan;
@@ -34,12 +24,8 @@ export interface Pick {
 
 const WATER = GASES.indexOf("water");
 const STEAMY = 300;
-const STEAM_WORLD = "steam world";
 const EYE_ICE = 0.5;
 
-const WILD_LATE: Plan = { star: null, age: 12 * GIGAYEAR };
-const WILD_SETTLED: Plan = { ...WILD_LATE, detail: 8 };
-const WILD_YOUNG: Plan = { star: null, age: 0.01 * GIGAYEAR };
 const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
@@ -50,7 +36,6 @@ const WATER_READ = 8 * GIGAYEAR;
 const WATER_LOST = 1e-3;
 const LENT = 0.5;
 const LEANING = 0.2;
-const HOT = 1800;
 const OVAL_HOST = 0.1;
 const STRUCK_STEPS = 20;
 const YOUNG_READ = 0.01 * GIGAYEAR;
@@ -65,26 +50,6 @@ export const fallOf = (star: Body, { since }: Swallowed) => star.physics.age - s
 
 const onRoot = (body: Body, { bodies }: Sketch) =>
   body.parent !== null && root(bodies[body.parent]) && !starborn(body.physics);
-
-const hotPast = (body: Body) => pastOf(body).some(({ heat }) => heat > HOT);
-
-const rainedOut = ({ physics }: Body, system: Sketch) => {
-  const leg = legsOf(system, physics).at(-1) ?? [];
-  const hot = leg.findIndex(({ heat }) => heat > HOT);
-  const first = leg.findIndex(({ sea }) => sea);
-  return hot >= 0 && first > hot && leg[first - 1].ice === 0;
-};
-
-const isSteamToTheBrightest = (body: Body) => {
-  const { mass, lost, radius } = body.physics;
-  const past = pastOf(body);
-  const lights = past.map(({ light = 0 }) => light);
-  return past
-    .slice(0, lights.indexOf(Math.max(...lights)) + 1)
-    .every(({ light = 0, hue = 0 }) => light >= condensesAt(mass + lost, radius, hue));
-};
-
-const lastStepOf = (body: Body) => pastOf(body).at(-1);
 
 let laidSeed = -1;
 const laidNow = new Map<string, Sketch>();
@@ -196,14 +161,6 @@ export const besideOf = (body: Body, { bodies }: Sketch) =>
 
 const starsIn = ({ bodies }: Sketch) => bodies.filter(({ physics }) => starborn(physics));
 
-function rainedFromSteam(body: Body): number[] | null {
-  const past = pastOf(body);
-  const rained = past.findIndex(
-    (step, at) => at > 1 && step.sea && steamy(past[at - 1]) && steamy(past[at - 2]),
-  );
-  return rained < 0 ? null : past.slice(rained - 2, rained + 1).map(({ since }) => since);
-}
-
 export function dwarfedOf(body: Body, system: Sketch): number | null {
   const sun = sunOf(body, system);
   const record = recordFor(system, body.name);
@@ -297,19 +254,6 @@ export const PICKS = {
     where: companionLit,
     momentsOf: (_, system) => [companionShedOf(system, GIGAYEAR) ?? 0],
   },
-  steamGone: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 2,
-    where: (body) => solid(body) && hotPast(body) && isSteamToTheBrightest(body),
-  },
-  steamPast: {
-    plan: { star: null },
-    most: 1000,
-    count: 4,
-    where: (body) =>
-      solid(body) && classOf(body.physics) === STEAM_WORLD && pastOf(body).some(steamy),
-  },
   bare: {
     plan: { star: null },
     most: 300,
@@ -343,41 +287,12 @@ export const PICKS = {
     count: 2,
     where: (body) => solid(body) && floodedOf(body.physics) >= 1,
   },
-  rainedFromSteam: {
-    plan: { star: null },
-    most: 300,
-    count: 1,
-    where: (body) => solid(body) && rainedFromSteam(body) !== null,
-    momentsOf: (body) => rainedFromSteam(body) ?? [],
-  },
   rainFine: {
     plan: { star: null },
     most: 300,
     count: 1,
     where: ({ physics }) =>
       (physics.rain?.fall ?? []).some((depth) => depth > 0 && depth < RAIN_FINE),
-  },
-  steamLimb: {
-    plan: WILD_YOUNG,
-    most: 100,
-    count: 3,
-    where: (body) =>
-      solid(body) && body.physics.limb?.boiled === true && classOf(body.physics) === STEAM_WORLD,
-  },
-  steamGoneWild: {
-    plan: WILD_LATE,
-    most: 400,
-    count: 4,
-    where: (body) => {
-      const last = lastStepOf(body);
-      return solid(body) && hotPast(body) && last !== undefined && !last.sea && last.ice === 0;
-    },
-  },
-  rainedSeaSettled: {
-    plan: WILD_SETTLED,
-    most: 100,
-    count: 1,
-    where: (body, system) => solid(body) && rainedOut(body, system),
   },
   waterLost: {
     plan: WILD_THIRD,

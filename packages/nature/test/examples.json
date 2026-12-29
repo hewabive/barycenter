@@ -7,18 +7,12 @@
     "bigLosing": [[3, "Hador"], [3, "Ardon"]],
     "bigOvalMoon": [[11, "Keram"]],
     "bigCompanionLit": [[5, "Nodon", [1.6222193737484467]]],
-    "steamGone": [[9, "Motun"], [9, "Kelim"]],
-    "steamPast": [[6, "Oll"], [30, "Moven"], [34, "Rinox"], [34, "Notux"]],
     "bare": [[2, "Arliis"]],
     "eyed": [[6, "Ritun"]],
     "mooned": [[2, "Hanom"]],
     "moonedBeside": [[2, "Hanom"]],
     "wholeSea": [[2, "Hanom"], [2, "Eltul"]],
-    "rainedFromSteam": [[2, "Hanom", [0.01, 0.010258231750649096, 0.010341579883623121]]],
     "rainFine": [[3, "Sus"]],
-    "steamLimb": [[2, "Hanom"], [3, "Artua"], [6, "Riral"]],
-    "steamGoneWild": [[3, "Artua"], [6, "Riral"], [6, "Oll"], [7, "Hasham"]],
-    "rainedSeaSettled": [[2, "Hanom"]],
     "waterLost": [[6, "Oll"], [7, "Hasham"]],
     "carbonBooked": [[2, "Hanom"], [6, "Oll"]]
   }

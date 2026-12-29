@@ -36,7 +36,7 @@ import { recordOf, standing } from "../src/record.ts";
 import type { Physics, Surface } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, WIDTH_POWER, walkOf } from "../src/water.ts";
-import { type Example, examplesOf } from "./examples.ts";
+import type { Example } from "./examples.ts";
 import { legsOf } from "./systems.ts";
 import {
   BARE_AGAIN,
@@ -397,6 +397,13 @@ const SEA_ALOFT =
 const SEA_AT_EDGE =
   "a sea with a quarter of ice over it freezes over within a step under 4 bar of carbon dioxide or more, where a sea under less light stays open, and the places at which it does move with the length of the steps: issue #314, bands.md";
 
+interface Watered {
+  suns: number;
+  orbit: number;
+  earths: number;
+  water: number;
+}
+
 const FROZEN_STEAM = [
   { suns: 0.125, orbit: 0.08, earths: 0.3 },
   { suns: 0.125, orbit: 0.0972, earths: 0.108 },
@@ -405,6 +412,30 @@ const FROZEN_STEAM = [
   { suns: 0.2, orbit: 0.15, earths: 0.3 },
   { suns: 0.2, orbit: 0.19, earths: 0.3 },
 ].flatMap((world) => [0.02, 0.1].map((kept) => ({ ...world, kept })));
+
+const STEAM_GONE_ROUND_DWARFS = [
+  { suns: 0.222, orbit: 0.032, earths: 0.256, water: 0.0355 },
+  { suns: 0.222, orbit: 0.04, earths: 0.256, water: 0.0355 },
+  { suns: 0.463, orbit: 0.0788, earths: 0.57, water: 7.2e-4 },
+  { suns: 0.463, orbit: 0.0788, earths: 0.57, water: 0.005 },
+  { suns: 0.463, orbit: 0.103, earths: 1.38, water: 0.0564 },
+  { suns: 0.463, orbit: 0.12, earths: 1.38, water: 0.0564 },
+  { suns: 0.244, orbit: 0.0143, earths: 1.98, water: 5.2e-4 },
+  { suns: 0.244, orbit: 0.021, earths: 0.43, water: 0.0031 },
+  { suns: 0.244, orbit: 0.0245, earths: 0.45, water: 0.0036 },
+  { suns: 0.244, orbit: 0.0245, earths: 1, water: 0.0036 },
+].map((world) => ({ ...world, tied: true }));
+
+const STEAM_TO_THE_BRIGHTEST = [
+  { suns: 2.5, orbit: 2.28, earths: 1, water: 0.073 },
+  { suns: 2.5, orbit: 2.6, earths: 1, water: 0.073 },
+  { suns: 2.5, orbit: 2.14, earths: 0.31, water: 0.03 },
+];
+
+const STEAM_RAINED_BY_FADING = [
+  { suns: 2.5, orbit: 2.14, earths: 0.31, water: 0.0106 },
+  { suns: 2.5, orbit: 1.9, earths: 1, water: 0.02 },
+];
 
 const KEPT_SEAS = [
   { suns: 0.3, orbit: 0.12, earths: 1 },
@@ -455,6 +486,22 @@ function turnsByLight({ mass, lost, radius }: Physics, later: Surface[], label: 
 function neverSteams(physics: Physics, label: string): void {
   const again = rainsOut(physics, label).find(steamed);
   assert.equal(again, undefined, `${label} is steam again at ${again?.since}`);
+}
+
+const steamedAs = ({ suns, orbit, earths, water }: Watered): string =>
+  `${earths} Earths, ${water} of it water, at ${orbit} AU from ${suns} Suns`;
+
+function brightestOf({ mass, lost, radius, vent }: Physics, label: string): Surface {
+  const past = vent?.past ?? [];
+  const lights = past.map(({ light = 0 }) => light);
+  const brightest = lights.indexOf(Math.max(...lights));
+  assert.ok(
+    past
+      .slice(0, brightest + 1)
+      .every(({ light = 0, hue = 0 }) => light >= condensesAt(mass + lost, radius, hue)),
+    `${label} could rain its steam out before its star is brightest`,
+  );
+  return past[brightest];
 }
 
 function frozeOver(later: Surface[]): boolean {
@@ -537,13 +584,20 @@ async function seaOfLegs(
 }
 
 test("steam rains out under the light at which it condenses and comes back only over it, or is never a sea once whole, as its star brightens: sea.md, steam.md, growth.md", async (t) => {
-  for (const { body, label } of examplesOf("steamGoneWild")) {
+  for (const world of STEAM_GONE_ROUND_DWARFS) {
+    const label = steamedAs(world);
     await t.test(label, () => {
-      loopsOnce(body.physics, label, null);
+      const physics = probeOf({ ...world, age: 12 * GIGAYEAR });
+      const last = physics.vent?.past.at(-1);
+      assert.ok(last !== undefined && !last.sea && last.ice === 0, `${label} ends with water`);
+      loopsOnce(physics, label, null);
     });
   }
-  for (const example of examplesOf("rainedSeaSettled")) {
-    await seaOfLegs(t, example);
+  for (const world of KEPT_SEAS) {
+    const label = `${steamedLabel(world)}, in eighths of a step`;
+    await t.test(label, () => {
+      loopsOnce(probeOf({ ...world, age: 12 * GIGAYEAR, detail: 8 }), label, "sea");
+    });
   }
 });
 
@@ -563,12 +617,25 @@ test("steam that rains out as ice never comes back round a red dwarf, and round 
       loopsOnce(physics, world.label, "ice");
     });
   }
+  for (const world of STEAM_RAINED_BY_FADING) {
+    const label = steamedAs(world);
+    await t.test(label, () => {
+      const physics = probeOf({ ...world, age: 12 * GIGAYEAR });
+      const { since } = brightestOf(physics, label);
+      const [first] = rainsOut(physics, label);
+      assert.ok(first.since > since, `${label} rains out before its star is brightest`);
+      loopsOnce(physics, label, "ice");
+    });
+  }
 });
 
 test("steam that never rains out is never a sea as its star brightens", async (t) => {
-  for (const { body, label } of examplesOf("steamGone")) {
+  for (const world of STEAM_TO_THE_BRIGHTEST) {
+    const label = steamedAs(world);
     await t.test(label, () => {
-      loopsOnce(body.physics, label, null);
+      const physics = probeOf({ ...world, age: 12 * GIGAYEAR });
+      brightestOf(physics, label);
+      loopsOnce(physics, label, null);
     });
   }
 });

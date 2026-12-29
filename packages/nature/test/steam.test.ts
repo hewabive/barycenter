@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { audits } from "../src/books.ts";
 import type { Hoard } from "../src/carbon.ts";
 import { vaporSent } from "../src/iceball.ts";
-import { GIGAYEAR, sketchSystem, surveySystem } from "../src/index.ts";
+import { GIGAYEAR, surveySystem } from "../src/index.ts";
 import { radiusOf, rockHeatAt, waterHeld } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -61,9 +61,16 @@ import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { WATER_CRITICAL } from "../src/vapor.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
-import { examplesOf } from "./examples.ts";
-import { meltingIn, PICKS, steamStepOf, steamy } from "./picks.ts";
-import { litByHosts } from "./worlds.ts";
+import { meltingIn, steamy } from "./picks.ts";
+import {
+  laidAs,
+  litByHosts,
+  planetOf,
+  planOf,
+  STEAM_LIMBED,
+  STEAM_STANDING,
+  STEAM_YOUNG,
+} from "./worlds.ts";
 
 const BAR = 1e5;
 const EARTH_PULL = 9.81;
@@ -1038,6 +1045,12 @@ test("over its last magma ocean a given hot planet holds the carbon dioxide its 
   }
 });
 
+const RAINED_FROM_STEAM = [
+  { suns: 0.3, orbit: 0.12, earths: 1 },
+  { suns: 0.3, orbit: 0.12, earths: 2 },
+  { suns: 0.5, orbit: 0.25, earths: 1 },
+].flatMap((world) => [0.005, 0.02].map((kept) => ({ ...world, kept })));
+
 const COLUMN_TAKES = 0.15;
 const halfDigit = (heat: number) => 0.5 * 10 ** (Math.floor(Math.log10(heat)) - (TRIM_DIGITS - 1));
 
@@ -1048,15 +1061,17 @@ test("steam outlasts its light by the time its water takes to give back its heat
     const years = owed / 80 / WARM_YEAR;
     assert.ok(years > 6e4 && years < 1e6, `${bars} bar, ${years} years`);
   }
-  for (const { seed, name, moments, label } of examplesOf("rainedFromSteam")) {
+  for (const world of RAINED_FROM_STEAM) {
+    const { suns, orbit, earths, kept } = world;
+    const label = `${earths} Earths, ${kept} of it water, at ${orbit} AU from ${suns} Suns`;
     await t.test(label, () => {
-      const kindAt = (age: number) => {
-        const system = sketchSystem(seed, { ...PICKS.rainedFromSteam.plan, age });
-        const body = system.bodies.find((each) => each.name === name);
-        assert.ok(body);
-        return classOf(body.physics);
-      };
-      const [steaming, last, rained] = moments;
+      const kindAt = (age: number) => classOf(probeOf({ ...world, age }));
+      const past = probeOf({ ...world, age: 12 * GIGAYEAR }).vent?.past ?? [];
+      const sea = past.findIndex(
+        (step, at) => at > 1 && step.sea && steamy(past[at - 1]) && steamy(past[at - 2]),
+      );
+      assert.ok(sea > 1, `${label} never rains out of its steam`);
+      const [steaming, last, rained] = past.slice(sea - 2, sea + 1).map(({ since }) => since);
       assert.equal(kindAt(steaming), "steam world", `${label} at ${steaming / GIGAYEAR}`);
       assert.equal(kindAt(last), "steam world", `${label} at ${last / GIGAYEAR}`);
       const kind = kindAt(rained);
@@ -1340,14 +1355,15 @@ test("the deep water of a world that ran away after it froze begins no warmer th
 });
 
 test("a step of the past of a steam world is what the world read at that time is", async (t) => {
-  const steamed = examplesOf("steamPast");
-  for (const { seed, name, body, label } of steamed) {
+  for (const world of [...STEAM_STANDING, ...STEAM_YOUNG]) {
+    const { label } = world;
     await t.test(label, () => {
-      const step = steamStepOf(body);
-      const read = sketchSystem(seed, { star: null, age: step.since }).bodies.find(
-        (one) => one.name === name,
-      )?.physics;
-      assert.ok(read !== undefined, `${label} at ${step.since / GIGAYEAR}`);
+      const { physics } = planetOf(laidAs(world));
+      assert.equal(classOf(physics), "steam world", label);
+      const steps = (physics.vent?.past ?? []).filter(steamy);
+      assert.ok(steps.length > 0, `${label} has no step of steam`);
+      const step = steps[Math.floor(steps.length / 2)];
+      const { physics: read } = planetOf(laidAs(world, step.since));
       const said = `${label} ${step.heat} ${read.heat}, ${step.air} ${read.air}`;
       assert.ok(Math.abs(read.heat / step.heat - 1) < 2e-3, said);
       assert.ok(Math.abs(read.air / step.air - 1) < 5e-3, said);
@@ -1693,12 +1709,14 @@ const OWN_VOLUME = (BOLTZMANN * WATER_CRITICAL[0]) / (8 * WATER_CRITICAL[1]);
 
 test("a steam world is drawn toward the top of its steam by the share of its ground it hides, and cut to that top", async (t) => {
   let topped = 0;
-  for (const { seed, name, label } of examplesOf("steamLimb")) {
+  for (const world of STEAM_LIMBED) {
+    const { label } = world;
     await t.test(label, () => {
-      const { bodies, unit } = surveySystem(seed, PICKS.steamLimb.plan);
-      const body = bodies.find((each) => each.name === name);
+      const { bodies, unit } = surveySystem(1, planOf(world));
+      const body = bodies.find(({ parent }) => parent === 0);
       const limb = body?.physics.limb;
-      assert.ok(body !== undefined && limb !== undefined);
+      assert.ok(body !== undefined && limb?.boiled === true, `${label} has no limb of steam`);
+      assert.equal(classOf(body.physics), "steam world", label);
       const { mass, radius, air, heat, gases = [] } = body.physics;
       const moles = gases.reduce((sum, share, at) => sum + share / WEIGHT_LIST[at], 0);
       const weight = gases.reduce((sum, share) => sum + share, 0) / moles;

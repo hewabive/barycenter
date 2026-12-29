@@ -993,6 +993,27 @@ export const STEAM_ALOFT: World[] = [
   steamedBy(0.46, 7, [0.164, 0.96, 0.21], ICY),
 ];
 
+export const STEAM_STANDING: World[] = [
+  steamedBy(0.46, 3, [0.103, 1.38, 0.056]),
+  steamedBy(0.46, 3, [0.103, 1, 0.056]),
+  steamedBy(0.46, 3, [0.12, 1.38, 0.056]),
+];
+
+export const STEAM_YOUNG: World[] = [
+  steamedBy(1.33, 0.166, [0.58, 0.16, 0.012]),
+  steamedBy(1.33, 0.166, [0.74, 0.11, 0.0085]),
+  steamedBy(1.33, 0.166, [1, 0.33, 0.008]),
+  steamedBy(1.33, 0.166, [0.74, 0.33, 0.012]),
+];
+
+export const STEAM_LIMBED: World[] = [
+  steamedBy(0.22, 0.01, [0.032, 0.26, 0.035]),
+  steamedBy(0.46, 0.01, [0.079, 0.57, 5e-3]),
+  steamedBy(0.46, 0.01, [0.103, 1.38, 0.056]),
+  steamedBy(0.46, 0.01, [0.103, 0.57, 0.056]),
+  steamedBy(0.46, 0.01, [0.164, 0.96, 0.21], ICY),
+];
+
 export const SEAS_BY_TURNS: World[] = [
   steamedBy(0.19, 4.8, [0.23, 0.16, 0.017]),
   steamedBy(0.19, 4.8, [0.23, 0.2, 0.017]),
