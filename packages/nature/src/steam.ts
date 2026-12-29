@@ -410,7 +410,12 @@ export interface Beneath {
   stir: number;
   lid: number;
   crown?: Crown;
+  crust?: Crusted;
   least?: Floor;
+}
+
+export interface Crusted {
+  gives: (ground: number) => number;
 }
 
 export interface Crown {
@@ -500,7 +505,7 @@ export function hotUnder({ rock, under }: Pick<Beneath, "rock" | "under">, air: 
 export function passedAt(beneath: Beneath, rock: number, ground: number): number {
   const { own, still, stir, lid, crown } = beneath;
   if (crown !== undefined) {
-    return own + crown.leads * (crown.heat - ground);
+    return own + crown.leads * (crown.heat - ground) + (beneath.crust?.gives(ground) ?? 0);
   }
   const drop = Math.max(0, rock - ground);
   const led = still * drop;

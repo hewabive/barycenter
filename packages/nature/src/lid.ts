@@ -84,6 +84,8 @@ const stowed = new Float64Array(LAYERS);
 const due = new Float64Array(LAYERS);
 const owed = new Float64Array(LAYERS);
 const drawn = new Float64Array(LAYERS);
+const owing = new Float64Array(LAYERS);
+const cooled = new Float64Array(LAYERS);
 
 const cubed = (at: number) => at * at * at;
 
@@ -376,34 +378,134 @@ function footFound(
   return { ...tried, thick: next };
 }
 
-function crustFootAt({ crust }: Lid, next: number): { under: number; over: number } {
-  const at = ((next - crust) * LAYERS) / next - 0.5;
+interface Between {
+  under: number;
+  over: number;
+}
+
+function betweenAt(depth: number, next: number): Between {
+  const at = ((next - depth) * LAYERS) / next - 0.5;
   const under = Math.min(LAYERS - 1, Math.max(0, Math.floor(at)));
   return { under, over: Math.max(-0.5, at - under) };
 }
 
-function crustFootHeat(lid: Lid, next: number, foot: number, ground: number): number {
-  const { under, over } = crustFootAt(lid, next);
-  const here = found[under];
+function heatAcross(
+  heats: ArrayLike<number>,
+  { under, over }: Between,
+  foot: number,
+  ground: number,
+): number {
+  const here = heats[under];
   if (over < 0) {
     return here - 2 * over * (foot - here);
   }
   return under === LAYERS - 1
     ? here + 2 * over * (ground - here)
-    : here + over * (found[under + 1] - here);
+    : here + over * (heats[under + 1] - here);
+}
+
+const crustFootHeat = ({ crust }: Lid, next: number, foot: number, ground: number) =>
+  heatAcross(found, betweenAt(crust, next), foot, ground);
+
+const crustMeltsUnder = (ground: number) => Math.max(CRUST_MELTS, ground);
+
+type Rock = Pick<Bed, "dense" | "store" | "latent" | "foot">;
+
+function sunkenBy({ heats }: Lid, { store, latent }: Rock, ground: number): void {
+  for (let at = 0; at < LAYERS; at++) {
+    cooled[at] = heats[at] - (drawn[at] * latent) / (store * volumes[at]);
+  }
+  let from = 0;
+  let left = volumes[0] - drawn[0];
+  for (let at = 0; at < LAYERS; at++) {
+    let room = volumes[at];
+    let sum = 0;
+    while (room > 0 && from < LAYERS) {
+      const taken = Math.min(room, left);
+      sum += taken * cooled[from];
+      room -= taken;
+      left -= taken;
+      if (!(left > 0)) {
+        from += 1;
+        left = from < LAYERS ? volumes[from] - drawn[from] : 0;
+      }
+    }
+    found[at] = (sum + room * ground) / volumes[at];
+  }
+}
+
+export function crustGives(lid: Lid, rock: Rock, ground: number): number {
+  const { radius, thick, heats, crust } = lid;
+  if (!(crust > 0)) {
+    return 0;
+  }
+  const { dense, store, latent, foot } = rock;
+  const hottest = crustMeltsUnder(ground);
+  for (let at = 0; at < LAYERS; at++) {
+    const low = radius - ((LAYERS - at) * thick) / LAYERS;
+    const high = radius - ((LAYERS - at - 1) * thick) / LAYERS;
+    volumes[at] = BALL * (cubed(high) - cubed(low));
+    const held = BALL * Math.max(0, cubed(high) - cubed(Math.max(low, radius - crust)));
+    const middle = (Math.min(crust, radius - low) + radius - high) / 2;
+    const heat = held > 0 ? heatAcross(heats, betweenAt(middle, thick), foot, ground) : 0;
+    owing[at] = Math.min(held, (held * store * Math.max(0, heat - hottest)) / latent);
+  }
+  const { under, over } = betweenAt(crust, thick);
+  const above = under === LAYERS - 1 ? 0 : Math.max(0, over);
+  const roomIn = (at: number) => {
+    const over = (volumes[at] * store * Math.max(0, heats[at] - hottest)) / latent;
+    return Math.max(0, Math.min(volumes[at], (volumes[at] + over) / 2) - owing[at]);
+  };
+  const roomUnder = roomIn(under);
+  const roomAbove = above > 0 ? roomIn(under + 1) : 0;
+  const overWith = (more: number) => {
+    drawn.set(owing);
+    const upper = Math.min(more * above, roomAbove);
+    drawn[under] += Math.min(more - upper, roomUnder);
+    if (above > 0) {
+      drawn[under + 1] += upper;
+    }
+    sunkenBy(lid, rock, ground);
+    return crustFootHeat(lid, thick, foot, ground) - hottest;
+  };
+  if (overWith(0) > REMELT_CLOSE) {
+    let [low, high] = [0, roomUnder + roomAbove];
+    for (let turn = 0; turn < REMELT_TURNS; turn++) {
+      const middle = (low + high) / 2;
+      const off = overWith(middle);
+      if (Math.abs(off) <= REMELT_CLOSE) {
+        break;
+      }
+      [low, high] = off > 0 ? [middle, high] : [low, middle];
+    }
+  }
+  let given = 0;
+  for (let at = 0; at < LAYERS; at++) {
+    given += drawn[at] * (latent + store * (cooled[at] - ground));
+  }
+  return dense * given;
+}
+
+export function crustGiven(lid: Lid, rock: Rock, ground: number): number {
+  const given = crustGives(lid, rock, ground);
+  for (let at = 0; given > 0 && at < LAYERS; at++) {
+    lid.heats[at] = found[at];
+  }
+  return given;
 }
 
 function thinnestHolding({ crust }: Lid, { foot, ground }: Bed): number {
-  if (ground >= CRUST_MELTS) {
+  const hottest = crustMeltsUnder(ground);
+  if (hottest >= foot) {
     return Number.POSITIVE_INFINITY;
   }
-  const hotter = Math.max(0, foot - CRUST_MELTS) / Math.max(1, foot - ground);
+  const hotter = (foot - hottest) / Math.max(1, foot - ground);
   return hotter > 0 ? crust / (1 - hotter / LAYERS) : 0;
 }
 
 function drawnFrom(lid: Lid, next: number, remelted: number): void {
   drawn.fill(0);
-  const { under, over } = crustFootAt(lid, next);
+  const { under, over } = betweenAt(lid.crust, next);
   const above = under === LAYERS - 1 ? 0 : Math.max(0, over);
   drawn[under] = remelted * (1 - above);
   if (above > 0) {
@@ -419,16 +521,17 @@ function remelting(
   before: number,
   last: number,
 ): Stepped {
+  const hottest = crustMeltsUnder(bed.ground);
   const tryOf = (remelted: number) => {
     drawnFrom(lid, next, remelted);
     const tried = stepped(lid, bed, span, next, before);
-    return { tried, over: crustFootHeat(lid, next, tried.foot, bed.ground) - CRUST_MELTS };
+    return { tried, over: crustFootHeat(lid, next, tried.foot, bed.ground) - hottest };
   };
   let { tried, over } = tryOf(0);
   if (!(lid.crust > 0 && over > 0 && next >= thinnestHolding(lid, bed))) {
     return tried;
   }
-  const each = bed.latent + bed.store * (CRUST_MELTS - bed.ground);
+  const each = bed.latent + bed.store * (hottest - bed.ground);
   let [low, high] = [0, Number.POSITIVE_INFINITY];
   let [was, spare] = [0, over];
   let remelted = last > 0 ? last : Math.abs(tried.up) / each;

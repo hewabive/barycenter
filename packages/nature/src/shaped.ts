@@ -375,6 +375,7 @@ function beneathBetween(
           leads: blend(lower.leads, upper.leads, older?.crown?.leads),
         };
   const least = nearer?.least;
+  const crust = nearer?.crust;
   const under =
     from.under === undefined || to.under === undefined
       ? nearer?.under
@@ -387,6 +388,7 @@ function beneathBetween(
     stir: at(({ stir }) => stir),
     lid: at(({ lid }) => lid),
     ...(crown === undefined ? {} : { crown }),
+    ...(crust === undefined ? {} : { crust }),
     ...(least === undefined ? {} : { least }),
   };
 }
@@ -497,7 +499,7 @@ const HELIUM_SHARE = 0.14;
 const RESIDUE = 1e-12;
 const LAGGING = 0.01;
 const MELT_PARTS = 16;
-const uncrowned = ({ crown: _, ...beneath }: Beneath): Beneath => beneath;
+const uncrowned = ({ crown: _, crust: __, ...beneath }: Beneath): Beneath => beneath;
 const THAWING = 0.25;
 const LAID_HOLDS = 1e-3;
 const LAYINGS_MOST = 4;

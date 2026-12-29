@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` ab424b80009dcccc and `packages/nature/gate/rows.ts` 4fb7d1416223b152, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues, one the model does not meet marked missed. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 1c960547df56c9ef and `packages/nature/gate/rows.ts` 4fb7d1416223b152, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues, one the model does not meet marked missed. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -116,7 +116,7 @@ A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| free 0.97 oceans | oxygen world | 571.7 | 80.1 | 0.000899 | 28.7 | 51.4 | 0 | 0 | 0 | 0 | oxygen at most 0.0002 bar (Venus as measured, reached from at least one of the 0.07 to 3.3 oceans kept from the core that Krissansen-Totton and others 2021 reach it from, under the 10^15 kg of oxygen, about 0.2 mbar, of their Venus, 0.483 kept here, missed, #765) |
+| free 0.97 oceans | oxygen world | 569.4 | 75.8 | 0.0143 | 28.9 | 46.9 | 0 | 0 | 0 | 0 | oxygen at most 0.0002 bar (Venus as measured, reached from at least one of the 0.07 to 3.3 oceans kept from the core that Krissansen-Totton and others 2021 reach it from, under the 10^15 kg of oxygen, about 0.2 mbar, of their Venus, 0.483 kept here, missed, #765) |
 | free 1.74 oceans | oxygen world | 671.8 | 167 | 0.5 | 50.8 | 116 | 0 | 0 | 0 | 0 | oxygen at most 229 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.866 kept here; held to the 229 bar of oxygen in all that water, so oxygen made of more than it breaks it, #693) |
 | free 2 oceans | oxygen world | 699.8 | 198 | 0.574 | 58.2 | 139 | 0 | 0 | 0 | 0 | oxygen at most 263 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.995 kept here; held to the 263 bar of oxygen in all that water, so oxygen made of more than it breaks it, #693) |
 | free 2.5 oceans | oxygen world | 745.3 | 256 | 0.717 | 72.4 | 183 | 0 | 0 | 0 | 0 | oxygen at most 329 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.24 kept here; held to the 329 bar of oxygen in all that water, so oxygen made of more than it breaks it, #693) |
@@ -151,8 +151,8 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Kenox 2.38 | steam world | 810 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Norath | sea world | 257 | 0.0429 | 0.0277 | 0.0118 | 0 | 0.00336 | 0.272 | 0.431 | 0.00000366 |  |
 | Norath 0.98 | steam world | 1198 | 61.5 | 0.0211 | 2.86 | 0 | 58.6 | 0 | 0 | 0.000782 |  |
-| Norath 1.1 | steam world | 1298 | 55.9 | 0.0229 | 3.86 | 0 | 52 | 0 | 0 | 0.0000721 |  |
-| Norath 1.15 | steam world | 1389 | 55.3 | 0.0269 | 5.21 | 0 | 50.1 | 0 | 0 | 0.0011 |  |
+| Norath 1.1 | steam world | 1296 | 57.1 | 0.0227 | 3.66 | 1.08 | 52.4 | 0 | 0 | 0 |  |
+| Norath 1.15 | steam world | 1390 | 54.9 | 0.0235 | 3.92 | 1.61 | 49.4 | 0 | 0 | 0 |  |
 | Hal 0.01 | steam world | 3237 | 20200 | 0.43 | 67.6 | 0 | 20100 | 0 | 0 | 0 |  |
 | Hal 0.1 | steam world | 2685 | 19500 | 0.421 | 66.6 | 0.000202 | 19400 | 0 | 0 | 0 |  |
 | Moliis | steam world | 1860 | 16800 | 1.02 | 107 | 4450 | 12300 | 0 | 0 | 0 |  |
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | e87bf6ec8019725d034439b9c8ae6ebeb8d94278e20e35cb0ab32534095a4ba2 |
-| with ages and stars | 68ca63666eb5c0c6f4e31012dd7496848e2130d99c0017c0e057abfc2dc4be57 |
+| sketches | e5b35c98d1ad0b500939935dffb5f739d62672ae2bf3edb3cde2fdd2ecefa952 |
+| with ages and stars | 4992eed29e1661ac5798957e58bd523168f236099e4ca289df2c0536cf2f1426 |
 | solar runs | 2ba54bc0607ab2a7f0fc5d95b728756b04e9afc525ef54372932c782b89a7f5c |

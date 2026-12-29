@@ -1290,14 +1290,14 @@ const warmSeasAt = (water: number, age: number) => {
 };
 
 const OXYGEN_PARTED =
-  "its oxygen at details 1 and 4 parts as its last steam ends, at 0.215 billion years, 499 against 463 bar, and stands at 32.6, 33.8 and 34.4 bar at 1, 2 and 4: issue #714, water-loss.md";
+  "its oxygen stands at 32.2, 33.2 and 33.9 bar at detail 1, 2 and 4, and at 33.9 and 34.3 at 8 and 16; it parts after 3 billion years, by what is not traced: issue #714, water-loss.md";
 
 const RIM_PARTED =
-  "its rim of ice comes at once, 0 to 0.22 of the body, as its ground cools through 276 K, and it stands at 276.1, 275.8 and 276.0 K at detail 1, 2 and 4, without a rim at 1: issue #45, sea.md";
+  "its rim of ice comes at once, 0 to 0.22 of the body, as its ground cools through 276 K, and it stands at 276.05, 275.95 and 275.80 K at detail 1, 2 and 4, without a rim at 1: issue #45, sea.md";
 
 for (const [water, todo, parted] of [
-  [5.5e-3, OXYGEN_PARTED, undefined],
-  [5.2e-3, undefined, RIM_PARTED],
+  [5.5e-3, undefined, undefined],
+  [5.2e-3, OXYGEN_PARTED, RIM_PARTED],
   [5e-3, undefined, undefined],
 ] as const) {
   test(`a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4 with ${water} of water: its class, its life and, within 5 percent, its oxygen`, {

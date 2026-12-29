@@ -66,22 +66,22 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [architecture](architecture.md): a star's inner small planets from the fit to Kepler's, their envelopes and loss, its giants by radial velocity and free planets by microlensing ([giant-fits](giant-fits.md)), carried to other stars
 - [pair-test](pair-test.md): whether two bodies keep their orbits
 - [orbits](orbits.md): motion, shared orbits, survey; [the drawn scale](drawn-scale.md)
-- [light](light.md): light and heat received, lamps, the swing over an orbit
+- [light](light.md): light, heat received, lamps, swing over an orbit
 - [composition](composition.md): gas, iron, drawn water
 - [gathered-water](gathered-water.md)
 - [layers](layers.md): density, heat, radius, spin; [evidence](evidence/layers.md)
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
 - [giant-light](giant-light.md): over a Jupiter, by core or hot
 - [gas-cooling](gas-cooling.md): its still layer and tracks
-- [heat](heat.md): the walk; its [lid](rock-lid.md); [evidence](evidence/heat.md)
+- [heat](heat.md): the walk; its [lid](rock-lid.md), [crust](crust-melt.md); [evidence](evidence/heat.md)
 - [rock](rock.md): decay, melt, ground of bodies not followed
 - [heat-checks](heat-checks.md): against known bodies
 - [heat-left-out](heat-left-out.md): of heat, stars, fields, gas bodies
 - [tide-heat](tide-heat.md): kneading, its yield
 - [ice-shells](ice-shells.md): over seas, kneaded
-- [core-field](core-field.md): iron cores, the field of a body
-- [section](section.md): the cut of a body or star
-- [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle; [evidence](evidence/gases.md)
+- [core-field](core-field.md): iron cores, a body's field
+- [section](section.md): cut of a body or star
+- [gases](gases.md): melt, crust, gas given off, oxygen of the mantle; [evidence](evidence/gases.md)
 - [grip](grip.md): which gas is held, by the wind of each gas inside the frost line and by grip; evidence with gases
 - [water](water.md): water in and over the rock, followed from birth; [evidence](evidence/water.md)
 - [water-loss](water-loss.md): water lost past the runaway, gas dragged, the mass lost; evidence with water

@@ -4,6 +4,8 @@ import { rockHeatAt } from "../src/interior.ts";
 import {
   type Bed,
   copiedLid,
+  crustGiven,
+  crustGives,
   holdingUnder,
   type Lid,
   ledAtFoot,
@@ -216,6 +218,48 @@ test("crust gets no hotter than 1273 K at its foot, and what melts of it hangs l
     const near = 1 / steps;
     assert.ok(Math.abs(again / fine.again - 1) < near, `${steps} steps: ${again / fine.again}`);
     assert.ok(Math.abs(thick / fine.thick - 1) < near && Math.abs(rock - fine.rock) < 1);
+  }
+});
+
+test("crust under ground that has cooled gives off once what it holds over 1273 K, the less the warmer the ground is left", () => {
+  for (const crust of [30e3, 60e3, 90e3]) {
+    const lid = over(RADIUS, HEART, 100e3);
+    for (let step = 0; step < 160; step++) {
+      lidAfter(lid, { ...bed, made: 0, ground: 1420, crust }, GIGAYEAR / 40);
+    }
+    const grounds = [1420, 1350, 1300, 1273, 900, 600];
+    const gives = grounds.map((ground) => crustGives(lid, bed, ground));
+    assert.ok(gives[0] < 1e-3 * gives[3], `${crust} m: ${gives[0]} J under the ground it had`);
+    assert.ok(
+      gives.every((given, at) => at === 0 || given > gives[at - 1]),
+      `${crust} m: ${gives}`,
+    );
+    const before = storedIn(lid);
+    const given = crustGiven(lid, bed, 600);
+    assert.ok(Math.abs((before - storedIn(lid)) / given - 1) < 1e-9, `${crust} m: ${given} J`);
+    assert.ok(crustFoot(lid) < 1273.01, `${crust} m: ${crustFoot(lid)} K`);
+    const again = crustGives(lid, bed, 600);
+    assert.ok(again < 1e-3 * given, `${crust} m: ${again} J after ${given}`);
+  }
+});
+
+test("what crust gives off under ground that has cooled does not leap as it grows past the edge or the middle of a shell of the lid, and its foot is left at 1273 K however deep it is: crust-melt.md", () => {
+  const lid = over(RADIUS, HEART, 100e3);
+  for (let step = 0; step < 160; step++) {
+    lidAfter(lid, { ...bed, made: 0, ground: 1420, crust: 60e3 }, GIGAYEAR / 40);
+  }
+  const wide = lid.thick / lid.heats.length;
+  for (const ground of [1200, 600]) {
+    for (let shells = 1; shells <= 15; shells += 0.125) {
+      const laid = { ...copiedLid(lid), crust: shells * wide };
+      const label = `${shells} shells under ${ground} K`;
+      const [less, more] = [1 - 1e-6, 1 + 1e-6].map((by) =>
+        crustGives({ ...laid, crust: by * laid.crust }, bed, ground),
+      );
+      assert.ok(Math.abs(more / less - 1) < 1e-4, `${label}: ${less} to ${more} J`);
+      crustGiven(laid, bed, ground);
+      assert.ok(crustFoot(laid) < 1273.01, `${label}: ${crustFoot(laid)} K`);
+    }
   }
 });
 

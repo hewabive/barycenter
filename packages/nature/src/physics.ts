@@ -26,6 +26,7 @@ import { dawnShape, mainShape, type Shape, type Star, settlingOf, withinOf } fro
 import {
   type Beneath,
   type Crown,
+  type Crusted,
   companyOf,
   deepGround,
   type Floor,
@@ -2283,6 +2284,8 @@ const putFloor = keyingOf<Floor>({ store: putKey, under: putKeyMade });
 
 const putCrown = keyingOf<Crown>({ heat: putKey, leads: putKey });
 
+const putCrusted = keyingOf<Crusted>({ gives: putKeyMade });
+
 const putBeneath = keyingOf<Beneath>({
   rock: putKey,
   under: maybeKeyed(putKey),
@@ -2291,6 +2294,7 @@ const putBeneath = keyingOf<Beneath>({
   stir: putKey,
   lid: putKey,
   crown: maybeKeyed(putCrown),
+  crust: maybeKeyed(putCrusted),
   least: maybeKeyed(putFloor),
 });
 

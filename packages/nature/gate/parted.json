@@ -59,23 +59,21 @@
     "venus": {
       "free 0.97 oceans": {
         "gaps": {
-          "nitrogen": 79.4
+          "nitrogen": 4.99
         },
         "cause": "#785: its step is cut where its carbon falls, and the next begins on open sea and loses its nitrogen within a thousandth of its length, under the least a step is cut to (`SWITCHING`), so that step is taken whole."
       }
     },
     "twins": {
-      "Norath 1.1": {
+      "Norath 1.15": {
         "gaps": {
-          "heat": 0.025,
-          "methane": 1.81
+          "oxygen": 1.21
         },
-        "cause": "not traced: ground of 1298 and 1331 K"
+        "cause": "not traced: 1.6 and 2.0 bar of oxygen, 2.1 and 2.2 at details 4 and 8"
       },
       "Vivem": {
         "gaps": {
-          "kind": "oxygen world to steam world",
-          "heat": 0.032
+          "kind": "oxygen world to steam world"
         },
         "cause": "not traced: ground of 1573 and 1523 K, the first with its steam gone, the second with it, since rock melts evenly between its solidus and its liquidus"
       }

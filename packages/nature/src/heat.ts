@@ -20,6 +20,8 @@ import {
   coldestOf,
   copiedLid,
   crownOf,
+  crustGiven,
+  crustGives,
   heatOf,
   holdingUnder,
   type Inside,
@@ -1797,6 +1799,13 @@ function cooked(
     const { inside, stone: solid } = cast;
     return rock * warmedTo(inside.warming, solid.radius, solid.radius - thick);
   };
+  const storeNow = () => ROCK_HEAT + (loose * core * IRON_HEAT) / mantle;
+  const meltsNow = ({ thick }: Lid) => ({
+    dense: mantle / cast.silicate,
+    store: storeNow(),
+    latent: MELT_LATENT,
+    foot: brinkAt(footNow(thick)),
+  });
   const beneathNow = (ahead = 0): Beneath => {
     const { deep, face, stirAt, silicate } = cast;
     const foot = moving ? footNow(shell) : hull === null ? undefined : footNow(hull.thick);
@@ -1815,7 +1824,15 @@ function cooked(
       made: made / mantle,
       baked: kindled,
     };
-    return { ...plain, crown: crownOf(hull, bed, time - since) };
+    const crown = crownOf(hull, bed, time - since);
+    const melts = meltsNow(hull);
+    if (!(time > since && crustGives(hull, melts, 0) > 0)) {
+      return { ...plain, crown };
+    }
+    const lid = copiedLid(hull);
+    const spread = face * (time - since);
+    const gives = (ground: number) => crustGives(lid, melts, ground) / spread;
+    return { ...plain, crown, crust: { gives } };
   };
   let marks: ReturnType<typeof marked>[] = [];
   let walked = 0;
@@ -1906,6 +1923,10 @@ function cooked(
     const floor = surface.flooded > 0 ? lying / surface.flooded : lying;
     const borne = surface.air + (moving ? floor : lying);
     const ground = Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0);
+    if (hull !== null) {
+      const given = crustGiven(hull, meltsNow(hull), ground);
+      owned = owned === null ? null : owned - given;
+    }
     while (end + 1 < nodes.length && nodes[end] <= time) {
       end += 1;
     }
@@ -1972,7 +1993,7 @@ function cooked(
     let halfway: Lid | null = hull;
     const gone = time - outset;
     const young = time < froze ? gone : Math.min(gone, FROZEN_SPAN * (time - froze));
-    const store = ROCK_HEAT + (loose * core * IRON_HEAT) / mantle;
+    const store = storeNow();
     const roomed = holdingUnder(radius, radius - (hull?.thick ?? 0), inside) / silicate;
     const holding = mantle * store * roomed;
     const sunken = core * (1 - loose);

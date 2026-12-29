@@ -1974,7 +1974,7 @@ test("a read of a world whose ground is still molten agrees with its walk as clo
 });
 
 test("a read soon after the step in which steam rains out agrees with the state that step ends in", {
-  todo: "the floor of a new sea weathers a hundred times as much from its first year on, and its carbon dioxide falls at once: issue #783; crust that melts again warms one of them first: issue #782",
+  todo: "the floor of a new sea weathers a hundred times as much from its first year on, and its carbon dioxide falls at once: issue #783",
 }, async () => {
   const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.rained));
   assert.deepEqual(wrong, []);
@@ -1986,17 +1986,10 @@ const outsideOf = ({ world, halfway }: WalkedWorld, { by, where }: Parting) =>
     : [];
 
 test("a read a year, a thousand and a hundred thousand years after a node whose ground has cooled under the 1273 K at which its crust melts lies between the states of its two nodes, within what a read halfway between two nodes parts by", async (t) => {
-  const CRUST_AGAIN =
-    "the crust that melts again gives the ground all its heat in the first step, however short it is: issue #782";
-  const todoOf = todosOn(WALKED_BETWEEN.map(labelOf), {
-    "0.08 Earths at detail 1": CRUST_AGAIN,
-    "0.08 Earths at detail 2": CRUST_AGAIN,
-    "1 Earth at detail 2": CRUST_AGAIN,
-  });
   for (const walked of await walkedBetween()) {
     const { world, cooled } = walked;
     assert.ok(cooled.reads > 0, `${world}: its ground never cools under 1273 K`);
-    await t.test(world, { todo: todoOf(world) }, () => {
+    await t.test(world, () => {
       assert.deepEqual(outsideOf(walked, cooled), []);
     });
   }
