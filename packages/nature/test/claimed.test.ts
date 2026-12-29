@@ -18,6 +18,7 @@ import {
   EARTH_MASS,
   GIGAYEAR,
   JUPITER_MASS,
+  type Physics,
   SUN_MASS,
   starborn,
   surveySystem,
@@ -304,19 +305,34 @@ test("lava whose ocean has frozen lies under steam that still owes its heat, and
 
 const MEGAYEAR = GIGAYEAR / 1000;
 
-const gatheredBy = (whole: number): World => {
-  const [mass, orbit, gas] = [0.26 * EARTH_MASS, 9 * ASTRONOMICAL_UNIT, 1.6e-4];
+interface Icy {
+  earths: number;
+  units: number;
+  gas: number;
+  ice: number;
+  suns: number;
+  after: number;
+}
+
+const NINE_UNITS: Icy = { earths: 0.26, units: 9, gas: 1.6e-4, ice: 0.4, suns: 1, after: 0.5 };
+const UNDER_HYDROGEN: Icy = {
+  ...{ earths: 0.17, units: 14.9, gas: 1.6e-3, ice: 0.42, suns: 0.3, after: 0.8 },
+};
+
+const gatheredBy = (whole: number, icy = NINE_UNITS): World => {
+  const { earths, units, gas, ice, suns, after } = icy;
+  const [mass, orbit] = [earths * EARTH_MASS, units * ASTRONOMICAL_UNIT];
   const ices = FREEZING.filter((heat) => heat < 200).length;
   const gathered = (time: number, share: number) => ({
     ...{ time: time * MEGAYEAR, orbit, stretch: 0, stirred: 0, fresh: 0, gas: share * gas * mass },
     pebbles: FREEZING.map(() => 0),
     boulders: FREEZING.map((heat) =>
-      heat < 200 ? (0.4 * share * mass) / ices : heat === 350 ? 0.6 * share * mass : 0,
+      heat < 200 ? (ice * share * mass) / ices : heat === 350 ? (1 - ice) * share * mass : 0,
     ),
   });
   const since = whole * MEGAYEAR;
   const planet = {
-    ...{ mass, orbit, stretch: 0, made: { gas, water: 0.2 }, moons: [], done: since },
+    ...{ mass, orbit, stretch: 0, made: { gas, water: ice / 2 }, moons: [], done: since },
     levels: [{ time: since, mass: 1, gas: 1 }],
     history: {
       ...{ origin: 0, since, orbit, solids: mass, gas: gas * mass, joinings: [], marks: [] },
@@ -324,9 +340,9 @@ const gatheredBy = (whole: number): World => {
     },
   };
   return {
-    label: `an icy planet of 0.26 Earths at 9 AU, whole ${whole} million years after the first solids`,
-    age: since + 0.5 * MEGAYEAR,
-    layout: { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] },
+    label: `an icy planet of ${earths} Earths at ${units} AU, whole ${whole} million years after the first solids`,
+    age: since + after * MEGAYEAR,
+    layout: { star: { mass: suns * SUN_MASS }, zones: [{ planets: [planet] }] },
   };
 };
 
@@ -558,4 +574,34 @@ test("a claim with a todo is told once it holds, and never while it does not", (
     assert.deepEqual(toldWith(faults[id].shown), [], id);
     assert.equal(toldWith(faults[id].gone).length, 1, id);
   }
+});
+
+test("lava lies far from a star where hydrogen holds back the heat of aluminium 26, and not once either is gone", () => {
+  const plan = planOf(gatheredBy(1.16, UNDER_HYDROGEN));
+  const saidOf = (change: (physics: Physics) => void) => {
+    const system = tracedSystem(1, plan);
+    change(system.bodies[1].physics);
+    const tally: Tally = {};
+    const asked = { seed: 1, system, survey: surveySystem(1, plan) };
+    const { broken } = claimed(asked, LAVA.layout, tally, [LAVA]);
+    return { broken: broken.length, aluminium: tally["claim-lava-aluminium"] ?? 0 };
+  };
+  assert.deepEqual(
+    saidOf(() => {}),
+    { broken: 0, aluminium: 1 },
+  );
+  assert.deepEqual(
+    saidOf((physics) => {
+      physics.age = 10 * MEGAYEAR;
+    }),
+    { broken: 1, aluminium: 0 },
+  );
+  assert.deepEqual(
+    saidOf((physics) => {
+      const [hydrogen] = physics.gases;
+      physics.gases = physics.gases.map((share, at) => (at === 0 ? 0 : share / (1 - hydrogen)));
+      physics.air *= 1 - hydrogen;
+    }),
+    { broken: 1, aluminium: 0 },
+  );
 });
