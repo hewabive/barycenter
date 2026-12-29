@@ -34,9 +34,10 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [disk-1d](disk-1d.md): the gas along its radius; [the gap some have](disk-gap.md)
 - [dust](dust.md): planetesimals, [of clumps](ring-planetesimals.md); [baking](baking.md)
 - [dry-rock](dry-rock.md): where inner rock is born
-- [cores](cores.md): one core in the gas: its pebbles, planetesimals, gas and steps
+- [cores](cores.md): one core in the gas
+- [off-round](off-round.md): how bodies lean, what it does
 - [core-gas](core-gas.md): gas entering a core past its gap and leaving its disk
-- [core-checks](core-checks.md): one core's track against published ones, giants by iron round made disks
+- [core-checks](core-checks.md): one core against published tracks, giants by iron
 - [migration](migration.md): torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): a core's gas, solved and tabled, its gap from NGPPS
 - [envelope-loss](envelope-loss.md): gas lost as a disk clears and by hard light

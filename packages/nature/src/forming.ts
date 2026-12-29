@@ -671,6 +671,8 @@ export function formingOf(
       gas: heavy.core.state.gas,
       eccentricity: heavy.core.state.eccentricity,
       inclination: heavy.core.state.inclination,
+      lean:
+        Real.hypot(massOf(low) * one.lean, massOf(high) * two.lean) / (massOf(low) + massOf(high)),
       removed: 0,
       thinned: 0,
       ground: 0,

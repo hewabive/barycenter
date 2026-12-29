@@ -27,6 +27,7 @@ import {
   pebblesTakenOf,
   seedOf,
   stirringOf,
+  strayingOf,
   swarmAfterOf,
   torqueOf,
   weakenedOf,
@@ -649,6 +650,73 @@ test("planetesimals stirred and damped build a core as Fortier and others 2013 i
       );
     });
   }
+});
+
+test("a tenth of an Earth takes four times the pebbles of a round orbit at a stretch of 0.03, the most of all, where Liu and Ormel 2018 find four times (their figure 3)", () => {
+  const passed = { stokes: 0.01, slower: 1e-3, height: 0.03, turbulence: 1e-12 };
+  const takenAt = (stretch: number) =>
+    strayingOf((0.1 * EARTH_MASS) / SUN_MASS, passed, { stretch, lean: 0 });
+  const [round, half, most, over] = [1e-3, 0.01, 0.03, 0.06].map(takenAt);
+  assert.ok(Math.abs(round - 1) < 0.01, `${round}`);
+  assert.ok(Math.abs(most / 4 - 1) < 0.1, `${most}`);
+  assert.ok(half < most && over < most, `${half}, ${most}, ${over}`);
+});
+
+test("where the small bodies of Levison and others 2015 stop, leant by 0.01 to 0.05 at up to 0.005 Earths, a core takes under a hundredth of its pebbles, and where the heavy go on, leant by up to 0.005 from a tenth of an Earth, over half", () => {
+  for (const orbit of [4, 8, 15]) {
+    const height = 0.047 * orbit ** (2 / 7);
+    const slower = 0.5 * height * height * (3 - 2 / 7);
+    const passed = { stokes: 0.6, slower, height, turbulence: 4e-3 };
+    const takenAt = (earths: number, lean: number) =>
+      strayingOf((earths * EARTH_MASS) / SUN_MASS, passed, { stretch: 2 * lean, lean });
+    for (const lean of [0.01, 0.02, 0.05]) {
+      for (const earths of [1e-4, 1e-3, 5e-3]) {
+        const small = takenAt(earths, lean);
+        assert.ok(small >= 0 && small < 0.01, `${orbit} AU, ${earths} Earths, ${lean}: ${small}`);
+      }
+    }
+    for (const [earths, lean] of [
+      [0.1, 2e-4],
+      [0.1, 5e-3],
+      [0.3, 3e-3],
+      [1, 1e-5],
+    ]) {
+      const heavy = takenAt(earths, lean);
+      assert.ok(heavy > 0.5, `${orbit} AU, ${earths} Earths, ${lean}: ${heavy}`);
+    }
+  }
+});
+
+test("a core is born with the tilt its planetesimals leave it by the root of the ratio of their masses, loses more of it as the gas levels it and as it eats, and never holds less than theirs", () => {
+  const disk = fortierDisk(1e5);
+  const seed = { mass: 0.01 * EARTH_MASS, orbit: FORTIER.orbit, time: 0, edge: 0.1 * AU };
+  const peer = (4 / 3) * Math.PI * 1e15 * 1000;
+  const floorOf = ({ state }: Core) =>
+    Math.sqrt((state.inclination * peer) / (state.solids + state.gas));
+  const born = coreOf(seed, disk);
+  const cold = born.rates.cold ** 2 / 4;
+  assert.ok(Math.abs(born.state.lean / Math.sqrt((cold * peer) / seed.mass) - 1) < 1e-9);
+  const leftAt = (stepShare: number) => {
+    const core = coreOf(seed, disk, stepShare);
+    core.state.lean = 0.01;
+    core.refresh();
+    let [levelled, steps] = [0, 0];
+    while (core.state.time < 0.1 * MEGAYEAR) {
+      const { time, solids, gas } = core.state;
+      core.settle();
+      core.step(Math.min(core.spanOf(), 0.1 * MEGAYEAR - time));
+      levelled += (0.544 / 0.78) * (core.middle?.rounding ?? 0) * (core.state.time - time);
+      levelled += Math.log((core.state.solids + core.state.gas) / (solids + gas));
+      core.refresh();
+      assert.ok(core.state.lean >= 0.99 * floorOf(core), `${core.state.lean}`);
+      steps++;
+    }
+    return { lean: core.state.lean, told: 0.01 * Math.exp(-levelled), steps };
+  };
+  const [whole, fine] = [1, 1 / 8].map(leftAt);
+  assert.ok(whole.steps < fine.steps && whole.lean < 0.01, `${whole.steps}, ${whole.lean}`);
+  assert.ok(Math.abs(fine.lean / fine.told - 1) < 0.02, `${fine.lean} for ${fine.told}`);
+  assert.ok(Math.abs(whole.lean / fine.lean - 1) < 0.05, `${whole.lean} for ${fine.lean}`);
 });
 
 test("stirring stays finite and tends to 73 along the plane as the tilt goes to nought", () => {

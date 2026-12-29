@@ -41,6 +41,11 @@ export interface Torque {
   corotation: number;
 }
 
+export interface Path {
+  stretch: number;
+  lean: number;
+}
+
 export interface Pebbles {
   stokes: number;
   layer: number;
@@ -122,11 +127,14 @@ const SWARM_NUDGE = 1e-6;
 const NUDGED = 1 + SWARM_NUDGE;
 const NUDGED_LOG = Real.log(NUDGED);
 const HILL_STOKES = 0.1;
+const ROUND: Path = { stretch: 0, lean: 0 };
 const SETTLED = { mass: 4, tail: 0.65, most: 2 };
 const PASSED = { reach: 1.7, speed: 3.2, wind: 0.7, steep: 5 };
 const ISOLATION = { share: (25 * EARTH_MASS) / SUN_MASS, height: 0.05, turbulence: 1e-3 };
 const GAP = { depth: 0.04, corotation: 20 };
 const ROUNDING = 0.78;
+const LEVELLING = 0.544;
+const STRAYING = { flat: 0.32, thick: 0.39, bent: 5.7, shear: 0.52, along: 0.76, across: 0.68 };
 const SWEPT = { along: 0.868, across: 0.088, nudge: 1e-4 };
 const WEAKENING = { turned: 2.02, low: 2.25, power: 1.2, high: 2.84, half: 0.5, least: 0.01 };
 const CAPTURE = 0.29;
@@ -178,6 +186,7 @@ export interface CoreState {
   gas: number;
   eccentricity: number;
   inclination: number;
+  lean: number;
   removed: number;
   thinned: number;
   ground: number;
@@ -220,6 +229,7 @@ export interface CoreRates {
   stirred: [number, number];
   damped: [number, number];
   cold: number;
+  peer: number;
   squares: [number, number];
   pull: [number, number];
   bend: [number, number];
@@ -271,6 +281,7 @@ const restingRates = (): CoreRates => ({
   stirred: [0, 0],
   damped: [0, 0],
   cold: 0,
+  peer: 0,
   squares: [0, 0],
   pull: [0, 0],
   bend: [0, 0],
@@ -849,11 +860,42 @@ export function haltOf(edge: number, mass: number, star: number): number {
   return edge / (1 - drinkingReachOf(mass, star));
 }
 
+const sharedLeanOf = (square: number, peer: number, mass: number) =>
+  Math.sqrt((square * peer) / Math.max(peer, mass));
+
+export function strayingOf(
+  ratio: number,
+  { stokes, slower, height, turbulence }: Omit<Pebbles, "layer">,
+  { stretch, lean }: Path,
+): number {
+  if (!(stretch > 0 || lean > 0)) {
+    return 1;
+  }
+  const headwind = Math.abs(slower);
+  const cube = Real.pow(headwind, 3);
+  const circling =
+    (headwind * cube) / (cube + STRAYING.bent * ratio * stokes) +
+    STRAYING.shear * Real.cbrt(ratio * stokes);
+  const settling = Real.cbrt(ratio / stokes);
+  const thick = height * Math.sqrt(turbulence / (turbulence + stokes));
+  const takenAt = (along: number, tilt: number) => {
+    const across = STRAYING.across * tilt;
+    const settled = Real.exp(-(along * along + across * across) / (2 * settling * settling));
+    const above = -(Math.PI / 2) * tilt * tilt * Real.expm1(-tilt / (2 * thick));
+    const flat = STRAYING.flat * Math.sqrt((ratio / stokes) * along) * settled;
+    const deep = (STRAYING.thick * ratio * settled * settled) / Math.sqrt(thick * thick + above);
+    return (flat * deep) / Math.sqrt(flat * flat + deep * deep);
+  };
+  const strayed = takenAt(Math.max(circling, STRAYING.along * stretch), lean);
+  return strayed > 0 ? strayed / takenAt(circling, 0) : 0;
+}
+
 export function pebblesTakenOf(
   ratio: number,
   orbit: number,
   turn: number,
   pebbles: Pebbles,
+  path: Path = ROUND,
   capture = 0,
 ) {
   const { stokes, layer, height, turbulence } = pebbles;
@@ -870,7 +912,7 @@ export function pebblesTakenOf(
   const thick = height * orbit * Math.min(1, Math.sqrt(turbulence / stokes));
   const sweptBy = (half: number, speed: number) =>
     2 * half * speed * layer * Math.min(1, (Math.PI * half) / (2 * Math.sqrt(2 * Math.PI) * thick));
-  const settled = sweptBy(reach, passing);
+  const settled = sweptBy(reach, passing) * strayingOf(ratio, pebbles, path);
   if (!(capture > 0)) {
     return settled;
   }
@@ -934,18 +976,19 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       torqueOf(place, ratio, churning * thin, coolingOf(place, orbit, star));
     const waved = (ratio * orbit * orbit * turn) / (star * thin * opened);
     const wave = waved * surface;
+    const path = { stretch: growing.stretch, lean: state.lean };
     let pebbles = 0;
     if (growing.isolated === undefined && place.layer > 0) {
       const slower = 0.5 * thin * fall;
       const lying = { stokes, layer: place.layer, slower, height, turbulence };
-      pebbles = pebblesTakenOf(ratio, orbit, turn, lying);
+      pebbles = pebblesTakenOf(ratio, orbit, turn, lying, path);
     } else if (growing.isolated === undefined && flux > 0) {
       const slower = 0.5 * thin * fall;
       const headwind = slower * orbit * turn;
       const speed = (2 * stokes * headwind + 1.5 * flow * (spread / orbit)) / (1 + stokes * stokes);
       const layer = flux / (2 * Math.PI * orbit * speed);
       const lying = { stokes, layer, slower, height, turbulence };
-      pebbles = Math.min(flux, pebblesTakenOf(ratio, orbit, turn, lying));
+      pebbles = Math.min(flux, pebblesTakenOf(ratio, orbit, turn, lying, path));
     }
     const hill = orbit * Real.cbrt(mass / (3 * star));
     const half = PLANETESIMALS.zone * hill;
@@ -1060,7 +1103,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         turbulence,
       };
       const reach = caughtAt(rate, piece, 0) + piece;
-      mill.pace = pebblesTakenOf(ratio, orbit, turn, lying, reach) / width;
+      mill.pace = pebblesTakenOf(ratio, orbit, turn, lying, path, reach) / width;
     }
     const reaching = entryOf(mass, star, orbit, height, churning);
     const passing = 3 * Math.PI * flow * spread;
@@ -1140,6 +1183,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       stirred,
       damped,
       cold,
+      peer: held > 0 ? (4 / 3) * Math.PI * Real.pow(place.size, 3) * place.bulk : 0,
       squares: at,
       pull,
       bend,
@@ -1171,22 +1215,30 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const pebbles = rates.pebbles * span;
     const pieces = mill.fed * span;
     const taken = pace > 0 ? share * removed + pebbles + pieces : rates.solids * span;
+    const solids = from.solids + taken;
+    const gas =
+      rates.filling === null
+        ? from.gas
+        : filledAfterOf(
+            { ...rates.filling, solids: span > 0 ? taken / span : rates.solids },
+            from.gas,
+            span,
+            solids,
+          );
+    const mass = solids + gas;
+    const levelled = Real.exp((-LEVELLING / ROUNDING) * rates.rounding * span);
     return {
       time: from.time + span,
       orbit,
-      solids: from.solids + taken,
+      solids,
       pebbles: from.pebbles + pebbles,
-      gas:
-        rates.filling === null
-          ? from.gas
-          : filledAfterOf(
-              { ...rates.filling, solids: span > 0 ? taken / span : rates.solids },
-              from.gas,
-              span,
-              from.solids + taken,
-            ),
+      gas,
       eccentricity,
       inclination,
+      lean: Math.max(
+        (from.lean * levelled * (from.solids + from.gas)) / mass,
+        sharedLeanOf(inclination, rates.peer, mass),
+      ),
       removed: from.removed + removed,
       thinned,
       ground: from.ground + ground,
@@ -1222,6 +1274,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     gas: 0,
     eccentricity: Real.pow(seed.stirred ?? 0, 2),
     inclination: Real.pow(seed.stirred ?? 0, 2) / 4,
+    lean: 0,
     removed: 0,
     thinned: 0,
     ground: 0,
@@ -1343,6 +1396,12 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       return span;
     },
   };
+  growing.refresh();
+  growing.state.lean = sharedLeanOf(
+    squaresOf(growing.state, growing.rates)[1],
+    growing.rates.peer,
+    seed.mass,
+  );
   growing.refresh();
   return growing;
 }

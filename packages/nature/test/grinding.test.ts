@@ -210,7 +210,14 @@ function sharePassing(orbit: number, mass: number, size: number): number {
   const passing = (2e-4 * EARTH_MASS) / YEAR;
   let [reach, share] = [core, 0];
   for (let pass = 0; pass < 20; pass++) {
-    const rate = pebblesTakenOf(mass / SUN_MASS, orbit, turn, lying, reach);
+    const rate = pebblesTakenOf(
+      mass / SUN_MASS,
+      orbit,
+      turn,
+      lying,
+      { stretch: 0, lean: 0 },
+      reach,
+    );
     share = 1 - Math.exp(-rate / (2 * Math.PI * orbit * drift));
     const fed = Math.max(1e-7, share) * passing;
     reach = captureOf(mass, core, hill, gas, heat, fed, size, PLANETESIMALS.icy, 0) + size;

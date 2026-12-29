@@ -44,6 +44,7 @@ import { bandOf, noHours, type Swarm, swarmOf } from "../src/swarm.ts";
 import { sweptOf } from "../src/sweep.ts";
 import type { Physics } from "../src/types.ts";
 import { BORN_SHARE } from "../src/water.ts";
+import { GROWS_WITH_GAS, laidAs } from "./worlds.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -709,9 +710,8 @@ const levelsOf = ({ before, mass, lost }: Physics) => [
   ...(before ?? []).map((level) => ({ done: level.done, mass: level.mass })),
   { done: null, mass: mass + lost },
 ];
-const recordsIn = (seed: number, isAsked: (gas: number) => boolean, suns = 0.2) => {
+const recordsOf = (reads: Body[][], whose: string, isAsked: (gas: number) => boolean) => {
   let [read, grew, late] = [0, 0, 0];
-  const reads = readsOf(seed, suns);
   for (const [at, early] of reads.entries()) {
     for (const { name, parent, freed, physics } of reads.slice(at + 1).flat()) {
       const first = early.find((body) => body.name === name)?.physics;
@@ -726,7 +726,7 @@ const recordsIn = (seed: number, isAsked: (gas: number) => boolean, suns = 0.2) 
         continue;
       }
       const [told, whole] = [first, physics].map(levelsOf);
-      const label = `seed ${seed}, ${name}`;
+      const label = `${whose}, ${name}`;
       const shown = told.length - 1;
       assert.deepEqual(told.slice(0, shown), whole.slice(0, shown), label);
       assert.ok(near(told[shown].mass, whole[shown].mass, UNTOLD), label);
@@ -736,6 +736,8 @@ const recordsIn = (seed: number, isAsked: (gas: number) => boolean, suns = 0.2) 
   }
   return { read, grew, late };
 };
+const recordsIn = (seed: number, isAsked: (gas: number) => boolean, suns = 0.2) =>
+  recordsOf(readsOf(seed, suns), `seed ${seed}`, isAsked);
 
 test("a planet with a ground has one record of its growth at whatever age its system is read, if under a hundredth of it is gas: an earlier read tells the first levels of a later one and shows the next", () => {
   const found = [2, 3, 4, 5, 6, 7, 8].map((seed) => recordsIn(seed, (gas) => gas < GAS_BEARING));
@@ -749,11 +751,16 @@ test("a planet with a ground has one record of its growth at whatever age its sy
 });
 
 test("a planet with a ground and a hundredth of gas or more has one record of its growth too", () => {
+  const isAsked = (gas: number) => gas >= GAS_BEARING;
+  const laid = [0.1, 1, 5].map((age) => laidAs(GROWS_WITH_GAS, age * GIGAYEAR).bodies);
   const found = [
-    [0.2, 7],
-    [0.4, 5],
-    [0.4, 8],
-  ].map(([suns, seed]) => recordsIn(seed, (gas) => gas >= GAS_BEARING, suns));
+    ...[
+      [0.4, 2],
+      [0.4, 3],
+      [0.4, 8],
+    ].map(([suns, seed]) => recordsIn(seed, isAsked, suns)),
+    recordsOf(laid, GROWS_WITH_GAS.label, isAsked),
+  ];
   const [read, grew] = (["read", "grew"] as const).map((key) =>
     sumOf(found.map((one) => one[key])),
   );

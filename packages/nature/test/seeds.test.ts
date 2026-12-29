@@ -183,7 +183,7 @@ test("where a ring makes a heavier body than its seed has grown to, the old seed
   const [orbit, body, end] = [20 * AU, 1e-3, 1e6 * YEAR];
   const lots = [0.1, 0.35, 0.6, 0.85];
   const solids = (time: number) => 5 * lots.filter((lot) => time >= lot * end).length;
-  const sheet = { orbit, gas: 20, body, start: [], end, solids, flux: (1e-6 * EARTH_MASS) / YEAR };
+  const sheet = { orbit, gas: 20, body, start: [], end, solids, flux: (5e-6 * EARTH_MASS) / YEAR };
   const bandAt = (heat: number) => FREEZING.findIndex((freezing) => heat <= freezing);
   const [icy, dry] = [bandAt(LOREK.heat * 20 ** -LOREK.cooling), bandAt(200)];
   for (const step of [1, 0.5]) {

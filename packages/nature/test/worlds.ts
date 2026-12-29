@@ -1947,6 +1947,33 @@ export const ICY_BY_DWARF: World = {
   layout: thrownWith(0.12, { orbit: 0.34, mass: 0.4, stretch: 0.5 }, 0.001),
 };
 
+export const GROWS_WITH_GAS: World = {
+  label: "a planet of 0.24 Earths by 0.2 Suns that doubles in two steps after its gas is bound",
+  age: 5 * GIGAYEAR,
+  layout: {
+    star: { mass: 0.2 * SUN_MASS },
+    prime: 5 * GIGAYEAR,
+    zones: [
+      {
+        planets: [
+          {
+            orbit: ASTRONOMICAL_UNIT,
+            mass: 0.24 * EARTH_MASS,
+            made: { gas: 0.0054 },
+            done: 2 * GIGAYEAR,
+            levels: [
+              { time: 1e7 * YEAR, mass: 0.47, gas: 1 },
+              { time: 0.5 * GIGAYEAR, mass: 0.75, gas: 1 },
+              { time: 2 * GIGAYEAR, mass: 1, gas: 1 },
+            ],
+            moons: [],
+          },
+        ],
+      },
+    ],
+  },
+};
+
 export const LEANING_PAIR: World = {
   label:
     "a leaning companion, a planet round each star and one round both, one of them merged late",
