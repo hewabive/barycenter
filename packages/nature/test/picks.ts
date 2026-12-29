@@ -21,7 +21,6 @@ const BIG = 2.5 * SUN_MASS;
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
 const MELTED = 0.5;
-const RAIN_FINE = 1e-4;
 
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 
@@ -99,11 +98,6 @@ export function dwarfedOf(body: Body, system: Sketch): number | null {
   return step !== undefined && steamy(step) ? last : null;
 }
 
-export function steamStepOf(body: Body): Surface {
-  const steps = pastOf(body).filter(steamy);
-  return steps[Math.floor(steps.length / 2)];
-}
-
 export const PICKS = {
   bigInBelt: {
     plan: BIG_YOUNG,
@@ -127,19 +121,12 @@ export const PICKS = {
   },
   moonedBeside: {
     plan: { star: null },
-    most: 300,
+    most: 100,
     count: 1,
     where: (body, system) =>
       onRoot(body, system) &&
       firstMoonOf(body, system) !== undefined &&
       besideOf(body, system) !== undefined,
-  },
-  rainFine: {
-    plan: { star: null },
-    most: 300,
-    count: 1,
-    where: ({ physics }) =>
-      (physics.rain?.fall ?? []).some((depth) => depth > 0 && depth < RAIN_FINE),
   },
   carbonBooked: {
     plan: WILD_OWN,

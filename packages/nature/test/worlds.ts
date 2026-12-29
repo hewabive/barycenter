@@ -1084,6 +1084,30 @@ export const OVAL_HOSTED: World[] = [
   ),
 );
 
+export const FINELY_RAINED: World[] = [
+  heldBy(
+    "a hot ocean world held by a star of 0.244 Suns",
+    0.244,
+    2.57,
+    [[0.126, 1.86, 0.141, 0.0535]],
+    ICY,
+  ),
+  heldBy(
+    "a smaller ocean world held by a star of 0.244 Suns",
+    0.244,
+    2.57,
+    [[0.126, 1.4, 0.141, 0.0535]],
+    ICY,
+  ),
+  heldBy(
+    "an ocean world held closer by a star of 0.244 Suns",
+    0.244,
+    2.57,
+    [[0.115, 1.86, 0.141, 0.0535]],
+    ICY,
+  ),
+];
+
 export const SEAS_BY_TURNS: World[] = [
   steamedBy(0.19, 4.8, [0.23, 0.16, 0.017]),
   steamedBy(0.19, 4.8, [0.23, 0.2, 0.017]),

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { sketchSystem } from "@barycenter/nature";
 import { type ClientMessage, PROTOCOL, type ServerMessage } from "@barycenter/protocol";
-import { examplesOf } from "../../nature/test/examples.ts";
+import { FINELY_RAINED, laidAs } from "../../nature/test/worlds.ts";
 import { type RunningServer, type ServerOptions, startServer } from "../src/index.ts";
 import { encode } from "../src/server.ts";
 
@@ -121,9 +121,8 @@ test("what nature says of a body keeps its digits on the wire", async () => {
     const welcome = await client.next("welcome");
     const { outline } = welcome;
     let rained = 0;
-    const fine = examplesOf("rainFine").map(({ seed }) => seed);
-    for (const seed of [1, 2, 3, 4, 6, 31, 36, ...fine]) {
-      const { bodies } = sketchSystem(seed, { star: null });
+    const wild = [1, 2, 3, 4, 6, 31, 36].map((seed) => sketchSystem(seed, { star: null }));
+    for (const { bodies } of [...wild, ...FINELY_RAINED.map((world) => laidAs(world))]) {
       const system = { ...outline.system, bodies };
       const sent = encode({ ...welcome, outline: { ...outline, system } });
       const received = (JSON.parse(sent) as typeof welcome).outline.system.bodies;
