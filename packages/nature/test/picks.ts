@@ -1,5 +1,4 @@
 import { spent } from "../census/claims/measures.ts";
-import { warmthOf } from "../src/heat.ts";
 import {
   type Body,
   type Plan,
@@ -14,7 +13,6 @@ import {
   condensesAt,
   floodedOf,
   GIGAYEAR,
-  givenOff,
   MELTING,
   moltenOf,
   SUN_MASS,
@@ -24,7 +22,6 @@ import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
-import { iceAlbedo } from "../src/whiteness.ts";
 import { legsOf } from "./systems.ts";
 
 export interface Pick {
@@ -49,13 +46,8 @@ const BIG_PRIME: Plan = { star: BIG };
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
 const WILD_THIRD: Plan = { star: null, age: 3 * GIGAYEAR };
-const WILD_EARLY: Plan = { star: null, age: 0.6 * GIGAYEAR };
 const WATER_READ = 8 * GIGAYEAR;
 const WATER_LOST = 1e-3;
-const WARMING_READS = [0.75, 0.85, 0.94].map((age) => age * GIGAYEAR);
-const FROZEN_HEAT = 255;
-const STAR_SHARE = 0.9;
-const TAKEN_RISE = 1e-3;
 const LENT = 0.5;
 const LEANING = 0.2;
 const HOT = 1800;
@@ -247,37 +239,6 @@ function lostWater(body: Body, seed: number): boolean {
   );
 }
 
-function takenBy(body: Body, { bodies }: Sketch): number | null {
-  if (body.parent === null) {
-    return null;
-  }
-  const host = bodies[body.parent].physics;
-  const flow = warmthOf(body.physics, host)?.flow ?? 0;
-  const [, brightestIce] = iceAlbedo(host.heat);
-  const taken = (body.physics.light * (1 - brightestIce)) / 4 + flow;
-  return 1 - flow / givenOff(body.physics.heat) >= STAR_SHARE ? taken : null;
-}
-
-function warmedByStar(body: Body, system: Sketch, seed: number): boolean {
-  const frozen = (one: Body) => one.physics.bands?.ice === 1 && one.physics.heat < FROZEN_HEAT;
-  let taken = takenBy(body, system);
-  if (!onRoot(body, system) || !solid(body) || !frozen(body) || taken === null) {
-    return false;
-  }
-  for (const age of WARMING_READS) {
-    const then = laidAt(seed, WILD_EARLY, age);
-    const again = then.bodies.find(({ name }) => name === body.name);
-    const now = again === undefined ? null : takenBy(again, then);
-    const struck = again?.physics.impacts?.since !== body.physics.impacts?.since;
-    const caught = again?.physics.bands?.facing !== body.physics.bands?.facing;
-    if (now === null || struck || caught || now < (1 + TAKEN_RISE) * taken) {
-      return false;
-    }
-    taken = now;
-  }
-  return true;
-}
-
 export const PICKS = {
   bigPlanetLit: {
     plan: BIG_LATE,
@@ -423,12 +384,6 @@ export const PICKS = {
     most: 200,
     count: 2,
     where: (body, _, seed) => solid(body) && pastOf(body).length > 1 && lostWater(body, seed),
-  },
-  warmedByStar: {
-    plan: WILD_EARLY,
-    most: 300,
-    count: 1,
-    where: (body, system, seed) => warmedByStar(body, system, seed),
   },
   carbonBooked: {
     plan: WILD_OWN,

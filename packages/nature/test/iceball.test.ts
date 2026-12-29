@@ -5,7 +5,7 @@ import { audits } from "../src/books.ts";
 import type { Hoard } from "../src/carbon.ts";
 import { BANDS, MIDDLES, SIZES, WEIGHTS } from "../src/grid.ts";
 import { iceballHeats, vaporHeat, vaporSent, vaporSlope } from "../src/iceball.ts";
-import { createSystem, GIGAYEAR } from "../src/index.ts";
+import { createSystem, GIGAYEAR, warmthOf } from "../src/index.ts";
 import { vaporOf } from "../src/phases.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -13,6 +13,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   floodedOf,
+  givenOff,
   gravityOf,
   MELTING,
   runawayLight,
@@ -30,9 +31,7 @@ import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
 import { OCEAN } from "./coldworlds.ts";
-import { examplesOf } from "./examples.ts";
 import { spread } from "./spread.ts";
-import { sketched } from "./systems.ts";
 import { showsWaterUnderVapor, type Watered } from "./watered.ts";
 import { laidAs, planetOf } from "./worlds.ts";
 
@@ -764,23 +763,46 @@ test("small frozen worlds that thaw as their Sun brightens, short of the light o
   }
 });
 
-test("a frozen world held to its star throughout or never warms as its star brightens and stays frozen whole short of the melt of its own ice", () => {
-  for (const { seed, name, label, body } of examplesOf("warmedByStar")) {
-    const reads = [body.physics];
-    for (const age of [0.75, 0.85, 0.94]) {
-      const later = sketched(seed, { star: null, age: age * GIGAYEAR }).bodies;
-      const again = later.find((one) => one.name === name);
-      assert.ok(again !== undefined, `${label} at ${age}`);
-      reads.push(again.physics);
-    }
-    for (let at = 1; at < reads.length; at++) {
-      assert.equal(reads[at].bands?.facing, body.physics.bands?.facing, label);
-      assert.ok(
-        reads[at].heat > reads[at - 1].heat && reads[at].heat < 255,
-        `${label}: ${reads[at].heat}`,
+const WARMED_BY_STAR = [
+  { orbit: 0.26, earths: 0.78, water: 0.143 },
+  { orbit: 0.28, earths: 0.78, water: 0.143 },
+  { orbit: 0.3, earths: 0.78, water: 0.143 },
+  { orbit: 0.26, earths: 0.6, water: 0.143 },
+  { orbit: 0.26, earths: 1, water: 0.143 },
+  { orbit: 0.26, earths: 0.78, water: 0.08 },
+  { orbit: 0.26, earths: 0.78, water: 0.25 },
+  { orbit: 0.26, earths: 0.78, water: 0.143, tied: true },
+];
+const WARMED_TURN = 11.8 * 3600;
+
+test("a frozen world held to its star throughout or never warms as its star brightens and stays frozen whole short of the melt of its own ice", async (t) => {
+  for (const world of WARMED_BY_STAR) {
+    const { orbit, earths, water, tied = false } = world;
+    const hold = tied ? "held" : "never held";
+    await t.test(`${earths} Earths, ${water} of it water, at ${orbit} AU, ${hold}`, () => {
+      const reads = [0.6, 0.75, 0.85, 0.94].map((age) =>
+        probeOf({
+          suns: 0.463,
+          ...world,
+          beyond: true,
+          ...(tied ? {} : { turn: WARMED_TURN }),
+          age: age * GIGAYEAR,
+        }),
       );
-      assert.ok(wholly(reads[at].bands?.ice), label);
-    }
+      for (const physics of reads) {
+        assert.equal(physics.bands?.facing, tied);
+        const flow = warmthOf(physics, null)?.flow ?? 0;
+        assert.ok(flow < 0.1 * givenOff(physics.heat), `${flow} W/m² of its own`);
+      }
+      for (let at = 1; at < reads.length; at++) {
+        assert.ok(reads[at].light > reads[at - 1].light, `${reads[at].light} W/m²`);
+        assert.ok(
+          reads[at].heat > reads[at - 1].heat && reads[at].heat < 255,
+          `${reads[at].heat} K`,
+        );
+        assert.ok(wholly(reads[at].bands?.ice));
+      }
+    });
   }
 });
 
