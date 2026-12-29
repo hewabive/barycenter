@@ -219,8 +219,8 @@ test("a chain drawn off at its outer link holds while the member between can pas
   assert.equal(yieldingOf(pairAt(0, -1e-6), [stepOf(4)], SUN_MASS), undefined);
   assert.equal(yieldingOf(pairAt(-1e-6, 0), [stepOf(4)], SUN_MASS), 0);
 });
-test("the stretches of a pair stand as its Laplace coefficients say for every step a core is caught at (Deck and Batygin 2015, their equation 11)", () => {
-  for (const fast of [2, 3, 4, 5, 6, 7, 8]) {
+test("the stretches of a pair stand as its Laplace coefficients say for every step from 2:1 to 16:15 (Deck and Batygin 2015, their equation 11)", () => {
+  for (const fast of Array.from({ length: 15 }, (_, index) => index + 2)) {
     const bodies = [
       { share: 4e-6, pace: 0, rounding: 1e-4 },
       { share: 5e-6, pace: -1e-6, rounding: 1e-4 },

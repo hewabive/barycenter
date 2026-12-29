@@ -38,6 +38,14 @@ const OUTER_PULLS: Record<number, number> = {
   6: 4.885,
   7: 5.686,
   8: 6.488,
+  9: 7.289,
+  10: 8.091,
+  11: 8.892,
+  12: 9.694,
+  13: 10.496,
+  14: 11.298,
+  15: 12.1,
+  16: 12.902,
 };
 
 const weightOf = ({ mass, orbit }: Pick<Linked, "mass" | "orbit">) => mass * Math.sqrt(orbit);
