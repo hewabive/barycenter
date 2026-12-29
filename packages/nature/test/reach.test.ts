@@ -4,7 +4,9 @@ import { Session } from "node:inspector/promises";
 import { test } from "node:test";
 import {
   formingReach,
+  outsideHead,
   type Reach,
+  reachOf,
   readingReach,
   sweepsFilesNow,
   sweepsReach,
@@ -100,6 +102,44 @@ test("the key of a forming sheet holds how disks form and none of what reads the
     for (const name of readers) {
       assert.ok(!kept.has(new URL(name, NATURE).href), name);
     }
+  }
+});
+
+test("another issue or other words of a row leave the key of a forming sheet and what lets a share carry it, another bound or figure moves both", () => {
+  const headsWith = (name = "", from = /^/, to = "") => {
+    const reach = reachOf([new URL("bin/forming.ts", NATURE)], new Set(), (file) => {
+      const text = readFileSync(file, "utf8");
+      if (file.href !== `${NATURE}${name}`) {
+        return text;
+      }
+      assert.match(text, from, `${name} holds ${from}`);
+      return text.replace(from, to);
+    });
+    return [reach.head, outsideHead(reach)];
+  };
+  const plain = headsWith();
+  const named: [string, RegExp, string][] = [
+    ["forming/rows.ts", /INNER_ISSUE = \d+/, "INNER_ISSUE = 1"],
+    ["forming/rows.ts", /issues: \{ module: \{ low: COLD_GIANTS_ISSUE \} \}/, "issues: {}"],
+    ["forming/rows.ts", /says: "giants of 30 to 6000 Earths there/, 'says: "giants'],
+    ["forming/rows.ts", /says: `giants of 30 to 6000 Earths a hundred/, "says: `giants a hundred"],
+    ["forming/stars.ts", /RISE_ISSUE = \d+/, "RISE_ISSUE = 1"],
+    ["forming/stars.ts", /says: `subgiants of/, "says: `stars of"],
+    ["forming/stars.ts", /says: "?[^"]*"planets of 1 to 4 Earth radii/s, 'says: "planets'],
+  ];
+  for (const [name, from, to] of named) {
+    assert.deepEqual(headsWith(name, from, to), plain, `${from}`);
+  }
+  const counted: [string, RegExp, string][] = [
+    ["forming/rows.ts", /HOT = \{ days: 10/, "HOT = { days: 11"],
+    ["forming/rows.ts", /giants: 16\.6/, "giants: 16.7"],
+    ["forming/rows.ts", /MISS_MOST = /, "MISS_MOST = 2 * "],
+    ["forming/stars.ts", /\[0\.0281, 0\.0508\]/, "[0.0281, 0.0509]"],
+  ];
+  for (const [name, from, to] of counted) {
+    const [head, outside] = headsWith(name, from, to);
+    assert.notEqual(head, plain[0], `${from}`);
+    assert.notEqual(outside, plain[1], `${from}`);
   }
 });
 

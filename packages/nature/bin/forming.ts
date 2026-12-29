@@ -389,6 +389,10 @@ function unread({ read: _, ...disk }: Disk): Disk {
   return { ...disk, cost: 0 };
 }
 
+function wordless(judged: Judged | StarJudged): unknown {
+  return { ...judged, rows: judged.rows.map(({ says: _, issues: __, ...row }) => row) };
+}
+
 function shareDigestOf(
   given: Disk[],
   reading: number | null,
@@ -403,9 +407,9 @@ function shareDigestOf(
   const seeds = disks.map((_, index) => at + index * SHARES);
   return digestOf([
     disks,
-    stars ? starJudgedOf(read, layout, draws) : judgedOf(disks, layout, draws),
+    wordless(stars ? starJudgedOf(read, layout, draws) : judgedOf(disks, layout, draws)),
     stars ? starSaid(read, seeds) : linesOf(disks, LAYOUTS[layout].forms),
-    conservedOf(disks),
+    conservedOf(disks).map(({ id, count }) => ({ id, count })),
   ]);
 }
 

@@ -27,6 +27,7 @@ export interface Reach {
   declarations: number;
   files: number;
   kept: Map<string, [number, number][]>;
+  said: Map<string, string[]>;
 }
 
 type Parsed = Omit<Statement, "start" | "end" | "text" | "words">;
@@ -53,6 +54,9 @@ const LINKED = /^(import|export) ?(?:\* ?(?:as ([\w$]+) )?|\{([^}]*)\} ?)from ?"
 const DECLARED = /^(?:export )?(?:async )?(?:function\*? ?([\w$]+)|(?:const|let|var) ([\w$]+))/;
 const ARROW = /^(?:async )?(?:\([^()]*\)|[\w$]+)(?: ?:[^=]*?)? ?=>/;
 const EFFECT = /\bnew\b|\bawait\b|\bdelete\b|[\w$)\]] ?[(`]|\+\+|--|[^=!<>]=(?![=>])/;
+const TOLD = new Set(["says", "issues"]);
+const VALUED = /\s*:/y;
+const ISSUED = /_ISSUE$/;
 const PURE = /\b(?:Math|Real)\.[\w$]+ ?\(/g;
 
 function bindingsOf(listed: string): Statement["bindings"] {
@@ -92,6 +96,7 @@ function scanned(text: string): Statement[] | null {
   const parts: string[] = [];
   const words: string[] = [];
   let [depth, start, at, last] = [0, 0, 0, ""];
+  let telling: { depth: number; nests: number } | null = null;
   const cut = (end: number) => {
     const said = parts.join("").trim();
     if (said !== "") {
@@ -108,7 +113,7 @@ function scanned(text: string): Statement[] | null {
     if (/\s/.test(char)) {
       if (char === "\n" && depth === 0 && nests.length === 0 && !SPLIT.test(text[next] ?? " ")) {
         cut(next);
-      } else if (parts.at(-1) !== " ") {
+      } else if (telling === null && parts.at(-1) !== " ") {
         parts.push(" ");
       }
       at = next;
@@ -148,21 +153,31 @@ function scanned(text: string): Statement[] | null {
         next += 1;
       }
     } else if (word !== undefined) {
-      if (text[at - 1] !== "." || text.slice(at - 3, at) === "...") {
+      if (telling === null && (text[at - 1] !== "." || text.slice(at - 3, at) === "...")) {
         words.push(word);
       }
       next = at + word.length;
+      VALUED.lastIndex = next;
+      if (telling === null && TOLD.has(word) && "{,".includes(last || " ") && VALUED.test(text)) {
+        parts.push(word);
+        telling = { depth, nests: nests.length };
+      }
     } else if (/\d/.test(char)) {
       while (/[\w.]/.test(text[next] ?? "")) {
         next += 1;
       }
     } else {
+      if (telling?.depth === depth && telling.nests === nests.length && ",)]}".includes(char)) {
+        telling = null;
+      }
       depth += "([{".includes(char) ? 1 : ")]}".includes(char) ? -1 : 0;
     }
     if (next > text.length || depth < 0) {
       return null;
     }
-    parts.push(text.slice(at, next));
+    if (telling === null) {
+      parts.push(text.slice(at, next));
+    }
     last = token;
     at = next;
   }
@@ -170,7 +185,13 @@ function scanned(text: string): Statement[] | null {
   return depth === 0 && nests.length === 0 ? found : null;
 }
 
-export function reachOf(entries: URL[], left: ReadonlySet<string> = new Set()): Reach {
+const textOf = (file: URL) => readFileSync(file, "utf8");
+
+export function reachOf(
+  entries: URL[],
+  left: ReadonlySet<string> = new Set(),
+  read = textOf,
+): Reach {
   const modules = new Map<string, Module>();
   const kept = new Map<string, Set<number>>();
   const work: [Module, number][] = [];
@@ -186,7 +207,7 @@ export function reachOf(entries: URL[], left: ReadonlySet<string> = new Set()): 
     if (known !== undefined || left.has(file.href) || !existsSync(file)) {
       return known ?? null;
     }
-    const text = readFileSync(file, "utf8");
+    const text = read(file);
     const statements = file.pathname.endsWith(".ts") ? scanned(text) : null;
     const named = new Map<string, number[]>();
     for (const [at, { name, kind }] of (statements ?? []).entries()) {
@@ -269,22 +290,27 @@ export function reachOf(entries: URL[], left: ReadonlySet<string> = new Set()): 
   }
   const hash = createHash("sha256");
   const ranges = new Map<string, [number, number][]>();
+  const texts = new Map<string, string[]>();
   let declarations = 0;
   for (const href of [...modules.keys()].sort()) {
     const { file, text, statements } = modules.get(href) as Module;
     const marks = [...(kept.get(href) ?? [])]
       .sort((one, two) => one - two)
       .map((at) => (statements ?? [])[at]);
-    const parts = statements === null ? [text] : marks.map(({ text: said }) => said);
+    const parts =
+      statements === null
+        ? [text]
+        : marks.filter(({ name }) => !ISSUED.test(name ?? "")).map(({ text: said }) => said);
     hash.update(`${relative(ROOT, fileURLToPath(file))} ${parts.length}\n${parts.join("\n")}\n`);
     declarations += parts.length;
+    texts.set(href, parts);
     ranges.set(
       href,
       statements === null ? [[0, text.length]] : marks.map(({ start, end }) => [start, end]),
     );
   }
   const head = hash.digest("hex").slice(0, KEPT);
-  return { head, declarations, files: modules.size, kept: ranges };
+  return { head, declarations, files: modules.size, kept: ranges, said: texts };
 }
 
 export function formingReach(adapter: URL, stars: boolean): Reach {
@@ -296,13 +322,11 @@ export function readingReach(): Reach {
   return reachOf([READER]);
 }
 
-export function outsideHead({ kept }: Reach): string {
+export function outsideHead({ said }: Reach): string {
   const hash = createHash("sha256");
-  for (const [href, spans] of kept) {
+  for (const [href, parts] of said) {
     if (!href.startsWith(CORE)) {
-      const text = readFileSync(new URL(href), "utf8");
-      const said = spans.map(([from, to]) => text.slice(from, to));
-      hash.update(`${relative(ROOT, fileURLToPath(href))} ${said.length}\n${said.join("\n")}\n`);
+      hash.update(`${relative(ROOT, fileURLToPath(href))} ${parts.length}\n${parts.join("\n")}\n`);
     }
   }
   return hash.digest("hex").slice(0, KEPT);
