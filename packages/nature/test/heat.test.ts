@@ -57,7 +57,7 @@ import {
   MERCURY_RADIANTS,
   MOON_RADIANTS,
 } from "../src/solar.ts";
-import { missesOf } from "../src/solve.ts";
+import { MISSES, missesOf } from "../src/solve.ts";
 import { createSystem } from "../src/stub.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
@@ -676,10 +676,8 @@ test("rock and core gain no heat but the work of the weight as water that comes 
     [0.8, 0.001, 1.91],
     [2, 0.003, 3],
   ]) {
-    const { misses } = missesOf(() =>
-      probeOf({ suns: 1, age: GIGAYEAR, light, earths, water, tied: false, seed: 1, detail: 1 }),
-    );
-    assert.ok(!misses.has("heat-balance"), `${earths} Earths`);
+    const given = { suns: 1, age: GIGAYEAR, light, earths, water, tied: false, seed: 1, detail: 1 };
+    assert.equal(probeOf(given)[MISSES]?.has("heat-balance"), false, `${earths} Earths`);
   }
 });
 

@@ -87,7 +87,7 @@ import {
 import { probeOf } from "../src/probe.ts";
 import type { Breath, Ledger } from "../src/redox.ts";
 import { type Given, RUNS } from "../src/solar.ts";
-import { missesOf, ringOf } from "../src/solve.ts";
+import { MISSES, missesOf, ringOf } from "../src/solve.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 
@@ -1578,29 +1578,27 @@ for (const [suns, light, earths, water] of [
 
 test("a hot young sea that could stand open or frozen on the carbon it has left freezes over at detail 1 and 2 when it does at 8, within a twentieth of its age, and its rounds agree", () => {
   const frozenBy = (detail: number) => {
-    const { made, misses } = missesOf(() =>
-      probeOf({
-        suns: 0.3,
-        age: 0.2 * GIGAYEAR,
-        light: 0.53,
-        earths: 0.25,
-        water: 0.0098,
-        living: () => null,
-        detail,
-      }),
-    );
+    const made = probeOf({
+      suns: 0.3,
+      age: 0.2 * GIGAYEAR,
+      light: 0.53,
+      earths: 0.25,
+      water: 0.0098,
+      living: () => null,
+      detail,
+    });
     const past = made.vent?.past ?? [];
     const opens = past.findIndex(({ open }) => (open ?? 0) > 0);
     const shuts = past.slice(opens).find(({ open }) => !((open ?? 0) > 0))?.since ?? Number.NaN;
     assert.ok(opens >= 0, `no sea at detail ${detail}`);
-    return { shuts, missed: misses.has("rounds") };
+    return { shuts, missed: made[MISSES]?.has("rounds") };
   };
   const fine = frozenBy(8).shuts;
   for (const detail of [1, 2]) {
     const { shuts, missed } = frozenBy(detail);
     const told = `${shuts / GIGAYEAR} billion years at detail ${detail}, ${fine / GIGAYEAR} at 8`;
     assert.ok(Math.abs(shuts / fine - 1) < 0.05, told);
-    assert.ok(!missed, `rounds that do not agree at detail ${detail}`);
+    assert.equal(missed, false, `rounds that do not agree at detail ${detail}`);
   }
 });
 

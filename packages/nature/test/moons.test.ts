@@ -40,7 +40,7 @@ import { createRandom } from "../src/random.ts";
 import { type Beacon, recordOf, standing, starlightAt } from "../src/record.ts";
 import { heatsOf } from "../src/resonance.ts";
 import { formed, shaped } from "../src/shaped.ts";
-import { missesOf } from "../src/solve.ts";
+import { MISSES } from "../src/solve.ts";
 import { orbitThen, ridersOf } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics, Sketch } from "../src/types.ts";
@@ -408,11 +408,11 @@ test("a moon of ice alone whose light blows it all away is left with no mass, no
   const record = recordFor(distance, [{ glow: () => glow, far: () => orbit, slant: null }]);
   const lit = { ...siteOf(jupiter, distance, orbit, 3), lent: lightAt(glow, orbit), record };
   const lot = { ...lotOf(1e-3 * mass, lit, createRandom(1), true), damp: 1 };
-  const { made, misses } = missesOf(() => shaped(lot, lit));
+  const made = shaped(lot, lit);
   const { iron, rock, ice, gas, radius, air } = made;
   assert.deepEqual([made.mass, radius, iron, rock, ice, gas, air], [0, 0, 0, 0, 0, 0, 0]);
   assert.equal(made.lost, lot.mass);
-  assert.deepEqual([...misses], []);
+  assert.deepEqual(made[MISSES], new Set());
 });
 
 test("a planet is asked what it lost before gas wrapped it as its star was that day, and as it is now when that day has not come: water-loss.md", () => {

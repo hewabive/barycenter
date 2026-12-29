@@ -229,7 +229,19 @@ import {
 import { crossingOf, settledOf, type Tried } from "./settle.ts";
 import { type Leaving, type Site, turningAs } from "./sites.ts";
 import { bedOf, poleOf, skeletonSeedOf } from "./skeleton.ts";
-import { bracketedRoot, fixedPoint, missedAt, ringOf, type Solver, secantPoint } from "./solve.ts";
+import {
+  bracketedRoot,
+  fixedPoint,
+  MISSES,
+  type Misses,
+  missedAt,
+  missesAgain,
+  missesBoth,
+  missesWithheld,
+  ringOf,
+  type Solver,
+  secantPoint,
+} from "./solve.ts";
 import { amid } from "./spans.ts";
 import {
   hottest,
@@ -814,7 +826,14 @@ function swungBands(reading: Reading, now: Bands, { least, most }: Ends): Swung 
   };
 }
 
-export function shaped(
+export function shaped(...given: Parameters<typeof shapedIn>): Physics {
+  const { made, misses } = missesWithheld(() => shapedIn(...given));
+  const [, { brought }] = given;
+  made[MISSES] = brought === undefined ? misses : missesBoth(brought.misses, misses);
+  return made;
+}
+
+function shapedIn(
   lot: Lot,
   site: Site,
   share = 1,
@@ -2889,6 +2908,7 @@ export function shaped(
     turning: Turning | null;
     resting: Face | null;
     closes: number | null;
+    misses: Misses;
   }
   interface Taken extends Stepped {
     node: Then;
@@ -2950,7 +2970,16 @@ export function shaped(
       biota: biotaAt(node.time),
     };
   };
-  const stepOf = (node: Then, drive: Drive, pin: Pin | null = null) => {
+  const stepOf = (
+    node: Then,
+    drive: Drive,
+    pin: Pin | null = null,
+  ): Pick<Stepped, "at" | "read" | "misses"> => {
+    const { made, misses } = missesWithheld(() => stepIn(node, drive, pin));
+    const unmet: Misses = new Set(made.read.carbon?.unmet);
+    return { ...made, misses: missesBoth(misses, unmet) };
+  };
+  const stepIn = (node: Then, drive: Drive, pin: Pin | null) => {
     const at = atOf(node);
     const read = readOn(at, drive, pin);
     const released = releasedAt(trapNow(), node.time);
@@ -3073,7 +3102,7 @@ export function shaped(
     };
     return (carbon: number, beside: Sounded | Side, passed?: Passing): Sounded | null => {
       const pin = { carbon, turning: true, ...(passed === undefined ? {} : { passed }) };
-      const { at, read } = facing(faceOf(beside), () => stepOf(node, drive, pin));
+      const { at, read, misses } = facing(faceOf(beside), () => stepOf(node, drive, pin));
       if (read.carbon === null || !at.holding[DIOXIDE]) {
         return null;
       }
@@ -3081,7 +3110,7 @@ export function shaped(
       const { sea: open, carbon: booked } = read;
       const alone = { turning: null, resting: null, closes: null, face: null };
       const swollen = read.zoned.climate.swollen === true;
-      return { at, read, ...alone, open, swollen, reach, carbon: booked };
+      return { at, read, misses, ...alone, open, swollen, reach, carbon: booked };
     };
   };
   const turnedOf = (
@@ -3190,6 +3219,7 @@ export function shaped(
       partialOf(faceAt(node, nearestIn(frozen, carbon), drive.flows, node.time).surface, DIOXIDE);
     return {
       at: shown.at,
+      misses: parts.reduce((misses, { one }) => missesBoth(misses, one.misses), shown.misses),
       read: {
         ...shown.read,
         fled,
@@ -3312,7 +3342,6 @@ export function shaped(
     const { radius } = place;
     if (carbon !== null) {
       books.hoard = carbon.hoard;
-      carbon.unmet.forEach(missedAt);
       for (const audit of audits) {
         audit(books.hoard, read.breathed ?? breath, books.ledger);
       }
@@ -3732,7 +3761,8 @@ export function shaped(
     return stood > from ? soakedBy(steam, gravityOf(mass, radius), from, stood, given) : from;
   };
   const committed = (taken: Taken) => {
-    const { node, at, read, drive } = taken;
+    const { node, at, read, drive, misses } = taken;
+    missesAgain(misses);
     for (const listener of listeners) {
       const { open = null, frozen = null } = books.turning ?? {};
       const own = soundingOf(node, drive, { open, frozen });
@@ -4137,6 +4167,9 @@ export function shaped(
           },
           "kept",
         );
+  if (aged !== null) {
+    missesAgain(aged.misses);
+  }
   const lostNow = marched === null ? lostFirst : Math.min(water, walk.lost);
   const heldNow = Math.min(water - lostNow, marched === null ? frozenHeld : marched.held);
   const walked = walk.nodes.at(-1);

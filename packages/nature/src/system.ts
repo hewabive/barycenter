@@ -193,6 +193,7 @@ import {
 } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import { facingOf, groundOf, type Posted, ridden, type Site, stillOf, turningAs } from "./sites.ts";
+import { MISSES, missesAgain } from "./solve.ts";
 import { between, decades, firstOf, HOLD_HALVINGS, SWEEP_WIDE, smooth, sweepTo } from "./spans.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
 import { bornOf, bornWidth, spentAt, stagesOf, worn } from "./stages.ts";
@@ -4007,6 +4008,9 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       hottest,
       ...(live.tide === null ? {} : { tide: live.tide }),
     });
+    if (live.physics[MISSES] !== undefined) {
+      missesAgain(live.physics[MISSES]);
+    }
     bodies.push({
       id: seats[at],
       name: named,

@@ -77,6 +77,7 @@ export interface Walked {
 }
 
 export type Misses = ReadonlySet<Solver>;
+export const MISSES: unique symbol = Symbol("misses");
 
 const NONE: Misses = new Set();
 const ALONE = new Map<Solver, Misses>();
@@ -93,7 +94,7 @@ function holds(many: Misses, few: Misses): boolean {
   return true;
 }
 
-function joined(one: Misses, other: Misses): Misses {
+export function missesBoth(one: Misses, other: Misses): Misses {
   if (other === NONE || holds(one, other)) {
     return one;
   }
@@ -108,7 +109,7 @@ function aloneOf(solver: Solver): Misses {
 
 export function missedAt(solver: Solver | null): void {
   if (solver !== null) {
-    missed = joined(missed, aloneOf(solver));
+    missed = missesBoth(missed, aloneOf(solver));
   }
 }
 
@@ -123,6 +124,14 @@ export function missesOf<T>(make: () => T): { made: T; misses: Misses } {
   }
 }
 
+export function missesWithheld<T>(make: () => T): { made: T; misses: Misses } {
+  const read = missesOf(make);
+  if (read.misses.has("number")) {
+    missedAt("number");
+  }
+  return read;
+}
+
 export function missMark(): void {
   marks.push(missed);
   missed = NONE;
@@ -130,12 +139,12 @@ export function missMark(): void {
 
 export function missesSince(): Misses {
   const since = missed;
-  missed = joined(marks.pop() ?? NONE, since);
+  missed = missesBoth(marks.pop() ?? NONE, since);
   return since;
 }
 
 export function missesAgain(misses: Misses): void {
-  missed = joined(missed, misses);
+  missed = missesBoth(missed, misses);
 }
 
 export function fixedPoint<T>(

@@ -12,8 +12,9 @@ import {
 import { rockHeatAt, solidOf } from "../src/interior.ts";
 import { heldBy, mantleOf } from "../src/oxygen.ts";
 import { climateOf, fledApart, meltingAt, stocked } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 import { putKey, recallOf, sealKey, sharedMoments, startKey } from "../src/recall.ts";
-import { fixedPoint, missedAt, secantPoint } from "../src/solve.ts";
+import { fixedPoint, MISSES, missedAt, missesWithheld, secantPoint } from "../src/solve.ts";
 import { sketched } from "./systems.ts";
 import { ICY_TO_STRIKE, planOf, WET_TO_STRIKE } from "./worlds.ts";
 
@@ -197,6 +198,35 @@ test("each solver that misses, to the last row, is counted by its own row alone 
   }
   const all = missesOf(() => [...SOLVERS, ...SOLVERS].map(missing));
   assert.deepEqual([...all.misses], [...SOLVERS]);
+});
+
+test("a body keeps the misses of the steps it keeps and none of a side it tried and left, and tells none before its system shows it", () => {
+  const { made, misses } = missesOf(() =>
+    probeOf({
+      suns: 1,
+      age: GIGAYEAR,
+      light: 0.3,
+      earths: 0.3,
+      water: 0.003,
+      tied: false,
+      seed: 1,
+      detail: 1,
+    }),
+  );
+  assert.deepEqual([...misses], []);
+  assert.deepEqual([...(made[MISSES] ?? [])], ["rime"]);
+  assert.ok(!JSON.stringify(made).includes("misses"), "written with its body");
+});
+
+test("a reading that is not a number is told at once, also by a step that is left", () => {
+  const left = missesOf(() =>
+    missesWithheld(() => {
+      missedAt("rounds");
+      missedAt("number");
+    }),
+  );
+  assert.deepEqual([...left.misses], ["number"]);
+  assert.deepEqual([...left.made.misses], ["rounds", "number"]);
 });
 
 test("the record of solvers tells a reading that is not a number, where a stored result is looked up and where hard light meets the air", () => {

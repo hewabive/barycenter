@@ -2,7 +2,7 @@ import { audits } from "../src/books.ts";
 import type { Hoard } from "../src/carbon.ts";
 import { EARTH_MASS, GIGAYEAR, lifeOf, SUN_MASS } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
-import { type Misses, missesOf } from "../src/solve.ts";
+import { MISSES, type Misses, missesBoth, missesOf } from "../src/solve.ts";
 import type { Physics } from "../src/types.ts";
 import { spread } from "./spread.ts";
 
@@ -116,7 +116,8 @@ function laidAt(
       }),
     ),
   );
-  const world = { said, made: booked.made, misses, books: booked.books };
+  const { made, books } = booked;
+  const world = { said, made, misses: missesBoth(misses, made[MISSES] ?? misses), books };
   laid.set(said, world);
   return world;
 }

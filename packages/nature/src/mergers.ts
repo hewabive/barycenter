@@ -4,6 +4,7 @@ import { litReach } from "./physics.ts";
 import { distanceAt, legAt, lentAt } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import type { Brought, Leaving, Posted } from "./sites.ts";
+import { MISSES } from "./solve.ts";
 import type { Before, Physics } from "./types.ts";
 import type { Course } from "./water.ts";
 
@@ -123,6 +124,7 @@ export function merged(
     brought = {
       ...leaving,
       before: [...(brought?.before ?? []), beforeOf(physics, leaving, from, until)],
+      misses: physics[MISSES] ?? new Set(),
     };
   }
   const made = madeBy(lot, course, age, share);

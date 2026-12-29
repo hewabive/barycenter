@@ -1,3 +1,5 @@
+import type { MISSES, Misses } from "./solve.ts";
+
 export interface Vector {
   x: number;
   y: number;
@@ -124,6 +126,7 @@ export interface Physics {
   hot?: boolean;
   parting?: Parting;
   heats?: Heats;
+  [MISSES]?: Misses;
 }
 
 export interface Whole {

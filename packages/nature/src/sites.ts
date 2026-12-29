@@ -10,6 +10,7 @@ import {
   widening,
 } from "./record.ts";
 import type { Ledger } from "./redox.ts";
+import type { Misses } from "./solve.ts";
 import { trim } from "./trims.ts";
 import type { Before, Inner, Physics, Pull } from "./types.ts";
 import type { Carried, Course } from "./water.ts";
@@ -52,6 +53,7 @@ export interface Leaving extends Carried {
 
 export interface Brought extends Leaving {
   before: Before[];
+  misses: Misses;
 }
 
 export interface Posted extends Site {

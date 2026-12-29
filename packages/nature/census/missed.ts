@@ -65,11 +65,11 @@ export function missedSheet(tally: Tally, detailed: boolean, found: Found[]): st
     found.filter(({ row }) => row === solver).sort((one, two) => one.seed - two.seed),
   );
   return [
-    "Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance, `rounds` without coming back to a round it had, in what they rest on while they were laid, " +
+    "Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance, `rounds` without coming back to a round it had, in what the steps rest on that the past of a body shown keeps, by itself or by a body it was before a blow, " +
       (detailed
         ? `at detail 1 for every system and at details ${DETAILS.join(", ")} for the first ${DETAIL_SYSTEMS}. `
         : "at detail 1. ") +
-      "The row `number` is no solver: it counts the systems in which a value that is not a number was read, and stays 0. " +
+      "The row `number` is no solver: it counts the systems in which a value that is not a number was read, also in a step that was left, and stays 0. " +
       "`rise-jump` closed round a jump of the climate itself, which no more rounds would meet. A result taken from a store carries the solvers that missed in it, so a system counts once however often it reads one. The count is a record: no answer reads it. " +
       `A solver that seldom misses, any but ${[...OFTEN].map((solver) => `\`${solver}\``).join(", ")}, is named below with the systems it missed in.`,
     "",
