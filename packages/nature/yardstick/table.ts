@@ -1,4 +1,4 @@
-import { type Entry, FLOORS, type Lit, type Ours } from "./list.ts";
+import { type Entry, FLOORS, type Given, type Lit, type Ours } from "./list.ts";
 import { FEW, type Where, type Whole, whereAmong, whereIs } from "./verdict.ts";
 
 export interface Sheets {
@@ -8,6 +8,7 @@ export interface Sheets {
   regions: string;
   solar: string;
   page: string;
+  given: string;
   birth: string;
   end: string;
   met: Map<string, boolean>;
@@ -53,6 +54,9 @@ const TOGETHER = "together";
 const OURS = "ours";
 const CARBON = "by carbon";
 const UNSEEN = ["unseen at", "unseen by carbon"];
+const IN_GIVEN = "In given disks";
+const OVER = "ours over theirs";
+const LEAST_TO_MOST = "least to most";
 const SCATTER = "scatter";
 const ERROR = "error";
 const DISKS = 96;
@@ -269,6 +273,23 @@ function litOf(page: string, { sheet, row, theirs }: Lit): Reading {
   );
 }
 
+function givenOf(
+  page: string,
+  { row, measured, places, makes, error: [low, high] }: Given,
+): Reading {
+  const reads = [OVER, CARBON].slice(0, makes).flatMap((head) => readsOf(page, row, head, places));
+  const [factor, beside] = reads.map(({ value }) => value);
+  const [least, most] = rowIn(page, row, IN_GIVEN)(LEAST_TO_MOST).split(" to ").map(Number);
+  return {
+    theirs: measured,
+    ours: `${reads.map(({ value }) => `${shown(value)} times theirs`).join(", with amorphous carbon ")}, the middle of ${places}, told on \`docs/nature/disk-light.md\``,
+    factor,
+    ...(beside === undefined ? {} : { beside }),
+    span: [least, most],
+    where: whereAmong(reads, { value: 1, low, high }),
+  };
+}
+
 function censusOf(
   sheet: string,
   { hits, of, theirs }: Extract<Ours, { sheet: "census" }>,
@@ -363,6 +384,8 @@ export function readingOf({ held, ours }: Entry, sheets: Sheets): Reading {
       return regionOf(sheets.regions, ours);
     case "page":
       return pageOf(sheets.page, ours);
+    case "given":
+      return givenOf(sheets.given, ours);
     case "birth":
     case "end":
       return litOf(sheets[ours.sheet], ours);

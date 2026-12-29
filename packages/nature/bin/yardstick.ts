@@ -50,6 +50,7 @@ function sheetsNow(): Sheets {
     regions: textOf(READ.regions),
     solar: textOf(READ.solar),
     page: textOf(READ.page),
+    given: textOf(READ.given),
     birth: textOf(READ.birth),
     end: textOf(READ.end),
     met: metOf(measured, boundsOf("measured"), BARE_GUARD),

@@ -32,6 +32,21 @@ Tests: `packages/nature/test/midplane.test.ts`, `forming.test.ts`, `dust.test.ts
 - **The slope of that light** is a check of the grains. From 225 to 338 GHz it is 0.53, 0.61, 0.55 and 0.20 steeper than the fit of Ansdell and others (2018, their equation 3) in Lupus, for disks up to 1, 3, 10 and 100 mJy at 1.33 mm and 150 pc (96 disks of a kind round each of 0.2, 0.5 and 1 Suns, computed here). Close enough is 0.35, what a tenth of the flux makes in either band, so all but the brightest are out. With grains of amorphous carbon it is 0.13, 0.17, 0.20 and 0.05.
 - **Their width at longer waves** is another. Nine tenths of the light of Class I disks lies within 29 AU at 0.87 mm and 14 at 9 (1500 stars, computed here). In Orion twice the sigma of a fitted bell, which stands near that share, is 48 and 28 AU on the median of the disks resolved (Tobin and others 2020, their table 9). With one opacity for every grain both would be as wide.
 
+## Given disks
+
+- Known disks are made anew from what is measured of them: the star, the age, the reach of the carbon monoxide (Long and others 2022) and the place of the ring. The cloud is made wider or narrower until ours reaches as far (by Delussu and others 2026); a hundred times wider it still leaves GW Lup at 210 of 267 AU and TW Hya at 116 of 184. Its other draws and the mass and hour of the gap are ours, each place the middle of six (computed here):
+
+| In given disks | ours over theirs | scatter | least to most   | by carbon | scatter by carbon |
+| -------------- | ---------------- | ------- | --------------- | --------- | ----------------- |
+| light of rings | 1.2              | 0.98    | 0.011 to 6.4    | 3.0       | 0.82              |
+| width of rings | 0.78             | 0.18    | 0.33 to 1.8     | 1.1       | 0.25              |
+| dust columns   | 0.080            | 1.23    | 0.00006 to 0.95 | —         | —                 |
+
+- The scatter is in powers of ten, among the places; the least and the most are by either make of grains.
+- **Rings**: seven of the eight of Dullemond and others (2018, their table 2), at 41 to 120 AU round AS 209, GW Lup, HD 143006 and HD 163296; for Elias 24 no reach is held. The disks are bright and large, so they test how a ring holds dust and not how common rings are. Their light at 1.25 mm, and ours, is counted as dust at their heat by 2 cm²/g, which by their word may be wrong by ten either way.
+- The two of HD 143006 are too dim, by 35 and 90: its cloud must be 4 times narrower than ours. In disks as drawn, whose monoxide ends at 126 to 254 AU for 154 to 478, the light of the seven is 0.018 of theirs on the middle, 0.23 with carbon.
+- **Columns**: of Jiang and others (2024, read from their figure 2) at 10, 25 and 40 AU round TW Hya, IM Lup, AS 209 and HD 163296, ours with one gap, inside the innermost ring they mark. The older the disk, the less ours hold: IM Lup has 0.3 to 0.95 of its dust, TW Hya 0.005 and less. In nine of the twelve places every wave they use is too deep to see through (their figure 4), so the row is shown and never aimed at.
+
 ## Checks
 
 - Nothing is measured inside 5 AU, where most planets form. Farther out close enough is half again, the gap between a disk that lets its own heat through and one that is opaque to it, which no law of this kind follows.

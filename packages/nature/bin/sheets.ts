@@ -21,6 +21,7 @@ export const READ = {
   regions: REGIONS_PATH,
   solar: "docs/generated/solar.md",
   page: "docs/nature/disk-regions.md",
+  given: "docs/nature/disk-light.md",
   birth: "docs/nature/disk-birth.md",
   end: "docs/nature/disk-end.md",
 };

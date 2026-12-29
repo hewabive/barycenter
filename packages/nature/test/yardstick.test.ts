@@ -25,6 +25,7 @@ const SOURCES = new URL("../../../docs/sources.md", import.meta.url);
 const REGIONS = new URL("../../../docs/nature/disk-regions.md", import.meta.url);
 const BIRTH = new URL("../../../docs/nature/disk-birth.md", import.meta.url);
 const END = new URL("../../../docs/nature/disk-end.md", import.meta.url);
+const LIGHT = new URL("../../../docs/nature/disk-light.md", import.meta.url);
 const NATURE = new URL("../", import.meta.url);
 const textOf = (path: string) => readFileSync(new URL(path, NATURE), "utf8");
 
@@ -62,6 +63,14 @@ const SHEETS: Sheets = {
     "| 0.2  | 0.4, 0.01, 0.002       | 0.6, 0.6, 0.6 | 0.5, 0.02, 0.002        | 0.6, 0.6, 0.6     | 0.1, 0.9, 0.9        | 0, 0.4, 0.8                    |",
     "| 0.5  | 0.1, 0.02, 0.002       | 0.6, 0.6, 0.6 | 1, 0.2, 0.02            | 0.6, 0.6, 0.6     | 0.1, 0.9, 0.9        | 0, 0.7, 0.8                    |",
     "| 1    | 0.1, 0.02, 9           | 0.6, 0.6, 0.6 | 0.1, 0.02, 9            | 0.6, 0.6, 0.6     | 0, 0.9, 0.9          | 0, 0, 0.8                      |",
+  ].join("\n"),
+  given: [
+    "| In given disks | ours over theirs | scatter | least to most | by carbon | scatter by carbon |",
+    "| -------------- | ---------------- | ------- | ------------- | --------- | ----------------- |",
+    "| dim            | 0.1              | 0.2     | 0.05 to 0.3   | 0.9       | 0.2               |",
+    "| dark           | 0.01             | 0.2     | 0.005 to 0.03 | 0.02      | 0.2               |",
+    "| torn           | 0.2              | 1       | 0.001 to 9    | 0.3       | 1                 |",
+    "| deep           | 9                | 0.1     | 5 to 20       | —         | —                 |",
   ].join("\n"),
   birth: [
     "| Young disks | counted | ours by clocks 1, 2 | scatter  | by carbon by clocks 1, 2 | scatter by carbon |",
@@ -276,18 +285,55 @@ test("the fall of the light of disks is judged by the error the page tells besid
   assert.match(rows[0].ours, /^90 over 2 million years, 400 over 3 million years, with amorphous/);
 });
 
-test("the pages of the regions, of the birth and of the end tell what stands in the list, by both makes of grains", () => {
+test("a known disk is judged by the middle of its places against the scatter among them, out only by every make of grains it is read with, and tells its least and most", () => {
+  const list = (["dim", "dark", "torn", "deep"] as const).map((row) =>
+    entryOf(row, 2, {
+      asks: "law",
+      ours: {
+        sheet: "given",
+        row,
+        measured: "a light",
+        places: 7,
+        makes: row === "deep" ? 1 : 2,
+        error: [0.9, 1.1],
+      },
+    }),
+  );
+  const { rows } = boardOf(list, SHEETS);
+  assert.deepEqual(
+    rows.map(({ verdict }) => verdict),
+    ["within", "out", "near", "out"],
+  );
+  assert.deepEqual(
+    rows.map(({ factor, beside }) => [factor, beside]),
+    [
+      [0.1, 0.9],
+      [0.01, 0.02],
+      [0.2, 0.3],
+      [9, undefined],
+    ],
+  );
+  assert.deepEqual(rows[2].span, [0.001, 9]);
+});
+
+test("the pages of the regions, of the birth, of the end and of given disks tell what stands in the list, by both makes of grains", () => {
   const pages = {
     page: readFileSync(REGIONS, "utf8"),
     birth: readFileSync(BIRTH, "utf8"),
     end: readFileSync(END, "utf8"),
+    given: readFileSync(LIGHT, "utf8"),
   };
   const { rows } = boardOf(
-    LIST.filter(({ ours }) => ["page", "birth", "end"].includes(ours.sheet)),
+    LIST.filter(({ ours }) => ["page", "birth", "end", "given"].includes(ours.sheet)),
     { ...SHEETS, ...pages },
   );
-  assert.equal(rows.length, 28);
-  assert.ok(rows.every(({ factor, beside = 0 }) => (factor ?? 0) > 0 && beside > 0));
+  assert.equal(rows.length, 31);
+  assert.ok(
+    rows.every(
+      ({ entry: { ours }, factor, beside = 0 }) =>
+        (factor ?? 0) > 0 && beside > 0 === !(ours.sheet === "given" && ours.makes === 1),
+    ),
+  );
   for (const { ours } of LIST) {
     if (ours.sheet === "birth" || ours.sheet === "end") {
       const counted = pages[ours.sheet]

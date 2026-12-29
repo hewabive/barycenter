@@ -16,11 +16,20 @@ export type Grade = "A" | "B" | "C" | "D";
 export type Asks = "population" | "law" | "possible";
 
 export type Lit = { sheet: "birth" | "end"; row: string; theirs: Whole };
+export type Given = {
+  sheet: "given";
+  row: string;
+  measured: string;
+  places: number;
+  makes: 1 | 2;
+  error: [number, number];
+};
 
 export type Ours =
   | { sheet: "forming" | "stars"; row: string; whole?: Whole; shown?: string; unlike?: string }
   | { sheet: "regions"; row: string; unlike?: true }
   | { sheet: "page"; row: string; theirs: Whole; ages: [number, number]; among?: number }
+  | Given
   | Lit
   | { sheet: "census"; hits: string; of: string; theirs: Whole }
   | { sheet: "pairs"; row: string }
@@ -109,6 +118,9 @@ const BOTH = "ours is read with two makes of grains and is out only when it is o
 const ALL_FOUR =
   "ours is read with two makes of grains by two clocks of the classes and is out only when it is out by all four";
 const DUST = `their light counted as ours is, so light stands beside light; ours are the middles of 96 disks told on a page and not made by a command; ${BOTH}`;
+const GIVEN =
+  "ours are given the star, the age, the reach of the gas and the place of the ring, and draw the rest";
+const DULLEMOND = ["Dullemond and others 2018"];
 const SUNS = ["0.2", "0.5", "1"] as const;
 
 const UNSEEN: Record<(typeof SUNS)[number], [string, number, Whole]> = {
@@ -488,6 +500,54 @@ const DISKS: Entry[] = [
         },
       ],
     },
+  ),
+  lone(
+    "rings-light",
+    2,
+    "B",
+    DULLEMOND,
+    `seven rings of four bright and large disks, light beside light; ${GIVEN}; ${BOTH}`,
+    {
+      sheet: "given",
+      row: "light of rings",
+      measured: "9.2 to 58.7 Earths a ring by their recipe",
+      places: 7,
+      makes: 2,
+      error: [0.9, 1.1],
+    },
+    { asks: "law" },
+  ),
+  lone(
+    "rings-width",
+    2,
+    "B",
+    DULLEMOND,
+    `the same seven rings; ${GIVEN}; ${BOTH}`,
+    {
+      sheet: "given",
+      row: "width of rings",
+      measured: "3.4 to 7.3 AU, the sigma of a fitted bell",
+      places: 7,
+      makes: 2,
+      error: [0.8, 1.3],
+    },
+    { asks: "law" },
+  ),
+  lone(
+    "dust-columns",
+    2,
+    "C",
+    ["Jiang and others 2024"],
+    `four disks at 10, 25 and 40 AU, light at several waves turned to dust by an opacity, where most of it is too deep to see through; ${GIVEN}`,
+    {
+      sheet: "given",
+      row: "dust columns",
+      measured: "0.13 to 25 g/cm² at a place",
+      places: 12,
+      makes: 1,
+      error: [0.75, 2],
+    },
+    { asks: "law" },
   ),
   lone(
     "rates",
