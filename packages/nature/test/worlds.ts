@@ -1060,6 +1060,28 @@ export const LOSING_BY_BLOWS: World[] = [
   ),
 );
 
+export const OVAL_HOSTED: World[] = [
+  { stretch: 0.176, mass: 9.2e-10, units: 8.7e-5 },
+  { stretch: 0.176, mass: 1e-6, units: 2e-3 },
+  { stretch: 0.176, mass: 1e-6, units: 5e-3 },
+  { stretch: 0.35, mass: 9.2e-10, units: 8.7e-5 },
+  { stretch: 0.35, mass: 1e-6, units: 2e-3 },
+].map(({ stretch, mass, units }) =>
+  joinedBy(
+    moonedBy(`a moon of ${mass} Earths at ${units} AU from a planet stretched ${stretch}`, {
+      suns: 2.5,
+      units: 6.9,
+      earths: 0.15,
+      water: 0.167,
+      icy: true,
+      stretch,
+      years: 0.33,
+      moon: [mass, units],
+    }),
+    [[5.5e6, 1]],
+  ),
+);
+
 export const SEAS_BY_TURNS: World[] = [
   steamedBy(0.19, 4.8, [0.23, 0.16, 0.017]),
   steamedBy(0.19, 4.8, [0.23, 0.2, 0.017]),

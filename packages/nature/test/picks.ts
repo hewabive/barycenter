@@ -1,12 +1,5 @@
 import { spent } from "../census/claims/measures.ts";
-import {
-  type Body,
-  type Plan,
-  type Sketch,
-  type Swallowed,
-  sketchSystem,
-  starborn,
-} from "../src/index.ts";
+import { type Body, type Plan, type Sketch, type Swallowed, starborn } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
 import { GIGAYEAR, MELTING, moltenOf, SUN_MASS, YEAR } from "../src/physics.ts";
 import { clearingOf } from "../src/planets.ts";
@@ -27,13 +20,10 @@ const STEAMY = 300;
 
 const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
-const BIG_PRIME: Plan = { star: BIG };
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
 const LENT = 0.5;
 const LEANING = 0.2;
-const OVAL_HOST = 0.1;
-const YOUNG_READ = 0.01 * GIGAYEAR;
 const MELTED = 0.5;
 const RAIN_FINE = 1e-4;
 
@@ -45,20 +35,6 @@ export const fallOf = (star: Body, { since }: Swallowed) => star.physics.age - s
 
 const onRoot = (body: Body, { bodies }: Sketch) =>
   body.parent !== null && root(bodies[body.parent]) && !starborn(body.physics);
-
-let laidSeed = -1;
-const laidNow = new Map<string, Sketch>();
-
-function laidAt(seed: number, plan: Plan, age: number): Sketch {
-  if (seed !== laidSeed) {
-    laidNow.clear();
-    laidSeed = seed;
-  }
-  const key = `${plan.star} ${age}`;
-  const system = laidNow.get(key) ?? sketchSystem(seed, { ...plan, age });
-  laidNow.set(key, system);
-  return system;
-}
 
 function planetLit(body: Body, system: Sketch): boolean {
   const host = hostOf(body, system);
@@ -195,20 +171,6 @@ export const PICKS = {
       body.physics.gas === 0 &&
       tooLight(body, system) &&
       inBeltOf(body, system) !== undefined,
-  },
-  bigOvalMoon: {
-    plan: BIG_PRIME,
-    most: 200,
-    count: 1,
-    where: (body, system, seed) => {
-      const host = hostOf(body, system);
-      if (host === undefined || !onRoot(host, system) || host.physics.stretch <= OVAL_HOST) {
-        return false;
-      }
-      const young = laidAt(seed, BIG_PRIME, YOUNG_READ);
-      const then = young.bodies.find(({ name }) => name === body.name);
-      return then !== undefined && young.bodies[then.parent ?? 0].name === host.name;
-    },
   },
   bigCompanionLit: {
     plan: BIG_LATE,

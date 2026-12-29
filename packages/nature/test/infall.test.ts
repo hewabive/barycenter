@@ -24,14 +24,14 @@ import {
 import { orbitThen, recordFor, sketchSystem, slippedAt, tracedSystem } from "../src/system.ts";
 import { type Bearer, fateOf, pathOf, tornAt } from "../src/tides.ts";
 import type { Body, Sketch, Swallowed } from "../src/types.ts";
-import { examplesOf } from "./examples.ts";
-import { fallOf, PICKS } from "./picks.ts";
+import { fallOf } from "./picks.ts";
 import { girthRoomOf, trimmedOf } from "./systems.ts";
 import {
   FALLING_WITH_GATHERED,
   FALLING_WITH_MOONS,
   GONE_WITH_STAR,
   laidAs,
+  OVAL_HOSTED,
   planOf,
   ROUND_EIGHT_SUNS,
   SHAKEN_LOOSE,
@@ -467,17 +467,15 @@ test("the planets of a star that burns hydrogen from its birth are held at one t
 });
 
 test("a moon its planet's oval orbit leaves less room for rests within it and is not freed", async (t) => {
-  const { star } = PICKS.bigOvalMoon.plan;
-  for (const { seed, name, system, body, label } of examplesOf("bigOvalMoon")) {
-    await t.test(label, () => {
-      const planet = system.bodies[body.parent ?? 0].name;
+  for (const world of OVAL_HOSTED) {
+    await t.test(world.label, () => {
       for (const age of [0.01, 0.02, 0.04, 0.06, 0.2]) {
-        const { bodies } = sketchSystem(seed, { star, age: age * GIGAYEAR });
-        const moon = bodies.find((each) => each.name === name);
+        const { bodies } = sketchSystem(1, planOf(world, age * GIGAYEAR));
+        const moon = bodies.find(({ parent }) => parent !== null && parent > 0);
         assert.equal(moon?.freed, null, `at ${age}`);
         const host = bodies[moon?.parent ?? 0];
-        assert.equal(host.name, planet);
         const { orbit, stretch, mass, lost } = host.physics;
+        assert.ok(stretch > 0.1, `at ${age} its planet is stretched ${stretch}`);
         const sun = bodies[host.parent ?? 0].physics;
         const hold = orbit * (1 - stretch) * Math.cbrt((mass + lost) / (3 * sun.mass));
         const far = (moon?.physics.orbit ?? hold) * (1 + (moon?.physics.stretch ?? 0));
