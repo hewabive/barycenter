@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 2102 declarations of 149 files it reaches, 692d4d817225c9ff: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 2112 declarations of 151 files it reaches, 6bd17890b39a3bf8: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, and its leans, as laid, with no tide or later life.
 
 ## Score
 
@@ -53,6 +53,7 @@ Each row is held to published data by the mass of the star, as the rows of the s
 | `unsettled` | 0 | disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum |
 | `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals, the pieces ground off them and the dust left, differ from their seeds and dust by over a part in a million |
 | `cut` | 0 | disks that reach their limit of steps before their gas ends |
+| `numberless` | 0 | disks with a body whose mass, orbit, stretch or tilt is no finite number: 0 bodies |
 
 ## Stars
 

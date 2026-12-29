@@ -1,41 +1,85 @@
 {
   "parted": {
     "measured": {
-      "LTT 1445 A b 0.001": {
+      "LTT 1445Ab fast 0.003": {
         "gaps": {
-          "kind": "desert world to barren world",
-          "heat": 0.063,
-          "air": 1040,
-          "nitrogen": 1040
+          "kind": "barren world to desert world",
+          "heat": 0.064,
+          "air": 539,
+          "nitrogen": 539
         },
-        "cause": "not traced: its last hundredth of a bar of nitrogen, and none, since rock warms downward by the measured adiabat"
+        "cause": "not traced: none, and a two-hundredth of a bar of nitrogen"
       },
-      "LTT 1445Ab fast 0.001": {
+      "TRAPPIST-1 f 0.003": {
         "gaps": {
-          "kind": "desert world to barren world",
-          "heat": 0.063,
-          "air": 602,
-          "nitrogen": 602
+          "heat": 0.02,
+          "steam": 1.42
         },
-        "cause": "not traced: its last hundredth of a bar of nitrogen, and none, since rock warms downward by the measured adiabat"
+        "cause": "not traced: a rim of ice round an open sea, 5.5 K warmer at detail 2, since rock melts evenly between its solidus and its liquidus"
+      },
+      "LTT 1445Ab fast 0.01": {
+        "gaps": {
+          "nitrogen": 1.21,
+          "oxygen": 125000,
+          "methane": 678
+        },
+        "cause": "not traced: 1.3 bar of oxygen, and none with a trace of methane, beside 91 bar of carbon dioxide, since rock melts evenly between its solidus and its liquidus"
+      },
+      "LHS 1140 c 0.01": {
+        "gaps": {
+          "air": 157,
+          "nitrogen": 12.1,
+          "oxygen": 145
+        },
+        "cause": "not traced: none, and 2 thousandths of a bar, nearly all oxygen, since rock melts evenly between its solidus and its liquidus"
+      },
+      "TRAPPIST-1 f 0.01": {
+        "gaps": {
+          "nitrogen": 1.31
+        },
+        "cause": "not traced: 0.53 and 0.40 bar of nitrogen, since rock melts evenly between its solidus and its liquidus"
       },
       "LTT 1445 A b 0.02": {
         "gaps": {
-          "nitrogen": 1.32,
-          "methane": 1.37
+          "heat": 0.021,
+          "air": 1.25,
+          "nitrogen": 1.89,
+          "oxygen": 2.43
         },
-        "cause": "not traced: 0.11 and 0.14 bar of nitrogen, and less than a thousandth of a bar of methane"
+        "cause": "not traced: 49 and 20 bar of oxygen, over ground of 849 and 831 K"
       },
       "LHS 1140 c 0.02": {
         "gaps": {
-          "nitrogen": 7.16
+          "nitrogen": 5.18
         },
         "cause": "not traced: none, and less than a ten-thousandth of a bar of nitrogen"
       }
     },
     "solar": {},
-    "venus": {},
-    "twins": {},
+    "venus": {
+      "free 0.97 oceans": {
+        "gaps": {
+          "nitrogen": 1.72
+        },
+        "cause": "not traced: 0.04 and 0.07 bar of nitrogen in 80 bar of air"
+      }
+    },
+    "twins": {
+      "Norath 1.1": {
+        "gaps": {
+          "heat": 0.025,
+          "methane": 1.81
+        },
+        "cause": "not traced: ground of 1298 and 1331 K"
+      },
+      "Vivem": {
+        "gaps": {
+          "kind": "oxygen world to steam world",
+          "heat": 0.032
+        },
+        "cause": "not traced: ground of 1573 and 1523 K, the first with its steam gone, the second with it, since rock melts evenly between its solidus and its liquidus"
+      }
+    },
     "made": {}
   }
 }
