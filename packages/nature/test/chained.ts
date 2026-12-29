@@ -165,6 +165,24 @@ export function heldAtDeadZone(
   );
 }
 
+export function closingFrom(ratio: number, speck?: number, first = 1): Chained {
+  const pair = rowOf([1, 5], first, ratio ** (2 / 3));
+  const beside = speck === undefined ? [] : [{ mass: 3e3, orbit: speck * AU }];
+  return chainedIn(
+    {
+      inner: INNER,
+      end: 2e4 * YEAR,
+      viscosity: 1e-3,
+      surfaceAt: (orbit) => 1.7e3 * (AU / orbit),
+      heatAt: (orbit) => heatFor(0.04, orbit),
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    [...pair, ...beside].sort((one, other) => one.orbit - other.orbit),
+    1,
+  );
+}
+
 export function misreadLosses(): { asked: number; most: number } {
   const leftAt = (orbit: number) => (orbit > INNER ? 1 / (1 + (orbit / AU) ** 4) : 1);
   let [asked, most] = [0, 0];

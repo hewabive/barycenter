@@ -55,7 +55,7 @@ Tests: `packages/nature/test/cores.test.ts`, `recycling.test.ts`, `forming.test.
 - Where the gas has gone, as in the hole the star's light opens, nothing damps them and the core eats on (Emsenhuber and others 2021a, their section 3.3.2: only the damping ends).
 - Steps sixteen times shorter move the times of the tracks of Fortier and others and of NGPPS in [core-checks](core-checks.md) by at most 6 percent (computed here).
 - A core that falls eats along its way: each round its pebbles and milled pieces are taken on legs of a quarter of its zone (`LEGS`; chosen for play). Steps eight times shorter move what the lone core of the Sun disk 3802 of [the sheet](../generated/forming.md) eats of planetesimals by at most 9 percent (tested to 15), rounds four times shorter by as much, or 24 where it eats 0.07 Earths (computed here).
-- One part in 2^52 of the star's mass moves a mass or an orbit by over 10^-5 in 2 of 24 disks round a Sun and by over 0.01 in 1 (tested; these only fall), in 4 and 1 of 72, the middle one by 2·10^-10 (computed here), as each step takes its zone in closed form and its envelope to the last bits, and the gas of the disk is stepped by what leaves ([disk-1d](disk-1d.md)). The rest grows in long chains.
+- One part in 2^52 of the star's mass moves no mass or orbit by over 3·10^-6 in 72 disks round a Sun, the middle one by 2·10^-11 (computed here; tested to 10^-5 in all but 2 of 24, and to 0.01 in all but 1), as each step takes its zone in closed form and its envelope to the last bits, and the gas of the disk is stepped by what leaves ([disk-1d](disk-1d.md)). The rest grows in long chains.
 
 ## Known wrong
 

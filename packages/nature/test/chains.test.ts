@@ -12,7 +12,14 @@ import {
 import { weakenedOf } from "../src/cores.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS } from "../src/physics.ts";
 import type { Step } from "../src/resonance.ts";
-import { type Chained, heldAtDeadZone, pebbledChain, sweptUp, wanderedChain } from "./chained.ts";
+import {
+  type Chained,
+  closingFrom,
+  heldAtDeadZone,
+  pebbledChain,
+  sweptUp,
+  wanderedChain,
+} from "./chained.ts";
 
 const near = (value: number, expected: number, share: number) =>
   Math.abs(value / expected - 1) <= share;
@@ -369,6 +376,31 @@ test("a chain that stands where its neighbours have left it a thirtieth of the g
   assert.deepEqual([bodies.length, small.length, merged], [3, 1, 0]);
   for (const [index, { orbit }] of alone.entries()) {
     assert.ok(near(bodies[index].orbit, orbit, 1e-6), `${index}: ${bodies[index].orbit / orbit}`);
+  }
+});
+
+test("a pair that stands on 5:4 and closes is caught there, be it on the ratio or a last digit to either side, also where a speck joins the inner or the outer of the two, and one laid a millionth inside it goes on to 6:5", () => {
+  const spacingFrom = (ratio: number, speck?: number) => {
+    const { bodies, merged } = closingFrom(ratio, speck);
+    assert.deepEqual([bodies.length, merged], [2, speck === undefined ? 0 : 1]);
+    return (bodies[1].orbit / bodies[0].orbit) ** 1.5;
+  };
+  for (const ulps of [-4, -2, -1, 0, 1, 2, 4]) {
+    for (const speck of [undefined, 0.95, 1.17]) {
+      const spacing = spacingFrom(1.25 * (1 + ulps * Number.EPSILON), speck);
+      assert.ok(near(spacing, 1.25, 1e-9), `${ulps} ulps off, a speck at ${speck}: ${spacing}`);
+    }
+  }
+  assert.ok(near(spacingFrom(1.25 * (1 - 1.5e-6)), 1.2, 1e-9));
+});
+
+test("a pair caught at 5:4 whose inner joins a speck in the same hour is held on, whatever the last digit of its orbit", () => {
+  const reachedFrom = (ulps: number) =>
+    closingFrom(1.25 * (1 + 1e-4), 0.95, 1 + ulps * Number.EPSILON).bodies[0].orbit;
+  const reached = reachedFrom(0);
+  for (const ulps of [1, 2, 3, 4, 5]) {
+    const other = reachedFrom(ulps);
+    assert.ok(near(other, reached, 1e-9), `${ulps} ulps off: ${other / reached}`);
   }
 });
 

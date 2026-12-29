@@ -200,6 +200,7 @@ const TOUCHING = 1e-9;
 const UNTOUCHED: Beside = { thinned: 1, cooled: 1, flow: Number.POSITIVE_INFINITY };
 const GROWTHS = 5;
 const PASSED = 1e-6;
+const STANDS = PASSED / 2;
 const BESIDE = 0.1;
 const REACHED = 1 - 1e-9;
 const WAITED: Step = { fast: 0, slow: 0 };
@@ -882,7 +883,7 @@ export function formingOf(
         if (now < before) {
           for (const step of FIRST) {
             const ratio = ratioOf(step);
-            if (before >= ratio && now < ratio) {
+            if (before >= ratio * (1 - STANDS) && now < ratio * (1 + STANDS)) {
               const partner = (entry: Entry) => ({
                 mass: massOf(entry),
                 stretch: entry.core.stretch,
