@@ -368,7 +368,14 @@ export const LOST_SEAS = [
   { suns: 0.425, orbit: 0.188, earths: 0.15, kept: 0.1 },
 ];
 
-export const steamedLabel = ({ suns, orbit, earths, kept }: (typeof LOST_SEAS)[number]) =>
+export interface Steamed {
+  suns: number;
+  orbit: number;
+  earths: number;
+  kept: number;
+}
+
+export const steamedLabel = ({ suns, orbit, earths, kept }: Steamed) =>
   `${earths} Earths, ${kept} of it water, at ${orbit} AU from ${suns} Suns`;
 
 export const LEANING_GIANT: World = {
@@ -897,6 +904,14 @@ const steamedBy = (
   );
 
 const ICY = { beyond: true };
+
+export const LAID_NITROGEN_SEAS: World[] = [
+  steamedBy(0.54, 8.6, [3, 0.17, 0.04]),
+  steamedBy(0.82, 3, [7, 0.26, 0.077]),
+  steamedBy(0.82, 3, [7, 0.5, 0.02]),
+  steamedBy(0.82, 3, [6, 0.5, 0.02]),
+  steamedBy(0.82, 3, [6, 3, 0.05]),
+];
 
 export const STEAM_BOUND: World[] = [
   steamedBy(0.46, 7, [0.103, 1.38, 0.056]),

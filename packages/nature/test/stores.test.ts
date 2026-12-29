@@ -4,7 +4,6 @@ import { type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts"
 import { audits } from "../src/books.ts";
 import { DIOXIDE_WEIGHT, type Hoard } from "../src/carbon.ts";
 import { BANDS, MIDDLES, SIZES } from "../src/grid.ts";
-import { sketchSystem } from "../src/index.ts";
 import { condensingAt, hydrateVapor, POINTS, thickestCap, vaporOf } from "../src/phases.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -18,7 +17,9 @@ import {
   EARTH_RADIUS,
   fledApart,
   fledWithin,
+  GIGAYEAR,
   gravityOf,
+  ICE_DENSE,
   partialOf,
   SUN_HEAT,
   stocked,
@@ -27,12 +28,12 @@ import {
 } from "../src/physics.ts";
 import { pooledOver, pooledWith, pressedPool, soakedUnder } from "../src/pool.ts";
 import { rockBedOf } from "../src/pour.ts";
+import { type Probe, probeOf } from "../src/probe.ts";
 import { missesOf } from "../src/solve.ts";
 import { CAPPED, filledOf, groupedBands, sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
-import { GASES, type Gas, type Store, type Surface } from "../src/types.ts";
-import { examplesOf } from "./examples.ts";
-import { buriedStretches, PICKS } from "./picks.ts";
+import { GASES, type Gas, type Physics, type Store, type Surface } from "../src/types.ts";
+import { type Steamed, steamedLabel } from "./worlds.ts";
 
 const BAR = 1e5;
 const DEGREE = Math.PI / 180;
@@ -1124,9 +1125,34 @@ test("a frozen sea that lets its carbon dioxide sink lies one way, whatever cold
   }
 });
 
-test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
-  for (const { body, label: name } of examplesOf("nitrogenSea")) {
-    const { bands } = body.physics;
+interface Aged extends Steamed {
+  years: number;
+  tied?: boolean;
+}
+
+const agedLabel = ({ years, ...world }: Aged) =>
+  `${steamedLabel(world)}, ${years} billion years old`;
+
+const agedProbe = ({ years, ...world }: Aged): Probe => ({ ...world, age: years * GIGAYEAR });
+
+const NITROGEN_SEAS: Aged[] = [
+  { suns: 0.54, orbit: 3, earths: 0.17, kept: 0.04, years: 8.6 },
+  { suns: 0.82, orbit: 7, earths: 0.26, kept: 0.077, years: 3 },
+  { suns: 0.82, orbit: 7, earths: 0.5, kept: 0.02, years: 3 },
+  { suns: 0.82, orbit: 6, earths: 0.5, kept: 0.02, years: 3 },
+  { suns: 0.82, orbit: 5, earths: 1, kept: 0.1, years: 3 },
+  { suns: 0.82, orbit: 6, earths: 3, kept: 0.05, years: 3 },
+];
+
+const HYDROGEN_SEAS: Aged[] = [
+  { suns: 0.82, orbit: 7, earths: 1, kept: 0.02, years: 3 },
+  { suns: 0.82, orbit: 5, earths: 1, kept: 0.02, years: 3 },
+];
+
+test("seas of nitrogen lie on cold worlds that hold its vapor", () => {
+  for (const world of [...NITROGEN_SEAS, ...HYDROGEN_SEAS]) {
+    const name = agedLabel(world);
+    const { bands } = probeOf(agedProbe(world));
     assert.ok(bands !== undefined, name);
     for (const store of bands.stores) {
       const width =
@@ -1166,18 +1192,19 @@ test("a sea of nitrogen stands where the vapor of its coldest band is its partia
     const { bands, climate } = settled({ light: 8, stock: { nitrogen: BAR, ...lighter } });
     const [beside] = Object.keys(lighter);
     const label = `a told Earth with ${beside ?? "nothing"} beside its nitrogen`;
-    return { label, bands, held: climate, todo: beside !== undefined };
+    return { label, bands, held: climate, todo: beside !== undefined ? LIGHT_AIR : false };
   });
-  const made = examplesOf("nitrogenSea").map(({ body: { physics }, label }) => ({
-    label,
-    bands: physics.bands,
-    held: physics,
-    todo: null,
-  }));
+  const given = [...NITROGEN_SEAS, ...HYDROGEN_SEAS].map((world) => {
+    const label = agedLabel(world);
+    const physics = probeOf(agedProbe(world));
+    const lighter = physics.gases?.[GASES.indexOf("hydrogen")] ?? 0;
+    assert.equal(lighter > 0, HYDROGEN_SEAS.includes(world), `${label}: ${lighter} of hydrogen`);
+    return { label, bands: physics.bands, held: physics, todo: lighter > 0 ? LIGHT_AIR : false };
+  });
   const points = POINTS.nitrogen;
   assert.ok(points !== null);
   const [critical] = points.critical;
-  for (const { label, bands, held, todo } of [...told, ...made]) {
+  for (const { label, bands, held, todo } of [...told, ...given]) {
     const sea = bands?.stores.find(({ gas, phase }) => gas === "nitrogen" && phase === "liquid");
     assert.ok(bands !== undefined && sea !== undefined, `${label} holds a sea of nitrogen`);
     const { cold } = bands;
@@ -1196,7 +1223,7 @@ test("a sea of nitrogen stands where the vapor of its coldest band is its partia
       least <= weighed * (1 + WEIGHED_ROOM),
       `${label}: ${weighed} Pa of nitrogen by weight under ${least} Pa, its vapor at ${cold} K`,
     );
-    await t.test(label, { todo: (todo ?? !reaches(partial)) ? LIGHT_AIR : false }, () => {
+    await t.test(label, { todo }, () => {
       assert.ok(
         reaches(partial),
         `${label}: ${partial} Pa of nitrogen under ${least} Pa, its vapor at ${cold} K`,
@@ -1221,34 +1248,94 @@ const carbonIn = (stores: Store[], phase?: Store["phase"]) =>
     .filter((store) => store.gas === "carbon dioxide" && (phase ?? store.phase) === store.phase)
     .reduce((sum, { column }) => sum + column, 0);
 
-const bookedSketch = (seed: number, name: string) => {
+const holdsCage = ({ stores }: Surface) => carbonIn(stores, "clathrate") > 0;
+
+const heldUnder = ({ mass, radius }: Physics, { water, heat, cold, flow = 0 }: Surface) =>
+  sealedUnder(
+    water / (ICE_DENSE * 4 * Math.PI * radius ** 2),
+    Math.min(heat, cold),
+    flow,
+    gravityOf(mass, radius),
+  );
+
+function buriedStretches(physics: Physics, past: Surface[]): [formed: number, ended: number][] {
+  const stretches: [number, number][] = [];
+  const shut = (step: Surface) => step.flooded > 0 && !(step.open > 0) && heldUnder(physics, step);
+  for (let at = 0; at < past.length; at++) {
+    if (holdsCage(past[at])) {
+      const formed = at;
+      while (at < past.length && shut(past[at])) {
+        at++;
+      }
+      stretches.push([formed, at]);
+    }
+  }
+  return stretches;
+}
+
+interface Booked {
+  physics: Physics;
+  books: Hoard[];
+}
+
+const bookedOf = (probe: Probe): Booked => {
   const books: Hoard[] = [];
   const audit = (hoard: Hoard) => {
     books.push(hoard);
   };
   audits.push(audit);
   try {
-    const { plan } = PICKS.buriedFrozen;
-    const body = sketchSystem(seed, plan).bodies.find((one) => one.name === name);
-    assert.ok(body !== undefined);
-    return { body, books };
+    return { physics: probeOf(probe), books };
   } finally {
     audits.splice(audits.indexOf(audit), 1);
   }
 };
 
+interface Laid {
+  label: string;
+  probe: Probe;
+}
+
+const litBy = (light: number, earths: number, water: number, years: number): Laid => ({
+  label: `${earths} Earths, ${water} of it water, under ${light} of the Earth's light, ${years} billion years old`,
+  probe: { suns: 1, light, earths, water, age: years * GIGAYEAR },
+});
+
+const BURIED: Laid[] = [
+  ...[
+    { suns: 0.19, orbit: 0.23, earths: 0.159, kept: 0.017, tied: true, years: 4.75 },
+    { suns: 0.19, orbit: 0.62, earths: 0.134, kept: 0.059, years: 4.75 },
+    { suns: 0.19, orbit: 16.9, earths: 0.011, kept: 0.043, years: 4.75 },
+  ].map((world) => ({ label: agedLabel(world), probe: agedProbe(world) })),
+  litBy(0.5, 0.134, 0.01, 4.5),
+  litBy(0.5, 0.12, 0.02, 4.5),
+  litBy(0.3, 0.19, 2.5e-4, 3),
+  litBy(0.28, 0.19, 2.5e-4, 3),
+];
+
+const CAGED_BARE = [litBy(0.3, 0.2, 3e-4, 3), litBy(0.3, 0.2, 4e-4, 3)];
+
+const LEFT_CAGED =
+  "the sea leaves for its caps, and what they do not hold as frost, 1.0 and 2.7e5 kg/m² of carbon dioxide, stays as clathrate where no sea lies: issue #491, frost.md";
+
 const comesIn = (past: Surface[], at: number) => !((past[at - 1]?.flooded ?? 0) > 0);
 
 test("what a frozen world buried stays below while its sea lies shut under a shell that bears it, lies as frost once its sea has left for its caps, and is all in the air, the sea, the rock or space once its sea opens or its shell thins", async (t) => {
-  for (const { seed, name, body, label } of examplesOf("buriedFrozen")) {
-    const { bands, vent } = body.physics;
+  let [opened, bared] = [0, 0];
+  for (const world of [...BURIED, ...CAGED_BARE]) {
+    const { label, probe } = world;
+    const booked = bookedOf(probe);
+    const { bands, vent } = booked.physics;
     assert.ok(vent !== undefined && bands !== undefined, label);
     assert.equal(bands.open, 0, label);
-    await t.test(label, () => {
-      const { past } = vent;
-      const stretches = buriedStretches(body.physics, past);
-      const longest = Math.max(...stretches.map(([formed, ended]) => ended - formed));
-      assert.ok(stretches[0]?.[0] > 0 && longest > 10, `${label}: ${JSON.stringify(stretches)}`);
+    const { past } = vent;
+    const stretches = buriedStretches(booked.physics, past);
+    const longest = Math.max(...stretches.map(([formed, ended]) => ended - formed));
+    assert.ok(stretches[0]?.[0] > 0 && longest > 10, `${label}: ${JSON.stringify(stretches)}`);
+    const after = stretches.flatMap(([, ended]) => past.slice(ended, ended + 1));
+    opened += after.some(({ flooded }) => flooded > 0) ? 1 : 0;
+    bared += after.some(({ flooded }) => !(flooded > 0)) ? 1 : 0;
+    await t.test(label, { todo: CAGED_BARE.includes(world) ? LEFT_CAGED : false }, () => {
       for (const [formed, ended] of stretches) {
         const buried = past.slice(formed, ended).map(({ stores }) => carbonIn(stores, "clathrate"));
         assert.ok(
@@ -1261,53 +1348,54 @@ test("what a frozen world buried stays below while its sea lies shut under a she
         const [before, after] = [past[ended - 1], past[ended]];
         if (after.flooded > 0) {
           if (!comesIn(past, ended - 1)) {
-            opensWhole(seed, name, ended);
+            opensWhole(booked, ended);
           }
           continue;
         }
         assert.equal(carbonIn(after.stores, "clathrate"), 0, label);
-        const [held, bared] = [carbonIn(before.stores), carbonIn(after.stores, "ice")];
+        const [held, frost] = [carbonIn(before.stores), carbonIn(after.stores, "ice")];
         assert.ok(
-          Math.abs(bared / held - 1) < 0.05,
-          `${label}: ${held} kg/m² before, ${bared} after`,
+          Math.abs(frost / held - 1) < 0.05,
+          `${label}: ${held} kg/m² before, ${frost} after`,
         );
+      }
+    });
+  }
+  assert.ok(opened > 1 && bared > 1, `${opened} seas open and ${bared} leave for their caps`);
+});
+
+const SHOWN_TWICE =
+  "the books dissolve nine tenths of the carbon dioxide in the new sea, and the step still shows it beside the sea, 10 to 11 times what lies there: issue #702, frozen-sea.md";
+
+const SEAS_COME: Aged[] = [
+  { suns: 0.19, orbit: 0.62, earths: 0.134, kept: 0.02, years: 0.1 },
+  { suns: 0.19, orbit: 0.62, earths: 0.12, kept: 0.02, years: 0.1 },
+];
+
+test("and what lies beside a sea in the step it comes and freezes is what its books leave there", async (t) => {
+  for (const world of SEAS_COME) {
+    const label = agedLabel(world);
+    const booked = bookedOf(agedProbe(world));
+    const past = booked.physics.vent?.past ?? [];
+    const coming = buriedStretches(booked.physics, past).filter(
+      ([, ended]) => ended < past.length && past[ended].flooded > 0 && comesIn(past, ended - 1),
+    );
+    assert.ok(coming.length > 0, `${label}: no sea comes and freezes in one step`);
+    await t.test(label, { todo: SHOWN_TWICE }, () => {
+      for (const [, ended] of coming) {
+        opensWhole(booked, ended);
       }
     });
   }
 });
 
-const FROZEN_AS_IT_COMES = 17;
-
-test("a made system has a sea that comes and freezes in one step", async (t) => {
-  const { bodies } = sketchSystem(FROZEN_AS_IT_COMES, PICKS.buriedFrozen.plan);
-  const coming = bodies.flatMap(({ name, physics }) => {
-    const past = physics.vent?.past ?? [];
-    return buriedStretches(physics, past)
-      .map(([, ended]) => ({ name, ended }))
-      .filter(({ ended }) => past[ended]?.flooded > 0 && comesIn(past, ended - 1));
-  });
-  assert.ok(coming.length > 0);
-  await t.test(
-    "and what lies beside it in that step is what its books leave there",
-    {
-      todo: "the books dissolve 1.23e6 kg/m² of carbon dioxide in the new sea of a body of 0.13 Earths, and the step still shows it beside the sea, 15 times what lies there: issue #702, frozen-sea.md",
-    },
-    () => {
-      for (const { name, ended } of coming) {
-        opensWhole(FROZEN_AS_IT_COMES, name, ended);
-      }
-    },
-  );
-});
-
-function opensWhole(seed: number, name: string, opened: number): void {
-  const { body, books } = bookedSketch(seed, name);
-  const { mass, radius, vent } = body.physics;
+function opensWhole({ physics, books }: Booked, opened: number): void {
+  const { mass, radius, vent } = physics;
   const [before, after] = (vent?.past ?? []).slice(opened - 1);
   const weight = DIOXIDE_WEIGHT / (4 * Math.PI * radius ** 2);
-  const lyingIn = (step: Surface) =>
-    carbonIn(step.stores) +
-    partialOf(step, GASES.indexOf("carbon dioxide")) / gravityOf(mass, radius);
+  const lyingIn = ({ stores, gases, air }: Surface) =>
+    carbonIn(stores) +
+    ((gases?.[GASES.indexOf("carbon dioxide")] ?? 0) * air) / gravityOf(mass, radius);
   const wholeOf = ({ mantle, crust, store, surface, fled, organic, methane }: Hoard) =>
     mantle + crust + store + surface + fled + organic + methane;
   const at = (step: Surface) => books.filter(({ time }) => Math.abs(time / step.since - 1) < DIGIT);

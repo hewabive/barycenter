@@ -24,7 +24,7 @@ import {
 import { Color } from "three";
 import { LEAST_COVER } from "../../nature/src/stores.ts";
 import { examplesOf } from "../../nature/test/examples.ts";
-import { GATHERED, laidAs } from "../../nature/test/worlds.ts";
+import { GATHERED, LAID_NITROGEN_SEAS, laidAs, planetOf } from "../../nature/test/worlds.ts";
 import {
   airlessOf,
   BARE_BRIM,
@@ -480,7 +480,9 @@ test("a cap is drawn over the share of its body the core gives it, however narro
 });
 
 test("a sea of nitrogen is drawn over the bands it floods, in their lowest ground", () => {
-  for (const { body, label } of examplesOf("nitrogenSea")) {
+  for (const world of LAID_NITROGEN_SEAS) {
+    const { label } = world;
+    const body = planetOf(laidAs(world));
     const sea = layersOf(body.physics, 4).find((layer) => layer.liquid && layer.gas === "nitrogen");
     const store = body.physics.bands?.stores.find(
       ({ gas, phase }) => gas === "nitrogen" && phase === "liquid",

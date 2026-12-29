@@ -15,8 +15,6 @@ import {
   floodedOf,
   GIGAYEAR,
   givenOff,
-  gravityOf,
-  ICE_DENSE,
   MELTING,
   moltenOf,
   SUN_MASS,
@@ -24,7 +22,6 @@ import {
 } from "../src/physics.ts";
 import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
-import { sealedUnder } from "../src/stores.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
@@ -223,45 +220,6 @@ export function meltingIn(physics: Physics): { solid: Surface; molten: Surface }
 }
 
 const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
-
-const BURIED_STEPS = 10;
-
-const cagedIn = ({ stores }: Surface) =>
-  stores.some(({ phase, column }) => phase === "clathrate" && column > 0);
-
-const heldUnder = ({ mass, radius }: Physics, { water, heat, cold, flow = 0 }: Surface) =>
-  sealedUnder(
-    water / (ICE_DENSE * 4 * Math.PI * radius ** 2),
-    Math.min(heat, cold),
-    flow,
-    gravityOf(mass, radius),
-  );
-
-export function buriedStretches(
-  physics: Physics,
-  past: Surface[],
-): [formed: number, ended: number][] {
-  const stretches: [number, number][] = [];
-  const shut = (step: Surface) => step.flooded > 0 && !(step.open > 0) && heldUnder(physics, step);
-  for (let at = 0; at < past.length; at++) {
-    if (cagedIn(past[at])) {
-      const formed = at;
-      while (at < past.length && shut(past[at])) {
-        at++;
-      }
-      stretches.push([formed, at]);
-    }
-  }
-  return stretches;
-}
-
-const buriedSteps = (body: Body) => {
-  const stretches = buriedStretches(body.physics, pastOf(body));
-  const [first] = stretches;
-  return first === undefined || first[0] === 0
-    ? 0
-    : Math.max(...stretches.map(([formed, ended]) => ended - formed));
-};
 
 export const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
@@ -534,13 +492,6 @@ export const PICKS = {
       );
     },
   },
-  buriedFrozen: {
-    plan: { star: null },
-    most: 1000,
-    count: 1,
-    where: (body) =>
-      solid(body) && body.physics.bands?.open === 0 && buriedSteps(body) > BURIED_STEPS,
-  },
   bare: {
     plan: { star: null },
     most: 300,
@@ -552,17 +503,6 @@ export const PICKS = {
     most: 1000,
     count: 1,
     where: eyed,
-  },
-  nitrogenSea: {
-    plan: { star: null },
-    most: 1000,
-    count: 2,
-    where: (body) =>
-      solid(body) &&
-      (body.physics.bands?.stores.some(
-        ({ gas, phase }) => gas === "nitrogen" && phase === "liquid",
-      ) ??
-        false),
   },
   mooned: {
     plan: { star: null },
