@@ -252,17 +252,6 @@ export function dwarfedOf(body: Body, system: Sketch): number | null {
   return step !== undefined && steamy(step) ? last : null;
 }
 
-export function pairedOf(body: Body, system: Sketch): Body | undefined {
-  const host = hostOf(body, system);
-  const stars = starsIn(system);
-  if (host === undefined || starborn(body.physics) || stars.length !== 2) {
-    return undefined;
-  }
-  const other = stars.find((star) => star !== host);
-  const apart = Math.max(host.physics.orbit, other?.physics.orbit ?? 0);
-  return stars.includes(host) && body.physics.orbit < apart ? other : undefined;
-}
-
 export function steamStepOf(body: Body): Surface {
   const steps = pastOf(body).filter(steamy);
   return steps[Math.floor(steps.length / 2)];
@@ -451,12 +440,6 @@ export const PICKS = {
       onRoot(body, system) &&
       firstMoonOf(body, system) !== undefined &&
       besideOf(body, system) !== undefined,
-  },
-  pairLit: {
-    plan: { star: null },
-    most: 300,
-    count: 1,
-    where: (body, system) => pairedOf(body, system) !== undefined,
   },
   freezingSea: {
     plan: { star: null },

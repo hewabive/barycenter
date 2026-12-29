@@ -55,7 +55,6 @@ import { trim } from "../src/trims.ts";
 import { GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { pairedOf } from "./picks.ts";
 import { planetsOf, sketched, trimmedOf } from "./systems.ts";
 import {
   besideStar,
@@ -216,16 +215,113 @@ test("a made moon has its planet over its equator", async (t) => {
 
 const legendreOf = (angle: number) => 1.5 * Math.cos(angle) ** 2 - 0.5;
 
-test("a made planet has a companion on its orbit, lit as light.md counts it and leaned as bands.md mixes leans", async (t) => {
-  for (const { system, body, name, label } of examplesOf("pairLit")) {
-    await t.test(label, () => {
+interface Lent {
+  suns: [first: number, second: number];
+  apart: number;
+  oval: number;
+  slant: number;
+  bySecond: boolean;
+  units: number;
+  earths: number;
+  lean: number;
+  tied?: boolean;
+}
+
+const LENT: Lent[] = [
+  {
+    suns: [1.23, 0.48],
+    apart: 9.3,
+    oval: 0.55,
+    slant: 0.5,
+    bySecond: true,
+    units: 0.48,
+    earths: 0.041,
+    lean: 0.99,
+  },
+  {
+    suns: [1.23, 0.48],
+    apart: 9.3,
+    oval: 0.55,
+    slant: 0,
+    bySecond: true,
+    units: 0.48,
+    earths: 0.041,
+    lean: 0.99,
+  },
+  {
+    suns: [1.23, 0.48],
+    apart: 9.3,
+    oval: 0.55,
+    slant: 0.5,
+    bySecond: false,
+    units: 0.7,
+    earths: 0.5,
+    lean: 0.4,
+  },
+  {
+    suns: [1, 0.6],
+    apart: 41,
+    oval: 0.2,
+    slant: 1.2,
+    bySecond: false,
+    units: 1,
+    earths: 1,
+    lean: 0.14,
+  },
+  {
+    suns: [1, 0.2],
+    apart: 20,
+    oval: 0.2,
+    slant: 0.3,
+    bySecond: true,
+    units: 0.05,
+    earths: 1,
+    lean: 0.14,
+    tied: true,
+  },
+];
+
+const lentBy = ({ suns, apart, oval, slant, bySecond, units, earths, lean, tied }: Lent): World => {
+  const [first, second] = suns;
+  const planet = {
+    orbit: units * ASTRONOMICAL_UNIT,
+    mass: earths * EARTH_MASS,
+    stretch: 0.02,
+    made: { gas: 0, water: 0.033 },
+    told: { lean },
+    moons: [],
+    ...(tied === undefined ? {} : { tied }),
+  };
+  return {
+    label: `${earths} Earths, leaned by ${lean}, at ${units} AU from the ${bySecond ? "second" : "first"} of ${first} and ${second} Suns, ${apart} AU apart and leaned by ${slant}`,
+    age: 2 * GIGAYEAR,
+    layout: {
+      star: {
+        mass: first * SUN_MASS,
+        kin: [{ mass: second * SUN_MASS, orbit: apart * ASTRONOMICAL_UNIT, stretch: oval, slant }],
+      },
+      zones: bySecond ? [{ planets: [] }, { planets: [planet] }] : [{ planets: [planet] }],
+    },
+  };
+};
+
+test("a planet has the companion of its star on its orbit, lit as light.md counts it and leaned as bands.md mixes leans", async (t) => {
+  let facing = 0;
+  for (const told of LENT) {
+    const world = lentBy(told);
+    await t.test(world.label, () => {
+      const { label } = world;
+      const system = laidAs(world);
+      const [first, second] = system.bodies.filter(({ physics }) => starborn(physics));
+      const [{ parent, name }, ...others] = planetsOf(system.bodies);
+      assert.equal(others.length, 0, label);
+      assert.equal(parent, (told.bySecond ? second : first).id, label);
       const planet = lanternsIn(system, name);
-      const host = system.bodies[body.parent ?? 0];
-      const companion = pairedOf(body, system);
-      assert.ok(companion !== undefined);
+      assert.equal(planet.facing, told.tied ?? false, label);
       assert.equal(planet.lanterns.length, 1);
-      const { orbit, stretch } = companion.parent === host.id ? companion.physics : host.physics;
-      const given = lightAt(companion.physics.glow, orbit * (1 - stretch ** 2) ** 0.25);
+      const { orbit, stretch } = second.physics;
+      const beside = told.bySecond ? first : second;
+      const given = lightAt(beside.physics.glow, orbit * (1 - stretch ** 2) ** 0.25);
       assert.ok(close(planet.lent, given, 1e-3), `${label} is lent ${planet.lent} of ${given}`);
       const own = planet.facing ? Math.PI / 2 : planet.lean;
       const [lantern] = planet.lanterns;
@@ -233,8 +329,10 @@ test("a made planet has a companion on its orbit, lit as light.md counts it and 
         Math.abs(legendreOf(lantern.lean)) <= Math.abs(legendreOf(own)) + 1e-9,
         `${label} leans ${own}, its companion at ${lantern.lean}`,
       );
+      facing += planet.facing ? 1 : 0;
     });
   }
+  assert.ok(facing > 0 && facing < LENT.length, `${facing} hold a face to their star`);
 });
 
 test("a body stands wider as what it circles sheds mass", () => {
