@@ -180,7 +180,7 @@ test("given bodies of less than a quarter of water are the same under a red gian
   await t.test(
     "with a past of their steam and within a tenth as hot",
     {
-      todo: "the place of its birth and not its water tells whether a body gives off gas, dries and keeps a past: born beyond the frost line, 0.26 Earths with 0.05 to 0.18 of water stand 21 to 40 K colder under a red giant and keep no past: issue #210, layout.md",
+      todo: "the place of its birth and not its water tells whether a body gives off gas, dries and keeps a past: born beyond the frost line, 0.26 Earths with 0.05 to 0.18 of water stand up to 16 K apart from those born inside it under a red giant and keep no past: issue #210, layout.md",
     },
     () => {
       const unlike = pairs.filter(

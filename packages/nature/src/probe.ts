@@ -23,6 +23,7 @@ import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import type { Site } from "./sites.ts";
 import type { Gas, Living, Physics, Planted, Pull } from "./types.ts";
+import { warmedOf } from "./warmed.ts";
 import { type Course, detailOf, sentOf } from "./water.ts";
 
 export interface Hoard {
@@ -294,5 +295,6 @@ export function probeOf(probe: Probe): Physics {
   const { pulls } = probe;
   const kneaded =
     pulls === undefined ? site : { ...site, pulls, stretch: probe.laid ?? site.stretch };
-  return shaped(lot, kneaded, 1, 0, probe.living ?? null);
+  const laid = shaped(lot, kneaded, 1, 0, probe.living ?? null);
+  return warmedOf(laid, site.around, undefined, true).physics;
 }

@@ -3,9 +3,20 @@ import { test } from "node:test";
 import { CARBON_KEPT, CARBON_PER_WATER } from "../src/carbon.ts";
 import { warmthOf } from "../src/heat.ts";
 import { NITROGEN_PER_CARBON } from "../src/nitrogen.ts";
-import { classOf, DAY, EARTH_MASS, GIGAYEAR, YEAR } from "../src/physics.ts";
-import { type Probe, probeOf } from "../src/probe.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  classOf,
+  DAY,
+  EARTH_LIGHT,
+  EARTH_MASS,
+  GIGAYEAR,
+  givenOff,
+  SUN_MASS,
+  YEAR,
+} from "../src/physics.ts";
+import { madeOf, type Probe, probeOf } from "../src/probe.ts";
 import { type Given, RUNS } from "../src/solar.ts";
+import { sketchSystem } from "../src/system.ts";
 
 const AGE = 4.567 * GIGAYEAR;
 const MILLION = 1e6 * YEAR;
@@ -128,4 +139,41 @@ test("less decay in the rock leaves less heat flowing out and a cooler mantle", 
   assert.ok(lean.flow < full.flow, `${lean.flow} ${full.flow}`);
   assert.ok((lean.mantle ?? 0) < (full.mantle ?? 0), `${lean.mantle} ${full.mantle}`);
   assert.ok(Math.abs(lean.decay / full.decay - 0.7) < 1e-12);
+});
+
+test("an icy world without air held to its star has the night and the mean ground alone that it has in a system, its night warmed by what its rock gives off then", async (t) => {
+  const whole = 1e7 * YEAR;
+  const make = { water: 0.143, beyond: true, vent: 0.01, keeps: 0, vigor: 0.7 };
+  const rock = { decay: 1, thorium: 1, potassium: 1 };
+  for (const earths of [0.777, 2]) {
+    for (const age of [1, 2, 4].map((gigayears) => gigayears * GIGAYEAR)) {
+      await t.test(`${earths} Earths at ${age / GIGAYEAR} billion years`, () => {
+        const mass = earths * EARTH_MASS;
+        const told = { ...madeOf(mass, { ...make, ...rock }), free: 200 * DAY };
+        const orbit = 0.26 * ASTRONOMICAL_UNIT;
+        const planet = { orbit, mass, stretch: 0, tilt: 0, told, done: whole, moons: [] };
+        const layout = {
+          star: { mass: 0.463 * SUN_MASS, luck: 0.5 },
+          zones: [{ planets: [planet] }],
+        };
+        const [star, { physics }] = sketchSystem(1, { star: null, age, layout }).bodies;
+        const light = physics.light / EARTH_LIGHT;
+        const lone = probeOf({
+          ...{ suns: 0.463, luck: 0.5, age, light, stretch: 0, tied: true, earths, whole },
+          ...make,
+          ...rock,
+        });
+        const [night, other] = [lone, physics].map(({ bands }) => bands?.cold ?? Number.NaN);
+        assert.ok(lone.air === 0 && physics.air === 0 && lone.lock === 1 && physics.lock === 1);
+        assert.ok(night < 0.3 * lone.heat, `${night} K at night beside ${lone.heat} K`);
+        assert.ok(Math.abs(night - other) < 0.1, `${night} and ${other} K at night`);
+        assert.ok(Math.abs(lone.heat - physics.heat) < 0.1, `${lone.heat} and ${physics.heat} K`);
+        const flow = warmthOf(lone, star.physics)?.flow ?? Number.NaN;
+        assert.ok(
+          Math.abs(givenOff(night) / flow - 1) < 0.01,
+          `${givenOff(night)} of ${flow} W/m²`,
+        );
+      });
+    }
+  }
 });
