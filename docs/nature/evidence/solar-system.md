@@ -63,7 +63,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 - V4, its oxygen: under 3 ppmv (unchecked); under 1 bar (chosen for play) in any run, as Krissansen-Totton and others (2021) reach Venus from at least one water; C.
 - V5, its steam: 30 ppmv (unchecked); under 0.05 bar (chosen for play); C.
 - V6, water lost: deuterium 150 ± 30 times the Earth's share, at least 0.15 percent of an ocean (unchecked); 0.003 ocean or more lost and under a tenth of the water outside the rock left (chosen for play); H.
-- V7, its field: none (unchecked); no stirred core; C.
+- V7, its field: at most 8.4·10^10 T m³, about 10^-5 of the Earth's (Phillips and Russell 1987); no stirred core; C.
 - V9, its crust: 8 to 25 km (James and others 2013); C.
 - V10, all the melt of its mantle, lava and what freezes below: 0.15 to 4 km³ a year (three works, as Constantinou and others 2026, section 4, give them), taken as basalt of 3000 kg/m³ (chosen for play); C.
 - V11, its Bond albedo: 0.76 (Haus and others 2016); 0.68 to 0.84 (chosen for play) in any run, as oxygen thins its deck of acid (`../albedo.md`); C.

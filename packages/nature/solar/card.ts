@@ -900,7 +900,7 @@ export const CARD: Line[] = [
     observable: "no field on Venus",
     status: "C",
     runs: COUNTED,
-    source: "unchecked",
+    source: "Phillips and Russell 1987",
     parts: [field("Venus", NO)],
   },
   {
