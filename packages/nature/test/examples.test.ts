@@ -46,8 +46,8 @@ test("a file of examples made without a seed is stale, whatever else it holds", 
   }
   assert.equal(made([120, 72, 120]).head, `${head} without 72, 120`);
   assert.equal(
-    headWithout(head, [72], ["mooned", "eyed"]),
-    `${head} without 72 short of mooned, eyed`,
+    headWithout(head, [72], ["moonedBeside", "carbonBooked"]),
+    `${head} without 72 short of moonedBeside, carbonBooked`,
   );
   assert.equal(staleOf({ ...whole, head: headWithout(head, [], ["mooned"]) }, head).length, 1);
 });

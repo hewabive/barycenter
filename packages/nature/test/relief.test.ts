@@ -27,12 +27,12 @@ import {
   warmthOf,
   wrapped,
 } from "../src/index.ts";
+import { floodedOf } from "../src/physics.ts";
 import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { type Named, RUNS } from "../src/solar.ts";
 import { scatter } from "../src/sphere.ts";
-import { examplesOf } from "./examples.ts";
 import { surveyed } from "./systems.ts";
-import { BARE_AND_STRUCK, laidAs } from "./worlds.ts";
+import { BARE_AND_STRUCK, DROWNED, laidAs, planetOf } from "./worlds.ts";
 
 const seeds = [1, 2, 4, 6, 7, 10, 11, 12, 16, 21, 24, 26, 36, 73, 81, 102, 138, 305, 344, 2161];
 
@@ -165,8 +165,11 @@ test("a small body digs bowls and a heavy one flat floors", () => {
 });
 
 test("a sea the core lays over the whole body leaves no land at any point", async (t) => {
-  for (const { body, label } of examplesOf("wholeSea")) {
+  for (const world of DROWNED) {
+    const { label } = world;
     await t.test(label, () => {
+      const body = planetOf(laidAs(world));
+      assert.ok(floodedOf(body.physics) >= 1, `${label} has dry ground`);
       const points = scatter(DROWNED_POINTS, createRandom(body.seed));
       const highest = Math.max(...points.map((at) => groundAt(body, at)));
       assert.ok(highest < 0, `${label} rises ${highest} m over its sea`);

@@ -22,9 +22,17 @@ import {
   WEIGHTS,
 } from "@barycenter/nature";
 import { Color } from "three";
+import { floodedOf } from "../../nature/src/physics.ts";
 import { LEAST_COVER } from "../../nature/src/stores.ts";
-import { examplesOf } from "../../nature/test/examples.ts";
-import { GATHERED, LAID_NITROGEN_SEAS, laidAs, planetOf } from "../../nature/test/worlds.ts";
+import {
+  BARE_GROUNDS,
+  EYED,
+  GATHERED,
+  LAID_NITROGEN_SEAS,
+  laidAs,
+  planetOf,
+  type World,
+} from "../../nature/test/worlds.ts";
 import {
   airlessOf,
   BARE_BRIM,
@@ -373,8 +381,11 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
   assert.equal(dry.facing, false);
   assert.ok(dry.sea.length === 0 && dry.land[0] === -1 && dry.land[3] === 1);
   assert.ok(Math.abs(dry.share - (mars.bands?.ice ?? 1)) < 1e-4, `${dry.share}`);
-  for (const { body, label } of examplesOf("bare")) {
-    const bare = rimeOf(body.physics);
+  for (const world of BARE_GROUNDS) {
+    const { label } = world;
+    const { physics } = planetOf(laidAs(world));
+    assert.ok(physics.bands !== undefined && physics.ice === 0, label);
+    const bare = rimeOf(physics);
     assert.equal(bare.share, 0, label);
     assert.deepEqual(bare.thaw, [-2, 2], label);
   }
@@ -503,9 +514,21 @@ test("a sea of nitrogen is drawn over the bands it floods, in their lowest groun
   }
 });
 
+function eyeOf(world: World): Body {
+  const body = planetOf(laidAs(world));
+  const { bands } = body.physics;
+  assert.ok(
+    bands?.facing === true && bands.open > 0 && bands.ice > 0.5 && floodedOf(body.physics) > 0,
+    `${world.label} has no eye`,
+  );
+  return body;
+}
+
 test("open water facing its star is drawn as an eye", () => {
-  for (const { body, label } of examplesOf("eyed")) {
-    const eye = rimeOf(body.physics);
+  for (const world of EYED) {
+    const { label } = world;
+    const { physics } = eyeOf(world);
+    const eye = rimeOf(physics);
     assert.equal(eye.facing, true, label);
     assert.ok(eye.sea[0] === -1 && eye.sea[1] > 0, `${label}: ${eye.sea}`);
     assert.equal(eye.sea.length, 2, `${label}: ${eye.sea}`);
@@ -513,7 +536,9 @@ test("open water facing its star is drawn as an eye", () => {
 });
 
 test("the sea of an eye is water, and ice that lies all the year is left to the spans", () => {
-  for (const { body, label } of examplesOf("eyed")) {
+  for (const world of EYED) {
+    const { label } = world;
+    const body = eyeOf(world);
     const eye = rimeOf(body.physics);
     const water = skinOf(body, [0]).palette.slice(0, 2);
     assert.ok(

@@ -1014,6 +1014,28 @@ export const STEAM_LIMBED: World[] = [
   steamedBy(0.46, 0.01, [0.164, 0.96, 0.21], ICY),
 ];
 
+export const EYED: World[] = [
+  steamedBy(0.463, 7, [0.26, 0.78, 0.143], ICY),
+  steamedBy(0.463, 7, [0.25, 0.78, 0.143], ICY),
+  steamedBy(0.463, 7, [0.24, 0.78, 0.143], ICY),
+  steamedBy(0.463, 7, [0.26, 1, 0.143], ICY),
+  steamedBy(0.463, 7, [0.26, 0.78, 0.2], ICY),
+];
+
+export const BARE_GROUNDS: World[] = [
+  steamedBy(0.189, 4.75, [0.089, 0.0253, 0]),
+  steamedBy(0.189, 4.75, [0.089, 0.05, 0]),
+  steamedBy(0.189, 4.75, [0.12, 0.0253, 0]),
+  steamedBy(1, 4.5, [0.39, 0.055, 0]),
+];
+
+export const DROWNED: World[] = [
+  steamedBy(0.189, 4.75, [0.23, 0.159, 0.017]),
+  steamedBy(0.189, 4.75, [0.62, 0.134, 0.059]),
+  steamedBy(0.189, 4.75, [0.62, 0.3, 0.059]),
+  steamedBy(1, 4.5, [1, 1, 0.01]),
+];
+
 export const SEAS_BY_TURNS: World[] = [
   steamedBy(0.19, 4.8, [0.23, 0.16, 0.017]),
   steamedBy(0.19, 4.8, [0.23, 0.2, 0.017]),

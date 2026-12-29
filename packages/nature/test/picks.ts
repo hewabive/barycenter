@@ -8,7 +8,7 @@ import {
   starborn,
 } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
-import { floodedOf, GIGAYEAR, MELTING, moltenOf, SUN_MASS, YEAR } from "../src/physics.ts";
+import { GIGAYEAR, MELTING, moltenOf, SUN_MASS, YEAR } from "../src/physics.ts";
 import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
@@ -24,7 +24,6 @@ export interface Pick {
 
 const WATER = GASES.indexOf("water");
 const STEAMY = 300;
-const EYE_ICE = 0.5;
 
 const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
@@ -133,17 +132,6 @@ export const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
 
 const hostOf = (body: Body, { bodies }: Sketch) => bodies.find(({ id }) => id === body.parent);
-
-const eyed = (body: Body) => {
-  const { bands } = body.physics;
-  return (
-    solid(body) &&
-    bands?.facing === true &&
-    floodedOf(body.physics) > 0 &&
-    bands.open > 0 &&
-    bands.ice > EYE_ICE
-  );
-};
 
 const firstMoonOf = (body: Body, { bodies }: Sketch) =>
   bodies.find((moon) => moon.parent === body.id);
@@ -254,18 +242,6 @@ export const PICKS = {
     where: companionLit,
     momentsOf: (_, system) => [companionShedOf(system, GIGAYEAR) ?? 0],
   },
-  bare: {
-    plan: { star: null },
-    most: 300,
-    count: 1,
-    where: (body) => solid(body) && body.physics.bands !== undefined && body.physics.ice === 0,
-  },
-  eyed: {
-    plan: { star: null },
-    most: 1000,
-    count: 1,
-    where: eyed,
-  },
   mooned: {
     plan: { star: null },
     most: 300,
@@ -280,12 +256,6 @@ export const PICKS = {
       onRoot(body, system) &&
       firstMoonOf(body, system) !== undefined &&
       besideOf(body, system) !== undefined,
-  },
-  wholeSea: {
-    plan: { star: null },
-    most: 100,
-    count: 2,
-    where: (body) => solid(body) && floodedOf(body.physics) >= 1,
   },
   rainFine: {
     plan: { star: null },
