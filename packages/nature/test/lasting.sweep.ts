@@ -14,7 +14,15 @@ import {
   ownStar,
   SEEDS,
 } from "./lasting.ts";
-import { COLLIDED, laidAs, planOf, SWUNG_ACROSS, YOUNG_GIANT } from "./worlds.ts";
+import {
+  COLLIDED,
+  diskGoneOf,
+  FALLING_WITH_GATHERED,
+  laidAs,
+  planOf,
+  SWUNG_ACROSS,
+  YOUNG_GIANT,
+} from "./worlds.ts";
 
 let read: Promise<Lasting[]> | undefined;
 const firstRead = () => {
@@ -81,6 +89,14 @@ test("a planet that a late collision leaves to cycles, and they carry across ano
   assert.deepEqual(seen, [true, false]);
 });
 
+test("a given planet its star of 1 Sun swallows with its moons falls at one time, whatever age it is read at", () => {
+  for (const world of FALLING_WITH_GATHERED) {
+    const lasted = lastedOf(world.label, 1, planOf(world));
+    assert.deepEqual(lasted.failures, [], world.label);
+    assert.ok(lasted.falls > 0, `${world.label}: ${lasted.falls} falls in ${lasted.reads} reads`);
+  }
+});
+
 test("a moon that lost its place sixty degrees from another does not come back", async () => {
   const lasted = (await firstRead()).find(({ what }) => what === ownStar(24));
   assert.deepEqual(lasted?.failures, []);
@@ -90,8 +106,10 @@ test("a moon is a body while its planet is wide, as it was before and is after",
   const readAt = (age: number) => laidAs(YOUNG_GIANT, age * GIGAYEAR).bodies.slice(1);
   const [settled, ...moons] = readAt(1);
   assert.equal(moons.length, 3, YOUNG_GIANT.label);
-  for (const age of [0.0025, 0.003, 0.004]) {
+  const gone = diskGoneOf(YOUNG_GIANT) / GIGAYEAR;
+  for (const age of [0.6, 0.7, 0.9].map((share) => share * gone)) {
     const [planet, ...then] = readAt(age);
+    assert.ok(then.length > 0, `moons at ${age}`);
     assert.ok(planet.physics.radius > 1.4 * settled.physics.radius, `wide at ${age}`);
     assert.ok(then[0].physics.orbit < 2.1 * planet.physics.radius, `close at ${age}`);
     assert.deepEqual(

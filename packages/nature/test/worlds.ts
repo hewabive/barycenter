@@ -1791,7 +1791,7 @@ export const ICY_TO_STRIKE = wetToStrike(
 
 export const YOUNG_GIANT: World = {
   label: "a giant of 300 Earths, still wide, the first of its three moons close to it",
-  age: 0.0025 * GIGAYEAR,
+  age: 0.0035 * GIGAYEAR,
   layout: {
     star: { mass: SUN_MASS },
     zones: [

@@ -557,13 +557,9 @@ export async function lastingThrough(lane: Asked[]): Promise<Lasting[]> {
 }
 
 export function heldThrough(lasted: Lasting[], lane: Asked[]): void {
-  const sumOf = (key: "reads" | "falls" | "losses" | "swung") =>
-    lasted.reduce((total, one) => total + one[key], 0);
   assert.equal(new Set(lasted.map(({ what }) => what)).size, lane.length);
   assert.deepEqual(
     lasted.flatMap(({ failures }) => failures),
     [],
   );
-  const told = `${sumOf("falls")} falls and ${sumOf("losses")} losses, ${sumOf("swung")} by cycles, in ${sumOf("reads")} reads`;
-  assert.ok(sumOf("falls") > 0, told);
 }
