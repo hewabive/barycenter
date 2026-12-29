@@ -2955,7 +2955,8 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
                 return null;
               }
             }
-            return orbit < edge ? null : { ...moon, orbit };
+            const nearest = Math.max(edge, band.torn(moon.mass));
+            return orbit < nearest ? null : { ...moon, orbit };
           };
           for (const [slot, moon] of (shown.length > 0 ? shown : [null]).entries()) {
             const stream = slot === 0 ? null : createRandom(mixedOf(seed, DRAWS.sprout, slot));

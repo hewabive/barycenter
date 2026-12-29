@@ -21,6 +21,7 @@ import {
   laidAs,
   RETURNING,
   RING_FED,
+  ringBeside,
   type World,
 } from "./worlds.ts";
 
@@ -42,6 +43,23 @@ test("a ring tells what fed it: the gas of a young planet, a moon that broke, on
         `${rings.map((ring) => ring.wreck)}`,
       );
     });
+  }
+});
+
+test("a moon of a ring gives way to a moon beyond it no farther than to where it is torn, and is hidden where that leaves it no room: ring-moons.md", () => {
+  for (const [orbit, stands] of [
+    [2.55e6, false],
+    [2.8e6, true],
+  ] as const) {
+    const world = ringBeside(orbit);
+    const { bodies } = laidAs(world);
+    const moons = bodies.filter(({ gathered }) => gathered !== null);
+    assert.equal(moons.length, stands ? 1 : 0, world.label);
+    for (const { parent, physics } of moons) {
+      assert.ok(parent !== null, world.label);
+      const room = physics.orbit / closestOf(bodies[parent].physics, physics);
+      assert.ok(room > 1 && room < 1.1, `${world.label}: ${room} of its tear`);
+    }
   }
 });
 

@@ -494,6 +494,46 @@ export const RING_BORN: World = {
   ),
 };
 
+export const ringBeside = (orbit: number): World => ({
+  label: `a dwarf planet by 0.12 Suns whose ring has gathered a moon, with a speck at ${orbit} m`,
+  age: 0.2 * GIGAYEAR,
+  layout: leaningBy(
+    0.12,
+    1.1,
+    {
+      orbit: 0.6 * ASTRONOMICAL_UNIT,
+      mass: 0.001 * EARTH_MASS,
+      made: { gas: 0 },
+      told: {
+        free: 6 * HOUR,
+        vigor: 0.5,
+        rim: [
+          {
+            inner: 1.07e6,
+            outer: 1.45e6,
+            mass: 1e14,
+            depth: 0.47,
+            ice: 0.83,
+            gas: 0,
+            grain: 1,
+            height: 3e-6,
+            flare: -1,
+            fade: 0,
+            since: 0,
+            lasts: 0,
+            wreck: null,
+          },
+        ],
+      },
+    },
+    [],
+    [
+      { mass: 1e-5 * EARTH_MASS, orbit: 2.07e6, tip: 3 },
+      { mass: 1e-13 * EARTH_MASS, orbit },
+    ],
+  ),
+});
+
 export function releaseOf(world: World): { planet: Body; fall: number; swings: number[] } {
   const system = laidAs(world);
   const [star] = system.bodies;
