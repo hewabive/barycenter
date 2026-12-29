@@ -106,6 +106,7 @@ export interface CoreTrack {
 
 export const STEP = {
   growth: 0.2,
+  uneven: 0.02,
   envelope: 0.1,
   drift: 0.05,
   rest: 1e-4,
@@ -1210,7 +1211,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const mass = solids + gas;
     const most = stepShare * STEP.growth * mass;
     return growing.isolated === undefined && pebbles > 0
-      ? Math.min(most, (1 + STEP.rest) * isolation - mass)
+      ? Math.min(most, Math.max(STEP.rest * mass, (1 + STEP.rest) * isolation - mass))
       : most;
   };
   const state: CoreState = {
@@ -1309,10 +1310,20 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         const way = Math.sign(first) * rest;
         return { span, beyond, met: at(way), drifted: settledBy(first, rest, span) };
       };
+      const boundAfter = ({ isolation }: CoreRates) => {
+        if (!(isolation < rates.isolation && Number.isFinite(rates.isolation))) {
+          return rates.isolation;
+        }
+        return isolation > 0 ? (isolation * isolation) / rates.isolation : isolation;
+      };
       const allowedOver = ({ span, met, drifted }: ReturnType<typeof triedOver>) => {
+        const uneven = Math.abs(met.solids - rates.solids) * span;
+        const most = stepShare * STEP.uneven * (now.solids + now.gas);
         return Math.min(
           (farthest * span) / Math.max(Math.abs(drifted), Number.MIN_VALUE),
-          roomFor(now, rates) / Math.max(met.solids, Number.MIN_VALUE),
+          roomFor(now, { ...rates, isolation: boundAfter(met) }) /
+            Math.max(met.solids, Number.MIN_VALUE),
+          span * Math.sqrt(most / Math.max(uneven, Number.MIN_VALUE)),
           calmFor(now, met),
         );
       };

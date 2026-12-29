@@ -1391,17 +1391,54 @@ const loneSteps = (share: number) => {
   return { ended, standing, state, farthest, most, past };
 };
 
-const STALE_BOUND =
-  "issue #786: a core that eats slowly where it stands ends at the mass that turned its pebbles back as its last step began, 3.7 percent over at whole steps, and at half of them goes 1.3 percent past it in one";
 test("a seed of a thousandth of an Earth at 1 AU that falls to where its torque ends and stands there ends with one mass within 3 percent at steps up to 8 times as long, none of which carries it over 0.06 of its orbit, adds over a quarter to it or takes it a hundredth past the mass that turns its pebbles back", async (t) => {
   const fine = loneSteps(1 / 8);
   for (const share of [1, 1 / 2, 1 / 4]) {
     const { ended, state, farthest, most, past } = loneSteps(share);
     const told = `${share}: ${ended}, ${state.solids / fine.state.solids} of ${fine.state.solids / EARTH_MASS} Earths, ${farthest}, ${most}, ${past}`;
     assert.ok(ended === "gas" && farthest < 0.06 && most < 0.25, told);
-    await t.test(`its mass at ${share} of a step`, { todo: share > 1 / 4 && STALE_BOUND }, () => {
+    await t.test(`its mass at ${share} of a step`, () => {
       assert.ok(Math.abs(state.solids / fine.state.solids - 1) < 0.03 && past < 0.01, told);
     });
+  }
+});
+
+test("a core that meets a bound on its pebbles sixteen times lower the moment it steps goes on: a light one eats a hundredth of its mass or more in that step, and one past the new bound next to nothing, and is held there, also where the pressure now rises outward so steeply that no pebble passes", () => {
+  const disk = johansenDisk(0.01, 0.01);
+  const began = 0.5 * MEGAYEAR;
+  const changed = (change: (place: Place) => void): Medium => ({
+    ...disk,
+    fill: (place, orbit, time) => {
+      disk.fill(place, orbit, time);
+      if (time > began) {
+        change(place);
+      }
+    },
+  });
+  const thinner = changed((place) => {
+    place.height *= 0.4;
+  });
+  const rising = changed((place) => {
+    [place.surfaceFall, place.layer, place.flux] = [-30, 0.01 * place.surface, 0];
+  });
+  const seed = { orbit: 10 * AU, time: began, edge: 0.1 * AU };
+  const { isolation } = coreOf({ ...seed, mass: 1e-3 * EARTH_MASS }, disk).rates;
+  for (const [medium, mass, isHeld] of [
+    [thinner, 1e-3 * EARTH_MASS, false],
+    [thinner, isolation / 2, true],
+    [rising, isolation / 2, true],
+  ] as const) {
+    const core = coreOf({ ...seed, mass }, medium);
+    const asked = core.spanOf();
+    const span = core.step(asked);
+    core.refresh();
+    core.settle();
+    const { orbit, solids } = core.state;
+    const eaten = solids / mass - 1;
+    const label = `${mass / EARTH_MASS} Earths: eats ${eaten} in ${span / asked} of the step, to ${orbit / AU} AU`;
+    assert.ok(span > 0 && orbit > 0.9 * seed.orbit, label);
+    assert.equal(core.isolated !== undefined, isHeld, label);
+    assert.ok(eaten > 0 && (isHeld ? eaten < 1e-3 : eaten > 0.01), label);
   }
 });
 

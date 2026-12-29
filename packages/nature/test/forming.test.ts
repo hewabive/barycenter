@@ -239,15 +239,12 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
   }
 });
 
-const HASTY = 4;
-const HASTE =
-  "issue #786: a core that falls from 17 AU to 0.4 in 200,000 years eats 1.91 Earths of rock where steps 8 times shorter leave it 1.47";
 test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the factor 2 of the cores' page", async (t) => {
   const { cloud: drawn, gas } = sunOf(3802, SUN);
   const cloud = { ...drawn, iron: drawn.iron + Math.log10(6) };
   const eaten: number[] = [];
   for (const luck of [1, 2, 3, 4, 5, 6]) {
-    await t.test(`luck ${luck}`, { todo: luck === HASTY ? HASTE : undefined }, () => {
+    await t.test(`luck ${luck}`, () => {
       const [usual, short] = [1, 1 / 8].map((stepShare) => {
         const [body] = formingOf(gas, SUN.mass, cloud, { luck, count: 1, stepShare }).bodies;
         return body.solids - body.pebbles;

@@ -33,7 +33,7 @@ Tests: `packages/nature/test/sinks.test.ts`, `cores.test.ts`, `forming.test.ts`.
 ## How close is close enough
 
 - What a core takes in a given disk moves by at most 1 percent with 8 times the turns or 4 times the cells of the disk, in a gap that is not its own as outside one (`sinks.test.ts`).
-- Against steps of a quarter, of 36 lone cores of six Sun disks with six times their iron 29 eat the same rock within 3 percent and 35 within a tenth; the last falls through a narrow ring of pebbles and eats 1.32 times as much (computed here). Close enough is a tenth: the rate of entry itself is known to a factor of two.
+- Against steps of a quarter, of 36 lone cores of six Sun disks with six times their iron 33 eat the same rock within 3 percent and all within 7 (computed here). Close enough is a tenth: the rate of entry itself is known to a factor of two.
 
 ## Known wrong
 
