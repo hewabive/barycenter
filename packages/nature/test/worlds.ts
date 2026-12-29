@@ -1036,6 +1036,30 @@ export const DROWNED: World[] = [
   steamedBy(1, 4.5, [1, 1, 0.01]),
 ];
 
+export const LOSING_WATER: World[] = [
+  steamedBy(0.463, 3, [0.103, 1.38, 0.056]),
+  steamedBy(0.463, 3, [0.103, 1, 0.056]),
+  steamedBy(0.244, 3, [0.0312, 1.473, 0.0032]),
+  steamedBy(0.244, 3, [0.0312, 1.473, 0.01]),
+  steamedBy(0.244, 3, [0.0312, 1, 0.0032]),
+];
+
+export const LOSING_BY_BLOWS: World[] = [
+  [16.3, 0.22, 0.076],
+  [18.8, 0.47, 0.078],
+  [16.3, 0.22, 0.05],
+].map(([units, earths, water]) =>
+  heldBy(
+    `${earths} Earths, ${water} of it water, at ${units} AU from 2.5 Suns, with a planet further out`,
+    2.5,
+    12,
+    [
+      [units, earths, water, 0],
+      [1.5 * units, 0.3, 0.1, 0],
+    ],
+  ),
+);
+
 export const SEAS_BY_TURNS: World[] = [
   steamedBy(0.19, 4.8, [0.23, 0.16, 0.017]),
   steamedBy(0.19, 4.8, [0.23, 0.2, 0.017]),

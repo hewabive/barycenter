@@ -30,13 +30,9 @@ const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
-const WILD_THIRD: Plan = { star: null, age: 3 * GIGAYEAR };
-const WATER_READ = 8 * GIGAYEAR;
-const WATER_LOST = 1e-3;
 const LENT = 0.5;
 const LEANING = 0.2;
 const OVAL_HOST = 0.1;
-const STRUCK_STEPS = 20;
 const YOUNG_READ = 0.01 * GIGAYEAR;
 const MELTED = 0.5;
 const RAIN_FINE = 1e-4;
@@ -173,17 +169,6 @@ export function steamStepOf(body: Body): Surface {
   return steps[Math.floor(steps.length / 2)];
 }
 
-const waterOf = ({ physics }: Body) => physics.ice * physics.mass;
-
-function lostWater(body: Body, seed: number): boolean {
-  const later = laidAt(seed, WILD_THIRD, WATER_READ).bodies.find(({ name }) => name === body.name);
-  return (
-    later !== undefined &&
-    pastOf(later).length > 1 &&
-    waterOf(later) < (1 - WATER_LOST) * waterOf(body)
-  );
-}
-
 export const PICKS = {
   bigPlanetLit: {
     plan: BIG_LATE,
@@ -210,16 +195,6 @@ export const PICKS = {
       body.physics.gas === 0 &&
       tooLight(body, system) &&
       inBeltOf(body, system) !== undefined,
-  },
-  bigLosing: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 2,
-    where: (body) =>
-      solid(body) &&
-      body.physics.ice > 0 &&
-      body.physics.lost > 0 &&
-      pastOf(body).filter(({ thrown }) => (thrown ?? 0) > 0).length > STRUCK_STEPS,
   },
   bigOvalMoon: {
     plan: BIG_PRIME,
@@ -257,12 +232,6 @@ export const PICKS = {
     count: 1,
     where: ({ physics }) =>
       (physics.rain?.fall ?? []).some((depth) => depth > 0 && depth < RAIN_FINE),
-  },
-  waterLost: {
-    plan: WILD_THIRD,
-    most: 200,
-    count: 2,
-    where: (body, _, seed) => solid(body) && pastOf(body).length > 1 && lostWater(body, seed),
   },
   carbonBooked: {
     plan: WILD_OWN,

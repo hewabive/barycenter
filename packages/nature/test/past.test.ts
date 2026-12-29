@@ -37,7 +37,6 @@ import {
 } from "../src/types.ts";
 import { eventFloor } from "../src/water.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
-import { examplesOf } from "./examples.ts";
 import {
   AT_STEPS,
   CUT_AFTER,
@@ -75,7 +74,9 @@ import {
   ICE_GIANT_MOONS,
   LEANING_GIANT,
   LIT_NIGHT,
+  LOSING_WATER,
   laidAs,
+  planetOf,
   REGATHERED,
   RETURNING,
   ROUND_TWINS,
@@ -618,10 +619,14 @@ test("a given world whose steam falls to a sea between two moments with none bet
 });
 
 test("the past of a body that loses water between two reads is the same at either", async (t) => {
-  const losing = examplesOf("waterLost");
-  for (const { seed, label, body } of losing) {
-    const later = sketched(seed, { star: null, age: 8 * GIGAYEAR });
+  const waterOf = ({ ice, mass }: Physics) => ice * mass;
+  for (const world of LOSING_WATER) {
+    const { label } = world;
     await t.test(label, () => {
+      const body = planetOf(laidAs(world));
+      const later = laidAs(world, 8 * GIGAYEAR);
+      const [had, has] = [body, planetOf(later)].map(({ physics }) => waterOf(physics));
+      assert.ok(has < (1 - 1e-3) * had, `${label} had ${had} kg of water and has ${has}`);
       assert.ok(pastHeld(label, body, [later]) > 0);
     });
   }
