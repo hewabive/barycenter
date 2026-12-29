@@ -849,6 +849,7 @@ export interface Mooned {
   years?: number;
   moon: [earths: number, units: number, water?: number];
   oval?: number;
+  lean?: number;
 }
 
 export const moonedBy = (
@@ -864,6 +865,7 @@ export const moonedBy = (
     years = MOONED_YEARS,
     moon,
     oval = 0,
+    lean,
   }: Mooned,
 ): World => ({
   label,
@@ -878,7 +880,7 @@ export const moonedBy = (
             mass: earths * EARTH_MASS,
             stretch,
             made: { gas, ...(water === undefined ? {} : { water }) },
-            ...(icy === true ? { told: ICY } : {}),
+            told: { ...(icy === true ? ICY : {}), ...(lean === undefined ? {} : { lean }) },
             moons: [
               {
                 mass: moon[0] * EARTH_MASS,
