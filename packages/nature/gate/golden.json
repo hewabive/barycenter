@@ -95,9 +95,9 @@
     "Moon 0.0001": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
     "Moon 0.01": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
     "Ganymede at the Earth": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
-    "Ganymede": ["ice world", 99.99, 0, 0, 0, 0, 0, 0, 0, 0],
+    "Ganymede": ["ice world", 100.4, 0, 0, 0, 0, 0, 0, 1, 0],
     "Europa": ["ice world", 100.9, 0, 0, 0, 0, 0, 0, 1, 0],
-    "Titan": ["ice world", 73.86, 0, 0, 0, 0, 0, 0, 0, 0]
+    "Titan": ["ice world", 74.17, 0, 0, 0, 0, 0, 0, 1, 0]
   },
   "venus": {
     "free 0.97 oceans": ["oxygen world", 571.7, 80.1, 0.0414, 28.7, 51.4, 0, 0, 0, 0],
@@ -184,8 +184,8 @@
     "tuned Charon": ["ice body", 36.67, 0, 0, 0, 0, 0, 0, 1, 0]
   },
   "hash": {
-    "sketches": ["14541fb2248ad0fee9f2f34d8469507166a1af52b5e116a43fa4afc384847042"],
-    "with ages and stars": ["5c74cbc009343e47bc102f051b98025a74ee6167841ba4d28bcc568378ea68f7"],
+    "sketches": ["30e9fb0b523eae024f4f298b21c4d393a7aa6826f060a22eb4be78d678b86ef2"],
+    "with ages and stars": ["2c419f6972f98a94db209f721f57156ba7675f4ea8dec0928021c0f34dd8193f"],
     "solar runs": ["e314627c6a30438e3264064c7aafaf99d23633da2447f1b769b8dcf6c339a86d"]
   }
 }

@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 2053 declarations of 150 files it reaches, a6aaed3393a221a9: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 2057 declarations of 151 files it reaches, f8d4c211dbb23363: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
 
 ## Score
 
@@ -73,6 +73,8 @@ Each row is held to the published data: their value within a factor of two, or t
 | `scatter-terran` | 0.00348 | 0.0000409 | 0.0403 | ×0.841 to ×1.23, Chen and Kipping 2017, table 1 | 0.0202 to 0.0806 | out | held | #198 | planets under 2.04 Earths on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 4.03 %) |
 | `scatter-neptunian` | 0.0325 | 0.000902 | 0.146 | ×0.911 to ×1.12, Chen and Kipping 2017, table 1 | 0.073 to 0.292 | out | held | #198 | planets of 2.04 Earths to 0.414 Jupiters on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 14.6 %) |
 | `scatter-jovian` | 0.0184 | 0.00128 | 0.0737 | ×0.939 to ×1.06, Chen and Kipping 2017, table 1 | 0.0369 to 0.147 | out | held | #198 | planets of 0.414 Jupiters to 0.08 Suns on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 7.37 %) |
+
+Draws that gave a row no value, left out of its σ and, for that row, of the spread of the scores, of 400: `chains` 400.
 
 ## Conservation
 

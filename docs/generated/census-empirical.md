@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` a312dcefbafb9203, by the rows of `packages/nature/census` 7ee89bb05a8ea6b3: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 3723929f372bc138, by the rows of `packages/nature/census` 629feaf61f6d514c: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 Counted: 1500 of 1500 systems.
 
@@ -19,44 +19,44 @@ Counted: 1500 of 1500 systems.
 | `sea-f` | 28 | 83 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
 | `sea-hotter` | 0 | 83 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `frozen-sea` | 33 | 7 884 `solid` | Solid bodies whose class is frozen sea world. |
-| `snowball` | 121 | 7 884 `solid` | Solid bodies whose class is snowball world. |
-| `steam` | 192 | 7 884 `solid` | Solid bodies whose class is steam world, steam body or steam lump. |
-| `steam-m` | 61 | 192 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
-| `steam-k` | 29 | 192 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
-| `steam-g` | 20 | 192 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
-| `steam-f` | 48 | 192 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
-| `steam-hotter` | 34 | 192 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
-| `steam-bar` | 186 | 192 `steam` | Bodies in `steam` under more than 1 bar of air. |
-| `steam-mantle` | 0 | 186 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air. |
-| `steam-unwalked` | 25 | 186 `steam-bar` | Those whose climate is not followed through a past. |
+| `snowball` | 122 | 7 884 `solid` | Solid bodies whose class is snowball world. |
+| `steam` | 191 | 7 884 `solid` | Solid bodies whose class is steam world, steam body or steam lump. |
+| `steam-m` | 61 | 191 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `steam-k` | 29 | 191 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `steam-g` | 19 | 191 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `steam-f` | 48 | 191 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `steam-hotter` | 34 | 191 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
+| `steam-bar` | 185 | 191 `steam` | Bodies in `steam` under more than 1 bar of air. |
+| `steam-mantle` | 0 | 185 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air. |
+| `steam-unwalked` | 25 | 185 `steam-bar` | Those whose climate is not followed through a past. |
 | `veiled` | 240 | 7 884 `solid` | Solid bodies under more than 10 atmospheres of air whose class is named by the gas that leads it by mass, or is veiled world. |
 | `lava` | 52 | 7 884 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
 | `ice` | 3 053 | 7 884 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
 | `desert` | 224 | 7 884 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
 | `barren` | 3 886 | 7 884 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
-| `molten-some` | 248 | 7 884 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
+| `molten-some` | 247 | 7 884 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
 | `molten-half` | 187 | 7 884 `solid` | Solid bodies with half of their ground molten or more. |
-| `oxygen-0.2` | 161 | 7 884 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
-| `oxygen-1` | 144 | 7 884 `solid` | Solid bodies under more than 1 bar of oxygen. |
-| `oxygen-10` | 126 | 7 884 `solid` | Solid bodies under more than 10 bar of oxygen. |
+| `oxygen-0.2` | 160 | 7 884 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
+| `oxygen-1` | 143 | 7 884 `solid` | Solid bodies under more than 1 bar of oxygen. |
+| `oxygen-10` | 125 | 7 884 `solid` | Solid bodies under more than 10 bar of oxygen. |
 | `oxygen-100` | 107 | 7 884 `solid` | Solid bodies under more than 100 bar of oxygen. |
 | `oxygen-1000` | 64 | 7 884 `solid` | Solid bodies under more than 1000 bar of oxygen. |
 | `oxygen-10000` | 18 | 7 884 `solid` | Solid bodies under more than 10000 bar of oxygen. |
-| `oxygen-0.2-sea` | 7 | 161 `oxygen-0.2` | Those that are in `sea`. |
-| `methane-1` | 326 | 7 884 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
+| `oxygen-0.2-sea` | 7 | 160 `oxygen-0.2` | Those that are in `sea`. |
+| `methane-1` | 327 | 7 884 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 294 | 7 884 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
-| `dioxide-0.1` | 550 | 7 884 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
+| `dioxide-0.1` | 549 | 7 884 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
 | `capped` | 103 | 7 884 `solid` | Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks. |
-| `thin` | 6 733 | 7 884 `solid` | Solid bodies under less than 10 mbar of air. |
-| `thin-100m` | 2 825 | 6 733 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-100m-iced` | 2 771 | 2 825 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
-| `thin-100m-warm` | 2 | 2 825 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-1km` | 2 796 | 6 733 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-1km-iced` | 2 763 | 2 796 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-1km-warm` | 1 | 2 796 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-10km` | 2 385 | 6 733 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-10km-iced` | 2 374 | 2 385 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-10km-warm` | 0 | 2 385 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin` | 6 734 | 7 884 `solid` | Solid bodies under less than 10 mbar of air. |
+| `thin-100m` | 2 826 | 6 734 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-100m-iced` | 2 772 | 2 826 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
+| `thin-100m-warm` | 2 | 2 826 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-1km` | 2 797 | 6 734 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-1km-iced` | 2 764 | 2 797 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-1km-warm` | 1 | 2 797 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-10km` | 2 386 | 6 734 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-10km-iced` | 2 375 | 2 386 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-10km-warm` | 0 | 2 386 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `walked` | 1 779 | 7 884 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
 | `zone` | 117 | 7 884 `solid` | Solid bodies of 0.1 to 10 Earths with 10^-5 of their mass or more as water outside their rock, between the runaway greenhouse for their mass and the maximum greenhouse of Kopparapu and others (2014) of a star on the main sequence of 2600 to 7200 K. |
 | `zone-open` | 32 | 117 `zone` | Those with 10 mbar of air or more and open water, below 330 K. |
@@ -85,8 +85,8 @@ Counted: 1500 of 1500 systems.
 | `living-ended-hot` | 7 | 134 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
 | `window` | 261 | 7 884 `solid` | Solid bodies whose window to life was ever open, by the surface or by vents. |
 | `window-surface` | 4 | 261 `window` | Those open by the surface alone. |
-| `window-vents` | 165 | 261 `window` | Those open by vents alone. |
-| `window-both` | 92 | 261 `window` | Those open by both, at one time or another. |
+| `window-vents` | 166 | 261 `window` | Those open by vents alone. |
+| `window-both` | 91 | 261 `window` | Those open by both, at one time or another. |
 | `habitable-lifeless` | 50 | 7 884 `solid` | Solid bodies with a billion years or more open to life under 395 K in which life never began. |
 | `stars` | 1 985 | 14 437 `bodies` | Bodies born as stars of 0.075 Suns or more, remnants among them. |
 | `stars-poor` | 433 | 1 985 `stars` | Those with [Fe/H] under −0.2, the iron of the cloud of their system. |
@@ -208,14 +208,14 @@ Tracks: the planets in gas under 0.3 Jupiters, whose heat from inside is read fr
 | lighter than its lightest | 8 |
 | next to a share of gas at which the full track finds no width | 572 |
 
-Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance, `rounds` without coming back to a round it had, in what they rest on while they were laid, at detail 1. The row `number` is no solver: it counts the systems in which a value that is not a number was read, and stays 0. `rise-jump` closed round a jump of the climate itself, which no more rounds would meet. A result taken from a store carries the solvers that missed in it, so a system counts once however often it reads one. The count is a record: no answer reads it. A solver that seldom misses, any but `rounds`, `width`, `event`, `cold-trap`, `rime`, `rise`, `rise-jump`, is named below with the systems it missed in.
+Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance, `rounds` without coming back to a round it had, in what the steps rest on that the past of a body shown keeps, by itself or by a body it was before a blow, at detail 1. The row `number` is no solver: it counts the systems in which a value that is not a number was read, also in a step that was left, and stays 0. `rise-jump` closed round a jump of the climate itself, which no more rounds would meet. A result taken from a store carries the solvers that missed in it, so a system counts once however often it reads one. The count is a record: no answer reads it. A solver that seldom misses, any but `rounds`, `width`, `event`, `cold-trap`, `rime`, `rise`, `rise-jump`, is named below with the systems it missed in.
 
 | Solver | detail 1, 1 500 systems |
 | --- | ---: |
-| `rounds` | 34 |
+| `rounds` | 25 |
 | `laying` | 0 |
 | `leaving` | 0 |
-| `width` | 35 |
+| `width` | 0 |
 | `walk-width` | 0 |
 | `crossing` | 0 |
 | `event` | 11 |
@@ -224,10 +224,10 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `relax` | 0 |
 | `stirring` | 0 |
 | `sharing` | 0 |
-| `cold-trap` | 107 |
-| `rime` | 210 |
-| `rise` | 16 |
-| `rise-jump` | 61 |
+| `cold-trap` | 76 |
+| `rime` | 166 |
+| `rise` | 5 |
+| `rise-jump` | 34 |
 | `reach` | 0 |
 | `loss-heat` | 0 |
 | `orbit` | 0 |
@@ -251,225 +251,51 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 | `climate` | 0 |
 | `outflow` | 0 |
 | `envelope` | 0 |
-| `held-carbon` | 95 |
-| `held-turning` | 115 |
+| `held-carbon` | 22 |
+| `held-turning` | 14 |
 
 - `sea-heat`: seed 524 at detail 1
 - `sea-heat`: seed 537 at detail 1
 - `sea-heat`: seed 763 at detail 1
+- `sea-heat`: seed 872 at detail 1
 - `sea-heat`: seed 917 at detail 1
 - `sea-heat`: seed 982 at detail 1
 - `sea-heat`: seed 1042 at detail 1
 - `sea-heat`: seed 1126 at detail 1
-- `sea-heat`: seed 1142 at detail 1
 - `sea-heat`: seed 1216 at detail 1
-- `held-carbon`: seed 14 at detail 1
-- `held-carbon`: seed 65 at detail 1
-- `held-carbon`: seed 114 at detail 1
-- `held-carbon`: seed 123 at detail 1
 - `held-carbon`: seed 134 at detail 1
-- `held-carbon`: seed 146 at detail 1
-- `held-carbon`: seed 151 at detail 1
-- `held-carbon`: seed 152 at detail 1
-- `held-carbon`: seed 197 at detail 1
-- `held-carbon`: seed 225 at detail 1
 - `held-carbon`: seed 230 at detail 1
 - `held-carbon`: seed 248 at detail 1
-- `held-carbon`: seed 291 at detail 1
 - `held-carbon`: seed 295 at detail 1
 - `held-carbon`: seed 317 at detail 1
-- `held-carbon`: seed 325 at detail 1
-- `held-carbon`: seed 331 at detail 1
-- `held-carbon`: seed 333 at detail 1
-- `held-carbon`: seed 353 at detail 1
-- `held-carbon`: seed 363 at detail 1
-- `held-carbon`: seed 378 at detail 1
-- `held-carbon`: seed 394 at detail 1
-- `held-carbon`: seed 415 at detail 1
-- `held-carbon`: seed 426 at detail 1
-- `held-carbon`: seed 436 at detail 1
-- `held-carbon`: seed 441 at detail 1
 - `held-carbon`: seed 446 at detail 1
-- `held-carbon`: seed 470 at detail 1
-- `held-carbon`: seed 471 at detail 1
-- `held-carbon`: seed 503 at detail 1
 - `held-carbon`: seed 514 at detail 1
 - `held-carbon`: seed 525 at detail 1
-- `held-carbon`: seed 529 at detail 1
-- `held-carbon`: seed 546 at detail 1
-- `held-carbon`: seed 574 at detail 1
-- `held-carbon`: seed 604 at detail 1
-- `held-carbon`: seed 623 at detail 1
-- `held-carbon`: seed 631 at detail 1
 - `held-carbon`: seed 684 at detail 1
-- `held-carbon`: seed 690 at detail 1
-- `held-carbon`: seed 696 at detail 1
-- `held-carbon`: seed 705 at detail 1
-- `held-carbon`: seed 709 at detail 1
-- `held-carbon`: seed 718 at detail 1
 - `held-carbon`: seed 732 at detail 1
-- `held-carbon`: seed 763 at detail 1
-- `held-carbon`: seed 782 at detail 1
 - `held-carbon`: seed 795 at detail 1
-- `held-carbon`: seed 807 at detail 1
-- `held-carbon`: seed 808 at detail 1
-- `held-carbon`: seed 816 at detail 1
-- `held-carbon`: seed 819 at detail 1
 - `held-carbon`: seed 872 at detail 1
 - `held-carbon`: seed 882 at detail 1
-- `held-carbon`: seed 887 at detail 1
-- `held-carbon`: seed 926 at detail 1
-- `held-carbon`: seed 929 at detail 1
 - `held-carbon`: seed 938 at detail 1
 - `held-carbon`: seed 982 at detail 1
-- `held-carbon`: seed 990 at detail 1
-- `held-carbon`: seed 994 at detail 1
-- `held-carbon`: seed 1005 at detail 1
-- `held-carbon`: seed 1012 at detail 1
-- `held-carbon`: seed 1013 at detail 1
-- `held-carbon`: seed 1016 at detail 1
 - `held-carbon`: seed 1042 at detail 1
-- `held-carbon`: seed 1075 at detail 1
-- `held-carbon`: seed 1081 at detail 1
-- `held-carbon`: seed 1093 at detail 1
 - `held-carbon`: seed 1095 at detail 1
-- `held-carbon`: seed 1120 at detail 1
-- `held-carbon`: seed 1125 at detail 1
-- `held-carbon`: seed 1133 at detail 1
-- `held-carbon`: seed 1139 at detail 1
 - `held-carbon`: seed 1142 at detail 1
-- `held-carbon`: seed 1177 at detail 1
-- `held-carbon`: seed 1214 at detail 1
 - `held-carbon`: seed 1216 at detail 1
-- `held-carbon`: seed 1241 at detail 1
 - `held-carbon`: seed 1242 at detail 1
 - `held-carbon`: seed 1248 at detail 1
-- `held-carbon`: seed 1279 at detail 1
 - `held-carbon`: seed 1280 at detail 1
-- `held-carbon`: seed 1285 at detail 1
-- `held-carbon`: seed 1298 at detail 1
-- `held-carbon`: seed 1299 at detail 1
-- `held-carbon`: seed 1331 at detail 1
-- `held-carbon`: seed 1343 at detail 1
-- `held-carbon`: seed 1352 at detail 1
-- `held-carbon`: seed 1378 at detail 1
-- `held-carbon`: seed 1379 at detail 1
-- `held-carbon`: seed 1386 at detail 1
-- `held-carbon`: seed 1392 at detail 1
-- `held-carbon`: seed 1489 at detail 1
-- `held-carbon`: seed 1490 at detail 1
-- `held-turning`: seed 53 at detail 1
-- `held-turning`: seed 65 at detail 1
-- `held-turning`: seed 69 at detail 1
-- `held-turning`: seed 87 at detail 1
-- `held-turning`: seed 101 at detail 1
-- `held-turning`: seed 114 at detail 1
-- `held-turning`: seed 121 at detail 1
-- `held-turning`: seed 128 at detail 1
-- `held-turning`: seed 134 at detail 1
-- `held-turning`: seed 142 at detail 1
 - `held-turning`: seed 146 at detail 1
-- `held-turning`: seed 151 at detail 1
-- `held-turning`: seed 152 at detail 1
-- `held-turning`: seed 155 at detail 1
-- `held-turning`: seed 162 at detail 1
-- `held-turning`: seed 197 at detail 1
-- `held-turning`: seed 225 at detail 1
-- `held-turning`: seed 248 at detail 1
-- `held-turning`: seed 266 at detail 1
-- `held-turning`: seed 269 at detail 1
-- `held-turning`: seed 271 at detail 1
-- `held-turning`: seed 284 at detail 1
-- `held-turning`: seed 291 at detail 1
-- `held-turning`: seed 317 at detail 1
-- `held-turning`: seed 325 at detail 1
-- `held-turning`: seed 333 at detail 1
-- `held-turning`: seed 353 at detail 1
-- `held-turning`: seed 363 at detail 1
 - `held-turning`: seed 378 at detail 1
 - `held-turning`: seed 394 at detail 1
-- `held-turning`: seed 426 at detail 1
-- `held-turning`: seed 432 at detail 1
-- `held-turning`: seed 436 at detail 1
-- `held-turning`: seed 441 at detail 1
-- `held-turning`: seed 446 at detail 1
-- `held-turning`: seed 453 at detail 1
-- `held-turning`: seed 455 at detail 1
-- `held-turning`: seed 471 at detail 1
-- `held-turning`: seed 503 at detail 1
 - `held-turning`: seed 514 at detail 1
-- `held-turning`: seed 524 at detail 1
 - `held-turning`: seed 525 at detail 1
-- `held-turning`: seed 529 at detail 1
-- `held-turning`: seed 537 at detail 1
-- `held-turning`: seed 546 at detail 1
-- `held-turning`: seed 553 at detail 1
-- `held-turning`: seed 566 at detail 1
-- `held-turning`: seed 579 at detail 1
-- `held-turning`: seed 590 at detail 1
-- `held-turning`: seed 604 at detail 1
-- `held-turning`: seed 623 at detail 1
-- `held-turning`: seed 625 at detail 1
-- `held-turning`: seed 628 at detail 1
-- `held-turning`: seed 650 at detail 1
-- `held-turning`: seed 670 at detail 1
-- `held-turning`: seed 684 at detail 1
-- `held-turning`: seed 687 at detail 1
-- `held-turning`: seed 696 at detail 1
-- `held-turning`: seed 705 at detail 1
 - `held-turning`: seed 709 at detail 1
 - `held-turning`: seed 732 at detail 1
-- `held-turning`: seed 746 at detail 1
-- `held-turning`: seed 763 at detail 1
-- `held-turning`: seed 782 at detail 1
-- `held-turning`: seed 795 at detail 1
-- `held-turning`: seed 801 at detail 1
-- `held-turning`: seed 807 at detail 1
-- `held-turning`: seed 819 at detail 1
-- `held-turning`: seed 861 at detail 1
-- `held-turning`: seed 872 at detail 1
-- `held-turning`: seed 887 at detail 1
-- `held-turning`: seed 926 at detail 1
-- `held-turning`: seed 929 at detail 1
-- `held-turning`: seed 938 at detail 1
 - `held-turning`: seed 979 at detail 1
 - `held-turning`: seed 982 at detail 1
-- `held-turning`: seed 990 at detail 1
-- `held-turning`: seed 994 at detail 1
-- `held-turning`: seed 996 at detail 1
-- `held-turning`: seed 997 at detail 1
-- `held-turning`: seed 1002 at detail 1
-- `held-turning`: seed 1016 at detail 1
-- `held-turning`: seed 1042 at detail 1
-- `held-turning`: seed 1045 at detail 1
-- `held-turning`: seed 1081 at detail 1
-- `held-turning`: seed 1093 at detail 1
-- `held-turning`: seed 1095 at detail 1
-- `held-turning`: seed 1120 at detail 1
-- `held-turning`: seed 1125 at detail 1
-- `held-turning`: seed 1140 at detail 1
-- `held-turning`: seed 1142 at detail 1
-- `held-turning`: seed 1152 at detail 1
-- `held-turning`: seed 1165 at detail 1
-- `held-turning`: seed 1168 at detail 1
-- `held-turning`: seed 1177 at detail 1
-- `held-turning`: seed 1189 at detail 1
-- `held-turning`: seed 1214 at detail 1
-- `held-turning`: seed 1216 at detail 1
-- `held-turning`: seed 1228 at detail 1
-- `held-turning`: seed 1241 at detail 1
-- `held-turning`: seed 1242 at detail 1
-- `held-turning`: seed 1248 at detail 1
-- `held-turning`: seed 1272 at detail 1
-- `held-turning`: seed 1279 at detail 1
-- `held-turning`: seed 1285 at detail 1
-- `held-turning`: seed 1298 at detail 1
 - `held-turning`: seed 1299 at detail 1
-- `held-turning`: seed 1331 at detail 1
 - `held-turning`: seed 1343 at detail 1
-- `held-turning`: seed 1352 at detail 1
 - `held-turning`: seed 1378 at detail 1
 - `held-turning`: seed 1379 at detail 1
-- `held-turning`: seed 1386 at detail 1
 - `held-turning`: seed 1392 at detail 1
-- `held-turning`: seed 1490 at detail 1

@@ -1,4 +1,4 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` e314627c6a30438e and `packages/nature/solar/card.ts` da2af2355a582a5f: runs R0 to R7 scored, `tuned` beside them and never counted; each run is laid whole as a given system, where the tides move every moon and turn every planet from what it is told at its birth.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` e314627c6a30438e and `packages/nature/solar/card.ts` a40569cd1cb901f5: runs R0 to R7 scored, `tuned` beside them and never counted; each run is laid whole as a given system, where the tides move every moon and turn every planet from what it is told at its birth.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |
