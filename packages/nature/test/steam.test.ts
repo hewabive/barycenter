@@ -63,6 +63,7 @@ import { WATER_CRITICAL } from "../src/vapor.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
 import { meltingIn, steamy } from "./picks.ts";
 import {
+  COLD_EDGES,
   laidAs,
   litByHosts,
   planetOf,
@@ -1439,13 +1440,7 @@ test("thick carbon dioxide over a sea warms it as the cloudless models find", ()
 });
 
 test("the most carbon dioxide can do keeps a cold sea where Kopparapu and others find", () => {
-  const edges: [hue: number, light: number, share: number][] = [
-    [SUN_HEAT, 0.356, 0.03],
-    [4600, 0.29, 0.03],
-    [3400, 0.244, 0.05],
-    [7200, 0.436, 0.1],
-  ];
-  for (const [hue, light, share] of edges) {
+  for (const [hue, light, share] of COLD_EDGES) {
     const warmest = (at: number) =>
       Math.max(
         ...Array.from(

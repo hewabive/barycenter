@@ -17,6 +17,7 @@ import {
   classOf,
   condensesAt,
   DALTON,
+  EARTH_LIGHT,
   EARTH_MASS,
   EARTH_RADIUS,
   fledBetween,
@@ -37,9 +38,9 @@ import type { Physics, Surface } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, WIDTH_POWER, walkOf } from "../src/water.ts";
 import type { Example } from "./examples.ts";
-import { legsOf } from "./systems.ts";
 import {
   BARE_AGAIN,
+  COLD_EDGES,
   FROZEN_FROM_STEAM,
   LOST_SEAS,
   laidAs,
@@ -389,13 +390,13 @@ test("a planet its gas wraps and later rock lays bare is a body at every age, an
 });
 
 const SEA_LOST =
-  "the sea its steam rains out turns to ice as its air thins, within 75 million years and from 13 bar or more to under 0.3 on six given worlds: issue #331, steam.md";
+  "the sea its steam rains out turns to ice as its air thins, within 75 million years and from 10 bar or more to under 0.3, on six given worlds once whole and at three stages of worlds that still grow: issue #331, steam.md";
 
 const SEA_ALOFT =
   "a sea that light boils again counts all its water as steam over a ground held under the critical point, where hot steam lies over a cold sea: issue #51, deep-water.md";
 
 const SEA_AT_EDGE =
-  "a sea with a quarter of ice over it freezes over within a step under 4 bar of carbon dioxide or more, where a sea under less light stays open, and the places at which it does move with the length of the steps: issue #314, bands.md";
+  "a sea with a tenth to half of ice over it freezes over within a step under 1.6 bar of carbon dioxide or more, where a sea under less light stays open, at two given worlds round a pair of stars once whole and at five stages of their growth, and the places at which it does move with the length of the steps: issue #314, bands.md";
 
 interface Watered {
   suns: number;
@@ -466,7 +467,8 @@ function seaFrom({ mass, lost, radius }: Physics, label: string, past: Surface[]
   return past.slice(first);
 }
 
-function rainsOut(physics: Physics, label: string, past = physics.vent?.past ?? []): Surface[] {
+function rainsOut(physics: Physics, label: string): Surface[] {
+  const past = physics.vent?.past ?? [];
   assert.ok(past.length > 0 && !past[0].sea && past.some(({ heat }) => heat > 1800), label);
   return seaFrom(physics, label, past);
 }
@@ -535,12 +537,7 @@ function staysRained(physics: Physics, later: Surface[], label: string): boolean
   return again < 0;
 }
 
-function loopsOnce(
-  physics: Physics,
-  label: string,
-  rained: "sea" | "ice" | null,
-  leg?: Surface[],
-): boolean {
+function loopsOnce(physics: Physics, label: string, rained: "sea" | "ice" | null): boolean {
   if (rained === null) {
     const past = physics.vent?.past ?? [];
     assert.ok(
@@ -552,7 +549,7 @@ function loopsOnce(
     assert.equal(after, undefined, `${label} holds a sea at ${after?.since}, whole at ${whole}`);
     return true;
   }
-  const later = rainsOut(physics, label, leg);
+  const later = rainsOut(physics, label);
   if (rained === "ice") {
     turnsByLight(physics, later, label);
     assert.ok(!later[later.length - 1].sea, label);
@@ -566,21 +563,46 @@ function loopsOnce(
   return true;
 }
 
+function leastLitAt(hue: number): number {
+  const above = COLD_EDGES.findIndex(([heat]) => heat >= hue);
+  assert.ok(above > 0, `${hue} K is outside the published edges`);
+  const [[cool, low], [warm, high]] = COLD_EDGES.slice(above - 1, above + 1).map(
+    ([heat, light, share]) => [heat, light * (1 + share)],
+  );
+  return (low + ((hue - cool) / (warm - cool)) * (high - low)) * EARTH_LIGHT;
+}
+
+function whileLit(later: Surface[]): Surface[] {
+  const dim = later.findIndex(({ light = 0, hue = 0 }) => light < leastLitAt(hue));
+  return dim < 0 ? later : later.slice(0, dim);
+}
+
 async function seaOfLegs(
   t: TestContext,
-  { body, system, label }: Pick<Example, "body" | "system" | "label">,
+  { body, label }: Pick<Example, "body" | "label">,
   frozen = SEA_LOST,
 ): Promise<void> {
   const { physics } = body;
-  const legs = legsOf(system, physics);
-  const last = legs[legs.length - 1];
-  for (const growing of legs.slice(0, -1)) {
-    await t.test(`${label}, till the impact that ends its growth`, () => {
-      staysRained(physics, seaFrom(physics, label, growing), label);
-    });
+  let growing = 0;
+  for (const { done, mass, radius, past } of physics.before ?? []) {
+    if (!past.some(({ sea }) => sea)) {
+      continue;
+    }
+    const told = `${label}, as it grows on from ${(done / MEGAYEAR).toFixed(1)} million years`;
+    const then = { ...physics, mass, radius, lost: 0 };
+    const later = seaFrom(then, told, past);
+    turnsByLight(then, later, told);
+    const lit = whileLit(later);
+    if (lit.length > 1) {
+      growing++;
+      await t.test(told, { todo: seaTodo(lit, frozen) }, () => {
+        staysRained(then, lit, told);
+      });
+    }
   }
-  await t.test(label, { todo: seaTodo(rainsOut(physics, label, last), frozen) }, () => {
-    assert.ok(loopsOnce(physics, label, "sea", last), `${label} is steam again`);
+  assert.ok(growing > 0, `${label} holds no sea its star keeps lit while it grows`);
+  await t.test(label, { todo: seaTodo(rainsOut(physics, label), frozen) }, () => {
+    assert.ok(loopsOnce(physics, label, "sea"), `${label} is steam again`);
   });
 }
 
@@ -668,12 +690,10 @@ test("a sea that early steam rained out stays to 12 billion years, or until its 
     });
   }
   for (const world of RAINED_LATE) {
-    const system = laidAs(world);
-    await seaOfLegs(t, { body: planetOf(system), system, label: world.label });
+    await seaOfLegs(t, { body: planetOf(laidAs(world)), label: world.label });
   }
   for (const world of RAINED_BY_PAIR) {
-    const system = laidAs(world);
-    await seaOfLegs(t, { body: planetOf(system), system, label: world.label }, SEA_AT_EDGE);
+    await seaOfLegs(t, { body: planetOf(laidAs(world)), label: world.label }, SEA_AT_EDGE);
   }
 });
 

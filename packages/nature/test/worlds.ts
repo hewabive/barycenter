@@ -9,6 +9,7 @@ import {
   HOUR,
   holeRadius,
   STAR_LEAST,
+  SUN_HEAT,
   SUN_MASS,
   starborn,
   YEAR,
@@ -1278,6 +1279,13 @@ const STRUCK_LATE: Joining[] = [
   [2.4e7, 0.32, 1.4e6],
   [4.3e7, 0.51, 6.6e6],
   [2e8, 1, 6.8e6],
+];
+
+export const COLD_EDGES: [hue: number, light: number, share: number][] = [
+  [3400, 0.244, 0.05],
+  [4600, 0.29, 0.03],
+  [SUN_HEAT, 0.356, 0.03],
+  [7200, 0.436, 0.1],
 ];
 
 export const RAINED_LATE: World[] = (
