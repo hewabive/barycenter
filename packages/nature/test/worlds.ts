@@ -456,6 +456,27 @@ export const LEANING_THEN: World[] = [
   },
 ];
 
+export const FALLING_LATE: World = {
+  label: "a planet of 0.64 Earths by 0.8 Suns whose heavy moon falls past 14 billion years",
+  age: 14.75 * GIGAYEAR,
+  layout: {
+    star: { mass: 0.8 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 0.5 * ASTRONOMICAL_UNIT,
+            mass: 0.6433 * EARTH_MASS,
+            made: { gas: 0, water: 0.001 },
+            told: { free: 2.576 * HOUR, lean: 0.1 },
+            moons: [{ mass: 0.0159 * EARTH_MASS, orbit: 3.44e7, stretch: 0 }],
+          },
+        ],
+      },
+    ],
+  },
+};
+
 export const RING_BORN: World = {
   label: "a dwarf planet on its side by 0.12 Suns whose ring has gathered a moon",
   age: 3 * GIGAYEAR,

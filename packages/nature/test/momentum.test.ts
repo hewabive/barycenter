@@ -21,7 +21,16 @@ import {
   trainOf,
 } from "../src/tides.ts";
 import { lengthOf } from "../src/vector.ts";
-import { GATHERED, laidAs, type Mooned, moonedBy, planetOf } from "./worlds.ts";
+import { sketched } from "./systems.ts";
+import {
+  FALLING_LATE,
+  GATHERED,
+  laidAs,
+  type Mooned,
+  moonedBy,
+  planetOf,
+  planOf,
+} from "./worlds.ts";
 
 const NEVER = Number.POSITIVE_INFINITY;
 const BORN = 1e7 * YEAR;
@@ -482,6 +491,21 @@ const HEAVY_MOONED: Mooned[] = [
   { suns: 1, units: 1, earths: 1, moon: [0.0123, 2.6e-4] },
   { suns: 1, units: 0.4, earths: 1, moon: [0.0123, 2.6e-4] },
 ];
+
+for (const detail of [1, 2, 4]) {
+  test(`a moon that falls past 13 billion years stands until its hour and is gone after it, at detail ${detail}`, () => {
+    const moonsAt = (age: number) => {
+      const plan = { ...planOf(FALLING_LATE, age * GIGAYEAR), detail };
+      return sketched(1, plan).bodies.filter(({ parent }) => parent === 1);
+    };
+    const [early, late] = [12.9, 14.1].map(moonsAt);
+    assert.deepEqual([early.length, late.length], [1, 1]);
+    assert.ok(late[0].physics.orbit < early[0].physics.orbit, `${late[0].physics.orbit}`);
+    for (const age of [14.25, 14.75]) {
+      assert.deepEqual(moonsAt(age), [], `${age} billion years`);
+    }
+  });
+}
 
 const HELD_AGES = [0.05, 0.4, 2].map((age) => age * GIGAYEAR);
 

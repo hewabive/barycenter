@@ -153,11 +153,17 @@ export interface Piece {
   slope: number;
 }
 
+interface Last {
+  time: number;
+  ending: Ending | null;
+}
+
 export interface Path {
   rider: Rider;
   pieces: Piece[];
   end: number;
   ending: Ending | null;
+  last?: Last;
   spin: Spin;
   held: (time: number) => boolean;
   forced: (time: number) => number;
@@ -1989,7 +1995,13 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     time = Math.max(time, next);
     act();
   }
+  const lasts = new Map<number, Last>();
   for (const unit of [...live]) {
+    if (unit.stop < NEVER) {
+      unit.members.forEach((entry, at) => {
+        lasts.set(entry, { time: unit.stop, ending: at === unit.stopping ? unit.ending : null });
+      });
+    }
     retire(unit, NEVER);
   }
   for (const lock of opened.values()) {
@@ -2039,11 +2051,13 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       pieces.push(free[at].pieces[0]);
     }
     const { end, ending } = ends[entry];
+    const last = lasts.get(entry);
     const read = (
-      when: number,
+      asked: number,
       pick: (standing: Standing, member: number) => number,
       none: number,
     ) => {
+      const when = Math.min(asked, last?.time ?? NEVER);
       const span = spanAt(entry, Math.max(when, rider.born));
       if (span === null || span.unit.members.length === 1 || when >= end) {
         return none;
@@ -2059,11 +2073,12 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       pieces,
       end,
       ending,
+      ...(last === undefined ? {} : { last }),
       spin,
       held: (when) => rider === leader && when < end && spin.held(when),
       forced,
       oval: (when) => {
-        const time = Math.max(when, rider.born);
+        const time = Math.max(Math.min(when, last?.time ?? NEVER), rider.born);
         const eased = easedAt(entry, time, () => orbitOf(levelAt(pieces, time), time));
         return Math.max(eased, forced(time));
       },
@@ -2201,16 +2216,18 @@ export function dayOf(spin: Spin, time: number): number {
 }
 
 export function fateOf(bearer: Bearer, path: Path, time: number): Fate {
-  const { rider, end, ending } = path;
+  const { rider, end, ending, last } = path;
   if (time < rider.born) {
     return { orbit: rider.orbit, fell: false, fall: NEVER, held: false, lost: false };
   }
-  if (ending !== null && time >= end) {
-    const fell = ending === "fell";
-    const orbit = tearOf(bearer, stageAt(bearer, end), rider.grain);
-    return { orbit, fell, fall: fell ? end : NEVER, held: false, lost: !fell };
+  const late = last !== undefined && time >= last.time && time < NEVER ? last : null;
+  const stopped = ending !== null && time >= end ? { time: end, ending } : late;
+  if (stopped !== null && stopped.ending !== null) {
+    const fell = stopped.ending === "fell";
+    const orbit = tearOf(bearer, stageAt(bearer, stopped.time), rider.grain);
+    return { orbit, fell, fall: fell ? stopped.time : NEVER, held: false, lost: !fell };
   }
-  const orbit = orbitAt(bearer, path, time);
+  const orbit = orbitAt(bearer, path, stopped?.time ?? time);
   return { orbit, fell: false, fall: NEVER, held: path.held(time), lost: false };
 }
 

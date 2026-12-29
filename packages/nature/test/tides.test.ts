@@ -399,6 +399,27 @@ test("moons that press on each other hold as much angular momentum as the tide a
   assert.ok(gained > 0 && Math.abs(gained / given - 1) < light, `${gained} for ${given}`);
 });
 
+test("a moon that falls past 13 billion years falls in its train as on its own path", () => {
+  const bearer: Bearer = {
+    ...bearerOf({ ...earth, mass: 3.842e24, radius: 5.566e6, day: 9273 }, 16 * GIGAYEAR, 7e8),
+    bid: 1.2517e7,
+    turning: 0.33,
+    rest: 0.36,
+    edge: 0.4,
+  };
+  const heavy = { ...riderOf(9.507e22, 3.439e7, 3400, true), regular: true };
+  const alone = pathOf(bearer, heavy);
+  assert.equal(alone.ending, "fell");
+  assert.ok(alone.end > 13 * GIGAYEAR && alone.end < bearer.tied, `${alone.end / GIGAYEAR}`);
+  const [path] = trainOf(bearer, [heavy]).paths;
+  for (const share of [0.9, 0.999, 1.001, 1.02, 1.2]) {
+    const { orbit, fell, fall } = fateOf(bearer, path, share * alone.end);
+    assert.equal(fell, share > 1);
+    assert.ok(!fell || Math.abs(fall / alone.end - 1) < 1e-9, `${fall / GIGAYEAR}`);
+    assert.ok(Math.abs(orbit / fateOf(bearer, alone, share * alone.end).orbit - 1) < 1e-9);
+  }
+});
+
 test("a heavy moon falling as its planet slows to its month presses the moons inside it down in turn", () => {
   const host = { ...mars, mass: 6.7356e23, radius: 3.342e6, day: 3.1736 * HOUR, turning: 0.3445 };
   const bearer = {
