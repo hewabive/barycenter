@@ -16,5 +16,7 @@ Tests: `packages/nature/test/contacts.test.ts`, `tides.test.ts`, `runs.test.ts`.
 ## Known wrong
 
 - Past 13 billion years, the oldest age the generator page reads (`READ_MOST`; chosen for play), each moon goes on as it went then and falls or leaves at its hour, but none is caught or pressed any more, and moons held together stand still from the hour one of them ends.
+- What else is read past that age mostly stands as it was at it: the heat and the damping of caught moons, the light and the widths they are reckoned with, and the yield of their planet. No claim should read there (read in the code).
+- The damping of caught moons is read between the rows of a table that ends at 13 billion years, and the stretch of a moon hangs on where its last rows lie. With a table to 20 billion years, two icy moons of a Jupiter have stretches 5 and 27 percent off at 12.9 billion years, at stretches of 0.001 to 0.002 (computed here).
 - A pressed pair keeps the ratio it was pressed to, though the least distance shrinks as its stretches round. Two moons of 3 and 8 hundred-thousandths of their planet, let go by 3:2 at 4 million years, stand at 1.5001 between their periods for the next 2.6 billion (computed here).
 - The least distance of that pair is laid with stretches of 0.65 and 0.31, which the walk of their paths keeps to the end, where the bodies as told have 0.012 and 0.014 (computed here). Why the two differ is not found.
