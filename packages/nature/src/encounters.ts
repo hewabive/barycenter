@@ -1,5 +1,6 @@
 import { mixedOf } from "./architecture.ts";
 import { steadinessOf } from "./chains.ts";
+import { meetsAfter, type Nearing, nearingOf, staysClear } from "./crossings.ts";
 import type { Fed, Feeding } from "./feeding.ts";
 import type { Formed } from "./forming.ts";
 import type { Blow } from "./history.ts";
@@ -714,7 +715,7 @@ const keptIn = (calmed: number) => (calmed > 0 ? -Real.expm1(-calmed) / calmed :
 
 export const rayleighOf = (random: Random) => Math.sqrt(-Real.log(1 - random.next()));
 
-function normalOf(random: Random): number {
+export function normalOf(random: Random): number {
   const [one, two] = [1 - random.next(), random.next()];
   return Math.sqrt(-2 * Real.log(one)) * Real.cos(2 * Math.PI * two);
 }
@@ -1031,6 +1032,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   const drawn: Drawn[] = [];
   const encounters: Encounter[] = [];
   const uncrossed = new Set<string>();
+  const settled = new Set<string>();
   let unstirred = 0;
   let time = forming.end;
   let standing = seatedOf(planets);
@@ -1123,19 +1125,19 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         changes.get(high.id) ?? 0,
       ),
     );
+  const caughtIn = (low: Planet, high: Planet | undefined): Step | undefined =>
+    high?.id === low.id + 1 && !moves.has(low.id) && !moves.has(high.id)
+      ? links.get(low.id)
+      : undefined;
   const steadyAmong = (giants: Set<Planet>): Set<Planet> => {
     const steady = new Set<Planet>();
     let chain: Planet[] = [];
     let steps: Step[] = [];
     for (const [index, planet] of planets.entries()) {
       const next = planets[index + 1];
-      const step = links.get(planet.id);
-      const holds =
-        step !== undefined &&
-        next?.id === planet.id + 1 &&
-        [planet, next].every((one) => !giants.has(one) && !moves.has(one.id));
+      const step = giants.has(planet) || giants.has(next) ? undefined : caughtIn(planet, next);
       chain.push(planet);
-      if (holds) {
+      if (step !== undefined) {
         steps.push(step);
         continue;
       }
@@ -1268,6 +1270,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   const apseOf = ({ id }: Planet) =>
     apses.get(id) ?? 2 * Math.PI * createRandom(mixedOf(setup.luck, DRAWS.apse, id)).next();
   let swaying: { by: string; secular: Secular } | undefined;
+  let nearing: { secular: Secular; found: Nearing } | undefined;
   const secularBy = (giants: Planet[]): Secular => {
     const by = JSON.stringify(
       giants.map((giant) => [giant.id, giant.orbit, giant.stretch, apseOf(giant)]),
@@ -1322,6 +1325,24 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         metBy(forcingFor(planet, secular), secular, turned),
       ]),
     );
+  };
+  const waitAlone = (low: Planet, high: Planet): number => {
+    if (settled.has(arrangedOf(low, high)) || caughtIn(low, high) !== undefined) {
+      return Number.POSITIVE_INFINITY;
+    }
+    if (isClose(low, high, star)) {
+      return 0;
+    }
+    const [one, two] = [low, high].map((giant) => ({ ...giant, mass: massOf(giant) }));
+    if (staysClear(one, two, star)) {
+      return Number.POSITIVE_INFINITY;
+    }
+    const secular = secularBy([low, high]);
+    if (nearing?.secular !== secular) {
+      nearing = { secular, found: nearingOf(secular, star) };
+    }
+    const random = drawsOf(DRAWS.spread, low, high);
+    return meetsAfter(nearing.found, random.next(), normalOf(random));
   };
   const sweep = (giants: Planet[], swayed: Map<Planet, number>) => {
     const surface = setup.surfaceAt(time);
@@ -1424,7 +1445,13 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       stood = moved;
       held = totalsOf(moved, star);
     }
-    if (!apart) {
+    if (apart) {
+      for (const [index, giant] of stood.entries()) {
+        for (const other of stood.slice(index + 1)) {
+          settled.add(arrangedOf(giant, other)).add(arrangedOf(other, giant));
+        }
+      }
+    } else {
       const boundBy = (giant: Planet) => massOf(giant) / giant.orbit;
       const loosest = stood.reduce((least, giant) =>
         boundBy(giant) < boundBy(least) ? giant : least,
@@ -1640,8 +1667,9 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       row?: Row<Planet>,
     ) => {
       const pair = arrangedOf(low, high);
-      const crossing = crossingOf(led(low), led(high), star, beside);
-      if ((alone && crossing > 0) || uncrossed.has(pair)) {
+      const lone = alone && among;
+      const crossing = lone ? waitAlone(low, high) : crossingOf(led(low), led(high), star, beside);
+      if ((alone && !among && crossing > 0) || uncrossed.has(pair)) {
         return;
       }
       const long = row !== undefined && crossing > 0 && row.bodies.length >= ROW.members;
@@ -1652,7 +1680,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       const known = clocks.get(pair);
       const fresh = known === undefined || known.begun < begun;
       const clock = fresh ? { marks, begun, from: begun, spent: 0, wait: 0, moved: 0 } : known;
-      const drawn = crossing * spreadOf(low, high);
+      const drawn = lone ? crossing : crossing * spreadOf(low, high);
       const draw = createRandom(mixedOf(setup.luck, DRAWS.row, ...clock.marks)).next();
       const wait = row === undefined ? drawn : waitingOf(row, star, drawn, draw);
       if (!fresh && clock.wait !== wait) {

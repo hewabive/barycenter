@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` adf1b15afd843d39 and `packages/nature/gate/rows.ts` 416e941fe9a2271b, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues, one the model does not meet marked missed. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face. A body that freezes and thaws by turns is told by its turns and not by the state of its hour: their period in million years, held within the same factor, the share of its last turns with open water, held within 0.05, and the carbon dioxide in bar at which it froze and at which it thawed.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` e8d30fb391ebcaa1 and `packages/nature/gate/rows.ts` 416e941fe9a2271b, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues, one the model does not meet marked missed. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face. A body that freezes and thaws by turns is told by its turns and not by the state of its hour: their period in million years, held within the same factor, the share of its last turns with open water, held within 0.05, and the carbon dioxide in bar at which it froze and at which it thawed.
 
 ## measured
 
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 62d98651290782ecd7b4622c8dbe1f68755234059f75d6fca3c07ee4d6ae96ac |
-| with ages and stars | 3a6f0f8a2ef0094c9ef411372d11904c5d1867af80980ddac3e661b0b031c720 |
+| sketches | 80d7dafc322e2d6ec6be529f571407eca84aab99cac8f3251f3b15378e0af831 |
+| with ages and stars | c1a730b2b1e2da39d3ac07cf1867ac16c68734d45e4c7e70e905eabf203a589d |
 | solar runs | 2ba54bc0607ab2a7f0fc5d95b728756b04e9afc525ef54372932c782b89a7f5c |

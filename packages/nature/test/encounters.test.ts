@@ -1186,7 +1186,10 @@ test("a body thrown out leaves Jupiter and Saturn the stretch Morbidelli and oth
         giant(SATURN_MASS, 8.9 * AU),
         rocky(thrown * EARTH_MASS, seats[at++ % seats.length] * AU),
       ].sort((one, two) => one.orbit - two.orbit),
-    ).filter(({ ejected }) => ejected.length === 1);
+    ).filter(
+      ({ bodies, ejected }) =>
+        ejected.length === 1 && bodies.filter(({ gas }) => gas > 0).length === 2,
+    );
     assert.ok(runs.length > 50, `${runs.length} runs throw ${thrown} Earths out`);
     balanced(runs);
     const modes = runs.map(({ bodies }) => {
@@ -1232,6 +1235,32 @@ test("two giants inside Gladman's limit end as Ford and Rasio 2008 find, within 
     within(mean(left.map((planet) => planet.stretch)), stretch, 2, `stretch at ${light}`);
     within(mean(left.map((planet) => planet.orbit / AU)), orbit, 2, `orbit at ${light}`);
   }
+});
+
+test("of two giants alone on paths that cross one goes within a thousand turns in each of a hundred lucks, and Jupiter and Saturn, or two caught in resonance within 2√3 Hill radii, keep their orbits: pair-test.md", () => {
+  const turn = 2.576 ** 1.5 * YEAR;
+  const inner = { ...giant(477 * EARTH_MASS, 1.46 * AU), stretch: 0.852, tilt: 0.395 };
+  const crossing = runsOf(100, () => [inner, giant(642 * EARTH_MASS, 2.576 * AU)], 1e4);
+  for (const { bodies, encounters } of crossing) {
+    assert.ok(bodies.length === 1 && encounters[0].time < 1000 * turn);
+  }
+  const heavy = giant(12 * JUPITER_MASS, 12 * AU);
+  const beside = giant(2.4 * JUPITER_MASS, 18.1 * AU);
+  const caught = { ...heavy, outer: { fast: 2, slow: 1 } };
+  const sun = [
+    { ...giant(JUPITER_MASS, 5.203 * AU), stretch: 0.048 },
+    { ...giant(SATURN_MASS, 9.537 * AU), stretch: 0.054 },
+  ];
+  for (const stays of [sun, [caught, beside]]) {
+    for (const { bodies, encounters } of runsOf(100, () => stays)) {
+      assert.equal(encounters.length, 0);
+      assert.deepEqual(
+        bodies.map(({ orbit }) => orbit),
+        stays.map(({ orbit }) => orbit),
+      );
+    }
+  }
+  assert.ok(runsOf(1, () => [heavy, beside], 1e4)[0].encounters.length > 0);
 });
 
 test("three giants end as Chatterjee and others 2008 and Petrovich and others 2014 find, within twice, and merge within three times as often", () => {

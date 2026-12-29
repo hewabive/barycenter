@@ -1,8 +1,8 @@
 # Two orbits beside each other
 
-`staysApart` in `architecture.ts` says whether two bodies drawn apart from each other keep their orbits beside each other, by their masses, half-axes and stretches.
-Code: `packages/nature/src/architecture.ts` (`staysApart`, `WIDEST_RESONANCE`), `secular.ts` (`stretchesOf`, `laplaceOf`).
-Tests: `packages/nature/test/architecture.test.ts`, `secular.test.ts`; census claims `census/claims/room.ts`.
+`staysApart` in `architecture.ts` says whether two bodies drawn apart from each other keep their orbits beside each other, by their masses, half-axes and stretches. `staysClear` in `crossings.ts` says it of two giants with no third once the gas is gone, and `meetsAfter` when the others meet.
+Code: `packages/nature/src/architecture.ts` (`staysApart`, `WIDEST_RESONANCE`), `secular.ts` (`stretchesOf`, `laplaceOf`), `crossings.ts` (`staysClear`, `nearingOf`, `meetsAfter`).
+Tests: `packages/nature/test/architecture.test.ts`, `secular.test.ts`, `crossings.test.ts`, `encounters.test.ts`; census claims `census/claims/room.ts`.
 
 ## Where it is asked
 
@@ -22,6 +22,14 @@ Tests: `packages/nature/test/architecture.test.ts`, `secular.test.ts`; census cl
 - The split of the deficit is an angle, its tangent √(C₂/C₁). The pull turns it at most by the angle whose tangent is 2√w b₂/(1 − e₂²) over |1 − w| b₁, wherever the nearest points of the two stand. The factor 1/(1 − e₂²) is the stronger pull of a stretched outer orbit.
 - So a planet far lighter than its neighbour takes a stretch set by the neighbour's, whatever its own mass, and two of like w can give each other all they have.
 
+## Two giants alone
+
+- Two giants with no third keep apart where their energy and angular momentum prove that they never come close (Gladman 1993, his equations 12 and 13; `staysClear`), read from their orbits, their leans taken as opposed. The crossing of giants ends by the same proof ([encounters](encounters.md)).
+- Two a crossing left so are not asked again until either changes. Two the gas left caught in resonance stay until either changes, within 2√3 mutual Hill radii too ([encounters-clock](encounters-clock.md)). Others that close cross at once.
+- The rest meet as each turns the path of the other, to the lowest order in the stretches (`secularOf`), the leans left out: at 32 phases of that turning (`PHASES`; chosen for play) the gap of the paths is read at 96 longitudes (`PLACES`; chosen for play).
+- Where the paths come within one mutual Hill radius they meet by chance. At a longitude the two pass each other as often as the shares of its turn each spends there and the difference of their angular speeds give, and miss by the gap seen across their relative motion (derived here, the sum of Wetherill 1967 for flat orbits). The wait is an exponential draw of that rate.
+- Where the paths stay n > 1 Hill radii apart they meet after 10^(−0.25 + 1.2 (n − 1)) turns of one path against the other, scattered by 1.2 in the logarithm (`FARTHER`; fit here to 99 followed pairs). So ten to fifteen times longer for each radius, and no distance past which they never do.
+
 ## How close is close enough
 
 - `secular.test.ts`: orbits followed for 12 000 turns of the outer one reach 0.97 to 1.06 of the stretch derived, at ratios of half-axes from 0.3 to 0.7 off strong resonances; a light body beside a heavy stretched one reaches its own stretch and twice the forced one within 1 percent.
@@ -30,7 +38,20 @@ Tests: `packages/nature/test/architecture.test.ts`, `secular.test.ts`; census cl
 - 28 of the kept pairs nearest the rule, followed for a million turns, four of them for 0.2 to 0.9 million: 25 stay calm, one is thrown apart and two wander (Left out).
 - Even a million turns is short beside billions of years: a pair that lasts so long is not shown to last, and those 49 are not shown to be turned away wrongly.
 
+- 218 pairs of giants alone of 50 to 2000 Earths, 3.5 to 12 Hill radii apart and turned away by `staysApart`, followed for 30 000 turns of the outer one, 52 of those that had not met for up to three million (computed here). Within ten times is close enough, as for one crossing ([encounters-clock](encounters-clock.md)):
+
+| Paths, in Hill radii | Pairs | Met | Here                                                     |
+| -------------------- | ----- | --- | -------------------------------------------------------- |
+| Proven apart         | 44    | 6   | none                                                     |
+| Within 1             | 75    | 72  | the middle right to 2 percent, 63 of 72 within ten times |
+| 1 to 2 apart         | 53    | 46  | 44                                                       |
+| 2 to 3               | 25    | 21  | 14                                                       |
+| Over 3               | 21    | 6   | 7                                                        |
+
 ## Known wrong
+
+- The proof says that two never come close, not that both stay: in five of the 44 it keeps one is thrown out from afar, and one pair at its very edge comes close.
+- The leans of two giants alone are left out of when they meet. Beside followed pairs whose paths come within a Hill radius they meet 4 times later than said where they lean by 0.2 on each other, and some 35 times at 0.4 and 0.7 (computed here); a few turns or some hundreds, short beside an age.
 
 - Near a resonance of higher order an orbit is stretched more than derived, up to 1.41 times near the 3:1 and 1.2 near the 5:2 and the 7:3 (computed here).
 

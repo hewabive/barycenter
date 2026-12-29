@@ -2,7 +2,12 @@ import { assemble, evolve, type Run } from "../src/nbody.ts";
 import { ASTRONOMICAL_UNIT, GRAVITY } from "../src/physics.ts";
 import type { Oval } from "../src/secular.ts";
 
-type Turns = [innerNearest: number, innerPlace: number, outerNearest: number, outerPlace: number];
+export type Turns = [
+  innerNearest: number,
+  innerPlace: number,
+  outerNearest: number,
+  outerPlace: number,
+];
 
 function placed(pull: number, orbit: number, stretch: number, nearest: number, place: number) {
   let angle = place;

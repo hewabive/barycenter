@@ -271,10 +271,18 @@ function pathOf({ masses, at, speed }: Motion, body: number) {
 const awayIn = (seat: number[]) =>
   Math.sqrt(seat[0] * seat[0] + seat[1] * seat[1] + seat[2] * seat[2]);
 
+export function provenApart(first: number, second: number, energy: number, spin: number): boolean {
+  const both = first + second;
+  const held = both + first * second;
+  const uneven = (first * second * (7 * both + 4 * Math.max(first, second))) / (3 * both * both);
+  const bound = 1 + (Real.pow(3, 4 / 3) * first * second) / Real.pow(both, 4 / 3) - uneven;
+  return (-2 * (1 + both) * spin * energy) / (held * held * held) > bound;
+}
+
 function keptApart({ masses, at, speed }: Motion, one: number, two: number): boolean {
   const pair = [one, two];
   const [first, second] = pair.map((body) => masses[body]);
-  const [both, most] = [first + second, Math.max(first, second)];
+  const both = first + second;
   const seat = (values: Float64Array, body: number) =>
     [0, 1, 2].map((axis) => values[3 * body + axis]);
   const [places, paces] = [at, speed].map((values) => pair.map((body) => seat(values, body)));
@@ -298,10 +306,7 @@ function keptApart({ masses, at, speed }: Motion, one: number, two: number): boo
     first / awayIn(places[0]) -
     second / awayIn(places[1]) -
     (first * second) / apart;
-  const held = both + first * second;
-  const uneven = (first * second * (7 * both + 4 * most)) / (3 * both * both);
-  const bound = 1 + (Real.pow(3, 4 / 3) * first * second) / Real.pow(both, 4 / 3) - uneven;
-  return (-2 * (1 + both) * spin * energy) / (held * held * held) > bound;
+  return provenApart(first, second, energy, spin);
 }
 
 function nearestIn(curves: Float64Array): number {
