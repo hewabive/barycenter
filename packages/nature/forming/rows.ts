@@ -143,6 +143,7 @@ const FLUNG_ISSUE = 122;
 const PATH_ISSUE = 236;
 const IRON_SLOPE_ISSUE = 429;
 const COLD_GIANTS_ISSUE = 394;
+const SCARCE_ISSUE = 773;
 const HSU = {
   periods: [0.5, 8, 32, 128],
   sizes: [1, 2, 4],
@@ -535,7 +536,7 @@ export function targetsOf(irons: number[]): Target[] {
       ),
       issues:
         ORBIT_GROUPS.indexOf(group) < INNER_GROUPS
-          ? { module: { high: INNER_ISSUE } }
+          ? { module: { high: INNER_ISSUE, low: SCARCE_ISSUE } }
           : { module: { low: COLD_GIANTS_ISSUE } },
       says: `giants of 30 to 6000 Earths a hundred stars and unit of ln a from ${inner.toFixed(3)} to ${outer.toFixed(3)} AU, ours over Fulton and others 2021, their figure 2${group.length > 1 ? ", bins merged" : ""}`,
     });
