@@ -3140,6 +3140,7 @@ function shapedIn(
     drive: Flowing,
     start: Start,
     faces: Record<Side, Face | null>,
+    fallen = 1,
   ): Stepped | null => {
     const span = node.time - books.hoard.time;
     const { surface: laid, mantle, crust, store, organic } = books.hoard;
@@ -3245,7 +3246,7 @@ function shapedIn(
       read: {
         ...shown.read,
         fled,
-        carbon: { ...shown.carbon, hoard: { ...hoard, ...mixed, under }, fallen: 1 },
+        carbon: { ...shown.carbon, hoard: { ...hoard, ...mixed, under }, fallen },
         breath:
           shown.read.breath === null || ledger === undefined
             ? shown.read.breath
@@ -3338,7 +3339,8 @@ function shapedIn(
     const cold = open ? COLDER * Math.min(carbon.hoard.surface, seat.carbon) : seat.carbon;
     const leaves = open && !sea;
     const lost = searched === "lost";
-    const turned = turnedOf(node, drive, { seat, edges: null, cold, leaves }, faces);
+    const start = { seat, edges: null, cold, leaves };
+    const turned = turnedOf(node, drive, start, faces, carbon.fallen);
     if (turned === null) {
       return plain;
     }

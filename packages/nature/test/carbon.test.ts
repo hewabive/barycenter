@@ -1576,6 +1576,37 @@ for (const [suns, light, earths, water] of [
   });
 }
 
+test("three hot young seas stay open at detail 1, 2 and 8 while their land draws the carbon dioxide of their air down", () => {
+  for (const [suns, light, earths, water] of [
+    [0.678, 0.804, 1.09, 5.6e-4],
+    [0.795, 0.713, 1.14, 9.2e-4],
+    [0.895, 0.846, 0.7, 8.5e-4],
+  ]) {
+    for (const detail of [1, 2, 8]) {
+      const whole = 0.03 * GIGAYEAR;
+      const { vent } = probeOf({
+        suns,
+        age: 0.08 * GIGAYEAR,
+        light,
+        earths,
+        water,
+        whole,
+        living: () => null,
+        detail,
+      });
+      const past = (vent?.past ?? []).filter(({ since }) => since > whole);
+      const open = past.slice(past.findIndex((step) => (step.open ?? 0) > 0));
+      const carbon = open.map(
+        (step) => step.air * (step.gases?.[GASES.indexOf("carbon dioxide")] ?? 0),
+      );
+      const at = `${earths} Earths at detail ${detail}`;
+      assert.ok(Math.max(...carbon) > 10 * Math.min(...carbon), `no fall of ${at}`);
+      const shut = open.find((step) => !((step.open ?? 0) > 0));
+      assert.equal(shut, undefined, `${at} frozen at ${(shut?.since ?? 0) / GIGAYEAR}`);
+    }
+  }
+});
+
 test("a hot young sea that could stand open or frozen on the carbon it has left freezes over at detail 1 and 2 when it does at 8, within a twentieth of its age, and its rounds agree", () => {
   const frozenBy = (detail: number) => {
     const made = probeOf({
