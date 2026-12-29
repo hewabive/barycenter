@@ -19,6 +19,7 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 
 - Read `docs/aims.md` for what is wanted and how close is close enough, and `docs/verify.md` for the commands that check it.
 - Read the pages of your topic in `docs/nature/`, which `docs/nature/index.md` lists, and the pages they name. Do not read the folder whole.
+- Before a change of what the client draws, read the rules in `docs/view/index.md` and the pages of your topic that it lists.
 - Read the open issues that carry the labels of those pages, as `gh issue list --label page:steam-air`: they hold what is wrong there and not mended.
 - Read a cited work in full before relying on it, in the folder papers at the root of the repository when it is there; its index lists what it holds and how to read it. The folder is local and ignored by git: never commit it, and cite works in pages as `docs/sources.md` does, never by their path.
 
@@ -38,11 +39,12 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
   - `docs/verify.md`: the commands that check a change, and what misleads.
   - `docs/design.md`: the rules of the game.
   - `docs/architecture.md`: decisions shared by all packages, the protocol, the server, the flight and the stability runner.
-  - `docs/client.md`: the browser client.
+  - `docs/client.md`: how the browser client is steered, what its panels tell and how it is served.
+  - `docs/view/`: what the client draws, a page per topic. `docs/view/index.md` lists every page and opens with the rules a picture is judged by.
   - `docs/nature/`: the model of nature behind the generator of star systems, a page per topic. `docs/nature/index.md` lists every page with what it holds.
   - `docs/sources.md`: the published works the documents rest on.
   - `docs/generated/`: what commands write; never edited by hand.
-- When a rule in `docs/nature/` is added or changed, each of its numbers says where it comes from, as the top of `docs/nature/index.md` explains: a published work, a check against named known bodies, or "chosen for play". A number whose origin has not been checked is marked "unchecked" and is never given a likely source.
+- When a rule in `docs/nature/` or `docs/view/` is added or changed, each of its numbers says where it comes from, as the top of `docs/nature/index.md` explains: a published work, a check against named known bodies, or "chosen for play". A number whose origin has not been checked is marked "unchecked" and is never given a likely source.
 - A number that is a constant of the code may name it beside the value, as in "0.13 (`DILUTED`; fit to 432 columns)"; the two are then held together.
 - Cite a work in the text by its authors and year, with "and others" for more than two. Add it to `docs/sources.md` in the same commit, in its present form: authors, year, title, where it was published, what is taken from it and the pages that cite it.
 - Counts over made systems are made only by `pnpm census`, in `docs/generated/`. Never write one in a page.
