@@ -591,6 +591,7 @@ interface Escaping {
 interface Pin {
   carbon: number;
   turning: boolean;
+  frozen?: boolean;
   passed?: Passing;
 }
 
@@ -2861,7 +2862,7 @@ function shapedIn(
           pool: column * DAMP_LEAST,
           frozen: at.frozen,
           ...(at.risen < 1 ? { risen: at.risen } : {}),
-          ...(at.poured || openBefore() ? { open: true } : {}),
+          ...(at.poured || (pin?.frozen !== true && openBefore()) ? { open: true } : {}),
           ...(deck.deck > 0 ? deck : {}),
           ...(at.boil === undefined ? {} : { boil: at.boil }),
           well: gravityOf(mass, radius) * radius,
@@ -3135,7 +3136,12 @@ function shapedIn(
       return one.face;
     };
     return (carbon: number, beside: Sounded | Side, passed?: Passing): Sounded | null => {
-      const pin = { carbon, turning: true, ...(passed === undefined ? {} : { passed }) };
+      const pin = {
+        carbon,
+        turning: true,
+        frozen: beside === "frozen",
+        ...(passed === undefined ? {} : { passed }),
+      };
       const { at, read, misses } = facing(faceOf(beside), () => stepOf(node, drive, pin));
       if (read.carbon === null || !at.holding[DIOXIDE]) {
         return null;

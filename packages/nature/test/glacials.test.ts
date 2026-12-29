@@ -940,6 +940,28 @@ test("a given planet that stands under swollen air since it ran away is led alon
   }
 });
 
+test("a given planet that stands under swollen air is answered with ice, and with no sea under swollen air, where it is asked for its frozen side", () => {
+  const dimmed = { from: 0.3 * GIGAYEAR, to: 0.32 * GIGAYEAR, share: 1.8 };
+  const planet = { earths: 0.1, water: 0.05, light: 0.975, dimmed, age: 0.6 * GIGAYEAR };
+  const asked: { swollen: boolean | undefined; cold: Sounding | null }[] = [];
+  const listener = ({ time, carbon, sound }: Sounded) => {
+    if (time > 0.53 * GIGAYEAR) {
+      asked.push({ swollen: sound(carbon, "open")?.swollen, cold: sound(carbon, "frozen") });
+    }
+  };
+  listeners.push(listener);
+  try {
+    probeOf({ suns: 1, nitrogen: 3, ...planet });
+  } finally {
+    listeners.splice(listeners.indexOf(listener), 1);
+  }
+  const swollen = asked.filter((each) => each.swollen);
+  assert.ok(swollen.length > 0, "no sea under swollen air");
+  for (const { cold } of swollen) {
+    assert.ok(cold !== null && !cold.open && cold.swollen !== true, `${cold?.reach.carbon} mol`);
+  }
+});
+
 const THROWN_AGES = [0.565, 0.57, 0.6, 0.7];
 const PARTED = 5;
 
