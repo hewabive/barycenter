@@ -17,7 +17,6 @@ import {
 } from "../src/interior.ts";
 import { bornMarks } from "../src/kindling.ts";
 import {
-  ASTRONOMICAL_UNIT,
   BAR,
   cloudsOf,
   EARTH_AIR,
@@ -40,7 +39,7 @@ import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { RUNS } from "../src/solar.ts";
 import { dwarfedOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
-import { laidAs, planetOf, STEAM_DWARFED, type World } from "./worlds.ts";
+import { GIVEN_GIANTS, laidAs, planetOf, STEAM_DWARFED } from "./worlds.ts";
 
 const within = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
@@ -542,28 +541,6 @@ test("gas that lies deep makes a body one of gas, and thin air leaves it its gro
   );
   assert.ok(wide.layers[1].radius < ground, "the weight of the gas presses the rock");
 });
-
-const GIVEN_GIANTS: World = {
-  label: "planets of 318, 95 and 17 Earths at 5.2, 9.6 and 30 AU",
-  age: 4.5 * GIGAYEAR,
-  layout: {
-    star: { mass: SUN_MASS },
-    zones: [
-      {
-        planets: [
-          { orbit: 5.2, mass: 318, gas: 0.93 },
-          { orbit: 9.6, mass: 95, gas: 0.8 },
-          { orbit: 30, mass: 17, gas: 0.15 },
-        ].map(({ orbit, mass, gas }) => ({
-          orbit: orbit * ASTRONOMICAL_UNIT,
-          mass: mass * EARTH_MASS,
-          made: { gas },
-          moons: [],
-        })),
-      },
-    ],
-  },
-};
 
 test("the inside of a body in gas is read back from what the system keeps of it", () => {
   const seen = { given: 0, made: 0 };

@@ -70,7 +70,16 @@ import { type Body, GASES, type Physics, type Vector } from "../src/types.ts";
 import { WATER_CRITICAL } from "../src/vapor.ts";
 import { cross, dot, normalize } from "../src/vector.ts";
 import { SEEDS, sketched, sketches } from "./systems.ts";
-import { BELTED, CYCLED, DRAWN_IN, LONE_GIANT, laidAs, YOUNG_GIANT, YOUNG_WIDE } from "./worlds.ts";
+import {
+  BELTED,
+  CYCLED,
+  DRAWN_IN,
+  GIVEN_GIANTS,
+  LONE_GIANT,
+  laidAs,
+  YOUNG_GIANT,
+  YOUNG_WIDE,
+} from "./worlds.ts";
 
 test("a system has one star at its root and others around it", () => {
   for (const seed of SEEDS) {
@@ -111,8 +120,14 @@ test("a system has one star at its root and others around it", () => {
 
 const inGas = (physics: Physics) => wrapped(physics) && !starborn(physics);
 
+const fedGiants = [1, 2].map((millions) => ({
+  label: `${GIVEN_GIANTS.label} at ${millions} million years`,
+  system: laidAs(GIVEN_GIANTS, millions * 1e6 * YEAR),
+}));
+
 test("the physics of every body holds together", () => {
-  for (const { label: world, system } of sketches()) {
+  let fed = 0;
+  for (const { label: world, system } of [...sketches(), ...fedGiants]) {
     for (const body of system.bodies) {
       const { physics } = body;
       const label = `${world}, ${body.name}`;
@@ -153,6 +168,7 @@ test("the physics of every body holds together", () => {
           assert.ok(disk.gas > 0 && disk.gas < 0.021 * physics.mass && !grown, label);
           assert.ok(disk.outer < 0.41 * hillOf(physics.orbit, physics.mass, pull), label);
           assert.ok(disk.height > 0.03 && disk.height <= 0.3 && disk.grain < 1e-4, label);
+          fed += 1;
         } else if (body.parent !== null && !starborn(physics)) {
           const pull = system.bodies[body.parent].physics.mass;
           assert.ok(disk.outer < rocheOf(physics.radius, density, 900), label);
@@ -200,6 +216,7 @@ test("the physics of every body holds together", () => {
       }
     }
   }
+  assert.ok(fed >= 2 * fedGiants.length, `${fed} disks of planets that take gas`);
 });
 
 const HELD_LEAST = 20;

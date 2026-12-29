@@ -1467,6 +1467,28 @@ export const CHASING_AT_RIM: World[] = [
   },
 }));
 
+export const GIVEN_GIANTS: World = {
+  label: "planets of 318, 95 and 17 Earths at 5.2, 9.6 and 30 AU",
+  age: 4.5 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          { orbit: 5.2, mass: 318, gas: 0.93 },
+          { orbit: 9.6, mass: 95, gas: 0.8 },
+          { orbit: 30, mass: 17, gas: 0.15 },
+        ].map(({ orbit, mass, gas }) => ({
+          orbit: orbit * ASTRONOMICAL_UNIT,
+          mass: mass * EARTH_MASS,
+          made: { gas },
+          moons: [],
+        })),
+      },
+    ],
+  },
+};
+
 export const BELT_EDGES = [2, 3.2].map((units) => units * ASTRONOMICAL_UNIT);
 
 export const BELTED: World = {
