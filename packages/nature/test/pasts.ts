@@ -298,7 +298,6 @@ const MELT_WITHIN = 2;
 const MELT_BEGUN = 0.01;
 const STEAM_ALOFT = 1e5;
 const RAINED_OUT = 0.5;
-const FLOW_WITHIN = 2;
 
 export const dimmingShare = (time: number) =>
   time < DIMMING.turn
@@ -322,7 +321,6 @@ export interface WalkedWorld extends Told {
   soon: Parting;
   molten: Parting;
   rained: Parting;
-  lidded: Parting;
   wrong: string[];
 }
 
@@ -342,7 +340,6 @@ export function walkedOf([index]: number[]): WalkedWorld {
   const soon: Parting = { by: 0, where: "", reads: 0 };
   const molten: Parting = { by: 0, where: "", reads: 0 };
   const rained: Parting = { by: 0, where: "", reads: 0 };
-  const lidded: Parting = { by: 0, where: "", reads: 0 };
   let halfway = 0;
   for (const [at, step] of past.slice(0, -1).entries()) {
     if (at % PARTS !== index % PARTS) {
@@ -357,10 +354,6 @@ export function walkedOf([index]: number[]): WalkedWorld {
       ((at > 0 && !past[at - 1].sea) || steamAloft(next) < RAINED_OUT * steam);
     const walkAt = (age: number) =>
       step.heat + ((age - step.since) / (next.since - step.since)) * (next.heat - step.heat);
-    const least = Math.min(step.flow ?? 0, next.flow ?? 0);
-    const cooled = at > 0 && step.heat < past[at - 1].heat;
-    const freshLid = (read: Physics) =>
-      cooled && (read.vent?.past.at(-1)?.flow ?? 0) < least / FLOW_WITHIN;
     const node = step.since / GIGAYEAR;
     const covered = step.since < froze;
     if (!turned && !afterRain && !covered) {
@@ -377,7 +370,7 @@ export function walkedOf([index]: number[]): WalkedWorld {
           `${world}, ${after} years after ${node}: melt ${melt} where its walk has ${lowest} to ${most}`,
         );
       }
-      const parting = covered ? molten : afterRain ? rained : freshLid(read) ? lidded : soon;
+      const parting = covered ? molten : afterRain ? rained : soon;
       const parted = Math.abs(read.heat - walkAt(age));
       if (turned || after > SOON_AFTER_ENDS) {
         continue;
@@ -389,5 +382,5 @@ export function walkedOf([index]: number[]): WalkedWorld {
       }
     }
   }
-  return { asked: index, world, halfway, soon, molten, rained, lidded, wrong };
+  return { asked: index, world, halfway, soon, molten, rained, wrong };
 }

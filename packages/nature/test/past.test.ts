@@ -1932,7 +1932,6 @@ const walkedWhole = (parts: WalkedWorld[]): WalkedWorld =>
     soon: farther(one.soon, other.soon),
     molten: farther(one.molten, other.molten),
     rained: farther(one.rained, other.rained),
-    lidded: farther(one.lidded, other.lidded),
     wrong: [...one.wrong, ...other.wrong],
   }));
 
@@ -1950,7 +1949,7 @@ const partedOver = ({ world, halfway }: WalkedWorld, { by, where }: Parting) =>
     ? [`${world}: ${by} K off its walk ${where}, where halfway reads part by ${halfway}`]
     : [];
 
-test("a world read at the end of each of its steps, and a year, a thousand and a hundred thousand years on, melts its rock as its walk does there, to a hundredth of the most its walk melts, and within a year of it parts from its walk by no more than a read halfway between two nodes does, but across a turn of its sea, while its ground is still molten, in a rain of its steam or under a lid laid as its ground cooled", async () => {
+test("a world read at the end of each of its steps, and a year, a thousand and a hundred thousand years on, melts its rock as its walk does there, to a hundredth of the most its walk melts, and within a year of it parts from its walk by no more than a read halfway between two nodes does, but across a turn of its sea, while its ground is still molten or in a rain of its steam", async () => {
   const wrong = (await walkedWorldsOf()).flatMap((walked) => [
     ...walked.wrong,
     ...partedOver(walked, walked.soon),
@@ -1971,11 +1970,6 @@ test("a read soon after the step in which steam rains out agrees with the state 
   todo: "issue #678: a step of a sea under steam ends in a state a read a year on does not keep",
 }, async () => {
   const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.rained));
-  assert.deepEqual(wrong, []);
-});
-
-test("a world read soon after a step its ground cooled into, letting out less than half the heat its walk does, parts from its walk by no more than a read halfway between two nodes does", async () => {
-  const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.lidded));
   assert.deepEqual(wrong, []);
 });
 
