@@ -19,7 +19,7 @@ Tests: `packages/client/test/looks.test.ts`.
 
 ## Through the year
 
-- That threshold draws the mean of a year. Where the core tells the cold spells of a band ([band-year](../nature/band-year.md)), ice of a part of the year comes and goes with it instead. A place is under ice while the time of the year (`seasonAt`) is nearer to the middle of a spell than its half, so each band is under ice for as long as the core says, half a year apart in the two hemispheres.
+- The threshold for ice that lies only part of the year draws the mean of a year. Where the core tells the cold spells of a band ([band-year](../nature/band-year.md)), ice of a part of the year comes and goes with it instead. A place is under ice while the time of the year (`seasonAt`) is nearer to the middle of a spell than its half, so each band is under ice for as long as the core says, half a year apart in the two hemispheres.
   - High ground and shallow water keep their ice longer and low ground and deep water shorter, by up to 0.3 of the year times the share less its square (`WINTER_SWAY`; chosen for play), by the same threshold. Its edge, which winter would lay along a parallel, is strayed by the second reading of the relief, up to some 5 degrees either way, and lies on it on the mean (`WINTER_STRAY`; chosen for play).
   - The client writes how far each latitude is from its midwinter (`offWintersOf`) into the free half of the row of the shares, once the year has gone on by a thousandth (`SEASON_STEP`).
   - Where time runs faster than 0.1 of a year a second (`YEARS_SEEN`) the picture passes over to the mean of the year, and from 0.4 on (`YEARS_BLURRED`; both chosen for play) it is that alone, so that no snow flickers. The atlas and the mean color of a speck keep the mean.

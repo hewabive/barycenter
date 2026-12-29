@@ -34,7 +34,7 @@ Tests: `packages/client/test/passing.test.ts`, `faces.test.ts`, `brooks.test.ts`
 
 ## The view it opens on
 
-- A view that opens on a star inside such a disk, or flies to it, ends at least 20 degrees over the slope of the disk (`OVER_DISK`; chosen for play): the view stands upright by the turn of the star, and the disk lies in the plane of the pair, so a seat near the equator of the star may be in the gas.
+- A view that opens on a star inside a disk that its companion feeds, or flies to it, ends at least 20 degrees over the slope of the disk (`OVER_DISK`; chosen for play): the view stands upright by the turn of the star, and the disk lies in the plane of the pair, so a seat near the equator of the star may be in the gas.
 
 ## Known wrong
 

@@ -19,5 +19,4 @@ Tests: `packages/client/test/grade.test.ts`, `gauge.test.ts`.
 
 - The scene is drawn on demand: after a new view, a camera move or a resize, and continuously only while time runs and something on screen moves, flows on the chart or bodies seen from orbit. A paused game with a still camera draws nothing.
 - On the chart a frame is about 32 draw calls and 65,000 triangles. The cube maps take about 17 MB for the home body, 8 MB for the star, which is kept at 8 bits a channel, with 2.4 MB once for the grain of every star, and 1 MB for every other body on a desktop, and 4, 2 and 0.3 MB on a handheld, and a visited body takes as much as the home body while it is in focus.
-- Where the graphics card cannot draw into float textures the maps fall back to 8 bits a channel, and a gas giant keeps straight bands without eddies. The speed of the shaders on a real phone has not been measured: the development machine draws in software, where a frame takes seven times longer than before bodies had a look.
-- None of these three was checked on Direct3D, only on the software renderer.
+- Where the graphics card cannot draw into float textures the maps fall back to 8 bits a channel, and a gas giant keeps straight bands without eddies. The development machine draws in software, which misleads on what a frame costs a graphics card ([verify](../verify.md)).

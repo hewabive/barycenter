@@ -6,7 +6,7 @@ Tests: `packages/client/test/swirls.test.ts`, `glows.test.ts`.
 
 ## The disk
 
-- That disk is drawn as gas, not as a face (`swirls.ts`). The shader follows each line of sight through it and gathers light until the gas shuts it off.
+- The disk is drawn as gas, not as a face (`swirls.ts`). The shader follows each line of sight through it and gathers light until the gas shuts it off.
   - The gas thins out with height as a bell 3.8 times as wide as the heat of its face alone would make it (`PUFFED`; fitted to Beta Lyrae by Brož and others 2021, who do not know why), and holds no more than is reckoned for its ring. Its height is where two thirds of a depth lie above. So the edge is soft, by 0.02 to 0.04 of the distance from the star at the rims of four disks (computed here). Past the rim it thins out in the same way.
   - The thin gas above, which the light of the star still reaches, has the heat that light alone gives it. The wall of the rim gets none. So the rim is bright at its top and bottom and dim in the middle, by 1.5 in heat round a star of 28 000 K (computed here), as 1.5 fits Beta Lyrae (Brož and others 2021).
   - A line of sight crosses the empty space round the disk in leaps. A leap that ends deeper in the gas than a natural logarithm of its depth of -3.5 is halved and taken again (`SWIRL_ENTERED`; chosen for play), as the thin gas above gives much of the light and a leap over it draws a dark line that moves with the camera.

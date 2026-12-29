@@ -19,8 +19,8 @@ Tests: `packages/client/test/belts.test.ts`.
 ## The cocoon in the plain view
 
 - A system younger than 440 thousand years with a disk is wrapped in what is left of its cloud, drawn around its main star in the plane of its widest disk and three times as wide as it: dust whose depth falls with the distance to the power 1.5 outside that disk and is even inside it, except in two cones along the pole emptied by the jets, whose walls are lit by the star while the rest stays dim.
-- It fades from a hundred thousand years to 440 thousand (`COCOON_YEARS`), the age until which the core lets the cloud shelter the disk (`SHELTERED`), evenly in the logarithm of the age, and the cones open from 15 to 50 degrees meanwhile (chosen for play): a young star spends 0.44 million years inside its cloud, the first 0.10 of them deep in it, once the dust before it is allowed for (Evans and others 2009).
-- It is a picture of how such systems look in scattered light, a bright hourglass around a dark lane, and not a model of the cloud, which the core neither makes nor keeps. It is drawn with the dust of the disks at a quarter of the resolution, sixteen steps along each line of sight.
+- The cocoon fades from a hundred thousand years to 440 thousand (`COCOON_YEARS`), the age until which the core lets the cloud shelter the disk (`SHELTERED`), evenly in the logarithm of the age, and the cones open from 15 to 50 degrees meanwhile (chosen for play): a young star spends 0.44 million years inside its cloud, the first 0.10 of them deep in it, once the dust before it is allowed for (Evans and others 2009).
+- The cocoon is a picture of how such systems look in scattered light, a bright hourglass around a dark lane, and not a model of the cloud, which the core neither makes nor keeps. It is drawn with the dust of the disks at a quarter of the resolution, sixteen steps along each line of sight.
 
 ## In the realistic view
 

@@ -17,7 +17,7 @@ Tests: `packages/client/test/nebula.test.ts`, `beams.test.ts`.
 
 ## Envelopes in the plain view
 
-- An envelope thrown off is a ball seen only by the light along each ray through its thin skin: nothing at its middle, bright at its rim, counted once from inside and twice from outside, green within and red at the rim while its star is hotter than 25 000 K, as the planetary nebulae are, and dim red otherwise. The camera may draw back far enough to see it whole.
+- An envelope thrown off is a ball seen only by the light along each ray through its thin skin: nothing at its middle, bright at its rim, counted once from inside and twice from outside, green within and red at the rim while its star is hotter than 25 000 K, as the planetary nebulae are, and dim red otherwise. The camera may draw back far enough to see it whole. It was looked at only on the software renderer and not on Direct3D.
 
 ## Jets in the realistic view
 
