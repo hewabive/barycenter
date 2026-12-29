@@ -21,10 +21,8 @@ import {
   starborn,
   weightOf,
 } from "../src/index.ts";
-import { examplesOf } from "./examples.ts";
-import { PICKS } from "./picks.ts";
 import { surveyed } from "./systems.ts";
-import { LONE_GIANT, planOf } from "./worlds.ts";
+import { LONE_GIANT, type Mooned, moonedBy, planOf, type World } from "./worlds.ts";
 
 const EARTH_PULL = 3.986e14;
 const UP = { x: 0, y: 0, z: 1 };
@@ -548,20 +546,31 @@ test("a forecast ends at the ground", () => {
   assert.notEqual(createForecast(rails, fly, flight, [], null, 9, forecast).times, forecast.times);
 });
 
+const LEFT_BEHIND: Mooned[] = (
+  [
+    { units: 0.23, earths: 0.16, moon: [1.43e-4, 4.9e-4] },
+    { units: 0.23, earths: 0.16, moon: [1.43e-4, 7e-4] },
+    { units: 0.23, earths: 0.16, moon: [5e-5, 4.9e-4] },
+    { units: 0.3, earths: 0.5, moon: [1.43e-4, 7e-4] },
+  ] satisfies Pick<Mooned, "units" | "earths" | "moon">[]
+).map((told) => ({ suns: 0.189, water: 0.017, years: 4.75, ...told }));
+
 test("a forecast follows a ship out of the hold of a moon and round its planet", async (t) => {
-  for (const { seed, name, label } of examplesOf("mooned")) {
+  for (const told of LEFT_BEHIND) {
+    const { units, earths, moon } = told;
+    const label = `a moon of ${moon[0]} Earths at ${moon[1]} AU from ${earths} Earths, ${units} AU from the star`;
     await t.test(label, () => {
-      outOfMoon(seed, name);
+      outOfMoon(moonedBy(label, told));
     });
   }
 });
 
-function outOfMoon(seed: number, name: string): void {
-  const system = surveyed(seed, PICKS.mooned.plan);
+function outOfMoon(world: World): void {
+  const system = surveyed(1, planOf(world));
   const rails = railsOf(system);
   const fly = createFlyer(rails);
-  const planet = system.bodies.findIndex((body) => body.name === name);
-  const moon = system.bodies.find((body) => body.parent === planet);
+  const moon = system.bodies.find(({ parent }) => parent !== null && parent > 0);
+  const planet = moon?.parent ?? 0;
   assert.ok(planet > 0 && moon !== undefined);
   const state = circling(rails, system, moon.id, 2e5, 0);
   const low = createForecast(rails, fly, createFlight(0, [...state, 1]), [], null, 6000);

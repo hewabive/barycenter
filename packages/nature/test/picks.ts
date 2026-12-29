@@ -242,12 +242,6 @@ export const PICKS = {
     where: companionLit,
     momentsOf: (_, system) => [companionShedOf(system, GIGAYEAR) ?? 0],
   },
-  mooned: {
-    plan: { star: null },
-    most: 300,
-    count: 1,
-    where: (body, system) => onRoot(body, system) && firstMoonOf(body, system) !== undefined,
-  },
   moonedBeside: {
     plan: { star: null },
     most: 300,
