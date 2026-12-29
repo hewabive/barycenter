@@ -27,6 +27,7 @@ import {
   lifeOf,
   mainOf,
   RADIATION,
+  READ_MOST,
   SUN_RADIUS,
   starDawn,
   starHeat,
@@ -54,7 +55,9 @@ import {
   type World,
 } from "./worlds.ts";
 
-const AGED_SEEDS = Array.from({ length: 14 }, (_, at) => at + 1);
+const readable = (age: number) => (seed: number) => sunAt(seed, age) <= READ_MOST;
+const AGED = 11.39 * GIGAYEAR;
+const AGED_SEEDS = Array.from({ length: 14 }, (_, at) => at + 1).filter(readable(AGED));
 
 function steamBlown(physics: Physics, light: number, hue: number): boolean {
   const { mass, lost, iron, rock, ice } = physics;
@@ -75,8 +78,9 @@ function steamBlown(physics: Physics, light: number, hue: number): boolean {
 test("a system can be given the age of its star, and what lost a part of its ice is one the wind of its own steam takes it from", () => {
   let icy = 0;
   let lone = 0;
+  let blown = 0;
   for (const seed of AGED_SEEDS) {
-    const system = surveyed(seed, { star: SUN_MASS, age: sunAt(seed, 11.39 * GIGAYEAR) });
+    const system = surveyed(seed, { star: SUN_MASS, age: sunAt(seed, AGED) });
     const centre = system.bodies[0].physics;
     const hue = starHeat(centre.glow, centre.radius);
     const calm = system.bodies.every((body) => body.passages.length === 0);
@@ -97,6 +101,7 @@ test("a system can be given the age of its star, and what lost a part of its ice
           const light = centre.glow / (4 * Math.PI * near ** 2);
           const told = `${label}: ${lost} lost of its ice under ${light} W/m², more than its wind takes`;
           assert.ok(steamBlown(body.physics, light, hue), told);
+          blown += 1;
         }
         const named = classOf(body.physics);
         const frozen = /^(ice|snowball|frozen sea) /.test(named);
@@ -106,6 +111,7 @@ test("a system can be given the age of its star, and what lost a part of its ice
     }
   }
   assert.ok(icy > 3, `${icy} bodies kept the ice they formed of`);
+  assert.ok(blown > 3, `${blown} bodies lost a part of theirs`);
   assert.ok(lone >= 8, `${lone} of ${AGED_SEEDS.length} stars were left alone by their companions`);
 });
 
@@ -232,8 +238,10 @@ test("a small planet that is whole holds the same gas at whatever age its system
 
 test("a planet lost from its zone changes the lean of no other", () => {
   let lost = 0;
-  for (const seed of SEEDS) {
-    const [young, old] = [1, 12.5].map((age) =>
+  let kept = 0;
+  const late = 12.5;
+  for (const seed of SEEDS.filter(readable(late * GIGAYEAR))) {
+    const [young, old] = [1, late].map((age) =>
       surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) }).bodies.filter(
         ({ slanted }) => slanted !== null && slanted.by !== "cycles",
       ),
@@ -241,10 +249,11 @@ test("a planet lost from its zone changes the lean of no other", () => {
     const then = new Map(young.map(({ name, slanted }) => [name, slanted]));
     for (const { name, slanted } of old) {
       assert.deepEqual(slanted, then.get(name) ?? slanted, `seed ${seed}, ${name}`);
+      kept += then.has(name) ? 1 : 0;
     }
     lost += young.length - old.length;
   }
-  assert.ok(lost > 0, `${lost}`);
+  assert.ok(lost > 0 && kept > 20, `${lost} lost, ${kept} kept`);
 });
 
 const OVAL = 0.5;

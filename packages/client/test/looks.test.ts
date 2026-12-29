@@ -536,6 +536,7 @@ test("open water facing its star is drawn as an eye", () => {
 });
 
 test("the sea of an eye is water, and ice that lies all the year is left to the spans", () => {
+  let calm = 0;
   for (const world of EYED) {
     const { label } = world;
     const body = eyeOf(world);
@@ -549,8 +550,10 @@ test("the sea of an eye is water, and ice that lies all the year is left to the 
       assert.deepEqual(eye.thaw, [-2, 2], label);
       const ice = body.physics.bands?.ice ?? 0;
       assert.ok(Math.abs(eye.share - ice) < 1e-4, `${label}: ${eye.share} against ${ice}`);
+      calm += 1;
     }
   }
+  assert.ok(calm > 0, "every eye has seasons");
 });
 
 const solarBody = (run: RunName, name: string) => {

@@ -471,6 +471,7 @@ test("a part in 10^12 of its star's mass moves the dust and the largest grain of
       one.advance(hour * MEGAYEAR);
       two.advance(hour * MEGAYEAR);
       const least = (1e-6 * one.held()) / (2 * Math.PI);
+      let places = 0;
       for (let orbit = 0.1 * AU; orbit < 300 * AU; orbit *= 1.02) {
         const [first, second] = [one.grainsAt(orbit), two.grainsAt(orbit)];
         if (first.solid * orbit * orbit > least) {
@@ -478,8 +479,10 @@ test("a part in 10^12 of its star's mass moves the dust and the largest grain of
           const grown = Math.abs(second.largest / first.largest - 1);
           const told = `${breaking} m/s, ${hour} My, ${orbit / AU} AU: ${moved}, ${grown}`;
           assert.ok(moved < 1e-9 && grown < 1e-9, told);
+          places += 1;
         }
       }
+      assert.ok(places > 100, `${breaking} m/s, ${hour} My: ${places} places`);
     }
   }
 });

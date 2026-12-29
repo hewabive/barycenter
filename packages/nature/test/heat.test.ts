@@ -929,6 +929,7 @@ test("the ice of a held moon stands on the ground its star gave it then, and on 
     const groundAt = groundIn(life);
     const facedAt = (since: number) => ({ since, airless: groundAt(since) });
     for (const [name, moon] of Object.entries({ europa, ganymede, callisto })) {
+      let roofs = 0;
       const { orbit, stretch } = moon;
       const pull = { since: 0, orbit, around: jupiter.mass, heat: 0, stretch };
       for (const when of times) {
@@ -946,7 +947,9 @@ test("the ice of a held moon stands on the ground its star gave it then, and on 
         const told = `${name} at ${when}: ${long}, in short steps ${short}`;
         assert.equal(long === null, short === null, told);
         assert.ok(long === null || short === null || between(long / short, 0.97, 1.03), told);
+        roofs += long === null ? 0 : 1;
       }
+      assert.ok(roofs > 0, `${name} never holds a sea under its ice`);
     }
   }
 });
@@ -2228,6 +2231,7 @@ test("every body formed inside the frost line has a mantle whose gas can be reck
   const given = sketched(1, { star: null, age: AGE, layout }).bodies.at(-1)?.physics;
   const living = given === undefined ? null : warmthOf(given, null);
   assert.ok(living && living.rate > 0 && (living.given?.carbon ?? 0) > 0, "a given Earth");
+  let reckoned = 0;
   for (let seed = 1; seed <= 60; seed++) {
     const { bodies } = sketched(seed, { star: null });
     for (const body of bodies) {
@@ -2243,6 +2247,7 @@ test("every body formed inside the frost line has a mantle whose gas can be reck
       if (warmth === null || warmth.given === null) {
         continue;
       }
+      reckoned += 1;
       const { carbon, water, reducing } = warmth.given;
       assert.ok(
         [carbon, water, reducing].every((value) => value >= 0),
@@ -2254,4 +2259,5 @@ test("every body formed inside the frost line has a mantle whose gas can be reck
       );
     }
   }
+  assert.ok(reckoned > 60, `${reckoned} mantles`);
 });

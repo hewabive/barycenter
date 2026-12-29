@@ -207,7 +207,7 @@ test("a hot star has a field one time in fourteen, kept from its birth, and a co
   assert.ok(cool.every(({ source }) => source === "shell"));
   const swollen = { ...star(3, 0.1 * GIGAYEAR, kept.length > 0 ? 0.00025 : 0), radius: 5e9 };
   const wide = fieldOf({ ...swollen, heat: 4500, day: 300 * DAY }, null);
-  assert.ok(wide === null || wide.surface < 1000 * GAUSS);
+  assert.ok(wide !== null && wide.surface < 1000 * GAUSS);
 });
 
 test("what a star leaves keeps a field or none: white dwarfs, neutron stars, black holes", () => {

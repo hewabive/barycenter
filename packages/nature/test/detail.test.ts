@@ -233,6 +233,7 @@ function settlesAtEdge(world: Probe): void {
     const swings = past.slice(1).map(({ gases, air }, at) => {
       const before = past[at];
       const ratio = ((gases?.[dioxide] ?? 0) * air) / ((before.gases?.[dioxide] ?? 0) * before.air);
+      assert.ok(!Number.isNaN(ratio), `detail ${physics.detail ?? 1}, step ${at}: ${ratio}`);
       return ratio > 1.2 ? 1 : ratio < 1 / 1.2 ? -1 : 0;
     });
     let run = 0;

@@ -534,7 +534,9 @@ const BESIDE = MADE_CORES.map((core) => ({
 }));
 
 test("a core of a made disk inside 1 AU holds as much gas at the end of its disk, or runs away as late, by the table as by the envelope followed in time, within 1.6 times", () => {
-  for (const { told, beside } of BESIDE) {
+  const followed = BESIDE.filter(({ beside }) => beside !== undefined);
+  assert.ok(followed.length > BESIDE.length / 2, `${followed.length} of ${BESIDE.length}`);
+  for (const { told, beside } of followed) {
     if (beside !== undefined) {
       const ratio = (beside.read - beside.start) / (beside.solved - beside.start);
       assert.ok(ratio > 1 / 1.6 && ratio < 1.6, `${told}: ${ratio}`);

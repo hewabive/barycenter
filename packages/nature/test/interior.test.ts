@@ -593,7 +593,7 @@ test("the inside of a body in gas is read back from what the system keeps of it"
       seen[from] += 1;
     }
   }
-  assert.ok(seen.given === 3 && seen.made > 0, `bodies in gas ${JSON.stringify(seen)}`);
+  assert.ok(seen.given === 3 && seen.made > 4, `bodies in gas ${JSON.stringify(seen)}`);
 });
 
 const DWARF_READS = [-3e-6, 1e-9, 1e-7, 2e-6].map((offset) => offset * GIGAYEAR);

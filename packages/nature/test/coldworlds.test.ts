@@ -490,7 +490,9 @@ test("no value that is not a number is read as cold worlds of Mars's mass and 0.
   for (const detail of [1, 2, 4]) {
     nearWorldsAt(detail);
   }
-  const read = coldMisses().filter(([, misses]) => misses.has("number"));
+  const asked = coldMisses();
+  assert.ok(asked.length >= 3 * NEAR_WATERS.length, `${asked.length} worlds`);
+  const read = asked.filter(([, misses]) => misses.has("number"));
   assert.deepEqual(
     read.map(([world]) => world),
     [],
@@ -513,11 +515,13 @@ const shownOverOf = (detail: number, share: number, beside: boolean) => {
   const { mass, radius, vent } = coldWorldAt(detail, COLD_LIGHT, share);
   const books = new Map(coldBooksAt(detail, COLD_LIGHT, share).map((one) => [one.time, one]));
   const molesOf = (column: number) => (column * 4 * Math.PI * radius ** 2) / DIOXIDE_WEIGHT;
-  return (vent?.past ?? []).flatMap((step) => {
+  let told = 0;
+  const over = (vent?.past ?? []).flatMap((step) => {
     const book = books.get(step.since);
     if (book === undefined) {
       return [];
     }
+    told += 1;
     const aloft = partialOf(step, DIOXIDE) / gravityOf(mass, radius);
     const shown = molesOf(dioxideIn(step.stores) + aloft);
     const trimmed = molesOf(dioxideIn(step.stores, true) + aloft * airTrimmedOf(step));
@@ -526,6 +530,8 @@ const shownOverOf = (detail: number, share: number, beside: boolean) => {
       ? [`${step.since / GIGAYEAR}: ${shown} of ${held} mol`]
       : [];
   });
+  assert.ok(told > 20, `detail ${detail}, ${share}: ${told} steps stand in the books`);
+  return over;
 };
 
 test("what cold worlds of Mars's mass and 0.32 oceans, from 1.5 percent less to 1 percent more, show of carbon dioxide in their air, frost and clathrate at detail 1, 2 and 4 is never more than their books hold on the surface, the sea under the ice among it, but for the digits it is trimmed to", () => {

@@ -546,11 +546,10 @@ test("a given sea keeps one past read in the step in which it freezes over, befo
   for (const orbit of CLOSING_ORBITS) {
     const { later, to, within } = freezingOf(orbit);
     for (const age of [...within, CLOSED_AFTER * to]) {
-      assert.deepEqual(
-        partedAt(closingAt(orbit, age), later),
-        [],
-        `at ${orbit}, read at ${age / GIGAYEAR}`,
-      );
+      const early = closingAt(orbit, age);
+      const label = `at ${orbit}, read at ${age / GIGAYEAR}`;
+      assert.equal(early.vent?.past.at(-1)?.since, age, label);
+      assert.deepEqual(partedAt(early, later), [], label);
     }
   }
 });
@@ -747,13 +746,16 @@ test("a moon torn from its planet keeps each step it had there", async (t) => {
 });
 
 test("a moon laid on a stretched orbit has one past of its years by its planet, read before it is torn away or after", async (t) => {
-  for (const torn of tornMoons(0.1)) {
+  const moons = tornMoons(0.1);
+  assert.ok(moons.length > 0, "no moon is torn away");
+  for (const torn of moons) {
     const { held, later } = tornReads(torn);
     const todo =
       held.physics.pulls === undefined
         ? undefined
         : "read after, its past leaves out the tides it had by its planet, so 20 to 26 of its steps part, issue #757";
     await t.test(torn.label, { todo }, () => {
+      assert.ok(toldOf(held.physics).length > 20);
       const parted = later.map(({ bodies: [body] }) => partedAt(held.physics, body.physics));
       assert.deepEqual(parted, [[], [], []]);
     });
@@ -1895,12 +1897,14 @@ test("a read a year after a node of a sea under oxygen has the oxygen aloft of i
       const past = (readAt(2.99 * GIGAYEAR).vent?.past ?? []).filter(
         ({ since }) => since > 0.05 * GIGAYEAR,
       );
+      let reads = 0;
       for (const [at, step] of past.entries()) {
         const before = past[at - 1];
         const next = past[at + 1];
         if (!before?.sea || !step.sea || !next?.sea || !(oxygenAloft(before) > 1)) {
           continue;
         }
+        reads += 1;
         const read = Math.max(1, oxygenAloft(readAt(step.since + YEAR)));
         const node = Math.max(1, oxygenAloft(step));
         if (Math.max(read, node) > OXYGEN_WITHIN * Math.min(read, node)) {
@@ -1909,12 +1913,16 @@ test("a read a year after a node of a sea under oxygen has the oxygen aloft of i
           );
         }
       }
+      assert.ok(reads > 0, `${earths} Earths at detail ${detail}: no sea under oxygen`);
     }
   }
   assert.deepEqual(wrong, []);
 });
 
-const farther = (one: Parting, other: Parting) => (other.by > one.by ? other : one);
+const farther = (one: Parting, other: Parting): Parting => ({
+  ...(other.by > one.by ? other : one),
+  reads: one.reads + other.reads,
+});
 
 const walkedWhole = (parts: WalkedWorld[]): WalkedWorld =>
   parts.reduce((one, other) => ({
@@ -1951,7 +1959,11 @@ test("a world read at the end of each of its steps, and a year, a thousand and a
 });
 
 test("a read of a world whose ground is still molten agrees with its walk as closely", async () => {
-  const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.molten));
+  const walks = await walkedWorldsOf();
+  for (const { world, molten } of walks) {
+    assert.ok(molten.reads > 0, `${world}: no read while its ground is molten`);
+  }
+  const wrong = walks.flatMap((walked) => partedOver(walked, walked.molten));
   assert.deepEqual(wrong, []);
 });
 

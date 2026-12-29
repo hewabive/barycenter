@@ -540,7 +540,7 @@ function loopsOnce(
   label: string,
   rained: "sea" | "ice" | null,
   leg?: Surface[],
-): void {
+): boolean {
   if (rained === null) {
     const past = physics.vent?.past ?? [];
     assert.ok(
@@ -550,19 +550,20 @@ function loopsOnce(
     const whole = physics.whole?.frozen ?? 0;
     const after = past.find(({ sea, since }) => sea && since >= whole);
     assert.equal(after, undefined, `${label} holds a sea at ${after?.since}, whole at ${whole}`);
-    return;
+    return true;
   }
   const later = rainsOut(physics, label, leg);
   if (rained === "ice") {
     turnsByLight(physics, later, label);
     assert.ok(!later[later.length - 1].sea, label);
-    return;
+    return true;
   }
   if (!staysRained(physics, later, label)) {
-    return;
+    return false;
   }
   const named = classOf(physics);
   assert.ok(["ocean world", "eyeball world", "living world"].includes(named), `${label}: ${named}`);
+  return true;
 }
 
 async function seaOfLegs(
@@ -579,7 +580,7 @@ async function seaOfLegs(
     });
   }
   await t.test(label, { todo: seaTodo(rainsOut(physics, label, last), frozen) }, () => {
-    loopsOnce(physics, label, "sea", last);
+    assert.ok(loopsOnce(physics, label, "sea", last), `${label} is steam again`);
   });
 }
 
@@ -593,12 +594,15 @@ test("steam rains out under the light at which it condenses and comes back only 
       loopsOnce(physics, label, null);
     });
   }
+  let named = 0;
   for (const world of KEPT_SEAS) {
     const label = `${steamedLabel(world)}, in eighths of a step`;
     await t.test(label, () => {
-      loopsOnce(probeOf({ ...world, age: 12 * GIGAYEAR, detail: 8 }), label, "sea");
+      const physics = probeOf({ ...world, age: 12 * GIGAYEAR, detail: 8 });
+      named += loopsOnce(physics, label, "sea") ? 1 : 0;
     });
   }
+  assert.ok(named > KEPT_SEAS.length / 2, `${named} seas last to 12 billion years`);
 });
 
 test("steam that rains out as ice never comes back round a red dwarf, and round any star only over the light at which it condenses", async (t) => {
@@ -645,7 +649,7 @@ test("a sea that early steam rained out stays to 12 billion years, or until its 
     const label = steamedLabel(world);
     await t.test(label, () => {
       const physics = probeOf({ ...world, age: 12 * GIGAYEAR });
-      loopsOnce(physics, label, "sea");
+      assert.ok(loopsOnce(physics, label, "sea"), label);
       neverSteams(physics, label);
     });
   }

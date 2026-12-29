@@ -556,16 +556,18 @@ const LEFT_BEHIND: Mooned[] = (
 ).map((told) => ({ suns: 0.189, water: 0.017, years: 4.75, ...told }));
 
 test("a forecast follows a ship out of the hold of a moon and round its planet", async (t) => {
+  let passes = 0;
   for (const told of LEFT_BEHIND) {
     const { units, earths, moon } = told;
     const label = `a moon of ${moon[0]} Earths at ${moon[1]} AU from ${earths} Earths, ${units} AU from the star`;
     await t.test(label, () => {
-      outOfMoon(moonedBy(label, told));
+      passes += outOfMoon(moonedBy(label, told)) ? 1 : 0;
     });
   }
+  assert.ok(passes > 0, "no ship passes the moon it left");
 });
 
-function outOfMoon(world: World): void {
+function outOfMoon(world: World): boolean {
   const system = surveyed(1, planOf(world));
   const rails = railsOf(system);
   const fly = createFlyer(rails);
@@ -602,6 +604,7 @@ function outOfMoon(world: World): void {
   const { nearest } = passesOf(leaving, rails.count, moon.id, leaving.times[out]);
   assert.ok(nearest === null || nearest.gap > rails.radii[moon.id]);
   assert.ok(leaving.done && leaving.times[leaving.count - 1] > 0.5 * moon.physics.year);
+  return nearest !== null;
 }
 
 test("between a planet and its star a ship hangs where the formula says, and not for long", () => {

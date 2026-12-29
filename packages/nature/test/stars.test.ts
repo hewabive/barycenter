@@ -282,13 +282,16 @@ test("a giant cooler than 5000 K turns at under 10 km/s, as all but one in fifty
   for (const suns of [1, 1.2, 1.5, 2, 2.5, 3]) {
     const main = spanIn(suns * SUN_MASS, 0);
     const whole = wholeIn(suns * SUN_MASS, 0);
+    let cool = 0;
     for (let part = 0.02; part < 1; part += 0.02) {
       const { life, day } = paceAt(suns, 0, main + part * (whole - main), 0.5);
       if (life.radius > 5 * SUN_RADIUS && starHeat(life.glow, life.radius) < 5000) {
         const speed = (2 * Math.PI * life.radius) / day;
         assert.ok(speed < 1e4, `${suns} at ${part}: ${speed}`);
+        cool += 1;
       }
     }
+    assert.ok(cool > 2, `${suns} Suns are a cool giant at ${cool} ages`);
   }
 });
 

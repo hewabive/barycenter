@@ -539,7 +539,7 @@ test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 
   }
 });
 
-test("the oxygen of an Earth oxygenic from 3.0 billion years ago is in the same state at detail 1, 2, 4 and 8", () => {
+test("the oxygen of an Earth oxygenic from 3.0 billion years ago is in the same state at detail 1, 2, 4 and 8", async (t) => {
   const states = [1, 2, 4, 8].map((detail) => {
     const earth = formed(
       EARTH_MASS,
@@ -567,6 +567,13 @@ test("the oxygen of an Earth oxygenic from 3.0 billion years ago is in the same 
     assert.equal(first === null, states[0].first === null, `${first}`);
     assert.deepEqual(risen, states[0].risen);
   }
+  await t.test(
+    "and it rises at each of them",
+    { todo: "its low state ends at none of them: issue #71, low-oxygen.md" },
+    () => {
+      assert.ok(states.every(({ first }) => first !== null));
+    },
+  );
 });
 
 const walkedAt = (detail: number) => {

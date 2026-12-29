@@ -185,6 +185,7 @@ export function ringedOf(seeds: number[]): Ringed {
 export interface Cradles {
   cradles: number;
   tipped: number;
+  heavy: number;
 }
 
 const SATURN_LEAST = 0.3 * JUPITER_MASS;
@@ -199,6 +200,7 @@ const standingOf = (disk: Disk, mass: number): number =>
 export function cradlesOf(seeds: number[]): Cradles {
   let cradles = 0;
   let tipped = 0;
+  let heavy = 0;
   for (const seed of seeds) {
     const late = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
     const grown = [late.age, 2e8 * YEAR, 1e7 * YEAR].map((age) => surveyed(seed, { ...late, age }));
@@ -247,6 +249,7 @@ export function cradlesOf(seeds: number[]): Cradles {
           assert.ok(disk.gas > 0 && disk.depth > 0 && disk.height > 0, label);
           const over = disk.gas / (Math.PI * (disk.outer ** 2 - disk.inner ** 2));
           if (mass >= SATURN_LEAST && over > DUST_FLOATS) {
+            heavy += 1;
             const stands = standingOf(disk, mass);
             assert.ok(
               stands > 1 / STANDS_WITHIN && stands < STANDS_WITHIN,
@@ -271,7 +274,7 @@ export function cradlesOf(seeds: number[]): Cradles {
       }
     }
   }
-  return { cradles, tipped };
+  return { cradles, tipped, heavy };
 }
 
 function lastsOf(moon: number, host: Body["physics"], from: number): number {

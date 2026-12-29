@@ -313,6 +313,7 @@ const steamAloft = ({ air, gases }: { air: number; gases?: number[] }) =>
 export interface Parting {
   by: number;
   where: string;
+  reads: number;
 }
 
 export interface WalkedWorld extends Told {
@@ -338,10 +339,10 @@ export function walkedOf([index]: number[]): WalkedWorld {
   const begun = MELT_BEGUN * Math.max(...past.map(({ melt = 0 }) => melt));
   const world = `${earths} Earths at detail ${detail}`;
   const wrong: string[] = [];
-  const soon: Parting = { by: 0, where: "" };
-  const molten: Parting = { by: 0, where: "" };
-  const rained: Parting = { by: 0, where: "" };
-  const lidded: Parting = { by: 0, where: "" };
+  const soon: Parting = { by: 0, where: "", reads: 0 };
+  const molten: Parting = { by: 0, where: "", reads: 0 };
+  const rained: Parting = { by: 0, where: "", reads: 0 };
+  const lidded: Parting = { by: 0, where: "", reads: 0 };
   let halfway = 0;
   for (const [at, step] of past.slice(0, -1).entries()) {
     if (at % PARTS !== index % PARTS) {
@@ -378,7 +379,11 @@ export function walkedOf([index]: number[]): WalkedWorld {
       }
       const parting = covered ? molten : afterRain ? rained : freshLid(read) ? lidded : soon;
       const parted = Math.abs(read.heat - walkAt(age));
-      if (!turned && after <= SOON_AFTER_ENDS && parted > parting.by) {
+      if (turned || after > SOON_AFTER_ENDS) {
+        continue;
+      }
+      parting.reads += 1;
+      if (parted > parting.by) {
         parting.by = parted;
         parting.where = `${after} years after ${node}`;
       }
