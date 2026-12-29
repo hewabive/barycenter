@@ -32,7 +32,8 @@ export const SHARED: Claim = {
       assert.equal(lead.shared, null, label);
       assert.equal(body.physics.orbit, lead.physics.orbit, label);
       assert.equal(body.physics.year, lead.physics.year, label);
-      assert.ok(body.physics.mass <= lead.physics.mass, label);
+      const laid = (physics: Physics) => physics.mass + physics.lost;
+      assert.ok(laid(body.physics) <= laid(lead.physics), `${label}: born no heavier than it`);
       const chasing = shared.sway > Math.PI / 2;
       const circled = system.bodies
         .filter((other) => other.parent === host.id && starborn(other.physics))
@@ -78,7 +79,6 @@ export const SHARED: Claim = {
       assert.ok(Math.abs(Math.min(...gaps) / shared.lane + 1) < 0.02, label);
       if (chasing) {
         assert.ok(wrapped(host.physics), label);
-        const laid = (physics: Physics) => physics.mass + physics.lost;
         assert.ok(laid(lead.physics) < 6 * laid(body.physics), `${label}: of like mass`);
         const rim = Math.max(0, ...host.physics.disks.map((disk) => disk.outer));
         const { mass, radius } = host.physics;
