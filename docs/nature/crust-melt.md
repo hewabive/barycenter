@@ -3,7 +3,7 @@
 Owns: how crust in a still lid leads heat, what it makes, and how it melts again.
 Not here: the lid itself and its steps [rock-lid](rock-lid.md); how much crust melt lays and what of it sinks [gases](gases.md); at what heat rock of other make-ups would melt [heat-left-out](heat-left-out.md).
 Code: `packages/nature/src/lid.ts` (`crustIn`, `remelting`, `crustGives`, `crustGiven`), `heat.ts` (`cooked`), `steam.ts` (`passedAt`).
-Tests: `packages/nature/test/lid.test.ts`, `past.test.ts`.
+Tests: `packages/nature/test/lid.test.ts`, `past-rest.test.ts`.
 
 ## Rules
 

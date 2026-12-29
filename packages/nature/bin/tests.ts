@@ -79,6 +79,7 @@ export const GROUPS: Group[] = [
   { threads: 1, kept: 20, files: ["ages"] },
   { threads: 1, kept: 20, files: ["feeding", "forming", "life", "satellites", "terrestrial"] },
   { threads: 1, kept: 20, files: ["carbon"] },
+  { threads: 1, kept: 20, files: ["carbon-rest"] },
   { threads: 1, alone: 3, kept: 20, files: ["births", "boiling", "envelope", "temperate"] },
   { threads: 1, alone: 3, kept: 20, files: ["births-rest", "growing"] },
   { threads: 1, kept: 20, files: ["biota", "encounters", "impacts"] },
@@ -108,6 +109,7 @@ export const GROUPS: Group[] = [
   { threads: 1, alone: 3, kept: 20, files: ["wrecks-rest"] },
   { threads: 1, kept: 20, files: ["glacials"] },
   { threads: 1, alone: 3, kept: 20, files: ["taken-rest"] },
+  { threads: 1, alone: 3, kept: 20, files: ["past-rest"] },
   { threads: 1, alone: 3, kept: 8, files: ["days"] },
   { threads: 1, alone: 3, kept: 8, files: ["water"] },
   {

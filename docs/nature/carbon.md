@@ -5,7 +5,7 @@ Parts: weathering of land and sea floor and where none weathers (C5 to C7) in [w
 Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; caps `caps.md` and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
 Comparisons: `evidence/carbon.md`, `evidence/carbon-melt.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
 Code: `packages/nature/src/carbon.ts`, `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `lid.ts` (`metIn`), `frames.ts` (`hoarded`), `shaped.ts` (`carbonAt`, `breathAt`, `zonedFor`), `settle.ts` (`settledOf`), `pour.ts` (`pressOn`).
-Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, `life.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Tests: `packages/nature/test/carbon.test.ts`, `carbon-rest.test.ts`, `heat.test.ts`, `detail.test.ts`, `life.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 
@@ -64,7 +64,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 
 In `carbon.test.ts`, by the start of its test's name: "the sea holds": 4.5 to 5.5·10^16 mol aloft, 40 to 65 parts. "a freezing magma ocean": 0.88 to 0.92. "rock that freezes": a twentieth. "a sea too deep": 1.0 to 1.2 mol of charge a kilogram of sea, under 70 bar a kilometer. "carbon leaves the mantle", "rock whose melt", "carbonate laid on land": conservation, shelves 6.6 to 6.7·10^12. "melt over graphite": a tenth of Li and others. "carbonate weathers": 8.0·10^12 at the Earth's store and runoff.
 
-At detail 1 and 8: "the lifeless Earth of the gate is given": at its age within 1 percent; "... holds the same carbon dioxide": 3 percent, three times that as land weathers by its cube root, its heat 0.2 percent. At 1, 2 and 4 against 8 (chosen for play): "a young world whose land": its air a fifth, its heat 1 percent; "a hot young sea": its age at freezing, a twentieth, "... of" a thirtieth. "the carbon escape reads": a step against 2000.
+At detail 1 and 8: "the lifeless Earth of the gate is given": at its age within 1 percent; "... holds the same carbon dioxide": 3 percent, three times that as land weathers by its cube root, its heat 0.2 percent. At 1, 2 and 4 against 8 (chosen for play): "a young world whose land" (`carbon-rest.test.ts`): its air a fifth, its heat 1 percent; "a hot young sea": its age at freezing, a twentieth, "... of" a thirtieth. "the carbon escape reads": a step against 2000.
 
 Gate `solar`: "Earth lifeless" 259.2 to 325 K, 0.82 to 0.95 bar of nitrogen (#78, E9); "Earth living" 0.507 to 2.03 bar, a factor of two either way (`docs/aims.md`) of the 1.014 bar of Johnson and Goldblatt (2015), and 259.2 to 316.8 K; "Mars" 181.8 to 222.2 K (`greenhouse.md`). Earth's carbon and past (E1, E4), still lid (E7): none.
 

@@ -1,7 +1,7 @@
 # Ice over seas
 
 Code: `packages/nature/src/shell.ts` (`shellOver`, `advanced`, `yieldingIn`), `strains.ts` (`lockedOn`, `afloatOn`, `easedIn`), `heat.ts` (`kneadingOf`, `seaOf`, `coreOf`, `SEAFLOOR_HYDROGEN`), `physics.ts` (`ICE_CONDUCT`, `ICE_DENSE`).
-Tests: `packages/nature/test/shell.test.ts`, `strains.test.ts`, `heat.test.ts`, `past.test.ts`.
+Tests: `packages/nature/test/shell.test.ts`, `strains.test.ts`, `heat.test.ts`, `past.test.ts`, `past-rest.test.ts`.
 
 ## The ice
 

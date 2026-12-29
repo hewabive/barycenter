@@ -2,7 +2,7 @@
 
 The oxygen of the air that molten rock and the sea take and give back, and which rock takes part, in the balance of [oxygen](oxygen.md) O1. Comparisons: `evidence/oxygen.md` and `evidence/sinks.md`.
 Code: `packages/nature/src/oxygen.ts` (`ferricOf`, `oxygenIn`, `oxygenShared`, `moltenIn`, `oxygenInSea`, `waterFrozen`), `redox.ts` (`pooledOf`), `shaped.ts` (`meltUnder`, `seaHeld`, `coverOver`), `physics.ts` (`fledWithin`).
-Tests: `packages/nature/test/oxygen.test.ts`, `life.test.ts`, `past.test.ts`; gate `venus` (`rows.ts`).
+Tests: `packages/nature/test/oxygen.test.ts`, `life.test.ts`, `past.test.ts`, `past-rest.test.ts`; gate `venus` (`rows.ts`).
 
 ## Rules
 
@@ -41,7 +41,7 @@ In `oxygen.test.ts`, by first words:
 - "a mantle is molten from its ground": 0.07 to 0.11 of an Earth at 2000 K, 0.4 to 0.8 at 2300, all at 2700. "all the iron of the mantle": 28 to 30 oceans. "the melt of Elral's steam twin" (`life.test.ts`): what its coarse step moves, or 2·10^-3 (chosen for play).
 - "air and melt share", "rock that freezes", "a sea that boils": oxygen kept to 10^-6 and 10^-9 of what is given. "a mantle that has taken oxygen", "a mantle that has given oxygen": 10^-9 of a decade.
 - "water holds the oxygen": 10^-3 of the logarithm; 1.135 ± 0.01 under 100 bar. "warm water freezes": 10^-3. "a sea as wide as seventy": 0.45 to 0.6 of the oxygen aloft.
-- "a read a year after a node of a sea under oxygen" (`past.test.ts`): the oxygen aloft of its node within 1.2 times (`OXYGEN_WITHIN`; chosen for play), as a step shares at the ground it starts on; under 1 Pa counts as 1 Pa.
+- "a read a year after a node of a sea under oxygen" (`past-rest.test.ts`): the oxygen aloft of its node within 1.2 times (`OXYGEN_WITHIN`; chosen for play), as a step shares at the ground it starts on; under 1 Pa counts as 1 Pa.
 
 ## Known wrong
 
