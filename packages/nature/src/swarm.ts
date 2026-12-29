@@ -10,7 +10,7 @@ export interface Belt {
   inner: number;
   outer: number;
   mass: number;
-  laidBack: number;
+  laidBack: number[];
   gathered: number[];
 }
 
@@ -101,7 +101,7 @@ export function beltsOf(
   laid: ArrayLike<number>,
   left: ArrayLike<number>,
   bandsAt: (cell: number) => [band: number, share: number][],
-  laidBackIn: (cell: number) => number,
+  laidBackIn: (cell: number) => number[],
 ): Belt[] {
   const belts: Belt[] = [];
   let open: Belt | undefined;
@@ -113,12 +113,15 @@ export function beltsOf(
     }
     if (open === undefined) {
       const [inner, outer] = [bounds[cell], bounds[cell]];
-      open = { inner, outer, mass: 0, laidBack: 0, gathered: FREEZING.map(() => 0) };
+      const [laidBack, gathered] = [FREEZING.map(() => 0), FREEZING.map(() => 0)];
+      open = { inner, outer, mass: 0, laidBack, gathered };
       belts.push(open);
     }
     open.outer = bounds[cell + 1];
     open.mass += left[cell];
-    open.laidBack += Math.min(left[cell], laidBackIn(cell));
+    for (const [band, mass] of laidBackIn(cell).entries()) {
+      open.laidBack[band] += mass;
+    }
     for (const [band, share] of bandsAt(cell)) {
       open.gathered[band] += share * left[cell];
     }
@@ -252,6 +255,10 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
 
   const guestsIn = (guests: Float64Array[], cell: number) =>
     guests.reduce((sum, row) => sum + row[cell], 0);
+  const laidBackIn = (held: Float64Array, guests: Float64Array[], cell: number) => {
+    const all = Math.max(held[cell], guestsIn(guests, cell));
+    return guests.map((row) => (all > 0 ? (held[cell] * row[cell]) / all : 0));
+  };
   const bandsIn = (
     held: Float64Array,
     guests: Float64Array[],
@@ -556,7 +563,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         laid,
         held,
         (cell) => bandsIn(held, guests, cell),
-        (cell) => guestsIn(guests, cell),
+        (cell) => laidBackIn(held, guests, cell),
       ),
     copy: () =>
       over(

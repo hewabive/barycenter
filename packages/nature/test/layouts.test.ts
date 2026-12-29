@@ -375,7 +375,7 @@ const COLDEST_BAND = 25;
 const READ_AGES = Array.from({ length: 48 }, (_, at) => 5e3 * 1.2 ** at * YEAR);
 const LAST_HOUR = 1 - 1e-9;
 
-test("a belt of the module holds the ice its planetesimals gathered: never more than solids hold at the coldest its place was while the gas lasted, to its last hour, but for what seeds laid back there had eaten, and in some all of that, as not every planetesimal bakes dry: feeding.md, baking.md", () => {
+test("a belt of the module holds the ice its planetesimals gathered: never more than solids hold at the coldest its place was while the gas lasted, to its last hour, but for the ice of seeds laid back there, and in some all of that, as not every planetesimal bakes dry: feeding.md, baking.md", () => {
   const seen = { dry: 0, whole: 0 };
   for (const seed of SEEDS) {
     const { gas, cloud, ...zone } = zoneOf(seed, SUN);
@@ -390,10 +390,11 @@ test("a belt of the module holds the ice its planetesimals gathered: never more 
     };
     const ages = [...READ_AGES.filter((age) => age < gas.end), LAST_HOUR * gas.end];
     const coldestAt = (orbit: number) => Math.min(...ages.map((age) => gas.heatAt(orbit, age)));
-    for (const { inner, outer, ice, laidBack } of step.value.belts) {
+    for (const { inner, outer, ice, iceLaidBack } of step.value.belts) {
       const most = heldAt(Math.max(COLDEST_BAND, coldestAt(outer)));
-      const label = `seed ${seed}: ${ice} of ${most}, ${laidBack} laid back, from ${inner / ASTRONOMICAL_UNIT} AU`;
-      assert.ok(ice >= 0 && ice <= most * (1 + 1e-9) + laidBack, label);
+      const label = `seed ${seed}: ${ice} of ${most}, ${iceLaidBack} laid back, from ${inner / ASTRONOMICAL_UNIT} AU`;
+      assert.ok(iceLaidBack >= 0 && iceLaidBack <= ice * (1 + 1e-9), label);
+      assert.ok(ice - iceLaidBack <= most * (1 + 1e-9), label);
       seen.dry += most === 0 ? 1 : 0;
       seen.whole += most > 0 && ice > 0.99 * most ? 1 : 0;
     }

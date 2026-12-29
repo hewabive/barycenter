@@ -209,7 +209,7 @@ export interface Strip {
   outer: number;
   middle: number;
   ice: number;
-  laidBack: number;
+  iceLaidBack: number;
   mass: number;
 }
 
@@ -736,7 +736,7 @@ export function* ladderOf(
             outer: belt.outer * wider,
             middle: Math.sqrt(belt.inner * belt.outer) * wider,
             ice: belt.ice,
-            laidBack: 0,
+            iceLaidBack: 0,
             mass: belt.mass,
           },
         ];
@@ -1218,9 +1218,10 @@ function* moduleOf(
     const middle = Math.sqrt(belt.inner * belt.outer);
     const drawn = beltOf(middle, star, random);
     const mass = Math.min(belt.mass, drawn.mass);
-    const ice = sumOf(belt.gathered.map((part, band) => part * wet[band])) / belt.mass;
-    const laidBack = belt.laidBack / belt.mass;
-    return { inner: belt.inner, outer: belt.outer, middle, ice, laidBack, mass };
+    const iceOf = (bands: number[]) =>
+      sumOf(bands.map((part, band) => part * wet[band])) / belt.mass;
+    const [ice, iceLaidBack] = [iceOf(belt.gathered), iceOf(belt.laidBack)];
+    return { inner: belt.inner, outer: belt.outer, middle, ice, iceLaidBack, mass };
   });
   const belts = sumOf(run.belts.map(({ mass }) => mass));
   const carried = sumOf(strips.map(({ mass }) => mass));

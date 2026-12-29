@@ -334,14 +334,14 @@ test("what no core took stays as belts where at least half the planetesimals are
             [0, 0.5],
             [1, 0.5],
           ],
-    (cell) => [0, 0.1, 0.25, 0.5, 0][cell],
+    (cell) => [[], [0, 0.1], [0.25], [0.125, 0.375], []][cell],
   );
   assert.equal(belts.length, 2);
   assert.deepEqual(
-    belts.map(({ inner, outer, mass, laidBack }) => [inner, outer, mass, laidBack]),
+    belts.map(({ inner, outer, mass, laidBack }) => [inner, outer, mass, ...laidBack.slice(0, 2)]),
     [
-      [1, 2, 1, 0],
-      [3, 5, 1.5, 0.75],
+      [1, 2, 1, 0, 0],
+      [3, 5, 1.5, 0.375, 0.375],
     ],
   );
   assert.deepEqual(belts[1].gathered.slice(0, 2), [1.2, 0.3]);
