@@ -211,13 +211,24 @@ function partedBy(last: Sounding, off: Sounding): boolean {
   return gap < Math.min(lacksOf(last), lacksOf(off));
 }
 
-function closedOn<T extends Sounding>(sound: Sound<T>, on: T[]): T[] {
+export function leapt(one: Sounding, other: Sounding): boolean {
+  return heldAt(one) !== heldAt(other) && partedBy(one, other);
+}
+
+export function stoodBeside<T extends Sounding>(side: T[], { open, carbon }: Seat): T {
+  const above = side.find(({ reach }) => reach.carbon >= carbon) ?? side[side.length - 1];
+  const below = side.findLast(({ reach }) => reach.carbon <= carbon) ?? side[0];
+  const [own, other] = open ? [above, below] : [below, above];
+  return leapt(own, other) && lacksOf(other) < lacksOf(own) ? other : own;
+}
+
+function closedOn<T extends Sounding>(sound: Sound<T>, on: T[], back = false): T[] {
   let nodes = on;
   let beyond: T[] = [];
   for (let round = 0; round < BALANCE_ROUNDS && nodes.length > 1; round++) {
     const [before, held] = nodes.slice(-2);
     const [low, high] = before.open ? [held, before] : [before, held];
-    const one = sound(balancedIn(low.reach, high.reach).carbon, before);
+    const one = sound(balancedIn(low.reach, high.reach).carbon, back ? held : before);
     if (one === null || one.open !== before.open) {
       break;
     }
@@ -253,7 +264,7 @@ function backFrom<T extends Sounding>(sound: Sound<T>, start: T, bounds: Edges):
       return null;
     }
     if (!heldAt(next)) {
-      return [...closedOn(sound, [next, last]), ...held.slice(0, -1).reverse()];
+      return [...closedOn(sound, [next, last], true), ...held.slice(0, -1).reverse()];
     }
     held.push(next);
   }

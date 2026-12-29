@@ -35,7 +35,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `life.test.ts`.
 
 In `carbon.test.ts`, by the start of its test's name: "a sea frozen over and its air": every mole kept to 10^-9. "a sea frozen over shares": over a very wide opening as C8 to 10^-5. "the Earth's sea takes": 0.15 to 0.3 of its rock's gas, round the two published shares. "space takes from a sea": all it may take, to a hundredth. "light that takes all the air": under 10^-9 of the carbon is left aloft. "space meets the gas": one step and 200 lose alike to 6 percent (chosen for play).
 
-There too, "nine small cold worlds whose frozen sea shares": the middle one keeps the carbon of its rock at detail 2 and 4 within an eighth of detail 8 (chosen for play). Each of them keeps 0.86 to 1.03 of it, and three under a hundredth more light 0.83 to 0.95 (computed here).
+There too, "nine small cold worlds whose frozen sea shares": the middle one keeps the carbon of its rock at detail 2 and 4 within an eighth of detail 8 (chosen for play). Each of them keeps 0.88 to 1.04 of it, and three under a hundredth more light 0.98 to 1.06 (computed here).
 
 One store of carbon for air and sea ([glacials](glacials.md) U1) tells the air too thick by what light takes over what rock gives the air, as a share of what the opening passes at that pressure (derived here).
 

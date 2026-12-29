@@ -20,7 +20,15 @@ import {
   type Zoned,
   zonedClimate,
 } from "./bands.ts";
-import { audits, type Books, type Face, listeners, type Trap, type Turning } from "./books.ts";
+import {
+  audits,
+  type Books,
+  type Face,
+  listeners,
+  type Rest,
+  type Trap,
+  type Turning,
+} from "./books.ts";
 import {
   adsorbingOf,
   aloftOf,
@@ -68,6 +76,7 @@ import {
 import { frameOf, WIDTH_LOST } from "./frames.ts";
 import {
   branchesFrom,
+  leapt,
   mixedOf,
   type Passed,
   passedOver,
@@ -76,6 +85,7 @@ import {
   type Side,
   type Sounding,
   type Start,
+  stoodBeside,
   strayed,
 } from "./glacials.ts";
 import { SUN_IONIZING } from "./glare.ts";
@@ -548,7 +558,7 @@ const UNWASHED: Wash = {
   runoff: [],
   bare: [],
   heat: 0,
-  taken: 0,
+  gain: 0,
 };
 const COLD_AGREE = 1e-3;
 const REDOX_AGREE = 1e-3;
@@ -667,7 +677,7 @@ function washOf(zoned: Zoned): Wash {
     runoff: rain?.runoff ?? new Array<number>(BANDS).fill(0),
     bare: frost.snow.map((snow) => Math.max(0, 1 - snow)),
     heat: zoned.climate.heat,
-    taken: zoned.taken,
+    gain: rain?.gain ?? 0,
   };
 }
 
@@ -2930,7 +2940,7 @@ function shapedIn(
     at: At;
     read: Read;
     turning: Turning | null;
-    resting: Face | null;
+    resting: Rest | null;
     closes: number | null;
     misses: Misses;
   }
@@ -3205,13 +3215,9 @@ function shapedIn(
       parts.reduce((sum, { one, share }) => sum + share * one.read.fled[gas], 0),
     );
     const { open: warm, carbon } = seat;
-    const side = warm ? open : frozen;
-    const beside =
-      (warm
-        ? side.find(({ reach }) => reach.carbon >= carbon)
-        : side.findLast(({ reach }) => reach.carbon <= carbon)) ?? side[warm ? side.length - 1 : 0];
+    const beside = stoodBeside(warm ? open : frozen, seat);
     const told = soundedAt(carbon, beside, { ledger, fled });
-    const shown = told !== null && told.open === warm ? told : beside;
+    const shown = told !== null && told.open === warm && !leapt(beside, told) ? told : beside;
     const mixed = mixedOf(
       parts.map(({ one, share }) => ({
         share,
@@ -3269,8 +3275,8 @@ function shapedIn(
             }),
       },
       resting:
-        cycle === null && !shown.open && !starved
-          ? faceAt(node, shown, drive.flows, node.time)
+        cycle === null && !starved && (!shown.open || found.balance === "open")
+          ? { open: shown.open, face: faceAt(node, shown, drive.flows, node.time) }
           : null,
       closes:
         cycle === null && !seat.open && start.seat.open
@@ -3301,10 +3307,13 @@ function shapedIn(
   const passedOf = (node: Then, drive: Flowing, placed: boolean): Stepped => {
     const { turning, resting } = books;
     if (resting !== null) {
-      const seat = { open: false, carbon: books.hoard.surface, held: false };
-      const start = { seat, edges: null, cold: seat.carbon, rises: true };
-      const rested = turnedOf(node, drive, start, { open: null, frozen: resting });
-      if (rested !== null) {
+      const { open, face } = resting;
+      const seat = { open, carbon: books.hoard.surface, held: false };
+      const cold = open ? COLDER * seat.carbon : seat.carbon;
+      const start = { seat, edges: null, cold, rises: !open };
+      const sides = open ? { open: face, frozen: null } : { open: null, frozen: face };
+      const rested = turnedOf(node, drive, start, sides);
+      if (rested !== null && (!open || rested.resting?.open === true)) {
         return rested;
       }
     }
@@ -3794,7 +3803,8 @@ function shapedIn(
       const own = soundingOf(node, drive, { open, frozen });
       const sound = (carbon: number, beside: Side | Sounding) =>
         own(carbon, beside as Side | Sounded);
-      listener({ time: node.time, carbon: books.hoard.surface, sound });
+      const land = read.zoned.rain?.land ?? [];
+      listener({ time: node.time, carbon: books.hoard.surface, land, sound });
     }
     const surface = surfaceOf(node, at, read, drive.flows, drive.beneath);
     commit(node, at, read, drive.degassed);

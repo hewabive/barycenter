@@ -1290,15 +1290,12 @@ const warmSeasAt = (water: number, age: number) => {
 };
 
 const OXYGEN_PARTED =
-  "its oxygen stands at 32.2, 33.2 and 33.9 bar at detail 1, 2 and 4, and at 33.9 and 34.3 at 8 and 16; it parts after 3 billion years, by what is not traced: issue #714, water-loss.md";
+  "its oxygen stands at 34.4, 37.0 and 38.2 bar at detail 1, 2 and 4, by what is not traced: issue #714, water-loss.md";
 
-const RIM_PARTED =
-  "its rim of ice comes at once, 0 to 0.22 of the body, as its ground cools through 276 K, and it stands at 276.05, 275.95 and 275.80 K at detail 1, 2 and 4, without a rim at 1: issue #45, sea.md";
-
-for (const [water, todo, parted] of [
-  [5.5e-3, undefined, undefined],
-  [5.2e-3, OXYGEN_PARTED, RIM_PARTED],
-  [5e-3, undefined, undefined],
+for (const [water, todo] of [
+  [5.5e-3, OXYGEN_PARTED],
+  [5.2e-3, undefined],
+  [5e-3, undefined],
 ] as const) {
   test(`a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4 with ${water} of water: its class, its life and, within 5 percent, its oxygen`, {
     todo,
@@ -1310,7 +1307,7 @@ for (const [water, todo, parted] of [
       assert.ok(living === told[0].living, said);
     }
     assert.ok(Math.max(...oxygens) < 1.05 * Math.min(...oxygens) + 100, said);
-    await t.test("its class", { todo: parted }, () => {
+    await t.test("its class", () => {
       for (const { kind } of told) {
         assert.ok(kind === told[0].kind, said);
       }
@@ -1339,12 +1336,8 @@ test("a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 
   );
   const overs = told.map(({ over }) => over).sort((one, other) => one - other);
   assert.ok((overs[3] + overs[4]) / 2 < 1.05, said);
-  await t.test(
-    "their class in all but one",
-    {
-      todo: "it parts in two, each without a rim of ice at detail 1 and with one at 2 and 4, as their ground lies within 0.4 K of the 276 K at which the rim comes at once: issue #45, sea.md",
-    },
-    () => assert.ok(told.filter(({ kinds }) => kinds > 1).length <= 1, said),
+  await t.test("their class in all but one", () =>
+    assert.ok(told.filter(({ kinds }) => kinds > 1).length <= 1, said),
   );
 });
 
@@ -1502,13 +1495,7 @@ test("nine small cold worlds whose frozen sea shares its carbon between rock and
     const middles = shares.map((nine) => nine.toSorted((low, high) => low - high)[4]);
     assert.ok(middles.every(within), `${middles} at detail 2 and 4`);
   });
-  await t.test(
-    "in each of them",
-    {
-      todo: "they keep 0.89 to 0.97 of what they keep at detail 8 at 2 and 0.86 to 1.00 at 4, all of it lost in the one step from the opening of their first sea to its freezing, in which light takes half their carbon: issue #606, frozen-sea.md",
-    },
-    () => assert.ok(shares.flat().every(within), `${shares}`),
-  );
+  await t.test("in each of them", () => assert.ok(shares.flat().every(within), `${shares}`));
   await t.test("in each of three under a hundredth more light", () => {
     const warmer = sharesUnder([0.505]);
     assert.ok(warmer.flat().every(within), `${warmer}`);
@@ -1633,26 +1620,22 @@ test("a hot young sea that could stand open or frozen on the carbon it has left 
   }
 });
 
-test("a planet whose rim of ice finds no balance keeps its rim, one heat within 2 K and its nitrogen within a factor of 2 over five close waters at detail 1 and 2", () => {
+test("TRAPPIST-1 f with half a percent of water keeps its open sea and its rim of ice, one heat within 2 K and its nitrogen within a factor of 2 over five close waters at detail 1 and 2", () => {
   const nitrogens: number[] = [];
   const heats = [1, 2].flatMap((detail) =>
     [0.99, 0.995, 1, 1.005, 1.01].map((share) => {
-      const { heat, bands, air, gases, vent } = probeOf({
+      const { heat, bands, air, gases } = probeOf({
         suns: 0.0898,
-        age: 7.4 * GIGAYEAR,
+        age: 7.6 * GIGAYEAR,
         light: 0.373,
-        earths: 0.6,
+        earths: 1.039,
         water: 0.005 * share,
-        hoard: richer(0.6, 1.24),
         tied: true,
         detail,
       });
       const at = `${share} of the water, detail ${detail}`;
       assert.ok((bands?.ice ?? 0) > 0.2, `no rim of ice at ${at}`);
-      const past = (vent?.past ?? []).filter(({ since }) => since > 4 * GIGAYEAR);
-      assert.ok(past.length > 0, `no past at ${at}`);
-      const bare = past.find(({ ice }) => !((ice ?? 0) > 0));
-      assert.equal(bare, undefined, `${bare?.heat} K without ice at ${at}`);
+      assert.ok((bands?.open ?? 0) > 0, `no open sea at ${at}`);
       nitrogens.push(air * gases[GASES.indexOf("nitrogen")]);
       return heat;
     }),

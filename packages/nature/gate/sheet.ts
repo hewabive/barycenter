@@ -5,6 +5,7 @@ import {
   MEASURES,
   type Measure,
   TOLERANCE,
+  WARM_NEAR,
 } from "./compare.ts";
 
 export interface Grouped {
@@ -44,6 +45,10 @@ const UNITS: Record<Measure, string> = {
   open: "of the face",
   ice: "of the face",
   methane: "bar",
+  period: "million years",
+  warm: "of the time",
+  froze: "bar",
+  thawed: "bar",
 };
 
 export function headOf(golden: string, rows: string): string {
@@ -54,7 +59,10 @@ export function headOf(golden: string, rows: string): string {
     `last kept it, which a passing \`pnpm gate\` holds within ${heat} percent in heat and a factor ` +
     `of ${TOLERANCE.factor} in every other measure, and the bounds of \`rows.ts\` with their sources ` +
     "and issues, one the model does not meet marked missed. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as " +
-    "partial pressures in bar; open sea and ice as shares of the face."
+    "partial pressures in bar; open sea and ice as shares of the face. A body that freezes and thaws " +
+    "by turns is told by its turns and not by the state of its hour: their period in million years, held " +
+    `within the same factor, the share of its last turns with open water, held within ${WARM_NEAR}, and ` +
+    "the carbon dioxide in bar at which it froze and at which it thawed."
   );
 }
 
@@ -82,7 +90,8 @@ function table({ group, rows, bounds }: Grouped): string[] {
       ...Object.entries(rows).map(([name, [digest]]) => `| ${name} | ${digest} |`),
     ];
   }
-  const cells = (row: Cell[]) => row.map(String).join(" | ");
+  const cells = ([kind, ...row]: Cell[]) =>
+    [kind, ...MEASURES.map((_, at) => row[at] ?? "")].map(String).join(" | ");
   return [
     `| Row | kind | ${MEASURES.join(" | ")} | Bounds |`,
     `| --- | --- | ${MEASURES.map(() => "---:").join(" | ")} | --- |`,

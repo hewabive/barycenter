@@ -111,23 +111,24 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [greenhouse](greenhouse.md): what each gas holds, and its checks; [evidence](evidence/greenhouse.md)
 - [sea](sea.md): when there is sea, the land it leaves, salt; [evidence](evidence/sea.md)
 - [relief](relief.md): the heights of the surface by the kind of its top, against the Solar System
-- [skeleton](skeleton.md): continents that gather and drift, the low relief of a still lid, the heights of each row of latitude
+- [skeleton](skeleton.md): continents that gather and drift, the low relief of a still lid, heights by latitude
 - [bands](bands.md): bands by latitude or angle from the star, their light, what is kept
 - [band-year](band-year.md): the year of a band, the coldest band
 - [band-heat](band-heat.md): heat between bands, air of steam, how close; [evidence](evidence/band-heat.md)
-- [held-bands](held-bands.md): bodies held by their star, their nights
+- [held-bands](held-bands.md): held by their star, their nights
 - [frost](frost.md): gas that lies on the ground, clathrate, carbon dioxide in dry ground, its light, a season's frost
 - [caps](caps.md): caps and glaciers, their spread, seas of other gases, checks
 - [ice](ice.md): frozen sea, snow, ice without air, its colour; evidence with band-heat
 - [water-caps](water-caps.md): how a frozen sea leaves for caps and what comes back
-- [cloud-deck](cloud-deck.md): cloud under the star of a slow body
-- [rain](rain.md): rain, runoff and the classes of climate
+- [cloud-deck](cloud-deck.md): cloud of slow bodies
+- [rain](rain.md): runoff, climates; [evidence](evidence/rain.md), [held](evidence/held-rain.md)
+- [evaporation](evaporation.md): of sea and wet ground
 - [moons](moons.md): birth, make-up, first orbits
 - [giant-impacts](giant-impacts.md): what one leaves
 - [struck-spins](struck-spins.md): day, lean, moon of impacts
 - [satellites](satellites.md): moons of a giant's disk
 - [moon-tides](moon-tides.md): paths, momentum, losses, moons a scattered giant keeps
-- [gas-yield](gas-yield.md): the yield of bodies in gas to moons and star
+- [gas-yield](gas-yield.md): yield of bodies in gas to moons and star
 - [leaning-tides](leaning-tides.md): tides of moons on leaning orbits, and of fast ones in gas
 - [moon-resonances](moon-resonances.md): order, capture
 - [caught-moons](caught-moons.md): where caught moons lie, their heat, when they leave
@@ -138,7 +139,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [life](life.md): when life begins, ends and comes back, the record a body keeps; [evidence](evidence/life.md)
 - [organic](organic.md): life without oxygen, the organic carbon of the crust; evidence with life
 - [oxygenic](oxygenic.md): oxygenic life, what it makes, what of it decays or is buried by phosphorus, where low oxygen ends; [evidence](evidence/oxygenic.md) and with life
-- [phosphorus](phosphorus.md): the phosphorus land and sea floor send to the sea, where it is buried again, the iron oxide that takes it in an anoxic sea; evidence with life
+- [phosphorus](phosphorus.md): the phosphorus sent to the sea, its burial, the iron oxide that takes it; evidence with life
 - [low-oxygen](low-oxygen.md): why a living Earth keeps low oxygen, the clocks tried against it; evidence with life
 - [solar-system](solar-system.md): the Solar System made again from 60 million years, what is given and its scores; [evidence](evidence/solar-system.md)
 - [solar-runs](solar-runs.md): runs that spread it over what is not known

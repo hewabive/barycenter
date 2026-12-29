@@ -1574,7 +1574,7 @@ test("an Earth whose life turns oxygenic gives back by heat and oxygen what it b
 });
 
 test("an Earth whose life turns oxygenic gives back by heat and oxygen what it buries, within the spread of Holland (2002), once its store has turned over, at the settled detail", {
-  todo: "it buries 0.661 of what it gives back as that time begins, as the store from before its oxygen still drains: issue #695",
+  todo: "it buries 0.655 of what it gives back as that time begins, as the store from before its oxygen still drains: issue #695",
 }, () => {
   givesBack((wetFine().biota?.oxygenic as number) + TURNOVER);
 });

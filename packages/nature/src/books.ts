@@ -38,6 +38,11 @@ export interface Face {
   trap: Trap;
 }
 
+export interface Rest {
+  open: boolean;
+  face: Face;
+}
+
 export interface Turning extends Edges {
   open: Face;
   frozen: Face;
@@ -58,7 +63,7 @@ export interface Books {
   decked: boolean;
   face: Face | null;
   turning: Turning | null;
-  resting: Face | null;
+  resting: Rest | null;
   stood: Standing;
   reading: Lit | null;
   degassing: number;
@@ -72,6 +77,7 @@ export const audits: ((hoard: Hoard, breath: Breath | null, ledger: Ledger) => v
 export interface Sounded {
   time: number;
   carbon: number;
+  land: readonly number[];
   sound: (carbon: number, beside: Side | Sounding) => Sounding | null;
 }
 

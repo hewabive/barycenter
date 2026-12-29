@@ -548,7 +548,8 @@ function sideBySide(coarse: Row[], fine: Row[]): void {
   for (const [at, { name, cells }] of fine.entries()) {
     const [kind, ...rest] = cells;
     const [wasKind, ...was] = coarse[at].cells;
-    const changes = MEASURES.map((of, place) => changeOf(of, was[place], rest[place]));
+    const told = MEASURES.slice(0, Math.max(was.length, rest.length));
+    const changes = told.map((of, place) => changeOf(of, was[place] ?? "", rest[place] ?? ""));
     line(name, "1", String(wasKind), was.map(String));
     line("", String(detail), String(kind), rest.map(String));
     line("", "", wasKind === kind ? "" : "other", changes);

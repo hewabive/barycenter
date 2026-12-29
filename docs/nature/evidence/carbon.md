@@ -18,8 +18,8 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E3 Land weathering (C5)
 
-- The e-folding over 35 K lies near the 34 K in the middle of what the inversion of Krissansen-Totton and Catling (2017) leaves, 0.24 to 0.44 for the power of carbon dioxide and 22 to 45 K, as their one exponent holds the warmth of runoff and of the rate of the rock together (equation 2).
-- Maher and Chamberlain (2014, section S5) find the rate of the rock itself to add little, as faster dissolving also leaches the soil sooner.
+- The e-folding over 34 K is the middle of what the inversion of Krissansen-Totton and Catling (2017, table 1) leaves, 22 to 45 K, with 0.24 to 0.44 for the power of carbon dioxide. They combine the direct warmth of the rate and that of runoff in one exponent (equation 2), so the rock has only what the runoff leaves ([weathering](../weathering.md)).
+- Maher and Chamberlain (2014, section S5) find a minimal sensitivity to warmth in the rate of the rock, as faster dissolving also leaves less fresh mineral in the soil.
 - Not taken: 0.3 and 13.7 K of Walker and others (1981), given for illustration, where the inversion fits the record of the last hundred million years.
 
 ## E4 The past of an Earth (C9)

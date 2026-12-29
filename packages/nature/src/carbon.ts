@@ -13,7 +13,6 @@ import {
   YEAR,
 } from "./physics.ts";
 import { type Pool, pooledWith } from "./pool.ts";
-import { rainfallOf } from "./rain.ts";
 import * as Real from "./real.ts";
 import type { Solver } from "./solve.ts";
 
@@ -72,7 +71,7 @@ export interface Wash {
   runoff: number[];
   bare: number[];
   heat: number;
-  taken: number;
+  gain: number;
 }
 
 export interface Sinks {
@@ -160,10 +159,12 @@ const OXIDE_WEIGHT = 0.061;
 const WETTEST = 0.024;
 const SEA_WEATHERING = 0.45e12 / YEAR;
 const CARBON_POWER = 0.33;
-const FOLDING = 58;
+const WEATHERED_FOLDING = 34;
+const WASHED_FOLDING = 36.8;
+const FOLDING = 1 / (1 / WEATHERED_FOLDING - 1 / WASHED_FOLDING);
 const WASH_LIMIT = (Real.pow(Math.E, 2) * 0.03 * 1000) / YEAR;
-export const EARTH_WASH = 8.5019e-7;
-const EARTH_TAKEN = 237.91;
+export const EARTH_WASH = 8.85e-7;
+const EARTH_GAIN = 0.027;
 const EARTH_WASHED = EARTH_WASH / (EARTH_LAND * EARTH_THAWED);
 const EARTH_RUNOFF = (WASH_LIMIT * EARTH_WASHED) / (WASH_LIMIT - EARTH_WASHED);
 const EARTH_DRAINED = EARTH_LAND * EARTH_THAWED * EARTH_RUNOFF;
@@ -388,8 +389,7 @@ export function laidOf(
 }
 
 export function washedOf(wash: Wash, heat: number): number {
-  const before = rainfallOf(wash.heat, wash.taken);
-  const scale = before > 0 ? rainfallOf(heat, wash.taken) / before : 0;
+  const scale = Real.exp(wash.gain * (heat - wash.heat));
   let sum = 0;
   for (let band = 0; band < wash.runoff.length; band++) {
     const runoff = scale * wash.runoff[band];
@@ -422,15 +422,14 @@ export function halfwayWash(used: Wash, found: Wash): Wash {
   ) {
     return found;
   }
-  const { heat, taken } = rainfallOf(used.heat, used.taken) > 0 ? used : found;
-  const before = rainfallOf(found.heat, found.taken);
-  const scale = before > 0 ? rainfallOf(heat, found.taken) / before : 0;
+  const { heat, gain } = used.runoff.some((each) => each > 0) ? used : found;
+  const scale = Real.exp(found.gain * (heat - found.heat));
   return {
     land: found.land.map((land, band) => (land + used.land[band]) / 2),
     runoff: found.runoff.map((runoff, band) => (scale * runoff + used.runoff[band]) / 2),
     bare: found.bare.map((bare, band) => (bare + used.bare[band]) / 2),
     heat,
-    taken,
+    gain,
   };
 }
 
@@ -440,7 +439,7 @@ export function earthlyWash(land: number, thawed: number, count: number): Wash {
     runoff: new Array<number>(count).fill(EARTH_RUNOFF),
     bare: new Array<number>(count).fill(thawed),
     heat: EARTH_HEAT,
-    taken: EARTH_TAKEN,
+    gain: EARTH_GAIN,
   };
 }
 

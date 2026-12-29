@@ -22,8 +22,8 @@ import { type Probe, probeOf } from "../src/probe.ts";
 import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { type Named, RUNS } from "../src/solar.ts";
 import { createSystem } from "../src/stub.ts";
-import { GASES, type Gas, type Sketch } from "../src/types.ts";
-import type { Bound, Cell, Measure, Row } from "./compare.ts";
+import { GASES, type Gas, type Sketch, type Surface } from "../src/types.ts";
+import { type Bound, type Cell, type Measure, type Row, STANDING } from "./compare.ts";
 
 const BAR = 1e5;
 const HEAT_DIGITS = 4;
@@ -35,8 +35,37 @@ const BARE_ROCK = { iron: EARTH_IRON, rock: 1 - EARTH_IRON, ice: 0, gas: 0 };
 const OXYGEN_WEIGHT = 0.032;
 const OXYGEN_IN_WATER = 8 / 9;
 const SOLAR_AGE = 4.567 * GIGAYEAR;
+const MEGAYEAR = 1e-3 * GIGAYEAR;
+
+const TURNS_READ = 5;
+const TURNS = "turns";
+
+export function turnsOf(past: readonly Surface[]): number[] | null {
+  const { cycling, turns } = past.at(-1) ?? {};
+  if (cycling !== true || turns === undefined) {
+    return null;
+  }
+  let span = 0;
+  let open = 0;
+  for (let at = past.length - 1; at > 0 && span < TURNS_READ * turns.period; at--) {
+    const { turns: passed, since } = past[at];
+    if (passed === undefined) {
+      break;
+    }
+    const lasted = since - past[at - 1].since;
+    span += lasted;
+    open += lasted * passed.warm;
+  }
+  const { froze, thawed } = turns.dioxide;
+  return [turns.period / MEGAYEAR, span > 0 ? open / span : turns.warm, froze / BAR, thawed / BAR];
+}
 
 function read(physics: Physics): Cell[] {
+  const turned = turnsOf(physics.vent?.past ?? []);
+  if (turned !== null) {
+    const told = turned.map((value) => Number(value.toPrecision(DIGITS)));
+    return ["freezes and thaws", ...STANDING.map(() => TURNS), ...told];
+  }
   const gases: Gas[] = ["nitrogen", "carbon dioxide", "oxygen", "water"];
   const barsOf = (gas: Gas) => partialOf(physics, GASES.indexOf(gas)) / BAR;
   const bars = [physics.air / BAR, ...gases.map(barsOf)];
@@ -523,8 +552,6 @@ interface Twin extends Omit<Probe, "age" | "marked" | "detail"> {
   own: number;
   ages: (number | null)[];
 }
-
-const MEGAYEAR = 1e-3 * GIGAYEAR;
 
 const TWINS: Twin[] = [
   {

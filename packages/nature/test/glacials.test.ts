@@ -17,6 +17,7 @@ import {
   type Side,
   type Sounding,
   spentOf,
+  stoodBeside,
   strayed,
 } from "../src/glacials.ts";
 import { CRITICAL, GIGAYEAR, YEAR } from "../src/physics.ts";
@@ -586,6 +587,37 @@ test("a balance is closed in on until the sea draws what it is given to a hundre
   assert.ok(Math.abs(reach.drawn - 1) < 0.02, `${passed.seat.carbon} draws ${reach.drawn}`);
 });
 
+test("a sea with a rim of ice that gains carbon rests with its rim, though the carbon the search goes past its balance to melts it", () => {
+  type Rimmed = Sounding & { rim: boolean };
+  const sound = (carbon: number, beside: Side | Rimmed): Rimmed => {
+    const rim = carbon < 2.4 && (typeof beside === "string" || beside.rim);
+    const drawn = (rim ? 1 : 1.5) * (carbon / 2.2) ** 5;
+    return { open: true, rim, reach: { carbon, given: 1, drawn, back: 0 } };
+  };
+  const seat = { open: true, carbon: 1.2, held: false };
+  const start = { seat, edges: null, cold: 0.3 };
+  const found = branchesFrom(sound, start, { low: 1e-6, high: 1e6 });
+  assert.ok(found?.balance === "open");
+  const rests = passedOver(found, seat, 1000).seat.carbon;
+  assert.ok(Math.abs(rests / 2.2 - 1) < 0.01, `it rests at ${rests}`);
+});
+
+test("a body at rest where its draw leaps past what it is given is told by the climate that draws nearer to it, and one between two draws without a leap by its own side", () => {
+  const drawing = (carbon: number, drawn: number, open: boolean): Sounding => ({
+    open,
+    reach: { carbon, given: 1, drawn, back: 0 },
+  });
+  for (const open of [true, false]) {
+    const seat = { open, carbon: 1, held: false };
+    const [slow, fast] = [drawing(0.9999, 0.95, open), drawing(1.0001, 6, open)];
+    assert.equal(stoodBeside([slow, fast], seat), slow);
+    const [brisk, still] = [drawing(0.9999, 0.2, open), drawing(1.0001, 1.05, open)];
+    assert.equal(stoodBeside([brisk, still], seat), still);
+    const [under, over] = [drawing(0.6, 0.9, open), drawing(1.5, 1.3, open)];
+    assert.equal(stoodBeside([under, over], seat), open ? over : under);
+  }
+});
+
 test("a body whose carbon lies beyond the climates of its branch spends its whole step on them, no more and none for less than no time", () => {
   const spends = (open: boolean, carbons: number[], from: number) => {
     const branch = carbons.map((carbon) => ({
@@ -834,14 +866,22 @@ interface Searched {
   own: Sounding;
   found: Found<Sounding> | null;
   seat: Seat;
+  starward: number;
 }
 
+const STARWARD = 4;
+const starwardOf = (land: readonly number[]) =>
+  land.slice(-STARWARD).reduce((sum, share) => sum + share, 0) / STARWARD;
+
 const searchedOn = (
-  planet: Pick<Probe, "earths" | "water" | "tied" | "light" | "dimmed">,
+  planet: Pick<Probe, "earths" | "water" | "tied" | "light" | "dimmed" | "age">,
   frozen: boolean,
 ): Searched[] => {
   const told: Searched[] = [];
-  const listener = ({ time, carbon, sound }: Sounded) => {
+  let before: readonly number[] = [];
+  const listener = ({ time, carbon, land, sound }: Sounded) => {
+    const starward = starwardOf(land) / starwardOf(before) - 1;
+    before = land;
     if (time < 0.53 * GIGAYEAR) {
       return;
     }
@@ -860,11 +900,11 @@ const searchedOn = (
       { seat, edges: null, cold: ice?.reach.carbon ?? 0.05 * carbon },
       { low: 1e-6 * carbon, high: 1e4 * carbon },
     );
-    told.push({ own, found, seat });
+    told.push({ own, found, seat, starward });
   };
   listeners.push(listener);
   try {
-    probeOf({ suns: 1, nitrogen: 3, age: 0.6 * GIGAYEAR, ...planet });
+    probeOf({ suns: 1, nitrogen: 3, ...planet });
   } finally {
     listeners.splice(listeners.indexOf(listener), 1);
   }
@@ -872,12 +912,14 @@ const searchedOn = (
   return told;
 };
 
-test("a given planet frozen past its thaw is led to the carbon its open sea rests at within a tenth, though the sea at its thaw leads elsewhere", () => {
+test("a given planet frozen past its thaw is led to the carbon its open sea rests at within a tenth, though the sea at its thaw leads elsewhere, while the land under its star stays as it was", () => {
   const dimmed = { from: 0.3 * GIGAYEAR, to: 0.5 * GIGAYEAR, share: 0.5 };
-  for (const light of [0.98, 1.02]) {
-    const planet = { earths: 0.544, water: 6e-4, tied: true, light, dimmed };
-    for (const { found, seat } of searchedOn(planet, true)) {
+  for (const light of [0.96, 1]) {
+    const age = 0.58 * GIGAYEAR;
+    const planet = { earths: 0.544, water: 6e-4, tied: true, light, dimmed, age };
+    for (const { found, seat, starward } of searchedOn(planet, true)) {
       const said = `${light} of the light, ${seat.carbon} mol`;
+      assert.ok(Math.abs(starward) < 0.1, `${said}: ${starward} more land under its star`);
       assert.ok(found !== null && found.balance === "open", said);
       assert.ok((found.frozen.at(-1)?.reach.carbon ?? Infinity) < seat.carbon / 3, said);
       const rested = passedOver(found, seat, 10 * GIGAYEAR).seat;
@@ -889,7 +931,7 @@ test("a given planet frozen past its thaw is led to the carbon its open sea rest
 
 test("a given planet that stands under swollen air since it ran away is led along that sea alone, to its balance", () => {
   const dimmed = { from: 0.3 * GIGAYEAR, to: 0.32 * GIGAYEAR, share: 1.8 };
-  const planet = { earths: 0.1, water: 0.05, light: 0.975, dimmed };
+  const planet = { earths: 0.1, water: 0.05, light: 0.975, dimmed, age: 0.6 * GIGAYEAR };
   const swollen = searchedOn(planet, false).filter(({ own }) => own.swollen);
   assert.ok(swollen.length > 0, "no sea under swollen air");
   for (const { found, seat } of swollen) {
@@ -908,6 +950,18 @@ test("a given planet that ran away and has its sea again is told at one ground r
   const planet = { suns: 1, nitrogen: 3, earths: 0.1, water: 0.1, light: 0.98, dimmed };
   const heats = THROWN_AGES.map((age) => probeOf({ ...planet, age: age * GIGAYEAR }).heat);
   assert.ok(Math.max(...heats) - Math.min(...heats) < PARTED, `${heats} K`);
+});
+
+test("a given sea of a planet that turns one face to its star is there at 1.02 of the light 0.1 billion years after birth", {
+  todo: "one step at 0.077 billion years boils it away, from 273 to 1178 K: issue #764",
+}, () => {
+  const planet = { suns: 1, nitrogen: 3, earths: 0.544, water: 6e-4, tied: true, light: 1.02 };
+  const { vent } = probeOf({ ...planet, age: 0.1 * GIGAYEAR });
+  const late = (vent?.past ?? []).filter(({ since }) => since > 0.05 * GIGAYEAR);
+  assert.ok(
+    late.length > 0 && late.every(({ open }) => open > 0),
+    `${late.map(({ heat }) => heat)} K`,
+  );
 });
 
 test("a sea that turns one face to its star and lies open beside bare land rains on it and weathers it at every step, also where the search for its edge finds no balance: weathering.md", () => {
@@ -931,6 +985,21 @@ test("a sea that turns one face to its star and lies open beside bare land rains
     const told = dry.map(({ since, heat }) => `${since / GIGAYEAR} billion years: ${heat} K`);
     assert.deepEqual(told, [], `${water} of water`);
   }
+});
+
+test("a given sea that rests cold and open under its star rests on from there at each step, and none is cut by rounds that lose it: glacials.md", () => {
+  const told = probeOf({
+    ...{ suns: 0.615, age: 6.5 * GIGAYEAR, light: 0.67, earths: 0.2047, tied: true, stretch: 0 },
+    ...{ kept: 1.3e-3, hoard: { carbon: 1.2e20, nitrogen: 3.88e18 }, redox: -1.03, vigor: 0.0361 },
+    ...{ iron: 0.351, sulfur: 0.164, silicon: 0.0031, thorium: 0.903 },
+  });
+  const rests = (told.vent?.past ?? []).filter(({ since }) => since > 5.8 * GIGAYEAR);
+  assert.ok(rests.length > 2, `${rests.length} steps`);
+  rests.forEach(({ since, heat, open = 0 }, at) => {
+    const read = `${since / GIGAYEAR} billion years: ${heat} K, ${open} open`;
+    assert.ok(open > 0 && heat > 225 && heat < 240, read);
+    assert.ok(at === 0 || since - rests[at - 1].since > 0.1 * GIGAYEAR, read);
+  });
 });
 
 test("a given small sea whose only step ends at the age it is read at, on a mark of the grid, is told as it is just before that mark, a step of no length that turns nothing: glacials.md", () => {

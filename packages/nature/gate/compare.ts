@@ -1,4 +1,4 @@
-export const MEASURES = [
+export const STANDING = [
   "heat",
   "air",
   "nitrogen",
@@ -9,6 +9,8 @@ export const MEASURES = [
   "ice",
   "methane",
 ] as const;
+export const TURNING = ["period", "warm", "froze", "thawed"] as const;
+export const MEASURES = [...STANDING, ...TURNING] as const;
 
 export type Measure = (typeof MEASURES)[number];
 
@@ -51,8 +53,9 @@ export interface Break {
 export type Golden = Record<string, Cell[]>;
 
 export const TOLERANCE: Tolerance = { heat: 0.02, factor: 1.2 };
+export const WARM_NEAR = 0.05;
 const TIMES_PLAIN = [1e-3, 1e4];
-const FLOORS: Record<Exclude<Measure, "heat">, number> = {
+const FLOORS: Record<Exclude<Measure, "heat" | "warm">, number> = {
   air: 1e-5,
   nitrogen: 1e-5,
   dioxide: 1e-5,
@@ -61,15 +64,21 @@ const FLOORS: Record<Exclude<Measure, "heat">, number> = {
   open: 0.02,
   ice: 0.02,
   methane: 1e-6,
+  period: 1,
+  froze: 1e-5,
+  thawed: 1e-5,
 };
 
-function spanOf(of: Exclude<Measure, "heat">, old: number, now: number): number[] {
+function spanOf(of: Exclude<Measure, "heat" | "warm">, old: number, now: number): number[] {
   return [old, now].map((value) => Math.max(value, FLOORS[of])).sort((left, right) => left - right);
 }
 
 function within(of: Measure, old: number, now: number, tolerance: Tolerance): boolean {
   if (of === "heat") {
     return Math.abs(now - old) <= tolerance.heat * Math.abs(old);
+  }
+  if (of === "warm") {
+    return Math.abs(now - old) <= WARM_NEAR;
   }
   const [low, high] = spanOf(of, old, now);
   return high <= tolerance.factor * low;
@@ -82,6 +91,9 @@ export function gapOf({ of, old, now }: Move): Cell {
   }
   if (measure === "heat") {
     return Number(Math.abs(now / old - 1).toPrecision(2));
+  }
+  if (measure === "warm") {
+    return Number(Math.abs(now - old).toPrecision(2));
   }
   const [low, high] = spanOf(measure, old, now);
   return Number((high / low).toPrecision(3));
@@ -107,6 +119,10 @@ export function changeOf(of: Measure, old: Cell, now: Cell): string {
   if (of === "heat") {
     const percent = old === 0 ? 0 : 100 * (now / old - 1);
     return Math.abs(percent) < 0.05 ? "=" : `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
+  }
+  if (of === "warm") {
+    const apart = now - old;
+    return Math.abs(apart) < 0.0005 ? "=" : `${apart > 0 ? "+" : ""}${apart.toFixed(3)}`;
   }
   const [was, is] = [old, now].map((value) => Math.max(value, FLOORS[of]));
   const times = is / was;

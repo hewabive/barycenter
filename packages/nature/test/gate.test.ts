@@ -13,6 +13,7 @@ import {
   meets,
   missedBy,
   type Row,
+  STANDING,
 } from "../gate/compare.ts";
 import {
   BARE_GUARD,
@@ -21,15 +22,17 @@ import {
   keptOf,
   REACHED,
   REACHED_KEPT,
+  turnsOf,
   UNREACHED,
 } from "../gate/rows.ts";
 import { besideOf, heldAfter, type Parted, partsOf, turnedBeyond } from "../gate/steps.ts";
+import type { Surface } from "../src/types.ts";
 
 const SEA: Cell[] = ["sea world", 288, 1, 0.8, 0.0004, 0.2, 0.01, 0.6, 0.05, 2e-6];
 const GOLDEN: Golden = { sea: SEA };
 
 function rowOf(change: Partial<Record<(typeof MEASURES)[number], number>>, kind = SEA[0]): Row {
-  const cells = MEASURES.map((measure, at) => change[measure] ?? SEA[1 + at]);
+  const cells = STANDING.map((measure, at) => change[measure] ?? SEA[1 + at]);
   return { name: "sea", cells: [kind, ...cells] };
 }
 
@@ -147,13 +150,67 @@ test("what is accepted takes rows that moved and keeps the values of those that 
   assert.deepEqual(acceptedOf([drifted, fresh], golden), { sea: SEA, fresh: fresh.cells });
 });
 
+test("a body that freezes and thaws is told by its last five turns, however long the steps that passed them", () => {
+  const million = 3.15576e13;
+  const step = (since: number, warm: number | null) => ({
+    ...({} as Surface),
+    since: since * million,
+    ...(warm === null
+      ? {}
+      : {
+          cycling: true,
+          turns: {
+            warm,
+            period: 10 * million,
+            dioxide: { froze: 1000, thawed: 25000 },
+            drawn: { land: 0, sea: 0 },
+          },
+        }),
+  });
+  const told = [10, 0.1, 0.01, 0.25];
+  const nearTold = (past: Surface[]) => {
+    const turns = turnsOf(past) ?? [];
+    assert.equal(turns.length, told.length);
+    turns.forEach((value, at) => {
+      assert.ok(Math.abs(value / told[at] - 1) < 1e-3, `${value} for ${told[at]}`);
+    });
+  };
+  nearTold([step(100, null), step(160, 0.1)]);
+  nearTold([step(90, null), step(100, 0.9), step(135, 0.1), step(140, 0), step(160, 0.125)]);
+  nearTold([step(155, null), step(157, 0.2), step(159, 0)]);
+  assert.equal(turnsOf([step(100, 0.1), step(160, null)]), null);
+  assert.equal(turnsOf([]), null);
+});
+
+test("a row of turns moves by their period, their open share, the gas at either end or as they cease, and not by the state of its hour", () => {
+  const turns = (period: number, warm: number, froze: number, thawed: number): Row => ({
+    name: "sea",
+    cells: ["freezes and thaws", ...STANDING.map(() => "turns"), period, warm, froze, thawed],
+  });
+  const golden = { sea: turns(17, 0.09, 0.01, 0.256).cells };
+  assert.deepEqual(compared([turns(20, 0.135, 0.0118, 0.22)], golden), []);
+  const moved = compared([turns(21, 0.15, 0.0125, 0.2)], golden);
+  assert.deepEqual(
+    moved.map(({ of }) => of),
+    ["period", "warm", "froze", "thawed"],
+  );
+  assert.deepEqual(
+    partsOf([turns(17, 0.09, 0.01, 0.256)], [turns(17, 0.15, 0.01, 0.256)]).map(({ of, gap }) => [
+      of,
+      gap,
+    ]),
+    [["warm", 0.06]],
+  );
+  assert.ok(compared([rowOf({})], golden).some(({ of }) => of === "kind"));
+});
+
 test("the golden rows are whole", () => {
   const url = new URL("../gate/golden.json", import.meta.url);
   const golden = JSON.parse(readFileSync(url, "utf8")) as Record<string, Golden>;
   assert.deepEqual(Object.keys(golden), ["measured", "solar", "venus", "twins", "made", "hash"]);
   for (const rows of Object.values(golden)) {
     for (const [name, cells] of Object.entries(rows)) {
-      assert.ok(cells.length === 1 || cells.length === 1 + MEASURES.length, name);
+      assert.ok([1, 1 + STANDING.length, 1 + MEASURES.length].includes(cells.length), name);
     }
   }
 });

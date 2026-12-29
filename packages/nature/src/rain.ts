@@ -1,23 +1,25 @@
+import { evaporationOf, groundLit, HUMID, type Lower } from "./evaporation.ts";
 import { CUTS, SIZES } from "./grid.ts";
 import { DAY, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import type { Rain } from "./types.ts";
 import { latentOf, waterVapor } from "./vapor.ts";
 
-export interface Moist {
+export interface Fallen extends Rain {
+  gain: number;
+}
+
+export interface Moist extends Lower {
   heat: number[];
   seasons: [land: number[], sea: number[]][];
   links: number[];
   taken: number[];
+  given: number[];
   open: number[];
   bare: number[];
   iced: number[];
   land: number[];
   sea: number[];
-  air: number;
-  weight: number;
-  warmth: number;
-  mean: number;
   spin: number;
   facing: boolean;
   ground: number[];
@@ -29,32 +31,17 @@ export type Koppen = "A" | "BWh" | "BWk" | "BSh" | "BSk" | "C" | "D" | "ET" | "E
 
 export const KOPPEN: Koppen[] = ["A", "BWh", "BWk", "BSh", "BSk", "C", "D", "ET", "EF"];
 
-const RAIN_EARTH = 2.69 / DAY;
-const RAIN_HEAT = 288;
-const RAIN_GAIN = 0.02;
 const STEAM_WEIGHT = 0.018015;
-const HUMID = 0.8;
 const CELL_TOP = 1.06;
 const CELL_WIDTH = 0.3;
 const CELL_POWER = 0.5;
 const ROUNDS = 40;
 const EXACT = 1e-4;
-const SCALE_MOST = 1e3;
 const SLOPE_STEP = 0.05;
 const FREEZING = 273.15;
 const KOPPEN_WARM = 18;
 const KOPPEN_SUMMER = 10;
 const KOPPEN_DRY = [2, 14, 10, 5];
-
-export function rainfallOf(heat: number, taken: number): number {
-  const linear = RAIN_EARTH * Math.max(0, 1 + RAIN_GAIN * (heat - RAIN_HEAT));
-  return Math.min(linear, boiledBy(taken, heat));
-}
-
-function boiledBy(taken: number, heat: number): number {
-  const latent = latentOf(heat);
-  return latent > 0 ? taken / latent : Number.POSITIVE_INFINITY;
-}
 
 function evaporatedOf(dryness: number): [share: number, slope: number] {
   if (!(dryness > 0)) {
@@ -200,92 +187,47 @@ export function fallsOf(
   );
 }
 
-function seaHeatOf(heat: number, { air, weight, warmth }: Moist): number {
-  const saturated = (at: number) => (STEAM_WEIGHT / weight) * Math.min(1, waterVapor(at) / air);
-  const slope = (saturated(heat + SLOPE_STEP) - saturated(heat - SLOPE_STEP)) / (2 * SLOPE_STEP);
-  return slope > 0 ? latentOf(heat) + warmth / slope : Number.POSITIVE_INFINITY;
-}
-
-export function rainOf(moist: Moist): Rain {
+export function rainOf(moist: Moist): Fallen {
   const count = moist.heat.length;
-  const dry = (): Rain => ({
-    fall: new Array<number>(count).fill(0),
-    runoff: new Array<number>(count).fill(0),
-    aridity: new Array<number>(count).fill(0),
-    heat: moist.ground,
-    hottest: moist.hottest,
-    coldest: moist.coldest,
-    iced: moist.iced,
-    land: moist.land,
-  });
   const { land, sea } = moist;
-  const opens = moist.open.some((open, band) => open > 0 && sea[band] > 0);
-  if (!opens) {
-    return dry();
-  }
-  const taken = moist.taken.reduce((sum, light, band) => sum + light * SIZES[band], 0) / count;
-  const goal = rainfallOf(moist.mean, taken);
-  if (!(goal > 0)) {
-    return dry();
-  }
-  const divergence = divergenceOf(moist);
-  const wet = moist.heat.map((heat, band) => moist.taken[band] / seaHeatOf(heat, moist));
-  const most = moist.heat.map((heat, band) => boiledBy(moist.taken[band], heat));
-  const fallsAt = (scale: number) => {
-    const wetted = wet.map((each, band) => Math.min(scale * each, most[band]));
-    return fallsOf(
-      divergence,
-      wetted.map((each, band) => sea[band] * each * moist.open[band]),
-      land,
-      wetted.map((each, band) => each * moist.bare[band]),
-      SIZES,
-    );
-  };
-  const meanOf = (falls: number[]) =>
-    falls.reduce((sum, fall, band) => sum + fall * SIZES[band], 0) / count;
-  const reach = moist.heat.reduce(
-    (sum, _, band) =>
-      sum +
-      wet[band] * SIZES[band] * (sea[band] * moist.open[band] + land[band] * moist.bare[band]),
-    0,
-  );
-  let before = 0;
-  let beforeMean = 0;
-  let scale = Math.min(SCALE_MOST, (goal * count) / reach);
-  let fall = fallsAt(scale);
-  for (let round = 0; round < ROUNDS; round++) {
-    const mean = meanOf(fall);
-    if (!(mean > 0) || Math.abs(mean / goal - 1) <= EXACT || mean === beforeMean) {
-      break;
-    }
-    const next = Math.min(
-      SCALE_MOST,
-      Math.max(0, scale + ((goal - mean) * (scale - before)) / (mean - beforeMean)),
-    );
-    if (next === scale) {
-      break;
-    }
-    before = scale;
-    beforeMean = mean;
-    scale = next;
-    fall = fallsAt(scale);
-  }
-  const runoff: number[] = [];
-  const aridity: number[] = [];
-  for (let band = 0; band < count; band++) {
-    const potential = Math.min(scale * wet[band], most[band]) * moist.bare[band];
-    runoff.push(Math.max(0, fall[band] - landEvaporationOf(fall[band], potential)));
-    aridity.push(potential > 0 ? fall[band] / potential : 0);
-  }
-  return {
-    fall,
-    runoff,
-    aridity,
+  const told = {
     heat: moist.ground,
     hottest: moist.hottest,
     coldest: moist.coldest,
     iced: moist.iced,
     land,
+  };
+  const evaporatedBy = (warmer: number) =>
+    moist.heat.map((heat, band) => {
+      const lit = groundLit(heat + warmer, moist.taken[band], moist.given[band], moist);
+      return evaporationOf(heat + warmer, lit, moist);
+    });
+  const divergence = divergenceOf(moist);
+  const fallsBy = (wet: number[]) =>
+    fallsOf(
+      divergence,
+      wet.map((each, band) => sea[band] * each * moist.open[band]),
+      land,
+      wet.map((each, band) => each * moist.bare[band]),
+      SIZES,
+    );
+  const meanOf = (falls: number[]) =>
+    falls.reduce((sum, fall, band) => sum + fall * SIZES[band], 0) / count;
+  const wet = evaporatedBy(0);
+  const fall = fallsBy(wet);
+  const mean = meanOf(fall);
+  if (!(mean > 0)) {
+    const none = () => new Array<number>(count).fill(0);
+    return { fall: none(), runoff: none(), aridity: none(), gain: 0, ...told };
+  }
+  const potential = wet.map((each, band) => each * moist.bare[band]);
+  const warmer = meanOf(fallsBy(evaporatedBy(1)));
+  return {
+    fall,
+    runoff: fall.map((each, band) => Math.max(0, each - landEvaporationOf(each, potential[band]))),
+    aridity: fall.map((each, band) => (potential[band] > 0 ? each / potential[band] : 0)),
+    gain: warmer > 0 ? Real.log(warmer / mean) : Real.log(mean / meanOf(fallsBy(evaporatedBy(-1)))),
+    ...told,
   };
 }
 

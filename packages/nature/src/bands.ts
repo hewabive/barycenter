@@ -50,7 +50,7 @@ import {
   WATER_STORE,
 } from "./physics.ts";
 import { type Bed, coverOf, DRY, overWaterOf, pouredOf, seaLaid, spreadOver } from "./pour.ts";
-import { type Moist, rainOf } from "./rain.ts";
+import { type Fallen, type Moist, rainOf } from "./rain.ts";
 import * as Real from "./real.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import {
@@ -74,7 +74,7 @@ import {
   shineOf,
   spansOf,
 } from "./stores.ts";
-import { type Bands, GASES, type Gas, type Rain, type Store, type Winter } from "./types.ts";
+import { type Bands, GASES, type Gas, type Store, type Winter } from "./types.ts";
 import {
   activityOf,
   CURVE_LEAST,
@@ -162,7 +162,7 @@ export interface Zoned {
   winter: Winter;
   frost: Frost;
   profile: Profile;
-  rain: Rain | null;
+  rain: Fallen | null;
   taken: number;
   cold: number;
   wet: number | null;
@@ -339,6 +339,7 @@ const SHAPES_KEPT = 4096;
 const ZONED_KEPT = 4096;
 const WATER = GASES.indexOf("water");
 const CARBON = GASES.indexOf("carbon dioxide");
+const OXYGEN = GASES.indexOf("oxygen");
 
 const shapes = new Map<string, { shape: Shape; misses: Misses }>();
 const zonings = recallOf<Zoned>(ZONED_KEPT);
@@ -3446,6 +3447,7 @@ function banded(
       seasons,
       links: listOf(links),
       taken: listOf(forced),
+      given: listOf(annual),
       open: seaIce.map((iced, band) => Math.max(0, 1 - iced - seaCover[band])),
       bare: snowIce.map((snowed) => Math.max(0, 1 - snowed)),
       iced,
@@ -3454,7 +3456,10 @@ function banded(
       air,
       weight: molarOf(climate.gases) / 1000,
       warmth: airHeatOf(climate.gases),
-      mean: average,
+      pull: given.pull,
+      hue: given.hue,
+      carbon: (climate.gases[CARBON] ?? 0) * air,
+      oxygen: (climate.gases[OXYGEN] ?? 0) * air,
       spin: Math.max(sky.day, 1),
       facing: sky.facing,
       ground,
