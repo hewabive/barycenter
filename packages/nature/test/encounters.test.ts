@@ -939,6 +939,72 @@ test("a pair the tide brings to the edge of close does not hold the time where t
   assert.equal(reached, 2 * end);
 });
 
+const grownBy = (hour: number, grow: (planet: Planet) => void): Feeding => {
+  const none = { mass: 0, energy: 0, momentum: 0, bands: [] };
+  const eaten = { meals: [], sprung: [], growths: new Map(), belts: [], eaten: 0, work: 0 };
+  let isFed = false;
+  return {
+    next: (time) => (time < hour ? hour : Number.POSITIVE_INFINITY),
+    feed: (planets, until) => {
+      if (until >= hour && !isFed) {
+        isFed = true;
+        planets.forEach(grow);
+      }
+      return [];
+    },
+    tell: () => {},
+    joined: () => {},
+    moved: () => {},
+    told: () => ({ ...eaten, left: none, thrown: none, ground: none }),
+  };
+};
+
+test("a pair that waits and grows until it is close meets at that hour, and the others beside it meet in their own time", () => {
+  const hour = 1000 * YEAR;
+  for (const ratio of [1.08, 1.1]) {
+    const [apart, along] = [(2 * (ratio - 1)) / (ratio + 1), Real.log(ratio)];
+    const metAt = (place: number, luck: number) => {
+      const reach = apart + place * (along - apart);
+      const grown = 1.5 * SUN_MASS * Real.pow(reach / (2 * Math.sqrt(3)), 3);
+      const near = [0, 1, 2, 3].map((at) => rocky(EARTH_MASS, ratio ** at * AU));
+      const far = [5, 5.05].map((orbit) => ({
+        ...rocky(EARTH_MASS, orbit * AU),
+        stretch: 0.05,
+        tilt: 0.025,
+      }));
+      const { encounters } = encountersOf(
+        { bodies: [...near, ...far], end: 0 },
+        {
+          star: SUN_MASS,
+          age: 1e8 * YEAR,
+          luck,
+          surfaceAt: () => SUN_RADIUS,
+          feeding: grownBy(hour, (planet) => {
+            planet.solids = planet.id < 2 ? grown : planet.solids;
+          }),
+        },
+      );
+      return [
+        [0, 1, 2, 3],
+        [4, 5],
+      ].map(
+        (ids) =>
+          (encounters.find(({ bodies }) => bodies.some((id) => ids.includes(id)))?.time ??
+            Number.NaN) / YEAR,
+      );
+    };
+    for (const luck of [1, 2]) {
+      const [beyond, others] = metAt(1.02, luck);
+      for (const place of [0, 0.5]) {
+        const [met, away] = metAt(place, luck);
+        assert.ok(met >= 1000 && met < 1300, `${ratio} ${luck}: ${met} years`);
+        assert.ok(beyond >= 1000 && beyond < 1300, `${ratio} ${luck}: ${beyond} years past it`);
+        within(away, others, 1.001, `${ratio} ${luck}: the pair far off`);
+      }
+    }
+  }
+});
+
 test("an Earth stretched to a half round a tenth of a Sun is round within a million years at 0.01 AU and a hundred at 0.02, and at 0.05 still stretched after a billion, as Driscoll and Barnes find", () => {
   const star = 0.1 * SUN_MASS;
   const leftAt = (orbit: number, years: number) => {

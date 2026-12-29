@@ -263,6 +263,9 @@ export function meetingsOf<Body extends Meeter>(
   const dated = (tie: Tie<Body>) => {
     const { one, meeting, held, from, goal, spent, due } = tie;
     tie.due = meeting === null || held ? NEVER : from + (goal - spent) / meeting.hits;
+    if (Number.isNaN(tie.due)) {
+      throw new Error(`bodies ${one.body.id} and ${tie.two.body.id} strike at no hour`);
+    }
     if (tie.due < (one.first?.due ?? NEVER)) {
       one.first = tie;
     } else if (one.first === tie && tie.due > due) {
@@ -316,6 +319,9 @@ export function meetingsOf<Body extends Meeter>(
     const passed = isLeapt ? stood.rates : driftedBy(stood.rates, rates);
     stood.gathered = laterOf(stood.gathered, passed, span);
     stood.share += (isLeapt ? stood.pace : driftedOf(stood.pace, pace)) * span;
+    if (Number.isNaN(pace + stood.share)) {
+      throw new Error(`body ${stood.body.id} passes the others at no hour`);
+    }
     [stood.rates, stood.pace, stood.from] = [rates, pace, time];
   };
   const leave = (gone: Stood<Body>, touch: (stood: Stood<Body>, isLeapt: boolean) => void) => {

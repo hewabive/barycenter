@@ -6,7 +6,7 @@ import type { Blow } from "./history.ts";
 import { type Sinker, sinkerOf, type Track } from "./infall.ts";
 import { radiusOf, wrapped } from "./interior.ts";
 import { driftedOf, type Gathered, meetingsOf } from "./meetings.ts";
-import { EARTH_MASS, GRAVITY, READ_MOST, SUN_MASS, yearOf } from "./physics.ts";
+import { EARTH_MASS, GRAVITY, READ_MOST, SUN_MASS, YEAR, yearOf } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import type { Step } from "./resonance.ts";
@@ -1559,6 +1559,14 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     }
   };
   let walked = time;
+  const hourOf = (at: number, low: Planet, high: Planet): number => {
+    if (Number.isNaN(at)) {
+      throw new Error(
+        `at ${(time / YEAR).toFixed(0)} years bodies ${low.id} and ${high.id} meet at no hour`,
+      );
+    }
+    return Math.max(time, at);
+  };
   const sweepUp = (until: number) => {
     if (feeding === undefined) {
       return;
@@ -1616,7 +1624,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       const wait = row === undefined ? drawn : waitingOf(row, star, drawn, draw);
       if (!fresh && clock.wait !== wait) {
         const pace = clock.moved === moved ? driftedOf(1 / clock.wait, 1 / wait) : 1 / clock.wait;
-        clock.spent += clock.wait > 0 ? Math.max(0, time - clock.from) * pace : 1;
+        clock.spent += clock.wait > 0 && wait > 0 ? Math.max(0, time - clock.from) * pace : 1;
         clock.from = Math.max(clock.from, time);
       }
       [clock.wait, clock.moved] = [wait, moved];
@@ -1624,7 +1632,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       if (wait === Number.POSITIVE_INFINITY) {
         return;
       }
-      const at = Math.max(time, clock.from + Math.max(0, 1 - clock.spent) * wait);
+      const at = hourOf(clock.from + Math.max(0, 1 - clock.spent) * wait, low, high);
       if (first === undefined || at < first.at) {
         first = { at, low, high, meets: among ? "giants" : "row" };
       }
@@ -1655,7 +1663,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         if (giants.includes(planet) || unmoved.has(arrangedOf(giant, planet))) {
           continue;
         }
-        const at = Math.max(time, stirredAt(giant, planet));
+        const at = hourOf(stirredAt(giant, planet), giant, planet);
         if (first === undefined || at < first.at) {
           first = { at, low: giant, high: planet, meets: "stir" };
         }
