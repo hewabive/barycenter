@@ -131,11 +131,11 @@ test("the sheet of regions has a row for each count and tells ours at both ends 
 
 const FEEDING_TODO: Record<string, string> = {
   "Taurus from 0.08 to 0.15 Suns":
-    "issue #100: 81 in 100 feed, where 32 are counted by the width of the line and 45 by its strength",
+    "issue #100: 80 in 100 feed, where 32 are counted by the width of the line and 45 by its strength",
   "Upper Scorpius from 0.25 to 2 Suns":
     "issue #100: 20 in 100 feed at 6.3 million years, where 7 are counted",
   "sigma Orionis from 0.25 to 2 Suns":
-    "issue #100: 68 in 100 feed at 2.5 million years, where 30 are counted",
+    "issue #100: 67 in 100 feed at 2.5 million years, where 30 are counted",
 };
 
 for (const {
@@ -182,7 +182,7 @@ test("stars and pairs in the light of Chamaeleon I keep disks by their mass as L
 });
 
 const LIGHTEST_TODO =
-  "issue #100: those that feed take 10^-9.65 Suns a year on the median, where the most their fits and the error of a rate allow is 10^-9.9";
+  "issue #100: those that feed take 10^-9.73 Suns a year on the median, where the most their fits and the error of a rate allow is 10^-9.9";
 
 test("stars and pairs in the light of Chamaeleon I take what Manara and others 2017 fit there, within their error of a rate", async (t) => {
   const bins: [number, number][] = [SMALLEST.suns, [0.25, 0.6], [0.6, 2]];

@@ -9,6 +9,7 @@ import {
   type Mate,
   passedOn,
   type Sent,
+  sentFor,
   sentTo,
 } from "../src/nebula.ts";
 import { deviateOf } from "../src/normal.ts";
@@ -16,7 +17,7 @@ import { ASTRONOMICAL_UNIT, clearOf, GRAVITY, SUN_GLOW, SUN_MASS, YEAR } from ".
 import { createRandom, type Random } from "../src/random.ts";
 import { solidsOf } from "../src/solids.ts";
 import { KIN_EDGE } from "../src/system.ts";
-import { HORIZON, levelOf, SHELTERED } from "../src/viscous.ts";
+import { type Fineness, HORIZON, levelOf, ROUGH, SHELTERED } from "../src/viscous.ts";
 import { COARSE } from "../test/disks.ts";
 import type { Share } from "./verdict.ts";
 
@@ -302,8 +303,9 @@ export function diskUnder(
   mate: Mate | null = null,
   hole = 0,
   sent?: Sent,
-): Pick<GasDisk, "end" | "feedAt" | "level"> {
-  const disk = gasDiskOf(star, cloud, luck, mate, hole, COARSE, sent);
+  finer = COARSE,
+): Pick<GasDisk, "end" | "feedAt" | "inner" | "level" | "rim"> {
+  const disk = gasDiskOf(star, cloud, luck, mate, hole, finer, sent);
   if (hidden <= SHELTERED) {
     return disk;
   }
@@ -318,10 +320,10 @@ export function diskUnder(
     metals: metalsOf(cloud),
     dustAt: (heat) => solidsOf(cloud, heat).dust,
     kept: true,
-    finer: COARSE,
+    finer,
   });
   level.advance(HORIZON);
-  return { end: level.end, feedAt: level.feedAt, level };
+  return { ...disk, end: level.end, feedAt: level.feedAt, level };
 }
 
 function drawnIn(light: Lit, age: number, range: [number, number]): (seed: number) => Standing {
@@ -336,10 +338,10 @@ function drawnIn(light: Lit, age: number, range: [number, number]): (seed: numbe
     const cloud = cloudOf(seed + 1);
     const crowd = { ...cloud.crowd, light: seat.light ?? cloud.crowd.light };
     const held = { ...cloud, crowd };
-    const laidBy = (within: Star[], mate: Mate | null, hole = 0, sent?: Sent) => {
+    const laidBy = (within: Star[], mate: Mate | null, hole = 0, sent?: Sent, finer = COARSE) => {
       const weighed = within.reduce((sum, { physics }) => sum + physics.mass, 0);
       const lit = { mass: weighed, glow: glowsOf(within), ...windingOf(within) };
-      return diskUnder(lit, held, star.luck, hidden, mate, hole, sent);
+      return diskUnder(lit, held, star.luck, hidden, mate, hole, sent, finer);
     };
     const readOf =
       (disk: ReturnType<typeof diskUnder>) =>
@@ -353,18 +355,26 @@ function drawnIn(light: Lit, age: number, range: [number, number]): (seed: numbe
       return { suns, apart: 0, born, at: readOf(laidBy([star], null)) };
     }
     const { mass: other, orbit, stretch } = next.physics;
-    const sent = sentTo([mass, other]);
     if (orbit < AU) {
-      return { suns, apart: orbit, born, at: readOf(laidBy([star, next], null, 0, sent)) };
+      const both = sentTo([mass, other]);
+      return { suns, apart: orbit, born, at: readOf(laidBy([star, next], null, 0, both)) };
     }
     const hole = clearOf(other / (mass + other), stretch) * orbit;
-    const round = laidBy([star, next], null, hole, sent);
-    const roundAt = readOf(round);
-    const [mine, theirs] = passedOn(round.level, sent, [[mass], [other]]);
-    const eachAt = [
-      readOf(laidBy([star], { mass: other, orbit, stretch }, 0, mine)),
-      readOf(laidBy([next], { mass, orbit, stretch }, 0, theirs)),
-    ];
+    const pourBy = (sent: Sent, finer: Fineness) => {
+      const round = laidBy([star, next], null, hole, sent, finer);
+      const [mine, theirs] = passedOn(round.level, sent, [[mass], [other]]);
+      const own = [
+        laidBy([star], { mass: other, orbit, stretch }, 0, mine, finer),
+        laidBy([next], { mass, orbit, stretch }, 0, theirs, finer),
+      ];
+      const taken = own.map(({ inner, rim, level }, at) =>
+        rim > inner ? level.fallen : [mine, theirs][at].whole,
+      );
+      return { round, own, taken };
+    };
+    const sent = sentFor([mass, other], (tried) => pourBy(tried, ROUGH).taken);
+    const { round, own } = pourBy(sent, COARSE);
+    const [roundAt, ...eachAt] = [round, ...own].map(readOf);
     const at = (when: number): Read => {
       const [round, each] = [roundAt(when), eachAt.map((read) => read(when))];
       const kept = each.some((one) => one.kept);

@@ -140,7 +140,7 @@ import {
   trojan,
   weightOfKin,
 } from "./moons.ts";
-import { type GasDisk, gasDiskOf, type Mate, passedOn, type Sent, sentTo } from "./nebula.ts";
+import { type GasDisk, gasDiskOf, type Mate, passedOn, type Sent, sentFor } from "./nebula.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
 import { grewIn, partingOf } from "./parted.ts";
 import {
@@ -254,7 +254,7 @@ import type {
   Vector,
 } from "./types.ts";
 import { angleBetween, normalize, slerp } from "./vector.ts";
-import { PLAIN } from "./viscous.ts";
+import { type Fineness, PLAIN, ROUGH } from "./viscous.ts";
 import { rounded, warmedOf } from "./warmed.ts";
 import {
   BORN_SHARE,
@@ -273,6 +273,11 @@ interface Gathered {
   within: Star[][];
   laid: Span[];
   gases: GasDisk[];
+}
+
+interface Poured extends Gathered {
+  beside: Poured[];
+  own: Sent;
 }
 
 export interface Plan {
@@ -3148,39 +3153,61 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     return { belts, row };
   };
 
-  const gather = (star: Star, hold: number, held: Mate | null, sent?: Sent): Gathered => {
+  const massesOf = (stars: Star[]) => stars.map(({ physics }) => physics.mass);
+  const pour = (
+    star: Star,
+    hold: number,
+    held: Mate | null,
+    sent: Sent,
+    finer: Fineness,
+  ): Poured => {
     const within = [star, ...star.kin].map((_, level) => [
       star,
       ...star.kin.slice(0, level).flatMap(starsOf),
     ]);
     const laid = spans(star, hold, held);
-    const massesOf = (stars: Star[]) => stars.map(({ physics }) => physics.mass);
-    const [gases, beside]: [GasDisk[], Sent[]] = [[], []];
-    let inward = sent ?? sentTo(massesOf(starsOf(star)));
+    const [gases, beside]: [GasDisk[], Poured[]] = [[], []];
+    let inward = sent;
     for (const [level, span] of [...laid.entries()].reverse()) {
       const glow = glowsOf(within[level], litOf, metals);
       const lit = { mass: span.centre.mass, glow, ...windingOf(within[level], litOf, metals) };
-      const gas = gasDiskOf(lit, cloud, star.luck, span.mate, span.inner, PLAIN, inward);
+      const gas = gasDiskOf(lit, cloud, star.luck, span.mate, span.inner, finer, inward);
       gases[level] = gas;
       if (level > 0) {
-        const sides = [within[level - 1], starsOf(star.kin[level - 1])].map(massesOf);
-        [inward, beside[level - 1]] = passedOn(gas.level, inward, sides);
+        const next = star.kin[level - 1];
+        const { mass } = laid[level - 1].centre;
+        const { orbit, stretch } = next.physics;
+        const sides = [within[level - 1], starsOf(next)].map(massesOf);
+        const [mine, theirs] = passedOn(gas.level, inward, sides);
+        const mate = { mass, orbit, stretch };
+        beside[level - 1] = pour(next, roomOf(mass, next), mate, theirs, finer);
+        inward = mine;
       }
     }
-    for (const [level, { centre, next }] of laid.entries()) {
-      const { end } = gases[level];
-      for (const one of within[level]) {
+    return { within, laid, gases, beside, own: inward };
+  };
+  const takenIn = ({ gases, beside, own }: Poured): number[] => {
+    const [{ inner, rim, level }] = gases;
+    const mine = rim > inner ? level.fallen : own.whole;
+    return [mine, ...beside.flatMap(takenIn)];
+  };
+  const tell = (star: Star, poured: Poured): Gathered => {
+    for (const [level, { end }] of poured.gases.entries()) {
+      for (const one of poured.within[level]) {
         freed.set(one, one.freed ?? Math.max(end, freed.get(one) ?? 0));
       }
-      if (next !== null) {
-        const { orbit, stretch } = next.physics;
-        const mate = { mass: centre.mass, orbit, stretch };
-        gather(next, roomOf(centre.mass, next), mate, beside[level]);
+      const next = star.kin.at(level);
+      if (next !== undefined) {
+        tell(next, poured.beside[level]);
       }
     }
-    const made = { within, laid, gases };
-    gathered.set(star, made);
-    return made;
+    gathered.set(star, poured);
+    return poured;
+  };
+  const gather = (star: Star, hold: number, held: Mate | null): Gathered => {
+    const masses = massesOf(starsOf(star));
+    const takenBy = (sent: Sent) => takenIn(pour(star, hold, held, sent, ROUGH));
+    return tell(star, pour(star, hold, held, sentFor(masses, takenBy), PLAIN));
   };
 
   const emit = (

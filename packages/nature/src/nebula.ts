@@ -95,6 +95,7 @@ export const RISING = {
 export const sentOf = (mass: number) =>
   FALLING.whole * mass * Real.pow(mass / SUN_MASS, -FALLING.lighter);
 const ENVELOPE_CUTS = 64;
+const SHARED = { held: 0.3, near: 1e-3, rounds: 300 };
 const DROPPING = (Math.PI * Real.pow(FALLING.within, 1.5)) / (2 * Math.sqrt(2 * GRAVITY));
 const ROOM = 2;
 const TRUNCATION = {
@@ -245,14 +246,51 @@ const gatheredOf = (tallies: Tally[], passedBy: Tally, untouched: boolean): Sent
   return { tallies, untouched, passedBy, landedBy, whole: landedBy(last) + passedBy(last) };
 };
 
-export function sentTo(masses: number[]): Sent {
-  const tallies = masses.map((mass): Tally => {
-    const sent = sentOf(mass);
+export function sentTo(masses: number[], lots?: number[]): Sent {
+  const tallies = masses.map((mass, at): Tally => {
+    const sent = sentOf(mass) * (lots?.[at] ?? 1);
     const { leftAt } = envelopeOf(sent, halfLifeOf(sent));
     const all = leftAt(0);
     return (time) => (sent * (all - leftAt(time))) / all;
   });
-  return gatheredOf(tallies, () => 0, true);
+  return gatheredOf(tallies, () => 0, lots === undefined);
+}
+
+export function lotsOf(masses: number[], taken: number[][]): number[] {
+  const over = masses.map((_, cloud) => taken.reduce((sum, parts) => sum + parts[cloud], 0));
+  let lots = masses.map(() => 1);
+  for (let round = 0; round < SHARED.rounds; round++) {
+    const got = taken.map((parts) =>
+      parts.reduce((sum, part, cloud) => sum + part * lots[cloud], 0),
+    );
+    const short = masses.map((mass, star) => (got[star] > 0 ? mass / got[star] : 1));
+    if (short.every((times) => Math.abs(times - 1) < SHARED.near)) {
+      break;
+    }
+    lots = lots.map((lot, cloud) =>
+      over[cloud] > 0
+        ? (lot * taken.reduce((sum, parts, star) => sum + parts[cloud] * short[star], 0)) /
+          over[cloud]
+        : lot,
+    );
+  }
+  return lots;
+}
+
+export function sentFor(masses: number[], takenBy: (sent: Sent) => number[]): Sent {
+  if (masses.length < 2) {
+    return sentTo(masses);
+  }
+  const whole = takenBy(sentTo(masses));
+  const without = masses.slice(1).map((_, at) => {
+    const less = masses.map((_, cloud) => (cloud === at + 1 ? 1 - SHARED.held : 1));
+    return takenBy(sentTo(masses, less));
+  });
+  const taken = whole.map((all, star) => {
+    const others = without.map((left) => Math.max(0, all - left[star]) / SHARED.held);
+    return [Math.max(0, all - others.reduce((sum, part) => sum + part, 0)), ...others];
+  });
+  return sentTo(masses, lotsOf(masses, taken));
 }
 
 export function passedOn(level: Level, sent: Sent, sides: number[][]): Sent[] {

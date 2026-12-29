@@ -21,15 +21,15 @@ Tests: `packages/nature/test/accretion.test.ts`, `dusty.test.ts`, `regions.test.
 - The heavier stars feed where that line is stronger than flares make it, 10^-3.3 of the light of the star (Mohanty and others 2005, their section 5.1). By the fits of Alcalá and others (2017, their equation 1 and table B.1) that is 2·10^-10 and 2·10^-9 Suns a year round 0.3 and 1.2 Suns at 1.5 million years (derived here).
 - The 0.41 of a power of ten those fits scatter by moves ours to 0.81 or 0.84 in Taurus, 0.78 or 0.83 in Chamaeleon I and 0.11 or 0.29 in Upper Scorpius (computed here).
 - sigma Orionis was told by the width of the line as well: ours feed there over 10^-11, the least Fedele and others tell.
-- One star of 10^5.23 Suns, half of it in the far ultraviolet, lights Trumpler 37 (Okada and others 2012, their section 3.2). Its members, as deep as they are wide, stand in 110 Habing, 48 to 234 for two of three (computed here from 128 of them). 0.62 of ours of 0.4 to 2 Suns feed there at 4 million years, where 0.40 ± 0.05 do.
+- One star of 10^5.23 Suns, half of it in the far ultraviolet, lights Trumpler 37 (Okada and others 2012, their section 3.2). Its members, as deep as they are wide, stand in 110 Habing, 48 to 234 for two of three (computed here from 128 of them). 0.61 of ours of 0.4 to 2 Suns feed there at 4 million years, where 0.40 ± 0.05 do.
 - Ten disks of Upper Scorpius stand in 2.5 to 12 Habing (Anania and others 2025b, their table 2), under the 20 all are held in.
-- What they feed in Chamaeleon I is what the two fits of Manara and others (2017) give for that region from 0.25 to 0.6 and from 0.6 to 2 Suns, within their error of a rate, 0.35 of a power of ten. From 0.08 to 0.15 those that feed take 10^−9.65 Suns a year on the median, where the higher fit and that error allow 10^−9.9, a todo of issue #100 (computed here).
+- What they feed in Chamaeleon I is what the two fits of Manara and others (2017) give for that region from 0.25 to 0.6 and from 0.6 to 2 Suns, within their error of a rate, 0.35 of a power of ten. From 0.08 to 0.15 those that feed take 10^−9.73 Suns a year on the median, where the higher fit and that error allow 10^−9.9, a todo of issue #100 (computed here).
 
 ## Stars that keep a disk
 
 - The counts are those of Ribas and others (2015, their table A.1), as are the ages of the regions without one above (their table 1): warm is dust seen under 10 µm, by their word within 1 AU, round stars down to about 0.1 Suns, and at 24 µm down to 0.4. Ours are 300 stars each and gas (computed here). They put the disks round both stars of a pair with those seen at 24 µm alone.
-- By mass, in Chamaeleon I, 0.75, 0.84 and 0.83 of ours from 0.1 to 0.3, 0.3 to 1 and 1 to 3 Suns keep a disk, the one round both stars with it (300 stars each, computed here), where Luhman and others (2008, their table 10) count 0.43 ± 0.05, 0.64 ± 0.06 and 0.74 ± 0.10 of the types that stand for those masses.
-- In Taurus 0.43 of our pairs of 3 to 40 AU and 1.00 of our lone stars from 0.25 to 2.5 Suns keep one (of 232 and 973 among 1500 stars, computed here), where Kraus and others (2012, their section 4) count 0.37 (+0.09/−0.07) and 0.80 (+0.04/−0.06).
+- By mass, in Chamaeleon I, 0.74, 0.83 and 0.82 of ours from 0.1 to 0.3, 0.3 to 1 and 1 to 3 Suns keep a disk, the one round both stars with it (300 stars each, computed here), where Luhman and others (2008, their table 10) count 0.43 ± 0.05, 0.64 ± 0.06 and 0.74 ± 0.10 of the types that stand for those masses.
+- In Taurus 0.41 of our pairs of 3 to 40 AU and 1.00 of our lone stars from 0.25 to 2.5 Suns keep one (of 232 and 973 among 1500 stars, computed here), where Kraus and others (2012, their section 4) count 0.37 (+0.09/−0.07) and 0.80 (+0.04/−0.06).
 
 ## Dust that is seen
 
@@ -56,12 +56,12 @@ Tests: `packages/nature/test/accretion.test.ts`, `dusty.test.ts`, `regions.test.
 
 ## Known wrong
 
-- By the sheet no count is out at all the ages its work allows. At the one age taken one is, the stars of 0.4 Suns and up seen at 24 µm in Upper Scorpius: 0.63 of ours at 6.3 million years where 0.14 are counted, and 0.20 to 0.01 at the 9 to 13 Ribas and others give it: that one, as its warm dust, hangs on which age is right. Past their bounds by under twice both errors lie its warm dust, 0.21 for 0.09, those of 0.25 to 2 Suns that feed there, 0.20 for 0.07, and in sigma Orionis, 0.68 for 0.30.
+- By the sheet no count is out at all the ages its work allows. At the one age taken one is, the stars of 0.4 Suns and up seen at 24 µm in Upper Scorpius: 0.61 of ours at 6.3 million years where 0.14 are counted, and 0.19 to 0.01 at the 9 to 13 Ribas and others give it: that one, as its warm dust, hangs on which age is right. Past their bounds by under twice both errors lie its warm dust, 0.21 for 0.09, those of 0.25 to 2 Suns that feed there, 0.20 for 0.07, and in sigma Orionis, 0.67 for 0.30.
 - **Too bright young.** Disks with no ring past 25 AU shine 24, 16 and 7 times as bright as the compact ones at a million years round 0.2, 0.5 and 1 Suns, by carbon 74, 42 and 18. At two they hold to them by our grains, and at three those round 0.2 are 23 times too dim, by carbon 3.
 - **Rings past 25 AU round 0.2 Suns fade too soon**: 5 times too dim at two million years and 130 at three, by carbon 20 at three alone. Making no [planetesimals](ring-planetesimals.md) those round 0.2, 0.5 and 1 Suns would show 5.6, 15 and 20 Earths at two (96 each).
 - All disks together hold 0.8, 1.5 and 0.8 of the 0.6, 3.4 and 13 Earths of Chamaeleon I round 0.2, 0.5 and 1 Suns, at 2 to 3 million years, when they are two, by carbon 3.9, 4.8 and 2.3; at three 0.05, 0.4 and 0.4, by carbon 0.4, 1.6 and 1.3.
 - Ours of one star scatter by 0.4 to 0.6 of a power of ten at a million years, theirs by 0.7 to 0.8.
 - Disks with a gap are small: at a million years 68 percent of their light comes from within 26, 37 and 34 AU round 0.2, 0.5 and 1 Suns, where large ones begin at 40 AU.
 - Our disks live too long and end too much alike. Lone stars keep theirs too often: 1.00 against 0.80 in Taurus, which they put at 0.80 to 0.85 with the pairs they miss. Those of 0.25 to 2 Suns feed too often there and in Chamaeleon I, each within twice the count and above it.
-- Our lightest stars end their disks too much at once: of those of 0.08 to 0.15 Suns 0.81 feed in Taurus and 0.38 in Chamaeleon I, half a million years older, where 0.32 are counted in both by the width of the line and 0.45 and 0.52 by its strength.
-- So in weak light too many are left young. In strong light, where most systems are born, too few last in the Trapezium ([disk-end](disk-end.md)) and 0.18 for 0.23 in lambda Orionis.
+- Our lightest stars end their disks too much at once: of those of 0.08 to 0.15 Suns 0.80 feed in Taurus and 0.36 in Chamaeleon I, half a million years older, where 0.32 are counted in both by the width of the line and 0.45 and 0.52 by its strength.
+- So in weak light too many are left young. In strong light, where most systems are born, too few last in the Trapezium ([disk-end](disk-end.md)) and 0.17 for 0.23 in lambda Orionis.

@@ -5,7 +5,7 @@ import { assertCounted } from "./drawndisks.ts";
 const DUSTY_TODO: Record<string, string> = {
   "Upper Scorpius": "issue #100: 21 in 100 keep a disk at 6.3 million years, where 9 are counted",
   "Upper Scorpius at 24 µm":
-    "issue #100: 63 in 100 are seen at 24 µm at 6.3 million years, where 14 are counted",
+    "issue #100: 61 in 100 are seen at 24 µm at 6.3 million years, where 14 are counted",
 };
 
 test("stars and pairs of ten regions keep disks as often as Ribas and others count them, each region in its own light", async (t) => {

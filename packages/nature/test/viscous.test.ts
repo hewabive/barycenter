@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cloudOf, metalsOf } from "../src/cloud.ts";
+import { type Cloud, cloudOf, metalsOf } from "../src/cloud.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import {
@@ -11,6 +11,7 @@ import {
   type Mate,
   passedOn,
   type Sent,
+  sentFor,
   sentOf,
   sentTo,
 } from "../src/nebula.ts";
@@ -33,6 +34,7 @@ import {
   heavyStirOf,
   type Level,
   levelOf,
+  ROUGH,
   type Setup,
   SHELTERED,
 } from "../src/viscous.ts";
@@ -154,24 +156,54 @@ const PAIRS: [string, number, number, number, number][] = [
   ["a Sun and its like at 30 AU", 1, 1, 30, 0.5],
   ["half a Sun and its like at 300 AU", 0.5, 0.5, 300, 0.3],
 ];
+const UNEVEN: (typeof PAIRS)[number] = ["a Sun and a fifth of one at 3 AU", 1, 0.2, 3, 0.3];
 
-test("what the clouds of the stars of a pair send is told once: it is on a star, in a disk or blown away, from the disk round both to the disks of each", async (t) => {
-  const cloud = cloudOf(3);
-  const ringed = (one: number, other: number, apart: number, stretch: number, sent: Sent) => {
+const ringedIn =
+  (cloud: Cloud) =>
+  (one: number, other: number, apart: number, stretch: number, sent: Sent, finer = COARSE) => {
     const hole = clearOf(other / (one + other), stretch) * apart * AU;
-    const round = gasDiskOf(shining(one + other), cloud, 0.5, null, hole, COARSE, sent);
+    const round = gasDiskOf(shining(one + other), cloud, 0.5, null, hole, finer, sent);
     const sides = passedOn(round.level, sent, [[one * SUN_MASS], [other * SUN_MASS]]);
     const each = [one, other].map((suns, side) => {
       const mate = { mass: (one + other - suns) * SUN_MASS, orbit: apart * AU, stretch };
-      return gasDiskOf(shining(suns), cloud, 0.5, mate, 0, COARSE, sides[side]);
+      return gasDiskOf(shining(suns), cloud, 0.5, mate, 0, finer, sides[side]);
     });
-    return { round, sides, each };
-  };
-  const lostFrom = ({ level }: GasDisk) => booksOf(level) - level.fallen;
-  const assertTold = (all: number, outer: GasDisk[], own: GasDisk[], sides: Sent[]) => {
-    const onStars = own.map(({ rim, inner, level }, side) =>
+    const onStars = each.map(({ rim, inner, level }, side) =>
       rim > inner ? level.fallen : sides[side].whole,
     );
+    return { round, sides, each, onStars };
+  };
+
+test("the clouds of a pair send so much that each star ends with the mass it is drawn with, or both together where the gas that crosses to the lighter is more than it weighs", async (t) => {
+  for (const [name, one, other, apart, stretch] of [...PAIRS, UNEVEN]) {
+    await t.test(name, () => {
+      for (const seed of [3, 4]) {
+        const ringed = ringedIn(cloudOf(seed));
+        const masses = [one * SUN_MASS, other * SUN_MASS];
+        const sent = sentFor(
+          masses,
+          (tried) => ringed(one, other, apart, stretch, tried, ROUGH).onStars,
+        );
+        const { onStars } = ringed(one, other, apart, stretch, sent);
+        near((onStars[0] + onStars[1]) / (masses[0] + masses[1]), 1, 0.05, "both");
+        const [heavy, light] = onStars.map((taken, side) => taken / masses[side]);
+        const lent = sent.tallies[1](Number.POSITIVE_INFINITY) / sentOf(masses[1]);
+        if (lent > 0.05) {
+          near(heavy, 1, 0.1, "the heavier");
+          near(light, 1, 0.1, "the lighter");
+        } else {
+          assert.ok(heavy < 1 && light > 1, `${heavy} and ${light}`);
+        }
+      }
+    });
+  }
+});
+
+test("what the clouds of the stars of a pair send is told once: it is on a star, in a disk or blown away, from the disk round both to the disks of each", async (t) => {
+  const cloud = cloudOf(3);
+  const ringed = ringedIn(cloud);
+  const lostFrom = ({ level }: GasDisk) => booksOf(level) - level.fallen;
+  const assertTold = (all: number, outer: GasDisk[], own: GasDisk[], onStars: number[]) => {
     const ends = [...onStars, ...[...outer, ...own].map(lostFrom)];
     near(
       ends.reduce((sum, mass) => sum + mass, 0),
@@ -185,8 +217,8 @@ test("what the clouds of the stars of a pair send is told once: it is on a star,
       const sent = sentTo([one * SUN_MASS, other * SUN_MASS]);
       const all = sentOf(one * SUN_MASS) + sentOf(other * SUN_MASS);
       near(sent.whole, all, 1e-9, "what is sent");
-      const { round, sides, each } = ringed(one, other, apart, stretch, sent);
-      assertTold(all, [round], each, sides);
+      const { round, sides, each, onStars } = ringed(one, other, apart, stretch, sent);
+      assertTold(all, [round], each, onStars);
       for (const time of [0.03, 0.1, 0.3, 1]) {
         const at = time * MEGAYEAR;
         const inward = sides.reduce((sum, side) => sum + side.landedBy(at) + side.passedBy(at), 0);
@@ -215,7 +247,7 @@ test("what the clouds of the stars of a pair send is told once: it is on a star,
     const hole = clearOf(0.6 / 1.9, 0.2) * 40 * AU;
     const round = gasDiskOf(shining(1.9), cloud, 0.5, null, hole, COARSE, sent);
     const [pair, third] = passedOn(round.level, sent, [masses.slice(0, 2), masses.slice(2)]);
-    const { round: within, sides, each } = ringed(0.8, 0.5, 4, 0.1, pair);
+    const { round: within, each, onStars } = ringed(0.8, 0.5, 4, 0.1, pair);
     const far = gasDiskOf(
       shining(0.6),
       cloud,
@@ -225,7 +257,7 @@ test("what the clouds of the stars of a pair send is told once: it is on a star,
       COARSE,
       third,
     );
-    assertTold(sent.whole, [round, within], [...each, far], [...sides, third]);
+    assertTold(sent.whole, [round, within], [...each, far], [...onStars, far.level.fallen]);
   });
 });
 

@@ -167,6 +167,7 @@ interface Mark {
 }
 
 export const PLAIN: Fineness = { cells: 1, steps: 1 };
+export const ROUGH: Fineness = { cells: 0.15, steps: 0.15 };
 export const HORIZON = 30e6 * YEAR;
 export const SHELTERED = 0.44e6 * YEAR;
 export const GONE_GAS = 1e-6 * SUN_MASS;
