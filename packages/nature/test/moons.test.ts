@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { treeOf } from "../src/courses.ts";
+import type { GivenMoon } from "../src/drafts.ts";
 import { frameOf } from "../src/frames.ts";
 import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
 import { warmthOf } from "../src/heat.ts";
@@ -41,7 +42,7 @@ import { type Beacon, recordOf, standing, starlightAt } from "../src/record.ts";
 import { heatsOf } from "../src/resonance.ts";
 import { formed, shaped } from "../src/shaped.ts";
 import { MISSES } from "../src/solve.ts";
-import { orbitThen, ridersOf } from "../src/system.ts";
+import { orbitThen, ridersOf, tracedSystem } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics, Sketch } from "../src/types.ts";
 import { STEAM_GAS, waterVapor } from "../src/vapor.ts";
@@ -926,4 +927,71 @@ test("a moon of a planet without air whose interior holds its heat is lit by its
     );
     await t.test(label, { todo: LAMP_WITHIN }, () => isLit(moon));
   }
+});
+
+const STRUCK_LAST = 2.68e6 * YEAR;
+const GROWN_WHOLE = 10.9e6 * YEAR;
+const BARE_ROCK = { damp: 0, beyond: false };
+const BROKEN_OFF: GivenMoon = { mass: 1.73e17, orbit: 1.2871e7, stretch: 0, told: BARE_ROCK };
+
+const besideDebris = (caught: GivenMoon[], age: number) =>
+  tracedSystem(1, {
+    star: null,
+    age,
+    layout: {
+      star: { mass: 0.7 * SUN_MASS },
+      zones: [
+        {
+          planets: [
+            {
+              orbit: 4.35 * ASTRONOMICAL_UNIT,
+              mass: 0.737 * EARTH_MASS,
+              stretch: 0,
+              made: { gas: 0, water: 0.1 },
+              told: { free: 3.3 * HOUR },
+              done: STRUCK_LAST,
+              levels: [
+                { time: STRUCK_LAST, mass: 0.9, gas: 1 },
+                { time: GROWN_WHOLE, mass: 1, gas: 1 },
+              ],
+              moons: [BROKEN_OFF, ...caught],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+test("a caught moon is not made within five Hill radii of where tides have brought a moon born before it: moons.md", async (t) => {
+  const moonsIn = (system: Sketch) =>
+    system.bodies.filter(({ parent }) => parent !== null && parent > 0);
+  const roomIn = (one: number, two: number, masses: number) =>
+    Math.abs(two - one) / hillOf((one + two) / 2, masses, 0.737 * EARTH_MASS);
+  const shownIn = ({ bodies }: Sketch) =>
+    bodies.map(({ physics: { mass, orbit }, ...body }) => ({ ...body, mass, orbit }));
+  const alone = besideDebris([], GIGAYEAR);
+  const [debris] = moonsIn(alone);
+  const there = orbitThen(alone, debris.name, GROWN_WHOLE) ?? 0;
+  assert.ok(there > 1.3 * BROKEN_OFF.orbit, `${there}`);
+  const made: boolean[] = [];
+  for (const orbit of [1.7e7, 1.744e7, 1.78e7, 1.82e7, 1.9e7, 2.1e7]) {
+    const caught = { mass: 2.46e18, orbit, stretch: 0, tip: 0.9, told: BARE_ROCK };
+    const masses = caught.mass + BROKEN_OFF.mass;
+    assert.ok(roomIn(BROKEN_OFF.orbit, orbit, masses) > 5);
+    const room = roomIn(there, orbit, masses);
+    await t.test(`${room.toFixed(1)} Hill radii from it, at ${orbit / 1e3} km`, () => {
+      for (const age of [0.02, 0.4, 2]) {
+        const system = besideDebris([caught], age * GIGAYEAR);
+        const moons = moonsIn(system);
+        assert.equal(moons.length, room > 5 ? 2 : 1, `at ${age}`);
+        const [near, far] = moons.map(({ physics }) => physics.orbit).sort((a, b) => a - b);
+        assert.ok(far === undefined || roomIn(near, far, masses) > 4.99, `at ${age}`);
+        if (moons.length === 1) {
+          assert.deepEqual(shownIn(system), shownIn(besideDebris([], age * GIGAYEAR)));
+        }
+      }
+    });
+    made.push(room > 5);
+  }
+  assert.deepEqual(new Set(made), new Set([true, false]));
 });

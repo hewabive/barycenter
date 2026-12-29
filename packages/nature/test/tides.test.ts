@@ -345,15 +345,21 @@ const pressedMoon = (mass: number, orbit: number, stretch: number, born: number)
   born: born * MYR,
 });
 const PRESSED = [
-  pressedMoon(9.47e20, 1.536e8, 0.3506, 0),
-  pressedMoon(1.2e21, 2.103e8, 0.4804, 10),
-  pressedMoon(1.58e22, 4.139e8, 0.0597, 20),
-  pressedMoon(4.79e20, 6.116e8, 0.7534, 0),
-  pressedMoon(4.31e21, 8.234e8, 0.0116, 20),
+  pressedMoon(9.47e20, 1.09e8, 0.01, 0),
+  pressedMoon(1.2e21, 2.268e8, 0.35, 10),
+  pressedMoon(1.58e22, 4.55e8, 0.0597, 20),
+  pressedMoon(4.79e20, 7.295e8, 0.07, 0),
+  pressedMoon(4.31e21, 9.804e8, 0.0116, 20),
 ];
 
 test("five moons that all press on each other at one moment go on together, whatever the order they are told in", () => {
   const { paths } = trainOf(PRESSED_BEARER, PRESSED);
+  for (let at = 1; at < PRESSED.length; at++) {
+    const [met, later] = [20 * MYR, GIGAYEAR].map((time) =>
+      ratioAt(PRESSED_BEARER, paths, at - 1, at, time),
+    );
+    assert.ok(Math.abs(later / met - 1) < 1e-12, `${at - 1} presses on ${at}: ${met}, ${later}`);
+  }
   const told = [4, 2, 0, 3, 1];
   const turned = trainOf(
     PRESSED_BEARER,

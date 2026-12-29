@@ -1817,6 +1817,23 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
   const order = entries
     .map((_, entry) => entry)
     .sort((left, right) => entries[left].born - entries[right].born);
+  const crowdedAt = (entry: number, value: number, time: number) => {
+    const { mass, stretch, regular } = entries[entry];
+    const orbit = orbitOf(value, time);
+    const host = bearer.stages[stageAt(bearer, time)].mass;
+    return (
+      !regular &&
+      [...units.keys()].some((other) => {
+        const there = orbitOf(levelOf(other, time), time);
+        const [near, far] = orbit < there ? [orbit, there] : [there, orbit];
+        const [inner, outer] =
+          orbit < there ? [stretch, freeOf(other, time)] : [freeOf(other, time), stretch];
+        const hill = Real.cbrt((mass + entries[other].mass) / (3 * host));
+        const clear = far * (1 - outer) - near * (1 + inner);
+        return clear < ((MOONS_APART * hill) / 2) * (near + far) * (1 - CLOSE);
+      })
+    );
+  };
   let waiting = 0;
   let time = order.length === 0 ? NEVER : entries[order[0]].born;
   for (let round = 0; time < NEVER; round++) {
@@ -1828,10 +1845,12 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     while (waiting < order.length && entries[order[waiting]].born <= time) {
       const entry = order[waiting];
       waiting += 1;
-      const values = new Map([
-        [entry, Real.pow(widthAt(bearer, stageAt(bearer, time)) * entries[entry].orbit, POWER)],
-      ]);
-      const unit = buildOf([entry], [], time, values);
+      const value = Real.pow(widthAt(bearer, stageAt(bearer, time)) * entries[entry].orbit, POWER);
+      if (crowdedAt(entry, value, time)) {
+        ends[entry] = { end: time, ending: "lost" };
+        continue;
+      }
+      const unit = buildOf([entry], [], time, new Map([[entry, value]]));
       for (const other of units.keys()) {
         const mine = lineOf(unit, entry, time).value;
         const theirs = levelOf(other, time);
