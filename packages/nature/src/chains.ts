@@ -300,15 +300,27 @@ export function restingOf(members: Linked[], steps: Step[], star: number): Resti
 }
 
 export function growthsOf(members: Linked[], steps: Step[], star: number): number[] {
-  const growths = steps.map(() => 0);
-  for (const { growth, nearness, swings } of restingOf(members, steps, star)?.modes ?? []) {
+  const modes = restingOf(members, steps, star)?.modes ?? [];
+  const growths = steps.map(() => Number.NEGATIVE_INFINITY);
+  let most = Number.NEGATIVE_INFINITY;
+  for (const { growth, nearness, swings } of modes) {
+    if (!(nearness < SEPARATED)) {
+      continue;
+    }
     const link = swings.reduce(
       (widest, swing, index) => (Math.abs(swing) > Math.abs(swings[widest]) ? index : widest),
       0,
     );
-    growths[link] = nearness < SEPARATED ? Math.max(growths[link], growth) : growths[link];
+    growths[link] = Math.max(growths[link], growth);
+    most = Math.max(most, growth);
   }
-  return growths;
+  return growths.map((growth) =>
+    growth > Number.NEGATIVE_INFINITY
+      ? growth
+      : most > Number.NEGATIVE_INFINITY
+        ? Math.min(0, most)
+        : 0,
+  );
 }
 
 export function steadinessOf(

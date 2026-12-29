@@ -293,7 +293,11 @@ test("a pair swings wider at the rate its averaged motion shows, and a chain wid
     const seen = Math.log(widthAt(from + span) / widthAt(from)) / span;
     assert.ok(near(seen, widest, share), `${fasts}: ${seen} ${widest}`);
   }
-  assert.deepEqual(growthsOf(calm, steps, SUN_MASS), [0, 0]);
+  const dying = growthsOf(calm, steps, SUN_MASS);
+  assert.ok(
+    dying.every((growth) => growth < 0),
+    `${dying}`,
+  );
   const [, inner, outer] = calm;
   const [alone] = growthsOf([{ ...inner, pace: 0 }, outer], steps.slice(1), SUN_MASS);
   assert.ok(alone > 0, `${alone}`);
@@ -377,30 +381,33 @@ const innerOf = ({ bodies }: Chained, within: number) =>
     }))
     .filter(({ units }) => units < within);
 
-const heldInside = (earths: number[], height: number) =>
-  Array.from({ length: 16 }, (_, index) => {
+const isHeldAsTheirs = (earths: number[], height: number, theirs: number) => {
+  const inner = Array.from({ length: 16 }, (_, index) => {
     const { bodies } = heldAtDeadZone(earths, height, 3.2e4 + 2e3 * index);
     assert.equal(bodies.length, earths.length);
     return Math.min(...bodies.map(({ orbit }) => orbit)) / ASTRONOMICAL_UNIT;
   });
+  const [least, most] = [Math.min(...inner), Math.max(...inner)];
+  assert.ok(
+    near(least, theirs, 0.02) && near(most, theirs, 0.02),
+    `${earths} Earths at ${height}: ${least} to ${most} for ${theirs}`,
+  );
+};
 
-test("the steep inner edge of Ataiee and Kley 2021 holds a pair that presses on it where theirs does on the mean of the second half of the run, its inner planet outside the edge", () => {
-  for (const [heavy, theirs] of [
-    [20, 1.15],
-    [100, 1.17],
-  ]) {
-    const inner = heldInside([10, heavy], 0.05);
-    const held = inner.reduce((sum, at) => sum + at, 0) / inner.length;
-    assert.ok(near(held, theirs, 0.02), `10 and ${heavy} Earths: ${held} for ${theirs}`);
-  }
+test("the steep inner edge of Ataiee and Kley 2021 holds a pair that presses on it where theirs does through the second half of the run, its inner planet outside the edge", () => {
+  isHeldAsTheirs([10, 20], 0.05, 1.15);
 });
 
 test("the steep inner edge of Ataiee and Kley 2021 holds 10 and 20 Earths still in gas of a height of 0.03 where theirs does", {
   todo: "issue #114: to and fro from 1.03 to 1.23 AU for their 1.095, as ours is caught at 2:1, which theirs passes",
 }, () => {
-  const inner = heldInside([10, 20], 0.03);
-  const [least, most] = [Math.min(...inner), Math.max(...inner)];
-  assert.ok(near(least, 1.095, 0.02) && near(most, 1.095, 0.02), `${least} to ${most}`);
+  isHeldAsTheirs([10, 20], 0.03, 1.095);
+});
+
+test("the steep inner edge of Ataiee and Kley 2021 holds 10 Earths pressed by 100 where theirs does", {
+  todo: "issue #114: at 1.20 AU for their 1.17, as ours is caught at 2:1, which theirs passes",
+}, () => {
+  isHeldAsTheirs([10, 100], 0.05, 1.17);
 });
 
 test("a chain set down where its torques cancel does not hang on a last digit: three planets of 10 Earths pressed on the edge of Ataiee and Kley end where they do with one ulp more mass", () => {

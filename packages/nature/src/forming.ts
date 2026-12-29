@@ -201,6 +201,7 @@ const LEGS = 4;
 const TOUCHING = 1e-9;
 const UNTOUCHED: Beside = { thinned: 1, cooled: 1, flow: Number.POSITIVE_INFINITY };
 const GROWTHS = 5;
+const RETURN_NUDGE = 0.01;
 const PASSED = 1e-6;
 const STANDS = PASSED / 2;
 const BESIDE = 0.1;
@@ -811,17 +812,29 @@ export function formingOf(
     }
     layFreed();
   };
+  const returningOf = (entry: Entry) => {
+    const [low, high] = [-1, 1].map((side) => {
+      const { orbit, round, stretch } = placedOf(entry, side * RETURN_NUDGE);
+      return weakenedOf(round, stretch).drift / orbit;
+    });
+    return (low - high) / (2 * RETURN_NUDGE);
+  };
   const looseningOf = (groups: Entry[][]) => {
     const growths = new Map<Entry, number>();
     for (const group of groups) {
-      const found = growthsOf(group.map(linkedOf), linksOf(group), star);
-      const calm = found.every((growth) => growth === 0);
+      const members = group.map(linkedOf);
+      const steps = linksOf(group);
+      const bare = growthsOf(members, steps, star);
+      const isSwinging = bare.some((growth, index) => growth > 0 || group[index].loose > 0);
+      const found = isSwinging
+        ? growthsOf(
+            members.map((member, index) => ({ ...member, returning: returningOf(group[index]) })),
+            steps,
+            star,
+          )
+        : bare;
       for (const [index, growth] of found.entries()) {
-        if (growth > 0) {
-          growths.set(group[index], growth);
-        } else if (calm) {
-          group[index].loose = 0;
-        }
+        growths.set(group[index], growth);
       }
     }
     return growths;
@@ -829,7 +842,7 @@ export function formingOf(
   const loosen = (groups: Entry[][], growths: Map<Entry, number>, span: number) => {
     for (const group of groups) {
       for (const [index, low] of group.entries()) {
-        low.loose += (growths.get(low) ?? 0) * span;
+        low.loose = Math.max(0, low.loose + (growths.get(low) ?? 0) * span);
         if (low.loose >= GROWTHS * REACHED) {
           cut(group, index);
         }
@@ -1136,7 +1149,7 @@ export function formingOf(
     const groups = groupsOf();
     const growths = looseningOf(groups);
     for (const [{ loose }, growth] of growths) {
-      sync = Math.min(sync, (GROWTHS - loose) / growth);
+      sync = growth > 0 ? Math.min(sync, (GROWTHS - loose) / growth) : sync;
     }
     const crossings = crossingsOf();
     for (const [{ crossed }, crossing] of crossings) {
