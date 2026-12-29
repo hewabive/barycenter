@@ -12,13 +12,16 @@ import {
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS, YEAR } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
 import { GATHERED } from "../src/tides.ts";
-import type { Ringed } from "./rings.ts";
+import { nestedIn, type Ringed } from "./rings.ts";
 import { spread } from "./spread.ts";
+import { sketched } from "./systems.ts";
 import {
   CHASING_AT_RIM,
   icyRinged,
   LONE_GIANT,
   laidAs,
+  NESTED,
+  planOf,
   RETURNING,
   RING_FED,
   ringBeside,
@@ -44,6 +47,15 @@ test("a ring tells what fed it: the gas of a young planet, a moon that broke, on
       );
     });
   }
+});
+
+test("a moon holds a moon of its own while its tide allows and has none after: Barnes and O'Brien 2002, moon-tides.md", () => {
+  const { label, seed } = NESTED;
+  const counts = [0.03, 0.1, 0.5, 1, 4.5].map((age) => {
+    const { bodies } = sketched(seed, planOf(NESTED, age * GIGAYEAR));
+    return nestedIn(bodies, `${label} at ${age} billion years`);
+  });
+  assert.deepEqual(counts, [1, 1, 1, 0, 0], label);
 });
 
 test("a moon of a ring gives way to a moon beyond it no farther than to where it is torn, and is hidden where that leaves it no room: ring-moons.md", () => {

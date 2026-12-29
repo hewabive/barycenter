@@ -494,6 +494,27 @@ export const RING_BORN: World = {
   ),
 };
 
+export const NESTED: World & { seed: number } = {
+  label: "a cold planet of 0.3 Earths whose moon of 0.0005 draws a moon of its own",
+  seed: 86,
+  age: 0.1 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 6 * ASTRONOMICAL_UNIT,
+            mass: 0.3 * EARTH_MASS,
+            made: { gas: 0, water: 0.3 },
+            moons: [{ mass: 0.0005 * EARTH_MASS, orbit: 4e8, stretch: 0 }],
+          },
+        ],
+      },
+    ],
+  },
+};
+
 export const ringBeside = (orbit: number): World => ({
   label: `a dwarf planet by 0.12 Suns whose ring has gathered a moon, with a speck at ${orbit} m`,
   age: 0.2 * GIGAYEAR,

@@ -280,32 +280,33 @@ function lastsOf(moon: number, host: Body["physics"], from: number): number {
   return from ** 6.5 / (19.5 * yieldOf({ mass, radius, ice, tide }) * (moon / mass) * drawn);
 }
 
-export function nestedOf(seeds: number[]): number[] {
-  return [3e6 * YEAR, 3e7 * YEAR, GROWN_MOST, null].map((age) => {
-    let count = 0;
-    for (const seed of seeds) {
-      const { bodies } = sketchSystem(seed, { star: null, age });
-      for (const body of bodies) {
-        const moon = body.parent === null ? null : bodies[body.parent];
-        const planet = moon === null || moon.parent === null ? null : bodies[moon.parent];
-        if (moon === null || planet === null || planet.parent === null) {
-          continue;
-        }
-        if (starborn(planet.physics)) {
-          continue;
-        }
-        count += 1;
-        const hold = hillOf(moon.physics.orbit, moon.physics.mass, planet.physics.mass);
-        assert.ok(body.physics.orbit < 0.34 * hold, `seed ${seed}, ${body.name}`);
-        assert.ok(body.physics.orbit >= 1.4 * moon.physics.radius, `seed ${seed}, ${body.name}`);
-        assert.ok(hold > 9 * moon.physics.radius, `seed ${seed}, ${body.name}`);
-        const lasts = lastsOf(body.physics.mass, moon.physics, MOON_REST * hold);
-        const said = `${bodies[0].physics.age / GIGAYEAR} billion years, its tide allows ${lasts / GIGAYEAR}`;
-        assert.ok(bodies[0].physics.age < lasts, `seed ${seed}, ${body.name}: ${said}`);
-      }
+export function nestedIn(bodies: Body[], world: string): number {
+  let count = 0;
+  for (const body of bodies) {
+    const moon = body.parent === null ? null : bodies[body.parent];
+    const planet = moon === null || moon.parent === null ? null : bodies[moon.parent];
+    if (moon === null || planet === null || planet.parent === null || starborn(planet.physics)) {
+      continue;
     }
-    return count;
-  });
+    count += 1;
+    const label = `${world}, ${body.name}`;
+    const hold = hillOf(moon.physics.orbit, moon.physics.mass, planet.physics.mass);
+    assert.ok(body.physics.orbit < 0.34 * hold, label);
+    assert.ok(body.physics.orbit >= 1.4 * moon.physics.radius, label);
+    assert.ok(hold > 9 * moon.physics.radius, label);
+    const lasts = lastsOf(body.physics.mass, moon.physics, MOON_REST * hold);
+    const said = `${bodies[0].physics.age / GIGAYEAR} billion years, its tide allows ${lasts / GIGAYEAR}`;
+    assert.ok(bodies[0].physics.age < lasts, `${label}: ${said}`);
+  }
+  return count;
+}
+
+export function heldNested(seeds: number[]): void {
+  for (const age of [3e6 * YEAR, 3e7 * YEAR, GROWN_MOST, null]) {
+    for (const seed of seeds) {
+      nestedIn(sketchSystem(seed, { star: null, age }).bodies, `seed ${seed}`);
+    }
+  }
 }
 
 const WINDOW = Array.from({ length: 60 }, (_, at) => at + 1);
