@@ -37,6 +37,12 @@ const windOf = (mass: number, radius: number, heat: number) => {
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 export const outsideOf = ({ ice, mass, vent }: Physics) => ice * mass - (vent?.held ?? 0);
 
+const DIGITS = 5;
+const halfStep = (told: number) =>
+  told > 0 ? 0.5 * 10 ** (Math.floor(Math.log10(told)) + 1 - DIGITS) : 0;
+const hiddenByDigits = ({ ice, mass, vent }: Physics) =>
+  halfStep(ice) * mass + halfStep(vent?.held ?? 0);
+
 export const losesKilometre = ({ mass, radius, age }: Physics, light: number) => {
   const bright = (light / (4 * 5.670374419e-8)) ** 0.25;
   const blown = Math.min(windOf(mass, radius, 0.95 * bright), light / 4 / EVAPORATION);
@@ -84,7 +90,8 @@ export function wateredOf(seeds: number[]): Watered {
       const bound = boundAt(mass, radius, bright);
       const layer = layerOf(physics);
       if (classOf(physics) === "steam world" && floodedOf(physics) === 0 && heat > 700) {
-        assert.ok(Math.abs(vapor / outside - 1) < 1e-3, `${label}: ${vapor} of ${outside} kg`);
+        const room = 1e-3 * outside + hiddenByDigits(physics);
+        assert.ok(Math.abs(vapor - outside) < room, `${label}: ${vapor} of ${outside} kg`);
         assert.ok(bound > 34 || swelling, `${label}: ${bound}`);
         steamy += 1;
       }
