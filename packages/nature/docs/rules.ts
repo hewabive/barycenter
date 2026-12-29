@@ -34,15 +34,15 @@ export const RULES = {
     mend: "name the file from the folder of the page, as [name](../name.md)",
   },
   index: {
-    says: "a page of docs/nature is not in docs/nature/index.md",
+    says: "a page of docs/nature or docs/view is not in the index.md of its folder",
     mend: "add it to the index with what it holds in a few words",
   },
   size: {
-    says: "a page of docs/nature is too long",
+    says: "a page of docs/nature or docs/view is too long",
     mend: "shorten it or move a topic to a page of its own, and add that to the index",
   },
   line: {
-    says: "a line of docs/nature is too long",
+    says: "a line of docs/nature or docs/view is too long",
     mend: "break it into list items, one rule in each",
   },
   name: {
@@ -54,7 +54,7 @@ export const RULES = {
     mend: "write the value of the source, or set the number apart from the name",
   },
   citation: {
-    says: "a work cited in docs/nature is not in docs/sources.md",
+    says: "a work cited in docs/nature or docs/view is not in docs/sources.md",
     mend: "add the work to docs/sources.md, or cite it as it stands there",
   },
   place: {
@@ -62,7 +62,7 @@ export const RULES = {
     mend: "name the pages that cite the work, as `nature/air.md`, or drop what nothing rests on",
   },
   count: {
-    says: "a count over made systems stands in docs/nature",
+    says: "a count over made systems stands in docs/nature or docs/view",
     mend: "let pnpm census count it in docs/generated/census.md, and leave it out of the page",
   },
   seed: {
@@ -74,15 +74,15 @@ export const RULES = {
     mend: "give the issue the label page:<stem> of the page and take the line out; Known wrong holds only what has no issue",
   },
   history: {
-    says: "a page of docs/nature tells what was before",
+    says: "a page of docs/nature or docs/view tells what was before",
     mend: "say what is now; git keeps what was",
   },
   chosen: {
-    says: 'a number of docs/nature is "chosen for play"',
+    says: 'a number of docs/nature or docs/view is "chosen for play"',
     mend: "base a number on a published work or a check, this one or another",
   },
   unchecked: {
-    says: 'a number of docs/nature is "unchecked"',
+    says: 'a number of docs/nature or docs/view is "unchecked"',
     mend: "trace the origin of a number, this one or another",
   },
 } satisfies Record<string, Rule>;
@@ -100,7 +100,8 @@ export const RATCHETS = RULE_NAMES.filter(
   (name): name is Ratchet => name !== "chosen" && name !== "unchecked",
 );
 
-const INDEX = "docs/nature/index.md";
+const TOPICS = ["docs/nature/", "docs/view/"];
+const INDEXES = TOPICS.map((folder) => `${folder}index.md`);
 const SOURCES = "docs/sources.md";
 const GENERATED = "docs/generated/";
 const AROUND = 40;
@@ -110,7 +111,7 @@ const LINK = /\]\(([^()\s]+)\)/g;
 const TICKED = /`([^`\n]+)`/g;
 const FENCED = /^```[^\n]*\n[\s\S]*?^```/gm;
 const ENTRY = /^- \*\*(.+?)\.\*\*/;
-const BARE_FOLDER = "`nature/`";
+const BARE_FOLDERS = ["`nature/`", "`view/`"];
 const PAGE_NAME = /^[\w./-]+\.md$/;
 const FILE_NAME = /^[\w./-]+\.(?:ts|json|html|css)$/;
 const FOLDER_NAME = /^(?:packages|docs)(?:\/[\w.-]+)+\/?$/;
@@ -173,8 +174,8 @@ const ISSUE = /(?<![\w/&])#\d+\b/g;
 const CHOSEN = /\bchosen for play\b/gi;
 const UNCHECKED = /\bunchecked\b/gi;
 
-function inNature({ path }: Page): boolean {
-  return path.startsWith("docs/nature/");
+function onTopic({ path }: Page): boolean {
+  return TOPICS.some((folder) => path.startsWith(folder));
 }
 
 function written({ path }: Page): boolean {
@@ -363,7 +364,7 @@ function entriesIn({ text }: Page): Entry[] {
       .map(({ 1: name }) => posix.join("docs", name));
     return work === undefined
       ? []
-      : [{ work, line: at + 1, named, bare: line.includes(BARE_FOLDER) }];
+      : [{ work, line: at + 1, named, bare: BARE_FOLDERS.some((folder) => line.includes(folder)) }];
   });
 }
 
@@ -449,13 +450,14 @@ function longLines({ path, text }: Page, { lineCharacters }: Limits): Find[] {
 }
 
 function notIndexed(pages: Page[]): Find[] {
-  const index = pages.find(({ path }) => path === INDEX)?.text ?? "";
-  const linked = new Set(
-    [...index.matchAll(LINK)].map(({ 1: to }) => posix.join("docs/nature", to)),
-  );
-  return pages
-    .filter((page) => inNature(page) && page.path !== INDEX && !linked.has(page.path))
-    .map(({ path }) => ({ path, line: 1, says: "not in the index" }));
+  return TOPICS.flatMap((folder) => {
+    const index = `${folder}index.md`;
+    const text = pages.find(({ path }) => path === index)?.text ?? "";
+    const linked = new Set([...text.matchAll(LINK)].map(({ 1: to }) => posix.join(folder, to)));
+    return pages
+      .filter(({ path }) => path.startsWith(folder) && path !== index && !linked.has(path))
+      .map(({ path }) => ({ path, line: 1, says: "not in the index" }));
+  });
 }
 
 export function worksIn(sources: string): Set<string> {
@@ -481,24 +483,24 @@ export function valuesIn(code: string): [string, number][] {
 
 export function judged(pages: Page[], known: Known, limits: Limits): Found {
   const texts = pages.map(bare);
-  const nature = texts.filter(inNature);
-  const marks = nature.filter(({ path }) => path !== INDEX);
+  const topics = texts.filter(onTopic);
+  const marks = topics.filter(({ path }) => !INDEXES.includes(path));
   return {
     link: texts.flatMap((page) => brokenLinks(page, known)),
     index: notIndexed(texts),
-    size: nature.flatMap((page) => tooLong(page, limits)),
-    line: nature.flatMap((page) => longLines(page, limits)),
+    size: topics.flatMap((page) => tooLong(page, limits)),
+    line: topics.flatMap((page) => longLines(page, limits)),
     name: texts.flatMap((page) => unknownNames(page, known)),
     value: texts.flatMap((page) => wrongValues(page, known)),
-    citation: nature.flatMap((page) => unlistedWorks(page, known)),
+    citation: topics.flatMap((page) => unlistedWorks(page, known)),
     place: unplacedWorks(texts),
-    count: nature.flatMap((page) => findsOf(page, COUNTED)),
+    count: topics.flatMap((page) => findsOf(page, COUNTED)),
     seed: [
       ...texts.filter(written).flatMap((page) => findsOf(page, SEEDED)),
-      ...nature.flatMap((page) => findsOf(page, SEEDS_SPANNED)),
+      ...topics.flatMap((page) => findsOf(page, SEEDS_SPANNED)),
     ],
     known: texts.filter(written).flatMap(issuesUnderKnown),
-    history: nature.flatMap((page) => findsOf(page, HISTORY)),
+    history: topics.flatMap((page) => findsOf(page, HISTORY)),
     chosen: marks.flatMap((page) => findsOf(page, CHOSEN)),
     unchecked: marks.flatMap((page) => findsOf(page, UNCHECKED)),
   };
