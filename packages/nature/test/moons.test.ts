@@ -48,7 +48,7 @@ import { STEAM_GAS, waterVapor } from "../src/vapor.ts";
 import { bornAt, type Course, MOON_FROM } from "../src/water.ts";
 import type { Example } from "./examples.ts";
 import { sketched } from "./systems.ts";
-import { laidAs, planetOf, type World } from "./worlds.ts";
+import { laidAs, MOONED_YEARS, type Mooned, moonedBy, planetOf, type World } from "./worlds.ts";
 
 const MILLION = 1e6 * YEAR;
 const AGE = 4.57 * GIGAYEAR;
@@ -751,48 +751,11 @@ const litOf = ({ body, system, label }: Pick<Example, "body" | "system" | "label
   return { host: host.physics, star: system.bodies[host.parent ?? 0].physics, share, gets, slack };
 };
 
-interface Lamp {
-  suns: number;
-  units: number;
-  earths: number;
-  water?: number;
-  icy?: boolean;
-  stretch?: number;
-  years?: number;
-  moon: [earths: number, units: number, water?: number];
-}
-
-const lampedAt = (
-  { suns, units, earths, water, icy, stretch = 0, years = 4, moon }: Lamp,
-  under = "without air",
-): World => ({
-  label: `a moon of ${earths} Earths ${under} at ${units} AU from ${suns} Suns, ${years} billion years old`,
-  age: years * GIGAYEAR,
-  layout: {
-    star: { mass: suns * SUN_MASS },
-    zones: [
-      {
-        planets: [
-          {
-            orbit: units * ASTRONOMICAL_UNIT,
-            mass: earths * EARTH_MASS,
-            stretch,
-            made: { gas: 0, ...(water === undefined ? {} : { water }) },
-            ...(icy === true ? { told: { beyond: true } } : {}),
-            moons: [
-              {
-                mass: moon[0] * EARTH_MASS,
-                orbit: moon[1] * ASTRONOMICAL_UNIT,
-                stretch: 0,
-                ...(moon[2] === undefined ? {} : { made: { gas: 0, water: moon[2] } }),
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-});
+const lampedAt = (lamp: Mooned, under = "without air"): World =>
+  moonedBy(
+    `a moon of ${lamp.earths} Earths ${under} at ${lamp.units} AU from ${lamp.suns} Suns, ${lamp.years ?? MOONED_YEARS} billion years old`,
+    lamp,
+  );
 
 const loneMoonOf = (world: World) => {
   const { label } = world;
@@ -802,7 +765,7 @@ const loneMoonOf = (world: World) => {
   return { label, body, system };
 };
 
-const STEAM_LAMPS: Lamp[] = [
+const STEAM_LAMPS: Mooned[] = [
   { suns: 1.33, units: 0.58, earths: 0.16, water: 0.012, years: 0.166, moon: [6.2e-3, 3.4e-4] },
   { suns: 1.33, units: 0.74, earths: 0.109, water: 0.0085, years: 0.166, moon: [2.9e-6, 2.3e-4] },
   { suns: 1.33, units: 1.47, earths: 0.215, water: 0.023, years: 0.166, moon: [1.35e-4, 5e-4] },
@@ -813,7 +776,7 @@ const STEAM_LAMPS: Lamp[] = [
   { suns: 0.7, units: 0.4, earths: 2, water: 0.05, years: 1, moon: [2e-3, 6e-4, 0.1] },
 ];
 
-const BIG_STEAM_LAMPS: Lamp[] = [
+const BIG_STEAM_LAMPS: Mooned[] = [
   { suns: 2.5, units: 4.88, earths: 0.69, water: 0.03, years: 0.243, moon: [1.15e-2, 1.34e-3] },
   {
     suns: 2.5,
@@ -828,7 +791,7 @@ const BIG_STEAM_LAMPS: Lamp[] = [
 
 const HIDDEN = 100;
 
-const steamLampOf = (lamp: Lamp) => {
+const steamLampOf = (lamp: Mooned) => {
   const example = loneMoonOf(lampedAt(lamp, "under steam"));
   const { heat, limb, radiant } = litOf(example).host;
   assert.ok(limb?.boiled === true && radiant !== undefined, `${example.label}: no steam over it`);
@@ -891,19 +854,19 @@ test("a moon of a planet under steam round a star of 2 to 5 Suns is made with it
 
 const LAMP_OWN = 1e-4;
 
-const LAMPS_STILL: Lamp[] = [
+const LAMPS_STILL: Mooned[] = [
   { suns: 1, units: 0.4, earths: 0.02, moon: [2e-6, 6e-5] },
   { suns: 1, units: 0.7, earths: 0.05, moon: [5e-6, 6e-5] },
 ];
 
-const LAMPS_WARM: Lamp[] = [
+const LAMPS_WARM: Mooned[] = [
   { suns: 0.19, units: 0.23, earths: 0.16, water: 0.017, moon: [1.4e-4, 4.9e-4] },
   { suns: 0.19, units: 0.23, earths: 0.1, water: 0.017, moon: [1.4e-4, 4.9e-4] },
   { suns: 0.19, units: 0.3, earths: 0.1, water: 0.017, moon: [2.7e-5, 2.3e-4] },
   { suns: 0.19, units: 0.39, earths: 0.095, water: 0.017, moon: [2.7e-5, 2.3e-4] },
 ];
 
-const LAMPS_WITHIN: Lamp[] = [
+const LAMPS_WITHIN: Mooned[] = [
   { suns: 0.19, units: 15, earths: 0.017, water: 0.13, stretch: 0.37, moon: [1.2e-4, 4.5e-4] },
   { suns: 0.19, units: 25, earths: 0.017, water: 0.13, moon: [1.2e-4, 4.5e-4] },
   { suns: 0.19, units: 15, earths: 0.03, water: 0.13, moon: [1.2e-4, 4.5e-4] },
@@ -912,7 +875,7 @@ const LAMPS_WITHIN: Lamp[] = [
   { suns: 1, units: 200, earths: 1, years: 1, moon: [1e-4, 3e-4] },
 ];
 
-const lampOf = (lamp: Lamp) => {
+const lampOf = (lamp: Mooned) => {
   const example = loneMoonOf(lampedAt(lamp));
   const { label } = example;
   const { host, star, ...rest } = litOf(example);

@@ -21,9 +21,7 @@ import {
   trainOf,
 } from "../src/tides.ts";
 import { lengthOf } from "../src/vector.ts";
-import { examplesOf } from "./examples.ts";
-import { sketched } from "./systems.ts";
-import { GATHERED, laidAs, planetOf } from "./worlds.ts";
+import { GATHERED, laidAs, type Mooned, moonedBy, planetOf } from "./worlds.ts";
 
 const NEVER = Number.POSITIVE_INFINITY;
 const BORN = 1e7 * YEAR;
@@ -450,20 +448,55 @@ test("a moon its planet holds and its star draws in takes the moons inside it do
   }
 });
 
-test("the planets and heavy moons of made systems hold between them what they held when young, less what their star took", async (t) => {
-  for (const { seed, name, label } of examplesOf("moonKept")) {
+const HEAVY_MOONED: Mooned[] = [
+  { suns: 0.19, units: 0.62, earths: 0.134, water: 0.059, stretch: 0.034, moon: [4.8e-3, 1e-3] },
+  {
+    suns: 0.19,
+    units: 15.2,
+    earths: 0.017,
+    water: 0.127,
+    icy: true,
+    stretch: 0.37,
+    moon: [1.2e-4, 3.9e-4],
+  },
+  {
+    suns: 0.19,
+    units: 18.2,
+    earths: 0.015,
+    water: 0.354,
+    icy: true,
+    stretch: 0.18,
+    moon: [1.4e-4, 4.3e-4],
+  },
+  {
+    suns: 0.22,
+    units: 19.8,
+    earths: 0.117,
+    water: 0.54,
+    gas: 0.0039,
+    icy: true,
+    stretch: 0.08,
+    moon: [1.4e-3, 1.15e-3],
+  },
+  { suns: 0.19, units: 0.3, earths: 0.134, water: 0.059, moon: [4.8e-3, 2e-4] },
+  { suns: 1, units: 1, earths: 1, moon: [0.0123, 2.6e-4] },
+  { suns: 1, units: 0.4, earths: 1, moon: [0.0123, 2.6e-4] },
+];
+
+const HELD_AGES = [0.05, 0.4, 2].map((age) => age * GIGAYEAR);
+
+test("a planet and its heavy moon hold between them what they held when young, less what their star took", async (t) => {
+  const taken: number[] = [];
+  for (const told of HEAVY_MOONED) {
+    const { suns, units, earths, moon } = told;
+    const label = `${earths} Earths at ${units} AU from ${suns} Suns with a moon of ${moon[0]} Earths`;
+    const world = moonedBy(label, told);
     await t.test(label, () => {
-      const grown = sketched(seed, { star: null, age: 2 * GIGAYEAR }).bodies.find(
-        (each) => each.name === name,
-      );
-      const whole = (grown?.physics.remade ?? 0) * (1 + 1e-9);
-      const ages = [0.05, 0.4, 2].map((age) => Math.max(whole, age * GIGAYEAR));
-      const totals = ages.map((age) => {
-        const system = sketched(seed, { star: null, age });
-        const body = system.bodies.find((each) => each.name === name);
-        assert.ok(body !== undefined, `${seed} ${name} at ${age / GIGAYEAR}`);
-        const spin = spinFor(system, name);
-        assert.ok(spin !== null, `${seed} ${name} at ${age / GIGAYEAR}: no spin its moons turn`);
+      const totals = HELD_AGES.map((age) => {
+        const system = laidAs(world, age);
+        const body = planetOf(system);
+        const spin = spinFor(system, body.name);
+        assert.ok(spin !== null, `${age / GIGAYEAR}: no spin its moons turn`);
         const { physics } = body;
         const { mass, radius } = physics;
         const turning = turningOf(physics);
@@ -472,17 +505,21 @@ test("the planets and heavy moons of made systems hold between them what they he
         assert.ok(rate <= limitOf(turning) * (1 + 1e-3));
         const moons = system.bodies.filter(({ parent }) => parent === body.id);
         assert.ok(moons.some((moon) => moon.physics.mass > 5e-3 * mass));
-        return moons.reduce(
+        const drained = drainedOver(spin, HELD_AGES[0], age);
+        const total = moons.reduce(
           (sum, { physics: moon }) =>
             sum +
             ((moon.mass * mass) / (moon.mass + mass)) *
               Math.sqrt(GRAVITY * (moon.mass + mass) * moon.orbit),
-          mass * radius ** 2 * pace * storeOf(rate, turning) + drainedOver(spin, ages[0], age),
+          mass * radius ** 2 * pace * storeOf(rate, turning) + drained,
         );
+        taken.push(drained / total);
+        return total;
       });
       for (const total of totals) {
-        assert.ok(Math.abs(total / totals[0] - 1) < 0.01, `${seed}: ${totals}`);
+        assert.ok(Math.abs(total / totals[0] - 1) < 0.01, `${totals}`);
       }
     });
   }
+  assert.ok(Math.max(...taken) > 0.5, `their star took ${taken}`);
 });

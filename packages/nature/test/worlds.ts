@@ -806,6 +806,8 @@ export const DRY_MOONS = kneadedBy(
   { damp: 0 },
 );
 
+const ICY = { beyond: true };
+
 type HeldPlanet = [units: number, earths: number, water: number, stretch: number];
 
 const heldBy = (
@@ -829,6 +831,52 @@ const heldBy = (
           made: { gas: 0, water },
           ...(told === undefined ? {} : { told }),
         })),
+      },
+    ],
+  },
+});
+
+export const MOONED_YEARS = 4;
+
+export interface Mooned {
+  suns: number;
+  units: number;
+  earths: number;
+  water?: number;
+  gas?: number;
+  icy?: boolean;
+  stretch?: number;
+  years?: number;
+  moon: [earths: number, units: number, water?: number];
+}
+
+export const moonedBy = (
+  label: string,
+  { suns, units, earths, water, gas = 0, icy, stretch = 0, years = MOONED_YEARS, moon }: Mooned,
+): World => ({
+  label,
+  age: years * GIGAYEAR,
+  layout: {
+    star: { mass: suns * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: units * ASTRONOMICAL_UNIT,
+            mass: earths * EARTH_MASS,
+            stretch,
+            made: { gas, ...(water === undefined ? {} : { water }) },
+            ...(icy === true ? { told: ICY } : {}),
+            moons: [
+              {
+                mass: moon[0] * EARTH_MASS,
+                orbit: moon[1] * ASTRONOMICAL_UNIT,
+                stretch: 0,
+                ...(moon[2] === undefined ? {} : { made: { gas: 0, water: moon[2] } }),
+              },
+            ],
+          },
+        ],
       },
     ],
   },
@@ -902,8 +950,6 @@ const steamedBy = (
     [[units, earths, water, 0]],
     told,
   );
-
-const ICY = { beyond: true };
 
 export const LAID_NITROGEN_SEAS: World[] = [
   steamedBy(0.54, 8.6, [3, 0.17, 0.04]),

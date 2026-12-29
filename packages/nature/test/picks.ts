@@ -48,7 +48,6 @@ const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
-const WILD_KEPT: Plan = { star: null, age: 2 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
 const WILD_THIRD: Plan = { star: null, age: 3 * GIGAYEAR };
 const WILD_EARLY: Plan = { star: null, age: 0.6 * GIGAYEAR };
@@ -58,8 +57,6 @@ const WARMING_READS = [0.75, 0.85, 0.94].map((age) => age * GIGAYEAR);
 const FROZEN_HEAT = 255;
 const STAR_SHARE = 0.9;
 const TAKEN_RISE = 1e-3;
-const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
-const HEAVY_MOON = 5e-3;
 const LENT = 0.5;
 const LEANING = 0.2;
 const HOT = 1800;
@@ -118,28 +115,6 @@ function laidAt(seed: number, plan: Plan, age: number): Sketch {
   const system = laidNow.get(key) ?? sketchSystem(seed, { ...plan, age });
   laidNow.set(key, system);
   return system;
-}
-
-const heavyMoonsOf = (body: Body, { bodies }: Sketch) =>
-  bodies
-    .filter((moon) => moon.parent === body.id && moon.physics.mass > HEAVY_MOON * body.physics.mass)
-    .map(({ name }) => name);
-
-function keptMoon(body: Body, system: Sketch, seed: number): boolean {
-  if (!onRoot(body, system)) {
-    return false;
-  }
-  let kept = heavyMoonsOf(body, system);
-  for (const age of KEPT_AGES) {
-    if (kept.length === 0) {
-      return false;
-    }
-    const then = laidAt(seed, WILD_KEPT, age);
-    const planet = then.bodies.find(({ name }) => name === body.name);
-    const heavy = planet === undefined ? [] : heavyMoonsOf(planet, then);
-    kept = kept.filter((name) => heavy.includes(name));
-  }
-  return kept.length > 0;
 }
 
 function planetLit(body: Body, system: Sketch): boolean {
@@ -361,12 +336,6 @@ export const PICKS = {
     count: 1,
     where: (body) => root(body) && fallenPlanets(body).length > 0,
     momentsOf: (body) => [fallOf(body, fallenPlanets(body)[0]) * (1 - FALL_EVE)],
-  },
-  moonKept: {
-    plan: WILD_KEPT,
-    most: 100,
-    count: 4,
-    where: keptMoon,
   },
   bigPlanetLit: {
     plan: BIG_LATE,
