@@ -121,15 +121,14 @@ test("a melt that freezes in the last ten-thousandth of the time before a step e
   };
   const [dim, bright] = [0.2275, 0.2285];
   const [early, late] = [readUnder(dim), readUnder(bright)];
-  const sought = (1 - 0.5e-4) * end;
-  const seekingFrom = (light: number, met: typeof early) => {
-    const next = light + ((bright - light) * (sought - met.frozen)) / (late.frozen - met.frozen);
-    return { light: next, met: readUnder(next) };
-  };
-  const first = seekingFrom(dim, early);
-  const near = seekingFrom(first.light, first.met).met;
-  const label = `it freezes at ${near.frozen / end} of the end of the step`;
-  assert.ok(near.frozen < end && near.frozen > (1 - 0.9e-4) * end, label);
+  const isLate = ({ frozen }: typeof early) => frozen < end && frozen > (1 - 0.9e-4) * end;
+  let [light, near, reads] = [dim, early, 0];
+  while (!isLate(near)) {
+    assert.ok(reads < 8, `after ${reads} reads it freezes at ${near.frozen / end} of the step`);
+    light += ((bright - light) * ((1 - 0.5e-4) * end - near.frozen)) / (late.frozen - near.frozen);
+    near = readUnder(light);
+    reads++;
+  }
   await t.test("leaves its rock the water that one a little sooner or later leaves it", () => {
     assert.ok(Math.abs(early.held / late.held - 1) < 0.02, `${early.held} and ${late.held} kg`);
     assert.ok(Math.abs(near.held / late.held - 1) < 0.02, `${near.held} for ${late.held} kg`);
