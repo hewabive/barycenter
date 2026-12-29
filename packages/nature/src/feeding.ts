@@ -237,6 +237,11 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     fresh,
     gas: planet.gas,
   });
+  const leap = (eater: Eater, at: number) => {
+    eater.recorder.stay(at);
+    eater.recorder.leap(nowOf(eater, at));
+    eater.leapt = null;
+  };
   const settledOn = (planet: Planet): Eater => {
     const known = eaters.get(planet.id);
     if (known !== undefined) {
@@ -499,10 +504,8 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       const grown = planets.map(settledOn);
       const all = [...grown, ...small].sort((one, two) => one.planet.orbit - two.planet.orbit);
       for (const eater of grown) {
-        if (eater.leapt !== null) {
-          eater.recorder.stay(eater.leapt);
-          eater.recorder.leap(nowOf(eater, eater.leapt));
-          eater.leapt = null;
+        if (eater.leapt !== null && eater.leapt < until) {
+          leap(eater, eater.leapt);
         }
       }
       split(all);
@@ -520,7 +523,11 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       gather(grown, until - time);
       time = until;
       for (const eater of grown) {
-        eater.recorder.note(nowOf(eater, time));
+        if (eater.leapt === null) {
+          eater.recorder.note(nowOf(eater, time));
+        } else {
+          leap(eater, time);
+        }
         if (isDue(eater)) {
           tell(eater, eater.planet, time);
           eater.level = isDoubled(eater) ? eater.planet.solids : eater.level;

@@ -310,6 +310,45 @@ test("a body moved between two meals stands in its record as it stood until that
   }
 });
 
+test("a body moved at the very hour a step ends holds in its record from that hour what the step fed it, whether the record ends there, or the body eats on where it stands, or moves again", () => {
+  const time = 1.1 * MEGAYEAR;
+  for (const goes of ["ends", "stays", "moves"]) {
+    const table = tableOf({
+      star: SUN_MASS,
+      near: 0.5 * AU,
+      far: 2 * AU,
+      surfaceAt: () => 100,
+      seeds: [{ mass: 0.1 * EARTH_MASS, orbit: AU }],
+      end: MEGAYEAR,
+      stretch: 0.01,
+    });
+    const feeding = feedingOf(table);
+    const [body] = planetsOf(table.bodies);
+    const { solids, orbit } = body;
+    Object.assign(body, { orbit: 1.05 * orbit, stretch: 0.05 });
+    feeding.moved(body, time);
+    feeding.feed([body], time);
+    const { solids: fed, orbit: seat } = body;
+    assert.ok(fed > 1.02 * solids, `${fed / solids}`);
+    if (goes === "moves") {
+      feeding.moved(body, 1.05 * time);
+    }
+    if (goes !== "ends") {
+      feeding.feed([body], 1.1 * time);
+    }
+    const growth = feeding.told().growths.get(0) ?? [];
+    const [before, after] = [1 - 1e-9, 1].map((share) => gatheredAt(growth, share * time));
+    assert.ok(
+      near(solidsIn(before), solids, 1e-12),
+      `${goes}: ${solidsIn(before) / solids} before`,
+    );
+    assert.ok(near(solidsIn(after), fed, 1e-12), `${goes}: ${solidsIn(after) / fed} at the hour`);
+    assert.ok(near(before.orbit, orbit, 1e-6) && near(after.orbit, seat, 1e-12), goes);
+    const held = solidsIn(growth[growth.length - 1]);
+    assert.ok(near(held, body.solids, 1e-12), `${goes}: ${held / body.solids} at the end`);
+  }
+});
+
 test("ground that holds less than one planetesimal is bare: a body in it stands as it stood, however little it is", () => {
   const [near, far] = [0.95 * AU, 1.05 * AU];
   const area = Math.PI * (far ** 2 - near ** 2);
