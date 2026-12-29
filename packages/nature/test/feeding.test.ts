@@ -695,22 +695,23 @@ test("an earlier age tells the past a later one does: the same meetings at the s
   }
 });
 
-const readIn = new Map<number, Body[][]>();
-const readsOf = (seed: number) => {
-  const star = 0.2 * SUN_MASS;
+const readIn = new Map<string, Body[][]>();
+const readsOf = (seed: number, suns: number) => {
+  const star = suns * SUN_MASS;
+  const key = `${suns} ${seed}`;
   const reads =
-    readIn.get(seed) ??
+    readIn.get(key) ??
     [0.1, 1, 5].map((age) => sketchSystem(seed, { star, age: age * GIGAYEAR }).bodies);
-  readIn.set(seed, reads);
+  readIn.set(key, reads);
   return reads;
 };
 const levelsOf = ({ before, mass, lost }: Physics) => [
   ...(before ?? []).map((level) => ({ done: level.done, mass: level.mass })),
   { done: null, mass: mass + lost },
 ];
-const recordsIn = (seed: number, isAsked: (gas: number) => boolean) => {
+const recordsIn = (seed: number, isAsked: (gas: number) => boolean, suns = 0.2) => {
   let [read, grew, late] = [0, 0, 0];
-  const reads = readsOf(seed);
+  const reads = readsOf(seed, suns);
   for (const [at, early] of reads.entries()) {
     for (const { name, parent, freed, physics } of reads.slice(at + 1).flat()) {
       const first = early.find((body) => body.name === name)?.physics;
@@ -748,7 +749,11 @@ test("a planet with a ground has one record of its growth at whatever age its sy
 });
 
 test("a planet with a ground and a hundredth of gas or more has one record of its growth too", () => {
-  const found = [4, 7].map((seed) => recordsIn(seed, (gas) => gas >= GAS_BEARING));
+  const found = [
+    [0.2, 7],
+    [0.4, 5],
+    [0.4, 8],
+  ].map(([suns, seed]) => recordsIn(seed, (gas) => gas >= GAS_BEARING, suns));
   const [read, grew] = (["read", "grew"] as const).map((key) =>
     sumOf(found.map((one) => one[key])),
   );

@@ -599,6 +599,24 @@ test("from 0.1 to 3 AU the gas is pressed outward only where it begins to stir i
   }
 });
 
+test("the last gas inside the rim of a disk cut by a companion lies as steady beside the gas before it as time goes on, and does not swing from step to step", () => {
+  for (const [suns, apart] of [
+    [1, 15],
+    [1, 100],
+    [2, 15],
+  ]) {
+    const mate = { mass: 0.5 * suns * SUN_MASS, orbit: apart * AU, stretch: 0.3 };
+    const disk = gasDiskOf(shining(suns), cloudOf(3), 0.5, mate);
+    const [before, last] = disk.level.cells.places.slice(-2);
+    const ratios = Array.from({ length: 300 }, (_, read) => {
+      const time = 2e4 * YEAR * 1.01 ** read;
+      return Math.log(disk.surfaceAt(last, time) / disk.surfaceAt(before, time));
+    });
+    const most = Math.max(...ratios.slice(1).map((ratio, at) => Math.abs(ratio - ratios[at])));
+    assert.ok(most < 0.05, `${suns} Suns, a mate at ${apart} AU: ${most}`);
+  }
+});
+
 test("while a cloud falls, what feeds the star neither jumps as the rim of its disk passes from cell to cell nor swings as its face is read anew", () => {
   const reads = 160;
   for (const suns of [0.2, 1, 2]) {

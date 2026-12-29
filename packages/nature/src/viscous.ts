@@ -459,6 +459,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     });
     missAt(value);
   };
+  const isWalled = (cell: number) => cell > 0 && (cell < count - 1 || !open);
   const stirUp = (cell: number, now: number, lying: number) => {
     climbs[cell] = 0;
     const calm = stirring + gusts[cell];
@@ -471,7 +472,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const { heat: warm, warmth } = settled;
     const stir = stirredBy(settled.stir, warm);
     [stirs[cell], heat[cell], warmths[cell]] = [stir, warm, warmth];
-    if (stir > calm && cell > 0 && cell < count - 1) {
+    if (stir > calm && isWalled(cell)) {
       settle(cell, lying * (1 + NUDGED.by), now, warm);
       const nudged = stirredBy(settled.stir, settled.heat);
       const climb = Real.log((nudged * settled.heat) / (stir * warm)) / NUDGED.log;
@@ -479,8 +480,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     }
   };
 
-  const isHot = (cell: number) =>
-    heat[cell] > DRAWN.from && about[cell] > 0 && cell > 0 && cell < count - 1;
+  const isHot = (cell: number) => heat[cell] > DRAWN.from && about[cell] > 0 && isWalled(cell);
   const [hotHeat, hotStirs] = [new Float64Array(count), new Float64Array(count)];
   const keepHot = () => {
     for (let cell = 0; cell < count; cell++) {
