@@ -28,24 +28,24 @@ Tests: `packages/nature/test/midplane.test.ts`, `forming.test.ts`, `dust.test.ts
 
 - It sets made disks beside measured ones; the game does not read it. Each ring shines by its own grains, up to the size they reach there (`grainsAt`), their number falling as the 3.5 power of the size where they break and the 2.5 where they drift (Zormpas and others 2022, their section 2), through the depth they lie in and at the heat of the middle. What grains take in and turn aside is the table of Birnstiel and others (2018), what a slab of them sends out their equations 10 and 15 to 19.
 - Those grains are compact, of ice, silicates, iron sulfide and organic matter, half organic by mass without the ice; the dust of comet 67P is some 45 percent so (Bardyn and others 2017). Works that take amorphous carbon do so because drifting dust then meets the sizes and slopes measured (Zormpas and others 2022; Delussu and others 2024), so by what it is to explain.
-- With their grains smooth disks of 1 to 3 million years shine 2.8 to 7.5 times brighter at 0.89 mm, those with a gap 2.6 to 2.7 times round a Sun, 2.6 to 2.9 round half and 3.0 to 7.5 round 0.2 (computed here).
-- **The slope of that light** is a check of the grains. From 225 to 338 GHz it is 0.44, 0.53, 0.50 and 0.33 steeper than the fit of Ansdell and others (2018, their equation 3) in Lupus, for disks up to 1, 3, 10 and 100 mJy at 1.33 mm and 150 pc (96 disks of a kind round each of 0.2, 0.5 and 1 Suns, computed here). Close enough is 0.35, what a tenth of the flux makes in either band, so all but the brightest are out. With grains of amorphous carbon it is 0.06, 0.07, 0.14 and −0.02.
+- With their grains smooth disks of 1 to 3 million years shine 2.8 to 7.5 times brighter at 0.89 mm, those with a gap 2.7 to 3.1 times (computed here).
+- **The slope of that light** is a check of the grains. From 225 to 338 GHz it is 0.25, 0.37, 0.47 and 0.39 steeper than the fit of Ansdell and others (2018, their equation 3) in Lupus, for disks up to 1, 3, 10 and 100 mJy at 1.33 mm and 150 pc (96 disks of a kind round each of 0.2, 0.5 and 1 Suns, computed here). Close enough is 0.35, what a tenth of the flux makes in either band, so all but the faintest are out. With grains of amorphous carbon it is −0.12, −0.04, 0.10 and 0.02.
 - **Their width at longer waves** is another. Nine tenths of the light of Class I disks lies within 72 AU at 0.87 mm and 32 at 9 (500 stars, computed here). In Orion twice the sigma of a fitted bell, which stands near that share, is 54 and 28 AU on the median of the disks resolved round lone stars (Tobin and others 2020, their table 9). With one opacity for every grain both would be as wide.
 
 ## Given disks
 
-- Known disks are made anew from what is measured of them: the star, the age, the reach of the carbon monoxide (Long and others 2022) and the place of the ring. Its cloud turns faster or slower until ours reaches as far (by Delussu and others 2026); ten times faster it still leaves GW Lup at 159 of 267 AU and TW Hya at 83 of 184. Its other draws and the mass and hour of the gap are ours, each place the middle of six (computed here):
+- Known disks are made anew from what is measured of them: the star, the age, the reach of the carbon monoxide (Long and others 2022) and the place of the ring. Its cloud turns faster or slower until ours reaches as far (by Delussu and others 2026); ten times faster it still leaves GW Lup at 159 of 267 AU and TW Hya at 83 of 184. Its other draws and the hour of the gap are ours, each place the middle of six (computed here):
 
-| In given disks | ours over theirs | scatter | least to most   | by carbon | scatter by carbon |
-| -------------- | ---------------- | ------- | --------------- | --------- | ----------------- |
-| light of rings | 1.1              | 1.02    | 0.0083 to 5.8   | 2.8       | 0.84              |
-| width of rings | 0.76             | 0.17    | 0.44 to 1.7     | 1.0       | 0.25              |
-| dust columns   | 0.056            | 1.28    | 0.00001 to 0.56 | —         | —                 |
+| In given disks | ours over theirs | scatter | least to most  | by carbon | scatter by carbon |
+| -------------- | ---------------- | ------- | -------------- | --------- | ----------------- |
+| light of rings | 0.76             | 1.07    | 0.004 to 5.0   | 2.4       | 0.92              |
+| width of rings | 0.54             | 0.30    | 0.14 to 1.4    | 0.79      | 0.37              |
+| dust columns   | 0.12             | 1.29    | 0.00002 to 1.2 | —         | —                 |
 
 - The scatter is in powers of ten, among the places; the least and the most are by either make of grains.
 - **Rings**: seven of the eight of Dullemond and others (2018, their table 2), at 41 to 120 AU round AS 209, GW Lup, HD 143006 and HD 163296; for Elias 24 no reach is held. Bright and large, they test how a ring holds dust, not how common rings are. Their light at 1.25 mm, and ours, is counted as dust at their heat by 2 cm²/g, which by their word may be wrong by ten either way.
-- The two of HD 143006 are too dim, by 46 and 120: its cloud must turn 3 times slower. In disks as drawn, whose monoxide ends at 166 to 286 AU for 154 to 478, the light of the seven is 0.33 of theirs on the middle, 1.8 by carbon.
-- **Columns**: of Jiang and others (2024, read from their figure 2) at 10, 25 and 40 AU round TW Hya, IM Lup, AS 209 and HD 163296, ours with one gap, inside the innermost ring they mark. The older the disk, the less ours hold: IM Lup has 0.2 to 0.6 of its dust, TW Hya 0.001 and less. At nine of the twelve no wave they use sees through (their figure 4), so the row is shown, never aimed at.
+- The two of HD 143006 are too dim, by 65 and 250: its cloud must turn 3 times slower. In disks as drawn, whose monoxide ends at 164 to 286 AU for 154 to 478, the light of the seven is 0.41 of theirs on the middle, 1.6 by carbon.
+- **Columns**: of Jiang and others (2024, read from their figure 2) at 10, 25 and 40 AU round TW Hya, IM Lup, AS 209 and HD 163296, ours with one gap, inside the innermost ring they mark. The older the disk, the less ours hold: IM Lup has 0.3 to 1.2 of its dust, TW Hya 0.001 and less. At nine of the twelve no wave they use sees through (their figure 4), so the row is shown, never aimed at.
 
 ## Checks
 
@@ -67,8 +67,8 @@ Tests: `packages/nature/test/midplane.test.ts`, `forming.test.ts`, `dust.test.ts
 
 ## Known wrong
 
-- At longer waves the dust of made disks is too dim, from 338 to 225 GHz (above) and beyond. Over 14.4 mJy at 0.89 mm its light goes from 3.1 to 0.89 mm as the 2.57 power of the frequency on the mean, where Lupus shows 2.23 ± 0.06 (Tazzari and others 2021), and a tenth of the flux in either band makes 0.11. At 9 mm it is 2.3 to 3.4 times too dim in Class I and 9 to 12 in Class 0 ([disk-birth](disk-birth.md)).
-- Grains of amorphous carbon would meet the first, with 2.15, and Class 0 at 9 mm, with 0.56 to 0.71 times its light. But they shine 2.3 to 3.4 times as bright as Class I there and 6 times as that of Perseus at 1.3 mm (computed here). The hour and the depth of our gaps come from a work that chose them by such slopes, with those grains (Delussu and others 2024). Which grains disks hold is not settled, so what is counted by its light is judged with both.
+- At longer waves the dust of made disks is too dim, from 338 to 225 GHz (above) and beyond. Over 14.4 mJy at 0.89 mm its light goes from 3.1 to 0.89 mm as the 2.60 power of the frequency on the mean, where Lupus shows 2.23 ± 0.06 (Tazzari and others 2021), and a tenth of the flux in either band makes 0.11. At 9 mm it is 2.3 to 3.4 times too dim in Class I and 9 to 12 in Class 0 ([disk-birth](disk-birth.md)).
+- Grains of amorphous carbon would meet the first, with 2.18, and Class 0 at 9 mm, with 0.56 to 0.71 times its light. But they shine 2.3 to 3.4 times as bright as Class I there and 6 times as that of Perseus at 1.3 mm (computed here). The hour of our gaps comes from a work that chose it by such slopes, with those grains (Delussu and others 2024). Which grains disks hold is not settled, so what is counted by its light is judged with both.
 - TW Hya and the disk of Flock and others are a fifth colder here than theirs.
 - Past some 150 AU the face stands too high: at 0.28 of the distance round RXJ 1615 at 164 AU, where 0.168 is seen (computed here). There the small dust settles, or is less.
 - No part of the face throws a shadow on what lies behind it, and scattered light does not count. So where the gas thins fast outward the middle falls to the heat of its cloud.

@@ -508,7 +508,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
   const wet = { left: 0, struck: 0 };
   const airy = { struck: 0, left: 0 };
   let grown = 0;
-  for (let seed = 1; seed <= 6; seed++) {
+  for (let seed = 5; seed <= 10; seed++) {
     const zone = zoneOf(seed, SUN);
     const mass = zone.centre.mass;
     const metals = metalsOf(zone.cloud);

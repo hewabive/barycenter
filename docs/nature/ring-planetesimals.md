@@ -1,6 +1,6 @@
 # The planetesimals of clumps
 
-How pebbles that lie thick beside the gas fall together to planetesimals, in the ring of a gap and anywhere else, and what dust passes a gap. The gap is in [disk-1d](disk-1d.md), the dust and the planetesimals that traps make in [dust](dust.md), what becomes of them in [forming](forming.md).
+How pebbles that lie thick beside the gas fall together to planetesimals, in the ring of a gap and anywhere else, and what dust passes a gap. The gap is in [disk-gap](disk-gap.md), the dust and the planetesimals that traps make in [dust](dust.md), what becomes of them in [forming](forming.md).
 Code: `packages/nature/src/dust.ts` (`neededAt`, `clumpOf`, `CLUMPING`, `CELLS`).
 Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`.
 

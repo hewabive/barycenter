@@ -1,4 +1,5 @@
 import { bell, type Mixture } from "./cloud.ts";
+import { isolationOf, pressureFallOf } from "./cores.ts";
 import { TURBULENCE } from "./disks.ts";
 import {
   GRAINS,
@@ -15,7 +16,6 @@ import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
   DALTON,
-  EARTH_MASS,
   GAS_WEIGHT,
   GRAVITY,
   SUN_MASS,
@@ -24,6 +24,7 @@ import {
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import { solidsOf } from "./solids.ts";
+import { bracketedRoot } from "./solve.ts";
 import { DRIVE } from "./torque.ts";
 import { type Flows, fallOf, type Level, type Local, landedIn } from "./viscous.ts";
 
@@ -39,7 +40,7 @@ export interface Traps {
 export interface Gap {
   hour: number;
   ring: number;
-  mass: number;
+  mass?: number;
 }
 
 export interface DustSetup {
@@ -115,11 +116,10 @@ export const GAPS = {
   share: 0.65,
   rings: { middle: 35 * ASTRONOMICAL_UNIT, steep: 1.25, wide: 0.55 },
   hours: [0.1e6 * YEAR, 0.4e6 * YEAR],
-  masses: [150 * EARTH_MASS, 1050 * EARTH_MASS],
   deep: 0.04,
   reach: 7,
 };
-const SETTLED = 6;
+const STAND_CLOSE = 1e-6;
 const GAP_SALT = 0x1f83d9ab;
 const RINGED_SALT = 0x5be0cd19;
 const SHAKEN = { everyWay: 2.6, least: 1e-3 };
@@ -183,11 +183,10 @@ const CELLS = 2;
 
 export function gapOf(star: number, luck: number): Gap {
   const random = createRandom(luck ^ GAP_SALT);
-  const between = ([least, most]: number[]) => least + (most - least) * random.next();
+  const [least, most] = GAPS.hours;
   const { middle, steep, wide } = GAPS.rings;
   return {
-    hour: between(GAPS.hours),
-    mass: between(GAPS.masses),
+    hour: least + (most - least) * random.next(),
     ring: middle * Real.pow(star / SUN_MASS, steep) * Real.pow(10, wide * bell(random)),
   };
 }
@@ -390,17 +389,21 @@ export function dustOf(
     }
   };
 
-  const heightAt = (orbit: number) => {
-    level.readAt(orbit, time, local);
-    return Math.sqrt(squaredSoundOf(local.heat)) / (turnAt(orbit) * orbit);
-  };
-
   const dig = ({ ring, mass }: Gap) => {
-    let orbit = ring;
-    for (let turn = 0; turn < SETTLED; turn++) {
-      orbit = ring / (1 + wallOf(mass / star, heightAt(orbit), stirring));
-    }
-    const gappedAt = gappedOf(mass / star, heightAt(orbit), stirring);
+    const diggerAt = (orbit: number) => {
+      level.readAt(orbit, time, local);
+      const height = Math.sqrt(squaredSoundOf(local.heat)) / (turnAt(orbit) * orbit);
+      const fall = pressureFallOf(local.surfaceFall, local.heatFall);
+      return { height, ratio: (mass ?? isolationOf(height, stirring, fall, star)) / star };
+    };
+    const lacking = (orbit: number) => {
+      const { ratio, height } = diggerAt(orbit);
+      return ring - orbit * (1 + wallOf(ratio, height, stirring));
+    };
+    const nearest = ring / Real.exp((RINGING.count + 1) * RINGING.stride);
+    const orbit = bracketedRoot(lacking, nearest, ring, STAND_CLOSE * ring, null).value;
+    const { ratio, height } = diggerAt(orbit);
+    const gappedAt = gappedOf(ratio, height, stirring);
     leftAt = (at) => gappedAt(at / orbit - 1).left;
     for (const [at, middle] of places.entries()) {
       dips[at] = leftAt(middle);

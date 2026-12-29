@@ -40,7 +40,7 @@ import {
 } from "../src/physics.ts";
 import { type Flows, type Level, levelOf } from "../src/viscous.ts";
 import { COARSE } from "./disks.ts";
-import { type Band, MAKES, type Make, opacityOf, planckOf, slabOf } from "./shine.ts";
+import { type Band, MAKES, opacityOf, planckOf, slabOf } from "./shine.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -631,16 +631,41 @@ test("gaps in the gas are as wide as the runs of Zhang and others 2018 by their 
   assert.equal(counted, 27);
 });
 
-test("the hours of gaps and what digs them are drawn evenly between the ends of the set of Delussu and others 2024", () => {
-  const gaps = Array.from({ length: 4000 }, (_, luck) => gapOf(SUN_MASS, luck));
-  for (const [key, [least, most]] of [
-    ["hour", GAPS.hours],
-    ["mass", GAPS.masses],
-  ] as ["hour" | "mass", number[]][]) {
-    const drawn = gaps.map((gap) => (gap[key] - least) / (most - least)).sort((a, b) => a - b);
-    assert.ok(drawn[0] >= 0 && drawn[drawn.length - 1] <= 1, key);
-    const off = Math.max(...drawn.map((share, index) => Math.abs(share - index / drawn.length)));
-    assert.ok(off < 0.03, `${key}: ${off}`);
+test("the hours of gaps are drawn evenly between the ends of the set of Delussu and others 2024", () => {
+  const [least, most] = GAPS.hours;
+  const drawn = Array.from({ length: 4000 }, (_, luck) => gapOf(SUN_MASS, luck).hour)
+    .map((hour) => (hour - least) / (most - least))
+    .sort((a, b) => a - b);
+  assert.ok(drawn[0] >= 0 && drawn[drawn.length - 1] <= 1);
+  const off = Math.max(...drawn.map((share, index) => Math.abs(share - index / drawn.length)));
+  assert.ok(off < 0.03, `${off}`);
+});
+
+test("a gap is as deep as the least body that holds pebbles digs it, by equations 10 and 11 of Bitsch and others 2018 where that body stands, and its ring lies where it is asked", () => {
+  const cloud = cloudOf(3);
+  const { level } = gasDiskOf(star, cloud, 0.5);
+  const hour = 0.25 * MEGAYEAR;
+  const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+  for (const ring of [8, 25, 60].map((orbit) => orbit * AU)) {
+    const dust = dustOf(level, SUN_MASS, sharesOf(cloud), { gap: { hour, ring } });
+    dust.advance(1.001 * hour);
+    let [stand, left] = [0, 1];
+    for (let orbit = ring / 2; orbit < ring; orbit *= 1.0002) {
+      if (dust.leftAt(orbit) < left) {
+        [stand, left] = [orbit, dust.leftAt(orbit)];
+      }
+    }
+    level.readAt(stand, hour, place);
+    const thin = (BOLTZMANN * place.heat * stand) / (GAS_WEIGHT * DALTON * GRAVITY * SUN_MASS);
+    const height = Math.sqrt(thin);
+    const fall = place.surfaceFall + place.heatFall / 2 + 1.5;
+    const churned = 0.34 * (Math.log(1e-3) / Math.log(TURBULENCE)) ** 4 + 0.66;
+    const earths = 25 * churned * (height / 0.05) ** 3 * (1 + (fall - 2.5) / 6);
+    const ratio = (earths * EARTH_MASS) / SUN_MASS;
+    const told = 1 / (1 + (0.04 * ratio ** 2) / height ** 5 / TURBULENCE);
+    assert.ok(Math.abs(left / told - 1) < 0.01, `${ring / AU} AU: ${left} for ${told}`);
+    const wall = ring / stand / (1 + wallOf(ratio, height, TURBULENCE));
+    assert.ok(Math.abs(wall - 1) < 0.01, `${ring / AU} AU: ${wall}`);
   }
 });
 
@@ -974,7 +999,7 @@ test("cores in a ring share what they sweep from it by how fast they sweep, and 
   assert.ok(fallen >= taken * (1 - 1e-9), `${fallen / taken}`);
 });
 
-const GAPPED = { hour: 0.25 * MEGAYEAR, ring: 25 * AU, mass: 600 * EARTH_MASS };
+const GAPPED = { hour: 0.25 * MEGAYEAR, ring: 25 * AU };
 
 test("a gap holds a ring of dust at its outer wall that smooth disks lose sooner, by cells four times narrower the same within a third, and its books close", () => {
   const cloud = cloudOf(3);
@@ -1021,7 +1046,7 @@ const LUPUS: { far: number; bands: [Band, number][] } = {
   ],
 };
 
-const lightOf = (suns: number, seed: number, isRinged: boolean, make: Make) => {
+const lightsOf = (suns: number, seed: number, isRinged: boolean) => {
   const drawn = cloudOf(seed);
   const mass = suns * SUN_MASS;
   const lit = {
@@ -1040,7 +1065,7 @@ const lightOf = (suns: number, seed: number, isRinged: boolean, make: Make) => {
       return [];
     }
     dust.advance(time);
-    const seen = LUPUS.bands.map(() => 0);
+    const seen = MAKES.map(() => LUPUS.bands.map(() => 0));
     for (let near = 0.05 * AU; near < 1000 * AU; near *= wider) {
       const orbit = near * Math.sqrt(wider);
       level.readAt(orbit, time, place);
@@ -1050,22 +1075,27 @@ const lightOf = (suns: number, seed: number, isRinged: boolean, make: Make) => {
       }
       const sky = (Math.PI * near * near * (wider * wider - 1)) / LUPUS.far ** 2;
       for (const [index, [band, frequency]] of LUPUS.bands.entries()) {
-        const share = slabOf(solid, opacityOf(make, band, grains));
-        seen[index] += sky * share * planckOf(frequency, place.heat);
+        for (const [which, make] of MAKES.entries()) {
+          const share = slabOf(solid, opacityOf(make, band, grains));
+          seen[which][index] += sky * share * planckOf(frequency, place.heat);
+        }
       }
     }
     const [[, high], [, low]] = LUPUS.bands;
-    return [{ slope: Math.log(seen[0] / seen[1]) / Math.log(high / low), flux: 1e29 * seen[1] }];
+    return [
+      seen.map(([short, long]) => ({
+        slope: Math.log(short / long) / Math.log(high / low),
+        flux: 1e29 * long,
+      })),
+    ];
   });
 };
 
 test("the light of made disks falls with its wavelength as Ansdell and others 2018 fit it in Lupus, the faster the fainter it is, within what a tenth of the flux makes in either band, over the span of two makes of grains", () => {
-  const lights = MAKES.map((make) =>
-    [0.2, 0.5, 1].flatMap((suns) =>
-      Array.from({ length: 24 }, (_, seed) =>
-        lightOf(suns, seed + 1, seed + 0.5 < 24 * GAPS.share, make),
-      ).flat(),
-    ),
+  const lights = [0.2, 0.5, 1].flatMap((suns) =>
+    Array.from({ length: 48 }, (_, seed) =>
+      lightsOf(suns, seed + 1, seed + 0.5 < 48 * GAPS.share),
+    ).flat(),
   );
   const close = (Math.SQRT2 * 0.1) / Math.log(338 / 225.4);
   for (const [least, most] of [
@@ -1074,8 +1104,10 @@ test("the light of made disks falls with its wavelength as Ansdell and others 20
     [3, 10],
     [10, 100],
   ]) {
-    const off = lights.map((lit) => {
-      const here = lit.filter(({ flux }) => flux >= least && flux < most);
+    const off = MAKES.map((_, which) => {
+      const here = lights
+        .map((lit) => lit[which])
+        .filter(({ flux }) => flux >= least && flux < most);
       assert.ok(here.length > 8, `${here.length} disks of ${least} to ${most} mJy`);
       const over = here.map(
         ({ flux, slope }) => slope - Math.max(2.19, 2.62 - 0.55 * Math.log10(flux)),

@@ -722,13 +722,12 @@ test("a planet with a ground has one record of its growth at whatever age its sy
   );
 });
 
-const GASSY =
-  "issue #000: a planet with a hundredth of gas or more has no levels told, though its air is too thin to wrap it";
-test("a planet with a ground and a hundredth of gas or more has one record of its growth too", {
-  todo: GASSY,
-}, () => {
-  const { read } = recordsIn(4, (gas) => gas >= GAS_BEARING);
-  assert.ok(read > 0);
+test("a planet with a ground and a hundredth of gas or more has one record of its growth too", () => {
+  const found = [4, 7].map((seed) => recordsIn(seed, (gas) => gas >= GAS_BEARING));
+  const [read, grew] = (["read", "grew"] as const).map((key) =>
+    sumOf(found.map((one) => one[key])),
+  );
+  assert.ok(read > 3 && grew > 0, `${read} bodies read twice, ${grew} grown between`);
 });
 
 const heldAtFirst = ({ mass = 0, levels = [] }: GivenPlanet) => mass * (levels[0]?.mass ?? 0);

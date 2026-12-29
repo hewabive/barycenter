@@ -27,11 +27,11 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [disk-drive](disk-drive.md): what moves the gas
 - [disk-gas](disk-gas.md): mass, reach and infall against measured disks
 - [disk-winds](disk-winds.md): of X-rays, ionizing and far ultraviolet light
-- [disk-end](disk-end.md): lives of disks against those measured
+- [disk-end](disk-end.md): lives of disks
 - [disk-regions](disk-regions.md): disks kept and stars fed in young regions
 - [disk-heat](disk-heat.md): heat and height of the gas
 - [disk-light](disk-light.md)
-- [disk-1d](disk-1d.md): the gas followed along its radius
+- [disk-1d](disk-1d.md): the gas along its radius; [the gap some have](disk-gap.md)
 - [dust](dust.md): planetesimals, [of clumps](ring-planetesimals.md); [baking](baking.md)
 - [dry-rock](dry-rock.md): where inner rock is born
 - [cores](cores.md): one core in the gas: its pebbles, planetesimals, gas and steps

@@ -480,7 +480,11 @@ const DISKS: Entry[] = [
     ["Delussu and others 2024"],
     "sizes and slopes of dust disks, taken at second hand from samples that lean to the bright and the large",
     { sheet: "none", where: "on `docs/nature/dust.md`" },
-    { spent: [{ constant: "GAPS", file: "src/dust.ts", how: "the gaps are chosen by them" }] },
+    {
+      spent: [
+        { constant: "GAPS", file: "src/dust.ts", how: "the hours of the gaps are chosen by them" },
+      ],
+    },
   ),
   lone(
     "structured",
@@ -490,7 +494,7 @@ const DISKS: Entry[] = [
     "disks with a ring past 25 AU by the mass of the star, and with one past 4 AU in Lupus, pairs among theirs and holes that companions dig",
     {
       sheet: "none",
-      where: "on `docs/nature/disk-1d.md`",
+      where: "on `docs/nature/disk-gap.md`",
       theirs: "0.13 M^1.46 + 0.20 M^0.57; 23 of 62",
     },
     {
