@@ -38,12 +38,12 @@ Tests: `packages/nature/test/nebula.test.ts`, `cloud.test.ts`, `viscous.test.ts`
 
 | class | measured | our grains | carbon   |
 | ----- | -------- | ---------- | -------- |
-| 0     | 53, 0.31 | 45, 0.35   | 64, 0.36 |
-| I     | 48, 0.32 | 67, 0.21   | 97, 0.20 |
-| flat  | 39, 0.27 | 54, 0.19   | 73, 0.18 |
+| 0     | 62, 0.25 | 45, 0.35   | 64, 0.36 |
+| I     | 54, 0.30 | 67, 0.21   | 97, 0.20 |
+| flat  | 46, 0.26 | 54, 0.19   | 73, 0.18 |
 
-- Theirs are counted here from the 329 radii; their text gives 48, 38 and 31 (their table 10).
-- Close enough is a factor of two, that of the turn itself between the envelopes; carbon in Class I stands at 2.0.
+- Theirs are counted here from the 204 radii of lone stars, as ours are. Their own medians for these are 55, 38 and 38 (their table 10).
+- Close enough is a factor of two, that of the turn itself between the envelopes; carbon in Class I stands at 1.8.
 - Theirs do not follow the light of the protostar: they go as its 0.01 ± 0.02 power over 326 disks (computed here). Ours of Class I go as the −0.06 power of the mass of the star by our grains, where the field's edge alone would have them go as the 0.33, and would spread them by 0.15 only (computed here).
 - The monoxide of older disks is held beside its measured reach in [disk-gas](disk-gas.md). In Lupus it goes as the 0.2 ± 0.2 power of the star (computed here from Sanchis and others 2021, their table 2, 33 disks of 0.1 to 2 Suns), ours of 0.3 to 1 Sun as the 0.59 and by the field's edge as the 0.72 (computed here).
 

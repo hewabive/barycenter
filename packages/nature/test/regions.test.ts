@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { ASTRONOMICAL_UNIT, SUN_GLOW, SUN_MASS } from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
 import { SHELTERED } from "../src/viscous.ts";
 import {
   BY_MASS,
@@ -14,6 +15,7 @@ import {
   manaraOf,
   ORION,
   SMALLEST,
+  seatOf,
   seenIn,
   standingIn,
   TAURUS,
@@ -60,6 +62,25 @@ test("a share counted by two tests is held to the nearer", () => {
   const theirs = { share: 0.1, error: 0.01 };
   assert.equal(whereAt(foundOf(0.5), theirs), "out");
   assert.equal(whereAt(foundOf(0.5), { ...theirs, second: [0.4, 0.05] }), "within");
+});
+
+test("stars of a region whose light is given by its span stand in it, two of three between its ends and half on either side of its middle", () => {
+  for (const { region } of FEEDING) {
+    const { light } = region;
+    if (light === null || typeof light !== "object" || "births" in light) {
+      continue;
+    }
+    const dice = createRandom(1);
+    const seats = Array.from({ length: 4000 }, () => seatOf(light, dice).light ?? 0);
+    const under = (most: number) => seats.filter((one) => one < most).length / seats.length;
+    for (const [end, share] of [
+      [light.low, 0.16],
+      [light.middle, 0.5],
+      [light.high, 0.84],
+    ]) {
+      assert.ok(Math.abs(under(end) - share) < 0.02, `${region.name}: ${under(end)} under ${end}`);
+    }
+  }
 });
 
 test("stars laid once are read at another age as stars laid at that age", () => {
@@ -114,14 +135,14 @@ const FEEDING_TODO: Record<string, string> = {
   "Upper Scorpius from 0.25 to 2 Suns":
     "issue #100: 20 in 100 feed at 6.3 million years, where 7 are counted",
   "sigma Orionis from 0.25 to 2 Suns":
-    "issue #100: 78 in 100 feed at 2.5 million years, where 30 are counted",
+    "issue #100: 68 in 100 feed at 2.5 million years, where 30 are counted",
 };
 
 for (const {
   region: { name, light, age },
   counted,
 } of FEEDING) {
-  test(`stars and pairs in the light of ${name} feed as often as Mohanty and others and Fedele and others count them there`, async (t) => {
+  test(`stars and pairs in the light of ${name} feed as often as they are counted there`, async (t) => {
     for (const { suns, over, share, error } of counted) {
       const stars = seenIn(light, age, suns);
       const bin = `from ${suns.join(" to ")} Suns`;

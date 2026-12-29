@@ -112,6 +112,7 @@ const ROSENTHAL = ["Rosenthal and others 2022"];
 const TYCHONIEC = ["Tychoniec and others 2020"];
 const TOBIN = ["Tobin and others 2020"];
 const WILLIAMS = ["Williams and others 2019"];
+const ROUND_LONE = "round stars they find no companion of, as ours are";
 const TAKEN_DOWN =
   "the median of brighter disks taken down to that of all, with some light of hot gas in it";
 const BOTH = "ours is read with two makes of grains and is out only when it is out by both";
@@ -314,6 +315,12 @@ const DISKS: Entry[] = [
   ]),
   ...counted(
     "B",
+    ["Sicilia-Aguilar and others 2005"],
+    "106 members of its two middle fields, their light reckoned from its one bright star",
+    ["feeds-trumpler-37-0.4"],
+  ),
+  ...counted(
+    "B",
     ["Luhman and others 2008"],
     "some 200 members in three bins",
     ["0.1", "0.3", "1"].map((least) => `mass-chamaeleon-i-${least}`),
@@ -362,18 +369,18 @@ const DISKS: Entry[] = [
     "orion-0-0.87",
     "A",
     TOBIN,
-    "133 disks of Class 0, 8 of them limits",
+    `71 disks of Class 0, 8 of them limits, ${ROUND_LONE}`,
     "0 of Orion at 0.87 mm, mJy",
-    [42, 34, 52],
+    [57.4, 44, 75],
     [{ ...TURNED, part: true }],
   ),
   young(
     "orion-0-9",
     "B",
     TOBIN,
-    `140 disks of Class 0, 18 of them limits, ${TAKEN_DOWN}`,
+    `73 disks of Class 0, 10 of them limits, ${ROUND_LONE}, ${TAKEN_DOWN}`,
     "0 of Orion at 9 mm, µJy",
-    [161, 116, 223],
+    [195, 127, 300],
   ),
   young(
     "perseus-1.3",
@@ -395,42 +402,42 @@ const DISKS: Entry[] = [
     "orion-0.87",
     "A",
     TOBIN,
-    "150 disks of Class I, 20 of them limits",
+    `110 disks of Class I, 19 of them limits, ${ROUND_LONE}`,
     "I of Orion at 0.87 mm, mJy",
-    [16, 13, 19.6],
+    [12.2, 9.7, 15.3],
     [{ ...TURNED, part: true }],
   ),
   young(
     "orion-9",
     "B",
     TOBIN,
-    `59 disks of Class I, 16 of them limits, ${TAKEN_DOWN}`,
+    `36 disks of Class I, 10 of them limits, ${ROUND_LONE}, ${TAKEN_DOWN}`,
     "I of Orion at 9 mm, µJy",
-    [79, 53, 117],
+    [72, 43, 120],
   ),
   young(
     "orion-flat-0.87",
     "A",
     TOBIN,
-    "132 disks with a flat spectrum, 14 of them limits",
+    `79 disks with a flat spectrum, 12 of them limits, ${ROUND_LONE}`,
     "Flat of Orion at 0.87 mm, mJy",
-    [13.1, 10.7, 16.1],
+    [14.6, 11, 19],
     [{ ...TURNED, part: true }],
   ),
   young(
     "orion-flat-9",
     "B",
     TOBIN,
-    `35 disks with a flat spectrum, 9 of them limits, ${TAKEN_DOWN}`,
+    `17 disks with a flat spectrum, 6 of them limits, ${ROUND_LONE}, ${TAKEN_DOWN}`,
     "Flat of Orion at 9 mm, µJy",
-    [89, 52, 151],
+    [99, 48, 200],
   ),
   lone(
     "radii-orion",
     2,
     "B",
     TOBIN,
-    "radii of Class I",
+    "radii of Class I round lone stars",
     { sheet: "none", where: "on `docs/nature/disk-landing.md`" },
     { spent: [TURNED] },
   ),
@@ -471,7 +478,7 @@ const DISKS: Entry[] = [
     2,
     "B",
     ["Delussu and others 2024"],
-    "sizes and slopes of dust disks, taken at second hand",
+    "sizes and slopes of dust disks, taken at second hand from samples that lean to the bright and the large",
     { sheet: "none", where: "on `docs/nature/dust.md`" },
     { spent: [{ constant: "GAPS", file: "src/dust.ts", how: "the gaps are chosen by them" }] },
   ),
@@ -480,7 +487,7 @@ const DISKS: Entry[] = [
     2,
     "B",
     ["van der Marel and Mulders 2021", "Guerra-Alvarado and others 2025"],
-    "disks with a ring past 25 AU by the mass of the star, and with one past 4 AU in Lupus",
+    "disks with a ring past 25 AU by the mass of the star, and with one past 4 AU in Lupus, pairs among theirs and holes that companions dig",
     {
       sheet: "none",
       where: "on `docs/nature/disk-1d.md`",

@@ -44,7 +44,7 @@ const SOUGHT = { steps: 200, each: 0.1 };
 
 export const GROUPS: Record<string, string> = {
   feeds:
-    "Stars that take in gas (Mohanty and others 2005, their section 5.4; sigma Orionis and 25 Orionis by Fedele and others 2010, their table 2)",
+    "Stars that take in gas (Mohanty and others 2005, their section 5.4; sigma Orionis and 25 Orionis by Fedele and others 2010, their table 2; Trumpler 37 by Sicilia-Aguilar and others 2005, their section 3.4)",
   warm: "Stars with warm dust, seen under 10 µm (Ribas and others 2015, their table A.1)",
   cool: "Stars with dust seen at 24 µm (Ribas and others 2015, their table A.1)",
   mass: "Stars with a disk by their mass (Luhman and others 2008, their table 10)",
@@ -196,7 +196,10 @@ function lightShown(light: Lit): string {
   if (light === null) {
     return "as drawn";
   }
-  return typeof light === "number" ? `${light}` : "by its history";
+  if (typeof light === "number") {
+    return `${light}`;
+  }
+  return "births" in light ? "by its history" : `${light.middle} (${light.low} to ${light.high})`;
 }
 
 function lineOf({ id, region, suns, ages, theirs }: Ask, { at, span, until }: Answer): string {

@@ -11,6 +11,7 @@ import {
   type Sent,
   sentTo,
 } from "../src/nebula.ts";
+import { deviateOf } from "../src/normal.ts";
 import { ASTRONOMICAL_UNIT, clearOf, GRAVITY, SUN_GLOW, SUN_MASS, YEAR } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
 import { solidsOf } from "../src/solids.ts";
@@ -26,7 +27,13 @@ export interface History {
   births: { at: number; share: number; half: number }[];
 }
 
-export type Lit = number | History | null;
+export interface Spread {
+  low: number;
+  middle: number;
+  high: number;
+}
+
+export type Lit = number | Spread | History | null;
 
 export interface Region {
   name: string;
@@ -68,8 +75,21 @@ export const SCORPIUS = { name: "Upper Scorpius", light: 20, age: 6.3 } satisfie
 const CHAMAELEON_II = { name: "Chamaeleon II", light: 2.8, age: 2 } satisfies Region;
 const SERPENS = { name: "Serpens", light: 3.9, age: 2 } satisfies Region;
 const CORONA = { name: "Corona Australis", light: 9.9, age: 2 } satisfies Region;
-const SIGMA_ORIONIS = { name: "sigma Orionis", light: 233, age: 2.5 } satisfies Region;
-const LAMBDA_ORIONIS = { name: "lambda Orionis", light: 537, age: 4 } satisfies Region;
+const SIGMA_ORIONIS = {
+  name: "sigma Orionis",
+  light: { low: 129, middle: 233, high: 1179 },
+  age: 2.5,
+} satisfies Region;
+const LAMBDA_ORIONIS = {
+  name: "lambda Orionis",
+  light: { low: 100, middle: 537, high: 3139 },
+  age: 4,
+} satisfies Region;
+const TRUMPLER_37 = {
+  name: "Trumpler 37",
+  light: { low: 48, middle: 110, high: 234 },
+  age: 4,
+} satisfies Region;
 const ORIONIS_25 = { name: "25 Orionis", light: 18, age: 8.5 } satisfies Region;
 
 const LINE = { active: -3.3, power: 1.13, level: 1.74, freed: 1.25 };
@@ -117,6 +137,10 @@ export const FEEDING: { region: Region; counted: Fed[] }[] = [
   {
     region: SIGMA_ORIONIS,
     counted: [{ ...SUNLIKE, ages: [2, 6], over: leastWideOf, share: 0.3, error: 0.17 }],
+  },
+  {
+    region: TRUMPLER_37,
+    counted: [{ ...SUNLIKE, suns: [0.4, 2], ages: [3, 5], share: 0.4, error: 0.05 }],
   },
   {
     region: ORIONIS_25,
@@ -256,6 +280,20 @@ export function seatIn({ bared, around, light, births }: History, dice: Random) 
   }
 }
 
+export function lightIn({ low, middle, high }: Spread, share: number): number {
+  const off = deviateOf(share);
+  return middle * (off < 0 ? middle / low : high / middle) ** off;
+}
+
+export function seatOf(light: Lit, dice: Random) {
+  if (light !== null && typeof light === "object") {
+    return "births" in light
+      ? seatIn(light, dice)
+      : { born: 0, hidden: SHELTERED, light: lightIn(light, dice.next()) };
+  }
+  return { born: 0, hidden: SHELTERED, light };
+}
+
 export function diskUnder(
   star: Hearth,
   cloud: Cloud,
@@ -290,10 +328,7 @@ function drawnIn(light: Lit, age: number, range: [number, number]): (seed: numbe
   const [dice, kin, seats] = [createRandom(23), createRandom(24), createRandom(25)];
   return (seed) => {
     const suns = bornIn(range, dice);
-    const seat =
-      light !== null && typeof light === "object"
-        ? seatIn(light, seats)
-        : { born: 0, hidden: SHELTERED, light };
+    const seat = seatOf(light, seats);
     const { born, hidden } = seat;
     const star = starOf(suns * SUN_MASS, (age - born) * MEGAYEAR, dice);
     const { mass } = star.physics;
