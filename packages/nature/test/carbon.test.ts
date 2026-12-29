@@ -87,7 +87,7 @@ import {
 import { probeOf } from "../src/probe.ts";
 import type { Breath, Ledger } from "../src/redox.ts";
 import { type Given, RUNS } from "../src/solar.ts";
-import { MISSES, missesOf, ringOf } from "../src/solve.ts";
+import { MISSES, missesOf, ringOf, shutAlone } from "../src/solve.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 
@@ -1657,6 +1657,27 @@ test("rounds that come back to one they had after others apart from it are a rin
     assert.equal(ringOf(creeping.slice(0, end), alike), null, `creeping, ${end} rounds`);
     assert.equal(ringOf(closing.slice(0, end), alike), null, `closing, ${end} rounds`);
   }
+});
+
+test("a body frozen over whose rounds take turns between ice and open sea ends as its ice alone would, on the runoff of ice and not on that of the sea", () => {
+  const readAt = (runoff: number, thaws: number) => {
+    const held = 1 / (1 + runoff);
+    return { runoff, held, open: held > thaws, gives: held > thaws ? 1 : 0 };
+  };
+  const sea = readAt(0, 0.8);
+  const ice = readAt(sea.gives / 2, 0.8);
+  assert.deepEqual([sea.open, ice.open], [true, false]);
+  const endOf = (ring: (typeof sea)[], thaws: number) =>
+    shutAlone(
+      ring,
+      ({ open }) => open,
+      ({ gives }) => gives,
+      (runoff) => readAt(runoff, thaws),
+    );
+  assert.deepEqual(endOf([sea, ice, sea], 0.8), { runoff: 0, held: 1, open: true, gives: 1 });
+  assert.deepEqual(endOf([sea, ice, sea], 1.2), { runoff: 0, held: 1, open: false, gives: 0 });
+  assert.equal(endOf([ice, ice], 0.8), null);
+  assert.equal(endOf([sea, sea], 0.8), null);
 });
 
 const lateFreezes = [0.216, 0.22, 0.224, 0.228, 0.232, 0.236, 0.24].map((light) => {

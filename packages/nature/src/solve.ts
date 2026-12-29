@@ -182,6 +182,16 @@ export function ringOf<T>(seen: T[], alike: (one: T, other: T) => boolean): T[] 
   return null;
 }
 
+export function shutAlone<T, U>(
+  ring: T[],
+  open: (one: T) => boolean,
+  gives: (one: T) => U,
+  read: (used: U, shut: T) => T,
+): T | null {
+  const shut = ring.findLast((one) => !open(one));
+  return shut === undefined || !ring.some(open) ? null : read(gives(shut), shut);
+}
+
 export function secantPoint<T>(
   start: number,
   lay: (at: number) => T,

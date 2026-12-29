@@ -241,6 +241,7 @@ import {
   ringOf,
   type Solver,
   secantPoint,
+  shutAlone,
 } from "./solve.ts";
 import { amid } from "./spans.ts";
 import {
@@ -2565,6 +2566,21 @@ function shapedIn(
       searched = value.found !== null && isOpen(round) ? "found" : "lost";
       return { ...read, round, used: { wash, cold, over } };
     };
+    const iceAlone = (ring: Rounds[]): Rounds | null =>
+      shutAlone(
+        ring,
+        openOf,
+        ({ round, used }) => ({
+          wash: round.wash,
+          cold: round.zoned.cold,
+          over: overOf(round, used, null),
+        }),
+        (used, shut) => ({
+          ...shut,
+          round: roundOf(frost, used.wash, used.cold, shut.round.zoned.wet, used.over),
+          used,
+        }),
+      );
     const roundsFrom = (from: Rounds, out: (round: Round) => boolean): Rounds => {
       const seen = [from];
       const ringed = (now: Rounds) => (met(now) ? ringOf(seen, alike) : null);
@@ -2631,7 +2647,13 @@ function shapedIn(
         (one, index, rounds) => branched(one, index, rounds) && met(one),
       );
       const taken = seatedOf(
-        last === undefined ? from : (coldest ?? standing ?? seen.findLast(branched) ?? ended),
+        last === undefined
+          ? from
+          : ((frozenOver && ring !== null ? iceAlone(ring) : null) ??
+              coldest ??
+              standing ??
+              seen.findLast(branched) ??
+              ended),
       );
       const { carbon } = taken.round;
       if (carbon === null || met(taken)) {
