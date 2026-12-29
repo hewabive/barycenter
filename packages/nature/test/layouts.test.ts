@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { coinedOf } from "../census/claims/measures.ts";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN } from "../forming/seen.ts";
-import { GIANT_ORBITS, innerEdgeOf, suppressionOf } from "../src/architecture.ts";
+import { GIANT_ORBITS, giantsOf, innerEdgeOf, suppressionOf } from "../src/architecture.ts";
 import { metalsOf } from "../src/cloud.ts";
 import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
@@ -38,7 +38,7 @@ import {
 import { lifeIn, wholeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
 import { balanceHeat, YEAR } from "../src/physics.ts";
-import { momentOf } from "../src/planets.ts";
+import { momentOf, PLANET_MOST } from "../src/planets.ts";
 import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
 import { solidsOf } from "../src/solids.ts";
@@ -645,6 +645,32 @@ test("the empirical layout lays the giants of stars of every mass in AU, the pro
     }
   }
   assert.ok(giants >= 5 && planets > 0, `${giants} giants`);
+});
+
+const LIGHT_DICE = 1000;
+
+test("the process layer keeps the giants of a star under a tenth of a Sun where they are drawn, by the light it gives beside the Sun's", () => {
+  let kept = 0;
+  for (const suns of [0.09, 0.095, 0.099]) {
+    const zone = zoneOf(1, middleOf(suns, 1));
+    const { mass, heat, glow } = zone.centre;
+    const star = { mass, heat, glow, iron: zone.cloud.iron };
+    const heaviest = PLANET_MOST * Math.sqrt(mass / SUN_MASS) * mass;
+    const reach = Math.sqrt(glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
+    const holding = Array.from({ length: LIGHT_DICE }, (_, at) => at + 1).filter((dice) =>
+      giantsOf(star, dice, 0).giants.some((giant) => giant.mass < heaviest),
+    );
+    for (const dice of holding) {
+      const giants = placedIn(zone, dice, "process").filter(({ kind }) => kind === "giant");
+      for (const { orbit } of giants) {
+        const where = `${suns} Suns, dice ${dice}: ${orbit / reach} of its reach`;
+        assert.ok(orbit >= GIANT_ORBITS.from * reach * (1 - 1e-12), where);
+        assert.ok(orbit < GIANT_ORBITS.reach * reach, where);
+      }
+      kept += giants.length;
+    }
+  }
+  assert.ok(kept >= 5, `${kept} giants`);
 });
 
 test("the S_bin coin of a zone reads its nearest stellar companion at every level, never a brown dwarf, in the seeds of issue #239 (Moe and Kratter 2021)", () => {
