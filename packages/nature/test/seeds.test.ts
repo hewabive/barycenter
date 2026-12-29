@@ -82,6 +82,7 @@ function grownIn(sheet: Sheet): Forming {
   const disk = {
     inner: near,
     rim: far,
+    outer: far,
     end,
     level: { held: 1, taken: [], advance: () => {} },
     readAt: (at: number, _: number, place: Place) => fillOf(place, at, sheet),

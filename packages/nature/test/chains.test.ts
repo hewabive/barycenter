@@ -17,6 +17,7 @@ import {
   closingFrom,
   EDGE_ENDS,
   heldAtDeadZone,
+  leftBehind,
   pebbledChain,
   pressedInward,
   sweptUp,
@@ -468,6 +469,20 @@ test("a chain goes to a place that moved inward by its pace, however far off it 
   }
   const [still, moved] = [0, 0.0101].map((share) => heldAt(share, 3000) / (1 - share));
   assert.ok(near(moved, still, 1e-4), `${moved / still}`);
+});
+
+test("a chain left behind by the edge that held it goes back to it however fast the gas carries it, and not past the end of the gas: where the edge moves out at once as the gas grows 10 or 100 times fuller, it stands within a hundredth of where the thin gas sets it", () => {
+  for (const [share, fuller] of [
+    [0.02, 100],
+    [0.05, 10],
+  ]) {
+    const [thin, full] = [1, fuller].map((more) => {
+      const { bodies, merged, fallen } = leftBehind(share, more);
+      assert.deepEqual([bodies.length, merged, fallen], [2, 0, 0]);
+      return bodies[0].orbit;
+    });
+    assert.ok(near(full, thin, 0.01), `${full / thin} of its place in gas ${fuller} times fuller`);
+  }
 });
 
 test("a chain that stands at an edge moving out meets every body it is carried past: time never runs back, and those before it are swept into one", () => {

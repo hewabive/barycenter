@@ -55,6 +55,7 @@ export interface GasDisk {
   readonly mass: number;
   readonly inner: number;
   readonly rim: number;
+  readonly outer: number;
   readonly end: number;
   readonly level: Level;
   afresh(): GasDisk;
@@ -367,6 +368,7 @@ function diskOf(
     },
     inner,
     rim,
+    outer: level.cells.outer,
     get end() {
       return level.end;
     },

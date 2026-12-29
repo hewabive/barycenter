@@ -113,6 +113,7 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
   const disk = {
     inner,
     rim: 1000 * AU,
+    outer: 1000 * AU,
     end,
     level: { held: 1, taken: [], advance: () => {} },
     readAt: (orbit: number, time: number, place: object) => Object.assign(place, read(orbit, time)),
@@ -368,6 +369,29 @@ export function pressedInward(share: number, after: number): Chained {
       fluxAt: () => 0,
     },
     rowOf([10, 10, 10], 1.2, 2 ** (2 / 3) * 1.03),
+    1,
+  );
+}
+
+export function leftBehind(share: number, fuller: number): Chained {
+  const heat = heatFor(0.05, AU);
+  const moves = 10 * MY;
+  return chainedIn(
+    {
+      inner: 0.5 * AU,
+      end: moves + 1e5 * YEAR,
+      viscosity: 5e-4,
+      surfaceAt: (orbit, time) => {
+        const [edge, more] = time > moves ? [AU * (1 + share), fuller] : [AU, 1];
+        const x = Math.min(1, Math.max(0, (1.15 - orbit / edge) / 0.22));
+        const risen = 100 ** (-x * x * (3 - 2 * x));
+        return ((2e-4 * SUN_MASS) / (AU * AU)) * (orbit / AU) ** -1.5 * risen * more;
+      },
+      heatAt: () => heat,
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    rowOf([10, 20], 1.2, 2 ** (2 / 3) * 1.03),
     1,
   );
 }

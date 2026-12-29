@@ -101,6 +101,7 @@ function grownIn({ times, dust, start }: Laid): Forming {
   const disk = {
     inner: RINGS.near / 2,
     rim: RINGS.far,
+    outer: RINGS.far,
     end: LEAST.fades,
     level: { held: 1, taken: [], advance: () => {} },
     readAt: (orbit: number, time: number, place: object) =>

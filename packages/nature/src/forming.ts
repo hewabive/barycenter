@@ -202,6 +202,7 @@ const TOUCHING = 1e-9;
 const UNTOUCHED: Beside = { thinned: 1, cooled: 1, flow: Number.POSITIVE_INFINITY };
 const GROWTHS = 5;
 const RETURN_NUDGE = 0.01;
+const FARTHEST = 2;
 const PASSED = 1e-6;
 export const KEPT_WITHIN = 1e-6;
 const STANDS = PASSED / 2;
@@ -776,6 +777,14 @@ export function formingOf(
     }
     opened.clear();
   };
+  const gasBefore = (group: Entry[], pace: number, from: number) => {
+    const [first, last] = [group[0], group[group.length - 1]].map(({ core }) => core.state.orbit);
+    const left =
+      pace > 0
+        ? Real.log(disk.outer / first) - from
+        : from - Real.log(disk.inner / (FARTHEST * last));
+    return Math.max(0, left);
+  };
   const carry = (group: Entry[], span: number, from = 0) => {
     const steps = linksOf(group);
     const paceBy = (moved: number) => {
@@ -790,7 +799,8 @@ export function formingOf(
       );
     };
     const pace = paceBy(0);
-    const half = (pace * span) / 2;
+    const half =
+      Math.sign(pace) * Math.min((Math.abs(pace) * span) / 2, gasBefore(group, pace, from));
     return carriedBy(pace, half, paceBy(half), span, SYNC.rest, paceBy);
   };
   const follow = (ahead: Ahead[], span: number) => {
