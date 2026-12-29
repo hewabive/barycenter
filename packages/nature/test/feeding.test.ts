@@ -91,6 +91,7 @@ interface Laying {
   end: number;
   stretch: number;
   body?: number;
+  heatAt?: (orbit: number) => number;
 }
 
 const GROUND = 1000;
@@ -98,17 +99,20 @@ const BODY = (4 / 3) * Math.PI * 300 ** 3 * PLANETESIMALS.rocky;
 
 function tableOf(laying: Laying): Table {
   const { star, near, far, surfaceAt, seeds, end, stretch, body = BODY } = laying;
+  const { heatAt = () => GROUND } = laying;
   const madeIn = (from: number, to: number) => {
     const [low, high] = [Math.max(from, near), Math.min(to, far)];
     const area = high > low ? Math.PI * (high * high - low * low) : 0;
-    const mass = area * surfaceAt((low + high) / 2);
-    return { mass, water: 0, cold: 0, heat: GROUND, body };
+    const middle = (low + high) / 2;
+    const mass = area * surfaceAt(middle);
+    return { mass, water: 0, cold: 0, heat: heatAt(middle), body };
   };
   const dust = { far: 1.5 * far, time: 0, books: { turned: 1 }, madeIn } as unknown as Dust;
   const swarm = swarmOf(dust, near, star, cloudOf(3));
   swarm.takeIn();
   const bodies = seeds.map(({ mass, orbit }): Formed => {
-    const gathered = FREEZING.map((_, band) => (band === bandOf(GROUND) ? mass : 0));
+    const own = bandOf(heatAt(orbit));
+    const gathered = FREEZING.map((_, band) => (band === own ? mass : 0));
     const pebbles = FREEZING.map(() => 0);
     const held = { boulders: gathered, pebbles, stirred: 0, fresh: mass, gas: 0 };
     return {
@@ -257,19 +261,40 @@ test("a body that ate only after the gas is of the iron, rock and sulfur of the 
     assert.ok(near(metal, madeBy(ground, sulfur), 1e-12), `${metal}`);
     assert.ok(near(gathered[bandOf(GROUND)], solids, 1e-12));
   }
-  let struck = 0;
-  for (const made of MADE) {
-    const own = { ...setup, star: made.star, age: 5 * GIGAYEAR };
-    const after = encountersOf(made, { ...own, feeding: made.feeding() });
+  const mergedOfSeveral = (made: Pick<Table, "star" | "bodies" | "end">, feeding: Feeding) => {
+    const own = { ...setup, star: made.star, age: 5 * GIGAYEAR, feeding };
+    const after = encountersOf(made, own);
     const told = historiesOf(made, after.encounters, after.fed);
-    for (const { id, gathered } of after.bodies) {
+    return after.bodies.filter(({ id, gathered }) => {
       const history = told.get(id) ?? assert.fail();
       const { metal, sulfur } = makeUpOf(history, cloud, heatAt);
       assert.ok(near(metal, madeBy(gathered, sulfur), 1e-9), `${metal} of ${made.star}`);
-      struck += history.marks.some(({ joined }) => joined !== undefined) ? 1 : 0;
-    }
+      const isMerged = history.marks.some(({ joined }) => joined !== undefined);
+      return isMerged && gathered.filter((mass) => mass > 0).length > 1;
+    });
+  };
+  for (const made of MADE) {
+    mergedOfSeveral(made, made.feeding());
   }
-  assert.ok(struck > 3, `${struck} struck`);
+  const heats = [
+    { to: 0.8 * AU, heat: 1340 },
+    { to: 1.05 * AU, heat: 1330 },
+  ];
+  const ringed = tableOf({
+    star,
+    near: 0.5 * AU,
+    far: 1.5 * AU,
+    surfaceAt: () => 100,
+    seeds: Array.from({ length: 14 }, (_, at) => ({
+      orbit: (0.7 + 0.04 * at) * AU,
+      mass: 0.05 * EARTH_MASS,
+    })),
+    end: 1e6 * YEAR,
+    stretch: 0.01,
+    heatAt: (orbit) => heats.find(({ to }) => orbit < to)?.heat ?? GROUND,
+  });
+  const several = mergedOfSeveral(ringed, feedingOf(ringed));
+  assert.ok(several.length > 1, `${several.length} merged of several bands`);
 });
 
 test("what a body eats brings its own angular momentum and rounds and flattens its orbit; what it throws out to rest far away takes its energy from it", () => {
