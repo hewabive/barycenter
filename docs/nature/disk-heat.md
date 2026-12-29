@@ -39,7 +39,10 @@ Tests: `packages/nature/test/midplane.test.ts`.
 
 ## Known wrong
 
-- The heat of a disk does not follow the dust that is left in it. As its friction is freed high up, the depth of that dust hardly heats its middle. Why the light it takes does not follow its small dust stands in [disk-light](disk-light.md).
+- **The heat does not follow the dust that is there.** The gas is as opaque as if all its dust stayed small. While the cloud falls in that weighs. Were it as opaque as the grains that lie there, by their size and amount (Xu 2022, figure 1, by eye), the middle would have 329 K for 811 at 3 AU at 0.1 million years and 234 for 475 at 5. Water ice would begin at 8.5 AU for 12.8, and at 1.7 for 2.8 at 0.44 million years (24 stars of 0.7 to 1.3 Suns, computed here).
+- Even for small grains the law is high where it is hot: 8 cm²/g at 800 K, where Bell and Lin (1994, their appendix A) have 2.8. That alone would leave 605 K at 3 AU (computed here).
+- The light of young disks does not decide it, as dust hides the middle. Twelve in Classes 0 and I seen at 1.3 and 3 mm (Maureira and others 2026, their tables 1, F.1 and F.2) shine at 5 AU as 1.25 and 1.35 times the heat that their light alone would give ours. Ours of Class 0 shine as 0.79 and 0.65 times it by our grains and 1.08 and 1.07 by carbon, and up to 0.1 less were the gas less opaque, though the heat of the middle then halves (36 disks, computed here).
+- Once the cloud is in, the friction is freed high up and the depth of the dust hardly heats the middle. Why the light it takes does not follow its small dust stands in [disk-light](disk-light.md).
 - Nothing of what a wind frees high up reaches our middle plane. In Mori and others it warms the heaviest disk at 1 AU from 106 to 146 K, and the others there by up to 12 K.
 - Within some 0.5 AU gas over some 800 K may keep itself stirred, as it ionizes itself, and stay hot; the calm and the hot disk are then both possible, by what went before (Mori and others 2019, their sections 4.1 and 5.3). Ours is hot there only where light makes it so, once its infall has ended.
 - The dust in the middle is stirred by 3·10^-4 ([dust](dust.md)), and the heat that would free there is left out, as the middle of Mori and others is calm. Freed through the depth it would hold 1 AU round a Sun at 356 K for 162 at a million years (20 disks, computed here).
