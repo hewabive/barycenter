@@ -14,4 +14,8 @@ Tests: `packages/nature/test/bands.test.ts`, `past.test.ts`; gate `venus` (`rows
 
 ## Known wrong
 
+- Here the warmth of an open sea takes nothing from its deck, up to the runaway. In the models of the whole air it goes first: the vapor takes in the light of the star, the air grows warmer than the ground under it, and the rising that made the cloud ends (Kopparapu and others 2017, section 3.3; Zhang and Yang 2020, figure 3). What a planet sends back, by the mean warmth of its ground on the way to the runaway (read off):
+  - under 1 bar of nitrogen, 3400 K and 60 days: 0.42 to 0.45 from 280 to 326 K, 0.30 at 331, 0.22 at 350, 0.10 from 370 on; their 4 bar go much as 1 bar (Zhang and Yang 2020);
+  - under 0.25 bar: 0.40 up to 280 K, 0.20 at 288, 0.28 from 290 to 310, 0.21 at 328, the same from a cold, a warm and a hot start (Zhang and Yang 2020);
+  - under 1 bar around a star of 3700 K: 0.40 up to 309 K, 0.31 at 319, 0.20 at 324, 0.24 at 332, 0.10 at 353 (Kopparapu and others 2017, figure 6).
 - No work read here tells how much light a deck sends back under less than 0.25 bar. Under 0.03 bar of nitrogen Ding and Pierrehumbert (2020) find the air rising within 30 degrees of the point under the star and high cloud to be looked for there, in a model with no cloud; here 0.27 of a deck stands under as much. From 38 to 17 mbar the deck here goes from 0.37 to 0.07 of a whole one, by which the runaway of a planet of 0.544 Earths comes down from 1490 to 1260 W/m².
