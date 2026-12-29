@@ -41,8 +41,8 @@ Three old stars, day and X-rays over all their light in powers of ten.
 What the middle star does to a planet: LTT 1445 A b, measured bare, around 0.257 Suns at 4 billion years, with 0.0001 to 0.02 of its mass in water (computed here).
 
 - The gate tells its star no disk, so the middle one is let go at 5.6 million years and its full X-rays end at 0.87 billion, where Pass and others (2024) give 1.9. A star of luck 0.25 told no disk takes the planet's air until 1.6 billion years.
-- Around both the planet is bare with a thousandth of water or less, and keeps 91 to 153 bar of carbon dioxide with three thousandths or more at detail 1 to 8. Its rock gives that gas off at 1.5 to 4 billion years ([air-escape](air-escape.md) E2), so a longer reign of X-rays does not leave it bare at every water.
-- So the gate holds the rows of three thousandths and more by guards, around either star, and asks the published 0.1 bar of air and 6·10^-4 of carbon dioxide (Ih and others 2026) of the two drier. Whoever mends the late gas takes the guards out.
+- Around both the planet is bare with a thousandth of water or less, holds under 0.01 bar of air with three thousandths at detail 1 to 8, and keeps 75 bar of carbon dioxide or more with five thousandths or more at detail 1. Its rock gives that gas off at 1.5 to 4 billion years ([air-escape](air-escape.md) E2), so a longer reign of X-rays does not leave it bare at every water.
+- So the gate holds the rows of five thousandths and more by guards, around either star, and asks the published 0.1 bar of air and 6·10^-4 of carbon dioxide (Ih and others 2026) of the three drier. Whoever mends the late gas takes the guards out.
 - Its measured day of about 90 (Ih and others 2026, their appendix B) gives no luck, since its age is not measured: they only take it as over about 1 billion years. The walk reaches that day at 6.7, 6.0, 5.6 and 5.0 billion for the lucks 0.05, 0.25, 0.5 and 0.95. The X-rays of the star were not read.
 
 ## Brown dwarfs

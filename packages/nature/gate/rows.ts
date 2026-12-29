@@ -208,13 +208,11 @@ const ROCKS: Rock[] = [
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
-const LATE_GAS = new Set([
-  "TOI-1468 b 0.01",
-  "TOI-1468 b 0.02",
-  ...["LTT 1445 A b", "LTT 1445Ab fast"].flatMap((name) =>
-    WATERS.slice(2).map((water) => `${name} ${water}`),
+const LATE_GAS = new Set(
+  ["LTT 1445 A b", "LTT 1445Ab fast"].flatMap((name) =>
+    WATERS.slice(3).map((water) => `${name} ${water}`),
   ),
-]);
+);
 const LATE_GAS_ISSUE = "#697";
 
 function rockDioxideOf(earths: number, water: number): number {
