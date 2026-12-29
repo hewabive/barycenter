@@ -54,7 +54,6 @@ import {
 import { trim } from "../src/trims.ts";
 import { GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
-import { examplesOf } from "./examples.ts";
 import { planetsOf, sketched, trimmedOf } from "./systems.ts";
 import {
   besideStar,
@@ -64,8 +63,11 @@ import {
   HELD_STIFF,
   ICE_GIANT_MOONS,
   LEANING_GIANT,
+  LIT_BY_SHEDDING,
   laidAs,
   MOON_CARRIED_OFF,
+  type Mooned,
+  moonedBy,
   planetOf,
   planOf,
   ROUND_TWINS,
@@ -202,9 +204,20 @@ const lanternsIn = (system: ReturnType<typeof sketchSystem>, name: string) => {
   return { lanterns: lanterns ?? [], lean, facing, lent, light: body.physics.light };
 };
 
+const LIT_BY_PLANET: Mooned[] = [
+  { suns: 2.5, years: 12, units: 20, earths: 300, gas: 0.9, lean: 0.4, moon: [0.01, 0.003] },
+  { suns: 2.5, years: 12, units: 20, earths: 300, gas: 0.9, lean: 1, moon: [0.01, 0.003] },
+  { suns: 2.5, years: 12, units: 20, earths: 95, gas: 0.8, lean: 0.4, moon: [0.01, 0.002] },
+  { suns: 2.5, years: 12, units: 30, earths: 1000, gas: 0.95, lean: 0.4, moon: [0.1, 0.006] },
+];
+
 test("a made moon has its planet over its equator", async (t) => {
-  for (const { system, name, label } of examplesOf("bigPlanetLit")) {
+  for (const told of LIT_BY_PLANET) {
+    const label = `a moon of ${told.moon[0]} Earths at ${told.moon[1]} AU from ${told.earths} Earths leaning by ${told.lean}`;
     await t.test(label, () => {
+      const system = laidAs(moonedBy(label, told));
+      const name = system.bodies.find(({ parent }) => parent !== null && parent > 0)?.name;
+      assert.ok(name !== undefined, `${label} is gone`);
       const moon = lanternsIn(system, name);
       const last = moon.lanterns.at(-1);
       assert.ok(moon.lent > 0.5 * moon.light && moon.lean > 0.2);
@@ -595,8 +608,9 @@ test("each step of a climate reads the day of its time", () => {
   });
 });
 
-const firstShedOf = (system: ReturnType<typeof sketchSystem>) => {
+const firstShedOf = (system: ReturnType<typeof sketchSystem>, companion = false) => {
   const [at] = system.bodies
+    .filter(({ parent }) => !companion || parent !== null)
     .flatMap(({ passages }) => passages)
     .filter(({ kind }) => kind === "shed")
     .map(({ from }) => from)
@@ -605,12 +619,16 @@ const firstShedOf = (system: ReturnType<typeof sketchSystem>) => {
 };
 
 test("a companion lights what it lights as it swells, sheds its envelope and draws off as it sheds: system.md", async (t) => {
-  for (const { system, name, moments, label } of examplesOf("bigCompanionLit")) {
+  for (const world of LIT_BY_SHEDDING) {
+    const { label } = world;
     await t.test(label, () => {
-      const lit = system.bodies.find((body) => body.name === name);
-      const record = recordFor(system, name);
+      const system = laidAs(world);
+      const lit = system.bodies.find(({ parent, physics }) => parent === 0 && !starborn(physics));
+      const record = lit === undefined ? null : recordFor(system, lit.name);
       assert.ok(lit !== undefined && record !== null);
-      const [at] = moments;
+      const at = firstShedOf(system, true);
+      assert.ok(at > GIGAYEAR, `${label} sheds at ${at / GIGAYEAR}`);
+      assert.equal(legAt(record, at).beacons.length, 1, label);
       const giant = system.bodies.find(
         ({ parent, physics, passages }) =>
           parent !== null &&

@@ -1,9 +1,8 @@
 import { spent } from "../census/claims/measures.ts";
 import { type Body, type Plan, type Sketch, type Swallowed, starborn } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
-import { GIGAYEAR, MELTING, moltenOf, SUN_MASS, YEAR } from "../src/physics.ts";
+import { GIGAYEAR, MELTING, moltenOf, SUN_MASS } from "../src/physics.ts";
 import { clearingOf } from "../src/planets.ts";
-import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 
@@ -19,11 +18,8 @@ const WATER = GASES.indexOf("water");
 const STEAMY = 300;
 
 const BIG = 2.5 * SUN_MASS;
-const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
-const LENT = 0.5;
-const LEANING = 0.2;
 const MELTED = 0.5;
 const RAIN_FINE = 1e-4;
 
@@ -36,16 +32,6 @@ export const fallOf = (star: Body, { since }: Swallowed) => star.physics.age - s
 const onRoot = (body: Body, { bodies }: Sketch) =>
   body.parent !== null && root(bodies[body.parent]) && !starborn(body.physics);
 
-function planetLit(body: Body, system: Sketch): boolean {
-  const host = hostOf(body, system);
-  const record = recordFor(system, body.name);
-  if (host === undefined || starborn(host.physics) || starborn(body.physics) || record === null) {
-    return false;
-  }
-  const { age, light } = body.physics;
-  return lentAt(record, age) > LENT * light && skyAt(record, age, YEAR).lean > LEANING;
-}
-
 const inBeltOf = (body: Body, { bodies }: Sketch) => {
   const { orbit } = body.physics;
   return bodies[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
@@ -54,37 +40,12 @@ const inBeltOf = (body: Body, { bodies }: Sketch) => {
 const tooLight = (body: Body, system: Sketch) =>
   body.physics.mass < clearingOf(body.physics.orbit, system.bodies[0].physics.mass);
 
-const shedOf = ({ passages }: Body) => passages.find(({ kind }) => kind === "shed")?.from ?? null;
-
-function companionShedOf({ bodies }: Sketch, after = 0): number | null {
-  const sheds = bodies
-    .filter((star) => star.parent !== null && starborn(star.physics))
-    .map(shedOf)
-    .filter((at): at is number => at !== null && at > after);
-  return sheds.length === 0 ? null : Math.min(...sheds);
-}
-
 function sunOf(body: Body, { bodies }: Sketch): Body | undefined {
   let sun = body.parent === null ? undefined : bodies[body.parent];
   while (sun !== undefined && !starborn(sun.physics)) {
     sun = sun.parent === null ? undefined : bodies[sun.parent];
   }
   return sun;
-}
-
-function companionLit(body: Body, system: Sketch): boolean {
-  const at = companionShedOf(system, GIGAYEAR);
-  const sun = sunOf(body, system);
-  const record = recordFor(system, body.name);
-  return (
-    at !== null &&
-    !starborn(body.physics) &&
-    sun !== undefined &&
-    sun.id === body.parent &&
-    shedOf(sun) !== at &&
-    record !== null &&
-    legAt(record, at).beacons.length === 1
-  );
 }
 
 export function meltingIn(physics: Physics): { solid: Surface; molten: Surface } | null {
@@ -102,8 +63,6 @@ const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
 
 export const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
-
-const hostOf = (body: Body, { bodies }: Sketch) => bodies.find(({ id }) => id === body.parent);
 
 const firstMoonOf = (body: Body, { bodies }: Sketch) =>
   bodies.find((moon) => moon.parent === body.id);
@@ -146,12 +105,6 @@ export function steamStepOf(body: Body): Surface {
 }
 
 export const PICKS = {
-  bigPlanetLit: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 1,
-    where: planetLit,
-  },
   bigInBelt: {
     plan: BIG_YOUNG,
     most: 200,
@@ -171,13 +124,6 @@ export const PICKS = {
       body.physics.gas === 0 &&
       tooLight(body, system) &&
       inBeltOf(body, system) !== undefined,
-  },
-  bigCompanionLit: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 1,
-    where: companionLit,
-    momentsOf: (_, system) => [companionShedOf(system, GIGAYEAR) ?? 0],
   },
   moonedBeside: {
     plan: { star: null },

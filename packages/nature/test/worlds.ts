@@ -1457,18 +1457,25 @@ export const SHEDDING_BESIDE: World = {
   },
 };
 
-export const SHEDDING_EARLY: World = {
-  label:
-    "a planet of a star of 2.5 Suns and one of its companion of 1.94, which sheds its envelope early",
+const sheddingEarly = (suns: number, units: number): World => ({
+  label: `a planet of a star of 2.5 Suns and one of its companion of ${suns} at ${units} AU, which sheds its envelope early`,
   age: 3 * GIGAYEAR,
   layout: {
     star: {
       mass: 2.5 * SUN_MASS,
-      kin: [{ mass: 1.94 * SUN_MASS, orbit: 278 * ASTRONOMICAL_UNIT, stretch: 0.2 }],
+      kin: [{ mass: suns * SUN_MASS, orbit: units * ASTRONOMICAL_UNIT, stretch: 0.2 }],
     },
     zones: [{ planets: [bareAt(8, 0.47, 0.078)] }, { planets: [bareAt(3.8, 0.52, 0.041)] }],
   },
-};
+});
+
+export const SHEDDING_EARLY = sheddingEarly(1.94, 278);
+
+export const LIT_BY_SHEDDING: World[] = [
+  SHEDDING_EARLY,
+  sheddingEarly(1.94, 500),
+  sheddingEarly(1.72, 278),
+];
 
 export const ROUNDED_BY_DWARF: World[] = [1e-3, 1.6e-3].map((units) =>
   moonedBy(

@@ -1,10 +1,8 @@
 {
   "head": "7c0c0abbc719ffc2",
   "picks": {
-    "bigPlanetLit": [[25, "Tashal"]],
     "bigInBelt": [[4, "Keven"]],
     "bigBareInBelt": [[2, "Momim"]],
-    "bigCompanionLit": [[5, "Nodon", [1.6222193737484467]]],
     "moonedBeside": [[2, "Hanom"]],
     "rainFine": [[3, "Sus"]],
     "carbonBooked": [[2, "Hanom"], [6, "Oll"]]
