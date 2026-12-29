@@ -121,9 +121,9 @@ test("a system has one star at its root and others around it", () => {
 
 const inGas = (physics: Physics) => wrapped(physics) && !starborn(physics);
 
-const fedGiants = [1, 2].map((millions) => ({
-  label: `${GIVEN_GIANTS.label} at ${millions} million years`,
-  system: laidAs(GIVEN_GIANTS, millions * 1e6 * YEAR),
+const fedGiants = [0.4, 0.55].map((share) => ({
+  label: `${GIVEN_GIANTS.label} at ${share} of the life of their disk`,
+  system: laidAs(GIVEN_GIANTS, share * diskGoneOf(GIVEN_GIANTS)),
 }));
 
 test("the physics of every body holds together", () => {
