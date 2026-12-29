@@ -995,11 +995,9 @@ export function wrapped(physics: Pick<Physics, "mass"> & Shares): boolean {
   if (physics.gas >= 1 || !(physics.gas > 0)) {
     return physics.gas >= 1;
   }
-  const under = solidOf(physics.mass * (1 - physics.gas), physics).radius;
-  return (
-    (GRAVITY * Real.pow(physics.mass, 2) * physics.gas) / (4 * Math.PI * Real.pow(under, 4)) >=
-    DEEP_AIR
-  );
+  const { mass, iron, rock, ice, gas } = physics;
+  const under = solidUnder(mass, { iron, rock, ice, gas }).radius;
+  return (GRAVITY * Real.pow(mass, 2) * gas) / (4 * Math.PI * Real.pow(under, 4)) >= DEEP_AIR;
 }
 
 function globe(mass: number, parts: Part[], first: number) {
@@ -1155,7 +1153,7 @@ export function ownOf(inner: number, lit: number, mass: number): number {
 }
 
 export function envelopedOf(mass: number, shares: Shares, inner: number, lit: number): Interior {
-  const under = solidOf(mass * (1 - shares.gas), shares);
+  const under = solidUnder(mass, shares);
   const found = settled(mass, shares, ownOf(inner, lit, mass), lit, under);
   const { joint: _, share: __, ...interior } = found;
   return interior;
@@ -1163,7 +1161,7 @@ export function envelopedOf(mass: number, shares: Shares, inner: number, lit: nu
 
 export function bodyOf(mass: number, shares: Shares, inner = 0, lit = 0): Interior {
   if (!wrapped({ mass, ...shares })) {
-    return solidOf(mass * (1 - shares.gas), shares);
+    return solidUnder(mass, shares);
   }
   const { iron, rock, ice, gas } = shares;
   const key = `${iron} ${rock} ${ice} ${gas}${partingKey(shares)}`;
@@ -1277,7 +1275,7 @@ function firm(physics: Solid): boolean {
 }
 
 export function turningOf(physics: Solid): number {
-  return firm(physics) ? solidOf(physics.mass * (1 - physics.gas), physics).turning : TURNING_FLUID;
+  return firm(physics) ? solidUnder(physics.mass, physics).turning : TURNING_FLUID;
 }
 
 type Spun = Solid & Pick<Physics, "radius" | "day" | "glow" | "age">;

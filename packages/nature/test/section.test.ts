@@ -190,24 +190,26 @@ const wholeBy = (physics: Physics) => {
   return (laidIn(physics) + aloft) / physics.mass;
 };
 
-test("a small icy body under 900 and 998 bar of hydrogen is cut into a sea under its air, and under 1002 into water under its gas, with all its mass laid once", async (t) => {
-  for (const [bar, gas] of [
-    [900, 0.0048614],
-    [998, 0.0053875],
-    [1002, 0.0054089],
-  ]) {
-    await t.test(`${bar} bar`, () => {
-      const physics = probeOf({ ...UNDER_HYDROGEN, orbit: 30, gas });
-      const section = cut(physics);
-      const stuffs = section.zones.map(({ stuff }) => stuff);
-      const wraps = bar > 1000;
-      assert.equal(wrapped(physics), wraps);
-      assert.equal(stuffs.includes("gas"), wraps, `${stuffs}`);
-      assert.equal(stuffs.at(-1), wraps ? "gas" : "air");
-      assert.ok(wraps || Math.abs(physics.air / BAR / bar - 1) < 2e-3, `${physics.air / BAR}`);
-      assert.ok(wraps || stuffs.at(-2) === "sea", `${stuffs}`);
-      assert.ok(Math.abs(wholeBy(physics) - 1) < 1e-6, `${wholeBy(physics)} of its mass`);
-    });
+test("a small icy body under 900 and 998 bar of hydrogen is cut into a sea under its air, and under 1002 into water under its gas, with all its mass laid once, whether its inside has parted or not", async (t) => {
+  for (const parted of [1, 0.5, 0]) {
+    for (const [bar, gas] of [
+      [900, 0.0048614],
+      [998, 0.0053875],
+      [1002, 0.0054089],
+    ]) {
+      await t.test(`${bar} bar, ${parted} of it parted`, () => {
+        const physics = probeOf({ ...UNDER_HYDROGEN, orbit: 30, gas, parted });
+        const section = cut(physics);
+        const stuffs = section.zones.map(({ stuff }) => stuff);
+        const wraps = bar > 1000;
+        assert.equal(wrapped(physics), wraps);
+        assert.equal(stuffs.includes("gas"), wraps, `${stuffs}`);
+        assert.equal(stuffs.at(-1), wraps ? "gas" : "air");
+        assert.ok(wraps || Math.abs(physics.air / BAR / bar - 1) < 2e-3, `${physics.air / BAR}`);
+        assert.ok(wraps || stuffs.at(-2) === "sea", `${stuffs}`);
+        assert.ok(Math.abs(wholeBy(physics) - 1) < 1e-6, `${wholeBy(physics)} of its mass`);
+      });
+    }
   }
 });
 
