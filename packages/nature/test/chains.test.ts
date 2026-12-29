@@ -361,6 +361,17 @@ test("a chain set down where its torques cancel does not hang on a last digit: t
   }
 });
 
+test("a chain that stands where its neighbours have left it a thirtieth of the gas is not moved by the full gas about a speck far beyond it", () => {
+  const earths = [10, 10, 10];
+  const alone = heldAtDeadZone(earths, 0.05).bodies;
+  const beyond = { orbit: 20 * ASTRONOMICAL_UNIT, fuller: 30 };
+  const { bodies, small, merged } = heldAtDeadZone(earths, 0.05, 6e4, beyond);
+  assert.deepEqual([bodies.length, small.length, merged], [3, 1, 0]);
+  for (const [index, { orbit }] of alone.entries()) {
+    assert.ok(near(bodies[index].orbit, orbit, 1e-6), `${index}: ${bodies[index].orbit / orbit}`);
+  }
+});
+
 test("a chain that stands at an edge moving out meets every body it is carried past: time never runs back, and those before it are swept into one", () => {
   for (const apart of [1.012, 1.03]) {
     const { bodies, merged, fallen, back } = sweptUp(1e-5, apart);

@@ -33,7 +33,9 @@ interface Quiet {
   seen?(orbit: number, thinned: number): void;
 }
 type Start = Given["start"];
-export type Chained = Pick<Forming, "bodies" | "merged" | "fallen" | "caught"> & { back: number };
+export type Chained = Pick<Forming, "bodies" | "small" | "merged" | "fallen" | "caught"> & {
+  back: number;
+};
 
 const widthOf = (heat: number, orbit: number) =>
   Math.sqrt((heat * BOLTZMANN * orbit) / (GRAVITY * SUN_MASS * GAS_WEIGHT * DALTON));
@@ -86,13 +88,14 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
     turbulence: viscosity,
     evenly: true,
     ...(viscosityAt === undefined ? {} : { viscosityAt }),
-    aroundAt: (orbit, time, stretch) =>
-      aroundOf((share) => surfaceAt(share * orbit, time), stretch),
+    aroundAt: (orbit, time, stretch, thinned) =>
+      aroundOf((share) => thinned * surfaceAt(share * orbit, time), stretch),
     fill: (place, orbit, time) => {
       if (beside.flow < Number.POSITIVE_INFINITY) {
         seen?.(orbit, beside.thinned);
       }
       Object.assign(place, read(orbit, time), {
+        surface: surfaceAt(orbit, time) * beside.thinned,
         height: widthOf(heatAt(orbit, time), orbit),
         opacity: 0.1,
         size: 0,
@@ -125,8 +128,14 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
 const rowOf = (earths: number[], first: number, apart: number): Start =>
   earths.map((mass, index) => ({ mass: mass * EARTH_MASS, orbit: first * AU * apart ** index }));
 
-export function heldAtDeadZone(earths: number[], height: number, years = 6e4): Chained {
+export function heldAtDeadZone(
+  earths: number[],
+  height: number,
+  years = 6e4,
+  beyond?: { orbit: number; fuller: number },
+): Chained {
   const heat = heatFor(height, AU);
+  const leftAt = (orbit: number) => (beyond && orbit < beyond.orbit / 2 ? 1 / beyond.fuller : 1);
   const risen = (orbit: number) => {
     const x = Math.min(1, Math.max(0, (1.15 - orbit / AU) / 0.22));
     return 100 ** (-x * x * (3 - 2 * x));
@@ -138,25 +147,30 @@ export function heldAtDeadZone(earths: number[], height: number, years = 6e4): C
       viscosity: 5e-4,
       viscosityAt: (orbit) =>
         5e-4 * 100 ** Math.min(1, Math.max(0, 0.5 + (1 - orbit / AU) / (1.2 * height))),
-      surfaceAt: (orbit) => ((2e-4 * SUN_MASS) / (AU * AU)) * (orbit / AU) ** -1.5 * risen(orbit),
+      surfaceAt: (orbit) =>
+        (((2e-4 * SUN_MASS) / (AU * AU)) * (orbit / AU) ** -1.5 * risen(orbit)) / leftAt(orbit),
       heatAt: () => heat,
       stokes: 0,
       fluxAt: () => 0,
+      leftAt,
     },
-    rowOf(earths, 1.2, 2 ** (2 / 3) * 1.03),
+    [
+      ...rowOf(earths, 1.2, 2 ** (2 / 3) * 1.03),
+      ...(beyond ? [{ mass: 1e-5 * EARTH_MASS, orbit: beyond.orbit }] : []),
+    ],
     1,
   );
 }
 
 export function misreadLosses(): { asked: number; most: number } {
-  const leftAt = (orbit: number) => 1 / (1 + (orbit / AU) ** 4);
+  const leftAt = (orbit: number) => (orbit > INNER ? 1 / (1 + (orbit / AU) ** 4) : 1);
   let [asked, most] = [0, 0];
   chainedIn(
     {
       inner: INNER,
       end: 1e5 * YEAR,
       viscosity: 1e-3,
-      surfaceAt: (orbit) => 1.7e4 * (AU / orbit),
+      surfaceAt: (orbit) => (orbit > INNER ? 1.7e4 * (AU / orbit) : 0),
       heatAt: (orbit) => heatFor(0.04, orbit),
       stokes: 0,
       fluxAt: () => 0,
@@ -166,7 +180,7 @@ export function misreadLosses(): { asked: number; most: number } {
         most = Math.max(most, Math.abs(thinned / leftAt(orbit) - 1));
       },
     },
-    rowOf([5], 1, 1),
+    [...rowOf([1], 0.08, 1), ...rowOf([5], 1, 1)],
     1,
   );
   return { asked, most };

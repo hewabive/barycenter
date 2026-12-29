@@ -64,7 +64,7 @@ export interface Medium {
   turbulence: number;
   evenly?: boolean;
   viscosityAt?(orbit: number, time: number): number;
-  aroundAt?(orbit: number, time: number, stretch: number): Around;
+  aroundAt?(orbit: number, time: number, stretch: number, thinned: number): Around;
   bare?: boolean;
   grinds?: boolean;
   girth?: number;
@@ -1048,6 +1048,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const deep = (GAP.depth * gapped) / opened;
     const seen =
       medium.beside === undefined && carried > 0 ? 1 - (deep * Math.max(0, gas)) / carried : 1;
+    const thinned = medium.beside?.thinned ?? 1;
     const round = {
       lindblad: 2 * lindblad * wave * seen * orbit,
       corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * seen * orbit,
@@ -1055,7 +1056,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       sweptAt: (stretch: number) => {
         const { whole, ahead, wide } =
           stretch > 0 && medium.aroundAt !== undefined
-            ? medium.aroundAt(orbit, time, stretch)
+            ? medium.aroundAt(orbit, time, stretch, thinned)
             : { whole: surface, ahead: 0, wide: surface / 2 };
         const { along, across } = SWEPT;
         const eased = (2 * (along * wide - across * (whole - wide))) / (along - across);
@@ -1305,9 +1306,9 @@ export function mediumOf(
     ...(beside === undefined ? {} : { beside }),
     viscosity: DRIVE.stirring,
     viscosityAt: (orbit, time) => disk.stirAt(orbit, time),
-    aroundAt: (orbit, time, stretch) => {
+    aroundAt: (orbit, time, stretch, thinned) => {
       const { whole, ahead, wide } = disk.aroundAt(orbit, time, stretch);
-      const left = (beside?.thinned ?? 1) * (dust?.leftAt(orbit) ?? 1);
+      const left = thinned * (dust?.leftAt(orbit) ?? 1);
       return { whole: left * whole, ahead: left * ahead, wide: left * wide };
     },
     flow: TORQUE.flow,

@@ -538,7 +538,7 @@ export function formingOf(
   const leftAt = (orbit: number, seen: Beside) => {
     disk.readAt(orbit, time, now);
     whole.readAt(orbit, Math.min(time, last), bare);
-    seen.thinned = bare.surface > 0 ? now.surface / bare.surface : 0;
+    seen.thinned = bare.surface > 0 ? now.surface / bare.surface : 1;
     seen.cooled = now.heat / bare.heat;
   };
   const look = ({ beside: seen, core }: Entry) => {

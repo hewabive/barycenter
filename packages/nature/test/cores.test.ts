@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import {
+  type Beside,
+  type Core,
   type CoreTrack,
   captureOf,
   carriedBy,
@@ -1184,6 +1186,40 @@ test("bodies of 0.1 to 10 Earths that sink in that disk are held at the edge of 
     const held = heldAt(earths, flock);
     assert.ok(held > 0.12 && held < 0.18, `${earths} Earths are held at ${held} AU`);
   }
+});
+
+test("a stretched core is pushed and rounded by the gas its own neighbours leave it, whichever core was asked last: two at the edge of a made disk are told together what each is told alone, to the last digit", () => {
+  const cloud = cloudOf(1);
+  const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
+  const disk = gasDiskOf(star, cloud, 0.5);
+  const both = [
+    { orbit: 1.02 * disk.inner, own: { thinned: 0.03, cooled: 0.9, flow: 0 } },
+    { orbit: 1.05 * disk.inner, own: { thinned: 1, cooled: 1, flow: Number.POSITIVE_INFINITY } },
+  ];
+  const entering = () => {
+    const beside: Beside = { ...both[1].own };
+    const medium = mediumOf(disk, SUN_MASS, cloud, undefined, beside);
+    return both.map(({ orbit, own }) => {
+      const enter = () => Object.assign(beside, own);
+      enter();
+      const seed = { mass: 5 * EARTH_MASS, orbit, time: MEGAYEAR, edge: disk.inner };
+      return { enter, core: coreOf(seed, medium) };
+    });
+  };
+  const told = ({ round }: Core["rates"]) =>
+    [0.05, 0.1].map((stretch) => [weakenedOf(round, stretch), round.sweptAt?.(stretch)]);
+  const alone = [0, 1].map((index) => {
+    const { enter, core } = entering()[index];
+    enter();
+    return told(core.rates);
+  });
+  const together = entering();
+  for (const [index, { core }] of together.entries()) {
+    together[1 - index].enter();
+    assert.deepEqual(told(core.rates), alone[index]);
+  }
+  const [thin, full] = alone.map(([[, swept]]) => swept?.drift ?? 0);
+  assert.ok(thin > 0 && full > 0, `${thin} ${full}`);
 });
 
 test("the medium of a made disk carries the pebbles that lie in it, and a seed grows on them", () => {

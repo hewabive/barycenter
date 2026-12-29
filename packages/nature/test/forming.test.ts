@@ -245,7 +245,7 @@ test("the lone core of disk 3802 eats within 15 percent of what it eats at steps
   assert.ok(eaten.filter((mass) => mass > 0.5).length >= 3 && Math.max(...eaten) > 10, `${eaten}`);
 });
 
-test("what the gas has lost is read where a body stands within a step, not where the step found it", () => {
+test("what the gas has lost is read where a body stands within a step, not where the step found it, and inside the edge, where it had none, none is lost", () => {
   const { asked, most } = misreadLosses();
   assert.ok(asked > 100 && most < 1e-12, `${asked} readings, off by up to ${most}`);
 });
