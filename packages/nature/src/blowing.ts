@@ -265,7 +265,7 @@ export function blownOver(
         (state.aloft === aloft &&
           near(now.thinning, pace.thinning) &&
           near(now.most, pace.most) &&
-          now.under < Number.POSITIVE_INFINITY === pace.under < Number.POSITIVE_INFINITY);
+          near(now.under, pace.under));
       const trace = (TRACE_AIR * face) / gravityOf(state.mass, state.radius);
       const last = Math.min(trace, LOSS_LEAST * outsideAt(until));
       const quick = Math.max(paceOn(now, water), paceOn(then, water + gathered - first));

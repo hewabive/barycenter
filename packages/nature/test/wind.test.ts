@@ -25,6 +25,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
+import * as Real from "../src/real.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { EVAPORATION } from "../src/swell.ts";
 import { gatheringsOf } from "../src/system.ts";
@@ -202,6 +203,29 @@ test("the dust that frozen water leaves on it slows its loss by its grain over i
   const slowed = crusted(YEAR, 1, metre) / (sent * YEAR);
   assert.ok(Math.abs(slowed / 1e-4 - 1) < 0.01, `${slowed} of the bare pace under a metre`);
   assert.equal(crustedOver(sent, YEAR, 1, metre), sent * YEAR);
+});
+
+test("a moon loses as much ice through its dust in one step as in many while the light of its giant falls", () => {
+  const [mass, radius, born] = [1.8e-5 * EARTH_MASS, 2.3e5, 4.4 * MILLION];
+  const ice = 0.42 * mass;
+  const stateAt = (time: number) => {
+    const dimmed = Real.pow(born / time, 4);
+    const heat = 233 * Real.pow(dimmed, 1 / 4);
+    return { mass, radius, heat, light: 760 * dimmed, aloft: false, icy: 0.42, leaving: null };
+  };
+  const lostIn = (span: number, steps: number) => {
+    let blown = { lost: 0, crust: 0 };
+    for (let step = 0; step < steps; step++) {
+      const [from, to] = [step, step + 1].map((end) => born + (end * span) / steps);
+      blown = blownOver(from, to, blown, stateAt, () => ice);
+    }
+    return blown.lost;
+  };
+  for (const span of [0.1, 0.3, 0.6, 1.2].map((share) => share * MILLION)) {
+    const [once, often] = [1, 1000].map((steps) => lostIn(span, steps));
+    assert.ok(often > 1e-4 * ice, `${often / ice} of its ice`);
+    assert.ok(Math.abs(once / often - 1) < 0.02, `${span / MILLION}: ${once / often}`);
+  }
 });
 
 const blownIn = (

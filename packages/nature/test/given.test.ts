@@ -527,9 +527,7 @@ test("a near icy moon of a giant read soon after its birth never has less ice th
   keepsItsIce(icesOfNearMoon(1.15));
 });
 
-test("a near icy moon born 0.2 million years sooner never has less ice read soon than later either", {
-  todo: "issue #761: its ice rises by 6·10^-5 of its mass from a read at 1.1 times the age of its birth to one at 1.5",
-}, () => {
+test("a near icy moon born 0.2 million years sooner never has less ice read soon than later either", () => {
   keepsItsIce(icesOfNearMoon(1.1));
 });
 
