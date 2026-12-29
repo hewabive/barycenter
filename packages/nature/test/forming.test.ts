@@ -7,7 +7,16 @@ import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { apartOf, boundaryOf } from "../src/cores.ts";
 import { drawnGapOf, dustOf, gapOf, sharesOf } from "../src/dust.ts";
 import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
-import { adiabaticOf, type Forming, formingOf, joinedOf, paceOf, seedsOf } from "../src/forming.ts";
+import {
+  adiabaticOf,
+  type Budget,
+  closed,
+  type Forming,
+  formingOf,
+  joinedOf,
+  paceOf,
+  seedsOf,
+} from "../src/forming.ts";
 import { sweptIn, WITHIN } from "../src/gathering.ts";
 import { type History, settledOf } from "../src/history.ts";
 import { blowsOf } from "../src/hotgrowth.ts";
@@ -353,6 +362,33 @@ const keepsItsSolids = ({ budget, cut }: Forming, label: string) => {
   assert.equal(cut, false, label);
   assert.ok(near(kept, 1, 1e-9), `${label}: ${kept} of its solids`);
 };
+
+test("a disk whose solids do not close within a part in a million ends with an error, and not one that closes", () => {
+  const came = 100 * EARTH_MASS;
+  const budget: Budget = {
+    began: came,
+    held: came,
+    dust: came,
+    laid: 0,
+    pebbles: 0,
+    drained: 0,
+    milled: 0,
+    strayed: 0,
+    boiled: 0,
+    adrift: 0,
+    thrown: 0,
+    steamed: 0,
+    small: 0,
+  };
+  for (const share of [1, 1 - 9e-7, 1 + 9e-7]) {
+    const kept = { ...budget, held: share * came };
+    assert.equal(closed(kept), kept, `${share}`);
+  }
+  assert.equal(closed({ ...budget, began: 0, held: 0 }).held, 0);
+  for (const share of [1 - 1.1e-6, 1 + 1.1e-6, Number.NaN]) {
+    assert.throws(() => closed({ ...budget, held: share * came }), /Earths of solids where 100\.0/);
+  }
+});
 
 test("a disk cut by the tides of its companion makes bodies and keeps its solids, and its bodies settle", () => {
   const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };

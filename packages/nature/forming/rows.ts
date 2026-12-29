@@ -1,3 +1,4 @@
+import { KEPT_WITHIN } from "../src/forming.ts";
 import { cumulativeOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -125,7 +126,6 @@ const SLOPE = { johnson: 1.2, below: 0.2, fischer: 2.0 };
 const FIT = { rounds: 60, halvings: 50, close: 1e-10, most: 1 - 1e-6 };
 const BOOTSTRAP = { draws: 400, seed: 1 };
 const MISS_MOST = Math.log(1000);
-const KEPT_WITHIN = 1e-6;
 const FREE_ISSUE = 125;
 const FULL_ISSUE = 236;
 const COLD_ISSUE = 130;

@@ -203,6 +203,7 @@ const UNTOUCHED: Beside = { thinned: 1, cooled: 1, flow: Number.POSITIVE_INFINIT
 const GROWTHS = 5;
 const RETURN_NUDGE = 0.01;
 const PASSED = 1e-6;
+export const KEPT_WITHIN = 1e-6;
 const STANDS = PASSED / 2;
 const BESIDE = 0.1;
 const REACHED = 1 - 1e-9;
@@ -282,6 +283,15 @@ const standingOf = ({ core: { state, rates }, eaten }: Entry): Stood => ({
   rates,
   eaten,
 });
+
+export function closed(budget: Budget): Budget {
+  const { began, held } = budget;
+  if (!(Math.abs(held - began) <= KEPT_WITHIN * began)) {
+    const [left, came] = [held, began].map((mass) => (mass / EARTH_MASS).toPrecision(9));
+    throw new Error(`the disk ends with ${left} Earths of solids where ${came} came`);
+  }
+  return budget;
+}
 
 function stuckAt(time: number, step: number, members: Mover[]): string {
   const [hour, span] = [time, step].map((seconds) => (seconds / YEAR).toPrecision(6));
@@ -1331,6 +1341,28 @@ export function formingOf(
   }
   const { landed, turned, fallen: drained, beyond, blown } = dust.books;
   const pieces = swarm.pieces();
+  const budget: Budget = {
+    began: landed,
+    held:
+      bodies.reduce((total, body) => total + body.solids, fell + thrown + drained) +
+      beyond +
+      blown +
+      dust.held() +
+      lying.left() +
+      lying.vented() +
+      pieces.strayed +
+      pieces.boiled +
+      pieces.adrift +
+      steamed,
+    dust: landed,
+    laid: turned,
+    pebbles: took,
+    drained,
+    ...pieces,
+    thrown,
+    steamed,
+    small: left.reduce((total, seed) => total + seed.solids, 0),
+  };
   return {
     disk,
     drunk: disk.level.taken.reduce((total, mass) => total + mass, 0),
@@ -1360,27 +1392,6 @@ export function formingOf(
     steps,
     end: disk.end,
     cut: isCut,
-    budget: {
-      began: landed,
-      held:
-        bodies.reduce((total, body) => total + body.solids, fell + thrown + drained) +
-        beyond +
-        blown +
-        dust.held() +
-        lying.left() +
-        lying.vented() +
-        pieces.strayed +
-        pieces.boiled +
-        pieces.adrift +
-        steamed,
-      dust: landed,
-      laid: turned,
-      pebbles: took,
-      drained,
-      ...pieces,
-      thrown,
-      steamed,
-      small: left.reduce((total, seed) => total + seed.solids, 0),
-    },
+    budget: given === undefined ? closed(budget) : budget,
   };
 }
