@@ -5,7 +5,6 @@ import { quickestOf } from "../src/interior.ts";
 import { starborn, YEAR } from "../src/physics.ts";
 import { legAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
-import { examplesOf } from "./examples.ts";
 import { spread } from "./spread.ts";
 import { sketched } from "./systems.ts";
 import { besideStar, HELD_BY_MOONS, laidAs } from "./worlds.ts";
@@ -33,11 +32,8 @@ function subjectAt(place: number): { whose: string; at: (then?: number) => Sketc
 }
 
 function placesNow(): number[] {
-  const seeds = new Set([
-    ...Array.from({ length: 40 }, (_, at) => at + 31),
-    ...examplesOf("moonHeld").map(({ seed }) => seed),
-  ]);
-  return [...GIVEN.keys(), ...[...seeds].map((seed) => GIVEN.length + seed)];
+  const seeds = Array.from({ length: 40 }, (_, at) => at + 31);
+  return [...GIVEN.keys(), ...seeds.map((seed) => GIVEN.length + seed)];
 }
 
 const close = (one: number, other: number, share: number) =>

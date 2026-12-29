@@ -62,7 +62,7 @@ import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { WATER_CRITICAL } from "../src/vapor.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
 import { examplesOf } from "./examples.ts";
-import { meltingIn, PICKS, steamStepOf } from "./picks.ts";
+import { meltingIn, PICKS, steamStepOf, steamy } from "./picks.ts";
 import { litByHosts } from "./worlds.ts";
 
 const BAR = 1e5;
@@ -1355,40 +1355,24 @@ test("a step of the past of a steam world is what the world read at that time is
   }
 });
 
+const RAN_AWAY = [
+  { suns: 2.5, orbit: 6.3, earths: 0.33, water: 0.02 },
+  { suns: 2.5, orbit: 6.3, earths: 0.33, water: 0.015 },
+  { suns: 2.5, orbit: 6.3, earths: 0.28, water: 0.02 },
+  { suns: 2.5, orbit: 6.3, earths: 0.4, water: 0.02 },
+  { suns: 1.56, orbit: 2.2, earths: 0.0566, water: 0.0514 },
+  { suns: 1.56, orbit: 2.52, earths: 0.2, water: 0.0514 },
+];
+
 test("the ground of a world that ran away warms at each read as its star brightens, as long as its steam stays, and melts only late: steam-ground.md", async (t) => {
-  const { star } = PICKS.bigMelting.plan;
-  const keeping = (age: number) =>
-    probeOf({
-      suns: 2.5,
-      age,
-      orbit: 6.3,
-      earths: 0.33,
-      water: 0.02,
-      marked: true,
-      living: () => null,
-    });
-  const worlds = [
-    {
-      label: "0.33 Earths, 0.02 of it water",
-      physics: keeping(0.7092 * GIGAYEAR),
-      readAt: keeping,
-    },
-    ...examplesOf("bigMelting").map(({ seed, name, body, label }) => ({
-      label,
-      physics: body.physics,
-      readAt: (age: number) => {
-        const system = sketchSystem(seed, { star, age });
-        const found = system.bodies.find((one) => one.name === name);
-        assert.ok(found !== undefined);
-        return found.physics;
-      },
-    })),
-  ];
   let stayed = 0;
-  for (const { label, physics, readAt } of worlds) {
-    await t.test(label, () => {
-      const melting = meltingIn(physics);
+  for (const { suns, orbit, earths, water } of RAN_AWAY) {
+    await t.test(`${earths} Earths, ${water} of it water, at ${orbit} AU from ${suns} Suns`, () => {
+      const readAt = (age: number) =>
+        probeOf({ suns, age, orbit, earths, water, marked: true, living: () => null });
+      const melting = meltingIn(readAt(12 * GIGAYEAR));
       assert.ok(melting !== null, "it melts over a solid ground");
+      assert.ok(steamy(melting.solid), "its ground is solid under steam before it melts");
       const [before, after] = [melting.solid.since, melting.molten.since];
       const ages = [0, 0.25, 0.5, 0.75, 1].map((share) => before + share * (after - before));
       const grounds = ages.map(readAt);

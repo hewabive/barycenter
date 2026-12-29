@@ -101,23 +101,26 @@ const TORN: World[] = [
 ];
 
 export const HELD_BY_MOONS: World[] = [
-  { earths: 0.1, share: 0.1, units: 3 },
-  { earths: 0.3, share: 0.08, units: 5 },
-].map(({ earths, share, units }) => ({
+  { suns: 1, units: 3, stretch: 0.02, earths: 0.1, share: 0.1, far: 2e8 },
+  { suns: 1, units: 5, stretch: 0.02, earths: 0.3, share: 0.08, far: 2e8 },
+  { suns: 0.24, units: 5.9, stretch: 0.29, earths: 0.046, share: 0.0082, far: 3e7, hours: 26 },
+  { suns: 0.24, units: 5.9, stretch: 0.1, earths: 0.06, share: 0.0082, far: 3e7, hours: 26 },
+].map(({ suns, units, stretch, earths, share, far, hours }) => ({
   label: `a planet of ${earths} Earths held by a moon of ${share} of its mass`,
   seed: 1,
   age: 4.5 * GIGAYEAR,
   layout: {
-    star: { mass: SUN_MASS },
+    star: { mass: suns * SUN_MASS },
     zones: [
       {
         planets: [
           {
             orbit: units * ASTRONOMICAL_UNIT,
             mass: earths * EARTH_MASS,
-            stretch: 0.02,
+            stretch,
             made: { gas: 0, water: 0.3 },
-            moons: [{ mass: share * earths * EARTH_MASS, orbit: 2e8, stretch: 0 }],
+            ...(hours === undefined ? {} : { told: { free: hours * HOUR } }),
+            moons: [{ mass: share * earths * EARTH_MASS, orbit: far, stretch: 0 }],
           },
         ],
       },
@@ -824,6 +827,36 @@ const heldBy = (
   },
 });
 
+type Joining = [years: number, mass: number, struck?: number];
+
+const joinedBy = (world: World, joinings: Joining[]): World => ({
+  ...world,
+  layout: {
+    ...world.layout,
+    zones: world.layout.zones.map((zone) => ({
+      ...zone,
+      planets: zone.planets.map((planet) => ({
+        ...planet,
+        done: joinings[joinings.length - 1][0] * YEAR,
+        levels: joinings.map(([years, mass, struck]) => ({
+          time: years * YEAR,
+          mass,
+          gas: 1,
+          ...(struck === undefined ? {} : { struck }),
+        })),
+      })),
+    })),
+  },
+});
+
+export const gatheredBy = ({ layout }: World): number => {
+  const [first] = layout.zones[0].planets[0].levels ?? [];
+  if (first === undefined) {
+    throw new Error("a given world without the end of its gathering");
+  }
+  return first.time;
+};
+
 export const STEAM_HELD: World[] = [
   heldBy(
     "three planets of steam and ice held by a star of 0.8 Suns",
@@ -886,6 +919,68 @@ export const MELTED: World[] = [
     [0.02, 1.5, 0.05, 0],
   ]),
 ];
+
+export const MELTED_GROWN: World[] = [
+  joinedBy(
+    heldBy("a planet of 0.16 Earths at 0.23 AU from 0.19 Suns, struck thrice", 0.19, 4.8, [
+      [0.23, 0.16, 0.017, 0],
+    ]),
+    [
+      [1.4e6, 0.09],
+      [2.6e6, 0.18, 2.6e6],
+      [3.2e6, 0.51, 8.3e6],
+      [4.2e6, 1, 5.1e6],
+    ],
+  ),
+  joinedBy(
+    heldBy("a planet of 0.47 Earths at 0.07 AU from 0.24 Suns, struck once", 0.24, 2.6, [
+      [0.07, 0.47, 0.027, 0],
+    ]),
+    [
+      [1.8e6, 0.52],
+      [2e6, 1, 1.1e7],
+    ],
+  ),
+  joinedBy(
+    heldBy("a planet of 1.4 Earths at 0.1 AU from 0.46 Suns, whole as its gas ends", 0.46, 7, [
+      [0.1, 1.4, 0.056, 0],
+    ]),
+    [[3.3e6, 1]],
+  ),
+  joinedBy(
+    heldBy("a planet of 0.43 Earths at 0.021 AU from 0.24 Suns, whole as its gas ends", 0.24, 2.6, [
+      [0.021, 0.43, 0.0031, 0],
+    ]),
+    [[1.8e6, 1]],
+  ),
+];
+
+const STRUCK_LATE: Joining[] = [
+  [1.4e6, 0.23],
+  [8.9e6, 0.28, 1.9e6],
+  [2.4e7, 0.32, 1.4e6],
+  [4.3e7, 0.51, 6.6e6],
+  [2e8, 1, 6.8e6],
+];
+
+export const RAINED_LATE: World[] = (
+  [
+    [1.07, 0.38, 0.0072, 0.03],
+    [1, 0.38, 0.0072, 0.03],
+    [1.07, 0.5, 0.0072, 0.03],
+    [1.07, 0.38, 0.02, 0.03],
+  ] satisfies HeldPlanet[]
+).map((planet) =>
+  joinedBy(
+    heldBy(
+      `${planet[1]} Earths, ${planet[2]} of it water, at ${planet[0]} AU from 0.9 Suns, struck last at 0.2 billion years`,
+      0.9,
+      12,
+      [planet],
+    ),
+    STRUCK_LATE,
+  ),
+);
 
 export const LIT_NIGHT: World = {
   label: "a bare planet of 0.01 Earths whose night a second star of 1 Sun lights from 0.6 AU",

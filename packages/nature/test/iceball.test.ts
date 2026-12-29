@@ -33,7 +33,7 @@ import { OCEAN } from "./coldworlds.ts";
 import { examplesOf } from "./examples.ts";
 import { spread } from "./spread.ts";
 import { sketched } from "./systems.ts";
-import { isStillIceUnshown, showsWaterUnderVapor, type Watered } from "./watered.ts";
+import { showsWaterUnderVapor, type Watered } from "./watered.ts";
 import { laidAs, planetOf } from "./worlds.ts";
 
 const BAR = 1e5;
@@ -695,18 +695,6 @@ test("the water of a body is in its rock, or ice, sea or vapor", async (t) => {
   }
   assert.ok(under > 100, `${under} bodies hold their water under its vapor`);
   assert.ok(still.length < 0.1 * under, `${still.length} of ${under} hold ice too cold to move`);
-});
-
-test("over a hundred bodies that hold their water under its vapor show it as ice, sea or flood", async (t) => {
-  const held = examplesOf("vaporHeld");
-  assert.ok(held.length > 100, `${held.length}`);
-  const still = held.filter(({ body }) => isStillIceUnshown(body.physics)).length;
-  assert.ok(still < 0.1 * held.length, `${still} of ${held.length} hold ice too cold to move`);
-  for (const { label, body } of held) {
-    await t.test(label, { todo: isStillIceUnshown(body.physics) ? STILL_ICE : false }, () => {
-      showsWaterUnderVapor(`${label}, ${body.physics.heat} K`, body.physics);
-    });
-  }
 });
 
 test("a body of much ice is flooded where its water opens in any part of the year, and dry where in none", () => {

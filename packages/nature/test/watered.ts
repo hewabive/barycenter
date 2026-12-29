@@ -30,7 +30,7 @@ const isShown = (physics: Physics, bands: Bands) => {
 const LEAST_LAID = 0.5;
 const LEAST_MOVED = 0.01;
 
-export function isStillIceUnshown(physics: Physics): boolean {
+function isStillIceUnshown(physics: Physics): boolean {
   const { bands, mass, radius, hottest } = physics;
   if (bands === undefined || isShown(physics, bands)) {
     return false;

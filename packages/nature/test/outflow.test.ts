@@ -44,6 +44,7 @@ import {
   LOST_SEAS,
   laidAs,
   planetOf,
+  RAINED_LATE,
   steamedLabel,
 } from "./worlds.ts";
 
@@ -407,6 +408,14 @@ const KEPT_SEAS = [
   { suns: 0.5, orbit: 0.25, earths: 1 },
 ].flatMap((world) => [0.005, 0.02].map((kept) => ({ ...world, kept })));
 
+const BOILED_SEAS = [
+  { suns: 2.5, orbit: 6.8, earths: 1, kept: 0.02 },
+  { suns: 2.5, orbit: 7, earths: 1, kept: 0.02 },
+  { suns: 2.5, orbit: 7, earths: 1, kept: 0.04 },
+  { suns: 2.5, orbit: 7, earths: 0.8, kept: 0.04 },
+  { suns: 2.5, orbit: 7, earths: 1.2, kept: 0.03 },
+];
+
 const SEA_ROUNDING = 1e-4;
 const CRITICAL = 647;
 
@@ -505,7 +514,10 @@ function loopsOnce(
   assert.ok(["ocean world", "eyeball world", "living world"].includes(named), `${label}: ${named}`);
 }
 
-async function seaOfLegs(t: TestContext, { body, system, label }: Example): Promise<void> {
+async function seaOfLegs(
+  t: TestContext,
+  { body, system, label }: Pick<Example, "body" | "system" | "label">,
+): Promise<void> {
   const { physics } = body;
   const legs = legsOf(system, physics);
   const last = legs[legs.length - 1];
@@ -571,8 +583,17 @@ test("a sea that early steam rained out stays to 12 billion years, or until its 
       loopsOnce(probeOf({ ...world, age: 12 * GIGAYEAR }), label, "sea");
     });
   }
-  for (const example of examplesOf("rainedSea")) {
-    await seaOfLegs(t, example);
+  for (const world of BOILED_SEAS) {
+    const label = steamedLabel(world);
+    await t.test(label, () => {
+      const physics = probeOf({ ...world, age: 12 * GIGAYEAR });
+      assert.ok(rainsOut(physics, label).some(steamed), `${label} is never steam again`);
+      loopsOnce(physics, label, "sea");
+    });
+  }
+  for (const world of RAINED_LATE) {
+    const system = laidAs(world);
+    await seaOfLegs(t, { body: planetOf(system), system, label: world.label });
   }
 });
 

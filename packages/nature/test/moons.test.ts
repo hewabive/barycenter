@@ -805,21 +805,30 @@ test("a moon of a planet under steam round a star of 2 to 5 Suns is made with it
 
 const LAMP_OWN = 1e-4;
 
-const lampedAt = (earths: number, units: number, far = 6e-5): World => ({
-  label: `a moon of ${earths} Earths without air at ${units} AU`,
-  age: 4 * GIGAYEAR,
+interface Lamp {
+  suns: number;
+  units: number;
+  earths: number;
+  water?: number;
+  stretch?: number;
+  years?: number;
+  moon: [earths: number, units: number];
+}
+
+const lampedAt = ({ suns, units, earths, water, stretch = 0, years = 4, moon }: Lamp): World => ({
+  label: `a moon of ${earths} Earths without air at ${units} AU from ${suns} Suns, ${years} billion years old`,
+  age: years * GIGAYEAR,
   layout: {
-    star: { mass: SUN_MASS },
+    star: { mass: suns * SUN_MASS },
     zones: [
       {
         planets: [
           {
             orbit: units * ASTRONOMICAL_UNIT,
             mass: earths * EARTH_MASS,
-            made: { gas: 0 },
-            moons: [
-              { mass: 1e-4 * earths * EARTH_MASS, orbit: far * ASTRONOMICAL_UNIT, stretch: 0 },
-            ],
+            stretch,
+            made: { gas: 0, ...(water === undefined ? {} : { water }) },
+            moons: [{ mass: moon[0] * EARTH_MASS, orbit: moon[1] * ASTRONOMICAL_UNIT, stretch: 0 }],
           },
         ],
       },
@@ -827,61 +836,79 @@ const lampedAt = (earths: number, units: number, far = 6e-5): World => ({
   },
 });
 
+const LAMPS_STILL: Lamp[] = [
+  { suns: 1, units: 0.4, earths: 0.02, moon: [2e-6, 6e-5] },
+  { suns: 1, units: 0.7, earths: 0.05, moon: [5e-6, 6e-5] },
+];
+
+const LAMPS_WARM: Lamp[] = [
+  { suns: 0.19, units: 0.23, earths: 0.16, water: 0.017, moon: [1.4e-4, 4.9e-4] },
+  { suns: 0.19, units: 0.23, earths: 0.1, water: 0.017, moon: [1.4e-4, 4.9e-4] },
+  { suns: 0.19, units: 0.3, earths: 0.1, water: 0.017, moon: [2.7e-5, 2.3e-4] },
+  { suns: 0.19, units: 0.39, earths: 0.095, water: 0.017, moon: [2.7e-5, 2.3e-4] },
+];
+
+const LAMPS_WITHIN: Lamp[] = [
+  { suns: 0.19, units: 15, earths: 0.017, water: 0.13, stretch: 0.37, moon: [1.2e-4, 4.5e-4] },
+  { suns: 0.19, units: 25, earths: 0.017, water: 0.13, moon: [1.2e-4, 4.5e-4] },
+  { suns: 0.19, units: 15, earths: 0.03, water: 0.13, moon: [1.2e-4, 4.5e-4] },
+  { suns: 0.19, units: 15, earths: 0.05, water: 0.3, moon: [1.2e-4, 4.5e-4] },
+  { suns: 1, units: 200, earths: 1, moon: [1e-4, 3e-4] },
+  { suns: 1, units: 200, earths: 1, years: 1, moon: [1e-4, 3e-4] },
+];
+
+const lampOf = (lamp: Lamp) => {
+  const world = lampedAt(lamp);
+  const { label } = world;
+  const system = laidAs(world);
+  const [body, ...others] = system.bodies.filter(({ parent }) => parent === planetOf(system).id);
+  assert.ok(body !== undefined && others.length === 0, label);
+  const { host, star, ...rest } = litOf({ label, body, system });
+  assert.equal(host.air, 0, label);
+  const flow = warmthOf(host, star)?.flow ?? 0;
+  return { label, host, ...rest, own: flow / givenOff(host.heat) };
+};
+
+const isLit = ({ label, host, share, gets, slack }: ReturnType<typeof lampOf>) => {
+  const ground = givenOff(host.heat) * share;
+  assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${label} ${gets} for ${ground}`);
+};
+
 test("a moon of a planet without air is lit by its planet's ground", async (t) => {
-  const near = [lampedAt(0.02, 0.4), lampedAt(0.05, 0.7)];
-  const given = [...near, lampedAt(1, 60, 3e-4)].map((world) => {
-    const system = laidAs(world);
-    const [body, ...others] = system.bodies.filter(({ parent }) => parent === planetOf(system).id);
-    assert.ok(body !== undefined && others.length === 0, world.label);
-    return { label: world.label, body, system };
-  });
-  const lit = [...given, ...examplesOf("airlessLit")].map((example) => {
-    const { host, star, ...rest } = litOf(example);
-    const flow = warmthOf(host, star)?.flow ?? 0;
-    return { label: example.label, host, ...rest, own: flow / givenOff(host.heat) };
-  });
-  const isLit = ({ label, host, share, gets, slack }: (typeof lit)[number]) => {
-    const ground = givenOff(host.heat) * share;
-    assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${label} ${gets} for ${ground}`);
-  };
-  for (const { label, host } of lit) {
+  const still = LAMPS_STILL.map(lampOf);
+  const warm = LAMPS_WARM.map(lampOf);
+  const far = lampOf({ suns: 1, units: 60, earths: 1, moon: [1e-4, 3e-4] });
+  for (const { label, host } of [...still, ...warm, far]) {
     assert.equal(host.radiant, undefined, label);
     assert.equal(glowFrom(host), glowOf(host.radius, host.heat), label);
   }
-  const still = lit.filter(({ own }) => own < LAMP_OWN);
-  assert.ok(still.length >= near.length, `${still.length} planets give off next to no own heat`);
   for (const moon of still) {
+    assert.ok(moon.own < LAMP_OWN, `${moon.label}: its planet gives off ${moon.own} of its own`);
+    await t.test(moon.label, () => isLit(moon));
+  }
+  for (const moon of warm) {
+    assert.ok(moon.own >= LAMP_OWN, `${moon.label}: its planet gives off no heat of its own`);
     await t.test(moon.label, () => isLit(moon));
   }
   await t.test(
-    "moons of planets that give off heat of their own",
+    far.label,
     {
       todo: "the moon of an Earth without air 60 AU out, at 34 K, gets 0.75 of what its ground gives, as its light lacks half the heat out of its rock: issue #391, moons.md",
     },
-    () => {
-      for (const moon of lit.filter(({ own }) => own >= LAMP_OWN)) {
-        isLit(moon);
-      }
-    },
+    () => isLit(far),
   );
 });
 
+const LAMP_WITHIN =
+  "moons of planets without air whose interior holds their heat get 0.61 to 0.73 of what their ground gives, and 1.10 of it when young: issue #391, moons.md";
+
 test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", async (t) => {
-  await t.test(
-    "moons of planets that hold their heat",
-    {
-      todo: "moons of planets without air whose interior holds their heat get 0.70 to 0.88 of what their ground gives: issue #391, moons.md",
-    },
-    () => {
-      for (const example of examplesOf("innerLit")) {
-        const { label } = example;
-        const { host, share, gets, slack } = litOf(example);
-        const ground = givenOff(host.heat) * share;
-        assert.ok(
-          Math.abs(gets - ground) <= slack + 1e-4 * ground,
-          `${label} ${gets} for ${ground}`,
-        );
-      }
-    },
-  );
+  for (const moon of LAMPS_WITHIN.map(lampOf)) {
+    const { label, host } = moon;
+    assert.ok(
+      givenOff(host.heat) > 2 * (host.light / 4),
+      `${label}: its light holds ${host.heat} K`,
+    );
+    await t.test(label, { todo: LAMP_WITHIN }, () => isLit(moon));
+  }
 });

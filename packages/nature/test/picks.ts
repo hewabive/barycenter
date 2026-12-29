@@ -2,7 +2,6 @@ import { spent } from "../census/claims/measures.ts";
 import { warmthOf } from "../src/heat.ts";
 import {
   type Body,
-  describedOf,
   type Plan,
   type Sketch,
   type Swallowed,
@@ -77,8 +76,6 @@ const WARMING_READS = [0.75, 0.85, 0.94].map((age) => age * GIGAYEAR);
 const FROZEN_HEAT = 255;
 const STAR_SHARE = 0.9;
 const TAKEN_RISE = 1e-3;
-const VAPOR_HELD = 34.6;
-const VAPOR_REST = 1000;
 const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
 const HEAVY_MOON = 5e-3;
 const LENT = 0.5;
@@ -91,12 +88,8 @@ const SHED_BEFORE = 0.15 * GIGAYEAR;
 const PAST_STEPS = 40;
 const ROUNDED_FIRST = GIGAYEAR;
 const ROUNDED = 0.5;
-const MELT_BEFORE = 0.0035 * GIGAYEAR;
-const GROWN = 1e-3;
 const MELTED = 0.5;
 export const FALL_EVE = 1e-3;
-const MANTLE_HOT = 2000;
-const WALKED = 20;
 const FREEZING_EDGE = 5;
 const RAIN_FINE = 1e-4;
 
@@ -230,34 +223,6 @@ function rounded(body: Body, system: Sketch): boolean {
   return host !== undefined && !starborn(host.physics) && laid > 0 && stretch < ROUNDED * laid;
 }
 
-function keepsMass({ physics }: Body, system: Sketch, from: number, to: number): boolean {
-  const laid = physics.mass + physics.lost;
-  const alike = (describedOf(system)?.zones ?? [])
-    .flatMap(({ planets }) => planets)
-    .filter(({ mass = 0 }) => Math.abs(mass / laid - 1) < 0.01);
-  const still = alike.every(({ done = Number.NaN, levels = [] }) => {
-    const [first, ...later] = levels.length > 0 ? levels.map(({ time }) => time) : [done];
-    return first <= from && later.every((time) => time <= from || time > to);
-  });
-  return alike.length > 0 && still && physics.lost < 0.5 * GROWN * physics.mass;
-}
-
-function grownMelt(body: Body, system: Sketch, seed: number): boolean {
-  const from = meltOf(body);
-  if (from === null || from <= 0) {
-    return false;
-  }
-  const melted = from + MELT_BEFORE;
-  if (keepsMass(body, system, from, melted)) {
-    return true;
-  }
-  const [before, at] = [from, melted].map(
-    (age) =>
-      laidAt(seed, BIG_LATE, age).bodies.find(({ name }) => name === body.name)?.physics.mass,
-  );
-  return before !== undefined && at !== undefined && Math.abs(before / at - 1) < GROWN;
-}
-
 export function meltingIn(physics: Physics): { solid: Surface; molten: Surface } | null {
   const past = physics.vent?.past ?? [];
   const shares = past.map(({ heat, air, gases = [] }) =>
@@ -267,11 +232,6 @@ export function meltingIn(physics: Physics): { solid: Surface; molten: Surface }
   const solid = shares.slice(0, Math.max(0, last)).lastIndexOf(0);
   const molten = past.find((_, at) => at > solid && shares[at] > MELTED);
   return solid < 0 || molten === undefined ? null : { solid: past[solid], molten };
-}
-
-function meltOf(body: Body): number | null {
-  const melting = meltingIn(body.physics);
-  return melting !== null && steamy(melting.solid) ? melting.molten.since - MELT_BEFORE : null;
 }
 
 const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
@@ -315,22 +275,6 @@ const buriedSteps = (body: Body) => {
     : Math.max(...stretches.map(([formed, ended]) => ended - formed));
 };
 
-const MOON_LOSS = 1e-4;
-
-const moonHeld = (body: Body, { bodies }: Sketch) => {
-  const { parent, physics, shared } = body;
-  if (
-    parent === null ||
-    shared !== null ||
-    starborn(physics) ||
-    !starborn(bodies[parent].physics)
-  ) {
-    return false;
-  }
-  const lead = bodies.find((moon) => moon.parent === body.id && moon.physics.year === physics.day);
-  return lead !== undefined && lead.physics.lost / lead.physics.mass < MOON_LOSS;
-};
-
 const brightOf = ({ physics }: Body) => (physics.light / (4 * RADIATION)) ** 0.25;
 
 const boundOf = (body: Body) =>
@@ -341,7 +285,7 @@ const layerOf = ({ physics }: Body) =>
   (physics.ice * physics.mass - (physics.vent?.held ?? 0)) /
   (ICE_DENSE * 4 * Math.PI * physics.radius ** 2);
 
-const steamy = ({ sea, air, gases, heat }: Surface) =>
+export const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
 
 const outsideModule = (system: Sketch) => {
@@ -371,16 +315,6 @@ const eyed = (body: Body) => {
 const litMoon = (body: Body, system: Sketch) => {
   const host = hostOf(body, system);
   return host !== undefined && host.physics.glow === 0 && body.physics.glow === 0;
-};
-
-const airless = (body: Body, system: Sketch) => {
-  const host = hostOf(body, system);
-  return litMoon(body, system) && host?.physics.air === 0;
-};
-
-const warmWithin = (body: Body, system: Sketch) => {
-  const host = hostOf(body, system);
-  return host !== undefined && givenOff(host.physics.heat) > 2 * givenOff(brightOf(host));
 };
 
 const firstMoonOf = (body: Body, { bodies }: Sketch) =>
@@ -482,17 +416,6 @@ function warmedByStar(body: Body, system: Sketch, seed: number): boolean {
     taken = now;
   }
   return true;
-}
-
-function vaporHeld(body: Body): boolean {
-  const { parent, physics } = body;
-  const { air, gases, bands, mass, radius, gas } = physics;
-  if (parent === null || starborn(physics) || gas > 0 || bands === undefined) {
-    return false;
-  }
-  const layer = layerOf(body);
-  const rest = layer - ((gases[WATER] ?? 0) * air) / gravityOf(mass, radius) / ICE_DENSE;
-  return boundOf(body) > VAPOR_HELD && rest >= 1e-3 * layer && rest >= VAPOR_REST;
 }
 
 function frozenAtLeast(body: Body): boolean {
@@ -610,19 +533,6 @@ export const PICKS = {
       system.bodies.find((each) => rounded(each, system)) === body &&
       pastsBefore(system, ROUNDED_FIRST) > PAST_STEPS,
   },
-  bigMelting: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 1,
-    where: (body, system, seed) => solid(body) && grownMelt(body, system, seed),
-    momentsOf: (body) => [meltOf(body) ?? 0],
-  },
-  rainedSea: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 1,
-    where: (body, system) => solid(body) && rainedOut(body, system),
-  },
   steamGone: {
     plan: BIG_LATE,
     most: 200,
@@ -686,12 +596,6 @@ export const PICKS = {
     where: (body) =>
       solid(body) && body.physics.bands?.open === 0 && buriedSteps(body) > BURIED_STEPS,
   },
-  moonHeld: {
-    plan: { star: null },
-    most: 1000,
-    count: 2,
-    where: moonHeld,
-  },
   bare: {
     plan: { star: null },
     most: 300,
@@ -703,12 +607,6 @@ export const PICKS = {
     most: 1000,
     count: 1,
     where: eyed,
-  },
-  airlessLit: {
-    plan: { star: null },
-    most: 300,
-    count: 3,
-    where: (body, system) => airless(body, system) && !warmWithin(body, system),
   },
   nitrogenSea: {
     plan: { star: null },
@@ -729,12 +627,6 @@ export const PICKS = {
       body.parent === null &&
       outsideModule(system) &&
       system.bodies.some(({ physics }) => !starborn(physics)),
-  },
-  innerLit: {
-    plan: { star: null },
-    most: 300,
-    count: 3,
-    where: (body, system) => airless(body, system) && warmWithin(body, system),
   },
   mooned: {
     plan: { star: null },
@@ -780,20 +672,6 @@ export const PICKS = {
     count: 1,
     where: ({ physics }) =>
       physics.bands !== undefined && physics.air > 0 && physics.heat > CRITICAL,
-  },
-  meltedGround: {
-    plan: { star: null },
-    most: 300,
-    count: 3,
-    where: (body, system) => {
-      const past = pastOf(body);
-      return (
-        onRoot(body, system) &&
-        solid(body) &&
-        past.length > WALKED &&
-        past.some(({ heat }) => heat > MANTLE_HOT)
-      );
-    },
   },
   rainedFromSteam: {
     plan: { star: null },
@@ -842,12 +720,6 @@ export const PICKS = {
     most: 300,
     count: 1,
     where: (body, system, seed) => warmedByStar(body, system, seed),
-  },
-  vaporHeld: {
-    plan: WILD_OWN,
-    most: 300,
-    count: 101,
-    where: vaporHeld,
   },
   frozenAtLeast: {
     plan: WILD_OWN,

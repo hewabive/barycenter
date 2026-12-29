@@ -28,14 +28,19 @@ import { probeOf } from "../src/probe.ts";
 import * as Real from "../src/real.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { EVAPORATION } from "../src/swell.ts";
-import { gatheringsOf } from "../src/system.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { iceVaporOf, waterVapor } from "../src/vapor.ts";
 import { type Course, pastOf } from "../src/water.ts";
-import { examplesOf } from "./examples.ts";
-import { PICKS } from "./picks.ts";
 import { partsOf, trimmedOf } from "./systems.ts";
-import { LOST_SEAS, laidAs, MELTED, steamedLabel } from "./worlds.ts";
+import {
+  gatheredBy,
+  LOST_SEAS,
+  laidAs,
+  MELTED,
+  MELTED_GROWN,
+  planetOf,
+  steamedLabel,
+} from "./worlds.ts";
 
 const WEIGHTS: Partial<Record<Gas, number>> = {
   nitrogen: 28.014,
@@ -543,14 +548,9 @@ test("a planet whose ground is as hot as its mantle gives off its carbon, keeps 
       meltedLoses(physics, label);
     });
   }
-  for (const { seed, name, body, label } of examplesOf("meltedGround")) {
-    await t.test(label, () => {
-      const gathered = gatheringsOf(seed, PICKS.meltedGround.plan);
-      const home = gathered.find(({ record }) =>
-        record?.bodies.some(({ fate }) => fate.kind === "listed" && fate.name === name),
-      );
-      assert.ok(home?.record, `${label}: no record of its growth`);
-      meltedLoses(body.physics, label, home.record.end);
+  for (const world of MELTED_GROWN) {
+    await t.test(world.label, () => {
+      meltedLoses(planetOf(laidAs(world)).physics, world.label, gatheredBy(world));
     });
   }
 });
