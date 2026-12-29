@@ -323,10 +323,11 @@ export function brakingOf(body: Braked): Braking {
   const spells = [begun()];
   const slips: Slip[] = [];
   let ended = false;
+  let horizon = READ_MOST;
   const step = () => {
     const last = spells[spells.length - 1];
     const { time, stretch: oval } = last;
-    const left = READ_MOST - time;
+    const left = horizon - time;
     ended =
       spells.length >= SPELLS_MOST ||
       !(left > 0) ||
@@ -365,9 +366,17 @@ export function brakingOf(body: Braked): Braking {
     spells.push(spellAt(when, ovalAt(high), landed));
     slips.push({ from: when, lock: landed });
   };
-  const walkPast = (time: number) => {
+  const walkTo = (time: number) => {
     while (!ended && spells[spells.length - 1].time <= time) {
       step();
+    }
+  };
+  const walkPast = (time: number) => {
+    walkTo(time);
+    while (time < Number.POSITIVE_INFINITY && time >= horizon) {
+      horizon *= 2;
+      ended = false;
+      walkTo(time);
     }
   };
   const before: Spell = { time: 0, orbit, stretch, lock: 0, tide: 0 };
@@ -449,16 +458,21 @@ export function kneadsOf(
   if (from > age) {
     return [];
   }
+  const most = age > READ_MOST ? Number.POSITIVE_INFINITY : READ_MOST;
   const times = [from];
-  for (let step = 0, end = 0, past = false; !past && end < READ_MOST; step++) {
+  for (let step = 0, end = 0, past = false; !past && end < most; step++) {
     past = end >= age;
-    end = Math.min(READ_MOST, PULL_FIRST * Real.pow(10, step / PULL_NODES));
+    end = Math.min(most, PULL_FIRST * Real.pow(10, step / PULL_NODES));
     if (end > from && end < until) {
       times.push(end);
     }
   }
+  if (age > READ_MOST && READ_MOST > from && READ_MOST < until) {
+    times.push(READ_MOST);
+    times.sort((left, right) => left - right);
+  }
   times.push(...eventful(until).filter((time) => time > times[times.length - 1]));
-  const last = times.find((time) => time >= age) ?? READ_MOST;
+  const last = times.find((time) => time >= age) ?? Math.max(age, READ_MOST);
   const slips = braking.slips
     .map((slip) => slip.from)
     .filter((time) => time > from && time < until);

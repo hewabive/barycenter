@@ -29,7 +29,7 @@ import {
 } from "../src/spin.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
-import { laidAs, SWALLOWED_PAIR } from "./worlds.ts";
+import { laidAs, planetOf, SWALLOWED_PAIR, type World } from "./worlds.ts";
 
 const near = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
@@ -352,5 +352,50 @@ test("a braked planet is kneaded until its star is swallowed, and its system is 
   }
   for (const age of [1, 4.5, 10]) {
     heldAt(age);
+  }
+});
+
+const OVAL_BY_DWARF: World = {
+  label: "a dry Earth at 0.12 AU from 0.7 Suns on an orbit stretched by 0.3",
+  age: 13 * GIGAYEAR,
+  layout: {
+    star: { mass: 0.7 * SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 0.12 * ASTRONOMICAL_UNIT,
+            mass: EARTH_MASS,
+            stretch: 0.3,
+            made: { gas: 0, water: 0.001 },
+            moons: [],
+          },
+        ],
+      },
+    ],
+  },
+};
+
+test("a planet its star's tide warms on an oval orbit is warmed past 13 billion years as before, and goes on rounding", () => {
+  const read = (age: number) => planetOf(laidAs(OVAL_BY_DWARF, age * GIGAYEAR)).physics;
+  const [before, after, late] = [12.99, 13.2, 14].map(read);
+  assert.ok(Math.abs(after.heat - before.heat) < 3, `${before.heat} K and ${after.heat} K`);
+  assert.ok(Math.abs(late.heat - after.heat) < 3, `${after.heat} K and ${late.heat} K`);
+  assert.ok(before.stretch > after.stretch && after.stretch > late.stretch);
+});
+
+test("a braked planet stands at one place past 13 billion years, whichever age is asked first", () => {
+  const body = {
+    ...{ mass: EARTH_MASS, radius: EARTH_RADIUS, around: 0.7 * SUN_MASS, fluid: false },
+    ...{ orbit: 0.12 * ASTRONOMICAL_UNIT, stretch: 0.3, from: 0.01 * GIGAYEAR, turns: 1 },
+    ...{ rock: 0.7 * EARTH_MASS, loss: 0.004, draws: [] },
+  };
+  const [first, second] = [brakingOf(body), brakingOf(body)];
+  const far = first.at(60 * GIGAYEAR);
+  const near = [13, 14, 27, 60].map((age) => second.at(age * GIGAYEAR));
+  assert.deepEqual(near.at(-1), far);
+  assert.deepEqual(first.at(14 * GIGAYEAR), near[1]);
+  for (let at = 1; at < near.length; at++) {
+    assert.ok(near[at].stretch < near[at - 1].stretch, `${near[at].stretch}`);
   }
 });
