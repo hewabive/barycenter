@@ -163,7 +163,7 @@ const READ_AT = { rock: 700, dry: 200, wet: 100, cold: 25 };
 export const KINDS = ["enduring", "yielding", "water", "cold"] as const;
 const [WATER, ICES] = [KINDS.indexOf("water"), KINDS.indexOf("cold")];
 const GRID = { far: 400 * ASTRONOMICAL_UNIT, reaches: 10 };
-const STEP = { share: 0.01, first: 100 * YEAR, last: 1.3 };
+const STEP = { share: 0.01, fresh: 0.1, first: 100 * YEAR, last: 1.3 };
 const TRACE = 1e-6;
 const SPECK = 1e-12;
 const BARE = 1e-24;
@@ -320,7 +320,8 @@ export function dustOf(
   const { infall } = level;
   const { inner, outer, open } = level.cells;
   const stride = level.cells.stride / (CELLS * (finer?.cells ?? 1));
-  const pace = STEP.share / (finer?.steps ?? 1);
+  const [pace, fresh] = [STEP.share, STEP.fresh].map((share) => share / (finer?.steps ?? 1));
+  let dug = -Infinity;
   const count = Math.round(Real.log(Math.max(GRID.far / inner, GRID.reaches)) / stride);
   const row = () => new Float64Array(count);
   const line = () => new Float64Array(count + 1);
@@ -904,9 +905,10 @@ export function dustOf(
         if (coming && time >= coming.hour * (1 - 1e-12)) {
           dig(coming);
           coming = undefined;
+          dug = time;
         }
         const left = (coming ? Math.min(until, coming.hour) : until) - time;
-        const most = Math.max(STEP.first, pace * time);
+        const most = Math.max(STEP.first, Math.min(pace * time, fresh * (time - dug)));
         step(left < STEP.last * most ? left : most, stops, got);
       }
       return got;

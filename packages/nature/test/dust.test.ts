@@ -1049,6 +1049,20 @@ test("a gap is dug at its hour however the dust is asked, and changes nothing be
   assert.ok(Math.abs(often.held() / once.held() - 1) < 0.01, `${often.held() / once.held()}`);
 });
 
+test("what the dust left in a new gap makes hangs on no step: steps four times shorter make as many planetesimals in its first 0.05 million years, within three percent", () => {
+  const cloud = cloudOf(3);
+  const { level } = gasDiskOf(star, cloud, 0.5);
+  const [usual, short] = [1, 4].map((steps) => {
+    const dust = dustOf(level, SUN_MASS, sharesOf(cloud), {
+      gap: GAPPED,
+      finer: { cells: 1, steps },
+    });
+    dust.advance(GAPPED.hour + 0.05 * MEGAYEAR);
+    return dust.madeIn(0, NEVER).mass;
+  });
+  assert.ok(Math.abs(usual / short - 1) < 0.03, `${usual / short}`);
+});
+
 test("a disk whose gas begins past the cells of dust, as round a wide pair, is followed, and its books close", () => {
   const cloud = cloudOf(3);
   for (const hole of [100, 399, 401, 3000]) {

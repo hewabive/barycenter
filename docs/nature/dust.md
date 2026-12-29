@@ -6,8 +6,9 @@ Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`, `forming.test.ts`.
 
 ## The dust
 
-- It lands with the gas, in the cloud's shares ([birth-cloud](birth-cloud.md)), and is moved by it on cells half as wide. One story runs from the first moment to the last: what lands is what lies in the disk, went into the star, left outward or in the winds of light, fed cores or became planetesimals, to 10^-12 of it (`dust.test.ts`).
+- It lands with the gas, in the cloud's shares ([birth-cloud](birth-cloud.md)), and is moved by it on cells half as wide. At every hour what landed is what lies in the disk, went into the star, left outward or in the winds of light, fed cores or became planetesimals, to 10^-12 of it (`dust.test.ts`).
 - What drifts and what is mixed over the wall between two cells are one flow, the steady one between their middles (derived here). So a bump of the pressure gathers a ring as narrow as Morbidelli (2020, equation 5) tells, within 2 percent down to half a cell (tested).
+- Its step is a hundredth of its age. Once a gap opens it is 100 years and grows to a tenth of the time since (`STEP`; chosen for play), as the dust left there clumps within some 5000 years (computed here).
 - It is of four kinds (`KINDS`). Two of rock turn to vapour at 1400 and 1000 K, as in Morbidelli and others (2022). Water freezes by its vapour pressure (unchecked), and the colder ices at 47 K, the middle of what Öberg and others (2011) give for carbon dioxide. What freezes joins small and large grains by their mass (chosen for play).
 - Of each place it knows the size of the largest grains and the dust in small and in large ones, parted at the root of the least size times the largest. How fast the large sweep up the small, break back to them and grow are the rates Pfeil and others (2024, their equations 23 to 29 and appendices B and C) fit to runs of every size, taken whole (`GRAINS`): the least grain is of 0.1 µm, one meets another 0.4 as large, a part moves at 0.8 of the speed of its mean size, and where large ones are carried off faster than they grow the largest shrink as fast (their equation 57).
 - Grains meet by heat, drift, settling and the stirring of the gas, the last by Ormel and Cuzzi (2007, their equations 26 to 29; tested), their speeds added in squares. Their number falls with their size by the power of 3.5 where the stirring breaks them, 3.75 where drift does and 3 where none break (theirs; tested).
@@ -50,21 +51,21 @@ Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`, `forming.test.ts`.
 | ours, g/cm² | 1.3  | 9.1 | 31  | 22  | 1.6 | 0.15 |
 | theirs      | 1    | 9   | 38  | 28  | 1.9 | 0.15 |
 
-- With the numbers of Lenz and others (2019) in place of these, and grains as large as theirs, their own disk makes 120 and 158 Earths past its line of ice for shares of 0.1 and 0.8, where they show 120 and 150 (figures 4 and 9, by eye; held within a fifth). Cells four times narrower and steps three times shorter move the whole by under 2 percent (tested).
+- With the numbers and the grains of Lenz and others (2019) their own disk makes 120 and 158 Earths past its line of ice for shares of 0.1 and 0.8, where they show 120 and 150 (figures 4 and 9, by eye; held within a fifth). Cells four times narrower and steps three times shorter move the whole by under 2 percent (tested).
 - Stirred by 10^-2 it makes 94 for their 110 at 0.8, and 22 for their 40 at 0.1 (a todo). Their traps catch pebbles as fast as they drift, ours no more than pass a place on the whole ([ring-planetesimals](ring-planetesimals.md)). Broken at their 10 m/s as ours meet, grains stay smaller and make 69 and 13 (computed here).
 - A smooth disk of a Sun makes 45 Earths on the middle, 21 to 82 in two of three, of 1.1 percent of its dust, one of 0.2 Suns 7 (32 disks each, computed here).
 - Of these 0.001 Earths lie inside 0.3 AU and 1.4 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
-- Planetesimals stay where they are made. They keep the make and the heat of the dust they came from, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
+- Planetesimals stay where they are made and keep the make and the heat of their dust, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
 - They keep the mass they are born with, the middle in the logarithm of all made in a cell, till they grind one another beside a core ([forming](forming.md)). They weigh 3.2 g/cm³ where dry and 1 where icy, and between by their ice.
 
 ## The clock
 
-- Time begins as the cloud begins to fall. At 1 AU a Sun's disk is hottest at 0.06 million years, 1060 K (computed here; tested), and within 10 K of that from 0.04 to 0.08 (computed here), so its first solids are of that age, and meteorites are dated from there.
+- Time begins as the cloud begins to fall. At 1 AU a Sun's disk is hottest at 0.06 million years, 1060 K (tested), and within 10 K of that from 0.04 to 0.08 (computed here), so its first solids are of that age, and meteorites are dated from there.
 - Half the planetesimals round a Sun are made within 0.28 million years of that hour, and nine tenths within 0.48 million (32 disks, computed here). The parents of iron meteorites formed within a million (Morbidelli and others 2022).
 
 ## How strongly the dust is stirred
 
-- It is measured only far from the star, and mostly as a limit; nobody has measured it inside 1 AU. HL Tau has 3·10^-4 (Pinte and others 2016), Oph 163131 no more than 10^-5 at 100 AU (Villenave and others 2022). Of seven disks whose grains would break at 1 m/s five stand near 10^-4, IM Lup near 10^-3, and in HL Tau it rises outward (Jiang and others 2024).
+- It is measured only far from the star, mostly as a limit, and nowhere inside 1 AU. HL Tau has 3·10^-4 (Pinte and others 2016), Oph 163131 no more than 10^-5 at 100 AU (Villenave and others 2022). Of seven disks whose grains would break at 1 m/s five stand near 10^-4, IM Lup near 10^-3, and in HL Tau it rises outward (Jiang and others 2024).
 - Of 33 disks most give upper limits, 1.1·10^-3 on the middle (Villenave and others 2025). In three of the five with values at two places the dust stands thicker inside than outside, so a weaker stirring toward the star is not supported.
 - Limits are no spread, so one value stands for all disks (Rosotti 2023 has no more).
 
