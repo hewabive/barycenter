@@ -2,7 +2,7 @@
 
 How long the disks of a pair of stars live, what each star of a pair takes in, and where the tides of a companion cut a disk of gas. The gas itself is in [disk-gas](disk-gas.md).
 Code: `packages/nature/src/nebula.ts` (`tidalOf`, `TRUNCATION`, `gasDiskOf`), `disks.ts` (`feedOf`, `inflowOf`, `lighterShare`, `CROSSING_SPLIT`).
-Tests: `packages/nature/test/nebula.test.ts`, `disks.sweep.ts`, `field.test.ts`, `disks.test.ts`.
+Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`, `disks.sweep.ts`, `field.test.ts`, `disks.test.ts`.
 
 ## Life and the gas taken in
 

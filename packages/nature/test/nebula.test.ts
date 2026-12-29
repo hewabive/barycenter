@@ -31,49 +31,23 @@ import {
 import { createRandom, type Random } from "../src/random.ts";
 import { DRIVE } from "../src/torque.ts";
 import { GONE_GAS, HORIZON, levelOf } from "../src/viscous.ts";
-import {
-  BY_MASS,
-  born,
-  CHAMAELEON,
-  DUSTY,
-  DUSTY_SUNS,
-  diskUnder,
-  FEEDING,
-  KIN,
-  LUPUS,
-  MEGAYEAR,
-  ORION,
-  SMALLEST,
-  seatIn,
-  seenIn,
-  TAURUS,
-} from "../yardstick/regions.ts";
+import { diskUnder, MEGAYEAR, ORION, seatIn } from "../yardstick/regions.ts";
 import { COARSE, similarAt } from "./disks.ts";
+import {
+  CLOUD_LIT,
+  diskRound,
+  drawnStar,
+  litCloudOf,
+  medianOf,
+  near,
+  random,
+  toldAt,
+  wholeDisk,
+} from "./drawndisks.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const sunny = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
 
-const medianOf = (values: number[]) =>
-  [...values].sort((left, right) => left - right)[Math.floor(values.length / 2)];
-const quantileOf = (values: number[], share: number) =>
-  [...values].sort((left, right) => left - right)[Math.floor(share * values.length)];
-const near = (value: number, wanted: number, off: number, what: string) =>
-  assert.ok(Math.abs(value - wanted) <= off, `${what}: ${value}, not ${wanted} within ${off}`);
-
-const random = createRandom(11);
-const litCloudOf = (seed: number, light: number) => {
-  const cloud = cloudOf(seed);
-  return { ...cloud, crowd: { ...cloud.crowd, light } };
-};
-const drawnStar = (dice: Random) => {
-  const suns = Math.max(0.1, Math.min(3, born(dice)));
-  const star = {
-    mass: suns * SUN_MASS,
-    glow: (time: number) => lifeIn(suns * SUN_MASS, 0, Math.max(time, 1e4 * YEAR)).glow,
-    ...loneWindingOf(suns * SUN_MASS),
-  };
-  return { suns, star };
-};
 test("the gas of a disk begins where it goes round in the day its star shows while it has a disk, up to the fastest that holds together", () => {
   for (const suns of [0.2, 1, 2]) {
     const mass = suns * SUN_MASS;
@@ -92,29 +66,7 @@ test("the gas of a disk begins where it goes round in the day its star shows whi
   }
 });
 
-const READ_AT = [0, 0.43, 0.5, 1, 1.5, 2, 3, 5].map((age) => age * MEGAYEAR);
-const toldAt = (row: number[], time: number) => {
-  const at = READ_AT.indexOf(time);
-  assert.ok(at >= 0, `no disk is read at ${time / MEGAYEAR} million years`);
-  return row[at];
-};
-const wholeDisk = (cloud: ReturnType<typeof cloudOf>, dice: Random) => {
-  const { suns, star } = drawnStar(dice);
-  return { suns, disk: gasDiskOf(star, cloud, 0.5, null, 0, COARSE) };
-};
-const drawnDisk = (cloud: ReturnType<typeof cloudOf>) => {
-  const { suns, disk } = wholeDisk(cloud, random);
-  return {
-    suns,
-    end: disk.end,
-    held: READ_AT.map(disk.massAt),
-    fed: READ_AT.map(disk.feedAt),
-  };
-};
-const disks = Array.from({ length: 1500 }, (_, seed) => drawnDisk(cloudOf(seed + 1)));
-const dimDisks = Array.from({ length: 1500 }, (_, seed) =>
-  drawnDisk(litCloudOf(seed + 1, LUPUS.light)),
-);
+const disks = CLOUD_LIT.map((drawn, seed) => diskRound(drawn, cloudOf(seed + 1)));
 const leastToomreOf = (disk: GasDisk, star: number, time: number) => {
   let least = Number.POSITIVE_INFINITY;
   for (let orbit = disk.inner; orbit < Math.min(disk.rim, 500 * AU); orbit *= 1.05) {
@@ -307,203 +259,6 @@ test("all the gas that comes to a disk is in it, on its star or blown away, and 
   assert.ok(least > 1.3, `the least Toomre parameter is ${least}`);
 });
 
-test("at the age of Taurus they hold more than Andrews and others find there from dust, up to the gap of issue #100", () => {
-  const held = dimDisks
-    .map(({ suns, held }) => toldAt(held, TAURUS.age * MEGAYEAR) / (suns * SUN_MASS))
-    .filter((share) => share > 0);
-  const median = medianOf(held);
-  assert.ok(median > 2 * 0.003 && median < 8 * 0.003, `${median}`);
-});
-
-const feedingAt = (time: number, least: number, most: number) =>
-  dimDisks.filter(
-    ({ suns, end, fed }) => suns >= least && suns < most && end > time && toldAt(fed, time) > 0,
-  );
-const ratesAt = (time: number, least: number, most: number) =>
-  feedingAt(time, least, most).map(({ fed }) => Math.log10(toldAt(fed, time) / (SUN_MASS / YEAR)));
-
-test("what falls onto stars of 0.4 to 0.8 Suns at a million years is near what Hartmann and others measure in Taurus and Chamaeleon I, within their factor of three", () => {
-  const rates = ratesAt(MEGAYEAR, 0.4, 0.8);
-  const median = medianOf(rates);
-  assert.ok(Math.abs(median + 8) < Math.log10(3), `${10 ** median}`);
-  const wide = quantileOf(rates, 0.84) - quantileOf(rates, 0.16);
-  assert.ok(wide > 0.4 && wide < 1.2, `${wide}`);
-});
-
-const HARTMANN_LEAST = -9.4;
-const HARTMANN_FALLS = [
-  { power: 1.4, error: 0.29 },
-  { power: 2.68, error: 0.62 },
-];
-
-test("what falls onto them falls with age from half a million years to five as Hartmann and others measure, within the span of their two fits, over the least rate they list", () => {
-  const ages = [0.5, 1, 2, 3, 5];
-  const logs = ages.map((age) => Math.log10(age));
-  const theirs = dimDisks.filter(({ suns }) => suns >= 0.4 && suns < 0.8);
-  const rates = ages.map((age) => {
-    const counted = theirs
-      .map(({ fed }) => Math.log10(toldAt(fed, age * MEGAYEAR) / (SUN_MASS / YEAR)))
-      .filter((rate) => rate >= HARTMANN_LEAST);
-    assert.ok(counted.length > 0, `none is counted at ${age} million years`);
-    return medianOf(counted);
-  });
-  const [meanAge, meanRate] = [logs, rates].map(
-    (values) => values.reduce((sum, value) => sum + value, 0) / values.length,
-  );
-  const fall =
-    -logs.reduce((sum, age, index) => sum + (age - meanAge) * (rates[index] - meanRate), 0) /
-    logs.reduce((sum, age) => sum + (age - meanAge) ** 2, 0);
-  const [slowest, fastest] = [
-    Math.min(...HARTMANN_FALLS.map(({ power, error }) => power - error)),
-    Math.max(...HARTMANN_FALLS.map(({ power, error }) => power + error)),
-  ];
-  assert.ok(fall > slowest && fall < fastest, `${fall}`);
-});
-
-const manaraOf = (suns: number) => {
-  const mass = Math.log10(suns);
-  const broken = mass < -0.53 ? -6.45 + 4.31 * mass : -8.44 + 0.56 * mass;
-  return [Math.min(broken, -8.1 + 2.3 * mass), Math.max(broken, -8.1 + 2.3 * mass)];
-};
-
-test("what falls onto stars above 0.3 Suns at two million years lies between the two fits of Manara and others 2017, within their error of a rate", () => {
-  for (const [least, most] of [
-    [0.4, 0.8],
-    [0.8, 1.25],
-    [1.5, 3.01],
-  ]) {
-    const middle = medianOf(
-      dimDisks.filter(({ suns }) => suns >= least && suns < most).map(({ suns }) => suns),
-    );
-    const [low, high] = manaraOf(middle);
-    const median = medianOf(ratesAt(CHAMAELEON.age * MEGAYEAR, least, most));
-    assert.ok(median > low - 0.35 && median < high + 0.35, `${least}: ${median}`);
-  }
-});
-
-test("what falls onto stars of 0.15 Suns and up rises with their mass as Testi and others 2022 fit it in Lupus and Chamaeleon I, within their error", async (t) => {
-  const masses = feedingAt(LUPUS.age * MEGAYEAR, 0.15, 3.01).map(({ suns }) => Math.log10(suns));
-  assert.ok(masses.length > 0, "stars that feed");
-  const rates = ratesAt(LUPUS.age * MEGAYEAR, 0.15, 3.01);
-  const [meanMass, meanRate] = [masses, rates].map(
-    (values) => values.reduce((sum, value) => sum + value, 0) / values.length,
-  );
-  const rise =
-    masses.reduce((sum, mass, at) => sum + (mass - meanMass) * (rates[at] - meanRate), 0) /
-    masses.reduce((sum, mass) => sum + (mass - meanMass) ** 2, 0);
-  await t.test("at two million years", () => {
-    assert.ok(rise > 1.2 - 0.4 && rise < 1.3 + 0.4, `${rise}`);
-  });
-});
-
-test("what falls onto those of the smallest stars that still feed is as Manara and others 2017 fit", async (t) => {
-  const smallest = dimDisks.filter(({ suns }) => suns >= 0.1 && suns < 0.2);
-  assert.ok(smallest.length > 0, "stars of 0.1 to 0.2 Suns");
-  const middle = medianOf(smallest.map(({ suns }) => suns));
-  const [low, high] = manaraOf(middle);
-  const rates = ratesAt(CHAMAELEON.age * MEGAYEAR, 0.1, 0.2);
-  assert.ok(rates.length > 0, "smallest stars that feed");
-  const todo =
-    "issue #100: they take in 10^-9.82 Suns a year on the median, where the most their fits and the error of a rate allow is 10^-9.85";
-  await t.test("from 0.1 to 0.2 Suns", { todo }, () => {
-    const median = medianOf(rates);
-    assert.ok(median > low - 0.35 && median < high + 0.35, `${median}`);
-  });
-});
-
-const FEEDING_TODO: Record<string, string> = {
-  "25 Orionis":
-    "issue #100: 1 in 100 feeds at the age of 25 Orionis in its light, where 6 are counted",
-};
-
-const assertCounted = (seen: boolean[], share: number, error: number) => {
-  const found = seen.filter(Boolean).length / seen.length;
-  const scatter = Math.sqrt((found * (1 - found)) / seen.length);
-  const [least, most] = [Math.min(share / 2, share - error), Math.max(2 * share, share + error)];
-  assert.ok(
-    found >= least && found < most,
-    `${found} with a scatter of ${scatter}, not ${share} within ${error}, from ${least} to ${most}`,
-  );
-};
-
-for (const {
-  region: { name, light, age },
-  counted,
-} of FEEDING) {
-  const todo = FEEDING_TODO[name];
-  test(`stars and pairs in the light of ${name} feed as often as Mohanty and others and Fedele and others count them there`, async (t) => {
-    for (const { suns, over, share, error } of counted) {
-      const stars = seenIn(light, age, suns);
-      await t.test(`from ${suns.join(" to ")} Suns`, { todo }, () => {
-        const fed = stars.map((star) => star.fed > over(star.suns, age * MEGAYEAR));
-        assertCounted(fed, share, error);
-      });
-    }
-  });
-}
-
-test("pairs closer than 40 AU keep a disk, round either star or both, as often as Kraus and others count them in Taurus", () => {
-  const stars = seenIn(TAURUS.light, TAURUS.age, KIN.suns, KIN.count);
-  const close = stars.filter(({ apart }) => apart > 0 && apart < KIN.within);
-  assert.ok(close.length > 200, `${close.length}`);
-  const kept = close.filter(({ cool }) => cool).length / close.length;
-  const { share, error, up } = KIN.close;
-  assert.ok(kept > share - error && kept < share + up, `${kept} of ${close.length} pairs`);
-});
-
-const DUSTY_TODO: Record<string, string> = {
-  "lambda Orionis":
-    "issue #100: 9 in 100 keep a disk at 4 million years in the light of lambda Orionis, where 23 are counted",
-  "25 Orionis":
-    "issue #100: 2 in 100 keep a disk to the age of 25 Orionis in its light, where 12 in 100 are counted",
-  "Upper Scorpius at 24 µm":
-    "issue #100: 29 in 100 are seen at 24 µm at 6.3 million years, where 14 are counted",
-};
-
-test("stars and pairs of ten regions keep disks as often as Ribas and others count them, each region in its own light", async (t) => {
-  for (const { region, warm, cool } of DUSTY) {
-    const { name, light, age } = region;
-    const stars = seenIn(light, age, DUSTY_SUNS.warm);
-    await t.test(name, { todo: DUSTY_TODO[name] }, () => {
-      const kept = stars.map((star) => star.kept);
-      assertCounted(kept, warm.share, warm.error);
-    });
-    if (cool !== undefined) {
-      const heavier = seenIn(light, age, DUSTY_SUNS.cool);
-      const seen = heavier.map((star) => star.cool);
-      const missed = { todo: DUSTY_TODO[`${name} at 24 µm`] };
-      await t.test(`${name} at 24 µm, stars of 0.4 Suns and up`, missed, () =>
-        assertCounted(seen, cool.share, cool.error),
-      );
-    }
-  }
-});
-
-test("stars and pairs in the light of Chamaeleon I keep disks by their mass as Luhman and others count them there", async (t) => {
-  for (const { suns, share, error } of BY_MASS) {
-    const stars = seenIn(CHAMAELEON.light, CHAMAELEON.age, suns);
-    await t.test(`from ${suns.join(" to ")} Suns`, () => {
-      const cool = stars.map((star) => star.cool);
-      assertCounted(cool, share, error);
-    });
-  }
-});
-
-test("stars and pairs in the light of Chamaeleon I take what Manara and others 2017 fit there, within their error of a rate", async (t) => {
-  const bins: [number, number][] = [SMALLEST.suns, [0.25, 0.6], [0.6, 2]];
-  for (const suns of bins) {
-    const stars = seenIn(CHAMAELEON.light, CHAMAELEON.age, suns).filter(
-      ({ fed }) => fed > SMALLEST.over(),
-    );
-    assert.ok(stars.length > 0, `stars from ${suns.join(" to ")} Suns that feed`);
-    await t.test(`from ${suns.join(" to ")} Suns`, () => {
-      const [low, high] = manaraOf(medianOf(stars.map((star) => star.suns)));
-      const median = medianOf(stars.map(({ fed }) => Math.log10(fed)));
-      assert.ok(median > low - 0.35 && median < high + 0.35, `${median}, not ${low} to ${high}`);
-    });
-  }
-});
-
 test("the gas of a disk is told at any orbit and time as its rings hold it, and ends with it", () => {
   const disk = gasDiskOf(sunny, cloudOf(5), 0.5);
   assert.ok(disk.end > 0.5 * MEGAYEAR && disk.end <= HORIZON);
@@ -565,7 +320,9 @@ const orionDisk = (seed: number, dice: Random) => {
 test("disks end as Haisch and others count them, to three million years", async (t) => {
   assert.ok(disks.every(({ end }) => end <= HORIZON));
   const litAt = (light: number) =>
-    Array.from({ length: 150 }, (_, seed) => drawnDisk(litCloudOf(seed + 1, light)));
+    Array.from({ length: 150 }, (_, seed) =>
+      diskRound(drawnStar(random), litCloudOf(seed + 1, light)),
+    );
   const counted = async (
     what: string,
     list: { end: number; age?: number }[],

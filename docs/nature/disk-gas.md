@@ -2,7 +2,7 @@
 
 The disk of gas of a young star: what it is made from, its inner edge, and its checks against what measured disks hold, how far they reach and what they pass on to their stars. Its mass and radius at birth are in [disk-birth](disk-birth.md), what drives it in [disk-drive](disk-drive.md), how it is followed along its radius in [disk-1d](disk-1d.md), its winds in [disk-winds](disk-winds.md), its heat in [disk-heat](disk-heat.md), its end in [disk-end](disk-end.md), its cut by a companion in [pair-disks](pair-disks.md).
 Code: `packages/nature/src/nebula.ts` (`gasDiskOf`, `corotationOf`).
-Tests: `packages/nature/test/nebula.test.ts`, `field.test.ts`.
+Tests: `packages/nature/test/nebula.test.ts`, `accretion.test.ts`, `field.test.ts`.
 
 ## One disk for all that reads it
 

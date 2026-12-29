@@ -76,6 +76,12 @@ export const leastSeenOf = (suns: number, time: number) => {
 const leastWideOf = () => 1e-11;
 
 const SUNLIKE = { suns: [0.25, 2] satisfies [number, number], over: leastSeenOf };
+export const manaraOf = (suns: number) => {
+  const mass = Math.log10(suns);
+  const broken = mass < -0.53 ? -6.45 + 4.31 * mass : -8.44 + 0.56 * mass;
+  return [Math.min(broken, -8.1 + 2.3 * mass), Math.max(broken, -8.1 + 2.3 * mass)];
+};
+
 export const SMALLEST = { suns: [0.08, 0.15] satisfies [number, number], over: () => 1e-12 };
 
 export const FEEDING: { region: Region; counted: Fed[] }[] = [

@@ -4,9 +4,23 @@ import { cloudOf } from "../src/cloud.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { SUN_GLOW, SUN_MASS } from "../src/physics.ts";
 import { SHELTERED } from "../src/viscous.ts";
-import { diskUnder, MEGAYEAR, ORION, seenIn, standingIn, TAURUS } from "../yardstick/regions.ts";
+import {
+  BY_MASS,
+  CHAMAELEON,
+  diskUnder,
+  FEEDING,
+  KIN,
+  MEGAYEAR,
+  manaraOf,
+  ORION,
+  SMALLEST,
+  seenIn,
+  standingIn,
+  TAURUS,
+} from "../yardstick/regions.ts";
 import { ASKS, DRAWS, GROUPS, linesOf } from "../yardstick/sheet.ts";
 import { boundOf, type Found, whereAt, whereOver } from "../yardstick/verdict.ts";
+import { assertCounted, medianOf } from "./drawndisks.ts";
 
 const foundOf = (share: number, count = 300): Found => ({
   age: 1,
@@ -90,4 +104,59 @@ test("the sheet of regions has a row for each count and tells ours at both ends 
   );
   assert.equal(rows.length, ASKS.length);
   assert.throws(() => linesOf(new Map()), /Nothing was counted/);
+});
+
+const FEEDING_TODO: Record<string, string> = {
+  "25 Orionis":
+    "issue #100: 1 in 100 feeds at the age of 25 Orionis in its light, where 6 are counted",
+};
+
+for (const {
+  region: { name, light, age },
+  counted,
+} of FEEDING) {
+  const todo = FEEDING_TODO[name];
+  test(`stars and pairs in the light of ${name} feed as often as Mohanty and others and Fedele and others count them there`, async (t) => {
+    for (const { suns, over, share, error } of counted) {
+      const stars = seenIn(light, age, suns);
+      await t.test(`from ${suns.join(" to ")} Suns`, { todo }, () => {
+        const fed = stars.map((star) => star.fed > over(star.suns, age * MEGAYEAR));
+        assertCounted(fed, share, error);
+      });
+    }
+  });
+}
+
+test("pairs closer than 40 AU keep a disk, round either star or both, as often as Kraus and others count them in Taurus", () => {
+  const stars = seenIn(TAURUS.light, TAURUS.age, KIN.suns, KIN.count);
+  const close = stars.filter(({ apart }) => apart > 0 && apart < KIN.within);
+  assert.ok(close.length > 200, `${close.length}`);
+  const kept = close.filter(({ cool }) => cool).length / close.length;
+  const { share, error, up } = KIN.close;
+  assert.ok(kept > share - error && kept < share + up, `${kept} of ${close.length} pairs`);
+});
+
+test("stars and pairs in the light of Chamaeleon I keep disks by their mass as Luhman and others count them there", async (t) => {
+  for (const { suns, share, error } of BY_MASS) {
+    const stars = seenIn(CHAMAELEON.light, CHAMAELEON.age, suns);
+    await t.test(`from ${suns.join(" to ")} Suns`, () => {
+      const cool = stars.map((star) => star.cool);
+      assertCounted(cool, share, error);
+    });
+  }
+});
+
+test("stars and pairs in the light of Chamaeleon I take what Manara and others 2017 fit there, within their error of a rate", async (t) => {
+  const bins: [number, number][] = [SMALLEST.suns, [0.25, 0.6], [0.6, 2]];
+  for (const suns of bins) {
+    const stars = seenIn(CHAMAELEON.light, CHAMAELEON.age, suns).filter(
+      ({ fed }) => fed > SMALLEST.over(),
+    );
+    assert.ok(stars.length > 0, `stars from ${suns.join(" to ")} Suns that feed`);
+    await t.test(`from ${suns.join(" to ")} Suns`, () => {
+      const [low, high] = manaraOf(medianOf(stars.map((star) => star.suns)));
+      const median = medianOf(stars.map(({ fed }) => Math.log10(fed)));
+      assert.ok(median > low - 0.35 && median < high + 0.35, `${median}, not ${low} to ${high}`);
+    });
+  }
 });

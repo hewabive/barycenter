@@ -1,8 +1,8 @@
 # Disks of young regions
 
-How many stars of young regions keep a disk and take in gas, and how much, ours beside those counted. When a disk ends is in [disk-end](disk-end.md), its gas in [disk-gas](disk-gas.md), the disks of pairs in [pair-disks](pair-disks.md).
+How many stars of young regions keep a disk and take in gas, and how much, ours beside those counted. When a disk ends is in [disk-end](disk-end.md), its gas in [disk-gas](disk-gas.md).
 Code: `packages/nature/src/nebula.ts` (`gasDiskOf`); the counting `packages/nature/yardstick/regions.ts` (`standingIn`).
-Tests: `packages/nature/test/nebula.test.ts`, `regions.test.ts`; the [sheet](../generated/regions.md) of `pnpm regions` holds every count beside ours.
+Tests: `packages/nature/test/accretion.test.ts`, `dusty.test.ts`, `regions.test.ts`; the [sheet](../generated/regions.md) of `pnpm regions` has every count beside ours.
 
 ## How they are counted
 
