@@ -28,14 +28,14 @@ export const litCloudOf = (seed: number, light: number) => {
   const cloud = cloudOf(seed);
   return { ...cloud, crowd: { ...cloud.crowd, light } };
 };
+export const starOf = (suns: number) => ({
+  mass: suns * SUN_MASS,
+  glow: (time: number) => lifeIn(suns * SUN_MASS, 0, Math.max(time, 1e4 * YEAR)).glow,
+  ...loneWindingOf(suns * SUN_MASS),
+});
 export const drawnStar = (dice: Random) => {
   const suns = Math.max(0.1, Math.min(3, born(dice)));
-  const star = {
-    mass: suns * SUN_MASS,
-    glow: (time: number) => lifeIn(suns * SUN_MASS, 0, Math.max(time, 1e4 * YEAR)).glow,
-    ...loneWindingOf(suns * SUN_MASS),
-  };
-  return { suns, star };
+  return { suns, star: starOf(suns) };
 };
 
 export const READ_AT = [0, 0.43, 0.5, 1, 1.5, 2, 3, 5].map((age) => age * MEGAYEAR);

@@ -17,7 +17,7 @@ Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`, `forming.test.ts`.
 - They break at 2 m/s, ice and rock alike (Lenz and others 2020). That is above the 1 m/s at which dry grains of rock stop sticking in the laboratory (Steinpilz and others 2019), and ice sticks no better in newer experiments (Emsenhuber and others 2023).
 - Minerals stick better only over some 1000 K (Pillich and others 2021), and nobody has broken them so hot, so hot rock breaks at the same speed.
 - On the disk of Pinilla and others (2021), whose grains break at 1 m/s, ours grow to 0.59 to 1.25 of the sizes their figure 2 draws for one of these speeds at a time (1 to 100 AU, stirred by 10^-5 to 10^-3, computed here).
-- Dust is stirred by 3·10^-4 ([cores](cores.md); Lenz and others 2020). Where the infall, the disk's own weight or its heat stirs the gas more than its drive does, it is stirred by a tenth of that (`MIXED`; chosen for play). Against it stands the light of Class 0 in Perseus at 9 mm, which only grown grains give: by the clocks of [disk-birth](disk-birth.md) ours give 0.03 of it, 0.3 were they of carbon (computed here).
+- Dust is stirred by 3·10^-4 ([cores](cores.md); Lenz and others 2020). Where the infall, the disk's own weight or its heat stirs the gas more than its drive does, it is stirred by a tenth of that (`MIXED`; chosen for play). Against it stands the light of Class 0 in Perseus at 9 mm, which only grown grains give: by the clocks of [disk-birth](disk-birth.md) ours give 0.1 of it, 0.6 of carbon (computed here).
 - The wind that the cluster's light drives off the rim takes the small grains along, up to the size its gas can lift (Facchini and others 2016, as Sellek and others 2020 write it in their equations 11 to 13). Of all the dust of their disk this share leaves in the wind (held within 0.05):
 
 | Habing | Suns | AU  | stirring | ours | theirs |
@@ -53,15 +53,15 @@ Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`, `forming.test.ts`.
 
 - With the numbers and the grains of Lenz and others (2019) their own disk makes 120 and 158 Earths past its line of ice for shares of 0.1 and 0.8, where they show 120 and 150 (figures 4 and 9, by eye; held within a fifth). Cells four times narrower and steps three times shorter move the whole by under 2 percent (tested).
 - Stirred by 10^-2 it makes 94 for their 110 at 0.8, and 22 for their 40 at 0.1 (a todo). Their traps catch pebbles as fast as they drift, ours no more than pass a place on the whole ([ring-planetesimals](ring-planetesimals.md)). Broken at their 10 m/s as ours meet, grains stay smaller and make 69 and 13 (computed here).
-- A smooth disk of a Sun makes 45 Earths on the middle, 21 to 82 in two of three, of 1.1 percent of its dust, one of 0.2 Suns 7 (32 disks each, computed here).
-- Of these 0.001 Earths lie inside 0.3 AU and 1.4 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
+- A smooth disk of a Sun makes 67 Earths on the middle, 14 to 160 in two of three, of 1.4 percent of its dust, one of 0.2 Suns 30 (33 disks each, computed here).
+- Of these 0.007 Earths lie inside 0.3 AU and 1.2 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here). Most hold ice ([dry-rock](dry-rock.md)).
 - Planetesimals stay where they are made and keep the make and the heat of their dust, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
 - They keep the mass they are born with, the middle in the logarithm of all made in a cell, till they grind one another beside a core ([forming](forming.md)). They weigh 3.2 g/cm³ where dry and 1 where icy, and between by their ice.
 
 ## The clock
 
-- Time begins as the cloud begins to fall. At 1 AU a Sun's disk is hottest at 0.06 million years, 1060 K (tested), and within 10 K of that from 0.04 to 0.08 (computed here), so its first solids are of that age, and meteorites are dated from there.
-- Half the planetesimals round a Sun are made within 0.28 million years of that hour, and nine tenths within 0.48 million (32 disks, computed here). The parents of iron meteorites formed within a million (Morbidelli and others 2022).
+- Time begins as the cloud begins to fall. At 0.06 million years a Sun's disk is within three percent of its hottest at 1 AU (tested), 880 to 940 K, and within 10 K of it from 0.03 to 0.095 (12 clouds, computed here), so its first solids are so old: meteorites are dated from them.
+- Half the planetesimals round a Sun are made within 0.47 million years of that hour, nine tenths within 0.91 (33 disks, computed here), the parents of iron meteorites within a million (Morbidelli and others 2022).
 
 ## How strongly the dust is stirred
 
@@ -71,11 +71,11 @@ Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`, `forming.test.ts`.
 
 ## Known wrong
 
-- Grains do not bounce, which is measured from 0.04 to 1 m/s (Jiang and others 2024). At the first a smooth disk of a Sun would make next to no planetesimals, at the second a seventh of its own (24 disks, computed here).
+- Grains do not bounce, which is measured from 0.04 to 1 m/s (Jiang and others 2024). At the first a smooth disk of a Sun would make next to none, at the second three tenths of its own (24 disks, computed here).
 - Left out is the push of dust on the gas, which changes little in Toci and others (2021).
 - All that the magnetic wind lifts leaves, where 30 to 40 percent of it would fall back farther out (Giacalone and others 2019, their section 3).
 - Where that wind begins is not settled: 2 heights up (Tabone and others 2022, their section 2.1), 4.5 (Rodenkirch and Dullemond 2022, their section 3.5) or 5 and more (Pascucci and others 2023, their section 3.2.2).
-- Few planetesimals are made late, as the parents of chondrites were, 2 million years after the first solids or later, and small bodies of the Kuiper belt (Morbidelli and others 2022, their section S5). Of ours round a Sun under 0.7 percent inside 15 AU are, and 26 past it with a gap.
-- By mass that can do: 10 of 24 smooth disks and 9 of 24 with a gap make so late at 2 to 5 AU what the Sun's belt holds today, 0.0006 Earths (Morbidelli and others 2009b, their section 2; computed here, with planets). A belt that held more once asks for more.
-- A body of 10 km, half ice, made when half of ours are would warm to 330 K and more by aluminium 26 (computed here), far past what ices of comets bear.
+- Few planetesimals are made 2 million years after the first solids or later, as the parents of chondrites were, and small bodies of the Kuiper belt (Morbidelli and others 2022, their section S5). Of ours round a Sun 3 percent inside 15 AU are, and 7 past it with a gap (computed here).
+- By mass that will do: 29 of 33 smooth disks and 14 of 22 with a gap make so late at 2 to 5 AU what the Sun's belt holds today, 0.0006 Earths (Morbidelli and others 2009b, their section 2; computed here, with no planets). A belt that held more once asks for more.
+- A body 10 km in radius, half ice, made when half of ours are warms to 430 K inside by aluminium 26 (computed here), past what ices of comets bear.
 - No work held here tells the share of `MIXED`, least of all for the hot gas near the star ([disk-drive](disk-drive.md)), which its own field stirs.

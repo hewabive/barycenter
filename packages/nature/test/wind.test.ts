@@ -33,6 +33,7 @@ import { iceVaporOf, waterVapor } from "../src/vapor.ts";
 import { type Course, pastOf } from "../src/water.ts";
 import { partsOf, trimmedOf } from "./systems.ts";
 import {
+  diskGoneOf,
   gatheredBy,
   LOST_SEAS,
   laidAs,
@@ -550,7 +551,8 @@ test("a planet whose ground is as hot as its mantle gives off its carbon, keeps 
   }
   for (const world of MELTED_GROWN) {
     await t.test(world.label, () => {
-      meltedLoses(planetOf(laidAs(world)).physics, world.label, gatheredBy(world));
+      const clear = Math.max(gatheredBy(world), diskGoneOf(world));
+      meltedLoses(planetOf(laidAs(world)).physics, world.label, clear);
     });
   }
 });

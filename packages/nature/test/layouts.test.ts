@@ -8,6 +8,7 @@ import { metalsOf } from "../src/cloud.ts";
 import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
 import { encountersOf } from "../src/encounters.ts";
+import { formingOf } from "../src/forming.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
@@ -25,7 +26,10 @@ import {
 import { trackOf } from "../src/infall.ts";
 import { loneWindingOf, shineOf, starAt } from "../src/kindling.ts";
 import {
+  type Dice,
   diceOf,
+  type GatheringRecord,
+  gatheredIn,
   gatheringOf,
   hostingOf,
   type LaidFrom,
@@ -33,11 +37,12 @@ import {
   leanedOf,
   type Placed,
   placeOf,
+  ranFrom,
   STAR_CLEARANCE,
 } from "../src/layout.ts";
 import { lifeIn, wholeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
-import { balanceHeat, YEAR } from "../src/physics.ts";
+import { balanceHeat, GRAVITY, JUPITER_MASS, YEAR } from "../src/physics.ts";
 import { momentOf, PLANET_MOST } from "../src/planets.ts";
 import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
@@ -189,10 +194,9 @@ test("a hole round a pair takes the bodies whose paths have come inside it and l
   const { mass } = pair.centre;
   const gas = gasDiskOf(
     { mass, glow: (time) => pair.shine(time).glow, ...loneWindingOf(mass) },
-    { ...pair.cloud, reach: (5 * pair.cloud.reach * ASTRONOMICAL_UNIT) / pair.gas.radius },
+    { ...pair.cloud, turn: Math.sqrt(5 * ASTRONOMICAL_UNIT * GRAVITY * mass) },
     0.5,
   );
-  assert.ok(Math.abs(gas.radius / ASTRONOMICAL_UNIT - 5) < 1e-9, `${gas.radius}`);
   const laidPast = (inner: number) => {
     const laying = layoutOf({ ...pair, gas, inner, floor: inner }, diceOf(1, 0), SUN.age, 1);
     const nearest: number[] = [];
@@ -217,14 +221,15 @@ test("a hole round a pair takes the bodies whose paths have come inside it and l
     some.nearest.length >= nearest.length - middle && some.nearest.length < nearest.length,
     `${some.nearest.length} of ${nearest.length}`,
   );
-  const none = laidPast(100 * gas.radius);
+  const none = laidPast(500 * ASTRONOMICAL_UNIT);
   assert.equal(none.nearest.length, 0);
   assert.ok(some.cut > 0 && none.cut > some.cut, `${some.cut} ${none.cut}`);
 });
 
 test("a planet of the module is laid where every orbit it has waited on lies inside the edges a companion sets, and its last beyond the floor of a lone star", () => {
   const asked = { far: 0, near: 0, floor: 0 };
-  for (const seed of SEEDS) {
+  const isAsked = () => Math.min(asked.far, asked.near, asked.floor) > 3;
+  for (let seed = 1; seed <= SEEDS.length || (seed <= 24 && !isAsked()); seed++) {
     for (const zone of [zoneOf(seed, middleOf(1, seed)), groupOf(seed, [0.5, 0.5])]) {
       const modules = (floor: number, outer = zone.outer) =>
         placedIn({ ...zone, floor, outer }, seed, "process").filter(
@@ -250,20 +255,41 @@ test("a planet of the module is laid where every orbit it has waited on lies ins
       }
     }
   }
-  assert.ok(Math.min(asked.far, asked.near, asked.floor) > 3, JSON.stringify(asked));
+  assert.ok(isAsked(), JSON.stringify(asked));
 });
+
+const crossedIn = (zone: Zone, dice: Dice, orbits: number[]) => {
+  const formed = formingOf(zone.gas, zone.centre.mass, zone.cloud, { luck: 1 });
+  const [solids, gas] = [0.05, 0.95].map((share) => share * JUPITER_MASS);
+  const giants = orbits.map((orbit, at) => ({
+    ...formed.bodies[at],
+    solids,
+    gas,
+    gathered: [solids],
+    orbit: orbit * ASTRONOMICAL_UNIT,
+  }));
+  const run = ranFrom(zone, { ...formed, bodies: giants }, 1, SUN.age);
+  return gatheredIn(zone, dice, run, { prime: SUN.age, age: SUN.age }, unnamed);
+};
+const unnamed = (seed: number) => ({ seed, name: "" });
 
 test("the record of a zone the module gathers ends each body once, lists the planets laid, and follows each from its seed, which stands where it was laid and holds no gas: gathering.md", () => {
   const ended = new Map<string, number>();
+  const count = ({ bodies, end }: GatheringRecord) => {
+    for (const { fate } of bodies) {
+      const kind = fate.kind === "joined" && fate.time < end ? "merged in the gas" : fate.kind;
+      ended.set(kind, (ended.get(kind) ?? 0) + 1);
+    }
+  };
+  count(crossedIn(zoneOf(1, SUN), diceOf(1, 0), [1, 1.15, 1.35]));
+  assert.ok((ended.get("thrown") ?? 0) > 0, JSON.stringify([...ended]));
   for (const seed of SEEDS) {
     const whole = zoneOf(seed, middleOf(1, seed));
     for (const zone of [whole, { ...whole, outer: 3 * ASTRONOMICAL_UNIT }]) {
-      const record = gatheringOf(zone, diceOf(seed, 0), SUN.age, SUN.age, (laid) => ({
-        seed: laid,
-        name: "",
-      }));
+      const record = gatheringOf(zone, diceOf(seed, 0), SUN.age, SUN.age, unnamed);
       assert.ok(record !== null);
-      const { bodies, end } = record;
+      count(record);
+      const { bodies } = record;
       const listed = bodies.flatMap(({ fate }) => (fate.kind === "listed" ? [fate.seed] : []));
       const laid = placedIn(zone, seed, "process").flatMap((body) =>
         body.kind === "module" ? [body.seed] : [],
@@ -278,8 +304,6 @@ test("the record of a zone the module gathers ends each body once, lists the pla
           `seed ${seed}`,
         );
         assert.ok(points.every(({ time }, at) => at === 0 || time >= points[at - 1].time));
-        const kind = fate.kind === "joined" && fate.time < end ? "merged in the gas" : fate.kind;
-        ended.set(kind, (ended.get(kind) ?? 0) + 1);
         if (fate.kind === "joined") {
           assert.ok(fate.into !== id && bodies[fate.into] !== undefined);
         }

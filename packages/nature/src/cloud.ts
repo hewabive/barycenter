@@ -1,4 +1,4 @@
-import { ASTRONOMICAL_UNIT, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
+import { GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 
@@ -33,7 +33,7 @@ export interface Cloud {
   uranium: number | undefined;
   potassium: number | undefined;
   aluminium: number | undefined;
-  reach: number;
+  turn: number;
   crowd: Crowd;
 }
 
@@ -55,7 +55,8 @@ const ALPHA_MOST = 0.3;
 const CARBON = [0.559, 0.287, 0.061];
 const CARBON_SOFT = 0.06;
 const THORIUM = [0.671, 0.081, 0.04];
-export const REACH = [37 * ASTRONOMICAL_UNIT, 0.42];
+export const TURNING = KILOMETER * PARSEC;
+export const TURN = [4.7e-4 * TURNING, 0.26];
 
 const SUN_ELEMENTS: Record<keyof Elements | "rest", [Kin, number, number][]> = {
   carbon: [["carbon", 8.43, 12.011]],
@@ -226,7 +227,7 @@ export function cloudOf(seed: number): Cloud {
   const iron = ironOf(random);
   const carbon = carbonOf(iron, random);
   const thorium = THORIUM[0] * iron + THORIUM[1] + THORIUM[2] * bell(random);
-  const reach = REACH[0] * Real.pow(10, REACH[1] * bell(random));
+  const turn = TURN[0] * Real.pow(10, TURN[1] * bell(random));
   const crowd = crowdOf(random);
   return {
     iron,
@@ -236,7 +237,7 @@ export function cloudOf(seed: number): Cloud {
     uranium: undefined,
     potassium: undefined,
     aluminium: undefined,
-    reach,
+    turn,
     crowd,
   };
 }

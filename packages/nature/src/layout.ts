@@ -17,7 +17,7 @@ import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
 import type { GivenMoon, Zone } from "./drafts.ts";
 import { drawnGapOf } from "./dust.ts";
 import { type EncounterSetup, encountersOf, massOf, type Planet } from "./encounters.ts";
-import { formingOf } from "./forming.ts";
+import { type Forming, formingOf } from "./forming.ts";
 import { type Gathering, gatheredAt, solidsIn as solidsHeld } from "./gathering.ts";
 import { isStruck, type Level, levelsBy, type Part } from "./growth.ts";
 import {
@@ -937,11 +937,13 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
 }
 
 function runIn(zone: Zone, dice: Dice, prime: number): Run {
-  const { world } = dice;
-  const mass = zone.centre.mass;
-  const { gas } = zone;
-  const luck = zonedOf(world, dice.zone, ZONE_DRAWS.module);
-  const formed = formingOf(gas, mass, zone.cloud, { luck, gap: drawnGapOf(mass, luck) });
+  const { mass } = zone.centre;
+  const luck = zonedOf(dice.world, dice.zone, ZONE_DRAWS.module);
+  const formed = formingOf(zone.gas, mass, zone.cloud, { luck, gap: drawnGapOf(mass, luck) });
+  return ranFrom(zone, formed, luck, prime);
+}
+
+export function ranFrom(zone: Zone, formed: Forming, luck: number, prime: number): Run {
   const place = placeOf(zone, formed.disk);
   const made = { ...formed, bodies: clearedOf(formed.bodies, place, prime) };
   const feeding = formed.feeding();
@@ -1065,9 +1067,16 @@ export function gatheringOf(
   listedAs: (laid: number) => { seed: number; name: string },
 ): GatheringRecord | null {
   const run = ranOf(zone, dice, prime);
-  if (run === null) {
-    return null;
-  }
+  return run && gatheredIn(zone, dice, run, { prime, age }, listedAs);
+}
+
+export function gatheredIn(
+  zone: Zone,
+  dice: Dice,
+  run: Run,
+  { prime, age }: Pick<GatheringRecord, "prime" | "age">,
+  listedAs: (laid: number) => { seed: number; name: string },
+): GatheringRecord {
   const { bound, stays } = keepingOf(zone);
   const moduled = zonedOf(dice.world, dice.zone, ZONE_DRAWS.module);
   const kept = run.bodies.map((one): Kept => {

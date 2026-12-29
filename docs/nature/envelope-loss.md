@@ -41,14 +41,14 @@ The tenth sets what is left there only where a planet keeps much of it. Round 0.
 
 | Star, Suns | Falls by e | 5 Earths, 5 percent of gas, 0.1 AU | 3 Earths, 10 percent, 0.3 AU |
 | ---------- | ---------- | ---------------------------------- | ---------------------------- |
-| 0.1        | 81         | 1.00                               | 1.00                         |
-| 0.3        | 139        | 0.98                               | 0.78                         |
-| 0.5        | 170        | 0.43                               | 0.27                         |
-| 1          | 260        | 0.11                               | 0.06                         |
-| 2          | 251        | 0                                  | 0                            |
-| 3          | 139        | 0                                  | 0                            |
+| 0.1        | 67         | 1.00                               | 0.96                         |
+| 0.3        | 170        | 1.00                               | 0.93                         |
+| 0.5        | 214        | 0.57                               | 0.35                         |
+| 1          | 319        | 0.14                               | 0.09                         |
+| 2          | 254        | 0                                  | 0                            |
+| 3          | 152        | 0                                  | 0                            |
 
-- Twice the cells and half the steps of the disk move these shares by 1.5 percent, on the root mean square of the logarithm over 5 planets in 12 disks from 0.1 to 1 Sun (computed here). Close enough is 5 on the sum over 6 disks (`boiling.test.ts`; chosen for play).
+- Twice the cells and half the steps of the disk move what the 6 planets of `boiling.test.ts` keep in 6 disks each by 3 percent, on the root mean square of the logarithm (computed here). Close enough is 5 on the sum over 6 disks (`boiling.test.ts`; chosen for play).
 - Rogers and others (2024) take 10^4 to 10^6 years for that fall, 10^5 as usual, and find what a planet keeps set by its cooling time over this pace (their section 4.3).
 - The density of the middle plane where the planet stands is that of the disk at its parting, times what is left of its surface from then on. A planet inside the inner edge of the gas is touched by the gas at 2.25 times that edge (`GROUND`; chosen for play), or at the rim where a companion cuts the disk nearer than that (derived here).
 - The planet is warmed by the dust of the disk as long as it hides the star, and by the star as it clears: T⁴ = T_disk⁴ + T_star⁴ e^(-τ_m), T_star from the light of every star the zone circles, each on its own track, τ_m the depth of the middle plane from the inner edge to the planet at the opacity of gas without dust, the light of the dust falling as (1 − e^(-τ_m))^(1/4) (after Rogers and others 2024, their equation 38; the last factor derived here).

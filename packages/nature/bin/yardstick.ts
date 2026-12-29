@@ -22,7 +22,7 @@ import {
 } from "../yardstick/held.ts";
 import { LIST } from "../yardstick/list.ts";
 import { standingIn } from "../yardstick/regions.ts";
-import { boardOf, floorLine, linesOf, type Sheets } from "../yardstick/table.ts";
+import { boardOf, floorLine, freeLine, linesOf, type Sheets } from "../yardstick/table.ts";
 import { formingReach } from "./reach.ts";
 import { READ, YARDSTICK_PATH } from "./sheets.ts";
 import { bounded, watchedWorker } from "./watch.ts";
@@ -88,6 +88,8 @@ function madeNow(): { sheet: string; floor: string } {
     codeLine(sheets),
     "",
     floor,
+    "",
+    freeLine(board),
     "",
     "The rules, the floors, the grades and the verdicts are in `docs/aims.md`. A row is within when ours lies within a factor of two of theirs or inside their whole error, near when it lies beyond by no more than twice the errors of both, else out; counts and dust of regions are judged over the span of ages of their work, and dust told by its light over two makes of grains as well, ours and amorphous carbon, and that of young disks over two clocks of their classes.",
     "",

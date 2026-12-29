@@ -10,6 +10,7 @@ import {
   metalsOf,
   passOf,
   SUN_MIXTURE,
+  TURNING,
 } from "../src/cloud.ts";
 import { ASTRONOMICAL_UNIT, SUN_MASS, YEAR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
@@ -84,10 +85,13 @@ test("uranium, potassium and aluminium 26 are gaps, not numbers", () => {
   }
 });
 
-test("disks are as wide as the dust of the Class I disks of Tobin and others", () => {
-  const logs = clouds.map(({ reach }) => Math.log10(reach / ASTRONOMICAL_UNIT));
-  near(10 ** medianOf(logs), 37, 1, "median");
-  near(spreadOf(logs), 0.42, 0.01, "spread");
+const GAUDEL = [4.5, 16, 6, 3.8, 2.5, 2.5, 5.6, 3.9];
+
+test("clouds turn as the eight envelopes of table 4 of Gaudel and others 2020 do inside 1600 AU, on the middle and in scatter", () => {
+  const theirs = GAUDEL.map((turn) => Math.log10(turn * 1e-4));
+  const ours = clouds.map(({ turn }) => Math.log10(turn / TURNING));
+  near(meanOf(ours), meanOf(theirs), 0.02, "middle");
+  near(spreadOf(ours), spreadOf(theirs) * Math.sqrt(8 / 7), 0.01, "spread");
 });
 
 test("the light of the cluster ends disks in about the times of Winter and others", () => {

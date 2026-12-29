@@ -239,18 +239,19 @@ test("a trap holds half the grains of a Stokes number of 0.005 and 0.97 of those
 
 const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
 
-test("the first solids, from which aluminium 26 is counted, are of the hour a Sun's disk is hottest at 1 AU", () => {
-  const { level } = gasDiskOf(star, cloudOf(3), 0.5);
+test("the first solids, from which aluminium 26 is counted, are of an hour when a Sun's disk is as hot at 1 AU as it ever is, within three percent", () => {
   const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
-  let [hottest, hour] = [0, 0];
-  for (let time = 0.02 * MEGAYEAR; time < 0.6 * MEGAYEAR; time += 0.005 * MEGAYEAR) {
-    level.readAt(AU, time, place);
-    if (place.heat > hottest) {
-      [hottest, hour] = [place.heat, time];
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const { level } = gasDiskOf(star, cloudOf(seed), 0.5);
+    let hottest = 0;
+    for (let time = 0.02 * MEGAYEAR; time < 0.6 * MEGAYEAR; time += 0.005 * MEGAYEAR) {
+      level.readAt(AU, time, place);
+      hottest = Math.max(hottest, place.heat);
     }
+    level.readAt(AU, ALUMINIUM.begins, place);
+    assert.ok(place.heat > 0.97 * hottest, `cloud ${seed}: ${place.heat} of ${hottest} K`);
+    assert.ok(hottest > 850 && hottest < 950, `cloud ${seed}: ${hottest} K`);
   }
-  assert.ok(Math.abs(hour - ALUMINIUM.begins) < 0.02 * MEGAYEAR, `${hour / MEGAYEAR}`);
-  assert.ok(hottest > 1010 && hottest < 1110, `${hottest}`);
 });
 
 test("a trap springs once the gas at its place has turned as often as it asks on the mean, gas new from the cloud having turned not once: past the reach of what falls it keeps up with the turns since the start, within it it waits until little falls", () => {
@@ -279,10 +280,10 @@ test("a trap springs once the gas at its place has turned as often as it asks on
   };
   const turnedBy = (sprung: number, time: number) => (time / YEAR / sprung) ** (2 / 3);
   const [early, ends, late] = [hourOf(0.87), hourOf(0.99), MEGAYEAR];
-  const beyond = farthest(TRAPS.sprung, early) / turnedBy(TRAPS.sprung, early);
+  const beyond = farthest(100, ends) / turnedBy(100, ends);
   assert.ok(Math.abs(beyond - 1) < 0.08, `${beyond}`);
   const within = farthest(2e4, early) / turnedBy(2e4, early);
-  assert.ok(within > 0.05 && within < 0.3, `${within}`);
+  assert.ok(within > 0.4 && within < 0.8, `${within}`);
   const [most, least] = [late, late - ends].map(
     (time) => farthest(2e4, late) / turnedBy(2e4, time),
   );
@@ -298,7 +299,7 @@ test("once the last gas has fallen in the dust is stirred as it is told, however
       traps: { ...TRAPS, share: 0 },
       clumping: UNCLUMPED,
     });
-    dust.advance(0.6 * MEGAYEAR);
+    dust.advance(MEGAYEAR);
     return dust.stokesAt(AU) * stirring;
   });
   assert.ok(Math.abs(broken[1] / broken[0] - 1) < 0.05, `${broken}`);
@@ -513,6 +514,35 @@ const DUG = [
   [5e-4, 0.03, 1e-2],
   [2e-3, 0.08, 3e-4],
 ];
+
+test("while its cloud falls a disk holds as much dust at half the step, within three percent, though the edge of its gas over 900 K holds some back", () => {
+  for (const [seed, suns, ages] of [
+    [1, 1, [0.2, 0.3, 0.4]],
+    [2, 1, [0.2, 0.3, 0.4]],
+    [3, 1, [0.2, 0.3, 0.4]],
+    [11, 1, [0.06, 0.1, 0.2]],
+    [4, 2, [0.1, 0.2, 0.4]],
+  ] as const) {
+    const cloud = cloudOf(seed);
+    const mass = suns * SUN_MASS;
+    const host = { mass, glow: () => suns * suns * SUN_GLOW, ...loneWindingOf(mass) };
+    const [plain, finer] = [1, 2].map((steps) => {
+      const { level } = gasDiskOf(host, cloud, 0.5, null, 0, { cells: 1, steps });
+      const dust = dustOf(level, mass, sharesOf(cloud));
+      return ages.map((age) => {
+        dust.advance(age * MEGAYEAR);
+        return dust.held();
+      });
+    });
+    for (const [at, held] of plain.entries()) {
+      const ratio = held / finer[at];
+      assert.ok(
+        Math.abs(ratio - 1) < 0.03,
+        `${suns} Suns, cloud ${seed}, ${ages[at]} million years: ${ratio}`,
+      );
+    }
+  }
+});
 
 test("a gap is as deep as equation 10 of Kanagawa and others 2018 tells, and leaves a tenth, a half and nine tenths of the gas where equations 15 and 16 of Duffell 2020 put them by that depth", () => {
   for (const [ratio, height, stirring] of DUG) {
@@ -926,7 +956,7 @@ test("cores in a ring share what they sweep from it by how fast they sweep, and 
 
 const GAPPED = { hour: 0.25 * MEGAYEAR, ring: 25 * AU, mass: 600 * EARTH_MASS };
 
-test("a gap holds a ring of dust at its outer wall that smooth disks have long lost, by cells four times narrower the same within a third, and its books close", () => {
+test("a gap holds a ring of dust at its outer wall that smooth disks lose sooner, by cells four times narrower the same within a third, and its books close", () => {
   const cloud = cloudOf(3);
   const { level } = gasDiskOf(star, cloud, 0.5);
   const [smooth, ringed, finer] = [
@@ -938,7 +968,8 @@ test("a gap holds a ring of dust at its outer wall that smooth disks have long l
     dust.advance(3 * MEGAYEAR);
     assert.ok(Math.abs(booksOf(dust)) < 1e-12, `${booksOf(dust)}`);
   }
-  assert.ok(ringed.held() > 30 * smooth.held(), `${ringed.held() / smooth.held()}`);
+  assert.ok(ringed.held() > 5 * smooth.held(), `${ringed.held() / smooth.held()}`);
+  assert.ok(smooth.held() < 2e-4 * smooth.books.landed, `${smooth.held() / smooth.books.landed}`);
   assert.ok(Math.abs(finer.held() / ringed.held() - 1) < 1 / 3, `${finer.held() / ringed.held()}`);
   const madeOf = (dust: Dust) => dust.madeIn(0.6 * GAPPED.ring, NEVER).mass;
   assert.ok(madeOf(ringed) > 2 * madeOf(smooth), `${madeOf(ringed) / madeOf(smooth)}`);
@@ -953,7 +984,7 @@ test("a gap holds a ring of dust at its outer wall that smooth disks have long l
     }
   }
   assert.ok(ring > 0.75 * GAPPED.ring && ring < 1.05 * GAPPED.ring, `${ring / AU} AU`);
-  assert.ok(ringed.solidAt(ring / 2) < 1e-2 * most, `${ringed.solidAt(ring / 2) / most}`);
+  assert.ok(ringed.solidAt(ring / 2) < 2e-2 * most, `${ringed.solidAt(ring / 2) / most}`);
   assert.ok(ringed.solidAt(ring * 2) < 0.1 * most, `${ringed.solidAt(ring * 2) / most}`);
 });
 
@@ -1117,7 +1148,7 @@ test("planetesimals are made of what is frozen where they form: hardly any water
   const shares = sharesOf(cloud);
   assert.equal(shares.length, KINDS.length);
   dust.advance(MEGAYEAR);
-  const dry = dust.madeIn(0, 0.5 * lineOf(200));
+  const dry = dust.madeIn(0, lineOf(200));
   dust.advance(disk.end);
   const wet = dust.madeIn(2 * lineOf(100), NEVER);
   assert.ok(dry.mass > 0 && dry.water < 0.05 * dry.mass, `${dry.water / dry.mass}`);

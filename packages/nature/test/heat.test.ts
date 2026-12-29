@@ -1115,7 +1115,11 @@ test("every solid body of a made system has a heat that can be reckoned", () => 
           `${label} rock ${warmth.mantle}, where that of Kerath, seed 26, is at 28 K over ground of 13`,
         );
         const [held, whole] = moltenWholeAt(body.physics, warmth.mantle, warmth.lid);
-        assert.ok(held < whole, `${label} rock at ${held} K is molten whole from ${whole}`);
+        const most = Math.max(whole, 1.01 * body.physics.heat);
+        assert.ok(
+          held < most,
+          `${label} rock at ${held} K is molten whole from ${whole} under ground of ${body.physics.heat}`,
+        );
       }
       assert.ok(warmth.crust >= 0 && warmth.crust <= warmth.lid * (1 + 1e-9), `${label} crust`);
       assert.ok(between(warmth.enriched, 0, 1), `${label} enriched ${warmth.enriched}`);

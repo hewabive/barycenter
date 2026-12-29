@@ -13,6 +13,7 @@ import {
 } from "../src/index.ts";
 import { MOON_REST } from "../src/moons.ts";
 import { EARTH_MASS, GRAVITY, hillOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
+import { gatheringsOf } from "../src/system.ts";
 import { yieldOf } from "../src/tides.ts";
 import type { Disk } from "../src/types.ts";
 import { spread } from "./spread.ts";
@@ -205,6 +206,7 @@ export function cradlesOf(seeds: number[]): Cradles {
     const late = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
     const grown = [late.age, 2e8 * YEAR, 1e7 * YEAR].map((age) => surveyed(seed, { ...late, age }));
     const settledPoses = sketched(seed, late).bodies;
+    const recorded = gatheringsOf(seed, late).flatMap(({ record }) => record?.bodies ?? []);
     for (const years of [2e6, 3.5e6, 5e6, 2e8]) {
       const plan = { star: SUN_MASS, age: years * YEAR };
       const system = surveyed(seed, plan);
@@ -217,9 +219,13 @@ export function cradlesOf(seeds: number[]): Cradles {
         }
         const label = `seed ${seed} at ${years}, ${body.name}`;
         const { mass, gas, radius, orbit, stretch } = body.physics;
-        const whole = grown
+        const listed = grown
           .flatMap(({ bodies }) => bodies)
           .find(({ name }) => name === body.name)?.physics;
+        const last = recorded
+          .find(({ fate }) => fate.kind === "listed" && fate.name === body.name)
+          ?.points.at(-1);
+        const whole = listed ?? (last && { mass: last.solids + last.gas, gas: 0 });
         const isGrowing =
           whole !== undefined && (mass < whole.mass || (mass === whole.mass && gas < whole.gas));
         assert.ok(starborn(sun) && years < 1e7 && isGrowing, `${label}: still growing`);

@@ -74,6 +74,7 @@ import {
   BELTED,
   CYCLED,
   DRAWN_IN,
+  diskGoneOf,
   GIVEN_GIANTS,
   LONE_GIANT,
   laidAs,
@@ -271,7 +272,7 @@ test("a cold gas dwarf is no wider than a twentieth of GM/c² two million years 
 test("a young gas dwarf of more than 3 Earths and the usual activity is no wider than a twentieth of GM/c² five million years after its disk went", () => {
   const held = coldDwarfOf(USUAL, 5e6 * YEAR);
   assert.ok(held >= HELD_LEAST, `${held}`);
-  const { physics } = laidAs(YOUNG_WIDE).bodies[1];
+  const { physics } = laidAs(YOUNG_WIDE, diskGoneOf(YOUNG_WIDE) + 5e6 * YEAR).bodies[1];
   assert.ok(
     classOf(physics) === "gas dwarf" && physics.mass > 3 * EARTH_MASS,
     `${classOf(physics)} of ${physics.mass / EARTH_MASS} Earths`,

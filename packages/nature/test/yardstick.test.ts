@@ -19,7 +19,7 @@ import {
 } from "../yardstick/held.ts";
 import { type Entry, FLOORS, LIST } from "../yardstick/list.ts";
 import { ASKS } from "../yardstick/sheet.ts";
-import { boardOf, floorLine, linesOf, type Sheets } from "../yardstick/table.ts";
+import { boardOf, floorLine, freeLine, linesOf, type Sheets } from "../yardstick/table.ts";
 
 const SOURCES = new URL("../../../docs/sources.md", import.meta.url);
 const REGIONS = new URL("../../../docs/nature/disk-regions.md", import.meta.url);
@@ -182,6 +182,10 @@ test("a row that is spent, of grade C or D, or not alike holds no floor", () => 
     entryOf("mass", 5, { ours: { sheet: "forming", row: "mass", unlike: "outer heavier" } }),
   ];
   assert.equal(boardOf(list, SHEETS).floor, null);
+  assert.equal(
+    freeLine(boardOf([...list, entryOf("low", 1)], SHEETS)),
+    "Spent on nothing, so free to judge, of the rows of grade A or B counted beside ours: 1 of 2 of 1 star and cloud, 0 of 1 of 2 disk.",
+  );
   assert.deepEqual(verdictsOf(list), {
     low: "spent",
     lower: "spent in part",
@@ -330,8 +334,8 @@ test("the pages of the regions, of the birth, of the end and of given disks tell
   assert.equal(rows.length, 31);
   assert.ok(
     rows.every(
-      ({ entry: { ours }, factor, beside = 0 }) =>
-        (factor ?? 0) > 0 && beside > 0 === !(ours.sheet === "given" && ours.makes === 1),
+      ({ entry: { ours }, factor, beside = -1 }) =>
+        (factor ?? 0) > 0 && beside >= 0 === !(ours.sheet === "given" && ours.makes === 1),
     ),
   );
   for (const { ours } of LIST) {

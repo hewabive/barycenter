@@ -1,6 +1,6 @@
 import { arranged, measured } from "./arranged.ts";
 import { letGoOf } from "./braking.ts";
-import { type Cloud, SUN_DENSITY, SUN_MIXTURE } from "./cloud.ts";
+import { type Cloud, SUN_DENSITY, SUN_MIXTURE, TURNING } from "./cloud.ts";
 import type { GivenMoon } from "./drafts.ts";
 import type { GivenPlanet, GivenSystem } from "./given.ts";
 import { decayGiven, siliconOf, sulfurOf } from "./heat.ts";
@@ -57,7 +57,7 @@ const WIDE = 1.03;
 const LIKE = 0.05;
 
 const {
-  reach,
+  turn,
   cluster: { suns, density, ...cluster },
 } = SUN_BIRTH;
 const CLOUD: Cloud = {
@@ -66,7 +66,7 @@ const CLOUD: Cloud = {
   uranium: undefined,
   potassium: undefined,
   aluminium: undefined,
-  reach: reach * ASTRONOMICAL_UNIT,
+  turn: turn * TURNING,
   crowd: { ...cluster, mass: suns * SUN_MASS, density: density * SUN_DENSITY },
 };
 

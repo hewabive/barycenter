@@ -14,7 +14,17 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { DRIVE } from "../src/torque.ts";
-import { GONE_GAS, HORIZON, type Level, levelOf, type Setup, SHELTERED } from "../src/viscous.ts";
+import {
+  blownInOf,
+  blownStirOf,
+  GONE_GAS,
+  HORIZON,
+  heavyStirOf,
+  type Level,
+  levelOf,
+  type Setup,
+  SHELTERED,
+} from "../src/viscous.ts";
 import { COARSE, cutAt, similarAt } from "./disks.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
@@ -110,7 +120,7 @@ const booksOf = (disk: Level) =>
 
 test("the gas a disk is born with is kept, falls onto its star, is blown or lifted away or spreads out, to the last cell", () => {
   const born = {
-    laid: similarAt(0.2 * SUN_MASS, 10 * AU),
+    laid: similarAt(0.2 * SUN_MASS, 30 * AU),
     light: 3000,
     inner: corotationOf(SUN_MASS),
     metals: 0,
@@ -177,6 +187,48 @@ test("what bodies ask of the gas is taken in the step that spreads it, never mor
   assert.ok(open.flowAt(3 * AU, open.time) < 0.5 * free, "less passes inward of it");
 });
 
+const KRATTER = [
+  { toomre: 1, share: 0.1, near: 0.0856, far: 0.0249 },
+  { toomre: 1, share: 0.5, near: 0.0435, far: 0.00333 },
+  { toomre: 1.2, share: 0.3, near: 0.0161, far: 0.0046 },
+  { toomre: 1.5, share: 0.3, near: 0, far: 0.00257 },
+];
+
+test("a heavy disk stirs itself as equations 15 to 17 of Kratter and others 2008 fit it, no more under a Toomre parameter of one, and not at all from two up", () => {
+  for (const { toomre, share, near: short, far } of KRATTER) {
+    near(heavyStirOf(toomre, share), Math.hypot(short, far), 0.01, `at ${toomre} and ${share}`);
+  }
+  assert.equal(heavyStirOf(0.3, 0.5), heavyStirOf(1, 0.5));
+  assert.equal(heavyStirOf(2, 0.3), 0);
+});
+
+const LESUR = [
+  { falling: 1e-8, reach: 255, slim: 0.1, stir: 1.6e-3 },
+  { falling: 1e-7, reach: 199, slim: 0.1, stir: 4.5e-3 },
+  { falling: 1e-6, reach: 167, slim: 0.1, stir: 1e-2 },
+  { falling: 1e-8, reach: 225, slim: 0.05, stir: 3.8e-4 },
+  { falling: 1e-7, reach: 164, slim: 0.05, stir: 8.3e-4 },
+  { falling: 1e-6, reach: 135, slim: 0.05, stir: 1.5e-3 },
+];
+
+test("what falls stirs the middle of a disk as in the runs of table 1 of Lesur and others 2015, within a third where it is a tenth as deep as wide and 2.2 times where it is half that", () => {
+  for (const { falling, reach, slim, stir } of LESUR) {
+    const off = Math.log(blownStirOf((falling * reach ** 1.5) / 0.048, slim) / stir);
+    const most = slim === 0.1 ? 4 / 3 : 2.2;
+    assert.ok(Math.abs(off) < Math.log(most), `${falling} at ${slim}: ${Math.exp(off)}`);
+  }
+});
+
+test("what falls from one side stirs a disk half as much at a fifth of its rim as halfway, as in the runs of Hennebelle and others 2017, and within that by the fall of those of Lesur and others 2015 from half the rim to a tenth", () => {
+  near(blownInOf(0.5), 1, 1e-12, "halfway");
+  near(blownInOf(0.2), 0.5, 0.01, "at a fifth");
+  const theirs = Math.log(3.5e-3 / 3.8e-4) / Math.log(5);
+  for (const share of [0.02, 0.05, 0.1]) {
+    const steep = Math.log(blownInOf(0.2) / blownInOf(share)) / Math.log(0.2 / share);
+    near(steep, theirs, 0.02, `from a fifth to ${share}`);
+  }
+});
+
 test("a disk is stirred more where it is hotter than 900 K, and its gas is at least twice as deep outside that edge as inside it", () => {
   const { level } = gasDiskOf(sun, cloudOf(1), 0.5);
   for (const time of [1, 2].map((age) => age * MEGAYEAR)) {
@@ -191,7 +243,7 @@ test("a disk is stirred more where it is hotter than 900 K, and its gas is at le
     }
     const told = `${time / MEGAYEAR} million years, ${edge / AU} AU`;
     assert.ok(edge > 0.05 * AU && edge < 0.12 * AU, told);
-    const [within, there, beyond] = [edge / 1.3, edge, 1.3 * edge].map(readAt);
+    const [within, there, beyond] = [edge / 1.3, edge, 1.5 * edge].map(readAt);
     assert.ok(within.stir > 2.85e-2 && within.stir <= 3e-2, `${told}: ${within.stir} inside`);
     assert.ok(there.stir > 3e-3 && there.stir < 2.7e-2, `${told}: ${there.stir} on it`);
     near(beyond.stir, DRIVE.stirring, 0.01, `${told}, outside`);
@@ -373,91 +425,77 @@ test("a disk's life hardly follows the radius it is born with under a bright clu
   );
 });
 
-test("no ring stands in the gas inside 3 AU while what falls stirs it more than it stirs itself, whatever its cells and its steps", async (t) => {
-  for (const finer of [
-    { cells: 1, steps: 1 },
-    { cells: 1, steps: 4 },
-    { cells: 2, steps: 1 },
-  ]) {
-    await t.test(`${finer.cells} times the cells, ${finer.steps} times the steps`, () => {
-      for (const [seed, suns] of [0.2, 0.5, 1, 2].entries()) {
-        const disk = gasDiskOf(shining(suns), cloudOf(seed + 1), 0.5, null, 0, finer);
-        const within = disk.level.cells.places.filter(
-          (orbit) => orbit > 0.1 * AU && orbit < 3 * AU,
-        );
-        for (const hour of [0.1, 0.13, 0.16, 0.19]) {
-          const time = hour * MEGAYEAR;
-          let least = Number.POSITIVE_INFINITY;
-          for (const orbit of within) {
-            const heat = disk.heatAt(orbit, time);
-            const pressure = disk.surfaceAt(orbit, time) * Math.sqrt(heat / orbit ** 3);
-            least = Math.min(least, pressure);
-            const told = `${suns} Suns, ${hour} million years, ${orbit / AU} AU`;
-            assert.ok(
-              pressure < 1.01 * least,
-              `${told}: ${pressure / least} of the least inside it`,
-            );
-          }
-        }
+const RING = 1.2;
+
+const FINER = [
+  { cells: 1, steps: 1 },
+  { cells: 1, steps: 4 },
+  { cells: 2, steps: 1 },
+];
+
+const highestIn = (disk: GasDisk, time: number) => {
+  const highest = { rise: 1, heat: 0, orbit: 0 };
+  let least = Number.POSITIVE_INFINITY;
+  for (const orbit of disk.level.cells.places) {
+    if (orbit > 0.1 * AU && orbit < 3 * AU) {
+      const heat = disk.heatAt(orbit, time);
+      const pressure = disk.surfaceAt(orbit, time) * Math.sqrt(heat / orbit ** 3);
+      least = Math.min(least, pressure);
+      if (pressure > highest.rise * least) {
+        Object.assign(highest, { rise: pressure / least, heat, orbit });
       }
-    });
+    }
+  }
+  return highest;
+};
+
+test("from 0.1 to 3 AU the gas is pressed outward only where it begins to stir itself by its heat, from the first hours of a disk on, as much at shorter steps and near it in finer cells, and by 0.4 million years that is a ring round half a Sun and up and none round a fifth, which runs inward and stands within a cell of the same place at shorter steps", () => {
+  for (const [seed, suns] of [0.2, 0.5, 1, 2].entries()) {
+    const disks = FINER.map((each) =>
+      gasDiskOf(shining(suns), cloudOf(seed + 1), 0.5, null, 0, each),
+    );
+    for (const hour of [0.1, 0.16, 0.25, 0.4, 0.6]) {
+      const time = hour * MEGAYEAR;
+      const [usual, slower, smaller] = disks.map((disk) => highestIn(disk, time));
+      const told = `${suns} Suns, ${hour} million years: ${JSON.stringify([usual, slower, smaller])}`;
+      for (const { rise, heat } of [usual, slower, smaller]) {
+        assert.ok(rise < 1.01 || (heat > 780 && heat < 920), told);
+      }
+      assert.ok(Math.abs(smaller.rise / usual.rise - 1) < 0.35, told);
+      if (hour === 0.4) {
+        assert.equal(usual.rise > RING, suns > 0.2, told);
+        const { places } = disks[0].level.cells;
+        const [here, there] = [usual, slower].map(({ orbit }) => places.indexOf(orbit));
+        assert.ok(Math.abs(here - there) <= 1, told);
+      } else {
+        assert.ok(Math.abs(slower.rise / usual.rise - 1) < 0.05, told);
+      }
+    }
   }
 });
 
-const RING = 1.2;
-
-const ringsIn = (disk: GasDisk, time: number) => {
-  const within = disk.level.cells.places.filter(
-    (orbit) => orbit > 1.3 * disk.inner && orbit < 3 * AU,
-  );
-  const pressures = within.map(
-    (orbit) => disk.surfaceAt(orbit, time) * Math.sqrt(disk.heatAt(orbit, time) / orbit ** 3),
-  );
-  const rings: { rise: number; foot: number; top: number }[] = [];
-  let foot = 0;
-  for (let cell = 1; cell <= within.length; cell++) {
-    if (pressures[cell] > pressures[cell - 1]) {
-      continue;
-    }
-    const rise = pressures[cell - 1] / pressures[foot];
-    if (rise > RING) {
-      const [low, high] = [foot, cell - 1].map((at) => disk.heatAt(within[at], time));
-      rings.push({ rise, foot: low, top: high });
-    }
-    foot = cell;
-  }
-  return rings;
-};
-
-test("once its cloud is in, one ring at most stands in the gas inside 3 AU, at the edge of the gas that stirs itself, as high at shorter steps and in finer cells", () => {
-  for (const [seed, suns] of [0.2, 0.5, 1, 2].entries()) {
-    const [usual, slower, finer] = [
-      { cells: 1, steps: 1 },
-      { cells: 1, steps: 4 },
-      { cells: 2, steps: 1 },
-    ].map((each) => gasDiskOf(shining(suns), cloudOf(seed + 1), 0.5, null, 0, each));
-    for (const hour of [0.25, 0.35, 0.5]) {
-      const time = hour * MEGAYEAR;
-      const told = `${suns} Suns, ${hour} million years`;
-      const [rings, slow, fine] = [usual, slower, finer].map((disk) => ringsIn(disk, time));
-      for (const each of [rings, slow, fine]) {
-        assert.ok(each.length <= 1, `${told}: ${JSON.stringify(each)}`);
-      }
-      if (hour === 0.25) {
-        continue;
-      }
-      const [{ rise, foot, top }] = rings;
-      assert.ok(foot > 870 && top < 900, `${told}: from ${foot} to ${top} K`);
-      assert.ok(Math.abs(slow[0].rise / rise - 1) < 0.05, `${told}: ${rise}, ${slow[0].rise}`);
-      assert.ok(Math.abs(fine[0].rise / rise - 1) < 0.35, `${told}: ${rise}, ${fine[0].rise}`);
+test("while a cloud falls, what feeds the star neither jumps as the rim of its disk passes from cell to cell nor swings as its face is read anew", () => {
+  const reads = 160;
+  for (const suns of [0.2, 1, 2]) {
+    for (const seed of [1, 2, 3]) {
+      const drawn = cloudOf(seed);
+      const cloud = { ...drawn, crowd: { ...drawn.crowd, light: 3 } };
+      const disk = gasDiskOf(shining(suns), cloud, 0.5);
+      const fed = Array.from({ length: reads + 1 }, (_, read) =>
+        Math.log(disk.feedAt(4e4 * YEAR * 5 ** (read / reads))),
+      );
+      const bends = fed.slice(2).map((last, at) => Math.abs(last - 2 * fed[at + 1] + fed[at]));
+      const most = Math.max(...bends);
+      assert.ok(most < 0.02, `${suns} Suns, cloud ${seed}: a bend of ${most}`);
     }
   }
 });
 
 const PLACES = [0.1, 0.3, 1, 3, 10, 30];
 const SHARES = [0.01, 0.03, 0.1, 0.2, 0.4, 0.6, 0.8];
+const FED = [0.02, 0.05, 0.1, 0.2].map((age) => age * 1e6 * YEAR);
 
-test("no answer of a disk hangs on its cells or its steps, whole, cut by its cluster or by a companion", async (t) => {
+test("no answer of a disk hangs on its cells or its steps, whole, cut by its cluster or by a companion, least of all while its cloud falls", async (t) => {
   const made = (finer: { cells: number; steps: number }, seed: number, light: number) => {
     const suns = [0.2, 0.5, 1, 2][seed % 4];
     const drawn = cloudOf(seed + 1);
@@ -466,41 +504,58 @@ test("no answer of a disk hangs on its cells or its steps, whole, cut by its clu
       seed % 3 === 0 ? { mass: 0.5 * SUN_MASS, orbit: 40 * AU, stretch: 0.3 } : null;
     return gasDiskOf(shining(suns), cloud, 0.5, mate, 0, finer);
   };
-  const told = (disk: GasDisk, life: number) =>
-    SHARES.flatMap((share) => {
-      const time = share * life;
-      return [
-        disk.massAt(time),
-        disk.feedAt(time),
-        ...PLACES.filter((au) => au * AU < 0.5 * disk.rim).flatMap((au) => [
-          disk.surfaceAt(au * AU, time),
-          disk.heatAt(au * AU, time),
-        ]),
-      ];
-    });
-  for (const [name, finer, most, middle] of [
-    ["with twice the cells", { cells: 2, steps: 1 }, 0.05, 0.005],
-    ["with half the step", { cells: 1, steps: 2 }, 0.05, 0.005],
-    ["with half the cells and twice the step", COARSE, 0.15, 0.02],
+  const told = (disk: GasDisk, times: number[]) =>
+    times.flatMap((time) => [
+      disk.massAt(time),
+      disk.feedAt(time),
+      ...PLACES.filter((au) => au * AU < 0.5 * disk.rim).flatMap((au) => [
+        disk.surfaceAt(au * AU, time),
+        disk.heatAt(au * AU, time),
+      ]),
+    ]);
+  const movesOf = (disks: GasDisk[], times: number[], least: number[]) => {
+    const [ours, theirs] = disks.map((disk) => told(disk, times));
+    return ours.flatMap((value, at) =>
+      value > least[at] ? [Math.abs(theirs[at] / value - 1)] : [],
+    );
+  };
+  for (const [name, finer, most, middle, fed] of [
+    ["with twice the cells", { cells: 2, steps: 1 }, 0.05, 0.005, 0.05],
+    ["with half the step", { cells: 1, steps: 2 }, 0.05, 0.005, 0.05],
+    ["with half the cells and twice the step", COARSE, 0.15, 0.02, 0.15],
   ] as const) {
     await t.test(name, () => {
-      const [moves, ends]: [number[], number[]] = [[], []];
+      const [moves, ends, young]: [number[], number[], number[]] = [[], [], []];
       for (let seed = 0; seed < 12; seed++) {
-        const [plain, other] = [{ cells: 1, steps: 1 }, finer].map((form) =>
+        const disks = [{ cells: 1, steps: 1 }, finer].map((form) =>
           made(form, seed, [3, 30, 1000][seed % 3]),
         );
+        const [plain, other] = disks;
         ends.push(Math.abs(other.end / plain.end - 1));
-        const [ours, theirs] = [plain, other].map((disk) => told(disk, plain.end));
-        const lying = told(plain, 0);
+        const times = SHARES.map((share) => share * plain.end);
+        const lying = told(
+          plain,
+          times.map(() => 0),
+        );
         moves.push(
-          ...ours.flatMap((value, at) =>
-            value > 1e-3 * lying[at] ? [Math.abs(theirs[at] / value - 1)] : [],
+          ...movesOf(
+            disks,
+            times,
+            lying.map((value) => 1e-3 * value),
+          ),
+        );
+        young.push(
+          ...movesOf(
+            disks,
+            FED,
+            lying.map(() => 0),
           ),
         );
       }
       assert.ok(Math.max(...ends) < ENDS, `ends within ${Math.max(...ends)}`);
       assert.ok(middleOf(moves, 0.5) < middle, `the middle of moves ${middleOf(moves, 0.5)}`);
       assert.ok(middleOf(moves, 0.9) < most, `nine in ten within ${middleOf(moves, 0.9)}`);
+      assert.ok(Math.max(...young) < fed, `while its cloud falls within ${Math.max(...young)}`);
     });
   }
 });

@@ -174,6 +174,7 @@ export const KIN = {
   suns: [0.25, 2.5] satisfies [number, number],
   ages: [1, 4] satisfies [number, number],
   count: 1500,
+  from: 3 * AU,
   within: 40 * AU,
   close: { share: 0.37, error: 0.07, up: 0.09 } satisfies Share,
   lone: { share: 0.8, error: 0.06, up: 0.04 } satisfies Share,
@@ -262,12 +263,11 @@ export function diskUnder(
   const { cells, infall } = disk.level;
   const level = levelOf(star, {
     laid: ({ places }) => new Float64Array(places.length),
-    ...(infall === undefined ? {} : { infall }),
+    ...(infall === undefined ? {} : { infall, reach: infall.landing(1) }),
     light: cloud.crowd.light,
     hidden,
     inner: cells.inner,
     rim: cells.open ? Number.POSITIVE_INFINITY : cells.outer,
-    reach: cloud.reach,
     metals: metalsOf(cloud),
     dustAt: (heat) => solidsOf(cloud, heat).dust,
     kept: true,

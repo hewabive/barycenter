@@ -1,5 +1,5 @@
 import { startOf } from "./braking.ts";
-import { type Cloud, type Mixture, metalsOf } from "./cloud.ts";
+import { type Cloud, type Mixture, metalsOf, TURNING } from "./cloud.ts";
 import { lifeIn } from "./metals.ts";
 import { midHeatOf, type Shone, warmthOf } from "./midplane.ts";
 import { cumulativeOf, deviateOf } from "./normal.ts";
@@ -50,7 +50,6 @@ export interface Mate {
 
 export interface GasDisk {
   readonly mass: number;
-  readonly radius: number;
   readonly inner: number;
   readonly rim: number;
   readonly end: number;
@@ -74,7 +73,8 @@ export interface GasDisk {
 const TURN = (2 * Math.PI) / startOf(0.5);
 const LIT = 1e6 * YEAR;
 export const FALLING = {
-  whole: 1.2,
+  whole: 1.36,
+  lighter: 0.16,
   stars: [0.12 * SUN_MASS, 0.58 * SUN_MASS, 2.8 * SUN_MASS],
   halves: [0.07e6 * YEAR, 0.06e6 * YEAR, 0.05e6 * YEAR],
   within: 2500 * ASTRONOMICAL_UNIT,
@@ -82,11 +82,15 @@ export const FALLING = {
   size: 3.2 * SUN_RADIUS,
   sized: 0.9 * SUN_MASS,
   swelling: 0.34,
-  land: 3 * ASTRONOMICAL_UNIT,
-  reach: 37 * ASTRONOMICAL_UNIT,
-  loose: 3e-2,
   youngest: 1e4 * YEAR,
 };
+export const RISING = {
+  turn: Real.pow(10, -3.6) * TURNING,
+  from: 1000 * ASTRONOMICAL_UNIT,
+  steep: 1.8,
+};
+export const sentOf = (mass: number) =>
+  FALLING.whole * mass * Real.pow(mass / SUN_MASS, -FALLING.lighter);
 const ENVELOPE_CUTS = 64;
 const DROPPING = (Math.PI * Real.pow(FALLING.within, 1.5)) / (2 * Math.sqrt(2 * GRAVITY));
 const ROOM = 2;
@@ -217,22 +221,30 @@ export function envelopeOf(mass: number, half: number): Envelope {
   return { first, leftAt };
 }
 
+export function landingOf(mass: number, turn: number): (share: number) => number {
+  const { first } = envelopeOf(mass, halfLifeOf(mass));
+  return (share) => {
+    const held = share * mass;
+    const from = (FALLING.within * held) / first;
+    const spun = Math.min(turn, RISING.turn * Real.pow(from / RISING.from, RISING.steep));
+    return (spun * spun) / (GRAVITY * held);
+  };
+}
+
 export function infallOf(
   star: Pick<Hearth, "mass" | "glow">,
-  cloud: Pick<Cloud, "reach"> & Mixture,
+  cloud: Pick<Cloud, "turn"> & Mixture,
 ): Infall {
-  const sent = FALLING.whole * star.mass;
+  const sent = sentOf(star.mass);
   const { leftAt } = envelopeOf(sent, halfLifeOf(sent));
   const all = leftAt(0);
-  const land = FALLING.land * (cloud.reach / FALLING.reach);
   const metals = metalsOf(cloud);
   const [half, whole] = [0.5, 1].map((share) => lifeIn(share * star.mass, metals, LIT).glow);
   const steep = Real.log(half / whole) / Real.log(0.5);
   return {
     whole: sent,
-    loose: FALLING.loose,
     fallenBy: (time) => (all - leftAt(time)) / all,
-    landing: () => land,
+    landing: landingOf(sent, cloud.turn),
     glow: (mass, feed, time) =>
       star.glow(Math.max(time, FALLING.youngest)) * Real.pow(mass / star.mass, steep) +
       (FALLING.shining * GRAVITY * mass * feed) /
@@ -248,18 +260,18 @@ interface Seat {
 function diskOf(
   star: Hearth,
   { inner, rim }: Seat,
-  cloud: Pick<Cloud, "crowd" | "reach"> & Mixture,
+  cloud: Pick<Cloud, "crowd" | "turn"> & Mixture,
   finer: Fineness,
 ): GasDisk {
-  const { reach } = cloud;
+  const infall = infallOf(star, cloud);
   const level = levelOf(star, {
     laid: (cells) => new Float64Array(cells.places.length),
-    ...(rim > inner ? { infall: infallOf(star, cloud) } : {}),
+    ...(rim > inner ? { infall } : {}),
     light: cloud.crowd.light,
     hidden: SHELTERED,
     inner,
     rim: Math.max(rim, ROOM * inner),
-    reach,
+    reach: infall.landing(1),
     metals: metalsOf(cloud),
     dustAt: (heat) => solidsOf(cloud, heat).dust,
     kept: true,
@@ -275,7 +287,6 @@ function diskOf(
     get mass() {
       return level.mass;
     },
-    radius: Math.min(reach, rim),
     inner,
     rim,
     get end() {
@@ -301,7 +312,7 @@ function diskOf(
 
 export function gasDiskOf(
   star: Hearth,
-  cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
+  cloud: Pick<Cloud, "turn" | "crowd"> & Mixture,
   luck: number,
   mate: Mate | null = null,
   hole = 0,

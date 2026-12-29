@@ -112,7 +112,7 @@ export interface Run {
 
 export const SUN = { suns: 1, age: 4567 };
 export const SUN_BIRTH = {
-  reach: 37,
+  turn: 4.7e-4,
   cluster: { suns: 2000, density: 0.27, light: 460, passing: 0.5, passer: 0.5 },
 };
 export const SUN_LUCK: Record<SunClass, number> = { slow: 0.9, middle: 0.5, fast: 0.1 };

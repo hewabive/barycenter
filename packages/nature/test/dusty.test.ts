@@ -4,11 +4,10 @@ import { assertCounted } from "./drawndisks.ts";
 
 const DUSTY_TODO: Record<string, string> = {
   "lambda Orionis":
-    "issue #100: 9 in 100 keep a disk at 4 million years in the light of lambda Orionis, where 23 are counted",
-  "25 Orionis":
-    "issue #100: 2 in 100 keep a disk to the age of 25 Orionis in its light, where 12 in 100 are counted",
+    "issue #100: 11 in 100 keep a disk at 4 million years in the light of lambda Orionis, where 23 are counted",
+  "Upper Scorpius": "issue #100: 20 in 100 keep a disk at 6.3 million years, where 9 are counted",
   "Upper Scorpius at 24 µm":
-    "issue #100: 29 in 100 are seen at 24 µm at 6.3 million years, where 14 are counted",
+    "issue #100: 62 in 100 are seen at 24 µm at 6.3 million years, where 14 are counted",
 };
 
 test("stars and pairs of ten regions keep disks as often as Ribas and others count them, each region in its own light", async (t) => {

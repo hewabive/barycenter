@@ -48,7 +48,8 @@ export const GROUPS: Record<string, string> = {
   warm: "Stars with warm dust, seen under 10 µm (Ribas and others 2015, their table A.1)",
   cool: "Stars with dust seen at 24 µm (Ribas and others 2015, their table A.1)",
   mass: "Stars with a disk by their mass (Luhman and others 2008, their table 10)",
-  close: "Pairs closer than 40 AU with a disk (Kraus and others 2012, their section 4)",
+  close:
+    "Pairs of 3 to 40 AU with a disk (Kraus and others 2012, their section 4, and section 5 for the 3)",
   lone: "Lone stars with a disk (Kraus and others 2012, their section 4)",
   cluster:
     "Stars with hot dust (Haisch and others 2001, their table 1), the Trapezium born and lit as Winter and others (2019) tell its cluster",
@@ -122,7 +123,8 @@ export const ASKS: Ask[] = [
     ages: KIN.ages,
     theirs: KIN[group],
     count: KIN.count,
-    of: ({ apart }: Standing) => (group === "lone" ? apart === 0 : apart > 0 && apart < KIN.within),
+    of: ({ apart }: Standing) =>
+      group === "lone" ? apart === 0 : apart >= KIN.from && apart < KIN.within,
     hits: cool,
   })),
   ...HOT.map(({ region, counted: { suns, ages, ...theirs } }) => ({

@@ -323,7 +323,13 @@ const recordedOf = (seed: number, name: string) => {
   for (const { record } of gatheringsOf(seed, PICKS.bigInBelt.plan)) {
     const own = record?.bodies.find(({ fate }) => fate.kind === "listed" && fate.name === name);
     if (record && own) {
-      return { end: record.end, points: own.points };
+      const joined = record.bodies.flatMap(({ fate, points }) => {
+        const last = points[points.length - 1];
+        return fate.kind === "joined" && fate.into === own.id
+          ? [{ time: fate.time, mass: last.solids + last.gas }]
+          : [];
+      });
+      return { end: record.end, points: own.points, joined };
     }
   }
   return null;
@@ -347,7 +353,11 @@ const growingOf = (seed: number, name: string): ((time: number) => number) | nul
       return next < 0 ? weighs[weighs.length - 1].mass : 0;
     }
     const [from, to] = [weighs[next - 1], weighs[next]];
-    return from.mass + ((to.mass - from.mass) * (time - from.time)) / (to.time - from.time);
+    const struck = own.joined
+      .filter((each) => each.time > from.time && each.time <= to.time)
+      .reduce((sum, { mass }) => sum + mass, 0);
+    const eaten = to.mass - struck - from.mass;
+    return from.mass + (eaten * (time - from.time)) / (to.time - from.time);
   };
 };
 

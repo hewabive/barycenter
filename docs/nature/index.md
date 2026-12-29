@@ -22,9 +22,10 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [young-disks](young-disks.md): disk of dust and solids, its height
 - [pair-disks](pair-disks.md): disks in pairs, their lives, feed and cut
 - [jets](jets.md): jets, gas falling on a young star
-- [disk-birth](disk-birth.md): gas at birth: mass, radius, stability, fragments
-- [disk-drive](disk-drive.md): what moves the gas: stirring, a magnetic wind
-- [disk-gas](disk-gas.md): gas a system reads, its mass, reach and infall against measured disks
+- [disk-birth](disk-birth.md): what falls in, masses at birth
+- [disk-landing](disk-landing.md): where that lands, what stirs it
+- [disk-drive](disk-drive.md): what moves the gas
+- [disk-gas](disk-gas.md): mass, reach and infall against measured disks
 - [disk-winds](disk-winds.md): of X-rays, ionizing and far ultraviolet light
 - [disk-end](disk-end.md): lives of disks against those measured
 - [disk-regions](disk-regions.md): disks kept and stars fed in young regions

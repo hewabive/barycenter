@@ -1009,6 +1009,24 @@ export const gatheredBy = ({ layout }: World): number => {
   return first.time;
 };
 
+export const diskGoneOf = (world: World): number => {
+  const { layout } = world;
+  const empty = { ...layout, zones: layout.zones.map((zone) => ({ ...zone, planets: [] })) };
+  const holds = (age: number) =>
+    laidAs({ ...world, layout: empty }, age).bodies.some(
+      ({ parent, physics }) => parent === null && physics.disks.some(({ gas }) => gas > 0),
+    );
+  let [before, after] = [3e5 * YEAR, 3e7 * YEAR];
+  if (!holds(before) || holds(after)) {
+    throw new Error("the gas of a given world does not end from 0.3 to 30 million years");
+  }
+  while (after / before > 1.01) {
+    const middle = Math.sqrt(before * after);
+    [before, after] = holds(middle) ? [middle, after] : [before, middle];
+  }
+  return after;
+};
+
 export const STEAM_HELD: World[] = [
   heldBy(
     "three planets of steam and ice held by a star of 0.8 Suns",

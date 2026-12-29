@@ -4,6 +4,7 @@ import { SPIN_KNOWN } from "../src/axes.ts";
 import type { GivenSystem } from "../src/given.ts";
 import { clearOf, holdOf, nestOf, starborn, surveySystem } from "../src/index.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, JUPITER_MASS, SUN_MASS } from "../src/physics.ts";
+import { HOLD_HALVINGS } from "../src/spans.ts";
 import { swung } from "../src/swings.ts";
 import { lossesOf } from "../src/system.ts";
 
@@ -155,7 +156,7 @@ const FAR_MOONED: GivenSystem = {
   ],
 };
 
-test("a system lists each body its cycles took, with the one whose orbit it came to cross and the hour halving finds, the same at every detail and age: planes.md", () => {
+test("a system lists each body its cycles took, with the one whose orbit it came to cross and the hour halving finds, the same at every detail and age to the width of its last half: planes.md", () => {
   const given = [
     {
       label: "a planet carried across its neighbor",
@@ -187,7 +188,9 @@ test("a system lists each body its cycles took, with the one whose orbit it came
     for (const detail of [1, 4]) {
       for (const age of [0.15, 0.5, 4.5]) {
         const told = lossesOf(laidAt(age, detail));
-        assert.deepEqual(told, listed, `${label}, detail ${detail}, at ${age}`);
+        const read = `${label}, detail ${detail}, at ${age}: ${told[0]?.at} for ${at}`;
+        assert.ok(Math.abs(told[0]?.at / at - 1) < 2 ** -HOLD_HALVINGS, read);
+        assert.deepEqual(told, [{ ...listed[0], at: told[0].at }], read);
       }
     }
     while (after - before > 1e-6) {

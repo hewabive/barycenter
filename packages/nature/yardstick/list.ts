@@ -172,6 +172,18 @@ const dusty = (
     });
   });
 
+const STIRRED: Spent = {
+  constant: "HEAVY",
+  file: "src/viscous.ts",
+  how: "the stirring by weight and by falling gas was taken in with these disks in view, its numbers from works",
+  part: true,
+};
+const TURNED: Spent = {
+  constant: "TURN",
+  file: "src/cloud.ts",
+  how: "five readings of where gas lands were weighed beside the radii of these disks, its numbers from clouds",
+};
+
 const young = (
   id: string,
   grade: Grade,
@@ -188,20 +200,8 @@ const young = (
     works,
     `${sample}; ${ALL_FOUR}`,
     { sheet: "birth", row, theirs: { value, low, high } },
-    spent.length === 0 ? {} : { spent },
+    { spent: [STIRRED, ...spent] },
   );
-
-const LANDED: Spent = {
-  constant: "FALLING",
-  file: "src/nebula.ts",
-  how: "where gas lands is fit to these disks",
-};
-const REACHED: Spent = {
-  constant: "REACH",
-  file: "src/cloud.ts",
-  how: "the radii of the same disks set the reach of clouds, and thick disks shine by their radii",
-  part: true,
-};
 
 const STARS: Entry[] = [
   lone(
@@ -365,6 +365,7 @@ const DISKS: Entry[] = [
     "133 disks of Class 0, 8 of them limits",
     "0 of Orion at 0.87 mm, mJy",
     [42, 34, 52],
+    [{ ...TURNED, part: true }],
   ),
   young(
     "orion-0-9",
@@ -381,7 +382,6 @@ const DISKS: Entry[] = [
     "34 disks of Class I, one of them a limit",
     "I of Perseus at 1.3 mm, mJy",
     [7.46, 5.2, 10.7],
-    [LANDED],
   ),
   young(
     "perseus-9",
@@ -390,7 +390,6 @@ const DISKS: Entry[] = [
     "43 disks of Class I, 13 of them limits, freed of the light of hot gas",
     "I of Perseus at 9 mm, µJy",
     [104, 80, 135],
-    [LANDED],
   ),
   young(
     "orion-0.87",
@@ -399,7 +398,7 @@ const DISKS: Entry[] = [
     "150 disks of Class I, 20 of them limits",
     "I of Orion at 0.87 mm, mJy",
     [16, 13, 19.6],
-    [REACHED],
+    [{ ...TURNED, part: true }],
   ),
   young(
     "orion-9",
@@ -408,7 +407,6 @@ const DISKS: Entry[] = [
     `59 disks of Class I, 16 of them limits, ${TAKEN_DOWN}`,
     "I of Orion at 9 mm, µJy",
     [79, 53, 117],
-    [REACHED],
   ),
   young(
     "orion-flat-0.87",
@@ -417,6 +415,7 @@ const DISKS: Entry[] = [
     "132 disks with a flat spectrum, 14 of them limits",
     "Flat of Orion at 0.87 mm, mJy",
     [13.1, 10.7, 16.1],
+    [{ ...TURNED, part: true }],
   ),
   young(
     "orion-flat-9",
@@ -432,12 +431,8 @@ const DISKS: Entry[] = [
     "B",
     TOBIN,
     "radii of Class I",
-    { sheet: "none", where: "on `docs/nature/birth-cloud.md`" },
-    {
-      spent: [
-        { constant: "REACH", file: "src/cloud.ts", how: "its middle and its width are theirs" },
-      ],
-    },
+    { sheet: "none", where: "on `docs/nature/disk-landing.md`" },
+    { spent: [TURNED] },
   ),
   young(
     "ophiuchus",
@@ -572,6 +567,7 @@ const DISKS: Entry[] = [
     ["Trapman and others 2025b"],
     "two molecules and the light of the dust turned to mass, its ratio to the gas drawn between 10 and 1000, ten disks a region; compare the light of the molecules",
     { sheet: "none", where: "on `docs/nature/disk-gas.md`" },
+    { spent: [{ ...TURNED, part: true }] },
   ),
   lone(
     "old-disks",

@@ -508,3 +508,15 @@ export function floorLine({ floor, holder, rows }: Board): string {
       : `; out there too: ${others.map(({ entry }) => `\`${entry.id}\``).join(", ")}`;
   return `The lowest floor with a miss of grade A or B is ${floor}, ${FLOORS[floor - 1]}, held by \`${holder.entry.id}\` of grade ${holder.entry.grade}${beside}.`;
 }
+
+export function freeLine({ rows }: Board): string {
+  const judged = rows.filter(
+    ({ entry, where }) => where !== null && HOLDS.includes(entry.grade) && !entry.held,
+  );
+  const told = FLOORS.flatMap((name, at) => {
+    const here = judged.filter(({ entry }) => entry.floor === at + 1);
+    const free = here.filter(({ entry }) => spentAs(entry) === null);
+    return here.length === 0 ? [] : [`${free.length} of ${here.length} of ${at + 1} ${name}`];
+  });
+  return `Spent on nothing, so free to judge, of the rows of grade A or B counted beside ours: ${told.join(", ")}.`;
+}
