@@ -236,6 +236,7 @@ import {
   hydrogenOf,
   type Ledger,
   type Lived,
+  PYRITE_OXYGEN,
 } from "./redox.ts";
 import { crossingOf, settledOf, type Tried } from "./settle.ts";
 import { type Leaving, type Site, turningAs } from "./sites.ts";
@@ -1762,7 +1763,7 @@ function shapedIn(
     const seep: Seep = {
       air: ((air - gases[STEAM]) * mass) / column,
       held: (books.ledger.oxygen + books.ledger.dissolved + books.ledger.magma) * OXYGEN_PAIR,
-      taken: () => books.sinkAhead() * OXYGEN_PAIR,
+      taken: (given) => books.sinkAhead(given) * OXYGEN_PAIR,
       above: (oxygen) => {
         const { aloft } = oxygenShared(oxygen / OXYGEN_PAIR, cover, melt, sea, 0);
         gases[OXYGEN] = rest + (aloft * OXYGEN_PAIR * column) / mass;
@@ -3712,11 +3713,14 @@ function shapedIn(
     books.sinkAhead =
       node === undefined || next === undefined
         ? () => 0
-        : () => {
+        : (given) => {
             const open = Math.max(0, node.water - held);
             const { radius } = books.stood;
             const bed = bedNow ?? rockBedOf(node.mass, radius, false, 0);
-            return breathAt(books.trap, next, node, flows, node.mass, radius, open, rise, bed).sink;
+            const freed = { grown: node.grown, freed: node.freed + given };
+            const { mass } = node;
+            const breath = breathAt(books.trap, next, freed, flows, mass, radius, open, rise, bed);
+            return breath.sink + PYRITE_OXYGEN * breath.pyrite;
           };
     const open = books.turning !== null || openBefore();
     walk.to(time, held, beneath, books.surfaces.length === 0 ? undefined : open);

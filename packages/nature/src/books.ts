@@ -66,7 +66,7 @@ export interface Books {
   stood: Standing;
   reading: Lit | null;
   degassing: number;
-  sinkAhead: () => number;
+  sinkAhead: (given: number) => number;
   mantle: Mantle | null | undefined;
   trap: Trap;
 }

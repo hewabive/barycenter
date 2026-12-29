@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { diffusedWater, upperOf } from "../src/outflow.ts";
+import { diffusedWater, outflowOf, upperOf } from "../src/outflow.ts";
 import {
   ASTRONOMICAL_UNIT,
   columnOf,
@@ -15,7 +15,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { recordOf, standing, steadyShine } from "../src/record.ts";
-import { type Seep, TRAP_HEAT, trapOf, upperAir, upperVapor } from "../src/trap.ts";
+import { type Seep, seepedOf, TRAP_HEAT, trapOf, upperAir, upperVapor } from "../src/trap.ts";
 import { latentOf, WATER_CRITICAL, waterBoiling, waterVapor } from "../src/vapor.ts";
 import { walkOf } from "../src/water.ts";
 
@@ -23,6 +23,7 @@ const bar = 1e5;
 const PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const MOLECULE = 0.018015 / 6.02214e23;
+const SUN_HARD = 4.6e-3;
 const NITROGEN = [0.0280134, 1040];
 const OXYGEN = [0.031998, 918];
 const CARBON = [0.04401, 830];
@@ -229,7 +230,8 @@ function drained(seep: (held: number) => Seep, span: number) {
   for (const time of [...walk.times]) {
     walk.to(time);
     const node = walk.nodes[walk.nodes.length - 1];
-    held = Math.max(0, held + node.freed - freed - seep(held).taken() * (time - before));
+    const given = node.freed - freed;
+    held = Math.max(0, held + given - seep(held).taken(given) * (time - before));
     freed = node.freed;
     before = time;
   }
@@ -260,6 +262,31 @@ test("an Earth poor in nitrogen whose rock takes all its oxygen loses a quarter 
   assert.equal(held, 0);
   const sealed = drained(seepFor(bar, Number.POSITIVE_INFINITY), 4 * GIGAYEAR);
   assert.ok(sealed.lost < 1e-6 * OCEAN, `${sealed.lost}`);
+});
+
+test("one long step leaves the oxygen that many short ones do, over or under what lost water keeps up: moist-leak.md", () => {
+  const taken = (5e9 * 1e4 * FACE * 0.031998) / 6.02214e23;
+  const seep = seepFor(0.007 * bar, taken);
+  const span = 0.1 * GIGAYEAR;
+  const left = (begun: number, parts: number) => {
+    const part = span / parts;
+    let held = begun;
+    for (let turn = 0; turn < parts; turn++) {
+      const flow = seepedOf(
+        seep(held),
+        ({ water, mixed }) =>
+          outflowOf(EARTH_MASS, EARTH_RADIUS, SUN_HARD * part, part, water, mixed),
+        part,
+      );
+      held = Math.max(0, held + flow.left * flow.water - taken * part);
+    }
+    return held;
+  };
+  const rests = left(0, 256);
+  for (const over of [0, 0.5, 1.5, 3]) {
+    const [long, short] = [1, 256].map((parts) => left(over * rests, parts) / rests);
+    assert.ok(within(long, short, 0.1), `${over} times: ${long} for ${short}`);
+  }
 });
 
 test("the oxygen lost water leaves shuts the cold trap again, at about 0.15 bar with the 210 K Wordsworth and Pierrehumbert take", () => {

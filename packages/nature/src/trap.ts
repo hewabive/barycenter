@@ -14,7 +14,7 @@ export interface Lower {
 export interface Seep {
   air: number;
   held: number;
-  taken: () => number;
+  taken: (given: number) => number;
   above: (oxygen: number) => Upper;
 }
 
@@ -37,6 +37,8 @@ const GAS_CONSTANT = 8.314;
 const CONDENSED_TURNS = 30;
 const SEEP_TURNS = 40;
 const SEEP_CLOSE = 1e-6;
+const SEEP_ROUNDS = 6;
+const SINK_CLOSE = 1e-3;
 const SEEP_LEAST = 1e-6;
 
 const WATER = GASES.indexOf("water");
@@ -154,26 +156,43 @@ export function upperAir({ ground, gases, wet }: Lower): Upper {
 }
 
 export function seepedOf(seep: Seep, flowing: (upper: Upper) => Outflow, span: number): Outflow {
+  const { held } = seep;
   const gainOf = (oxygen: number) => flowing(seep.above(oxygen));
-  let found = gainOf(seep.held);
-  if (found.water <= SEEP_LEAST * seep.air) {
-    return found;
+  const givenBy = ({ left, water }: Outflow) => left * water;
+  const begun = gainOf(held);
+  if (!(held > 0) && begun.water <= SEEP_LEAST * seep.air) {
+    return begun;
   }
-  const rest = seep.held - seep.taken() * span;
-  let low = Math.max(seep.held, rest);
-  let high = rest + found.left * found.water;
-  if (high <= low) {
-    return found;
-  }
-  for (let turn = 0; turn < SEEP_TURNS && high - low > SEEP_CLOSE * (high + seep.air); turn++) {
-    const middle = (low + high) / 2;
-    const tried = gainOf(middle);
-    if (middle > rest + tried.left * tried.water) {
-      high = middle;
-    } else {
-      low = middle;
-      found = tried;
+  const settledFor = (taken: number): Outflow => {
+    const rest = held - taken * span;
+    const led = rest + givenBy(begun);
+    let low = led < held ? Math.max(0, rest) : Math.max(held, rest);
+    let high = Math.max(held, led);
+    let found = low < held ? gainOf(low) : begun;
+    if (low < held && rest + givenBy(found) <= low) {
+      return found;
     }
+    for (let turn = 0; turn < SEEP_TURNS && high - low > SEEP_CLOSE * (high + seep.air); turn++) {
+      const middle = (low + high) / 2;
+      const tried = gainOf(middle);
+      if (middle > rest + givenBy(tried)) {
+        high = middle;
+      } else {
+        low = middle;
+        found = tried;
+      }
+    }
+    return found;
+  };
+  let found = begun;
+  let taken = Number.NaN;
+  for (let round = 0; round < SEEP_ROUNDS; round++) {
+    const now = seep.taken(givenBy(found));
+    if (now === taken || Math.abs(now - taken) <= SINK_CLOSE * now) {
+      break;
+    }
+    taken = now;
+    found = settledFor(taken);
   }
   return found;
 }

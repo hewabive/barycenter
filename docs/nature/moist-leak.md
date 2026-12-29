@@ -31,7 +31,8 @@ Tests: `packages/nature/test/trap.test.ts`, `rust.test.ts`.
 ## The oxygen it leaves
 
 - Of each kilogram of water 8/9 is left as oxygen, less what the flow drags. It goes to the magma where the ground is as hot as rock starts to melt, and else to the air, which then holds the water back as any gas that does not condense does.
-- Where more is left than the gas that reduces and lava take in the step (`oxygen.md`), the loss and the oxygen at its end are found together, so the trap shuts itself within the step; where less, the loss is that of the air at its start.
+- The loss of a step and the oxygen at its end are found together, whether more is left than the gas that reduces and lava take in it (`oxygen.md`) or less. So the trap shuts itself as oxygen gathers and opens as it goes, and one step of 0.1 billion years ends within a tenth of what 256 short ones do, from none to 3 times the oxygen that lasts (computed here, an Earth under 7 mbar of nitrogen).
+- Where the rock would take all of it, the loss is that of air without oxygen. Oxygen lasts only where all that takes it has its fill, so none of its takers is counted as met by sulfur instead (`sulfur.md`).
 - The oxygen of bodies formed beyond the frost line, whose climate is not walked, is not followed, nor are their leaks, and the mass a planet has at other times for its moons leaves the leak out.
 - Left out: the light that breaks water, which bounds the loss at 2·10^12 molecules a second on a square centimetre, 3.2 oceans in a billion years, under the Sun now, and the cooling of the upper air by carbon dioxide, which holds escape back where it is thick (Wordsworth and Pierrehumbert 2013, their section 3.7); and the hydrogen the rock gives off, which takes of the same light.
 
