@@ -564,6 +564,7 @@ test("a claim broken beyond the seeds it is held for is told apart, and only mor
 
 test("a claim with a todo is told once it holds, and never while it does not", () => {
   const faults: Record<string, { shown: Tally; gone: Tally }> = {
+    pressed: { shown: { "claim-pressed-pressed": 1 }, gone: {} },
     stirred: { shown: {}, gone: { "claim-stirred-stirred": 6 } },
   };
   const open = CLAIMS.filter(({ todo }) => todo !== undefined);

@@ -26,6 +26,7 @@ Tests: `packages/nature/test/moons.test.ts`, `mix.test.ts`, `taken.test.ts`, `ta
 
 ## Known wrong
 
+- Small moons born at different hours are asked for room as drawn: one pair stands 2.7 Hill radii apart.
 - A planet its star holds keeps the moons drawn for a body in gas wherever gas from the disk wraps it: tides do not bring down moons of 10^17 to 10^21 kg within the age of their system, and most of these circle faster than their planet turns. Few such planets are given any by their disk ([satellites](satellites.md)).
 - Moons are drawn at birth but read the gas a planet keeps after both losses of [envelope-loss](envelope-loss.md): one they leave under 1000 bar of it is given the moons of a solid planet, not those its disk raised, 2 small and 1 caught on average of a body in gas (above).
 - The hold of a moon counts a stretch of 0.02 (`MOON_STRETCH`), where caught moons are 0.04 to 0.06 oval, so it is 2 to 4 percent too wide for them; the cap on a moon's read stretch (`spaceOf`) can pass its room by about 1 percent, read along straight lines (computed here).
