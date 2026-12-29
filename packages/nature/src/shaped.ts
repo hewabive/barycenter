@@ -3734,6 +3734,7 @@ function shapedIn(
   let cutOpen: number | null = null;
   const cutTimes = new Set<number>();
   const placed = new Set<number>();
+  const outdated = new Set<number>();
   let closingStep: { from: number; by: number } | null = null;
   let floored: { end: number; floor: number } | null = null;
   let falling: Falling | null = null;
@@ -3967,19 +3968,33 @@ function shapedIn(
       if (!told && time !== fell && time !== located && start !== undefined && fallen < FALL_SOON) {
         const next: Falling = fallingBy(falling, {
           from: start,
-          soon: start + fallen * (walk.endOf(time) - start),
+          soon: Math.max((1 + 2 * SWITCHING) * start, start + fallen * (walk.endOf(time) - start)),
           stood: books.hoard.surface,
         });
         const { soon } = next;
-        if (soon > start * (1 + SWITCHING) && soon < time) {
+        if (soon > start && soon < time) {
           falling = next;
           walk.back(mark);
           Object.assign(books, { degassing, sinkAhead });
           fell = soon;
+          for (const turn of [...placed].filter((each) => each > start)) {
+            outdated.add(turn);
+            located = null;
+          }
           cutTimes.add(soon);
           walk.times.splice(walk.nodes.length, 0, soon);
           continue;
         }
+      }
+      if (outdated.has(time)) {
+        walk.back(mark);
+        Object.assign(books, { degassing, sinkAhead });
+        while (outdated.delete(walk.times[walk.nodes.length])) {
+          const [turn] = walk.times.splice(walk.nodes.length, 1);
+          placed.delete(turn);
+          cutTimes.delete(turn);
+        }
+        continue;
       }
       if (
         !told &&

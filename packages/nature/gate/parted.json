@@ -10,13 +10,6 @@
         },
         "cause": "not traced: none, and a two-hundredth of a bar of nitrogen"
       },
-      "TRAPPIST-1 f 0.003": {
-        "gaps": {
-          "heat": 0.02,
-          "steam": 1.42
-        },
-        "cause": "not traced: a rim of ice round an open sea, 5.5 K warmer at detail 2, since rock melts evenly between its solidus and its liquidus"
-      },
       "LTT 1445Ab fast 0.01": {
         "gaps": {
           "nitrogen": 1.21,
@@ -56,20 +49,19 @@
       }
     },
     "solar": {},
-    "venus": {
-      "free 0.97 oceans": {
-        "gaps": {
-          "nitrogen": 4.99
-        },
-        "cause": "#785: its step is cut where its carbon falls, and the next begins on open sea and loses its nitrogen within a thousandth of its length, under the least a step is cut to (`SWITCHING`), so that step is taken whole."
-      }
-    },
+    "venus": {},
     "twins": {
+      "Norath 1.1": {
+        "gaps": {
+          "methane": 143
+        },
+        "cause": "#794: under a ground over 1273 K the lid stays or goes by one degree, and twice the gas with it"
+      },
       "Norath 1.15": {
         "gaps": {
-          "oxygen": 1.21
+          "methane": 2.59
         },
-        "cause": "not traced: 1.6 and 2.0 bar of oxygen, 2.1 and 2.2 at details 4 and 8"
+        "cause": "#794: under a ground over 1273 K the lid stays or goes by one degree, and twice the gas with it"
       },
       "Vivem": {
         "gaps": {

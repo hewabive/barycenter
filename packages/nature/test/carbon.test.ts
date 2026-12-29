@@ -1502,6 +1502,33 @@ test("nine small cold worlds whose frozen sea shares its carbon between rock and
   });
 });
 
+test("a young Venus whose sea boils away again loses it in a step of under a fiftieth of its time, and no step takes its nitrogen below a hundredth: carbon.md", () => {
+  const nitrogen = GASES.indexOf("nitrogen");
+  for (const oceans of [0.97, 1]) {
+    for (const detail of [1, 2]) {
+      const { vent } = probeOf({
+        suns: 1,
+        age: 0.024 * GIGAYEAR,
+        orbit: 0.7236,
+        earths: 0.815,
+        water: (oceans * EARTH_OCEAN) / (0.815 * EARTH_MASS),
+        detail,
+      });
+      const past = vent?.past ?? [];
+      const held = past.map(({ air, gases }) => air * (gases?.[nitrogen] ?? 0));
+      const opened = past.findIndex(({ open }) => open > 0);
+      assert.ok(opened > 0 && past.at(-1)?.open === 0, `${oceans} oceans at detail ${detail}`);
+      const last = past.findLastIndex(({ open }) => open > 0);
+      const [from, by] = [past[last].since, past[last + 1].since];
+      assert.ok(by < 1.02 * from, `${oceans} oceans at detail ${detail}: ${from} to ${by} s`);
+      held.slice(opened + 1).forEach((now, at) => {
+        const told = `${oceans} oceans at detail ${detail}: ${now} Pa after ${held[opened + at]}`;
+        assert.ok(now > held[opened + at] / 100, told);
+      });
+    }
+  }
+});
+
 test("a young sea whose nitrogen light takes in one long step holds the carbon dioxide at detail 1 and 2 that it holds at 8, within a fifth", () => {
   const seaAt = (detail: number) => {
     const { vent } = probeOf({
