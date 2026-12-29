@@ -1974,7 +1974,7 @@ test("a read of a world whose ground is still molten agrees with its walk as clo
 });
 
 test("a read soon after the step in which steam rains out agrees with the state that step ends in", {
-  todo: "issue #678: a step of a sea under steam ends in a state a read a year on does not keep",
+  todo: "the floor of a new sea weathers a hundred times as much from its first year on, and its carbon dioxide falls at once: issue #783; crust that melts again warms one of them first: issue #782",
 }, async () => {
   const wrong = (await walkedWorldsOf()).flatMap((walked) => partedOver(walked, walked.rained));
   assert.deepEqual(wrong, []);
