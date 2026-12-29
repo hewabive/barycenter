@@ -790,6 +790,15 @@ const BIG_STEAM_LAMPS: Mooned[] = [
   { suns: 2.5, units: 3, earths: 2, water: 0.03, years: 0.3, moon: [2e-2, 2e-3, 0.3] },
 ];
 
+const HEAVY_STEAM_LAMPS: Mooned[] = [3, 3.75, 4.5].map((units) => ({
+  suns: 2.5,
+  units,
+  earths: 5,
+  water: 0.03,
+  years: 0.3,
+  moon: [0.3, 3e-3, 0.005],
+}));
+
 const HIDDEN = 100;
 
 const steamLampOf = (lamp: Mooned) => {
@@ -825,18 +834,26 @@ test("a planet under steam is a lamp to its moons by what leaves the top of its 
   }
 });
 
+const bareOf = ({ light }: Physics) => (light / (4 * RADIATION)) ** 0.25;
+
+const boundOf = (physics: Physics) =>
+  (escapeOf(physics.mass + physics.lost, physics.radius) ** 2 * 18.015 * DALTON) /
+  (2 * BOLTZMANN * bareOf(physics));
+
+const HOLDS = 40;
+
 const madeWithMass = (physics: Physics, label: string) => {
-  const { mass, lost, radius, light, ice, age, vent } = physics;
+  const { mass, lost, radius, ice, age, vent } = physics;
   const made = mass + lost;
-  const bare = (light / (4 * RADIATION)) ** 0.25;
-  const bound = (escapeOf(made, radius) ** 2 * 18.015 * DALTON) / (2 * BOLTZMANN * bare);
+  const bare = bareOf(physics);
+  const bound = boundOf(physics);
   const sent = waterVapor(bare) / Math.sqrt(2 * Math.PI * STEAM_GAS * bare);
   const given = (4 * Math.PI * radius ** 2 * sent * age) / made;
   if (bound < 10 && given > 1) {
     const outside = (ice * mass - (vent?.held ?? 0)) / made;
     assert.equal(outside, 0, `${label} keeps ${outside} of water outside its rock at ${bare} K`);
   }
-  if (bound > 40 || given < 1e-3) {
+  if (bound > HOLDS || given < 1e-3) {
     assert.ok(Math.abs(mass / made - 1) < 1e-3, `${label} ${mass} of ${made}`);
   }
 };
@@ -850,6 +867,17 @@ test("a moon of a planet under steam is made with its mass, less the water it ca
 test("a moon of a planet under steam round a star of 2 to 5 Suns is made with its mass, less the water it cannot hold: water.md", async (t) => {
   for (const { body, label } of BIG_STEAM_LAMPS.map(steamLampOf)) {
     await t.test(label, () => madeWithMass(body.physics, label));
+  }
+});
+
+test("a moon of a planet under steam heavy enough to hold its steam is made with its mass, less the water of its first growth: water.md", async (t) => {
+  for (const { body, label } of HEAVY_STEAM_LAMPS.map(steamLampOf)) {
+    await t.test(label, () => {
+      const { physics } = body;
+      const bound = boundOf(physics);
+      assert.ok(bound > HOLDS && physics.ice > 0, `${label}: held by ${bound}, ${physics.ice}`);
+      madeWithMass(physics, label);
+    });
   }
 });
 
