@@ -31,11 +31,12 @@ import { type Dust, dustOf, type Gap, sharesOf } from "./dust.ts";
 import { besideOf, blowOf, crossingOf, giantOf, rowOf, waitingOf } from "./encounters.ts";
 import { type Feeding, feedingOf } from "./feeding.ts";
 import { type Gathering, type Recorder, recorderOf, thinnedOf } from "./gathering.ts";
+import { heaviestOf } from "./heaviest.ts";
 import type { Joined } from "./history.ts";
 import { lifeIn } from "./metals.ts";
 import { type GasDisk, heightOf } from "./nebula.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
-import { createRandom } from "./random.ts";
+import { createRandom, RANDOM_STEP } from "./random.ts";
 import * as Real from "./real.ts";
 import { recycledOf } from "./recycling.ts";
 import {
@@ -102,8 +103,14 @@ export interface Forming {
   budget: Budget;
 }
 
+export interface Sown {
+  orbit: number;
+  rarity: number;
+}
+
 export interface Given {
   start: { mass: number; orbit: number; stirred?: number }[];
+  sown?: Sown[];
   dust: Dust;
   mediumOf(beside: Beside): Medium;
 }
@@ -132,6 +139,9 @@ interface Entry {
   own: Own;
   id: number;
   born: number;
+  ring: number;
+  begun: number;
+  rarity: number;
   gathered: number[];
   hours: number[][];
   fresh: number[];
@@ -149,19 +159,18 @@ interface Entry {
   before: CoreState;
 }
 
-interface Unborn {
-  orbit: number;
+interface Unborn extends Sown {
   id: number;
   calm: number;
 }
 
 const SEEDS = {
   embryo: 0.01 * EARTH_MASS,
-  grown: 100,
   outer: 40 * ASTRONOMICAL_UNIT,
   apart: 10,
   misses: 100,
 };
+const RARITY_SALT = 0x71374491;
 const FIRST = STEPS.filter((step) => orderOf(step) === 1);
 const SYNC = {
   time: 0.25,
@@ -232,6 +241,11 @@ export function seedsOf(
   }
   return placed.sort((left, right) => left - right);
 }
+
+const raritiesOf = (luck: number, orbits: number[]): Sown[] => {
+  const random = createRandom(luck ^ RARITY_SALT);
+  return orbits.map((orbit) => ({ orbit, rarity: -Real.log(random.next() + RANDOM_STEP / 2) }));
+};
 
 export interface Mover extends Member {
   drift: number;
@@ -336,14 +350,18 @@ export function formingOf(
     bodyIn: swarm.bodyIn,
     grinds: setup.grinds ?? true,
   };
-  const orbits = given
-    ? []
-    : seedsOf(star, edge, setup.luck, setup.count).filter((orbit) => orbit <= disk.rim);
+  const places = given ? [] : seedsOf(star, edge, setup.luck, setup.count);
+  const sown =
+    given?.sown ??
+    raritiesOf(
+      setup.luck,
+      places.filter((orbit) => orbit <= disk.rim),
+    );
   const entries: Entry[] = [];
-  const unborn: Unborn[] = orbits.map((orbit, id) => ({ orbit, id, calm: 0 }));
+  const unborn: Unborn[] = sown.map((seed, id) => ({ ...seed, id, calm: 0 }));
   const place = emptyPlace();
   const begunOf = (
-    orbit: number,
+    { orbit, rarity }: Sown,
     id: number,
     time: number,
     gathered: number[],
@@ -368,6 +386,9 @@ export function formingOf(
       },
       id,
       born: orbit,
+      ring: orbit,
+      begun: mass,
+      rarity,
       gathered,
       hours,
       fresh: FREEZING.map(() => 0),
@@ -385,55 +406,65 @@ export function formingOf(
       before: { ...core.state },
     };
   };
-  const firstAt = (orbit: number) => {
+  const ringOf = (orbit: number): [near: number, far: number] => {
     const half = zoneOf(orbit, SEEDS.embryo, star);
-    return swarm.bodyIn(orbit - half, orbit + half);
+    return [orbit - half, orbit + half];
   };
-  const raise = (entry: Entry) => {
-    const { core, own, gathered, hours, near, far } = entry;
-    const { orbit, solids, gas } = core.state;
-    const asked = SEEDS.grown * firstAt(orbit);
-    const lacking = asked - solids - gas;
-    if (!(lacking > 0)) {
+  const outgrow = (entry: Entry) => {
+    const { core, id, begun, rarity } = entry;
+    const { orbit, solids, gas, time, eccentricity, inclination } = core.state;
+    const ring = ringOf(entry.ring);
+    const [low, high] = [Math.max(ring[0], entry.near), Math.min(ring[1], entry.far)];
+    if (!(orbit > ring[0] && orbit < ring[1] && high > low)) {
       return;
     }
-    const half = zoneOf(orbit, asked, star);
-    const [low, high] = [Math.max(orbit - half, near), Math.min(orbit + half, far)];
-    const lying = high > low ? swarm.solidsIn(low, high) : 0;
-    if (!(lying > lacking)) {
+    const { body } = dust.madeIn(...ring);
+    const heaviest = heaviestOf(
+      swarm.solidsIn(low, high) + swarm.shareWithin(low, high) * begun,
+      body,
+      rarity,
+    );
+    const isOutgrown = heaviest > solids + gas;
+    if (!(isOutgrown && swarm.layBack(low, high, entry.gathered, entry.hours))) {
       return;
     }
-    const given = FREEZING.map(() => 0);
-    const all = { rows: hours, share: 1 };
-    const got = swarm.drain(low, high, -Real.log1p(-lacking / lying), given, all);
-    core.state.solids += got;
-    own.fresh += got;
-    for (const [band, mass] of given.entries()) {
-      gathered[band] += mass;
-      own.boulders[band] += mass;
-    }
+    shed += gas;
+    const [gathered, hours] = [FREEZING.map(() => 0), noHours()];
+    const depth = -Real.log1p(-Math.min(1, heaviest / swarm.solidsIn(low, high)));
+    swarm.drain(low, high, depth, gathered, { rows: hours, share: 1 });
     enter(entry);
-    core.refresh();
+    const { core: next, own } = begunOf({ orbit, rarity }, id, time, gathered, hours);
+    Object.assign(next.state, { eccentricity, inclination });
+    Object.assign(entry, {
+      core: next,
+      own,
+      born: orbit,
+      begun: next.state.solids,
+      gathered,
+      hours,
+      before: { ...next.state },
+    });
+    next.refresh();
   };
   const seedOf = (waiting: Unborn, time: number): Entry | undefined => {
-    const { orbit, id } = waiting;
+    const { orbit, rarity, id } = waiting;
     medium.fill(place, orbit, time);
-    const first = firstAt(orbit);
-    const asked = SEEDS.grown * first;
-    const half = zoneOf(orbit, asked, star);
-    const lying = swarm.solidsIn(orbit - half, orbit + half);
     waiting.calm = bornStretchOf(place) || waiting.calm;
-    if (!(asked > 0 && lying >= asked)) {
+    const [near, far] = ringOf(orbit);
+    const { body } = dust.madeIn(near, far);
+    const lying = swarm.solidsIn(near, far);
+    const heaviest = heaviestOf(lying, body, rarity);
+    if (!(heaviest > 0 && heaviest >= body)) {
       return undefined;
     }
     const [gathered, hours] = [FREEZING.map(() => 0), noHours()];
     const all = { rows: hours, share: 1 };
-    swarm.drain(orbit - half, orbit + half, -Real.log1p(-asked / lying), gathered, all);
-    return begunOf(orbit, id, time, gathered, hours, waiting.calm);
+    swarm.drain(near, far, -Real.log1p(-heaviest / lying), gathered, all);
+    return begunOf(waiting, id, time, gathered, hours, waiting.calm);
   };
   const sow = (time: number) => {
     for (const entry of entries) {
-      raise(entry);
+      outgrow(entry);
     }
     for (const waiting of [...unborn]) {
       const { orbit, id } = waiting;
@@ -494,7 +525,7 @@ export function formingOf(
   const metals = metalsOf(mixture);
   let caught = 0;
   let steps = 0;
-  let next = orbits.length;
+  let next = sown.length;
   const massOf = (entry: Entry) => entry.core.state.solids + entry.core.state.gas;
   const frozen = (entry: Entry) => entry.core.state.orbit <= haltOf(edge, massOf(entry), star);
   const roundOf = (entry: Entry) => {
@@ -641,6 +672,9 @@ export function formingOf(
       own,
       id: next++,
       born: heavy.born,
+      ring: heavy.ring,
+      begun: heavy.begun,
+      rarity: heavy.rarity,
       gathered: low.gathered.map((mass, band) => mass + high.gathered[band]),
       hours: low.hours.map((row, band) => row.map((mass, hour) => mass + high.hours[band][hour])),
       fresh: FREEZING.map(() => 0),
@@ -1035,9 +1069,10 @@ export function formingOf(
   let spanLeft = Number.POSITIVE_INFINITY;
   for (const { mass, orbit, stirred } of given?.start ?? []) {
     const gathered = FREEZING.map((_, band) => (band === 0 ? mass : 0));
-    entries.push(begunOf(orbit, next++, time, gathered, noHours(), stirred));
+    const seed = { orbit, rarity: Number.POSITIVE_INFINITY };
+    entries.push(begunOf(seed, next++, time, gathered, noHours(), stirred));
   }
-  const most = STEPS_MOST * (orbits.length + entries.length);
+  const most = STEPS_MOST * (sown.length + entries.length);
   while (time < disk.end && steps < most) {
     survey();
     settle();
@@ -1258,7 +1293,7 @@ export function formingOf(
         fine,
       ),
     belts: lying.belts(),
-    seeds: orbits.length,
+    seeds: sown.length,
     unborn: unborn.length + small.length,
     merged,
     fallen,

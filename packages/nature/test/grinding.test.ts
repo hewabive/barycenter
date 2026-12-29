@@ -273,19 +273,3 @@ test("pieces gather outside a core that turns pebbles back, and none pass it", (
   assert.equal(caught[0], 0);
   assert.ok(strayed === 0 && adrift > 0.99 * milled, `${strayed} ${adrift / milled}`);
 });
-
-test("a core stays the largest of its ring while the ring makes larger bodies, at a hundred of their mass, and takes that mass from the ring", () => {
-  const [small, large] = [bodyOf(1e4), bodyOf(6e5)];
-  const dust = dustOf((near, far, time) => {
-    const late = time > 0.1 * MEGAYEAR ? 1 : 0;
-    const mass = (0.01 + 0.99 * late) * ringOf(near, far, 1);
-    return { mass, body: late ? large : small };
-  });
-  const orbit = 20 * AU;
-  const made = grownIn({ times: 1, dust, start: [{ mass: GROWN * small, orbit }] });
-  const [{ solids, growth, hours, pieces }] = made.bodies;
-  assert.ok(solids > 0.9 * GROWN * large, `${solids / large}`);
-  const early = growth.filter(({ time }) => time < 0.09 * MEGAYEAR);
-  assert.ok(early.length > 0 && early.every((entry) => solidsIn(entry) < 0.1 * GROWN * large));
-  assert.ok(Math.abs(sumOf(hours.map(sumOf)) / (solids - pieces - GROWN * small) - 1) < 1e-6);
-});

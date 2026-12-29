@@ -40,7 +40,7 @@ Of the dust outside 5 AU, the share gone past a planet there after 0.1, 1 and 10
 - Traps make bodies of the same law at the dust that clumps need there, as they stand for clumps in gatherings too small for our cells (derived here).
 - So round a Sun bodies are born 240 km across at 0.3 to 1 AU, 700 at 2.1 to 3.3 and 1120 to 1340 from 6 to 40, round 0.2 Suns 200, 560 and 700 to 970, at 1 to 3.2 g/cm³ by their ice (32 smooth disks each, on the middle, computed here).
 - The belt asks for bodies born 100 to several 100 km across, perhaps 1000 (Morbidelli and others 2009b): ours are held to 100 to 1000 (tested). Weidenschilling (2011) makes the belt from bodies of 0.05 to 0.2 km too, if grains stick to that size in nearly still gas. Ours break long before.
-- One mass stands for all that a clump makes: in the runs most of the mass is in the heaviest (Abod and others 2019).
+- One mass stands for all a clump makes but the seed ([forming](forming.md)): most is in the heaviest (Abod and others 2019).
 - The mass Abod and others (2019, their equation 23) read from their runs goes as the cube of the pebbles' surface. Those runs hold Z at 0.1, γ at 0.02 and the Stokes number at 0.05, and try the headwind alone, so nothing in them tests the cube. In our gas it would give bodies of 1600 to 5600 km across from 1 to 25 AU (one disk, computed here).
 
 ## Known wrong

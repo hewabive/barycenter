@@ -1050,6 +1050,7 @@ export const BELTED: World = {
             outer: BELT_EDGES[1],
             middle: 2.6 * ASTRONOMICAL_UNIT,
             ice: 0.1,
+            laidBack: 0,
             mass: 1e-3 * EARTH_MASS,
           },
         ],

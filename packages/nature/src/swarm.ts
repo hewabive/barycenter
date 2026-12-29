@@ -10,6 +10,7 @@ export interface Belt {
   inner: number;
   outer: number;
   mass: number;
+  laidBack: number;
   gathered: number[];
 }
 
@@ -71,6 +72,8 @@ export interface Swarm {
   stream(span: number, eaters: Eater[], readAt: (place: Place, orbit: number) => void): void;
   pieces(): Pieces;
   giveBack(orbit: number, mass: number): void;
+  shareWithin(near: number, far: number): number;
+  layBack(near: number, far: number, gathered: number[], hours: number[][]): boolean;
   left(): number;
   lying(): Lump & { bands: number[] };
   vented(): number;
@@ -98,6 +101,7 @@ export function beltsOf(
   laid: ArrayLike<number>,
   left: ArrayLike<number>,
   bandsAt: (cell: number) => [band: number, share: number][],
+  laidBackIn: (cell: number) => number,
 ): Belt[] {
   const belts: Belt[] = [];
   let open: Belt | undefined;
@@ -108,11 +112,13 @@ export function beltsOf(
       continue;
     }
     if (open === undefined) {
-      open = { inner: bounds[cell], outer: bounds[cell], mass: 0, gathered: FREEZING.map(() => 0) };
+      const [inner, outer] = [bounds[cell], bounds[cell]];
+      open = { inner, outer, mass: 0, laidBack: 0, gathered: FREEZING.map(() => 0) };
       belts.push(open);
     }
     open.outer = bounds[cell + 1];
     open.mass += left[cell];
+    open.laidBack += Math.min(left[cell], laidBackIn(cell));
     for (const [band, share] of bandsAt(cell)) {
       open.gathered[band] += share * left[cell];
     }
@@ -204,6 +210,10 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
     return far > near ? (far * far - near * near) / (above * above - below * below) : 0;
   };
 
+  const madeOver = (cell: number, near: number, far: number) => {
+    const whole = (bounds[cell + 1] - bounds[cell]) * (bounds[cell + 1] + bounds[cell]);
+    return laid[cell] > 0 ? partOf(cell, near, far) * whole : 0;
+  };
   const meanIn = (held: Float64Array, squares: Float64Array, near: number, far: number) => {
     const last = cellOf(far);
     let [mass, sum] = [0, 0];
@@ -240,7 +250,31 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
     return Math.max(0, (2 * speed) / (stokes + 1 / stokes));
   };
 
-  const over = (held: Float64Array, oval: Float64Array, tilted: Float64Array): Swarm => ({
+  const guestsIn = (guests: Float64Array[], cell: number) =>
+    guests.reduce((sum, row) => sum + row[cell], 0);
+  const bandsIn = (
+    held: Float64Array,
+    guests: Float64Array[],
+    cell: number,
+  ): [band: number, share: number][] => {
+    const guest = guestsIn(guests, cell);
+    if (!(guest > 0 && held[cell] > 0)) {
+      return makes[cell];
+    }
+    const own = Math.max(0, held[cell] - guest);
+    const all = own + guest;
+    return [
+      ...makes[cell].map(([band, share]): [number, number] => [band, (share * own) / all]),
+      ...guests.map((row, band): [number, number] => [band, row[cell] / all]),
+    ];
+  };
+
+  const over = (
+    held: Float64Array,
+    oval: Float64Array,
+    tilted: Float64Array,
+    guests: Float64Array[],
+  ): Swarm => ({
     solidsIn: (near, far) => {
       const last = cellOf(far);
       let sum = 0;
@@ -362,6 +396,10 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         if (!(leaving > 0)) {
           continue;
         }
+        const bands = bandsIn(held, guests, cell);
+        for (const row of guests) {
+          row[cell] *= 1 - leaving / held[cell];
+        }
         held[cell] -= leaving;
         const ground = leaving * (milling?.share ?? 0);
         const out = leaving - ground;
@@ -373,7 +411,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         } else {
           milled += ground;
         }
-        for (const [band, of] of ground > 0 ? makes[cell] : []) {
+        for (const [band, of] of ground > 0 ? bands : []) {
           const mass = ground * of;
           if (milling?.into !== undefined) {
             milling.into.bands[band] += mass;
@@ -381,7 +419,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
             pieces[band][cell] += mass;
           }
         }
-        for (const [band, of] of makes[cell]) {
+        for (const [band, of] of bands) {
           given[band] += out * of;
           const each = hours === undefined ? 0 : (hours.share * out * of) / wholes[cell];
           if (hours === undefined || !(each > 0)) {
@@ -455,12 +493,55 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         makeAt(held, cell, mass);
       }
     },
+    shareWithin: (near, far) => {
+      let [area, within] = [0, 0];
+      for (let cell = cellOf(near); cell <= cellOf(far); cell++) {
+        const over = madeOver(cell, near, far);
+        area += over;
+        within += over * partOf(cell, near, far);
+      }
+      return area > 0 ? within / area : 0;
+    },
+    layBack: (near, far, gathered, hours) => {
+      const last = cellOf(far);
+      const areaOf = (cell: number) => madeOver(cell, near, far);
+      let area = 0;
+      for (let cell = cellOf(near); cell <= last; cell++) {
+        area += areaOf(cell);
+      }
+      if (!(area > 0)) {
+        return false;
+      }
+      const mass = gathered.reduce((sum, of) => sum + of, 0);
+      const made = noHours()[0].map((_, hour) => hours.reduce((sum, row) => sum + row[hour], 0));
+      const late = Math.max(0, mass - made.reduce((sum, of) => sum + of, 0));
+      for (let cell = cellOf(near); cell <= last; cell++) {
+        const share = areaOf(cell) / area;
+        if (!(share > 0)) {
+          continue;
+        }
+        makeAt(held, cell, share * late);
+        for (const [hour, of] of made.entries()) {
+          if (of > 0) {
+            parts[cell * HOURS.count + hour] += share * of;
+            firstHour = Math.min(firstHour, hour);
+            lastHour = Math.max(lastHour, hour);
+          }
+        }
+        held[cell] += share * (mass - late);
+        wholes[cell] = held[cell];
+        for (const [band, of] of gathered.entries()) {
+          guests[band][cell] += share * of;
+        }
+      }
+      return true;
+    },
     left: () => held.reduce((sum, mass) => sum + mass, 0),
     vented: () => vented,
     lying: () => {
       const lump = { mass: 0, root: 0, inverse: 0, bands: FREEZING.map(() => 0) };
       for (const [cell, mass] of held.entries()) {
-        for (const [band, share] of makes[cell]) {
+        for (const [band, share] of bandsIn(held, guests, cell)) {
           lump.bands[band] += mass * share;
         }
         lump.mass += mass;
@@ -469,8 +550,26 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
       }
       return lump;
     },
-    belts: () => beltsOf(bounds, laid, held, (cell) => makes[cell]),
-    copy: () => over(held.slice(), oval.slice(), tilted.slice()),
+    belts: () =>
+      beltsOf(
+        bounds,
+        laid,
+        held,
+        (cell) => bandsIn(held, guests, cell),
+        (cell) => guestsIn(guests, cell),
+      ),
+    copy: () =>
+      over(
+        held.slice(),
+        oval.slice(),
+        tilted.slice(),
+        guests.map((row) => row.slice()),
+      ),
   });
-  return over(new Float64Array(cells), new Float64Array(cells), new Float64Array(cells));
+  return over(
+    new Float64Array(cells),
+    new Float64Array(cells),
+    new Float64Array(cells),
+    FREEZING.map(() => new Float64Array(cells)),
+  );
 }

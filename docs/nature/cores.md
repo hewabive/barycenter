@@ -54,7 +54,7 @@ Tests: `packages/nature/test/cores.test.ts`, `recycling.test.ts`, `forming.test.
 - A step moves the logarithm by at most a half unless it lies within that of its balance (chosen for play). They are followed however little the zone holds, as only their own stirring hangs on it (derived here).
 - Where the gas has gone, as in the hole the light of the star opens, nothing damps them and the core eats on from planetesimals as wild as they are (Emsenhuber and others 2021a, their section 3.3.2: their planetesimals outlast the gas, and only the damping ends).
 - Steps sixteen times shorter move the times of the tracks of Fortier and others and of NGPPS in [core-checks](core-checks.md) by at most 21 percent (measured here).
-- Steps eight times shorter move what the lone core of the Sun disk 3802 of [the sheet](../generated/forming.md) eats of planetesimals by 18 percent by luck 5 and at most 6 by the others (a todo asks 15): one that falls crosses many cells in a round.
+- Steps eight times shorter move what the lone core of the Sun disk 3802 of [the sheet](../generated/forming.md) eats of planetesimals by 155 percent by luck 3, 36 by luck 2 and at most 9 by the others (a todo asks 15): one that falls crosses many cells in a round.
 - One part in 2^52 of the star's mass moves a mass or an orbit by over 10^-5 in 2 of 24 disks round a Sun and by over 0.01 in 1 (tested; these only fall), in 4 and 1 of 72, the middle one by 2·10^-10 (computed here), as each step takes its zone in closed form and its envelope to the last bits, and the gas of the disk is stepped by what leaves ([disk-1d](disk-1d.md)). The rest grows in long chains.
 
 ## Known wrong
