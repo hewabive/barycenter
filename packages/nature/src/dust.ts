@@ -48,6 +48,8 @@ export interface DustSetup {
   gap?: Gap;
   clumping?: Clumping;
   stirring?: number;
+  mixing?: number;
+  far?: number;
   finer?: { cells: number; steps: number };
 }
 
@@ -314,6 +316,8 @@ export function dustOf(
     gap,
     clumping = CLUMPING,
     stirring = TURBULENCE,
+    mixing: along = stirring,
+    far = GRID.far,
     finer,
   }: DustSetup = {},
 ): Dust {
@@ -322,7 +326,7 @@ export function dustOf(
   const stride = level.cells.stride / (CELLS * (finer?.cells ?? 1));
   const [pace, fresh] = [STEP.share, STEP.fresh].map((share) => share / (finer?.steps ?? 1));
   let dug = -Infinity;
-  const count = Math.round(Real.log(Math.max(GRID.far / inner, GRID.reaches)) / stride);
+  const count = Math.round(Real.log(Math.max(far / inner, GRID.reaches)) / stride);
   const row = () => new Float64Array(count);
   const line = () => new Float64Array(count + 1);
   const edges = line().map((_, edge) => inner * Real.exp(edge * stride));
@@ -564,7 +568,7 @@ export function dustOf(
         drifts[edge] = (squared * fall) / (edges[edge] * edgeTurns[edge]);
         if (gas[near] > TRACE && gas[far] > TRACE) {
           mixing[edge] =
-            (((stirs[edge] * squared) / edgeTurns[edge]) * amid * round) /
+            (((Math.max(along, stirs[edge]) * squared) / edgeTurns[edge]) * amid * round) /
             (places[far] - places[near]);
         }
       }
@@ -698,7 +702,8 @@ export function dustOf(
       books.blown +=
         (lifted[cell] * lying[cell] + carried[cell] * grown[cell]) * areas[cell] * span;
     }
-    books.landed += falling * drops[count] * shares[kind] * span;
+    books.landed += falling * shares[kind] * span;
+    books.beyond += falling * (1 - drops[count]) * shares[kind] * span;
     books.fallen += falling * drops[0] * shares[kind] * span;
     books.fallen +=
       (ofBits.taking[0] * lying[0] + (ofLumps.taking[0] - caught[0]) * grown[0]) * span;

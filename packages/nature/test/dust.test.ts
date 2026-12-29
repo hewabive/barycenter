@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ALUMINIUM } from "../src/aluminium.ts";
-import { cloudOf } from "../src/cloud.ts";
+import { cloudOf, TURN } from "../src/cloud.ts";
 import { TURBULENCE } from "../src/disks.ts";
 import {
   basePullOf,
@@ -509,6 +509,24 @@ test("the dust of a disk is all told at every age: what lies in the gas, went in
   }
 });
 
+test("all the dust a wide cloud lets fall is told: round a fifth of a Sun, from a cloud that turns four times as fast as the middle one, a fifth and more lands past the last cell and is booked as gone outward", () => {
+  const mass = 0.2 * SUN_MASS;
+  const light = {
+    mass,
+    glow: (time: number) => lifeIn(mass, 0, Math.max(time, 1e4 * YEAR)).glow,
+    ...loneWindingOf(mass),
+  };
+  const cloud = { ...cloudOf(1), turn: 4 * TURN[0] };
+  const disk = gasDiskOf(light, cloud, 0.5);
+  const dust = dustOf(disk.level, mass, sharesOf(cloud));
+  dust.advance(disk.end);
+  const fell = sharesOf(cloud).reduce((sum, share) => sum + share, 0) * disk.mass;
+  const { landed, beyond } = dust.books;
+  assert.ok(Math.abs(landed / fell - 1) < 1e-9, `${landed / fell} of what fell`);
+  assert.ok(Math.abs(booksOf(dust)) < 1e-12, `${booksOf(dust)}`);
+  assert.ok(beyond > 0.2 * fell, `${beyond / fell}`);
+});
+
 const DUG = [
   [1e-3, 0.05, 1e-3],
   [5e-4, 0.03, 1e-2],
@@ -888,6 +906,8 @@ const stammlerDust = () =>
     traps: { ...TRAPS, share: 0 },
     grains: { ...GRAINS, breaking: 10, bulk: { icy: 1600, rocky: 1600 } },
     stirring: 1e-3,
+    mixing: 2e-3,
+    far: 1000 * AU,
     clumping: {
       ...CLUMPING,
       least: 0,
