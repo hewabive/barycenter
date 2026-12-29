@@ -8,6 +8,7 @@ import { CLAIMS, type Claim, claimed, claimsUnheld, countsTold } from "../census
 import { LAVA } from "../census/claims/drawn.ts";
 import { MIXED } from "../census/claims/mixes.ts";
 import { SHARED } from "../census/claims/shared.ts";
+import { SPINS } from "../census/claims/spins.ts";
 import { STARS } from "../census/claims/stars.ts";
 import { ROUNDED } from "../census/claims/tides.ts";
 import { judgedOf, SLOW_ROWS } from "../census/held.ts";
@@ -23,6 +24,7 @@ import {
   starborn,
   surveySystem,
 } from "../src/index.ts";
+import { madeOf } from "../src/probe.ts";
 import { FREEZING } from "../src/solids.ts";
 import { tracedSystem } from "../src/system.ts";
 import { CHASING_AT_RIM, DRAWS_A_CHASING_PAIR, planOf, type World, YOUNG_STAR } from "./worlds.ts";
@@ -273,6 +275,38 @@ test("a given star in its first million years has a disk of gas, and holds what 
 
 test("a given moon long rounded is kept stretched by the resonance its tide brought it to, and holds what the census asks of made ones", () => {
   assert.equal(toldOf(ROUNDED, NEARING_MOONS)["claim-rounded-forced"], 1);
+});
+
+const lockedBy = (lockSeed: number): World => ({
+  label: `a Mercury that draws its lock by the seed ${lockSeed}`,
+  age: 4.5 * GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS, vigor: 0.5, luck: 0.5 },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 0.387 * ASTRONOMICAL_UNIT,
+            mass: 0.0553 * EARTH_MASS,
+            stretch: 0.2056,
+            tilt: 0,
+            told: madeOf(0.0553 * EARTH_MASS, { kept: 1e-5, iron: 0.7, vigor: 0.7 }),
+            lockSeed,
+            moons: [],
+          },
+        ],
+      },
+    ],
+  },
+});
+
+test("a given Mercury ends in 3:2 or 2:1 by the draw of its lock, and holds what the census asks of made ones", () => {
+  const ended = (state: string) =>
+    [1, 2, 3, 4, 5, 6, 7, 8].filter(
+      (lockSeed) => toldOf(SPINS, lockedBy(lockSeed))[`claim-spins-${state}`] === 1,
+    ).length;
+  const [twice, half] = [ended("2"), ended("1.5")];
+  assert.ok(twice > 0 && half > 0, `${twice} in 2:1, ${half} in 3:2`);
 });
 
 test("given stars near and past their end are of each rare kind, and hold what the census asks of made ones", () => {

@@ -34,6 +34,6 @@ export const SPINS: Claim = {
     }
   },
   bounds: (told) => [
-    { what: "planets in 2:1, under those in 3:2", count: told("2"), over: 0, under: told("1.5") },
+    { what: "planets in 2:1, under those in 3:2", count: told("2"), under: told("1.5") },
   ],
 };
