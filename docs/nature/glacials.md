@@ -69,16 +69,16 @@ Menou (2015): edges and heat read off his figure 3, his weathering (his equation
 | 1   | 0.25  | 0.46 to 1.8   | 312    | none | 0.28  | none  | 0.77 |
 | 1   | 0.25  | 2.5 to 5.2    | 517    | 494  | 0.17  | 0.22  | 1.2  |
 
-- The fifth has none here: its coldest sea draws less than it is given and stays open. A degree decides.
+- The fifth has none here: its coldest sea draws less than it is given and stays open, by a degree.
 - Haqq-Misra and others (2016, their section 3 and figure 3) find warm spells of some 5 million years between glaciations of some 60 round a Sun at 0.77 of the Earth's light, and of 1 between 20 round an F star at 1.07, both at a tenth of their 7.5·10^12 mol a year.
 - An Earth of ours held at 0.77 (`probe.ts`, `Dimmed`) turns first under 3.8 to 4.3·10^12 mol a year, warm for 11 to 15 between 50 to 89, and has spells of 5 to 18 between 55 to 105 at 3.0 to 3.9·10^12. Given less its glaciations lengthen to over 1000, and under 1.1 to 1.9·10^12 it stays frozen for good, as its sea floor draws that much under ice (computed here). A floor that draws more lengthens theirs without end (their figure 4).
 - Round a star of 1.35 Suns ours keeps its first steam at 1.07 and turns at 0.85, warm for 7 to 21 between 65 to 75 at 1.8 to 2.1·10^12, and with less carbon for 12 between 309 at 1.9·10^12 or lies frozen at 1.8 (computed here).
 
 ## Known wrong
 
-- Near its warm end a body can stand open under a third of a cover of ice or turn, by the way it came, as an open sea can take two climates at one carbon ([band-year](band-year.md)). The coldest open sea of the probe Earth of [evidence](evidence/carbon.md) E6 draws 0.7 to 1.9 times what it is given between 0.9 and 3.2 billion years, up and down by age. So at 1.3 billion years that Earth turns at detail 2 alone, at 2.0 at 4 alone, and from 2.5 to 3.2 at 1 and then 2. At 1.6 and 1.8 all turn, at 2.2, 2.4 and from 3.3 all are open (computed here).
-- At 0.615 and 0.62 AU of 0.7 Suns, 0.65 Earths lie frozen until 1.9 billion years, stand open but for a step and turn from 2.2 and 2.4 on. The coldest sea they could open draws 0.4 to 3.6 times what it is given after 2, up and down by step (detail 4; computed here).
-- From 0.9 billion years on the first bands of 0.86 Earths at 1.21 AU of a Sun melt before its sea opens, and the carbon of its thaw moves by up to a third from step to step, however finely it is followed. At 1 billion its period is 23, 50, 54 and 71 million years at details 1, 2, 4 and 8 (computed here).
+- Near its warm end a body can stand open under a third of a cover of ice or turn, by the way it came, as an open sea can take two climates at one carbon ([band-year](band-year.md)). The coldest open sea of the probe Earth of [evidence](evidence/carbon.md) E6 draws 0.7 to 1.9 times what it is given from 0.9 to 3.2 billion years, up and down by age. So at 1.3 billion years it turns at detail 2 alone, at 2.0 at 4 alone, and from 2.5 to 3.2 at 1 and then 2. At 1.6 and 1.8 all turn, at 2.2, 2.4 and from 3.3 none (computed here).
+- At 0.615 and 0.62 AU of 0.7 Suns, 0.65 Earths lie frozen to 1.9 billion years, stand open but for a step and turn from 2.2 and 2.4 on. The coldest sea they could open draws 0.4 to 3.6 times what it is given after 2, up and down by step. At 0.63 they open at 2.05 and freeze a step later, at 0.9 (detail 4; computed here).
+- From 0.9 billion years on the first bands of 0.86 Earths at 1.21 AU of a Sun melt before its sea opens, and the carbon of its thaw moves by up to a third from step to step, however fine. At 1 billion its period is 23, 50, 54 and 71 million years at details 1, 2, 4 and 8 (computed here).
 - Either part of a cut step can be answered by turns again: at details 1 and 2 young seas lie frozen or open 2 to 23 million years, one 37, against detail 8 (computed here).
 - The tolerance on one store (U1) is a switch; two under all ice would need none.
 - The light is that of the step's end.

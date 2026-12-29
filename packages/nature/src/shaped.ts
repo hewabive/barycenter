@@ -172,7 +172,6 @@ import {
   envelopeOf,
   type Fled,
   type Fleeing,
-  fledBetween,
   fledWithin,
   glowOf,
   gravityOf,
@@ -182,6 +181,7 @@ import {
   ICE_DENSE,
   ICY_SHARE,
   icedOver,
+  liftingOf,
   lightAt,
   loadOf,
   meltingAt,
@@ -1650,26 +1650,26 @@ function shapedIn(
         recombined[index] += freed[index] * pressed;
       }
     }
-    let last = { cooled: Number.NaN, lost: 0 };
-    const lostAt = (cooled: number) => {
-      if (cooled !== last.cooled) {
-        let lost = worn;
-        for (const { escape: step } of steps) {
-          const { mass: whole, radius, distance } = step;
-          const from = Math.max(step.from, clearing);
-          const body = { mass: whole, radius, cooled };
-          lost += spareOf(step, fledBetween(hard, from, step.to, distance, body));
-        }
-        last = { cooled, lost: lost * pressed };
-      }
-      return last.lost;
-    };
+    const spans = steps
+      .map(({ escape: step }) => ({
+        from: Math.max(step.from, clearing),
+        to: step.to,
+        distance: step.distance,
+        mass: step.mass,
+        radius: step.radius,
+        spare: (driven: number) => spareOf(step, driven),
+      }))
+      .filter(({ from, to }) => to > from);
+    const lifting = liftingOf(hard, steps[0].escape.from, spans);
+    const lostAt = (cooled: number) => (worn + lifting.whole(cooled)) * pressed;
+    const lostOver = (cooled: number, from: number, to: number) =>
+      (worn * (to - from) + lifting.between(cooled, from, to)) * pressed;
     const aloftOf = (now: number[], under = false) => {
       const { cold, wet } = nights === null ? trap : under ? nights.under : nights.over;
       return cold === undefined ? now : aloftIn(now, cold, wet);
     };
     const { mass: whole, radius } = steps[steps.length - 1].escape;
-    return { aloftOf, lostAt, dragged, recombined, pull: gravityOf(whole, radius) };
+    return { aloftOf, lostAt, lostOver, dragged, recombined, pull: gravityOf(whole, radius) };
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;

@@ -21,8 +21,10 @@ import {
   GIGAYEAR,
   gravityOf,
   ICE_DENSE,
+  liftingOf,
   partialOf,
   SUN_HEAT,
+  shoreOf,
   stocked,
   sumOf,
   YEAR,
@@ -822,6 +824,61 @@ test("carbon that comes through a step is met by the light as in many short step
     }
     assert.ok(Math.abs(once - left) < 0.02 * gift, `${power}: ${once} at once, ${left} in steps`);
     assert.ok(power < 1e8 || once < 1e-4 * gift, `${once} left under light that takes all`);
+  }
+});
+
+test("a frozen world whose ground gives carbon at one rate keeps what comes after its falling hard light no longer lifts it, in one step as in ten", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const mass = 0.5 * EARTH_MASS;
+  const radius = 0.8 * EARTH_RADIUS;
+  const distance = ASTRONOMICAL_UNIT;
+  const gift = 1e4;
+  const start = 1e15;
+  const span = 1.5e14;
+  const dark = 0.6;
+  const shore = 4 * Math.PI * distance ** 2 * shoreOf(mass, radius, 1);
+  const hard = (time: number) => shore * (1.3 - (0.3 * (time - start)) / (dark * span));
+  const over = (from: number, to: number) =>
+    liftingOf(hard, start + from * span, [
+      {
+        from: start + from * span,
+        to: start + to * span,
+        distance,
+        mass,
+        radius,
+        spare: (driven) => driven,
+      },
+    ]);
+  const lifts = 3;
+  const pressed = (gift * lifts * dark) / 2 / over(0, 1).whole(1);
+  const through = (from: number, to: number, stood: number) => {
+    const { whole, between } = over(from, to);
+    const fleeing = {
+      aloftOf: (now: number[]) => now,
+      lostAt: (cooled: number) => pressed * whole(cooled),
+      lostOver: (cooled: number, begun: number, ended: number) =>
+        pressed * between(cooled, begun, ended),
+      dragged: stocked({}),
+      recombined: stocked({}),
+      pull: 9.8,
+    };
+    const leftAt = (passed: number) => stood + gift * (to - from) * passed;
+    const total = leftAt(1);
+    const given = { total, aloftOf: (amount: number) => amount, leftAt };
+    return total * (1 - fledApart(stocked({ "carbon dioxide": total }), fleeing, given)[carbon]);
+  };
+  const met = dark * (1 - 1 / lifts);
+  const lawful = gift * (1 - met - (dark - met) / 2);
+  const once = through(0, 1, 0);
+  let left = 0;
+  for (let step = 0; step < 10; step++) {
+    left = through(step / 10, (step + 1) / 10, left);
+  }
+  for (const [said, kept] of [
+    ["one step", once],
+    ["ten steps", left],
+  ] as const) {
+    assert.ok(Math.abs(kept - lawful) < 0.02 * gift, `${said}: ${kept} Pa for ${lawful}`);
   }
 });
 

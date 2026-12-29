@@ -244,6 +244,8 @@ const SEA_ROUNDING = 1e-4;
 const LIGHT_TAKEN = 3e-21;
 const FLED_AIR_PART = 0.1;
 const FLED_GAS_PART = 0.2;
+const LIT_SOON = 1 / 16;
+const LIT_HOURS = 8;
 const FLED_GAS_LEAST = 1e-3;
 const FLED_TRACE = 1e-9;
 const FLED_REST_LEAST = 1e-9;
@@ -1849,6 +1851,83 @@ export function fledBetween(
   return liftable(body.mass, body.radius, pouredBetween(driven, from, to));
 }
 
+export interface Shone {
+  from: number;
+  to: number;
+  distance: number;
+  mass: number;
+  radius: number;
+  spare: (driven: number) => number;
+}
+
+export interface Lifting {
+  whole: (cooled: number) => number;
+  between: (cooled: number, from: number, to: number) => number;
+}
+
+function overShore(first: number, last: number, part: number): number {
+  const met = first + (last - first) * part;
+  if (first <= 0 && met <= 0) {
+    return 0;
+  }
+  if (first >= 0 && met >= 0) {
+    return ((first + met) / 2) * part;
+  }
+  return first > 0 ? (first * first) / (2 * (first - last)) : (met * met) / (2 * (last - first));
+}
+
+export function liftingOf(
+  hard: (time: number) => number,
+  begins: number,
+  spans: readonly Shone[],
+): Lifting {
+  const lasts = (spans.at(-1)?.to ?? begins) - begins;
+  const lit = spans.map(({ from, to, distance }) =>
+    Array.from({ length: LIT_HOURS + 1 }, (_, hour) => {
+      const time = from + ((to - from) * hour) / LIT_HOURS;
+      return hard(time) / (4 * Math.PI * Real.pow(distance, 2));
+    }),
+  );
+  const readFor = (cooled: number) => {
+    const parts = spans.map(({ from, to, distance, mass, radius, spare }, at) => {
+      const shore = shoreOf(mass, radius, cooled);
+      const over = lit[at].map((light) => light - shore);
+      const sums = [0];
+      for (let hour = 1; hour <= LIT_HOURS; hour++) {
+        sums.push(sums[hour - 1] + overShore(over[hour - 1], over[hour], 1));
+      }
+      const lost = spare(fledBetween(hard, from, to, distance, { mass, radius, cooled }));
+      return { from, to, over, sums, lost, worth: lost > 0 ? lost / sums[LIT_HOURS] : 0 };
+    });
+    return { cooled, parts, whole: parts.reduce((sum, { lost }) => sum + lost, 0) };
+  };
+  let read = readFor(0);
+  const readAt = (cooled: number) => {
+    if (cooled !== read.cooled) {
+      read = readFor(cooled);
+    }
+    return read;
+  };
+  return {
+    whole: (cooled) => readAt(cooled).whole,
+    between: (cooled, from, to) => {
+      let lifted = 0;
+      for (const part of readAt(cooled).parts) {
+        const until = (time: number) => {
+          const passed = Math.min(1, Math.max(0, (time - part.from) / (part.to - part.from)));
+          const hour = Math.min(LIT_HOURS - 1, Math.floor(passed * LIT_HOURS));
+          const over = overShore(part.over[hour], part.over[hour + 1], passed * LIT_HOURS - hour);
+          return part.sums[hour] + over;
+        };
+        if (part.worth > 0) {
+          lifted += part.worth * (until(begins + to * lasts) - until(begins + from * lasts));
+        }
+      }
+      return lifted;
+    },
+  };
+}
+
 export function recombinedBetween(
   ionized: (time: number) => number,
   from: number,
@@ -2497,6 +2576,7 @@ export interface Dissolved {
 export interface Fleeing {
   aloftOf: (stock: number[], under?: boolean) => number[];
   lostAt: (cooled: number) => number;
+  lostOver?: (cooled: number, from: number, to: number) => number;
   dragged: number[];
   recombined: number[];
   pull: number;
@@ -2515,13 +2595,14 @@ export function wantedOf(
   { aloftOf, lostAt, dragged, recombined, pull }: Fleeing,
   rest = 1,
   under = false,
+  lostBy: (cooled: number) => number = (cooled) => rest * lostAt(cooled),
 ): number[] {
   const aloft = aloftOf(now, under);
   const heavy = heavyOf(aloft);
   const cooled = cooledOf(aloft);
-  const taken = rest * takenIn(aloft, pull);
-  const lost = heavy > 0 ? (taken * lostAt(cooled)) / heavy : 0;
-  const lit = taken * cooled;
+  const taken = takenIn(aloft, pull);
+  const lost = heavy > 0 ? (taken * lostBy(cooled)) / heavy : 0;
+  const lit = rest * taken * cooled;
   const freed = (index: number, amount: number) =>
     index === CARBON ? lit * recombined[index] : Math.min(amount, lit * recombined[index]);
   return now.map((amount, index) =>
@@ -2692,7 +2773,18 @@ export function fledWithin(
     };
     const standing = total === null || !(edge > 0) ? 0 : airAfter(0);
     const under = edge > 0 && standing <= edge * (1 + FLED_EDGE_NEAR);
-    const want = wantedOf(now, fleeing, rest, under);
+    const begun = 1 - rest;
+    const { lostOver } = fleeing;
+    const soon = LIT_SOON * Math.min(rest, steady);
+    const want =
+      lostOver === undefined
+        ? wantedOf(now, fleeing, rest, under)
+        : wantedOf(now, fleeing, rest, under, (cooled) =>
+            Math.max(
+              lostOver(cooled, begun, 1),
+              (rest / soon) * lostOver(cooled, begun, begun + soon),
+            ),
+          );
     if (!(sumOf(want) > 0)) {
       if (leftAt === undefined) {
         break;
@@ -2710,19 +2802,26 @@ export function fledWithin(
       edge > 0 && !under && want[CARBON] > 0
         ? takenToEdge(airAfter, standing, edge, even * want[CARBON]) / want[CARBON]
         : even;
+    const passed = part * rest;
+    const leaving =
+      lostOver === undefined
+        ? want.map((amount) => part * amount)
+        : wantedOf(now, fleeing, passed, under, (cooled) =>
+            lostOver(cooled, begun, begun + passed),
+          );
     for (let index = 0; index < GAS_COUNT; index++) {
       if (!(want[index] > 0)) {
         continue;
       }
       if (index === CARBON && renewed) {
-        gone[index] += part * want[index];
+        gone[index] += leaving[index];
       } else if (index === CARBON && carbon !== null && total !== null && dissolved !== null) {
-        const took = Math.min(carbon, part * want[index]);
+        const took = Math.min(carbon, leaving[index]);
         total -= took;
         gone[index] += took;
         now[index] = dissolved.aloftOf(total, gone[index], read);
       } else {
-        const took = Math.min(pooled[index], part * want[index]);
+        const took = Math.min(pooled[index], leaving[index]);
         gone[index] += took;
         pooled[index] -= took;
         now[index] = pooled[index] * aloftShare[index];
