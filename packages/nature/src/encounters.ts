@@ -6,7 +6,15 @@ import type { Blow } from "./history.ts";
 import { type Sinker, sinkerOf, type Track } from "./infall.ts";
 import { radiusOf, wrapped } from "./interior.ts";
 import { driftedOf, type Gathered, meetingsOf } from "./meetings.ts";
-import { EARTH_MASS, GRAVITY, READ_MOST, SUN_MASS, YEAR, yearOf } from "./physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  EARTH_MASS,
+  GRAVITY,
+  READ_MOST,
+  SUN_MASS,
+  YEAR,
+  yearOf,
+} from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import type { Step } from "./resonance.ts";
@@ -825,6 +833,17 @@ export function settle(
   );
 }
 
+export function scaledTo(planets: Planet[], energy: number, star: number): boolean {
+  if (planets.length > 0 && energy >= 0) {
+    return false;
+  }
+  const factor = totalsOf(planets, star).energy / energy;
+  for (const planet of planets) {
+    planet.orbit *= factor;
+  }
+  return true;
+}
+
 export function mergedId(one: number, two: number): number {
   const merges = Math.floor(one / MERGED) + Math.floor(two / MERGED) + 1;
   return merges * MERGED + Math.min(one % MERGED, two % MERGED);
@@ -956,6 +975,22 @@ function putBack(planets: Planet[], places: Seat[]): void {
   for (const [index, planet] of planets.entries()) {
     Object.assign(planet, places[index]);
   }
+}
+
+const isBound = ({ orbit, stretch, tilt }: Seat): boolean =>
+  orbit > 0 && [orbit, stretch, tilt].every(Number.isFinite);
+
+function unboundIn(planets: Planet[], time: number): string {
+  const places = planets.map((planet) => {
+    const [earths, orbit, stretch, tilt] = [
+      massOf(planet) / EARTH_MASS,
+      planet.orbit / ASTRONOMICAL_UNIT,
+      planet.stretch,
+      planet.tilt,
+    ].map((value) => value.toPrecision(4));
+    return `${planet.id} of ${earths} Earths at ${orbit} AU, stretch ${stretch}, tilt ${tilt}`;
+  });
+  return `at ${(time / YEAR).toFixed(0)} years an encounter leaves a body on no orbit: ${places.join("; ")}`;
 }
 
 export interface Grown {
@@ -1156,9 +1191,8 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     const momentum = before.momentum - out.momentum - onto.momentum;
     const thrown = [...lost.out];
     if (lost.slack !== undefined) {
-      const factor = totalsOf(kept, star).energy / energy;
-      for (const planet of kept) {
-        planet.orbit *= factor;
+      if (!scaledTo(kept, energy, star)) {
+        return false;
       }
       const freed = momentum - totalsOf(kept, star).momentum;
       out = plus(out, { mass: massOf(lost.slack), energy: 0, momentum: freed });
@@ -1168,13 +1202,9 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     } else {
       const drawn = placesOf(kept);
       if (!settle(kept, energy, momentum, star, passed)) {
-        if ((lost.down.length === 0 && thrown.length === 0) || energy >= 0) {
-          return false;
-        }
         putBack(kept, drawn);
-        const factor = totalsOf(kept, star).energy / energy;
-        for (const planet of kept) {
-          planet.orbit *= factor;
+        if ((lost.down.length === 0 && thrown.length === 0) || !scaledTo(kept, energy, star)) {
+          return false;
         }
         const spun = momentum - totalsOf(kept, star).momentum;
         onto = plus(onto, { mass: 0, energy: 0, momentum: spun });
@@ -1182,6 +1212,9 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     }
     if (kept.length === 0) {
       onto = plus(onto, { mass: 0, energy, momentum: 0 });
+    }
+    if (!kept.every(isBound)) {
+      throw new Error(unboundIn(kept, time));
     }
     meetings.jumped(kept);
     for (const planet of fresh) {

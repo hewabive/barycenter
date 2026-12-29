@@ -24,6 +24,7 @@ import {
   reachedOf,
   roundedBy,
   rowOf,
+  scaledTo,
   secularOf,
   settle,
   sizeOf,
@@ -508,6 +509,27 @@ test("a pass in which every body falls gives the star the energy and angular mom
   );
   assert.ok(emptied.length > 20, `${emptied.length}`);
   assert.ok(balanced(emptied) >= emptied.length);
+});
+
+test("bodies one slips free of keep to the orbits they had where what is left them binds none", () => {
+  const seats = (): Planet[] => [
+    planetOf(0.2 * EARTH_MASS, 33 * AU),
+    planetOf(16.6 * EARTH_MASS, 43 * AU),
+  ];
+  const { energy } = totalsOf(seats(), SUN_MASS);
+  for (const [asked, scale] of [
+    [energy / 2, 2],
+    [2 * energy, 0.5],
+    [-0.1 * energy, 1],
+    [0, 1],
+  ]) {
+    const planets = seats();
+    assert.equal(scaledTo(planets, asked, SUN_MASS), scale !== 1);
+    for (const [index, { orbit }] of planets.entries()) {
+      assert.equal(orbit, scale * seats()[index].orbit);
+    }
+  }
+  assert.ok(scaledTo([], 0, SUN_MASS), "where none is left there is none to set");
 });
 
 test("bodies settle on the energy and angular momentum asked where the giant turns backward, near the paths they had, and on the mirrored ones if all are mirrored", () => {
