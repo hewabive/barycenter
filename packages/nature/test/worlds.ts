@@ -848,11 +848,23 @@ export interface Mooned {
   stretch?: number;
   years?: number;
   moon: [earths: number, units: number, water?: number];
+  oval?: number;
 }
 
 export const moonedBy = (
   label: string,
-  { suns, units, earths, water, gas = 0, icy, stretch = 0, years = MOONED_YEARS, moon }: Mooned,
+  {
+    suns,
+    units,
+    earths,
+    water,
+    gas = 0,
+    icy,
+    stretch = 0,
+    years = MOONED_YEARS,
+    moon,
+    oval = 0,
+  }: Mooned,
 ): World => ({
   label,
   age: years * GIGAYEAR,
@@ -871,7 +883,7 @@ export const moonedBy = (
               {
                 mass: moon[0] * EARTH_MASS,
                 orbit: moon[1] * ASTRONOMICAL_UNIT,
-                stretch: 0,
+                stretch: oval,
                 ...(moon[2] === undefined ? {} : { made: { gas: 0, water: moon[2] } }),
               },
             ],
@@ -1353,6 +1365,33 @@ export const SHEDDING_BESIDE: World = {
     zones: [{ planets: [] }, { planets: [bareAt(0.4, 0.8, 1e-3), bareAt(0.65, 1, 1e-3)] }],
   },
 };
+
+export const SHEDDING_EARLY: World = {
+  label:
+    "a planet of a star of 2.5 Suns and one of its companion of 1.94, which sheds its envelope early",
+  age: 3 * GIGAYEAR,
+  layout: {
+    star: {
+      mass: 2.5 * SUN_MASS,
+      kin: [{ mass: 1.94 * SUN_MASS, orbit: 278 * ASTRONOMICAL_UNIT, stretch: 0.2 }],
+    },
+    zones: [{ planets: [bareAt(8, 0.47, 0.078)] }, { planets: [bareAt(3.8, 0.52, 0.041)] }],
+  },
+};
+
+export const ROUNDED_BY_DWARF: World[] = [1e-3, 1.6e-3].map((units) =>
+  moonedBy(
+    `a moon of 0.0045 Earths laid at ${units} AU from a planet of 0.47 Earths and 2.5 Suns`,
+    {
+      suns: 2.5,
+      units: 18.8,
+      earths: 0.47,
+      water: 0.078,
+      moon: [4.5e-3, units],
+      oval: 0.3,
+    },
+  ),
+);
 
 export const SLOWED: World = {
   label: "two planets a star of 0.7 Suns slows",

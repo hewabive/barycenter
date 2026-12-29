@@ -25,7 +25,7 @@ import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { iceAlbedo } from "../src/whiteness.ts";
-import { legsOf, partsOf } from "./systems.ts";
+import { legsOf } from "./systems.ts";
 
 export interface Pick {
   plan: Plan;
@@ -40,7 +40,6 @@ const STEAMY = 300;
 const STEAM_WORLD = "steam world";
 const EYE_ICE = 0.5;
 
-const SUN_LATE: Plan = { star: SUN_MASS, age: 12.5 * GIGAYEAR };
 const WILD_LATE: Plan = { star: null, age: 12 * GIGAYEAR };
 const WILD_SETTLED: Plan = { ...WILD_LATE, detail: 8 };
 const WILD_YOUNG: Plan = { star: null, age: 0.01 * GIGAYEAR };
@@ -63,12 +62,7 @@ const HOT = 1800;
 const OVAL_HOST = 0.1;
 const STRUCK_STEPS = 20;
 const YOUNG_READ = 0.01 * GIGAYEAR;
-const SHED_BEFORE = 0.15 * GIGAYEAR;
-const PAST_STEPS = 40;
-const ROUNDED_FIRST = GIGAYEAR;
-const ROUNDED = 0.5;
 const MELTED = 0.5;
-export const FALL_EVE = 1e-3;
 const FREEZING_EDGE = 5;
 const RAIN_FINE = 1e-4;
 
@@ -77,8 +71,6 @@ const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 const root = (body: Body) => body.parent === null && starborn(body.physics);
 
 export const fallOf = (star: Body, { since }: Swallowed) => star.physics.age - since;
-
-const fallenPlanets = (star: Body) => star.swallowed.filter(({ of }) => of === null);
 
 const onRoot = (body: Body, { bodies }: Sketch) =>
   body.parent !== null && root(bodies[body.parent]) && !starborn(body.physics);
@@ -166,18 +158,6 @@ function companionLit(body: Body, system: Sketch): boolean {
     record !== null &&
     legAt(record, at).beacons.length === 1
   );
-}
-
-const pastsBefore = ({ bodies }: Sketch, age: number) =>
-  bodies
-    .flatMap(({ physics }) => partsOf(physics))
-    .flatMap(({ vent }) => vent?.past ?? [])
-    .filter(({ since }) => since < age).length;
-
-function rounded(body: Body, system: Sketch): boolean {
-  const host = hostOf(body, system);
-  const { laid = 0, stretch } = body.physics;
-  return host !== undefined && !starborn(host.physics) && laid > 0 && stretch < ROUNDED * laid;
 }
 
 export function meltingIn(physics: Physics): { solid: Surface; molten: Surface } | null {
@@ -319,13 +299,6 @@ function frozenAtLeast(body: Body): boolean {
 }
 
 export const PICKS = {
-  fallenPlanet: {
-    plan: SUN_LATE,
-    most: 100,
-    count: 1,
-    where: (body) => root(body) && fallenPlanets(body).length > 0,
-    momentsOf: (body) => [fallOf(body, fallenPlanets(body)[0]) * (1 - FALL_EVE)],
-  },
   bigPlanetLit: {
     plan: BIG_LATE,
     most: 200,
@@ -382,24 +355,6 @@ export const PICKS = {
     count: 1,
     where: companionLit,
     momentsOf: (_, system) => [companionShedOf(system, GIGAYEAR) ?? 0],
-  },
-  bigShedCompanion: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 1,
-    where: (body, system) => {
-      const shed = companionShedOf(system);
-      return root(body) && shed !== null && pastsBefore(system, shed - SHED_BEFORE) > PAST_STEPS;
-    },
-    momentsOf: (_, system) => [(companionShedOf(system) ?? 0) - SHED_BEFORE],
-  },
-  bigRounded: {
-    plan: BIG_LATE,
-    most: 200,
-    count: 2,
-    where: (body, system) =>
-      system.bodies.find((each) => rounded(each, system)) === body &&
-      pastsBefore(system, ROUNDED_FIRST) > PAST_STEPS,
   },
   steamGone: {
     plan: BIG_LATE,

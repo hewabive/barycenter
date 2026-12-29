@@ -198,20 +198,24 @@ test("a star turns the faster the more spin it takes, and swift for a great gain
 
 const LATER = 0.05 * GIGAYEAR;
 
+const FALL_EVE = 1e-3;
+
 test("a planet is drawn into its giant star and left in its list", async (t) => {
-  for (const { seed, body: star, moments, label } of examplesOf("fallenPlanet")) {
-    await t.test(label, () => {
-      const [eve] = moments;
-      const [{ name }] = star.swallowed.filter(({ of }) => of === null);
-      const at = (age: number) => sketchSystem(seed, { star: SUN_MASS, age });
-      const drawn = at(eve).bodies.find((body) => body.name === name);
+  for (const world of [...FALLING_WITH_MOONS, ...FALLING_WITH_GATHERED]) {
+    await t.test(world.label, () => {
+      const [star] = laidAs(world).bodies;
+      const planet = star.swallowed.find(({ of }) => of === null);
+      assert.ok(planet !== undefined, "its star has swallowed it");
+      const { name } = planet;
+      const eve = fallOf(star, planet) * (1 - FALL_EVE);
+      const drawn = laidAs(world, eve).bodies.find((body) => body.name === name);
       assert.ok(drawn?.drawn !== null && drawn?.drawn !== undefined, `${name} is being drawn in`);
       assert.ok(drawn.physics.orbit < drawn.drawn.from && drawn.drawn.falls !== null);
-      const later = at(eve + LATER);
+      const later = laidAs(world, eve + LATER);
       const gone = star.swallowed
         .filter((entry) => fallOf(star, entry) <= eve + LATER)
         .map((entry) => entry.name);
-      assert.ok(!later.bodies.some((body) => gone.includes(body.name)), `${gone}`);
+      assert.ok(gone.includes(name) && !later.bodies.some((body) => gone.includes(body.name)));
       const taken = later.bodies[0].swallowed.find((entry) => entry.name === name);
       assert.ok(taken !== undefined && taken.of === null);
       assert.ok(Math.abs(taken.since - (LATER - drawn.drawn.falls)) < 1e-3 * GIGAYEAR);

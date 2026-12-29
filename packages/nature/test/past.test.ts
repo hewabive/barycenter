@@ -66,7 +66,6 @@ import {
   WALKED,
   type WalkedWorld,
 } from "./pasts.ts";
-import { PICKS } from "./picks.ts";
 import { madeAnew, partsOf, sketched } from "./systems.ts";
 import {
   DRY_MOONS,
@@ -80,8 +79,10 @@ import {
   REGATHERED,
   RETURNING,
   ROUND_TWINS,
+  ROUNDED_BY_DWARF,
   ROUNDED_MOONS,
   SHEDDING_BESIDE,
+  SHEDDING_EARLY,
   SLOWED,
   SLOWED_BY_MOON,
   SMALL_MOONS,
@@ -105,8 +106,27 @@ const passed =
     return !first && last;
   };
 
+const shedAgain: Happened = (reads) => {
+  const [first, last] = [reads[0], reads[reads.length - 1]].map(
+    ({ bodies }) =>
+      bodies.filter(({ passages }) => passages.some(({ kind }) => kind === "shed")).length,
+  );
+  return first === 1 && last === 2;
+};
+
+const roundsMoon: Happened = (reads) => {
+  const [first, last] = [reads[0], reads[reads.length - 1]].map(
+    ({ bodies }) => bodies.find(({ parent }) => parent === 1)?.physics,
+  );
+  const { laid = 0, stretch = Number.NaN } = last ?? {};
+  return stretch < 0.5 * laid && stretch < (first?.stretch ?? 0);
+};
+
 const READS: [world: World, ages: number[], what: string, happened: Happened][] = [
   [SHEDDING_BESIDE, [3, 7], "a companion that sheds its envelope between", passed("shed")],
+  [SHEDDING_EARLY, [1.2, 4.97], "a companion that sheds its envelope between", shedAgain],
+  [ROUNDED_BY_DWARF[0], [3, 9, 12.5], "a moon whose path tides round", roundsMoon],
+  [ROUNDED_BY_DWARF[1], [1, 5], "a moon whose path tides round", roundsMoon],
   [ROUND_TWINS, [5, 10], "a pair that passes gas between", passed("gave")],
   [
     FROZEN_LATE,
@@ -595,27 +615,6 @@ test("a given world whose steam falls to a sea between two moments with none bet
   const at = past.findIndex(({ since }) => since === to);
   assert.ok(at > 0, `${past.map(({ since }) => since / GIGAYEAR)}`);
   assert.deepEqual([past[at - 1].sea, past[at].sea], [false, true]);
-});
-
-const SHED_READ = 3.5;
-const ROUNDED_READS = [
-  [3, 9, 12.5],
-  [1, 5],
-];
-
-test("the past a body keeps is the same read around a companion that sheds early and moons that tides round", async (t) => {
-  const { star } = PICKS.bigShedCompanion.plan;
-  for (const { seed, moments, label } of examplesOf("bigShedCompanion")) {
-    await t.test(label, () => {
-      const [before] = moments.map((moment) => moment / GIGAYEAR);
-      readsAlike([seed, [before, before + SHED_READ], "a companion that sheds its envelope"], star);
-    });
-  }
-  for (const [at, { seed, label }] of examplesOf("bigRounded").entries()) {
-    await t.test(label, () => {
-      readsAlike([seed, ROUNDED_READS[at], "moons whose paths tides round"], star);
-    });
-  }
 });
 
 test("the past of a body that loses water between two reads is the same at either", async (t) => {

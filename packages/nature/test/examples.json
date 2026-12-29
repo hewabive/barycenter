@@ -1,15 +1,12 @@
 {
   "head": "7c0c0abbc719ffc2",
   "picks": {
-    "fallenPlanet": [[2, "Elves", [11.055979847908745]]],
     "bigPlanetLit": [[25, "Tashal"]],
     "bigInBelt": [[4, "Keven"]],
     "bigBareInBelt": [[2, "Momim"]],
     "bigLosing": [[3, "Hador"], [3, "Ardon"]],
     "bigOvalMoon": [[11, "Keram"]],
     "bigCompanionLit": [[5, "Nodon", [1.6222193737484467]]],
-    "bigShedCompanion": [[5, "Arlin", [1.4722193737484466]]],
-    "bigRounded": [[3, "Motur"], [5, "Vivex"]],
     "steamGone": [[9, "Motun"], [9, "Kelim"]],
     "steamPast": [[6, "Oll"], [30, "Moven"], [34, "Rinox"], [34, "Notux"]],
     "bare": [[2, "Arliis"]],
