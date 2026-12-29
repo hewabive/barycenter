@@ -394,11 +394,7 @@ export const LAVA: Claim = {
     { what: "bodies molten under steam the heat of their rock keeps", count: told("rock") },
     { what: "bodies whose air holds back the heat of aluminium 26", count: told("aluminium") },
     { what: "bodies whose ocean of magma has not frozen", count: told("ocean"), over: 0 },
-    {
-      what: "bare bodies that turn, lit twice as well as melts rock",
-      count: told("blazed"),
-      over: 0,
-    },
+    { what: "bare bodies that turn, lit twice as well as melts rock", count: told("blazed") },
   ],
 };
 

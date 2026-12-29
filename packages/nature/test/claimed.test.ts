@@ -380,6 +380,40 @@ const gatheredBy = (whole: number, icy = NINE_UNITS): World => {
   };
 };
 
+test("a given bare planet that turns in twice the light that melts rock is molten, and the census tells one that lies solid there", () => {
+  const plan = planOf({
+    label: "a Mercury at 0.2 AU from two Suns",
+    age: 0.5 * GIGAYEAR,
+    layout: {
+      star: { mass: 2 * SUN_MASS, vigor: 0.5, luck: 0.5 },
+      zones: [
+        {
+          planets: [
+            {
+              orbit: 0.2 * ASTRONOMICAL_UNIT,
+              mass: 0.0553 * EARTH_MASS,
+              stretch: 0.2056,
+              tilt: 0,
+              told: madeOf(0.0553 * EARTH_MASS, { kept: 1e-5, iron: 0.7, vigor: 0.7 }),
+              moons: [],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const survey = surveySystem(1, plan);
+  const saidAt = (cooler: number) => {
+    const system = tracedSystem(1, plan);
+    system.bodies[1].physics.heat *= cooler;
+    const tally: Tally = {};
+    const { broken } = claimed({ seed: 1, system, survey }, LAVA.layout, tally, [LAVA]);
+    return { broken: broken.length, blazed: tally["claim-lava-blazed"] ?? 0 };
+  };
+  assert.deepEqual(saidAt(1), { broken: 0, blazed: 1 });
+  assert.deepEqual(saidAt(0.7), { broken: 1, blazed: 0 });
+});
+
 test("lava lies far from a star under steam that aluminium 26 keeps aloft in a planet gathered early, and not in one gathered late", () => {
   const saidOf = (whole: number) => {
     const plan = planOf(gatheredBy(whole));
