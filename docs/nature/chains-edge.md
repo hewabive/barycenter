@@ -12,6 +12,7 @@ Tests: `packages/nature/test/chains.test.ts`, on the starts of `chained.ts`.
 - No factor for a body faster than sound is laid on it, as they lay none. The torque of [migration](migration.md) acts beside it, faded by the stretch. The part of that torque that the rising surface gives holds a round body, and this push a stretched one.
 - A body inside the edge, or so near that it would draw on the hole, feels no torque of migration (`haltOf`). It feels this push, and is rounded, as far as its round leads through gas. That gas is thinned by the share its own neighbours leave where the body stands, and inside the edge, where there is none to lose, not at all.
 - A chain settles where its pace turns, as a lone body does ([cores](cores.md)): the place where the shares of its members' torques sum to nought is closed in on, all their orbits moved by one share (`carriedBy`), to 10^-10 of the distance (`SYNC.rest`; chosen for play), so that the count of trials leaves no leap of its own.
+- At each place asked the chain has the stretches it would rest with there (`restedOf`), as the push at the edge hangs on them. With those it began the round with, a pair leaps past its place and back by a fifth of its distance, and each leap makes a last digit 80 to 1000 times larger (computed here).
 - It goes to that place by its pace, however far off the place is (tested). Nothing asks if a chain stands: a yes or no there parts two runs that differ by a last digit. A round is cut by how far the chain comes in it, so one at its place shortens no steps.
 - A round carries it by the gas of its start. Once the gas has changed, it goes on for half the round by the new gas, less what the old would have moved it (`follow`; derived here, as Heun's step). So it is led on before its links are judged, as past its place its members draw apart, and before the turn asks who has met or passed a resonance, so what it is carried past merges or is caught (`meet`; tested).
 - A body a chain takes up stands no longer for itself, so once let go it moves by steps cut to its drift.
@@ -29,19 +30,20 @@ Tests: `packages/nature/test/chains.test.ts`, on the starts of `chained.ts`.
 | Earths     | Height | Theirs   | Rules here       | Followed   |
 | ---------- | ------ | -------- | ---------------- | ---------- |
 | 10, 20     | 0.05   | 1.15     | 1.14             | 1.15       |
-| 10, 100    | 0.05   | 1.17     | 1.17             | thrown out |
+| 10, 100    | 0.05   | 1.17     | 1.18             | thrown out |
 | 10, 10     | 0.05   | held     | 1.14             | 1.14       |
 | 10, 20, 20 | 0.05   | unstable | 1.09             | 1.14       |
-| 10, 20     | 0.03   | 1.095    | 1.11             | pushed in  |
+| 10, 20     | 0.03   | 1.095    | 1.12             | pushed in  |
 | 10, 20, 20 | 0.03   | held     | 1.09, one merger | pushed in  |
 
-- Ours are means over 3.2 to 6.2·10⁴ years. The three pairs of theirs that have a distance are held to 2 percent (tested). At a height of 0.03 the pair is not still: caught, it is pushed out from 1.03 to 1.24 AU, lets go there as its stretch dies out, sinks and is caught anew, six times in the run (computed here).
+- Ours are means over 3.2 to 6.4·10⁴ years. The two pairs at a height of 0.05 whose distance they give are held to 2 percent (tested). At a height of 0.03 the pair is not still: caught, it is pushed out from 1.03 to 1.23 AU, lets go there as its stretch dies out, sinks and is caught anew, six times in the run (computed here).
 - Without the push the same pairs end at 1.01 and 0.53 AU, inside the edge (computed here), as those of Ataiee and Kley do with the formulas of N-body works (their appendix A), and those of Brasser and others (2018).
-- From the seeds, the gas and the pebbles of Lambrechts and others (their `runf5`) and an edge at 0.1 AU the rules leave 6 to 11 planets of 0.5 to 12 Earths at 0.03 to 0.15 AU in 14 of 24 runs (computed here; twelve are tested). Theirs, one run, are of 1 to 12 at 0.022 to 0.15, read by eye.
-- From the 60 Earths in 20 to 30 bodies past 5 AU and the gas of Izidoro and others, its edge a tanh 0.05 of its distance wide, they leave 6 to 10 inside 0.5 AU, half of them under 5.3 Earths, theirs mostly 6 to 10 and under 4 to 5.5 (six runs, tested).
+- From the seeds, the gas and the pebbles of Lambrechts and others (their `runf5`) and an edge at 0.1 AU the rules leave 6 to 10 planets of 0.5 to 12 Earths at 0.03 to 0.16 AU in 15 of 24 runs (computed here; twelve are tested). Theirs, one run, are of 1 to 12 at 0.022 to 0.15, read by eye.
+- From the 60 Earths in 20 to 30 bodies past 5 AU and the gas of Izidoro and others, its edge a tanh 0.05 of its distance wide, they leave 6 to 9 inside 0.5 AU, half of them under 5 Earths, theirs mostly 6 to 10 and under 4 to 5.5 (six runs, tested).
 
 ## Known wrong
 
 - At a smooth edge, open and at one viscosity, a pair of 10 and 20 Earths is caught at 2:1 and held, where theirs passes 2:1 and is pushed in slowly. Begun inside 2:1 and followed in full with the torques here, it is caught at 3:2 and pushed in as theirs. So the catching differs and not the push.
-- One body takes too much: 17 to 28 Earths in every run from the start of Izidoro and others, where nine tenths of theirs stay under 9 to 13. The heavy ones sweep up those ahead of them, 17 to 23 mergers a run.
-- Ten runs in 24 from the start of Lambrechts and others leave one of 13 to 30 Earths, by a merger or two more, among three to seven others (computed here).
+- 10 and 20 Earths at a height of 0.03 go to and fro at 2:1, where theirs rest at 1.095 AU and 4:3. Ours are 1.12 in the mean of 1.4·10⁵ years, and 1.11 to 1.14 in one of 3.2·10⁴ by where it begins (computed here).
+- One body takes too much: 17 to 28 Earths in every run from the start of Izidoro and others, where nine tenths of theirs stay under 9 to 13. The heavy ones sweep up those ahead of them, 16 to 21 mergers a run.
+- Nine runs in 24 from the start of Lambrechts and others leave one of 15 to 27 Earths, by a merger or two more, among three to seven others (computed here).

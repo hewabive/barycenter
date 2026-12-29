@@ -1,4 +1,5 @@
 import {
+  type Drawn,
   growthsOf,
   type Linked,
   steadinessOf,
@@ -551,12 +552,14 @@ export function formingOf(
     orbit: entry.core.state.orbit,
     drift: weakenedOf(roundOf(entry), entry.core.stretch).drift,
   });
-  const movedOf = (entry: Entry, moved: number): Mover => {
+  const placedOf = (entry: Entry, moved: number): Drawn => {
     enter(entry);
     const { core } = entry;
+    const { stretch } = core;
     const orbit = core.state.orbit * Real.exp(moved);
     const round = frozen(entry) ? roundOf(entry) : core.roundAt(orbit);
-    return { mass: massOf(entry), orbit, drift: weakenedOf(round, core.stretch).drift };
+    const rounding = round.sweptAt?.(stretch).rounding ?? core.rates.rounding;
+    return { mass: massOf(entry), orbit, round, stretch, rounding };
   };
   const linkedOf = (entry: Entry): Linked => {
     const { drift, slope } = weakenedOf(roundOf(entry), entry.core.stretch);
@@ -718,24 +721,21 @@ export function formingOf(
     }
     entries.splice(index, 2, joined);
   };
-  const rest = (group: Entry[]) => {
-    const stretches = stretchesOf(
-      group.map((entry) => ({
-        ...linkedOf(entry),
-        round: roundOf(entry),
-        stretch: entry.core.stretch,
-      })),
-      linksOf(group),
-      star,
-    );
-    const ovals = group.map(({ core }, index) => ({
-      orbit: core.state.orbit,
-      stretch: stretches[index],
-    }));
+  const restedOf = (members: Drawn[], steps: Step[]): number[] => {
+    const stretches = stretchesOf(members, steps, star);
+    const ovals = members.map(({ orbit }, index) => ({ orbit, stretch: stretches[index] }));
     const touches = ovals.slice(1).map((high, index) => touchingOf(ovals[index], high));
     const share = Math.min(1, ...touches);
-    for (const [index, { core }] of group.entries()) {
-      core.stretchTo(share * stretches[index]);
+    return stretches.map((stretch) => share * stretch);
+  };
+  const rest = (group: Entry[]) => {
+    const members = group.map((entry) => ({
+      ...linkedOf(entry),
+      round: roundOf(entry),
+      stretch: entry.core.stretch,
+    }));
+    for (const [index, stretch] of restedOf(members, linksOf(group)).entries()) {
+      group[index].core.stretchTo(stretch);
     }
   };
   const opened = new Set<Entry>();
@@ -766,7 +766,18 @@ export function formingOf(
     opened.clear();
   };
   const carry = (group: Entry[], span: number, from = 0) => {
-    const paceBy = (moved: number) => paceOf(group.map((entry) => movedOf(entry, from + moved)));
+    const steps = linksOf(group);
+    const paceBy = (moved: number) => {
+      const placed = group.map((entry) => placedOf(entry, from + moved));
+      const stretches = restedOf(placed, steps);
+      return paceOf(
+        placed.map(({ mass, orbit, round }, index) => ({
+          mass,
+          orbit,
+          drift: weakenedOf(round, stretches[index]).drift,
+        })),
+      );
+    };
     const pace = paceBy(0);
     const half = (pace * span) / 2;
     return carriedBy(pace, half, paceBy(half), span, SYNC.rest, paceBy);

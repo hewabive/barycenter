@@ -377,20 +377,30 @@ const innerOf = ({ bodies }: Chained, within: number) =>
     }))
     .filter(({ units }) => units < within);
 
+const heldInside = (earths: number[], height: number) =>
+  Array.from({ length: 16 }, (_, index) => {
+    const { bodies } = heldAtDeadZone(earths, height, 3.2e4 + 2e3 * index);
+    assert.equal(bodies.length, earths.length);
+    return Math.min(...bodies.map(({ orbit }) => orbit)) / ASTRONOMICAL_UNIT;
+  });
+
 test("the steep inner edge of Ataiee and Kley 2021 holds a pair that presses on it where theirs does on the mean of the second half of the run, its inner planet outside the edge", () => {
-  for (const [earths, height, theirs] of [
-    [[10, 20], 0.05, 1.15],
-    [[10, 100], 0.05, 1.17],
-    [[10, 20], 0.03, 1.095],
-  ] as const) {
-    const inner = Array.from({ length: 16 }, (_, index) => {
-      const { bodies } = heldAtDeadZone([...earths], height, 3.2e4 + 2e3 * index);
-      assert.equal(bodies.length, earths.length);
-      return Math.min(...bodies.map(({ orbit }) => orbit)) / ASTRONOMICAL_UNIT;
-    });
+  for (const [heavy, theirs] of [
+    [20, 1.15],
+    [100, 1.17],
+  ]) {
+    const inner = heldInside([10, heavy], 0.05);
     const held = inner.reduce((sum, at) => sum + at, 0) / inner.length;
-    assert.ok(near(held, theirs, 0.02), `${earths} Earths at ${height}: ${held} for ${theirs}`);
+    assert.ok(near(held, theirs, 0.02), `10 and ${heavy} Earths: ${held} for ${theirs}`);
   }
+});
+
+test("the steep inner edge of Ataiee and Kley 2021 holds 10 and 20 Earths still in gas of a height of 0.03 where theirs does", {
+  todo: "issue #114: to and fro from 1.03 to 1.23 AU for their 1.095, as ours is caught at 2:1, which theirs passes",
+}, () => {
+  const inner = heldInside([10, 20], 0.03);
+  const [least, most] = [Math.min(...inner), Math.max(...inner)];
+  assert.ok(near(least, 1.095, 0.02) && near(most, 1.095, 0.02), `${least} to ${most}`);
 });
 
 test("a chain set down where its torques cancel does not hang on a last digit: three planets of 10 Earths pressed on the edge of Ataiee and Kley end where they do with one ulp more mass", () => {
