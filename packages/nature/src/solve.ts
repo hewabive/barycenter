@@ -40,6 +40,7 @@ export const SOLVERS = [
   "envelope",
   "held-carbon",
   "held-turning",
+  "deck",
 ] as const;
 
 export type Solver = (typeof SOLVERS)[number];

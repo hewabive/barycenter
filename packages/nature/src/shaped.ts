@@ -1,4 +1,5 @@
 import {
+  DECK_AIR,
   type Deck,
   deckingOf,
   FROZEN_OVER,
@@ -571,6 +572,8 @@ const NIGHT_ROUNDS = 12;
 const NIGHT_AGREE = 0.03;
 const NIGHT_LEAST = 1e-9;
 const NIGHT_HALVINGS = 20;
+const DECK_NEAR = 0.01;
+const DECK_ROUNDS = 12;
 
 interface Night {
   cold?: number | undefined;
@@ -1001,7 +1004,6 @@ function shapedIn(
     laidHeat: 0,
     laidSteam: 0,
     laidDeep: 0,
-    decked: false,
     face: null,
     turning: null,
     resting: null,
@@ -1688,9 +1690,7 @@ function shapedIn(
     books.surfaces.length === 0 ? NO_DECK : deckingOf({ sky: sky(), light, hue, radius, air });
   const deckFrom = (sky: () => Sky, light: number, radius: number, hue: number): Deck => {
     const before = lastLaid();
-    return before === undefined || !books.decked
-      ? NO_DECK
-      : deckOver(sky, light, radius, hue, before.air);
+    return before === undefined ? NO_DECK : deckOver(sky, light, radius, hue, before.air);
   };
   const bornAir = (moment: Moment): Pick<Tipping, "air" | "carbon" | "moles"> => {
     const { time, mass, radius } = moment;
@@ -2755,18 +2755,23 @@ function shapedIn(
     ).read;
   };
   const deckedFor = (
-    before: Deck,
     full: (air: number) => Deck,
     solve: (deck: Deck, trap: Trap) => Solved,
-    standing: boolean,
     trap: Trap,
-  ): Solved & { decked: boolean } => {
-    const found = solve(before, trap);
-    if (!standing || before.deck > 0) {
-      return { ...found, decked: before.deck > 0 };
+  ): Solved => {
+    const [bare, whole] = DECK_AIR.map((air) => Real.log(air));
+    if (!(full(DECK_AIR[1]).deck > 0)) {
+      return solve(NO_DECK, trap);
     }
-    const deck = full(found.zoned.climate.air);
-    return deck.deck > 0 ? { ...solve(deck, trap), decked: true } : { ...found, decked: false };
+    const thickOf = (air: number) => Math.max(bare, Math.min(whole, Real.log(Math.max(air, 1))));
+    return secantPoint(
+      thickOf(lastLaid()?.air ?? 0),
+      (thick) => solve(full(Real.exp(thick)), trap),
+      ({ zoned }) => thickOf(zoned.climate.air),
+      DECK_NEAR,
+      DECK_ROUNDS,
+      "deck",
+    ).value;
   };
   const quenchedBy = ({ crown }: Beneath, open: number): number => {
     const before = lastLaid();
@@ -2923,11 +2928,10 @@ function shapedIn(
           from,
         );
       };
+      const standing = at.boil === undefined || at.light < at.boil;
       const solved = deckedFor(
-        deckFrom(() => at.sky, at.light, radius, at.hue),
-        (air) => deckOver(() => at.sky, at.light, radius, at.hue, air),
+        (air) => (standing ? deckOver(() => at.sky, at.light, radius, at.hue, air) : NO_DECK),
         solve,
-        at.boil === undefined || at.light < at.boil,
         darkened ? { ...trap, frost: FROZEN_OVER } : trap,
       );
       const sea = openHeld(solved.swung);
@@ -3818,7 +3822,6 @@ function shapedIn(
     books.laidDeep = deepUnder(taken, surface);
     books.laidAt = node.time;
     books.laidHeat = read.zoned.climate.heat;
-    books.decked = read.decked;
     books.laidSteam = steamIn(read.zoned.climate);
     walk.ahead();
     droveBefore = drove;

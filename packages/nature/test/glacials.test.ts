@@ -974,9 +974,7 @@ test("a given planet that ran away and has its sea again is told at one ground r
   assert.ok(Math.max(...heats) - Math.min(...heats) < PARTED, `${heats} K`);
 });
 
-test("a given sea of a planet that turns one face to its star is there at 1.02 of the light 0.1 billion years after birth", {
-  todo: "one step at 0.077 billion years boils it away, from 273 to 1178 K: issue #764",
-}, () => {
+test("a given sea of a planet that turns one face to its star is there at 1.02 of the light 0.1 billion years after birth", () => {
   const planet = { suns: 1, nitrogen: 3, earths: 0.544, water: 6e-4, tied: true, light: 1.02 };
   const { vent } = probeOf({ ...planet, age: 0.1 * GIGAYEAR });
   const late = (vent?.past ?? []).filter(({ since }) => since > 0.05 * GIGAYEAR);
