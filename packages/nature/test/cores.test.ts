@@ -1392,7 +1392,7 @@ const loneSteps = (share: number) => {
 };
 
 const STALE_BOUND =
-  "issue #000: a core that eats slowly where it stands ends at the mass that turned its pebbles back as its last step began, 3.7 percent over at whole steps, and at half of them goes 1.3 percent past it in one";
+  "issue #786: a core that eats slowly where it stands ends at the mass that turned its pebbles back as its last step began, 3.7 percent over at whole steps, and at half of them goes 1.3 percent past it in one";
 test("a seed of a thousandth of an Earth at 1 AU that falls to where its torque ends and stands there ends with one mass within 3 percent at steps up to 8 times as long, none of which carries it over 0.06 of its orbit, adds over a quarter to it or takes it a hundredth past the mass that turns its pebbles back", async (t) => {
   const fine = loneSteps(1 / 8);
   for (const share of [1, 1 / 2, 1 / 4]) {

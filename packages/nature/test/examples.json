@@ -1,9 +1,9 @@
 {
-  "head": "ad11fac50077b849",
+  "head": "6f20c369bab82be3",
   "picks": {
-    "bigInBelt": [[4, "Elvea"]],
-    "bigBareInBelt": [[2, "Olmiis"]],
-    "moonedBeside": [[2, "Ritul"]],
-    "carbonBooked": [[2, "Hanom"], [2, "Ritul"]]
+    "bigInBelt": [[2, "Armim"]],
+    "bigBareInBelt": [[2, "Vinol"]],
+    "moonedBeside": [[1, "Momion"]],
+    "carbonBooked": [[10, "Oldoth"], [25, "Armion"]]
   }
 }

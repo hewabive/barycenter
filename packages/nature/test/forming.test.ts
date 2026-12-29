@@ -241,7 +241,7 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
 
 const HASTY = 4;
 const HASTE =
-  "issue #000: a core that falls from 17 AU to 0.4 in 200,000 years eats 1.91 Earths of rock where steps 8 times shorter leave it 1.47";
+  "issue #786: a core that falls from 17 AU to 0.4 in 200,000 years eats 1.91 Earths of rock where steps 8 times shorter leave it 1.47";
 test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the factor 2 of the cores' page", async (t) => {
   const { cloud: drawn, gas } = sunOf(3802, SUN);
   const cloud = { ...drawn, iron: drawn.iron + Math.log10(6) };
@@ -285,7 +285,7 @@ const laidIn = (disk: number) => {
 };
 
 const JUMPS =
-  "issue #000: a chain near the inner edge of its disk comes to rest on a jump of its stretch, and the last digit of the star's mass decides its side";
+  "issue #787: a chain near the inner edge of its disk comes to rest on a jump of its stretch, and the last digit of the star's mass decides its side";
 test("one ulp of the star's mass moves a body by over a hundred-thousandth in at most two of 24 disks round a Sun, and by over a ten-thousandth in none", {
   todo: JUMPS,
 }, () => {
@@ -397,7 +397,7 @@ test("a disk whose solids do not close within a part in a million ends with an e
 });
 
 const BARREN =
-  "issue #000: gas that falls on a disk cut this near drains so fast that few planetesimals are left, and no body grows";
+  "issue #788: gas that falls on a disk cut this near drains so fast that few planetesimals are left, and no body grows";
 const CUTS = [
   { seed: 3, orbit: 20, barren: BARREN },
   { seed: 5, orbit: 50, barren: BARREN },

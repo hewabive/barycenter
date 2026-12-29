@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` f2db12aa56a34da9 and `packages/nature/gate/rows.ts` 4fb7d1416223b152, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues, one the model does not meet marked missed. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` ab424b80009dcccc and `packages/nature/gate/rows.ts` 4fb7d1416223b152, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues, one the model does not meet marked missed. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -116,7 +116,7 @@ A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| free 0.97 oceans | oxygen world | 571.7 | 80.1 | 0.0414 | 28.7 | 51.4 | 0 | 0 | 0 | 0 | oxygen at most 0.0002 bar (Venus as measured, reached from at least one of the 0.07 to 3.3 oceans kept from the core that Krissansen-Totton and others 2021 reach it from, under the 10^15 kg of oxygen, about 0.2 mbar, of their Venus, 0.483 kept here, missed, #765) |
+| free 0.97 oceans | oxygen world | 571.7 | 80.1 | 0.000899 | 28.7 | 51.4 | 0 | 0 | 0 | 0 | oxygen at most 0.0002 bar (Venus as measured, reached from at least one of the 0.07 to 3.3 oceans kept from the core that Krissansen-Totton and others 2021 reach it from, under the 10^15 kg of oxygen, about 0.2 mbar, of their Venus, 0.483 kept here, missed, #765) |
 | free 1.74 oceans | oxygen world | 671.8 | 167 | 0.5 | 50.8 | 116 | 0 | 0 | 0 | 0 | oxygen at most 229 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.866 kept here; held to the 229 bar of oxygen in all that water, so oxygen made of more than it breaks it, #693) |
 | free 2 oceans | oxygen world | 699.8 | 198 | 0.574 | 58.2 | 139 | 0 | 0 | 0 | 0 | oxygen at most 263 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.995 kept here; held to the 263 bar of oxygen in all that water, so oxygen made of more than it breaks it, #693) |
 | free 2.5 oceans | oxygen world | 745.3 | 256 | 0.717 | 72.4 | 183 | 0 | 0 | 0 | 0 | oxygen at most 329 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.24 kept here; held to the 329 bar of oxygen in all that water, so oxygen made of more than it breaks it, #693) |
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 30e9fb0b523eae024f4f298b21c4d393a7aa6826f060a22eb4be78d678b86ef2 |
-| with ages and stars | 2c419f6972f98a94db209f721f57156ba7675f4ea8dec0928021c0f34dd8193f |
-| solar runs | e314627c6a30438e3264064c7aafaf99d23633da2447f1b769b8dcf6c339a86d |
+| sketches | e87bf6ec8019725d034439b9c8ae6ebeb8d94278e20e35cb0ab32534095a4ba2 |
+| with ages and stars | 68ca63666eb5c0c6f4e31012dd7496848e2130d99c0017c0e057abfc2dc4be57 |
+| solar runs | 2ba54bc0607ab2a7f0fc5d95b728756b04e9afc525ef54372932c782b89a7f5c |

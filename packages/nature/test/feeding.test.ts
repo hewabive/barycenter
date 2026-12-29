@@ -659,7 +659,7 @@ test("where the gas goes nothing jumps: a body eats on at the rate its core has 
 
 const LEAPING = 1;
 const LEAPS =
-  "issue #000: a body that has emptied its ground is thrown onto untouched ground at an hour that hangs on the step, and eats 5 Earths there or none";
+  "issue #789: a body that has emptied its ground is thrown onto untouched ground at an hour that hangs on the step, and the disk ends with 6.2 Earths or 10.0";
 test("steps three times finer leave the same bodies after 5 billion years, their solids together within a tenth", async (t) => {
   for (const [at, made] of MADE.entries()) {
     const todo = at === LEAPING ? LEAPS : undefined;
