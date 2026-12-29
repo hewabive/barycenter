@@ -1133,7 +1133,11 @@ function withinOf(zone: Zone, nearest: number) {
     orbit >= nearest && orbit * (1 - stretch) >= zone.floor && orbit * (1 + stretch) <= zone.outer;
 }
 
-function brownOf(zone: Zone, dice: Dice, bodies: Body[]): Body[] {
+export function brownOf(
+  zone: Pick<Zone, "centre" | "last">,
+  dice: Pick<Dice, "world" | "zone">,
+  bodies: Around[],
+): Body[] {
   const star = zone.centre;
   const random = createRandom(zonedOf(dice.world, dice.zone, ZONE_DRAWS.brown));
   const heaviest = Math.min(0.99 * STAR_LEAST, COMPANION_MOST * star.mass);
@@ -1141,11 +1145,14 @@ function brownOf(zone: Zone, dice: Dice, bodies: Body[]): Body[] {
     return [];
   }
   const outermost = Math.max(OUTER_EDGE * reachOf(star.glow), ...bodies.map(({ orbit }) => orbit));
+  const farthest = Math.max(0, ...bodies.map(({ orbit, stretch }) => orbit * (1 + stretch)));
+  const drawn = outermost * between(random, 2.5, 4);
+  const mass = BROWN_LEAST * Real.pow(heaviest / BROWN_LEAST, random.next());
   return [
     {
       kind: "ladder",
-      orbit: outermost * between(random, 2.5, 4),
-      mass: BROWN_LEAST * Real.pow(heaviest / BROWN_LEAST, random.next()),
+      orbit: Math.max(drawn, farthest / (HOLD_ROOM * holdOf(mass / (star.mass + mass), 0))),
+      mass,
       stretch: 0,
       own: { slant: 0, node: 0 },
       seed: mixedOf(zonedOf(dice.world, dice.zone, ZONE_DRAWS.brown), 1),

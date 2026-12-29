@@ -26,11 +26,13 @@ import {
 import { trackOf } from "../src/infall.ts";
 import { loneWindingOf, shineOf, starAt } from "../src/kindling.ts";
 import {
+  brownOf,
   type Dice,
   diceOf,
   type GatheringRecord,
   gatheredIn,
   gatheringOf,
+  HOLD_ROOM,
   hostingOf,
   type LaidFrom,
   layoutOf,
@@ -42,7 +44,7 @@ import {
 } from "../src/layout.ts";
 import { lifeIn, wholeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
-import { balanceHeat, GRAVITY, JUPITER_MASS, YEAR } from "../src/physics.ts";
+import { balanceHeat, GRAVITY, holdOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
 import { momentOf, PLANET_MOST } from "../src/planets.ts";
 import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
@@ -696,6 +698,32 @@ test("the process layer keeps the giants of a star under a tenth of a Sun where 
     }
   }
   assert.ok(kept >= 5, `${kept} giants`);
+});
+
+test("the brown dwarf over the bodies that grew stands where it is drawn or as far out as leaves the farthest point of each its room: companions.md", () => {
+  const zone = zoneOf(1, SUN);
+  const orbit = 300 * ASTRONOMICAL_UNIT;
+  for (const stretch of [0, 0.1, 0.4]) {
+    const bodies = [
+      { orbit, stretch: 0 },
+      { orbit: 0.9 * orbit, stretch },
+    ];
+    const farthest = Math.max(...bodies.map((body) => body.orbit * (1 + body.stretch)));
+    let [stands, moved] = [0, 0];
+    for (let world = 1; world <= 2000; world++) {
+      for (const dwarf of brownOf(zone, { world, zone: 0 }, bodies)) {
+        const { orbit: out, mass, stretch: oval } = dwarf;
+        const room = HOLD_ROOM * holdOf(mass / (zone.centre.mass + mass), oval) * out;
+        const label = `${out / ASTRONOMICAL_UNIT} AU in world ${world}`;
+        assert.ok(farthest <= room * (1 + 1e-12), `${farthest / room} of the room, ${label}`);
+        const isTight = farthest > room * (1 - 1e-12);
+        assert.ok(isTight || (out >= 2.5 * orbit && out <= 4 * orbit), label);
+        moved += isTight ? 1 : 0;
+        stands += isTight ? 0 : 1;
+      }
+    }
+    assert.ok(stands > 10 && moved > 10, `${stands} stand and ${moved} moved at ${stretch}`);
+  }
 });
 
 test("the S_bin coin of a zone reads its nearest stellar companion at every level, never a brown dwarf, in the seeds of issue #239 (Moe and Kratter 2021)", () => {
