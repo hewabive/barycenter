@@ -272,9 +272,9 @@ const BOILING_UNDER_HYDROGEN = [
     earths: 0.677,
     water: 0.2157,
     gas: 0.00072656,
-    age: 0.03,
+    age: 0.15,
     suns: 0.924,
-    lights: [0.00906, 0.00909, 0.00915, 0.00921, 0.00924, 0.00927],
+    lights: [0.0098, 0.00986, 0.00988, 0.0099, 0.00992, 0.00994],
   },
   {
     earths: 0.578,
@@ -288,6 +288,7 @@ const BOILING_UNDER_HYDROGEN = [
 
 test("a given body of deep water under the hydrogen it was born with has all its water in its air or in a sea as its light boils the sea past the critical point", () => {
   for (const { earths, water, gas, age, suns, lights } of BOILING_UNDER_HYDROGEN) {
+    const lies = { sea: 0, aloft: 0 };
     for (const light of lights) {
       const physics = probeOf({
         suns,
@@ -300,8 +301,12 @@ test("a given body of deep water under the hydrogen it was born with has all its
       });
       const left = physics.ice - aloftOf(physics);
       const told = `${earths} Earths, ${water} of them water, at ${light} of the light of the Earth: ${physics.heat} K, ${left} of its mass neither in its air`;
+      assert.ok((physics.whole?.frozen ?? Number.NaN) < physics.age, `${told}, not whole`);
       assert.ok(left <= 2 * DAMP_LEAST || floodedOf(physics) > 0, `${told} nor in a sea`);
+      lies.sea += floodedOf(physics) > 0 ? 1 : 0;
+      lies.aloft += physics.heat > CRITICAL ? 1 : 0;
     }
+    assert.ok(lies.sea > 0 && lies.aloft > 0, `${earths} Earths: ${JSON.stringify(lies)}`);
   }
 });
 

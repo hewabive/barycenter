@@ -9,6 +9,7 @@ import { createSystem, GIGAYEAR, warmthOf } from "../src/index.ts";
 import { vaporOf } from "../src/phases.ts";
 import {
   ASTRONOMICAL_UNIT,
+  DAMP_LEAST,
   DAY,
   EARTH_MASS,
   EARTH_RADIUS,
@@ -557,8 +558,9 @@ test("a body keeps the branch its past held and leaves it only where that branch
 const AIRLESS_WATERS = Array.from({ length: 40 }, (_, at) => 2e-4 * (1 + at / 40));
 
 test("a small world without air whose caps melt at their base by a hair lays no sea for it, whatever the last digit of its water", () => {
+  let short = 0;
   const laid = AIRLESS_WATERS.flatMap((water) => {
-    const { vent } = probeOf({
+    const { mass, vent } = probeOf({
       suns: 1,
       earths: 0.12,
       light: 0.26,
@@ -568,10 +570,20 @@ test("a small world without air whose caps melt at their base by a hair lays no 
       age: 1.5 * GIGAYEAR,
       detail: 1,
     });
-    return (vent?.past ?? [])
-      .filter((step) => step.since > 0.1 * GIGAYEAR && step.laid === true)
+    const past = vent?.past ?? [];
+    const late = past.filter(({ since }) => since > 0.1 * GIGAYEAR);
+    const early = past.filter(({ since }) => since <= 0.1 * GIGAYEAR);
+    assert.ok(
+      early.some((step) => step.laid === true),
+      `${water}: no sea left for its caps`,
+    );
+    const least = DAMP_LEAST * mass;
+    short += late.filter((step) => (least / step.water) * step.water < least).length;
+    return late
+      .filter((step) => step.laid === true)
       .map((step) => `${water} at ${step.since / GIGAYEAR}: ${step.left} of its ice`);
   });
+  assert.ok(short >= 10, `${short} steps fall short of the least sea by their last digit`);
   assert.deepEqual(laid, []);
 });
 
