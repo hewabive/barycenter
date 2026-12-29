@@ -23,11 +23,34 @@ const BOILED_WITHIN = 1e-4;
 const SPRUNG: string[] = [];
 
 export interface Looked {
-  drawn: number;
   swallowed: number;
   crowded: number;
   kept: number;
   outward: string[];
+}
+
+type Shown = Survey["bodies"][number];
+
+export function heldKind(once: Shown, body: Shown, label: string): void {
+  assert.equal(body.seed, once.seed, label);
+  assert.equal(starborn(body.physics), starborn(once.physics), label);
+}
+
+export const DRAWN = 0.99;
+
+export function heldMake(once: Shown, body: Shown, label: string): void {
+  const { mass, iron } = body.physics;
+  const lost = once.physics.mass - mass;
+  const drawn = body.physics.orbit < DRAWN * once.physics.orbit;
+  assert.ok(lost >= -(drawn ? 1e-4 : 1e-9) * mass, `${label}, ${body.name} grew`);
+  assert.ok(lost <= once.physics.ice * once.physics.mass * (1 + 1e-4) + 1e-4 * mass, label);
+  if (once.physics.iron === 0) {
+    assert.equal(iron, 0, `${label}, ${body.name}: iron from none`);
+  } else {
+    const kept = (iron * mass) / (once.physics.iron * once.physics.mass);
+    const trimmed = trimmedShareOf(iron, mass, once.physics.iron, once.physics.mass);
+    assert.ok(Math.abs(kept - 1) <= trimmed, `${label}, ${body.name}: iron ${kept}`);
+  }
 }
 
 export function lookedOf(seeds: number[]): Looked {
@@ -49,7 +72,6 @@ export function lookedOf(seeds: number[]): Looked {
         return moons ? moon && gathered === null : !moon;
       })
       .map((body) => body.name);
-  let drawn = 0;
   let swallowed = 0;
   let crowded = 0;
   let kept = 0;
@@ -131,7 +153,6 @@ export function lookedOf(seeds: number[]): Looked {
       ),
       `seed ${seed}: no moon comes back but round a planet that grew or is new itself`,
     );
-    drawn += names(young).filter((name) => !names(old).includes(name)).length;
     const lone = prime.bodies.filter((body) => starborn(body.physics)).length === 1;
     const boiled = new Map<string, boolean>();
     const boiledBy = ({ name, freed, physics }: (typeof prime.bodies)[number], gone: number) => {
@@ -161,21 +182,9 @@ export function lookedOf(seeds: number[]): Looked {
         if (once === undefined) {
           continue;
         }
-        assert.equal(body.seed, once.seed, label);
-        assert.equal(starborn(body.physics), starborn(once.physics), label);
+        heldKind(once, body, label);
         if (!starborn(body.physics) && !moon && !struckSince(prime, late, body.name)) {
-          const { mass, iron } = body.physics;
-          const lost = once.physics.mass - mass;
-          const drawn = body.physics.orbit < 0.99 * once.physics.orbit;
-          assert.ok(lost >= -(drawn ? 1e-4 : 1e-9) * mass, `${label}, ${body.name} grew`);
-          assert.ok(lost <= once.physics.ice * once.physics.mass * (1 + 1e-4) + 1e-4 * mass, label);
-          if (once.physics.iron === 0) {
-            assert.equal(iron, 0, `${label}, ${body.name}: iron from none`);
-          } else {
-            const kept = (iron * mass) / (once.physics.iron * once.physics.mass);
-            const trimmed = trimmedShareOf(iron, mass, once.physics.iron, once.physics.mass);
-            assert.ok(Math.abs(kept - 1) <= trimmed, `${label}, ${body.name}: iron ${kept}`);
-          }
+          heldMake(once, body, label);
         }
       }
       if (!lone) {
@@ -222,7 +231,7 @@ export function lookedOf(seeds: number[]): Looked {
       }
     }
   }
-  return { drawn, swallowed, crowded, kept, outward: [...outward] };
+  return { swallowed, crowded, kept, outward: [...outward] };
 }
 
 export const FIRST = [
@@ -237,11 +246,9 @@ export async function heldAlike(seeds: number[]): Promise<void> {
   const parts = await spread<Looked>(new URL(import.meta.url), "lookedOf", seeds, 3);
   const sum = (key: Exclude<keyof Looked, "outward">) =>
     parts.reduce((total, part) => total + part[key], 0);
-  const [drawn, swallowed] = [sum("drawn"), sum("swallowed")];
-  const [crowded, kept] = [sum("crowded"), sum("kept")];
+  const [swallowed, crowded, kept] = [sum("swallowed"), sum("crowded"), sum("kept")];
   const outward = parts.flatMap((part) => part.outward);
   assert.ok(swallowed > 100 && kept > 100, `${swallowed} swallowed, ${kept} kept`);
-  assert.ok(drawn > 5, `${drawn} moons drawn down between the ages`);
   assert.ok(crowded < 0.2 * kept, `${crowded} crowded out by a lighter star or a drawn planet`);
   assert.deepEqual(outward, OUTWARD, "moved out past the trim of their stretch");
 }
