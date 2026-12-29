@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { staysApart } from "../src/architecture.ts";
 import { cloudOf } from "../src/cloud.ts";
 import type { GivenMoon } from "../src/drafts.ts";
 import { gasWith } from "../src/growth.ts";
@@ -377,6 +378,44 @@ test("a dry planet lighter than its neighborhood grew alone is never struck, wha
   const drawn = seeds.map((seed) => struckOf(seed, {}));
   assert.ok(drawn.some((struck) => struck !== undefined));
   assert.ok(seeds.every((seed) => struckOf(seed, { told }) === undefined));
+});
+
+test("a star that loses half its mass loses the lighter of two planets it held just apart, and neither of two a little farther apart: layout.md", async (t) => {
+  const [before, after] = [4.5 * GIGAYEAR, 12.5 * GIGAYEAR];
+  const inner = 10 * ASTRONOMICAL_UNIT;
+  const cases: [lighter: string, earths: [inner: number, outer: number]][] = [
+    ["outer", [30, 10]],
+    ["inner", [10, 30]],
+  ];
+  for (const [lighter, earths] of cases) {
+    await t.test(`the ${lighter} one is the lighter`, () => {
+      const pairAt = (ratio: number) => {
+        const orbits = [inner, ratio * inner];
+        const [near, far] = orbits.map((orbit, at) => ({
+          orbit,
+          mass: earths[at] * EARTH_MASS,
+          stretch: 0,
+        }));
+        const planets = [
+          { ...near, kind: "cold" as const, moons: [] },
+          { ...far, kind: "giant" as const, moons: [] },
+        ];
+        const layout = { star: { mass: SUN_MASS }, cloud: cloudOf(1), zones: [{ planets }] };
+        const [young, old] = [before, after].map((age) => {
+          const [star, ...held] = sketchSystem(1, { star: null, age, layout }).bodies;
+          return { star, kept: held.map(({ physics }) => Math.round(physics.mass / EARTH_MASS)) };
+        });
+        const left = old.star.physics.mass;
+        assert.equal(young.star.physics.mass, trim(SUN_MASS));
+        assert.ok(left < 0.6 * SUN_MASS, `${left / SUN_MASS} Suns are left`);
+        assert.ok(staysApart(near, far, SUN_MASS), `${ratio} is too close from the first`);
+        assert.equal(old.star.swallowed.length, 0);
+        return { stays: staysApart(near, far, left), young: young.kept, old: old.kept };
+      };
+      assert.deepEqual(pairAt(1.14), { stays: false, young: earths, old: [30] });
+      assert.deepEqual(pairAt(1.2), { stays: true, young: earths, old: earths });
+    });
+  }
 });
 
 test("a star told when its disk let it go turns faster the sooner that was, whatever the seed", () => {
