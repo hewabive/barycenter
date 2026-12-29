@@ -328,6 +328,9 @@ export function heldWrecks(parts: Wrecks[]): void {
   assert.ok(torn > 0, `${torn} rings came as a moon was lost`);
   const given = wrecksOf([1], (age) => planOf(RETURNING, age));
   assert.ok(given.gathered > 0, `${given.gathered} moons, and ${gathered} of made planets`);
+}
+
+export function heldPairs(parts: Wrecks[]): void {
   assert.deepEqual(
     parts.flatMap(({ sprung }) => sprung),
     [],
