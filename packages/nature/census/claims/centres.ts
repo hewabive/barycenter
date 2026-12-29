@@ -253,6 +253,7 @@ export const NEIGHBORS: Claim = {
   says: "no neighbors round the first star stand on crossing orbits twelve times longer than it takes them to hit each other on the mean",
   layout: "process",
   seeds: [1, 150],
+  todo: "two giants alone on crossing orbits farther apart than 2√3 mutual Hill radii never meet: issue #000, encounters-clock.md",
   asks({ system }, tell) {
     const [star] = system.bodies;
     const planets = system.bodies
