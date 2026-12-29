@@ -1372,11 +1372,18 @@ test("the gas the crust of the free Venus of 3.36 oceans gives off does not hang
   }
 });
 
-test("an Earth whose life turns oxygenic opens within the Sturtian of each freeze, with more carbon dioxide, and is open at its age, at the settled detail", () => {
-  const past = pastOf(fine());
-  const onset = fine().biota?.oxygenic ?? null;
+const dimmedLate = (span: number, share = 0.6) => ({
+  from: 3.9 * GIGAYEAR,
+  to: 3.9 * GIGAYEAR + span,
+  share,
+});
+
+const opensAgain = (body: Physics): number => {
+  const past = pastOf(body);
+  const onset = body.biota?.oxygenic ?? null;
   assert.ok(onset !== null, "the drawn life turns oxygenic");
-  for (const { first, after } of freezesOf(past).filter(({ first }) => first.since > onset)) {
+  const freezes = freezesOf(past).filter(({ first }) => first.since > onset);
+  for (const { first, after } of freezes) {
     const at = `${first.since / MYR} Myr`;
     assert.ok(after !== undefined, `${at}: frozen to its age`);
     assert.ok(
@@ -1393,6 +1400,22 @@ test("an Earth whose life turns oxygenic opens within the Sturtian of each freez
     assert.ok(turns.dioxide.thawed > turns.dioxide.froze, `${since / MYR} Myr`);
   }
   assert.ok(past[past.length - 1].open > 0);
+  return freezes.length;
+};
+
+test("an Earth whose life turns oxygenic opens within the Sturtian of each freeze, with more carbon dioxide, and is open at its age, at the settled detail", () => {
+  opensAgain(fine());
+});
+
+test("an Earth whose life has turned oxygenic, frozen over late as its star is dimmed for two million years, opens within the Sturtian, with more carbon dioxide, and is open and alive at its age", async (t) => {
+  for (const share of [0.58, 0.62]) {
+    await t.test(`dimmed to ${share}`, () => {
+      const dimmed = dimmedLate(2 * MYR, share);
+      const body = probeOf({ ...LONE, detail: 16 * SETTLED, dimmed });
+      assert.equal(opensAgain(body), 1);
+      assert.equal(body.biota?.ended, null);
+    });
+  }
 });
 
 test("the freezes of an Earth that turns between ice and open sea end as carbon dioxide builds up, at the settled detail", () => {
@@ -1464,7 +1487,7 @@ const GLACIATIONS = [3 * MYR, 58 * MYR];
 const EARTH_WATER = (4.12 * OCEAN) / EARTH_MASS;
 
 const frozenLate = (span: number, detail: number) => {
-  const dimmed = { from: 3.9 * GIGAYEAR, to: 3.9 * GIGAYEAR + span, share: 0.6 };
+  const dimmed = dimmedLate(span);
   const books: Hoard[] = [];
   const audit = (hoard: Hoard) => {
     books.push(hoard);
