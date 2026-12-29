@@ -21,6 +21,7 @@ import {
   fallingBy,
   freedOf,
   type Hoard,
+  halfwayWash,
   laidOf,
   meltCarbon,
   NO_SALT,
@@ -34,6 +35,7 @@ import {
   surfaceWithin,
   sweptCarbon,
   type Weathered,
+  washedOf,
   weatheredOf,
 } from "../src/carbon.ts";
 import { BANDS } from "../src/grid.ts";
@@ -1602,42 +1604,49 @@ test("a hot young sea that could stand open or frozen on the carbon it has left 
   }
 });
 
-test("a planet whose rim of ice finds no balance keeps its rim, one heat within 2 K and its nitrogen within a factor of 2 over five close waters at detail 1 and 2", async (t) => {
-  const readAt = (detail: number, share: number) => {
-    const { heat, bands, air, gases } = probeOf({
-      suns: 0.0898,
-      age: 7.4 * GIGAYEAR,
-      light: 0.373,
-      earths: 0.6,
-      water: 0.005 * share,
-      hoard: richer(0.6, 1.24),
-      tied: true,
-      detail,
-    });
-    const nitrogen = air * gases[GASES.indexOf("nitrogen")];
-    return { heat, nitrogen, ice: bands?.ice ?? 0, at: `${share} of the water, detail ${detail}` };
-  };
-  const alike = (planets: ReturnType<typeof readAt>[]) => {
-    for (const { ice, at } of planets) {
-      assert.ok(ice > 0.2, `no rim of ice at ${at}`);
-    }
-    const heats = planets.map(({ heat }) => heat);
-    const nitrogens = planets.map(({ nitrogen }) => nitrogen);
-    assert.ok(Math.max(...heats) - Math.min(...heats) < 2, `${heats}`);
-    assert.ok(Math.max(...nitrogens) < 2 * Math.min(...nitrogens), `${nitrogens} Pa`);
-  };
-  const waters = [0.99, 0.995, 1, 1.005, 1.01];
-  const planets = [1, 2].flatMap((detail) =>
-    waters.filter((share) => detail > 1 || share !== 1).map((share) => readAt(detail, share)),
+test("a planet whose rim of ice finds no balance keeps its rim, one heat within 2 K and its nitrogen within a factor of 2 over five close waters at detail 1 and 2", () => {
+  const nitrogens: number[] = [];
+  const heats = [1, 2].flatMap((detail) =>
+    [0.99, 0.995, 1, 1.005, 1.01].map((share) => {
+      const { heat, bands, air, gases, vent } = probeOf({
+        suns: 0.0898,
+        age: 7.4 * GIGAYEAR,
+        light: 0.373,
+        earths: 0.6,
+        water: 0.005 * share,
+        hoard: richer(0.6, 1.24),
+        tied: true,
+        detail,
+      });
+      const at = `${share} of the water, detail ${detail}`;
+      assert.ok((bands?.ice ?? 0) > 0.2, `no rim of ice at ${at}`);
+      const past = (vent?.past ?? []).filter(({ since }) => since > 4 * GIGAYEAR);
+      assert.ok(past.length > 0, `no past at ${at}`);
+      const bare = past.find(({ ice }) => !((ice ?? 0) > 0));
+      assert.equal(bare, undefined, `${bare?.heat} K without ice at ${at}`);
+      nitrogens.push(air * gases[GASES.indexOf("nitrogen")]);
+      return heat;
+    }),
   );
-  alike(planets);
-  await t.test(
-    "at the middle water at detail 1",
-    {
-      todo: "it stands at 180 K, frozen over since two steps of its past threw it to 299 K without ice, as six of 21 waters from 0.99 to 1.01 do: issue #764",
-    },
-    () => alike([...planets, readAt(1, 1)]),
+  assert.ok(Math.max(...heats) - Math.min(...heats) < 2, `${heats}`);
+  assert.ok(Math.max(...nitrogens) < 2 * Math.min(...nitrogens), `${nitrogens} Pa`);
+});
+
+test("land under a climate too cold for rain drains again once a round finds it warm and wet", () => {
+  const wet = { ...earthlyWash(0.3, 1, BANDS), heat: 299 };
+  const whole = washedOf(wet, wet.heat);
+  let used = { ...wet, runoff: new Array<number>(BANDS).fill(0), heat: 225 };
+  assert.equal(washedOf(used, wet.heat), 0);
+  const drained = Array.from({ length: 6 }, () => {
+    used = halfwayWash(used, wet);
+    return washedOf(used, wet.heat) / whole;
+  });
+  assert.ok(drained[0] > 0.4 && drained[0] < 1, `${drained}`);
+  assert.ok(
+    drained.every((share, round) => round === 0 || share > drained[round - 1]),
+    `${drained}`,
   );
+  assert.ok(drained[5] > 0.98, `${drained}`);
 });
 
 test("rounds that come back to one they had after others apart from it are a ring, and those that creep or close in on one value are not", () => {

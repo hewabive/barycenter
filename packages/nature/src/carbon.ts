@@ -422,14 +422,15 @@ export function halfwayWash(used: Wash, found: Wash): Wash {
   ) {
     return found;
   }
+  const { heat, taken } = rainfallOf(used.heat, used.taken) > 0 ? used : found;
   const before = rainfallOf(found.heat, found.taken);
-  const scale = before > 0 ? rainfallOf(used.heat, found.taken) / before : 0;
+  const scale = before > 0 ? rainfallOf(heat, found.taken) / before : 0;
   return {
     land: found.land.map((land, band) => (land + used.land[band]) / 2),
     runoff: found.runoff.map((runoff, band) => (scale * runoff + used.runoff[band]) / 2),
     bare: found.bare.map((bare, band) => (bare + used.bare[band]) / 2),
-    heat: used.heat,
-    taken: used.taken,
+    heat,
+    taken,
   };
 }
 
