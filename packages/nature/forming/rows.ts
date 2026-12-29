@@ -55,6 +55,7 @@ export interface Judged {
   rows: Row[];
   tags: Tag[];
   sigmas: number[];
+  valueless: number[];
   score: Score;
   spread: Score;
 }
@@ -1228,23 +1229,42 @@ export function drawnOf(found: Disk[], from: number, to: number): number[][] {
   );
 }
 
-export function judgedOf(found: Disk[], layout: LayoutName, drawn: number[][]): Judged {
-  const targets = targetsOf(found.map(({ iron }) => iron));
-  const rows = rowsOf(found, targets);
-  const tags = rows.map(({ id }) => tagOf(layout, id));
-  const counted = (some: Row[]) => some.filter((_, index) => countedOf(rows[index], tags[index]));
+export function spreadOver(
+  rows: Row[],
+  tags: Tag[],
+  drawn: number[][],
+): Pick<Judged, "sigmas" | "valueless" | "spread"> {
   const scores = drawn.map((ours) =>
-    scoreOf(counted(rows.map((row, index) => ({ ...row, ours: ours[index] })))),
+    scoreOf(
+      rows.flatMap((row, index) =>
+        countedOf(row, tags[index]) && Number.isFinite(ours[index])
+          ? [{ ...row, ours: ours[index] }]
+          : [],
+      ),
+    ),
+  );
+  const valued = rows.map((_, index) =>
+    drawn.map((ours) => ours[index]).filter((ours) => Number.isFinite(ours)),
   );
   return {
-    rows,
-    tags,
-    sigmas: rows.map((_, index) => deviationOf(drawn.map((ours) => ours[index]))),
-    score: scoreOf(counted(rows)),
+    sigmas: valued.map((some) => (some.length > 0 ? deviationOf(some) : Number.NaN)),
+    valueless: valued.map((some) => drawn.length - some.length),
     spread: {
       within: deviationOf(scores.map(({ within }) => within)),
       miss: deviationOf(scores.map(({ miss }) => miss)),
     },
+  };
+}
+
+export function judgedOf(found: Disk[], layout: LayoutName, drawn: number[][]): Judged {
+  const targets = targetsOf(found.map(({ iron }) => iron));
+  const rows = rowsOf(found, targets);
+  const tags = rows.map(({ id }) => tagOf(layout, id));
+  return {
+    rows,
+    tags,
+    score: scoreOf(rows.filter((row, index) => countedOf(row, tags[index]))),
+    ...spreadOver(rows, tags, drawn),
   };
 }
 

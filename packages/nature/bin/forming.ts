@@ -211,6 +211,18 @@ function readingLines(layout: LayoutName): string[] {
     : [];
 }
 
+function valuelessLines({ rows, valueless }: Pick<Judged, "rows" | "valueless">): string[] {
+  const told = rows.flatMap(({ id }, index) =>
+    valueless[index] > 0 ? [`\`${id}\` ${valueless[index]}`] : [],
+  );
+  return told.length > 0
+    ? [
+        "",
+        `Draws that gave a row no value, left out of its σ and, for that row, of the spread of the scores, of ${DRAWS}: ${told.join(", ")}.`,
+      ]
+    : [];
+}
+
 function flawsIn(disks: Disk[][], stars: boolean): string[] {
   const flaws = disks.flatMap((some, reading) =>
     some.flatMap(({ read }, seed) =>
@@ -474,6 +486,7 @@ function pageOf(
       const value = (number: number) => (Number.isFinite(number) ? shown(number) : "—");
       return `| \`${row.id}\` | ${value(row.ours)} | ${value(sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${tags[index]} | ${named} | ${row.says} |`;
     }),
+    ...valuelessLines(judged),
     "",
     "## Conservation",
     "",
@@ -736,6 +749,7 @@ function starPageOf(
       const named = wheres[index] !== "out" ? "" : issue === undefined ? "—" : `#${issue}`;
       return `| \`${row.id}\` | ${row.covers.map(readingNamed).join(", ")} | ${value(row.ours)} | ${value(sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${tags[index]} | ${named} | ${row.says} |`;
     }),
+    ...valuelessLines(judged),
     "",
     "## Conservation",
     "",

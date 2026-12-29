@@ -45,6 +45,5 @@ Tests: `packages/nature/test/forming.test.ts`; the [sheet](../generated/forming.
 
 ## Known wrong
 
-- The spread of `scatter-jovian` is no number where a draw holds fewer than 3 (`SCATTER_LEAST`) planets, so its row reads near and is out.
 - A row that counts none is booked as a miss of a thousand times (`MISS_MOST`; chosen for play), whatever it could have counted. On a row of a few disks in a thousand that is luck: none seen says only that ours lies under about three over the number of disks read (95 % of the draws of a rare count, computed here), and that limit, not a thousand times, is how far such a row is known to miss. Each such row adds 6.9 over the number of counted rows to the mean miss of its sheet.
 - The rows of giants by orbit and iron, `hot` and `iron-slope` count true masses and pulls seen edge on, where their surveys count M sin i and the pull along the sight. Counted along a line of sight `giants-300` falls by a quarter and `giants-30`, `hot` and `iron-slope` move less (computed here), within the factor of two; the bins were not counted so.

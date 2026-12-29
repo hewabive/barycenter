@@ -12,6 +12,7 @@ import {
   rebuiltOf,
   rowsOf,
   scoreOf,
+  spreadOver,
   tagOf,
   targetsOf,
   valleyOf,
@@ -210,6 +211,29 @@ test("a row a layout drew from is shown and not counted; the module counts every
   }
   const missing = { ...rows[0], ours: Number.NaN };
   assert.equal(countedOf(missing, "held"), false);
+});
+
+test("a draw that gives a row no value is left out of its σ and of the scores, and is counted", () => {
+  const [one, two, three] = targetsOf(ironsOf(40)).map((target) => ({
+    ...target,
+    ours: target.theirs,
+  }));
+  const none = Number.NaN;
+  const drawn = [
+    [one.theirs, two.theirs, none],
+    [one.theirs, none, none],
+    [one.theirs, 1.5 * two.theirs, none],
+  ];
+  const { sigmas, valueless, spread } = spreadOver(
+    [one, two, three],
+    ["held", "held", "held"],
+    drawn,
+  );
+  assert.deepEqual(valueless, [0, 1, 3]);
+  assert.equal(sigmas[0], 0);
+  near(sigmas[1] / two.theirs, 0.5 / Math.sqrt(2));
+  assert.ok(Number.isNaN(sigmas[2]));
+  assert.ok(Number.isFinite(spread.within) && Number.isFinite(spread.miss));
 });
 
 test("the chains kept whole are told in every layout, held to nothing and out of the score", () => {

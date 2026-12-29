@@ -10,16 +10,15 @@ import {
 import { createRandom } from "../src/random.ts";
 import {
   countedOf,
-  deviationOf,
   factorOf,
   type LayoutName,
   LONE,
   primariesOf,
-  type Row,
   type Score,
   scoreOf,
   slopeOf,
   spreadOf,
+  spreadOver,
   type Tag,
   type Target,
 } from "./rows.ts";
@@ -130,6 +129,7 @@ export interface StarJudged {
   rows: StarRow[];
   tags: Tag[];
   sigmas: number[];
+  valueless: number[];
   score: Score;
   spread: Score;
 }
@@ -663,19 +663,11 @@ export function starJudgedOf(made: Disk[][], layout: LayoutName, drawn: number[]
   const all = made.map((disks) => disks.map((_, index) => index));
   const rows = rowsFrom(madeTargetsOf(made), talliesOf(made), all);
   const tags = rows.map(({ tags: own }) => own[layout]);
-  const counted = (some: Row[]) => some.filter((_, index) => countedOf(rows[index], tags[index]));
-  const scores = drawn.map((ours) =>
-    scoreOf(counted(rows.map((row, index) => ({ ...row, ours: ours[index] })))),
-  );
   return {
     rows,
     tags,
-    sigmas: rows.map((_, index) => deviationOf(drawn.map((ours) => ours[index]))),
-    score: scoreOf(counted(rows)),
-    spread: {
-      within: deviationOf(scores.map(({ within }) => within)),
-      miss: deviationOf(scores.map(({ miss }) => miss)),
-    },
+    score: scoreOf(rows.filter((row, index) => countedOf(row, tags[index]))),
+    ...spreadOver(rows, tags, drawn),
   };
 }
 
