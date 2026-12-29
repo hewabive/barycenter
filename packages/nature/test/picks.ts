@@ -63,20 +63,6 @@ const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
 export const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
 
-const firstMoonOf = (body: Body, { bodies }: Sketch) =>
-  bodies.find((moon) => moon.parent === body.id);
-
-export const besideOf = (body: Body, { bodies }: Sketch) =>
-  bodies
-    .filter(
-      (other) => other.parent === body.parent && other.id !== body.id && !starborn(other.physics),
-    )
-    .sort(
-      (one, two) =>
-        Math.abs(one.physics.orbit - body.physics.orbit) -
-        Math.abs(two.physics.orbit - body.physics.orbit),
-    )[0];
-
 const starsIn = ({ bodies }: Sketch) => bodies.filter(({ physics }) => starborn(physics));
 
 export function dwarfedOf(body: Body, system: Sketch): number | null {
@@ -118,15 +104,6 @@ export const PICKS = {
       body.physics.gas === 0 &&
       tooLight(body, system) &&
       inBeltOf(body, system) !== undefined,
-  },
-  moonedBeside: {
-    plan: { star: null },
-    most: 100,
-    count: 1,
-    where: (body, system) =>
-      onRoot(body, system) &&
-      firstMoonOf(body, system) !== undefined &&
-      besideOf(body, system) !== undefined,
   },
   carbonBooked: {
     plan: WILD_OWN,

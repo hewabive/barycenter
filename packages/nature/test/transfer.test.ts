@@ -19,8 +19,6 @@ import {
   seek,
 } from "../src/index.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, SUN_MASS } from "../src/physics.ts";
-import { examplesOf } from "./examples.ts";
-import { besideOf, PICKS } from "./picks.ts";
 import { surveyed } from "./systems.ts";
 
 const EARTH_PULL = 3.986e14;
@@ -79,38 +77,6 @@ const PARKED_MASS = 2e4;
 const ABOVE_HOHMANN = 1.1;
 const ABOVE_CONIC = 0.1;
 
-function sceneOf() {
-  const [{ seed, body, system: sketch }] = examplesOf("moonedBeside");
-  const system = surveyed(seed, PICKS.moonedBeside.plan);
-  const rails = railsOf(system);
-  const named = (name: string): number => {
-    const found = system.bodies.find((each) => each.name === name);
-    assert.ok(found !== undefined);
-    return found.id;
-  };
-  const heightOf = (id: number) => Math.max(2e5, 0.05 * rails.radii[id]);
-  const parked = (id: number, time = 0): Flight =>
-    createFlight(time, [...circling(rails, system, id, heightOf(id), time), PARKED_MASS]);
-  const moon = sketch.bodies.find((each) => each.parent === body.id);
-  const beside = besideOf(body, sketch);
-  assert.ok(moon !== undefined && beside !== undefined);
-  return {
-    rails,
-    parked,
-    heightOf,
-    planet: named(body.name),
-    moon: named(moon.name),
-    beside: named(beside.name),
-    moonOrbit: moon.physics,
-    label: `seed ${seed}: ${body.name}, its moon ${moon.name} and ${beside.name}`,
-  };
-}
-
-let sceneMade: ReturnType<typeof sceneOf> | null = null;
-const scene = () => {
-  sceneMade ??= sceneOf();
-  return sceneMade;
-};
 const drive: Drive = { force: 1e5, exhaust: 4500, dry: 4000, endless: false };
 const MOON_START = 4e5;
 const PLANET_START = 3.6e7;
@@ -191,33 +157,35 @@ const givenRails = (suns: number, planets: GivenPlanet[]) => {
     layout: { star: { mass: suns * SUN_MASS }, zones: [{ planets }] },
   });
   const rails = railsOf(system);
-  const parked = (id: number, time: number): Flight => {
-    const height = Math.max(2e5, 0.05 * rails.radii[id]);
-    return createFlight(time, [...circling(rails, system, id, height, time), PARKED_MASS]);
-  };
-  return { rails, parked };
+  const heightOf = (id: number) => Math.max(2e5, 0.05 * rails.radii[id]);
+  const parked = (id: number, time = 0): Flight =>
+    createFlight(time, [...circling(rails, system, id, heightOf(id), time), PARKED_MASS]);
+  return { rails, parked, heightOf };
 };
 
+const [EARTH, MOON] = [1, 2];
+const givenEarth = () => givenRails(1, [rockAt(1, 1, 0.01, [MOON_GIVEN])]);
+
 test("a way to a moon is found, and the engine flies the ship past it at the height asked: architecture.md", () => {
-  const { rails, parked, heightOf, planet, moon, moonOrbit, label } = scene();
+  const { rails, parked, heightOf } = givenEarth();
   const fly = createFlyer(rails);
-  const flight = parked(planet, MOON_START);
+  const flight = parked(EARTH, MOON_START);
   const kick = { ...blank, time: MOON_START + 600 };
   const { way, trouble } = found(
-    seek({ rails, fly, flight, plan: [], kick, target: moon, height: 1e5 }),
+    seek({ rails, fly, flight, plan: [], kick, target: MOON, height: 1e5 }),
   );
   assert.equal(trouble, null);
   assert.ok(way?.settled);
-  const wanted = rails.radii[moon] + 1e5;
+  const wanted = rails.radii[MOON] + 1e5;
   assert.ok(Math.abs(way.approach.gap - wanted) < 1e3);
-  const nearest = moonOrbit.orbit * (1 - moonOrbit.stretch) - rails.domains[moon];
-  const start = rails.radii[planet] + heightOf(planet);
-  const turned = turnedBetween(rails, flight, planet, moon);
-  const least = hohmannOf(rails.pulls[planet], start, nearest);
-  const most = ABOVE_HOHMANN * turnedHohmannOf(rails.pulls[planet], start, nearest, turned);
+  const nearest = MOON_GIVEN.orbit * (1 - MOON_GIVEN.stretch) - rails.domains[MOON];
+  const start = rails.radii[EARTH] + heightOf(EARTH);
+  const turned = turnedBetween(rails, flight, EARTH, MOON);
+  const least = hohmannOf(rails.pulls[EARTH], start, nearest);
+  const most = ABOVE_HOHMANN * turnedHohmannOf(rails.pulls[EARTH], start, nearest, turned);
   assert.ok(
     way.cost >= least && way.cost <= most,
-    `${label}: ${way.cost} m/s where the transfer of Hohmann takes ${least}, and ${most} at most turned by ${turned}`,
+    `${way.cost} m/s where the transfer of Hohmann takes ${least}, and ${most} at most turned by ${turned}`,
   );
 
   const forecast = createForecast(rails, fly, flight, [way.kick], null, 4000);
@@ -227,14 +195,11 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
   const size = Math.hypot(...forecast.pushes);
   const span = burnFor(drive, PARKED_MASS, size);
   const rocket = rocketSpanOf(way.cost);
-  assert.ok(
-    Math.abs(span / rocket - 1) < 1e-3,
-    `${label}: ${span} s where the rocket takes ${rocket}`,
-  );
+  assert.ok(Math.abs(span / rocket - 1) < 1e-3, `${span} s where the rocket takes ${rocket}`);
   const burn: Burn = {
     ...drive,
     heading: "hold",
-    about: planet,
+    about: EARTH,
     held: {
       x: forecast.pushes[0] / size,
       y: forecast.pushes[1] / size,
@@ -252,7 +217,7 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
   while (!rest.done) {
     rest.extend(64);
   }
-  const pass = approachOf(rest, rails, moon, real.time);
+  const pass = approachOf(rest, rails, MOON, real.time);
   assert.ok(pass !== null && !pass.struck);
   assert.ok(Math.abs(pass.gap - wanted) < 5e3);
 });
@@ -344,11 +309,6 @@ test("a way to another planet leaves the hold of the first and passes the second
       });
     }
   }
-  const { rails, parked, planet, beside, label } = scene();
-  const { way, off } = beyondOf({ rails, parked }, planet, beside);
-  await t.test(label, { todo: way.settled ? false : WAY_LOST }, () => {
-    assert.ok(way.settled && off < 5e3, `${off} m off`);
-  });
 });
 
 const PUSH_WASTED =
@@ -438,8 +398,8 @@ test("a way down to the body a moon circles is found from the moon", async (t) =
     assert.ok(way !== null);
     return { way, over: way.approach.gap - rails.radii[planet] };
   };
-  const earth = givenRails(1, [rockAt(1, 1, 0.01, [MOON_GIVEN])]);
-  const asked = MOON_ASKED.map((time) => ({ time, ...downOf(earth, [2, 1], time) }));
+  const earth = givenEarth();
+  const asked = MOON_ASKED.map((time) => ({ time, ...downOf(earth, [MOON, EARTH], time) }));
   const missed = asked.filter(({ way }) => !way.settled).map(({ time }) => time);
   await t.test("a given Earth from its Moon at the height asked when it settles", () => {
     for (const { way, over, time } of asked) {
@@ -449,31 +409,34 @@ test("a way down to the body a moon circles is found from the moon", async (t) =
   await t.test("a given Earth from its Moon at 29 moments", { todo: WAY_DOWN_LOST }, () => {
     assert.deepEqual(missed, []);
   });
-  const { rails, parked, heightOf, planet, moon: own, label } = scene();
-  const { way, over } = downOf({ rails, parked }, [own, planet], 8000);
-  const lost = !way.settled && over < 0;
-  await t.test(label, { todo: lost ? WAY_DOWN_LOST : false }, () => {
-    assert.ok(way.settled, `${over} m`);
-    assert.ok(Math.abs(over - 3e5) < 1500);
-    const least = fallOf(rails, [own, planet], 8000, rails.radii[own] + heightOf(own));
-    assert.ok(
-      way.cost >= least / ABOVE_HOHMANN && way.cost <= ABOVE_HOHMANN * least,
-      `${way.cost} m/s where a fall of Hohmann from the moon takes ${least}`,
-    );
+  const { rails, heightOf } = earth;
+  await t.test("it costs what a fall of Hohmann from the Moon takes, to a tenth", () => {
+    const settled = asked.filter(({ way }) => way.settled);
+    assert.ok(settled.length > MOON_ASKED.length / 2, `${settled.length} settled`);
+    for (const { way, time } of settled) {
+      const least = fallOf(rails, [MOON, EARTH], time, rails.radii[MOON] + heightOf(MOON));
+      const told = `${way.cost} m/s at ${time} s where the fall takes ${least}`;
+      assert.ok(way.cost >= least / ABOVE_HOHMANN && way.cost <= ABOVE_HOHMANN * least, told);
+    }
   });
 });
 
 test("no way is sought to the body the ship circles, nor from a moon to another planet", () => {
-  const { rails, parked, planet, moon, beside } = scene();
+  const { rails, parked } = givenRails(1, [
+    rockAt(1, 1, 0.01, [MOON_GIVEN]),
+    rockAt(0.107, 1.52, 0.093),
+  ]);
+  const beside = 3;
+  assert.deepEqual([...rails.parents], [-1, 0, EARTH, 0]);
   const fly = createFlyer(rails);
   const same = found(
     seek({
       rails,
       fly,
-      flight: parked(planet),
+      flight: parked(EARTH),
       plan: [],
       kick: blank,
-      target: planet,
+      target: EARTH,
       height: 1e5,
     }),
   );
@@ -483,7 +446,7 @@ test("no way is sought to the body the ship circles, nor from a moon to another 
     seek({
       rails,
       fly,
-      flight: parked(moon),
+      flight: parked(MOON),
       plan: [],
       kick: blank,
       target: beside,

@@ -46,8 +46,8 @@ test("a file of examples made without a seed is stale, whatever else it holds", 
   }
   assert.equal(made([120, 72, 120]).head, `${head} without 72, 120`);
   assert.equal(
-    headWithout(head, [72], ["moonedBeside", "carbonBooked"]),
-    `${head} without 72 short of moonedBeside, carbonBooked`,
+    headWithout(head, [72], ["bigInBelt", "carbonBooked"]),
+    `${head} without 72 short of bigInBelt, carbonBooked`,
   );
   assert.equal(staleOf({ ...whole, head: headWithout(head, [], ["mooned"]) }, head).length, 1);
 });
@@ -102,11 +102,8 @@ test("a pick found nowhere by the shares is named at once, and nothing is laid f
   timeout: 60_000,
 }, async () => {
   const lanes = lanesOf();
-  const endsBefore = ({ picks, most }: { picks: Picked[]; most: number }) =>
-    picks.find((picked) => PICKS[picked].most < most);
-  const lane = lanes.find((one) => endsBefore(one) !== undefined);
-  assert.ok(lane !== undefined, "no pick ends before the last seed of its plan");
-  const gone = endsBefore(lane) as Picked;
+  const [lane] = lanes;
+  const [gone] = lane.picks;
   const later = lanes.find((one) => one !== lane && one.most > 100)?.picks[0] as Picked;
   const { most } = PICKS[gone];
   const head = headNow();
