@@ -282,6 +282,30 @@ test("the last thin gas of a small hot planet leaves with its disk at every leng
   assert.deepEqual(kept, [0, 0, 0, 0]);
 });
 
+test("under the failing hard light of its star a planet keeps as much gas at the step as at an eighth of it", () => {
+  const mass = 3.71 * EARTH_MASS;
+  const keptOf = (gas: number, stepShare: number) =>
+    boiledOf(
+      { core: mass, radius: 1.75 * EARTH_RADIUS, gas: gas * mass },
+      {
+        from: 1.4e7 * YEAR,
+        to: 5e9 * YEAR,
+        around: (time) => ({
+          heat: 700,
+          density: 0,
+          hard: Math.min(35, 2 * (time / (5e8 * YEAR)) ** -1.2),
+        }),
+        fading: 2.8e5 * YEAR,
+        begun: 0,
+        warm: { label: 15, heat: 3200 },
+        stepShare,
+      },
+    ).gas / mass;
+  assert.deepEqual([keptOf(0.0058, 1), keptOf(0.0058, 0.125)], [0, 0]);
+  const kept = keptOf(0.0066, 1) / keptOf(0.0066, 0.125);
+  assert.ok(Math.abs(kept - 1) < 0.05, `${kept}`);
+});
+
 test("a heavy cold planet keeps its gas", () => {
   const mass = 10 * EARTH_MASS;
   const held = boiledOf(

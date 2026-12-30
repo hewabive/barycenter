@@ -51,7 +51,7 @@ Under 10^-4 of the core in gas (`scant`) a step takes more of it, as that share 
 
 A quarter from 10^-4 is the longest step that no share of the gas pays for. Left out of both tables is one walk that hard light strips at a steady rate: the judge ends it bare, the fast form some 10^4 years short of that, with 10^-7 of its core (computed here).
 
-Over a long past the small error grows with the loss. A planet of 1.3 Earths round a Sun keeps 1.8·10^-6 of its mass in gas after 9 billion years and is at 188 K, where steps a quarter and an eighth as long leave 2.5·10^-6 and 206 K (computed here).
+Over a long past the small error grows with the loss, and a step there spans up to 0.4 of the time gone, in which the hard light of a star falls by a third. So a step takes that light at its mean, read at the two points of Gauss. A given planet of 3.71 Earths at 700 K, with 0.66 percent of its core in gas, keeps 4.98·10^-4 of the core after 5 billion years, and 4.77·10^-4 in steps an eighth as long; with 0.58 percent it keeps none in either (computed here; tested).
 
 ## Where the loss ends
 

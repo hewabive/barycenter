@@ -111,6 +111,7 @@ const STEP = {
   steps: 4000,
 };
 const SOLVE = { rounds: 60, close: 1e-7, lit: 1e-3, nudge: 1e-4, newton: 10, leap: 0.5 };
+const HALVES = [0.5 - Math.sqrt(1 / 12), 0.5 + Math.sqrt(1 / 12)];
 const SKIN = 1e-9;
 const CRAMPED = 1.001;
 const GONE = 1e-9;
@@ -685,6 +686,8 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   let gas = body.gas;
   let time = boiling.from;
   let around = boiling.around(time);
+  const hardOver = (since: number, span: number) =>
+    HALVES.reduce((sum, at) => sum + 0.5 * (boiling.around(since + at * span).hard ?? 0), 0);
   let [label, heat] = [Number.NaN, Number.NaN];
   let depth = Number.NaN;
   let limited = false;
@@ -1088,6 +1091,9 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       const over = Real.log(around.density / Math.max(pressed, 1e-300 * around.density));
       span = Math.min(span, Math.max(fading, 0.3 * share * over) * boiling.fading);
       around = boiling.around(time + span);
+    }
+    if (around.hard !== undefined) {
+      around = { ...around, hard: hardOver(time, span) };
     }
     const mass = core + gas;
     const outer = sonicOf(mass);
