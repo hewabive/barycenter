@@ -245,6 +245,7 @@ const LIGHT_TAKEN = 3e-21;
 const FLED_AIR_PART = 0.1;
 const FLED_GAS_PART = 0.2;
 const LIT_SOON = 1 / 16;
+const LIT_LONGER = 1.5;
 const LIT_HOURS = 8;
 const FLED_GAS_LEAST = 1e-3;
 const FLED_TRACE = 1e-9;
@@ -2798,18 +2799,29 @@ export function fledWithin(
     const cutting =
       fresh || renewed ? want.map((amount, index) => (index === CARBON ? 0 : amount)) : want;
     const small = kept < trace ? 1 : partOf(now, cutting, carbon, kept, body, trace);
-    const even = leftAt === undefined ? small : Math.min(small, steady / rest);
-    const part =
-      edge > 0 && !under && want[CARBON] > 0
-        ? takenToEdge(airAfter, standing, edge, even * want[CARBON]) / want[CARBON]
-        : even;
-    const passed = part * rest;
-    const leaving =
+    const longest = leftAt === undefined ? 1 : Math.min(1, steady / rest);
+    const leavingIn = (part: number) =>
       lostOver === undefined
         ? want.map((amount) => part * amount)
-        : wantedOf(now, fleeing, passed, under, (cooled) =>
-            lostOver(cooled, begun, begun + passed),
+        : wantedOf(now, fleeing, part * rest, under, (cooled) =>
+            lostOver(cooled, begun, begun + part * rest),
           );
+    let even = Math.min(small, longest);
+    while (lostOver !== undefined && even < longest) {
+      const longer = Math.min(longest, LIT_LONGER * even);
+      const taking = leavingIn(longer).map((amount, index) => (cutting[index] > 0 ? amount : 0));
+      if (partOf(now, taking, carbon, kept, body, trace) < 1) {
+        break;
+      }
+      even = longer;
+    }
+    const edged = edge > 0 && !under && want[CARBON] > 0;
+    const stays = lostOver !== undefined && edged && airAfter(leavingIn(even)[CARBON]) > edge;
+    const part =
+      edged && !stays
+        ? takenToEdge(airAfter, standing, edge, even * want[CARBON]) / want[CARBON]
+        : even;
+    const leaving = leavingIn(part);
     for (let index = 0; index < GAS_COUNT; index++) {
       if (!(want[index] > 0)) {
         continue;

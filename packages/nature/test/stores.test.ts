@@ -850,6 +850,59 @@ test("hard light that lifts heavy air between two of the hours a span is read at
   }
 });
 
+test("air that hard light lifts in a part of the hours alone is gone after them, and what the ground gives after the last of them stays, in one step as in ten, however little of its step a tenth of the air takes", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const stood = 95;
+  const gift = 100;
+  const pastOf = (lit: number[][], lifts: number, steps: number) => {
+    let [fed, alone] = [stood, stood];
+    for (let step = 0; step < steps; step++) {
+      const at = (part: number) => (step + part) / steps;
+      const lostOver = (_: number, begun: number, ended: number) =>
+        lit.reduce(
+          (sum, [from, to]) =>
+            sum + Math.max(0, Math.min(at(ended), to) - Math.max(at(begun), from)),
+          0,
+        ) *
+        lifts *
+        stood;
+      const fleeing = {
+        aloftOf: (now: number[]) => now,
+        lostAt: (cooled: number) => lostOver(cooled, 0, 1),
+        lostOver,
+        dragged: stocked({}),
+        recombined: stocked({}),
+        pull: 9.8,
+      };
+      const began = fed;
+      const leftAt = (passed: number) => began + (gift * passed) / steps;
+      const total = leftAt(1);
+      const given = { total, aloftOf: (amount: number) => amount, leftAt };
+      fed = total * (1 - fledApart(stocked({ "carbon dioxide": total }), fleeing, given)[carbon]);
+      alone *= 1 - fledApart(stocked({ oxygen: alone }), fleeing)[GASES.indexOf("oxygen")];
+    }
+    return { fed, alone };
+  };
+  for (const lit of [
+    [[0.7, 0.8]],
+    [
+      [0, 0.3],
+      [0.7, 0.8],
+    ],
+  ]) {
+    for (const lifts of [300, 1e5, 1e8]) {
+      const told = `${JSON.stringify(lit)} ${lifts}`;
+      const { made, misses } = missesOf(() => [1, 10].map((steps) => pastOf(lit, lifts, steps)));
+      assert.equal(misses.size, 0, `${told}: ${[...misses]}`);
+      const [once, tenfold] = made;
+      const kept = gift * 0.2;
+      assert.ok(Math.max(once.alone, tenfold.alone) < 1e-6 * stood, `${told}: ${once.alone}`);
+      assert.ok(Math.abs(tenfold.fed - kept) < 0.02 * gift, `${told}: ${tenfold.fed} in ten`);
+      assert.ok(Math.abs(once.fed - kept) < 0.1 * (stood + gift), `${told}: ${once.fed} in one`);
+    }
+  }
+});
+
 test("a frozen world whose ground gives carbon at one rate keeps what comes after its falling hard light no longer lifts it, in one step as in ten", () => {
   const carbon = GASES.indexOf("carbon dioxide");
   const mass = 0.5 * EARTH_MASS;
