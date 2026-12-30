@@ -2798,7 +2798,7 @@ export function fledWithin(
     const kept = body + held;
     const cutting =
       fresh || renewed ? want.map((amount, index) => (index === CARBON ? 0 : amount)) : want;
-    const small = kept < trace ? 1 : partOf(now, cutting, carbon, kept, body, trace);
+    const small = kept < trace ? 1 : partOf(now, cutting, carbon, kept, body, trace) || 1;
     const longest = leftAt === undefined ? 1 : Math.min(1, steady / rest);
     const leavingIn = (part: number) =>
       lostOver === undefined

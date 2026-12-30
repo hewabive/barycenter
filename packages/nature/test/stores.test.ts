@@ -648,6 +648,27 @@ test("heavy air too thin to take in hard light loses less, and a trace of it is 
   assert.ok(Math.abs(once - twice) < 0.02, `${once} at once, ${twice} in two halves`);
 });
 
+test("a gas so thin that a tenth of it rounds to nothing leaves whole in one step, in even light and through dark hours", () => {
+  const oxygen = GASES.indexOf("oxygen");
+  const stock = stocked({ oxygen: 4 * Number.MIN_VALUE });
+  assert.ok(stock[oxygen] > 0 && stock[oxygen] / 10 === 0);
+  const fleeing = {
+    aloftOf: (now: number[]) => now,
+    lostAt: () => 30,
+    dragged: stocked({}),
+    recombined: stocked({}),
+    pull: 9.8,
+  };
+  let asked = 0;
+  const lostOver = (_: number, from: number, to: number) => {
+    asked += 1;
+    assert.ok(asked < 10000, "the walk does not end");
+    return 30 * (to - from);
+  };
+  assert.equal(fledApart(stock, { ...fleeing, lostOver })[oxygen], 1);
+  assert.equal(fledApart(stock, fleeing)[oxygen], 1);
+});
+
 test("the light of a step tells when it has left a tenth of the nitrogen, and no such time where little leaves or none stood", () => {
   const fleeing = (lost: number) => ({
     aloftOf: (now: number[]) => now,
