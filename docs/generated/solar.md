@@ -114,7 +114,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 2ba54bc0607ab2a7 and `p
 | E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 914 | 832 to 1530 | 911 |
 | E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 780 | 740 to 1270 | 772 |
 | E29 | living Earth, 2.7 Gyr ago | hydrogen | at most 0.01 bar | 0 | 0 | 0 |
-| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0667 | 0.0376 to 0.122 | 0.0767 |
+| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0667 | 0.0376 to 0.122 | 0.0766 |
 | E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0486 | 0.0254 to 0.099 | 0.0531 |
 | E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 7.33e-8 | 4.71e-8 to 9.52e-8 | 7.16e-8 |
 | E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 8.82e-8 | 5.80e-8 to 1.11e-7 | 8.72e-8 |
