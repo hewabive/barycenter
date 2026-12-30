@@ -9,7 +9,9 @@ import {
   type Costs,
   checkUnitOf,
   costsAfter,
+  costsText,
   EMPIRICAL,
+  gatePostsOf,
   keptTime,
   kindsOf,
   middleOf,
@@ -33,6 +35,7 @@ import { timesReused } from "../bin/reused.ts";
 import { SHEETS as CHECKED, READ, REGIONS_PATH, YARDSTICK_PATH } from "../bin/sheets.ts";
 import { groupsFound } from "../bin/tests.ts";
 import { groupUnit, partsRecorded, standingNow, unitsAsked } from "../bin/units.ts";
+import { WHOLE as PIECES, SKETCHES, SURVEYS } from "../gate/pieces.ts";
 import { checkedOf } from "../solar/score.ts";
 
 const COSTS: Costs = { runs: [], seconds: {} };
@@ -218,6 +221,54 @@ test("a run in GitHub Actions makes the gate without its digests only when it is
     planOf(kinds, new Set(), COSTS).map(({ name }) => name);
   assert.deepEqual(named([BODIES]), [BODIES]);
   assert.deepEqual(named(["gate"]), ["gate"]);
+});
+
+test("the gate is cut into shares of 1000 s, judged in one job named as the gate", () => {
+  const cut = (seconds: number) =>
+    planOf(["gate"], new Set(), { ...COSTS, seconds: { gate: [seconds] } }).map(
+      ({ name, stage }) => `${name} ${stage}`,
+    );
+  assert.deepEqual(cut(1000), ["gate first"]);
+  assert.deepEqual(cut(3700), [
+    ...[0, 1, 2, 3].map((at) => `gate-share-${at}-of-4 then`),
+    "gate compose",
+  ]);
+  assert.deepEqual(
+    planOf(["gate"], new Set(["gate"]), { ...COSTS, seconds: { gate: [3700] } }),
+    [],
+  );
+});
+
+test("the shares of the gate hold each of its systems and groups once, and cost alike by the seconds of each", () => {
+  const secondsOf = (at: number) => 5 + ((at * at) % 37) + (at % 101 === 0 ? 300 : 0);
+  const pieces = Object.fromEntries(PIECES.map((name, at) => [name, secondsOf(at)]));
+  const lone = Object.fromEntries(SKETCHES.map(({ name }, at) => [name, secondsOf(at)]));
+  for (const known of [{}, lone, pieces]) {
+    const shares = [0, 1, 2, 3].map((at) => gatePostsOf({ ...COSTS, pieces: known }, at, 4));
+    assert.deepEqual(shares.flat(2).sort(), [...PIECES].sort());
+    assert.ok(shares.every((posts) => posts.every((post) => post.length > 0)));
+  }
+  const costs = [0, 1, 2, 3].map((at) =>
+    gatePostsOf({ ...COSTS, pieces }, at, 4)
+      .flat()
+      .reduce((sum, name) => sum + pieces[name], 0),
+  );
+  assert.ok(Math.max(...costs) < 1.01 * Math.min(...costs), costs.join(" "));
+});
+
+test("the seconds of the systems of the gate are kept from the last run that laid them", () => {
+  const [one, other, third] = [SKETCHES[4], SURVEYS[2], SKETCHES[0]].map(({ name }) => name);
+  const after = (costs: Costs, pieces?: Record<string, number>) =>
+    costsAfter(costs, 1, new Map(), new Map(), {}, pieces);
+  const first = after(COSTS, { [other]: 7.4, [one]: 20.6 });
+  assert.deepEqual(Object.entries(first.pieces ?? {}), [
+    [one, 21],
+    [other, 7],
+  ]);
+  assert.deepEqual(after(first).pieces, first.pieces);
+  const second = after({ ...first, pieces: { ...first.pieces, "sketch gone": 9 } }, { [third]: 3 });
+  assert.deepEqual(second.pieces, { [third]: 3, [one]: 21, [other]: 7 });
+  assert.deepEqual(JSON.parse(costsText(second)).pieces, second.pieces);
 });
 
 test("a run in GitHub Actions makes the sheet of the regions whole in a job of its own, with the rest or by name, unless it is current", () => {

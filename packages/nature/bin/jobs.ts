@@ -9,8 +9,10 @@ import {
 import { cpus } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { WHOLE } from "../gate/pieces.ts";
 import { basesIn, sharedRecords } from "./bases.ts";
 import { SHARES } from "./carried.ts";
+import { dealtTo, type PieceSeconds, postsIn, pricedOf } from "./dealt.ts";
 import { GATE, type Keyed, keyedOf, type Reaching, treeNow } from "./keys.ts";
 import { listsIn } from "./lives.ts";
 import { sweepsKeyNow } from "./reach.ts";
@@ -98,6 +100,7 @@ export interface Costs {
   seconds: Record<string, number[]>;
   files?: Record<string, number[]>;
   slow?: Record<string, SlowSeeds>;
+  pieces?: PieceSeconds;
 }
 
 export type SlowSeeds = Record<string, number>;
@@ -189,6 +192,7 @@ export const SHARED = /^(.+)-share-(\d+)-of-(\d+)$/;
 const SLOTS = 20;
 const SHARE_SECONDS = 240;
 const DISK_SHARE_SECONDS = 600;
+const GATE_SHARE_SECONDS = 1000;
 const SHARE_SLACK = 0.2;
 const CARRY_SECONDS = 180;
 const SETUP_SECONDS = 20;
@@ -302,12 +306,20 @@ function ofOneCut(
   );
 }
 
+function piecesAfter(kept: PieceSeconds, laid: PieceSeconds): PieceSeconds {
+  const all = { ...kept, ...laid };
+  return Object.fromEntries(
+    WHOLE.filter((name) => name in all).map((name) => [name, Math.round(all[name])]),
+  );
+}
+
 export function costsAfter(
   costs: Costs,
   id: number,
   measured: ReadonlyMap<string, number>,
   spent: ReadonlyMap<string, number>,
   slow: Record<string, SlowSeeds>,
+  pieces: PieceSeconds = {},
 ): Costs {
   return {
     runs: [id, ...costs.runs.filter((one) => one !== id)].slice(0, KEPT_RUNS),
@@ -318,6 +330,7 @@ export function costsAfter(
         .filter(([, seeds]) => Object.keys(seeds).length > 0)
         .sort(([one], [two]) => (one < two ? -1 : 1)),
     ),
+    pieces: piecesAfter(costs.pieces ?? {}, pieces),
   };
 }
 
@@ -337,8 +350,8 @@ export function costsText(costs: Costs): string {
     Object.entries(kept)
       .map(([name, seconds]) => `    ${JSON.stringify(name)}: [${seconds.join(", ")}]`)
       .join(",\n");
-  const { runs, seconds, files = {}, slow = {} } = costs;
-  return `{\n  "runs": [${runs.join(", ")}],\n  "seconds": {\n${lines(seconds)}\n  },\n  "files": {\n${lines(files)}\n  },\n  "slow": ${JSON.stringify(slow)}\n}\n`;
+  const { runs, seconds, files = {}, slow = {}, pieces = {} } = costs;
+  return `{\n  "runs": [${runs.join(", ")}],\n  "seconds": {\n${lines(seconds)}\n  },\n  "files": {\n${lines(files)}\n  },\n  "slow": ${JSON.stringify(slow)},\n  "pieces": ${JSON.stringify(pieces)}\n}\n`;
 }
 
 function shareUnit(sheet: Sheet, at: number, of: number, seconds: number): Unit {
@@ -468,19 +481,64 @@ function sweepUnits(costs: Costs): Unit[] {
   });
 }
 
-function gateUnit(costs: Costs, kind: "gate" | typeof BODIES): Unit {
-  const args = kind === BODIES ? ["--bodies"] : [];
+function gateUnit(
+  kind: "gate" | typeof BODIES,
+  seconds: number,
+  argsOf: (folders: Folders) => string[] = () => [],
+): Unit {
   return {
     name: kind,
     kind,
     shared: false,
-    seconds: costOf(costs, kind, SHARE_SECONDS),
+    seconds,
     sheets: [],
     keyed: GATE,
-    tasks: ({ out }, keyed) => [
-      gateRan(keyed ?? keyedOf(GATE, treeNow()), [...args, "--found", join(out, "found.json")]),
+    tasks: (folders, keyed) => [
+      gateRan(keyed ?? keyedOf(GATE, treeNow()), [
+        ...argsOf(folders),
+        "--found",
+        join(folders.out, "found.json"),
+      ]),
     ],
   };
+}
+
+function bodiesUnit(costs: Costs): Unit {
+  return gateUnit(BODIES, costOf(costs, BODIES, SHARE_SECONDS), () => ["--bodies"]);
+}
+
+export function gatePostsOf({ pieces = {} }: Costs, at: number, of: number): string[][] {
+  const known = pricedOf(WHOLE, pieces);
+  return postsIn(dealtTo(WHOLE, known, of)[at], known);
+}
+
+function gateShareUnit(costs: Costs, at: number, of: number, seconds: number): Unit {
+  const name = `${GATE.name}-share-${at}-of-${of}`;
+  const posts = gatePostsOf(costs, at, of).flatMap((post) => ["--hold", post.join(",")]);
+  return {
+    name,
+    kind: "gate",
+    shared: true,
+    seconds,
+    sheets: [],
+    keyed: GATE,
+    tasks: ({ data }, keyed) => [
+      gateRan(keyed ?? keyedOf(GATE, treeNow()), [...posts, "--into", join(data, `${name}.part`)]),
+    ],
+  };
+}
+
+function gateUnits(costs: Costs): Unit[] {
+  const seconds = costOf(costs, GATE.name, SHARE_SECONDS);
+  const of = Math.ceil(seconds / GATE_SHARE_SECONDS);
+  return of <= 1
+    ? [gateUnit("gate", seconds)]
+    : Array.from({ length: of }, (_, at) => gateShareUnit(costs, at, of, seconds / of));
+}
+
+function gateJudged(): Job {
+  const unit = gateUnit("gate", 0, ({ data }) => ["--from", data]);
+  return { name: unit.name, kind: unit.kind, stage: "compose", seconds: 0, units: [unit] };
 }
 
 function composeJob(sheet: Sheet): Job {
@@ -517,8 +575,8 @@ function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[]
   return [
     ...(kinds.includes("check") ? checkUnits(costs).filter(({ name }) => !left.has(name)) : []),
     ...(kinds.includes("sweeps") && !left.has("sweeps") ? sweepUnits(costs) : []),
-    ...(kinds.includes("gate") && !left.has(GATE.name) ? [gateUnit(costs, "gate")] : []),
-    ...(kinds.includes(BODIES) ? [gateUnit(costs, BODIES)] : []),
+    ...(kinds.includes("gate") && !left.has(GATE.name) ? gateUnits(costs) : []),
+    ...(kinds.includes(BODIES) ? [bodiesUnit(costs)] : []),
     ...cutsOf(kinds, left).flatMap((sheet) => sheetUnits(sheet, costs)),
   ];
 }
@@ -631,6 +689,7 @@ export function planOf(
     ...then.map(staged("then")),
     ...free.slice(then.length).map(staged("last")),
     ...rest.filter((job) => !free.includes(job)).map(staged("whole")),
+    ...(cut.has(GATE.name) ? [gateJudged()] : []),
     ...CUTS.filter(({ name }) => cut.has(name)).map(composeJob),
   ];
 }
@@ -647,6 +706,9 @@ function unitNamed(name: string): Unit {
       ? carriedUnit(tried)
       : carryUnit(tried, Number(part[2]), Number(part[3]), 0);
   }
+  if (shared?.[1] === GATE.name) {
+    return gateShareUnit(costsNow(), Number(shared[2]), Number(shared[3]), 0);
+  }
   if (shared !== null && sheet !== undefined) {
     return shareUnit(sheet, Number(shared[2]), Number(shared[3]), 0);
   }
@@ -657,7 +719,7 @@ function unitNamed(name: string): Unit {
     return found;
   }
   if (name === "gate" || name === BODIES) {
-    return gateUnit(none, name);
+    return name === BODIES ? bodiesUnit(none) : gateUnit(name, 0);
   }
   if (sheet !== undefined) {
     return wholeUnit(sheet, 0);
@@ -666,6 +728,9 @@ function unitNamed(name: string): Unit {
 }
 
 function jobNamed(name: string, stage: Stage): Job {
+  if (stage === "compose" && name === GATE.name) {
+    return gateJudged();
+  }
   if (stage === "compose") {
     const sheet = CUTS.find((one) => one.name === name);
     if (sheet === undefined) {

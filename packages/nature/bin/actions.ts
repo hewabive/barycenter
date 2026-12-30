@@ -949,6 +949,8 @@ try {
     })
     .sort((one, two) => one.start - two.start)
     .map(({ cells }) => rowOf(cells, width));
+  const gated = kinds.includes(BODIES) ? BODIES : "gate";
+  const found = kinds.includes(gated) ? gateFoundOf(jobs, gated) : null;
   const measured = measuredOf(results, jobs);
   const groups = checkUnitsNow()
     .filter(({ light }) => !light)
@@ -978,6 +980,7 @@ try {
     new Map([...reused.measured, ...measured]),
     new Map([...reused.spent, ...spent]),
     slow,
+    found?.pieces,
   );
   if (values.write && measured.size > 0) {
     writeFileSync(join(ROOT, COSTS_PATH), costsText(after));
@@ -1022,8 +1025,6 @@ try {
       writeFileSync(join(ROOT, path), text);
     }
   }
-  const gated = kinds.includes(BODIES) ? BODIES : "gate";
-  const found = kinds.includes(gated) ? gateFoundOf(jobs, gated) : null;
   const gateResult = resultOf(jobs, GATE.name);
   const gateKey = final.keys.get(GATE.name) ?? "";
   const accepted =
@@ -1062,9 +1063,8 @@ try {
   ];
   const standing = new Map([...final.keys, [GATE.name, acceptedKey], ["sweeps", final.sweeps]]);
   const recordedNames = [
-    ...[...ofKind("check").flatMap((job) => job.units), ...ofKind("gate")].map(
-      ({ name: one }) => one,
-    ),
+    ...ofKind("check").flatMap((job) => job.units.map(({ name: one }) => one)),
+    ...(gating ? [GATE.name] : []),
     ...(ofKind("sweeps").length > 0 ? ["sweeps"] : []),
   ];
   const now = new Map([...keysNow(), ["sweeps", sweepsKeyNow()]]);

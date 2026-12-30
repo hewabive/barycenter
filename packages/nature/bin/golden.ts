@@ -13,6 +13,7 @@ export interface GateFound {
   apart: number;
   printed: string[];
   seconds: number;
+  pieces: Record<string, number>;
 }
 
 export function goldenText(golden: Record<string, Golden>, groups: readonly string[]): string {

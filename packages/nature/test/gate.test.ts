@@ -15,6 +15,7 @@ import {
   type Row,
   STANDING,
 } from "../gate/compare.ts";
+import { type Held, lackOf, WHOLE } from "../gate/pieces.ts";
 import {
   BARE_GUARD,
   boundsOf,
@@ -35,6 +36,36 @@ function rowOf(change: Partial<Record<(typeof MEASURES)[number], number>>, kind 
   const cells = STANDING.map((measure, at) => change[measure] ?? SEA[1 + at]);
   return { name: "sea", cells: [kind, ...cells] };
 }
+
+test("the parts of the gate are judged only when they hold every system and group once, laid by the tree judged", () => {
+  const [key, node] = ["0123", "v1.2.3"];
+  const partWith = (names: string[], change: Partial<Held> = {}): Held => ({
+    key,
+    node,
+    seconds: 9,
+    pieces: names.map((name) => ({ name, seconds: 1, told: new Uint8Array() })),
+    ...change,
+  });
+  const [one, other] = [WHOLE.slice(0, 300), WHOLE.slice(300)];
+  const lack = (...parts: Held[]) => lackOf(parts, key, node);
+  assert.equal(lack(partWith(one), partWith(other)), null);
+  assert.equal(
+    lack(partWith(one), partWith(other.slice(1))),
+    `pieces missing: 1 of ${WHOLE.length}, ${other[0]}`,
+  );
+  assert.equal(
+    lack(partWith(other)),
+    `pieces missing: 300 of ${WHOLE.length}, ${one.slice(0, 5).join(", ")} and 295 more`,
+  );
+  assert.match(lack() ?? "", new RegExp(`^pieces missing: ${WHOLE.length} of ${WHOLE.length}, `));
+  assert.equal(lack(partWith(one), partWith(other), partWith([one[0]])), "pieces held twice: 1");
+  for (const change of [{ key: "4567" }, { node: "v1.2.4" }]) {
+    assert.equal(
+      lack(partWith(one), partWith(other, change)),
+      "parts laid by another tree or Node: 1 of 2",
+    );
+  }
+});
 
 test("a row within its tolerance has not moved", () => {
   assert.deepEqual(compared([rowOf({})], GOLDEN), []);
