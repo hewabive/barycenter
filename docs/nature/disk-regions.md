@@ -23,7 +23,7 @@ Tests: `packages/nature/test/accretion.test.ts`, `dusty.test.ts`, `dusty-cool.te
 - sigma Orionis was told by the width of the line as well: ours feed there over 10^-11, the least Fedele and others tell.
 - One star of 10^5.23 Suns, half of it in the far ultraviolet, lights Trumpler 37 (Okada and others 2012, their section 3.2). Its members, as deep as they are wide, stand in 110 Habing, 48 to 234 for two of three (computed here from 128 of them). 0.56 of ours of 0.4 to 2 Suns feed there at 4 million years, where 0.40 ± 0.05 do.
 - Ten disks of Upper Scorpius stand in 2.5 to 12 Habing (Anania and others 2025b, their table 2), under the 20 all are held in.
-- What they feed in Chamaeleon I is what the two fits of Manara and others (2017) give for that region from 0.25 to 0.6 and from 0.6 to 2 Suns, within their error of a rate, 0.35 of a power of ten. From 0.08 to 0.15 those that feed take 10^−9.79 Suns a year on the median, where the higher fit and that error allow 10^−9.9, a todo of issue #100 (computed here).
+- What falls onto ours that feed in Chamaeleon I, pairs with them, shines as onto the stars counted there and in Lupus from 0.4 to 0.8 and 0.7 to 1.4 Suns, as close as [disk-gas](disk-gas.md) asks (tested). From 0.1 to 0.2 it is 1.80 times as bright, a hair past the 1.78 allowed, a todo of issue #100.
 
 ## Stars that keep a disk
 

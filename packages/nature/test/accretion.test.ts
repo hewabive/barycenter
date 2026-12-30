@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SUN_MASS, YEAR } from "../src/physics.ts";
-import { CHAMAELEON, LUPUS, MEGAYEAR, manaraOf, TAURUS } from "../yardstick/regions.ts";
-import { DIMLY_LIT, diskRound, litCloudOf, medianOf, quantileOf, toldAt } from "./drawndisks.ts";
+import { FALLING, LUPUS, lightOf, MEGAYEAR, TAURUS } from "../yardstick/regions.ts";
+import {
+  assertLit,
+  DIMLY_LIT,
+  diskRound,
+  litCloudOf,
+  medianOf,
+  quantileOf,
+  toldAt,
+} from "./drawndisks.ts";
 
 const dimDisks = DIMLY_LIT.map((drawn, seed) =>
   diskRound(drawn, litCloudOf(seed + 1, LUPUS.light)),
@@ -68,24 +76,19 @@ test("what falls onto them falls with age from half a million years to five as H
   assert.ok(fall > slowest && fall < fastest, `${fall}`);
 });
 
-test("what falls onto stars above 0.3 Suns at two million years lies between the two fits of Manara and others 2017, within their error of a rate", async (t) => {
-  const rateBetween = (least: number, most: number) => {
-    const middle = medianOf(
-      dimDisks.filter(({ suns }) => suns >= least && suns < most).map(({ suns }) => suns),
-    );
-    const [low, high] = manaraOf(middle);
-    const median = medianOf(ratesAt(CHAMAELEON.age * MEGAYEAR, least, most));
-    assert.ok(median > low - 0.35 && median < high + 0.35, `${median}, not ${low} to ${high}`);
-  };
-  await t.test(
-    "from 0.4 to 0.8 Suns",
-    {
-      todo: "issue #100: they take in 10^-8.21 Suns a year on the median, where the most the fits and the error of a rate allow is 10^-8.25",
-    },
-    () => rateBetween(0.4, 0.8),
-  );
-  await t.test("from 0.8 to 1.25 Suns", () => rateBetween(0.8, 1.25));
-  await t.test("from 1.5 to 3 Suns", () => rateBetween(1.5, 3.01));
+test("what falls onto stars at two million years shines as in Lupus and Chamaeleon I over the table of Manara and others 2023, within the error of such light or of their middle", async (t) => {
+  for (const { suns, light } of FALLING) {
+    await t.test(`from ${suns.join(" to ")} Suns`, () => {
+      const lights = feedingAt(LUPUS.age * MEGAYEAR, ...suns).map((disk) =>
+        lightOf(
+          disk.suns,
+          LUPUS.age * MEGAYEAR,
+          toldAt(disk.fed, LUPUS.age * MEGAYEAR) / (SUN_MASS / YEAR),
+        ),
+      );
+      assertLit(medianOf(lights), light);
+    });
+  }
 });
 
 test("what falls onto stars of 0.15 Suns and up rises with their mass as Testi and others 2022 fit it in Lupus and Chamaeleon I, within their error", async (t) => {
@@ -100,20 +103,5 @@ test("what falls onto stars of 0.15 Suns and up rises with their mass as Testi a
     masses.reduce((sum, mass) => sum + (mass - meanMass) ** 2, 0);
   await t.test("at two million years", () => {
     assert.ok(rise > 1.2 - 0.4 && rise < 1.3 + 0.4, `${rise}`);
-  });
-});
-
-test("what falls onto those of the smallest stars that still feed is as Manara and others 2017 fit", async (t) => {
-  const smallest = dimDisks.filter(({ suns }) => suns >= 0.1 && suns < 0.2);
-  assert.ok(smallest.length > 0, "stars of 0.1 to 0.2 Suns");
-  const middle = medianOf(smallest.map(({ suns }) => suns));
-  const [low, high] = manaraOf(middle);
-  const rates = ratesAt(CHAMAELEON.age * MEGAYEAR, 0.1, 0.2);
-  assert.ok(rates.length > 0, "smallest stars that feed");
-  const todo =
-    "issue #100: they take in 10^-9.48 Suns a year on the median, where the most their fits and the error of a rate allow is 10^-9.85";
-  await t.test("from 0.1 to 0.2 Suns", { todo }, () => {
-    const median = medianOf(rates);
-    assert.ok(median > low - 0.35 && median < high + 0.35, `${median}`);
   });
 });

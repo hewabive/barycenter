@@ -6,6 +6,7 @@ import { gasDiskOf } from "../src/nebula.ts";
 import { SUN_MASS, YEAR } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
 import { born, MEGAYEAR } from "../yardstick/regions.ts";
+import type { Whole } from "../yardstick/verdict.ts";
 import { COARSE } from "./disks.ts";
 
 export const medianOf = (values: number[]) =>
@@ -22,6 +23,12 @@ export const assertCounted = (seen: boolean[], share: number, error: number) => 
     found >= least && found < most,
     `${found} with a scatter of ${scatter}, not ${share} within ${error}, from ${least} to ${most}`,
   );
+};
+
+const LIGHT_ERROR = 10 ** 0.25;
+export const assertLit = (light: number, { value, low, high }: Whole) => {
+  const [least, most] = [Math.min(value / LIGHT_ERROR, low), Math.max(LIGHT_ERROR * value, high)];
+  assert.ok(light >= least && light <= most, `${light} Suns, not ${least} to ${most}`);
 };
 
 export const litCloudOf = (seed: number, light: number) => {

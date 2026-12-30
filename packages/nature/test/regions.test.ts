@@ -9,10 +9,11 @@ import {
   BY_MASS,
   CHAMAELEON,
   diskUnder,
+  FALLING,
   FEEDING,
   KIN,
+  lightOf,
   MEGAYEAR,
-  manaraOf,
   ORION,
   readIn,
   SMALLEST,
@@ -23,9 +24,12 @@ import {
 } from "../yardstick/regions.ts";
 import { ASKS, DRAWS, GROUPS, linesOf } from "../yardstick/sheet.ts";
 import { boundOf, type Found, whereAt, whereOver } from "../yardstick/verdict.ts";
-import { assertCounted, medianOf } from "./drawndisks.ts";
+import { assertCounted, assertLit, medianOf } from "./drawndisks.ts";
 
 const AU = ASTRONOMICAL_UNIT;
+const PAIRED = [0.1, 0.4, 0.7];
+const SMALLEST_TODO =
+  "issue #100: what falls onto those of 0.1 to 0.2 Suns shines 1.80 times as counted on the median, where the error of such light allows 1.78";
 
 const foundOf = (share: number, count = 300): Found => ({
   age: 1,
@@ -164,21 +168,18 @@ test("stars and pairs in the light of Chamaeleon I keep disks by their mass as L
   }
 });
 
-const LIGHTEST_TODO =
-  "issue #100: those that feed take 10^-9.73 Suns a year on the median, where the most their fits and the error of a rate allow is 10^-9.9";
-
-test("stars and pairs in the light of Chamaeleon I take what Manara and others 2017 fit there, within their error of a rate", async (t) => {
-  const bins: [number, number][] = [SMALLEST.suns, [0.25, 0.6], [0.6, 2]];
-  for (const suns of bins) {
+test("what falls onto stars and pairs in the light of Chamaeleon I shines as there and in Lupus, within the error of such light or of their middle", async (t) => {
+  for (const { suns, light } of FALLING.filter(({ suns: [least] }) => PAIRED.includes(least))) {
     const stars = seenIn(CHAMAELEON.light, CHAMAELEON.age, suns).filter(
       ({ fed }) => fed > SMALLEST.over(),
     );
     assert.ok(stars.length > 0, `stars from ${suns.join(" to ")} Suns that feed`);
-    const todo = suns === SMALLEST.suns ? LIGHTEST_TODO : undefined;
+    const todo = suns[0] === PAIRED[0] ? SMALLEST_TODO : undefined;
     await t.test(`from ${suns.join(" to ")} Suns`, { todo }, () => {
-      const [low, high] = manaraOf(medianOf(stars.map((star) => star.suns)));
-      const median = medianOf(stars.map(({ fed }) => Math.log10(fed)));
-      assert.ok(median > low - 0.35 && median < high + 0.35, `${median}, not ${low} to ${high}`);
+      assertLit(
+        medianOf(stars.map((star) => lightOf(star.suns, CHAMAELEON.age * MEGAYEAR, star.fed))),
+        light,
+      );
     });
   }
 });

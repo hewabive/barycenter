@@ -8,6 +8,7 @@ export interface Sheets {
   regions: string;
   solar: string;
   page: string;
+  gas: string;
   given: string;
   birth: string;
   end: string;
@@ -257,6 +258,16 @@ function pageOf(
   );
 }
 
+function gasOf(page: string, { row, theirs }: Extract<Ours, { sheet: "gas" }>): Reading {
+  const [read] = readsOf(page, row, OURS, 0);
+  return {
+    theirs: `${wholeShown(theirs)} Suns`,
+    ours: `${shown(read.value)}, told on \`docs/nature/disk-gas.md\``,
+    factor: read.value / theirs.value,
+    where: whereIs(read, theirs),
+  };
+}
+
 const LIT = {
   birth: { path: "docs/nature/disk-birth.md", told: (age: number) => `by clock ${age}` },
   end: { path: "docs/nature/disk-end.md", told: (age: number) => `over ${age} million years` },
@@ -384,6 +395,8 @@ export function readingOf({ held, ours }: Entry, sheets: Sheets): Reading {
       return regionOf(sheets.regions, ours);
     case "page":
       return pageOf(sheets.page, ours);
+    case "gas":
+      return gasOf(sheets.gas, ours);
     case "given":
       return givenOf(sheets.given, ours);
     case "birth":

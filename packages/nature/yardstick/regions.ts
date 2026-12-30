@@ -17,7 +17,7 @@ import { createRandom, type Random } from "../src/random.ts";
 import { KIN_EDGE } from "../src/system.ts";
 import { type Fineness, ROUGH, SHELTERED } from "../src/viscous.ts";
 import { COARSE } from "../test/disks.ts";
-import type { Share } from "./verdict.ts";
+import type { Share, Whole } from "./verdict.ts";
 
 export interface History {
   bared: number;
@@ -101,13 +101,25 @@ export const leastSeenOf = (suns: number, time: number) => {
   return (LINE.freed * falling * radius) / (GRAVITY * mass) / (SUN_MASS / YEAR);
 };
 const leastWideOf = () => 1e-11;
+export const lightOf = (suns: number, time: number, fed: number) => {
+  const mass = suns * SUN_MASS;
+  const { radius } = lifeIn(mass, 0, time);
+  return (GRAVITY * mass * fed * (SUN_MASS / YEAR)) / (LINE.freed * radius) / SUN_GLOW;
+};
 
 const SUNLIKE = { suns: [0.25, 2] satisfies [number, number], over: leastSeenOf };
-export const manaraOf = (suns: number) => {
-  const mass = Math.log10(suns);
-  const broken = mass < -0.53 ? -6.45 + 4.31 * mass : -8.44 + 0.56 * mass;
-  return [Math.min(broken, -8.1 + 2.3 * mass), Math.max(broken, -8.1 + 2.3 * mass)];
-};
+export interface Falling {
+  suns: [number, number];
+  stars: number;
+  light: Whole;
+}
+export const FALLING: Falling[] = [
+  { suns: [0.1, 0.2], stars: 42, light: { value: 1.02e-3, low: 8.1e-4, high: 1.26e-3 } },
+  { suns: [0.2, 0.4], stars: 20, light: { value: 0.0158, low: 6.3e-3, high: 0.0214 } },
+  { suns: [0.4, 0.8], stars: 45, light: { value: 0.0331, low: 0.0166, high: 0.0437 } },
+  { suns: [0.7, 1.4], stars: 22, light: { value: 0.0794, low: 0.049, high: 0.12 } },
+  { suns: [1.5, 3.01], stars: 5, light: { value: 0.589, low: 0.0513, high: 0.912 } },
+];
 
 export const SMALLEST = { suns: [0.08, 0.15] satisfies [number, number], over: () => 1e-12 };
 

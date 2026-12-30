@@ -1,3 +1,4 @@
+import { FALLING } from "./regions.ts";
 import type { Whole } from "./verdict.ts";
 
 export const FLOORS = [
@@ -29,6 +30,7 @@ export type Ours =
   | { sheet: "forming" | "stars"; row: string; whole?: Whole; shown?: string; unlike?: string }
   | { sheet: "regions"; row: string; unlike?: true }
   | { sheet: "page"; row: string; theirs: Whole; ages: [number, number]; among?: number }
+  | { sheet: "gas"; row: string; theirs: Whole }
   | Given
   | Lit
   | { sheet: "census"; hits: string; of: string; theirs: Whole }
@@ -173,6 +175,26 @@ const dusty = (
       ages,
     });
   });
+
+const PARTED: Record<number, number> = { 0.2: 0.8, 0.4: 0.21, 0.7: 0.26 };
+const falling = FALLING.flatMap(({ suns: [least, most], stars, light }) =>
+  PARTED[least] === undefined
+    ? []
+    : [
+        lone(
+          `falling-${least}`,
+          2,
+          "B",
+          ["Manara and others 2023"],
+          `the light of the gas that falls onto ${stars} stars of Lupus and Chamaeleon I, limits taken as less; the two regions part by ${PARTED[least]} of a power of ten; ours are told on a page and not made by a command`,
+          { sheet: "gas", row: `${least} to ${most}`, theirs: light },
+          {
+            looked:
+              "the wind was let pull harder as the gas goes and judged by what falls onto these stars, and left as it was",
+          },
+        ),
+      ],
+);
 
 const STIRRED: Spent = {
   constant: "HEAVY",
@@ -556,14 +578,7 @@ const DISKS: Entry[] = [
     },
     { asks: "law" },
   ),
-  lone(
-    "rates",
-    2,
-    "C",
-    ["Hartmann and others 1998", "Manara and others 2023", "Testi and others 2022"],
-    "light turned to a rate by a model of the flow; compare the light of the falling gas",
-    { sheet: "none", where: "on `docs/nature/disk-regions.md` and `docs/nature/disk-gas.md`" },
-  ),
+  ...falling,
   lone(
     "dust-masses",
     2,

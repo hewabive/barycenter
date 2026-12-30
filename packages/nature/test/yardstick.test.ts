@@ -26,6 +26,7 @@ const REGIONS = new URL("../../../docs/nature/disk-regions.md", import.meta.url)
 const BIRTH = new URL("../../../docs/nature/disk-birth.md", import.meta.url);
 const END = new URL("../../../docs/nature/disk-end.md", import.meta.url);
 const LIGHT = new URL("../../../docs/nature/disk-light.md", import.meta.url);
+const GAS = new URL("../../../docs/nature/disk-gas.md", import.meta.url);
 const NATURE = new URL("../", import.meta.url);
 const textOf = (path: string) => readFileSync(new URL(path, NATURE), "utf8");
 
@@ -63,6 +64,12 @@ const SHEETS: Sheets = {
     "| 0.2  | 0.4, 0.01, 0.002       | 0.6, 0.6, 0.6 | 0.5, 0.02, 0.002        | 0.6, 0.6, 0.6     | 0.1, 0.9, 0.9        | 0, 0.4, 0.8                    |",
     "| 0.5  | 0.1, 0.02, 0.002       | 0.6, 0.6, 0.6 | 1, 0.2, 0.02            | 0.6, 0.6, 0.6     | 0.1, 0.9, 0.9        | 0, 0.7, 0.8                    |",
     "| 1    | 0.1, 0.02, 9           | 0.6, 0.6, 0.6 | 0.1, 0.02, 9            | 0.6, 0.6, 0.6     | 0, 0.9, 0.9          | 0, 0, 0.8                      |",
+  ].join("\n"),
+  gas: [
+    "| Falling | ours | error |",
+    "| ------- | ---- | ----- |",
+    "| dim     | 0.1  | 0.02  |",
+    "| lit     | 9    | 0.02  |",
   ].join("\n"),
   given: [
     "| In given disks | ours over theirs | scatter | least to most | by carbon | scatter by carbon |",
@@ -324,6 +331,25 @@ test("a known disk is judged by the middle of its places against the scatter amo
     ],
   );
   assert.deepEqual(rows[2].span, [0.001, 9]);
+});
+
+test("the light of falling gas is read on the page of the gas and judged by its middle, and the page tells every row of it", () => {
+  const theirs = { value: 1, low: 0.9, high: 1.1 };
+  const lit = (row: string) => entryOf(row, 2, { ours: { sheet: "gas", row, theirs } });
+  assert.deepEqual(verdictsOf([lit("dim"), lit("lit")]), { dim: "out", lit: "out" });
+  assert.equal(boardOf([lit("lit")], SHEETS).rows[0].factor, 9);
+  const { rows } = boardOf(
+    LIST.filter(({ ours }) => ours.sheet === "gas"),
+    { ...SHEETS, gas: readFileSync(GAS, "utf8") },
+  );
+  assert.deepEqual(
+    rows.map(({ entry: { ours }, factor }) => ["row" in ours && ours.row, (factor ?? 0) > 0]),
+    [
+      ["0.2 to 0.4", true],
+      ["0.4 to 0.8", true],
+      ["0.7 to 1.4", true],
+    ],
+  );
 });
 
 test("the pages of the regions, of the birth, of the end and of given disks tell what stands in the list, by both makes of grains", () => {
