@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sharing, spent } from "../census/claims/measures.ts";
-import { arranged } from "../src/arranged.ts";
+import { arranged, sweptShare } from "../src/arranged.ts";
 import { zonedClimate } from "../src/bands.ts";
 import { GROWN_MOST } from "../src/disks.ts";
 import { hardOf, ionizingOf, SUN_IONIZING, starSent, windOf } from "../src/glare.ts";
@@ -30,6 +30,7 @@ import {
   seaCover,
   shareOf,
   sketchSystem,
+  solarSketch,
   spinOf,
   starborn,
   stocked,
@@ -63,6 +64,7 @@ import {
   YEAR,
   yearOf,
 } from "../src/physics.ts";
+import { sweepTimeOf } from "../src/planets.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { firstZero } from "../src/solve.ts";
 import { lockOf } from "../src/tides.ts";
@@ -353,7 +355,11 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
         const before = index === 0 ? null : around[index - 1];
         const edge = before === null ? own(body.id) : before.orbit + reach(before.id);
         const clear = child.orbit - reach(child.id) > edge;
-        assert.ok(clear, `${label}, ${before?.name}, ${child.name}`);
+        const [crowded, close] = [child, before].map(
+          (kin) => kin !== null && sweptShare(system.bodies, kin) < 1,
+        );
+        const kept = crowded && close && before !== null ? child.orbit >= before.orbit : clear;
+        assert.ok(kept, `${label}, ${before?.name}, ${child.name}`);
         assert.equal(child.day === child.year, child.physics.day === child.physics.year, label);
       });
       for (const other of system.bodies) {
@@ -466,6 +472,72 @@ test("orbits that lie close are drawn close, and the gaps between groups stay", 
     assert.ok(free(inner, outer) > 0.4 && free(inner, outer) < 0.6, `${free(inner, outer)}`);
   }
   assert.ok(free(three, far) > 10 * free(one, two), `${free(three, far)}`);
+});
+
+test("the time a body takes to sweep its orbit is that of Margot 2015", () => {
+  const table = [
+    [317.9, 5.2, 4.0e4],
+    [95.19, 9.54, 6.1e3],
+    [0.815, 0.723, 9.5e2],
+    [1, 1, 8.1e2],
+    [14.54, 19.19, 4.2e2],
+    [17.15, 30.07, 3.0e2],
+    [0.055, 0.387, 1.3e2],
+    [0.107, 1.524, 5.4e1],
+    [1.6e-4, 2.77, 4.0e-2],
+    [2.2e-3, 39.5, 2.8e-2],
+    [2.8e-3, 67.7, 2.0e-2],
+  ];
+  for (const [mass, orbit, margin] of table) {
+    const time = sweepTimeOf(mass * EARTH_MASS, orbit * ASTRONOMICAL_UNIT, SUN_MASS);
+    const told = ((1e10 * YEAR) / time) ** 0.75;
+    assert.ok(Math.abs(told / margin - 1) < 0.05, `${mass} at ${orbit}: ${told} for ${margin}`);
+  }
+});
+
+test("bodies too light to sweep their orbit share one lane between those that do", () => {
+  const { bodies } = solarSketch("R0", {});
+  const [sun, earth, mars, pluto] = ["Sun", "Earth", "Mars", "Pluto"].map((name) => {
+    const body = bodies.find((one) => one.name === name);
+    assert.ok(body !== undefined, name);
+    return body;
+  });
+  const suited = bodies.filter(({ parent }) => parent === sun.id);
+  assert.deepEqual(
+    suited.filter((body) => sweptShare(bodies, body) < 1).map(({ name }) => name),
+    ["Pluto"],
+  );
+  const [now, late] = [1, 10].map((times) => {
+    const older = bodies.map((body) => ({
+      ...body,
+      physics: { ...body.physics, age: times * body.physics.age },
+    }));
+    return sweptShare(older, older[pluto.id]);
+  });
+  assert.ok(now > 0 && now < 0.01 && Math.abs(late / now - 10) < 1e-9, `${now}, ${late}`);
+  const placed = (body: Body, id: number, orbit: number): Body => ({
+    ...body,
+    id,
+    parent: 0,
+    physics: { ...body.physics, orbit, year: yearOf(orbit, sun.physics.mass) },
+  });
+  const { radius, orbit, year, day } = earth.physics;
+  const [near, far] = [1, 1.2].map((share) => share * orbit);
+  const drawn = (many: number) => {
+    const crowd = Array.from({ length: many }, (_, index) =>
+      placed(pluto, index + 3, near + ((index + 1) / (many + 1)) * (far - near)),
+    );
+    const heads = [placed(earth, 1, near), placed(mars, 2, far)];
+    return arranged([sun, ...heads, ...crowd], { radius, orbit, year, day });
+  };
+  const [few, many] = [drawn(1), drawn(60)];
+  assert.ok(many[2].orbit - many[1].orbit < few[2].orbit - few[1].orbit + 1e-3);
+  many.slice(3).forEach((body, index) => {
+    const label = `${index}: ${body.orbit}`;
+    assert.ok(body.orbit - body.radius > many[1].orbit + many[1].radius, label);
+    assert.ok(body.orbit + body.radius < many[2].orbit - many[2].radius, label);
+    assert.ok(index === 0 || body.orbit > many[index + 2].orbit, label);
+  });
 });
 
 test("a void about a small star is drawn narrower, and the orbits beyond it keep their gaps", () => {

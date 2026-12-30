@@ -33,6 +33,7 @@ import {
   starborn,
   stoodOf,
   swayOf,
+  sweptShare,
   thinningOf,
   wrapped as wrappedIn,
   YEAR,
@@ -981,6 +982,7 @@ export function createSpace(
       minor,
       oval,
       about: source.id,
+      swept: real ? 1 : sweptShare(system.bodies, source),
       reach: Math.abs(share) * source.orbit,
       middle: new Vector3(),
       anomaly: 0,
@@ -1017,9 +1019,16 @@ export function createSpace(
     return sway >= SWAY_LEAST ? [own, traced(body, -sway)] : [own];
   });
 
+  let pointed: number | null = null;
+  const point = (id: number | null) => {
+    pointed = id;
+    stale = true;
+  };
   const names = looks.map((look) => {
     const name = el("button", { class: "label body", type: "button" }, look.body.name);
     name.addEventListener("click", () => attend(look.body.id));
+    name.addEventListener("pointerenter", () => point(look.body.id));
+    name.addEventListener("pointerleave", () => point(null));
     labels.append(name);
     return name;
   });
@@ -1223,6 +1232,8 @@ export function createSpace(
   const eye = new Vector3();
   const probes: { frame: Group; radius: number }[] = [];
   const lookOf = (id: number): Look | null => (id < looks.length ? looks[id] : null);
+  const holds = (id: number, held: number | null): boolean =>
+    held !== null && (held === id || holds(id, lookOf(held)?.body.parent ?? null));
   const frameOf = (id: number) => lookOf(id)?.frame ?? probes[id - looks.length].frame;
   const girthOf = (id: number) => lookOf(id)?.body.radius ?? probes[id - looks.length].radius;
 
@@ -2113,7 +2124,9 @@ export function createSpace(
         .applyMatrix4(world.matrixWorld)
         .distanceTo(camera.position);
       const size = (track.reach * pixels) / Math.max(gap, 1e-6);
-      track.material.opacity = TRACK_SHADE * (1 - chart) * ramp(size, TRACK_GONE, TRACK_FULL);
+      const whole = track.about === pointed || holds(track.about, shift.to);
+      track.material.opacity =
+        TRACK_SHADE * (whole ? 1 : track.swept) * (1 - chart) * ramp(size, TRACK_GONE, TRACK_FULL);
       track.line.visible = gaze.tracks && track.material.opacity > 0;
       if (track.line.visible && track.drawn !== track.anomaly) {
         const sine = Math.sin(track.anomaly);

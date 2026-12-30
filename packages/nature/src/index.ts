@@ -1,4 +1,4 @@
-export { ORBIT_POWER, TIME_POWER } from "./arranged.ts";
+export { ORBIT_POWER, sweptShare, TIME_POWER } from "./arranged.ts";
 export { deckShare } from "./bands.ts";
 export { stirringOf } from "./braking.ts";
 export { FLAWS, type Flaw, type Found, flawsOf, flawsOfBody, groundedOf } from "./consistency.ts";

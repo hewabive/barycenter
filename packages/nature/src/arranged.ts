@@ -1,10 +1,11 @@
 import { wideOf } from "./companions.ts";
 import { lobeOf } from "./pairs.ts";
-import { lightAt, seenRadius, starborn, yearOf } from "./physics.ts";
+import { circledMassOf, lightAt, seenRadius, starborn, yearOf } from "./physics.ts";
+import { sweepTimeOf } from "./planets.ts";
 import * as Real from "./real.ts";
 import { schemed } from "./schemed.ts";
 import { smooth } from "./spans.ts";
-import { trim, trimUp } from "./trims.ts";
+import { trim, trimDown, trimUp } from "./trims.ts";
 import type { Body, Disk, Lane } from "./types.ts";
 
 export interface Anchor {
@@ -34,6 +35,25 @@ function clearing(value: number, least: number): number {
   return kept >= least ? kept : trimUp(least);
 }
 
+const sunny = ({ parent, physics }: Body): boolean => parent === null || starborn(physics);
+
+const pathOf = ({ physics }: Body): number => physics.orbit;
+
+const onPathOf = (bodies: Body[], { id }: Body): Body[] =>
+  bodies.filter((other) => other.id === id || other.shared?.with === id);
+
+export function sweptShare(bodies: Body[], body: Body): number {
+  const { parent, shared } = body;
+  if (parent === null || sunny(body) || !sunny(bodies[parent])) {
+    return 1;
+  }
+  const kin = onPathOf(bodies, shared === null ? body : bodies[shared.with]);
+  const shares = kin.map(
+    ({ physics }) => physics.age / sweepTimeOf(physics.mass, physics.orbit, circledMassOf(physics)),
+  );
+  return Math.min(1, Math.max(...shares));
+}
+
 export function arranged(bodies: Body[], anchor: Anchor): Body[] {
   const radius = bodies.map((body) =>
     Real.pow(seenRadius(body.physics) / anchor.radius, SIZE_POWER),
@@ -50,8 +70,8 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
       : (smooth(SNUG[0], SNUG[1], star.lobe) * radius[star.id]) /
         (lobeOf(star.physics.mass / other.physics.mass) * star.lobe);
   const reach = (id: number): number => {
-    const { physics, parent } = bodies[id];
-    const sun = parent === null || starborn(physics);
+    const { physics } = bodies[id];
+    const sun = sunny(bodies[id]);
     const drawn = (span: number) =>
       sun
         ? ANCHOR_ORBIT * Real.pow(span / anchor.orbit, ORBIT_POWER)
@@ -67,12 +87,16 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
     const wideRoom = sun ? STAR_ROOM : CLEARANCE;
     let edge = own;
     let last: number | null = null;
-    const beyond = (at: number, room: number) =>
-      Math.max(own * room, last === null ? 0 : edge + Math.max(gap, drawn(at) - drawn(last)));
+    const beyond = (at: number, room: number, held: number) =>
+      Math.max(own * room, held, last === null ? 0 : edge + Math.max(gap, drawn(at) - drawn(last)));
     const belts = sun ? physics.disks : physics.disks.filter((disk) => disk.lasts === 0);
+    const children = bodies.filter((child) => child.parent === id && child.shared === null);
+    const crowd = children
+      .filter((child) => sweptShare(bodies, child) < 1)
+      .sort((left, right) => pathOf(left) - pathOf(right));
     const around = [
-      ...bodies
-        .filter((child) => child.parent === id && child.shared === null)
+      ...children
+        .filter((child) => !crowd.includes(child))
         .map((child) => ({ at: child.physics.orbit, child, belt: null, lane: null })),
       ...belts.flatMap((belt) => {
         const lane = { inner: 0, outer: 0, year: turn(belt, physics.mass) };
@@ -83,36 +107,71 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
         ];
       }),
     ].sort((left, right) => left.at - right.at);
-    const first = sun && around.length > 0 ? drawn(around[0].at) : 0;
+    const nearest = [...around.slice(0, 1).map(({ at }) => at), ...crowd.slice(0, 1).map(pathOf)];
+    const first = sun && nearest.length > 0 ? drawn(Math.min(...nearest)) : 0;
     const drawnIn = Math.max(0, first - Math.sqrt(first * HOLLOW * own));
     const placed = (at: number) => drawn(at) - drawnIn;
+    const crowdBelow = (at: number) => {
+      const within = crowd.filter((child) => pathOf(child) < at);
+      const paths = crowd.splice(0, within.length).map((child) => ({
+        path: pathOf(child),
+        kin: onPathOf(bodies, child),
+      }));
+      const span = Math.max(0, ...paths.flatMap(({ kin }) => kin.map((body) => reach(body.id))));
+      const from = last === null ? null : drawn(last);
+      const least = trimUp((last === null ? own * CLEARANCE : edge + gap / 2) + span);
+      const goalOf = (path: number, most: number) =>
+        from === null
+          ? placed(path)
+          : at === Number.POSITIVE_INFINITY
+            ? Math.max(placed(path), least + drawn(path) - from)
+            : least + ((most - least) * (drawn(path) - from)) / (drawn(at) - from);
+      return {
+        room: paths.length === 0 ? 0 : least + gap + span,
+        lay(end: number) {
+          const most = Number.isFinite(end) ? trimDown(end - gap / 2 - span) : end;
+          for (const { path, kin } of paths) {
+            const drawnAt = Math.min(most, Math.max(least, trim(goalOf(path, most))));
+            for (const body of kin) {
+              orbit[body.id] = drawnAt;
+            }
+            edge = drawnAt + span;
+          }
+        },
+      };
+    };
     for (const { at, child, belt, lane } of around) {
+      const { room: held, lay } = crowdBelow(at);
       if (child !== null) {
-        const sharers = bodies.filter((other) => other.shared?.with === child.id);
-        const span = Math.max(reach(child.id), ...sharers.map((other) => reach(other.id)));
-        const wide = Math.max(radius[child.id], ...sharers.map((other) => radius[other.id]));
+        const kin = onPathOf(bodies, child);
+        const span = Math.max(...kin.map((other) => reach(other.id)));
+        const wide = Math.max(...kin.map((other) => radius[other.id]));
         const star = starborn(child.physics);
         const room = star ? wideRoom : CLEARANCE;
         const spare = (room - 1) * Math.max(0, wide - own);
-        const clear = beyond(at, room) + span + spare;
+        const clear = beyond(at, room, held) + span + spare;
         const tight = star ? Math.max(snug(child, bodies[id]), snug(bodies[id], child)) : 0;
         orbit[child.id] = clearing(Math.max(placed(at), clear, tight), clear);
-        for (const other of sharers) {
+        for (const other of kin) {
           orbit[other.id] = orbit[child.id];
         }
+        lay(orbit[child.id] - span - spare);
         edge = orbit[child.id] + span + spare;
       } else if (belt !== null) {
-        const clear = beyond(at, wideRoom);
+        const clear = beyond(at, wideRoom, held);
         lane.inner = clearing(Math.max(placed(at), clear), clear);
+        lay(lane.inner);
         edge = lane.inner;
       } else {
-        const clear = beyond(at, wideRoom);
+        const clear = beyond(at, wideRoom, held);
         lane.outer = clearing(clear, clear);
+        lay(lane.outer);
         edge = lane.outer;
       }
       last = at;
     }
-    return around.length === 0 ? own : edge;
+    crowdBelow(Number.POSITIVE_INFINITY).lay(Number.POSITIVE_INFINITY);
+    return children.length + belts.length === 0 ? own : edge;
   };
   for (const body of bodies) {
     if (body.parent === null) {
