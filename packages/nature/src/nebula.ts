@@ -96,7 +96,7 @@ export const RISING = {
 export const sentOf = (mass: number) =>
   FALLING.whole * mass * Real.pow(mass / SUN_MASS, -FALLING.lighter);
 const ENVELOPE_CUTS = 64;
-const SHARED = { held: 0.3, near: 1e-3, rounds: 300 };
+const SHARED = { held: 0.3, near: 1e-3, rounds: 300, least: 1e-12 };
 const DROPPING = (Math.PI * Real.pow(FALLING.within, 1.5)) / (2 * Math.sqrt(2 * GRAVITY));
 const ROOM = 2;
 const TRUNCATION = {
@@ -249,7 +249,11 @@ const gatheredOf = (tallies: Tally[], passedBy: Tally, untouched: boolean): Sent
 
 export function sentTo(masses: number[], lots?: number[]): Sent {
   const tallies = masses.map((mass, at): Tally => {
-    const sent = sentOf(mass) * (lots?.[at] ?? 1);
+    const lot = lots?.[at] ?? 1;
+    if (lot < SHARED.least) {
+      return () => 0;
+    }
+    const sent = sentOf(mass) * lot;
     const { leftAt } = envelopeOf(sent, halfLifeOf(sent));
     const all = leftAt(0);
     return (time) => (sent * (all - leftAt(time))) / all;

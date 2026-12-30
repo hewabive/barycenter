@@ -25,6 +25,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
+import { missesOf } from "../src/solve.ts";
 import { DRIVE } from "../src/torque.ts";
 import {
   blownInOf,
@@ -173,6 +174,14 @@ const ringedIn =
     );
     return { round, sides, each, onStars };
   };
+
+test("a cloud of a pair of which under 10^-12 is to fall sends nothing, and no search misses for it", () => {
+  const masses = [SUN_MASS, 0.5 * SUN_MASS];
+  const { made: sent, misses } = missesOf(() => sentTo(masses, [1, 1e-22]));
+  assert.deepEqual([...misses], []);
+  assert.equal(sent.tallies[1](Number.POSITIVE_INFINITY), 0);
+  near(sent.whole, sentOf(masses[0]), 1e-12, "what is sent");
+});
 
 test("the clouds of a pair send so much that each star ends with the mass it is drawn with, or both together where the gas that crosses to the lighter is more than it weighs", async (t) => {
   for (const [name, one, other, apart, stretch] of [...PAIRS, UNEVEN]) {

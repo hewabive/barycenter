@@ -355,7 +355,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   const comingAt = (at: number) => (infall === undefined ? 0 : comingTo(infall, at));
 
   const fallIn = () => {
-    if (infall === undefined || (steps > 0 && falling === 0)) {
+    if (infall === undefined || (poured > 0 && falling === 0)) {
       return;
     }
     const fall = fallOf(infall, time, time + step);
