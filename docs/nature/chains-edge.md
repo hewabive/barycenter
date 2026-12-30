@@ -1,8 +1,8 @@
 # Chains at the edge of the gas
 
-The gas of a disk ends at its inner edge and thins where its heat stirs it ([disk-gas](disk-gas.md), [disk-drive](disk-drive.md)). Bodies that sink pile up there, and those outside press on those inside through their resonances ([chains](chains.md)). A stretched orbit that reaches over the edge feels gas on a part of its round, and that pushes it out.
-Code: `packages/nature/src/viscous.ts` (`aroundOf`), `cores.ts` (`SWEPT`, `haltOf`, `weakenedOf`), `forming.ts` (`roundOf`, `SYNC`), `encounters.ts` (`besideOf`).
-Tests: `packages/nature/test/chains.test.ts`, on the starts of `chained.ts`.
+The gas of a disk ends at its inner edge, where the field of its star holds it off. Between that and the hot edge its heat stirs it and it is up to 14 times thinner ([disk-gas](disk-gas.md), [disk-drive](disk-drive.md)). Bodies that sink pile up at both, and those outside press on those inside through their resonances ([chains](chains.md)). A stretched orbit that reaches over the edge feels gas on a part of its round, and that pushes it out.
+Code: `packages/nature/src/riding.ts` (`riddenOf`), `viscous.ts` (`aroundOf`), `cores.ts` (`SWEPT`, `haltOf`, `weakenedOf`), `forming.ts` (`roundOf`, `ride`, `follow`), `encounters.ts` (`besideOf`).
+Tests: `packages/nature/test/riding.test.ts`, `chains.test.ts`, on the starts of `chained.ts`.
 
 ## The push of a stretched orbit
 
@@ -11,44 +11,60 @@ Tests: `packages/nature/test/chains.test.ts`, on the starts of `chained.ts`.
 - The paper disagrees with itself: the push of its equation 14 is half that of its equations 3 and 13. Equation 3 is taken. Followed body by body with it, an edge of 0.01 of its distance holds four planets of one mass whose rounding is a thousand times faster than their fall, and a fifth pushes the first in, as in their figure 6; with half the push it holds six (computed here).
 - No factor for a body faster than sound is laid on it, as they lay none. The torque of [migration](migration.md) acts beside it, faded by the stretch. The part of that torque that the rising surface gives holds a round body, and this push a stretched one.
 - A body inside the edge, or so near that it would draw on the hole, feels no torque of migration (`haltOf`). It feels this push, and is rounded, as far as its round leads through gas. That gas is thinned by the share its own neighbours leave where the body stands, and inside the edge, where there is none to lose, not at all.
-- A chain settles where its pace turns, as a lone body does ([cores](cores.md)): the place where the shares of its members' torques sum to nought is closed in on, all their orbits moved by one share (`carriedBy`), to 10^-10 of the distance (`SYNC.rest`; chosen for play), so that the count of trials leaves no leap of its own.
-- That pace is asked half a step on, but no farther than the gas can touch the chain: out to the outer end of the disk, and in to where its outermost member is at half the inner edge, as no ellipse reaches twice its orbit (`FARTHEST`; derived). A chain the edge has left behind goes back to it, in gas 100 times fuller too (tested).
-- At each place asked the chain has the stretches it would rest with there (`restedOf`), as the push at the edge hangs on them. With those it began the round with, a pair leaps past its place and back by a fifth of its distance, and each leap makes a last digit 80 to 1000 times larger (computed here).
-- `returning` ([chains](chains.md)) is asked only of a chain with a swing that grows without it, or has grown. Away from an edge it can be below nought and raise a growth: in three starts of Izidoro and others it made one so in 3 of 11 thousand askings, of under 2·10^-6 a year (computed here).
-- It goes to that place by its pace, however far off the place is (tested). Nothing asks if a chain stands: a yes or no there parts two runs that differ by a last digit. A round is cut by how far the chain comes in it, so one at its place shortens no steps.
-- A round carries it by the gas of its start. Once the gas has changed, it goes on for half the round by the new gas, less what the old would have moved it (`follow`; derived here, as Heun's step). So it is led on before its links are judged, as past its place its members draw apart, and before the turn asks who has met or passed a resonance, so what it is carried past merges or is caught (`meet`; tested).
-- A body a chain takes up stands no longer for itself, so once let go it moves by steps cut to its drift.
-- For given masses there is one such place that holds. Each member is pushed out only in a narrow band at the edge, so the sum can be nought once for each member there; but with any but the innermost in the band those inside it are pulled in, and the link to them is drawn apart and lets go (derived here).
+- A swing of a chain ([chains](chains.md)) moves its orbits to and fro, and a member whose pace falls by r an e-fold of its orbit takes r/2 off the growth by its share in that motion (`returning`; derived here; tested on the averaged motion, in full to 6 percent). It is asked only of a chain with a swing that grows without it, or has grown. Away from an edge it can be below nought and raise a growth: in three starts of Izidoro and others it made one so in 3 of 11 thousand askings, of under 2·10^-6 a year (computed here).
+- For given masses there is one place that holds a chain. Each member is pushed out only in a narrow band at the edge, so the sum can be nought once for each member there; but with any but the innermost in the band those inside it are pulled in, and the link to them is drawn apart and lets go (derived here).
 
-## Inside the edge
+## A chain breathes at the edge
+
+- A stretched chain is pushed out, is rounded there, sinks, and is pressed and stretched again. Its place and its stretch are two numbers that change by what the gas does at both ([chains](chains.md)), so it either winds down to a rest or goes round one closed way, a breath (`riddenOf`; derived here).
+- Chains out of made disks, followed in full with the same torques in gas that stays, breathe so (years, AU, root mean square of the second member's stretch; computed here):
+
+| Members | Breath, ride | Followed      | Place, ride | Followed          | Stretch, ride | Followed        |
+| ------- | ------------ | ------------- | ----------- | ----------------- | ------------- | --------------- |
+| 6       | 1100         | 1690 and 1510 | 0.1256      | 0.1255 and 0.1256 | 0.041         | 0.034 and 0.039 |
+| 7       | 3100         | 3540          | 0.1169      | 0.1172            | 0.054         | 0.053           |
+
+- The seven lets links go in the narrow hours of every breath, where a member is asked for more than it can pass on, and catches them again at the same ratio, from each of four starts in rounds of up to 40 years. So too followed in full: the angles of its two outer links slip by 4 and 12 turns and lock again within 400 years. Those of the six never slip (computed here).
+
+- A breathing chain is told where it stands in its breath as a round ends. After 16 breaths a pair stands at one place and stretch to 0.0006, in one round or in 3000, and a last digit is not magnified (tested).
+- A step is halved while it changes a bound on a link by more than was left to it or holds a crest of it, or the logarithm of the turning by over 0.4 (`WALK.most`; chosen for play), or while a member is asked for too much as the press on its link lets off. The hour is searched out: links go in one long ride where they do in 64 short (tested).
+- The gas a round leaves behind is another than the one it began in. New rates at one stroke push a chain, and each push makes a last digit larger. So the round is ridden anew from its beginning by rates that pass from the old to the new in four parts (`RAMP`; chosen for play), before the turn asks who has met or passed a resonance (`meet`).
+- A chain the edge has left behind goes back to it (tested). Gas that rounds a pair faster than its resonance turns takes it apart: 10 and 20 Earths at rest at 3:2 stay so as the gas grows twofold, leave for a closer step as it grows threefold, and merge or change places as it grows tenfold (tested). Of eight beginnings followed in full from that rest 7 stay in twice the gas and one goes to 4:3. In three times all go to 4:3; in ten 5 merge and 3 change places (computed here).
+
+## Inside the inner edge
 
 - Bodies with no gas on their round are not rounded. Neighbours there cross after the time of [encounters-clock](encounters-clock.md), at stretch nil, and merge (chosen for play). Two alone stand unless they are closer than 2√3 mutual Hill radii. Two whose orbits touch merge at once unless they are linked (derived here).
-- Members of a chain pressed inside the edge stay in it. Followed body by body, up to five of 3 to 4 Earths stand so inside an edge at 0.1 AU (Izidoro and others 2017, their figure 3), and more at down to 0.022 AU inside a trap at 0.1 (Lambrechts and others 2019, their figure 8).
+- Members of a chain pressed inside the edge stay in it. Followed body by body, up to five of 3 to 4 Earths stand so inside an edge at 0.1 AU (Izidoro and others 2017, their figure 3).
+- Clean chains of Goldberg and others (2022) break near χ = 1 ([chains](chains.md)) as their masses grow (their section 3), but those of formation runs stay whole for 10⁹ turns only over about 3 (their section 4 and Fig. 4). Inside the edge the limit is 1, so a chain is kept there that theirs would mostly break; after the gas it stands by their count ([encounters-clock](encounters-clock.md)).
 
 ## Beside published runs
 
+- Ataiee and Kley (2021, Fig. 8) see a pair of 10 and 20 Earths swing out of 3:2 and 4:3 at a smooth edge and rest at 4:3 at a steep one. Of 18 pairs at the edge of the hot gas round 3 Suns, followed in full from 8:7, the law says rightly of 16 whether they stay, 13 without `returning`, and of 13 chains 9, 7 without (computed here).
 - Ataiee and Kley (2021, their table 1) press pairs and chains on an edge at 1 AU, in gas of two dimensions. At their steep edge, where the viscosity rises a hundredfold, the inner planet is held at these distances, in AU (theirs read from their table and figures; ours by the rules of this page and by each body followed in full with the same torques; computed here):
 
-| Earths     | Height | Theirs   | Rules here       | Followed   |
-| ---------- | ------ | -------- | ---------------- | ---------- |
-| 10, 20     | 0.05   | 1.15     | 1.14             | 1.15       |
-| 10, 100    | 0.05   | 1.17     | 1.20             | thrown out |
-| 10, 10     | 0.05   | held     | 1.14             | 1.14       |
-| 10, 20, 20 | 0.05   | unstable | 1.09             | 1.14       |
-| 10, 20     | 0.03   | 1.095    | 1.12             | pushed in  |
-| 10, 20, 20 | 0.03   | held     | 1.09, one merger | pushed in  |
+| Earths     | Height | Theirs   | Rules here      | Followed   |
+| ---------- | ------ | -------- | --------------- | ---------- |
+| 10, 20     | 0.05   | 1.15     | 1.14            | 1.15       |
+| 10, 100    | 0.05   | 1.17     | 1.21            | 1.19       |
+| 10, 10     | 0.05   | held     | 1.14            | 1.14       |
+| 10, 20, 20 | 0.05   | unstable | 1.10            | 1.11, 1.14 |
+| 10, 20     | 0.03   | 1.095    | 0.80, pushed in | pushed in  |
+| 10, 20, 20 | 0.03   | held     | 0.89, pushed in | pushed in  |
 
-- Ours are means over 3.2 to 6.4·10⁴ years. 10 and 20 Earths at a height of 0.05 rest within 2 percent of theirs (tested). At a height of 0.03 the pair is not still: caught, it is pushed out from 1.03 to 1.23 AU, lets go there as its stretch dies out, sinks and is caught anew, six times in the run (computed here).
+- Ours are means over 3.2 to 6.4·10⁴ years. 10 Earths pressed by 20 at a height of 0.05 rest within 2 percent of theirs (tested), by 100 at 3 percent (a todo).
 - Without the push the same pairs end at 1.01 and 0.53 AU, inside the edge (computed here), as those of Ataiee and Kley do with the formulas of N-body works (their appendix A), and those of Brasser and others (2018).
-- From the seeds, the gas and the pebbles of Lambrechts and others (their `runf5`) and an edge at 0.1 AU the rules leave 6 to 11 planets of 0.5 to 12 Earths at 0.03 to 0.16 AU in 16 of 24 runs (computed here; twelve are tested). Theirs, one run, are of 1 to 12 at 0.022 to 0.15, read by eye.
-- From the 60 Earths in 20 to 30 bodies past 5 AU and the gas of Izidoro and others, its edge a tanh 0.05 of its distance wide, they leave 5 to 10 inside 0.5 AU from five of six starts and 3 to 8 from the other, half of all under 4.7 to 5.1 Earths, theirs mostly 6 to 10 and under 4 to 5.5 (each start by twelve draws, computed here; tested, the other start as a todo).
+- From the seeds, the gas and the pebbles of Lambrechts and others (2019, their `runf5`), all gas ending at 0.1 AU, the rules leave 6 to 10 planets of 0.5 to 13 Earths at 0.04 to 0.26 AU in 53 of 144 runs, else mostly one of 13 to 31 among fewer. Followed in full so, at least four of six starts break too (computed here; a todo asks most to hold). Theirs, in ten runs of ten, are 6 to 11 of 1 to 12 at 0.022 to 0.155 (their figure 8, counted by eye): their gas goes on to the star and rounds them there.
+- From the 60 Earths in 20 to 30 bodies past 5 AU and the gas of Izidoro and others, its edge a tanh 0.05 of its distance wide, they leave 5 to 8 inside 0.5 AU in 59 of 72 runs and 3 or 4 in 13, of four starts; theirs mostly 6 to 10. Half are under 5.1 to 9.2 Earths by draw, over their 4 to 5.5 in 4 of twelve (computed here; a todo asks for 5).
 
 ## Known wrong
 
-- Where no gas lies at the outer end of the disk, a chain pushed out so hard that half a step leads there finds no turn on its way. Its step is cut to some years for nothing, and gas that changes at once could set it down there.
-- At a smooth edge, open and at one viscosity, a pair of 10 and 20 Earths is caught at 2:1 and held, where theirs passes 2:1 and is pushed in slowly. Begun inside 2:1 and followed in full with the torques here, it is caught at 3:2 and pushed in as theirs. So the catching differs and not the push.
-- At their steep edge 10 Earths pressed by 100 are caught at 2:1 and rest there at 1.20 AU for 1.17, where theirs pass 2:1, stay at 3:2 for a time and end near 29:20. Begun inside 2:1 ours rest at 3:2 and 1.18 (computed here).
-- That 1.18 is near theirs by two misses that cancel. Alone, 10 Earths rest at 1.146 AU on that edge for their 1.179 (read from the line of their Fig. 2). Pressed by 100 ours go 0.04 to 0.05 out, as their stretched orbit is pushed; theirs, at a stretch under 0.01, go 0.01 in.
-- 10 and 20 Earths at a height of 0.03 go to and fro at 2:1, where theirs rest at 1.095 AU and 4:3. Ours are 1.12 in the mean of 1.4·10⁵ years, and 1.11 to 1.14 in one of 3.2·10⁴ by where it begins. Begun at a ratio of periods of 1.9 ours are caught at 3:2 and pushed in to 0.78 AU; begun at 1.45 they swing about 1.09 (computed here).
-- One body takes too much: 17 to 28 Earths in every run from the start of Izidoro and others, where nine tenths of theirs stay under 9 to 13. The heavy ones sweep up those ahead of them, 16 to 21 mergers a run.
-- Eight runs in 24 from the start of Lambrechts and others leave one of 13 to 22 Earths, by a merger or two more, among three to seven others (computed here).
+- The breath of the six is short by a third, as the table above tells, though its mean place is right to 0.1 percent, its cause unknown (computed here).
+- The seven lets go of its fourth and fifth links, for 20 to 80 years each; followed in full it is the fifth and the sixth, for some 400. Its breath is an eighth short. And what is let go is caught again only as a round ends: in rounds of 100 years the seven breathes in 2300, at 0.118 AU (computed here).
+- What a member is asked to pass on tells when a chain comes apart, but not where. In full, over 20 thousand years, a link goes in 0.82 of 51 chains that ours lets go so and in 0.21 of 50 that ours holds, but it is that link or its neighbour in 0.55, by chance 0.54 (8 disks and these six starts; computed here).
+- Chains near the edge lose bodies later than in full: two merge within that time in 24 of 124 runs of the first kind and 16 of 108 of the second, here in 5 of 62 and none (computed here).
+- A catch puts the stretches of all its members into one store. Beside a planet of 4 Earths with a stretch of 0.01 a body of a 1200th of its mass is stretched to 0.39 by a way of 3 percent, for 0.13 of the averaged motion, where the planet keeps its own. A twelfth of its mass is stretched right to 4 percent, and beside a planet of 0.03 to 0.15 for 0.09 (computed here).
+- At a smooth edge, open and at one viscosity, a pair of 10 and 20 Earths is caught at 2:1 and held, where theirs passes 2:1 and is pushed in slowly. Begun inside 2:1 and followed in full here, it is caught at 3:2 and pushed in as theirs. So the catching differs.
+- At their steep edge 10 Earths pressed by 100 are held at 2:1, at 1.21 AU, and followed in full here at 1.19, 8 of 8. Theirs pass 2:1, stay at 3:2 for a time and end near 29:20: the forces differ. Alone, 10 Earths rest at 1.146 AU there for their 1.179 (read from their Fig. 2).
+- In three times the gas ours goes a ratio too far, to 5:4. Of pairs that close from 3:2 in ten times the gas all merge, where of 24 followed 6 do and 18 change places (computed here).
+- 10 and 20 Earths at a height of 0.03 are pushed in to 0.78 AU at 3:2, where theirs rest at 1.095 AU and 4:3 (computed here).
+- One body takes too much: 9 to 37 Earths from the six starts of Izidoro and others, where nine tenths of theirs stay under 9 to 13. The heavy ones sweep up those ahead, 17 to 25 mergers a run.

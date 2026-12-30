@@ -46,6 +46,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { coefficientsOf } from "../src/resonance.ts";
+import { BOUNDS } from "../src/riding.ts";
 import { agedOf, clearedOf } from "../src/shedding.ts";
 import { FREEZING, solidsOf } from "../src/solids.ts";
 import { bandOf, beltsOf, HOURS, noHours, swarmOf } from "../src/swarm.ts";
@@ -223,8 +224,10 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
     if (next !== undefined) {
       assert.ok(next.orbit > body.orbit);
       if (body.outer !== null) {
-        const ratio = (next.orbit / body.orbit) ** 1.5;
-        assert.ok(near(ratio, body.outer.fast / body.outer.slow, 1e-9), `${index} ${ratio}`);
+        const { fast, slow } = body.outer;
+        const wide = ((next.orbit / body.orbit) ** 1.5 * slow) / fast - 1;
+        const isNear = wide > -1e-9 && wide < BOUNDS.loose;
+        assert.ok(isNear, `${index} ${wide} wide of ${fast}:${slow}`);
       }
     }
   }
@@ -273,12 +276,8 @@ const laidIn = (disk: number) => {
   return bodies;
 };
 
-const CARRIED_OFF =
-  "issue #807: one step carries a chain from the inner edge of its disk out past every seed";
 const WALKED = [...LAID, 29];
-test("no step carries a chain off: in 25 smooth disks round a Sun, most of which end with a chain, no body ends past 40 AU, where the outermost seeds are laid", {
-  todo: CARRIED_OFF,
-}, () => {
+test("no step carries a chain off: in 25 smooth disks round a Sun, most of which end with a chain, no body ends past 40 AU, where the outermost seeds are laid", () => {
   const disks = WALKED.map(laidIn);
   const chained = disks.filter((bodies) => bodies.some(({ outer }) => outer !== null));
   assert.ok(chained.length > WALKED.length / 2, `${chained.length} with a chain`);
@@ -288,10 +287,8 @@ test("no step carries a chain off: in 25 smooth disks round a Sun, most of which
   }
 });
 
-const JUMPS =
-  "issue #787: a chain near the inner edge of its disk comes to rest on a jump of its stretch, and the last digit of the star's mass decides its side";
 test("one ulp of the star's mass moves a body by over a hundred-thousandth in at most two of 24 disks round a Sun, and by over a ten-thousandth in none", {
-  todo: JUMPS,
+  todo: "issue #787: by over a hundred-thousandth in 6, a ten-thousandth in 4 and a hundredth in 3",
 }, () => {
   const moved = LAID.map((disk) => {
     const [one, two] = [laidIn(disk), formedRound(SUN.mass * (1 + Number.EPSILON), disk)].map(

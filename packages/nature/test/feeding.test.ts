@@ -131,6 +131,7 @@ function tableOf(laying: Laying): Table {
       crossover: undefined,
       outer: null,
       stirred: [stretch * stretch, (stretch * stretch) / 4],
+      stretch: 0,
       growth: [{ time: end, orbit, stretch: 0, ...held }],
       joinings: [],
     };

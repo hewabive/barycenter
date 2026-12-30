@@ -406,6 +406,27 @@ export function pressedInward(share: number, after: number): Chained {
   );
 }
 
+export function closingInFull(fuller: number, luck: number): Chained {
+  const heat = heatFor(0.05, AU);
+  return chainedIn(
+    {
+      inner: 0.5 * AU,
+      end: 3e3 * YEAR,
+      viscosity: 5e-4,
+      surfaceAt: (orbit) => {
+        const x = Math.min(1, Math.max(0, (1.15 - orbit / AU) / 0.22));
+        const risen = 100 ** (-x * x * (3 - 2 * x));
+        return ((2e-4 * SUN_MASS) / (AU * AU)) * (orbit / AU) ** -1.5 * risen * fuller;
+      },
+      heatAt: () => heat,
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    rowOf([10, 20], 1.14, 1.501 ** (2 / 3)),
+    luck,
+  );
+}
+
 export function leftBehind(share: number, fuller: number): Chained {
   const heat = heatFor(0.05, AU);
   const moves = 10 * MY;

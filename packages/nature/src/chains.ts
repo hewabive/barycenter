@@ -1,4 +1,3 @@
-import { type CoreRates, weakenedOf } from "./cores.ts";
 import { GRAVITY } from "./physics.ts";
 import * as Real from "./real.ts";
 import { coefficientsOf, type Step } from "./resonance.ts";
@@ -10,11 +9,6 @@ export interface Linked {
   slope: number;
   rounding: number;
   returning?: number;
-}
-
-export interface Drawn extends Pick<Linked, "mass" | "orbit" | "rounding"> {
-  round: CoreRates["round"];
-  stretch: number;
 }
 
 interface Oval {
@@ -29,7 +23,6 @@ export interface Resting {
 
 const SEPARATED = 1 / 8;
 const TURNS_MOST = 60;
-const REST = { least: 1e-4, most: 0.25, near: 1e-7, tries: 200 };
 const OUTER_PULLS: Record<number, number> = {
   2: 0.428,
   3: 2.484,
@@ -49,7 +42,7 @@ const OUTER_PULLS: Record<number, number> = {
 };
 
 const weightOf = ({ mass, orbit }: Pick<Linked, "mass" | "orbit">) => mass * Math.sqrt(orbit);
-const sumOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
+export const sumOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
 
 function swingingOf(line: number[], side: number[]): { values: number[]; vectors: number[][] } {
   const size = line.length;
@@ -103,7 +96,7 @@ function swingingOf(line: number[], side: number[]): { values: number[]; vectors
   return { values, vectors };
 }
 
-function drawingOf(
+export function drawingOf(
   members: Pick<Linked, "mass" | "orbit" | "rounding">[],
   steps: Step[],
   star: number,
@@ -156,87 +149,26 @@ function carriedOf(pressed: number[], steps: Step[]): number[] {
   });
 }
 
-export function yieldingOf(members: Linked[], steps: Step[], star: number): number | undefined {
-  const drawing = drawingOf(members, steps, star);
-  const { weights, beyond, inside, eased, returned, lost } = drawing;
-  const paces = members.map(({ pace }) => pace);
-  const pressed = pressedOf(paces, weights, steps);
-  const carried = carriedOf(pressed, steps);
-  const whole = sumOf(carried);
-  const square = whole > 0 ? whole / lost : 0;
-  let [link, most]: [number | undefined, number] =
-    whole < 0 ? [pressed.indexOf(Math.min(...pressed)), 0] : [undefined, 1];
-  let passed = 0;
-  for (const index of steps.slice(1).keys()) {
-    const own = eased[index] * beyond[index] + eased[index + 1] * inside[index + 1];
-    passed += carried[index] + square * (returned[index] - own);
-    const borne =
-      weights[index + 1] *
-      beyond[index + 1] *
-      inside[index + 1] *
-      (square > 0 ? Math.sqrt(square) : 1);
-    const drawn = passed > 0 ? index + 1 : index;
-    if (pressed[drawn] < 0 && Math.abs(passed) > most * borne) {
-      most = Math.abs(passed) / borne;
-      link = drawn;
-    }
-  }
-  return link;
-}
-
-export function stretchesOf(members: Drawn[], steps: Step[], star: number): number[] {
-  const { weights, pulls, lost } = drawingOf(members, steps, star);
-  const round = members.map(() => 0);
-  if (!(lost > 0)) {
-    return round;
-  }
-  const stirred = (stretches: number[]) =>
-    sumOf(stretches.map((stretch, index) => weights[index] * stretch * stretch));
-  const least = REST.least / Math.max(...pulls);
-  const present = stirred(members.map(({ stretch }) => stretch)) / stirred(pulls);
-  let slowness = Math.max(least, Math.sqrt(present));
-  let [low, high] = [0, Number.POSITIVE_INFINITY];
-  for (let turn = 0; turn < REST.tries; turn++) {
-    const weakened = members.map(({ round, orbit }, index) => {
-      const { drift, slope } = weakenedOf(round, slowness * pulls[index]);
-      return { pace: drift / orbit, slope: slope / orbit };
-    });
-    const [pressed, bend] = [
-      weakened.map(({ pace }) => pace),
-      weakened.map(({ slope }) => slope),
-    ].map((paces) => sumOf(carriedOf(pressedOf(paces, weights, steps), steps)) / lost);
-    const square = slowness * slowness;
-    const missing = pressed - square;
-    if (missing > 0) {
-      low = slowness;
-    } else if (slowness <= least) {
-      return round;
-    } else {
-      high = slowness;
-    }
-    const steep = 2 * square - bend;
-    const most = missing > 0 ? REST.most : -REST.most;
-    const step = steep > 0 ? Math.max(-REST.most, Math.min(REST.most, missing / steep)) : most;
-    const next = Math.max(least, slowness * (1 + step));
-    if (Math.abs(step) < REST.near) {
-      slowness = next;
-      break;
-    }
-    slowness = next > low && next < high ? next : (low + high) / 2;
-  }
-  return pulls.map((pull) => slowness * pull);
-}
-
 export function touchingOf(low: Oval, high: Oval): number {
   const reach = low.orbit * low.stretch + high.orbit * high.stretch;
   return reach > 0 ? (high.orbit - low.orbit) / reach : Number.POSITIVE_INFINITY;
 }
 
-export function restingOf(members: Linked[], steps: Step[], star: number): Resting | undefined {
+export function restingOf(
+  members: Linked[],
+  steps: Step[],
+  star: number,
+  ovals?: number[],
+): Resting | undefined {
   const last = members.length - 1;
   const { turns, weights, beyond, inside, pulls, lost } = drawingOf(members, steps, star);
   const paces = members.map(({ pace }) => pace);
-  const square = lost / sumOf(carriedOf(pressedOf(paces, weights, steps), steps));
+  const stirred = (stretches: number[]) =>
+    sumOf(stretches.map((stretch, index) => weights[index] * stretch * stretch));
+  const square =
+    ovals === undefined
+      ? lost / sumOf(carriedOf(pressedOf(paces, weights, steps), steps))
+      : stirred(pulls) / stirred(ovals);
   if (!(square > 0 && square < Number.POSITIVE_INFINITY)) {
     return undefined;
   }
@@ -299,8 +231,13 @@ export function restingOf(members: Linked[], steps: Step[], star: number): Resti
   return { stretches, modes };
 }
 
-export function growthsOf(members: Linked[], steps: Step[], star: number): number[] {
-  const modes = restingOf(members, steps, star)?.modes ?? [];
+export function growthsOf(
+  members: Linked[],
+  steps: Step[],
+  star: number,
+  ovals?: number[],
+): number[] {
+  const modes = restingOf(members, steps, star, ovals)?.modes ?? [];
   const growths = steps.map(() => Number.NEGATIVE_INFINITY);
   let most = Number.NEGATIVE_INFINITY;
   for (const { growth, nearness, swings } of modes) {
