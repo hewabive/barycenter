@@ -342,7 +342,8 @@ function meltedBy(
   if (air > 0 && lacked < 0) {
     return steam > 0 ? "steam" : "air";
   }
-  const mostGiven = (((1 - BRIGHT_AIR) * lacked) / 4) * age;
+  const froze = impacts?.since ?? 0;
+  const mostGiven = (((1 - BRIGHT_AIR) * lacked) / 4) * (froze < age ? age - froze : age);
   if (steam > 0 && mostGiven < owedBy(steam, heat, gravityOf(mass, radius))) {
     return "cooling";
   }
@@ -362,7 +363,7 @@ function meltedBy(
 
 export const LAVA: Claim = {
   id: "lava",
-  says: "lava lies where light melts bare rock at noon or, under an air, keeps steam from raining, or where the heat that air holds back melts rock though steam alone would rain, or where its own rock gives as much heat as the light it lacks, or where air holds back the heat of the aluminium 26 left in its rock so that it melts, or where steam would still owe heat had it lacked all its age the light it lacks now, or where the ocean of magma of its birth or its last blow has not frozen, and on every bare ground that turns under its star twice as well lit as that",
+  says: "lava lies where light melts bare rock at noon or, under an air, keeps steam from raining, or where the heat that air holds back melts rock though steam alone would rain, or where its own rock gives as much heat as the light it lacks, or where air holds back the heat of the aluminium 26 left in its rock so that it melts, or where steam would still owe heat had it lacked the light it lacks now ever since its last ocean of magma froze, or where the ocean of magma of its birth or its last blow has not frozen, and on every bare ground that turns under its star twice as well lit as that",
   layout: "process",
   seeds: [1, 300],
   asks({ seed, system }, tell) {
