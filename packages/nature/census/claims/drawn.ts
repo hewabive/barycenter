@@ -146,7 +146,7 @@ export const SWUNG: Claim = {
   id: "swung",
   says: "a world on a long oval is hot at its nearest and cold at its farthest",
   layout: "process",
-  seeds: [1, 200],
+  seeds: [1, 750],
   asks({ seed, system }, tell) {
     for (const body of system.bodies) {
       const { heat, coldest, hottest } = body.physics;
