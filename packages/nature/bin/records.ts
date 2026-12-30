@@ -52,7 +52,6 @@ export const DIGESTS = "hash";
 export const NOT_WHOLE =
   "not the whole gate: its digests were left out, so it cannot tell that no digit moved; it leaves no record, and pnpm verify still asks for the whole gate";
 export const GOLDEN_PATH = "packages/nature/gate/golden.json";
-export const EXAMPLES_PATH = "packages/nature/test/examples.json";
 export const SOLAR_PATH = "docs/generated/solar.md";
 
 export function digestOf(bytes: Buffer | string): string {

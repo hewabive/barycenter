@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { slowIn, slowLine } from "../bin/bounds.ts";
+import { SLOW_SECONDS, slowIn, slowLine } from "../bin/bounds.ts";
 import {
   BODIES,
   type Costs,
@@ -19,7 +19,6 @@ import {
   SHARED,
   SHEETS,
   slowSeedsIn,
-  slowSeedsOf,
 } from "../bin/jobs.ts";
 import { keyedOf, SOLAR, solarRestOf, type Tree, treeNow } from "../bin/keys.ts";
 import {
@@ -359,6 +358,7 @@ test("the shares that hold a system the last run took long over start before the
   const log = [told(10, 300), told(13, 400), told(14, 20)].join("\n");
   const slow = slowSeedsIn(slowIn(log));
   assert.deepEqual(slow, { 10: 300, 13: 400 });
+  assert.deepEqual(slowSeedsIn(slowIn([told(9, 300), told(9, 301)].join("\n"))), { 9: 601 });
   const spent = new Map([[EMPIRICAL, 1900]]);
   const kept = costsAfter(COSTS, 1, spent, new Map(), { [EMPIRICAL]: slow });
   const sharesOf = (costs: Costs) =>
@@ -378,13 +378,18 @@ test("the shares that hold a system the last run took long over start before the
   assert.equal(new Set(sharesOf(fast).map(({ seconds }) => seconds)).size, 1);
   const other = costsAfter(kept, 2, new Map([["census", 900]]), new Map(), { census: {} });
   assert.deepEqual(other.slow, kept.slow);
-  const laid = [116, 116, 9].map((seed, at) =>
-    slowLine(`seed ${seed} of the examples laid as null ${at} 1 process`, 300 + at),
-  );
-  const examples = slowSeedsIn(slowIn(laid.join("\n")));
-  assert.deepEqual(examples, { 9: 302, 116: 601 });
-  const both = costsAfter(kept, 3, new Map([["examples", 900]]), new Map(), { examples });
-  assert.deepEqual(slowSeedsOf(both), ["9", "10", "13", "116"]);
+});
+
+test("a slow system reaches the summary of a run", () => {
+  assert.equal(slowLine("seed 1 of a lane", SLOW_SECONDS), null);
+  const slow = slowLine("seed 1 of a lane", SLOW_SECONDS + 0.5);
+  const before = `seed 3 of a lane: 300 s, over ${SLOW_SECONDS}`;
+  const stopped = "seed 2 of a lane: not done within 750 s, so its process is stopped";
+  assert.deepEqual(slowIn(`one\n\n${slow}\ntwo\n\n${stopped}\n\n${before}\n`), [
+    `seed 1 of a lane: ${SLOW_SECONDS + 1} s`,
+    "seed 2 of a lane: not done within 750 s",
+    "seed 3 of a lane: 300 s",
+  ]);
 });
 
 test("the shares of a sheet start by their own measured times, longest first, and keep their number while they are near the size of a share", () => {
@@ -442,9 +447,8 @@ test("the shares of a sheet start by their own measured times, longest first, an
 test("the groups of the check run two side by side on a runner there, and one that spreads its seeds has a runner to itself", () => {
   const groups = groupsFound().map((group, at) => groupUnit(group, at));
   const jobs = packed(
-    groups.map((unit) => checkUnitOf(unit, COSTS, false)),
+    groups.map((unit) => checkUnitOf(unit, COSTS)),
     SETUP,
-    () => false,
   );
   const held = jobs.map(({ units }) => units.map(({ name }) => name));
   assert.deepEqual(held.flat().sort(), groups.map(({ name }) => name).sort());

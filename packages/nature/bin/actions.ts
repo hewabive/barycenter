@@ -29,7 +29,6 @@ import {
   costsNow,
   costsText,
   EMPIRICAL,
-  examplesStale,
   fileCostsOf,
   type Job,
   type Kind,
@@ -50,11 +49,9 @@ import {
 import { GATE, keyedOf, treeNow } from "./keys.ts";
 import { listsIn, livesIn, livesKept, livesLine } from "./lives.ts";
 import { namedIn } from "./named.ts";
-import { flaggedIn } from "./picked.ts";
 import { type Branch, branchOf } from "./pushed.ts";
 import { sweepsKeyNow } from "./reach.ts";
 import {
-  EXAMPLES_PATH,
   GOLDEN_PATH,
   gateStanding,
   NOT_WHOLE,
@@ -196,8 +193,8 @@ function gh(args: string[]): Promise<string> {
   return asked(`gh ${args.slice(0, 3).join(" ")}`, () => ghRan(args, ROOT), { print });
 }
 
-function keysNow(overrides: ReadonlyMap<string, Buffer> = new Map()): Keys {
-  const tree = treeNow(overrides);
+function keysNow(): Keys {
+  const tree = treeNow();
   return new Map(
     [...checkUnitsNow(tree).flatMap((unit) => [unit, ...(unit.parts ?? [])]), GATE].map((unit) => [
       unit.name,
@@ -391,9 +388,6 @@ function comparedOf(made: string, path: string): string {
   }
   const [one, two] = [made, here].map((text) => text.split("\n"));
   const lines = Array.from({ length: Math.max(one.length, two.length) }, (_, at) => at);
-  if (path.endsWith(EXAMPLES_PATH)) {
-    return `differs from here: ${lines.filter((at) => one[at] !== two[at]).length} lines differ`;
-  }
   const other = lines.slice(1).filter((at) => one[at] !== two[at]).length;
   return `differs from here: its head ${one[0] === two[0] ? "kept" : "moved"}, ${other} other lines differ`;
 }
@@ -405,11 +399,6 @@ function censusLines(jobs: string, names: string[]): string[] {
       ? [...readFileSync(path, "utf8").matchAll(TOLD)].map(([line]) => `${name}: ${line}`)
       : [];
   });
-}
-
-function weighedLines(jobs: string): string[] {
-  const path = join(jobs, "examples", "log.txt");
-  return existsSync(path) ? flaggedIn(readFileSync(path, "utf8")) : [];
 }
 
 function slowOf(jobs: string, name: string): string[] {
@@ -750,10 +739,8 @@ function measuredOf(
       result === null ||
       !endedWhole(result, jobs) ||
       result.stage === "compose" ||
-      result.stage === "counted" ||
       result.stage === "carry" ||
-      result.stage === "carried" ||
-      result.stage === "found"
+      result.stage === "carried"
     ) {
       continue;
     }
@@ -774,7 +761,7 @@ function measuredOf(
         name,
         [...seconds.values()].reduce((sum, one) => sum + one, 0),
       );
-      for (const [share, one] of name === "examples" ? [] : seconds) {
+      for (const [share, one] of seconds) {
         measured.set(share, one);
       }
     }
@@ -811,9 +798,7 @@ if (values.take !== undefined && (asks || values.name !== undefined)) {
 }
 const resumed = values.take === undefined ? null : await resumedOf(runIdOf(values.take), gh);
 const named = resumed === null ? values.only : onlyOf(resumed.message);
-const kinds: Kind[] = kindsOf(values.bodies ? BODIES : named).filter(
-  (kind) => kind !== "examples" || !values.stale || examplesStale(),
-);
+const kinds: Kind[] = kindsOf(values.bodies ? BODIES : named);
 const only = named.trim() === "" ? "" : kinds.join(", ");
 const accepting = namesOf(values.accept, kinds);
 const none: Standing = { left: [], carry: [] };
@@ -1028,15 +1013,10 @@ try {
     })),
   );
   const madeLines = made.map(({ path, text }) => `${path}: ${comparedOf(text, join(ROOT, path))}`);
-  const examples = made.find(({ path }) => path === EXAMPLES_PATH);
-  const overrides = new Map(
-    examples === undefined ? [] : [[EXAMPLES_PATH, Buffer.from(examples.text)]],
-  );
   const here = keysNow();
   const moved = new Set(
     [...final.keys].filter(([one, key]) => here.get(one) !== key).map(([one]) => one),
   );
-  const expected = examples === undefined ? final.keys : keysNow(overrides);
   if (values.write) {
     for (const { path, text } of made) {
       writeFileSync(join(ROOT, path), text);
@@ -1045,7 +1025,7 @@ try {
   const gated = kinds.includes(BODIES) ? BODIES : "gate";
   const found = kinds.includes(gated) ? gateFoundOf(jobs, gated) : null;
   const gateResult = resultOf(jobs, GATE.name);
-  const gateKey = expected.get(GATE.name) ?? "";
+  const gateKey = final.keys.get(GATE.name) ?? "";
   const accepted =
     values.accept === undefined
       ? null
@@ -1064,12 +1044,11 @@ try {
   const acceptedKey =
     accepted?.golden == null
       ? gateKey
-      : keyedOf(GATE, treeNow(new Map([...overrides, [GOLDEN_PATH, Buffer.from(accepted.golden)]])))
-          .key;
+      : keyedOf(GATE, treeNow(new Map([[GOLDEN_PATH, Buffer.from(accepted.golden)]]))).key;
   const ofKind = (kind: Kind) => planned.filter((job) => job.kind === kind);
   const gating = ofKind("gate").length > 0;
   const records = [
-    ...checkPlaced(ofKind("check"), jobs, expected, moved, id, final.parent),
+    ...checkPlaced(ofKind("check"), jobs, final.keys, moved, id, final.parent),
     ...(ofKind("sweeps").length > 0
       ? [sweepsPlaced(ofKind("sweeps"), jobs, final.sweeps, id, final.parent)]
       : []),
@@ -1081,7 +1060,7 @@ try {
           ? ["gate: no record, as the worktree changed what it reaches during the run"]
           : [gatePlaced(jobs, gateKey, id, final.parent)]),
   ];
-  const standing = new Map([...expected, [GATE.name, acceptedKey], ["sweeps", final.sweeps]]);
+  const standing = new Map([...final.keys, [GATE.name, acceptedKey], ["sweeps", final.sweeps]]);
   const recordedNames = [
     ...[...ofKind("check").flatMap((job) => job.units), ...ofKind("gate")].map(
       ({ name: one }) => one,
@@ -1094,9 +1073,7 @@ try {
     away.length === 0
       ? []
       : [
-          examples !== undefined && !values.write
-            ? `the worktree lacks the examples made, which the keys of ${away.join(", ")} count: --write puts them here`
-            : `the worktree is not the tree the records of ${away.join(", ")} stand for: it changed during the run`,
+          `the worktree is not the tree the records of ${away.join(", ")} stand for: it changed during the run`,
         ];
   const failed = results.filter(
     ({ job, result }) =>
@@ -1139,7 +1116,6 @@ try {
         .map(({ job }) => job.name)
         .filter((one) => COUNTED.includes(SHARED.exec(one)?.[1] ?? one)),
     ),
-    ...weighedLines(jobs),
     slowLineOf(
       jobs,
       results.map(({ job }) => job.name),

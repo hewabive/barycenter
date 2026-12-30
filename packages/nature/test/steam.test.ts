@@ -61,7 +61,7 @@ import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { WATER_CRITICAL } from "../src/vapor.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
-import { meltingIn, steamy } from "./picks.ts";
+import { meltingIn, steamy } from "./steams.ts";
 import {
   COLD_EDGES,
   laidAs,

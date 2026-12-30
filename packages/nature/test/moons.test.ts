@@ -44,10 +44,9 @@ import { formed, shaped } from "../src/shaped.ts";
 import { MISSES } from "../src/solve.ts";
 import { orbitThen, ridersOf, tracedSystem } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
-import type { Physics, Sketch } from "../src/types.ts";
+import type { Body, Physics, Sketch } from "../src/types.ts";
 import { STEAM_GAS, waterVapor } from "../src/vapor.ts";
 import { bornAt, type Course, MOON_FROM } from "../src/water.ts";
-import type { Example } from "./examples.ts";
 import { sketched } from "./systems.ts";
 import { laidAs, MOONED_YEARS, type Mooned, moonedBy, planetOf, type World } from "./worlds.ts";
 
@@ -767,7 +766,13 @@ test("a Uranus as yielding as measured moves Miranda and Ariel as fast as publis
 
 const keptOf = (value: number) => 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) - 4);
 
-const litOf = ({ body, system, label }: Pick<Example, "body" | "system" | "label">) => {
+interface Lit {
+  body: Body;
+  system: Sketch;
+  label: string;
+}
+
+const litOf = ({ body, system, label }: Lit) => {
   const host = system.bodies.find(({ id }) => id === body.parent);
   assert.ok(host !== undefined, label);
   const { physics } = body;

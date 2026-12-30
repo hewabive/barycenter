@@ -24,7 +24,6 @@ import {
 import { orbitThen, recordFor, sketchSystem, slippedAt, tracedSystem } from "../src/system.ts";
 import { type Bearer, fateOf, pathOf, tornAt } from "../src/tides.ts";
 import type { Body, Sketch, Swallowed } from "../src/types.ts";
-import { fallOf } from "./picks.ts";
 import { girthRoomOf, trimmedOf } from "./systems.ts";
 import {
   FALLING_WITH_GATHERED,
@@ -38,6 +37,8 @@ import {
   SWUNG_LOOSE,
   type World,
 } from "./worlds.ts";
+
+const fallOf = (star: Body, { since }: Swallowed) => star.physics.age - since;
 
 const sun = trackOf(SUN_MASS);
 const widest = lifeOf(SUN_MASS, starLife(SUN_MASS)).swell;

@@ -20,7 +20,6 @@
     "regions": "node bin/regions.ts",
     "yardstick": "node bin/yardstick.ts",
     "solar": "node bin/solar.ts",
-    "examples": "node bin/examples.ts",
     "engines": "node bin/engines.ts"
   }
 }

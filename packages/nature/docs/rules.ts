@@ -67,7 +67,7 @@ export const RULES = {
   },
   seed: {
     says: "a page of docs names a body of a made system by its seed",
-    mend: "state the gap by what the model is given, or name the test or pick that finds the body, and put the body in the issue",
+    mend: "state the gap by what the model is given, or name the test that finds the body, and put the body in the issue",
   },
   known: {
     says: "a line under Known wrong names an issue",

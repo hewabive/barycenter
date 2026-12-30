@@ -3,7 +3,6 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
-  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -14,8 +13,8 @@ import { basesIn, sharedRecords } from "./bases.ts";
 import { SHARES } from "./carried.ts";
 import { GATE, type Keyed, keyedOf, type Reaching, treeNow } from "./keys.ts";
 import { listsIn } from "./lives.ts";
-import { reachOf, sweepsKeyNow } from "./reach.ts";
-import { EXAMPLES_PATH, RECORDS, ROOT } from "./records.ts";
+import { sweepsKeyNow } from "./reach.ts";
+import { RECORDS, ROOT } from "./records.ts";
 import { REGIONS_PATH } from "./sheets.ts";
 import { type Ran, ran, ranLine } from "./spawned.ts";
 import { laneRan, lanesFound } from "./sweeps.ts";
@@ -35,25 +34,11 @@ export const KINDS = [
   TWICE,
   "forming",
   REGIONS,
-  "examples",
 ] as const;
 
 export type Kind = (typeof KINDS)[number];
 
-export const STAGES = [
-  "find",
-  "first",
-  "lanes",
-  "count",
-  "found",
-  "counted",
-  "carry",
-  "then",
-  "carried",
-  "last",
-  "whole",
-  "compose",
-] as const;
+export const STAGES = ["first", "carry", "then", "carried", "last", "whole", "compose"] as const;
 
 export type Stage = (typeof STAGES)[number];
 
@@ -65,7 +50,6 @@ interface Folders {
 export interface Unit {
   name: string;
   kind: Kind;
-  reads: boolean;
   shared: boolean;
   beside?: boolean;
   seconds: number;
@@ -185,14 +169,11 @@ export const SHEETS: Sheet[] = [
 export const COSTS_PATH = "docs/generated/costs.json";
 export const SETUP = "setup";
 export const SHARED = /^(.+)-share-(\d+)-of-(\d+)$/;
-const EARLY: Kind = "census";
 const SLOTS = 20;
 const SHARE_SECONDS = 240;
 const DISK_SHARE_SECONDS = 600;
 const SHARE_SLACK = 0.2;
 const CARRY_SECONDS = 180;
-const EXAMPLES_SECONDS = 90;
-const FIRST_LEAST = 2;
 const SETUP_SECONDS = 20;
 const LIGHT_SECONDS = 30;
 const GROUP_SECONDS = 800;
@@ -206,10 +187,7 @@ const CARRY = /^Carry: (.*)$/m;
 const CARRYING = /^(.+)-carry-(\d+)-of-(\d+)$/;
 const DECIDED = /^(.+)-carried$/;
 const NUMBERED = /^sweeps-(\d+)$/;
-const LAID_SLOWLY =
-  /^(?:sketchSystem\((\d+), .* counted by pnpm census|seed (\d+) of the examples laid as .*): (\d+) s$/;
-const EXAMPLES = "packages/nature/bin/examples.ts";
-const READER = new URL("../test/examples.ts", import.meta.url).href;
+const LAID_SLOWLY = /^sketchSystem\((\d+), .* counted by pnpm census: (\d+) s$/;
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
@@ -222,12 +200,6 @@ function pnpmRan(name: string, args: string[]): Promise<Ran> {
     seconds,
     told,
   }));
-}
-
-function examplesRan(name: string, args: string[]): Promise<Ran> {
-  return ran(process.execPath, [EXAMPLES, ...args], { cwd: ROOT, shown: true }).then(
-    ({ code, seconds, told }) => ({ files: [name], code, seconds, told }),
-  );
 }
 
 function summed(values: number[]): number {
@@ -335,18 +307,12 @@ export function costsAfter(
 export function slowSeedsIn(told: string[]): SlowSeeds {
   const slow: SlowSeeds = {};
   for (const line of told) {
-    const [, counted, laid, seconds] = LAID_SLOWLY.exec(line) ?? [];
-    const seed = counted ?? laid;
+    const [, seed, seconds] = LAID_SLOWLY.exec(line) ?? [];
     if (seed !== undefined) {
       slow[seed] = (slow[seed] ?? 0) + Number(seconds);
     }
   }
   return slow;
-}
-
-export function slowSeedsOf({ slow = {} }: Costs): string[] {
-  const seeds = new Set(Object.values(slow).flatMap((each) => Object.keys(each)));
-  return [...seeds].sort((one, two) => Number(one) - Number(two));
 }
 
 export function costsText(costs: Costs): string {
@@ -358,27 +324,17 @@ export function costsText(costs: Costs): string {
   return `{\n  "runs": [${runs.join(", ")}],\n  "seconds": {\n${lines(seconds)}\n  },\n  "files": {\n${lines(files)}\n  },\n  "slow": ${JSON.stringify(slow)}\n}\n`;
 }
 
-function shareUnit(sheet: Sheet | null, at: number, of: number, seconds: number): Unit {
-  const name = `${sheet?.name ?? "examples"}-share-${at}-of-${of}`;
+function shareUnit(sheet: Sheet, at: number, of: number, seconds: number): Unit {
+  const name = `${sheet.name}-share-${at}-of-${of}`;
   const into = (data: string) => join(data, `${name}.share`);
   return {
     name,
-    kind: sheet?.kind ?? "examples",
-    reads: false,
+    kind: sheet.kind,
     shared: true,
     seconds,
     sheets: [],
     tasks: ({ data }) => [
-      sheet === null
-        ? examplesRan(name, [
-            "--share",
-            `${at}/${of}`,
-            "--into",
-            into(data),
-            "--slow",
-            slowSeedsOf(costsNow()).join(","),
-          ])
-        : pnpmRan(name, [...sheet.args, "--share", `${at}/${of}`, "--into", into(data)]),
+      pnpmRan(name, [...sheet.args, "--share", `${at}/${of}`, "--into", into(data)]),
     ],
   };
 }
@@ -388,7 +344,6 @@ function carryUnit(sheet: Sheet, at: number, of: number, seconds: number): Unit 
   return {
     name,
     kind: sheet.kind,
-    reads: false,
     shared: false,
     seconds,
     sheets: [],
@@ -413,7 +368,6 @@ function carriedUnit(sheet: Sheet): Unit {
   return {
     name,
     kind: sheet.kind,
-    reads: false,
     shared: false,
     seconds: 0,
     sheets: pathsOf(sheet),
@@ -425,7 +379,6 @@ function wholeUnit(sheet: Sheet, seconds: number): Unit {
   return {
     name: sheet.name,
     kind: sheet.kind,
-    reads: false,
     shared: false,
     seconds,
     sheets: pathsOf(sheet),
@@ -455,16 +408,10 @@ function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
   });
 }
 
-function readsExamples(files: string[]): boolean {
-  const entries = files.map((name) => new URL(`../test/${name}.sweep.ts`, import.meta.url));
-  return reachOf(entries).kept.has(READER);
-}
-
-export function checkUnitOf(unit: CheckUnit, costs: Costs, reads: boolean): Unit {
+export function checkUnitOf(unit: CheckUnit, costs: Costs): Unit {
   return {
     name: unit.name,
     kind: "check",
-    reads,
     shared: false,
     beside: !unit.light && unit.spreads !== true,
     seconds: unit.light
@@ -477,10 +424,7 @@ export function checkUnitOf(unit: CheckUnit, costs: Costs, reads: boolean): Unit
 }
 
 function checkUnits(costs: Costs): Unit[] {
-  const tree = treeNow();
-  return checkUnitsNow(tree).map((unit) =>
-    checkUnitOf(unit, costs, unit.filesOf(tree).includes(EXAMPLES_PATH)),
-  );
+  return checkUnitsNow().map((unit) => checkUnitOf(unit, costs));
 }
 
 function sweepUnits(costs: Costs): Unit[] {
@@ -489,7 +433,6 @@ function sweepUnits(costs: Costs): Unit[] {
     return {
       name,
       kind: "sweeps",
-      reads: readsExamples(lane.files),
       shared: false,
       seconds: Math.max(costOf(costs, name, 0), LANE_SECONDS),
       sheets: [],
@@ -503,9 +446,6 @@ function gateUnit(costs: Costs, kind: "gate" | typeof BODIES): Unit {
   return {
     name: kind,
     kind,
-    get reads() {
-      return GATE.filesOf(treeNow()).includes(EXAMPLES_PATH);
-    },
     shared: false,
     seconds: costOf(costs, kind, SHARE_SECONDS),
     sheets: [],
@@ -516,47 +456,24 @@ function gateUnit(costs: Costs, kind: "gate" | typeof BODIES): Unit {
   };
 }
 
-function composeJob(sheet: Sheet | null, stage: Stage = "compose"): Job {
-  const name = sheet?.name ?? "examples";
+function composeJob(sheet: Sheet): Job {
+  const { name, kind } = sheet;
   return {
     name,
-    kind: sheet?.kind ?? "examples",
-    stage,
+    kind,
+    stage: "compose",
     seconds: 0,
     units: [
       {
         name,
-        kind: sheet?.kind ?? "examples",
-        reads: false,
+        kind,
         shared: false,
         seconds: 0,
-        sheets: sheet === null ? [EXAMPLES_PATH] : pathsOf(sheet),
-        tasks: ({ data }) => [
-          sheet === null
-            ? examplesRan(name, ["--from", data, "--write"])
-            : pnpmRan(name, [...sheet.args, "--from", data]),
-        ],
+        sheets: pathsOf(sheet),
+        tasks: ({ data }) => [pnpmRan(name, [...sheet.args, "--from", data])],
       },
     ],
   };
-}
-
-function examplesJobs(costs: Costs): Job[] {
-  const seconds = costOf(costs, "examples", (SLOTS - FIRST_LEAST) * EXAMPLES_SECONDS);
-  const shares = Math.min(SLOTS - FIRST_LEAST, Math.max(1, Math.ceil(seconds / EXAMPLES_SECONDS)));
-  return [
-    ...Array.from({ length: shares }, (_, at): Job => {
-      const unit = shareUnit(null, at, shares, seconds / shares);
-      return {
-        name: unit.name,
-        kind: "examples",
-        stage: "find",
-        seconds: unit.seconds,
-        units: [unit],
-      };
-    }),
-    composeJob(null, "found"),
-  ];
 }
 
 function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[] {
@@ -571,20 +488,14 @@ function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[]
   ];
 }
 
-type Waits = (unit: Unit) => boolean;
-
-function paired(units: Unit[], waits: Waits): Unit[][] {
-  const [waiting, others] = [true, false].map((held) =>
-    units.filter((unit) => waits(unit) === held).sort((one, two) => two.seconds - one.seconds),
-  );
-  return [waiting, others].flatMap((group) =>
-    Array.from({ length: Math.ceil(group.length / BESIDE) }, (_, at) =>
-      group.slice(BESIDE * at, BESIDE * (at + 1)),
-    ),
+function paired(units: Unit[]): Unit[][] {
+  const sorted = [...units].sort((one, two) => two.seconds - one.seconds);
+  return Array.from({ length: Math.ceil(sorted.length / BESIDE) }, (_, at) =>
+    sorted.slice(BESIDE * at, BESIDE * (at + 1)),
   );
 }
 
-export function packed(all: Unit[], setup: number, waits: Waits): Omit<Job, "stage">[] {
+export function packed(all: Unit[], setup: number): Omit<Job, "stage">[] {
   const bins: Unit[][] = [];
   const units = all.filter(({ beside }) => beside !== true);
   for (const unit of units.sort((one, two) => two.seconds - one.seconds)) {
@@ -594,7 +505,6 @@ export function packed(all: Unit[], setup: number, waits: Waits): Omit<Job, "sta
           ([head, ...rest]) =>
             !head.shared &&
             head.kind === unit.kind &&
-            waits(head) === waits(unit) &&
             summed([head, ...rest, unit].map(({ seconds }) => seconds)) <= SHARE_SECONDS,
         );
     if (bin === undefined) {
@@ -611,10 +521,9 @@ export function packed(all: Unit[], setup: number, waits: Waits): Omit<Job, "sta
   });
   return [
     ...bins.map((bin) => jobOf(bin, summed(bin.map(({ seconds }) => seconds)))),
-    ...paired(
-      all.filter(({ beside }) => beside === true),
-      waits,
-    ).map((pair) => jobOf(pair, Math.max(...pair.map(({ seconds }) => seconds)))),
+    ...paired(all.filter(({ beside }) => beside === true)).map((pair) =>
+      jobOf(pair, Math.max(...pair.map(({ seconds }) => seconds))),
+    ),
   ];
 }
 
@@ -666,11 +575,8 @@ export function planOf(
   costs: Costs,
   carry: ReadonlySet<string> = new Set(),
 ): Job[] {
-  const examples = kinds.includes("examples") ? examplesJobs(costs) : [];
-  const finding = examples.filter(({ stage }) => stage === "find").length;
-  const waits = (unit: Unit) => finding > 0 && unit.reads;
   const units = unitsOf(kinds, left, costs);
-  const jobs = packed(units, costOf(costs, SETUP, SETUP_SECONDS), waits).sort(
+  const jobs = packed(units, costOf(costs, SETUP, SETUP_SECONDS)).sort(
     (one, two) => two.seconds - one.seconds,
   );
   const cut = new Set(units.map(({ name }) => SHARED.exec(name)?.[1]));
@@ -678,31 +584,19 @@ export function planOf(
   const waiting = new Set(tried.map(({ name }) => name));
   const carrying = carryJobs(tried, costs);
   const parts = carrying.filter(({ stage }) => stage === "carry").length;
-  const early = jobs.filter(
-    ({ kind, units }) => finding > 0 && kind === EARLY && units.every(({ shared }) => shared),
-  );
-  const alone = jobs.filter(({ units }) => units.every((unit) => !unit.shared && !waits(unit)));
-  const swept = finding === 0 ? [] : alone.filter(({ kind }) => kind === "sweeps");
-  const beside = finding === 0 ? 1 + parts : finding + Math.min(early.length + swept.length, 1);
-  const first = alone.slice(0, SLOTS - beside);
-  const lanes = swept.filter((job) => !first.includes(job));
-  const begun = new Set([...first, ...lanes, ...early]);
-  const rest = jobs.filter((job) => !begun.has(job));
+  const alone = jobs.filter(({ units }) => units.every(({ shared }) => !shared));
+  const first = alone.slice(0, SLOTS - 1 - parts);
+  const rest = jobs.filter((job) => !first.includes(job));
   const free = rest.filter(({ name }) => uncarried([name], waiting).length > 0);
   const then = free.slice(0, Math.max(0, SLOTS - first.length - 1 - parts));
   const staged = (stage: Stage) => (job: Omit<Job, "stage">) => ({ ...job, stage });
   return [
-    ...examples,
     ...first.map(staged("first")),
-    ...lanes.map(staged("lanes")),
-    ...early.map(staged("count")),
     ...carrying,
     ...then.map(staged("then")),
     ...free.slice(then.length).map(staged("last")),
     ...rest.filter((job) => !free.includes(job)).map(staged("whole")),
-    ...SHEETS.filter(({ name }) => cut.has(name)).map((sheet) =>
-      composeJob(sheet, early.length > 0 && sheet.kind === EARLY ? "counted" : "compose"),
-    ),
+    ...SHEETS.filter(({ name }) => cut.has(name)).map(composeJob),
   ];
 }
 
@@ -718,8 +612,8 @@ function unitNamed(name: string): Unit {
       ? carriedUnit(tried)
       : carryUnit(tried, Number(part[2]), Number(part[3]), 0);
   }
-  if (shared !== null && (sheet !== undefined || shared[1] === "examples")) {
-    return shareUnit(sheet ?? null, Number(shared[2]), Number(shared[3]), 0);
+  if (shared !== null && sheet !== undefined) {
+    return shareUnit(sheet, Number(shared[2]), Number(shared[3]), 0);
   }
   const found = (numbered === null ? checkUnits(none) : sweepUnits(none)).find(
     (unit) => unit.name === name,
@@ -737,23 +631,15 @@ function unitNamed(name: string): Unit {
 }
 
 function jobNamed(name: string, stage: Stage): Job {
-  if (stage === "compose" || stage === "counted" || stage === "found") {
+  if (stage === "compose") {
     const sheet = SHEETS.find((one) => one.name === name);
-    if (sheet === undefined && name !== "examples") {
+    if (sheet === undefined) {
       throw new Error(`No sheet is named ${name}.`);
     }
-    return composeJob(sheet ?? null, stage);
+    return composeJob(sheet);
   }
   const units = name.split("+").map(unitNamed);
   return { name, kind: units[0].kind, stage, seconds: 0, units };
-}
-
-export function examplesStale(): boolean {
-  const path = join(ROOT, EXAMPLES_PATH);
-  const kept = existsSync(path)
-    ? (JSON.parse(readFileSync(path, "utf8")) as { head: string })
-    : null;
-  return reachOf([new URL("../test/examples.ts", import.meta.url)]).head !== kept?.head;
 }
 
 export function kindsOf(said: string): Kind[] {
@@ -768,10 +654,7 @@ export function kindsOf(said: string): Kind[] {
   if (kinds.length > 0) {
     return kinds;
   }
-  const stale = examplesStale();
-  return KINDS.filter(
-    (kind) => kind !== BODIES && kind !== TWICE && (kind !== "examples" || stale),
-  );
+  return KINDS.filter((kind) => kind !== BODIES && kind !== TWICE);
 }
 
 export function onlyOf(message: string): string {
@@ -810,7 +693,6 @@ function plan(kinds: Kind[], left: ReadonlySet<string>, carry: ReadonlySet<strin
       `${stage}=${JSON.stringify(jobs.filter((job) => job.stage === stage).map(({ name }) => name))}`,
     );
   }
-  print(`apart=${jobs.some(({ stage }) => stage === "find")}`);
 }
 
 function copied(from: string, into: string): boolean {
@@ -822,22 +704,9 @@ function copied(from: string, into: string): boolean {
   return true;
 }
 
-async function run(
-  job: Job,
-  { out, data }: Folders,
-  examples: string | undefined,
-  apart: boolean,
-): Promise<number> {
+async function run(job: Job, { out, data }: Folders): Promise<number> {
   mkdirSync(out, { recursive: true });
   mkdirSync(data, { recursive: true });
-  if (examples !== undefined && existsSync(examples)) {
-    copyFileSync(examples, join(ROOT, EXAMPLES_PATH));
-    print(`${EXAMPLES_PATH}: taken from the examples job`);
-  }
-  if (apart) {
-    rmSync(join(ROOT, EXAMPLES_PATH), { force: true });
-    print(`${EXAMPLES_PATH}: removed, as the examples are made beside this job`);
-  }
   const since = Date.now();
   const reaching = job.units.flatMap(({ keyed }) =>
     keyed === undefined ? [] : [keyed, ...(keyed.parts ?? [])],
@@ -921,8 +790,6 @@ if (import.meta.main) {
       stage: { type: "string" },
       out: { type: "string" },
       data: { type: "string" },
-      examples: { type: "string" },
-      apart: { type: "boolean", default: false },
       trimmed: { type: "string" },
     },
   });
@@ -943,10 +810,10 @@ if (import.meta.main) {
   ) {
     const folders = { out: resolve(values.out), data: resolve(values.data) };
     const job = jobNamed(values.run, stage);
-    process.exitCode = await run(job, folders, values.examples, values.apart);
+    process.exitCode = await run(job, folders);
   } else {
     throw new Error(
-      `Use --plan, --trimmed <folder of the job carried>, or --run <job> --stage ${STAGES.join("|")} --out <folder> --data <folder> [--examples <file>] [--apart].`,
+      `Use --plan, --trimmed <folder of the job carried>, or --run <job> --stage ${STAGES.join("|")} --out <folder> --data <folder>.`,
     );
   }
 }

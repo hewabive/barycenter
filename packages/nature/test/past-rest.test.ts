@@ -10,7 +10,6 @@ import { droveBetween } from "../src/shaped.ts";
 import { bracketedRoot } from "../src/solve.ts";
 import { GASES, type Physics } from "../src/types.ts";
 import { eventFloor } from "../src/water.ts";
-import { todosOn } from "./examples.ts";
 import {
   AT_STEPS,
   CUT_AFTER,
@@ -661,6 +660,14 @@ test("a read a year, a thousand and a hundred thousand years after a node whose 
     });
   }
 });
+
+function todosOn(labels: string[], todos: Record<string, string>) {
+  const lost = Object.keys(todos).filter((label) => !labels.includes(label));
+  if (lost.length > 0) {
+    throw new Error(`${lost.join("; ")} has a todo and is no entry: look for its fault, verify.md`);
+  }
+  return (label: string): string | undefined => todos[label];
+}
 
 test("a read as long after any other node lies between the states of its two nodes as closely", async (t) => {
   const SEA_BY_ITS_STEP =

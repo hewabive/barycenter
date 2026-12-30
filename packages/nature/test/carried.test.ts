@@ -11,7 +11,7 @@ import {
   sharesIn,
   wholeText,
 } from "../bin/carried.ts";
-import { type Costs, carriedBy, type Kind, planOf, uncarried } from "../bin/jobs.ts";
+import { type Costs, carriedBy, planOf, uncarried } from "../bin/jobs.ts";
 import { LANES } from "../bin/sweeps.ts";
 
 const HEAD = "Made by `pnpm forming` from the code it reaches, aa: 4000 disks.";
@@ -127,41 +127,26 @@ test("without a sheet to carry the plan is as it was, and no plan passes the job
     plain.some(({ stage }) => ["carry", "carried", "whole"].includes(stage)),
     false,
   );
-  for (const kinds of [
-    ["forming", "census"] as const,
-    ["forming", "census", "examples"] as const,
-  ]) {
-    const jobs = planOf([...kinds], new Set(), COSTS, new Set(["forming-stars", "forming"]));
-    const count = (...stages: string[]) =>
-      jobs.filter(({ stage }) => stages.includes(stage)).length;
-    assert.ok(count("find", "first") <= 20);
-    assert.ok(count("first", "carry", "then") <= 20);
-    const waiting = jobs.filter(({ stage }) => stage === "whole").map(({ name }) => name);
-    assert.ok(waiting.length > 0 && waiting.every((name) => /^forming(-stars)?-share-/.test(name)));
-    assert.ok(
-      jobs.every(({ name, stage }) => stage === "whole" || !/^forming(-stars)?-share-/.test(name)),
-    );
-  }
+  const carry = new Set(["forming-stars", "forming"]);
+  const jobs = planOf(["forming", "census"], new Set(), COSTS, carry);
+  const begun = jobs.filter(({ stage }) => ["first", "carry", "then"].includes(stage));
+  assert.ok(begun.length <= 20);
+  const waiting = jobs.filter(({ stage }) => stage === "whole").map(({ name }) => name);
+  assert.ok(waiting.length > 0 && waiting.every((name) => /^forming(-stars)?-share-/.test(name)));
+  assert.ok(
+    jobs.every(({ name, stage }) => stage === "whole" || !/^forming(-stars)?-share-/.test(name)),
+  );
 });
 
-test("the census shares and the lanes of the sweeps start beside the search of the examples in a slot kept for them, and the shares are composed apart from the rest", () => {
-  const plannedOf = (...kinds: Kind[]) => {
-    const jobs = planOf(["sweeps", "census", "census-2", ...kinds], new Set(), COSTS);
-    return (stage: string) => jobs.filter((job) => job.stage === stage).map(({ name }) => name);
-  };
-  const beside = plannedOf("examples");
+test("the lanes of the sweeps and the shares of the census are planned once each, the lanes first, and a sheet in shares is composed at the end", () => {
+  const jobs = planOf(["sweeps", "census", "census-2"], new Set(), COSTS);
+  const namesAt = (...stages: string[]) =>
+    jobs.filter(({ stage }) => stages.includes(stage)).map(({ name }) => name);
+  const isLane = (name: string) => name.startsWith("sweeps-");
+  assert.equal(namesAt("first").filter(isLane).length, LANES.length);
   assert.deepEqual(
-    beside("count").sort(),
+    namesAt("then", "last").filter(isOfCensus).sort(),
     [0, 1, 2].map((at) => `census-share-${at}-of-3`),
   );
-  assert.equal(beside("find").length + beside("first").length, 19);
-  assert.equal([...beside("then"), ...beside("last")].some(isOfCensus), false);
-  const isLane = (name: string) => name.startsWith("sweeps-");
-  assert.deepEqual([...beside("then"), ...beside("last"), ...beside("count")].filter(isLane), []);
-  assert.equal([...beside("first"), ...beside("lanes")].filter(isLane).length, LANES.length);
-  assert.deepEqual([beside("counted"), beside("compose")], [["census"], ["census-2"]]);
-  const alone = plannedOf();
-  assert.deepEqual([...alone("lanes"), ...alone("count"), ...alone("counted")], []);
-  assert.equal([...alone("then"), ...alone("last")].filter(isOfCensus).length, 3);
-  assert.deepEqual(alone("compose"), ["census", "census-2"]);
+  assert.deepEqual(namesAt("compose"), ["census", "census-2"]);
 });

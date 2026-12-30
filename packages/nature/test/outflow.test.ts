@@ -34,10 +34,9 @@ import {
 import { probeOf } from "../src/probe.ts";
 import * as Real from "../src/real.ts";
 import { recordOf, standing } from "../src/record.ts";
-import type { Physics, Surface } from "../src/types.ts";
+import type { Body, Physics, Surface } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, WIDTH_POWER, walkOf } from "../src/water.ts";
-import type { Example } from "./examples.ts";
 import {
   BARE_AGAIN,
   COLD_EDGES,
@@ -579,7 +578,7 @@ function whileLit(later: Surface[]): Surface[] {
 
 async function seaOfLegs(
   t: TestContext,
-  { body, label }: Pick<Example, "body" | "label">,
+  { body, label }: { body: Body; label: string },
   frozen = SEA_LOST,
 ): Promise<void> {
   const { physics } = body;

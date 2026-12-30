@@ -1,27 +1,16 @@
 import { spent } from "../census/claims/measures.ts";
-import { type Body, type Plan, type Sketch, type Swallowed, starborn } from "../src/index.ts";
+import { type Body, type Sketch, starborn } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
 import { MELTING, moltenOf } from "../src/physics.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 
-export interface Pick {
-  plan: Plan;
-  most: number;
-  count: number;
-  where: (body: Body, system: Sketch, seed: number) => boolean;
-  momentsOf?: (body: Body, system: Sketch, seed: number) => number[];
-}
-
 const WATER = GASES.indexOf("water");
 const STEAMY = 300;
 
-const WILD_OWN: Plan = { star: null };
 const MELTED = 0.5;
 
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
-
-export const fallOf = (star: Body, { since }: Swallowed) => star.physics.age - since;
 
 function sunOf(body: Body, { bodies }: Sketch): Body | undefined {
   let sun = body.parent === null ? undefined : bodies[body.parent];
@@ -67,14 +56,3 @@ export function dwarfedOf(body: Body, system: Sketch): number | null {
   const step = pastOf(body).find(({ since }) => since === last);
   return step !== undefined && steamy(step) ? last : null;
 }
-
-export const PICKS = {
-  carbonBooked: {
-    plan: WILD_OWN,
-    most: 300,
-    count: 2,
-    where: (body) => solid(body) && (body.physics.vent?.carbon ?? 0) > 0,
-  },
-} satisfies Record<string, Pick>;
-
-export type Picked = keyof typeof PICKS;

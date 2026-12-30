@@ -37,7 +37,7 @@ import { coverOf, pressOn, rockBedOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
 import { laidRun, SOLAR_NOW } from "../src/runs.ts";
 import { RUNS } from "../src/solar.ts";
-import { dwarfedOf } from "./picks.ts";
+import { dwarfedOf } from "./steams.ts";
 import { sketched } from "./systems.ts";
 import { GIVEN_GIANTS, laidAs, planetOf, STEAM_DWARFED } from "./worlds.ts";
 

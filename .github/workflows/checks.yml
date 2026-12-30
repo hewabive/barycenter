@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Kinds to run among check, sweeps, gate, census, forming, regions and examples; all when empty, examples only when stale"
+        description: "Kinds to run among check, sweeps, gate, census, forming and regions; all when empty"
         required: false
         default: ""
 
@@ -25,17 +25,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      find: ${{ steps.plan.outputs.find }}
       first: ${{ steps.plan.outputs.first }}
-      lanes: ${{ steps.plan.outputs.lanes }}
-      count: ${{ steps.plan.outputs.count }}
-      counted: ${{ steps.plan.outputs.counted }}
-      found: ${{ steps.plan.outputs.found }}
       then: ${{ steps.plan.outputs.then }}
       last: ${{ steps.plan.outputs.last }}
       whole: ${{ steps.plan.outputs.whole }}
       compose: ${{ steps.plan.outputs.compose }}
-      apart: ${{ steps.plan.outputs.apart }}
       carry: ${{ steps.plan.outputs.carry }}
       carried: ${{ steps.plan.outputs.carried }}
     steps:
@@ -48,38 +42,6 @@ jobs:
           ONLY: ${{ inputs.only }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: node packages/nature/bin/jobs.ts --plan >> "$GITHUB_OUTPUT"
-
-  find:
-    needs: plan
-    if: needs.plan.outputs.find != '[]'
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        name: ${{ fromJSON(needs.plan.outputs.find) }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE }}
-      - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage find --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}
-          path: ${{ runner.temp }}/out
-          retention-days: 3
-          if-no-files-found: error
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}-data
-          path: ${{ runner.temp }}/data
-          retention-days: 1
-          if-no-files-found: error
 
   first:
     needs: plan
@@ -100,7 +62,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage first --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" ${{ needs.plan.outputs.apart == 'true' && '--apart' || '' }}
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage first --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -115,151 +77,10 @@ jobs:
           path: ${{ runner.temp }}/data
           retention-days: 1
           if-no-files-found: ignore
-
-  begun:
-    needs: plan
-    if: needs.plan.outputs.count != '[]' || needs.plan.outputs.lanes != '[]'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - run: "true"
-
-  lanes:
-    needs: [plan, begun]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.lanes != '[]' }}
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        name: ${{ fromJSON(needs.plan.outputs.lanes) }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE }}
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage lanes --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --apart
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}
-          path: ${{ runner.temp }}/out
-          retention-days: 3
-          if-no-files-found: error
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}-data
-          path: ${{ runner.temp }}/data
-          retention-days: 1
-          if-no-files-found: ignore
-
-  count:
-    needs: [plan, begun]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.count != '[]' }}
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        name: ${{ fromJSON(needs.plan.outputs.count) }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE }}
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage count --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --apart
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}
-          path: ${{ runner.temp }}/out
-          retention-days: 3
-          if-no-files-found: error
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}-data
-          path: ${{ runner.temp }}/data
-          retention-days: 1
-          if-no-files-found: ignore
-
-  counted:
-    needs: [plan, count]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.counted != '[]' }}
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        name: ${{ fromJSON(needs.plan.outputs.counted) }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE }}
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: ${{ matrix.name }}-share-*-data
-          path: ${{ runner.temp }}/data
-          merge-multiple: true
-      - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage counted --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --apart
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}
-          path: ${{ runner.temp }}/out
-          retention-days: 3
-          if-no-files-found: error
-
-  found:
-    needs: [plan, find]
-    if: ${{ !cancelled() && needs.plan.outputs.found != '[]' }}
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        name: ${{ fromJSON(needs.plan.outputs.found) }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE }}
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: ${{ matrix.name }}-share-*-data
-          path: ${{ runner.temp }}/data
-          merge-multiple: true
-      - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage found --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}
-          path: ${{ runner.temp }}/out
-          retention-days: 3
-          if-no-files-found: error
 
   carry:
-    needs: [plan, found]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.carry != '[]' }}
+    needs: plan
+    if: needs.plan.outputs.carry != '[]'
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -331,8 +152,8 @@ jobs:
           if-no-files-found: error
 
   then:
-    needs: [plan, found]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.then != '[]' }}
+    needs: plan
+    if: needs.plan.outputs.then != '[]'
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -348,14 +169,8 @@ jobs:
           node-version: ${{ env.NODE }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: needs.found.result != 'skipped'
-        continue-on-error: ${{ needs.found.result != 'success' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: examples
-          path: ${{ runner.temp }}/examples
       - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage then --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --examples "$RUNNER_TEMP/examples/made/examples.json"
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage then --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -372,16 +187,16 @@ jobs:
           if-no-files-found: ignore
 
   paced:
-    needs: [plan, found, counted]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.last != '[]' }}
+    needs: plan
+    if: needs.plan.outputs.last != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - run: "true"
 
   last:
-    needs: [plan, found, paced]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.last != '[]' }}
+    needs: [plan, paced]
+    if: needs.plan.outputs.last != '[]'
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -397,14 +212,8 @@ jobs:
           node-version: ${{ env.NODE }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: needs.found.result != 'skipped'
-        continue-on-error: ${{ needs.found.result != 'success' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: examples
-          path: ${{ runner.temp }}/examples
       - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage last --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --examples "$RUNNER_TEMP/examples/made/examples.json"
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage last --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -421,7 +230,7 @@ jobs:
           if-no-files-found: ignore
 
   whole:
-    needs: [plan, found, carried, counted]
+    needs: [plan, carried]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.carried.outputs.whole || needs.plan.outputs.whole) != '[]' }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -438,14 +247,8 @@ jobs:
           node-version: ${{ env.NODE }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: needs.found.result != 'skipped'
-        continue-on-error: ${{ needs.found.result != 'success' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: examples
-          path: ${{ runner.temp }}/examples
       - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage whole --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --examples "$RUNNER_TEMP/examples/made/examples.json"
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage whole --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -462,7 +265,7 @@ jobs:
           if-no-files-found: ignore
 
   compose:
-    needs: [plan, found, carried, then, last, whole]
+    needs: [plan, carried, then, last, whole]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.carried.outputs.compose || needs.plan.outputs.compose) != '[]' }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -484,14 +287,8 @@ jobs:
           pattern: ${{ matrix.name }}-share-*-data
           path: ${{ runner.temp }}/data
           merge-multiple: true
-      - if: needs.found.result != 'skipped'
-        continue-on-error: ${{ needs.found.result != 'success' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: examples
-          path: ${{ runner.temp }}/examples
       - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage compose --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --examples "$RUNNER_TEMP/examples/made/examples.json"
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --stage compose --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
