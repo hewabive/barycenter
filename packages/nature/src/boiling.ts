@@ -990,7 +990,8 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       }
       judge(at, mass, outer, span);
       if (leap < SOLVE.close) {
-        return at;
+        const isStable = b * (a * d - b * c) < 0;
+        return isStable ? at : undefined;
       }
       const square = up * up + down * down;
       const [off, out] = [
@@ -1084,6 +1085,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   let span = STEP.first * share;
   let pressed = around.density;
   let rate = 0;
+  const roots = { free: { depth, rate }, limited: { depth, rate } };
   let losing = Number.POSITIVE_INFINITY;
   let steps = 0;
   while (time < boiling.to && steps < STEP.steps) {
@@ -1102,11 +1104,10 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     if (outer <= radius * CRAMPED) {
       return ended(0);
     }
-    const solvedOf = () => {
+    const solvedFrom = (guess: number) => {
       if (resting && restsIn(mass, outer, span)) {
         return trials[0];
       }
-      const guess = label + rate * span;
       const quick = Number.isNaN(depth) ? undefined : quickOf(mass, outer, span, guess);
       if (quick !== undefined) {
         resting = false;
@@ -1114,6 +1115,14 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       }
       resting = resting ? false : restsIn(mass, outer, span);
       return resting ? trials[0] : slowOf(mass, outer, span, guess);
+    };
+    const solvedOf = () => {
+      const root = roots[limited ? "limited" : "free"];
+      depth = Number.isNaN(root.depth) ? depth : root.depth;
+      const next = solvedFrom(label + root.rate * span);
+      root.depth = resting ? depth : next.depth;
+      root.rate = (next.label - label) / span;
+      return next;
     };
     limited = false;
     overHeat = litHeatOf();

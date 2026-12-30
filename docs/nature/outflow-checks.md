@@ -34,7 +34,7 @@ How much faster than the longest step the gas must settle for its path to be lef
 
 All lie far within the factor of two; 100 is taken as the nearest to the judge that ends every one of these walks.
 
-A step may end at any label the table of adiabats holds. Gas let go of its path stands in balance at the end of the step, however many labels that lies from where it began: a bound on the way it may go in a step would leave its heat unbalanced and its cooling to the length of the steps. So the last thin gas of a small hot planet leaves with its disk at a step and at an eighth of it (tested).
+A step may end at any label the table of adiabats holds. Gas let go of its path stands in balance at the end of the step, however many labels that lies from where it began: a bound on the way it may go in a step would leave its heat unbalanced and its cooling to the length of the steps. Of two balances a step takes one to which heat gained or lost leads back. So the last thin gas of a small hot planet leaves with its disk at a step and at an eighth of it (tested).
 
 ## Where little gas is left
 
@@ -67,5 +67,7 @@ Over a long past the small error grows with the loss, and a step there spans up 
 
 ## Known wrong
 
+- A step can balance its heat on more than one adiabat, or hold its gas at more than one depth, and the walk takes the nearest. Of planets drawn wider than nature in mass, gas and light, 1.4 percent of the steps have a second balance within 0.7 of the label, and 0.6 percent a second depth or a third. Planets as disks make them hardly meet one: a core of 0.34 Earths with 3.7·10^-5 of it in gas, in a disk of 620 K, has a second balance 0.44 of the label away (computed here).
+- Where pressure takes hydrogen apart the table of adiabats keeps the gradient at 0.05 (`STEEPEST`, a setting of the reckoning) or more, for each heat to have one pressure, where the gas has less or none.
 - On one of those 40 bodies, a core of 12 Earths at 0.014 AU and 2120 K, the fast form keeps 0.39 times the gas of the detailed one, 2·10^-4 of the core for 5·10^-4. It is heavier and hotter than the grid of Rogers and others (2024).
 - At 45 K the fast form keeps 13 to 24 times the gas of the detailed one on 0.1 Earths and twice on 0.2, at 70 K 0.7 to 2.0 times on 0.1 to 0.3 (computed here). No disk of a Sun makes such a body: in 32 of them those under one Earth that gather a thousandth of their solids in gas are all kept over 100 K, and the 49 that the detailed form can follow, up to 235 K, keep 0.96 to 1.09 times its gas (computed here).
