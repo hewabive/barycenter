@@ -430,6 +430,46 @@ test("a belt of the module holds the ice its planetesimals gathered: never more 
   assert.ok(seen.dry > 3 && seen.icy > 2, JSON.stringify(seen));
 });
 
+const SAME_WATER = 1e-6;
+const CAME_FAR = 2;
+
+test("a planet holds as the gas of its disk ends the water it held just before, however far it came in: climb.md", () => {
+  const seen = { read: 0, came: 0, near: 0 };
+  const parted: string[] = [];
+  const plan = { star: SUN_MASS };
+  for (const seed of SEEDS) {
+    for (const { record } of gatheringsOf(seed, plan)) {
+      if (record === null) {
+        continue;
+      }
+      const [before, after] = [LAST_HOUR, 1].map(
+        (part) =>
+          new Map(
+            surveySystem(seed, { ...plan, age: part * record.end }).bodies.map(
+              ({ seed, physics }) => [seed, physics],
+            ),
+          ),
+      );
+      for (const { fate, points } of record.bodies) {
+        const early = fate.kind === "listed" ? before.get(fate.seed) : undefined;
+        const late = fate.kind === "listed" ? after.get(fate.seed) : undefined;
+        if (fate.kind !== "listed" || early === undefined || late === undefined) {
+          continue;
+        }
+        if (!(Math.abs(late.ice - early.ice) <= SAME_WATER)) {
+          parted.push(`seed ${seed}, ${fate.name}: ${early.ice} and ${late.ice}`);
+        }
+        const came = early.ice > 0 && points[0].orbit > CAME_FAR * late.orbit;
+        seen.read += 1;
+        seen.came += came ? 1 : 0;
+        seen.near += came && late.orbit < 0.3 * ASTRONOMICAL_UNIT ? 1 : 0;
+      }
+    }
+  }
+  assert.deepEqual(parted, []);
+  assert.ok(seen.read > 40 && seen.came > 20 && seen.near > 10, JSON.stringify(seen));
+});
+
 test("a body of the module too light to clear its orbit lies in a belt it leaves there, nine times in ten or more, and one that clears it less than half the time: forming.md", () => {
   const counts = { light: 0, lightInBelt: 0, clearing: 0, clearingInBelt: 0 };
   for (const seed of SEEDS) {

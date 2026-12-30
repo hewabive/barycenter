@@ -1787,7 +1787,7 @@ function laid(world: number, plan: Plan, sought?: "zones" | "doomed"): Laid | Ga
       const driftAt = (time: number): Pace => {
         const by = followed ?? trail;
         if (seenAt !== time || seenBy !== by || seenMost !== placed.most) {
-          const isGrowing = followed !== null && history !== null && time < history.since;
+          const isGrowing = history !== null && time < history.since;
           seen = cappedBy(isGrowing ? gatheredAt(history.growth, time) : trail.at(time));
           seenAt = time;
           seenBy = by;
