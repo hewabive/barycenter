@@ -177,16 +177,11 @@ const isAsTheirSixth = (time: number, theirs: number) => {
   assert.ok(ratio > 1 / 2.2 && ratio < 2.2, `${time} million years: ${ratio}`);
 };
 
-test("such a core at 6.4 AU in ten times the least has the masses of their figure 6 at 1 and 2 million years, read by eye, within a factor of 2.2", () => {
+test("such a core at 6.4 AU in ten times the least has the masses of their figure 6 at 0.4, 1 and 2 million years, read by eye, within a factor of 2.2", () => {
+  isAsTheirSixth(0.4, 0.35);
   isAsTheirSixth(1, 0.55);
   isAsTheirSixth(2, 0.7);
 });
-
-test(
-  "and so it has at 0.4 million years",
-  { todo: "issue #768: 0.157 Earths for their 0.35, as at steps eight times shorter" },
-  () => isAsTheirSixth(0.4, 0.35),
-);
 
 function sharePassing(orbit: number, mass: number, size: number): number {
   const turn = Math.sqrt((GRAVITY * SUN_MASS) / orbit ** 3);

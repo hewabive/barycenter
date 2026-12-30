@@ -27,7 +27,7 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, ca
 
 Cores among planetesimals that wear down ([forming](forming.md)), grown together through `formingOf` beside the runs of Kobayashi and others (2011): solids of 10 and 3 times the least-mass nebula, icy bodies of one size, nothing that migrates, no pebbles, 10 million years.
 
-- Without air, among bodies of 10 km, they end at 0.57 to 1.15 and at 0.48 to 1.27 of the masses of their figure 3, read by eye, from 3.2 to 13 AU, held to a factor of 2.2 (tested). At 6.4 AU in the richer disk the course of their figure 6 is met within the same from 1 million years on (tested); at 0.4 ours has 0.45 of theirs (issue #768), at 0.2 0.39 (computed here).
+- Without air, among bodies of 10 km, they end at 0.57 to 1.17 and at 0.48 to 0.84 of the masses of their figure 3, read by eye, from 3.2 to 13 AU, held to a factor of 2.2 (tested). At 6.4 AU in the richer disk the course of their figure 6 is met within the same from 0.4 million years on (tested), where ours has 0.47 of theirs; at 0.2 it has 0.44 (issue #768; computed here).
 - The pieces that drag leaves whole are within a factor of 1.5 of their equations 28 and 29: some 12 m beside a core of 0.03 Earths at 6.4 AU, 0.8 m beside one of 20 (tested).
 - Of the pieces that drift past, a core with air catches what Levison and others (2010, their figure 8) show: of 3 m within a factor of 1.6, of 10 m up to 2.2 times as much at one Earth and 1.2 at 18 (tested). One Earth catches 0.027 and 0.13 of them there.
 
