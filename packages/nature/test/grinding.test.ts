@@ -86,27 +86,36 @@ interface Laid {
   times: number;
   dust: Dust;
   start: { mass: number; orbit: number }[];
+  fall?: { from: number; until: number };
 }
 
-function grownIn({ times, dust, start }: Laid): Forming {
+function grownIn({ times, dust, start, fall }: Laid): Forming {
+  const end = fall?.until ?? LEAST.fades;
+  const gasTime = (time: number) => (fall === undefined ? time : 0);
+  let now = 0;
+  const pullOf = ({ from }: { from: number }) => (now > from ? -3 : -3e-4);
   const mediumOf = (): Medium => ({
     star: SUN_MASS,
-    end: LEAST.fades,
+    end,
     viscosity: 1e-4,
     flow: 1,
-    turbulence: 1e-9,
+    turbulence: fall === undefined ? 1e-9 : 1e-2,
+    evenly: fall !== undefined,
     bare: true,
-    torqueAt: () => ({ lindblad: 0, corotation: 0 }),
-    fill: (place, orbit, time) => fillOf(place, orbit, time, times),
+    torqueAt: () => ({ lindblad: fall === undefined ? 0 : pullOf(fall), corotation: 0 }),
+    fill: (place, orbit, time) => {
+      now = time;
+      return fillOf(place, orbit, gasTime(time), times);
+    },
   });
   const disk = {
     inner: RINGS.near / 2,
     rim: RINGS.far,
     outer: RINGS.far,
-    end: LEAST.fades,
+    end,
     level: { held: 1, taken: [], advance: () => {} },
     readAt: (orbit: number, time: number, place: object) =>
-      Object.assign(place, leastAt(orbit, time, times)),
+      Object.assign(place, leastAt(orbit, gasTime(time), times)),
     flowAt: () => 0,
     afresh: () => disk,
   } as unknown as GasDisk;
@@ -182,6 +191,25 @@ test("such a core at 6.4 AU in ten times the least has the masses of their figur
   isAsTheirSixth(0.4, 0.35);
   isAsTheirSixth(1, 0.55);
   isAsTheirSixth(2, 0.7);
+});
+
+test("a core that falls through a narrow ring of planetesimals catches as much of what it grinds there in steps 64 times as long, within 15 percent", () => {
+  const ring = { near: 4 * AU, far: 4.4 * AU, mass: 3 * EARTH_MASS };
+  const madeIn = (near: number, far: number) => {
+    const within = Math.min(far, ring.far) - Math.max(near, ring.near);
+    const mass = (ring.mass * Math.max(0, within)) / (ring.far - ring.near);
+    return { mass, body: bodyOf(1e4) };
+  };
+  for (const earths of [2, 5]) {
+    const [short, long] = [1e4 * YEAR, 64e4 * YEAR].map((from) => {
+      const start = [{ mass: earths * EARTH_MASS, orbit: 6 * AU }];
+      const fall = { from, until: from + 1.5e5 * YEAR };
+      const [core] = grownIn({ times: 1, dust: dustOf(madeIn), start, fall }).bodies;
+      assert.ok(core.orbit < 0.9 * ring.near, `${earths} Earths: at ${core.orbit / AU} AU`);
+      return core.pieces / EARTH_MASS;
+    });
+    assert.ok(short > 0.001 && Math.abs(long / short - 1) < 0.15, `${earths}: ${short}, ${long}`);
+  }
 });
 
 function sharePassing(orbit: number, mass: number, size: number): number {
