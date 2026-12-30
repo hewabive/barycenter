@@ -90,6 +90,7 @@ export interface Sheet {
   parted?: boolean;
   alone?: boolean;
   seconds?: number;
+  sheets?: Sheet[];
 }
 
 export interface Costs {
@@ -165,6 +166,22 @@ export const SHEETS: Sheet[] = [
     seconds: REGIONS_SECONDS,
   },
 ];
+
+function together(name: string, args: string[], names: string[]): Sheet {
+  const sheets = SHEETS.filter((sheet) => names.includes(sheet.name));
+  return { name, kind: "forming", path: null, args, sheets };
+}
+
+const LAID = ["forming", "--layout", "ladder", "--layout", "layer"];
+const TOGETHER: Sheet[] = [
+  together("forming-laid", LAID, ["forming-ladder", "forming-layer"]),
+  together(
+    "forming-stars-laid",
+    [...LAID, "--stars"],
+    ["forming-stars-ladder", "forming-stars-layer"],
+  ),
+];
+const CUTS = [...SHEETS, ...TOGETHER];
 
 export const COSTS_PATH = "docs/generated/costs.json";
 export const SETUP = "setup";
@@ -326,7 +343,7 @@ export function costsText(costs: Costs): string {
 
 function shareUnit(sheet: Sheet, at: number, of: number, seconds: number): Unit {
   const name = `${sheet.name}-share-${at}-of-${of}`;
-  const into = (data: string) => join(data, `${name}.share`);
+  const paths = sheet.sheets?.map((one) => join(one.name, `${name}.share`)) ?? [`${name}.share`];
   return {
     name,
     kind: sheet.kind,
@@ -334,7 +351,12 @@ function shareUnit(sheet: Sheet, at: number, of: number, seconds: number): Unit 
     seconds,
     sheets: [],
     tasks: ({ data }) => [
-      pnpmRan(name, [...sheet.args, "--share", `${at}/${of}`, "--into", into(data)]),
+      pnpmRan(name, [
+        ...sheet.args,
+        "--share",
+        `${at}/${of}`,
+        ...paths.flatMap((path) => ["--into", join(data, path)]),
+      ]),
     ],
   };
 }
@@ -386,8 +408,13 @@ function wholeUnit(sheet: Sheet, seconds: number): Unit {
   };
 }
 
+function sheetCostOf(costs: Costs, { name, seconds, sheets = [] }: Sheet): number {
+  const apart = sheets.map((sheet) => sheetCostOf(costs, sheet));
+  return costOf(costs, name, seconds ?? Math.max(SHARE_SECONDS, ...apart));
+}
+
 function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
-  const seconds = costOf(costs, sheet.name, sheet.seconds ?? SHARE_SECONDS);
+  const seconds = sheetCostOf(costs, sheet);
   if (sheet.alone === true) {
     return [wholeUnit(sheet, seconds)];
   }
@@ -397,7 +424,7 @@ function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
     return own.map((share, at) => shareUnit(sheet, at, own.length, share));
   }
   const shares = Math.max(1, Math.ceil(seconds / size));
-  if (shares === 1) {
+  if (shares === 1 && sheet.sheets === undefined) {
     return [wholeUnit(sheet, seconds)];
   }
   const slow = Object.entries(costs.slow?.[sheet.name] ?? {});
@@ -457,7 +484,9 @@ function gateUnit(costs: Costs, kind: "gate" | typeof BODIES): Unit {
 }
 
 function composeJob(sheet: Sheet): Job {
-  const { name, kind } = sheet;
+  const { name, kind, sheets } = sheet;
+  const composed = (data: string) =>
+    sheets?.map((one) => ({ ...one, from: join(data, one.name) })) ?? [{ ...sheet, from: data }];
   return {
     name,
     kind,
@@ -469,11 +498,19 @@ function composeJob(sheet: Sheet): Job {
         kind,
         shared: false,
         seconds: 0,
-        sheets: pathsOf(sheet),
-        tasks: ({ data }) => [pnpmRan(name, [...sheet.args, "--from", data])],
+        sheets: (sheets ?? [sheet]).flatMap(pathsOf),
+        tasks: ({ data }) =>
+          composed(data).map(({ name, args, from }) => pnpmRan(name, [...args, "--from", from])),
       },
     ],
   };
+}
+
+function cutsOf(kinds: Kind[], left: ReadonlySet<string>): Sheet[] {
+  const asked = SHEETS.filter(({ name, kind }) => kinds.includes(kind) && !left.has(name));
+  const joined = TOGETHER.filter(({ sheets = [] }) => sheets.every((one) => asked.includes(one)));
+  const held = new Set(joined.flatMap(({ sheets = [] }) => sheets));
+  return [...asked.filter((sheet) => !held.has(sheet)), ...joined];
 }
 
 function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[] {
@@ -482,9 +519,7 @@ function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[]
     ...(kinds.includes("sweeps") && !left.has("sweeps") ? sweepUnits(costs) : []),
     ...(kinds.includes("gate") && !left.has(GATE.name) ? [gateUnit(costs, "gate")] : []),
     ...(kinds.includes(BODIES) ? [gateUnit(costs, BODIES)] : []),
-    ...SHEETS.filter(({ name, kind }) => kinds.includes(kind) && !left.has(name)).flatMap((sheet) =>
-      sheetUnits(sheet, costs),
-    ),
+    ...cutsOf(kinds, left).flatMap((sheet) => sheetUnits(sheet, costs)),
   ];
 }
 
@@ -596,14 +631,14 @@ export function planOf(
     ...then.map(staged("then")),
     ...free.slice(then.length).map(staged("last")),
     ...rest.filter((job) => !free.includes(job)).map(staged("whole")),
-    ...SHEETS.filter(({ name }) => cut.has(name)).map(composeJob),
+    ...CUTS.filter(({ name }) => cut.has(name)).map(composeJob),
   ];
 }
 
 function unitNamed(name: string): Unit {
   const shared = SHARED.exec(name);
   const numbered = NUMBERED.exec(name);
-  const sheet = SHEETS.find((one) => one.name === (shared?.[1] ?? name));
+  const sheet = CUTS.find((one) => one.name === (shared?.[1] ?? name));
   const none: Costs = { runs: [], seconds: {} };
   const [part, decided] = [CARRYING.exec(name), DECIDED.exec(name)];
   const tried = SHEETS.find((one) => one.name === (part ?? decided)?.[1]);
@@ -632,7 +667,7 @@ function unitNamed(name: string): Unit {
 
 function jobNamed(name: string, stage: Stage): Job {
   if (stage === "compose") {
-    const sheet = SHEETS.find((one) => one.name === name);
+    const sheet = CUTS.find((one) => one.name === name);
     if (sheet === undefined) {
       throw new Error(`No sheet is named ${name}.`);
     }

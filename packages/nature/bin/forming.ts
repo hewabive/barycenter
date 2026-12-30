@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { deserialize, serialize } from "node:v8";
@@ -253,27 +253,36 @@ function codeNow(layout: LayoutName, stars = false): string {
   return standingNow(layout, stars).code;
 }
 
-function partOf(part: number, parts: number, layout: LayoutName): Disk[] {
-  const command = LAYOUTS[layout].command;
-  return Array.from({ length: DISKS }, (_, seed) => seed)
-    .filter((seed) => seed % parts === part)
-    .map((seed) =>
-      bounded(`the disk of seed ${seed} in ${command}`, () => LAYOUTS[layout].diskOf(seed)),
-    );
+function laidBy(
+  layouts: LayoutName[],
+  count: number,
+  { at, of }: Share,
+  one: (layout: LayoutName, seed: number) => Disk,
+): Disk[][] {
+  const laid = Array.from({ length: count }, (_, seed) => seed)
+    .filter((seed) => seed % of === at)
+    .map((seed) => layouts.map((layout) => one(layout, seed)));
+  return layouts.map((_, layout) => laid.map((disks) => disks[layout]));
 }
 
-function starPartOf(part: number, parts: number, layout: LayoutName, readings: number[]): Disk[][] {
-  const command = `${LAYOUTS[layout].command} --stars`;
-  return readings.map((at) =>
-    Array.from({ length: STAR_DISKS }, (_, seed) => seed)
-      .filter((seed) => seed % parts === part)
-      .map((seed) =>
-        bounded(
-          `the disk of seed ${seed} round ${readingNamed(READINGS[at])} Suns in ${command}`,
-          () => LAYOUTS[layout].diskOf(seed, HOSTS[at]),
-        ),
-      ),
+function partOf(share: Share, layouts: LayoutName[]): Disk[][] {
+  return laidBy(layouts, DISKS, share, (layout, seed) =>
+    bounded(`the disk of seed ${seed} in ${LAYOUTS[layout].command}`, () =>
+      LAYOUTS[layout].diskOf(seed),
+    ),
   );
+}
+
+function starPartOf(share: Share, layouts: LayoutName[], readings: number[]): Disk[][][] {
+  const rounds = readings.map((reading) =>
+    laidBy(layouts, STAR_DISKS, share, (layout, seed) =>
+      bounded(
+        `the disk of seed ${seed} round ${readingNamed(READINGS[reading])} Suns in ${LAYOUTS[layout].command} --stars`,
+        () => LAYOUTS[layout].diskOf(seed, HOSTS[reading]),
+      ),
+    ),
+  );
+  return layouts.map((_, layout) => rounds.map((disks) => disks[layout]));
 }
 
 function bySeed<T>(parts: T[][], count: number): T[] {
@@ -309,21 +318,20 @@ async function spread<T>(given: unknown[], here: () => T): Promise<T[]> {
 }
 
 function inParts<T>(
-  layout: LayoutName,
+  layouts: LayoutName[],
   readings: number[],
   { at, of }: Share,
   jobs: number,
-  here: (part: number, parts: number) => T,
+  here: (part: Share) => T,
 ): Promise<T[]> {
   const parts = of * jobs;
   return spread(
     Array.from({ length: jobs - 1 }, (_, index) => ({
-      part: at + of * (index + 1),
-      parts,
-      layout,
+      part: { at: at + of * (index + 1), of: parts },
+      layouts,
       readings,
     })),
-    () => here(at, parts),
+    () => here({ at, of: parts }),
   );
 }
 
@@ -346,28 +354,46 @@ async function drawn(disks: Disk[][], stars: boolean, jobs: number): Promise<num
   return parts.flat();
 }
 
-async function made(layout: LayoutName, share: Share, jobs: number): Promise<Disk[]> {
-  const parts = await inParts(layout, [], share, jobs, (part, parts) =>
-    partOf(part, parts, layout),
+async function madeBy(layouts: LayoutName[], share: Share, jobs: number): Promise<Disk[][]> {
+  const parts = await inParts(layouts, [], share, jobs, (part) => partOf(part, layouts));
+  return layouts.map((_, layout) =>
+    bySeed(
+      parts.map((part) => part[layout]),
+      countOf(share, DISKS),
+    ),
   );
-  return bySeed(parts, countOf(share, DISKS));
+}
+
+async function starsMadeBy(
+  layouts: LayoutName[],
+  share: Share,
+  jobs: number,
+  readings: number[] = [...READINGS.keys()],
+): Promise<Disk[][][]> {
+  const parts = await inParts(layouts, readings, share, jobs, (part) =>
+    starPartOf(part, layouts, readings),
+  );
+  return layouts.map((_, layout) =>
+    readings.map((_, at) =>
+      bySeed(
+        parts.map((part) => part[layout][at]),
+        countOf(share, STAR_DISKS),
+      ),
+    ),
+  );
+}
+
+async function made(layout: LayoutName, share: Share, jobs: number): Promise<Disk[]> {
+  return (await madeBy([layout], share, jobs))[0];
 }
 
 async function starsMade(
   layout: LayoutName,
   share: Share,
   jobs: number,
-  readings: number[] = [...READINGS.keys()],
+  readings?: number[],
 ): Promise<Disk[][]> {
-  const made = await inParts(layout, readings, share, jobs, (part, parts) =>
-    starPartOf(part, parts, layout, readings),
-  );
-  return readings.map((_, at) =>
-    bySeed(
-      made.map((part) => part[at]),
-      countOf(share, STAR_DISKS),
-    ),
-  );
+  return (await starsMadeBy([layout], share, jobs, readings))[0];
 }
 
 const meanOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -898,24 +924,31 @@ function pathOf(said: string): string {
 }
 
 async function shareInto(
-  code: string,
-  layout: LayoutName,
+  layouts: LayoutName[],
   stars: boolean,
   share: Share,
   jobs: number,
-  into: string,
+  into: string[],
 ): Promise<void> {
   const start = performance.now();
-  const disks = stars ? await starsMade(layout, share, jobs) : [await made(layout, share, jobs)];
-  if (codeNow(layout, stars) !== code) {
+  const codesNow = () => layouts.map((layout) => codeNow(layout, stars));
+  const codes = codesNow();
+  const laid = stars
+    ? await starsMadeBy(layouts, share, jobs)
+    : (await madeBy(layouts, share, jobs)).map((disks) => [disks]);
+  if (codesNow().some((code, at) => code !== codes[at])) {
     throw new Error("The code changed while its disks were made; nothing is written.");
   }
-  const shared: Shared = { code, ...share, disks };
-  writeFileSync(into, serialize(shared));
-  const count = disks.reduce((sum, one) => sum + one.length, 0);
-  print(
-    `Share ${share.at} of ${share.of}, ${count} disks of ${stars ? LAYOUTS[layout].stars : LAYOUTS[layout].shown}, in ${into}: ${((performance.now() - start) / 1000).toFixed(0)} s`,
-  );
+  for (const [at, disks] of laid.entries()) {
+    const [shown, path] = [LAYOUTS[layouts[at]][stars ? "stars" : "shown"], into[at]];
+    const shared: Shared = { code: codes[at], ...share, disks };
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, serialize(shared));
+    const count = disks.reduce((sum, one) => sum + one.length, 0);
+    print(
+      `Share ${share.at} of ${share.of}, ${count} disks of ${shown}, in ${path}: ${((performance.now() - start) / 1000).toFixed(0)} s`,
+    );
+  }
 }
 
 function composedOf(code: string, stars: boolean, folder: string): Disk[][] {
@@ -957,13 +990,13 @@ function layoutNamed(name: string): LayoutName {
 if (!isMainThread) {
   const given = workerData as
     | { drawing: Drawing }
-    | { part: number; parts: number; layout: LayoutName; readings: number[] };
+    | { part: Share; layouts: LayoutName[]; readings: number[] };
   if ("drawing" in given) {
     parentPort?.postMessage(drawsOf(given.drawing));
   } else {
-    const { part, parts, layout, readings } = given;
+    const { part, layouts, readings } = given;
     parentPort?.postMessage(
-      readings.length > 0 ? starPartOf(part, parts, layout, readings) : partOf(part, parts, layout),
+      readings.length > 0 ? starPartOf(part, layouts, readings) : partOf(part, layouts),
     );
   }
 } else {
@@ -974,24 +1007,26 @@ if (!isMainThread) {
       carried: { type: "string" },
       compare: { type: "string" },
       against: { type: "string" },
-      layout: { type: "string", default: "module" },
+      layout: { type: "string", multiple: true, default: ["module"] },
       stars: { type: "boolean", default: false },
       jobs: { type: "string", default: String(availableParallelism()) },
       share: { type: "string" },
-      into: { type: "string" },
+      into: { type: "string", multiple: true, default: [] },
       from: { type: "string" },
     },
   });
-  const layout = layoutNamed(values.layout);
+  const layouts = values.layout.map(layoutNamed);
+  const [layout] = layouts;
   const carrying = values.carry !== undefined || values.carried !== undefined;
   const making = !values.check && !carrying && values.compare === undefined;
   if (
-    ((values.share ?? values.carry) === undefined) !== (values.into === undefined) ||
+    values.into.length !== ((values.share ?? values.carry) === undefined ? 0 : layouts.length) ||
+    (layouts.length > 1 && values.share === undefined) ||
     (values.share !== undefined && values.from !== undefined) ||
     (!making && (values.share !== undefined || values.from !== undefined))
   ) {
     throw new Error(
-      "Use --share k/n with --into <file>, or --from <folder>, to make a sheet, and --carry k/n with --into <file>, then --carried <folder>, to carry one.",
+      "Use --share k/n with --into <file>, or --from <folder>, to make a sheet, and --carry k/n with --into <file>, then --carried <folder>, to carry one. Only --share takes several --layout, with an --into for each.",
     );
   }
   const jobs = Number(values.jobs);
@@ -1002,9 +1037,9 @@ if (!isMainThread) {
   const { code } = standing;
   if (values.check) {
     check(standing, layout, values.stars);
-  } else if (values.carry !== undefined && values.into !== undefined) {
+  } else if (values.carry !== undefined) {
     const part = shareNamed(values.carry);
-    await carryInto(standing, layout, values.stars, part, jobs, pathOf(values.into));
+    await carryInto(standing, layout, values.stars, part, jobs, pathOf(values.into[0]));
   } else if (values.carried !== undefined) {
     carriedFrom(standing, layout, values.stars, pathOf(values.carried));
   } else if (values.compare !== undefined) {
@@ -1012,15 +1047,9 @@ if (!isMainThread) {
       throw new Error("--compare takes the sheet of Sun disks only.");
     }
     compare(standing, values.compare, layout, layoutNamed(values.against ?? layout));
-  } else if (values.share !== undefined && values.into !== undefined) {
-    await shareInto(
-      code,
-      layout,
-      values.stars,
-      shareNamed(values.share),
-      jobs,
-      pathOf(values.into),
-    );
+  } else if (values.share !== undefined) {
+    const share = shareNamed(values.share);
+    await shareInto(layouts, values.stars, share, jobs, values.into.map(pathOf));
   } else {
     const start = performance.now();
     const disks =

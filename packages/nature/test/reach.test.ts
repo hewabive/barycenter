@@ -154,6 +154,24 @@ test("the sweeps hash the code of each sweep and what starts it, and not the num
   assert.ok(!spans.some(([from, to]) => counted >= from && counted < to));
 });
 
+test("a layer laid on the disk the ladder has just laid is the layer laid alone, and so is the ladder after it", () => {
+  const hosts = [SUN, hostOf(SUNS[0], STAR_DISKS), stagedOf(BURNING, STAGES.core, STAR_DISKS)];
+  const laid = (made: typeof ladderOf, seed: number, host: Host) => ({
+    ...made(seed, host),
+    cost: 0,
+  });
+  for (const [at, host] of hosts.entries()) {
+    const seed = SEEDS[0] + at;
+    const apart = [ladderOf, layerOf].map((made) => {
+      ladderOf(seed + 1, host);
+      return laid(made, seed, host);
+    });
+    ladderOf(seed + 1, host);
+    const together = [ladderOf, layerOf, ladderOf].map((made) => laid(made, seed, host));
+    assert.deepEqual(together, [...apart, apart[0]]);
+  }
+});
+
 test("the head of each forming sheet hashes every function its disks run, and that of the sweeps every function a system runs", async () => {
   const session = new Session();
   session.connect();

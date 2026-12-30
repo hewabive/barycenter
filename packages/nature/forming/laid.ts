@@ -82,7 +82,16 @@ export function zoneOf(seed: number, host: Host, mate: Mate | null = null): Zone
   };
 }
 
+let lastLaid: { seed: number; host: Host; laid: Laid } | null = null;
+
 export function laidOf(seed: number, host: Host = SUN): Laid {
+  if (lastLaid === null || lastLaid.seed !== seed || lastLaid.host !== host) {
+    lastLaid = { seed, host, laid: laidAnew(seed, host) };
+  }
+  return lastLaid.laid;
+}
+
+function laidAnew(seed: number, host: Host): Laid {
   const dice = diceOf(seed);
   const zone = zoneOf(seed, host);
   const age = hostAgeOf(seed, host);

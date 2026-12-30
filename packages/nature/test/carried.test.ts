@@ -11,7 +11,7 @@ import {
   sharesIn,
   wholeText,
 } from "../bin/carried.ts";
-import { type Costs, carriedBy, planOf, uncarried } from "../bin/jobs.ts";
+import { type Costs, carriedBy, type Job, planOf, uncarried } from "../bin/jobs.ts";
 import { LANES } from "../bin/sweeps.ts";
 
 const HEAD = "Made by `pnpm forming` from the code it reaches, aa: 4000 disks.";
@@ -118,7 +118,11 @@ test("the shares of a sheet that a share may carry wait for its parts, and fall 
     uncarried(whole, carried),
     whole.filter((name) => name.startsWith("forming-share-")),
   );
-  assert.deepEqual(uncarried(namesAt("compose"), carried), ["forming"]);
+  assert.deepEqual(uncarried(namesAt("compose"), carried), [
+    "forming",
+    "forming-laid",
+    "forming-stars-laid",
+  ]);
 });
 
 test("without a sheet to carry the plan is as it was, and no plan passes the jobs of the account", () => {
@@ -136,6 +140,45 @@ test("without a sheet to carry the plan is as it was, and no plan passes the job
   assert.ok(
     jobs.every(({ name, stage }) => stage === "whole" || !/^forming(-stars)?-share-/.test(name)),
   );
+});
+
+test("the ladder and the layer share the jobs that lay their disks, and one is cut alone where the other stands", () => {
+  const costs: Costs = {
+    runs: [],
+    seconds: {
+      setup: [20],
+      "forming-ladder": [300],
+      "forming-layer": [360],
+      "forming-stars-ladder": [1760],
+      "forming-stars-layer": [1730],
+    },
+  };
+  const named = (jobs: Job[]) => jobs.map(({ name }) => name).sort();
+  const isLaid = ({ stage }: Job) => stage !== "compose";
+  const standing = ["forming", "forming-stars"];
+  const both = planOf(["forming"], new Set(standing), costs);
+  assert.deepEqual(named(both.filter(isLaid)), [
+    "forming-laid-share-0-of-1",
+    ...[0, 1, 2].map((at) => `forming-stars-laid-share-${at}-of-3`),
+  ]);
+  const composed = both.filter((job) => !isLaid(job));
+  assert.deepEqual(named(composed), ["forming-laid", "forming-stars-laid"]);
+  assert.deepEqual(
+    composed.flatMap(({ units }) => units.flatMap(({ sheets }) => sheets)).sort(),
+    ["ladder", "layer", "stars-ladder", "stars-layer"].map(
+      (name) => `docs/generated/forming-${name}.md`,
+    ),
+  );
+  const alone = planOf(
+    ["forming"],
+    new Set([...standing, "forming-ladder", "forming-stars-ladder"]),
+    costs,
+  );
+  assert.deepEqual(named(alone), [
+    "forming-layer",
+    "forming-stars-layer",
+    ...[0, 1, 2].map((at) => `forming-stars-layer-share-${at}-of-3`),
+  ]);
 });
 
 test("the lanes of the sweeps and the shares of the census are planned once each, the lanes first, and a sheet in shares is composed at the end", () => {
