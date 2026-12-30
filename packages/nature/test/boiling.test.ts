@@ -701,6 +701,28 @@ test("an envelope that can keep only what still meets its disk starts with it", 
   assert.ok(boiled.burst > 0 && boiled.burst < body.gas, `${boiled.burst / body.gas}`);
 });
 
+test("an envelope that starts with the most gas that still meets its disk starts with what the search found, not with what the same question tells once more: the gas left goes evenly with the density of the disk", () => {
+  const body = { core: 2.165282590013303e24, radius: 4537326.292876575, gas: 1.365028649885878e20 };
+  const from = 23713872881008.902;
+  const kept = Array.from({ length: 41 }, (_, at) => {
+    const density = 1.8005267946233565e-6 * (1 + 1e-5 * (at - 20));
+    const around = () => ({ heat: 583.6355714272884, density, hard: 0 });
+    const { burst } = boiledOf(body, {
+      from,
+      to: from + 1e-6 * YEAR,
+      around,
+      fading: 2265897585908.7725,
+      begun: 0,
+    });
+    return (body.gas - burst) / body.gas;
+  });
+  for (const [at, share] of kept.entries()) {
+    const even = kept[0] + ((kept[40] - kept[0]) * at) / 40;
+    assert.ok(share > 0.5 && share < 1, `${share}`);
+    assert.ok(Math.abs(share / even - 1) < 1e-4, `${at}: ${share} beside ${even}`);
+  }
+});
+
 test("an envelope whose still gas would be pressed past every known adiabat starts with what cools within its age", () => {
   const body = { core: 7.084458235434157e25, radius: 12167209.676566882, gas: 2.45819815610817e25 };
   const around = () => ({ heat: 1611.9521125218014, density: 3.8687458976237865e-8 });

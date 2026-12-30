@@ -502,13 +502,7 @@ function faceOf(row: Row, mass: number, reach: number): number {
   return 1 / (1 / reach - folds / bondi);
 }
 
-function rootOf(
-  missOf: (at: number) => number,
-  from: number,
-  to: number,
-  close: number,
-  kept: "middle" | "from" = "middle",
-): number {
+function rootOf(missOf: (at: number) => number, from: number, to: number, close: number): number {
   let [low, high] = [from, to];
   let [lowMiss, highMiss] = [missOf(low), missOf(high)];
   if (lowMiss > 0 === highMiss > 0) {
@@ -531,7 +525,7 @@ function rootOf(
       side = 1;
     }
   }
-  return kept === "from" ? low : 0.5 * (low + high);
+  return 0.5 * (low + high);
 }
 
 function nearOf(
@@ -586,6 +580,22 @@ function leanOf(
     [at, miss] = [next, then];
   }
   return nearOf(missOf, guess, stride, [least, most], close);
+}
+
+interface Touch {
+  gas: number;
+  label: number;
+  heat: number;
+  light: number;
+  cooling: number;
+  warmer: number;
+  from: Touching;
+}
+
+interface Touching {
+  label: number;
+  depth: number;
+  whole: number;
 }
 
 interface Lying {
@@ -803,8 +813,17 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     return { label: thick, held, blown, whole };
   };
   let warmer = 0;
-  let touching = { label: Number.NaN, depth: Number.NaN, whole: DENSITIES[0] };
-  const touchOf = () => {
+  let touching: Touching = { label: Number.NaN, depth: Number.NaN, whole: DENSITIES[0] };
+  const takenOf = (touch: Touch | undefined): Touch | undefined => {
+    if (touch !== undefined) {
+      ({ gas, warmer, from: touching } = touch);
+      depth = touching.depth;
+      overHeat = around.heat * Real.exp(warmer);
+    }
+    own = Real.pow(overHeat, 4) - Real.pow(around.heat, 4);
+    return touch;
+  };
+  const touchOf = (): Touch | undefined => {
     const touchAt = (at: number) => {
       warmer = at;
       overHeat = around.heat * Real.exp(at);
@@ -812,10 +831,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       own = touch === undefined ? 0 : ownOf(touch.light);
       return { touch, miss: Real.log(litHeatOf() / overHeat) };
     };
-    const takenOf = (touch: ReturnType<typeof touchedOf>) => {
-      own = Real.pow(overHeat, 4) - Real.pow(around.heat, 4);
-      return touch;
-    };
+    let cooler: Touch | undefined;
     let [low, high] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
     let last = Number.NaN;
     let lean = 1;
@@ -826,7 +842,11 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       if (touch === undefined ? next === 0 : Math.abs(miss) <= SOLVE.lit) {
         return takenOf(touch);
       }
-      [low, high] = miss > 0 ? [next, high] : [low, next];
+      if (miss > 0) {
+        [low, cooler] = [next, touch];
+      } else {
+        high = next;
+      }
       last = touch === undefined ? Number.NaN : miss;
       const leaning = (before - last) / (next - at);
       lean = leaning > 0 ? Math.min(10, Math.max(0.3, leaning)) : lean;
@@ -835,7 +855,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
         next = low < 0 && (next <= 0 || touch === undefined) ? 0 : 0.5 * (Math.max(0, low) + high);
       }
     }
-    return takenOf(touchAt(Math.max(0, low)).touch);
+    return takenOf(cooler ?? touchAt(0).touch);
   };
   const litHeatOf = () => Real.pow(Real.pow(around.heat, 4) + own, 0.25);
   const eased = (lit: number): number => {
@@ -846,7 +866,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     const sought = own > 0 && lit > 0 ? Math.sqrt(own * lit) : lit;
     return Math.max(0, low, Math.min(high, sought));
   };
-  const touchedOf = () => {
+  const touchedOf = (): Touch | undefined => {
     const mass = core + gas;
     const outer = Math.max(CRAMPED * radius, sonicOf(mass));
     const calm = calmOf(mass, outer, 0, touching.whole);
@@ -881,32 +901,33 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       read.energy +
       layerOf(curveOf(), row.over.density, bondiOf(mass), reach, outer, layer, true).energy;
     const light = shiningOf(row, mass);
-    return { label: found, heat: read.base, light, cooling: Math.abs(energy) / light };
+    const cooling = Math.abs(energy) / light;
+    return { gas, label: found, heat: read.base, light, cooling, warmer, from: touching };
   };
   const startOf = (): Warm | undefined => {
     const age = boiling.from - boiling.begun;
     const whole = gas;
     let touch = touchOf();
     if (touch === undefined || touch.cooling > age) {
+      let fullest: Touch | undefined;
       const missOf = (at: number) => {
         gas = Real.exp(at);
         const tried = touchOf();
-        return tried === undefined ? OVERFULL : Real.log(tried.cooling / age);
+        const miss = tried === undefined ? OVERFULL : Real.log(tried.cooling / age);
+        fullest = miss <= 0 ? tried : fullest;
+        return miss;
       };
       const [least, most] = [Real.log(GONE * core), Real.log(whole)];
       const ends = new Map([
         [most, touch === undefined ? OVERFULL : Real.log(touch.cooling / age)],
         [least, missOf(least)],
       ]);
-      gas =
-        (ends.get(least) ?? 0) > 0
-          ? 0
-          : Real.exp(rootOf((at) => ends.get(at) ?? missOf(at), least, most, SOLVE.close, "from"));
-      touch = gas > 0 ? touchOf() : undefined;
+      if (fullest !== undefined) {
+        rootOf((at) => ends.get(at) ?? missOf(at), least, most, SOLVE.close);
+      }
+      touch = takenOf(fullest);
+      gas = touch?.gas ?? 0;
       burst = whole - gas;
-    }
-    if (touch === undefined && gas > 0) {
-      throw new Error(`no envelope of ${gas / core} of its core touches the disk`);
     }
     return touch === undefined ? undefined : { label: touch.label, heat: touch.heat };
   };
