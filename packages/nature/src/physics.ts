@@ -1891,12 +1891,13 @@ export function liftingOf(
   const readFor = (cooled: number) => {
     const parts = spans.map(({ from, to, distance, mass, radius, spare }, at) => {
       const shore = shoreOf(mass, radius, cooled);
-      const over = lit[at].map((light) => light - shore);
+      const lost = spare(fledBetween(hard, from, to, distance, { mass, radius, cooled }));
+      const met = lit[at].map((light) => light - shore);
+      const over = lost > 0 && !met.some((light) => light > 0) ? met.map(() => 1) : met;
       const sums = [0];
       for (let hour = 1; hour <= LIT_HOURS; hour++) {
         sums.push(sums[hour - 1] + overShore(over[hour - 1], over[hour], 1));
       }
-      const lost = spare(fledBetween(hard, from, to, distance, { mass, radius, cooled }));
       return { from, to, over, sums, lost, worth: lost > 0 ? lost / sums[LIT_HOURS] : 0 };
     });
     return { cooled, parts, whole: parts.reduce((sum, { lost }) => sum + lost, 0) };

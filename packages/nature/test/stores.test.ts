@@ -827,6 +827,29 @@ test("carbon that comes through a step is met by the light as in many short step
   }
 });
 
+test("hard light that lifts heavy air between two of the hours a span is read at alone is spent evenly over it, and all of it", () => {
+  const [mass, radius, distance] = [0.5 * EARTH_MASS, 0.8 * EARTH_RADIUS, ASTRONOMICAL_UNIT];
+  const [from, to] = [1e15, 4e15];
+  const shore = 4 * Math.PI * distance ** 2 * shoreOf(mass, radius, 1);
+  const hard = (time: number) => (time > 1.8e15 && time < 2.1e15 ? 2 : 0.5) * shore;
+  const span = { from, to, distance, mass, radius, spare: (driven: number) => driven };
+  const { whole, between } = liftingOf(hard, from, [span]);
+  const lost = whole(1);
+  assert.ok(lost > 0);
+  for (const [begun, ended] of [
+    [0, 1],
+    [0, 0.25],
+    [0.3, 0.7],
+  ]) {
+    const lifted = between(1, begun, ended);
+    const even = lost * (ended - begun);
+    assert.ok(
+      Math.abs(lifted - even) <= 1e-12 * lost,
+      `${lifted} from ${begun} to ${ended}, ${even}`,
+    );
+  }
+});
+
 test("a frozen world whose ground gives carbon at one rate keeps what comes after its falling hard light no longer lifts it, in one step as in ten", () => {
   const carbon = GASES.indexOf("carbon dioxide");
   const mass = 0.5 * EARTH_MASS;
