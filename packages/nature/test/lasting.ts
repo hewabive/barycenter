@@ -200,6 +200,10 @@ function keptOf(taken: Taken, age: number): number {
   return digit / 2 + 2 * Number.EPSILON * age;
 }
 
+function lastBefore(taken: Taken, age: number): number {
+  return taken.fell - keptOf(taken, age);
+}
+
 function massesMoved(before: Read, after: Read): boolean {
   return [...before.bodies.values()].some(
     (body) => body.star && after.bodies.get(body.name)?.mass !== body.mass,
@@ -279,7 +283,10 @@ export function lastedOf(
     }
     const system = laidAt(age);
     const read = seenIn(system, age);
-    const falls = [...read.taken.values()].map(({ fell }) => (fell - NEAR + fell) / 2);
+    const falls = [...read.taken.values()].flatMap((taken) => [
+      (taken.fell - NEAR + taken.fell) / 2,
+      lastBefore(taken, age),
+    ]);
     for (const name of moonsGone(read, reads.values())) {
       for (const time of [age, ...falls]) {
         stood.set(askedOf(age, name, time), orbitThen(system, name, time) !== null);
@@ -466,10 +473,10 @@ export function lastedOf(
         continue;
       }
       const host = body.host === null ? undefined : before.bodies.get(body.host);
-      const hostFell = host === undefined ? undefined : read.taken.get(host.name)?.fell;
-      if (hostFell !== undefined) {
-        const between = (before.age + hostFell) / 2;
-        if (!body.moon || stoodAt(age, body.name, between)) {
+      const hostTaken = host === undefined ? undefined : read.taken.get(host.name);
+      if (hostTaken !== undefined) {
+        const asked = body.shared ? lastBefore(hostTaken, age) : (before.age + hostTaken.fell) / 2;
+        if (!body.moon || stoodAt(age, body.name, asked)) {
           failures.push(`${label(body.name)}: round ${body.host} as it fell, not swallowed`);
         }
         continue;
