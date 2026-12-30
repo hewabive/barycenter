@@ -620,11 +620,8 @@ function nearStirOf(eccentricity: number, inclination: number, square: number, s
 
 function tiltedStirOf(eccentricity: number, inclination: number, square: number, spread: number) {
   const flat = 4 * inclination * inclination + 0.2 * inclination * Real.pow(eccentricity, 3);
-  const spreadTilted = 10 * square * eccentricity * eccentricity;
-  const tilted =
-    spreadTilted > 0
-      ? (flat * eccentricity * Real.log1p(spreadTilted)) / spreadTilted
-      : flat * eccentricity;
+  const spreadTilted = 10 * square * eccentricity;
+  const tilted = spreadTilted > 0 ? (flat * Real.log1p(spreadTilted)) / spreadTilted : flat;
   return tilted + shapeQ(Math.min(1, inclination / eccentricity)) * spread;
 }
 
