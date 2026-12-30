@@ -34,6 +34,8 @@ How much faster than the longest step the gas must settle for its path to be lef
 
 All lie far within the factor of two; 100 is taken as the nearest to the judge that ends every one of these walks.
 
+A step may end at any label the table of adiabats holds. Gas let go of its path stands in balance at the end of the step, however many labels that lies from where it began: a bound on the way it may go in a step would leave its heat unbalanced and its cooling to the length of the steps. So the last thin gas of a small hot planet leaves with its disk at a step and at an eighth of it (tested).
+
 ## Where little gas is left
 
 Under 10^-4 of the core in gas (`scant`) a step takes more of it, as that share over what is left to the power 1/4 (`easing`). Both are set by the error against the same judge on the same walks, in percent (computed here):

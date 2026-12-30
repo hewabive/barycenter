@@ -255,6 +255,33 @@ test("the outflow is followed to its end where a core hot from a blow heats the 
   }
 });
 
+test("the last thin gas of a small hot planet leaves with its disk at every length of the step", () => {
+  const mass = 0.045 * EARTH_MASS;
+  const fading = 6e4 * YEAR;
+  const { made: kept, misses } = missesOf(() =>
+    [1, 0.5, 0.25, 0.125].map(
+      (stepShare) =>
+        boiledOf(
+          { core: mass, radius: 0.37 * EARTH_RADIUS, gas: 1.7e-8 * mass },
+          {
+            from: 0,
+            to: 1e7 * YEAR,
+            around: (time) => ({
+              heat: 590,
+              density: 7e-5 * Math.exp(-time / fading),
+              hard: time > 5e5 * YEAR ? 100 : 0,
+            }),
+            fading,
+            begun: -6e5 * YEAR,
+            stepShare,
+          },
+        ).gas / mass,
+    ),
+  );
+  assert.deepEqual([...misses], []);
+  assert.deepEqual(kept, [0, 0, 0, 0]);
+});
+
 test("a heavy cold planet keeps its gas", () => {
   const mass = 10 * EARTH_MASS;
   const held = boiledOf(

@@ -952,7 +952,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   const trials = [emptyTrial(), emptyTrial(), emptyTrial()];
   const quickOf = (mass: number, outer: number, span: number, guess: number) => {
     const [at, byLabel, byDepth] = trials;
-    const [highest, deepest] = [Math.min(label + 10 * most, LABELS.to), deepestOf(outer)];
+    const deepest = deepestOf(outer);
     at.label = guess;
     at.depth = depth;
     judge(at, mass, outer, span);
@@ -979,7 +979,8 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       }
       at.label += up;
       at.depth += down;
-      if (!(at.label < highest && at.depth > shallowest && at.depth < deepest)) {
+      const isKnown = at.label > LABELS.from && at.label < LABELS.to;
+      if (!(isKnown && at.depth > shallowest && at.depth < deepest)) {
         return undefined;
       }
       judge(at, mass, outer, span);
@@ -1003,7 +1004,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
     const holds = layerOf(curveOf(), density, bondiOf(mass), lowest, outer, layer).mass;
     const calm = holds > gas ? calmOf(mass, outer, span, Real.log(density)) : undefined;
     ceiling = calm?.label ?? Number.POSITIVE_INFINITY;
-    if (calm === undefined || ceiling > Math.min(label + 10 * most, LABELS.to)) {
+    if (calm === undefined || ceiling > LABELS.to) {
       return false;
     }
     const [at] = trials;
@@ -1063,9 +1064,8 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
       at.left = Math.max(0, gas - span * drained.lost);
       return pullOf(at, span);
     };
-    const highest = Math.min(ceiling, label + 10 * most, LABELS.to);
-    const lowestLabel = Math.min(label, highest) - 10 * most;
-    pullAt(nearOf(pullAt, guess, 0.01, [lowestLabel, highest], SOLVE.close));
+    const known: [number, number] = [LABELS.from, Math.min(ceiling, LABELS.to)];
+    pullAt(nearOf(pullAt, guess, 0.01, known, SOLVE.close));
     return at;
   };
   if (sonicOf(core + gas) <= radius * CRAMPED) {
