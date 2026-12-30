@@ -2,7 +2,7 @@
 
 All the seeds of one disk grow together through its gas (`formingOf`), each by the rules of [cores](cores.md), on one disk of planetesimals and one flow of pebbles, until the gas ends. It returns the bodies then, each with the solids it took by the heat at which they condensed and the belts no core took. The generator lays every zone round 0.1 Suns or more whose heaviest star is of up to 5 by it alone ([layout](layout.md)).
 Code: `packages/nature/src/forming.ts` (`formingOf`), `swarm.ts` (`swarmOf`), `cores.ts` (`grindOf`, `pieceOf`, `strengthOf`), `packages/nature/forming/module.ts`.
-Tests: `packages/nature/test/forming.test.ts`, `seeds.test.ts`, `grinding.test.ts`; the [sheet](../generated/forming.md).
+Tests: `packages/nature/test/forming.test.ts`, `seeds.test.ts`, `grinding.test.ts`, `layouts.test.ts`; the [sheet](../generated/forming.md).
 Its checks against observed planets and NGPPS are in [forming-checks](forming-checks.md).
 
 ## Seeds

@@ -45,7 +45,7 @@ import {
 import { lifeIn, wholeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
 import { balanceHeat, GRAVITY, holdOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
-import { momentOf, PLANET_MOST } from "../src/planets.ts";
+import { momentOf, clearingOf as orbitClearing, PLANET_MOST } from "../src/planets.ts";
 import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
 import { solidsOf } from "../src/solids.ts";
@@ -56,14 +56,19 @@ const SEEDS = [1, 2, 3, 4, 5, 6];
 
 const LADDER_MOST = 30 * EARTH_MASS;
 
-function placedIn(zone: Zone, seed: number, from: LaidFrom): Placed[] {
+function laidIn(zone: Zone, seed: number, from: LaidFrom) {
   const laying = layoutOf(zone, diceOf(seed, 0), SUN.age, 1, from);
   const placed: Placed[] = [];
-  for (let step = laying.next(); !step.done; step = laying.next(step.value.mass)) {
+  let step = laying.next();
+  while (!step.done) {
     placed.push(step.value);
+    step = laying.next(step.value.mass);
   }
-  return placed;
+  return { placed, belts: step.value.belts };
 }
+
+const placedIn = (zone: Zone, seed: number, from: LaidFrom): Placed[] =>
+  laidIn(zone, seed, from).placed;
 
 const starsOf = ({ bodies }: Sketch) =>
   bodies.filter(({ physics }) => starborn(physics)).map(({ physics }) => physics);
@@ -426,6 +431,27 @@ test("a belt of the module holds the ice its planetesimals gathered: never more 
     }
   }
   assert.ok(seen.dry > 3 && seen.icy > 2, JSON.stringify(seen));
+});
+
+test("a body of the module too light to clear its orbit lies in a belt it leaves there, nine times in ten or more, and one that clears it less than half the time: forming.md", () => {
+  const counts = { light: 0, lightInBelt: 0, clearing: 0, clearingInBelt: 0 };
+  for (const seed of SEEDS) {
+    const zone = zoneOf(seed, SUN);
+    const { placed, belts } = laidIn(zone, seed, "process");
+    for (const { kind, orbit, mass } of placed) {
+      if (kind !== "module") {
+        continue;
+      }
+      const isIn = belts.some(({ inner, outer }) => inner < orbit && outer > orbit);
+      const isLight = mass < orbitClearing(orbit, zone.centre.mass);
+      counts[isLight ? "light" : "clearing"] += 1;
+      counts[isLight ? "lightInBelt" : "clearingInBelt"] += isIn ? 1 : 0;
+    }
+  }
+  const { light, lightInBelt, clearing, clearingInBelt } = counts;
+  const told = JSON.stringify(counts);
+  assert.ok(light > 5 && clearing > 5, told);
+  assert.ok(lightInBelt >= 0.9 * light && clearingInBelt < 0.5 * clearing, told);
 });
 
 test("the planets laid in a zone lean about its plane so that they turn about it as a whole", () => {
