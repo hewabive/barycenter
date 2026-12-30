@@ -55,6 +55,7 @@ export interface Pieces {
 export interface Swarm {
   solidsIn(near: number, far: number): number;
   touchedIn(near: number, far: number): number;
+  stayingIn(near: number, far: number): number;
   bodyIn(near: number, far: number): number;
   stirredIn(near: number, far: number): Squares;
   stirTo(near: number, far: number, squares: Squares): void;
@@ -297,6 +298,16 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         sum += partOf(cell, near, far) > 0 ? held[cell] : 0;
       }
       return sum;
+    },
+    stayingIn: (near, far) => {
+      const last = cellOf(far);
+      let [mass, sum] = [0, 0];
+      for (let cell = cellOf(near); cell <= last; cell++) {
+        const part = partOf(cell, near, far);
+        mass += part * held[cell];
+        sum += part * part * held[cell];
+      }
+      return mass > 0 ? sum / mass : 1;
     },
     bodyIn: (near, far) => {
       const last = cellOf(far);

@@ -327,15 +327,22 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       seatedBy(eater, emptyDish(), off);
     }
   };
-  const graze = (eater: Eater, until: number) => {
+  const graze = (eater: Eater, from: number, until: number) => {
     const { core, planet } = eater;
-    let [at, whole] = [time, 0];
+    const first = { orbit: planet.orbit, solids: planet.solids };
+    let at = from;
     while (at < until) {
       const { orbit, solids, gas } = planet;
       const { half, low, high, lying, budge, wider } = zoneNow(eater);
+      if (
+        Math.abs(orbit - first.orbit) >= BUDGE * fine * half ||
+        solids >= (1 + BUDGE * fine) * first.solids
+      ) {
+        return at;
+      }
       const body = swarm.bodyIn(low, high);
       if (!(lying > Math.max(body, SLIVER * swarm.touchedIn(low, high)))) {
-        break;
+        return until;
       }
       const [eccentricity, inclination] = swarm.stirredIn(low, high);
       enter(eater);
@@ -362,36 +369,64 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       const square = (5 / 8) * state.eccentricity + state.inclination / 2;
       eater.stirred += (0.5 * ate.mass * square * pull) / orbit;
       eater.fresh += ate.mass;
-      whole += ate.mass;
+      eaten += eater.risen ? ate.mass : 0;
       seatedBy(eater, ate, off);
       at = span < until - at ? at + span : until;
       if (state.eccentricity >= WILD) {
         fling(eater, low, high);
         if (Math.abs(planet.orbit - orbit) < BUDGE * half) {
-          break;
+          return until;
         }
       }
     }
-    return whole;
+    return until;
+  };
+  const passedBy = ({ planet }: Eater, most: number) => {
+    const { orbit, stretch, tilt } = planet;
+    const mass = massOf(planet);
+    const { near, far, width } = reachOf(orbit, zoneOf(orbit, mass, star), stretch);
+    const lying = swarm.solidsIn(near, far);
+    const body = swarm.bodyIn(near, far);
+    if (!(lying > Math.max(body, SLIVER * swarm.touchedIn(near, far)))) {
+      return null;
+    }
+    const [squares, staying] = [swarm.stirredIn(near, far), swarm.stayingIn(near, far)];
+    const ground = { lying, body, width, squares, staying };
+    return { near, far, now: sweptOf({ mass, orbit, stretch, tilt }, ground, star, most, fine) };
   };
   const sweep = (eater: Eater, from: number, until: number) => {
     const { planet } = eater;
     for (let at = from; at < until; ) {
-      const { orbit, stretch, tilt } = planet;
-      const mass = massOf(planet);
-      const { near, far, width } = reachOf(orbit, zoneOf(orbit, mass, star), stretch);
-      const lying = swarm.solidsIn(near, far);
-      const body = swarm.bodyIn(near, far);
-      if (!(lying > Math.max(body, SLIVER * swarm.touchedIn(near, far)))) {
+      const passed = passedBy(eater, until - at);
+      if (passed === null) {
         return;
       }
-      const ground = { lying, body, width, squares: swarm.stirredIn(near, far) };
-      const now = sweptOf({ mass, orbit, stretch, tilt }, ground, star, until - at, fine);
-      const seat = { orbit, stretch: now.stretch, tilt: now.tilt };
-      lent += mass * (rootOf(seat) - rootOf(planet));
+      const { near, far, now } = passed;
+      const seat = { orbit: planet.orbit, stretch: now.stretch, tilt: now.tilt };
+      lent += massOf(planet) * (rootOf(seat) - rootOf(planet));
       reseat(eater, seat);
       swarm.stirBy(near, far, [now.handed[0] + now.sheared[0], now.handed[1] + now.sheared[1]]);
       at = now.span < until - at ? at + now.span : until;
+    }
+  };
+  const walk = (eater: Eater, until: number, isSwept: boolean) => {
+    if (!isSwept) {
+      for (let at = time; at < until; ) {
+        at = graze(eater, at, until);
+      }
+      return;
+    }
+    sweep(eater, swept, time);
+    for (let at = time; at < until; ) {
+      const calm = passedBy(eater, until - at)?.now.span ?? until - at;
+      const goal = calm < until - at ? at + calm : until;
+      const half = (at + goal) / 2;
+      const middle = graze(eater, at, half);
+      const last = middle < half ? Math.min(goal, 2 * middle - at) : goal;
+      sweep(eater, at, last);
+      for (at = middle; at < last; ) {
+        at = graze(eater, at, last);
+      }
     }
   };
   const swallow = (eater: Eater, lesser: Eater, share: number) => {
@@ -510,16 +545,11 @@ export function feedingOf(table: Table, fine = 1): Feeding {
         }
       }
       split(all);
+      const isSwept = until - swept > SWEPT * fine * until;
       for (const eater of all) {
-        const mass = graze(eater, until);
-        eaten += eater.risen ? mass : 0;
+        walk(eater, until, isSwept);
       }
-      if (until - swept > SWEPT * fine * until) {
-        for (const eater of all) {
-          sweep(eater, swept, until);
-        }
-        swept = until;
-      }
+      swept = isSwept ? until : swept;
       small.sort((one, two) => one.planet.orbit - two.planet.orbit);
       gather(grown, until - time);
       time = until;

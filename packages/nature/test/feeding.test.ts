@@ -694,14 +694,9 @@ test("where the gas goes nothing jumps: a body eats on at the rate its core has 
   }
 });
 
-const LEAPING = { suns: 0.2, seed: 12 };
-const LEAPS =
-  "issue #789: a body that has emptied its ground is thrown onto untouched ground at an hour that hangs on the step, and the disk ends with 7.2 Earths or 4.6";
 test("steps three times finer leave the same bodies after 5 billion years, their solids together within a tenth", async (t) => {
-  const asked = [...MADE, madeOf(LEAPING.suns, LEAPING.seed)];
-  for (const [at, made] of asked.entries()) {
-    const todo = at === MADE.length ? LEAPS : undefined;
-    await t.test(`disk ${at}, round ${made.star / SUN_MASS} Suns`, { todo }, () => {
+  for (const [at, made] of [...MADE, madeOf(0.2, 12)].entries()) {
+    await t.test(`disk ${at}, round ${made.star / SUN_MASS} Suns`, () => {
       const [one, fine] = [1, 1 / 3].map((share) =>
         eat(made.feeding(share), planetsOf(made.bodies), made.end, 5 * GIGAYEAR),
       );
@@ -711,6 +706,46 @@ test("steps three times finer leave the same bodies after 5 billion years, their
       assert.ok(near(whole, finer, 0.1), `${whole / EARTH_MASS} ${finer / EARTH_MASS}`);
       assert.ok(Math.abs(one.length - fine.length) <= 2, `${one.length} ${fine.length}`);
     });
+  }
+});
+
+const heldIn = (laid: number, orbit: number, mass: number, stretch: number, grinds: boolean) => {
+  const [star, inner, outer] = [0.2 * SUN_MASS, 0.5 * AU, 15 * AU];
+  const table = tableOf({
+    star,
+    near: inner,
+    far: outer,
+    surfaceAt: (at) => (laid * EARTH_MASS) / (2 * Math.PI * (outer - inner) * at),
+    seeds: [{ mass: mass * EARTH_MASS, orbit: orbit * AU }],
+    end: 5 * MEGAYEAR,
+    stretch,
+  });
+  return [1, 1 / 3].map((share) => {
+    const feeding = feedingOf({ ...table, grinds }, share);
+    const [{ solids }] = eat(feeding, planetsOf(table.bodies), table.end, 5 * GIGAYEAR);
+    return solids / EARTH_MASS;
+  });
+};
+
+test("a body holds the same to a hundredth after 5 billion years at steps three times finer, in eight given grounds that lie calm till it stirs them: feeding.md", () => {
+  for (const [laid, orbit, mass] of [15, 40].flatMap((laid) =>
+    [6, 9].flatMap((orbit) => [0.1, 0.4].map((mass) => [laid, orbit, mass])),
+  )) {
+    const [one, fine] = heldIn(laid, orbit, mass, 0.01, true);
+    assert.ok(near(one, fine, 0.01), `${mass} at ${orbit} in ${laid}: ${one} and ${fine}`);
+  }
+});
+
+test("so does one that eats and throws its way in through four given grounds, to a twentieth: feeding.md", () => {
+  for (const [laid, mass, stretch] of [
+    [40, 0.1, 0.01],
+    [40, 0.1, 0.1],
+    [15, 0.1, 0.1],
+    [15, 0.4, 0.1],
+  ]) {
+    const [one, fine] = heldIn(laid, 9, mass, stretch, false);
+    assert.ok(one > 3 * mass, `${mass} in ${laid} grows to ${one}`);
+    assert.ok(near(one, fine, 0.05), `${mass} in ${laid} at ${stretch}: ${one} and ${fine}`);
   }
 });
 
