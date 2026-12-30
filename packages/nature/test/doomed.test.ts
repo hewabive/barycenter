@@ -202,7 +202,7 @@ const lastlyIn = ({ points }: GatheredBody, end: number) =>
   points.findLast(({ time }) => time <= end)?.orbit ?? Number.POSITIVE_INFINITY;
 
 test("a planet that ends near its star stands while it still circles far out, though its last orbit lies within four radii of the young star", () => {
-  const age = 0.3 * MILLION;
+  const age = 0.6 * MILLION;
   const seed = seedWhere(20, "keeps a planet that ends near its star", ({ end, bodies }) =>
     bodies.some(
       (one) => one.fate.kind === "listed" && lastlyIn(one, end) < 0.03 * ASTRONOMICAL_UNIT,
