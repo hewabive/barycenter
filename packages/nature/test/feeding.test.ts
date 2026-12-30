@@ -337,6 +337,41 @@ test("a body moved between two meals stands in its record as it stood until that
   }
 });
 
+test("bodies that merge again and again before their first meal eat on as one, whose record begins with what the heaviest of them ate", () => {
+  const table = tableOf({
+    star: SUN_MASS,
+    near: 0.5 * AU,
+    far: 2 * AU,
+    surfaceAt: () => 100,
+    seeds: [0.02, 0.1, 0.03].map((earths, at) => ({
+      mass: earths * EARTH_MASS,
+      orbit: (0.9 + 0.1 * at) * AU,
+    })),
+    end: MEGAYEAR,
+    stretch: 0.01,
+  });
+  const feeding = feedingOf(table);
+  const [low, heavy, high] = planetsOf(table.bodies);
+  const time = 1.01 * MEGAYEAR;
+  const mergedOf = (one: Planet, two: Planet, heavier: number, id: number): Planet => {
+    feeding.tell(one, time);
+    feeding.tell(two, time);
+    feeding.joined({ from: [one.id, two.id], into: id, speed: 0, heat: 0 }, heavier);
+    const gathered = one.gathered.map((mass, band) => mass + two.gathered[band]);
+    return { ...heavy, id, solids: one.solids + two.solids, gathered };
+  };
+  const pair = mergedOf(low, heavy, 1, 3);
+  const whole = mergedOf(pair, high, 0, 4);
+  feeding.moved(whole, time);
+  const { solids } = whole;
+  feeding.feed([whole], 1.1 * time);
+  assert.ok(whole.solids > 1.02 * solids, `${whole.solids / solids}`);
+  const growth = feeding.told().growths.get(whole.id) ?? [];
+  assert.deepEqual(growth[0], table.bodies[heavy.id].growth[0]);
+  const own = heavy.solids + whole.solids - solids;
+  assert.ok(near(solidsIn(gatheredAt(growth, 1.1 * time)), own, 1e-12));
+});
+
 test("a body moved at the very hour a step ends holds in its record from that hour what the step fed it, whether the record ends there, or the body eats on where it stands, or moves again", () => {
   const time = 1.1 * MEGAYEAR;
   for (const goes of ["ends", "stays", "moves"]) {

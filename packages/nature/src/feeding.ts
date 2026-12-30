@@ -242,6 +242,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     eater.recorder.leap(nowOf(eater, at));
     eater.leapt = null;
   };
+  const roots = new Map<number, number>();
   const settledOn = (planet: Planet): Eater => {
     const known = eaters.get(planet.id);
     if (known !== undefined) {
@@ -249,7 +250,8 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       known.gathered = planet.gathered;
       return known;
     }
-    const made = eaterOf(bodies[planet.id], planet.id, planet, true);
+    const root = roots.get(planet.id) ?? planet.id;
+    const made = eaterOf(bodies[root], root, planet, true);
     eaters.set(planet.id, made);
     return made;
   };
@@ -546,7 +548,9 @@ export function feedingOf(table: Table, fine = 1): Feeding {
     },
     joined: ({ from, into }, heavier) => {
       const eater = eaters.get(from[heavier]);
-      if (eater !== undefined) {
+      if (eater === undefined) {
+        roots.set(into, roots.get(from[heavier]) ?? from[heavier]);
+      } else {
         eaters.set(into, eater);
       }
     },
