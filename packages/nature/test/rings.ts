@@ -13,7 +13,7 @@ import {
 } from "../src/index.ts";
 import { MOON_REST } from "../src/moons.ts";
 import { EARTH_MASS, GRAVITY, hillOf, JUPITER_MASS, YEAR } from "../src/physics.ts";
-import { gatheringsOf } from "../src/system.ts";
+import { gatheringsOf, ridersOf } from "../src/system.ts";
 import { yieldOf } from "../src/tides.ts";
 import type { Disk } from "../src/types.ts";
 import { spread } from "./spread.ts";
@@ -293,6 +293,7 @@ function lastsOf(moon: number, host: Body["physics"], from: number): number {
 }
 
 export function nestedIn(bodies: Body[], world: string): number {
+  const births = new Map(ridersOf({ bodies }).map(({ name, born }) => [name, born]));
   let count = 0;
   for (const body of bodies) {
     const moon = body.parent === null ? null : bodies[body.parent];
@@ -307,8 +308,9 @@ export function nestedIn(bodies: Body[], world: string): number {
     assert.ok(body.physics.orbit >= 1.4 * moon.physics.radius, label);
     assert.ok(hold > 9 * moon.physics.radius, label);
     const lasts = lastsOf(body.physics.mass, moon.physics, MOON_REST * hold);
-    const said = `${bodies[0].physics.age / GIGAYEAR} billion years, its tide allows ${lasts / GIGAYEAR}`;
-    assert.ok(bodies[0].physics.age < lasts, `${label}: ${said}`);
+    const kept = bodies[0].physics.age - (births.get(body.name) ?? 0);
+    const said = `${kept / GIGAYEAR} billion years, its tide allows ${lasts / GIGAYEAR}`;
+    assert.ok(kept < lasts, `${label}: ${said}`);
   }
   return count;
 }
