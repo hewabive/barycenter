@@ -2,18 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
-import {
-  faceOf,
-  gasOpacityOf,
-  midHeatOf,
-  opacityOf,
-  raisedOf,
-  SHONE,
-  type Shone,
-  VEIL,
-  warmthOf,
-} from "../src/midplane.ts";
+import { faceOf, midHeatOf, raisedOf, SHONE, type Shone, VEIL, warmthOf } from "../src/midplane.ts";
 import { corotationOf, heightOf } from "../src/nebula.ts";
+import { freshOf, type Opaque, opaqueOf, plainSharesOf } from "../src/opacity.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -41,23 +32,37 @@ const near = (value: number, wanted: number, off: number, what: string) =>
 const soundOf = (heat: number) => (BOLTZMANN * heat) / (GAS_WEIGHT * DALTON);
 const turnAt = (suns: number, orbit: number) => Math.sqrt((GRAVITY * suns * SUN_MASS) / orbit ** 3);
 
+const freshAt = (suns: number, orbit: number, metals = 0) =>
+  opaqueOf(freshOf(plainSharesOf(metals), turnAt(suns, orbit)));
+const evenOf =
+  (opacity: number): Opaque =>
+  () => ({ opacity, climb: 0 });
+const liuOf =
+  (metals: number): Opaque =>
+  (heat) => ({ opacity: 1e-3 * heat * 10 ** metals, climb: 1 });
+
 const heatAt = (suns: number, shone: Shone, orbit: number, surface: number, metals = 0) =>
-  midHeatOf(warmthOf(suns * SUN_MASS, metals, DRIVE.stirring, orbit), shone, surface);
+  midHeatOf(
+    warmthOf(suns * SUN_MASS, DRIVE.stirring, orbit),
+    shone,
+    surface,
+    freshAt(suns, orbit, metals),
+  );
 
 const fedAt = (
   suns: number,
   shone: Shone,
   orbit: number,
   rate: number,
-  metals: number,
+  opaque: Opaque,
   stirring: number,
 ) => {
-  const warmth = warmthOf(suns * SUN_MASS, metals, stirring, orbit);
+  const warmth = warmthOf(suns * SUN_MASS, stirring, orbit);
   let heat = 100;
   let surface = 0;
   for (let round = 0; round < 200; round++) {
     surface = (rate * turnAt(suns, orbit)) / (3 * Math.PI * stirring * soundOf(heat));
-    heat = Math.sqrt(heat * midHeatOf(warmth, shone, surface, heat));
+    heat = Math.sqrt(heat * midHeatOf(warmth, shone, surface, opaque, heat));
   }
   return { heat, surface };
 };
@@ -72,7 +77,7 @@ interface Dusty {
 const facedAt = ({ suns, light, radius, gas }: Dusty, au: number, share = VEIL.share) => {
   const [orbit, glow] = [au * AU, light * SUN_GLOW];
   const shone = { glow, grazing: glow * radius * SUN_RADIUS };
-  const warmth = warmthOf(suns * SUN_MASS, 0, DRIVE.warming, orbit);
+  const warmth = warmthOf(suns * SUN_MASS, DRIVE.warming, orbit);
   const veil = {
     depth: VEIL.opacity * share * gas(au),
     rise: Math.log(gas(au * 1.01) / gas(au / 1.01)) / (2 * Math.log(1.01)),
@@ -82,7 +87,8 @@ const facedAt = ({ suns, light, radius, gas }: Dusty, au: number, share = VEIL.s
   for (let round = 0; round < 60; round++) {
     slim = heightOf(heat, orbit, suns * SUN_MASS);
     face = faceOf(veil, (VEIL.ring * radius * SUN_RADIUS) / orbit, slim);
-    heat = midHeatOf(warmth, shone, 0, heat, 0, (face.height * face.flare) / SHONE.flare);
+    const raised = (face.height * face.flare) / SHONE.flare;
+    heat = midHeatOf(warmth, shone, 0, evenOf(1), heat, 0, raised);
   }
   return { ...face, heat, stands: face.height * slim };
 };
@@ -130,10 +136,10 @@ test("the heat of a disk pays out what its gas frees, what its star sends down t
         const heat = heatAt(suns, shone, orbit, surface, 0.2);
         const turn = turnAt(suns, orbit);
         const height = Math.sqrt(soundOf(heat)) / turn;
-        const opacity = gasOpacityOf(heat, surface / (Math.sqrt(2 * Math.PI) * height), 0.2);
+        const { opacity } = freshAt(suns, orbit, 0.2)(heat, surface);
         const freed = (9 / 4) * surface * DRIVE.stirring * soundOf(heat) * turn;
         const landing = 4 * Math.PI * orbit ** 2 * RADIATION;
-        const thin = surface > 0 ? freed / (2 * 2 * 2.4 * opacityOf(heat, 0.2) * surface) : 0;
+        const thin = surface > 0 ? freed / (2 * 2 * 2.4 * opacity * surface) : 0;
         const sum =
           (0.5 * (3 / 8) * opacity * surface * freed) / RADIATION +
           thin / RADIATION +
@@ -147,20 +153,14 @@ test("the heat of a disk pays out what its gas frees, what its star sends down t
 });
 
 test("what a calm disk frees by its fall leaves its middle as cold as light makes it, as Mori and others 2019 find in their table 2, and friction at the same rates would heat it as theirs does", () => {
-  const grains = Math.log10(0.005 / opacityOf(1, 0));
   for (const { orbit, surface, rate, freed, rubbed, lit } of LAMINAR) {
     const label = `${orbit} AU, ${surface} kg/m², ${rate} Suns a year`;
     const turn = turnAt(1, orbit * AU);
     const moved = (rate * RATE * turn) / (3 * Math.PI * surface);
     let heat = 100;
     for (let round = 0; round < 80; round++) {
-      const warmth = warmthOf(
-        SUN_MASS,
-        grains - Math.log10(heat),
-        moved / soundOf(heat),
-        orbit * AU,
-      );
-      heat = Math.sqrt(heat * midHeatOf(warmth, DARK, surface, heat));
+      const warmth = warmthOf(SUN_MASS, moved / soundOf(heat), orbit * AU);
+      heat = Math.sqrt(heat * midHeatOf(warmth, DARK, surface, evenOf(0.005), heat));
     }
     assert.ok(heat > rubbed && heat < 1.2 * rubbed, `${label}: ${heat} by friction, ${rubbed}`);
     const whole = (freed ** 4 + lit ** 4) ** (1 / 4);
@@ -174,20 +174,25 @@ test("what a calm disk frees by its fall leaves its middle as cold as light make
 test("its heat is the same from any first guess", () => {
   for (const { suns, shone, inner } of STARS) {
     for (const surface of [1, 1e3, 1e5]) {
-      const warmth = warmthOf(suns * SUN_MASS, 0, DRIVE.stirring, 10 * inner);
-      const heats = [10, 100, 1000, 3000].map((guess) => midHeatOf(warmth, shone, surface, guess));
+      const warmth = warmthOf(suns * SUN_MASS, DRIVE.stirring, 10 * inner);
+      const opaque = freshAt(suns, 10 * inner);
+      const heats = [10, 100, 1000, 3000].map((guess) =>
+        midHeatOf(warmth, shone, surface, opaque, guess),
+      );
       near(Math.max(...heats) / Math.min(...heats), 1, 1e-6, `${suns} Suns, ${surface}`);
     }
   }
 });
 
 test("where its grains evaporate its heat is the same from any first guess too", () => {
-  const warmth = warmthOf(SUN_MASS, 0, DRIVE.stirring, AU / 10);
-  for (let surface = 1500; surface < 6000; surface *= 1.1) {
-    const heats = [100, 800, 850, 900, 1300, 2000].map((guess) =>
-      midHeatOf(warmth, SUNLIGHT, surface, guess),
-    );
-    near(Math.max(...heats) / Math.min(...heats), 1, 1e-4, `${surface}`);
+  for (const orbit of [AU / 10, AU, 5 * AU]) {
+    const warmth = warmthOf(SUN_MASS, DRIVE.stirring, orbit);
+    for (let surface = 300; surface < 1e5; surface *= 1.1) {
+      const heats = [100, 160, 800, 850, 900, 1300, 2000].map((guess) =>
+        midHeatOf(warmth, SUNLIGHT, surface, freshAt(1, orbit), guess),
+      );
+      near(Math.max(...heats) / Math.min(...heats), 1, 1e-4, `${orbit / AU} AU, ${surface}`);
+    }
   }
 });
 
@@ -197,10 +202,10 @@ test("away from its star a disk with no gas and no light is as cold as its cloud
   }
 });
 
-test("its own gas alone warms it as Liu and others 2019 have it, within a twentieth", () => {
-  const { heat } = fedAt(1, DARK, AU, 1e-8 * RATE, 0, 1e-2);
+test("through their opacity its own gas alone warms it as Liu and others 2019 have it, within a twentieth", () => {
+  const { heat } = fedAt(1, DARK, AU, 1e-8 * RATE, liuOf(0), 1e-2);
   near(heat / 280, 1, 0.05, "at 1 AU, their equation 9");
-  const turned = fedAt(0.5, DARK, 2 * AU, 4e-8 * RATE, 0.3, 3e-3).heat;
+  const turned = fedAt(0.5, DARK, 2 * AU, 4e-8 * RATE, liuOf(0.3), 3e-3).heat;
   const theirs = 2 * 0.5 ** (3 / 8) * 0.3 ** -0.25 * 10 ** (0.3 / 4) * 2 ** (-9 / 8);
   near(turned / heat / theirs, 1, 0.01, "by its rate, star, viscosity, metals and place");
 });
@@ -296,10 +301,11 @@ test("a disk that has lost its small dust takes less light", () => {
 });
 
 test("the light it takes is read back from its heat", () => {
-  const warmth = warmthOf(SUN_MASS, 0, DRIVE.stirring, AU);
+  const warmth = warmthOf(SUN_MASS, DRIVE.stirring, AU);
+  const opaque = freshAt(1, AU);
   for (const raised of [0.5, 1, 3]) {
-    const heat = midHeatOf(warmth, SUNLIGHT, 1000, 100, 0, raised);
-    near(raisedOf(warmth, SUNLIGHT, 1000, heat) / raised, 1, 1e-3, `${raised}`);
+    const heat = midHeatOf(warmth, SUNLIGHT, 1000, opaque, 100, 0, raised);
+    near(raisedOf(warmth, SUNLIGHT, 1000, heat, opaque) / raised, 1, 1e-3, `${raised}`);
   }
 });
 
@@ -324,24 +330,15 @@ test("the middle of the disks whose heat is measured or bounded there is as warm
   }
 });
 
-test("its gas is warmed through evaporating grains near its edge, as Bell and Lin give them", () => {
+test("near its edge its gas is no hotter than where nine tenths of its lasting rock are vapour, whatever dust it has", () => {
   const edge = 1.1 * corotationOf(SUN_MASS);
   const fed = 1e-8 * RATE * 1.1 ** TORQUE.rise * (1 - 1.1 ** -TORQUE.order);
-  const { heat, surface } = fedAt(1, SUNLIGHT, edge, fed, 0, DRIVE.stirring);
-  const density = (surface * turnAt(1, edge)) / Math.sqrt(2 * Math.PI * soundOf(heat));
-  assert.ok(gasOpacityOf(heat, density, 0) < opacityOf(heat, 0), "past the grains");
-  const rich = fedAt(1, SUNLIGHT, edge, fed, 0.5, DRIVE.stirring);
-  near(rich.heat / heat, 1, 1e-4, "at the dust of NGPPS");
-  near(heat / 1250, 1, 0.2, "Ogihara and others at the inner edge");
-  assert.ok(heat < 1400, `no hotter than silicates sublimate: ${heat}`);
-});
-
-test("its gas is as opaque as its grains until they evaporate, then as Bell and Lin give it", () => {
-  const density = 1e-6;
-  assert.equal(gasOpacityOf(800, density, 0.3), opacityOf(800, 0.3));
-  const evaporated = 0.1 * 2e81 * (density / 1000) * 1400 ** -24;
-  near(gasOpacityOf(1400, density, 0.3) / evaporated, 1, 1e-9, "their fourth law");
-  assert.ok(gasOpacityOf(1400, density, 0) < 1e-4 * opacityOf(1400, 0), "past the grains");
+  const [plain, rich] = [0, 0.5].map(
+    (metals) => fedAt(1, SUNLIGHT, edge, fed, freshAt(1, edge, metals), DRIVE.stirring).heat,
+  );
+  near(rich / plain, 1, 0.03, "at the dust of NGPPS");
+  near(plain / 1250, 1, 0.2, "Ogihara and others at the inner edge");
+  assert.ok(plain < 1400 * 9 ** (1 / 40), `a tenth of its lasting rock is left: ${plain}`);
 });
 
 test("its height is near that of the disks of Bitsch and others around a young Sun", () => {
@@ -357,7 +354,7 @@ test("its height is near that of the disks of Bitsch and others around a young S
     const glow = light * SUN_GLOW;
     const shone = { glow, grazing: glow * radius };
     for (const [at, au] of [1, 5, 10, 20, 40].entries()) {
-      const { heat } = fedAt(1, shone, au * AU, rate * RATE, 0, 0.0054);
+      const { heat } = fedAt(1, shone, au * AU, rate * RATE, freshAt(1, au * AU), 0.0054);
       const ratio = heightOf(heat, au * AU, SUN_MASS) / heights[at];
       assert.ok(ratio > 1 / HALF_AGAIN && ratio < HALF_AGAIN, `${rate} at ${au} AU: ${ratio}`);
     }

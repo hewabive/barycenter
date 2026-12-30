@@ -626,6 +626,27 @@ test("the last gas inside the rim of a disk cut by a companion lies as steady be
   }
 });
 
+test("while the dust of a young disk and its heat follow each other, neither its heat near the star nor what feeds the star is thrown to and fro, at whole steps or at half", () => {
+  for (const [suns, seed] of [
+    [0.3, 5],
+    [0.3, 7],
+    [1, 7],
+  ]) {
+    for (const steps of [1, 2]) {
+      const disk = gasDiskOf(shining(suns), cloudOf(seed), 0.5, null, 0, { cells: 1, steps });
+      const told = Array.from({ length: 60 }, (_, read) => {
+        const time = 5e4 * YEAR * 1.03 ** read;
+        const heats = [0.2, 0.3, 0.5].map((orbit) => disk.heatAt(orbit * AU, time));
+        return [...heats, disk.feedAt(time)].map(Math.log);
+      });
+      const most = Math.max(
+        ...told.slice(1).flatMap((now, at) => now.map((one, of) => Math.abs(one - told[at][of]))),
+      );
+      assert.ok(most < 0.1, `${suns} Suns, cloud ${seed}, steps ${steps}: ${most}`);
+    }
+  }
+});
+
 test("while a cloud falls, what feeds the star neither jumps as the rim of its disk passes from cell to cell nor swings as its face is read anew", () => {
   const reads = 160;
   for (const suns of [0.2, 1, 2]) {

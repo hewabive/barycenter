@@ -1,4 +1,4 @@
-import { bell, type Mixture } from "./cloud.ts";
+import { bell } from "./cloud.ts";
 import { isolationOf, pressureFallOf } from "./cores.ts";
 import { TURBULENCE } from "./disks.ts";
 import {
@@ -12,6 +12,7 @@ import {
   stokesOf,
   underOf,
 } from "./grains.ts";
+import { type Bed, frozenOf, ICES, KINDS, sharesOf, WATER } from "./opacity.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -23,10 +24,11 @@ import {
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
-import { solidsOf } from "./solids.ts";
 import { bracketedRoot } from "./solve.ts";
 import { DRIVE } from "./torque.ts";
 import { type Flows, fallOf, type Level, type Local, landedIn } from "./viscous.ts";
+
+export { KINDS, sharesOf };
 
 export interface Traps {
   share: number;
@@ -98,6 +100,7 @@ export interface Dust {
   solidAt(orbit: number): number;
   stokesAt(orbit: number): number;
   grainsAt(orbit: number): Grown;
+  bed(): Bed;
   leftAt(orbit: number): number;
   dipAt(orbit: number, height: number): number | undefined;
   madeIn(near: number, far: number): Made;
@@ -158,14 +161,8 @@ export const MIXED = 10;
 const WIND_BASE = 4;
 const STRESSED = 2.5;
 const CALM = 1.01;
-const VAPOUR = { level: 28.868, slope: 6132.9, weight: 18.015 };
-const ROCK = { heats: [1400, 1000], steep: 40 };
-const COLD = 47;
-const READ_AT = { rock: 700, dry: 200, wet: 100, cold: 25 };
-export const KINDS = ["enduring", "yielding", "water", "cold"] as const;
-const [WATER, ICES] = [KINDS.indexOf("water"), KINDS.indexOf("cold")];
 const GRID = { far: 400 * ASTRONOMICAL_UNIT, reaches: 10 };
-const STEP = { share: 0.01, fresh: 0.1, first: 100 * YEAR, last: 1.3 };
+const STEP = { share: 0.01, fresh: 0.05, first: 100 * YEAR, last: 1.3 };
 const TRACE = 1e-6;
 const SPECK = 1e-12;
 const BARE = 1e-24;
@@ -234,13 +231,6 @@ function againstOf(steep: number): number {
   return Math.abs(steep) < EVEN ? 1 - steep / 2 : steep / Real.expm1(steep);
 }
 
-export function sharesOf(cloud: Mixture): number[] {
-  const dustAt = (heat: number) => solidsOf(cloud, heat).dust;
-  const rock = dustAt(READ_AT.rock);
-  const wet = dustAt(READ_AT.wet);
-  return [rock / 2, rock / 2, wet - dustAt(READ_AT.dry), dustAt(READ_AT.cold) - wet];
-}
-
 const squaredSoundOf = (heat: number) => (BOLTZMANN * heat) / (GAS_WEIGHT * DALTON);
 
 function sweptIn(settled: number): number {
@@ -264,12 +254,6 @@ export function sweptOf(settled: number): number {
   }
   const low = Math.min(Math.floor(at), count - 2);
   return SWEPT[low] + Math.min(1, at - low) * (SWEPT[low + 1] - SWEPT[low]);
-}
-
-export function vapourMostOf(heat: number, turn: number): number {
-  const pressure = Real.exp(VAPOUR.level - VAPOUR.slope / heat);
-  const density = (pressure * VAPOUR.weight * DALTON) / (BOLTZMANN * heat);
-  return (density * Math.sqrt(2 * Math.PI) * Math.sqrt(squaredSoundOf(heat))) / turn;
 }
 
 export function liftedOf(flux: number, pull: number, squared: number): number {
@@ -410,18 +394,6 @@ export function dustOf(
     }
   };
 
-  const frozenShareOf = (kind: number, cell: number, lying: number) => {
-    const warm = heat[cell];
-    if (kind === ICES) {
-      return warm <= COLD ? 1 : 0;
-    }
-    if (kind === WATER) {
-      const most = vapourMostOf(warm, turns[cell]);
-      return lying > most ? 1 - most / lying : 0;
-    }
-    return 1 / (1 + Real.pow(warm / ROCK.heats[kind], ROCK.steep));
-  };
-
   const freeze = () => {
     motes.fill(0);
     lumps.fill(0);
@@ -430,7 +402,7 @@ export function dustOf(
       for (let cell = 0; cell < count; cell++) {
         const dust = small[cell] + large[cell];
         const lying = dust + gone[cell];
-        const now = frozenShareOf(kind, cell, lying);
+        const now = frozenOf(kind, heat[cell], turns[cell], lying);
         share[cell] = now;
         if (now < 1 || gone[cell] > 0) {
           small[cell] = now * lying * (dust > 0 ? small[cell] / dust : 1);
@@ -935,6 +907,30 @@ export function dustOf(
         largest: sizes[cell],
         steep: tops[cell] > 0 ? 4 - leanIn(cell).lean : grains.steep.broken,
       };
+    },
+    bed: () => {
+      const within = Math.round(level.cells.stride / stride);
+      const seats = level.cells.places;
+      const pooled = (valueIn: (cell: number) => number, bare: number) =>
+        seats.map((_, seat) => {
+          let [sum, held] = [0, 0];
+          for (let cell = seat * within; cell < Math.min(count, (seat + 1) * within); cell++) {
+            if (gas[cell] > TRACE) {
+              sum += valueIn(cell) * gas[cell];
+              held += gas[cell];
+            }
+          }
+          return held > 0 ? sum / held : bare;
+        });
+      const lyingOf = (kind: number) => (cell: number) =>
+        (fine[kind][cell] + coarse[kind][cell] + vapour[kind][cell]) / gas[cell];
+      const rows = new Float32Array((shares.length + 1) * seats.length);
+      for (const [kind, share] of shares.entries()) {
+        rows.set(pooled(lyingOf(kind), share), kind * seats.length);
+      }
+      const larges = pooled((cell) => Real.log(sizes[cell]), Real.log(grains.fresh));
+      rows.set(larges, shares.length * seats.length);
+      return { time, rows };
     },
     leftAt: (orbit) => leftAt?.(orbit) ?? 1,
     dipAt: (orbit, height) => {

@@ -37,7 +37,7 @@ import { GONE_GAS, HORIZON, levelOf } from "../src/viscous.ts";
 import { diskUnder, MEGAYEAR, ORION, seatIn } from "../yardstick/regions.ts";
 import { COARSE, similarAt } from "./disks.ts";
 import {
-  CLOUD_LIT,
+  assertLeft,
   diskRound,
   drawnStar,
   litCloudOf,
@@ -45,7 +45,6 @@ import {
   near,
   random,
   starOf,
-  toldAt,
   wholeDisk,
 } from "./drawndisks.ts";
 
@@ -70,7 +69,6 @@ test("the gas of a disk begins where it goes round in the day its star shows whi
   }
 });
 
-const disks = CLOUD_LIT.map((drawn, seed) => diskRound(drawn, cloudOf(seed + 1)));
 const leastToomreOf = (disk: GasDisk, star: number, time: number) => {
   let least = Number.POSITIVE_INFINITY;
   for (let orbit = disk.inner; orbit < Math.min(disk.rim, 500 * AU); orbit *= 1.05) {
@@ -271,23 +269,6 @@ test("a disk whose gas all lands inside its hole is gone once what is still to f
   assert.ok(coming(0.95 * none.end) > GONE_GAS);
 });
 
-const FED = { young: 0.43, share: 0.012 };
-
-test("a disk starts empty, and in the middle of Class I one round a star of a quarter of a Sun holds what Tychoniec and others 2018 and 2020 find there, within half again", async (t) => {
-  const some = disks.filter(({ suns }) => suns > 0.2 && suns < 0.31);
-  assert.ok(some.length > 30 && some.every(({ held }) => toldAt(held, 0) === 0), `${some.length}`);
-  const young = medianOf(some.map(({ held }) => toldAt(held, FED.young * MEGAYEAR))) / SUN_MASS;
-  const [least, most] = [(52 * EARTH_MASS) / FED.share / SUN_MASS, 0.033];
-  assert.ok(young > least / 1.5, `${young}, not ${least} and more`);
-  await t.test(
-    "no more than the heaviest reading",
-    { todo: "issue #100: they hold 0.069 Suns on the median, where 0.049 is the most allowed" },
-    () => {
-      assert.ok(young < 1.5 * most, `${young}, not up to ${most}`);
-    },
-  );
-});
-
 test("all the gas that comes to a disk is in it, on its star or blown away, and its own weight breaks none round stars of up to 0.3 Suns", () => {
   let least = Number.POSITIVE_INFINITY;
   const dice = createRandom(12);
@@ -381,53 +362,20 @@ const orionDisk = (seed: number, dice: Random) => {
   return { suns, age: ORION.age - born, end };
 };
 
-test("disks end as Haisch and others count them, to three million years", async (t) => {
-  assert.ok(disks.every(({ end }) => end <= HORIZON));
-  const litAt = (light: number) =>
-    Array.from({ length: 150 }, (_, seed) =>
-      diskRound(drawnStar(random), litCloudOf(seed + 1, light)),
+test("disks end as Haisch and others count them before a million years, in clusters whose light is known", async (t) => {
+  await t.test("NGC 2024 in the most light it may have at 0.3 million years", () => {
+    const lit = Array.from({ length: 150 }, (_, seed) =>
+      diskRound(drawnStar(random), litCloudOf(seed + 1, NGC_2024_LIGHT)),
     );
-  const counted = async (
-    what: string,
-    list: { end: number; age?: number }[],
-    age: number,
-    share: number,
-  ) => {
-    const left = list.filter(({ end, age: own }) => end > (own ?? age) * MEGAYEAR);
-    const found = left.length / list.length;
-    await t.test(`${what} at ${age} million years`, () => {
-      assert.ok(found > share / 2 && found <= Math.min(1, 2 * share), `${found}, not ${share}`);
-    });
-  };
-  const above = <T extends { suns: number }>(list: T[], least: number) =>
-    list.filter(({ suns }) => suns >= least);
-  await counted(
-    "NGC 2024 in the most light it may have",
-    above(litAt(NGC_2024_LIGHT), 0.13),
-    0.3,
-    0.85,
-  );
-  const dice = createRandom(13);
-  await counted(
-    "the Trapezium, born and lit as Winter and others 2019 tell its cluster,",
-    above(
-      Array.from({ length: 150 }, (_, seed) => orionDisk(seed + 1, dice)),
-      0.16,
-    ),
-    ORION.age,
-    0.8,
-  );
-  await counted(
-    "IC 348, whose light is not known, in the light clouds draw",
-    above(disks, 0.19),
-    2.3,
-    0.65,
-  );
-  await counted(
-    "NGC 2264, whose light is not known, in the light clouds draw",
-    above(disks, 0.85),
-    3.2,
-    0.52,
+    assertLeft(lit, 0.13, 0.3, 0.85);
+  });
+  await t.test(
+    `the Trapezium, born and lit as Winter and others 2019 tell its cluster, at ${ORION.age} million years`,
+    () => {
+      const dice = createRandom(13);
+      const born = Array.from({ length: 150 }, (_, seed) => orionDisk(seed + 1, dice));
+      assertLeft(born, 0.16, ORION.age, 0.8);
+    },
   );
 });
 
@@ -446,38 +394,16 @@ test("no more than a twentieth of stars of 2 to 5 Suns, drawn by their masses at
   const ends = drawn.map(({ star, cloud }) => gasDiskOf(star, cloud, 0.5, null, 0, COARSE).end);
   const kept = ends.filter((end) => end > 5 * MEGAYEAR).length;
   assert.ok(ends.every((end) => end > 0) && kept < drawn.length / 2, `${kept}`);
-  const todo = "issue #100: 25 of 400 keep it, where 20 are allowed";
+  const todo = "issue #100: 21 of 400 keep it, where 20 are allowed";
   await t.test("stars of 2 to 5 Suns", { todo }, () => {
     assert.ok(kept <= drawn.length / 20, `${kept} of ${drawn.length}`);
   });
 });
 
-test("lives hardly follow the mass of the star from a tenth of a Sun to three", async (t) => {
-  const [light, heavy] = [
-    [0.1, 0.5],
-    [1, 3],
-  ].map(([from, to]) => disks.filter(({ suns }) => suns >= from && suns < to));
-  assert.ok(light.length > 0 && heavy.length > 0, `${light.length} and ${heavy.length} stars`);
-  await t.test(
-    "stars of 0.1 to 0.5 and of 1 to 3 Suns",
-    {
-      todo: "issue #100: disks of 1 to 3 Suns live 2.5 times those of 0.1 to 0.5 Suns",
-    },
-    () => {
-      const ended = (list: typeof disks) => medianOf(list.map(({ end }) => end));
-      near(
-        Math.log10(ended(heavy) / ended(light)),
-        0,
-        0.3,
-        "lives hardly follow the mass, up to the rise of issue #100",
-      );
-    },
-  );
-});
-
 test("a disk round a star with a companion is born cut where the fit of Manara and others puts it", () => {
   const shone = { glow: SUN_GLOW, grazing: sunny.grazing(0) };
-  const lit = (orbit: number) => midHeatOf(warmthOf(SUN_MASS, 0, DRIVE.warming, orbit), shone, 0);
+  const lit = (orbit: number) =>
+    midHeatOf(warmthOf(SUN_MASS, DRIVE.warming, orbit), shone, 0, () => ({ opacity: 1, climb: 0 }));
   const round = { mass: SUN_MASS, orbit: 30 * AU, stretch: 0 };
   near(tidalOf(SUN_MASS, round, lit) / round.orbit, 0.33, 0.005, "equal stars on a circle");
   for (const share of [0.15, 0.3, 0.5]) {

@@ -38,31 +38,31 @@ Tests: `packages/nature/test/nebula.test.ts`, `cloud.test.ts`, `viscous.test.ts`
 
 | class | measured | our grains | carbon   |
 | ----- | -------- | ---------- | -------- |
-| 0     | 62, 0.25 | 45, 0.35   | 64, 0.36 |
-| I     | 54, 0.30 | 67, 0.21   | 97, 0.20 |
-| flat  | 46, 0.26 | 54, 0.19   | 73, 0.18 |
+| 0     | 62, 0.25 | 47, 0.35   | 67, 0.37 |
+| I     | 54, 0.30 | 66, 0.21   | 96, 0.21 |
+| flat  | 46, 0.26 | 51, 0.19   | 69, 0.18 |
 
 - Theirs are counted here from the 204 radii of lone stars, as ours are. Their own medians for these are 55, 38 and 38 (their table 10).
 - Close enough is a factor of two, that of the turn itself between the envelopes; carbon in Class I stands at 1.8.
-- Theirs do not follow the light of the protostar: they go as its 0.01 ± 0.02 power over 326 disks (computed here). Ours of Class I go as the −0.06 power of the mass of the star by our grains, where the field's edge alone would have them go as the 0.33, and would spread them by 0.15 only (computed here).
-- The monoxide of older disks is held beside its measured reach in [disk-gas](disk-gas.md). In Lupus it goes as the 0.2 ± 0.2 power of the star (computed here from Sanchis and others 2021, their table 2, 33 disks of 0.1 to 2 Suns), ours of 0.3 to 1 Sun as the 0.59 and by the field's edge as the 0.72 (computed here).
+- Theirs do not follow the light of the protostar: they go as its 0.01 ± 0.02 power over 326 disks (computed here). Ours of Class I go as the −0.03 power of the mass of the star by our grains, where the field's edge alone would have them go as the 0.33, and would spread them by 0.15 only (computed here).
+- The monoxide of older disks is held beside its measured reach in [disk-gas](disk-gas.md). In Lupus it goes as the 0.2 ± 0.2 power of the star (computed here from Sanchis and others 2021, their table 2, 33 disks of 0.1 to 2 Suns), ours of 0.3 to 1 Sun as the 0.56 and by the field's edge as the 0.72 (computed here).
 
 ## What stirs a disk while it is fed
 
 - A heavy disk stirs itself by its own weight, as Kratter and others (2008, their equations 15 to 17) fit it to runs of others by its Toomre parameter Q and its share of the mass of star and disk μ (`HEAVY`): 0.14(1.69/Q² − 1)(1 − μ)^1.15 and 1.4·10^-3(2 − Q)/(μ^1.25 √Q), added as squares, each where it is over zero, and no more under Q = 1. μ is taken as 0.01 at least (chosen for play).
-- They warn against that fit for disks of very low μ and middling Q (their section 3.2.2). None of ours is there: where Q falls lowest in the first million years it is under 2 in 345 of 384, and the least μ of those is 0.08 (48 disks round each of eight stars, computed here).
+- They warn against that fit for disks of very low μ and middling Q (their section 3.2.2). None of ours is there: where Q falls lowest in the first million years it is under 2 in 319 of 384, and the least μ of those is 0.17 (48 disks round each of eight stars, computed here).
 - Gas that falls on a disk stirs it by the waves it raises. Halfway out it is 4.5·10^-3 where 10^-7 Suns a year fall on a disk of 0.048 Suns and 199 AU, a tenth as deep as wide; it goes as the 0.4 power of what falls in a turn of its rim over the mass of the disk (`BLOWN`; Lesur and others 2015, their table 1) and as the 1.5 power of the depth (Hennebelle and others 2017, their section 4.2).
 - Inward to a fifth of the rim it falls off as the 0.75 power of the distance, as from near 10^-2 to 5·10^-3 over 0.4 of a power of ten in two runs of three dimensions that gas falls on from one side (Hennebelle and others 2017, their section 4.1, runs ASR2h and ASR0.5h). The rim is the radius that holds 0.9 of the gas (chosen for play), read between the cells, or what feeds a star would jump by a tenth (computed here).
 - Nearer in it falls off as the 1.4 power (`BLOWN.inner`): from a half to a tenth of the rim the runs in two dimensions fall as the 1.38 and 1.37 where gas comes from one side, and as the 1.6 to 2.2 where it comes from all (Lesur and others 2015, their table 1; computed here). The first is taken, as the 0.75 is of runs fed so; from all sides those in three dimensions drop to their floor as well. Our clouds have no side to tell.
 - All these disks are free, and their rim is where the gas that falls meets them and raises the waves. A disk cut by a companion lies outside of that. Ours takes the cut for the rim, as gas from beyond lands there; up to 0.4 million years a turn of it brings 5·10^-3 to 2·10^-4 of the gas a Sun's disk holds beside half a Sun at 20 and 100 AU (middles of 5 clouds, computed here), in runs 6·10^-5 to 4.5·10^-2 (derived here). What the companion's tide stirs there is not known.
-- Within a tenth of the rim neither set of runs sees anything, and the 1.4 is carried on. With 2.2 a smooth disk of a Sun would make 1.7 Earths of planetesimals inside 1 AU for 1.0, one of 0.3 Suns 5.1 for 2.6, and with the 0.75 all the way in 0.60 and 1.3 (36 disks each, computed here).
+- Within a tenth of the rim neither set of runs sees anything, and the 1.4 is carried on. With 2.2 a smooth disk of a Sun would make 2.3 Earths of planetesimals inside 1 AU for 1.8, one of 0.3 Suns 7.1 for 4.8, and with the 0.75 all the way in 1.2 and 2.7 (36 disks each, computed here).
 - Their six runs with turning gas come out within a third at that depth and within 2.2 times, too strong, at half of it (`viscous.test.ts`).
 
 ## Beside disks that are born small
 
 - Tabone and others (2025, their table 2) meet the falls, reach, gas and shares left of three regions by disks round 0.3 to 0.7 Suns that hold 0.0075 Suns as their cloud ends, nine tenths within 23 AU. In Ophiuchus, their first hour, C17O holds nine tenths of its light within 128 to 292 AU in the eight disks that have a radius (Ruiz-Rodriguez and others 2025, their table 4); two are too dim for a sure flux, and envelopes may add to it. So their birth is not taken.
 - Nor is their drive. At our heat it is 1.3·10^-3 and drains the 45 AU that hold most of our gas in 3.3 million years, not the 0.75 they have from 10 AU (derived here). In 3.5 Habing 0.96 of ours round such stars then last 3 million years, by 0.75 from 45 AU 0.12, and by our own drive all (57 disks each, computed here).
-- They fit 0.50 there, from sigma Orionis, IC 348 and Trumpler 37 (Fedele and others 2010, their table 2), the first in 233 Habing ([sheet](../generated/regions.md)): no share of weak light is counted at that age. In the light clouds draw 0.47 and 0.63 of ours last so long round 0.3 and 0.6 Suns, by lives 0.21 of a power of ten wide for their 0.3 (60 disks each, computed here).
+- They fit 0.50 there, from sigma Orionis, IC 348 and Trumpler 37 (Fedele and others 2010, their table 2), the first in 233 Habing ([sheet](../generated/regions.md)): no share of weak light is counted at that age. In the light clouds draw 0.45 and 0.63 of ours last so long round 0.3 and 0.6 Suns, by lives 0.21 of a power of ten wide for their 0.3 (60 disks each, computed here).
 - Their wind, its arm over 8, takes at most half of what the star does. By it ours bring half a Sun 0.04 to 0.09 Suns after half a million years, by our arm of 3 0.02 to 0.045 (computed here), where the falls measured add up to 0.006 to 0.026 (derived here from Hartmann and others 1998, Manara and others 2017 and Testi and others 2022).
 
 ## Known wrong
@@ -70,4 +70,4 @@ Tests: `packages/nature/test/nebula.test.ts`, `cloud.test.ts`, `viscous.test.ts`
 - The turn does not follow the mass of the star. By Yen and others (2015, their table 8) that of 17 protostars at 1000 AU goes as the 0.61 ± 0.13 power of the mass they reckon, where that mass is seen by the same speeds; the landing radius would go as the 0.23 ± 0.26 power of the star (computed here), where ours goes as the -1.
 - Of the five of the eight envelopes that they read too, their turn is about twice that of Gaudel and others in two, near it in two, and under 0.5·10^-4 km/s pc for 2.5·10^-4 in one.
 - Gas is taken to fall toward all that has come before it, though the winds have carried part of it off. By the mass of the star alone the last of it would land 2.0, 1.5 and 1.4 times as far out round 0.1, 0.5 and 1 Sun; the disks would then hold up to a quarter more gas at a million years, and stars of a tenth of a Sun end 0.13 lighter (16 clouds each, computed here).
-- The light of the star itself blows its disk off while the cloud still falls on it, though an envelope may stop that light and that wind, as it is taken to stop the light of the cluster ([disk-winds](disk-winds.md)). Round a tenth of a Sun it takes 0.41 of the mass of the star so, at least 0.32 of it before 0.44 million years; round a Sun it takes 0.08 in all (12 disks each, computed here).
+- The light of the star itself blows its disk off while the cloud still falls on it, though an envelope may stop that light and that wind, as it is taken to stop the light of the cluster ([disk-winds](disk-winds.md)). Round a tenth of a Sun it takes 0.41 of the mass of the star so, at least 0.33 of it before 0.44 million years; round a Sun it takes 0.07 in all (12 disks each, computed here).

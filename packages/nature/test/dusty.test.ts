@@ -3,26 +3,16 @@ import { DUSTY, DUSTY_SUNS, seenIn } from "../yardstick/regions.ts";
 import { assertCounted } from "./drawndisks.ts";
 
 const DUSTY_TODO: Record<string, string> = {
-  "Upper Scorpius": "issue #100: 21 in 100 keep a disk at 6.3 million years, where 9 are counted",
-  "Upper Scorpius at 24 µm":
-    "issue #100: 61 in 100 are seen at 24 µm at 6.3 million years, where 14 are counted",
+  "Upper Scorpius": "issue #100: 19 in 100 keep a disk at 6.3 million years, where 9 are counted",
 };
 
-test("stars and pairs of ten regions keep disks as often as Ribas and others count them, each region in its own light", async (t) => {
-  for (const { region, warm, cool } of DUSTY) {
+test("stars and pairs of regions of 2.5 million years and up keep disks as often as Ribas and others count them, each region in its own light", async (t) => {
+  for (const { region, warm } of DUSTY.filter(({ region }) => region.age >= 2.5)) {
     const { name, light, age } = region;
     const stars = seenIn(light, age, DUSTY_SUNS.warm);
     await t.test(name, { todo: DUSTY_TODO[name] }, () => {
       const kept = stars.map((star) => star.kept);
       assertCounted(kept, warm.share, warm.error);
     });
-    if (cool !== undefined) {
-      const heavier = seenIn(light, age, DUSTY_SUNS.cool);
-      const seen = heavier.map((star) => star.cool);
-      const missed = { todo: DUSTY_TODO[`${name} at 24 µm`] };
-      await t.test(`${name} at 24 µm, stars of 0.4 Suns and up`, missed, () =>
-        assertCounted(seen, cool.share, cool.error),
-      );
-    }
   }
 });

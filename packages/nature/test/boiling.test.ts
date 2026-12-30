@@ -319,9 +319,9 @@ test("a drawn planet loses as its disk clears what a made body of its solids and
 });
 
 const SWUNG = 0.15;
-const JUMPING = { suns: 0.1, seed: 1, orbit: 5 };
+const JUMPING = { suns: 2, seed: 6, orbit: 0.1 };
 const JUMPING_TODO =
-  "the gas beside an opening hole falls by jumps from step to step of the disk, over its last hundredth 1.54 times as fast as where the rule parts it: issue #728, envelope-loss.md";
+  "the gas beside an opening hole falls by jumps from step to step of the disk, over its last hundredth 1.26 times as fast as where the rule parts it: issue #728, envelope-loss.md";
 const paceTo = (disk: GasDisk, touched: number, last: number) =>
   10 * Math.log(disk.surfaceAt(touched, 0.99 * last) / disk.surfaceAt(touched, last));
 
@@ -337,9 +337,8 @@ test("the gas round a planet falls with the gas of its disk from when that falls
         assert.ok(last > 0 && last < disk.end, `${label}: ${last / disk.end}`);
         assert.ok(fading > 0 && fading < 0.1001 * last, `${label}: ${fading / last}`);
         const surfaceAt = (time: number) => disk.surfaceAt(touched, time);
-        const isJumping = suns === JUMPING.suns && seed === JUMPING.seed && orbit === JUMPING.orbit;
         const slowed = paceTo(disk, touched, last);
-        assert.ok(isJumping || slowed < 1 + SWUNG, `${label}: ${slowed}`);
+        assert.ok(slowed < 1 + SWUNG, `${label}: ${slowed}`);
         const around = clearingOf(place, orbit * AU);
         for (const part of [0, 0.5, 1]) {
           const time = last + part * fading;

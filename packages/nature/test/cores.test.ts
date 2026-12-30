@@ -400,7 +400,7 @@ test("the winds outside a core take their gas from it once, in the surface of it
   assert.ok(lost > lifted + 0.01 * SUN_MASS, `${lost / SUN_MASS} ${lifted / SUN_MASS}`);
   for (const orbit of [2 * AU, 5 * AU]) {
     const place = emptyPlace();
-    const medium = mediumOf(disk, SUN_MASS, cloud);
+    const medium = mediumOf(disk, SUN_MASS);
     medium.fill(place, orbit, time);
     assert.ok(place.surface > 0 && place.surface === disk.surfaceAt(orbit, time));
     const thinned = disk.surfaceAt(orbit, time) / windless.surfaceAt(orbit, time);
@@ -1285,7 +1285,7 @@ test("a stretched core is pushed and rounded by the gas its own neighbours leave
   ];
   const entering = () => {
     const beside: Beside = { ...both[1].own };
-    const medium = mediumOf(disk, SUN_MASS, cloud, undefined, beside);
+    const medium = mediumOf(disk, SUN_MASS, undefined, beside);
     return both.map(({ orbit, own }) => {
       const enter = () => Object.assign(beside, own);
       enter();
@@ -1317,7 +1317,7 @@ test("the medium of a made disk carries the pebbles that lie in it, and a seed g
     0.5,
   );
   const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud));
-  const medium = mediumOf(disk, SUN_MASS, cloud, dust);
+  const medium = mediumOf(disk, SUN_MASS, dust);
   const place = emptyPlace();
   dust.advance(0.6 * MEGAYEAR);
   medium.fill(place, 10 * AU, dust.time);
@@ -1340,7 +1340,7 @@ test("a core at the gap of a disk takes the pebbles that lie there, is pushed ou
   const [smooth, ringed] = [{}, { gap }].map((setup) => {
     const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud), setup);
     dust.advance(MEGAYEAR);
-    return { dust, medium: mediumOf(disk, SUN_MASS, cloud, dust) };
+    return { dust, medium: mediumOf(disk, SUN_MASS, dust) };
   });
   let [most, ring] = [0, 0];
   for (let orbit = 5 * AU; orbit < 200 * AU; orbit *= 1.02) {
@@ -1376,7 +1376,7 @@ test("a giant is given what it draws from the gas its torque reads, in the gap o
   for (const setup of [{}, { gap }]) {
     const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud), setup);
     dust.advance(MEGAYEAR);
-    const medium = mediumOf(disk, SUN_MASS, cloud, dust);
+    const medium = mediumOf(disk, SUN_MASS, dust);
     const lefts = [14, 17, 20, 23, 30].map((far) => {
       const orbit = far * AU;
       const { rates } = coreOf({ mass, orbit, time: MEGAYEAR, edge: disk.inner }, medium);
@@ -1418,7 +1418,7 @@ test("planetesimals are the denser the less ice they are made of, between the ic
   );
   const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud));
   dust.advance(disk.end);
-  const medium = mediumOf(disk, SUN_MASS, cloud, dust);
+  const medium = mediumOf(disk, SUN_MASS, dust);
   const place = emptyPlace();
   const orbits = [0.5, 1, 2, 3, 5, 10, 30].map((orbit) => orbit * AU);
   const seen = orbits
@@ -1439,10 +1439,10 @@ const loneSteps = (drawn: number, share: number) => {
   const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
   const disk = gasDiskOf(star, cloud, 0.5);
   const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud));
-  const medium = mediumOf(disk, SUN_MASS, cloud, dust);
+  const medium = mediumOf(disk, SUN_MASS, dust);
   dust.advance(0.6 * MEGAYEAR);
   medium.solidsIn?.(0, 1e4 * AU);
-  const seed = { mass: 1e-3 * EARTH_MASS, orbit: AU, time: 0.3 * MEGAYEAR, edge: 0.1 * AU };
+  const seed = { mass: 1e-3 * EARTH_MASS, orbit: AU, time: 0.3 * MEGAYEAR, edge: disk.inner };
   const core = coreOf(seed, medium, share);
   let [farthest, most, past] = [0, 0, 0];
   while (core.state.time < disk.end * (1 - 1e-12) && core.ended !== "edge") {

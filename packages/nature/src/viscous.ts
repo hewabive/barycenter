@@ -11,6 +11,7 @@ import {
   warmthOf,
 } from "./midplane.ts";
 import type { Hearth } from "./nebula.ts";
+import { type Bed, freshOf, lay, opaqueOf, plainSharesOf } from "./opacity.ts";
 import { ASTRONOMICAL_UNIT, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import { pebbleFrontOf } from "./solids.ts";
@@ -66,6 +67,8 @@ export interface Setup {
   rim?: number;
   reach?: number;
   metals: number;
+  shares?: number[];
+  bedAt?: (time: number) => Bed | undefined;
   dustAt?: (heat: number) => number;
   drive?: Drive;
   thinnest?: number;
@@ -152,6 +155,7 @@ export interface Flows {
 
 interface Mark {
   time: number;
+  passing: boolean;
   held: number;
   feed: number;
   fallen: number;
@@ -183,6 +187,7 @@ const STEP = {
   lights: 8,
   blown: 0.03,
 };
+export const MEMORY = 0.1;
 const STRIPPED_MOST = 0.9;
 const END_CLOSE = 1e-9;
 const MARKED = 0.03;
@@ -322,7 +327,11 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   const heat = new Float64Array(count).fill(100);
   const idle = stirring - (drive.warming ?? stirring);
   const warmthIn = (cell: number, mass: number, stir: number) =>
-    warmthOf(mass, setup.metals, stir - idle, places[cell]);
+    warmthOf(mass, stir - idle, places[cell]);
+  const shares = setup.shares ?? plainSharesOf(setup.metals);
+  const beds = Array.from(turns, (turn) => freshOf(shares, turn));
+  const opaques = beds.map(opaqueOf);
+  let laidBed: Bed | undefined;
   const warmths = Array.from(places, (_, cell) => warmthIn(cell, star.mass, stirring));
   const [lower, middle, upper, right, flow, pull, rates, taken, stirred, strips] = Array.from(
     { length: 10 },
@@ -349,6 +358,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   );
   const veiling = VEIL.opacity * VEIL.share * Real.pow(10, setup.metals);
   let [swift, growing, falling, landing, missed] = [1, 0, 0, 0, 0];
+  const shining = { feed: 0, time: 0 };
   const starNow = () =>
     infall === undefined ? star.mass : Math.min(star.mass, Math.max(fallen, STAR_SEED * star.mass));
 
@@ -438,7 +448,15 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const missAt = (stir: number) => {
       settled.stir = stir;
       settled.warmth = warmthIn(cell, now, stir);
-      settled.heat = midHeatOf(settled.warmth, shone, lying, guess, walls[cell], raises[cell]);
+      settled.heat = midHeatOf(
+        settled.warmth,
+        shone,
+        lying,
+        opaques[cell],
+        guess,
+        walls[cell],
+        raises[cell],
+      );
       const toomre =
         (Math.sqrt(sound * settled.heat) * turns[cell] * swift) / (Math.PI * GRAVITY * lying);
       return calm + heavyStirOf(toomre, ours) - stir;
@@ -503,8 +521,11 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     if (infall !== undefined) {
       swift = Math.sqrt(now / star.mass);
       growing = feeding();
+      const kept = time > 0 ? Real.pow(shining.time / time, 1 / MEMORY) : 0;
+      shining.feed = growing + kept * (shining.feed - growing);
+      shining.time = time;
       if (isLitAnew) {
-        shone.glow = infall.glow(now, growing, time);
+        shone.glow = infall.glow(now, shining.feed, time);
         walls.set(logs.map(wallOf(shone.glow)));
       }
     }
@@ -521,7 +542,15 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       }
       heat[cell] =
         steady?.[cell] ??
-        midHeatOf(warmths[cell], shone, surface[cell], heat[cell], walls[cell], raises[cell]);
+        midHeatOf(
+          warmths[cell],
+          shone,
+          surface[cell],
+          opaques[cell],
+          heat[cell],
+          walls[cell],
+          raises[cell],
+        );
       const kinetic = (kinetics[cell] * heat[cell]) / swift;
       flow[cell] = flowIn(cell);
       pull[cell] =
@@ -532,20 +561,30 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   const feeding = () => (across[0] * flow[0] + pull[0]) * surface[0] + missed;
   const liftedAt = (cell: number) => (lifts[cell] * heat[cell]) / swift;
 
+  const movedSince = (then: Mark) =>
+    time >= then.time * (1 + MARKED) ||
+    held <= then.held * (1 - MARKED) ||
+    feeding() <= then.feed * (1 - 2 * MARKED);
+
   const mark = (always: boolean) => {
     const last = marks.at(-1);
-    const isNew =
+    const isPassing = last?.passing === true;
+    const settled = isPassing ? marks.at(-2) : last;
+    const isDue =
       last === undefined ||
-      time >= last.time * (1 + MARKED) ||
-      held <= last.held * (1 - MARKED) ||
-      feeding() <= last.feed * (1 - 2 * MARKED) ||
-      ((always || time === hidden) && time > last.time);
-    if (isNew) {
+      settled === undefined ||
+      movedSince(settled) ||
+      (time === hidden && time > last.time);
+    if (isDue || (always && time > last.time)) {
+      if (isPassing) {
+        marks.pop();
+      }
       const isRead = setup.kept === true || last === undefined;
       const readOf = (row: Float64Array, hot: Float64Array) =>
         row.map((value, cell) => (hotHeat[cell] > 0 ? hot[cell] : value));
       marks.push({
         time,
+        passing: !isDue,
         held,
         feed: feeding(),
         fallen,
@@ -798,8 +837,21 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     return then > line ? (then - line) / (then - now) : 0;
   };
 
+  const layBed = () => {
+    const bed = setup.bedAt?.(time);
+    if (bed === undefined || bed === laidBed) {
+      return;
+    }
+    laidBed = bed;
+    warmed = false;
+    for (let cell = 0; cell < count; cell++) {
+      lay(bed, cell, beds[cell]);
+    }
+  };
+
   const advance = (until: number, taking?: Taking) => {
     while (time < until && end === Number.POSITIVE_INFINITY) {
+      layBed();
       if (!warmed) {
         warmUp();
       }

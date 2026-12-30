@@ -5,7 +5,7 @@ import { sweptIn } from "./gathering.ts";
 import { ROCK_START } from "./heat.ts";
 import { type Blow, type History, historiesOf, type Mark, strikeOf } from "./history.ts";
 import { lifeIn } from "./metals.ts";
-import { gasOpacityOf, midHeatOf, raisedOf, warmthOf } from "./midplane.ts";
+import { midHeatOf, raisedOf, warmthOf } from "./midplane.ts";
 import type { GasDisk } from "./nebula.ts";
 import { balanceHeat, DALTON, GAS_WEIGHT, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -107,7 +107,8 @@ export function clearingOf(
 ): (time: number) => Around {
   const surfaceAt = surfaceOf(disk, touched);
   const whole = surfaceAt(last);
-  const warmth = warmthOf(star, metals, DRIVE.warming, touched);
+  const warmth = warmthOf(star, DRIVE.warming, touched);
+  const opaque = disk.opaqueAt(touched, last);
   const guess = disk.heatAt(touched, last);
   const densityAt = (at: number) =>
     disk.surfaceAt(at, last) / (Math.sqrt(2 * Math.PI) * disk.heightAt(at, last) * at);
@@ -118,16 +119,17 @@ export function clearingOf(
     const at = disk.inner * Real.exp((ray + 0.5) * step);
     const passed = densityAt(at) * at * step;
     column += passed;
-    depth += passed * gasOpacityOf(disk.heatAt(at, last), densityAt(at), metals);
+    const { opacity } = disk.opaqueAt(at, last)(disk.heatAt(at, last), disk.surfaceAt(at, last));
+    depth += passed * opacity;
   }
   const { glow, grazing } = disk.shoneAt(last);
   const litBy = (caught: number) => ({ glow: glow * caught, grazing: grazing * caught });
-  const raised = raisedOf(warmth, litBy(-Real.expm1(-depth)), whole, guess);
+  const raised = raisedOf(warmth, litBy(-Real.expm1(-depth)), whole, guess, opaque);
   return (time) => {
     const left = time <= last ? 1 : whole > 0 ? surfaceAt(time) / whole : 0;
     const shaded = depth * left;
     const shone = litBy(-Real.expm1(-shaded));
-    const heat = midHeatOf(warmth, shone, whole * left, guess, 0, raised);
+    const heat = midHeatOf(warmth, shone, whole * left, opaque, guess, 0, raised);
     const then = Math.max(time, YOUNGEST);
     const direct = balanceHeat(glowAt?.(then) ?? lifeIn(star, metals, then).glow, orbit, 0);
     return {

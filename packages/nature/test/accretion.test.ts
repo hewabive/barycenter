@@ -16,7 +16,7 @@ test("at the age of Taurus disks in the light of Lupus hold more than Andrews an
   assert.ok(median > 2 * 0.003, `${median}`);
   await t.test(
     "up to eight times",
-    { todo: "issue #100: they hold 0.036 of their star on the median, 12 times as much" },
+    { todo: "issue #100: they hold 0.031 of their star on the median, 10 times as much" },
     () => {
       assert.ok(median < 8 * 0.003, `${median}`);
     },
@@ -80,7 +80,7 @@ test("what falls onto stars above 0.3 Suns at two million years lies between the
   await t.test(
     "from 0.4 to 0.8 Suns",
     {
-      todo: "issue #100: they take in 10^-8.18 Suns a year on the median, where the most the fits and the error of a rate allow is 10^-8.25",
+      todo: "issue #100: they take in 10^-8.21 Suns a year on the median, where the most the fits and the error of a rate allow is 10^-8.25",
     },
     () => rateBetween(0.4, 0.8),
   );
@@ -111,7 +111,7 @@ test("what falls onto those of the smallest stars that still feed is as Manara a
   const rates = ratesAt(CHAMAELEON.age * MEGAYEAR, 0.1, 0.2);
   assert.ok(rates.length > 0, "smallest stars that feed");
   const todo =
-    "issue #100: they take in 10^-9.45 Suns a year on the median, where the most their fits and the error of a rate allow is 10^-9.85";
+    "issue #100: they take in 10^-9.48 Suns a year on the median, where the most their fits and the error of a rate allow is 10^-9.85";
   await t.test("from 0.1 to 0.2 Suns", { todo }, () => {
     const median = medianOf(rates);
     assert.ok(median > low - 0.35 && median < high + 0.35, `${median}`);

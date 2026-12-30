@@ -239,18 +239,30 @@ test("a trap holds half the grains of a Stokes number of 0.005 and 0.97 of those
 
 const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
 
-test("the first solids, from which aluminium 26 is counted, are of an hour when a Sun's disk is as hot at 1 AU as it ever is, within three percent", () => {
+const ROCK_BOILS = 1400;
+
+test("the first solids, from which aluminium 26 is counted, are of an hour when all rock is vapour as far from a Sun as it ever is, within three percent", () => {
   const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const { level } = gasDiskOf(star, cloudOf(seed), 0.5);
-    let hottest = 0;
-    for (let time = 0.02 * MEGAYEAR; time < 0.6 * MEGAYEAR; time += 0.005 * MEGAYEAR) {
-      level.readAt(AU, time, place);
-      hottest = Math.max(hottest, place.heat);
+    const reachAt = (time: number) => {
+      const heatAt = (orbit: number) => {
+        level.readAt(orbit, time, place);
+        return place.heat;
+      };
+      let orbit = AU;
+      while (orbit > level.cells.inner && heatAt(orbit) < ROCK_BOILS) {
+        orbit /= 1.005;
+      }
+      return orbit;
+    };
+    let farthest = 0;
+    for (let time = 0.01 * MEGAYEAR; time < 0.3 * MEGAYEAR; time += 0.005 * MEGAYEAR) {
+      farthest = Math.max(farthest, reachAt(time));
     }
-    level.readAt(AU, ALUMINIUM.begins, place);
-    assert.ok(place.heat > 0.97 * hottest, `cloud ${seed}: ${place.heat} of ${hottest} K`);
-    assert.ok(hottest > 850 && hottest < 950, `cloud ${seed}: ${hottest} K`);
+    const reach = reachAt(ALUMINIUM.begins);
+    assert.ok(farthest > 2 * level.cells.inner, `cloud ${seed}: ${farthest / AU} AU`);
+    assert.ok(reach > 0.97 * farthest, `cloud ${seed}: ${reach / AU} of ${farthest / AU} AU`);
   }
 });
 

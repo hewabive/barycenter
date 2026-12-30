@@ -355,7 +355,7 @@ export function formingOf(
   const { given, gap } = setup;
   const dust =
     given?.dust ?? dustOf(whole.level, star, sharesOf(mixture), gap === undefined ? {} : { gap });
-  const base = given?.mediumOf(beside) ?? mediumOf(whole, star, mixture, dust, beside);
+  const base = given?.mediumOf(beside) ?? mediumOf(whole, star, dust, beside);
   const edge = disk.inner;
   const swarm = swarmOf(dust, edge, star, mixture);
   let [zoneNear, zoneFar] = [0, Number.POSITIVE_INFINITY];

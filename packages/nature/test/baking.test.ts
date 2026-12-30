@@ -154,7 +154,7 @@ test("the water kept by birth is the law's, and all of it where aluminium can no
   assert.equal(waterKept({ ...even, ice: 0 }, born, 150, 5e4), 1);
 });
 
-const swarmAt = (time: number) => {
+const madeAt = (time: number) => {
   const wet = solidsOf(SUN_MIXTURE, 100);
   const body = (4 / 3) * Math.PI * 5e4 ** 3 * bulkOf(wet.water);
   const madeIn = (near: number, far: number): Made => {
@@ -169,12 +169,34 @@ const swarmAt = (time: number) => {
   } as unknown as Dust;
   const swarm = swarmOf(dust, 4 * ASTRONOMICAL_UNIT, SUN_MASS, SUN_MIXTURE);
   swarm.takeIn();
+  const made = madeIn(2 * ASTRONOMICAL_UNIT, 20 * ASTRONOMICAL_UNIT).mass;
+  return { swarm, made, wet };
+};
+
+const swarmAt = (time: number) => {
+  const { swarm, made, wet } = madeAt(time);
   const given = FREEZING.map(() => 0);
   const hours = { rows: noHours(), share: 1 };
   const taken = swarm.drain(2 * ASTRONOMICAL_UNIT, 20 * ASTRONOMICAL_UNIT, 50, given, hours);
-  const made = madeIn(2 * ASTRONOMICAL_UNIT, 20 * ASTRONOMICAL_UNIT).mass;
   return { swarm, given, hours, taken, made, wet };
 };
+
+test("a belt holds all the ice of its planetesimals where they were made too late for aluminium to dry them, and less where they were made early", () => {
+  const ices = FREEZING.map((heat) => {
+    const { water, ice } = solidsOf(SUN_MIXTURE, heat);
+    return water + ice;
+  });
+  const iceAt = (time: number) => {
+    const { swarm, made, wet } = madeAt(time);
+    const belts = swarm.belts();
+    assert.equal(belts.length, 1);
+    const [{ mass, gathered }] = belts;
+    assert.ok(Math.abs((mass + swarm.vented()) / made - 1) < 1e-9);
+    return gathered.reduce((sum, part, band) => sum + part * ices[band], 0) / mass / wet.water;
+  };
+  assert.ok(Math.abs(iceAt(2.9e6 * YEAR) - 1) < 1e-9, `${iceAt(2.9e6 * YEAR)}`);
+  assert.ok(iceAt(0.3e6 * YEAR) < 0.8, `${iceAt(0.3e6 * YEAR)}`);
+});
 
 test("planetesimals lose no more water than they bring, though ice colder than what lies there falls on it late", () => {
   const [wet, cold] = [100, 25].map((heat) => solidsOf(SUN_MIXTURE, heat));

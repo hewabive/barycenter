@@ -59,6 +59,18 @@ export const diskRound = ({ suns, star }: Drawn, cloud: ReturnType<typeof cloudO
   };
 };
 
+interface Counted {
+  suns: number;
+  end: number;
+  age?: number;
+}
+export const assertLeft = (list: Counted[], least: number, age: number, share: number) => {
+  const seen = list.filter(({ suns }) => suns >= least);
+  const left = seen.filter(({ end, age: own }) => end > (own ?? age) * MEGAYEAR);
+  const found = left.length / seen.length;
+  assert.ok(found > share / 2 && found <= Math.min(1, 2 * share), `${found}, not ${share}`);
+};
+
 export const random = createRandom(11);
 const stars = Array.from({ length: 3000 }, () => drawnStar(random));
 export const [CLOUD_LIT, DIMLY_LIT] = [stars.slice(0, 1500), stars.slice(1500)];

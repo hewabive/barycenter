@@ -12,30 +12,30 @@ Tests: `packages/nature/test/nebula.test.ts`, `accretion.test.ts`, `field.test.t
 - Its surface thins to nought at that edge by one less the 1.22 power of the edge over the distance at birth, as a steady flow under both torques ends at an open edge; without a magnetic wind that power is a half (Emsenhuber and others 2021a, their equation 13). The rest is raised to keep its mass (derived here).
 - Inside the orbit where light keeps it over 900 K the gas is stirred more ([disk-drive](disk-drive.md), [disk-light](disk-light.md)) and so lies up to 14 times thinner. That edge comes in as the star dims. In AU at 0.7, 1, 2 and 3 million years, with the orbit where a body of 3 Earths is held (middles of 16 disks each, computed here):
 
-| Suns | 900 K                                                       | 3 Earths held              | Inner edge |
-| ---- | ----------------------------------------------------------- | -------------------------- | ---------- |
-| 0.2  | 0.037, 0.031, 0.023, 0.019, in 0.7, 0.3, 0.3, 0.2 of them   | 0.038, 0.031, 0.023, 0.019 | 0.033      |
-| 0.5  | 0.072, 0.061, 0.045, 0.038, the last two in 0.4 and a third | 0.077, 0.063, 0.047, 0.039 | 0.045      |
-| 1    | 0.135, 0.115, 0.089, 0.078                                  | 0.156, 0.129, 0.096, 0.083 | 0.056      |
-| 2    | 0.211, 0.196, 0.183, 0.202                                  | 0.258, 0.233, 0.216, 0.245 | 0.071      |
+| Suns | 900 K                                                     | 3 Earths held              | Inner edge |
+| ---- | --------------------------------------------------------- | -------------------------- | ---------- |
+| 0.2  | 0.038, 0.031, 0.023, 0.018, in 0.7, 0.3, 0.3, 0.2 of them | 0.039, 0.032, 0.023, 0.018 | 0.033      |
+| 0.5  | 0.074, 0.061, 0.045, 0.038, the last two in a third       | 0.079, 0.064, 0.046, 0.039 | 0.045      |
+| 1    | 0.136, 0.116, 0.088, 0.077                                | 0.158, 0.130, 0.095, 0.082 | 0.057      |
+| 2    | 0.218, 0.196, 0.178, 0.200                                | 0.268, 0.238, 0.215, 0.240 | 0.072      |
 
-- While its cloud falls in, the gas is over 900 K by its own weight, and stirred so: at 0.05 million years out to 0.2, 0.6, 1.3 and 2.5 AU round 0.2, 0.5, 1 and 2 Suns (48 disks each, computed here).
+- While its cloud falls in, the gas is over 900 K by its own weight, and stirred so: at 0.05 million years out to 0.09, 0.2, 0.5 and 1.1 AU round 0.2, 0.5, 1 and 2 Suns (48 disks each, computed here).
 
 ## What falls onto its star
 
 - The checks here and below are read in 3.5 Habing, the middle light of the stars with disks in Lupus, as they are measured there, in Taurus and in Chamaeleon I, in 2.9 to 4.6 (Anania and others 2025a, their table 2).
 - A Sun of half a million years takes in 10^-8.21 to 10^-6.67 Suns a year, the least and the most of the five stars of 0.8 to 1.25 Suns whose lines of hydrogen Natta and others (2006, their table C.1) measure in ρ Ophiuchi, every star there read on the track of half a million years; close enough is that span (`field.test.ts`). Two more lie under 10^-8.23 and 10^-8.84 Suns a year, and two are not measured.
-- At a million years stars of 0.4 to 0.8 Suns take 2.2·10^-8 Suns a year on the median, 0.47 of a power of ten wide from 16 to 84 percent (209 stars, computed here). Hartmann and others (1998) measure 10^-8 round stars of 0.27 to 0.87 Suns with a systematic error of up to three times (their section 2.2); close enough is that factor.
-- It falls with age as the −2.0 power from half a million to five million years over the disks that feed a star 10^-9.4 Suns a year or more, the least Hartmann and others list (DQ Tauri, their table 1). In Taurus and Chamaeleon I they find 1.40 ± 0.29, which they prefer, and 2.68 ± 0.62 when ages and rates are given equal errors (their section 2.2); close enough is the span of both, 1.11 to 3.30.
+- At a million years stars of 0.4 to 0.8 Suns take 2.1·10^-8 Suns a year on the median, 0.48 of a power of ten wide from 16 to 84 percent (209 stars, computed here). Hartmann and others (1998) measure 10^-8 round stars of 0.27 to 0.87 Suns with a systematic error of up to three times (their section 2.2); close enough is that factor.
+- It falls with age as the −2.1 power from half a million to five million years over the disks that feed a star 10^-9.4 Suns a year or more, the least Hartmann and others list (DQ Tauri, their table 1). In Taurus and Chamaeleon I they find 1.40 ± 0.29, which they prefer, and 2.68 ± 0.62 when ages and rates are given equal errors (their section 2.2); close enough is the span of both, 1.11 to 3.30.
 - So wide a span does not judge the tail of the infall: the envelopes of Classes 0 and I do ([disk-birth](disk-birth.md)).
-- At two million years, the age of Chamaeleon I ([disk-regions](disk-regions.md)), stars of 0.4 to 0.8, 0.8 to 1.25 and 1.5 to 3 Suns take 10^-8.20, 10^-8.00 and 10^-7.75 Suns a year on the median (computed here). The single fit of Manara and others (2017, their equation 5) and their broken one (their equation 4) give 10^-8.72 and 10^-8.59, 10^-8.15 and 10^-8.45, and 10^-7.41 and 10^-8.27 there. Close enough is their 0.35 of a power of ten, the error of a rate (their section 3.2), so the first is over, a todo of issue #100.
-- Those of 0.1 to 0.2 Suns that still feed then take 10^-9.45 (computed here), where the higher fit and that error allow 10^-9.85, a todo of the same issue.
+- At two million years, the age of Chamaeleon I ([disk-regions](disk-regions.md)), stars of 0.4 to 0.8, 0.8 to 1.25 and 1.5 to 3 Suns take 10^-8.24, 10^-8.03 and 10^-7.78 Suns a year on the median (computed here). The single fit of Manara and others (2017, their equation 5) and their broken one (their equation 4) give 10^-8.72 and 10^-8.59, 10^-8.15 and 10^-8.45, and 10^-7.41 and 10^-8.27 there. Close enough is their 0.35 of a power of ten, the error of a rate (their section 3.2), so the first is over, a todo of issue #100.
+- Those of 0.1 to 0.2 Suns that still feed then take 10^-9.48 (computed here), where the higher fit and that error allow 10^-9.85, a todo of the same issue.
 - Over stars of 0.15 Suns and up it rises then as their mass to the 1.0 (computed here), where Testi and others (2022, their table H.1) fit 1.2 ± 0.4 in Lupus and 1.3 ± 0.4 in Chamaeleon I over such stars, and 1.6 ± 0.3 and 2.3 ± 0.3 over all they have there; close enough is either fit over 0.15 Suns within its error.
 
 ## What it holds
 
-- At 1.5 million years, the age of Taurus, the disks that keep gas hold 3.6 percent of their star on the median (computed here), 12 times the 0.3 percent Andrews and others (2013) find from the dust times a hundred. Masses from dust at 1.3 mm are lower bounds, as the opacity taken is near the highest it can be (Tychoniec and others 2020). Close enough is under 8 times, so that they are over is a todo of issue #100.
-- What they hold over what they pass on is 4.4 million years round stars of 0.4 to 0.8 Suns at 2 million years and 3.3 round those of 0.2 to 0.4, where Manara and others (2016) find 1 to 3 million in Lupus from the dust (computed here).
+- At 1.5 million years, the age of Taurus, the disks that keep gas hold 3.1 percent of their star on the median (computed here), 10 times the 0.3 percent Andrews and others (2013) find from the dust times a hundred. Masses from dust at 1.3 mm are lower bounds, as the opacity taken is near the highest it can be (Tychoniec and others 2020). Close enough is under 8 times, so that they are over is a todo of issue #100.
+- What they hold over what they pass on is 4.3 million years round stars of 0.4 to 0.8 Suns at 2 million years and 3.2 round those of 0.2 to 0.4, where Manara and others (2016) find 1 to 3 million in Lupus from the dust (computed here).
 
 ## How far it reaches
 
@@ -43,21 +43,21 @@ Tests: `packages/nature/test/nebula.test.ts`, `accretion.test.ts`, `field.test.t
 
 | Habing, age in million years | Gas: 0.1, 0.3, 0.6, 1, 2 Suns | Carbon monoxide              |
 | ---------------------------- | ----------------------------- | ---------------------------- |
-| none, 2                      | 74, 96, 117, 132, 136         | 102, 158, 192, 231, 261      |
-| 3.5, 2                       | 25, 76, 117, 132, 136         | 32, 110, 192, 231, 261       |
-| 20, 3                        | none left, 43, 90, 132, 160   | none left, 62, 125, 204, 280 |
-| drawn for clouds, 1          | 9, 39, 78, 97, 97             | 11, 52, 113, 160, 180        |
+| none, 2                      | 71, 93, 116, 132, 132         | 97, 149, 192, 231, 246       |
+| 3.5, 2                       | 26, 75, 116, 132, 132         | 32, 109, 186, 224, 246       |
+| 20, 3                        | none left, 43, 86, 132, 150   | none left, 62, 124, 204, 263 |
+| drawn for clouds, 1          | 9, 38, 78, 91, 89             | 11, 50, 106, 150, 159        |
 
 - Trapman and others (2025a) measure that monoxide out to 74.5 AU on the median in Lupus, 1 to 3 million years old, and 109 in Upper Scorpius, 2 to 6, nine tenths of its light, round stars of type M3 to K6, some 0.3 to 1 Sun. Theirs were chosen among disks already seen in monoxide, which leans to wide ones by their word, so ours are wider still beside all. Ansdell and others (2018, their table 3) measure 68 to 462 AU for 22 disks in Lupus, by their word mostly the heaviest round the heaviest stars.
-- Ours round such stars hold monoxide out to 110 to 231 AU in Lupus and 62 to 204 in Upper Scorpius at 3 million years: 1.5 to 3.1 times as far as measured in Lupus, and 0.6 to 1.9 times in Upper Scorpius.
+- Ours round such stars hold monoxide out to 109 to 224 AU in Lupus and 62 to 204 in Upper Scorpius at 3 million years: 1.5 to 3 times as far as measured in Lupus, and 0.6 to 1.9 times in Upper Scorpius.
 - Sanchis and others (2021, their table 2; the radius of 68 percent of a Gaussian times 1.42) see it farther, in the disks of Lupus bright enough: to 136, 157, 171 and 260 AU on the middle round 0.2 to 0.4, 0.6, 0.9 and 1.6 Suns, 27 in all. That is 0.8 to 1.2 times as far as ours.
 
 ## Known wrong
 
-- The gas shown round a star is that of its disk with nobody in it, while its planets grow in the disk they eat from. That one ends 3.2 percent later to 4.2 sooner, mostly within 0.5 (24 disks each round 0.2 to 2 Suns, computed here), so a planet may be done before the gas it is seen in. Close enough is 5 (`disks.test.ts`; chosen for play).
-- Disks of one star are nearly all of one size. Their monoxide scatters by 0.09 of a power of ten about a line in the star's mass in the light of Lupus (120 disks, 1 to 3 million years old), where the measured do by 0.3 to 0.4 (Sanchis and others 2021; Trapman and others 2025a; computed here). The radii clouds land at are drawn 0.52 wide ([disk-landing](disk-landing.md)), but the gas spreads from there while the cloud still falls, and its own radius goes as theirs to the 0.3 as Class I ends and to the 0.1 at 2 million years (48 disks round half a Sun, computed here).
-- So a ring drawn far out ([disk-gap](disk-gap.md)) finds little dust. With a tenth of the light at least, 0.05, 0.20, 0.26 and 0.27 of all disks show one past 25 AU at a million years round 0.2, 0.5, 1 and 2 Suns, for 0.09, 0.18, 0.33 and 0.65 that van der Marel and Mulders (2021, their equation 2) count (192 disks each, computed here).
-- **Disks hold too much gas.** Round 0.5 Suns in 3.5 Habing it is 0.11 Suns on the middle at half a million years, 0.028 at 2 million, 0.013 at 3 and 0.002 at 5 (48 disks, computed here). At the ages and in the light of Ophiuchus, Lupus and Upper Scorpius it is 10, 29 and 6 times the 7.0·10^-3, 9.4·10^-4 and 6.8·10^-4 of their disks, ten each (Trapman and others 2025b, their section 3; 120 of ours each, computed here). Their monoxide reaches too far with it (above).
+- The gas shown round a star is that of its disk with nobody in it, while its planets grow in the disk they eat from. That one ends 0.5 percent later to 3.6 sooner, mostly within 0.5 (24 disks each round 0.2 to 2 Suns, computed here), so a planet may be done before the gas it is seen in. Close enough is 5 (`disks.test.ts`; chosen for play).
+- Disks of one star are nearly all of one size. Their monoxide scatters by 0.10 of a power of ten about a line in the star's mass in the light of Lupus (120 disks, 1 to 3 million years old), where the measured do by 0.3 to 0.4 (Sanchis and others 2021; Trapman and others 2025a; computed here). The radii clouds land at are drawn 0.52 wide ([disk-landing](disk-landing.md)), but the gas spreads from there while the cloud still falls, and its own radius goes as theirs to the 0.3 as Class I ends and to the 0.1 at 2 million years (48 disks round half a Sun, computed here).
+- So a ring drawn far out ([disk-gap](disk-gap.md)) finds little dust. With a tenth of the light at least, 0.05, 0.20, 0.25 and 0.25 of all disks show one past 25 AU at a million years round 0.2, 0.5, 1 and 2 Suns, for 0.09, 0.18, 0.33 and 0.65 that van der Marel and Mulders (2021, their equation 2) count (192 disks each, computed here).
+- **Disks hold too much gas.** Round 0.5 Suns in 3.5 Habing it is 0.11 Suns on the middle at half a million years, 0.025 at 2 million, 0.011 at 3 and 0.002 at 5 (48 disks, computed here). At the ages and in the light of Ophiuchus, Lupus and Upper Scorpius it is 10, 26 and 6 times the 7.0·10^-3, 9.4·10^-4 and 6.8·10^-4 of their disks, ten each (Trapman and others 2025b, their section 3; 120 of ours each, computed here). Their monoxide reaches too far with it (above).
 - **They pass on too much.** In Lupus stars of 0.4 to 0.8 Suns take 10^-9.08 to 10^-8.96 Suns a year on the median by four sets of tracks (9 to 13 stars; Alcalá and others 2017, their table A.2; Manara and others 2019b, their table A.1). Ours take 10^-8.16 at two million years, 6 to 8 times that, and 10^-8.51 at three (computed here).
 - Those masses are fit with the light of the dust at 1.3 mm beside the molecules, the gas drawn at 10 to 1000 times the dust (Trapman and others 2025b, their section 3.4 and table 5). That alone makes the light rise from disk to disk as the gas to the 0.47, 0.29 to 0.64, where the two are free of each other, for the 0.55, 0.45 to 0.65, of their 30 disks (computed here, at errors of 0.3 of a power of ten in what the molecules tell). So those masses are not free of the dust's light.
 - The gas shown round a young star ends where the field of the star stops it, and the gas its planets grow in where the gas turns with the star: round a Sun at 3.8 and 4.8 days at half a million years, at 2.8 and 4.8 at 2 (9 clouds, computed here).

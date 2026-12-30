@@ -1,8 +1,7 @@
-import { type Mixture, metalsOf } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
 import type { Dust } from "./dust.ts";
 import { type Filling, filledAfterOf, filledRateOf, fillingOf } from "./filling.ts";
-import { gasOpacityOf, stirredBy } from "./midplane.ts";
+import { stirredBy } from "./midplane.ts";
 import { type GasDisk, heightOf } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -1438,14 +1437,7 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
   return { nodes, isolated: core.isolated, crossover: core.crossover, ended: core.ended };
 }
 
-export function mediumOf(
-  disk: GasDisk,
-  star: number,
-  mixture: Mixture,
-  dust?: Dust,
-  beside?: Beside,
-): Medium {
-  const metals = metalsOf(mixture);
+export function mediumOf(disk: GasDisk, star: number, dust?: Dust, beside?: Beside): Medium {
   return {
     star,
     end: disk.end,
@@ -1475,8 +1467,7 @@ export function mediumOf(
       place.surface *= dust?.leftAt(orbit) ?? 1;
       const dip = dust?.dipAt(orbit, place.height);
       place.surfaceFall += dip ?? 0;
-      const density = place.surface / (Math.sqrt(2 * Math.PI) * place.height * orbit);
-      place.opacity = gasOpacityOf(place.heat, density, metals);
+      place.opacity = disk.opaqueAt(orbit, time)(place.heat, place.surface).opacity;
       place.size = 0;
       place.bulk = bulkOf(dust?.iceAt(orbit) ?? 0);
       place.solids = 0;

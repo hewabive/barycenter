@@ -755,9 +755,8 @@ test("a planet with a ground and a hundredth of gas or more has one record of it
   const laid = [0.1, 1, 5].map((age) => laidAs(GROWS_WITH_GAS, age * GIGAYEAR).bodies);
   const found = [
     ...[
-      [0.4, 2],
-      [0.4, 3],
-      [0.4, 8],
+      [0.4, 7],
+      [0.7, 8],
     ].map(([suns, seed]) => recordsIn(seed, isAsked, suns)),
     recordsOf(laid, GROWS_WITH_GAS.label, isAsked),
   ];

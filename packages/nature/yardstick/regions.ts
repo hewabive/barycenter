@@ -1,9 +1,8 @@
-import { type Cloud, cloudOf, metalsOf } from "../src/cloud.ts";
+import { type Cloud, cloudOf } from "../src/cloud.ts";
 import { accompany, likely } from "../src/companions.ts";
 import { glowsOf, type Star, starOf, windingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import {
-  type GasDisk,
   gasDiskOf,
   type Hearth,
   type Mate,
@@ -15,9 +14,8 @@ import {
 import { deviateOf } from "../src/normal.ts";
 import { ASTRONOMICAL_UNIT, clearOf, GRAVITY, SUN_GLOW, SUN_MASS, YEAR } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
-import { solidsOf } from "../src/solids.ts";
 import { KIN_EDGE } from "../src/system.ts";
-import { type Fineness, HORIZON, levelOf, ROUGH, SHELTERED } from "../src/viscous.ts";
+import { type Fineness, ROUGH, SHELTERED } from "../src/viscous.ts";
 import { COARSE } from "../test/disks.ts";
 import type { Share } from "./verdict.ts";
 
@@ -295,7 +293,7 @@ export function seatOf(light: Lit, dice: Random) {
   return { born: 0, hidden: SHELTERED, light };
 }
 
-export function diskUnder(
+export const diskUnder = (
   star: Hearth,
   cloud: Cloud,
   luck: number,
@@ -304,27 +302,7 @@ export function diskUnder(
   hole = 0,
   sent?: Sent,
   finer = COARSE,
-): Pick<GasDisk, "end" | "feedAt" | "inner" | "level" | "rim"> {
-  const disk = gasDiskOf(star, cloud, luck, mate, hole, finer, sent);
-  if (hidden <= SHELTERED) {
-    return disk;
-  }
-  const { cells, infall } = disk.level;
-  const level = levelOf(star, {
-    laid: ({ places }) => new Float64Array(places.length),
-    ...(infall === undefined ? {} : { infall, reach: infall.landing(1) }),
-    light: cloud.crowd.light,
-    hidden,
-    inner: cells.inner,
-    rim: cells.open ? Number.POSITIVE_INFINITY : cells.outer,
-    metals: metalsOf(cloud),
-    dustAt: (heat) => solidsOf(cloud, heat).dust,
-    kept: true,
-    finer,
-  });
-  level.advance(HORIZON);
-  return { ...disk, end: level.end, feedAt: level.feedAt, level };
-}
+) => gasDiskOf(star, cloud, luck, mate, hole, finer, sent, Math.max(SHELTERED, hidden));
 
 function whenAsked(lay: () => Standing["at"]): Standing["at"] {
   let laid: Standing["at"] | undefined;

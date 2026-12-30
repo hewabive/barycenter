@@ -1,9 +1,11 @@
 import { startOf } from "./braking.ts";
 import { type Cloud, type Mixture, metalsOf, TURNING } from "./cloud.ts";
 import { crossingShare } from "./disks.ts";
+import { dustOf } from "./dust.ts";
 import { lifeIn } from "./metals.ts";
 import { midHeatOf, type Shone, warmthOf } from "./midplane.ts";
 import { cumulativeOf, deviateOf } from "./normal.ts";
+import { type Bed, freshOf, keptOf, lay, type Opaque, opaqueOf, sharesOf } from "./opacity.ts";
 import { lobeOf } from "./pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -29,6 +31,7 @@ import {
   type Level,
   type Local,
   levelOf,
+  MEMORY,
   PLAIN,
   SHELTERED,
   type Tally,
@@ -58,6 +61,7 @@ export interface GasDisk {
   readonly outer: number;
   readonly end: number;
   readonly level: Level;
+  opaqueAt: (orbit: number, time: number) => Opaque;
   afresh(): GasDisk;
   shoneAt(time: number): Shone;
   massAt(time: number): number;
@@ -76,6 +80,7 @@ export interface GasDisk {
 
 const TURN = (2 * Math.PI) / startOf(0.5);
 const LIT = 1e6 * YEAR;
+const STREWN = { first: 100 * YEAR, share: 0.015, coarse: 0.5 };
 export const FALLING = {
   whole: 1.36,
   lighter: 0.16,
@@ -337,25 +342,57 @@ export function infallOf(
 interface Seat {
   inner: number;
   rim: number;
+  hidden: number;
+}
+
+function bedsIn(beds: Bed[]): (time: number) => Bed | undefined {
+  let at = 0;
+  return (time) => {
+    while (at > 0 && beds[at].time > time) {
+      at--;
+    }
+    while (at < beds.length - 1 && beds[at + 1].time <= time) {
+      at++;
+    }
+    return beds[at] !== undefined && beds[at].time <= time ? beds[at] : undefined;
+  };
+}
+
+function strew(level: Level, star: number, shares: number[], steps: number, beds: Bed[]) {
+  let time = STREWN.first;
+  level.advance(time);
+  const finer = { cells: STREWN.coarse, steps: STREWN.coarse * steps };
+  const dust = dustOf(level, star, shares, { finer });
+  while (time < level.end && time < HORIZON) {
+    dust.advance(time);
+    beds.push(keptOf(beds.at(-1), dust.bed(), MEMORY));
+    time = Math.min(HORIZON, time * (1 + STREWN.share / steps));
+    level.advance(time);
+  }
 }
 
 function diskOf(
   star: Hearth,
-  { inner, rim }: Seat,
+  { inner, rim, hidden }: Seat,
   cloud: Pick<Cloud, "crowd" | "turn"> & Mixture,
   finer: Fineness,
   sent?: Sent,
+  beds: Bed[] = [],
 ): GasDisk {
   const infall = infallOf(star, cloud, sent);
+  const shares = sharesOf(cloud);
+  const bedAt = bedsIn(beds);
   const level = levelOf(star, {
     laid: (cells) => new Float64Array(cells.places.length),
     ...(rim > inner ? { infall } : {}),
     light: cloud.crowd.light,
-    hidden: SHELTERED,
+    hidden,
     inner,
     rim: Math.max(rim, ROOM * inner),
     reach: infall.landing(1),
     metals: metalsOf(cloud),
+    shares,
+    bedAt,
     dustAt: (heat) => solidsOf(cloud, heat).dust,
     kept: true,
     finer,
@@ -377,7 +414,17 @@ function diskOf(
       return level.end;
     },
     level,
-    afresh: () => diskOf(star, { inner, rim }, cloud, finer, sent),
+    opaqueAt: (orbit, time) => {
+      const { cells } = level;
+      const bed = bedAt(time);
+      const lying = freshOf(shares, Math.sqrt((GRAVITY * star.mass) / (orbit * orbit * orbit)));
+      const cell = Math.floor(Real.log(orbit / cells.inner) / cells.stride);
+      const last = cells.places.length - 1;
+      return opaqueOf(
+        bed === undefined ? lying : lay(bed, Math.max(0, Math.min(last, cell)), lying),
+      );
+    },
+    afresh: () => diskOf(star, { inner, rim, hidden }, cloud, finer, sent, beds),
     shoneAt: (time) => shoneOf(star, time),
     massAt: level.massAt,
     feedAt: level.feedAt,
@@ -402,16 +449,19 @@ export function gasDiskOf(
   hole = 0,
   finer = PLAIN,
   sent?: Sent,
+  hidden = SHELTERED,
 ): GasDisk {
-  const metals = metalsOf(cloud);
+  const shares = sharesOf(cloud);
   const shone = shoneOf(star, LIT);
+  const plain = opaqueOf(freshOf(shares, 0));
   const lit = (orbit: number) =>
-    midHeatOf(warmthOf(star.mass, metals, DRIVE.warming, orbit), shone, 0);
+    midHeatOf(warmthOf(star.mass, DRIVE.warming, orbit), shone, 0, plain);
   const rim = mate === null ? Number.POSITIVE_INFINITY : tidalOf(star.mass, mate, lit);
   const radius = shone.grazing / shone.glow;
   const held = Math.min(startOf(luck), fastestOf(star.mass, radius));
   const inner = Math.max(hole, corotationOf(star.mass, (2 * Math.PI) / held));
-  const disk = diskOf(star, { inner, rim }, cloud, finer, sent);
-  disk.level.advance(HORIZON);
+  const beds: Bed[] = [];
+  const disk = diskOf(star, { inner, rim, hidden }, cloud, finer, sent, beds);
+  strew(disk.level, star.mass, shares, finer.steps, beds);
   return disk;
 }
