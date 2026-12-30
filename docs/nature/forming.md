@@ -1,7 +1,7 @@
 # Many cores in one disk
 
 All the seeds of one disk grow together through its gas (`formingOf`), each by the rules of [cores](cores.md), on one disk of planetesimals and one flow of pebbles, until the gas ends. It returns the bodies and the belts no core took. The generator lays every zone round 0.1 Suns or more whose heaviest star is of up to 5 by it alone ([layout](layout.md)).
-Code: `packages/nature/src/forming.ts` (`formingOf`), `swarm.ts` (`swarmOf`), `cores.ts` (`grindOf`, `pieceOf`, `strengthOf`), `packages/nature/forming/module.ts`.
+Code: `packages/nature/src/forming.ts` (`formingOf`), `swarm.ts` (`swarmOf`), `packages/nature/forming/module.ts`.
 Tests: `packages/nature/test/forming.test.ts`, `seeds.test.ts`, `grinding.test.ts`, `layouts.test.ts`; the [sheet](../generated/forming.md).
 Its checks against observed planets and NGPPS are in [forming-checks](forming-checks.md), others in [core-checks](core-checks.md).
 
@@ -27,13 +27,7 @@ Its checks against observed planets and NGPPS are in [forming-checks](forming-ch
 
 ## Whole bodies and pieces
 
-- Stirred by a core, planetesimals break one another. So every cell holds two kinds, as in Kaufmann and Alibert (2023): whole ones, of the mass under which half of a ring is born ([first-bodies](first-bodies.md)), and the pieces of the broken.
-- Whole ones lose mass as the cascade of Kobayashi and others (2011, their equations 18 to 20) takes it, at the speeds the cores stir them to (`grindOf`). Their equation 19 is taken with the factor 1.1 ρ^(-2/3) of the text below it, which the units ask for.
-- They are as strong as the ice of Kobayashi and others (2011, their equation 5 and section 4) or the basalt of Guilera and others (2014), both after Benz and Asphaug (1999, not read), and are held by their own weight besides (`STRENGTH`). They change from one to the other at once, at the density half way between rock and ice (chosen for play).
-- The cascade ends at the pieces that the gas calms so far that they break no more (their equations 26 to 29, C_L 0.5; `pieceOf`), some 0.2 to 7 m in radius in made disks (computed here). All pieces of a place have that one size.
-- Pieces drift inward each time the cores meet (`stream`). Each core takes its share of those that pass, as it takes pebbles ([cores](cores.md)). A core that turns pebbles back holds the pieces outside it too, and what passes every core gathers where the pressure of the gas peaks by its inner edge, or falls into the star where it does not (derived here). Their ice goes where the disk is too warm for it.
-- What is ground is what cores caught, what fell into the star, what went as vapour and what lies there as the gas ends (`Pieces`), to 10^-9 of it (tested). The last, 0.2 to 0.5 Earths a disk on the mean of 96 round each of 0.2 to 2 Suns (computed here), feeds nothing (chosen for play).
-- After the gas whole ones grind on, and their pieces are lost, as nothing brings them in ([feeding](feeding.md); derived here).
+- Stirred by a core, planetesimals break one another, and the pieces drift inward past the cores, which catch some: [grinding](grinding.md).
 
 ## Moving together
 
@@ -60,4 +54,3 @@ Its checks against observed planets and NGPPS are in [forming-checks](forming-ch
 - Too much stands too near the star. Round a Sun planets under 30 Earths hold 10.3 Earths a star within 129 days and 5.0 within 10 at the age of their stars, after their chains have broken; as the gas ends they hold 14.5 and 6.5 (300 disks, computed here). Those counted, of 0.5 to 6 Earth radii, hold 4.6 and 0.5 (3.5 to 5.8 and 0.4 to 0.7 by the error of their number; computed here from Mulders and others 2018, their table 1, with the masses of Chen and Kipping 2017). Lighter seeds leave as much ([first-bodies](first-bodies.md)): what else keeps it there is open.
 - Far giants are too many, and rings make them. Of 185 Suns with a gap 65 end with a giant of 100 Earths past 4.6 AU, of 115 without none. A hundred Suns have 3, 22 and 7 of 30 to 6000 Earths from 1.3 to 4.6, 4.6 to 16 and 16 to 31 AU (300 disks, computed here), where Fulton and others (2021, their figure 2, summed here) count 10, 8 and 3.
 - The inner edge of the gas stays where the day of the star at a million years puts it ([disk-gas](disk-gas.md)), so before that it can lie inside a star still swollen.
-- The law of grinding wears bodies too fast. It is for blows far over their strength, v²/2Q ≫ 1, and leaves out that they join (Kobayashi and others 2010, their appendix B). At 0.5 to 1.5 AU round a Sun v²/2Q is 0.03 (48 disks, computed here). There their whole equation 30, solved in one ring, grinds under 0.01 of a tail of sizes and joins the rest, while the law grinds 0.9 (computed here). It was run at 1 AU only beside cores of up to 0.1 Earths (their figure 8).

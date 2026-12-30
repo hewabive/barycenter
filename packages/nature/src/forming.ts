@@ -105,6 +105,7 @@ export interface Sown {
 export interface Given {
   start: { mass: number; orbit: number; stirred?: number }[];
   sown?: Sown[];
+  calm?: number;
   dust: Dust;
   mediumOf(beside: Beside): Medium;
 }
@@ -376,6 +377,7 @@ export function formingOf(
     },
     solidsIn: zoned(swarm.solidsIn),
     bodyIn: swarm.bodyIn,
+    tailIn: swarm.tailIn,
     grinds: setup.grinds ?? true,
   };
   const places = given ? [] : seedsOf(star, edge, setup.luck, setup.count);
@@ -472,7 +474,7 @@ export function formingOf(
   const seedOf = (waiting: Unborn, time: number): Entry | undefined => {
     const { orbit, rarity, id } = waiting;
     medium.fill(place, orbit, time);
-    waiting.calm = bornStretchOf(place) || waiting.calm;
+    waiting.calm = (given?.calm ?? bornStretchOf(place)) || waiting.calm;
     const [near, far] = seedRingOf(orbit, star);
     const { body } = dust.madeIn(near, far);
     const lying = swarm.solidsIn(near, far);
@@ -1085,7 +1087,7 @@ export function formingOf(
       }
       enter(entries[index]);
       medium.fill(place, state.orbit, state.time);
-      const born = Real.pow(bornStretchOf(place), 2);
+      const born = Real.pow(given?.calm ?? bornStretchOf(place), 2);
       state.eccentricity = old * state.eccentricity + (1 - old) * born;
       state.inclination = old * state.inclination + ((1 - old) * born) / 4;
     }

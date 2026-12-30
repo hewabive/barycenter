@@ -57,7 +57,10 @@ import {
 
 const readable = (age: number) => (seed: number) => sunAt(seed, age) <= READ_MOST;
 const AGED = 11.39 * GIGAYEAR;
-const AGED_SEEDS = Array.from({ length: 14 }, (_, at) => at + 1).filter(readable(AGED));
+const THAWING = [19, 31, 34];
+const AGED_SEEDS = [...Array.from({ length: 14 }, (_, at) => at + 1), ...THAWING].filter(
+  readable(AGED),
+);
 
 function steamBlown(physics: Physics, light: number, hue: number): boolean {
   const { mass, lost, iron, rock, ice } = physics;

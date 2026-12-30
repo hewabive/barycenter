@@ -1,6 +1,7 @@
 import { TURBULENCE } from "./disks.ts";
 import type { Dust } from "./dust.ts";
 import { type Filling, filledAfterOf, filledRateOf, fillingOf } from "./filling.ts";
+import { lighterOf } from "./heaviest.ts";
 import { stirredBy } from "./midplane.ts";
 import { type GasDisk, heightOf } from "./nebula.ts";
 import {
@@ -59,6 +60,11 @@ export interface Beside {
   flow: number;
 }
 
+export interface Tail {
+  first: number;
+  left: number;
+}
+
 export interface Medium {
   beside?: Beside;
   star: number;
@@ -70,6 +76,7 @@ export interface Medium {
   viscosityAt?(orbit: number, time: number): number;
   aroundAt?(orbit: number, time: number, stretch: number, thinned: number): Around;
   bare?: boolean;
+  coreBulk?: number;
   grinds?: boolean;
   girth?: number;
   oval?: number;
@@ -78,6 +85,7 @@ export interface Medium {
   fill(place: Place, orbit: number, time: number): void;
   solidsIn?(inner: number, outer: number): number;
   bodyIn?(inner: number, outer: number): number;
+  tailIn?(inner: number, outer: number): Tail;
   torqueAt?(place: Place): Torque;
 }
 
@@ -174,6 +182,7 @@ const STRENGTH = {
 const BORN = { share: 0.5, least: 1e-5 };
 const PIECES = { stirred: 73, calm: 0.5 };
 const WEARING = { crumbs: 5 / 3, largest: 0.2, calming: 2 / 15, reach: 60, step: 0.05 };
+const BREAKING = { rounds: 12, close: 1e-9 };
 export const DRAG = { coefficient: 1, friction: 1.211, reynolds: 20, crossing: 2e-19 };
 const ENVELOPE_OPACITY = 1e-3;
 const CORE_FIT = { bend: [-0.20945, 0.0804, 0.394], rocky: [6.41, 3.19], icy: [6.88, 4.02] };
@@ -755,20 +764,48 @@ export const bulkOf = (ice: number) =>
 export const radiusOf = (mass: number, bulk: number) =>
   Real.cbrt((3 * mass) / (4 * Math.PI * bulk));
 
+const massOf = (size: number, bulk: number) => (4 / 3) * Math.PI * size * size * size * bulk;
+
 const strengthIn = (bulk: number) => (isMostlyIce(bulk) ? STRENGTH.icy : STRENGTH.rocky);
 
-export function strengthOf(size: number, bulk: number): number {
+function strengthsOf(size: number, bulk: number): [number, number, number] {
   const { held, fall, pull, rise } = strengthIn(bulk);
   const across = size / STRENGTH.size;
-  return (
-    held * Real.pow(across, fall) +
-    pull * bulk * Real.pow(across, rise) +
-    STRENGTH.bound * (8 / 3) * Math.PI * GRAVITY * bulk * size * size
-  );
+  return [
+    held * Real.pow(across, fall),
+    pull * bulk * Real.pow(across, rise),
+    STRENGTH.bound * (8 / 3) * Math.PI * GRAVITY * bulk * size * size,
+  ];
 }
 
-export function wearingOf(rise: number): { power: number; pace: number } {
-  const { crumbs, largest, calming, reach, step } = WEARING;
+export function strengthOf(size: number, bulk: number): number {
+  const [crust, pull, weight] = strengthsOf(size, bulk);
+  return crust + pull + weight;
+}
+
+export function breakingOf(speed: number, size: number, bulk: number): number {
+  const { fall, rise } = strengthIn(bulk);
+  const calmed = 3 * WEARING.calming;
+  let breaking = size;
+  for (let round = 0; round < BREAKING.rounds; round++) {
+    const [crust, pull, weight] = strengthsOf(breaking, bulk);
+    const strength = crust + pull + weight;
+    const steeper = (fall * crust + rise * pull + 2 * weight) / strength - calmed;
+    if (!(steeper > 0)) {
+      return 0;
+    }
+    const hit = (speed * speed * Real.pow(breaking / size, calmed)) / (2 * strength);
+    const step = Real.log(hit) / steeper;
+    breaking *= Real.exp(step);
+    if (Math.abs(step) < BREAKING.close) {
+      break;
+    }
+  }
+  return breaking;
+}
+
+export function wearingOf(rise: number): { power: number; pace: number; largest: number } {
+  const { crumbs, calming, reach, step } = WEARING;
   const harder = rise / 3 - calming;
   const slope = (11 + 3 * harder) / (6 + 3 * harder);
   let worn = 0;
@@ -776,11 +813,15 @@ export function wearingOf(rise: number): { power: number; pace: number } {
     const hit = Real.exp(at);
     const lost =
       hit / (2 - crumbs) -
-      hit * Real.log((largest * hit) / ((1 + hit) * (1 + hit))) +
+      hit * Real.log((WEARING.largest * hit) / ((1 + hit) * (1 + hit))) +
       Real.log1p(hit);
     worn += (lost * Real.exp((1 - slope) * at) * step) / (1 + hit);
   }
-  return { power: slope - 1, pace: Real.pow(2 - slope, 2) * worn };
+  return {
+    power: slope - 1,
+    pace: Real.pow(2 - slope, 2) * worn,
+    largest: Real.pow(2, 1 / (3 * (2 - slope))),
+  };
 }
 
 const WORN = { rocky: wearingOf(STRENGTH.rocky.rise), icy: wearingOf(STRENGTH.icy.rise) };
@@ -792,11 +833,20 @@ export function grindOf(
   tilt: number,
   size: number,
   bulk: number,
+  tail: Tail,
 ): number {
-  const { power, pace } = isMostlyIce(bulk) ? WORN.icy : WORN.rocky;
-  const hit = (speed * speed) / (2 * strengthOf(size, bulk));
-  const facing = shapeF(Math.min(1, tilt)) / ((8 / 3) * Math.PI * Math.PI * size * bulk);
-  return pace * column * turn * facing * Real.pow(hit, power);
+  const { power, pace, largest } = isMostlyIce(bulk) ? WORN.icy : WORN.rocky;
+  const breaking = breakingOf(speed, size, bulk);
+  const breaks = lighterOf(massOf(breaking, bulk), massOf(size, bulk), tail.first);
+  const lying = Math.max(0, tail.left - (1 - breaks)) / tail.left;
+  if (!(lying > 0)) {
+    return 0;
+  }
+  const top = largest * size;
+  const quick = speed * speed * Real.pow(largest, 3 * WEARING.calming);
+  const hit = quick / (2 * strengthOf(top, bulk));
+  const facing = shapeF(Math.min(1, tilt)) / ((8 / 3) * Math.PI * Math.PI * top * bulk);
+  return lying * pace * column * turn * facing * Real.pow(hit, power);
 }
 
 export function pieceOf(
@@ -1055,7 +1105,10 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const mill: Mill = { grind: 0, fed: growing.fed, pace: 0 };
     const piece = medium.grinds && surface > 0 ? pieceOf(place, orbit, star, mass, place.bulk) : 0;
     const held = medium.solidsIn ? zone / width : place.solids;
-    const core = Math.max(coreRadiusOf(state.solids, isMostlyIce(place.bulk)), medium.girth ?? 0);
+    const core =
+      medium.coreBulk === undefined
+        ? Math.max(coreRadiusOf(state.solids, isMostlyIce(place.bulk)), medium.girth ?? 0)
+        : radiusOf(state.solids, medium.coreBulk);
     let capture = core;
     let planetesimals = 0;
     let taking = 0;
@@ -1097,7 +1150,11 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       if (medium.grinds) {
         const tilt = Math.sqrt(squares[1] / squares[0]);
         const speed = Math.sqrt(squares[0]) * orbit * turn;
-        mill.grind = grindOf(held, turn, speed, tilt, place.size, place.bulk);
+        const tail = medium.tailIn?.(near, far) ?? {
+          first: massOf(place.size, place.bulk),
+          left: 1,
+        };
+        mill.grind = grindOf(held, turn, speed, tilt, place.size, place.bulk, tail);
       }
       const own = Real.cbrt((8 * Math.PI * Real.pow(place.size, 3) * place.bulk) / (9 * star));
       const kick = medium.sweeps

@@ -238,10 +238,10 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
   }
 });
 
-test("the lone cores of disk 3802, and of three disks where one eats an Earth of planetesimals, eat within 15 percent of what they eat at steps 8 times shorter, inside the factor 2 of the cores' page", async (t) => {
+test("the lone cores of disk 3802, and of six disks where one eats 0.8 to 2 Earths of planetesimals, eat within 15 percent of what they eat at steps 8 times shorter, inside the factor 2 of the cores' page", async (t) => {
   const eaten: number[] = [];
   const lone = [1, 2, 3, 4, 5, 6].map((luck) => [3802, luck]);
-  for (const [seed, luck] of [...lone, ...[9, 13, 15].map((heavy) => [heavy, 4])]) {
+  for (const [seed, luck] of [...lone, ...[9, 13, 15, 41, 45, 55].map((heavy) => [heavy, 4])]) {
     await t.test(`disk ${seed}, luck ${luck}`, () => {
       const { cloud: drawn, gas } = sunOf(seed, SUN);
       const cloud = { ...drawn, iron: drawn.iron + Math.log10(6) };

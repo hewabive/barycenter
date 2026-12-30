@@ -3,7 +3,7 @@
 How close the track of one core comes to published tracks and to the giants of stars counted by their iron, by the rules of [cores](cores.md).
 
 Code: `packages/nature/src/cores.ts` (`coreTrackOf`, `mediumOf`), `packages/nature/forming/rows.ts`.
-Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, capture and the width of a rocky core), `grinding.test.ts` (cores among bodies that grind); rows `iron-slope` and `hot` of [the sheet](../generated/forming.md).
+Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, capture and the width of a rocky core); rows `iron-slope` and `hot` of [the sheet](../generated/forming.md).
 
 ## How close is close enough
 
@@ -22,14 +22,6 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, ca
 - Bodies of 100 km at 2 g/cm³, set to grow as their rings fill and not ground, reach the mass of the Moon at 0.33, 0.71, 0.40, 0.80 and 0.74 million years, where those of Voelkel and others (2021, their figures 2 to 4, without pebbles) do at 0.26, 0.55, 0.38, 0.65 and 0.7: 6 Earths of planetesimals at 0.6 and 1 AU, 13 at 1 and 1.5, and 27 at 2. Held to a factor of 2.5.
 - The heaviest of planetesimals born calm gains 1.5, 1.2 and 1.0 times in ten thousand years what figure 4 of Lorek and Johansen (2022) shows at 5, 10 and 25 AU, on their gas and their surface of solids (held to a factor of 2; tested). Given the course of that surface, which thins as their ring spreads, our eating keeps to their masses within 30 percent from 2 to 25 AU for a million years (computed here).
 - In the ring of Liu and others (2019b, their figure 6a) at 2.7 AU a body goes from 0.002 to 0.01 Earths in 0.21 to 0.24 million years, theirs in 0.21 (computed here).
-
-## Among bodies that grind
-
-Cores among planetesimals that wear down ([forming](forming.md)), grown together through `formingOf` beside the runs of Kobayashi and others (2011): solids of 10 and 3 times the least-mass nebula, icy bodies of one size, nothing that migrates, no pebbles, 10 million years.
-
-- Without air, among bodies of 10 km, they end at 0.57 to 1.17 and at 0.48 to 0.84 of the masses of their figure 3, read by eye, from 3.2 to 13 AU, held to a factor of 2.2 (tested). At 6.4 AU in the richer disk the course of their figure 6 is met within the same from 0.4 million years on (tested), where ours has 0.47 of theirs; at 0.2 it has 0.44 (issue #768; computed here).
-- The pieces that drag leaves whole are within a factor of 1.5 of their equations 28 and 29: some 12 m beside a core of 0.03 Earths at 6.4 AU, 0.8 m beside one of 20 (tested).
-- Of the pieces that drift past, a core with air catches what Levison and others (2010, their figure 8) show: of 3 m within a factor of 1.6, of 10 m up to 2.2 times as much at one Earth and 1.2 at 18 (tested). One Earth catches 0.027 and 0.13 of them there.
 
 ## In a ring
 
@@ -60,23 +52,4 @@ Cores among planetesimals that wear down ([forming](forming.md)), grown together
 
 ## Known wrong
 
-- **Cores with air among pieces.** With air ours part from figure 3 of Kobayashi and others (2011) by up to 7 times either way. A copy of their run, made from the equations they print, with their rings and the whole range of sizes, parts from it as far. So the figure does not follow from the text alone, and nothing here is fitted to it. Earths after 10 million years, theirs by eye (computed here; a dash where they show none):
-
-| bodies, solids   | from             | 3.2 AU | 4.5  | 6.4  | 9     | 13    |
-| ---------------- | ---------------- | ------ | ---- | ---- | ----- | ----- |
-| 10 km, 10 times  | ours             | 14     | 18   | 27   | 32    | 41    |
-|                  | copy of the text | 91     | 69   | 44   | 50    | 85    |
-|                  | their figure     | 5.7    | 4.3  | 3.7  | 4.5   | 10    |
-| 10 km, 3 times   | ours             | 0.94   | 0.63 | 0.37 | 0.16  | 0.046 |
-|                  | copy of the text | 15     | 3.7  | 5.6  | 5.4   | 0.094 |
-|                  | their figure     | 0.57   | 0.67 | 1.2  | 1.0   | 0.13  |
-| 100 km, 10 times | ours             | 14     | 17   | 26   | 1.0   | 0.14  |
-|                  | copy of the text | 42     | 41   | 52   | 44    | 0.39  |
-|                  | their figure     | 16     | 24   | 29   | 11    | 0.26  |
-| 100 km, 3 times  | ours             | 0.55   | 0.32 | 0.10 | 0.020 | 0.010 |
-|                  | copy of the text | 4.7    | 6.1  | 0.89 | 0.064 | –     |
-|                  | their figure     | 3.6    | 1.9  | 0.37 | 0.04  | –     |
-
-- In the copy pieces caught at 0.3 of the rate bring the cores among bodies of 10 km in the richer disk within a factor of 4 of the figure to 13 AU (computed here). The text gives no reason for it.
-- **The sizes between.** Ours are whole or pieces, with none of the bodies between that the copy and theirs have. So among bodies of 100 km cores grow too slowly: without air they end at 0.13 to 0.5 of their figure 3, where the copy has 0.6 to 1.5 (computed here).
 - Planetesimals do not grow among themselves: only the seeds and cores do ([forming](forming.md)).

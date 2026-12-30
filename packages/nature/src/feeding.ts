@@ -172,6 +172,7 @@ export function feedingOf(table: Table, fine = 1): Feeding {
       return high > low ? (swarm.solidsIn(low, high) * (far - near)) / (high - low) : 0;
     },
     bodyIn: swarm.bodyIn,
+    tailIn: swarm.tailIn,
     grinds: table.grinds ?? true,
   };
   let near = 0;

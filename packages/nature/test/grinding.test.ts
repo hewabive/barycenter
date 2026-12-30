@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import {
+  breakingOf,
   captureOf,
   emptyPlace,
+  grindOf,
   type Medium,
   PLANETESIMALS,
   type Place,
@@ -12,10 +14,11 @@ import {
   radiusOf,
   seedRingOf,
   stoppingOf,
+  strengthOf,
   wearingOf,
 } from "../src/cores.ts";
 import type { Dust, Made } from "../src/dust.ts";
-import { type Forming, formingOf } from "../src/forming.ts";
+import { type Forming, formingOf, type Given } from "../src/forming.ts";
 import { gatheredAt, solidsIn } from "../src/gathering.ts";
 import { type GasDisk, heightOf } from "../src/nebula.ts";
 import {
@@ -35,6 +38,8 @@ const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
 const LEAST = { solids: 4.2 * 71, gas: 240 * 71, heat: 280, fades: 10 * MEGAYEAR };
 const RINGS = { near: 2 * AU, far: 32 * AU, apart: 10, mass: 0.1 * EARTH_MASS };
+const ICY = { near: RINGS.near, far: RINGS.far, solids: LEAST.solids, bulk: PLANETESIMALS.icy };
+const ROCKY = { near: 0.7 * AU, far: 2.7 * AU, solids: 71, bulk: PLANETESIMALS.rocky };
 const GROWN = 100;
 
 const leastAt = (orbit: number, time: number, times: number) => ({
@@ -44,39 +49,48 @@ const leastAt = (orbit: number, time: number, times: number) => ({
   surfaceFall: 1.5,
 });
 
-const fillOf = (place: Place, orbit: number, time: number, times: number) => {
+const fillOf = (
+  place: Place,
+  orbit: number,
+  time: number,
+  times: number,
+  bulk = PLANETESIMALS.icy,
+) => {
   const gas = leastAt(orbit, time, times);
   const height = heightOf(gas.heat, orbit, SUN_MASS);
-  Object.assign(place, gas, { height, opacity: 1e9, bulk: PLANETESIMALS.icy });
+  Object.assign(place, gas, { height, opacity: 1e9, bulk });
   Object.assign(place, { size: 0, solids: 0, flux: 0, stokes: 0, layer: 0 });
   return place;
 };
 
 const bodyOf = (size: number) => (4 / 3) * Math.PI * size ** 3 * PLANETESIMALS.icy;
 
-const ringOf = (near: number, far: number, times: number) => {
-  const [low, high] = [Math.max(near, RINGS.near), Math.min(far, RINGS.far)];
+const ringOf = (near: number, far: number, times: number, ring = ICY) => {
+  const [low, high] = [Math.max(near, ring.near), Math.min(far, ring.far)];
   const roots = high > low ? Math.sqrt(high) - Math.sqrt(low) : 0;
-  return 4 * Math.PI * LEAST.solids * times * AU ** 1.5 * roots;
+  return 4 * Math.PI * ring.solids * times * AU ** 1.5 * roots;
 };
 
 const dustOf = (
   madeIn: (near: number, far: number, time: number) => Pick<Made, "mass" | "body">,
+  ring = ICY,
 ) => {
   const dust = {
-    far: RINGS.far,
+    far: ring.far,
     time: 0,
     books: { landed: 0, turned: 0, fallen: 0, beyond: 0, blown: 0, taken: 0 },
     advance: (until: number, stops: unknown[] = []) => {
       dust.time = until;
-      dust.books.turned = madeIn(RINGS.near, RINGS.far, until).mass;
+      dust.books.turned = madeIn(ring.near, ring.far, until).mass;
       return stops.map(() => 0);
     },
     held: () => 0,
     solidAt: () => 0,
     madeIn: (near: number, far: number): Made => {
       const made = madeIn(near, far, dust.time);
-      return { ...made, water: 0.99 * made.mass, cold: 0, heat: 100 };
+      return ring === ICY
+        ? { ...made, water: 0.99 * made.mass, cold: 0, heat: 100 }
+        : { ...made, water: 0, cold: 0, heat: 1300 };
     },
   };
   return dust as unknown as Dust;
@@ -84,13 +98,16 @@ const dustOf = (
 
 interface Laid {
   times: number;
+  ring?: typeof ICY;
+  calm?: number;
   dust: Dust;
-  start: { mass: number; orbit: number }[];
+  start: Given["start"];
   fall?: { from: number; until: number };
+  until?: number | undefined;
 }
 
-function grownIn({ times, dust, start, fall }: Laid): Forming {
-  const end = fall?.until ?? LEAST.fades;
+function grownIn({ times, ring = ICY, calm, dust, start, fall, until }: Laid): Forming {
+  const end = fall?.until ?? until ?? LEAST.fades;
   const gasTime = (time: number) => (fall === undefined ? time : 0);
   let now = 0;
   const pullOf = ({ from }: { from: number }) => (now > from ? -3 : -3e-4);
@@ -102,16 +119,17 @@ function grownIn({ times, dust, start, fall }: Laid): Forming {
     turbulence: fall === undefined ? 1e-9 : 1e-2,
     evenly: fall !== undefined,
     bare: true,
+    coreBulk: ring.bulk,
     torqueAt: () => ({ lindblad: fall === undefined ? 0 : pullOf(fall), corotation: 0 }),
     fill: (place, orbit, time) => {
       now = time;
-      return fillOf(place, orbit, gasTime(time), times);
+      return fillOf(place, orbit, gasTime(time), times, ring.bulk);
     },
   });
   const disk = {
-    inner: RINGS.near / 2,
-    rim: RINGS.far,
-    outer: RINGS.far,
+    inner: ring.near / 2,
+    rim: ring.far,
+    outer: ring.far,
     end,
     level: { held: 1, taken: [], advance: () => {} },
     readAt: (orbit: number, time: number, place: object) =>
@@ -119,19 +137,23 @@ function grownIn({ times, dust, start, fall }: Laid): Forming {
     flowAt: () => 0,
     afresh: () => disk,
   } as unknown as GasDisk;
-  return formingOf(disk, SUN_MASS, cloudOf(1), { luck: 1, given: { start, dust, mediumOf } });
+  const given = { start, dust, mediumOf, ...(calm === undefined ? {} : { calm }) };
+  return formingOf(disk, SUN_MASS, cloudOf(1), { luck: 1, given });
 }
 
-function embryosAmong(size: number, times: number): Forming {
+const calmOf = (body: number) => Math.cbrt((2 * body) / SUN_MASS);
+
+function embryosAmong(size: number, times: number, ring = ICY, until?: number): Forming {
   const body = bodyOf(size);
+  const calm = calmOf(body);
   const half = (RINGS.apart * Math.cbrt((2 * RINGS.mass) / (3 * SUN_MASS))) / 2;
   const start = [];
   const stride = (1 + half) / (1 - half);
-  for (let orbit = RINGS.near * (1 + half); orbit < RINGS.far / (1 + half); orbit *= stride) {
-    start.push({ mass: GROWN * body, orbit });
+  for (let orbit = ring.near * (1 + half); orbit < ring.far / (1 + half); orbit *= stride) {
+    start.push({ mass: GROWN * body, orbit, stirred: calm });
   }
-  const dust = dustOf((near, far) => ({ mass: ringOf(near, far, times), body }));
-  return grownIn({ times, dust, start });
+  const dust = dustOf((near, far) => ({ mass: ringOf(near, far, times, ring), body }), ring);
+  return grownIn({ times, ring, calm, dust, start, until });
 }
 
 const nearest = ({ bodies }: Forming, orbit: number) =>
@@ -144,6 +166,34 @@ const sumOf = (masses: number[]) => masses.reduce((sum, mass) => sum + mass, 0);
 test("bodies of one strength wear down along the 11/6 of a cascade, and icy ones by the 1.74 of Kobayashi and others 2011", () => {
   assert.ok(Math.abs(wearingOf(0.4).power - 5 / 6) < 1e-9);
   assert.ok(Math.abs(wearingOf(1.19).power - 0.736) < 1e-3);
+});
+
+test("bodies far slower than what breaks them do not grind, and those far faster grind as one cascade under the largest of them", () => {
+  const tail = { first: bodyOf(5e4) / 50, left: 1 };
+  const strength = strengthOf(5e4, PLANETESIMALS.icy);
+  const paceOf = (hit: number, left = 1) =>
+    grindOf(100, 1e-8, Math.sqrt(2 * hit * strength), 0.5, 5e4, PLANETESIMALS.icy, {
+      ...tail,
+      left,
+    });
+  assert.equal(paceOf(1e-4), 0);
+  assert.ok(paceOf(0.1) < 0.03 * paceOf(10), `${paceOf(0.1) / paceOf(10)}`);
+  const { power } = wearingOf(1.19);
+  assert.ok(Math.abs(paceOf(1e4) / paceOf(1e3) / 10 ** power - 1) < 1e-6);
+  assert.equal(paceOf(0.3, 0.5), 0);
+  assert.ok(Math.abs(paceOf(1e3, 0.5) / paceOf(1e3) - 1) < 1e-6);
+});
+
+test("the size a speed just breaks is the one whose own speed, slower for lighter bodies by the drag, makes half its square the strength", () => {
+  for (const bulk of [PLANETESIMALS.icy, PLANETESIMALS.rocky]) {
+    for (const hit of [0.1, 1, 30]) {
+      const speed = Math.sqrt(2 * hit * strengthOf(1e5, bulk));
+      const size = breakingOf(speed, 1e5, bulk);
+      const own = speed * (size / 1e5) ** 0.2;
+      assert.ok(Math.abs(own ** 2 / 2 / strengthOf(size, bulk) - 1) < 1e-6, `${hit}: ${size}`);
+    }
+  }
+  assert.equal(breakingOf(1, 1e5, PLANETESIMALS.icy), 0);
 });
 
 test("the pieces drag leaves whole shrink with the core as in equations 28 and 29 of Kobayashi and others 2011, from some 12 m by 0.03 Earths to under a metre by 20", () => {
@@ -159,38 +209,76 @@ test("the pieces drag leaves whole shrink with the core as in equations 28 and 2
   }
 });
 
-test("cores without air among grinding bodies of 10 km end within a factor of 2.2 of figure 3 of Kobayashi and others 2011 from 3 to 13 AU, read by eye, in disks of 10 and 3 times the least, and what is ground is caught or drifts away", () => {
-  const theirs = [
-    { times: 10, masses: [1.5, 1.4, 1.2, 1.1, 0.75] },
-    { times: 3, masses: [0.35, 0.3, 0.28, 0.19, 0.075] },
-  ];
-  for (const { times, masses } of theirs) {
-    const made = embryosAmong(1e4, times);
-    const ratios = [3.2, 4.5, 6.4, 9, 13].map(
-      (orbit, index) => nearest(made, orbit * AU).solids / EARTH_MASS / masses[index],
-    );
-    const told = ratios.map((ratio) => ratio.toPrecision(2)).join(", ");
-    assert.ok(
-      ratios.every((ratio) => ratio > 1 / 2.2 && ratio < 2.2),
-      `${times} times: ${told}`,
-    );
-    const { milled, strayed, boiled, adrift } = made.budget;
-    const caught = sumOf(made.bodies.map(({ pieces }) => pieces));
-    assert.ok(milled > 10 * EARTH_MASS && caught > 0.1 * EARTH_MASS);
-    assert.ok(Math.abs((strayed + boiled + adrift + caught) / milled - 1) < 0.02);
+test("the runs set beside those of Kobayashi and others begin as theirs do: the zone of each core and the planetesimals laid in it are stretched by the cube root of two bodies over the star, and no more", () => {
+  for (const ring of [ICY, ROCKY]) {
+    const { bodies, small } = embryosAmong(1e4, 1, ring, YEAR);
+    const stretches = [...bodies, ...small].map(({ stirred }) => Math.sqrt(stirred[0]));
+    assert.ok(stretches.length > 10);
+    for (const stretch of stretches) {
+      assert.ok(Math.abs(stretch / calmOf(bodyOf(1e4)) - 1) < 0.01, `${stretch}`);
+    }
   }
 });
 
-const isAsTheirSixth = (time: number, theirs: number) => {
-  const { growth } = nearest(embryosAmong(1e4, 10), 6.4 * AU);
-  const ratio = solidsIn(gatheredAt(growth, time * MEGAYEAR)) / EARTH_MASS / theirs;
-  assert.ok(ratio > 1 / 2.2 && ratio < 2.2, `${time} million years: ${ratio}`);
+const besideTheirThird = (times: number, places: [orbit: number, theirs: number][]) => {
+  const made = embryosAmong(1e4, times);
+  const ratios = places.map(
+    ([orbit, theirs]) => nearest(made, orbit * AU).solids / EARTH_MASS / theirs,
+  );
+  assert.ok(
+    ratios.every((ratio) => ratio > 1 / 2.2 && ratio < 2.2),
+    `${times} times: ${ratios.map((ratio) => ratio.toPrecision(2)).join(", ")}`,
+  );
+  return { ...made.budget, pieces: sumOf(made.bodies.map(({ pieces }) => pieces)) };
 };
 
-test("such a core at 6.4 AU in ten times the least has the masses of their figure 6 at 0.4, 1 and 2 million years, read by eye, within a factor of 2.2", () => {
-  isAsTheirSixth(0.4, 0.35);
-  isAsTheirSixth(1, 0.55);
-  isAsTheirSixth(2, 0.7);
+test("cores without air among grinding bodies of 10 km end within a factor of 2.2 of figure 3 of Kobayashi and others 2011 from 3 to 13 AU, read by eye, in disks of 10 and 3 times the least, and what is ground is caught or drifts away", () => {
+  const rich: [number, number][] = [
+    [3.2, 1.5],
+    [4.5, 1.4],
+    [6.4, 1.2],
+    [9, 1.1],
+    [13, 0.75],
+  ];
+  const poor: [number, number][] = [
+    [3.2, 0.35],
+    [4.5, 0.3],
+    [6.4, 0.28],
+    [9, 0.19],
+    [13, 0.075],
+  ];
+  for (const { milled, strayed, boiled, adrift, pieces } of [
+    besideTheirThird(10, rich),
+    besideTheirThird(3, poor),
+  ]) {
+    assert.ok(milled > 10 * EARTH_MASS && pieces > 0.1 * EARTH_MASS);
+    assert.ok(Math.abs((strayed + boiled + adrift + pieces) / milled - 1) < 0.02);
+  }
+});
+
+test("cores without air among grinding rocky bodies as heavy as 10 km of ice end within a factor of 1.5 of figure 8 of Kobayashi and others 2010 at 1, 1.4 and 2 AU, read by eye, in the least disk", () => {
+  const made = embryosAmong(1e4, 1, ROCKY);
+  for (const [orbit, theirs] of [
+    [1, 0.039],
+    [1.4, 0.033],
+    [2, 0.0175],
+  ]) {
+    const ratio = nearest(made, orbit * AU).solids / EARTH_MASS / theirs;
+    assert.ok(ratio > 1 / 1.5 && ratio < 1.5, `${orbit} AU: ${ratio}`);
+  }
+});
+
+test("such a core at 6.4 AU in ten times the least has the masses of their figure 6 at 0.2, 0.4, 1 and 2 million years, read by eye, within a factor of 2.2", () => {
+  const { growth } = nearest(embryosAmong(1e4, 10), 6.4 * AU);
+  for (const [time, theirs] of [
+    [0.2, 0.2],
+    [0.4, 0.35],
+    [1, 0.55],
+    [2, 0.7],
+  ]) {
+    const ratio = solidsIn(gatheredAt(growth, time * MEGAYEAR)) / EARTH_MASS / theirs;
+    assert.ok(ratio > 1 / 2.2 && ratio < 2.2, `${time} million years: ${ratio}`);
+  }
 });
 
 test("a core that falls through a narrow ring of planetesimals catches as much of what it grinds there in steps 64 times as long, within 15 percent", () => {

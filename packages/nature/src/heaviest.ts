@@ -13,6 +13,14 @@ const heldUnder = (bent: number) =>
   (WHOLE - Real.exp(-bent) * aboveOf(POWER, bent)) / BORN.taper -
   Real.pow(bent, POWER) * Real.exp(-bent);
 
+export function lighterOf(body: number, middle: number, first: number): number {
+  if (!(body > 0 && middle > 0 && first > 0)) {
+    return 0;
+  }
+  const underOf = (mass: number) => heldUnder(Real.pow(mass / first, BORN.taper));
+  return Math.min(1, Math.max(0, underOf(body)) / (2 * underOf(middle)));
+}
+
 const LAGS = Array.from({ length: HALVES.count }, (_, node) => {
   const most = Real.exp(BORN.taper * node * HALVES.stride);
   const half = heldUnder(most) / 2;

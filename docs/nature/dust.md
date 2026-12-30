@@ -52,7 +52,7 @@ Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`, `forming.test.ts`.
 - A smooth disk of a Sun makes 96 Earths on the middle, 17 to 216 in two of three, of 2.0 percent of its dust, one of 0.2 Suns 47 (33 disks each, computed here).
 - Of these 0.0004 Earths lie inside 0.3 AU and 1.8 from there to 1 AU, where NGPPS lays 1.7 and 5.3 (Emsenhuber and others 2021a; computed here).
 - Planetesimals stay where they are made and keep the make and the heat of their dust, on 512 cells even in the logarithm (`swarmOf`; chosen for play).
-- They keep the mass they are born with, the middle in the logarithm of all made in a cell, till they grind one another beside a core ([forming](forming.md)). They weigh 3.2 g/cm³ dry, 1 icy, and between by their ice.
+- They keep the mass they are born with, the middle in the logarithm of all made in a cell, till they grind one another beside a core ([grinding](grinding.md)). They weigh 3.2 g/cm³ dry, 1 icy, and between by their ice.
 
 ## The clock
 

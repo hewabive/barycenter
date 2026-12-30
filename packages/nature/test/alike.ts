@@ -210,7 +210,9 @@ export function lookedOf(seeds: number[]): Looked {
         if (host === null) {
           continue;
         }
-        const near = once.physics.orbit * (1 - once.physics.stretch);
+        const since = struckSince(prime, old, once.name) ? old : prime;
+        const { physics: last } = since.bodies.find((body) => body.name === once.name) ?? once;
+        const near = last.orbit * (1 - last.stretch);
         const gone = !here.has(once.name);
         if (host !== prime.bodies[0].name) {
           const freed = late.bodies.find((body) => body.name === once.name)?.freed ?? null;

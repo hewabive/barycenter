@@ -8,6 +8,7 @@ import {
   radiusOf,
   standingOf,
   stoppingOf,
+  type Tail,
 } from "./cores.ts";
 import type { Dust } from "./dust.ts";
 import { EARTH_MASS, GRAVITY, YEAR } from "./physics.ts";
@@ -65,6 +66,7 @@ export interface Swarm {
   touchedIn(near: number, far: number): number;
   stayingIn(near: number, far: number): number;
   bodyIn(near: number, far: number): number;
+  tailIn(near: number, far: number): Tail;
   stirredIn(near: number, far: number): Squares;
   stirTo(near: number, far: number, squares: Squares): void;
   stirBy(near: number, far: number, gains: Squares): void;
@@ -160,6 +162,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
   const makes: [band: number, share: number][][] = Array.from({ length: cells }, () => []);
   const parts = new Float64Array(cells * HOURS.count);
   const wholes = new Float64Array(cells);
+  const unground = new Float64Array(cells);
   let [firstHour, lastHour] = [HOURS.count, 0];
   const middles = Float64Array.from({ length: cells }, (_, cell) =>
     Math.sqrt(bounds[cell] * bounds[cell + 1]),
@@ -212,6 +215,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
     firstHour = Math.min(firstHour, hour);
     lastHour = Math.max(lastHour, hour);
     held[cell] += mass;
+    unground[cell] += mass;
     wholes[cell] = held[cell];
   };
 
@@ -319,6 +323,19 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         sum += part * part * held[cell];
       }
       return mass > 0 ? sum / mass : 1;
+    },
+    tailIn: (near, far) => {
+      const last = cellOf(far);
+      let [lying, whole, first] = [0, 0, 0];
+      for (let cell = cellOf(near); cell <= last; cell++) {
+        const part = partOf(cell, near, far);
+        lying += part * held[cell];
+        whole += part * unground[cell];
+        first += part * held[cell] * bodies[cell];
+      }
+      return lying > 0
+        ? { first: Real.exp(first / lying), left: Math.min(1, lying / whole) }
+        : { first: 0, left: 1 };
     },
     bodyIn: (near, far) => {
       const last = cellOf(far);
@@ -433,9 +450,10 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         for (const row of guests) {
           row[cell] *= 1 - leaving / held[cell];
         }
-        held[cell] -= leaving;
         const ground = leaving * (milling?.share ?? 0);
         const out = leaving - ground;
+        unground[cell] *= 1 - out / held[cell];
+        held[cell] -= leaving;
         taken += out;
         if (milling?.into !== undefined) {
           milling.into.mass += ground;
@@ -530,6 +548,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
       const cell = cellOf(orbit);
       if (wholes[cell] > 0) {
         held[cell] += mass;
+        unground[cell] += mass;
       } else {
         makeAt(held, cell, mass);
       }
@@ -570,6 +589,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
           }
         }
         held[cell] += share * (mass - late);
+        unground[cell] += share * (mass - late);
         wholes[cell] = held[cell];
         for (const [band, of] of gathered.entries()) {
           guests[band][cell] += share * of;
