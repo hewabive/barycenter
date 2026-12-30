@@ -3,7 +3,7 @@
 Owns: a body with no steady climate, which freezes over and thaws in turns within one step: the edges and the length of its turns, what a step hands on, the state at an age, what the record tells.
 Not here: the balance of a step with one climate [carbon](carbon.md) C9; ice, runoff, the freeze of a sea [sea](sea.md); one frozen over for once [frozen-sea](frozen-sea.md).
 Code: `packages/nature/src/glacials.ts` (`branchesFrom`, `cycleOf`, `spentOf`, `settledOn`, `phaseOf`, `spellsOf`), `shaped.ts` (`passedOf`, `turnedOf`).
-Tests: `packages/nature/test/glacials.test.ts`, `life.test.ts` ("the freezes of an Earth that turns", "an Earth whose young rock").
+Tests: `packages/nature/test/glacials.test.ts`, `glacials-edge.test.ts`, `life.test.ts` ("the freezes of an Earth", "an Earth whose young rock").
 
 ## Rules
 
@@ -77,7 +77,7 @@ Menou (2015): edges and heat read off his figure 3, his weathering (his equation
 ## Known wrong
 
 - Near its warm end a body can stand open under a third of a cover of ice or turn, by the way it came, as an open sea can take two climates at one carbon ([band-year](band-year.md)). The coldest open sea of the probe Earth of [evidence](evidence/carbon.md) E6 draws 0.7 to 1.9 times what it is given from 0.9 to 3.2 billion years, up and down by age. So at 1.3 billion years it turns at detail 2 alone, at 2.0 at 4 alone, and from 2.5 to 3.2 at 1 and then 2. At 1.6 and 1.8 all turn, at 2.2, 2.4 and from 3.3 none (computed here).
-- At 0.615 and 0.62 AU of 0.7 Suns, 0.65 Earths lie frozen to 2 billion years, stand open from 2.1 and turn from 2.3 and 2.6 on. The coldest sea they could open draws 0.6 to 2.9 times what it is given from 2.1, up and down by step. At 0.63 they turn from 2.05 and lie frozen from 2.16 on (detail 4; computed here).
+- At 0.615 and 0.62 AU of 0.7 Suns, 0.65 Earths lie frozen to 2 billion years, stand open from 2.1 and turn from 2.3 and 2.6 on. The coldest sea they could open draws 0.6 to 2.9 of what it is given from 2.1, up and down by step. At 0.63 they turn from 2.05 and freeze from 2.16 on (detail 4; computed here).
 - From 0.9 billion years on the first bands of 0.86 Earths at 1.21 AU of a Sun melt before its sea opens, and the carbon of its thaw moves by up to a third from step to step, however fine. At 1 billion its period is 23, 50, 54 and 71 million years at details 1, 2, 4 and 8 (computed here).
 - Either part of a cut step can be answered by turns again: at details 1 and 2 young seas lie frozen or open 2 to 23 million years, one 37, against detail 8 (computed here).
 - The tolerance on one store (U1) is a switch; two under all ice would need none.
