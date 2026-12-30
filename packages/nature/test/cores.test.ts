@@ -1502,7 +1502,7 @@ test("planetesimals are the denser the less ice they are made of, between the ic
   }
 });
 
-const loneSteps = (drawn: number, share: number) => {
+const loneIn = (drawn: number) => {
   const cloud = cloudOf(drawn);
   const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
   const disk = gasDiskOf(star, cloud, 0.5);
@@ -1511,6 +1511,11 @@ const loneSteps = (drawn: number, share: number) => {
   dust.advance(0.6 * MEGAYEAR);
   medium.solidsIn?.(0, 1e4 * AU);
   const seed = { mass: 1e-3 * EARTH_MASS, orbit: AU, time: 0.3 * MEGAYEAR, edge: disk.inner };
+  return { disk, medium, seed };
+};
+
+const loneSteps = (drawn: number, share: number) => {
+  const { disk, medium, seed } = loneIn(drawn);
   const core = coreOf(seed, medium, share);
   let [farthest, most, past] = [0, 0, 0];
   while (core.state.time < disk.end * (1 - 1e-12) && core.ended !== "edge") {
@@ -1526,6 +1531,43 @@ const loneSteps = (drawn: number, share: number) => {
   const { ended, standing, state } = core;
   return { ended, standing, state, farthest, most, past };
 };
+
+const askBeside = (core: Core, medium: Medium) => {
+  const { orbit, time } = core.state;
+  const place = emptyPlace();
+  for (const beside of [0.9 * orbit, 1.1 * orbit]) {
+    core.roundAt(beside).sweptAt?.(0.1);
+    medium.fill(place, beside, time);
+    medium.viscosityAt?.(beside, time);
+    medium.aroundAt?.(beside, time, 0.1, 1);
+    medium.solidsIn?.(0.9 * beside, beside);
+    medium.bodyIn?.(0.9 * beside, beside);
+  }
+  core.spanOf();
+};
+
+test("a question changes no answer: a core that is asked before each step for its torque at a tenth of its orbit to either side and for its next span, and its disk for the gas and the solids there, ends as one never asked, to the last digit, among planetesimals of a kilometer and in a made disk", () => {
+  const made = loneIn(1);
+  const seed = { mass: 0.01 * EARTH_MASS, orbit: FORTIER.orbit, time: 0, edge: 0.1 * AU };
+  const wrapped = { ...fortierDisk(1000), bare: false };
+  for (const { seed: from, medium } of [{ seed, medium: wrapped }, made]) {
+    const [plain, asked] = [false, true].map((isAsked) => {
+      const core = coreOf(from, medium);
+      const last = medium.end * (1 - 1e-12);
+      while (core.state.time < last && core.state.solids < 10 * EARTH_MASS) {
+        core.settle();
+        if (isAsked) {
+          askBeside(core, medium);
+        }
+        core.step(core.spanOf());
+        core.refresh();
+      }
+      return core.state;
+    });
+    assert.ok(plain.solids > 10 * from.mass, `${plain.solids / from.mass}`);
+    assert.deepEqual(asked, plain);
+  }
+});
 
 test("a seed of a thousandth of an Earth at 1 AU that falls to where its torque ends and stands there ends with one mass within 3 percent at steps up to 8 times as long, none of which carries it over 0.06 of its orbit, adds over a quarter to it or takes it a hundredth past the mass that turns its pebbles back", async (t) => {
   for (const drawn of [1, 2]) {

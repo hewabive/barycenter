@@ -954,25 +954,66 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
   const { star, flow = 1, turbulence } = medium;
   const place = emptyPlace();
   const isolating = (isolationShareOf(turbulence) * star) / Real.pow(ISOLATION.height, 3);
-  const ratesOf = (state: CoreState): CoreRates => {
-    const { time, orbit } = state;
+  const streamAt = (orbit: number, time: number) => {
     medium.fill(place, orbit, time);
-    const { surface, height, flux, stokes } = place;
     const viscosity = medium.viscosityAt?.(orbit, time) ?? medium.viscosity;
-    const mass = state.solids + state.gas;
     const turn = Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
-    const thin = height * height;
-    const fall = pressureFallOf(place.surfaceFall, place.heatFall);
-    const ratio = mass / star;
+    const thin = place.height * place.height;
     const churning = medium.evenly ? turbulence : stirredBy(turbulence, place.heat);
+    const spread = viscosity * thin * orbit * orbit * turn;
+    const passing = 3 * Math.PI * flow * spread;
+    return { turn, thin, churning, spread, passing, carried: passing * place.surface };
+  };
+  const roundIn = (
+    { turn, thin, churning, carried }: ReturnType<typeof streamAt>,
+    { time, orbit, solids, gas }: CoreState,
+    drinking: number,
+  ) => {
+    const { surface, height } = place;
+    const ratio = (solids + gas) / star;
     const gapped = (ratio * ratio) / (thin * thin * height * churning);
     const opened = 1 + GAP.depth * gapped;
-    const spread = viscosity * thin * orbit * orbit * turn;
     const { lindblad, corotation } =
       medium.torqueAt?.(place) ??
       torqueOf(place, ratio, churning * thin, coolingOf(place, orbit, star));
     const waved = (ratio * orbit * orbit * turn) / (star * thin * opened);
     const wave = waved * surface;
+    const deep = (GAP.depth * gapped) / opened;
+    const seen =
+      medium.beside === undefined && carried > 0 ? 1 - (deep * Math.max(0, drinking)) / carried : 1;
+    const thinned = medium.beside?.thinned ?? 1;
+    const sweptBy = (stretch: number) => {
+      const { whole, ahead, wide } =
+        stretch > 0 && medium.aroundAt !== undefined
+          ? medium.aroundAt(orbit, time, stretch, thinned)
+          : { whole: surface, ahead: 0, wide: surface / 2 };
+      const { along, across } = SWEPT;
+      const eased = (2 * (along * wide - across * (whole - wide))) / (along - across);
+      return {
+        stretch,
+        drift: ((2 * along * stretch * Math.max(0, ahead) * waved) / thin) * seen * orbit,
+        rounding: (ROUNDING * waved * eased) / thin,
+      };
+    };
+    let last: ReturnType<typeof sweptBy> | undefined;
+    return {
+      lindblad: 2 * lindblad * wave * seen * orbit,
+      corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * seen * orbit,
+      height,
+      sweptAt: (stretch: number) => {
+        last = last?.stretch === stretch ? last : sweptBy(stretch);
+        return last;
+      },
+    };
+  };
+  const ratesOf = (state: CoreState): CoreRates => {
+    const { time, orbit } = state;
+    const stream = streamAt(orbit, time);
+    const { turn, thin, churning, spread, passing, carried } = stream;
+    const { surface, height, flux, stokes } = place;
+    const mass = state.solids + state.gas;
+    const fall = pressureFallOf(place.surfaceFall, place.heatFall);
+    const ratio = mass / star;
     const path = { stretch: growing.stretch, lean: state.lean };
     let pebbles = 0;
     if (growing.isolated === undefined && place.layer > 0) {
@@ -1103,8 +1144,6 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       mill.pace = pebblesTakenOf(ratio, orbit, turn, lying, path, reach) / width;
     }
     const reaching = entryOf(mass, star, orbit, height, churning);
-    const passing = 3 * Math.PI * flow * spread;
-    const carried = passing * surface;
     const entering =
       medium.beside === undefined
         ? (reaching / (reaching + passing)) * carried
@@ -1132,32 +1171,10 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       filling.solids = solids;
       gas = filledRateOf(filling, state.gas);
     }
-    const deep = (GAP.depth * gapped) / opened;
-    const seen =
-      medium.beside === undefined && carried > 0 ? 1 - (deep * Math.max(0, gas)) / carried : 1;
-    const thinned = medium.beside?.thinned ?? 1;
-    const sweptBy = (stretch: number) => {
-      const { whole, ahead, wide } =
-        stretch > 0 && medium.aroundAt !== undefined
-          ? medium.aroundAt(orbit, time, stretch, thinned)
-          : { whole: surface, ahead: 0, wide: surface / 2 };
-      const { along, across } = SWEPT;
-      const eased = (2 * (along * wide - across * (whole - wide))) / (along - across);
-      return {
-        drift: ((2 * along * stretch * Math.max(0, ahead) * waved) / thin) * seen * orbit,
-        rounding: (ROUNDING * waved * eased) / thin,
-      };
-    };
     const { stretch } = growing;
-    const swept = sweptBy(stretch);
-    const round = {
-      lindblad: 2 * lindblad * wave * seen * orbit,
-      corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * seen * orbit,
-      height,
-      sweptAt: (asked: number) => (asked === stretch ? swept : sweptBy(asked)),
-    };
+    const round = roundIn(stream, state, gas);
+    const rounding = round.sweptAt(stretch).rounding;
     const { drift, slope } = weakenedOf(round, stretch);
-    const { rounding } = swept;
     return {
       flux,
       layer: place.layer,
@@ -1303,7 +1320,10 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       growing.rates = ratesOf(growing.state);
       growing.standing &&= turnsNear();
     },
-    roundAt: (orbit) => ratesOf({ ...growing.state, orbit }).round,
+    roundAt: (orbit) => {
+      const { state, rates } = growing;
+      return roundIn(streamAt(orbit, state.time), { ...state, orbit }, rates.gas);
+    },
     stretchTo: (stretch) => {
       growing.stretch = stretch;
       const { round, rounding } = growing.rates;
