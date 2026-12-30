@@ -109,7 +109,7 @@ const jupiter = giantOf(JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 0.6);
 const saturn = giantOf(SATURN_MASS, 9.58 * ASTRONOMICAL_UNIT, 0.56);
 
 const besideOf = (giant: Physics, orbit: number, done: number, born = 0) => {
-  const glowing = glowingOf(giant, done * MILLION);
+  const glowing = glowingOf(giant, { done: done * MILLION });
   const distance = giant === jupiter ? 5.2 * ASTRONOMICAL_UNIT : 9.58 * ASTRONOMICAL_UNIT;
   const site = siteOf(giant, distance, orbit, done);
   return {
@@ -196,13 +196,14 @@ test("a ball of gas that begins hot, shrinking from its birth, is as bright as t
   ]) {
     await t.test(`${jupiters} Jupiters at ${million} million years`, () => {
       const dwarf = laidAt(jupiters * JUPITER_MASS, gas, 0, MILLION, million * MILLION);
-      const found = Math.log10(glowingOf(dwarf, MILLION)(million * MILLION) / SUN_GLOW);
+      const glowing = glowingOf(dwarf, { done: MILLION });
+      const found = Math.log10(glowing(million * MILLION) / SUN_GLOW);
       assert.ok(Math.abs(found - published) < 0.3, `${found}`);
     });
   }
   assert.ok(youngRadius(31.4 * JUPITER_MASS, 4.5 * GIGAYEAR) < 0.3 * 7.1492e7);
   const dwarf = giantOf(31.4 * JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 0.5, true);
-  const glowing = glowingOf(dwarf, MILLION);
+  const glowing = glowingOf(dwarf, { done: MILLION });
   const young = Math.log10(glowing(MILLION) / SUN_GLOW);
   assert.ok(Math.abs(young + 2.174) < 0.3, `a parent of 31 Jupiters at a million years ${young}`);
   assert.ok(Math.abs(glowing(AGE) / glowOf(dwarf.radius, dwarf.heat) - 1) < 0.05);
@@ -210,7 +211,7 @@ test("a ball of gas that begins hot, shrinking from its birth, is as bright as t
 
 test("a giant cools from when it is whole with the light published for a planet just formed", () => {
   const light = (giant: Physics, done: number, after: number) =>
-    glowingOf(giant, done * MILLION)((done + after) * MILLION) / SUN_GLOW;
+    glowingOf(giant, { done: done * MILLION })((done + after) * MILLION) / SUN_GLOW;
   for (const done of DONE) {
     for (const [after, published] of [
       [0, 1.2e-5],
@@ -260,7 +261,7 @@ test("a planet in gas shows the light its moons get from it, whatever the age it
       const time = done + after * MILLION;
       const young = laidAt(mass, GROWING, GROWING_LIT, done, time);
       for (const read of [young, old]) {
-        const lent = glowingOf(read, done)(time) - glowOf(read.radius, GROWING_LIT);
+        const lent = glowingOf(read, { done })(time) - glowOf(read.radius, GROWING_LIT);
         const label = `${jupiters} Jupiters, ${after} million years after, read at ${read.age / MILLION}`;
         assert.ok(Math.abs(lent / young.glow - 1) < 0.01, `${label}: ${lent / young.glow}`);
       }
@@ -305,7 +306,7 @@ test("a dwarf that goes round a star lights its moons at any age as one told at 
   for (const jupiters of [16, 34, 66]) {
     const mass = jupiters * JUPITER_MASS;
     const old = laidAt(mass, make, GROWING_LIT, done, AGE);
-    const past = glowingOf(old, done);
+    const past = glowingOf(old, { done });
     for (let step = 0; step <= 160; step++) {
       const time = done + MILLION * 10 ** (step / 40);
       const lent = past(time) - glowOf(old.radius, GROWING_LIT);
@@ -313,6 +314,30 @@ test("a dwarf that goes round a star lights its moons at any age as one told at 
       const label = `${jupiters} Jupiters at ${time / MILLION}: ${share}`;
       assert.ok(Math.abs(share - 1) < 1e-3, label);
     }
+  }
+});
+
+test("a giant that took in a planet lights its moons at any age as one told at that age shines", () => {
+  const [done, remade] = [3 * MILLION, 4000 * MILLION];
+  const [part, whole] = [14.5 * EARTH_MASS, 14.7 * EARTH_MASS];
+  const [early, late] = [0.7, 0.69].map((gas) => {
+    const [iron, rock, ice] = [0.2, 0.42, 0.38].map((share) => share * (1 - gas));
+    return { iron, rock, ice, gas };
+  });
+  const levels = [
+    { time: done, mass: part / whole, gas: (part * early.gas) / (whole * late.gas) },
+    { time: remade, mass: 1, gas: 1 },
+  ];
+  const last = laidAt(whole, late, GROWING_LIT, remade, AGE);
+  const past = glowingOf(last, { done, levels });
+  for (const million of [3, 30, 300, 3000, 3999, 4000, 4001, 4030, 4300, AGE / MILLION]) {
+    const time = million * MILLION;
+    const then =
+      time < remade
+        ? laidAt(part, early, GROWING_LIT, done, time)
+        : laidAt(whole, late, GROWING_LIT, remade, time);
+    const share = (past(time) - glowOf(last.radius, GROWING_LIT)) / then.glow;
+    assert.ok(Math.abs(share - 1) < 1e-2, `at ${million} million years: ${share}`);
   }
 });
 
@@ -324,7 +349,7 @@ test("the moons of a giant get its light under the star of their record, whateve
     const lit = 1000 * part ** 0.25;
     const giant = { ...laidAt(JUPITER_MASS, GROWING, lit, done, AGE), light: part * light };
     const wanted = glowOf(giant.radius, 1000) + giant.glow;
-    const share = glowingOf(giant, done, record)(AGE) / wanted;
+    const share = glowingOf(giant, { done }, record)(AGE) / wanted;
     assert.ok(Math.abs(share - 1) < 1e-3, `laid in ${part} of its light: ${share}`);
   }
 });

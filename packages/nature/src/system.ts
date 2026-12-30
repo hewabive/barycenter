@@ -1443,7 +1443,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
     };
     const standing = moon.moons.filter((small) => remains(small.physics));
     const lesser = swayed(carrier, standing, false, false, 0, startOf(moon, sway.born));
-    const glimmer = glimmering(moon.physics, site.course?.done ?? 0, record);
+    const glimmer = glimmering(moon.physics, site.course ?? { done: 0 }, record);
     for (const [at, small] of moon.moons.entries()) {
       adopt(
         small,
@@ -2555,7 +2555,7 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       const { radiant: _, ...unlit } = natal;
       const { heat: shown, radiant } = draft.physics;
       const lit = radiant === undefined ? {} : { radiant };
-      const shimmer = glimmering({ ...unlit, heat: shown, ...lit }, done, record);
+      const shimmer = glimmering({ ...unlit, heat: shown, ...lit }, course, record);
       for (const [slot, moon] of moons.entries()) {
         const replaced = (chained && moon.stray) || !fits(moon) || ousted.has(moon);
         adopt(moon, id, sway, shimmer, record, replaced, mixedOf(seed, DRAWS.moon, slot));

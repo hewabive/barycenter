@@ -1,5 +1,6 @@
 import type { Cloud } from "./cloud.ts";
 import type { GivenMoon, Share } from "./drafts.ts";
+import { type Growth, type Level, levelsOf } from "./growth.ts";
 import { bulgeOf, turningOf, wrapped } from "./interior.ts";
 import {
   brokenOff,
@@ -174,9 +175,34 @@ export function tideFor(physics: Physics): number | null {
   return tide > 0 ? tide : null;
 }
 
+function givingBy(
+  host: Physics,
+  growth: Growth,
+  shone: number,
+): (time: number, lit: number) => number {
+  const levels = levelsOf(growth);
+  const reachedAt = (time: number) => levels.findLast((level) => level.time <= time) ?? levels[0];
+  const now = reachedAt(host.age);
+  const known = new Map<Level, (age: number, lit: number) => number>();
+  const laidAt = (level: Level) => {
+    const mass = (host.mass * level.mass) / now.mass;
+    const gas = now.gas > 0 ? (host.gas * host.mass * level.gas) / now.gas / mass : host.gas;
+    const thinned = host.gas < 1 ? (1 - gas) / (1 - host.gas) : 1;
+    const [iron, rock, ice] = [host.iron, host.rock, host.ice].map((share) => share * thinned);
+    const body = { ...host, mass, iron, rock, ice, gas };
+    return wrapped(body) ? givingOf(body, level.time, shone) : () => 0;
+  };
+  return (time, lit) => {
+    const level = reachedAt(time);
+    const giving = known.get(level) ?? laidAt(level);
+    known.set(level, giving);
+    return giving(Math.max(time, level.time), lit);
+  };
+}
+
 export function glowingOf(
   host: Physics,
-  done: number,
+  growth: Growth,
   record: Chronicle | null = null,
   laid = record,
 ): (time: number) => number {
@@ -186,7 +212,7 @@ export function glowingOf(
     ? Math.max(0, Real.pow(host.heat, 4) - Real.pow(starHeat(host.glow, host.radius), 4))
     : Real.pow(host.radiant ?? host.heat, 4);
   const shone = Real.pow(lit, 0.25);
-  const giving = givingOf(host, done, shone);
+  const giving = givingBy(host, growth, shone);
   const known = new Map<number, number>();
   return (time) => {
     const found = known.get(time);
@@ -194,7 +220,7 @@ export function glowingOf(
       return found;
     }
     const sun = record === null ? 1 : starlightAt(record, time) / sunned;
-    const kept = fluid ? giving(Math.max(time, done), Real.pow(sun * lit, 0.25)) : 0;
+    const kept = fluid ? giving(time, Real.pow(sun * lit, 0.25)) : 0;
     const glow = sun * glowOf(host.radius, shone) + kept;
     known.set(time, glow);
     return glow;
@@ -222,7 +248,7 @@ export function moonsOf(
   const { random, turns, rare } = dice;
   const fluid = wrapped(host);
   const earths = host.mass / EARTH_MASS;
-  const glowAt = glowingOf(host, course.done, record);
+  const glowAt = glowingOf(host, course, record);
   const moonCourse = followerOf(course);
   const siteAt = (mass: number, orbit: number, stretch: number): Posted => {
     const warmed = lent + lightAt(glowFrom(host), orbit);
@@ -639,12 +665,12 @@ export function looseOf(share: number, needed: number): number {
 
 export function glimmering(
   host: Physics,
-  done: number,
+  growth: Growth,
   laid: Chronicle,
 ): (hosting: Chronicle) => (time: number) => number {
   const known = new WeakMap<Chronicle, (time: number) => number>();
   return (hosting) => {
-    const glow = known.get(hosting) ?? glowingOf(host, done, hosting, laid);
+    const glow = known.get(hosting) ?? glowingOf(host, growth, hosting, laid);
     known.set(hosting, glow);
     return glow;
   };

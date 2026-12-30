@@ -113,7 +113,7 @@ const raisedOf = (mass: number, distance: number, vigor: number): Reared => {
   const lot = { ...drawn, vigor };
   const host = shaped(lot, site);
   const glowing = { history, cloud, glowAt: () => SUN_GLOW };
-  const shone = glowingOf(host, COURSE.done);
+  const shone = glowingOf(host, COURSE);
   const endOf = ({ mass, orbit, made, reared }: Raised): Physics => {
     const beacons = [{ glow: shone, far: () => orbit, slant: null }];
     const own = {
@@ -232,7 +232,7 @@ test("a giant and a gas dwarf, with a record of their growth or without, raise t
           const walked = shaped(lot, site);
           const host = { ...walked, mass: walked.mass * (1 - worn) };
           const raising = { history, cloud, glowAt: () => SUN_GLOW };
-          return rearedBy(host, lot, site, raising, glowingOf(host, COURSE.done)).map(
+          return rearedBy(host, lot, site, raising, glowingOf(host, COURSE)).map(
             ({ mass, orbit, made, reared }) => ({ mass, orbit, made, line: reared.line }),
           );
         };
