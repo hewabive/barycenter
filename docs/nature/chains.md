@@ -7,7 +7,7 @@ Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 ## Catching and moving
 
 - Two neighbours whose ratio of periods falls through k:(k−1), k from 2 to 8, are caught when they close in slowly enough: Batygin (2015, his equation 44) asks that (π/2n₂)·|ȧ₁/a₁ − ȧ₂/a₂|·(M/(m₁+m₂))^(4/3)·(k−1)^(−2/9)/(√3|f₁|)^(4/3) be at most 1, n₂ the turn of the outer and f₁ as for moons ([moon-resonances](moon-resonances.md)).
-- Then they are caught by his equation 22 and laid at the commensurability itself. A core alone in the gas is round (Ida and others 2013, their section 3.2), and one in a chain has the stretch of its chain at rest, below. Of the approaches of a third body to a pair at rest, drawn at random and followed by the averaged motion, 54 percent ended caught, where the equation with that stretch expects 49 and with none all; it is too low where it gives less than half, 21 percent expected and 47 caught (computed here).
+- Then they are caught by his equation 22 and laid at the commensurability itself. A core alone in the gas is round (Ida and others 2013, their section 3.2), and one in a chain has the stretch of its chain at rest, below. Of the approaches of a third body to a pair at rest, drawn at random and followed by the averaged motion, 54 percent ended caught, where the equation with that stretch expects 49 and with none all; it is too low where it gives less than half, 21 percent expected and 47 caught (computed here). It is drawn by disk and pair (`pairDrawOf`; tested).
 - A chain moves as one: its periods keep their ratios and the distance of its inner member changes as Σm√a(ȧ/a)/Σm√a over its members, their torques over their momenta (derived), those inside the inner edge feeling no torque of migration ([chains-edge](chains-edge.md)).
 
 ## Drawn apart
@@ -43,7 +43,7 @@ Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 - In the median disk of a Sun at a million years, 0.1 AU out, a pair at 3:2 with the inner a tenth of the outer lets go up to 7.5 Earths together, three tenths up to 4.0 and six tenths up to 1.2, five growths taking 1.9, 2.5 and 11 thousand years at the soonest. At 1 AU a tenth lets go from 16 to 44 Earths and three tenths from 12 to 28, both in 8 thousand years and more; lighter pairs only under 0.6 Earths at three tenths and 0.3 at six, in over 3 and 13 million (computed here).
 - There a body beside one of 10 Earths at 3:2 stretches past 2.02 heights of the gas, where the torque of its waves turns ([migration](migration.md)), if it is under 0.69 Earths at 1 AU and 0.20 at 0.1 AU; beside 30 Earths under 1.6 and 0.06 (computed here).
 - Of 59 pairs drawn at random at 2:1 to 8:7 and followed in full, all that were caught but one held or left as said, and of 60 by the averaged motion all (computed here).
-- Of 120 chains of three and four by the averaged motion, 65 of 68 said to hold held and 40 of 52 said to let go did; of 48 chains of three to five followed in full, 25 of 28 and 11 of 20, the others swinging on to the end of the run (computed here). Taken pair by pair, 2 of the first 9 said to let go did, so a chain is taken whole.
+- Of 120 chains of three and four by the averaged motion, 65 of 68 said to hold held and 40 of 52 said to let go did; of 48 chains of three to five followed in full, 25 of 28 and 11 of 20, the others swinging on to the end (computed here). Taken pair by pair, 2 of the first 9 said to let go did, so a chain is taken whole.
 
 ## Without gas
 
@@ -53,7 +53,7 @@ Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 
 ## Known wrong
 
-- A core steps past the place its torque holds it at by up to a twentieth of its orbit ([cores](cores.md)), onto a commensurability and off it, its link caught and drawn apart at once: about one catch in 13, half of them by the length of the step (computed here). What shorter steps move is below.
+- A core steps past the place its torque holds it at by up to a twentieth of its orbit ([cores](cores.md)), onto a commensurability and off it, its link caught and parted at once: about one catch in 13, half of them by the length of the step (computed here).
 - A swing of a chain lets a link go by the bound derived for a pair, where 9 of 20 chains followed in full swung on ("Where this holds"), and no bound for a chain is known here. The whole rule takes about a fifth off the falls into the star (computed here).
 - A link that lets go leaves its members round at once. Where the torque of the waves and the corotation nearly cancel they then close again, are caught, stretch and part in turn. With steps four times shorter there are half as many catches again, while falls move by 1 ± 3 percent, mergers by less and the bodies left over an Earth by 7 ± 3 (computed here).
 - The stretch is taken in proportion to the pull at any size. Over 0.1, where the theory ends, stand bodies under 0.64 Earths beside 10 at 3:2, 1 AU out in the median disk of a Sun, and under 1.5 beside 30. Under 0.06 and 0.17 the orbits touch, where they would cross or be thrown out, and in the gas they stay in their chain (computed here).

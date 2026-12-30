@@ -41,7 +41,7 @@ Tests: `packages/nature/test/chains.test.ts`, on the starts of `chained.ts`.
 - Ours are means over 3.2 to 6.4·10⁴ years. 10 and 20 Earths at a height of 0.05 rest within 2 percent of theirs (tested). At a height of 0.03 the pair is not still: caught, it is pushed out from 1.03 to 1.23 AU, lets go there as its stretch dies out, sinks and is caught anew, six times in the run (computed here).
 - Without the push the same pairs end at 1.01 and 0.53 AU, inside the edge (computed here), as those of Ataiee and Kley do with the formulas of N-body works (their appendix A), and those of Brasser and others (2018).
 - From the seeds, the gas and the pebbles of Lambrechts and others (their `runf5`) and an edge at 0.1 AU the rules leave 6 to 11 planets of 0.5 to 12 Earths at 0.03 to 0.16 AU in 16 of 24 runs (computed here; twelve are tested). Theirs, one run, are of 1 to 12 at 0.022 to 0.15, read by eye.
-- From the 60 Earths in 20 to 30 bodies past 5 AU and the gas of Izidoro and others, its edge a tanh 0.05 of its distance wide, they leave 5 to 10 inside 0.5 AU, half of them under 4.9 Earths, theirs mostly 6 to 10 and under 4 to 5.5 (six runs, tested).
+- From the 60 Earths in 20 to 30 bodies past 5 AU and the gas of Izidoro and others, its edge a tanh 0.05 of its distance wide, they leave 5 to 10 inside 0.5 AU from five of six starts and 3 to 8 from the other, half of all under 4.7 to 5.1 Earths, theirs mostly 6 to 10 and under 4 to 5.5 (each start by twelve draws, computed here; tested, the other start as a todo).
 
 ## Known wrong
 

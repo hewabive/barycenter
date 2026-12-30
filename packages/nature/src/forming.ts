@@ -1,3 +1,4 @@
+import { mixedOf } from "./architecture.ts";
 import {
   type Drawn,
   growthsOf,
@@ -39,15 +40,7 @@ import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "./physic
 import { createRandom, RANDOM_STEP } from "./random.ts";
 import * as Real from "./real.ts";
 import { recycledOf } from "./recycling.ts";
-import {
-  chanceOf,
-  coefficientsOf,
-  drawOf,
-  orderOf,
-  ratioOf,
-  STEPS,
-  type Step,
-} from "./resonance.ts";
+import { chanceOf, coefficientsOf, orderOf, ratioOf, STEPS, type Step } from "./resonance.ts";
 import { drawnTo, gasIn, type Standing, type Taker } from "./sinks.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { type Belt, bandOf, type Eater, noHours, type Pieces, swarmOf } from "./swarm.ts";
@@ -183,6 +176,7 @@ const SEEDS = {
   misses: 100,
 };
 const RARITY_SALT = 0x71374491;
+const PAIR_SALT = 0x2f6e2b1d;
 const FIRST = STEPS.filter((step) => orderOf(step) === 1);
 const SYNC = {
   time: 0.25,
@@ -264,6 +258,10 @@ const raritiesOf = (luck: number, orbits: number[]): Sown[] => {
   const random = createRandom(luck ^ RARITY_SALT);
   return orbits.map((orbit) => ({ orbit, rarity: -Real.log(random.next() + RANDOM_STEP / 2) }));
 };
+
+export function pairDrawOf(luck: number, low: number, high: number, { fast, slow }: Step): number {
+  return createRandom(mixedOf(luck, PAIR_SALT, low, high, fast, slow)).next();
+}
 
 export interface Mover extends Member {
   drift: number;
@@ -897,7 +895,7 @@ export function formingOf(
         const beside = besideOf(states, index, isGiant);
         const crossing = crossingOf(states[index], states[index + 1], star, beside);
         const row = rowOf(states, index, star, isGiant, (at) => steady.has(entries[at]));
-        const draw = drawOf(low.id, high.id, WAITED);
+        const draw = pairDrawOf(setup.luck, low.id, high.id, WAITED);
         crossings.set(low, Math.max(1, waitingOf(row, star, crossing, draw)));
       }
     }
@@ -937,7 +935,7 @@ export function formingOf(
                 Real.log(before / now) / (1.5 * span),
               );
               const chance = slow <= 1 ? chanceOf(step, partner(low), partner(high), star, 0) : 0;
-              if (drawOf(low.id, high.id, step) < chance) {
+              if (pairDrawOf(setup.luck, low.id, high.id, step) < chance) {
                 low.outer = step;
                 low.loose = 0;
                 const group = groupsOf().find((members) => members.includes(low)) as Entry[];

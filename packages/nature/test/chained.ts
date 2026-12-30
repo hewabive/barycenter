@@ -168,6 +168,38 @@ export function heldAtDeadZone(
   );
 }
 
+export function bareRow(luck: number): Chained {
+  return chainedIn(
+    {
+      inner: 2 * AU,
+      end: 10 * MY,
+      viscosity: 1e-3,
+      surfaceAt: () => 0,
+      heatAt: (orbit) => heatFor(0.04, orbit),
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    rowOf([1, 1, 1, 1, 1], 0.5, 1.09),
+    luck,
+  );
+}
+
+export function closingThree(luck: number): Chained {
+  return chainedIn(
+    {
+      inner: INNER,
+      end: 3e5 * YEAR,
+      viscosity: 1e-3,
+      surfaceAt: (orbit) => 1.7e3 * (AU / orbit),
+      heatAt: (orbit) => heatFor(0.04, orbit),
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    rowOf([1, 3, 9], 1, 1.35),
+    luck,
+  );
+}
+
 export function closingFrom(ratio: number, speck?: number, first = 1): Chained {
   const pair = rowOf([1, 5], first, ratio ** (2 / 3));
   const beside = speck === undefined ? [] : [{ mass: 3e3, orbit: speck * AU }];
@@ -286,7 +318,7 @@ function bitschHeat(r: number, rate: number): number {
   return parts.reduce((sum, [heat, base, shape]) => sum + heat * base ** mu * shape, 0);
 }
 
-export function wanderedChain(run: number): Chained {
+export function wanderedChain(run: number, luck = run + 1): Chained {
   const random = createRandom(run + 1);
   const count = 20 + Math.floor(11 * random.next());
   const masses = Array.from({ length: count }, () => 0.1 + 4.4 * random.next());
@@ -319,7 +351,7 @@ export function wanderedChain(run: number): Chained {
       fluxAt: () => 0,
     },
     start,
-    run + 1,
+    luck,
   );
 }
 
