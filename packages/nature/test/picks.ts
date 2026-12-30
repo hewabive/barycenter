@@ -1,8 +1,7 @@
 import { spent } from "../census/claims/measures.ts";
 import { type Body, type Plan, type Sketch, type Swallowed, starborn } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
-import { GIGAYEAR, MELTING, moltenOf, SUN_MASS } from "../src/physics.ts";
-import { clearingOf } from "../src/planets.ts";
+import { MELTING, moltenOf } from "../src/physics.ts";
 import { recordFor } from "../src/system.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 
@@ -17,27 +16,12 @@ export interface Pick {
 const WATER = GASES.indexOf("water");
 const STEAMY = 300;
 
-const BIG = 2.5 * SUN_MASS;
-const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
 const MELTED = 0.5;
 
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 
-const root = (body: Body) => body.parent === null && starborn(body.physics);
-
 export const fallOf = (star: Body, { since }: Swallowed) => star.physics.age - since;
-
-const onRoot = (body: Body, { bodies }: Sketch) =>
-  body.parent !== null && root(bodies[body.parent]) && !starborn(body.physics);
-
-const inBeltOf = (body: Body, { bodies }: Sketch) => {
-  const { orbit } = body.physics;
-  return bodies[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
-};
-
-const tooLight = (body: Body, system: Sketch) =>
-  body.physics.mass < clearingOf(body.physics.orbit, system.bodies[0].physics.mass);
 
 function sunOf(body: Body, { bodies }: Sketch): Body | undefined {
   let sun = body.parent === null ? undefined : bodies[body.parent];
@@ -85,26 +69,6 @@ export function dwarfedOf(body: Body, system: Sketch): number | null {
 }
 
 export const PICKS = {
-  bigInBelt: {
-    plan: BIG_YOUNG,
-    most: 200,
-    count: 1,
-    where: (body, system) =>
-      onRoot(body, system) &&
-      body.physics.gas > 0 &&
-      tooLight(body, system) &&
-      inBeltOf(body, system) !== undefined,
-  },
-  bigBareInBelt: {
-    plan: BIG_YOUNG,
-    most: 200,
-    count: 1,
-    where: (body, system) =>
-      onRoot(body, system) &&
-      body.physics.gas === 0 &&
-      tooLight(body, system) &&
-      inBeltOf(body, system) !== undefined,
-  },
   carbonBooked: {
     plan: WILD_OWN,
     most: 300,

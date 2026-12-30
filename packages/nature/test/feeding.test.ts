@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { zoneOf as laidZoneOf } from "../forming/laid.ts";
 import { SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf } from "../src/cloud.ts";
 import {
@@ -17,17 +18,11 @@ import { type Feeding, feedingOf, seatAfter, type Table } from "../src/feeding.t
 import { type Formed, type Forming, formingOf } from "../src/forming.ts";
 import { gatheredAt, solidsIn, sweptIn } from "../src/gathering.ts";
 import { sulfurOf } from "../src/heat.ts";
-import { historiesOf } from "../src/history.ts";
-import {
-  type Body,
-  describedOf,
-  type GivenPlanet,
-  type GivenSystem,
-  sketchSystem,
-} from "../src/index.ts";
+import { historiesOf, settledOf } from "../src/history.ts";
+import { type Body, describedOf, type GivenSystem, sketchSystem } from "../src/index.ts";
 import { trackOf } from "../src/infall.ts";
 import { wrapped } from "../src/interior.ts";
-import { GAS_BEARING, UNTOLD } from "../src/layout.ts";
+import { GAS_BEARING, raisedBodyOf, raisedOf, UNTOLD } from "../src/layout.ts";
 import { makeUpOf } from "../src/makeup.ts";
 import { sulfuredOf } from "../src/parted.ts";
 import {
@@ -766,37 +761,76 @@ test("a planet with a ground and a hundredth of gas or more has one record of it
   assert.ok(read > 3 && grew > 0, `${read} bodies read twice, ${grew} grown between`);
 });
 
-const heldAtFirst = ({ mass = 0, levels = [] }: GivenPlanet) => mass * (levels[0]?.mass ?? 0);
+const sprungAfterGas = () => {
+  const table = tableOf({
+    star: SUN_MASS,
+    near: 0.5 * AU,
+    far: 1.5 * AU,
+    surfaceAt: () => 100,
+    seeds: [0.7, 0.9, 1.3].map((orbit, at) => ({
+      orbit: orbit * AU,
+      mass: (at === 1 ? 0.1 : 1e-3) * EARTH_MASS,
+    })),
+    end: MEGAYEAR,
+    stretch: 0.01,
+  });
+  const [bodies, small] = [true, false].map((isBody) =>
+    table.bodies.filter(({ solids }) => solids > 0.01 * EARTH_MASS === isBody),
+  );
+  const made = { ...table, bodies, small };
+  const setup = { star: SUN_MASS, luck: 5, age: 5 * GIGAYEAR, surfaceAt: () => SUN_RADIUS };
+  const met = encountersOf(made, { ...setup, feeding: feedingOf(made) });
+  const histories = historiesOf({ bodies, end: MEGAYEAR }, met.encounters, met.fed);
+  const raised = raisedOf(laidZoneOf(1, SUN), settledOf(made, { bodies: met.bodies, histories }));
+  return { raised, sprung: met.fed?.sprung ?? [] };
+};
 
-test("a seed that becomes a body after the gas is listed whole from that hour and not before, if it then holds a twentieth of its last mass, and its system written down and given back is the same", () => {
-  let begun = 0;
-  for (const seed of [5, 11, 15, 16]) {
-    const star = 0.2 * SUN_MASS;
-    const made = sketchSystem(seed, { star, age: 5 * GIGAYEAR });
-    const given: GivenSystem = JSON.parse(JSON.stringify(describedOf(made)));
-    const again = sketchSystem(seed, { star: null, age: 5 * GIGAYEAR, layout: given });
-    assert.deepEqual(again.bodies, made.bodies, `seed ${seed}`);
-    const started = given.zones.flatMap(({ planets }) => planets);
-    for (const planet of started) {
-      const { begun: from, mass = 0, levels = [] } = planet;
-      const [first = { mass: 0 }] = levels;
-      if (from === undefined || from > 4 * GIGAYEAR || first.mass < BORN_SHARE) {
-        continue;
-      }
-      const [before, after] = [1 - 1e-4, 1 + 1e-4].map(
-        (share) => sketchSystem(seed, { star, age: share * from }).bodies,
-      );
-      const fresh = after.filter(({ name }) => !before.some((body) => body.name === name));
-      const own = fresh.filter(({ physics }) => near(physics.mass, mass * first.mass, 0.01));
-      const alike = started.filter(
-        (one) => one.begun === from && near(heldAtFirst(one), mass * first.mass, 0.01),
-      );
-      const label = `seed ${seed}, from ${from / MEGAYEAR} million years`;
-      assert.equal(own.length, alike.length, label);
-      begun += 1;
-    }
+test("a seed that becomes a body after the gas begins at the hour it holds a hundredth of an Earth, and one that was a body as the gas ended has no such hour: feeding.md", () => {
+  const { raised, sprung } = sprungAfterGas();
+  const begun = raised.filter((one) => one.begun !== undefined);
+  assert.ok(begun.length > 0 && begun.length < raised.length, `${begun.length} begun`);
+  for (const one of begun) {
+    const { history, levels, planet } = one;
+    const own = sprung.find(({ id }) => id === history.origin);
+    assert.ok(own !== undefined && own.time > MEGAYEAR, "a seed that sprang after the gas");
+    assert.equal(one.begun, own.time);
+    const first = levels[0].mass * planet.solids;
+    const [before, then] = [own.time / 1.1, own.time].map(
+      (time) => solidsIn(gatheredAt(history.growth, time)) / EARTH_MASS,
+    );
+    assert.ok(before < 0.01 && then >= 0.01, `${before} Earths a step before and ${then} then`);
+    assert.ok(near(first, own.solids, UNTOLD), `${first / own.solids} of it at its first level`);
+    assert.equal(raisedBodyOf(one, { world: 1, zone: 0 }).begun, own.time);
   }
-  assert.ok(begun > 3, `${begun} begun after the gas`);
+});
+
+test("a planet that begins after the gas is listed whole from that hour and not before, if it then holds a twentieth of its last mass, and its system written down and given back is the same: feeding.md", () => {
+  const begun = 40 * MEGAYEAR;
+  for (const first of [1.1 * BORN_SHARE, 0.4]) {
+    const mass = 0.05 * EARTH_MASS;
+    const levels = [
+      { time: begun, mass: first, gas: 1 },
+      { time: 90 * MEGAYEAR, mass: 0.5, gas: 1 },
+      { time: 300 * MEGAYEAR, mass: 1, gas: 1 },
+    ];
+    const late = { orbit: AU, mass, made: { gas: 0 }, moons: [], begun, done: begun, levels };
+    const layout: GivenSystem = {
+      star: { mass: SUN_MASS },
+      prime: 5 * GIGAYEAR,
+      zones: [{ planets: [late] }],
+    };
+    const at = (age: number, given = layout) => sketchSystem(1, { star: null, age, layout: given });
+    const planetsAt = (age: number) => at(age).bodies.filter(({ parent }) => parent === 0);
+    assert.equal(planetsAt((1 - 1e-4) * begun).length, 0, `${first} of it before its hour`);
+    const [fresh] = planetsAt((1 + 1e-4) * begun);
+    assert.ok(fresh !== undefined, `${first} of it from its hour`);
+    const share = (fresh.physics.mass + fresh.physics.lost) / (first * mass);
+    assert.ok(near(share, 1, 0.01), `${share} of its first level`);
+    const made = at(5 * GIGAYEAR);
+    const given: GivenSystem = JSON.parse(JSON.stringify(describedOf(made)));
+    assert.equal(given.zones[0].planets[0].begun, begun);
+    assert.deepEqual(at(5 * GIGAYEAR, given).bodies, made.bodies);
+  }
 });
 
 test("a giant that has emptied its zone lets the hair of a full ring at its edge lie, and does not eat at it step by step for ever", () => {

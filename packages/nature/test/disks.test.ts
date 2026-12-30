@@ -24,17 +24,15 @@ import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
   frostOf,
+  GIGAYEAR,
   JUPITER_MASS,
   SUN_GLOW,
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { gatheringsOf, sketchSystem } from "../src/system.ts";
+import { FREEZING } from "../src/solids.ts";
 import type { Disk } from "../src/types.ts";
-import { BORN_SHARE } from "../src/water.ts";
-import { examplesOf } from "./examples.ts";
-import { PICKS } from "./picks.ts";
-import { JUST_FINISHED, laidAs } from "./worlds.ts";
+import { JUST_FINISHED, laidAs, type World } from "./worlds.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MYR = 1e6 * YEAR;
@@ -287,151 +285,101 @@ test("a belt at the edge of a full disk and a ring of rubble inside it leave its
 const LEFTOVER_LATE =
   "no belt lies round it at 20 million years, and its belt is there later: the disk of the forming module comes only as the module ends: issue #444, young-disks.md";
 
-const beltRoundAt = (seed: number, name: string, age: number) => {
-  const { star } = PICKS.bigInBelt.plan;
-  const { bodies } = sketchSystem(seed, { star, age: age * MYR });
-  const { disks, glow } = bodies[0].physics;
-  const body = bodies.find((each) => each.name === name);
-  const orbit = body?.physics.orbit ?? Number.NaN;
-  const belt = disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
-  const isIcy = belt !== undefined && belt.outer > frostOf(glow) && belt.ice > 0;
-  const { mass = 0, lost = 0 } = body?.physics ?? {};
-  return { mass, laid: mass + lost, belt, isIcy, gassy: disks.some(({ gas }) => gas > 0) };
-};
+const FAR = 40 * ASTRONOMICAL_UNIT;
+const GAS_ENDS = 4;
+const TOLD = [
+  { at: 0.2, solids: 0.01, gas: 0 },
+  { at: 1, solids: 0.03, gas: 0.001 },
+  { at: 2, solids: 0.08, gas: 0.004 },
+  { at: GAS_ENDS, solids: 0.092, gas: 0.008 },
+  { at: 30, solids: 0.192, gas: 0.008 },
+  { at: 120, solids: 0.392, gas: 0.008 },
+];
+const LATER = TOLD.filter(({ at }) => at >= GAS_ENDS);
+const LAID_BELT = 0.1 * EARTH_MASS;
 
-const EATEN = 0.05;
+const weighedBy = (isAiry: boolean) =>
+  TOLD.map(({ at, solids, gas }) => ({ at, earths: solids + (isAiry ? gas : 0) }));
 
-const firstAt = (holds: (age: number) => boolean, from: number, to: number) => {
-  let [before, after] = [from, to];
-  assert.ok(!holds(before) && holds(after), `not between ${from} and ${to} million years`);
-  while (after / before > 1.003) {
-    const middle = Math.sqrt(before * after);
-    [before, after] = holds(middle) ? [before, middle] : [middle, after];
-  }
-  return { before, after };
-};
-
-const wholeFrom = (seed: number, name: string, mass: number) =>
-  firstAt((age) => beltRoundAt(seed, name, age).mass > (1 - 1e-6) * mass, 0.2, 200);
-
-const gasEndOf = (seed: number, name: string) =>
-  firstAt((age) => !beltRoundAt(seed, name, age).gassy, 0.2, 200);
-
-const RECORD_NEAR = 0.03;
-
-const recordedOf = (seed: number, name: string) => {
-  for (const { record } of gatheringsOf(seed, PICKS.bigInBelt.plan)) {
-    const own = record?.bodies.find(({ fate }) => fate.kind === "listed" && fate.name === name);
-    if (record && own) {
-      const joined = record.bodies.flatMap(({ fate, points }) => {
-        const last = points[points.length - 1];
-        return fate.kind === "joined" && fate.into === own.id
-          ? [{ time: fate.time, mass: last.solids + last.gas }]
-          : [];
-      });
-      return { end: record.end, points: own.points, joined };
-    }
-  }
-  return null;
-};
-
-const gatheredOf = (seed: number, name: string) => {
-  const own = recordedOf(seed, name);
-  assert.ok(own !== null, `seed ${seed}, ${name} has no record of its growth`);
-  return own;
-};
-
-const growingOf = (seed: number, name: string): ((time: number) => number) | null => {
-  const own = recordedOf(seed, name);
-  if (own === null) {
-    return null;
-  }
-  const weighs = own.points.map(({ time, solids, gas }) => ({ time, mass: solids + gas }));
-  return (time) => {
-    const next = weighs.findIndex((each) => each.time > time);
-    if (next < 1) {
-      return next < 0 ? weighs[weighs.length - 1].mass : 0;
-    }
-    const [from, to] = [weighs[next - 1], weighs[next]];
-    const struck = own.joined
-      .filter((each) => each.time > from.time && each.time <= to.time)
-      .reduce((sum, { mass }) => sum + mass, 0);
-    const eaten = to.mass - struck - from.mass;
-    return from.mass + (eaten * (time - from.time)) / (to.time - from.time);
+const beltedWorld = (isAiry: boolean): World => {
+  const nothing = FREEZING.map(() => 0);
+  const growth = TOLD.map(({ at, solids, gas }) => ({
+    ...{ time: at * MYR, orbit: FAR, stretch: 0, stirred: 0, fresh: 0 },
+    pebbles: nothing,
+    boulders: FREEZING.map((_, band) => (band === 0 ? solids * EARTH_MASS : 0)),
+    gas: isAiry ? gas * EARTH_MASS : 0,
+  }));
+  const [ending] = LATER;
+  const last = LATER[LATER.length - 1];
+  const airy = isAiry ? last.gas : 0;
+  const whole = last.solids + airy;
+  const levels = LATER.map(({ at, solids }) => ({
+    time: at * MYR,
+    mass: (solids + airy) / whole,
+    gas: 1,
+  }));
+  const history = {
+    ...{ origin: 0, since: GAS_ENDS * MYR, orbit: FAR, solids: ending.solids * EARTH_MASS },
+    ...{ gas: growth[LATER.length].gas, growth, joinings: [], marks: [] },
+  };
+  const planet = {
+    ...{ orbit: FAR, stretch: 0, mass: whole * EARTH_MASS, made: { gas: airy / whole } },
+    ...{ moons: [], done: last.at * MYR, levels, history },
+  };
+  const belt = {
+    ...{ inner: 0.75 * FAR, outer: 1.25 * FAR, middle: FAR },
+    ...{ ice: 0.5, iceLaidBack: 0, mass: LAID_BELT },
+  };
+  return {
+    label: `a given body ${isAiry ? "with" : "without"} gas in a given belt at 40 AU`,
+    age: 400 * MYR,
+    layout: {
+      star: { mass: 2.5 * SUN_MASS, freed: GAS_ENDS * MYR },
+      prime: 0.4 * GIGAYEAR,
+      zones: [{ planets: [planet], belts: [belt] }],
+    },
   };
 };
 
-test("a body too light to clear its orbit lies in a belt far out, and when it holds gas it weighs what its record holds as the gas of the disk of its star ends and at each later step, and keeps to that weight between them: gathering.md", async (t) => {
-  for (const { seed, name, label, body } of examplesOf("bigInBelt")) {
-    await t.test(label, async (u) => {
-      const { belt, isIcy } = beltRoundAt(seed, name, 400);
-      assert.ok(belt !== undefined && isIcy, "a belt past the frost line with ice around it");
-      const { gas, mass, lost, before = [] } = body.physics;
-      assert.ok(gas > 0, "gas on it");
-      const { end, points } = gatheredOf(seed, name);
-      const recorded = (time: number) => {
-        const point = points.findLast((each) => each.time <= time * (1 + 1e-9));
-        return point === undefined ? 0 : point.solids + point.gas;
+test("a given body in a belt far out weighs what its record holds from its seed to the end of the gas, and as the gas ends and at each later step of its growth, and keeps to that weight between them: gathering.md, growth.md", async (t) => {
+  for (const isAiry of [true, false]) {
+    const world = beltedWorld(isAiry);
+    await t.test(world.label, async (u) => {
+      const at = (age: number) => {
+        const { bodies } = laidAs(world, age * MYR);
+        const [star, body] = bodies;
+        const { disks, glow } = star.physics;
+        const belt = disks.find(({ inner, outer }) => inner < FAR && outer > FAR);
+        const { mass = 0, lost = 0, gas = 0 } = body?.physics ?? {};
+        return { earths: (mass + lost) / EARTH_MASS, gas, belt, frost: frostOf(glow) };
       };
-      const steps = before.filter(({ done }) => done > (1 - 1e-6) * end);
-      const last = { done: 400 * MYR, mass: mass + lost };
-      for (const step of [...steps, last]) {
-        const share = step.mass / recorded(step.done);
-        const told = `${share} of its record at ${step.done / MYR} million years`;
-        assert.ok(Math.abs(share - 1) < RECORD_NEAR, told);
+      const told = weighedBy(isAiry);
+      const recorded = (age: number) => {
+        const next = told.findIndex((each) => each.at > age);
+        const [from, to] = [told[next - 1], told[next]];
+        return from.earths + ((to.earths - from.earths) * (age - from.at)) / (to.at - from.at);
+      };
+      for (const age of [0.5, 1.5, 2, 3, 3.99]) {
+        const { earths } = at(age);
+        const share = earths / recorded(age);
+        assert.ok(Math.abs(share - 1) < 0.01, `${share} of its record at ${age} million years`);
       }
-      const near = (one: number, other: number) => Math.abs(one / other - 1) < 1e-3;
-      for (const [at, step] of steps.entries()) {
-        const next = steps[at + 1];
-        const until = next?.done ?? last.done;
-        const ages = [1.001 * step.done, Math.sqrt(step.done * until), 0.999 * until];
-        const held = ages.map((time) => beltRoundAt(seed, name, time / MYR).laid);
-        const told = `${held} for ${step.mass} from ${step.done / MYR} million years`;
-        const later = next === undefined ? last.mass : step.mass;
-        assert.ok(near(held[0], step.mass) && near(held[2], later), told);
-        assert.ok(near(held[1], step.mass) || near(held[1], later), told);
-      }
-      if (steps.length === 0) {
-        const { laid } = beltRoundAt(seed, name, (1.001 * end) / MYR);
-        assert.ok(near(laid, last.mass), `${laid} of ${last.mass} as the gas ends`);
-      }
-      await u.test("the leftover is still there", { todo: LEFTOVER_LATE }, () => {
-        const { belt: young } = beltRoundAt(seed, name, 20);
-        assert.ok(young !== undefined && young.mass > 10 * belt.mass);
-      });
-    });
-  }
-});
-
-test("a body without gas too light to clear its orbit lies in a belt far out, and grows as its record says, or evenly without one, until the gas of the disk of its star ends or comes later, whole, from a seed: growth.md, feeding.md", async (t) => {
-  for (const { seed, name, label } of examplesOf("bigBareInBelt")) {
-    await t.test(label, async (u) => {
-      const { mass: last, belt, isIcy } = beltRoundAt(seed, name, 400);
-      assert.ok(belt !== undefined && isIcy, "a belt past the frost line with ice around it");
-      const { before: end } = gasEndOf(seed, name);
-      const gathered = beltRoundAt(seed, name, end).mass;
-      if (gathered > 0) {
-        const { after: grown } = wholeFrom(seed, name, gathered);
-        const apart = Math.abs(grown / end - 1);
-        assert.ok(apart < EATEN, `grown at ${grown} million years, the gas ends at ${end}`);
-        const told = (1.1 * BORN_SHARE * last) / gathered;
-        const growing = growingOf(seed, name);
-        for (const part of [0.25, 0.5, 0.75, 0.95].filter((each) => each > told)) {
-          const share = beltRoundAt(seed, name, part * grown).mass / gathered;
-          const asked =
-            growing === null ? part : growing(part * grown * MYR) / growing(grown * MYR);
+      const later = told.filter((each) => each.at >= GAS_ENDS);
+      for (const [index, step] of later.entries()) {
+        const until = later[index + 1]?.at ?? world.age / MYR;
+        for (const age of [1.001 * step.at, Math.sqrt(step.at * until), 0.999 * until]) {
+          const { earths } = at(age);
           assert.ok(
-            Math.abs(share / asked - 1) < 0.01,
-            `${share} for ${asked} at ${part} of its time`,
+            Math.abs(earths / step.earths - 1) < 1e-3,
+            `${earths} for ${step.earths} at ${age} million years`,
           );
         }
-      } else {
-        const { after } = firstAt((age) => beltRoundAt(seed, name, age).mass > 0, end, 400);
-        const seedling = beltRoundAt(seed, name, after).mass;
-        assert.ok(seedling >= 0.0099 * EARTH_MASS, `${seedling} at ${after} million years`);
       }
+      const { belt, frost, gas } = at(400);
+      assert.equal(gas > 0, isAiry);
+      assert.ok(belt !== undefined && belt.outer > frost && belt.ice > 0, "a belt of ice round it");
       await u.test("the leftover is still there", { todo: LEFTOVER_LATE }, () => {
-        const { belt: young } = beltRoundAt(seed, name, 20);
+        const { belt: young } = at(20);
         assert.ok(young !== undefined && young.mass > 10 * belt.mass);
       });
     });

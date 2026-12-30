@@ -22,7 +22,7 @@ import { flaggedIn, foundNowhere, givenUpLine, shortLine } from "../bin/picked.t
 import type { Body, Sketch } from "../src/index.ts";
 import { ENDLESS } from "./endless.ts";
 import { type Kept, keptNow, type Listed, PICKED, takerOf, toldIn } from "./examples.ts";
-import { PICKS, type Pick, type Picked } from "./picks.ts";
+import { PICKS, type Pick } from "./picks.ts";
 
 const madeFor = ({ count }: Pick) =>
   Array.from({ length: count }, (_, at): [string, null] => [`body ${at}`, null]);
@@ -46,8 +46,8 @@ test("a file of examples made without a seed is stale, whatever else it holds", 
   }
   assert.equal(made([120, 72, 120]).head, `${head} without 72, 120`);
   assert.equal(
-    headWithout(head, [72], ["bigInBelt", "carbonBooked"]),
-    `${head} without 72 short of bigInBelt, carbonBooked`,
+    headWithout(head, [72], ["carbonBooked", "mooned"]),
+    `${head} without 72 short of carbonBooked, mooned`,
   );
   assert.equal(staleOf({ ...whole, head: headWithout(head, [], ["mooned"]) }, head).length, 1);
 });
@@ -104,7 +104,8 @@ test("a pick found nowhere by the shares is named at once, and nothing is laid f
   const lanes = lanesOf();
   const [lane] = lanes;
   const [gone] = lane.picks;
-  const later = lanes.find((one) => one !== lane && one.most > 100)?.picks[0] as Picked;
+  const others = lanes.filter((one) => one !== lane && one.most > 100).slice(0, 1);
+  const later = others.map(({ picks }) => picks[0]);
   const { most } = PICKS[gone];
   const head = headNow();
   const full = PICKED.map((picked): [string, Listed] => [
@@ -120,7 +121,7 @@ test("a pick found nowhere by the shares is named at once, and nothing is laid f
     lanes: lanes.map((one) => {
       const told = one.picks.map((picked) => [
         picked,
-        picked === gone || picked === later ? [] : madeFor(PICKS[picked]),
+        picked === gone || later.includes(picked) ? [] : madeFor(PICKS[picked]),
       ]);
       const extent = extentOf(one, kept);
       return {
@@ -143,7 +144,7 @@ test("a pick found nowhere by the shares is named at once, and nothing is laid f
     const short = shortIn(scan);
     const wanted = madeFor(PICKS[gone]).length;
     assert.deepEqual(foundNowhere(short), [{ picked: gone, taken: 0, wanted, sought: most, most }]);
-    assert.deepEqual(short.map(({ picked }) => picked).sort(), [gone, later].sort());
+    assert.deepEqual(short.map(({ picked }) => picked).sort(), [gone, ...later].sort());
     for (const one of scan.lanes) {
       assert.equal(one.first.laid + one.after.laid, extentOf(one, kept), one.key);
     }
