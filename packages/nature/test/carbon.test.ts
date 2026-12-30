@@ -9,6 +9,7 @@ import {
   CARBONATE_WEATHERING,
   carbonateWeatheredOf,
   carriedOf,
+  drainedOf,
   drawnThrough,
   EARTH_DIOXIDE,
   EARTH_HEAT,
@@ -34,6 +35,7 @@ import {
   stuckOf,
   surfaceWithin,
   sweptCarbon,
+  type Wash,
   type Weathered,
   washedOf,
   weatheredOf,
@@ -1435,6 +1437,26 @@ test("TRAPPIST-1 f with half a percent of water keeps its open sea and its rim o
   );
   assert.ok(Math.max(...heats) - Math.min(...heats) < 2, `${heats}`);
   assert.ok(Math.max(...nitrogens) < 2 * Math.min(...nitrogens), `${nitrogens} Pa`);
+});
+
+test("the runoff halfway between two climates sheds the mean of theirs at the warmth of the one found, each by its own growth, and grows on as that one does", () => {
+  const used = { ...earthlyWash(0.3, 1, BANDS), heat: 378, gain: 0.0105 };
+  const found = { ...earthlyWash(0.3, 1, BANDS), heat: 276, gain: 0.0234 };
+  const before = drainedOf(used) * Math.exp(used.gain * (found.heat - used.heat));
+  const halfway = halfwayWash(used, found);
+  assert.ok(Math.abs((2 * drainedOf(halfway)) / (drainedOf(found) + before) - 1) < 1e-12);
+  assert.deepEqual([halfway.heat, halfway.gain], [found.heat, found.gain]);
+  let given: Wash = used;
+  for (let round = 0; round < 40; round++) {
+    given = halfwayWash(given, found);
+  }
+  for (const heat of [found.heat, used.heat]) {
+    assert.ok(Math.abs(washedOf(given, heat) / washedOf(found, heat) - 1) < 1e-9, `${heat} K`);
+  }
+  const dry = { ...found, runoff: found.runoff.map(() => 0), gain: 0 };
+  const kept = halfwayWash(used, dry);
+  assert.deepEqual([kept.heat, kept.gain], [used.heat, used.gain]);
+  assert.ok(Math.abs(drainedOf(kept) / drainedOf(used) - 0.5) < 1e-12);
 });
 
 test("land under a climate too cold for rain drains again once a round finds it warm and wet", () => {

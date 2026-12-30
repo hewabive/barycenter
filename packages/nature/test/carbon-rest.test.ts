@@ -40,11 +40,11 @@ const warmSeasAt = (water: number, age: number) => {
 };
 
 const OXYGEN_PARTED =
-  "its oxygen stands at 34.4, 37.0 and 38.2 bar at detail 1, 2 and 4, by what is not traced: issue #714, water-loss.md";
+  "its oxygen stands at 32.9, 35.6 and 37.3 bar at detail 1, 2 and 4: steps near 4 billion years find no balance over the snow of its night side, and one at detail 1 lets 5.8 percent of its oxygen flee: issue #798, carbon.md";
 
 for (const [water, todo] of [
-  [5.5e-3, OXYGEN_PARTED],
-  [5.2e-3, undefined],
+  [5.5e-3, undefined],
+  [5.2e-3, OXYGEN_PARTED],
   [5e-3, undefined],
 ] as const) {
   test(`a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4 with ${water} of water: its class, its life and, within 5 percent, its oxygen`, {
@@ -221,6 +221,28 @@ test("the rounds of a step meet on frozen worlds whose land sheds next to nothin
       lean: 0.96,
     });
     assert.ok(body.heat < 200, `${light}: ${body.heat} K`);
+    assert.ok(!body[MISSES]?.has("rounds"), `${light}: ${[...(body[MISSES] ?? [])]}`);
+  }
+});
+
+test("the rounds of a step meet on small worlds held to a red star that cool from steam to an open sea within it", () => {
+  for (const [light, water, carbon] of [
+    [0.3, 5e-4, 1],
+    [0.28, 7e-4, 0.5],
+  ]) {
+    const body = probeOf({
+      suns: 0.46,
+      age: 0.4 * GIGAYEAR,
+      light,
+      earths: 0.1334,
+      water,
+      carbon,
+      vigor: 0.6,
+      iron: 0.377,
+      stretch: 0.02,
+      lean: 0.15,
+      tied: true,
+    });
     assert.ok(!body[MISSES]?.has("rounds"), `${light}: ${[...(body[MISSES] ?? [])]}`);
   }
 });

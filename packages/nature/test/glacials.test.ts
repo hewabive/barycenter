@@ -836,10 +836,7 @@ const seaAtEdge = (orbit: number, share: number, detail: number) => {
   }
 };
 
-const OPEN_FOR_A_STEP =
-  "it opens at 2.05 billion years and turns in the next step, as the coldest open sea it could be draws 9.3, 0.91 and 0.83 times what it is given at the ends of three steps: issue #45, glacials.md";
-
-test("a given sea stands open from 1 to 3 billion years, once its ice has thawed, while the coldest open sea it could be draws 5 percent less than it is given or under, and turns or lies frozen while that draws as much more, at detail 1, 2 and 4, and few of its steps lie between", async (t) => {
+test("a given sea stands open from 1 to 3 billion years, once its ice has thawed, while the coldest open sea it could be draws 5 percent less than it is given or under, and turns or lies frozen while that draws as much more, at detail 1, 2 and 4, and few of its steps lie between", () => {
   const near = [0.602, 0.603, 0.604, 0.605, 0.606, 0.607];
   const steps = [
     ...[1, 2].flatMap((detail) =>
@@ -866,14 +863,11 @@ test("a given sea stands open from 1 to 3 billion years, once its ice has thawed
       [],
     );
   };
-  asked(steps);
   const all = [...steps, ...opened];
+  asked(all);
   const between = all.length - less(all).length - more(all).length;
   assert.ok(between <= 80, `${between} of ${all.length} between`);
   assert.ok(opened.some(({ open }) => open));
-  await t.test("so does one at 0.63 AU, at detail 4", { todo: OPEN_FOR_A_STEP }, () => {
-    asked(opened);
-  });
 });
 
 interface Searched {

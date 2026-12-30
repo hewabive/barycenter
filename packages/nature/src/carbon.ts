@@ -422,11 +422,12 @@ export function halfwayWash(used: Wash, found: Wash): Wash {
   ) {
     return found;
   }
-  const { heat, gain } = used.runoff.some((each) => each > 0) ? used : found;
-  const scale = Real.exp(found.gain * (heat - found.heat));
+  const { heat, gain } = found.runoff.some((each) => each > 0) ? found : used;
+  const grownTo = (wash: Wash) => Real.exp(wash.gain * (heat - wash.heat));
+  const [before, after] = [grownTo(used), grownTo(found)];
   return {
     land: found.land.map((land, band) => (land + used.land[band]) / 2),
-    runoff: found.runoff.map((runoff, band) => (scale * runoff + used.runoff[band]) / 2),
+    runoff: found.runoff.map((runoff, band) => (after * runoff + before * used.runoff[band]) / 2),
     bare: found.bare.map((bare, band) => (bare + used.bare[band]) / 2),
     heat,
     gain,
