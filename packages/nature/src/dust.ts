@@ -13,6 +13,7 @@ import {
   stokesOf,
   underOf,
 } from "./grains.ts";
+import { holdingOf } from "./heaviest.ts";
 import { type Bed, frozenOf, ICES, KINDS, sharesOf, WATER } from "./opacity.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -104,6 +105,7 @@ export interface Dust {
   leftAt(orbit: number): number;
   dipAt(orbit: number, height: number): number | undefined;
   madeIn(near: number, far: number): Made;
+  holdingOf?: Clumping["holdingOf"];
   iceAt(orbit: number): number;
 }
 
@@ -137,16 +139,63 @@ export interface Clumping {
   least: number;
   most: number;
   neededAt: (stokes: number, stirred: number) => number;
-  massOf: (gas: number, thick: number, height: number, turn: number) => number;
+  massOf: (falling: Falling) => number;
+  holdingOf?: ((made: number, first: number) => number) | undefined;
 }
 
-const CLUMP = { mass: 5e-5, dust: 0.02 };
+export interface Falling {
+  gas: number;
+  height: number;
+  orbit: number;
+  turn: number;
+  stokes: number;
+  stirred: number;
+}
 
-export function clumpOf(gas: number, thick: number, height: number, turn: number): number {
+interface Shaken {
+  stokes: number;
+  stirred: number;
+  laden: number;
+  wind: number;
+}
+
+const SELF = { share: 0.178, along: 1.5, stokes: 0.01, size: -0.05, laden: 1.06 };
+const DAMPED = { share: 0.29, laden: 0.59 };
+const KEPT = { share: 0.6, turn: (2 * Math.PI) / YEAR, rise: 0.135 };
+const NARROWING = { rounds: 20, close: 1e-9 };
+
+export function shakingOf({ stokes, stirred, laden, wind }: Shaken): {
+  own: number;
+  driven: number;
+} {
+  const sized = Real.pow(stokes / SELF.stokes, SELF.size);
+  return {
+    own: (SELF.share * wind * wind * sized) / Real.pow(laden, SELF.laden),
+    driven: ((DAMPED.share * stirred) / (stirred + stokes)) * Real.pow(laden, -DAMPED.laden),
+  };
+}
+
+export function clumpOf({ gas, height, orbit, turn, stokes, stirred }: Falling): number {
   const dense = gas / (Math.sqrt(2 * Math.PI) * height);
-  const pull = (4 * Math.PI * GRAVITY * dense) / (turn * turn);
-  const share = CLUMP.mass * Math.sqrt((thick / CLUMP.dust) * Math.PI * pull);
-  return share * dense * height * height * height;
+  const laden = 1 + (9 * turn * turn) / (4 * Math.PI * GRAVITY * dense);
+  const wind = (STEEP_PLAIN / 2) * (height / orbit);
+  const { own: up, driven } = shakingOf({ stokes, stirred, laden, wind });
+  const own = Real.cbrt(SELF.along * SELF.along) * up;
+  const eddy = Math.sqrt(stirred);
+  let wide = Math.sqrt(own + driven) / 3;
+  const passed = wide < eddy ? driven / (eddy * Real.cbrt(eddy)) : 0;
+  for (let round = 0; passed > 0 && round < NARROWING.rounds; round++) {
+    const root = Real.cbrt(wide);
+    const over = 9 * wide * wide - own - passed * wide * root;
+    const step = over / (18 * wide - (4 / 3) * passed * root);
+    wide -= step;
+    if (Math.abs(step) < NARROWING.close * wide) {
+      break;
+    }
+  }
+  const reach = wide * height;
+  const clump = (3 * reach * reach * reach * turn * turn) / GRAVITY;
+  return KEPT.share * Real.pow(turn / KEPT.turn, KEPT.rise) * clump;
 }
 
 export const CLUMPING: Clumping = {
@@ -155,6 +204,7 @@ export const CLUMPING: Clumping = {
   most: 1,
   neededAt,
   massOf: clumpOf,
+  holdingOf,
 };
 export const MIXED = 10;
 const WIND_BASE = 4;
@@ -758,11 +808,11 @@ export function dustOf(
     bodies[cell] += (whole[cell] - lying) * Real.log(body);
   };
 
-  const thickIn = (cell: number) => {
+  const thickIn = (cell: number, least = clumping.least) => {
     const top = tops[cell];
     const stirred = (stirs[cell] + stirs[cell + 1]) / 2;
     const { ratio, lean } = leanIn(cell);
-    const [low, high] = [Math.max(ratio, clumping.least / top), Math.min(1, clumping.most / top)];
+    const [low, high] = [Math.max(ratio, least / top), Math.min(1, clumping.most / top)];
     if (!(high > low) || !(lumps[cell] > 0)) {
       return { share: 0, size: clumping.least, needed: needing(clumping.least, stirred, cell) };
     }
@@ -771,9 +821,11 @@ export function dustOf(
     return { share, size, needed: needing(size, stirred, cell) };
   };
 
-  const bodyIn = (cell: number, column: number) => {
+  const bodyIn = (cell: number, size: number) => {
     const height = Math.sqrt(squaredSoundOf(heat[cell])) / turns[cell];
-    return clumping.massOf(gas[cell], column / gas[cell], height, turns[cell]);
+    const stirred = (stirs[cell] + stirs[cell + 1]) / 2;
+    const [orbit, turn] = [places[cell], turns[cell]];
+    return clumping.massOf({ gas: gas[cell], height, orbit, turn, stokes: size, stirred });
   };
 
   const clump = (span: number) => {
@@ -786,7 +838,7 @@ export function dustOf(
       if (solid[cell] > most) {
         const settling = clumping.pace * share * size * turns[cell];
         const left = Math.max(most / solid[cell], Real.exp(-settling * span));
-        bind(cell, (1 - left) * solid[cell], bodyIn(cell, solid[cell] * share));
+        bind(cell, (1 - left) * solid[cell], bodyIn(cell, size));
       }
     }
   };
@@ -804,7 +856,7 @@ export function dustOf(
       const joining = drivenOver(leastHeld / tops[cell], lean, ratio);
       const flux = round * inward * lumps[cell] * joining;
       const lasting = (traps.turns * 2 * Math.PI) / turns[cell];
-      const body = flux > 0 ? bodyIn(cell, thickIn(cell).needed) : 0;
+      const body = flux > 0 ? bodyIn(cell, thickIn(cell, leastHeld).size) : 0;
       if (flux * traps.share * lasting > body) {
         const height = Math.sqrt(squaredSoundOf(heat[cell])) / turns[cell];
         const share = -Real.expm1(
@@ -925,6 +977,7 @@ export function dustOf(
       rows.set(larges, shares.length * seats.length);
       return { time, rows };
     },
+    holdingOf: clumping.holdingOf,
     leftAt: (orbit) => leftAt?.(orbit) ?? 1,
     dipAt: (orbit, height) => {
       if (leftAt === undefined) {

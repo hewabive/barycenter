@@ -19,12 +19,14 @@ import {
   type CoreState,
   carriedBy,
   coreOf,
+  EMBRYO,
   emptyPlace,
   haltOf,
   type Medium,
   type Member,
   mediumOf,
   STABLE,
+  seedRingOf,
   weakenedOf,
   zoneOf,
 } from "./cores.ts";
@@ -170,7 +172,7 @@ interface Unborn extends Sown {
 }
 
 const SEEDS = {
-  embryo: 0.01 * EARTH_MASS,
+  embryo: EMBRYO,
   outer: 40 * ASTRONOMICAL_UNIT,
   apart: 10,
   misses: 100,
@@ -431,14 +433,10 @@ export function formingOf(
       before: { ...core.state },
     };
   };
-  const ringOf = (orbit: number): [near: number, far: number] => {
-    const half = zoneOf(orbit, SEEDS.embryo, star);
-    return [orbit - half, orbit + half];
-  };
   const outgrow = (entry: Entry) => {
     const { core, id, begun, rarity } = entry;
     const { orbit, solids, gas, time, eccentricity, inclination } = core.state;
-    const ring = ringOf(entry.ring);
+    const ring = seedRingOf(entry.ring, star);
     const [low, high] = [Math.max(ring[0], entry.near), Math.min(ring[1], entry.far)];
     if (!(orbit > ring[0] && orbit < ring[1] && high > low)) {
       return;
@@ -475,7 +473,7 @@ export function formingOf(
     const { orbit, rarity, id } = waiting;
     medium.fill(place, orbit, time);
     waiting.calm = bornStretchOf(place) || waiting.calm;
-    const [near, far] = ringOf(orbit);
+    const [near, far] = seedRingOf(orbit, star);
     const { body } = dust.madeIn(near, far);
     const lying = swarm.solidsIn(near, far);
     const heaviest = heaviestOf(lying, body, rarity);

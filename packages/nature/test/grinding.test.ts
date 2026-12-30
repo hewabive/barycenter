@@ -10,6 +10,7 @@ import {
   pebblesTakenOf,
   pieceOf,
   radiusOf,
+  seedRingOf,
   stoppingOf,
   wearingOf,
 } from "../src/cores.ts";
@@ -259,6 +260,23 @@ const drifted = (swarm: Swarm, eaters: Eater[]) => {
   assert.ok(Math.abs((strayed + boiled + adrift + sumOf(caught)) / milled - 1) < 1e-9);
   return { caught, strayed, adrift, milled };
 };
+
+test("the planetesimals of a place are as heavy as the one body that stands for what the ring of a seed has made there", () => {
+  const first = bodyOf(1e4);
+  const dust = {
+    ...dustOf((near, far) => ({ mass: ringOf(near, far, 1), body: first })),
+    holdingOf: (made: number, lightest: number) => Math.sqrt(made * lightest),
+  };
+  dust.advance(MEGAYEAR);
+  const swarm = swarmOf(dust, RINGS.near / 2, SUN_MASS, cloudOf(1));
+  swarm.takeIn();
+  for (const orbit of [4, 10, 20]) {
+    const [near, far] = [0.99 * orbit * AU, 1.01 * orbit * AU];
+    const standing = Math.sqrt(ringOf(...seedRingOf(orbit * AU, SUN_MASS), 1) * first);
+    const ratio = swarm.bodyIn(near, far) / standing;
+    assert.ok(Math.abs(ratio - 1) < 0.02, `${orbit} AU: ${ratio}`);
+  }
+});
 
 test("what is ground drifts inward past one core after another, each takes its share of what the outer ones leave, and the rest falls into the star", () => {
   const { strayed, milled } = drifted(groundIn(), [eaterAt(5 * AU, 0)]);

@@ -32,7 +32,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [disk-heat](disk-heat.md): heat and height of the gas
 - [disk-light](disk-light.md)
 - [disk-1d](disk-1d.md): the gas along its radius; [the gap some have](disk-gap.md)
-- [dust](dust.md): planetesimals, [of clumps](ring-planetesimals.md); [baking](baking.md)
+- [dust](dust.md): planetesimals, [of clumps](ring-planetesimals.md), [how heavy](first-bodies.md); [baking](baking.md)
 - [dry-rock](dry-rock.md): where inner rock is born
 - [cores](cores.md): one core in the gas
 - [off-round](off-round.md): how bodies lean, what it does
@@ -43,7 +43,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [envelope-loss](envelope-loss.md): gas lost as a disk clears and by hard light
 - [outflow-checks](outflow-checks.md): how close that comes
 - [struck-gas](struck-gas.md): gas a merger takes
-- [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, mergers
+- [forming](forming.md): many cores in one disk, seeds, mergers
 - [chains](chains.md): cores in resonance: when a chain catches, stretches, lets go, and crosses without gas
 - [chains-edge](chains-edge.md): chains where their gas ends
 - [forming-checks](forming-checks.md): against observed giants and NGPPS, its sheets

@@ -1,7 +1,7 @@
 # The planetesimals of clumps
 
-How pebbles that lie thick beside the gas fall together to planetesimals, in the ring of a gap and anywhere else, and what dust passes a gap. The gap is in [disk-gap](disk-gap.md), the dust and the planetesimals that traps make in [dust](dust.md), what becomes of them in [forming](forming.md).
-Code: `packages/nature/src/dust.ts` (`neededAt`, `clumpOf`, `CLUMPING`, `CELLS`).
+How pebbles that lie thick beside the gas fall together to planetesimals, in the ring of a gap and anywhere else, and what dust passes a gap. The gap is in [disk-gap](disk-gap.md), the dust and the planetesimals that traps make in [dust](dust.md), how heavy they are in [first-bodies](first-bodies.md), what becomes of them in [forming](forming.md).
+Code: `packages/nature/src/dust.ts` (`neededAt`, `CLUMPING`, `CELLS`).
 Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`.
 
 - One law holds in every cell of every disk, with a gap or without. Where pebbles lie thicker than they need to clump, a tenth of them turns to planetesimals in the time they take to settle (`CLUMPING`; Stammler and others 2019, their section 3.4).
@@ -35,15 +35,6 @@ Of the dust outside 5 AU, the share gone past a planet there after 0.1, 1 and 10
 - In ten runs in two dimensions of Pfeil and others (2025, their figures 6, 8 and 9), of 32 to 191 Earths at 5.2 AU, ours hold 0.57 to 1.5 times their dust from 2 to 5.2 AU after 0.53 million years where theirs hold over 0.2 Earths, 3 to 80 times where under 0.03 (computed here).
 - Of ours 0.01 to 0.02 lies between the planet and its ring from the first. Cells three times narrower and steps four times shorter move ours by under a quarter (tested).
 
-## How heavy a body is born
-
-- A clump falls together to 5·10^-5 (Z/0.02)^½ (πγ)^½ ρH³ (`CLUMP`; Liu and others 2020, their equation 12): ρ the gas in the middle, H its height, Z the pebbles beside the gas and γ = 4πGρ/Ω² the pull of the gas on itself beside that of the star. They fit it to the runs of five works, of Z 0.02 to 0.1 and γ 0.02 to 0.32 (their Table 1 and figure 4). Single runs lie within a factor of 3.4 of it (tested).
-- Traps make bodies of the same law at the dust that clumps need there, as they stand for clumps in gatherings too small for our cells (derived here).
-- So round a Sun bodies are born 150 km across at 0.3 to 1 AU, 640 at 2.1 to 3.3 and 1270 to 1570 from 6 to 40, round 0.2 Suns 210, 750 and 1040 to 1160, at 1 to 3.2 g/cm³ by their ice (32 smooth disks each, on the middle, computed here).
-- The belt asks for bodies born 100 to several 100 km across, perhaps 1000 (Morbidelli and others 2009b): ours are held to 100 to 1000 (tested). Weidenschilling (2011) makes the belt from bodies of 0.05 to 0.2 km too, if grains stick to that size in nearly still gas. Ours break long before.
-- One mass stands for all a clump makes but the seed ([forming](forming.md)): most is in the heaviest (Abod and others 2019).
-- The mass Abod and others (2019, their equation 23) read from their runs goes as the cube of the pebbles' surface. Those runs hold Z at 0.1, γ at 0.02 and the Stokes number at 0.05, and try the headwind alone, so nothing in them tests the cube. In our gas it would give bodies of 1600 to 5600 km across from 1 to 25 AU (one disk, computed here).
-
 ## Known wrong
 
 - **Gaps of heavy bodies are too empty.** Of the light of the ring they leave less than those Zhang and others (2018, their equations 22 to 24 and tables 1 and 2) print from runs in two dimensions, and they are wider, though in the gas ours are as wide as theirs within a quarter (tested). On their disk, 0.07 high at the planet, after 1000 turns, for grains up to 0.1 mm with a Stokes number of 0.016 there, in one dimension and blurred as theirs (computed here):
@@ -57,8 +48,6 @@ Of the dust outside 5 AU, the share gone past a planet there after 0.1, 1 and 10
 
 - So the dust parts us, not the gas, though growing grains pass ours much as theirs (above). Gaps in the gas are 2.8 times as deep as theirs where a tenth of it or more is left.
 - Light bodies hold pebbles off too soon: the pressure turns beyond 4.8 Earths where the gas is 0.044 high and stirred by 3·10^-4, for 14 by Bitsch and others (2018, their equations 10 and 11), beyond 14 for 25 at 0.05 and 10^-3 (computed here).
-- **Small bodies far out.** Bright disks of debris would hold 1000 to 10 000 Earths if their bodies reached 200 km, so theirs are of some kilometres (Krivov and Wyatt 2021). Ours are born 1500 km across at 40 to 80 AU round a Sun, though only 1 Earth of them (32 disks, on the middle, computed here).
-
 - **The small grains of the inner disk.** Morbidelli and others (2022) let grains clump once they weigh half as much as the gas in the middle, however small, and make 4.5 Earths at 0.75 to 0.9 AU so. In ours nothing holds small grains so: from 0.2 to 5 AU all dust weighs, by surface, 0.010 to 0.016 of the gas at most in the first 0.45 million years (the middle of 12 smooth disks each round 0.2, 0.5 and 1 Suns, computed here).
 - Dust does not push the gas back, by which much of it would slow its own fall (Drążkowska and others 2016).
 - **Seeds at the ice line of light stars.** In the disk Schoonenberg and others (2019) give TRAPPIST-1 our clumping makes none without the traps (computed here), where theirs makes 1.4 Earths. Two things part us: grains break here at 2 m/s for their 10 where wet and 3 where dry, and the push above is missing.

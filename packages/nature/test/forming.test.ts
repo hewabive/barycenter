@@ -238,12 +238,13 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
   }
 });
 
-test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the factor 2 of the cores' page", async (t) => {
-  const { cloud: drawn, gas } = sunOf(3802, SUN);
-  const cloud = { ...drawn, iron: drawn.iron + Math.log10(6) };
+test("the lone cores of disk 3802, and of three disks where one eats an Earth of planetesimals, eat within 15 percent of what they eat at steps 8 times shorter, inside the factor 2 of the cores' page", async (t) => {
   const eaten: number[] = [];
-  for (const luck of [1, 2, 3, 4, 5, 6]) {
-    await t.test(`luck ${luck}`, () => {
+  const lone = [1, 2, 3, 4, 5, 6].map((luck) => [3802, luck]);
+  for (const [seed, luck] of [...lone, ...[9, 13, 15].map((heavy) => [heavy, 4])]) {
+    await t.test(`disk ${seed}, luck ${luck}`, () => {
+      const { cloud: drawn, gas } = sunOf(seed, SUN);
+      const cloud = { ...drawn, iron: drawn.iron + Math.log10(6) };
       const [usual, short] = [1, 1 / 8].map((stepShare) => {
         const [body] = formingOf(gas, SUN.mass, cloud, { luck, count: 1, stepShare }).bodies;
         return body.solids - body.pebbles;
@@ -252,7 +253,7 @@ test("the lone core of disk 3802 eats within 15 percent of what it eats at steps
       assert.ok(near(usual, short, 0.15), `${usual / EARTH_MASS} against ${short / EARTH_MASS}`);
     });
   }
-  assert.ok(eaten.filter((mass) => mass > 0.1).length >= 3 && Math.max(...eaten) > 0.5, `${eaten}`);
+  assert.ok(eaten.filter((mass) => mass > 0.95).length >= 3, `${eaten}`);
 });
 
 test("what the gas has lost is read where a body stands within a step, not where the step found it, and inside the edge, where it had none, none is lost", () => {

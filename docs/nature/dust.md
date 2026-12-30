@@ -1,7 +1,7 @@
 # Dust and planetesimals
 
 How the dust of a disk lands with its gas, grows into pebbles, drifts, and becomes planetesimals where held up. What cores take is in [cores](cores.md), the gas in [disk-birth](disk-birth.md) and [disk-1d](disk-1d.md), rock near the star in [dry-rock](dry-rock.md), rings in [ring-planetesimals](ring-planetesimals.md).
-Code: `packages/nature/src/dust.ts` (`dustOf`, `clumpOf`, `TRAPS`), `opacity.ts` (`sharesOf`, `frozenOf`), `grains.ts` (`millOf`, `growthOf`, `GRAINS`), `swarm.ts` (`swarmOf`, `beltsOf`).
+Code: `packages/nature/src/dust.ts` (`dustOf`, `TRAPS`), `opacity.ts` (`sharesOf`, `frozenOf`), `grains.ts` (`millOf`, `growthOf`, `GRAINS`), `swarm.ts` (`swarmOf`, `beltsOf`).
 Tests: `packages/nature/test/dust.test.ts`, `grains.test.ts`, `forming.test.ts`.
 
 ## The dust

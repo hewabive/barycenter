@@ -362,6 +362,16 @@ export const seedOf = (orbit: number, edge: number): Seed => ({
 export const zoneOf = (orbit: number, mass: number, star: number) =>
   PLANETESIMALS.zone * orbit * Real.cbrt(mass / (3 * star));
 
+export const EMBRYO = 0.01 * EARTH_MASS;
+
+export const seedRingOf = (orbit: number, star: number): [near: number, far: number] => {
+  const half = zoneOf(orbit, EMBRYO, star);
+  return [orbit - half, orbit + half];
+};
+
+export const standingOf = (dust: Dust, orbit: number, first: number, star: number) =>
+  dust.holdingOf?.(dust.madeIn(...seedRingOf(orbit, star)).mass, first) ?? first;
+
 export interface Member {
   mass: number;
   orbit: number;
@@ -1475,7 +1485,8 @@ export function mediumOf(disk: GasDisk, star: number, dust?: Dust, beside?: Besi
       ? {}
       : {
           solidsIn: (near: number, far: number) => dust.madeIn(near, far).mass,
-          bodyIn: (near: number, far: number) => dust.madeIn(near, far).body,
+          bodyIn: (near: number, far: number) =>
+            standingOf(dust, Math.sqrt(near * far), dust.madeIn(near, far).body, star),
         }),
     fill: (place, orbit, time) => {
       disk.readAt(orbit, time, place);

@@ -1,6 +1,14 @@
 import { type Stuff, waterKept } from "./baking.ts";
 import type { Mixture } from "./cloud.ts";
-import { bulkOf, emptyPlace, type Place, pieceOf, radiusOf, stoppingOf } from "./cores.ts";
+import {
+  bulkOf,
+  emptyPlace,
+  type Place,
+  pieceOf,
+  radiusOf,
+  standingOf,
+  stoppingOf,
+} from "./cores.ts";
 import type { Dust } from "./dust.ts";
 import { EARTH_MASS, GRAVITY, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -143,8 +151,8 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
   const isIcy = FREEZING.map((freezing) => solidsOf(mixture, freezing).water > 0);
   const [rock, wet, whole] = [dryBand, wetBand, coldBand].map((band) => dustIn[band]);
   const pieces = FREEZING.map(() => new Float64Array(cells));
-  const [bodies, toldBodies, toldWater, toldCold] = Array.from(
-    { length: 4 },
+  const [bodies, standing, toldBodies, toldWater, toldCold] = Array.from(
+    { length: 5 },
     () => new Float64Array(cells),
   );
   const place = emptyPlace();
@@ -318,7 +326,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
       for (let cell = cellOf(near); cell <= last; cell++) {
         const lying = partOf(cell, near, far) * held[cell];
         mass += lying;
-        sum += lying * bodies[cell];
+        sum += lying * standing[cell];
       }
       return mass > 0 ? Real.exp(sum / mass) : 0;
     },
@@ -384,7 +392,8 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         const coldFresh = fresh * ofCold;
         wetMade[cell] += wetFresh;
         coldMade[cell] += coldFresh;
-        const single = Real.exp(body);
+        const single = standingOf(dust, middles[cell], Real.exp(bodies[cell]), star);
+        standing[cell] = Real.log(single);
         const wetDried = wetFresh > 0 ? wetFresh * (1 - wetKept(hour, single)) : 0;
         const coldDried = coldFresh > 0 ? coldFresh * (1 - coldKept(hour, single)) : 0;
         wetGone[cell] += wetDried;

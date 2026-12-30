@@ -5,7 +5,7 @@ import { bornStretchOf, emptyPlace, type Medium, type Place } from "../src/cores
 import type { Dust } from "../src/dust.ts";
 import { type Forming, formingOf, type Sown } from "../src/forming.ts";
 import { solidsIn } from "../src/gathering.ts";
-import { heaviestOf } from "../src/heaviest.ts";
+import { heaviestOf, holdingOf } from "../src/heaviest.ts";
 import { type GasDisk, heightOf } from "../src/nebula.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, SUN_MASS, YEAR } from "../src/physics.ts";
 import { FREEZING } from "../src/solids.ts";
@@ -141,13 +141,25 @@ test("planetesimals made beside a seed are born calm and calm those it has stirr
   }
 });
 
-test("the heaviest body follows the tapered law of Schäfer and others 2017 with the slopes Lorek and Johansen 2022 give it, for all the mass of its ring", () => {
-  const above = (mass: number) => mass ** -0.6 * Math.exp(-(mass ** 0.4));
-  let whole = 0;
-  for (let at = -30; at < 12; at += 1e-3) {
-    whole += 1e-3 * Math.exp(at) * above(Math.exp(at));
+test("the heaviest body follows the tapered law that Li and others 2019 read from their first run, for all the mass of its ring, and half of that mass lies under the body that stands for it", () => {
+  const above = (mass: number) => mass ** -0.036 * Math.exp(-(mass ** 0.298));
+  const stride = 1e-3;
+  const under = (most: number) => {
+    let sum = 0;
+    for (let at = -30; at < Math.log(most); at += stride) {
+      sum += stride * Math.exp(at) * above(Math.exp(at));
+    }
+    return sum - most * above(most);
+  };
+  const whole = under(1e9);
+  for (const made of [1e2, 1e3, 1e4, 1e6]) {
+    const most = Math.max(1, heaviestOf(7 * made, 7, 1) / 7);
+    const half = under(holdingOf(7 * made, 7) / 7) / under(most);
+    assert.ok(Math.abs(half - 0.5) < 0.005, `${made}: ${half}`);
   }
-  for (const made of [10, 100, 1000]) {
+  assert.equal(holdingOf(0, 1), 0);
+  assert.ok(holdingOf(1, 1) > 0.1 && holdingOf(1, 1) < 1);
+  for (const made of [1000, 1e4, 1e6]) {
     for (const rarity of [0.1, Math.LN2, 2]) {
       const heaviest = heaviestOf(7 * made, 7, rarity) / 7;
       assert.ok(heaviest < made);
@@ -180,10 +192,10 @@ test("a seed is as heavy as the law makes the heaviest of its ring, however its 
 });
 
 test("where a ring makes a heavier body than its seed has grown to, the old seed lies down with its ice: solids and ice of every band close, and the record starts with the new one", () => {
-  const [orbit, body, end] = [20 * AU, 1e-3, 1e6 * YEAR];
+  const [orbit, body, end] = [20 * AU, 3e-5, 1e6 * YEAR];
   const lots = [0.1, 0.35, 0.6, 0.85];
   const solids = (time: number) => 5 * lots.filter((lot) => time >= lot * end).length;
-  const sheet = { orbit, gas: 20, body, start: [], end, solids, flux: (5e-6 * EARTH_MASS) / YEAR };
+  const sheet = { orbit, gas: 20, body, start: [], end, solids, flux: (1e-6 * EARTH_MASS) / YEAR };
   const bandAt = (heat: number) => FREEZING.findIndex((freezing) => heat <= freezing);
   const [icy, dry] = [bandAt(LOREK.heat * 20 ** -LOREK.cooling), bandAt(200)];
   for (const step of [1, 0.5]) {
@@ -214,7 +226,7 @@ test("where a ring makes a heavier body than its seed has grown to, the old seed
 });
 
 test("a ring bears only the heaviest of what still lies in it: beside a core that eats it empty none is born, however much it has made, and one born before is not born again, and solids close", () => {
-  const [orbit, body, end] = [0.3 * AU, 2.2e-5, 1e6 * YEAR];
+  const [orbit, body, end] = [0.3 * AU, 6.6e-6, 1e6 * YEAR];
   const solids = (time: number) => 10 * (1 + time / end);
   const eater = { mass: 10 * EARTH_MASS, orbit: 1.055 * orbit };
   for (const step of [1, 0.5]) {
@@ -241,7 +253,7 @@ test("a ring bears only the heaviest of what still lies in it: beside a core tha
 });
 
 test("a seed laid back is drawn anew once, as heavy as the law makes the heaviest of all its ring has made though cells of the ring are cut, and never lighter than it had grown: with pebbles it keeps what it ate, and solids close", () => {
-  const [orbit, body, end, top] = [20 * AU, 1e-3, 3e5 * YEAR, 5];
+  const [orbit, body, end, top] = [20 * AU, 1e-4, 3e5 * YEAR, 5];
   const half = 5 * orbit * Math.cbrt((0.01 * EARTH_MASS) / (3 * SUN_MASS));
   const ring = Math.PI * ((orbit + half) ** 2 - (orbit - half) ** 2);
   const solids = (time: number) => top * (0.8 + 0.2 * Math.min(1, time / end));

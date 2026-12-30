@@ -10,6 +10,7 @@ import {
   type Dust,
   drawnGapOf,
   dustOf,
+  type Falling,
   GAPS,
   gapOf,
   gappedOf,
@@ -17,12 +18,14 @@ import {
   leastHeldBy,
   liftedOf,
   neededAt,
+  shakingOf,
   sharesOf,
   sweptOf,
   TRAPS,
   wallOf,
 } from "../src/dust.ts";
 import { GRAINS, gustsOf, stokesOf, underOf } from "../src/grains.ts";
+import { heaviestOf } from "../src/heaviest.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
@@ -863,32 +866,93 @@ test("grains need as much dust to fall together in stirred gas as in the runs of
   }
 });
 
-test("a clump falls together to the mass of the law of Liu and others 2020 (their equation 13), within a factor of 3.4 of what single runs give and under the largest bodies of others, as their Table 1 lists them", () => {
-  const height = 0.05 * AU;
-  const turn = Math.sqrt((GRAVITY * 0.1 * SUN_MASS) / AU ** 3);
-  const madeAt = (thick: number, pull: number) => {
-    const dense = (pull * turn * turn) / (4 * Math.PI * GRAVITY);
-    const mass = clumpOf(Math.sqrt(2 * Math.PI) * dense * height, thick, height, turn);
-    return { mass, unit: dense * height ** 3 };
-  };
-  const { mass } = madeAt(0.02, 1 / Math.PI);
-  assert.ok(Math.abs(mass / (5e-6 * EARTH_MASS) - 1) < 0.06, `${mass / EARTH_MASS}`);
-  for (const [thick, pull, theirs] of [
-    [0.02, 0.1, 9.1e-5],
-    [0.1, 0.05, 4.1e-5],
-    [0.02, 0.05, 2.7e-5],
+test("pebbles that fall through calm gas are spread up and down as in the middle run of each of five works, within a factor of 1.8", () => {
+  for (const [stokes, load, wind, spread] of [
+    [0.01, 1.27, 0.05, 1.1e-6],
+    [0.01, 3.64, 0.05, 1.21e-6],
+    [0.0056, 0.769, 0.025, 2.37e-7],
+    [0.005, 1.48, 0.05, 9.11e-7],
+    [0.4, 45.1, 0.05, 3.07e-6],
   ]) {
-    const { mass, unit } = madeAt(thick, pull);
-    const ratio = mass / unit / theirs;
-    assert.ok(ratio > 1 / 3.4 && ratio < 3.4, `${thick} ${pull}: ${ratio}`);
+    const { own, driven } = shakingOf({ stokes, stirred: 0, laden: 1 + load, wind });
+    const ratio = spread / stokes / own;
+    assert.equal(driven, 0);
+    assert.ok(ratio > 1 / 1.8 && ratio < 1.8, `${stokes} under ${load}: ${ratio}`);
   }
-  for (const [pull, largest] of [
-    [0.1, 4.5e-4],
-    [0.05, 2.4e-4],
-    [0.02, 2e-4],
+});
+
+test("what clumps is asked its mass by the grains that fall together, never larger than the largest there, and by the gas that stirs them", () => {
+  const least = Math.min(CLUMPING.least, leastHeldBy(TRAPS));
+  const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+  for (const [stirring, rock, share] of [
+    [1e-3, 0.005, TRAPS.share],
+    [1e-5, 0.02, 0],
   ]) {
-    const { mass, unit } = madeAt(0.02, pull);
-    assert.ok(mass / unit < largest, `${pull}`);
+    const [level, asked] = [lenzLevel(stirring), [] as Falling[]];
+    const massOf = (falling: Falling) => {
+      asked.push(falling);
+      return clumpOf(falling);
+    };
+    const dust = dustOf(level, SUN_MASS, [rock, rock, 0, 0], {
+      traps: { ...TRAPS, share },
+      clumping: { ...CLUMPING, massOf },
+      stirring,
+    });
+    let told = 0;
+    for (let time = 0.02 * MEGAYEAR; time < 0.4 * MEGAYEAR; time += 0.02 * MEGAYEAR) {
+      dust.advance(time);
+      asked.length = 0;
+      dust.advance(time + YEAR);
+      for (const { orbit, turn, stokes, stirred } of asked) {
+        level.readAt(orbit, time, place);
+        const most = stokesOf(dust.grainsAt(orbit).largest, GRAINS.bulk.rocky, place.surface);
+        assert.ok(stokes >= 0.99 * least && stokes < 1.05 * most, `${orbit / AU} AU: ${stokes}`);
+        assert.ok(Math.abs((turn * turn * orbit ** 3) / (GRAVITY * SUN_MASS) - 1) < 1e-9);
+        assert.ok(Math.abs(stirred / stirring - 1) < 1e-9, `${stirred}`);
+        told++;
+      }
+    }
+    assert.ok(told > 100, `${told}`);
+  }
+});
+
+test("in stirred gas pebbles stand as high as in the runs of Lim and others 2024 (their Table 1), whose load of dust stills the gas, within a fifth", () => {
+  for (const [stokes, power, load, height] of [
+    [0.01, -4, 1.48, 0.047],
+    [0.01, -4, 4.958, 0.037],
+    [0.01, -3.5, 7.673, 0.052],
+    [0.01, -3, 4.483, 0.094],
+    [0.02, -4, 4.073, 0.025],
+    [0.03, -4, 3.076, 0.021],
+    [0.03, -3.5, 2.929, 0.035],
+    [0.03, -3, 1.881, 0.066],
+    [0.1, -3.5, 1.244, 0.022],
+    [0.1, -3, 1.308, 0.04],
+  ]) {
+    const { driven } = shakingOf({ stokes, stirred: 10 ** power, laden: 1 + load, wind: 0.05 });
+    const ratio = Math.sqrt(driven) / height;
+    assert.ok(Math.abs(ratio - 1) < 0.2, `${stokes} at 10^${power}: ${ratio}`);
+  }
+});
+
+test("the heaviest body of all that fell together is that of the three runs of Simon and others 2017, within a factor of 5, and more stirring makes a clump heavier and never lighter than calm gas", () => {
+  const height = 0.05 * AU;
+  const orbit = (2.75 / 2) * AU;
+  const turn = (2 * Math.PI) / YEAR;
+  const unit = (1e-9 * (turn * turn * height ** 3)) / GRAVITY;
+  const dense = (0.05 * turn * turn) / (4 * Math.PI * GRAVITY);
+  const gas = Math.sqrt(2 * Math.PI) * dense * height;
+  for (const [stokes, all, fell, largest] of [
+    [0.006, 39900, 0.1, 450],
+    [0.3, 7980, 0.4, 560],
+    [2, 39900, 0.7, 1480],
+  ]) {
+    const [calm, gentle, shaken] = [0, 1e-4, 1e-3].map((stirred) =>
+      clumpOf({ gas, height, orbit, turn, stokes, stirred }),
+    );
+    const ratio = heaviestOf(all * fell * unit, calm, Math.LN2) / (largest * unit);
+    assert.ok(ratio > 1 / 5 && ratio < 1, `${stokes}: ${ratio}`);
+    assert.ok(calm < gentle && gentle < shaken, `${stokes}: ${calm} ${gentle} ${shaken}`);
   }
 });
 
