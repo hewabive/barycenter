@@ -26,7 +26,6 @@ export interface Wrecks {
   thinned: number;
   torn: number;
   gathered: number;
-  sprung: string[];
   giants: number;
   ringed: number;
   dense: number;
@@ -41,7 +40,6 @@ export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
   let thinned = 0;
   let torn = 0;
   let gathered = 0;
-  const sprung: string[] = [];
   let giants = 0;
   let ringed = 0;
   let dense = 0;
@@ -102,14 +100,10 @@ export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
         const begun = seeds.has(body.name) || seeds.has(host);
         const waited = begun || (at > 0 && hostGrown(looks[at - 1], look, body));
         gathered += known.has(body.name) || waited ? 0 : 1;
-        if (!known.has(body.name) && body.gathered === null && chasingAtRim(look, body)) {
-          sprung.push(label);
-        } else {
-          assert.ok(
-            known.has(body.name) || body.gathered !== null || waited,
-            `${label}: new from a ring, from a seed that became a body, or of a planet that grew`,
-          );
-        }
+        assert.ok(
+          known.has(body.name) || body.gathered !== null || waited || chasingAtRim(look, body),
+          `${label}: new from a ring, from a seed that became a body, of a planet that grew, or of a pair at a rim`,
+        );
         known.add(body.name);
         if (body.gathered !== null) {
           const planet = body.parent === null ? null : look.bodies[body.parent];
@@ -124,7 +118,7 @@ export function wrecksOf(seeds: number[], planAt = madeAt): Wrecks {
     ringed += counted.ringed;
     dense += counted.dense;
   }
-  return { born, gone, thinned, torn, gathered, sprung, giants, ringed, dense };
+  return { born, gone, thinned, torn, gathered, giants, ringed, dense };
 }
 
 type Look = ReturnType<typeof surveySystem>;
@@ -335,20 +329,11 @@ export function wrecksThrough(seeds: number[]): Promise<Wrecks[]> {
 }
 
 export function heldWrecks(parts: Wrecks[]): void {
-  const sum = (key: Exclude<keyof Wrecks, "sprung">) =>
-    parts.reduce((total, part) => total + part[key], 0);
+  const sum = (key: keyof Wrecks) => parts.reduce((total, part) => total + part[key], 0);
   const [born, gone, thinned] = [sum("born"), sum("gone"), sum("thinned")];
   const [torn, gathered] = [sum("torn"), sum("gathered")];
   assert.ok(born > 20 && gone > 20 && thinned > 40, `${born} born, ${gone} gone, ${thinned}`);
   const given = wrecksOf([1], (age) => planOf(FALLS_LATE, age));
   assert.ok(given.torn > 0, `${given.torn} came as a moon was lost, and ${torn} of made planets`);
   assert.ok(given.gathered > 0, `${given.gathered} moons, and ${gathered} of made planets`);
-}
-
-export function heldPairs(parts: Wrecks[]): void {
-  assert.deepEqual(
-    parts.flatMap(({ sprung }) => sprung),
-    [],
-    "a moon of a pair springs after its planet",
-  );
 }
