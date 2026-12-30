@@ -1,56 +1,56 @@
 {
   "held": {
     "detail-lone": {
-      "most": 18,
-      "cause": "#809: names are dealt in the order of the drafts, moons already lost among them, and in seed 92 one such moon stands at detail 2 and not at 1. So its bodies, the same at both, have other names, and the census pairs bodies by name. Without that system 0 are left."
-    },
-    "detail-heat": {
-      "most": 66,
-      "cause": "#809: names are dealt in the order of the drafts, moons already lost among them, and in seed 92 one such moon stands at detail 2 and not at 1. So its bodies, the same at both, have other names, and the census pairs bodies by name. 17 of the 66 are pairs of that kind; without that system 49 are left. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Over all 1500 systems but that one 270 bodies part by over 5 K, where 265 did before and the number of each kind gives 259. Of the 49 here nine are small worlds of seed 141, read 2.5 million years after its disk was born, and 22 stand over 1000 K, 5 to 56 K apart. In five, seeds 83, 101, 109, 121 and 126, the last air of a small world is gone at one detail and not yet at the other at the age read. Not traced: the other 13."
-    },
-    "detail-class": {
-      "most": 31,
-      "cause": "#809: names are dealt in the order of the drafts, moons already lost among them, and in seed 92 one such moon stands at detail 2 and not at 1. So its bodies, the same at both, have other names, and the census pairs bodies by name. 19 of the 31 are pairs of that kind; without that system 12 are left. In four of these, seeds 83, 101, 121 and 126, the last air of a small world is gone at one detail and not yet at the other at the age read (#45). Two, seeds 105 and 125, stand 2 and 3 K apart at the edge between two kinds of frozen world, and one, seed 179, is read 1.6 million years after its disk was born, its sea frozen at detail 1 and open at 2. Not traced: the other five, seeds 14, 52, 66, 124 and 198."
-    },
-    "detail-life": {
-      "most": 6,
-      "cause": "#809: names are dealt in the order of the drafts, moons already lost among them, and in seed 92 one such moon stands at detail 2 and not at 1. So its bodies, the same at both, have other names, and the census pairs bodies by name. Five of the 6 are pairs of that kind; without that system 1 is left, a snowball world of seed 142 alive at one detail alone. Not traced: why it is."
-    },
-    "detail-oxygen": {
       "most": 0,
       "cause": "none is counted"
     },
+    "detail-heat": {
+      "most": 39,
+      "cause": "The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Ten of the 39 are small worlds of seed 141, read 2.5 million years after its disk was born, and seven lie in seed 92. Eighteen stand over 1000 K, 5 to 162 K apart. In two, seeds 80 and 92, one detail leaves a sea open or ice where the other leaves steam or a sea. Not traced: the rest."
+    },
+    "detail-class": {
+      "most": 11,
+      "cause": "The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Three lie in seed 105 at 139 to 165 K, 1 to 3 K apart at the edge between two kinds of frozen world, and one each in seeds 83 and 124 at such an edge. In seeds 80 (one of its two) and 92 one detail stands colder by 119 and 56 K, and in seed 84 the last air is gone at detail 2 and not at 1 (#45). Not traced: those of seeds 66 and 171 and the other of seed 80."
+    },
+    "detail-life": {
+      "most": 3,
+      "cause": "The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. One each in seeds 80, 105 and 124, all three among those that part in kind: a sea at detail 1 under steam at detail 2, and two frozen worlds at the edge of two kinds."
+    },
+    "detail-oxygen": {
+      "most": 1,
+      "cause": "The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. It is the world of seed 80 that lives at detail 1 and lies under steam at detail 2. Not traced: why the two part."
+    },
     "detail-unsettled": {
-      "most": 38,
-      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Ten of the 38 lie in seed 141, 2.5 million years old, and four in seeds 138 and 179, under 2 million years old. One lies in seed 92, whose names part (#809). Eighteen, some of them in those systems, are steam or oxygen worlds whose heat goes on as the step halves. One, in seed 91, is a planet whose last oxygen the rock takes up in coarse steps and not in fine ones: 26 bar at detail 4, none at 1 and 2. Not traced: the rest."
+      "most": 28,
+      "cause": "The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Twelve of the 28 lie in seed 141, 2.5 million years old, three in seed 179 and four in seed 92. Not traced: the rest."
     },
     "detail-turned-1": {
-      "most": 2,
-      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 3,
+      "cause": "One each in seeds 92, 108 and 125. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: why each turns."
     },
     "detail-spiked-other-1": {
-      "most": 49,
-      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 47,
+      "cause": "The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-2": {
-      "most": 1,
-      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 3,
+      "cause": "One each in seeds 92, 108 and 125. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: why each turns."
     },
     "detail-spiked-other-2": {
-      "most": 52,
-      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 50,
+      "cause": "The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-4": {
-      "most": 4,
-      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 1,
+      "cause": "In seed 125. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: why it turns."
     },
     "detail-spiked-other-4": {
-      "most": 52,
-      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 65,
+      "cause": "The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "laying": {
-      "most": 2,
-      "cause": "Seeds 108 and 410 at detail 1. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: why the ice laid over a sea finds no rest there."
+      "most": 3,
+      "cause": "Seeds 92, 1225 and 1451 at detail 1. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: why the ice laid over a sea finds no rest there."
     },
     "leaving": {
       "most": 0,
@@ -125,8 +125,8 @@
       "cause": "none is counted"
     },
     "fled-nitrogen": {
-      "most": 0,
-      "cause": "none is counted"
+      "most": 1,
+      "cause": "In seed 125. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: which step of it does."
     },
     "nights": {
       "most": 0,
@@ -137,12 +137,12 @@
       "cause": "the first count held"
     },
     "sea-heat": {
-      "most": 26,
-      "cause": "#739: the heat a step reads for its sea and the heat it gives stay apart, as the rounds go round between an open sea and ice, or between two heats of an open sea. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 28,
+      "cause": "#739: the heat a step reads for its sea and the heat it gives stay apart, as the rounds go round between an open sea and ice, or between two heats of an open sea. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "steps": {
-      "most": 3,
-      "cause": "The walk of heat of a body runs out of its 4000 steps in seeds 631, 669 and 1265, as in #793. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: which body it is in each, and whether meetings with neighbors do it here too."
+      "most": 1,
+      "cause": "The walk of heat of a body runs out of its 4000 steps in seed 1405, as in #793. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: which body it is."
     },
     "heat-balance": {
       "most": 0,
@@ -165,8 +165,8 @@
       "cause": "the first count held"
     },
     "outflow": {
-      "most": 5,
-      "cause": "#735: the gas of a core of some hundredths of an Earth comes to rest and stirs again by turns, so its walk runs out of steps. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 1,
+      "cause": "In seed 123, at each detail. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: which body it is."
     },
     "envelope": {
       "most": 0,
@@ -181,12 +181,12 @@
       "cause": "none is counted"
     },
     "held-carbon": {
-      "most": 43,
-      "cause": "A climate laid at a held carbon runs out of rounds, or goes from ice to sea and back. A miss counts only with the step that is kept, so no draft is among these. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 47,
+      "cause": "A climate laid at a held carbon runs out of rounds, or goes from ice to sea and back. A miss counts only with the step that is kept, so no draft is among these. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "held-turning": {
-      "most": 6,
-      "cause": "A climate laid at a held carbon goes from ice to sea and back until its rounds end. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 8,
+      "cause": "A climate laid at a held carbon goes from ice to sea and back until its rounds end. The grains of a trap and the outflow of hot planets are reckoned otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "deck": {
       "most": 0,
