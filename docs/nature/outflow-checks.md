@@ -21,18 +21,18 @@ Tests: `packages/nature/test/boiling.test.ts`, `world.test.ts`.
 
 ## Where the path is let go
 
-How much faster than the longest step the gas must settle for its path to be left for the balance (`handed`) is set by the error against a judge: a walk with steps four times finer, its label followed in full and the heat at its top found with its light in every step. On 1190 walks, in the disk and after blows, that the judge ends, the difference in the gas kept, root mean square and at most, in percent, by the share of the core that the gas is (computed here):
+How much faster than the longest step the gas must settle for its path to be left for the balance (`handed`) is set by the error against a judge: a walk with steps four times finer, its label followed in full and the heat at its top found with its light in every step. On 5747 walks, in the disk and after blows, that the judge ends, the difference in the gas kept, root mean square and at most, in percent, by the share of the core that the gas is (computed here):
 
-| `handed`     | over 10^-3 | 10^-4 to 10^-3 | 10^-5 to 10^-4 | 10^-7 to 10^-5 | not ended, of 1205 |
+| `handed`     | over 10^-3 | 10^-4 to 10^-3 | 10^-5 to 10^-4 | 10^-7 to 10^-5 | not ended, of 5752 |
 | ------------ | ---------- | -------------- | -------------- | -------------- | ------------------ |
-| 1            | 1.0, 6     | 2.0, 7         | 2.4, 18        | 3.6, 20        | 0                  |
-| 3            | 0.9, 5     | 2.0, 7         | 2.1, 13        | 3.0, 14        | 0                  |
-| 10           | 0.7, 3     | 1.8, 6         | 2.1, 13        | 3.3, 18        | 0                  |
-| 30           | 0.7, 3     | 1.8, 6         | 2.0, 13        | 3.7, 16        | 0                  |
-| 100          | 0.7, 3     | 1.6, 6         | 2.0, 13        | 2.6, 11        | 0                  |
-| never let go | 0.7, 3     | 1.4, 6         | 1.6, 13        | 2.1, 14        | 27                 |
+| 1            | 0.5, 8     | 0.7, 11        | 1.6, 18        | 2.8, 32        | 0                  |
+| 3            | 0.5, 8     | 0.7, 11        | 1.6, 21        | 2.7, 32        | 0                  |
+| 10           | 0.5, 8     | 0.7, 11        | 1.6, 21        | 2.7, 32        | 0                  |
+| 30           | 0.5, 8     | 0.6, 9         | 1.6, 21        | 2.5, 32        | 0                  |
+| 100          | 0.5, 8     | 0.5, 9         | 1.5, 21        | 2.6, 32        | 0                  |
+| never let go | 0.5, 8     | 0.5, 9         | 1.5, 21        | 2.2, 26        | 5                  |
 
-All lie far within the factor of two; 100 is taken as the nearest to the judge that ends every one of these walks.
+All lie far within the factor of two; of those that end every one of these walks, 100 is the nearest to the judge where over 10^-5 of the core is gas.
 
 A step may end at any label the table of adiabats holds. Gas let go of its path stands in balance at the end of the step, however many labels that lies from where it began: a bound on the way it may go in a step would leave its heat unbalanced and its cooling to the length of the steps. Of two balances a step takes one to which heat gained or lost leads back. So the last thin gas of a small hot planet leaves with its disk at a step and at an eighth of it (tested).
 
@@ -42,14 +42,14 @@ Under 10^-4 of the core in gas (`scant`) a step takes more of it, as that share 
 
 | power, from | over 10^-3 | 10^-4 to 10^-3 | 10^-5 to 10^-4 | 10^-7 to 10^-5 | thousands of steps |
 | ----------- | ---------- | -------------- | -------------- | -------------- | ------------------ |
-| 0           | 0.7, 3     | 1.6, 6         | 1.8, 13        | 3.0, 17        | 324                |
-| 0.15, 10^-4 | 0.7, 3     | 1.6, 6         | 1.9, 13        | 2.9, 14        | 196                |
-| 0.25, 10^-4 | 0.7, 3     | 1.6, 6         | 2.0, 13        | 2.6, 11        | 163                |
-| 0.35, 10^-4 | 0.7, 3     | 1.6, 6         | 2.1, 13        | 4.6, 20        | 146                |
-| 0.5, 10^-4  | 0.7, 3     | 1.6, 6         | 2.2, 14        | 7.6, 44        | 134                |
-| 0.25, 10^-3 | 0.7, 3     | 1.7, 7         | 2.6, 17        | 4.8, 22        | 130                |
+| 0           | 0.5, 8     | 0.5, 9         | 1.5, 21        | 1.7, 15        | 607                |
+| 0.15, 10^-4 | 0.5, 8     | 0.5, 9         | 1.5, 21        | 2.0, 20        | 378                |
+| 0.25, 10^-4 | 0.5, 8     | 0.5, 9         | 1.5, 21        | 2.6, 32        | 319                |
+| 0.35, 10^-4 | 0.5, 8     | 0.5, 9         | 1.5, 21        | 4.2, 54        | 289                |
+| 0.5, 10^-4  | 0.5, 8     | 0.5, 9         | 1.6, 21        | 8.8, 91        | 266                |
+| 0.25, 10^-3 | 0.5, 8     | 0.6, 8         | 1.8, 22        | 5.7, 73        | 256                |
 
-A quarter from 10^-4 is the longest step that no share of the gas pays for. Left out of both tables is one walk that hard light strips at a steady rate: the judge ends it bare, the fast form some 10^4 years short of that, with 10^-7 of its core (computed here).
+A quarter from 10^-4 halves the steps, and only gas under 10^-5 of the core pays, by a percent; longer steps save a fifth more at most, at 4 to 9 percent there. Left out of both tables is one walk that hard light strips at a steady rate: the judge ends it bare, the fast form some 2·10^5 years short of that, with 1.5·10^-5 of its core (computed here).
 
 Over a long past the small error grows with the loss, and a step there spans up to 0.4 of the time gone, in which the hard light of a star falls by a third. So a step takes that light at its mean, read at the two points of Gauss. A given planet of 3.71 Earths at 700 K, with 0.66 percent of its core in gas, keeps 4.98·10^-4 of the core after 5 billion years, and 4.77·10^-4 in steps an eighth as long; with 0.58 percent it keeps none in either (computed here; tested).
 
