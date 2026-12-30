@@ -18,10 +18,13 @@ function starsOf(seed: number, plan: Plan): { stars: Body[]; hosts: (Body | null
   return { stars, hosts: stars.map(({ parent }) => (parent === null ? null : bodies[parent])) };
 }
 
-export function starsAlone(seed: number, age: number): GivenSystem {
-  const plan: Plan = { star: null, age, layout: "empirical" };
-  const { zones, ...stars } = describedOf(sketchSystem(seed, plan)) as GivenSystem;
+export function aloneIn(made: ReturnType<typeof sketchSystem>): GivenSystem {
+  const { zones, ...stars } = describedOf(made) as GivenSystem;
   return { ...stars, zones: zones.map(() => ({ planets: [] })) };
+}
+
+export function starsAlone(seed: number, age: number): GivenSystem {
+  return aloneIn(sketchSystem(seed, { star: null, age, layout: "empirical" }));
 }
 
 function withoutPlanets(seed: number): GivenSystem {

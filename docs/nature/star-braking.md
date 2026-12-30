@@ -2,7 +2,7 @@
 
 The turning of a star of up to 1.35 Suns, walked from its birth to the end of its main sequence. The day of any other star, and what holds for all, is in [star-day](star-day.md).
 Code: `packages/nature/src/braking.ts` (`walkedDay`, `startOf`, `letGoOf`, `walkedShare`, `stirringOf`, `stirredTurn`, `GRIP`, `DIPOLE`, `LOSS`, `CORELESS`, `TIED`, `STARTS`, `LET_GO`, `WALKED`), `physics.ts` (`starTurn`, `HELD_SHELL`), `system.ts` (`gather`).
-Tests: `packages/nature/test/braking.test.ts`, `glare.test.ts`, `field.test.ts`.
+Tests: `packages/nature/test/braking.test.ts`, `glare.test.ts`, `field-young.test.ts`.
 
 ## The walk
 

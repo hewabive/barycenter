@@ -2,7 +2,7 @@
 
 Parts: the lives of disks in pairs, what each star takes in and the cut of a companion in [pair-disks](pair-disks.md); jets and streams in [jets](jets.md); the gas in [disk-gas](disk-gas.md), its heat in [disk-heat](disk-heat.md); how it is followed in [disk-1d](disk-1d.md).
 Code: `packages/nature/src/disks.ts` (`nebulaOf`, `wearOf`, `gasHeight`, `stirredHeight`, `thinningOf`, `clearedBy`), `field.ts` (`edgeOf`), `packages/client/src/haze.ts` (`profileOf`).
-Tests: `packages/nature/test/disks.test.ts`, `field.test.ts`, `packages/client/test/haze.test.ts`.
+Tests: `packages/nature/test/disks.test.ts`, `field-young.test.ts`, `packages/client/test/haze.test.ts`.
 
 ## The disk
 
