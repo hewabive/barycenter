@@ -2430,12 +2430,21 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
       const swollenAt = (begun: number | undefined) =>
         MOON_CLEAR *
         (begun === undefined ? (widths[0]?.radius ?? planet.radius) : lastWidth(begun));
-      const fits = ({ shared, site, physics, apart, begun }: Kin) => {
+      const isHeldFirst = (moon: Kin) => {
+        const seat = laidAfter(startOf(moon, done));
+        const hold = hillOf(seat.orbit * (1 - seat.stretch), planet.mass, star.mass);
+        return moon.site.orbit * (1 + moon.site.stretch) <= MOON_HOLD * hold;
+      };
+      const fits = (moon: Kin) => {
+        const { shared, site, physics, apart, begun } = moon;
         if (!remains(physics)) {
           return false;
         }
         const { orbit: far, stretch: oval } = shared?.lead.site ?? site;
         if (!(shared?.lead.apart ?? apart) && far * (1 - oval) < swollenAt(begun)) {
+          return false;
+        }
+        if (sinking !== null && !isHeldFirst(shared?.lead ?? moon)) {
           return false;
         }
         return roomy || far * (1 + oval) <= MOON_REST * hold;

@@ -647,7 +647,7 @@ test("no moon that is never a body pulls on the others: moon-tides.md", () => {
   const layout = { star: { mass: SUN_MASS }, zones: [{ planets: [giant] }] };
   const given = sketched(1, { star: null, age: 4.5 * GIGAYEAR, layout });
   assert.equal(bodiesOnTheirWay(given, "three given moons"), 3);
-  for (let seed = 1; seed <= 20; seed++) {
+  for (const seed of [...Array.from({ length: 20 }, (_, at) => at + 1), 22]) {
     bodiesOnTheirWay(sketched(seed, { star: null }), `seed ${seed}`);
   }
 });
