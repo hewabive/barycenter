@@ -24,6 +24,7 @@ interface Seen {
   gathered: boolean;
   shared: boolean;
   mass: number;
+  laid: number;
   ice: number;
   drawn: boolean;
   orbit: number;
@@ -67,6 +68,7 @@ export const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map(
 );
 const NEAR = 1e-6 * GIGAYEAR;
 const KEPT = 1e-3;
+const STRUCK = 1e-3;
 const ICE_ALONE = 0.999;
 export const SEEDS = Array.from({ length: 43 }, (_, at) => at + 1);
 
@@ -178,6 +180,7 @@ function seenIn(system: Sketch, age: number): Read {
       gathered: body.gathered !== null,
       shared: body.shared !== null,
       mass: physics.mass,
+      laid: physics.mass + physics.lost,
       ice: physics.ice,
       drawn: body.drawn !== null,
       orbit: physics.orbit,
@@ -208,6 +211,11 @@ function massesMoved(before: Read, after: Read): boolean {
   return [...before.bodies.values()].some(
     (body) => body.star && after.bodies.get(body.name)?.mass !== body.mass,
   );
+}
+
+function anewIn(read: Read, body: Seen, was: Read): boolean {
+  const [early, late] = [was, read].map(({ bodies }) => bodies.get(body.host ?? "")?.laid);
+  return body.moon && early !== undefined && late !== undefined && late > (1 + STRUCK) * early;
 }
 
 function lostByRule(body: Seen, before: Read, after: Read, ended: () => boolean): boolean {
@@ -388,7 +396,8 @@ export function lastedOf(
       `${what}, ${name} from ${((before?.age ?? 0) / GIGAYEAR).toFixed(7)} to ${(age / GIGAYEAR).toFixed(7)} billion years`;
     for (const body of read.bodies.values()) {
       const last = seen.get(body.name);
-      if (last !== undefined && last !== before?.age && !body.gathered) {
+      const back = last !== undefined && last !== before?.age && !body.gathered;
+      if (back && !anewIn(read, body, readAt(last))) {
         failures.push(`${label(body.name)}: comes back after ${(last / GIGAYEAR).toFixed(7)}`);
       }
       seen.set(body.name, age);
@@ -515,9 +524,17 @@ export function backIn(asked: Asked, { reads }: Known, earlier: Known[]): string
     return [];
   }
   const namesIn = (read: Read) => [...read.bodies.values()].filter(({ gathered }) => !gathered);
-  const seen = earlier.flatMap(({ reads }) => [...reads.values()]).flatMap(namesIn);
-  const gone = new Set(seen.map(({ name }) => name).filter((name) => !met.bodies.has(name)));
-  const back = [...reads.values()].flatMap(namesIn).filter(({ name }) => gone.has(name));
+  const seen = earlier
+    .flatMap(({ reads }) => [...reads.values()])
+    .sort((one, other) => one.age - other.age)
+    .flatMap((read) => namesIn(read).map(({ name }) => [name, read] as const));
+  const gone = new Map(seen.filter(([name]) => !met.bodies.has(name)));
+  const back = [...reads.values()].flatMap((read) =>
+    namesIn(read).filter((body) => {
+      const was = gone.get(body.name);
+      return was !== undefined && !anewIn(read, body, was);
+    }),
+  );
   const label = (name: string) => `${nameOf(asked)}, ${name}`;
   return [
     ...new Set(back.map(({ name }) => `${label(name)}: comes back after its lanes meet`)),
