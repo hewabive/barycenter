@@ -5,7 +5,17 @@ import { dustOf } from "./dust.ts";
 import { lifeIn } from "./metals.ts";
 import { midHeatOf, type Shone, warmthOf } from "./midplane.ts";
 import { cumulativeOf, deviateOf } from "./normal.ts";
-import { type Bed, freshOf, keptOf, lay, type Opaque, opaqueOf, sharesOf } from "./opacity.ts";
+import {
+  type Bed,
+  FRESH,
+  freshOf,
+  keptOf,
+  type Lying,
+  lay,
+  type Opaque,
+  opaqueOf,
+  sharesOf,
+} from "./opacity.ts";
 import { lobeOf } from "./pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -62,6 +72,7 @@ export interface GasDisk {
   readonly end: number;
   readonly level: Level;
   opaqueAt: (orbit: number, time: number) => Opaque;
+  opacityAt: (orbit: number, time: number, heat: number, surface: number) => number;
   afresh(): GasDisk;
   shoneAt(time: number): Shone;
   massAt(time: number): number;
@@ -403,6 +414,20 @@ function diskOf(
     return place[key];
   };
   const heatAt = read("heat");
+  const lieAt = (orbit: number, time: number, into: Lying) => {
+    const { inner: edge, stride, places } = level.cells;
+    into.turn = Math.sqrt((GRAVITY * star.mass) / (orbit * orbit * orbit));
+    const bed = bedAt(time);
+    if (bed === undefined) {
+      into.kinds.set(shares);
+      into.large = Real.log(FRESH);
+      return into;
+    }
+    const cell = Math.floor(Real.log(orbit / edge) / stride);
+    return lay(bed, Math.max(0, Math.min(places.length - 1, cell)), into);
+  };
+  const lying = freshOf(shares, 0);
+  const opaque = opaqueOf(lying);
   return {
     get mass() {
       return level.mass;
@@ -414,15 +439,10 @@ function diskOf(
       return level.end;
     },
     level,
-    opaqueAt: (orbit, time) => {
-      const { cells } = level;
-      const bed = bedAt(time);
-      const lying = freshOf(shares, Math.sqrt((GRAVITY * star.mass) / (orbit * orbit * orbit)));
-      const cell = Math.floor(Real.log(orbit / cells.inner) / cells.stride);
-      const last = cells.places.length - 1;
-      return opaqueOf(
-        bed === undefined ? lying : lay(bed, Math.max(0, Math.min(last, cell)), lying),
-      );
+    opaqueAt: (orbit, time) => opaqueOf(lieAt(orbit, time, freshOf(shares, 0))),
+    opacityAt: (orbit, time, heat, surface) => {
+      lieAt(orbit, time, lying);
+      return opaque(heat, surface).opacity;
     },
     afresh: () => diskOf(star, { inner, rim, hidden }, cloud, finer, sent, beds),
     shoneAt: (time) => shoneOf(star, time),

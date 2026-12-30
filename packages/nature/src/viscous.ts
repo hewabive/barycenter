@@ -914,8 +914,19 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const part = to.time > from.time ? (at - from.time) / (to.time - from.time) : 0;
     return { from, to, part: Math.max(0, Math.min(1, part)) };
   };
+  const recalled = <T>(of: (at: number) => T) => {
+    let [hour, newest, known]: [number, Mark?, T?] = [Number.NaN];
+    return (at: number): T => {
+      const last = marks[marks.length - 1];
+      if (at !== hour || last !== newest) {
+        [hour, newest, known] = [at, last, of(at)];
+      }
+      return known as T;
+    };
+  };
+  const spellAt = recalled(seek);
   const told = (key: "held" | "feed" | "fallen" | "within" | "swift" | "swell") => (at: number) => {
-    const { from, to, part } = seek(at);
+    const { from, to, part } = spellAt(at);
     return from[key] + part * (to[key] - from[key]);
   };
   const [heldAt, fallenAt, withinAt] = [told("held"), told("fallen"), told("within")];
@@ -936,7 +947,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     };
   };
   const fedAt = (at: number) => {
-    const { from, to, part } = seek(at);
+    const { from, to, part } = spellAt(at);
     if (to.time <= from.time) {
       return from.feed;
     }
@@ -948,11 +959,11 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   };
   const [swiftAt, swellAt] = [told("swift"), told("swell")];
   const stirIn = (cell: number, at: number) => {
-    const { from, to, part } = seek(at);
+    const { from, to, part } = spellAt(at);
     const [one, two] = [from.stirs?.[cell] ?? stirring, to.stirs?.[cell] ?? stirring];
     return one + part * (two - one);
   };
-  const profilesAt = (at: number) => {
+  const profilesAt = recalled((at) => {
     const { from, to, part } = at > 0 ? seek(at) : { from: marks[0], to: marks[0], part: 0 };
     if (from.laid === null || from.heat === null) {
       throw new Error("the rings of this disk were not kept");
@@ -960,7 +971,7 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     return part > 0 && to.laid !== null && to.heat !== null
       ? { laid: [from.laid, to.laid], heat: [from.heat, to.heat], part }
       : { laid: [from.laid, from.laid], heat: [from.heat, from.heat], part: 0 };
-  };
+  });
   const nodeOf = ([from, to]: Float64Array[], part: number, cell: number, wall: boolean) => {
     if (cell < 0) {
       return wall ? from[0] + part * (to[0] - from[0]) : 0;
@@ -971,8 +982,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     return from[cell] + part * (to[cell] - from[cell]);
   };
   const spotOf = (orbit: number) => Real.log(orbit / inner) / stride - 0.5;
-  const heatAt = (rows: Float64Array[], part: number, orbit: number, place: Local) => {
-    const spot = Math.max(-0.5, Math.min(count - 0.5, spotOf(orbit)));
+  const heatIn = (rows: Float64Array[], part: number, there: number, place: Local) => {
+    const spot = Math.max(-0.5, Math.min(count - 0.5, there));
     const cell = Math.floor(spot);
     const one = nodeOf(rows, part, cell - 1, true);
     const two = nodeOf(rows, part, cell, true);
@@ -983,8 +994,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     place.heat = two + near * (three - two);
     place.heatFall = -(low + near * (high - low)) / (2 * stride);
   };
-  const lyingAt = (rows: Float64Array[], part: number, orbit: number) => {
-    const spot = Math.min(count - 0.5, spotOf(orbit));
+  const lyingIn = (rows: Float64Array[], part: number, there: number) => {
+    const spot = Math.min(count - 0.5, there);
     if (spot <= -0.5) {
       return 0;
     }
@@ -995,36 +1006,31 @@ export function levelOf(star: Hearth, setup: Setup): Level {
   };
   const readAt = (orbit: number, at: number, place: Local) => {
     const { laid, heat: warmth, part } = profilesAt(at);
-    heatAt(warmth, part, orbit, place);
+    const spot = spotOf(orbit);
+    heatIn(warmth, part, spot, place);
     const isIn = orbit > inner && orbit <= outer && at < end;
-    const lying = isIn ? lyingAt(laid, part, orbit) / orbit : 0;
+    const lying = isIn ? lyingIn(laid, part, spot) / orbit : 0;
     place.surface = lying > TRACE ? lying : 0;
     const height = Math.sqrt((sound * place.heat * orbit) / (GRAVITY * star.mass));
-    const within = lyingAt(laid, part, orbit * (1 - height));
-    const beyond = lyingAt(laid, part, orbit * (1 + height));
+    const within = lyingIn(laid, part, spotOf(orbit * (1 - height)));
+    const beyond = lyingIn(laid, part, spotOf(orbit * (1 + height)));
     const both = within + beyond;
     place.surfaceFall = both > 0 ? 1 - (beyond - within) / (height * both) : 1;
   };
   const aroundAt = (orbit: number, at: number, stretch: number) => {
     const { laid, part } = profilesAt(at);
     const lying = (place: number) =>
-      place > inner && at < end ? Math.max(0, lyingAt(laid, part, place)) / place : 0;
+      place > inner && at < end ? Math.max(0, lyingIn(laid, part, spotOf(place))) / place : 0;
     return aroundOf((share) => lying(share * orbit), stretch);
   };
-  const flowAt = (orbit: number, at: number, parts?: Flows) => {
-    if (!(orbit < outer) || at >= end) {
-      if (parts) {
-        [parts.driven, parts.stirred, parts.swollen] = [0, 0, 0];
-      }
-      return 0;
-    }
+  const flowsAt = recalled((at) => {
     const { laid, heat: warmth, part } = profilesAt(at);
     const [then, swell] = [swiftAt(at), swellAt(at)];
+    const passing = (cell: number) => {
+      const lying = nodeOf(laid, part, cell, false) / places[cell];
+      return (lying * kinetics[cell] * nodeOf(warmth, part, cell, true)) / then;
+    };
     const through = (edge: number) => {
-      const passing = (cell: number) => {
-        const lying = nodeOf(laid, part, cell, false) / places[cell];
-        return (lying * kinetics[cell] * nodeOf(warmth, part, cell, true)) / then;
-      };
       const near = edge > 0 ? passing(edge - 1) * roots[edge - 1] * stirIn(edge - 1, at) : 0;
       const far = edge < count ? passing(edge) : 0;
       const pushed = edge < count ? far * roots[edge] * stirIn(edge, at) : 0;
@@ -1034,9 +1040,24 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       const driven = 3 * Math.PI * draining * far;
       return { driven, stirred, swollen, whole: stirred + driven + swollen };
     };
+    let last = { edge: 0, low: through(0), high: through(1) };
+    return (edge: number) => {
+      if (edge !== last.edge) {
+        const low = edge === last.edge + 1 ? last.high : through(edge);
+        last = { edge, low, high: through(edge + 1) };
+      }
+      return last;
+    };
+  });
+  const flowAt = (orbit: number, at: number, parts?: Flows) => {
+    if (!(orbit < outer) || at >= end) {
+      if (parts) {
+        [parts.driven, parts.stirred, parts.swollen] = [0, 0, 0];
+      }
+      return 0;
+    }
     const spot = Math.max(0, Real.log(orbit / inner) / stride);
-    const edge = Math.min(count - 1, Math.floor(spot));
-    const [low, high] = [through(edge), through(edge + 1)];
+    const { edge, low, high } = flowsAt(at)(Math.min(count - 1, Math.floor(spot)));
     const between = (part: keyof typeof low) =>
       low[part] + (spot - edge) * (high[part] - low[part]);
     if (parts) {
@@ -1101,11 +1122,11 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     readAt,
     flowAt,
     galeAt: (at) => {
-      const { from, to, part } = seek(at);
+      const { from, to, part } = spellAt(at);
       return at >= end ? null : part < 0.5 ? from.gale : to.gale;
     },
     blowingAt: (orbit, at) => {
-      const { from, to, part } = seek(at);
+      const { from, to, part } = spellAt(at);
       const cell = Math.floor(spotOf(orbit) + 0.5);
       const blowing = part < 0.5 ? from.blowing : to.blowing;
       return at >= end || cell < 0 || cell >= count ? 0 : (blowing?.[cell] ?? 0) / areas[cell];

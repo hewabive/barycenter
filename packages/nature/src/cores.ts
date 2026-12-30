@@ -1124,7 +1124,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const isolation = isolating * thin * height * (1 + (fall - 2.5) / 6);
     const thrown = (mass * orbit) / (2 * star * capture);
     const solids = pebbles + planetesimals + mill.fed;
-    const swept = planetesimals * (1 + thrown * thrown);
+    const removed = planetesimals * (1 + thrown * thrown);
     const thinning = medium.solidsIn ? (taking * (1 + thrown * thrown)) / width : 0;
     growing.feeding = solids;
     let gas = 0;
@@ -1136,25 +1136,28 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const seen =
       medium.beside === undefined && carried > 0 ? 1 - (deep * Math.max(0, gas)) / carried : 1;
     const thinned = medium.beside?.thinned ?? 1;
+    const sweptBy = (stretch: number) => {
+      const { whole, ahead, wide } =
+        stretch > 0 && medium.aroundAt !== undefined
+          ? medium.aroundAt(orbit, time, stretch, thinned)
+          : { whole: surface, ahead: 0, wide: surface / 2 };
+      const { along, across } = SWEPT;
+      const eased = (2 * (along * wide - across * (whole - wide))) / (along - across);
+      return {
+        drift: ((2 * along * stretch * Math.max(0, ahead) * waved) / thin) * seen * orbit,
+        rounding: (ROUNDING * waved * eased) / thin,
+      };
+    };
+    const { stretch } = growing;
+    const swept = sweptBy(stretch);
     const round = {
       lindblad: 2 * lindblad * wave * seen * orbit,
       corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * seen * orbit,
       height,
-      sweptAt: (stretch: number) => {
-        const { whole, ahead, wide } =
-          stretch > 0 && medium.aroundAt !== undefined
-            ? medium.aroundAt(orbit, time, stretch, thinned)
-            : { whole: surface, ahead: 0, wide: surface / 2 };
-        const { along, across } = SWEPT;
-        const eased = (2 * (along * wide - across * (whole - wide))) / (along - across);
-        return {
-          drift: ((2 * along * stretch * Math.max(0, ahead) * waved) / thin) * seen * orbit,
-          rounding: (ROUNDING * waved * eased) / thin,
-        };
-      },
+      sweptAt: (asked: number) => (asked === stretch ? swept : sweptBy(asked)),
     };
-    const { drift, slope } = weakenedOf(round, growing.stretch);
-    const { rounding } = round.sweptAt(growing.stretch);
+    const { drift, slope } = weakenedOf(round, stretch);
+    const { rounding } = swept;
     return {
       flux,
       layer: place.layer,
@@ -1173,7 +1176,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       isolation,
       heat: place.heat,
       capture,
-      removed: swept,
+      removed,
       zone,
       pace: thinning,
       share: 1 / (1 + thrown * thrown),
@@ -1464,7 +1467,7 @@ export function mediumOf(disk: GasDisk, star: number, dust?: Dust, beside?: Besi
       place.surface *= dust?.leftAt(orbit) ?? 1;
       const dip = dust?.dipAt(orbit, place.height);
       place.surfaceFall += dip ?? 0;
-      place.opacity = disk.opaqueAt(orbit, time)(place.heat, place.surface).opacity;
+      place.opacity = disk.opacityAt(orbit, time, place.heat, place.surface);
       place.size = 0;
       place.bulk = bulkOf(dust?.iceAt(orbit) ?? 0);
       place.solids = 0;
