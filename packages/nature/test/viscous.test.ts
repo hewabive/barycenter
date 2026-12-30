@@ -330,10 +330,10 @@ const KRATTER = [
 
 test("a heavy disk stirs itself as equations 15 to 17 of Kratter and others 2008 fit it, no more under a Toomre parameter of one, and not at all from two up", () => {
   for (const { toomre, share, near: short, far } of KRATTER) {
-    near(heavyStirOf(toomre, share), Math.hypot(short, far), 0.01, `at ${toomre} and ${share}`);
+    near(heavyStirOf(share)(toomre), Math.hypot(short, far), 0.01, `at ${toomre} and ${share}`);
   }
-  assert.equal(heavyStirOf(0.3, 0.5), heavyStirOf(1, 0.5));
-  assert.equal(heavyStirOf(2, 0.3), 0);
+  assert.equal(heavyStirOf(0.5)(0.3), heavyStirOf(0.5)(1));
+  assert.equal(heavyStirOf(0.3)(2), 0);
 });
 
 const LESUR = [

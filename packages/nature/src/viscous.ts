@@ -230,20 +230,19 @@ const comingTo = ({ whole, fallenBy, given }: Infall, at: number) =>
     ? whole * (1 - fallenBy(at))
     : given.whole - given.landedBy(at) - given.passedBy(at);
 
-export function heavyStirOf(toomre: number, share: number): number {
-  const calm = Math.max(HEAVY.least, toomre);
-  if (!(calm < HEAVY.from)) {
-    return 0;
-  }
-  const { short, long } = HEAVY;
-  const near =
-    short.most *
-    Math.max(0, short.under / (calm * calm) - 1) *
-    Real.pow(Math.max(0, 1 - share), short.steep);
-  const far =
-    (long.most * (HEAVY.from - calm)) /
-    (Real.pow(Math.max(long.light, share), long.steep) * Math.sqrt(calm));
-  return Math.sqrt(near * near + far * far);
+export function heavyStirOf(share: number): (toomre: number) => number {
+  const { from, least, short, long } = HEAVY;
+  const starry = Real.pow(Math.max(0, 1 - share), short.steep);
+  const heavy = Real.pow(Math.max(long.light, share), long.steep);
+  return (toomre) => {
+    const calm = Math.max(least, toomre);
+    if (!(calm < from)) {
+      return 0;
+    }
+    const near = short.most * Math.max(0, short.under / (calm * calm) - 1) * starry;
+    const far = (long.most * (from - calm)) / (heavy * Math.sqrt(calm));
+    return Math.sqrt(near * near + far * far);
+  };
 }
 
 export function blownStirOf(fed: number, slim: number): number {
@@ -442,9 +441,14 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       gusts[cell] = top * blownInOf(places[cell] / rim);
     }
   };
+  let heavy = { share: 0, stirAt: heavyStirOf(0) };
+  const heavyAt = (share: number) => {
+    heavy = share === heavy.share ? heavy : { share, stirAt: heavyStirOf(share) };
+    return heavy.stirAt;
+  };
   const settle = (cell: number, lying: number, now: number, guess: number) => {
     const calm = stirring + gusts[cell];
-    const ours = held / (held + now);
+    const heavyStirAt = heavyAt(held / (held + now));
     const missAt = (stir: number) => {
       settled.stir = stir;
       settled.warmth = warmthIn(cell, now, stir);
@@ -459,11 +463,11 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       );
       const toomre =
         (Math.sqrt(sound * settled.heat) * turns[cell] * swift) / (Math.PI * GRAVITY * lying);
-      return calm + heavyStirOf(toomre, ours) - stir;
+      return calm + heavyStirAt(toomre) - stir;
     };
     const start = stirs[cell];
     let last = { at: calm, miss: missAt(calm) };
-    const high = calm + heavyStirOf(0, ours);
+    const high = calm + heavyStirAt(0);
     if (last.miss <= 0 || missAt(high) >= 0) {
       return;
     }

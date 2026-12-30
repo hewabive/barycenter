@@ -283,13 +283,15 @@ export function windingOf(
 }
 
 export function loneWindingOf(mass: number, metals = 0): Winding {
-  return windingFrom((time) => {
-    const own = lifeIn(mass, metals, time);
-    const { glow, radius } = own;
-    const day = turnOf(mass, time, own, 0.5, metals, Number.POSITIVE_INFINITY);
-    const { xray } = shiningGlare(mass, time, glow, 0.5, day, metals, own, true);
-    return { ...blownBy(xray, glow, radius, starHeat(glow, radius)), depth: mass / radius };
-  });
+  return windingFrom(
+    lamped((time) => {
+      const own = lifeIn(mass, metals, time);
+      const { glow, radius } = own;
+      const day = turnOf(mass, time, own, 0.5, metals, Number.POSITIVE_INFINITY);
+      const { xray } = shiningGlare(mass, time, glow, 0.5, day, metals, own, true);
+      return { ...blownBy(xray, glow, radius, starHeat(glow, radius)), depth: mass / radius };
+    }),
+  );
 }
 
 export function starsOf(star: Star): Star[] {

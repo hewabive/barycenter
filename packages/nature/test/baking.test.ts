@@ -146,12 +146,12 @@ test("the water kept by birth is the law's, and all of it where aluminium can no
   const even = { silicate: 0.65 * 0.64, iron: 0.65 * 0.36, ice: 0.35 };
   const born = 4.5 * HOURS.each;
   const law = baked({ ...even, radius: 5e4, born, surface: 150 }).water;
-  assert.equal(waterKept(even, born, 150, 5e4), law);
+  assert.equal(waterKept(even)(born, 150, 5e4), law);
   const doubled = { silicate: 2 * even.silicate, iron: 2 * even.iron, ice: 2 * even.ice };
-  assert.equal(waterKept(doubled, born, 150, 5e4), law);
+  assert.equal(waterKept(doubled)(born, 150, 5e4), law);
   assert.ok(law < 0.6);
-  assert.equal(waterKept(even, (HOURS.count - 0.5) * HOURS.each, 150, 5e4), 1);
-  assert.equal(waterKept({ ...even, ice: 0 }, born, 150, 5e4), 1);
+  assert.equal(waterKept(even)((HOURS.count - 0.5) * HOURS.each, 150, 5e4), 1);
+  assert.equal(waterKept({ ...even, ice: 0 })(born, 150, 5e4), 1);
 });
 
 const madeAt = (time: number) => {
@@ -241,7 +241,7 @@ test("planetesimals made early give their lost water up and their rock to the dr
     assert.ok(Math.abs(rows - taken) < 1e-9 * taken);
   }
   const stuff = { silicate: early.wet.rock, iron: early.wet.iron, ice: early.wet.water };
-  const kept = waterKept(stuff, 4.5 * HOURS.each, 100, 5e4);
+  const kept = waterKept(stuff)(4.5 * HOURS.each, 100, 5e4);
   assert.ok(kept < 0.6);
   assert.ok(Math.abs(early.given[wetBand] / late.given[wetBand] - kept) < 0.02);
   assert.ok(early.given[dryBand] > late.given[dryBand]);

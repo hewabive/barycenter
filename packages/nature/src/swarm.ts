@@ -174,11 +174,12 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
     const { from, stride, nodes } = DRYING;
     const known = new Float64Array(HOURS.count * nodes).fill(Number.NaN);
     const bulk = bulkOf(stuff.ice / (stuff.silicate + stuff.iron + stuff.ice));
+    const leftOf = waterKept(stuff);
     const keptAt = (hour: number, node: number) => {
       const at = hour * nodes + node;
       if (Number.isNaN(known[at])) {
         const radius = from * Real.exp(node * stride);
-        known[at] = waterKept(stuff, (hour + 0.5) * HOURS.each, surface, radius);
+        known[at] = leftOf((hour + 0.5) * HOURS.each, surface, radius);
       }
       return known[at];
     };

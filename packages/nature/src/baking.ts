@@ -88,7 +88,7 @@ function waterHeld(heat: number, boils: boolean): number {
   return ice + melted + warm + boiled;
 }
 
-function tableOf(body: Planetesimal, rock: Rock, boils: boolean): number[] {
+function tableOf(body: Stuff, rock: Rock, boils: boolean): number[] {
   const solidus = rock.tenth - (rock.crumbles - rock.tenth) / 3;
   return Array.from({ length: TABLE_TOP + 1 }, (_, heat) => {
     const melt = heat > solidus ? meltOf(heat, rock) : 0;
@@ -125,9 +125,13 @@ function capacityAt(table: number[], heat: number): number {
   return Math.max(1, table[low + 1] - table[low]);
 }
 
-export function baked(body: Planetesimal, rock: Rock = ROCK, baking: Baking = BAKING): Baked {
+export function baked(
+  body: Planetesimal,
+  rock: Rock = ROCK,
+  baking: Baking = BAKING,
+  table = tableOf(body, rock, baking.boils),
+): Baked {
   const { cells, step, span, round, boils } = baking;
-  const table = tableOf(body, rock, boils);
   const dense = 1 / ((body.silicate + body.iron) / rock.dense + body.ice / ICE_DENSE);
   const edges = Array.from(
     { length: cells + 1 },
@@ -217,20 +221,21 @@ export function baked(body: Planetesimal, rock: Rock = ROCK, baking: Baking = BA
   };
 }
 
-export function waterKept(stuff: Stuff, born: number, surface: number, radius: number): number {
+export function waterKept(stuff: Stuff): (born: number, surface: number, radius: number) => number {
   const whole = stuff.silicate + stuff.iron + stuff.ice;
   if (!(stuff.ice > 0 && whole > 0)) {
-    return 1;
+    return () => 1;
   }
-  const body = {
+  const made = {
     silicate: stuff.silicate / whole,
     iron: stuff.iron / whole,
     ice: stuff.ice / whole,
-    radius,
-    born,
-    surface,
   };
-  const table = tableOf(body, ROCK, false);
-  const given = body.silicate * ALUMINIUM.heat * aliveAt(Math.max(born, ALUMINIUM.begins));
-  return given <= heldAt(table, DRIED) - heldAt(table, surface) ? 1 : baked(body).water;
+  const table = tableOf(made, ROCK, BAKING.boils);
+  return (born, surface, radius) => {
+    const given = made.silicate * ALUMINIUM.heat * aliveAt(Math.max(born, ALUMINIUM.begins));
+    return given <= heldAt(table, DRIED) - heldAt(table, surface)
+      ? 1
+      : baked({ ...made, radius, born, surface }, ROCK, BAKING, table).water;
+  };
 }

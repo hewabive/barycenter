@@ -51,13 +51,10 @@ const lifted = (embedded: Embedded, foldsAt: (lift: number) => number): number =
   const { gamma, weight, water, vaporHeat, vaporPressure, latent, halvings, hottest } = RECYCLING;
   const pressure = (embedded.density * BOLTZMANN * embedded.heat) / (weight * DALTON);
   const cooled = (latent * embedded.ice * (gamma - 1) * weight * DALTON) / BOLTZMANN;
+  const [most, needed] = [vaporPressure, (embedded.ice * pressure * weight) / water].map(Real.log);
   const sublimates = (lift: number) => {
     const heat = lift * embedded.heat - cooled;
-    return (
-      heat > 0 &&
-      Real.log(vaporPressure) - vaporHeat / heat >=
-        Real.log((embedded.ice * pressure * weight) / water) + foldsAt(lift)
-    );
+    return heat > 0 && most - vaporHeat / heat >= needed + foldsAt(lift);
   };
   if (sublimates(1)) {
     return 1;
@@ -65,6 +62,9 @@ const lifted = (embedded: Embedded, foldsAt: (lift: number) => number): number =
   let [low, high] = [1, hottest];
   for (let round = 0; round < halvings; round++) {
     const middle = Math.sqrt(low * high);
+    if (middle === low || middle === high) {
+      break;
+    }
     [low, high] = sublimates(middle) ? [low, middle] : [middle, high];
   }
   return high;
