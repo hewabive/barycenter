@@ -180,14 +180,13 @@ export function midHeatOf(
   const lit = flared * glow * raised;
   let heat = guess;
   let [low, high] = [0, Number.POSITIVE_INFINITY];
+  let [before, last] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
   for (let round = 0; round < WARMED.rounds; round++) {
     const fourth = heat * heat * heat * heat;
     const { opacity, climb } = opaque(heat, surface);
     const shone = lit * Math.sqrt(heat);
-    const [thick, thin] = [
-      thickOf(freed, surface, heat, opacity),
-      thinOf(freed, surface, heat, opacity),
-    ];
+    const thick = thickOf(freed, surface, heat, opacity);
+    const thin = thinOf(freed, surface, heat, opacity);
     const sum = rest + shone + thick + thin;
     const climbing = (shone / 2 + (1 + climb) * thick + (1 - climb) * thin) / sum;
     const steep = Math.max(WARMED.steep, 4 - climbing);
@@ -198,12 +197,19 @@ export function midHeatOf(
       high = heat;
     }
     heat *= 1 + move + 0.5 * move * move;
-    if (Math.abs(move) * Math.max(1, steep / 4) < WARMED.close) {
+    const size = Math.abs(move);
+    if (size * Math.max(1, steep / 4) < WARMED.close) {
       return heat;
     }
-    if (!(heat > low && heat < high)) {
+    if (high - low < WARMED.close * low) {
+      return low;
+    }
+    const isSwinging = low > 0 && high < Number.POSITIVE_INFINITY && 2 * size > before;
+    if (isSwinging || !(heat > low && heat < high)) {
       heat = (low + high) / 2;
     }
+    before = last;
+    last = size;
   }
   missedAt("warmth");
   return heat;

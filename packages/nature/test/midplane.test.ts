@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
-import { faceOf, midHeatOf, raisedOf, SHONE, type Shone, VEIL, warmthOf } from "../src/midplane.ts";
+import {
+  faceOf,
+  midHeatOf,
+  raisedOf,
+  SHONE,
+  type Shone,
+  VEIL,
+  type Warmth,
+  warmthOf,
+} from "../src/midplane.ts";
 import { corotationOf, heightOf } from "../src/nebula.ts";
 import { freshOf, type Opaque, opaqueOf, plainSharesOf } from "../src/opacity.ts";
 import {
@@ -194,6 +203,64 @@ test("where its grains evaporate its heat is the same from any first guess too",
       near(Math.max(...heats) / Math.min(...heats), 1, 1e-4, `${orbit / AU} AU, ${surface}`);
     }
   }
+});
+
+const balancedOf = (warmth: Warmth, shone: Shone, surface: number, opaque: Opaque) => {
+  let [low, high] = [SHONE.cloud, 1e4];
+  for (let round = 0; round < 60; round++) {
+    const middle = (low + high) / 2;
+    [low, high] =
+      raisedOf(warmth, shone, surface, middle, opaque) < 1 ? [middle, high] : [low, middle];
+  }
+  return low;
+};
+
+test("where rock turns to vapor before a bright wall its heat is that found by halving alone", () => {
+  for (const [orbit, stirring, metals] of [
+    [AU / 20, 3e-2, 1],
+    [AU / 10, 1e-3, 0],
+    [3 * AU, 1e-4, 2],
+  ]) {
+    const warmth = warmthOf(0.3 * SUN_MASS, stirring, orbit);
+    const opaque = freshAt(0.3, orbit, metals);
+    const shone = { glow: SUN_GLOW, grazing: 1100 ** 4 / warmth.flat };
+    for (let surface = 300; surface < 1e5; surface *= 1.02) {
+      const right = balancedOf(warmth, shone, surface, opaque);
+      for (const guess of [100, 1500]) {
+        const label = `${orbit / AU} AU, ${surface} from ${guess}`;
+        const { made, misses } = missesOf(() => midHeatOf(warmth, shone, surface, opaque, guess));
+        assert.equal(misses.size, 0, label);
+        near(made / right, 1, 1e-5, label);
+      }
+    }
+  }
+});
+
+test("where the cold ices go at once no heat balances, and it stops short of that heat with them still there", () => {
+  const warmth = warmthOf(0.3 * SUN_MASS, 1e-2, 30 * AU);
+  const lying = freshAt(0.3, 30 * AU);
+  let steps = 0;
+  for (let surface = 1000; surface < 1e4; surface *= 1.01) {
+    const right = balancedOf(warmth, SUNLIGHT, surface, lying);
+    const [under, over] = [lying(right, surface).opacity, lying(right * 1.0001, surface).opacity];
+    if (under < 1.05 * over) {
+      continue;
+    }
+    steps++;
+    for (const guess of [30, 100, right]) {
+      let rounds = 0;
+      const counted: Opaque = (heat, gas) => {
+        rounds++;
+        return lying(heat, gas);
+      };
+      const { made, misses } = missesOf(() => midHeatOf(warmth, SUNLIGHT, surface, counted, guess));
+      const label = `${surface} from ${guess}: ${made} in ${rounds}`;
+      assert.equal(misses.size, 0, label);
+      assert.ok(made <= right && made > right * (1 - 2e-6), label);
+      assert.ok(rounds <= 30, label);
+    }
+  }
+  assert.ok(steps > 5, `${steps} on the step`);
 });
 
 test("away from its star a disk with no gas and no light is as cold as its cloud", () => {
