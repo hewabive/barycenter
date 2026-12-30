@@ -274,15 +274,16 @@ const laidIn = (disk: number) => {
 
 const CARRIED_OFF =
   "issue #807: one step carries a chain from the inner edge of its disk out past every seed";
-test("no step carries a chain off: in 24 smooth disks round a Sun, most of which end with a chain, no body ends past 40 AU, where the outermost seeds are laid", {
+const WALKED = [...LAID, 2421];
+test("no step carries a chain off: in 25 smooth disks round a Sun, most of which end with a chain, no body ends past 40 AU, where the outermost seeds are laid", {
   todo: CARRIED_OFF,
 }, () => {
-  const disks = LAID.map(laidIn);
+  const disks = WALKED.map(laidIn);
   const chained = disks.filter((bodies) => bodies.some(({ outer }) => outer !== null));
-  assert.ok(chained.length > LAID.length / 2, `${chained.length} with a chain`);
+  assert.ok(chained.length > WALKED.length / 2, `${chained.length} with a chain`);
   for (const [at, bodies] of disks.entries()) {
     const farthest = Math.max(...bodies.map(({ orbit }) => orbit)) / AU;
-    assert.ok(farthest < 40, `disk ${LAID[at]}: a body at ${farthest} AU`);
+    assert.ok(farthest < 40, `disk ${WALKED[at]}: a body at ${farthest} AU`);
   }
 });
 
