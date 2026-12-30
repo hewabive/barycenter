@@ -77,6 +77,11 @@ export function meanSizeOf(low: number, high: number, lean: number): number {
   return ((lean / above) * (upper - lower)) / (within - under);
 }
 
+export function drivenOver(part: number, lean: number, ratio: number): number {
+  const power = awayFrom(lean + 1);
+  return (1 - Real.pow(Math.max(ratio, part), power)) / (1 - Real.pow(ratio, power));
+}
+
 const spreadOf = (ending: number, power: number, wide: number) =>
   Math.abs(power) < EVEN ? wide : (1 - ending) / power;
 

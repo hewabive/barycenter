@@ -39,7 +39,7 @@ Tests: `packages/nature/test/torque.test.ts`.
 
 - So ours stands near the top of the span. In boxes at 1 AU the sign of the field decides, which nobody has measured in a disk: 3·10^-3 along the turn, 0.4 with no Hall effect and 0.2 against it (Lesur 2021, the same figure).
 - That the dust of the middle is calm is no ground for a calm gas. In the one run that measures all three the gas mixes along the radius by 2.6 to 3.6·10^-3 at a stress of 1.1, and over its height by 0.45 to 0.57 (Xu and Bai 2022b). So the stress goes with the mixing along the radius.
-- The low end is told and not used, as the pair and the arm are one set of numbers. What hangs on it, the stress at 3·10^-4 and the wind at 4.1: a smooth disk of a Sun makes 1.2 Earths of planetesimals inside 1 AU for 1.8, one of 0.3 Suns 4.1 for 4.8 (36 disks each); the shorter-lived disk of a pair lives 0.89 of the longer on the mean for 0.81, near the 0.9 that is the most close enough to Monin and others ([pair-disks](pair-disks.md); computed here).
+- The low end is told and not used, as the pair and the arm are one set of numbers. What hangs on it, the stress at 3·10^-4 and the wind at 4.1: a smooth disk of a Sun makes 1.3 Earths of planetesimals inside 1 AU for 1.7, one of 0.3 Suns 5.5 for 6.3 (36 disks each); the shorter-lived disk of a pair lives 0.89 of the longer on the mean for 0.81, near the 0.9 that is the most close enough to Monin and others ([pair-disks](pair-disks.md); computed here).
 
 ## The exact solution
 

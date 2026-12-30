@@ -2,6 +2,7 @@ import { bell } from "./cloud.ts";
 import { isolationOf, pressureFallOf } from "./cores.ts";
 import { TURBULENCE } from "./disks.ts";
 import {
+  drivenOver,
   GRAINS,
   type Grains,
   leanOf,
@@ -35,8 +36,7 @@ export interface Traps {
   apart: number;
   turns: number;
   sprung: number;
-  stokes: number;
-  steep: number;
+  settled: number;
 }
 
 export interface Gap {
@@ -112,8 +112,7 @@ export const TRAPS: Traps = {
   apart: 5,
   turns: 100,
   sprung: 1600,
-  stokes: 0.005,
-  steep: 12 / Math.LN10,
+  settled: 2.6,
 };
 export const GAPS = {
   share: 0.65,
@@ -170,8 +169,6 @@ const STEEP_PLAIN = 2.75;
 const RINGING = { stride: 0.01, count: 250, halves: 30 };
 const EXPONENT_MOST = 50;
 const EVEN = 1e-6;
-const CARRIED = 1.5;
-const PASSING = { from: -5, stride: 0.02, count: 800 };
 const SETTLING = { from: -9, stride: 0.1, count: 181, heights: 120 };
 const SWEPT = Float64Array.from({ length: SETTLING.count }, (_, index) =>
   sweptIn(Real.exp(SETTLING.from + index * SETTLING.stride)),
@@ -266,27 +263,8 @@ export function basePullOf(star: number, orbit: number, height: number): number 
   return (GRAVITY * star * base) / (orbit * orbit * across * Math.sqrt(across));
 }
 
-export function passingOf({
-  stokes,
-  steep,
-}: Pick<Traps, "stokes" | "steep">): (top: number) => number {
-  if (steep === Number.POSITIVE_INFINITY) {
-    return (top) => (top > stokes ? 1 - Real.pow(stokes / top, CARRIED) : 0);
-  }
-  const { from, stride, count } = PASSING;
-  const shares = new Float64Array(count);
-  let passed = Real.exp((CARRIED + steep) * from) / (CARRIED + steep);
-  for (let index = 0; index < count; index++) {
-    const at = from + index * stride;
-    const middle = at + stride / 2;
-    shares[index] = (CARRIED * passed) / Real.exp(CARRIED * at);
-    passed += (stride * Real.exp(CARRIED * middle)) / (1 + Real.exp(-steep * middle));
-  }
-  return (top) => {
-    const at = top > 0 ? (Real.log(top / stokes) - from) / stride : -1;
-    const low = Math.min(Math.floor(at), count - 2);
-    return low < 0 ? 0 : shares[low] + Math.min(1, at - low) * (shares[low + 1] - shares[low]);
-  };
+export function leastHeldBy({ settled, turns }: Pick<Traps, "settled" | "turns">): number {
+  return settled / (2 * Math.PI * turns);
 }
 
 export function dustOf(
@@ -323,7 +301,7 @@ export function dustOf(
   const turnAt = (orbit: number) => Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
   const turns = places.map(turnAt);
   const edgeTurns = edges.map(turnAt);
-  const joiningOf = passingOf(traps);
+  const leastHeld = leastHeldBy(traps);
 
   const fine = KINDS.map(row);
   const coarse = KINDS.map(row);
@@ -816,13 +794,14 @@ export function dustOf(
   const gather = (span: number) => {
     for (let cell = 0; cell < count; cell++) {
       const sprung = (2 * Math.PI * (rounds[cell] - traps.sprung)) / turns[cell];
-      if (!(sprung > 0) || !(lumps[cell] > 0)) {
+      if (!(sprung > 0) || !(lumps[cell] > 0) || !(tops[cell] > leastHeld)) {
         continue;
       }
       const [size, round] = [stokes[cell], 2 * Math.PI * places[cell]];
       const drifting = ((-(drifts[cell] + drifts[cell + 1]) / 2) * size) / (1 + size * size);
       const inward = Math.max(0, Math.min(drifting, passing[cell] / (round * lumps[cell])));
-      const joining = joiningOf(tops[cell]);
+      const { ratio, lean } = leanIn(cell);
+      const joining = drivenOver(leastHeld / tops[cell], lean, ratio);
       const flux = round * inward * lumps[cell] * joining;
       const lasting = (traps.turns * 2 * Math.PI) / turns[cell];
       const body = flux > 0 ? bodyIn(cell, thickIn(cell).needed) : 0;

@@ -14,9 +14,9 @@ import {
   gapOf,
   gappedOf,
   KINDS,
+  leastHeldBy,
   liftedOf,
   neededAt,
-  passingOf,
   sharesOf,
   sweptOf,
   TRAPS,
@@ -86,10 +86,12 @@ function lenzLevel(stirring: number): Level {
 
 const AS_LARGE = Math.sqrt(gustsOf(1e-2, GRAINS.unlike * 1e-2, 1e-9) / 2e-2);
 
+const settledIn = (stokes: number) => 2 * Math.PI * TRAPS.turns * stokes;
+
 const lenzDust = (stirring: number, share: number, finer?: { cells: number; steps: number }) => {
   const rock = LENZ.dust / 2;
   const dust = dustOf(lenzLevel(stirring), SUN_MASS, [rock, rock, 0, 0], {
-    traps: { ...TRAPS, share, sprung: 0, stokes: 0.01, steep: Number.POSITIVE_INFINITY },
+    traps: { ...TRAPS, share, sprung: 0, settled: settledIn(0.01) },
     clumping: LENZ_BODIES,
     grains: { ...GRAINS, breaking: 10 * AS_LARGE, bulk: { icy: 1200, rocky: 1200 } },
     stirring,
@@ -195,7 +197,7 @@ const laterDust = (dust: number, finer?: { cells: number; steps: number }) => {
   return later;
 };
 
-test("our numbers for the traps are the whole set of Lenz and others 2020, and give the planetesimals of their most appropriate disk at a million years, as read by eye from their figure B.2: within a third outside the line of ice, and as empty a place near the star", () => {
+test("the numbers of Lenz and others 2020 for the traps, with our least grain for theirs, give the planetesimals of their most appropriate disk at a million years, as read by eye from their figure B.2: within a fifth from 2 AU out, within a third at 1 AU, and none at 0.45 AU, where grains stay under the least and theirs, let through by a slope, make 1 g/cm2", () => {
   const whole = laterDust(LATER.dust);
   for (const [orbit, column] of [
     [2, 38],
@@ -203,38 +205,43 @@ test("our numbers for the traps are the whole set of Lenz and others 2020, and g
     [10, 1.9],
   ]) {
     const made = columnAt(whole, orbit);
-    assert.ok(Math.abs(made / column - 1) < 1 / 3, `${orbit} AU: ${made} g/cm2 for ${column}`);
+    assert.ok(Math.abs(made / column - 1) < 0.2, `${orbit} AU: ${made} g/cm2 for ${column}`);
   }
   const rock = laterDust(LATER.dust / 2);
-  for (const [orbit, column] of [
-    [0.45, 1],
-    [1, 9],
-  ]) {
-    const made = columnAt(rock, orbit);
-    assert.ok(made > column / 3 && made < 3 * column, `${orbit} AU: ${made} for ${column}`);
-  }
+  assert.ok(Math.abs(columnAt(rock, 1) / 9 - 1) < 1 / 3, `1 AU: ${columnAt(rock, 1)} for 9`);
+  assert.equal(columnAt(rock, 0.45), 0);
   const fine = laterDust(LATER.dust, { cells: 4, steps: 3 });
   const moved = fine.books.turned / whole.books.turned - 1;
   assert.ok(Math.abs(moved) < 0.05, `finer: ${moved}`);
 });
 
-test("a trap holds half the grains of a Stokes number of 0.005 and 0.97 of those of 0.01, as equation 31 of Lenz and others 2020, by the flux each size carries", () => {
-  const passing = passingOf(TRAPS);
-  const summed = (top: number) => {
-    let [held, all] = [0, 0];
-    for (let size = top; size > 1e-4 * top; size *= 0.999) {
-      const steep = Math.exp(-12 * (Math.log10(size) - Math.log10(0.005)));
-      held += size ** 1.5 / (steep + 1);
-      all += size ** 1.5;
+test("traps make planetesimals of a place once its largest grains settle 2.6 times in the hundred turns of a trap, at a Stokes number of 0.0041, and none before", () => {
+  const least = leastHeldBy(TRAPS);
+  assert.ok(Math.abs(least / 0.0041 - 1) < 0.02, `${least}`);
+  const level = lenzLevel(1e-3);
+  const rock = LENZ.dust / 2;
+  const dust = dustOf(level, SUN_MASS, [rock, rock, 0, 0], {
+    traps: { ...TRAPS, sprung: 0 },
+    clumping: { ...UNCLUMPED, massOf: () => 1 },
+    grains: { ...GRAINS, breaking: 10, bulk: { icy: 1200, rocky: 1200 } },
+    stirring: 1e-3,
+  });
+  const place = { heat: 0, heatFall: 0, surface: 0, surfaceFall: 0 };
+  const bare = new Set([10, 20, 40]);
+  for (let time = 500 * YEAR; time < 0.3 * MEGAYEAR; time *= 1.01) {
+    dust.advance(time);
+    for (const orbit of bare) {
+      level.readAt(orbit * AU, time, place);
+      const size = stokesOf(dust.grainsAt(orbit * AU).largest, 1200, place.surface) / least;
+      const hasMade = dust.madeIn(orbit * AU, 1.001 * orbit * AU).mass > 0;
+      const told = `${orbit} AU, ${time / YEAR} years: grains of ${size} times the least`;
+      assert.ok(hasMade ? size > 0.9 : size < 1.1, told);
+      if (hasMade) {
+        bare.delete(orbit);
+      }
     }
-    return held / all;
-  };
-  for (const top of [0.001, 0.003, 0.005, 0.01, 0.03, 0.1]) {
-    const [ours, theirs] = [passing(top), summed(top)];
-    assert.ok(Math.abs(ours - theirs) < 0.002, `${top}: ${ours} for ${theirs}`);
   }
-  assert.equal(passing(0), 0);
-  assert.ok(passing(100) > 0.999);
+  assert.equal(bare.size, 0);
 });
 
 const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
@@ -278,7 +285,7 @@ test("a trap springs once the gas at its place has turned as often as it asks on
     return hour;
   };
   const farthest = (sprung: number, time: number) => {
-    const every = { ...TRAPS, share: 1e-9, stokes: 1e-12, sprung };
+    const every = { ...TRAPS, share: 1e-9, settled: 0, sprung };
     const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud), {
       traps: every,
       clumping: { ...UNCLUMPED, massOf: () => 1 },

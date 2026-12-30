@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CLUMPING, dustOf, TRAPS, wallOf } from "../src/dust.ts";
 import {
+  drivenOver,
   GRAINS,
   growthOf,
   gustsOf,
@@ -93,7 +94,7 @@ test("dust that lies still comes to the slopes of Pfeil and others 2024: 3.5 whe
   }
 });
 
-test("the share of dust in grains up to a size, and their mean size, are those of a power law cut off at both ends", () => {
+test("the share of dust in grains up to a size, their mean size, and the share of the drift of the larger half that those over a size carry, are those of a power law cut off at both ends", () => {
   const [least, lean, count] = [0.02, 0.4, 200000];
   const ratio = Math.sqrt(least);
   const sizes = Array.from({ length: count }, (_, at) => least ** (1 - (at + 0.5) / count));
@@ -107,6 +108,11 @@ test("the share of dust in grains up to a size, and their mean size, are those o
     assert.ok(Math.abs(underOf(part, lean, ratio) - massOf(0, part).mass / whole) < 1e-4);
   }
   assert.ok(Math.abs(meanSizeOf(0.1, 0.6, lean) / massOf(0.1, 0.6).mean - 1) < 1e-4);
+  const drivenOf = (low: number) => massOf(low, 1).mass * massOf(low, 1).mean;
+  for (const part of [0.03, 0.3, 0.7]) {
+    const driven = drivenOf(Math.max(ratio, part)) / drivenOf(ratio);
+    assert.ok(Math.abs(drivenOver(part, lean, ratio) - driven) < 1e-4, `${part}: ${driven}`);
+  }
   assert.equal(underOf(least / 2, lean, ratio), 0);
   assert.equal(underOf(2, lean, ratio), 1);
 });

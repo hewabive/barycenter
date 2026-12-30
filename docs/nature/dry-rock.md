@@ -6,8 +6,8 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 
 ## Rock made where it stands
 
-- Between 0.5 and 1.5 AU the Solar System holds 2 Earths of rock with hardly any water. Made disks of 0.2, 0.5, 1 and 2 Suns make 6.7, 8.7, 4.7 and 2.0 Earths of planetesimals there, of them 0, 0.3, 1.6 and 2.0 with under a tenth of water (middles of 32 disks each, computed here).
-- The rest is wet because hardly more than light warms the middle of a disk once most of its cloud has fallen in ([disk-heat](disk-heat.md)): water freezes from 5.5 AU on round a Sun at 0.2 million years, from 1.7 at 0.44 and from 0.9 at a million, and half the planetesimals are made after 0.49 million (computed here).
+- Between 0.5 and 1.5 AU the Solar System holds 2 Earths of rock with hardly any water. Made disks of 0.2, 0.5, 1 and 2 Suns make 9.3, 12, 6.0 and 1.9 Earths of planetesimals there, of them 0, 0.3, 1.8 and 1.9 with under a tenth of water (middles of 32 disks each, computed here).
+- The rest is wet because hardly more than light warms the middle of a disk once most of its cloud has fallen in ([disk-heat](disk-heat.md)): water freezes from 5.5 AU on round a Sun at 0.2 million years, from 1.7 at 0.44 and from 0.9 at a million, and half the planetesimals are made after 0.48 million (computed here).
 - Five published ways make dry rock there. Each is held here against the disks this model makes round a Sun, and none is taken:
 
 | way                                                                                                                                         | what it needs                                                                                                 | what our disks have                                                                                                 |
@@ -15,10 +15,10 @@ Tests: `packages/nature/test/dust.test.ts`, `forming.test.ts`.
 | Icy bodies pile up at the line of ice while the cloud falls, and dry out later (Drążkowska and Dullemond 2018; Lichtenberg and others 2021) | pebbles as heavy as the gas in the middle plane; ice that breaks at 10 m/s and rock at 1; a stirring of 10^-5 | 0.008 of that weight, 0.5 in the best; were all grains to break at 10 m/s 1.1, at 0.2 to 0.3 million years          |
 | Rock piles up where it turns to vapour (Morbidelli and others 2022)                                                                         | gas that lands within 0.35 AU and so flows outward at 1 AU; dust half as heavy as the gas                     | gas lands out to 8 AU and more and flows inward at 1 AU at every hour; dust 0.017 of the gas where it is so hot     |
 | Dust gathers at the edge of the hot, more stirred gas (Izidoro and others 2022)                                                             | a stirring three times as strong over 1000 K, a share of the dust fitted to the planets wanted                | no work measures the stirring inside 1 AU                                                                           |
-| Pebbles feed bodies inside the line of ice (Lambrechts and others 2019)                                                                     | bodies of 0.01 Earths there, and pebbles that settle                                                          | a body of 0.01 Earths at 0.44 million years grows to 1.4 at 0.5 AU and 4.5 at 1, where 0.4 and 0.6 hold pebbles off |
+| Pebbles feed bodies inside the line of ice (Lambrechts and others 2019)                                                                     | bodies of 0.01 Earths there, and pebbles that settle                                                          | a body of 0.01 Earths at 0.44 million years grows to 1.1 at 0.5 AU and 3.2 at 1, where 0.4 and 0.6 hold pebbles off |
 | Planetesimals lie there from the start (Emsenhuber and others 2021a)                                                                        | a profile laid by hand, 5.3 Earths from 0.3 to 1 AU                                                           | no process that lays it                                                                                             |
 
-- The numbers of the last column are middles over 16 disks, for pebbles over 24 (computed here). Of pebbles 1100 Earths pass 1 AU in the first 0.44 million years and 160 later.
+- The numbers of the last column are middles over 16 disks, for pebbles over 24 (computed here). Of pebbles 1100 Earths pass 1 AU in the first 0.44 million years and 150 later.
 
 ## Rock from beyond the line of ice
 
