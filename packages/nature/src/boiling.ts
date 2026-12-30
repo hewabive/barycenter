@@ -340,7 +340,7 @@ function layerOf(
 const still: Still = { hotter: 0, swollen: 0 };
 
 function rowAt(label: number, outside: number, row: Row): Row {
-  const { pressure, density, lift, energy } = isentropesOf();
+  const { pressure, density, lift, energy, adiabatic } = isentropesOf();
   const { hotter, swollen } = stillAt(label, outside, still);
   const heat = outside * Real.exp(hotter);
   row.label = label;
@@ -360,9 +360,11 @@ function rowAt(label: number, outside: number, row: Row): Row {
   row.top.pressure = thin * Real.exp(part * steep);
   row.top.density =
     blend(density, at) * Real.exp(part * Real.log(blend(density, at + 1) / blend(density, at)));
-  row.top.lift = blend(lift, at) + part * (blend(lift, at + 1) - blend(lift, at));
-  row.top.energy = blend(energy, at) + part * (blend(energy, at + 1) - blend(energy, at));
-  row.top.adiabatic = HEATS.step / steep;
+  const between = (values: Float64Array) =>
+    blend(values, at) + part * (blend(values, at + 1) - blend(values, at));
+  row.top.lift = between(lift);
+  row.top.energy = between(energy);
+  row.top.adiabatic = between(adiabatic);
   const pushed = Real.exp(swollen);
   row.over.heat = outside;
   row.over.swollen = swollen;

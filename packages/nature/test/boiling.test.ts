@@ -320,6 +320,27 @@ test("no adiabat of the gas crosses another, and each is known by its pressure a
   }
 });
 
+test("the thin gas a molten planet keeps in its disk hangs evenly on the gas it had", () => {
+  const mass = 3.65 * EARTH_MASS;
+  const kept = Array.from({ length: 13 }, (_, step) => {
+    const gas = (2.4e-5 + step * 5e-7) * mass;
+    return boiledOf(
+      { core: mass, radius: 1.41 * EARTH_RADIUS, gas },
+      {
+        from: 0,
+        to: 750 * YEAR,
+        around: () => ({ heat: 919, density: 1.7e-8 }),
+        fading: 1e5 * YEAR,
+        begun: 0,
+        warm: { label: 11.25, heat: 33550 },
+        molten: true,
+      },
+    ).gas;
+  });
+  const apart = Math.max(...kept) / Math.min(...kept);
+  assert.ok(apart > 1 && apart < 1.02, `${apart}`);
+});
+
 test("a heavy cold planet keeps its gas", () => {
   const mass = 10 * EARTH_MASS;
   const held = boiledOf(

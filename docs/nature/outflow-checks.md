@@ -58,6 +58,7 @@ Over a long past the small error grows with the loss, and a step there spans up 
 - An adiabat of the gas is named by the logarithm of its pressure at 1000 K. The table of them (`isentropesOf`) follows each from there up and down in even steps of that logarithm.
 - From 10^10.9 to 10^11.4 Pa at 1600 to 2900 K, where pressure takes the molecules of hydrogen apart, the gas of Chabrier and Debras (2021) grows no warmer as it is pressed (read from their table). A step in heat leaps such a stretch and lets one adiabat cross another, which no gas does.
 - So no two cross in the table (tested). Its pressures are within 0.7 percent of those in steps an eighth as long (computed here).
+- The light that leaves an envelope goes as the gradient at its top, which is read between the heats of the table and not once for all between two of them. Were it to jump there by a hundredth, the last thin gas over a molten core would balance on either side of the jump by chance: given 2.4 to 3·10^-5 of 3.65 Earths, such a planet keeps the same to 2 percent, where a jump parts its answers by 14 (computed here; tested).
 
 ## Where the loss ends
 

@@ -7,6 +7,7 @@ export interface Isentropes {
   density: Float64Array;
   lift: Float64Array;
   energy: Float64Array;
+  adiabatic: Float64Array;
 }
 
 export const LABELS = { from: -12, to: 26, step: 0.1 };
@@ -34,6 +35,7 @@ function rowsOf(): Isentropes {
   const density = new Float64Array(lines * columns);
   const lift = new Float64Array(lines * columns);
   const energy = new Float64Array(lines * columns);
+  const adiabatic = new Float64Array(lines * columns);
   const logHeats = heats.map(Real.log);
   const slopeOf = (level: number, logHeat: number) =>
     steepnessOf(Real.exp(level), Real.exp(logHeat));
@@ -60,6 +62,7 @@ function rowsOf(): Isentropes {
       const state = gasStateOf(pressure[index], heats[at]);
       density[index] = state.density;
       energy[index] = state.energy;
+      adiabatic[index] = Math.max(STEEPEST, state.adiabatic);
       lift[index] =
         at === 0
           ? 0
@@ -69,7 +72,7 @@ function rowsOf(): Isentropes {
               (levels[at] - levels[at - 1]);
     }
   }
-  return { heats, pressure, density, lift, energy };
+  return { heats, pressure, density, lift, energy, adiabatic };
 }
 
 export function labelOf(pressure: number, heat: number): number {
