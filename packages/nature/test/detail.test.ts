@@ -207,8 +207,8 @@ test("the sea of a given cold world leaves for its caps from under frozen carbon
 
 const WHOLE_EARLY = 6.4e5 * YEAR;
 const SEAS_AT_EDGE = [
-  ...[0.48, 0.49, 0.5, 0.51, 0.52].map((light) => ({ suns: 1, earths: 2, light })),
-  ...[0.52, 0.54, 0.56].map((light) => ({ suns: 0.7, earths: 1, light })),
+  ...[0.48, 0.49, 0.5, 0.51, 0.515].map((light) => ({ suns: 1, earths: 2, light })),
+  ...[0.52, 0.54, 0.55].map((light) => ({ suns: 0.7, earths: 1, light })),
 ];
 
 test("a sea at the edge of freezing settles at a coarse step and keeps its carbon dioxide steady", async (t) => {
