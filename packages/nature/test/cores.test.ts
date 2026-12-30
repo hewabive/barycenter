@@ -1514,7 +1514,7 @@ const loneIn = (drawn: number) => {
   return { disk, medium, seed };
 };
 
-const loneSteps = (drawn: number, share: number) => {
+const loneWalk = (drawn: number, share: number) => {
   const { disk, medium, seed } = loneIn(drawn);
   const core = coreOf(seed, medium, share);
   let [farthest, most, past] = [0, 0, 0];
@@ -1569,6 +1569,14 @@ test("a question changes no answer: a core that is asked before each step for it
   }
 });
 
+const loneWalks = new Map<string, ReturnType<typeof loneWalk>>();
+const loneSteps = (drawn: number, share: number) => {
+  const key = `${drawn} at ${share}`;
+  const walked = loneWalks.get(key) ?? loneWalk(drawn, share);
+  loneWalks.set(key, walked);
+  return walked;
+};
+
 test("a seed of a thousandth of an Earth at 1 AU that falls to where its torque ends and stands there ends with one mass within 3 percent at steps up to 8 times as long, none of which carries it over 0.06 of its orbit, adds over a quarter to it or takes it a hundredth past the mass that turns its pebbles back", async (t) => {
   for (const drawn of [1, 2]) {
     const fine = loneSteps(drawn, 1 / 8);
@@ -1580,6 +1588,24 @@ test("a seed of a thousandth of an Earth at 1 AU that falls to where its torque 
         assert.ok(Math.abs(state.solids / fine.state.solids - 1) < 0.03 && past < 0.01, told);
       });
     }
+  }
+});
+
+test("such a seed ends in six disks, root mean square, within 5 percent of its mass at steps an eighth as long and at a quarter of a step within 2, and in each no step carries it over 0.06 of its orbit, adds over a quarter to it or takes it a hundredth past the mass that turns its pebbles back", () => {
+  const clouds = [1, 2, 3, 4, 5, 6];
+  const fine = clouds.map((drawn) => loneSteps(drawn, 1 / 8).state.solids);
+  for (const [share, bound] of [
+    [1, 0.05],
+    [1 / 4, 0.02],
+  ]) {
+    const off = clouds.map((drawn, index) => {
+      const { ended, state, farthest, most, past } = loneSteps(drawn, share);
+      const told = `cloud ${drawn}, ${share}: ${ended}, ${farthest}, ${most}, ${past}`;
+      assert.ok(ended === "gas" && farthest < 0.06 && most < 0.25 && past < 0.01, told);
+      return state.solids / fine[index] - 1;
+    });
+    const spread = Math.sqrt(off.reduce((sum, each) => sum + each * each, 0) / off.length);
+    assert.ok(spread < bound, `${share} of a step: ${spread} of ${off}`);
   }
 });
 
