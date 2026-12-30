@@ -119,6 +119,7 @@ export const STEP = {
   time: 0.25,
   swarm: 0.5,
   over: 2,
+  near: 1.1,
   first: YEAR,
   most: 4000,
 };
@@ -1369,11 +1370,12 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         }
         return isolation > 0 ? (isolation * isolation) / rates.isolation : isolation;
       };
-      const allowedOver = ({ span, met, drifted }: ReturnType<typeof triedOver>) => {
+      const nearFor = ({ span, drifted }: ReturnType<typeof triedOver>) =>
+        (farthest * span) / Math.max(Math.abs(drifted), Number.MIN_VALUE);
+      const allowedOver = ({ span, met }: ReturnType<typeof triedOver>) => {
         const uneven = Math.abs(met.solids - rates.solids) * span;
         const most = stepShare * STEP.uneven * (now.solids + now.gas);
         return Math.min(
-          (farthest * span) / Math.max(Math.abs(drifted), Number.MIN_VALUE),
           roomFor(now, { ...rates, isolation: boundAfter(met) }) /
             Math.max(met.solids, Number.MIN_VALUE),
           span * Math.sqrt(most / Math.max(uneven, Number.MIN_VALUE)),
@@ -1381,9 +1383,12 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         );
       };
       let tried = triedOver(asked);
-      for (let allowed = allowedOver(tried); allowed < tried.span; ) {
-        tried = triedOver(Math.max(allowed, tried.span / STEP.over));
-        allowed = STEP.over * allowedOver(tried);
+      let [near, allowed] = [nearFor(tried), allowedOver(tried)];
+      let isPast = Math.min(near, allowed) < tried.span;
+      while (isPast) {
+        tried = triedOver(Math.max(Math.min(near, allowed), tried.span / STEP.over));
+        [near, allowed] = [nearFor(tried), STEP.over * allowedOver(tried)];
+        isPast = Math.min(STEP.near * near, allowed) < tried.span;
       }
       const { span, beyond, met, drifted } = tried;
       growing.standing =

@@ -1434,8 +1434,8 @@ test("planetesimals are the denser the less ice they are made of, between the ic
   }
 });
 
-const loneSteps = (share: number) => {
-  const cloud = cloudOf(1);
+const loneSteps = (drawn: number, share: number) => {
+  const cloud = cloudOf(drawn);
   const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
   const disk = gasDiskOf(star, cloud, 0.5);
   const dust = dustOf(disk.level, SUN_MASS, sharesOf(cloud));
@@ -1460,14 +1460,16 @@ const loneSteps = (share: number) => {
 };
 
 test("a seed of a thousandth of an Earth at 1 AU that falls to where its torque ends and stands there ends with one mass within 3 percent at steps up to 8 times as long, none of which carries it over 0.06 of its orbit, adds over a quarter to it or takes it a hundredth past the mass that turns its pebbles back", async (t) => {
-  const fine = loneSteps(1 / 8);
-  for (const share of [1, 1 / 2, 1 / 4]) {
-    const { ended, state, farthest, most, past } = loneSteps(share);
-    const told = `${share}: ${ended}, ${state.solids / fine.state.solids} of ${fine.state.solids / EARTH_MASS} Earths, ${farthest}, ${most}, ${past}`;
-    assert.ok(ended === "gas" && farthest < 0.06 && most < 0.25, told);
-    await t.test(`its mass at ${share} of a step`, () => {
-      assert.ok(Math.abs(state.solids / fine.state.solids - 1) < 0.03 && past < 0.01, told);
-    });
+  for (const drawn of [1, 2]) {
+    const fine = loneSteps(drawn, 1 / 8);
+    for (const share of [1, 1 / 2, 1 / 4]) {
+      const { ended, state, farthest, most, past } = loneSteps(drawn, share);
+      const told = `cloud ${drawn}, ${share}: ${ended}, ${state.solids / fine.state.solids} of ${fine.state.solids / EARTH_MASS} Earths, ${farthest}, ${most}, ${past}`;
+      assert.ok(ended === "gas" && farthest < 0.06 && most < 0.25, told);
+      await t.test(`its mass in cloud ${drawn} at ${share} of a step`, () => {
+        assert.ok(Math.abs(state.solids / fine.state.solids - 1) < 0.03 && past < 0.01, told);
+      });
+    }
   }
 });
 
