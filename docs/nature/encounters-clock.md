@@ -23,7 +23,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `meetings.test.ts`, `chains.te
 - A pair whose time to cross is up meets over its gap: w² gains b² (chosen for play), until either merges or a giant stirs it.
 - They strike when the rate, summed over time, reaches −ln u, u an even draw of the pair (derived here), counted by its logarithmic mean while tides move the two (derived here).
 - The hits stand within a third of the sum over all places two such paths meet (Wetherill 1967, his intrinsic probability) at stretches of 0.05 to 0.6 (`meetings.test.ts`).
-- The census claim `neighbors` asks that no pair stands crossed for over twelve times the mean time to its hit, which one wait in 160,000 outlasts (derived here).
+- The census claim `neighbors` asks that no pair but a giant's stands crossed for twelve times the mean time to its hit; one wait in 160,000 does (derived here).
 
 ## A row
 

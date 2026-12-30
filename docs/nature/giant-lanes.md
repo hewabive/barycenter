@@ -41,6 +41,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `terrestrial.test.ts`.
 
 ## Checks
 
+- The census claim `cleared`, a todo, asks that no giant and lesser planet stand crossed for twelve times the mean time to their hit ([encounters-clock](encounters-clock.md)).
 - The followed bodies above, eight a seat, each count of those gone beside the count the law gives, held within 1.5 times. Inside, by 10⁵ and 10⁶ turns: 222 and 258 of 528 beside Jupiter, 169 and 271 here; 108 of 512 and 152 of 224 at 0.3 Jupiters, 109 and 117 here; 99 and 106 of 312 at 3 Jupiters, 97 and 147 here. Outside, by 10⁶: 328 of 496, 309 of 520 and 322 of 448 beside 1, 0.3 and 3 Jupiters, 405, 316 and 381 here.
 - Beside a Jupiter stretched by 0.1, by 10⁶ turns: inside 77 of 136, 62 here; outside 94 of 96, all here.
 - Outside at 0.3 Jupiters the published wait is late: 98 had gone by 10⁵ turns, here 10; the middle waits differ by up to eight times.

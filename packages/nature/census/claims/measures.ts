@@ -1,3 +1,4 @@
+import { giantOf } from "../../src/encounters.ts";
 import {
   type Body,
   hubOf,
@@ -89,9 +90,45 @@ export function coinedOf(zones: Zoned[]): Coined[] {
 
 const OUTLASTED = 12;
 
+export type Pair = [low: Body, high: Body];
+
 export function hittingOf(low: Body, high: Body, star: number): number {
   const [one, two] = [low, high].map(({ physics, slant }) => ({ ...physics, tilt: slant }));
   return OUTLASTED / (meetingOf(one, two, star)?.hits ?? 0);
+}
+
+export function crossed(one: Body, two: Body): boolean {
+  const [low, high] = [one.physics, two.physics].toSorted((a, b) => a.orbit - b.orbit);
+  return low.orbit * (1 + low.stretch) >= high.orbit * (1 - high.stretch);
+}
+
+export function clearedOnly(pair: Pair, star: number): boolean {
+  const giants = pair.filter(({ physics: { mass, gas, orbit } }) =>
+    giantOf({ solids: mass * (1 - gas), gas: mass * gas, orbit }, star),
+  );
+  return giants.length === 1;
+}
+
+const ALIKE = 0.01;
+
+const isSame = (one: Body, two: Body) => {
+  const [solids, others] = [one, two].map(({ physics }) => physics.mass * (1 - physics.gas));
+  return one.parent === two.parent && Math.abs(solids - others) <= ALIKE * others;
+};
+
+export function outlasted(
+  [low, high]: Pair,
+  { mass, age }: Pick<Physics, "mass" | "age">,
+  gasEnd: () => number,
+  readAt: (age: number) => Body[],
+): boolean {
+  const hitting = hittingOf(low, high, mass);
+  if (age <= hitting) {
+    return false;
+  }
+  const then = readAt(Math.max(age - hitting, gasEnd()));
+  const [lows, highs] = [low, high].map((body) => then.filter((other) => isSame(other, body)));
+  return lows.some((one) => highs.some((two) => one !== two && crossed(one, two)));
 }
 
 const PLACED = 1e-3;

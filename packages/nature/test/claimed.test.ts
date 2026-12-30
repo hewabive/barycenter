@@ -6,6 +6,7 @@ import { gatheredOf, type Shared } from "../bin/shares.ts";
 import { boundText, nearOf, spareOf } from "../census/bounds.ts";
 import { CLAIMS, type Claim, claimed, claimsUnheld, countsTold } from "../census/claimed.ts";
 import { LAVA } from "../census/claims/drawn.ts";
+import { clearedOnly, hittingOf, outlasted, type Pair } from "../census/claims/measures.ts";
 import { MIXED } from "../census/claims/mixes.ts";
 import { SHARED } from "../census/claims/shared.ts";
 import { SPINS } from "../census/claims/spins.ts";
@@ -27,7 +28,14 @@ import {
 import { madeOf } from "../src/probe.ts";
 import { FREEZING } from "../src/solids.ts";
 import { tracedSystem } from "../src/system.ts";
-import { CHASING_AT_RIM, DRAWS_A_CHASING_PAIR, planOf, type World, YOUNG_STAR } from "./worlds.ts";
+import {
+  CHASING_AT_RIM,
+  DRAWS_A_CHASING_PAIR,
+  laidAs,
+  planOf,
+  type World,
+  YOUNG_STAR,
+} from "./worlds.ts";
 
 const SEED = 6;
 const PLAN = { star: null };
@@ -633,6 +641,7 @@ test("a claim broken beyond the seeds it is held for is told apart, and only mor
 test("a claim with a todo is told once it holds, and never while it does not", () => {
   const faults: Record<string, { shown: Tally; gone: Tally }> = {
     stirred: { shown: {}, gone: { "claim-stirred-stirred": 6 } },
+    cleared: { shown: { "claim-cleared-overdue": 1 }, gone: {} },
     "large-moons": {
       shown: { "claim-large-moons-midway": 45, "claim-large-moons-lunar": 1 },
       gone: { "claim-large-moons-midway": 45, "claim-large-moons-lunar": 2 },
@@ -646,6 +655,61 @@ test("a claim with a todo is told once it holds, and never while it does not", (
     assert.deepEqual(toldWith(faults[id].shown), [], id);
     assert.equal(toldWith(faults[id].gone).length, 1, id);
   }
+});
+
+const beside = (inner: [earths: number, stretch: number], outer: typeof inner): World => ({
+  label: `${inner[0]} Earths at 0.1 AU stretched ${inner[1]}, ${outer[0]} at 0.33 AU stretched ${outer[1]}`,
+  age: GIGAYEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [inner, outer].map(([earths, stretch], index) => ({
+          orbit: [0.1, 0.33][index] * ASTRONOMICAL_UNIT,
+          mass: earths * EARTH_MASS,
+          stretch,
+          moons: [],
+        })),
+      },
+    ],
+  },
+});
+
+test("two planets crossed now and twelve hit times ago outlast their hit, and two crossed only of late do not; one a giant crosses is told apart: encounters-clock.md", () => {
+  const crossing = beside([1, 0.3], [1, 0.7]);
+  const [star, ...planets] = laidAs(crossing).bodies;
+  const pair = planets.slice(0, 2) as Pair;
+  const hitting = hittingOf(...pair, star.physics.mass);
+  assert.ok(hitting < 0.1 * GIGAYEAR, `${hitting / GIGAYEAR} Gyr`);
+  const asked: number[] = [];
+  const readOf = (world: World) => (age: number) => {
+    asked.push(age);
+    return laidAs(world, age).bodies;
+  };
+  assert.equal(
+    outlasted(pair, star.physics, () => 0, readOf(crossing)),
+    true,
+  );
+  const late = 0.99 * GIGAYEAR;
+  assert.equal(
+    outlasted(pair, star.physics, () => late, readOf(crossing)),
+    true,
+  );
+  assert.deepEqual(asked, [star.physics.age - hitting, late]);
+  assert.equal(
+    outlasted(pair, star.physics, () => 0, readOf(beside([1, 0], [1, 0]))),
+    false,
+  );
+  const { mass } = star.physics;
+  assert.equal(
+    outlasted(pair, { mass, age: 0.9 * hitting }, () => 0, readOf(crossing)),
+    false,
+  );
+  assert.equal(asked.length, 3);
+
+  assert.equal(clearedOnly(pair, mass), false);
+  const swept = laidAs(beside([70, 0.3], [230, 0.7])).bodies.slice(1, 3) as Pair;
+  assert.equal(clearedOnly(swept, mass), true);
 });
 
 test("lava lies far from a star where hydrogen holds back the heat of aluminium 26, and not once either is gone", () => {

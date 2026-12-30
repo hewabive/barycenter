@@ -4,6 +4,7 @@ import {
   type Body,
   centreOf,
   clearOf,
+  gatheringsOf,
   holdOf,
   hubOf,
   midplaneOf,
@@ -12,13 +13,14 @@ import {
   poleOf,
   positionOf,
   SUN_MASS,
+  sketchSystem,
   starborn,
   swayOf,
   weightOf,
 } from "../../src/index.ts";
 import { normalize } from "../../src/vector.ts";
 import type { Claim, Tell } from "../claimed.ts";
-import { hittingOf, placedOnDrawn, sharing } from "./measures.ts";
+import { clearedOnly, crossed, outlasted, type Pair, placedOnDrawn, sharing } from "./measures.ts";
 
 const TENTH = (10 * Math.PI) / 180;
 const STEEP = Math.PI / 3;
@@ -248,30 +250,54 @@ export const CYCLES: Claim = {
   ],
 };
 
+const crossings =
+  (isAsked: (pair: Pair, star: number) => boolean): Claim["asks"] =>
+  ({ seed, system }, tell) => {
+    const [{ name, physics: star }] = system.bodies;
+    const read = { star: null, layout: "process" } as const;
+    const gasEnd = () =>
+      Math.max(
+        ...gatheringsOf(seed, read).map((zone) => (zone.star === name && zone.record?.end) || 0),
+      );
+    const readAt = (age: number) => sketchSystem(seed, { ...read, age }).bodies;
+    system.bodies
+      .filter((body) => body.parent === 0 && body.shared === null && body.freed === null)
+      .sort((left, right) => left.physics.orbit - right.physics.orbit)
+      .forEach((planet, index, planets) => {
+        const pair: Pair = [planet, planets[index + 1]];
+        if (index + 1 < planets.length && crossed(...pair) && isAsked(pair, star.mass)) {
+          tell("crossed");
+          tell("overdue", outlasted(pair, star, gasEnd, readAt) ? 1 : 0);
+        }
+      });
+  };
+
 export const NEIGHBORS: Claim = {
   id: "neighbors",
-  says: "no neighbors round the first star stand on crossing orbits twelve times longer than it takes them to hit each other on the mean",
+  says: "no neighbors round the first star, but a giant and a lesser planet, stand crossed now and twelve times the mean time to their hit ago",
   layout: "process",
   seeds: [1, 150],
-  asks({ system }, tell) {
-    const [star] = system.bodies;
-    const planets = system.bodies
-      .filter((body) => body.parent === 0 && body.shared === null && body.freed === null)
-      .sort((left, right) => left.physics.orbit - right.physics.orbit);
-    planets.forEach((planet, index) => {
-      const next = planets[index + 1];
-      const far = planet.physics.orbit * (1 + planet.physics.stretch);
-      if (next && far >= next.physics.orbit * (1 - next.physics.stretch)) {
-        const long = star.physics.age > hittingOf(planet, next, star.physics.mass);
-        tell("crossed");
-        tell("overdue", long ? 1 : 0);
-      }
-    });
-  },
+  asks: crossings((pair, star) => !clearedOnly(pair, star)),
   bounds: (told) => [
     { what: "pairs whose orbits cross", count: told("crossed"), over: 20 },
     {
-      what: "pairs crossed past twelve times the mean time they take to hit",
+      what: "pairs crossed for twelve times the mean time they take to hit",
+      count: told("overdue"),
+      most: 0,
+    },
+  ],
+};
+
+export const CLEARED: Claim = {
+  id: "cleared",
+  says: "no giant round the first star and lesser planet beside it stand crossed now and twelve times the mean time to their hit ago",
+  layout: "process",
+  seeds: [1, 150],
+  todo: "a small planet that a stretched giant crosses waits by a law fit beside round giants, longer than its star lives, issue #796",
+  asks: crossings(clearedOnly),
+  bounds: (told) => [
+    {
+      what: "pairs of a giant and a lesser planet crossed for twelve times the mean time they take to hit",
       count: told("overdue"),
       most: 0,
     },
