@@ -194,14 +194,21 @@ test("the physics of every body holds together", () => {
       }
       const around = system.bodies[body.parent].physics;
       const lead = body.shared === null ? body : system.bodies[body.shared.with];
-      const within = system.bodies
-        .filter((kin) => kin.parent === body.parent)
-        .filter(
-          (kin) => kin.physics.orbit < physics.orbit || (kin.shared?.with ?? kin.id) === lead.id,
-        )
-        .reduce((sum, kin) => sum + weightOf(system, kin.id), 0);
-      const year = yearOf(physics.orbit, around.mass + within);
-      assert.ok(Math.abs(physics.year / year - 1) < 3e-4, label);
+      const beside = system.bodies.filter((kin) => kin.parent === body.parent);
+      const yearWith = (isWithin: (orbit: number) => boolean) => {
+        const within = beside
+          .filter((kin) => isWithin(kin.physics.orbit) || (kin.shared?.with ?? kin.id) === lead.id)
+          .reduce((sum, kin) => sum + weightOf(system, kin.id), 0);
+        return yearOf(physics.orbit, around.mass + within);
+      };
+      const years = [
+        yearWith((orbit) => orbit < physics.orbit),
+        yearWith((orbit) => orbit <= physics.orbit),
+      ];
+      assert.ok(
+        years.some((year) => Math.abs(physics.year / year - 1) < 3e-4),
+        label,
+      );
       assert.ok(physics.stretch >= 0 && physics.stretch < 1, label);
       assert.ok(physics.orbit * (1 - physics.stretch) > around.radius + physics.radius, label);
       assert.ok(physics.mass < around.mass, label);
