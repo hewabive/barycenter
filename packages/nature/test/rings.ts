@@ -195,6 +195,8 @@ const DUST_FLOATS = 1000;
 const standingOf = (disk: Disk, mass: number): number =>
   (disk.height * (mass / JUPITER_MASS) ** LOWER_BY_MASS) / GAS_STANDS;
 
+const gatheredOf = ({ mass, lost }: Pick<Body["physics"], "mass" | "lost">) => mass + lost;
+
 export function cradlesOf(seeds: number[]): Cradles {
   let cradles = 0;
   let tipped = 0;
@@ -222,9 +224,11 @@ export function cradlesOf(seeds: number[]): Cradles {
         const last = recorded
           .find(({ fate }) => fate.kind === "listed" && fate.name === body.name)
           ?.points.at(-1);
-        const whole = listed ?? (last && { mass: last.solids + last.gas, gas: 0 });
+        const whole = listed ?? (last && { mass: last.solids + last.gas, lost: 0, gas: 0 });
+        const gathered = gatheredOf(body.physics);
         const isGrowing =
-          whole !== undefined && (mass < whole.mass || (mass === whole.mass && gas < whole.gas));
+          whole !== undefined &&
+          (gathered < gatheredOf(whole) || (gathered === gatheredOf(whole) && gas < whole.gas));
         assert.ok(starborn(sun) && years < 1e7 && isGrowing, `${label}: still growing`);
         const hold = hillOf(orbit * (1 - stretch), mass, sun.mass);
         const moons = system.bodies.filter((moon) => moon.parent === body.id);
