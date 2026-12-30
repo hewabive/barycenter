@@ -53,6 +53,12 @@ A quarter from 10^-4 is the longest step that no share of the gas pays for. Left
 
 Over a long past the small error grows with the loss, and a step there spans up to 0.4 of the time gone, in which the hard light of a star falls by a third. So a step takes that light at its mean, read at the two points of Gauss. A given planet of 3.71 Earths at 700 K, with 0.66 percent of its core in gas, keeps 4.98·10^-4 of the core after 5 billion years, and 4.77·10^-4 in steps an eighth as long; with 0.58 percent it keeps none in either (computed here; tested).
 
+## The adiabats it reads
+
+- An adiabat of the gas is named by the logarithm of its pressure at 1000 K. The table of them (`isentropesOf`) follows each from there up and down in even steps of that logarithm.
+- From 10^10.9 to 10^11.4 Pa at 1600 to 2900 K, where pressure takes the molecules of hydrogen apart, the gas of Chabrier and Debras (2021) grows no warmer as it is pressed (read from their table). A step in heat leaps such a stretch and lets one adiabat cross another, which no gas does.
+- So no two cross in the table (tested). Its pressures are within 0.7 percent of those in steps an eighth as long (computed here).
+
 ## Where the loss ends
 
 - Its photosphere ends at 0.018 to 0.039 of GM/c_s², under the twentieth at which Owen and Wu (2016, their section 3.1) see the loss end (computed here for gas that falls by e in 0.05 to 3 million years, 0.1 to 3 Earths, 250 to 1000 K). The tests hold made planets in gas to that twentieth.

@@ -34,21 +34,24 @@ function rowsOf(): Isentropes {
   const density = new Float64Array(lines * columns);
   const lift = new Float64Array(lines * columns);
   const energy = new Float64Array(lines * columns);
-  const slopeOf = (level: number, heat: number) => 1 / steepnessOf(Real.exp(level), heat);
+  const logHeats = heats.map(Real.log);
+  const slopeOf = (level: number, logHeat: number) =>
+    steepnessOf(Real.exp(level), Real.exp(logHeat));
   const middle = Math.round(Real.log(HEATS.reference / HEATS.from) / HEATS.step);
   const levels = new Float64Array(columns);
   for (let line = 0; line < lines; line++) {
     levels[middle] = LABELS.from + line * LABELS.step;
     for (const way of [1, -1]) {
-      const half = Real.exp((way * HEATS.step) / 2);
-      for (let at = middle + way; at >= 0 && at < columns; at += way) {
-        const [level, heat] = [levels[at - way], heats[at - way]];
-        const span = way * HEATS.step;
-        const one = slopeOf(level, heat);
-        const two = slopeOf(level + 0.5 * span * one, heat * half);
-        const three = slopeOf(level + 0.5 * span * two, heat * half);
-        const four = slopeOf(level + span * three, heats[at]);
-        levels[at] = level + (span / 6) * (one + 2 * two + 2 * three + four);
+      const span = (way * LABELS.step) / 2;
+      let [level, logHeat] = [levels[middle], logHeats[middle]];
+      for (let at = middle + way; at >= 0 && at < columns; ) {
+        const halfway = logHeat + 0.5 * span * slopeOf(level, logHeat);
+        const climb = span * slopeOf(level + 0.5 * span, halfway);
+        for (; at >= 0 && at < columns && way * (logHeat + climb - logHeats[at]) >= 0; at += way) {
+          levels[at] = level + (span * (logHeats[at] - logHeat)) / climb;
+        }
+        level += span;
+        logHeat += climb;
       }
     }
     for (let at = 0; at < columns; at++) {

@@ -4,6 +4,7 @@ import { hostOf, sunOf } from "../forming/seen.ts";
 import { boiledOf, escapingOf, holdingOf, STORED } from "../src/boiling.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import type { Encounters } from "../src/encounters.ts";
+import { columns, isentropesOf, LABELS, labelOf, lines } from "../src/isentropes.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import { type GasDisk, gasDiskOf, tidalOf } from "../src/nebula.ts";
@@ -304,6 +305,19 @@ test("under the failing hard light of its star a planet keeps as much gas at the
   assert.deepEqual([keptOf(0.0058, 1), keptOf(0.0058, 0.125)], [0, 0]);
   const kept = keptOf(0.0066, 1) / keptOf(0.0066, 0.125);
   assert.ok(Math.abs(kept - 1) < 0.05, `${kept}`);
+});
+
+test("no adiabat of the gas crosses another, and each is known by its pressure at every heat", () => {
+  const { heats, pressure } = isentropesOf();
+  for (let line = 0; line < lines; line++) {
+    const label = LABELS.from + line * LABELS.step;
+    for (const [at, heat] of heats.entries()) {
+      const own = pressure[line * columns + at];
+      const said = `${label.toFixed(1)} at ${heat.toFixed(0)} K`;
+      assert.ok(line === 0 || own > pressure[(line - 1) * columns + at], said);
+      assert.ok(Math.abs(labelOf(own, heat) - label) < 1e-4, said);
+    }
+  }
 });
 
 test("a heavy cold planet keeps its gas", () => {
