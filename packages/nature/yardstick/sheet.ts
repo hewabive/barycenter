@@ -9,9 +9,9 @@ import {
   type Lit,
   MEGAYEAR,
   type Region,
+  readIn,
   STARS,
   type Standing,
-  standingIn,
 } from "./regions.ts";
 import { type Found, factorOf, type Share, whereAt, whereOver } from "./verdict.ts";
 
@@ -162,7 +162,9 @@ function untilOf(foundAt: (when: number) => Found, { share }: Share): number | n
 
 export function answersOf(draw: string): [number, Answer][] {
   const { light, age, suns, count }: Draw = JSON.parse(draw);
-  const stars = standingIn(light, age, suns, count);
+  const spans = ASKS.filter((ask) => keyOf(ask) === draw).flatMap(({ ages }) => ages);
+  const steps = Array.from({ length: SOUGHT.steps }, (_, step) => (step + 1) * SOUGHT.each);
+  const stars = readIn(light, age, suns, count, [age, ...spans, ...steps]);
   return ASKS.flatMap((ask, index): [number, Answer][] => {
     if (keyOf(ask) !== draw) {
       return [];

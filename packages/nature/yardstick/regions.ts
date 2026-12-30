@@ -326,6 +326,14 @@ export function diskUnder(
   return { ...disk, end: level.end, feedAt: level.feedAt, level };
 }
 
+function whenAsked(lay: () => Standing["at"]): Standing["at"] {
+  let laid: Standing["at"] | undefined;
+  return (when) => {
+    laid ??= lay();
+    return laid(when);
+  };
+}
+
 function drawnIn(light: Lit, age: number, range: [number, number]): (seed: number) => Standing {
   const [dice, kin, seats] = [createRandom(23), createRandom(24), createRandom(25)];
   return (seed) => {
@@ -352,12 +360,14 @@ function drawnIn(light: Lit, age: number, range: [number, number]): (seed: numbe
       };
     const next = star.kin.at(0);
     if (next === undefined) {
-      return { suns, apart: 0, born, at: readOf(laidBy([star], null)) };
+      const at = whenAsked(() => readOf(laidBy([star], null)));
+      return { suns, apart: 0, born, at };
     }
     const { mass: other, orbit, stretch } = next.physics;
     if (orbit < AU) {
       const both = sentTo([mass, other]);
-      return { suns, apart: orbit, born, at: readOf(laidBy([star, next], null, 0, both)) };
+      const at = whenAsked(() => readOf(laidBy([star, next], null, 0, both)));
+      return { suns, apart: orbit, born, at };
     }
     const hole = clearOf(other / (mass + other), stretch) * orbit;
     const pourBy = (sent: Sent, finer: Fineness) => {
@@ -372,18 +382,20 @@ function drawnIn(light: Lit, age: number, range: [number, number]): (seed: numbe
       );
       return { round, own, taken };
     };
-    const sent = sentFor([mass, other], (tried) => pourBy(tried, ROUGH).taken);
-    const { round, own } = pourBy(sent, COARSE);
-    const [roundAt, ...eachAt] = [round, ...own].map(readOf);
-    const at = (when: number): Read => {
-      const [round, each] = [roundAt(when), eachAt.map((read) => read(when))];
-      const kept = each.some((one) => one.kept);
-      return {
-        fed: round.kept ? round.fed : Math.max(...each.map(({ fed }) => fed)),
-        kept,
-        cool: kept || (round.kept && hole < COOL_WITHIN),
+    const at = whenAsked(() => {
+      const sent = sentFor([mass, other], (tried) => pourBy(tried, ROUGH).taken);
+      const { round, own } = pourBy(sent, COARSE);
+      const [roundAt, ...eachAt] = [round, ...own].map(readOf);
+      return (when) => {
+        const [round, each] = [roundAt(when), eachAt.map((read) => read(when))];
+        const kept = each.some((one) => one.kept);
+        return {
+          fed: round.kept ? round.fed : Math.max(...each.map(({ fed }) => fed)),
+          kept,
+          cool: kept || (round.kept && hole < COOL_WITHIN),
+        };
       };
-    };
+    });
     return { suns, apart: orbit, born, at };
   };
 }
@@ -393,10 +405,44 @@ export const standingIn = (light: Lit, age: number, range: [number, number], cou
   return Array.from({ length: count }, (_, seed) => drawn(seed));
 };
 
-export const seenIn = (light: Lit, age: number, range: [number, number], count = STARS) => {
+const toldBy =
+  (reads: Map<number, Read>): Standing["at"] =>
+  (when) => {
+    const read = reads.get(when);
+    if (read === undefined) {
+      throw new Error(`A star of a region was not read at ${when} million years.`);
+    }
+    return read;
+  };
+
+const readAt = ({ born, at }: Standing, times: number[]) =>
+  new Map(times.filter((time) => time >= born).map((time) => [time, at(time)]));
+
+export const readIn = (
+  light: Lit,
+  age: number,
+  range: [number, number],
+  count: number,
+  times: number[],
+) => {
   const drawn = drawnIn(light, age, range);
-  return Array.from({ length: count }, (_, seed) => {
-    const { suns, apart, at } = drawn(seed);
-    return { suns, apart, ...at(age) };
+  return Array.from({ length: count }, (_, seed): Standing => {
+    const star = drawn(seed);
+    return { ...star, at: toldBy(readAt(star, times)) };
+  });
+};
+
+export const seenIn = (
+  light: Lit,
+  age: number,
+  range: [number, number],
+  count = STARS,
+  sought = (_: Standing) => true,
+) => {
+  const drawn = drawnIn(light, age, range);
+  return Array.from({ length: count }, (_, seed) => seed).flatMap((seed) => {
+    const star = drawn(seed);
+    const { suns, apart, at } = star;
+    return sought(star) ? [{ suns, apart, ...at(age) }] : [];
   });
 };

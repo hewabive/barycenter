@@ -14,6 +14,7 @@ import {
   MEGAYEAR,
   manaraOf,
   ORION,
+  readIn,
   SMALLEST,
   seatOf,
   seenIn,
@@ -86,11 +87,13 @@ test("stars of a region whose light is given by its span stand in it, two of thr
 test("stars laid once are read at another age as stars laid at that age", () => {
   const [age, other] = [TAURUS.age, 4];
   const read = standingIn(TAURUS.light, age, [0.1, 3], 12).map(({ at }) => at(other));
+  const told = readIn(TAURUS.light, age, [0.1, 3], 12, [age, other]).map(({ at }) => at(other));
   const laid = seenIn(TAURUS.light, other, [0.1, 3], 12);
   assert.deepEqual(
     read,
     laid.map(({ fed, kept, cool }) => ({ fed, kept, cool })),
   );
+  assert.deepEqual(told, read);
 });
 
 test("a disk hidden longer is the same until the light of its cluster comes, and outlives one bared sooner", () => {
@@ -155,8 +158,13 @@ for (const {
 }
 
 test("pairs from 3 to 40 AU keep a disk, round either star or both, as often as Kraus and others count them in Taurus", () => {
-  const stars = seenIn(TAURUS.light, TAURUS.age, KIN.suns, KIN.count);
-  const close = stars.filter(({ apart }) => apart >= KIN.from && apart < KIN.within);
+  const close = seenIn(
+    TAURUS.light,
+    TAURUS.age,
+    KIN.suns,
+    KIN.count,
+    ({ apart }) => apart >= KIN.from && apart < KIN.within,
+  );
   assert.ok(close.length > 200, `${close.length}`);
   const keptIn = (from: number, to: number) => {
     const some = close.filter(({ apart }) => apart >= from && apart < to);

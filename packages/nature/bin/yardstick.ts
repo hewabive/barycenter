@@ -21,7 +21,7 @@ import {
   talliedOf,
 } from "../yardstick/held.ts";
 import { LIST } from "../yardstick/list.ts";
-import { standingIn } from "../yardstick/regions.ts";
+import { readIn } from "../yardstick/regions.ts";
 import { boardOf, floorLine, freeLine, linesOf, type Sheets } from "../yardstick/table.ts";
 import { formingReach } from "./reach.ts";
 import { READ, YARDSTICK_PATH } from "./sheets.ts";
@@ -155,7 +155,8 @@ async function seal(jobs: number): Promise<void> {
     }
   };
   await Promise.all(Array.from({ length: jobs }, work));
-  const answers = [oldOf(standingIn(OLD.light, OLD.age, OLD.suns, OLD.count)), ...answersIn(told)];
+  const stars = readIn(OLD.light, OLD.age, OLD.suns, OLD.count, [OLD.age, ...OLD.ages]);
+  const answers = [oldOf(stars), ...answersIn(told)];
   const file = new URL(SEALED_SHOWN, ROOT);
   mkdirSync(new URL("./", file), { recursive: true });
   writeFileSync(
