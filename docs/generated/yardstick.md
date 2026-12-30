@@ -2,7 +2,7 @@ Made by `pnpm yardstick` from `packages/nature/yardstick/list.ts`, `docs/generat
 
 Of the sheets read, all were made from the code that stood here when this table was made.
 
-The lowest floor with a miss of grade A or B is 4, planets in the gas, held by `hsu-2-0.5` of grade A; out there too: `orbit-0`, `orbit-6`, `mass-1.3-1.5`, `reffert-2.7-5`, `kiefer-brown`, `hsu-2-32`, `cold-super`, `pairs-10-to-32`.
+The lowest floor with a miss of grade A or B is 4, planets in the gas, held by `hsu-2-0.5` of grade A; out there too: `orbit-0`, `orbit-6`, `mass-1.3-1.5`, `reffert-2.7-5`, `kiefer-brown`, `hsu-2-32`, `cold-super`, `pairs-3.2-to-10`, `pairs-10-to-32`.
 
 Spent on nothing, so free to judge, of the rows of grade A or B counted beside ours: 0 of 1 of 1 star and cloud, 50 of 64 of 2 disk, 13 of 13 of 3 growth of cores, 53 of 54 of 4 planets in the gas, 14 of 14 of 5 collisions, 3 of 3 of 6 make-up, 7 of 7 of 7 inside and air, 1 of 2 of 8 climate.
 
@@ -12,7 +12,7 @@ The rules, the floors, the grades and the verdicts are in `docs/aims.md`. A row 
 | --- | --- | --- | --- | --- | --- | ---: | --- | --- | --- |
 | 1 star and cloud | `stars-iron` | population | A | — | on `docs/nature/birth-cloud.md` | — | spent | thousands of stars near the Sun; spent on `IRON_HUMPS` in `src/cloud.ts`: the iron of clouds is drawn from it | Casagrande and others 2011 |
 | 1 star and cloud | `companions` | population | A | — | on `docs/nature/companions.md` | — | spent | whole samples of near stars; spent on `KIN_SHARE` in `src/companions.ts`: shares, masses and distances of companions are drawn from them | Raghavan and others 2010; Duchêne and Kraus 2013; Tokovinin 2014 |
-| 1 star and cloud | `dwarfs` | population | B | 0.008 (0.003 to 0.016) | 0.0074, 18 of 2431.3 | 0.925 | spent in part | three brown dwarfs in 300 stars; spent on `COMPANION_SHARE` in `src/layout.ts`: the share of stars given a wide brown dwarf stands by Metchev and Hillenbrand 2009 | Nielsen and others 2019 |
+| 1 star and cloud | `dwarfs` | population | B | 0.008 (0.003 to 0.016) | 0.00781, 19 of 2431.3 | 0.977 | spent in part | three brown dwarfs in 300 stars; spent on `COMPANION_SHARE` in `src/layout.ts`: the share of stars given a wide brown dwarf stands by Metchev and Hillenbrand 2009 | Nielsen and others 2019 |
 | 2 disk | `cluster-ngc-2024` | population | A | 0.85 ± 0.08 | 1.00 at 0.3, 1.00 to 0.08 over 0 to 1.5 million years | 1.18 (1.18 to 0.09) | within | 663 stars counted in the light of hot dust, the ages by tracks of others | Haisch and others 2001 |
 | 2 disk | `cluster-ic-348` | population | A | 0.65 ± 0.08 | 0.64 at 2.3, 1.00 to 0.38 over 1.1 to 3.5 million years | 0.98 (1.54 to 0.58) | within | 663 stars counted in the light of hot dust, the ages by tracks of others | Haisch and others 2001 |
 | 2 disk | `cluster-ngc-2264` | population | A | 0.52 ± 0.10 | 0.67 at 3.2, 0.81 to 0.54 over 2 to 4.4 million years | 1.29 (1.56 to 1.03) | within | 663 stars counted in the light of hot dust, the ages by tracks of others | Haisch and others 2001 |
@@ -85,111 +85,111 @@ The rules, the floors, the grades and the verdicts are in `docs/aims.md`. A row 
 | 2 disk | `dust-masses` | population | C | — | on `docs/nature/disk-gas.md` | — | not counted here | whole disks reckoned from their light by an opacity and a hundred parts of gas; the light itself is held by the other rows of dust | Andrews and others 2013 |
 | 2 disk | `gas-masses` | population | C | — | on `docs/nature/disk-gas.md` | — | spent in part | two molecules and the light of the dust turned to mass, its ratio to the gas drawn between 10 and 1000, ten disks a region; compare the light of the molecules; spent on `TURN` in `src/cloud.ts`: five readings of where gas lands were weighed beside the radii of these disks, its numbers from clouds | Trapman and others 2025b |
 | 2 disk | `old-disks` | population | A | — | — | — | held out | 275 K stars of Upper Centaurus-Lupus and Lower Centaurus-Crux, older than every region above | Pecaut and Mamajek 2016 |
-| 3 growth of cores | `hsu-1-0.5` | population | A | 0.093 to 0.167 | 0.393 ± 0.0221 | — | near | Kepler, with planets injected | Hsu and others 2019 |
-| 3 growth of cores | `hsu-1-8` | population | A | 0.187 to 0.337 | 0.668 ± 0.031 | — | within | Kepler, with planets injected | Hsu and others 2019 |
-| 3 growth of cores | `hsu-1-32` | population | A | 0.271 to 0.488 | 0.277 ± 0.0194 | — | within | Kepler, with planets injected | Hsu and others 2019 |
-| 3 growth of cores | `dressing` | population | A | 2.5 to 3.5 | 2.18 ± 0.0793 | — | within | 2543 stars, 156 candidates | Dressing and Charbonneau 2015 |
-| 3 growth of cores | `dressing-3-4` | population | B | 0.0968 to 0.136 | 0.243 ± 0.0258 | — | within | few planets of that size | Dressing and Charbonneau 2015 |
-| 3 growth of cores | `hardegree` | population | B | 1.19 to 1.67 | 1.46 ± 0.0561 | — | within | 13 planets of seven stars in all | Hardegree-Ullman and others 2019 |
-| 3 growth of cores | `hardegree-m3` | population | B | 0.86 to 1.2 | 1.62 ± 0.0799 | — | within | 13 planets of seven stars in all | Hardegree-Ullman and others 2019 |
-| 3 growth of cores | `hardegree-m4` | population | B | 1.36 to 1.9 | 1.46 ± 0.0561 | — | within | 13 planets of seven stars in all | Hardegree-Ullman and others 2019 |
-| 3 growth of cores | `hardegree-m5` | population | B | 3.07 to 4.3 | 1.31 ± 0.0806 | — | near | 13 planets of seven stars in all | Hardegree-Ullman and others 2019 |
-| 3 growth of cores | `mulders-m-f` | population | B | 2.86, held to 1.43 to 5.71 | 1.32 ± 0.0875 | 0.462 | near | no error printed: a factor laid to bring two curves together | Mulders and others 2015a |
-| 3 growth of cores | `rv-inner` | population | B | 0.276 (0.228 to 0.334) | 0.363 ± 0.00732 | 1.32 | within | 28 hosts | Rosenthal and others 2022 |
-| 3 growth of cores | `lenses-cold` | population | B | 0.79 (0.58 to 1.06) | 0.282, 232 of 824 | 0.356 | near | 23 planets in 1474 events, stars toward the middle of the Galaxy, where ours stand in the neighborhood of the Sun; three snow lines stand in for the ring of the lens; no error printed at this cut, some +34/−26 percent by their level | Suzuki and others 2016 |
-| 3 growth of cores | `hab-zone` | population | B | 0.47 (0.16 to 1.5) | 0.118, 29 of 245 | 0.252 | near | carried from hotter and larger planets: the middle of 0.37 and 0.60, and the span of both with their errors | Bryson and others 2021 |
+| 3 growth of cores | `hsu-1-0.5` | population | A | 0.093 to 0.167 | 0.387 ± 0.0211 | — | near | Kepler, with planets injected | Hsu and others 2019 |
+| 3 growth of cores | `hsu-1-8` | population | A | 0.187 to 0.337 | 0.666 ± 0.0294 | — | within | Kepler, with planets injected | Hsu and others 2019 |
+| 3 growth of cores | `hsu-1-32` | population | A | 0.271 to 0.488 | 0.255 ± 0.0192 | — | within | Kepler, with planets injected | Hsu and others 2019 |
+| 3 growth of cores | `dressing` | population | A | 2.5 to 3.5 | 2.14 ± 0.0733 | — | within | 2543 stars, 156 candidates | Dressing and Charbonneau 2015 |
+| 3 growth of cores | `dressing-3-4` | population | B | 0.0968 to 0.136 | 0.222 ± 0.0264 | — | within | few planets of that size | Dressing and Charbonneau 2015 |
+| 3 growth of cores | `hardegree` | population | B | 1.19 to 1.67 | 1.48 ± 0.0588 | — | within | 13 planets of seven stars in all | Hardegree-Ullman and others 2019 |
+| 3 growth of cores | `hardegree-m3` | population | B | 0.86 to 1.2 | 1.65 ± 0.0837 | — | within | 13 planets of seven stars in all | Hardegree-Ullman and others 2019 |
+| 3 growth of cores | `hardegree-m4` | population | B | 1.36 to 1.9 | 1.48 ± 0.0588 | — | within | 13 planets of seven stars in all | Hardegree-Ullman and others 2019 |
+| 3 growth of cores | `hardegree-m5` | population | B | 3.07 to 4.3 | 1.32 ± 0.0838 | — | near | 13 planets of seven stars in all | Hardegree-Ullman and others 2019 |
+| 3 growth of cores | `mulders-m-f` | population | B | 2.86, held to 1.43 to 5.71 | 1.26 ± 0.08 | 0.441 | near | no error printed: a factor laid to bring two curves together | Mulders and others 2015a |
+| 3 growth of cores | `rv-inner` | population | B | 0.276 (0.228 to 0.334) | 0.361 ± 0.00735 | 1.31 | within | 28 hosts | Rosenthal and others 2022 |
+| 3 growth of cores | `lenses-cold` | population | B | 0.79 (0.58 to 1.06) | 0.303, 252 of 833 | 0.383 | near | 23 planets in 1474 events, stars toward the middle of the Galaxy, where ours stand in the neighborhood of the Sun; three snow lines stand in for the ring of the lens; no error printed at this cut, some +34/−26 percent by their level | Suzuki and others 2016 |
+| 3 growth of cores | `hab-zone` | population | B | 0.47 (0.16 to 1.5) | 0.131, 32 of 245 | 0.278 | near | carried from hotter and larger planets: the middle of 0.37 and 0.60, and the span of both with their errors | Bryson and others 2021 |
 | 3 growth of cores | `zone-red` | population | B | 0.16 (0.09 to 0.33) | by `pnpm aim` | — | not counted here | a few planets | Dressing and Charbonneau 2015 |
 | 3 growth of cores | `iron-small` | population | A | — | — | — | held out | how small planets at 1 to 10 and 10 to 100 days rise with the iron of 1305 stars | Petigura and others 2018 |
 | 3 growth of cores | `red-sizes` | population | A | — | — | — | held out | planets of 1.5 to 2 Earth radii over those of 1 to 1.5 inside 50 days round red dwarfs | Dressing and Charbonneau 2015 |
-| 4 planets in the gas | `giants-300` | population | A | 16.6 (14.8 to 20.9) | 38.7 ± 1.09 | 2.33 | near | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `giants-30` | population | A | 33.5 (29.8 to 39.9) | 48.4 ± 1.25 | 1.44 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `orbit-0` | population | A | 2.15 (1.8 to 3.22) | 0.357 ± 0.116 | 0.166 | out | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `orbit-1` | population | A | 1.6 (1.16 to 2.53) | 1.59 ± 0.248 | 0.994 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `orbit-2` | population | A | 1.54 (1.22 to 2.63) | 1.47 ± 0.26 | 0.955 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `orbit-3` | population | A | 2.7 (2.28 to 4.21) | 1.9 ± 0.26 | 0.704 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `orbit-4` | population | A | 2.71 (2.13 to 4.17) | 5 ± 0.456 | 1.85 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `orbit-5` | population | A | 8.83 (7.63 to 10.9) | 3.57 ± 0.389 | 0.404 | near | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `orbit-6` | population | A | 6.54 (6.08 to 9.35) | 2.06 ± 0.294 | 0.315 | out | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `orbit-7` | population | A | 9.39 (7.86 to 11.7) | 6.31 ± 0.515 | 0.672 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
-| 4 planets in the gas | `orbit-8-10` | population | B | 5.91 (4.1 to 8.75) | 18.2 ± 0.562 | 3.08 | near | orbits longer than the watch | Fulton and others 2021 |
-| 4 planets in the gas | `iron-0-2` | population | A | 4.54 (3.36 to 6.4) | 4.8 ± 0.535 | 1.06 | within | the same stars by their iron | Fulton and others 2021 |
-| 4 planets in the gas | `iron-3` | population | A | 7.47 (5.79 to 10.2) | 6.1 ± 0.784 | 0.817 | within | the same stars by their iron | Fulton and others 2021 |
-| 4 planets in the gas | `iron-4` | population | A | 18.2 (16.2 to 23.7) | 9.5 ± 1.39 | 0.522 | within | the same stars by their iron | Fulton and others 2021 |
-| 4 planets in the gas | `iron-5` | population | A | 24.9 (19.8 to 31.9) | 12.7 ± 2.42 | 0.51 | within | the same stars by their iron | Fulton and others 2021 |
-| 4 planets in the gas | `iron-slope` | population | A | 1.2 to 2 | 1.17 ± 0.145 | — | near | 850 and 1266 stars, the span between the two works | Johnson and others 2010; Fischer and Valenti 2005 |
-| 4 planets in the gas | `mass-0.7-0.9` | population | A | 6.26 (4.77 to 8.89) | 7.67 ± 0.812 | 1.23 | within | the same stars by their mass | Fulton and others 2021 |
-| 4 planets in the gas | `mass-0.9-1.1` | population | A | 16 (13.6 to 19.7) | 6.75 ± 0.776 | 0.422 | near | the same stars by their mass | Fulton and others 2021 |
-| 4 planets in the gas | `mass-1.1-1.3` | population | A | 18.8 (14.4 to 24.6) | 5.5 ± 0.699 | 0.293 | near | the same stars by their mass | Fulton and others 2021 |
-| 4 planets in the gas | `mass-0.3-0.7` | population | B | 3.06 (2.72 to 6.49) | 8.88 ± 0.612 | 2.9 | near | few stars of that mass | Fulton and others 2021 |
-| 4 planets in the gas | `mass-1.3-1.5` | population | B | 17.1 (13.2 to 34.4) | 4.58 ± 0.651 | 0.268 | out | few stars of that mass | Fulton and others 2021 |
-| 4 planets in the gas | `johnson-1` | population | A | 0.065 (0.035 to 0.072) | 0.0433 ± 0.00589 | 0.666 | within | a fit summed; their own count with another cut is 4.2 ± 0.7 percent, so the span of both | Johnson and others 2010 |
-| 4 planets in the gas | `johnson-0.4` | population | B | 0.025 (0.016 to 0.034) | 0.0267 ± 0.00492 | 1.07 | within | few hosts, and the masses of subgiants are disputed | Johnson and others 2010 |
-| 4 planets in the gas | `johnson-1.6` | population | B | 0.11 (0.09 to 0.13) | 0.0508 ± 0.00657 | 0.462 | near | few hosts, and the masses of subgiants are disputed | Johnson and others 2010 |
-| 4 planets in the gas | `johnson-slope` | population | B | 0.7 to 1.3 | 0.602 ± 0.0855 | — | near | few hosts, and the masses of subgiants are disputed | Johnson and others 2010 |
-| 4 planets in the gas | `ghezzi-1.6` | population | B | 0.138 (0.117 to 0.163) | 0.0517 ± 0.00672 | 0.375 | near | 245 subgiants | Ghezzi and others 2018 |
-| 4 planets in the gas | `ghezzi-2` | population | B | 0.174 (0.142 to 0.216) | 0.0683 ± 0.00702 | 0.393 | near | 245 subgiants | Ghezzi and others 2018 |
-| 4 planets in the gas | `wolthoff-1.6` | population | B | 0.132 (0.0807 to 0.16) | 0.0455 ± 0.00425 | 0.345 | near | 37 planets of 482 giants, whose masses come by tracks | Wolthoff and others 2022 |
-| 4 planets in the gas | `wolthoff-2` | population | B | 0.12 (0.0736 to 0.145) | 0.0942 ± 0.00898 | 0.785 | within | 37 planets of 482 giants, whose masses come by tracks | Wolthoff and others 2022 |
-| 4 planets in the gas | `wolthoff-2.5` | population | B | 0.0671 (0.0529 to 0.096) | 0.0908 ± 0.00843 | 1.35 | within | 37 planets of 482 giants, whose masses come by tracks | Wolthoff and others 2022 |
-| 4 planets in the gas | `wolthoff-3` | population | B | 0.0225 (0.0178 to 0.0702) | 0.045 ± 0.00598 | 2 | within | 37 planets of 482 giants, whose masses come by tracks | Wolthoff and others 2022 |
-| 4 planets in the gas | `wolthoff-80-285` | population | B | 0.0122 (0.0088 to 0.0203) | 0.0274 ± 0.00182 | 2.25 | spent | 37 planets of 482 giants of all masses, few of them so close; looked at before it was a row: ours were counted by period to find what fills the row of 3 Suns | Wolthoff and others 2022 |
-| 4 planets in the gas | `reffert-2.7-5` | population | B | 0, under 0.016 | 0.0371 ± 0.00435 | 2.32 | out | none round 119 stars | Reffert and others 2015 |
-| 4 planets in the gas | `montet` | population | B | 0.065 (0.035 to 0.0949) | 0.13 ± 0.00435 | 2 | within | 111 stars, most by slow drifts | Montet and others 2014 |
-| 4 planets in the gas | `bryant` | population | B | 0.00194 (0.00122 to 0.00266) | 0.000833 ± 0.000791 | 0.429 | near | 15 candidates | Bryant and others 2023 |
-| 4 planets in the gas | `hot` | population | A | 0.012 (0.0053 to 0.0158) | 0.00725 ± 0.00135 | 0.604 | within | 836 stars near the Sun; the field of Kepler gives half as many, so the span of both | Wright and others 2012; Zhu and Dong 2021 |
-| 4 planets in the gas | `imaged` | population | B | 0.089 (0.053 to 0.139) | 0.107, 18 of 169 | 1.2 | within | six planets | Nielsen and others 2019 |
+| 4 planets in the gas | `giants-300` | population | A | 16.6 (14.8 to 20.9) | 38.7 ± 1.08 | 2.33 | near | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `giants-30` | population | A | 33.5 (29.8 to 39.9) | 48.3 ± 1.24 | 1.44 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `orbit-0` | population | A | 2.15 (1.8 to 3.22) | 0.317 ± 0.119 | 0.147 | out | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `orbit-1` | population | A | 1.6 (1.16 to 2.53) | 1.59 ± 0.256 | 0.994 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `orbit-2` | population | A | 1.54 (1.22 to 2.63) | 1.55 ± 0.241 | 1.01 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `orbit-3` | population | A | 2.7 (2.28 to 4.21) | 2.74 ± 0.331 | 1.01 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `orbit-4` | population | A | 2.71 (2.13 to 4.17) | 5.08 ± 0.471 | 1.87 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `orbit-5` | population | A | 8.83 (7.63 to 10.9) | 3.1 ± 0.391 | 0.351 | near | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `orbit-6` | population | A | 6.54 (6.08 to 9.35) | 1.87 ± 0.27 | 0.286 | out | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `orbit-7` | population | A | 9.39 (7.86 to 11.7) | 6.03 ± 0.496 | 0.642 | within | 719 stars and 177 planets, with planets injected | Fulton and others 2021 |
+| 4 planets in the gas | `orbit-8-10` | population | B | 5.91 (4.1 to 8.75) | 18.1 ± 0.547 | 3.06 | near | orbits longer than the watch | Fulton and others 2021 |
+| 4 planets in the gas | `iron-0-2` | population | A | 4.54 (3.36 to 6.4) | 4.54 ± 0.507 | 1 | within | the same stars by their iron | Fulton and others 2021 |
+| 4 planets in the gas | `iron-3` | population | A | 7.47 (5.79 to 10.2) | 6.1 ± 0.734 | 0.817 | within | the same stars by their iron | Fulton and others 2021 |
+| 4 planets in the gas | `iron-4` | population | A | 18.2 (16.2 to 23.7) | 9.11 ± 1.3 | 0.501 | within | the same stars by their iron | Fulton and others 2021 |
+| 4 planets in the gas | `iron-5` | population | A | 24.9 (19.8 to 31.9) | 11.4 ± 2.09 | 0.458 | near | the same stars by their iron | Fulton and others 2021 |
+| 4 planets in the gas | `iron-slope` | population | A | 1.2 to 2 | 1.17 ± 0.133 | — | near | 850 and 1266 stars, the span between the two works | Johnson and others 2010; Fischer and Valenti 2005 |
+| 4 planets in the gas | `mass-0.7-0.9` | population | A | 6.26 (4.77 to 8.89) | 7.58 ± 0.84 | 1.21 | within | the same stars by their mass | Fulton and others 2021 |
+| 4 planets in the gas | `mass-0.9-1.1` | population | A | 16 (13.6 to 19.7) | 6.33 ± 0.714 | 0.396 | near | the same stars by their mass | Fulton and others 2021 |
+| 4 planets in the gas | `mass-1.1-1.3` | population | A | 18.8 (14.4 to 24.6) | 5.5 ± 0.73 | 0.293 | near | the same stars by their mass | Fulton and others 2021 |
+| 4 planets in the gas | `mass-0.3-0.7` | population | B | 3.06 (2.72 to 6.49) | 8.96 ± 0.619 | 2.93 | near | few stars of that mass | Fulton and others 2021 |
+| 4 planets in the gas | `mass-1.3-1.5` | population | B | 17.1 (13.2 to 34.4) | 4.33 ± 0.655 | 0.253 | out | few stars of that mass | Fulton and others 2021 |
+| 4 planets in the gas | `johnson-1` | population | A | 0.065 (0.035 to 0.072) | 0.0483 ± 0.00619 | 0.743 | within | a fit summed; their own count with another cut is 4.2 ± 0.7 percent, so the span of both | Johnson and others 2010 |
+| 4 planets in the gas | `johnson-0.4` | population | B | 0.025 (0.016 to 0.034) | 0.0283 ± 0.00484 | 1.13 | within | few hosts, and the masses of subgiants are disputed | Johnson and others 2010 |
+| 4 planets in the gas | `johnson-1.6` | population | B | 0.11 (0.09 to 0.13) | 0.0517 ± 0.00626 | 0.47 | near | few hosts, and the masses of subgiants are disputed | Johnson and others 2010 |
+| 4 planets in the gas | `johnson-slope` | population | B | 0.7 to 1.3 | 0.542 ± 0.0792 | — | near | few hosts, and the masses of subgiants are disputed | Johnson and others 2010 |
+| 4 planets in the gas | `ghezzi-1.6` | population | B | 0.138 (0.117 to 0.163) | 0.0525 ± 0.0063 | 0.38 | near | 245 subgiants | Ghezzi and others 2018 |
+| 4 planets in the gas | `ghezzi-2` | population | B | 0.174 (0.142 to 0.216) | 0.0692 ± 0.00719 | 0.398 | near | 245 subgiants | Ghezzi and others 2018 |
+| 4 planets in the gas | `wolthoff-1.6` | population | B | 0.132 (0.0807 to 0.16) | 0.042 ± 0.00381 | 0.318 | near | 37 planets of 482 giants, whose masses come by tracks | Wolthoff and others 2022 |
+| 4 planets in the gas | `wolthoff-2` | population | B | 0.12 (0.0736 to 0.145) | 0.0917 ± 0.00871 | 0.764 | within | 37 planets of 482 giants, whose masses come by tracks | Wolthoff and others 2022 |
+| 4 planets in the gas | `wolthoff-2.5` | population | B | 0.0671 (0.0529 to 0.096) | 0.0967 ± 0.00874 | 1.44 | within | 37 planets of 482 giants, whose masses come by tracks | Wolthoff and others 2022 |
+| 4 planets in the gas | `wolthoff-3` | population | B | 0.0225 (0.0178 to 0.0702) | 0.0475 ± 0.00605 | 2.11 | near | 37 planets of 482 giants, whose masses come by tracks | Wolthoff and others 2022 |
+| 4 planets in the gas | `wolthoff-80-285` | population | B | 0.0122 (0.0088 to 0.0203) | 0.0271 ± 0.00167 | 2.22 | spent | 37 planets of 482 giants of all masses, few of them so close; looked at before it was a row: ours were counted by period to find what fills the row of 3 Suns | Wolthoff and others 2022 |
+| 4 planets in the gas | `reffert-2.7-5` | population | B | 0, under 0.016 | 0.0412 ± 0.00415 | 2.58 | out | none round 119 stars | Reffert and others 2015 |
+| 4 planets in the gas | `montet` | population | B | 0.065 (0.035 to 0.0949) | 0.128 ± 0.00428 | 1.97 | within | 111 stars, most by slow drifts | Montet and others 2014 |
+| 4 planets in the gas | `bryant` | population | B | 0.00194 (0.00122 to 0.00266) | 0.000833 ± 0.000841 | 0.429 | near | 15 candidates | Bryant and others 2023 |
+| 4 planets in the gas | `hot` | population | A | 0.012 (0.0053 to 0.0158) | 0.00825 ± 0.00151 | 0.688 | within | 836 stars near the Sun; the field of Kepler gives half as many, so the span of both | Wright and others 2012; Zhu and Dong 2021 |
+| 4 planets in the gas | `imaged` | population | B | 0.089 (0.053 to 0.139) | 0.0882, 15 of 170 | 0.991 | within | six planets | Nielsen and others 2019 |
 | 4 planets in the gas | `grether-brown` | population | A | 0.001, held to 0 to 0.003 | 0 ± 0 | — | within | every star like the Sun within 50 parsecs | Grether and Lineweaver 2006 |
-| 4 planets in the gas | `kiefer-brown` | population | B | 0.017 (0.012 to 0.0219) | 0.000208 ± 0.000213 | 0.0122 | out | masses by the wobble on the sky, a lower bound they call likely too high | Kiefer and others 2019 |
-| 4 planets in the gas | `hsu-2-0.5` | population | A | 0.029 to 0.0522 | 0.23 ± 0.0192 | — | out | Kepler, with planets injected | Hsu and others 2019 |
-| 4 planets in the gas | `hsu-2-8` | population | A | 0.178 to 0.32 | 0.27 ± 0.0195 | — | within | Kepler, with planets injected | Hsu and others 2019 |
-| 4 planets in the gas | `hsu-2-32` | population | A | 0.274 to 0.493 | 0.085 ± 0.0116 | — | out | Kepler, with planets injected | Hsu and others 2019 |
-| 4 planets in the gas | `cold-inner` | population | B | 0.41 (0.28 to 0.562) | 0.144 ± 0.00861 | 0.351 | near | 28 to 54 systems | Rosenthal and others 2022 |
-| 4 planets in the gas | `inner-cold` | population | B | 0.42 (0.29 to 0.588) | 0.27 ± 0.0156 | 0.643 | within | 28 to 54 systems | Rosenthal and others 2022 |
-| 4 planets in the gas | `cold-small-2023` | population | B | 0.093 (0.064 to 0.17) | 0.11 ± 0.0148 | 1.18 | within | 38 systems | Bonomo and others 2023 |
-| 4 planets in the gas | `cold-small-2025` | population | B | 0.111 (0.093 to 0.137) | 0.12 ± 0.0111 | 1.08 | within | 217 systems, some 20 with a giant | Bonomo and others 2025 |
-| 4 planets in the gas | `small-cold-2025` | population | B | 0.32 (0.21 to 0.429) | 0.274 ± 0.0236 | 0.856 | within | 217 systems, some 20 with a giant | Bonomo and others 2025 |
-| 4 planets in the gas | `cold-super` | population | B | 0.32 (0.24 to 0.4) | 0.0599 ± 0.00697 | 0.187 | out | 54 systems | Zhu and Wu 2018 |
-| 4 planets in the gas | `super-cold` | population | B | 0.9 (0.7 to 1.1) | 0.376 ± 0.0412 | 0.418 | near | 54 systems | Zhu and Wu 2018 |
+| 4 planets in the gas | `kiefer-brown` | population | B | 0.017 (0.012 to 0.0219) | 0.000208 ± 0.000198 | 0.0122 | out | masses by the wobble on the sky, a lower bound they call likely too high | Kiefer and others 2019 |
+| 4 planets in the gas | `hsu-2-0.5` | population | A | 0.029 to 0.0522 | 0.232 ± 0.018 | — | out | Kepler, with planets injected | Hsu and others 2019 |
+| 4 planets in the gas | `hsu-2-8` | population | A | 0.178 to 0.32 | 0.261 ± 0.0185 | — | within | Kepler, with planets injected | Hsu and others 2019 |
+| 4 planets in the gas | `hsu-2-32` | population | A | 0.274 to 0.493 | 0.076 ± 0.0101 | — | out | Kepler, with planets injected | Hsu and others 2019 |
+| 4 planets in the gas | `cold-inner` | population | B | 0.41 (0.28 to 0.562) | 0.148 ± 0.00945 | 0.361 | near | 28 to 54 systems | Rosenthal and others 2022 |
+| 4 planets in the gas | `inner-cold` | population | B | 0.42 (0.29 to 0.588) | 0.276 ± 0.0165 | 0.657 | within | 28 to 54 systems | Rosenthal and others 2022 |
+| 4 planets in the gas | `cold-small-2023` | population | B | 0.093 (0.064 to 0.17) | 0.109 ± 0.0149 | 1.17 | within | 38 systems | Bonomo and others 2023 |
+| 4 planets in the gas | `cold-small-2025` | population | B | 0.111 (0.093 to 0.137) | 0.11 ± 0.0107 | 0.991 | within | 217 systems, some 20 with a giant | Bonomo and others 2025 |
+| 4 planets in the gas | `small-cold-2025` | population | B | 0.32 (0.21 to 0.429) | 0.247 ± 0.0237 | 0.772 | within | 217 systems, some 20 with a giant | Bonomo and others 2025 |
+| 4 planets in the gas | `cold-super` | population | B | 0.32 (0.24 to 0.4) | 0.0635 ± 0.00692 | 0.198 | out | 54 systems | Zhu and Wu 2018 |
+| 4 planets in the gas | `super-cold` | population | B | 0.9 (0.7 to 1.1) | 0.39 ± 0.0385 | 0.433 | near | 54 systems | Zhu and Wu 2018 |
 | 4 planets in the gas | `pairs-1-to-3.2` | population | B | under 0.07 | 0.00 ± 0.06, 0 hosts | 0 | within | few hosts at each distance of the companion, in AU | Moe and Kratter 2021 |
-| 4 planets in the gas | `pairs-3.2-to-10` | population | B | 0.14 (0.06 to 0.25) | 0.05 ± 0.05, 1 hosts | 0.357 | near | few hosts at each distance of the companion, in AU | Moe and Kratter 2021 |
+| 4 planets in the gas | `pairs-3.2-to-10` | population | B | 0.14 (0.06 to 0.25) | 0.00 ± 0.05, 0 hosts | 0 | out | few hosts at each distance of the companion, in AU | Moe and Kratter 2021 |
 | 4 planets in the gas | `pairs-10-to-32` | population | B | 0.29 (0.19 to 0.48) | 0.00 ± 0.05, 0 hosts | 0 | out | few hosts at each distance of the companion, in AU | Moe and Kratter 2021 |
-| 4 planets in the gas | `pairs-32-to-100` | population | B | 0.62 (0.39 to 0.85) | 0.07 ± 0.07, 1 hosts | 0.113 | near | few hosts at each distance of the companion, in AU | Moe and Kratter 2021 |
-| 4 planets in the gas | `pairs-100-to-320` | population | B | 0.87 (0.65 to 1.09) | 0.20 ± 0.14, 2 hosts | 0.23 | near | few hosts at each distance of the companion, in AU | Moe and Kratter 2021 |
+| 4 planets in the gas | `pairs-32-to-100` | population | B | 0.62 (0.39 to 0.85) | 0.08 ± 0.08, 1 hosts | 0.129 | near | few hosts at each distance of the companion, in AU | Moe and Kratter 2021 |
+| 4 planets in the gas | `pairs-100-to-320` | population | B | 0.87 (0.65 to 1.09) | 0.58 ± 0.22, 7 hosts | 0.667 | within | few hosts at each distance of the companion, in AU | Moe and Kratter 2021 |
 | 4 planets in the gas | `hsu-4` | population | A | — | — | — | held out | planets of 4 to 8 Earth radii on orbits of 8 to 128 days | Hsu and others 2019 |
-| 5 collisions | `seen-2` | population | A | 0.172, held to 0.0862 to 0.345 | 0.498 ± 0.0257 | 2.9 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
-| 5 collisions | `seen-3` | population | A | 0.35, held to 0.175 to 0.7 | 0.444 ± 0.0301 | 1.27 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
-| 5 collisions | `periods-1.5` | population | A | 0.097, held to 0.048 to 0.194 | 0.323 ± 0.0234 | 3.33 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
-| 5 collisions | `periods-2` | population | A | 0.4, held to 0.2 to 0.8 | 0.691 ± 0.0182 | 1.73 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
-| 5 collisions | `periods-2.1` | population | A | 2, held to 1 to 4 | 6 ± 1.46 | 3 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
-| 5 collisions | `apart` | population | C | 21.9, held to 10.9 to 43.8 | 13.7 ± 0.353 | 0.626 | too early (`hsu-2-0.5`) | spacing in Hill radii needs masses, theirs from radii; compare the ratios of periods | Weiss and others 2018 |
-| 5 collisions | `apart-10` | population | C | 0.93, held to 0.465 to 1 | 0.749 ± 0.0171 | 0.805 | too early (`hsu-2-0.5`) | spacing in Hill radii needs masses, theirs from radii; compare the ratios of periods | Weiss and others 2018 |
-| 5 collisions | `heavier` | population | A | 0.654, held to 0.327 to 1 | 0.52 ± 0.0161 | 0.795 | too early (`hsu-2-0.5`) | the outer of two neighbours is the larger | Weiss and others 2018 |
-| 5 collisions | `stretch` | population | B | 0.222, held to 0.111 to 0.444 | 0.0829 ± 0.00925 | 0.373 | too early (`hsu-2-0.5`) | 396 planets of many surveys, how they were chosen not known | Kipping 2013 |
-| 5 collisions | `round` | population | B | 0.313, held to 0.157 to 0.626 | 0.801 ± 0.0198 | 2.56 | too early (`hsu-2-0.5`) | 396 planets of many surveys, how they were chosen not known | Kipping 2013 |
-| 5 collisions | `seen-alone` | population | B | 0.32, held to 0.16 to 0.64 | 0.00752 ± 0.0014 | 0.0235 | too early (`hsu-2-0.5`) | 698 planets, the stretch by a law laid on how long they cross | Xie and others 2016 |
-| 5 collisions | `seen-together` | population | B | 0.04, held to 0 to 0.07 | 0.00119 ± 0.000177 | 0.0298 | too early (`hsu-2-0.5`) | 698 planets, the stretch by a law laid on how long they cross | Xie and others 2016 |
-| 5 collisions | `free` | population | B | 21, held to 8 to 44 | 0.793 ± 0.015 | 0.0378 | too early (`hsu-2-0.5`) | six short events, stars toward the middle of the Galaxy, where ours stand in the neighborhood of the Sun; the masses by a model of the Galaxy | Sumi and others 2023 |
-| 5 collisions | `free-slope` | population | B | 0.96, held to 0.69 to 1.43 | 0.307 ± 0.0121 | 0.32 | too early (`hsu-2-0.5`) | six short events, stars toward the middle of the Galaxy, where ours stand in the neighborhood of the Sun; the masses by a model of the Galaxy | Sumi and others 2023 |
-| 5 collisions | `free-jupiters` | population | B | 0.05, held to 0 to 0.25 | 0.129 ± 0.00551 | 2.58 | too early (`hsu-2-0.5`) | a bound, stars toward the middle of the Galaxy, where ours stand in the neighborhood of the Sun | Mróz and others 2017 |
-| 5 collisions | `chains` | population | D | 0.05, held to 0 to 0.1 | 0.424 ± 0.0175 | 8.48 | not judged | what the runs of others need to agree with Kepler, never counted on the sky | Izidoro and others 2017 |
-| 5 collisions | `like-sun` | possible | A | one system | 0.47 percent of 4000 Suns | — | within | one system, so it asks only whether we make its like and how seldom | — |
+| 5 collisions | `seen-2` | population | A | 0.172, held to 0.0862 to 0.345 | 0.503 ± 0.0217 | 2.92 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
+| 5 collisions | `seen-3` | population | A | 0.35, held to 0.175 to 0.7 | 0.471 ± 0.0264 | 1.35 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
+| 5 collisions | `periods-1.5` | population | A | 0.097, held to 0.048 to 0.194 | 0.317 ± 0.0212 | 3.27 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
+| 5 collisions | `periods-2` | population | A | 0.4, held to 0.2 to 0.8 | 0.657 ± 0.0227 | 1.64 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
+| 5 collisions | `periods-2.1` | population | A | 2, held to 1 to 4 | 4.41 ± 1.31 | 2.21 | too early (`hsu-2-0.5`) | 899 planets, ours seen through the eye of Kepler | Fabrycky and others 2014 |
+| 5 collisions | `apart` | population | C | 21.9, held to 10.9 to 43.8 | 14 ± 0.392 | 0.639 | too early (`hsu-2-0.5`) | spacing in Hill radii needs masses, theirs from radii; compare the ratios of periods | Weiss and others 2018 |
+| 5 collisions | `apart-10` | population | C | 0.93, held to 0.465 to 1 | 0.749 ± 0.0164 | 0.805 | too early (`hsu-2-0.5`) | spacing in Hill radii needs masses, theirs from radii; compare the ratios of periods | Weiss and others 2018 |
+| 5 collisions | `heavier` | population | A | 0.654, held to 0.327 to 1 | 0.555 ± 0.0157 | 0.849 | too early (`hsu-2-0.5`) | the outer of two neighbours is the larger | Weiss and others 2018 |
+| 5 collisions | `stretch` | population | B | 0.222, held to 0.111 to 0.444 | 0.0949 ± 0.00967 | 0.427 | too early (`hsu-2-0.5`) | 396 planets of many surveys, how they were chosen not known | Kipping 2013 |
+| 5 collisions | `round` | population | B | 0.313, held to 0.157 to 0.626 | 0.776 ± 0.0203 | 2.48 | too early (`hsu-2-0.5`) | 396 planets of many surveys, how they were chosen not known | Kipping 2013 |
+| 5 collisions | `seen-alone` | population | B | 0.32, held to 0.16 to 0.64 | 0.00949 ± 0.00199 | 0.0297 | too early (`hsu-2-0.5`) | 698 planets, the stretch by a law laid on how long they cross | Xie and others 2016 |
+| 5 collisions | `seen-together` | population | B | 0.04, held to 0 to 0.07 | 0.00135 ± 0.00022 | 0.0338 | too early (`hsu-2-0.5`) | 698 planets, the stretch by a law laid on how long they cross | Xie and others 2016 |
+| 5 collisions | `free` | population | B | 21, held to 8 to 44 | 0.809 ± 0.0153 | 0.0385 | too early (`hsu-2-0.5`) | six short events, stars toward the middle of the Galaxy, where ours stand in the neighborhood of the Sun; the masses by a model of the Galaxy | Sumi and others 2023 |
+| 5 collisions | `free-slope` | population | B | 0.96, held to 0.69 to 1.43 | 0.299 ± 0.0118 | 0.311 | too early (`hsu-2-0.5`) | six short events, stars toward the middle of the Galaxy, where ours stand in the neighborhood of the Sun; the masses by a model of the Galaxy | Sumi and others 2023 |
+| 5 collisions | `free-jupiters` | population | B | 0.05, held to 0 to 0.25 | 0.134 ± 0.00563 | 2.68 | too early (`hsu-2-0.5`) | a bound, stars toward the middle of the Galaxy, where ours stand in the neighborhood of the Sun | Mróz and others 2017 |
+| 5 collisions | `chains` | population | D | 0.05, held to 0 to 0.1 | 0.41 ± 0.0187 | 8.2 | not judged | what the runs of others need to agree with Kepler, never counted on the sky | Izidoro and others 2017 |
+| 5 collisions | `like-sun` | possible | A | one system | 0.65 percent of 4000 Suns | — | within | one system, so it asks only whether we make its like and how seldom | — |
 | 5 collisions | `leans` | population | A | — | — | — | held out | how long neighbours take to cross, one over the other, and so how they lean | Fabrycky and others 2014 |
-| 6 make-up | `rocky-poor` | population | C | 0.182 (0.1 to 0.26) | 0, 0 of 19 | 0 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
-| 6 make-up | `rocky-rich` | population | C | 0.409 (0.3 to 0.51) | 0, 0 of 19 | 0 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
-| 6 make-up | `rocky-below` | population | C | 0.182 (0.1 to 0.26) | 0, 0 of 19 | 0 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
-| 6 make-up | `rocky-own` | population | C | 0.409 (0.3 to 0.51) | 1, 19 of 19 | 2.44 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
-| 6 make-up | `rocky-above` | population | C | 0.409 (0.3 to 0.51) | 0, 0 of 19 | 0 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
-| 6 make-up | `scatter-terran` | population | B | 0.0403 (0.0339 to 0.0496) | 0.0821 ± 0.00298 | 2.04 | too early (`hsu-2-0.5`) | 316 bodies picked for good masses, moons among them | Chen and Kipping 2017 |
-| 6 make-up | `scatter-neptunian` | population | B | 0.146 (0.133 to 0.164) | 0.102 ± 0.00274 | 0.699 | too early (`hsu-2-0.5`) | 316 bodies picked for good masses, moons among them | Chen and Kipping 2017 |
-| 6 make-up | `scatter-jovian` | population | B | 0.0737 (0.0692 to 0.0781) | 0.00789 ± 0.00223 | 0.107 | too early (`hsu-2-0.5`) | 316 bodies picked for good masses, moons among them | Chen and Kipping 2017 |
+| 6 make-up | `rocky-poor` | population | C | 0.182 (0.1 to 0.26) | 0, 0 of 17 | 0 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
+| 6 make-up | `rocky-rich` | population | C | 0.409 (0.3 to 0.51) | 0, 0 of 17 | 0 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
+| 6 make-up | `rocky-below` | population | C | 0.182 (0.1 to 0.26) | 0, 0 of 17 | 0 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
+| 6 make-up | `rocky-own` | population | C | 0.409 (0.3 to 0.51) | 1, 17 of 17 | 2.44 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
+| 6 make-up | `rocky-above` | population | C | 0.409 (0.3 to 0.51) | 0, 0 of 17 | 0 | too early (`hsu-2-0.5`) | 22 planets, their iron by a model of the inside, the errors of the counts computed here; compare density | Adibekyan and others 2021 |
+| 6 make-up | `scatter-terran` | population | B | 0.0403 (0.0339 to 0.0496) | 0.0777 ± 0.00223 | 1.93 | too early (`hsu-2-0.5`) | 316 bodies picked for good masses, moons among them | Chen and Kipping 2017 |
+| 6 make-up | `scatter-neptunian` | population | B | 0.146 (0.133 to 0.164) | 0.0992 ± 0.00272 | 0.679 | too early (`hsu-2-0.5`) | 316 bodies picked for good masses, moons among them | Chen and Kipping 2017 |
+| 6 make-up | `scatter-jovian` | population | B | 0.0737 (0.0692 to 0.0781) | 0.0166 ± 0.00656 | 0.225 | too early (`hsu-2-0.5`) | 316 bodies picked for good masses, moons among them | Chen and Kipping 2017 |
 | 6 make-up | `red-densities` | population | C | 0.62, 0.18 and 0.21, none between the first two | on `docs/nature/small-targets.md` | — | not counted here | 34 planets chosen by the light of their stars, as dense as rock, as half ice and less, 7 of them round one star; a little hydrogen over rock passes for half ice, and few are as cool as the habitable zone | Luque and Pallé 2022; Rogers and others 2023 |
 | 6 make-up | `trappist-1` | possible | B | — | needs a row of the gate | — | not counted here | seven planets of one star, weighed by their pulls on each other: does a water and an iron of ours give their sizes | Agol and others 2021 |
-| 7 inside and air | `valley-1.29` | population | A | 0.08 to 0.144 | 0.227 ± 0.0105 | — | too early (`hsu-2-0.5`) | Kepler, radii to 10 percent | Fulton and others 2017 |
-| 7 inside and air | `valley-1.59` | population | A | 0.0334 to 0.0601 | 0.25 ± 0.0116 | — | too early (`hsu-2-0.5`) | Kepler, radii to 10 percent | Fulton and others 2017 |
-| 7 inside and air | `valley-2.19` | population | A | 0.098 to 0.176 | 0.125 ± 0.00672 | — | too early (`hsu-2-0.5`) | Kepler, radii to 10 percent | Fulton and others 2017 |
-| 7 inside and air | `valley` | population | A | 0.341 (0.232 to 0.45) | 2 ± 0.127 | 5.87 | too early (`hsu-2-0.5`) | Kepler, radii to 10 percent | Fulton and others 2017 |
-| 7 inside and air | `valley-fall` | population | B | 0.09 (0.07 to 0.13) | 0.05 ± 0.0764 | 0.556 | too early (`hsu-2-0.5`) | one fit of a review | Zhu and Dong 2021 |
-| 7 inside and air | `desert` | population | A | 0.0061 to 0.011 | 0.105 ± 0.013 | — | too early (`hsu-2-0.5`) | Kepler | Zhu and Dong 2021 |
+| 7 inside and air | `valley-1.29` | population | A | 0.08 to 0.144 | 0.221 ± 0.00957 | — | too early (`hsu-2-0.5`) | Kepler, radii to 10 percent | Fulton and others 2017 |
+| 7 inside and air | `valley-1.59` | population | A | 0.0334 to 0.0601 | 0.244 ± 0.0112 | — | too early (`hsu-2-0.5`) | Kepler, radii to 10 percent | Fulton and others 2017 |
+| 7 inside and air | `valley-2.19` | population | A | 0.098 to 0.176 | 0.125 ± 0.00724 | — | too early (`hsu-2-0.5`) | Kepler, radii to 10 percent | Fulton and others 2017 |
+| 7 inside and air | `valley` | population | A | 0.341 (0.232 to 0.45) | 1.95 ± 0.125 | 5.72 | too early (`hsu-2-0.5`) | Kepler, radii to 10 percent | Fulton and others 2017 |
+| 7 inside and air | `valley-fall` | population | B | 0.09 (0.07 to 0.13) | 0.08 ± 0.0632 | 0.889 | too early (`hsu-2-0.5`) | one fit of a review | Zhu and Dong 2021 |
+| 7 inside and air | `desert` | population | A | 0.0061 to 0.011 | 0.1 ± 0.0121 | — | too early (`hsu-2-0.5`) | Kepler | Zhu and Dong 2021 |
 | 7 inside and air | `gate-air` | law | B | 10 planets with a measured bound | 10 meet it | — | within | few planets, and one meets its bound when any of the waters tried does | Kreidberg and others 2019; Weiner Mansfield and others 2024; Meier Valdés and others 2025; Xue and others 2024; Xue and others 2025; Ih and others 2026; Fortune and others 2025; Ih and others 2023; Zieba and others 2023 |
 | 8 climate | `card` | law | B | 59 rows of the card | 35 held, 22 fails, 2 fragile | — | out | the bodies of the Solar System, each given its mass, orbit and age; most bounds are chosen for play | — |
 | 8 climate | `card-set` | law | B | 21 rows of the card | 21 set | — | spent | the same bodies; spent on `CS` in `solar/card.ts`: a number of ours was set by each, named in `docs/nature/evidence/solar-system.md` | — |

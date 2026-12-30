@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 2066 declarations of 151 files it reaches, 71d9ef296d0a7890: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 2070 declarations of 152 files it reaches, f49a9dff3af305b0: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
 
 ## Score
 

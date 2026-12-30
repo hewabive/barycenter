@@ -41,7 +41,7 @@
     "LHS 1140 c 0.003": ["barren world", 246.1, 0, 0, 0, 0, 0, 0, 0, 0],
     "TRAPPIST-1 b 0.003": ["barren world", 234, 0, 0, 0, 0, 0, 0, 0, 0],
     "TRAPPIST-1 c 0.003": ["barren world", 202.2, 0, 0, 0, 0, 0, 0, 0, 0],
-    "TRAPPIST-1 f 0.003": ["eyeball world", 268.7, 12.6, 0.629, 1, 10.9, 0.00719, 0.558, 0.432, 0],
+    "TRAPPIST-1 f 0.003": ["eyeball world", 274.5, 8.78, 0.622, 1.31, 6.84, 0.0107, 0.558, 0.408, 0],
     "LHS 3844 b 0.005": ["barren world", 475.8, 0, 0, 0, 0, 0, 0, 0, 0],
     "GJ 486 b 0.005": ["barren world", 400, 0, 0, 0, 0, 0, 0, 0, 0],
     "TOI-1468 b 0.005": ["barren world", 392.6, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -100,7 +100,7 @@
     "Titan": ["ice world", 74.17, 0, 0, 0, 0, 0, 0, 1, 0]
   },
   "venus": {
-    "free 0.97 oceans": ["oxygen world", 569.4, 75.8, 0.0143, 28.9, 46.9, 0, 0, 0, 0],
+    "free 0.97 oceans": ["oxygen world", 571.3, 79.2, 0.0423, 28.8, 50.4, 0, 0, 0, 0],
     "free 1.74 oceans": ["oxygen world", 671.8, 167, 0.5, 50.8, 116, 0, 0, 0, 0],
     "free 2 oceans": ["oxygen world", 699.8, 198, 0.574, 58.2, 139, 0, 0, 0, 0],
     "free 2.5 oceans": ["oxygen world", 745.3, 256, 0.717, 72.4, 183, 0, 0, 0, 0],
@@ -128,10 +128,10 @@
     "Kenox 2.35": ["ice world", 234, 0.0000327, 0, 0, 0, 0.0000327, 0, 1, 0],
     "Kenox 2.369": ["steam world", 809.1, 325000, 0, 0, 0, 325000, 0, 0, 0],
     "Kenox 2.38": ["steam world", 810, 325000, 0, 0, 0, 325000, 0, 0, 0],
-    "Norath": ["sea world", 257, 0.0429, 0.0277, 0.0118, 0, 0.00336, 0.272, 0.431, 0.00000366],
-    "Norath 0.98": ["steam world", 1198, 61.5, 0.0211, 2.86, 0, 58.6, 0, 0, 0.000782],
-    "Norath 1.1": ["steam world", 1296, 57.1, 0.0227, 3.66, 1.08, 52.4, 0, 0, 0],
-    "Norath 1.15": ["steam world", 1390, 54.9, 0.0235, 3.92, 1.61, 49.4, 0, 0, 0],
+    "Norath": ["freezes and thaws", "turns", "turns", "turns", "turns", "turns", "turns", "turns", "turns", "turns", 17, 0.096, 0.00977, 0.256],
+    "Norath 0.98": ["steam world", 1203, 60.3, 0.0208, 2.43, 0, 57.9, 0, 0, 0.00055],
+    "Norath 1.1": ["steam world", 1302, 54.6, 0.0227, 3.26, 0, 51.4, 0, 0, 0.000143],
+    "Norath 1.15": ["steam world", 1396, 52.4, 0.0241, 3.87, 0, 48.5, 0, 0, 0.000112],
     "Hal 0.01": ["steam world", 3237, 20200, 0.43, 67.6, 0, 20100, 0, 0, 0],
     "Hal 0.1": ["steam world", 2685, 19500, 0.421, 66.6, 0.000202, 19400, 0, 0, 0],
     "Moliis": ["steam world", 1860, 16800, 1.02, 107, 4450, 12300, 0, 0, 0],
@@ -166,7 +166,7 @@
     "R0 Charon": ["ice body", 36.67, 0, 0, 0, 0, 0, 0, 1, 0],
     "tuned Mercury": ["barren world", 433.3, 0, 0, 0, 0, 0, 0, 0, 0],
     "tuned Venus": ["oxygen world", 758.5, 479, 0.98, 75.3, 402, 0, 0, 0, 0],
-    "tuned Earth": ["sea world", 289.6, 0.859, 0.837, 0.000312, 0, 0.0214, 0.619, 0.0471, 0.000014],
+    "tuned Earth": ["sea world", 288.6, 0.853, 0.832, 0.00025, 0, 0.0202, 0.607, 0.0584, 0.0000148],
     "tuned Moon": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
     "tuned Mars": ["barren world", 217.7, 0, 0, 0, 0, 0, 0, 0.0878, 0],
     "tuned Jupiter": ["gas giant", 124.4, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -184,8 +184,8 @@
     "tuned Charon": ["ice body", 36.67, 0, 0, 0, 0, 0, 0, 1, 0]
   },
   "hash": {
-    "sketches": ["e5b35c98d1ad0b500939935dffb5f739d62672ae2bf3edb3cde2fdd2ecefa952"],
-    "with ages and stars": ["4992eed29e1661ac5798957e58bd523168f236099e4ca289df2c0536cf2f1426"],
+    "sketches": ["62d98651290782ecd7b4622c8dbe1f68755234059f75d6fca3c07ee4d6ae96ac"],
+    "with ages and stars": ["3a6f0f8a2ef0094c9ef411372d11904c5d1867af80980ddac3e661b0b031c720"],
     "solar runs": ["2ba54bc0607ab2a7f0fc5d95b728756b04e9afc525ef54372932c782b89a7f5c"]
   }
 }
