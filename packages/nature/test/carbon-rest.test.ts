@@ -13,6 +13,7 @@ import {
   soughtBy,
 } from "../src/pool.ts";
 import { probeOf } from "../src/probe.ts";
+import { MISSES } from "../src/solve.ts";
 import { GASES, type Physics } from "../src/types.ts";
 
 const warmSeas = new Map<string, { kind: string; living: boolean; oxygen: number }[]>();
@@ -203,6 +204,24 @@ test("rounds that head for the heat a sea settles at end within a degree of the 
       return asked === 1 ? read + first : stands + back * (read - stands);
     }, 365.8);
     assert.ok(Math.abs(heat - stands) <= 1, `${first}: ${heat} K in ${round} rounds`);
+  }
+});
+
+test("the rounds of a step meet on frozen worlds whose land sheds next to nothing, whatever part of it each round sheds", () => {
+  for (const light of [0.2, 0.26]) {
+    const body = probeOf({
+      suns: 0.74,
+      age: 4.567 * GIGAYEAR,
+      light,
+      earths: 0.25,
+      water: 1.4e-4,
+      carbon: 10,
+      vigor: 0.5,
+      stretch: 0.06,
+      lean: 0.96,
+    });
+    assert.ok(body.heat < 200, `${light}: ${body.heat} K`);
+    assert.ok(!body[MISSES]?.has("rounds"), `${light}: ${[...(body[MISSES] ?? [])]}`);
   }
 });
 

@@ -41,6 +41,7 @@ import {
   DIOXIDE_WEIGHT,
   drawnBetween,
   drawnThrough,
+  EARTH_WASH,
   FALL_FAR,
   type Falling,
   fallenIn,
@@ -546,6 +547,9 @@ const SETTING = [
   "through",
 ] as const satisfies (keyof Setting)[];
 
+const shedAlike = (one: number, other: number): boolean =>
+  Math.max(one, other) <= WASH_LEAST || Math.abs(one - other) <= WASH_AGREE * Math.max(one, other);
+
 function settingOf(surface: Surface): Setting {
   const held = SETTING.filter((key) => surface[key] !== undefined);
   return Object.fromEntries(held.map((key) => [key, surface[key]])) as unknown as Setting;
@@ -554,6 +558,7 @@ function settingOf(surface: Surface): Setting {
 const COLDER = 0.98;
 const WIDTH_READS = 1;
 const WASH_AGREE = 1e-3;
+const WASH_LEAST = 1e-6 * EARTH_WASH;
 const UNPLATED: Ground = { plates: false, piped: 0 };
 const UNWASHED: Wash = {
   land: new Array<number>(BANDS).fill(1),
@@ -2332,7 +2337,7 @@ function shapedIn(
       const cold = other.cold ?? 0;
       const coldBefore = one.cold ?? 0;
       return (
-        Math.abs(after - before) > WASH_AGREE * Math.max(after, before) ||
+        !shedAlike(before, after) ||
         Math.abs(cold - coldBefore) > COLD_AGREE * Math.max(cold, coldBefore, 1)
       );
     };
@@ -2604,8 +2609,7 @@ function shapedIn(
           const { round: before, used, count, prior } = now;
           const { zoned, wash } = before;
           const washed = washedOf(wash, zoned.climate.heat);
-          const flat =
-            prior !== null && Math.abs(washed - prior) <= WASH_AGREE * Math.max(washed, prior);
+          const flat = prior !== null && shedAlike(prior, washed);
           const warming = warmed(before, used, now.sought);
           const echo = triedBy(before, used);
           const sought = warming ? reopenedBy(echo, now.sought, SEA_AGREE) : now.sought;
