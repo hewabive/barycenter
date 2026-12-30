@@ -12,6 +12,8 @@ import {
   gravityOf,
   heldHeat,
   ICY_SHARE,
+  JUPITER_MASS,
+  READ_MOST,
   SUN_MASS,
   starborn,
   steamedGround,
@@ -973,6 +975,18 @@ test("the ground of a body without air is in the mean as hot as the light on eac
       assert.ok(Math.abs(share / meanOver(part) - 1) < MEANT, label);
     }
   }
+});
+
+test("a moon that locks past the oldest age read has no pulls to walk its heat by, and one that locks before has them to that age and no further: moon-resonances.md", () => {
+  const pullAt = (time: number) => ({ orbit: 1e9 + time / YEAR, around: JUPITER_MASS, heat: 1 });
+  const marks = [0.95, 2].map((share) => share * READ_MOST);
+  const pullsFrom = (from: number) =>
+    pullsOf(from, READ_MOST, marks, pullAt, (value) => value).map(({ since }) => since);
+  assert.deepEqual(pullsFrom(1.001 * READ_MOST), []);
+  const early = pullsFrom(0.9 * READ_MOST);
+  assert.equal(early[0], 0.9 * READ_MOST);
+  assert.ok(early.includes(marks[0]));
+  assert.equal(early.at(-1), READ_MOST);
 });
 
 const LIT_FROM = 0.7;

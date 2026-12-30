@@ -2137,6 +2137,9 @@ export function pullsOf(
   at: (time: number) => Omit<Pull, "since"> | null,
   trim: (value: number) => number,
 ): Pull[] {
+  if (from > READ_MOST) {
+    return [];
+  }
   const times: [number, number][] = [[from, from]];
   let end = PULL_FIRST;
   for (let step = 1; end < age && end < READ_MOST; step++) {
