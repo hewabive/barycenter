@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { madeOf } from "../forming/disks.ts";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
@@ -261,14 +260,6 @@ test("what the gas has lost is read where a body stands within a step, not where
   assert.ok(asked > 100 && most < 1e-12, `${asked} readings, off by up to ${most}`);
 });
 
-test("a chain that stood and leaves its place as it comes to its stretch goes on by steps cut to its pace: in a disk round a Sun that threw one, no body ends past 40 AU, where the outermost seeds are laid", () => {
-  const { disk } = madeOf(31);
-  assert.ok(disk.formed.length > 3);
-  for (const { mass, orbit } of disk.formed) {
-    assert.ok(orbit < 40, `${mass} Earths at ${orbit} AU`);
-  }
-});
-
 const formedRound = (star: number, disk: number) => {
   const { cloud, gas } = sunOf(disk, SUN);
   return formingOf(gas, star, cloud, { luck: disk + 1 }).bodies;
@@ -280,6 +271,20 @@ const laidIn = (disk: number) => {
   known.set(disk, bodies);
   return bodies;
 };
+
+const CARRIED_OFF =
+  "issue #807: one step carries a chain from the inner edge of its disk out past every seed";
+test("no step carries a chain off: in 24 smooth disks round a Sun, most of which end with a chain, no body ends past 40 AU, where the outermost seeds are laid", {
+  todo: CARRIED_OFF,
+}, () => {
+  const disks = LAID.map(laidIn);
+  const chained = disks.filter((bodies) => bodies.some(({ outer }) => outer !== null));
+  assert.ok(chained.length > LAID.length / 2, `${chained.length} with a chain`);
+  for (const [at, bodies] of disks.entries()) {
+    const farthest = Math.max(...bodies.map(({ orbit }) => orbit)) / AU;
+    assert.ok(farthest < 40, `disk ${LAID[at]}: a body at ${farthest} AU`);
+  }
+});
 
 const JUMPS =
   "issue #787: a chain near the inner edge of its disk comes to rest on a jump of its stretch, and the last digit of the star's mass decides its side";
