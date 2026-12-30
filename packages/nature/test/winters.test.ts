@@ -57,14 +57,30 @@ test("a cold spell ends where the year crosses the melt, however many moments it
   assert.ok(Math.abs(spanOf(twice) - 0.5) < 0.01, `${twice}`);
 });
 
-const EDGE_SEA = 29;
-const LATE_BY_LIGHT =
-  "a quarter of a year is the most one wave alone lags, and the light of a band near its pole is back at its mean later than that: issue #797, band-year.md";
+const DAYS = 3652;
 
-test("the cold spells of the Earth add up to the share of its year under ice, half a year apart in its two halves", async (t) => {
-  const { winter } = named(survey, "Earth").physics;
+function lightOfDay(sine: number, rise: number): number {
+  const level = Math.sqrt((1 - sine * sine) * (1 - rise * rise));
+  const half = Math.acos(Math.min(1, Math.max(-1, (-sine * rise) / level)));
+  return half * sine * rise + level * Math.sin(half);
+}
+
+function lightReturns(sine: number, tilt: number, stretch: number): number {
+  const year = Array.from({ length: DAYS }, (_, day) => {
+    const mean = (2 * Math.PI * day) / DAYS;
+    const rise = Math.sin(tilt) * Math.cos(mean + 2 * stretch * Math.sin(mean));
+    return lightOfDay(sine, rise) / (1 - stretch * Math.cos(mean)) ** 2;
+  });
+  const usual = year.reduce((sum, light) => sum + light, 0) / DAYS;
+  const winter = sine > 0 ? DAYS / 2 : 0;
+  return year.findIndex((_, day) => year[(winter + day) % DAYS] >= usual) / DAYS;
+}
+
+test("the cold spells of the Earth add up to the share of its year under ice, half a year apart in its two halves, each about a time after midwinter at which the light of its band is still under its mean", () => {
+  const { physics, tilt } = named(survey, "Earth");
+  const { winter, stretch } = physics;
+  assert.ok(Math.abs(lightReturns(Math.SQRT1_2, tilt, 0) - 0.25) < 0.002);
   assert.ok(winter?.spells !== undefined);
-  let edge = Number.NaN;
   for (const ground of ["sea", "land"] as const) {
     winter[ground].forEach((share, band) => {
       const spells = winter.spells?.[ground][band] ?? NO_SPELLS;
@@ -73,19 +89,12 @@ test("the cold spells of the Earth add up to the share of its year under ice, ha
         assert.ok(Math.abs(spanOf(spells) - share) < 0.0065, `${ground} ${band}: ${spells}`);
         const middle = ((spells[0] + spells[1]) / 2) % 1;
         const late = middle - (MIDDLES[band] > 0 ? 0.5 : 0);
-        const told = `${ground} ${band}: ${late} of a year late`;
-        if (ground === "sea" && band === EDGE_SEA) {
-          assert.ok(late > 0, told);
-          edge = late;
-        } else {
-          assert.ok(late > 0 && late < 0.25, told);
-        }
+        const returns = lightReturns(MIDDLES[band], tilt, stretch);
+        const told = `${ground} ${band}: ${late} of a year late, its light back at ${returns}`;
+        assert.ok(late > 0 && late < returns, told);
       }
     });
   }
-  await t.test("the sea that only just freezes", { todo: LATE_BY_LIGHT }, () => {
-    assert.ok(edge < 0.25, `${edge} of a year late`);
-  });
 });
 
 test("of two climates each band keeps the spells of the one it is longer under ice in", () => {
