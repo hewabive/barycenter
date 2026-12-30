@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { turnedMean } from "../src/bands.ts";
 import type { GivenSystem } from "../src/given.ts";
 import { airlessHeat, calmOf, warmthOf } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
@@ -7,6 +8,7 @@ import { radiusOf, wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   BRIGHT_ROCK,
+  DAY,
   EARTH_MASS,
   GIGAYEAR,
   gravityOf,
@@ -959,8 +961,46 @@ test("the ground of a body that keeps no past, but for ice with one face to its 
   assert.ok(!few(), JSON.stringify(seen));
 });
 
-const FACES = 20_000;
+const DEGREE = Math.PI / 180;
+const LEANS = [0, 30, 52, 90];
+const FACES = 2_000;
+const YEAR_PARTS = 720;
 const MEANT = 1e-3;
+
+test("the ground of a given body without air that keeps no past runs into the one its bands have now at every lean of its axis: rock.md", () => {
+  for (const [kind, water] of [
+    ["ice", 0.4],
+    ["rock", 0],
+  ] as const) {
+    for (const lean of LEANS) {
+      const planet = {
+        orbit: 20 * ASTRONOMICAL_UNIT,
+        mass: 0.001 * EARTH_MASS,
+        made: { gas: 0, water },
+        done: 1e7 * YEAR,
+        tilt: lean * DEGREE,
+        moons: [],
+      };
+      const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+      const [star, body] = sketchSystem(1, { star: null, age: 5 * GIGAYEAR, layout }).bodies;
+      const then = nowAndBefore(body.physics, star.physics);
+      const label = `${kind} at ${lean} degrees: ${then?.heat} beside ${body.physics.heat} K`;
+      assert.ok(Math.abs(body.tilt - lean * DEGREE) < 1e-4, `${label}, leans ${body.tilt}`);
+      assert.ok(then !== null && then.air === 0 && body.physics.air === 0, label);
+      assert.ok(Math.abs(then.heat / body.physics.heat - 1) < MEANT, label);
+    }
+  }
+});
+
+const yearAt = (line: number, lean: number): number => {
+  const breadth = Math.sqrt(1 - line ** 2);
+  return Array.from({ length: YEAR_PARTS }, (_, part) => {
+    const rise = Math.sin(lean) * Math.sin((2 * Math.PI * (part + 0.5)) / YEAR_PARTS);
+    const across = breadth * Math.sqrt(1 - rise ** 2);
+    const dusk = Math.acos(Math.max(-1, Math.min(1, -(line * rise) / across)));
+    return (4 * (dusk * line * rise + across * Math.sin(dusk))) / Math.PI;
+  }).reduce((sum, light) => sum + light / YEAR_PARTS, 0);
+};
 
 test("the ground of a body without air is in the mean as hot as the light on each part of it holds that part", () => {
   const [light, hue] = [1361, 5772];
@@ -969,20 +1009,38 @@ test("the ground of a body without air is in the mean as hot as the light on eac
       (sum, line) => sum + part(line) ** 0.25 / FACES,
       0,
     );
+  const upright = (line: number) => (4 / Math.PI) * Math.sqrt(1 - line ** 2);
+  const skyOf = (lean: number) => ({
+    lean,
+    stretch: 0,
+    year: YEAR,
+    day: DAY,
+    facing: false,
+    lanterns: [{ share: 1, lean: 0 }],
+  });
   const cases = [
-    { facing: false, lent: 0, part: (line: number) => (4 / Math.PI) * Math.sqrt(1 - line ** 2) },
+    ...LEANS.flatMap((degrees) =>
+      [0, 0.5].map((lent) => ({
+        said: `turning at ${degrees} degrees`,
+        lent,
+        turned: turnedMean(skyOf(degrees * DEGREE), lent),
+        part: (line: number) => (1 - lent) * yearAt(line, degrees * DEGREE) + lent * upright(line),
+      })),
+    ),
     ...[0, 0.001, 0.1, 0.5, 0.9, 0.99999, 1].map((lent) => ({
-      facing: true,
+      said: "one face",
       lent,
+      turned: null,
       part: (line: number) => 4 * (1 - lent) * Math.max(0, line) + lent,
     })),
   ];
-  for (const { facing, lent, part } of cases) {
+  for (const { said, lent, turned, part } of cases) {
+    const mean = meanOver(part);
     for (const frozen of [false, true]) {
       const even = heldHeat((light * (1 - (frozen ? iceAlbedo(hue)[0] : BRIGHT_ROCK))) / 4);
-      const share = airlessHeat({ light, hue, lent, facing, frozen, risen: 1 }).airless / even;
-      const label = `${facing ? "one face" : "turning"}, ${lent} lent: ${share} beside ${meanOver(part)}`;
-      assert.ok(Math.abs(share / meanOver(part) - 1) < MEANT, label);
+      const share = airlessHeat({ light, hue, lent, turned, frozen, risen: 1 }).airless / even;
+      const label = `${said}, ${lent} lent: ${share} beside ${mean}`;
+      assert.ok(Math.abs(share / mean - 1) < MEANT, label);
     }
   }
 });

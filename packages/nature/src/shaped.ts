@@ -17,6 +17,7 @@ import {
   SEA_SALT,
   type Sky,
   thawedOf,
+  turnedMean,
   VAPOR_STILL,
   type Zoned,
   zonedClimate,
@@ -4327,11 +4328,13 @@ function shapedIn(
     const water = node?.water ?? formed.ice * formed.mass;
     const ice = water / ((1 - formed.ice) * formed.mass + water);
     const { hue } = record.shine(time);
+    const sky = skyThen(time);
+    const lent = light > 0 ? lentAt(record, time) / light : 0;
     const { airless, night } = airlessHeat({
       light,
       hue,
-      lent: light > 0 ? lentAt(record, time) / light : 0,
-      facing: skyThen(time).facing,
+      lent,
+      turned: sky.facing ? null : turnedMean(sky, lent),
       ...icedAt(icedOver(ice, heldHeat(light / 4)), time),
     });
     const lit = {

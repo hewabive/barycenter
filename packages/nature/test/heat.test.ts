@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { turnedMean } from "../src/bands.ts";
 import { EARTH_OCEAN } from "../src/carbon.ts";
 import { trim } from "../src/digits.ts";
 import { fieldOf } from "../src/field.ts";
@@ -142,10 +143,12 @@ const jupiter = {
   day: 0.4135 * DAY,
 };
 const saturn = { ...jupiter, mass: 5.683e26, radius: 5.82e7 };
-const TURNED = 0.989;
-const litAt = (away: number, albedo: number) =>
-  TURNED * balanceHeat(SUN_GLOW, away * ASTRONOMICAL_UNIT, albedo);
-const [JUPITER_AWAY, SATURN_AWAY] = [5.2029, 9.5367];
+const litAt = ({ away, lean }: { away: number; lean: number }, albedo: number) =>
+  turnedMean({ lean, stretch: 0, year: YEAR, day: DAY, facing: false }, 0) *
+  balanceHeat(SUN_GLOW, away * ASTRONOMICAL_UNIT, albedo);
+const DEGREE = Math.PI / 180;
+const JUPITER_AWAY = { away: 5.2029, lean: 3.13 * DEGREE };
+const SATURN_AWAY = { away: 9.5367, lean: 26.73 * DEGREE };
 const BOND = { europa: 0.62, ganymede: 0.35, callisto: 0.11, enceladus: 0.81, black: 0 };
 const TITAN_GROUND = 93.65;
 const io = held(made(8.93e22, 0.15, 0, 110), 4.217e8, 0.0041, 1.769);

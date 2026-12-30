@@ -3827,6 +3827,19 @@ function boxed({ under, over }: Between): boolean {
   );
 }
 
+export function turnedMean(sky: Sky, lent: number): number {
+  const { mean } = shapeOf(sky);
+  const side = lent > 0 ? lentBands(sky) : UNLENT;
+  let heat = 0;
+  let whole = 0;
+  for (let band = 0; band < BANDS; band++) {
+    const light = (1 - lent) * mean[band] + lent * side[band];
+    heat += (Real.pow(light, 0.25) * SIZES[band]) / BANDS;
+    whole += (light * SIZES[band]) / BANDS;
+  }
+  return heat / Real.pow(whole, 0.25);
+}
+
 export function loneCold(sky: Sky): number {
   const { mean } = shapeOf(sky);
   let least = Number.POSITIVE_INFINITY;

@@ -842,7 +842,6 @@ export function litThrough(
 
 const STEAM_ALONE = GASES.map((gas) => (gas === "water" ? 1 : 0));
 const UNOPENED = { sea: false, open: 0, wet: 0, flooded: 0 };
-const TURNED_MEAN = 0.989;
 const UNVENTED: Vent = { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0, past: [] };
 
 function bodyAt(physics: Physics, then: Surface, lying: boolean): Physics {
@@ -2499,7 +2498,7 @@ export interface Unaired {
   light: number;
   hue: number;
   lent: number;
-  facing: boolean;
+  turned: number | null;
   frozen: boolean;
   risen: number;
 }
@@ -2509,10 +2508,10 @@ export interface Bared {
   night?: number;
 }
 
-export function airlessHeat({ light, hue, lent, facing, frozen, risen }: Unaired): Bared {
+export function airlessHeat({ light, hue, lent, turned, frozen, risen }: Unaired): Bared {
   const even = airlessGround(light, hue, frozen, risen);
-  if (!facing) {
-    return { airless: TURNED_MEAN * even };
+  if (turned !== null) {
+    return { airless: turned * even };
   }
   const night = Real.pow(lent, 0.25);
   const day =
