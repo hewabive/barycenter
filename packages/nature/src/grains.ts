@@ -136,8 +136,10 @@ export function millOf(
   const driftOf = (stokes: number) => (stokes / (1 + stokes * stokes)) * pull;
   const slipOf = (high: number, low: number) => driftOf(high) - driftOf(low);
   const speedOf = (one: number, two: number) => {
-    const [high, low] = [stokesOf(one, bulk, gas), stokesOf(two, bulk, gas)];
-    const [heavy, light] = [weightOf(one, bulk), weightOf(two, bulk)];
+    const high = stokesOf(one, bulk, gas);
+    const low = stokesOf(two, bulk, gas);
+    const heavy = weightOf(one, bulk);
+    const light = weightOf(two, bulk);
     const shaken = (8 * BOLTZMANN * heat * (heavy + light)) / (Math.PI * heavy * light);
     const slip = slipOf(high, low);
     const sink = (tallOf(high) * high - tallOf(low) * low) * turn;
@@ -152,8 +154,10 @@ export function millOf(
   const risen = growthOf(crash, rate * span);
   const middle = size * Math.sqrt(risen);
   const ratio = Math.sqrt(least / middle);
-  const [lumps, bits] = [meanIn(middle), meanIn(middle) * ratio];
-  const [high, low] = [stokesOf(lumps, bulk, gas), stokesOf(bits, bulk, gas)];
+  const lumps = meanIn(middle);
+  const bits = lumps * ratio;
+  const high = stokesOf(lumps, bulk, gas);
+  const low = stokesOf(bits, bulk, gas);
   const thick = Real.hypot(tallOf(high), tallOf(low));
   const meeting = Math.PI * (lumps + bits) * (lumps + bits) * speedOf(lumps, bits);
   const sweeping = (large * meeting) / (weightOf(lumps, bulk) * Math.sqrt(2 * Math.PI) * thick);

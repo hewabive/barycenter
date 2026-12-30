@@ -136,7 +136,8 @@ export function opaqueOf(lying: Lying): Opaque {
   ];
   return (heat, surface) => {
     const { turn, kinds, large } = lying;
-    let [dust, climbing] = [0, 0];
+    let dust = 0;
+    let climbing = 0;
     for (let kind = 0; kind < kinds.length; kind++) {
       const frozen = frozenOf(kind, heat, turn, kinds[kind] * surface);
       dust += frozen * kinds[kind];

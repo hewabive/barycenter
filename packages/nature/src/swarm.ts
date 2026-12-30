@@ -167,7 +167,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
     () => new Float64Array(cells),
   );
   let vented = 0;
-  const keptOf = [
+  const [wetKept, coldKept] = [
     { stuff: wetStuff, surface: BANDS.wet },
     { stuff: coldStuff, surface: BANDS.cold },
   ].map(({ stuff, surface }) => {
@@ -210,8 +210,10 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
   const cellOf = (orbit: number) =>
     Math.min(cells - 1, Math.max(0, Math.floor((Real.log(orbit) - inner) / width)));
   const partOf = (cell: number, low: number, high: number) => {
-    const [near, far] = [Math.max(low, bounds[cell]), Math.min(high, bounds[cell + 1])];
-    const [below, above] = [bounds[cell], bounds[cell + 1]];
+    const below = bounds[cell];
+    const above = bounds[cell + 1];
+    const near = Math.max(low, below);
+    const far = Math.min(high, above);
     return far > near ? (far * far - near * near) / (above * above - below * below) : 0;
   };
 
@@ -371,38 +373,41 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
           return Math.max(0, got);
         };
         const body = sinceOf(toldBodies, made.mass * Real.log(made.body));
-        const [water, cold] = [sinceOf(toldWater, made.water), sinceOf(toldCold, made.cold)];
+        const water = sinceOf(toldWater, made.water);
+        const cold = sinceOf(toldCold, made.cold);
         bodies[cell] = (held[cell] * bodies[cell] + fresh * body) / (held[cell] + fresh);
         const ofCold = Math.min(1, cold * (whole / Math.max(whole - wet, 0)) || 0);
         const iced = Math.max(0, water - (ofCold * (wet - rock)) / whole);
         const ofWet = Math.min(1 - ofCold, (iced * wet) / (wet - rock) || 0);
         const hour = hourNow();
-        const [wetFresh, coldFresh] = [fresh * ofWet, fresh * ofCold];
+        const wetFresh = fresh * ofWet;
+        const coldFresh = fresh * ofCold;
         wetMade[cell] += wetFresh;
         coldMade[cell] += coldFresh;
-        const [wetDried, coldDried] = [wetFresh, coldFresh].map((mass, band) =>
-          mass > 0 ? mass * (1 - keptOf[band](hour, Real.exp(body))) : 0,
-        );
+        const single = Real.exp(body);
+        const wetDried = wetFresh > 0 ? wetFresh * (1 - wetKept(hour, single)) : 0;
+        const coldDried = coldFresh > 0 ? coldFresh * (1 - coldKept(hour, single)) : 0;
         wetGone[cell] += wetDried;
         coldGone[cell] += coldDried;
         const out = wetDried * wetStuff.ice + coldDried * coldStuff.ice;
         ventedIn[cell] += out;
         vented += out;
         makeAt(held, cell, fresh - out);
-        const shares = [
+        const dryLeft = Math.max(
+          0,
           made.mass -
             wetMade[cell] -
             coldMade[cell] +
             wetGone[cell] * (1 - wetStuff.ice) +
             coldGone[cell] * (1 - coldStuff.ice),
-          wetMade[cell] - wetGone[cell],
-          coldMade[cell] - coldGone[cell],
-        ].map((mass) => Math.max(0, mass));
-        const sum = shares.reduce((total, mass) => total + mass, 0);
+        );
+        const wetLeft = Math.max(0, wetMade[cell] - wetGone[cell]);
+        const coldLeft = Math.max(0, coldMade[cell] - coldGone[cell]);
+        const sum = dryLeft + wetLeft + coldLeft;
         makes[cell] = [
-          [Math.max(dryBand, bandOf(made.heat)), shares[0] / sum],
-          [wetBand, shares[1] / sum],
-          [coldBand, shares[2] / sum],
+          [Math.max(dryBand, bandOf(made.heat)), dryLeft / sum],
+          [wetBand, wetLeft / sum],
+          [coldBand, coldLeft / sum],
         ];
       }
     },
@@ -430,15 +435,17 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         } else {
           milled += ground;
         }
-        for (const [band, of] of ground > 0 ? bands : []) {
-          const mass = ground * of;
-          if (milling?.into !== undefined) {
-            milling.into.bands[band] += mass;
-          } else {
-            pieces[band][cell] += mass;
+        for (let at = 0; at < bands.length; at++) {
+          const band = bands[at][0];
+          const of = bands[at][1];
+          if (ground > 0) {
+            const mass = ground * of;
+            if (milling?.into !== undefined) {
+              milling.into.bands[band] += mass;
+            } else {
+              pieces[band][cell] += mass;
+            }
           }
-        }
-        for (const [band, of] of bands) {
           given[band] += out * of;
           const each = hours === undefined ? 0 : (hours.share * out * of) / wholes[cell];
           if (hours === undefined || !(each > 0)) {
@@ -459,6 +466,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
     },
     stream: (span, eaters, readAt) => {
       const coming = FREEZING.map(() => 0);
+      const shares: number[] = [];
       let outer = eaters.length - 1;
       for (let cell = cells - 1; cell >= 0; cell--) {
         while (outer >= 0 && eaters[outer].near >= bounds[cell + 1]) {
@@ -469,27 +477,32 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         }
         const orbit = middles[cell];
         const isInside = bounds[cell + 1] <= edge;
-        const here: [eater: Eater, eats: number][] = [];
+        shares.length = 0;
+        let eats = 0;
         for (let at = outer; at >= 0 && eaters[at].far > bounds[cell]; at--) {
-          const eater = eaters[at];
-          here.push([eater, partOf(cell, eater.near, eater.far) * eater.pace * span]);
+          const { near, far, pace } = eaters[at];
+          const share = partOf(cell, near, far) * pace * span;
+          shares.push(share);
+          eats += share;
         }
-        const inward = eaters[outer - here.length];
+        const inward = eaters[outer - shares.length];
         const isHeld =
           inward?.stops && inward.far <= bounds[cell] && inward.far > (bounds[cell - 1] ?? 0);
-        const eats = here.reduce((sum, [, of]) => sum + of, 0);
-        const { mass } = here[0]?.[0] ?? eaters[outer + 1] ?? eaters[outer] ?? { mass: UNFED };
+        const nearest = shares.length > 0 ? eaters[outer] : eaters[outer + 1];
+        const { mass } = nearest ?? eaters[outer] ?? { mass: UNFED };
         readAt(place, orbit);
         const wide = bounds[cell + 1] - bounds[cell];
-        const [rocky, icy] = [0, 1].map((ice) =>
-          isHeld || isInside ? 0 : (driftOf(orbit, mass, ice) * span) / wide,
-        );
-        for (const [band, lying] of pieces.entries()) {
+        const runOf = (ice: number) =>
+          isHeld || isInside ? 0 : (driftOf(orbit, mass, ice) * span) / wide;
+        const rocky = runOf(0);
+        const icy = runOf(1);
+        for (let band = 0; band < pieces.length; band++) {
+          const lying = pieces[band];
           const all = lying[cell] + coming[band];
           const run = isIcy[band] ? icy : rocky;
           const left = isInside ? 0 : all / (1 + run + eats);
-          for (const [{ given }, of] of here) {
-            given[band] += of * left;
+          for (let at = 0; at < shares.length; at++) {
+            eaters[outer - at].given[band] += shares[at] * left;
           }
           coming[band] = isInside ? all : run * left;
           lying[cell] = left;
@@ -532,7 +545,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         return false;
       }
       const mass = gathered.reduce((sum, of) => sum + of, 0);
-      const made = noHours()[0].map((_, hour) => hours.reduce((sum, row) => sum + row[hour], 0));
+      const made = hours[0].map((_, hour) => hours.reduce((sum, row) => sum + row[hour], 0));
       const late = Math.max(0, mass - made.reduce((sum, of) => sum + of, 0));
       for (let cell = cellOf(near); cell <= last; cell++) {
         const share = areaOf(cell) / area;
@@ -540,9 +553,9 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
           continue;
         }
         makeAt(held, cell, share * late);
-        for (const [hour, of] of made.entries()) {
-          if (of > 0) {
-            parts[cell * HOURS.count + hour] += share * of;
+        for (let hour = 0; hour < made.length; hour++) {
+          if (made[hour] > 0) {
+            parts[cell * HOURS.count + hour] += share * made[hour];
             firstHour = Math.min(firstHour, hour);
             lastHour = Math.max(lastHour, hour);
           }

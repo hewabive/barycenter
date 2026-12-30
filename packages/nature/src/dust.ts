@@ -527,7 +527,8 @@ export function dustOf(
 
   const slide = () => {
     for (let edge = 0; edge <= count; edge++) {
-      const [near, far] = [Math.max(0, edge - 1), Math.min(count - 1, edge)];
+      const near = Math.max(0, edge - 1);
+      const far = Math.min(count - 1, edge);
       const isBetween = edge > 0 && edge < count;
       const amid = isBetween ? Math.sqrt(gas[near] * gas[far]) : gas[far];
       const round = 2 * Math.PI * edges[edge];
@@ -557,11 +558,14 @@ export function dustOf(
   const blow = (at: number) => {
     const gale = level.galeAt(at);
     for (let cell = 0; cell < count; cell++) {
-      const [orbit, squared] = [places[cell], squaredSoundOf(heat[cell])];
+      const orbit = places[cell];
+      const squared = squaredSoundOf(heat[cell]);
       const height = Math.sqrt(squared) / (turns[cell] * orbit);
       const load = tops[cell] * gas[cell];
       const blowing = gas[cell] > TRACE ? level.blowingAt(orbit, at) : 0;
-      let [leaving, little, much] = [0, 0, 0];
+      let leaving = 0;
+      let little = 0;
+      let much = 0;
       const lift = (rate: number, flux: number, pull: number) => {
         leaving += rate;
         const part = load > 0 ? liftedOf(flux, pull, squared) / load : 1;
@@ -638,10 +642,13 @@ export function dustOf(
       const heavy = landing > 0 ? landing * landedLarge(cell) : 0;
       let kept = own + lifted[cell] * areas[cell] + ofBits.giving[cell + 1] + ofBits.taking[cell];
       let stayed = own + lossIn(cell);
-      let [over, under] = [-grinding, -milling];
-      let [first, second] = [own * lying[cell] + landing - heavy, own * grown[cell] + heavy];
+      let over = -grinding;
+      let under = -milling;
+      let first = own * lying[cell] + landing - heavy;
+      let second = own * grown[cell] + heavy;
       if (cell > 0) {
-        const [low, high] = [ofBits.giving[cell], ofLumps.giving[cell]];
+        const low = ofBits.giving[cell];
+        const high = ofLumps.giving[cell];
         const at = cell - 1;
         kept += low * across[at] + high * toward[at];
         stayed += low * slant[at] + high * aside[at];
@@ -650,9 +657,11 @@ export function dustOf(
         first += low * bitsGot[at];
         second += high * lumpsGot[at];
       }
-      const [top, bottom] = [kept - under, stayed - over];
+      const top = kept - under;
+      const bottom = stayed - over;
       const whole = top * stayed - over * kept;
-      const [up, down] = [-ofBits.taking[cell + 1], caught[cell + 1] - ofLumps.taking[cell + 1]];
+      const up = -ofBits.taking[cell + 1];
+      const down = caught[cell + 1] - ofLumps.taking[cell + 1];
       across[cell] = (bottom * up) / whole;
       slant[cell] = (-over * down) / whole;
       toward[cell] = (-under * up) / whole;
@@ -663,7 +672,8 @@ export function dustOf(
     lying[count - 1] = bitsGot[count - 1];
     grown[count - 1] = lumpsGot[count - 1];
     for (let cell = count - 2; cell >= 0; cell--) {
-      const [little, much] = [lying[cell + 1], grown[cell + 1]];
+      const little = lying[cell + 1];
+      const much = grown[cell + 1];
       lying[cell] = bitsGot[cell] - across[cell] * little - slant[cell] * much;
       grown[cell] = lumpsGot[cell] - toward[cell] * little - aside[cell] * much;
     }
@@ -692,7 +702,8 @@ export function dustOf(
   const weigh = (span: number, falling: number) => {
     for (let cell = 0; cell < count; cell++) {
       const own = areas[cell] / span;
-      let [floating, landing] = [0, 0];
+      let floating = 0;
+      let landing = 0;
       for (const kind of KINDS.keys()) {
         floating += fine[kind][cell];
         landing += falling > 0 ? shares[kind] * frozen[kind][cell] : 0;
@@ -719,15 +730,18 @@ export function dustOf(
   };
 
   const deal = (stops: Stop[], got: number[]) => {
-    for (const [cell, mass] of eaten.entries()) {
+    const seats = stops.map(({ orbit }) => cellOf(orbit));
+    for (let cell = 0; cell < count; cell++) {
+      const mass = eaten[cell];
       if (!(mass > 0)) {
         continue;
       }
       let left = 1;
-      for (const [index, { orbit, share, isolated, sweeping = 0 }] of stops.entries()) {
-        if (cellOf(orbit) !== cell) {
+      for (let index = 0; index < stops.length; index++) {
+        if (seats[index] !== cell) {
           continue;
         }
+        const { share, isolated, sweeping = 0 } = stops[index];
         if (sweeping > 0) {
           got[index] += (mass * sweeping) / swept[cell];
         } else if (!isolated && !(swept[cell] > 0)) {

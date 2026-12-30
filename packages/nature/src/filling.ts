@@ -60,13 +60,17 @@ export function fillingOf(
   const [thick, thicker] = placeOn(axes.density, Real.log(density));
   const [near, nearer] = placeAmong(HILLS, Math.min(HILLS[0], Real.log(hill / bondi)));
   const closer = Math.min(1, nearer);
-  let [once, fills] = [0, 0];
+  let once = 0;
+  let fills = 0;
   for (let corner = 0; corner < 8; corner++) {
-    const [one, two, three] = [corner & 1, (corner >> 1) & 1, corner >> 2];
+    const one = corner & 1;
+    const two = (corner >> 1) & 1;
+    const three = corner >> 2;
     const at = ((heavy + one) * axes.density.count + thick + two) * HILLS.length + near + three;
     const part =
       (one ? heavier : 1 - heavier) * (two ? thicker : 1 - thicker) * (three ? closer : 1 - closer);
-    [corners[corner], parts[corner]] = [at, part];
+    corners[corner] = at;
+    parts[corner] = part;
     once += part * borders[at][0] * fine.border;
     fills += part * borders[at][1] * fine.border;
   }
@@ -78,9 +82,12 @@ export function fillingOf(
   const over = Math.max(0, warmth - full);
   const own = Math.min(1, over / SHIFT);
   const first = isRunning ? 0 : running.length;
-  let [low, high, sum] = [0, 0, 0];
+  let low = 0;
+  let high = 0;
+  let sum = 0;
   for (let corner = 0; corner < 8; corner++) {
-    const border = Math.max(...borders[corners[corner]]) * fine.border;
+    const [runs, filled] = borders[corners[corner]];
+    const border = Math.max(runs, filled) * fine.border;
     const [row, part] = isRunning
       ? placeAmong(running, (warmth - once) / (fills - once))
       : placeAmong(filling, Math.min(HOTTEST, over + own * (full - border)));

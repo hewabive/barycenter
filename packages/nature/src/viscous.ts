@@ -100,7 +100,9 @@ export function aroundOf(surfaceAt: (share: number) => number, stretch: number):
     const here = surfaceAt(1);
     return { whole: here, ahead: 0, wide: here / 2 };
   }
-  let [whole, ahead, wide] = [0, 0, 0];
+  let whole = 0;
+  let ahead = 0;
+  let wide = 0;
   for (const out of ROUND) {
     const share = surfaceAt(1 + stretch * out) / ROUND.length;
     whole += share;
@@ -388,7 +390,11 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const wide = Math.max(2, FACING / stride);
     const reach = Math.floor(wide);
     const riseIn = (cell: number) => {
-      let [all, places, values, squares, both] = [0, 0, 0, 0, 0];
+      let all = 0;
+      let places = 0;
+      let values = 0;
+      let squares = 0;
+      let both = 0;
       for (let at = Math.max(0, cell - reach); at <= Math.min(count - 1, cell + reach); at++) {
         const off = at - cell;
         const weight = shades[at] * (1 - (off / wide) * (off / wide));
@@ -446,29 +452,29 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     heavy = share === heavy.share ? heavy : { share, stirAt: heavyStirOf(share) };
     return heavy.stirAt;
   };
-  const settle = (cell: number, lying: number, now: number, guess: number) => {
+  const lackingAt = (stir: number, cell: number, lying: number, now: number, guess: number) => {
+    settled.stir = stir;
+    settled.warmth = warmthIn(cell, now, stir);
+    settled.heat = midHeatOf(
+      settled.warmth,
+      shone,
+      lying,
+      opaques[cell],
+      guess,
+      walls[cell],
+      raises[cell],
+    );
+    const toomre =
+      (Math.sqrt(sound * settled.heat) * turns[cell] * swift) / (Math.PI * GRAVITY * lying);
+    return stirring + gusts[cell] + heavyAt(held / (held + now))(toomre) - stir;
+  };
+  const search = (cell: number, lying: number, now: number, guess: number, lacking: number) => {
     const calm = stirring + gusts[cell];
-    const heavyStirAt = heavyAt(held / (held + now));
-    const missAt = (stir: number) => {
-      settled.stir = stir;
-      settled.warmth = warmthIn(cell, now, stir);
-      settled.heat = midHeatOf(
-        settled.warmth,
-        shone,
-        lying,
-        opaques[cell],
-        guess,
-        walls[cell],
-        raises[cell],
-      );
-      const toomre =
-        (Math.sqrt(sound * settled.heat) * turns[cell] * swift) / (Math.PI * GRAVITY * lying);
-      return calm + heavyStirAt(toomre) - stir;
-    };
+    const missAt = (stir: number) => lackingAt(stir, cell, lying, now, guess);
+    let last = { at: calm, miss: lacking };
     const start = stirs[cell];
-    let last = { at: calm, miss: missAt(calm) };
-    const high = calm + heavyStirAt(0);
-    if (last.miss <= 0 || missAt(high) >= 0) {
+    const high = calm + heavyAt(held / (held + now))(0);
+    if (missAt(high) >= 0) {
       return;
     }
     const { value } = bracketedRoot(missAt, calm, high, SETTLED * calm, "warmth", {
@@ -480,6 +486,12 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       },
     });
     missAt(value);
+  };
+  const settle = (cell: number, lying: number, now: number, guess: number) => {
+    const lacking = lackingAt(stirring + gusts[cell], cell, lying, now, guess);
+    if (!(lacking <= 0)) {
+      search(cell, lying, now, guess, lacking);
+    }
   };
   const isWalled = (cell: number) => cell > 0 && (cell < count - 1 || !open);
   const stirUp = (cell: number, now: number, lying: number) => {
@@ -493,7 +505,9 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     settle(cell, lying, now, heat[cell]);
     const { heat: warm, warmth } = settled;
     const stir = stirredBy(settled.stir, warm);
-    [stirs[cell], heat[cell], warmths[cell]] = [stir, warm, warmth];
+    stirs[cell] = stir;
+    heat[cell] = warm;
+    warmths[cell] = warmth;
     if (stir > calm && isWalled(cell)) {
       settle(cell, lying * (1 + NUDGED.by), now, warm);
       const nudged = stirredBy(settled.stir, settled.heat);
@@ -972,7 +986,9 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       ? { laid: [from.laid, to.laid], heat: [from.heat, to.heat], part }
       : { laid: [from.laid, from.laid], heat: [from.heat, from.heat], part: 0 };
   });
-  const nodeOf = ([from, to]: Float64Array[], part: number, cell: number, wall: boolean) => {
+  const nodeOf = (rows: Float64Array[], part: number, cell: number, wall: boolean) => {
+    const from = rows[0];
+    const to = rows[1];
     if (cell < 0) {
       return wall ? from[0] + part * (to[0] - from[0]) : 0;
     }
@@ -990,7 +1006,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     const three = nodeOf(rows, part, cell + 1, true);
     const four = nodeOf(rows, part, cell + 2, true);
     const near = spot - cell;
-    const [low, high] = [(three - one) / two, (four - two) / three];
+    const low = (three - one) / two;
+    const high = (four - two) / three;
     place.heat = two + near * (three - two);
     place.heatFall = -(low + near * (high - low)) / (2 * stride);
   };
@@ -1000,7 +1017,8 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       return 0;
     }
     const cell = Math.floor(spot);
-    const [low, high] = [nodeOf(rows, part, cell, false), nodeOf(rows, part, cell + 1, false)];
+    const low = nodeOf(rows, part, cell, false);
+    const high = nodeOf(rows, part, cell + 1, false);
     const near = spot - cell;
     return cell < 0 ? high * (2 * near - 1) : low + near * (high - low);
   };
@@ -1058,14 +1076,13 @@ export function levelOf(star: Hearth, setup: Setup): Level {
     }
     const spot = Math.max(0, Real.log(orbit / inner) / stride);
     const { edge, low, high } = flowsAt(at)(Math.min(count - 1, Math.floor(spot)));
-    const between = (part: keyof typeof low) =>
-      low[part] + (spot - edge) * (high[part] - low[part]);
+    const part = spot - edge;
     if (parts) {
-      parts.driven = between("driven");
-      parts.stirred = between("stirred");
-      parts.swollen = between("swollen");
+      parts.driven = low.driven + part * (high.driven - low.driven);
+      parts.stirred = low.stirred + part * (high.stirred - low.stirred);
+      parts.swollen = low.swollen + part * (high.swollen - low.swollen);
     }
-    return between("whole");
+    return low.whole + part * (high.whole - low.whole);
   };
   warmUp();
   mark(true);

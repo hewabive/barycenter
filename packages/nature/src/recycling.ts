@@ -59,13 +59,18 @@ const lifted = (embedded: Embedded, foldsAt: (lift: number) => number): number =
   if (sublimates(1)) {
     return 1;
   }
-  let [low, high] = [1, hottest];
+  let low = 1;
+  let high = hottest;
   for (let round = 0; round < halvings; round++) {
     const middle = Math.sqrt(low * high);
     if (middle === low || middle === high) {
       break;
     }
-    [low, high] = sublimates(middle) ? [low, middle] : [middle, high];
+    if (sublimates(middle)) {
+      high = middle;
+    } else {
+      low = middle;
+    }
   }
   return high;
 };

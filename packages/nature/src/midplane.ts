@@ -110,7 +110,10 @@ export function faceOf(
   guess = FACED.first,
 ): Face {
   const above = depth / Math.sqrt(2 * Math.PI);
-  let [low, high, height, flare] = [0, FACED.most, guess, 0];
+  let low = 0;
+  let high = FACED.most;
+  let height = guess;
+  let flare = 0;
   let last = Number.POSITIVE_INFINITY;
   for (let round = 0; round < FACED.rounds; round++) {
     const crest = crestOf(height);
