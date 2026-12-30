@@ -6,6 +6,7 @@ import {
   frostOf,
   SUN_GLOW,
   SUN_MASS,
+  YEAR,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
@@ -25,6 +26,7 @@ const GIANT_POWERS = [-0.86, 1.59];
 const GIANT_SPAN = [1.7, 1.8, 1.5];
 export const GIANT_LEAST = EARTH_MASS * Real.pow(10, GIANT_SPAN[0]);
 const CLEARING = [1.9e-4, 2 * Math.sqrt(3)];
+const SWEEPING = 1.1e5 * YEAR;
 
 export function clearingOf(orbit: number, centre: number): number {
   const [scale, reach] = CLEARING;
@@ -34,6 +36,16 @@ export function clearingOf(orbit: number, centre: number): number {
     EARTH_MASS *
     Real.pow(centre / SUN_MASS, 2.5) *
     Real.pow(orbit / ASTRONOMICAL_UNIT, 9 / 8)
+  );
+}
+
+export function sweepTimeOf(mass: number, orbit: number, centre: number): number {
+  return (
+    SWEEPING *
+    Real.pow(CLEARING[1], 2) *
+    Real.pow(centre / SUN_MASS, 5 / 6) *
+    Real.pow(mass / EARTH_MASS, -4 / 3) *
+    Real.pow(orbit / ASTRONOMICAL_UNIT, 3 / 2)
   );
 }
 
