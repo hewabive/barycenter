@@ -474,6 +474,30 @@ test("orbits that lie close are drawn close, and the gaps between groups stay", 
   assert.ok(free(three, far) > 10 * free(one, two), `${free(three, far)}`);
 });
 
+test("9 and 36 bodies of 300 Earths from 26 to 44 AU are drawn as wide on orbits stretched 0.99 that all cross as on round ones", () => {
+  const { bodies } = solarSketch("R0", {});
+  const [sun, earth] = ["Sun", "Earth"].map((name) => {
+    const body = bodies.find((one) => one.name === name);
+    assert.ok(body !== undefined, name);
+    return body;
+  });
+  const { radius, orbit, year, day } = earth.physics;
+  const drawn = (many: number, stretch: number) => {
+    const crowd = Array.from({ length: many }, (_, index): Body => {
+      const at = (26 + (18 * index) / (many - 1)) * ASTRONOMICAL_UNIT;
+      const path = { orbit: at, stretch, year: yearOf(at, sun.physics.mass) };
+      const physics = { ...earth.physics, ...path, mass: 300 * EARTH_MASS };
+      return { ...earth, id: index + 1, parent: 0, physics };
+    });
+    const [, ...around] = arranged([sun, ...crowd], { radius, orbit, year, day });
+    return Math.max(...around.map((body) => body.orbit));
+  };
+  for (const many of [9, 36]) {
+    const [round, long] = [drawn(many, 0), drawn(many, 0.99)];
+    assert.ok(Math.abs(long / round - 1) < 1e-9, `${many}: ${long} for ${round}`);
+  }
+});
+
 test("the time a body takes to sweep its orbit is that of Margot 2015", () => {
   const table = [
     [317.9, 5.2, 4.0e4],
