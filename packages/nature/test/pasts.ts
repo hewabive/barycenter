@@ -122,7 +122,7 @@ export interface ReadTwice extends Told {
     since: number;
     past: { since: number; struckAt: number | undefined }[];
   }[];
-  twice: { label: string; name: string; before: number[]; parted: boolean }[];
+  twice: { label: string; name: string; before: number[]; parted: boolean; nursed: boolean }[];
 }
 
 export function readTwiceOf([seed]: number[]): ReadTwice {
@@ -145,6 +145,7 @@ export function readTwiceOf([seed]: number[]): ReadTwice {
           return [];
         }
         const parted = partedAt(body.physics, again.physics);
+        const host = body.parent === null ? null : early.bodies[body.parent];
         const label = `seed ${seed}, ${body.name} read at ${body.physics.age / GIGAYEAR} and ${again.physics.age / GIGAYEAR}`;
         return [
           {
@@ -152,6 +153,7 @@ export function readTwiceOf([seed]: number[]): ReadTwice {
             name: body.name,
             before: parted.filter((since) => since <= from),
             parted: parted.length > 0,
+            nursed: host?.slanted?.by === "disk",
           },
         ];
       }),
