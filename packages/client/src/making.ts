@@ -1,10 +1,10 @@
 import {
   type Sketch,
   type Survey,
-  sketchSystem,
+  sketchWithDoomed,
   solarSketch,
   solarSurvey,
-  surveySystem,
+  surveyWithDoomed,
 } from "@barycenter/nature";
 import { type Choice, planOf } from "./choice.ts";
 import { clocked } from "./clocked.ts";
@@ -18,7 +18,7 @@ export const scalesOf = (next: Choice): Scales => {
   const plan = planOf(next);
   const [drawn, real] =
     next.run === null
-      ? [sketchSystem(next.seed, plan), surveySystem(next.seed, plan)]
+      ? [sketchWithDoomed(next.seed, plan), surveyWithDoomed(next.seed, plan)]
       : [solarSketch(next.run, plan), solarSurvey(next.run, plan)];
   return { drawn: clocked(drawn, real), real };
 };

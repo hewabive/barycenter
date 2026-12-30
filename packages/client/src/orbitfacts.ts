@@ -1,6 +1,7 @@
 import {
   type Body,
   type Disk,
+  type Doom,
   densityOf,
   GIGAYEAR,
   hillOf,
@@ -72,6 +73,20 @@ function tideTold(moon: Physics, host: Physics): string[] {
         "draw it in",
         `torn apart at ${figure(torn / host.radius)} radii in ${lived(pace * (1 - (torn / moon.orbit) ** 6.5))}`,
       ];
+}
+
+export function lostTold({ physics }: Body, { kind, at, into }: Doom): [string, string] {
+  const when = `in ${lived(at - physics.age)}`;
+  switch (kind) {
+    case "joined":
+      return [`strikes ${into ?? "a neighbor"} and is gathered whole`, when];
+    case "thrown":
+      return ["is thrown out of the system", when];
+    case "fallen":
+      return ["falls into its star", when];
+    case "drawn":
+      return ["is drawn down into its star by tides", when];
+  }
 }
 
 function pulledTold({ drawn }: Body, host: Body): string[] {
@@ -248,6 +263,7 @@ export function orbitFacts(subject: Subject, parent: Body): Fact[] {
           ),
         ]),
     ...besideFacts(subject),
+    ...(body.doomed === undefined ? [] : [fact("End", ...lostTold(body, body.doomed))]),
     ...(body.freed === null
       ? []
       : [

@@ -136,12 +136,14 @@ export function axesOf({
   };
   for (const post of posts.values()) {
     for (const [level, zone] of post.zones.entries()) {
-      bend(
-        zone,
-        post.rows[level]
-          .filter(({ draft }) => draft.shared === null && draft.pitch !== null)
-          .sort((left, right) => left.last.orbit - right.last.orbit),
-      );
+      for (const row of [post.rows[level], post.doomed[level]]) {
+        bend(
+          zone,
+          row
+            .filter(({ draft }) => draft.shared === null && draft.pitch !== null)
+            .sort((left, right) => left.last.orbit - right.last.orbit),
+        );
+      }
     }
   }
   const spins = new Map<number, Vector>();

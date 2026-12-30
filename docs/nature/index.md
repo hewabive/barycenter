@@ -15,7 +15,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [star-tides](star-tides.md): planets drawn in, what a star takes and loses
 - [growth](growth.md): when a body is whole
 - [gathering](gathering.md): how a planet gains mass and gas
-- [climb](climb.md): it before its first level
+- [climb](climb.md): it before its first level; [those lost](doomed.md)
 - [parting](parting.md): heat, core
 - [mixed-ice](mixed-ice.md): light of dirty ice
 - [impacts](impacts.md): how often bodies strike, what that does
@@ -53,7 +53,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [giant-lanes](giant-lanes.md): reach and lanes of giants
 - [encounters-sun](encounters-sun.md): over Sun disks and published starts
 - [transits](transits.md): planets as Kepler finds them, by period and size, radii of small ones
-- [ties](ties.md): tie of inner planets to cold giants on the forming sheets, each row counted as surveyed
+- [ties](ties.md): tie of inner planets to cold giants, each row counted as surveyed
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
 - [layout](layout.md): process and empirical layouts, the zones of a system and what lays each; free planets and each zone's ledger

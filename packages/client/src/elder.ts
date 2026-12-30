@@ -6,7 +6,7 @@ import {
   type Plan,
   type Survey,
   sketchSystem,
-  surveySystem,
+  surveyWithDoomed,
 } from "@barycenter/nature";
 import { AGE_LEAST, AGE_MOST } from "./choice.ts";
 import { type Fate, fatesOf, sampledOf } from "./fate.ts";
@@ -61,7 +61,7 @@ let kept = "";
 let latest = 0;
 
 const systemAt = ({ seed, plan }: Asking, age: number): Survey => {
-  const known = systems.get(age) ?? surveySystem(seed, { ...plan, age });
+  const known = systems.get(age) ?? surveyWithDoomed(seed, { ...plan, age });
   systems.set(age, known);
   return known;
 };

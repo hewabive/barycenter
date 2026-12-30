@@ -20,11 +20,22 @@ export function rosterOf(bodies: Body[]): Listed[] {
       { body, girdles: [] },
       ...bodies
         .filter((other) => other.parent === body.id)
+        .sort((left, right) => left.physics.orbit - right.physics.orbit)
         .flatMap((other) => [...sweep(other.physics.orbit), ...under(other)]),
       ...sweep(Number.POSITIVE_INFINITY),
     ];
   };
   return bodies.filter((body) => body.parent === null).flatMap(under);
+}
+
+export function standInOf(body: Body, from: Body[], bodies: Body[]): Body | null {
+  const same = bodies.find(({ name }) => name === body.name);
+  if (same !== undefined) {
+    return same;
+  }
+  const taker = from.find(({ name }) => name === body.doomed?.into);
+  const next = taker ?? (body.parent === null ? null : from[body.parent]);
+  return next === null ? null : standInOf(next, from, bodies);
 }
 
 export const heirsOf = (bodies: Body[], id: number): number =>

@@ -47,12 +47,13 @@ import { icon } from "./icons.ts";
 import { type Deed, deedOf, KEYS_TOLD } from "./keys.ts";
 import { flameOf, shownOf } from "./looks.ts";
 import type { Scales } from "./making.ts";
+import { lostTold } from "./orbitfacts.ts";
 import { createOrders, type Made, madeFrom, type Risen, type Word } from "./orders.ts";
 import { css } from "./palette.ts";
 import { dayOf, hourOf, spanOf } from "./readout.ts";
 import { linesOf } from "./records.ts";
 import { unformedTold } from "./rising.ts";
-import { heirsOf, type Listed, unfolded as openIn, rosterOf, sunny } from "./roster.ts";
+import { heirsOf, type Listed, unfolded as openIn, rosterOf, standInOf, sunny } from "./roster.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
 import { HELD_OUT } from "./subject.ts";
@@ -1121,6 +1122,9 @@ const enlist = () => {
         ),
       ),
     );
+    if (girdles.length === 0 && body.doomed !== undefined) {
+      row.title = lostTold(body, body.doomed).join(" ");
+    }
     row.addEventListener("click", () => attend(entry));
     return row;
   });
@@ -1176,9 +1180,10 @@ const settle = (kept: number | null, rescaled = false) => {
   fly.href = `flight.html${madeFrom({ ...choice, detail: 1 })}`;
 
   const suns = system.bodies.filter((body) => sunny(body));
-  const planets = system.bodies.filter(
-    (body) => !sunny(body) && sunny(system.bodies[body.parent ?? 0]),
-  ).length;
+  const doomed = system.bodies.filter((body) => body.doomed !== undefined).length;
+  const planets =
+    system.bodies.filter((body) => !sunny(body) && sunny(system.bodies[body.parent ?? 0])).length -
+    doomed;
   summary.replaceChildren(
     el(
       "div",
@@ -1200,7 +1205,7 @@ const settle = (kept: number | null, rescaled = false) => {
   );
   write(
     tally,
-    `${planets} planets, ${system.bodies.length - suns.length - planets} moons and ${suns.reduce((sum, body) => sum + body.physics.disks.length, 0)} ${
+    `${planets} planets, ${doomed === 0 ? "" : `${doomed} that will be lost, `}${system.bodies.length - suns.length - planets - doomed} moons and ${suns.reduce((sum, body) => sum + body.physics.disks.length, 0)} ${
       suns.some((body) => body.physics.disks.some((disk) => disk.gas > 0)) ? "disks" : "belts"
     }`,
   );
@@ -1235,9 +1240,6 @@ const alike = (next: Choice) =>
       next.star === choice.star &&
       next.layout === choice.layout
     : choice.run !== null;
-const survivor = (body: Body, from: Body[]): Body | null =>
-  system.bodies.find((other) => other.name === body.name) ??
-  (body.parent === null ? null : survivor(from[body.parent], from));
 const rest = () => {
   pending = null;
   working.remove();
@@ -1266,7 +1268,7 @@ const build = () => {
   space.dispose();
   space = createSpace(stage, system, next.real, gaze, grader);
   space.cut(cutting);
-  const kept = held === null ? null : survivor(before[held.focus], before);
+  const kept = held === null ? null : standInOf(before[held.focus], before, system.bodies);
   if (held !== null && kept !== null) {
     const left = before[held.focus];
     const near = held.camera.length() < NEAR_VIEW * Math.max(kept.radius, left.radius);

@@ -731,11 +731,12 @@ export const BARE_AND_STRUCK: (World & { stands: boolean; struck: boolean })[] =
 
 const ROCK_KIND = 4;
 
-const grownBy = (label: string, marks: [years: number, earths: number, gas: number][]): World => {
-  const orbit = 0.6 * ASTRONOMICAL_UNIT;
-  const growth = marks.map(([years, earths, gas]) => ({
+type Grown = [years: number, earths: number, gas: number, units?: number];
+
+const grownAs = (marks: Grown[]): GivenPlanet => {
+  const growth = marks.map(([years, earths, gas, units = 0.6]) => ({
     time: years * YEAR,
-    orbit,
+    orbit: units * ASTRONOMICAL_UNIT,
     stretch: 0,
     pebbles: FREEZING.map(() => 0),
     boulders: FREEZING.map((_, kind) => (kind === ROCK_KIND ? earths * EARTH_MASS : 0)),
@@ -743,29 +744,47 @@ const grownBy = (label: string, marks: [years: number, earths: number, gas: numb
     fresh: 0,
     gas: gas * EARTH_MASS,
   }));
-  const { time: since, gas } = growth[growth.length - 1];
+  const { time: since, orbit, gas } = growth[growth.length - 1];
   const solids = marks[marks.length - 1][1] * EARTH_MASS;
   return {
-    label,
-    age: since,
-    layout: {
-      star: { mass: SUN_MASS },
-      zones: [
-        {
-          planets: [
-            {
-              orbit,
-              mass: solids + gas,
-              told: { gas: gas / (solids + gas), damp: 0.002 },
-              done: since,
-              levels: [{ time: since, mass: 1, gas: 1 }],
-              history: { since, orbit, solids, gas, growth, joinings: [], origin: 0, marks: [] },
-            },
-          ],
-        },
-      ],
-    },
+    orbit,
+    mass: solids + gas,
+    told: { gas: gas / (solids + gas), damp: 0.002 },
+    done: since,
+    levels: [{ time: since, mass: 1, gas: 1 }],
+    history: { since, orbit, solids, gas, growth, joinings: [], origin: 0, marks: [] },
   };
+};
+
+const grownBy = (label: string, marks: Grown[]): World => ({
+  label,
+  age: marks[marks.length - 1][0] * YEAR,
+  layout: { star: { mass: SUN_MASS }, zones: [{ planets: [grownAs(marks)] }] },
+});
+
+export const PASSING: World = {
+  label: "a planet its disk takes in past another by 4 million years",
+  age: 4e6 * YEAR,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          grownAs([
+            [2e5, 0.01, 0, 3],
+            [1e6, 1, 0, 2.6],
+            [3e6, 2, 0, 0.6],
+            [4e6, 2, 0, 0.5],
+          ]),
+          grownAs([
+            [2e5, 0.01, 0, 1.4],
+            [1e6, 0.5, 0, 1.4],
+            [4e6, 1, 0, 1.4],
+          ]),
+        ],
+      },
+    ],
+  },
 };
 
 export const BARE_AGAIN: (World & { isWrappedLate: boolean })[] = [8.5e-4, 9e-4, 9.5e-4].flatMap(

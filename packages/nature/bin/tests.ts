@@ -74,7 +74,7 @@ export const GROUPS: Group[] = [
   },
   { threads: 1, kept: 60, files: ["field", "relief"] },
   { threads: 1, kept: 150, files: ["locks", "nebula"] },
-  { threads: 1, kept: 20, files: ["ends", "field-young"] },
+  { threads: 1, kept: 20, files: ["doomed", "ends", "field-young"] },
   { threads: 1, kept: 20, files: ["accretion", "regions"] },
   { threads: 1, kept: 20, files: ["dusty-cool", "dusty-young"] },
   { threads: 1, kept: 20, files: ["centres", "cooling", "detail", "nights"] },

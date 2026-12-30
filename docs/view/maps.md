@@ -7,6 +7,7 @@ Tests: `packages/client/test/looks.test.ts`.
 ## The look and the physics
 
 - The look of a body is a function of its physics, and the seed only settles details such as where a storm stands. It is drawn as a star, a body wrapped in gas or a solid body. Inside each way the look is a set of numbers and colors that change smoothly with the physics, so bodies close in mass and warmth look alike.
+- A body its system will lose ([doomed](../nature/doomed.md)) is drawn from its physics as any other, and so is its line, neither paler nor marked: the model tells it as fully as those that stay. What becomes of it is told in words ([client](../client.md)).
 - The home body has two looks, and the distance of the camera blends one into the other. Near it the client shows a chart: colors by height and a hillshade lit from the north-west, with no night side. From farther away the star lights it, with day and night, clouds drifting over it and an atmosphere at its limb. Every other body has only the look from afar.
 
 ## Maps

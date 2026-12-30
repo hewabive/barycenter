@@ -1,4 +1,5 @@
 import type { Cloud } from "./cloud.ts";
+import type { Fated } from "./doomed.ts";
 import type { Drift, Sinker } from "./infall.ts";
 import type { Star } from "./kindling.ts";
 import type { LaidBy } from "./layout.ts";
@@ -91,6 +92,7 @@ export interface Draft {
   stripped?: number;
   planted?: Planted;
   walked?: (() => Physics) | null;
+  doom?: Fated;
 }
 
 export function onceOf(shape: () => Physics): () => Physics {
@@ -251,6 +253,7 @@ export interface Post {
   zones: Zone[];
   belts: Disk[][];
   rows: Row[][];
+  doomed: Row[][];
 }
 
 export interface Setting {
@@ -284,7 +287,8 @@ export function paced(drafts: Draft[]): void {
   }
   const weights = drafts.map(() => 0);
   const weigh = (id: number): number => {
-    weights[id] = kids[id].reduce((sum, kid) => sum + weigh(kid), drafts[id].physics.mass);
+    const whole = kids[id].reduce((sum, kid) => sum + weigh(kid), drafts[id].physics.mass);
+    weights[id] = drafts[id].doom === undefined ? whole : 0;
     return weights[id];
   };
   for (const [id, draft] of drafts.entries()) {
@@ -308,7 +312,8 @@ export function paced(drafts: Draft[]): void {
     for (const lead of leads) {
       const group = [lead, ...kids[id].filter((kid) => drafts[kid].shared?.with === lead)];
       within += group.reduce((sum, member) => sum + weights[member], 0);
-      const year = yearOf(drafts[lead].physics.orbit, within);
+      const { doom, physics } = drafts[lead];
+      const year = yearOf(physics.orbit, doom === undefined ? within : within + physics.mass);
       for (const member of group) {
         turn(member, year);
       }

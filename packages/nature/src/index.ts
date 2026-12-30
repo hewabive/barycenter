@@ -315,8 +315,10 @@ export {
   type Plan,
   type Stepped,
   sketchSystem,
+  sketchWithDoomed,
   stepsOf,
   surveySystem,
+  surveyWithDoomed,
   type Zoned,
   zonesOf,
 } from "./system.ts";
@@ -338,6 +340,7 @@ export {
   type Biota,
   type Body,
   type Disk,
+  type Doom,
   type Drawn,
   type Ending,
   type Freed,

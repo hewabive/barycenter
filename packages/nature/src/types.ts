@@ -390,6 +390,13 @@ export interface Body {
   midplane: Plane | null;
   skewed: Skewed | null;
   scheme?: Scheme;
+  doomed?: Doom;
+}
+
+export interface Doom {
+  kind: "joined" | "thrown" | "fallen" | "drawn";
+  at: number;
+  into: string | null;
 }
 
 export interface Scheme {

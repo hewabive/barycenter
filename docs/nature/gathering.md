@@ -24,7 +24,7 @@ Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test
 
 ## Where it circles
 
-- A planet comes on the orbit it has as its gas ends, and each encounter sets it on another ([encounters](encounters.md)). Its light, its warmth, its year and its moons are at each time those of the orbit of that time (`trailOf`; derived here), as is what a neighbour asks of it.
+- A planet comes on the orbit it has as its gas ends, or before that on the one of its hour ([climb](climb.md)), and each encounter sets it on another ([encounters](encounters.md)). Its light, its warmth, its year and its moons are at each time those of the orbit of that time (`trailOf`; derived here), as is what a neighbour asks of it.
 - From the end of its gas on, as in the module, and between two encounters the tide of its star alone moves it, counted anew from the half-axis and stretch each leaves it ([star-tides](star-tides.md)). What the module drew it in by there is no part of its marks, so no tide is counted twice.
 - A neighbour crowds a planet off its star only once its last encounter is past: till then the module, which knows both, holds it on whatever orbit it waits (derived here). The edges a companion sets, of which the module knows nothing, are asked of every orbit it waits on ([layout](layout.md)).
 - Its star brakes it anew after each merger, as the blow sets its day. An encounter without a merger leaves a held planet held: it keeps its day, so its turns to a year go with the length of its year, and its braking goes on from there ([spin-lock](spin-lock.md); derived here).
@@ -40,7 +40,7 @@ Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test
 - A merger in the gas (`joinings`) holds its time, both masses, the speed at which they met, and the record of the lighter from its own seed. That speed is the escape from both at touch, the stretch of both orbits added by squares (`blowOf`; derived here). The core keeps the gas of the heavier.
 - Each record tells only what its own line gathered; `grownBy` adds the solids of all that had joined by then. The gas a body held as its disk ended is that of the last entry.
 - The record of a zone (`gatheringOf`), asked of a system by its seed and plan (`gatheringsOf`; [architecture](../architecture.md)), follows every body from its seed to its end or the prime: its time, orbit, stretch, solids, gas and share of ice in its solids (`pointsOf`; [gathered-water](gathered-water.md)), and its end.
-- That end is one for each body that stands as the gas ends or passes 0.01 Earths after it: listed among the planets by its seed and name there, joined to another body in the gas or after it, thrown out, fallen onto its star, drawn in by its tide, freed past the reach of its star or cut by the edges of its zone.
+- That end ([bodies lost](doomed.md)) is one for each body that stands as the gas ends or passes 0.01 Earths after it: listed among the planets by its seed and name there, joined to another body in the gas or after it, thrown out, fallen onto its star, drawn in by its tide, freed past the reach of its star or cut by the edges of its zone.
 - Bodies the gas gives back to the swarm, those that fall onto the star in it and those still under 0.01 Earths at the end are not told, nor what the system loses between the age the zone is laid for (`prime`, [layout](layout.md)) and the age it is read at (`age`): such a body is listed, and stands in the list at `prime` alone.
 - The bands are the heats at which the kinds of [birth-cloud](birth-cloud.md) freeze, its organics, salts and ammonia with them (`FREEZING`).
 
@@ -61,7 +61,6 @@ Tests: `packages/nature/test/growth.test.ts`, `gathering.test.ts`, `forming.test
 - A mantle melted at its top alone would lie hot over cooler rock and stir little till that evens out. Here it is mixed at once.
 - The moon and the day of a planet are those of the impact drawn for it, not of its last merger. Its moons are laid for the whole planet: till its last merger, however late, they weigh less in step with its mass, and a caught moon is not there yet.
 - The lean of the orbit of a planet is at every time the one its last encounter left.
-- A planet that merges into another, falls or is thrown out in an encounter is listed at no age, those before it included.
 - A planet that comes on an orbit its stars do not hold is not thrown out at that hour: it is laid at no age, is not among the free planets, and those it met after stay as it left them.
 - An encounter does not stir the moons a planet keeps.
 - No merger throws off water, air or rock.

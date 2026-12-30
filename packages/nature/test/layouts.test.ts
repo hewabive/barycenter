@@ -40,7 +40,6 @@ import {
   type Placed,
   placeOf,
   ranFrom,
-  STAR_CLEARANCE,
 } from "../src/layout.ts";
 import { lifeIn, wholeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
@@ -50,6 +49,7 @@ import { createRandom } from "../src/random.ts";
 import { clearingOf } from "../src/shedding.ts";
 import { solidsOf } from "../src/solids.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
+import { gatheredThen } from "./gathered.ts";
 import { sketched } from "./systems.ts";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
@@ -359,7 +359,7 @@ test("a system told by its seed and plan tells how each zone the module laid gat
 
 const SMALL_GAIN = 0.03;
 
-test("a body that stands as the gas ends weighs at a tenth and at half of its growth what the record of its zone holds, once its young star has shrunk away from it: climb.md", () => {
+test("a body that stands as the gas ends weighs at a tenth and at half of its growth what the record of its zone holds, and stands on the orbit it holds then: climb.md", () => {
   let read = 0;
   for (const seed of [3, 4]) {
     const plan = { star: null };
@@ -376,24 +376,21 @@ test("a body that stands as the gas ends weighs at a tenth and at half of its gr
         if (seated === undefined || seated.parent === null) {
           continue;
         }
-        const host = standing[seated.parent].name;
-        const nearest = seated.physics.orbit * (1 - seated.physics.stretch);
         const held = points
           .filter(({ time }) => time <= record.end)
           .map(({ time, solids, gas }) => ({ time, mass: solids + gas }));
         for (const part of [0.1, 0.5]) {
-          const then = held.find(({ mass }) => mass >= part * held[held.length - 1].mass);
+          const reached = held.find(({ mass }) => mass >= part * held[held.length - 1].mass);
           const label = `seed ${seed}, ${fate.name} at ${part} of its growth`;
-          assert.ok(then !== undefined, label);
+          const then = reached === undefined ? null : gatheredThen(points, reached.time);
+          assert.ok(then !== null, label);
           const { bodies } = surveySystem(seed, { ...plan, age: then.time });
-          const star = bodies.find(({ name }) => name === host);
-          assert.ok(star !== undefined, label);
-          if (nearest < STAR_CLEARANCE * star.physics.radius) {
-            continue;
-          }
           const grown = bodies.find((body) => body.seed === fate.seed)?.physics;
-          const weighs = grown === undefined ? 0 : (grown.mass + grown.lost) / then.mass;
+          const weighs =
+            grown === undefined ? 0 : (grown.mass + grown.lost) / (then.solids + then.gas);
           assert.ok(Math.abs(weighs - 1) < SMALL_GAIN, `${label}: ${weighs} of its record`);
+          const moved = (grown?.orbit ?? 0) / then.orbit - 1;
+          assert.ok(Math.abs(moved) < 1e-3, `${label}: ${moved} from the orbit of its record`);
           read += 1;
         }
       }
