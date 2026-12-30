@@ -1664,6 +1664,30 @@ export const SLOWED: World = {
   },
 };
 
+export const BOOKED: World[] = [
+  SLOWED,
+  heldBy("1 Earth, 0.05 of it water, at 1 AU, whose sea closes its floor", 1, 4.5, [
+    [1, 1, 0.05, 0],
+  ]),
+  joinedBy(
+    heldBy("0.008 Earths, 0.08 of it water, at 1.3 AU, whose sea lies as its rock freezes", 1, 1, [
+      [1.3, 0.008, 0.08, 0],
+    ]),
+    [[1.6e6, 1]],
+  ),
+  joinedBy(
+    heldBy("0.1 Earths, 0.05 of it water, at 0.9 AU, joined from four", 1, 1, [
+      [0.9, 0.1, 0.05, 0],
+    ]),
+    [
+      [1.6e6, 0.16],
+      [5e6, 0.33],
+      [9e6, 0.5],
+      [1.7e7, 1],
+    ],
+  ),
+];
+
 export const SLOWED_BY_MOON: World = {
   label: "a planet of 1 Earth with a moon of 0.025 Earths at 0.0015 AU",
   age: 6 * GIGAYEAR,

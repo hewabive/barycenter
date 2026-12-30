@@ -50,7 +50,7 @@ import {
   shutWithin,
   sunkenOf,
 } from "../src/iced.ts";
-import { sketchSystem } from "../src/index.ts";
+import { type Plan, sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
 import { brewAt, dissolvedOf, EARTH_CHARGE, seaSaturation, settlingOf } from "../src/limestone.ts";
 import { NITROGEN_PER_CARBON } from "../src/nitrogen.ts";
@@ -77,7 +77,7 @@ import type { Breath, Ledger } from "../src/redox.ts";
 import { type Given, RUNS } from "../src/solar.ts";
 import { MISSES, missesOf, ringOf, shutAlone } from "../src/solve.ts";
 import { GASES, type Gas, type Surface } from "../src/types.ts";
-import { examplesOf } from "./examples.ts";
+import { BOOKED, planOf } from "./worlds.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const near = (value: number, wanted: number) =>
@@ -546,41 +546,55 @@ test("the surface keeps a millionth of its carbon that a step gives", () => {
   assert.ok(between(before - kept, 0.99 * given, 1.01 * given), `${before - kept}`);
 });
 
-const keptCarbonOf = (seeds: number[]) => {
+const CARBON_PARTS = [
+  "mantle",
+  "crust",
+  "store",
+  "surface",
+  "fled",
+  "organic",
+  "methane",
+] as const satisfies (keyof Hoard)[];
+
+type Laid = [label: string, seed: number, plan: Plan];
+
+const keptCarbonOf = (laid: Laid[]): Set<string> => {
+  const filled = new Set<string>();
   for (const detail of [1, 8]) {
-    for (const seed of seeds) {
+    for (const [label, seed, plan] of laid) {
       let steps = 0;
       let lost = 0;
       const audit = (hoard: Hoard) => {
-        const held =
-          hoard.mantle +
-          hoard.crust +
-          hoard.store +
-          hoard.surface +
-          hoard.fled +
-          hoard.organic +
-          hoard.methane;
+        const held = CARBON_PARTS.reduce((sum, part) => sum + hoard[part], 0);
+        for (const part of CARBON_PARTS) {
+          if (hoard[part] > 1e-6 * hoard.gathered) {
+            filled.add(part);
+          }
+        }
         steps++;
         lost += Math.abs(held - hoard.gathered) > 1e-9 * hoard.gathered ? 1 : 0;
       };
       audits.push(audit);
       try {
-        sketchSystem(seed, { star: null, detail });
+        sketchSystem(seed, { ...plan, detail });
       } finally {
         audits.splice(audits.indexOf(audit), 1);
       }
-      assert.ok(steps > 0, `seed ${seed} at detail ${detail}`);
-      assert.equal(lost, 0, `seed ${seed} at detail ${detail}: ${lost} of ${steps} steps`);
+      assert.ok(steps > 0, `${label} at detail ${detail}`);
+      assert.equal(lost, 0, `${label} at detail ${detail}: ${lost} of ${steps} steps`);
     }
   }
+  return filled;
 };
 
 test("the carbon of a body is kept through every step of its past, coarse and fine", () => {
-  keptCarbonOf([105]);
+  keptCarbonOf([["seed 105", 105, { star: null }]]);
 });
 
-test("the carbon of the bodies whose carbon is booked is kept through every step of their past, coarse and fine", () => {
-  keptCarbonOf([...new Set(examplesOf("carbonBooked").map(({ seed }) => seed))]);
+test("the carbon of given bodies whose carbon is booked is kept through every step of their past, coarse and fine", () => {
+  const filled = keptCarbonOf(BOOKED.map((world) => [world.label, world.seed ?? 1, planOf(world)]));
+  const empty = CARBON_PARTS.filter((part) => !filled.has(part));
+  assert.deepEqual(empty, [], "parts of the books no body fills");
 });
 
 test("carbon leaves the mantle as it melts and comes back down with the plates", () => {
