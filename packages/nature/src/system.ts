@@ -2784,6 +2784,9 @@ function laid(world: number, plan: Plan, upTo?: "zones"): Laid | GatheredZone[] 
               return null;
             }
             const path = pathOf(bearer, rider, sway.spin);
+            if (path.ending !== null && path.end <= link.born) {
+              return null;
+            }
             gathered.push(path);
             walkers.push({ physics: stuff, ground, from: link.born });
             return path;
