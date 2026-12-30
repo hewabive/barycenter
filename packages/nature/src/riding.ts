@@ -38,6 +38,11 @@ interface Link {
   fade: number;
 }
 
+interface Placed extends Swaying {
+  place: number;
+  slow: number;
+}
+
 interface Flow extends Swaying {
   isDriven?: boolean;
   swelling: number;
@@ -48,10 +53,7 @@ interface Flow extends Swaying {
   folded: boolean;
 }
 
-interface Point extends Flow {
-  place: number;
-  slow: number;
-}
+type Point = Flow & Placed;
 
 type Slopes = [number, number, number, number];
 
@@ -661,21 +663,37 @@ export function riddenOf(
   const widest = largestOf(opens);
   const parting = Real.log(opens[widest] / BOUNDS.loose);
 
+  const drawnOn = (from: Placed, place: number, slow: number): Swaying => {
+    const leapt = (way: number) => Math.max(-SOLVED.leap, Math.min(SOLVED.leap, way));
+    const climbed = leapt(slow - from.slow);
+    const turned = leapt(slow - from.slow + 1.5 * (place - from.place));
+    return {
+      ...from,
+      lags: from.lags.map((lag) => lag + (Real.sin(2 * lag) / 2) * turned),
+      closes: from.closes.map((close, link) => close + from.closing[link] * climbed),
+    };
+  };
   const pointAt = (
     place: number,
     slow: number,
-    from: Swaying,
+    from: Placed,
     isWithin = false,
     read = readAt(chain.orbitsAt(place, Real.exp(slow))),
   ): Point => {
     const slowness = Real.exp(slow);
+    const begun = drawnOn(from, place, slow);
     return {
-      ...chain.settledAt(slowness, from, chain.turningAt(place, slowness), read, isWithin),
+      ...chain.settledAt(slowness, begun, chain.turningAt(place, slowness), read, isWithin),
       place,
       slow,
     };
   };
+  const knownSlopes = new WeakMap<Point, Slopes>();
   const slopesAt = (at: Point): Slopes => {
+    const known = knownSlopes.get(at);
+    if (known !== undefined) {
+      return known;
+    }
     const read = readAt(chain.orbitsAt(at.place, Real.exp(at.slow)));
     const besideBy = (aside: number) => ({
       aside,
@@ -684,12 +702,14 @@ export function riddenOf(
     const above = besideBy(WALK.slowness);
     const { aside, point: beside } = above.point.folded ? besideBy(-WALK.slowness) : above;
     const farther = pointAt(at.place + WALK.place, at.slow, at, true);
-    return [
+    const slopes: Slopes = [
       (beside.swelling - at.swelling) / aside,
       (farther.swelling - at.swelling) / WALK.place,
       (beside.pace - at.pace) / aside,
       (farther.pace - at.pace) / WALK.place,
     ];
+    knownSlopes.set(at, slopes);
+    return slopes;
   };
   const leantBy = ([one, two, three, four]: Slopes, step: number) => {
     const by = LEANING * step;

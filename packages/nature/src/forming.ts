@@ -915,7 +915,7 @@ export function formingOf(
         group[0].core.stretchTo(0);
         continue;
       }
-      const link = ridingOf(group).passed ?? ride(group, 8 * Number.EPSILON * time).passed;
+      const link = ridingOf(group).passed ?? ride(group, 0).passed;
       if (link !== undefined) {
         cut(group, link);
         waiting.push(group.slice(0, link + 1), group.slice(link + 1));
@@ -1279,11 +1279,15 @@ export function formingOf(
     }
     const paces = new Map<Entry, number>();
     const losses = new Map<Entry[], { link: number; ridden: number }>();
+    const rides = new Map<Entry[], Riding>();
     const widest = sync;
     charts.clear();
     for (const group of groups) {
       const isChain = group.length > 1;
       const far = isChain ? ride(group, widest) : undefined;
+      if (far !== undefined) {
+        rides.set(group, far);
+      }
       const ridden = widest - (far?.left ?? 0);
       const shared =
         far !== undefined && ridden > 0
@@ -1318,7 +1322,7 @@ export function formingOf(
     for (const group of groups.filter(({ length }) => length > 1)) {
       const loss = losses.get(group);
       const from = ridingOf(group);
-      const ridden = ride(group, sync, from);
+      const ridden = (sync === widest ? rides.get(group) : undefined) ?? ride(group, sync, from);
       const riding = loss?.ridden === sync ? { ...ridden, passed: loss.link } : ridden;
       ahead.push({ group, from, begun: drawnAt(group, from.riders), riding });
       for (const [index, entry] of group.entries()) {
