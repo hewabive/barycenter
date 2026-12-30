@@ -208,7 +208,6 @@ export const PRESSED: Claim = {
   id: "pressed",
   says: "two moons beside each other that no tide caught keep the room of the rule that laid them",
   layout: "process",
-  todo: "the walk of the contacts takes the mass of a moon that never left the distance of its birth: issue #737, moon-resonances.md",
   asks({ system: traced, survey: system }, tell) {
     for (const host of system.bodies) {
       const sun = host.parent === null ? null : system.bodies[host.parent];
