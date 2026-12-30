@@ -1,56 +1,56 @@
 {
   "held": {
     "detail-lone": {
-      "most": 0,
-      "cause": "none is counted"
+      "most": 18,
+      "cause": "#809: names are dealt in the order of the drafts, moons already lost among them, and in seed 92 one such moon stands at detail 2 and not at 1. So its bodies, the same at both, have other names, and the census pairs bodies by name. Without that system 0 are left."
     },
     "detail-heat": {
-      "most": 46,
-      "cause": "Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Worlds under more than 1 bar of oxygen go from 82 to 288 in 1500 systems and those over 1000 K from 1422 to 1818, and their heat hangs most on the step. Kind by kind the count over 1500 systems would so go from 138 to 207; it goes to 266, and among those apart by over 2 percent from 104 to 155 for 136 by kind. Of the 46 here nine are small worlds 20 to 47 AU from the star of seed 141, read 2.5 million years after its disk was born, eight of them near 390 K yet, and 22 stand over 1000 K, 5 to 38 K apart. In five more, seeds 66, 101, 110, 121 and 126, the last air of a small world or of one close to a red dwarf is gone at one detail and not yet at the other at the age read. Not traced: why steam worlds part more often than before, 123 where their number gives 87."
+      "most": 66,
+      "cause": "#809: names are dealt in the order of the drafts, moons already lost among them, and in seed 92 one such moon stands at detail 2 and not at 1. So its bodies, the same at both, have other names, and the census pairs bodies by name. 17 of the 66 are pairs of that kind; without that system 49 are left. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Over all 1500 systems but that one 270 bodies part by over 5 K, where 265 did before and the number of each kind gives 259. Of the 49 here nine are small worlds of seed 141, read 2.5 million years after its disk was born, and 22 stand over 1000 K, 5 to 56 K apart. In five, seeds 83, 101, 109, 121 and 126, the last air of a small world is gone at one detail and not yet at the other at the age read. Not traced: the other 13."
     },
     "detail-class": {
-      "most": 9,
-      "cause": "#45: in five of the nine, seeds 66, 101, 110, 121 and 126, the last air of a small world or of one close to a red dwarf is gone at one detail and not yet at the other at the age read. Two, seeds 79 and 105, stand 1 and 3 K apart at the edge between two kinds of frozen world. One, seed 179, is read 1.6 million years after its disk was born, its sea frozen at detail 1 and open at 2. Not traced: the ninth, in seed 92."
+      "most": 31,
+      "cause": "#809: names are dealt in the order of the drafts, moons already lost among them, and in seed 92 one such moon stands at detail 2 and not at 1. So its bodies, the same at both, have other names, and the census pairs bodies by name. 19 of the 31 are pairs of that kind; without that system 12 are left. In four of these, seeds 83, 101, 121 and 126, the last air of a small world is gone at one detail and not yet at the other at the age read (#45). Two, seeds 105 and 125, stand 2 and 3 K apart at the edge between two kinds of frozen world, and one, seed 179, is read 1.6 million years after its disk was born, its sea frozen at detail 1 and open at 2. Not traced: the other five, seeds 14, 52, 66, 124 and 198."
     },
     "detail-life": {
-      "most": 1,
-      "cause": "Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 6,
+      "cause": "#809: names are dealt in the order of the drafts, moons already lost among them, and in seed 92 one such moon stands at detail 2 and not at 1. So its bodies, the same at both, have other names, and the census pairs bodies by name. Five of the 6 are pairs of that kind; without that system 1 is left, a snowball world of seed 142 alive at one detail alone. Not traced: why it is."
     },
     "detail-oxygen": {
       "most": 0,
       "cause": "none is counted"
     },
     "detail-unsettled": {
-      "most": 35,
-      "cause": "Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Ten of the 35 lie in seed 141, 2.5 million years old, and six more in three systems under 10 million years, seeds 10, 138 and 179. Twelve are steam or oxygen worlds, eleven of them over 750 K, that go on by 5 to 30 K as the step halves, one by 420. One, in seed 91, is a planet close to a red dwarf whose sea is lost and whose last oxygen the rock takes up in coarse steps and not in fine ones: 26 bar at detail 4, none at 1 and 2. One, in seed 92, is a desert that keeps the last of its water, 10^17 kg, at detail 4 and not at 2. Not traced: the other five, two of them in that system. Of these the one in seed 46 stands bare at details 2 and 4 until 4.5 billion years, and at 4 alone has 35 bar from the next step on."
+      "most": 38,
+      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Ten of the 38 lie in seed 141, 2.5 million years old, and four in seeds 138 and 179, under 2 million years old. One lies in seed 92, whose names part (#809). Eighteen, some of them in those systems, are steam or oxygen worlds whose heat goes on as the step halves. One, in seed 91, is a planet whose last oxygen the rock takes up in coarse steps and not in fine ones: 26 bar at detail 4, none at 1 and 2. Not traced: the rest."
     },
     "detail-turned-1": {
       "most": 2,
-      "cause": "Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-spiked-other-1": {
-      "most": 54,
-      "cause": "Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Climates followed through a past go from 3934 to 5082 in 1500 systems, and nine of the bodies here lie in seed 92. Not traced: what each of them is."
+      "most": 49,
+      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-2": {
-      "most": 2,
-      "cause": "Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 1,
+      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-spiked-other-2": {
-      "most": 56,
-      "cause": "Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Climates followed through a past go from 3934 to 5082 in 1500 systems, and nine of the bodies here lie in seed 92. Not traced: what each of them is."
+      "most": 52,
+      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-turned-4": {
-      "most": 3,
-      "cause": "Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 4,
+      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "detail-spiked-other-4": {
-      "most": 55,
-      "cause": "Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Climates followed through a past go from 3934 to 5082 in 1500 systems, and nine of the bodies here lie in seed 92. Not traced: what each of them is."
+      "most": 52,
+      "cause": "The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "laying": {
-      "most": 1,
-      "cause": "Seed 108 at every detail: a desert of 0.017 Earths, at 391 K under 1 bar at its age, in a step of its past. Not traced: why the ice laid over its sea finds no rest there."
+      "most": 2,
+      "cause": "Seeds 108 and 410 at detail 1. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: why the ice laid over a sea finds no rest there."
     },
     "leaving": {
       "most": 0,
@@ -125,8 +125,8 @@
       "cause": "none is counted"
     },
     "fled-nitrogen": {
-      "most": 1,
-      "cause": "Seed 1238 at detail 1, a living world of 0.92 Earths under 2.5 bar: over a warm sea that loses much of its nitrogen in a step the share lost jumps where the ice of its bands is met, and the search ends on the jump, as `nitrogen.md` tells."
+      "most": 0,
+      "cause": "none is counted"
     },
     "nights": {
       "most": 0,
@@ -137,12 +137,12 @@
       "cause": "the first count held"
     },
     "sea-heat": {
-      "most": 30,
-      "cause": "#739: the heat a step reads for its sea and the heat it gives stay apart, as the rounds go round between an open sea and ice, or between two heats of an open sea. Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Bodies that ever had life, a measure of open seas, go from 480 to 729, which gives 17. Not traced: the other 13."
+      "most": 26,
+      "cause": "#739: the heat a step reads for its sea and the heat it gives stay apart, as the rounds go round between an open sea and ice, or between two heats of an open sea. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "steps": {
-      "most": 2,
-      "cause": "The walk of heat of two small worlds runs out of its 4000 steps, as in #793: one of 0.047 Earths at 59 AU in seed 1487 and one of 0.011 Earths at 1.7 AU in seed 631. Not traced: whether meetings with neighbors do it here too."
+      "most": 3,
+      "cause": "The walk of heat of a body runs out of its 4000 steps in seeds 631, 669 and 1265, as in #793. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: which body it is in each, and whether meetings with neighbors do it here too."
     },
     "heat-balance": {
       "most": 0,
@@ -153,8 +153,8 @@
       "cause": "the first count held"
     },
     "warmth": {
-      "most": 1357,
-      "cause": "#803, two causes. The opacity of dust makes a step at 47 K, so where the middle of a disk crosses it no heat balances: the search ends on the step, with the heat right to the last bit. Where rock turns to vapor, from 1400 to 1600 K, the search ends up to 14 percent too hot or 10 too cold: 18 ends in 3 of 198 systems read, whose bodies are the same to four digits with the right heat, and in none of 170 disks as the forming sheets lay them."
+      "most": 4,
+      "cause": "The search for how much gas lies in a ring of a disk (`lyingFor` in `viscous.ts`) runs out of rounds 5 to 7 times in each of seeds 857, 1136, 1313 and 1385. The search for the heat of a disk's middle, which counted here before (#803), gives up in none of them. Not traced: what a miss does to those disks."
     },
     "face": {
       "most": 0,
@@ -165,8 +165,8 @@
       "cause": "the first count held"
     },
     "outflow": {
-      "most": 6,
-      "cause": "#735: the gas of a core of some hundredths of an Earth comes to rest and stirs again by turns, so its walk runs out of steps. Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "most": 5,
+      "cause": "#735: the gas of a core of some hundredths of an Earth comes to rest and stirs again by turns, so its walk runs out of steps. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "envelope": {
       "most": 0,
@@ -181,12 +181,12 @@
       "cause": "none is counted"
     },
     "held-carbon": {
-      "most": 44,
-      "cause": "A climate laid at a held carbon runs out of rounds, or goes from ice to sea and back. A miss counts only with the step that is kept, so no draft is among these. Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Bodies that ever had life, a measure of open seas, go from 480 to 729, which gives 29. Not traced: the other 15."
+      "most": 43,
+      "cause": "A climate laid at a held carbon runs out of rounds, or goes from ice to sea and back. A miss counts only with the step that is kept, so no draft is among these. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "held-turning": {
       "most": 6,
-      "cause": "A climate laid at a held carbon goes from ice to sea and back until its rounds end. Dust sets the opacity of a disk, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
+      "cause": "A climate laid at a held carbon goes from ice to sea and back until its rounds end. The search for the heat of a disk ends otherwise, so nearly every system is drawn anew and the bodies under this count are others than before. Not traced: what each of them is."
     },
     "deck": {
       "most": 0,
