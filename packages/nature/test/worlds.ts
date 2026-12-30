@@ -279,8 +279,8 @@ export const GATHERED: World = {
   },
 };
 
-export const RETURNING: World = {
-  label: "a brown dwarf of 4400 Earths that turned in 12 hours when its moon of 0.35 Earths fell",
+const mooned = (label: string, units: number): World => ({
+  label,
   age: 6 * GIGAYEAR,
   layout: {
     star: { mass: SUN_MASS },
@@ -292,13 +292,23 @@ export const RETURNING: World = {
             mass: 4400 * EARTH_MASS,
             made: { gas: 0.99 },
             told: { free: 12 * HOUR, shed: 0 },
-            moons: [{ mass: 0.35 * EARTH_MASS, orbit: 0.002 * ASTRONOMICAL_UNIT, stretch: 0 }],
+            moons: [{ mass: 0.35 * EARTH_MASS, orbit: units * ASTRONOMICAL_UNIT, stretch: 0 }],
           },
         ],
       },
     ],
   },
-};
+});
+
+export const RETURNING = mooned(
+  "a brown dwarf of 4400 Earths that turned in 12 hours when its moon of 0.35 Earths fell",
+  0.002,
+);
+
+export const FALLS_LATE = mooned(
+  "a brown dwarf of 4400 Earths whose moon of 0.35 Earths falls after 0.4 billion years",
+  0.0026,
+);
 
 export const REGATHERED: [world: World, ages: number[]][] = [
   [

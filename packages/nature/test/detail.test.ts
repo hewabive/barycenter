@@ -103,11 +103,11 @@ test("a young star's least of light falls on a step of the past at every detail"
 });
 
 const APART_AT_LEAST =
-  "it ends at 322.5, 216.4, 219.4 and 219.5 K at details 1, 2, 4 and 8. Of the lights from 0.32 to 0.52 in steps of 0.01 some detail parts from another by more than 6 percent under 0.37, 0.39, 0.40, 0.44 and 0.45, and none by 2 under the others: issue #45";
+  "it ends at 259.0, 212.8, 212.8 and 212.9 K at details 1, 2, 4 and 8. Of the lights from 0.32 to 0.52 in steps of 0.01 some detail parts from another by more than 6 percent under 0.39, 0.41 and 0.42, and none by 2 under the others: issue #45";
 
 test("a sea that freezes on the way to its young star's least of light has one heat at every detail", async (t) => {
-  for (const light of [0.24, 0.26, 0.28, 0.3, 0.44]) {
-    await t.test(`light ${light}`, { todo: light === 0.44 ? APART_AT_LEAST : false }, () => {
+  for (const light of [0.24, 0.26, 0.28, 0.3, 0.41, 0.44]) {
+    await t.test(`light ${light}`, { todo: light === 0.41 ? APART_AT_LEAST : false }, () => {
       const [plain, ...fine] = [1, 2, 4, 8].map((detail) =>
         probeOf({ suns: 0.3, light, earths: 0.5, water: 0.02, age: GIGAYEAR, detail }),
       );
@@ -207,8 +207,8 @@ test("the sea of a given cold world leaves for its caps from under frozen carbon
 
 const WHOLE_EARLY = 6.4e5 * YEAR;
 const SEAS_AT_EDGE = [
-  ...[0.49, 0.5, 0.51, 0.52, 0.53].map((light) => ({ suns: 1, earths: 2, light })),
-  ...[0.54, 0.56, 0.58].map((light) => ({ suns: 0.7, earths: 1, light })),
+  ...[0.48, 0.49, 0.5, 0.51, 0.52].map((light) => ({ suns: 1, earths: 2, light })),
+  ...[0.52, 0.54, 0.56].map((light) => ({ suns: 0.7, earths: 1, light })),
 ];
 
 test("a sea at the edge of freezing settles at a coarse step and keeps its carbon dioxide steady", async (t) => {

@@ -632,10 +632,7 @@ test("a claim broken beyond the seeds it is held for is told apart, and only mor
 
 test("a claim with a todo is told once it holds, and never while it does not", () => {
   const faults: Record<string, { shown: Tally; gone: Tally }> = {
-    neighbors: {
-      shown: { "claim-neighbors-crossed": 21, "claim-neighbors-overdue": 1 },
-      gone: { "claim-neighbors-crossed": 21 },
-    },
+    pressed: { shown: { "claim-pressed-pressed": 1 }, gone: {} },
     stirred: { shown: {}, gone: { "claim-stirred-stirred": 6 } },
     "large-moons": {
       shown: { "claim-large-moons-midway": 45, "claim-large-moons-lunar": 1 },

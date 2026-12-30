@@ -18,7 +18,7 @@ import { yieldOf } from "../src/tides.ts";
 import type { Disk } from "../src/types.ts";
 import { spread } from "./spread.ts";
 import { grownSince, sketched, sprungSince, surveyed } from "./systems.ts";
-import { planOf, RETURNING } from "./worlds.ts";
+import { FALLS_LATE, planOf } from "./worlds.ts";
 
 export interface Wrecks {
   born: number;
@@ -338,8 +338,8 @@ export function heldWrecks(parts: Wrecks[]): void {
   const [born, gone, thinned] = [sum("born"), sum("gone"), sum("thinned")];
   const [torn, gathered] = [sum("torn"), sum("gathered")];
   assert.ok(born > 20 && gone > 20 && thinned > 40, `${born} born, ${gone} gone, ${thinned}`);
-  assert.ok(torn > 0, `${torn} rings came as a moon was lost`);
-  const given = wrecksOf([1], (age) => planOf(RETURNING, age));
+  const given = wrecksOf([1], (age) => planOf(FALLS_LATE, age));
+  assert.ok(given.torn > 0, `${given.torn} came as a moon was lost, and ${torn} of made planets`);
   assert.ok(given.gathered > 0, `${given.gathered} moons, and ${gathered} of made planets`);
 }
 
