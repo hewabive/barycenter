@@ -393,26 +393,26 @@ test("a disk whose solids do not close within a part in a million ends with an e
   }
 });
 
-const BARREN =
-  "issue #788: gas that falls on a disk cut this near drains so fast that few planetesimals are left, and no body grows";
 const CUTS = [
-  { seed: 3, orbit: 20, barren: BARREN },
-  { seed: 5, orbit: 50, barren: BARREN },
+  { seed: 3, orbit: 20 },
+  { seed: 5, orbit: 50 },
   { seed: 9, orbit: 100 },
 ];
 
-test("a disk cut by the tides of its companion makes bodies and keeps its solids, and its bodies settle", async (t) => {
+function cutBeside(seed: number, orbit: number) {
   const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
-  for (const { seed, orbit, barren } of CUTS) {
+  const cloud = cloudOf(seed);
+  const mate = { mass: 0.5 * SUN_MASS, orbit: orbit * AU, stretch: 0.2 };
+  const disk = gasDiskOf(star, cloud, 0.5, mate);
+  assert.ok(disk.rim < 0.5 * mate.orbit, `${seed}: cut at ${disk.rim / AU} of ${orbit} AU`);
+  return { cloud, made: formingOf(disk, SUN_MASS, cloud, { luck: seed + 1 }) };
+}
+
+test("a disk cut by the tides of its companion makes bodies and keeps its solids, and its bodies settle", () => {
+  for (const { seed, orbit } of CUTS) {
     const label = `seed ${seed}, a companion at ${orbit} AU`;
-    const cloud = cloudOf(seed);
-    const mate = { mass: 0.5 * SUN_MASS, orbit: orbit * AU, stretch: 0.2 };
-    const disk = gasDiskOf(star, cloud, 0.5, mate);
-    assert.ok(disk.rim < 0.5 * mate.orbit, `${label}: cut at ${disk.rim / AU} AU`);
-    const made = formingOf(disk, SUN_MASS, cloud, { luck: seed + 1 });
-    await t.test(`makes bodies beside a companion at ${orbit} AU`, { todo: barren }, () => {
-      assert.ok(made.bodies.length > 0, label);
-    });
+    const { cloud, made } = cutBeside(seed, orbit);
+    assert.ok(made.bodies.length > 0, label);
     keepsItsSolids(made, label);
     const metals = metalsOf(cloud);
     const after = encountersOf(made, {
@@ -424,6 +424,22 @@ test("a disk cut by the tides of its companion makes bodies and keeps its solids
     });
     assert.deepEqual(unheldIn(after.encounters), [], label);
   }
+});
+
+const BARREN =
+  "issue #788: a disk cut this near is left too few planetesimals, and no body near the star reaches an Earth";
+
+test("some Suns with a companion at 20 AU bear a planet over an Earth within 300 days", {
+  todo: BARREN,
+}, () => {
+  const farthest = (300 / 365.25) ** (2 / 3) * AU;
+  const clouds = Array.from({ length: 16 }, (_, index) => index + 1);
+  const bearing = clouds.filter((seed) =>
+    cutBeside(seed, 20).made.bodies.some(
+      ({ solids, gas, orbit }) => solids + gas >= EARTH_MASS && orbit < farthest,
+    ),
+  );
+  assert.ok(bearing.length > 0, `none of ${clouds.length} disks`);
 });
 
 test("a companion cuts the module's disk at the zone's edges: no gas, planetesimals or seeds outside, its gas ending within a hundredth of the disk's without bodies", () => {
