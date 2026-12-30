@@ -4,7 +4,7 @@ import { GIGAYEAR, sketchSystem } from "../src/index.ts";
 
 test("a planet kept from one age to another keeps its lean, whatever its zone has lost between", () => {
   let [kept, lost, beside] = [0, 0, 0];
-  for (let seed = 1; seed <= 40; seed++) {
+  for (let seed = 1; seed <= 55; seed++) {
     const [young, old] = [1, 9].map((age) =>
       sketchSystem(seed, { star: null, age: age * GIGAYEAR }).bodies.filter(
         ({ slanted }) => slanted !== null && slanted.by !== "cycles",
