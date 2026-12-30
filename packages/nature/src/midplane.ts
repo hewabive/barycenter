@@ -35,7 +35,7 @@ export interface Face {
 export const SHONE = { flat: 2 / (3 * Math.PI), down: 1 / 2, flare: 9 / 7 - 1, cloud: 10 };
 const CLOUD = SHONE.cloud * SHONE.cloud * SHONE.cloud * SHONE.cloud;
 const DEPTHS = { thick: (1 / 2) * (3 / 8), thin: 2 * 2 * 2.4 };
-const WARMED = { rounds: 60, close: 1e-6, steep: 0.5 };
+const WARMED = { rounds: 60, moved: 1e-4, close: 1e-6, steep: 0.5 };
 export const VEIL = { opacity: 130, share: 1e-3, ring: 0.4, bend: 8 / 7 };
 const FACED = { rounds: 100, close: 1e-9, most: 12, first: 3 };
 export const HOT = { stirring: 3e-2, heat: 900, wide: 12.5 };
@@ -101,8 +101,6 @@ export function wallOf(glow: number): (logOrbit: number) => number {
   };
 }
 
-const crestOf = (height: number) => 4 / (3 * height + Math.sqrt(height * height + 8));
-
 export function faceOf(
   { depth, rise }: Veil,
   ring: number,
@@ -116,11 +114,12 @@ export function faceOf(
   let flare = 0;
   let last = Number.POSITIVE_INFINITY;
   for (let round = 0; round < FACED.rounds; round++) {
-    const crest = crestOf(height);
-    const steep = height / crest;
+    const root = Math.sqrt(height * height + 8);
+    const [wide, widening] = [3 * height + root, 3 + height / root];
+    const steep = (height * wide) / 4;
     flare = Math.max(0, (steep * SHONE.flare + VEIL.bend * rise) / (steep + VEIL.bend));
     const caught = ring + flare * height * slim;
-    const left = above * crest * Real.exp(-(height * height) / 2);
+    const left = ((4 * above) / wide) * Real.exp(-(height * height) / 2);
     const miss = left > 0 ? Real.log(left / caught) : Number.NEGATIVE_INFINITY;
     if (miss > 0) {
       low = height;
@@ -130,7 +129,10 @@ export function faceOf(
     if (Math.abs(miss) < FACED.close || high - low < FACED.close) {
       return { height, flare };
     }
-    const next = height * (1 + miss / (steep + 1));
+    const steepening = (wide + height * widening) / 4;
+    const bending = flare > 0 ? (steepening * (SHONE.flare - flare)) / (steep + VEIL.bend) : 0;
+    const falling = height + widening / wide + (slim * (flare + bending * height)) / caught;
+    const next = height + miss / falling;
     const isNearer = 2 * Math.abs(miss) <= Math.abs(last) && next > low && next < high;
     height = isNearer ? next : (low + high) / 2;
     last = miss;
@@ -201,7 +203,7 @@ export function midHeatOf(
     }
     heat *= 1 + move + 0.5 * move * move;
     const size = Math.abs(move);
-    if (size * Math.max(1, steep / 4) < WARMED.close) {
+    if (size * Math.max(1, steep / 4) < WARMED.moved) {
       return heat;
     }
     if (high - low < WARMED.close * low) {

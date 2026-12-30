@@ -558,17 +558,20 @@ export function levelOf(star: Hearth, setup: Setup): Level {
       if (infall !== undefined) {
         stirUp(cell, now, surface[cell]);
       }
+      const isSettled = infall !== undefined && surface[cell] > 0;
       heat[cell] =
         steady?.[cell] ??
-        midHeatOf(
-          warmths[cell],
-          shone,
-          surface[cell],
-          opaques[cell],
-          heat[cell],
-          walls[cell],
-          raises[cell],
-        );
+        (isSettled
+          ? heat[cell]
+          : midHeatOf(
+              warmths[cell],
+              shone,
+              surface[cell],
+              opaques[cell],
+              heat[cell],
+              walls[cell],
+              raises[cell],
+            ));
       const kinetic = (kinetics[cell] * heat[cell]) / swift;
       flow[cell] = flowIn(cell);
       pull[cell] =
