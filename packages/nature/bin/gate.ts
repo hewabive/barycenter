@@ -229,16 +229,16 @@ async function serve(part: string): Promise<void> {
 }
 
 function hashed(told: Map<string, Buffer>): Row[] {
-  const hash = createHash("sha256");
-  const take = (parts: Stretch[]) => {
+  const digest = (parts: Stretch[]) => {
+    const hash = createHash("sha256");
     for (const { name } of parts) {
       hash.update(told.get(name) ?? "");
     }
-    return hash.copy().digest("hex");
+    return hash.digest("hex");
   };
   return [
-    { name: "sketches", cells: [take(SKETCH_STRETCHES)] },
-    { name: "with ages and stars", cells: [take(SURVEY_STRETCHES)] },
+    { name: "sketches", cells: [digest(SKETCH_STRETCHES)] },
+    { name: "with ages and stars", cells: [digest(SURVEY_STRETCHES)] },
     { name: "solar runs", cells: [createHash("sha256").update(readFileSync(SOLAR)).digest("hex")] },
   ];
 }
