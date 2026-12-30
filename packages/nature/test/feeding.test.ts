@@ -653,12 +653,13 @@ test("where the gas goes nothing jumps: a body eats on at the rate its core has 
   }
 });
 
-const LEAPING = 1;
+const LEAPING = { suns: 0.2, seed: 12 };
 const LEAPS =
-  "issue #789: a body that has emptied its ground is thrown onto untouched ground at an hour that hangs on the step, and the disk ends with 6.2 Earths or 10.0";
+  "issue #789: a body that has emptied its ground is thrown onto untouched ground at an hour that hangs on the step, and the disk ends with 7.2 Earths or 4.6";
 test("steps three times finer leave the same bodies after 5 billion years, their solids together within a tenth", async (t) => {
-  for (const [at, made] of MADE.entries()) {
-    const todo = at === LEAPING ? LEAPS : undefined;
+  const asked = [...MADE, madeOf(LEAPING.suns, LEAPING.seed)];
+  for (const [at, made] of asked.entries()) {
+    const todo = at === MADE.length ? LEAPS : undefined;
     await t.test(`disk ${at}, round ${made.star / SUN_MASS} Suns`, { todo }, () => {
       const [one, fine] = [1, 1 / 3].map((share) =>
         eat(made.feeding(share), planetsOf(made.bodies), made.end, 5 * GIGAYEAR),

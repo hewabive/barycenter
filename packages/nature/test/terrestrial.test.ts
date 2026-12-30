@@ -17,6 +17,7 @@ const MY = 1e6 * YEAR;
 const GAS = 0.95;
 const SATURN_MASS = 5.683e26;
 const DRAWS = 4;
+const TEMPERATE_RUNS = 96;
 const NEAR = 2;
 
 type Body = Grown["bodies"][number];
@@ -189,7 +190,7 @@ const LIGHTER = {
 };
 
 const temperateOf = ({ suns, zone, ...laid }: (typeof LIGHTER)["sun"]) => {
-  const runs = Array.from({ length: 2 * DRAWS }, (_, at) => {
+  const runs = Array.from({ length: TEMPERATE_RUNS }, (_, at) => {
     const random = createRandom(1001 + at);
     const embryos = embryosOf(random, { ...laid, slope: 1, apart: [5, 5] });
     const bodies = embryos.map((body) => ({ ...body, stretch: 0.02 * random.next() }));
@@ -510,7 +511,7 @@ test("the starts of Raymond and others 2007 round the Sun leave as many planets 
 });
 
 test("the starts of Raymond and others 2007 round 0.6 Suns leave as many planets a run in its habitable zone, and as heavy in the mean, as their four runs: 1 to 2, 0.06 to 0.18 Earths", {
-  todo: "they leave 2.3 a run, of 0.07 Earths: issue #130",
+  todo: "they leave 2.1 a run, of 0.07 Earths: issue #130",
 }, () => {
   const { each, mean } = temperateOf(LIGHTER.dwarf);
   const said = `${each.toFixed(2)} a run of ${mean.toFixed(3)} Earths`;
