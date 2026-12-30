@@ -1981,18 +1981,23 @@ export const ICY_BY_DWARF: World = {
   layout: thrownWith(0.12, { orbit: 0.34, mass: 0.4, stretch: 0.5 }, 0.001),
 };
 
-export const GROWS_WITH_GAS: World = {
-  label: "a planet of 0.24 Earths by 0.2 Suns that doubles in two steps after its gas is bound",
+export const GROW_WITH_GAS: World[] = [
+  { suns: 0.2, units: 1, earths: 0.24 },
+  { suns: 0.2, units: 1, earths: 0.2 },
+  { suns: 0.2, units: 0.8, earths: 0.24 },
+  { suns: 0.4, units: 1.5, earths: 0.24 },
+].map(({ suns, units, earths }) => ({
+  label: `a planet of ${earths} Earths ${units} AU from ${suns} Suns that doubles in two steps after its gas is bound`,
   age: 5 * GIGAYEAR,
   layout: {
-    star: { mass: 0.2 * SUN_MASS },
+    star: { mass: suns * SUN_MASS },
     prime: 5 * GIGAYEAR,
     zones: [
       {
         planets: [
           {
-            orbit: ASTRONOMICAL_UNIT,
-            mass: 0.24 * EARTH_MASS,
+            orbit: units * ASTRONOMICAL_UNIT,
+            mass: earths * EARTH_MASS,
             made: { gas: 0.0054 },
             done: 2 * GIGAYEAR,
             levels: [
@@ -2006,7 +2011,7 @@ export const GROWS_WITH_GAS: World = {
       },
     ],
   },
-};
+}));
 
 export const LEANING_PAIR: World = {
   label:

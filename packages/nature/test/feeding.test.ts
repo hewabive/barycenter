@@ -19,7 +19,13 @@ import { type Formed, type Forming, formingOf } from "../src/forming.ts";
 import { gatheredAt, solidsIn, sweptIn } from "../src/gathering.ts";
 import { sulfurOf } from "../src/heat.ts";
 import { historiesOf, settledOf } from "../src/history.ts";
-import { type Body, describedOf, type GivenSystem, sketchSystem } from "../src/index.ts";
+import {
+  type Body,
+  describedOf,
+  type GivenSystem,
+  type Sketch,
+  sketchSystem,
+} from "../src/index.ts";
 import { trackOf } from "../src/infall.ts";
 import { wrapped } from "../src/interior.ts";
 import { GAS_BEARING, raisedBodyOf, raisedOf, UNTOLD } from "../src/layout.ts";
@@ -39,7 +45,7 @@ import { bandOf, noHours, type Swarm, swarmOf } from "../src/swarm.ts";
 import { sweptOf } from "../src/sweep.ts";
 import type { Physics } from "../src/types.ts";
 import { BORN_SHARE } from "../src/water.ts";
-import { GROWS_WITH_GAS, laidAs } from "./worlds.ts";
+import { GROW_WITH_GAS, laidAs } from "./worlds.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -727,16 +733,8 @@ test("an earlier age tells the past a later one does: the same meetings at the s
   }
 });
 
-const readIn = new Map<string, Body[][]>();
-const readsOf = (seed: number, suns: number) => {
-  const star = suns * SUN_MASS;
-  const key = `${suns} ${seed}`;
-  const reads =
-    readIn.get(key) ??
-    [0.1, 1, 5].map((age) => sketchSystem(seed, { star, age: age * GIGAYEAR }).bodies);
-  readIn.set(key, reads);
-  return reads;
-};
+const readsBy = (laid: (age: number) => Sketch) =>
+  [0.1, 1, 5].map((age) => laid(age * GIGAYEAR).bodies);
 const levelsOf = ({ before, mass, lost }: Physics) => [
   ...(before ?? []).map((level) => ({ done: level.done, mass: level.mass })),
   { done: null, mass: mass + lost },
@@ -767,11 +765,12 @@ const recordsOf = (reads: Body[][], whose: string, isAsked: (gas: number) => boo
   }
   return { read, grew, late };
 };
-const recordsIn = (seed: number, isAsked: (gas: number) => boolean, suns = 0.2) =>
-  recordsOf(readsOf(seed, suns), `seed ${seed}`, isAsked);
 
 test("a planet with a ground has one record of its growth at whatever age its system is read, if under a hundredth of it is gas: an earlier read tells the first levels of a later one and shows the next", () => {
-  const found = [2, 3, 4, 5, 6, 7, 8].map((seed) => recordsIn(seed, (gas) => gas < GAS_BEARING));
+  const found = [2, 3, 4, 5, 6, 7, 8].map((seed) => {
+    const reads = readsBy((age) => sketchSystem(seed, { star: 0.2 * SUN_MASS, age }));
+    return recordsOf(reads, `seed ${seed}`, (gas) => gas < GAS_BEARING);
+  });
   const [read, grew, late] = (["read", "grew", "late"] as const).map((key) =>
     sumOf(found.map((one) => one[key])),
   );
@@ -782,19 +781,11 @@ test("a planet with a ground has one record of its growth at whatever age its sy
 });
 
 test("a planet with a ground and a hundredth of gas or more has one record of its growth too", () => {
-  const isAsked = (gas: number) => gas >= GAS_BEARING;
-  const laid = [0.1, 1, 5].map((age) => laidAs(GROWS_WITH_GAS, age * GIGAYEAR).bodies);
-  const found = [
-    ...[
-      [0.4, 7],
-      [0.7, 8],
-    ].map(([suns, seed]) => recordsIn(seed, isAsked, suns)),
-    recordsOf(laid, GROWS_WITH_GAS.label, isAsked),
-  ];
-  const [read, grew] = (["read", "grew"] as const).map((key) =>
-    sumOf(found.map((one) => one[key])),
-  );
-  assert.ok(read > 3 && grew > 0, `${read} bodies read twice, ${grew} grown between`);
+  for (const world of GROW_WITH_GAS) {
+    const reads = readsBy((age) => laidAs(world, age));
+    const { read, grew } = recordsOf(reads, world.label, (gas) => gas >= GAS_BEARING);
+    assert.ok(read > 1 && grew > 1, `${world.label}: read twice ${read} times, grown in ${grew}`);
+  }
 });
 
 const sprungAfterGas = () => {
