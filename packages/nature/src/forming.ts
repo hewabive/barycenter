@@ -43,7 +43,16 @@ import {
   STEPS,
   type Step,
 } from "./resonance.ts";
-import { type Drift, keptRides, type Rider, type Riding, restedOf, riddenOf } from "./riding.ts";
+import {
+  type Drift,
+  keptRides,
+  type Rider,
+  type Riding,
+  restedOf,
+  riddenOf,
+  riddenTogether,
+  type Start,
+} from "./riding.ts";
 import { drawnTo, gasIn, type Standing, type Taker } from "./sinks.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { type Belt, bandOf, type Eater, noHours, type Pieces, swarmOf } from "./swarm.ts";
@@ -783,20 +792,26 @@ export function formingOf(
     );
     return { ...rides.keptOf(group, linksOf(group)), riders };
   };
-  const ride = (
+  const startOf = (
     group: Entry[],
-    span: number,
-    from = ridingOf(group),
+    riding = ridingOf(group),
     shifts: Drift[] = group.map(() => ({ pace: 0, rounding: 0 })),
-  ): Riding =>
-    riddenOf(from, linksOf(group), star, span, (orbits) => {
+  ): Start => ({
+    riding,
+    steps: linksOf(group),
+    readAt: (orbits) => {
       const read = group.map((entry, index) => chartedOf(entry, orbits[index]));
       return (stretches) =>
         read.map((readAt, index) => {
           const { pace, rounding } = readAt(stretches[index]);
           return { pace: pace + shifts[index].pace, rounding: rounding + shifts[index].rounding };
         });
-    });
+    },
+  });
+  const ride = (group: Entry[], span: number, from?: Riding, shifts?: Drift[]): Riding => {
+    const { riding, steps, readAt } = startOf(group, from, shifts);
+    return riddenOf(riding, steps, star, span, readAt);
+  };
   const lay = (group: Entry[], riding: Riding) => {
     rides.keep(group, linksOf(group), riding);
     for (const [index, { orbit, stretch }] of riding.riders.entries()) {
@@ -1273,52 +1288,55 @@ export function formingOf(
       sync = fed > 0 ? Math.min(sync, (SYNC.fed * (massOf(entry) + SYNC.crumb)) / fed) : sync;
     }
     const paces = new Map<Entry, number>();
-    const losses = new Map<Entry[], { link: number; ridden: number }>();
-    const farthest = new Map<Entry[], Riding>();
+    const chains = groups.filter(({ length }) => length > 1);
     const widest = sync;
     charts.clear();
     for (const group of groups) {
-      const isChain = group.length > 1;
-      const far = isChain ? ride(group, widest) : undefined;
-      if (far !== undefined) {
-        farthest.set(group, far);
-      }
-      const ridden = widest - (far?.left ?? 0);
-      const shared =
-        far !== undefined && ridden > 0
-          ? Real.log(far.riders[0].orbit / group[0].core.state.orbit) / ridden
-          : 0;
-      if (far?.passed !== undefined && ridden > 0) {
-        losses.set(group, { link: far.passed, ridden });
-        sync = Math.min(sync, ridden);
-      }
-      sync = Math.min(sync, SYNC.drift / Math.max(Math.abs(shared), Number.MIN_VALUE));
       for (const entry of group) {
         const { core } = entry;
-        core.held = isChain;
-        const own = frozen(entry) || core.standing ? 0 : wentBy(entry, widest) / widest;
-        paces.set(entry, (isChain ? shared : own) * core.state.orbit);
+        core.held = group.length > 1;
+        const isStill = core.held || frozen(entry) || core.standing;
+        paces.set(entry, isStill ? 0 : (wentBy(entry, widest) / widest) * core.state.orbit);
       }
     }
-    for (let index = 0; index < entries.length - 1; index++) {
-      const [low, high] = [entries[index], entries[index + 1]];
+    const nearing: { low: Entry; high: Entry; apart: number }[] = [];
+    for (const [index, high] of entries.slice(1).entries()) {
+      const low = entries[index];
+      const apart = high.core.state.orbit - low.core.state.orbit;
       const closing = (paces.get(low) ?? 0) - (paces.get(high) ?? 0);
-      if (closing > 0) {
-        sync = Math.min(
-          sync,
-          (SYNC.closing * (high.core.state.orbit - low.core.state.orbit)) / closing,
-        );
+      if (low.core.held || high.core.held) {
+        nearing.push(...(low.outer === null ? [{ low, high, apart }] : []));
+      } else if (closing > 0) {
+        sync = Math.min(sync, (SYNC.closing * apart) / closing);
       }
     }
+    const starts = chains.map((group) => startOf(group));
+    const along = new Map(
+      chains.flatMap((group, row) => group.map((entry, column) => [entry, { row, column }])),
+    );
+    const together = riddenTogether(starts, star, sync, (moved, hour) => {
+      const standsAt = (entry: Entry) => {
+        const at = along.get(entry);
+        const { orbit } = entry.core.state;
+        return at === undefined
+          ? orbit + (paces.get(entry) ?? 0) * hour
+          : orbit * moved[at.row][at.column];
+      };
+      return Math.max(
+        ...moved.map(([first]) => Math.abs(Real.log(first)) / SYNC.drift),
+        ...nearing.map(
+          ({ low, high, apart }) => (1 - (standsAt(high) - standsAt(low)) / apart) / SYNC.closing,
+        ),
+      );
+    });
+    sync = together.span;
     if (!(time + sync > time)) {
       throw new Error(stuckAt(time, sync, entries.map(memberOf)));
     }
     const ahead: Ahead[] = [];
-    for (const group of groups.filter(({ length }) => length > 1)) {
-      const loss = losses.get(group);
-      const from = ridingOf(group);
-      const ridden = (sync === widest ? farthest.get(group) : undefined) ?? ride(group, sync, from);
-      const riding = loss?.ridden === sync ? { ...ridden, passed: loss.link } : ridden;
+    for (const [row, group] of chains.entries()) {
+      const from = starts[row].riding;
+      const riding = together.ridings[row];
       ahead.push({ group, from, begun: drawnAt(group, from.riders), riding });
       for (const [index, entry] of group.entries()) {
         const { orbit } = entry.core.state;

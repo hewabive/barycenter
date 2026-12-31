@@ -244,7 +244,7 @@ export function misreadLosses(): { asked: number; most: number } {
 
 const edged = (orbit: number) => (orbit > INNER ? Math.tanh((orbit - INNER) / (0.05 * INNER)) : 0);
 
-export function pebbledChain(run: number): Chained {
+export function pebbledChain(run: number, luck = run + 1): Chained {
   const random = createRandom(run + 1);
   const start = Array.from({ length: 25 }, (_, index) => ({
     mass: 0.01 * EARTH_MASS,
@@ -262,7 +262,7 @@ export function pebbledChain(run: number): Chained {
       fluxAt: (time) => ((200 * EARTH_MASS) / MY) * Math.exp(-time / MY),
     },
     start,
-    run + 1,
+    luck,
   );
 }
 

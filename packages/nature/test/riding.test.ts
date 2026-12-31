@@ -3,7 +3,16 @@ import { test } from "node:test";
 import { type Linked, restingOf } from "../src/chains.ts";
 import { weakenedOf } from "../src/cores.ts";
 import { SUN_MASS } from "../src/physics.ts";
-import { chainOf, FADES, keptRides, type Riding, restedOf, riddenOf } from "../src/riding.ts";
+import {
+  chainOf,
+  FADES,
+  keptRides,
+  type Riding,
+  restedOf,
+  riddenOf,
+  riddenTogether,
+  type Start,
+} from "../src/riding.ts";
 import { type Body, membersOf, stepOf, swungOf, TURN } from "./swung.ts";
 
 const near = (value: number, expected: number, share: number) =>
@@ -11,7 +20,7 @@ const near = (value: number, expected: number, share: number) =>
 
 type PaceAt = (index: number, stretch: number, moved: number) => number;
 
-function riderOf(members: Linked[], fasts: number[], paceAt: PaceAt, begun?: number[]) {
+function startOf(members: Linked[], fasts: number[], paceAt: PaceAt, begun?: number[]): Start {
   const steps = fasts.map(stepOf);
   const stretches = begun ?? restingOf(members, steps, SUN_MASS)?.stretches ?? [];
   const riders = members.map(({ mass, orbit }, index) => ({
@@ -19,18 +28,20 @@ function riderOf(members: Linked[], fasts: number[], paceAt: PaceAt, begun?: num
     orbit,
     stretch: stretches[index] ?? 0,
   }));
-  return (span: number, from: Riding = { riders }) =>
-    riddenOf(
-      from,
-      steps,
-      SUN_MASS,
-      span,
-      (orbits) => (now) =>
-        members.map(({ rounding, orbit }, index) => ({
-          pace: paceAt(index, now[index], Math.log(orbits[index] / orbit)),
-          rounding,
-        })),
-    );
+  return {
+    riding: { riders },
+    steps,
+    readAt: (orbits) => (now) =>
+      members.map(({ rounding, orbit }, index) => ({
+        pace: paceAt(index, now[index], Math.log(orbits[index] / orbit)),
+        rounding,
+      })),
+  };
+}
+
+function riderOf(...told: Parameters<typeof startOf>) {
+  const { riding, steps, readAt } = startOf(...told);
+  return (span: number, from: Riding = riding) => riddenOf(from, steps, SUN_MASS, span, readAt);
 }
 
 const movedOf = (members: Linked[], { riders }: Riding) =>
@@ -440,28 +451,112 @@ test("a link is let go at one hour however long the ride: a chain drawn off at i
   }
 });
 
-test("a chain ridden on begins where it stood, to 1e-12 of its orbits, and one that took in a body and lost it again is not set back to where it stood before that", () => {
+test("chains walked side by side end when a quarter of the gap between them is gone, at one hour to a millionth however far they look ahead and whoever walks beside them, to a thousandth where each stands ridden alone, and to a hundredth in 50 rounds, with one of them breathing and one that sinks the faster the deeper it is", () => {
   const { members, paceAt } = breathing(1e-3, 1.3e-2);
-  const ride = riderOf(members, [3], paceAt, [0.03, 0.03]);
-  const steps = [stepOf(3)];
-  const [caught, low, high] = ["caught", "low", "high"].map((name) => ({ name }));
-  const chain = [low, high];
-  const rides = keptRides<{ name: string }>();
-  assert.equal(rides.keptOf(chain, steps), undefined);
-  const stood = ride(2e4);
-  rides.keep(chain, steps, stood);
-  const begun = ride(0, rides.keptOf(chain, steps));
-  for (const [index, { orbit }] of begun.riders.entries()) {
-    assert.ok(near(orbit, stood.riders[index].orbit, 1e-12), `${orbit}`);
+  const placed = (bodies: Linked[], far: number) =>
+    bodies.map((body) => ({ ...body, orbit: far * body.orbit }));
+  const sinking = membersOf(
+    [-4e-7, -8e-7].map((pace) => ({ share: 1e-5, pace, rounding: 3e-4 })),
+    [3],
+  );
+  const sinksAt: PaceAt = (index, _, moved) => sinking[index].pace * Math.exp(-12 * moved);
+  const pair = [
+    startOf(members, [3], paceAt, [0.03, 0.03]),
+    startOf(placed(sinking, 1.7), [3], sinksAt, [0.02, 0.02]),
+  ];
+  const hasty = startOf(placed(members, 0.2), [3], paceAt, [0.03, 0.03]);
+  const orbitsOf = ({ riders }: Riding) => riders.map(({ orbit }) => orbit);
+  const [low, high] = pair.map(({ riding }) => orbitsOf(riding));
+  const usedAt = ([inner, outer]: number[][]) =>
+    (1 - (high[0] * outer[0] - low[1] * inner[1]) / (high[0] - low[1])) / 0.25;
+  const hourOf = (starts: Start[], most: number) =>
+    riddenTogether(starts, SUN_MASS, most, usedAt).span;
+  const { span: hour, moved } = riddenTogether(pair, SUN_MASS, 1e6, usedAt);
+  assert.ok(near(usedAt(moved), 1, 1e-3), `${usedAt(moved)}`);
+  assert.ok(hour < 5e5, `${hour}`);
+  for (const [starts, most] of [
+    [pair, 1.1 * hour],
+    [pair, 5e6],
+    [[...pair, hasty], 1e6],
+  ] as const) {
+    const found = hourOf([...starts], most);
+    assert.ok(near(found, hour, 1e-6), `${found} for ${hour}, ${starts.length} and ${most}`);
   }
-  rides.part(caught, low);
-  assert.equal(rides.keptOf(chain, steps), stood);
-  rides.keep([caught, ...chain], [stepOf(4), ...steps], ride(4e4));
-  rides.part(caught, low);
-  assert.equal(rides.keptOf(chain, steps), undefined);
-  rides.keep(chain, steps, stood);
-  rides.part(low, high);
-  assert.equal(rides.keptOf(chain, steps), undefined);
+  const alone = pair.map(({ riding, steps, readAt }) => {
+    const [begun, ended] = [1e-3, hour].map((span) =>
+      orbitsOf(riddenOf(riding, steps, SUN_MASS, span, readAt)),
+    );
+    return ended.map((orbit, index) => orbit / begun[index]);
+  });
+  assert.ok(near(usedAt(alone), 1, 1e-3), `${usedAt(alone)}`);
+  const first = riddenTogether(pair, SUN_MASS, 1e-3, usedAt).ridings.map(orbitsOf);
+  let [starts, gone, isOver] = [pair, 0, false];
+  while (!isOver && gone < 2 * hour) {
+    const since = starts.map(({ riding }, row) =>
+      orbitsOf(riding).map((orbit, index) => (gone > 0 ? orbit / first[row][index] : 1)),
+    );
+    const { span, ridings } = riddenTogether(starts, SUN_MASS, hour / 50, (moved) =>
+      usedAt(moved.map((row, at) => row.map((move, index) => move * since[at][index]))),
+    );
+    starts = starts.map((start, index) => ({ ...start, riding: ridings[index] }));
+    gone += span;
+    isOver = span < hour / 50;
+  }
+  assert.ok(near(gone, hour, 1e-2), `${gone} for ${hour} in rounds`);
+});
+
+test("a chain has moved nowhere as its walk begins, however far from its rest it was caught: a pair caught a hundredth wide of 3:2 is told within a billionth of where it began, and a body that stands a millionth beyond it ends no round at its start", () => {
+  const members = membersOf(
+    [0, -1e-7].map((pace) => ({ share: 1e-5, pace, rounding: 3e-6 })),
+    [3],
+  ).map((body, index) => ({ ...body, orbit: body.orbit * (1 + index * 1e-2) }));
+  const start = startOf(members, [3], (index) => members[index].pace, [0.05, 0.02]);
+  const told: number[] = [];
+  const { span } = riddenTogether([start], SUN_MASS, 1e-3, ([moved]) => {
+    told.push(...moved.map((move) => Math.abs(move - 1)));
+    return (moved[1] - 1) / (0.25 * 1e-6);
+  });
+  assert.equal(span, 1e-3);
+  assert.ok(told.length > 0 && Math.max(...told) < 1e-9, `${told}`);
+});
+
+test("a walk whose one chain lets a link go as it begins, or that has none, still ends as its bound is used up", () => {
+  const members = membersOf(
+    [0, 1e-6].map((pace) => ({ share: 1e-5, pace, rounding: 1e-5 })),
+    [3],
+  );
+  const riding = {
+    riders: members.map(({ mass, orbit }) => ({ mass, orbit, stretch: 0.3 })),
+  };
+  const readAt = () => () => members.map(({ pace, rounding }) => ({ pace, rounding }));
+  const lost = { riding, steps: [stepOf(3)], readAt };
+  for (const starts of [[], [lost]]) {
+    const { span, moved } = riddenTogether(starts, SUN_MASS, 1e6, (_, hour) => (hour / 2e5) ** 2);
+    assert.ok(near(span, 2e5, 1e-6), `${span}`);
+    assert.ok(
+      moved.flat().every((one) => near(one, 1, 1e-12)),
+      `${moved}`,
+    );
+  }
+});
+
+test("a chain walked by a bound that is never used up ends to the last digit where it does without one, also where a link goes on the way", () => {
+  const members = membersOf(
+    [
+      { share: 6e-6, pace: 0, rounding: 2e-4 },
+      { share: 4e-6, pace: -1.5e-6, rounding: 1e-4 },
+      { share: 3e-6, pace: 6e-7, rounding: 1e-4 },
+    ],
+    [4, 4],
+  );
+  const start = startOf(members, [4, 4], (index) => members[index].pace);
+  const [none, one] = [2e4, 1e6].map((most) => {
+    const { span, ridings } = riddenTogether([start], SUN_MASS, most, () => 0.9);
+    const ridden = riddenOf(start.riding, start.steps, SUN_MASS, most, start.readAt);
+    assert.deepEqual({ ...ridings[0], left: most - span }, ridden);
+    return ridden.passed;
+  });
+  assert.deepEqual([none, one], [undefined, 1]);
 });
 
 const drawnOff = [
@@ -512,6 +607,30 @@ const drawnOff = [
     ...{ fasts: [2, 4], push: 6.21e-5, fall: 0.054, rides: [{ long: 2.15e7, rounds: 1 }] },
   },
 ];
+
+test("a chain ridden on begins where it stood, to 1e-12 of its orbits, and one that took in a body and lost it again is not set back to where it stood before that", () => {
+  const { members, paceAt } = breathing(1e-3, 1.3e-2);
+  const ride = riderOf(members, [3], paceAt, [0.03, 0.03]);
+  const steps = [stepOf(3)];
+  const [caught, low, high] = ["caught", "low", "high"].map((name) => ({ name }));
+  const chain = [low, high];
+  const rides = keptRides<{ name: string }>();
+  assert.equal(rides.keptOf(chain, steps), undefined);
+  const stood = ride(2e4);
+  rides.keep(chain, steps, stood);
+  const begun = ride(0, rides.keptOf(chain, steps));
+  for (const [index, { orbit }] of begun.riders.entries()) {
+    assert.ok(near(orbit, stood.riders[index].orbit, 1e-12), `${orbit}`);
+  }
+  rides.part(caught, low);
+  assert.equal(rides.keptOf(chain, steps), stood);
+  rides.keep([caught, ...chain], [stepOf(4), ...steps], ride(4e4));
+  rides.part(caught, low);
+  assert.equal(rides.keptOf(chain, steps), undefined);
+  rides.keep(chain, steps, stood);
+  rides.part(low, high);
+  assert.equal(rides.keptOf(chain, steps), undefined);
+});
 
 test("a link asked for more than its member can bear goes at once, however short that lasts and however long the ride, also where that member can bear nothing: four chains whose innermost planet is pushed out by its stretch lose their second link in long rides where they do in 64 times as many", () => {
   for (const { bodies, fasts, push, fall, rides } of drawnOff) {

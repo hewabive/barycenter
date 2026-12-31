@@ -30,6 +30,17 @@ export interface Riding {
 
 export type ReadAt = (orbits: number[]) => (stretches: number[]) => Drift[];
 
+export interface Start {
+  riding: Riding;
+  steps: Step[];
+  readAt: ReadAt;
+}
+
+interface Stand {
+  point: Point;
+  passed: number | undefined;
+}
+
 export function keptRides<Body extends object>() {
   const rides = new WeakMap<Body, { group: Body[]; steps: Step[]; riding: Riding }>();
   return {
@@ -188,6 +199,23 @@ function farthestOf(one: number[], two: number[]): number {
   return most;
 }
 const largestOf = (values: number[]) => values.indexOf(Math.max(...values));
+
+function crossedAt(aboveAt: (at: number) => number, ends: number[], values: number[]): number {
+  let [low, high] = ends;
+  let [under, over] = values;
+  let [at, above, side] = [high, over, 0];
+  const wide = over - under;
+  for (let round = 0; round < WALK.rounds && Math.abs(above) > WALK.level * wide; round++) {
+    at = low + ((high - low) * under) / (under - over);
+    above = aboveAt(at);
+    if (above >= 0) {
+      [high, over, under, side] = [at, above, side > 0 ? under / 2 : under, 1];
+    } else {
+      [low, under, over, side] = [at, above, side < 0 ? over / 2 : over, -1];
+    }
+  }
+  return at;
+}
 
 const weakOf = (close: number, fade: number) =>
   (1 - (close / fade) * (close / fade) * (close / fade)) / ((1 + close) * (1 + close));
@@ -684,13 +712,7 @@ function balanceOf({ swelling, pace }: Flow, [one, two, three, four]: Slopes) {
   return { half, whole, away };
 }
 
-export function riddenOf(
-  { riders, stood }: Riding,
-  steps: Step[],
-  star: number,
-  span: number,
-  readAt: ReadAt,
-): Riding {
+function walkOf({ riding: { riders, stood }, steps, readAt }: Start, star: number) {
   const chain = chainOf(riders, steps, star);
   const { links, weights, opens } = chain;
   const widest = largestOf(opens);
@@ -900,22 +922,11 @@ export function riddenOf(
       return { next, step };
     }
     const aboveOf = (point: Point) => (point.folded ? 1 : nearestOf(point));
-    let [low, high, under, over, side] = [0, step, aboveOf(from), aboveOf(next), 0];
-    const wide = over - under;
-    for (
-      let round = 0;
-      round < WALK.rounds && Math.abs(aboveOf(next)) > WALK.level * wide;
-      round++
-    ) {
-      step = low + ((high - low) * under) / (under - over);
-      next = goneBy(step);
-      const above = aboveOf(next);
-      if (above >= 0) {
-        [high, over, under, side] = [step, above, side > 0 ? under / 2 : under, 1];
-      } else {
-        [low, under, over, side] = [step, above, side < 0 ? over / 2 : over, -1];
-      }
-    }
+    const aboveAt = (length: number) => {
+      next = goneBy(length);
+      return aboveOf(next);
+    };
+    step = crossedAt(aboveAt, [0, step], [aboveOf(from), aboveOf(next)]);
     return next.folded
       ? undefined
       : { next, step, passed: lostBy[largestOf(boundsOf(next))](next) };
@@ -931,41 +942,145 @@ export function riddenOf(
     return { ...stood.swaying, place, slow, folded: false };
   };
   const found = foundAt();
-  let at = pointAt(found.place, found.slow, found);
+  const first = pointAt(found.place, found.slow, found);
   const faded = fadedOf(found);
-  if (found.folded || at.folded || Math.max(...faded) >= 1) {
-    return { riders, passed: largestOf(faded), left: span };
+  const isLost = found.folded || first.folded || Math.max(...faded) >= 1;
+  let now: Stand = { point: first, passed: isLost ? largestOf(faded) : passedAt(first) };
+  let before = now;
+  let slopes: Slopes = [0, 0, 0, 0];
+  let [count, gait] = [0, 0];
+  let begun: number[] | undefined;
+  const nudged = (point: Point) => {
+    const { half, away } = balanceOf(point, slopesAt(point));
+    return half > 0 && away < WALK.aside
+      ? pointAt(point.place, point.slow + WALK.aside - away, point)
+      : point;
+  };
+  const between = (share: number, [from, to]: number[], [leaving, coming]: number[]) => {
+    const rest = 1 - share;
+    return (
+      rest * rest * ((1 + 2 * share) * from + share * gait * leaving) +
+      share * share * ((1 + 2 * rest) * to - rest * gait * coming)
+    );
+  };
+  return {
+    passed: () => now.passed,
+    goOn: (most: number): number => {
+      const point = count === 0 ? nudged(now.point) : now.point;
+      begun ??= chain.orbitsAt(point.place, Real.exp(point.slow));
+      slopes = count % WALK.held === 0 ? slopesAt(point) : slopes;
+      count++;
+      const stepped = steppedFrom(point, slopes, most);
+      before = { point, passed: undefined };
+      now = stepped
+        ? { point: stepped.next, passed: stepped.passed }
+        : { point, passed: steepestOf(point) };
+      gait = stepped?.step ?? 0;
+      return gait;
+    },
+    turnBack: () => {
+      now = before;
+      gait = 0;
+    },
+    movedAt: (short: number) => {
+      const [from, to] = [before.point, now.point];
+      const share = gait > 0 ? 1 - short / gait : 1;
+      const place = between(share, [from.place, to.place], [from.pace, to.pace]);
+      const slow = between(share, [from.slow, to.slow], [from.swelling, to.swelling]);
+      const orbits = chain.orbitsAt(place, Real.exp(slow));
+      return orbits.map((orbit, index) => orbit / (begun?.[index] ?? orbit));
+    },
+    told: (left: number): Riding => {
+      const { point, passed } = now;
+      if (isLost) {
+        return { riders, passed, left };
+      }
+      const slowness = Real.exp(point.slow);
+      const orbits = chain.orbitsAt(point.place, slowness);
+      const { stretches, growing, lags, closes, closing } = point;
+      return {
+        riders: riders.map(({ mass }, index) => ({
+          mass,
+          orbit: orbits[index],
+          stretch: stretches[index],
+        })),
+        stood: {
+          slowness: slowness / chain.turningAt(point.place, 1),
+          swaying: { stretches, growing, lags, closes, closing },
+        },
+        passed,
+        left,
+      };
+    },
+  };
+}
+
+export function riddenOf(
+  riding: Riding,
+  steps: Step[],
+  star: number,
+  span: number,
+  readAt: ReadAt,
+): Riding {
+  const together = riddenTogether([{ riding, steps, readAt }], star, span, () => 0);
+  const [{ left = 0, ...ridden }] = together.ridings;
+  return { ...ridden, left: span - together.span + left };
+}
+
+export function riddenTogether(
+  starts: Start[],
+  star: number,
+  most: number,
+  usedAt: (moved: number[][], hour: number) => number,
+): { span: number; ridings: Riding[]; moved: number[][] } {
+  const walks = starts.map((start) => ({ walk: walkOf(start, star), gone: 0, from: 0 }));
+  const going = walks.filter(({ walk }) => walk.passed() === undefined);
+  let span = most;
+  let [reached, under] = [0, -1];
+  const last = () => going.reduce((one, two) => (two.gone < one.gone ? two : one));
+  const go = (one: (typeof walks)[number]) => {
+    const left = span - one.gone;
+    const step = one.walk.goOn(left);
+    one.from = one.gone;
+    one.gone = step === left ? span : one.gone + step;
+  };
+  const overAt = (hour: number) =>
+    usedAt(
+      walks.map(({ walk, gone }) => walk.movedAt(Math.max(0, gone - hour))),
+      hour,
+    ) - 1;
+  while (going.length > 0 && last().gone < span) {
+    const slowest = last();
+    go(slowest);
+    if (slowest.walk.passed() !== undefined) {
+      if (slowest.gone === 0) {
+        going.splice(going.indexOf(slowest), 1);
+        continue;
+      }
+      span = slowest.gone;
+    }
+    const hour = last().gone;
+    const over = overAt(hour);
+    if (over >= 0) {
+      span = crossedAt(overAt, [reached, hour], [under, over]);
+      break;
+    }
+    [reached, under] = [hour, over];
   }
-  let passed = passedAt(at);
-  let left = span;
-  if (passed === undefined && span > 0) {
-    const { half, away } = balanceOf(at, slopesAt(at));
-    if (half > 0 && away < WALK.aside) {
-      at = pointAt(at.place, at.slow + WALK.aside - away, at);
+  const alone = going.length === 0 ? overAt(span) : 0;
+  span = alone > 0 ? crossedAt(overAt, [0, span], [-1, alone]) : span;
+  for (const one of going) {
+    if (one.gone > span) {
+      one.walk.turnBack();
+      one.gone = one.from;
+    }
+    while (one.gone < span && one.walk.passed() === undefined) {
+      go(one);
     }
   }
-  let slopes: Slopes = [0, 0, 0, 0];
-  for (let count = 0; passed === undefined && left > 0; count++) {
-    slopes = count % WALK.held === 0 ? slopesAt(at) : slopes;
-    const stepped = steppedFrom(at, slopes, left);
-    passed = stepped === undefined ? steepestOf(at) : stepped.passed;
-    left = stepped?.step === left ? 0 : left - (stepped?.step ?? 0);
-    at = stepped?.next ?? at;
-  }
-  const slowness = Real.exp(at.slow);
-  const orbits = chain.orbitsAt(at.place, slowness);
-  const { stretches, growing, lags, closes, closing } = at;
   return {
-    riders: riders.map(({ mass }, index) => ({
-      mass,
-      orbit: orbits[index],
-      stretch: stretches[index],
-    })),
-    stood: {
-      slowness: slowness / chain.turningAt(at.place, 1),
-      swaying: { stretches, growing, lags, closes, closing },
-    },
-    passed,
-    left,
+    span,
+    ridings: walks.map(({ walk, gone }) => walk.told(span - gone)),
+    moved: walks.map(({ walk }) => walk.movedAt(0)),
   };
 }
