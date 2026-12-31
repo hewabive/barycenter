@@ -2,7 +2,8 @@ import { relative } from "node:path";
 import type { TestEvent } from "node:test/reporters";
 import { heardNone, heardWith, passedLines } from "./filed.ts";
 import { brokenAsLoaded, filesAsked } from "./loaded.ts";
-import { spentLines, spentWith } from "./spent.ts";
+import { secondsLoaded } from "./loading.ts";
+import { loadedLines, spentLines, spentWith } from "./spent.ts";
 
 export default async function* todosPassed(
   events: AsyncIterable<TestEvent>,
@@ -26,6 +27,7 @@ export default async function* todosPassed(
     process.exitCode = 1;
     yield `\nbroke as it loaded: ${file}, so the tests it had not declared yet did not run\n${why}\n`;
   }
+  yield loadedLines(secondsLoaded());
   yield spentLines(spent);
   yield passedLines(heard, asked);
 }

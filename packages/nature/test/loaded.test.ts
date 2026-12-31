@@ -6,12 +6,14 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { filesPassedIn } from "../bin/filed.ts";
+import { spentIn } from "../bin/spent.ts";
 
 const TESTED = fileURLToPath(new URL("../bin/tested.ts", import.meta.url));
 const DECLARED = 'import { test } from "node:test";\ntest("declared", () => undefined);\n';
 const WHOLE = `${DECLARED}globalThis.loads = (globalThis.loads ?? 0) + 1;\ntest("loaded once", () => {\n  if (globalThis.loads !== 1) throw new Error(String(globalThis.loads));\n});\n`;
 const THROWN = `${DECLARED}throw new Error("no such pick");\n`;
 const UNFOUND = `import "./nowhere.ts";\n${DECLARED}`;
+const SLOW = `${DECLARED}const from = Date.now();\nwhile (Date.now() - from < 1500);\n`;
 const FAILED = `${DECLARED}test("fails", () => {\n  throw new Error("wrong");\n});\n`;
 const HELD = `${DECLARED}test("held", { todo: "a fault" }, () => {\n  throw new Error("still there");\n});\n`;
 const MENDED = `${DECLARED}test("held", { todo: "a fault" }, () => undefined);\n`;
@@ -51,6 +53,18 @@ test("a group whose test file breaks as it loads fails and names it, and one who
     assert.match(stdout, why);
     assert.doesNotMatch(stdout, /broke as it loaded: test\/two\.test\.ts/);
   }
+});
+
+test("a group tells the seconds a test file takes to load beside that file, and not those of its tests", () => {
+  const { status, stdout } = ranInOne({ one: DECLARED, two: SLOW, three: DECLARED });
+  assert.equal(status, 0, stdout);
+  const loaded = [...stdout.matchAll(/^loaded in (\d+\.\d) s: (.+)$/gm)];
+  assert.deepEqual(
+    loaded.map(([, , file]) => file),
+    ["test/two.test.ts"],
+    stdout,
+  );
+  assert.ok(Number(loaded[0][1]) >= 1.5 && (spentIn(stdout).get("two") ?? 0) >= 1.5, stdout);
 });
 
 test("a group names each file that passed whole, also when another failed, and none when an error belongs to no test", () => {

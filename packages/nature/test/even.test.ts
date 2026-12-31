@@ -87,16 +87,19 @@ test("the cheapest files and those not measured fill the processes evenly, and t
   });
 });
 
-test("the seconds of each test file are read from the log of its group", () => {
+test("the seconds of each test file, those of its loading among them, are read from the log of its group", () => {
   const log = [
     "✔ a planet cools (12.5ms)",
+    "loaded in 398.5 s: test/ends.test.ts",
     "spent 511.3 s: test/iceball.test.ts",
+    "spent 0.5 s: test/ends.test.ts",
     "spent 0.0 s: test/stub.test.ts",
     "passed in 512 s: iceball stub",
   ].join("\n");
   assert.deepEqual(
     spentIn(log),
     new Map([
+      ["ends", 399],
       ["iceball", 511.3],
       ["stub", 0],
     ]),
