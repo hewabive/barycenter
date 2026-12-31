@@ -266,19 +266,20 @@ test("what the gas has lost is read where a body stands within a step, not where
 
 const formedRound = (star: number, disk: number) => {
   const { cloud, gas } = sunOf(disk, SUN);
-  return formingOf(gas, star, cloud, { luck: disk + 1 }).bodies;
+  const { bodies, merged, catches } = formingOf(gas, star, cloud, { luck: disk + 1 });
+  return { bodies, merged, catches: catches.length };
 };
 const LAID = Array.from({ length: 24 }, (_, index) => 100 + index);
-const known = new Map<number, Forming["bodies"]>();
+const known = new Map<number, ReturnType<typeof formedRound>>();
 const laidIn = (disk: number) => {
-  const bodies = known.get(disk) ?? formedRound(SUN.mass, disk);
-  known.set(disk, bodies);
-  return bodies;
+  const laid = known.get(disk) ?? formedRound(SUN.mass, disk);
+  known.set(disk, laid);
+  return laid;
 };
 
 const WALKED = [...LAID, 29];
 test("no step carries a chain off: in 25 smooth disks round a Sun, most of which end with a chain, no body ends past 40 AU, where the outermost seeds are laid", () => {
-  const disks = WALKED.map(laidIn);
+  const disks = WALKED.map((disk) => laidIn(disk).bodies);
   const chained = disks.filter((bodies) => bodies.some(({ outer }) => outer !== null));
   assert.ok(chained.length > WALKED.length / 2, `${chained.length} with a chain`);
   for (const [at, bodies] of disks.entries()) {
@@ -287,12 +288,20 @@ test("no step carries a chain off: in 25 smooth disks round a Sun, most of which
   }
 });
 
+test("no pair is caught over and over at a ratio its chain cannot hold: in each of 24 smooth disks round a Sun fewer than two catches come on each body that ends or merges", () => {
+  for (const disk of LAID) {
+    const { bodies, merged, catches } = laidIn(disk);
+    const met = bodies.length + merged;
+    assert.ok(catches < 2 * met, `disk ${disk}: ${catches} catches, ${met} bodies`);
+  }
+});
+
 test("one ulp of the star's mass moves a body by over a hundred-thousandth in at most two of 24 disks round a Sun, and by over a ten-thousandth in none", {
   todo: "issue #787: by over a hundred-thousandth in 6, a ten-thousandth in 4 and a hundredth in 3",
 }, () => {
   const moved = LAID.map((disk) => {
     const [one, two] = [laidIn(disk), formedRound(SUN.mass * (1 + Number.EPSILON), disk)].map(
-      (bodies) => bodies.flatMap((body) => [body.solids, massOf(body), body.orbit]),
+      ({ bodies }) => bodies.flatMap((body) => [body.solids, massOf(body), body.orbit]),
     );
     const parted = one.map((value, at) => Math.abs(two[at] / value - 1));
     return one.length === two.length ? Math.max(0, ...parted) : Number.POSITIVE_INFINITY;
@@ -303,7 +312,10 @@ test("one ulp of the star's mass moves a body by over a hundred-thousandth in at
 
 test("no chain is stretched past where two of its neighbours' orbits touch, at most 0.59 for the inner of a pair at 2:1", () => {
   const widest = LAID.map((disk) =>
-    Math.max(0, ...laidIn(disk).flatMap(({ growth }) => growth.map(({ stretch }) => stretch))),
+    Math.max(
+      0,
+      ...laidIn(disk).bodies.flatMap(({ growth }) => growth.map(({ stretch }) => stretch)),
+    ),
   );
   assert.ok(Math.max(...widest) <= 2 ** (2 / 3) - 1, `${widest}`);
   assert.ok(widest.filter((most) => most > 0).length >= 16, `${widest}`);

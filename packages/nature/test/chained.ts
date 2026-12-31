@@ -35,7 +35,7 @@ interface Quiet {
   seen?(orbit: number, thinned: number): void;
 }
 type Start = Given["start"];
-export type Chained = Pick<Forming, "bodies" | "small" | "merged" | "fallen" | "caughtBeyond"> & {
+export type Chained = Pick<Forming, "bodies" | "small" | "merged" | "fallen" | "catches"> & {
   back: number;
 };
 
@@ -436,7 +436,8 @@ export function leftBehind(share: number, fuller: number): Chained {
       end: moves + 1e5 * YEAR,
       viscosity: 5e-4,
       surfaceAt: (orbit, time) => {
-        const [edge, more] = time > moves ? [AU * (1 + share), fuller] : [AU, 1];
+        const [edge, more] =
+          time > moves ? [AU * (1 + share), fuller] : [AU, time > moves / 2 ? 1 : 0.5];
         const x = Math.min(1, Math.max(0, (1.15 - orbit / edge) / 0.22));
         const risen = 100 ** (-x * x * (3 - 2 * x));
         return ((2e-4 * SUN_MASS) / (AU * AU)) * (orbit / AU) ** -1.5 * risen * more;

@@ -200,7 +200,11 @@ function farthestOf(one: number[], two: number[]): number {
 }
 const largestOf = (values: number[]) => values.indexOf(Math.max(...values));
 
-function crossedAt(aboveAt: (at: number) => number, ends: number[], values: number[]): number {
+export function crossedAt(
+  aboveAt: (at: number) => number,
+  ends: number[],
+  values: number[],
+): number {
   let [low, high] = ends;
   let [under, over] = values;
   let [at, above, side] = [high, over, 0];

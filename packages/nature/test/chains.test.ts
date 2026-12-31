@@ -410,7 +410,7 @@ test("the luck of a disk sets how long its bare neighbours wait and where its co
 const PEBBLED = Array.from({ length: 12 }, (_, run) => pebbledChain(run, 8001 + run));
 
 test("from the seeds, the gas and the pebbles of Lambrechts and others 2019 an edge at 0.1 AU keeps a chain of planets of up to 12 Earths at 0.022 to 0.15 AU, as theirs, in most of twelve runs", {
-  todo: "issue #805: 3 to 8 of twelve by draw, some out to 0.25 AU; followed in full so, four of six starts break too",
+  todo: "issue #805: 6 to 9 of twelve by draw, but some out to 0.25 AU; followed in full so, four of six starts break",
 }, () => {
   let kept = 0;
   for (const [run, chain] of PEBBLED.entries()) {
@@ -429,7 +429,7 @@ test("from the seeds, the gas and the pebbles of Lambrechts and others 2019 an e
 });
 
 test("no planet that edge keeps in the twelve runs, and in two by another luck, is under 0.5 Earths", {
-  todo: "issue #800: one of 0.48 Earths, and one under 0.5 in 1 of twelve draws",
+  todo: "issue #800: one of 0.4999 Earths, and one under 0.5 in 1 of twelve draws",
 }, () => {
   const lightest = [...PEBBLED, pebbledChain(7, 10_008), pebbledChain(9, 5010)].map((chain) =>
     Math.min(...innerOf(chain, 0.5).map(({ earths }) => earths)),
@@ -440,10 +440,25 @@ test("no planet that edge keeps in the twelve runs, and in two by another luck, 
 const WANDERED = Array.from({ length: 6 }, (_, run) => wanderedChain(run));
 
 test("a pair that lets go of a commensurability passes it: from the bodies and the gas of Izidoro and others 2017 fewer than two are caught for each body they begin with, but in chains that swing about the edge", () => {
-  for (const [run, { bodies, merged, fallen, caughtBeyond }] of WANDERED.entries()) {
-    const free = caughtBeyond.filter((orbit) => orbit > EDGE_ENDS).length;
+  for (const [run, { bodies, merged, fallen, catches }] of WANDERED.entries()) {
+    const free = catches.filter(({ orbit }) => orbit > EDGE_ENDS).length;
     const began = bodies.length + merged + fallen;
-    assert.ok(free < 2 * began, `run ${run}: ${free} of ${caughtBeyond.length}, ${began} bodies`);
+    assert.ok(free < 2 * began, `run ${run}: ${free} of ${catches.length}, ${began} bodies`);
+  }
+});
+
+test("a pair that first draws apart, till its inner planet stops in its trap, is caught as it reaches its ratio: 10 and 20 Earths that let go of 3:2 in three times the gas are set back by less than a ten-thousandth", () => {
+  const { catches } = leftBehind(0.02, 3);
+  const backs = catches.map(({ back }) => Math.abs(back));
+  assert.ok(backs.length > 1 && backs.every((back) => back < 1e-4), `${backs}`);
+});
+
+test("two that close are caught as they reach their ratio, and not a round later: from the bodies and the gas of Izidoro and others 2017 half of the catches of each run or more come within a ten-thousandth of it, and none is set back by over a tenth", () => {
+  for (const [run, { catches }] of WANDERED.entries()) {
+    const backs = catches.map(({ back }) => Math.abs(back)).sort((a, b) => a - b);
+    const middle = backs[Math.floor(backs.length / 2)];
+    assert.ok(backs.length > 20 && middle < 1e-4, `run ${run}: ${middle} of ${backs.length}`);
+    assert.ok(backs[backs.length - 1] < 0.1, `run ${run}: ${backs[backs.length - 1]}`);
   }
 });
 
@@ -459,7 +474,7 @@ test("from the bodies and the gas of Izidoro and others 2017 the inner edge keep
 });
 
 test("half of the planets the inner edge keeps from the starts of Izidoro and others 2017 are under 5.5 Earths, as theirs", {
-  todo: "issue #808: half are under 5.7",
+  todo: "issue #808: half are under 6.4",
 }, () => {
   const all = WANDERED.flatMap(keptOf).sort((a, b) => a - b);
   const middle = all[Math.floor(all.length / 2)];

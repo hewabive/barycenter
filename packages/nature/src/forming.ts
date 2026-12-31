@@ -44,6 +44,7 @@ import {
   type Step,
 } from "./resonance.ts";
 import {
+  crossedAt,
   type Drift,
   keptRides,
   type Rider,
@@ -101,7 +102,7 @@ export interface Forming {
   unborn: number;
   merged: number;
   fallen: number;
-  caughtBeyond: number[];
+  catches: { orbit: number; back: number }[];
   steps: number;
   end: number;
   cut: boolean;
@@ -218,6 +219,7 @@ const RETURN_NUDGE = 0.01;
 const PASSED = 1e-6;
 export const KEPT_WITHIN = 1e-6;
 const STANDS = PASSED / 2;
+const PASSES = FIRST.map((step) => (2 / 3) * Real.log(ratioOf(step) * (1 - PASSED)));
 const BESIDE = 0.1;
 const REACHED = 1 - 1e-9;
 const WAITED: Step = { fast: 0, slow: 0 };
@@ -563,7 +565,7 @@ export function formingOf(
     }).kept;
   };
   const metals = metalsOf(mixture);
-  const caughtBeyond: number[] = [];
+  const catches: Forming["catches"] = [];
   let steps = 0;
   let next = sown.length;
   const massOf = (entry: Entry) => entry.core.state.solids + entry.core.state.gas;
@@ -777,9 +779,18 @@ export function formingOf(
     const { orbit } = entry.core.state;
     const paceAt = (moved: number) =>
       chartedOf(entry, orbit * Real.exp(moved))(entry.core.stretch).pace;
-    const first = paceAt(0);
-    const half = Math.max(-SYNC.reach, Math.min(SYNC.reach, (first * span) / 2));
-    return half === 0 ? 0 : carriedBy(first, half, paceAt(half), span, SYNC.rest, paceAt);
+    let [moved, left] = [0, span];
+    while (left > 0) {
+      const from = moved;
+      const first = paceAt(from);
+      const part =
+        Math.abs(from) < SYNC.reach ? Math.min(left, SYNC.drift / Math.abs(first)) : left;
+      const half = Math.max(-SYNC.reach, Math.min(SYNC.reach, (first * part) / 2));
+      const onAt = (on: number) => paceAt(from + on);
+      moved += half === 0 ? 0 : carriedBy(first, half, onAt(half), part, SYNC.rest, onAt);
+      left -= part;
+    }
+    return moved;
   };
   const rides = keptRides<Entry>();
   const ridingOf = (group: Entry[]): Riding => {
@@ -1013,6 +1024,23 @@ export function formingOf(
       }
     }
   };
+  const awaitedOf = (low: Entry, high: Entry) => {
+    const apart = Real.log(high.core.state.orbit / low.core.state.orbit);
+    const next = PASSES.find((passed) => passed < apart - TOUCHING);
+    return next === undefined ? [] : [{ low, high, left: apart - next }];
+  };
+  const wouldHold = (low: Entry, step: Step) => {
+    low.outer = step;
+    let group = groupsOf().find((members) => members.includes(low)) as Entry[];
+    let { passed } = ride(group, 0);
+    while (passed !== undefined && group[passed] !== low) {
+      const isInside = group.indexOf(low) < passed;
+      group = isInside ? group.slice(0, passed + 1) : group.slice(passed + 1);
+      passed = ride(group, 0).passed;
+    }
+    low.outer = null;
+    return passed === undefined;
+  };
   const meet = (span: number) => {
     let index = 0;
     while (index < entries.length - 1) {
@@ -1024,12 +1052,6 @@ export function formingOf(
           for (const step of FIRST) {
             const ratio = ratioOf(step);
             if (before >= ratio * (1 - STANDS) && now < ratio * (1 + STANDS)) {
-              const partner = (entry: Entry) => ({
-                mass: massOf(entry),
-                stretch: entry.core.stretch,
-                orbit: entry.core.state.orbit,
-                pace: 0,
-              });
               const slow = adiabaticOf(
                 step,
                 massOf(low) + massOf(high),
@@ -1037,13 +1059,19 @@ export function formingOf(
                 high.core.state.orbit,
                 Real.log(before / now) / (1.5 * span),
               );
+              const partner = (entry: Entry) => ({
+                mass: massOf(entry),
+                stretch: entry.core.stretch,
+                orbit: entry.core.state.orbit,
+                pace: 0,
+              });
               const chance = slow <= 1 ? chanceOf(step, partner(low), partner(high), star, 0) : 0;
-              if (pairDrawOf(setup.luck, low.id, high.id, step) < chance) {
+              if (pairDrawOf(setup.luck, low.id, high.id, step) < chance && wouldHold(low, step)) {
                 low.outer = step;
                 low.loose = 0;
                 const group = groupsOf().find((members) => members.includes(low)) as Entry[];
-                caughtBeyond.push(group[0].core.state.orbit);
                 const share = (low.core.state.orbit * reachOf(step)) / high.core.state.orbit;
+                catches.push({ orbit: group[0].core.state.orbit, back: Real.log(share) });
                 for (const member of group.slice(group.indexOf(high))) {
                   member.core.state.orbit *= share;
                   member.before.orbit *= share;
@@ -1299,15 +1327,27 @@ export function formingOf(
         paces.set(entry, isStill ? 0 : (wentBy(entry, widest) / widest) * core.state.orbit);
       }
     }
+    const goneBy = (entry: Entry, hour: number) =>
+      (paces.get(entry) ?? 0) === 0 ? 0 : wentBy(entry, hour);
     const nearing: { low: Entry; high: Entry; apart: number }[] = [];
+    const awaited: { low: Entry; high: Entry; left: number }[] = [];
     for (const [index, high] of entries.slice(1).entries()) {
       const low = entries[index];
       const apart = high.core.state.orbit - low.core.state.orbit;
       const closing = (paces.get(low) ?? 0) - (paces.get(high) ?? 0);
       if (low.core.held || high.core.held) {
         nearing.push(...(low.outer === null ? [{ low, high, apart }] : []));
-      } else if (closing > 0) {
+        awaited.push(...(low.outer === null ? awaitedOf(low, high) : []));
+        continue;
+      }
+      if (closing > 0) {
         sync = Math.min(sync, (SYNC.closing * apart) / closing);
+      }
+      const closedBy = (hour: number) => goneBy(low, hour) - goneBy(high, hour);
+      for (const { left } of awaitedOf(low, high)) {
+        const overAt = (hour: number) => closedBy(hour) / left - 1;
+        const over = overAt(sync);
+        sync = over > 0 ? crossedAt(overAt, [0, sync], [-1, over]) : sync;
       }
     }
     const starts = chains.map((group) => startOf(group));
@@ -1322,11 +1362,16 @@ export function formingOf(
           ? orbit + (paces.get(entry) ?? 0) * hour
           : orbit * moved[at.row][at.column];
       };
+      const goneAt = (entry: Entry) => {
+        const at = along.get(entry);
+        return at === undefined ? goneBy(entry, hour) : Real.log(moved[at.row][at.column]);
+      };
       return Math.max(
         ...moved.map(([first]) => Math.abs(Real.log(first)) / SYNC.drift),
         ...nearing.map(
           ({ low, high, apart }) => (1 - (standsAt(high) - standsAt(low)) / apart) / SYNC.closing,
         ),
+        ...awaited.map(({ low, high, left }) => (goneAt(low) - goneAt(high)) / left),
       );
     });
     sync = together.span;
@@ -1529,7 +1574,7 @@ export function formingOf(
     unborn: unborn.length + small.length,
     merged,
     fallen,
-    caughtBeyond,
+    catches,
     steps,
     end: disk.end,
     cut: isCut,

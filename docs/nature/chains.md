@@ -7,7 +7,8 @@ Tests: `packages/nature/test/riding.test.ts`, `chains.test.ts`, `forming.test.ts
 ## Catching and moving
 
 - Two neighbours whose ratio of periods falls through k:(k−1), k from 2 to 8, are caught when they close in slowly enough: Batygin (2015, his equation 44) asks that (π/2n₂)·|ȧ₁/a₁ − ȧ₂/a₂|·(M/(m₁+m₂))^(4/3)·(k−1)^(−2/9)/(√3|f₁|)^(4/3) be at most 1, n₂ the turn of the outer and f₁ as for moons ([moon-resonances](moon-resonances.md)).
-- Then they are caught by his equation 22 and laid at the commensurability itself. A core alone in the gas is round (Ida and others 2013, their section 3.2), and one in a chain has the stretch of its chain at rest, below. Of the approaches of a third body to a pair at rest, drawn at random and followed by the averaged motion, 54 percent ended caught, where the equation with that stretch expects 49 and with none all; it is too low where it gives less than half, 21 percent expected and 47 caught (computed here). Drawn by disk and pair (`pairDrawOf`; tested).
+- Then they are caught by his equation 22, unless that link would let go at once (`wouldHold`; tested), and laid at the commensurability itself.
+- A core alone in the gas is round (Ida and others 2013, their section 3.2), and one in a chain has the stretch of its chain at rest, below. Of the approaches of a third body to a pair at rest, drawn at random and followed by the averaged motion, 54 percent ended caught, where the equation with that stretch expects 49 and with none all; it is too low where it gives less than half, 21 percent expected and 47 caught (computed here). Drawn by disk and pair (`pairDrawOf`; tested).
 - A chain moves as one: its periods keep their ratios and the distance of its inner member changes as Σm√a(ȧ/a)/Σm√a over its members, their torques over their momenta (derived), those inside the inner edge feeling no torque of migration ([chains-edge](chains-edge.md)).
 
 ## Drawn apart
@@ -43,7 +44,7 @@ Tests: `packages/nature/test/riding.test.ts`, `chains.test.ts`, `forming.test.ts
 
 - Twelve pairs at 3:2, 5:4 and 8:7 followed in full swing wider as said to 16 percent, at stretches up to 0.09 (computed here). At 2:1 the rest changes its side as the stretches grow and Deck and Batygin call it rough. The precession the gas itself forces is left out, as by them.
 - Of 59 pairs drawn at random at 2:1 to 8:7 and followed in full, all that were caught but one held or left as said, and of 60 by the averaged motion all (computed here).
-- Of 120 chains of three and four by the averaged motion, 65 of 68 said to hold held and 40 of 52 said to let go did; of 48 chains of three to five followed in full, 25 of 28 and 11 of 20 (computed here).
+- Of 120 chains by the averaged motion, 65 of 68 said to hold held and 40 of 52 said to let go did; of 48 followed in full, 25 of 28 and 11 of 20 (computed here).
 - Of 129 chains of three and four, drawn at random with the innermost pushed out by an edge, none lets a link go in full. Here 125 hold, by the averaged motion 117 (computed here).
 
 ## Without gas
@@ -57,7 +58,7 @@ Tests: `packages/nature/test/riding.test.ts`, `chains.test.ts`, `forming.test.ts
 - A swing of a chain lets a link go by the bound derived for a pair, where 9 of 20 chains followed in full swung on; none for a chain is known here.
 - Next-but-one members whose ratio is of first order too, as 4:3 times 3:2, pull on each other. That pull is left out: its angle hangs on how the chain came together, and over all such ways it cancels (derived here). Of 60 chains drawn with such a pair near the bound on passing, 48 hold or let go as the averaged motion with that pull says, as many as with it in line (computed here).
 - A swing lets a pair go later than its averaged motion does. Of 300 pairs drawn at 3:2 to 7:6, rounded about as fast as their pulls turn, 273 end alike; 26 open there and hold here, at 0.9 to 5 of 5 e-foldings asked, and one opens here alone. One at 5:4 rounded in 455 orbits opens if begun round and holds here, at 0.4 (computed here).
-- Batygin's equation 44 with its limit of 1 is too strict: followed in full, nearly round pairs of 1 to 20 Earths are caught at 3:2 to 5:4 up to a value of 2.4, and up to 1.4 where the gas rounds five times faster (8 runs each). So in 3 and 5 times the gas 10 and 20 Earths close to 5:4 and merge, where of 8 followed ones all rest at 4:3, and 5 at 5:4 and 3 at 4:3 (computed here).
+- Batygin's equation 44 with its limit of 1 is too strict: followed in full, nearly round pairs of 1 to 20 Earths are caught at 3:2 to 5:4 up to a value of 2.4, and up to 1.4 where the gas rounds five times faster. So in 3 and 5 times the gas 10 and 20 Earths close to 5:4 and merge, where of 8 followed ones all rest at 4:3, and 5 at 5:4 and 3 at 4:3 (computed here).
 - A member let go stands round at once, where one followed in full stays 0.7 to 1.2 percent wide. Where waves and corotation nearly cancel, ours closes again: one pair was caught at 5:4 eleven times, for some 20 thousand years each, the followed one never.
 - The stretch is taken in proportion to the pull at any size, also over 0.1, where the theory ends. There stand bodies under 0.2 Earths inside one of 10 to 30 at 3:2, at 0.1 AU (computed here).
 - At t near 0.15, by the full force 0.17 to 0.2, the pull on the outer member of a 2:1 turns its sign. There a link goes. Of 456 chains drawn as above 11 end so; in full all hold (computed here).
