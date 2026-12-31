@@ -1950,6 +1950,28 @@ const thrownWith = (
   ],
 });
 
+export const THROWN_WITH_MOONS: World[] = [2, 5, 6, 7, 8].map((seed) => ({
+  label: `the moons born with a giant thrown late onto an orbit stretched 0.93, seed ${seed}`,
+  seed,
+  age: 1.01 * COLLIDED,
+  layout: {
+    star: { mass: SUN_MASS },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 2.5 * ASTRONOMICAL_UNIT,
+            mass: 1000 * EARTH_MASS,
+            stretch: 0.93,
+            made: { gas: 0.9 },
+            moves: movedLate({ gas: 0.9, mass: [1000, 1000], units: [2.5, 2.5], stretch: 0.93 }),
+          },
+        ],
+      },
+    ],
+  },
+}));
+
 export const LOOSE_AND_SPENT: World = {
   label: "a moon of ice alone, torn from a planet thrown late onto an orbit stretched 0.984",
   age: 12 * GIGAYEAR,

@@ -4,7 +4,7 @@ import { turnedMean } from "../src/bands.ts";
 import type { GivenSystem } from "../src/given.ts";
 import { airlessHeat, calmOf, warmthOf } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
-import { radiusOf, wrapped } from "../src/interior.ts";
+import { radiusOf, turningOf, wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   BRIGHT_ROCK,
@@ -38,6 +38,7 @@ import { iceAlbedo } from "../src/whiteness.ts";
 import { inThree, partedAt, type ReadTwice, toldOf } from "./pasts.ts";
 import { madeAnew, partsOf, sketched } from "./systems.ts";
 import {
+  COLLIDED,
   DRY_MOONS,
   FROZEN_LATE,
   GATHERED,
@@ -59,6 +60,7 @@ import {
   SLOWED_BY_MOON,
   SMALL_MOONS,
   STEAM_HELD,
+  THROWN_WITH_MOONS,
   type Torn,
   tornMoons,
   WARM_MOONS,
@@ -607,6 +609,29 @@ test("a moon torn from its planet keeps each step it had there", async (t) => {
       assert.ok(pastHeld(torn.label, held, later) > 20);
     });
   }
+});
+
+test("a moon torn from its planet keeps the layers its growth sorted: satellites.md", () => {
+  let sorted = 0;
+  for (const world of THROWN_WITH_MOONS) {
+    const [held, loose] = [1 - 1e-4, 1 + 1e-4].map((part) => laidAs(world, part * COLLIDED));
+    for (const { name, freed, physics } of loose.bodies) {
+      const before = held.bodies.find((body) => body.name === name)?.physics;
+      if (freed === null || before === undefined) {
+        continue;
+      }
+      const label = `${world.label}: ${name}`;
+      for (const part of ["core", "metal", "rock", "ice"] as const) {
+        const [kept, had] = [physics, before].map(({ parting }) => parting?.[part] ?? null);
+        const gap = kept === null || had === null ? Number(kept !== had) : Math.abs(kept - had);
+        assert.ok(gap < 1e-3, `${label}: its ${part} goes from ${had} to ${kept}`);
+      }
+      const [now, then] = [physics, before].map(turningOf);
+      assert.ok(Math.abs(now / then - 1) < 1e-3, `${label}: its inertia from ${then} to ${now}`);
+      sorted += before.parting === undefined ? 0 : 1;
+    }
+  }
+  assert.ok(sorted > 3, `${sorted} moons of sorted layers were torn away`);
 });
 
 test("a moon laid on a stretched orbit has one past of its years by its planet, read before it is torn away or after", async (t) => {

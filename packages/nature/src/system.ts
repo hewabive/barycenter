@@ -1617,13 +1617,17 @@ function laid(world: number, plan: Plan, sought?: "zones" | "doomed"): Laid | Ga
           detail,
         };
         layBody(draft, last, (walks) =>
-          worn(
-            shaped(moon.lot, here, 1, 0, null, walks),
-            moon.lot,
-            1,
+          partedAs(
+            worn(
+              shaped(moon.lot, here, 1, 0, null, walks),
+              moon.lot,
+              1,
+              moment,
+              [],
+              here.around.mass,
+            ),
+            moon.reared,
             moment,
-            [],
-            here.around.mass,
           ),
         );
         draft.absent = !remains(draft.physics);
