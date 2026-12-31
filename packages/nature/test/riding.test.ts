@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { type Linked, restingOf } from "../src/chains.ts";
 import { weakenedOf } from "../src/cores.ts";
 import { SUN_MASS } from "../src/physics.ts";
-import { chainOf, FADES, type Riding, restedOf, riddenOf } from "../src/riding.ts";
+import { chainOf, FADES, keptRides, type Riding, restedOf, riddenOf } from "../src/riding.ts";
 import { type Body, membersOf, stepOf, swungOf, TURN } from "./swung.ts";
 
 const near = (value: number, expected: number, share: number) =>
@@ -402,6 +402,30 @@ test("a link is let go at one hour however long the ride: a chain drawn off at i
     assert.equal(riding.passed, link);
     assert.ok(near(parted, hour, 1e-3), `${parted} for ${hour} in parts`);
   }
+});
+
+test("a chain ridden on begins where it stood, to 1e-12 of its orbits, and one that took in a body and lost it again is not set back to where it stood before that", () => {
+  const { members, paceAt } = breathing(1e-3, 1.3e-2);
+  const ride = riderOf(members, [3], paceAt, [0.03, 0.03]);
+  const steps = [stepOf(3)];
+  const [caught, low, high] = ["caught", "low", "high"].map((name) => ({ name }));
+  const chain = [low, high];
+  const rides = keptRides<{ name: string }>();
+  assert.equal(rides.keptOf(chain, steps), undefined);
+  const stood = ride(2e4);
+  rides.keep(chain, steps, stood);
+  const begun = ride(0, rides.keptOf(chain, steps));
+  for (const [index, { orbit }] of begun.riders.entries()) {
+    assert.ok(near(orbit, stood.riders[index].orbit, 1e-12), `${orbit}`);
+  }
+  rides.part(caught, low);
+  assert.equal(rides.keptOf(chain, steps), stood);
+  rides.keep([caught, ...chain], [stepOf(4), ...steps], ride(4e4));
+  rides.part(caught, low);
+  assert.equal(rides.keptOf(chain, steps), undefined);
+  rides.keep(chain, steps, stood);
+  rides.part(low, high);
+  assert.equal(rides.keptOf(chain, steps), undefined);
 });
 
 const drawnOff = [

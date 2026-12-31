@@ -30,6 +30,32 @@ export interface Riding {
 
 export type ReadAt = (orbits: number[]) => (stretches: number[]) => Drift[];
 
+export function keptRides<Body extends object>() {
+  const rides = new WeakMap<Body, { group: Body[]; steps: Step[]; riding: Riding }>();
+  return {
+    keep: (group: Body[], steps: Step[], riding: Riding) => {
+      const ride = { group, steps, riding };
+      for (const body of group) {
+        rides.set(body, ride);
+      }
+    },
+    keptOf: (group: Body[], steps: Step[]): Riding | undefined => {
+      const ride = rides.get(group[0]);
+      const isLast =
+        ride?.group.length === group.length &&
+        group.every((body, at) => body === ride.group[at] && rides.get(body) === ride) &&
+        steps.every((step, link) => step === ride.steps[link]);
+      return isLast ? ride.riding : undefined;
+    },
+    part: (low: Body, high: Body) => {
+      const ride = rides.get(low);
+      for (const body of ride !== undefined && ride === rides.get(high) ? ride.group : []) {
+        rides.delete(body);
+      }
+    },
+  };
+}
+
 interface Link {
   gap: number;
   out: number;
