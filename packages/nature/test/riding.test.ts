@@ -13,6 +13,7 @@ import {
   riddenOf,
   riddenTogether,
   type Start,
+  turningOf,
 } from "../src/riding.ts";
 import { type Body, membersOf, stepOf, swungOf, TURN } from "./swung.ts";
 
@@ -366,7 +367,7 @@ test("long steps bring a pair where short ones do: one whose stretches answer it
   }
 });
 
-test("a chain stopped on its way rides on from where its members stand, to 1e-12 of their orbits, and ages by the time it was ridden: stopped a hundred times, each at a tenth of the way it was to go, a caught pair and a chain of three are as stretched as when never stopped, to a tenth", () => {
+test("a chain stopped on its way rides on with the angular momentum its members have, to 1e-12, and ages by the time it was ridden: stopped a hundred times, each at a tenth of the way it was to go, a caught pair and a chain of three are as stretched as when never stopped, to a tenth", () => {
   for (const paces of [
     [0, -3e-7],
     [0, -1e-7, -3e-7],
@@ -392,9 +393,8 @@ test("a chain stopped on its way rides on from where its members stand, to 1e-12
         stretch: stretch + part * (ahead.riders[index].stretch - stretch),
       }));
       stood = ride(0, { ...ahead, riders });
-      for (const [index, { orbit }] of riders.entries()) {
-        assert.ok(near(stood.riders[index].orbit, orbit, 1e-12), `${stood.riders[index].orbit}`);
-      }
+      const [before, after] = [riders, stood.riders].map(turningOf);
+      assert.ok(near(after, before, 1e-12), `${after} for ${before}`);
     }
     for (const [index, { stretch }] of ride(whole, ride(0)).riders.entries()) {
       assert.ok(near(stood.riders[index].stretch, stretch, 0.1), `${stood.riders[index].stretch}`);
@@ -402,20 +402,18 @@ test("a chain stopped on its way rides on from where its members stand, to 1e-12
   }
 });
 
-test("what a catch sets back on the ratio the whole chain pays for: the outer bodies move out and all then in, so that the angular momentum of the chain stays to 1e-14 and every other ratio in it to 1e-14", () => {
+test("what a catch or a release sets on or beside the ratio the whole chain pays for: the outer bodies move and all then the other way, so that the angular momentum of the chain stays to 1e-14 and every other ratio in it to 1e-14", () => {
   const stood = [
-    { mass: 3, orbit: 0.06 },
-    { mass: 8, orbit: 0.079 },
-    { mass: 0.02, orbit: 0.1 },
-    { mass: 5, orbit: 0.128 },
+    { mass: 3, orbit: 0.06, stretch: 0.3 },
+    { mass: 8, orbit: 0.079, stretch: 0.01 },
+    { mass: 0.02, orbit: 0.1, stretch: 0.2 },
+    { mass: 5, orbit: 0.128, stretch: 0 },
   ];
-  const momentumOf = (orbits: number[]) =>
-    orbits.reduce((sum, orbit, index) => sum + stood[index].mass * Math.sqrt(orbit), 0);
-  for (const link of [0, 1, 2]) {
-    const { back, orbits } = linkedAt(stood, link, stepOf(3));
-    assert.ok(near(orbits[link + 1] / orbits[link], 1.5 ** (2 / 3), 1e-14), `${orbits}`);
-    const [before, after] = [momentumOf(stood.map(({ orbit }) => orbit)), momentumOf(orbits)];
-    assert.ok(near(after, before, 1e-14), `${after} for ${before}`);
+  for (const [link, stands] of [1, 1 - 1e-6, 1.02].entries()) {
+    const { back, orbits } = linkedAt(stood, link, stepOf(3), stands);
+    assert.ok(near(orbits[link + 1] / orbits[link], stands * 1.5 ** (2 / 3), 1e-14), `${orbits}`);
+    const laid = stood.map((rider, index) => ({ ...rider, orbit: orbits[index] }));
+    assert.ok(near(turningOf(laid), turningOf(stood), 1e-14), `${orbits}`);
     for (const other of [0, 1, 2].filter((one) => one !== link)) {
       const ratio = stood[other + 1].orbit / stood[other].orbit;
       assert.ok(near(orbits[other + 1] / orbits[other], ratio, 1e-14), `${orbits}`);
@@ -690,12 +688,13 @@ test("what all links of a chain tell is what all its members need, to 1e-12, als
     const { place, slow, ...caught } = chain.caughtAt();
     for (const strong of [1, 3, 10]) {
       const slowness = Math.exp(slow);
-      const flow = chain.settledAt(slowness, caught, chain.turningAt(place, slowness), (now) =>
-        members.map(({ pace, rounding }, index) => ({
+      const flow = chain.settledAt(slowness, caught, (now) => ({
+        turning: chain.turningAt(place, slowness),
+        drifts: members.map(({ pace, rounding }, index) => ({
           pace: pace + (index === 0 ? (strong * push * now[index] ** 2) / TURN : 0),
           rounding,
         })),
-      );
+      }));
       const least = Math.min(...members.map(({ rounding }) => rounding));
       fastest = Math.max(fastest, Math.abs(flow.swelling) / least);
       assert.ok(!flow.folded, `${fasts} pushed ${strong} times`);

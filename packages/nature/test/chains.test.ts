@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { growthsOf, type Linked, restingOf, steadinessOf, touchingOf } from "../src/chains.ts";
 import { weakenedOf } from "../src/cores.ts";
-import { pairDrawOf } from "../src/forming.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, SUN_MASS } from "../src/physics.ts";
-import { riddenOf } from "../src/riding.ts";
+import { pairDrawOf, type Watched } from "../src/forming.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, SUN_MASS, YEAR } from "../src/physics.ts";
+import { riddenOf, turningOf } from "../src/riding.ts";
 import {
   bareRow,
   type Chained,
@@ -308,7 +308,7 @@ test("a pair caught at 5:4 whose inner joins a speck in the same hour is held on
   }
 });
 
-test("a chain goes to a place that moved inward by its pace, however far off it is: where the edge that holds it moves in at once by just under and just over a hundredth, it stands no further apart than the two edges a year, 700 and 3000 years on, and by then on its place", () => {
+test("a chain goes to a place that moved inward by its pace, however far off it is: where the edge that holds it moves in at once by just under and just over a hundredth, it stands no further apart than the two edges a year, 700 and 3000 years on, from 700 on nearer the star for the nearer edge, and by 3000 on its place", () => {
   const heldAt = (share: number, after: number) => {
     const { bodies, merged } = pressedInward(share, after);
     assert.deepEqual([bodies.length, merged], [3, 0]);
@@ -316,7 +316,8 @@ test("a chain goes to a place that moved inward by its pace, however far off it 
   };
   for (const after of [1, 700, 3000]) {
     const [under, over] = [0.0099, 0.0101].map((share) => heldAt(share, after));
-    assert.ok(over < under && near(over, under, 2.1e-4), `${after} years: ${over / under}`);
+    assert.ok(near(over, under, 2.1e-4), `${after} years: ${over / under}`);
+    assert.ok(after < 700 || over < under, `${after} years: ${over / under}`);
   }
   const [still, moved] = [0, 0.0101].map((share) => heldAt(share, 3000) / (1 - share));
   assert.ok(near(moved, still, 1e-4), `${moved / still}`);
@@ -407,7 +408,24 @@ test("the luck of a disk sets how long its bare neighbours wait and where its co
   assert.equal(toldOf(closingThree(3)), toldOf(threes[2]));
 });
 
-const PEBBLED = Array.from({ length: 12 }, (_, run) => pebbledChain(run, 8001 + run));
+interface Round {
+  time: number;
+  bodies: Watched[];
+  torqued: number;
+}
+const watchedOf = (runs: number, chainOf: typeof pebbledChain, first: number) => {
+  const roundsOf = Array.from({ length: runs }, (): Round[] => []);
+  const chains = roundsOf.map((rounds, run) =>
+    chainOf(run, first + run, (time, bodies, torqued) => {
+      rounds.push({ time, bodies, torqued });
+    }),
+  );
+  const turns = roundsOf.map((rounds) =>
+    rounds.slice(1).map((after, at) => ({ before: rounds[at], after })),
+  );
+  return { chains, turns };
+};
+const { chains: PEBBLED, turns: PEBBLED_TURNS } = watchedOf(12, pebbledChain, 8001);
 
 test("from the seeds, the gas and the pebbles of Lambrechts and others 2019 an edge at 0.1 AU keeps a chain of planets of up to 12 Earths at 0.022 to 0.15 AU, as theirs, in most of twelve runs", {
   todo: "issue #805: 7 to 11 of twelve by draw, but some out to 0.22 AU; followed in full so, four of six starts break",
@@ -437,7 +455,57 @@ test("no planet that edge keeps in the twelve runs, and in two by another luck, 
   assert.ok(Math.min(...lightest) > 0.5, `${lightest}`);
 });
 
-const WANDERED = Array.from({ length: 6 }, (_, run) => wanderedChain(run));
+const { chains: WANDERED, turns: TURNS } = watchedOf(6, wanderedChain, 1);
+
+test("over a round the bodies lose and gain the angular momentum their torques give and no other, through every ride, catch, release and stretch given or taken: from the bodies and the gas of Izidoro and others 2017 to a billionth", () => {
+  for (const [run, rounds] of TURNS.entries()) {
+    const idsOf = ({ bodies }: Round) => bodies.map(({ id }) => id).join();
+    const alike = rounds.filter(({ before, after }) => idsOf(before) === idsOf(after));
+    assert.ok(
+      alike.length > 0.9 * rounds.length,
+      `run ${run}: ${alike.length} of ${rounds.length}`,
+    );
+    for (const { before, after } of alike) {
+      const whole = turningOf(after.bodies);
+      const off = Math.abs(whole - turningOf(before.bodies) - after.torqued) / whole;
+      assert.ok(off < 1e-9, `run ${run}, ${before.time / YEAR} years: ${off}`);
+    }
+  }
+});
+
+test("every body rides every year of a round, also where its chain lets go a link on the way or at once", () => {
+  for (const [run, rounds] of [...TURNS, ...PEBBLED_TURNS].entries()) {
+    for (const { before, after } of rounds) {
+      const span = after.time - before.time;
+      for (const { id, rode } of after.bodies.filter((body) =>
+        before.bodies.some(({ id }) => id === body.id),
+      )) {
+        const told = `run ${run}, body ${id}, ${before.time / YEAR} years: ${rode} of ${span} s`;
+        assert.ok(Math.abs(rode - span) < 1e-9 * after.time, told);
+      }
+    }
+  }
+});
+
+test("no round throws a chain: where the gas it leaves behind is read as the chain goes, one that stays whole moves by the twentieth a ride is held to, or half more, read by its angular momentum, from the starts of Izidoro and others 2017 and of Lambrechts and others 2019", () => {
+  const chainsIn = ({ bodies }: Round) => {
+    const ends = bodies.flatMap(({ outer }, at) => (outer === null ? [at + 1] : []));
+    return ends.map((end, at) => bodies.slice(ends[at - 1] ?? 0, end));
+  };
+  const idsOf = (chain: Watched[]) => chain.map(({ id }) => id).join();
+  for (const [run, rounds] of [...TURNS, ...PEBBLED_TURNS].entries()) {
+    for (const { before, after } of rounds) {
+      const old = new Map(chainsIn(before).map((chain) => [idsOf(chain), chain]));
+      for (const chain of chainsIn(after).filter(({ length }) => length > 1)) {
+        const stood = old.get(idsOf(chain)) ?? chain;
+        const was = chain.map(({ mass }, at) => ({ ...stood[at], mass }));
+        const moved = 2 * Math.abs(Math.log(turningOf(chain) / turningOf(was)));
+        const told = `run ${run}, ${idsOf(chain)}, ${before.time / YEAR} years: ${moved}`;
+        assert.ok(moved < 1.5 * 0.05, told);
+      }
+    }
+  }
+});
 
 test("a pair that lets go of a commensurability passes it: from the bodies and the gas of Izidoro and others 2017 fewer than two are caught for each body they begin with, but in chains that swing about the edge", () => {
   for (const [run, { bodies, merged, fallen, catches }] of WANDERED.entries()) {

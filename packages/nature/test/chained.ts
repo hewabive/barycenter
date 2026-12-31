@@ -1,7 +1,7 @@
 import { cloudOf } from "../src/cloud.ts";
 import { pressureFallOf } from "../src/cores.ts";
 import type { Dust } from "../src/dust.ts";
-import { type Forming, formingOf, type Given } from "../src/forming.ts";
+import { type Forming, type FormingSetup, formingOf, type Given } from "../src/forming.ts";
 import type { GasDisk } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -48,7 +48,12 @@ const fallOf = (at: (orbit: number) => number, orbit: number) => {
   return low > 0 && high > 0 ? Math.log(low / high) / Math.log((1 + NEAR) / (1 - NEAR)) : 0;
 };
 
-function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
+function chainedIn(
+  quiet: Quiet,
+  start: Start,
+  luck: number,
+  watch: FormingSetup["watch"] = () => {},
+): Chained {
   const { inner, end, viscosity, viscosityAt, surfaceAt, heatAt, stokes, fluxAt } = quiet;
   const { leftAt = () => 1, seen } = quiet;
   const read = (orbit: number, time: number) => ({
@@ -127,7 +132,11 @@ function chainedIn(quiet: Quiet, start: Start, luck: number): Chained {
       },
     }),
   } as unknown as GasDisk;
-  const made = formingOf(disk, SUN_MASS, cloudOf(3), { luck, given: { start, dust, mediumOf } });
+  const made = formingOf(disk, SUN_MASS, cloudOf(3), {
+    luck,
+    given: { start, dust, mediumOf },
+    watch,
+  });
   return { ...made, back };
 }
 
@@ -244,7 +253,7 @@ export function misreadLosses(): { asked: number; most: number } {
 
 const edged = (orbit: number) => (orbit > INNER ? Math.tanh((orbit - INNER) / (0.05 * INNER)) : 0);
 
-export function pebbledChain(run: number, luck = run + 1): Chained {
+export function pebbledChain(run: number, luck = run + 1, watch?: FormingSetup["watch"]): Chained {
   const random = createRandom(run + 1);
   const start = Array.from({ length: 25 }, (_, index) => ({
     mass: 0.01 * EARTH_MASS,
@@ -263,6 +272,7 @@ export function pebbledChain(run: number, luck = run + 1): Chained {
     },
     start,
     luck,
+    watch,
   );
 }
 
@@ -318,7 +328,7 @@ function bitschHeat(r: number, rate: number): number {
   return parts.reduce((sum, [heat, base, shape]) => sum + heat * base ** mu * shape, 0);
 }
 
-export function wanderedChain(run: number, luck = run + 1): Chained {
+export function wanderedChain(run: number, luck = run + 1, watch?: FormingSetup["watch"]): Chained {
   const random = createRandom(run + 1);
   const count = 20 + Math.floor(11 * random.next());
   const masses = Array.from({ length: count }, () => 0.1 + 4.4 * random.next());
@@ -352,6 +362,7 @@ export function wanderedChain(run: number, luck = run + 1): Chained {
     },
     start,
     luck,
+    watch,
   );
 }
 
