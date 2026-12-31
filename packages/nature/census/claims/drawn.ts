@@ -27,10 +27,12 @@ import {
   weightOf,
   wrapped,
 } from "../../src/index.ts";
-import { rockHeatAt } from "../../src/interior.ts";
+import { radiusOf, rockHeatAt } from "../../src/interior.ts";
 import {
+  aloftOf,
   BRIGHT_AIR,
   climateOf,
+  columnOf,
   condensesAt,
   gravityOf,
   litReach,
@@ -325,6 +327,12 @@ const groundUnder = (
   }).heat;
 };
 
+const condensesOver = (physics: Physics, hue: number): number => {
+  const { mass, iron, rock, ice, gas } = physics;
+  const wide = radiusOf(mass, { iron, rock, ice, gas });
+  return condensesAt(mass, wide, hue, aloftOf(physics) * columnOf(mass, wide));
+};
+
 function meltedBy(
   system: Sketch,
   { parent, physics }: Body,
@@ -338,7 +346,7 @@ function meltedBy(
   if (noonBy(physics) > meltingAt(air, steam)) {
     return "noon";
   }
-  const lacked = condensesAt(mass, radius, host.physics.heat, steam) - light;
+  const lacked = condensesOver(physics, host.physics.heat) - light;
   if (air > 0 && lacked < 0) {
     return steam > 0 ? "steam" : "air";
   }

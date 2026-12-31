@@ -25,6 +25,7 @@ import {
   starborn,
   surveySystem,
 } from "../src/index.ts";
+import { condensesAt, shareOf } from "../src/physics.ts";
 import { madeOf } from "../src/probe.ts";
 import { FREEZING } from "../src/solids.ts";
 import { tracedSystem } from "../src/system.ts";
@@ -352,6 +353,31 @@ test("lava whose ocean has frozen lies under steam that still owes its heat, and
   assert.equal(older.cooling, 0);
   assert.equal(older.broken.length, 1);
   assert.match(older.broken[0], /^lava lies where /);
+});
+
+test("lava lies under the steam of planets a third of water in light that lets it rain by the pull of their ground and not by that of their water laid on it", () => {
+  for (const units of [0.1033, 0.1036, 0.1039]) {
+    const label = `2.8 Earths a third of water, at ${units} AU from 0.3 Suns`;
+    const planet = {
+      orbit: units * ASTRONOMICAL_UNIT,
+      mass: 2.8 * EARTH_MASS,
+      made: { gas: 0, water: 0.35 },
+      moons: [],
+    };
+    const layout = { star: { mass: 0.3 * SUN_MASS }, zones: [{ planets: [planet] }] };
+    const plan = planOf({ label, age: GIGAYEAR, layout });
+    const system = tracedSystem(1, plan);
+    const [star, watery] = system.bodies.map(({ physics }) => physics);
+    const { mass, radius, light, air, gases, impacts } = watery;
+    const steam = shareOf({ gases }, "water") * air;
+    assert.ok(light < condensesAt(mass, radius, star.heat, steam), label);
+    assert.ok(impacts !== undefined && impacts !== null, label);
+    watery.impacts = { ...impacts, since: FROZEN_UNDER_STEAM };
+    const tally: Tally = {};
+    const asked = { seed: 1, system, survey: surveySystem(1, plan) };
+    const { broken } = claimed(asked, LAVA.layout, tally, [LAVA]);
+    assert.deepEqual([broken, tally["claim-lava-steam"]], [[], 1], label);
+  }
 });
 
 const MEGAYEAR = GIGAYEAR / 1000;
