@@ -41,12 +41,14 @@ function wholeBy(lot: Lot, course: Course, { share, from, first, struck }: Merge
   }
   const { levels: _, climb, ...own } = course;
   const grown = first && climb !== undefined ? { climb: climbBy(climb, levelsOf(course)[0]) } : {};
+  const isTold = levelsOf(course).some((level) => level.struck !== undefined);
+  const brought = struck ?? (first && isTold ? 0 : lot.struck);
   return {
     lot: {
       ...lot,
       mass: lot.mass * share,
       gas: gasWith(lot.gas, course, share),
-      ...(struck === undefined ? {} : { struck }),
+      ...(brought === undefined ? {} : { struck: brought }),
     },
     share: 1,
     course: { ...own, done: from, ...(first ? grown : { born: from }) },

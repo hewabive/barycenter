@@ -43,6 +43,7 @@ import {
   FROZEN_LATE,
   GATHERED,
   GATHERED_BESIDE,
+  grownAs,
   ICE_GIANT_MOONS,
   LEANING_GIANT,
   LIT_NIGHT,
@@ -383,6 +384,51 @@ test("a planet that waits for its last blow has the past it is later told to hav
   const drowned = held.past.at(-1);
   assert.ok(drowned !== undefined && drowned.open > 0 && last.vent !== undefined);
   assert.ok((last.bands?.open ?? 0) > 0 && last.vent.past[0].heat > 1300);
+});
+
+test("a planet whose last blow comes long after its gas holds none of the heat of that blow before it: gathering.md", () => {
+  const [end, late] = [4e6 * YEAR, 1e8 * YEAR];
+  const cases = [
+    { earths: 0.5, units: 0.6, from: 2e5, hotter: 2 },
+    { earths: 0.01, units: 3, from: 5e5, hotter: 1 },
+  ];
+  for (const { earths, units, from, hotter } of cases) {
+    const grown = grownAs([
+      [from, 0.002, 0, units],
+      [2e6, 0.6 * earths, 0, units],
+      [4e6, earths, 0, units],
+    ]);
+    const { history, mass } = grown;
+    assert.ok(history != null);
+    const readAt = (speed: number, age: number) => {
+      const struck = (speed * speed) / 8;
+      const { orbit, solids, gas } = history;
+      const seat = { orbit, stretch: 0, tilt: 0 };
+      const blow = { mass, whole: 2 * mass, speed, heat: 0 };
+      const mark = { time: late, solids: 2 * solids, gas, from: seat, to: seat, blow };
+      const planet = {
+        ...grown,
+        mass: 2 * mass,
+        told: { ...grown.told, struck },
+        levels: [
+          { time: end, mass: 0.5, gas: 1 },
+          { time: late, mass: 1, gas: 1, struck },
+        ],
+        done: late,
+        moons: [],
+        history: { ...history, marks: [{ ...mark, joined: history }] },
+      };
+      const layout: GivenSystem = { star: { mass: SUN_MASS }, zones: [{ planets: [planet] }] };
+      return sketchSystem(1, { star: null, age, layout }).bodies[1].physics;
+    };
+    const [hard, soft] = [9000, 0];
+    for (const age of [end * (1 + 1e-9), 1e7 * YEAR, late * (1 - 1e-9)]) {
+      const label = `${earths} Earths at ${age / YEAR} years`;
+      assert.deepEqual(readAt(hard, age), readAt(soft, age), label);
+    }
+    const [struck, spared] = [hard, soft].map((speed) => readAt(speed, late * (1 + 1e-9)));
+    assert.ok(struck.heat > hotter * spared.heat, `${struck.heat} and ${spared.heat}`);
+  }
 });
 
 test("a planet whose first stage ends before the first step of the grid keeps one past at whatever later age it is read, and tells the end of that stage once", () => {
