@@ -10,7 +10,7 @@ import {
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { type Disk, FABRYCKY, type Kept, type Ledger } from "./seen.ts";
-import { FEW, whereEmpty } from "./sure.ts";
+import { FEW, unsureEmpty, unsureOf, whereEmpty } from "./sure.ts";
 import {
   daysOf,
   HALVES,
@@ -1181,6 +1181,14 @@ export function whereOf(row: Row, sigma: number): Where {
   const theirs = (row.ours > row.bound[1] ? row.error?.up : row.error?.down) ?? 0;
   const ours = row.over !== undefined ? sigma * row.over : row.ours > 0 ? sigma / row.ours : 0;
   return miss > 2 * Math.hypot(ours, theirs) ? "out" : "near";
+}
+
+export function unsureIn(row: Row, sigma: number): string | null {
+  return row.few !== undefined && row.ours <= 0
+    ? unsureEmpty(row.few, row.bound)
+    : unsureOf({ value: row.ours, sigma }, (drawn) =>
+        whereOf({ ...row, ours: drawn.value }, drawn.sigma),
+      );
 }
 
 export function whereShown(row: Row, sigma: number, tag: Tag): Where | "—" {

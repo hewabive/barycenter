@@ -1,6 +1,13 @@
-import { FEW } from "../forming/sure.ts";
+import { againAmong, FEW, SURE } from "../forming/sure.ts";
 import { type Entry, FLOORS, type Given, type Lit, type Ours } from "./list.ts";
-import { type Where, type Whole, whereAmong, whereIs } from "./verdict.ts";
+import {
+  type Ours as Count,
+  unsureAgainst,
+  type Where,
+  type Whole,
+  whereAmong,
+  whereIs,
+} from "./verdict.ts";
 
 export interface Sheets {
   forming: string;
@@ -23,6 +30,7 @@ export interface Reading {
   beside?: number;
   span?: [number, number];
   where: Where | null;
+  unsure?: string | null;
   told?: string;
 }
 
@@ -62,6 +70,7 @@ const LEAST_TO_MOST = "least to most";
 const SCATTER = "scatter";
 const ERROR = "error";
 const UNDER = "under ";
+const UNSURE = ", unsure ";
 const DISKS = 96;
 const YOUNG_STARS = 1500;
 const OF_MIDDLE = 1.25;
@@ -126,6 +135,16 @@ function whereNamed(cell: string): Where | null {
   return cell;
 }
 
+function judgedIn(cell: string): Pick<Reading, "where" | "unsure"> {
+  const [where, unsure = null] = cell.split(UNSURE);
+  return { where: whereNamed(where), unsure };
+}
+
+const judgedBy = (ours: Count, theirs: Whole): Pick<Reading, "where" | "unsure"> => ({
+  where: whereIs(ours, theirs),
+  unsure: unsureAgainst(ours, theirs),
+});
+
 function formedOf(sheet: string, ours: Extract<Ours, { sheet: "forming" | "stars" }>): Reading {
   const cell = rowIn(sheet, ours.row, "Row");
   const value = numberOf(cell("Ours"));
@@ -153,15 +172,14 @@ function formedOf(sheet: string, ours: Extract<Ours, { sheet: "forming" | "stars
     theirs: known,
     ours: `${cell("Ours")}${none ? ", " : " ± "}${cell("σ")}`,
     factor: most === undefined ? over : value / Number(most),
-    where: unlike
-      ? null
+    ...(unlike
+      ? { where: null, told: NOT_ALIKE }
       : ours.whole === undefined
-        ? whereNamed(cell("Where"))
-        : whereIs(
+        ? judgedIn(cell("Where"))
+        : judgedBy(
             none ? { value, scatter: 0, few: sigma } : { value, scatter: sigma / value },
             ours.whole,
-          ),
-    ...(unlike ? { told: NOT_ALIKE } : {}),
+          )),
   };
 }
 
@@ -317,7 +335,7 @@ function censusOf(
     theirs: wholeShown(theirs),
     ours: `${shown(value)}, ${counted} of ${among}`,
     factor: value / theirs.value,
-    where: whereIs(
+    ...judgedBy(
       { value, scatter: counted > 0 ? 1 / Math.sqrt(counted) : 0, few: FEW / among },
       theirs,
     ),
@@ -337,7 +355,7 @@ function pairsOf(sheet: string, range: string): Reading {
     theirs: measured,
     ours: `${cell("S_bin")}, ${cell("Hosts with one")} hosts`,
     factor: value / middle,
-    where: whereIs({ value, scatter: value > 0 ? error / value : 0, few: error }, theirs),
+    ...judgedBy({ value, scatter: value > 0 ? error / value : 0, few: error }, theirs),
   };
 }
 
@@ -354,11 +372,13 @@ function likeOf(sheet: string): Reading {
     };
   }
   const share = Number(all[2]);
+  const hits = Math.round((share / 100) * Number(all[1]));
   return {
     theirs: "one system",
     ours: `${all[2]} percent of ${all[1]} Suns`,
     factor: null,
     where: share > 0 ? "within" : "out",
+    unsure: againAmong(hits),
   };
 }
 
@@ -449,14 +469,15 @@ const missOf = ({ factor, beside = factor ?? 0 }: Reading) =>
 const byHold = (one: Told, two: Told) =>
   one.entry.grade.localeCompare(two.entry.grade) || missOf(two) - missOf(one);
 
-function verdictOf(entry: Entry, { where, told }: Reading, holder: Told | null): string {
+function verdictOf(entry: Entry, { where, told, unsure }: Reading, holder: Told | null): string {
   const plain = entry.grade === "D" ? NOT_JUDGED : (spentAs(entry) ?? told ?? where ?? NOT_COUNTED);
+  const beside = plain === where && typeof unsure === "string" ? `${UNSURE}${unsure}` : "";
   const early =
     holder !== null &&
     entry.asks === "population" &&
     entry.floor > holder.entry.floor &&
     plain === where;
-  return early ? `too early (\`${holder.entry.id}\`)` : plain;
+  return early ? `too early (\`${holder.entry.id}\`)` : `${plain}${beside}`;
 }
 
 export function boardOf(list: Entry[], sheets: Sheets): Board {
@@ -521,7 +542,7 @@ export function floorLine({ floor, holder, rows }: Board): string {
   const others = rows.filter(
     ({ entry, verdict }) =>
       entry.floor === floor &&
-      verdict === "out" &&
+      verdict.startsWith("out") &&
       HOLDS.includes(entry.grade) &&
       entry !== holder.entry,
   );
@@ -529,7 +550,19 @@ export function floorLine({ floor, holder, rows }: Board): string {
     others.length === 0
       ? ""
       : `; out there too: ${others.map(({ entry }) => `\`${entry.id}\``).join(", ")}`;
-  return `The lowest floor with a miss of grade A or B is ${floor}, ${FLOORS[floor - 1]}, held by \`${holder.entry.id}\` of grade ${holder.entry.grade}${beside}.`;
+  return `The lowest floor with a miss of grade A or B is ${floor}, ${FLOORS[floor - 1]}, held by \`${holder.entry.id}\` of grade ${holder.entry.grade}${typeof holder.unsure === "string" ? `${UNSURE}${holder.unsure}` : ""}${beside}.`;
+}
+
+export function unsureLine({ rows }: Board): string {
+  const asked = rows.filter(
+    ({ entry, where, unsure }) =>
+      where !== null && unsure !== undefined && entry.grade !== "D" && spentAs(entry) === null,
+  );
+  const isEarly = ({ verdict, where }: Told) => !verdict.startsWith(where ?? DASH);
+  const [judged, early] = [asked.filter((told) => !isEarly(told)), asked.filter(isEarly)];
+  const unsureAmong = (some: Told[]) => some.filter(({ unsure }) => typeof unsure === "string");
+  const named = unsureAmong(judged).map(({ entry }) => `\`${entry.id}\``);
+  return `Beside a verdict stands unsure, with how likely it is, where other disks or systems laid by the same law would give it again less than ${100 * SURE} percent of the time, by the error of ours alone. Asked of the rows read from the sheets of disks and from the census: of the ${judged.length} judged here ${named.length} ${named.length === 1 ? "is" : "are"} unsure${named.length === 0 ? "" : `, ${named.join(", ")}`}; of the ${early.length} too early to judge ${unsureAmong(early).length} would be. A row that is out holds its floor though it be unsure: out or near, ours lies beyond the bound.`;
 }
 
 export function freeLine({ rows }: Board): string {

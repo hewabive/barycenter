@@ -28,6 +28,7 @@ import {
   scoreOf,
   type Tag,
   tagOf,
+  unsureIn,
   whereOf,
   whereShown,
 } from "../forming/rows.ts";
@@ -52,6 +53,7 @@ import {
   starJudgedOf,
   starLinesOf,
 } from "../forming/stars.ts";
+import { SURE } from "../forming/sure.ts";
 import {
   basisNow,
   carriedText,
@@ -530,6 +532,8 @@ function errorShown({ error }: Row): string {
 const sigmaShown = ({ few }: Row, sigma: number) =>
   few !== undefined ? `under ${shown(few)}` : Number.isFinite(sigma) ? shown(sigma) : "—";
 
+const unsureShown = (unsure: string | null) => (unsure === null ? "" : `, unsure ${unsure}`);
+
 const toldBy = (tags: Tag[]) => tags.filter((tag) => tag === "told").length;
 
 function pageOf(
@@ -542,7 +546,11 @@ function pageOf(
 ): string {
   const { rows, tags, sigmas, score, spread } = judged;
   const wheres = rows.map((row, index) => whereShown(row, sigmas[index], tags[index]));
+  const unsures = rows.map((row, index) =>
+    wheres[index] === "—" ? null : unsureIn(row, sigmas[index]),
+  );
   const counted = rows.map((row, index) => countedOf(row, tags[index]));
+  const unsure = unsures.filter((one, index) => counted[index] && one !== null).length;
   const among = (where: string) =>
     wheres.filter((one, index) => counted[index] && one === where).length;
   const scored = counted.filter((one) => one).length;
@@ -552,7 +560,7 @@ function pageOf(
     "",
     "## Score",
     "",
-    `Each row is held to the published data: their value within a factor of two, or their published span. Where theirs count planets a star over all of Kepler's primaries, close pairs among them, and ours stand round lone Suns, theirs runs from what they print to what lone stars would have by Moe and Kratter 2021, and ours is held within a factor of two of either end. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. A row that counts none has for its σ the most that none leaves likely at 95 percent, three over the disks it counted, and is out where that lies below its bound and near where it does not. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. Each row is tagged for this layout: input where the layout drew from its data, so its pass proves nothing and it is not counted; held where nothing the layout draws from used its data; beside where the layout was made with it in sight; told where theirs is only reckoned, so ours stands beside it, held to nothing and not counted. A row the layout gives no value is shown with —, not counted. \`${LAYOUTS[layout].command} --compare <sha>\` sets this score beside the sheet of a commit.`,
+    `Each row is held to the published data: their value within a factor of two, or their published span. Where theirs count planets a star over all of Kepler's primaries, close pairs among them, and ours stand round lone Suns, theirs runs from what they print to what lone stars would have by Moe and Kratter 2021, and ours is held within a factor of two of either end. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. A row that counts none has for its σ the most that none leaves likely at 95 percent, three over the disks it counted, and is out where that lies below its bound and near where it does not. Beside a verdict stands unsure, with how likely it is, where other disks laid by the same law would give it again less than ${100 * SURE} percent of the time: ours drawn about its value by its σ, that σ growing as the root of a count does, the bound and their error held. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. Each row is tagged for this layout: input where the layout drew from its data, so its pass proves nothing and it is not counted; held where nothing the layout draws from used its data; beside where the layout was made with it in sight; told where theirs is only reckoned, so ours stands beside it, held to nothing and not counted. A row the layout gives no value is shown with —, not counted. \`${LAYOUTS[layout].command} --compare <sha>\` sets this score beside the sheet of a commit.`,
     "",
     "| Score | Value | σ | What is counted |",
     "| --- | ---: | ---: | --- |",
@@ -560,6 +568,7 @@ function pageOf(
     `| \`miss\` | ${shown(score.miss)} | ${shown(spread.miss)} | mean over the ${scored} counted rows of the absolute ln of ours over theirs, over the nearer end where theirs runs between two, a factor of ${shown(Math.exp(score.miss))} |`,
     `| \`near\` | ${among("near")} |  | counted rows beyond their bounds by less than twice their σ |`,
     `| \`out\` | ${among("out")} |  | counted rows beyond their bounds by more than twice their σ |`,
+    `| \`unsure\` | ${unsure} |  | counted rows whose verdict other disks would give again less than ${100 * SURE} percent of the time |`,
     `| \`input\` | ${inputs} |  | rows this layout drew from, shown and not counted |`,
     `| \`told\` | ${toldBy(tags)} |  | rows theirs only reckon, shown and not counted |`,
     "",
@@ -572,7 +581,7 @@ function pageOf(
       const issue = issueOf(row, layout);
       const named = wheres[index] !== "out" ? "" : issue === undefined ? "—" : `#${issue}`;
       const value = (number: number) => (Number.isFinite(number) ? shown(number) : "—");
-      return `| \`${row.id}\` | ${value(row.ours)} | ${sigmaShown(row, sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${tags[index]} | ${named} | ${row.says} |`;
+      return `| \`${row.id}\` | ${value(row.ours)} | ${sigmaShown(row, sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]}${unsureShown(unsures[index])} | ${tags[index]} | ${named} | ${row.says} |`;
     }),
     ...valuelessLines(judged),
     "",
@@ -806,7 +815,11 @@ function starPageOf(
 ): string {
   const { rows, tags, sigmas, score, spread } = judged;
   const wheres = rows.map((row, index) => whereShown(row, sigmas[index], tags[index]));
+  const unsures = rows.map((row, index) =>
+    wheres[index] === "—" ? null : unsureIn(row, sigmas[index]),
+  );
   const counted = rows.map((row, index) => countedOf(row, tags[index]));
+  const unsure = unsures.filter((one, index) => counted[index] && one !== null).length;
   const among = (where: string) =>
     wheres.filter((one, index) => counted[index] && one === where).length;
   const scored = counted.filter((one) => one).length;
@@ -817,7 +830,7 @@ function starPageOf(
     "",
     "## Score",
     "",
-    `Each row is held to published data by the mass of the star, as the rows of the sheet of Sun disks are: their value within a factor of two, or their published span; out when beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks of each star combined in ln with their error where they give one, and near when beyond by less. A row that counts none has for its σ the most that none leaves likely at 95 percent, three over the disks it counted, and is out where that lies below its bound and near where it does not. A row counts the bodies round the readings of stars it names, a star on its main sequence or as a subgiant, a red giant or a giant burning helium, the mean of them where it names several, standing for a bin of the stars of its work by their masses and stages, and counts the companions its work counts. Masses are true masses, where radial velocities give the least, and a planet is seen by its own radius, with no eye of a survey. Each row is tagged for this layout as on the sheet of Sun disks: input where the layout drew from its data, not counted; held where nothing it draws from used its data; beside where it was made with them in sight. An out row names its open issue, or — if there is none.`,
+    `Each row is held to published data by the mass of the star, as the rows of the sheet of Sun disks are: their value within a factor of two, or their published span; out when beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks of each star combined in ln with their error where they give one, and near when beyond by less. A row that counts none has for its σ the most that none leaves likely at 95 percent, three over the disks it counted, and is out where that lies below its bound and near where it does not. Beside a verdict stands unsure, with how likely it is, where other disks laid by the same law would give it again less than ${100 * SURE} percent of the time: ours drawn about its value by its σ, that σ growing as the root of a count does, the bound and their error held. A row counts the bodies round the readings of stars it names, a star on its main sequence or as a subgiant, a red giant or a giant burning helium, the mean of them where it names several, standing for a bin of the stars of its work by their masses and stages, and counts the companions its work counts. Masses are true masses, where radial velocities give the least, and a planet is seen by its own radius, with no eye of a survey. Each row is tagged for this layout as on the sheet of Sun disks: input where the layout drew from its data, not counted; held where nothing it draws from used its data; beside where it was made with them in sight. An out row names its open issue, or — if there is none.`,
     "",
     "| Score | Value | σ | What is counted |",
     "| --- | ---: | ---: | --- |",
@@ -825,6 +838,7 @@ function starPageOf(
     `| \`miss\` | ${shown(score.miss)} | ${shown(spread.miss)} | mean over the ${scored} counted rows of the absolute ln of ours over theirs, over the nearer end where theirs runs between two, a factor of ${shown(Math.exp(score.miss))} |`,
     `| \`near\` | ${among("near")} |  | counted rows beyond their bounds by less than twice their σ |`,
     `| \`out\` | ${among("out")} |  | counted rows beyond their bounds by more than twice their σ |`,
+    `| \`unsure\` | ${unsure} |  | counted rows whose verdict other disks would give again less than ${100 * SURE} percent of the time |`,
     `| \`input\` | ${inputs} |  | rows this layout drew from, shown and not counted |`,
     "",
     "## Rows",
@@ -835,7 +849,7 @@ function starPageOf(
     ...rows.map((row, index) => {
       const issue = issueOf(row, layout);
       const named = wheres[index] !== "out" ? "" : issue === undefined ? "—" : `#${issue}`;
-      return `| \`${row.id}\` | ${row.covers.map(readingNamed).join(", ")} | ${value(row.ours)} | ${sigmaShown(row, sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${tags[index]} | ${named} | ${row.says} |`;
+      return `| \`${row.id}\` | ${row.covers.map(readingNamed).join(", ")} | ${value(row.ours)} | ${sigmaShown(row, sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]}${unsureShown(unsures[index])} | ${tags[index]} | ${named} | ${row.says} |`;
     }),
     ...valuelessLines(judged),
     "",

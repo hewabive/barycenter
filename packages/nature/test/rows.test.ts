@@ -16,6 +16,7 @@ import {
   spreadOver,
   tagOf,
   targetsOf,
+  unsureIn,
   valleyOf,
   whereOf,
   whereShown,
@@ -33,6 +34,7 @@ import {
 } from "../forming/seen.ts";
 import { apartOf } from "../forming/sized.ts";
 import { READINGS, starJudgedOf, starTargetsOf } from "../forming/stars.ts";
+import { SURE } from "../forming/sure.ts";
 import { HALVES, type Ties, untied } from "../forming/tie.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -108,13 +110,20 @@ test("a row that counts none is out only where three over the disks it counted l
       "module",
       [],
     );
-    return new Map(rows.map((row) => [row.id, { few: row.few ?? 0, where: whereOf(row, 0) }]));
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        { few: row.few ?? 0, where: whereOf(row, 0), unsure: unsureIn(row, 0) },
+      ]),
+    );
   };
   const [few, many] = [none(300, 1200), none(1200, 1200)];
   near(few.get("bryant")?.few ?? 0, 3 / 1200);
   assert.equal(few.get("bryant")?.where, "near");
+  assert.equal(few.get("bryant")?.unsure, "none counted");
   near(many.get("bryant")?.few ?? 0, 3 / 4800);
   assert.equal(many.get("bryant")?.where, "out");
+  assert.equal(many.get("bryant")?.unsure, null);
   near(few.get("kiefer-brown")?.few ?? 0, 3 / 4800);
   assert.equal(few.get("kiefer-brown")?.where, "out");
   assert.equal(few.get("grether-brown")?.where, "within");
@@ -127,6 +136,47 @@ test("a row that counts none is out only where three over the disks it counted l
   assert.ok(hot !== undefined);
   near(hot.few ?? 0, 3 / 200);
   assert.equal(whereOf(hot, 0), "near");
+});
+
+test("a verdict is unsure where counts drawn anew by the same law give another more than once in twenty", () => {
+  const [stars, theirs] = [1000, 0.1];
+  const verdictOf = (count: number) => {
+    const row: Row = {
+      id: "probe",
+      theirs,
+      shown: String(theirs),
+      bound: [theirs / 2, theirs * 2],
+      error: null,
+      issues: {},
+      says: "probe",
+      ours: count / stars,
+    };
+    const sigma = Math.sqrt(count) / stars;
+    return { where: whereOf(row, sigma), unsure: unsureIn(row, sigma) };
+  };
+  const againAt = (count: number) => {
+    const { where } = verdictOf(count);
+    const chances = Array.from({ length: 4 * count }, () => 0);
+    chances[0] = Math.exp(-count);
+    for (let drawn = 1; drawn < chances.length; drawn++) {
+      chances[drawn] = (chances[drawn - 1] * count) / drawn;
+    }
+    return chances.reduce(
+      (sum, chance, drawn) => sum + (verdictOf(drawn).where === where ? chance : 0),
+      0,
+    );
+  };
+  for (const count of [100, 170, 185, 195, 205, 225, 240, 260, 300]) {
+    const [{ unsure }, again] = [verdictOf(count), againAt(count)];
+    const told = unsure === null ? null : Number.parseInt(unsure, 10) / 100;
+    assert.ok(
+      told === null ? again > SURE - 0.02 : again < SURE + 0.02 && Math.abs(told - again) < 0.05,
+      `${count}: ${unsure}, drawn anew ${again}`,
+    );
+  }
+  assert.equal(verdictOf(100).unsure, null);
+  assert.equal(verdictOf(300).unsure, null);
+  assert.notEqual(verdictOf(195).unsure, null);
 });
 
 test("a power whose sign turns is judged by what it makes over its span and not by its logarithm", () => {

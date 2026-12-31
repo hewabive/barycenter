@@ -19,7 +19,14 @@ import {
 } from "../yardstick/held.ts";
 import { type Entry, FLOORS, LIST } from "../yardstick/list.ts";
 import { ASKS } from "../yardstick/sheet.ts";
-import { boardOf, floorLine, freeLine, linesOf, type Sheets } from "../yardstick/table.ts";
+import {
+  boardOf,
+  floorLine,
+  freeLine,
+  linesOf,
+  type Sheets,
+  unsureLine,
+} from "../yardstick/table.ts";
 
 const SOURCES = new URL("../../../docs/sources.md", import.meta.url);
 const REGIONS = new URL("../../../docs/nature/disk-regions.md", import.meta.url);
@@ -394,9 +401,38 @@ test("a widened error, a bound and a count of none are judged as they are", () =
     entryOf("few", 3, { ours: census({ value: 0.09, low: 0.05, high: 0.14 }) }),
     entryOf("rare", 3, { ours: census({ value: 0.004, low: 0.002, high: 0.006 }) }),
   ];
-  assert.deepEqual(verdictsOf(list), { low: "near", none: "near", few: "out", rare: "near" });
+  assert.deepEqual(verdictsOf(list), {
+    low: "near",
+    none: "near",
+    few: "out",
+    rare: "near, unsure none counted",
+  });
   const [, none] = boardOf(list, SHEETS).rows;
   assert.equal(none.factor, 2);
+});
+
+test("an unsure row holds its floor as any row that is out, says so beside its verdict, and is only counted while too early", () => {
+  const unsure = (sheet: string, row: string, chance: string) =>
+    sheet
+      .split("\n")
+      .map((line) =>
+        line.startsWith(`| \`${row}\``) ? line.replace(" out |", ` out, unsure ${chance} |`) : line,
+      )
+      .join("\n");
+  const forming = unsure(unsure(FORMING, "lower", "60 %"), "high", "80 %");
+  const board = boardOf([entryOf("low", 3), entryOf("lower", 3), entryOf("high", 4)], {
+    ...SHEETS,
+    forming,
+  });
+  assert.deepEqual(
+    board.rows.map(({ verdict }) => verdict),
+    ["out", "out, unsure 60 %", "too early (`lower`)"],
+  );
+  assert.match(floorLine(board), /held by `lower` of grade A, unsure 60 %; out there too: `low`/);
+  assert.match(
+    unsureLine(board),
+    /of the 2 judged here 1 is unsure, `lower`; of the 1 too early to judge 1 would be\./,
+  );
 });
 
 test("a system like ours is told as possible once a forming sheet counts it", () => {
@@ -406,7 +442,8 @@ test("a system like ours is told as possible once a forming sheet counts it", ()
   const line = (share: string) =>
     `- Like the Solar System, of 4000 Suns: 5 % with a giant; ${share} % with all three.`;
   assert.equal(toldBy(line("0.10")).verdict, "within");
-  assert.equal(toldBy(line("0.00")).verdict, "out");
+  assert.equal(toldBy(line("0.05")).verdict, "within, unsure 86 %");
+  assert.equal(toldBy(line("0.00")).verdict, "out, unsure none counted");
 });
 
 test("a planet of the gate meets its measured bound when one of its waters does, and a guard is no measurement", () => {

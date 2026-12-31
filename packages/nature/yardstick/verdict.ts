@@ -1,4 +1,4 @@
-import { FEW, whereEmpty } from "../forming/sure.ts";
+import { FEW, unsureEmpty, unsureOf, whereEmpty } from "../forming/sure.ts";
 
 export interface Whole {
   value: number;
@@ -54,6 +54,14 @@ export function whereIs({ value: ours, scatter, few = 0 }: Ours, theirs: Whole):
   const miss = above ? Math.log(ours / most) : Math.log(least / ours);
   const known = above ? Math.log(high / value) : low > 0 ? Math.log(value / low) : Infinity;
   return miss > SIGMAS * Math.hypot(scatter, known) ? "out" : "near";
+}
+
+export function unsureAgainst(ours: Ours, theirs: Whole): string | null {
+  return ours.value <= 0
+    ? unsureEmpty(ours.few ?? 0, boundOf(theirs))
+    : unsureOf({ value: ours.value, sigma: ours.value * ours.scatter }, ({ value, sigma }) =>
+        whereIs({ ...ours, value, scatter: value > 0 ? sigma / value : 0 }, theirs),
+      );
 }
 
 const wholeOf = ({ share, error, up = error }: Share): Whole => ({

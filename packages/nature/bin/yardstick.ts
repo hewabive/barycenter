@@ -22,7 +22,14 @@ import {
 } from "../yardstick/held.ts";
 import { LIST } from "../yardstick/list.ts";
 import { readIn } from "../yardstick/regions.ts";
-import { boardOf, floorLine, freeLine, linesOf, type Sheets } from "../yardstick/table.ts";
+import {
+  boardOf,
+  floorLine,
+  freeLine,
+  linesOf,
+  type Sheets,
+  unsureLine,
+} from "../yardstick/table.ts";
 import { formingReach } from "./reach.ts";
 import { READ, YARDSTICK_PATH } from "./sheets.ts";
 import { bounded, watchedWorker } from "./watch.ts";
@@ -89,6 +96,8 @@ function madeNow(): { sheet: string; floor: string } {
     codeLine(sheets),
     "",
     floor,
+    "",
+    unsureLine(board),
     "",
     freeLine(board),
     "",
