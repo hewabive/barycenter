@@ -327,8 +327,11 @@ export function pointsOf(history: History, wet: number[]): GatheredPoint[] {
   const { growth, joinings, since, orbit, solids, gas, marks } = history;
   const grown = growth
     .filter(({ time }) => time <= since)
-    .map((entry) => {
-      const met = joinings.filter((joining) => joining.time <= entry.time);
+    .map((entry, at) => {
+      const isBefore = growth[at + 1]?.time === entry.time;
+      const met = joinings.filter(({ time }) =>
+        isBefore ? time < entry.time : time <= entry.time,
+      );
       const held = met.reduce((sum, { joined }) => sum + joined.solids, solidsIn(entry));
       const water = met.reduce(
         (sum, { joined }) => sum + wetOf(joined, Number.POSITIVE_INFINITY, wet),
@@ -341,12 +344,23 @@ export function pointsOf(history: History, wet: number[]): GatheredPoint[] {
   const after = [{ time: since, orbit, stretch: 0, solids, gas, water: shareOf(water, solids) }];
   let last = since;
   for (const [at, mark] of marks.entries()) {
+    let held = at === 0 ? solids : marks[at - 1].solids;
     if (growth.length > 0) {
       const swept = sweptIn(growth, last, mark.time);
       water += waterIn(swept, wet);
+      held += swept.reduce((sum, mass) => sum + mass, 0);
       last = mark.time;
     }
     if (mark.joined !== undefined) {
+      const { time, from } = mark;
+      after.push({
+        time,
+        orbit: from.orbit,
+        stretch: from.stretch,
+        solids: held,
+        gas: at === 0 ? gas : marks[at - 1].gas,
+        water: shareOf(water, held),
+      });
       water += heldWetOf(mark.joined, mark.time, wet);
     }
     if (mark.time !== marks[at + 1]?.time) {

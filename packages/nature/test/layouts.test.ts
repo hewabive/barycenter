@@ -357,6 +357,49 @@ test("a system told by its seed and plan tells how each zone the module laid gat
   assert.ok(read > 0 && listed > 0);
 });
 
+const LAST_HOUR = 1 - 1e-9;
+test("the record of a zone tells a merger as a step: just before it both hold their own solids and ice, just after it one holds those of both: gathering.md", () => {
+  const read = { gas: 0, later: 0 };
+  for (const seed of [1, 2, 3, 4, 5]) {
+    for (const { record } of gatheringsOf(seed, { star: null })) {
+      if (record === null) {
+        continue;
+      }
+      const { end, bodies } = record;
+      const brought = new Map<
+        string,
+        { into: number; time: number; solids: number; ice: number }
+      >();
+      for (const { fate, points } of bodies) {
+        if (fate.kind !== "joined") {
+          continue;
+        }
+        const { into, time } = fate;
+        const then = points[points.length - 1];
+        assert.ok(then.time <= time, `seed ${seed}, at ${time / YEAR} years`);
+        const { solids, ice } = brought.get(`${into} at ${time}`) ?? { solids: 0, ice: 0 };
+        const whole = { solids: solids + then.solids, ice: ice + then.solids * then.water };
+        brought.set(`${into} at ${time}`, { into, time, ...whole });
+      }
+      for (const { into, time, solids, ice } of brought.values()) {
+        const { points } = bodies[into];
+        const [before, after] = [LAST_HOUR, 2 - LAST_HOUR].map((part) =>
+          gatheredThen(points, time * part),
+        );
+        const label = `seed ${seed}, into ${into} at ${time / YEAR} years`;
+        assert.ok(before && after, label);
+        const gained = (after.solids - before.solids - solids) / after.solids;
+        const wetter =
+          (after.solids * after.water - before.solids * before.water - ice) / after.solids;
+        assert.ok(Math.abs(gained) < SAME_WATER, `${label}: ${gained} of its solids`);
+        assert.ok(Math.abs(wetter) < SAME_WATER, `${label}: ${wetter} of its solids is ice`);
+        read[time <= end ? "gas" : "later"] += 1;
+      }
+    }
+  }
+  assert.ok(read.gas > 20 && read.later > 5, JSON.stringify(read));
+});
+
 const SMALL_GAIN = 0.03;
 
 test("a body that stands as the gas ends weighs at a tenth and at half of its growth what the record of its zone holds, and stands on the orbit it holds then: climb.md", () => {
@@ -401,8 +444,6 @@ test("a body that stands as the gas ends weighs at a tenth and at half of its gr
 
 const COLDEST_BAND = 25;
 const READ_AGES = Array.from({ length: 48 }, (_, at) => 5e3 * 1.2 ** at * YEAR);
-const LAST_HOUR = 1 - 1e-9;
-
 test("a belt of the module holds the ice its planetesimals gathered: never more than solids hold at the coldest its place was while the gas lasted, to its last hour, but for the ice of seeds laid back there: feeding.md, baking.md", () => {
   const seen = { dry: 0, icy: 0 };
   for (const seed of SEEDS) {

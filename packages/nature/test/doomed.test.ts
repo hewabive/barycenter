@@ -44,7 +44,6 @@ interface Story {
 
 const GIVEN = 1;
 const WATCHED = 2000 * MILLION;
-const STEPPED = 80;
 const DOUBLED = { least: 1 / 2, most: 4 / 3 };
 
 function watching(growths: Gathering[][]): Feeding {
@@ -145,7 +144,7 @@ const standsFrom = ({ points }: GatheredBody, end: number): number =>
     ? (points.find(({ time, solids }) => time > end && solids >= DOOMED_LEAST)?.time ?? Number.NaN)
     : points[0].time;
 
-const MADE = [STEPPED, 22];
+const MADE = [80, 22];
 const SEEDS = [...MADE, GIVEN];
 
 const readAt = (seed: number, age: number): Reading => {
@@ -199,9 +198,9 @@ function unboundedIn(value: unknown, path: string): string[] {
     : [];
 }
 
-function endsStanding(seeds: number[]): Set<string> {
+test("a body its system will lose stands in every hour from the first in which it holds a hundredth of an Earth to its end, and in none after", () => {
   const kinds = new Set<string>();
-  for (const seed of seeds) {
+  for (const seed of SEEDS) {
     const { bodies, readings } = storyOf(seed);
     for (const { label, age, lost } of readings) {
       const ends = bodies.flatMap(({ points, fate }) => {
@@ -223,18 +222,7 @@ function endsStanding(seeds: number[]): Set<string> {
       }
     }
   }
-  return kinds;
-}
-
-test("a body its system will lose stands in every hour from the first in which it holds a hundredth of an Earth to its end, and in none after", () => {
-  const kinds = endsStanding(SEEDS.filter((seed) => seed !== STEPPED));
   assert.ok(kinds.has("joined") && kinds.has("drawn") && kinds.size > 2, `${[...kinds]}`);
-});
-
-test("so does one that a merger in the gas lifts over that hundredth", {
-  todo: "the record tells such a merger as a slow growth from the entry before it",
-}, () => {
-  assert.ok(endsStanding([STEPPED]).has("joined"));
 });
 
 test("a body that is thrown out, falls onto its star or is drawn in stands to the hour of its end and not past it", () => {
@@ -435,9 +423,6 @@ test("on both sides of the hour its gas ends a system holds the same planets, on
   }
 });
 
-const lastBefore = ({ points }: GatheredBody, time: number) =>
-  points.findLast((point) => point.time < time)?.solids ?? Number.NaN;
-
 test("a body that is struck and gathered whole and the one that takes it both stand just before the blow, each as heavy as its last doubling tells it (feeding.md), and after it one with the solids their records hold", () => {
   let read = 0;
   for (const seed of MADE) {
@@ -466,8 +451,7 @@ test("a body that is struck and gathered whole and the one that takes it both st
     assert.ok(!after.has(heaviest.name), label);
     const light = bodies.find(({ fate }) => fate.kind === "joined" && fate.time === at);
     assert.ok(light?.fate.kind === "joined", label);
-    const { points } = light;
-    const holds = [points[points.length - 1].solids, lastBefore(bodies[light.fate.into], at)];
+    const holds = [light, bodies[light.fate.into]].map((line) => solidsBefore(line, at));
     const held = solidsOf(whole) / (holds[0] + holds[1]) - 1;
     assert.ok(Math.abs(held) < 1e-3, `${label}: ${held}`);
     for (const [which, body] of [one, two].entries()) {

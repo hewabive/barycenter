@@ -10,14 +10,14 @@ export function gatheredThen(points: GatheredPoint[], time: number): GatheredPoi
   }
   const [from, to] = [points[next - 1], points[next]];
   const share = (time - from.time) / (to.time - from.time);
-  const between = (key: "orbit" | "stretch" | "solids" | "gas") =>
+  const between = (key: Exclude<keyof GatheredPoint, "time">) =>
     from[key] + share * (to[key] - from[key]);
   return {
-    ...from,
     time,
     orbit: between("orbit"),
     stretch: between("stretch"),
     solids: between("solids"),
     gas: between("gas"),
+    water: between("water"),
   };
 }
