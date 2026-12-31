@@ -23,6 +23,7 @@ import {
   type Target,
 } from "./rows.ts";
 import type { Disk, Kept } from "./seen.ts";
+import { FEW } from "./sure.ts";
 
 export interface Reading {
   suns: number;
@@ -140,6 +141,7 @@ export interface StarTarget extends Target {
 
 export interface StarRow extends StarTarget {
   ours: number;
+  few?: number;
 }
 
 export interface StarJudged {
@@ -687,6 +689,14 @@ function rowsFrom(targets: StarTarget[], tallies: Tally[][], picks: number[][]):
         return value;
       }),
     );
+  const orFew: Mean = (field, readings) => {
+    const value = mean(field, readings);
+    const counted = readings.flatMap((one) => {
+      const at = READINGS.indexOf(one);
+      return picks[at].filter((index) => !Number.isNaN(tallies[at][index][field]));
+    });
+    return value > 0 ? value : FEW / counted.length;
+  };
   let fitted: number | undefined;
   const slope = () => {
     if (fitted === undefined) {
@@ -703,7 +713,10 @@ function rowsFrom(targets: StarTarget[], tallies: Tally[][], picks: number[][]):
     }
     return fitted;
   };
-  return targets.map((target) => ({ ...target, ours: target.oursOf(mean, slope) }));
+  return targets.map((target) => {
+    const ours = target.oursOf(mean, slope);
+    return { ...target, ours, ...(ours === 0 ? { few: target.oursOf(orFew, slope) } : {}) };
+  });
 }
 
 const meanTold = (values: number[]) => meanOf(values.filter((value) => !Number.isNaN(value)));

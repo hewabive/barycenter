@@ -6,6 +6,7 @@ import {
   conservedOf,
   countedOf,
   issueOf,
+  judgedOf,
   likeSunOf,
   linesOf,
   type Row,
@@ -93,6 +94,39 @@ test("a row is out only beyond its bound by more than twice its σ, theirs and o
   assert.equal(whereOf(row(2.4, 0), 0.01), "out");
   assert.equal(whereOf(row(2.4, 0), 0.3), "near");
   assert.equal(whereOf(row(2.4, 0.2), 0.01), "near");
+});
+
+test("a row that counts none is out only where three over the disks it counted lies below its bound", () => {
+  const none = (read: number, disks: number) => {
+    const bare = Array.from({ length: disks }, () => diskOf([]));
+    const some = bare.map(
+      (disk, seed): Disk =>
+        seed < read ? { ...disk, read: { bodies: [], seen: unseen(), flaws: [] } } : disk,
+    );
+    const { rows } = starJudgedOf(
+      READINGS.map(() => some),
+      "module",
+      [],
+    );
+    return new Map(rows.map((row) => [row.id, { few: row.few ?? 0, where: whereOf(row, 0) }]));
+  };
+  const [few, many] = [none(300, 1200), none(1200, 1200)];
+  near(few.get("bryant")?.few ?? 0, 3 / 1200);
+  assert.equal(few.get("bryant")?.where, "near");
+  near(many.get("bryant")?.few ?? 0, 3 / 4800);
+  assert.equal(many.get("bryant")?.where, "out");
+  near(few.get("kiefer-brown")?.few ?? 0, 3 / 4800);
+  assert.equal(few.get("kiefer-brown")?.where, "out");
+  assert.equal(few.get("grether-brown")?.where, "within");
+  const { rows } = judgedOf(
+    Array.from({ length: 200 }, () => diskOf([])),
+    "module",
+    [],
+  );
+  const hot = rows.find(({ id }) => id === "hot");
+  assert.ok(hot !== undefined);
+  near(hot.few ?? 0, 3 / 200);
+  assert.equal(whereOf(hot, 0), "near");
 });
 
 test("a power whose sign turns is judged by what it makes over its span and not by its logarithm", () => {

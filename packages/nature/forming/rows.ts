@@ -10,6 +10,7 @@ import {
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { type Disk, FABRYCKY, type Kept, type Ledger } from "./seen.ts";
+import { FEW, whereEmpty } from "./sure.ts";
 import {
   daysOf,
   HALVES,
@@ -45,6 +46,7 @@ export interface Sides {
 
 export interface Row extends Target {
   ours: number;
+  few?: number;
 }
 
 export interface Score {
@@ -1128,6 +1130,27 @@ function valuesOf(found: Disk[]): Map<string, number> {
   return values;
 }
 
+function fewOf(found: Disk[]): Map<string, number> {
+  const [each, seen] = [found, readIn(found)].map(({ length }) => FEW / length);
+  const starsIn = (group: number[]) =>
+    found.filter(({ iron }) => group.includes(metalBinOf(iron))).length;
+  return new Map([
+    ...["giants-300", "giants-30"].map((id): [string, number] => [id, 100 * each]),
+    ...ORBIT_GROUPS.map((group): [string, number] => [
+      idOf("orbit", group),
+      (100 * each) / (ORBIT_BINS.width * group.length),
+    ]),
+    ...METAL_GROUPS.map((group): [string, number] => [
+      idOf("iron", group),
+      (100 * FEW) / starsIn(group),
+    ]),
+    ...["hot", "free-jupiters", "free"].map((id): [string, number] => [id, each]),
+    ...HSU.rates.flatMap((rates, band) =>
+      rates.map((_, bin): [string, number] => [`hsu-${HSU.sizes[band]}-${HSU.periods[bin]}`, seen]),
+    ),
+  ]);
+}
+
 export function rowsOf(found: Disk[], targets: Target[]): Row[] {
   const values = valuesOf(found);
   return targets.map((target) => ({ ...target, ours: values.get(target.id) ?? Number.NaN }));
@@ -1151,6 +1174,9 @@ export function whereOf(row: Row, sigma: number): Where {
   const miss = missOf(row);
   if (miss === 0) {
     return "within";
+  }
+  if (row.few !== undefined && row.ours <= 0) {
+    return whereEmpty(row.few, row.bound[0]);
   }
   const theirs = (row.ours > row.bound[1] ? row.error?.up : row.error?.down) ?? 0;
   const ours = row.over !== undefined ? sigma * row.over : row.ours > 0 ? sigma / row.ours : 0;
@@ -1259,7 +1285,11 @@ export function spreadOver(
 
 export function judgedOf(found: Disk[], layout: LayoutName, drawn: number[][]): Judged {
   const targets = targetsOf(found.map(({ iron }) => iron));
-  const rows = rowsOf(found, targets);
+  const few = fewOf(found);
+  const rows = rowsOf(found, targets).map((row): Row => {
+    const most = few.get(row.id);
+    return row.ours === 0 && most !== undefined ? { ...row, few: most } : row;
+  });
   const tags = rows.map(({ id }) => tagOf(layout, id));
   return {
     rows,

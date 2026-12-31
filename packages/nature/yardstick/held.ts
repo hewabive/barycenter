@@ -1,16 +1,9 @@
 import { foundOf, type Host, hostOf, type Looked, SUN } from "../forming/seen.ts";
+import { FEW } from "../forming/sure.ts";
 import { DAY, EARTH_RADIUS, GRAVITY, SUN_MASS, SUN_RADIUS, YEAR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import type { Standing } from "./regions.ts";
-import {
-  FEW,
-  type Found,
-  type Ours,
-  type Where,
-  type Whole,
-  whereIs,
-  whereOver,
-} from "./verdict.ts";
+import { type Found, type Ours, type Where, type Whole, whereIs, whereOver } from "./verdict.ts";
 
 export type Body = Pick<Looked, "orbit" | "stretch" | "tilt" | "node"> & { radius: number };
 

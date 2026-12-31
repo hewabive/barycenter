@@ -1,3 +1,5 @@
+import { FEW, whereEmpty } from "../forming/sure.ts";
+
 export interface Whole {
   value: number;
   low: number;
@@ -27,7 +29,6 @@ export type Where = "within" | "near" | "out";
 
 const FACTOR = 2;
 const SIGMAS = 2;
-export const FEW = 3;
 const RANK: Where[] = ["within", "near", "out"];
 
 const lower = (one: Where, two: Where) => RANK[Math.min(RANK.indexOf(one), RANK.indexOf(two))];
@@ -43,7 +44,7 @@ export function whereIs({ value: ours, scatter, few = 0 }: Ours, theirs: Whole):
     return "within";
   }
   if (ours <= 0) {
-    return few < least ? "out" : "near";
+    return whereEmpty(few, least);
   }
   const { value, low, high } = theirs;
   const above = ours > most;

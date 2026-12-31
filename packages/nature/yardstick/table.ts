@@ -1,5 +1,6 @@
+import { FEW } from "../forming/sure.ts";
 import { type Entry, FLOORS, type Given, type Lit, type Ours } from "./list.ts";
-import { FEW, type Where, type Whole, whereAmong, whereIs } from "./verdict.ts";
+import { type Where, type Whole, whereAmong, whereIs } from "./verdict.ts";
 
 export interface Sheets {
   forming: string;
@@ -60,6 +61,7 @@ const OVER = "ours over theirs";
 const LEAST_TO_MOST = "least to most";
 const SCATTER = "scatter";
 const ERROR = "error";
+const UNDER = "under ";
 const DISKS = 96;
 const YOUNG_STARS = 1500;
 const OF_MIDDLE = 1.25;
@@ -128,6 +130,7 @@ function formedOf(sheet: string, ours: Extract<Ours, { sheet: "forming" | "stars
   const cell = rowIn(sheet, ours.row, "Row");
   const value = numberOf(cell("Ours"));
   const sigma = numberOf(cell("σ"));
+  const none = cell("σ").startsWith(UNDER);
   const theirs = cell("Theirs");
   const single = Number(theirs);
   const most = theirs.match(/^0, under ([\d.]+)$/)?.[1];
@@ -148,13 +151,16 @@ function formedOf(sheet: string, ours: Extract<Ours, { sheet: "forming" | "stars
   const unlike = ours.unlike !== undefined && cell("What is counted").includes(ours.unlike);
   return {
     theirs: known,
-    ours: `${cell("Ours")} ± ${cell("σ")}`,
+    ours: `${cell("Ours")}${none ? ", " : " ± "}${cell("σ")}`,
     factor: most === undefined ? over : value / Number(most),
     where: unlike
       ? null
       : ours.whole === undefined
         ? whereNamed(cell("Where"))
-        : whereIs({ value, scatter: sigma / value }, ours.whole),
+        : whereIs(
+            none ? { value, scatter: 0, few: sigma } : { value, scatter: sigma / value },
+            ours.whole,
+          ),
     ...(unlike ? { told: NOT_ALIKE } : {}),
   };
 }
