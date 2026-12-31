@@ -1522,18 +1522,14 @@ export const CHASING_AT_RIM: World[] = [
   },
 }));
 
-export const GIVEN_GIANTS: World = {
-  label: "planets of 318, 95 and 17 Earths at 5.2, 9.6 and 30 AU",
+const giantsOf = (label: string, told: { orbit: number; mass: number; gas: number }[]): World => ({
+  label,
   age: 4.5 * GIGAYEAR,
   layout: {
     star: { mass: SUN_MASS },
     zones: [
       {
-        planets: [
-          { orbit: 5.2, mass: 318, gas: 0.93 },
-          { orbit: 9.6, mass: 95, gas: 0.8 },
-          { orbit: 30, mass: 17, gas: 0.15 },
-        ].map(({ orbit, mass, gas }) => ({
+        planets: told.map(({ orbit, mass, gas }) => ({
           orbit: orbit * ASTRONOMICAL_UNIT,
           mass: mass * EARTH_MASS,
           made: { gas },
@@ -1542,7 +1538,18 @@ export const GIVEN_GIANTS: World = {
       },
     ],
   },
-};
+});
+
+export const GIVEN_GIANTS = giantsOf("planets of 318, 95 and 17 Earths at 5.2, 9.6 and 30 AU", [
+  { orbit: 5.2, mass: 318, gas: 0.93 },
+  { orbit: 9.6, mass: 95, gas: 0.8 },
+  { orbit: 30, mass: 17, gas: 0.15 },
+]);
+
+export const FEEDING_GIANTS = giantsOf(
+  "four planets of 1500 Earths at 1.5 to 4.7 AU",
+  [1.5, 2.2, 3.2, 4.7].map((orbit) => ({ orbit, mass: 1500, gas: 0.95 })),
+);
 
 export const BELT_EDGES = [2, 3.2].map((units) => units * ASTRONOMICAL_UNIT);
 

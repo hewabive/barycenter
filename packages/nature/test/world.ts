@@ -15,10 +15,10 @@ import { densityOf, EARTH_MASS, GRAVITY } from "../src/physics.ts";
 import { INTACT_MOST, LARGE_MOST, unitOf } from "../src/strike.ts";
 import { gatheringsOf, recordFor } from "../src/system.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
-import type { Body } from "../src/types.ts";
+import type { Body, Physics } from "../src/types.ts";
 import { oligarchsOf } from "./oligarchs.ts";
 import { eatenSince, sketched, struckAt, surveyed } from "./systems.ts";
-import { besideStar, lowMooned, planOf } from "./worlds.ts";
+import { besideStar, HELD_BY_MOONS, lowMooned, planOf } from "./worlds.ts";
 
 export interface Taken {
   earths: number;
@@ -59,11 +59,15 @@ function bidOf(system: Sketch, body: Body): number {
     : held.year(held.from) / (held.lock?.(held.from) ?? 1);
 }
 
-export const GIVEN = { from: 201, merged: 221, low: 261, to: 266 };
+export const GIVEN = { from: 201, merged: 221, low: 261, held: 267, to: 268 };
+const HELD = HELD_BY_MOONS.slice(-2);
 
 export function planFor(seed: number): Plan {
   if (seed < GIVEN.from) {
     return { star: null };
+  }
+  if (seed >= GIVEN.held) {
+    return planOf(HELD[seed - GIVEN.held]);
   }
   if (seed >= GIVEN.low) {
     return planOf(lowMooned(seed));
@@ -75,6 +79,23 @@ export function planFor(seed: number): Plan {
         age: 4.5 * GIGAYEAR,
         layout: { star: { mass: SUN_MASS }, zones: [{ planets: oligarchsOf(seed) }] },
       };
+}
+
+const isMerged = ({ mass, before = [], lock }: Physics) =>
+  before.length > 0 && mass > 0.2 * EARTH_MASS && lock === undefined;
+
+const spinIn = (body: Body, bodies: Body[]) => heldBy(body, bodies) / unitOf(body.physics);
+
+export function spunOf(seeds: number[]): number[] {
+  return seeds.flatMap((seed) => {
+    const { bodies } = surveySystem(seed, { ...planFor(seed), age: 0.2 * GIGAYEAR });
+    return bodies.flatMap((body) => {
+      const star = body.parent === null ? null : bodies[body.parent];
+      const circles = star !== null && starborn(star.physics) && !starborn(body.physics);
+      const rocky = circles && !wrapped(body.physics) && !icyIn(body.physics);
+      return rocky && isMerged(body.physics) ? [spinIn(body, bodies)] : [];
+    });
+  });
 }
 
 export function takenOf(seeds: number[]): Taken {
@@ -143,9 +164,8 @@ export function takenOf(seeds: number[]): Taken {
         assert.ok(whole || most < DOUBLE * born, `${label} is a pair too heavy`);
         if (!icy) {
           heaviest = Math.max(heaviest, most / physics.mass);
-          const merged = physics.before !== undefined && physics.before.length > 0;
-          if (merged && physics.mass > 0.2 * EARTH_MASS && physics.lock === undefined) {
-            spins.push(heldBy(young, once) / unitOf(physics));
+          if (isMerged(physics)) {
+            spins.push(spinIn(young, once));
           }
           const mooned = earthy(physics) && largeMoon({ mass: most }) ? 1 : 0;
           earths += earthy(physics) ? 1 : 0;

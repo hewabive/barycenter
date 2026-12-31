@@ -18,7 +18,7 @@ import { yieldOf } from "../src/tides.ts";
 import type { Disk } from "../src/types.ts";
 import { spread } from "./spread.ts";
 import { grownSince, sketched, sprungSince, surveyed } from "./systems.ts";
-import { FALLS_LATE, planOf } from "./worlds.ts";
+import { FALLS_LATE, FEEDING_GIANTS, planOf } from "./worlds.ts";
 
 export interface Wrecks {
   born: number;
@@ -197,17 +197,18 @@ const standingOf = (disk: Disk, mass: number): number =>
 
 const gatheredOf = ({ mass, lost }: Pick<Body["physics"], "mass" | "lost">) => mass + lost;
 
-export function cradlesOf(seeds: number[]): Cradles {
+export function cradlesOf(seeds: number[], planAt = madeAt): Cradles {
   let cradles = 0;
   let tipped = 0;
   let heavy = 0;
   for (const seed of seeds) {
-    const late = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
-    const grown = [late.age, 2e8 * YEAR, 1e7 * YEAR].map((age) => surveyed(seed, { ...late, age }));
+    const old = 4.5 * GIGAYEAR;
+    const late = planAt(old);
+    const grown = [old, 2e8 * YEAR, 1e7 * YEAR].map((age) => surveyed(seed, planAt(age)));
     const settledPoses = sketched(seed, late).bodies;
     const recorded = gatheringsOf(seed, late).flatMap(({ record }) => record?.bodies ?? []);
     for (const years of [2e6, 3.5e6, 5e6, 2e8]) {
-      const plan = { star: SUN_MASS, age: years * YEAR };
+      const plan = planAt(years * YEAR);
       const system = surveyed(seed, plan);
       const drawn = sketched(seed, plan);
       for (const body of system.bodies) {
@@ -284,6 +285,20 @@ export function cradlesOf(seeds: number[]): Cradles {
   return { cradles, tipped, heavy };
 }
 
+export const CRADLES = Array.from({ length: 48 }, (_, at) => at + 45);
+
+export async function heldCradles(seeds: number[]): Promise<void> {
+  const made = await spread<Cradles>(new URL(import.meta.url), "cradlesOf", seeds, 2);
+  const parts = [...made, cradlesOf([1, 2], (age) => planOf(FEEDING_GIANTS, age))];
+  const sum = (key: keyof Cradles) => parts.reduce((total, part) => total + part[key], 0);
+  const cradles = sum("cradles");
+  const tipped = sum("tipped");
+  const heavy = sum("heavy");
+  assert.ok(heavy > 10, `${heavy} disks of planets of Saturn's mass`);
+  assert.ok(cradles > 20, `${cradles} disks`);
+  assert.ok(tipped > 0.5 * cradles, `${tipped} of them lean once their system has settled`);
+}
+
 function lastsOf(moon: number, host: Body["physics"], from: number): number {
   const { mass, radius, ice, tide = null } = host;
   const drawn = Math.sqrt(GRAVITY * (mass + moon)) * radius ** 5;
@@ -321,14 +336,10 @@ export function heldNested(seeds: number[]): void {
   }
 }
 
-const WINDOW = Array.from({ length: 60 }, (_, at) => at + 1);
-export const FIRST = [
-  11, 35, 47, 48, 39, 60, 54, 52, 30, 9, 32, 33, 26, 36, 43, 17, 25, 14, 37, 20, 53, 44, 3, 58, 46,
-  23, 29, 28, 1, 16, 18, 24,
-];
-export const REST = WINDOW.filter((seed) => !FIRST.includes(seed));
+const WRECKS = Array.from({ length: 60 }, (_, at) => at + 1);
 
-export function wrecksThrough(seeds: number[]): Promise<Wrecks[]> {
+export function wrecksThrough(third: number): Promise<Wrecks[]> {
+  const seeds = WRECKS.filter((seed) => seed % 3 === third);
   return spread<Wrecks>(new URL(import.meta.url), "wrecksOf", seeds, 3);
 }
 

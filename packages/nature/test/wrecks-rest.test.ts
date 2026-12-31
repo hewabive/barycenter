@@ -1,6 +1,6 @@
 import { test } from "node:test";
-import { heldWrecks, REST, wrecksThrough } from "./rings.ts";
+import { heldWrecks, wrecksThrough } from "./rings.ts";
 
-test("a ring is the wreck of a moon: it comes late, thins and is gone, and a moon there after the first look is told where it came from: the rest of the seeds", async () => {
-  heldWrecks(await wrecksThrough(REST));
+test("a ring is the wreck of a moon: it comes late, thins and is gone, and a moon there after the first look is told where it came from: the last third of the seeds", async () => {
+  heldWrecks(await wrecksThrough(2));
 });

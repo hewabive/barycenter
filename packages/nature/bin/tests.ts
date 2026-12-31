@@ -23,12 +23,12 @@ export const GROUPS: Group[] = [
     files: ["nitrogen", "orders", "probe", "real", "rings", "skeleton"],
   },
   { threads: 1, alone: 3, kept: 20, files: ["pairs"] },
-  { threads: 1, alone: 3, kept: 20, files: ["coldworlds", "cradles"] },
+  { threads: 1, alone: 3, kept: 20, files: ["coldworlds", "taken"] },
   {
     threads: 2,
     alone: 3,
     kept: 20,
-    files: ["docs", "embryos", "ground", "redox", "taken", "turning"],
+    files: ["docs", "embryos", "ground", "redox", "taken-first", "turning"],
   },
   {
     threads: 1,
@@ -110,11 +110,16 @@ export const GROUPS: Group[] = [
   { threads: 1, alone: 3, kept: 20, files: ["dusty", "wrecks"] },
   { threads: 1, alone: 3, kept: 20, files: ["wrecks-rest"] },
   { threads: 1, kept: 20, files: ["glacials", "infall", "steam"] },
-  { threads: 1, alone: 3, kept: 20, files: ["taken-rest"] },
+  { threads: 1, alone: 3, kept: 20, files: ["taken-rest", "taken-spins"] },
   { threads: 1, alone: 3, kept: 20, files: ["past-rest"] },
   { threads: 1, alone: 3, kept: 8, files: ["days", "regions-feeds"] },
   { threads: 1, alone: 3, kept: 8, files: ["forming", "water"] },
   { threads: 1, kept: 20, files: ["glacials-edge"] },
+  { threads: 1, alone: 3, kept: 20, files: ["cradles"] },
+  { threads: 1, alone: 3, kept: 20, files: ["cradles-rest"] },
+  { threads: 1, alone: 3, kept: 20, files: ["taken-second"] },
+  { threads: 1, alone: 3, kept: 20, files: ["taken-third"] },
+  { threads: 1, alone: 3, kept: 20, files: ["wrecks-second"] },
   {
     threads: 1,
     kept: 30,
@@ -163,6 +168,7 @@ export const STAYING: string[] = [
   "relief",
   "rings",
   "taken",
+  "taken-first",
   "turning",
 ];
 
