@@ -12,12 +12,14 @@ import {
   iceWarmth,
   MELT_SPAN,
   MELT_WARMTH,
+  mixedJoules,
   mixedState,
   plainOf,
   SEA_WARMTH,
   type Shell,
   type State,
   seaState,
+  stonyJoules,
   stonyState,
   sumOf,
   THAW_SPAN,
@@ -73,6 +75,7 @@ interface Topped {
 interface Node {
   pool: Pool | Shell;
   stateAt: (joules: number) => State;
+  joulesAt: (heat: number) => number;
   outer: number;
   middle: number;
   below: number;
@@ -95,7 +98,8 @@ const CONTACT = 1e-6;
 const EVEN = 1e-3;
 const LID_TURN = Math.PI / (2 * Math.SQRT2);
 const CLOSE_HEAT = 1e-2;
-const TURNS = 12;
+const TURNS = 24;
+const PARTINGS = 24;
 const SHED = 0.25;
 const SPENT = 1e-3;
 const LIDS = { rounds: 4, close: 0.2, turn: 2 };
@@ -244,6 +248,22 @@ function leavingFrom(body: Hot, last: Node, heat: number, edge: Edge): number {
   return area / ((crust + Math.min(radius - bed, grown)) / 2 / conduct + 1 / outward);
 }
 
+function partOf(moves: number[], heats: number[], pushedAt: (part: number) => number): number {
+  const most = moves.reduce(
+    (least, move, at) => (move < 0 ? Math.min(least, heats[at] / (-2 * move)) : least),
+    1,
+  );
+  if (!(pushedAt(most) > 0)) {
+    return most;
+  }
+  let [low, high] = [0, most];
+  for (let parting = 0; parting < PARTINGS; parting++) {
+    const middle = (low + high) / 2;
+    [low, high] = pushedAt(middle) > 0 ? [low, middle] : [middle, high];
+  }
+  return high;
+}
+
 function settle(body: Hot, nodes: Node[], edge: Edge): number {
   const { span } = edge;
   const { ground } = edge.top;
@@ -278,10 +298,25 @@ function settle(body: Hot, nodes: Node[], edge: Edge): number {
     for (let at = count - 2; at >= 0; at--) {
       heats[at] += upper[at] * heats[at + 1];
     }
+    const stood = states.map(({ heat }) => heat);
+    const moves = stood.map((heat, at) => heats[at] - heat);
+    const pushedAt = (part: number) => {
+      let pushed = 0;
+      for (let at = 0; at < count; at++) {
+        const heat = stood[at] + part * moves[at];
+        const last = at === count - 1;
+        const over = heat - (last ? ground : stood[at + 1] + part * moves[at + 1]);
+        const apart = moves[at] - (last ? 0 : moves[at + 1]);
+        pushed +=
+          (moves[at] * (nodes[at].joulesAt(heat) - old[at])) / span +
+          (last ? leaving : leads[at]) * over * apart;
+      }
+      return pushed;
+    };
+    off = Math.max(...moves.map(Math.abs));
+    const part = off < CLOSE_HEAT ? 1 : partOf(moves, stood, pushedAt);
     for (let at = 0; at < count; at++) {
-      const { heat, holds } = states[at];
-      joules[at] = Math.max(joules[at] / 2, joules[at] + holds * (heats[at] - heat));
-      off = Math.max(off, Math.abs(heats[at] - heat));
+      joules[at] = nodes[at].joulesAt(stood[at] + part * moves[at]);
     }
     if (off < CLOSE_HEAT) {
       break;
@@ -321,6 +356,7 @@ export function conducted(
     nodes.push({
       pool: core,
       stateAt: (joules) => ({ heat: joules / holds, melt: 0, holds }),
+      joulesAt: (heat) => heat * holds,
       outer: heart,
       middle: heart / 2,
       below: 0,
@@ -329,7 +365,8 @@ export function conducted(
   }
   const nodeOf = ({ shell, middle, outer, melts }: Laid, icy: boolean): Node => {
     const stateAt = (joules: number) => (icy ? mixedState : stonyState)(shell, melts, joules);
-    return { pool: shell, stateAt, middle, outer, below: 0, above: 0 };
+    const joulesAt = (heat: number) => (icy ? mixedJoules : stonyJoules)(shell, melts, heat);
+    return { pool: shell, stateAt, joulesAt, middle, outer, below: 0, above: 0 };
   };
   const [rocky, icy] = [stones.map((at) => nodeOf(at, false)), mixes.map((at) => nodeOf(at, true))];
   nodes.push(...rocky, ...icy);
@@ -355,6 +392,7 @@ export function conducted(
     nodes.push({
       pool: sea,
       stateAt: (joules) => seaState(sea.mass, joules),
+      joulesAt: (heat) => mixedJoules({ iron: 0, rock: 0, ice: sea.mass }, THAWED, heat),
       outer: radius,
       middle: (bed + radius) / 2,
       below: melt > 0 ? 0 : ((radius - bed) * heat) / (2 * ICE_CONDUCT),

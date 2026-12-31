@@ -7,7 +7,16 @@ import { formingOf } from "../src/forming.ts";
 import type { Gathering } from "../src/gathering.ts";
 import { SULFUR_EARTH, SULFUR_MOST } from "../src/heat.ts";
 import { blowsOf, type Growing, hotOf, hotThrough, type Past, widthsOf } from "../src/hotgrowth.ts";
-import { contentAt, iceWarmth, type Make, massOf, mixedState, plainOf } from "../src/melts.ts";
+import {
+  contentAt,
+  iceWarmth,
+  type Make,
+  massOf,
+  mixedJoules,
+  mixedState,
+  plainOf,
+  THAWED,
+} from "../src/melts.ts";
 import { joulesIn, laidOut, started, wholeOf } from "../src/parting.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
 import * as Real from "../src/real.ts";
@@ -272,6 +281,40 @@ test("a layer of rock and ice under a hot sea, from 10^-16 to a hundredth of a p
     const { heat } = mixedState(layer, melts, layer.joules);
     assert.ok(heat > 2700 && heat < hot + 300, `${share} of the planet: ${heat} K`);
     assert.ok(Math.abs((joulesIn(body) + body.lost) / held - 1) < 1e-12, `${share}`);
+  }
+});
+
+test("layers of rock and ice that reach their thaw together under a sea end a step of 3 to 300,000 years between the coldest and the hottest about them, and all heat is found again: parting.md", () => {
+  const mass = 7e22;
+  const radius = widthsOf(ICY)(mass);
+  const [wet, cold, warm] = [1.5e22, 270, 310];
+  const top = topOf({ mass, radius, wet, flow: 450, lit: 98, wrapped: true });
+  const mix = (ice: number) => ({ iron: 0.4 * ice, rock: 0.88 * ice, ice, joules: 0, spent: 0 });
+  for (let level = -8; level <= 0; level++) {
+    const ice = 2.5e22 * Real.pow(10, level / 4);
+    for (const years of [3, 30, 300, 3e3, 3e4, 3e5]) {
+      const body = started(0);
+      const bare = { iron: 1e21, rock: 2.2e21, ice: 0 };
+      body.stones = Array.from({ length: 8 }, () => ({
+        ...bare,
+        joules: plainOf(bare) * cold,
+        spent: 0,
+      }));
+      body.mixes = [...Array.from({ length: 10 }, () => mix(ice / 40)), mix(ice), mix(2.5e21)];
+      body.sea = { mass: wet, joules: contentAt({ iron: 0, rock: 0, ice: wet }, THAWED + 0.01) };
+      const layout = laidOut(body, radius);
+      for (const [at, { shell, melts }] of layout.mixes.entries()) {
+        shell.joules = mixedJoules(shell, melts, at < 11 ? cold : warm);
+      }
+      const held = joulesIn(body);
+      conducted(body, layout, radius, years * YEAR, top);
+      const label = `${ice} kg of ice in ${years} years`;
+      for (const { shell, melts } of layout.mixes) {
+        const { heat } = mixedState(shell, melts, shell.joules);
+        assert.ok(heat > cold - 0.01 && heat < warm, `${label}: ${heat} K`);
+      }
+      assert.ok(Math.abs((joulesIn(body) + body.lost) / held - 1) < 1e-12, label);
+    }
   }
 });
 

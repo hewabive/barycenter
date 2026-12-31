@@ -85,6 +85,19 @@ export function mixedState(shell: Shell, thaw: number, joules: number): State {
       };
 }
 
+export function mixedJoules(make: Make, thaw: number, heat: number): number {
+  const frozen = Math.min(heat, thaw);
+  const melt = Math.max(0, Math.min(1, (heat - thaw) / THAW_SPAN));
+  const over = Math.max(0, heat - thaw - THAW_SPAN);
+  const wet = iceWarmth(frozen) + ICE_LATENT * melt + SEA_WARMTH * over;
+  return plainOf(make) * heat + make.ice * wet;
+}
+
+export function stonyJoules(make: Make, start: number, heat: number): number {
+  const melt = Math.max(0, Math.min(1, (heat - start) / MELT_SPAN));
+  return plainOf(make) * heat + make.rock * MELT_WARMTH * melt;
+}
+
 export function stonyState(shell: Shell, start: number, joules: number): State {
   const plain = plainOf(shell);
   const over = joules - plain * start;
