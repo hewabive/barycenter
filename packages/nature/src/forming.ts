@@ -47,6 +47,7 @@ import {
   crossedAt,
   type Drift,
   keptRides,
+  linkedAt,
   type Rider,
   type Riding,
   restedOf,
@@ -831,10 +832,12 @@ export function formingOf(
     }
   };
   const opened = new Map<Entry, Step>();
-  const cut = (group: Entry[], link: number) => {
-    const low = group[link];
-    rides.part(low, group[link + 1]);
+  const parted = new Map<Entry, { high: Entry; orbit: number }>();
+  const cut = (group: Entry[], link: number, chain = group) => {
+    const [low, high] = group.slice(link);
+    rides.part(low, high);
     opened.set(low, low.outer as Step);
+    parted.set(low, { high, orbit: chain[0].core.state.orbit });
     low.outer = null;
     low.loose = 0;
   };
@@ -930,16 +933,18 @@ export function formingOf(
     }
   };
   const settle = () => {
-    const waiting = groupsOf();
-    for (let group = waiting.pop(); group !== undefined; group = waiting.pop()) {
+    const waiting = groupsOf().map((group) => ({ group, chain: group }));
+    for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
+      const { group, chain } = next;
       if (group.length === 1) {
         group[0].core.stretchTo(0);
         continue;
       }
       const link = ridingOf(group).passed ?? ride(group, 0).passed;
       if (link !== undefined) {
-        cut(group, link);
-        waiting.push(group.slice(0, link + 1), group.slice(link + 1));
+        cut(group, link, chain);
+        const parts = [group.slice(0, link + 1), group.slice(link + 1)];
+        waiting.push(...parts.map((part) => ({ group: part, chain })));
       }
     }
     layFreed();
@@ -1041,50 +1046,56 @@ export function formingOf(
     low.outer = null;
     return passed === undefined;
   };
+  const caughtNow = (low: Entry, high: Entry, span: number): Step | undefined => {
+    const before = Real.pow(high.before.orbit / low.before.orbit, 1.5);
+    const now = Real.pow(high.core.state.orbit / low.core.state.orbit, 1.5);
+    const partnerOf = (entry: Entry) => ({
+      mass: massOf(entry),
+      stretch: entry.core.stretch,
+      orbit: entry.core.state.orbit,
+      pace: 0,
+    });
+    return FIRST.find((step) => {
+      const ratio = ratioOf(step);
+      if (!(now < before && before >= ratio * (1 - STANDS) && now < ratio * (1 + STANDS))) {
+        return false;
+      }
+      const slow = adiabaticOf(
+        step,
+        massOf(low) + massOf(high),
+        star,
+        high.core.state.orbit,
+        Real.log(before / now) / (1.5 * span),
+      );
+      const chance = slow <= 1 ? chanceOf(step, partnerOf(low), partnerOf(high), star, 0) : 0;
+      return pairDrawOf(setup.luck, low.id, high.id, step) < chance && wouldHold(low, step);
+    });
+  };
+  const link = (low: Entry, step: Step): Entry => {
+    low.outer = step;
+    low.loose = 0;
+    const group = groupsOf().find((members) => members.includes(low)) as Entry[];
+    const { back, orbits } = linkedAt(group.map(memberOf), group.indexOf(low), step);
+    const from = parted.get(low);
+    const stood = from?.high === group[group.indexOf(low) + 1] ? from.orbit : low.core.state.orbit;
+    catches.push({ orbit: Math.min(stood, group[0].core.state.orbit), back: Real.log(back) });
+    for (const [at, member] of group.entries()) {
+      const { core, before } = member;
+      before.orbit *= at > group.indexOf(low) ? orbits[at] / core.state.orbit : 1;
+      core.state.orbit = orbits[at];
+      enter(member);
+      core.refresh();
+    }
+    return group[0];
+  };
   const meet = (span: number) => {
     let index = 0;
     while (index < entries.length - 1) {
       const [low, high] = [entries[index], entries[index + 1]];
-      if (low.outer === null) {
-        const before = Real.pow(high.before.orbit / low.before.orbit, 1.5);
-        const now = Real.pow(high.core.state.orbit / low.core.state.orbit, 1.5);
-        if (now < before) {
-          for (const step of FIRST) {
-            const ratio = ratioOf(step);
-            if (before >= ratio * (1 - STANDS) && now < ratio * (1 + STANDS)) {
-              const slow = adiabaticOf(
-                step,
-                massOf(low) + massOf(high),
-                star,
-                high.core.state.orbit,
-                Real.log(before / now) / (1.5 * span),
-              );
-              const partner = (entry: Entry) => ({
-                mass: massOf(entry),
-                stretch: entry.core.stretch,
-                orbit: entry.core.state.orbit,
-                pace: 0,
-              });
-              const chance = slow <= 1 ? chanceOf(step, partner(low), partner(high), star, 0) : 0;
-              if (pairDrawOf(setup.luck, low.id, high.id, step) < chance && wouldHold(low, step)) {
-                low.outer = step;
-                low.loose = 0;
-                const group = groupsOf().find((members) => members.includes(low)) as Entry[];
-                const share = (low.core.state.orbit * reachOf(step)) / high.core.state.orbit;
-                catches.push({ orbit: group[0].core.state.orbit, back: Real.log(share) });
-                for (const member of group.slice(group.indexOf(high))) {
-                  member.core.state.orbit *= share;
-                  member.before.orbit *= share;
-                }
-                for (const member of group) {
-                  enter(member);
-                  member.core.refresh();
-                }
-                break;
-              }
-            }
-          }
-        }
+      const step = low.outer === null ? caughtNow(low, high, span) : undefined;
+      if (step !== undefined) {
+        index = Math.max(0, entries.indexOf(link(low, step)) - 1);
+        continue;
       }
       if (apartOf(memberOf(low), memberOf(high), star) < STABLE) {
         join(index);

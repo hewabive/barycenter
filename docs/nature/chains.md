@@ -7,17 +7,17 @@ Tests: `packages/nature/test/riding.test.ts`, `chains.test.ts`, `forming.test.ts
 ## Catching and moving
 
 - Two neighbours whose ratio of periods falls through k:(k−1), k from 2 to 8, are caught when they close in slowly enough: Batygin (2015, his equation 44) asks that (π/2n₂)·|ȧ₁/a₁ − ȧ₂/a₂|·(M/(m₁+m₂))^(4/3)·(k−1)^(−2/9)/(√3|f₁|)^(4/3) be at most 1, n₂ the turn of the outer and f₁ as for moons ([moon-resonances](moon-resonances.md)).
-- Then they are caught by his equation 22, unless that link would let go at once (`wouldHold`; tested), and laid at the commensurability itself.
-- A core alone in the gas is round (Ida and others 2013, their section 3.2), and one in a chain has the stretch of its chain at rest, below. Of the approaches of a third body to a pair at rest, drawn at random and followed by the averaged motion, 54 percent ended caught, where the equation with that stretch expects 49 and with none all; it is too low where it gives less than half, 21 percent expected and 47 caught (computed here). Drawn by disk and pair (`pairDrawOf`; tested).
+- Then they are caught by his equation 22, unless that link would let go at once (`wouldHold`; tested), and laid at the commensurability itself. What the outer has run past it by then the whole chain makes up, its angular momentum kept (`linkedAt`; derived here; tested).
+- A core alone in the gas is round (Ida and others 2013, their section 3.2), and one in a chain has the stretch of its chain at rest, below. Of approaches of a third body to a pair at rest, drawn at random and followed by the averaged motion, 54 percent ended caught, for 49 by the equation with that stretch and all with none; where it gives less than half it is too low, 47 for 21 (computed here). Drawn by disk and pair (`pairDrawOf`; tested).
 - A chain moves as one: its periods keep their ratios and the distance of its inner member changes as Σm√a(ȧ/a)/Σm√a over its members, their torques over their momenta (derived), those inside the inner edge feeling no torque of migration ([chains-edge](chains-edge.md)).
 
 ## Drawn apart
 
 - A pair is caught only as it closes, and one drawn apart is not held (Deck and Batygin 2015, their section 2; Goldreich and Schlichting 2014).
 - In a chain a link that is drawn apart can hold, as the links pressed together beside it pull through the members they share. What one link hands the next through a member goes as the sine of the angle between their pulls on it, so it is at most m√a·p·p′/ω, p and p′ the two pulls and ω the rate at which the chain turns, all below (derived here). Where more is asked, the link drawn apart beside that member lets go, and each part goes on by itself (tested).
-- Followed in full at constant paces, 35 of 36 chains of three and four drawn with such a link, laid at rest and asked for over 0.94 of the bound let one go in both of two runs. With every link pressed together 37 of 60 past the bound held, so there it is not used (computed here).
-- All that lies outside a link that lets go is laid a millionth wide of the commensurability if its parts draw apart and a millionth inside it if they close (`PASSED`; chosen for play), so that a pair that closes again is caught by the rules above and not by the last bit of its ratio. The parts first take the stretch that what still holds them asks.
-- A link ends too when one of its pair joins a third body, however light. The pair is not moved then: within half a millionth of its ratio (`STANDS`; chosen for play) it counts as standing there, and as it closes it is asked anew, by a new draw.
+- Followed in full at constant paces, 35 of 36 such chains of three and four, laid at rest and asked for over 0.94 of the bound, let one go in both of two runs. With every link pressed together 37 of 60 past it held, so there it is not used (computed here).
+- All that lies outside a link that lets go is laid a millionth wide of the commensurability if its parts draw apart and a millionth inside it if they close (`PASSED`; chosen for play), so that a pair that closes again is caught by the rules above, not by its last bit. The parts first take the stretch that what still holds them asks.
+- A link ends too when one of its pair joins a third body. The pair is not moved: within half a millionth of its ratio (`STANDS`; chosen for play) it counts as on it, and is asked anew as it closes, by a new draw.
 
 ## How far a chain stretches
 
@@ -38,7 +38,7 @@ Tests: `packages/nature/test/riding.test.ts`, `chains.test.ts`, `forming.test.ts
 - So does one that changes with the orbit, as at an edge, where it holds the swing back ([chains-edge](chains-edge.md)).
 - A swing that grows leaves the resonance only where its rate stands clear of the precession: the share `nearness` between them, for two the power −3/2 of twice the Φ′ of Deck and Batygin, is under 1/8 (`SEPARATED`), their Γ′ over 3/2 (equation 21) and equation 28 of Goldreich and Schlichting (2014) to 7 percent. Above it the swing grows to a bounded round and the link holds. Each swing of a chain is judged as that of a pair (chosen for play).
 - The link that swings widest lets go when a swing that leaves has grown by e five times (`GROWTHS`), the low end of their 5 to 10 (section 4.1); pairs integrated here leave after 2.2 to 7.4, 4.5 in the middle (computed here). The count falls as the swing dies down (derived here).
-- One count for pairs and chains, and one link at a time, are chosen for play: a chain let go in integrations did so at the widest link in 31 of 40 by the averaged motion and in 4 of 11 followed in full (computed here).
+- One count for all and one link at a time are chosen for play: chains let go at the widest link in 31 of 40 by the averaged motion and in 4 of 11 followed in full (computed here).
 
 ## Where this holds
 
@@ -54,13 +54,14 @@ Tests: `packages/nature/test/riding.test.ts`, `chains.test.ts`, `forming.test.ts
 
 ## Known wrong
 
+- A chain newly caught takes one turning at once: its planets move by 2 to 10·10⁻⁴ of their orbit on the mean, at most 0.016, at no angular momentum, where by the averaged motion they swing by 1.5·10⁻³ for 10⁴ orbits (3 disks; computed here).
 - A core steps past the place its torque holds it at by up to a twentieth of its orbit ([cores](cores.md)), onto a ratio and off it.
-- A swing of a chain lets a link go by the bound derived for a pair, where 9 of 20 chains followed in full swung on; none for a chain is known here.
-- Next-but-one members whose ratio is of first order too, as 4:3 times 3:2, pull on each other. That pull is left out: its angle hangs on how the chain came together, and over all such ways it cancels (derived here). Of 60 chains drawn with such a pair near the bound on passing, 48 hold or let go as the averaged motion with that pull says, as many as with it in line (computed here).
-- A swing lets a pair go later than its averaged motion does. Of 300 pairs drawn at 3:2 to 7:6, rounded about as fast as their pulls turn, 273 end alike; 26 open there and hold here, at 0.9 to 5 of 5 e-foldings asked, and one opens here alone. One at 5:4 rounded in 455 orbits opens if begun round and holds here, at 0.4 (computed here).
+- A swing of a chain lets a link go by the bound derived for a pair, where 9 of 20 chains followed in full swung on.
+- Next-but-one members whose ratio is of first order too, as 4:3 times 3:2, pull on each other. That pull is left out: its angle hangs on how the chain came together, and over all such ways it cancels (derived here). Of 60 chains drawn with such a pair near the bound on passing, 48 end as the averaged motion with that pull says, as many as with it in line (computed here).
+- A swing lets a pair go later than its averaged motion does. Of 300 pairs drawn at 3:2 to 7:6, rounded about as fast as their pulls turn, 273 end alike; 26 open there and hold here, at 0.9 to 5 of 5 e-foldings asked, and one opens here alone (computed here).
 - Batygin's equation 44 with its limit of 1 is too strict: followed in full, nearly round pairs of 1 to 20 Earths are caught at 3:2 to 5:4 up to a value of 2.4, and up to 1.4 where the gas rounds five times faster. So in 3 and 5 times the gas 10 and 20 Earths close to 5:4 and merge, where of 8 followed ones all rest at 4:3, and 5 at 5:4 and 3 at 4:3 (computed here).
-- A member let go stands round at once, where one followed in full stays 0.7 to 1.2 percent wide. Where waves and corotation nearly cancel, ours closes again: one pair was caught at 5:4 eleven times, for some 20 thousand years each, the followed one never.
+- A member let go stands round at once, where one followed in full stays 0.7 to 1.2 percent wide. Where waves and corotation nearly cancel, ours closes again: one pair was caught at 5:4 eleven times, the followed one never.
 - The stretch is taken in proportion to the pull at any size, also over 0.1, where the theory ends. There stand bodies under 0.2 Earths inside one of 10 to 30 at 3:2, at 0.1 AU (computed here).
 - At t near 0.15, by the full force 0.17 to 0.2, the pull on the outer member of a 2:1 turns its sign. There a link goes. Of 456 chains drawn as above 11 end so; in full all hold (computed here).
-- Of 69,623 rides 22 end otherwise in one piece than in 16, 15 by place alone, within 0.006, as errors of up to 0.0015 a step add up (computed here).
-- Rounds and steps half as long move mergers by 0 ± 2 a disk, planets inside 1 AU by 0 ± 0.4 and catches by 15 ± 13, most in two (19 disks round a Sun; computed here).
+- Of 69,623 rides 22 end otherwise in one piece than in 16, within 0.006 (computed here).
+- Rounds and steps half as long move mergers by 3 ± 2 a disk, planets inside 1 AU by 0 ± 0.4 and catches by 12 ± 8 (24 disks; computed here).

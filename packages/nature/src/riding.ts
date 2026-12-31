@@ -673,6 +673,16 @@ export function chainOf(riders: Rider[], steps: Step[], star: number) {
   return { links, weights, opens, settledAt, turningAt, orbitsAt, placeOf, openOf, caughtAt };
 }
 
+export function linkedAt(members: { mass: number; orbit: number }[], link: number, step: Step) {
+  const stood = members.map(({ orbit }) => orbit);
+  const back = (stood[link] * reachOf(step)) / stood[link + 1];
+  const laid = stood.map((orbit, index) => (index > link ? back * orbit : orbit));
+  const momentumOf = (orbits: number[]) =>
+    sumOf(orbits.map((orbit, index) => members[index].mass * Math.sqrt(orbit)));
+  const kept = momentumOf(stood) / momentumOf(laid);
+  return { back, orbits: laid.map((orbit) => kept * kept * orbit) };
+}
+
 export function restedOf(
   riders: Rider[],
   steps: Step[],

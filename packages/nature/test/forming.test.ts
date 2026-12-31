@@ -297,7 +297,7 @@ test("no pair is caught over and over at a ratio its chain cannot hold: in each 
 });
 
 test("one ulp of the star's mass moves a body by over a hundred-thousandth in at most two of 24 disks round a Sun, and by over a ten-thousandth in none", {
-  todo: "issue #787: by over a hundred-thousandth in 6, a ten-thousandth in 4 and a hundredth in 3",
+  todo: "issue #787: by over a hundred-thousandth in 12, a ten-thousandth in 11 and a hundredth in 6",
 }, () => {
   const moved = LAID.map((disk) => {
     const [one, two] = [laidIn(disk), formedRound(SUN.mass * (1 + Number.EPSILON), disk)].map(

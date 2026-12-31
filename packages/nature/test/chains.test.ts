@@ -410,7 +410,7 @@ test("the luck of a disk sets how long its bare neighbours wait and where its co
 const PEBBLED = Array.from({ length: 12 }, (_, run) => pebbledChain(run, 8001 + run));
 
 test("from the seeds, the gas and the pebbles of Lambrechts and others 2019 an edge at 0.1 AU keeps a chain of planets of up to 12 Earths at 0.022 to 0.15 AU, as theirs, in most of twelve runs", {
-  todo: "issue #805: 6 to 9 of twelve by draw, but some out to 0.25 AU; followed in full so, four of six starts break",
+  todo: "issue #805: 7 to 11 of twelve by draw, but some out to 0.22 AU; followed in full so, four of six starts break",
 }, () => {
   let kept = 0;
   for (const [run, chain] of PEBBLED.entries()) {
@@ -429,7 +429,7 @@ test("from the seeds, the gas and the pebbles of Lambrechts and others 2019 an e
 });
 
 test("no planet that edge keeps in the twelve runs, and in two by another luck, is under 0.5 Earths", {
-  todo: "issue #800: one of 0.4999 Earths, and one under 0.5 in 1 of twelve draws",
+  todo: "issue #800: one of 0.4975 Earths, and one under 0.5 in 9 of twelve draws",
 }, () => {
   const lightest = [...PEBBLED, pebbledChain(7, 10_008), pebbledChain(9, 5010)].map((chain) =>
     Math.min(...innerOf(chain, 0.5).map(({ earths }) => earths)),
@@ -466,7 +466,7 @@ const CROWDED = 3;
 const keptOf = (chain: Chained) => innerOf(chain, 0.5).map(({ earths }) => earths);
 
 test("from the bodies and the gas of Izidoro and others 2017 the inner edge keeps 5 to 10 planets inside 0.5 AU, as theirs", {
-  todo: "issue #808: 13 of 72 runs over twelve draws keep 3 or 4, none over 10; two of four starts followed in full keep more, 12 and 11",
+  todo: "issue #808: 19 of 72 runs over twelve draws keep 3 or 4, none over 10; two of four starts followed in full keep more, 12 and 11",
 }, () => {
   for (const [run, left] of WANDERED.map(keptOf).entries()) {
     assert.ok(left.length >= 5 && left.length <= 10, `run ${run}: ${left}`);
@@ -474,7 +474,7 @@ test("from the bodies and the gas of Izidoro and others 2017 the inner edge keep
 });
 
 test("half of the planets the inner edge keeps from the starts of Izidoro and others 2017 are under 5.5 Earths, as theirs", {
-  todo: "issue #808: half are under 6.4",
+  todo: "issue #808: half are under 8.5, by draw 5.4 to 9.2, and over 5.5 in 8 of twelve draws",
 }, () => {
   const all = WANDERED.flatMap(keptOf).sort((a, b) => a - b);
   const middle = all[Math.floor(all.length / 2)];

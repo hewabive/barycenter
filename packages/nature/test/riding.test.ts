@@ -7,6 +7,7 @@ import {
   chainOf,
   FADES,
   keptRides,
+  linkedAt,
   type Riding,
   restedOf,
   riddenOf,
@@ -398,6 +399,28 @@ test("a chain stopped on its way rides on from where its members stand, to 1e-12
     for (const [index, { stretch }] of ride(whole, ride(0)).riders.entries()) {
       assert.ok(near(stood.riders[index].stretch, stretch, 0.1), `${stood.riders[index].stretch}`);
     }
+  }
+});
+
+test("what a catch sets back on the ratio the whole chain pays for: the outer bodies move out and all then in, so that the angular momentum of the chain stays to 1e-14 and every other ratio in it to 1e-14", () => {
+  const stood = [
+    { mass: 3, orbit: 0.06 },
+    { mass: 8, orbit: 0.079 },
+    { mass: 0.02, orbit: 0.1 },
+    { mass: 5, orbit: 0.128 },
+  ];
+  const momentumOf = (orbits: number[]) =>
+    orbits.reduce((sum, orbit, index) => sum + stood[index].mass * Math.sqrt(orbit), 0);
+  for (const link of [0, 1, 2]) {
+    const { back, orbits } = linkedAt(stood, link, stepOf(3));
+    assert.ok(near(orbits[link + 1] / orbits[link], 1.5 ** (2 / 3), 1e-14), `${orbits}`);
+    const [before, after] = [momentumOf(stood.map(({ orbit }) => orbit)), momentumOf(orbits)];
+    assert.ok(near(after, before, 1e-14), `${after} for ${before}`);
+    for (const other of [0, 1, 2].filter((one) => one !== link)) {
+      const ratio = stood[other + 1].orbit / stood[other].orbit;
+      assert.ok(near(orbits[other + 1] / orbits[other], ratio, 1e-14), `${orbits}`);
+    }
+    assert.equal(orbits[0] < stood[0].orbit, back > 1);
   }
 });
 
