@@ -768,6 +768,96 @@ test("an earlier age tells the past a later one does: the same meetings at the s
   }
 });
 
+test("a disk walked after the gas to 0.05, 0.4, 2 and 5 billion years tells the same in either order, though what lies there was asked on the way", () => {
+  for (const made of MADE) {
+    const readAt = (age: number, isAsked: boolean) => {
+      const walk = made.feeding();
+      const feed: Feeding["feed"] = (planets, until) => {
+        if (isAsked) {
+          walk.told();
+        }
+        return walk.feed(planets, until);
+      };
+      const feeding = { ...walk, feed };
+      const setup = { star: made.star, luck: 7, surfaceAt: () => SUN_RADIUS };
+      return JSON.stringify(encountersOf(made, { ...setup, age: age * GIGAYEAR, feeding }));
+    };
+    const ages = [0.05, 0.4, 2, 5];
+    const up = ages.map((age) => readAt(age, false));
+    const down = ages.toReversed().map((age) => readAt(age, true));
+    for (const [at, age] of ages.entries()) {
+      assert.ok(
+        up[at] === down[ages.length - 1 - at],
+        `to ${age} round ${made.star / SUN_MASS} Suns`,
+      );
+    }
+  }
+});
+
+test("a copy of the ground that is given bodies, eaten from and laid back on leaves the ground it was taken from as it was, in all it tells", () => {
+  const { swarm } = tableOf({
+    star: SUN_MASS,
+    near: 0.5 * AU,
+    far: 5 * AU,
+    surfaceAt: (orbit) => 100 * (AU / orbit),
+    seeds: [],
+    end: MEGAYEAR,
+    stretch: 0.01,
+  });
+  swarm.stirTo(0, Number.POSITIVE_INFINITY, [1e-4, 2.5e-5]);
+  const zones = [0.3, 0.6, 1, 2, 4.9].map((orbit) => [0.95 * orbit * AU, 1.05 * orbit * AU]);
+  const eatFrom = (from: Swarm, lost: boolean) => {
+    const [given, rows] = [FREEZING.map(() => 0), noHours()];
+    const lump = { mass: 0, root: 0, inverse: 0 };
+    const milling = lost ? { share: 0.5 } : undefined;
+    for (const [low, high] of zones) {
+      from.drain(low, high, 0.3, given, { rows, share: 1 }, lump, milling);
+    }
+    return { given, rows, lump };
+  };
+  const tellOf = (from: Swarm) => ({
+    zones: zones.map(([low, high]) => ({
+      solids: from.solidsIn(low, high),
+      touched: from.touchedIn(low, high),
+      staying: from.stayingIn(low, high),
+      body: from.bodyIn(low, high),
+      tail: from.tailIn(low, high),
+      stirred: from.stirredIn(low, high),
+      share: from.shareWithin(low, high),
+    })),
+    left: from.left(),
+    lying: from.lying(),
+    vented: from.vented(),
+    pieces: from.pieces(),
+    belts: from.belts(),
+    eaten: eatFrom(from.copy(), false),
+  });
+  const before = tellOf(swarm);
+  const copy = swarm.copy();
+  for (const orbit of [0.3, 0.6, 1, 4.9, 7]) {
+    copy.giveBack(orbit * AU, 0.1 * EARTH_MASS);
+  }
+  const hours = noHours();
+  hours[0][3] = 0.1 * EARTH_MASS;
+  copy.layBack(
+    0.9 * AU,
+    1.1 * AU,
+    FREEZING.map((_, band) => (band === 0 ? 0.2 * EARTH_MASS : 0)),
+    hours,
+  );
+  copy.stirBy(0, 5 * AU, [0.1, 0.1]);
+  eatFrom(copy, true);
+  const { surface, height, ...calm } = {
+    surface: 100,
+    height: 0.03,
+    surfaceFall: 1,
+    heatFall: 0.5,
+  };
+  copy.stream(YEAR, [], (at) => Object.assign(at, { ...calm, surface, height, heat: 200 }));
+  assert.deepEqual(tellOf(swarm), before);
+  assert.notDeepEqual(tellOf(copy), before);
+});
+
 const readsBy = (laid: (age: number) => Sketch) =>
   [0.1, 1, 5].map((age) => laid(age * GIGAYEAR).bodies);
 const levelsOf = ({ before, mass, lost }: Physics) => [

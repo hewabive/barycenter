@@ -140,6 +140,32 @@ export function beltsOf(
   return belts;
 }
 
+interface Store {
+  held: Float64Array;
+  unground: Float64Array;
+  oval: Float64Array;
+  tilted: Float64Array;
+  guests: Float64Array[];
+  parts: Float64Array;
+  wholes: Float64Array;
+  clock: { first: number; last: number };
+  pieces: Float64Array[];
+  lost: { milled: number; strayed: number; boiled: number };
+}
+
+const copyOf = (store: Store): Store => ({
+  held: store.held.slice(),
+  unground: store.unground.slice(),
+  oval: store.oval.slice(),
+  tilted: store.tilted.slice(),
+  guests: store.guests.map((row) => row.slice()),
+  parts: store.parts.slice(),
+  wholes: store.wholes.slice(),
+  clock: { ...store.clock },
+  pieces: store.pieces.map((row) => row.slice()),
+  lost: { ...store.lost },
+});
+
 export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture): Swarm {
   const { cells } = GRID;
   const inner = Real.log(GRID.from * edge);
@@ -152,18 +178,12 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
   const dustIn = FREEZING.map((freezing) => solidsOf(mixture, freezing).dust);
   const isIcy = FREEZING.map((freezing) => solidsOf(mixture, freezing).water > 0);
   const [rock, wet, whole] = [dryBand, wetBand, coldBand].map((band) => dustIn[band]);
-  const pieces = FREEZING.map(() => new Float64Array(cells));
   const [bodies, standing, toldBodies, toldWater, toldCold] = Array.from(
     { length: 5 },
     () => new Float64Array(cells),
   );
   const place = emptyPlace();
-  let [milled, strayed, boiled] = [0, 0, 0];
   const makes: [band: number, share: number][][] = Array.from({ length: cells }, () => []);
-  const parts = new Float64Array(cells * HOURS.count);
-  const wholes = new Float64Array(cells);
-  const unground = new Float64Array(cells);
-  let [firstHour, lastHour] = [HOURS.count, 0];
   const middles = Float64Array.from({ length: cells }, (_, cell) =>
     Math.sqrt(bounds[cell] * bounds[cell + 1]),
   );
@@ -205,15 +225,15 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
 
   const hourNow = () => Math.min(HOURS.count - 1, Math.floor(dust.time / HOURS.each));
 
-  const makeAt = (held: Float64Array, cell: number, mass: number) => {
+  const makeAt = ({ held, unground, parts, wholes, clock }: Store, cell: number, mass: number) => {
     const hour = hourNow();
     const left = wholes[cell] > 0 ? held[cell] / wholes[cell] : 0;
-    for (let each = firstHour; each <= lastHour; each++) {
+    for (let each = clock.first; each <= clock.last; each++) {
       parts[cell * HOURS.count + each] *= left;
     }
     parts[cell * HOURS.count + hour] += mass;
-    firstHour = Math.min(firstHour, hour);
-    lastHour = Math.max(lastHour, hour);
+    clock.first = Math.min(clock.first, hour);
+    clock.last = Math.max(clock.last, hour);
     held[cell] += mass;
     unground[cell] += mass;
     wholes[cell] = held[cell];
@@ -244,7 +264,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
     return mass > 0 ? sum / mass : 0;
   };
 
-  const melt = (cell: number, heat: number) => {
+  const melt = ({ pieces, lost }: Store, cell: number, heat: number) => {
     const warm = bandOf(heat);
     const next = isIcy[warm] ? warm : dryBand;
     for (let band = 0; band < warm && isIcy[band]; band++) {
@@ -253,7 +273,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         const stays = Math.min(1, dustIn[next] / dustIn[band]);
         pieces[next][cell] += mass * stays;
         pieces[band][cell] = 0;
-        boiled += mass * (1 - stays);
+        lost.boiled += mass * (1 - stays);
       }
     }
   };
@@ -293,10 +313,8 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
   };
 
   const over = (
-    held: Float64Array,
-    oval: Float64Array,
-    tilted: Float64Array,
-    guests: Float64Array[],
+    store: Store,
+    { held, unground, oval, tilted, guests, parts, wholes, clock, pieces, lost } = store,
   ): Swarm => ({
     solidsIn: (near, far) => {
       const last = cellOf(far);
@@ -418,7 +436,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         const out = wetDried * wetStuff.ice + coldDried * coldStuff.ice;
         ventedIn[cell] += out;
         vented += out;
-        makeAt(held, cell, fresh - out);
+        makeAt(store, cell, fresh - out);
         const dryLeft = Math.max(
           0,
           made.mass -
@@ -460,7 +478,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
           milling.into.root += ground * Math.sqrt(middles[cell]);
           milling.into.inverse += ground / middles[cell];
         } else {
-          milled += ground;
+          lost.milled += ground;
         }
         for (let at = 0; at < bands.length; at++) {
           const band = bands[at][0];
@@ -479,7 +497,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
             continue;
           }
           const row = hours.rows[band];
-          for (let hour = firstHour; hour <= lastHour; hour++) {
+          for (let hour = clock.first; hour <= clock.last; hour++) {
             row[hour] += each * parts[cell * HOURS.count + hour];
           }
         }
@@ -534,14 +552,12 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
           coming[band] = isInside ? all : run * left;
           lying[cell] = left;
         }
-        melt(cell, place.heat);
+        melt(store, cell, place.heat);
       }
-      strayed += coming.reduce((sum, mass) => sum + mass, 0);
+      lost.strayed += coming.reduce((sum, mass) => sum + mass, 0);
     },
     pieces: () => ({
-      milled,
-      strayed,
-      boiled,
+      ...lost,
       adrift: pieces.reduce((sum, row) => row.reduce((all, mass) => all + mass, sum), 0),
     }),
     giveBack: (orbit, mass) => {
@@ -550,7 +566,7 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         held[cell] += mass;
         unground[cell] += mass;
       } else {
-        makeAt(held, cell, mass);
+        makeAt(store, cell, mass);
       }
     },
     shareWithin: (near, far) => {
@@ -580,12 +596,12 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         if (!(share > 0)) {
           continue;
         }
-        makeAt(held, cell, share * late);
+        makeAt(store, cell, share * late);
         for (let hour = 0; hour < made.length; hour++) {
           if (made[hour] > 0) {
             parts[cell * HOURS.count + hour] += share * made[hour];
-            firstHour = Math.min(firstHour, hour);
-            lastHour = Math.max(lastHour, hour);
+            clock.first = Math.min(clock.first, hour);
+            clock.last = Math.max(clock.last, hour);
           }
         }
         held[cell] += share * (mass - late);
@@ -619,18 +635,18 @@ export function swarmOf(dust: Dust, edge: number, star: number, mixture: Mixture
         (cell) => bandsIn(held, guests, cell),
         (cell) => laidBackIn(held, guests, cell),
       ),
-    copy: () =>
-      over(
-        held.slice(),
-        oval.slice(),
-        tilted.slice(),
-        guests.map((row) => row.slice()),
-      ),
+    copy: () => over(copyOf(store)),
   });
-  return over(
-    new Float64Array(cells),
-    new Float64Array(cells),
-    new Float64Array(cells),
-    FREEZING.map(() => new Float64Array(cells)),
-  );
+  return over({
+    held: new Float64Array(cells),
+    unground: new Float64Array(cells),
+    oval: new Float64Array(cells),
+    tilted: new Float64Array(cells),
+    guests: FREEZING.map(() => new Float64Array(cells)),
+    parts: new Float64Array(cells * HOURS.count),
+    wholes: new Float64Array(cells),
+    clock: { first: HOURS.count, last: 0 },
+    pieces: FREEZING.map(() => new Float64Array(cells)),
+    lost: { milled: 0, strayed: 0, boiled: 0 },
+  });
 }
