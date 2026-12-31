@@ -650,6 +650,58 @@ const FORTIER_POINTS = FORTIER_TIMES.flatMap(({ size, start, figure, most }) => 
   }));
 });
 
+const GREENZWEIG_RUNS = [
+  [0.0625, 0.03125, 0.7796, 4.0542, 2.0712],
+  [0.0625, 0.015625, 0.7616, 3.7809, 1.7971],
+  [0.03125, 0.03125, 0.8013, 4.2738, 2.2823],
+  [0.125, 0.0625, 0.7166, 4.0176, 2.071],
+  [0.125, 0.03125, 0.7716, 3.7865, 1.7919],
+  [0.0625, 0.0625, 0.6886, 4.208, 2.276],
+  [0.25, 0.125, 0.5719, 3.9196, 2.0657],
+  [0.25, 0.0625, 0.7955, 3.7998, 1.8076],
+  [0.125, 0.125, 0.6121, 4.1569, 2.2719],
+  [0.5, 0.25, 0.353, 3.7101, 2.0439],
+  [0.5, 0.125, 0.5857, 3.6668, 1.7881],
+  [0.25, 0.25, 0.3279, 3.8858, 2.2603],
+  [1, 0.5, 0.1879, 3.4362, 1.8913],
+  [1, 0.25, 0.3699, 3.4672, 1.7137],
+  [0.5, 0.5, 0.2021, 3.6757, 2.1386],
+  [2, 1, 0.0631, 2.9624, 1.5603],
+  [2, 0.5, 0.1253, 2.9972, 1.5265],
+  [1, 1, 0.0927, 3.3371, 1.8837],
+  [4, 2, 0.01573, 2.3592, 1.0483],
+  [4, 1, 0.03627, 2.4586, 1.1161],
+  [2, 2, 0.0306, 2.8557, 1.4542],
+  [8, 4, 0.003235, 1.6722, 0.5056],
+  [8, 2, 0.00849, 1.828, 0.5806],
+  [4, 4, 0.0068, 2.2026, 0.8582],
+  [2, 0.03125, 0.5919, 3.9346, 1.965],
+  [2, 0.0625, 0.574, 3.9213, 1.9627],
+  [2, 0.125, 0.4157, 3.7812, 1.9687],
+  [2, 0.25, 0.2527, 3.5649, 1.9166],
+  [1, 0.03125, 0.7866, 4.0581, 2.0275],
+  [1, 0.0625, 0.7942, 4.0623, 2.0305],
+  [1, 0.125, 0.5556, 3.9071, 2.0192],
+];
+
+test("planetesimals of stretches and tilts spread round 0.03 to 8 Hill radii run into a body of 0.005 and of 0.1 of its Hill radius as often as in the runs by orbits of Greenzweig and Lissauer 1992, their tables II and III, within a factor of 1.75 each and of 1.3 as a rule", () => {
+  const apart = GREENZWEIG_RUNS.flatMap(([eccentricity, inclination, rate, small, large]) =>
+    [
+      { reach: 0.005, theirs: rate },
+      { reach: 0.1, theirs: rate * (0.1 / 0.005) ** 2 * 10 ** (large - small) },
+    ].map(({ reach, theirs }) => {
+      const off = Math.log(collisionOf(eccentricity, inclination, reach) / theirs);
+      assert.ok(
+        Math.abs(off) < Math.log(1.75),
+        `${eccentricity} ${inclination} ${reach}: ${Math.exp(off)}`,
+      );
+      return off;
+    }),
+  );
+  const usual = Math.exp(Math.hypot(...apart) / Math.sqrt(apart.length));
+  assert.ok(usual < 1.3, `${usual}`);
+});
+
 test("planetesimals stirred and damped build a core as Fortier and others 2013 in their Fig. 3, at 22 of the 24 points read", () => {
   const asked = FORTIER_POINTS.filter(({ label }) => !TOO_FAST.includes(label));
   assert.equal(asked.length, 22);
