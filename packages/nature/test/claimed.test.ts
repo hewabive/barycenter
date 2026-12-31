@@ -28,6 +28,7 @@ import {
 import { madeOf } from "../src/probe.ts";
 import { FREEZING } from "../src/solids.ts";
 import { tracedSystem } from "../src/system.ts";
+import type { Surface } from "../src/types.ts";
 import {
   CHASING_AT_RIM,
   DRAWS_A_CHASING_PAIR,
@@ -327,18 +328,26 @@ test("lava whose ocean has frozen lies under steam that still owes its heat, and
   const { label, age } = LEFT_BY_LIGHT;
   const plan = planOf(LEFT_BY_LIGHT);
   const survey = surveySystem(1, plan);
-  const saidAt = (times: number) => {
+  const saidAt = (times: number, cooled = 1) => {
     const system = tracedSystem(1, plan);
     const [planet] = system.bodies.filter(({ parent }) => parent !== null);
     const { impacts } = planet.physics;
     assert.ok(impacts !== undefined && impacts !== null);
     planet.physics.impacts = { ...impacts, since: FROZEN_UNDER_STEAM };
     planet.physics.age = times * age;
+    const past = [{ since: FROZEN_UNDER_STEAM, heat: planet.physics.heat }] as Surface[];
+    planet.physics.vent = { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0, past };
+    planet.physics.heat *= cooled;
     const tally: Tally = {};
     const { broken } = claimed({ seed: 1, system, survey }, LAVA.layout, tally, [LAVA]);
     return { broken, cooling: tally["claim-lava-cooling"] ?? 0 };
   };
   assert.deepEqual(saidAt(1), { broken: [], cooling: 1 }, label);
+  assert.deepEqual(
+    saidAt(2.5, 0.65),
+    { broken: [], cooling: 1 },
+    `${label}, its steam more than half cooled`,
+  );
   const older = saidAt(10);
   assert.equal(older.cooling, 0);
   assert.equal(older.broken.length, 1);

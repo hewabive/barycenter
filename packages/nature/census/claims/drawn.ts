@@ -329,7 +329,7 @@ function meltedBy(
   system: Sketch,
   { parent, physics }: Body,
 ): "noon" | "steam" | "air" | "cooling" | "held" | "rock" | "aluminium" | "ocean" | null {
-  const { age, air, heat, light, mass, radius, impacts } = physics;
+  const { age, air, heat, light, mass, radius, impacts, vent } = physics;
   const steam = shareOf(physics, "water") * air;
   let host = system.bodies[parent ?? 0];
   while (!starborn(host.physics)) {
@@ -344,7 +344,8 @@ function meltedBy(
   }
   const froze = impacts?.since ?? 0;
   const mostGiven = (((1 - BRIGHT_AIR) * lacked) / 4) * (froze < age ? age - froze : age);
-  if (steam > 0 && mostGiven < owedBy(steam, heat, gravityOf(mass, radius))) {
+  const heatThen = vent?.past.find(({ since }) => since >= froze)?.heat ?? heat;
+  if (steam > 0 && mostGiven < owedBy(steam, Math.max(heat, heatThen), gravityOf(mass, radius))) {
     return "cooling";
   }
   if (air > 0 && groundUnder(physics, host.physics.heat) > meltingAt(air, steam)) {
