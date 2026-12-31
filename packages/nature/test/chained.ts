@@ -438,6 +438,29 @@ export function closingInFull(fuller: number, luck: number): Chained {
   );
 }
 
+export function freedBeside(specks: number[]): Chained {
+  const speck = 1e-9 * EARTH_MASS;
+  return chainedIn(
+    {
+      inner: INNER,
+      end: 8.3e5 * YEAR,
+      viscosity: 1e-3,
+      surfaceAt: (orbit) => 170 * (AU / orbit),
+      heatAt: (orbit) => heatFor(0.04, orbit),
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    [
+      ...specks.map((units) => ({ mass: speck, orbit: units * AU })),
+      { mass: 3 * speck, orbit: 0.74 * AU },
+      { mass: EARTH_MASS, orbit: AU },
+      { mass: 1e-3 * EARTH_MASS, orbit: 1.35 * AU },
+      { mass: 5 * EARTH_MASS, orbit: 1.9 * AU },
+    ],
+    1,
+  );
+}
+
 export function leftBehind(share: number, fuller: number): Chained {
   const heat = heatFor(0.05, AU);
   const moves = 10 * MY;

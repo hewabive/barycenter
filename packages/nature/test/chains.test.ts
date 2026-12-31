@@ -12,6 +12,7 @@ import {
   closingInFull,
   closingThree,
   EDGE_ENDS,
+  freedBeside,
   heldAtDeadZone,
   leftBehind,
   pebbledChain,
@@ -306,6 +307,14 @@ test("a pair caught at 5:4 whose inner joins a speck in the same hour is held on
     const other = reachedFrom(ulps);
     assert.ok(near(other, reached, 1e-9), `${ulps} ulps off: ${other / reached}`);
   }
+});
+
+test("a speck let go with its stretch, as its planet merges, comes in by 4 percent as it is rounded, and the two that stand on that way have met it and are one with it", () => {
+  const [alone, among] = [[], [0.662, 0.672]].map(freedBeside);
+  assert.deepEqual([alone.bodies.length, alone.small.length, alone.merged], [2, 1, 1]);
+  assert.ok(near(alone.small[0].orbit / ASTRONOMICAL_UNIT, 0.654, 1e-3), `${alone.small[0].orbit}`);
+  assert.deepEqual([among.bodies.length, among.small.length, among.merged], [2, 1, 3]);
+  assert.ok(near(among.small[0].solids, 5e-9 * EARTH_MASS, 1e-3), `${among.small[0].solids}`);
 });
 
 test("a chain goes to a place that moved inward by its pace, however far off it is: where the edge that holds it moves in at once by just under and just over a hundredth, it stands no further apart than the two edges a year, 700 and 3000 years on, from 700 on nearer the star for the nearer edge, and by 3000 on its place", () => {

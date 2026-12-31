@@ -1072,7 +1072,24 @@ export function formingOf(
       }
     }
   };
+  const joinPassed = (stood: Map<Entry, number>) => {
+    const stoodAt = (entry: Entry) => stood.get(entry) as number;
+    let index = 0;
+    while (index < entries.length - 1) {
+      const [low, high] = [entries[index], entries[index + 1]];
+      const place = stoodAt(low);
+      if (place >= stoodAt(high) || low.core.state.orbit < high.core.state.orbit) {
+        index++;
+        continue;
+      }
+      join(index);
+      stood.set(entries[index], place);
+      survey();
+      index = Math.max(0, index - 1);
+    }
+  };
   const settle = () => {
+    const stood = new Map(entries.map((entry) => [entry, entry.core.state.orbit]));
     const waiting = groupsOf().map((group) => ({ group, chain: group }));
     for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
       const { group, chain } = next;
@@ -1088,6 +1105,7 @@ export function formingOf(
       }
     }
     layFreed();
+    joinPassed(stood);
   };
   const returningOf = (entry: Entry) => {
     const [low, high] = [-1, 1].map((side) => {
