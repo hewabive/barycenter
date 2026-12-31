@@ -1,11 +1,8 @@
 const UNKNOWN_SECONDS = 30;
-const POST_SECONDS = 60;
 
 export type PieceSeconds = Record<string, number>;
 
 const kindOf = (name: string) => name.split(" ")[0];
-const longestFirst = (names: string[], known: PieceSeconds) =>
-  [...names].sort((one, two) => known[two] - known[one]);
 
 export function pricedOf(names: string[], measured: PieceSeconds): PieceSeconds {
   const kinds = new Map<string, number[]>();
@@ -23,24 +20,10 @@ export function pricedOf(names: string[], measured: PieceSeconds): PieceSeconds 
 
 export function dealtTo(names: string[], known: PieceSeconds, count: number): string[][] {
   const shares = Array.from({ length: count }, () => ({ seconds: 0, names: [] as string[] }));
-  for (const name of longestFirst(names, known)) {
+  for (const name of [...names].sort((one, two) => known[two] - known[one])) {
     const lightest = shares.reduce((one, two) => (two.seconds < one.seconds ? two : one));
     lightest.names.push(name);
     lightest.seconds += known[name];
   }
   return shares.map((share) => share.names);
-}
-
-export function postsIn(names: string[], known: PieceSeconds): string[][] {
-  const posts: string[][] = [];
-  let left = 0;
-  for (const name of longestFirst(names, known)) {
-    if (left < known[name]) {
-      posts.push([]);
-      left = POST_SECONDS;
-    }
-    posts[posts.length - 1].push(name);
-    left -= known[name];
-  }
-  return posts;
 }

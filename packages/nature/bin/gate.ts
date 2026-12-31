@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { type ChildProcess, fork } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -81,8 +81,8 @@ const { values } = parseArgs({
     bodies: { type: "boolean", default: false },
     list: { type: "boolean", default: false },
     jobs: { type: "string", default: String(JOBS) },
-    part: { type: "string" },
-    hold: { type: "string", multiple: true, default: [] },
+    part: { type: "boolean" },
+    hold: { type: "string" },
     into: { type: "string" },
     from: { type: "string" },
     detail: { type: "string" },
@@ -99,7 +99,7 @@ const asked = [values.list, values.group, values.part, values.detail, values.fou
 const others = [...asked, values.accept, values.steps, values.rise, values.quiet];
 const cut = [values.into, values.from].filter((value) => value !== undefined);
 if (
-  values.hold.length > 0 !== (values.into !== undefined) ||
+  (values.hold !== undefined) !== (values.into !== undefined) ||
   (cut.length > 0 && (cut.length > 1 || values.sheet || values.bodies)) ||
   (cut.length > 0 && others.some((value) => value === true)) ||
   (cut.length > 0 && [values.group, values.part, values.detail].some((value) => value))
@@ -138,7 +138,7 @@ if (
 
 const jobs = Number(values.jobs);
 const detail = Number(values.detail ?? 1);
-const finer = values.detail !== undefined && values.part === undefined;
+const finer = values.detail !== undefined;
 const groups = finer || values.bodies ? BODIED : GROUPS;
 const chosen = groups.filter((group) => values.group === undefined || values.group === group);
 const askedWell = chosen.length > 0 && jobs >= 1 && jobs <= JOBS_MOST;
@@ -163,24 +163,18 @@ type Pieces = Map<string, Piece>;
 const LAYS = new Map([...SKETCHES, ...SURVEYS].map((lay) => [lay.name, lay]));
 const BODIED_PIECE = /^(\w+)(?: at detail (\d+))?$/;
 
-function hire(post: string[]): Promise<Piece[]> {
+function laidBy(worker: ChildProcess, post: string[]): Promise<Piece[]> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [process.argv[1], "--part", post.join(",")], {
-      stdio: ["ignore", "pipe", "inherit"],
+    const stopped = (code: number | null) => {
+      const more = post.length > 1 ? ` and ${post.length - 1} more` : "";
+      reject(new Error(`The worker on ${post[0]}${more} stopped with code ${code}.`));
+    };
+    worker.once("exit", stopped);
+    worker.once("message", (pieces) => {
+      worker.off("exit", stopped);
+      resolve(pieces as Piece[]);
     });
-    const chunks: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => {
-      chunks.push(chunk);
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) {
-        resolve(deserialize(Buffer.concat(chunks)) as Piece[]);
-      } else {
-        const more = post.length > 1 ? ` and ${post.length - 1} more` : "";
-        reject(new Error(`The worker on ${post[0]}${more} stopped with code ${code}.`));
-      }
-    });
+    worker.send(post);
   });
 }
 
@@ -188,11 +182,16 @@ async function hireAll(posts: string[][]): Promise<Pieces> {
   const pieces: Pieces = new Map();
   const waiting = [...posts];
   const work = async () => {
+    const worker = fork(process.argv[1], ["--part"], {
+      serialization: "advanced",
+      stdio: ["ignore", "ignore", "inherit", "ipc"],
+    });
     for (let post = waiting.shift(); post !== undefined; post = waiting.shift()) {
-      for (const piece of await hire(post)) {
+      for (const piece of await laidBy(worker, post)) {
         pieces.set(piece.name, piece);
       }
     }
+    worker.disconnect();
   };
   await Promise.all(Array.from({ length: Math.min(jobs, posts.length) }, work));
   return pieces;
@@ -220,12 +219,6 @@ function rowsIn(pieces: Pieces, group: Bodied, detail = 1): Row[] {
   return JSON.parse(String(toldIn(pieces, bodiedPiece(group, detail)))) as Row[];
 }
 
-function write(told: Uint8Array): Promise<void> {
-  return new Promise((resolve) => {
-    process.stdout.write(told, () => resolve());
-  });
-}
-
 function pieceOf(name: string): Piece {
   const lay = LAYS.get(name);
   const [, group, detail = "1"] = BODIED_PIECE.exec(name) ?? [];
@@ -239,10 +232,10 @@ function pieceOf(name: string): Piece {
   return { name, seconds, told: gzipSync(JSON.stringify(laid)) };
 }
 
-async function hold(posts: string[][], into: string): Promise<void> {
+async function hold(names: string[], into: string): Promise<void> {
   const start = performance.now();
   const key = gateKeyNow();
-  const pieces = [...(await hireAll(posts)).values()];
+  const pieces = [...(await hireAll(names.map((name) => [name]))).values()];
   if (gateKeyNow() !== key) {
     throw new Error("The tree changed while its systems were laid; nothing is written.");
   }
@@ -639,13 +632,12 @@ if (values.sheet) {
   } else {
     writeSheet();
   }
-} else if (values.part !== undefined) {
-  await write(serialize(values.part.split(",").map(pieceOf)));
-} else if (values.into !== undefined) {
-  await hold(
-    values.hold.map((post) => post.split(",")),
-    pathOf(values.into),
-  );
+} else if (values.part) {
+  process.on("message", (post) => {
+    process.send?.((post as string[]).map(pieceOf));
+  });
+} else if (values.hold !== undefined && values.into !== undefined) {
+  await hold(values.hold.split(","), pathOf(values.into));
 } else if (values.from !== undefined) {
   await judge(partsIn(pathOf(values.from)));
 } else if (finer) {

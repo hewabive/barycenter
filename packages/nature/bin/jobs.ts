@@ -12,7 +12,7 @@ import { parseArgs } from "node:util";
 import { WHOLE } from "../gate/pieces.ts";
 import { basesIn, sharedRecords } from "./bases.ts";
 import { SHARES } from "./carried.ts";
-import { dealtTo, type PieceSeconds, postsIn, pricedOf } from "./dealt.ts";
+import { dealtTo, type PieceSeconds, pricedOf } from "./dealt.ts";
 import { GATE, type Keyed, keyedOf, type Reaching, treeNow } from "./keys.ts";
 import { listsIn } from "./lives.ts";
 import { sweepsKeyNow } from "./reach.ts";
@@ -507,14 +507,13 @@ function bodiesUnit(costs: Costs): Unit {
   return gateUnit(BODIES, costOf(costs, BODIES, SHARE_SECONDS), () => ["--bodies"]);
 }
 
-export function gatePostsOf({ pieces = {} }: Costs, at: number, of: number): string[][] {
-  const known = pricedOf(WHOLE, pieces);
-  return postsIn(dealtTo(WHOLE, known, of)[at], known);
+export function gateSharesOf({ pieces = {} }: Costs, of: number): string[][] {
+  return dealtTo(WHOLE, pricedOf(WHOLE, pieces), of);
 }
 
 function gateShareUnit(costs: Costs, at: number, of: number, seconds: number): Unit {
   const name = `${GATE.name}-share-${at}-of-${of}`;
-  const posts = gatePostsOf(costs, at, of).flatMap((post) => ["--hold", post.join(",")]);
+  const held = gateSharesOf(costs, of)[at].join(",");
   return {
     name,
     kind: "gate",
@@ -523,7 +522,12 @@ function gateShareUnit(costs: Costs, at: number, of: number, seconds: number): U
     sheets: [],
     keyed: GATE,
     tasks: ({ data }, keyed) => [
-      gateRan(keyed ?? keyedOf(GATE, treeNow()), [...posts, "--into", join(data, `${name}.part`)]),
+      gateRan(keyed ?? keyedOf(GATE, treeNow()), [
+        "--hold",
+        held,
+        "--into",
+        join(data, `${name}.part`),
+      ]),
     ],
   };
 }

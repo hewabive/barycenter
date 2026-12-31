@@ -11,7 +11,7 @@ import {
   costsAfter,
   costsText,
   EMPIRICAL,
-  gatePostsOf,
+  gateSharesOf,
   keptTime,
   kindsOf,
   middleOf,
@@ -244,15 +244,20 @@ test("the shares of the gate hold each of its systems and groups once, and cost 
   const pieces = Object.fromEntries(PIECES.map((name, at) => [name, secondsOf(at)]));
   const lone = Object.fromEntries(SKETCHES.map(({ name }, at) => [name, secondsOf(at)]));
   for (const known of [{}, lone, pieces]) {
-    const shares = [0, 1, 2, 3].map((at) => gatePostsOf({ ...COSTS, pieces: known }, at, 4));
-    assert.deepEqual(shares.flat(2).sort(), [...PIECES].sort());
-    assert.ok(shares.every((posts) => posts.every((post) => post.length > 0)));
+    const shares = gateSharesOf({ ...COSTS, pieces: known }, 4);
+    assert.equal(shares.length, 4);
+    assert.deepEqual(shares.flat().sort(), [...PIECES].sort());
   }
-  const costs = [0, 1, 2, 3].map((at) =>
-    gatePostsOf({ ...COSTS, pieces }, at, 4)
-      .flat()
-      .reduce((sum, name) => sum + pieces[name], 0),
+  const shares = gateSharesOf({ ...COSTS, pieces }, 4).map((share) =>
+    share.map((name) => pieces[name]),
   );
+  for (const share of shares) {
+    assert.deepEqual(
+      share,
+      [...share].sort((one, two) => two - one),
+    );
+  }
+  const costs = shares.map((share) => share.reduce((sum, seconds) => sum + seconds, 0));
   assert.ok(Math.max(...costs) < 1.01 * Math.min(...costs), costs.join(" "));
 });
 
