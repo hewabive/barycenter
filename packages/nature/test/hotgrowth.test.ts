@@ -7,7 +7,7 @@ import { formingOf } from "../src/forming.ts";
 import type { Gathering } from "../src/gathering.ts";
 import { SULFUR_EARTH, SULFUR_MOST } from "../src/heat.ts";
 import { blowsOf, type Growing, hotOf, hotThrough, type Past, widthsOf } from "../src/hotgrowth.ts";
-import { contentAt, iceWarmth, type Make, mixedState, plainOf } from "../src/melts.ts";
+import { contentAt, iceWarmth, type Make, massOf, mixedState, plainOf } from "../src/melts.ts";
 import { joulesIn, laidOut, started, wholeOf } from "../src/parting.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
 import * as Real from "../src/real.ts";
@@ -18,6 +18,7 @@ const MILLION = 1e6 * YEAR;
 const DRY: Make = { iron: 0.32, rock: 0.68, ice: 0 };
 const MARTIAN: Make = { iron: 0.24, rock: 0.76, ice: 0 };
 const ICY: Make = { iron: 0, rock: 0.5, ice: 0.5 };
+const WET: Make = { iron: 0.32, rock: 0.63, ice: 0.05 };
 
 const entryOf = (time: number, solids: number, pebbles = 0): Gathering => ({
   time,
@@ -272,6 +273,46 @@ test("a layer of rock and ice under a hot sea, from 10^-16 to a hundredth of a p
     assert.ok(heat > 2700 && heat < hot + 300, `${share} of the planet: ${heat} K`);
     assert.ok(Math.abs((joulesIn(body) + body.lost) / held - 1) < 1e-12, `${share}`);
   }
+});
+
+test("each layer of a hot planet that gathers most of itself late holds mass and a heat over zero at every step, though the last to fall be metal, rock or ice alone and 10^-16 to a hundredth of it: parting.md", () => {
+  const ALONE: Make[] = [
+    { iron: 1, rock: 0, ice: 0 },
+    { iron: 0, rock: 1, ice: 0 },
+    { iron: 0, rock: 0, ice: 1 },
+  ];
+  const mass = 3 * EARTH_MASS;
+  const falling = (time: number, whole: number, last: number): Gathering => ({
+    ...entryOf(time * MILLION, 0),
+    pebbles: [whole, last],
+    boulders: [0, 0],
+  });
+  let read = 0;
+  for (const [first, last] of [WET, DRY].flatMap((one) => ALONE.map((two) => [one, two]))) {
+    for (let level = -16; level <= -2; level++) {
+      const lot = Real.pow(10, level) * mass;
+      const growth = [
+        falling(0.2, 0.01 * mass, 0),
+        falling(1, 0.4 * mass, 0),
+        falling(1.01, mass, 0),
+        falling(1.5, mass, lot),
+        falling(2, mass, lot),
+      ];
+      const line = { growth, joinings: [] };
+      const growing = { ...growingOf(line, first, 900, 3), makes: [first, last] };
+      const body = hotOf(growing, 5 * MILLION, widthsOf(DRY), 1, ({ core, sea, stones, mixes }) => {
+        const pools = [core, sea].filter(({ mass, joules }) => mass !== 0 || joules !== 0);
+        const layers = [...stones, ...mixes].map((shell) => ({ mass: massOf(shell), ...shell }));
+        for (const { mass: held, joules } of [...layers, ...pools]) {
+          const said = `${JSON.stringify([first, last])}, 10^${level}: ${held} kg, ${joules} J`;
+          assert.ok(held > 0 && joules > 0 && joules < Number.POSITIVE_INFINITY, said);
+          read++;
+        }
+      });
+      assert.ok(Math.abs((joulesIn(body) + body.lost) / body.brought - 1) < 1e-12, `${level}`);
+    }
+  }
+  assert.ok(read > 1000, `${read}`);
 });
 
 test("a planet that stood cooled and parted before its last blow is molten again by it, takes the core of the lesser whole, and cools once more", () => {

@@ -208,6 +208,8 @@ export function laidOut(body: Hot, radius: number): Layout {
   return { heart, stones, mixes: body.mixes.map((shell) => laid(shell, thawedAt)) };
 }
 
+const isLeft = (shell: Shell) => massOf(shell) > 0;
+
 function rockFallen(body: Hot, mixes: Laid[], radius: number): number {
   const states = mixes.map(({ shell, melts }) => mixedState(shell, melts, shell.joules));
   if (!states.some(({ melt }) => melt > 0)) {
@@ -242,10 +244,10 @@ function rockFallen(body: Hot, mixes: Laid[], radius: number): number {
     through += (rock + iron) * clear;
     within += (rock + iron) * firm;
   }
+  body.mixes = body.mixes.filter(isLeft);
   const moved = fallen.rock + fallen.iron;
   if (moved > 0) {
     body.stones.push(fallen);
-    body.mixes = body.mixes.filter((shell) => massOf(shell) > 0);
     const freed = bindingOf(body, radius) - before;
     const wet = through + within > 0 ? through / (through + within) : 0;
     body.sea.joules += wet * freed;
@@ -283,6 +285,7 @@ function metalSunk(body: Hot, stones: Laid[], radius: number): number {
     body.core.joules += iron * IRON_WARMTH * heat;
     sunk += iron;
   }
+  body.stones = body.stones.filter(isLeft);
   if (sunk > 0) {
     heated(body, bindingOf(body, radius) - before, body.stones, body.core);
   }

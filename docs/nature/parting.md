@@ -30,7 +30,7 @@ Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.tes
 - Rock more than 0.4 molten turns over freely and sheds its heat as fast as the ground can give it off (`RUNNY`; the melt at which rock flows like a liquid, Lebrun and others 2013, their paragraph 12). The core cools with it when the rock on it is so molten.
 - Below that melt, heat leaves by the still lid of [rock-lid](rock-lid.md), with the stiffness of rock at no melt and no water, and in the mix by that of ice at its melting point once ice fills 0.35 of the volume (`ICE_BINDS`, about where grains of rock no longer touch; chosen for play). Between the two the stiffness goes by powers of the share of ice.
 - That lid is found together with the heat at the end of the step, to a fifth in up to 4 rounds, the first from the lid of the last step and its trend (`LIDS`, a setting of the reckoning: core and water lie 0.017 and 0.023 of the body from steps 32 times finer on the root mean square, as with 8, computed here). It is thicker under what is colder: water just melted out is warm there and freezes within a long step.
-- A layer too slight to hold the rounding of the heat led through it takes the heat found and passes on the rest (`settle`).
+- A layer too slight to hold the rounding of the heat led through it passes it on (`settle`), and one left with no mass is gone.
 - The light on the body is that of its star at that time and orbit, without the reflected part (chosen for play).
 
 ## When it parts
