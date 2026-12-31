@@ -293,7 +293,6 @@ export const CLEARED: Claim = {
   says: "no giant round the first star and lesser planet beside it stand crossed now and twelve times the mean time to their hit ago",
   layout: "process",
   seeds: [1, 150],
-  todo: "a small planet that a stretched giant crosses waits by a law fit beside round giants, longer than its star lives, issue #796",
   asks: crossings(clearedOnly),
   bounds: (told) => [
     {

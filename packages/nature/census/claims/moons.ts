@@ -55,7 +55,6 @@ export const MOONED_LEAST: Claim = {
   id: "large-moons",
   says: "of the rocky planets from the mass of Mercury up at 0.5 to 4 AU no fewer weigh over half an Earth and have a moon over half the Moon than Elser and others (2011) find",
   layout: "process",
-  todo: "fewer than one in forty-five have such a moon: issue #779, struck-spins.md",
   asks: asksMidway,
   bounds: (told) => [
     {

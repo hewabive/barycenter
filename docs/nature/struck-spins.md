@@ -38,7 +38,7 @@ Tests: `packages/nature/test/strike.test.ts`, `taken.test.ts`, `taken-rest.test.
 ## The moon
 
 - The heaviest moon of a rocky planet is a few hundredths of it. Of the rocky planets above half an Earth 2 to 25 in a hundred have a moon of over half the Moon at 0.2 billion years, at any distance (the next range, used here for heavier planets alone).
-- Of all rocky planets at 0.5 to 4 AU as heavy as Mercury or heavier, one in forty-five to one in four weigh over half an Earth and have such a moon, the range Elser and others (2011, their section 5) give for the planets their disks grow, light ones counted, with one in twelve as the likeliest. It is asked of made systems with stars of any mass, where theirs all have one Sun: with the merged planets among them (`taken.test.ts`, `taken-rest.test.ts`, the upper end with the scatter of the count) and alone (claims `mooned`, there with twice that scatter, and `large-moons`, a todo).
+- Of all rocky planets at 0.5 to 4 AU as heavy as Mercury or heavier, one in forty-five to one in four weigh over half an Earth and have such a moon, the range Elser and others (2011, their section 5) give for the planets their disks grow, light ones counted, with one in twelve as the likeliest. It is asked of made systems with stars of any mass, where theirs all have one Sun: with the merged planets among them (`taken.test.ts`, `taken-rest.test.ts`, the upper end with the scatter of the count) and alone (claims `mooned`, there with twice that scatter, and `large-moons`).
 - The limits of Nakajima and others (2022) leave no moon to rocky planets above six Earths or icy ones above one (`strike.test.ts`), and a moon that would lie beyond the hold its star leaves the planet is not there.
 
 ## Left out
@@ -49,5 +49,4 @@ Tests: `packages/nature/test/strike.test.ts`, `taken.test.ts`, `taken-rest.test.
 
 ## Known wrong
 
-- Too few rocky planets at 0.5 to 4 AU have a large moon: one in fifty-four of made systems weigh over half an Earth and have one, where the least of Elser and others (2011) is one in forty-five (claim `large-moons`).
 - Of the planets that merge from the protoplanets of Kokubo and Genda (2010) 0.26 weigh over half an Earth and have a large moon as the last impact leaves them (54 of 211 in 50 runs, computed here). That is at the upper end of Elser and others (2011), one in four, and under the one in three they name as the best case when the mass of a moon is uncertain too. At 0.2 billion years it is 0.20 (computed here).
