@@ -275,7 +275,7 @@ const laidIn = (disk: number) => {
 
 const CARRIED_OFF =
   "issue #807: one step carries a chain from the inner edge of its disk out past every seed";
-const WALKED = [...LAID, 2421];
+const WALKED = [...LAID, 29];
 test("no step carries a chain off: in 25 smooth disks round a Sun, most of which end with a chain, no body ends past 40 AU, where the outermost seeds are laid", {
   todo: CARRIED_OFF,
 }, () => {
