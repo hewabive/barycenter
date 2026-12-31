@@ -733,7 +733,7 @@ const ROCK_KIND = 4;
 
 type Grown = [years: number, earths: number, gas: number, units?: number];
 
-const grownAs = (marks: Grown[]): GivenPlanet => {
+export const grownAs = (marks: Grown[]): GivenPlanet => {
   const growth = marks.map(([years, earths, gas, units = 0.6]) => ({
     time: years * YEAR,
     orbit: units * ASTRONOMICAL_UNIT,

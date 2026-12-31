@@ -9,6 +9,7 @@ import {
   type Layout,
   type Placed,
   placedOf,
+  type Run,
   siteOf,
   ZONE_DRAWS,
   type Zoning,
@@ -26,6 +27,7 @@ export interface GivenPlanet<Past = History> extends Partial<Omit<Placed, "site"
 
 export interface GivenZone<Past = History> extends Partial<Zoning> {
   planets: GivenPlanet<Past>[];
+  run?: Run;
 }
 
 export interface GivenSystem<Past = History> {
@@ -82,7 +84,7 @@ function madeFor({ made, told }: GivenPlanet): { made?: Made } {
 export function* givenOf(
   zone: Zone,
   dice: Pick<Dice, "world" | "zone">,
-  { planets, ...zoning }: GivenZone,
+  { planets, run: _, ...zoning }: GivenZone,
   prime: number,
   detail: number,
 ): Generator<Placed, Zoning, number> {

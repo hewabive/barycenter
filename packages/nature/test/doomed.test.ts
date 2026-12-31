@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { zoneOf } from "../forming/laid.ts";
+import { SUN } from "../forming/seen.ts";
 import { DOOMED_LEAST, doomedOf } from "../src/doomed.ts";
+import type { Feeding } from "../src/feeding.ts";
+import { formingOf } from "../src/forming.ts";
+import type { Gathering } from "../src/gathering.ts";
 import {
   ASTRONOMICAL_UNIT,
   type Body,
@@ -8,14 +13,15 @@ import {
   type GatheredBody,
   type GatheringRecord,
   gatheringsOf,
+  type Plan,
   SUN_MASS,
   surveySystem,
   surveyWithDoomed,
   YEAR,
 } from "../src/index.ts";
-import { STAR_CLEARANCE } from "../src/layout.ts";
+import { diceOf, gatheredIn, ranFrom, STAR_CLEARANCE } from "../src/layout.ts";
 import { gatheredThen } from "./gathered.ts";
-import { PASSING } from "./worlds.ts";
+import { grownAs, PASSING } from "./worlds.ts";
 
 const MILLION = 1e6 * YEAR;
 const AROUND = 1e-9;
@@ -36,10 +42,66 @@ interface Story {
   readings: Reading[];
 }
 
-const planOf = (age: number) => ({ star: SUN_MASS, age });
+const GIVEN = 1;
+const WATCHED = 2000 * MILLION;
+
+function watching(growth: Gathering[]): Feeding {
+  const last = growth[growth.length - 1];
+  const none = { mass: 0, energy: 0, momentum: 0, bands: [] };
+  const books = { left: none, thrown: none, ground: none };
+  return {
+    next: (time) => (time < WATCHED ? WATCHED : Number.POSITIVE_INFINITY),
+    feed: (planets, time) => {
+      growth.push(...planets.map(({ orbit, stretch }) => ({ ...last, time, orbit, stretch })));
+      return [];
+    },
+    tell: () => {},
+    joined: () => {},
+    moved: () => {},
+    told: () => ({
+      ...books,
+      meals: [],
+      sprung: [],
+      growths: new Map(),
+      belts: [],
+      eaten: 0,
+      work: 0,
+    }),
+  };
+}
+
+function givenToTides() {
+  const zone = zoneOf(GIVEN, SUN);
+  const formed = formingOf(zone.gas, zone.centre.mass, zone.cloud, { luck: 1 });
+  const partOf = (share: number) => (share * formed.end) / YEAR;
+  const { history } = grownAs([
+    [partOf(0.05), 0.01, 0, 4],
+    [partOf(0.5), 6, 0, 1],
+    [partOf(0.8), 15, 0, 0.04],
+    [partOf(0.9), 15, 0, 0.016],
+  ]);
+  assert.ok(history);
+  const { solids, gas, orbit, growth } = history;
+  const own = { solids, gas, orbit, growth, born: growth[0].orbit, joinings: [] };
+  const bodies = [{ ...formed.bodies[0], ...own, gathered: growth[growth.length - 1].boulders }];
+  const feeding = () => watching(growth);
+  const run = ranFrom(zone, { ...formed, bodies, small: [], feeding }, 1, SUN.age);
+  const ages = { prime: SUN.age, age: SUN.age };
+  return {
+    layout: { star: { mass: SUN_MASS }, cloud: zone.cloud, zones: [{ planets: [], run }] },
+    record: gatheredIn(zone, diceOf(GIVEN, 0), run, ages, (seed) => ({ seed, name: "" })),
+  };
+}
+
+const { layout, record: givenRecord } = givenToTides();
+
+const planOf = (seed: number, age: number): Plan =>
+  seed === GIVEN ? { star: null, age, layout } : { star: SUN_MASS, age };
 
 const recordOf = (seed: number): GatheringRecord | undefined =>
-  gatheringsOf(seed, planOf(MILLION)).flatMap(({ record }) => record ?? [])[0];
+  seed === GIVEN
+    ? givenRecord
+    : gatheringsOf(seed, planOf(seed, MILLION)).flatMap(({ record }) => record ?? [])[0];
 
 function seedWhere(
   from: number,
@@ -68,13 +130,14 @@ const losing =
         solidsBefore(one, one.fate.time) > 0.1 * EARTH_MASS,
     );
 
-const SEEDS = [
+const MADE = [
   seedWhere(10, "throws a planet out or drops it onto its star", losing("thrown", "fallen")),
-  seedWhere(22, "draws a planet in by tides", losing("drawn")),
+  22,
 ];
+const SEEDS = [...MADE, GIVEN];
 
 const readAt = (seed: number, age: number): Reading => {
-  const system = surveyWithDoomed(seed, planOf(age));
+  const system = surveyWithDoomed(seed, planOf(seed, age));
   const lost = doomedOf(system);
   return {
     label: `seed ${seed} at ${(age / MILLION).toFixed(3)} million years`,
@@ -179,9 +242,10 @@ test("a body that is thrown out, falls onto its star or is drawn in stands to th
 });
 
 test("a body its star draws in by tides lies at the last hour of its record where the record holds it", () => {
-  let read = 0;
+  let [read, sunk] = [0, 0];
   for (const seed of SEEDS) {
-    for (const { points, fate } of storyOf(seed).bodies) {
+    const { end, bodies } = storyOf(seed);
+    for (const { points, fate } of bodies) {
       const last = points[points.length - 1];
       if (fate.kind !== "drawn" || last.solids < DOOMED_LEAST * (1 + NEAR_BOUND)) {
         continue;
@@ -193,9 +257,12 @@ test("a body its star draws in by tides lies at the last hour of its record wher
       const moved = body.physics.orbit / last.orbit - 1;
       assert.ok(Math.abs(moved) < 2e-3, `${label}: ${moved}`);
       read++;
+      const left = gatheredThen(points, end);
+      assert.ok(left !== null, label);
+      sunk = Math.max(sunk, 1 - last.orbit / left.orbit);
     }
   }
-  assert.ok(read > 0, `${read}`);
+  assert.ok(read > 0 && sunk > 0.3, `${read} read, drawn in by ${sunk} at most`);
 });
 
 const lastlyIn = ({ points }: GatheredBody, end: number) =>
@@ -210,7 +277,7 @@ test("a planet that ends near its star stands while it still circles far out, th
   );
   const record = recordOf(seed);
   assert.ok(record !== undefined, `seed ${seed}`);
-  const { bodies } = surveySystem(seed, planOf(age));
+  const { bodies } = surveySystem(seed, planOf(seed, age));
   const star = bodies[0].physics.radius;
   let near = 0;
   for (const one of record.bodies) {
@@ -264,7 +331,7 @@ test("the list tells the same of its bodies with those that will be lost and wit
   for (const seed of SEEDS) {
     for (const { label, age, listed, lost } of storyOf(seed).readings.filter((_, at) => at % 2)) {
       stood += lost.length;
-      assert.deepEqual(surveySystem(seed, planOf(age)).bodies, listed, label);
+      assert.deepEqual(surveySystem(seed, planOf(seed, age)).bodies, listed, label);
     }
   }
   assert.ok(stood > 10, `${stood}`);
@@ -332,7 +399,7 @@ test("on both sides of the hour its gas ends a system holds the same planets, on
 
 test("a body that is struck and gathered whole and the one that takes it both stand just before the blow, and after it one with the solids of both", () => {
   let read = 0;
-  for (const seed of SEEDS) {
+  for (const seed of MADE) {
     const { readings } = storyOf(seed);
     const struck = new Map(
       readings
@@ -361,5 +428,5 @@ test("a body that is struck and gathered whole and the one that takes it both st
     assert.ok(solidsOf(one) > 0.1 * EARTH_MASS, label);
     read++;
   }
-  assert.equal(read, SEEDS.length);
+  assert.equal(read, MADE.length);
 });

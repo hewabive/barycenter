@@ -3194,8 +3194,9 @@ function laid(world: number, plan: Plan, sought?: "zones" | "doomed"): Laid | Ga
     }
     const layout = placing.value;
     if (sought === "doomed" && layout.by === "module") {
+      const run = given === null ? undefined : (given.zones[at]?.run ?? null);
       unlisting.push(() => {
-        for (const one of unlistedIn(zone, dice, prime, age, detail)) {
+        for (const one of unlistedIn(zone, dice, prime, age, detail, run)) {
           unlisted.push(one);
           if (one.placed !== null) {
             settle(one.placed, one.doom);

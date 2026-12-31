@@ -2,7 +2,7 @@
 
 What stands in a system at an hour beside the bodies it keeps to its prime: each that is struck and gathered, thrown out, falls onto its star or is drawn in after that hour. How they grow and end is told by the record of their zone ([gathering](gathering.md)).
 
-Code: `packages/nature/src/doomed.ts` (`doomedOf`, `solidsAt`, `lastlyOf`), `layout.ts` (`unlistedIn`), `system.ts` (`surveyWithDoomed`, `sketchWithDoomed`).
+Code: `packages/nature/src/doomed.ts` (`doomedOf`, `solidsAt`, `lastlyOf`), `layout.ts` (`unlistedIn`), `given.ts` (`GivenZone`), `system.ts` (`surveyWithDoomed`, `sketchWithDoomed`).
 Tests: `packages/nature/test/doomed.test.ts`.
 
 ## Which, and from when to when
@@ -11,6 +11,7 @@ Tests: `packages/nature/test/doomed.test.ts`.
 - Each says how it ends (`doomed` of a body): the kind of its end, its time as an age of the system on the clock of `physics.age`, and the name of the body that takes it if it is struck. That name is missing where the taker itself stands at no hour. A struck body is gathered whole, as no strike of the model parts mass ([encounters](encounters.md)).
 - One stands from the hour its solids pass 0.01 Earths (`DOOMED_LEAST`; the least the record tells of after the gas) to its end, without a gap. Bodies that never weigh as much, and those the gas gives back to the swarm, stand at no hour.
 - Its name and its draws come from a seed made of that of its zone and its place in the record, so no draw of a body the system keeps is moved.
+- A system that is told ([layout](layout.md)) loses the bodies of the run told with its zone (`run` of `GivenZone`), and none where none is told: a disk beside those told is not run.
 
 ## What it is told by
 

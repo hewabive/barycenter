@@ -770,7 +770,7 @@ export interface Raised extends Settled {
   make: MakeUp;
 }
 
-interface Run {
+export interface Run {
   formed: number;
   belts: Belt[];
   bodies: Raised[];
@@ -1109,8 +1109,8 @@ export function unlistedIn(
   prime: number,
   age: number,
   detail: number,
+  run: Run | null = ranOf(zone, dice, prime),
 ): Unlisted[] {
-  const run = ranOf(zone, dice, prime);
   if (run === null) {
     return [];
   }
