@@ -340,10 +340,25 @@ export function nebulaOf(cloud: Cloud): Disk[] {
       pieces.push({ inner: far, outer: to, mass: strewn(far, to) * left, ice: ICE_FAR });
     }
   };
+  const lanes = stations
+    .filter(({ share, belt }) => belt === null && share > 0)
+    .map(({ orbit, mass }) => {
+      const gap = GAP_HILL * orbit * Real.cbrt(mass / (3 * centre));
+      return { from: orbit - gap, to: orbit + gap };
+    })
+    .sort((one, two) => one.from - two.from);
+  const layBetween = (low: number, high: number, left: number) => {
+    let from = low;
+    for (const lane of lanes) {
+      lay(from, Math.min(high, lane.from), left);
+      from = Math.max(from, lane.to);
+    }
+    lay(from, high, left);
+  };
   if (stations.length === 0) {
     lay(inner, outer, Real.pow(1 - grown, 2));
   }
-  for (const [at, { orbit, share, mass, belt }] of stations.entries()) {
+  for (const [at, { share, belt }] of stations.entries()) {
     const low = edges[at];
     const high = edges[at + 1];
     if (belt !== null) {
@@ -353,14 +368,7 @@ export function nebulaOf(cloud: Cloud): Disk[] {
       pieces.push({ inner: from, outer: to, mass: belt.mass + spare, ice: belt.ice });
       continue;
     }
-    const gap = share > 0 ? GAP_HILL * orbit * Real.cbrt(mass / (3 * centre)) : 0;
-    const left = Real.pow(1 - share, 2);
-    if (gap > 0) {
-      lay(low, Math.min(high, orbit - gap), left);
-      lay(Math.max(low, orbit + gap), high, left);
-    } else {
-      lay(low, high, left);
-    }
+    layBetween(low, high, Real.pow(1 - share, 2));
   }
   const airyYet = age < airy;
   const split = pieces.flatMap((piece) => {

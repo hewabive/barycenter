@@ -84,6 +84,25 @@ test("a growing body clears a lane as wide as its reach and takes the dust besid
   assert.ok(whole.every((disk) => disk.depth === 0 && disk.gas > 0));
 });
 
+test("a body keeps its lane clear on both sides beside one that is not there yet or a light one within its reach", () => {
+  const giant = planet(5, 1, 300);
+  const reach = 4 * 5 * AU * Math.cbrt((300 * EARTH_MASS) / (3 * SUN_MASS));
+  for (const [orbit, share, earths] of [
+    [4.999, 0, 1],
+    [5.001, 0, 1],
+    [4.5, 0, 1],
+    [5.5, 1, 1e-6],
+  ]) {
+    const disks = nebulaOf(cloud(1, [giant, planet(orbit, share, earths)]));
+    const label = `one at ${orbit} AU`;
+    assert.ok(disks.length > 1, label);
+    for (const { inner, outer } of disks) {
+      const isClear = outer < 5 * AU - 0.999 * reach || inner > 5 * AU + 0.999 * reach;
+      assert.ok(isClear, `${label}: ${inner / AU} to ${outer / AU} AU`);
+    }
+  }
+});
+
 test("the gas thins, then goes from the inside out, and the dust goes with it", () => {
   const gas = (age: number) => nebulaOf(cloud(age)).reduce((sum, disk) => sum + disk.gas, 0);
   assert.ok(gas(0.3) > gas(2) && gas(2) > gas(3.5) && gas(3.5) > gas(3.8) && gas(3.8) > 0);
