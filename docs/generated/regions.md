@@ -1,4 +1,4 @@
-Made by `pnpm regions` from the code `ddf3bf0be24dbbee5be8aed2e2130fdce4b91d82`.
+Made by `pnpm regions` from the code `2c0eeea89d0ad7a1a7875ad25225e99d9b2a54c3`.
 
 Each row is 300 stars with their companions, or those asked for among 1500 in Taurus, drawn and lit as `docs/nature/disk-regions.md` tells, laid once and read at every age. Ages are in million years. A share is within when it is between half and twice the count or inside its error, near when it is beyond by no more than twice the errors of both, and else out. Over the ages of the work the best verdict stands, and it is within where ours pass through the bound between two of them, so a wide span of ages says little: the column As many until gives the last age at which ours are as many as counted. A count of none is out only when three would be too few.
 
