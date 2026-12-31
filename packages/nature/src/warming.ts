@@ -287,14 +287,20 @@ function settle(body: Hot, nodes: Node[], edge: Edge): number {
       break;
     }
   }
-  for (let at = 0; at < count - 1; at++) {
-    const passed = leads[at] * (heats[at] - heats[at + 1]) * span;
-    nodes[at].pool.joules -= passed;
-    nodes[at + 1].pool.joules += passed;
+  let passed = 0;
+  for (const [at, { pool, stateAt }] of nodes.entries()) {
+    const [below, above] = [at > 0 ? leads[at - 1] : 0, at < count - 1 ? leads[at] : leaving];
+    const blur = Number.EPSILON * heats[at] * (below + above) * span;
+    if (blur > CLOSE_HEAT * stateAt(joules[at]).holds) {
+      passed += pool.joules - joules[at];
+      pool.joules = joules[at];
+      continue;
+    }
+    pool.joules += passed;
+    passed = above * (heats[at] - (at < count - 1 ? heats[at + 1] : ground)) * span;
+    pool.joules -= passed;
   }
-  const gone = leaving * (heats[count - 1] - ground) * span;
-  nodes[count - 1].pool.joules -= gone;
-  return gone;
+  return passed;
 }
 
 const aheadOf = ({ now, before }: Stirred): number =>

@@ -7,7 +7,7 @@ import { formingOf } from "../src/forming.ts";
 import type { Gathering } from "../src/gathering.ts";
 import { SULFUR_EARTH, SULFUR_MOST } from "../src/heat.ts";
 import { blowsOf, type Growing, hotOf, hotThrough, type Past, widthsOf } from "../src/hotgrowth.ts";
-import { iceWarmth, type Make, plainOf } from "../src/melts.ts";
+import { contentAt, iceWarmth, type Make, mixedState, plainOf } from "../src/melts.ts";
 import { joulesIn, laidOut, started, wholeOf } from "../src/parting.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
 import * as Real from "../src/real.ts";
@@ -247,6 +247,31 @@ test("water freshly melted out of ice and rock freezes over them, and lets out a
   };
   const [plain, fine] = [1, 16].map(lostIn);
   assert.ok(Math.abs(plain / fine - 1) < 0.2, `${plain} ${fine}`);
+});
+
+test("a layer of rock and ice under a hot sea, from 10^-16 to a hundredth of a planet, ends a step between the coldest and the hottest about it, and all heat is found again: parting.md", () => {
+  const mass = 3 * EARTH_MASS;
+  const radius = widthsOf(DRY)(mass);
+  const [rock, wet, hot] = [(0.6 * mass) / 6, 0.05 * mass, 7000];
+  const top = topOf({ mass, radius, wet, flow: 0, lit: 870, wrapped: true });
+  for (let level = -48; level <= -6; level++) {
+    const share = Real.pow(10, level / 3);
+    const body = started(0);
+    const iron = 0.35 * mass;
+    body.core = { mass: iron, joules: contentAt({ iron, rock: 0, ice: 0 }, 3000) };
+    const shell = { iron: 0, rock, ice: 0, joules: plainOf({ iron: 0, rock, ice: 0 }) * 2700 };
+    body.stones = Array.from({ length: 6 }, () => ({ ...shell, spent: 1 }));
+    const make = { iron: 0.3 * share * mass, rock: 0.65 * share * mass, ice: 0.05 * share * mass };
+    body.mixes = [{ ...make, joules: contentAt(make, hot + 300), spent: 0 }];
+    body.sea = { mass: wet, joules: contentAt({ iron: 0, rock: 0, ice: wet }, hot) };
+    const held = joulesIn(body);
+    const layout = laidOut(body, radius);
+    conducted(body, layout, radius, 0.02 * MILLION, top);
+    const [{ shell: layer, melts }] = layout.mixes;
+    const { heat } = mixedState(layer, melts, layer.joules);
+    assert.ok(heat > 2700 && heat < hot + 300, `${share} of the planet: ${heat} K`);
+    assert.ok(Math.abs((joulesIn(body) + body.lost) / held - 1) < 1e-12, `${share}`);
+  }
 });
 
 test("a planet that stood cooled and parted before its last blow is molten again by it, takes the core of the lesser whole, and cools once more", () => {

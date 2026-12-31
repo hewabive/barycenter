@@ -7,30 +7,31 @@ Tests: `packages/nature/test/hotgrowth.test.ts`, `parted.test.ts`, `interior.tes
 
 ## What the body is made of
 
-- From the center out: a core of metal, rock that still holds some metal, a mix of rock, metal and ice as it fell, and clear water or ice on top. Each layer holds its mass and its heat in joules, counted from 0 K, and the temperature follows from both. The heat brought in is what the body holds and what it gave off, to 10^-12 (`hotgrowth.test.ts`).
-- Rock and mix each have up to twelve shells (`SHELLS`; chosen for play). One heat for the whole body would melt all of it at one moment or nothing. With four times the shells and a quarter of the step, the bodies of the module have their metal sunk to the same share within 0.026 and their ice parted within 0.002 (computed here).
+- From the center out: a core of metal, rock with some metal left, a mix of rock, metal and ice as it fell, and clear water or ice on top. Each layer holds its mass and its heat, counted from 0 K, and the temperature follows. The heat brought in is what the body holds and what it gave off, to 10^-12 (`hotgrowth.test.ts`).
+- Rock and mix each have up to twelve shells (`SHELLS`; chosen for play). One heat for the whole would melt all at once or nothing. With four times the shells and a quarter of the step, the bodies of the module have their metal sunk to the same share within 0.026 and their ice parted within 0.002 (computed here).
 - A step is at most a fifth of the age, half the time since the last merger, and a fifth of the mass (`STEP`; chosen for play).
 
 ## What heats it
 
 - What falls comes from the record: pebbles, planetesimals and merged bodies apart, with the rock, metal and ice that condense at the heat each band formed at ([birth-cloud](birth-cloud.md)).
 - Planetesimals bury a fifth of the energy of their fall and of the speed they had far away (`IMPACT_KEPT`, [ice-shells](ice-shells.md)). Pebbles bury none: they sink through the envelope at a steady speed (derived here).
-- The rest of that energy is set free at the ground and warms it. What falls is laid down as warm as that ground, but takes no more than fell with it.
+- The rest of that energy warms the ground. What falls is laid as warm as that ground, but takes no more than fell with it.
 - A merger leaves half its energy as heat (`STRUCK_KEPT`; the middle of the 0.4 to 0.6 of Carter and others 2018, as Biersteker and Schlichting 2019 give it), evenly by mass over core, rock and mix (chosen for play). The lighter body has its own walk up to that hour and brings its layers as they are, so its core joins the core whole (chosen for play).
 - Aluminium 26 gives 1.085·10^7 J in all to a kilogram of rock laid when the first solids of the Sun were made, with a mean life of 1.03 million years (`ALUMINIUM`; computed here). That is from 0.084 atoms of aluminium for each of silicon (Lodders 2003), 5.25·10^-5 of them aluminium 26 and 3.12 MeV each (Lichtenberg and others 2019). Hevey and Sanders (2006) count 4 MeV.
 - That hour is 0.1 million years after the cloud begins to fall (`begins`; [baking](baking.md)). Every star has the Sun's share of it at that hour (a gap: [birth-cloud](birth-cloud.md)).
-- Planetesimals bring what it gives them while they still circle free (`broughtBy`), up to rock 0.4 molten or, where they hold ice, to all of it melted. What it gives past that they shed, as rock so molten and water in ice turn over freely (chosen for play). Below that they lose nothing: rock 100 km wide cools by e in some 8 million years (derived here).
+- Planetesimals bring what it gives them while they circle free (`broughtBy`), up to rock 0.4 molten or, where they hold ice, to all of it melted. What it gives past that they shed, as rock so molten and water in ice turn over freely (chosen for play). Below that they lose nothing: rock 100 km wide cools by e in some 8 million years (derived here).
 - Uranium, thorium and potassium heat the rock as in [heat](heat.md).
-- Metal that sinks and rock that falls out of the mix set free what the pull does on them. Rock falling through clear water leaves its share of that in the water, by the depth it falls through.
+- Metal that sinks and rock that falls out of the mix set free what the pull does on them. Rock falling through clear water leaves it its share of that, by the depth of the fall.
 
 ## What cools it
 
 - Under the gas of the disk the ground has at least a quarter of G m μ/(k r), as deep in a radiating envelope of even opacity (Inaba and Ikoma 2003, their equation A.10). Over 0.4 Earths it is less by the power 0.17 of the mass (`BLANKET`; a fit to our own [envelopes](envelopes.md)). From 0.2 to 8 Earths and 1 to 20 AU it is within 15 percent of these, at 0.1 AU a quarter too warm (computed here).
-- Without gas the ground shines away its light and what falls. Where a body has water over it and more than 282 W/m² to give off, that water is steam, which lets no more through (`STEAM`; Goldblatt and others 2013), until the ground under it glows through as in [steam](steam.md).
+- Without gas the ground shines away its light and what falls. Where a body has water over it and more than 282 W/m² to give off, the water is steam and lets no more through (`STEAM`; Goldblatt and others 2013), until the ground under it glows through as in [steam](steam.md).
 - Rock more than 0.4 molten turns over freely and sheds its heat as fast as the ground can give it off (`RUNNY`; the melt at which rock flows like a liquid, Lebrun and others 2013, their paragraph 12). The core cools with it when the rock on it is so molten.
 - Below that melt, heat leaves by the still lid of [rock-lid](rock-lid.md), with the stiffness of rock at no melt and no water, and in the mix by that of ice at its melting point once ice fills 0.35 of the volume (`ICE_BINDS`, about where grains of rock no longer touch; chosen for play). Between the two the stiffness goes by powers of the share of ice.
-- That lid is found together with the heat at the end of the step, to a fifth in up to 4 rounds, the first from the lid of the last step and its trend (`LIDS`, a setting of the reckoning: core and water lie 0.017 and 0.023 of the body from steps 32 times finer on the root mean square, as with 8, computed here). It is as thick as what lies over it is colder: water just melted out lies warm there and freezes within a long step.
-- The light on the body is that of its star at that time and on that orbit, without the reflected part (chosen for play).
+- That lid is found together with the heat at the end of the step, to a fifth in up to 4 rounds, the first from the lid of the last step and its trend (`LIDS`, a setting of the reckoning: core and water lie 0.017 and 0.023 of the body from steps 32 times finer on the root mean square, as with 8, computed here). It is thicker under what is colder: water just melted out is warm there and freezes within a long step.
+- A layer too slight to hold the rounding of the heat led through it takes the heat found and passes on the rest (`settle`).
+- The light on the body is that of its star at that time and orbit, without the reflected part (chosen for play).
 
 ## When it parts
 
