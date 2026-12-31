@@ -11,7 +11,7 @@ import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { WHOLE } from "../gate/pieces.ts";
 import { basesIn, sharedRecords } from "./bases.ts";
-import { SHARES } from "./carried.ts";
+import { SMALL_SHARES } from "./carried.ts";
 import { dealtTo, type PieceSeconds, pricedOf } from "./dealt.ts";
 import { GATE, type Keyed, keyedOf, type Reaching, treeNow } from "./keys.ts";
 import { listsIn } from "./lives.ts";
@@ -94,6 +94,7 @@ export interface Sheet {
   seconds?: number;
   sheets?: Sheet[];
   adds?: true;
+  small?: Sheet;
 }
 
 export interface Costs {
@@ -187,16 +188,34 @@ export const TOGETHER: Sheet[] = [
   ),
 ];
 const CUTS = [...SHEETS, ...TOGETHER];
+const SIZED = ["forming", "forming-stars", "forming-both"];
+const ALL = "-full";
+const ALL_TIMES = 3.5;
+
+function wholeSet(small: Sheet): Sheet {
+  const { name, args, sheets, ...sheet } = small;
+  return {
+    ...sheet,
+    name: `${name}${ALL}`,
+    args: [...args, "--full"],
+    ...(sheets === undefined ? {} : { sheets: sheets.map(wholeSet) }),
+    small,
+  };
+}
+
+const NAMED = [...CUTS, ...CUTS.filter(({ name }) => SIZED.includes(name)).map(wholeSet)];
 
 export const COSTS_PATH = "docs/generated/costs.json";
 export const SETUP = "setup";
 export const SHARED = /^(.+)-share-(\d+)-of-(\d+)$/;
 const SLOTS = 20;
+export const MATRIX_MOST = 256;
 const SHARE_SECONDS = 240;
 const DISK_SHARE_SECONDS = 600;
 const GATE_SHARE_SECONDS = 1000;
 const SHARE_SLACK = 0.2;
 const CARRY_SECONDS = 180;
+const UNREAD = 2;
 const SETUP_SECONDS = 20;
 const LIGHT_SECONDS = 30;
 const GROUP_SECONDS = 800;
@@ -207,6 +226,7 @@ const JUMP = 2;
 const ONLY = /^Only: (.*)$/m;
 const LEFT = /^Left: (.*)$/m;
 const CARRY = /^Carry: (.*)$/m;
+export const FULL_LINE = "Full: every disk";
 const CARRYING = /^(.+)-carry-(\d+)-of-(\d+)$/;
 const DECIDED = /^(.+)-carried$/;
 const NUMBERED = /^sweeps-(\d+)$/;
@@ -423,10 +443,11 @@ function wholeUnit(sheet: Sheet, seconds: number): Unit {
   };
 }
 
-function sheetCostOf(costs: Costs, { name, seconds, sheets = [], adds }: Sheet): number {
+function sheetCostOf(costs: Costs, { name, seconds, sheets = [], adds, small }: Sheet): number {
   const apart = sheets.map((sheet) => sheetCostOf(costs, sheet));
   const joined = adds ? summed(apart) : Math.max(SHARE_SECONDS, ...apart);
-  return costOf(costs, name, seconds ?? joined);
+  const unknown = small === undefined ? joined : ALL_TIMES * sheetCostOf(costs, small);
+  return costOf(costs, name, seconds ?? unknown);
 }
 
 function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
@@ -571,13 +592,19 @@ function composeJob(sheet: Sheet): Job {
   };
 }
 
-function cutsOf(kinds: Kind[], left: ReadonlySet<string>, carry: ReadonlySet<string>): Sheet[] {
+function cutsOf(
+  kinds: Kind[],
+  left: ReadonlySet<string>,
+  carry: ReadonlySet<string>,
+  full: boolean,
+): Sheet[] {
   const asked = SHEETS.filter(({ name, kind }) => kinds.includes(kind) && !left.has(name));
   const joined = TOGETHER.filter(({ sheets = [] }) =>
     sheets.every((one) => asked.includes(one) && !carry.has(one.name)),
   );
   const held = new Set(joined.flatMap(({ sheets = [] }) => sheets));
-  return [...asked.filter((sheet) => !held.has(sheet)), ...joined];
+  const cuts = [...asked.filter((sheet) => !held.has(sheet)), ...joined];
+  return cuts.map((sheet) => (full && NAMED.find(({ small }) => small === sheet)) || sheet);
 }
 
 function unitsOf(
@@ -585,13 +612,14 @@ function unitsOf(
   left: ReadonlySet<string>,
   costs: Costs,
   carry: ReadonlySet<string>,
+  full: boolean,
 ): Unit[] {
   return [
     ...(kinds.includes("check") ? checkUnits(costs).filter(({ name }) => !left.has(name)) : []),
     ...(kinds.includes("sweeps") && !left.has("sweeps") ? sweepUnits(costs) : []),
     ...(kinds.includes("gate") && !left.has(GATE.name) ? gateUnits(costs) : []),
     ...(kinds.includes(BODIES) ? [bodiesUnit(costs)] : []),
-    ...cutsOf(kinds, left, carry).flatMap((sheet) => sheetUnits(sheet, costs)),
+    ...cutsOf(kinds, left, carry, full).flatMap((sheet) => sheetUnits(sheet, costs)),
   ];
 }
 
@@ -637,7 +665,7 @@ export function packed(all: Unit[], setup: number): Omit<Job, "stage">[] {
 function carryJobs(sheets: Sheet[], costs: Costs): Job[] {
   const setup = costOf(costs, SETUP, SETUP_SECONDS);
   const parts = sheets.flatMap((sheet) => {
-    const seconds = costOf(costs, sheet.name, SHARE_SECONDS) / SHARES;
+    const seconds = costOf(costs, sheet.name, SHARE_SECONDS) / SMALL_SHARES / UNREAD;
     const of = sheet.parted === true ? Math.ceil(seconds / CARRY_SECONDS) : 1;
     return Array.from({ length: of }, (_, at) => carryUnit(sheet, at, of, seconds / of));
   });
@@ -664,8 +692,10 @@ function carryJobs(sheets: Sheet[], costs: Costs): Job[] {
       ];
 }
 
+const smallOf = (name: string) => (name.endsWith(ALL) ? name.slice(0, -ALL.length) : name);
+
 export function uncarried(names: string[], carried: ReadonlySet<string>): string[] {
-  return names.filter((name) => !carried.has(SHARED.exec(name)?.[1] ?? name));
+  return names.filter((name) => !carried.has(smallOf(SHARED.exec(name)?.[1] ?? name)));
 }
 
 export function carriedBy(made: string[]): Set<string> {
@@ -681,13 +711,16 @@ export function planOf(
   left: ReadonlySet<string>,
   costs: Costs,
   carry: ReadonlySet<string> = new Set(),
+  full = false,
 ): Job[] {
-  const units = unitsOf(kinds, left, costs, carry);
+  const units = unitsOf(kinds, left, costs, carry, full);
   const jobs = packed(units, costOf(costs, SETUP, SETUP_SECONDS)).sort(
     (one, two) => two.seconds - one.seconds,
   );
   const cut = new Set(units.map(({ name }) => SHARED.exec(name)?.[1]));
-  const tried = SHEETS.filter(({ name }) => carry.has(name) && cut.has(name));
+  const tried = SHEETS.filter(
+    ({ name }) => carry.has(name) && (cut.has(name) || cut.has(`${name}${ALL}`)),
+  );
   const waiting = new Set(tried.map(({ name }) => name));
   const carrying = carryJobs(tried, costs);
   const parts = carrying.filter(({ stage }) => stage === "carry").length;
@@ -695,7 +728,15 @@ export function planOf(
   const first = alone.slice(0, SLOTS - 1 - parts);
   const rest = jobs.filter((job) => !first.includes(job));
   const free = rest.filter(({ name }) => uncarried([name], waiting).length > 0);
-  const then = free.slice(0, Math.max(0, SLOTS - first.length - 1 - parts));
+  const then = free.slice(
+    0,
+    Math.max(0, SLOTS - first.length - 1 - parts, free.length - MATRIX_MOST),
+  );
+  if (Math.max(then.length, rest.length - free.length) > MATRIX_MOST) {
+    throw new Error(
+      `A run holds at most ${2 * MATRIX_MOST} jobs beside its first; name fewer kinds.`,
+    );
+  }
   const staged = (stage: Stage) => (job: Omit<Job, "stage">) => ({ ...job, stage });
   return [
     ...first.map(staged("first")),
@@ -704,14 +745,14 @@ export function planOf(
     ...free.slice(then.length).map(staged("last")),
     ...rest.filter((job) => !free.includes(job)).map(staged("whole")),
     ...(cut.has(GATE.name) ? [gateJudged()] : []),
-    ...CUTS.filter(({ name }) => cut.has(name)).map(composeJob),
+    ...NAMED.filter(({ name }) => cut.has(name)).map(composeJob),
   ];
 }
 
 function unitNamed(name: string): Unit {
   const shared = SHARED.exec(name);
   const numbered = NUMBERED.exec(name);
-  const sheet = CUTS.find((one) => one.name === (shared?.[1] ?? name));
+  const sheet = NAMED.find((one) => one.name === (shared?.[1] ?? name));
   const none: Costs = { runs: [], seconds: {} };
   const [part, decided] = [CARRYING.exec(name), DECIDED.exec(name)];
   const tried = SHEETS.find((one) => one.name === (part ?? decided)?.[1]);
@@ -746,7 +787,7 @@ function jobNamed(name: string, stage: Stage): Job {
     return gateJudged();
   }
   if (stage === "compose") {
-    const sheet = CUTS.find((one) => one.name === name);
+    const sheet = NAMED.find((one) => one.name === name);
     if (sheet === undefined) {
       throw new Error(`No sheet is named ${name}.`);
     }
@@ -792,6 +833,10 @@ export function carryOf(message: string): Set<string> {
   return namedBy(CARRY, message);
 }
 
+export function fullIn(message: string): boolean {
+  return message.split("\n").includes(FULL_LINE);
+}
+
 function trimmed(out: string): void {
   const { made } = JSON.parse(readFileSync(join(out, "result.json"), "utf8")) as Result;
   for (const stage of ["whole", "compose"]) {
@@ -800,8 +845,13 @@ function trimmed(out: string): void {
   }
 }
 
-function plan(kinds: Kind[], left: ReadonlySet<string>, carry: ReadonlySet<string>): void {
-  const jobs = planOf(kinds, left, costsNow(), carry);
+function plan(
+  kinds: Kind[],
+  left: ReadonlySet<string>,
+  carry: ReadonlySet<string>,
+  full: boolean,
+): void {
+  const jobs = planOf(kinds, left, costsNow(), carry, full);
   for (const stage of STAGES) {
     print(
       `${stage}=${JSON.stringify(jobs.filter((job) => job.stage === stage).map(({ name }) => name))}`,
@@ -913,7 +963,12 @@ if (import.meta.main) {
     const message = process.env.MESSAGE ?? "";
     const only = asked === "" ? onlyOf(message) : asked;
     const told = asked === "";
-    plan(kindsOf(only), told ? leftOf(message) : new Set(), told ? carryOf(message) : new Set());
+    plan(
+      kindsOf(only),
+      told ? leftOf(message) : new Set(),
+      told ? carryOf(message) : new Set(),
+      told && fullIn(message),
+    );
   } else if (values.trimmed !== undefined) {
     trimmed(resolve(values.trimmed));
   } else if (

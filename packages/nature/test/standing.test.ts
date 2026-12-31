@@ -14,6 +14,7 @@ import {
   gateSharesOf,
   keptTime,
   kindsOf,
+  MATRIX_MOST,
   middleOf,
   packed,
   planOf,
@@ -406,6 +407,18 @@ test("a forming sheet is cut into shares of 600 s and a census into shares of 24
     ).length;
   assert.equal(shares("forming"), 3);
   assert.equal(shares("census"), 8);
+});
+
+test("no part of a run holds more jobs than a matrix of GitHub takes, and a run too long for two is refused", () => {
+  const costs = (seconds: number): Costs => ({ runs: [], seconds: { "forming-both": [seconds] } });
+  const jobs = planOf(["forming"], new Set(), costs(400 * 600), new Set());
+  const held = new Map<string, number>();
+  for (const { stage } of jobs) {
+    held.set(stage, (held.get(stage) ?? 0) + 1);
+  }
+  assert.ok(jobs.length > MATRIX_MOST);
+  assert.ok(Math.max(...held.values()) <= MATRIX_MOST);
+  assert.throws(() => planOf(["forming"], new Set(), costs(600 * 600), new Set()), /name fewer/);
 });
 
 test("a job that lays two sheets names them in the order the command lays them", () => {

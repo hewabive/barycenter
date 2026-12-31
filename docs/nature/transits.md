@@ -1,6 +1,6 @@
 # Planets seen in transit
 
-The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm forming` at 5 billion years, as Kepler would see them, and as many as Kepler's counts give a star; the counts are in [its sheet](../generated/forming.md). The tie of inner planets to giants is in [ties](ties.md).
+The planets [encounters](encounters.md) leaves round the Sun disks of `pnpm forming` at 5 billion years, as Kepler would see them, and as many as Kepler's counts give a star; the counts are in [its sheet](../generated/forming.md). The tie of inner planets to giants is in [ties](ties.md).
 Code: `packages/nature/forming/seen.ts` (`seenOf`, `foundOf`, `gammaShareOf`, `KEPLER`, `VETTED`, `FABRYCKY`), `rows.ts` (`tagOf`, `valleyOf`, `scatterOf`, `LAYER_INPUTS`).
 Tests: `packages/nature/test/rows.test.ts`; forming `seen-alone`, `seen-together`, `periods-2.1`, `heavier`, `valley`, `desert`, `scatter-terran` (`forming/rows.ts`).
 

@@ -735,12 +735,16 @@ function talliedOf(disks: Disk[], suns: number): Tally[] {
 
 const talliesOf = (made: Disk[][]) => made.map((disks, at) => talliedOf(disks, READINGS[at].suns));
 
-const madeTargetsOf = (made: Disk[][]) =>
-  starTargetsOf(made[READINGS.indexOf(readingOf(1))].map(({ iron }) => iron));
+const ironsIn = (made: Disk[][]) => made[READINGS.indexOf(readingOf(1))].map(({ iron }) => iron);
 
-export function starDrawnOf(made: Disk[][], from: number, to: number): number[][] {
+export function starDrawnOf(
+  made: Disk[][],
+  from: number,
+  to: number,
+  irons: number[] = ironsIn(made),
+): number[][] {
   const tallies = talliesOf(made);
-  const targets = madeTargetsOf(made);
+  const targets = starTargetsOf(irons);
   const random = createRandom(BOOTSTRAP_SEED);
   const each = made.reduce((sum, disks) => sum + disks.length, 0);
   for (let passed = 0; passed < from * each; passed++) {
@@ -755,9 +759,14 @@ export function starDrawnOf(made: Disk[][], from: number, to: number): number[][
   );
 }
 
-export function starJudgedOf(made: Disk[][], layout: LayoutName, drawn: number[][]): StarJudged {
+export function starJudgedOf(
+  made: Disk[][],
+  layout: LayoutName,
+  drawn: number[][],
+  irons: number[] = ironsIn(made),
+): StarJudged {
   const all = made.map((disks) => disks.map((_, index) => index));
-  const rows = rowsFrom(madeTargetsOf(made), talliesOf(made), all);
+  const rows = rowsFrom(starTargetsOf(irons), talliesOf(made), all);
   const tags = rows.map(({ tags: own }) => own[layout]);
   return {
     rows,

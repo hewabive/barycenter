@@ -29,7 +29,9 @@ import {
   costsNow,
   costsText,
   EMPIRICAL,
+  FULL_LINE,
   fileCostsOf,
+  fullIn,
   type Job,
   type Kind,
   kindsOf,
@@ -166,6 +168,7 @@ const { values } = parseArgs({
     accept: { type: "string" },
     bodies: { type: "boolean", default: false },
     whole: { type: "boolean", default: false },
+    full: { type: "boolean", default: false },
     out: { type: "string" },
     take: { type: "string" },
   },
@@ -247,8 +250,11 @@ function standingLeft(kinds: Kind[], accepting: boolean): Left[] {
 
 async function leftNow(kinds: Kind[], accepting: boolean): Promise<Standing> {
   const sheets = SHEETS.filter(({ kind }) => kinds.includes(kind));
+  const asked = values.full ? ["--check", "--full"] : ["--check"];
   const checked = await Promise.all(
-    sheets.map(({ args }) => ran("pnpm", [...args, "--check"], { cwd: ROOT })),
+    sheets.map(({ args, kind }) =>
+      ran("pnpm", [...args, ...(kind === "forming" ? asked : ["--check"])], { cwd: ROOT }),
+    ),
   );
   const current = sheets.flatMap((sheet, at) => {
     const { code, told } = checked[at];
@@ -283,6 +289,7 @@ function committed(
   branch: string,
   only: string,
   { left, carry }: Standing,
+  full: boolean,
 ): Snapshot {
   const message = [
     `Run the checks of ${branch} in GitHub Actions`,
@@ -290,6 +297,7 @@ function committed(
     `${SNAPSHOT_ON} ${taken.parent.slice(0, 12)}, pushed by pnpm actions only to`,
     `run ${WORKFLOW}. It is never merged and is deleted when its run ends.`,
     ...(only === "" ? [] : ["", `Only: ${only}`]),
+    ...(full ? ["", FULL_LINE] : []),
     ...(left.length === 0 ? [] : ["", `Left: ${left.map(({ name }) => name).join(", ")}`]),
     ...(carry.length === 0 ? [] : ["", `Carry: ${carry.map(({ name }) => name).join(", ")}`]),
     "",
@@ -792,7 +800,8 @@ function spentOf(results: (Result | null)[], jobs: string, groups: Cut[]): Map<s
 if (values.bodies && (values.only.trim() !== "gate" || values.accept !== undefined)) {
   throw new Error("Use --bodies with --only gate, and with no --accept.");
 }
-const asks = values.bodies || values.stale || values.whole || values.only.trim() !== "";
+const asks =
+  values.bodies || values.stale || values.whole || values.full || values.only.trim() !== "";
 if (values.take !== undefined && (asks || values.name !== undefined)) {
   throw new Error("Use --take with --write, --accept and --out alone.");
 }
@@ -800,6 +809,10 @@ const resumed = values.take === undefined ? null : await resumedOf(runIdOf(value
 const named = resumed === null ? values.only : onlyOf(resumed.message);
 const kinds: Kind[] = kindsOf(values.bodies ? BODIES : named);
 const only = named.trim() === "" ? "" : kinds.join(", ");
+const full = resumed === null ? values.full : fullIn(resumed.message);
+if (full && !kinds.includes("forming")) {
+  throw new Error("Use --full with the sheets of disks, --only forming among the kinds named.");
+}
 const accepting = namesOf(values.accept, kinds);
 const none: Standing = { left: [], carry: [] };
 const standingHere =
@@ -811,7 +824,7 @@ const standingHere =
 const { left, carry } = standingHere;
 const costs = costsNow();
 const [leftNames, carryNames] = [left, carry].map((some) => new Set(some.map(({ name }) => name)));
-const planned = planOf(kinds, leftNames, costs, carryNames);
+const planned = planOf(kinds, leftNames, costs, carryNames, full);
 const leftLines = [
   ...(left.length === 0 ? [] : ["left out, current for the tree pushed:"]),
   ...left.map(({ why }) => `  ${why}`),
@@ -851,7 +864,7 @@ if (resumed !== null) {
 }
 const final: Snapshot =
   resumed === null
-    ? committed(taken, branch, only, standingHere)
+    ? committed(taken, branch, only, standingHere, full)
     : { ...taken, parent: resumed.parent, commit: resumed.commit };
 print(`folder ${out}`);
 print(`snapshot ${final.commit.slice(0, 12)} of the worktree on ${final.parent.slice(0, 12)}`);

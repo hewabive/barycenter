@@ -72,6 +72,7 @@ const ERROR = "error";
 const UNDER = "under ";
 const UNSURE = ", unsure ";
 const DISKS = 96;
+const LAID = /: (\d+) (?:Sun disks|disks round each)/;
 const YOUNG_STARS = 1500;
 const OF_MIDDLE = 1.25;
 
@@ -563,6 +564,13 @@ export function unsureLine({ rows }: Board): string {
   const unsureAmong = (some: Told[]) => some.filter(({ unsure }) => typeof unsure === "string");
   const named = unsureAmong(judged).map(({ entry }) => `\`${entry.id}\``);
   return `Beside a verdict stands unsure, with how likely it is, where other disks or systems laid by the same law would give it again less than ${100 * SURE} percent of the time, by the error of ours alone. Asked of the rows read from the sheets of disks and from the census: of the ${judged.length} judged here ${named.length} ${named.length === 1 ? "is" : "are"} unsure${named.length === 0 ? "" : `, ${named.join(", ")}`}; of the ${early.length} too early to judge ${unsureAmong(early).length} would be. A row that is out holds its floor though it be unsure: out or near, ours lies beyond the bound.`;
+}
+
+export function disksLine({ forming, stars }: Pick<Sheets, "forming" | "stars">): string {
+  const [suns, others] = [forming, stars].map(
+    (sheet) => LAID.exec(sheet.split("\n")[0] ?? "")?.[1] ?? "no",
+  );
+  return `The rows of the sheets of disks stand on ${suns} disks round the Sun and ${others} round each reading of a star. Fewer disks leave more rows unsure and move no bound.`;
 }
 
 export function freeLine({ rows }: Board): string {

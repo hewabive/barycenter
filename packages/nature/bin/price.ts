@@ -48,7 +48,7 @@ const CENSUS_THREADS = 3;
 const ROUNDS = 2;
 const NOISE_TIMES = 2;
 const NOISE_LEAST = 0.03;
-const SHARE = "0/100";
+const SHARE = "0/25";
 const THREADS = availableParallelism();
 const WIDTHS = [42, 15, 15, 9, 9, 9, 8, 8];
 const SHARED = /\bshare: \{ type: "string" \}/;
@@ -82,7 +82,7 @@ const SLICES: Slice[] = [
   },
   {
     name: "stars",
-    shown: `forming --stars --share ${SHARE}, 120 disks`,
+    shown: `forming --stars --share ${SHARE}, 192 disks`,
     threads: THREADS,
     command: (tree, into) => [
       join(tree, NATURE, "bin/forming.ts"),

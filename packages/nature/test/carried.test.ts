@@ -8,6 +8,7 @@ import {
   type Part,
   refusedBy,
   SHARES,
+  SMALL_SHARES,
   sharesIn,
   wholeText,
 } from "../bin/carried.ts";
@@ -76,6 +77,17 @@ test("the share tried is the count of carries, none after ten, after other code 
   assert.equal(carryingOf(PAGE, KEY).share, null);
 });
 
+test("a sheet of every fourth disk keeps four digests, each of as many disks as one of sixteen, and is carried by each once", () => {
+  const digests = DIGESTS.slice(0, SMALL_SHARES);
+  const small = wholeText(PAGE, "abcdef012345", { key: KEY, digests });
+  assert.deepEqual(sharesIn(small), { key: KEY, digests });
+  const tried = Array.from({ length: 5 }, (_, at) => carryingOf(carriedTo(small, at), KEY).share);
+  assert.deepEqual(tried, [0, 1, 2, 3, null]);
+  assert.match(carriedTo(small, 2).split("\n")[2], /by shares 0, 1 of 4, /);
+  const cut = wholeText(PAGE, "abcdef012345", { key: KEY, digests: DIGESTS.slice(1) });
+  assert.equal(sharesIn(cut), null);
+});
+
 test("a sheet is carried only when each part of the share reported, by one code, and none differs", () => {
   const other = { ...PART, at: 1 };
   assert.equal(refusedBy([PART, other], 2, "code"), null);
@@ -102,7 +114,7 @@ test("the shares of a sheet that a share may carry wait for its parts, and fall 
   const namesAt = (stage: string) =>
     jobs.filter((job) => job.stage === stage).map(({ name }) => name);
   assert.deepEqual(namesAt("carry"), [
-    ...[0, 1, 2, 3].map((at) => `forming-stars-carry-${at}-of-4`),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((at) => `forming-stars-carry-${at}-of-8`),
     "forming-carry-0-of-1",
   ]);
   assert.deepEqual(namesAt("carried"), ["forming-stars-carried+forming-carried"]);
@@ -200,6 +212,34 @@ test("the sheets of the Sun and of stars share the jobs that grow their disks, d
   assert.equal(both.length, 24);
   assert.ok(laidIn(["forming"]).every(({ name }) => name.startsWith("forming-stars-share-")));
   assert.ok(laidIn([], ["forming"]).every(({ name }) => /^forming(-stars)?-share-/.test(name)));
+});
+
+test("a run of every disk names its shares apart from those of every fourth, so that neither takes the other's seconds, and leaves the ladder and the layer as they are", () => {
+  const planned = (costs: Costs, carry: string[] = []) =>
+    planOf(["forming"], new Set(), costs, new Set(carry), true);
+  const jobs = planned(COSTS);
+  const shares = jobs.filter(({ name }) => /^forming-both-full-share-\d+-of-82$/.test(name));
+  assert.equal(shares.length, 82);
+  const known = { ...COSTS, seconds: { ...COSTS.seconds, "forming-both-full": [6000] } };
+  const cut = planned(known).filter(({ name }) => name.startsWith("forming-both-full-share-"));
+  assert.equal(cut.length, 10);
+  const composed = jobs.filter(({ stage }) => stage === "compose");
+  assert.deepEqual(
+    composed.map(({ name }) => name),
+    ["forming-laid", "forming-stars-laid", "forming-both-full"],
+  );
+  assert.deepEqual(
+    composed
+      .flatMap(({ units }) => units.flatMap(({ sheets }) => sheets))
+      .slice(-2)
+      .sort(),
+    ["docs/generated/forming-stars.md", "docs/generated/forming.md"],
+  );
+  const tried = planned(COSTS, ["forming"]);
+  const waiting = tried.filter(({ stage }) => stage === "whole").map(({ name }) => name);
+  assert.ok(waiting.length > 0);
+  assert.ok(waiting.every((name) => name.startsWith("forming-full-share-")));
+  assert.deepEqual(uncarried(waiting, carriedBy(["docs/generated/forming.md"])), []);
 });
 
 test("the lanes of the sweeps and the shares of the census are planned once each, the lanes first, and a sheet in shares is composed at the end", () => {

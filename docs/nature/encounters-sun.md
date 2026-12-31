@@ -10,7 +10,7 @@ Tests: forming `chains`, `stretch`, `round`, `free`, `free-slope`, `free-jupiter
 
 ## Over the sheet
 
-`pnpm forming` carries the 4000 Sun disks of [forming](forming.md) to 5 billion years into [its sheet](../generated/forming.md), each count against its published value ([verify](../verify.md)), with no encounter whose orbits do not hold its energy and angular momentum (`unsettled`). The encounters cost 9.6 ms a disk on the mean, 8.4 on the median and 411 at most, after a table of radii made in 0.2 s.
+`pnpm forming` carries Sun disks of [forming](forming.md) to 5 billion years into [its sheet](../generated/forming.md), each count against its published value ([verify](../verify.md)), with no encounter whose orbits do not hold its energy and angular momentum (`unsettled`). The encounters cost 9.6 ms a disk on the mean, 8.4 on the median and 411 at most, after a table of radii made in 0.2 s.
 
 - Chains of three or more caught bodies of an Earth or more inside 1 AU: Izidoro and others (2021) keep at most 5 to 10 percent whole.
 - Drawn chains of eight planets of 1 to 8 Earths from 0.1 AU at 7:6 to 3:2 all break, where Izidoro and others (2017) need at least 75 percent and probably 90 to 95; 2 stay inside 0.5 AU on the median, theirs 2 to 5, and the median mass of all planets there grows 3.0 times, theirs about 3 (their figure 12; `encounters.test.ts`).

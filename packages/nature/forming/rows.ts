@@ -1250,8 +1250,15 @@ export function countedOf(row: Row, tag: Tag): boolean {
   return tag !== "input" && tag !== "told" && Number.isFinite(row.ours);
 }
 
-export function drawnOf(found: Disk[], from: number, to: number): number[][] {
-  const targets = targetsOf(found.map(({ iron }) => iron));
+const ironsIn = (found: Disk[]) => found.map(({ iron }) => iron);
+
+export function drawnOf(
+  found: Disk[],
+  from: number,
+  to: number,
+  irons: number[] = ironsIn(found),
+): number[][] {
+  const targets = targetsOf(irons);
   const random = createRandom(BOOTSTRAP.seed);
   for (let passed = 0; passed < from * found.length; passed++) {
     random.next();
@@ -1291,8 +1298,13 @@ export function spreadOver(
   };
 }
 
-export function judgedOf(found: Disk[], layout: LayoutName, drawn: number[][]): Judged {
-  const targets = targetsOf(found.map(({ iron }) => iron));
+export function judgedOf(
+  found: Disk[],
+  layout: LayoutName,
+  drawn: number[][],
+  irons: number[] = ironsIn(found),
+): Judged {
+  const targets = targetsOf(irons);
   const few = fewOf(found);
   const rows = rowsOf(found, targets).map((row): Row => {
     const most = few.get(row.id);

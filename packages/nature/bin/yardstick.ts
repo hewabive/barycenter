@@ -24,6 +24,7 @@ import { LIST } from "../yardstick/list.ts";
 import { readIn } from "../yardstick/regions.ts";
 import {
   boardOf,
+  disksLine,
   floorLine,
   freeLine,
   linesOf,
@@ -96,6 +97,8 @@ function madeNow(): { sheet: string; floor: string } {
     codeLine(sheets),
     "",
     floor,
+    "",
+    disksLine(sheets),
     "",
     unsureLine(board),
     "",

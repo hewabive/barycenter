@@ -29,6 +29,7 @@ export interface Part {
 }
 
 export const SHARES = 16;
+export const SMALL_SHARES = 4;
 export const IS_CARRIED = " is carried: ";
 export const NOT_CARRIED = " is not carried: ";
 export const TRIED = "a share can carry it";
@@ -66,9 +67,9 @@ function wholeLine(commit: string): string {
   return `Whole: every disk is made by the code the first line names, on a worktree over commit ${commit}.`;
 }
 
-function carriedLine(commit: string, carries: number, reached: string): string {
+function carriedLine(commit: string, carries: number, of: number, reached: string): string {
   const shares = Array.from({ length: carries }, (_, at) => at).join(", ");
-  return `Carried, not whole: made whole on a worktree over commit ${commit} and carried ${carries} times since, by shares ${shares} of ${SHARES}, each made again by the code of its time and the same to the last digit, the last time to ${reached}. No other disk is made again since: the first line names the code that made them.`;
+  return `Carried, not whole: made whole on a worktree over commit ${commit} and carried ${carries} times since, by shares ${shares} of ${of}, each made again by the code of its time and the same to the last digit, the last time to ${reached}. No other disk is made again since: the first line names the code that made them.`;
 }
 
 export function wholeText(page: string, commit: string, { key, digests }: Shares): string {
@@ -104,7 +105,9 @@ export function sharesIn(text: string): Shares | null {
     const found = LISTED.exec(line);
     return found === null ? [] : [found[2].split(" ")];
   });
-  return key === undefined || digests.length !== SHARES ? null : { key, digests };
+  return key === undefined || ![SHARES, SMALL_SHARES].includes(digests.length)
+    ? null
+    : { key, digests };
 }
 
 export function currentIn(text: string, head: string, reached: string): boolean {
@@ -119,15 +122,16 @@ export function carryingOf(text: string, key: string): Carrying {
   if (shares.key !== key) {
     return { share: null, why: "the code outside src that made or judged it changed" };
   }
-  return state.carries >= CARRIES
+  const of = shares.digests.length;
+  return state.carries >= Math.min(CARRIES, of)
     ? { share: null, why: `it is carried ${state.carries} times since it was made whole` }
-    : { share: state.carries, why: `${TRIED}, its share ${state.carries} of ${SHARES}` };
+    : { share: state.carries, why: `${TRIED}, its share ${state.carries} of ${of}` };
 }
 
 export function refusedBy(parts: Part[], share: number, reached: string): string | null {
   const differing = parts.flatMap(({ differs }) => (differs === null ? [] : [differs]));
   if (differing.length > 0) {
-    return `its share ${share} of ${SHARES} gives other disks ${differing.join(" and ")}`;
+    return `its share ${share} gives other disks ${differing.join(" and ")}`;
   }
   if (parts.some((part) => part.share !== share || part.reached !== reached)) {
     return "a part was made by other code or of another share";
@@ -140,11 +144,11 @@ export function refusedBy(parts: Part[], share: number, reached: string): string
 }
 
 export function carriedText(text: string, reached: string): string {
-  const state = stateIn(text);
-  if (state === null) {
+  const [state, shares] = [stateIn(text), sharesIn(text)];
+  if (state === null || shares === null) {
     throw new Error("Only a sheet that says how it was made can be carried.");
   }
   const lines = text.split("\n");
-  lines[STATED] = carriedLine(state.commit, state.carries + 1, reached);
+  lines[STATED] = carriedLine(state.commit, state.carries + 1, shares.digests.length, reached);
   return lines.join("\n");
 }
