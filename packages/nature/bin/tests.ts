@@ -120,6 +120,8 @@ export const GROUPS: Group[] = [
   { threads: 1, alone: 3, kept: 20, files: ["taken-second"] },
   { threads: 1, alone: 3, kept: 20, files: ["taken-third"] },
   { threads: 1, alone: 3, kept: 20, files: ["wrecks-second"] },
+  { threads: 1, kept: 20, files: ["reach-disks"] },
+  { threads: 1, kept: 20, files: ["reach-stars"] },
   {
     threads: 1,
     kept: 30,

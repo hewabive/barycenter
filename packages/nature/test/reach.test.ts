@@ -1,85 +1,22 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Session } from "node:inspector/promises";
 import { test } from "node:test";
-import {
-  formingReach,
-  outsideHead,
-  type Reach,
-  reachOf,
-  readingReach,
-  sweepsReach,
-} from "../bin/reach.ts";
-import { madeOf } from "../forming/disks.ts";
+import { formingReach, outsideHead, reachOf, readingReach, sweepsReach } from "../bin/reach.ts";
 import { ladderOf } from "../forming/ladder.ts";
 import { layerOf } from "../forming/layer.ts";
-import { type Disk, type Host, hostOf, SUN, stagedOf } from "../forming/seen.ts";
-import { readOf } from "../forming/sizes.ts";
+import { type Host, hostOf, SUN, stagedOf } from "../forming/seen.ts";
 import { STAGES, STAR_DISKS } from "../forming/stars.ts";
-import type { Settled } from "../src/history.ts";
 import { sketchSystem, surveySystem } from "../src/index.ts";
+import { BURNING, covering, heldStars, heldSun, NATURE, outside, SEEDS, SUNS } from "./covered.ts";
 
-interface Covered {
-  url: string;
-  functions: { functionName: string; ranges: { startOffset: number; count: number }[] }[];
-}
-
-const NATURE = new URL("../", import.meta.url).href;
-const MADE = /^(?:src|forming)\//;
-const SEEDS = [0, 1, 2];
-const SUNS = [0.2, 1.4];
-const BURNING = 2;
 const WORLD = 3;
-const settledRoundSuns: Settled[][] = [];
-
-function diskOf(seed: number, host?: Host): Disk {
-  const { disk, settled } = madeOf(seed, host);
-  if (host === undefined) {
-    settledRoundSuns.push(settled);
-  }
-  return disk;
-}
-
-const LAYOUTS: [string, (seed: number, host?: Host) => Disk][] = [
-  ["disks", diskOf],
-  ["ladder", ladderOf],
-  ["layer", layerOf],
-];
-
-function outside(scripts: Covered[], { kept }: Reach): string[] {
-  return scripts.flatMap(({ url, functions }) => {
-    const file = url.startsWith(NATURE) ? url.slice(NATURE.length) : "";
-    const spans = kept.get(url) ?? [];
-    return MADE.test(file)
-      ? functions
-          .map(({ functionName, ranges: [{ startOffset, count }] }) => ({
-            functionName,
-            startOffset,
-            count,
-          }))
-          .filter(({ startOffset, count }) => count > 0 && startOffset > 0)
-          .filter(
-            ({ startOffset }) =>
-              !spans.some(([from, to]) => startOffset >= from && startOffset < to),
-          )
-          .map(({ functionName, startOffset }) => `${file}:${startOffset} ${functionName}`)
-      : [];
-  });
-}
-
-async function ranIn(session: Session, run: () => void): Promise<Covered[]> {
-  await session.post("Profiler.takePreciseCoverage");
-  run();
-  const { result } = await session.post("Profiler.takePreciseCoverage");
-  return result as Covered[];
-}
 
 test("no forming sheet hashes the list of solvers, so a solver named anew leaves its head alone", () => {
   const solve = new URL("../src/solve.ts", import.meta.url);
   const text = readFileSync(solve, "utf8");
   const listed = text.indexOf("const SOLVERS = [");
   assert.ok(listed >= 0, "src/solve.ts lists the solvers");
-  for (const [name] of LAYOUTS) {
+  for (const name of ["disks", "ladder", "layer"]) {
     const adapter = new URL(`../forming/${name}.ts`, import.meta.url);
     for (const stars of [false, true]) {
       const spans = formingReach(adapter, stars).kept.get(solve.href) ?? [];
@@ -172,45 +109,18 @@ test("a layer laid on the disk the ladder has just laid is the layer laid alone,
   }
 });
 
-test("the head of each forming sheet hashes every function its disks run, and that of the sweeps every function a system runs", async () => {
-  const session = new Session();
-  session.connect();
-  await session.post("Profiler.enable");
-  await session.post("Profiler.startPreciseCoverage", { callCount: true, detailed: false });
-  try {
-    for (const [name, made] of LAYOUTS) {
-      const adapter = new URL(`../forming/${name}.ts`, import.meta.url);
-      const sun = await ranIn(session, () => {
-        for (const seed of SEEDS) {
-          made(seed);
-        }
-      });
-      assert.deepEqual(outside(sun, formingReach(adapter, false)), [], name);
-      const hosts = [
-        ...SUNS.map((suns) => hostOf(suns, STAR_DISKS)),
-        stagedOf(BURNING, STAGES.core, STAR_DISKS),
-      ];
-      const stars = await ranIn(session, () => {
-        for (const [seed, host] of hosts.entries()) {
-          made(seed, host);
-        }
-      });
-      assert.deepEqual(outside(stars, formingReach(adapter, true)), [], `${name} --stars`);
+test("the head of each forming sheet hashes every function its disks run, and that of the sweeps every function a system runs: the sheets of the ladder and of the layer", () =>
+  covering(async (ranIn) => {
+    for (const [name, made] of [
+      ["ladder", ladderOf],
+      ["layer", layerOf],
+    ] as const) {
+      await heldSun(ranIn, name, made);
+      await heldStars(ranIn, name, made);
     }
-    assert.equal(settledRoundSuns.length, SEEDS.length);
-    const read = await ranIn(session, () => {
-      for (const [at, settled] of settledRoundSuns.entries()) {
-        readOf(settled, SEEDS[at], SUN);
-      }
-    });
-    assert.deepEqual(outside(read, readingReach()), [], "the radii");
-    const system = await ranIn(session, () => {
+    const system = await ranIn(() => {
       sketchSystem(WORLD, { star: null });
       surveySystem(WORLD, { star: null });
     });
     assert.deepEqual(outside(system, sweepsReach()), [], "the sweeps");
-  } finally {
-    await session.post("Profiler.stopPreciseCoverage");
-    session.disconnect();
-  }
-});
+  }));
