@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { growthsOf, type Linked, restingOf, steadinessOf, touchingOf } from "../src/chains.ts";
 import { weakenedOf } from "../src/cores.ts";
-import { pairDrawOf, type Watched } from "../src/forming.ts";
+import { type Passed, pairDrawOf, type Watched } from "../src/forming.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, SUN_MASS, YEAR } from "../src/physics.ts";
 import { riddenOf, turningOf } from "../src/riding.ts";
 import {
@@ -14,6 +14,8 @@ import {
   EDGE_ENDS,
   freedBeside,
   heldAtDeadZone,
+  heldAtFadingTrap,
+  hurriedToEdge,
   leftBehind,
   pebbledChain,
   pressedInward,
@@ -421,14 +423,15 @@ interface Round {
   time: number;
   bodies: Watched[];
   torqued: number;
+  passed: Passed[];
 }
+const noting =
+  (rounds: Round[]) => (time: number, bodies: Watched[], torqued: number, passed: Passed[]) => {
+    rounds.push({ time, bodies, torqued, passed });
+  };
 const watchedOf = (runs: number, chainOf: typeof pebbledChain, first: number) => {
   const roundsOf = Array.from({ length: runs }, (): Round[] => []);
-  const chains = roundsOf.map((rounds, run) =>
-    chainOf(run, first + run, (time, bodies, torqued) => {
-      rounds.push({ time, bodies, torqued });
-    }),
-  );
+  const chains = roundsOf.map((rounds, run) => chainOf(run, first + run, noting(rounds)));
   const turns = roundsOf.map((rounds) =>
     rounds.slice(1).map((after, at) => ({ before: rounds[at], after })),
   );
@@ -495,6 +498,38 @@ test("every body rides every year of a round, also where its chain lets go a lin
         assert.ok(Math.abs(rode - span) < 1e-9 * after.time, told);
       }
     }
+  }
+});
+
+test("no body ends a round past a neighbour over a ten-thousandth of an Earth that it was not asked to meet: in the runs from the starts of Izidoro and others 2017 and of Lambrechts and others 2019, where two closer than 8:7 hurry to one edge, and where a planet is held with a speck at a trap that fades", () => {
+  const given = [hurriedToEdge, heldAtFadingTrap].map((laid) => {
+    const rounds: Round[] = [];
+    laid(noting(rounds));
+    return rounds.map((after) => ({ after }));
+  });
+  for (const [run, rounds] of [...TURNS, ...PEBBLED_TURNS, ...given].entries()) {
+    for (const { time, passed } of rounds.map(({ after }) => after)) {
+      for (const { masses, past } of passed) {
+        const told = masses.map((mass) => mass / EARTH_MASS).join(" and ");
+        const hour = `run ${run}, before ${time / YEAR} years`;
+        assert.ok(Math.min(...masses) < 1e-4 * EARTH_MASS, `${hour}: ${told} by ${past}`);
+      }
+    }
+  }
+});
+
+test("a link that only the gas a round leaves behind would break outlives it by that one round, as the next is ridden in that gas from its beginning: in the same runs, and where a planet is held with a speck at a trap that fades, from which it then goes in", () => {
+  const fading: Round[] = [];
+  const left = heldAtFadingTrap(noting(fading)).bodies.map(
+    ({ orbit }) => orbit / ASTRONOMICAL_UNIT,
+  );
+  const latest = (rounds: Round[]) =>
+    Math.max(...rounds.flatMap((round) => round.bodies.map(({ late }) => late)));
+  assert.equal(latest(fading), 1);
+  assert.ok(Math.max(...left) < 1, `${left} AU`);
+  for (const [run, rounds] of [...TURNS, ...PEBBLED_TURNS].entries()) {
+    const most = latest(rounds.map(({ after }) => after));
+    assert.ok(most <= 1, `run ${run}: ${most} rounds`);
   }
 });
 

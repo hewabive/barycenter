@@ -461,6 +461,58 @@ export function freedBeside(specks: number[]): Chained {
   );
 }
 
+export function hurriedToEdge(watch: FormingSetup["watch"]): Chained {
+  const heat = heatFor(0.05, INNER);
+  return chainedIn(
+    {
+      inner: 0.5 * INNER,
+      end: 2e3 * YEAR,
+      viscosity: 5e-4,
+      surfaceAt: (orbit) => {
+        const x = Math.min(1, Math.max(0, (1.15 - orbit / INNER) / 0.22));
+        const risen = 100 ** (-x * x * (3 - 2 * x));
+        return ((2e-3 * SUN_MASS) / (INNER * INNER)) * (orbit / INNER) ** -1.5 * risen;
+      },
+      heatAt: () => heat,
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    rowOf([0.5, 3], 0.12, 1.085),
+    1,
+    watch,
+  );
+}
+
+export function heldAtFadingTrap(watch: FormingSetup["watch"]): Chained {
+  const heat = heatFor(0.05, AU);
+  const risenAt = (orbit: number, edge: number, share: number) => {
+    const x = Math.min(1, Math.max(0, (1.15 - orbit / edge) / 0.22));
+    return share ** (-x * x * (3 - 2 * x));
+  };
+  return chainedIn(
+    {
+      inner: 0.3 * AU,
+      end: 1.1 * MY,
+      viscosity: 5e-4,
+      surfaceAt: (orbit, time) => {
+        const [edge, share] = time < MY ? [AU, 100] : [0.6 * AU, 1];
+        const whole = ((6e-4 * SUN_MASS) / (AU * AU)) * (orbit / AU) ** -1.5;
+        return whole * risenAt(orbit, edge, 100) * risenAt(orbit, 1.6 * AU, share);
+      },
+      heatAt: () => heat,
+      stokes: 0,
+      fluxAt: () => 0,
+    },
+    [
+      { mass: 0.5 * EARTH_MASS, orbit: 1.15 * AU },
+      { mass: 1e-3 * EARTH_MASS, orbit: 1.65 * AU },
+      { mass: 10 * EARTH_MASS, orbit: 2 * AU },
+    ],
+    1,
+    watch,
+  );
+}
+
 export function leftBehind(share: number, fuller: number): Chained {
   const heat = heatFor(0.05, AU);
   const moves = 10 * MY;

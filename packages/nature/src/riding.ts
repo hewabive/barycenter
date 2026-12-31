@@ -1151,6 +1151,10 @@ export function riddenTogether(
       go(one);
     }
   }
+  const sooner = Math.min(...going.map(({ gone }) => gone));
+  if (sooner < span && sooner > WALK.wink * most) {
+    return riddenTogether(starts, star, sooner, usedAt);
+  }
   return {
     span,
     ridings: walks.map(({ walk, gone }) => walk.told(span - gone)),
