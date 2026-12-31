@@ -1,4 +1,5 @@
 import type { Cloud, Mixture } from "./cloud.ts";
+import { ROCK_START } from "./heat.ts";
 import type { History } from "./history.ts";
 import { type Growing, hotOf, hotThrough, type Paced, widthsOf } from "./hotgrowth.ts";
 import { quickestOf, wrapped } from "./interior.ts";
@@ -16,7 +17,7 @@ import { type Hot, type Laid, laidOut, RUNNY, sumOver, wholeOf } from "./parting
 import { RADIATION } from "./physics.ts";
 import * as Real from "./real.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
-import type { Band, Heats, Parting, Physics, Warmed } from "./types.ts";
+import type { Band, Handed, Heats, Parting, Physics } from "./types.ts";
 
 export interface Cradle {
   cloud: Cloud;
@@ -127,27 +128,45 @@ const clearOf = ({ sea, mixes }: Pick<Hot, "sea" | "mixes">): number => {
   return ice > 0 ? sea.mass / ice : 1;
 };
 
-export function warmedFrom(body: Hot, radius: number): Warmed {
-  const { core, sea } = body;
+export function warmedFrom(body: Hot, radius: number): Handed {
+  const { core, sea, flow } = body;
   const { stones, mixes } = laidOut(body, radius);
+  const beds = stones.map(({ shell, melts }) => ({
+    shell,
+    melts,
+    ...stonyState(shell, melts, shell.joules),
+  }));
   const layers = [
-    ...stones.map(({ shell, melts }) => ({ shell, ...stonyState(shell, melts, shell.joules) })),
+    ...beds,
     ...mixes.map(({ shell, melts }) => ({ shell, ...mixedState(shell, melts, shell.joules) })),
   ];
   const stony = layers.reduce((sum, { shell }) => sum + shell.rock, 0);
-  const warm = layers.reduce((sum, { shell, heat }) => sum + shell.rock * heat, 0);
-  const rock = stony > 0 ? warm / stony : 0;
+  const meanOf = (most: number) =>
+    stony > 0
+      ? layers.reduce((sum, { shell, heat }) => sum + shell.rock * Math.min(most, heat), 0) / stony
+      : 0;
+  const rock = meanOf(Number.POSITIVE_INFINITY);
+  const iron = core.mass > 0 ? core.joules / (core.mass * IRON_WARMTH) : rock;
   const metal = core.mass + layers.reduce((sum, { shell }) => sum + shell.iron, 0);
   const clear = sea.mass + sumOver(body.mixes).ice;
   const stored = mixes.reduce((sum, { shell, melts }) => {
     const { heat } = mixedState(shell, melts, shell.joules);
     return sum + shell.joules - plainOf(shell) * heat;
   }, sea.joules);
+  const isOpen = mixes.length === 0 && (beds.at(-1)?.melt ?? 0) > RUNNY;
+  const overSolid = beds.reduce(
+    (sum, { shell, melts }) => sum + Math.max(0, shell.joules - plainOf(shell) * melts),
+    core.mass * IRON_WARMTH * Math.max(0, iron - ROCK_START),
+  );
   return {
     rock,
-    iron: core.mass > 0 ? core.joules / (core.mass * IRON_WARMTH) : rock,
+    iron,
     loose: metal > 0 ? 1 - core.mass / metal : 0,
     ice: clear > 0 ? stored / clear : 0,
+    flow,
+    open: isOpen
+      ? { store: overSolid, rock: meanOf(ROCK_START), iron: Math.min(ROCK_START, iron) }
+      : null,
   };
 }
 
@@ -155,15 +174,14 @@ export function grewIn(
   history: History,
   cradle: Cradle,
   share: Make,
-  done: number,
   until: number,
-): { risen: (time: number) => number; warmed: () => Warmed } {
+): { risen: (time: number) => number; warmed: (at: number) => Handed } {
   const nodes: [time: number, risen: number][] = [];
   const widthAt = widthsOf(share);
   let known: Paced | null = null;
-  let warmed: Warmed | null = null;
+  const handed = new Map<number, Handed>();
   const paced = () => {
-    known ??= hotThrough(growingIn(history, cradle, share), done, until, widthAt, (body) =>
+    known ??= hotThrough(growingIn(history, cradle, share), until, widthAt, (body) =>
       nodes.push([body.time, clearOf(body)]),
     );
     return known;
@@ -179,12 +197,15 @@ export function grewIn(
   };
   return {
     risen,
-    warmed: () => {
-      if (warmed === null) {
-        const body = paced().stood();
-        warmed = warmedFrom(body, widthAt(wholeOf(body)));
+    warmed: (at) => {
+      const known = handed.get(at);
+      if (known !== undefined) {
+        return known;
       }
-      return warmed;
+      const body = paced().stood(at);
+      const stood = warmedFrom(body, widthAt(wholeOf(body)));
+      handed.set(at, stood);
+      return stood;
     },
   };
 }

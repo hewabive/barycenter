@@ -311,7 +311,7 @@ export function rearedBy(
       dawn,
       ...(clear === undefined ? {} : { clear }),
       steam: 0,
-      ...grewIn(line, cradle, shares, last.time, READ_MOST),
+      ...grewIn(line, cradle, shares, READ_MOST),
     };
     const made: Made = { water: ice, metal, sulfur, silicon };
     return { mass, orbit, made, reared: { course: own, host: course, line, cradle } };

@@ -376,7 +376,7 @@ test("a planet that stood cooled and parted before its last blow is molten again
   assert.ok(Math.abs(end / before.heat - 1) < 0.1, `${before.heat} ${end}`);
 });
 
-test("a body stands to the last bit where its walk ends there, though the walk goes on: parting.md", () => {
+test("a body stands at every hour of its walk, in whatever order they are asked, to the last bit as where the walk ends there: parting.md", () => {
   const until = 4000 * MILLION;
   for (const [line, make] of [
     [LATE, DRY],
@@ -386,21 +386,16 @@ test("a body stands to the last bit where its walk ends there, though the walk g
     const growing = growingOf(line, make, 200, 2);
     const whole: number[] = [];
     const last = hotOf(growing, until, widthsOf(make), 1, ({ time }) => whole.push(time));
-    for (const age of [0, 0.05, 1.5, 2.9, 3, 59, 60, 60.0001, 700, 4000]) {
-      const told: number[] = [];
-      const { reach, stood } = hotThrough(
-        growing,
-        age * MILLION,
-        until,
-        widthsOf(make),
-        ({ time }) => told.push(time),
-      );
-      reach(10 * MILLION);
+    const told: number[] = [];
+    const { reach, stood } = hotThrough(growing, until, widthsOf(make), ({ time }) =>
+      told.push(time),
+    );
+    reach(10 * MILLION);
+    for (const age of [59, 0, 1.5, 60.0001, 0.05, 2.9, 4000, 60, 3, 700]) {
       const ended = hotOf(growing, age * MILLION, widthsOf(make));
-      assert.deepEqual(stood(), ended, `${age} million years`);
-      reach(until);
-      assert.deepEqual(told, whole);
+      assert.deepEqual(stood(age * MILLION), ended, `${age} million years`);
     }
+    assert.deepEqual(told, whole);
     assert.ok(last.time === until && whole.length > 40, `${whole.length} steps`);
   }
 });

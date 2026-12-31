@@ -95,13 +95,12 @@ import { SUN_IONIZING } from "./glare.ts";
 import { BANDS } from "./grid.ts";
 import {
   airlessHeat,
+  beneathGiving,
   type Flows,
   type Ground,
   litThrough,
   overturnOf,
   platesOf,
-  ROCK_MOLTEN,
-  ROCK_START,
   reducingVentedOf,
   riseOf,
   strewnOver,
@@ -298,6 +297,7 @@ import {
   type Bands,
   type Biota,
   GASES,
+  type Grew,
   type Limb,
   type Lit,
   type Living,
@@ -314,6 +314,7 @@ import {
 import { FREEZING, saltinessOf, waterVapor } from "./vapor.ts";
 import { LYING_HEAT, warmedOf } from "./warmed.ts";
 import {
+  begunAt,
   EVENT_HALVINGS,
   eventFloor,
   frozenAt,
@@ -322,6 +323,7 @@ import {
   type Moment,
   magmaAt,
   type Opening,
+  openStoreAt,
   pastOf,
   type Seeping,
   spareOf,
@@ -888,7 +890,22 @@ function shapedIn(
   const ionized = (time: number) => frame.ionizing(time) / SUN_IONIZING;
   const { opening, past, cooled, bornFrost, airy, holding, water, frozenHeld } = frame;
   const { parts, fromBlend, decay, hue, hoarded, partedAt, freezing, melted } = frame;
-  const passing = (own: number): Beneath => ({ rock: ROCK_MOLTEN, own, still: 0, stir: 0, lid: 0 });
+  const grownAt = (time: number): Grew | null => {
+    const handed = brought === undefined && time <= course.done ? course.warmed?.(time) : undefined;
+    if (handed === undefined) {
+      return null;
+    }
+    const { rock, iron, loose, flow, open } = handed;
+    const cooled = course.melts === true ? open : null;
+    return {
+      time: trim(time),
+      open: cooled !== null,
+      rock: trim(cooled?.rock ?? rock),
+      iron: trim(cooled?.iron ?? iron),
+      loose: trim(loose),
+      flow: trim(Math.max(0, flow)),
+    };
+  };
   let burying = NOT_BURYING;
   const stockOf = (
     trap: Trap,
@@ -1103,14 +1120,17 @@ function shapedIn(
     const given = (lacked * (1 - BRIGHT_AIR)) / 4;
     return steam > 0 && given < owedBy(steam, before?.heat ?? 0, gravityOf(mass, radius));
   };
-  const storeFloor = (store: number, press: number, wet: number) =>
-    Math.max(meltingAt(press, wet), frame.foot(store, press, wet));
+  const partAt = (time: number) => (time <= course.done ? grownShare(course, time) : 1);
+  const storeOf = (time: number): number =>
+    openStoreAt(course, time) ?? (past === null ? 0 : storeAt(past.nodes, time));
   const heldOver = (time: number, beneath: Beneath): Beneath => {
     if (!magmaAt(course, time)) {
       return beneath;
     }
-    const store = past === null ? 0 : storeAt(past.nodes, time);
-    return { ...beneath, least: { store, under: storeFloor } };
+    const grown = partAt(time);
+    const under = (store: number, press: number, wet: number) =>
+      Math.max(meltingAt(press, wet), frame.foot(store, press, wet, grown));
+    return { ...beneath, least: { store: storeOf(time), under } };
   };
   const meltUnder = (node: Then, beneath: Beneath, radius: number, open: number): Melt | null => {
     const ferric = laidFerric(lot.redox);
@@ -1118,8 +1138,9 @@ function shapedIn(
     const dry = node.light < node.boil;
     const { heat: lit, air, gases } = before ?? { heat: 0, air: 0, gases: [] };
     const vapor = partialOf({ gases, air }, STEAM);
-    const inside =
-      node.molten || (dry && lit > trimUp(meltingAt(air, vapor))) ? mantleHere() : null;
+    const melts = node.molten || (dry && lit > trimUp(meltingAt(air, vapor)));
+    const mantle = grownAt(node.time) === null ? mantleHere : () => frame.mantleAt(node.grown);
+    const inside = melts ? mantle() : null;
     if (inside === null) {
       return null;
     }
@@ -1133,8 +1154,7 @@ function shapedIn(
     const { press, wet } = tipping === null ? { press: air, wet: vapor } : loadOf(steam, tipping);
     const heat = Math.max(ground, meltingAt(press, wet));
     const stored = heldBy(inside);
-    const storedAt = (time: number) =>
-      past === null ? 0 : stored(storeAt(past.nodes, time), press, wet).melt;
+    const storedAt = (time: number) => (past === null ? 0 : stored(storeOf(time), press, wet).melt);
     const from = Math.max(books.hoard.time, course.done);
     const parts = node.molten && node.time > from ? MELT_PARTS : 0;
     const moments = Array.from({ length: parts }, (_, at) => (at + 0.5) / parts);
@@ -1142,9 +1162,10 @@ function shapedIn(
       (sum, share) => sum + storedAt(amid(from, node.time, share)) / parts,
       0,
     );
+    const opened = moltenIn(inside, beneath.rock, heat, press, wet);
     return {
       heat,
-      mass: Math.max(storedAt(node.time), moltenIn(inside, beneath.rock, heat, press, wet)),
+      mass: Math.min(rockAt(node.grown), Math.max(storedAt(node.time), opened)),
       through,
       ferric,
     };
@@ -1852,7 +1873,7 @@ function shapedIn(
     const ground = steamed?.heat ?? last?.heat ?? 0;
     const closed = (steamed?.air ?? floor) > CLOSED_FLOOR;
     const stirred =
-      books.hoard.time < freezing && (at.time >= freezing || (holding && at.time > course.done));
+      books.hoard.time < freezing && (at.time >= freezing || (holding && magmaAt(course, at.time)));
     const soaks = stirred ? meltHolds(molten, rockAt(at.part * share), face, pull) : 0;
     const airing = stirred && !(pooled > 0);
     const freeing = carriedOf(books.hoard, {
@@ -2791,10 +2812,12 @@ function shapedIn(
       const { time, mass, open, biota } = at;
       const column = columnOf(mass, radius);
       const boiling = at.boil !== undefined && at.light >= at.boil;
-      const led = (power * at.part) / (4 * Math.PI * Real.pow(radius, 2));
+      const grown = grownAt(time);
+      const led = grown?.flow ?? (power * at.part) / (4 * Math.PI * Real.pow(radius, 2));
       const lag = lagOver(at.node, radius, at.steady ? open : 0);
       const lagged = lag === undefined ? {} : { lag };
-      const under = heldOver(time, beneath ?? passing(led));
+      const carried = grown === null ? beneath : null;
+      const under = heldOver(time, carried ?? beneathGiving(led, grown?.rock));
       const flow = boiling ? led : led + quenchedBy(under, open);
       const taken = takenOf(column, mass);
       const closing = flows === null || lot.beyond ? undefined : at.node;
@@ -3639,33 +3662,6 @@ function shapedIn(
   const lostFirst = Math.min(water, past?.lost ?? 0);
   const settledOnce = loneOf(lostFirst);
   const left = brought?.inner ?? null;
-  const warmed =
-    brought === undefined && frozenAt(course) === course.done ? course.warmed?.() : undefined;
-  const molten: Molten = {
-    from: course.done,
-    to: frozenAt(course),
-    ...(brought === undefined && course.warmed !== undefined ? { fresh: true } : {}),
-    ...(warmed !== undefined && warmed.rock < ROCK_START
-      ? {
-          warmed: {
-            rock: trim(warmed.rock),
-            iron: trim(warmed.iron),
-            loose: trim(warmed.loose),
-            ice: trim(warmed.ice),
-          },
-        }
-      : {}),
-    ...(melted === undefined || left === null
-      ? {}
-      : { share: trim(melted), left: trimmedInner(left) }),
-  };
-  const moltenNow: Molten = {
-    ...molten,
-    from: trim(molten.from),
-    to: Math.min(trim(molten.to), site.star.age),
-  };
-  const tellsMolten =
-    moltenNow.fresh !== undefined || moltenNow.left !== undefined || moltenNow.to > moltenNow.from;
   const innerOf = (): Physics => ({
     ...bodyOf(settledOnce, null),
     mass: born,
@@ -3706,6 +3702,40 @@ function shapedIn(
     null,
     brought,
   );
+  const handedAt = Math.min(course.done, site.star.age);
+  const handed = grownAt(handedAt);
+  const warmedNow = (): Pick<Molten, "fresh" | "warmed" | "grew"> => {
+    if (handed === null) {
+      return {};
+    }
+    const { rock, iron, loose, flow, open } = handed;
+    const ice = trim(course.warmed?.(handedAt).ice ?? 0);
+    const hours = [begunAt(course), ...walk.times, walk.endOf(site.star.age), handedAt];
+    const grew = [...new Set(hours)]
+      .sort((one, other) => one - other)
+      .map(grownAt)
+      .filter((each) => each !== null);
+    return {
+      fresh: true,
+      warmed: { rock, iron, loose, ice, ...(open ? {} : { flow }) },
+      grew,
+    };
+  };
+  const molten: Molten = {
+    from: course.done,
+    to: frozenAt(course),
+    ...warmedNow(),
+    ...(melted === undefined || left === null
+      ? {}
+      : { share: trim(melted), left: trimmedInner(left) }),
+  };
+  const moltenNow: Molten = {
+    ...molten,
+    from: trim(molten.from),
+    to: Math.min(trim(molten.to), site.star.age),
+  };
+  const tellsMolten =
+    moltenNow.fresh !== undefined || moltenNow.left !== undefined || moltenNow.to > moltenNow.from;
   const walkTo = (
     time: number,
     held: number,
@@ -3763,6 +3793,18 @@ function shapedIn(
     return (turns ? apart & BOILS_HELD : apart) !== 0;
   };
   const driveAt = (time: number, aimed: number, now: Driving): Driving => {
+    const driven = drivenBy(time, aimed, now);
+    const grown = grownAt(time);
+    return grown === null
+      ? driven
+      : {
+          ...driven,
+          mantle: grown.rock,
+          rise: riseOf(grown.rock, driven.ground.plates),
+          beneath: beneathGiving(grown.flow, grown.rock),
+        };
+  };
+  const drivenBy = (time: number, aimed: number, now: Driving): Driving => {
     const before = lastLaid();
     const plates = before === undefined ? now.ground.plates : platesOf(before);
     const plated =

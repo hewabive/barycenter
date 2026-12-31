@@ -5,7 +5,7 @@ import { decayOf } from "./heat.ts";
 import { radiusOf, rockHeatAt, solidOf, solidWidth, wrapped } from "./interior.ts";
 import { framed, type Lot, sharesOf } from "./lots.ts";
 import { frozenNitrogen, type Nitrogen } from "./nitrogen.ts";
-import { heldBy, mantleOf } from "./oxygen.ts";
+import { type Held, heldBy, type Mantle, mantleOf } from "./oxygen.ts";
 import { gravityOf, gripOf, HEAVY, holdsGas, LOOSE_GRIP, yearOf } from "./physics.ts";
 import * as Real from "./real.ts";
 import { type Chronicle, distanceAt, legAt, lentAt, type Swinging, skyAt } from "./record.ts";
@@ -107,6 +107,7 @@ export interface Frame {
   partedAt: (grown: number) => Nitrogen;
   freezing: number;
   foot: Foot;
+  mantleAt: (grown: number) => Mantle | null;
   melted: number | undefined;
 }
 
@@ -269,27 +270,38 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
     trimmedLight(record.shine(time).ultraviolet(), distance);
   const opening = lot.beyond ? vaporOpening : null;
   const finding = given.melts === true && given.steam === undefined;
-  const warmed = IMPACT_KEPT * (lot.struck ?? 0) * lot.mass;
+  const grownBy = Math.min(given.done, site.star.age);
+  const handed = brought === undefined ? given.warmed?.(grownBy) : undefined;
+  const warmed =
+    handed === undefined ? IMPACT_KEPT * (lot.struck ?? 0) * lot.mass : (handed.open?.store ?? 0);
   const impact = finding ? warmed : null;
   const remade = brought !== undefined && !fluid;
-  const mantle =
-    (finding || remade) && warmed > 0
-      ? mantleOf(
-          solidOf(lot.mass * (framing.iron + framing.rock), {
-            iron: framing.iron,
-            rock: framing.rock,
-            ice: 0,
-          }).layers,
-        )
-      : null;
-  const held = mantle === null ? null : heldBy(mantle);
-  const foot = (left: number, press: number, steam: number) =>
-    held === null ? 0 : held(left, press, steam).heat * rockHeatAt(1, press);
+  const mantles = new Map<number, { mantle: Mantle; held: Held } | null>();
+  const mantled = (grown: number) => {
+    const known = mantles.get(grown);
+    if (known !== undefined) {
+      return known;
+    }
+    const { iron, rock } = grown === 1 ? framing : makeupAt(grown);
+    const mantle = mantleOf(
+      solidOf(lot.mass * grown * (iron + rock), { iron, rock, ice: 0 }).layers,
+    );
+    const made = mantle === null ? null : { mantle, held: heldBy(mantle) };
+    mantles.set(grown, made);
+    return made;
+  };
+  const heldAt = (left: number, grown: number): Held | null =>
+    (finding || remade) && Math.max(left, warmed) > 0 ? (mantled(grown)?.held ?? null) : null;
+  const foot = (left: number, press: number, steam: number, grown = 1) => {
+    const held = heldAt(left, grown);
+    return held === null ? 0 : held(left, press, steam).heat * rockHeatAt(1, press);
+  };
   const store = impact === null ? null : { heat: impact, foot };
+  const stirring = remade && warmed > 0 ? mantled(1) : null;
   const stirred =
-    held === null || mantle === null || !remade
+    stirring === null
       ? undefined
-      : held(warmed, 0, 0).melt / (mantle.above.at(-1) ?? 1);
+      : stirring.held(warmed, 0, 0).melt / (stirring.mantle.above.at(-1) ?? 1);
   const melted = remade && lot.struck === 0 ? 0 : stirred;
   const water = framing.ice * born;
   const carbonMost = lot.uncapped ? Number.POSITIVE_INFINITY : CARBON_KEPT * born;
@@ -303,7 +315,8 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
     const face = 4 * Math.PI * Real.pow(radius, 2);
     const pull = gravityOf(mass, radius);
     const steam = (pull * (node.water - node.held)) / face;
-    const melt = held?.(node.store, steam, steam).melt ?? 0;
+    const part = node.time <= given.done ? node.grown : 1;
+    const melt = heldAt(node.store, part)?.(node.store, steam, steam).melt ?? 0;
     const whole = DIOXIDE_WEIGHT * (hoarded - (brought?.carbon ?? 0));
     return Math.max(0, whole - gone) * freedOf(rockAt(node.grown), face, pull, melt);
   };
@@ -386,6 +399,7 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number, losing
     partedAt,
     freezing,
     foot,
+    mantleAt: (grown) => mantled(grown)?.mantle ?? null,
     melted,
   };
 }

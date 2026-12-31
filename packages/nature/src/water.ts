@@ -52,14 +52,14 @@ import { smooth } from "./spans.ts";
 import { type Beneath, letThrough, steamWind } from "./steam.ts";
 import { swellOf, swollenSea, wetLevel, windFrom } from "./swell.ts";
 import { type Spell, seepedThrough } from "./trap.ts";
-import { GASES, type Gas, type Warmed } from "./types.ts";
+import { GASES, type Gas, type Handed } from "./types.ts";
 import { waterVapor } from "./vapor.ts";
 
 export interface Course extends Growth {
   airborne: boolean;
   dawn: number;
   risen?: (time: number) => number;
-  warmed?: () => Warmed;
+  warmed?: (at: number) => Handed;
   steam?: number;
   melts?: boolean;
   clear?: number;
@@ -218,9 +218,16 @@ export function coolingLimit(light: number, lacked: number, span: number, boil: 
   return span > 0 ? light + lacked / span : boil;
 }
 
+export function begunAt({ born, climb }: Course): number {
+  return Math.max(born ?? 0, climb?.[0].time ?? 0);
+}
+
+export function openStoreAt({ melts, warmed, done }: Course, time: number): number | null {
+  return melts === true && time <= done ? (warmed?.(time).open?.store ?? null) : null;
+}
+
 export function magmaAt(course: Course, time: number): boolean {
-  const frozen = frozenAt(course);
-  return time > course.done && time <= frozen;
+  return time > course.done ? time <= frozenAt(course) : openStoreAt(course, time) !== null;
 }
 
 export function lackedHeat(
@@ -233,7 +240,7 @@ export function lackedHeat(
   return (Math.max(0, condensesAt(mass, radius, hue, steam) - light) * (1 - BRIGHT_AIR)) / 4;
 }
 
-export type Foot = (store: number, press: number, steam: number) => number;
+export type Foot = (store: number, press: number, steam: number, grown?: number) => number;
 
 export interface Store {
   heat: number;
@@ -520,8 +527,7 @@ export function walkOf(
   store: Store | null = null,
   carried: Carried = UNMADE,
 ): Walk {
-  const start = Math.max(course.born ?? 0, course.climb?.[0].time ?? 0);
-  let before = Math.min(Math.max(FIRST, start), body.age);
+  let before = Math.min(Math.max(FIRST, begunAt(course)), body.age);
   let rock = 0;
   let frozen = false;
   let freed = 0;
@@ -544,7 +550,9 @@ export function walkOf(
   let reach = reachOf(body.age);
   const endOf = (time: number) => (time === body.age ? Math.max(time, reach) : time);
   const later = nodesTo(reach, detail, marks);
-  const magma = (time: number) => time > course.done && time <= freezing;
+  const openAt = (time: number) =>
+    openStoreAt(course, times.find((each) => each >= time) ?? time) !== null;
+  const magma = (time: number) => (time > course.done ? time <= freezing : openAt(time));
   const hard = (time: number) => record.shine(time).hard;
   const gatheredAt = (time: number) => {
     const grown = grownShare(course, time);
@@ -607,7 +615,7 @@ export function walkOf(
       leaving: lying > 0 ? () => leavingFrom(time, state, limit, aloft) : null,
     };
   };
-  const openAt = (time: number, lost: number): boolean => {
+  const uncoveredAt = (time: number, lost: number): boolean => {
     const { state, limit, aloft, heat } = groundAt(time, lost);
     return aloft || heat >= MELTING || swollenPart(time, state, limit) !== null;
   };
@@ -1001,11 +1009,16 @@ export function walkOf(
           limit,
           arose,
           poured,
-          store: store !== null && time >= course.done && time <= freezing ? stored : 0,
+          store:
+            time < course.done
+              ? (openStoreAt(course, time) ?? 0)
+              : store !== null && time <= freezing
+                ? stored
+                : 0,
           spending: store !== null && time >= course.done && time <= freezing ? spending : UNSPENT,
           escape: fled,
         });
-        open = openAt(time, walk.lost);
+        open = uncoveredAt(time, walk.lost);
         before = time;
       }
     },

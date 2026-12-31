@@ -324,23 +324,20 @@ export function hotOf(
 
 export interface Paced {
   reach: (time: number) => void;
-  stood: () => Hot;
+  stood: (at: number) => Hot;
 }
 
 export function hotThrough(
   growing: Growing,
-  age: number,
   until: number,
   widthAt: Width,
   told: (body: Hot) => void,
 ): Paced {
   const { begun, aheadOf, stepIn } = walkerOf(growing, widthAt, 1);
   const walk = begun();
-  let there: Walk | null = null;
+  const stages: { from: Walk; ahead: number }[] = [];
   const step = () => {
-    if (there === null && !(walk.body.time < age && aheadOf(walk, until) <= age)) {
-      there = copied(walk);
-    }
+    stages.push({ from: copied(walk), ahead: aheadOf(walk, until) });
     stepIn(walk, until);
     told(walk.body);
   };
@@ -351,13 +348,17 @@ export function hotThrough(
         step();
       }
     },
-    stood: () => {
-      while (there === null && walk.body.time < until) {
+    stood: (at) => {
+      const isLast = ({ from, ahead }: (typeof stages)[number]) =>
+        !(from.body.time < at && ahead <= at);
+      let last = stages.find(isLast);
+      while (last === undefined && walk.body.time < until) {
         step();
+        last = stages.slice(-1).find(isLast);
       }
-      there ??= copied(walk);
-      while (there.body.time < age) {
-        stepIn(there, age);
+      const there = copied(last?.from ?? walk);
+      while (there.body.time < at) {
+        stepIn(there, at);
       }
       return there.body;
     },

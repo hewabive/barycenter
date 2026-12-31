@@ -329,12 +329,25 @@ export interface Warmed {
   iron: number;
   loose: number;
   ice: number;
+  flow?: number;
+}
+
+export interface Handed extends Warmed {
+  flow: number;
+  open: { store: number; rock: number; iron: number } | null;
+}
+
+export interface Grew extends Omit<Warmed, "ice"> {
+  time: number;
+  flow: number;
+  open: boolean;
 }
 
 export interface Molten {
   from: number;
   to: number;
   warmed?: Warmed;
+  grew?: Grew[];
   fresh?: true;
   share?: number;
   left?: Inner;

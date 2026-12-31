@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { sunOf } from "../forming/seen.ts";
 import type { GivenStar } from "../src/companions.ts";
 import type { GivenSystem } from "../src/given.ts";
-import { warmthOf } from "../src/heat.ts";
+import { ROCK_START, warmthOf } from "../src/heat.ts";
 import type { History } from "../src/history.ts";
 import { interiorOf, quickestOf, solidOf, solidWidth } from "../src/interior.ts";
 import { partingIn, partingOf } from "../src/parted.ts";
@@ -220,7 +220,7 @@ test("a planet is told as it gathers: its mass by its record, the core that grow
   assert.equal(readAt(3.1).heats, undefined);
 });
 
-test("the rock of a body that gathered cool goes on from the heat its growth left it, and that of one that melted from its solidus: heat.md", () => {
+test("the rock of a body goes on from the heat its growth left it, whether it gathered cool or melted: heat.md", () => {
   const lately = (mass: number, from: number, age: number) =>
     laidWith(mass, [], from + age, 0.01, lateTo(mass, from)).bodies[1].physics;
   const small = 2e-3 * EARTH_MASS;
@@ -235,7 +235,9 @@ test("the rock of a body that gathered cool goes on from the heat its growth lef
   assert.ok(older > warmed.rock + 100, `${older} after ${warmed.rock}`);
   const hot = readAt(6);
   const { fresh, ...spent } = hot.vent?.molten ?? { from: 0, to: 0 };
-  assert.ok(fresh === true && spent.warmed === undefined);
+  const grown = warmthOf(readAt(2.999), null)?.mantle ?? 0;
+  assert.ok(fresh === true && grown > ROCK_START, `${grown}`);
+  assert.ok(close(spent.warmed?.rock ?? 0, grown, 0.01), `${spent.warmed?.rock} after ${grown}`);
   const [with26, without] = [undefined, spent].map(
     (molten) =>
       warmthOf(hot, null, undefined, undefined, undefined, undefined, undefined, molten)?.mantle ??

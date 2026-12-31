@@ -1959,13 +1959,7 @@ function laid(world: number, plan: Plan, sought?: "zones" | "doomed"): Laid | Ga
         clear: zone.airy,
         ...(history === null || airborne
           ? {}
-          : grewIn(
-              history,
-              grownIn,
-              sharesOf(lot.gas, lot.damp, lot.metal),
-              levelsOf(growth)[0].time,
-              READ_MOST,
-            )),
+          : grewIn(history, grownIn, sharesOf(lot.gas, lot.damp, lot.metal), READ_MOST)),
       };
       const turnedAlone = (own: Lot, bid: number): Spin => {
         const whole = sharesOf(own.gas, own.damp, own.metal);
