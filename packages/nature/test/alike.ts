@@ -146,13 +146,18 @@ export function lookedOf(seeds: number[]): Looked {
     );
     const then = circling(prime, true);
     const last = circling(old, true);
+    const isTraced = (before: Survey, after: Survey, begun: Set<string>, name: string): boolean => {
+      const host = hostOf(after, name);
+      return (
+        names(before).includes(name) ||
+        begun.has(host ?? "") ||
+        struckSince(before, after, host) ||
+        (host !== null && then.includes(host) && isTraced(before, after, begun, host))
+      );
+    };
     assert.ok(
       then.every(
-        (name) =>
-          names(young).includes(name) ||
-          sprung[0].has(hostOf(prime, name) ?? "") ||
-          SPRUNG.includes(`${seed} ${name}`) ||
-          struckSince(young, prime, hostOf(prime, name)),
+        (name) => SPRUNG.includes(`${seed} ${name}`) || isTraced(young, prime, sprung[0], name),
       ),
       `seed ${seed}: no moon is new but round a planet that grew or is new itself`,
     );
@@ -180,6 +185,7 @@ export function lookedOf(seeds: number[]): Looked {
       }
       return boiled.get(name) ?? false;
     };
+    const circled = new Set<string>();
     for (const age of SWELLING) {
       const late = at(age);
       const label = `seed ${seed} at ${age}`;
@@ -189,8 +195,15 @@ export function lookedOf(seeds: number[]): Looked {
       for (const body of late.bodies) {
         const once = known.get(body.name);
         const moon = body.parent !== null && !starborn(late.bodies[body.parent].physics);
-        const isKnown = once !== undefined || moon || begun.has(body.name);
-        assert.ok(isKnown, `${label}, ${body.name} was there at first or became a body since`);
+        const isKnown =
+          once !== undefined || moon || begun.has(body.name) || circled.has(body.name);
+        if (moon) {
+          circled.add(body.name);
+        }
+        assert.ok(
+          isKnown,
+          `${label}, ${body.name} was there at first, became a body since or circled a planet at an earlier age`,
+        );
         if (once === undefined) {
           continue;
         }

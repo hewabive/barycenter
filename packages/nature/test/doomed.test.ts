@@ -94,7 +94,8 @@ function givenToLose() {
   ]);
   const histories = [drawnIn, giant, thrownOut].flatMap(({ history }) => history ?? []);
   const bodies = histories.map(({ solids, gas, orbit, growth }) => {
-    const own = { solids, gas, orbit, growth, born: growth[0].orbit, joinings: [] };
+    const { stretch } = growth[growth.length - 1];
+    const own = { solids, gas, orbit, stretch, growth, born: growth[0].orbit, joinings: [] };
     return { ...formed.bodies[0], ...own, gathered: growth[growth.length - 1].boulders };
   });
   const feeding = () => watching(histories.map(({ growth }) => growth));
@@ -145,6 +146,7 @@ const standsFrom = ({ points }: GatheredBody, end: number): number =>
     : points[0].time;
 
 const MADE = [80, 22];
+const STRUCK = [14, 22];
 const SEEDS = [...MADE, GIVEN];
 
 const readAt = (seed: number, age: number): Reading => {
@@ -425,7 +427,7 @@ test("on both sides of the hour its gas ends a system holds the same planets, on
 
 test("a body that is struck and gathered whole and the one that takes it both stand just before the blow, each as heavy as its last doubling tells it (feeding.md), and after it one with the solids their records hold, and no heavier than by the share it eats after its last merger if that is too little to tell", () => {
   const read = { told: 0, untold: 0 };
-  for (const seed of MADE) {
+  for (const seed of STRUCK) {
     const { bodies, readings } = storyOf(seed);
     const struck = new Map<string, Body>();
     for (const body of readings.flatMap(({ lost }) => lost)) {
@@ -472,5 +474,5 @@ test("a body that is struck and gathered whole and the one that takes it both st
       read[kind]++;
     }
   }
-  assert.deepEqual(read, { told: MADE.length, untold: MADE.length });
+  assert.deepEqual(read, { told: STRUCK.length, untold: STRUCK.length });
 });

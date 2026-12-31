@@ -357,7 +357,7 @@ test("a system told by its seed and plan tells how each zone the module laid gat
   assert.ok(read > 0 && listed > 0);
 });
 
-const LAST_HOUR = 1 - 1e-9;
+const LAST_HOUR = 1 - 1e-12;
 test("the record of a zone tells a merger as a step: just before it both hold their own solids and ice, just after it one holds those of both: gathering.md", () => {
   const read = { gas: 0, later: 0 };
   for (const seed of [1, 2, 3, 4, 5]) {
