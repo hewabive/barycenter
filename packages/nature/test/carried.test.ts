@@ -181,6 +181,27 @@ test("the ladder and the layer share the jobs that lay their disks, and one is c
   ]);
 });
 
+test("the sheets of the Sun and of stars share the jobs that grow their disks, dear as the two together, but not while one may be carried", () => {
+  const laidIn = (left: string[], carry: string[] = []) =>
+    planOf(
+      ["forming"],
+      new Set([
+        "forming-ladder",
+        "forming-layer",
+        "forming-stars-ladder",
+        "forming-stars-layer",
+        ...left,
+      ]),
+      COSTS,
+      new Set(carry),
+    ).filter(({ stage }) => stage !== "compose" && stage !== "carry" && stage !== "carried");
+  const both = laidIn([]);
+  assert.ok(both.every(({ name }) => /^forming-both-share-\d+-of-24$/.test(name)));
+  assert.equal(both.length, 24);
+  assert.ok(laidIn(["forming"]).every(({ name }) => name.startsWith("forming-stars-share-")));
+  assert.ok(laidIn([], ["forming"]).every(({ name }) => /^forming(-stars)?-share-/.test(name)));
+});
+
 test("the lanes of the sweeps and the shares of the census are planned once each, the lanes first, and a sheet in shares is composed at the end", () => {
   const jobs = planOf(["sweeps", "census", "census-2"], new Set(), COSTS);
   const namesAt = (...stages: string[]) =>

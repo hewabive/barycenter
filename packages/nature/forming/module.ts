@@ -21,12 +21,18 @@ import {
   type Kept,
   numberlessOver,
   SUN,
+  type Sun,
   sunOf,
   unseen,
 } from "./seen.ts";
 
 const MIDDLING = 0.5;
 const CHAIN = { least: 1, within: 1, members: 3 };
+
+export interface Grown {
+  sun: Sun;
+  made: Forming;
+}
 
 export interface Moduled {
   disk: Disk;
@@ -65,11 +71,20 @@ function chainOf(made: Forming): number[] {
   return best.length >= CHAIN.members ? best : [];
 }
 
-export function moduledOf(seed: number, host: Host = SUN): Moduled {
-  const { cloud, metals, gas } = sunOf(seed, host);
+export function grownOf(seed: number, host: Host = SUN): Grown {
+  const sun = sunOf(seed, host);
+  const luck = seed + 1;
+  const gap = drawnGapOf(host.mass, luck);
+  return { sun, made: formingOf(sun.gas, host.mass, sun.cloud, { luck, gap }) };
+}
+
+export function moduledOf(
+  seed: number,
+  host: Host = SUN,
+  { sun: { cloud, metals }, made }: Grown = grownOf(seed, host),
+): Moduled {
   const age = hostAgeOf(seed, host);
   const luck = seed + 1;
-  const made = formingOf(gas, host.mass, cloud, { luck, gap: drawnGapOf(host.mass, luck) });
   const place = {
     star: host.mass,
     metals,

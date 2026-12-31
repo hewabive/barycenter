@@ -93,6 +93,7 @@ export interface Sheet {
   alone?: boolean;
   seconds?: number;
   sheets?: Sheet[];
+  adds?: true;
 }
 
 export interface Costs {
@@ -171,12 +172,13 @@ export const SHEETS: Sheet[] = [
 ];
 
 function together(name: string, args: string[], names: string[]): Sheet {
-  const sheets = SHEETS.filter((sheet) => names.includes(sheet.name));
+  const sheets = names.flatMap((one) => SHEETS.filter((sheet) => sheet.name === one));
   return { name, kind: "forming", path: null, args, sheets };
 }
 
 const LAID = ["forming", "--layout", "ladder", "--layout", "layer"];
-const TOGETHER: Sheet[] = [
+export const TOGETHER: Sheet[] = [
+  { ...together("forming-both", ["forming", "--both"], ["forming", "forming-stars"]), adds: true },
   together("forming-laid", LAID, ["forming-ladder", "forming-layer"]),
   together(
     "forming-stars-laid",
@@ -421,9 +423,10 @@ function wholeUnit(sheet: Sheet, seconds: number): Unit {
   };
 }
 
-function sheetCostOf(costs: Costs, { name, seconds, sheets = [] }: Sheet): number {
+function sheetCostOf(costs: Costs, { name, seconds, sheets = [], adds }: Sheet): number {
   const apart = sheets.map((sheet) => sheetCostOf(costs, sheet));
-  return costOf(costs, name, seconds ?? Math.max(SHARE_SECONDS, ...apart));
+  const joined = adds ? summed(apart) : Math.max(SHARE_SECONDS, ...apart);
+  return costOf(costs, name, seconds ?? joined);
 }
 
 function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
@@ -568,20 +571,27 @@ function composeJob(sheet: Sheet): Job {
   };
 }
 
-function cutsOf(kinds: Kind[], left: ReadonlySet<string>): Sheet[] {
+function cutsOf(kinds: Kind[], left: ReadonlySet<string>, carry: ReadonlySet<string>): Sheet[] {
   const asked = SHEETS.filter(({ name, kind }) => kinds.includes(kind) && !left.has(name));
-  const joined = TOGETHER.filter(({ sheets = [] }) => sheets.every((one) => asked.includes(one)));
+  const joined = TOGETHER.filter(({ sheets = [] }) =>
+    sheets.every((one) => asked.includes(one) && !carry.has(one.name)),
+  );
   const held = new Set(joined.flatMap(({ sheets = [] }) => sheets));
   return [...asked.filter((sheet) => !held.has(sheet)), ...joined];
 }
 
-function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[] {
+function unitsOf(
+  kinds: Kind[],
+  left: ReadonlySet<string>,
+  costs: Costs,
+  carry: ReadonlySet<string>,
+): Unit[] {
   return [
     ...(kinds.includes("check") ? checkUnits(costs).filter(({ name }) => !left.has(name)) : []),
     ...(kinds.includes("sweeps") && !left.has("sweeps") ? sweepUnits(costs) : []),
     ...(kinds.includes("gate") && !left.has(GATE.name) ? gateUnits(costs) : []),
     ...(kinds.includes(BODIES) ? [bodiesUnit(costs)] : []),
-    ...cutsOf(kinds, left).flatMap((sheet) => sheetUnits(sheet, costs)),
+    ...cutsOf(kinds, left, carry).flatMap((sheet) => sheetUnits(sheet, costs)),
   ];
 }
 
@@ -672,7 +682,7 @@ export function planOf(
   costs: Costs,
   carry: ReadonlySet<string> = new Set(),
 ): Job[] {
-  const units = unitsOf(kinds, left, costs);
+  const units = unitsOf(kinds, left, costs, carry);
   const jobs = packed(units, costOf(costs, SETUP, SETUP_SECONDS)).sort(
     (one, two) => two.seconds - one.seconds,
   );
