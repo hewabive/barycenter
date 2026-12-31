@@ -243,9 +243,7 @@ test("a pair that an edge holds and its own stretch pushes out breathes where it
   assert.ok(near(swung.ridden.stretch, swung.averaged.stretch, 0.03), `${swung.ridden.stretch}`);
 });
 
-test("a breathing pair has the mean place of its averaged motion to 3 percent", {
-  todo: "issue #812: 0.01362 for 0.01322, 3.02 percent, in a breath 8 percent longer that reaches 12 percent farther out",
-}, () => {
+test("a breathing pair has the mean place of its averaged motion to 3 percent", () => {
   const { ridden, averaged } = breathsOf(1e-3, 1.3e-2);
   assert.ok(near(ridden.place, averaged.place, 0.03), `${ridden.place} ${averaged.place}`);
 });
@@ -367,7 +365,7 @@ test("long steps bring a pair where short ones do: one whose stretches answer it
   }
 });
 
-test("a chain stopped on its way rides on with the angular momentum its members have, to 1e-12, and ages by the time it was ridden: stopped a hundred times, each at a tenth of the way it was to go, a caught pair and a chain of three are as stretched as when never stopped, to a tenth", () => {
+test("a chain stopped on its way rides on with the angular momentum its members have, to 1e-12, no orbit moving by more than the squares of the stretches found anew change, added up, times the upper number of a ratio, as energy and angular momentum allow for even masses, and ages by the time it was ridden: stopped a hundred times, each at a tenth of the way it was to go, a caught pair and a chain of three are as stretched as when never stopped, to a tenth", () => {
   for (const paces of [
     [0, -3e-7],
     [0, -1e-7, -3e-7],
@@ -395,6 +393,14 @@ test("a chain stopped on its way rides on with the angular momentum its members 
       stood = ride(0, { ...ahead, riders });
       const [before, after] = [riders, stood.riders].map(turningOf);
       assert.ok(near(after, before, 1e-12), `${after} for ${before}`);
+      const changes = riders.map(
+        ({ stretch }, index) => stretch ** 2 - stood.riders[index].stretch ** 2,
+      );
+      const bound = Math.max(...fasts) * changes.reduce((sum, one) => sum + Math.abs(one), 1e-12);
+      for (const [index, { orbit }] of riders.entries()) {
+        const moved = Math.abs(Math.log(stood.riders[index].orbit / orbit));
+        assert.ok(moved < bound, `${index}: ${moved} for ${bound}`);
+      }
     }
     for (const [index, { stretch }] of ride(whole, ride(0)).riders.entries()) {
       assert.ok(near(stood.riders[index].stretch, stretch, 0.1), `${stood.riders[index].stretch}`);

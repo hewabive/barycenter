@@ -221,6 +221,7 @@ const SYNC = {
   rest: 1e-10,
   reach: 1,
   last: 1e-3,
+  turns: 100,
 };
 const CHART = { place: 0.0025, stretch: 0.01, share: 0.0875 };
 const RAMP = 4;
@@ -958,16 +959,18 @@ export function formingOf(
       rode.set(entry, (rode.get(entry) ?? 0) + span - (riding.left ?? 0));
     }
   };
-  const rideOn = (group: Entry[], lost: number, left: number) => {
+  const rideOn = (group: Entry[], lost: number, left: number, turns = 0) => {
     const stood = group.map(({ before }) => before);
     cut(group, lost);
     layFreed();
-    for (let rest = left; rest > 0; ) {
+    const open = () => group.slice(0, -1).filter(({ outer }) => outer === null);
+    let turn = turns;
+    for (let rest = left; rest > 0; turn++) {
       const parts = groupsOf(group);
       const chains = parts.filter(({ length }) => length > 1);
-      const awaited = group
-        .slice(0, -1)
-        .flatMap((low, at) => (low.outer === null ? awaitedOf(low, group[at + 1]) : []));
+      const awaited = (turn < SYNC.turns ? open() : []).flatMap((low) =>
+        awaitedOf(low, group[group.indexOf(low) + 1]),
+      );
       for (const entry of group) {
         entry.before = { ...entry.core.state };
       }
@@ -995,11 +998,15 @@ export function formingOf(
         }
         book(part, riders, riding, span);
         lay(part, riding);
-        if (riding.passed !== undefined) {
-          cut(part, riding.passed);
-        }
       }
       refresh(group);
+      for (const [row, { passed, left: short = 0 }] of ridings.entries()) {
+        if (passed !== undefined && short > 0) {
+          rideOn(chains[row], passed, short, turn + 1);
+        } else if (passed !== undefined) {
+          cut(chains[row], passed);
+        }
+      }
       layFreed();
       rest -= span;
       for (const { low, high } of awaited) {
@@ -1011,18 +1018,27 @@ export function formingOf(
     }
     for (const [index, entry] of group.entries()) {
       entry.before = stood[index];
-      asked.add(entry);
     }
-    asked.delete(group[group.length - 1]);
+    for (const low of turn > SYNC.turns ? [] : open()) {
+      asked.add(low);
+    }
   };
   const follow = (ahead: Ahead[], span: number) => {
     const groups = groupsOf();
     for (const { group, from, riding } of ahead) {
+      const stood = from.riders.map((rider, index) => ({ ...rider, mass: massOf(group[index]) }));
       const isWhole = groups.some(
         (one) => one.length === group.length && one.every((entry, at) => entry === group[at]),
       );
       if (!isWhole || riding.passed !== undefined) {
-        book(group, from.riders, riding, span);
+        const turning = turningOf(stood) * Real.exp((riding.torqued ?? 0) / 2);
+        const isHere = group.every((entry) => entries.includes(entry));
+        const kept = isHere ? turning / turningOf(group.map(riderOf)) : 1;
+        for (const { core } of group) {
+          core.state.orbit *= kept * kept;
+        }
+        refresh(group);
+        book(group, stood, riding, span);
         const { passed, left = 0 } = riding;
         if (isWhole && passed !== undefined && left > 0) {
           rideOn(group, passed, left);
@@ -1030,10 +1046,7 @@ export function formingOf(
         continue;
       }
       const now = ridingOf(group).riders;
-      let moved: Riding = {
-        ...from,
-        riders: from.riders.map((rider, index) => ({ ...rider, mass: now[index].mass })),
-      };
+      let moved: Riding = { ...from, riders: stood };
       let left = 0;
       for (let part = 0; part < RAMP && moved.passed === undefined; part++) {
         const begun = moved.riders;

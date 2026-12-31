@@ -457,8 +457,9 @@ test("no planet that edge keeps in the twelve runs, and in two by another luck, 
 
 const { chains: WANDERED, turns: TURNS } = watchedOf(6, wanderedChain, 1);
 
-test("over a round the bodies lose and gain the angular momentum their torques give and no other, through every ride, catch, release and stretch given or taken: from the bodies and the gas of Izidoro and others 2017 to a billionth", () => {
-  for (const [run, rounds] of TURNS.entries()) {
+test("over a round the bodies lose and gain the angular momentum their torques give and no other, through every ride, catch, release and stretch given or taken: from the bodies and the gas of Izidoro and others 2017 to a billionth, and from those of Lambrechts and others 2019 to a millionth beside what lands on the planets with the momentum of their orbit", () => {
+  for (const [run, rounds] of [...TURNS, ...PEBBLED_TURNS].entries()) {
+    const bound = run < TURNS.length ? 1e-9 : 1e-6;
     const idsOf = ({ bodies }: Round) => bodies.map(({ id }) => id).join();
     const alike = rounds.filter(({ before, after }) => idsOf(before) === idsOf(after));
     assert.ok(
@@ -466,9 +467,10 @@ test("over a round the bodies lose and gain the angular momentum their torques g
       `run ${run}: ${alike.length} of ${rounds.length}`,
     );
     for (const { before, after } of alike) {
+      const stood = after.bodies.map(({ mass }, at) => ({ ...before.bodies[at], mass }));
       const whole = turningOf(after.bodies);
-      const off = Math.abs(whole - turningOf(before.bodies) - after.torqued) / whole;
-      assert.ok(off < 1e-9, `run ${run}, ${before.time / YEAR} years: ${off}`);
+      const off = Math.abs(whole - turningOf(stood) - after.torqued) / whole;
+      assert.ok(off < bound, `run ${run}, ${before.time / YEAR} years: ${off}`);
     }
   }
 });
