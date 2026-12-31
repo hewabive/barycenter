@@ -749,12 +749,18 @@ export function formingOf(
     const orbit = Real.exp(row * CHART.place);
     const round = roundAt(entry, orbit);
     const cells: Drift[] = [];
-    const column = (cell: number) => {
+    const { rounding } = entry.core.rates;
+    const drawn = (cell: number): Drift => {
       const stretch = CHART.stretch * (Real.exp(cell * CHART.share) - 1);
-      cells[cell] ??= {
-        pace: weakenedOf(round, stretch).drift / orbit,
-        rounding: round.sweptAt?.(stretch).rounding ?? entry.core.rates.rounding,
+      const swept = round.sweptAt?.(stretch);
+      const once = swept === undefined ? round : { ...round, sweptAt: () => swept };
+      return {
+        pace: weakenedOf(once, stretch).drift / orbit,
+        rounding: swept?.rounding ?? rounding,
       };
+    };
+    const column = (cell: number) => {
+      cells[cell] ??= drawn(cell);
       return cells[cell];
     };
     chart.set(row, column);
@@ -768,9 +774,10 @@ export function formingOf(
       const across = Real.log(1 + stretch / CHART.stretch) / CHART.share;
       const cell = Math.floor(across);
       const [far, wide] = [along - row, across - cell];
+      const [one, two, three, four] = [low(cell), low(cell + 1), high(cell), high(cell + 1)];
       const at = (which: keyof Drift) =>
-        (1 - far) * ((1 - wide) * low(cell)[which] + wide * low(cell + 1)[which]) +
-        far * ((1 - wide) * high(cell)[which] + wide * high(cell + 1)[which]);
+        (1 - far) * ((1 - wide) * one[which] + wide * two[which]) +
+        far * ((1 - wide) * three[which] + wide * four[which]);
       return { pace: at("pace"), rounding: at("rounding") };
     };
   };

@@ -85,7 +85,7 @@ interface Flow extends Swaying {
   swelling: number;
   pace: number;
   told: number[];
-  asked: Asked;
+  asked: () => Asked;
   firm: number;
   folded: boolean;
 }
@@ -429,21 +429,20 @@ export function chainOf(riders: Rider[], steps: Step[], star: number) {
     slowness: number,
     turning: number,
     { lags, closes }: Swaying,
+    across: number[],
     needs: number[],
     { told, presses }: { told: number[]; presses: number[] },
-  ) => {
+  ): Asked => {
     const pulls = links.map(({ out, back, framed, fade }, link) => {
       const weak = slowness * weakOf(closes[link], fade);
       return { above: out * weak, below: back * weak - slowness * framed };
     });
     const fed = riders.map((_, index) => {
       const [below, above] = [pulls[index - 1]?.below ?? 0, pulls[index]?.above ?? 0];
-      const across = weights[index] * turning * acrossed[index];
+      const leant = weights[index] * turning * across[index];
       const size = Math.abs(below) + Math.abs(above);
-      const left = size > 0 ? (needs[index] - (below + above) * across) / size : 0;
-      const [byBelow, byAbove] = [below, above].map(
-        (pull) => pull * across + Math.abs(pull) * left,
-      );
+      const left = size > 0 ? (needs[index] - (below + above) * leant) / size : 0;
+      const [byBelow, byAbove] = [below, above].map((pull) => pull * leant + Math.abs(pull) * left);
       return { below, above, byBelow, byAbove };
     });
     const [isShort, isPressed]: boolean[][] = [[], []];
@@ -562,8 +561,12 @@ export function chainOf(riders: Rider[], steps: Step[], star: number) {
     let books: ReturnType<typeof booksOf> | undefined;
     const flowOf = (folded: boolean): Flow => {
       const { through, needs } = books ?? { through: { told: [], presses: [] }, needs: [] };
-      const asked =
-        books === undefined ? UNASKED : askedOf(slowness, turning, swaying, needs, through);
+      const [stood, across] = [swaying, [...acrossed]];
+      let known = books === undefined ? UNASKED : undefined;
+      const asked = () => {
+        known ??= askedOf(slowness, turning, stood, across, needs, through);
+        return known;
+      };
       const { stretches, growing, lags, closes, closing } = swaying;
       return {
         ...{ stretches, growing, lags, closes, closing },
@@ -655,7 +658,7 @@ export function chainOf(riders: Rider[], steps: Step[], star: number) {
     const closes = apartOf(stretches);
     let flow: Flow = {
       ...{ stretches, growing: stretches, lags: [...none, 0], closes, closing: closes },
-      ...{ swelling: 0, pace: 0, told: [], asked: UNASKED, firm: 1, folded: false },
+      ...{ swelling: 0, pace: 0, told: [], asked: () => UNASKED, firm: 1, folded: false },
     };
     let moved = 1;
     for (let round = 0; round < 40 && Math.abs(moved) > SOLVED.settled; round++) {
@@ -828,20 +831,20 @@ function walkOf({ riding: { riders, stood }, steps, readAt }: Start, star: numbe
 
   const fadedOf = ({ closes }: Swaying) => links.map(({ fade }, link) => closes[link] / fade);
   const boundsOf = (point: Point) => {
-    const { swelling, place, slow, firm, asked } = point;
+    const { swelling, place, slow, firm } = point;
     return [
       Math.max(...fadedOf(point)) - 1,
       swelling / (BOUNDS.lost * chain.turningAt(place, Real.exp(slow))) - 1,
       parting - slow,
       1 - firm / BOUNDS.firm,
-      asked.over,
+      point.asked().over,
     ];
   };
   const nearestOf = (point: Point) => Math.max(...boundsOf(point));
   const isClear = (from: Point, to: Point) => {
     const [before, after] = [nearestOf(from), nearestOf(to)];
     const isEasy = Math.abs(to.slow - from.slow) <= WALK.most;
-    const [was, is] = [from.asked, to.asked];
+    const [was, is] = [from.asked(), to.asked()];
     const isRaced = was.isShort.some(
       (isShort, index) =>
         isShort !== is.isShort[index] && was.isPressed[index] !== is.isPressed[index],
@@ -867,7 +870,7 @@ function walkOf({ riding: { riders, stood }, steps, readAt }: Start, star: numbe
         ),
       ),
     steepestOf,
-    ({ asked }: Point) => asked.link,
+    ({ asked }: Point) => asked().link,
   ];
   const passedAt = (point: Point) => {
     const bound = boundsOf(point).findIndex((one) => one >= 0);

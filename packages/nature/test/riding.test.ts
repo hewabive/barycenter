@@ -699,7 +699,8 @@ test("what all links of a chain tell is what all its members need, to 1e-12, als
       const least = Math.min(...members.map(({ rounding }) => rounding));
       fastest = Math.max(fastest, Math.abs(flow.swelling) / least);
       assert.ok(!flow.folded, `${fasts} pushed ${strong} times`);
-      assert.ok(Math.abs(flow.asked.left) < 1e-12, `${fasts}: ${flow.asked.left} left`);
+      const { left } = flow.asked();
+      assert.ok(Math.abs(left) < 1e-12, `${fasts}: ${left} left`);
     }
   }
   assert.ok(fastest > 0.5, `${fastest}`);
