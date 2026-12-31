@@ -19,7 +19,7 @@ import {
   surveyWithDoomed,
   YEAR,
 } from "../src/index.ts";
-import { diceOf, gatheredIn, ranFrom, STAR_CLEARANCE } from "../src/layout.ts";
+import { diceOf, gatheredIn, ranFrom, STAR_CLEARANCE, UNTOLD } from "../src/layout.ts";
 import { gatheredThen } from "./gathered.ts";
 import { grownAs, PASSING } from "./worlds.ts";
 
@@ -423,43 +423,54 @@ test("on both sides of the hour its gas ends a system holds the same planets, on
   }
 });
 
-test("a body that is struck and gathered whole and the one that takes it both stand just before the blow, each as heavy as its last doubling tells it (feeding.md), and after it one with the solids their records hold", () => {
-  let read = 0;
+test("a body that is struck and gathered whole and the one that takes it both stand just before the blow, each as heavy as its last doubling tells it (feeding.md), and after it one with the solids their records hold, and no heavier than by the share it eats after its last merger if that is too little to tell", () => {
+  const read = { told: 0, untold: 0 };
   for (const seed of MADE) {
     const { bodies, readings } = storyOf(seed);
-    const struck = new Map(
-      readings
-        .flatMap(({ lost }) => lost)
-        .filter(({ doomed }) => doomed !== undefined && doomed.into !== null)
-        .map((body) => [body.name, body]),
-    );
-    const heaviest = [...struck.values()].sort(
-      (one, two) => two.physics.mass - one.physics.mass,
-    )[0];
-    const { at, into } = heaviest.doomed ?? { at: Number.NaN, into: null };
-    const [before, after] = [1 - AROUND, 1 + AROUND].map((part) => {
-      const { listed, lost } = readAt(seed, at * part);
-      return new Map([...listed, ...lost].map((body) => [body.name, body]));
-    });
-    const label = `seed ${seed}, ${heaviest.name} into ${into} at ${(at / MILLION).toFixed(3)}`;
-    const [one, two, whole] = [
-      before.get(heaviest.name),
-      before.get(into ?? ""),
-      after.get(into ?? ""),
-    ];
-    assert.ok(one !== undefined && two !== undefined && whole !== undefined, label);
-    assert.ok(!after.has(heaviest.name), label);
-    const light = bodies.find(({ fate }) => fate.kind === "joined" && fate.time === at);
-    assert.ok(light?.fate.kind === "joined", label);
-    const holds = [light, bodies[light.fate.into]].map((line) => solidsBefore(line, at));
-    const held = solidsOf(whole) / (holds[0] + holds[1]) - 1;
-    assert.ok(Math.abs(held) < 1e-3, `${label}: ${held}`);
-    for (const [which, body] of [one, two].entries()) {
-      const told = solidsOf(body) / holds[which];
-      assert.ok(told > DOUBLED.least && told < DOUBLED.most, `${label}: ${body.name} by ${told}`);
+    const struck = new Map<string, Body>();
+    for (const body of readings.flatMap(({ lost }) => lost)) {
+      struck.set(body.name, body);
     }
-    assert.ok(solidsOf(one) > 0.1 * EARTH_MASS, label);
-    read++;
+    const blows = [...struck.values()].flatMap(({ name, doomed }) => {
+      const light = bodies.find(({ fate }) => fate.kind === "joined" && fate.time === doomed?.at);
+      if (doomed === undefined || doomed.into === null || light?.fate.kind !== "joined") {
+        return [];
+      }
+      const taker = bodies[light.fate.into];
+      const { at, into } = doomed;
+      const holds = [light, taker].map((line) => solidsBefore(line, at));
+      const joined = holds[0] + holds[1];
+      const mergers = bodies.flatMap(({ fate }) =>
+        fate.kind === "joined" && bodies[fate.into] === taker ? [fate.time] : [],
+      );
+      const level = gatheredThen(taker.points, Math.max(...mergers) * (1 + AROUND))?.solids ?? 0;
+      const rest = taker.points[taker.points.length - 1].solids / level - 1;
+      const later = rest > UNTOLD ? ("told" as const) : ("untold" as const);
+      return [{ name, at, into, holds, joined, later, over: later === "told" ? 0 : rest }];
+    });
+    blows.sort((one, two) => two.holds[0] - one.holds[0]);
+    for (const kind of ["told", "untold"] as const) {
+      const blow = blows.find(({ later }) => later === kind);
+      if (blow === undefined || blow.holds[0] < 0.1 * EARTH_MASS) {
+        continue;
+      }
+      const { name, at, into, holds, joined, over } = blow;
+      const [before, after] = [1 - AROUND, 1 + AROUND].map((part) => {
+        const { listed, lost } = readAt(seed, at * part);
+        return new Map([...listed, ...lost].map((body) => [body.name, body]));
+      });
+      const label = `seed ${seed}, ${name} into ${into} at ${(at / MILLION).toFixed(3)}, ${kind}`;
+      const [one, two, whole] = [before.get(name), before.get(into), after.get(into)];
+      assert.ok(one !== undefined && two !== undefined && whole !== undefined, label);
+      assert.ok(!after.has(name), label);
+      const held = solidsOf(whole) / joined - 1;
+      assert.ok(held > -1e-3 && held < over + 1e-3, `${label}: ${held}, not up to ${over}`);
+      for (const [which, body] of [one, two].entries()) {
+        const told = solidsOf(body) / holds[which];
+        assert.ok(told > DOUBLED.least && told < DOUBLED.most, `${label}: ${body.name} by ${told}`);
+      }
+      read[kind]++;
+    }
   }
-  assert.equal(read, MADE.length);
+  assert.deepEqual(read, { told: MADE.length, untold: MADE.length });
 });
