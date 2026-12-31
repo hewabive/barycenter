@@ -602,6 +602,13 @@ export function chainOf(riders: Rider[], steps: Step[], star: number) {
   const placesOf = (stood: Rider[]) =>
     stood.map(({ orbit }, index) => Real.log(orbit / sizes[index]));
   const placeOf = (stood: Rider[]) => meanOf(placesOf(stood));
+  const openOf = (stood: Rider[]) => {
+    const [places, place] = [placesOf(stood), placeOf(stood)];
+    const [along, all] = [places.map((one) => one - place), offsets].map((values) =>
+      meanOf(values.map((value, index) => value * offsets[index])),
+    );
+    return along / all;
+  };
   const caughtAt = (): Point => {
     const [places, place] = [placesOf(riders), placeOf(riders)];
     const energyOf = (stretches: number[]) =>
@@ -631,7 +638,7 @@ export function chainOf(riders: Rider[], steps: Step[], star: number) {
     }
     return { ...flow, folded: flow.folded || Math.abs(moved) > SOLVED.taken, place, slow };
   };
-  return { links, weights, opens, settledAt, turningAt, orbitsAt, placeOf, caughtAt };
+  return { links, weights, opens, settledAt, turningAt, orbitsAt, placeOf, openOf, caughtAt };
 }
 
 export function restedOf(
@@ -919,7 +926,8 @@ export function riddenOf(
       return chain.caughtAt();
     }
     const place = chain.placeOf(riders);
-    const slow = Real.log(stood.slowness * chain.turningAt(place, 1));
+    const open = chain.openOf(riders);
+    const slow = open > 0 ? -Real.log(open) : Real.log(stood.slowness * chain.turningAt(place, 1));
     return { ...stood.swaying, place, slow, folded: false };
   };
   const found = foundAt();

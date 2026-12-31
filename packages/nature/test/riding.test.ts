@@ -354,6 +354,42 @@ test("long steps bring a pair where short ones do: one whose stretches answer it
   }
 });
 
+test("a chain stopped on its way rides on from where its members stand, to 1e-12 of their orbits, and ages by the time it was ridden: stopped a hundred times, each at a tenth of the way it was to go, a caught pair and a chain of three are as stretched as when never stopped, to a tenth", () => {
+  for (const paces of [
+    [0, -3e-7],
+    [0, -1e-7, -3e-7],
+  ]) {
+    const fasts = [3, 4].slice(0, paces.length - 1);
+    const members = membersOf(
+      paces.map((pace) => ({ share: 1e-5, pace, rounding: 1e-5 })),
+      fasts,
+    );
+    const ride = riderOf(
+      members,
+      fasts,
+      (index) => members[index].pace,
+      paces.map(() => 0.005),
+    );
+    const [whole, stops, part] = [1e5, 100, 0.1];
+    let stood = ride(0);
+    for (let stop = 0; stop < stops; stop++) {
+      const ahead = ride(whole / stops / part, stood);
+      const riders = stood.riders.map(({ mass, orbit, stretch }, index) => ({
+        mass,
+        orbit: orbit * (ahead.riders[index].orbit / orbit) ** part,
+        stretch: stretch + part * (ahead.riders[index].stretch - stretch),
+      }));
+      stood = ride(0, { ...ahead, riders });
+      for (const [index, { orbit }] of riders.entries()) {
+        assert.ok(near(stood.riders[index].orbit, orbit, 1e-12), `${stood.riders[index].orbit}`);
+      }
+    }
+    for (const [index, { stretch }] of ride(whole, ride(0)).riders.entries()) {
+      assert.ok(near(stood.riders[index].stretch, stretch, 0.1), `${stood.riders[index].stretch}`);
+    }
+  }
+});
+
 test("a link is let go at one hour however long the ride: a chain drawn off at its outer link and a pair whose press slackens as it sinks part at one hour to a billionth in rides that end a thousandth past it, at twice it and at ten times it, and in 1024 rides to a thousandth, as near as long steps bring a pair where short ones do", () => {
   const chain = membersOf(
     [
