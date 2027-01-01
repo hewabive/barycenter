@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Linked, restingOf } from "../src/chains.ts";
 import { weakenedOf } from "../src/cores.ts";
-import { SUN_MASS } from "../src/physics.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, SUN_MASS, YEAR } from "../src/physics.ts";
 import {
   chainOf,
   FADES,
   keptRides,
   linkedAt,
+  type ReadAt,
   type Riding,
   restedOf,
   riddenOf,
@@ -757,4 +758,33 @@ test("a breathing pair is told where it stands in its breath: after 16 breaths i
     const told = riddenIn(rounds);
     assert.ok(isAt(told, 6e-4), `${rounds} rounds: ${told} for ${one}`);
   }
+});
+
+test("a pair that comes to where its stretches can only leap lets its link go there, and does not stand before it in ever shorter steps", () => {
+  const begun = [
+    [2.80766, 0.2451],
+    [1.188263, 0.3890719],
+  ].map(([earths, orbit]) => [earths * EARTH_MASS, orbit * ASTRONOMICAL_UNIT]);
+  const riders = begun.map(([mass, orbit]) => ({ mass, orbit, stretch: 0 }));
+  const most = 1e5;
+  let asked = 0;
+  const readAt: ReadAt = (orbits) => {
+    const [near, far] = orbits.map((orbit, index) => Math.log(orbit / riders[index].orbit));
+    return ([inner, outer]) => {
+      asked++;
+      assert.ok(asked <= most, `its paces asked over ${most} times`);
+      const pushed = 1.141 * (0.0155 * inner ** 2 + 1.2e-4 * inner) - 2e-7 - 1.762e-4 * near;
+      const drawn = 0.052 * outer ** 2 - 9.8e-4 * outer - 9.46e-7 - 1.17e-5 * far;
+      const thin = Math.max(1.494e-4, 7.7e-5 + 0.0125 * inner + 0.0285 * near);
+      return [
+        { pace: pushed / YEAR, rounding: (0.999 * thin) / YEAR },
+        { pace: drawn / YEAR, rounding: 0.01058 / YEAR },
+      ];
+    };
+  };
+  const span = 18712 * YEAR;
+  const { passed, left = 0 } = riddenOf({ riders }, [stepOf(2)], 1.766 * SUN_MASS, span, readAt);
+  assert.equal(passed, 0);
+  const held = (span - left) / YEAR;
+  assert.ok(held > 900 && held < 1100, `${held} years`);
 });

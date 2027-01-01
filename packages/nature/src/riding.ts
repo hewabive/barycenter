@@ -135,6 +135,7 @@ const WALK = {
   near: 1e-3,
   crest: 0.1,
   aside: 0.05,
+  torn: 0.1,
   moving: 20,
   level: 1e-9,
   rounds: 30,
@@ -810,25 +811,37 @@ function walkOf({ riding: { riders, stood }, steps, readAt }: Start, star: numbe
     );
     return { ...flow, place: Real.log(widthOf(flow.stretches)), slow, turned };
   };
+  const isTorn = ({ stretches }: Point, beside: Point) => {
+    const sumOf = (shareOf: (one: number, other: number) => number) =>
+      stretches.reduce((sum, one, index) => sum + shareOf(one, beside.stretches[index]), 0);
+    return (
+      beside.folded ||
+      sumOf((one, other) => Math.abs(one - other)) > WALK.torn * sumOf((one, other) => one + other)
+    );
+  };
+  const besideOf = (at: Point, reach: number, pointBy: (aside: number) => Point) => {
+    for (const aside of [reach, -reach]) {
+      const beside = pointBy(aside);
+      if (!isTorn(at, beside)) {
+        return {
+          swelling: (beside.swelling - at.swelling) / aside,
+          common: (beside.common - at.common) / aside,
+        };
+      }
+    }
+    return { swelling: 0, common: 0 };
+  };
   const knownSlopes = new WeakMap<Point, Slopes>();
   const slopesAt = (at: Point): Slopes => {
     const known = knownSlopes.get(at);
     if (known !== undefined) {
       return known;
     }
-    const besideBy = (aside: number) => ({
-      aside,
-      point: pointAt(at.turned, at.slow + aside, at, true),
-    });
-    const above = besideBy(WALK.slowness);
-    const { aside, point: beside } = above.point.folded ? besideBy(-WALK.slowness) : above;
-    const farther = pointAt(at.turned + WALK.turned, at.slow, at, true);
-    const slopes: Slopes = [
-      (beside.swelling - at.swelling) / aside,
-      (farther.swelling - at.swelling) / WALK.turned,
-      (beside.common - at.common) / aside,
-      (farther.common - at.common) / WALK.turned,
+    const [slowed, turned] = [
+      besideOf(at, WALK.slowness, (aside) => pointAt(at.turned, at.slow + aside, at, true)),
+      besideOf(at, WALK.turned, (aside) => pointAt(at.turned + aside, at.slow, at, true)),
     ];
+    const slopes: Slopes = [slowed.swelling, turned.swelling, slowed.common, turned.common];
     knownSlopes.set(at, slopes);
     return slopes;
   };
