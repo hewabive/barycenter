@@ -1301,6 +1301,33 @@ test("crust that melts again under a still lid brings up heat, and is no new man
   assert.deepEqual([venus.magma, venus.rate, venus.metamorphosing, venus.piped], [0, 0, 0, 0]);
 });
 
+test("rock a blow leaves far hotter than melts it melts no more than whole, and its heat and crust stay numbers: gases.md", () => {
+  const ground = 590;
+  const past = [1, 1.5].map((since) => ({
+    since: since * GIGAYEAR,
+    heat: ground,
+    sea: false,
+    air: 0,
+    water: 0,
+    held: 0,
+    ...even(ground, 0),
+  }));
+  const vent = { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0.1, past };
+  const struck = GIGAYEAR;
+  for (const heat of [2500, 4000, 6935, 12000]) {
+    const warmed = { rock: heat, iron: heat, loose: 0, ice: 0 };
+    const molten = { from: struck, to: struck, warmed };
+    for (const earths of [6e-4, 6e-3]) {
+      const body = { ...made(earths * EARTH_MASS, 0.3, 0, ground, 2 * GIGAYEAR), vent, molten };
+      const told = warmthOf(body, null);
+      const label = `${earths} Earths at ${heat} K: ${told?.mantle} K, crust ${told?.crust} m`;
+      assert.ok(Number.isFinite(told?.mantle) && (told?.mantle ?? 0) < heat, label);
+      assert.ok(Number.isFinite(told?.crust) && (told?.crust ?? -1) >= 0, label);
+      assert.ok(Number.isFinite(told?.flow), label);
+    }
+  }
+});
+
 test("a moon that tides melt many times over makes no more crust than a fifth of its rock", () => {
   const tide = { orbit: 5.6e7, around: 4.9e25, heat: 0, most: 0.2, stretch: 0.01 };
   for (const mass of [6e20, 3.2e21, 5e22]) {

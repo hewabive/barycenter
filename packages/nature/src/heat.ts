@@ -1315,7 +1315,7 @@ function onsetOf(rock: number): number {
 }
 
 function meltShareOf(rock: number, from: number): number {
-  return 0.5 * MELTED_RISING * Math.max(0, onsetOf(rock) - from);
+  return Math.min(1, 0.5 * MELTED_RISING * Math.max(0, onsetOf(rock) - from));
 }
 
 interface Stone {
